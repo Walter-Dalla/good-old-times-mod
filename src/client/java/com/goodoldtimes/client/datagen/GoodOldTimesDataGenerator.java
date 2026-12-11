@@ -27,6 +27,7 @@ public class GoodOldTimesDataGenerator implements DataGeneratorEntrypoint {
 		FabricDataGenerator.Pack pack = generator.createPack();
 		pack.addProvider(CoreItemTags::new);
 		pack.addProvider(CoreModels::new);
+		IronChestsData.addProviders(pack);
 	}
 
 	private static final class CoreItemTags extends FabricTagsProvider.ItemTagsProvider {

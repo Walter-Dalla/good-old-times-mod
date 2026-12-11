@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "minecraft:glass",
+    "O": "#c:ingots/gold",
+    "S": "#c:ingots/silver"
+  },
+  "pattern": [
+    "OGO",
+    "GSG",
+    "OGO"
+  ],
+  "result": {
+    "id": "good-old-times:silver_to_gold_chest_upgrade"
+  }
+}

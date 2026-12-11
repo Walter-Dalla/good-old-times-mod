@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_gold_chest": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:gold_chest"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:gold_to_diamond_chest_upgrade"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_gold_chest"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:gold_to_diamond_chest_upgrade"
+    ]
+  }
+}
