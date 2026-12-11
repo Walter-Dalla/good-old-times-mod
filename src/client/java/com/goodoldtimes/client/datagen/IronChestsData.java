@@ -3,10 +3,12 @@ package com.goodoldtimes.client.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.ironchests.IronChestRenderer;
 import com.goodoldtimes.ironchests.ChestUpgrade;
 import com.goodoldtimes.ironchests.ChestVariant;
 import com.goodoldtimes.ironchests.IronChests;
 
+import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
@@ -14,6 +16,9 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -29,10 +34,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Data of Iron Chests: the chest and upgrade recipes (shaped 3 × 3, as in 1.2.5, with the game's
- * copper chests as the copper tier), the five loot tables and the pickaxe tag.
+ * copper chests as the copper tier), the five loot tables, the pickaxe tag and the models.
  */
 final class IronChestsData {
 	private static final TagKey<Item> IRON = tag("c", "ingots/iron");
@@ -50,6 +57,7 @@ final class IronChestsData {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(BlockTagsData::new);
+		pack.addProvider(Models::new);
 	}
 
 	private static TagKey<Item> tag(String namespace, String path) {
@@ -140,6 +148,47 @@ final class IronChestsData {
 			for (ChestVariant variant : ChestVariant.values()) {
 				add(IronChests.block(variant), this::createNameableBlockEntityTable);
 			}
+		}
+	}
+
+	/**
+	 * Blockstate and particle-only block model of each chest (the block entity renderer draws it),
+	 * the chest items through the game's special chest model with our skin
+	 * ({@code good-old-times:<material>} resolves to {@code textures/entity/chest/<material>.png}),
+	 * and flat item models for the six upgrades.
+	 */
+	static final class Models extends FabricModelProvider {
+		Models(FabricPackOutput output) {
+			super(output);
+		}
+
+		@Override
+		public void generateBlockStateModels(BlockModelGenerators generators) {
+			for (ChestVariant variant : ChestVariant.values()) {
+				generators.createChest(IronChests.block(variant), particle(variant), IronChestRenderer.skin(variant), false);
+			}
+		}
+
+		@Override
+		public void generateItemModels(ItemModelGenerators generators) {
+			for (ChestUpgrade upgrade : ChestUpgrade.values()) {
+				generators.generateFlatItem(upgrade(upgrade), ModelTemplates.FLAT_ITEM);
+			}
+		}
+
+		/** Breaking particles: the block of the chest's material (silver has none: iron; crystal: glass). */
+		private static Block particle(ChestVariant variant) {
+			return switch (variant) {
+				case IRON, SILVER -> Blocks.IRON_BLOCK;
+				case GOLD -> Blocks.GOLD_BLOCK;
+				case DIAMOND -> Blocks.DIAMOND_BLOCK;
+				case CRYSTAL -> Blocks.GLASS;
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "Iron Chests models";
 		}
 	}
 

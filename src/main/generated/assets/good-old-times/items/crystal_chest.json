@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "good-old-times:item/crystal_chest",
+    "model": {
+      "type": "minecraft:chest",
+      "texture": "good-old-times:crystal"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "good-old-times:item/copper_to_silver_chest_upgrade"
+  }
+}

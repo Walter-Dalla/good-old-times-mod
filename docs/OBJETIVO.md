@@ -16,8 +16,8 @@ As regras completas estão em `CLAUDE.md`.
 
 | Mod (versão do modpack) | Depende de | Situação |
 |---|---|---|
-| Base do mod único (identidade, estrutura, `core`) | — | planejada (primeiro plano) |
-| Iron Chests 3.4.2.28 | base | planejado (primeiro plano) |
+| Base do mod único (identidade, estrutura, `core`) | — | feita |
+| Iron Chests 3.4.2.28 | base | recriado; falta a conferência visual do dono |
 | IndustrialCraft 2 1.95b | base | regras de energia lidas; a planejar |
 | Advanced Machines 4.1 | IndustrialCraft 2 | a planejar |
 | Compact Solars 2.3.2.10 | IndustrialCraft 2 | a planejar |
