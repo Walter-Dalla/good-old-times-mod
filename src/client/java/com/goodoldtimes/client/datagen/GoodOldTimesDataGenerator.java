@@ -28,6 +28,18 @@ public class GoodOldTimesDataGenerator implements DataGeneratorEntrypoint {
 		pack.addProvider(CoreItemTags::new);
 		pack.addProvider(CoreModels::new);
 		IronChestsData.addProviders(pack);
+		Ic2Data.addProviders(pack);
+		AdvancedMachinesData.addProviders(pack);
+		CompactSolarsData.addProviders(pack);
+		BuildCraftData.addProviders(pack);
+		LogisticsPipesData.addProviders(pack);
+		ForestryData.addProviders(pack);
+		RedPowerData.addProviders(pack);
+		WirelessRedstoneData.addProviders(pack);
+		EnderStorageData.addProviders(pack);
+		PortalGunData.addProviders(pack);
+		MusicBoxData.addProviders(pack);
+		Ee2Data.addProviders(pack);
 	}
 
 	private static final class CoreItemTags extends FabricTagsProvider.ItemTagsProvider {
