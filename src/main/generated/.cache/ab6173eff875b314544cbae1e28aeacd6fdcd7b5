@@ -1,2 +1,9 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Tags for minecraft:item
+32b12f59494c3c02fcbaf909d8912a4934b47f96 data/c/tags/item/ingots.json
+a14590c09881639e03f3582bcf0e1b32e905063d data/c/tags/item/ingots/bronze.json
 e18902eb6727f856720710c90dd252a8fbaf0d0d data/c/tags/item/ingots/silver.json
+f6352d8e4cb161b31ecfe770b6db3037fba12ea2 data/c/tags/item/ingots/tin.json
+41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/c/tags/item/ores.json
+41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/c/tags/item/ores/tin.json
+08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/item/storage_blocks.json
+08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/item/storage_blocks/tin.json

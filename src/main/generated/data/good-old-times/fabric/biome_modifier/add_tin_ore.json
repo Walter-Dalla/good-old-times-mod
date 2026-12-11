@@ -1,0 +1,9 @@
+{
+  "type": "fabric:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "good-old-times:ore_tin",
+    "good-old-times:ore_tin_large"
+  ],
+  "step": "underground_ores"
+}

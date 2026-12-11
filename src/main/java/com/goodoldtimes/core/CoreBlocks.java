@@ -11,7 +11,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.material.MapColor;
 
 /**
  * The one way a recreated mod registers a block: the id, the registration and the tool that mines
@@ -30,6 +33,24 @@ public final class CoreBlocks {
 	}
 
 	private static final List<Mined> MINED = new ArrayList<>();
+
+	/**
+	 * Tin ore, the one of the whole mod (the pack had IndustrialCraft 2's and RedPower 2's). Stone
+	 * ore values: hardness 3, resistance 3 (1.2.5's 5 on today's scale, as for the iron ore), a stone pickaxe,
+	 * the bass drum under a note block; it drops itself.
+	 */
+	public static final Block TIN_ORE = register("tin_ore", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.instrument(NoteBlockInstrument.BASEDRUM)
+			.requiresCorrectToolForDrops()
+			.strength(3.0F, 3.0F), Tool.PICKAXE, Tier.STONE);
+
+	/** Block of nine tin ingots: hardness 4, resistance 4, metal sound, any pickaxe. */
+	public static final Block TIN_BLOCK = register("tin_block", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.requiresCorrectToolForDrops()
+			.strength(4.0F, 4.0F)
+			.sound(BlockSoundSets.METAL), Tool.PICKAXE, Tier.ANY);
 
 	private CoreBlocks() {
 	}
@@ -51,7 +72,7 @@ public final class CoreBlocks {
 		return List.copyOf(MINED);
 	}
 
-	/** Forces the static registration of the core blocks (none yet). */
+	/** Forces the static registration of the core blocks above. */
 	static void init() {
 	}
 }

@@ -35,7 +35,7 @@ public final class CoreCreativeTab {
 	}
 
 	static void register() {
-		add(CoreItems.SILVER_INGOT);
+		add(CoreItems.SILVER_INGOT, CoreItems.TIN_ORE, CoreItems.TIN_BLOCK, CoreItems.TIN_INGOT, CoreItems.BRONZE_INGOT);
 		CreativeModeTab tab = FabricCreativeModeTab.builder()
 				.title(Component.translatable(TITLE_KEY))
 				.icon(() -> new ItemStack(CoreItems.SILVER_INGOT))

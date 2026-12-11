@@ -100,14 +100,16 @@ class RecipeDataTest {
 	}
 
 	@Test
-	void recipeFolderHoldsOnlyTheTable() throws IOException {
+	void recipeFolderHoldsEveryRecipeOfTheTable() throws IOException {
 		Set<String> expected = new TreeSet<>();
 		table().forEach(recipe -> expected.add(recipe.id() + ".json"));
 		Set<String> actual = new TreeSet<>();
 		try (Stream<Path> files = Files.list(RECIPES)) {
 			files.forEach(file -> actual.add(file.getFileName().toString()));
 		}
-		assertEquals(expected, actual);
+		Set<String> missing = new TreeSet<>(expected);
+		missing.removeAll(actual);
+		assertEquals(Set.of(), missing, "recipes of the table missing from " + RECIPES);
 	}
 
 	@Test

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0.7,
+  "ingredient": "good-old-times:tin_ore",
+  "result": {
+    "id": "good-old-times:tin_ingot"
+  }
+}

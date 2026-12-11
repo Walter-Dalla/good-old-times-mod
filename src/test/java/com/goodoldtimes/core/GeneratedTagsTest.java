@@ -26,12 +26,12 @@ class GeneratedTagsTest {
 	private static final Path GENERATED = Path.of("src/main/generated/data");
 
 	@Test
-	void pickaxeTagStartsWithTheFiveChests() throws IOException {
+	void pickaxeTagHoldsTheFiveChestsInOrder() throws IOException {
 		List<String> values = values(GENERATED.resolve("minecraft/tags/block/mineable/pickaxe.json"));
 		List<String> chests = List.of("good-old-times:iron_chest", "good-old-times:gold_chest",
 				"good-old-times:diamond_chest", "good-old-times:silver_chest", "good-old-times:crystal_chest");
-		assertTrue(values.size() >= chests.size(), "pickaxe tag holds " + values);
-		assertEquals(chests, values.subList(0, chests.size()));
+		assertTrue(values.containsAll(chests), "pickaxe tag holds " + values);
+		assertEquals(chests, values.stream().filter(chests::contains).toList());
 	}
 
 	@Test

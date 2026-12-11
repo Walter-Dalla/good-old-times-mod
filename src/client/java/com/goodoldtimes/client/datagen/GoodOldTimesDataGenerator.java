@@ -3,6 +3,8 @@ package com.goodoldtimes.client.datagen;
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 
+import net.minecraft.core.RegistrySetBuilder;
+
 /**
  * The {@code fabric-datagen} entrypoint: {@code ./gradlew runDatagen} writes into
  * {@code src/main/generated}. Each recreated mod adds its providers to the pack here, each provider
@@ -26,5 +28,14 @@ public class GoodOldTimesDataGenerator implements DataGeneratorEntrypoint {
 		PortalGunData.addProviders(pack);
 		MusicBoxData.addProviders(pack);
 		Ee2Data.addProviders(pack);
+	}
+
+	/**
+	 * The worldgen registries the datagen writes (features, placed features, biome modifiers),
+	 * all through {@link CoreData}'s queues. Fabric may call this before {@link #onInitializeDataGenerator}.
+	 */
+	@Override
+	public void buildRegistry(RegistrySetBuilder builder) {
+		CoreData.buildRegistry(builder);
 	}
 }
