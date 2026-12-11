@@ -45,3 +45,8 @@ replay_*.log
 .codegraph/
 remappedSrc/
 *.log
+
+# wh harness: local to the clone
+
+/retro/
+/pending/
