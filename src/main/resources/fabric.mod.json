@@ -19,6 +19,9 @@
 		],
 		"client": [
 			"com.goodoldtimes.client.GoodOldTimesClient"
+		],
+		"fabric-datagen": [
+			"com.goodoldtimes.client.datagen.GoodOldTimesDataGenerator"
 		]
 	},
 	"depends": {

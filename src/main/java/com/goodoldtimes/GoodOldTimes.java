@@ -1,5 +1,7 @@
 package com.goodoldtimes;
 
+import com.goodoldtimes.core.Core;
+
 import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.resources.Identifier;
@@ -14,6 +16,7 @@ public class GoodOldTimes implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		Core.register();
 		LOGGER.info("Good Old Times: inicializado");
 	}
 

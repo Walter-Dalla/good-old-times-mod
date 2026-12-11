@@ -11,6 +11,14 @@ repositories {
 	// for more information about repositories.
 }
 
+fabricApi {
+	// The fabric-datagen entrypoint lives in the client source set; `runDatagen`
+	// writes into src/main/generated, which is committed and added to main's resources.
+	configureDataGeneration {
+		client = true
+	}
+}
+
 loom {
 	splitEnvironmentSourceSets()
 
