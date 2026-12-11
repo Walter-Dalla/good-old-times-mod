@@ -14,7 +14,7 @@ Código: pacote `com.goodoldtimes.core` (`CoreBlocks`, `CoreItems`, `CoreTags`);
 
 Decisões do dono do projeto (2026-12-11):
 
-1. Um único minério de estanho para o mod inteiro, no lugar dos dois do modpack; a geração soma as duas passadas originais (ver § Geração).
+1. Um único minério de estanho para o mod inteiro, no lugar dos dois do modpack; a geração soma as duas passadas originais (ver [Geração](#geração)).
 2. O bronze é só o lingote, sem receita e sem bloco: ele passa a ser obtido quando uma execução futura trouxer as máquinas e os pós.
 3. O minério de estanho exige picareta de pedra (a regra do IndustrialCraft 2) e é gerado nas alturas absolutas originais, só substituindo pedra comum, sem variante de ardósia profunda.
 
@@ -54,6 +54,34 @@ Nenhuma receita produz `good-old-times:bronze_ingot`.
 | `c:storage_blocks/tin`, `c:storage_blocks` | bloco de estanho | bloco de estanho |
 
 Mineração: `minecraft:mineable/pickaxe` tem os dois blocos; `minecraft:needs_stone_tool` só o minério.
+
+## Geração
+
+### As duas passadas de 1.2.5
+
+- **IndustrialCraft 2.** Em cada chunk, sorteava um número de veios por uma normal de média 25 e desvio 5, arredondado (os dois números saem do nível do mar, 63, e valem para o mundo normal). Cada veio começava numa altura aleatória abaixo de 40, numa coluna aleatória do chunk, e tinha tamanho 6, o gerador de minério do próprio jogo.
+- **RedPower 2.** Em cada chunk, 10 veios de tamanho 8, cada um começando numa altura aleatória abaixo de 48. O RedPower usava um gerador de veio próprio, igual ao do jogo exceto pela altura: ele erguia o veio 2 a 4 blocos acima da origem, enquanto o do jogo o baixa 0 a 2.
+- Os dois só trocavam pedra comum.
+
+### O que este mod gera
+
+Em todo bioma do mundo normal (`#minecraft:is_overworld`), na etapa dos minérios subterrâneos, trocando só blocos de `minecraft:stone_ore_replaceables` por minério de estanho, sem descarte por exposição ao ar (`discard_chance_on_air_exposure` 0):
+
+| Feature e placed feature | Veios por chunk | Tamanho do veio | Altura da origem | Passada original |
+|---|---|---|---|---|
+| `good-old-times:ore_tin` | normal limitada: média 25,5, desvio 5, de 0 a 256 | 6 | uniforme, Y absoluto 0 a 39 | IndustrialCraft 2 |
+| `good-old-times:ore_tin_large` | 10 | 8 | uniforme, Y absoluto 4 a 51 | RedPower 2 |
+
+O modificador de bioma `good-old-times:add_tin_ore` junta as duas. Ordem dos posicionamentos de cada uma: contagem, espalhamento no chunk, faixa de altura, filtro de bioma.
+
+- **Por que 25,5:** o original arredondava a amostra da normal; o provedor do jogo a trunca. Média 25,5 truncada dá a mesma distribuição que média 25 arredondada.
+- **Por que 4 a 51:** o veio do RedPower subia 2 a 4 blocos e o do jogo desce 0 a 2; a origem 0 de lá corresponde à origem 4 daqui, e a 47 à 51.
+
+### O que não pode ser igual
+
+- O subsolo de hoje tem muito mais cavernas, e a ardósia profunda ocupa o fundo do mundo a partir de mais ou menos Y 8 para baixo. O estanho não substitui ardósia (decisão do dono), então perto do fundo da faixa sai menos estanho por chunk do que em 1.2.5.
+- Medido para registro, em pedra maciça: média de blocos por veio 4,4 (tamanho 6) e 5,8 (tamanho 8) no algoritmo de 1.2.5, contra cerca de 4,0 e 5,8 hoje.
+- A quantidade de estanho no mundo e as texturas precisam da conferência visual do dono, em jogo.
 
 ## Diferenças em relação à 1.2.5
 

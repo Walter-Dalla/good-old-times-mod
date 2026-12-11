@@ -7,16 +7,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.core.CoreTags;
 
+import net.fabricmc.fabric.api.biome.v1.data.BiomeModifier;
+import net.fabricmc.fabric.api.biome.v1.data.BiomeModifiers;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
@@ -26,7 +30,10 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -34,27 +41,129 @@ import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.valueproviders.ClampedNormalInt;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.OreFeature;
+import net.minecraft.world.level.levelgen.placement.BiomeFilter;
+import net.minecraft.world.level.levelgen.placement.CountPlacement;
+import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
+import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
+import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 
 /**
  * Data of the core, and the single writer of every block and item tag of the pack (two tag
  * providers of one registry overwrite each other's files). The block tags start with the mining
  * tags of {@link CoreBlocks#mined()}; any {@code <Mod>Data.addProviders} adds its own tags through
  * {@link #blockTag} and {@link #itemTag}, which the providers read once every {@code addProviders}
- * has returned.
+ * has returned. It is also the single writer of the worldgen data (ore features, placed features,
+ * biome modifiers), queued through {@link #features}, {@link #placedFeatures} and {@link #biomeModifiers}.
  */
 final class CoreData {
 	private static final Map<TagKey<Block>, List<Block>> BLOCK_TAGS = new LinkedHashMap<>();
 	private static final Map<TagKey<Item>, List<ItemLike>> ITEM_TAGS = new LinkedHashMap<>();
 
+	private static final List<Consumer<BootstrapContext<Feature>>> FEATURES = new ArrayList<>();
+	private static final List<Consumer<BootstrapContext<PlacedFeature>>> PLACED_FEATURES = new ArrayList<>();
+	private static final List<Consumer<BootstrapContext<BiomeModifier>>> BIOME_MODIFIERS = new ArrayList<>();
+
+	static final ResourceKey<Feature> ORE_TIN = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("ore_tin"));
+	static final ResourceKey<Feature> ORE_TIN_LARGE = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("ore_tin_large"));
+	static final ResourceKey<PlacedFeature> PLACED_ORE_TIN = ResourceKey.create(Registries.PLACED_FEATURE, GoodOldTimes.id("ore_tin"));
+	static final ResourceKey<PlacedFeature> PLACED_ORE_TIN_LARGE = ResourceKey.create(Registries.PLACED_FEATURE, GoodOldTimes.id("ore_tin_large"));
+	static final ResourceKey<BiomeModifier> ADD_TIN_ORE = ResourceKey.create(BiomeModifiers.REGISTRY_KEY, GoodOldTimes.id("add_tin_ore"));
+
+	/*
+	 * The worldgen queues are filled here, in the class initializer, and nowhere else: Fabric runs
+	 * buildRegistry on a background thread started before onInitializeDataGenerator (measured on
+	 * fabric-data-generation-api-v1 28.0.14, FabricDataGenHelper.runInternal), so a queue filled
+	 * from addProviders could come too late. A later <Mod>Data with ores adds one line here,
+	 * calling its own static worldgen() that queues through features/placedFeatures/biomeModifiers.
+	 */
+	static {
+		features(CoreData::tinFeatures);
+		placedFeatures(CoreData::tinPlacedFeatures);
+		biomeModifiers(CoreData::tinBiomeModifiers);
+	}
+
 	private CoreData() {
+	}
+
+	/**
+	 * Called from {@code GoodOldTimesDataGenerator.buildRegistry}: adds the three worldgen
+	 * registries once each, every queued bootstrap writing into them.
+	 */
+	static void buildRegistry(RegistrySetBuilder builder) {
+		builder.add(Registries.FEATURE, context -> FEATURES.forEach(bootstrap -> bootstrap.accept(context)));
+		builder.add(Registries.PLACED_FEATURE, context -> PLACED_FEATURES.forEach(bootstrap -> bootstrap.accept(context)));
+		builder.add(BiomeModifiers.REGISTRY_KEY, context -> BIOME_MODIFIERS.forEach(bootstrap -> bootstrap.accept(context)));
+	}
+
+	/** Queues ore features (and any other feature); only from the class initializer above. */
+	static void features(Consumer<BootstrapContext<Feature>> bootstrap) {
+		FEATURES.add(bootstrap);
+	}
+
+	/** Queues placed features; only from the class initializer above. */
+	static void placedFeatures(Consumer<BootstrapContext<PlacedFeature>> bootstrap) {
+		PLACED_FEATURES.add(bootstrap);
+	}
+
+	/** Queues Fabric biome modifiers; only from the class initializer above. */
+	static void biomeModifiers(Consumer<BootstrapContext<BiomeModifier>> bootstrap) {
+		BIOME_MODIFIERS.add(bootstrap);
+	}
+
+	/**
+	 * Tin veins: IndustrialCraft 2's pass (veins of 6) and RedPower 2's (veins of 8), both
+	 * replacing only stone, deepslate excluded.
+	 */
+	private static void tinFeatures(BootstrapContext<Feature> context) {
+		RuleTest stone = new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES);
+		context.register(ORE_TIN, new OreFeature(stone, CoreBlocks.TIN_ORE.defaultBlockState(), 6));
+		context.register(ORE_TIN_LARGE, new OreFeature(stone, CoreBlocks.TIN_ORE.defaultBlockState(), 8));
+	}
+
+	/**
+	 * IndustrialCraft 2: a rounded normal count of mean 25 and deviation 5 (25.5 here, since the
+	 * game truncates the sample), origins at Y 0 to 39. RedPower 2: 10 veins, origins at Y 0 to 47
+	 * in its own vein code, which lifts a vein 2 to 4 blocks; Y 4 to 51 with the game's vein.
+	 */
+	private static void tinPlacedFeatures(BootstrapContext<PlacedFeature> context) {
+		HolderGetter<Feature> features = context.lookup(Registries.FEATURE);
+		context.register(PLACED_ORE_TIN, new PlacedFeature(features.getOrThrow(ORE_TIN), List.of(
+				CountPlacement.of(ClampedNormalInt.of(25.5F, 5.0F, 0, 256)),
+				InSquarePlacement.spread(),
+				HeightRangePlacement.uniform(VerticalAnchor.absolute(0), VerticalAnchor.absolute(39)),
+				BiomeFilter.biome())));
+		context.register(PLACED_ORE_TIN_LARGE, new PlacedFeature(features.getOrThrow(ORE_TIN_LARGE), List.of(
+				CountPlacement.of(10),
+				InSquarePlacement.spread(),
+				HeightRangePlacement.uniform(VerticalAnchor.absolute(4), VerticalAnchor.absolute(51)),
+				BiomeFilter.biome())));
+	}
+
+	/** Both tin passes in every Overworld biome, among the underground ores. */
+	private static void tinBiomeModifiers(BootstrapContext<BiomeModifier> context) {
+		HolderGetter<PlacedFeature> placed = context.lookup(Registries.PLACED_FEATURE);
+		HolderGetter<Biome> biomes = context.lookup(Registries.BIOME);
+		context.register(ADD_TIN_ORE, BiomeModifiers.addFeatures(
+				biomes.getOrThrow(BiomeTags.IS_OVERWORLD),
+				HolderSet.direct(placed.getOrThrow(PLACED_ORE_TIN), placed.getOrThrow(PLACED_ORE_TIN_LARGE)),
+				GenerationStep.Decoration.UNDERGROUND_ORES));
 	}
 
 	/** Called first from {@code GoodOldTimesDataGenerator}. */
@@ -77,6 +186,7 @@ final class CoreData {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
+		pack.addProvider(Worldgen::new);
 	}
 
 	/** Queues {@code blocks} for {@code tag}, written after the mining tags. */
@@ -196,6 +306,28 @@ final class CoreData {
 		@Override
 		public String getName() {
 			return "Core recipes";
+		}
+	}
+
+	/**
+	 * The single writer of the pack's features, placed features and biome modifiers: every entry
+	 * of the three registries that {@link #buildRegistry} filled (the mod's own only).
+	 */
+	static final class Worldgen extends FabricDynamicRegistryProvider {
+		Worldgen(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected void configure(HolderLookup.Provider registries, Entries entries) {
+			entries.addAll(registries.lookupOrThrow(Registries.FEATURE));
+			entries.addAll(registries.lookupOrThrow(Registries.PLACED_FEATURE));
+			entries.addAll(registries.lookupOrThrow(BiomeModifiers.REGISTRY_KEY));
+		}
+
+		@Override
+		public String getName() {
+			return "Core worldgen";
 		}
 	}
 
