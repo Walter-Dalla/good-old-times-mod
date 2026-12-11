@@ -5,5 +5,11 @@
 	"block.good-old-times.gold_chest": "Baú de Ouro",
 	"block.good-old-times.diamond_chest": "Baú de Diamante",
 	"block.good-old-times.silver_chest": "Baú de Prata",
-	"block.good-old-times.crystal_chest": "Baú de Cristal"
+	"block.good-old-times.crystal_chest": "Baú de Cristal",
+	"item.good-old-times.iron_to_gold_chest_upgrade": "Melhoria de Baú: Ferro para Ouro",
+	"item.good-old-times.gold_to_diamond_chest_upgrade": "Melhoria de Baú: Ouro para Diamante",
+	"item.good-old-times.copper_to_silver_chest_upgrade": "Melhoria de Baú: Cobre para Prata",
+	"item.good-old-times.silver_to_gold_chest_upgrade": "Melhoria de Baú: Prata para Ouro",
+	"item.good-old-times.copper_to_iron_chest_upgrade": "Melhoria de Baú: Cobre para Ferro",
+	"item.good-old-times.diamond_to_crystal_chest_upgrade": "Melhoria de Baú: Diamante para Cristal"
 }
