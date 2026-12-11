@@ -21,7 +21,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | # | Execução | Mod | Pendência | Depois de | Tamanho | Situação |
 |---|---|---|---|---|---|---|
 | 0 | `pending-001-014` | base + Iron Chests | P-001, P-010 | — | 3 raias / 13 itens | feita (PR #4) |
-| 1 | `core-foundation` | fundação comum | P-016 | — | 1 raia / ~6 | a fazer |
+| 1 | `core-foundation` | fundação comum | P-016 | — | 2 raias / 6 itens | feita (PR #6) |
 | 2 | `ic2-energy` | IndustrialCraft 2 (1/6) | P-002 | 1 | 2 raias / ~10 | a fazer |
 | 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 3 raias / ~15 | a fazer |
 | 4 | `ic2-addons` | Advanced Machines + Compact Solars | P-003, P-004 | 3 | 2 raias / ~8 | a fazer |
@@ -58,7 +58,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 35 | `ee2-machines` | Equivalent Exchange 2 (2/3) | P-040 | 34 | 2 raias / ~11 | a fazer |
 | 36 | `ee2-power-items` | Equivalent Exchange 2 (3/3) | P-041 | 35 | 3 raias / ~16 | a fazer |
 
-Total restante: 36 execuções, ~86 raias, ~418 itens. Depois da 1, ficam liberadas: 2, 9, 21, 30 e 31.
+Total restante: 35 execuções, ~85 raias, ~412 itens. Liberadas agora: 2, 9, 21, 30 e 31.
 
 ## O que cada execução cobre
 
@@ -125,3 +125,4 @@ Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conv
 |---|---|---|
 | 2026-12-10 | `pending-001-014` | Base do mod e Iron Chests recriados (PR #4). Falta a conferência visual do dono (P-015). |
 | 2026-12-11 | roteiro | Este plano mestre: 36 execuções para os 12 mods restantes; pendências P-002…P-014 recortadas e P-016…P-041 criadas. |
+| 2026-12-11 | `core-foundation` | Fundação comum (PR #6): pontos de entrada dos 12 mods, `CoreBlocks.register`, `CoreData` como único escritor de tags e de geração de mundo, texturas por módulo, estanho e lingote de bronze, `docs/modpack/ids.md`. Dividida em duas raias em sequência (base, tin). Ficam liberadas as execuções 2, 9, 21, 30 e 31. Falta a conferência visual do dono (P-042). |

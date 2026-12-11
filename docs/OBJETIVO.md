@@ -16,7 +16,7 @@ As regras completas estão em `CLAUDE.md`.
 
 | Mod (versão do modpack) | Depende de | Situação |
 |---|---|---|
-| Base do mod único (identidade, estrutura, `core`) | — | feita |
+| Base do mod único (identidade, estrutura, `core`) | — | feita; fundação comum, estanho e bronze feitos (PR #6) |
 | Iron Chests 3.4.2.28 | base | recriado; falta a conferência visual do dono |
 | IndustrialCraft 2 1.95b | base | regras de energia lidas; a planejar |
 | Advanced Machines 4.1 | IndustrialCraft 2 | a planejar |
