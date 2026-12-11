@@ -1,0 +1,118 @@
+package com.goodoldtimes;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.Test;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+/**
+ * Reads the entry points and the four aggregators as text: every recreated mod has its four
+ * classes, and each aggregator calls them in the registration order (also the creative-tab order).
+ * No game class is loaded.
+ */
+class EntryPointsTest {
+	/** Package and class of the twelve mods after Iron Chests, in registration order (Ee2 last). */
+	private static final List<String[]> MODS = List.of(
+			new String[] {"ic2", "Ic2"},
+			new String[] {"advancedmachines", "AdvancedMachines"},
+			new String[] {"compactsolars", "CompactSolars"},
+			new String[] {"buildcraft", "BuildCraft"},
+			new String[] {"logisticspipes", "LogisticsPipes"},
+			new String[] {"forestry", "Forestry"},
+			new String[] {"redpower", "RedPower"},
+			new String[] {"wirelessredstone", "WirelessRedstone"},
+			new String[] {"enderstorage", "EnderStorage"},
+			new String[] {"portalgun", "PortalGun"},
+			new String[] {"musicbox", "MusicBox"},
+			new String[] {"ee2", "Ee2"});
+
+	private static final Path MAIN = Path.of("src/main/java/com/goodoldtimes");
+	private static final Path CLIENT = Path.of("src/client/java/com/goodoldtimes/client");
+	private static final Path GAMETEST = Path.of("src/gametest/java/com/goodoldtimes/gametest");
+
+	@Test
+	void everyModHasItsFourEntryPoints() {
+		List<Path> missing = new ArrayList<>();
+		for (String[] mod : MODS) {
+			String pkg = mod[0];
+			String cls = mod[1];
+			for (Path file : List.of(
+					MAIN.resolve(pkg).resolve(cls + ".java"),
+					CLIENT.resolve(pkg).resolve(cls + "Client.java"),
+					CLIENT.resolve("datagen").resolve(cls + "Data.java"),
+					GAMETEST.resolve(cls + "GameTests.java"))) {
+				if (!Files.isRegularFile(file)) {
+					missing.add(file);
+				}
+			}
+		}
+		if (!Files.isRegularFile(GAMETEST.resolve("CoreGameTests.java"))) {
+			missing.add(GAMETEST.resolve("CoreGameTests.java"));
+		}
+		assertEquals(List.of(), missing);
+	}
+
+	@Test
+	void serverInitializerCallsTheModsInOrder() throws IOException {
+		List<String> calls = new ArrayList<>(List.of("Core.register()", "IronChests.register()"));
+		MODS.forEach(mod -> calls.add(mod[1] + ".register()"));
+		assertInOrder(MAIN.resolve("GoodOldTimes.java"), calls);
+	}
+
+	@Test
+	void clientInitializerCallsTheModsInOrder() throws IOException {
+		List<String> calls = new ArrayList<>(List.of("IronChestsClient.register()"));
+		MODS.forEach(mod -> calls.add(mod[1] + "Client.register()"));
+		assertInOrder(CLIENT.resolve("GoodOldTimesClient.java"), calls);
+	}
+
+	@Test
+	void dataGeneratorCallsTheModsInOrder() throws IOException {
+		List<String> calls = new ArrayList<>(List.of("CoreData.addProviders(pack)", "IronChestsData.addProviders(pack)"));
+		MODS.forEach(mod -> calls.add(mod[1] + "Data.addProviders(pack)"));
+		assertInOrder(CLIENT.resolve("datagen/GoodOldTimesDataGenerator.java"), calls);
+	}
+
+	@Test
+	void gametestModListsTheFourteenClasses() throws IOException {
+		List<String> expected = new ArrayList<>(List.of("CoreGameTests", "IronChestGameTests"));
+		MODS.forEach(mod -> expected.add(mod[1] + "GameTests"));
+		JsonObject json;
+		try (Reader reader = Files.newBufferedReader(Path.of("src/gametest/resources/fabric.mod.json"))) {
+			json = JsonParser.parseReader(reader).getAsJsonObject();
+		}
+		List<String> listed = new ArrayList<>();
+		for (JsonElement entry : json.getAsJsonObject("entrypoints").getAsJsonArray("fabric-gametest")) {
+			listed.add(entry.getAsString());
+		}
+		assertEquals(expected.stream().map(name -> "com.goodoldtimes.gametest." + name).toList(), listed);
+	}
+
+	/** Each call appears once in {@code file}, at a position after the previous one. */
+	private static void assertInOrder(Path file, List<String> calls) throws IOException {
+		String text = Files.readString(file);
+		int previous = -1;
+		String previousCall = "the start";
+		for (String call : calls) {
+			Matcher matcher = Pattern.compile("\\b" + Pattern.quote(call)).matcher(text);
+			assertTrue(matcher.find(), file + " does not call " + call);
+			int position = matcher.start();
+			assertTrue(position > previous, file + " calls " + call + " before " + previousCall);
+			previous = position;
+			previousCall = call;
+		}
+	}
+}

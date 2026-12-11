@@ -75,6 +75,8 @@ Coluna "Conferido": **jar** = verificado com `scripts/mc-api.sh` contra os jars 
 | `ArgumentTypeRegistry` | `Registry.register(BuiltInRegistries.COMMAND_ARGUMENT_TYPE, ...)` | 26.4 | jar (ausência) |
 | `StringArgumentType`, `IntegerArgumentType` | `StringArgument`, `IntegerArgument` | 26.4 | jar |
 | `PoiHelper` | `PoiTypes#register` | 26.4 | jar (ausência) |
+| `OreConfiguration` + `ConfiguredFeature` | `new OreFeature(RuleTest, BlockState, tamanho)` em `Registries.FEATURE` | ≤ 26.4 | jar (ausência) |
+| `AddFeaturesBiomeModifier` (ou `BiomeModifications` em código) | `BiomeModifiers.addFeatures(biomas, placedFeatures, step)` no datagen | ≤ 26.4 | jar |
 | `EventFactory.createArrayBacked(...)` | continua válido; novo: `EventFactory.create(Class, Behavior)` | 26.4 | jar |
 
 ## Erros dos posts do Fabric encontrados na conferência

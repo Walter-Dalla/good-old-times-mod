@@ -1,4 +1,4 @@
-// 26.4	-999999999-01-01T00:00:00	Good Old Times/Block Loot Tables
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Iron Chests loot
 01f9ed6ed590ba5b018e7e86260eeb62365bb553 data/good-old-times/loot_table/blocks/crystal_chest.json
 c2de1847ef9c66436016c6d2b75ea0dfa104a303 data/good-old-times/loot_table/blocks/diamond_chest.json
 d8fe7859be367590d106e16bb1b887da2a68a2bb data/good-old-times/loot_table/blocks/gold_chest.json

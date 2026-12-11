@@ -1,0 +1,9 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Core recipes
+29225957208c962a80784fa8afedec5ff18b1a24 data/good-old-times/advancement/recipes/building_blocks/tin_block.json
+6e7b0b93bfe5009084e98f426f9f6c88767e5f3b data/good-old-times/advancement/recipes/misc/tin_ingot_from_blasting_tin_ore.json
+0fccf2322e6530201d7071787a08e22c3ffc3d60 data/good-old-times/advancement/recipes/misc/tin_ingot_from_smelting_tin_ore.json
+cb66ab7099f607b346f0654293ea85e50d619b9b data/good-old-times/advancement/recipes/misc/tin_ingot_from_tin_block.json
+37c0be738bdaad8ce51dd0fbc31984e9e93c1415 data/good-old-times/recipe/tin_block.json
+ab4b3107215bbfa30cb3b6dd58ef2173d546ccc0 data/good-old-times/recipe/tin_ingot_from_blasting_tin_ore.json
+ea923a5a17202f3f86dc64efafe7e5ebf290d7d2 data/good-old-times/recipe/tin_ingot_from_smelting_tin_ore.json
+e13cdcb00727bb6b1028caaf19ffe4c9ba6e9019 data/good-old-times/recipe/tin_ingot_from_tin_block.json

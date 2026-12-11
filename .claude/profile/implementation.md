@@ -11,10 +11,12 @@ health: —
 The `build` key of § Commands; it also runs `test` [ci: build.yml]
 First build in a new worktree downloads and prepares Minecraft into the worktree's `.gradle/` (about a minute) [session]
 `check` (so `build` and CI) also runs `runGameTest`, the server gametests of `src/gametest/` (about 40 s more) [build.gradle: fabricApi.configureTests]
+A Java stack trace with `Failed to load eula.txt` before the gametest results is the expected vanilla EULA warning, not a failure; the verdict is `All <n> required tests passed` and the exit [retro core-foundation]
 
 ## Tests
 Area: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew test --tests "<filter>" -q` [gradle: test task]
 Suite: the `suite` key of § Commands (JUnit 5, no game bootstrap: rules under test import no Minecraft class) [build.gradle]
+Counts: the quiet run prints none; read the `tests`/`failures`/`errors` attributes of `build/test-results/test/*.xml` [retro core-foundation]
 In-world: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runGameTest -q`, tests in `src/gametest/java/com/goodoldtimes/gametest/` [build.gradle]
 
 ## Checks
@@ -38,7 +40,7 @@ No contract fixture yet: `—`
 `CLAUDE.md`, `.claude/`, `docs/fabric-delta/`, `docs/design/`, `docs/modpack/README.md`, `docs/GLOSSARIO.md`, `gradle.properties`, `scripts/` [owner]
 
 ## Enricher reading
-Always: `CLAUDE.md`, `docs/OBJETIVO.md`, `docs/fabric-delta/README.md`, `docs/design/energia.md` [CLAUDE.md]
+Always: `CLAUDE.md`, `docs/OBJETIVO.md`, `docs/fabric-delta/README.md`, `docs/design/energia.md`, `docs/modpack/ids.md` (id table and the rules for each new run) [CLAUDE.md; retro core-foundation]
 Task touches an API area: the version file of that area in `docs/fabric-delta/`, then `scripts/mc-api.sh` [CLAUDE.md]
 Task recreates original behaviour: the mod's folder in `.reference/ftb-retro/decompiled-named/`, read as spec; the plan states behaviour in its own words, never pasted code [docs/modpack/README.md]
 Rendering in the world: `.reference/primers/26.4.md` first [docs/fabric-delta/26.4.md]

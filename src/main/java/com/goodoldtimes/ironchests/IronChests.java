@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
@@ -12,8 +13,6 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
@@ -97,13 +96,12 @@ public final class IronChests {
 	}
 
 	private static IronChestBlock registerBlock(ChestVariant variant) {
-		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, GoodOldTimes.id(variant.id()));
 		BlockBehaviour.Properties properties = BlockBehaviour.Properties.of()
 				.mapColor(MapColor.METAL)
 				.strength(3.0F)
 				.sound(BlockSoundSets.METAL)
-				.requiresCorrectToolForDrops()
-				.setId(key);
-		return Registry.register(BuiltInRegistries.BLOCK, key, new IronChestBlock(variant, properties));
+				.requiresCorrectToolForDrops();
+		return CoreBlocks.register(variant.id(), withId -> new IronChestBlock(variant, withId), properties,
+				CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
 	}
 }

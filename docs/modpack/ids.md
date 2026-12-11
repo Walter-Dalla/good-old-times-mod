@@ -1,0 +1,63 @@
+# Ids de registro
+
+Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cada execução que registra algo acrescenta as suas linhas aqui; o teste `IdsDocTest` compara a tabela com o que o `runDatagen` gerou e fica vermelho quando falta uma linha.
+
+## Parte 1: regras
+
+1. **Espaço de nomes.** Todo id vive em `good-old-times:`. Nada é registrado no espaço `minecraft` nem no de outro mod.
+2. **Nome genérico com prefixo do mod.** Um id que seria só um substantivo genérico que dois mods recriados compartilham leva a palavra do mod como prefixo: bomba, chave inglesa, motor, tanque, bateria, painel solar, cano, filtro, relé, baú, gerador, transformador, fornalha (`buildcraft_wrench`, `ic2_pump`). Os demais ficam com o nome simples, como `iron_chest` e `tin_ingot`: o qualificativo já distingue.
+3. **Id não muda.** Um id, depois do merge, nunca é renomeado: os mundos salvos guardam o id e perderiam o bloco ou o item.
+4. **Blocos** se registram por `CoreBlocks.register(path, fábrica, propriedades, ferramenta, nível)`, que anota a ferramenta e o nível; o datagen escreve `minecraft:mineable/*` e `minecraft:needs_*_tool` a partir dessa anotação. Itens e itens de bloco se registram por `CoreItems.register`.
+5. **Etiquetas de bloco e de item** só por `CoreData.blockTag` e `CoreData.itemTag`, chamados do `addProviders` do mod; nunca um provedor de etiquetas próprio. Motivo, medido: um segundo provedor de etiquetas do mesmo registro faz o `runDatagen` parar com `Duplicate provider` ou, com outro nome, sobrescreve em silêncio o arquivo que o primeiro escreveu.
+6. **Todo outro provedor** do datagen (receitas, loot, modelos) tem o seu `getName()` próprio, com o nome do mod (`"Iron Chests recipes"`, `"Core loot"`).
+7. **Geração de mundo** (features de minério, placed features, modificadores de bioma) só pelas três filas de `CoreData`: `features`, `placedFeatures` e `biomeModifiers`. O único escritor é o provedor `"Core worldgen"`. As filas são preenchidas no inicializador estático de `CoreData`, porque o Fabric monta os registros antes de chamar `onInitializeDataGenerator`: um `<Mod>Data` com minérios escreve um `static void worldgen()` que chama as filas e acrescenta uma linha chamando-o nesse inicializador.
+8. **Quatro pontos de entrada por mod**, cada um na sua pasta:
+   - comum: `com.goodoldtimes.<mod>.<Mod>.register()`, chamado de `GoodOldTimes.onInitialize`;
+   - cliente: `com.goodoldtimes.client.<mod>.<Mod>Client.register()`, chamado de `GoodOldTimesClient.onInitializeClient`;
+   - datagen: `com.goodoldtimes.client.datagen.<Mod>Data.addProviders(pack)`, chamado de `GoodOldTimesDataGenerator`;
+   - gametest: `com.goodoldtimes.gametest.<Mod>GameTests`, listado em `src/gametest/resources/fabric.mod.json`.
+
+   As texturas de um mod ficam em `tools/textures/<mod>.py` e a especificação em `docs/modpack/<mod>.md`.
+9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
+
+## Parte 2: tabela
+
+Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `placed feature`, `modificador de bioma`. Um id que é bloco e item tem duas linhas. Pacote: o de `com.goodoldtimes` que registra o id. Execução: o plano que o criou.
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:main` | aba criativa | `core` | pending-001-014 |
+| `good-old-times:silver_ingot` | item | `core` | pending-001-014 |
+| `good-old-times:tin_ore` | bloco | `core` | core-foundation |
+| `good-old-times:tin_ore` | item | `core` | core-foundation |
+| `good-old-times:tin_block` | bloco | `core` | core-foundation |
+| `good-old-times:tin_block` | item | `core` | core-foundation |
+| `good-old-times:tin_ingot` | item | `core` | core-foundation |
+| `good-old-times:bronze_ingot` | item | `core` | core-foundation |
+| `good-old-times:ore_tin` | feature | `core` | core-foundation |
+| `good-old-times:ore_tin_large` | feature | `core` | core-foundation |
+| `good-old-times:ore_tin` | placed feature | `core` | core-foundation |
+| `good-old-times:ore_tin_large` | placed feature | `core` | core-foundation |
+| `good-old-times:add_tin_ore` | modificador de bioma | `core` | core-foundation |
+| `good-old-times:iron_chest` | bloco | `ironchests` | pending-001-014 |
+| `good-old-times:iron_chest` | item | `ironchests` | pending-001-014 |
+| `good-old-times:iron_chest` | menu | `ironchests` | pending-001-014 |
+| `good-old-times:iron_chest` | entidade de bloco | `ironchests` | pending-001-014 |
+| `good-old-times:gold_chest` | bloco | `ironchests` | pending-001-014 |
+| `good-old-times:gold_chest` | item | `ironchests` | pending-001-014 |
+| `good-old-times:gold_chest` | menu | `ironchests` | pending-001-014 |
+| `good-old-times:diamond_chest` | bloco | `ironchests` | pending-001-014 |
+| `good-old-times:diamond_chest` | item | `ironchests` | pending-001-014 |
+| `good-old-times:diamond_chest` | menu | `ironchests` | pending-001-014 |
+| `good-old-times:silver_chest` | bloco | `ironchests` | pending-001-014 |
+| `good-old-times:silver_chest` | item | `ironchests` | pending-001-014 |
+| `good-old-times:silver_chest` | menu | `ironchests` | pending-001-014 |
+| `good-old-times:crystal_chest` | bloco | `ironchests` | pending-001-014 |
+| `good-old-times:crystal_chest` | item | `ironchests` | pending-001-014 |
+| `good-old-times:crystal_chest` | menu | `ironchests` | pending-001-014 |
+| `good-old-times:iron_to_gold_chest_upgrade` | item | `ironchests` | pending-001-014 |
+| `good-old-times:gold_to_diamond_chest_upgrade` | item | `ironchests` | pending-001-014 |
+| `good-old-times:copper_to_silver_chest_upgrade` | item | `ironchests` | pending-001-014 |
+| `good-old-times:silver_to_gold_chest_upgrade` | item | `ironchests` | pending-001-014 |
+| `good-old-times:copper_to_iron_chest_upgrade` | item | `ironchests` | pending-001-014 |
+| `good-old-times:diamond_to_crystal_chest_upgrade` | item | `ironchests` | pending-001-014 |
