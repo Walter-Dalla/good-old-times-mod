@@ -81,7 +81,7 @@ class EntryPointsTest {
 
 	@Test
 	void dataGeneratorCallsTheModsInOrder() throws IOException {
-		List<String> calls = new ArrayList<>(List.of("IronChestsData.addProviders(pack)"));
+		List<String> calls = new ArrayList<>(List.of("CoreData.addProviders(pack)", "IronChestsData.addProviders(pack)"));
 		MODS.forEach(mod -> calls.add(mod[1] + "Data.addProviders(pack)"));
 		assertInOrder(CLIENT.resolve("datagen/GoodOldTimesDataGenerator.java"), calls);
 	}

@@ -13,14 +13,12 @@ import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
@@ -28,7 +26,6 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -39,7 +36,7 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * Data of Iron Chests: the chest and upgrade recipes (shaped 3 × 3, as in 1.2.5, with the game's
- * copper chests as the copper tier), the five loot tables, the pickaxe tag and the models.
+ * copper chests as the copper tier), the five loot tables and the models.
  */
 final class IronChestsData {
 	private static final TagKey<Item> IRON = tag("c", "ingots/iron");
@@ -56,7 +53,6 @@ final class IronChestsData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
-		pack.addProvider(BlockTagsData::new);
 		pack.addProvider(Models::new);
 	}
 
@@ -149,6 +145,11 @@ final class IronChestsData {
 				add(IronChests.block(variant), this::createNameableBlockEntityTable);
 			}
 		}
+
+		@Override
+		public String getName() {
+			return "Iron Chests loot";
+		}
 	}
 
 	/**
@@ -189,20 +190,6 @@ final class IronChestsData {
 		@Override
 		public String getName() {
 			return "Iron Chests models";
-		}
-	}
-
-	static final class BlockTagsData extends FabricTagsProvider.BlockTagsProvider {
-		BlockTagsData(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-			super(output, registries);
-		}
-
-		@Override
-		protected void addTags(HolderLookup.Provider registries) {
-			var pickaxe = builder(BlockTags.MINEABLE_WITH_PICKAXE);
-			for (ChestVariant variant : ChestVariant.values()) {
-				pickaxe.add(BuiltInRegistries.BLOCK.getResourceKey(IronChests.block(variant)).orElseThrow());
-			}
 		}
 	}
 }
