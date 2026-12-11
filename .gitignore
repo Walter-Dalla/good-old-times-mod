@@ -38,3 +38,10 @@ hs_err_*.log
 replay_*.log
 *.hprof
 *.jfr
+
+# local reference copies (decompiled Minecraft / Fabric sources) and tool indexes
+
+.reference/
+.codegraph/
+remappedSrc/
+*.log
