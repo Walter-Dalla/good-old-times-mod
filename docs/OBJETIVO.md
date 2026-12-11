@@ -31,7 +31,7 @@ As regras completas estão em `CLAUDE.md`.
 | Portal Gun | base | a planejar |
 | MusicBox | base | a planejar |
 
-A ordem não é fixa: o dono escolhe o próximo mod a cada plano. Atualize a coluna "Situação" ao concluir um plano.
+A ordem e o que já foi feito estão em `docs/PLANO-MESTRE.md`: 36 execuções, com as dependências entre elas; o dono escolhe a próxima entre as liberadas. Atualize a coluna "Situação" ao concluir uma execução.
 
 **Não são recriados:** Inventory Tweaks, NotEnoughItems (e o plugin de RedPower), YUNoMakeGoodMap. São utilitários de cliente que o jogo atual ou outros mods já cobrem.
 
@@ -50,6 +50,7 @@ A ordem não é fixa: o dono escolhe o próximo mod a cada plano. Atualize a col
 | Preciso de… | Leia |
 |---|---|
 | Regras de base e comandos | `CLAUDE.md` |
+| Ordem das execuções e o que já foi feito | `docs/PLANO-MESTRE.md` |
 | Inventário do modpack e regra do material original | `docs/modpack/README.md` |
 | Diferenças de API entre o que o modelo conhece e a 26.4 | `docs/fabric-delta/README.md` |
 | Decisões de desenho e pontos em aberto | `docs/design/` |
@@ -57,4 +58,4 @@ A ordem não é fixa: o dono escolhe o próximo mod a cada plano. Atualize a col
 
 ## Como avançar
 
-O trabalho anda por pendências e planos do harness `wh`: `/wh:pending` anota, `/wh:plan` transforma em plano, `/wh:implementation` executa. As pendências (`pending/`) e os planos (`.impl/`) são locais à máquina do dono e não estão no git; se não existirem no seu checkout, parta da tabela acima e pergunte ao dono qual mod vem a seguir.
+O trabalho anda por pendências e planos do harness `wh`: `/wh:pending` anota, `/wh:plan` transforma em plano, `/wh:implementation` executa. As pendências (`pending/`) e os planos (`.impl/`) são locais à máquina do dono e não estão no git; se não existirem no seu checkout, parta de `docs/PLANO-MESTRE.md`, que diz o que cada execução cobre e como recriar a pendência dela.
