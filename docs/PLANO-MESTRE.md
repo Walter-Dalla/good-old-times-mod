@@ -1,0 +1,127 @@
+# Plano mestre
+
+Roteiro de todo o projeto até os 12 mods restantes estarem recriados por inteiro. Serve para vários orquestradores, em vários dias: quem pega o projeto lê este arquivo primeiro, escolhe a próxima execução e, ao terminar, atualiza este arquivo no mesmo PR.
+
+O objetivo, as regras e a lista de mods estão em `docs/OBJETIVO.md`; este arquivo diz **em que ordem** e **o que já foi feito**.
+
+## Como usar
+
+1. **Escolher a execução:** uma linha com situação `a fazer` cuja coluna "Depois de" só tenha execuções `feita` (integradas no `master`). Entre as liberadas, quem escolhe é o dono.
+2. **Pendência:** cada execução tem a sua pendência em `pending/` (local à máquina do dono, fora do git). Se o arquivo não existir no seu checkout, recrie-o com `/wh:pending` a partir da linha da tabela e da seção "O que cada execução cobre".
+3. **Planejar e executar:** `/wh:plan <ids>` (só o plano) ou `/wh:implementation <ids>` (plano e código). O plano detalhado de uma execução só é escrito quando as execuções de que ela depende já estão no `master`: antes disso ele citaria código que não existe.
+4. **Fechar:** no PR da execução, marcar a linha como `feita` (com o número do PR), acrescentar uma linha ao Histórico, atualizar a coluna "Situação" de `docs/OBJETIVO.md` ("parte k de n feita" até a última) e registrar a conferência visual do dono como pendência, como a P-015 faz para o Iron Chests.
+5. **Mudou o roteiro** (execução dividida, unida, nova dependência descoberta): edite a tabela no mesmo PR e diga o porquê no Histórico.
+
+Os tamanhos são estimativas (`~`), feitas pelo número de linhas do original comparado ao Iron Chests (1.586 linhas = 3 raias, 13 itens). O planejador de cada execução mede de novo.
+
+## Execuções
+
+Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta), `planejada` (plano em `.impl/<slug>/`), `a fazer`.
+
+| # | Execução | Mod | Pendência | Depois de | Tamanho | Situação |
+|---|---|---|---|---|---|---|
+| 0 | `pending-001-014` | base + Iron Chests | P-001, P-010 | — | 3 raias / 13 itens | feita (PR #4) |
+| 1 | `core-foundation` | fundação comum | P-016 | — | 1 raia / ~6 | a fazer |
+| 2 | `ic2-energy` | IndustrialCraft 2 (1/6) | P-002 | 1 | 2 raias / ~10 | a fazer |
+| 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 3 raias / ~15 | a fazer |
+| 4 | `ic2-addons` | Advanced Machines + Compact Solars | P-003, P-004 | 3 | 2 raias / ~8 | a fazer |
+| 5 | `ic2-electric-items` | IndustrialCraft 2 (3/6) | P-018 | 3 | 3 raias / ~14 | a fazer |
+| 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | 3 raias / ~16 | a fazer |
+| 7 | `ic2-reactor` | IndustrialCraft 2 (5/6) | P-020 | 3 | 2 raias / ~10 | a fazer |
+| 8 | `ic2-crops` | IndustrialCraft 2 (6/6) | P-021 | 3 | 2 raias / ~10 | a fazer |
+| 9 | `bc-energy` | BuildCraft (1/5) | P-005 | 1 | 2 raias / ~10 | a fazer |
+| 10 | `bc-transport` | BuildCraft (2/5) | P-022 | 9 | 3 raias / ~14 | a fazer |
+| 11 | `bc-factory` | BuildCraft (3/5) | P-023 | 10 | 3 raias / ~14 | a fazer |
+| 12 | `bc-builders` | BuildCraft (4/5) | P-024 | 9 | 3 raias / ~12 | a fazer |
+| 13 | `bc-silicon-gates` | BuildCraft (5/5) | P-025 | 10 | 2 raias / ~9 | a fazer |
+| 14 | `logistics-core` | Logistics Pipes (1/2) | P-006 | 10 | 3 raias / ~14 | a fazer |
+| 15 | `logistics-chassis` | Logistics Pipes (2/2) | P-026 | 14 | 2 raias / ~10 | a fazer |
+| 16 | `forestry-core` | Forestry (1/5) | P-007 | 2, 9 | 2 raias / ~10 | a fazer |
+| 17 | `forestry-factory` | Forestry (2/5) | P-027 | 16 | 3 raias / ~14 | a fazer |
+| 18 | `forestry-cultivation` | Forestry (3/5) | P-028 | 16 | 3 raias / ~15 | a fazer |
+| 19 | `forestry-apiculture` | Forestry (4/5) | P-029 | 17 | 4 raias / ~18 | a fazer |
+| 20 | `forestry-storage` | Forestry (5/5) | P-030 | 19, 18, 13, 3 | 2 raias / ~9 | a fazer |
+| 21 | `redpower-world` | RedPower 2 (1/7) | P-008 | 1 | 2 raias / ~11 | a fazer |
+| 22 | `redpower-microblocks` | RedPower 2 (2/7) | P-031 | 21 | 3 raias / ~14 | a fazer |
+| 23 | `redpower-wiring` | RedPower 2 (3/7) | P-032 | 22 | 2 raias / ~9 | a fazer |
+| 24 | `redpower-logic` | RedPower 2 (4/7) | P-033 | 23 | 2 raias / ~11 | a fazer |
+| 25 | `redpower-tubes` | RedPower 2 (5/7) | P-034 | 22 | 3 raias / ~15 | a fazer |
+| 26 | `redpower-blutricity-frames` | RedPower 2 (6/7) | P-035 | 25, 23 | 3 raias / ~15 | a fazer |
+| 27 | `redpower-control` | RedPower 2 (7/7) | P-036 | 26 | 2 raias / ~10 | a fazer |
+| 28 | `wireless-core` | Wireless Redstone (1/2) | P-012 | 22 | 2 raias / ~10 | a fazer |
+| 29 | `wireless-addons` | Wireless Redstone (2/2) | P-037 | 28, 27 | 2 raias / ~10 | a fazer |
+| 30 | `storage-music` | EnderStorage + MusicBox | P-011, P-014 | 1 | 2 raias / ~8 | a fazer |
+| 31 | `portalgun-core` | Portal Gun (1/3) | P-013 | 1 | 2 raias / ~10 | a fazer |
+| 32 | `portalgun-devices` | Portal Gun (2/3) | P-038 | 31 | 3 raias / ~14 | a fazer |
+| 33 | `portalgun-view` | Portal Gun (3/3) | P-039 | 31 | 1 raia / ~5 | a fazer |
+| 34 | `ee2-transmutation` | Equivalent Exchange 2 (1/3) | P-009 | 1, 3, 9, 16, 21 | 2 raias / ~11 | a fazer |
+| 35 | `ee2-machines` | Equivalent Exchange 2 (2/3) | P-040 | 34 | 2 raias / ~11 | a fazer |
+| 36 | `ee2-power-items` | Equivalent Exchange 2 (3/3) | P-041 | 35 | 3 raias / ~16 | a fazer |
+
+Total restante: 36 execuções, ~86 raias, ~418 itens. Depois da 1, ficam liberadas: 2, 9, 21, 30 e 31.
+
+## O que cada execução cobre
+
+1. **core-foundation:** pontos de entrada vazios para os 12 pacotes (cada execução depois só mexe na sua pasta); auxiliar de registro de blocos com um provedor único das tags `minecraft:mineable/*` e `c:`; script de texturas dividido em um módulo por mod (saída do Iron Chests idêntica byte a byte); estanho (minério, lingote, bloco, geração) e lingote de bronze; regra de ids de registro.
+2. **ic2-energy:** rede de EU (regras em Java puro, ligação ao mundo pelo API Lookup), os 13 cabos (detector e divisor incluídos), BatBox, MFE, MFSU e os três transformadores.
+3. **ic2-machines:** recursos, máquinas de processamento e geradores.
+4. **ic2-addons:** Advanced Machines e Compact Solars inteiros, uma raia cada.
+5. **ic2-electric-items:** itens elétricos, ferramentas e armaduras.
+6. **ic2-devices:** aparelhos de mundo, explosivos e blocos de construção.
+7. **ic2-reactor:** reator nuclear.
+8. **ic2-crops:** plantações, cruzamento e bebidas.
+9. **bc-energy:** base do BuildCraft (engrenagens, chave inglesa, regra de MJ em Java puro pelo API Lookup) e o módulo energy inteiro (motores de redstone, stirling e combustão com calor e explosão; óleo e combustível como fluidos; geração de óleo).
+10. **bc-transport:** tubos de itens, líquidos, energia e estrutura.
+11. **bc-factory:** pedreira, poço de mineração, bomba, tanque, refinaria, mesa automática.
+12. **bc-builders:** marcos, preenchedor, arquiteto, construtor, plantas.
+13. **bc-silicon-gates:** lasers, mesa de montagem e portões.
+14. **logistics-core:** roteamento (descoberta, caminho mais curto, item roteado) em Java puro; tubos básico, provedor, de pedido (com tela), fornecedor, de fabricação e satélite; ferramentas.
+15. **logistics-chassis:** chassis, módulos e fornecedores especiais.
+16. **forestry-core:** apatita e sua geração, turfa e pântano, cinzas, materiais e peças; motores a turfa, elétrico (EU para MJ) e a biogás; gerador de EU. A cópia da API do BuildCraft que o original traz não é recriada.
+17. **forestry-factory:** máquinas de processamento e líquidos.
+18. **forestry-cultivation:** fazendas automáticas (plantadores, colhedores, moinhos).
+19. **forestry-apiculture:** abelhas, genética e apicultura.
+20. **forestry-storage:** mochilas, comida, gatilhos e integrações.
+21. **redpower-world:** módulo World (prata, tungstênio, nikolita, rubi, safira, mármore, basalto e vulcão, linho, flor índigo, seringueira, ferramentas de gema, foices, athame, pincéis, latas de tinta), módulo Lighting e os aparelhos da base que não dependem de microblocos (fornalha de liga, trefila). Traz o minério de prata, que torna o baú de prata obtível.
+22. **redpower-microblocks:** microblocos e multipartes. **Começa por protótipo** (técnica não provada na 26.4).
+23. **redpower-wiring:** fios de liga vermelha, isolados, cabos agrupados, fio azul.
+24. **redpower-logic:** portas lógicas, temporizadores, contadores.
+25. **redpower-tubes:** tubos pneumáticos e máquinas de itens.
+26. **redpower-blutricity-frames:** blutricity, máquinas elétricas, fluidos e molduras. **Começa por protótipo** (mover blocos com block entities).
+27. **redpower-control:** computador e periféricos. **Começa por protótipo.**
+28. **wireless-core:** éter de frequências em Java puro, gravado com o mundo; tela de frequência; transmissor, receptor e bloqueador no estilo RedPower (por isso depende dos microblocos).
+29. **wireless-addons:** addons e ligação ao computador do RedPower.
+30. **storage-music:** EnderStorage e MusicBox inteiros, uma raia cada.
+31. **portalgun-core:** a arma, o projétil, os dois portais ligados (onde abrem, quando fecham), travessia com continuidade de movimento, superfície do portal como plano animado.
+32. **portalgun-devices:** blocos e entidades associados.
+33. **portalgun-view:** ver o outro lado através do portal. **Começa por protótipo**; se não for viável, volta ao dono com as medições e fica o plano animado da 31.
+34. **ee2-transmutation:** tabela de EMC em Java puro, pedra filosofal, mesa de transmutação, pós de covalência, combustíveis e matérias, baú e bolsa alquímicos.
+35. **ee2-machines:** coletores, relés, condensador, fornalhas e pedestal.
+36. **ee2-power-items:** ferramentas, armaduras, anéis, amuletos e pedras.
+
+## Regras entre execuções
+
+- Só a coluna "Depois de" obriga. Duas execuções sem dependência entre si podem ser planejadas em paralelo, mas cada uma tem sua branch e seu PR; se mexem no mesmo pacote, uma é integrada antes de a outra começar.
+- Ids de registro são contrato: a tabela de ids e a regra de prefixo para substantivos genéricos (bomba, chave, motor, tanque…) nascem na `core-foundation`; cada execução acrescenta as suas linhas.
+- Cada execução começa lendo as classes do original em `.reference/ftb-retro/decompiled-named/` e descrevendo o comportamento com palavras próprias em `docs/modpack/<mod>.md`; um número só vira teste a partir desse documento. Nada do original é copiado.
+- Integração entre dois mods recriados pertence à execução que vier depois.
+- Execução integrada depois da `ee2-transmutation` acrescenta o EMC dos seus próprios itens.
+
+## Decisões do dono (2026-12-11)
+
+- **Forma do trabalho:** um plano por mod ou grupo de mods; um mod pode ocupar várias execuções e uma execução pode ter vários mods. O objetivo é cada mod inteiro, não uma amostra.
+- **Estanho:** um único minério, compatível com outros mods pelas tags comuns `c:`; geração = a passagem do IC2 somada à do RedPower (abundância do pack). A esmeralda do jogo serve como a do RedPower.
+- **Portal Gun:** mecânica 1:1, e a visão através do portal se for possível (execução 33). Nomes, personagens, logotipos e visual do jogo comercial de terceiros não são reproduzidos (regra de obras de terceiros): a arma usa nomes e visual próprios.
+- **MusicBox:** toca as músicas dos discos do próprio jogo, escolhidas pelo nome na tela.
+- **EE2:** tabela de EMC original para o que existia na 1.2.5; itens dos mods recriados com o valor do pack, ou derivado da receita; itens posteriores à 1.2.5 sem EMC por enquanto.
+
+Decisões tomadas pelo planejador, que o dono pode rever: regra de prefixo dos ids; minérios dropam o próprio bloco, como na 1.2.5; o inventário do EnderStorage é do mundo inteiro, como no original; a configuração do Forestry no pack (cobre, estanho e bronze dele desligados) é comportamento fixo; o CodeChickenCore não é uma parte separada.
+
+Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conversão entre EU, MJ e blutricity (`docs/design/energia.md`).
+
+## Histórico
+
+| Data | Execução | O que aconteceu |
+|---|---|---|
+| 2026-12-10 | `pending-001-014` | Base do mod e Iron Chests recriados (PR #4). Falta a conferência visual do dono (P-015). |
+| 2026-12-11 | roteiro | Este plano mestre: 36 execuções para os 12 mods restantes; pendências P-002…P-014 recortadas e P-016…P-041 criadas. |
