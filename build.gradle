@@ -30,6 +30,18 @@ loom {
 	}
 }
 
+fabricApi {
+	// Server game tests in src/gametest (their own small mod, good-old-times-gametest);
+	// `runGameTest` runs them, and `check` (so `build`) depends on it. Fabric's game test
+	// server skips the EULA check by itself; no client game tests, so no EULA setting here.
+	// After `loom { }`: the test source set reads the split client source set.
+	configureTests {
+		createSourceSet = true
+		modId = "good-old-times-gametest"
+		enableClientGameTests = false
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
