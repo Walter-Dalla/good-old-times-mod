@@ -1,4 +1,9 @@
 {
 	"item.good-old-times.silver_ingot": "Lingote de Prata",
-	"itemGroup.good-old-times.main": "Good Old Times"
+	"itemGroup.good-old-times.main": "Good Old Times",
+	"block.good-old-times.iron_chest": "Baú de Ferro",
+	"block.good-old-times.gold_chest": "Baú de Ouro",
+	"block.good-old-times.diamond_chest": "Baú de Diamante",
+	"block.good-old-times.silver_chest": "Baú de Prata",
+	"block.good-old-times.crystal_chest": "Baú de Cristal"
 }
