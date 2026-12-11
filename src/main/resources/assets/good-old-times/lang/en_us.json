@@ -12,5 +12,15 @@
 	"item.good-old-times.silver_to_gold_chest_upgrade": "Silver to Gold Chest Upgrade",
 	"item.good-old-times.copper_to_iron_chest_upgrade": "Copper to Iron Chest Upgrade",
 	"item.good-old-times.diamond_to_crystal_chest_upgrade": "Diamond to Crystal Chest Upgrade",
-	"tag.item.c.ingots.silver": "Silver Ingots"
+	"tag.item.c.ingots.silver": "Silver Ingots",
+	"block.good-old-times.tin_ore": "Tin Ore",
+	"block.good-old-times.tin_block": "Block of Tin",
+	"item.good-old-times.tin_ingot": "Tin Ingot",
+	"item.good-old-times.bronze_ingot": "Bronze Ingot",
+	"tag.item.c.ingots.tin": "Tin Ingots",
+	"tag.item.c.ingots.bronze": "Bronze Ingots",
+	"tag.item.c.ores.tin": "Tin Ores",
+	"tag.item.c.storage_blocks.tin": "Tin Storage Blocks",
+	"tag.block.c.ores.tin": "Tin Ores",
+	"tag.block.c.storage_blocks.tin": "Tin Storage Blocks"
 }

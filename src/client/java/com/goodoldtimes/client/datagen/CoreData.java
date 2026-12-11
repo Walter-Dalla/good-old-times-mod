@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.core.CoreTags;
@@ -15,16 +16,30 @@ import com.goodoldtimes.core.CoreTags;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
+import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.CookingBookCategory;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 
@@ -45,8 +60,22 @@ final class CoreData {
 	/** Called first from {@code GoodOldTimesDataGenerator}. */
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		itemTag(CoreTags.SILVER_INGOTS, CoreItems.SILVER_INGOT);
+		itemTag(CoreTags.TIN_INGOTS, CoreItems.TIN_INGOT);
+		itemTag(CoreTags.BRONZE_INGOTS, CoreItems.BRONZE_INGOT);
+		itemTag(ConventionalItemTags.INGOTS, CoreItems.SILVER_INGOT, CoreItems.TIN_INGOT, CoreItems.BRONZE_INGOT);
+		itemTag(CoreTags.TIN_ORE_ITEMS, CoreItems.TIN_ORE);
+		itemTag(ConventionalItemTags.ORES, CoreItems.TIN_ORE);
+		itemTag(CoreTags.TIN_STORAGE_BLOCK_ITEMS, CoreItems.TIN_BLOCK);
+		itemTag(ConventionalItemTags.STORAGE_BLOCKS, CoreItems.TIN_BLOCK);
+		blockTag(CoreTags.TIN_ORES, CoreBlocks.TIN_ORE);
+		blockTag(ConventionalBlockTags.ORES, CoreBlocks.TIN_ORE);
+		blockTag(ConventionalBlockTags.ORES_IN_GROUND_STONE, CoreBlocks.TIN_ORE);
+		blockTag(CoreTags.TIN_STORAGE_BLOCKS, CoreBlocks.TIN_BLOCK);
+		blockTag(ConventionalBlockTags.STORAGE_BLOCKS, CoreBlocks.TIN_BLOCK);
 		pack.addProvider(BlockTagsData::new);
 		pack.addProvider(ItemTagsData::new);
+		pack.addProvider(Recipes::new);
+		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
 	}
 
@@ -125,6 +154,69 @@ final class CoreData {
 		}
 	}
 
+	/**
+	 * Tin: smelting and blasting of the ore, nine ingots (by {@code #c:ingots/tin}) to a block and the
+	 * block back to nine. No recipe makes bronze.
+	 */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					Ingredient ore = Ingredient.of(CoreItems.TIN_ORE);
+					SimpleCookingRecipeBuilder.smelting(ore, RecipeCategory.MISC, CookingBookCategory.MISC, CoreItems.TIN_INGOT, 0.7F, 200)
+							.unlockedBy("has_tin_ore", has(CoreItems.TIN_ORE))
+							.save(output, key("tin_ingot_from_smelting_tin_ore"));
+					SimpleCookingRecipeBuilder.blasting(ore, RecipeCategory.MISC, CookingBookCategory.MISC, CoreItems.TIN_INGOT, 0.7F, 100)
+							.unlockedBy("has_tin_ore", has(CoreItems.TIN_ORE))
+							.save(output, key("tin_ingot_from_blasting_tin_ore"));
+					shaped(RecipeCategory.BUILDING_BLOCKS, CoreItems.TIN_BLOCK)
+							.pattern("###").pattern("###").pattern("###")
+							.define('#', CoreTags.TIN_INGOTS)
+							.unlockedBy("has_tin_ingot", has(CoreTags.TIN_INGOTS))
+							.save(output, key("tin_block"));
+					shapeless(RecipeCategory.MISC, CoreItems.TIN_INGOT, 9)
+							.requires(CoreItems.TIN_BLOCK)
+							.unlockedBy("has_tin_block", has(CoreItems.TIN_BLOCK))
+							.save(output, key("tin_ingot_from_tin_block"));
+				}
+			};
+		}
+
+		private static ResourceKey<Recipe<?>> key(String id) {
+			return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));
+		}
+
+		@Override
+		public String getName() {
+			return "Core recipes";
+		}
+	}
+
+	/** The tin ore and the tin block drop themselves. */
+	static final class Loot extends FabricBlockLootSubProvider {
+		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		public void generate() {
+			dropSelf(CoreBlocks.TIN_ORE);
+			dropSelf(CoreBlocks.TIN_BLOCK);
+		}
+
+		@Override
+		public String getName() {
+			return "Core loot";
+		}
+	}
+
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
 			super(output);
@@ -132,11 +224,15 @@ final class CoreData {
 
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
+			generators.createTrivialCube(CoreBlocks.TIN_ORE);
+			generators.createTrivialCube(CoreBlocks.TIN_BLOCK);
 		}
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.generateFlatItem(CoreItems.SILVER_INGOT, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(CoreItems.TIN_INGOT, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(CoreItems.BRONZE_INGOT, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override

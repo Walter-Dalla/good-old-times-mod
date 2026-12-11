@@ -12,5 +12,15 @@
 	"item.good-old-times.silver_to_gold_chest_upgrade": "Melhoria de Baú: Prata para Ouro",
 	"item.good-old-times.copper_to_iron_chest_upgrade": "Melhoria de Baú: Cobre para Ferro",
 	"item.good-old-times.diamond_to_crystal_chest_upgrade": "Melhoria de Baú: Diamante para Cristal",
-	"tag.item.c.ingots.silver": "Lingotes de Prata"
+	"tag.item.c.ingots.silver": "Lingotes de Prata",
+	"block.good-old-times.tin_ore": "Minério de Estanho",
+	"block.good-old-times.tin_block": "Bloco de Estanho",
+	"item.good-old-times.tin_ingot": "Lingote de Estanho",
+	"item.good-old-times.bronze_ingot": "Lingote de Bronze",
+	"tag.item.c.ingots.tin": "Lingotes de Estanho",
+	"tag.item.c.ingots.bronze": "Lingotes de Bronze",
+	"tag.item.c.ores.tin": "Minérios de Estanho",
+	"tag.item.c.storage_blocks.tin": "Blocos de Estanho",
+	"tag.block.c.ores.tin": "Minérios de Estanho",
+	"tag.block.c.storage_blocks.tin": "Blocos de Estanho"
 }

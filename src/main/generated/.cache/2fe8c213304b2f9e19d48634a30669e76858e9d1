@@ -1,3 +1,13 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Core models
+6776ea29f4008e41aff22f2e20e9d32a0460fdf2 assets/good-old-times/blockstates/tin_block.json
+e1122f1a61aab2c65e35b1adc885ce902ac7869d assets/good-old-times/blockstates/tin_ore.json
+bdfdd78f4a365a66c05fe16b2b3a6ff69abaa557 assets/good-old-times/items/bronze_ingot.json
 b8c7de40af2319e97e64226cb5127e09ccf09a8e assets/good-old-times/items/silver_ingot.json
+ad4888b0c7fd53eedac4175fe738e1feef538831 assets/good-old-times/items/tin_block.json
+324d8dc01ee9e38a2755bac2705305b1088a04e2 assets/good-old-times/items/tin_ingot.json
+d87f614cd4c141cc5a98c46b8e6d4c0d48eb3786 assets/good-old-times/items/tin_ore.json
+a050eb8e6adde0ea050538e01c1e69da415a4eb7 assets/good-old-times/models/block/tin_block.json
+9f3c887bf6d757a09db176228e4263cbfae67087 assets/good-old-times/models/block/tin_ore.json
+42eb2b7b67d6e96c71cb8d2a0ecbed3b30275a45 assets/good-old-times/models/item/bronze_ingot.json
 3a57af63f8886eebf5a405fe791ac1a82a834af4 assets/good-old-times/models/item/silver_ingot.json
+0b0791fd1368ffd43388c429055db122743fdd70 assets/good-old-times/models/item/tin_ingot.json

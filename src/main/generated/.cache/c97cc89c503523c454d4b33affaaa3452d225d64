@@ -1,2 +1,8 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Tags for minecraft:block
-5fb2bb58843a9aa31935ed9490d7f8f1fa02d01e data/minecraft/tags/block/mineable/pickaxe.json
+41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/c/tags/block/ores.json
+41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/c/tags/block/ores/tin.json
+41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/c/tags/block/ores_in_ground/stone.json
+08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/block/storage_blocks.json
+08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/block/storage_blocks/tin.json
+0d8b5efb1686b18e2bb63294fe99264c972ea86a data/minecraft/tags/block/mineable/pickaxe.json
+41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/minecraft/tags/block/needs_stone_tool.json
