@@ -11,5 +11,6 @@
 	"item.good-old-times.copper_to_silver_chest_upgrade": "Copper to Silver Chest Upgrade",
 	"item.good-old-times.silver_to_gold_chest_upgrade": "Silver to Gold Chest Upgrade",
 	"item.good-old-times.copper_to_iron_chest_upgrade": "Copper to Iron Chest Upgrade",
-	"item.good-old-times.diamond_to_crystal_chest_upgrade": "Diamond to Crystal Chest Upgrade"
+	"item.good-old-times.diamond_to_crystal_chest_upgrade": "Diamond to Crystal Chest Upgrade",
+	"tag.item.c.ingots.silver": "Silver Ingots"
 }

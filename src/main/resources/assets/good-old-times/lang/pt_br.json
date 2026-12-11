@@ -11,5 +11,6 @@
 	"item.good-old-times.copper_to_silver_chest_upgrade": "Melhoria de Baú: Cobre para Prata",
 	"item.good-old-times.silver_to_gold_chest_upgrade": "Melhoria de Baú: Prata para Ouro",
 	"item.good-old-times.copper_to_iron_chest_upgrade": "Melhoria de Baú: Cobre para Ferro",
-	"item.good-old-times.diamond_to_crystal_chest_upgrade": "Melhoria de Baú: Diamante para Cristal"
+	"item.good-old-times.diamond_to_crystal_chest_upgrade": "Melhoria de Baú: Diamante para Cristal",
+	"tag.item.c.ingots.silver": "Lingotes de Prata"
 }
