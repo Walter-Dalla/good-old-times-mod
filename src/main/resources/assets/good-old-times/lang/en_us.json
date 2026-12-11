@@ -1,4 +1,15 @@
 {
 	"item.good-old-times.silver_ingot": "Silver Ingot",
-	"itemGroup.good-old-times.main": "Good Old Times"
+	"itemGroup.good-old-times.main": "Good Old Times",
+	"block.good-old-times.iron_chest": "Iron Chest",
+	"block.good-old-times.gold_chest": "Gold Chest",
+	"block.good-old-times.diamond_chest": "Diamond Chest",
+	"block.good-old-times.silver_chest": "Silver Chest",
+	"block.good-old-times.crystal_chest": "Crystal Chest",
+	"item.good-old-times.iron_to_gold_chest_upgrade": "Iron to Gold Chest Upgrade",
+	"item.good-old-times.gold_to_diamond_chest_upgrade": "Gold to Diamond Chest Upgrade",
+	"item.good-old-times.copper_to_silver_chest_upgrade": "Copper to Silver Chest Upgrade",
+	"item.good-old-times.silver_to_gold_chest_upgrade": "Silver to Gold Chest Upgrade",
+	"item.good-old-times.copper_to_iron_chest_upgrade": "Copper to Iron Chest Upgrade",
+	"item.good-old-times.diamond_to_crystal_chest_upgrade": "Diamond to Crystal Chest Upgrade"
 }

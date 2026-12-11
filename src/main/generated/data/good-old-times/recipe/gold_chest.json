@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "O": "#c:ingots/gold",
+    "i": "good-old-times:iron_chest"
+  },
+  "pattern": [
+    "OOO",
+    "OiO",
+    "OOO"
+  ],
+  "result": {
+    "id": "good-old-times:gold_chest"
+  }
+}

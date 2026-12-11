@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "#c:gems/diamond",
+    "G": "minecraft:glass",
+    "s": "good-old-times:silver_chest"
+  },
+  "pattern": [
+    "GGG",
+    "GsG",
+    "DDD"
+  ],
+  "result": {
+    "id": "good-old-times:diamond_chest"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "S": "#c:ingots/silver",
+    "U": "#c:ingots/copper"
+  },
+  "pattern": [
+    "SSS",
+    "SUS",
+    "SSS"
+  ],
+  "result": {
+    "id": "good-old-times:copper_to_silver_chest_upgrade"
+  }
+}

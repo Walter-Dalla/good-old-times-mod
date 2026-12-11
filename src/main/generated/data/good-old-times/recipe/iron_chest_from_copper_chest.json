@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "minecraft:glass",
+    "I": "#c:ingots/iron",
+    "K": "#minecraft:copper_chests"
+  },
+  "pattern": [
+    "IGI",
+    "GKG",
+    "IGI"
+  ],
+  "result": {
+    "id": "good-old-times:iron_chest"
+  }
+}

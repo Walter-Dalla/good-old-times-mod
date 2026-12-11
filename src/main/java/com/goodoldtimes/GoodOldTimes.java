@@ -1,6 +1,7 @@
 package com.goodoldtimes;
 
 import com.goodoldtimes.core.Core;
+import com.goodoldtimes.ironchests.IronChests;
 
 import net.fabricmc.api.ModInitializer;
 
@@ -17,6 +18,7 @@ public class GoodOldTimes implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		Core.register();
+		IronChests.register();
 		LOGGER.info("Good Old Times: inicializado");
 	}
 

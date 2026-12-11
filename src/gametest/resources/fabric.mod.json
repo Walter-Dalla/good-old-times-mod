@@ -1,0 +1,18 @@
+{
+	"schemaVersion": 1,
+	"id": "good-old-times-gametest",
+	"version": "1.0.0",
+	"name": "Good Old Times game tests",
+	"description": "In-world tests of Good Old Times, run by ./gradlew runGameTest.",
+	"license": "CC0-1.0",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": [
+			"com.goodoldtimes.gametest.IronChestGameTests"
+		]
+	},
+	"depends": {
+		"good-old-times": "*",
+		"fabric-gametest-api-v1": "*"
+	}
+}
