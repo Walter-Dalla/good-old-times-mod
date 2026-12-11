@@ -6,9 +6,9 @@ O objetivo do projeto é recriar no Minecraft 26.4 o comportamento do modpack **
 
 Os mods originais são obras de terceiros, a maioria sem licença aberta.
 
-- Os jars, o código descompilado, as texturas, os sons e os arquivos de configuração e de idioma originais ficam em `.reference/ftb-retro/`, que o git ignora. Nada dali entra no repositório.
+- Os jars, o código descompilado, as texturas, os sons e os arquivos de configuração e de idioma originais ficam em `.reference/ftb-retro/`, que o git ignora. Nada dali entra no repositório, salvo as texturas (item abaixo).
 - O código descompilado serve para entender **comportamento**: valores, regras, algoritmos. O código do mod é escrito do zero para a 26.4, sem copiar trechos.
-- Texturas e sons do mod são feitos para este projeto, não copiados.
+- **Texturas: as dos mods originais** (decisão do dono, 2026-12-11, porque as licenças permitem). Entram por um script em `tools/` que lê `.reference/` e converte para o formato da 26.4, nunca copiadas à mão; o autor de cada mod é creditado no `README.md`. Primeiro caso: `tools/import-original-textures.py` (Iron Chests). Texturas sem original (o lingote de prata, por enquanto) são desenhadas em `tools/gen-textures.py`. Sons continuam feitos para o projeto.
 - Para o repositório vão só documentos de comportamento escritos por nós (em `docs/`) e o código novo.
 
 ## Como gerar o material de estudo

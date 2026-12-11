@@ -10,3 +10,9 @@ Objetivo, mods a recriar e situação de cada um: [`docs/OBJETIVO.md`](docs/OBJE
 export JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 && ./gradlew build
 export JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 && ./gradlew runClient
 ```
+
+## Créditos
+
+As texturas dos mods recriados são as originais, importadas por script a partir do modpack FTB Retro SSP:
+
+- Iron Chests 3.4.2.28 — cpw (baús, telas e ícones de upgrade; `tools/import-original-textures.py`).
