@@ -11,8 +11,12 @@ import com.goodoldtimes.ironchests.IronChests;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.advancements.predicates.ItemPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -20,6 +24,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.LockCode;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -66,6 +71,33 @@ public class IronChestGameTests {
 		check(helper, countNonEmpty(gold) == 2, "unexpected stacks in the gold chest");
 		check(helper, itemsAround(helper, CHEST).isEmpty(), "item entities were dropped");
 		check(helper, player.getMainHandItem().isEmpty(), "upgrade not consumed: " + player.getMainHandItem());
+		helper.succeed();
+	}
+
+	/** 1b. the upgrade keeps the custom name, the lock and the waterlogged state. */
+	@GameTest
+	public void upgradeKeepsNameLockAndWater(GameTestHelper helper) {
+		helper.setBlock(CHEST, IronChests.block(ChestVariant.IRON).defaultBlockState()
+				.setValue(IronChestBlock.FACING, Direction.WEST).setValue(IronChestBlock.WATERLOGGED, true));
+		IronChestBlockEntity iron = helper.getBlockEntity(CHEST, IronChestBlockEntity.class);
+		Component name = Component.literal("Loot of the old times");
+		LockCode lock = new LockCode(ItemPredicate.Builder.item().of(BuiltInRegistries.ITEM, Items.TRIPWIRE_HOOK).build());
+		iron.applyComponents(DataComponentMap.builder()
+				.set(DataComponents.CUSTOM_NAME, name)
+				.set(DataComponents.LOCK, lock)
+				.build(), DataComponentPatch.EMPTY);
+		check(helper, name.equals(iron.getCustomName()) && iron.isLocked(), "setup: name or lock not applied");
+
+		Player player = playerHolding(helper, ChestUpgrade.IRON_TO_GOLD);
+		InteractionResult result = use(helper, player, CHEST);
+
+		check(helper, result.consumesAction(), "upgrade not applied: " + result);
+		helper.assertBlockPresent(IronChests.block(ChestVariant.GOLD), CHEST);
+		helper.assertBlockProperty(CHEST, IronChestBlock.FACING, Direction.WEST);
+		helper.assertBlockProperty(CHEST, IronChestBlock.WATERLOGGED, true);
+		IronChestBlockEntity gold = helper.getBlockEntity(CHEST, IronChestBlockEntity.class);
+		check(helper, name.equals(gold.getCustomName()), "custom name lost: " + gold.getCustomName());
+		check(helper, lock.equals(gold.collectComponents().get(DataComponents.LOCK)), "lock lost");
 		helper.succeed();
 	}
 
