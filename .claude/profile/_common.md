@@ -27,6 +27,7 @@ Vanilla migration primers: `.reference/primers/26.x.md` (`scripts/fetch-primers.
 
 ## Docs
 `CLAUDE.md` — map and base rules (behaviour fidelity, modpack version, modern technique) [CLAUDE.md]
+`docs/OBJETIVO.md` — goal, mods to recreate, status of each ("Situação") and decisions taken [CLAUDE.md]
 `docs/fabric-delta/README.md` — API delta 26.1→26.4, old-name → new-name table; one file per version beside it [docs]
 `docs/modpack/README.md` — source modpack inventory, extracted settings, rule for the original material [docs]
 `docs/design/energia.md` — energy decisions and open points [docs]

@@ -1,9 +1,12 @@
-# Example Mod
+# Good Old Times
 
-## Setup
+Mod Fabric para Minecraft 26.4 que recria os mods do modpack FTB Retro SSP (Minecraft 1.2.5). Id `good-old-times`, pacote `com.goodoldtimes`.
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+Objetivo, mods a recriar e situação de cada um: [`docs/OBJETIVO.md`](docs/OBJETIVO.md).
 
-## License
+## Build
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+```bash
+export JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 && ./gradlew build
+export JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 && ./gradlew runClient
+```

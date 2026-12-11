@@ -11,14 +11,34 @@ repositories {
 	// for more information about repositories.
 }
 
+fabricApi {
+	// The fabric-datagen entrypoint lives in the client source set; `runDatagen`
+	// writes into src/main/generated, which is committed and added to main's resources.
+	configureDataGeneration {
+		client = true
+	}
+}
+
 loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"modid" {
+		"good-old-times" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
+	}
+}
+
+fabricApi {
+	// Server game tests in src/gametest (their own small mod, good-old-times-gametest);
+	// `runGameTest` runs them, and `check` (so `build`) depends on it. Fabric's game test
+	// server skips the EULA check by itself; no client game tests, so no EULA setting here.
+	// After `loom { }`: the test source set reads the split client source set.
+	configureTests {
+		createSourceSet = true
+		modId = "good-old-times-gametest"
+		enableClientGameTests = false
 	}
 }
 
@@ -29,6 +49,15 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Plain JUnit 5: the rule tables under test import nothing from Minecraft.
+	testImplementation platform('org.junit:junit-bom:5.14.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
 }
 
 processResources {

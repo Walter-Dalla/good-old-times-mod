@@ -48,6 +48,6 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | No código | Significa | Por quê |
 |---|---|---|
 | `tick_mc` | Método do Minecraft 1.2.5 renomeado na tradução | O mod original já tinha um método com o mesmo nome; só aparece em `.reference/` |
-| `modid` | Id provisório do mod, vindo do template | Ainda não foi renomeado; o id antigo era `good-old-times` |
-| `com.example` | Pacote provisório do template | O pacote antigo era `com.goodoldtimes` |
+| `good-old-times` | Id do mod (namespace dos registros) | Tem hífen; o template usava `modid` |
+| `com.goodoldtimes` | Pacote raiz; um subpacote por mod recriado mais `core` | O template usava `com.example` |
 | `FluidFlowEvents` | Evento de fluxo de fluido do Fabric | O post do Fabric chama de "FluidFlowCallback", que não existe |

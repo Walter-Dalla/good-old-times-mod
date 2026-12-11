@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "good-old-times:item/iron_chest",
+    "model": {
+      "type": "minecraft:chest",
+      "texture": "good-old-times:iron"
+    }
+  }
+}

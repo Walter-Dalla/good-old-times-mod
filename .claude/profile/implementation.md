@@ -10,15 +10,19 @@ health: —
 ## Build
 The `build` key of § Commands; it also runs `test` [ci: build.yml]
 First build in a new worktree downloads and prepares Minecraft into the worktree's `.gradle/` (about a minute) [session]
+`check` (so `build` and CI) also runs `runGameTest`, the server gametests of `src/gametest/` (about 40 s more) [build.gradle: fabricApi.configureTests]
 
 ## Tests
 Area: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew test --tests "<filter>" -q` [gradle: test task]
-Suite: the `suite` key of § Commands. No test exists yet (`test NO-SOURCE`): the first task that adds logic adds the JUnit setup with it [session]
+Suite: the `suite` key of § Commands (JUnit 5, no game bootstrap: rules under test import no Minecraft class) [build.gradle]
+In-world: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runGameTest -q`, tests in `src/gametest/java/com/goodoldtimes/gametest/` [build.gradle]
 
 ## Checks
 The `typecheck` key — per item [build.gradle]
 The `build` key — end of lane and final QA [ci: build.yml]
 `scripts/mc-api.sh show <Class>` — before using any Minecraft or Fabric API not already used in `src/` [CLAUDE.md]
+`JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runDatagen -q` then `git status --porcelain src/main/generated` empty — any item touching `src/client/` or datagen (it boots the client entrypoint) and final QA [session]
+`python3 -I tools/gen-textures.py --check` — any item touching textures, and final QA [session]
 
 ## Disposable service
 —
@@ -34,7 +38,7 @@ No contract fixture yet: `—`
 `CLAUDE.md`, `.claude/`, `docs/fabric-delta/`, `docs/design/`, `docs/modpack/README.md`, `docs/GLOSSARIO.md`, `gradle.properties`, `scripts/` [owner]
 
 ## Enricher reading
-Always: `CLAUDE.md`, `docs/fabric-delta/README.md`, `docs/design/energia.md` [CLAUDE.md]
+Always: `CLAUDE.md`, `docs/OBJETIVO.md`, `docs/fabric-delta/README.md`, `docs/design/energia.md` [CLAUDE.md]
 Task touches an API area: the version file of that area in `docs/fabric-delta/`, then `scripts/mc-api.sh` [CLAUDE.md]
 Task recreates original behaviour: the mod's folder in `.reference/ftb-retro/decompiled-named/`, read as spec; the plan states behaviour in its own words, never pasted code [docs/modpack/README.md]
 Rendering in the world: `.reference/primers/26.4.md` first [docs/fabric-delta/26.4.md]
@@ -47,6 +51,7 @@ API difference found: `docs/fabric-delta/` in the same commit as the fix [CLAUDE
 Design decision or open point: `docs/design/` [docs]
 Behaviour spec of an original mod: `docs/modpack/` [docs/modpack/README.md]
 Glossary: `docs/GLOSSARIO.md` [docs]
+Plan concluded: the "Situação" column of the rows it closes in `docs/OBJETIVO.md` [docs/OBJETIVO.md]
 Feature map: — (created with the first feature, `/wh:adopt sources`)
 Changelog: —
 

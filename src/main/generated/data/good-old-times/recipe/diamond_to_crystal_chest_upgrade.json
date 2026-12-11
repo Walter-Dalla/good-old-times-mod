@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:obsidian",
+    "G": "minecraft:glass"
+  },
+  "pattern": [
+    "GGG",
+    "GBG",
+    "GGG"
+  ],
+  "result": {
+    "id": "good-old-times:diamond_to_crystal_chest_upgrade"
+  }
+}
