@@ -2,6 +2,8 @@
 
 Mod Fabric para Minecraft 26.4 que recria mods da era 1.2.5. A implementação antiga (1.20.1, nomes Yarn) está na branch `1.20.1` e serve só como referência de comportamento.
 
+Objetivo, mods a recriar, situação de cada um e decisões já tomadas: `docs/OBJETIVO.md`. Leia antes de planejar ou implementar.
+
 ## Regras de base
 
 1. **Fidelidade ao comportamento, não ao código.** O alvo é reproduzir o máximo possível do que os mods da 1.2.5 fazem: valores, regras, receitas, progressão, sensação de jogo. O código original não é copiado nem traduzido linha a linha; ele é lido em `.reference/ftb-retro/decompiled-named/` como especificação. Ver `docs/modpack/README.md`.

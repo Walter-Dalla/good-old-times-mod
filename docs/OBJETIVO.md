@@ -1,0 +1,60 @@
+# Objetivo do projeto
+
+Recriar, em **um único mod Fabric para Minecraft 26.4**, o modpack **FTB Retro SSP** (Minecraft 1.2.5): o jogador deve reencontrar a experiência daqueles mods (valores, regras, receitas, progressão) em um jogo atual.
+
+O projeto está pronto quando todos os mods da tabela abaixo estiverem recriados e jogáveis juntos em um mundo de sobrevivência.
+
+## Como o trabalho é medido
+
+- **O que vale é o comportamento, não o código.** O código original é lido como especificação em `.reference/ftb-retro/decompiled-named/` e descrito com palavras próprias em `docs/modpack/`. Nada dele é copiado: código, texturas, sons e textos são obras de terceiros. Texturas e sons são feitos novos.
+- **A versão de referência é a do modpack**, mesmo quando o mod tem versões posteriores diferentes.
+- **Técnica moderna por dentro** (Fabric atual, receitas e geração de mundo por dados, tags comuns `c:`), desde que o jogador não perceba diferença. Se perceber, a decisão é do dono do projeto.
+
+As regras completas estão em `CLAUDE.md`.
+
+## Mods a recriar
+
+| Mod (versão do modpack) | Depende de | Situação |
+|---|---|---|
+| Base do mod único (identidade, estrutura, `core`) | — | planejada (primeiro plano) |
+| Iron Chests 3.4.2.28 | base | planejado (primeiro plano) |
+| IndustrialCraft 2 1.95b | base | regras de energia lidas; a planejar |
+| Advanced Machines 4.1 | IndustrialCraft 2 | a planejar |
+| Compact Solars 2.3.2.10 | IndustrialCraft 2 | a planejar |
+| BuildCraft 3.1.5 (seis módulos) | base | a planejar |
+| Logistics Pipes 0.2.5B | BuildCraft | a planejar |
+| Forestry 1.4.4.5-FTB | BuildCraft | a planejar |
+| RedPower 2 pr5b2 (sete módulos) | base | a planejar |
+| Wireless Redstone CBE 1.2.2 | RedPower 2 | a planejar |
+| Equivalent Exchange 2 1.4.6.7 | itens dos outros mods | a planejar |
+| EnderStorage 1.1.1 | base | a planejar |
+| Portal Gun | base | a planejar |
+| MusicBox | base | a planejar |
+
+A ordem não é fixa: o dono escolhe o próximo mod a cada plano. Atualize a coluna "Situação" ao concluir um plano.
+
+**Não são recriados:** Inventory Tweaks, NotEnoughItems (e o plugin de RedPower), YUNoMakeGoodMap. São utilitários de cliente que o jogo atual ou outros mods já cobrem.
+
+## Decisões já tomadas
+
+- Id `good-old-times`, pacote `com.goodoldtimes`, nome "Good Old Times".
+- Um projeto Gradle, um jar, um pacote por mod recriado mais `core`.
+- Nenhum mod recriado pode ser desligado por configuração: tudo é sempre registrado.
+- Energia do IndustrialCraft 2 segue a regra original (tensão = tamanho do pacote): `docs/design/energia.md`.
+- Usa-se o cobre do jogo; cada outro metal existe uma vez para o mod inteiro.
+- O baú de cobre do jogo é o nível cobre do Iron Chests; o mod não cria outro.
+- O minério de prata vem com o RedPower 2; até lá só existe o lingote.
+
+## Onde está cada coisa
+
+| Preciso de… | Leia |
+|---|---|
+| Regras de base e comandos | `CLAUDE.md` |
+| Inventário do modpack e regra do material original | `docs/modpack/README.md` |
+| Diferenças de API entre o que o modelo conhece e a 26.4 | `docs/fabric-delta/README.md` |
+| Decisões de desenho e pontos em aberto | `docs/design/` |
+| Vocabulário | `docs/GLOSSARIO.md` |
+
+## Como avançar
+
+O trabalho anda por pendências e planos do harness `wh`: `/wh:pending` anota, `/wh:plan` transforma em plano, `/wh:implementation` executa. As pendências (`pending/`) e os planos (`.impl/`) são locais à máquina do dono e não estão no git; se não existirem no seu checkout, parta da tabela acima e pergunte ao dono qual mod vem a seguir.
