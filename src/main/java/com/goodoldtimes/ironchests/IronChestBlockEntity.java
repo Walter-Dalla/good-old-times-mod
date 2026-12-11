@@ -68,7 +68,7 @@ public class IronChestBlockEntity extends BaseContainerBlockEntity implements Li
 
 		@Override
 		public boolean isOwnContainer(Player player) {
-			return false; // ITEM5
+			return player.containerMenu instanceof IronChestMenu menu && menu.container() == IronChestBlockEntity.this;
 		}
 	};
 
@@ -123,7 +123,7 @@ public class IronChestBlockEntity extends BaseContainerBlockEntity implements Li
 
 	@Override
 	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-		return null; // ITEM5
+		return IronChestMenu.server(variant, containerId, inventory, this);
 	}
 
 	@Override

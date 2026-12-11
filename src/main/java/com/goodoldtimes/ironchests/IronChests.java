@@ -13,6 +13,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -23,7 +25,8 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of Iron Chests: the five chest blocks and their items, the one block entity type
- * they share, and their place in the creative tab. Ids come from {@link ChestVariant#id()}.
+ * they share, one menu type per chest, and their place in the creative tab. Ids come from
+ * {@link ChestVariant#id()}.
  */
 public final class IronChests {
 	private static final Map<ChestVariant, IronChestBlock> BLOCKS = new EnumMap<>(ChestVariant.class);
@@ -43,6 +46,15 @@ public final class IronChests {
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("iron_chest"),
 			FabricBlockEntityTypeBuilder.create(IronChestBlockEntity::new, BLOCKS.values().toArray(Block[]::new)).build());
 
+	private static final Map<ChestVariant, MenuType<IronChestMenu>> MENU_TYPES = new EnumMap<>(ChestVariant.class);
+
+	static {
+		for (ChestVariant variant : ChestVariant.values()) {
+			MENU_TYPES.put(variant, Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(variant.id()),
+					new MenuType<>((containerId, inventory) -> IronChestMenu.client(variant, containerId, inventory), FeatureFlags.VANILLA_SET)));
+		}
+	}
+
 	private IronChests() {
 	}
 
@@ -59,6 +71,11 @@ public final class IronChests {
 
 	public static BlockItem item(ChestVariant variant) {
 		return ITEMS.get(variant);
+	}
+
+	/** Menu type of the chest screen of {@code variant}, id {@code good-old-times:<variant.id()>}. */
+	public static MenuType<IronChestMenu> menuType(ChestVariant variant) {
+		return MENU_TYPES.get(variant);
 	}
 
 	private static IronChestBlock registerBlock(ChestVariant variant) {
