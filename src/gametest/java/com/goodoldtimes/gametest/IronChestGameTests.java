@@ -6,6 +6,7 @@ import com.goodoldtimes.ironchests.ChestUpgrade;
 import com.goodoldtimes.ironchests.ChestVariant;
 import com.goodoldtimes.ironchests.IronChestBlock;
 import com.goodoldtimes.ironchests.IronChestBlockEntity;
+import com.goodoldtimes.ironchests.IronChestMenu;
 import com.goodoldtimes.ironchests.IronChests;
 
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -21,6 +22,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -33,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -223,6 +226,111 @@ public class IronChestGameTests {
 		check(helper, total(drops, IronChests.item(ChestVariant.DIAMOND)) == 1, "chest item dropped " + total(drops, IronChests.item(ChestVariant.DIAMOND)));
 		check(helper, total(drops, Items.COAL) == 20, "coal dropped " + total(drops, Items.COAL));
 		check(helper, total(drops, Items.FLINT) == 9, "flint dropped " + total(drops, Items.FLINT));
+		helper.succeed();
+	}
+
+	/** 7. a block with a solid face above keeps the chest shut; without it the menu opens and counts the viewer. */
+	@GameTest
+	public void solidBlockAboveKeepsChestShut(GameTestHelper helper) {
+		helper.setBlock(CHEST, IronChests.block(ChestVariant.IRON).defaultBlockState());
+		helper.setBlock(CHEST.above(), Blocks.STONE);
+		IronChestBlockEntity iron = helper.getBlockEntity(CHEST, IronChestBlockEntity.class);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			helper.moveTo(player, CHEST.north());
+			helper.useBlock(CHEST, player);
+			check(helper, player.containerMenu == player.inventoryMenu, "chest opened under a solid block");
+			check(helper, iron.openCount() == 0, "viewer counted while shut");
+
+			helper.setBlock(CHEST.above(), Blocks.AIR);
+			helper.useBlock(CHEST, player);
+			check(helper, player.containerMenu instanceof IronChestMenu menu && menu.container() == iron, "chest did not open");
+			check(helper, iron.openCount() == 1, "viewer not counted: " + iron.openCount());
+			player.closeContainer();
+			check(helper, iron.openCount() == 0, "viewer still counted after closing: " + iron.openCount());
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** 8. an open copper chest refuses the copper upgrade. */
+	@GameTest
+	public void copperUpgradeRefusedWhileCopperChestOpen(GameTestHelper helper) {
+		Block copper = vanillaBlock("copper_chest");
+		helper.setBlock(CHEST, copper.defaultBlockState());
+		ChestBlockEntity chest = helper.getBlockEntity(CHEST, ChestBlockEntity.class);
+		chest.setItem(0, new ItemStack(Items.STONE, 3));
+		Player viewer = helper.makeMockPlayer(GameType.SURVIVAL);
+		chest.startOpen(viewer);
+		check(helper, ChestBlockEntity.getOpenCount(helper.getLevel(), helper.absolutePos(CHEST)) == 1, "viewer not counted");
+
+		Player player = playerHolding(helper, ChestUpgrade.COPPER_TO_IRON);
+		InteractionResult result = use(helper, player, CHEST);
+
+		check(helper, result == InteractionResult.PASS, "expected PASS, got " + result);
+		helper.assertBlockPresent(copper, CHEST);
+		check(helper, ItemStack.matches(chest.getItem(0), new ItemStack(Items.STONE, 3)), "content changed");
+		check(helper, player.getMainHandItem().getCount() == 1, "upgrade item was consumed");
+		chest.stopOpen(viewer);
+		helper.succeed();
+	}
+
+	/** 9. shift-click moves chest → player filling from the end (hotbar slot 8 first), and player → chest from slot 0. */
+	@GameTest
+	public void quickMoveBothDirections(GameTestHelper helper) {
+		helper.setBlock(CHEST, IronChests.block(ChestVariant.SILVER).defaultBlockState());
+		IronChestBlockEntity silver = helper.getBlockEntity(CHEST, IronChestBlockEntity.class);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		IronChestMenu menu = IronChestMenu.server(ChestVariant.SILVER, 1, player.getInventory(), silver);
+		int chestSlots = ChestVariant.SILVER.slots();
+		check(helper, menu.slots.size() == chestSlots + 36, "slot count " + menu.slots.size());
+
+		ItemStack stack = new ItemStack(Items.EMERALD, 12);
+		silver.setItem(5, stack.copy());
+		menu.quickMoveStack(player, 5);
+		check(helper, silver.getItem(5).isEmpty(), "chest slot not emptied");
+		// Menu order: chest slots, 27 inventory slots, then hotbar 0..8; filling from the end lands in hotbar 8.
+		check(helper, ItemStack.matches(player.getInventory().getItem(8), stack), "hotbar 8 holds " + player.getInventory().getItem(8));
+
+		int hotbar8 = chestSlots + 27 + 8;
+		menu.quickMoveStack(player, hotbar8);
+		check(helper, player.getInventory().getItem(8).isEmpty(), "hotbar slot not emptied");
+		check(helper, ItemStack.matches(silver.getItem(0), stack), "chest slot 0 holds " + silver.getItem(0));
+		menu.removed(player);
+		helper.succeed();
+	}
+
+	/** 10. the crystal chest's top stacks follow its content: summed, most plentiful first, at most 8. */
+	@GameTest
+	public void crystalTopStacksFollowContent(GameTestHelper helper) {
+		helper.setBlock(CHEST, IronChests.block(ChestVariant.CRYSTAL).defaultBlockState());
+		IronChestBlockEntity crystal = helper.getBlockEntity(CHEST, IronChestBlockEntity.class);
+		check(helper, crystal.topStacks().isEmpty(), "empty chest shows stacks");
+
+		crystal.setItem(0, new ItemStack(Items.DIRT, 10));
+		crystal.setItem(1, new ItemStack(Items.STONE, 30));
+		crystal.setItem(50, new ItemStack(Items.DIRT, 25));
+		List<ItemStack> top = crystal.topStacks();
+		check(helper, top.size() == 2, "expected 2 kinds, got " + top);
+		check(helper, top.get(0).is(Items.DIRT) && top.get(0).getCount() == 35, "first is " + top.get(0));
+		check(helper, top.get(1).is(Items.STONE) && top.get(1).getCount() == 30, "second is " + top.get(1));
+
+		Item[] kinds = {Items.SAND, Items.GRAVEL, Items.CLAY_BALL, Items.FLINT, Items.COAL, Items.BONE, Items.STICK, Items.STRING};
+		for (int i = 0; i < kinds.length; i++) {
+			crystal.setItem(10 + i, new ItemStack(kinds[i], 1));
+		}
+		check(helper, crystal.topStacks().size() == 8, "not cut at 8: " + crystal.topStacks().size());
+
+		crystal.removeItem(0, 10);
+		crystal.removeItem(50, 25);
+		check(helper, crystal.topStacks().get(0).is(Items.STONE), "top did not follow removal: " + crystal.topStacks().get(0));
+		check(helper, helper.getBlockEntity(CHEST, IronChestBlockEntity.class) == crystal, "block entity replaced");
+
+		helper.setBlock(new BlockPos(5, 1, 5), IronChests.block(ChestVariant.IRON).defaultBlockState());
+		IronChestBlockEntity iron = helper.getBlockEntity(new BlockPos(5, 1, 5), IronChestBlockEntity.class);
+		iron.setItem(0, new ItemStack(Items.DIRT, 5));
+		check(helper, iron.topStacks().isEmpty(), "a non-crystal chest keeps top stacks");
 		helper.succeed();
 	}
 
