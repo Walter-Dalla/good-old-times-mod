@@ -26,15 +26,18 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -350,6 +353,81 @@ public class BuildCraftGameTests {
 			check(helper, rule.fuelQty() < CombustionEngineRule.BUCKET, "oil " + rule.fuelQty());
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Each kind saved and loaded into a new block entity, before any tick: every saved key is in the
+	 * tag under its contract name and comes back with its value (energy, progress, mj, the slot; the
+	 * steam engine's burn times; the combustion engine's tanks, heat, penalty and burn time).
+	 */
+	@GameTest
+	public void engineSavesAndLoadsEveryKey(GameTestHelper helper) {
+		BlockPos redstonePos = new BlockPos(1, 2, 1);
+		BlockPos steamPos = new BlockPos(3, 2, 3);
+		BlockPos combustionPos = new BlockPos(5, 2, 5);
+		helper.setBlock(redstonePos, BuildCraftEnergy.block(EngineKind.REDSTONE));
+		helper.setBlock(steamPos, BuildCraftEnergy.block(EngineKind.STEAM));
+		helper.setBlock(combustionPos, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+
+		EngineBlockEntity redstone = engineAt(helper, redstonePos);
+		fillCommon(redstone, 123, new ItemStack(Items.STONE, 5));
+		EngineBlockEntity redstoneLoaded = reload(helper, redstone, "energy", "progress", "mj", "Items");
+		checkCommon(helper, redstoneLoaded, 123, Items.STONE, 5);
+
+		EngineBlockEntity steam = engineAt(helper, steamPos);
+		fillCommon(steam, 4567, new ItemStack(Items.COAL, 3));
+		SteamEngineRule steamRule = (SteamEngineRule) steam.rule();
+		steamRule.setBurnTime(50);
+		steamRule.setTotalBurnTime(1600);
+		EngineBlockEntity steamLoaded = reload(helper, steam, "energy", "progress", "mj", "Items", "burnTime", "totalBurnTime");
+		checkCommon(helper, steamLoaded, 4567, Items.COAL, 3);
+		SteamEngineRule steamBack = (SteamEngineRule) steamLoaded.rule();
+		check(helper, steamBack.burnTime() == 50 && steamBack.totalBurnTime() == 1600,
+				"steam burn times " + steamBack.burnTime() + " / " + steamBack.totalBurnTime());
+
+		EngineBlockEntity combustion = engineAt(helper, combustionPos);
+		fillCommon(combustion, 8910, new ItemStack(Items.IRON_INGOT, 2));
+		CombustionEngineRule combustionRule = (CombustionEngineRule) combustion.rule();
+		combustionRule.fillFuel(EngineFuel.OIL, 2500, true);
+		combustionRule.fillCoolant(3000, true);
+		combustionRule.setHeat(1234);
+		combustionRule.setPenaltyCooling(77);
+		combustionRule.setBurnTime(5);
+		EngineBlockEntity combustionLoaded = reload(helper, combustion, "energy", "progress", "mj", "Items", "fuel", "fuelQty",
+				"coolantQty", "heat", "penaltyCooling", "burnTime");
+		checkCommon(helper, combustionLoaded, 8910, Items.IRON_INGOT, 2);
+		CombustionEngineRule back = (CombustionEngineRule) combustionLoaded.rule();
+		check(helper, back.fuel() == EngineFuel.OIL && back.fuelQty() == 2500 && back.coolantQty() == 3000,
+				"tanks " + back.fuelQty() + " of " + back.fuel() + ", coolant " + back.coolantQty());
+		check(helper, back.heat() == 1234 && back.penaltyCooling() == 77 && back.burnTime() == 5,
+				"heat " + back.heat() + ", penalty " + back.penaltyCooling() + ", burn " + back.burnTime());
+		helper.succeed();
+	}
+
+	private static void fillCommon(EngineBlockEntity engine, int energy, ItemStack slot) {
+		engine.rule().setEnergy(energy);
+		engine.rule().setProgress(0.25F);
+		engine.rule().buffer().setStored(7.5F);
+		engine.setItem(EngineBlockEntity.SLOT, slot);
+	}
+
+	private static void checkCommon(GameTestHelper helper, EngineBlockEntity engine, int energy, Item item, int count) {
+		check(helper, engine.rule().energy() == energy, engine.kind() + " energy " + engine.rule().energy());
+		check(helper, engine.rule().progress() == 0.25F, engine.kind() + " progress " + engine.rule().progress());
+		check(helper, engine.rule().buffer().stored() == 7.5F, engine.kind() + " mj " + engine.rule().buffer().stored());
+		ItemStack slot = engine.getItem(EngineBlockEntity.SLOT);
+		check(helper, slot.is(item) && slot.getCount() == count, engine.kind() + " slot " + slot);
+	}
+
+	/** Saves {@code engine} (checking the keys are in the tag) and loads the tag into a new block entity. */
+	private static EngineBlockEntity reload(GameTestHelper helper, EngineBlockEntity engine, String... keys) {
+		CompoundTag tag = engine.saveWithFullMetadata(helper.getLevel().registryAccess());
+		for (String key : keys) {
+			check(helper, tag.contains(key), engine.kind() + " saved no " + key + ": " + tag);
+		}
+		BlockEntity loaded = BlockEntity.loadStatic(engine.getBlockPos(), engine.getBlockState(), tag, helper.getLevel().registryAccess());
+		check(helper, loaded instanceof EngineBlockEntity, "loaded " + loaded);
+		return (EngineBlockEntity) loaded;
 	}
 
 	private static EngineBlockEntity engineAt(GameTestHelper helper, BlockPos pos) {
