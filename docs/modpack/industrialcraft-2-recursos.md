@@ -84,7 +84,7 @@ Na aba criativa, depois da muda: torneira, resina pegajosa, borracha.
 - **Usada no topo de um bloco** com ar em cima e topo cheio e sólido, a resina vira uma **camada de resina** (`resin_sheet`) no ar de cima e uma resina é gasta. Em outra face, nada.
 - **A camada** (`ResinSheetBlock`): 2 pixels de altura, sem colisão, dureza 1,6, resistência 0,3 (a 1.2.5 dava 0,5 depois da dureza; guardado x 3 e lido / 5), som de areia, nenhuma ferramenta, quebrada pelo pistão. Não tem item próprio.
 - **Quebra quando o apoio sai** e então, como quando é quebrada, devolve a resina com chance de quatro em cinco (0,8).
-- **Gruda:** a cada tique em que uma entidade está dentro dela, a entidade fica com 60 % da velocidade horizontal, 85 % da vertical e 75 % da distância de queda.
+- **Gruda:** a cada tique em que uma entidade está dentro dela, a entidade fica com 60 % da velocidade horizontal, 85 % da vertical e 75 % da distância de queda. "Dentro" é o bloco inteiro, não só os 2 pixels: a 1.2.5 chamava o bloco para toda célula que a caixa da entidade tocava, qualquer que fosse a forma do bloco, e o jogo de hoje faz o mesmo quando o bloco não diz outra forma de contato. Uma entidade na célula de cima não é afetada.
 
 ### Borracha e receitas
 

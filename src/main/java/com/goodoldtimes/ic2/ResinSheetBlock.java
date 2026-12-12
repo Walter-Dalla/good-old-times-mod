@@ -20,7 +20,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * The sheet of sticky resin a player lays with the resin: 2 pixels high, no collision. It needs a
  * solid full top under it and breaks when that support goes. An entity in it is slowed, per tick of
  * contact: it keeps {@link #HORIZONTAL_KEPT} of its horizontal speed, {@link #VERTICAL_KEPT} of its
- * vertical speed and {@link #FALL_KEPT} of its fall distance.
+ * vertical speed and {@link #FALL_KEPT} of its fall distance. Contact is the whole cell, not the 2
+ * pixels (the game's default inside shape): 1.2.5 called the block for every cell an entity's box
+ * overlapped, whatever the block's shape.
  */
 public class ResinSheetBlock extends Block {
 	public static final double HORIZONTAL_KEPT = 0.6;

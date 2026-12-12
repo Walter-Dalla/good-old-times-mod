@@ -89,6 +89,46 @@ public class Ic2ResourceGameTests {
 	}
 
 	/**
+	 * The game itself applies the sheet (QA-resources-01). As in 1.2.5, which called the block for
+	 * every cell an entity's box overlapped whatever the block's shape, an entity anywhere in the
+	 * sheet's cell is slowed, also above the 2 pixel sheet; one in the cell above is not. Three
+	 * floating items move east for one tick: in the sheet, in the sheet's cell above the sheet, and
+	 * in the cell above the sheet's; a fourth over bare stone is the reference.
+	 */
+	@GameTest
+	public void resinSheetSlowsWhateverIsInItsCell(GameTestHelper helper) {
+		helper.setBlock(BLOCK, Blocks.STONE);
+		helper.setBlock(BLOCK.south(3), Blocks.STONE);
+		BlockPos sheet = BLOCK.above();
+		helper.setBlock(sheet, Ic2Resources.RESIN_SHEET);
+		ItemEntity touching = floating(helper, sheet, 0.02);
+		ItemEntity aboveSheet = floating(helper, sheet, 0.5);
+		ItemEntity cellAbove = floating(helper, sheet, 1.3);
+		ItemEntity reference = floating(helper, sheet.south(3), 0.5);
+		helper.runAfterDelay(1, () -> {
+			double free = reference.getDeltaMovement().x;
+			check(helper, free > 0.3, "the reference item stopped: " + free);
+			check(helper, near3(touching.getDeltaMovement().x / free, 0.6), "touching the sheet: " + touching.getDeltaMovement().x + " vs " + free);
+			check(helper, near3(aboveSheet.getDeltaMovement().x / free, 0.6), "in the cell above the sheet: " + aboveSheet.getDeltaMovement().x + " vs " + free);
+			check(helper, near3(cellAbove.getDeltaMovement().x / free, 1.0), "one cell up: " + cellAbove.getDeltaMovement().x + " vs " + free);
+			helper.succeed();
+		});
+	}
+
+	/** A stone item with no gravity at {@code height} over the bottom of {@code cell}, moving east. */
+	private static ItemEntity floating(GameTestHelper helper, BlockPos cell, double height) {
+		ItemEntity item = helper.spawnItem(Items.STONE, Vec3.atBottomCenterOf(cell).add(0.0, height, 0.0));
+		item.setNoGravity(true);
+		item.setPickUpDelay(100);
+		item.setDeltaMovement(0.4, 0.0, 0.0);
+		return item;
+	}
+
+	private static boolean near3(double value, double expected) {
+		return Math.abs(value - expected) < 1.0E-3;
+	}
+
+	/**
 	 * Bone meal on a rubber sapling on grass, until it grows: the trunk is 1 to 8 rubber wood that
 	 * grew with the tree (natural or a wet hole), with rubber leaves around it.
 	 */
