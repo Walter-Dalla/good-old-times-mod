@@ -605,7 +605,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 
 	/** The server menu over this pipe's filter (what a click opens). */
 	public DiamondPipeMenu filterMenu(int containerId, Inventory inventory) {
-		return DiamondPipeMenu.server(containerId, inventory, new FilterContainer());
+		return DiamondPipeMenu.server(containerId, inventory, new FilterSlots());
 	}
 
 	/** The diamond pipe's filter, slot by slot (index 0 to 53, row after row); the other kinds have it empty. */
@@ -843,8 +843,8 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 	}
 
-	/** The diamond pipe's filter as the menu's container: one item per slot, a copy, never dropped. */
-	private final class FilterContainer implements Container {
+	/** The diamond pipe's filter as the slots the menu shows: one item per slot, a copy, never dropped. */
+	private final class FilterSlots implements Container {
 		@Override
 		public int getContainerSize() {
 			return DiamondFilter.SIZE;
