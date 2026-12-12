@@ -37,7 +37,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 import net.minecraft.world.phys.Vec3;
 
-/** In-world checks of the IndustrialCraft 2 plain materials: the empty cell, the filled tin can, the fuel values and the UU-matter grid. */
+/** In-world checks of the IndustrialCraft 2 plain materials: the empty cell, the filled tin can, the fuel values, the UU-matter grid and the scrap box. */
 public class Ic2MaterialGameTests {
 	/** The liquid under test, walled in by stone so that it does not spread. */
 	private static final BlockPos LIQUID = new BlockPos(3, 1, 3);
@@ -173,6 +173,35 @@ public class Ic2MaterialGameTests {
 			int expected = ticks.get(item) / FuelBurner.BURN_DIVISOR;
 			check(helper, generator.gaugeFull() == expected, item + " gave " + generator.gaugeFull() + " generator ticks, not " + expected);
 		}));
+	}
+
+	/** A survival player using a scrap box spends one box and gets one stack thrown in front of him. */
+	@GameTest
+	public void scrapBoxGivesOneStackAndIsConsumed(GameTestHelper helper) {
+		Player player = scrapBoxUser(helper, GameType.SURVIVAL);
+		ItemStack boxes = player.getItemInHand(InteractionHand.MAIN_HAND);
+		check(helper, boxes.is(Ic2Materials.SCRAP_BOX) && boxes.getCount() == 1, "boxes left: " + boxes);
+		List<ItemEntity> drops = helper.getEntities(EntityTypes.ITEM, LIQUID, 4.0);
+		check(helper, drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "dropped: " + drops.stream().map(ItemEntity::getItem).toList());
+		helper.succeed();
+	}
+
+	/** In creative mode the box is not spent, and the stack still drops. */
+	@GameTest
+	public void scrapBoxIsNotSpentInCreative(GameTestHelper helper) {
+		Player player = scrapBoxUser(helper, GameType.CREATIVE);
+		check(helper, player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 2, "boxes left: " + player.getItemInHand(InteractionHand.MAIN_HAND));
+		check(helper, helper.getEntities(EntityTypes.ITEM, LIQUID, 4.0).size() == 1, "no stack dropped");
+		helper.succeed();
+	}
+
+	/** A player of {@code mode} at {@link #LIQUID} who has just used one of two scrap boxes. */
+	private static Player scrapBoxUser(GameTestHelper helper, GameType mode) {
+		Player player = helper.makeMockServerPlayer(mode);
+		helper.moveTo(player, Vec3.atBottomCenterOf(LIQUID));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Materials.SCRAP_BOX, 2));
+		Ic2Materials.SCRAP_BOX.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		return player;
 	}
 
 	/**

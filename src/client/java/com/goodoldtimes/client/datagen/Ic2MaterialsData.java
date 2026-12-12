@@ -1,16 +1,20 @@
 package com.goodoldtimes.client.datagen;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Resources;
+import com.goodoldtimes.ic2.ScrapboxItem;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.SimpleFabricLootTableSubProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
@@ -33,6 +37,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 /**
  * Data of the IndustrialCraft 2 plain materials: the common tags of the dusts and ingots, the
@@ -70,6 +81,7 @@ final class Ic2MaterialsData {
 		CoreData.itemTag(ConventionalItemTags.INGOTS, Ic2Materials.REFINED_IRON_INGOT, Ic2Materials.URANIUM_INGOT);
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
+		pack.addProvider(ScrapBoxLoot::new);
 		pack.addProvider(Models::new);
 	}
 
@@ -148,6 +160,72 @@ final class Ic2MaterialsData {
 		@Override
 		public String getName() {
 			return "IndustrialCraft 2 material loot";
+		}
+	}
+
+	/**
+	 * The scrap box's weighted list ({@code S/ic2/common/ItemScrapbox.java}) as the loot table
+	 * {@link ScrapboxItem#LOOT}: one roll, each entry one item, weight = the 1.2.5 chance × 10
+	 * (the wooden hoe's 5.01 becomes 50), in the spec's order. The SU battery (0.7) waits for
+	 * ic2-electric-items.
+	 */
+	static final class ScrapBoxLoot extends SimpleFabricLootTableSubProvider {
+		ScrapBoxLoot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries, LootContextParamSets.GIFT);
+		}
+
+		@Override
+		public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
+			output.accept(ScrapboxItem.LOOT, LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ContextIntProviders.exactly(1))
+					.add(entry(Items.WOODEN_HOE, 50))
+					.add(entry(Items.DIRT, 50))
+					.add(entry(Items.STICK, 40))
+					.add(entry(Items.GRASS_BLOCK, 30))
+					.add(entry(Items.GRAVEL, 30))
+					.add(entry(Items.NETHERRACK, 20))
+					.add(entry(Items.ROTTEN_FLESH, 20))
+					.add(entry(Items.APPLE, 15))
+					.add(entry(Items.BREAD, 15))
+					.add(entry(Ic2Materials.FILLED_TIN_CAN, 15))
+					.add(entry(Items.WOODEN_SWORD, 10))
+					.add(entry(Items.WOODEN_SHOVEL, 10))
+					.add(entry(Items.WOODEN_PICKAXE, 10))
+					.add(entry(Items.SOUL_SAND, 10))
+					.add(entry(Items.OAK_SIGN, 10))
+					.add(entry(Items.LEATHER, 10))
+					.add(entry(Items.FEATHER, 10))
+					.add(entry(Items.BONE, 10))
+					.add(entry(Items.COOKED_PORKCHOP, 9))
+					.add(entry(Items.COOKED_BEEF, 9))
+					.add(entry(Items.PUMPKIN, 9))
+					.add(entry(Items.COOKED_CHICKEN, 9))
+					.add(entry(Items.MINECART, 9))
+					.add(entry(Items.REDSTONE, 9))
+					.add(entry(Ic2Resources.RUBBER, 8))
+					.add(entry(Items.GLOWSTONE_DUST, 8))
+					.add(entry(Ic2Materials.COAL_DUST, 8))
+					.add(entry(Ic2Materials.COPPER_DUST, 8))
+					.add(entry(Ic2Materials.TIN_DUST, 8))
+					.add(entry(Ic2Materials.PLANTBALL, 7))
+					.add(entry(Ic2Materials.IRON_DUST, 7))
+					.add(entry(Ic2Materials.GOLD_DUST, 7))
+					.add(entry(Items.SLIME_BALL, 6))
+					.add(entry(Items.IRON_ORE, 5))
+					.add(entry(Items.GOLDEN_HELMET, 5))
+					.add(entry(Items.GOLD_ORE, 5))
+					.add(entry(Items.CAKE, 5))
+					.add(entry(Items.DIAMOND, 1))
+					.add(entry(Items.COPPER_ORE, 7))
+					.add(entry(CoreItems.TIN_ORE, 7))));
+		}
+
+		private static LootPoolEntryContainer.Builder<?> entry(ItemLike item, int weight) {
+			return LootItem.lootTableItem(item).setWeight(weight);
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 scrap box loot";
 		}
 	}
 

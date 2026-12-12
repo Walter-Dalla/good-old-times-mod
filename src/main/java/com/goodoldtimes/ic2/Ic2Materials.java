@@ -80,7 +80,9 @@ public final class Ic2Materials {
 	public static final Item HYDRATED_COAL = plain("hydrated_coal");
 	/** Burns {@link #SCRAP_BURN_TICKS} in every furnace and, at a quarter, in the fuel generator. */
 	public static final Item SCRAP = item("scrap", new Item.Properties().component(DataComponents.COOKING_FUEL, fuel(SCRAP_BURN_TICKS)));
-	public static final Item UU_MATTER = item("uu_matter", new Item.Properties().rarity(Rarity.UNCOMMON));
+	/** Nine scrap; used in the hand, gives one stack of a weighted list. */
+	public static final Item SCRAP_BOX = item("scrap_box", ScrapboxItem::new);
+	public static final Item UU_MATTER =item("uu_matter", new Item.Properties().rarity(Rarity.UNCOMMON));
 	/** Iridium ore, an item dropped by the miner and made from UU-matter; no block. */
 	public static final Item IRIDIUM_ORE = item("iridium_ore", new Item.Properties().rarity(Rarity.UNCOMMON));
 	/** The three machine upgrades stack to 64, as in 1.2.5; the machines read their effect, the tooltip says it. */

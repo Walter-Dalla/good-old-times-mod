@@ -238,6 +238,7 @@ final class Ic2CraftingData {
 					shapeless("hydrated_coal_cell", Ic2Materials.HYDRATED_COAL_CELL, 1, cell, in(Ic2Materials.HYDRATED_COAL));
 					shapeless("bio_cell", Ic2Materials.BIO_CELL, 1, cell, in(Ic2Materials.COMPRESSED_PLANTS));
 					shaped("tin_can", Ic2Materials.TIN_CAN, 4, "T T/TTT", Map.of('T', tin));
+					shaped("scrap_box", Ic2Materials.SCRAP_BOX, 1, "SSS/SSS/SSS", Map.of('S', in(Ic2Materials.SCRAP)));
 
 					shapeless("sticky_piston_from_sticky_resin", Items.STICKY_PISTON, 1, in(Items.PISTON), resin);
 					shaped("torch_from_sticky_resin", Items.TORCH, 4, "R/I", Map.of('R', resin, 'I', stick));

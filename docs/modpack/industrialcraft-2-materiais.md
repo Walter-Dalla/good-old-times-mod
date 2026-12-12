@@ -70,6 +70,7 @@ Itens simples, empilham até 64, inclusive as três melhorias (o efeito delas na
 | `good-old-times:compressed_plants` | Compressed Plants (Plantas Comprimidas) | |
 | `good-old-times:hydrated_coal` | H. Coal (Carvão H.) | |
 | `good-old-times:scrap` | Scrap (Sucata) | |
+| `good-old-times:scrap_box` | Scrap Box (Caixa de Sucata) | nove sucatas; usada na mão, dá um item de uma lista (abaixo) |
 | `good-old-times:uu_matter` | UU-Matter (Matéria UU) | raridade incomum (nome em amarelo) |
 | `good-old-times:iridium_ore` | Iridium Ore (Minério de Irídio) | um item, não um bloco; raridade incomum |
 | `good-old-times:overclocker_upgrade` | Overclocker Upgrade (Melhoria de Overclock) | |
@@ -247,6 +248,59 @@ Na 1.2.5 estas receitas eram **posições na grade 3 × 3**: uma matéria UU no 
 - **Tijolos de pedra talhados** (48, `MM /MM /M  `): mesma forma da bolsa de tinta depois do corte; ficam de fora pela mesma decisão.
 - **Água e lava** (um bloco de cada, como item): o jogo de hoje não tem item desses blocos; ficam de fora.
 - As outras 32 continuam diferentes entre si, contando o espelho; o teste confere.
+
+## Caixa de sucata
+
+`good-old-times:scrap_box` (`ScrapboxItem`): feita com nove `scrap` na bancada (arquivo `scrap_box`, grade `SSS/SSS/SSS`; o teste `Ic2ScrapboxDataTest` confere a receita). Usada com o botão direito, gasta uma caixa (nenhuma no modo criativo, como na 1.2.5, que só não descontava a caixa do jogador criativo) e joga à frente do jogador, como um item que ele solta, um item sorteado da lista abaixo. Mesmo no modo criativo o item sai.
+
+A lista é a tabela de saque `good-old-times:gameplay/scrap_box` (tipo presente, uma rodada). Cada peso é a chance da 1.2.5 × 10, inteiro; cada entrada dá um item. A ordem é a da 1.95b. O teste lê esta tabela e a compara com o JSON gerado.
+
+| Item | Peso | Observação |
+|---|---|---|
+| `minecraft:wooden_hoe` | 50 | enxada de madeira (5,01 na 1.2.5) |
+| `minecraft:dirt` | 50 |  |
+| `minecraft:stick` | 40 |  |
+| `minecraft:grass_block` | 30 |  |
+| `minecraft:gravel` | 30 |  |
+| `minecraft:netherrack` | 20 |  |
+| `minecraft:rotten_flesh` | 20 |  |
+| `minecraft:apple` | 15 |  |
+| `minecraft:bread` | 15 |  |
+| `good-old-times:filled_tin_can` | 15 |  |
+| `minecraft:wooden_sword` | 10 |  |
+| `minecraft:wooden_shovel` | 10 |  |
+| `minecraft:wooden_pickaxe` | 10 |  |
+| `minecraft:soul_sand` | 10 |  |
+| `minecraft:oak_sign` | 10 | a placa da 1.2.5 |
+| `minecraft:leather` | 10 |  |
+| `minecraft:feather` | 10 |  |
+| `minecraft:bone` | 10 |  |
+| `minecraft:cooked_porkchop` | 9 |  |
+| `minecraft:cooked_beef` | 9 |  |
+| `minecraft:pumpkin` | 9 |  |
+| `minecraft:cooked_chicken` | 9 |  |
+| `minecraft:minecart` | 9 |  |
+| `minecraft:redstone` | 9 |  |
+| `good-old-times:rubber` | 8 |  |
+| `minecraft:glowstone_dust` | 8 |  |
+| `good-old-times:coal_dust` | 8 |  |
+| `good-old-times:copper_dust` | 8 |  |
+| `good-old-times:tin_dust` | 8 |  |
+| `good-old-times:plantball` | 7 |  |
+| `good-old-times:iron_dust` | 7 |  |
+| `good-old-times:gold_dust` | 7 |  |
+| `minecraft:slime_ball` | 6 |  |
+| `minecraft:iron_ore` | 5 |  |
+| `minecraft:golden_helmet` | 5 |  |
+| `minecraft:gold_ore` | 5 |  |
+| `minecraft:cake` | 5 |  |
+| `minecraft:diamond` | 1 |  |
+| `minecraft:copper_ore` | 7 | o minério de cobre do jogo |
+| `good-old-times:tin_ore` | 7 |  |
+
+Soma dos pesos: **521**. A chance de um item é o peso ÷ 521 (o diamante: 1 em 521). Na 1.2.5 a soma era 52,11 e a enxada pesava 5,01; ×10 e inteiro, a enxada fica com 50 e a soma perde 0,1.
+
+Fica de fora até o item existir: a bateria SU (peso 7), da ic2-electric-items (ver `industrialcraft-2.md` § Adiado).
 
 ## Combustível
 

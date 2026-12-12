@@ -146,6 +146,7 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 | Receitas de MFE, MFSU e transformador HV (precisam de cristais de energia e lapotron) | ic2-electric-items |
 | Receitas do gerador a combustível e da melhoria de armazenamento de energia (precisam da bateria RE) | ic2-electric-items |
 | Receita do fabricador de massa (precisa do cristal lapotron) | ic2-electric-items |
+| Bateria SU (peso 7) na lista da caixa de sucata | ic2-electric-items |
 | MFE, MFSU e transformadores MV e HV caindo como bloco de máquina em vez de si mesmos | ic2-machines |
 | Chave inglesa (girar a face de saída, tirar o bloco inteiro), alicate, carga e descarga de itens elétricos e da bateria SU (1000 EU) nos espaços do armazenamento | ic2-electric-items |
 | Cor do cabo (cabos de cores diferentes não se ligam), espuma, ligação com o luminador, a explosão original (taxa de queda 0,75, dano em entidades 0,75) | ic2-devices |
