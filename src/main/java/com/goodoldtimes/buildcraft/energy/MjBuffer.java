@@ -22,6 +22,8 @@ public final class MjBuffer implements MjReceiver {
 	private final int[] sources = new int[MjSide.values().length];
 	private float stored;
 	private long lossMark;
+	private boolean requestFixed;
+	private int request;
 
 	/** A store with the default loss, {@link #DEFAULT_LOSS} every {@link #DEFAULT_LOSS_PERIOD} ticks. */
 	public MjBuffer(int minReceived, int maxReceived, int minActivation, int capacity) {
@@ -57,6 +59,23 @@ public final class MjBuffer implements MjReceiver {
 
 	public int capacity() {
 		return capacity;
+	}
+
+	/**
+	 * Fixes the answer of {@link #powerRequest()}, for an owner that asks power pipes for another
+	 * amount than its maximum (an engine asks for none).
+	 *
+	 * @return this store
+	 */
+	public MjBuffer withRequest(int request) {
+		this.requestFixed = true;
+		this.request = request;
+		return this;
+	}
+
+	@Override
+	public int powerRequest() {
+		return requestFixed ? request : maxReceived;
 	}
 
 	/** MJ lost at each loss mark. */

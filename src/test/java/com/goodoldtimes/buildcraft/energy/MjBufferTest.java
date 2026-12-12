@@ -2,6 +2,7 @@ package com.goodoldtimes.buildcraft.energy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -173,6 +174,35 @@ class MjBufferTest {
 		assertEquals(3, buffer.stored());
 		buffer.tick(3);
 		assertEquals(2, buffer.stored());
+	}
+
+	@Test
+	void powerRequestDefaultsToMaxReceived() {
+		assertEquals(50, buffer(0).powerRequest());
+		MjReceiver plain = new MjReceiver() {
+			@Override
+			public int minReceived() {
+				return 1;
+			}
+
+			@Override
+			public int maxReceived() {
+				return 25;
+			}
+
+			@Override
+			public void receive(float quantity, MjSide from) {
+			}
+		};
+		assertEquals(25, plain.powerRequest());
+	}
+
+	@Test
+	void withRequestFixesTheAnswerAndReturnsTheSameStore() {
+		MjBuffer buffer = buffer(0);
+		assertSame(buffer, buffer.withRequest(7));
+		assertEquals(7, buffer.powerRequest());
+		assertEquals(0, buffer.withRequest(0).powerRequest());
 	}
 
 	@Test
