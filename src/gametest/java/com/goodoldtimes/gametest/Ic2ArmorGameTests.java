@@ -8,6 +8,7 @@ import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Keys;
+import com.goodoldtimes.ic2.Ic2Quantum;
 import com.goodoldtimes.ic2.JetpackItem;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.StaticBootsItem;
@@ -27,6 +28,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -338,6 +341,123 @@ public class Ic2ArmorGameTests {
 		check(helper, moved == 60 && Ic2Electric.charge(empty) == 60, "a tier-1 charge moved " + moved);
 		check(helper, Ic2Electric.charge(new ItemStack(Ic2Armor.ELECTRIC_JETPACK), 1000, 0, false, false) == 0, "a tier-0 source charged the pack");
 		check(helper, !Ic2Electric.provides(Ic2Electric.charged(Ic2Armor.ELECTRIC_JETPACK)), "the electric jetpack gives energy");
+		helper.succeed();
+	}
+
+	/**
+	 * A charged quantum helmet, with air at 50 and food at 10: air goes to 250 for 1000 EU, one
+	 * food point comes for 10000 EU and poison goes away. An empty one still removes poison and
+	 * gives nothing else.
+	 */
+	@GameTest
+	public void quantumHelmetFeedsForTenThousand(GameTestHelper helper) {
+		Player player = wearing(helper, EquipmentSlot.HEAD, Ic2Electric.charged(Ic2Armor.QUANTUM_HELMET));
+		player.setAirSupply(50);
+		player.getFoodData().setFoodLevel(10);
+		player.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+		player.aiStep();
+		check(helper, player.getAirSupply() == 250, "air " + player.getAirSupply());
+		check(helper, player.getFoodData().getFoodLevel() == 11, "food " + player.getFoodData().getFoodLevel());
+		check(helper, !player.hasEffect(MobEffects.POISON), "still poisoned");
+		int charge = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.HEAD));
+		check(helper, charge == 1000000 - 11000, "helmet charge " + charge);
+
+		Player empty = wearing(helper, EquipmentSlot.HEAD, new ItemStack(Ic2Armor.QUANTUM_HELMET));
+		empty.getFoodData().setFoodLevel(10);
+		empty.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+		empty.aiStep();
+		check(helper, empty.getFoodData().getFoodLevel() == 10, "an empty helmet fed: " + empty.getFoodData().getFoodLevel());
+		check(helper, !empty.hasEffect(MobEffects.POISON), "an empty helmet left the poison");
+		helper.succeed();
+	}
+
+	/** The quantum chestplate puts out the wearer's fire, charged or not, for no EU. */
+	@GameTest
+	public void quantumChestplatePutsOutFire(GameTestHelper helper) {
+		for (ItemStack chestplate : List.of(Ic2Electric.charged(Ic2Armor.QUANTUM_CHESTPLATE), new ItemStack(Ic2Armor.QUANTUM_CHESTPLATE))) {
+			int before = Ic2Electric.charge(chestplate);
+			Player player = wearing(helper, EquipmentSlot.CHEST, chestplate);
+			player.setRemainingFireTicks(100);
+			player.aiStep();
+			check(helper, !player.isOnFire(), "still on fire with charge " + before);
+			check(helper, Ic2Electric.charge(chest(player)) == before, "the chestplate paid " + (before - Ic2Electric.charge(chest(player))));
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Charged quantum boots take 1 from the fall distance each tick of a fall and keep it: 12
+	 * ticks of 1.5 blocks leave 6, the landing tick 5, and the reserve of 13 is worth more than 8
+	 * damage, so they pay 1000 EU. The game's fall damage comes from what is left: 2 instead of 15.
+	 * Empty boots leave the fall alone.
+	 */
+	@GameTest
+	public void quantumBootsSwallowAFall(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		Player plain = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemSlot(EquipmentSlot.FEET, Ic2Electric.charged(Ic2Armor.QUANTUM_BOOTS));
+		plain.setItemSlot(EquipmentSlot.FEET, new ItemStack(Ic2Armor.QUANTUM_BOOTS));
+		for (Player faller : List.of(player, plain)) {
+			// Held still in the air, so the game's own movement neither lands nor moves the player:
+			// the fall distance and the ground are the test's.
+			BlockPos air = helper.absolutePos(new BlockPos(1, 5, 1));
+			faller.setPos(air.getX() + 0.5, air.getY(), air.getZ() + 0.5);
+			faller.setNoGravity(true);
+			for (int tick = 0; tick < 12; tick++) {
+				faller.setOnGround(false);
+				faller.fallDistance += 1.5;
+				faller.aiStep();
+			}
+			faller.setOnGround(true);
+			faller.aiStep();
+		}
+		check(helper, Math.abs(player.fallDistance - 5.0) < 1.0E-4, "fall left " + player.fallDistance);
+		check(helper, Math.abs(plain.fallDistance - 18.0) < 1.0E-4, "empty boots changed the fall to " + plain.fallDistance);
+		int charge = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.FEET));
+		check(helper, charge == 1000000 - 1000, "boots charge " + charge);
+		player.causeFallDamage(player.fallDistance, 1.0F, helper.getLevel().damageSources().fall());
+		check(helper, player.getHealth() == 18.0F, "health after the fall " + player.getHealth());
+		helper.succeed();
+	}
+
+	/**
+	 * A charged quantum suit holds a cactus hit of 10 whole: its parts add up to 1.04, so each is
+	 * divided by that sum. Every piece pays for its part.
+	 */
+	@GameTest
+	public void chargedQuantumSuitAbsorbsTheWholeHit(GameTestHelper helper) {
+		Player suited = helper.makeMockPlayer(GameType.SURVIVAL);
+		Map<EquipmentSlot, Item> suit = Map.of(EquipmentSlot.HEAD, Ic2Armor.QUANTUM_HELMET, EquipmentSlot.CHEST, Ic2Armor.QUANTUM_CHESTPLATE,
+				EquipmentSlot.LEGS, Ic2Armor.QUANTUM_LEGGINGS, EquipmentSlot.FEET, Ic2Armor.QUANTUM_BOOTS);
+		suit.forEach((slot, item) -> suited.setItemSlot(slot, Ic2Electric.charged(item)));
+		applyArmour(suited);
+		check(helper, suited.getArmorValue() == 21, "armour shown " + suited.getArmorValue());
+		hurt(helper, suited, helper.getLevel().damageSources().cactus(), 10.0F);
+		check(helper, suited.getHealth() == 20.0F, "health in a charged suit: " + suited.getHealth());
+		for (EquipmentSlot slot : suit.keySet()) {
+			int charge = Ic2Electric.charge(suited.getItemBySlot(slot));
+			check(helper, charge < 1000000 && charge % 30 == 1000000 % 30, slot + " charge " + charge);
+		}
+		helper.succeed();
+	}
+
+	/** The server keeps a quantum state for a player wearing the leggings, and drops it when the player leaves or dies. */
+	@GameTest
+	public void quantumStateIsDroppedWhenThePlayerLeaves(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemSlot(EquipmentSlot.LEGS, Ic2Electric.charged(Ic2Armor.QUANTUM_LEGGINGS));
+			player.aiStep();
+			check(helper, Ic2Quantum.has(player), "no state for a player in quantum leggings");
+			Ic2Quantum.onDeath(player, helper.getLevel().damageSources().generic());
+			check(helper, !Ic2Quantum.has(player), "the state outlived the player's death");
+			player.aiStep();
+			check(helper, Ic2Quantum.has(player), "no state after the respawn");
+			Ic2Quantum.onDisconnect(player.connection, helper.getLevel().getServer());
+			check(helper, !Ic2Quantum.has(player), "the state outlived the player's leaving");
+		} finally {
+			leave(helper, player);
+		}
 		helper.succeed();
 	}
 

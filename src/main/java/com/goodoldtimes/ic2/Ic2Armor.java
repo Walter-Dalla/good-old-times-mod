@@ -47,6 +47,8 @@ public final class Ic2Armor {
 	public static final ResourceKey<EquipmentAsset> JETPACK_ASSET = asset("jetpack");
 	/** Worn look of the electric jetpack (body layer). */
 	public static final ResourceKey<EquipmentAsset> ELECTRIC_JETPACK_ASSET = asset("electric_jetpack");
+	/** Worn look of the quantum suit (body and leggings layers). */
+	public static final ResourceKey<EquipmentAsset> QUANTUM_ASSET = asset("quantum");
 
 	/** The nano suit's four numbers: 100000 EU, transfer limit 160, tier 2, gives no energy. */
 	private static final ElectricSpec NANO = new ElectricSpec(100000, 160, 2, false);
@@ -104,6 +106,10 @@ public final class Ic2Armor {
 	/** No protection, no durability, not enchantable, not repairable; its charge is EU. */
 	public static final JetpackItem.Electric ELECTRIC_JETPACK = CoreItems.register("electric_jetpack", JetpackItem.Electric::new,
 			silent(new Item.Properties().stacksTo(1), ArmorType.CHESTPLATE, ELECTRIC_JETPACK_ASSET, false));
+	public static final QuantumArmorItem QUANTUM_HELMET = quantum("quantum_helmet", ArmorType.HELMET);
+	public static final QuantumArmorItem QUANTUM_CHESTPLATE = quantum("quantum_chestplate", ArmorType.CHESTPLATE);
+	public static final QuantumArmorItem QUANTUM_LEGGINGS = quantum("quantum_leggings", ArmorType.LEGGINGS);
+	public static final QuantumArmorItem QUANTUM_BOOTS = quantum("quantum_boots", ArmorType.BOOTS);
 
 	private Ic2Armor() {
 	}
@@ -114,6 +120,12 @@ public final class Ic2Armor {
 
 	private static ElectricArmorItem nano(String path, ArmorType type) {
 		return electric(path, type, NANO, NANO_RATIO, NANO_EU_PER_DAMAGE, NANO_ASSET);
+	}
+
+	/** A quantum piece: rarity uncommon, look {@link #QUANTUM_ASSET}. */
+	private static QuantumArmorItem quantum(String path, ArmorType type) {
+		return CoreItems.register(path, properties -> new QuantumArmorItem(properties, type),
+				ElectricArmorItem.properties(type, QuantumArmorItem.ratio(type), QUANTUM_ASSET).rarity(Rarity.UNCOMMON));
 	}
 
 	private static ElectricArmorItem electric(String path, ArmorType type, ElectricSpec spec, double ratio, int euPerDamage,
@@ -140,7 +152,7 @@ public final class Ic2Armor {
 	public static List<Item> items() {
 		return List.of(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS,
 				NANO_HELMET, NANO_CHESTPLATE, NANO_LEGGINGS, NANO_BOOTS, BATPACK, LAPPACK, SOLAR_HELMET, STATIC_BOOTS,
-				FUEL_CAN, FILLED_FUEL_CAN, JETPACK, ELECTRIC_JETPACK);
+				FUEL_CAN, FILLED_FUEL_CAN, JETPACK, ELECTRIC_JETPACK, QUANTUM_HELMET, QUANTUM_CHESTPLATE, QUANTUM_LEGGINGS, QUANTUM_BOOTS);
 	}
 
 	public static void register() {
@@ -150,6 +162,7 @@ public final class Ic2Armor {
 		// The filled can and the fuel jetpack are only listed full, as 1.2.5 listed them.
 		CreativeModeTabEvents.modifyOutputEvent(CoreCreativeTab.KEY).register(output -> output.insertAfter(FUEL_CAN,
 				FilledFuelCanItem.filled(FILLED_FUEL_CAN, FilledFuelCanItem.CREATIVE_VALUE), JetpackItem.withFuel(JETPACK, JetpackRule.FUEL_FULL)));
-		Ic2Electric.addToCreativeTab(ELECTRIC_JETPACK);
+		Ic2Electric.addToCreativeTab(ELECTRIC_JETPACK, QUANTUM_HELMET, QUANTUM_CHESTPLATE, QUANTUM_LEGGINGS, QUANTUM_BOOTS);
+		Ic2Quantum.register();
 	}
 }

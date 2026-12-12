@@ -4,7 +4,11 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.Ic2Keys;
 import com.goodoldtimes.ic2.Ic2Laser;
 import com.goodoldtimes.ic2.JetpackItem;
+import com.goodoldtimes.ic2.QuantumArmorItem;
 import com.goodoldtimes.ic2.item.JetpackRule;
+import com.goodoldtimes.ic2.item.QuantumRule;
+
+import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -33,6 +37,9 @@ public final class Ic2ItemsClient {
 
 	/** The flags last sent; -1 = none yet in this world. */
 	private static int sent = -1;
+	/** The local player's quantum suit state, as the server keeps its own; new for each player. */
+	private static QuantumRule.State quantum = new QuantumRule.State();
+	private static @Nullable LocalPlayer quantumOwner;
 
 	private Ic2ItemsClient() {
 	}
@@ -99,6 +106,24 @@ public final class Ic2ItemsClient {
 			Vec3 movement = player.getDeltaMovement();
 			player.setDeltaMovement(movement.x, flight.verticalSpeed(), movement.z);
 			pushForward(player, flight.forwardPush());
+		}
+
+		if (quantumOwner != player) {
+			quantumOwner = player;
+			quantum = new QuantumRule.State();
+		}
+		ItemStack legs = player.getItemBySlot(EquipmentSlot.LEGS);
+		if (legs.getItem() instanceof QuantumArmorItem) {
+			QuantumRule.Leggings leggings = QuantumArmorItem.leggings(player, legs, quantum, player.getDeltaMovement());
+			pushForward(player, leggings.push());
+			if (leggings.rise() != 0) {
+				player.setDeltaMovement(player.getDeltaMovement().add(0, leggings.rise(), 0));
+			}
+		}
+		ItemStack feet = player.getItemBySlot(EquipmentSlot.FEET);
+		if (feet.getItem() instanceof QuantumArmorItem) {
+			QuantumRule.Boots boots = QuantumArmorItem.boots(player, feet, quantum, player.getDeltaMovement());
+			player.setDeltaMovement(boots.xSpeed(), boots.ySpeed(), boots.zSpeed());
 		}
 	}
 
