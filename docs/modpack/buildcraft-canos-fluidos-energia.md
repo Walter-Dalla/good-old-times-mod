@@ -60,7 +60,11 @@ Uma face é **saída** quando quem chama a declara aberta (há ali um cano de l�
 
 O **cano de ferro de líquidos** tem uma saída só: a face para onde aponta, escolhida como no cano de ferro de itens. A regra só recebe as faces abertas; a escolha da face é da execução dos canos de itens.
 
-A cada tique o centro manda adiante até a vazão e reparte entre as saídas **em partes iguais**, arredondadas para cima, numa **ordem sorteada a cada tique** (vinte trocas de duas faces ao acaso). A face que não coube a sua parte fica de fora; o que sobrou é repartido de novo, uma vez, entre as outras saídas. Uma face de saída manda ao vizinho o que lhe chegou, depois da espera.
+A cada tique o centro manda adiante até a vazão e reparte entre as saídas **em partes iguais**, arredondadas para cima, numa **ordem sorteada a cada tique** (vinte trocas de duas faces ao acaso). Se nem tudo coube, o que sobrou é repartido de novo, uma vez, entre as saídas que não ficaram marcadas como cheias. Uma face de saída manda ao vizinho o que lhe chegou, depois da espera.
+
+A marca de "cheia" segue uma conta torta do original: na primeira rodada, a face é marcada cheia quando **o total já mandado no tique, somando as faces anteriores**, é diferente da parte oferecida a ela. A primeira face servida só é marcada se não coube a parte inteira; qualquer face servida depois de uma que levou alguma coisa fica marcada, mesmo que tenha levado a parte inteira. O que nenhuma face levou volta a ficar pronto no centro.
+
+**Exemplo da marca.** Centro com 20 para mandar, saídas norte (aceita tudo) e sul (a seção quase cheia, cabe 1); cada uma recebe a oferta de 10. Se o norte é servido primeiro: leva 10 (total 10, igual à parte: não marcado); o sul leva 1 (total 11: marcado); na segunda rodada os 9 que sobraram vão todos para o norte, que recebe 19. Se o sul é servido primeiro: leva 1 (total 1: marcado); o norte leva 10 (total 11, diferente de 10: marcado também); não há segunda rodada, o norte recebe só 10 e 9 ficam no centro. Com a face de baixo alimentada a cada tique e o sul aceitando 1 por vez, em 200 tiques o norte recebe 2303, o sul 167 e o cano guarda 953.
 
 **Exemplo.** Cano de pedra, face de baixo alimentada a cada tique, faces norte e sul abertas e aceitando tudo. As primeiras unidades saem no tique 33; daí em diante cada face recebe 10 por tique (metade da vazão de 20). Depois de 60 tiques, cada uma recebeu 270, sempre a mesma quantidade que a outra. Com o cano de ferro aberto só para o norte, nos mesmos 60 tiques o norte recebe 540 e o cano guarda 690.
 

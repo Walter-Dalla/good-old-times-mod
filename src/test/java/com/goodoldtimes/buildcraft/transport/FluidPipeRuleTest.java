@@ -230,6 +230,30 @@ class FluidPipeRuleTest {
 	}
 
 	@Test
+	void anOutputServedAfterAPartialOneCountsAsFull() {
+		// South takes 1 unit a call, so its section stays nearly full. When south is served first in
+		// a tick, north takes its whole share yet the running total marks it full, and the second
+		// round gives it nothing: north gets 10 that tick instead of 19.
+		FluidPipeRule<String> pipe = pipe(PipeKind.STONE_WATERPROOF_PIPE);
+		Sinks sinks = new Sinks().open(MjSide.NORTH, n -> n).open(MjSide.SOUTH, n -> Math.min(n, 1));
+		int in = 0;
+		for (int k = 0; k < 200; k++) {
+			int before = sinks.taken(MjSide.NORTH);
+			in += pipe.fill(MjSide.DOWN, 1000, WATER, true, START + k);
+			pipe.tick(START + k, sinks);
+			int north = sinks.taken(MjSide.NORTH) - before;
+			if (k >= 150 && k < 170) {
+				assertTrue(north == 19 || north == 10, "tick " + k + ": " + north);
+			}
+		}
+		assertEquals(3423, in);
+		assertEquals(2303, sinks.taken(MjSide.NORTH));
+		assertEquals(167, sinks.taken(MjSide.SOUTH));
+		assertEquals(953, pipe.totalUnits());
+		assertEquals(270, pipe.centreUnits());
+	}
+
+	@Test
 	void nothingIsCreatedOrLost() {
 		FluidPipeRule<String> pipe = pipe(PipeKind.STONE_WATERPROOF_PIPE);
 		Sinks sinks = new Sinks()
