@@ -1,5 +1,5 @@
 """Textures of IndustrialCraft 2's plain materials: the dusts, the ingots, the
-crafting parts and upgrades, and the two machine casings.
+crafting parts and upgrades, the two machine casings, the cells and the tin cans.
 
 Original art drawn here; the file names are the 1.2.5 ids, which the models of
 Ic2MaterialsData reference.
@@ -405,6 +405,82 @@ PARTS = {
 }
 
 
+# ------------------------------------------------ cells and tin cans
+
+CELL_GLASS = (206, 222, 230)
+CELL_CAP = (150, 154, 162)
+
+# Cell id: contents colour, or None for the empty cell.
+CELLS = {
+    "empty_cell": None,
+    "water_cell": (52, 90, 220),
+    "lava_cell": (236, 110, 30),
+    "hydrated_coal_cell": (40, 46, 60),
+    "bio_cell": (96, 150, 50),
+    "coalfuel_cell": (90, 70, 40),
+    "biofuel_cell": (180, 200, 60),
+    "electrolyzed_water_cell": (130, 200, 250),
+    "coolant_cell": (60, 200, 190),
+}
+
+
+def cell_drawer(cell_id):
+    contents = CELLS[cell_id]
+
+    def draw():
+        """A small glass tube with a metal cap and bottom, filled up to the shoulder."""
+        c = Canvas()
+        for y in range(4, 13):
+            c.hline(5, 10, y, CELL_GLASS if contents is None else shade(contents, grain(5, y, 61) * 6))
+        if contents is not None:
+            c.vline(6, 5, 11, shade(contents, 50))  # the light on the glass
+        else:
+            c.vline(6, 5, 11, (244, 250, 252))
+        c.vline(10, 4, 12, shade(CELL_GLASS if contents is None else contents, -40))
+        c.hline(6, 9, 2, CELL_CAP)
+        c.hline(5, 10, 3, shade(CELL_CAP, -20))
+        c.hline(5, 10, 13, shade(CELL_CAP, -30))
+        if cell_id == "electrolyzed_water_cell":
+            for x, y in ((7, 6), (8, 9), (7, 11)):
+                c.set(x, y, (236, 248, 255))
+        if cell_id == "coolant_cell":
+            c.hline(7, 9, 8, (220, 250, 250))
+        c.outline((50, 54, 62))
+        return c
+
+    return draw
+
+
+def _can(label):
+    """A short tin can: grey body, rims at the top and bottom, a label band."""
+    c = Canvas()
+    tin = (178, 184, 194)
+    for y in range(5, 13):
+        c.hline(4, 11, y, shade(tin, (4 - abs(y - 8)) * 3))
+    c.hline(4, 11, 4, shade(tin, 30))
+    c.hline(4, 11, 12, shade(tin, -36))
+    c.vline(4, 5, 11, shade(tin, 20))
+    c.vline(11, 5, 11, shade(tin, -30))
+    if label is not None:
+        for y in range(7, 11):
+            c.hline(5, 10, y, label)
+        c.hline(5, 10, 7, shade(label, 30))
+    c.outline((56, 60, 68))
+    return c
+
+
+def tin_can():
+    """An empty tin can, open on top."""
+    c = _can(None)
+    c.hline(5, 10, 4, (90, 94, 102))
+    return c
+
+
+def filled_tin_can():
+    """A closed tin can with a red label."""
+    return _can((196, 52, 44))
+
+
 TEXTURES = {}
 for _dust in DUSTS:
     TEXTURES[f"item/{_dust}.png"] = dust_drawer(_dust)
@@ -416,3 +492,7 @@ for _part, _draw in PARTS.items():
     TEXTURES[f"item/{_part}.png"] = _draw
 TEXTURES["block/machine_block.png"] = machine_block
 TEXTURES["block/advanced_machine_block.png"] = advanced_machine_block
+for _cell in CELLS:
+    TEXTURES[f"item/{_cell}.png"] = cell_drawer(_cell)
+TEXTURES["item/tin_can.png"] = tin_can
+TEXTURES["item/filled_tin_can.png"] = filled_tin_can

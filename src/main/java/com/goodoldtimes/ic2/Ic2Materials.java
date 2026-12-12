@@ -2,6 +2,7 @@ package com.goodoldtimes.ic2;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
@@ -18,7 +19,8 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of the IndustrialCraft 2 plain materials: the dusts and the ingots the furnace
- * makes from them, the crafting parts and upgrades, and the two machine casings. The ids are the
+ * makes from them, the crafting parts and upgrades, the two machine casings, the cells and the tin
+ * cans. The ids are the
  * 1.2.5 names; other lanes read the public fields. The creative tab lists them in field order.
  */
 public final class Ic2Materials {
@@ -78,6 +80,24 @@ public final class Ic2Materials {
 	public static final Block ADVANCED_MACHINE_BLOCK = casing("advanced_machine_block");
 	public static final BlockItem ADVANCED_MACHINE_BLOCK_ITEM = blockItem(ADVANCED_MACHINE_BLOCK, "advanced_machine_block");
 
+	// ------------------------------------------------ cells and tin cans
+
+	/** Takes a water or lava source and becomes the matching cell. */
+	public static final Item EMPTY_CELL = item("empty_cell", CellItem::new);
+	public static final Item WATER_CELL = plain("water_cell");
+	public static final Item LAVA_CELL = plain("lava_cell");
+	/** H. Coal Cell. */
+	public static final Item HYDRATED_COAL_CELL = plain("hydrated_coal_cell");
+	public static final Item BIO_CELL = plain("bio_cell");
+	public static final Item COALFUEL_CELL = plain("coalfuel_cell");
+	public static final Item BIOFUEL_CELL = plain("biofuel_cell");
+	public static final Item ELECTROLYZED_WATER_CELL = plain("electrolyzed_water_cell");
+	/** Plain here; its reactor behaviour belongs to the reactor. */
+	public static final Item COOLANT_CELL = plain("coolant_cell");
+	public static final Item TIN_CAN = plain("tin_can");
+	/** Food that heals and gives the tin can back. */
+	public static final Item FILLED_TIN_CAN = item("filled_tin_can", FilledTinCanItem::new);
+
 	private Ic2Materials() {
 	}
 
@@ -96,6 +116,12 @@ public final class Ic2Materials {
 
 	private static Item item(String id, Item.Properties properties) {
 		Item item = CoreItems.register(id, Item::new, properties);
+		ITEMS.add(item);
+		return item;
+	}
+
+	private static Item item(String id, Function<Item.Properties, Item> factory) {
+		Item item = CoreItems.register(id, factory, new Item.Properties());
 		ITEMS.add(item);
 		return item;
 	}

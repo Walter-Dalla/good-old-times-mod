@@ -148,6 +148,17 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:machine_block` | item | `ic2` | ic2-machines |
 | `good-old-times:advanced_machine_block` | bloco | `ic2` | ic2-machines |
 | `good-old-times:advanced_machine_block` | item | `ic2` | ic2-machines |
+| `good-old-times:empty_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:water_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:lava_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:hydrated_coal_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:bio_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:coalfuel_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:biofuel_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:electrolyzed_water_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:coolant_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:tin_can` | item | `ic2` | ic2-machines |
+| `good-old-times:filled_tin_can` | item | `ic2` | ic2-machines |
 
 ### IC2: recursos
 

@@ -84,3 +84,29 @@ As duas carcaças são blocos simples, sem bloco de entidade:
 | `good-old-times:advanced_machine_block` | bloco + item | Advanced Machine Block (Bloco de Máquina Avançado): os mesmos valores |
 
 Resistência a explosão: em 1.2.5 as máquinas só definiam a dureza, e a resistência seguia dela; `strength(2)` sem segundo valor dá a mesma resistência na escala atual. Mineração: os dois estão em `minecraft:mineable/pickaxe`, sem exigência de nível.
+
+## Células e latas
+
+Itens que empilham até 64. Na aba criativa, depois das carcaças, na ordem da tabela.
+
+| Id | Nome | Observação |
+|---|---|---|
+| `good-old-times:empty_cell` | Empty Cell (Célula Vazia) | recolhe água ou lava (abaixo) |
+| `good-old-times:water_cell` | Water Cell (Célula de Água) | |
+| `good-old-times:lava_cell` | Lava Cell (Célula de Lava) | |
+| `good-old-times:hydrated_coal_cell` | H. Coal Cell (Célula de Carvão H.) | |
+| `good-old-times:bio_cell` | Bio Cell (Célula Bio) | |
+| `good-old-times:coalfuel_cell` | Coalfuel Cell (Célula de Combustível de Carvão) | |
+| `good-old-times:biofuel_cell` | Biofuel Cell (Célula de Biocombustível) | |
+| `good-old-times:electrolyzed_water_cell` | Electrolyzed Water Cell (Célula de Água Eletrolisada) | |
+| `good-old-times:coolant_cell` | Coolant Cell (Célula de Refrigerante) | item simples aqui; o comportamento no reator fica com a especificação do reator |
+| `good-old-times:tin_can` | Tin Can (Lata de Estanho) | |
+| `good-old-times:filled_tin_can` | Filled Tin Can (Lata de Estanho Cheia) | comida (abaixo) |
+
+### Célula vazia
+
+Usada com o jogador olhando para um bloco de água ou de lava ao alcance da mão, a célula vazia recolhe o líquido quando três condições valem: o bloco é uma **fonte** (água ou lava corrente não serve), o jogador pode mudar aquele bloco, e a célula cheia cabe no inventário (numa pilha com espaço ou num espaço vazio, conferido antes de gastar a célula vazia). Então a fonte some, uma célula vazia é gasta e uma célula de água ou de lava vai para o inventário. O primeiro líquido na linha de visão decide: água corrente na frente de uma fonte faz o uso não dar em nada. Não toca som, como em 1.2.5. No modo criativo a célula vazia não é gasta.
+
+### Lata de estanho cheia
+
+Comida de 2 pontos de fome com modificador de saturação 0,95, comida em 20 ticks. Ao terminar de comer, o jogador também recupera 2 pontos de vida e recebe uma lata vazia de volta; se o inventário não tiver espaço, a lata cai aos pés dele.
