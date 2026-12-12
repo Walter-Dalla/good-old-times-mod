@@ -1,8 +1,8 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft models
-3916c02a8178c26520ecd44df0291c6f27478c9f assets/good-old-times/blockstates/combustion_engine.json
+9aff2cf6392da6dd1e177e43d68f1a7a6e115c8e assets/good-old-times/blockstates/combustion_engine.json
 743241afcc28691f83a07c87902d91395f1e7f1d assets/good-old-times/blockstates/oil.json
-9fcb03a927966ba8bd77733cfaa409e5124f1339 assets/good-old-times/blockstates/redstone_engine.json
-bc313a608a72a7ee456e49adb28770b3045367bd assets/good-old-times/blockstates/steam_engine.json
+d84cc8d6c98279aa6544b42c2fd492b80feb8936 assets/good-old-times/blockstates/redstone_engine.json
+3fbf703659c59c36a447e54346fff19ef34edfb7 assets/good-old-times/blockstates/steam_engine.json
 86488def1c50c98027a2a4ce97c49dfa4913762d assets/good-old-times/items/buildcraft_wrench.json
 4ac2267816cae5e7def86957dc43be8ce2876b87 assets/good-old-times/items/combustion_engine.json
 65f82b9de87fdd9cbe14d0348ee70e3de9fbf9c1 assets/good-old-times/items/diamond_gear.json
