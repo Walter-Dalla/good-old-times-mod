@@ -211,23 +211,34 @@ public class Ic2GeneratorGameTests {
 	}
 
 	/**
-	 * Under the open sky of the test level by day, with no rain, the panel gives 1 EU every tick
-	 * once it has looked at the sun. The test reads the level's time and weather and fails when
-	 * they are not day and clear; it changes neither.
+	 * Under the open sky by day, with no rain, the panel gives 1 EU every tick once it has looked at
+	 * the sun. The gametest world is kept between runs, so its time drifts: the test moves the
+	 * overworld clock to noon and clears the weather first (no other test reads them; the sky has
+	 * no other dimension to go to), then places the panel one tick later, once the sky is lit.
 	 */
 	@GameTest(maxTicks = 30)
 	public void solarPanelUnderOpenSkyByDayGivesOneEuPerTick(GameTestHelper helper) {
-		check(helper, helper.getLevel().isBrightOutside(), "the test level is not in daylight");
-		check(helper, !helper.getLevel().isRaining(), "it rains on the test level");
-		GeneratorBlockEntity panel = generator(helper, A, GeneratorKind.SOLAR_PANEL);
-		EuStorageBlockEntity batBox = batBox(helper, B);
+		ServerLevel level = helper.getLevel();
+		level.dimensionType().defaultClock().ifPresent(clock -> level.clockManager().moveToTimeMarker(clock, ClockTimeMarkers.NOON));
+		level.getWeatherData().setRaining(false);
+		level.getWeatherData().setThundering(false);
+		level.setRainLevel(0.0F);
+		level.setThunderLevel(0.0F);
+		GeneratorBlockEntity[] panel = new GeneratorBlockEntity[1];
+		EuStorageBlockEntity[] batBox = new EuStorageBlockEntity[1];
 		int[] then = new int[1];
 		helper.startSequence()
-				.thenExecuteAfter(5, () -> then[0] = batBox.buffer().energy() + panel.buffer().stored())
+				.thenExecuteAfter(1, () -> {
+					check(helper, level.isBrightOutside(), "the test level is not in daylight at noon");
+					check(helper, !level.isRaining(), "it still rains on the test level");
+					panel[0] = generator(helper, A, GeneratorKind.SOLAR_PANEL);
+					batBox[0] = batBox(helper, B);
+				})
+				.thenExecuteAfter(5, () -> then[0] = batBox[0].buffer().energy() + panel[0].buffer().stored())
 				.thenExecuteAfter(TICKS, () -> {
-					int made = batBox.buffer().energy() + panel.buffer().stored() - then[0];
+					int made = batBox[0].buffer().energy() + panel[0].buffer().stored() - then[0];
 					check(helper, made == TICKS, made + " EU in " + TICKS + " ticks");
-					check(helper, batBox.buffer().energy() > 0, "the BatBox received nothing");
+					check(helper, batBox[0].buffer().energy() > 0, "the BatBox received nothing");
 				})
 				.thenSucceed();
 	}
