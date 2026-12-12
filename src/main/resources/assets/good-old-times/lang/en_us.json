@@ -174,5 +174,13 @@
 	"item.good-old-times.bronze_leggings": "Bronze Leggings",
 	"item.good-old-times.bronze_boots": "Bronze Boots",
 	"item.good-old-times.composite_vest": "Composite Vest",
-	"item.good-old-times.rubber_boots": "Rubber Boots"
+	"item.good-old-times.rubber_boots": "Rubber Boots",
+	"item.good-old-times.nano_helmet": "NanoSuit Helmet",
+	"item.good-old-times.nano_chestplate": "NanoSuit Bodyarmor",
+	"item.good-old-times.nano_leggings": "NanoSuit Leggings",
+	"item.good-old-times.nano_boots": "NanoSuit Boots",
+	"item.good-old-times.batpack": "BatPack",
+	"item.good-old-times.lappack": "LapPack",
+	"item.good-old-times.solar_helmet": "Solar Helmet",
+	"item.good-old-times.static_boots": "Static Boots"
 }

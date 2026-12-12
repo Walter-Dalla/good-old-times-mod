@@ -121,7 +121,8 @@ public final class Ic2Armor {
 
 	/** Every item of this class, in creative-tab order. */
 	public static List<Item> items() {
-		return List.of(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS);
+		return List.of(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS,
+				NANO_HELMET, NANO_CHESTPLATE, NANO_LEGGINGS, NANO_BOOTS, BATPACK, LAPPACK, SOLAR_HELMET, STATIC_BOOTS);
 	}
 
 	public static void register() {

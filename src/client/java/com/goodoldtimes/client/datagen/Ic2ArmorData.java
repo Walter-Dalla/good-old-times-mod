@@ -6,9 +6,14 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
+import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Armor;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Generators;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Resources;
+import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.generator.GeneratorKind;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -17,6 +22,7 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ModelTemplates;
@@ -36,6 +42,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 
@@ -71,6 +78,11 @@ final class Ic2ArmorData {
 			look(assets, Ic2Armor.BRONZE_ASSET, true);
 			look(assets, Ic2Armor.COMPOSITE_ASSET, false);
 			look(assets, Ic2Armor.RUBBER_ASSET, false);
+			look(assets, Ic2Armor.NANO_ASSET, true);
+			look(assets, Ic2Armor.BATPACK_ASSET, false);
+			look(assets, Ic2Armor.LAPPACK_ASSET, false);
+			look(assets, Ic2Armor.SOLAR_ASSET, false);
+			look(assets, Ic2Armor.STATIC_ASSET, false);
 			return DataProvider.saveAll(cache, EquipmentClientInfo.CODEC, paths, assets);
 		}
 
@@ -114,8 +126,10 @@ final class Ic2ArmorData {
 	}
 
 	/**
-	 * The recipes of {@code docs/modpack/industrialcraft-2-armaduras.md} § Receitas. The iridium
-	 * plate's shape with the industrial diamond is not written: the item does not exist.
+	 * The recipes of {@code docs/modpack/industrialcraft-2-armaduras.md} § Receitas: the nano suit,
+	 * batpack and lappack are electric shaped recipes, the others plain ones. The iridium plate's
+	 * shape with the industrial diamond is not written: the item does not exist. The batpack's two
+	 * 1.95b shapes (charged or empty RE battery) are one recipe, the battery being one id.
 	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -142,6 +156,47 @@ final class Ic2ArmorData {
 					shaped(RecipeCategory.COMBAT, Ic2Armor.RUBBER_BOOTS).pattern("R R").pattern("R R").pattern("RWR")
 							.define('R', Ic2Resources.RUBBER).define('W', ItemTags.WOOL)
 							.unlockedBy("has_rubber", has(Ic2Resources.RUBBER)).save(output, key("rubber_boots"));
+
+					// Electric results carry the summed charge of their electric ingredients.
+					Ingredient carbonPlate = Ingredient.of(Ic2Materials.CARBON_PLATE);
+					Ingredient crystal = Ingredient.of(Ic2ElectricItems.ENERGY_CRYSTAL);
+					Criterion<?> hasCarbonPlate = has(Ic2Materials.CARBON_PLATE);
+					ElectricRecipes.shaped(output, key("nano_helmet"), Ic2Armor.NANO_HELMET, 1, "CcC/CGC",
+							Map.of('C', carbonPlate, 'c', crystal, 'G', tag(ConventionalItemTags.GLASS_BLOCKS_COLORLESS)), "has_carbon_plate", hasCarbonPlate);
+					ElectricRecipes.shaped(output, key("nano_chestplate"), Ic2Armor.NANO_CHESTPLATE, 1, "C C/CcC/CCC",
+							Map.of('C', carbonPlate, 'c', crystal), "has_carbon_plate", hasCarbonPlate);
+					ElectricRecipes.shaped(output, key("nano_leggings"), Ic2Armor.NANO_LEGGINGS, 1, "CcC/C C/C C",
+							Map.of('C', carbonPlate, 'c', crystal), "has_carbon_plate", hasCarbonPlate);
+					ElectricRecipes.shaped(output, key("nano_boots"), Ic2Armor.NANO_BOOTS, 1, "C C/CcC",
+							Map.of('C', carbonPlate, 'c', crystal), "has_carbon_plate", hasCarbonPlate);
+					ElectricRecipes.shaped(output, key("batpack"), Ic2Armor.BATPACK, 1, "BCB/BTB/B B",
+							Map.of('B', Ingredient.of(Ic2ElectricItems.RE_BATTERY), 'C', Ingredient.of(Ic2Materials.ELECTRONIC_CIRCUIT),
+									'T', tag(CoreTags.TIN_INGOTS)),
+							"has_re_battery", has(Ic2ElectricItems.RE_BATTERY));
+					ElectricRecipes.shaped(output, key("lappack"), Ic2Armor.LAPPACK, 1, "LAL/LBL/L L",
+							Map.of('L', tag(ConventionalItemTags.STORAGE_BLOCKS_LAPIS), 'A', Ingredient.of(Ic2Materials.ADVANCED_CIRCUIT),
+									'B', Ingredient.of(Ic2Armor.BATPACK)),
+							"has_batpack", has(Ic2Armor.BATPACK));
+
+					Item cable = Ic2.cableItem(CableType.COPPER_CABLE);
+					Item solarPanel = Ic2Generators.item(GeneratorKind.SOLAR_PANEL);
+					plain("solar_helmet", Ic2Armor.SOLAR_HELMET, Map.of('I', tag(ConventionalItemTags.IRON_INGOTS), 'S', Ingredient.of(solarPanel),
+							'C', Ingredient.of(cable)), "III", "ISI", "CCC");
+					plain("solar_helmet_alt", Ic2Armor.SOLAR_HELMET, Map.of('H', Ingredient.of(Items.IRON_HELMET), 'S', Ingredient.of(solarPanel),
+							'C', Ingredient.of(cable)), " H ", " S ", "CCC");
+					plain("static_boots", Ic2Armor.STATIC_BOOTS, Map.of('I', tag(ConventionalItemTags.IRON_INGOTS), 'S', tag(ItemTags.WOOL),
+							'C', Ingredient.of(cable)), "I I", "ISI", "CCC");
+					plain("static_boots_alt", Ic2Armor.STATIC_BOOTS, Map.of('H', Ingredient.of(Items.IRON_BOOTS), 'S', tag(ItemTags.WOOL),
+							'C', Ingredient.of(cable)), " H ", " S ", "CCC");
+				}
+
+				private void plain(String name, Item result, Map<Character, Ingredient> key, String... rows) {
+					ShapedRecipeBuilder builder = shaped(RecipeCategory.COMBAT, result);
+					for (String row : rows) {
+						builder.pattern(row);
+					}
+					key.forEach(builder::define);
+					builder.unlockedBy("has_copper_cable", has(Ic2.cableItem(CableType.COPPER_CABLE))).save(output, key(name));
 				}
 
 				private void bronze(Item result, String... rows) {

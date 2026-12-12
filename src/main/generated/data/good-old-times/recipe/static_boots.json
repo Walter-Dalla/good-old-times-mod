@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "good-old-times:copper_cable",
+    "I": "#c:ingots/iron",
+    "S": "#minecraft:wool"
+  },
+  "pattern": [
+    "I I",
+    "ISI",
+    "CCC"
+  ],
+  "result": {
+    "id": "good-old-times:static_boots"
+  }
+}

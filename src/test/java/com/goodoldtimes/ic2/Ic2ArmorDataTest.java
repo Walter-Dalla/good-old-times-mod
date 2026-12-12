@@ -42,7 +42,7 @@ class Ic2ArmorDataTest {
 	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
 	private static final String NS = "good-old-times:";
 	/** Results whose recipes carry the ingredients' charge. */
-	private static final Set<String> ELECTRIC = Set.of();
+	private static final Set<String> ELECTRIC = Set.of("nano_helmet", "nano_chestplate", "nano_leggings", "nano_boots", "batpack", "lappack");
 
 	/** Id, English name, Portuguese name, equipment asset (null for an item not worn), whether the look has leggings. */
 	static Stream<Arguments> items() {
@@ -53,7 +53,15 @@ class Ic2ArmorDataTest {
 				Arguments.of("bronze_leggings", "Bronze Leggings", "Calças de Bronze", "bronze", true),
 				Arguments.of("bronze_boots", "Bronze Boots", "Botas de Bronze", "bronze", true),
 				Arguments.of("composite_vest", "Composite Vest", "Colete Composto", "composite", false),
-				Arguments.of("rubber_boots", "Rubber Boots", "Botas de Borracha", "rubber", false));
+				Arguments.of("rubber_boots", "Rubber Boots", "Botas de Borracha", "rubber", false),
+				Arguments.of("nano_helmet", "NanoSuit Helmet", "Capacete Nano", "nano", true),
+				Arguments.of("nano_chestplate", "NanoSuit Bodyarmor", "Peitoral Nano", "nano", true),
+				Arguments.of("nano_leggings", "NanoSuit Leggings", "Calças Nano", "nano", true),
+				Arguments.of("nano_boots", "NanoSuit Boots", "Botas Nano", "nano", true),
+				Arguments.of("batpack", "BatPack", "BatPack", "batpack", false),
+				Arguments.of("lappack", "LapPack", "LapPack", "lappack", false),
+				Arguments.of("solar_helmet", "Solar Helmet", "Capacete Solar", "solar", false),
+				Arguments.of("static_boots", "Static Boots", "Botas Estáticas", "static", false));
 	}
 
 	/** One row of the doc's recipe table: file, grid rows, key (symbol, ingredient), result id and count. */
@@ -170,7 +178,7 @@ class Ic2ArmorDataTest {
 
 	@Test
 	void theTableListsTheRecipes() throws IOException {
-		assertEquals(8, table().size(), "rows of § Receitas");
+		assertEquals(18, table().size(), "rows of § Receitas");
 	}
 
 	@ParameterizedTest

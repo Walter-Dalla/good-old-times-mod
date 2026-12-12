@@ -281,6 +281,113 @@ def rubber_boots():
     return c
 
 
+NANO = (52, 56, 64)
+NANO_GLOW = (70, 210, 230)
+IRON = (200, 200, 204)
+COPPER = (204, 120, 66)
+
+
+def _nano_paint(seed):
+    """Dark carbon plates with a cyan seam down the middle of each front and back face."""
+    plate = _plate(NANO, seed)
+
+    def paint(x, y, face, fx, fy, fw, fh):
+        if face in ("front", "back") and fw >= 4 and fx in (fw // 2 - 1, fw // 2) and 0 < fy < fh - 1:
+            return shade(NANO_GLOW, grain(x, y, seed) * 10)
+        return plate(x, y, face, fx, fy, fw, fh)
+
+    return paint
+
+
+def nano_layer():
+    paint = _nano_paint(72)
+    return _humanoid(head=paint, body=paint, arms=paint, feet=paint)
+
+
+def nano_leggings_layer():
+    return _leggings(_nano_paint(73))
+
+
+def _nano_icon(kind, seed):
+    """The silhouette in carbon black with a cyan seam down its middle."""
+    c = _icon(kind, NANO, seed)
+    # a cyan glint at the piece's centre column, where the piece is filled
+    rows = _SHAPES[kind]
+    for y in range(16):
+        for x in (7, 8):
+            if rows[y][x] == "#" and 0 < y < 15 and rows[y - 1][x] == "#" and rows[y + 1][x] == "#":
+                c.set(x, y, NANO_GLOW)
+    return c
+
+
+def _pack_layer(body_color, cell_color, seed):
+    """A box strapped on the back: only the back face of the body box and the straps on the front."""
+    plate = _plate(body_color, seed)
+
+    def paint(x, y, face, fx, fy, fw, fh):
+        if face == "back":
+            if 2 <= fx <= 5 and 3 <= fy <= 8 and fx % 2 == 0:
+                return shade(cell_color, grain(x, y, seed) * 10)
+            return plate(x, y, face, fx, fy, fw, fh)
+        if face == "front" and fx in (1, fw - 2) and fy < 9:
+            return (60, 46, 34)
+        if face in ("right", "left", "top") and fx in (0, 1) or face == "top" and fy == 0:
+            return plate(x, y, face, fx, fy, fw, fh)
+        return None
+
+    return _humanoid(body=paint)
+
+
+def _pack_icon(body_color, cell_color, seed):
+    c = _icon("pack", body_color, seed)
+    for x in (5, 7, 9, 11):
+        c.vline(x, 5, 10, cell_color)
+    return c
+
+
+BATPACK = (96, 100, 108)
+LAPPACK = (40, 70, 170)
+
+
+def solar_layer():
+    """An iron helmet with a dark blue solar cell on top."""
+    iron = _plate(IRON, 74)
+
+    def paint(x, y, face, fx, fy, fw, fh):
+        if face == "top" and 1 <= fx <= 6 and 1 <= fy <= 6:
+            return (40, 60, 120) if (fx + fy) % 3 else (90, 120, 200)
+        return iron(x, y, face, fx, fy, fw, fh)
+
+    return _humanoid(head=paint)
+
+
+def solar_helmet():
+    c = _icon("helmet", IRON, 75)
+    for x in range(5, 11):
+        c.set(x, 3, (60, 90, 170))
+        c.set(x, 4, (40, 60, 120))
+    return c
+
+
+def static_layer():
+    """Iron boots with a copper wire wound round the ankle."""
+    iron = _plate(IRON, 76)
+
+    def paint(x, y, face, fx, fy, fw, fh):
+        if face not in ("top", "bottom") and fy == 9:
+            return COPPER
+        return iron(x, y, face, fx, fy, fw, fh)
+
+    return _humanoid(feet=paint)
+
+
+def static_boots():
+    c = _icon("boots", IRON, 77)
+    for x in (3, 4, 5, 10, 11, 12):
+        c.set(x, 9, COPPER)
+    return c
+
+
 TEXTURES = {
     "item/iridium_plate.png": iridium_plate,
     "item/bronze_helmet.png": lambda: _icon("helmet", BRONZE, 65),
@@ -293,4 +400,18 @@ TEXTURES = {
     "entity/equipment/humanoid/composite.png": composite_layer,
     "item/rubber_boots.png": rubber_boots,
     "entity/equipment/humanoid/rubber.png": rubber_layer,
+    "item/nano_helmet.png": lambda: _nano_icon("helmet", 78),
+    "item/nano_chestplate.png": lambda: _nano_icon("chestplate", 79),
+    "item/nano_leggings.png": lambda: _nano_icon("leggings", 80),
+    "item/nano_boots.png": lambda: _nano_icon("boots", 81),
+    "entity/equipment/humanoid/nano.png": nano_layer,
+    "entity/equipment/humanoid_leggings/nano.png": nano_leggings_layer,
+    "item/batpack.png": lambda: _pack_icon(BATPACK, (200, 40, 36), 82),
+    "item/lappack.png": lambda: _pack_icon(LAPPACK, (120, 150, 255), 83),
+    "entity/equipment/humanoid/batpack.png": lambda: _pack_layer(BATPACK, (200, 40, 36), 84),
+    "entity/equipment/humanoid/lappack.png": lambda: _pack_layer(LAPPACK, (120, 150, 255), 85),
+    "item/solar_helmet.png": solar_helmet,
+    "entity/equipment/humanoid/solar.png": solar_layer,
+    "item/static_boots.png": static_boots,
+    "entity/equipment/humanoid/static.png": static_layer,
 }

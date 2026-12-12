@@ -124,7 +124,7 @@ A 1.2.5 não tinha bigorna; aqui o bronze se conserta com `#c:ingots/bronze` e o
 
 As receitas vêm de `R/mod_IC2.java` (bronze 1688-1691, colete composto 1375-1378, placa de irídio 1357, traje nano 1380-1383, traje quântico 1384-1431, botas de borracha 1433, lappack 1434, capacete solar 1436-1439, botas estáticas 1441-1442, jetpack 1766, jetpack elétrico 1781, batpack 1855-1856, lata de combustível 1864). Cada uma é escrita abaixo quando o item for feito.
 
-Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: etiqueta `c:` quando existe uma com exatamente o item da 1.2.5, o próprio item nos demais casos; um bloco da 1.2.5 valia com qualquer metadado (a lã de qualquer cor). A forma da placa de irídio com o diamante industrial não é escrita: o item não existe. Cada receita fica em `good-old-times:<arquivo>`; o teste `Ic2ArmorDataTest` confere esta tabela. Em linhas separadas por `/`, as fileiras da grade.
+Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: etiqueta `c:` quando existe uma com exatamente o item da 1.2.5, o próprio item nos demais casos; um bloco da 1.2.5 valia com qualquer metadado (a lã de qualquer cor). As receitas de resultado elétrico (traje nano, batpack, lappack) são do tipo `good-old-times:electric_shaped`: o resultado nasce com a soma das cargas dos ingredientes elétricos (o cristal de energia, as baterias RE, o batpack), como na 1.95b; as duas formas do batpack da 1.95b (bateria carregada ou vazia) são uma receita só, porque a bateria RE é um id só, com qualquer carga. A forma da placa de irídio com o diamante industrial não é escrita: o item não existe. Cada receita fica em `good-old-times:<arquivo>`; o teste `Ic2ArmorDataTest` confere esta tabela. Em linhas separadas por `/`, as fileiras da grade.
 
 | Arquivo | Grade | Legenda | Resultado |
 |---|---|---|---|
@@ -136,6 +136,16 @@ Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: et
 | `composite_vest` | `A A/ALA/AIA` | A `advanced_alloy`, I `minecraft:iron_chestplate`, L `minecraft:leather_chestplate` | 1 `composite_vest` |
 | `composite_vest_alt` | `A A/AIA/ALA` | idem | 1 `composite_vest` |
 | `rubber_boots` | `R R/R R/RWR` | R `rubber`, W `#minecraft:wool` | 1 `rubber_boots` |
+| `nano_helmet` | `CcC/CGC` | C `carbon_plate`, c `energy_crystal`, G `#c:glass_blocks/colorless` | 1 `nano_helmet` |
+| `nano_chestplate` | `C C/CcC/CCC` | C `carbon_plate`, c `energy_crystal` | 1 `nano_chestplate` |
+| `nano_leggings` | `CcC/C C/C C` | idem | 1 `nano_leggings` |
+| `nano_boots` | `C C/CcC` | idem | 1 `nano_boots` |
+| `batpack` | `BCB/BTB/B B` | B `re_battery`, C `electronic_circuit`, T `#c:ingots/tin` | 1 `batpack` |
+| `lappack` | `LAL/LBL/L L` | L `#c:storage_blocks/lapis`, A `advanced_circuit`, B `batpack` | 1 `lappack` |
+| `solar_helmet` | `III/ISI/CCC` | I `#c:ingots/iron`, S `ic2_solar_panel`, C `copper_cable` | 1 `solar_helmet` |
+| `solar_helmet_alt` | ` H / S /CCC` | H `minecraft:iron_helmet`, S `ic2_solar_panel`, C `copper_cable` | 1 `solar_helmet` |
+| `static_boots` | `I I/ISI/CCC` | I `#c:ingots/iron`, S `#minecraft:wool`, C `copper_cable` | 1 `static_boots` |
+| `static_boots_alt` | ` H / S /CCC` | H `minecraft:iron_boots`, S `#minecraft:wool`, C `copper_cable` | 1 `static_boots` |
 
 ## Adiado
 

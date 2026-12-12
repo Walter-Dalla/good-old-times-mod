@@ -1,0 +1,16 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "A": "good-old-times:advanced_circuit",
+    "B": "good-old-times:batpack",
+    "L": "#c:storage_blocks/lapis"
+  },
+  "pattern": [
+    "LAL",
+    "LBL",
+    "L L"
+  ],
+  "result": {
+    "id": "good-old-times:lappack"
+  }
+}

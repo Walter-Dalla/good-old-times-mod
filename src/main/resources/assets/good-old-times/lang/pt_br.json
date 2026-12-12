@@ -174,5 +174,13 @@
 	"item.good-old-times.bronze_leggings": "Calças de Bronze",
 	"item.good-old-times.bronze_boots": "Botas de Bronze",
 	"item.good-old-times.composite_vest": "Colete Composto",
-	"item.good-old-times.rubber_boots": "Botas de Borracha"
+	"item.good-old-times.rubber_boots": "Botas de Borracha",
+	"item.good-old-times.nano_helmet": "Capacete Nano",
+	"item.good-old-times.nano_chestplate": "Peitoral Nano",
+	"item.good-old-times.nano_leggings": "Calças Nano",
+	"item.good-old-times.nano_boots": "Botas Nano",
+	"item.good-old-times.batpack": "BatPack",
+	"item.good-old-times.lappack": "LapPack",
+	"item.good-old-times.solar_helmet": "Capacete Solar",
+	"item.good-old-times.static_boots": "Botas Estáticas"
 }

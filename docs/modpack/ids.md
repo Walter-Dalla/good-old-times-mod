@@ -281,6 +281,14 @@ Componente de dados da área: `good-old-times:charge` (a carga de um item elétr
 | `good-old-times:bronze_boots` | item | `ic2` | ic2-electric-items |
 | `good-old-times:composite_vest` | item | `ic2` | ic2-electric-items |
 | `good-old-times:rubber_boots` | item | `ic2` | ic2-electric-items |
+| `good-old-times:nano_helmet` | item | `ic2` | ic2-electric-items |
+| `good-old-times:nano_chestplate` | item | `ic2` | ic2-electric-items |
+| `good-old-times:nano_leggings` | item | `ic2` | ic2-electric-items |
+| `good-old-times:nano_boots` | item | `ic2` | ic2-electric-items |
+| `good-old-times:batpack` | item | `ic2` | ic2-electric-items |
+| `good-old-times:lappack` | item | `ic2` | ic2-electric-items |
+| `good-old-times:solar_helmet` | item | `ic2` | ic2-electric-items |
+| `good-old-times:static_boots` | item | `ic2` | ic2-electric-items |
 
 Componente de dados da área: `good-old-times:static_boots_origin` (o bloco x e z lembrado pelas botas estáticas; `StaticBootsItem.ORIGIN`, pacote `ic2`, execução ic2-electric-items). Fica fora da tabela pelo mesmo motivo de `good-old-times:charge`.
 
