@@ -194,6 +194,16 @@ Contas, com um pacote de 512 por tick e a saída vazia:
 - Sem sucata: 1000000 ÷ 512 arredondado para cima = 1954 pacotes (1953 dão 999936, 1954 dão 1000448); a UU-matter sai no tick desse último pacote.
 - Com sucata sempre à mão: o primeiro pacote chega com a máquina vazia, antes de ela ler a primeira sucata, e vale só 512; cada pacote seguinte vale 512 + 5 × 512 = 3072, porque o amplificador é reposto (5000 por sucata) sempre que cai abaixo de 1000 e nunca fica abaixo de 512 na hora do pacote. São 1 + ⌈(1000000 − 512) ÷ 3072⌉ = 1 + ⌈999488 ÷ 3072⌉ = 327 pacotes, perto de seis vezes menos.
 
+No mundo (`mass_fabricator`, cai como `advanced_machine_block`):
+
+- **Explosão.** O pacote acima de 512 tira o bloco sem que ele caia (o conteúdo se espalha, como em qualquer contêiner) e faz a explosão de força 15 no lugar dele: a mesma forma da explosão das outras máquinas, com a força própria do fabricador.
+- **Sinal de redstone:** qualquer vizinho energizado. Com sinal, não pede energia, não lê sucata e não faz UU-matter.
+- **Aparência:** três, pelas propriedades `active` e `scrap` do bloco: parado (`active` falso; `scrap` é sempre falso parado), trabalhando (`active`) e trabalhando com amplificador (`active` e `scrap`). Carcaça da máquina avançada; na frente, uma câmara com um núcleo que brilha roxo trabalhando; com amplificador, faíscas amarelas na frente e saindo da grade dos lados.
+- **Espaços na tela** (176 × 166): sucata 0 (114, 54, só `scrap`), saída 1 (114, 18, só retira). À esquerda, "Progresso:" e a carga em porcentagem de 1000000 (carga × 100 ÷ 1000000, no máximo 100); enquanto o amplificador passa de 0, "Amplificador:" e o valor dele.
+- **Funis.** Baixo: sucata; cima e os quatro lados: saída. Como no original (lá a sucata entrava por baixo, por cano). Um funil do jogo não enche nada por baixo, então a sucata vem à mão, por vagonete com funil ou por cano de outro mod; o mesmo vale para o espaço de baixo das outras máquinas.
+- **Salvo:** `energy`, `amplifier` e os espaços.
+- **Sem receita** nesta execução: a do 1.95b pede o cristal lapotron (ver "Adiado"). O bloco está na aba criativa.
+
 ## Rótulo do nível de tensão
 
 Só rótulo, para dicas de item e telas; nenhuma regra lê o rótulo (`docs/design/energia.md`, decisão 3). As faixas são as dos três transformadores.
@@ -214,4 +224,5 @@ Só rótulo, para dicas de item e telas; nenhuma regra lê o rótulo (`docs/desi
 | Enlatadora no modo de combustível (lata de combustível, jetpack) | ic2-electric-items |
 | Enlatadora no modo de espuma (pacote de espuma) | ic2-devices |
 | Andaime na lista proibida do reciclador | ic2-devices |
+| Receita do fabricador de massa ("GCG" / "ALA" / "GCG" no 1.95b; pede o cristal lapotron) | ic2-electric-items |
 | Outros amplificadores do fabricador de massa. No 1.95b, a lista de amplificadores (item e valor) existe só como ponto de extensão para outros mods; nem o IC2 nem nenhum mod do FTB Retro SSP registra item nela, então a sucata é o único amplificador do modpack. Ninguém executa isto enquanto nenhum mod recriado registrar um | nenhuma |

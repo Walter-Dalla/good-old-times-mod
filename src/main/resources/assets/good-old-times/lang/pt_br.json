@@ -144,5 +144,8 @@
 	"container.good-old-times.induction_furnace.heat": "Calor:",
 	"container.good-old-times.percent": "%s%%",
 	"block.good-old-times.canning_machine": "Enlatadora",
-	"block.good-old-times.electrolyzer": "Eletrolisador"
+	"block.good-old-times.electrolyzer": "Eletrolisador",
+	"block.good-old-times.mass_fabricator": "Fabricador de Massa",
+	"container.good-old-times.mass_fabricator.progress": "Progresso:",
+	"container.good-old-times.mass_fabricator.amplifier": "Amplificador:"
 }

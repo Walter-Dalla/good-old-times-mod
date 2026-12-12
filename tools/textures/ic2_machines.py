@@ -39,7 +39,12 @@ MACHINES = {
     "induction_furnace": "advanced",
     "canning_machine": "steel",
     "electrolyzer": "steel",
+    "mass_fabricator": "advanced",
 }
+
+# Machines with a third look, drawn as block/<id>_<face>_scrap.png: the mass
+# fabricator running with amplifier from scrap.
+SCRAP_LOOKS = ("mass_fabricator",)
 
 CASINGS = {
     "steel": (STEEL, STEEL_FRAME),
@@ -208,6 +213,23 @@ def electrolyzer_front(c, lit):
             c.set(x, y, bubble)
 
 
+def mass_fabricator_front(c, lit, scrap=False):
+    """A round chamber with a matter core; running, the core glows purple; with
+    amplifier from scrap, yellow sparks fly around it."""
+    window(c, 3, 3, 12, 10)
+    core = (176, 64, 220) if lit else (70, 44, 84)
+    for y in range(5, 9):
+        c.hline(6, 9, y, core)
+    c.hline(7, 8, 4, core)
+    c.hline(7, 8, 9, core)
+    if lit:
+        c.hline(7, 8, 6, (236, 180, 255))
+    if scrap:
+        spark = (255, 226, 96)
+        for x, y in ((4, 4), (11, 5), (4, 9), (11, 9), (5, 6), (10, 7)):
+            c.set(x, y, spark)
+
+
 FRONTS = {
     "macerator": macerator_front,
     "extractor": extractor_front,
@@ -218,6 +240,7 @@ FRONTS = {
     "induction_furnace": induction_furnace_front,
     "canning_machine": canning_machine_front,
     "electrolyzer": electrolyzer_front,
+    "mass_fabricator": mass_fabricator_front,
 }
 
 
@@ -233,24 +256,32 @@ def machine_side(c, kind, lit):
         c.hline(5, 10, 12, GLOW if lit else DARK)
 
 
-def machine_face(machine, front, lit):
+def machine_face(machine, front, lit, scrap=False):
     kind = MACHINES[machine]
     seed = list(MACHINES).index(machine) * 2 + (1 if front else 0) + 80
     c = machine_casing(kind, seed)
     if front:
-        FRONTS[machine](c, lit)
+        if scrap:
+            FRONTS[machine](c, lit, scrap=True)
+        else:
+            FRONTS[machine](c, lit)
         if kind in ELECTRIC_CASINGS:
             lamp(c, lit)
     else:
         machine_side(c, kind, lit)
+        if scrap:
+            # sparks escaping from the vent
+            for x, y in ((5, 3), (10, 5), (7, 7)):
+                c.set(x, y, (255, 226, 96))
     return c
 
 
-def machine_face_drawer(machine, front, lit):
+def machine_face_drawer(machine, front, lit, scrap=False):
     def draw():
-        return machine_face(machine, front, lit)
+        return machine_face(machine, front, lit, scrap)
 
-    draw.__name__ = f"machine_{machine}_{'front' if front else 'side'}" + ("_active" if lit else "")
+    look = "_scrap" if scrap else "_active" if lit else ""
+    draw.__name__ = f"machine_{machine}_{'front' if front else 'side'}" + look
     return draw
 
 
@@ -364,6 +395,9 @@ def iron_furnace_screen():
 # The slots of SpecialMachineMenu.Kind, as (x, y) of the item; outputs get the
 # same plain frame (the induction furnace's two outputs sit side by side).
 INDUCTION_SLOTS = ((47, 17), (63, 17), (56, 53), (113, 35), (131, 35))
+FABRICATOR_SLOTS = ((114, 54), (114, 18))
+# The fabricator's texts of SpecialMachineScreen (FABRICATOR_TEXT_X = 16, from
+# y 20 to about 64) sit on the plain panel left of the slots: nothing is drawn there.
 ELECTROLYZER_SLOTS = ((53, 35), (112, 35))
 CANNER_SLOTS = ((69, 17), (30, 45), (119, 35), (69, 53))
 # SpecialMachineScreen: the canner's gauge (CANNER_CHARGE_X/Y, the bolt sprite of
@@ -450,13 +484,21 @@ def electrolyzer_screen():
     return c
 
 
+def mass_fabricator_screen():
+    """The scrap slot below the output, the texts on the left."""
+    return special_screen(FABRICATOR_SLOTS)
+
+
 TEXTURES = {}
 for _machine in MACHINES:
     for _face in ("front", "side"):
         TEXTURES[f"block/{_machine}_{_face}.png"] = machine_face_drawer(_machine, _face == "front", False)
         TEXTURES[f"block/{_machine}_{_face}_active.png"] = machine_face_drawer(_machine, _face == "front", True)
+        if _machine in SCRAP_LOOKS:
+            TEXTURES[f"block/{_machine}_{_face}_scrap.png"] = machine_face_drawer(_machine, _face == "front", True, True)
 TEXTURES["gui/container/electric_machine.png"] = machine_screen
 TEXTURES["gui/container/iron_furnace.png"] = iron_furnace_screen
 TEXTURES["gui/container/induction_furnace.png"] = induction_furnace_screen
 TEXTURES["gui/container/canning_machine.png"] = canning_machine_screen
 TEXTURES["gui/container/electrolyzer.png"] = electrolyzer_screen
+TEXTURES["gui/container/mass_fabricator.png"] = mass_fabricator_screen

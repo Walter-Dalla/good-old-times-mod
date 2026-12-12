@@ -224,6 +224,10 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:electrolyzer` | item | `ic2` | ic2-machines |
 | `good-old-times:electrolyzer` | entidade de bloco | `ic2` | ic2-machines |
 | `good-old-times:electrolyzer` | menu | `ic2` | ic2-machines |
+| `good-old-times:mass_fabricator` | bloco | `ic2` | ic2-machines |
+| `good-old-times:mass_fabricator` | item | `ic2` | ic2-machines |
+| `good-old-times:mass_fabricator` | entidade de bloco | `ic2` | ic2-machines |
+| `good-old-times:mass_fabricator` | menu | `ic2` | ic2-machines |
 
 ### IC2: geradores
 

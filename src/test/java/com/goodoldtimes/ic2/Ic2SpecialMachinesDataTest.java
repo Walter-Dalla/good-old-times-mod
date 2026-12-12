@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -24,7 +25,7 @@ import com.google.gson.JsonParser;
  * Reads the data of the machines outside the common cycle written by {@code runDatagen} and the
  * lang files as plain JSON (ic2-machines-32 to 35): what each drops (the drop table of
  * {@code docs/modpack/industrialcraft-2-maquinas.md}), its crafting recipe, its block state and
- * models, and both names. No game class is loaded.
+ * models, both names, and that nothing crafts the mass fabricator yet. No game class is loaded.
  */
 class Ic2SpecialMachinesDataTest {
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
@@ -37,7 +38,13 @@ class Ic2SpecialMachinesDataTest {
 		return Stream.of(
 				Arguments.of("induction_furnace", "advanced_machine_block", "Induction Furnace", "Forno de Indução"),
 				Arguments.of("canning_machine", "machine_block", "Canning Machine", "Enlatadora"),
-				Arguments.of("electrolyzer", "machine_block", "Electrolyzer", "Eletrolisador"));
+				Arguments.of("electrolyzer", "machine_block", "Electrolyzer", "Eletrolisador"),
+				Arguments.of("mass_fabricator", "advanced_machine_block", "Mass Fabricator", "Fabricador de Massa"));
+	}
+
+	/** The machines with the two looks of the electric machines (the mass fabricator has three). */
+	static Stream<String> twoLooks() {
+		return Stream.of("induction_furnace", "canning_machine", "electrolyzer");
 	}
 
 	/** Result id, pattern rows, keys (symbol to item id or {@code #tag}). */
@@ -75,7 +82,16 @@ class Ic2SpecialMachinesDataTest {
 
 	@ParameterizedTest
 	@MethodSource("machines")
-	void machineHasFacingModelsAndNames(String id, String drop, String english, String portuguese) throws IOException {
+	void machineHasItsNames(String id, String drop, String english, String portuguese) throws IOException {
+		JsonObject item = read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model");
+		assertEquals(NS + "block/" + id, item.get("model").getAsString(), id);
+		assertEquals(english, name("block.good-old-times." + id, "en_us"), "en_us " + id);
+		assertEquals(portuguese, name("block.good-old-times." + id, "pt_br"), "pt_br " + id);
+	}
+
+	@ParameterizedTest
+	@MethodSource("twoLooks")
+	void machineHasFacingModels(String id) throws IOException {
 		JsonObject variants = read(ASSETS.resolve("blockstates/" + id + ".json")).getAsJsonObject("variants");
 		assertEquals(NS + "block/" + id, variants.getAsJsonObject("active=false,facing=north").get("model").getAsString(), id);
 		assertEquals(NS + "block/" + id + "_active", variants.getAsJsonObject("active=true,facing=south").get("model").getAsString(), id);
@@ -85,10 +101,43 @@ class Ic2SpecialMachinesDataTest {
 			assertEquals(NS + "block/" + id + "_front" + look, textures.get("north").getAsString(), id + look);
 			assertEquals(NS + "block/" + id + "_side" + look, textures.get("east").getAsString(), id + look);
 		}
-		JsonObject item = read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model");
-		assertEquals(NS + "block/" + id, item.get("model").getAsString(), id);
-		assertEquals(english, name("block.good-old-times." + id, "en_us"), "en_us " + id);
-		assertEquals(portuguese, name("block.good-old-times." + id, "pt_br"), "pt_br " + id);
+	}
+
+	/**
+	 * Idle, running and running with scrap: 16 variants over {@code active}, {@code facing} and
+	 * {@code scrap}; idle whenever {@code active} is false.
+	 */
+	@Test
+	void massFabricatorHasThreeLooks() throws IOException {
+		String id = "mass_fabricator";
+		JsonObject variants = read(ASSETS.resolve("blockstates/" + id + ".json")).getAsJsonObject("variants");
+		assertEquals(16, variants.size(), "variants");
+		assertEquals(NS + "block/" + id, variants.getAsJsonObject("active=false,facing=north,scrap=false").get("model").getAsString());
+		assertEquals(NS + "block/" + id, variants.getAsJsonObject("active=false,facing=north,scrap=true").get("model").getAsString());
+		assertEquals(NS + "block/" + id + "_active",
+				variants.getAsJsonObject("active=true,facing=north,scrap=false").get("model").getAsString());
+		JsonObject amplified = variants.getAsJsonObject("active=true,facing=south,scrap=true");
+		assertEquals(NS + "block/" + id + "_scrap", amplified.get("model").getAsString());
+		assertEquals(180, amplified.get("y").getAsInt());
+		for (String look : List.of("", "_active", "_scrap")) {
+			JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
+			assertEquals(NS + "block/" + id + "_front" + look, textures.get("north").getAsString(), id + look);
+			assertEquals(NS + "block/" + id + "_side" + look, textures.get("east").getAsString(), id + look);
+		}
+	}
+
+	/** It needs the lapotron crystal (ic2-electric-items): no recipe of the mod makes it yet. */
+	@Test
+	void noRecipeMakesTheMassFabricator() throws IOException {
+		List<Path> makers = new ArrayList<>();
+		try (Stream<Path> files = Files.walk(DATA.resolve("recipe"))) {
+			for (Path file : files.filter(path -> path.toString().endsWith(".json")).toList()) {
+				if (Files.readString(file).contains("\"" + NS + "mass_fabricator\"")) {
+					makers.add(file);
+				}
+			}
+		}
+		assertEquals(List.of(), makers);
 	}
 
 	@ParameterizedTest

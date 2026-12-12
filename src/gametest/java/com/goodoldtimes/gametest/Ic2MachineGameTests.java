@@ -16,6 +16,7 @@ import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.InductionFurnaceBlockEntity;
 import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
 import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.MassFabricatorBlockEntity;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.machine.CannerRule;
@@ -23,6 +24,7 @@ import com.goodoldtimes.ic2.machine.ElectrolyzerRule;
 import com.goodoldtimes.ic2.machine.InductionRule;
 import com.goodoldtimes.ic2.machine.IronFurnaceRule;
 import com.goodoldtimes.ic2.machine.MachineKind;
+import com.goodoldtimes.ic2.machine.MassFabricatorRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -570,6 +572,71 @@ public class Ic2MachineGameTests {
 			helper.assertBlockProperty(A, MachineBlock.ACTIVE, false);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Energy preset one 512 EU packet short of a UU-matter, an MFSU beside it facing it: the next
+	 * packet completes the million and one UU-matter comes out.
+	 */
+	@GameTest
+	public void massFabricatorMakesUuMatterAtOneMillion(GameTestHelper helper) {
+		MassFabricatorBlockEntity fabricator = massFabricator(helper, A);
+		fabricator.rule().setEnergy(MassFabricatorRule.UU_MATTER_ENERGY - MassFabricatorRule.MAX_INPUT);
+		storage(helper, B, StorageTier.MFSU, Direction.WEST, StorageTier.MFSU.output() * 20);
+		helper.runAfterDelay(TICKS, () -> {
+			ItemStack matter = fabricator.getItem(MassFabricatorBlockEntity.OUTPUT_SLOT);
+			check(helper, matter.is(Ic2Materials.UU_MATTER) && matter.getCount() == 1, "output " + matter);
+			check(helper, fabricator.rule().energy() < MassFabricatorRule.UU_MATTER_ENERGY, "energy " + fabricator.rule().energy());
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A running fabricator takes its scrap into the amplifier; a packet then counts its size plus
+	 * the amplifier's bonus on each amplified EU, and the running-with-scrap look shows.
+	 */
+	@GameTest
+	public void scrapAmplifiesTheMassFabricator(GameTestHelper helper) {
+		MassFabricatorBlockEntity fabricator = massFabricator(helper, A);
+		fabricator.setItem(MassFabricatorBlockEntity.SCRAP_SLOT, new ItemStack(Ic2Materials.SCRAP));
+		fabricator.rule().setEnergy(1);
+		int packet = MassFabricatorRule.MAX_INPUT;
+		helper.runAfterDelay(3, () -> {
+			check(helper, fabricator.getItem(MassFabricatorBlockEntity.SCRAP_SLOT).isEmpty(), "the scrap was not taken");
+			check(helper, fabricator.rule().amplifier() == MassFabricatorRule.SCRAP_AMPLIFIER, "amplifier " + fabricator.rule().amplifier());
+			helper.assertBlockProperty(A, MachineBlock.Fabricator.SCRAP, true);
+			int before = fabricator.rule().energy();
+			int rest = fabricator.inject(EuSide.UP, packet);
+			int rose = fabricator.rule().energy() - before;
+			check(helper, rest == 0 && rose == packet * (1 + MassFabricatorRule.AMPLIFIER_BONUS), "the packet gave " + rose);
+			check(helper, fabricator.rule().amplifier() == MassFabricatorRule.SCRAP_AMPLIFIER - packet,
+					"amplifier left " + fabricator.rule().amplifier());
+			helper.succeed();
+		});
+	}
+
+	/** A redstone signal: no UU-matter from a full million, the scrap stays, no demand, dark. */
+	@GameTest
+	public void redstoneStopsTheMassFabricator(GameTestHelper helper) {
+		MassFabricatorBlockEntity fabricator = massFabricator(helper, A);
+		fabricator.setItem(MassFabricatorBlockEntity.SCRAP_SLOT, new ItemStack(Ic2Materials.SCRAP));
+		fabricator.rule().setEnergy(MassFabricatorRule.UU_MATTER_ENERGY);
+		helper.setBlock(B, Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, fabricator.getItem(MassFabricatorBlockEntity.OUTPUT_SLOT).isEmpty(), "made " + fabricator.getItem(1));
+			check(helper, fabricator.getItem(MassFabricatorBlockEntity.SCRAP_SLOT).is(Ic2Materials.SCRAP), "the scrap was taken");
+			check(helper, fabricator.rule().energy() == MassFabricatorRule.UU_MATTER_ENERGY, "energy " + fabricator.rule().energy());
+			check(helper, !fabricator.demands(), "a powered fabricator asks for energy");
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, false);
+			helper.succeed();
+		});
+	}
+
+	/** A mass fabricator facing north. */
+	private static MassFabricatorBlockEntity massFabricator(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, Ic2Machines.MASS_FABRICATOR.defaultBlockState());
+		return helper.getBlockEntity(pos, MassFabricatorBlockEntity.class);
 	}
 
 	/** An electrolyzer facing north with {@code water} and {@code electrolyzed} in its slots. */

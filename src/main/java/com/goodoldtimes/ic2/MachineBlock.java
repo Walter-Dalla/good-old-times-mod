@@ -153,6 +153,26 @@ public class MachineBlock extends BaseEntityBlock {
 	}
 
 	/**
+	 * The mass fabricator's block: three looks, idle ({@link #ACTIVE} false), running ({@link #ACTIVE})
+	 * and running with amplifier from scrap ({@link #ACTIVE} and {@link #SCRAP}). {@link #SCRAP} is
+	 * false whenever the machine is idle.
+	 */
+	public static class Fabricator extends MachineBlock {
+		public static final BooleanProperty SCRAP = BooleanProperty.create("scrap");
+
+		public Fabricator(BiFunction<BlockPos, BlockState, ? extends BlockEntity> factory, Properties properties) {
+			super(factory, properties);
+			registerDefaultState(defaultBlockState().setValue(SCRAP, false));
+		}
+
+		@Override
+		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+			super.createBlockStateDefinition(builder);
+			builder.add(SCRAP);
+		}
+	}
+
+	/**
 	 * The item of an electric machine: its tooltip names the largest packet the machine takes
 	 * without upgrades and the voltage level of that packet,
 	 * {@code tooltip.good-old-times.max_input} with {@code tooltip.good-old-times.voltage.<level>}.

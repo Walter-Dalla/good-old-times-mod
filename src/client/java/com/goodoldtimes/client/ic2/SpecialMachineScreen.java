@@ -4,10 +4,12 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.CanningMachineBlockEntity;
 import com.goodoldtimes.ic2.ElectrolyzerBlockEntity;
 import com.goodoldtimes.ic2.InductionFurnaceBlockEntity;
+import com.goodoldtimes.ic2.MassFabricatorBlockEntity;
 import com.goodoldtimes.ic2.SpecialMachineMenu;
 import com.goodoldtimes.ic2.machine.CannerRule;
 import com.goodoldtimes.ic2.machine.ElectrolyzerRule;
 import com.goodoldtimes.ic2.machine.InductionRule;
+import com.goodoldtimes.ic2.machine.MassFabricatorRule;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -26,6 +28,8 @@ import net.minecraft.world.entity.player.Inventory;
  * food value, as in 1.2.5) and a bar that fills with the progress of the food in the slot.</li>
  * <li>electrolyzer: the arrow of {@link ElectricMachineScreen} between its slots, filled with the
  * EU held inside ÷ the EU of one cell.</li>
+ * <li>mass fabricator: the progress as a percentage of the EU of one UU-matter (at most 100), and
+ * the amplifier left while there is some.</li>
  * </ul>
  * Gauge, arrow and text positions are drawn by {@code tools/textures/ic2_machines.py}; the slots
  * are {@link SpecialMachineMenu}'s. Change both together.
@@ -41,6 +45,12 @@ public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachine
 	static final int HEAT_X = 10;
 	static final int HEAT_Y = 36;
 	static final int LINE = 8;
+	/** The mass fabricator's texts: progress, then amplifier, each a label with its value under it. */
+	static final int FABRICATOR_TEXT_X = 16;
+	static final int FABRICATOR_PROGRESS_Y = 20;
+	static final int FABRICATOR_AMPLIFIER_Y = 44;
+	/** The amplifier's value sits lower under its label than the progress's, as in 1.2.5. */
+	static final int FABRICATOR_AMPLIFIER_LINE = 12;
 	/** The canning machine's gauge (the bolt of the sheet) above its lower slot. */
 	static final int CANNER_CHARGE_X = 31;
 	static final int CANNER_CHARGE_Y = 27;
@@ -122,6 +132,21 @@ public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachine
 						LABEL_COLOUR, false);
 				graphics.text(font, Component.translatable("container.good-old-times.percent", heat), HEAT_X, HEAT_Y + LINE,
 						LABEL_COLOUR, false);
+			}
+			case MASS_FABRICATOR -> {
+				long energy = Integer.toUnsignedLong(menu.value(MassFabricatorBlockEntity.VALUE_ENERGY));
+				long progress = Math.min(100, energy * 100 / MassFabricatorRule.UU_MATTER_ENERGY);
+				graphics.text(font, Component.translatable("container.good-old-times.mass_fabricator.progress"), FABRICATOR_TEXT_X,
+						FABRICATOR_PROGRESS_Y, LABEL_COLOUR, false);
+				graphics.text(font, Component.translatable("container.good-old-times.percent", progress), FABRICATOR_TEXT_X,
+						FABRICATOR_PROGRESS_Y + LINE, LABEL_COLOUR, false);
+				int amplifier = menu.value(MassFabricatorBlockEntity.VALUE_AMPLIFIER);
+				if (amplifier > 0) {
+					graphics.text(font, Component.translatable("container.good-old-times.mass_fabricator.amplifier"), FABRICATOR_TEXT_X,
+							FABRICATOR_AMPLIFIER_Y, LABEL_COLOUR, false);
+					graphics.text(font, Component.literal(Integer.toString(amplifier)), FABRICATOR_TEXT_X,
+							FABRICATOR_AMPLIFIER_Y + FABRICATOR_AMPLIFIER_LINE, LABEL_COLOUR, false);
+				}
 			}
 		}
 	}

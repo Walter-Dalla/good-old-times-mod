@@ -14,6 +14,7 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.machine.CannerRule;
 import com.goodoldtimes.ic2.machine.InductionRule;
 import com.goodoldtimes.ic2.machine.MachineKind;
+import com.goodoldtimes.ic2.machine.MassFabricatorRule;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
@@ -35,7 +36,7 @@ import net.minecraft.world.level.material.MapColor;
  * Registration of the IndustrialCraft 2 processing machines; called from {@link Ic2#register()}.
  * The machines of the common cycle ({@link MachineKind}: ids from {@link MachineKind#id()}),
  * their items, the block entity type and the menu type they share; the iron furnace and the
- * machines outside the common cycle (induction furnace, canning machine, electrolyzer), each with its item, block entity type
+ * machines outside the common cycle (induction furnace, canning machine, electrolyzer, mass fabricator), each with its item, block entity type
  * and menu type ({@link SpecialMachineMenu} for the latter); the three machine recipe types and their
  * serializers ({@link MachineRecipe.Process}).
  */
@@ -134,6 +135,24 @@ public final class Ic2Machines {
 	/** The electrolyzer's screen, id {@code good-old-times:electrolyzer}. */
 	public static final MenuType<SpecialMachineMenu> ELECTROLYZER_MENU = specialMenu(SpecialMachineMenu.Kind.ELECTROLYZER);
 
+	/**
+	 * The mass fabricator: EU into UU-matter, amplified by scrap; drops an advanced machine casing.
+	 * No crafting recipe yet (it needs the lapotron crystal of ic2-electric-items): the creative tab
+	 * has it.
+	 */
+	public static final MachineBlock MASS_FABRICATOR = CoreBlocks.register("mass_fabricator",
+			properties -> new MachineBlock.Fabricator(MassFabricatorBlockEntity::new, properties), machineProperties(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem MASS_FABRICATOR_ITEM = CoreItems.register("mass_fabricator",
+			properties -> new MachineBlock.MachineItem(MASS_FABRICATOR, MassFabricatorRule.MAX_INPUT, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The mass fabricator's block entity type, id {@code good-old-times:mass_fabricator}. */
+	public static final BlockEntityType<MassFabricatorBlockEntity> MASS_FABRICATOR_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("mass_fabricator"),
+			FabricBlockEntityTypeBuilder.create(MassFabricatorBlockEntity::new, MASS_FABRICATOR).build());
+	/** The mass fabricator's screen, id {@code good-old-times:mass_fabricator}. */
+	public static final MenuType<SpecialMachineMenu> MASS_FABRICATOR_MENU = specialMenu(SpecialMachineMenu.Kind.MASS_FABRICATOR);
+
 	private Ic2Machines() {
 	}
 
@@ -145,8 +164,10 @@ public final class Ic2Machines {
 		CoreCreativeTab.add(INDUCTION_FURNACE_ITEM);
 		CoreCreativeTab.add(CANNING_MACHINE_ITEM);
 		CoreCreativeTab.add(ELECTROLYZER_ITEM);
+		CoreCreativeTab.add(MASS_FABRICATOR_ITEM);
 		Ic2Energy.EU.registerSelf(INDUCTION_FURNACE_ENTITY);
 		Ic2Energy.EU.registerSelf(CANNING_MACHINE_ENTITY);
+		Ic2Energy.EU.registerSelf(MASS_FABRICATOR_ENTITY);
 		for (MachineRecipe.Process process : MachineRecipe.Process.values()) {
 			Registry.register(BuiltInRegistries.RECIPE_TYPE, process.id(), process.type());
 			Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, process.id(), process.serializer());

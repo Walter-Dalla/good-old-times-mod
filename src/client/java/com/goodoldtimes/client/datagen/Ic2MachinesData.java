@@ -255,8 +255,8 @@ final class Ic2MachinesData {
 	}
 
 	/**
-	 * As in 1.2.5: the electric furnace and the iron furnace drop themselves, the induction furnace an
-	 * advanced machine casing, the other machines (canning machine and electrolyzer included) a machine casing (the wrench that saves the machine
+	 * As in 1.2.5: the electric furnace and the iron furnace drop themselves, the induction furnace and
+	 * the mass fabricator an advanced machine casing, the other machines (canning machine and electrolyzer included) a machine casing (the wrench that saves the machine
 	 * comes later).
 	 */
 	static final class Loot extends FabricBlockLootSubProvider {
@@ -277,6 +277,7 @@ final class Ic2MachinesData {
 			dropOther(Ic2Machines.INDUCTION_FURNACE, Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM);
 			dropOther(Ic2Machines.CANNING_MACHINE, Ic2Materials.MACHINE_BLOCK_ITEM);
 			dropOther(Ic2Machines.ELECTROLYZER, Ic2Materials.MACHINE_BLOCK_ITEM);
+			dropOther(Ic2Machines.MASS_FABRICATOR, Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM);
 		}
 
 		@Override
@@ -305,6 +306,7 @@ final class Ic2MachinesData {
 			facingMachine(generators, Ic2Machines.INDUCTION_FURNACE);
 			facingMachine(generators, Ic2Machines.CANNING_MACHINE);
 			facingMachine(generators, Ic2Machines.ELECTROLYZER);
+			fabricator(generators, Ic2Machines.MASS_FABRICATOR);
 		}
 
 		@Override
@@ -319,6 +321,21 @@ final class Ic2MachinesData {
 					.with(PropertyDispatch.initial(MachineBlock.ACTIVE)
 							.select(false, BlockModelGenerators.plainVariant(idle))
 							.select(true, BlockModelGenerators.plainVariant(lit)))
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+			generators.registerSimpleItemModel(block, idle);
+		}
+
+		/**
+		 * The mass fabricator: a third cube, {@code _scrap}, for running with amplifier; the block state
+		 * picks the look over {@code active} and {@code scrap} (idle whenever {@code active} is false).
+		 */
+		static void fabricator(BlockModelGenerators generators, Block block) {
+			Identifier idle = ModelTemplates.CUBE.create(block, faces(block, ""), generators.modelOutput);
+			Identifier lit = ModelTemplates.CUBE.createWithSuffix(block, "_active", faces(block, "_active"), generators.modelOutput);
+			Identifier amplified = ModelTemplates.CUBE.createWithSuffix(block, "_scrap", faces(block, "_scrap"), generators.modelOutput);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+					.with(PropertyDispatch.initial(MachineBlock.ACTIVE, MachineBlock.Fabricator.SCRAP)
+							.generate((active, scrap) -> BlockModelGenerators.plainVariant(!active ? idle : scrap ? amplified : lit)))
 					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 			generators.registerSimpleItemModel(block, idle);
 		}
