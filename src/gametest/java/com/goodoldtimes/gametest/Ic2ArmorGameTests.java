@@ -3,9 +3,11 @@ package com.goodoldtimes.gametest;
 import java.util.List;
 import java.util.Map;
 
+import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.StaticBootsItem;
 import com.goodoldtimes.ic2.item.ArmorRule;
 
@@ -13,16 +15,21 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantable;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.GameType;
 
 /** In-world checks of the IndustrialCraft 2 armour. */
@@ -186,6 +193,43 @@ public class Ic2ArmorGameTests {
 			check(helper, charge == expected[i], "after a step of " + steps[i] + ": " + charge);
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * Bronze is iron in numbers (defence 2/6/5/2, durability 165/240/225/195, enchant value 9,
+	 * repaired with a bronze ingot); the composite vest has defence 6, durability 800, enchant value
+	 * 12 and is repaired with advanced alloy. No piece makes an equip sound.
+	 */
+	@GameTest
+	public void bronzeAndCompositeHaveTheirNumbers(GameTestHelper helper) {
+		ItemStack bronzeIngot = new ItemStack(CoreItems.BRONZE_INGOT);
+		ItemStack alloy = new ItemStack(Ic2Materials.ADVANCED_ALLOY);
+		numbers(helper, Ic2Armor.BRONZE_HELMET, EquipmentSlot.HEAD, 2, 165, 9, bronzeIngot, alloy);
+		numbers(helper, Ic2Armor.BRONZE_CHESTPLATE, EquipmentSlot.CHEST, 6, 240, 9, bronzeIngot, alloy);
+		numbers(helper, Ic2Armor.BRONZE_LEGGINGS, EquipmentSlot.LEGS, 5, 225, 9, bronzeIngot, alloy);
+		numbers(helper, Ic2Armor.BRONZE_BOOTS, EquipmentSlot.FEET, 2, 195, 9, bronzeIngot, alloy);
+		numbers(helper, Ic2Armor.COMPOSITE_VEST, EquipmentSlot.CHEST, 6, 800, 12, alloy, new ItemStack(Items.IRON_INGOT));
+		helper.succeed();
+	}
+
+	private static void numbers(GameTestHelper helper, Item item, EquipmentSlot slot, int defence, int durability, int enchantValue,
+			ItemStack repair, ItemStack notRepair) {
+		ItemStack stack = new ItemStack(item);
+		String name = BuiltInRegistries.ITEM.getKey(item).getPath();
+		double[] armour = new double[1];
+		stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).forEach(slot, (attribute, modifier) -> {
+			if (attribute.equals(Attributes.ARMOR)) {
+				armour[0] += modifier.amount();
+			}
+		});
+		check(helper, armour[0] == defence, name + " defence " + armour[0]);
+		check(helper, stack.getMaxDamage() == durability, name + " durability " + stack.getMaxDamage());
+		Enchantable enchantable = stack.get(DataComponents.ENCHANTABLE);
+		check(helper, enchantable != null && enchantable.value() == enchantValue, name + " enchant value " + enchantable);
+		check(helper, stack.isValidRepairItem(repair), name + " is not repaired with " + repair);
+		check(helper, !stack.isValidRepairItem(notRepair), name + " is repaired with " + notRepair);
+		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+		check(helper, equippable != null && equippable.slot() == slot && equippable.equipSound().isEmpty(), name + " equippable " + equippable);
 	}
 
 	private static Map<EquipmentSlot, Item> nanoSuit() {
