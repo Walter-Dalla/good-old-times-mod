@@ -145,6 +145,30 @@ class LaserRuleTest {
 	}
 
 	@Test
+	void constantsOfTheBeam() {
+		assertEquals(0.1, LaserRule.EYE_DROP);
+		assertEquals(1.5, LaserRule.HORIZONTAL_MAX_GAP);
+		assertEquals(1.0, LaserRule.SPEED);
+		assertEquals(5, LaserRule.OWNER_GRACE_TICKS);
+		assertEquals(0.3, LaserRule.ENTITY_MARGIN);
+		assertEquals(0.5f, LaserRule.MISS_LOSS);
+		assertEquals(0.9f, LaserRule.DROP_CHANCE);
+		assertEquals(10, LaserRule.FIRE_ONE_IN);
+		assertEquals(5.0f, LaserRule.EXPLOSION_POWER);
+	}
+
+	@Test
+	void horizontalModeFiresOnlyWithTheEyesNearTheBlockCentre() {
+		// Block at y = 64: centre 64.5; eyes less 0.1 must be within (63.0, 66.0).
+		assertTrue(LaserRule.horizontalAimOk(64.6, 64));
+		assertTrue(LaserRule.horizontalAimOk(66.05, 64));
+		assertFalse(LaserRule.horizontalAimOk(66.2, 64));
+		assertFalse(LaserRule.horizontalAimOk(63.0, 64));
+		assertTrue(LaserRule.horizontalAimOk(63.15, 64));
+		assertFalse(LaserRule.horizontalAimOk(70.0, 64));
+	}
+
+	@Test
 	void anEntityTakesTheWholePartOfThePower() {
 		assertEquals(5, Mode.MINING.beam().entityDamage());
 		assertEquals(4, new Beam(1.0f, 4.99f, 1).entityDamage());

@@ -34,6 +34,17 @@ public final class LaserRule {
 	private LaserRule() {
 	}
 
+	/**
+	 * Whether the horizontal mode may fire at a clicked block: the eyes, less {@link #EYE_DROP},
+	 * must be closer than {@link #HORIZONTAL_MAX_GAP} to the height of the block's centre.
+	 *
+	 * @param eyeY   the height of the player's eyes
+	 * @param blockY the y of the clicked block
+	 */
+	public static boolean horizontalAimOk(double eyeY, int blockY) {
+		return Math.abs(eyeY - EYE_DROP - (blockY + 0.5)) < HORIZONTAL_MAX_GAP;
+	}
+
 	/** A direction offset of one beam, in degrees, added to the player's yaw and pitch. */
 	public record Offset(int yaw, int pitch) {
 	}
