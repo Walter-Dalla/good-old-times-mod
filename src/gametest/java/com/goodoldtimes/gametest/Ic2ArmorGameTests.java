@@ -5,12 +5,18 @@ import java.util.Map;
 
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.StaticBootsItem;
+import com.goodoldtimes.ic2.item.ArmorRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -102,6 +108,85 @@ public class Ic2ArmorGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * The batpack feeds the electric item in hand (an empty RE battery standing in for a tool): a use
+	 * of 50 EU succeeds, the battery ends full and the batpack pays 10000 + 50.
+	 */
+	@GameTest
+	public void batpackFeedsTheToolInTheHand(GameTestHelper helper) {
+		Player player = wearing(helper, EquipmentSlot.CHEST, Ic2Electric.charged(Ic2Armor.BATPACK));
+		ItemStack tool = new ItemStack(Ic2ElectricItems.RE_BATTERY);
+		check(helper, Ic2Electric.use(tool, 50, player), "the use failed");
+		check(helper, Ic2Electric.charge(tool) == 10000, "tool " + Ic2Electric.charge(tool));
+		int pack = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.CHEST));
+		check(helper, pack == 60000 - 10050, "batpack " + pack);
+		check(helper, player.getArmorValue() == 0 && Ic2Armor.BATPACK.shownArmor(player.getItemBySlot(EquipmentSlot.CHEST), ArmorRule.Slot.CHESTPLATE) == 0,
+				"the batpack shows armour");
+		helper.succeed();
+	}
+
+	/**
+	 * At noon with no rain, under the open sky of the test level, a worn solar helmet adds 1 EU per
+	 * tick to an empty nano chestplate, past its transfer limit; with no electric chest piece it does
+	 * nothing, and in the hand it does nothing.
+	 */
+	@GameTest(maxTicks = 30)
+	public void solarHelmetChargesTheChestPieceUnderTheSun(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		level.dimensionType().defaultClock().ifPresent(clock -> level.clockManager().moveToTimeMarker(clock, ClockTimeMarkers.NOON));
+		level.getWeatherData().setRaining(false);
+		level.getWeatherData().setThundering(false);
+		level.setRainLevel(0.0F);
+		level.setThunderLevel(0.0F);
+		helper.startSequence().thenExecuteAfter(1, () -> {
+			check(helper, level.isBrightOutside(), "the test level is not in daylight at noon");
+			Player player = standing(helper, new BlockPos(1, 2, 1));
+			player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Ic2Armor.SOLAR_HELMET));
+			player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Ic2Armor.NANO_CHESTPLATE));
+			ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
+			for (int tick = 0; tick < 3; tick++) {
+				helmet.inventoryTick(level, player, EquipmentSlot.HEAD);
+			}
+			int charge = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.CHEST));
+			check(helper, charge == 3, "chestplate after 3 ticks: " + charge);
+			helmet.inventoryTick(level, player, EquipmentSlot.MAINHAND);
+			check(helper, Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.CHEST)) == 3, "the helmet charged from the hand");
+
+			Player plain = standing(helper, new BlockPos(3, 2, 3));
+			plain.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Ic2Armor.SOLAR_HELMET));
+			plain.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Ic2Armor.BRONZE_CHESTPLATE));
+			plain.getItemBySlot(EquipmentSlot.HEAD).inventoryTick(level, plain, EquipmentSlot.HEAD);
+			check(helper, Ic2Electric.charge(plain.getItemBySlot(EquipmentSlot.CHEST)) == 0, "a bronze chestplate took charge");
+		}).thenSucceed();
+	}
+
+	/**
+	 * The static boots remember where the wearer stood: 4 blocks away nothing comes and the place
+	 * stays; 7 more (11 from it) give 2 EU, then 12 from the new place 2 EU, then 30 give 3 EU (the
+	 * most one step gives).
+	 */
+	@GameTest
+	public void staticBootsChargeAfterFiveBlocks(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Player player = standing(helper, new BlockPos(1, 2, 1));
+		player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Ic2Armor.STATIC_BOOTS));
+		player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Ic2Armor.NANO_CHESTPLATE));
+		ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET);
+		boots.inventoryTick(level, player, EquipmentSlot.FEET);
+		check(helper, boots.get(StaticBootsItem.ORIGIN) != null, "the boots remember no place");
+		int[] steps = {4, 7, 12, 30};
+		int[] expected = {0, 2, 4, 7};
+		double x = player.getX();
+		for (int i = 0; i < steps.length; i++) {
+			x += steps[i];
+			player.setPos(x, player.getY(), player.getZ());
+			boots.inventoryTick(level, player, EquipmentSlot.FEET);
+			int charge = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.CHEST));
+			check(helper, charge == expected[i], "after a step of " + steps[i] + ": " + charge);
+		}
+		helper.succeed();
+	}
+
 	private static Map<EquipmentSlot, Item> nanoSuit() {
 		return Map.of(EquipmentSlot.HEAD, Ic2Armor.NANO_HELMET, EquipmentSlot.CHEST, Ic2Armor.NANO_CHESTPLATE,
 				EquipmentSlot.LEGS, Ic2Armor.NANO_LEGGINGS, EquipmentSlot.FEET, Ic2Armor.NANO_BOOTS);
@@ -121,6 +206,14 @@ public class Ic2ArmorGameTests {
 	private static Player wearing(GameTestHelper helper, EquipmentSlot slot, ItemStack stack) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		player.setItemSlot(slot, stack);
+		return player;
+	}
+
+	/** A mock player standing on the block at {@code pos} of the test structure. */
+	private static Player standing(GameTestHelper helper, BlockPos pos) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BlockPos at = helper.absolutePos(pos);
+		player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 		return player;
 	}
 

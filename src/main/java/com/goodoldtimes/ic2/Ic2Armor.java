@@ -35,8 +35,17 @@ public final class Ic2Armor {
 	/** Worn look of the nano suit (body and leggings layers). */
 	public static final ResourceKey<EquipmentAsset> NANO_ASSET = asset("nano");
 
+	/** Worn looks of the batpack, the lappack, the solar helmet and the static boots (body layer). */
+	public static final ResourceKey<EquipmentAsset> BATPACK_ASSET = asset("batpack");
+	public static final ResourceKey<EquipmentAsset> LAPPACK_ASSET = asset("lappack");
+	public static final ResourceKey<EquipmentAsset> SOLAR_ASSET = asset("solar");
+	public static final ResourceKey<EquipmentAsset> STATIC_ASSET = asset("static");
+
 	/** The nano suit's four numbers: 100000 EU, transfer limit 160, tier 2, gives no energy. */
 	private static final ElectricSpec NANO = new ElectricSpec(100000, 160, 2, false);
+	/** The packs give energy and protect nothing: ratio 0, no EU per damage. */
+	private static final ElectricSpec BATPACK_SPEC = new ElectricSpec(60000, 100, 1, true);
+	private static final ElectricSpec LAPPACK_SPEC = new ElectricSpec(300000, 250, 2, true);
 	private static final double NANO_RATIO = 1.0;
 	private static final int NANO_EU_PER_DAMAGE = 40;
 
@@ -70,6 +79,14 @@ public final class Ic2Armor {
 	public static final ElectricArmorItem NANO_CHESTPLATE = nano("nano_chestplate", ArmorType.CHESTPLATE);
 	public static final ElectricArmorItem NANO_LEGGINGS = nano("nano_leggings", ArmorType.LEGGINGS);
 	public static final ElectricArmorItem NANO_BOOTS = nano("nano_boots", ArmorType.BOOTS);
+	public static final ElectricArmorItem BATPACK = electric("batpack", ArmorType.CHESTPLATE, BATPACK_SPEC, 0.0, 0, BATPACK_ASSET);
+	public static final ElectricArmorItem LAPPACK = electric("lappack", ArmorType.CHESTPLATE, LAPPACK_SPEC, 0.0, 0, LAPPACK_ASSET);
+	/** No protection, no durability, not enchantable, not repairable. */
+	public static final SolarHelmetItem SOLAR_HELMET = CoreItems.register("solar_helmet", SolarHelmetItem::new,
+			silent(new Item.Properties().stacksTo(1), ArmorType.HELMET, SOLAR_ASSET, false));
+	/** No protection, no durability, not enchantable, not repairable. */
+	public static final StaticBootsItem STATIC_BOOTS = CoreItems.register("static_boots", StaticBootsItem::new,
+			silent(new Item.Properties().stacksTo(1), ArmorType.BOOTS, STATIC_ASSET, false));
 
 	private Ic2Armor() {
 	}
@@ -109,6 +126,7 @@ public final class Ic2Armor {
 
 	public static void register() {
 		CoreCreativeTab.add(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS);
-		Ic2Electric.addToCreativeTab(NANO_HELMET, NANO_CHESTPLATE, NANO_LEGGINGS, NANO_BOOTS);
+		Ic2Electric.addToCreativeTab(NANO_HELMET, NANO_CHESTPLATE, NANO_LEGGINGS, NANO_BOOTS, BATPACK, LAPPACK);
+		CoreCreativeTab.add(SOLAR_HELMET, STATIC_BOOTS);
 	}
 }
