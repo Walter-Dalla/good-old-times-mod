@@ -43,6 +43,8 @@ Exemplos com a bateria RE (10000, limite 100, nível 1):
 2. Simula a descarga da quantidade inteira, sem nível e sem limite. Se não sair tudo, nada é gasto e o uso falha.
 3. Saindo tudo, a quantidade é descontada de verdade, o item puxa energia das peças vestidas outra vez e o uso dá certo.
 
+**Carga levada pela receita** (`R/ic2/common/AdvRecipe.java`). Toda receita de bancada do IC2 que tem um item elétrico como resultado faz o resultado nascer com a soma das cargas dos ingredientes elétricos, cortada à carga máxima dele (sem nível e sem limite): o cristal lapotron fica com a carga do cristal de energia usado; uma ferramenta feita com uma bateria RE carregada nasce carregada. Aqui isso é o tipo de receita `good-old-times:electric_shaped`: uma receita moldada com os mesmos campos da receita moldada do jogo, usada para todo resultado elétrico. Na 1.95b, um ingrediente elétrico também só servia com a id exata pedida (bateria RE vazia e carregada eram duas ids, por isso certas receitas existiam em dobro); com uma id só para a bateria, essa regra não tem efeito e não foi mantida: qualquer bateria, com qualquer carga, serve.
+
 **Alimentação pela armadura vestida.** Para cada uma das quatro peças vestidas, na ordem pés, pernas, peito, cabeça: se a peça é elétrica, fornece energia e o nível dela é maior ou igual ao do item, ela dá ao item o que cabe nele (sem limite de transferência e sem nível), até o que ela tem. Na prática, a mochila de bateria ou de lapotron vestida enche a ferramenta da mão antes e depois de cada uso. Sem jogador, nada é puxado.
 
 ## Baterias
@@ -98,12 +100,11 @@ Em linhas separadas por `/`, as fileiras da grade.
 | `energy_crystal` | `RRR/RDR/RRR` | R `#c:dusts/redstone`, D `#c:gems/diamond` | 1 `energy_crystal` |
 | `lapotron_crystal` | `LCL/LDL/LCL` | L `#c:gems/lapis`, C `electronic_circuit`, D `energy_crystal` | 1 `lapotron_crystal` |
 
-Uma bateria RE ou um cristal de energia como ingrediente vale com qualquer carga (na 1.2.5, a bateria vazia e a carregada eram ids diferentes e cada receita pedia uma delas).
+Uma bateria RE ou um cristal de energia como ingrediente vale com qualquer carga. As receitas de resultado elétrico (bateria RE, cristal de energia, cristal lapotron) são do tipo `good-old-times:electric_shaped` (ver "Carga levada pela receita"): o cristal lapotron nasce com a carga do cristal de energia usado. As da bateria SU, que não é elétrica, são receitas moldadas comuns.
 
 ## Adiado
 
 | O quê | Execução |
 |---|---|
-| Carga levada para o resultado da receita. Na 1.95b (`R/ic2/common/AdvRecipe.java`), um resultado elétrico nasce com a soma da carga dos ingredientes elétricos (o cristal lapotron fica com a carga do cristal de energia; uma ferramenta feita com baterias carregadas nasce carregada). Aqui o resultado nasce vazio: levar a carga pede um tipo de receita próprio | a decidir |
 | Som da bateria SU | ic2-electric-items (raia dos sons) |
 | Forma do cristal de energia com o diamante industrial | quando o diamante industrial existir |

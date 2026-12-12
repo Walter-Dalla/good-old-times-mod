@@ -1,5 +1,12 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
+import java.util.Map;
+
+import com.google.gson.JsonElement;
+import com.mojang.serialization.JsonOps;
+
+import com.goodoldtimes.ic2.ElectricShapedRecipe;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 
@@ -14,6 +21,13 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.GameType;
 
 /** In-world checks of the IndustrialCraft 2 charge and batteries. */
@@ -105,6 +119,39 @@ public class Ic2ItemGameTests {
 		ItemStack some = new ItemStack(Ic2ElectricItems.RE_BATTERY);
 		Ic2Electric.charge(some, 40, 1, false, false);
 		check(helper, !Ic2Electric.use(some, 50, bare) && Ic2Electric.charge(some) == 40, "a partial use took " + (40 - Ic2Electric.charge(some)));
+		helper.succeed();
+	}
+
+	/**
+	 * An electric shaped recipe, after a trip through the recipe codec as a data pack does, makes
+	 * a lapotron crystal from a half-charged energy crystal and a charged RE battery: the crystal is
+	 * born with 50000 + 10000 EU. The same recipe with empty ingredients gives an empty crystal.
+	 */
+	@GameTest
+	public void craftingCarriesTheChargeIntoTheResult(GameTestHelper helper) {
+		ElectricShapedRecipe written = new ElectricShapedRecipe(new Recipe.CommonInfo(true),
+				new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, ""),
+				ShapedRecipePattern.of(Map.of('D', Ingredient.of(Ic2ElectricItems.ENERGY_CRYSTAL), 'B', Ingredient.of(Ic2ElectricItems.RE_BATTERY)), "DB"),
+				new ItemStackTemplate(Ic2ElectricItems.LAPOTRON_CRYSTAL));
+		RegistryOps<JsonElement> ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
+		JsonElement json = Recipe.DIRECT_CODEC.encodeStart(ops, written).getOrThrow();
+		check(helper, json.getAsJsonObject().get("type").getAsString().equals("good-old-times:electric_shaped"), "type " + json);
+		Recipe<?> read = Recipe.DIRECT_CODEC.parse(ops, json).getOrThrow();
+		check(helper, read instanceof ElectricShapedRecipe, "read back as " + read.getClass().getSimpleName());
+		ElectricShapedRecipe recipe = (ElectricShapedRecipe) read;
+
+		ItemStack crystal = new ItemStack(Ic2ElectricItems.ENERGY_CRYSTAL);
+		Ic2Electric.charge(crystal, 50000, 2, true, false);
+		CraftingInput input = CraftingInput.of(2, 1, List.of(crystal, Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY)));
+		check(helper, recipe.matches(input, helper.getLevel()), "a charged crystal and battery do not match");
+		ItemStack crafted = recipe.assemble(input);
+		check(helper, crafted.is(Ic2ElectricItems.LAPOTRON_CRYSTAL), "crafted " + crafted);
+		check(helper, Ic2Electric.charge(crafted) == 60000, "crafted charge " + Ic2Electric.charge(crafted));
+
+		CraftingInput empty = CraftingInput.of(2, 1,
+				List.of(new ItemStack(Ic2ElectricItems.ENERGY_CRYSTAL), new ItemStack(Ic2ElectricItems.RE_BATTERY)));
+		check(helper, recipe.matches(empty, helper.getLevel()), "empty ingredients do not match");
+		check(helper, Ic2Electric.charge(recipe.assemble(empty)) == 0, "an empty craft is charged");
 		helper.succeed();
 	}
 

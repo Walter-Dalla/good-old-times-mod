@@ -260,6 +260,7 @@ Tabela de saque da área: `good-old-times:gameplay/scrap_box` (a lista da caixa 
 | `good-old-times:re_battery` | item | `ic2` | ic2-electric-items |
 | `good-old-times:energy_crystal` | item | `ic2` | ic2-electric-items |
 | `good-old-times:lapotron_crystal` | item | `ic2` | ic2-electric-items |
+| `good-old-times:electric_shaped` | tipo de receita | `ic2` | ic2-electric-items |
 
 Componente de dados da área: `good-old-times:charge` (a carga de um item elétrico, um inteiro; `Ic2Electric.CHARGE`, pacote `ic2`, execução ic2-electric-items). Fica fora da tabela porque "componente" não é um dos tipos que o `IdsDocTest` conhece.
 
