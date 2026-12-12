@@ -17,5 +17,7 @@ public final class Ic2Client {
 		// The vanilla helper takes a WritableRegistry; the client registry is declared as Registry.
 		MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN,
 				Ic2.EU_STORAGE_MENU, EuStorageScreen::new);
+		Ic2MachinesClient.register();
+		Ic2GeneratorsClient.register();
 	}
 }

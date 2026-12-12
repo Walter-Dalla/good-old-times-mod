@@ -18,11 +18,13 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
    - gametest: `com.goodoldtimes.gametest.<Mod>GameTests`, listado em `src/gametest/resources/fabric.mod.json`.
 
    As texturas de um mod ficam em `tools/textures/<mod>.py` e a especificação em `docs/modpack/<mod>.md`.
+
+   O IndustrialCraft 2 é dividido por área. A especificação fica em `industrialcraft-2.md` (rede de EU), `industrialcraft-2-materiais.md`, `industrialcraft-2-maquinas.md`, `industrialcraft-2-geradores.md` e `industrialcraft-2-recursos.md`. Além dos quatro pontos de entrada acima, ele tem um arquivo de registro (`Ic2Resources`, `Ic2Materials`, `Ic2Machines`, `Ic2Generators`, chamados de `Ic2.register()`), um de datagen (`Ic2ResourcesData`, `Ic2MaterialsData`, `Ic2MachinesData`, `Ic2GeneratorsData`, mais `Ic2CraftingData` para as receitas de bancada, chamados de `Ic2Data.addProviders`), um de cliente (`Ic2MachinesClient`, `Ic2GeneratorsClient`, chamados de `Ic2Client.register()`) e um de gametest (`Ic2ResourceGameTests`, `Ic2MaterialGameTests`, `Ic2MachineGameTests`, `Ic2GeneratorGameTests`, listados logo depois de `Ic2GameTests`) por área. Os ids de cada área vão na tabela com o título da área, abaixo da tabela principal.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
 ## Parte 2: tabela
 
-Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `placed feature`, `modificador de bioma`, `tipo de dano`. Um id que é bloco e item tem duas linhas. Pacote: o de `com.goodoldtimes` que registra o id. Execução: o plano que o criou.
+Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `placed feature`, `modificador de bioma`, `tipo de dano`, `tipo de receita`. Um id que é bloco e item tem duas linhas. Pacote: o de `com.goodoldtimes` que registra o id. Execução: o plano que o criou.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
@@ -106,3 +108,23 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:eu_detector_cable` | entidade de bloco | `ic2` | ic2-energy |
 | `good-old-times:eu_splitter_cable` | entidade de bloco | `ic2` | ic2-energy |
 | `good-old-times:electricity` | tipo de dano | `ic2` | ic2-energy |
+
+### IC2: materiais
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: recursos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: máquinas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: geradores
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|

@@ -97,6 +97,7 @@ final class CoreData {
 		features(CoreData::tinFeatures);
 		placedFeatures(CoreData::tinPlacedFeatures);
 		biomeModifiers(CoreData::tinBiomeModifiers);
+		Ic2ResourcesData.worldgen();
 	}
 
 	private CoreData() {
