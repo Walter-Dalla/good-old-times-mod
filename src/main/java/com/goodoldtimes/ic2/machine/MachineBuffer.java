@@ -75,18 +75,25 @@ public final class MachineBuffer {
 	}
 
 	/**
-	 * A packet from the network.
+	 * A packet from the network: added, then everything above the ceiling is given back. When a
+	 * redstone dust had pushed the energy above the ceiling, that surplus goes back too, as in the
+	 * original.
 	 *
-	 * @return the part that did not fit; 0 when the packet was too big and the machine exploded
+	 * @return the energy above the ceiling after adding; 0 when the packet was too big and the
+	 *         machine exploded
 	 */
 	public int inject(int amount) {
 		if (amount > maxInput()) {
 			explode.run();
 			return 0;
 		}
-		int accepted = Math.clamp(ceiling() - (long) energy, 0, amount);
-		energy += accepted;
-		return amount - accepted;
+		energy += amount;
+		int rest = 0;
+		if (energy > ceiling()) {
+			rest = energy - ceiling();
+			energy = ceiling();
+		}
+		return rest;
 	}
 
 	/** Energy from the lower slot (redstone dust): added whole, even past the ceiling. */

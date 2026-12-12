@@ -91,6 +91,17 @@ class MachineBufferTest {
 	}
 
 	@Test
+	void aPacketAfterRedstoneSnapsTheEnergyBackToTheCeiling() {
+		MachineBuffer buffer = macerator();
+		buffer.setEnergy(799);
+		buffer.add(MachineKind.MACERATOR.storage());
+		int above = buffer.energy();
+
+		assertEquals(above + 32 - 831, buffer.inject(32));
+		assertEquals(831, buffer.energy());
+	}
+
+	@Test
 	void takeNeedsTheWholeAmount() {
 		MachineBuffer buffer = macerator();
 		buffer.setEnergy(3);

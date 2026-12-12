@@ -22,7 +22,7 @@ Espaços: 0 entrada, 1 o espaço de baixo (pó de redstone), 2 saída, 3 a 6 mel
 
 - **Teto.** A máquina guarda no máximo armazenamento + 10000 por melhoria de armazenamento + entrada máxima − 1. Sem melhorias, o macerador vai até 800 + 32 − 1 = 831.
 - **Pedido.** A máquina pede energia enquanto a carga for menor ou igual ao teto menos a entrada máxima, ou seja, enquanto ainda cabe um pacote inteiro. O macerador pede com 799 EU e deixa de pedir com 800.
-- **Pacote.** Um pacote maior que a entrada máxima explode a máquina (a explosão é a de `docs/modpack/industrialcraft-2.md`, força 2,5) e nada é guardado. Um pacote menor ou igual entra; o que passar do teto volta para a rede.
+- **Pacote.** Um pacote maior que a entrada máxima explode a máquina (a explosão é a de `docs/modpack/industrialcraft-2.md`, força 2,5) e nada é guardado. Um pacote menor ou igual entra; o que passar do teto volta para a rede. Se um pó de redstone tinha deixado a carga acima do teto, o pacote seguinte também devolve essa sobra e a carga volta ao teto, como no original.
 - **Melhorias primeiro.** Antes de receber um pacote, a máquina recalcula as melhorias que tem; um pacote de 128 num macerador com uma melhoria de transformador entra sem explodir.
 - **Pó de redstone.** O espaço de baixo consome um pó de redstone quando a máquina tem trabalho e a carga está menor ou igual ao EU por tick atual × ticks atuais. O pó soma o armazenamento sem melhorias (EU por tick × ticks da tabela: 800 no macerador) inteiro, mesmo que passe do teto; a carga pode ficar acima do teto até ser gasta. Itens elétricos no espaço de baixo ficam para `ic2-electric-items`.
 
