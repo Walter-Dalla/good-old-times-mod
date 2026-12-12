@@ -27,6 +27,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -55,6 +57,8 @@ public class Ic2GameTests {
 	private static final int TICKS = 10;
 	/** The source of a folded cable line: a BatBox in the corner of the floor, facing up into the first cable. */
 	private static final BlockPos LINE_SOURCE = new BlockPos(0, 0, 0);
+	/** Long enough for two shocks to land: a hurt cow ignores the next hits for 10 ticks. */
+	private static final int SHOCK_TICKS = 15;
 
 	/** A BatBox facing another one fills it packet by packet, and loses exactly what it gives. */
 	@GameTest
@@ -475,6 +479,56 @@ public class Ic2GameTests {
 			helper.assertItemEntityPresent(Ic2.cableItem(CableType.ULTRA_LOW_CURRENT_CABLE), A, 2.0);
 			helper.succeed();
 		});
+	}
+
+	/** 32 EU through bare copper (absorbs 8) shocks by 24 a tick, one point of damage: the cow beside it is hurt. */
+	@GameTest
+	public void uninsulatedCopperCableHurtsACowBesideIt(GameTestHelper helper) {
+		BlockPos wire = shockLine(helper, CableType.UNINSULATED_COPPER_CABLE);
+		Cow cow = cowOnStone(helper, wire.north());
+		helper.runAfterDelay(SHOCK_TICKS, () -> {
+			check(helper, cow.getHealth() < cow.getMaxHealth(), "the cow beside the bare cable has full health");
+			helper.succeed();
+		});
+	}
+
+	/** 32 EU through insulated copper (absorbs 32) shock nobody. */
+	@GameTest
+	public void insulatedCopperCableHurtsNothing(GameTestHelper helper) {
+		BlockPos wire = shockLine(helper, CableType.COPPER_CABLE);
+		Cow cow = cowOnStone(helper, wire.north());
+		helper.runAfterDelay(SHOCK_TICKS, () -> {
+			check(helper, energy(helper, wire.east()) > 0, "no energy flowed");
+			check(helper, cow.getHealth() == cow.getMaxHealth(), "the cow beside the insulated cable lost health");
+			helper.succeed();
+		});
+	}
+
+	/** A cow three blocks from a bare cable is out of its reach. */
+	@GameTest
+	public void cowFarFromTheCableIsSafe(GameTestHelper helper) {
+		BlockPos wire = shockLine(helper, CableType.UNINSULATED_COPPER_CABLE);
+		Cow cow = cowOnStone(helper, wire.north(3));
+		helper.runAfterDelay(SHOCK_TICKS, () -> {
+			check(helper, energy(helper, wire.east()) > 0, "no energy flowed");
+			check(helper, cow.getHealth() == cow.getMaxHealth(), "the cow three blocks away lost health");
+			helper.succeed();
+		});
+	}
+
+	/** BatBox → one cable of {@code type} → BatBox, on the first layer; returns the cable's position. */
+	private static BlockPos shockLine(GameTestHelper helper, CableType type) {
+		BlockPos wire = new BlockPos(3, 1, 5);
+		storage(helper, wire.west(), StorageTier.BATBOX, Direction.EAST, 3200);
+		cable(helper, wire, type);
+		storage(helper, wire.east(), StorageTier.BATBOX, Direction.UP, 0);
+		return wire;
+	}
+
+	/** A cow that does not wander, standing on a stone block at {@code pos}. */
+	private static Cow cowOnStone(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos.below(), Blocks.STONE);
+		return helper.spawnWithNoFreeWill(EntityTypes.COW, pos);
 	}
 
 	/** Checks that the cable at {@code pos} has an arm towards {@code side} only (none at all when null). */

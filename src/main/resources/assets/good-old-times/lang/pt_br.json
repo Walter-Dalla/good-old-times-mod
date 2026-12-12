@@ -49,5 +49,7 @@
 	"block.good-old-times.glass_fibre_cable": "Cabo de Fibra de Vidro",
 	"block.good-old-times.ultra_low_current_cable": "Cabo de Corrente Ultrabaixa",
 	"block.good-old-times.eu_detector_cable": "Cabo Detector de EU",
-	"block.good-old-times.eu_splitter_cable": "Cabo Divisor de EU"
+	"block.good-old-times.eu_splitter_cable": "Cabo Divisor de EU",
+	"death.attack.electricity": "%1$s chegou perto demais de um cabo energizado",
+	"death.attack.electricity.player": "%1$s chegou perto demais de um cabo energizado enquanto lutava contra %2$s"
 }

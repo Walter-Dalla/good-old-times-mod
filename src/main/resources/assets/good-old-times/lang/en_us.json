@@ -49,5 +49,7 @@
 	"block.good-old-times.glass_fibre_cable": "Glass Fibre Cable",
 	"block.good-old-times.ultra_low_current_cable": "Ultra-Low-Current Cable",
 	"block.good-old-times.eu_detector_cable": "EU-Detector Cable",
-	"block.good-old-times.eu_splitter_cable": "EU-Splitter Cable"
+	"block.good-old-times.eu_splitter_cable": "EU-Splitter Cable",
+	"death.attack.electricity": "%1$s got too close to a live cable",
+	"death.attack.electricity.player": "%1$s got too close to a live cable while fighting %2$s"
 }
