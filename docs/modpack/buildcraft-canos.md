@@ -95,6 +95,26 @@ Como no original, há duas noções:
 1. **A ligação que funciona** é a das duas seções acima: por ela passam os itens, os líquidos e o MJ.
 2. **A ligação desenhada** (o braço do cano que aparece no mundo) precisa, além disso, que o vizinho não recuse a ligação naquela face. Um motor recusa: o motor de redstone em todas as faces; os motores a vapor e a combustão só na face da frente (a que empurra).
 
+## Canos de itens
+
+Regras dos oito canos de itens. O código está no pacote `com.goodoldtimes.buildcraft.transport`, em Java puro: o mundo entra como parâmetro (quais faces estão abertas, o que há em cada uma, a fonte de sorteio), e a execução que faz os blocos liga essas perguntas ao jogo.
+
+### Itens no cano
+
+Um item entra por uma face, anda até o centro, escolhe ali uma saída e anda até a borda da face escolhida, onde sai do cano. Os itens andam numa linha 0,25 acima do fundo do bloco (a "linha do piso" do cano); o centro do caminho é o ponto (0,5; 0,25; 0,5), não o centro do bloco. Por isso, na vertical, o trecho de baixo até o centro mede 0,25 bloco e o de cima até o centro mede 0,75.
+
+- **Velocidade.** A velocidade normal é 0,01 bloco por tique. Cada vez que um item entra num cano comum, perde 0,01, sem nunca ficar abaixo do normal. Um item a 0,2 sai do 1º cano a 0,19, do 5º a cerca de 0,15 e chega ao normal no 19º.
+- **Chegada ao centro.** A cada tique o item anda a sua velocidade. Ele chega ao centro quando fica do centro a menos de 1,01 vez a sua velocidade; nesse tique é posto exatamente no centro e escolhe a saída. Volta a andar no tique seguinte.
+- **Saídas.** São as faces diferentes daquela por onde o item entrou que estão abertas e cujo vizinho aceita o item (as duas respostas vêm de quem chama a regra). Entre várias, a escolha é sorteada com chance igual: o sorteio dá uma posição na lista das saídas, na ordem baixo, cima, norte, sul, oeste, leste.
+- **Sem saída.** O item cai no chão no centro do cano.
+- **Na borda.** Quando o item passa da borda da face de saída, o cano o entrega com a face e a velocidade; quem chama decide o que há ali (outro cano, um inventário, nada). O pedaço que ele andou além da borda segue com ele para o próximo cano.
+
+Exemplo: um item entra na velocidade normal pela face oeste de um cano reto, exatamente na borda. Ele anda 0,01 por tique; no 49º tique está a 0,49, a menos de 0,0101 do centro, e é posto no centro (0,5). Do 50º tique em diante anda até passar de 1,0, o que acontece no 100º tique. Atravessar um cano reto leva 100 tiques, ou 5 segundos.
+
+Para quem desenha o cano: o lugar do item dentro do bloco (x, y e z de 0 a 1) sai dos campos que o cano guarda de cada item (a face de entrada, a saída depois de escolhida e a distância andada). O lugar é o ponto na linha do piso; no original o item desenhado sobe acima desse ponto (0,25 para um bloco, 0,1 para um item plano).
+
+Código: `ItemPipeRule` (os itens de um cano e o tique deles), `TravelingItem` (o que o cano guarda de cada item e o lugar dele no bloco).
+
 ## Valores do modpack
 
 Da configuração do BuildCraft no modpack:
