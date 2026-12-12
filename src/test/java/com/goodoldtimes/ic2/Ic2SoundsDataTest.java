@@ -114,10 +114,6 @@ class Ic2SoundsDataTest {
 		assertEquals(new TreeSet<>(read(ASSETS.resolve("sounds.json")).keySet()), registered);
 	}
 
-	/** The events the client's loops play, not yet referenced by the item classes. */
-	private static final Set<String> LOOPS = Set.of("CHAINSAW_IDLE", "CHAINSAW_STOP", "JETPACK_LOOP", "DRILL_USE_LOOP", "NANOSABRE_IDLE",
-			"QUANTUM_HELMET_LOOP");
-
 	@Test
 	void everyEventIsPlayedSomewhere() throws IOException {
 		Path own = Path.of("src/main/java/com/goodoldtimes/ic2/Ic2Sounds.java");
@@ -135,9 +131,7 @@ class Ic2SoundsDataTest {
 			}
 		}
 		for (String constant : constants) {
-			if (!LOOPS.contains(constant)) {
-				assertTrue(Pattern.compile("Ic2Sounds\\." + constant + "\\b").matcher(code).find(), "no class plays Ic2Sounds." + constant);
-			}
+			assertTrue(Pattern.compile("Ic2Sounds\\." + constant + "\\b").matcher(code).find(), "no class plays Ic2Sounds." + constant);
 		}
 	}
 

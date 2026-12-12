@@ -54,6 +54,7 @@ public final class Ic2ItemsClient {
 		KeyMappingHelper.registerKeyMapping(MODE_SWITCH, KeyMappingContext.IN_GAME);
 		ClientTickEvents.END_CLIENT_TICK.register(Ic2ItemsClient::sendKeys);
 		ClientTickEvents.END_CLIENT_TICK.register(Ic2ItemsClient::moveWearer);
+		Ic2LoopSounds.register();
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Ic2Laser.BEAM, MiningLaserRenderer::new);
 	}
 
@@ -102,6 +103,7 @@ public final class Ic2ItemsClient {
 		}
 		ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
 		JetpackRule.Flight flight = JetpackItem.flight(player, chest, JetpackItem.hovering(chest), player.getDeltaMovement().y);
+		Ic2LoopSounds.jetpackFiring(flight != null && flight.flew());
 		if (flight != null && flight.flew()) {
 			Vec3 movement = player.getDeltaMovement();
 			player.setDeltaMovement(movement.x, flight.verticalSpeed(), movement.z);
