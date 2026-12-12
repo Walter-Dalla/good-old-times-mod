@@ -14,11 +14,14 @@ import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.transport.DiamondFilter;
 import com.goodoldtimes.buildcraft.transport.ItemPipeRule;
 import com.goodoldtimes.buildcraft.transport.ObsidianSuction;
+import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.PipeMaterial;
 import com.goodoldtimes.buildcraft.transport.PipeTarget;
+import com.goodoldtimes.buildcraft.transport.PipeTransport;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
 import com.goodoldtimes.buildcraft.transport.WoodExtraction;
 
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
@@ -36,6 +39,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
@@ -47,12 +51,16 @@ import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -190,12 +198,44 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 		if (!rule.items().isEmpty()) {
 			int before = exitsChosen();
+			List<TravelingItem<ItemStack>> headingToCentre = new ArrayList<>();
+			for (TravelingItem<ItemStack> item : rule.items()) {
+				if (item.toCentre()) {
+					headingToCentre.add(item);
+				}
+			}
 			List<ItemPipeRule.Event<ItemStack>> events = rule.tick(new WorldExits(), bound -> serverLevel.getRandom().nextInt(bound));
+			boolean stripes = kind().material() == PipeMaterial.STRIPES;
+			// The stripes pipe turns into the first pipe item that passes its centre, after the other items are handled.
+			TravelingItem<ItemStack> convertTo = null;
+			MjSide convertTowards = null;
 			for (ItemPipeRule.Event<ItemStack> event : events) {
 				switch (event) {
 					case ItemPipeRule.Event.Out<ItemStack> out -> handOut(serverLevel, out.item(), direction(out.face()));
-					case ItemPipeRule.Event.Dropped<ItemStack> dropped -> dropAtCentre(dropped.item());
+					case ItemPipeRule.Event.Dropped<ItemStack> dropped -> {
+						TravelingItem<ItemStack> item = dropped.item();
+						if (stripes && convertTo == null && convertible(item.stack())) {
+							convertTo = item;
+							convertTowards = item.entry().opposite();
+						} else if (stripes) {
+							useAtEnd(serverLevel, item, item.entry().opposite());
+						} else {
+							dropAtCentre(item);
+						}
+					}
 				}
+			}
+			if (stripes && convertTo == null) {
+				for (TravelingItem<ItemStack> item : headingToCentre) {
+					if (!item.toCentre() && rule.items().contains(item) && convertible(item.stack())) {
+						convertTo = item;
+						break;
+					}
+				}
+			}
+			if (convertTo != null) {
+				convert(serverLevel, convertTo, convertTowards);
+				return;
 			}
 			if (!events.isEmpty() || exitsChosen() != before) {
 				dirty = true;
@@ -246,6 +286,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		switch (kind().material()) {
 			case WOOD -> woodTick(serverLevel, store);
 			case OBSIDIAN -> store.tick(serverLevel.getGameTime(), () -> obsidianWork(serverLevel, store));
+			case STRIPES -> store.tick(serverLevel.getGameTime(), () -> stripesWork(serverLevel, store));
 			default -> store.tick(serverLevel.getGameTime());
 		}
 	}
@@ -296,6 +337,103 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * One work of the stripes pipe: it uses its 1 MJ and breaks the block in front of its open
+	 * face, leaving air, liquids and unbreakable blocks alone; the drops enter by the open face.
+	 */
+	private void stripesWork(ServerLevel serverLevel, MjBuffer store) {
+		if (store.use(1, 1, true) != 1.0F) {
+			return;
+		}
+		Direction open = openFace();
+		if (open == null) {
+			return;
+		}
+		BlockPos front = worldPosition.relative(open);
+		BlockState state = serverLevel.getBlockState(front);
+		if (state.isAir() || state.getBlock() instanceof LiquidBlock || state.getDestroySpeed(serverLevel, front) < 0) {
+			return;
+		}
+		List<ItemStack> drops = Block.getDrops(state, serverLevel, front, serverLevel.getBlockEntity(front), null, ItemStack.EMPTY);
+		serverLevel.setBlock(front, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		for (ItemStack drop : drops) {
+			if (!drop.isEmpty()) {
+				enter(new TravelingItem<>(drop, ItemPipeRule.NORMAL_SPEED, TravelingItem.toCentre(side(open))), open);
+			}
+		}
+	}
+
+	/** Whether the stripes pipe turns into the pipe of {@code stack}: one of the other item-transport pipes. */
+	private static boolean convertible(ItemStack stack) {
+		return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof GenericPipeBlock pipe
+				&& pipe.kind().transport() == PipeTransport.ITEMS && pipe.kind() != PipeKind.STRIPES_TRANSPORT_PIPE;
+	}
+
+	/** An item that falls from the stripes pipe's centre is used on the world ahead of it; what is left drops. */
+	private void useAtEnd(ServerLevel serverLevel, TravelingItem<ItemStack> item, MjSide towards) {
+		ItemStack rest = useOnWorld(serverLevel, item.stack(), towards);
+		if (!rest.isEmpty()) {
+			dropAt(rest, Vec3.atLowerCornerOf(worldPosition).add(0.5, TravelingItem.FLOOR, 0.5), towards, item.speed());
+		}
+	}
+
+	/**
+	 * Uses {@code stack} as a player would on the block ahead of the pipe towards {@code towards}:
+	 * on the top face of the block under that space when it is empty, else on its own top face.
+	 *
+	 * @return what is left of the stack
+	 */
+	private ItemStack useOnWorld(ServerLevel serverLevel, ItemStack stack, MjSide towards) {
+		BlockPos front = worldPosition.relative(direction(towards));
+		BlockPos aimed = serverLevel.getBlockState(front).isAir() ? front.below() : front;
+		FakePlayer player = FakePlayer.get(serverLevel);
+		player.setPos(Vec3.atCenterOf(worldPosition));
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
+		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(aimed).add(0, 0.5, 0), Direction.UP, aimed, false);
+		player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+		ItemStack rest = player.getMainHandItem().copy();
+		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		return rest;
+	}
+
+	/**
+	 * The stripes pipe becomes the pipe of {@code pipeItem}, with every item it carried; one pipe
+	 * item is spent. When the pipe item fell at the open end ({@code towards} not null) the rest of
+	 * it goes on that way, and a new stripes pipe is placed ahead, as at the end.
+	 */
+	private void convert(ServerLevel serverLevel, TravelingItem<ItemStack> pipeItem, @Nullable MjSide towards) {
+		PipeKind next = ((GenericPipeBlock) ((BlockItem) pipeItem.stack().getItem()).getBlock()).kind();
+		List<TravelingItem<ItemStack>> kept = new ArrayList<>();
+		for (TravelingItem<ItemStack> item : rule.items()) {
+			if (item != pipeItem) {
+				kept.add(item);
+			}
+		}
+		ItemStack rest = pipeItem.stack().copyWithCount(pipeItem.stack().getCount() - 1);
+		if (!rest.isEmpty()) {
+			MjSide exit = towards != null ? towards : pipeItem.exit();
+			kept.add(new TravelingItem<>(rest, pipeItem.entry(), exit, TravelingItem.toCentre(pipeItem.entry()), pipeItem.speed()));
+		}
+		// The items move to the new pipe: nothing is left here to drop when this block goes.
+		rule = new ItemPipeRule<>(kind().material(), STACKS);
+		serverLevel.setBlock(worldPosition, BuildCraftTransport.block(next).defaultBlockState(), Block.UPDATE_ALL);
+		if (serverLevel.getBlockEntity(worldPosition) instanceof ItemPipeBlockEntity pipe) {
+			pipe.adopt(kept);
+		}
+		if (towards != null) {
+			useOnWorld(serverLevel, new ItemStack(BuildCraftTransport.item(PipeKind.STRIPES_TRANSPORT_PIPE)), towards);
+		}
+	}
+
+	/** Takes over the items of the stripes pipe this pipe replaced, as they were. */
+	private void adopt(List<TravelingItem<ItemStack>> items) {
+		for (TravelingItem<ItemStack> item : items) {
+			rule.load(item);
+		}
+		dirty = true;
+		setChanged();
 	}
 
 	/** One item from the first slot of the cart that holds any. */
@@ -510,7 +648,12 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 			stack = stack.copyWithCount(stack.getCount() - (int) inserted);
 		}
 		if (!stack.isEmpty()) {
-			dropAt(stack, facePoint(face), side(face), item.speed());
+			if (kind().material() == PipeMaterial.STRIPES) {
+				ItemStack rest = useOnWorld(serverLevel, stack, side(face));
+				dropAt(rest, facePoint(face), side(face), item.speed());
+			} else {
+				dropAt(stack, facePoint(face), side(face), item.speed());
+			}
 		}
 	}
 

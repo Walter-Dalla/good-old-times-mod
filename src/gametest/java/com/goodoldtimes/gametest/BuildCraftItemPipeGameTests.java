@@ -388,6 +388,61 @@ public class BuildCraftItemPipeGameTests {
 		});
 	}
 
+	/**
+	 * A stripes pipe with a chest to the west, a powered redstone engine on top and dirt to the
+	 * east: the dirt is broken and its drop ends in the chest.
+	 */
+	@GameTest(maxTicks = 400)
+	public void stripesPipeBreaksTheBlockInFront(GameTestHelper helper) {
+		BlockPos stripes = new BlockPos(3, 2, 3);
+		helper.setBlock(stripes.west(), Blocks.CHEST);
+		helper.setBlock(stripes, BuildCraftTransport.block(PipeKind.STRIPES_TRANSPORT_PIPE));
+		helper.setBlock(stripes.east(), Blocks.DIRT);
+		helper.setBlock(stripes.above(), BuildCraftEnergy.block(EngineKind.REDSTONE));
+		helper.setBlock(stripes.above(2), Blocks.REDSTONE_BLOCK);
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(stripes.east()).isAir(), "the dirt is still there");
+			check(helper, chest(helper, stripes.west()).countItem(Items.DIRT) == 1, "the chest holds no dirt");
+		});
+	}
+
+	/** Cobblestone sent through a stripes pipe whose open end faces an empty space over stone: a cobblestone block stands there. */
+	@GameTest(maxTicks = 300)
+	public void stripesPipePlacesABlock(GameTestHelper helper) {
+		BlockPos stripes = new BlockPos(3, 2, 3);
+		helper.setBlock(stripes.west(), Blocks.CHEST);
+		helper.setBlock(stripes, BuildCraftTransport.block(PipeKind.STRIPES_TRANSPORT_PIPE));
+		helper.setBlock(stripes.east().below(), Blocks.STONE);
+		insert(helper, stripes, Direction.WEST, new ItemStack(Items.COBBLESTONE, 3));
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(stripes.east()).is(Blocks.COBBLESTONE), "in front: " + helper.getBlockState(stripes.east()));
+			check(helper, groundCount(helper, Items.COBBLESTONE) == 2, "on the ground: " + groundCount(helper, Items.COBBLESTONE));
+		});
+	}
+
+	/**
+	 * Two cobblestone pipe items sent through a stripes pipe with stone under the next two spaces:
+	 * the stripes pipe becomes a cobblestone pipe and a new stripes pipe is placed ahead; the second
+	 * item does the same there. The line ends in two cobblestone pipes and a stripes pipe.
+	 */
+	@GameTest(maxTicks = 500)
+	public void stripesPipeBecomesThePipeItCarries(GameTestHelper helper) {
+		BlockPos stripes = new BlockPos(2, 2, 3);
+		helper.setBlock(stripes.west(), Blocks.CHEST);
+		helper.setBlock(stripes, BuildCraftTransport.block(PipeKind.STRIPES_TRANSPORT_PIPE));
+		helper.setBlock(stripes.east().below(), Blocks.STONE);
+		helper.setBlock(stripes.east(2).below(), Blocks.STONE);
+		insert(helper, stripes, Direction.WEST, new ItemStack(BuildCraftTransport.item(PipeKind.COBBLESTONE_TRANSPORT_PIPE), 2));
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(stripes).is(BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE)),
+					"the first is " + helper.getBlockState(stripes));
+			check(helper, helper.getBlockState(stripes.east()).is(BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE)),
+					"the second is " + helper.getBlockState(stripes.east()));
+			check(helper, helper.getBlockState(stripes.east(2)).is(BuildCraftTransport.block(PipeKind.STRIPES_TRANSPORT_PIPE)),
+					"the third is " + helper.getBlockState(stripes.east(2)));
+		});
+	}
+
 	/** Puts a ghost of {@code shown} in filter slot {@code slot} through the menu's click. */
 	private static void ghost(DiamondPipeMenu menu, Player player, int slot, ItemStack shown) {
 		menu.setCarried(shown);
