@@ -1,5 +1,7 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
+
 import com.goodoldtimes.ic2.Ic2Materials;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -9,10 +11,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -71,6 +76,49 @@ public class Ic2MaterialGameTests {
 		helper.succeed();
 	}
 
+	/** A lava source becomes a lava cell. */
+	@GameTest
+	public void emptyCellTakesALavaSource(GameTestHelper helper) {
+		pool(helper);
+		helper.setBlock(LIQUID, Blocks.LAVA);
+		Player player = playerAbove(helper, new ItemStack(Ic2Materials.EMPTY_CELL, 3));
+		Ic2Materials.EMPTY_CELL.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, helper.getBlockState(LIQUID).isAir(), "the source is still there: " + helper.getBlockState(LIQUID));
+		check(helper, count(player, Ic2Materials.EMPTY_CELL) == 2, "empty cells left: " + count(player, Ic2Materials.EMPTY_CELL));
+		check(helper, count(player, Ic2Materials.LAVA_CELL) == 1, "lava cells: " + count(player, Ic2Materials.LAVA_CELL));
+		helper.succeed();
+	}
+
+	/** With no room for the filled cell, nothing happens: the source stays and no empty cell is used. */
+	@GameTest
+	public void emptyCellDoesNothingWithAFullInventory(GameTestHelper helper) {
+		pool(helper);
+		helper.setBlock(LIQUID, Blocks.WATER);
+		Player player = playerAbove(helper, new ItemStack(Ic2Materials.EMPTY_CELL, 3));
+		fillAllButTheHand(player);
+		Ic2Materials.EMPTY_CELL.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, helper.getBlockState(LIQUID).getBlock() == Blocks.WATER, "the source was taken: " + helper.getBlockState(LIQUID));
+		check(helper, count(player, Ic2Materials.EMPTY_CELL) == 3, "empty cells left: " + count(player, Ic2Materials.EMPTY_CELL));
+		check(helper, count(player, Ic2Materials.WATER_CELL) == 0, "water cells: " + count(player, Ic2Materials.WATER_CELL));
+		helper.succeed();
+	}
+
+	/** With no room for the empty tin can, it falls at the player's feet. */
+	@GameTest
+	public void filledTinCanDropsTheCanWhenTheInventoryIsFull(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		helper.moveTo(player, Vec3.atBottomCenterOf(LIQUID));
+		ItemStack food = new ItemStack(Ic2Materials.FILLED_TIN_CAN, 2);
+		player.setItemInHand(InteractionHand.MAIN_HAND, food);
+		fillAllButTheHand(player);
+		Ic2Materials.FILLED_TIN_CAN.finishUsingItem(food, helper.getLevel(), player);
+		check(helper, count(player, Ic2Materials.TIN_CAN) == 0, "empty tin cans in the inventory: " + count(player, Ic2Materials.TIN_CAN));
+		List<ItemEntity> drops = helper.getEntities(EntityTypes.ITEM, LIQUID, 1.5);
+		int cans = drops.stream().map(ItemEntity::getItem).filter(stack -> stack.is(Ic2Materials.TIN_CAN)).mapToInt(ItemStack::getCount).sum();
+		check(helper, cans == 1, "tin cans dropped at the feet: " + cans);
+		helper.succeed();
+	}
+
 	/** Eating a filled tin can feeds 2, heals 2 and leaves an empty tin can in the inventory. */
 	@GameTest
 	public void filledTinCanGivesTheCanBack(GameTestHelper helper) {
@@ -102,6 +150,16 @@ public class Ic2MaterialGameTests {
 		player.setXRot(90.0F);
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
 		return player;
+	}
+
+	/** Every main-inventory slot but the selected one (the hand) holds a full stack of stone. */
+	private static void fillAllButTheHand(Player player) {
+		Inventory inventory = player.getInventory();
+		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+			if (slot != inventory.getSelectedSlot()) {
+				inventory.setItem(slot, new ItemStack(Items.STONE, 64));
+			}
+		}
 	}
 
 	private static int count(Player player, Item item) {
