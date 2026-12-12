@@ -176,6 +176,42 @@ A tela do cano de diamante tem seis fileiras de nove espaços de filtro, uma fil
 
 Código: `DiamondFilter` (os 54 espaços e `narrow`, que estreita as saídas; quem chama diz o que é "mesmo item").
 
+### Obsidiana
+
+O cano de obsidiana só funciona com exatamente uma ligação; a face oposta a ela é a face aberta, e é por ela que ele suga. Sem ligação ou com mais de uma, não suga nada. Ele trabalha em todo tique em que o reservatório tem pelo menos 1 MJ (números na tabela "Reservatório de MJ"; perde 1 MJ por tique).
+
+- **Um trabalho.** O cano procura, à frente da face aberta, na caixa de distância 1, depois 2, 3 e 4, e para na primeira captura. Pega itens soltos no chão e flechas. Sem captura em nenhuma distância, gasta 1 MJ.
+- **Custo.** Cada item custa em MJ a sua distância. Para capturar a uma distância, o reservatório precisa ter pelo menos essa distância em MJ. Se ele não paga a pilha inteira, gasta todo o MJ que tem e leva os itens inteiros que esse MJ paga; o resto da pilha fica no chão. Uma flecha custa a distância e vira um item de flecha.
+- **Encostado.** Um item que toca o cano entra de graça, inteiro.
+- **Memória.** O cano lembra os últimos 32 itens que ele mesmo deixou cair (sem saída, ou na ponta) e não os pega de volta; o 33º empurra o mais antigo para fora da memória.
+- **Como entra.** O item sugado entra pelo centro do cano, vindo da face aberta, com metade da velocidade com que voava menos 0,05, nunca abaixo do normal; a flecha entra na velocidade normal.
+- **Carrinho com baú.** Na distância 1, um carrinho de mina com baú dá um item por trabalho: o cano tira 1 item do primeiro espaço ocupado e gasta 1 MJ; o item então é sugado como um item no chão à distância 1, por mais 1 MJ. Com menos de 2 MJ guardados, o item sai do carrinho mas fica no chão ao lado dele.
+
+Exemplos de custo: com 64 MJ, uma pilha de 10 a distância 1 custa 10 MJ e sobram 54; a distância 4 custa 40 e sobram 24. Com 5 MJ, a distância 2, uma pilha de 64 dá 2 itens e os 5 MJ se gastam. Com 1,5 MJ nada é capturado a distância 2.
+
+**A caixa.** Para a distância d, a caixa tem um bloco de espessura na direção da face aberta, começando d blocos à frente do cano, e se estende d blocos para cada lado nas outras duas direções (largura 2d + 1). Com o cano no bloco (0, 0, 0) e os cantos em coordenadas de bloco:
+
+| Face aberta | x | y | z |
+|---|---|---|---|
+| leste (x+) | d a d + 1 | −d a d + 1 | −d a d + 1 |
+| oeste (x−) | −d a 1 − d | −d a d + 1 | −d a d + 1 |
+| cima (y+) | −d a d + 1 | d a d + 1 | −d a d + 1 |
+| baixo (y−) | −d a d + 1 | −d a 1 − d | −d a d + 1 |
+| sul (z+) | −d a d + 1 | −d a d + 1 | d a d + 1 |
+| norte (z−) | −d a d + 1 | −d a d + 1 | −d a 1 − d |
+
+Exemplos, um por eixo: aberto a leste, d = 2: x de 2 a 3, y e z de −2 a 3 (o bloco a 2 de distância e dois para cada lado). Aberto para cima, d = 1: y de 1 a 2, x e z de −1 a 2. Aberto ao norte, d = 3: z de −3 a −2, x e y de −3 a 4.
+
+Código: `ObsidianSuction` (`openFace`, `box`, `canSuck`, `suck`, `suckArrow`, `idle`, `entrySpeed` e `Memory`).
+
+### Listrado
+
+Nesta execução só a descrição: tudo o que o cano listrado faz é no mundo, e o código vem com os blocos.
+
+- **Quebra.** Com 1 MJ (o reservatório guarda só 1), a cada trabalho o cano quebra o bloco à frente da sua face aberta (a oposta à sua única ligação) e põe no cano, pelo centro, o que o bloco soltou.
+- **Ponta.** Um item que chega ao centro sem saída (a ponta aberta não leva a lugar nenhum) é usado no mundo, na frente da ponta, como um jogador usaria: um bloco é colocado, uma semente é plantada. Se o espaço à frente está vazio, o uso mira o bloco logo abaixo dele.
+- **Troca de cano.** Um item de cano (de qualquer tipo, menos o próprio listrado) que passa pelo centro troca o cano listrado por aquele cano, com os itens que ele levava; o item de cano é gasto.
+
 ## Valores do modpack
 
 Da configuração do BuildCraft no modpack:
