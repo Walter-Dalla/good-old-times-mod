@@ -7,6 +7,8 @@ package com.goodoldtimes.ic2.item;
  * "Traje quântico" section of {@code docs/modpack/industrialcraft-2-armaduras.md}.
  */
 public final class QuantumRule {
+	/** The chestplate puts out the player's fire every tick, with or without charge, for no EU. */
+	public static final boolean CHESTPLATE_PUTS_OUT_FIRE = true;
 	public static final int AIR_COST = 1000;
 	/** The helmet refills air below this. */
 	public static final int AIR_BELOW = 100;
@@ -108,11 +110,6 @@ public final class QuantumRule {
 			left -= FOOD_COST;
 		}
 		return new Helmet(newAir, feed, charge - left);
-	}
-
-	/** The chestplate puts out the player's fire every tick, with or without charge. */
-	public static boolean chestplatePutsOutFire() {
-		return true;
 	}
 
 	/**

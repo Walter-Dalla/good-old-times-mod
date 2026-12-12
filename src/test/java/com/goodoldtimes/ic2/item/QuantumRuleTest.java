@@ -60,7 +60,7 @@ class QuantumRuleTest {
 
 	@Test
 	void chestplateAlwaysPutsOutFire() {
-		assertTrue(QuantumRule.chestplatePutsOutFire());
+		assertTrue(QuantumRule.CHESTPLATE_PUTS_OUT_FIRE);
 	}
 
 	// ------------------------------------------------ leggings
