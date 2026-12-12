@@ -1,0 +1,9 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 resource recipes
+6029d4f2a426cbbe539c583de14e05ab7ab21d8a data/good-old-times/advancement/recipes/building_blocks/jungle_planks_from_rubber_wood.json
+2437dc0b37fd975d812dd8620a31537d8826e227 data/good-old-times/advancement/recipes/misc/jungle_log_from_smelting_rubber_wood.json
+56682a75b2bdd0d02ce94164656d1c35905b7c31 data/good-old-times/advancement/recipes/misc/rubber_from_smelting_sticky_resin.json
+71109d9e6e03bcf9fd7729e181ebf1b570e461e7 data/good-old-times/advancement/recipes/tools/treetap.json
+a94f0291978a07aac6f2cf8310172e5eec9cfc1b data/good-old-times/recipe/jungle_log_from_smelting_rubber_wood.json
+e5ee87dcafeab592c9044111dc7ed8f021ffbf3d data/good-old-times/recipe/jungle_planks_from_rubber_wood.json
+eaa5a590b904cd43f24254191ae4d945fb283ed3 data/good-old-times/recipe/rubber_from_smelting_sticky_resin.json
+283b38dfb31a3cdda84df8d6d098f0187ffe94d8 data/good-old-times/recipe/treetap.json

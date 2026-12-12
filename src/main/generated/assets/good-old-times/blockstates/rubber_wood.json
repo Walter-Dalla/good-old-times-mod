@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "facing=east,resin=dry": {
+      "model": "good-old-times:block/rubber_wood_dry",
+      "y": 90
+    },
+    "facing=east,resin=natural": {
+      "model": "good-old-times:block/rubber_wood"
+    },
+    "facing=east,resin=none": {
+      "model": "good-old-times:block/rubber_wood"
+    },
+    "facing=east,resin=wet": {
+      "model": "good-old-times:block/rubber_wood_wet",
+      "y": 90
+    },
+    "facing=north,resin=dry": {
+      "model": "good-old-times:block/rubber_wood_dry"
+    },
+    "facing=north,resin=natural": {
+      "model": "good-old-times:block/rubber_wood"
+    },
+    "facing=north,resin=none": {
+      "model": "good-old-times:block/rubber_wood"
+    },
+    "facing=north,resin=wet": {
+      "model": "good-old-times:block/rubber_wood_wet"
+    },
+    "facing=south,resin=dry": {
+      "model": "good-old-times:block/rubber_wood_dry",
+      "y": 180
+    },
+    "facing=south,resin=natural": {
+      "model": "good-old-times:block/rubber_wood"
+    },
+    "facing=south,resin=none": {
+      "model": "good-old-times:block/rubber_wood"
+    },
+    "facing=south,resin=wet": {
+      "model": "good-old-times:block/rubber_wood_wet",
+      "y": 180
+    },
+    "facing=west,resin=dry": {
+      "model": "good-old-times:block/rubber_wood_dry",
+      "y": 270
+    },
+    "facing=west,resin=natural": {
+      "model": "good-old-times:block/rubber_wood"
+    },
+    "facing=west,resin=none": {
+      "model": "good-old-times:block/rubber_wood"
+    },
+    "facing=west,resin=wet": {
+      "model": "good-old-times:block/rubber_wood_wet",
+      "y": 270
+    }
+  }
+}

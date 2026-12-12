@@ -146,12 +146,12 @@ class MaterialsDataTest {
 				Arguments.of("c/tags/item/ingots.json", List.of(SILVER_INGOT, TIN_INGOT, BRONZE_INGOT,
 						"good-old-times:refined_iron_ingot", "good-old-times:uranium_ingot")),
 				Arguments.of("c/tags/item/ores/tin.json", List.of(TIN_ORE)),
-				Arguments.of("c/tags/item/ores.json", List.of(TIN_ORE)),
+				Arguments.of("c/tags/item/ores.json", List.of(TIN_ORE, "good-old-times:uranium_ore")),
 				Arguments.of("c/tags/item/storage_blocks/tin.json", List.of(TIN_BLOCK)),
 				Arguments.of("c/tags/item/storage_blocks.json", List.of(TIN_BLOCK)),
 				Arguments.of("c/tags/block/ores/tin.json", List.of(TIN_ORE)),
-				Arguments.of("c/tags/block/ores.json", List.of(TIN_ORE)),
-				Arguments.of("c/tags/block/ores_in_ground/stone.json", List.of(TIN_ORE)),
+				Arguments.of("c/tags/block/ores.json", List.of(TIN_ORE, "good-old-times:uranium_ore")),
+				Arguments.of("c/tags/block/ores_in_ground/stone.json", List.of(TIN_ORE, "good-old-times:uranium_ore")),
 				Arguments.of("c/tags/block/storage_blocks/tin.json", List.of(TIN_BLOCK)),
 				Arguments.of("c/tags/block/storage_blocks.json", List.of(TIN_BLOCK)));
 	}
