@@ -1,4 +1,7 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 loot
 33fbe3794a6b2e38977416424d6361e04b1584f8 data/good-old-times/loot_table/blocks/batbox.json
+412e3389d424c9bd749f0d54210806eb63b875f1 data/good-old-times/loot_table/blocks/hv_transformer.json
+dd6d3d9c5af468968aab00d03faa672907632eaf data/good-old-times/loot_table/blocks/lv_transformer.json
 b2838e961163602a13aa7d87e9d25e66badc1750 data/good-old-times/loot_table/blocks/mfe.json
 5772c016ddbaedd689878f0acb14ef6ecae3fa54 data/good-old-times/loot_table/blocks/mfsu.json
+2ad74f99ed08a31b2873f3090ba2ff249828cf5f data/good-old-times/loot_table/blocks/mv_transformer.json

@@ -33,5 +33,8 @@
 	"message.good-old-times.eu_storage.mode.2": "Redstone mode: signal when partly charged",
 	"message.good-old-times.eu_storage.mode.3": "Redstone mode: signal when empty",
 	"message.good-old-times.eu_storage.mode.4": "Redstone mode: no energy output while powered",
-	"message.good-old-times.eu_storage.mode.5": "Redstone mode: no energy output while powered, unless full"
+	"message.good-old-times.eu_storage.mode.5": "Redstone mode: no energy output while powered, unless full",
+	"block.good-old-times.lv_transformer": "LV-Transformer",
+	"block.good-old-times.mv_transformer": "MV-Transformer",
+	"block.good-old-times.hv_transformer": "HV-Transformer"
 }

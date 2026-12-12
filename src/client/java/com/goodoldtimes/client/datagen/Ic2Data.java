@@ -4,7 +4,9 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.TransformerBlock;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.energy.TransformerTier;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -44,6 +46,9 @@ final class Ic2Data {
 			for (StorageTier tier : StorageTier.values()) {
 				dropSelf(Ic2.storageBlock(tier));
 			}
+			for (TransformerTier tier : TransformerTier.values()) {
+				dropSelf(Ic2.transformerBlock(tier));
+			}
 		}
 
 		@Override
@@ -66,6 +71,9 @@ final class Ic2Data {
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			for (StorageTier tier : StorageTier.values()) {
 				facingMachine(generators, Ic2.storageBlock(tier), EuStorageBlock.ACTIVE);
+			}
+			for (TransformerTier tier : TransformerTier.values()) {
+				facingMachine(generators, Ic2.transformerBlock(tier), TransformerBlock.ACTIVE);
 			}
 		}
 

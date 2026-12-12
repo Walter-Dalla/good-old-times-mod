@@ -33,5 +33,8 @@
 	"message.good-old-times.eu_storage.mode.2": "Modo de redstone: sinal quando parcialmente carregado",
 	"message.good-old-times.eu_storage.mode.3": "Modo de redstone: sinal quando vazio",
 	"message.good-old-times.eu_storage.mode.4": "Modo de redstone: sem saída de energia enquanto energizado",
-	"message.good-old-times.eu_storage.mode.5": "Modo de redstone: sem saída de energia enquanto energizado, exceto se cheio"
+	"message.good-old-times.eu_storage.mode.5": "Modo de redstone: sem saída de energia enquanto energizado, exceto se cheio",
+	"block.good-old-times.lv_transformer": "Transformador de Baixa Tensão",
+	"block.good-old-times.mv_transformer": "Transformador de Média Tensão",
+	"block.good-old-times.hv_transformer": "Transformador de Alta Tensão"
 }

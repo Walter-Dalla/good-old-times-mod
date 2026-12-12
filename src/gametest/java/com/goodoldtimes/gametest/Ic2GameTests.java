@@ -7,8 +7,12 @@ import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.EuStorageMenu;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.TransformerBlock;
+import com.goodoldtimes.ic2.TransformerBlockEntity;
+import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.RedstoneMode;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.energy.TransformerTier;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -229,6 +233,96 @@ public class Ic2GameTests {
 			check(helper, storage.getItem(EuStorageBlockEntity.CHARGE_SLOT).is(Items.STICK), "upper slot emptied");
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * An unpowered LV transformer takes the MFE's 128 EU packets on its facing and passes them on
+	 * as packets of 32, up to four a tick.
+	 */
+	@GameTest
+	public void lvTransformerStepsAnMfePacketDown(GameTestHelper helper) {
+		storage(helper, A, StorageTier.MFE, Direction.EAST, 12800);
+		transformer(helper, B, TransformerTier.LV, Direction.WEST);
+		BlockPos batBox = B.east();
+		storage(helper, batBox, StorageTier.BATBOX, Direction.UP, 0);
+		int[] last = new int[1];
+		boolean[] notMultiple = new boolean[1];
+		boolean[] moreThanOnePacket = new boolean[1];
+		helper.onEachTick(() -> {
+			if (!(helper.getLevel().getBlockEntity(helper.absolutePos(batBox)) instanceof EuStorageBlockEntity receiver)) {
+				return;
+			}
+			int delta = receiver.buffer().energy() - last[0];
+			last[0] = receiver.buffer().energy();
+			notMultiple[0] |= delta % 32 != 0;
+			moreThanOnePacket[0] |= delta > 32;
+		});
+		helper.runAfterDelay(15, () -> {
+			helper.assertBlockPresent(Ic2.storageBlock(StorageTier.MFE), A);
+			helper.assertBlockPresent(Ic2.transformerBlock(TransformerTier.LV), B);
+			helper.assertBlockPresent(Ic2.storageBlock(StorageTier.BATBOX), batBox);
+			check(helper, energy(helper, batBox) > 0, "the BatBox received nothing");
+			check(helper, !notMultiple[0], "the BatBox grew by a step that is not a multiple of 32");
+			check(helper, moreThanOnePacket[0], "the BatBox never received more than one packet in a tick");
+			helper.succeed();
+		});
+	}
+
+	/** A powered LV transformer gathers the BatBox's 32 EU packets and sends 128 EU packets out of its facing. */
+	@GameTest
+	public void poweredLvTransformerStepsUp(GameTestHelper helper) {
+		storage(helper, A, StorageTier.BATBOX, Direction.EAST, 3200);
+		transformer(helper, B, TransformerTier.LV, Direction.EAST);
+		helper.setBlock(B.north(), Blocks.REDSTONE_BLOCK);
+		BlockPos mfe = B.east();
+		storage(helper, mfe, StorageTier.MFE, Direction.UP, 0);
+		helper.runAfterDelay(15, () -> {
+			helper.assertBlockProperty(B, TransformerBlock.ACTIVE, true);
+			int received = energy(helper, mfe);
+			check(helper, received > 0, "the MFE received nothing");
+			check(helper, received % 128 == 0, "the MFE holds " + received + ", not a multiple of 128");
+			helper.succeed();
+		});
+	}
+
+	/** An MFSU packet (512) is above what an LV transformer takes stepping down (128): it is gone. */
+	@GameTest
+	public void mfsuBlowsUpTheLvTransformer(GameTestHelper helper) {
+		storage(helper, A, StorageTier.MFSU, Direction.EAST, 5120);
+		transformer(helper, B, TransformerTier.LV, Direction.WEST);
+		helper.runAfterDelay(TICKS, () -> {
+			helper.assertBlockPresent(Blocks.AIR, B);
+			helper.succeed();
+		});
+	}
+
+	/** The HV transformer stepping down takes a packet of any size. */
+	@GameTest
+	public void hvTransformerSteppingDownTakesAnyPacket(GameTestHelper helper) {
+		TransformerBlockEntity hv = transformer(helper, A, TransformerTier.HV, Direction.UP);
+		int rest = hv.inject(EuSide.UP, 4096);
+		helper.assertBlockPresent(Ic2.transformerBlock(TransformerTier.HV), A);
+		check(helper, rest == 0 && hv.buffer().energy() == 4096, "took " + hv.buffer().energy() + ", returned " + rest);
+		helper.succeed();
+	}
+
+	/** A redstone torch beside a transformer is enough to switch it to stepping up. */
+	@GameTest
+	public void torchBesideATransformerSwitchesIt(GameTestHelper helper) {
+		transformer(helper, A, TransformerTier.LV, Direction.UP);
+		helper.setBlock(A.north().below(), Blocks.STONE);
+		helper.setBlock(A.north(), Blocks.REDSTONE_TORCH);
+		helper.runAfterDelay(5, () -> {
+			helper.assertBlockProperty(A, TransformerBlock.ACTIVE, true);
+			check(helper, helper.getBlockEntity(A, TransformerBlockEntity.class).buffer().steppingUp(), "not stepping up");
+			helper.succeed();
+		});
+	}
+
+	/** Places a transformer of {@code tier} facing {@code facing}. */
+	private static TransformerBlockEntity transformer(GameTestHelper helper, BlockPos pos, TransformerTier tier, Direction facing) {
+		helper.setBlock(pos, Ic2.transformerBlock(tier).defaultBlockState().setValue(TransformerBlock.FACING, facing));
+		return helper.getBlockEntity(pos, TransformerBlockEntity.class);
 	}
 
 	private static int countOf(Container container, Item item) {

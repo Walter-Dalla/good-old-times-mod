@@ -1,13 +1,25 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 models
 11d2f20f858d965956bd977530f27d06f0b27c2d assets/good-old-times/blockstates/batbox.json
+9e846ade17df37b4330a2eb7ac5963644ae59f5f assets/good-old-times/blockstates/hv_transformer.json
+b6569b57bcb9253487b026369591db49ec9b9807 assets/good-old-times/blockstates/lv_transformer.json
 813bcf13907422fbedf87b3e88d4b002022543fd assets/good-old-times/blockstates/mfe.json
 46ad737ce772a964154bece482089be1944e7f6b assets/good-old-times/blockstates/mfsu.json
+7aa6ed2ad3336187d9d589d962cbce9d72f9a6b4 assets/good-old-times/blockstates/mv_transformer.json
 009630d4e0cbbe13df52dfc54c5890402f98fb3f assets/good-old-times/items/batbox.json
+83a000f083edc6d5ef1c0d8c08a406fa963389c4 assets/good-old-times/items/hv_transformer.json
+4ae31ccef9aefbb8c4a890b3b96001ff442a62f4 assets/good-old-times/items/lv_transformer.json
 05ff71a87840023fed3a26e56515066b9a16898a assets/good-old-times/items/mfe.json
 9ad68d0d8c3ad0f05c94599d2c58b49557256090 assets/good-old-times/items/mfsu.json
+f9d8028f8fb6218344ebfb557f351f90894360e8 assets/good-old-times/items/mv_transformer.json
 763ee3dbc8f59ab9d00dd0bb1ae0a99c8d3dd220 assets/good-old-times/models/block/batbox.json
 3d6801c6a37fbd0b01db04fe7dbb857feeb4e1e4 assets/good-old-times/models/block/batbox_active.json
+10f0b9eed3b91b6b92891627d6327b90cd4fe69e assets/good-old-times/models/block/hv_transformer.json
+86b33d62413bfe534b4d8212fc96d858b4b4ed40 assets/good-old-times/models/block/hv_transformer_active.json
+f7f9a20d575b7fa1f3b8325cd1541f0ffbd1bd6f assets/good-old-times/models/block/lv_transformer.json
+072a8e4fe4c63bfd2d997b4905d57a36e27031da assets/good-old-times/models/block/lv_transformer_active.json
 817222634f0ca11cb8a744f2d8e1e1e3c9221d10 assets/good-old-times/models/block/mfe.json
 962ab04bf0983e4cf77331a41c97186469ed1317 assets/good-old-times/models/block/mfe_active.json
 0ec3654ccb0c9fe7dde9dfa20693964a0161efe2 assets/good-old-times/models/block/mfsu.json
 43349e2701b2f9deedbb907c1362ec8d0169ddf1 assets/good-old-times/models/block/mfsu_active.json
+2e44fa1f3dc311a9f93a8a42c5cfee7350353228 assets/good-old-times/models/block/mv_transformer.json
+b540e8408c3d433a2cd7f66b72d75843100a1df0 assets/good-old-times/models/block/mv_transformer_active.json

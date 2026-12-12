@@ -9,6 +9,9 @@
     "good-old-times:crystal_chest",
     "good-old-times:batbox",
     "good-old-times:mfe",
-    "good-old-times:mfsu"
+    "good-old-times:mfsu",
+    "good-old-times:lv_transformer",
+    "good-old-times:mv_transformer",
+    "good-old-times:hv_transformer"
   ]
 }

@@ -69,3 +69,10 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:mfsu` | item | `ic2` | ic2-energy |
 | `good-old-times:eu_storage` | entidade de bloco | `ic2` | ic2-energy |
 | `good-old-times:eu_storage` | menu | `ic2` | ic2-energy |
+| `good-old-times:lv_transformer` | bloco | `ic2` | ic2-energy |
+| `good-old-times:lv_transformer` | item | `ic2` | ic2-energy |
+| `good-old-times:mv_transformer` | bloco | `ic2` | ic2-energy |
+| `good-old-times:mv_transformer` | item | `ic2` | ic2-energy |
+| `good-old-times:hv_transformer` | bloco | `ic2` | ic2-energy |
+| `good-old-times:hv_transformer` | item | `ic2` | ic2-energy |
+| `good-old-times:eu_transformer` | entidade de bloco | `ic2` | ic2-energy |
