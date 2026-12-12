@@ -1,5 +1,5 @@
 """Textures of IndustrialCraft 2's world resources: the rubber tree (wood, holes,
-leaves, sapling) and the sticky resin.
+leaves, sapling), the sticky resin and its sheet, rubber and the treetap.
 
 Original art drawn here; the file names are the 1.2.5 ids, which the models of
 Ic2ResourcesData reference.
@@ -161,6 +161,57 @@ def sticky_resin():
     return c
 
 
+def resin_sheet():
+    """The top of the sheet: a smear of amber resin, glossy streaks, darker pools."""
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            c.set(x, y, shade(RESIN, grain(x, y, 50) * 10 - 12))
+    for x, y in ((2, 3), (3, 3), (4, 4), (9, 2), (10, 2), (12, 9), (13, 9), (5, 11), (6, 11), (7, 12)):
+        c.set(x, y, (250, 220, 140))
+    for x, y in ((7, 6), (8, 6), (7, 7), (8, 7), (2, 13), (13, 4), (11, 13), (12, 13)):
+        c.set(x, y, shade(RESIN, -58))
+    return c
+
+
+def rubber():
+    """A dark grey ball of rubber with a dull highlight."""
+    c = Canvas()
+    body = (54, 54, 58)
+    for y in range(4, 13):
+        half = (4, 5, 6, 6, 6, 6, 6, 5, 4)[y - 4]
+        for x in range(8 - half, 8 + half):
+            c.set(x, y, shade(body, grain(x, y, 51) * 5 - max(0, y - 8) * 5))
+    c.hline(6, 8, 5, (104, 104, 110))
+    c.set(5, 6, (92, 92, 98))
+    c.outline((22, 22, 26))
+    return c
+
+
+def treetap():
+    """A wooden spout held like a tool: a short plank handle and a tapered spout with a drop."""
+    c = Canvas()
+    wood = (164, 124, 74)
+    dark = (102, 74, 40)
+    # handle, diagonal from the lower left
+    for i in range(6):
+        c.set(2 + i, 13 - i, wood)
+        c.set(3 + i, 13 - i, shade(wood, -20))
+    # body of the tap
+    for y in range(4, 9):
+        c.hline(7, 12, y, shade(wood, grain(7, y, 52) * 6))
+    c.hline(7, 12, 4, shade(wood, 26))
+    c.hline(7, 12, 8, dark)
+    # spout, pointing right
+    c.hline(12, 14, 6, shade(wood, 10))
+    c.hline(12, 14, 7, dark)
+    # a drop of resin under the spout
+    c.set(14, 9, RESIN)
+    c.set(14, 10, shade(RESIN, -30))
+    c.outline((58, 40, 20))
+    return c
+
+
 TEXTURES = {
     "block/rubber_wood.png": rubber_wood,
     "block/rubber_wood_top.png": rubber_wood_top,
@@ -169,4 +220,7 @@ TEXTURES = {
     "block/rubber_leaves.png": rubber_leaves,
     "block/rubber_sapling.png": rubber_sapling,
     "item/sticky_resin.png": sticky_resin,
+    "block/resin_sheet.png": resin_sheet,
+    "item/rubber.png": rubber,
+    "item/treetap.png": treetap,
 }

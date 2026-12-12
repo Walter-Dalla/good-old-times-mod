@@ -171,6 +171,9 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:rubber_sapling` | bloco | `ic2` | ic2-machines |
 | `good-old-times:rubber_sapling` | item | `ic2` | ic2-machines |
 | `good-old-times:sticky_resin` | item | `ic2` | ic2-machines |
+| `good-old-times:treetap` | item | `ic2` | ic2-machines |
+| `good-old-times:rubber` | item | `ic2` | ic2-machines |
+| `good-old-times:resin_sheet` | bloco | `ic2` | ic2-machines |
 
 ### IC2: máquinas
 

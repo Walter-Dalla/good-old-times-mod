@@ -1,4 +1,5 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 resource loot
+91b8676a7fd20b212449f3c8efd3fd7f118ad4d4 data/good-old-times/loot_table/blocks/resin_sheet.json
 361452e4857e37e28e0490ecec756ca64a901961 data/good-old-times/loot_table/blocks/rubber_leaves.json
 2c8e4097c95df83429a3f80c24f48dbe1bd623ec data/good-old-times/loot_table/blocks/rubber_sapling.json
 9d457e33cf69970459c071305ce2ee3ab5fd4cfc data/good-old-times/loot_table/blocks/rubber_wood.json

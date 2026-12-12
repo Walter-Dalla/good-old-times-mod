@@ -108,6 +108,9 @@
 	"block.good-old-times.rubber_leaves": "Rubber Tree Leaves",
 	"block.good-old-times.rubber_sapling": "Rubber Tree Sapling",
 	"item.good-old-times.sticky_resin": "Sticky Resin",
+	"item.good-old-times.treetap": "Treetap",
+	"item.good-old-times.rubber": "Rubber",
+	"block.good-old-times.resin_sheet": "Sticky Resin Sheet",
 	"death.attack.electricity": "%1$s got too close to a live cable",
 	"death.attack.electricity.player": "%1$s got too close to a live cable while fighting %2$s"
 }

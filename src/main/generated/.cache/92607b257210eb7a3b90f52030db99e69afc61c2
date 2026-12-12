@@ -1,15 +1,21 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 resource models
+5b6874f811022f2ed6a434ca615571813de2f7d7 assets/good-old-times/blockstates/resin_sheet.json
 d77fe6bd188b3f79043f9b623f5329ad21efa1cc assets/good-old-times/blockstates/rubber_leaves.json
 14dedb1d9733be10f4afe99d6b85fb852d5ad02e assets/good-old-times/blockstates/rubber_sapling.json
 44d134fb30304043da69c4fbcdf913ac532ad771 assets/good-old-times/blockstates/rubber_wood.json
+b0910942e90cdc7f696e18e8db530eb2ad12aa32 assets/good-old-times/items/rubber.json
 58055fd9c3867c98538ef4a6aa2035d39c5de0cd assets/good-old-times/items/rubber_leaves.json
 2dbcd8bfe3d547c6c1d51f574925689b1dd61eeb assets/good-old-times/items/rubber_sapling.json
 194591335ed398e8870cb5f6d39dde7db1ed5735 assets/good-old-times/items/rubber_wood.json
 2fe84872e94366de75fa8bb20aeede3f4586a426 assets/good-old-times/items/sticky_resin.json
+ec28ce8dc48ff549c467669e9c8f54a290cfc8fc assets/good-old-times/items/treetap.json
+3230affd18c62f494ff394de6743f076d9ade368 assets/good-old-times/models/block/resin_sheet.json
 f9059aed8ce7d82c6f43b2781d9ef41315947af3 assets/good-old-times/models/block/rubber_leaves.json
 f17c9f88c498aeee8280aca4efc8fb8ebda0a371 assets/good-old-times/models/block/rubber_sapling.json
 87ec528a3dea02113612f24286e670946c9d134c assets/good-old-times/models/block/rubber_wood.json
 4713b56580432c6928fc345f3188d4185079f280 assets/good-old-times/models/block/rubber_wood_dry.json
 030d405d3d79128db899371023332c11c535dd28 assets/good-old-times/models/block/rubber_wood_wet.json
+f45b5da624422e7589fdefb380963d6e72ad844b assets/good-old-times/models/item/rubber.json
 e897a59f91171bbc29d906e51846b495ed44a9c3 assets/good-old-times/models/item/rubber_sapling.json
 3b6233336a8ec9d6967050194452002b43facc27 assets/good-old-times/models/item/sticky_resin.json
+13f031aedf4424403c7410cd680235045610135c assets/good-old-times/models/item/treetap.json

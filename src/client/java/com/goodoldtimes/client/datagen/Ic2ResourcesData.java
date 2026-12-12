@@ -1,5 +1,6 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -20,6 +21,7 @@ import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
+import net.minecraft.client.data.models.model.ModelTemplate;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
@@ -43,6 +45,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
@@ -57,6 +60,8 @@ final class Ic2ResourcesData {
 	static final int WOOD_RESIN_CHANCE = 6;
 	/** Rubber leaves drop a sapling on one chance in this many. */
 	static final int LEAVES_SAPLING_CHANCE = 35;
+	/** A broken resin sheet gives its resin back with this chance. */
+	static final float SHEET_RESIN_CHANCE = 0.8F;
 	/** {@code minecraft:logs_that_burn}, block side: the game has a constant only for the item side. */
 	private static final TagKey<Block> LOGS_THAT_BURN = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("logs_that_burn"));
 
@@ -86,7 +91,9 @@ final class Ic2ResourcesData {
 
 	/**
 	 * 1.2.5's two recipes of the rubber wood: the furnace turns it into one jungle log (no
-	 * experience, the furnace's 200 ticks) and the crafting grid into three jungle planks.
+	 * experience, the furnace's 200 ticks) and the crafting grid into three jungle planks. The
+	 * furnace also turns sticky resin into rubber (furnace only, no experience), and any planks make
+	 * the treetap.
 	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -107,6 +114,15 @@ final class Ic2ResourcesData {
 							.requires(Ic2Resources.RUBBER_WOOD_ITEM)
 							.unlockedBy("has_rubber_wood", has(Ic2Resources.RUBBER_WOOD_ITEM))
 							.save(output, key("jungle_planks_from_rubber_wood"));
+					SimpleCookingRecipeBuilder.smelting(Ingredient.of(Ic2Resources.STICKY_RESIN), RecipeCategory.MISC,
+									CookingBookCategory.MISC, Ic2Resources.RUBBER, 0.0F, 200)
+							.unlockedBy("has_sticky_resin", has(Ic2Resources.STICKY_RESIN))
+							.save(output, key("rubber_from_smelting_sticky_resin"));
+					shaped(RecipeCategory.TOOLS, Ic2Resources.TREETAP)
+							.pattern(" P ").pattern("PPP").pattern("P  ")
+							.define('P', ItemTags.PLANKS)
+							.unlockedBy("has_planks", has(ItemTags.PLANKS))
+							.save(output, key("treetap"));
 				}
 			};
 		}
@@ -124,7 +140,7 @@ final class Ic2ResourcesData {
 	/**
 	 * The rubber wood drops itself, plus a sticky resin on one chance in six when it grew with its
 	 * tree; the leaves drop themselves to shears, else a sapling on one chance in 35; the sapling
-	 * drops itself.
+	 * drops itself; the resin sheet gives its resin back on four chances in five.
 	 */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -144,6 +160,10 @@ final class Ic2ResourcesData {
 					applyExplosionCondition(Ic2Resources.RUBBER_LEAVES, LootItem.lootTableItem(Ic2Resources.RUBBER_SAPLING))
 							.when(LootItemRandomChanceCondition.randomChance(1.0F / LEAVES_SAPLING_CHANCE))));
 			dropSelf(Ic2Resources.RUBBER_SAPLING);
+			add(Ic2Resources.RESIN_SHEET, LootTable.lootTable().withPool(applyExplosionCondition(Ic2Resources.RESIN_SHEET, LootPool.lootPool()
+					.setRolls(ContextIntProviders.exactly(1))
+					.add(LootItem.lootTableItem(Ic2Resources.STICKY_RESIN)
+							.when(LootItemRandomChanceCondition.randomChance(SHEET_RESIN_CHANCE))))));
 		}
 
 		@Override
@@ -155,9 +175,14 @@ final class Ic2ResourcesData {
 	/**
 	 * The rubber wood has one model per look: the plain log (rings on top and bottom, bark around)
 	 * and the log with a wet or a dry hole on its north face, turned to {@code facing}. The leaves
-	 * are the game's leaves model, the sapling a cross.
+	 * are the game's leaves model, the sapling a cross. The resin sheet is the game's two-pixel snow
+	 * layer with its own texture. The treetap is held like a tool.
 	 */
 	static final class Models extends FabricModelProvider {
+		/** The game's two-pixel layer, {@code minecraft:block/snow_height2}, retextured. */
+		private static final ModelTemplate RESIN_SHEET = new ModelTemplate(Optional.of(Identifier.withDefaultNamespace("block/snow_height2")),
+				Optional.empty(), TextureSlot.TEXTURE, TextureSlot.PARTICLE);
+
 		Models(FabricPackOutput output) {
 			super(output);
 		}
@@ -167,11 +192,18 @@ final class Ic2ResourcesData {
 			rubberWood(generators);
 			generators.createTrivialBlock(Ic2Resources.RUBBER_LEAVES, TexturedModel.LEAVES);
 			generators.createCrossBlockWithDefaultItem(Ic2Resources.RUBBER_SAPLING, BlockModelGenerators.PlantType.NOT_TINTED);
+			Identifier sheet = RESIN_SHEET.create(Ic2Resources.RESIN_SHEET,
+					new TextureMapping().put(TextureSlot.TEXTURE, TextureMapping.getBlockTexture(Ic2Resources.RESIN_SHEET))
+							.put(TextureSlot.PARTICLE, TextureMapping.getBlockTexture(Ic2Resources.RESIN_SHEET)),
+					generators.modelOutput);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(Ic2Resources.RESIN_SHEET, BlockModelGenerators.plainVariant(sheet)));
 		}
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
+			generators.generateFlatItem(Ic2Resources.TREETAP, ModelTemplates.FLAT_HANDHELD_ITEM);
 			generators.generateFlatItem(Ic2Resources.STICKY_RESIN, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Resources.RUBBER, ModelTemplates.FLAT_ITEM);
 		}
 
 		private static void rubberWood(BlockModelGenerators generators) {

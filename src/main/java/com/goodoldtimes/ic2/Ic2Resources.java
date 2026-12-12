@@ -28,7 +28,8 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntPr
 import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 
 /**
- * Registration of the IndustrialCraft 2 world resources: the rubber tree (wood, leaves, sapling).
+ * Registration of the IndustrialCraft 2 world resources: the rubber tree (wood, leaves, sapling),
+ * the treetap, the sticky resin and its sheet, and rubber.
  * The ids are the 1.2.5 names; the creative tab lists the items in field order. Called from
  * {@link Ic2#register()}.
  */
@@ -80,8 +81,25 @@ public final class Ic2Resources {
 					new ResolvableInt.Constant(SAPLING_BURN_TICKS),
 					ResolvableFloat.fromKey(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER))));
 
-	/** Sticky resin, from the rubber tree's holes. */
-	public static final Item STICKY_RESIN = CoreItems.register("sticky_resin", Item::new, new Item.Properties());
+	/**
+	 * The sheet the sticky resin lays: hardness 1.6, resistance 0.3 (1.2.5 set 0.5 after the
+	 * hardness, stored x 3 and read / 5), sand sound, no tool; a piston breaks it. No item of its own.
+	 */
+	public static final ResinSheetBlock RESIN_SHEET = CoreBlocks.register("resin_sheet", ResinSheetBlock::new,
+			BlockBehaviour.Properties.of()
+					.strength(1.6F, 0.3F)
+					.sound(BlockSoundSets.SAND)
+					.noCollision()
+					.noOcclusion()
+					.pushReaction(PushReaction.POPPED),
+			CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+
+	/** The treetap: 16 uses, so a stack of one. */
+	public static final TreetapItem TREETAP = CoreItems.register("treetap", TreetapItem::new, new Item.Properties().durability(TreetapItem.USES));
+	/** Sticky resin, from the rubber tree's holes; lays a {@link #RESIN_SHEET}. */
+	public static final ResinItem STICKY_RESIN = CoreItems.register("sticky_resin", ResinItem::new, new Item.Properties());
+	/** Rubber, smelted from sticky resin. */
+	public static final Item RUBBER = CoreItems.register("rubber", Item::new, new Item.Properties());
 
 	private Ic2Resources() {
 	}
@@ -90,6 +108,6 @@ public final class Ic2Resources {
 		// Fire: the game's values for its logs and its leaves.
 		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_WOOD, 5, 5);
 		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_LEAVES, 30, 60);
-		CoreCreativeTab.add(RUBBER_WOOD_ITEM, RUBBER_LEAVES_ITEM, RUBBER_SAPLING_ITEM, STICKY_RESIN);
+		CoreCreativeTab.add(RUBBER_WOOD_ITEM, RUBBER_LEAVES_ITEM, RUBBER_SAPLING_ITEM, TREETAP, STICKY_RESIN, RUBBER);
 	}
 }

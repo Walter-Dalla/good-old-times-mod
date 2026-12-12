@@ -8,14 +8,13 @@ Decisões do dono do projeto: **uma só seringueira para o mod inteiro, esta** (
 
 ## Seringueira
 
-Na aba criativa, nesta ordem, depois dos cabos: madeira, folhas, muda, resina pegajosa.
+Na aba criativa, nesta ordem, depois dos cabos: madeira, folhas, muda.
 
 | Id | Tipo | Nome |
 |---|---|---|
 | `good-old-times:rubber_wood` | bloco + item | Rubber Wood (Madeira de Seringueira) |
 | `good-old-times:rubber_leaves` | bloco + item | Rubber Tree Leaves (Folhas de Seringueira) |
 | `good-old-times:rubber_sapling` | bloco + item | Rubber Tree Sapling (Muda de Seringueira) |
-| `good-old-times:sticky_resin` | item | Sticky Resin (Resina Pegajosa) |
 
 ### Madeira
 
@@ -58,3 +57,40 @@ Na aba criativa, nesta ordem, depois dos cabos: madeira, folhas, muda, resina pe
 |---|---|---|---|
 | `jungle_log_from_smelting_rubber_wood` | fornalha, 200 ticks, sem experiência | madeira de seringueira | 1 tronco de selva |
 | `jungle_planks_from_rubber_wood` | bancada, sem forma | madeira de seringueira | 3 tábuas de selva |
+
+## Torneira, resina e borracha
+
+Na aba criativa, depois da muda: torneira, resina pegajosa, borracha.
+
+| Id | Tipo | Nome |
+|---|---|---|
+| `good-old-times:treetap` | item | Treetap (Torneira de Seiva) |
+| `good-old-times:sticky_resin` | item | Sticky Resin (Resina Pegajosa) |
+| `good-old-times:rubber` | item | Rubber (Borracha) |
+| `good-old-times:resin_sheet` | bloco, sem item | Sticky Resin Sheet (Camada de Resina Pegajosa) |
+
+### Torneira
+
+- 16 usos, pilha de um (`TreetapItem`).
+- **Usada no lado do furo de uma madeira de seringueira:**
+  - furo `wet`: vira `dry`; saem de uma a três resinas pegajosas do meio do bloco, um pouco para fora do lado do furo, que o jogador só pega depois de 10 ticks; a olhada do furo vazio é agendada (100 ticks);
+  - furo `dry`: uma chance em cinco de o furo fechar para sempre (o bloco vira `natural`) e, sorteada à parte, uma chance em cinco de sair uma resina.
+- **Qualquer uso numa madeira de seringueira gasta um uso da torneira**, até num lado sem furo ou num bloco sem furo. Em qualquer outro bloco, nada acontece e a torneira não gasta.
+- Sem som: a 1.2.5 tocava um som próprio, que não foi recriado.
+- O uso no barril (de fermentação) é das culturas do IndustrialCraft 2, numa execução futura.
+
+### Resina pegajosa e a camada
+
+- **Usada no topo de um bloco** com ar em cima e topo cheio e sólido, a resina vira uma **camada de resina** (`resin_sheet`) no ar de cima e uma resina é gasta. Em outra face, nada.
+- **A camada** (`ResinSheetBlock`): 2 pixels de altura, sem colisão, dureza 1,6, resistência 0,3 (a 1.2.5 dava 0,5 depois da dureza; guardado x 3 e lido / 5), som de areia, nenhuma ferramenta, quebrada pelo pistão. Não tem item próprio.
+- **Quebra quando o apoio sai** e então, como quando é quebrada, devolve a resina com chance de quatro em cinco (0,8).
+- **Gruda:** a cada tique em que uma entidade está dentro dela, a entidade fica com 60 % da velocidade horizontal, 85 % da vertical e 75 % da distância de queda.
+
+### Borracha e receitas
+
+| Receita | Tipo | Entrada | Resultado |
+|---|---|---|---|
+| `rubber_from_smelting_sticky_resin` | fornalha, 200 ticks, sem experiência; não há alto-forno | resina pegajosa | 1 borracha |
+| `treetap` | bancada, ` P ` / `PPP` / `P  ` | tábuas de qualquer madeira (`#minecraft:planks`) | 1 torneira |
+
+Não há etiqueta comum de borracha: o Fabric não tem constante `c:rubbers`, e o plano só a pede se houver. As receitas que usam a borracha e a resina (cabos isolados, tochas, pistão grudento...) são da onda das receitas.

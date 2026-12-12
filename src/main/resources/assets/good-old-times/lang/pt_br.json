@@ -108,6 +108,9 @@
 	"block.good-old-times.rubber_leaves": "Folhas de Seringueira",
 	"block.good-old-times.rubber_sapling": "Muda de Seringueira",
 	"item.good-old-times.sticky_resin": "Resina Pegajosa",
+	"item.good-old-times.treetap": "Torneira de Seiva",
+	"item.good-old-times.rubber": "Borracha",
+	"block.good-old-times.resin_sheet": "Camada de Resina Pegajosa",
 	"death.attack.electricity": "%1$s chegou perto demais de um cabo energizado",
 	"death.attack.electricity.player": "%1$s chegou perto demais de um cabo energizado enquanto lutava contra %2$s"
 }
