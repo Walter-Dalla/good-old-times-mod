@@ -96,6 +96,10 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	private boolean overflowed;
 	/** The first server tick ran (placed or loaded alike; not saved). */
 	private boolean started;
+	/** Loaded from a save, not placed: the iron pipe keeps its face. */
+	private boolean loaded;
+	/** Iron: the redstone signal last seen (read from the world on the first tick, not saved). */
+	private boolean lastPower;
 
 	public ItemPipeBlockEntity(BlockPos pos, BlockState state) {
 		super(BuildCraftTransport.ITEM_PIPE, pos, state);
@@ -184,12 +188,31 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 
 	/**
 	 * The pipe's first server tick, placed or loaded: the wooden pipe checks its source (keeping
-	 * one still valid).
+	 * one still valid); the iron pipe, just placed, picks its exit, and reads the signal so that
+	 * loading never turns it.
 	 */
 	private void firstTick() {
 		if (kind().material() == PipeMaterial.WOOD) {
 			setTarget(PipeTarget.woodKeep(target(), this::woodSource));
+		} else if (kind().material() == PipeMaterial.IRON) {
+			if (!loaded) {
+				setTarget(PipeTarget.ironPlaced(this::ironExit));
+			}
+			lastPower = powered();
 		}
+	}
+
+	/** Whether the iron pipe may send to {@code side}: a working connection that is not a wooden pipe. */
+	private boolean ironExit(MjSide side) {
+		if (level == null) {
+			return false;
+		}
+		Direction face = direction(side);
+		if (level.getBlockState(worldPosition.relative(face)).getBlock() instanceof GenericPipeBlock pipe
+				&& pipe.kind().material() == PipeMaterial.WOOD) {
+			return false;
+		}
+		return GenericPipeBlock.connects(level, worldPosition, kind(), face);
 	}
 
 	/** The work of the kinds with an MJ store, run by the store's tick. */
@@ -258,14 +281,25 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 		if (kind().material() == PipeMaterial.WOOD) {
 			setTarget(PipeTarget.woodKeep(target(), this::woodSource));
+		} else if (kind().material() == PipeMaterial.IRON && started) {
+			// Every change of the signal, on and off alike, turns the iron pipe.
+			boolean power = powered();
+			if (power != lastPower) {
+				lastPower = power;
+				setTarget(PipeTarget.ironNext(target(), this::ironExit));
+			}
 		}
 	}
 
-	/** The wrench turns the wooden pipe to its next source. */
+	/** The wrench turns the wooden pipe to its next source and the iron pipe to its next exit. */
 	@Override
 	public boolean wrenched() {
 		if (kind().material() == PipeMaterial.WOOD) {
 			setTarget(PipeTarget.woodNext(target(), this::woodSource));
+			return true;
+		}
+		if (kind().material() == PipeMaterial.IRON) {
+			setTarget(PipeTarget.ironNext(target(), this::ironExit));
 			return true;
 		}
 		return false;
@@ -381,6 +415,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
+		loaded = true;
 		ItemPipeRule<ItemStack> loaded = new ItemPipeRule<>(kind().material(), STACKS);
 		List<TravelingItem<ItemStack>> read = new ArrayList<>();
 		for (ValueInput entry : input.childrenListOrEmpty(ITEMS_TAG)) {
@@ -459,8 +494,11 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 	}
 
-	/** Whether the pipe lets items out by {@code face}: a working connection. */
-	protected boolean exitOpen(Direction face) {
+	/** Whether the pipe lets items out by {@code face}: a working connection; for iron, only its target. */
+	private boolean exitOpen(Direction face) {
+		if (kind().material() == PipeMaterial.IRON && target().side() != side(face)) {
+			return false;
+		}
 		return level != null && GenericPipeBlock.connects(level, worldPosition, kind(), face);
 	}
 

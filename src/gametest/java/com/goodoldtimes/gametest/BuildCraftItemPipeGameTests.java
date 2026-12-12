@@ -170,6 +170,91 @@ public class BuildCraftItemPipeGameTests {
 		});
 	}
 
+	/**
+	 * An iron pipe fed from a chest to the west, with chests north and south: placed, it points
+	 * north and every item goes there; after a wrench click it points south and the next batch goes
+	 * there.
+	 */
+	@GameTest(maxTicks = 400)
+	public void ironPipeSendsEverythingToItsExit(GameTestHelper helper) {
+		BlockPos iron = new BlockPos(3, 2, 3);
+		helper.setBlock(iron.west(), Blocks.CHEST);
+		helper.setBlock(iron.north(), Blocks.CHEST);
+		helper.setBlock(iron.south(), Blocks.CHEST);
+		helper.setBlock(iron, BuildCraftTransport.block(PipeKind.IRON_TRANSPORT_PIPE));
+		helper.runAfterDelay(1, () -> {
+			check(helper, target(helper, iron) == GenericPipeBlock.Target.NORTH, "placed, it points " + target(helper, iron));
+			insert(helper, iron, Direction.WEST, new ItemStack(Items.IRON_INGOT, 5));
+			insert(helper, iron, Direction.WEST, new ItemStack(Items.GOLD_INGOT, 5));
+		});
+		helper.runAfterDelay(150, () -> {
+			check(helper, chest(helper, iron.north()).countItem(Items.IRON_INGOT) == 5
+					&& chest(helper, iron.north()).countItem(Items.GOLD_INGOT) == 5, "the north chest misses the first batch");
+			check(helper, chest(helper, iron.south()).isEmpty(), "the south chest got items");
+			Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftItems.WRENCH));
+			helper.useBlock(iron, player);
+			check(helper, target(helper, iron) == GenericPipeBlock.Target.SOUTH, "wrenched, it points " + target(helper, iron));
+			insert(helper, iron, Direction.WEST, new ItemStack(Items.COPPER_INGOT, 5));
+		});
+		helper.runAfterDelay(300, () -> {
+			check(helper, chest(helper, iron.south()).countItem(Items.COPPER_INGOT) == 5, "the south chest misses the second batch");
+			check(helper, chest(helper, iron.north()).countItem(Items.COPPER_INGOT) == 0, "the second batch went north");
+			helper.succeed();
+		});
+	}
+
+	/** An iron pipe with chests north, south and east points north; a redstone signal on turns it south, off again turns it east. */
+	@GameTest
+	public void redstoneTurnsTheIronPipe(GameTestHelper helper) {
+		BlockPos iron = new BlockPos(3, 2, 3);
+		helper.setBlock(iron.north(), Blocks.CHEST);
+		helper.setBlock(iron.south(), Blocks.CHEST);
+		helper.setBlock(iron.east(), Blocks.CHEST);
+		helper.setBlock(iron, BuildCraftTransport.block(PipeKind.IRON_TRANSPORT_PIPE));
+		helper.runAfterDelay(2, () -> {
+			check(helper, target(helper, iron) == GenericPipeBlock.Target.NORTH, "placed, it points " + target(helper, iron));
+			helper.setBlock(iron.below(), Blocks.REDSTONE_BLOCK);
+			check(helper, target(helper, iron) == GenericPipeBlock.Target.SOUTH, "signal on, it points " + target(helper, iron));
+			helper.setBlock(iron.below(), Blocks.AIR);
+			check(helper, target(helper, iron) == GenericPipeBlock.Target.EAST, "signal off, it points " + target(helper, iron));
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * Two lines of a chest, a golden pipe, a cobblestone pipe and a chest; one golden pipe has a
+	 * redstone block under it. An item put in each golden pipe at the same tick reaches the end of
+	 * the powered line first.
+	 */
+	@GameTest(maxTicks = 400)
+	public void goldenPipeSpeedsUpWithRedstone(GameTestHelper helper) {
+		BlockPos powered = new BlockPos(2, 2, 1);
+		BlockPos plain = new BlockPos(2, 2, 5);
+		for (BlockPos gold : new BlockPos[] {powered, plain}) {
+			helper.setBlock(gold.west(), Blocks.CHEST);
+			helper.setBlock(gold, BuildCraftTransport.block(PipeKind.GOLDEN_TRANSPORT_PIPE));
+			helper.setBlock(gold.east(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+			helper.setBlock(gold.east(2), Blocks.CHEST);
+		}
+		helper.setBlock(powered.below(), Blocks.REDSTONE_BLOCK);
+		long[] arrived = {-1, -1};
+		helper.runAfterDelay(1, () -> {
+			insert(helper, powered, Direction.WEST, new ItemStack(Items.EMERALD));
+			insert(helper, plain, Direction.WEST, new ItemStack(Items.EMERALD));
+		});
+		helper.succeedWhen(() -> {
+			BlockPos[] ends = {powered.east(2), plain.east(2)};
+			for (int i = 0; i < ends.length; i++) {
+				if (arrived[i] < 0 && chest(helper, ends[i]).countItem(Items.EMERALD) > 0) {
+					arrived[i] = helper.getTick();
+				}
+			}
+			check(helper, arrived[0] >= 0 && arrived[1] >= 0, "not both arrived");
+			check(helper, arrived[0] < arrived[1], "powered line took " + arrived[0] + " ticks, plain " + arrived[1]);
+		});
+	}
+
 	static GenericPipeBlock.Target target(GameTestHelper helper, BlockPos pos) {
 		return helper.getBlockState(pos).getValue(GenericPipeBlock.TARGET);
 	}
