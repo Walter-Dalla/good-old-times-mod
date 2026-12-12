@@ -78,6 +78,7 @@ Coluna "Conferido": **jar** = verificado com `scripts/mc-api.sh` contra os jars 
 | `OreConfiguration` + `ConfiguredFeature` | `new OreFeature(RuleTest, BlockState, tamanho)` em `Registries.FEATURE` | ≤ 26.4 | jar (ausência) |
 | `AddFeaturesBiomeModifier` (ou `BiomeModifications` em código) | `BiomeModifiers.addFeatures(biomas, placedFeatures, step)` no datagen | ≤ 26.4 | jar |
 | `EventFactory.createArrayBacked(...)` | continua válido; novo: `EventFactory.create(Class, Behavior)` | 26.4 | jar |
+| `Items.YELLOW_DYE`, `Items.GREEN_DYE` (um campo por cor) | `Items.DYE`, uma `ColorCollection<Item>`: `.yellow()`, `.green()`, `.pick(DyeColor)`; o mesmo vale para `DYED_TERRACOTTA`, `DYED_CANDLE` e outros | ≤ 26.4 | jar |
 
 ## Erros dos posts do Fabric encontrados na conferência
 
