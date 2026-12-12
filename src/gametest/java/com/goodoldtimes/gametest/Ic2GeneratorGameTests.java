@@ -10,6 +10,7 @@ import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
 import com.goodoldtimes.ic2.generator.GeothermalTank;
+import com.goodoldtimes.ic2.generator.WaterMillRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -19,6 +20,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * In-world checks of the IndustrialCraft 2 generators. A BatBox stands beside the generator, its
@@ -116,6 +118,60 @@ public class Ic2GeneratorGameTests {
 		check(helper, lost > 0 && lost < GeothermalTank.PORTION, "the tank holds " + generator.fuel());
 		check(helper, made == GeneratorKind.GEOTHERMAL.packet() * lost, made + " EU made for " + lost + " units of lava");
 		check(helper, batBox.buffer().energy() > 0, "the BatBox received nothing");
+	}
+
+	/** A water bucket pours 500 units and leaves an empty bucket; each unit burnt is 2 EU in the BatBox. */
+	@GameTest
+	public void waterMillRunsOnABucket(GameTestHelper helper) {
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WATER_MILL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		mill.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.WATER_BUCKET));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, mill.getItem(GeneratorBlockEntity.FUEL_SLOT).is(Items.BUCKET), "the slot does not hold an empty bucket");
+			int lost = WaterMillRule.PORTION - mill.fuel();
+			int made = batBox.buffer().energy() + mill.buffer().stored();
+			check(helper, lost > 0 && lost < WaterMillRule.PORTION, "the tank holds " + mill.fuel());
+			check(helper, made == WaterMillRule.BUCKET_PACKET * lost, made + " EU made for " + lost + " units of water");
+			check(helper, batBox.buffer().energy() > 0, "the BatBox received nothing");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A dry tank and water sources in the rest of the 3 × 3 × 3 (25 blocks: the BatBox takes one
+	 * spot), held in by a glass shell: the water around trickles. The doc's rate is about 0.2 EU
+	 * per tick with 26 blocks, so 40 ticks give at least 1 EU and at most what 26 blocks would add,
+	 * 26 × 40 ÷ 100.
+	 */
+	@GameTest(maxTicks = 60)
+	public void waterMillSurroundedByWaterTrickles(GameTestHelper helper) {
+		int ticks = 40;
+		for (BlockPos pos : BlockPos.betweenClosed(A.offset(-2, -2, -2), A.offset(2, 2, 2))) {
+			boolean shell = Math.abs(pos.getX() - A.getX()) == 2 || Math.abs(pos.getY() - A.getY()) == 2
+					|| Math.abs(pos.getZ() - A.getZ()) == 2;
+			helper.setBlock(pos.immutable(), shell ? Blocks.GLASS : Blocks.WATER);
+		}
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WATER_MILL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(ticks, () -> {
+			int gained = batBox.buffer().energy();
+			check(helper, gained >= 1, "the BatBox received nothing");
+			check(helper, gained <= 26 * ticks / WaterMillRule.FLOW_DIVISOR, "the BatBox received " + gained + " in " + ticks + " ticks");
+			check(helper, mill.fuel() <= 1, "the tank holds " + mill.fuel());
+			helper.succeed();
+		});
+	}
+
+	/** No water in the tank and none around: nothing at all. */
+	@GameTest
+	public void dryWaterMillGivesNothing(GameTestHelper helper) {
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WATER_MILL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
+			check(helper, mill.buffer().stored() == 0, "the mill holds " + mill.buffer().stored());
+			helper.succeed();
+		});
 	}
 
 	/** Places a generator of {@code kind} facing north. */

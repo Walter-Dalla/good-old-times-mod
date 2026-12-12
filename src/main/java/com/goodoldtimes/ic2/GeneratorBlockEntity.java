@@ -12,6 +12,7 @@ import com.goodoldtimes.ic2.generator.GeneratorBuffer;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
 import com.goodoldtimes.ic2.generator.GeothermalTank;
 import com.goodoldtimes.ic2.generator.TankSlot;
+import com.goodoldtimes.ic2.generator.WaterMillRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
@@ -147,7 +149,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private GeneratorBuffer.Fuel rule(ServerLevel level) {
 		if (rule == null) {
 			RandomSource random = level.getRandom();
-			rule = createRule();
+			rule = createRule(level, random);
 			setRuleFuel(rule, loadedFuel);
 			if (kind.delayedLook()) {
 				meter = new ActivityMeter(random.nextInt(ActivityMeter.PERIOD));
@@ -156,10 +158,12 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 		return rule;
 	}
 
-	private GeneratorBuffer.Fuel createRule() {
+	private GeneratorBuffer.Fuel createRule(ServerLevel level, RandomSource random) {
 		return switch (kind) {
 			case GENERATOR -> new FuelBurner(new BurnerSlot());
 			case GEOTHERMAL -> new GeothermalTank(new FluidSlot(Items.LAVA_BUCKET, Ic2Materials.LAVA_CELL));
+			case WATER_MILL -> new WaterMillRule(random.nextInt(WaterMillRule.LOOK_PERIOD),
+					new FluidSlot(Items.WATER_BUCKET, Ic2Materials.WATER_CELL), () -> waterAround(level));
 			default -> throw new IllegalStateException("no world side yet for " + kind);
 		};
 	}
@@ -169,7 +173,23 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			burner.setFuel(fuel);
 		} else if (rule instanceof GeothermalTank tank) {
 			tank.setFuel(fuel);
+		} else if (rule instanceof WaterMillRule mill) {
+			mill.setFuel(fuel);
 		}
+	}
+
+	/**
+	 * The blocks of the 3 × 3 × 3 around the mill whose fluid is water, source or flowing: a
+	 * waterlogged block counts, today's form of a water block beside the mill.
+	 */
+	private int waterAround(ServerLevel level) {
+		int count = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(worldPosition.offset(-1, -1, -1), worldPosition.offset(1, 1, 1))) {
+			if (level.getFluidState(pos).is(Fluids.WATER)) {
+				count++;
+			}
+		}
+		return count;
 	}
 
 	/**

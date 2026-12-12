@@ -37,7 +37,7 @@ import net.minecraft.world.level.material.MapColor;
  */
 public final class Ic2Generators {
 	/** The kinds placed in the world, in creative-tab order. */
-	private static final List<GeneratorKind> KINDS = List.of(GeneratorKind.GENERATOR, GeneratorKind.GEOTHERMAL);
+	private static final List<GeneratorKind> KINDS = List.of(GeneratorKind.GENERATOR, GeneratorKind.GEOTHERMAL, GeneratorKind.WATER_MILL);
 
 	private static final Map<GeneratorKind, GeneratorBlock> BLOCKS = new EnumMap<>(GeneratorKind.class);
 	private static final Map<GeneratorKind, BlockItem> ITEMS = new EnumMap<>(GeneratorKind.class);
