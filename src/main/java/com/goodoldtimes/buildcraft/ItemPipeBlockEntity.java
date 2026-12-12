@@ -634,6 +634,8 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		overflowed = false;
 		rule.clear();
 		setChanged();
+		// A pipe the blast leaves standing shows itself empty.
+		sync();
 		serverLevel.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, OVERFLOW_POWER,
 				Level.ExplosionInteraction.BLOCK);
 	}

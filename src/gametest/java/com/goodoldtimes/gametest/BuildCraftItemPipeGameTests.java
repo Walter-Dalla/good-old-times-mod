@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
@@ -14,6 +15,7 @@ import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.transport.DiamondFilter;
+import com.goodoldtimes.buildcraft.transport.ItemPipeRule;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.PipeTransport;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
@@ -26,6 +28,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -33,6 +36,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -465,6 +469,38 @@ public class BuildCraftItemPipeGameTests {
 
 	static GenericPipeBlock.Target target(GameTestHelper helper, BlockPos pos) {
 		return helper.getBlockState(pos).getValue(GenericPipeBlock.TARGET);
+	}
+
+	/**
+	 * 101 different items put in one pipe: it blows up the next tick and the items are lost: none
+	 * is left in the pipe, if it still stands, and none lies on the ground.
+	 */
+	@GameTest(maxTicks = 40)
+	public void overflowingPipeLosesItsItems(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos.west(), Blocks.CHEST);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		List<Item> sent = new ArrayList<>();
+		for (Item item : BuiltInRegistries.ITEM) {
+			if (sent.size() > ItemPipeRule.MAX_ITEMS) {
+				break;
+			}
+			if (item != Items.AIR && item != Items.CHEST && !(item instanceof BlockItem block && block.getBlock() instanceof GenericPipeBlock)) {
+				sent.add(item);
+			}
+		}
+		for (Item item : sent) {
+			insert(helper, pos, Direction.WEST, new ItemStack(item));
+		}
+		helper.runAfterDelay(5, () -> {
+			if (helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof ItemPipeBlockEntity pipe) {
+				check(helper, pipe.items().isEmpty(), "the pipe still holds " + pipe.items().size() + " items");
+			}
+			for (ItemEntity entity : helper.getEntities(EntityTypes.ITEM)) {
+				check(helper, !sent.contains(entity.getItem().getItem()), "on the ground: " + entity.getItem());
+			}
+			helper.succeed();
+		});
 	}
 
 	/** Puts {@code stack} in the pipe at {@code pos} through its item storage on {@code face}; the count taken. */
