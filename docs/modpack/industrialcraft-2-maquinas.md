@@ -1,0 +1,173 @@
+# IndustrialCraft 2: máquinas
+
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado. A rede de EU, os cabos, o armazenamento e os transformadores estão em `docs/modpack/industrialcraft-2.md`.
+
+Código: pacote `com.goodoldtimes.ic2.machine`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `MachineKind` é a fonte única da tabela das máquinas elétricas; `Upgrades` faz a conta das melhorias, `MachineBuffer` guarda a energia de uma máquina e `ProcessCycle` roda o ciclo comum. As máquinas que fogem do ciclo comum têm cada uma a sua regra: `IronFurnaceRule`, `InductionRule`, `CannerRule`, `ElectrolyzerRule`, `MassFabricatorRule` e `RecyclerRule`. `VoltageTier` dá o rótulo do nível de tensão. O lado do mundo (blocos, espaços, telas) usa essas classes e não repete nenhum número.
+
+Um tick é um tick do jogo (20 por segundo).
+
+## Máquinas elétricas
+
+| Id | EU por tick | Ticks por operação | Entrada máxima | Armazenamento (EU por tick × ticks) |
+|---|---|---|---|---|
+| `macerator` | 2 | 400 | 32 | 800 |
+| `extractor` | 2 | 400 | 32 | 800 |
+| `compressor` | 2 | 400 | 32 | 800 |
+| `electric_furnace` | 3 | 130 | 32 | 390 |
+| `recycler` | 1 | 45 | 32 | 45 |
+
+Espaços: 0 entrada, 1 o espaço de baixo (pó de redstone), 2 saída, 3 a 6 melhorias.
+
+### Energia da máquina
+
+- **Teto.** A máquina guarda no máximo armazenamento + 10000 por melhoria de armazenamento + entrada máxima − 1. Sem melhorias, o macerador vai até 800 + 32 − 1 = 831.
+- **Pedido.** A máquina pede energia enquanto a carga for menor ou igual ao teto menos a entrada máxima, ou seja, enquanto ainda cabe um pacote inteiro. O macerador pede com 799 EU e deixa de pedir com 800.
+- **Pacote.** Um pacote maior que a entrada máxima explode a máquina (a explosão é a de `docs/modpack/industrialcraft-2.md`, força 2,5) e nada é guardado. Um pacote menor ou igual entra; o que passar do teto volta para a rede. Se um pó de redstone tinha deixado a carga acima do teto, o pacote seguinte também devolve essa sobra e a carga volta ao teto, como no original.
+- **Melhorias primeiro.** Antes de receber um pacote, a máquina recalcula as melhorias que tem; um pacote de 128 num macerador com uma melhoria de transformador entra sem explodir.
+- **Pó de redstone.** O espaço de baixo consome um pó de redstone quando a máquina tem trabalho e a carga está menor ou igual ao EU por tick atual × ticks atuais. O pó soma o armazenamento sem melhorias (EU por tick × ticks da tabela: 800 no macerador) inteiro, mesmo que passe do teto; a carga pode ficar acima do teto até ser gasta. A carga é salva com o bloco e volta inteira ao carregar o mundo, mesmo acima do teto; as melhorias são aplicadas antes dela. Itens elétricos no espaço de baixo ficam para `ic2-electric-items`.
+
+### Ciclo de uma operação
+
+A cada tick, nesta ordem:
+
+1. A máquina vê se tem trabalho: há entrada, ela tem resultado e a saída tem lugar para ele. Com trabalho, as melhorias são recalculadas.
+2. Com trabalho e carga menor ou igual ao EU por tick × ticks atuais, o espaço de baixo é consultado (ver "Pó de redstone").
+3. Se o progresso já chegou aos ticks da operação, a operação termina: a entrada é consumida, o resultado vai para a saída, o progresso volta a 0 e a máquina se apaga.
+4. A máquina vê de novo se tem trabalho. Se estava acesa com progresso: sem trabalho ela se apaga e o progresso volta a 0; sem energia para um tick ela se apaga e **o progresso fica** (a operação continua de onde parou quando a energia voltar). Se não estava acesa com progresso: com trabalho e energia para um tick ela acende; sem trabalho o progresso volta a 0.
+5. Acesa, ela gasta o EU por tick e soma 1 ao progresso. No código, sem o EU por tick inteiro ela se apaga em vez de deixar a carga negativa, como o original faria no caso raro de uma máquina salva acesa com progresso 0.
+
+Como a operação só termina no passo 3 do tick seguinte ao último passo 5, uma operação de `n` ticks leva `n + 1` ticks do jogo do início ao resultado e gasta exatamente EU por tick × `n`. Um macerador com 800 EU e um item faz uma operação em 401 ticks e gasta os 800 EU.
+
+### Melhorias
+
+Ficam nos quatro espaços de melhoria das máquinas elétricas da tabela acima (as outras máquinas não têm esses espaços). A conta usa o total de cada tipo:
+
+| Melhoria | Limite contado | Efeito |
+|---|---|---|
+| Overclocker | 32 | EU por tick × 1,6ⁿ, cortado para inteiro; ticks × 0,7ⁿ, arredondado ao inteiro mais próximo, no mínimo 1 |
+| Transformador | 10 | entrada máxima × 4ⁿ; nível de tensão n + 1 |
+| Armazenamento | sem limite | + 10000 no teto por melhoria |
+
+Exemplos do macerador (2 EU por tick, 400 ticks, entrada 32):
+
+| n | EU por tick com n overclockers | Ticks com n overclockers | Entrada máxima com n transformadores |
+|---|---|---|---|
+| 0 | 2 | 400 | 32 |
+| 1 | 3 | 280 | 128 |
+| 2 | 5 | 196 | 512 |
+| 3 | 8 | 137 | 2048 |
+| 4 | 13 | 96 | 8192 |
+
+Com 32 overclockers a operação dura 1 tick e gasta 6805647 EU nele. O overclocker deixa a máquina mais rápida e mais cara por operação: com um, o macerador gasta 3 × 280 = 840 EU por operação em vez de 800.
+
+### Faces para funis
+
+| Face | Espaço |
+|---|---|
+| cima | entrada |
+| baixo | espaço de baixo (redstone) |
+| lados | saída |
+
+### O que cai ao quebrar
+
+| Máquina | Cai como |
+|---|---|
+| macerador, extrator, compressor, enlatadora, eletrolisador, reciclador | `machine_block` |
+| forno elétrico, forno de ferro | ela mesma |
+| forno de indução, fabricador de massa | `advanced_machine_block` |
+
+A chave inglesa, que tira a máquina inteira, fica para `ic2-electric-items`.
+
+## Reciclador
+
+Segue o ciclo comum (1 EU por tick, 45 ticks). Tem trabalho com qualquer item na entrada, desde que a saída esteja vazia ou tenha sucata abaixo de uma pilha cheia. Ao terminar, consome um item da entrada e, com chance de 1 em 8, põe uma `scrap` na saída; um item da lista proibida (vidraça, graveto, bola de neve; o andaime entra com `ic2-devices`) é consumido e nunca vira sucata.
+
+## Forno de ferro
+
+Não usa EU: queima combustível como o forno do jogo.
+
+- Uma operação leva 160 ticks.
+- Sem combustível queimando e com trabalho, consome um combustível do espaço de baixo. O balde de lava vale 2000 ticks e deixa o balde; os outros valem o tempo de queima do jogo.
+- Queimando e com trabalho, o progresso sobe 1 por tick; em 160 a operação termina e o progresso volta a 0. Sem queimar ou sem trabalho, o progresso volta a 0.
+- O combustível cai 1 por tick enquanto queima, com trabalho ou sem.
+- Fica aceso enquanto queima. No tick em que a última unidade de combustível acaba ele já se apaga, mesmo tendo trabalhado nesse tick.
+
+Conta: um combustível de 1600 ticks (o carvão) queima 1600 ticks com trabalho e faz 1600 ÷ 160 = 10 itens.
+
+## Forno de indução
+
+Usa EU e esquenta.
+
+- Armazenamento 10000, entrada máxima 128. Aqui o teto é o armazenamento puro, 10000, sem o "+ entrada − 1" das máquinas comuns; pede energia enquanto a carga for menor ou igual a 10000 − 128. No código, `MachineBuffer.plain`.
+- Calor máximo 10000.
+- O pó de redstone no espaço de baixo é consumido sempre que a carga é menor ou igual ao teto, com trabalho ou sem, e soma 10000.
+- A cada tick: com energia e (trabalho ou sinal de redstone no bloco), gasta 1 EU e esquenta 1, até o máximo; senão esfria 4, até 0.
+- Trabalhando, gasta mais 15 EU por tick e soma calor ÷ 30 (divisão inteira) ao progresso. Em 4000 as duas entradas são processadas juntas, cada uma na sua saída.
+- Sem trabalho o progresso volta a 0; sem os 15 EU ele para e o progresso fica.
+- Frio (calor 0) fica apagado.
+- Ordem do tick: redstone; operação terminada se o progresso chegou a 4000; calor; ligar ou desligar; progresso.
+
+Conta: frio e com energia sobrando, o calor no `k`-ésimo tick de trabalho é `k`, e o progresso depois de `N` ticks é a soma de ⌊k ÷ 30⌋ para `k` de 1 a `N`. Essa soma chega a 4000 em `N` = 504; a primeira operação termina no tick seguinte, o 505º. Quente (calor 10000) soma ⌊10000 ÷ 30⌋ = 333 por tick e chega a 4000 em 13 ticks.
+
+No código, o progresso só anda quando os 15 EU estão lá; o original descontava os 15 EU mesmo sem eles num caso raro (ligado pelo calor com progresso 0) e deixava a carga negativa.
+
+## Enlatadora
+
+Só o modo de comida existe nesta execução (os outros estão em "Adiado").
+
+- Armazenamento 600 (teto 631), entrada máxima 32, 1 EU por tick.
+- Valor da comida: pontos de fome ÷ 2, arredondado para cima. O bolo vale 6.
+- Uma operação leva 50 ticks × valor da comida, consome uma comida e tantas `tin_can` quanto o valor, e faz o mesmo número de `filled_tin_can`.
+- Precisa dessas latas no espaço de latas e de lugar na saída. O ensopado de cogumelo deixa a tigela na entrada quando é o último.
+- Pausa e volta ao zero como o ciclo comum: sem energia o progresso fica, sem trabalho volta a 0. Não tem melhorias.
+- O pó de redstone é consumido com trabalho e carga menor ou igual a 600, e soma o teto inteiro, 631.
+- Diferenças do ciclo comum, mantidas: a operação só termina se ainda houver trabalho no começo do tick, e o tick que termina a última comida ainda acende a máquina e gasta 1 EU (ela se apaga e zera no tick seguinte). Por isso o código tem a sua própria regra (`CannerRule`) em vez de `ProcessCycle`.
+
+Conta: uma comida de valor 3 (o pão, 5 pontos de fome) leva 3 × 50 = 150 ticks de trabalho e termina no 151º tick.
+
+## Eletrolisador
+
+Não recebe nem emite EU pela rede: trabalha com um bloco de armazenamento vizinho.
+
+- Taxa por tick: 2 EU com a BatBox, 8 com o MFE, 32 com o MFSU.
+- Com o armazenamento em 70 % ou mais, uma `water_cell` na entrada e lugar na saída, tira a taxa do armazenamento e guarda dentro de si; a cada 20000 EU guardados, uma célula de água vira uma `electrolyzed_water_cell`.
+- Com o armazenamento em 30 % ou menos: se tem energia guardada, devolve até a taxa por tick; se não tem e há célula eletrolisada (e lugar para a célula de água), desfaz uma célula e ganha 12000 + 2000 × nível do armazenamento (14000 com a BatBox, 16000 com o MFE, 18000 com o MFSU).
+- Entre 30 % e 70 % fica parado. Os limites são a razão carga ÷ capacidade comparada com 0,7 e 0,3: a BatBox (40000) começa a ceder em 28000 e a receber em 12000.
+- Fica aceso nos ticks em que move energia ou faz ou desfaz uma célula.
+- A energia guardada é salva com o bloco. O original a guardava num inteiro de 16 bits (até 32767). O maior valor que ela alcança é 20000 + taxa − 1 = 20031 com o MFSU, logo antes de virar célula; nunca passa do limite, e o resultado visível é o mesmo de um inteiro comum: uma célula a cada 20000 EU tirados do armazenamento, com a sobra guardada para a próxima.
+- Assim, a energia tirada do armazenamento é sempre 20000 × células feitas + energia guardada.
+
+## Fabricador de massa
+
+- Teto 1100000, entrada máxima 512. Um pacote acima de 512 destrói o bloco com uma explosão de força 15.
+- Pede energia enquanto não recebe sinal de redstone e a carga está abaixo do teto.
+- Sem sinal e com energia: com o amplificador abaixo de 1000 e uma `scrap` no espaço de sucata, a sucata vira 5000 de amplificador; com 1000000 EU e lugar na saída, faz uma `uu_matter` e gasta 1000000.
+- Cada pacote recebido tira do amplificador o menor entre o pacote e o amplificador e soma à carga o pacote mais 5 × isso.
+- Aparência e som: parado (com sinal de redstone ou sem energia), trabalhando, e trabalhando com amplificador (amplificador acima de 0 no começo do tick).
+
+Contas, com um pacote de 512 por tick e a saída vazia:
+
+- Sem sucata: 1000000 ÷ 512 arredondado para cima = 1954 pacotes (1953 dão 999936, 1954 dão 1000448); a UU-matter sai no tick desse último pacote.
+- Com sucata sempre à mão: o primeiro pacote chega com a máquina vazia, antes de ela ler a primeira sucata, e vale só 512; cada pacote seguinte vale 512 + 5 × 512 = 3072, porque o amplificador é reposto (5000 por sucata) sempre que cai abaixo de 1000 e nunca fica abaixo de 512 na hora do pacote. São 1 + ⌈(1000000 − 512) ÷ 3072⌉ = 1 + ⌈999488 ÷ 3072⌉ = 327 pacotes, perto de seis vezes menos.
+
+## Rótulo do nível de tensão
+
+Só rótulo, para dicas de item e telas; nenhuma regra lê o rótulo (`docs/design/energia.md`, decisão 3). As faixas são as dos três transformadores.
+
+| Pacote (EU) | Nível | Id |
+|---|---|---|
+| 1 a 32 | baixa | `low` |
+| 33 a 128 | média | `medium` |
+| 129 a 512 | alta | `high` |
+| acima de 512 | extrema | `extreme` |
+
+## Adiado para outras execuções
+
+| O quê | Execução |
+|---|---|
+| Itens elétricos e a bateria SU no espaço de baixo das máquinas | ic2-electric-items |
+| Chave inglesa (tirar a máquina inteira, girar a face) | ic2-electric-items |
+| Enlatadora no modo de combustível (lata de combustível, jetpack) | ic2-electric-items |
+| Enlatadora no modo de espuma (pacote de espuma) | ic2-devices |
+| Andaime na lista proibida do reciclador | ic2-devices |
+| Outros amplificadores do fabricador de massa. No 1.95b, a lista de amplificadores (item e valor) existe só como ponto de extensão para outros mods; nem o IC2 nem nenhum mod do FTB Retro SSP registra item nela, então a sucata é o único amplificador do modpack. Ninguém executa isto enquanto nenhum mod recriado registrar um | nenhuma |
