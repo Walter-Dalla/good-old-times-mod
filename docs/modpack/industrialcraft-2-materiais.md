@@ -291,6 +291,7 @@ A lista é a tabela de saque `good-old-times:gameplay/scrap_box` (tipo presente,
 | `good-old-times:copper_dust` | 8 |  |
 | `good-old-times:tin_dust` | 8 |  |
 | `good-old-times:plantball` | 7 |  |
+| `good-old-times:single_use_battery` | 7 | bateria SU |
 | `good-old-times:iron_dust` | 7 |  |
 | `good-old-times:gold_dust` | 7 |  |
 | `minecraft:slime_ball` | 6 |  |
@@ -302,9 +303,7 @@ A lista é a tabela de saque `good-old-times:gameplay/scrap_box` (tipo presente,
 | `minecraft:copper_ore` | 7 | o minério de cobre do jogo |
 | `good-old-times:tin_ore` | 7 |  |
 
-Soma dos pesos: **521**. A chance de um item é o peso ÷ 521 (o diamante: 1 em 521). Na 1.2.5 a soma era 52,11 e a enxada pesava 5,01; ×10 e inteiro, a enxada fica com 50 e a soma perde 0,1.
-
-Fica de fora até o item existir: a bateria SU (peso 7), da ic2-electric-items (ver `industrialcraft-2.md` § Adiado).
+Soma dos pesos: **528**. A chance de um item é o peso ÷ 528 (o diamante: 1 em 528). Na 1.2.5 a soma era 52,11 e a enxada pesava 5,01; ×10 e inteiro, a enxada fica com 50 e a soma perde 0,1.
 
 ## Combustível
 

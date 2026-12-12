@@ -149,7 +149,6 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 
 | O quê | Execução |
 |---|---|
-| Bateria SU (peso 7) na lista da caixa de sucata | ic2-electric-items |
 | Chave inglesa (girar a face de saída, tirar o bloco inteiro), alicate | ic2-electric-items |
 | Cor do cabo (cabos de cores diferentes não se ligam), espuma, ligação com o luminador, a explosão original (taxa de queda 0,75, dano em entidades 0,75) | ic2-devices |
 | Receitas que levam bateria RE, bateria SU, cristal de energia, cristal lapotron, lata de combustível ou jetpack, e as dos itens elétricos, ferramentas e armaduras | ic2-electric-items |
