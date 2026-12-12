@@ -34,7 +34,7 @@ As quatro frações somam 1: um traje completo de razão 1 segura o golpe inteir
 
 **Pontos de armadura mostrados.** round(20 × fração × razão): 3, 8, 6 e 3 num traje nano.
 
-**Combinação das peças.** A 1.2.5 juntava as peças no passo de armadura do Forge, que não está em `R`. O que vale aqui: cada peça segura min(golpe × parte, limite); se as partes de um traje somarem mais que 1 (o traje quântico soma 1,04), cada parte é dividida pela soma, para que o traje não segure mais que o golpe. O resto do golpe segue para o passo de armadura do jogo. Quais fontes de dano passam direto pela armadura elétrica é registrado aqui quando o gancho de dano for feito.
+**Combinação das peças.** A 1.2.5 juntava as peças no passo de armadura do Forge, que não está em `R`. O que vale aqui: cada peça segura min(golpe × parte, limite); se as partes de um traje somarem mais que 1 (o traje quântico soma 1,04), cada parte é dividida pela soma, para que o traje não segure mais que o golpe. O resto do golpe segue para o passo de armadura do jogo. **Gancho de dano.** O passo das peças do IC2 roda dentro do passo de armadura do jogo, antes da conta do jogo (`Ic2ArmorDamage`, chamado pelo mixin `LivingEntityDamageMixin`), para qualquer criatura que vista as peças. A chamada do Forge que decidia quais fontes pulavam a armadura não está em `R`; vale a regra do jogo: as fontes da etiqueta `#minecraft:bypasses_armor` (queda, fogo, afogamento, fome, magia, vazio e as demais) passam direto pela armadura elétrica. A exceção são as botas de borracha, que agem justamente na queda (as fontes da etiqueta `#minecraft:is_fall`). Nenhuma peça do IC2 é gasta pelo passo do jogo (o desgaste do jogo fica desligado nelas).
 
 ## Traje nano
 
@@ -102,7 +102,7 @@ Dois peitorais sem proteção (`R/ic2/common/ItemArmorJetpack.java`, `ItemArmorJ
 
 - **Capacete solar** (`ItemArmorSolarHelmet.java`): capacete sem proteção e sem durabilidade. A cada tick, se o peitoral é um item elétrico e o sol está visível no bloco acima da cabeça (a mesma regra do painel solar: dia, sem chuva, céu aberto), soma 1 EU ao peitoral, ignorando o limite de transferência.
 - **Botas estáticas** (`ItemArmorStaticBoots.java`): botas sem proteção, armadura de metal. Com um item elétrico no peitoral, lembram o bloco x e z do jogador (montado ou na água, o lugar lembrado acompanha o jogador). A cada tick, se a distância em linha reta do lugar lembrado (coordenadas de bloco) é 5 ou mais, somam min(3, distância inteira ÷ 5) EU ao peitoral, ignorando o limite, e lembram o lugar novo.
-- **Botas de borracha** (`ItemArmorRubBoots.java`): 64 de durabilidade, nenhuma proteção fora a queda. Num dano de queda menor que 8 seguram tudo; de 8 ou mais, 0,875 dele, sem limite. Cada dano de queda gasta (dano segurado + 1) ÷ 2 de durabilidade (divisão inteira; o dano segurado conta como na armadura elétrica, parte inteira e no mínimo 1).
+- **Botas de borracha** (`ItemArmorRubBoots.java`): 64 de durabilidade, nenhuma proteção fora a queda, sem encantamento nem conserto. Num dano de queda menor que 8 seguram tudo; de 8 ou mais, 0,875 dele, sem limite. Cada dano de queda gasta (dano segurado + 1) ÷ 2 de durabilidade (divisão inteira; o dano segurado conta como na armadura elétrica, parte inteira e no mínimo 1).
 
 ## Bronze e colete composto
 
@@ -135,6 +135,7 @@ Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: et
 | `bronze_boots` | `B B/B B` | idem | 1 `bronze_boots` |
 | `composite_vest` | `A A/ALA/AIA` | A `advanced_alloy`, I `minecraft:iron_chestplate`, L `minecraft:leather_chestplate` | 1 `composite_vest` |
 | `composite_vest_alt` | `A A/AIA/ALA` | idem | 1 `composite_vest` |
+| `rubber_boots` | `R R/R R/RWR` | R `rubber`, W `#minecraft:wool` | 1 `rubber_boots` |
 
 ## Adiado
 

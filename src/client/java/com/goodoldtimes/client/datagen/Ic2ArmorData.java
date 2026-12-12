@@ -8,6 +8,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Resources;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -32,6 +33,7 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
@@ -68,6 +70,7 @@ final class Ic2ArmorData {
 			Map<Identifier, EquipmentClientInfo> assets = new LinkedHashMap<>();
 			look(assets, Ic2Armor.BRONZE_ASSET, true);
 			look(assets, Ic2Armor.COMPOSITE_ASSET, false);
+			look(assets, Ic2Armor.RUBBER_ASSET, false);
 			return DataProvider.saveAll(cache, EquipmentClientInfo.CODEC, paths, assets);
 		}
 
@@ -136,6 +139,9 @@ final class Ic2ArmorData {
 					bronze(Ic2Armor.BRONZE_BOOTS, "B B", "B B");
 					compositeVest("composite_vest", "A A", "ALA", "AIA");
 					compositeVest("composite_vest_alt", "A A", "AIA", "ALA");
+					shaped(RecipeCategory.COMBAT, Ic2Armor.RUBBER_BOOTS).pattern("R R").pattern("R R").pattern("RWR")
+							.define('R', Ic2Resources.RUBBER).define('W', ItemTags.WOOL)
+							.unlockedBy("has_rubber", has(Ic2Resources.RUBBER)).save(output, key("rubber_boots"));
 				}
 
 				private void bronze(Item result, String... rows) {

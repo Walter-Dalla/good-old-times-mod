@@ -29,6 +29,8 @@ public final class Ic2Armor {
 	public static final ResourceKey<EquipmentAsset> BRONZE_ASSET = asset("bronze");
 	/** Worn look of the composite vest (body layer). */
 	public static final ResourceKey<EquipmentAsset> COMPOSITE_ASSET = asset("composite");
+	/** Worn look of the rubber boots (body layer). */
+	public static final ResourceKey<EquipmentAsset> RUBBER_ASSET = asset("rubber");
 
 	/**
 	 * Iron in numbers (§ Bronze e colete composto): defence 2/6/5/2, durability 15 times the game's
@@ -53,6 +55,9 @@ public final class Ic2Armor {
 	public static final Item COMPOSITE_VEST = CoreItems.register("composite_vest", Item::new,
 			silent(new Item.Properties().humanoidArmor(COMPOSITE, ArmorType.CHESTPLATE), ArmorType.CHESTPLATE, COMPOSITE_ASSET, true)
 					.repairable(Ic2Materials.ADVANCED_ALLOY));
+	/** 64 uses of falling; not enchantable, not repairable, and the game's armour step never wears them. */
+	public static final RubberBootsItem RUBBER_BOOTS = CoreItems.register("rubber_boots", RubberBootsItem::new,
+			silent(new Item.Properties().durability(64), ArmorType.BOOTS, RUBBER_ASSET, false));
 
 	private Ic2Armor() {
 	}
@@ -77,10 +82,10 @@ public final class Ic2Armor {
 
 	/** Every item of this class, in creative-tab order. */
 	public static List<Item> items() {
-		return List.of(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST);
+		return List.of(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS);
 	}
 
 	public static void register() {
-		CoreCreativeTab.add(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST);
+		CoreCreativeTab.add(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS);
 	}
 }

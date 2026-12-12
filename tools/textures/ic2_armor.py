@@ -259,6 +259,28 @@ def composite_vest():
     return c
 
 
+RUBBER = (44, 44, 48)
+
+
+def rubber_layer():
+    """Black rubber boots with a white wool lining at the top."""
+    rubber = _plate(RUBBER, 69)
+
+    def paint(x, y, face, fx, fy, fw, fh):
+        if face not in ("top", "bottom") and fy == 8:
+            return shade((226, 226, 220), grain(x, y, 70) * 8)
+        return rubber(x, y, face, fx, fy, fw, fh)
+
+    return _humanoid(feet=paint)
+
+
+def rubber_boots():
+    c = _icon("boots", RUBBER, 71)
+    for x in (3, 4, 5, 10, 11, 12):
+        c.set(x, 6, (226, 226, 220))
+    return c
+
+
 TEXTURES = {
     "item/iridium_plate.png": iridium_plate,
     "item/bronze_helmet.png": lambda: _icon("helmet", BRONZE, 65),
@@ -269,4 +291,6 @@ TEXTURES = {
     "entity/equipment/humanoid/bronze.png": bronze_layer,
     "entity/equipment/humanoid_leggings/bronze.png": bronze_leggings_layer,
     "entity/equipment/humanoid/composite.png": composite_layer,
+    "item/rubber_boots.png": rubber_boots,
+    "entity/equipment/humanoid/rubber.png": rubber_layer,
 }

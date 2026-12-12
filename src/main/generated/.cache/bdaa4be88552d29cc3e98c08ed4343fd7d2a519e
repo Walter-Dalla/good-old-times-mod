@@ -5,6 +5,7 @@ d3d5bbdc641482722a3e9ed2ff5a11e19e417bc4 data/good-old-times/advancement/recipes
 0bc6457d4ed283baddb3dccc17f8139719093159 data/good-old-times/advancement/recipes/combat/bronze_leggings.json
 df84168535780ee2de09488a4dd6b4fc7eea8192 data/good-old-times/advancement/recipes/combat/composite_vest.json
 058ed5a34b7209646a95eb332d3ffdc6c41dc4b9 data/good-old-times/advancement/recipes/combat/composite_vest_alt.json
+9cbdcaf5bfa77ff6deec56274dfc1c2b7cf77aa5 data/good-old-times/advancement/recipes/combat/rubber_boots.json
 f6ebc533b25f83e8408abbcfff5f3bb642e0e60b data/good-old-times/advancement/recipes/misc/iridium_plate.json
 cf9483314b472fe361887c5d0118a1197472d208 data/good-old-times/recipe/bronze_boots.json
 34e495576cf0626f2c0328ee024bf9ca4cc33fa2 data/good-old-times/recipe/bronze_chestplate.json
@@ -13,3 +14,4 @@ a45907dfb95b7822665eb5eb1fea29c2ec3b8259 data/good-old-times/recipe/bronze_helme
 e02578d3bd5f929ef2caf7c03dcb90b095510d94 data/good-old-times/recipe/composite_vest.json
 f57084209c221a91f4c4f03c5a256c867af46f18 data/good-old-times/recipe/composite_vest_alt.json
 8afd523a29fe53e9236e1bded5f8acd2e3f98e0b data/good-old-times/recipe/iridium_plate.json
+a6b2fd126e0fbf445bdbf648bf9588628a620c15 data/good-old-times/recipe/rubber_boots.json

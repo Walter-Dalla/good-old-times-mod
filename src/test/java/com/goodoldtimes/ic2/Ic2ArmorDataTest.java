@@ -52,7 +52,8 @@ class Ic2ArmorDataTest {
 				Arguments.of("bronze_chestplate", "Bronze Chestplate", "Peitoral de Bronze", "bronze", true),
 				Arguments.of("bronze_leggings", "Bronze Leggings", "Calças de Bronze", "bronze", true),
 				Arguments.of("bronze_boots", "Bronze Boots", "Botas de Bronze", "bronze", true),
-				Arguments.of("composite_vest", "Composite Vest", "Colete Composto", "composite", false));
+				Arguments.of("composite_vest", "Composite Vest", "Colete Composto", "composite", false),
+				Arguments.of("rubber_boots", "Rubber Boots", "Botas de Borracha", "rubber", false));
 	}
 
 	/** One row of the doc's recipe table: file, grid rows, key (symbol, ingredient), result id and count. */
@@ -169,7 +170,7 @@ class Ic2ArmorDataTest {
 
 	@Test
 	void theTableListsTheRecipes() throws IOException {
-		assertEquals(7, table().size(), "rows of § Receitas");
+		assertEquals(8, table().size(), "rows of § Receitas");
 	}
 
 	@ParameterizedTest
