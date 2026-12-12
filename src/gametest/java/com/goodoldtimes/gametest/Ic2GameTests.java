@@ -1,5 +1,425 @@
 package com.goodoldtimes.gametest;
 
-/** In-world checks of IndustrialCraft 2; none until the mod is recreated. */
+import java.util.Arrays;
+import java.util.List;
+
+import com.goodoldtimes.ic2.EuStorageBlock;
+import com.goodoldtimes.ic2.EuStorageBlockEntity;
+import com.goodoldtimes.ic2.EuStorageMenu;
+import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.TransformerBlock;
+import com.goodoldtimes.ic2.TransformerBlockEntity;
+import com.goodoldtimes.ic2.energy.EuSide;
+import com.goodoldtimes.ic2.energy.RedstoneMode;
+import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.energy.TransformerTier;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * In-world checks of the IndustrialCraft 2 electric blocks. Blocks stand side by side: a storage
+ * block's facing touching another block's input face is a path of loss 0.1, with no cable.
+ */
 public class Ic2GameTests {
+	/** The middle of the empty 8 × 8 × 8 structure, away from its walls. */
+	private static final BlockPos A = new BlockPos(3, 2, 3);
+	/** East of {@link #A}. */
+	private static final BlockPos B = A.east();
+	/** A second spot, three blocks south of {@link #A}, for a test that compares two setups. */
+	private static final BlockPos C = A.south(3);
+	private static final int TICKS = 10;
+
+	/** A BatBox facing another one fills it packet by packet, and loses exactly what it gives. */
+	@GameTest
+	public void batBoxFeedsTheBatBoxItFaces(GameTestHelper helper) {
+		EuStorageBlockEntity a = storage(helper, A, StorageTier.BATBOX, Direction.EAST, 3200);
+		EuStorageBlockEntity b = storage(helper, B, StorageTier.BATBOX, Direction.UP, 0);
+		helper.runAfterDelay(TICKS, () -> {
+			int gained = b.buffer().energy();
+			check(helper, gained > 0, "B received nothing");
+			check(helper, gained % 32 == 0, "B holds " + gained + ", not a multiple of 32");
+			check(helper, a.buffer().energy() + gained == 3200, "A holds " + a.buffer().energy() + " after giving " + gained);
+			helper.succeed();
+		});
+	}
+
+	/** A BatBox beside A but not on A's facing gets nothing. */
+	@GameTest
+	public void batBoxOnlyFeedsThroughItsFace(GameTestHelper helper) {
+		EuStorageBlockEntity a = storage(helper, A, StorageTier.BATBOX, Direction.WEST, 3200);
+		EuStorageBlockEntity b = storage(helper, B, StorageTier.BATBOX, Direction.UP, 0);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, b.buffer().energy() == 0, "B received " + b.buffer().energy());
+			check(helper, a.buffer().energy() == 3200, "A gave " + (3200 - a.buffer().energy()));
+			helper.succeed();
+		});
+	}
+
+	/** An MFE packet (128) is above a BatBox's limit (32): the BatBox is gone, with no drop of itself. */
+	@GameTest
+	public void mfeBlowsUpTheBatBoxItFeeds(GameTestHelper helper) {
+		storage(helper, A, StorageTier.MFE, Direction.EAST, 1280);
+		storage(helper, B, StorageTier.BATBOX, Direction.UP, 0);
+		helper.runAfterDelay(TICKS, () -> {
+			helper.assertBlockPresent(Blocks.AIR, B);
+			helper.assertItemEntityNotPresent(Ic2.storageItem(StorageTier.BATBOX), B, 8.0);
+			helper.succeed();
+		});
+	}
+
+	/** A block placed after the source's first emissions is found: the placement reaches the network. */
+	@GameTest
+	public void batBoxPlacedLaterIsFed(GameTestHelper helper) {
+		storage(helper, A, StorageTier.BATBOX, Direction.EAST, 3200);
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> storage(helper, B, StorageTier.BATBOX, Direction.UP, 0))
+				.thenExecuteAfter(TICKS, () -> check(helper, energy(helper, B) > 0, "B placed later received nothing"))
+				.thenSucceed();
+	}
+
+	/**
+	 * A broken receiver leaves the network: the source stops giving energy away into it, and a new
+	 * receiver placed on the same spot is fed again.
+	 */
+	@GameTest(maxTicks = 40)
+	public void batBoxBrokenAndReplacedIsFedAgain(GameTestHelper helper) {
+		storage(helper, A, StorageTier.BATBOX, Direction.EAST, 3200);
+		storage(helper, B, StorageTier.BATBOX, Direction.UP, 0);
+		int[] atBreak = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(TICKS, () -> {
+					check(helper, energy(helper, B) > 0, "B was not fed before the break");
+					helper.destroyBlock(B);
+					atBreak[0] = energy(helper, A);
+				})
+				.thenExecuteAfter(5, () -> {
+					check(helper, energy(helper, A) == atBreak[0],
+							"A gave " + (atBreak[0] - energy(helper, A)) + " EU to a broken BatBox");
+					storage(helper, B, StorageTier.BATBOX, Direction.UP, 0);
+				})
+				.thenExecuteAfter(TICKS, () -> check(helper, energy(helper, B) > 0, "the new B received nothing"))
+				.thenSucceed();
+	}
+
+	/** Turning a feeding BatBox away from its receiver stops the flow. */
+	@GameTest
+	public void batBoxTurnedAwayStopsFeeding(GameTestHelper helper) {
+		storage(helper, A, StorageTier.BATBOX, Direction.EAST, 3200);
+		storage(helper, B, StorageTier.BATBOX, Direction.UP, 0);
+		int[] atTurn = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(TICKS, () -> {
+					check(helper, energy(helper, B) > 0, "B was not fed before the turn");
+					BlockState state = helper.getBlockState(A);
+					helper.setBlock(A, state.setValue(EuStorageBlock.FACING, Direction.NORTH));
+					atTurn[0] = energy(helper, B);
+				})
+				.thenExecuteAfter(TICKS, () -> check(helper, energy(helper, B) == atTurn[0],
+						"B grew from " + atTurn[0] + " to " + energy(helper, B) + " after the turn"))
+				.thenSucceed();
+	}
+
+	/** Energy and redstone mode are written and read back. */
+	@GameTest
+	public void storageKeepsEnergyAndModeThroughSaveAndLoad(GameTestHelper helper) {
+		EuStorageBlockEntity saved = storage(helper, A, StorageTier.MFSU, Direction.UP, 1234567);
+		saved.buffer().setMode(RedstoneMode.HOLD_WHEN_POWERED_UNLESS_FULL);
+		CompoundTag tag = saved.saveWithoutMetadata(helper.getLevel().registryAccess());
+		check(helper, tag.getIntOr("energy", -1) == 1234567, "saved energy " + tag);
+		check(helper, tag.getIntOr("redstone_mode", -1) == 5, "saved mode " + tag);
+
+		EuStorageBlockEntity loaded = new EuStorageBlockEntity(helper.absolutePos(B), saved.getBlockState());
+		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		check(helper, loaded.buffer().energy() == 1234567, "loaded energy " + loaded.buffer().energy());
+		check(helper, loaded.buffer().mode() == RedstoneMode.HOLD_WHEN_POWERED_UNLESS_FULL, "loaded mode " + loaded.buffer().mode());
+
+		CompoundTag wrong = tag.copy();
+		wrong.putInt("redstone_mode", 9);
+		wrong.putInt("energy", Integer.MAX_VALUE);
+		EuStorageBlockEntity clamped = new EuStorageBlockEntity(helper.absolutePos(B), saved.getBlockState());
+		clamped.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), wrong));
+		check(helper, clamped.buffer().mode() == RedstoneMode.NOTHING, "mode 9 read as " + clamped.buffer().mode());
+		check(helper, clamped.buffer().energy() == StorageTier.MFSU.capacity() + StorageTier.MFSU.output() - 1,
+				"energy read as " + clamped.buffer().energy());
+		helper.succeed();
+	}
+
+	/**
+	 * A full MFSU's 10000000 EU crosses the 16-bit data channel in two halves; shift-click puts dust
+	 * only in the lower slot and takes anything out; the screen stays usable within 8 blocks.
+	 */
+	@GameTest
+	public void storageMenuCarriesTenMillionAndRoutesShiftClick(GameTestHelper helper) {
+		int full = StorageTier.MFSU.capacity();
+		EuStorageBlockEntity storage = storage(helper, A, StorageTier.MFSU, Direction.UP, full);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		EuStorageMenu server = EuStorageMenu.server(1, player.getInventory(), storage);
+		check(helper, server.energy() == full, "server menu reads " + server.energy());
+
+		// The game sends each data slot as a short; the client gets the halves sign-extended.
+		EuStorageMenu client = EuStorageMenu.client(1, player.getInventory());
+		client.setData(0, (short) (full & 0xFFFF));
+		client.setData(1, (short) (full >>> 16));
+		client.setData(2, (short) RedstoneMode.SIGNAL_WHEN_EMPTY.ordinal());
+		client.setData(3, (short) StorageTier.MFSU.ordinal());
+		check(helper, client.energy() == full, "client menu reads " + client.energy());
+		check(helper, client.mode() == RedstoneMode.SIGNAL_WHEN_EMPTY && client.tier() == StorageTier.MFSU,
+				"client menu reads " + client.mode() + " " + client.tier());
+
+		// Menu slots: 0 upper, 1 lower, then the 27 inventory slots (player slots 9 … 35), then the hotbar.
+		int firstInventorySlot = 2;
+		player.getInventory().setItem(9, new ItemStack(Items.REDSTONE, 5));
+		player.getInventory().setItem(10, new ItemStack(Items.STICK));
+		server.quickMoveStack(player, firstInventorySlot);
+		check(helper, storage.getItem(EuStorageBlockEntity.DISCHARGE_SLOT).getCount() == 5, "dust not moved to the lower slot");
+		check(helper, storage.getItem(EuStorageBlockEntity.CHARGE_SLOT).isEmpty(), "dust went to the upper slot");
+		server.quickMoveStack(player, firstInventorySlot + 1);
+		check(helper, player.getInventory().getItem(10).is(Items.STICK), "the stick left the inventory");
+		check(helper, storage.getItem(EuStorageBlockEntity.CHARGE_SLOT).isEmpty(), "the stick went into the storage");
+		server.quickMoveStack(player, EuStorageBlockEntity.DISCHARGE_SLOT);
+		check(helper, storage.getItem(EuStorageBlockEntity.DISCHARGE_SLOT).isEmpty(), "dust not taken out");
+		check(helper, countOf(player.getInventory(), Items.REDSTONE) == 5, "dust lost on the way out");
+
+		Vec3 centre = Vec3.atCenterOf(helper.absolutePos(A));
+		player.setPos(centre.x + 7, centre.y, centre.z);
+		check(helper, server.stillValid(player), "not usable at 7 blocks");
+		player.setPos(centre.x + 9, centre.y, centre.z);
+		check(helper, !server.stillValid(player), "still usable at 9 blocks");
+		helper.succeed();
+	}
+
+	/** Each redstone dust in the lower slot gives 500 EU, one per tick, only while the 500 fit whole. */
+	@GameTest
+	public void redstoneDustGivesFiveHundredEu(GameTestHelper helper) {
+		EuStorageBlockEntity empty = storage(helper, A, StorageTier.BATBOX, Direction.UP, 0);
+		empty.setItem(EuStorageBlockEntity.DISCHARGE_SLOT, new ItemStack(Items.REDSTONE, 2));
+		EuStorageBlockEntity nearlyFull = storage(helper, C, StorageTier.BATBOX, Direction.UP, 39600);
+		nearlyFull.setItem(EuStorageBlockEntity.DISCHARGE_SLOT, new ItemStack(Items.REDSTONE, 2));
+		helper.runAfterDelay(5, () -> {
+			check(helper, empty.buffer().energy() == 1000, "empty BatBox holds " + empty.buffer().energy());
+			check(helper, empty.getItem(EuStorageBlockEntity.DISCHARGE_SLOT).isEmpty(), "dust left: " + empty.getItem(1));
+			check(helper, nearlyFull.buffer().energy() == 39600, "nearly full BatBox holds " + nearlyFull.buffer().energy());
+			check(helper, nearlyFull.getItem(EuStorageBlockEntity.DISCHARGE_SLOT).getCount() == 2, "dust burnt: " + nearlyFull.getItem(1));
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * Mode 4 holds the output under strong power: a lever on the block gives it, a redstone torch
+	 * on the ground beside it does not.
+	 */
+	@GameTest
+	public void modeFourStopsOutputUnderALeverNotBesideATorch(GameTestHelper helper) {
+		EuStorageBlockEntity levered = storage(helper, A, StorageTier.BATBOX, Direction.EAST, 3200);
+		levered.buffer().setMode(RedstoneMode.HOLD_WHEN_POWERED);
+		storage(helper, B, StorageTier.BATBOX, Direction.UP, 0);
+		helper.setBlock(A.above(), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
+		helper.pullLever(A.above());
+
+		EuStorageBlockEntity torched = storage(helper, C, StorageTier.BATBOX, Direction.EAST, 3200);
+		torched.buffer().setMode(RedstoneMode.HOLD_WHEN_POWERED);
+		storage(helper, C.east(), StorageTier.BATBOX, Direction.UP, 0);
+		helper.setBlock(C.north().below(), Blocks.STONE);
+		helper.setBlock(C.north(), Blocks.REDSTONE_TORCH);
+
+		helper.runAfterDelay(TICKS, () -> {
+			helper.assertBlockProperty(A.above(), LeverBlock.POWERED, true);
+			check(helper, energy(helper, B) == 0, "the levered BatBox gave " + energy(helper, B));
+			check(helper, energy(helper, C.east()) > 0, "the BatBox beside a torch gave nothing");
+			helper.succeed();
+		});
+	}
+
+	/** Six clicks of the screen button walk through the six modes back to the first, each one saved. */
+	@GameTest
+	public void modeButtonCyclesSixModes(GameTestHelper helper) {
+		EuStorageBlockEntity storage = storage(helper, A, StorageTier.MFE, Direction.UP, 0);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		EuStorageMenu menu = EuStorageMenu.server(1, player.getInventory(), storage);
+		for (int click = 1; click <= 6; click++) {
+			check(helper, menu.clickMenuButton(player, EuStorageMenu.BUTTON_NEXT_MODE), "button refused");
+			CompoundTag tag = storage.saveWithoutMetadata(helper.getLevel().registryAccess());
+			int saved = tag.getIntOr("redstone_mode", -1);
+			check(helper, saved == click % 6, "after click " + click + " the saved mode is " + saved);
+			check(helper, menu.mode().ordinal() == saved, "the menu shows mode " + menu.mode());
+		}
+		helper.succeed();
+	}
+
+	/** A lamp beside a full BatBox lights in mode 1, not in mode 0. */
+	@GameTest
+	public void fullBatBoxGivesRedstoneInModeOne(GameTestHelper helper) {
+		int full = StorageTier.BATBOX.capacity();
+		storage(helper, A, StorageTier.BATBOX, Direction.UP, full).buffer().setMode(RedstoneMode.SIGNAL_WHEN_FULL);
+		helper.setBlock(A.west(), Blocks.REDSTONE_LAMP);
+		storage(helper, C, StorageTier.BATBOX, Direction.UP, full);
+		helper.setBlock(C.west(), Blocks.REDSTONE_LAMP);
+		helper.runAfterDelay(5, () -> {
+			helper.assertBlockProperty(A.west(), RedstoneLampBlock.LIT, true);
+			helper.assertBlockProperty(C.west(), RedstoneLampBlock.LIT, false);
+			helper.succeed();
+		});
+	}
+
+	/** Through the bottom face only the lower slot is reachable; a hopper below takes the dust and leaves the upper slot. */
+	@GameTest
+	public void hopperBelowTakesOnlyTheLowerSlot(GameTestHelper helper) {
+		EuStorageBlockEntity storage = storage(helper, A, StorageTier.BATBOX, Direction.UP, 39600);
+		check(helper, Arrays.equals(storage.getSlotsForFace(Direction.DOWN), new int[] {EuStorageBlockEntity.DISCHARGE_SLOT}),
+				"bottom face reaches " + Arrays.toString(storage.getSlotsForFace(Direction.DOWN)));
+		for (Direction side : List.of(Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST)) {
+			check(helper, Arrays.equals(storage.getSlotsForFace(side), new int[] {EuStorageBlockEntity.CHARGE_SLOT}),
+					side + " face reaches " + Arrays.toString(storage.getSlotsForFace(side)));
+		}
+		storage.setItem(EuStorageBlockEntity.CHARGE_SLOT, new ItemStack(Items.STICK));
+		storage.setItem(EuStorageBlockEntity.DISCHARGE_SLOT, new ItemStack(Items.REDSTONE, 3));
+		helper.setBlock(A.below(), Blocks.HOPPER);
+		helper.runAfterDelay(TICKS, () -> {
+			Container hopper = helper.getBlockEntity(A.below(), HopperBlockEntity.class);
+			check(helper, countOf(hopper, Items.REDSTONE) > 0, "the hopper took no dust");
+			check(helper, countOf(hopper, Items.STICK) == 0, "the hopper took from the upper slot");
+			check(helper, storage.getItem(EuStorageBlockEntity.CHARGE_SLOT).is(Items.STICK), "upper slot emptied");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * An unpowered LV transformer takes the MFE's 128 EU packets on its facing and passes them on
+	 * as packets of 32, up to four a tick.
+	 */
+	@GameTest
+	public void lvTransformerStepsAnMfePacketDown(GameTestHelper helper) {
+		storage(helper, A, StorageTier.MFE, Direction.EAST, 12800);
+		transformer(helper, B, TransformerTier.LV, Direction.WEST);
+		BlockPos batBox = B.east();
+		storage(helper, batBox, StorageTier.BATBOX, Direction.UP, 0);
+		int[] last = new int[1];
+		boolean[] notMultiple = new boolean[1];
+		boolean[] moreThanOnePacket = new boolean[1];
+		helper.onEachTick(() -> {
+			if (!(helper.getLevel().getBlockEntity(helper.absolutePos(batBox)) instanceof EuStorageBlockEntity receiver)) {
+				return;
+			}
+			int delta = receiver.buffer().energy() - last[0];
+			last[0] = receiver.buffer().energy();
+			notMultiple[0] |= delta % 32 != 0;
+			moreThanOnePacket[0] |= delta > 32;
+		});
+		helper.runAfterDelay(15, () -> {
+			helper.assertBlockPresent(Ic2.storageBlock(StorageTier.MFE), A);
+			helper.assertBlockPresent(Ic2.transformerBlock(TransformerTier.LV), B);
+			helper.assertBlockPresent(Ic2.storageBlock(StorageTier.BATBOX), batBox);
+			check(helper, energy(helper, batBox) > 0, "the BatBox received nothing");
+			check(helper, !notMultiple[0], "the BatBox grew by a step that is not a multiple of 32");
+			check(helper, moreThanOnePacket[0], "the BatBox never received more than one packet in a tick");
+			helper.succeed();
+		});
+	}
+
+	/** A powered LV transformer gathers the BatBox's 32 EU packets and sends 128 EU packets out of its facing. */
+	@GameTest
+	public void poweredLvTransformerStepsUp(GameTestHelper helper) {
+		storage(helper, A, StorageTier.BATBOX, Direction.EAST, 3200);
+		transformer(helper, B, TransformerTier.LV, Direction.EAST);
+		helper.setBlock(B.north(), Blocks.REDSTONE_BLOCK);
+		BlockPos mfe = B.east();
+		storage(helper, mfe, StorageTier.MFE, Direction.UP, 0);
+		helper.runAfterDelay(15, () -> {
+			helper.assertBlockProperty(B, TransformerBlock.ACTIVE, true);
+			int received = energy(helper, mfe);
+			check(helper, received > 0, "the MFE received nothing");
+			check(helper, received % 128 == 0, "the MFE holds " + received + ", not a multiple of 128");
+			helper.succeed();
+		});
+	}
+
+	/** An MFSU packet (512) is above what an LV transformer takes stepping down (128): it is gone. */
+	@GameTest
+	public void mfsuBlowsUpTheLvTransformer(GameTestHelper helper) {
+		storage(helper, A, StorageTier.MFSU, Direction.EAST, 5120);
+		transformer(helper, B, TransformerTier.LV, Direction.WEST);
+		helper.runAfterDelay(TICKS, () -> {
+			helper.assertBlockPresent(Blocks.AIR, B);
+			helper.succeed();
+		});
+	}
+
+	/** The HV transformer stepping down takes a packet of any size. */
+	@GameTest
+	public void hvTransformerSteppingDownTakesAnyPacket(GameTestHelper helper) {
+		TransformerBlockEntity hv = transformer(helper, A, TransformerTier.HV, Direction.UP);
+		int rest = hv.inject(EuSide.UP, 4096);
+		helper.assertBlockPresent(Ic2.transformerBlock(TransformerTier.HV), A);
+		check(helper, rest == 0 && hv.buffer().energy() == 4096, "took " + hv.buffer().energy() + ", returned " + rest);
+		helper.succeed();
+	}
+
+	/** A redstone torch beside a transformer is enough to switch it to stepping up. */
+	@GameTest
+	public void torchBesideATransformerSwitchesIt(GameTestHelper helper) {
+		transformer(helper, A, TransformerTier.LV, Direction.UP);
+		helper.setBlock(A.north().below(), Blocks.STONE);
+		helper.setBlock(A.north(), Blocks.REDSTONE_TORCH);
+		helper.runAfterDelay(5, () -> {
+			helper.assertBlockProperty(A, TransformerBlock.ACTIVE, true);
+			check(helper, helper.getBlockEntity(A, TransformerBlockEntity.class).buffer().steppingUp(), "not stepping up");
+			helper.succeed();
+		});
+	}
+
+	/** Places a transformer of {@code tier} facing {@code facing}. */
+	private static TransformerBlockEntity transformer(GameTestHelper helper, BlockPos pos, TransformerTier tier, Direction facing) {
+		helper.setBlock(pos, Ic2.transformerBlock(tier).defaultBlockState().setValue(TransformerBlock.FACING, facing));
+		return helper.getBlockEntity(pos, TransformerBlockEntity.class);
+	}
+
+	private static int countOf(Container container, Item item) {
+		int count = 0;
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			ItemStack stack = container.getItem(slot);
+			if (stack.is(item)) {
+				count += stack.getCount();
+			}
+		}
+		return count;
+	}
+
+	/** Places a storage block of {@code tier} facing {@code facing} and sets its energy. */
+	private static EuStorageBlockEntity storage(GameTestHelper helper, BlockPos pos, StorageTier tier, Direction facing, int energy) {
+		helper.setBlock(pos, Ic2.storageBlock(tier).defaultBlockState().setValue(EuStorageBlock.FACING, facing));
+		EuStorageBlockEntity storage = helper.getBlockEntity(pos, EuStorageBlockEntity.class);
+		storage.buffer().setEnergy(energy);
+		return storage;
+	}
+
+	private static int energy(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, EuStorageBlockEntity.class).buffer().energy();
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
+	}
 }

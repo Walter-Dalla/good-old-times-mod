@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/hv_transformer_side",
+    "east": "good-old-times:block/hv_transformer_side",
+    "north": "good-old-times:block/hv_transformer_front",
+    "particle": "good-old-times:block/hv_transformer_side",
+    "south": "good-old-times:block/hv_transformer_side",
+    "up": "good-old-times:block/hv_transformer_side",
+    "west": "good-old-times:block/hv_transformer_side"
+  }
+}
