@@ -275,6 +275,82 @@ class FluidPipeRuleTest {
 	}
 
 	@Test
+	void aRoomQueryChangesNothingNotEvenTheInputMark() {
+		FluidPipeRule<String> pipe = pipe(PipeKind.STONE_WATERPROOF_PIPE);
+		assertEquals(270, pipe.room(MjSide.NORTH, WATER));
+		assertFalse(pipe.isInput(MjSide.NORTH));
+		pipe.fill(MjSide.NORTH, 100, WATER, true, START);
+		assertEquals(170, pipe.room(MjSide.NORTH, WATER));
+		assertEquals(0, pipe.room(MjSide.NORTH, LAVA));
+		assertEquals(0, pipe.room(MjSide.SOUTH, null));
+		assertEquals(100, pipe.units(MjSide.NORTH));
+		assertFalse(pipe.isInput(MjSide.SOUTH));
+	}
+
+	@Test
+	void aResetFaceLosesWhatItHeldAndTakesAnyFluid() {
+		FluidPipeRule<String> pipe = pipe(PipeKind.STONE_WATERPROOF_PIPE);
+		pipe.fill(MjSide.NORTH, 100, WATER, true, START);
+		pipe.reset(MjSide.NORTH);
+		assertEquals(0, pipe.units(MjSide.NORTH));
+		assertEquals(null, pipe.fluid(MjSide.NORTH));
+		assertEquals(270, pipe.fill(MjSide.NORTH, 1000, LAVA, true, START));
+		pipe.tick(START);
+		for (int k = 1; k < 60; k++) {
+			pipe.tick(START + k);
+		}
+		// Nothing of the lost water comes out anywhere: only the lava is left.
+		assertEquals(270, pipe.totalUnits());
+	}
+
+	@Test
+	void aRuleRebuiltFromItsSavedStateGoesOnTheSame() {
+		int savedAt = 37;
+		Random random = new Random(42);
+		FluidPipeRule<String> original = new FluidPipeRule<>(PipeKind.STONE_WATERPROOF_PIPE, random);
+		Sinks sinks = new Sinks().open(MjSide.NORTH, n -> n).open(MjSide.SOUTH, n -> Math.min(n, 7));
+		for (int k = 0; k < savedAt; k++) {
+			original.fill(MjSide.DOWN, 1000, WATER, true, START + k);
+			original.tick(START + k, sinks);
+		}
+		// The copy draws from the same random source, at the same point of it.
+		Random copyRandom = new Random(42);
+		for (int n = 0; n < savedAt * 40; n++) {
+			copyRandom.nextInt(6);
+		}
+		FluidPipeRule<String> copy = new FluidPipeRule<>(PipeKind.STONE_WATERPROOF_PIPE, copyRandom);
+		for (MjSide face : MjSide.values()) {
+			copy.loadSection(face, original.section(face));
+			copy.setInput(face, original.isInput(face));
+		}
+		copy.loadCentre(original.centreSection());
+		assertEquals(original.totalUnits(), copy.totalUnits());
+		Sinks copySinks = new Sinks().open(MjSide.NORTH, n -> n).open(MjSide.SOUTH, n -> Math.min(n, 7));
+		int originalBefore = sinks.total();
+		for (int k = savedAt; k < savedAt + 80; k++) {
+			assertEquals(original.fill(MjSide.DOWN, 1000, WATER, true, START + k), copy.fill(MjSide.DOWN, 1000, WATER, true, START + k));
+			original.tick(START + k, sinks);
+			copy.tick(START + k, copySinks);
+			for (MjSide face : MjSide.values()) {
+				assertEquals(original.units(face), copy.units(face), face + " at tick " + k);
+				assertEquals(original.isInput(face), copy.isInput(face), face + " input at tick " + k);
+			}
+			assertEquals(original.centreUnits(), copy.centreUnits(), "centre at tick " + k);
+		}
+		assertEquals(sinks.total() - originalBefore, copySinks.total());
+		assertTrue(copySinks.total() > 0);
+	}
+
+	@Test
+	void savedSlotsOfAnotherDelayCountAsEmpty() {
+		FluidPipeRule<String> pipe = pipe(PipeKind.STONE_WATERPROOF_PIPE);
+		pipe.loadSection(MjSide.NORTH, new FluidPipeRule.SectionState<>(50, 10, new int[2], new int[2], WATER, 0));
+		assertEquals(50, pipe.units(MjSide.NORTH));
+		assertEquals(WATER, pipe.fluid(MjSide.NORTH));
+		assertEquals(6, pipe.section(MjSide.NORTH).arriving().length);
+	}
+
+	@Test
 	void onlyFluidPipesHaveTheRule() {
 		assertThrows(IllegalArgumentException.class, () -> pipe(PipeKind.STONE_CONDUCTIVE_PIPE));
 	}

@@ -4,7 +4,7 @@ Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido co
 
 Os tipos de cano, as conexões e os números de cada tipo (vazão, espera, perda) estão em `buildcraft-canos.md`; o MJ e o reservatório, em `buildcraft-energia.md`.
 
-Código: pacote `com.goodoldtimes.buildcraft.transport`, em Java puro (sem classe do jogo), testado sem abrir o jogo. O mundo entra como parâmetro: o tempo do mundo como um número, os vizinhos como interfaces pequenas declaradas junto de cada regra. Os blocos que ligam estas regras ao mundo vêm de outra execução.
+Código: pacote `com.goodoldtimes.buildcraft.transport`, em Java puro (sem classe do jogo), testado sem abrir o jogo. O mundo entra como parâmetro: o tempo do mundo como um número, os vizinhos como interfaces pequenas declaradas junto de cada regra. Os blocos que ligam estas regras ao mundo estão nas seções "no mundo".
 
 ## Líquidos
 
@@ -58,7 +58,7 @@ A face deixa de ser entrada quando fica **mais de 20 tiques seguidos vazia** (21
 
 Uma face é **saída** quando quem chama a declara aberta (há ali um cano de líquido ligado ou um recipiente, e o cano deixa o líquido sair por ela) e ela não é entrada. Quem chama entrega o líquido ao vizinho por uma interface que responde quanto o vizinho aceitou.
 
-O **cano de ferro de líquidos** tem uma saída só: a face para onde aponta, escolhida como no cano de ferro de itens. A regra só recebe as faces abertas; a escolha da face é da execução dos canos de itens.
+O **cano de ferro de líquidos** tem uma saída só: a face para onde aponta, escolhida como no cano de ferro de itens. A regra só recebe as faces abertas; a escolha da face está em "Madeira e ferro no mundo".
 
 A cada tique o centro manda adiante até a vazão e reparte entre as saídas **em partes iguais**, arredondadas para cima, numa **ordem sorteada a cada tique** (vinte trocas de duas faces ao acaso). Se nem tudo coube, o que sobrou é repartido de novo, uma vez, entre as saídas que não ficaram marcadas como cheias. Uma face de saída manda ao vizinho o que lhe chegou, depois da espera.
 
@@ -113,6 +113,40 @@ Um recipiente vazio não gasta crédito: o crédito fica. Uma seção de origem 
 
 Código: `WoodFluidExtraction` (o reservatório em `buffer()`, `credit()`; `tick` roda, nesta ordem, o reservatório, o `FluidPipeRule` do cano e a puxada). O recipiente entra pela interface `WoodFluidExtraction.Source`: o fluido que ele tem (`fluid`) e quanto ele deixa tirar.
 
+## Líquidos no mundo
+
+O bloco de cada cano de líquido carrega um `FluidPipeRule` e o roda uma vez por tique do servidor, com o tempo do mundo.
+
+- **Unidade.** A regra conta milésimos de balde. Na borda com os outros blocos (a transferência de fluidos do Fabric) uma unidade vale um milésimo do balde do Fabric; o que entra é arredondado para baixo em unidades inteiras, e o cano responde só o que de fato pegou. O motor de combustão faz o mesmo (`buildcraft-energia.md`).
+- **Entrar.** Em cada face com ligação que funciona (`buildcraft-canos.md`, conexões), a busca de fluidos do Fabric acha no cano um recipiente que só recebe e enche a seção daquela face. Numa face sem ligação, não acha nada.
+- **Perguntar não marca.** O que entra por essa busca só chega à regra quando a transação de fora é confirmada. Uma inserção simulada ou desfeita não muda nada no cano, nem a marca de entrada da face. Uma inserção confirmada marca a face como entrada mesmo quando não coube nada, como no original, em que toda tentativa de encher marcava a face.
+- **Sair.** Uma face está aberta para a regra quando tem ligação que funciona com um cano de líquido ou com um bloco que recebe líquido na face que olha para o cano. Um cano vizinho recebe direto na seção da face dele (o que, para ele, é uma tentativa de encher: a face dele vira entrada). Outro bloco recebe pela busca de fluidos, numa transação, em unidades inteiras.
+- **Vizinho que muda.** Quando um vizinho do cano muda, cada face que ficou sem ligação perde o que a sua seção tinha: o líquido some, e a seção aceita qualquer líquido de novo. A marca de entrada da face não muda. O original faz o mesmo.
+- **Sorteio.** A ordem das faces de cada tique sai do gerador aleatório do mundo. No original o sorteio era um só por tique do mundo, para todos os canos; aqui cada cano sorteia a sua ordem, o que não muda o que o jogador vê.
+- **Salvo.** Por seção (as seis faces e o centro): a quantidade, o que está pronto para seguir, o que ainda espera (entrando e saindo, um valor por tique da espera), o líquido e quantos tiques seguidos ela ficou vazia; por face, também a marca de entrada. Não são salvos, como no original, a média do desenho, a contagem de recusas e a contagem da trava. Um mundo salvo sem esses dados carrega o cano vazio.
+- **No cliente.** O cliente recebe de cada seção o líquido e a quantidade, no máximo uma vez a cada 20 tiques e só quando algo mudou.
+
+Código: `FluidPipeBlockEntity` (`fluidStorage` para a busca de fluidos; `contents()` para ler o que o cano tem, a leitura que o desenho usa). Na regra, `room` responde quanto caberia sem marcar a face, `reset` esvazia uma seção, e `section`, `loadSection` e `setInput` salvam e carregam o estado.
+
+### Madeira e ferro no mundo
+
+A face para onde o cano de madeira e o de ferro apontam fica no estado do bloco (`target`, de nenhuma às seis faces).
+
+**Madeira.**
+
+- Recebe MJ: a busca de MJ acha nele o reservatório da puxada (seção "Líquidos: madeira"), então um motor ao lado se vira para ele.
+- A face de origem é válida quando o vizinho **não é cano** e recebe ou entrega líquido pela face que olha para o cano (a busca de fluidos acha um recipiente ali).
+- Escolha da origem: no primeiro tique do cano (colocado ou carregado) e a cada mudança de vizinho, ele mantém a face se ela continua válida; senão passa à próxima válida depois dela, na ordem baixo, cima, norte, sul, oeste, leste, e volta ao começo (sem face, a contagem começa em cima); sem nenhuma válida, aponta para nenhuma. Um clique com a chave passa sempre à próxima válida.
+- A cada tique roda a puxada: o recipiente da origem é esvaziado em unidades inteiras, numa transação.
+- Salvo: o crédito (`credit`) e o reservatório (`mj`). Do reservatório, só a energia guardada, como no original, que salvava só a energia e não o relógio da perda. Por isso, no primeiro tique depois de carregar, a perda vem logo (no original também: o relógio recomeçava do zero).
+
+**Ferro.**
+
+- A única saída é a face para onde aponta. Uma face serve de saída quando tem ligação com algo que recebe líquido e não é um cano de madeira.
+- Colocado, aponta para a primeira face válida a partir do norte (norte, sul, oeste, leste, baixo, cima); sem nenhuma, para cima.
+- Vira para a próxima face válida (a atual por último; sem nenhuma, fica onde está) a cada clique com a chave e **a cada mudança do sinal de redstone, ao ligar e ao desligar**.
+- O último sinal visto não é salvo: o cano carregado lê o sinal do mundo no seu primeiro tique, então carregar o mundo nunca o vira (como no original, que lê o sinal ao iniciar).
+
 ## Energia
 
 Um cano de energia guarda, **por face**, um **pedido** (número inteiro de MJ) e uma **potência** (MJ com casas decimais). Cada um tem uma cópia para o tique seguinte: o que chega durante um tique do mundo vai para a cópia, e a cópia passa a valer no tique seguinte (a troca acontece uma vez por tique, na primeira vez que alguém mexe no cano naquele tique). Por isso tudo anda um cano por tique.
@@ -149,6 +183,24 @@ O desenho tem 80 tamanhos (estágios 0 a 79). Os limites crescem até 1000 e fic
 No original, um cano podia trocar a regra de receber e de pedir de uma face por uma sua; nenhum cano do 3.1.5 faz isso, e essa troca não foi recriada.
 
 Código: `PowerPipeRule` (`receive` e `request` vindos de um vizinho, `tick` uma vez por tique do mundo, `displayPower` e `displayStage` para o desenho, `overloads` para a regra dos 1000). Os vizinhos entram pela interface `PowerPipeRule.Neighbours`: o cano de energia ou o receptor de MJ em cada face.
+
+## Energia no mundo
+
+O bloco de cada cano de energia carrega um `PowerPipeRule` e o roda uma vez por tique do servidor, com o tempo do mundo.
+
+- **Vizinhos.** Só contam as faces com ligação que funciona (`buildcraft-canos.md`, conexões). Um cano de energia vizinho é alcançado pela regra dele. Qualquer outro vizinho, pela busca de MJ na posição dele: o pedido dele é o seu `MjReceiver.powerRequest()`, e o que a regra lhe entrega chega pela face por onde a energia entra nele. O motor pede 0, então um cano nunca alimenta um motor.
+- **Sobrecarga.** Quando a regra acusa sobrecarga, o cano explode na hora, com raio 2, no centro do bloco, quebrando blocos (o próprio cano entre eles), como o motor que explode.
+- **Salvo.** Por face: o pedido e a potência, cada um com a sua cópia do tique seguinte, como no original. A troca de cópias acontece no primeiro uso do cano depois de carregado, como em qualquer outro tique. A potência mostrada não é salva, como no original: ela é refeita a cada tique. Um mundo salvo sem esses dados carrega o cano vazio.
+- **No cliente.** O cliente recebe a potência mostrada de cada face, no máximo uma vez a cada 20 tiques e só quando o estágio do desenho de alguma face mudou.
+
+Código: `PowerPipeBlockEntity` (`rule()` para os canos vizinhos e os testes; `displayPower` e `displayStage` de cada face, a leitura que o desenho usa). Na regra, `nextRequest`, `nextPower` e `load` salvam e carregam o estado.
+
+### Madeira no mundo
+
+- **Só a madeira recebe MJ.** A busca de MJ acha no cano de madeira de energia o reservatório da sua regra (seção "Energia: madeira"); no de pedra e no de ouro, nada. Por isso um motor ao lado de um cano de madeira se vira para ele, e um motor ao lado só de canos de pedra ou de ouro não se vira (`buildcraft-energia.md`).
+- **Envio.** A cada tique roda a regra da madeira, e o envio vai a cada cano de energia com ligação que funciona, qualquer que seja a face para onde o cano aponta.
+- **Para onde aponta.** O cano de madeira de energia também tem `target`, mas no original ele só escolhe a textura: aponta para um vizinho que não é cano, está ligado ao cano e guarda itens ou líquido (na prática, o motor), escolhido como a origem do cano de madeira de líquidos (seção "Madeira e ferro no mundo") e virado com a chave. Nada no envio depende dele.
+- **Salvo.** O reservatório (`mj`), além do que todo cano de energia salva. Como no cano de madeira de líquidos, só a energia guardada é salva, não o relógio da perda: o primeiro tique depois de carregar já tira 1 MJ, como no original.
 
 ## Energia: madeira
 

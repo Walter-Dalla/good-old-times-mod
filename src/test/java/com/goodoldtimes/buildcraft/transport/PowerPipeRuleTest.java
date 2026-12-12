@@ -163,6 +163,65 @@ class PowerPipeRuleTest {
 		assertEquals(79, PowerPipeRule.displayStage(1000));
 	}
 
+	/** Three stone pipes west to east, a receiver asking 100 east of the last. */
+	private static final class Line {
+		final PowerPipeRule[] pipes = new PowerPipeRule[3];
+		final Around[] around = new Around[3];
+		final Receiver receiver = new Receiver(100);
+
+		Line() {
+			for (int i = 0; i < pipes.length; i++) {
+				pipes[i] = new PowerPipeRule(PipeKind.STONE_CONDUCTIVE_PIPE, () -> {});
+			}
+			for (int i = 0; i < pipes.length; i++) {
+				around[i] = new Around();
+				if (i > 0) {
+					around[i].pipe(MjSide.WEST, pipes[i - 1]);
+				}
+				if (i < pipes.length - 1) {
+					around[i].pipe(MjSide.EAST, pipes[i + 1]);
+				}
+			}
+			around[pipes.length - 1].receiver(MjSide.EAST, receiver);
+		}
+
+		void tick(long time) {
+			pipes[0].receive(MjSide.WEST, 10.0, time);
+			for (int i = 0; i < pipes.length; i++) {
+				pipes[i].tick(time, around[i]);
+			}
+		}
+	}
+
+	@Test
+	void aRuleRebuiltFromItsSavedStateGoesOnTheSame() {
+		Line original = new Line();
+		int savedAt = 4;
+		for (int k = 0; k < savedAt; k++) {
+			original.tick(START + k);
+		}
+		Line copy = new Line();
+		for (int i = 0; i < original.pipes.length; i++) {
+			for (MjSide face : MjSide.values()) {
+				PowerPipeRule from = original.pipes[i];
+				copy.pipes[i].load(face, from.request(face), from.nextRequest(face), from.power(face), from.nextPower(face));
+			}
+		}
+		float before = original.receiver.received;
+		for (int k = savedAt; k < savedAt + 10; k++) {
+			original.tick(START + k);
+			copy.tick(START + k);
+			for (int i = 0; i < original.pipes.length; i++) {
+				for (MjSide face : MjSide.values()) {
+					assertEquals(original.pipes[i].request(face), copy.pipes[i].request(face), "pipe " + i + " " + face + " request at " + k);
+					assertEquals(original.pipes[i].power(face), copy.pipes[i].power(face), 1e-9, "pipe " + i + " " + face + " power at " + k);
+				}
+			}
+		}
+		assertTrue(copy.receiver.received > 0);
+		assertEquals(original.receiver.received - before, copy.receiver.received, 1e-3);
+	}
+
 	@Test
 	void onlyPowerPipesHaveTheRule() {
 		assertThrows(IllegalArgumentException.class, () -> new PowerPipeRule(PipeKind.STONE_WATERPROOF_PIPE, () -> {}));
