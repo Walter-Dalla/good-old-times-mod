@@ -122,6 +122,23 @@ public class Ic2LaserGameTests {
 	}
 
 	/**
+	 * Lava ends a beam: the stone before it breaks, the stone behind it stays, though the beam
+	 * would have had the power for both. Checked before the lava flows (30 ticks).
+	 */
+	@GameTest
+	public void lavaEndsTheBeam(GameTestHelper helper) {
+		helper.setBlock(row(1), Blocks.STONE);
+		helper.setBlock(row(2), Blocks.LAVA);
+		helper.setBlock(row(3), Blocks.STONE);
+		fireSouth(helper, LaserRule.Mode.MINING);
+		helper.startSequence().thenExecuteAfter(8, () -> {
+			helper.assertBlockNotPresent(Blocks.STONE, row(1));
+			helper.assertBlockPresent(Blocks.STONE, row(3));
+			helper.assertEntityNotPresent(Ic2Laser.BEAM);
+		}).thenSucceed();
+	}
+
+	/**
 	 * An explosive beam explodes where it touches the first block. The block is glass, which a
 	 * beam never breaks but an explosion does: a beam that only stopped would leave it.
 	 */

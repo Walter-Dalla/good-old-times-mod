@@ -42,7 +42,10 @@ import net.minecraft.world.phys.Vec3;
  * renderer. Not saved with the world.
  */
 public class MiningLaserEntity extends Entity {
-	/** Blocks no beam breaks: it ends on them. */
+	/**
+	 * Blocks no beam breaks: it ends on them. The beam's ray sees fluids, so lava and water (source
+	 * or flowing, or a block holding water) end it too.
+	 */
 	private static final Set<Block> NEVER_BROKEN = Set.of(Blocks.BRICKS, Blocks.OBSIDIAN, Blocks.LAVA, Blocks.WATER, Blocks.BEDROCK, Blocks.GLASS);
 
 	private LaserRule.Beam beam = new LaserRule.Beam(0.0f, 0.0f, 0);
@@ -102,7 +105,7 @@ public class MiningLaserEntity extends Entity {
 		ticksInAir++;
 		Vec3 from = position();
 		Vec3 to = from.add(getDeltaMovement());
-		BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+		BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
 		boolean blockHit = block.getType() != HitResult.Type.MISS;
 		Entity entity = firstEntity(level, from, blockHit ? block.getLocation() : to);
 		if (entity != null || blockHit) {
@@ -168,11 +171,11 @@ public class MiningLaserEntity extends Entity {
 	/**
 	 * Pays for the block at {@code pos} and breaks it while the power stays at or above 0.
 	 *
-	 * @return false when the block is one no beam breaks, and the beam ends
+	 * @return false when the block is one no beam breaks or holds a fluid, and the beam ends
 	 */
 	private boolean hitBlock(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
-		if (NEVER_BROKEN.contains(state.getBlock())) {
+		if (NEVER_BROKEN.contains(state.getBlock()) || !state.getFluidState().isEmpty()) {
 			return false;
 		}
 		LaserRule.BlockHit hit = beam.hit(state.getBlock().getExplosionResistance());
