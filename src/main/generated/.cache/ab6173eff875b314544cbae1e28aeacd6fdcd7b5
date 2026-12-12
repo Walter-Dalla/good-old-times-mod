@@ -1,8 +1,19 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Tags for minecraft:item
-32b12f59494c3c02fcbaf909d8912a4934b47f96 data/c/tags/item/ingots.json
+f03ee177882673a1c68b5022078ad860d0687116 data/c/tags/item/dusts.json
+4d342dbfb5eac0649505b48499f36180a1c6e779 data/c/tags/item/dusts/bronze.json
+7aee856402532c20922d948b1bfd7074bf181226 data/c/tags/item/dusts/clay.json
+e6f8aba64a982b434439cc964f9fd3b6d073a815 data/c/tags/item/dusts/coal.json
+66be69aa4192f32a944cf564854379498dd397c8 data/c/tags/item/dusts/copper.json
+755df8166d7f30df0813f5a8cf55dca8b276755e data/c/tags/item/dusts/gold.json
+715bdcedb339ba6045b0cd58c15cea671f3a62b0 data/c/tags/item/dusts/iron.json
+265d26f947c0c1fe1a3f35e6c966093ac50df2c8 data/c/tags/item/dusts/silver.json
+1ece6d31c9dcb8ec558cc8e76e8751164e81db60 data/c/tags/item/dusts/tin.json
+297334994d164ca982c5d8f8d5b23d3665842870 data/c/tags/item/ingots.json
 a14590c09881639e03f3582bcf0e1b32e905063d data/c/tags/item/ingots/bronze.json
+9c214d153d4c2b73fd92ff21ac7c88c7bc08e879 data/c/tags/item/ingots/refined_iron.json
 e18902eb6727f856720710c90dd252a8fbaf0d0d data/c/tags/item/ingots/silver.json
 f6352d8e4cb161b31ecfe770b6db3037fba12ea2 data/c/tags/item/ingots/tin.json
+44ce0867f4157255467a54fdae7921da0f4c3169 data/c/tags/item/ingots/uranium.json
 41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/c/tags/item/ores.json
 41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/c/tags/item/ores/tin.json
 08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/item/storage_blocks.json

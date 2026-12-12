@@ -2,6 +2,8 @@
   "values": [
     "good-old-times:silver_ingot",
     "good-old-times:tin_ingot",
-    "good-old-times:bronze_ingot"
+    "good-old-times:bronze_ingot",
+    "good-old-times:refined_iron_ingot",
+    "good-old-times:uranium_ingot"
   ]
 }

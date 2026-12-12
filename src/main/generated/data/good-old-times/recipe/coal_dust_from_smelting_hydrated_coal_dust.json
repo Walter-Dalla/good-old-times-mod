@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "ingredient": "good-old-times:hydrated_coal_dust",
+  "result": {
+    "id": "good-old-times:coal_dust"
+  }
+}

@@ -113,6 +113,19 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:coal_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:iron_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:gold_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:copper_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:tin_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:bronze_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:silver_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:clay_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:small_iron_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:hydrated_coal_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:refined_iron_ingot` | item | `ic2` | ic2-machines |
+| `good-old-times:mixed_metal_ingot` | item | `ic2` | ic2-machines |
+| `good-old-times:uranium_ingot` | item | `ic2` | ic2-machines |
 
 ### IC2: recursos
 

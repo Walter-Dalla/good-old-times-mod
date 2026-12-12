@@ -1,0 +1,27 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 material models
+4af0f961a47694bf824d5cff89016774c4687cfa assets/good-old-times/items/bronze_dust.json
+a76bf36c1fbffaaad1128b6a720aee778a56b95c assets/good-old-times/items/clay_dust.json
+1a987d8bdedef69b4ed8531a1dec58c14824f676 assets/good-old-times/items/coal_dust.json
+6f04c3ad0889178b4d7c36347e34e74600fc5d8f assets/good-old-times/items/copper_dust.json
+fed87b27c05e310d8c89a3195ca65cc5bd8318ca assets/good-old-times/items/gold_dust.json
+fbf3e92bb5916aa6a6c141a2b40f70456a9da140 assets/good-old-times/items/hydrated_coal_dust.json
+3bebc164341d26b8b2b2d9216573e868f72694a2 assets/good-old-times/items/iron_dust.json
+3a6eab7052cbbb1efe7a1cf4823737f51492c34a assets/good-old-times/items/mixed_metal_ingot.json
+d103c98cb75c19f05dfb834861e6fe3ac7d61d40 assets/good-old-times/items/refined_iron_ingot.json
+cdb5c9be69a03fe57f10556e17d6e71147317e01 assets/good-old-times/items/silver_dust.json
+930c6eed9a55f21f8bd196100f8ca906e7195be1 assets/good-old-times/items/small_iron_dust.json
+f0ab284694aba8e1a9d27d7f1e87e4fbfc4fde0d assets/good-old-times/items/tin_dust.json
+43254c3d755ace86609baaeb9f4b0ce05c05499b assets/good-old-times/items/uranium_ingot.json
+2959fc4f4169265eca010b189bdbb671b68f9fe3 assets/good-old-times/models/item/bronze_dust.json
+367ae8880c2ee11e14e0fdd0e59e15915af5b274 assets/good-old-times/models/item/clay_dust.json
+f6a62df21d6a9f70c53f499723417f2e9e1b5cbb assets/good-old-times/models/item/coal_dust.json
+e1442d923d80456843e2e58bfdf0e0784b610395 assets/good-old-times/models/item/copper_dust.json
+41bc3197362b625e9fff71ffda4baae569efec94 assets/good-old-times/models/item/gold_dust.json
+f347344541d6edc7af5373034011f97e6aeff3ee assets/good-old-times/models/item/hydrated_coal_dust.json
+b2971e21a34753fb0a62ab0b06df35f04b3d21cd assets/good-old-times/models/item/iron_dust.json
+20484f166e45c6bd019eb58849c8a0fe626bf17e assets/good-old-times/models/item/mixed_metal_ingot.json
+49b77a0a24ffa3c1b618fa240bb5265617af2608 assets/good-old-times/models/item/refined_iron_ingot.json
+89d2c328da86b6c18e71cbf0eb6269277503f940 assets/good-old-times/models/item/silver_dust.json
+db77233f9fee38fd5e5855cf934b7705ac144de8 assets/good-old-times/models/item/small_iron_dust.json
+34f37ef0833fa638edbf6168c2b286fd25b741b8 assets/good-old-times/models/item/tin_dust.json
+29bdfc7042dbffcc3dd1d72f5206d1638a0f0b17 assets/good-old-times/models/item/uranium_ingot.json
