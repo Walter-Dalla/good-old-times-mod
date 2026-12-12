@@ -98,4 +98,9 @@ class Ic2TexturesTest {
 		}
 		assertEquals(24, count);
 	}
+
+	@Test
+	void storageScreenTextureExists() throws IOException {
+		assertSize("gui/container/eu_storage.png", 256, 256);
+	}
 }

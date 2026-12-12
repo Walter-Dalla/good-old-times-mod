@@ -6,6 +6,7 @@ their models, so a rename breaks them.
 """
 
 from textures import Canvas, grain, shade
+from textures.ironchests import SLOT_DARK, SLOT_LIGHT, chest_screen, slot_frame, slot_positions
 
 # ------------------------------------------------ IC2: materials
 
@@ -371,6 +372,49 @@ def machine_face_drawer(block_id, front, lit):
     return draw
 
 
+# ------------------------------------------------ IC2: storage screen
+
+# The screen of BatBox, MFE and MFSU: 176 x 166 used at the top left of a
+# 256 x 256 sheet. The panel and the player inventory are the chest screen's
+# with no chest slots (items from (8, 84), hotbar from (8, 142)); the screen
+# class of the storage lane uses these coordinates, so change both together.
+STORAGE_SCREEN = (176, 166)
+STORAGE_SLOTS = ((56, 17), (56, 53))
+CHARGE_INSIDE = (79, 34, 24, 16)  # x, y, width, height of the empty bar's inside
+CHARGE_FILLED = (176, 14, 25, 16)  # the filled bar, blitted over the inside from the left
+CHARGE_EMPTY = (44, 44, 48)
+CHARGE_FULL = (88, 204, 255)
+
+
+def charge_cells(c, x, y, w, h, color):
+    """A bar of the colour: light top rows, dark bottom rows, a darker line
+    every four columns between the cells."""
+    for yy in range(h):
+        amount = 40 if yy < 2 else 18 if yy < 5 else -30 if yy >= h - 2 else 0
+        for xx in range(w):
+            cell = -26 if xx % 4 == 3 else 0
+            c.set(x + xx, y + yy, shade(color, amount + cell))
+
+
+def storage_screen():
+    width, height = STORAGE_SCREEN
+    assert slot_positions(0, 0, width, height)[0] == (8, 84), "the chest screen's inventory moved"
+    c = chest_screen(0, 0, width, height)
+    for x, y in STORAGE_SLOTS:
+        slot_frame(c, x, y)
+    x, y, w, h = CHARGE_INSIDE
+    c.hline(x - 1, x + w - 1, y - 1, SLOT_DARK)
+    c.vline(x - 1, y - 1, y + h - 1, SLOT_DARK)
+    c.hline(x, x + w, y + h, SLOT_LIGHT)
+    c.vline(x + w, y, y + h, SLOT_LIGHT)
+    for yy in range(y, y + h):
+        c.hline(x, x + w - 1, yy, CHARGE_EMPTY)
+    for xx in range(x + 3, x + w, 4):
+        c.vline(xx, y, y + h - 1, shade(CHARGE_EMPTY, -14))
+    charge_cells(c, *CHARGE_FILLED, CHARGE_FULL)
+    return c
+
+
 TEXTURES = {}
 for _cable in CABLES:
     TEXTURES[f"block/{_cable}.png"] = cable_surface_drawer(_cable)
@@ -381,3 +425,4 @@ for _machine in MACHINES:
     for _face in ("front", "side"):
         TEXTURES[f"block/{_machine}_{_face}.png"] = machine_face_drawer(_machine, _face == "front", False)
         TEXTURES[f"block/{_machine}_{_face}_active.png"] = machine_face_drawer(_machine, _face == "front", True)
+TEXTURES["gui/container/eu_storage.png"] = storage_screen
