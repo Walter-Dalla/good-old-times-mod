@@ -4,15 +4,28 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
+import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.MachineRecipe;
+import com.goodoldtimes.ic2.machine.MachineKind;
 
+import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -29,6 +42,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
 
 /**
  * Data of the IndustrialCraft 2 processing machines; called from {@link Ic2Data#addProviders}. The
@@ -47,6 +61,8 @@ final class Ic2MachinesData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		CoreData.itemTag(SILVER_ORES);
 		pack.addProvider(Recipes::new);
+		pack.addProvider(Loot::new);
+		pack.addProvider(Models::new);
 	}
 
 	private static TagKey<Item> item(String path) {
@@ -174,6 +190,79 @@ final class Ic2MachinesData {
 		@Override
 		public String getName() {
 			return "IndustrialCraft 2 machine recipes";
+		}
+	}
+
+	/** The macerator, extractor and compressor drop a machine casing, as in 1.2.5 (the wrench that saves the machine comes later). */
+	static final class Loot extends FabricBlockLootSubProvider {
+		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		public void generate() {
+			for (MachineKind kind : Ic2Machines.electricKinds()) {
+				dropOther(Ic2Machines.electricBlock(kind), Ic2Materials.MACHINE_BLOCK_ITEM);
+			}
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 machine loot";
+		}
+	}
+
+	/**
+	 * A cube per machine and per look, the front texture on the north face and the side texture on
+	 * the other five, the {@code _active} pair for the working look; the block state turns the cube
+	 * so that the front sits on the horizontal {@code facing}. The item shows the idle cube. The
+	 * same form as {@code Ic2Data.Models.facingMachine}, copied so the two files stay independent.
+	 */
+	static final class Models extends FabricModelProvider {
+		Models(FabricPackOutput output) {
+			super(output);
+		}
+
+		@Override
+		public void generateBlockStateModels(BlockModelGenerators generators) {
+			for (MachineKind kind : Ic2Machines.electricKinds()) {
+				facingMachine(generators, Ic2Machines.electricBlock(kind));
+			}
+		}
+
+		@Override
+		public void generateItemModels(ItemModelGenerators generators) {
+		}
+
+		/** Writes the two cubes, the block state over {@code active} and {@code facing}, and the item model. */
+		static void facingMachine(BlockModelGenerators generators, Block block) {
+			Identifier idle = ModelTemplates.CUBE.create(block, faces(block, ""), generators.modelOutput);
+			Identifier lit = ModelTemplates.CUBE.createWithSuffix(block, "_active", faces(block, "_active"), generators.modelOutput);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+					.with(PropertyDispatch.initial(MachineBlock.ACTIVE)
+							.select(false, BlockModelGenerators.plainVariant(idle))
+							.select(true, BlockModelGenerators.plainVariant(lit)))
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+			generators.registerSimpleItemModel(block, idle);
+		}
+
+		/** {@code block/<id>_front<look>} on the north face, {@code block/<id>_side<look>} on the rest. */
+		private static TextureMapping faces(Block block, String look) {
+			Material front = TextureMapping.getBlockTexture(block, "_front" + look);
+			Material side = TextureMapping.getBlockTexture(block, "_side" + look);
+			return new TextureMapping()
+					.put(TextureSlot.NORTH, front)
+					.put(TextureSlot.SOUTH, side)
+					.put(TextureSlot.EAST, side)
+					.put(TextureSlot.WEST, side)
+					.put(TextureSlot.UP, side)
+					.put(TextureSlot.DOWN, side)
+					.put(TextureSlot.PARTICLE, side);
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 machine models";
 		}
 	}
 }

@@ -1,0 +1,13 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 machine models
+06e03676d89ce5a584a3230183c49335a1d33298 assets/good-old-times/blockstates/compressor.json
+b5e9c45e57465b505e326cf26727f18387427b41 assets/good-old-times/blockstates/extractor.json
+84c3284e5e063df5b3e2ca1022133618e0931d15 assets/good-old-times/blockstates/macerator.json
+2643e54b8f83f7eecf19b5c26d04d1b2bf1db22a assets/good-old-times/items/compressor.json
+a88d1847f20c6adabf60408aecc68be9ddf89582 assets/good-old-times/items/extractor.json
+a75d38b71e1977083539fb4f42545c5a9c3ca925 assets/good-old-times/items/macerator.json
+8d53a44d375cd42c78116246a91043bc7b61bf90 assets/good-old-times/models/block/compressor.json
+90f73b8616b2e71eb79a422228fd4081b7600573 assets/good-old-times/models/block/compressor_active.json
+cfaffd856f6f68025d9a1879f5a1dd5d4eb33b99 assets/good-old-times/models/block/extractor.json
+4389bece59fc4b4eed15d12955a58035f164b408 assets/good-old-times/models/block/extractor_active.json
+c9759f6f4d2f176f7eb9421c8bf87fcc0bd029d3 assets/good-old-times/models/block/macerator.json
+207129ccc64e2b76cec699adaca8ba5f0e859b31 assets/good-old-times/models/block/macerator_active.json

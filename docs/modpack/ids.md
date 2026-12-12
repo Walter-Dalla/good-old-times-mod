@@ -172,6 +172,13 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:macerating` | tipo de receita | `ic2` | ic2-machines |
 | `good-old-times:extracting` | tipo de receita | `ic2` | ic2-machines |
 | `good-old-times:compressing` | tipo de receita | `ic2` | ic2-machines |
+| `good-old-times:macerator` | bloco | `ic2` | ic2-machines |
+| `good-old-times:macerator` | item | `ic2` | ic2-machines |
+| `good-old-times:extractor` | bloco | `ic2` | ic2-machines |
+| `good-old-times:extractor` | item | `ic2` | ic2-machines |
+| `good-old-times:compressor` | bloco | `ic2` | ic2-machines |
+| `good-old-times:compressor` | item | `ic2` | ic2-machines |
+| `good-old-times:electric_machine` | entidade de bloco | `ic2` | ic2-machines |
 
 ### IC2: geradores
 

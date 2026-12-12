@@ -1,20 +1,108 @@
 package com.goodoldtimes.ic2;
 
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.jspecify.annotations.Nullable;
+
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.core.CoreCreativeTab;
+import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.machine.MachineKind;
+
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of the IndustrialCraft 2 processing machines; called from {@link Ic2#register()}.
- * The three machine recipe types and their serializers ({@link MachineRecipe.Process}).
+ * The machines of the common cycle ({@link MachineKind}: ids from {@link MachineKind#id()}),
+ * their items and the block entity type they share; the three machine recipe types and their
+ * serializers ({@link MachineRecipe.Process}).
  */
 public final class Ic2Machines {
+	/** The machines whose recipes are data, and the recipe type each reads. */
+	private static final Map<MachineKind, MachineRecipe.Process> PROCESSES = Map.of(
+			MachineKind.MACERATOR, MachineRecipe.Process.MACERATING,
+			MachineKind.EXTRACTOR, MachineRecipe.Process.EXTRACTING,
+			MachineKind.COMPRESSOR, MachineRecipe.Process.COMPRESSING);
+	/** The electric machines placed by this class, in creative-tab order. */
+	private static final List<MachineKind> PLACED = List.of(MachineKind.MACERATOR, MachineKind.EXTRACTOR, MachineKind.COMPRESSOR);
+
+	private static final Map<MachineKind, MachineBlock> ELECTRIC_BLOCKS = new EnumMap<>(MachineKind.class);
+	private static final Map<MachineKind, BlockItem> ELECTRIC_ITEMS = new EnumMap<>(MachineKind.class);
+	private static final Map<Block, MachineKind> KIND_OF_BLOCK = new HashMap<>();
+
+	static {
+		for (MachineKind kind : PLACED) {
+			MachineBlock block = CoreBlocks.register(kind.id(), properties -> new MachineBlock(ElectricMachineBlockEntity::new, properties),
+					machineProperties(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+			ELECTRIC_BLOCKS.put(kind, block);
+			KIND_OF_BLOCK.put(block, kind);
+			ELECTRIC_ITEMS.put(kind, CoreItems.register(kind.id(), properties -> new BlockItem(block, properties),
+					new Item.Properties().useBlockDescriptionPrefix()));
+		}
+	}
+
+	/** One type for the electric machines of the common cycle, id {@code good-old-times:electric_machine}. */
+	public static final BlockEntityType<ElectricMachineBlockEntity> ELECTRIC_MACHINE = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("electric_machine"),
+			FabricBlockEntityTypeBuilder.create(ElectricMachineBlockEntity::new, ELECTRIC_BLOCKS.values().toArray(Block[]::new)).build());
+
 	private Ic2Machines() {
 	}
 
 	static void register() {
+		for (MachineKind kind : PLACED) {
+			CoreCreativeTab.add(ELECTRIC_ITEMS.get(kind));
+		}
 		for (MachineRecipe.Process process : MachineRecipe.Process.values()) {
 			Registry.register(BuiltInRegistries.RECIPE_TYPE, process.id(), process.type());
 			Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, process.id(), process.serializer());
 		}
+		Ic2Energy.EU.registerSelf(ELECTRIC_MACHINE);
+	}
+
+	/** The electric machines this class places, in creative-tab order. */
+	public static List<MachineKind> electricKinds() {
+		return PLACED;
+	}
+
+	public static MachineBlock electricBlock(MachineKind kind) {
+		return ELECTRIC_BLOCKS.get(kind);
+	}
+
+	public static BlockItem electricItem(MachineKind kind) {
+		return ELECTRIC_ITEMS.get(kind);
+	}
+
+	/** The machine of an electric machine block; the macerator for any other block. */
+	static MachineKind electricKind(Block block) {
+		return KIND_OF_BLOCK.getOrDefault(block, MachineKind.MACERATOR);
+	}
+
+	/** The recipe type a machine reads, or null for a machine whose work is no machine recipe. */
+	static MachineRecipe.@Nullable Process process(MachineKind kind) {
+		return PROCESSES.get(kind);
+	}
+
+	/** The machines of 1.2.5: hardness 2 (blast resistance following it), metal, dropped only when mined with a pickaxe. */
+	private static BlockBehaviour.Properties machineProperties() {
+		return BlockBehaviour.Properties.of()
+				.mapColor(MapColor.METAL)
+				.strength(2.0F)
+				.sound(BlockSoundSets.METAL)
+				.requiresCorrectToolForDrops();
 	}
 }
