@@ -6,8 +6,10 @@ import com.goodoldtimes.ic2.GeneratorBlock;
 import com.goodoldtimes.ic2.GeneratorBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Generators;
+import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
+import com.goodoldtimes.ic2.generator.GeothermalTank;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -75,6 +77,45 @@ public class Ic2GeneratorGameTests {
 			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A lava bucket pours 1000 units into the tank and leaves an empty bucket; each unit burnt is
+	 * 20 EU in the BatBox (the first tick only fills the tank: burning starts on the next).
+	 */
+	@GameTest
+	public void geothermalDrinksALavaBucket(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GEOTHERMAL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.LAVA_BUCKET));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, generator.getItem(GeneratorBlockEntity.FUEL_SLOT).is(Items.BUCKET), "the slot does not hold an empty bucket");
+			assertTwentyEuPerUnit(helper, generator, batBox);
+			helper.succeed();
+		});
+	}
+
+	/** A lava cell pours 1000 units too, and is consumed: no empty cell comes back. */
+	@GameTest
+	public void geothermalTakesALavaCell(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GEOTHERMAL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Ic2Materials.LAVA_CELL));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, generator.getItem(GeneratorBlockEntity.FUEL_SLOT).isEmpty(),
+					"the slot holds " + generator.getItem(GeneratorBlockEntity.FUEL_SLOT));
+			assertTwentyEuPerUnit(helper, generator, batBox);
+			helper.succeed();
+		});
+	}
+
+	/** The tank lost some of its 1000 units, and the BatBox plus the buffer hold 20 EU for each. */
+	private static void assertTwentyEuPerUnit(GameTestHelper helper, GeneratorBlockEntity generator, EuStorageBlockEntity batBox) {
+		int lost = GeothermalTank.PORTION - generator.fuel();
+		int made = batBox.buffer().energy() + generator.buffer().stored();
+		check(helper, lost > 0 && lost < GeothermalTank.PORTION, "the tank holds " + generator.fuel());
+		check(helper, made == GeneratorKind.GEOTHERMAL.packet() * lost, made + " EU made for " + lost + " units of lava");
+		check(helper, batBox.buffer().energy() > 0, "the BatBox received nothing");
 	}
 
 	/** Places a generator of {@code kind} facing north. */

@@ -178,3 +178,6 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:ic2_generator` | item | `ic2` | ic2-machines |
 | `good-old-times:ic2_generator` | menu | `ic2` | ic2-machines |
 | `good-old-times:ic2_generator` | entidade de bloco | `ic2` | ic2-machines |
+| `good-old-times:geothermal_generator` | bloco | `ic2` | ic2-machines |
+| `good-old-times:geothermal_generator` | item | `ic2` | ic2-machines |
+| `good-old-times:geothermal_generator` | menu | `ic2` | ic2-machines |

@@ -10,6 +10,8 @@ import com.goodoldtimes.ic2.generator.FuelBurner;
 import com.goodoldtimes.ic2.generator.FuelSlot;
 import com.goodoldtimes.ic2.generator.GeneratorBuffer;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
+import com.goodoldtimes.ic2.generator.GeothermalTank;
+import com.goodoldtimes.ic2.generator.TankSlot;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,6 +25,7 @@ import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -156,6 +159,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private GeneratorBuffer.Fuel createRule() {
 		return switch (kind) {
 			case GENERATOR -> new FuelBurner(new BurnerSlot());
+			case GEOTHERMAL -> new GeothermalTank(new FluidSlot(Items.LAVA_BUCKET, Ic2Materials.LAVA_CELL));
 			default -> throw new IllegalStateException("no world side yet for " + kind);
 		};
 	}
@@ -163,6 +167,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private static void setRuleFuel(GeneratorBuffer.Fuel rule, int fuel) {
 		if (rule instanceof FuelBurner burner) {
 			burner.setFuel(fuel);
+		} else if (rule instanceof GeothermalTank tank) {
+			tank.setFuel(fuel);
 		}
 	}
 
@@ -198,6 +204,40 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			stack.shrink(1);
 			if (stack.isEmpty() && remainder != null) {
 				items.set(FUEL_SLOT, remainder.create());
+			}
+		}
+	}
+
+	/**
+	 * The fuel slot of a tank (geothermal generator, water mill), for the generator's own fluid: a
+	 * bucket of it becomes an empty bucket, a cell of it is consumed (the empty cell is not given
+	 * back, as in 1.2.5).
+	 */
+	private final class FluidSlot implements TankSlot {
+		private final Item bucket;
+		private final Item cell;
+
+		FluidSlot(Item bucket, Item cell) {
+			this.bucket = bucket;
+			this.cell = cell;
+		}
+
+		@Override
+		public Fill fill() {
+			ItemStack stack = items.get(FUEL_SLOT);
+			if (stack.is(bucket)) {
+				return Fill.BUCKET;
+			}
+			return stack.is(cell) ? Fill.CELL : Fill.NONE;
+		}
+
+		@Override
+		public void drain() {
+			ItemStack stack = items.get(FUEL_SLOT);
+			if (stack.is(bucket)) {
+				items.set(FUEL_SLOT, new ItemStack(Items.BUCKET));
+			} else {
+				stack.shrink(1);
 			}
 		}
 	}

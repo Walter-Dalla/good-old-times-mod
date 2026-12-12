@@ -81,6 +81,7 @@
 	"block.good-old-times.mfe": "MFE",
 	"block.good-old-times.mfsu": "MFSU",
 	"block.good-old-times.ic2_generator": "Generator",
+	"block.good-old-times.geothermal_generator": "Geothermal Generator",
 	"tooltip.good-old-times.generator.output": "Output: %s EU/t",
 	"container.good-old-times.eu_storage.level": "Stored:",
 	"container.good-old-times.eu_storage.output": "Out: %s EU/t",
