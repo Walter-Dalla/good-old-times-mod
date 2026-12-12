@@ -122,6 +122,12 @@ São armaduras comuns (o passo de armadura do jogo) e armadura de metal. O bronz
 
 As receitas vêm de `R/mod_IC2.java` (bronze 1688-1691, colete composto 1375-1378, placa de irídio 1357, traje nano 1380-1383, traje quântico 1384-1431, botas de borracha 1433, lappack 1434, capacete solar 1436-1439, botas estáticas 1441-1442, jetpack 1766, jetpack elétrico 1781, batpack 1855-1856, lata de combustível 1864). Cada uma é escrita abaixo quando o item for feito.
 
+Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: etiqueta `c:` quando existe uma com exatamente o item da 1.2.5, o próprio item nos demais casos; um bloco da 1.2.5 valia com qualquer metadado (a lã de qualquer cor). A forma da placa de irídio com o diamante industrial não é escrita: o item não existe. Cada receita fica em `good-old-times:<arquivo>`; o teste `Ic2ArmorDataTest` confere esta tabela. Em linhas separadas por `/`, as fileiras da grade.
+
+| Arquivo | Grade | Legenda | Resultado |
+|---|---|---|---|
+| `iridium_plate` | `IAI/ADA/IAI` | I `iridium_ore`, A `advanced_alloy`, D `#c:gems/diamond` | 1 `iridium_plate` |
+
 ## Adiado
 
 - **Receita do capacete quântico.** Pede vidro reforçado, que ainda não existe: fica para `ic2-devices`. O capacete existe e é dado pelo modo criativo.

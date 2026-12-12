@@ -274,6 +274,7 @@ Componente de dados da área: `good-old-times:charge` (a carga de um item elétr
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:iridium_plate` | item | `ic2` | ic2-electric-items |
 
 ### IC2: laser
 
