@@ -42,6 +42,7 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -51,8 +52,8 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /** Data of IndustrialCraft 2: the cable recipes, and the loot tables and models of the electric blocks and the cables. */
 final class Ic2Data {
-	private static final TagKey<Item> COPPER_INGOTS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/copper"));
-	private static final TagKey<Item> GOLD_INGOTS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/gold"));
+	private static final TagKey<Item> COPPER_INGOTS = ConventionalItemTags.COPPER_INGOTS;
+	private static final TagKey<Item> GOLD_INGOTS = ConventionalItemTags.GOLD_INGOTS;
 
 	private Ic2Data() {
 	}
