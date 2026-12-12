@@ -6,6 +6,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.core.CoreTags;
+import com.goodoldtimes.ic2.item.ElectricSpec;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
@@ -31,6 +32,13 @@ public final class Ic2Armor {
 	public static final ResourceKey<EquipmentAsset> COMPOSITE_ASSET = asset("composite");
 	/** Worn look of the rubber boots (body layer). */
 	public static final ResourceKey<EquipmentAsset> RUBBER_ASSET = asset("rubber");
+	/** Worn look of the nano suit (body and leggings layers). */
+	public static final ResourceKey<EquipmentAsset> NANO_ASSET = asset("nano");
+
+	/** The nano suit's four numbers: 100000 EU, transfer limit 160, tier 2, gives no energy. */
+	private static final ElectricSpec NANO = new ElectricSpec(100000, 160, 2, false);
+	private static final double NANO_RATIO = 1.0;
+	private static final int NANO_EU_PER_DAMAGE = 40;
 
 	/**
 	 * Iron in numbers (§ Bronze e colete composto): defence 2/6/5/2, durability 15 times the game's
@@ -58,12 +66,26 @@ public final class Ic2Armor {
 	/** 64 uses of falling; not enchantable, not repairable, and the game's armour step never wears them. */
 	public static final RubberBootsItem RUBBER_BOOTS = CoreItems.register("rubber_boots", RubberBootsItem::new,
 			silent(new Item.Properties().durability(64), ArmorType.BOOTS, RUBBER_ASSET, false));
+	public static final ElectricArmorItem NANO_HELMET = nano("nano_helmet", ArmorType.HELMET);
+	public static final ElectricArmorItem NANO_CHESTPLATE = nano("nano_chestplate", ArmorType.CHESTPLATE);
+	public static final ElectricArmorItem NANO_LEGGINGS = nano("nano_leggings", ArmorType.LEGGINGS);
+	public static final ElectricArmorItem NANO_BOOTS = nano("nano_boots", ArmorType.BOOTS);
 
 	private Ic2Armor() {
 	}
 
 	private static ResourceKey<EquipmentAsset> asset(String name) {
 		return ResourceKey.create(EquipmentAssets.ROOT_ID, GoodOldTimes.id(name));
+	}
+
+	private static ElectricArmorItem nano(String path, ArmorType type) {
+		return electric(path, type, NANO, NANO_RATIO, NANO_EU_PER_DAMAGE, NANO_ASSET);
+	}
+
+	private static ElectricArmorItem electric(String path, ArmorType type, ElectricSpec spec, double ratio, int euPerDamage,
+			ResourceKey<EquipmentAsset> asset) {
+		return CoreItems.register(path, properties -> new ElectricArmorItem(properties, spec, ElectricArmorItem.slot(type), ratio, euPerDamage),
+				ElectricArmorItem.properties(type, ratio, asset));
 	}
 
 	private static Item bronze(String path, ArmorType type) {
@@ -87,5 +109,6 @@ public final class Ic2Armor {
 
 	public static void register() {
 		CoreCreativeTab.add(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS);
+		Ic2Electric.addToCreativeTab(NANO_HELMET, NANO_CHESTPLATE, NANO_LEGGINGS, NANO_BOOTS);
 	}
 }
