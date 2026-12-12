@@ -1,0 +1,262 @@
+"""Textures of IndustrialCraft 2's processing machines: the faces of the six
+machines (front and side, idle and working) and the electric machine screen.
+
+The file names are the 1.2.5 ids; the models written by Ic2MachinesData read
+block/<id>_front.png, block/<id>_side.png and their _active pair.
+
+The screen coordinates are the ones of ElectricMachineMenu (slots) and
+ElectricMachineScreen (gauge and arrow): change them together.
+"""
+
+from textures import Canvas, fill_rect, grain, shade
+from textures.ironchests import SLOT_DARK, SLOT_LIGHT, chest_screen, slot_frame, slot_positions
+
+# ------------------------------------------------ IC2: machine faces
+
+STEEL = (164, 166, 170)
+STEEL_FRAME = (78, 80, 86)
+IRON_PLATE = (120, 116, 112)
+IRON_FRAME = (52, 48, 46)
+DARK = (28, 28, 32)
+LAMP = ((60, 40, 32), (255, 186, 64))  # idle, working: the amber lamp of the electric machines
+GLOW = (255, 132, 32)
+FLAME = (255, 210, 72)
+
+# Machine id: (casing, front drawer name). The iron furnace has the darker iron casing.
+MACHINES = {
+    "macerator": "steel",
+    "extractor": "steel",
+    "compressor": "steel",
+    "electric_furnace": "steel",
+    "recycler": "steel",
+    "iron_furnace": "iron",
+}
+
+
+def machine_casing(kind, seed):
+    """A grained plate in a one-pixel frame, a light line inside its top and left
+    and a rivet in each corner."""
+    plate, frame = (STEEL, STEEL_FRAME) if kind == "steel" else (IRON_PLATE, IRON_FRAME)
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            c.set(x, y, shade(plate, grain(x, y, seed) * 6))
+    c.hline(0, 15, 0, frame)
+    c.hline(0, 15, 15, frame)
+    c.vline(0, 0, 15, frame)
+    c.vline(15, 0, 15, frame)
+    c.hline(1, 14, 1, shade(plate, 28))
+    c.vline(1, 1, 14, shade(plate, 28))
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        c.set(x, y, shade(plate, -40))
+    return c
+
+
+def window(c, x0, y0, x1, y1):
+    """A dark recessed opening: shadow on its top and left rim, light on the rest."""
+    fill_rect(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, DARK)
+    c.hline(x0 - 1, x1 + 1, y0 - 1, shade(STEEL_FRAME, -20))
+    c.vline(x0 - 1, y0 - 1, y1 + 1, shade(STEEL_FRAME, -20))
+    c.hline(x0, x1 + 1, y1 + 1, shade(STEEL, 40))
+    c.vline(x1 + 1, y0, y1 + 1, shade(STEEL, 40))
+
+
+def lamp(c, lit):
+    """A two-pixel lamp in a dark socket at the bottom middle of the face."""
+    for y in range(12, 15):
+        c.hline(6, 9, y, DARK)
+    c.hline(7, 8, 13, LAMP[1 if lit else 0])
+
+
+def macerator_front(c, lit):
+    """Two grinding rollers with teeth in a window; working, the teeth turn half a
+    step and the crushed ore glows between them."""
+    window(c, 3, 3, 12, 10)
+    teeth = (150, 152, 158)
+    shift = 1 if lit else 0
+    for x in range(3, 13):
+        if (x + shift) % 2 == 0:
+            c.set(x, 4, teeth)
+            c.set(x, 9, teeth)
+        c.set(x, 5, shade(teeth, -30))
+        c.set(x, 8, shade(teeth, -30))
+    if lit:
+        c.hline(5, 10, 6, GLOW)
+        c.hline(6, 9, 7, shade(GLOW, -40))
+
+
+def extractor_front(c, lit):
+    """A glass tank over a nozzle; working, the tank fills with green liquid."""
+    window(c, 4, 3, 11, 8)
+    liquid = (96, 214, 88) if lit else (52, 70, 56)
+    for y in range(5 if lit else 7, 9):
+        c.hline(4, 11, y, liquid)
+    c.vline(10, 3, 8, (210, 234, 242))
+    c.hline(7, 8, 9, shade(STEEL_FRAME, 10))
+    c.hline(7, 8, 10, shade(STEEL_FRAME, -10))
+
+
+def compressor_front(c, lit):
+    """A press plate between two rails; working, the plate is down on the block."""
+    window(c, 3, 3, 12, 10)
+    rail = (120, 122, 128)
+    c.vline(4, 3, 10, rail)
+    c.vline(11, 3, 10, rail)
+    plate_y = 7 if lit else 4
+    c.hline(5, 10, plate_y, (196, 198, 204))
+    c.hline(5, 10, plate_y + 1, (150, 152, 158))
+    c.hline(5, 10, 10, (120, 100, 70))
+    if lit:
+        c.hline(6, 9, 9, GLOW)
+
+
+def electric_furnace_front(c, lit):
+    """A furnace mouth with heating coils; working, the coils glow."""
+    window(c, 3, 4, 12, 10)
+    coil = GLOW if lit else (88, 60, 52)
+    for y in (6, 8, 10):
+        for x in range(4, 12):
+            if x % 2 == 0:
+                c.set(x, y, coil)
+    if lit:
+        c.hline(4, 11, 7, shade(GLOW, -70))
+
+
+def recycler_front(c, lit):
+    """A hopper mouth under three arrows in a ring; working, the arrows are green."""
+    window(c, 5, 6, 10, 10)
+    arrow = (96, 214, 88) if lit else (70, 84, 70)
+    for x, y in ((4, 3), (5, 3), (6, 3), (6, 4), (9, 3), (10, 3), (11, 3), (9, 4), (7, 2), (8, 2)):
+        c.set(x, y, arrow)
+    if lit:
+        c.hline(6, 9, 9, shade(arrow, -40))
+
+
+def iron_furnace_front(c, lit):
+    """The iron furnace mouth; burning, a fire in it."""
+    window(c, 4, 6, 11, 11)
+    if lit:
+        for x in range(4, 12):
+            top = 8 + (x % 3)
+            for y in range(top, 12):
+                c.set(x, y, FLAME if y > top else GLOW)
+
+
+FRONTS = {
+    "macerator": macerator_front,
+    "extractor": extractor_front,
+    "compressor": compressor_front,
+    "electric_furnace": electric_furnace_front,
+    "recycler": recycler_front,
+    "iron_furnace": iron_furnace_front,
+}
+
+
+def machine_side(c, kind, lit):
+    """A vent of three slots; the electric machines show the lamp, the iron
+    furnace a glow slit under the vent while it burns."""
+    for y in (4, 6, 8):
+        c.hline(4, 11, y, DARK)
+        c.hline(4, 11, y + 1, shade(STEEL if kind == "steel" else IRON_PLATE, 30))
+    if kind == "steel":
+        lamp(c, lit)
+    else:
+        c.hline(5, 10, 12, GLOW if lit else DARK)
+
+
+def machine_face(machine, front, lit):
+    kind = MACHINES[machine]
+    seed = list(MACHINES).index(machine) * 2 + (1 if front else 0) + 80
+    c = machine_casing(kind, seed)
+    if front:
+        FRONTS[machine](c, lit)
+        if kind == "steel":
+            lamp(c, lit)
+    else:
+        machine_side(c, kind, lit)
+    return c
+
+
+def machine_face_drawer(machine, front, lit):
+    def draw():
+        return machine_face(machine, front, lit)
+
+    draw.__name__ = f"machine_{machine}_{'front' if front else 'side'}" + ("_active" if lit else "")
+    return draw
+
+
+# ------------------------------------------------ IC2: electric machine screen
+
+# 176 x 166 used at the top left of a 256 x 256 sheet. The slots are the ones
+# of ElectricMachineMenu; the charge gauge and the arrow are the ones of
+# ElectricMachineScreen (frame where the empty one is drawn, sprite where the
+# filled one is read).
+MACHINE_SCREEN = (176, 166)
+INPUT_SLOT = (56, 17)
+LOWER_SLOT = (56, 53)
+OUTPUT_SLOT = (116, 35)
+UPGRADE_SLOTS = tuple((152, 8 + 18 * i) for i in range(4))
+CHARGE_FRAME = (56, 36, 14, 14)  # x, y, width, height of the empty gauge
+CHARGE_SPRITE = (176, 0, 14, 14)  # the full gauge, drawn from the bottom up
+ARROW_FRAME = (79, 34, 24, 16)  # the empty arrow
+ARROW_SPRITE = (176, 14, 24, 16)  # the full arrow, drawn from the left
+BOLT_EMPTY = (88, 88, 92)
+BOLT_FULL = (255, 220, 60)
+ARROW_EMPTY = (139, 139, 139)
+ARROW_FULL = (255, 255, 255)
+
+
+def bolt(c, x, y, color):
+    """A lightning bolt in a 14 x 14 box."""
+    pixels = (
+        (8, 0), (9, 0), (7, 1), (8, 1), (6, 2), (7, 2), (5, 3), (6, 3), (4, 4), (5, 4),
+        (4, 5), (5, 5), (6, 5), (7, 5), (8, 5), (9, 5), (7, 6), (8, 6), (6, 7), (7, 7),
+        (5, 8), (6, 8), (4, 9), (5, 9), (3, 10), (4, 10), (3, 11), (2, 12), (2, 13),
+        (9, 4), (8, 7), (7, 8), (6, 9), (5, 10),
+    )
+    for dx, dy in pixels:
+        c.set(x + dx, y + dy, color)
+
+
+def arrow(c, x, y, color):
+    """An arrow pointing right in a 24 x 16 box: a shaft and a head."""
+    for yy in range(6, 10):
+        c.hline(x + 1, x + 15, y + yy, color)
+    for i in range(8):
+        c.vline(x + 15 + i, y + 1 + i, y + 14 - i, color)
+
+
+def machine_screen():
+    width, height = MACHINE_SCREEN
+    assert slot_positions(0, 0, width, height)[0] == (8, 84), "the chest screen's inventory moved"
+    c = chest_screen(0, 0, width, height)
+    for x, y in (INPUT_SLOT, LOWER_SLOT, *UPGRADE_SLOTS):
+        slot_frame(c, x, y)
+    ox, oy = OUTPUT_SLOT
+    # the output slot is the larger furnace result frame
+    fill_rect(c, ox - 5, oy - 5, 26, 26, (139, 139, 139))
+    c.hline(ox - 5, ox + 20, oy - 5, SLOT_DARK)
+    c.vline(ox - 5, oy - 5, oy + 20, SLOT_DARK)
+    c.hline(ox - 4, ox + 20, oy + 20, SLOT_LIGHT)
+    c.vline(ox + 20, oy - 4, oy + 20, SLOT_LIGHT)
+
+    x, y, w, h = CHARGE_FRAME
+    sx, sy, sw, sh = CHARGE_SPRITE
+    assert sw <= w and sh <= h, "the full gauge is larger than its frame"
+    bolt(c, x, y, BOLT_EMPTY)
+    bolt(c, sx, sy, BOLT_FULL)
+
+    x, y, w, h = ARROW_FRAME
+    sx, sy, sw, sh = ARROW_SPRITE
+    assert sw <= w and sh <= h, "the full arrow is larger than its frame"
+    arrow(c, x, y, ARROW_EMPTY)
+    arrow(c, sx, sy, ARROW_FULL)
+    return c
+
+
+TEXTURES = {}
+for _machine in MACHINES:
+    for _face in ("front", "side"):
+        TEXTURES[f"block/{_machine}_{_face}.png"] = machine_face_drawer(_machine, _face == "front", False)
+        TEXTURES[f"block/{_machine}_{_face}_active.png"] = machine_face_drawer(_machine, _face == "front", True)
+TEXTURES["gui/container/electric_machine.png"] = machine_screen

@@ -179,6 +179,7 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:compressor` | bloco | `ic2` | ic2-machines |
 | `good-old-times:compressor` | item | `ic2` | ic2-machines |
 | `good-old-times:electric_machine` | entidade de bloco | `ic2` | ic2-machines |
+| `good-old-times:electric_machine` | menu | `ic2` | ic2-machines |
 
 ### IC2: geradores
 

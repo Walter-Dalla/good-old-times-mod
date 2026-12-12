@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest;
 import java.util.Arrays;
 
 import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
+import com.goodoldtimes.ic2.ElectricMachineMenu;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
@@ -23,9 +24,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -152,6 +155,69 @@ public class Ic2MachineGameTests {
 			check(helper, macerator.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT).isEmpty(), "output " + macerator.getItem(2));
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * After some ticks of work the menu's energy, progress and ticks equal the block entity's, also
+	 * on a client menu fed the shorts the game sends; shift-click routes dust, upgrades and the rest.
+	 */
+	@GameTest
+	public void machineMenuReportsEnergyAndProgress(GameTestHelper helper) {
+		ElectricMachineBlockEntity macerator = machine(helper, A, MachineKind.MACERATOR);
+		macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		macerator.setItem(ElectricMachineBlockEntity.LOWER_SLOT, new ItemStack(Items.REDSTONE));
+		macerator.setItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT, new ItemStack(Ic2Materials.ENERGY_STORAGE_UPGRADE, 4));
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ElectricMachineMenu server = ElectricMachineMenu.server(1, player.getInventory(), macerator);
+		helper.runAfterDelay(TICKS, () -> {
+			int energy = macerator.buffer().energy();
+			int progress = macerator.cycle().progress();
+			int ticks = macerator.cycle().ticksNeeded(macerator.upgrades());
+			int full = macerator.buffer().ceiling() - macerator.buffer().maxInput() + 1;
+			check(helper, progress > 0 && energy > 0, "the macerator did not work: progress " + progress + ", energy " + energy);
+			check(helper, server.energy() == energy && server.progress() == progress && server.ticksNeeded() == ticks,
+					"server menu " + server.energy() + "/" + server.progress() + "/" + server.ticksNeeded()
+							+ " vs " + energy + "/" + progress + "/" + ticks);
+			check(helper, full > 32767 && server.fullCharge() == full, "full mark " + server.fullCharge() + " vs " + full);
+
+			// The game sends each data slot as a short; the client gets the halves sign-extended.
+			ElectricMachineMenu client = ElectricMachineMenu.client(1, player.getInventory());
+			for (int index = 0; index < 6; index++) {
+				client.setData(index, (short) serverData(server, index));
+			}
+			check(helper, client.energy() == energy && client.progress() == progress && client.ticksNeeded() == ticks
+					&& client.fullCharge() == full, "client menu " + client.energy() + "/" + client.progress() + "/" + client.fullCharge());
+
+			// Menu slots: 0 … 6 the machine, then the 27 inventory slots (player slots 9 … 35).
+			int firstInventorySlot = ElectricMachineBlockEntity.SLOTS;
+			player.getInventory().setItem(9, new ItemStack(Items.REDSTONE, 3));
+			player.getInventory().setItem(10, new ItemStack(Ic2Materials.OVERCLOCKER_UPGRADE));
+			player.getInventory().setItem(11, new ItemStack(Items.IRON_ORE));
+			server.quickMoveStack(player, firstInventorySlot);
+			server.quickMoveStack(player, firstInventorySlot + 1);
+			server.quickMoveStack(player, firstInventorySlot + 2);
+			check(helper, macerator.getItem(ElectricMachineBlockEntity.LOWER_SLOT).is(Items.REDSTONE), "dust not in the lower slot");
+			check(helper, macerator.getItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT + 1).is(Ic2Materials.OVERCLOCKER_UPGRADE),
+					"overclocker not in an upgrade slot");
+			check(helper, macerator.getItem(ElectricMachineBlockEntity.INPUT_SLOT).getCount() == 2, "ore not in the input");
+			server.quickMoveStack(player, ElectricMachineBlockEntity.LOWER_SLOT);
+			check(helper, macerator.getItem(ElectricMachineBlockEntity.LOWER_SLOT).isEmpty(), "dust not taken out");
+			check(helper, countOf(player.getInventory(), Items.REDSTONE) == 3, "dust lost on the way out");
+			check(helper, !server.getSlot(ElectricMachineBlockEntity.OUTPUT_SLOT).mayPlace(new ItemStack(Items.IRON_ORE)),
+					"the output takes items");
+			helper.succeed();
+		});
+	}
+
+	private static int serverData(ElectricMachineMenu menu, int index) {
+		return switch (index) {
+			case 0 -> menu.energy() & 0xFFFF;
+			case 1 -> menu.energy() >>> 16;
+			case 2 -> menu.fullCharge() & 0xFFFF;
+			case 3 -> menu.fullCharge() >>> 16;
+			case 4 -> menu.progress();
+			default -> menu.ticksNeeded();
+		};
 	}
 
 	/** Places the machine {@code kind} facing north. */

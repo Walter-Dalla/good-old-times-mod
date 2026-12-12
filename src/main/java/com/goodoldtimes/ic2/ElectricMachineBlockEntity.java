@@ -309,8 +309,8 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 	}
 
 	@Override
-	protected @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-		return null;
+	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
+		return ElectricMachineMenu.server(containerId, inventory, this);
 	}
 
 	/** The upgrades are applied before the energy: the saved energy loads whole, even above the ceiling. */

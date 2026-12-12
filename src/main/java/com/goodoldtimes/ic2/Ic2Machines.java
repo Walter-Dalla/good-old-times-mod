@@ -17,6 +17,8 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -28,7 +30,7 @@ import net.minecraft.world.level.material.MapColor;
 /**
  * Registration of the IndustrialCraft 2 processing machines; called from {@link Ic2#register()}.
  * The machines of the common cycle ({@link MachineKind}: ids from {@link MachineKind#id()}),
- * their items and the block entity type they share; the three machine recipe types and their
+ * their items, the block entity type and the menu type they share; the three machine recipe types and their
  * serializers ({@link MachineRecipe.Process}).
  */
 public final class Ic2Machines {
@@ -59,6 +61,10 @@ public final class Ic2Machines {
 	public static final BlockEntityType<ElectricMachineBlockEntity> ELECTRIC_MACHINE = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("electric_machine"),
 			FabricBlockEntityTypeBuilder.create(ElectricMachineBlockEntity::new, ELECTRIC_BLOCKS.values().toArray(Block[]::new)).build());
+
+	/** The screen of the electric machines of the common cycle, id {@code good-old-times:electric_machine}. */
+	public static final MenuType<ElectricMachineMenu> ELECTRIC_MACHINE_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("electric_machine"), new MenuType<>(ElectricMachineMenu::client, FeatureFlags.VANILLA_SET));
 
 	private Ic2Machines() {
 	}
