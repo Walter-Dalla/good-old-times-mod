@@ -24,7 +24,7 @@ Lido no código descompilado do IC2 1.95b; os números são os do original.
 - **Melhoria de armazenamento.** Cada uma soma 10000 à capacidade da máquina.
 - **Pedido de energia.** A máquina só pede energia enquanto couber mais um pacote inteiro no armazenamento.
 
-A tabela dos cabos, a distribuição entre vários destinos, os blocos de armazenamento e os transformadores estão documentados em `docs/modpack/industrialcraft-2.md`. Falta ler e documentar: os geradores e os itens elétricos.
+A tabela dos cabos, a distribuição entre vários destinos, os blocos de armazenamento e os transformadores estão documentados em `docs/modpack/industrialcraft-2.md`. Os geradores e as máquinas estão em `docs/modpack/industrialcraft-2-geradores.md` e `docs/modpack/industrialcraft-2-maquinas.md` (execução `ic2-machines`). Falta ler e documentar: os itens elétricos.
 
 ## Pontos em aberto
 

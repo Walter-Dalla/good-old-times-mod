@@ -23,7 +23,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 0 | `pending-001-014` | base + Iron Chests | P-001, P-010 | — | 3 raias / 13 itens | feita (PR #4) |
 | 1 | `core-foundation` | fundação comum | P-016 | — | 2 raias / 6 itens | feita (PR #6) |
 | 2 | `ic2-energy` | IndustrialCraft 2 (1/6) | P-002 | 1 | 4 raias / 16 itens | feita (PR #7) |
-| 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 8 raias / 41 itens | em andamento |
+| 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 8 raias / 41 itens | feita (PR #PRNUM, sobre o #7) |
 | 4 | `ic2-addons` | Advanced Machines + Compact Solars | P-003, P-004 | 3 | 2 raias / ~8 | a fazer |
 | 5 | `ic2-electric-items` | IndustrialCraft 2 (3/6) | P-018 | 3 | 3 raias / ~14 | a fazer |
 | 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | 3 raias / ~16 | a fazer |
@@ -58,7 +58,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 35 | `ee2-machines` | Equivalent Exchange 2 (2/3) | P-040 | 34 | 2 raias / ~11 | a fazer |
 | 36 | `ee2-power-items` | Equivalent Exchange 2 (3/3) | P-041 | 35 | 3 raias / ~16 | a fazer |
 
-Total restante: 34 execuções, ~83 raias, ~402 itens. Liberadas agora: 3, 9, 21, 30 e 31.
+Total restante: 33 execuções, ~80 raias, ~387 itens. Liberadas agora (com os PRs #7 e #PRNUM integrados): 4, 5, 7, 8, 9, 21, 30 e 31.
 
 ## O que cada execução cobre
 

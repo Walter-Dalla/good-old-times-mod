@@ -35,6 +35,7 @@ No contract fixture yet: `—`
 
 ## Union files
 `src/main/resources/assets/*/lang/*.json` `src/main/resources/fabric.mod.json` [owner]
+`src/main/generated/**` — never hand-merged: on conflict take either side and re-run `runDatagen`, then add the result [retro ic2-machines]
 
 ## Protected files
 `CLAUDE.md`, `.claude/`, `docs/fabric-delta/`, `docs/design/`, `docs/modpack/README.md`, `docs/GLOSSARIO.md`, `gradle.properties`, `scripts/` [owner]
@@ -43,6 +44,7 @@ No contract fixture yet: `—`
 Always: `CLAUDE.md`, `docs/OBJETIVO.md`, `docs/fabric-delta/README.md`, `docs/design/energia.md`, `docs/modpack/ids.md` (id table and the rules for each new run) [CLAUDE.md; retro core-foundation]
 Task touches an API area: the version file of that area in `docs/fabric-delta/`, then `scripts/mc-api.sh` [CLAUDE.md]
 Task recreates original behaviour: the mod's folder in `.reference/ftb-retro/decompiled-named/`, read as spec; the plan states behaviour in its own words, never pasted code [docs/modpack/README.md]
+Also the mod's registration hooks (fuel, ore, recipe registrations in the main mod class) and the pack's config values in `.reference/ftb-retro/original/config/`: a default in code may be overridden there [retro ic2-machines]
 Rendering in the world: `.reference/primers/26.4.md` first [docs/fabric-delta/26.4.md]
 
 ## Visual or e2e QA
