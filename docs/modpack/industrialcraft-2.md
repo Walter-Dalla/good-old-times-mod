@@ -2,7 +2,9 @@
 
 Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
 
-Código: pacote `com.goodoldtimes.ic2.energy`, em Java puro (sem classe do jogo), testado sem abrir o jogo. As tabelas `CableType` (cabos), `StorageTier` (armazenamento) e `TransformerTier` (transformadores) são a fonte única dos números abaixo; a regra da rede fica em `EuNetwork`, a do armazenamento em `StorageBuffer` e a do transformador em `TransformerBuffer`.
+Código: pacote `com.goodoldtimes.ic2.energy`, em Java puro (sem classe do jogo), testado sem abrir o jogo. As tabelas `CableType` (cabos), `StorageTier` (armazenamento) e `TransformerTier` (transformadores) são a fonte única dos números abaixo; a regra da rede fica em `EuNetwork`, a do armazenamento em `StorageBuffer` e a do transformador em `TransformerBuffer`. As receitas dos cabos e transformadores ficam em `Ic2Data.Recipes` e o que cada bloco deixa ao ser minerado em `Ic2Data.Loot`, no datagen do cliente.
+
+Ver também, um documento por área do resto do IndustrialCraft 2: `industrialcraft-2-recursos.md` (seringueira, resina, borracha, urânio), `industrialcraft-2-materiais.md` (pós, lingotes, peças, células, caixa de sucata, receitas de bancada que cruzam as áreas, matéria UU, combustível), `industrialcraft-2-maquinas.md` (máquinas de processamento) e `industrialcraft-2-geradores.md` (geradores).
 
 ## Rede de EU
 
@@ -102,7 +104,7 @@ Na 1.95b os cabos de ferro com isolação simples, dupla e tripla são os nossos
 - A cada tick, se a carga for maior ou igual à saída (e o modo de redstone permitir), emite um pacote do tamanho da saída e desconta o que a rede usou.
 - Fica ativo (aparência acesa) quando está cheio.
 - Dois espaços: o de cima carrega um item elétrico; o de baixo descarrega um item elétrico ou consome um pó de redstone por 500 EU, só quando os 500 cabem inteiros. Funis alcançam o espaço de baixo pela face de baixo e o de cima pelas demais faces.
-- Dureza 1,5; precisa de picareta para cair como item.
+- Dureza 1,5; precisa de picareta para cair como item. Minerada, a BatBox cai como ela mesma; a MFE e a MFSU caem como um `machine_block` (a carga se perde), como na 1.95b.
 
 Modos de redstone (o botão da tela passa para o seguinte e volta ao primeiro depois do último):
 
@@ -129,6 +131,7 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 - **Com sinal de redstone, eleva a tensão:** recebe pelas outras cinco faces e emite só pela face de saída. A cada tick emite um pacote da alta, se a carga já chegar a ela. Explode com pacote acima da baixa.
 - Pede energia enquanto a carga está abaixo do buffer; aceita até buffer + alta − 1 e devolve o resto.
 - Fica ativo (aparência acesa) enquanto eleva a tensão.
+- Minerado, o transformador LV cai como ele mesmo; o MV e o HV caem como um `machine_block`, como na 1.95b.
 - O transformador muda de modo com qualquer vizinho energizado (o teste fraco). Já o armazenamento e o cabo divisor só reagem a sinal forte: uma alavanca presa no bloco ou um pó de redstone que corre para dentro dele conta, uma tocha ao lado não.
 
 ## Explosão e choque
@@ -147,7 +150,9 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 | Receitas do gerador a combustível e da melhoria de armazenamento de energia (precisam da bateria RE) | ic2-electric-items |
 | Receita do fabricador de massa (precisa do cristal lapotron) | ic2-electric-items |
 | Bateria SU (peso 7) na lista da caixa de sucata | ic2-electric-items |
-| MFE, MFSU e transformadores MV e HV caindo como bloco de máquina em vez de si mesmos | ic2-machines |
 | Chave inglesa (girar a face de saída, tirar o bloco inteiro), alicate, carga e descarga de itens elétricos e da bateria SU (1000 EU) nos espaços do armazenamento | ic2-electric-items |
 | Cor do cabo (cabos de cores diferentes não se ligam), espuma, ligação com o luminador, a explosão original (taxa de queda 0,75, dano em entidades 0,75) | ic2-devices |
-| Rótulos dos níveis de tensão e as regras de máquinas e geradores | ic2-machines |
+| Receitas que levam bateria RE, bateria SU, cristal de energia, cristal lapotron, lata de combustível ou jetpack, e as dos itens elétricos, ferramentas e armaduras | ic2-electric-items |
+| Receitas que levam ou fazem grade de ferro, cano de mineração, bomba, magnetizador, moeda, espuma de construção, andaime e os blocos de metal (cobre, estanho, bronze, urânio), e as dos aparelhos de mundo, explosivos e blocos de construção | ic2-devices |
+| Receitas das células de urânio e as do reator | ic2-reactor |
+| Célula de hidratação e bola de planta feita dos itens das plantações, e as receitas das plantações | ic2-crops |

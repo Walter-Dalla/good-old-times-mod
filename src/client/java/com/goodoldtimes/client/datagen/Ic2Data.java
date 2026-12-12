@@ -181,6 +181,11 @@ final class Ic2Data {
 		}
 	}
 
+	/**
+	 * Mined, the BatBox and the LV transformer drop themselves; the MFE, the MFSU and the MV and HV
+	 * transformers drop a machine block, as in 1.95b ({@code S/ic2/common/BlockElectric.java}). A
+	 * cable drops itself.
+	 */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -189,13 +194,21 @@ final class Ic2Data {
 		@Override
 		public void generate() {
 			for (StorageTier tier : StorageTier.values()) {
-				dropSelf(Ic2.storageBlock(tier));
+				drop(Ic2.storageBlock(tier), tier == StorageTier.BATBOX);
 			}
 			for (TransformerTier tier : TransformerTier.values()) {
-				dropSelf(Ic2.transformerBlock(tier));
+				drop(Ic2.transformerBlock(tier), tier == TransformerTier.LV);
 			}
 			for (CableType type : CableType.values()) {
 				dropSelf(Ic2.cableBlock(type));
+			}
+		}
+
+		private void drop(Block block, boolean itself) {
+			if (itself) {
+				dropSelf(block);
+			} else {
+				dropOther(block, Ic2Materials.MACHINE_BLOCK_ITEM);
 			}
 		}
 

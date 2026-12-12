@@ -18,7 +18,7 @@ As regras completas estão em `CLAUDE.md`.
 |---|---|---|
 | Base do mod único (identidade, estrutura, `core`) | — | feita; fundação comum, estanho e bronze feitos (PR #6) |
 | Iron Chests 3.4.2.28 | base | recriado; falta a conferência visual do dono |
-| IndustrialCraft 2 1.95b | base | parte 1 de 6 feita (`ic2-energy`: rede de EU, cabos, armazenamento, transformadores) |
+| IndustrialCraft 2 1.95b | base | partes 1 e 2 de 6 feitas (`ic2-energy`: rede de EU, cabos, armazenamento, transformadores; `ic2-machines`: recursos, materiais, máquinas de processamento, geradores, receitas de bancada e de matéria UU); o que espera bateria e cristais fica para a `ic2-electric-items`, aparelhos, andaime e blocos de metal para a `ic2-devices`, células de urânio para a `ic2-reactor`, célula de hidratação e plantações para a `ic2-crops` (`docs/modpack/industrialcraft-2.md` § Adiado) |
 | Advanced Machines 4.1 | IndustrialCraft 2 | a planejar |
 | Compact Solars 2.3.2.10 | IndustrialCraft 2 | a planejar |
 | BuildCraft 3.1.5 (seis módulos) | base | a planejar |
