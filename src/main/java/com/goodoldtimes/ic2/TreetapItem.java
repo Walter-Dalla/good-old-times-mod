@@ -45,7 +45,7 @@ public class TreetapItem extends Item {
 			return InteractionResult.PASS;
 		}
 		if (level instanceof ServerLevel server) {
-			extract(server, pos, state, context.getClickedFace());
+			extract(server, pos, state, context.getClickedFace(), server.getRandom());
 			ItemStack stack = context.getItemInHand();
 			Player player = context.getPlayer();
 			if (player != null) {
@@ -58,13 +58,16 @@ public class TreetapItem extends Item {
 		return InteractionResult.SUCCESS;
 	}
 
-	/** Drains the hole when {@code side} is the hole's side; nothing on any other side. */
-	private static void extract(ServerLevel level, BlockPos pos, BlockState state, Direction side) {
+	/**
+	 * Drains the hole when {@code side} is the hole's side; nothing on any other side. The chances
+	 * are rolled on {@code random} (the level's in play), in this order: for a wet hole the resin
+	 * count, for a dry hole the closing and then the resin.
+	 */
+	public static void extract(ServerLevel level, BlockPos pos, BlockState state, Direction side, RandomSource random) {
 		Resin resin = state.getValue(RubberWoodBlock.RESIN);
 		if (!resin.hasHole() || state.getValue(RubberWoodBlock.FACING) != side) {
 			return;
 		}
-		RandomSource random = level.getRandom();
 		if (resin == Resin.WET) {
 			level.setBlock(pos, state.setValue(RubberWoodBlock.RESIN, Resin.DRY), Block.UPDATE_ALL);
 			eject(level, pos, side, random.nextInt(3) + 1);

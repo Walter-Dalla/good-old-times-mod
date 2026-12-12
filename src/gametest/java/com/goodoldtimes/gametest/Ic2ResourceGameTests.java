@@ -1,9 +1,11 @@
 package com.goodoldtimes.gametest;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.RubberWoodBlock;
+import com.goodoldtimes.ic2.TreetapItem;
 import com.goodoldtimes.ic2.RubberWoodBlock.Resin;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -12,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
@@ -59,6 +62,73 @@ public class Ic2ResourceGameTests {
 		check(helper, resin(helper) == 0, "resin popped out: " + resin(helper));
 		check(helper, treetap.getDamageValue() == 1, "treetap damage " + treetap.getDamageValue());
 		helper.succeed();
+	}
+
+	/** A dry hole: 1 in 5 closes it, and apart 1 in 5 gives one resin; here both. */
+	@GameTest
+	public void treetapOnADryHoleClosesItAndGetsResin(GameTestHelper helper) {
+		dryHole(helper, true, true);
+	}
+
+	@GameTest
+	public void treetapOnADryHoleClosesItWithoutResin(GameTestHelper helper) {
+		dryHole(helper, true, false);
+	}
+
+	@GameTest
+	public void treetapOnADryHoleGetsResinAndLeavesItOpen(GameTestHelper helper) {
+		dryHole(helper, false, true);
+	}
+
+	@GameTest
+	public void treetapOnADryHoleOftenGetsNothing(GameTestHelper helper) {
+		dryHole(helper, false, false);
+	}
+
+	/**
+	 * Taps a dry hole with a random seeded so that the closing roll (first) and the resin roll
+	 * (second) come out as asked, and checks the hole and the resin.
+	 */
+	private static void dryHole(GameTestHelper helper, boolean closes, boolean gives) {
+		helper.setBlock(BLOCK, hole(Resin.DRY, Direction.NORTH));
+		long seed = seedWhere(random -> (random.nextInt(TreetapItem.CLOSE_CHANCE) == 0) == closes
+				&& (random.nextInt(TreetapItem.DRY_RESIN_CHANCE) == 0) == gives);
+		TreetapItem.extract(helper.getLevel(), helper.absolutePos(BLOCK), helper.getBlockState(BLOCK), Direction.NORTH, RandomSource.create(seed));
+		Resin resin = helper.getBlockState(BLOCK).getValue(RubberWoodBlock.RESIN);
+		check(helper, resin == (closes ? Resin.NATURAL : Resin.DRY), "the hole is " + resin);
+		check(helper, resin(helper) == (gives ? 1 : 0), "resin popped out: " + resin(helper));
+		helper.succeed();
+	}
+
+	/** A dry hole refills on one look in 200, on its scheduled tick and on a random tick alike. */
+	@GameTest
+	public void dryHoleRefillsOnOneLookIn200(GameTestHelper helper) {
+		BlockPos absolute = helper.absolutePos(BLOCK);
+		long refill = seedWhere(random -> random.nextInt(RubberWoodBlock.REFILL_CHANCE) == 0);
+		long stay = seedWhere(random -> random.nextInt(RubberWoodBlock.REFILL_CHANCE) != 0);
+
+		helper.setBlock(BLOCK, hole(Resin.DRY, Direction.NORTH));
+		helper.getBlockState(BLOCK).tick(helper.getLevel(), absolute, RandomSource.create(refill));
+		check(helper, helper.getBlockState(BLOCK).getValue(RubberWoodBlock.RESIN) == Resin.WET, "scheduled look: " + helper.getBlockState(BLOCK));
+
+		helper.setBlock(BLOCK, hole(Resin.DRY, Direction.NORTH));
+		helper.getBlockState(BLOCK).randomTick(helper.getLevel(), absolute, RandomSource.create(refill));
+		check(helper, helper.getBlockState(BLOCK).getValue(RubberWoodBlock.RESIN) == Resin.WET, "random look: " + helper.getBlockState(BLOCK));
+
+		helper.setBlock(BLOCK, hole(Resin.DRY, Direction.NORTH));
+		helper.getBlockState(BLOCK).tick(helper.getLevel(), absolute, RandomSource.create(stay));
+		check(helper, helper.getBlockState(BLOCK).getValue(RubberWoodBlock.RESIN) == Resin.DRY, "missed look: " + helper.getBlockState(BLOCK));
+		check(helper, helper.getLevel().getBlockTicks().hasScheduledTick(absolute, Ic2Resources.RUBBER_WOOD), "no next look scheduled");
+		helper.succeed();
+	}
+
+	/** The first seed whose fresh random passes {@code rolls}. */
+	private static long seedWhere(Predicate<RandomSource> rolls) {
+		for (long seed = 0; ; seed++) {
+			if (rolls.test(RandomSource.create(seed))) {
+				return seed;
+			}
+		}
 	}
 
 	/**
