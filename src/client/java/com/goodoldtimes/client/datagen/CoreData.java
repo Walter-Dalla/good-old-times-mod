@@ -100,6 +100,7 @@ final class CoreData {
 		placedFeatures(CoreData::tinPlacedFeatures);
 		biomeModifiers(CoreData::tinBiomeModifiers);
 		Ic2ResourcesData.worldgen();
+		BuildCraftData.worldgen();
 	}
 
 	private CoreData() {

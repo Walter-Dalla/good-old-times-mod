@@ -59,3 +59,5 @@ Valores conferidos nos testes: esfera de raio 4 com 257 blocos, raio 7 com 1419,
 - **Jorro.** O original cortava o jorro na altura 128; aqui não há corte, pelo mesmo motivo.
 - **Raio da poça grande.** Limitado a 16 (o original ia de 20 a 39). O passo de geração da 26.4 só escreve no próprio chunk e nos oito vizinhos (`ChunkPyramid`, raio de escrita 1), e a origem é o canto do chunk; decisão do dono.
 - **Mundo.** O original guardava um gerador aleatório próprio para todo o mundo; aqui os sorteios vêm do gerador do passo de geração do chunk, então o mesmo mundo dá o mesmo óleo.
+- **Bioma do deserto.** A 1.2.5 lia o bioma do canto do chunk num mapa plano; os biomas de hoje variam com a altura, então o bioma lido é o da superfície no canto do chunk (`OilDepositFeature`).
+- **Alcance.** A feature (`OilDepositFeature`, colocada uma vez por chunk no canto, na última etapa de decoração, em todo bioma do Overworld) lê e escreve só no chunk e nos oito vizinhos; fora disso um bloco é lido como ar e nunca é escrito. Com o limite de 16, isso só toca a leitura dos vizinhos na última passada da poça grande, na borda.

@@ -1,6 +1,7 @@
 package com.goodoldtimes.gametest;
 
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
+import com.goodoldtimes.buildcraft.OilDepositFeature;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
@@ -83,6 +84,32 @@ public class BuildCraftGameTests {
 			}
 		}
 		check(helper, fuel == FluidConstants.BUCKET, "fuel in the bucket: " + fuel);
+		helper.succeed();
+	}
+
+	/**
+	 * The oil deposit's world over the test level: it sees the sand and the air of a column built
+	 * here and its top, and {@code setOil} leaves an oil source. No ceiling over the structure, so the
+	 * column is the highest block. The rule itself never runs here: it writes at absolute depths,
+	 * outside the structure, in a world kept between runs.
+	 */
+	@GameTest(skyAccess = true)
+	public void oilWorldAdapterReadsAndWrites(GameTestHelper helper) {
+		BlockPos sand = new BlockPos(2, 2, 2);
+		helper.setBlock(sand.below(), Blocks.STONE);
+		helper.setBlock(sand, Blocks.SAND);
+		BlockPos at = helper.absolutePos(sand);
+		OilDepositFeature.LevelWorld world = new OilDepositFeature.LevelWorld(helper.getLevel(), new OilDepositFeature(), at);
+		check(helper, world.isSand(at.getX(), at.getY(), at.getZ()) && !world.isAir(at.getX(), at.getY(), at.getZ()), "the sand is not seen");
+		check(helper, world.isAir(at.getX(), at.getY() + 1, at.getZ()), "the air above the sand is not seen");
+		check(helper, !world.isSand(at.getX(), at.getY() - 1, at.getZ()), "the stone reads as sand");
+		check(helper, world.top(at.getX(), at.getZ()) == at.getY(), "top " + world.top(at.getX(), at.getZ()) + ", sand at " + at.getY());
+		world.setOil(at.getX(), at.getY() + 1, at.getZ());
+		FluidState oil = helper.getBlockState(sand.above()).getFluidState();
+		check(helper, oil.getType() == BuildCraftFluids.OIL && oil.isSource(), "setOil left " + helper.getBlockState(sand.above()));
+		check(helper, world.isOil(at.getX(), at.getY() + 1, at.getZ()), "the oil is not seen");
+		// no spill around the structure before the next run
+		helper.setBlock(sand.above(), Blocks.AIR);
 		helper.succeed();
 	}
 
