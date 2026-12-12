@@ -43,6 +43,7 @@ public class BatteryItem extends Item implements ElectricItem {
 		}
 		if (!level.isClientSide()) {
 			Inventory inventory = player.getInventory();
+			boolean moved = false;
 			for (int slot = 0; slot < Inventory.SELECTION_SIZE; slot++) {
 				ItemStack other = inventory.getItem(slot);
 				if (other == battery || !(other.getItem() instanceof ElectricItem item)) {
@@ -55,8 +56,12 @@ public class BatteryItem extends Item implements ElectricItem {
 				if (taken == 0) {
 					break;
 				}
+				moved = true;
 			}
 			inventory.setChanged();
+			if (moved) {
+				Ic2Sounds.play(level, player, Ic2Sounds.BATTERY_USE);
+			}
 		}
 		return InteractionResult.SUCCESS;
 	}

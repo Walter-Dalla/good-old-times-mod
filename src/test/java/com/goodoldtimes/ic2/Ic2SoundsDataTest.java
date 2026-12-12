@@ -114,6 +114,33 @@ class Ic2SoundsDataTest {
 		assertEquals(new TreeSet<>(read(ASSETS.resolve("sounds.json")).keySet()), registered);
 	}
 
+	/** The events the client's loops play, not yet referenced by the item classes. */
+	private static final Set<String> LOOPS = Set.of("CHAINSAW_IDLE", "CHAINSAW_STOP", "JETPACK_LOOP", "DRILL_USE_LOOP", "NANOSABRE_IDLE",
+			"QUANTUM_HELMET_LOOP");
+
+	@Test
+	void everyEventIsPlayedSomewhere() throws IOException {
+		Path own = Path.of("src/main/java/com/goodoldtimes/ic2/Ic2Sounds.java");
+		Set<String> constants = new TreeSet<>();
+		Matcher matcher = Pattern.compile("public static final SoundEvent ([A-Z0-9_]+) = register").matcher(Files.readString(own));
+		while (matcher.find()) {
+			constants.add(matcher.group(1));
+		}
+		StringBuilder code = new StringBuilder();
+		for (Path root : new Path[] {Path.of("src/main/java"), Path.of("src/client/java")}) {
+			try (Stream<Path> walk = Files.walk(root)) {
+				for (Path file : walk.filter(path -> path.toString().endsWith(".java") && !path.equals(own)).toList()) {
+					code.append(Files.readString(file)).append('\n');
+				}
+			}
+		}
+		for (String constant : constants) {
+			if (!LOOPS.contains(constant)) {
+				assertTrue(Pattern.compile("Ic2Sounds\\." + constant + "\\b").matcher(code).find(), "no class plays Ic2Sounds." + constant);
+			}
+		}
+	}
+
 	@Test
 	void readmeRecordsTheException() throws IOException {
 		assertTrue(Files.readString(README).contains(FOLDER), "README does not cite " + FOLDER);

@@ -58,6 +58,7 @@ public class ScannerItem extends Item implements ElectricItem {
 		if (!Ic2Electric.use(stack, scanner.cost(), player)) {
 			return InteractionResult.PASS;
 		}
+		Ic2Sounds.play(level, player, Ic2Sounds.OD_SCANNER);
 		int result = scan(level, player.blockPosition(), scanner);
 		String key = scanner == ScannerRule.Scanner.VALUE ? "scan_value" : "scan_density";
 		player.sendSystemMessage(Component.translatable("message." + GoodOldTimes.MOD_ID + "." + key, result));

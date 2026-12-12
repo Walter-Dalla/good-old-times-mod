@@ -2,9 +2,13 @@ package com.goodoldtimes.ic2;
 
 import com.goodoldtimes.GoodOldTimes;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 
 /**
  * The sound events of the IndustrialCraft 2 electric items, ids {@code good-old-times:ic2.<name>}.
@@ -64,5 +68,19 @@ public final class Ic2Sounds {
 
 	/** Called once from {@link Ic2#register()}: loads the class, which registers the events. */
 	public static void register() {
+	}
+
+	/** Plays {@code sound} once at {@code at}, from the server so every player near hears it; nothing on a client. */
+	public static void play(Level level, Entity at, SoundEvent sound) {
+		if (!level.isClientSide()) {
+			level.playSound(null, at.getX(), at.getY(), at.getZ(), sound, SoundSource.PLAYERS, 1.0F, 1.0F);
+		}
+	}
+
+	/** Plays {@code sound} once at the centre of the block at {@code pos}, from the server; nothing on a client. */
+	public static void play(Level level, BlockPos pos, SoundEvent sound) {
+		if (!level.isClientSide()) {
+			level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound, SoundSource.PLAYERS, 1.0F, 1.0F);
+		}
 	}
 }

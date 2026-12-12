@@ -91,6 +91,7 @@ public class ChainsawItem extends ElectricToolItem {
 			drop.setPickUpDelay(PICK_UP_DELAY);
 			server.addFreshEntity(drop);
 		}
+		Ic2Sounds.play(level, pos, Ic2Sounds.CHAINSAW_USE);
 		return super.mineBlock(stack, level, state, pos, miner);
 	}
 

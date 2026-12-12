@@ -60,7 +60,7 @@ Valores em `R/mod_IC2.java:552-558`. As três recarregáveis fornecem energia (s
 
 **Bateria RE na mão** (`R/ic2/common/ItemBattery.java`). Clique direito com uma bateria RE que tem carga: ela passa pelos nove espaços da barra de atalhos, em ordem, pulando a si mesma. Para cada item elétrico achado, ela oferece até 2 × 100 = 200 EU (cortado à carga que tem) e o item recebe o que cabe, sem limite de transferência; o que entrou sai da bateria. As duas pontas recusam por nível: a bateria só dá a um item do mesmo nível que o dela (nível 1). No primeiro item que não recebe nada, a passagem para. Os cristais não fazem nada no clique direito. Uma pilha de várias baterias não é carregada (pilha maior que um), então nunca tem carga.
 
-**Bateria de uso único** (bateria SU, `R/ic2/common/ItemBatterySU.java`). Não é item elétrico: não tem carga nem barra. Clique direito: 1000 EU são repartidos pelos itens elétricos da barra de atalhos, em ordem, pulando a própria pilha; cada item recebe o que cabe, como fonte de nível 1 e sem limite de transferência (um item de nível 2 ou 3 não recebe nada). Para quando os 1000 EU acabam. Se algum EU foi entregue, uma bateria da pilha é gasta; o que sobrou dos 1000 se perde. Nada entregue, nada gasto. O som da 1.2.5 (a cada 32 usos) fica para a execução dos sons.
+**Bateria de uso único** (bateria SU, `R/ic2/common/ItemBatterySU.java`). Não é item elétrico: não tem carga nem barra. Clique direito: 1000 EU são repartidos pelos itens elétricos da barra de atalhos, em ordem, pulando a própria pilha; cada item recebe o que cabe, como fonte de nível 1 e sem limite de transferência (um item de nível 2 ou 3 não recebe nada). Para quando os 1000 EU acabam. Se algum EU foi entregue, uma bateria da pilha é gasta; o que sobrou dos 1000 se perde. Nada entregue, nada gasto. Sem som: a 1.2.5 pedia ao jogo, a cada 32 usos, um som chamado "battery" que, ao que o código mostra, nenhum arquivo atendia (o arquivo de uso de bateria do jar é tocado pela bateria RE, ver "Sons").
 
 ## Espaços de carga
 
@@ -84,6 +84,10 @@ O que as máquinas fazem com os itens elétricos nos seus espaços. "Nível do b
 | Descarga (macerador, extrator, compressor, fornalha elétrica, reciclador) | pó de redstone, bateria SU ou item elétrico que fornece energia, de qualquer nível (o nível só conta na descarga) |
 | Descarga (enlatadora) | pó de redstone, bateria SU ou item elétrico que fornece energia, de nível 1 |
 
+## Sons
+
+O clique direito da bateria RE que passou carga para ao menos um item da barra toca o som de uso de bateria do IC2, uma vez, do servidor, no jogador; o clique que não passou nada é calado. O 1.95b trazia esse arquivo sem tocá-lo: o momento é escolha deste projeto, por decisão do dono (exceção dos arquivos em `docs/modpack/README.md`). Os cristais, o medidor e a bateria SU não fazem som.
+
 ## Receitas
 
 As formas são as da 1.95b (`R/mod_IC2.java`). Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: etiqueta `c:` quando existe uma com exatamente o item da 1.2.5, o próprio item nos demais casos. A forma com o diamante industrial (cristal de energia) não é escrita: o item não existe. Cada receita fica em `good-old-times:<arquivo>`; o teste `Ic2BatteriesDataTest` confere esta tabela.
@@ -106,5 +110,4 @@ Uma bateria RE ou um cristal de energia como ingrediente vale com qualquer carga
 
 | O quê | Execução |
 |---|---|
-| Som da bateria SU | ic2-electric-items (raia dos sons) |
 | Forma do cristal de energia com o diamante industrial | quando o diamante industrial existir |
