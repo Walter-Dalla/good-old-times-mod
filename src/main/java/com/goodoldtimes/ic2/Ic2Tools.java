@@ -103,6 +103,7 @@ public final class Ic2Tools {
 	/** The plain wrench; durability gives it one to a stack. */
 	public static final WrenchItem WRENCH = CoreItems.register("ic2_wrench", WrenchItem::new,
 			new Item.Properties().durability(WrenchRule.PLAIN_USES));
+	public static final CutterItem CUTTER = CoreItems.register("cutter", CutterItem::new, new Item.Properties().durability(512));
 	public static final WrenchItem.Electric ELECTRIC_WRENCH = CoreItems.register("electric_wrench", WrenchItem.Electric::new,
 			new Item.Properties().stacksTo(1));
 
@@ -151,7 +152,7 @@ public final class Ic2Tools {
 
 	public static void register() {
 		Ic2Electric.addToCreativeTab(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP, NANO_SABER, OD_SCANNER, OV_SCANNER, ELECTRIC_WRENCH);
-		CoreCreativeTab.add(EU_METER, WRENCH);
+		CoreCreativeTab.add(EU_METER, WRENCH, CUTTER);
 		CoreCreativeTab.add(bronzeTools().toArray(Item[]::new));
 	}
 }

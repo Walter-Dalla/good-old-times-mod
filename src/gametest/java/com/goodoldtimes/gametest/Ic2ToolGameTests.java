@@ -6,6 +6,7 @@ import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ic2.CutterItem;
 import com.goodoldtimes.ic2.EuMeterItem;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
@@ -604,6 +605,62 @@ public class Ic2ToolGameTests {
 		useOn(helper, player, wrench, BLOCK, Direction.UP);
 		helper.assertBlockPresent(BuiltInRegistries.BLOCK.getValue(GoodOldTimes.id("macerator")), BLOCK);
 		check(helper, Ic2Electric.charge(wrench) == 9999, "a refused lossless removal spent " + (9999 - Ic2Electric.charge(wrench)));
+		helper.succeed();
+	}
+
+	/**
+	 * Right-clicked with rubber in the inventory, a bare gold cable becomes an insulated one: one
+	 * rubber is taken and the cutter wears 1 point.
+	 */
+	@GameTest
+	public void cutterInsulatesACableForOneRubber(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack cutter = held(player, new ItemStack(Ic2Tools.CUTTER));
+		player.getInventory().setItem(5, new ItemStack(Ic2Resources.RUBBER, 3));
+		helper.setBlock(BLOCK, Ic2.cableBlock(CableType.GOLD_CABLE));
+		useOn(helper, player, cutter, BLOCK, Direction.UP);
+		helper.assertBlockPresent(Ic2.cableBlock(CableType.INSULATED_GOLD_CABLE), BLOCK);
+		check(helper, player.getInventory().getItem(5).getCount() == 2, "rubber left " + player.getInventory().getItem(5).getCount());
+		check(helper, cutter.getDamageValue() == CutterItem.INSULATE_COST, "insulating wore " + cutter.getDamageValue());
+
+		helper.setBlock(BLOCK.east(2), Ic2.cableBlock(CableType.GLASS_FIBRE_CABLE));
+		useOn(helper, player, cutter, BLOCK.east(2), Direction.UP);
+		helper.assertBlockPresent(Ic2.cableBlock(CableType.GLASS_FIBRE_CABLE), BLOCK.east(2));
+		check(helper, player.getInventory().getItem(5).getCount() == 2, "a glass fibre cable took rubber");
+		helper.succeed();
+	}
+
+	/**
+	 * A player starting to dig a quad insulated HV cable with the cutter strips one layer: the
+	 * cable becomes double insulated, one rubber drops at it and the cutter wears 3 points.
+	 */
+	@GameTest
+	public void cutterStripsACableAndDropsRubber(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack cutter = held(player, new ItemStack(Ic2Tools.CUTTER));
+		helper.setBlock(BLOCK, Ic2.cableBlock(CableType.QUAD_INSULATED_HV_CABLE));
+		BlockPos pos = helper.absolutePos(BLOCK);
+		helper.getBlockState(BLOCK).attack(helper.getLevel(), pos, player);
+		helper.assertBlockPresent(Ic2.cableBlock(CableType.DOUBLE_INSULATED_HV_CABLE), BLOCK);
+		helper.assertItemEntityPresent(Ic2Resources.RUBBER, BLOCK, 2.0);
+		check(helper, cutter.getDamageValue() == CutterItem.STRIP_COST, "stripping wore " + cutter.getDamageValue());
+
+		helper.setBlock(BLOCK.east(2), Ic2.cableBlock(CableType.HV_CABLE));
+		helper.getBlockState(BLOCK.east(2)).attack(helper.getLevel(), helper.absolutePos(BLOCK.east(2)), player);
+		helper.assertBlockPresent(Ic2.cableBlock(CableType.HV_CABLE), BLOCK.east(2));
+		check(helper, cutter.getDamageValue() == CutterItem.STRIP_COST, "a bare cable wore " + cutter.getDamageValue());
+		helper.succeed();
+	}
+
+	/** Without rubber in the inventory the cutter leaves a bare copper cable bare and wears nothing. */
+	@GameTest
+	public void cutterDoesNothingWithoutRubber(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack cutter = held(player, new ItemStack(Ic2Tools.CUTTER));
+		helper.setBlock(BLOCK, Ic2.cableBlock(CableType.UNINSULATED_COPPER_CABLE));
+		useOn(helper, player, cutter, BLOCK, Direction.UP);
+		helper.assertBlockPresent(Ic2.cableBlock(CableType.UNINSULATED_COPPER_CABLE), BLOCK);
+		check(helper, cutter.getDamageValue() == 0, "the cutter wore " + cutter.getDamageValue());
 		helper.succeed();
 	}
 

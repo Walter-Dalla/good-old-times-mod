@@ -62,4 +62,24 @@ class CableTypeTest {
 	void everyInsulationBreaksAt9001() {
 		assertEquals(9001, CableType.INSULATION_BREAKDOWN);
 	}
+
+	/**
+	 * The cutter's steps by row number of the table (1.95b): more insulation 1 to 0, 2 to 3 to 4,
+	 * 5 to 6 to 7 to 8; less insulation the reverse; the other cables have none.
+	 */
+	@Test
+	void insulationStepsFollowTheRowsOfTheTable() {
+		int[] more = {-1, 0, 3, 4, -1, 6, 7, 8, -1, -1, -1, -1, -1};
+		int[] less = {1, -1, -1, 2, 3, -1, 5, 6, 7, -1, -1, -1, -1};
+		CableType[] types = CableType.values();
+		for (CableType type : types) {
+			CableType up = type.moreInsulation();
+			CableType down = type.lessInsulation();
+			assertEquals(more[type.ordinal()], up == null ? -1 : up.ordinal(), "more insulation on " + type);
+			assertEquals(less[type.ordinal()], down == null ? -1 : down.ordinal(), "less insulation on " + type);
+			if (up != null) {
+				assertEquals(type, up.lessInsulation(), "stripping " + up + " after insulating " + type);
+			}
+		}
+	}
 }

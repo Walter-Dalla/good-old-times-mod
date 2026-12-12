@@ -12,6 +12,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -67,6 +69,15 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	@Override
 	public WrenchRule.Target wrenchTarget() {
 		return WrenchRule.Target.CABLE;
+	}
+
+	/** A player starts digging it with the cutter in the main hand: one layer of insulation comes off. */
+	@Override
+	protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+		ItemStack held = player.getMainHandItem();
+		if (held.getItem() instanceof CutterItem) {
+			CutterItem.strip(level, pos, state, player, held);
+		}
 	}
 
 	/** Whether this cable has the {@link #ACTIVE} property: the detector and the splitter. */
