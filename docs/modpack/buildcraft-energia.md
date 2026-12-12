@@ -102,3 +102,35 @@ Regra em `RedstoneEngineRule`. Nome no 3.1.5: Redstone Engine (o motor de madeir
 - Com sinal de redstone, nos tiques em que o tempo do mundo é múltiplo de 20, ganha 1 de energia. Esse ganho é direto: não passa pela regra de somar, então não explode nem é cortado na máxima.
 - Sem sinal, perde 1 por tique até ficar em 1 (regra comum).
 - Fica "queimando" (aceso) enquanto tem sinal de redstone. Não tem combustível nem queima.
+
+## Motor a vapor
+
+Regra em `SteamEngineRule`. Nome no 3.1.5: Steam Engine (o motor de pedra).
+
+**Combustível:** qualquer combustível da fornalha, pelo tempo de queima dele. O 3.1.5 fixava cinco valores, que são os mesmos da fornalha da 1.2.5:
+
+| Item | Tiques de queima |
+|---|---|
+| bloco de madeira | 300 |
+| graveto | 100 |
+| carvão | 1600 |
+| balde de lava | 20000 |
+| muda | 100 |
+
+Os demais vinham da tabela de combustíveis do jogo. A regra não conhece a tabela: quem liga o motor ao bloco consome o item do espaço de combustível e diz quantos tiques ele queima (0 sem combustível).
+
+**Queima**, no fim de cada tique, nesta ordem:
+
+1. Se ainda há tempo de queima, ele diminui 1 e o motor soma 1 de energia (pela regra de somar: pode explodir, raio 4).
+2. Depois, se o tempo de queima é 0 e o motor tem sinal de redstone, pega um item novo: o tempo de queima e o tempo total passam a ser os tiques desse item (os dois ficam 0 se não havia combustível).
+
+Consequências:
+
+- Um item de N tiques dá exatamente N de energia, um por tique, a partir do tique seguinte ao que ele entrou. Um carvão dá 1600.
+- Sem sinal, o combustível que já está queimando queima até o fim (a energia entra, mas a perda comum de 1 por tique também corre), e nenhum item novo é pego.
+- Com o motor cheio (10000) e queimando, a próxima soma passa da máxima e o motor explode.
+- Fica "queimando" (aceso) enquanto há tempo de queima.
+
+**Medidor de queima:** tempo restante ÷ tempo total × escala, truncado. Com tempo total 0 (nunca queimou, ou o último pedido de item não achou combustível) o medidor dá 0. O original dividia por zero e o resultado, convertido para inteiro, também dava 0; aqui o 0 é explícito.
+
+O tempo de queima e o tempo total são guardados com o bloco.
