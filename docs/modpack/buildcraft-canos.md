@@ -60,6 +60,41 @@ Cada cano de líquido tem uma vazão (unidades que passam por tique) e uma esper
 
 Cada cano de energia perde uma fração do MJ que passa por ele: 1 % no de pedra e no de madeira, 0,1 % no de ouro.
 
+## Conexões
+
+### Cano com cano
+
+Dois canos vizinhos se ligam só se levam a mesma coisa: itens com itens, líquidos com líquidos, energia com energia, estrutura com estrutura. Um cano de itens nunca se liga a um de líquidos, por exemplo.
+
+Mesmo levando a mesma coisa, alguns materiais se recusam. Nunca se ligam:
+
+- madeira com madeira (de itens, de líquidos ou de energia: dois canos de madeira lado a lado não se ligam);
+- pedra com pedregulho;
+- obsidiana com obsidiana;
+- obsidiana com listras;
+- listras com listras;
+- ouro de itens com ouro de itens.
+
+A última recusa é só dos canos de itens: dois canos de ouro de líquidos se ligam, e dois de ouro de energia também. Pedra com pedra e pedregulho com pedregulho se ligam; ferro e diamante se ligam a qualquer cano que leve a mesma coisa.
+
+A regra é simétrica: se A se liga a B, B se liga a A.
+
+Código: `PipeConnections.joins(a, b)`.
+
+### Cano com bloco que não é cano
+
+Para as execuções que fazem os blocos dos canos:
+
+- Um cano se liga, numa face, a um bloco que oferece por essa face o que o cano leva: armazenamento de itens para os canos de itens, armazenamento de fluido para os de líquidos, um receptor de MJ para os de energia. O que o bloco oferece em cada face é o que ele diz hoje pela API de transferência do Fabric (itens e fluidos) ou pela consulta MJ (`buildcraft-energia.md`).
+- O cano de estrutura se liga a qualquer bloco com entidade de bloco que não seja cano.
+
+### Ligação que funciona e ligação desenhada
+
+Como no original, há duas noções:
+
+1. **A ligação que funciona** é a das duas seções acima: por ela passam os itens, os líquidos e o MJ.
+2. **A ligação desenhada** (o braço do cano que aparece no mundo) precisa, além disso, que o vizinho não recuse a ligação naquela face. Um motor recusa: o motor de redstone em todas as faces; os motores a vapor e a combustão só na face da frente (a que empurra).
+
 ## Valores do modpack
 
 Da configuração do BuildCraft no modpack:
