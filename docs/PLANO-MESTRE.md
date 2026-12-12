@@ -22,7 +22,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 |---|---|---|---|---|---|---|
 | 0 | `pending-001-014` | base + Iron Chests | P-001, P-010 | — | 3 raias / 13 itens | feita (PR #4) |
 | 1 | `core-foundation` | fundação comum | P-016 | — | 2 raias / 6 itens | feita (PR #6) |
-| 2 | `ic2-energy` | IndustrialCraft 2 (1/6) | P-002 | 1 | 2 raias / ~10 | a fazer |
+| 2 | `ic2-energy` | IndustrialCraft 2 (1/6) | P-002 | 1 | 4 raias / 16 itens | feita (PR #PRNUM) |
 | 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 3 raias / ~15 | a fazer |
 | 4 | `ic2-addons` | Advanced Machines + Compact Solars | P-003, P-004 | 3 | 2 raias / ~8 | a fazer |
 | 5 | `ic2-electric-items` | IndustrialCraft 2 (3/6) | P-018 | 3 | 3 raias / ~14 | a fazer |
@@ -58,7 +58,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 35 | `ee2-machines` | Equivalent Exchange 2 (2/3) | P-040 | 34 | 2 raias / ~11 | a fazer |
 | 36 | `ee2-power-items` | Equivalent Exchange 2 (3/3) | P-041 | 35 | 3 raias / ~16 | a fazer |
 
-Total restante: 35 execuções, ~85 raias, ~412 itens. Liberadas agora: 2, 9, 21, 30 e 31.
+Total restante: 34 execuções, ~83 raias, ~402 itens. Liberadas agora: 3, 9, 21, 30 e 31.
 
 ## O que cada execução cobre
 
@@ -126,3 +126,4 @@ Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conv
 | 2026-12-10 | `pending-001-014` | Base do mod e Iron Chests recriados (PR #4). Falta a conferência visual do dono (P-015). |
 | 2026-12-11 | roteiro | Este plano mestre: 36 execuções para os 12 mods restantes; pendências P-002…P-014 recortadas e P-016…P-041 criadas. |
 | 2026-12-11 | `core-foundation` | Fundação comum (PR #6): pontos de entrada dos 12 mods, `CoreBlocks.register`, `CoreData` como único escritor de tags e de geração de mundo, texturas por módulo, estanho e lingote de bronze, `docs/modpack/ids.md`. Dividida em duas raias em sequência (base, tin). Ficam liberadas as execuções 2, 9, 21, 30 e 31. Falta a conferência visual do dono (P-042). |
+| 2026-12-12 | `ic2-energy` | Rede de EU do IC2 (PR #PRNUM): regras em Java puro (`com.goodoldtimes.ic2.energy`, perda somada em `double` como no original), ligação ao mundo pelo lookup `good-old-times:eu`, 13 cabos com os ids da 1.2.5 (decisão do dono), choque, detector e divisor, BatBox, MFE, MFSU com tela e seis modos de redstone, três transformadores, 4 receitas. Saiu com 4 raias / 16 itens em 3 ondas (estimativa 2 / ~10). O que depende de borracha, circuito, bateria e bloco de máquina ficou em `docs/modpack/industrialcraft-2.md` § Adiado e foi levado a P-017, P-018 e P-019. Fica liberada a execução 3. Falta a conferência visual do dono (P-043). |
