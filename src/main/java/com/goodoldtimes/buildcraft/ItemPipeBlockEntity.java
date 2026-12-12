@@ -326,8 +326,10 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 				return true;
 			}
 			if (distance == 1 && entity instanceof MinecartChest cart && cart.isAlive()) {
-				ItemStack one = takeOne(cart);
-				if (!one.isEmpty() && store.use(1, 1, true) == 1.0F) {
+				int slot = firstFilledSlot(cart);
+				// The MJ is paid before the item leaves the cart, so a failed payment loses nothing.
+				if (slot >= 0 && store.use(1, 1, true) == 1.0F) {
+					ItemStack one = cart.removeItem(slot, 1);
 					ItemEntity fromCart = new ItemEntity(serverLevel, cart.getX(), cart.getY() + 0.3, cart.getZ(), one);
 					fromCart.setPickUpDelay(10);
 					serverLevel.addFreshEntity(fromCart);
@@ -444,14 +446,14 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		setChanged();
 	}
 
-	/** One item from the first slot of the cart that holds any. */
-	private static ItemStack takeOne(MinecartChest cart) {
+	/** The first slot of the cart that holds anything, or -1. */
+	private static int firstFilledSlot(MinecartChest cart) {
 		for (int slot = 0; slot < cart.getContainerSize(); slot++) {
 			if (!cart.getItem(slot).isEmpty()) {
-				return cart.removeItem(slot, 1);
+				return slot;
 			}
 		}
-		return ItemStack.EMPTY;
+		return -1;
 	}
 
 	/** Whether the obsidian pipe can take {@code entity} at {@code distance}: an item it did not drop itself, or an arrow. */
