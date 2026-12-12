@@ -34,7 +34,7 @@ A cada tick, nesta ordem:
 2. Com trabalho e carga menor ou igual ao EU por tick × ticks atuais, o espaço de baixo é consultado (ver "Pó de redstone").
 3. Se o progresso já chegou aos ticks da operação, a operação termina: a entrada é consumida, o resultado vai para a saída, o progresso volta a 0 e a máquina se apaga.
 4. A máquina vê de novo se tem trabalho. Se estava acesa com progresso: sem trabalho ela se apaga e o progresso volta a 0; sem energia para um tick ela se apaga e **o progresso fica** (a operação continua de onde parou quando a energia voltar). Se não estava acesa com progresso: com trabalho e energia para um tick ela acende; sem trabalho o progresso volta a 0.
-5. Acesa, ela gasta o EU por tick e soma 1 ao progresso.
+5. Acesa, ela gasta o EU por tick e soma 1 ao progresso. No código, sem o EU por tick inteiro ela se apaga em vez de deixar a carga negativa, como o original faria no caso raro de uma máquina salva acesa com progresso 0.
 
 Como a operação só termina no passo 3 do tick seguinte ao último passo 5, uma operação de `n` ticks leva `n + 1` ticks do jogo do início ao resultado e gasta exatamente EU por tick × `n`. Um macerador com 800 EU e um item faz uma operação em 401 ticks e gasta os 800 EU.
 
@@ -90,7 +90,9 @@ Não usa EU: queima combustível como o forno do jogo.
 - Sem combustível queimando e com trabalho, consome um combustível do espaço de baixo. O balde de lava vale 2000 ticks e deixa o balde; os outros valem o tempo de queima do jogo.
 - Queimando e com trabalho, o progresso sobe 1 por tick; em 160 a operação termina e o progresso volta a 0. Sem queimar ou sem trabalho, o progresso volta a 0.
 - O combustível cai 1 por tick enquanto queima, com trabalho ou sem.
-- Fica aceso enquanto queima.
+- Fica aceso enquanto queima. No tick em que a última unidade de combustível acaba ele já se apaga, mesmo tendo trabalhado nesse tick.
+
+Conta: um combustível de 1600 ticks (o carvão) queima 1600 ticks com trabalho e faz 1600 ÷ 160 = 10 itens.
 
 ## Forno de indução
 
@@ -103,6 +105,11 @@ Usa EU e esquenta.
 - Trabalhando, gasta mais 15 EU por tick e soma calor ÷ 30 (divisão inteira) ao progresso. Em 4000 as duas entradas são processadas juntas, cada uma na sua saída.
 - Sem trabalho o progresso volta a 0; sem os 15 EU ele para e o progresso fica.
 - Frio (calor 0) fica apagado.
+- Ordem do tick: redstone; operação terminada se o progresso chegou a 4000; calor; ligar ou desligar; progresso.
+
+Conta: frio e com energia sobrando, o calor no `k`-ésimo tick de trabalho é `k`, e o progresso depois de `N` ticks é a soma de ⌊k ÷ 30⌋ para `k` de 1 a `N`. Essa soma chega a 4000 em `N` = 504; a primeira operação termina no tick seguinte, o 505º. Quente (calor 10000) soma ⌊10000 ÷ 30⌋ = 333 por tick e chega a 4000 em 13 ticks.
+
+No código, o progresso só anda quando os 15 EU estão lá; o original descontava os 15 EU mesmo sem eles num caso raro (ligado pelo calor com progresso 0) e deixava a carga negativa.
 
 ## Enlatadora
 
