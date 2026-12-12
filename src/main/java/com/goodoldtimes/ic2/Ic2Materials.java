@@ -66,10 +66,11 @@ public final class Ic2Materials {
 	public static final Item UU_MATTER = item("uu_matter", new Item.Properties().rarity(Rarity.UNCOMMON));
 	/** Iridium ore, an item dropped by the miner and made from UU-matter; no block. */
 	public static final Item IRIDIUM_ORE = item("iridium_ore", new Item.Properties().rarity(Rarity.UNCOMMON));
-	/** The three machine upgrades stack to 64, as in 1.2.5; the machines read their effect. */
-	public static final Item OVERCLOCKER_UPGRADE = plain("overclocker_upgrade");
-	public static final Item TRANSFORMER_UPGRADE = plain("transformer_upgrade");
-	public static final Item ENERGY_STORAGE_UPGRADE = plain("energy_storage_upgrade");
+	/** The three machine upgrades stack to 64, as in 1.2.5; the machines read their effect, the tooltip says it. */
+	public static final Item OVERCLOCKER_UPGRADE = item("overclocker_upgrade", properties -> new UpgradeItem(UpgradeItem.Type.OVERCLOCKER, properties));
+	public static final Item TRANSFORMER_UPGRADE = item("transformer_upgrade", properties -> new UpgradeItem(UpgradeItem.Type.TRANSFORMER, properties));
+	public static final Item ENERGY_STORAGE_UPGRADE = item("energy_storage_upgrade",
+			properties -> new UpgradeItem(UpgradeItem.Type.ENERGY_STORAGE, properties));
 
 	// ------------------------------------------------ machine casings
 

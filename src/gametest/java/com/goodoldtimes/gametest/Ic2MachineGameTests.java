@@ -1,6 +1,8 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
 import com.goodoldtimes.ic2.ElectricMachineMenu;
@@ -11,6 +13,7 @@ import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
 import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.machine.IronFurnaceRule;
 import com.goodoldtimes.ic2.machine.MachineKind;
@@ -25,12 +28,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -307,6 +313,89 @@ public class Ic2MachineGameTests {
 			check(helper, iron.rule().progress() > 0, "not smelting");
 			helper.succeed();
 		});
+	}
+
+	/** With one transformer upgrade a macerator takes the MFE's 128 EU packets: it stands and fills. */
+	@GameTest
+	public void transformerUpgradeLetsAMaceratorTakeMediumVoltage(GameTestHelper helper) {
+		storage(helper, A, StorageTier.MFE, Direction.EAST, 1280);
+		ElectricMachineBlockEntity macerator = machine(helper, B, MachineKind.MACERATOR);
+		macerator.setItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT, new ItemStack(Ic2Materials.TRANSFORMER_UPGRADE));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, helper.getBlockState(B).getBlock() == Ic2Machines.electricBlock(MachineKind.MACERATOR),
+					"the macerator is gone: " + helper.getBlockState(B));
+			check(helper, macerator.buffer().energy() > 0 && macerator.buffer().energy() % 128 == 0,
+					"the macerator holds " + macerator.buffer().energy());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * Two macerators side by side with the same energy, one with an overclocker: the upgraded one
+	 * ends its operation first (281 ticks against 401) and has spent more (3 × 280 = 840 EU).
+	 */
+	@GameTest(maxTicks = 320)
+	public void overclockerMakesTheMaceratorFaster(GameTestHelper helper) {
+		int energy = 2000;
+		ElectricMachineBlockEntity plain = machine(helper, A, MachineKind.MACERATOR);
+		ElectricMachineBlockEntity fast = machine(helper, C, MachineKind.MACERATOR);
+		fast.setItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT, new ItemStack(Ic2Materials.OVERCLOCKER_UPGRADE));
+		for (ElectricMachineBlockEntity macerator : new ElectricMachineBlockEntity[] {plain, fast}) {
+			macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+			macerator.buffer().setEnergy(energy);
+		}
+		helper.runAfterDelay(290, () -> {
+			check(helper, fast.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT).is(Ic2Materials.IRON_DUST), "the overclocked one is not done");
+			check(helper, plain.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT).isEmpty(), "the plain one is already done");
+			int fastUsed = energy - fast.buffer().energy();
+			int plainUsed = energy - plain.buffer().energy();
+			check(helper, fastUsed == 840, "the overclocked one used " + fastUsed);
+			check(helper, fastUsed > plainUsed, "the overclocked one used " + fastUsed + ", the plain one " + plainUsed);
+			helper.succeed();
+		});
+	}
+
+	/** An energy storage upgrade lifts the ceiling by 10000: packets keep going in past the plain 831. */
+	@GameTest
+	public void storageUpgradeRaisesTheCeiling(GameTestHelper helper) {
+		ElectricMachineBlockEntity plain = machine(helper, A, MachineKind.MACERATOR);
+		ElectricMachineBlockEntity upgraded = machine(helper, C, MachineKind.MACERATOR);
+		upgraded.setItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT, new ItemStack(Ic2Materials.ENERGY_STORAGE_UPGRADE));
+		int plainCeiling = MachineKind.MACERATOR.storage() + MachineKind.MACERATOR.maxInput() - 1;
+		for (int packet = 0; packet < 40; packet++) {
+			plain.inject(EuSide.UP, 32);
+			upgraded.inject(EuSide.UP, 32);
+		}
+		check(helper, plain.buffer().energy() == plainCeiling, "plain macerator holds " + plain.buffer().energy());
+		check(helper, upgraded.buffer().energy() == 40 * 32, "upgraded macerator holds " + upgraded.buffer().energy());
+		check(helper, upgraded.buffer().ceiling() == plainCeiling + 10000, "upgraded ceiling " + upgraded.buffer().ceiling());
+		helper.succeed();
+	}
+
+	/** The machine items name their max input and its voltage level; each upgrade says its effect with the rule's numbers. */
+	@GameTest
+	public void tooltipsShowMaxInputAndUpgradeEffects(GameTestHelper helper) {
+		List<Component> macerator = tooltip(new ItemStack(Ic2Machines.electricItem(MachineKind.MACERATOR)));
+		check(helper, macerator.size() == 1 && macerator.get(0).getContents() instanceof TranslatableContents max
+				&& max.getKey().equals("tooltip.good-old-times.max_input") && max.getArgs()[0].equals(32)
+				&& max.getArgs()[1] instanceof Component level && level.getContents() instanceof TranslatableContents label
+				&& label.getKey().equals("tooltip.good-old-times.voltage.low"), "macerator tooltip " + macerator);
+		List<Component> overclocker = tooltip(new ItemStack(Ic2Materials.OVERCLOCKER_UPGRADE));
+		check(helper, overclocker.size() == 1 && overclocker.get(0).getContents() instanceof TranslatableContents effect
+				&& Arrays.equals(effect.getArgs(), new Object[] {"0.7", "1.6"}), "overclocker tooltip " + overclocker);
+		List<Component> transformer = tooltip(new ItemStack(Ic2Materials.TRANSFORMER_UPGRADE));
+		check(helper, transformer.size() == 1 && transformer.get(0).getContents() instanceof TranslatableContents effect
+				&& Arrays.equals(effect.getArgs(), new Object[] {4}), "transformer tooltip " + transformer);
+		List<Component> storage = tooltip(new ItemStack(Ic2Materials.ENERGY_STORAGE_UPGRADE));
+		check(helper, storage.size() == 1 && storage.get(0).getContents() instanceof TranslatableContents effect
+				&& Arrays.equals(effect.getArgs(), new Object[] {10000}), "storage tooltip " + storage);
+		helper.succeed();
+	}
+
+	private static List<Component> tooltip(ItemStack stack) {
+		List<Component> lines = new ArrayList<>();
+		stack.getItem().appendHoverText(stack, Item.TooltipContext.EMPTY, TooltipDisplay.DEFAULT, lines::add, TooltipFlag.NORMAL);
+		return lines;
 	}
 
 	/** Places an iron furnace facing north. */

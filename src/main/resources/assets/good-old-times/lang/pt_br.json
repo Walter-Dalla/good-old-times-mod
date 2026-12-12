@@ -113,5 +113,13 @@
 	"block.good-old-times.recycler": "Reciclador",
 	"tag.item.good-old-times.recycler_blacklist": "Lista Proibida do Reciclador",
 	"tag.item.c.ores.silver": "Minérios de Prata",
-	"block.good-old-times.iron_furnace": "Forno de Ferro"
+	"block.good-old-times.iron_furnace": "Forno de Ferro",
+	"tooltip.good-old-times.max_input": "Entrada máxima: %s EU/t (%s)",
+	"tooltip.good-old-times.voltage.low": "baixa tensão",
+	"tooltip.good-old-times.voltage.medium": "média tensão",
+	"tooltip.good-old-times.voltage.high": "alta tensão",
+	"tooltip.good-old-times.voltage.extreme": "extrema tensão",
+	"tooltip.good-old-times.overclocker_upgrade": "Cada um: ticks da operação ×%s, EU por tick ×%s",
+	"tooltip.good-old-times.transformer_upgrade": "Cada um: entrada máxima ×%s",
+	"tooltip.good-old-times.energy_storage_upgrade": "Cada um: +%s EU de armazenamento"
 }

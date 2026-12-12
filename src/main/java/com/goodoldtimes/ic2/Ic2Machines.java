@@ -59,7 +59,7 @@ public final class Ic2Machines {
 					machineProperties(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
 			ELECTRIC_BLOCKS.put(kind, block);
 			KIND_OF_BLOCK.put(block, kind);
-			ELECTRIC_ITEMS.put(kind, CoreItems.register(kind.id(), properties -> new BlockItem(block, properties),
+			ELECTRIC_ITEMS.put(kind, CoreItems.register(kind.id(), properties -> new MachineBlock.MachineItem(block, kind.maxInput(), properties),
 					new Item.Properties().useBlockDescriptionPrefix()));
 		}
 	}

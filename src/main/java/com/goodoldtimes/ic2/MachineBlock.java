@@ -1,9 +1,13 @@
 package com.goodoldtimes.ic2;
 
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.ic2.machine.VoltageTier;
+
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -11,7 +15,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -138,6 +148,31 @@ public class MachineBlock extends BaseEntityBlock {
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING, ACTIVE);
+	}
+
+	/**
+	 * The item of an electric machine: its tooltip names the largest packet the machine takes
+	 * without upgrades and the voltage level of that packet,
+	 * {@code tooltip.good-old-times.max_input} with {@code tooltip.good-old-times.voltage.<level>}.
+	 */
+	public static class MachineItem extends BlockItem {
+		private final int maxInput;
+
+		public MachineItem(Block block, int maxInput, Item.Properties properties) {
+			super(block, properties);
+			this.maxInput = maxInput;
+		}
+
+		public int maxInput() {
+			return maxInput;
+		}
+
+		@Override
+		public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip,
+				TooltipFlag flag) {
+			Component level = Component.translatable("tooltip.good-old-times.voltage." + VoltageTier.of(maxInput).id());
+			tooltip.accept(Component.translatable("tooltip.good-old-times.max_input", maxInput, level).withStyle(ChatFormatting.GRAY));
+		}
 	}
 
 	/** Sets {@link #ACTIVE} on the machine's block when it changed. */

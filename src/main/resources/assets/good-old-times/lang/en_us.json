@@ -113,5 +113,13 @@
 	"block.good-old-times.recycler": "Recycler",
 	"tag.item.good-old-times.recycler_blacklist": "Recycler Blacklist",
 	"tag.item.c.ores.silver": "Silver Ores",
-	"block.good-old-times.iron_furnace": "Iron Furnace"
+	"block.good-old-times.iron_furnace": "Iron Furnace",
+	"tooltip.good-old-times.max_input": "Max input: %s EU/t (%s)",
+	"tooltip.good-old-times.voltage.low": "low voltage",
+	"tooltip.good-old-times.voltage.medium": "medium voltage",
+	"tooltip.good-old-times.voltage.high": "high voltage",
+	"tooltip.good-old-times.voltage.extreme": "extreme voltage",
+	"tooltip.good-old-times.overclocker_upgrade": "Each one: operation ticks ×%s, EU per tick ×%s",
+	"tooltip.good-old-times.transformer_upgrade": "Each one: max input ×%s",
+	"tooltip.good-old-times.energy_storage_upgrade": "Each one: +%s EU of storage"
 }
