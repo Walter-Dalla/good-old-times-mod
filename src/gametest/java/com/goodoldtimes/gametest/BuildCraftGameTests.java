@@ -263,7 +263,20 @@ public class BuildCraftGameTests {
 		helper.succeedWhen(() -> check(helper, fed.rule().energy() > 0, "the fed engine holds no energy"));
 	}
 
-	/** The item storage lookup reaches the steam engine's slot from a face; the redstone engine exposes none. */
+	/** A lava bucket burns in a powered steam engine and leaves the empty bucket in the slot. */
+	@GameTest
+	public void steamEngineLeavesBucketRemainder(GameTestHelper helper) {
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.STEAM));
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.setItem(EngineBlockEntity.SLOT, new ItemStack(Items.LAVA_BUCKET));
+		helper.setBlock(ENGINE.west(), Blocks.REDSTONE_BLOCK);
+		helper.succeedWhen(() -> {
+			check(helper, engine.getItem(EngineBlockEntity.SLOT).is(Items.BUCKET), "the slot holds " + engine.getItem(EngineBlockEntity.SLOT));
+			check(helper, ((SteamEngineRule) engine.rule()).burnTime() > 0, "the lava does not burn");
+		});
+	}
+
+	/** The item storage lookup reaches the steam engine's slot from a face; the redstone and combustion engines expose none. */
 	@GameTest
 	public void steamEngineSlotIsOpenToHoppers(GameTestHelper helper) {
 		BlockPos redstone = ENGINE.east(2);
@@ -274,6 +287,14 @@ public class BuildCraftGameTests {
 		check(helper, steam != null && StorageUtil.simulateInsert(steam, coal, 1, null) == 1, "no slot open on the steam engine");
 		Storage<ItemVariant> other = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(redstone), Direction.UP);
 		check(helper, other == null || StorageUtil.simulateInsert(other, coal, 1, null) == 0, "a slot open on the redstone engine");
+		BlockPos combustion = ENGINE.west(2);
+		helper.setBlock(combustion, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		ItemVariant lava = ItemVariant.of(Items.LAVA_BUCKET);
+		for (Direction direction : Direction.values()) {
+			Storage<ItemVariant> closed = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(combustion), direction);
+			check(helper, closed == null || StorageUtil.simulateInsert(closed, lava, 1, null) == 0,
+					"the combustion engine's slot is open on " + direction);
+		}
 		helper.succeed();
 	}
 

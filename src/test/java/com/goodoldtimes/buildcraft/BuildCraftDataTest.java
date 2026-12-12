@@ -90,4 +90,30 @@ class BuildCraftDataTest {
 		assertShaped("buildcraft_wrench", List.of("I I", " G ", " I "),
 				Map.of("I", "minecraft:iron_ingot", "G", "good-old-times:stone_gear"), "good-old-times:buildcraft_wrench");
 	}
+
+	/** The engines: their material on top, glass in the middle, a piston between two gears below. */
+	@Test
+	void engineRecipes() throws IOException {
+		List<String> pattern = List.of("www", " g ", "GpG");
+		assertShaped("redstone_engine", pattern, Map.of("w", "#minecraft:planks", "g", "minecraft:glass", "p", "minecraft:piston",
+				"G", "good-old-times:wooden_gear"), "good-old-times:redstone_engine");
+		assertShaped("steam_engine", pattern, Map.of("w", "minecraft:cobblestone", "g", "minecraft:glass", "p", "minecraft:piston",
+				"G", "good-old-times:stone_gear"), "good-old-times:steam_engine");
+		assertShaped("combustion_engine", pattern, Map.of("w", "minecraft:iron_ingot", "g", "minecraft:glass", "p", "minecraft:piston",
+				"G", "good-old-times:iron_gear"), "good-old-times:combustion_engine");
+	}
+
+	/** Each engine drops itself, with no tool condition. */
+	@Test
+	void engineLootDropsItself() throws IOException {
+		for (String engine : List.of("redstone_engine", "steam_engine", "combustion_engine")) {
+			JsonObject json = read("loot_table/blocks/" + engine + ".json");
+			assertEquals("minecraft:block", json.get("type").getAsString(), engine);
+			assertEquals(1, json.getAsJsonArray("pools").size(), engine);
+			JsonObject pool = json.getAsJsonArray("pools").get(0).getAsJsonObject();
+			assertEquals(1, pool.getAsJsonArray("entries").size(), engine);
+			assertEquals("good-old-times:" + engine, pool.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString(), engine);
+			assertEquals("minecraft:survives_explosion", pool.getAsJsonObject("condition").get("type").getAsString(), engine);
+		}
+	}
 }
