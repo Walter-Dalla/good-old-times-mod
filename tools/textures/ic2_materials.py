@@ -1,10 +1,12 @@
-"""Textures of IndustrialCraft 2's plain materials: the dusts and the ingots.
+"""Textures of IndustrialCraft 2's plain materials: the dusts, the ingots, the
+crafting parts and upgrades, and the two machine casings.
 
-Original art drawn here; the file names are the 1.2.5 ids, which the item models
-of Ic2MaterialsData reference.
+Original art drawn here; the file names are the 1.2.5 ids, which the models of
+Ic2MaterialsData reference.
 """
 
 from textures import Canvas, grain, shade
+from textures.ic2 import metal_casing
 
 # ------------------------------------------------ dusts
 
@@ -116,6 +118,293 @@ def uranium_ingot():
     return c
 
 
+# ------------------------------------------------ parts
+
+def _board(board, trace, chip):
+    """A circuit board: a rectangle with a darker rim, copper-coloured traces and
+    a chip in the middle."""
+    c = Canvas()
+    for y in range(3, 13):
+        c.hline(2, 13, y, shade(board, grain(2, y, 41) * 4))
+    c.hline(2, 13, 3, shade(board, 30))
+    c.hline(2, 13, 12, shade(board, -40))
+    c.vline(13, 3, 12, shade(board, -40))
+    for y in (5, 10):
+        c.hline(3, 12, y, trace)
+    for x in (4, 11):
+        c.vline(x, 5, 10, trace)
+    for y in range(6, 10):
+        c.hline(6, 9, y, chip)
+    c.hline(6, 9, 6, shade(chip, 40))
+    for x in (6, 9):
+        c.set(x, 5, (200, 200, 206))
+        c.set(x, 10, (200, 200, 206))
+    c.outline(shade(board, -90))
+    return c
+
+
+def electronic_circuit():
+    """A green board with copper traces and a black chip."""
+    return _board((54, 128, 58), (206, 150, 72), (30, 30, 34))
+
+
+def advanced_circuit():
+    """A blue board with red traces (redstone) and a glowing chip."""
+    c = _board((48, 82, 150), (200, 46, 40), (36, 36, 44))
+    c.set(7, 7, (120, 240, 255))
+    c.set(8, 8, (120, 240, 255))
+    return c
+
+
+def _plate(color, seed):
+    """A square plate with a light top-left bevel and a dark bottom-right one."""
+    c = Canvas()
+    for y in range(3, 13):
+        for x in range(3, 13):
+            c.set(x, y, shade(color, grain(x, y, seed) * 8))
+    c.hline(3, 12, 3, shade(color, 36))
+    c.vline(3, 3, 12, shade(color, 36))
+    c.hline(3, 12, 12, shade(color, -40))
+    c.vline(12, 3, 12, shade(color, -40))
+    c.outline(shade(color, -90))
+    return c
+
+
+def advanced_alloy():
+    """A grey plate banded with bronze and tin, the three layers of the alloy."""
+    c = _plate((150, 150, 158), 42)
+    for x in range(4, 12):
+        c.set(x, 6, (190, 130, 70))
+        c.set(x, 9, (176, 184, 198))
+    return c
+
+
+def carbon_fibre():
+    """Loose dark threads, crossing at random."""
+    c = Canvas()
+    thread = (60, 60, 66)
+    for i, (x0, y0) in enumerate(((3, 4), (5, 2), (2, 9), (7, 5), (4, 12))):
+        for step in range(8):
+            c.set(x0 + step, y0 + (step + i) // 3, shade(thread, (step % 2) * 22))
+    c.outline((22, 22, 26))
+    return c
+
+
+def carbon_mesh():
+    """Dark threads woven over and under into a square mesh."""
+    c = Canvas()
+    for y in range(3, 13):
+        for x in range(3, 13):
+            over = (x + y) % 2 == 0
+            c.set(x, y, (70, 70, 78) if over else (40, 40, 46))
+    c.outline((20, 20, 24))
+    return c
+
+
+def carbon_plate():
+    """A smooth near-black plate with a faint weave."""
+    c = _plate((46, 46, 52), 43)
+    for y in range(5, 11, 2):
+        c.hline(5, 10, y, (58, 58, 66))
+    return c
+
+
+def _ball(color, seed, radius):
+    """A ball shaded from the upper left."""
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            if dx * dx + dy * dy <= radius * radius:
+                light = int(-(dx + dy) * 4)
+                c.set(x, y, shade(color, light + grain(x, y, seed) * 10))
+    c.outline(shade(color, -80))
+    return c
+
+
+def coal_ball():
+    """A loose ball of coal dust with a flint glint."""
+    c = _ball((58, 58, 62), 44, 5.5)
+    c.set(6, 6, (150, 150, 156))
+    return c
+
+
+def compressed_coal_ball():
+    """The coal ball pressed smaller and darker."""
+    return _ball((36, 36, 40), 45, 4.5)
+
+
+def _chunk(color, seed):
+    """An angular lump with a few facets."""
+    c = Canvas()
+    rows = ((6, 9), (4, 11), (3, 12), (3, 12), (3, 13), (4, 12), (4, 11), (5, 10), (7, 9))
+    for i, (x0, x1) in enumerate(rows):
+        y = 4 + i
+        for x in range(x0, x1 + 1):
+            facet = 20 if x < 7 and y < 8 else (-20 if x > 9 else 0)
+            c.set(x, y, shade(color, facet + grain(x, y, seed) * 8))
+    c.outline(shade(color, -60))
+    return c
+
+
+def coal_chunk():
+    """A hard faceted lump of coal with a bright facet."""
+    c = _chunk((44, 44, 50), 46)
+    c.set(5, 6, (170, 170, 180))
+    c.set(6, 5, (170, 170, 180))
+    return c
+
+
+def hydrated_coal():
+    """A dark lump with damp blue patches."""
+    c = _chunk((40, 46, 58), 47)
+    for x, y in ((6, 8), (9, 6), (8, 10), (11, 8)):
+        c.set(x, y, (70, 110, 190))
+    return c
+
+
+def plantball():
+    """A ball of leaves, green with darker spots."""
+    c = _ball((70, 150, 52), 48, 5.5)
+    for x, y in ((5, 8), (9, 5), (10, 10), (7, 11)):
+        c.set(x, y, (40, 96, 30))
+    return c
+
+
+def compressed_plants():
+    """Plant matter pressed into a dense brick."""
+    c = _plate((66, 116, 44), 49)
+    for y in (5, 8, 11):
+        c.hline(4, 11, y, (48, 88, 32))
+    return c
+
+
+def scrap():
+    """A pile of scrap: bits of metal, rubber and wire."""
+    c = Canvas()
+    bits = (
+        ((4, 9, 4, 2), (140, 120, 100)),
+        ((8, 7, 4, 3), (110, 112, 118)),
+        ((5, 11, 6, 2), (98, 80, 64)),
+        ((10, 10, 3, 3), (60, 58, 62)),
+        ((6, 6, 2, 3), (170, 110, 70)),
+    )
+    for (x, y, w, h), color in bits:
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                c.set(xx, yy, shade(color, grain(xx, yy, 50) * 14))
+    c.outline((36, 30, 26))
+    return c
+
+
+def uu_matter():
+    """A drop of purple matter with a bright highlight."""
+    c = Canvas()
+    color = (150, 40, 170)
+    widths = (1, 1, 3, 3, 5, 7, 7, 9, 9, 9, 7, 5)
+    for i, width in enumerate(widths):
+        y = 2 + i
+        x0 = 8 - width // 2
+        for x in range(x0, x0 + width):
+            c.set(x, y, shade(color, (8 - x) * 6 - i * 2))
+    c.set(6, 8, (240, 170, 250))
+    c.set(6, 9, (220, 140, 240))
+    c.outline((60, 10, 70))
+    return c
+
+
+def iridium_ore():
+    """Pale, silvery crystals with a faint violet sheen, in a cluster."""
+    c = Canvas()
+    crystal = (214, 216, 226)
+    for x0, y0, height in ((5, 5, 7), (8, 3, 9), (11, 6, 6)):
+        for y in range(y0, y0 + height):
+            c.set(x0, y, shade(crystal, 20))
+            c.set(x0 + 1, y, shade(crystal, -24))
+        c.set(x0, y0 - 1, (250, 250, 255))
+    c.hline(4, 12, 12, (150, 140, 170))
+    c.outline((70, 66, 86))
+    return c
+
+
+def _module(color, mark):
+    """An upgrade module: a square card with a connector strip at the bottom and
+    a mark in the middle."""
+    c = _plate(color, 51)
+    c.hline(5, 10, 12, (220, 180, 60))
+    mark(c)
+    return c
+
+
+def overclocker_upgrade():
+    """A cyan card with a snowflake: the module runs a machine faster and colder."""
+    def mark(c):
+        white = (236, 248, 255)
+        c.hline(5, 10, 7, white)
+        c.vline(7, 4, 10, white)
+        c.set(5, 5, white)
+        c.set(9, 5, white)
+        c.set(5, 9, white)
+        c.set(9, 9, white)
+    return _module((64, 150, 200), mark)
+
+
+def transformer_upgrade():
+    """A grey card with an upward arrow: the module raises the voltage a machine takes."""
+    def mark(c):
+        arrow = (250, 220, 70)
+        c.vline(7, 5, 10, arrow)
+        c.vline(8, 5, 10, arrow)
+        c.hline(5, 10, 6, arrow)
+        c.hline(6, 9, 5, arrow)
+    return _module((120, 122, 130), mark)
+
+
+def energy_storage_upgrade():
+    """A dark card with a small battery: the module lets a machine store more energy."""
+    def mark(c):
+        body = (90, 200, 80)
+        for y in range(5, 11):
+            c.hline(6, 9, y, body)
+        c.hline(7, 8, 4, (200, 200, 206))
+        c.hline(6, 9, 5, shade(body, 40))
+    return _module((70, 70, 84), mark)
+
+
+# ------------------------------------------------ machine casings
+
+def machine_block():
+    """The plain machine casing: an iron plate in a dark frame."""
+    return metal_casing((166, 168, 174), (72, 74, 80), 52, heavy=False)
+
+
+def advanced_machine_block():
+    """The advanced casing: a darker plate with an inner frame and corner bolts."""
+    return metal_casing((116, 120, 130), (40, 42, 50), 53, heavy=True)
+
+
+PARTS = {
+    "electronic_circuit": electronic_circuit,
+    "advanced_circuit": advanced_circuit,
+    "advanced_alloy": advanced_alloy,
+    "carbon_fibre": carbon_fibre,
+    "carbon_mesh": carbon_mesh,
+    "carbon_plate": carbon_plate,
+    "coal_ball": coal_ball,
+    "compressed_coal_ball": compressed_coal_ball,
+    "coal_chunk": coal_chunk,
+    "plantball": plantball,
+    "compressed_plants": compressed_plants,
+    "hydrated_coal": hydrated_coal,
+    "scrap": scrap,
+    "uu_matter": uu_matter,
+    "iridium_ore": iridium_ore,
+    "overclocker_upgrade": overclocker_upgrade,
+    "transformer_upgrade": transformer_upgrade,
+    "energy_storage_upgrade": energy_storage_upgrade,
+}
+
+
 TEXTURES = {}
 for _dust in DUSTS:
     TEXTURES[f"item/{_dust}.png"] = dust_drawer(_dust)
@@ -123,3 +412,7 @@ TEXTURES["item/small_iron_dust.png"] = small_iron_dust
 TEXTURES["item/refined_iron_ingot.png"] = refined_iron_ingot
 TEXTURES["item/mixed_metal_ingot.png"] = mixed_metal_ingot
 TEXTURES["item/uranium_ingot.png"] = uranium_ingot
+for _part, _draw in PARTS.items():
+    TEXTURES[f"item/{_part}.png"] = _draw
+TEXTURES["block/machine_block.png"] = machine_block
+TEXTURES["block/advanced_machine_block.png"] = advanced_machine_block

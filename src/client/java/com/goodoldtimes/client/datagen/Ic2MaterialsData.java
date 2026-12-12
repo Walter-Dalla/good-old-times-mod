@@ -9,6 +9,7 @@ import com.goodoldtimes.ic2.Ic2Materials;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
@@ -26,6 +27,7 @@ import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CookingBookCategory;
@@ -34,7 +36,8 @@ import net.minecraft.world.item.crafting.Recipe;
 
 /**
  * Data of the IndustrialCraft 2 plain materials: the common tags of the dusts and ingots, the
- * furnace recipes that turn dusts into ingots (and iron into refined iron), and the flat item models.
+ * furnace recipes that turn dusts into ingots (and iron into refined iron), the flat item models,
+ * and the cubes and loot of the two machine casings.
  */
 final class Ic2MaterialsData {
 	private static final TagKey<Item> COAL_DUSTS = item("dusts/coal");
@@ -66,6 +69,7 @@ final class Ic2MaterialsData {
 		CoreData.itemTag(URANIUM_INGOTS, Ic2Materials.URANIUM_INGOT);
 		CoreData.itemTag(ConventionalItemTags.INGOTS, Ic2Materials.REFINED_IRON_INGOT, Ic2Materials.URANIUM_INGOT);
 		pack.addProvider(Recipes::new);
+		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
 	}
 
@@ -129,22 +133,43 @@ final class Ic2MaterialsData {
 		}
 	}
 
+	/** The two machine casings drop themselves. */
+	static final class Loot extends FabricBlockLootSubProvider {
+		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		public void generate() {
+			dropSelf(Ic2Materials.MACHINE_BLOCK);
+			dropSelf(Ic2Materials.ADVANCED_MACHINE_BLOCK);
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 material loot";
+		}
+	}
+
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
 			super(output);
 		}
 
+		/** The two machine casings: a cube with one texture on every face; the item shows the cube. */
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
+			generators.createTrivialCube(Ic2Materials.MACHINE_BLOCK);
+			generators.createTrivialCube(Ic2Materials.ADVANCED_MACHINE_BLOCK);
 		}
 
+		/** Every item that is not a block item is flat, textured by {@code item/<id>}. */
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
-			for (Item item : new Item[] {Ic2Materials.COAL_DUST, Ic2Materials.IRON_DUST, Ic2Materials.GOLD_DUST,
-					Ic2Materials.COPPER_DUST, Ic2Materials.TIN_DUST, Ic2Materials.BRONZE_DUST, Ic2Materials.SILVER_DUST,
-					Ic2Materials.CLAY_DUST, Ic2Materials.SMALL_IRON_DUST, Ic2Materials.HYDRATED_COAL_DUST,
-					Ic2Materials.REFINED_IRON_INGOT, Ic2Materials.MIXED_METAL_INGOT, Ic2Materials.URANIUM_INGOT}) {
-				generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
+			for (Item item : Ic2Materials.items()) {
+				if (!(item instanceof BlockItem)) {
+					generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
+				}
 			}
 		}
 

@@ -50,3 +50,37 @@ Em 1.2.5 o pó de prata só virava lingote quando outro mod do modpack registrav
 | `c:ingots/refined_iron` | ferro refinado |
 | `c:ingots/uranium` | urânio refinado |
 | `c:ingots` | ferro refinado e urânio refinado, além dos lingotes do núcleo |
+
+## Peças, melhorias e carcaças de máquina
+
+Itens simples, empilham até 64, inclusive as três melhorias (o efeito delas nas máquinas fica com a especificação das máquinas). Na aba criativa, depois dos pós e lingotes, na ordem da tabela.
+
+| Id | Nome | Observação |
+|---|---|---|
+| `good-old-times:electronic_circuit` | Electronic Circuit (Circuito Eletrônico) | peça de quase toda máquina |
+| `good-old-times:advanced_circuit` | Advanced Circuit (Circuito Avançado) | |
+| `good-old-times:advanced_alloy` | Advanced Alloy (Liga Avançada) | o compressor faz a partir do lingote de metal misto |
+| `good-old-times:carbon_fibre` | Raw Carbon Fibre (Fibra de Carbono Bruta) | |
+| `good-old-times:carbon_mesh` | Raw Carbon Mesh (Malha de Carbono Bruta) | |
+| `good-old-times:carbon_plate` | Carbon Plate (Placa de Carbono) | |
+| `good-old-times:coal_ball` | Coal Ball (Bola de Carvão) | |
+| `good-old-times:compressed_coal_ball` | Compressed Coal Ball (Bola de Carvão Comprimida) | |
+| `good-old-times:coal_chunk` | Coal Chunk (Pedaço de Carvão) | |
+| `good-old-times:plantball` | Plantball (Bola de Plantas) | |
+| `good-old-times:compressed_plants` | Compressed Plants (Plantas Comprimidas) | |
+| `good-old-times:hydrated_coal` | H. Coal (Carvão H.) | |
+| `good-old-times:scrap` | Scrap (Sucata) | |
+| `good-old-times:uu_matter` | UU-Matter (Matéria UU) | raridade incomum (nome em amarelo) |
+| `good-old-times:iridium_ore` | Iridium Ore (Minério de Irídio) | um item, não um bloco; raridade incomum |
+| `good-old-times:overclocker_upgrade` | Overclocker Upgrade (Melhoria de Overclock) | |
+| `good-old-times:transformer_upgrade` | Transformer Upgrade (Melhoria de Transformador) | |
+| `good-old-times:energy_storage_upgrade` | Energy Storage Upgrade (Melhoria de Armazenamento de Energia) | |
+
+As duas carcaças são blocos simples, sem bloco de entidade:
+
+| Id | Tipo | Propriedades |
+|---|---|---|
+| `good-old-times:machine_block` | bloco + item | Machine Block (Bloco de Máquina): cor de mapa de metal, dureza 2, som de metal, qualquer picareta, solta a si mesmo |
+| `good-old-times:advanced_machine_block` | bloco + item | Advanced Machine Block (Bloco de Máquina Avançado): os mesmos valores |
+
+Resistência a explosão: em 1.2.5 as máquinas só definiam a dureza, e a resistência seguia dela; `strength(2)` sem segundo valor dá a mesma resistência na escala atual. Mineração: os dois estão em `minecraft:mineable/pickaxe`, sem exigência de nível.

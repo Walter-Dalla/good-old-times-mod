@@ -126,6 +126,28 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:refined_iron_ingot` | item | `ic2` | ic2-machines |
 | `good-old-times:mixed_metal_ingot` | item | `ic2` | ic2-machines |
 | `good-old-times:uranium_ingot` | item | `ic2` | ic2-machines |
+| `good-old-times:electronic_circuit` | item | `ic2` | ic2-machines |
+| `good-old-times:advanced_circuit` | item | `ic2` | ic2-machines |
+| `good-old-times:advanced_alloy` | item | `ic2` | ic2-machines |
+| `good-old-times:carbon_fibre` | item | `ic2` | ic2-machines |
+| `good-old-times:carbon_mesh` | item | `ic2` | ic2-machines |
+| `good-old-times:carbon_plate` | item | `ic2` | ic2-machines |
+| `good-old-times:coal_ball` | item | `ic2` | ic2-machines |
+| `good-old-times:compressed_coal_ball` | item | `ic2` | ic2-machines |
+| `good-old-times:coal_chunk` | item | `ic2` | ic2-machines |
+| `good-old-times:plantball` | item | `ic2` | ic2-machines |
+| `good-old-times:compressed_plants` | item | `ic2` | ic2-machines |
+| `good-old-times:hydrated_coal` | item | `ic2` | ic2-machines |
+| `good-old-times:scrap` | item | `ic2` | ic2-machines |
+| `good-old-times:uu_matter` | item | `ic2` | ic2-machines |
+| `good-old-times:iridium_ore` | item | `ic2` | ic2-machines |
+| `good-old-times:overclocker_upgrade` | item | `ic2` | ic2-machines |
+| `good-old-times:transformer_upgrade` | item | `ic2` | ic2-machines |
+| `good-old-times:energy_storage_upgrade` | item | `ic2` | ic2-machines |
+| `good-old-times:machine_block` | bloco | `ic2` | ic2-machines |
+| `good-old-times:machine_block` | item | `ic2` | ic2-machines |
+| `good-old-times:advanced_machine_block` | bloco | `ic2` | ic2-machines |
+| `good-old-times:advanced_machine_block` | item | `ic2` | ic2-machines |
 
 ### IC2: recursos
 
