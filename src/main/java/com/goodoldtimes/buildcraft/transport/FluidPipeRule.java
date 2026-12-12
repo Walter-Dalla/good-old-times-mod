@@ -98,6 +98,64 @@ public final class FluidPipeRule<F> {
 		return faces[from.ordinal()].offer(units, fluid, doFill, worldTime);
 	}
 
+	/**
+	 * Units a fill through {@code from} would take now, with nothing changed: not even the input
+	 * mark. For callers that ask often without filling.
+	 *
+	 * @param fluid null takes nothing
+	 */
+	public int room(MjSide from, F fluid) {
+		if (fluid == null) {
+			return 0;
+		}
+		return faces[from.ordinal()].offer(Integer.MAX_VALUE, fluid, false, 0);
+	}
+
+	/** Empties the section of {@code face}, its fluid forgotten: what it held is lost. */
+	public void reset(MjSide face) {
+		Section section = faces[face.ordinal()];
+		section.clear();
+		section.fluid = null;
+	}
+
+	/**
+	 * What one section keeps across a save.
+	 *
+	 * @param amount     units in the section, waiting or ready
+	 * @param ready      units that waited their delay
+	 * @param arriving   units still waiting, by tick slot; one entry per tick of the delay
+	 * @param leaving    units on their way out, by tick slot; one entry per tick of the delay
+	 * @param fluid      the section's fluid, or null before any came in
+	 * @param emptyTicks ticks in a row the section was empty (counts for the input mark of a face)
+	 */
+	public record SectionState<F>(int amount, int ready, int[] arriving, int[] leaving, F fluid, int emptyTicks) {
+	}
+
+	/** The section of {@code face}, as it would be saved. */
+	public SectionState<F> section(MjSide face) {
+		return faces[face.ordinal()].state();
+	}
+
+	/** The centre, as it would be saved. */
+	public SectionState<F> centreSection() {
+		return centre.state();
+	}
+
+	/** Puts back a saved section of {@code face}; slot arrays of another length than the delay count as empty. */
+	public void loadSection(MjSide face, SectionState<F> state) {
+		faces[face.ordinal()].load(state);
+	}
+
+	/** Puts back the saved centre. */
+	public void loadCentre(SectionState<F> state) {
+		centre.load(state);
+	}
+
+	/** For loading: whether {@code face} is an input. */
+	public void setInput(MjSide face, boolean isInput) {
+		input[face.ordinal()] = isInput;
+	}
+
 	/** Units the pipe passes per tick. */
 	public int flow() {
 		return flow;
@@ -260,6 +318,22 @@ public final class FluidPipeRule<F> {
 			historySum = 0;
 			emptyTicks = 0;
 			refusals = 0;
+		}
+
+		private SectionState<F> state() {
+			return new SectionState<>(amount, ready, arriving.clone(), leaving.clone(), fluid, emptyTicks);
+		}
+
+		private void load(SectionState<F> state) {
+			clear();
+			amount = state.amount();
+			ready = state.ready();
+			if (state.arriving().length == delay && state.leaving().length == delay) {
+				System.arraycopy(state.arriving(), 0, arriving, 0, delay);
+				System.arraycopy(state.leaving(), 0, leaving, 0, delay);
+			}
+			fluid = state.fluid();
+			emptyTicks = state.emptyTicks();
 		}
 
 		/** Takes fluid in: none of another fluid while holding some, at most the room left. */

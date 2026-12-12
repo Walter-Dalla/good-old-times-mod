@@ -4,7 +4,7 @@ Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido co
 
 Os tipos de cano, as conexões e os números de cada tipo (vazão, espera, perda) estão em `buildcraft-canos.md`; o MJ e o reservatório, em `buildcraft-energia.md`.
 
-Código: pacote `com.goodoldtimes.buildcraft.transport`, em Java puro (sem classe do jogo), testado sem abrir o jogo. O mundo entra como parâmetro: o tempo do mundo como um número, os vizinhos como interfaces pequenas declaradas junto de cada regra. Os blocos que ligam estas regras ao mundo vêm de outra execução.
+Código: pacote `com.goodoldtimes.buildcraft.transport`, em Java puro (sem classe do jogo), testado sem abrir o jogo. O mundo entra como parâmetro: o tempo do mundo como um número, os vizinhos como interfaces pequenas declaradas junto de cada regra. Os blocos que ligam estas regras ao mundo estão nas seções "no mundo".
 
 ## Líquidos
 
@@ -112,6 +112,21 @@ Um recipiente vazio não gasta crédito: o crédito fica. Uma seção de origem 
 - **Seção cheia.** Com a seção da face de origem já com 270 unidades, 1 MJ compra 1000 de crédito e nada é puxado.
 
 Código: `WoodFluidExtraction` (o reservatório em `buffer()`, `credit()`; `tick` roda, nesta ordem, o reservatório, o `FluidPipeRule` do cano e a puxada). O recipiente entra pela interface `WoodFluidExtraction.Source`: o fluido que ele tem (`fluid`) e quanto ele deixa tirar.
+
+## Líquidos no mundo
+
+O bloco de cada cano de líquido carrega um `FluidPipeRule` e o roda uma vez por tique do servidor, com o tempo do mundo.
+
+- **Unidade.** A regra conta milésimos de balde. Na borda com os outros blocos (a transferência de fluidos do Fabric) uma unidade vale um milésimo do balde do Fabric; o que entra é arredondado para baixo em unidades inteiras, e o cano responde só o que de fato pegou. O motor de combustão faz o mesmo (`buildcraft-energia.md`).
+- **Entrar.** Em cada face com ligação que funciona (`buildcraft-canos.md`, conexões), a busca de fluidos do Fabric acha no cano um recipiente que só recebe e enche a seção daquela face. Numa face sem ligação, não acha nada.
+- **Perguntar não marca.** O que entra por essa busca só chega à regra quando a transação de fora é confirmada. Uma inserção simulada ou desfeita não muda nada no cano, nem a marca de entrada da face. Uma inserção confirmada marca a face como entrada mesmo quando não coube nada, como no original, em que toda tentativa de encher marcava a face.
+- **Sair.** Uma face está aberta para a regra quando tem ligação que funciona com um cano de líquido ou com um bloco que recebe líquido na face que olha para o cano. Um cano vizinho recebe direto na seção da face dele (o que, para ele, é uma tentativa de encher: a face dele vira entrada). Outro bloco recebe pela busca de fluidos, numa transação, em unidades inteiras.
+- **Vizinho que muda.** Quando um vizinho do cano muda, cada face que ficou sem ligação perde o que a sua seção tinha: o líquido some, e a seção aceita qualquer líquido de novo. A marca de entrada da face não muda. O original faz o mesmo.
+- **Sorteio.** A ordem das faces de cada tique sai do gerador aleatório do mundo. No original o sorteio era um só por tique do mundo, para todos os canos; aqui cada cano sorteia a sua ordem, o que não muda o que o jogador vê.
+- **Salvo.** Por seção (as seis faces e o centro): a quantidade, o que está pronto para seguir, o que ainda espera (entrando e saindo, um valor por tique da espera), o líquido e quantos tiques seguidos ela ficou vazia; por face, também a marca de entrada. Não são salvos, como no original, a média do desenho, a contagem de recusas e a contagem da trava. Um mundo salvo sem esses dados carrega o cano vazio.
+- **No cliente.** O cliente recebe de cada seção o líquido e a quantidade, no máximo uma vez a cada 20 tiques e só quando algo mudou.
+
+Código: `FluidPipeBlockEntity` (`fluidStorage` para a busca de fluidos; `contents()` para ler o que o cano tem, a leitura que o desenho usa). Na regra, `room` responde quanto caberia sem marcar a face, `reset` esvazia uma seção, e `section`, `loadSection` e `setInput` salvam e carregam o estado.
 
 ## Energia
 

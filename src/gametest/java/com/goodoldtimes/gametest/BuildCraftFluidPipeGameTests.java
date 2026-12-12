@@ -1,18 +1,201 @@
 package com.goodoldtimes.gametest;
 
+import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.EngineBlockEntity;
+import com.goodoldtimes.buildcraft.EngineKind;
+import com.goodoldtimes.buildcraft.FluidPipeBlockEntity;
+import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
+import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.PipeTransport;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.Fluids;
 
-/** In-world checks of the BuildCraft pipes that carry liquids. */
+/**
+ * In-world checks of the BuildCraft pipes that carry liquids. The mod has no tank yet: a hay block
+ * placed by these tests is a test-only tank, found by the fluid lookup on every face once the test
+ * gave its position one ({@link #tank}).
+ */
 public class BuildCraftFluidPipeGameTests {
+	private static final Map<BlockPos, TestTank> TANKS = new HashMap<>();
+	private static final FluidVariant WATER = FluidVariant.of(Fluids.WATER);
+	private static final FluidVariant LAVA = FluidVariant.of(Fluids.LAVA);
+	private static final long UNIT = FluidPipeBlockEntity.DROPLETS_PER_UNIT;
+
+	static {
+		FluidStorage.SIDED.registerForBlocks((level, pos, state, entity, side) -> TANKS.get(pos), Blocks.HAY_BLOCK);
+	}
+
 	/** Every liquid pipe, placed, has a {@code fluid_pipe} block entity of its own kind. */
 	@GameTest
 	public void fluidPipesHaveTheirBlockEntity(GameTestHelper helper) {
 		BuildCraftTransportGameTests.checkBlockEntities(helper, PipeTransport.FLUIDS, BuildCraftTransport.FLUID_PIPE);
 		helper.succeed();
+	}
+
+	/**
+	 * A test tank that refuses everything, four stone waterproof pipes, a combustion engine (facing
+	 * up): one bucket of water inserted in the first pipe, through its face on the tank, ends in the
+	 * engine's coolant tank; on every tick the pipes plus the engine hold the 1000 units inserted.
+	 */
+	@GameTest(maxTicks = 400)
+	public void lineCarriesWaterToTheEngine(GameTestHelper helper) {
+		BlockPos tankPos = new BlockPos(0, 2, 3);
+		tank(helper, tankPos, 0);
+		BlockPos[] pipes = new BlockPos[4];
+		for (int i = 0; i < pipes.length; i++) {
+			pipes[i] = tankPos.east(i + 1);
+			helper.setBlock(pipes[i], BuildCraftTransport.block(PipeKind.STONE_WATERPROOF_PIPE));
+		}
+		BlockPos enginePos = tankPos.east(pipes.length + 1);
+		helper.setBlock(enginePos, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		CombustionEngineRule engine = (CombustionEngineRule) helper.getBlockEntity(enginePos, EngineBlockEntity.class).rule();
+		int[] inserted = {0};
+		helper.onEachTick(() -> {
+			if (inserted[0] < CombustionEngineRule.BUCKET) {
+				Storage<FluidVariant> inlet = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pipes[0]), Direction.WEST);
+				check(helper, inlet != null, "no fluid storage on the first pipe's face on the tank");
+				try (Transaction transaction = Transaction.openOuter()) {
+					long taken = inlet.insert(WATER, (CombustionEngineRule.BUCKET - inserted[0]) * UNIT, transaction);
+					check(helper, taken % UNIT == 0, "took a part of a unit: " + taken);
+					inserted[0] += (int) (taken / UNIT);
+					transaction.commit();
+				}
+			}
+			int held = engine.coolantQty();
+			for (BlockPos pipe : pipes) {
+				held += pipeAt(helper, pipe).contents().totalUnits();
+			}
+			check(helper, held == inserted[0], "pipes and engine hold " + held + ", inserted " + inserted[0]);
+		});
+		helper.succeedWhen(() -> check(helper, engine.coolantQty() == CombustionEngineRule.BUCKET,
+				"the engine's coolant is " + engine.coolantQty()));
+	}
+
+	/**
+	 * A pipe holding water on a face refuses lava there, simulated or not; an aborted insert of water
+	 * on another face leaves that section empty and the face no input.
+	 */
+	@GameTest
+	public void secondLiquidIsRefused(GameTestHelper helper) {
+		BlockPos pipe = new BlockPos(3, 2, 3);
+		tank(helper, pipe.west(), 0);
+		tank(helper, pipe.east(), 0);
+		helper.setBlock(pipe, BuildCraftTransport.block(PipeKind.STONE_WATERPROOF_PIPE));
+		BlockPos absolute = helper.absolutePos(pipe);
+		Storage<FluidVariant> west = FluidStorage.SIDED.find(helper.getLevel(), absolute, Direction.WEST);
+		Storage<FluidVariant> east = FluidStorage.SIDED.find(helper.getLevel(), absolute, Direction.EAST);
+		check(helper, west != null && east != null, "no fluid storage on the faces on the tanks");
+		check(helper, FluidStorage.SIDED.find(helper.getLevel(), absolute, Direction.NORTH) == null, "a storage on a face with nothing");
+		try (Transaction transaction = Transaction.openOuter()) {
+			check(helper, west.insert(WATER, 100 * UNIT, transaction) == 100 * UNIT, "the water was not taken");
+			transaction.commit();
+		}
+		try (Transaction transaction = Transaction.openOuter()) {
+			check(helper, west.insert(LAVA, 100 * UNIT, transaction) == 0, "the lava was taken");
+			transaction.commit();
+		}
+		try (Transaction transaction = Transaction.openOuter()) {
+			check(helper, east.insert(WATER, 100 * UNIT, transaction) == 100 * UNIT, "the aborted water was not taken");
+		}
+		FluidPipeBlockEntity.Contents contents = pipeAt(helper, pipe).contents();
+		check(helper, contents.units(Direction.WEST) == 100 && WATER.equals(contents.fluid(Direction.WEST)),
+				"west holds " + contents.units(Direction.WEST) + " of " + contents.fluid(Direction.WEST));
+		check(helper, contents.units(Direction.EAST) == 0, "the aborted insert left " + contents.units(Direction.EAST));
+		check(helper, !contents.isInput(Direction.EAST), "the aborted insert made the face an input");
+		check(helper, contents.isInput(Direction.WEST), "the committed insert did not make the face an input");
+		helper.succeed();
+	}
+
+	/**
+	 * Water put in a pipe, moved on for some ticks, saved and loaded into a new block entity: every
+	 * section key is in the tag and each section comes back with its amount, liquid and input mark.
+	 */
+	@GameTest(maxTicks = 40)
+	public void savedPipeKeepsItsLiquid(GameTestHelper helper) {
+		BlockPos pipe = new BlockPos(3, 2, 3);
+		tank(helper, pipe.west(), 0);
+		helper.setBlock(pipe, BuildCraftTransport.block(PipeKind.STONE_WATERPROOF_PIPE));
+		Storage<FluidVariant> west = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pipe), Direction.WEST);
+		check(helper, west != null, "no fluid storage on the face on the tank");
+		try (Transaction transaction = Transaction.openOuter()) {
+			west.insert(WATER, FluidConstants.BUCKET, transaction);
+			transaction.commit();
+		}
+		helper.runAfterDelay(15, () -> {
+			FluidPipeBlockEntity original = pipeAt(helper, pipe);
+			CompoundTag tag = original.saveWithFullMetadata(helper.getLevel().registryAccess());
+			for (String key : new String[] {"down", "up", "north", "south", "west", "east", "centre"}) {
+				check(helper, tag.contains(key), "saved no " + key + ": " + tag);
+			}
+			BlockEntity loaded = BlockEntity.loadStatic(original.getBlockPos(), original.getBlockState(), tag, helper.getLevel().registryAccess());
+			check(helper, loaded instanceof FluidPipeBlockEntity, "loaded " + loaded);
+			FluidPipeBlockEntity.Contents before = original.contents();
+			FluidPipeBlockEntity.Contents after = ((FluidPipeBlockEntity) loaded).contents();
+			check(helper, before.totalUnits() > 0, "nothing to save");
+			check(helper, after.totalUnits() == before.totalUnits(), "loaded " + after.totalUnits() + " of " + before.totalUnits());
+			check(helper, after.centreUnits() == before.centreUnits() && WATER.equals(after.centreFluid()),
+					"centre " + after.centreUnits() + " of " + after.centreFluid());
+			for (Direction face : Direction.values()) {
+				check(helper, after.units(face) == before.units(face), face + " holds " + after.units(face) + ", not " + before.units(face));
+				check(helper, after.isInput(face) == before.isInput(face), face + " input " + after.isInput(face));
+			}
+			helper.succeed();
+		});
+	}
+
+	/** The test tank at {@code pos}: a hay block whose fluid lookup gives a tank of {@code capacity} units. */
+	static TestTank tank(GameTestHelper helper, BlockPos pos, int capacity) {
+		TestTank tank = new TestTank(capacity * UNIT);
+		TANKS.put(helper.absolutePos(pos), tank);
+		helper.setBlock(pos, Blocks.HAY_BLOCK);
+		return tank;
+	}
+
+	static FluidPipeBlockEntity pipeAt(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, FluidPipeBlockEntity.class);
+	}
+
+	/** A plain tank of one liquid, open to insert and extract on every face. */
+	static final class TestTank extends SingleVariantStorage<FluidVariant> {
+		private final long capacity;
+
+		TestTank(long capacity) {
+			this.capacity = capacity;
+		}
+
+		@Override
+		protected FluidVariant getBlankVariant() {
+			return FluidVariant.blank();
+		}
+
+		@Override
+		protected long getCapacity(FluidVariant variant) {
+			return capacity;
+		}
+
+		/** Units held. */
+		int units() {
+			return (int) (amount / UNIT);
+		}
 	}
 }
