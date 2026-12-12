@@ -18,7 +18,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
@@ -135,6 +141,118 @@ public class Ic2LaserGameTests {
 			helper.assertBlockNotPresent(Blocks.STONE, row(1));
 			helper.assertBlockPresent(Blocks.STONE, row(3));
 			helper.assertEntityNotPresent(Ic2Laser.BEAM);
+		}).thenSucceed();
+	}
+
+	/** Water ends a beam as lava does: the stone behind it stays. */
+	@GameTest
+	public void waterEndsTheBeam(GameTestHelper helper) {
+		helper.setBlock(row(1), Blocks.STONE);
+		helper.setBlock(row(2), Blocks.WATER);
+		helper.setBlock(row(3), Blocks.STONE);
+		fireSouth(helper, LaserRule.Mode.MINING);
+		helper.startSequence().thenExecuteAfter(8, () -> {
+			helper.assertBlockNotPresent(Blocks.STONE, row(1));
+			helper.assertBlockPresent(Blocks.STONE, row(3));
+			helper.assertEntityNotPresent(Ic2Laser.BEAM);
+		}).thenSucceed();
+	}
+
+	/** A pig with no will of its own standing on stone at {@code pos}, in the beam's row. */
+	private static Pig pigAt(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos.below(), Blocks.STONE);
+		return helper.spawnWithNoFreeWill(EntityTypes.PIG, pos);
+	}
+
+	/**
+	 * A mining beam reaches the pig on its second step, with 4.5 power left: the pig takes 4 and
+	 * burns, and the beam ends there (the stone behind the pig stays).
+	 */
+	@GameTest
+	public void beamHurtsAndBurnsTheFirstEntity(GameTestHelper helper) {
+		Pig pig = pigAt(helper, row(3));
+		helper.setBlock(row(5), Blocks.STONE);
+		fireSouth(helper, LaserRule.Mode.MINING);
+		helper.startSequence().thenExecuteAfter(4, () -> {
+			check(helper, pig.getHealth() <= pig.getMaxHealth() - 4.0f, "pig health " + pig.getHealth());
+			check(helper, pig.isOnFire(), "pig not burning");
+			helper.assertBlockPresent(Blocks.STONE, row(5));
+			helper.assertEntityNotPresent(Ic2Laser.BEAM);
+		}).thenSucceed();
+	}
+
+	/** The beam starts inside its owner and passes through it in its first ticks: the pig is unharmed, the stone breaks. */
+	@GameTest
+	public void ownerIsNotHitByItsOwnBeam(GameTestHelper helper) {
+		Pig pig = pigAt(helper, row(0));
+		helper.setBlock(row(2), Blocks.STONE);
+		MiningLaserEntity.fire(helper.getLevel(), pig, LaserRule.Mode.MINING, helper.absoluteVec(START), 0.0f, 0.0f);
+		helper.startSequence().thenExecuteAfter(6, () -> {
+			check(helper, pig.getHealth() == pig.getMaxHealth(), "owner hurt: " + pig.getHealth());
+			check(helper, !pig.isOnFire(), "owner burning");
+			helper.assertBlockNotPresent(Blocks.STONE, row(2));
+		}).thenSucceed();
+	}
+
+	/** TNT in the way is lit, not dropped: the block goes and a primed TNT appears (removed before it explodes). */
+	@GameTest
+	public void beamLightsTnt(GameTestHelper helper) {
+		helper.setBlock(row(1), Blocks.TNT);
+		fireSouth(helper, LaserRule.Mode.LOW_FOCUS);
+		helper.startSequence().thenExecuteAfter(3, () -> {
+			int primed = helper.getEntities(EntityTypes.TNT).size();
+			helper.killAllEntitiesOfClass(PrimedTnt.class);
+			helper.assertBlockNotPresent(Blocks.TNT, row(1));
+			check(helper, primed == 1, "primed TNT: " + primed);
+			check(helper, count(helper, Items.TNT) == 0, "TNT dropped as an item");
+		}).thenSucceed();
+	}
+
+	/** Items lying in the structure, of {@code item}. */
+	private static int count(GameTestHelper helper, Item item) {
+		return helper.getEntities(EntityTypes.ITEM).stream().map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+	}
+
+	/**
+	 * Super-heat on cobblestone puts its smelting result, stone, in its place and spends the
+	 * beam's power: the dirt behind stays.
+	 */
+	@GameTest
+	public void superHeatPutsASmeltedBlockInPlace(GameTestHelper helper) {
+		helper.setBlock(row(1), Blocks.COBBLESTONE);
+		helper.setBlock(row(2), Blocks.DIRT);
+		fireSouth(helper, LaserRule.Mode.SUPER_HEAT);
+		helper.startSequence().thenExecuteAfter(6, () -> {
+			helper.assertBlockPresent(Blocks.STONE, row(1));
+			helper.assertBlockPresent(Blocks.DIRT, row(2));
+			check(helper, count(helper, Items.COBBLESTONE) == 0, "cobblestone dropped");
+			helper.assertEntityNotPresent(Ic2Laser.BEAM);
+		}).thenSucceed();
+	}
+
+	/** Super-heat on iron ore: the raw iron smelts to an ingot, which is not a block, so it drops and the ore goes. */
+	@GameTest
+	public void superHeatDropsASmeltedItem(GameTestHelper helper) {
+		helper.setBlock(row(1), Blocks.IRON_ORE);
+		fireSouth(helper, LaserRule.Mode.SUPER_HEAT);
+		helper.startSequence().thenExecuteAfter(4, () -> {
+			helper.assertBlockPresent(Blocks.AIR, row(1));
+			check(helper, count(helper, Items.IRON_INGOT) == 1, "iron ingots: " + count(helper, Items.IRON_INGOT));
+			check(helper, count(helper, Items.RAW_IRON) == 0, "raw iron dropped");
+		}).thenSucceed();
+	}
+
+	/** Super-heat on wood: the logs vanish, leaving neither logs nor charcoal, and the beam goes on through both. */
+	@GameTest
+	public void superHeatBurnsWoodAway(GameTestHelper helper) {
+		helper.setBlock(row(1), Blocks.OAK_LOG);
+		helper.setBlock(row(2), Blocks.OAK_LOG);
+		fireSouth(helper, LaserRule.Mode.SUPER_HEAT);
+		helper.startSequence().thenExecuteAfter(4, () -> {
+			helper.assertBlockNotPresent(Blocks.OAK_LOG, row(1));
+			helper.assertBlockNotPresent(Blocks.OAK_LOG, row(2));
+			check(helper, count(helper, Items.OAK_LOG) == 0, "logs dropped");
+			check(helper, count(helper, Items.CHARCOAL) == 0, "charcoal dropped");
 		}).thenSucceed();
 	}
 
