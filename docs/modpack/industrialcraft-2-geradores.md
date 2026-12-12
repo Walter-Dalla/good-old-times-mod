@@ -48,11 +48,22 @@ Regra em `FuelBurner`; o espaço de combustível, visto do mundo, em `FuelSlot`.
 
 ## Gerador geotérmico
 
-Regra em `GeothermalTank`.
+Regra em `GeothermalTank`; o espaço do fluido, visto do mundo, em `TankSlot` (o mesmo do moinho de água).
+
+- Pacote 20, buffer 100, tanque de 24000 unidades de lava.
+- Um balde de lava (devolve o balde vazio) ou uma `lava_cell` (consumida) acrescenta 1000 unidades, só enquanto cabem 1000 inteiras no tanque.
+- Pede combustível a todo tique (sempre que o tanque não passa do máximo), e não só com o tanque vazio: um balde no espaço entra assim que houver lugar.
+- Cada tique que produz gasta uma unidade. Um balde dá **1000 tiques** produzindo, ou seja 20000 EU com a rede levando tudo. Com o buffer cheio não produz e não gasta lava.
 
 ## Moinho de água
 
 Regra em `WaterMillRule`.
+
+- Buffer 100, tanque de 2000 unidades de água; pacote inicial 2.
+- Um balde de água (devolve o balde vazio) ou uma `water_cell` (consumida) acrescenta 500 unidades, só enquanto cabem 500 inteiras. **Só o balde põe o pacote em 2.** A célula acrescenta as 500 unidades e deixa o pacote como estava: depois de um tique seco (sem água em volta) o pacote é 0, e as 500 unidades queimam em 500 tiques sem dar nenhum EU; depois de um balde o pacote continua 2.
+- Com o tanque vazio, usa a água em volta: conta os blocos de água (parada ou corrente) no cubo 3×3×3 em volta do moinho, de 0 a 26. A contagem é refeita a cada 128 tiques, a primeira no primeiro tique (cada moinho começa numa fase aleatória). A cada tique em que começa sem água no tanque, soma essa contagem a um pequeno estoque; o pacote passa a ser o estoque ÷ 100 (inteiro) e o resto fica para o tique seguinte. Pacote acima de 0 dá uma unidade de combustível.
+- Como a decisão de converter vem antes de ganhar o combustível (regra comum), cada pacote da água só é produzido no tique seguinte, e nesse tique a água não é somada ao estoque. Por isso a média fica abaixo de contagem ÷ 100 por tique. **Medido** (`WaterMillRuleTest`, contagem independente da regra): com 26 blocos de água, 2063 EU em 10000 tiques, cerca de 0,206 EU por tique, e não 0,26.
+- Sem água em volta e com o tanque vazio, não produz nada.
 
 ## Painel solar
 
