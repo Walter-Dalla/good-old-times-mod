@@ -160,15 +160,20 @@ def pipe_tile(pipe_id, plain=False):
     return c
 
 
-def _seal(c):
-    """The waterproof mark: a green ring two pixels deep at each joint, and green core corners."""
+def _joint_ring(c, colour, seed):
+    """A ring of `colour` two pixels deep at each joint, darker on the block's edge."""
     for y in range(SIZE):
         for x in range(SIZE):
             if _in_band(x) == _in_band(y):
                 continue  # outside both bands, or in the core
             along = x if _in_band(y) else y
             if along in (0, 1, SIZE - 2, SIZE - 1):
-                c.set(x, y, shade(SEAL, grain(x, y, 90) * 8 - (24 if along in (0, SIZE - 1) else 0)))
+                c.set(x, y, shade(colour, grain(x, y, seed) * 8 - (24 if along in (0, SIZE - 1) else 0)))
+
+
+def _seal(c):
+    """The waterproof mark: a green ring at each joint and green core corners."""
+    _joint_ring(c, SEAL, 90)
     for x, y in CORE_CORNERS:
         c.set(x, y, shade(SEAL, 10))
 
@@ -189,6 +194,66 @@ def pipe_tile_drawer(pipe_id, plain=False):
     return draw
 
 
+# ------------------------------------------------ BuildCraft transport: faces that differ
+
+# The plain arm: the wooden pipes on the arm facing the block they pull from,
+# the iron pipes on every arm but the open exit.
+SOURCE_PIPES = ("wooden_transport_pipe", "wooden_waterproof_pipe", "wooden_conductive_pipe")
+CLOSED_PIPES = ("iron_transport_pipe", "iron_waterproof_pipe")
+
+# The diamond pipe's directions, in the order of its filter screen's rows, and
+# the colour that marks each one on its arm and on its row.
+DIRECTIONS = (
+    ("down", (52, 52, 58)),
+    ("up", (236, 236, 236)),
+    ("north", (204, 40, 36)),
+    ("south", (48, 80, 212)),
+    ("west", (58, 166, 58)),
+    ("east", (232, 204, 40)),
+)
+DIRECTION_TINT = 96  # alpha of the direction's colour over the glass
+
+
+def diamond_direction_tile(direction):
+    """The diamond pipe's arm toward `direction`: its tile, the joint ring and
+    a tint over the glass in the direction's colour."""
+    colour = dict(DIRECTIONS)[direction]
+    c = pipe_tile("diamond_transport_pipe")
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if pipe_part(x, y) == "glass":
+                c.set(x, y, (*colour, DIRECTION_TINT))
+    _joint_ring(c, colour, 100)
+    return c
+
+
+def diamond_direction_drawer(direction):
+    def draw():
+        return diamond_direction_tile(direction)
+
+    draw.__name__ = f"diamond_direction_tile_{direction}"
+    return draw
+
+
+POWER_GLOW = ((255, 150, 90), (236, 56, 30), (172, 24, 18))  # middle, body, rim
+
+
+def pipe_power():
+    """The glow inside a conductive pipe carrying power: opaque, brightest in the middle rows."""
+    middle, body, rim = POWER_GLOW
+    c = Canvas()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            distance = _middle_distance(y)
+            base = middle if distance == 0 else body if distance < 6 else rim
+            c.set(x, y, shade(base, grain(x, y, 95) * 10))
+    return c
+
+
 TEXTURES = {
     **{f"block/{pipe_id}.png": pipe_tile_drawer(pipe_id) for pipe_id in PIPES},
+    **{f"block/{pipe_id}_source.png": pipe_tile_drawer(pipe_id, plain=True) for pipe_id in SOURCE_PIPES},
+    **{f"block/{pipe_id}_closed.png": pipe_tile_drawer(pipe_id, plain=True) for pipe_id in CLOSED_PIPES},
+    **{f"block/diamond_transport_pipe_{d}.png": diamond_direction_drawer(d) for d, _ in DIRECTIONS},
+    "block/pipe_power.png": pipe_power,
 }
