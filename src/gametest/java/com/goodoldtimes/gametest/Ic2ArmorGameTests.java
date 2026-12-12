@@ -426,6 +426,36 @@ public class Ic2ArmorGameTests {
 	}
 
 	/**
+	 * Charged quantum leggings on a sprinting player who moves on the ground spend 1000 EU once
+	 * every 10 ticks: nothing in the first 9, 1000 at the 10th, 2000 after 20. Walking without
+	 * sprinting spends nothing.
+	 */
+	@GameTest
+	public void quantumLeggingsSpendAThousandEveryTenSprintingTicks(GameTestHelper helper) {
+		Player runner = standing(helper, new BlockPos(1, 2, 1));
+		Player walker = standing(helper, new BlockPos(3, 2, 3));
+		runner.setItemSlot(EquipmentSlot.LEGS, Ic2Electric.charged(Ic2Armor.QUANTUM_LEGGINGS));
+		walker.setItemSlot(EquipmentSlot.LEGS, Ic2Electric.charged(Ic2Armor.QUANTUM_LEGGINGS));
+		int[] spentAfter = new int[21];
+		for (int tick = 1; tick <= 20; tick++) {
+			for (Player player : List.of(runner, walker)) {
+				// What the player's movement would be this tick: on the ground, moving along x.
+				player.setOnGround(true);
+				player.setDeltaMovement(0.3, 0.0, 0.0);
+				player.setSprinting(player == runner);
+				player.aiStep();
+			}
+			spentAfter[tick] = 1000000 - Ic2Electric.charge(runner.getItemBySlot(EquipmentSlot.LEGS));
+		}
+		check(helper, spentAfter[9] == 0, "spent after 9 ticks: " + spentAfter[9]);
+		check(helper, spentAfter[10] == 1000, "spent after 10 ticks: " + spentAfter[10]);
+		check(helper, spentAfter[20] == 2000, "spent after 20 ticks: " + spentAfter[20]);
+		int walked = 1000000 - Ic2Electric.charge(walker.getItemBySlot(EquipmentSlot.LEGS));
+		check(helper, walked == 0, "walking spent " + walked);
+		helper.succeed();
+	}
+
+	/**
 	 * A charged quantum suit holds a cactus hit of 10 whole: its parts add up to 1.04, so each is
 	 * divided by that sum. Every piece pays for its part.
 	 */
