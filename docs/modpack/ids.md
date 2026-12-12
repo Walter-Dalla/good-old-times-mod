@@ -169,6 +169,9 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:macerating` | tipo de receita | `ic2` | ic2-machines |
+| `good-old-times:extracting` | tipo de receita | `ic2` | ic2-machines |
+| `good-old-times:compressing` | tipo de receita | `ic2` | ic2-machines |
 
 ### IC2: geradores
 

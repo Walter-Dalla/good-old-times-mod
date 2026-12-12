@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:compressing",
+  "ingredient": "good-old-times:water_cell",
+  "result": {
+    "id": "minecraft:snowball"
+  }
+}

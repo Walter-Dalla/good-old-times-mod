@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:compressing",
+  "ingredient": "good-old-times:coal_ball",
+  "result": {
+    "id": "good-old-times:compressed_coal_ball"
+  }
+}

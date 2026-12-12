@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:extracting",
+  "ingredient": "good-old-times:bio_cell",
+  "result": {
+    "id": "good-old-times:biofuel_cell"
+  }
+}

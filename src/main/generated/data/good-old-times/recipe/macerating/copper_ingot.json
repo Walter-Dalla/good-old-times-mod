@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:macerating",
+  "ingredient": "#c:ingots/copper",
+  "result": {
+    "id": "good-old-times:copper_dust"
+  }
+}

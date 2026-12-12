@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:compressing",
+  "ingredient": "minecraft:snowball",
+  "result": {
+    "id": "minecraft:ice"
+  }
+}

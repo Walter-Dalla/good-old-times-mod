@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:macerating",
+  "ingredient": "minecraft:bone",
+  "result": {
+    "count": 5,
+    "id": "minecraft:bone_meal"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:macerating",
+  "ingredient": "#c:ingots/silver",
+  "result": {
+    "id": "good-old-times:silver_dust"
+  }
+}
