@@ -1,0 +1,17 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "A": "good-old-times:advanced_alloy",
+    "I": "good-old-times:iridium_plate",
+    "L": "good-old-times:lapotron_crystal",
+    "n": "good-old-times:nano_chestplate"
+  },
+  "pattern": [
+    "AnA",
+    "ILI",
+    "IAI"
+  ],
+  "result": {
+    "id": "good-old-times:quantum_chestplate"
+  }
+}

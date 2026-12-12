@@ -206,5 +206,15 @@
 	"item.good-old-times.batpack": "BatPack",
 	"item.good-old-times.lappack": "LapPack",
 	"item.good-old-times.solar_helmet": "Solar Helmet",
-	"item.good-old-times.static_boots": "Static Boots"
+	"item.good-old-times.static_boots": "Static Boots",
+	"item.good-old-times.fuel_can": "(Empty) Fuel Can",
+	"item.good-old-times.filled_fuel_can": "Filled Fuel Can",
+	"item.good-old-times.jetpack": "Jetpack",
+	"item.good-old-times.electric_jetpack": "Electric Jetpack",
+	"item.good-old-times.quantum_helmet": "QuantumSuit Helmet",
+	"item.good-old-times.quantum_chestplate": "QuantumSuit Bodyarmor",
+	"item.good-old-times.quantum_leggings": "QuantumSuit Leggings",
+	"item.good-old-times.quantum_boots": "QuantumSuit Boots",
+	"message.good-old-times.hover_mode_enabled": "Hover Mode enabled.",
+	"message.good-old-times.hover_mode_disabled": "Hover Mode disabled."
 }

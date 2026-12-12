@@ -299,8 +299,18 @@ Componente de dados da área: `good-old-times:charge` (a carga de um item elétr
 | `good-old-times:lappack` | item | `ic2` | ic2-electric-items |
 | `good-old-times:solar_helmet` | item | `ic2` | ic2-electric-items |
 | `good-old-times:static_boots` | item | `ic2` | ic2-electric-items |
+| `good-old-times:fuel_can` | item | `ic2` | ic2-electric-items |
+| `good-old-times:filled_fuel_can` | item | `ic2` | ic2-electric-items |
+| `good-old-times:jetpack` | item | `ic2` | ic2-electric-items |
+| `good-old-times:electric_jetpack` | item | `ic2` | ic2-electric-items |
+| `good-old-times:quantum_helmet` | item | `ic2` | ic2-electric-items |
+| `good-old-times:quantum_chestplate` | item | `ic2` | ic2-electric-items |
+| `good-old-times:quantum_leggings` | item | `ic2` | ic2-electric-items |
+| `good-old-times:quantum_boots` | item | `ic2` | ic2-electric-items |
 
 Componente de dados da área: `good-old-times:static_boots_origin` (o bloco x e z lembrado pelas botas estáticas; `StaticBootsItem.ORIGIN`, pacote `ic2`, execução ic2-electric-items). Fica fora da tabela pelo mesmo motivo de `good-old-times:charge`.
+
+Componentes de dados dos jetpacks e das latas, fora da tabela pelo mesmo motivo: `good-old-times:jetpack_fuel` (combustível do jetpack, `JetpackItem.FUEL`), `good-old-times:jetpack_hover` (modo pairar e seu temporizador, `JetpackItem.HOVER`) e `good-old-times:fuel_value` (valor de combustível da lata cheia, `FilledFuelCanItem.FUEL_VALUE`); pacote `ic2`, execução ic2-electric-items.
 
 ### IC2: laser
 

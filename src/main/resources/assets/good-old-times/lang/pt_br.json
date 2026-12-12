@@ -206,5 +206,15 @@
 	"item.good-old-times.batpack": "BatPack",
 	"item.good-old-times.lappack": "LapPack",
 	"item.good-old-times.solar_helmet": "Capacete Solar",
-	"item.good-old-times.static_boots": "Botas Estáticas"
+	"item.good-old-times.static_boots": "Botas Estáticas",
+	"item.good-old-times.fuel_can": "Lata de Combustível (Vazia)",
+	"item.good-old-times.filled_fuel_can": "Lata de Combustível Cheia",
+	"item.good-old-times.jetpack": "Jetpack",
+	"item.good-old-times.electric_jetpack": "Jetpack Elétrico",
+	"item.good-old-times.quantum_helmet": "Capacete Quântico",
+	"item.good-old-times.quantum_chestplate": "Peitoral Quântico",
+	"item.good-old-times.quantum_leggings": "Calças Quânticas",
+	"item.good-old-times.quantum_boots": "Botas Quânticas",
+	"message.good-old-times.hover_mode_enabled": "Modo pairar ligado.",
+	"message.good-old-times.hover_mode_disabled": "Modo pairar desligado."
 }

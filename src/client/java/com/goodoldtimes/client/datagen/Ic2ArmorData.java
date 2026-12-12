@@ -13,6 +13,7 @@ import com.goodoldtimes.ic2.Ic2Generators;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -83,6 +84,9 @@ final class Ic2ArmorData {
 			look(assets, Ic2Armor.LAPPACK_ASSET, false);
 			look(assets, Ic2Armor.SOLAR_ASSET, false);
 			look(assets, Ic2Armor.STATIC_ASSET, false);
+			look(assets, Ic2Armor.JETPACK_ASSET, false);
+			look(assets, Ic2Armor.ELECTRIC_JETPACK_ASSET, false);
+			look(assets, Ic2Armor.QUANTUM_ASSET, true);
 			return DataProvider.saveAll(cache, EquipmentClientInfo.CODEC, paths, assets);
 		}
 
@@ -126,8 +130,9 @@ final class Ic2ArmorData {
 	}
 
 	/**
-	 * The recipes of {@code docs/modpack/industrialcraft-2-armaduras.md} § Receitas: the nano suit,
-	 * batpack and lappack are electric shaped recipes, the others plain ones. The iridium plate's
+	 * The recipes of {@code docs/modpack/industrialcraft-2-armaduras.md} § Receitas: the nano and
+	 * quantum suits, batpack, lappack and electric jetpack are electric shaped recipes, the others
+	 * plain ones. The quantum helmet has none yet (it needs reinforced glass). The iridium plate's
 	 * shape with the industrial diamond is not written: the item does not exist. The batpack's two
 	 * 1.95b shapes (charged or empty RE battery) are one recipe, the battery being one id.
 	 */
@@ -188,6 +193,32 @@ final class Ic2ArmorData {
 							'C', Ingredient.of(cable)), "I I", "ISI", "CCC");
 					plain("static_boots_alt", Ic2Armor.STATIC_BOOTS, Map.of('H', Ingredient.of(Items.IRON_BOOTS), 'S', tag(ItemTags.WOOL),
 							'C', Ingredient.of(cable)), " H ", " S ", "CCC");
+
+					shaped(RecipeCategory.MISC, Ic2Armor.FUEL_CAN).pattern(" TT").pattern("T T").pattern("TTT")
+							.define('T', CoreTags.TIN_INGOTS).unlockedBy("has_tin_ingot", has(CoreTags.TIN_INGOTS)).save(output, key("fuel_can"));
+					shaped(RecipeCategory.COMBAT, Ic2Armor.JETPACK).pattern("ICI").pattern("IFI").pattern("R R")
+							.define('I', Ic2MaterialsData.REFINED_IRON_INGOTS).define('C', Ic2Materials.ELECTRONIC_CIRCUIT)
+							.define('F', Ic2Armor.FUEL_CAN).define('R', ConventionalItemTags.REDSTONE_DUSTS)
+							.unlockedBy("has_fuel_can", has(Ic2Armor.FUEL_CAN)).save(output, key("jetpack"));
+					Ingredient glowstone = tag(ConventionalItemTags.GLOWSTONE_DUSTS);
+					ElectricRecipes.shaped(output, key("electric_jetpack"), Ic2Armor.ELECTRIC_JETPACK, 1, "ICI/IBI/G G",
+							Map.of('I', tag(Ic2MaterialsData.REFINED_IRON_INGOTS), 'C', Ingredient.of(Ic2Materials.ADVANCED_CIRCUIT),
+									'B', Ingredient.of(Ic2.storageItem(StorageTier.BATBOX)), 'G', glowstone),
+							"has_advanced_circuit", has(Ic2Materials.ADVANCED_CIRCUIT));
+
+					Ingredient iridium = Ingredient.of(Ic2Armor.IRIDIUM_PLATE);
+					Ingredient lapotron = Ingredient.of(Ic2ElectricItems.LAPOTRON_CRYSTAL);
+					Criterion<?> hasIridium = has(Ic2Armor.IRIDIUM_PLATE);
+					ElectricRecipes.shaped(output, key("quantum_chestplate"), Ic2Armor.QUANTUM_CHESTPLATE, 1, "AnA/ILI/IAI",
+							Map.of('n', Ingredient.of(Ic2Armor.NANO_CHESTPLATE), 'I', iridium, 'L', lapotron, 'A', Ingredient.of(Ic2Materials.ADVANCED_ALLOY)),
+							"has_iridium_plate", hasIridium);
+					ElectricRecipes.shaped(output, key("quantum_leggings"), Ic2Armor.QUANTUM_LEGGINGS, 1, "MLM/InI/G G",
+							Map.of('M', Ingredient.of(Ic2Materials.MACHINE_BLOCK_ITEM), 'L', lapotron, 'I', iridium,
+									'n', Ingredient.of(Ic2Armor.NANO_LEGGINGS), 'G', glowstone),
+							"has_iridium_plate", hasIridium);
+					ElectricRecipes.shaped(output, key("quantum_boots"), Ic2Armor.QUANTUM_BOOTS, 1, "InI/RLR",
+							Map.of('I', iridium, 'n', Ingredient.of(Ic2Armor.NANO_BOOTS), 'R', Ingredient.of(Ic2Armor.RUBBER_BOOTS), 'L', lapotron),
+							"has_iridium_plate", hasIridium);
 				}
 
 				private void plain(String name, Item result, Map<Character, Ingredient> key, String... rows) {

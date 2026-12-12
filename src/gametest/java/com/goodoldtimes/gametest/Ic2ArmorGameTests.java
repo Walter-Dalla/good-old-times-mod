@@ -4,23 +4,35 @@ import java.util.List;
 import java.util.Map;
 
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.FilledFuelCanItem;
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Keys;
+import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Quantum;
+import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
+import com.goodoldtimes.ic2.JetpackItem;
 import com.goodoldtimes.ic2.StaticBootsItem;
 import com.goodoldtimes.ic2.item.ArmorRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -31,6 +43,8 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantable;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 
 /** In-world checks of the IndustrialCraft 2 armour. */
 public class Ic2ArmorGameTests {
@@ -230,6 +244,329 @@ public class Ic2ArmorGameTests {
 		check(helper, !stack.isValidRepairItem(notRepair), name + " is repaired with " + notRepair);
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 		check(helper, equippable != null && equippable.slot() == slot && equippable.equipSound().isEmpty(), name + " equippable " + equippable);
+	}
+
+	/**
+	 * Worn with jump held (as the player's client sent it), the fuel jetpack burns 13 fuel per tick
+	 * and clears the fall distance; with no key down it burns nothing.
+	 */
+	@GameTest
+	public void jetpackBurnsThirteenFuelPerTickWhileJumpIsHeld(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemSlot(EquipmentSlot.CHEST, JetpackItem.withFuel(Ic2Armor.JETPACK, 1000));
+			keys(helper, player, Ic2Keys.Key.JUMP);
+			player.fallDistance = 5.0;
+			player.aiStep();
+			check(helper, fuel(player) == 987, "fuel after one tick: " + fuel(player));
+			check(helper, player.fallDistance == 0.0, "fall distance after one tick: " + player.fallDistance);
+			player.aiStep();
+			check(helper, fuel(player) == 974, "fuel after two ticks: " + fuel(player));
+			keys(helper, player);
+			player.aiStep();
+			check(helper, fuel(player) == 974, "fuel with no key down: " + fuel(player));
+		} finally {
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/** An empty fuel jetpack with jump held spends nothing and leaves the fall distance alone. */
+	@GameTest
+	public void jetpackDoesNothingWithoutFuel(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Ic2Armor.JETPACK));
+			keys(helper, player, Ic2Keys.Key.JUMP);
+			player.fallDistance = 5.0;
+			player.aiStep();
+			check(helper, fuel(player) == 0, "fuel of an empty pack: " + fuel(player));
+			check(helper, player.fallDistance == 5.0, "fall distance with an empty pack: " + player.fallDistance);
+		} finally {
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Jump + Mode Switch turns the hover mode on, and that tick already hovers (10 fuel); for the
+	 * next 10 ticks the keys switch nothing; Mode Switch alone never switches; jump + Mode Switch
+	 * after the timer turns it off.
+	 */
+	@GameTest
+	public void hoverToggleNeedsJumpAndModeSwitch(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemSlot(EquipmentSlot.CHEST, JetpackItem.withFuel(Ic2Armor.JETPACK, 1000));
+			keys(helper, player, Ic2Keys.Key.MODE_SWITCH);
+			player.aiStep();
+			check(helper, !JetpackItem.hovering(chest(player)), "mode switch alone turned hover on");
+			keys(helper, player, Ic2Keys.Key.JUMP, Ic2Keys.Key.MODE_SWITCH);
+			player.aiStep();
+			check(helper, JetpackItem.hovering(chest(player)), "jump + mode switch did not turn hover on");
+			check(helper, fuel(player) == 990, "fuel after a hovering tick: " + fuel(player));
+			for (int tick = 0; tick < 9; tick++) {
+				player.aiStep();
+				check(helper, JetpackItem.hovering(chest(player)), "hover switched off before the timer, tick " + tick);
+			}
+			keys(helper, player, Ic2Keys.Key.MODE_SWITCH);
+			player.aiStep();
+			check(helper, JetpackItem.hovering(chest(player)), "mode switch alone turned hover off");
+			keys(helper, player, Ic2Keys.Key.JUMP, Ic2Keys.Key.MODE_SWITCH);
+			player.aiStep();
+			check(helper, !JetpackItem.hovering(chest(player)), "jump + mode switch did not turn hover off");
+		} finally {
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A charged electric jetpack with jump held spends 7 EU per tick, 4 hovering; it charges at
+	 * tier 1 at most 60 EU per call, within its transfer limit.
+	 */
+	@GameTest
+	public void electricJetpackSpendsSevenPerTick(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemSlot(EquipmentSlot.CHEST, Ic2Electric.charged(Ic2Armor.ELECTRIC_JETPACK));
+			keys(helper, player, Ic2Keys.Key.JUMP);
+			player.aiStep();
+			int charge = Ic2Electric.charge(chest(player));
+			check(helper, charge == 30000 - 7, "charge after one tick: " + charge);
+			keys(helper, player, Ic2Keys.Key.JUMP, Ic2Keys.Key.MODE_SWITCH);
+			player.aiStep();
+			charge = Ic2Electric.charge(chest(player));
+			check(helper, charge == 30000 - 7 - 4, "charge after a hovering tick: " + charge);
+		} finally {
+			leave(helper, player);
+		}
+		ItemStack empty = new ItemStack(Ic2Armor.ELECTRIC_JETPACK);
+		int moved = Ic2Electric.charge(empty, 1000, 1, false, false);
+		check(helper, moved == 60 && Ic2Electric.charge(empty) == 60, "a tier-1 charge moved " + moved);
+		check(helper, Ic2Electric.charge(new ItemStack(Ic2Armor.ELECTRIC_JETPACK), 1000, 0, false, false) == 0, "a tier-0 source charged the pack");
+		check(helper, !Ic2Electric.provides(Ic2Electric.charged(Ic2Armor.ELECTRIC_JETPACK)), "the electric jetpack gives energy");
+		helper.succeed();
+	}
+
+	/**
+	 * A charged quantum helmet, with air at 50 and food at 10: air goes to 250 for 1000 EU, one
+	 * food point comes for 10000 EU and poison goes away. An empty one still removes poison and
+	 * gives nothing else.
+	 */
+	@GameTest
+	public void quantumHelmetFeedsForTenThousand(GameTestHelper helper) {
+		Player player = wearing(helper, EquipmentSlot.HEAD, Ic2Electric.charged(Ic2Armor.QUANTUM_HELMET));
+		player.setAirSupply(50);
+		player.getFoodData().setFoodLevel(10);
+		player.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+		player.aiStep();
+		check(helper, player.getAirSupply() == 250, "air " + player.getAirSupply());
+		check(helper, player.getFoodData().getFoodLevel() == 11, "food " + player.getFoodData().getFoodLevel());
+		check(helper, !player.hasEffect(MobEffects.POISON), "still poisoned");
+		int charge = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.HEAD));
+		check(helper, charge == 1000000 - 11000, "helmet charge " + charge);
+
+		Player empty = wearing(helper, EquipmentSlot.HEAD, new ItemStack(Ic2Armor.QUANTUM_HELMET));
+		empty.getFoodData().setFoodLevel(10);
+		empty.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+		empty.aiStep();
+		check(helper, empty.getFoodData().getFoodLevel() == 10, "an empty helmet fed: " + empty.getFoodData().getFoodLevel());
+		check(helper, !empty.hasEffect(MobEffects.POISON), "an empty helmet left the poison");
+		helper.succeed();
+	}
+
+	/** The quantum chestplate puts out the wearer's fire, charged or not, for no EU. */
+	@GameTest
+	public void quantumChestplatePutsOutFire(GameTestHelper helper) {
+		for (ItemStack chestplate : List.of(Ic2Electric.charged(Ic2Armor.QUANTUM_CHESTPLATE), new ItemStack(Ic2Armor.QUANTUM_CHESTPLATE))) {
+			int before = Ic2Electric.charge(chestplate);
+			Player player = wearing(helper, EquipmentSlot.CHEST, chestplate);
+			player.setRemainingFireTicks(100);
+			player.aiStep();
+			check(helper, !player.isOnFire(), "still on fire with charge " + before);
+			check(helper, Ic2Electric.charge(chest(player)) == before, "the chestplate paid " + (before - Ic2Electric.charge(chest(player))));
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Charged quantum boots take 1 from the fall distance each tick of a fall and keep it: 12
+	 * ticks of 1.5 blocks leave 6, the landing tick 5, and the reserve of 13 is worth more than 8
+	 * damage, so they pay 1000 EU. The game's fall damage comes from what is left: 2 instead of 15.
+	 * Empty boots leave the fall alone.
+	 */
+	@GameTest
+	public void quantumBootsSwallowAFall(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		Player plain = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemSlot(EquipmentSlot.FEET, Ic2Electric.charged(Ic2Armor.QUANTUM_BOOTS));
+		plain.setItemSlot(EquipmentSlot.FEET, new ItemStack(Ic2Armor.QUANTUM_BOOTS));
+		for (Player faller : List.of(player, plain)) {
+			// Held still in the air, so the game's own movement neither lands nor moves the player:
+			// the fall distance and the ground are the test's.
+			BlockPos air = helper.absolutePos(new BlockPos(1, 5, 1));
+			faller.setPos(air.getX() + 0.5, air.getY(), air.getZ() + 0.5);
+			faller.setNoGravity(true);
+			for (int tick = 0; tick < 12; tick++) {
+				faller.setOnGround(false);
+				faller.fallDistance += 1.5;
+				faller.aiStep();
+			}
+			faller.setOnGround(true);
+			faller.aiStep();
+		}
+		check(helper, Math.abs(player.fallDistance - 5.0) < 1.0E-4, "fall left " + player.fallDistance);
+		check(helper, Math.abs(plain.fallDistance - 18.0) < 1.0E-4, "empty boots changed the fall to " + plain.fallDistance);
+		int charge = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.FEET));
+		check(helper, charge == 1000000 - 1000, "boots charge " + charge);
+		player.causeFallDamage(player.fallDistance, 1.0F, helper.getLevel().damageSources().fall());
+		check(helper, player.getHealth() == 18.0F, "health after the fall " + player.getHealth());
+		helper.succeed();
+	}
+
+	/**
+	 * Charged quantum leggings on a sprinting player who moves on the ground spend 1000 EU once
+	 * every 10 ticks: nothing in the first 9, 1000 at the 10th, 2000 after 20. Walking without
+	 * sprinting spends nothing.
+	 */
+	@GameTest
+	public void quantumLeggingsSpendAThousandEveryTenSprintingTicks(GameTestHelper helper) {
+		Player runner = standing(helper, new BlockPos(1, 2, 1));
+		Player walker = standing(helper, new BlockPos(3, 2, 3));
+		runner.setItemSlot(EquipmentSlot.LEGS, Ic2Electric.charged(Ic2Armor.QUANTUM_LEGGINGS));
+		walker.setItemSlot(EquipmentSlot.LEGS, Ic2Electric.charged(Ic2Armor.QUANTUM_LEGGINGS));
+		int[] spentAfter = new int[21];
+		for (int tick = 1; tick <= 20; tick++) {
+			for (Player player : List.of(runner, walker)) {
+				// What the player's movement would be this tick: on the ground, moving along x.
+				player.setOnGround(true);
+				player.setDeltaMovement(0.3, 0.0, 0.0);
+				player.setSprinting(player == runner);
+				player.aiStep();
+			}
+			spentAfter[tick] = 1000000 - Ic2Electric.charge(runner.getItemBySlot(EquipmentSlot.LEGS));
+		}
+		check(helper, spentAfter[9] == 0, "spent after 9 ticks: " + spentAfter[9]);
+		check(helper, spentAfter[10] == 1000, "spent after 10 ticks: " + spentAfter[10]);
+		check(helper, spentAfter[20] == 2000, "spent after 20 ticks: " + spentAfter[20]);
+		int walked = 1000000 - Ic2Electric.charge(walker.getItemBySlot(EquipmentSlot.LEGS));
+		check(helper, walked == 0, "walking spent " + walked);
+		helper.succeed();
+	}
+
+	/**
+	 * A charged quantum suit holds a cactus hit of 10 whole: its parts add up to 1.04, so each is
+	 * divided by that sum. Every piece pays for its part.
+	 */
+	@GameTest
+	public void chargedQuantumSuitAbsorbsTheWholeHit(GameTestHelper helper) {
+		Player suited = helper.makeMockPlayer(GameType.SURVIVAL);
+		Map<EquipmentSlot, Item> suit = Map.of(EquipmentSlot.HEAD, Ic2Armor.QUANTUM_HELMET, EquipmentSlot.CHEST, Ic2Armor.QUANTUM_CHESTPLATE,
+				EquipmentSlot.LEGS, Ic2Armor.QUANTUM_LEGGINGS, EquipmentSlot.FEET, Ic2Armor.QUANTUM_BOOTS);
+		suit.forEach((slot, item) -> suited.setItemSlot(slot, Ic2Electric.charged(item)));
+		applyArmour(suited);
+		check(helper, suited.getArmorValue() == 21, "armour shown " + suited.getArmorValue());
+		hurt(helper, suited, helper.getLevel().damageSources().cactus(), 10.0F);
+		check(helper, suited.getHealth() == 20.0F, "health in a charged suit: " + suited.getHealth());
+		for (EquipmentSlot slot : suit.keySet()) {
+			int charge = Ic2Electric.charge(suited.getItemBySlot(slot));
+			check(helper, charge < 1000000 && charge % 30 == 1000000 % 30, slot + " charge " + charge);
+		}
+		helper.succeed();
+	}
+
+	/** The server keeps a quantum state for a player wearing the leggings, and drops it when the player leaves or dies. */
+	@GameTest
+	public void quantumStateIsDroppedWhenThePlayerLeaves(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemSlot(EquipmentSlot.LEGS, Ic2Electric.charged(Ic2Armor.QUANTUM_LEGGINGS));
+			player.aiStep();
+			check(helper, Ic2Quantum.has(player), "no state for a player in quantum leggings");
+			Ic2Quantum.onDeath(player, helper.getLevel().damageSources().generic());
+			check(helper, !Ic2Quantum.has(player), "the state outlived the player's death");
+			player.aiStep();
+			check(helper, Ic2Quantum.has(player), "no state after the respawn");
+			Ic2Quantum.onDisconnect(player.connection, helper.getLevel().getServer());
+			check(helper, !Ic2Quantum.has(player), "the state outlived the player's leaving");
+		} finally {
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A filled fuel can burns for its value x 2 ticks, at most 32767, and leaves the empty can in
+	 * the fuel slot, in the iron furnace and in the game's furnace; a can with no value is no fuel.
+	 */
+	@GameTest
+	public void filledFuelCanBurnsTwiceItsValueAndGivesTheCanBack(GameTestHelper helper) {
+		check(helper, FilledFuelCanItem.burnTicks(15288) == 30576, "burn of 15288: " + FilledFuelCanItem.burnTicks(15288));
+		check(helper, FilledFuelCanItem.burnTicks(20000) == FilledFuelCanItem.MAX_BURN_TICKS, "burn of 20000: " + FilledFuelCanItem.burnTicks(20000));
+		check(helper, !new ItemStack(Ic2Armor.FILLED_FUEL_CAN).has(DataComponents.COOKING_FUEL), "a can with no value is fuel");
+
+		BlockPos small = new BlockPos(1, 2, 1);
+		BlockPos big = new BlockPos(3, 2, 1);
+		BlockPos game = new BlockPos(5, 2, 1);
+		IronFurnaceBlockEntity smallFurnace = ironFurnace(helper, small, FilledFuelCanItem.filled(Ic2Armor.FILLED_FUEL_CAN, 1000));
+		IronFurnaceBlockEntity bigFurnace = ironFurnace(helper, big, FilledFuelCanItem.filled(Ic2Armor.FILLED_FUEL_CAN, 20000));
+		helper.setBlock(game, Blocks.FURNACE);
+		FurnaceBlockEntity gameFurnace = helper.getBlockEntity(game, FurnaceBlockEntity.class);
+		gameFurnace.setItem(0, new ItemStack(Items.IRON_ORE));
+		gameFurnace.setItem(1, FilledFuelCanItem.filled(Ic2Armor.FILLED_FUEL_CAN, 1000));
+		helper.runAfterDelay(5, () -> {
+			check(helper, smallFurnace.rule().maxFuel() == 2000, "a can of 1000 burns " + smallFurnace.rule().maxFuel());
+			check(helper, bigFurnace.rule().maxFuel() == FilledFuelCanItem.MAX_BURN_TICKS, "a can of 20000 burns " + bigFurnace.rule().maxFuel());
+			for (ItemStack fuel : List.of(smallFurnace.getItem(IronFurnaceBlockEntity.FUEL_SLOT), bigFurnace.getItem(IronFurnaceBlockEntity.FUEL_SLOT),
+					gameFurnace.getItem(1))) {
+				check(helper, fuel.is(Ic2Armor.FUEL_CAN) && fuel.getCount() == 1, "fuel slot after burning " + fuel);
+			}
+			helper.succeed();
+		});
+	}
+
+	private static IronFurnaceBlockEntity ironFurnace(GameTestHelper helper, BlockPos pos, ItemStack fuel) {
+		helper.setBlock(pos, Ic2Machines.IRON_FURNACE.defaultBlockState());
+		IronFurnaceBlockEntity furnace = helper.getBlockEntity(pos, IronFurnaceBlockEntity.class);
+		furnace.setItem(IronFurnaceBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		furnace.setItem(IronFurnaceBlockEntity.FUEL_SLOT, fuel);
+		return furnace;
+	}
+
+	private static ItemStack chest(Player player) {
+		return player.getItemBySlot(EquipmentSlot.CHEST);
+	}
+
+	private static int fuel(Player player) {
+		return JetpackItem.fuel(chest(player));
+	}
+
+	/** The keys the player's client says are down, through the server's receiver. */
+	private static void keys(GameTestHelper helper, ServerPlayer player, Ic2Keys.Key... down) {
+		Ic2Keys.receive(Ic2Keys.KeysPayload.of(down), new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return helper.getLevel().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receiver answers nothing
+				return null;
+			}
+		});
+	}
+
+	/** The test player leaves: its keys are dropped and it is taken off the player list. */
+	private static void leave(GameTestHelper helper, ServerPlayer player) {
+		Ic2Keys.onDisconnect(player.connection, helper.getLevel().getServer());
+		helper.getLevel().getServer().getPlayerList().remove(player);
 	}
 
 	private static Map<EquipmentSlot, Item> nanoSuit() {

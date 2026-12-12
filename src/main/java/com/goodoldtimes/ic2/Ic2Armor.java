@@ -7,6 +7,9 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.item.ElectricSpec;
+import com.goodoldtimes.ic2.item.JetpackRule;
+
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
@@ -40,6 +43,12 @@ public final class Ic2Armor {
 	public static final ResourceKey<EquipmentAsset> LAPPACK_ASSET = asset("lappack");
 	public static final ResourceKey<EquipmentAsset> SOLAR_ASSET = asset("solar");
 	public static final ResourceKey<EquipmentAsset> STATIC_ASSET = asset("static");
+	/** Worn look of the fuel jetpack (body layer). */
+	public static final ResourceKey<EquipmentAsset> JETPACK_ASSET = asset("jetpack");
+	/** Worn look of the electric jetpack (body layer). */
+	public static final ResourceKey<EquipmentAsset> ELECTRIC_JETPACK_ASSET = asset("electric_jetpack");
+	/** Worn look of the quantum suit (body and leggings layers). */
+	public static final ResourceKey<EquipmentAsset> QUANTUM_ASSET = asset("quantum");
 
 	/** The nano suit's four numbers: 100000 EU, transfer limit 160, tier 2, gives no energy. */
 	private static final ElectricSpec NANO = new ElectricSpec(100000, 160, 2, false);
@@ -87,6 +96,20 @@ public final class Ic2Armor {
 	/** No protection, no durability, not enchantable, not repairable. */
 	public static final StaticBootsItem STATIC_BOOTS = CoreItems.register("static_boots", StaticBootsItem::new,
 			silent(new Item.Properties().stacksTo(1), ArmorType.BOOTS, STATIC_ASSET, false));
+	public static final Item FUEL_CAN = CoreItems.register("fuel_can", Item::new, new Item.Properties());
+	/** One to a stack; burnt or used in a recipe it gives the empty can back. */
+	public static final FilledFuelCanItem FILLED_FUEL_CAN = CoreItems.register("filled_fuel_can", FilledFuelCanItem::new,
+			new Item.Properties().stacksTo(1).craftRemainder(FUEL_CAN));
+	/** No protection, no durability, not enchantable, not repairable; its fuel is a component. */
+	public static final JetpackItem JETPACK = CoreItems.register("jetpack", JetpackItem::new,
+			silent(new Item.Properties().stacksTo(1), ArmorType.CHESTPLATE, JETPACK_ASSET, false));
+	/** No protection, no durability, not enchantable, not repairable; its charge is EU. */
+	public static final JetpackItem.Electric ELECTRIC_JETPACK = CoreItems.register("electric_jetpack", JetpackItem.Electric::new,
+			silent(new Item.Properties().stacksTo(1), ArmorType.CHESTPLATE, ELECTRIC_JETPACK_ASSET, false));
+	public static final QuantumArmorItem QUANTUM_HELMET = quantum("quantum_helmet", ArmorType.HELMET);
+	public static final QuantumArmorItem QUANTUM_CHESTPLATE = quantum("quantum_chestplate", ArmorType.CHESTPLATE);
+	public static final QuantumArmorItem QUANTUM_LEGGINGS = quantum("quantum_leggings", ArmorType.LEGGINGS);
+	public static final QuantumArmorItem QUANTUM_BOOTS = quantum("quantum_boots", ArmorType.BOOTS);
 
 	private Ic2Armor() {
 	}
@@ -97,6 +120,12 @@ public final class Ic2Armor {
 
 	private static ElectricArmorItem nano(String path, ArmorType type) {
 		return electric(path, type, NANO, NANO_RATIO, NANO_EU_PER_DAMAGE, NANO_ASSET);
+	}
+
+	/** A quantum piece: rarity uncommon, look {@link #QUANTUM_ASSET}. */
+	private static QuantumArmorItem quantum(String path, ArmorType type) {
+		return CoreItems.register(path, properties -> new QuantumArmorItem(properties, type),
+				ElectricArmorItem.properties(type, QuantumArmorItem.ratio(type), QUANTUM_ASSET).rarity(Rarity.UNCOMMON));
 	}
 
 	private static ElectricArmorItem electric(String path, ArmorType type, ElectricSpec spec, double ratio, int euPerDamage,
@@ -122,12 +151,18 @@ public final class Ic2Armor {
 	/** Every item of this class, in creative-tab order. */
 	public static List<Item> items() {
 		return List.of(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS,
-				NANO_HELMET, NANO_CHESTPLATE, NANO_LEGGINGS, NANO_BOOTS, BATPACK, LAPPACK, SOLAR_HELMET, STATIC_BOOTS);
+				NANO_HELMET, NANO_CHESTPLATE, NANO_LEGGINGS, NANO_BOOTS, BATPACK, LAPPACK, SOLAR_HELMET, STATIC_BOOTS,
+				FUEL_CAN, FILLED_FUEL_CAN, JETPACK, ELECTRIC_JETPACK, QUANTUM_HELMET, QUANTUM_CHESTPLATE, QUANTUM_LEGGINGS, QUANTUM_BOOTS);
 	}
 
 	public static void register() {
 		CoreCreativeTab.add(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS);
 		Ic2Electric.addToCreativeTab(NANO_HELMET, NANO_CHESTPLATE, NANO_LEGGINGS, NANO_BOOTS, BATPACK, LAPPACK);
-		CoreCreativeTab.add(SOLAR_HELMET, STATIC_BOOTS);
+		CoreCreativeTab.add(SOLAR_HELMET, STATIC_BOOTS, FUEL_CAN);
+		// The filled can and the fuel jetpack are only listed full, as 1.2.5 listed them.
+		CreativeModeTabEvents.modifyOutputEvent(CoreCreativeTab.KEY).register(output -> output.insertAfter(FUEL_CAN,
+				FilledFuelCanItem.filled(FILLED_FUEL_CAN, FilledFuelCanItem.CREATIVE_VALUE), JetpackItem.withFuel(JETPACK, JetpackRule.FUEL_FULL)));
+		Ic2Electric.addToCreativeTab(ELECTRIC_JETPACK, QUANTUM_HELMET, QUANTUM_CHESTPLATE, QUANTUM_LEGGINGS, QUANTUM_BOOTS);
+		Ic2Quantum.register();
 	}
 }
