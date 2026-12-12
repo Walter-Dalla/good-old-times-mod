@@ -241,4 +241,15 @@ Por fora, o motor a combustão recebe fluido (cano, bomba ou outro mod pelo sist
 
 O motor a combustão guarda `fuel` (o nome do tipo, ausente enquanto nenhum tipo foi registrado), `fuelQty`, `coolantQty`, `heat`, `penaltyCooling` e `burnTime`. "Estava ligado" não é guardado, como no original: um motor recarregado não começa castigo por ter perdido o sinal antes de salvar.
 
-**Cliente.** O servidor manda estágio, progresso, parte do golpe, velocidade do pistão e se está aceso quando um golpe começa e a cada 20 tiques; entre dois envios o cliente avança o progresso pela velocidade recebida e para o golpe quando ele passa de 1. Enquanto o motor está aceso, sobe pó vermelho nos quatro lados, perto da base. A aparência por enquanto é fixa (base, tronco e a placa a 4/16 acima da base, como o item do original); o movimento vem com o renderizador.
+**Cliente.** O servidor manda estágio, progresso, parte do golpe, velocidade do pistão e se está aceso quando um golpe começa e a cada 20 tiques; entre dois envios o cliente avança o progresso pela velocidade recebida e para o golpe quando ele passa de 1. Enquanto o motor está aceso, sobe pó vermelho nos quatro lados, perto da base. No mundo, o modelo fixo é só a base; o renderizador desenha, virados para a frente do motor, a placa empurrada pelo golpe (até 7,99/16 de bloco na metade do golpe, de volta na outra metade), o fole (caixas de 10 × 2 × 10 empilhadas a cada 2/16 até a placa) e o tronco na cor do estágio (azul, verde, amarelo, vermelho; vermelho também na explosão). Um progresso de 1 ou mais no cliente é o pistão parado. O item mostra o motor inteiro, com a placa a 4/16 acima da base.
+
+**Telas no cliente.** A do motor a vapor desenha sobre o espaço uma chama de 14 de largura que baixa com o tempo de queima restante (12 linhas, tempo × 12 ÷ total). A do motor a combustão desenha os dois medidores de 16 × 58, combustível em (104, 19) e água em (122, 19), cheios de baixo para cima (unidades × 58 ÷ 10000) com o sprite parado do líquido (lava, óleo ou combustível; água) em ladrilhos de 16, e as marcas por cima.
+
+## Adiado
+
+O que o módulo energy do 3.1.5 tem e esta execução não fez, e a execução que o traz:
+
+- **Canos**, inclusive os que levam o MJ: `bc-transport`. Até lá o MJ só passa do motor para o bloco da frente.
+- **Refinaria e a receita do combustível** (óleo para combustível): `bc-factory`. Até lá o combustível só existe por comando ou modo criativo.
+- **Plantas (blueprints)** dos motores: `bc-builders`.
+- **Gatilhos de calor do motor** (azul, verde, amarelo, vermelho) para os portões: `bc-silicon-gates`.

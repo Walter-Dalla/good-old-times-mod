@@ -29,7 +29,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | 3 raias / ~16 | a fazer |
 | 7 | `ic2-reactor` | IndustrialCraft 2 (5/6) | P-020 | 3 | 2 raias / ~10 | a fazer |
 | 8 | `ic2-crops` | IndustrialCraft 2 (6/6) | P-021 | 3 | 2 raias / ~10 | a fazer |
-| 9 | `bc-energy` | BuildCraft (1/5) | P-005 | 1 | 2 raias / ~10 | a fazer |
+| 9 | `bc-energy` | BuildCraft (1/5) | P-005 | 1 | 4 raias / 14 itens | em andamento |
 | 10 | `bc-transport` | BuildCraft (2/5) | P-022 | 9 | 3 raias / ~14 | a fazer |
 | 11 | `bc-factory` | BuildCraft (3/5) | P-023 | 10 | 3 raias / ~14 | a fazer |
 | 12 | `bc-builders` | BuildCraft (4/5) | P-024 | 9 | 3 raias / ~12 | a fazer |

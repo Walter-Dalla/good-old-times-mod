@@ -10,6 +10,7 @@ Decidido com o dono do projeto em 2026-12-10. Segue as regras de base do `CLAUDE
 4. **A rede de EU é própria do mod.** Blocos expõem a capacidade de receber, emitir ou conduzir EU pelo API Lookup do Fabric.
 5. **A ligação com outros mods é um adaptador na borda** para a biblioteca Team Reborn Energy (versão 5.x para a 26.1 em diante). Ela não é o sistema interno, porque não modela tensão, perda nem pacotes.
 6. **MJ do BuildCraft e blutricity do RedPower seguem a mesma lógica:** regras próprias por dentro, adaptador na borda.
+   - **Como o MJ ficou (execução `bc-energy`):** regra própria em Java puro, sem classe do jogo, em `com.goodoldtimes.buildcraft.energy`: `MjBuffer` é o reservatório de quem recebe e `EngineRule` a regra comum dos motores. Um bloco recebe MJ expondo um `MjReceiver` pelo API Lookup `good-old-times:mj` (`BuildCraftEnergy.MJ`); os motores respondem em todas as faces. A especificação do comportamento está em `docs/modpack/buildcraft-energia.md`.
 
 ## Comportamento do original que precisa ser preservado
 
@@ -32,5 +33,5 @@ A tabela dos cabos, a distribuição entre vários destinos, os blocos de armaze
 |---|---|
 | Nível de tensão da energia que entra de outro mod pelo adaptador | Proposta: o adaptador declara o nível; padrão baixa tensão. Não decidido |
 | Taxa de conversão entre EU e a unidade da Team Reborn Energy | Falta conferir a convenção usada pelo TechReborn |
-| Conversão entre EU, MJ e blutricity | No modpack original não existia. Proposta: opcional e desligada por padrão. Não decidido |
+| Conversão entre EU, MJ e blutricity | Decidido: nenhuma, como no modpack original (dono, 2026-12-12) |
 | Cobre | O Minecraft atual tem cobre próprio; IC2 e RedPower geravam cada um o seu. Proposta: usar o do jogo e criar só estanho, prata e urânio. Não decidido |
