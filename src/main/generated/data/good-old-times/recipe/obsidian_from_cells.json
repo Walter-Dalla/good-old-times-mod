@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:water_cell",
+    "good-old-times:water_cell",
+    "good-old-times:lava_cell",
+    "good-old-times:lava_cell"
+  ],
+  "result": {
+    "id": "minecraft:obsidian"
+  }
+}

@@ -41,7 +41,7 @@ Regra em `FuelBurner`; o espaço de combustível, visto do mundo, em `FuelSlot`.
 - Pacote 10, buffer 4000.
 - Com o combustível acabado e um pacote cabendo no buffer, pega um item do espaço de combustível: o tempo de queima do item na fornalha do jogo, dividido por 4 (arredondado para baixo), vira tiques de combustível. Um item com sobra de receita (o balde de um balde com algo dentro) deixa a sobra no lugar.
 - O balde de lava nunca é aceito. Um item cujo valor dá 0 (não é combustível, ou queima menos de 4 tiques) também não.
-- O tempo de queima é o do jogo para todo item, **sem exceção para a sucata**: a 1.95b zera o da sucata só quando a opção `enableBurningScrap` está desligada, e o modpack a deixa ligada. A sucata ganha o seu tempo de queima (350 tiques de fornalha) com as receitas de bancada; até lá, não queima.
+- O tempo de queima é o do jogo para todo item, **sem exceção para a sucata**: a 1.95b zera o da sucata só quando a opção `enableBurningScrap` está desligada, e o modpack a deixa ligada. A sucata queima 350 tiques na fornalha (valor que o mod dá a ela, ver `industrialcraft-2-materiais.md` § Combustível): no gerador, 350 ÷ 4 = 87 tiques de 10 EU, ou seja 870 EU por sucata.
 - Um carvão (1600 tiques na fornalha) dá 400 tiques de combustível, ou seja **4000 EU** quando a rede leva todo pacote: 400 tiques de 10 EU.
 - **Continua queimando com o buffer cheio.** Ao contrário dos outros geradores, decide converter só por ter combustível, sem olhar se o pacote cabe; o que passa do buffer se perde. Com a rede sem levar nada, o combustível que já entrou queima até o fim e a energia sobrando some. Um item novo, porém, só entra quando um pacote cabe no buffer.
 - O medidor de combustível usa como marca cheia o valor do último item que entrou.

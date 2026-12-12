@@ -2,7 +2,7 @@
 
 Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
 
-Código: registro em `com.goodoldtimes.ic2.Ic2Materials`; dados (etiquetas, receitas de fornalha, modelos) em `Ic2MaterialsData`, no datagen do cliente; texturas em `tools/textures/ic2_materials.py`. Os ids são os nomes da 1.2.5 e ficam na tabela `### IC2: materiais` de `ids.md`. As receitas de bancada destes itens chegam com a onda das receitas (`Ic2CraftingData`), quando todo ingrediente existir.
+Código: registro em `com.goodoldtimes.ic2.Ic2Materials`; dados (etiquetas, receitas de fornalha, modelos) em `Ic2MaterialsData`, no datagen do cliente; texturas em `tools/textures/ic2_materials.py`. Os ids são os nomes da 1.2.5 e ficam na tabela `### IC2: materiais` de `ids.md`. As receitas de bancada destes itens e as que cruzam as áreas do IndustrialCraft 2 ficam em `Ic2CraftingData` (seção "Receitas de bancada" abaixo).
 
 ## Pós e lingotes
 
@@ -110,3 +110,71 @@ Usada com o jogador olhando para um bloco de água ou de lava ao alcance da mão
 ### Lata de estanho cheia
 
 Comida de 2 pontos de fome com modificador de saturação 0,95, comida em 20 ticks. Ao terminar de comer, o jogador também recupera 2 pontos de vida e recebe uma lata vazia de volta; se o inventário não tiver espaço, a lata cai aos pés dele.
+
+## Receitas de bancada
+
+As formas são as da 1.95b. Um ingrediente é uma etiqueta `c:` quando existe uma que, no jogo, tem exatamente o item da 1.2.5 (metais, gemas, pós e as etiquetas `normal`/`colorless` de bloco); o próprio item nos demais casos. "Qualquer folha" e "qualquer muda" são `#minecraft:leaves` e `#minecraft:saplings` (a muda de seringueira está nela). Cada receita fica em `good-old-times:<arquivo>`; o teste `Ic2MaterialCraftingDataTest` confere esta tabela.
+
+Em linhas separadas por `/`, as fileiras da grade (forma); "sem forma" é receita sem posição.
+
+| Arquivo | Grade | Legenda | Resultado |
+|---|---|---|---|
+| `machine_block` | `III/I I/III` | I `#c:ingots/refined_iron` | 1 `machine_block` |
+| `refined_iron_ingot_from_machine_block` | sem forma | `machine_block` | 8 `refined_iron_ingot` |
+| `advanced_machine_block` | ` A /CMC/ A ` | A `advanced_alloy`, C `carbon_plate`, M `machine_block` | 1 `advanced_machine_block` |
+| `advanced_machine_block_alt` | ` C /AMA/ C ` | idem | 1 `advanced_machine_block` |
+| `electronic_circuit` | `CCC/RIR/CCC` | C `copper_cable`, R `#c:dusts/redstone`, I `#c:ingots/refined_iron` | 1 `electronic_circuit` |
+| `electronic_circuit_alt` | `CRC/CIC/CRC` | idem | 1 `electronic_circuit` |
+| `advanced_circuit` | `RGR/LCL/RGR` | R `#c:dusts/redstone`, G `#c:dusts/glowstone`, L `#c:gems/lapis`, C `electronic_circuit` | 1 `advanced_circuit` |
+| `advanced_circuit_alt` | `RLR/GCG/RLR` | idem | 1 `advanced_circuit` |
+| `plantball` | `PPP/P P/PPP` | P `#c:crops/wheat` | 1 `plantball` |
+| `plantball_from_sugar_cane` | `PPP/P P/PPP` | P `#c:crops/sugar_cane` | 1 `plantball` |
+| `plantball_from_wheat_seeds` | `PPP/P P/PPP` | P `#c:seeds/wheat` | 1 `plantball` |
+| `plantball_from_leaves` | `PPP/P P/PPP` | P `#minecraft:leaves` | 1 `plantball` |
+| `plantball_from_saplings` | `PPP/P P/PPP` | P `#minecraft:saplings` | 2 `plantball` |
+| `plantball_from_short_grass` | `PPP/P P/PPP` | P grama baixa do jogo | 1 `plantball` |
+| `carbon_fibre` | `CC/CC` | C `#c:dusts/coal` | 1 `carbon_fibre` |
+| `carbon_mesh` | sem forma | 2 `carbon_fibre` | 1 `carbon_mesh` |
+| `coal_ball` | `CCC/CFC/CCC` | C `#c:dusts/coal`, F sílex | 1 `coal_ball` |
+| `coal_chunk` | `###/#O#/###` | # `compressed_coal_ball`, O `#c:obsidians/normal` | 1 `coal_chunk` |
+| `coal_chunk_from_iron_block` | `###/#O#/###` | # `compressed_coal_ball`, O `#c:storage_blocks/iron` | 1 `coal_chunk` |
+| `coal_chunk_from_bricks` | `###/#O#/###` | # `compressed_coal_ball`, O bloco de tijolos | 1 `coal_chunk` |
+| `small_iron_dust` | `CTC/TCT/CTC` | C `#c:dusts/copper`, T `#c:dusts/tin` | 1 `small_iron_dust` |
+| `small_iron_dust_alt` | `TCT/CTC/TCT` | idem | 1 `small_iron_dust` |
+| `iron_dust_from_small_iron_dust` | sem forma | 2 `small_iron_dust` | 1 `iron_dust` |
+| `hydrated_coal_dust` | `CCC/CWC/CCC` | C `#c:dusts/coal`, W `#c:buckets/water` | 8 `hydrated_coal_dust` |
+| `hydrated_coal_dust_from_water_cell` | `CCC/CWC/CCC` | C `#c:dusts/coal`, W `water_cell` | 8 `hydrated_coal_dust` |
+| `hydrated_coal_dust_shapeless` | sem forma | `#c:dusts/coal`, `#c:buckets/water` | 1 `hydrated_coal_dust` |
+| `hydrated_coal_dust_shapeless_from_water_cell` | sem forma | `#c:dusts/coal`, `water_cell` | 1 `hydrated_coal_dust` |
+| `bronze_dust` | sem forma | `#c:dusts/tin`, 3 `#c:dusts/copper` | 2 `bronze_dust` |
+| `mixed_metal_ingot` | `III/BBB/TTT` | I `#c:ingots/refined_iron`, B `#c:ingots/bronze`, T `#c:ingots/tin` | 2 `mixed_metal_ingot` |
+| `empty_cell` | ` T /T T/ T ` | T `#c:ingots/tin` | 16 `empty_cell` |
+| `water_cell` | sem forma | `empty_cell`, `#c:buckets/water` | 1 `water_cell` |
+| `lava_cell` | sem forma | `empty_cell`, `#c:buckets/lava` | 1 `lava_cell` |
+| `obsidian_from_cells` | sem forma | 2 `water_cell`, 2 `lava_cell` | 1 obsidiana do jogo |
+| `hydrated_coal_cell` | sem forma | `empty_cell`, `hydrated_coal` | 1 `hydrated_coal_cell` |
+| `bio_cell` | sem forma | `empty_cell`, `compressed_plants` | 1 `bio_cell` |
+| `tin_can` | `T T/TTT` | T `#c:ingots/tin` | 4 `tin_can` |
+| `sticky_piston_from_sticky_resin` | sem forma | pistão do jogo, `sticky_resin` | 1 pistão grudento do jogo |
+| `torch_from_sticky_resin` | `R/I` | R `sticky_resin`, I `#c:rods/wooden` | 4 tochas do jogo |
+| `bucket_from_tin_ingot` | `T T/ T ` | T `#c:ingots/tin` | 1 balde do jogo |
+| `glowstone_dust_from_gold_dust` | `RGR/GRG/RGR` | R `#c:dusts/redstone`, G `#c:dusts/gold` | 1 pó de pedra luminosa do jogo |
+| `gunpowder_from_coal_dust` | `RCR/CRC/RCR` | R `#c:dusts/redstone`, C `#c:dusts/coal` | 3 pólvoras do jogo |
+| `rail_from_bronze_ingot` | `B B/BsB/B B` | B `#c:ingots/bronze`, s `#c:rods/wooden` | 8 trilhos do jogo |
+
+- **Balde na grade.** Onde o balde de água ou de lava é ingrediente, o balde vazio fica na grade depois da receita (é a sobra de receita do balde, regra do jogo, a mesma da 1.2.5). Uma célula ingrediente é gasta inteira: não deixa célula vazia.
+- **Opções do modpack.** As receitas de balde, pó de pedra luminosa, pólvora e trilho só existiam com `enableCraftingBucket`, `enableCraftingGlowstoneDust`, `enableCraftingGunpowder` e `enableCraftingRail` ligadas; o `IC2.cfg` do modpack liga as quatro. A da moeda (`enableCraftingCoin`) fica de fora: a moeda não é item deste mod.
+- **Metal misto.** Na 1.2.5 a mesma forma era registrada três vezes, uma por lingote vindo do dicionário de minérios; com etiquetas, uma receita só cobre todas.
+
+## Combustível
+
+Valores que o mod dá a itens para toda fornalha (a do jogo, a de ferro) e para o gerador a combustível, que usa um quarto deles:
+
+| Item | Tiques na fornalha | Tiques no gerador (÷ 4) |
+|---|---|---|
+| `scrap` | 350 | 87 |
+| `rubber_sapling` | 80 | 20 |
+| cana-de-açúcar do jogo | 50 | 12 |
+| cacto do jogo | 50 | 12 |
+
+A sucata recebe o valor no registro (`Ic2Materials.SCRAP_BURN_TICKS`), a muda de seringueira no dela (`Ic2Resources.SAPLING_BURN_TICKS`, no lugar do valor que as mudas do jogo têm), a cana e o cacto pelo evento de componentes padrão do Fabric, chamado de `Ic2Materials.register()` (`PLANT_BURN_TICKS`). O gametest `scrapBurnsLikeTheSpecSays` confere os quatro.

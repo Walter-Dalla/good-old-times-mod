@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_dusts_coal": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:dusts/coal"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:hydrated_coal_dust_from_water_cell"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_dusts_coal"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:hydrated_coal_dust_from_water_cell"
+    ]
+  }
+}

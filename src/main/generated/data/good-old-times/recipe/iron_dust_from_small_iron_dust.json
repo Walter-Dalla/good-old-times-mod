@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:small_iron_dust",
+    "good-old-times:small_iron_dust"
+  ],
+  "result": {
+    "id": "good-old-times:iron_dust"
+  }
+}

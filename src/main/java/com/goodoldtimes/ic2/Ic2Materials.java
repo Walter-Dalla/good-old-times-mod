@@ -8,14 +8,22 @@ import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
+import net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents;
+
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 
 /**
  * Registration of the IndustrialCraft 2 plain materials: the dusts and the ingots the furnace
@@ -24,6 +32,14 @@ import net.minecraft.world.level.material.MapColor;
  * 1.2.5 names; other lanes read the public fields. The creative tab lists them in field order.
  */
 public final class Ic2Materials {
+	/** Furnace burn time of the scrap, in ticks (1.2.5's fuel handler). */
+	public static final int SCRAP_BURN_TICKS = 350;
+	/**
+	 * Furnace burn time the mod gives the game's sugar cane and cactus, in ticks (1.2.5's fuel
+	 * handler); the rubber sapling's 80 is {@link Ic2Resources#SAPLING_BURN_TICKS}, set where the item is made.
+	 */
+	public static final int PLANT_BURN_TICKS = 50;
+
 	/** Every item of this class, in creative-tab order (block items included). */
 	private static final List<Item> ITEMS = new ArrayList<>();
 
@@ -62,7 +78,8 @@ public final class Ic2Materials {
 	public static final Item COMPRESSED_PLANTS = plain("compressed_plants");
 	/** H. Coal, the compressed hydrated coal. */
 	public static final Item HYDRATED_COAL = plain("hydrated_coal");
-	public static final Item SCRAP = plain("scrap");
+	/** Burns {@link #SCRAP_BURN_TICKS} in every furnace and, at a quarter, in the fuel generator. */
+	public static final Item SCRAP = item("scrap", new Item.Properties().component(DataComponents.COOKING_FUEL, fuel(SCRAP_BURN_TICKS)));
 	public static final Item UU_MATTER = item("uu_matter", new Item.Properties().rarity(Rarity.UNCOMMON));
 	/** Iridium ore, an item dropped by the miner and made from UU-matter; no block. */
 	public static final Item IRIDIUM_ORE = item("iridium_ore", new Item.Properties().rarity(Rarity.UNCOMMON));
@@ -104,6 +121,13 @@ public final class Ic2Materials {
 
 	static void register() {
 		CoreCreativeTab.add(ITEMS.toArray(ItemLike[]::new));
+		DefaultItemComponentEvents.MODIFY.register(context -> context.modify(List.of(Items.SUGAR_CANE, Items.CACTUS),
+				(components, item) -> components.set(DataComponents.COOKING_FUEL, fuel(PLANT_BURN_TICKS))));
+	}
+
+	/** A furnace fuel of {@code ticks}, burning at the game's default speed. */
+	private static CookingFuel fuel(int ticks) {
+		return new CookingFuel(new ResolvableInt.Constant(ticks), ResolvableFloat.fromKey(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER));
 	}
 
 	/** Every item of this class, in creative-tab order, block items included. */

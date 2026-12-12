@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "G": "#c:dusts/glowstone",
+    "L": "#c:gems/lapis",
+    "R": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "RLR",
+    "GCG",
+    "RLR"
+  ],
+  "result": {
+    "id": "good-old-times:advanced_circuit"
+  }
+}

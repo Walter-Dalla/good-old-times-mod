@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "good-old-times:compressed_coal_ball",
+    "O": "minecraft:bricks"
+  },
+  "pattern": [
+    "###",
+    "#O#",
+    "###"
+  ],
+  "result": {
+    "id": "good-old-times:coal_chunk"
+  }
+}
