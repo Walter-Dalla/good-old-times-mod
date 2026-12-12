@@ -167,5 +167,19 @@
 	"item.good-old-times.re_battery": "Bateria RE",
 	"item.good-old-times.energy_crystal": "Cristal de Energia",
 	"item.good-old-times.lapotron_crystal": "Cristal Lapotron",
-	"item.good-old-times.single_use_battery": "Bateria de Uso Único"
+	"item.good-old-times.single_use_battery": "Bateria de Uso Único",
+	"item.good-old-times.mining_laser": "Laser de Mineração",
+	"item.good-old-times.mining_laser.mode.mining": "Mineração",
+	"item.good-old-times.mining_laser.mode.low_focus": "Foco Curto",
+	"item.good-old-times.mining_laser.mode.long_range": "Longo Alcance",
+	"item.good-old-times.mining_laser.mode.horizontal": "Horizontal",
+	"item.good-old-times.mining_laser.mode.super_heat": "Superaquecimento",
+	"item.good-old-times.mining_laser.mode.scatter": "Dispersão",
+	"item.good-old-times.mining_laser.mode.explosive": "Explosivo",
+	"message.good-old-times.laser_mode": "Modo do laser: %s",
+	"message.good-old-times.laser_angle_too_steep": "Ângulo de mira do laser de mineração inclinado demais",
+	"key.good-old-times.alt": "Tecla ALT",
+	"key.good-old-times.boost": "Tecla de Impulso",
+	"key.good-old-times.mode_switch": "Tecla de Troca de Modo",
+	"key.category.good-old-times.main": "Good Old Times"
 }
