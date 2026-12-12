@@ -4,11 +4,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** The canning machine in food mode. */
+/**
+ * The canning machine in food mode and in fuel mode. Fuel numbers stepped from the original's
+ * statements in jshell.
+ */
 class CannerRuleTest {
 	private static final int BREAD_HUNGER = 5;
 
@@ -137,5 +144,175 @@ class CannerRuleTest {
 		tick();
 		assertEquals(1, feeds);
 		assertEquals(canner.buffer().ceiling() - CannerRule.ENERGY_PER_TICK, canner.buffer().energy());
+	}
+
+	// Fuel mode.
+
+	private final Deque<CannerRule.Fuel> fuels = new ArrayDeque<>();
+	private boolean outputFull;
+	/** Value of the filled can or fuel given to the jetpack, -1 before the filling ends. */
+	private int filledWith = -1;
+
+	private final CannerRule.FuelWork fuelWork = new CannerRule.FuelWork() {
+		@Override
+		public boolean canWork() {
+			return !fuels.isEmpty() && fuels.peek().value(canner.fuelGathered()) > 0 && !outputFull;
+		}
+
+		@Override
+		public boolean feed() {
+			return work.feed();
+		}
+
+		@Override
+		public int take(int gathered) {
+			return fuels.pop().value(gathered);
+		}
+
+		@Override
+		public void fill(int gathered) {
+			filledWith = gathered;
+			outputFull = true;
+		}
+	};
+
+	private void fuelTick() {
+		active = canner.fuelTick(active, fuelWork);
+	}
+
+	/** Ticks until the filling ends, at most 10 000. */
+	private int fillTicks() {
+		int ticks = 0;
+		while (filledWith < 0 && ticks < 10_000) {
+			fuelTick();
+			ticks++;
+		}
+		return ticks;
+	}
+
+	@Test
+	void fuelValues() {
+		assertEquals(2548, CannerRule.Fuel.COALFUEL_CELL.value(0));
+		assertEquals(868, CannerRule.Fuel.BIOFUEL_CELL.value(5000));
+		assertEquals(0, CannerRule.Fuel.REDSTONE.value(0));
+		assertEquals(509, CannerRule.Fuel.REDSTONE.value(2548));
+		assertEquals(917, CannerRule.Fuel.GLOWSTONE_DUST.value(3057));
+		assertEquals(1589, CannerRule.Fuel.GUNPOWDER.value(3974));
+		assertEquals(CannerRule.FUEL_TICKS, CannerRule.ticks(CannerRule.Mode.FUEL, 0));
+		assertEquals(150, CannerRule.ticks(CannerRule.Mode.FOOD, 3));
+		assertEquals(0, CannerRule.ticks(CannerRule.Mode.NONE, 3));
+	}
+
+	@Test
+	void sixCoalfuelCellsFillACanOnTick601() {
+		fuels.addAll(List.of(CannerRule.Fuel.COALFUEL_CELL, CannerRule.Fuel.COALFUEL_CELL, CannerRule.Fuel.COALFUEL_CELL,
+				CannerRule.Fuel.COALFUEL_CELL, CannerRule.Fuel.COALFUEL_CELL, CannerRule.Fuel.COALFUEL_CELL));
+		canner.buffer().setEnergy(CannerRule.STORAGE);
+
+		assertEquals(601, fillTicks());
+		assertEquals(15288, filledWith);
+		assertTrue(fuels.isEmpty());
+		assertEquals(0, canner.buffer().energy());
+		assertEquals(0, canner.progress());
+		assertEquals(0, canner.fuelGathered());
+		assertFalse(active);
+	}
+
+	@Test
+	void boostersAddAShareOfWhatIsGathered() {
+		fuels.addAll(List.of(CannerRule.Fuel.COALFUEL_CELL, CannerRule.Fuel.REDSTONE, CannerRule.Fuel.GLOWSTONE_DUST,
+				CannerRule.Fuel.GUNPOWDER, CannerRule.Fuel.GUNPOWDER, CannerRule.Fuel.GUNPOWDER));
+		canner.buffer().setEnergy(CannerRule.STORAGE);
+		for (int i = 0; i < 150; i++) {
+			fuelTick();
+		}
+		// The coalfuel cell on tick 101; the redstone waits for tick 201.
+		assertEquals(2548, canner.fuelGathered());
+
+		assertEquals(601, 150 + fillTicks());
+		assertEquals(10903, filledWith);
+	}
+
+	@Test
+	void aBoosterAloneDoesNotStart() {
+		fuels.add(CannerRule.Fuel.REDSTONE);
+		canner.buffer().setEnergy(CannerRule.STORAGE);
+		for (int i = 0; i < 10; i++) {
+			fuelTick();
+		}
+		assertEquals(0, canner.progress());
+		assertEquals(CannerRule.STORAGE, canner.buffer().energy());
+		assertFalse(active);
+	}
+
+	@Test
+	void runningOutOfFuelKeepsProgressAndFuel() {
+		fuels.addAll(List.of(CannerRule.Fuel.COALFUEL_CELL, CannerRule.Fuel.BIOFUEL_CELL));
+		canner.buffer().setEnergy(CannerRule.STORAGE);
+		for (int i = 0; i < 300; i++) {
+			fuelTick();
+		}
+		// The tick that takes the second cell still works once.
+		assertEquals(201, canner.progress());
+		assertEquals(3416, canner.fuelGathered());
+		assertEquals(CannerRule.STORAGE - 201, canner.buffer().energy());
+		assertFalse(active);
+
+		fuels.addAll(List.of(CannerRule.Fuel.BIOFUEL_CELL, CannerRule.Fuel.BIOFUEL_CELL, CannerRule.Fuel.BIOFUEL_CELL,
+				CannerRule.Fuel.BIOFUEL_CELL));
+		assertEquals(700, 300 + fillTicks());
+		assertEquals(6888, filledWith);
+	}
+
+	@Test
+	void aFullOutputPausesTheFilling() {
+		fuels.add(CannerRule.Fuel.COALFUEL_CELL);
+		outputFull = true;
+		canner.setProgress(100);
+		canner.setFuelGathered(500);
+		canner.buffer().setEnergy(CannerRule.STORAGE);
+		fuelTick();
+		assertEquals(100, canner.progress());
+		assertEquals(500, canner.fuelGathered());
+		assertEquals(1, fuels.size());
+	}
+
+	@Test
+	void foodModeWithoutWorkClearsTheFuelGathered() {
+		canner.setProgress(250);
+		canner.setFuelGathered(3000);
+		tick();
+		assertEquals(0, canner.progress());
+		assertEquals(0, canner.fuelGathered());
+	}
+
+	/** 1.95b's quirk: energy gone on a step keeps the progress there, and each tick takes one more item. */
+	@Test
+	void energyGoneOnAStepTakesAnItemEachTick() {
+		fuels.add(CannerRule.Fuel.COALFUEL_CELL);
+		for (int i = 0; i < 5; i++) {
+			fuels.add(CannerRule.Fuel.BIOFUEL_CELL);
+		}
+		canner.buffer().setEnergy(200);
+		for (int i = 0; i < 200; i++) {
+			fuelTick();
+		}
+		assertEquals(200, canner.progress());
+		assertEquals(2548, canner.fuelGathered());
+		assertEquals(5, fuels.size());
+
+		fuelTick();
+		assertEquals(3416, canner.fuelGathered());
+		assertEquals(4, fuels.size());
+		assertFalse(active);
+		fuelTick();
+		assertEquals(4284, canner.fuelGathered());
+		for (int i = 0; i < 10; i++) {
+			fuelTick();
+		}
+		assertEquals(200, canner.progress());
+		assertEquals(6888, canner.fuelGathered());
+		assertTrue(fuels.isEmpty());
+		assertEquals(-1, filledWith);
 	}
 }

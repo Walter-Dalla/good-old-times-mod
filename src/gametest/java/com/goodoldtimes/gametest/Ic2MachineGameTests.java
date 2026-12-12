@@ -10,7 +10,9 @@ import com.goodoldtimes.ic2.ElectricMachineMenu;
 import com.goodoldtimes.ic2.ElectrolyzerBlockEntity;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
+import com.goodoldtimes.ic2.FilledFuelCanItem;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Machines;
@@ -18,12 +20,14 @@ import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.InductionFurnaceBlockEntity;
 import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
+import com.goodoldtimes.ic2.JetpackItem;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.MassFabricatorBlockEntity;
 import com.goodoldtimes.ic2.SingleUseBatteryItem;
 import com.goodoldtimes.ic2.SpecialMachineMenu;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.item.JetpackRule;
 import com.goodoldtimes.ic2.machine.CannerRule;
 import com.goodoldtimes.ic2.machine.ElectrolyzerRule;
 import com.goodoldtimes.ic2.machine.InductionRule;
@@ -619,6 +623,86 @@ public class Ic2MachineGameTests {
 			helper.assertBlockProperty(A, MachineBlock.ACTIVE, false);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Six coalfuel cells and an empty fuel can, full energy: one cell every 100 ticks, and on tick
+	 * 601 the can is a filled fuel can of 6 × 2548; the other empty can stays. The fuel slot takes
+	 * the cells and the boosters, the can slot the fuel can.
+	 */
+	@GameTest(maxTicks = 640)
+	public void cannerFillsAFuelCanFromCoalfuelCells(GameTestHelper helper) {
+		check(helper, CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.FOOD_SLOT, new ItemStack(Ic2Materials.BIOFUEL_CELL))
+				&& CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.FOOD_SLOT, new ItemStack(Items.GUNPOWDER))
+				&& !CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.FOOD_SLOT, new ItemStack(Items.COBBLESTONE)),
+				"fuel slot: biofuel cell, gunpowder / cobblestone");
+		check(helper, CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.CAN_SLOT, new ItemStack(Ic2Armor.FUEL_CAN))
+				&& !CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.LOWER_SLOT, new ItemStack(Ic2Armor.FUEL_CAN)),
+				"the fuel can goes to the can slot only");
+		CanningMachineBlockEntity canner = canningMachine(helper, A, new ItemStack(Ic2Materials.COALFUEL_CELL, 6), 0);
+		canner.setItem(CanningMachineBlockEntity.CAN_SLOT, new ItemStack(Ic2Armor.FUEL_CAN, 2));
+		int done = CannerRule.FUEL_TICKS + 1;
+		helper.startSequence()
+				.thenExecuteAfter(CannerRule.FUEL_STEP_TICKS + 5, () -> {
+					check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).getCount() == 5,
+							"cells after one step " + canner.getItem(CanningMachineBlockEntity.FOOD_SLOT));
+					check(helper, canner.rule().fuelGathered() == CannerRule.COALFUEL_VALUE, "gathered " + canner.rule().fuelGathered());
+					helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+				})
+				.thenExecuteAfter(done - CannerRule.FUEL_STEP_TICKS - 10, () -> check(helper,
+						canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).isEmpty(), "filled before tick " + done))
+				.thenExecuteAfter(10, () -> {
+					ItemStack output = canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, output.is(Ic2Armor.FILLED_FUEL_CAN) && FilledFuelCanItem.value(output) == 6 * CannerRule.COALFUEL_VALUE,
+							"output " + output + " of " + FilledFuelCanItem.value(output));
+					ItemStack cans = canner.getItem(CanningMachineBlockEntity.CAN_SLOT);
+					check(helper, cans.is(Ic2Armor.FUEL_CAN) && cans.getCount() == 1, "cans left " + cans);
+					check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).isEmpty(), "cells left");
+					check(helper, canner.rule().fuelGathered() == 0 && canner.rule().progress() == 0,
+							"gathered " + canner.rule().fuelGathered() + ", progress " + canner.rule().progress());
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A fuel jetpack with 1000 and six biofuel cells: on tick 601 the jetpack is in the output with
+	 * 1000 + 6 × 868. A second machine, preset one tick short of the end with 17000 gathered, caps
+	 * its jetpack at 18000. Shift-click puts a jetpack in the can slot; the electric jetpack is
+	 * refused there.
+	 */
+	@GameTest(maxTicks = 640)
+	public void cannerRefuelsAJetpack(GameTestHelper helper) {
+		check(helper, !CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.CAN_SLOT, new ItemStack(Ic2Armor.ELECTRIC_JETPACK)),
+				"the electric jetpack goes into the can slot");
+		CanningMachineBlockEntity canner = canningMachine(helper, A, new ItemStack(Ic2Materials.BIOFUEL_CELL, 6), 0);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SpecialMachineMenu menu = SpecialMachineMenu.server(SpecialMachineMenu.Kind.CANNING_MACHINE, 1, player.getInventory(), canner);
+		player.getInventory().setItem(9, JetpackItem.withFuel(Ic2Armor.JETPACK, 1000));
+		menu.quickMoveStack(player, SpecialMachineMenu.Kind.CANNING_MACHINE.places().size());
+		check(helper, canner.getItem(CanningMachineBlockEntity.CAN_SLOT).is(Ic2Armor.JETPACK), "the jetpack is not in the can slot");
+
+		CanningMachineBlockEntity full = canningMachine(helper, C, new ItemStack(Ic2Materials.COALFUEL_CELL), 0);
+		full.setItem(CanningMachineBlockEntity.CAN_SLOT, JetpackItem.withFuel(Ic2Armor.JETPACK, 1000));
+		full.rule().setProgress(CannerRule.FUEL_TICKS);
+		full.rule().setFuelGathered(17000);
+		int done = CannerRule.FUEL_TICKS + 1;
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					ItemStack capped = full.getItem(CanningMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, capped.is(Ic2Armor.JETPACK) && JetpackItem.fuel(capped) == JetpackRule.FUEL_CAPACITY,
+							"capped jetpack " + capped + " with " + JetpackItem.fuel(capped));
+					check(helper, full.getItem(CanningMachineBlockEntity.CAN_SLOT).isEmpty(), "the jetpack stayed in the can slot");
+				})
+				.thenExecuteAfter(done - 15, () -> check(helper, canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).isEmpty(),
+						"refuelled before tick " + done))
+				.thenExecuteAfter(10, () -> {
+					ItemStack output = canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, output.is(Ic2Armor.JETPACK) && JetpackItem.fuel(output) == 1000 + 6 * CannerRule.BIOFUEL_VALUE,
+							"output " + output + " with " + JetpackItem.fuel(output));
+					check(helper, canner.getItem(CanningMachineBlockEntity.CAN_SLOT).isEmpty(), "the jetpack stayed in the can slot");
+					check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).isEmpty(), "cells left");
+				})
+				.thenSucceed();
 	}
 
 	/**

@@ -173,4 +173,4 @@ Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: et
 
 - **Receita do capacete quântico.** Pede vidro reforçado, que ainda não existe: fica para `ic2-devices`. O capacete existe e é dado pelo modo criativo.
 - **Mochila CF** (`ItemArmorCFPack.java`): fica para `ic2-devices`.
-- **As três conquistas** dos itens elétricos (fazer o peitoral quântico, passar fome com o capacete quântico sem carga, matar o dragão com o laser de mineração): ficam para `ic2-devices`.
+- **As quatro conquistas** dos itens elétricos (fazer o peitoral quântico, passar fome com o capacete quântico sem carga, matar o dragão com o laser de mineração, matar um creeper com a motosserra): ficam para `ic2-devices`.

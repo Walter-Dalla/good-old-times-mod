@@ -274,7 +274,7 @@ As formas das receitas que ainda não têm arquivo:
 | O quê | Execução |
 |---|---|
 | A explosão própria do IC2 no modo explosivo do laser (força 5, chance de queda 0,85) | ic2-devices |
-| Conquistas (creeper morto pela motosserra, dragão morto pelo laser) | nenhuma: o mod não tem conquistas |
+| Conquistas (creeper morto pela motosserra, dragão morto pelo laser), com as do traje quântico em `industrialcraft-2-armaduras.md` | ic2-devices |
 | Registro no log do servidor de quem tirou um bloco com a chave inglesa | nenhuma |
 | Chave inglesa tirando a planta do terraformador | a execução do terraformador |
 | Varredura por camadas do minerador (usa a carga dos scanners) | a execução do minerador |
