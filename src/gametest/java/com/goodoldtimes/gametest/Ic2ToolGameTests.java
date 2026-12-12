@@ -3,25 +3,33 @@ package com.goodoldtimes.gametest;
 import java.lang.reflect.Field;
 
 import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.RubberWoodBlock;
+import com.goodoldtimes.ic2.RubberWoodBlock.Resin;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the IndustrialCraft 2 tools. */
 public class Ic2ToolGameTests {
@@ -149,6 +157,83 @@ public class Ic2ToolGameTests {
 		helper.assertItemEntityPresent(Items.OAK_LEAVES, BLOCK, 2.0);
 		check(helper, Ic2Electric.charge(chainsaw) == 10000 - 150, "charge after the leaves " + Ic2Electric.charge(chainsaw));
 		helper.succeed();
+	}
+
+	/**
+	 * The electric hoe tills dirt for 50 EU and digs it at 16. On a grass block under stone it
+	 * still pays the 50 and the grass stays; empty, it leaves dirt as it is.
+	 */
+	@GameTest
+	public void electricHoeTillsForFifty(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack hoe = held(player, Ic2Electric.charged(Ic2Tools.ELECTRIC_HOE));
+		check(helper, hoe.getDestroySpeed(Blocks.DIRT.defaultBlockState()) == 16.0F, "dirt speed " + hoe.getDestroySpeed(Blocks.DIRT.defaultBlockState()));
+		helper.setBlock(BLOCK, Blocks.DIRT);
+		useOn(helper, player, hoe, BLOCK, Direction.UP);
+		check(helper, helper.getBlockState(BLOCK).is(Blocks.FARMLAND), "dirt became " + helper.getBlockState(BLOCK));
+		check(helper, Ic2Electric.charge(hoe) == 9950, "charge after tilling " + Ic2Electric.charge(hoe));
+
+		helper.setBlock(BLOCK, Blocks.GRASS_BLOCK);
+		helper.setBlock(BLOCK.above(), Blocks.STONE);
+		useOn(helper, player, hoe, BLOCK, Direction.NORTH);
+		check(helper, helper.getBlockState(BLOCK).is(Blocks.GRASS_BLOCK), "covered grass became " + helper.getBlockState(BLOCK));
+		check(helper, Ic2Electric.charge(hoe) == 9900, "covered grass cost " + (9950 - Ic2Electric.charge(hoe)));
+
+		ItemStack empty = held(player, new ItemStack(Ic2Tools.ELECTRIC_HOE));
+		helper.setBlock(BLOCK, Blocks.DIRT);
+		useOn(helper, player, empty, BLOCK, Direction.UP);
+		check(helper, helper.getBlockState(BLOCK).is(Blocks.DIRT), "an empty hoe tilled: " + helper.getBlockState(BLOCK));
+		helper.succeed();
+	}
+
+	/** On the wet hole of a rubber wood the electric treetap pays 50 EU and drains it as the plain treetap does. */
+	@GameTest
+	public void electricTreetapExtractsForFifty(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack treetap = held(player, Ic2Electric.charged(Ic2Tools.ELECTRIC_TREETAP));
+		helper.setBlock(BLOCK, wetHole());
+		useOn(helper, player, treetap, BLOCK, Direction.NORTH);
+		check(helper, helper.getBlockState(BLOCK).getValue(RubberWoodBlock.RESIN) == Resin.DRY, "the hole is " + helper.getBlockState(BLOCK));
+		int resin = resin(helper);
+		check(helper, resin >= 1 && resin <= 3, "resin popped out: " + resin);
+		check(helper, Ic2Electric.charge(treetap) == 9950, "charge after tapping " + Ic2Electric.charge(treetap));
+
+		helper.setBlock(BLOCK.east(2), Blocks.OAK_LOG);
+		useOn(helper, player, treetap, BLOCK.east(2), Direction.NORTH);
+		check(helper, Ic2Electric.charge(treetap) == 9950, "an oak log cost " + (9950 - Ic2Electric.charge(treetap)));
+		helper.succeed();
+	}
+
+	/** With 49 EU the electric treetap leaves the wet hole wet and gets nothing. */
+	@GameTest
+	public void electricTreetapDoesNothingWithoutCharge(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack treetap = held(player, new ItemStack(Ic2Tools.ELECTRIC_TREETAP));
+		Ic2Electric.charge(treetap, 49, 1, true, false);
+		helper.setBlock(BLOCK, wetHole());
+		useOn(helper, player, treetap, BLOCK, Direction.NORTH);
+		check(helper, helper.getBlockState(BLOCK).getValue(RubberWoodBlock.RESIN) == Resin.WET, "the hole is " + helper.getBlockState(BLOCK));
+		check(helper, resin(helper) == 0, "resin popped out: " + resin(helper));
+		check(helper, Ic2Electric.charge(treetap) == 49, "charge " + Ic2Electric.charge(treetap));
+		helper.succeed();
+	}
+
+	private static BlockState wetHole() {
+		return Ic2Resources.RUBBER_WOOD.defaultBlockState().setValue(RubberWoodBlock.RESIN, Resin.WET).setValue(RubberWoodBlock.FACING, Direction.NORTH);
+	}
+
+	/** Sticky resin lying around {@link #BLOCK}. */
+	private static int resin(GameTestHelper helper) {
+		return helper.getEntities(EntityTypes.ITEM, BLOCK, 2.0).stream().map(ItemEntity::getItem)
+				.filter(stack -> stack.is(Ic2Resources.STICKY_RESIN)).mapToInt(ItemStack::getCount).sum();
+	}
+
+	/** {@code player} uses {@code stack} on face {@code face} of {@code pos}. */
+	private static void useOn(GameTestHelper helper, Player player, ItemStack stack, BlockPos pos, Direction face) {
+		BlockPos absolute = helper.absolutePos(pos);
+		Vec3 hit = Vec3.atCenterOf(absolute).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+		stack.getItem().useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, stack,
+				new BlockHitResult(hit, face, absolute, false)));
 	}
 
 	/** Swings at full attack strength, as after the cooldown. */

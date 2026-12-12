@@ -50,10 +50,12 @@ Regras comuns (todas as ferramentas desta seção):
 
 - **Blocos rápidos:** terra, bloco de grama e micélio.
 - **Arar.** Clique direito num bloco que o jogador pode mudar: gasta 50 EU **antes** de olhar o bloco (o original gastava mesmo quando o bloco não virava terra arada); sem os 50 EU, nada acontece. Terra vira terra arada; bloco de grama também, se o clique não foi na face de baixo e não há nada em cima.
+- A enxada elétrica não tem tipo de ferramenta: nada de que se precise ferramenta cai por ela. Arar não faz som.
 
 ### Torneira elétrica
 
 - Clique direito em tronco de seringueira: gasta 50 EU e faz exatamente o que a torneira comum faz no mesmo lugar (`industrialcraft-2-recursos.md` § Torneira). Em outro bloco, ou sem os 50 EU, nada acontece.
+- Quebrar um bloco com ela não gasta nada: no 1.95b só a furadeira, a motosserra e a enxada pagavam o bloco quebrado. Ela não tem tipo de ferramenta, então cava como a mão.
 
 ## Sabre nano
 

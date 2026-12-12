@@ -170,5 +170,7 @@
 	"item.good-old-times.single_use_battery": "Bateria de Uso Único",
 	"item.good-old-times.mining_drill": "Furadeira",
 	"item.good-old-times.diamond_drill": "Furadeira de Diamante",
-	"item.good-old-times.chainsaw": "Motosserra"
+	"item.good-old-times.chainsaw": "Motosserra",
+	"item.good-old-times.electric_hoe": "Enxada Elétrica",
+	"item.good-old-times.electric_treetap": "Torneira de Seiva Elétrica"
 }

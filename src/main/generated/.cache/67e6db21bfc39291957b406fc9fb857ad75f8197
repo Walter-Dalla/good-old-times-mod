@@ -1,7 +1,11 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IC2 tool models
 e825374cc92da25205d037fb8a5c4bcd9808fc7f assets/good-old-times/items/chainsaw.json
 21b06c40cc981f0910d50a97452616c8f5ec0fa6 assets/good-old-times/items/diamond_drill.json
+aa16fc8e98894835f5a496a6022e33e444f1057a assets/good-old-times/items/electric_hoe.json
+204da7f48c69691d759279dd73aae87ed6fab36e assets/good-old-times/items/electric_treetap.json
 9c90c3a88786b5fd95ac94790e2df025affcf9a7 assets/good-old-times/items/mining_drill.json
 b9934b2770c321348de0673cb19965ac70f37a88 assets/good-old-times/models/item/chainsaw.json
 66c72f70296290873001c21d5f24f35cf09f70ed assets/good-old-times/models/item/diamond_drill.json
+9c98c560c36c2ff91668d0e48131450355a26e51 assets/good-old-times/models/item/electric_hoe.json
+b36e3f02833fd193ee7698d1922657067fe80c31 assets/good-old-times/models/item/electric_treetap.json
 6578aefe0429667277c524fadde3de9a91e1f4f0 assets/good-old-times/models/item/mining_drill.json

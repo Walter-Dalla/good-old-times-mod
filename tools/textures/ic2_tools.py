@@ -67,8 +67,34 @@ def chainsaw():
     return c
 
 
+def electric_hoe():
+    """A grip, a yellow casing and a steel blade bent down at the upper end."""
+    c = Canvas()
+    _band(c, 2, 13, 6, 9, 1.0, GRIP, 65)
+    _band(c, 6, 9, 10, 5, 1.6, CASING, 65)
+    c.set(8, 7, RED)
+    _band(c, 10, 5, 12, 3, 0.8, STEEL, 66)
+    _band(c, 9, 2, 13, 2, 0.9, STEEL, 66)
+    _band(c, 9, 2, 9, 4, 0.7, STEEL, 66)
+    c.outline(DARK)
+    return c
+
+
+def electric_treetap():
+    """The treetap's spout on a yellow casing with a red light."""
+    c = Canvas()
+    _band(c, 3, 12, 9, 6, 2.0, CASING, 67)
+    c.set(5, 10, RED)
+    _band(c, 9, 6, 13, 2, 0.8, STEEL, 68)
+    _band(c, 2, 13, 3, 12, 1.0, GRIP, 67)
+    c.outline(DARK)
+    return c
+
+
 TEXTURES = {
     "item/mining_drill.png": mining_drill,
     "item/diamond_drill.png": diamond_drill,
     "item/chainsaw.png": chainsaw,
+    "item/electric_hoe.png": electric_hoe,
+    "item/electric_treetap.png": electric_treetap,
 }
