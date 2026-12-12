@@ -3,6 +3,7 @@ package com.goodoldtimes.client.buildcraft;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
+import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.EngineMenu;
 
@@ -19,7 +20,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.material.Fluid;
 
-/** Client registration of BuildCraft: the models of the oil and the fuel, the engines' renderer and screens. */
+/**
+ * Client registration of BuildCraft: the models of the oil and the fuel, the engines' renderer and
+ * screens, and the renderers of what travels inside the pipes.
+ */
 public final class BuildCraftClient {
 	private BuildCraftClient() {
 	}
@@ -31,9 +35,10 @@ public final class BuildCraftClient {
 		// The fuel is never in the world, but the combustion engine's gauge draws its sprite.
 		fluid(BuildCraftFluids.FUEL, "fuel");
 		// The vanilla helper takes a WritableRegistry; the client registry is declared as Registry.
-		BlockEntityRenderers.register(
-				(WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
-				BuildCraftEnergy.BLOCK_ENTITY, EngineRenderer::new);
+		WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers =
+				(WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER;
+		BlockEntityRenderers.register(renderers, BuildCraftEnergy.BLOCK_ENTITY, EngineRenderer::new);
+		BlockEntityRenderers.register(renderers, BuildCraftTransport.ITEM_PIPE, ItemPipeRenderer::new);
 		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens =
 				(WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
 		for (EngineKind kind : EngineKind.values()) {
