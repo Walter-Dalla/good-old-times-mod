@@ -1,5 +1,7 @@
 package com.goodoldtimes.gametest;
 
+import java.lang.reflect.Field;
+
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2Tools;
 
@@ -9,8 +11,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -81,6 +88,79 @@ public class Ic2ToolGameTests {
 		check(helper, iron.getDestroySpeed(obsidian) == 8.0F, "mining drill speed " + iron.getDestroySpeed(obsidian));
 		check(helper, !iron.isCorrectToolForDrops(obsidian), "the mining drill harvests obsidian");
 		helper.succeed();
+	}
+
+	/** A charged chainsaw at full attack strength hits a villager (20 health, no armour) for 10 and pays 100 EU. */
+	@GameTest
+	public void chainsawHitsForTenWhileCharged(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack chainsaw = held(player, Ic2Electric.charged(Ic2Tools.CHAINSAW));
+		Villager target = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, BLOCK);
+		attack(helper, player, target);
+		check(helper, target.getHealth() == target.getMaxHealth() - 10.0F, "health after the hit " + target.getHealth());
+		check(helper, Ic2Electric.charge(chainsaw) == 10000 - 100, "charge after the hit " + Ic2Electric.charge(chainsaw));
+		helper.succeed();
+	}
+
+	/** With 99 EU, less than two operations, the chainsaw hits for 1; the first operation is still paid. */
+	@GameTest
+	public void chainsawHitsForOneWhenEmpty(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack chainsaw = held(player, new ItemStack(Ic2Tools.CHAINSAW));
+		Ic2Electric.charge(chainsaw, 99, 1, true, false);
+		Villager target = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, BLOCK);
+		attack(helper, player, target);
+		check(helper, target.getHealth() == target.getMaxHealth() - 1.0F, "health after the hit " + target.getHealth());
+		check(helper, Ic2Electric.charge(chainsaw) == 49, "charge after the hit " + Ic2Electric.charge(chainsaw));
+		helper.succeed();
+	}
+
+	/**
+	 * Right-clicked with a charged chainsaw, a sheep is sheared, drops wool and costs 100 EU; once
+	 * sheared it costs 100 EU again for nothing. An empty chainsaw shears nothing.
+	 */
+	@GameTest
+	public void chainsawShearsASheep(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack chainsaw = held(player, Ic2Electric.charged(Ic2Tools.CHAINSAW));
+		Sheep sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, BLOCK);
+		Ic2Tools.CHAINSAW.interactLivingEntity(chainsaw, player, sheep, InteractionHand.MAIN_HAND);
+		check(helper, sheep.isSheared(), "the sheep was not sheared");
+		check(helper, Ic2Electric.charge(chainsaw) == 9900, "charge after shearing " + Ic2Electric.charge(chainsaw));
+		check(helper, !helper.getEntities(EntityTypes.ITEM, BLOCK, 3.0).isEmpty(), "no wool dropped");
+		Ic2Tools.CHAINSAW.interactLivingEntity(chainsaw, player, sheep, InteractionHand.MAIN_HAND);
+		check(helper, Ic2Electric.charge(chainsaw) == 9800, "a sheared sheep cost " + (9900 - Ic2Electric.charge(chainsaw)));
+
+		ItemStack empty = held(player, new ItemStack(Ic2Tools.CHAINSAW));
+		Sheep other = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, BLOCK.east(2));
+		Ic2Tools.CHAINSAW.interactLivingEntity(empty, player, other, InteractionHand.MAIN_HAND);
+		check(helper, !other.isSheared(), "an empty chainsaw sheared a sheep");
+		helper.succeed();
+	}
+
+	/** Oak leaves cut by a charged chainsaw drop themselves, for two operations plus the block's one. */
+	@GameTest
+	public void chainsawCutsLeavesLikeShears(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack chainsaw = held(player, Ic2Electric.charged(Ic2Tools.CHAINSAW));
+		check(helper, chainsaw.getDestroySpeed(Blocks.OAK_LEAVES.defaultBlockState()) == 12.0F, "leaves speed");
+		check(helper, chainsaw.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState()) == 12.0F, "log speed");
+		breakWith(helper, player, chainsaw, Blocks.OAK_LEAVES);
+		helper.assertItemEntityPresent(Items.OAK_LEAVES, BLOCK, 2.0);
+		check(helper, Ic2Electric.charge(chainsaw) == 10000 - 150, "charge after the leaves " + Ic2Electric.charge(chainsaw));
+		helper.succeed();
+	}
+
+	/** Swings at full attack strength, as after the cooldown. */
+	private static void attack(GameTestHelper helper, Player player, LivingEntity target) {
+		try {
+			Field ticker = LivingEntity.class.getDeclaredField("attackStrengthTicker");
+			ticker.setAccessible(true);
+			ticker.setInt(player, 100);
+		} catch (ReflectiveOperationException e) {
+			throw helper.assertionException(Component.literal("attack strength: " + e));
+		}
+		player.attack(target);
 	}
 
 	private static ItemStack held(Player player, ItemStack stack) {

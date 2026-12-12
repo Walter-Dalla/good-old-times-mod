@@ -24,6 +24,8 @@ public final class Ic2Tools {
 	public static final ElectricSpec TOOL_SPEC = new ElectricSpec(10000, 100, 1, false);
 	/** Attack speed of the game's pickaxe, the drills' type. */
 	public static final float PICKAXE_ATTACK_SPEED = -2.8F;
+	/** Attack speed of the game's axe, the chainsaw's type. */
+	public static final float AXE_ATTACK_SPEED = -3.1F;
 
 	/**
 	 * The blocks of the drills' list beyond the game's {@code mineable/pickaxe}, which holds every
@@ -41,6 +43,13 @@ public final class Ic2Tools {
 			properties -> new ElectricToolItem(properties, TOOL_SPEC, 80, 16.0F,
 					new ElectricToolItem.Mining(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.INCORRECT_FOR_DIAMOND_TOOL, List.of(), DRILL_EXTRA)),
 			electricTool(3, PICKAXE_ATTACK_SPEED));
+
+	/** Fast on {@code mineable/axe} (every wooden block), leaves and cobweb; harvests as an iron axe. */
+	public static final ChainsawItem CHAINSAW = CoreItems.register("chainsaw",
+			properties -> new ChainsawItem(properties, TOOL_SPEC, 50, 12.0F,
+					new ElectricToolItem.Mining(BlockTags.MINEABLE_WITH_AXE, BlockTags.INCORRECT_FOR_IRON_TOOL, List.of(BlockTags.LEAVES),
+							Set.of(Blocks.COBWEB))),
+			electricTool(1, AXE_ATTACK_SPEED));
 
 	private Ic2Tools() {
 	}
@@ -60,10 +69,10 @@ public final class Ic2Tools {
 
 	/** Every item this class registers, in creative-tab order. */
 	public static List<Item> items() {
-		return List.of(MINING_DRILL, DIAMOND_DRILL);
+		return List.of(MINING_DRILL, DIAMOND_DRILL, CHAINSAW);
 	}
 
 	public static void register() {
-		Ic2Electric.addToCreativeTab(MINING_DRILL, DIAMOND_DRILL);
+		Ic2Electric.addToCreativeTab(MINING_DRILL, DIAMOND_DRILL, CHAINSAW);
 	}
 }

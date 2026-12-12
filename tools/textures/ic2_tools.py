@@ -53,7 +53,22 @@ def diamond_drill():
     return _drill((60, 200, 190), (200, 255, 250), 62)
 
 
+def chainsaw():
+    """A grip, a red motor body and a long toothed blade toward the upper right."""
+    c = Canvas()
+    _band(c, 2, 13, 4, 11, 1.0, GRIP, 63)
+    _band(c, 4, 11, 7, 8, 2.0, (200, 50, 36), 63)
+    _band(c, 7, 8, 13, 2, 1.3, STEEL, 64)
+    # teeth along the lower right edge of the blade
+    for i in range(0, 6, 2):
+        c.set(10 + i // 2 * 2, 7 - i // 2 * 2, (226, 230, 236))
+    c.set(5, 9, (250, 200, 60))
+    c.outline(DARK)
+    return c
+
+
 TEXTURES = {
     "item/mining_drill.png": mining_drill,
     "item/diamond_drill.png": diamond_drill,
+    "item/chainsaw.png": chainsaw,
 }

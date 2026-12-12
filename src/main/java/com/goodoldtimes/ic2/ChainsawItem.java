@@ -1,0 +1,104 @@
+package com.goodoldtimes.ic2;
+
+import java.util.Set;
+
+import org.jspecify.annotations.Nullable;
+
+import com.goodoldtimes.ic2.item.ElectricSpec;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Shearable;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * The chainsaw ({@code docs/modpack/industrialcraft-2-ferramentas.md} § Motosserra). A hit the
+ * charge can pay two operations for hits for {@link #CHARGED_DAMAGE}, any other for 1, under the
+ * game's attack cooldown. Two operations also shear: a shearable animal on right-click, and a
+ * block the game's shears cut, which then drops itself besides its own drops.
+ */
+public class ChainsawItem extends ElectricToolItem {
+	/** What a paid hit deals in all, at full attack strength. */
+	public static final float CHARGED_DAMAGE = 10.0F;
+	/** The blocks that drop themselves when the chainsaw cuts them with two operations paid, besides {@code minecraft:leaves}. */
+	private static final Set<Block> SHEARABLE = Set.of(Blocks.COBWEB, Blocks.VINE, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.DEAD_BUSH);
+	/** Ticks before a player can pick up a sheared block. */
+	private static final int PICK_UP_DELAY = 10;
+
+	public ChainsawItem(Properties properties, ElectricSpec spec, int operationCost, float speed, Mining mining) {
+		super(properties, spec, operationCost, speed, mining);
+	}
+
+	/**
+	 * Raises the hit, already scaled by the attack strength from the chainsaw's 1, to
+	 * {@link #CHARGED_DAMAGE} in the same proportion when the charge pays two operations. The
+	 * charge is spent once the hit lands, in {@link #hurtEnemy}.
+	 */
+	@Override
+	public float getAttackDamageBonus(Entity target, float damage, DamageSource source) {
+		ItemStack weapon = source.getWeaponItem();
+		if (weapon == null || !weapon.is(this) || !Ic2Electric.canUse(weapon, 2 * operationCost())) {
+			return 0.0F;
+		}
+		return damage * (CHARGED_DAMAGE - 1.0F);
+	}
+
+	/** Two operations, one after the other: the second is not tried when the first fails. */
+	@Override
+	public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+		payTwice(stack, attacker instanceof Player player ? player : null);
+	}
+
+	/**
+	 * A shearable animal: two operations are spent first and, once paid, it is sheared if it can
+	 * be; a sheared sheep costs them all the same.
+	 */
+	@Override
+	public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+		if (!(target instanceof Shearable shearable)) {
+			return InteractionResult.PASS;
+		}
+		if (!(player.level() instanceof ServerLevel level)) {
+			return Ic2Electric.canUse(stack, 2 * operationCost()) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+		}
+		if (!payTwice(stack, player)) {
+			return InteractionResult.PASS;
+		}
+		if (shearable.readyForShearing()) {
+			shearable.shear(level, SoundSource.PLAYERS, stack);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/** A block the game's shears cut drops itself when two operations are paid; then the block's operation. */
+	@Override
+	public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
+		if (level instanceof ServerLevel server && isShearable(state) && payTwice(stack, null)) {
+			ItemEntity drop = new ItemEntity(server, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, new ItemStack(state.getBlock()));
+			drop.setPickUpDelay(PICK_UP_DELAY);
+			server.addFreshEntity(drop);
+		}
+		return super.mineBlock(stack, level, state, pos, miner);
+	}
+
+	private static boolean isShearable(BlockState state) {
+		return state.is(BlockTags.LEAVES) || SHEARABLE.contains(state.getBlock());
+	}
+
+	private boolean payTwice(ItemStack stack, @Nullable Player player) {
+		return Ic2Electric.use(stack, operationCost(), player) && Ic2Electric.use(stack, operationCost(), player);
+	}
+}
