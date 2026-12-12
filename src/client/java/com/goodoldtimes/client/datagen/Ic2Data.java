@@ -71,6 +71,10 @@ final class Ic2Data {
 		Ic2MachinesData.addProviders(pack);
 		Ic2GeneratorsData.addProviders(pack);
 		Ic2CraftingData.addProviders(pack);
+		Ic2ItemsData.addProviders(pack);
+		Ic2ToolsData.addProviders(pack);
+		Ic2ArmorData.addProviders(pack);
+		Ic2LaserData.addProviders(pack);
 	}
 
 	/**

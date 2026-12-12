@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "D": "#c:gems/diamond",
+    "R": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "RRR",
+    "RDR",
+    "RRR"
+  ],
+  "result": {
+    "id": "good-old-times:energy_crystal"
+  }
+}

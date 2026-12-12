@@ -163,5 +163,9 @@
 	"block.good-old-times.steam_engine": "Motor a Vapor",
 	"block.good-old-times.combustion_engine": "Motor a Combustão",
 	"container.good-old-times.steam_engine": "Motor a Vapor",
-	"container.good-old-times.combustion_engine": "Motor a Combustão"
+	"container.good-old-times.combustion_engine": "Motor a Combustão",
+	"item.good-old-times.re_battery": "Bateria RE",
+	"item.good-old-times.energy_crystal": "Cristal de Energia",
+	"item.good-old-times.lapotron_crystal": "Cristal Lapotron",
+	"item.good-old-times.single_use_battery": "Bateria de Uso Único"
 }
