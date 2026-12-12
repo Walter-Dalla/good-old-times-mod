@@ -199,12 +199,15 @@ public final class FluidPipeRule<L> {
 		return centre.level();
 	}
 
-	/** Whether liquid came in through {@code face} lately; an input is never an output. */
+	/** Whether liquid came in through {@code face} lately; an input is never picked as an output. */
 	public boolean isInput(MjSide face) {
 		return input[face.ordinal()];
 	}
 
-	/** Whether {@code face} was an output at the last tick. */
+	/**
+	 * Whether {@code face} was picked as an output at the start of the last tick (a face that
+	 * bounced during that tick is already an input again).
+	 */
 	public boolean isOutput(MjSide face) {
 		return output[face.ordinal()];
 	}

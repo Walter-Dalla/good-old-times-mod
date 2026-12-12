@@ -43,3 +43,43 @@ Para o desenho do cano, cada seção informa o seu líquido e o seu **nível**, 
 O líquido entra no tempo do mundo: a espera conta tiques do mundo, não tiques do cano.
 
 Código: `FluidPipeRule` (`fill` para encher uma face, `tick` uma vez por tique do mundo; `units`, `liquid` e `level` de cada seção).
+
+## Líquidos: saídas
+
+### Entradas
+
+Uma face vira **entrada** sempre que alguém tenta pôr líquido nela (um cano vizinho, um tanque, o próprio cano de madeira puxando). Enquanto é entrada, o líquido da seção dela vai para o centro, e ela nunca é escolhida como saída.
+
+A face deixa de ser entrada quando fica **mais de 20 tiques seguidos vazia** (21 tiques). No tique seguinte ela já pode ser saída.
+
+**Exemplo.** Um cano de pedra com a face de baixo e a face norte abertas recebe 100 unidades pela face de baixo no tique 0, e nada mais. A face de baixo esvazia no tique 15 (o líquido foi para o centro). Ela é entrada até o tique 34; no tique 35 deixa de ser; no tique 36 vira saída. As 100 unidades saem todas pela face norte: a de baixo, enquanto era entrada, não recebeu nada de volta.
+
+### Saídas e partilha
+
+Uma face é **saída** quando quem chama a declara aberta (há ali um cano de líquido ligado ou um recipiente, e o cano deixa o líquido sair por ela) e ela não é entrada. Quem chama entrega o líquido ao vizinho por uma interface que responde quanto o vizinho aceitou.
+
+O **cano de ferro de líquidos** tem uma saída só: a face para onde aponta, escolhida como no cano de ferro de itens. A regra só recebe as faces abertas; a escolha da face é da execução dos canos de itens.
+
+A cada tique o centro manda adiante até a vazão e reparte entre as saídas **em partes iguais**, arredondadas para cima, numa **ordem sorteada a cada tique** (vinte trocas de duas faces ao acaso). A face que não coube a sua parte fica de fora; o que sobrou é repartido de novo, uma vez, entre as outras saídas. Uma face de saída manda ao vizinho o que lhe chegou, depois da espera.
+
+**Exemplo.** Cano de pedra, face de baixo alimentada a cada tique, faces norte e sul abertas e aceitando tudo. As primeiras unidades saem no tique 33; daí em diante cada face recebe 10 por tique (metade da vazão de 20). Depois de 60 tiques, cada uma recebeu 270, sempre a mesma quantidade que a outra. Com o cano de ferro aberto só para o norte, nos mesmos 60 tiques o norte recebe 540 e o cano guarda 690.
+
+### Recusa e ricochete
+
+Quando o vizinho de uma saída não aceita nada, o líquido **volta para o centro** e a face conta uma recusa; quando ele aceita alguma coisa, a contagem zera. Na **21.ª recusa seguida**, a face **ricocheteia**: vira entrada. Ela deixa de ser saída, e o que está na seção dela volta ao centro.
+
+A contagem de recusas só zera quando o vizinho aceita algo. Por isso, quando a face fica vazia por 21 tiques e volta a ser saída, a primeira recusa já a faz ricochetear de novo.
+
+**Exemplo.** Cano de pedra, face de baixo alimentada a cada tique, face norte aberta para um tanque cheio. O líquido chega à face norte e a primeira recusa é no tique 33; o centro continua recebendo o que volta. No tique 53, na 21.ª recusa, a face norte vira entrada; o centro e a face norte estão cheios, com 270 cada, e no tique seguinte o norte já não é saída.
+
+### Trava
+
+Se um cano passa **mais de 20 tiques seguidos sem nenhuma saída**, no começo de cada tique ele esquece todas as entradas e escolhe as saídas de novo, enquanto continuar sem saída. Assim, uma face que alimentava o cano pode, se estiver aberta, receber o líquido de volta.
+
+**Exemplos.** No cano da seção "Líquidos", sem nenhuma face aberta, a face de baixo deixa de ser entrada a partir do tique 20: nada mais passa para o centro, que fica em 180. No exemplo do ricochete, a face norte é entrada desde o tique 53 e não há saída; no tique 74 a trava a faz saída de novo, o tanque recusa, ela ricocheteia, e isso se repete a cada tique.
+
+### Nada se cria nem se perde
+
+O que entrou no cano é sempre igual ao que saiu mais o que está dentro. Exemplo testado: 200 tiques, face de baixo alimentada a cada tique e face de cima com 50 unidades a cada 3 tiques; saídas norte (aceita tudo), sul (aceita até 7 por vez) e leste (recusa sempre). Entraram 3932 unidades, saíram 2717 e ficaram 1215 no cano.
+
+No original, um cano podia trocar a regra de encher de uma face por uma sua; nenhum cano do 3.1.5 faz isso, e essa troca não foi recriada.

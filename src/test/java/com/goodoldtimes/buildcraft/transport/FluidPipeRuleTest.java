@@ -1,10 +1,13 @@
 package com.goodoldtimes.buildcraft.transport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import java.util.Random;
+import java.util.function.IntUnaryOperator;
 import org.junit.jupiter.api.Test;
 
 class FluidPipeRuleTest {
@@ -100,6 +103,151 @@ class FluidPipeRuleTest {
 		assertEquals(180, pipe.centreUnits());
 		assertEquals(117 / 250f, pipe.level(MjSide.DOWN));
 		assertEquals(151 / 250f, pipe.centreLevel());
+	}
+
+	/** Open faces answer with a taker each; the takers count what they took. */
+	private static final class Sinks implements FluidPipeRule.Outlet<String> {
+		private final IntUnaryOperator[] takers = new IntUnaryOperator[6];
+		private final int[] taken = new int[6];
+		private int refusals;
+
+		Sinks open(MjSide face, IntUnaryOperator taker) {
+			takers[face.ordinal()] = taker;
+			return this;
+		}
+
+		@Override
+		public boolean open(MjSide face) {
+			return takers[face.ordinal()] != null;
+		}
+
+		@Override
+		public int accept(MjSide face, int units, String liquid) {
+			int took = takers[face.ordinal()].applyAsInt(units);
+			taken[face.ordinal()] += took;
+			if (took == 0) {
+				refusals++;
+			}
+			return took;
+		}
+
+		int taken(MjSide face) {
+			return taken[face.ordinal()];
+		}
+
+		int total() {
+			int total = 0;
+			for (int units : taken) {
+				total += units;
+			}
+			return total;
+		}
+	}
+
+	@Test
+	void oneInputSharesEvenlyBetweenTwoOutputs() {
+		FluidPipeRule<String> pipe = pipe(PipeKind.STONE_WATERPROOF_PIPE);
+		Sinks sinks = new Sinks().open(MjSide.NORTH, n -> n).open(MjSide.SOUTH, n -> n);
+		int first = -1;
+		for (int k = 0; k < 60; k++) {
+			pipe.fill(MjSide.DOWN, 1000, WATER, true, START + k);
+			pipe.tick(START + k, sinks);
+			assertEquals(sinks.taken(MjSide.NORTH), sinks.taken(MjSide.SOUTH), "tick " + k);
+			if (first < 0 && sinks.taken(MjSide.NORTH) > 0) {
+				first = k;
+			}
+		}
+		assertEquals(33, first);
+		assertEquals(270, sinks.taken(MjSide.NORTH));
+		assertEquals(270, sinks.taken(MjSide.SOUTH));
+	}
+
+	@Test
+	void onlyTheOpenFaceGetsLiquid() {
+		// The iron pipe opens one face only.
+		FluidPipeRule<String> pipe = pipe(PipeKind.IRON_WATERPROOF_PIPE);
+		Sinks sinks = new Sinks().open(MjSide.NORTH, n -> n);
+		for (int k = 0; k < 60; k++) {
+			pipe.fill(MjSide.DOWN, 1000, WATER, true, START + k);
+			pipe.tick(START + k, sinks);
+		}
+		assertEquals(540, sinks.taken(MjSide.NORTH));
+		assertEquals(540, sinks.total());
+		assertEquals(690, pipe.totalUnits());
+	}
+
+	@Test
+	void anInputIsNeverAnOutputAndTurnsIntoOneAfterTwentyEmptyTicks() {
+		FluidPipeRule<String> pipe = new FluidPipeRule<>(PipeKind.STONE_WATERPROOF_PIPE, new Random(7));
+		Sinks sinks = new Sinks().open(MjSide.DOWN, n -> n).open(MjSide.NORTH, n -> n);
+		pipe.fill(MjSide.DOWN, 100, WATER, true, START);
+		int lastHeld = -1;
+		int output = -1;
+		for (int k = 0; k < 80; k++) {
+			pipe.tick(START + k, sinks);
+			assertFalse(pipe.isInput(MjSide.DOWN) && pipe.isOutput(MjSide.DOWN), "tick " + k);
+			if (pipe.units(MjSide.DOWN) != 0) {
+				lastHeld = k;
+			}
+			if (output < 0 && pipe.isOutput(MjSide.DOWN)) {
+				output = k;
+			}
+			if (k == 34) {
+				assertTrue(pipe.isInput(MjSide.DOWN));
+			}
+			if (k == 35) {
+				assertFalse(pipe.isInput(MjSide.DOWN));
+			}
+		}
+		assertEquals(14, lastHeld);
+		assertEquals(36, output);
+		assertEquals(100, sinks.taken(MjSide.NORTH));
+		assertEquals(0, sinks.taken(MjSide.DOWN));
+	}
+
+	@Test
+	void anOutputThatRefusesTwentyTimesBouncesBackIntoAnInput() {
+		FluidPipeRule<String> pipe = pipe(PipeKind.STONE_WATERPROOF_PIPE);
+		Sinks sinks = new Sinks().open(MjSide.NORTH, n -> 0);
+		int bounced = -1;
+		int refusalsThen = -1;
+		for (int k = 0; k < 80 && bounced < 0; k++) {
+			pipe.fill(MjSide.DOWN, 1000, WATER, true, START + k);
+			pipe.tick(START + k, sinks);
+			if (pipe.isInput(MjSide.NORTH)) {
+				bounced = k;
+				refusalsThen = sinks.refusals;
+			}
+		}
+		assertEquals(53, bounced);
+		assertEquals(21, refusalsThen);
+		// What was refused went back to the centre: the centre and the face are full, nothing left.
+		assertEquals(270, pipe.centreUnits());
+		assertEquals(270, pipe.units(MjSide.NORTH));
+		pipe.fill(MjSide.DOWN, 1000, WATER, true, START + 54);
+		pipe.tick(START + 54, sinks);
+		assertFalse(pipe.isOutput(MjSide.NORTH));
+	}
+
+	@Test
+	void nothingIsCreatedOrLost() {
+		FluidPipeRule<String> pipe = pipe(PipeKind.STONE_WATERPROOF_PIPE);
+		Sinks sinks = new Sinks()
+				.open(MjSide.NORTH, n -> n)
+				.open(MjSide.SOUTH, n -> Math.min(n, 7))
+				.open(MjSide.EAST, n -> 0);
+		int in = 0;
+		for (int k = 0; k < 200; k++) {
+			in += pipe.fill(MjSide.DOWN, 1000, WATER, true, START + k);
+			if (k % 3 == 0) {
+				in += pipe.fill(MjSide.UP, 50, WATER, true, START + k);
+			}
+			pipe.tick(START + k, sinks);
+			assertEquals(in, sinks.total() + pipe.totalUnits(), "tick " + k);
+		}
+		assertEquals(3932, in);
+		assertEquals(2717, sinks.total());
+		assertEquals(1215, pipe.totalUnits());
 	}
 
 	@Test
