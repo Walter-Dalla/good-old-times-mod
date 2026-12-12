@@ -11,10 +11,12 @@ import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.InductionFurnaceBlockEntity;
 import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.machine.InductionRule;
 import com.goodoldtimes.ic2.machine.IronFurnaceRule;
 import com.goodoldtimes.ic2.machine.MachineKind;
 
@@ -390,6 +392,71 @@ public class Ic2MachineGameTests {
 		check(helper, storage.size() == 1 && storage.get(0).getContents() instanceof TranslatableContents effect
 				&& Arrays.equals(effect.getArgs(), new Object[] {10000}), "storage tooltip " + storage);
 		helper.succeed();
+	}
+
+	/**
+	 * Heat at the maximum gives heat ÷ 30 = 333 progress per tick: 4000 is reached in 13 ticks and
+	 * the operation ends on the 14th, with one ingot in each output.
+	 */
+	@GameTest
+	public void hotInductionFurnaceSmeltsTwoStacksAtOnce(GameTestHelper helper) {
+		InductionFurnaceBlockEntity furnace = inductionFurnace(helper, A, InductionRule.MAX_HEAT);
+		int done = hotInductionTicks();
+		helper.runAfterDelay(done + 2, () -> {
+			for (int output : new int[] {InductionFurnaceBlockEntity.OUTPUT_SLOT, InductionFurnaceBlockEntity.SECOND_OUTPUT_SLOT}) {
+				ItemStack ingot = furnace.getItem(output);
+				check(helper, ingot.is(Items.IRON_INGOT) && ingot.getCount() == 1, "output " + output + ": " + ingot);
+			}
+			for (int input : new int[] {InductionFurnaceBlockEntity.INPUT_SLOT, InductionFurnaceBlockEntity.SECOND_INPUT_SLOT}) {
+				check(helper, furnace.getItem(input).getCount() == 1, "input " + input + ": " + furnace.getItem(input));
+			}
+			helper.assertEntityNotPresent(EntityTypes.EXPERIENCE_ORB);
+			helper.succeed();
+		});
+	}
+
+	/** The same furnace cold: heat grows one per tick, and at the hot furnace's tick nothing is smelted. */
+	@GameTest
+	public void coldInductionFurnaceIsSlowerThanHot(GameTestHelper helper) {
+		InductionFurnaceBlockEntity furnace = inductionFurnace(helper, A, 0);
+		helper.runAfterDelay(hotInductionTicks() + 2, () -> {
+			check(helper, furnace.getItem(InductionFurnaceBlockEntity.OUTPUT_SLOT).isEmpty(), "cold furnace made " + furnace.getItem(3));
+			check(helper, furnace.getItem(InductionFurnaceBlockEntity.SECOND_OUTPUT_SLOT).isEmpty(), "cold furnace made " + furnace.getItem(4));
+			// Below heat 30 the progress does not move yet (heat ÷ 30).
+			check(helper, furnace.rule().heat() > 0, "not warming up: heat " + furnace.rule().heat());
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+			helper.succeed();
+		});
+	}
+
+	/** An MFSU's 512 EU packet is above the induction furnace's 128: gone, and no casing dropped. */
+	@GameTest
+	public void inductionFurnaceBlowsUpOn512(GameTestHelper helper) {
+		storage(helper, A, StorageTier.MFSU, Direction.EAST, 5120);
+		helper.setBlock(B, Ic2Machines.INDUCTION_FURNACE.defaultBlockState());
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, !(helper.getBlockState(B).getBlock() instanceof MachineBlock), "the furnace stands: " + helper.getBlockState(B));
+			helper.assertItemEntityNotPresent(Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM, B, 8.0);
+			helper.assertItemEntityNotPresent(Ic2Machines.INDUCTION_FURNACE_ITEM, B, 8.0);
+			helper.succeed();
+		});
+	}
+
+	/** Ticks a furnace at the maximum heat needs, the finishing tick included: ⌈4000 ÷ 333⌉ + 1. */
+	private static int hotInductionTicks() {
+		int perTick = InductionRule.MAX_HEAT / InductionRule.HEAT_PER_PROGRESS;
+		return (InductionRule.PROGRESS + perTick - 1) / perTick + 1;
+	}
+
+	/** An induction furnace facing north at {@code heat}, full of energy, two iron dusts in each input. */
+	private static InductionFurnaceBlockEntity inductionFurnace(GameTestHelper helper, BlockPos pos, int heat) {
+		helper.setBlock(pos, Ic2Machines.INDUCTION_FURNACE.defaultBlockState());
+		InductionFurnaceBlockEntity furnace = helper.getBlockEntity(pos, InductionFurnaceBlockEntity.class);
+		furnace.rule().setHeat(heat);
+		furnace.rule().buffer().setEnergy(InductionRule.STORAGE);
+		furnace.setItem(InductionFurnaceBlockEntity.INPUT_SLOT, new ItemStack(Ic2Materials.IRON_DUST, 2));
+		furnace.setItem(InductionFurnaceBlockEntity.SECOND_INPUT_SLOT, new ItemStack(Ic2Materials.IRON_DUST, 2));
+		return furnace;
 	}
 
 	private static List<Component> tooltip(ItemStack stack) {

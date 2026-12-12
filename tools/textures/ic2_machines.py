@@ -1,13 +1,14 @@
-"""Textures of IndustrialCraft 2's processing machines: the faces of the six
-machines (front and side, idle and working), the electric machine screen and
-the iron furnace screen.
+"""Textures of IndustrialCraft 2's processing machines: the faces of the
+machines (front and side, idle and working), the electric machine screen, the
+iron furnace screen and one screen per machine outside the common cycle.
 
 The file names are the 1.2.5 ids; the models written by Ic2MachinesData read
 block/<id>_front.png, block/<id>_side.png and their _active pair.
 
 The screen coordinates are the ones of ElectricMachineMenu (slots) and
 ElectricMachineScreen (gauge and arrow; IronFurnaceScreen draws its flame in
-the gauge's place): change them together.
+the gauge's place); the other machines' slots are SpecialMachineMenu's and
+their gauges and texts SpecialMachineScreen's: change them together.
 """
 
 from textures import Canvas, fill_rect, grain, shade
@@ -19,12 +20,15 @@ STEEL = (164, 166, 170)
 STEEL_FRAME = (78, 80, 86)
 IRON_PLATE = (120, 116, 112)
 IRON_FRAME = (52, 48, 46)
+ADVANCED_PLATE = (104, 112, 124)  # the advanced machine casing: bluer, darker steel
+ADVANCED_FRAME = (36, 40, 52)
 DARK = (28, 28, 32)
 LAMP = ((60, 40, 32), (255, 186, 64))  # idle, working: the amber lamp of the electric machines
 GLOW = (255, 132, 32)
 FLAME = (255, 210, 72)
 
-# Machine id: (casing, front drawer name). The iron furnace has the darker iron casing.
+# Machine id: casing. The iron furnace has the darker iron casing; the machines
+# built on the advanced machine casing have its bluer plate.
 MACHINES = {
     "macerator": "steel",
     "extractor": "steel",
@@ -32,13 +36,23 @@ MACHINES = {
     "electric_furnace": "steel",
     "recycler": "steel",
     "iron_furnace": "iron",
+    "induction_furnace": "advanced",
 }
+
+CASINGS = {
+    "steel": (STEEL, STEEL_FRAME),
+    "iron": (IRON_PLATE, IRON_FRAME),
+    "advanced": (ADVANCED_PLATE, ADVANCED_FRAME),
+}
+
+# The machines whose side carries the amber lamp of the electric machines.
+ELECTRIC_CASINGS = ("steel", "advanced")
 
 
 def machine_casing(kind, seed):
     """A grained plate in a one-pixel frame, a light line inside its top and left
     and a rivet in each corner."""
-    plate, frame = (STEEL, STEEL_FRAME) if kind == "steel" else (IRON_PLATE, IRON_FRAME)
+    plate, frame = CASINGS[kind]
     c = Canvas()
     for y in range(16):
         for x in range(16):
@@ -144,6 +158,21 @@ def iron_furnace_front(c, lit):
                 c.set(x, y, FLAME if y > top else GLOW)
 
 
+def induction_furnace_front(c, lit):
+    """Two furnace mouths side by side, a copper coil wound around them; working,
+    the coil glows and the mouths are red hot."""
+    copper = (184, 104, 56)
+    for x0 in (3, 9):
+        window(c, x0, 4, x0 + 3, 9)
+        if lit:
+            for y in range(6, 10):
+                c.hline(x0, x0 + 3, y, GLOW if y > 6 else shade(GLOW, -60))
+    for y in (3, 6, 10):
+        for x in range(3, 13):
+            if (x + y) % 2 == 0:
+                c.set(x, y, GLOW if lit else copper)
+
+
 FRONTS = {
     "macerator": macerator_front,
     "extractor": extractor_front,
@@ -151,6 +180,7 @@ FRONTS = {
     "electric_furnace": electric_furnace_front,
     "recycler": recycler_front,
     "iron_furnace": iron_furnace_front,
+    "induction_furnace": induction_furnace_front,
 }
 
 
@@ -159,8 +189,8 @@ def machine_side(c, kind, lit):
     furnace a glow slit under the vent while it burns."""
     for y in (4, 6, 8):
         c.hline(4, 11, y, DARK)
-        c.hline(4, 11, y + 1, shade(STEEL if kind == "steel" else IRON_PLATE, 30))
-    if kind == "steel":
+        c.hline(4, 11, y + 1, shade(CASINGS[kind][0], 30))
+    if kind in ELECTRIC_CASINGS:
         lamp(c, lit)
     else:
         c.hline(5, 10, 12, GLOW if lit else DARK)
@@ -172,7 +202,7 @@ def machine_face(machine, front, lit):
     c = machine_casing(kind, seed)
     if front:
         FRONTS[machine](c, lit)
-        if kind == "steel":
+        if kind in ELECTRIC_CASINGS:
             lamp(c, lit)
     else:
         machine_side(c, kind, lit)
@@ -292,6 +322,48 @@ def iron_furnace_screen():
     return c
 
 
+# ------------------------------------------------ IC2: screens of the other machines
+
+# The slots of SpecialMachineMenu.Kind, as (x, y) of the item; outputs get the
+# same plain frame (the induction furnace's two outputs sit side by side).
+INDUCTION_SLOTS = ((47, 17), (63, 17), (56, 53), (113, 35), (131, 35))
+# The heat text of SpecialMachineScreen (HEAT_X, HEAT_Y = 10, 36) sits on the
+# plain panel left of the inputs: nothing is drawn there.
+
+
+def special_screen(slots):
+    """The panel and a plain frame per machine slot."""
+    width, height = MACHINE_SCREEN
+    assert slot_positions(0, 0, width, height)[0] == (8, 84), "the chest screen's inventory moved"
+    c = chest_screen(0, 0, width, height)
+    for x, y in slots:
+        slot_frame(c, x, y)
+    return c
+
+
+def gauge_and_arrow(c, charge_frame, charge_sprite, arrow_frame, arrow_sprite):
+    """The bolt gauge and the arrow of the electric machine screen, empty in the
+    frame, full in the sheet."""
+    x, y, w, h = charge_frame
+    sx, sy, sw, sh = charge_sprite
+    assert sw <= w and sh <= h, "the full gauge is larger than its frame"
+    bolt(c, x, y, BOLT_EMPTY)
+    bolt(c, sx, sy, BOLT_FULL)
+    x, y, w, h = arrow_frame
+    sx, sy, sw, sh = arrow_sprite
+    assert sw <= w and sh <= h, "the full arrow is larger than its frame"
+    arrow(c, x, y, ARROW_EMPTY)
+    arrow(c, sx, sy, ARROW_FULL)
+
+
+def induction_furnace_screen():
+    """Two inputs, the lower slot, two outputs, the gauge and the arrow at the
+    electric machines' places."""
+    c = special_screen(INDUCTION_SLOTS)
+    gauge_and_arrow(c, CHARGE_FRAME, CHARGE_SPRITE, ARROW_FRAME, ARROW_SPRITE)
+    return c
+
+
 TEXTURES = {}
 for _machine in MACHINES:
     for _face in ("front", "side"):
@@ -299,3 +371,4 @@ for _machine in MACHINES:
         TEXTURES[f"block/{_machine}_{_face}_active.png"] = machine_face_drawer(_machine, _face == "front", True)
 TEXTURES["gui/container/electric_machine.png"] = machine_screen
 TEXTURES["gui/container/iron_furnace.png"] = iron_furnace_screen
+TEXTURES["gui/container/induction_furnace.png"] = induction_furnace_screen

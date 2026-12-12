@@ -11,6 +11,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.machine.InductionRule;
 import com.goodoldtimes.ic2.machine.MachineKind;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -32,8 +33,9 @@ import net.minecraft.world.level.material.MapColor;
 /**
  * Registration of the IndustrialCraft 2 processing machines; called from {@link Ic2#register()}.
  * The machines of the common cycle ({@link MachineKind}: ids from {@link MachineKind#id()}),
- * their items, the block entity type and the menu type they share; the iron furnace, its item,
- * block entity type and menu type; the three machine recipe types and their
+ * their items, the block entity type and the menu type they share; the iron furnace and the
+ * machines outside the common cycle (induction furnace), each with its item, block entity type
+ * and menu type ({@link SpecialMachineMenu} for the latter); the three machine recipe types and their
  * serializers ({@link MachineRecipe.Process}).
  */
 public final class Ic2Machines {
@@ -89,6 +91,20 @@ public final class Ic2Machines {
 	public static final MenuType<IronFurnaceMenu> IRON_FURNACE_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("iron_furnace"), new MenuType<>(IronFurnaceMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** The induction furnace: heats up and smelts two stacks at once; drops an advanced machine casing. */
+	public static final MachineBlock INDUCTION_FURNACE = CoreBlocks.register("induction_furnace",
+			properties -> new MachineBlock(InductionFurnaceBlockEntity::new, properties), machineProperties(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem INDUCTION_FURNACE_ITEM = CoreItems.register("induction_furnace",
+			properties -> new MachineBlock.MachineItem(INDUCTION_FURNACE, InductionRule.MAX_INPUT, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The induction furnace's block entity type, id {@code good-old-times:induction_furnace}. */
+	public static final BlockEntityType<InductionFurnaceBlockEntity> INDUCTION_FURNACE_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("induction_furnace"),
+			FabricBlockEntityTypeBuilder.create(InductionFurnaceBlockEntity::new, INDUCTION_FURNACE).build());
+	/** The induction furnace's screen, id {@code good-old-times:induction_furnace}. */
+	public static final MenuType<SpecialMachineMenu> INDUCTION_FURNACE_MENU = specialMenu(SpecialMachineMenu.Kind.INDUCTION_FURNACE);
+
 	private Ic2Machines() {
 	}
 
@@ -97,6 +113,8 @@ public final class Ic2Machines {
 		for (MachineKind kind : PLACED) {
 			CoreCreativeTab.add(ELECTRIC_ITEMS.get(kind));
 		}
+		CoreCreativeTab.add(INDUCTION_FURNACE_ITEM);
+		Ic2Energy.EU.registerSelf(INDUCTION_FURNACE_ENTITY);
 		for (MachineRecipe.Process process : MachineRecipe.Process.values()) {
 			Registry.register(BuiltInRegistries.RECIPE_TYPE, process.id(), process.type());
 			Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, process.id(), process.serializer());
@@ -125,6 +143,12 @@ public final class Ic2Machines {
 	/** The recipe type a machine reads, or null for a machine whose work is no machine recipe. */
 	static MachineRecipe.@Nullable Process process(MachineKind kind) {
 		return PROCESSES.get(kind);
+	}
+
+	/** The menu type of a machine outside the common cycle, registered under the machine's id. */
+	private static MenuType<SpecialMachineMenu> specialMenu(SpecialMachineMenu.Kind kind) {
+		return Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(kind.id()),
+				new MenuType<>((containerId, inventory) -> SpecialMachineMenu.client(kind, containerId, inventory), FeatureFlags.VANILLA_SET));
 	}
 
 	/** The machines of 1.2.5: hardness 2 (blast resistance following it), metal, dropped only when mined with a pickaxe. */

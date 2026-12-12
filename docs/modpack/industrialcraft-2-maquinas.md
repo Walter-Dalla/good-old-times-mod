@@ -126,6 +126,15 @@ Conta: frio e com energia sobrando, o calor no `k`-ésimo tick de trabalho é `k
 
 No código, o progresso só anda quando os 15 EU estão lá; o original descontava os 15 EU mesmo sem eles num caso raro (ligado pelo calor com progresso 0) e deixava a carga negativa.
 
+No mundo (`induction_furnace`, cai como `advanced_machine_block`):
+
+- **Trabalho.** Cada entrada vira o resultado da receita de fornalha do jogo (`smelting`) na sua própria saída, sem experiência; há trabalho quando pelo menos uma das duas pode ir para a sua saída, e o fim da operação processa as duas que puderem. Um sinal de redstone no bloco (qualquer vizinho energizado) mantém o forno esquentando sem trabalho.
+- **Espaços na tela** (176 × 166): entradas 0 (47, 17) e 1 (63, 17), espaço de baixo 2 (56, 53, pó de redstone), saídas 3 (113, 35, recebe a entrada 0) e 4 (131, 35, recebe a entrada 1). O medidor de carga das máquinas elétricas mostra carga ÷ 10000; a seta, progresso ÷ 4000; à esquerda, "Calor:" e o calor em porcentagem do máximo (calor × 100 ÷ 10000, divisão inteira). Sem espaços de melhoria: a classe do original não é a das máquinas com melhoria.
+- **Funis.** Cima: as duas entradas; baixo: o espaço de baixo; lados: as duas saídas.
+- **Salvo:** `energy`, `heat`, `progress` e os espaços.
+- **Aparência.** Carcaça da máquina avançada (aço mais azul), duas bocas de fornalha com uma bobina de cobre; trabalhando, a bobina e as bocas brilham.
+- **Receita:** "CCC" / "CFC" / "CMC", C lingote de cobre (`c:ingots/copper`), F `electric_furnace`, M `advanced_machine_block`.
+
 ## Enlatadora
 
 Só o modo de comida existe nesta execução (os outros estão em "Adiado").

@@ -22,7 +22,9 @@ import org.junit.jupiter.api.Test;
 class Ic2MachineScreenTexturesTest {
 	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
 	private static final List<String> MACHINES = List.of(
-			"macerator", "extractor", "compressor", "electric_furnace", "recycler", "iron_furnace");
+			"macerator", "extractor", "compressor", "electric_furnace", "recycler", "iron_furnace", "induction_furnace");
+	/** The machines outside the common cycle, each with its own screen named after its id. */
+	private static final List<String> SPECIAL_MACHINES = List.of("induction_furnace");
 
 	/** Width and height from the IHDR chunk, which every PNG starts with (bytes 16 to 23). */
 	private static int[] size(Path file) throws IOException {
@@ -54,12 +56,15 @@ class Ic2MachineScreenTexturesTest {
 						active + " is identical to " + idle);
 			}
 		}
-		assertEquals(24, count);
+		assertEquals(MACHINES.size() * 4, count);
 	}
 
 	@Test
 	void screenTexturesExist() throws IOException {
 		assertSize("gui/container/electric_machine.png", 256, 256);
 		assertSize("gui/container/iron_furnace.png", 256, 256);
+		for (String machine : SPECIAL_MACHINES) {
+			assertSize("gui/container/" + machine + ".png", 256, 256);
+		}
 	}
 }
