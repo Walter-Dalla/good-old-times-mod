@@ -68,6 +68,8 @@ public class Ic2MachineGameTests {
 	/** A second spot, three blocks south of {@link #A}. */
 	private static final BlockPos C = A.south(3);
 	private static final int TICKS = 10;
+	/** Ticks between two steps of a sequence over which a per-tick rate is measured exactly. */
+	private static final int MEASURED_TICKS = 5;
 	/** The macerator's 400 ticks, plus the tick that ends the operation. */
 	private static final int MACERATOR_DONE = MachineKind.MACERATOR.ticks() + 1;
 
@@ -527,7 +529,8 @@ public class Ic2MachineGameTests {
 		int rate = ElectrolyzerRule.rate(1);
 		int start = ElectrolyzerRule.CELL_ENERGY - rate;
 		electrolyzer.rule().setEnergy(start);
-		helper.runAfterDelay(TICKS, () -> {
+		int[] before = new int[1];
+		helper.startSequence().thenExecuteAfter(TICKS, () -> {
 			ItemStack made = electrolyzer.getItem(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT);
 			check(helper, made.is(Ic2Materials.ELECTROLYZED_WATER_CELL) && made.getCount() == 1, "output " + made);
 			check(helper, electrolyzer.getItem(ElectrolyzerBlockEntity.WATER_SLOT).getCount() == 1, "water cells left " + electrolyzer.getItem(0));
@@ -535,8 +538,12 @@ public class Ic2MachineGameTests {
 			int expected = ElectrolyzerRule.CELL_ENERGY + electrolyzer.rule().energy() - start;
 			check(helper, lost == expected && lost > rate && lost % rate == 0, "the BatBox lost " + lost + ", expected " + expected);
 			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
-			helper.succeed();
-		});
+			before[0] = batbox.buffer().energy();
+		}).thenExecuteAfter(MEASURED_TICKS, () -> {
+			// QA-special-05: exactly the BatBox's rate on each of the measured ticks.
+			int lost = before[0] - batbox.buffer().energy();
+			check(helper, lost == MEASURED_TICKS * rate, "the BatBox lost " + lost + " in " + MEASURED_TICKS + " ticks, not " + rate + " per tick");
+		}).thenSucceed();
 	}
 
 	/**
@@ -548,15 +555,20 @@ public class Ic2MachineGameTests {
 		EuStorageBlockEntity batbox = storage(helper, B, StorageTier.BATBOX, Direction.EAST, 0);
 		ElectrolyzerBlockEntity electrolyzer = electrolyzer(helper, A, ItemStack.EMPTY, new ItemStack(Ic2Materials.ELECTROLYZED_WATER_CELL));
 		int rate = ElectrolyzerRule.rate(1);
-		helper.runAfterDelay(TICKS, () -> {
+		int[] before = new int[1];
+		helper.startSequence().thenExecuteAfter(TICKS, () -> {
 			check(helper, electrolyzer.getItem(ElectrolyzerBlockEntity.WATER_SLOT).is(Ic2Materials.WATER_CELL), "no water cell back");
 			check(helper, electrolyzer.getItem(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT).isEmpty(), "the cell was not undone");
 			int gained = batbox.buffer().energy();
 			int expected = ElectrolyzerRule.recovered(1) - electrolyzer.rule().energy();
 			check(helper, gained == expected && gained > 0 && gained % rate == 0, "the BatBox gained " + gained + ", expected " + expected);
 			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
-			helper.succeed();
-		});
+			before[0] = batbox.buffer().energy();
+		}).thenExecuteAfter(MEASURED_TICKS, () -> {
+			// QA-special-05: exactly the BatBox's rate on each of the measured ticks.
+			int gained = batbox.buffer().energy() - before[0];
+			check(helper, gained == MEASURED_TICKS * rate, "the BatBox gained " + gained + " in " + MEASURED_TICKS + " ticks, not " + rate + " per tick");
+		}).thenSucceed();
 	}
 
 	/** A BatBox at half, between 30 % and 70 %: nothing moves and the electrolyzer stays dark. */
