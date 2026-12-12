@@ -2,13 +2,10 @@ package com.goodoldtimes.ic2;
 
 import static com.goodoldtimes.ic2.Ic2MaterialCraftingDataTest.shaped;
 import static com.goodoldtimes.ic2.Ic2MaterialCraftingDataTest.shapeless;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
-import java.util.Set;
 import java.util.stream.Stream;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -16,8 +13,9 @@ import com.goodoldtimes.ic2.Ic2MaterialCraftingDataTest.Crafting;
 
 /**
  * Reads the cable and transformer recipes that ic2-energy left waiting (ic2-machines-37), as
- * plain JSON: each is written with its shape, key and count, and the BatBox, MFE, MFSU and HV
- * transformer still have none (they wait for the RE battery and the crystals). No game class is loaded.
+ * plain JSON: each is written with its shape, key and count. The BatBox, MFE, MFSU and HV
+ * transformer, which take the RE battery or a crystal, are in {@link Ic2DeferredRecipesDataTest}.
+ * No game class is loaded.
  */
 class Ic2CableCraftingDataTest {
 	static Stream<Crafting> table() {
@@ -51,11 +49,5 @@ class Ic2CableCraftingDataTest {
 	@MethodSource("table")
 	void recipeIsWrittenAsTheTableSays(Crafting expected) throws IOException {
 		Ic2MaterialCraftingDataTest.assertWritten(expected);
-	}
-
-	@Test
-	void theBlocksWaitingForBatteriesAndCrystalsHaveNoRecipe() throws IOException {
-		Set<String> waiting = Set.of("good-old-times:batbox", "good-old-times:mfe", "good-old-times:mfsu", "good-old-times:hv_transformer");
-		assertEquals(Set.of(), Ic2MaterialCraftingDataTest.craftingRecipesMaking(waiting));
 	}
 }

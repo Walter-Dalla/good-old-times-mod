@@ -7,12 +7,14 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Generators;
 import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.MachineRecipe;
 import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.energy.TransformerTier;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
 import com.goodoldtimes.ic2.machine.MachineKind;
@@ -120,13 +122,10 @@ final class Ic2CraftingData {
 				public void buildRecipes() {
 					materials();
 					machines();
+					batteryRecipes();
 				}
 
-				/**
-				 * The machines, generators and upgrades whose parts all exist; the fuel generator,
-				 * the energy storage upgrade and the mass fabricator wait for the RE battery and the
-				 * lapotron crystal (ic2-electric-items).
-				 */
+				/** The machines, generators and upgrades made without a battery or a crystal. */
 				private void machines() {
 					In iron = in(ConventionalItemTags.IRON_INGOTS);
 					In refinedIron = in(Ic2MaterialsData.REFINED_IRON_INGOTS);
@@ -161,6 +160,39 @@ final class Ic2CraftingData {
 							Map.of('C', in(Ic2Materials.COOLANT_CELL), 'W', copperCable, 'E', circuit));
 					shaped("transformer_upgrade", Ic2Materials.TRANSFORMER_UPGRADE, 1, "GGG/WTW/GEG", Map.of('G', glass,
 							'W', in(Ic2.cableItem(CableType.DOUBLE_INSULATED_GOLD_CABLE)), 'T', in(Ic2.transformerItem(TransformerTier.MV)), 'E', circuit));
+				}
+
+				/**
+				 * The blocks whose recipes take an RE battery, an energy crystal or a lapotron crystal
+				 * ({@code R/mod_IC2.java}). The original wrote each RE battery recipe twice, for the
+				 * empty and the charged battery; here the battery is one item, so once. Plain shaped
+				 * recipes: the charge of the ingredients is lost, as it was.
+				 */
+				private void batteryRecipes() {
+					In planks = in(ItemTags.PLANKS);
+					In cable = in(Ic2.cableItem(CableType.COPPER_CABLE));
+					In battery = in(Ic2ElectricItems.RE_BATTERY);
+					In energyCrystal = in(Ic2ElectricItems.ENERGY_CRYSTAL);
+					In lapotron = in(Ic2ElectricItems.LAPOTRON_CRYSTAL);
+					In machine = in(Ic2Materials.MACHINE_BLOCK_ITEM);
+					In advancedMachine = in(Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM);
+					In circuit = in(Ic2Materials.ELECTRONIC_CIRCUIT);
+					In advancedCircuit = in(Ic2Materials.ADVANCED_CIRCUIT);
+
+					shaped("batbox", Ic2.storageItem(StorageTier.BATBOX), 1, "PCP/BBB/PPP", Map.of('P', planks, 'C', cable, 'B', battery));
+					shaped("mfe", Ic2.storageItem(StorageTier.MFE), 1, "cCc/CMC/cCc", Map.of('c', cable, 'C', energyCrystal, 'M', machine));
+					shaped("mfsu", Ic2.storageItem(StorageTier.MFSU), 1, "LCL/LML/LAL",
+							Map.of('L', lapotron, 'C', advancedCircuit, 'M', in(Ic2.storageItem(StorageTier.MFE)), 'A', advancedMachine));
+					shaped("hv_transformer", Ic2.transformerItem(TransformerTier.HV), 1, " c /CED/ c ",
+							Map.of('c', cable, 'C', circuit, 'E', in(Ic2.transformerItem(TransformerTier.MV)), 'D', energyCrystal));
+					shaped("ic2_generator", Ic2Generators.item(GeneratorKind.GENERATOR), 1, "B/M/F",
+							Map.of('B', battery, 'M', machine, 'F', in(ConventionalItemTags.PLAYER_WORKSTATIONS_FURNACES)));
+					shaped("ic2_generator_alt", Ic2Generators.item(GeneratorKind.GENERATOR), 1, " B /III/ F ",
+							Map.of('B', battery, 'I', in(Ic2MaterialsData.REFINED_IRON_INGOTS), 'F', in(Ic2Machines.IRON_FURNACE_ITEM)));
+					shaped("energy_storage_upgrade", Ic2Materials.ENERGY_STORAGE_UPGRADE, 1, "www/WBW/wEw",
+							Map.of('w', planks, 'W', cable, 'B', battery, 'E', circuit));
+					shaped("mass_fabricator", Ic2Machines.MASS_FABRICATOR_ITEM, 1, "GCG/ALA/GCG",
+							Map.of('G', in(ConventionalItemTags.GLOWSTONE_DUSTS), 'C', advancedCircuit, 'A', advancedMachine, 'L', lapotron));
 				}
 
 				/** {@code S/mod_IC2.java:912-1913}: the parts, dusts, cells and vanilla items the pack's settings turn on. */

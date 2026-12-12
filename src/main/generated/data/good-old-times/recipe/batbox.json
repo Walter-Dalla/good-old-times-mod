@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:re_battery",
+    "C": "good-old-times:copper_cable",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "PCP",
+    "BBB",
+    "PPP"
+  ],
+  "result": {
+    "id": "good-old-times:batbox"
+  }
+}

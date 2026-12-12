@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:advanced_machine_block",
+    "C": "good-old-times:advanced_circuit",
+    "G": "#c:dusts/glowstone",
+    "L": "good-old-times:lapotron_crystal"
+  },
+  "pattern": [
+    "GCG",
+    "ALA",
+    "GCG"
+  ],
+  "result": {
+    "id": "good-old-times:mass_fabricator"
+  }
+}
