@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "minecraft:gravel",
+    "P": "good-old-times:cobblestone_transport_pipe"
+  },
+  "pattern": [
+    "G",
+    "P"
+  ],
+  "result": {
+    "id": "good-old-times:cobblestone_structure_pipe"
+  }
+}

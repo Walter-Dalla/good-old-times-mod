@@ -11,11 +11,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -25,6 +27,7 @@ import com.google.gson.JsonParser;
  */
 class BuildCraftTransportDataTest {
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
+	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
 	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
 
 	/** The 17 pipes, in creative-tab order. */
@@ -90,6 +93,64 @@ class BuildCraftTransportDataTest {
 	@Test
 	void namesInPortuguese() throws IOException {
 		assertEquals(expected(PORTUGUESE), names("pt_br.json"));
+	}
+
+	/** A shaped recipe, read whole: its pattern rows, its key (item or tag by symbol), its result and count. */
+	private static void assertShaped(String id, List<String> pattern, Map<String, String> key, int count) throws IOException {
+		JsonObject json = read(DATA.resolve("recipe/" + id + ".json"));
+		assertEquals("minecraft:crafting_shaped", json.get("type").getAsString(), id);
+		assertEquals(pattern, json.getAsJsonArray("pattern").asList().stream().map(JsonElement::getAsString).toList(), id);
+		Map<String, String> keys = new TreeMap<>();
+		json.getAsJsonObject("key").entrySet().forEach(entry -> keys.put(entry.getKey(), entry.getValue().getAsString()));
+		assertEquals(new TreeMap<>(key), keys, id);
+		JsonObject result = json.getAsJsonObject("result");
+		assertEquals("good-old-times:" + id, result.get("id").getAsString(), id);
+		assertEquals(count, result.has("count") ? result.get("count").getAsInt() : 1, id + " count");
+	}
+
+	/**
+	 * Eight transport pipes from material, glass, material in one row; the pipe waterproof from a
+	 * green dye; the waterproof, conductive and structure pipes from one item above a transport pipe.
+	 */
+	@Test
+	void pipeRecipes() throws IOException {
+		List<String> row = List.of("MGM");
+		String glass = "minecraft:glass";
+		assertShaped("wooden_transport_pipe", row, Map.of("M", "#minecraft:planks", "G", glass), 8);
+		assertShaped("cobblestone_transport_pipe", row, Map.of("M", "minecraft:cobblestone", "G", glass), 8);
+		assertShaped("stone_transport_pipe", row, Map.of("M", "minecraft:stone", "G", glass), 8);
+		assertShaped("iron_transport_pipe", row, Map.of("M", "minecraft:iron_ingot", "G", glass), 8);
+		assertShaped("golden_transport_pipe", row, Map.of("M", "minecraft:gold_ingot", "G", glass), 8);
+		assertShaped("diamond_transport_pipe", row, Map.of("M", "minecraft:diamond", "G", glass), 8);
+		assertShaped("obsidian_transport_pipe", row, Map.of("M", "minecraft:obsidian", "G", glass), 8);
+		assertShaped("stripes_transport_pipe", List.of("IGY"),
+				Map.of("I", "minecraft:ink_sac", "G", glass, "Y", "minecraft:yellow_dye"), 8);
+		assertShaped("pipe_waterproof", List.of("D"), Map.of("D", "minecraft:green_dye"), 1);
+		String waterproof = "good-old-times:pipe_waterproof";
+		for (String material : List.of("wooden", "cobblestone", "stone", "iron", "golden")) {
+			assertShaped(material + "_waterproof_pipe", List.of("W", "P"),
+					Map.of("W", waterproof, "P", "good-old-times:" + material + "_transport_pipe"), 1);
+		}
+		for (String material : List.of("wooden", "stone", "golden")) {
+			assertShaped(material + "_conductive_pipe", List.of("R", "P"),
+					Map.of("R", "minecraft:redstone", "P", "good-old-times:" + material + "_transport_pipe"), 1);
+		}
+		assertShaped("cobblestone_structure_pipe", List.of("G", "P"),
+				Map.of("G", "minecraft:gravel", "P", "good-old-times:cobblestone_transport_pipe"), 1);
+	}
+
+	/** Each pipe drops itself, with no tool condition. */
+	@Test
+	void pipeLootDropsItself() throws IOException {
+		for (String pipe : PIPES) {
+			JsonObject json = read(DATA.resolve("loot_table/blocks/" + pipe + ".json"));
+			assertEquals("minecraft:block", json.get("type").getAsString(), pipe);
+			assertEquals(1, json.getAsJsonArray("pools").size(), pipe);
+			JsonObject pool = json.getAsJsonArray("pools").get(0).getAsJsonObject();
+			assertEquals(1, pool.getAsJsonArray("entries").size(), pipe);
+			assertEquals("good-old-times:" + pipe, pool.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString(), pipe);
+			assertEquals("minecraft:survives_explosion", pool.getAsJsonObject("condition").get("type").getAsString(), pipe);
+		}
 	}
 
 	/** The 19 keys in order: the 17 blocks, the pipe waterproof, the diamond pipe's screen. */

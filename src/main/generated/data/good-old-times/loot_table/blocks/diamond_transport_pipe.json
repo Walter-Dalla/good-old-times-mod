@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "good-old-times:diamond_transport_pipe"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}
