@@ -3,7 +3,9 @@ package com.goodoldtimes.ic2;
 import java.util.List;
 import java.util.Set;
 
+import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.item.ElectricSpec;
 
 import net.minecraft.tags.BlockTags;
@@ -11,6 +13,7 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -62,6 +65,23 @@ public final class Ic2Tools {
 	public static final ElectricTreetapItem ELECTRIC_TREETAP = CoreItems.register("electric_treetap",
 			properties -> new ElectricTreetapItem(properties, TOOL_SPEC, 50), electricTool(2, 0));
 
+	/**
+	 * The bronze tools' material: iron's level, speed and damage, 350 uses, enchant value 13,
+	 * repaired with {@code c:ingots/bronze}.
+	 */
+	public static final ToolMaterial BRONZE = new ToolMaterial(BlockTags.INCORRECT_FOR_IRON_TOOL, 350, ToolMaterial.IRON.speed(),
+			ToolMaterial.IRON.attackDamageBonus(), 13, CoreTags.BRONZE_INGOTS);
+	/** The bronze hoe's: as {@link #BRONZE}, but its class kept iron's enchant value. */
+	public static final ToolMaterial BRONZE_HOE_MATERIAL = new ToolMaterial(BlockTags.INCORRECT_FOR_IRON_TOOL, 350, ToolMaterial.IRON.speed(),
+			ToolMaterial.IRON.attackDamageBonus(), ToolMaterial.IRON.enchantmentValue(), CoreTags.BRONZE_INGOTS);
+
+	// Damage and attack speed of the game's iron tool of each type.
+	public static final Item BRONZE_PICKAXE = CoreItems.register("bronze_pickaxe", Item::new, new Item.Properties().pickaxe(BRONZE, 1.0F, -2.8F));
+	public static final Item BRONZE_AXE = CoreItems.register("bronze_axe", Item::new, new Item.Properties().axe(BRONZE, 6.0F, -3.1F));
+	public static final Item BRONZE_SHOVEL = CoreItems.register("bronze_shovel", Item::new, new Item.Properties().shovel(BRONZE, 1.5F, -3.0F));
+	public static final Item BRONZE_SWORD = CoreItems.register("bronze_sword", Item::new, new Item.Properties().sword(BRONZE, 3.0F, -2.4F));
+	public static final Item BRONZE_HOE = CoreItems.register("bronze_hoe", Item::new, new Item.Properties().hoe(BRONZE_HOE_MATERIAL, -2.0F, -1.0F));
+
 	private Ic2Tools() {
 	}
 
@@ -78,12 +98,18 @@ public final class Ic2Tools {
 				.build());
 	}
 
-	/** Every item this class registers, in creative-tab order. */
+	/** The five bronze tools, in creative-tab order. */
+	public static List<Item> bronzeTools() {
+		return List.of(BRONZE_PICKAXE, BRONZE_AXE, BRONZE_SHOVEL, BRONZE_SWORD, BRONZE_HOE);
+	}
+
+	/** Every electric tool this class registers, in creative-tab order. */
 	public static List<Item> items() {
 		return List.of(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP);
 	}
 
 	public static void register() {
 		Ic2Electric.addToCreativeTab(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP);
+		CoreCreativeTab.add(bronzeTools().toArray(Item[]::new));
 	}
 }

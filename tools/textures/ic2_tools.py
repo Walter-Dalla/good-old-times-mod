@@ -91,10 +91,69 @@ def electric_treetap():
     return c
 
 
+def _handle(c, x1, y1):
+    """A wooden handle from the lower left corner to (x1, y1)."""
+    _band(c, 2, 13, x1, y1, 0.8, WOOD, 70)
+
+
+def bronze_pickaxe():
+    """A curved bronze head across the top of a wooden handle."""
+    c = Canvas()
+    _handle(c, 11, 4)
+    _band(c, 4, 2, 11, 3, 0.9, BRONZE, 71)
+    _band(c, 11, 3, 13, 10, 0.9, BRONZE, 71)
+    c.outline(DARK)
+    return c
+
+
+def bronze_axe():
+    """A wide bronze blade on the upper end of a wooden handle."""
+    c = Canvas()
+    _handle(c, 11, 4)
+    _band(c, 8, 3, 11, 6, 2.0, BRONZE, 72)
+    _band(c, 9, 2, 12, 5, 1.0, BRONZE, 72)
+    c.outline(DARK)
+    return c
+
+
+def bronze_shovel():
+    """A rounded bronze blade on a wooden handle."""
+    c = Canvas()
+    _handle(c, 9, 6)
+    _band(c, 10, 5, 12, 3, 1.8, BRONZE, 73)
+    c.outline(DARK)
+    return c
+
+
+def bronze_sword():
+    """A bronze blade, a bronze guard and a short wooden grip."""
+    c = Canvas()
+    _band(c, 5, 10, 13, 2, 1.0, BRONZE, 74)
+    _band(c, 3, 8, 7, 12, 0.7, shade(BRONZE, -30), 75)
+    _band(c, 2, 13, 4, 11, 0.8, WOOD, 70)
+    c.outline(DARK)
+    return c
+
+
+def bronze_hoe():
+    """A short bronze blade bent from the top of a wooden handle."""
+    c = Canvas()
+    _handle(c, 11, 4)
+    _band(c, 8, 2, 12, 2, 0.9, BRONZE, 76)
+    _band(c, 12, 2, 12, 4, 0.7, BRONZE, 76)
+    c.outline(DARK)
+    return c
+
+
 TEXTURES = {
     "item/mining_drill.png": mining_drill,
     "item/diamond_drill.png": diamond_drill,
     "item/chainsaw.png": chainsaw,
     "item/electric_hoe.png": electric_hoe,
     "item/electric_treetap.png": electric_treetap,
+    "item/bronze_pickaxe.png": bronze_pickaxe,
+    "item/bronze_axe.png": bronze_axe,
+    "item/bronze_shovel.png": bronze_shovel,
+    "item/bronze_sword.png": bronze_sword,
+    "item/bronze_hoe.png": bronze_hoe,
 }

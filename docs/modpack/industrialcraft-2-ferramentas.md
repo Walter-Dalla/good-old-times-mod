@@ -224,6 +224,18 @@ Um bloco vale o valor da primeira etiqueta que tiver; sem nenhuma, 0. Valioso = 
 
 Grade 3 × 3; linhas de cima para baixo. A bateria RE é um id só, então cada par de receitas do original (bateria vazia e carregada) vira uma receita.
 
+As receitas já escritas ficam em `good-old-times:<arquivo>`, na tabela abaixo, que o teste `Ic2ToolsDataTest` confere. Em linhas separadas por `/`, as fileiras da grade; a grade é cortada ao retângulo ocupado, como o jogo a lê (a pá, ` B / S / S ` no original, é `B/S/S`). Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada. As receitas de resultado elétrico são do tipo `good-old-times:electric_shaped` (`industrialcraft-2-itens.md`, "Carga levada pela receita"): o item nasce com a soma das cargas dos ingredientes elétricos. As outras são receitas moldadas comuns.
+
+| Arquivo | Grade | Legenda | Resultado |
+|---|---|---|---|
+| `bronze_pickaxe` | `BBB/ S / S ` | B `#c:ingots/bronze`, S `minecraft:stick` | 1 `bronze_pickaxe` |
+| `bronze_axe` | `BB/SB/S ` | idem | 1 `bronze_axe` |
+| `bronze_shovel` | `B/S/S` | idem | 1 `bronze_shovel` |
+| `bronze_sword` | `B/B/S` | idem | 1 `bronze_sword` |
+| `bronze_hoe` | `BB/S /S ` | idem | 1 `bronze_hoe` |
+
+As formas das receitas que ainda não têm arquivo:
+
 | Resultado | Forma |
 |---|---|
 | `mining_drill` | ferro refinado em cima no meio; ferro refinado, circuito eletrônico, ferro refinado; ferro refinado, bateria RE, ferro refinado |
@@ -239,11 +251,6 @@ Grade 3 × 3; linhas de cima para baixo. A bateria RE é um id só, então cada 
 | `nano_saber` | pó de pedra luminosa e liga avançada nas duas primeiras linhas (à esquerda); placa de carbono, cristal de energia, placa de carbono |
 | `ic2_wrench` | bronze, vazio, bronze; três bronzes; bronze embaixo no meio |
 | `cutter` | ferro refinado, vazio, ferro refinado; ferro refinado no centro; lingote de ferro, vazio, lingote de ferro |
-| `bronze_pickaxe` | três bronzes; graveto no meio; graveto no meio |
-| `bronze_axe` | dois bronzes; graveto, bronze; graveto |
-| `bronze_shovel` | bronze; graveto; graveto (coluna do meio) |
-| `bronze_sword` | bronze; bronze; graveto (uma coluna) |
-| `bronze_hoe` | dois bronzes; graveto; graveto |
 
 O 1.95b tem uma segunda receita do scanner de valor que põe uma bateria RE carregada no lugar do scanner de densidade. As partes que escrevem as receitas decidem se a mantêm e anotam aqui.
 

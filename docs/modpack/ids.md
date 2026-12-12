@@ -274,6 +274,11 @@ Componente de dados da área: `good-old-times:charge` (a carga de um item elétr
 | `good-old-times:chainsaw` | item | `ic2` | ic2-electric-items |
 | `good-old-times:electric_hoe` | item | `ic2` | ic2-electric-items |
 | `good-old-times:electric_treetap` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_pickaxe` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_axe` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_shovel` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_sword` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_hoe` | item | `ic2` | ic2-electric-items |
 
 ### IC2: armaduras
 

@@ -1,0 +1,11 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IC2 tool recipes
+ccdf674c7912747b980a2705e3620d242c213118 data/good-old-times/advancement/recipes/combat/bronze_sword.json
+1920fb3db1e247079fae09d7630d12dde437eebd data/good-old-times/advancement/recipes/tools/bronze_axe.json
+d75a811905df1866135306abf67f7d24bf010ac0 data/good-old-times/advancement/recipes/tools/bronze_hoe.json
+ca6a57112a2a385a5a0cbbf2a4efa9344c5617b1 data/good-old-times/advancement/recipes/tools/bronze_pickaxe.json
+037e5743537c2130a536bac504f8b17b8674b31b data/good-old-times/advancement/recipes/tools/bronze_shovel.json
+0a7568d6c6ac5397dcca43c32add5b63fe198b30 data/good-old-times/recipe/bronze_axe.json
+d9fc5aacbcdf18587a0abda4753eddaee9870a4b data/good-old-times/recipe/bronze_hoe.json
+002dc73be835871bc92668e90264b4e45bace406 data/good-old-times/recipe/bronze_pickaxe.json
+a67a962f1f826dc493bee535949eb87a1ad24c07 data/good-old-times/recipe/bronze_shovel.json
+227b068b4d0f742a97d1c2c09582a1c1ddc6d892 data/good-old-times/recipe/bronze_sword.json

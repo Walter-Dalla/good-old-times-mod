@@ -172,5 +172,10 @@
 	"item.good-old-times.diamond_drill": "Diamond Drill",
 	"item.good-old-times.chainsaw": "Chainsaw",
 	"item.good-old-times.electric_hoe": "Electric Hoe",
-	"item.good-old-times.electric_treetap": "Electric Treetap"
+	"item.good-old-times.electric_treetap": "Electric Treetap",
+	"item.good-old-times.bronze_pickaxe": "Bronze Pickaxe",
+	"item.good-old-times.bronze_axe": "Bronze Axe",
+	"item.good-old-times.bronze_shovel": "Bronze Shovel",
+	"item.good-old-times.bronze_sword": "Bronze Sword",
+	"item.good-old-times.bronze_hoe": "Bronze Hoe"
 }

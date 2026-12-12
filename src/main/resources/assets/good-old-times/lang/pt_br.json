@@ -172,5 +172,10 @@
 	"item.good-old-times.diamond_drill": "Furadeira de Diamante",
 	"item.good-old-times.chainsaw": "Motosserra",
 	"item.good-old-times.electric_hoe": "Enxada Elétrica",
-	"item.good-old-times.electric_treetap": "Torneira de Seiva Elétrica"
+	"item.good-old-times.electric_treetap": "Torneira de Seiva Elétrica",
+	"item.good-old-times.bronze_pickaxe": "Picareta de Bronze",
+	"item.good-old-times.bronze_axe": "Machado de Bronze",
+	"item.good-old-times.bronze_shovel": "Pá de Bronze",
+	"item.good-old-times.bronze_sword": "Espada de Bronze",
+	"item.good-old-times.bronze_hoe": "Enxada de Bronze"
 }
