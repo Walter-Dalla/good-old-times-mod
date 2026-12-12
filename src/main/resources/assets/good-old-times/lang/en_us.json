@@ -177,5 +177,19 @@
 	"item.good-old-times.bronze_axe": "Bronze Axe",
 	"item.good-old-times.bronze_shovel": "Bronze Shovel",
 	"item.good-old-times.bronze_sword": "Bronze Sword",
-	"item.good-old-times.bronze_hoe": "Bronze Hoe"
+	"item.good-old-times.bronze_hoe": "Bronze Hoe",
+	"item.good-old-times.mining_laser": "Mining Laser",
+	"item.good-old-times.mining_laser.mode.mining": "Mining",
+	"item.good-old-times.mining_laser.mode.low_focus": "Low-Focus",
+	"item.good-old-times.mining_laser.mode.long_range": "Long-Range",
+	"item.good-old-times.mining_laser.mode.horizontal": "Horizontal",
+	"item.good-old-times.mining_laser.mode.super_heat": "Super-Heat",
+	"item.good-old-times.mining_laser.mode.scatter": "Scatter",
+	"item.good-old-times.mining_laser.mode.explosive": "Explosive",
+	"message.good-old-times.laser_mode": "Laser Mode: %s",
+	"message.good-old-times.laser_angle_too_steep": "Mining laser aiming angle too steep",
+	"key.good-old-times.alt": "ALT Key",
+	"key.good-old-times.boost": "Boost Key",
+	"key.good-old-times.mode_switch": "Mode Switch Key",
+	"key.category.good-old-times.main": "Good Old Times"
 }

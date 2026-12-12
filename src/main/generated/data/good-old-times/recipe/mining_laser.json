@@ -1,0 +1,17 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "A": "good-old-times:advanced_alloy",
+    "C": "good-old-times:advanced_circuit",
+    "R": "#c:dusts/redstone",
+    "c": "good-old-times:energy_crystal"
+  },
+  "pattern": [
+    "Rcc",
+    "AAC",
+    " AA"
+  ],
+  "result": {
+    "id": "good-old-times:mining_laser"
+  }
+}
