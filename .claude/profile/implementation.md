@@ -16,7 +16,7 @@ A Java stack trace with `Failed to load eula.txt` before the gametest results is
 ## Tests
 Area: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew test --tests "<filter>" -q` [gradle: test task]
 Suite: the `suite` key of § Commands (JUnit 5, no game bootstrap: rules under test import no Minecraft class) [build.gradle]
-Counts: the quiet run prints none; read the `tests`/`failures`/`errors` attributes of `build/test-results/test/*.xml` [retro core-foundation]
+Counts: the quiet run prints none; read the `tests`/`failures`/`errors` attributes of `build/test-results/test/*.xml`, e.g. `python3 -I -c "import glob,xml.etree.ElementTree as E;r=[E.parse(f).getroot() for f in glob.glob('build/test-results/test/*.xml')];print(*(sum(int(x.get(k)) for x in r) for k in ('tests','failures','errors')))"` [retro core-foundation, ic2-energy]
 In-world: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runGameTest -q`, tests in `src/gametest/java/com/goodoldtimes/gametest/` [build.gradle]
 
 ## Checks
@@ -24,7 +24,7 @@ The `typecheck` key — per item [build.gradle]
 The `build` key — end of lane and final QA [ci: build.yml]
 `scripts/mc-api.sh show <Class>` — before using any Minecraft or Fabric API not already used in `src/` [CLAUDE.md]
 `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runDatagen -q` then `git status --porcelain src/main/generated` empty — any item touching `src/client/` or datagen (it boots the client entrypoint) and final QA [session]
-`python3 -I tools/gen-textures.py --check` — any item touching textures, and final QA [session]
+`python3 -I tools/gen-textures.py --check` — any item touching textures, and final QA; pass = `textures OK: <n>` [retro ic2-energy]
 
 ## Disposable service
 —
