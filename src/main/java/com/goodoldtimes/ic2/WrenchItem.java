@@ -32,7 +32,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
  * contents spilling, its energy lost) or nothing. The plain wrench pays in durability and always
  * pays, breaking when a use takes it past its last point.
  */
-public class WrenchItem extends Item {
+public class WrenchItem extends Item implements Wrenchable.UsedFirst {
 	public WrenchItem(Item.Properties properties) {
 		super(properties);
 	}
@@ -69,6 +69,11 @@ public class WrenchItem extends Item {
 			return InteractionResult.PASS;
 		}
 		return wrench(context.getItemInHand(), context.getLevel(), context.getClickedPos(), player, context.getHand(), context.getClickedFace());
+	}
+
+	@Override
+	public InteractionResult useFirst(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand, Direction face) {
+		return wrench(stack, level, pos, player, hand, face);
 	}
 
 	/** The wrench used by {@code player} on face {@code face} of the block at {@code pos}. */

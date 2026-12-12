@@ -32,12 +32,21 @@ public interface Wrenchable {
 	}
 
 	/**
-	 * A use with an item on a wrenchable block: a wrench acts first, and what it does not do goes
-	 * on to the block's use without an item, as the game's default.
+	 * An item that acts on a wrenchable block before the block's own use (its screen): the
+	 * wrenches and the EU meter, as 1.95b's {@code onItemUseFirst}.
+	 */
+	interface UsedFirst {
+		/** The item used by {@code player} on face {@code face} of the block at {@code pos}; a result that does not consume goes on to the block. */
+		InteractionResult useFirst(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand, Direction face);
+	}
+
+	/**
+	 * A use with an item on a wrenchable block: a {@link UsedFirst} item acts first, and what it
+	 * does not do goes on to the block's use without an item, as the game's default.
 	 */
 	static InteractionResult useItemOn(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (stack.getItem() instanceof WrenchItem wrench) {
-			InteractionResult result = wrench.wrench(stack, level, pos, player, hand, hit.getDirection());
+		if (stack.getItem() instanceof UsedFirst item) {
+			InteractionResult result = item.useFirst(stack, level, pos, player, hand, hit.getDirection());
 			if (result.consumesAction()) {
 				return result;
 			}

@@ -13,10 +13,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -30,7 +32,7 @@ import net.minecraft.world.level.Level;
  * reading, writes the average EU per tick conducted through it since that reading. Every click on
  * a node stores a new {@link Reading} in the {@link Ic2Tools#METER_READING} component.
  */
-public class EuMeterItem extends Item {
+public class EuMeterItem extends Item implements Wrenchable.UsedFirst {
 	/** Up to two decimals, the point as separator whatever the server's locale. */
 	private static final DecimalFormat POWER = new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.ROOT));
 
@@ -56,15 +58,22 @@ public class EuMeterItem extends Item {
 
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
-		Level level = context.getLevel();
-		BlockPos pos = context.getClickedPos();
+		return measure(context.getItemInHand(), context.getLevel(), context.getClickedPos(), context.getPlayer());
+	}
+
+	/** On a block with a screen, the meter reads before the screen opens. */
+	@Override
+	public InteractionResult useFirst(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand, Direction face) {
+		return measure(stack, level, pos, player);
+	}
+
+	private static InteractionResult measure(ItemStack meter, Level level, BlockPos pos, @Nullable Player player) {
 		if (Ic2Energy.EU.find(level, pos, null) == null) {
 			return InteractionResult.PASS;
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			long total = Ic2Energy.network(serverLevel).totalConducted(Ic2Energy.euPos(pos));
-			Component line = click(context.getItemInHand(), pos, total, level.getGameTime());
-			Player player = context.getPlayer();
+			Component line = click(meter, pos, total, level.getGameTime());
 			if (player != null) {
 				player.sendSystemMessage(line);
 			}
