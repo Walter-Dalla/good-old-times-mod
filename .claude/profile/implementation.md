@@ -23,7 +23,7 @@ In-world: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runGameTest -q`, tests
 The `typecheck` key — per item [build.gradle]
 The `build` key — end of lane and final QA [ci: build.yml]
 `scripts/mc-api.sh show <Class>` — before using any Minecraft or Fabric API not already used in `src/` [CLAUDE.md]
-`JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runDatagen -q` then `git status --porcelain src/main/generated` empty — any item touching `src/client/` or datagen (it boots the client entrypoint) and final QA [session]
+`JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runDatagen -q >/dev/null && test -z "$(git status --porcelain src/main/generated)"` — one command, verdict = exit (0 = generated data matches the code); any item touching `src/client/` or datagen (it boots the client entrypoint) and final QA [session, retro ic2-machines]
 `python3 -I tools/gen-textures.py --check` — any item touching textures, and final QA; pass = `textures OK: <n>` [retro ic2-energy]
 
 ## Disposable service
