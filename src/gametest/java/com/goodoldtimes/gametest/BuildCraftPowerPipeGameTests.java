@@ -11,6 +11,7 @@ import com.goodoldtimes.buildcraft.EngineBlock;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.PowerPipeBlockEntity;
+import com.goodoldtimes.buildcraft.energy.MjBuffer;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
@@ -174,6 +175,24 @@ public class BuildCraftPowerPipeGameTests {
 			check(helper, !now.equals(idle), "the update tag did not change: " + now);
 			helper.succeed();
 		});
+	}
+
+	/** A wooden conductive pipe loaded from a tag with MJ keeps it in the store engines feed and saves it back. */
+	@GameTest
+	public void savedWoodenConductivePipeKeepsItsStore(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.WOODEN_CONDUCTIVE_PIPE));
+		PowerPipeBlockEntity original = pipeAt(helper, pos);
+		CompoundTag tag = original.saveWithFullMetadata(helper.getLevel().registryAccess());
+		check(helper, tag.contains("mj"), "saved no mj: " + tag);
+		tag.putFloat("mj", 123.5F);
+		BlockEntity loaded = BlockEntity.loadStatic(original.getBlockPos(), original.getBlockState(), tag, helper.getLevel().registryAccess());
+		check(helper, loaded instanceof PowerPipeBlockEntity, "loaded " + loaded);
+		PowerPipeBlockEntity back = (PowerPipeBlockEntity) loaded;
+		check(helper, back.mjReceiver() instanceof MjBuffer store && store.stored() == 123.5F, "mj " + back.mjReceiver());
+		CompoundTag again = back.saveWithFullMetadata(helper.getLevel().registryAccess());
+		check(helper, again.getFloatOr("mj", 0.0F) == 123.5F, "saved back " + again);
+		helper.succeed();
 	}
 
 	/** Three pipes of {@code kind} eastwards from {@code start}, and a test receiver after them when {@code withReceiver}. */

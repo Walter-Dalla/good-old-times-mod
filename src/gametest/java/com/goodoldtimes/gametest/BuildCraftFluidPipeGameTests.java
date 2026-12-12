@@ -13,6 +13,7 @@ import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.FluidPipeBlockEntity;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
+import com.goodoldtimes.buildcraft.energy.MjBuffer;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.PipeTransport;
 
@@ -270,6 +271,51 @@ public class BuildCraftFluidPipeGameTests {
 			check(helper, entity.lastSyncTime() >= start, "no sync since the water came in: last at " + entity.lastSyncTime());
 			CompoundTag now = entity.getUpdateTag(helper.getLevel().registryAccess());
 			check(helper, !now.equals(empty), "the update tag did not change: " + now);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A wooden waterproof pipe loaded from a tag with credit and MJ keeps both and saves them back; an
+	 * iron waterproof pipe beside a redstone block, saved and loaded, does not turn on its first tick
+	 * nor on a neighbour change that leaves its signal as it was.
+	 */
+	@GameTest(maxTicks = 20)
+	public void savedWoodenAndIronPipesKeepTheirState(GameTestHelper helper) {
+		BlockPos wood = new BlockPos(1, 2, 1);
+		helper.setBlock(wood, BuildCraftTransport.block(PipeKind.WOODEN_WATERPROOF_PIPE));
+		FluidPipeBlockEntity woodEntity = pipeAt(helper, wood);
+		CompoundTag woodTag = woodEntity.saveWithFullMetadata(helper.getLevel().registryAccess());
+		check(helper, woodTag.contains("credit") && woodTag.contains("mj"), "the wooden pipe saved no credit or mj: " + woodTag);
+		woodTag.putInt("credit", 777);
+		woodTag.putFloat("mj", 0.5F);
+		BlockEntity woodLoaded = BlockEntity.loadStatic(woodEntity.getBlockPos(), woodEntity.getBlockState(), woodTag, helper.getLevel().registryAccess());
+		check(helper, woodLoaded instanceof FluidPipeBlockEntity, "loaded " + woodLoaded);
+		FluidPipeBlockEntity woodBack = (FluidPipeBlockEntity) woodLoaded;
+		check(helper, woodBack.contents().credit() == 777, "credit " + woodBack.contents().credit());
+		check(helper, woodBack.mjReceiver() instanceof MjBuffer store && store.stored() == 0.5F, "mj " + woodBack.mjReceiver());
+		CompoundTag again = woodBack.saveWithFullMetadata(helper.getLevel().registryAccess());
+		check(helper, again.getIntOr("credit", 0) == 777 && again.getFloatOr("mj", 0.0F) == 0.5F, "saved back " + again);
+
+		BlockPos iron = new BlockPos(4, 2, 4);
+		tank(helper, iron.north(), 1000);
+		tank(helper, iron.east(), 1000);
+		helper.setBlock(iron, BuildCraftTransport.block(PipeKind.IRON_WATERPROOF_PIPE));
+		helper.runAfterDelay(2, () -> helper.setBlock(iron.below(), Blocks.REDSTONE_BLOCK));
+		helper.runAfterDelay(4, () -> {
+			GenericPipeBlock.Target turned = target(helper, iron);
+			FluidPipeBlockEntity ironEntity = pipeAt(helper, iron);
+			CompoundTag ironTag = ironEntity.saveWithFullMetadata(helper.getLevel().registryAccess());
+			BlockEntity ironLoaded = BlockEntity.loadStatic(ironEntity.getBlockPos(), ironEntity.getBlockState(), ironTag,
+					helper.getLevel().registryAccess());
+			check(helper, ironLoaded instanceof FluidPipeBlockEntity, "loaded " + ironLoaded);
+			FluidPipeBlockEntity ironBack = (FluidPipeBlockEntity) ironLoaded;
+			ironBack.setLevel(helper.getLevel());
+			// The loaded pipe's first tick, then a neighbour change that keeps the signal on.
+			ironBack.serverTick();
+			helper.setBlock(iron.west(), Blocks.STONE);
+			ironBack.neighbourChanged();
+			check(helper, target(helper, iron) == turned, "loading turned the iron pipe from " + turned + " to " + target(helper, iron));
 			helper.succeed();
 		});
 	}
