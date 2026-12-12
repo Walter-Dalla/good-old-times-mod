@@ -85,6 +85,7 @@ A chave inglesa, que tira a máquina inteira, fica para `ic2-electric-items`.
 - **Espaços na tela** (176 × 166): entrada (56, 17), espaço de baixo (56, 53), saída (116, 35, só retira), melhorias (152, 8 + 18 × i), inventário do jogador a partir de (8, 84) e barra rápida em (8, 142). Entre a entrada e o espaço de baixo, o medidor de carga enche de baixo para cima (carga ÷ (teto − entrada máxima + 1), no máximo 1); a seta enche com o progresso ÷ ticks da operação. O forno de ferro usa as mesmas posições, sem melhorias, com uma chama no lugar do medidor.
 - **Shift-clique.** Pó de redstone vai para o espaço de baixo, melhoria para os espaços de melhoria, o resto para a entrada; de dentro da máquina, para o inventário. No forno de ferro, combustível vai para o espaço de baixo.
 - **Funis.** As faces da tabela acima valem para pôr e tirar; o espaço de baixo aceita só pó de redstone, os de melhoria só as três melhorias, a saída não aceita nada.
+- **Sobra de receita.** Uma entrada com sobra de receita (o frasco de mel deixa o frasco de vidro) perde da pilha o que a operação consome; a sobra fica no espaço só quando a pilha acaba (no máximo uma pilha cheia; o que passar cai), senão cai como item em cima do bloco. No 1.2.5 a sobra substituía o espaço inteiro, o que dava no mesmo enquanto esses itens não empilhavam. Vale para as máquinas do ciclo comum, o forno de indução e a enlatadora. O forno de ferro troca o espaço inteiro pela sobra, como o original: nenhum combustível que empilha tem sobra.
 - **Dicas de item.** O item de cada máquina elétrica diz a entrada máxima sem melhorias e o nível de tensão dela ("Entrada máxima: 32 EU/t (baixa tensão)"); cada melhoria diz o efeito de uma unidade, com os números de `Upgrades`.
 - **Receitas** do macerador, extrator e compressor são dados: `data/good-old-times/recipe/<macerating|extracting|compressing>/<entrada>.json`, com `ingredient`, `count` (1 a 64, padrão 1) e `result`. Minérios e metais brutos dão dois pós, pelas etiquetas `c:` (decisão do dono); a etiqueta `c:ores/silver` existe vazia até um mod pôr nela um minério de prata.
 
@@ -125,6 +126,15 @@ Conta: frio e com energia sobrando, o calor no `k`-ésimo tick de trabalho é `k
 
 No código, o progresso só anda quando os 15 EU estão lá; o original descontava os 15 EU mesmo sem eles num caso raro (ligado pelo calor com progresso 0) e deixava a carga negativa.
 
+No mundo (`induction_furnace`, cai como `advanced_machine_block`):
+
+- **Trabalho.** Cada entrada vira o resultado da receita de fornalha do jogo (`smelting`) na sua própria saída, sem experiência; há trabalho quando pelo menos uma das duas pode ir para a sua saída, e o fim da operação processa as duas que puderem. Um sinal de redstone no bloco (qualquer vizinho energizado) mantém o forno esquentando sem trabalho.
+- **Espaços na tela** (176 × 166): entradas 0 (47, 17) e 1 (63, 17), espaço de baixo 2 (56, 53, pó de redstone), saídas 3 (113, 35, recebe a entrada 0) e 4 (131, 35, recebe a entrada 1). O medidor de carga das máquinas elétricas mostra carga ÷ 10000; a seta, progresso ÷ 4000; à esquerda, "Calor:" e o calor em porcentagem do máximo (calor × 100 ÷ 10000, divisão inteira). Sem espaços de melhoria: a classe do original não é a das máquinas com melhoria.
+- **Funis.** Cima: as duas entradas; baixo: o espaço de baixo; lados: as duas saídas.
+- **Salvo:** `energy`, `heat`, `progress` e os espaços.
+- **Aparência.** Carcaça da máquina avançada (aço mais azul), duas bocas de fornalha com uma bobina de cobre; trabalhando, a bobina e as bocas brilham.
+- **Receita:** "CCC" / "CFC" / "CMC", C lingote de cobre (`c:ingots/copper`), F `electric_furnace`, M `advanced_machine_block`.
+
 ## Enlatadora
 
 Só o modo de comida existe nesta execução (os outros estão em "Adiado").
@@ -139,6 +149,16 @@ Só o modo de comida existe nesta execução (os outros estão em "Adiado").
 
 Conta: uma comida de valor 3 (o pão, 5 pontos de fome) leva 3 × 50 = 150 ticks de trabalho e termina no 151º tick.
 
+No mundo (`canning_machine`, cai como `machine_block`):
+
+- **Valor da comida.** Os pontos de fome vêm do componente de comida do item (`food`). O bolo não tem esse componente: o valor 6 é uma constante (`CannerRule.CAKE_FOOD_VALUE`), lida pelo bloco quando o item é o bolo. Um item de valor 0 não entra no espaço de comida.
+- **Sobra.** Uma comida com sobra de receita segue a regra de "Sobra de receita" (o frasco de mel). Uma comida que deixa um recipiente ao ser comida (os ensopados deixam a tigela) deixa o recipiente da mesma forma: no espaço quando era a última, senão em cima do bloco (só acontece com um ensopado que empilhe, nenhum do jogo empilha). O original só conhecia o ensopado de cogumelo; os ensopados e a sopa que vieram depois seguem a mesma regra.
+- **Espaços na tela** (176 × 166): comida 0 (69, 17), espaço de baixo 1 (30, 45, pó de redstone), saída 2 (119, 35, só retira), latas 3 (69, 53, só `tin_can`). Acima do espaço de baixo, o medidor de carga mostra carga ÷ 600 (o trabalho de 12 pontos de valor, como no original); a barra entre a comida e a saída enche com o progresso ÷ ticks da comida que está no espaço.
+- **Funis.** Cima: comida; baixo: latas; o lado à esquerda da frente (olhando para a frente): espaço de baixo; os outros três lados: saída.
+- **Salvo:** `energy`, `progress` e os espaços.
+- **Aparência.** Carcaça de aço com a lâmpada âmbar; na frente, uma lata sob um bico; trabalhando, a comida cai do bico na lata.
+- **Receita:** "TCT" / "TMT" / "TTT", T lingote de estanho (`c:ingots/tin`), C `electronic_circuit`, M `machine_block`.
+
 ## Eletrolisador
 
 Não recebe nem emite EU pela rede: trabalha com um bloco de armazenamento vizinho.
@@ -150,6 +170,16 @@ Não recebe nem emite EU pela rede: trabalha com um bloco de armazenamento vizin
 - Fica aceso nos ticks em que move energia ou faz ou desfaz uma célula.
 - A energia guardada é salva com o bloco. O original a guardava num inteiro de 16 bits (até 32767). O maior valor que ela alcança é 20000 + taxa − 1 = 20031 com o MFSU, logo antes de virar célula; nunca passa do limite, e o resultado visível é o mesmo de um inteiro comum: uma célula a cada 20000 EU tirados do armazenamento, com a sobra guardada para a próxima.
 - Assim, a energia tirada do armazenamento é sempre 20000 × células feitas + energia guardada.
+
+No mundo (`electrolyzer`, cai como `machine_block`):
+
+- **Vizinho.** O eletrolisador não é nó da rede de EU. A cada tick ele procura um bloco de armazenamento (BatBox nível 1, MFE nível 2, MFSU nível 3) encostado nele, nesta ordem: embaixo, em cima, oeste, leste, norte, sul; usa o primeiro que achar. O original refazia essa busca a cada 16 ticks (com uma fase sorteada por bloco) e guardava o achado entre uma busca e outra; aqui a busca é a cada tick, então colocar ou tirar o armazenamento vale no tick seguinte. Sem armazenamento encostado ele fica apagado (o original deixava a aparência como estava). Um vizinho num chunk não carregado não conta.
+- **Espaços na tela** (176 × 166): células de água 0 (53, 35, só `water_cell`), células eletrolisadas 1 (112, 35, só `electrolyzed_water_cell`; aceita também do jogador, para devolver energia). A seta entre elas enche com a energia guardada ÷ 20000.
+- **Funis.** Baixo: células eletrolisadas; os outros cinco lados: células de água.
+- **Item.** Não mostra entrada máxima: o eletrolisador não recebe pacote.
+- **Salvo:** `energy` (a energia guardada) e os espaços.
+- **Aparência.** Carcaça de aço com a lâmpada âmbar; na frente, dois eletrodos num tanque de água; trabalhando, sobem bolhas.
+- **Receita:** "c c" / "cCc" / "EME", c `copper_cable` (cabo de cobre isolado), C `electronic_circuit`, E `empty_cell`, M `machine_block`.
 
 ## Fabricador de massa
 
@@ -163,6 +193,16 @@ Contas, com um pacote de 512 por tick e a saída vazia:
 
 - Sem sucata: 1000000 ÷ 512 arredondado para cima = 1954 pacotes (1953 dão 999936, 1954 dão 1000448); a UU-matter sai no tick desse último pacote.
 - Com sucata sempre à mão: o primeiro pacote chega com a máquina vazia, antes de ela ler a primeira sucata, e vale só 512; cada pacote seguinte vale 512 + 5 × 512 = 3072, porque o amplificador é reposto (5000 por sucata) sempre que cai abaixo de 1000 e nunca fica abaixo de 512 na hora do pacote. São 1 + ⌈(1000000 − 512) ÷ 3072⌉ = 1 + ⌈999488 ÷ 3072⌉ = 327 pacotes, perto de seis vezes menos.
+
+No mundo (`mass_fabricator`, cai como `advanced_machine_block`):
+
+- **Explosão.** O pacote acima de 512 tira o bloco sem que ele caia (o conteúdo se espalha, como em qualquer contêiner) e faz a explosão de força 15 no lugar dele: a mesma forma da explosão das outras máquinas, com a força própria do fabricador.
+- **Sinal de redstone:** qualquer vizinho energizado. Com sinal, não pede energia, não lê sucata e não faz UU-matter.
+- **Aparência:** três, pelas propriedades `active` e `scrap` do bloco: parado (`active` falso; `scrap` é sempre falso parado), trabalhando (`active`) e trabalhando com amplificador (`active` e `scrap`). Carcaça da máquina avançada; na frente, uma câmara com um núcleo que brilha roxo trabalhando; com amplificador, faíscas amarelas na frente e saindo da grade dos lados.
+- **Espaços na tela** (176 × 166): sucata 0 (114, 54, só `scrap`), saída 1 (114, 18, só retira). À esquerda, "Progresso:" e a carga em porcentagem de 1000000 (carga × 100 ÷ 1000000, no máximo 100); enquanto o amplificador passa de 0, "Amplificador:" e o valor dele.
+- **Funis.** Baixo: sucata; cima e os quatro lados: saída. Como no original (lá a sucata entrava por baixo, por cano). Um funil do jogo não enche nada por baixo, então a sucata vem à mão, por vagonete com funil ou por cano de outro mod; o mesmo vale para o espaço de baixo das outras máquinas.
+- **Salvo:** `energy`, `amplifier` e os espaços.
+- **Sem receita** nesta execução: a do 1.95b pede o cristal lapotron (ver "Adiado"). O bloco está na aba criativa.
 
 ## Rótulo do nível de tensão
 
@@ -184,4 +224,5 @@ Só rótulo, para dicas de item e telas; nenhuma regra lê o rótulo (`docs/desi
 | Enlatadora no modo de combustível (lata de combustível, jetpack) | ic2-electric-items |
 | Enlatadora no modo de espuma (pacote de espuma) | ic2-devices |
 | Andaime na lista proibida do reciclador | ic2-devices |
+| Receita do fabricador de massa ("GCG" / "ALA" / "GCG" no 1.95b; pede o cristal lapotron) | ic2-electric-items |
 | Outros amplificadores do fabricador de massa. No 1.95b, a lista de amplificadores (item e valor) existe só como ponto de extensão para outros mods; nem o IC2 nem nenhum mod do FTB Retro SSP registra item nela, então a sucata é o único amplificador do modpack. Ninguém executa isto enquanto nenhum mod recriado registrar um | nenhuma |

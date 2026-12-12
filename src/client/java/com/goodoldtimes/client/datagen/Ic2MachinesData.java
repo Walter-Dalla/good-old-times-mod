@@ -4,10 +4,12 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
+import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.MachineRecipe;
+import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.machine.MachineKind;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -29,7 +31,9 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
@@ -47,7 +51,8 @@ import net.minecraft.world.level.block.Block;
 /**
  * Data of the IndustrialCraft 2 processing machines; called from {@link Ic2Data#addProviders}. The
  * macerator, extractor and compressor recipes ({@link MachineRecipe}), written by
- * {@link MachineRecipeBuilder}; the recycler's blacklist; the loot and models of the machines.
+ * {@link MachineRecipeBuilder}; the crafting-table recipes of the machines outside the common
+ * cycle ({@link Crafting}); the recycler's blacklist; the loot and models of the machines.
  */
 final class Ic2MachinesData {
 	private static final TagKey<Item> TIN_ORES = CoreTags.TIN_ORE_ITEMS;
@@ -62,6 +67,7 @@ final class Ic2MachinesData {
 		CoreData.itemTag(SILVER_ORES);
 		CoreData.itemTag(Ic2Machines.RECYCLER_BLACKLIST, Items.GLASS_PANE, Items.STICK, Items.SNOWBALL);
 		pack.addProvider(Recipes::new);
+		pack.addProvider(Crafting::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
 	}
@@ -195,8 +201,63 @@ final class Ic2MachinesData {
 	}
 
 	/**
-	 * As in 1.2.5: the electric furnace and the iron furnace drop themselves, the other machines a machine casing
-	 * (the wrench that saves the machine comes later).
+	 * The crafting-table recipes of the machines outside the common cycle, as in 1.2.5; each saved
+	 * under the id of the machine it makes. The mass fabricator has none yet: it needs the lapotron
+	 * crystal (ic2-electric-items).
+	 */
+	static final class Crafting extends FabricRecipeProvider {
+		Crafting(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					ItemLike inductionFurnace = Ic2Machines.INDUCTION_FURNACE_ITEM;
+					save(inductionFurnace, shaped(inductionFurnace, "CCC", "CFC", "CMC")
+							.define('C', ConventionalItemTags.COPPER_INGOTS)
+							.define('F', Ic2Machines.electricItem(MachineKind.ELECTRIC_FURNACE))
+							.define('M', Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM)
+							.unlockedBy("has_advanced_machine_block", has(Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM)));
+					ItemLike canningMachine = Ic2Machines.CANNING_MACHINE_ITEM;
+					save(canningMachine, shaped(canningMachine, "TCT", "TMT", "TTT")
+							.define('T', CoreTags.TIN_INGOTS)
+							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT)
+							.define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
+							.unlockedBy("has_machine_block", has(Ic2Materials.MACHINE_BLOCK_ITEM)));
+					ItemLike electrolyzer = Ic2Machines.ELECTROLYZER_ITEM;
+					save(electrolyzer, shaped(electrolyzer, "c c", "cCc", "EME")
+							.define('c', Ic2.cableItem(CableType.COPPER_CABLE))
+							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT)
+							.define('E', Ic2Materials.EMPTY_CELL)
+							.define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
+							.unlockedBy("has_machine_block", has(Ic2Materials.MACHINE_BLOCK_ITEM)));
+				}
+
+				private ShapedRecipeBuilder shaped(ItemLike result, String top, String middle, String bottom) {
+					return shaped(RecipeCategory.MISC, result).pattern(top).pattern(middle).pattern(bottom);
+				}
+
+				/** Saved under the result's id. */
+				private void save(ItemLike result, ShapedRecipeBuilder builder) {
+					builder.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(path(result))));
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 machine crafting";
+		}
+	}
+
+	/**
+	 * As in 1.2.5: the electric furnace and the iron furnace drop themselves, the induction furnace and
+	 * the mass fabricator an advanced machine casing, the other machines (canning machine and electrolyzer included) a machine casing (the wrench that saves the machine
+	 * comes later).
 	 */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -213,6 +274,10 @@ final class Ic2MachinesData {
 				}
 			}
 			dropSelf(Ic2Machines.IRON_FURNACE);
+			dropOther(Ic2Machines.INDUCTION_FURNACE, Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM);
+			dropOther(Ic2Machines.CANNING_MACHINE, Ic2Materials.MACHINE_BLOCK_ITEM);
+			dropOther(Ic2Machines.ELECTROLYZER, Ic2Materials.MACHINE_BLOCK_ITEM);
+			dropOther(Ic2Machines.MASS_FABRICATOR, Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM);
 		}
 
 		@Override
@@ -238,6 +303,10 @@ final class Ic2MachinesData {
 				facingMachine(generators, Ic2Machines.electricBlock(kind));
 			}
 			facingMachine(generators, Ic2Machines.IRON_FURNACE);
+			facingMachine(generators, Ic2Machines.INDUCTION_FURNACE);
+			facingMachine(generators, Ic2Machines.CANNING_MACHINE);
+			facingMachine(generators, Ic2Machines.ELECTROLYZER);
+			fabricator(generators, Ic2Machines.MASS_FABRICATOR);
 		}
 
 		@Override
@@ -252,6 +321,21 @@ final class Ic2MachinesData {
 					.with(PropertyDispatch.initial(MachineBlock.ACTIVE)
 							.select(false, BlockModelGenerators.plainVariant(idle))
 							.select(true, BlockModelGenerators.plainVariant(lit)))
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+			generators.registerSimpleItemModel(block, idle);
+		}
+
+		/**
+		 * The mass fabricator: a third cube, {@code _scrap}, for running with amplifier; the block state
+		 * picks the look over {@code active} and {@code scrap} (idle whenever {@code active} is false).
+		 */
+		static void fabricator(BlockModelGenerators generators, Block block) {
+			Identifier idle = ModelTemplates.CUBE.create(block, faces(block, ""), generators.modelOutput);
+			Identifier lit = ModelTemplates.CUBE.createWithSuffix(block, "_active", faces(block, "_active"), generators.modelOutput);
+			Identifier amplified = ModelTemplates.CUBE.createWithSuffix(block, "_scrap", faces(block, "_scrap"), generators.modelOutput);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+					.with(PropertyDispatch.initial(MachineBlock.ACTIVE, MachineBlock.Fabricator.SCRAP)
+							.generate((active, scrap) -> BlockModelGenerators.plainVariant(!active ? idle : scrap ? amplified : lit)))
 					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 			generators.registerSimpleItemModel(block, idle);
 		}

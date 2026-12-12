@@ -22,7 +22,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -240,22 +239,13 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 				|| ItemStack.isSameItemSameComponents(output, result) && output.getCount() + result.getCount() <= output.getMaxStackSize();
 	}
 
-	/**
-	 * Consumes the input and adds the result. An input item with a crafting remainder becomes the
-	 * remainder, as in 1.2.5.
-	 */
+	/** Consumes the input and adds the result; a crafting remainder as {@link MachineBlock#consume} says. */
 	private void operate(ServerLevel level) {
-		ItemStack input = items.get(INPUT_SLOT);
-		Operation operation = operation(level, input);
+		Operation operation = operation(level, items.get(INPUT_SLOT));
 		if (operation == null) {
 			return;
 		}
-		ItemStackTemplate remainder = input.getItem().getCraftingRemainder();
-		if (remainder != null) {
-			items.set(INPUT_SLOT, remainder.create());
-		} else {
-			input.shrink(operation.count());
-		}
+		MachineBlock.consume(level, worldPosition, items, INPUT_SLOT, operation.count());
 		addToOutput(operation.result());
 	}
 

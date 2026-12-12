@@ -215,6 +215,22 @@ Tabela de saque da área: `good-old-times:gameplay/scrap_box` (a lista da caixa 
 | `good-old-times:iron_furnace` | item | `ic2` | ic2-machines |
 | `good-old-times:iron_furnace` | entidade de bloco | `ic2` | ic2-machines |
 | `good-old-times:iron_furnace` | menu | `ic2` | ic2-machines |
+| `good-old-times:induction_furnace` | bloco | `ic2` | ic2-machines |
+| `good-old-times:induction_furnace` | item | `ic2` | ic2-machines |
+| `good-old-times:induction_furnace` | entidade de bloco | `ic2` | ic2-machines |
+| `good-old-times:induction_furnace` | menu | `ic2` | ic2-machines |
+| `good-old-times:canning_machine` | bloco | `ic2` | ic2-machines |
+| `good-old-times:canning_machine` | item | `ic2` | ic2-machines |
+| `good-old-times:canning_machine` | entidade de bloco | `ic2` | ic2-machines |
+| `good-old-times:canning_machine` | menu | `ic2` | ic2-machines |
+| `good-old-times:electrolyzer` | bloco | `ic2` | ic2-machines |
+| `good-old-times:electrolyzer` | item | `ic2` | ic2-machines |
+| `good-old-times:electrolyzer` | entidade de bloco | `ic2` | ic2-machines |
+| `good-old-times:electrolyzer` | menu | `ic2` | ic2-machines |
+| `good-old-times:mass_fabricator` | bloco | `ic2` | ic2-machines |
+| `good-old-times:mass_fabricator` | item | `ic2` | ic2-machines |
+| `good-old-times:mass_fabricator` | entidade de bloco | `ic2` | ic2-machines |
+| `good-old-times:mass_fabricator` | menu | `ic2` | ic2-machines |
 
 ### IC2: geradores
 

@@ -22,5 +22,9 @@ public final class Ic2MachinesClient {
 				(WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
 		MenuScreens.register(screens, Ic2Machines.ELECTRIC_MACHINE_MENU, ElectricMachineScreen::new);
 		MenuScreens.register(screens, Ic2Machines.IRON_FURNACE_MENU, IronFurnaceScreen::new);
+		MenuScreens.register(screens, Ic2Machines.INDUCTION_FURNACE_MENU, SpecialMachineScreen::new);
+		MenuScreens.register(screens, Ic2Machines.CANNING_MACHINE_MENU, SpecialMachineScreen::new);
+		MenuScreens.register(screens, Ic2Machines.ELECTROLYZER_MENU, SpecialMachineScreen::new);
+		MenuScreens.register(screens, Ic2Machines.MASS_FABRICATOR_MENU, SpecialMachineScreen::new);
 	}
 }

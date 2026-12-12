@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/mass_fabricator_side_scrap",
+    "east": "good-old-times:block/mass_fabricator_side_scrap",
+    "north": "good-old-times:block/mass_fabricator_front_scrap",
+    "particle": "good-old-times:block/mass_fabricator_side_scrap",
+    "south": "good-old-times:block/mass_fabricator_side_scrap",
+    "up": "good-old-times:block/mass_fabricator_side_scrap",
+    "west": "good-old-times:block/mass_fabricator_side_scrap"
+  }
+}

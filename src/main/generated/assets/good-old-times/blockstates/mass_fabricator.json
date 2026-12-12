@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "active=false,facing=east,scrap=false": {
+      "model": "good-old-times:block/mass_fabricator",
+      "y": 90
+    },
+    "active=false,facing=east,scrap=true": {
+      "model": "good-old-times:block/mass_fabricator",
+      "y": 90
+    },
+    "active=false,facing=north,scrap=false": {
+      "model": "good-old-times:block/mass_fabricator"
+    },
+    "active=false,facing=north,scrap=true": {
+      "model": "good-old-times:block/mass_fabricator"
+    },
+    "active=false,facing=south,scrap=false": {
+      "model": "good-old-times:block/mass_fabricator",
+      "y": 180
+    },
+    "active=false,facing=south,scrap=true": {
+      "model": "good-old-times:block/mass_fabricator",
+      "y": 180
+    },
+    "active=false,facing=west,scrap=false": {
+      "model": "good-old-times:block/mass_fabricator",
+      "y": 270
+    },
+    "active=false,facing=west,scrap=true": {
+      "model": "good-old-times:block/mass_fabricator",
+      "y": 270
+    },
+    "active=true,facing=east,scrap=false": {
+      "model": "good-old-times:block/mass_fabricator_active",
+      "y": 90
+    },
+    "active=true,facing=east,scrap=true": {
+      "model": "good-old-times:block/mass_fabricator_scrap",
+      "y": 90
+    },
+    "active=true,facing=north,scrap=false": {
+      "model": "good-old-times:block/mass_fabricator_active"
+    },
+    "active=true,facing=north,scrap=true": {
+      "model": "good-old-times:block/mass_fabricator_scrap"
+    },
+    "active=true,facing=south,scrap=false": {
+      "model": "good-old-times:block/mass_fabricator_active",
+      "y": 180
+    },
+    "active=true,facing=south,scrap=true": {
+      "model": "good-old-times:block/mass_fabricator_scrap",
+      "y": 180
+    },
+    "active=true,facing=west,scrap=false": {
+      "model": "good-old-times:block/mass_fabricator_active",
+      "y": 270
+    },
+    "active=true,facing=west,scrap=true": {
+      "model": "good-old-times:block/mass_fabricator_scrap",
+      "y": 270
+    }
+  }
+}

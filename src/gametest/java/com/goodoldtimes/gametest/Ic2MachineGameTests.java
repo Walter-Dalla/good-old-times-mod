@@ -4,19 +4,27 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.goodoldtimes.ic2.CanningMachineBlockEntity;
 import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
 import com.goodoldtimes.ic2.ElectricMachineMenu;
+import com.goodoldtimes.ic2.ElectrolyzerBlockEntity;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.InductionFurnaceBlockEntity;
 import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
 import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.MassFabricatorBlockEntity;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.machine.CannerRule;
+import com.goodoldtimes.ic2.machine.ElectrolyzerRule;
+import com.goodoldtimes.ic2.machine.InductionRule;
 import com.goodoldtimes.ic2.machine.IronFurnaceRule;
 import com.goodoldtimes.ic2.machine.MachineKind;
+import com.goodoldtimes.ic2.machine.MassFabricatorRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -26,11 +34,14 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -57,6 +68,8 @@ public class Ic2MachineGameTests {
 	/** A second spot, three blocks south of {@link #A}. */
 	private static final BlockPos C = A.south(3);
 	private static final int TICKS = 10;
+	/** Ticks between two steps of a sequence over which a per-tick rate is measured exactly. */
+	private static final int MEASURED_TICKS = 5;
 	/** The macerator's 400 ticks, plus the tick that ends the operation. */
 	private static final int MACERATOR_DONE = MachineKind.MACERATOR.ticks() + 1;
 
@@ -390,6 +403,370 @@ public class Ic2MachineGameTests {
 		check(helper, storage.size() == 1 && storage.get(0).getContents() instanceof TranslatableContents effect
 				&& Arrays.equals(effect.getArgs(), new Object[] {10000}), "storage tooltip " + storage);
 		helper.succeed();
+	}
+
+	/**
+	 * Heat at the maximum gives heat ÷ 30 = 333 progress per tick: 4000 is reached in 13 ticks and
+	 * the operation ends on the 14th, with one ingot in each output.
+	 */
+	@GameTest
+	public void hotInductionFurnaceSmeltsTwoStacksAtOnce(GameTestHelper helper) {
+		InductionFurnaceBlockEntity furnace = inductionFurnace(helper, A, InductionRule.MAX_HEAT);
+		int done = hotInductionTicks();
+		helper.runAfterDelay(done + 2, () -> {
+			for (int output : new int[] {InductionFurnaceBlockEntity.OUTPUT_SLOT, InductionFurnaceBlockEntity.SECOND_OUTPUT_SLOT}) {
+				ItemStack ingot = furnace.getItem(output);
+				check(helper, ingot.is(Items.IRON_INGOT) && ingot.getCount() == 1, "output " + output + ": " + ingot);
+			}
+			for (int input : new int[] {InductionFurnaceBlockEntity.INPUT_SLOT, InductionFurnaceBlockEntity.SECOND_INPUT_SLOT}) {
+				check(helper, furnace.getItem(input).getCount() == 1, "input " + input + ": " + furnace.getItem(input));
+			}
+			helper.assertEntityNotPresent(EntityTypes.EXPERIENCE_ORB);
+			helper.succeed();
+		});
+	}
+
+	/** The same furnace cold: heat grows one per tick, and at the hot furnace's tick nothing is smelted. */
+	@GameTest
+	public void coldInductionFurnaceIsSlowerThanHot(GameTestHelper helper) {
+		InductionFurnaceBlockEntity furnace = inductionFurnace(helper, A, 0);
+		helper.runAfterDelay(hotInductionTicks() + 2, () -> {
+			check(helper, furnace.getItem(InductionFurnaceBlockEntity.OUTPUT_SLOT).isEmpty(), "cold furnace made " + furnace.getItem(3));
+			check(helper, furnace.getItem(InductionFurnaceBlockEntity.SECOND_OUTPUT_SLOT).isEmpty(), "cold furnace made " + furnace.getItem(4));
+			// Below heat 30 the progress does not move yet (heat ÷ 30).
+			check(helper, furnace.rule().heat() > 0, "not warming up: heat " + furnace.rule().heat());
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+			helper.succeed();
+		});
+	}
+
+	/** An MFSU's 512 EU packet is above the induction furnace's 128: gone, and no casing dropped. */
+	@GameTest
+	public void inductionFurnaceBlowsUpOn512(GameTestHelper helper) {
+		storage(helper, A, StorageTier.MFSU, Direction.EAST, 5120);
+		helper.setBlock(B, Ic2Machines.INDUCTION_FURNACE.defaultBlockState());
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, !(helper.getBlockState(B).getBlock() instanceof MachineBlock), "the furnace stands: " + helper.getBlockState(B));
+			helper.assertItemEntityNotPresent(Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM, B, 8.0);
+			helper.assertItemEntityNotPresent(Ic2Machines.INDUCTION_FURNACE_ITEM, B, 8.0);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A baked potato of value ⌈hunger points ÷ 2⌉ and as many tin cans: after 50 ticks per point of
+	 * value and the finishing tick, as many filled cans; the spare cans stay.
+	 */
+	@GameTest(maxTicks = 220)
+	public void canningMachineCansABakedPotato(GameTestHelper helper) {
+		int value = CannerRule.foodValue(new ItemStack(Items.BAKED_POTATO).get(DataComponents.FOOD).nutrition());
+		int spare = 2;
+		CanningMachineBlockEntity canner = canningMachine(helper, A, new ItemStack(Items.BAKED_POTATO), value + spare);
+		int done = CannerRule.ticks(value) + 1;
+		helper.startSequence()
+				.thenExecuteAfter(done - 5, () -> check(helper, canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).isEmpty(),
+						"canned before tick " + done))
+				.thenExecuteAfter(10, () -> {
+					ItemStack output = canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, output.is(Ic2Materials.FILLED_TIN_CAN) && output.getCount() == value, "output " + output);
+					check(helper, canner.getItem(CanningMachineBlockEntity.CAN_SLOT).getCount() == spare,
+							"cans left " + canner.getItem(CanningMachineBlockEntity.CAN_SLOT));
+					check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).isEmpty(), "the potato is still there");
+				})
+				.thenSucceed();
+	}
+
+	/** A food and energy but no tin cans: nothing is consumed and the machine stays dark. */
+	@GameTest
+	public void canningMachineWaitsForCans(GameTestHelper helper) {
+		CanningMachineBlockEntity canner = canningMachine(helper, A, new ItemStack(Items.BAKED_POTATO), 0);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).is(Items.BAKED_POTATO), "the potato was taken");
+			check(helper, canner.rule().buffer().energy() == CannerRule.STORAGE, "energy spent: " + canner.rule().buffer().energy());
+			check(helper, canner.rule().progress() == 0, "progress " + canner.rule().progress());
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, false);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * QA-machines-01: a honey bottle of a stack of two is canned, the other stays in the slot and its
+	 * glass bottle drops on top of the machine; the last one leaves its glass bottle in the slot. The
+	 * progress is preset to a whole operation, so each finishes on the next tick.
+	 */
+	@GameTest
+	public void machineKeepsTheRestOfAStackWithRemainder(GameTestHelper helper) {
+		int value = CanningMachineBlockEntity.foodValue(new ItemStack(Items.HONEY_BOTTLE));
+		CanningMachineBlockEntity canner = canningMachine(helper, A, new ItemStack(Items.HONEY_BOTTLE, 2), value * 2);
+		canner.rule().setProgress(CannerRule.ticks(value));
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					ItemStack food = canner.getItem(CanningMachineBlockEntity.FOOD_SLOT);
+					check(helper, food.is(Items.HONEY_BOTTLE) && food.getCount() == 1, "food slot " + food);
+					check(helper, canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).getCount() == value,
+							"output " + canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT));
+					helper.assertItemEntityPresent(Items.GLASS_BOTTLE, A, 3.0);
+					canner.rule().setProgress(CannerRule.ticks(value));
+				})
+				.thenExecuteAfter(3, () -> {
+					ItemStack food = canner.getItem(CanningMachineBlockEntity.FOOD_SLOT);
+					check(helper, food.is(Items.GLASS_BOTTLE) && food.getCount() == 1, "food slot " + food);
+					check(helper, canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).getCount() == value * 2,
+							"output " + canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT));
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A full BatBox beside, two water cells, and the electrolyzer's inside preset one tick short of a
+	 * cell: the first tick makes an electrolyzed cell, and the BatBox loses 2 EU on each tick it
+	 * works (energy taken = 20000 × cells made + energy held now − energy held at the start).
+	 */
+	@GameTest
+	public void electrolyzerChargesACellFromAFullBatBox(GameTestHelper helper) {
+		EuStorageBlockEntity batbox = storage(helper, B, StorageTier.BATBOX, Direction.EAST, StorageTier.BATBOX.capacity());
+		ElectrolyzerBlockEntity electrolyzer = electrolyzer(helper, A, new ItemStack(Ic2Materials.WATER_CELL, 2), ItemStack.EMPTY);
+		int rate = ElectrolyzerRule.rate(1);
+		int start = ElectrolyzerRule.CELL_ENERGY - rate;
+		electrolyzer.rule().setEnergy(start);
+		int[] before = new int[1];
+		helper.startSequence().thenExecuteAfter(TICKS, () -> {
+			ItemStack made = electrolyzer.getItem(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT);
+			check(helper, made.is(Ic2Materials.ELECTROLYZED_WATER_CELL) && made.getCount() == 1, "output " + made);
+			check(helper, electrolyzer.getItem(ElectrolyzerBlockEntity.WATER_SLOT).getCount() == 1, "water cells left " + electrolyzer.getItem(0));
+			int lost = StorageTier.BATBOX.capacity() - batbox.buffer().energy();
+			int expected = ElectrolyzerRule.CELL_ENERGY + electrolyzer.rule().energy() - start;
+			check(helper, lost == expected && lost > rate && lost % rate == 0, "the BatBox lost " + lost + ", expected " + expected);
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+			before[0] = batbox.buffer().energy();
+		}).thenExecuteAfter(MEASURED_TICKS, () -> {
+			// QA-special-05: exactly the BatBox's rate on each of the measured ticks.
+			int lost = before[0] - batbox.buffer().energy();
+			check(helper, lost == MEASURED_TICKS * rate, "the BatBox lost " + lost + " in " + MEASURED_TICKS + " ticks, not " + rate + " per tick");
+		}).thenSucceed();
+	}
+
+	/**
+	 * An empty BatBox beside and one electrolyzed cell: the cell becomes a water cell, which gives
+	 * 12000 + 2000 × tier inside, then 2 EU go back to the BatBox each tick.
+	 */
+	@GameTest
+	public void electrolyzerFeedsAnEmptyBatBoxFromACell(GameTestHelper helper) {
+		EuStorageBlockEntity batbox = storage(helper, B, StorageTier.BATBOX, Direction.EAST, 0);
+		ElectrolyzerBlockEntity electrolyzer = electrolyzer(helper, A, ItemStack.EMPTY, new ItemStack(Ic2Materials.ELECTROLYZED_WATER_CELL));
+		int rate = ElectrolyzerRule.rate(1);
+		int[] before = new int[1];
+		helper.startSequence().thenExecuteAfter(TICKS, () -> {
+			check(helper, electrolyzer.getItem(ElectrolyzerBlockEntity.WATER_SLOT).is(Ic2Materials.WATER_CELL), "no water cell back");
+			check(helper, electrolyzer.getItem(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT).isEmpty(), "the cell was not undone");
+			int gained = batbox.buffer().energy();
+			int expected = ElectrolyzerRule.recovered(1) - electrolyzer.rule().energy();
+			check(helper, gained == expected && gained > 0 && gained % rate == 0, "the BatBox gained " + gained + ", expected " + expected);
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+			before[0] = batbox.buffer().energy();
+		}).thenExecuteAfter(MEASURED_TICKS, () -> {
+			// QA-special-05: exactly the BatBox's rate on each of the measured ticks.
+			int gained = batbox.buffer().energy() - before[0];
+			check(helper, gained == MEASURED_TICKS * rate, "the BatBox gained " + gained + " in " + MEASURED_TICKS + " ticks, not " + rate + " per tick");
+		}).thenSucceed();
+	}
+
+	/** A BatBox at half, between 30 % and 70 %: nothing moves and the electrolyzer stays dark. */
+	@GameTest
+	public void electrolyzerIdlesBetweenThresholds(GameTestHelper helper) {
+		int half = StorageTier.BATBOX.capacity() / 2;
+		EuStorageBlockEntity batbox = storage(helper, B, StorageTier.BATBOX, Direction.EAST, half);
+		ElectrolyzerBlockEntity electrolyzer = electrolyzer(helper, A, new ItemStack(Ic2Materials.WATER_CELL),
+				new ItemStack(Ic2Materials.ELECTROLYZED_WATER_CELL));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, batbox.buffer().energy() == half, "the BatBox holds " + batbox.buffer().energy());
+			check(helper, electrolyzer.rule().energy() == 0, "the electrolyzer holds " + electrolyzer.rule().energy());
+			check(helper, electrolyzer.getItem(ElectrolyzerBlockEntity.WATER_SLOT).getCount() == 1
+					&& electrolyzer.getItem(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT).getCount() == 1, "a cell moved");
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, false);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * Energy preset one 512 EU packet short of a UU-matter, an MFSU beside it facing it: the next
+	 * packet completes the million and one UU-matter comes out.
+	 */
+	@GameTest
+	public void massFabricatorMakesUuMatterAtOneMillion(GameTestHelper helper) {
+		MassFabricatorBlockEntity fabricator = massFabricator(helper, A);
+		fabricator.rule().setEnergy(MassFabricatorRule.UU_MATTER_ENERGY - MassFabricatorRule.MAX_INPUT);
+		storage(helper, B, StorageTier.MFSU, Direction.WEST, StorageTier.MFSU.output() * 20);
+		helper.runAfterDelay(TICKS, () -> {
+			ItemStack matter = fabricator.getItem(MassFabricatorBlockEntity.OUTPUT_SLOT);
+			check(helper, matter.is(Ic2Materials.UU_MATTER) && matter.getCount() == 1, "output " + matter);
+			check(helper, fabricator.rule().energy() < MassFabricatorRule.UU_MATTER_ENERGY, "energy " + fabricator.rule().energy());
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A running fabricator takes its scrap into the amplifier; a packet then counts its size plus
+	 * the amplifier's bonus on each amplified EU, and the running-with-scrap look shows.
+	 */
+	@GameTest
+	public void scrapAmplifiesTheMassFabricator(GameTestHelper helper) {
+		MassFabricatorBlockEntity fabricator = massFabricator(helper, A);
+		fabricator.setItem(MassFabricatorBlockEntity.SCRAP_SLOT, new ItemStack(Ic2Materials.SCRAP));
+		fabricator.rule().setEnergy(1);
+		int packet = MassFabricatorRule.MAX_INPUT;
+		helper.runAfterDelay(3, () -> {
+			check(helper, fabricator.getItem(MassFabricatorBlockEntity.SCRAP_SLOT).isEmpty(), "the scrap was not taken");
+			check(helper, fabricator.rule().amplifier() == MassFabricatorRule.SCRAP_AMPLIFIER, "amplifier " + fabricator.rule().amplifier());
+			helper.assertBlockProperty(A, MachineBlock.Fabricator.SCRAP, true);
+			int before = fabricator.rule().energy();
+			int rest = fabricator.inject(EuSide.UP, packet);
+			int rose = fabricator.rule().energy() - before;
+			check(helper, rest == 0 && rose == packet * (1 + MassFabricatorRule.AMPLIFIER_BONUS), "the packet gave " + rose);
+			check(helper, fabricator.rule().amplifier() == MassFabricatorRule.SCRAP_AMPLIFIER - packet,
+					"amplifier left " + fabricator.rule().amplifier());
+			helper.succeed();
+		});
+	}
+
+	/** A redstone signal: no UU-matter from a full million, the scrap stays, no demand, dark. */
+	@GameTest
+	public void redstoneStopsTheMassFabricator(GameTestHelper helper) {
+		MassFabricatorBlockEntity fabricator = massFabricator(helper, A);
+		fabricator.setItem(MassFabricatorBlockEntity.SCRAP_SLOT, new ItemStack(Ic2Materials.SCRAP));
+		fabricator.rule().setEnergy(MassFabricatorRule.UU_MATTER_ENERGY);
+		helper.setBlock(B, Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, fabricator.getItem(MassFabricatorBlockEntity.OUTPUT_SLOT).isEmpty(), "made " + fabricator.getItem(1));
+			check(helper, fabricator.getItem(MassFabricatorBlockEntity.SCRAP_SLOT).is(Ic2Materials.SCRAP), "the scrap was taken");
+			check(helper, fabricator.rule().energy() == MassFabricatorRule.UU_MATTER_ENERGY, "energy " + fabricator.rule().energy());
+			check(helper, !fabricator.demands(), "a powered fabricator asks for energy");
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, false);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * QA-special-01: a packet above 512 removes the fabricator without dropping it or its casing and
+	 * explodes with power 15. A stone five blocks east breaks; the 2.5 of the other machines reaches
+	 * at most about four blocks of air, so this proves the fabricator's own power. The padding keeps
+	 * the blast (entities hurt up to twice the power away) off the neighbouring tests.
+	 */
+	@GameTest(padding = 32)
+	public void massFabricatorBlowsUpAbove512(GameTestHelper helper) {
+		BlockPos at = new BlockPos(1, 2, 3);
+		BlockPos stone = at.east(5);
+		MassFabricatorBlockEntity fabricator = massFabricator(helper, at);
+		helper.setBlock(stone, Blocks.STONE);
+		int rest = fabricator.inject(EuSide.UP, MassFabricatorRule.MAX_INPUT + 1);
+		check(helper, rest == 0, "the packet came back: " + rest);
+		helper.runAfterDelay(2, () -> {
+			check(helper, !(helper.getBlockState(at).getBlock() instanceof MachineBlock), "the fabricator stands: " + helper.getBlockState(at));
+			helper.assertItemEntityNotPresent(Ic2Machines.MASS_FABRICATOR_ITEM, at, 8.0);
+			helper.assertItemEntityNotPresent(Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM, at, 8.0);
+			check(helper, !helper.getBlockState(stone).is(Blocks.STONE), "the stone five blocks away stands: not a power-15 blast");
+			helper.succeed();
+		});
+	}
+
+	/** A mass fabricator facing north. */
+	private static MassFabricatorBlockEntity massFabricator(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, Ic2Machines.MASS_FABRICATOR.defaultBlockState());
+		return helper.getBlockEntity(pos, MassFabricatorBlockEntity.class);
+	}
+
+	/** An electrolyzer facing north with {@code water} and {@code electrolyzed} in its slots. */
+	private static ElectrolyzerBlockEntity electrolyzer(GameTestHelper helper, BlockPos pos, ItemStack water, ItemStack electrolyzed) {
+		helper.setBlock(pos, Ic2Machines.ELECTROLYZER.defaultBlockState());
+		ElectrolyzerBlockEntity electrolyzer = helper.getBlockEntity(pos, ElectrolyzerBlockEntity.class);
+		electrolyzer.setItem(ElectrolyzerBlockEntity.WATER_SLOT, water);
+		electrolyzer.setItem(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT, electrolyzed);
+		return electrolyzer;
+	}
+
+	/**
+	 * QA-special-03: an operation that takes 20 water buckets at once (stacked here through the max
+	 * stack size component) leaves 20 buckets; the slot keeps one full stack of buckets and the
+	 * rest drops on top of the machine.
+	 */
+	@GameTest
+	public void machineCapsTheRemainderAtAStack(GameTestHelper helper) {
+		ItemStack buckets = new ItemStack(Items.WATER_BUCKET);
+		buckets.set(DataComponents.MAX_STACK_SIZE, 64);
+		buckets.setCount(20);
+		NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
+		items.set(0, buckets);
+		MachineBlock.consume(helper.getLevel(), helper.absolutePos(A), items, 0, 20);
+		int stack = new ItemStack(Items.BUCKET).getMaxStackSize();
+		check(helper, items.get(0).is(Items.BUCKET) && items.get(0).getCount() == stack, "slot " + items.get(0));
+		helper.runAfterDelay(2, () -> {
+			int dropped = 0;
+			for (ItemEntity entity : helper.getEntities(EntityTypes.ITEM, A, 3.0)) {
+				check(helper, entity.getItem().is(Items.BUCKET) && entity.getItem().getCount() <= stack, "dropped " + entity.getItem());
+				dropped += entity.getItem().getCount();
+			}
+			check(helper, dropped == 20 - stack, "dropped " + dropped + " buckets");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * QA-special-02: two mushroom stews made to stack (max stack size component): the first canned
+	 * drops its bowl on top of the machine, the last leaves its bowl in the food slot. The progress
+	 * is preset to a whole operation, so each finishes on the next tick.
+	 */
+	@GameTest
+	public void canningMachineKeepsTheBowlOfAStackOfStew(GameTestHelper helper) {
+		ItemStack stews = new ItemStack(Items.MUSHROOM_STEW);
+		stews.set(DataComponents.MAX_STACK_SIZE, 16);
+		stews.setCount(2);
+		int value = CanningMachineBlockEntity.foodValue(stews);
+		CanningMachineBlockEntity canner = canningMachine(helper, A, stews, value * 2);
+		canner.rule().setProgress(CannerRule.ticks(value));
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					ItemStack food = canner.getItem(CanningMachineBlockEntity.FOOD_SLOT);
+					check(helper, food.is(Items.MUSHROOM_STEW) && food.getCount() == 1, "food slot " + food);
+					helper.assertItemEntityPresent(Items.BOWL, A, 3.0);
+					canner.rule().setProgress(CannerRule.ticks(value));
+				})
+				.thenExecuteAfter(3, () -> {
+					ItemStack food = canner.getItem(CanningMachineBlockEntity.FOOD_SLOT);
+					check(helper, food.is(Items.BOWL) && food.getCount() == 1, "food slot " + food);
+					check(helper, canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).getCount() == value * 2,
+							"output " + canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT));
+				})
+				.thenSucceed();
+	}
+
+	/** A canning machine facing north, full of energy, with {@code food} and {@code cans} tin cans. */
+	private static CanningMachineBlockEntity canningMachine(GameTestHelper helper, BlockPos pos, ItemStack food, int cans) {
+		helper.setBlock(pos, Ic2Machines.CANNING_MACHINE.defaultBlockState());
+		CanningMachineBlockEntity canner = helper.getBlockEntity(pos, CanningMachineBlockEntity.class);
+		canner.rule().buffer().setEnergy(CannerRule.STORAGE);
+		canner.setItem(CanningMachineBlockEntity.FOOD_SLOT, food);
+		if (cans > 0) {
+			canner.setItem(CanningMachineBlockEntity.CAN_SLOT, new ItemStack(Ic2Materials.TIN_CAN, cans));
+		}
+		return canner;
+	}
+
+	/** Ticks a furnace at the maximum heat needs, the finishing tick included: ⌈4000 ÷ 333⌉ + 1. */
+	private static int hotInductionTicks() {
+		int perTick = InductionRule.MAX_HEAT / InductionRule.HEAT_PER_PROGRESS;
+		return (InductionRule.PROGRESS + perTick - 1) / perTick + 1;
+	}
+
+	/** An induction furnace facing north at {@code heat}, full of energy, two iron dusts in each input. */
+	private static InductionFurnaceBlockEntity inductionFurnace(GameTestHelper helper, BlockPos pos, int heat) {
+		helper.setBlock(pos, Ic2Machines.INDUCTION_FURNACE.defaultBlockState());
+		InductionFurnaceBlockEntity furnace = helper.getBlockEntity(pos, InductionFurnaceBlockEntity.class);
+		furnace.rule().setHeat(heat);
+		furnace.rule().buffer().setEnergy(InductionRule.STORAGE);
+		furnace.setItem(InductionFurnaceBlockEntity.INPUT_SLOT, new ItemStack(Ic2Materials.IRON_DUST, 2));
+		furnace.setItem(InductionFurnaceBlockEntity.SECOND_INPUT_SLOT, new ItemStack(Ic2Materials.IRON_DUST, 2));
+		return furnace;
 	}
 
 	private static List<Component> tooltip(ItemStack stack) {

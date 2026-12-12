@@ -140,5 +140,13 @@
 	"tooltip.good-old-times.voltage.extreme": "extrema tensão",
 	"tooltip.good-old-times.overclocker_upgrade": "Cada um: ticks da operação ×%s, EU por tick ×%s",
 	"tooltip.good-old-times.transformer_upgrade": "Cada um: entrada máxima ×%s",
-	"tooltip.good-old-times.energy_storage_upgrade": "Cada um: +%s EU de armazenamento"
+	"tooltip.good-old-times.energy_storage_upgrade": "Cada um: +%s EU de armazenamento",
+	"block.good-old-times.induction_furnace": "Forno de Indução",
+	"container.good-old-times.induction_furnace.heat": "Calor:",
+	"container.good-old-times.percent": "%s%%",
+	"block.good-old-times.canning_machine": "Enlatadora",
+	"block.good-old-times.electrolyzer": "Eletrolisador",
+	"block.good-old-times.mass_fabricator": "Fabricador de Massa",
+	"container.good-old-times.mass_fabricator.progress": "Progresso:",
+	"container.good-old-times.mass_fabricator.amplifier": "Amplificador:"
 }

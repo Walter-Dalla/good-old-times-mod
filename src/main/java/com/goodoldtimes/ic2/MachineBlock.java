@@ -10,6 +10,7 @@ import com.goodoldtimes.ic2.machine.VoltageTier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -151,6 +153,26 @@ public class MachineBlock extends BaseEntityBlock {
 	}
 
 	/**
+	 * The mass fabricator's block: three looks, idle ({@link #ACTIVE} false), running ({@link #ACTIVE})
+	 * and running with amplifier from scrap ({@link #ACTIVE} and {@link #SCRAP}). {@link #SCRAP} is
+	 * false whenever the machine is idle.
+	 */
+	public static class Fabricator extends MachineBlock {
+		public static final BooleanProperty SCRAP = BooleanProperty.create("scrap");
+
+		public Fabricator(BiFunction<BlockPos, BlockState, ? extends BlockEntity> factory, Properties properties) {
+			super(factory, properties);
+			registerDefaultState(defaultBlockState().setValue(SCRAP, false));
+		}
+
+		@Override
+		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+			super.createBlockStateDefinition(builder);
+			builder.add(SCRAP);
+		}
+	}
+
+	/**
 	 * The item of an electric machine: its tooltip names the largest packet the machine takes
 	 * without upgrades and the voltage level of that packet,
 	 * {@code tooltip.good-old-times.max_input} with {@code tooltip.good-old-times.voltage.<level>}.
@@ -172,6 +194,36 @@ public class MachineBlock extends BaseEntityBlock {
 				TooltipFlag flag) {
 			Component level = Component.translatable("tooltip.good-old-times.voltage." + VoltageTier.of(maxInput).id());
 			tooltip.accept(Component.translatable("tooltip.good-old-times.max_input", maxInput, level).withStyle(ChatFormatting.GRAY));
+		}
+	}
+
+	/**
+	 * Takes {@code count} items from {@code slot} of a machine. An item with a crafting remainder
+	 * leaves one per item taken, as {@link #leave} says. In 1.2.5 the remainder replaced the whole
+	 * slot, which was the same thing while such items never stacked.
+	 */
+	public static void consume(Level level, BlockPos pos, NonNullList<ItemStack> items, int slot, int count) {
+		ItemStack stack = items.get(slot);
+		ItemStackTemplate remainder = stack.getItem().getCraftingRemainder();
+		stack.shrink(count);
+		if (remainder == null) {
+			return;
+		}
+		ItemStack rest = remainder.create();
+		rest.setCount(rest.getCount() * count);
+		leave(level, pos, items, slot, rest);
+	}
+
+	/**
+	 * What an input leaves behind ({@code rest}): into {@code slot} when the slot is empty, at most
+	 * one full stack; everything else dropped as item entities on top of the block, one stack each.
+	 */
+	static void leave(Level level, BlockPos pos, NonNullList<ItemStack> items, int slot, ItemStack rest) {
+		if (items.get(slot).isEmpty()) {
+			items.set(slot, rest.split(rest.getMaxStackSize()));
+		}
+		while (!rest.isEmpty()) {
+			Block.popResourceFromFace(level, pos, Direction.UP, rest.split(rest.getMaxStackSize()));
 		}
 	}
 

@@ -22,7 +22,10 @@ import org.junit.jupiter.api.Test;
 class Ic2MachineScreenTexturesTest {
 	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
 	private static final List<String> MACHINES = List.of(
-			"macerator", "extractor", "compressor", "electric_furnace", "recycler", "iron_furnace");
+			"macerator", "extractor", "compressor", "electric_furnace", "recycler", "iron_furnace",
+			"induction_furnace", "canning_machine", "electrolyzer", "mass_fabricator");
+	/** The machines outside the common cycle, each with its own screen named after its id. */
+	private static final List<String> SPECIAL_MACHINES = List.of("induction_furnace", "canning_machine", "electrolyzer", "mass_fabricator");
 
 	/** Width and height from the IHDR chunk, which every PNG starts with (bytes 16 to 23). */
 	private static int[] size(Path file) throws IOException {
@@ -54,12 +57,27 @@ class Ic2MachineScreenTexturesTest {
 						active + " is identical to " + idle);
 			}
 		}
-		assertEquals(24, count);
+		assertEquals(MACHINES.size() * 4, count);
+	}
+
+	/** The mass fabricator's third look, running with amplifier, differs from plain running. */
+	@Test
+	void massFabricatorHasAScrapLook() throws IOException {
+		for (String face : List.of("front", "side")) {
+			String active = "block/mass_fabricator_" + face + "_active.png";
+			String scrap = "block/mass_fabricator_" + face + "_scrap.png";
+			assertSize(scrap, 16, 16);
+			assertFalse(Arrays.equals(Files.readAllBytes(TEXTURES.resolve(active)), Files.readAllBytes(TEXTURES.resolve(scrap))),
+					scrap + " is identical to " + active);
+		}
 	}
 
 	@Test
 	void screenTexturesExist() throws IOException {
 		assertSize("gui/container/electric_machine.png", 256, 256);
 		assertSize("gui/container/iron_furnace.png", 256, 256);
+		for (String machine : SPECIAL_MACHINES) {
+			assertSize("gui/container/" + machine + ".png", 256, 256);
+		}
 	}
 }
