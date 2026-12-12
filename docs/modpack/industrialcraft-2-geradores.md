@@ -79,4 +79,31 @@ Regra em `SolarRule`.
 
 ## Moinho de vento
 
-Regras em `Wind` (o vento do servidor) e `WindMillRule`.
+Regras em `Wind` (o vento do servidor) e `WindMillRule`; o lugar do moinho, visto do mundo, em `WindSite`.
+
+**Vento.** Uma força só para o servidor inteiro, que começa em 10 + um sorteio de 0 a 9. É atualizada no primeiro tique do jogo e depois a cada **128 tiques** (na 1.95b, no gancho de tique do jogo do mod, uma vez por tique de jogo). Em cada atualização:
+
+- a chance de subir é 10 em 100, menos 1 por unidade acima de 20; a de descer é 10 em 100, menos 1 por unidade abaixo de 10;
+- tenta subir primeiro e só tenta descer se não subiu; cada tentativa sorteia de 0 a 99 e tem sucesso com o sorteio **menor ou igual** à chance. Por causa do "igual", uma chance 0 ainda acerta com o sorteio 0: a força pode chegar a 31 e descer até −1, embora fique quase sempre entre 10 e 20.
+- A força não é salva com o mundo: volta a ser sorteada quando o jogo abre.
+
+**Moinho.** Buffer 100, pacote inicial 4.
+
+- A cada 128 tiques (o primeiro no primeiro tique, cada moinho numa fase aleatória) calcula um valor em EU por tique: força × (Y − 64 − obstrução) ÷ 750. A obstrução é o número de blocos que não são ar na caixa de 9 de largura, 7 de altura (de 2 abaixo a 4 acima) e 9 de fundo em volta do moinho, menos 1 pelo próprio moinho, recontada a cada 1024 tiques.
+- Valor 0 ou menos: não produz nada.
+- Com trovoada o valor é multiplicado por 1,5; senão, com chuva, por 1,2.
+- **Quebra:** com o valor acima de 5, cada cálculo sorteia de 0 a 4999; um sorteio menor ou igual a (valor − 5) quebra o moinho: o bloco vira um `ic2_generator` e caem de 0 a 4 lingotes de ferro. Valor exatamente 5 nunca quebra.
+- A cada tique o valor é somado a um estoque fracionário; a parte inteira é o pacote do tique e sai do estoque. Pacote acima de 0 dá uma unidade de combustível.
+- Como a decisão de converter vem antes de ganhar o combustível (regra comum), um tique com pacote 0 ainda queima a unidade ganha no tique anterior, e o pacote positivo seguinte entra sem queimar: cada tique de pacote 0 custa um pacote. Por isso a produção fica um pouco abaixo de valor × tiques, bem abaixo quando o valor está perto de 1. **Medido** (`WindMillRuleTest`, contagem independente da regra), força 20, sem obstrução, 12800 tiques:
+
+| Y | Valor (EU/tique) | Valor × 12800 | Produzido |
+|---|---|---|---|
+| 100 | 0,96 | 12288 | 11775 |
+| 160 | 2,56 | 32768 | 32766 |
+| 160, chuva | 3,072 | 39321,6 | 39318 |
+| 160, trovoada | 3,84 | 49152 | 49148 |
+| 250 | 4,96 | 63488 | 63483 |
+
+**Mundo mais alto.** Na 1.2.5 o mundo ia até Y 255 (força 20: valor 5,09, quase sem risco de quebra). Hoje vai até Y 319, e a fórmula é mantida: em Y 319, sem obstrução, o valor é 3,4 com força 10, **6,8 com força 20** e 10,54 com força 31. Com força 20 ali, cada cálculo tem 2 chances em 5000 de quebrar o moinho (sorteios 0 e 1), o que dá em média uns 320000 tiques, cerca de 4 horas e meia de jogo; com trovoada (valor 10,2) são 6 em 5000.
+
+O medidor do rotor mostra valor ÷ 3, e o de aquecimento, o quanto o valor passa de 5 (cheio em 10).
