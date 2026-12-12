@@ -77,7 +77,7 @@ Com 32 overclockers a operação dura 1 tick e gasta 6805647 EU nele. O overcloc
 | forno elétrico, forno de ferro | ela mesma |
 | forno de indução, fabricador de massa | `advanced_machine_block` |
 
-A chave inglesa, que tira a máquina inteira, fica para `ic2-electric-items`.
+A chave inglesa, que gira a máquina e a tira inteira ou como a carcaça da tabela, está em `docs/modpack/industrialcraft-2-ferramentas.md` § Chave inglesa.
 
 ### No mundo
 
@@ -235,7 +235,6 @@ Só rótulo, para dicas de item e telas; nenhuma regra lê o rótulo (`docs/desi
 
 | O quê | Execução |
 |---|---|
-| Chave inglesa (tirar a máquina inteira, girar a face) | ic2-electric-items |
-| Enlatadora no modo de espuma (pacote de espuma) | ic2-devices |
+| Receita do capacete quântico (pede vidro reforçado), mochila CF (pacote de espuma) e o modo de espuma da enlatadora | ic2-devices |
 | Andaime na lista proibida do reciclador | ic2-devices |
 | Outros amplificadores do fabricador de massa. No 1.95b, a lista de amplificadores (item e valor) existe só como ponto de extensão para outros mods; nem o IC2 nem nenhum mod do FTB Retro SSP registra item nela, então a sucata é o único amplificador do modpack. Ninguém executa isto enquanto nenhum mod recriado registrar um | nenhuma |

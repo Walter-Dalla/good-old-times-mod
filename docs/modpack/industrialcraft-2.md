@@ -149,9 +149,8 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 
 | O quê | Execução |
 |---|---|
-| Chave inglesa (girar a face de saída, tirar o bloco inteiro), alicate | ic2-electric-items |
 | Cor do cabo (cabos de cores diferentes não se ligam), espuma, ligação com o luminador, a explosão original (taxa de queda 0,75, dano em entidades 0,75) | ic2-devices |
-| Receitas que levam bateria RE, bateria SU, cristal de energia, cristal lapotron, lata de combustível ou jetpack, e as dos itens elétricos, ferramentas e armaduras | ic2-electric-items |
 | Receitas que levam ou fazem grade de ferro, cano de mineração, bomba, magnetizador, moeda, espuma de construção, andaime e os blocos de metal (cobre, estanho, bronze, urânio), e as dos aparelhos de mundo, explosivos e blocos de construção | ic2-devices |
+| Receita do capacete quântico (pede vidro reforçado), mochila CF (pacote de espuma) e o modo de espuma da enlatadora | ic2-devices |
 | Receitas das células de urânio e as do reator | ic2-reactor |
 | Célula de hidratação e bola de planta feita dos itens das plantações, e as receitas das plantações | ic2-crops |

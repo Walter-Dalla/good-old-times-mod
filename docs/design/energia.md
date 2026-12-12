@@ -11,6 +11,7 @@ Decidido com o dono do projeto em 2026-12-10. Segue as regras de base do `CLAUDE
 5. **A ligação com outros mods é um adaptador na borda** para a biblioteca Team Reborn Energy (versão 5.x para a 26.1 em diante). Ela não é o sistema interno, porque não modela tensão, perda nem pacotes.
 6. **MJ do BuildCraft e blutricity do RedPower seguem a mesma lógica:** regras próprias por dentro, adaptador na borda.
    - **Como o MJ ficou (execução `bc-energy`):** regra própria em Java puro, sem classe do jogo, em `com.goodoldtimes.buildcraft.energy`: `MjBuffer` é o reservatório de quem recebe e `EngineRule` a regra comum dos motores. Um bloco recebe MJ expondo um `MjReceiver` pelo API Lookup `good-old-times:mj` (`BuildCraftEnergy.MJ`); os motores respondem em todas as faces. A especificação do comportamento está em `docs/modpack/buildcraft-energia.md`.
+   - **Como os itens elétricos ficaram (execução `ic2-electric-items`):** a regra é Java puro em `com.goodoldtimes.ic2.item` (`ElectricRule`, `ElectricSpec` e as regras de cada item: `WrenchRule`, `ScannerRule`, `LaserRule`, `SaberRule`, `ArmorRule`, `JetpackRule`, `QuantumRule`). A carga é o componente `good-old-times:charge` da pilha, escrito só por `Ic2Electric`; nenhum outro código lê ou grava o componente direto.
 
 ## Comportamento do original que precisa ser preservado
 
@@ -25,7 +26,9 @@ Lido no código descompilado do IC2 1.95b; os números são os do original.
 - **Melhoria de armazenamento.** Cada uma soma 10000 à capacidade da máquina.
 - **Pedido de energia.** A máquina só pede energia enquanto couber mais um pacote inteiro no armazenamento.
 
-A tabela dos cabos, a distribuição entre vários destinos, os blocos de armazenamento e os transformadores estão documentados em `docs/modpack/industrialcraft-2.md`. Os geradores e as máquinas estão em `docs/modpack/industrialcraft-2-geradores.md` e `docs/modpack/industrialcraft-2-maquinas.md` (execução `ic2-machines`). Falta ler e documentar: os itens elétricos.
+A tabela dos cabos, a distribuição entre vários destinos, os blocos de armazenamento e os transformadores estão documentados em `docs/modpack/industrialcraft-2.md`. Os geradores e as máquinas estão em `docs/modpack/industrialcraft-2-geradores.md` e `docs/modpack/industrialcraft-2-maquinas.md` (execução `ic2-machines`). Os itens elétricos estão em `docs/modpack/industrialcraft-2-itens.md` (baterias e regra de carga), `docs/modpack/industrialcraft-2-ferramentas.md` e `docs/modpack/industrialcraft-2-armaduras.md` (execução `ic2-electric-items`).
+
+**Regra dos itens elétricos.** Um item carrega ou descarrega só de uma fonte (ou para um consumidor) de nível igual ou maior que o dele; cada movimento é cortado no limite de transferência do item, a não ser quando quem chama o ignora, e depois no que cabe ou no que o item tem; uma pilha de mais de um nunca carrega nem descarrega (um item que empilha fica em pilha de um enquanto tem carga). Um uso que gasta EU puxa antes e depois das peças vestidas que fornecem energia, de nível igual ou maior. Um item elétrico feito na bancada nasce com a soma da carga dos ingredientes elétricos, cortada na carga máxima: receita do tipo `good-old-times:electric_shaped`.
 
 ## Pontos em aberto
 
