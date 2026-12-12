@@ -19,6 +19,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -276,6 +278,32 @@ public class Ic2GeneratorGameTests {
 		helper.runAfterDelay(TICKS, () -> {
 			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
 			check(helper, mill.fuel() == 0, "the mill gathered wind: " + mill.fuel());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * At a test-only height of 2000 the value is far above 5 (at least 24 for strength 10), and the
+	 * injected rolls make the break roll 0 and the ingot count 3: on its first tick the mill turns
+	 * into a fuel generator with the same facing, and three iron ingots drop.
+	 */
+	@GameTest
+	public void brokenWindMillBecomesAGeneratorAndDropsIron(GameTestHelper helper) {
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WIND_MILL);
+		mill.setHeightForTest(2000);
+		mill.setRollForTest(bound -> bound == 5 ? 3 : 0);
+		helper.runAfterDelay(TICKS, () -> {
+			helper.assertBlockPresent(Ic2Generators.block(GeneratorKind.GENERATOR), A);
+			helper.assertBlockProperty(A, GeneratorBlock.FACING, Direction.NORTH);
+			GeneratorBlockEntity generator = helper.getBlockEntity(A, GeneratorBlockEntity.class);
+			check(helper, generator.kind() == GeneratorKind.GENERATOR && generator.fuel() == 0, "the generator is not an empty fuel generator");
+			int ingots = 0;
+			for (ItemEntity item : helper.getEntities(EntityTypes.ITEM, A, 3.0)) {
+				if (item.getItem().is(Items.IRON_INGOT)) {
+					ingots += item.getItem().getCount();
+				}
+			}
+			check(helper, ingots == 3, ingots + " iron ingots dropped");
 			helper.succeed();
 		});
 	}

@@ -1,5 +1,7 @@
 package com.goodoldtimes.ic2;
 
+import java.util.function.IntUnaryOperator;
+
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.ic2.energy.EuNode;
@@ -84,6 +86,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private int loadedFuel;
 	/** The height the wind mill uses instead of its own; set only by the gametests. */
 	private @Nullable Integer testHeight;
+	/** The wind mill's rolls (the break roll and the ingot count) in place of the random; set only by the gametests. */
+	private @Nullable IntUnaryOperator testRoll;
 
 	public GeneratorBlockEntity(BlockPos pos, BlockState state) {
 		super(Ic2Generators.BLOCK_ENTITY, pos, state);
@@ -199,7 +203,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 					new FluidSlot(Items.WATER_BUCKET, Ic2Materials.WATER_CELL), () -> waterAround(level));
 			case SOLAR_PANEL -> new SolarRule(random.nextInt(SolarRule.LOOK_PERIOD), () -> sunVisible(level));
 			case WIND_MILL -> new WindMillRule(random.nextInt(WindMillRule.LOOK_PERIOD), () -> Ic2Wind.wind(level.getServer()).strength(),
-					new MillSite(level), random::nextInt, () -> breakMill(level));
+					new MillSite(level), windRoll(random), () -> breakMill(level, windRoll(level.getRandom())));
 		};
 	}
 
@@ -264,6 +268,19 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 		testHeight = y;
 	}
 
+	/**
+	 * Gametests only: the wind mill's rolls (given a bound, a value from 0 to bound − 1) come from
+	 * {@code roll} instead of the random: the break roll of the rule and the count of iron ingots a
+	 * broken mill drops. Set before the first tick.
+	 */
+	public void setRollForTest(IntUnaryOperator roll) {
+		testRoll = roll;
+	}
+
+	private IntUnaryOperator windRoll(RandomSource random) {
+		return testRoll != null ? testRoll : random::nextInt;
+	}
+
 	/** Where the wind mill stands: its height, the blocks around it, the level's weather. */
 	private final class MillSite implements WindSite {
 		/** The box counted for the obstruction: 4 blocks each way, 2 below to 4 above. */
@@ -305,11 +322,11 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	}
 
 	/** The wind mill breaks: the block becomes an empty fuel generator, same facing, and 0 to 4 iron ingots drop. */
-	private void breakMill(ServerLevel level) {
+	private void breakMill(ServerLevel level, IntUnaryOperator roll) {
 		Direction facing = getBlockState().getValue(GeneratorBlock.FACING);
 		level.setBlock(worldPosition, Ic2Generators.block(GeneratorKind.GENERATOR).defaultBlockState().setValue(GeneratorBlock.FACING, facing),
 				Block.UPDATE_ALL);
-		for (int ingots = level.getRandom().nextInt(MAX_BREAK_INGOTS + 1); ingots > 0; ingots--) {
+		for (int ingots = roll.applyAsInt(MAX_BREAK_INGOTS + 1); ingots > 0; ingots--) {
 			Block.popResource(level, worldPosition, new ItemStack(Items.IRON_INGOT));
 		}
 	}
