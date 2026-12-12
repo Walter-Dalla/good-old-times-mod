@@ -6,9 +6,15 @@ import java.util.concurrent.CompletableFuture;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Generators;
+import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Resources;
+import com.goodoldtimes.ic2.MachineRecipe;
 import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.energy.TransformerTier;
+import com.goodoldtimes.ic2.generator.GeneratorKind;
+import com.goodoldtimes.ic2.machine.MachineKind;
 
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -55,6 +61,7 @@ final class Ic2CraftingData {
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Recipes::new);
+		pack.addProvider(MachineRecipes::new);
 	}
 
 	private static TagKey<Item> c(String path) {
@@ -77,6 +84,48 @@ final class Ic2CraftingData {
 				@Override
 				public void buildRecipes() {
 					materials();
+					machines();
+				}
+
+				/**
+				 * The machines, generators and upgrades whose parts all exist; the fuel generator,
+				 * the energy storage upgrade and the mass fabricator wait for the RE battery and the
+				 * lapotron crystal (ic2-electric-items).
+				 */
+				private void machines() {
+					In iron = in(ConventionalItemTags.IRON_INGOTS);
+					In refinedIron = in(REFINED_IRON_INGOTS);
+					In machine = in(Ic2Materials.MACHINE_BLOCK_ITEM);
+					In circuit = in(Ic2Materials.ELECTRONIC_CIRCUIT);
+					In generator = in(Ic2Generators.item(GeneratorKind.GENERATOR));
+					In glass = in(ConventionalItemTags.GLASS_BLOCKS_COLORLESS);
+					In redstone = in(ConventionalItemTags.REDSTONE_DUSTS);
+					In copperCable = in(Ic2.cableItem(CableType.COPPER_CABLE));
+
+					shaped("iron_furnace", Ic2Machines.IRON_FURNACE_ITEM, 1, "III/I I/III", Map.of('I', iron));
+					shaped("iron_furnace_from_furnace", Ic2Machines.IRON_FURNACE_ITEM, 1, " I /I I/IFI",
+							Map.of('I', iron, 'F', in(ConventionalItemTags.PLAYER_WORKSTATIONS_FURNACES)));
+					shaped("electric_furnace", Ic2Machines.electricItem(MachineKind.ELECTRIC_FURNACE), 1, " C /RFR",
+							Map.of('C', circuit, 'R', redstone, 'F', in(Ic2Machines.IRON_FURNACE_ITEM)));
+					shaped("macerator", Ic2Machines.electricItem(MachineKind.MACERATOR), 1, "FFF/SMS/ C ",
+							Map.of('F', in(Items.FLINT), 'S', in(ConventionalItemTags.NORMAL_COBBLESTONES), 'M', machine, 'C', circuit));
+					shaped("extractor", Ic2Machines.electricItem(MachineKind.EXTRACTOR), 1, "TMT/TCT", Map.of('T', in(Ic2Resources.TREETAP), 'M', machine, 'C', circuit));
+					shaped("compressor", Ic2Machines.electricItem(MachineKind.COMPRESSOR), 1, "S S/SMS/SCS", Map.of('S', in(Items.STONE), 'M', machine, 'C', circuit));
+					shaped("recycler", Ic2Machines.electricItem(MachineKind.RECYCLER), 1, " G /DMD/IDI", Map.of('G', in(ConventionalItemTags.GLOWSTONE_DUSTS),
+							'D', in(Items.DIRT), 'M', in(Ic2Machines.electricItem(MachineKind.COMPRESSOR)), 'I', refinedIron));
+
+					shaped("geothermal_generator", Ic2Generators.item(GeneratorKind.GEOTHERMAL), 1, "gCg/gCg/IGI",
+							Map.of('g', glass, 'C', in(Ic2Materials.EMPTY_CELL), 'I', refinedIron, 'G', generator));
+					shaped("water_mill", Ic2Generators.item(GeneratorKind.WATER_MILL), 2, "SPS/PGP/SPS",
+							Map.of('S', in(ConventionalItemTags.WOODEN_RODS), 'P', in(ItemTags.PLANKS), 'G', generator));
+					shaped("ic2_solar_panel", Ic2Generators.item(GeneratorKind.SOLAR_PANEL), 1, "CgC/gCg/cGc",
+							Map.of('C', in(COAL_DUSTS), 'g', glass, 'c', circuit, 'G', generator));
+					shaped("wind_mill", Ic2Generators.item(GeneratorKind.WIND_MILL), 1, "I I/ G /I I", Map.of('I', iron, 'G', generator));
+
+					shaped("overclocker_upgrade", Ic2Materials.OVERCLOCKER_UPGRADE, 1, "CCC/WEW",
+							Map.of('C', in(Ic2Materials.COOLANT_CELL), 'W', copperCable, 'E', circuit));
+					shaped("transformer_upgrade", Ic2Materials.TRANSFORMER_UPGRADE, 1, "GGG/WTW/GEG", Map.of('G', glass,
+							'W', in(Ic2.cableItem(CableType.DOUBLE_INSULATED_GOLD_CABLE)), 'T', in(Ic2.transformerItem(TransformerTier.MV)), 'E', circuit));
 				}
 
 				/** {@code S/mod_IC2.java:912-1913}: the parts, dusts, cells and vanilla items the pack's settings turn on. */
@@ -200,6 +249,43 @@ final class Ic2CraftingData {
 		@Override
 		public String getName() {
 			return "IndustrialCraft 2 crafting recipes";
+		}
+	}
+
+	/**
+	 * The extractor and compressor recipes over the resources of the run, written with the form and
+	 * builder of {@link Ic2MachinesData}: sticky resin, rubber sapling and rubber wood give rubber
+	 * ({@code S/ic2/common/TileEntityExtractor.java}, {@code S/mod_IC2.java}, ore class
+	 * {@code woodRubber}); the uranium drop and the uranium ore give refined uranium.
+	 */
+	static final class MachineRecipes extends FabricRecipeProvider {
+		MachineRecipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					Item rubber = Ic2Resources.RUBBER;
+					save(MachineRecipe.Process.EXTRACTING, Ingredient.of(Ic2Resources.STICKY_RESIN), rubber, 3, "sticky_resin");
+					save(MachineRecipe.Process.EXTRACTING, Ingredient.of(Ic2Resources.RUBBER_SAPLING_ITEM), rubber, 1, "rubber_sapling");
+					save(MachineRecipe.Process.EXTRACTING, Ingredient.of(Ic2Resources.RUBBER_WOOD_ITEM), rubber, 1, "rubber_wood");
+					save(MachineRecipe.Process.COMPRESSING, tag(c("raw_materials/uranium")), Ic2Materials.URANIUM_INGOT, 1, "uranium_drop");
+					save(MachineRecipe.Process.COMPRESSING, tag(c("ores/uranium")), Ic2Materials.URANIUM_INGOT, 1, "uranium_ore");
+				}
+
+				private void save(MachineRecipe.Process process, Ingredient input, Item result, int count, String name) {
+					Ic2MachinesData.MachineRecipeBuilder.of(process, input, result, count).save(output, name);
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 machine recipes over resources";
 		}
 	}
 }

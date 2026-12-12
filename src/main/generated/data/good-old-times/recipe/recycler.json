@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:dirt",
+    "G": "#c:dusts/glowstone",
+    "I": "#c:ingots/refined_iron",
+    "M": "good-old-times:compressor"
+  },
+  "pattern": [
+    " G ",
+    "DMD",
+    "IDI"
+  ],
+  "result": {
+    "id": "good-old-times:recycler"
+  }
+}

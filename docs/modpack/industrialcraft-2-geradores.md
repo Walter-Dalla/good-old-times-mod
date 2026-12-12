@@ -34,6 +34,10 @@ Todo gerador guarda **combustível** em unidades: cada tique que produz queima u
 
 Todo gerador cai como um `ic2_generator`, menos o moinho de água, que cai como ele mesmo. O painel solar, o geotérmico e o moinho de vento minerados devolvem, portanto, só o gerador que entrou na receita deles.
 
+## Receitas
+
+As receitas de bancada dos geradores estão em `industrialcraft-2-materiais.md` § Receitas de bancada. Até a ic2-electric-items, os geradores só vêm da aba criativa: as duas formas do gerador a combustível levam a bateria RE, e as do geotérmico, do moinho de água, do painel solar e do moinho de vento levam um gerador a combustível.
+
 ## Gerador
 
 Regra em `FuelBurner`; o espaço de combustível, visto do mundo, em `FuelSlot`.

@@ -166,6 +166,40 @@ Em linhas separadas por `/`, as fileiras da grade (forma); "sem forma" é receit
 - **Opções do modpack.** As receitas de balde, pó de pedra luminosa, pólvora e trilho só existiam com `enableCraftingBucket`, `enableCraftingGlowstoneDust`, `enableCraftingGunpowder` e `enableCraftingRail` ligadas; o `IC2.cfg` do modpack liga as quatro. A da moeda (`enableCraftingCoin`) fica de fora: a moeda não é item deste mod.
 - **Metal misto.** Na 1.2.5 a mesma forma era registrada três vezes, uma por lingote vindo do dicionário de minérios; com etiquetas, uma receita só cobre todas.
 
+### Máquinas, geradores e melhorias
+
+Mesma forma de tabela; os resultados são as máquinas (`industrialcraft-2-maquinas.md`) e os geradores (`industrialcraft-2-geradores.md`). O teste `Ic2MachineCraftingDataTest` confere esta tabela.
+
+| Arquivo | Grade | Legenda | Resultado |
+|---|---|---|---|
+| `iron_furnace` | `III/I I/III` | I `#c:ingots/iron` | 1 `iron_furnace` |
+| `iron_furnace_from_furnace` | ` I /I I/IFI` | I `#c:ingots/iron`, F `#c:player_workstations/furnaces` | 1 `iron_furnace` |
+| `electric_furnace` | ` C /RFR` | C `electronic_circuit`, R `#c:dusts/redstone`, F `iron_furnace` | 1 `electric_furnace` |
+| `macerator` | `FFF/SMS/ C ` | F sílex, S `#c:cobblestones/normal`, M `machine_block`, C `electronic_circuit` | 1 `macerator` |
+| `extractor` | `TMT/TCT` | T `treetap`, M `machine_block`, C `electronic_circuit` | 1 `extractor` |
+| `compressor` | `S S/SMS/SCS` | S pedra do jogo, M `machine_block`, C `electronic_circuit` | 1 `compressor` |
+| `recycler` | ` G /DMD/IDI` | G `#c:dusts/glowstone`, D terra, M `compressor`, I `#c:ingots/refined_iron` | 1 `recycler` |
+| `geothermal_generator` | `gCg/gCg/IGI` | g `#c:glass_blocks/colorless`, C `empty_cell`, I `#c:ingots/refined_iron`, G `ic2_generator` | 1 `geothermal_generator` |
+| `water_mill` | `SPS/PGP/SPS` | S `#c:rods/wooden`, P `#minecraft:planks`, G `ic2_generator` | 2 `water_mill` |
+| `ic2_solar_panel` | `CgC/gCg/cGc` | C `#c:dusts/coal`, g `#c:glass_blocks/colorless`, c `electronic_circuit`, G `ic2_generator` | 1 `ic2_solar_panel` |
+| `wind_mill` | `I I/ G /I I` | I `#c:ingots/iron`, G `ic2_generator` | 1 `wind_mill` |
+| `overclocker_upgrade` | `CCC/WEW` | C `coolant_cell`, W `copper_cable`, E `electronic_circuit` | 1 `overclocker_upgrade` |
+| `transformer_upgrade` | `GGG/WTW/GEG` | G `#c:glass_blocks/colorless`, W `double_insulated_gold_cable`, T `mv_transformer`, E `electronic_circuit` | 1 `transformer_upgrade` |
+
+Sem receita por ora (ver `industrialcraft-2.md` § Adiado): o gerador a combustível (`ic2_generator`, as duas formas levam a bateria RE), a melhoria de armazenamento de energia (bateria RE) e o fabricador de massa (cristal lapotron), todos da ic2-electric-items.
+
+### Máquinas sobre os recursos
+
+Receitas de extrator e compressor que esperavam os recursos, no formato de `industrialcraft-2-maquinas.md` (arquivo `recipe/<processo>/<entrada>.json`), escritas pelo provedor `"IndustrialCraft 2 machine recipes over resources"` de `Ic2CraftingData`; o teste `Ic2MachineRecipeDataTest` as tem na sua tabela.
+
+| Arquivo | Entrada | Resultado |
+|---|---|---|
+| `extracting/sticky_resin` | `sticky_resin` | 3 `rubber` |
+| `extracting/rubber_sapling` | `rubber_sapling` | 1 `rubber` |
+| `extracting/rubber_wood` | `rubber_wood` | 1 `rubber` |
+| `compressing/uranium_drop` | `#c:raw_materials/uranium` | 1 `uranium_ingot` |
+| `compressing/uranium_ore` | `#c:ores/uranium` | 1 `uranium_ingot` |
+
 ## Combustível
 
 Valores que o mod dá a itens para toda fornalha (a do jogo, a de ferro) e para o gerador a combustível, que usa um quarto deles:

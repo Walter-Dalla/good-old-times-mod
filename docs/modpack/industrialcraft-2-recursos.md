@@ -93,7 +93,7 @@ Na aba criativa, depois da muda: torneira, resina pegajosa, borracha.
 | `rubber_from_smelting_sticky_resin` | fornalha, 200 ticks, sem experiência; não há alto-forno | resina pegajosa | 1 borracha |
 | `treetap` | bancada, ` P ` / `PPP` / `P  ` | tábuas de qualquer madeira (`#minecraft:planks`) | 1 torneira |
 
-Não há etiqueta comum de borracha: o Fabric não tem constante `c:rubbers`, e o plano só a pede se houver. As receitas que usam a borracha e a resina (cabos isolados, tochas, pistão grudento...) são da onda das receitas.
+Não há etiqueta comum de borracha: o Fabric não tem constante `c:rubbers`, e o plano só a pede se houver. As receitas que usam a borracha e a resina estão em `industrialcraft-2.md` (cabos isolados) e em `industrialcraft-2-materiais.md` (tochas, pistão grudento, extrator: a resina dá 3 borrachas, a muda e a madeira de seringueira 1).
 
 ## Forma da árvore
 

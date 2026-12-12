@@ -89,7 +89,13 @@ class Ic2MachineRecipeDataTest {
 				compressing("mixed_metal_ingot", 1, NS + "advanced_alloy"),
 				compressing("carbon_mesh", 1, NS + "carbon_plate"),
 				compressing("coal_ball", 1, NS + "compressed_coal_ball"),
-				compressing("coal_chunk", 1, "minecraft:diamond"));
+				compressing("coal_chunk", 1, "minecraft:diamond"),
+				// ic2-machines-38, over the resources of the run.
+				new Expected("extracting", "sticky_resin", NS + "sticky_resin", 1, NS + "rubber", 3),
+				new Expected("extracting", "rubber_sapling", NS + "rubber_sapling", 1, NS + "rubber", 1),
+				new Expected("extracting", "rubber_wood", NS + "rubber_wood", 1, NS + "rubber", 1),
+				new Expected("compressing", "uranium_drop", "#c:raw_materials/uranium", 1, NS + "uranium_ingot", 1),
+				new Expected("compressing", "uranium_ore", "#c:ores/uranium", 1, NS + "uranium_ingot", 1));
 	}
 
 	private static JsonObject read(Path file) throws IOException {

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "E": "good-old-times:electronic_circuit",
+    "G": "#c:glass_blocks/colorless",
+    "T": "good-old-times:mv_transformer",
+    "W": "good-old-times:double_insulated_gold_cable"
+  },
+  "pattern": [
+    "GGG",
+    "WTW",
+    "GEG"
+  ],
+  "result": {
+    "id": "good-old-times:transformer_upgrade"
+  }
+}

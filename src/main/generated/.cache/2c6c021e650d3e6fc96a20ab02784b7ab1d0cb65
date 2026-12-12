@@ -1,0 +1,6 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 machine recipes over resources
+2d5d28977db17fbdc2c68c25be5f6b1dc99791b7 data/good-old-times/recipe/compressing/uranium_drop.json
+75da7a831fe2129f564c901d63ab96f81348e013 data/good-old-times/recipe/compressing/uranium_ore.json
+4268bc249d82c97fd5cf3d6f57531af94954a2bb data/good-old-times/recipe/extracting/rubber_sapling.json
+5f4ebeb35d49bb8bb8ef628a865329565a1aee71 data/good-old-times/recipe/extracting/rubber_wood.json
+d6946fe51f1e929bc1cc1617bb00e766dc2b827f data/good-old-times/recipe/extracting/sticky_resin.json
