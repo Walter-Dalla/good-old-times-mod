@@ -6,7 +6,12 @@ import com.goodoldtimes.ic2.energy.StorageTier;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -20,10 +25,12 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * A storage block of one {@link StorageTier} (BatBox, MFE, MFSU). Its {@link #FACING} is the
- * output face, the one turned to the player at placement; it is {@link #ACTIVE} while full.
+ * output face, the one turned to the player at placement; it is {@link #ACTIVE} while full. A
+ * redstone signal source, by its redstone mode.
  */
 public class EuStorageBlock extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
@@ -45,6 +52,32 @@ public class EuStorageBlock extends BaseEntityBlock {
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		return defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite());
+	}
+
+	/** Right click without sneaking opens the storage screen. */
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+		if (player.isSecondaryUseActive()) {
+			return InteractionResult.PASS;
+		}
+		if (level instanceof ServerLevel) {
+			MenuProvider provider = getMenuProvider(state, level, pos);
+			if (provider != null) {
+				player.openMenu(provider);
+			}
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	@Override
+	protected boolean isSignalSource(BlockState state) {
+		return true;
+	}
+
+	/** 15 on every side while the redstone mode asks for a signal, 0 otherwise. */
+	@Override
+	protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+		return level.getBlockEntity(pos) instanceof EuStorageBlockEntity storage && storage.emitsRedstone() ? 15 : 0;
 	}
 
 	@Override

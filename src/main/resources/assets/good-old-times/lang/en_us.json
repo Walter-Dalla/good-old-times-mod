@@ -25,5 +25,13 @@
 	"tag.block.c.storage_blocks.tin": "Tin Storage Blocks",
 	"block.good-old-times.batbox": "BatBox",
 	"block.good-old-times.mfe": "MFE",
-	"block.good-old-times.mfsu": "MFSU"
+	"block.good-old-times.mfsu": "MFSU",
+	"container.good-old-times.eu_storage.level": "Stored:",
+	"container.good-old-times.eu_storage.output": "Out: %s EU/t",
+	"message.good-old-times.eu_storage.mode.0": "Redstone mode: nothing",
+	"message.good-old-times.eu_storage.mode.1": "Redstone mode: signal when full",
+	"message.good-old-times.eu_storage.mode.2": "Redstone mode: signal when partly charged",
+	"message.good-old-times.eu_storage.mode.3": "Redstone mode: signal when empty",
+	"message.good-old-times.eu_storage.mode.4": "Redstone mode: no energy output while powered",
+	"message.good-old-times.eu_storage.mode.5": "Redstone mode: no energy output while powered, unless full"
 }

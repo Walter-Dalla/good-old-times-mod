@@ -13,6 +13,8 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -23,7 +25,8 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of IndustrialCraft 2: the three storage blocks (BatBox, MFE, MFSU) and their
- * items, the block entity type they share, and the EU network binding of {@link Ic2Energy}.
+ * items, the block entity type and the menu type they share, and the EU network binding of
+ * {@link Ic2Energy}.
  * Ids come from {@link StorageTier#id()}.
  */
 public final class Ic2 {
@@ -44,6 +47,10 @@ public final class Ic2 {
 	public static final BlockEntityType<EuStorageBlockEntity> EU_STORAGE = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("eu_storage"),
 			FabricBlockEntityTypeBuilder.create(EuStorageBlockEntity::new, STORAGE_BLOCKS.values().toArray(Block[]::new)).build());
+
+	/** The screen of the three storage blocks, id {@code good-old-times:eu_storage}. */
+	public static final MenuType<EuStorageMenu> EU_STORAGE_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id("eu_storage"),
+			new MenuType<>(EuStorageMenu::client, FeatureFlags.VANILLA_SET));
 
 	private Ic2() {
 	}

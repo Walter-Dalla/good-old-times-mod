@@ -25,5 +25,13 @@
 	"tag.block.c.storage_blocks.tin": "Blocos de Estanho",
 	"block.good-old-times.batbox": "BatBox",
 	"block.good-old-times.mfe": "MFE",
-	"block.good-old-times.mfsu": "MFSU"
+	"block.good-old-times.mfsu": "MFSU",
+	"container.good-old-times.eu_storage.level": "Carga:",
+	"container.good-old-times.eu_storage.output": "Saída: %s EU/t",
+	"message.good-old-times.eu_storage.mode.0": "Modo de redstone: nada",
+	"message.good-old-times.eu_storage.mode.1": "Modo de redstone: sinal quando cheio",
+	"message.good-old-times.eu_storage.mode.2": "Modo de redstone: sinal quando parcialmente carregado",
+	"message.good-old-times.eu_storage.mode.3": "Modo de redstone: sinal quando vazio",
+	"message.good-old-times.eu_storage.mode.4": "Modo de redstone: sem saída de energia enquanto energizado",
+	"message.good-old-times.eu_storage.mode.5": "Modo de redstone: sem saída de energia enquanto energizado, exceto se cheio"
 }
