@@ -10,6 +10,7 @@ import com.goodoldtimes.ic2.machine.VoltageTier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -172,6 +174,28 @@ public class MachineBlock extends BaseEntityBlock {
 				TooltipFlag flag) {
 			Component level = Component.translatable("tooltip.good-old-times.voltage." + VoltageTier.of(maxInput).id());
 			tooltip.accept(Component.translatable("tooltip.good-old-times.max_input", maxInput, level).withStyle(ChatFormatting.GRAY));
+		}
+	}
+
+	/**
+	 * Takes {@code count} items from {@code slot} of a machine. An item with a crafting remainder
+	 * leaves one per item taken: in the slot when the stack is used up, otherwise dropped as an item
+	 * entity on top of the block. In 1.2.5 the remainder replaced the whole slot, which was the same
+	 * thing while such items never stacked.
+	 */
+	static void consume(Level level, BlockPos pos, NonNullList<ItemStack> items, int slot, int count) {
+		ItemStack stack = items.get(slot);
+		ItemStackTemplate remainder = stack.getItem().getCraftingRemainder();
+		stack.shrink(count);
+		if (remainder == null) {
+			return;
+		}
+		ItemStack rest = remainder.create();
+		rest.setCount(rest.getCount() * count);
+		if (stack.isEmpty()) {
+			items.set(slot, rest);
+		} else {
+			Block.popResourceFromFace(level, pos, Direction.UP, rest);
 		}
 	}
 
