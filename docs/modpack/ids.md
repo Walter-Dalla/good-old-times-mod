@@ -317,3 +317,6 @@ Tabela de saque da área: `good-old-times:gameplay/scrap_box` (a lista da caixa 
 | `good-old-times:cobblestone_structure_pipe` | bloco | `buildcraft` | bc-transport |
 | `good-old-times:cobblestone_structure_pipe` | item | `buildcraft` | bc-transport |
 | `good-old-times:pipe_waterproof` | item | `buildcraft` | bc-transport |
+| `good-old-times:item_pipe` | entidade de bloco | `buildcraft` | bc-transport |
+| `good-old-times:fluid_pipe` | entidade de bloco | `buildcraft` | bc-transport |
+| `good-old-times:power_pipe` | entidade de bloco | `buildcraft` | bc-transport |

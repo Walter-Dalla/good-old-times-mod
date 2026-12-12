@@ -17,17 +17,27 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -38,8 +48,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * the core, from 4 to 12 sixteenths on the three axes, plus one arm per connected face. The wooden
  * and the iron kinds also have {@link #TARGET}, the face the pipe pulls from or sends to, set by the
  * block entity; none by default.
+ * <p>
+ * Every kind but the structure pipe has a {@link GenericPipeBlockEntity} of its transport; the block
+ * hands it the ticks, the neighbour changes, the clicks and the removal.
  */
-public class GenericPipeBlock extends Block {
+public class GenericPipeBlock extends BaseEntityBlock {
 	public static final Map<Direction, BooleanProperty> CONNECTED = PipeBlock.PROPERTY_BY_DIRECTION;
 	public static final EnumProperty<Target> TARGET = EnumProperty.create("target", Target.class);
 
@@ -215,6 +228,59 @@ public class GenericPipeBlock extends Block {
 			shape = Shapes.or(shape, arm);
 		}
 		return shape;
+	}
+
+	/** A neighbour block or the redstone signal changed: the block entity hears it. */
+	@Override
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbourBlock, @Nullable Orientation orientation,
+			boolean movedByPiston) {
+		super.neighborChanged(state, level, pos, neighbourBlock, orientation, movedByPiston);
+		if (level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe) {
+			pipe.neighbourChanged();
+		}
+	}
+
+	/** The wrench goes to the block entity; when it does nothing there, or with any other item, the click goes on without item. */
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+			BlockHitResult hitResult) {
+		if (!stack.is(BuildCraftItems.WRENCH) || !(level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe)) {
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
+		}
+		if (level instanceof ServerLevel && !pipe.wrenched()) {
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+		if (level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe) {
+			return pipe.opened(player);
+		}
+		return InteractionResult.PASS;
+	}
+
+	/** The block entity of the pipe's transport; none for the structure pipe. */
+	@Override
+	public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+		return switch (kind.transport()) {
+			case ITEMS -> new ItemPipeBlockEntity(pos, state);
+			case FLUIDS -> new FluidPipeBlockEntity(pos, state);
+			case POWER -> new PowerPipeBlockEntity(pos, state);
+			case STRUCTURE -> null;
+		};
+	}
+
+	@Override
+	public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+		if (type != BuildCraftTransport.blockEntityType(kind.transport())) {
+			return null;
+		}
+		if (level.isClientSide()) {
+			return (tickLevel, tickPos, tickState, pipe) -> ((GenericPipeBlockEntity) pipe).clientTick();
+		}
+		return (tickLevel, tickPos, tickState, pipe) -> ((GenericPipeBlockEntity) pipe).serverTick();
 	}
 
 	@Override

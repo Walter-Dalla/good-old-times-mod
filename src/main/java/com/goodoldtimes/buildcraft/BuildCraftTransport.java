@@ -3,19 +3,33 @@ package com.goodoldtimes.buildcraft;
 import java.util.EnumMap;
 import java.util.Map;
 
+import org.jspecify.annotations.Nullable;
+
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
+import com.goodoldtimes.buildcraft.transport.PipeTransport;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
  * The pipes of BuildCraft Transport 3.1.5 in the world: one block and item per {@link PipeKind},
- * under the kind's id, and the pipe waterproof item.
+ * under the kind's id, the pipe waterproof item, one block entity type per transport but the
+ * structure ({@code item_pipe}, {@code fluid_pipe}, {@code power_pipe}) and their lookups: items
+ * and fluids by face, MJ on every face, each asked to the block entity.
  * Called last from {@link BuildCraft#register()}.
  */
 public final class BuildCraftTransport {
@@ -35,6 +49,16 @@ public final class BuildCraftTransport {
 	/** Made from green dye; above a transport pipe it makes the waterproof pipe of the same material. */
 	public static final Item PIPE_WATERPROOF = CoreItems.register("pipe_waterproof", Item::new, new Item.Properties());
 
+	/** The block entity of the pipes that carry items, {@code good-old-times:item_pipe}. */
+	public static final BlockEntityType<ItemPipeBlockEntity> ITEM_PIPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("item_pipe"), FabricBlockEntityTypeBuilder.create(ItemPipeBlockEntity::new, blocks(PipeTransport.ITEMS)).build());
+	/** The block entity of the pipes that carry liquids, {@code good-old-times:fluid_pipe}. */
+	public static final BlockEntityType<FluidPipeBlockEntity> FLUID_PIPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("fluid_pipe"), FabricBlockEntityTypeBuilder.create(FluidPipeBlockEntity::new, blocks(PipeTransport.FLUIDS)).build());
+	/** The block entity of the pipes that carry MJ, {@code good-old-times:power_pipe}. */
+	public static final BlockEntityType<PowerPipeBlockEntity> POWER_PIPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("power_pipe"), FabricBlockEntityTypeBuilder.create(PowerPipeBlockEntity::new, blocks(PipeTransport.POWER)).build());
+
 	private BuildCraftTransport() {
 	}
 
@@ -43,6 +67,10 @@ public final class BuildCraftTransport {
 			CoreCreativeTab.add(ITEMS.get(kind));
 		}
 		CoreCreativeTab.add(PIPE_WATERPROOF);
+		ItemStorage.SIDED.registerForBlockEntity(ItemPipeBlockEntity::itemStorage, ITEM_PIPE);
+		FluidStorage.SIDED.registerForBlockEntity(FluidPipeBlockEntity::fluidStorage, FLUID_PIPE);
+		BuildCraftEnergy.MJ.registerForBlockEntities((pipe, context) -> ((GenericPipeBlockEntity) pipe).mjReceiver(),
+				ITEM_PIPE, FLUID_PIPE, POWER_PIPE);
 	}
 
 	public static GenericPipeBlock block(PipeKind kind) {
@@ -51,6 +79,22 @@ public final class BuildCraftTransport {
 
 	public static BlockItem item(PipeKind kind) {
 		return ITEMS.get(kind);
+	}
+
+	/** The block entity type of the pipes that carry {@code transport}; null for the structure pipe, which has none. */
+	public static @Nullable BlockEntityType<? extends GenericPipeBlockEntity> blockEntityType(PipeTransport transport) {
+		return switch (transport) {
+			case ITEMS -> ITEM_PIPE;
+			case FLUIDS -> FLUID_PIPE;
+			case POWER -> POWER_PIPE;
+			case STRUCTURE -> null;
+		};
+	}
+
+	/** The pipe blocks that carry {@code transport}. */
+	private static Block[] blocks(PipeTransport transport) {
+		return BLOCKS.entrySet().stream().filter(entry -> entry.getKey().transport() == transport).map(Map.Entry::getValue)
+				.toArray(Block[]::new);
 	}
 
 	/**
