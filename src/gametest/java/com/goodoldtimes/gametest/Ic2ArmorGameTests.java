@@ -313,6 +313,34 @@ public class Ic2ArmorGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A charged electric jetpack with jump held spends 7 EU per tick, 4 hovering; it charges at
+	 * tier 1 at most 60 EU per call, within its transfer limit.
+	 */
+	@GameTest
+	public void electricJetpackSpendsSevenPerTick(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemSlot(EquipmentSlot.CHEST, Ic2Electric.charged(Ic2Armor.ELECTRIC_JETPACK));
+			keys(helper, player, Ic2Keys.Key.JUMP);
+			player.aiStep();
+			int charge = Ic2Electric.charge(chest(player));
+			check(helper, charge == 30000 - 7, "charge after one tick: " + charge);
+			keys(helper, player, Ic2Keys.Key.JUMP, Ic2Keys.Key.MODE_SWITCH);
+			player.aiStep();
+			charge = Ic2Electric.charge(chest(player));
+			check(helper, charge == 30000 - 7 - 4, "charge after a hovering tick: " + charge);
+		} finally {
+			leave(helper, player);
+		}
+		ItemStack empty = new ItemStack(Ic2Armor.ELECTRIC_JETPACK);
+		int moved = Ic2Electric.charge(empty, 1000, 1, false, false);
+		check(helper, moved == 60 && Ic2Electric.charge(empty) == 60, "a tier-1 charge moved " + moved);
+		check(helper, Ic2Electric.charge(new ItemStack(Ic2Armor.ELECTRIC_JETPACK), 1000, 0, false, false) == 0, "a tier-0 source charged the pack");
+		check(helper, !Ic2Electric.provides(Ic2Electric.charged(Ic2Armor.ELECTRIC_JETPACK)), "the electric jetpack gives energy");
+		helper.succeed();
+	}
+
 	private static ItemStack chest(Player player) {
 		return player.getItemBySlot(EquipmentSlot.CHEST);
 	}

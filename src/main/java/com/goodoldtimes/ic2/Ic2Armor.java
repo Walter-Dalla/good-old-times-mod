@@ -45,6 +45,8 @@ public final class Ic2Armor {
 	public static final ResourceKey<EquipmentAsset> STATIC_ASSET = asset("static");
 	/** Worn look of the fuel jetpack (body layer). */
 	public static final ResourceKey<EquipmentAsset> JETPACK_ASSET = asset("jetpack");
+	/** Worn look of the electric jetpack (body layer). */
+	public static final ResourceKey<EquipmentAsset> ELECTRIC_JETPACK_ASSET = asset("electric_jetpack");
 
 	/** The nano suit's four numbers: 100000 EU, transfer limit 160, tier 2, gives no energy. */
 	private static final ElectricSpec NANO = new ElectricSpec(100000, 160, 2, false);
@@ -99,6 +101,9 @@ public final class Ic2Armor {
 	/** No protection, no durability, not enchantable, not repairable; its fuel is a component. */
 	public static final JetpackItem JETPACK = CoreItems.register("jetpack", JetpackItem::new,
 			silent(new Item.Properties().stacksTo(1), ArmorType.CHESTPLATE, JETPACK_ASSET, false));
+	/** No protection, no durability, not enchantable, not repairable; its charge is EU. */
+	public static final JetpackItem.Electric ELECTRIC_JETPACK = CoreItems.register("electric_jetpack", JetpackItem.Electric::new,
+			silent(new Item.Properties().stacksTo(1), ArmorType.CHESTPLATE, ELECTRIC_JETPACK_ASSET, false));
 
 	private Ic2Armor() {
 	}
@@ -135,7 +140,7 @@ public final class Ic2Armor {
 	public static List<Item> items() {
 		return List.of(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS,
 				NANO_HELMET, NANO_CHESTPLATE, NANO_LEGGINGS, NANO_BOOTS, BATPACK, LAPPACK, SOLAR_HELMET, STATIC_BOOTS,
-				FUEL_CAN, FILLED_FUEL_CAN, JETPACK);
+				FUEL_CAN, FILLED_FUEL_CAN, JETPACK, ELECTRIC_JETPACK);
 	}
 
 	public static void register() {
@@ -145,5 +150,6 @@ public final class Ic2Armor {
 		// The filled can and the fuel jetpack are only listed full, as 1.2.5 listed them.
 		CreativeModeTabEvents.modifyOutputEvent(CoreCreativeTab.KEY).register(output -> output.insertAfter(FUEL_CAN,
 				FilledFuelCanItem.filled(FILLED_FUEL_CAN, FilledFuelCanItem.CREATIVE_VALUE), JetpackItem.withFuel(JETPACK, JetpackRule.FUEL_FULL)));
+		Ic2Electric.addToCreativeTab(ELECTRIC_JETPACK);
 	}
 }

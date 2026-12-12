@@ -8,6 +8,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ic2.item.ElectricSpec;
 import com.goodoldtimes.ic2.item.JetpackRule;
 
 import net.minecraft.core.Registry;
@@ -31,7 +32,7 @@ import net.minecraft.world.level.Level;
  * server tick it reads the player's keys ({@link Ic2Keys}), switches the hover mode on jump + Mode
  * Switch ({@link #HOVER}) and, when the pack fires, spends its fuel and clears the fall distance.
  * The speed it gives is applied on the client that moves the player, from the same
- * {@link #flight} with the local keys.
+ * {@link #flight} with the local keys. {@link Electric} is the electric jetpack.
  */
 public class JetpackItem extends Item {
 	/** Fuel in the fuel jetpack, saved with it and sent to the client; absent = 0. */
@@ -186,5 +187,54 @@ public class JetpackItem extends Item {
 
 	private static float fill(ItemStack stack) {
 		return (float) fuel(stack) / JetpackRule.FUEL_CAPACITY;
+	}
+
+	/**
+	 * The electric jetpack: the same pack on EU ({@link #SPEC}), with the electric numbers of
+	 * {@link JetpackRule}. It gives no energy to other items.
+	 */
+	public static class Electric extends JetpackItem implements ElectricItem {
+		/** 30000 EU, transfer limit 60, tier 1, gives no energy. */
+		public static final ElectricSpec SPEC = new ElectricSpec(JetpackRule.ELECTRIC_CAPACITY, 60, 1, false);
+
+		public Electric(Item.Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		public ElectricSpec spec() {
+			return SPEC;
+		}
+
+		@Override
+		public boolean electric() {
+			return true;
+		}
+
+		@Override
+		public int energy(ItemStack stack) {
+			return Ic2Electric.charge(stack);
+		}
+
+		/** Flight is paid past the transfer limit, as the pack's own use. */
+		@Override
+		protected void spend(ItemStack stack, int amount) {
+			Ic2Electric.discharge(stack, amount, Integer.MAX_VALUE, true, false);
+		}
+
+		@Override
+		public boolean isBarVisible(ItemStack stack) {
+			return Ic2Electric.barVisible(stack);
+		}
+
+		@Override
+		public int getBarWidth(ItemStack stack) {
+			return Ic2Electric.barWidth(stack);
+		}
+
+		@Override
+		public int getBarColor(ItemStack stack) {
+			return Ic2Electric.barColor(stack);
+		}
 	}
 }
