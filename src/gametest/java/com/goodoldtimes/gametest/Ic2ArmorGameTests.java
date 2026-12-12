@@ -4,16 +4,16 @@ import java.util.List;
 import java.util.Map;
 
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.FilledFuelCanItem;
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
-import com.goodoldtimes.ic2.FilledFuelCanItem;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Keys;
-import com.goodoldtimes.ic2.Ic2Quantum;
-import com.goodoldtimes.ic2.JetpackItem;
 import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Quantum;
 import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
+import com.goodoldtimes.ic2.JetpackItem;
 import com.goodoldtimes.ic2.StaticBootsItem;
 import com.goodoldtimes.ic2.item.ArmorRule;
 
@@ -40,11 +40,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.item.enchantment.Enchantable;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 
 /** In-world checks of the IndustrialCraft 2 armour. */
 public class Ic2ArmorGameTests {

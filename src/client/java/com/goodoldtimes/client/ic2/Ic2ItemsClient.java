@@ -1,5 +1,7 @@
 package com.goodoldtimes.client.ic2;
 
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.Ic2Keys;
 import com.goodoldtimes.ic2.Ic2Laser;
@@ -7,8 +9,6 @@ import com.goodoldtimes.ic2.JetpackItem;
 import com.goodoldtimes.ic2.QuantumArmorItem;
 import com.goodoldtimes.ic2.item.JetpackRule;
 import com.goodoldtimes.ic2.item.QuantumRule;
-
-import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
