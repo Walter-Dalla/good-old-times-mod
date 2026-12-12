@@ -420,6 +420,19 @@ public class BuildCraftItemPipeGameTests {
 		});
 	}
 
+	/** The same with air under the space in front: the cobblestone block still stands in front of the open end, not below it. */
+	@GameTest(maxTicks = 300)
+	public void stripesPipePlacesABlockOverAir(GameTestHelper helper) {
+		BlockPos stripes = new BlockPos(3, 4, 3);
+		helper.setBlock(stripes.west(), Blocks.CHEST);
+		helper.setBlock(stripes, BuildCraftTransport.block(PipeKind.STRIPES_TRANSPORT_PIPE));
+		insert(helper, stripes, Direction.WEST, new ItemStack(Items.COBBLESTONE));
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(stripes.east()).is(Blocks.COBBLESTONE), "in front: " + helper.getBlockState(stripes.east()));
+			check(helper, helper.getBlockState(stripes.east().below()).isAir(), "below the front: " + helper.getBlockState(stripes.east().below()));
+		});
+	}
+
 	/**
 	 * Two cobblestone pipe items sent through a stripes pipe with stone under the next two spaces:
 	 * the stripes pipe becomes a cobblestone pipe and a new stripes pipe is placed ahead; the second

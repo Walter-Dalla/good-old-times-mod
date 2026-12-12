@@ -381,13 +381,18 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 
 	/**
 	 * Uses {@code stack} as a player would on the block ahead of the pipe towards {@code towards}:
-	 * on the top face of the block under that space when it is empty, else on its own top face.
+	 * on the top face of the block under that space when it is empty, else on its own top face. A
+	 * block always lands in the empty space: when the block under it is replaceable too (air, grass)
+	 * the click aims at the space itself, which is where 1.2.5 put it.
 	 *
 	 * @return what is left of the stack
 	 */
 	private ItemStack useOnWorld(ServerLevel serverLevel, ItemStack stack, MjSide towards) {
 		BlockPos front = worldPosition.relative(direction(towards));
-		BlockPos aimed = serverLevel.getBlockState(front).isAir() ? front.below() : front;
+		BlockPos aimed = front;
+		if (serverLevel.getBlockState(front).isAir() && !serverLevel.getBlockState(front.below()).canBeReplaced()) {
+			aimed = front.below();
+		}
 		FakePlayer player = FakePlayer.get(serverLevel);
 		player.setPos(Vec3.atCenterOf(worldPosition));
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
