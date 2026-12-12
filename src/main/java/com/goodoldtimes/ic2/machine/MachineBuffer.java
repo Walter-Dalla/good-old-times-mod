@@ -51,11 +51,12 @@ public final class MachineBuffer {
 	}
 
 	/**
-	 * Clamped to 0 … ceiling. On load, apply the upgrades first: the ceiling depends on the storage
-	 * upgrades.
+	 * Sets the energy as is, with no clamp: the saved value of a machine that a redstone dust left
+	 * above its ceiling loads whole, as in the original. On load, apply the upgrades first with
+	 * {@link #upgrades(Upgrades)}: max input, ceiling and demand depend on them.
 	 */
 	public void setEnergy(int energy) {
-		this.energy = Math.clamp(energy, 0, ceiling());
+		this.energy = energy;
 	}
 
 	/** Largest packet taken without exploding, with the upgrades. */

@@ -73,12 +73,21 @@ class MachineBufferTest {
 	}
 
 	@Test
-	void setEnergyIsClamped() {
+	void aSavedValueAboveTheCeilingLoadsWhole() {
 		MachineBuffer buffer = macerator();
-		buffer.setEnergy(-1);
-		assertEquals(0, buffer.energy());
-		buffer.setEnergy(Integer.MAX_VALUE);
-		assertEquals(831, buffer.energy());
+		int saved = 799 + MachineKind.MACERATOR.storage();
+		buffer.setEnergy(saved);
+		assertEquals(saved, buffer.energy());
+		assertFalse(buffer.demands());
+	}
+
+	@Test
+	void storageUpgradesAppliedBeforeLoadKeepTheirEnergyUsable() {
+		MachineBuffer buffer = macerator();
+		buffer.upgrades(new Upgrades(0, 0, 1));
+		buffer.setEnergy(5000);
+		assertEquals(5000, buffer.energy());
+		assertTrue(buffer.demands());
 	}
 
 	@Test
