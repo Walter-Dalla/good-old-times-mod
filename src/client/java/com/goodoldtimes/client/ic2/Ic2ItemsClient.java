@@ -2,6 +2,7 @@ package com.goodoldtimes.client.ic2;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.Ic2Keys;
+import com.goodoldtimes.ic2.Ic2Laser;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -12,6 +13,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 
 /** Client registration of the IndustrialCraft 2 electric items, tools, armour and laser; called from {@link Ic2Client#register()}. */
 public final class Ic2ItemsClient {
@@ -37,6 +40,7 @@ public final class Ic2ItemsClient {
 		KeyMappingHelper.registerKeyMapping(BOOST, KeyMappingContext.IN_GAME);
 		KeyMappingHelper.registerKeyMapping(MODE_SWITCH, KeyMappingContext.IN_GAME);
 		ClientTickEvents.END_CLIENT_TICK.register(Ic2ItemsClient::sendKeys);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Ic2Laser.BEAM, MiningLaserRenderer::new);
 	}
 
 	/** Each tick: the local flags for {@link Ic2Keys#isDown} on the client, and a payload to the server when they changed. */
