@@ -148,5 +148,9 @@
 	"block.good-old-times.electrolyzer": "Electrolyzer",
 	"block.good-old-times.mass_fabricator": "Mass Fabricator",
 	"container.good-old-times.mass_fabricator.progress": "Progress:",
-	"container.good-old-times.mass_fabricator.amplifier": "Amplifier:"
+	"container.good-old-times.mass_fabricator.amplifier": "Amplifier:",
+	"block.good-old-times.oil": "Oil",
+	"item.good-old-times.oil_bucket": "Oil Bucket",
+	"item.good-old-times.fuel_bucket": "Fuel Bucket",
+	"fluid.good-old-times.fuel": "Fuel"
 }

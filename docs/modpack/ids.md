@@ -24,7 +24,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
 
 ## Parte 2: tabela
 
-Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `placed feature`, `modificador de bioma`, `tipo de dano`, `tipo de receita`. Um id que é bloco e item tem duas linhas. Pacote: o de `com.goodoldtimes` que registra o id. Execução: o plano que o criou.
+Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `placed feature`, `modificador de bioma`, `tipo de dano`, `tipo de receita`, `fluido`. Um id que é bloco e item tem duas linhas. Pacote: o de `com.goodoldtimes` que registra o id. Execução: o plano que o criou.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
@@ -252,3 +252,13 @@ Tabela de saque da área: `good-old-times:gameplay/scrap_box` (a lista da caixa 
 | `good-old-times:wind_mill` | bloco | `ic2` | ic2-machines |
 | `good-old-times:wind_mill` | item | `ic2` | ic2-machines |
 | `good-old-times:wind_mill` | menu | `ic2` | ic2-machines |
+
+### BuildCraft
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:oil` | bloco | `buildcraft` | bc-energy |
+| `good-old-times:oil` | fluido | `buildcraft` | bc-energy |
+| `good-old-times:fuel` | fluido | `buildcraft` | bc-energy |
+| `good-old-times:oil_bucket` | item | `buildcraft` | bc-energy |
+| `good-old-times:fuel_bucket` | item | `buildcraft` | bc-energy |

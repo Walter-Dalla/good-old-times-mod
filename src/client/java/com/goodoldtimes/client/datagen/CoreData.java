@@ -63,18 +63,20 @@ import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
+import net.minecraft.world.level.material.Fluid;
 
 /**
- * Data of the core, and the single writer of every block and item tag of the pack (two tag
+ * Data of the core, and the single writer of every block, item and fluid tag of the pack (two tag
  * providers of one registry overwrite each other's files). The block tags start with the mining
  * tags of {@link CoreBlocks#mined()}; any {@code <Mod>Data.addProviders} adds its own tags through
- * {@link #blockTag} and {@link #itemTag}, which the providers read once every {@code addProviders}
- * has returned. It is also the single writer of the worldgen data (ore features, placed features,
+ * {@link #blockTag}, {@link #itemTag} and {@link #fluidTag}, which the providers read once every
+ * {@code addProviders} has returned. It is also the single writer of the worldgen data (ore features, placed features,
  * biome modifiers), queued through {@link #features}, {@link #placedFeatures} and {@link #biomeModifiers}.
  */
 final class CoreData {
 	private static final Map<TagKey<Block>, List<Block>> BLOCK_TAGS = new LinkedHashMap<>();
 	private static final Map<TagKey<Item>, List<ItemLike>> ITEM_TAGS = new LinkedHashMap<>();
+	private static final Map<TagKey<Fluid>, List<Fluid>> FLUID_TAGS = new LinkedHashMap<>();
 
 	private static final List<Consumer<BootstrapContext<Feature>>> FEATURES = new ArrayList<>();
 	private static final List<Consumer<BootstrapContext<PlacedFeature>>> PLACED_FEATURES = new ArrayList<>();
@@ -184,6 +186,7 @@ final class CoreData {
 		blockTag(ConventionalBlockTags.STORAGE_BLOCKS, CoreBlocks.TIN_BLOCK);
 		pack.addProvider(BlockTagsData::new);
 		pack.addProvider(ItemTagsData::new);
+		pack.addProvider(FluidTagsData::new);
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
@@ -198,6 +201,11 @@ final class CoreData {
 	/** Queues {@code items} for {@code tag}. */
 	static void itemTag(TagKey<Item> tag, ItemLike... items) {
 		ITEM_TAGS.computeIfAbsent(tag, key -> new ArrayList<>()).addAll(List.of(items));
+	}
+
+	/** Queues {@code fluids} for {@code tag}. */
+	static void fluidTag(TagKey<Fluid> tag, Fluid... fluids) {
+		FLUID_TAGS.computeIfAbsent(tag, key -> new ArrayList<>()).addAll(List.of(fluids));
 	}
 
 	private static TagKey<Block> toolTag(CoreBlocks.Tool tool) {
@@ -262,6 +270,27 @@ final class CoreData {
 					builder.add(BuiltInRegistries.ITEM.getResourceKey(item).orElseThrow());
 				}
 			});
+		}
+	}
+
+	static final class FluidTagsData extends FabricTagsProvider.FluidTagsProvider {
+		FluidTagsData(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected void addTags(HolderLookup.Provider registries) {
+			FLUID_TAGS.forEach((tag, fluids) -> {
+				var builder = builder(tag);
+				for (Fluid fluid : new LinkedHashSet<>(fluids)) {
+					builder.add(BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow());
+				}
+			});
+		}
+
+		@Override
+		public String getName() {
+			return "Core fluid tags";
 		}
 	}
 

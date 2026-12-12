@@ -148,5 +148,9 @@
 	"block.good-old-times.electrolyzer": "Eletrolisador",
 	"block.good-old-times.mass_fabricator": "Fabricador de Massa",
 	"container.good-old-times.mass_fabricator.progress": "Progresso:",
-	"container.good-old-times.mass_fabricator.amplifier": "Amplificador:"
+	"container.good-old-times.mass_fabricator.amplifier": "Amplificador:",
+	"block.good-old-times.oil": "Óleo",
+	"item.good-old-times.oil_bucket": "Balde de Óleo",
+	"item.good-old-times.fuel_bucket": "Balde de Combustível",
+	"fluid.good-old-times.fuel": "Combustível"
 }

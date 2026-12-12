@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft models
+743241afcc28691f83a07c87902d91395f1e7f1d assets/good-old-times/blockstates/oil.json
+c92eac53d24e5a5b2e4e23cbe5f2cf19f46c141c assets/good-old-times/items/fuel_bucket.json
+bc427354023eff082916bf3d6cee51e75e933a78 assets/good-old-times/items/oil_bucket.json
+a42af91f655a01f8326336fe01cdb98d418ca18b assets/good-old-times/models/block/oil.json
+1112f8eff20b43051cab35c6d763275611e2a90e assets/good-old-times/models/item/fuel_bucket.json
+915432fc38a8c2053d7dfa4ce15e10772056b240 assets/good-old-times/models/item/oil_bucket.json
