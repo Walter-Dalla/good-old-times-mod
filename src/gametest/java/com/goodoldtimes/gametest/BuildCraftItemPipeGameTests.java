@@ -4,7 +4,11 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
 import java.util.List;
 
+import com.goodoldtimes.buildcraft.BuildCraftEnergy;
+import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.EngineKind;
+import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.PipeTransport;
@@ -20,11 +24,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -108,6 +115,63 @@ public class BuildCraftItemPipeGameTests {
 			}
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A chest of 64 cobblestone, a wooden pipe east of it, two cobblestone pipes and a second chest;
+	 * a redstone engine south of the wooden pipe, powered by a redstone block. After the engine's
+	 * first strokes the second chest holds cobblestone, and the two chests, the pipes and the ground
+	 * hold 64 together, nothing on the ground.
+	 */
+	@GameTest(maxTicks = 1500)
+	public void enginePullsOneItemPerStroke(GameTestHelper helper) {
+		BlockPos source = new BlockPos(1, 2, 3);
+		BlockPos wood = source.east();
+		BlockPos target = source.east(4);
+		helper.setBlock(source, Blocks.CHEST);
+		chest(helper, source).setItem(0, new ItemStack(Items.COBBLESTONE, 64));
+		helper.setBlock(wood, BuildCraftTransport.block(PipeKind.WOODEN_TRANSPORT_PIPE));
+		helper.setBlock(wood.east(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(wood.east(2), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(target, Blocks.CHEST);
+		helper.setBlock(wood.south(), BuildCraftEnergy.block(EngineKind.REDSTONE));
+		helper.setBlock(wood.south(2), Blocks.REDSTONE_BLOCK);
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(wood).getValue(GenericPipeBlock.TARGET) == GenericPipeBlock.Target.WEST,
+					"the wooden pipe points " + helper.getBlockState(wood).getValue(GenericPipeBlock.TARGET));
+			int delivered = chest(helper, target).countItem(Items.COBBLESTONE);
+			check(helper, delivered > 0, "nothing reached the second chest");
+			int inPipes = 0;
+			for (BlockPos pipe : new BlockPos[] {wood, wood.east(), wood.east(2)}) {
+				for (TravelingItem<ItemStack> item : pipe(helper, pipe).items()) {
+					inPipes += item.stack().getCount();
+				}
+			}
+			int total = chest(helper, source).countItem(Items.COBBLESTONE) + delivered + inPipes;
+			check(helper, groundCount(helper, Items.COBBLESTONE) == 0, "cobblestone on the ground");
+			check(helper, total == 64, "the chests and the pipes hold " + total);
+		});
+	}
+
+	/** A wooden pipe between two chests points to the west one; a wrench click turns it to the east one. */
+	@GameTest
+	public void wrenchTurnsTheSource(GameTestHelper helper) {
+		BlockPos wood = new BlockPos(3, 2, 3);
+		helper.setBlock(wood.west(), Blocks.CHEST);
+		helper.setBlock(wood.east(), Blocks.CHEST);
+		helper.setBlock(wood, BuildCraftTransport.block(PipeKind.WOODEN_TRANSPORT_PIPE));
+		helper.runAfterDelay(2, () -> {
+			check(helper, target(helper, wood) == GenericPipeBlock.Target.WEST, "placed, it points " + target(helper, wood));
+			Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftItems.WRENCH));
+			helper.useBlock(wood, player);
+			check(helper, target(helper, wood) == GenericPipeBlock.Target.EAST, "wrenched, it points " + target(helper, wood));
+			helper.succeed();
+		});
+	}
+
+	static GenericPipeBlock.Target target(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockState(pos).getValue(GenericPipeBlock.TARGET);
 	}
 
 	/** Puts {@code stack} in the pipe at {@code pos} through its item storage on {@code face}; the count taken. */

@@ -177,8 +177,13 @@ public class GenericPipeBlock extends BaseEntityBlock {
 		return result;
 	}
 
-	/** The drawn connection: the working one, unless the neighbour refuses a pipe on that face ({@link PipeConnectable}). */
-	private static boolean drawn(Level level, BlockPos pos, PipeKind kind, Direction side) {
+	/**
+	 * The drawn connection: the working one, unless the neighbour refuses a pipe on that face
+	 * ({@link PipeConnectable}). Computed when asked, never read from {@link #CONNECTED}; the
+	 * pipes that count their connections (obsidian, stripes) or pick a source (wood) use it, so an
+	 * engine never counts.
+	 */
+	public static boolean drawn(Level level, BlockPos pos, PipeKind kind, Direction side) {
 		if (!connects(level, pos, kind, side)) {
 			return false;
 		}

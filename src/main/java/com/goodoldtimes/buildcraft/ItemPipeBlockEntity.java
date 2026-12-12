@@ -7,15 +7,21 @@ import java.util.Locale;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.buildcraft.energy.MjBuffer;
+import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.transport.ItemPipeRule;
+import com.goodoldtimes.buildcraft.transport.PipeMaterial;
+import com.goodoldtimes.buildcraft.transport.PipeTarget;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
+import com.goodoldtimes.buildcraft.transport.WoodExtraction;
 
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.InsertionOnlyStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
@@ -28,6 +34,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -87,6 +94,8 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	private boolean dirty;
 	/** More than the rule's maximum entered: the pipe blows up on its next tick. */
 	private boolean overflowed;
+	/** The first server tick ran (placed or loaded alike; not saved). */
+	private boolean started;
 
 	public ItemPipeBlockEntity(BlockPos pos, BlockState state) {
 		super(BuildCraftTransport.ITEM_PIPE, pos, state);
@@ -136,29 +145,136 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		if (!(level instanceof ServerLevel serverLevel)) {
 			return;
 		}
+		if (!started) {
+			started = true;
+			firstTick();
+		}
 		if (overflowed) {
 			overflow(serverLevel);
 			return;
 		}
-		if (rule.items().isEmpty()) {
+		MjBuffer store = buffer();
+		float storedBefore = store == null ? 0 : store.stored();
+		work(serverLevel);
+		if (isRemoved()) {
 			return;
 		}
-		int before = exitsChosen();
-		List<ItemPipeRule.Event<ItemStack>> events = rule.tick(new WorldExits(), bound -> serverLevel.getRandom().nextInt(bound));
-		for (ItemPipeRule.Event<ItemStack> event : events) {
-			switch (event) {
-				case ItemPipeRule.Event.Out<ItemStack> out -> handOut(serverLevel, out.item(), direction(out.face()));
-				case ItemPipeRule.Event.Dropped<ItemStack> dropped -> dropAtCentre(dropped.item());
+		if (store != null && store.stored() != storedBefore) {
+			setChanged();
+		}
+		if (!rule.items().isEmpty()) {
+			int before = exitsChosen();
+			List<ItemPipeRule.Event<ItemStack>> events = rule.tick(new WorldExits(), bound -> serverLevel.getRandom().nextInt(bound));
+			for (ItemPipeRule.Event<ItemStack> event : events) {
+				switch (event) {
+					case ItemPipeRule.Event.Out<ItemStack> out -> handOut(serverLevel, out.item(), direction(out.face()));
+					case ItemPipeRule.Event.Dropped<ItemStack> dropped -> dropAtCentre(dropped.item());
+				}
 			}
+			if (!events.isEmpty() || exitsChosen() != before) {
+				dirty = true;
+			}
+			setChanged();
 		}
-		if (!events.isEmpty() || exitsChosen() != before) {
-			dirty = true;
-		}
-		setChanged();
 		if (dirty) {
 			dirty = false;
 			sync();
 		}
+	}
+
+	/**
+	 * The pipe's first server tick, placed or loaded: the wooden pipe checks its source (keeping
+	 * one still valid).
+	 */
+	private void firstTick() {
+		if (kind().material() == PipeMaterial.WOOD) {
+			setTarget(PipeTarget.woodKeep(target(), this::woodSource));
+		}
+	}
+
+	/** The work of the kinds with an MJ store, run by the store's tick. */
+	private void work(ServerLevel serverLevel) {
+		MjBuffer store = buffer();
+		if (store == null) {
+			return;
+		}
+		if (kind().material() == PipeMaterial.WOOD) {
+			woodTick(serverLevel, store);
+		}
+	}
+
+	/** The wooden pipe's tick: the store pays the pull from the block at its source, in slot order. */
+	private void woodTick(ServerLevel serverLevel, MjBuffer store) {
+		Direction source = target().side() == null ? null : direction(target().side());
+		Storage<ItemVariant> storage = source == null ? null
+				: ItemStorage.SIDED.find(serverLevel, worldPosition.relative(source), source.getOpposite());
+		ItemStack taken = WoodExtraction.tick(store, serverLevel.getGameTime(), storage == null ? null : new StorageSource(storage));
+		if (taken != null && !taken.isEmpty()) {
+			enter(new TravelingItem<>(taken, ItemPipeRule.NORMAL_SPEED, 0), source);
+		}
+	}
+
+	/** Whether the wooden pipe may pull from {@code side}: a drawn connection to a block that is no pipe and has items there. */
+	private boolean woodSource(MjSide side) {
+		if (level == null) {
+			return false;
+		}
+		Direction face = direction(side);
+		BlockPos neighbour = worldPosition.relative(face);
+		if (level.getBlockState(neighbour).getBlock() instanceof GenericPipeBlock) {
+			return false;
+		}
+		return ItemStorage.SIDED.find(level, neighbour, face.getOpposite()) != null
+				&& GenericPipeBlock.drawn(level, worldPosition, kind(), face);
+	}
+
+	/** The face in the block state's {@link GenericPipeBlock#TARGET}; none for the kinds without it. */
+	private PipeTarget target() {
+		BlockState state = getBlockState();
+		if (!state.hasProperty(GenericPipeBlock.TARGET)) {
+			return PipeTarget.NONE;
+		}
+		Direction direction = state.getValue(GenericPipeBlock.TARGET).direction();
+		return direction == null ? PipeTarget.NONE : PipeTarget.of(side(direction));
+	}
+
+	/** Writes {@code target} to the block state when it changed. */
+	private void setTarget(PipeTarget target) {
+		if (level == null || target == target()) {
+			return;
+		}
+		BlockState state = getBlockState();
+		if (!state.hasProperty(GenericPipeBlock.TARGET)) {
+			return;
+		}
+		GenericPipeBlock.Target value = target.side() == null ? GenericPipeBlock.Target.NONE : GenericPipeBlock.Target.of(direction(target.side()));
+		level.setBlock(worldPosition, state.setValue(GenericPipeBlock.TARGET, value), Block.UPDATE_CLIENTS);
+	}
+
+	@Override
+	public void neighbourChanged() {
+		if (level == null || level.isClientSide()) {
+			return;
+		}
+		if (kind().material() == PipeMaterial.WOOD) {
+			setTarget(PipeTarget.woodKeep(target(), this::woodSource));
+		}
+	}
+
+	/** The wrench turns the wooden pipe to its next source. */
+	@Override
+	public boolean wrenched() {
+		if (kind().material() == PipeMaterial.WOOD) {
+			setTarget(PipeTarget.woodNext(target(), this::woodSource));
+			return true;
+		}
+		return false;
+	}
+
+	/** The store of the kinds that take MJ from an engine. */
+	@Override
+	public @Nullable MjReceiver mjReceiver() {
+		return kind().material() == PipeMaterial.WOOD ? buffer() : null;
 	}
 
 	/** How many items already picked their exit, to see that one picked it this tick. */
@@ -359,6 +475,42 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 		Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, neighbour, face.getOpposite());
 		return storage != null && StorageUtil.simulateInsert(storage, ItemVariant.of(stack), stack.getCount(), null) > 0;
+	}
+
+	/** A neighbour's item storage as the wooden pipe sees it: its first slot that holds something. */
+	private static final class StorageSource implements WoodExtraction.Source<ItemStack> {
+		private final Storage<ItemVariant> storage;
+		private @Nullable StorageView<ItemVariant> first;
+
+		StorageSource(Storage<ItemVariant> storage) {
+			this.storage = storage;
+		}
+
+		@Override
+		public int firstStack() {
+			for (StorageView<ItemVariant> view : storage.nonEmptyViews()) {
+				if (!view.isResourceBlank() && view.getAmount() > 0) {
+					first = view;
+					return (int) Math.min(view.getAmount(), Integer.MAX_VALUE);
+				}
+			}
+			first = null;
+			return 0;
+		}
+
+		@Override
+		public ItemStack take(int count) {
+			if (first == null) {
+				return ItemStack.EMPTY;
+			}
+			ItemVariant resource = first.getResource();
+			long extracted;
+			try (Transaction transaction = Transaction.openOuter()) {
+				extracted = first.extract(resource, count, transaction);
+				transaction.commit();
+			}
+			return resource.toStack((int) extracted);
+		}
 	}
 
 	/**
