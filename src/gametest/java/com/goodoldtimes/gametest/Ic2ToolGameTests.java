@@ -2,21 +2,32 @@ package com.goodoldtimes.gametest;
 
 import java.lang.reflect.Field;
 
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
+
+import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.NanoSaberItem;
 import com.goodoldtimes.ic2.RubberWoodBlock;
 import com.goodoldtimes.ic2.RubberWoodBlock.Resin;
+import com.goodoldtimes.ic2.item.SaberRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -218,6 +229,103 @@ public class Ic2ToolGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * Off, the saber hits an iron golem (100 health, no armour) for 4 and spends nothing; turned on
+	 * by a right-click it hits for 20 and pays 40 EU; a block broken while on costs 80.
+	 */
+	@GameTest
+	public void saberHitsForTwentyWhileOn(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack saber = wielded(player, Ic2Electric.charged(Ic2Tools.NANO_SABER));
+		IronGolem target = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, BLOCK);
+		attack(helper, player, target);
+		check(helper, target.getHealth() == target.getMaxHealth() - 4.0F, "off hit took " + (target.getMaxHealth() - target.getHealth()));
+		check(helper, Ic2Electric.charge(saber) == SaberRule.CAPACITY, "an off hit cost " + (SaberRule.CAPACITY - Ic2Electric.charge(saber)));
+
+		Ic2Tools.NANO_SABER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, NanoSaberItem.isActive(saber), "a right-click did not turn the saber on");
+		check(helper, saber.getDestroySpeed(Blocks.COBWEB.defaultBlockState()) == SaberRule.SPEED_ON, "cobweb speed on");
+		check(helper, saber.getDestroySpeed(Blocks.OAK_PLANKS.defaultBlockState()) == SaberRule.SPEED_ON, "planks speed on");
+		check(helper, saber.getDestroySpeed(Blocks.STONE.defaultBlockState()) == 1.0F, "stone speed on");
+		// A fresh golem: the first one would only take the part of the hit above the last one for a while.
+		IronGolem second = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, BLOCK.east(2));
+		attack(helper, player, second);
+		check(helper, second.getHealth() == second.getMaxHealth() - 20.0F, "on hit took " + (second.getMaxHealth() - second.getHealth()));
+		check(helper, Ic2Electric.charge(saber) == SaberRule.CAPACITY - 40, "an on hit cost " + (SaberRule.CAPACITY - Ic2Electric.charge(saber)));
+		breakWith(helper, player, saber, Blocks.COBWEB);
+		check(helper, Ic2Electric.charge(saber) == SaberRule.CAPACITY - 120, "a block cost " + (SaberRule.CAPACITY - 40 - Ic2Electric.charge(saber)));
+
+		Ic2Tools.NANO_SABER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, !NanoSaberItem.isActive(saber), "a right-click did not turn the saber off");
+		ItemStack empty = held(player, new ItemStack(Ic2Tools.NANO_SABER));
+		Ic2Tools.NANO_SABER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, !NanoSaberItem.isActive(empty), "an empty saber turned on");
+		helper.succeed();
+	}
+
+	/** On with 30 EU, a hit cannot pay its 40: nothing is taken and the saber is off. */
+	@GameTest
+	public void saberTurnsOffWhenItCannotPay(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack saber = held(player, new ItemStack(Ic2Tools.NANO_SABER));
+		Ic2Electric.charge(saber, 30, SaberRule.TIER, true, false);
+		Ic2Tools.NANO_SABER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, NanoSaberItem.isActive(saber), "a saber with 30 EU did not turn on");
+		attack(helper, player, helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, BLOCK));
+		check(helper, !NanoSaberItem.isActive(saber), "the saber stayed on");
+		check(helper, Ic2Electric.charge(saber) == 30, "charge " + Ic2Electric.charge(saber));
+		helper.succeed();
+	}
+
+	/**
+	 * On in the hotbar, the saber pays 128 every 16 ticks; on elsewhere in the inventory, 512 every
+	 * 64 ticks; off, nothing.
+	 */
+	@GameTest
+	public void saberDrainsInTheHotbar(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack hotbar = activeSaber();
+		ItemStack pocket = activeSaber();
+		ItemStack off = Ic2Electric.charged(Ic2Tools.NANO_SABER);
+		player.getInventory().setItem(0, hotbar);
+		player.getInventory().setItem(9, pocket);
+		player.getInventory().setItem(1, off);
+		int[] expectedHotbar = {SaberRule.CAPACITY, SaberRule.CAPACITY - 128, SaberRule.CAPACITY - 256};
+		int[] expectedPocket = {SaberRule.CAPACITY, SaberRule.CAPACITY, SaberRule.CAPACITY - 512};
+		int[] ticks = {17, 32, 64};
+		for (int i = 0; i < ticks.length; i++) {
+			player.tickCount = ticks[i];
+			for (ItemStack stack : new ItemStack[] {hotbar, pocket, off}) {
+				stack.getItem().inventoryTick(stack, helper.getLevel(), player, null);
+			}
+			check(helper, Ic2Electric.charge(hotbar) == expectedHotbar[i], "tick " + ticks[i] + ": hotbar saber " + Ic2Electric.charge(hotbar));
+			check(helper, Ic2Electric.charge(pocket) == expectedPocket[i], "tick " + ticks[i] + ": inventory saber " + Ic2Electric.charge(pocket));
+		}
+		check(helper, Ic2Electric.charge(off) == SaberRule.CAPACITY, "the off saber spent " + (SaberRule.CAPACITY - Ic2Electric.charge(off)));
+		helper.succeed();
+	}
+
+	/** An on hit on a player wearing a charged nano chestplate destroys the piece and costs 16 + 40 EU. */
+	@GameTest
+	public void saberBreaksAWornNanoPiece(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack saber = held(player, activeSaber());
+		Player enemy = helper.makeMockPlayer(GameType.SURVIVAL);
+		enemy.setItemSlot(EquipmentSlot.CHEST, Ic2Electric.charged(Ic2Armor.NANO_CHESTPLATE));
+		enemy.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+		Ic2Tools.NANO_SABER.hurtEnemy(saber, enemy, player);
+		check(helper, enemy.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "the nano chestplate is still worn");
+		check(helper, enemy.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET), "the iron helmet is gone");
+		check(helper, Ic2Electric.charge(saber) == SaberRule.CAPACITY - 56, "the hit cost " + (SaberRule.CAPACITY - Ic2Electric.charge(saber)));
+		helper.succeed();
+	}
+
+	private static ItemStack activeSaber() {
+		ItemStack saber = Ic2Electric.charged(Ic2Tools.NANO_SABER);
+		NanoSaberItem.setActive(saber, true);
+		return saber;
+	}
+
 	private static BlockState wetHole() {
 		return Ic2Resources.RUBBER_WOOD.defaultBlockState().setValue(RubberWoodBlock.RESIN, Resin.WET).setValue(RubberWoodBlock.FACING, Direction.NORTH);
 	}
@@ -246,6 +354,17 @@ public class Ic2ToolGameTests {
 			throw helper.assertionException(Component.literal("attack strength: " + e));
 		}
 		player.attack(target);
+	}
+
+	/**
+	 * Holds {@code stack} with its main-hand attributes on the player: a mock player never ticks,
+	 * so the game would not apply them by itself.
+	 */
+	private static ItemStack wielded(Player player, ItemStack stack) {
+		Multimap<Holder<Attribute>, AttributeModifier> modifiers = HashMultimap.create();
+		stack.forEachModifier(EquipmentSlot.MAINHAND, modifiers::put);
+		player.getAttributes().addTransientAttributeModifiers(modifiers);
+		return held(player, stack);
 	}
 
 	private static ItemStack held(Player player, ItemStack stack) {

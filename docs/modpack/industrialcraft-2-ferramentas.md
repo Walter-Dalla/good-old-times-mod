@@ -58,7 +58,7 @@ Um só id, `nano_saber`, onde o 1.2.5 tinha dois (ligado e desligado): o estado 
 
 - **Ligar e desligar.** Clique direito: desliga se estiver ligado; liga se estiver desligado e tiver alguma carga (carga maior que 0).
 - **Dano:** 20 ligado, 4 desligado. Velocidade de ataque da espada.
-- **Cavar.** Ligado, corta teia rápido (velocidade 4).
+- **Cavar.** Ligado, velocidade 4 na teia e em todo bloco que a mão colhe (terra, madeira, areia, folhas...); nos blocos que pedem ferramenta (pedra, minérios) fica a velocidade da mão, como no 1.2.5, que só contava a velocidade da ferramenta num bloco que o jogador podia colher. Desligado, velocidade 1. Só a teia é colhida pelo sabre.
 - **Gastos, só ligado:**
 
 | Quando | EU |
