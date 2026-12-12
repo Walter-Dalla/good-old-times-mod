@@ -18,11 +18,13 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
    - gametest: `com.goodoldtimes.gametest.<Mod>GameTests`, listado em `src/gametest/resources/fabric.mod.json`.
 
    As texturas de um mod ficam em `tools/textures/<mod>.py` e a especificação em `docs/modpack/<mod>.md`.
+
+   O IndustrialCraft 2 é dividido por área. A especificação fica em `industrialcraft-2.md` (rede de EU), `industrialcraft-2-materiais.md`, `industrialcraft-2-maquinas.md`, `industrialcraft-2-geradores.md` e `industrialcraft-2-recursos.md`. Além dos quatro pontos de entrada acima, ele tem um arquivo de registro (`Ic2Resources`, `Ic2Materials`, `Ic2Machines`, `Ic2Generators`, chamados de `Ic2.register()`), um de datagen (`Ic2ResourcesData`, `Ic2MaterialsData`, `Ic2MachinesData`, `Ic2GeneratorsData`, mais `Ic2CraftingData` para as receitas de bancada, chamados de `Ic2Data.addProviders`), um de cliente (`Ic2MachinesClient`, `Ic2GeneratorsClient`, chamados de `Ic2Client.register()`) e um de gametest (`Ic2ResourceGameTests`, `Ic2MaterialGameTests`, `Ic2MachineGameTests`, `Ic2GeneratorGameTests`, listados logo depois de `Ic2GameTests`) por área. Os ids de cada área vão na tabela com o título da área, abaixo da tabela principal.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
 ## Parte 2: tabela
 
-Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `placed feature`, `modificador de bioma`, `tipo de dano`. Um id que é bloco e item tem duas linhas. Pacote: o de `com.goodoldtimes` que registra o id. Execução: o plano que o criou.
+Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `placed feature`, `modificador de bioma`, `tipo de dano`, `tipo de receita`. Um id que é bloco e item tem duas linhas. Pacote: o de `com.goodoldtimes` que registra o id. Execução: o plano que o criou.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
@@ -106,3 +108,69 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:eu_detector_cable` | entidade de bloco | `ic2` | ic2-energy |
 | `good-old-times:eu_splitter_cable` | entidade de bloco | `ic2` | ic2-energy |
 | `good-old-times:electricity` | tipo de dano | `ic2` | ic2-energy |
+
+### IC2: materiais
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:coal_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:iron_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:gold_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:copper_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:tin_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:bronze_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:silver_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:clay_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:small_iron_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:hydrated_coal_dust` | item | `ic2` | ic2-machines |
+| `good-old-times:refined_iron_ingot` | item | `ic2` | ic2-machines |
+| `good-old-times:mixed_metal_ingot` | item | `ic2` | ic2-machines |
+| `good-old-times:uranium_ingot` | item | `ic2` | ic2-machines |
+| `good-old-times:electronic_circuit` | item | `ic2` | ic2-machines |
+| `good-old-times:advanced_circuit` | item | `ic2` | ic2-machines |
+| `good-old-times:advanced_alloy` | item | `ic2` | ic2-machines |
+| `good-old-times:carbon_fibre` | item | `ic2` | ic2-machines |
+| `good-old-times:carbon_mesh` | item | `ic2` | ic2-machines |
+| `good-old-times:carbon_plate` | item | `ic2` | ic2-machines |
+| `good-old-times:coal_ball` | item | `ic2` | ic2-machines |
+| `good-old-times:compressed_coal_ball` | item | `ic2` | ic2-machines |
+| `good-old-times:coal_chunk` | item | `ic2` | ic2-machines |
+| `good-old-times:plantball` | item | `ic2` | ic2-machines |
+| `good-old-times:compressed_plants` | item | `ic2` | ic2-machines |
+| `good-old-times:hydrated_coal` | item | `ic2` | ic2-machines |
+| `good-old-times:scrap` | item | `ic2` | ic2-machines |
+| `good-old-times:uu_matter` | item | `ic2` | ic2-machines |
+| `good-old-times:iridium_ore` | item | `ic2` | ic2-machines |
+| `good-old-times:overclocker_upgrade` | item | `ic2` | ic2-machines |
+| `good-old-times:transformer_upgrade` | item | `ic2` | ic2-machines |
+| `good-old-times:energy_storage_upgrade` | item | `ic2` | ic2-machines |
+| `good-old-times:machine_block` | bloco | `ic2` | ic2-machines |
+| `good-old-times:machine_block` | item | `ic2` | ic2-machines |
+| `good-old-times:advanced_machine_block` | bloco | `ic2` | ic2-machines |
+| `good-old-times:advanced_machine_block` | item | `ic2` | ic2-machines |
+| `good-old-times:empty_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:water_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:lava_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:hydrated_coal_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:bio_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:coalfuel_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:biofuel_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:electrolyzed_water_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:coolant_cell` | item | `ic2` | ic2-machines |
+| `good-old-times:tin_can` | item | `ic2` | ic2-machines |
+| `good-old-times:filled_tin_can` | item | `ic2` | ic2-machines |
+
+### IC2: recursos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: máquinas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: geradores
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|

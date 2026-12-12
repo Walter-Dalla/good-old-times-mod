@@ -105,18 +105,20 @@ class MaterialsDataTest {
 	}
 
 	@Test
-	void noRecipeMakesBronze() throws IOException {
+	void bronzeComesOnlyFromSmeltingOrBlastingBronzeDust() throws IOException {
 		List<String> makers = new ArrayList<>();
 		try (Stream<Path> files = Files.walk(DATA)) {
 			for (Path file : files.filter(path -> path.toString().endsWith(".json"))
-					.filter(path -> path.getParent().getFileName().toString().equals("recipe")).toList()) {
-				JsonObject result = read(file).getAsJsonObject("result");
+					.filter(path -> path.getParent().getFileName().toString().equals("recipe")).sorted().toList()) {
+				JsonObject json = read(file);
+				JsonObject result = json.getAsJsonObject("result");
 				if (result != null && BRONZE_INGOT.equals(result.get("id").getAsString())) {
-					makers.add(file.toString());
+					String ingredient = json.has("ingredient") ? json.get("ingredient").getAsString() : "";
+					makers.add(json.get("type").getAsString() + " " + ingredient);
 				}
 			}
 		}
-		assertEquals(List.of(), makers);
+		assertEquals(List.of("minecraft:blasting good-old-times:bronze_dust", "minecraft:smelting good-old-times:bronze_dust"), makers);
 	}
 
 	@ParameterizedTest
@@ -141,7 +143,8 @@ class MaterialsDataTest {
 		return Stream.of(
 				Arguments.of("c/tags/item/ingots/tin.json", List.of(TIN_INGOT)),
 				Arguments.of("c/tags/item/ingots/bronze.json", List.of(BRONZE_INGOT)),
-				Arguments.of("c/tags/item/ingots.json", List.of(SILVER_INGOT, TIN_INGOT, BRONZE_INGOT)),
+				Arguments.of("c/tags/item/ingots.json", List.of(SILVER_INGOT, TIN_INGOT, BRONZE_INGOT,
+						"good-old-times:refined_iron_ingot", "good-old-times:uranium_ingot")),
 				Arguments.of("c/tags/item/ores/tin.json", List.of(TIN_ORE)),
 				Arguments.of("c/tags/item/ores.json", List.of(TIN_ORE)),
 				Arguments.of("c/tags/item/storage_blocks/tin.json", List.of(TIN_BLOCK)),

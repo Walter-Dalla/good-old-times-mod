@@ -62,6 +62,11 @@ final class Ic2Data {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
+		Ic2ResourcesData.addProviders(pack);
+		Ic2MaterialsData.addProviders(pack);
+		Ic2MachinesData.addProviders(pack);
+		Ic2GeneratorsData.addProviders(pack);
+		Ic2CraftingData.addProviders(pack);
 	}
 
 	/**
