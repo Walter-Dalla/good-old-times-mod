@@ -72,6 +72,9 @@ final class EuFakes {
 		int remainder;
 		final List<Integer> received = new ArrayList<>();
 		final List<EuSide> faces = new ArrayList<>();
+		/** Run inside {@code inject}, to act as the world would (a sink blowing up). */
+		Runnable onInject = () -> {
+		};
 
 		@Override
 		public boolean demands() {
@@ -82,6 +85,7 @@ final class EuFakes {
 		public int inject(EuSide from, int amount) {
 			received.add(amount);
 			faces.add(from);
+			onInject.run();
 			return remainder;
 		}
 
