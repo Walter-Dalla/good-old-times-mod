@@ -1,0 +1,129 @@
+# IndustrialCraft 2: armaduras
+
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/` (abaixo, `R`). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado. A carga dos itens elétricos (EU guardada no item, nível, limite de transferência) está em `docs/modpack/industrialcraft-2-itens.md`.
+
+Código: pacote `com.goodoldtimes.ic2.item`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `ArmorRule` faz a conta da armadura elétrica e das botas de borracha, `JetpackRule` um tick de voo dos jetpacks e `QuantumRule` os efeitos do traje quântico, com o estado de cada jogador num objeto que quem chama cria e descarta. O lado do mundo (itens, gancho de dano, teclas) usa essas classes e não repete nenhum número.
+
+Um tick é um tick do jogo (20 por segundo). Dano em pontos de vida (meio coração = 1).
+
+Decisões do dono que valem para este documento:
+
+- **Teclas.** ALT, Boost e Mode Switch como na 1.2.5: Alt esquerdo, Ctrl esquerdo e M por padrão, configuráveis nas opções de controle. Pular e andar para frente são as teclas do jogo.
+- **Velocidade das calças quânticas ao correr.** O modpack liga `enableQuantumSpeedOnSprint=true` (`original/config/IC2.cfg`): o impulso das calças vem ao correr (sprint), não ao segurar Boost.
+- **Teto do jetpack.** A altura de construção do nível no lugar dos 256 fixos da 1.2.5; o jetpack elétrico vai até essa altura ÷ 1,28.
+- **Ataque.** O tempo de recarga de ataque do jogo atual vale para todo item deste documento.
+
+## Armadura elétrica
+
+Peças que guardam EU e gastam carga no lugar de durabilidade (`R/ic2/common/ItemArmorElectric.java`). Não aceitam encantamento nem conserto.
+
+**Parte de cada peça.** A parte do golpe que uma peça segura é a fração do encaixe vezes a razão da peça:
+
+| Encaixe | Fração |
+|---|---|
+| capacete | 0,15 |
+| peitoral | 0,40 |
+| calças | 0,30 |
+| botas | 0,15 |
+
+As quatro frações somam 1: um traje completo de razão 1 segura o golpe inteiro.
+
+**Limite pela carga.** Uma peça segura no máximo carga ÷ EU por dano pontos (divisão inteira). Peça com 0 EU por dano (as mochilas) não segura nada.
+
+**Gasto.** O que a peça segurou vira dano da peça: a parte inteira dos pontos seguros, no mínimo 1 quando segurou alguma coisa. A peça gasta esse dano × EU por dano, mesmo além do limite de transferência; se a carga não bastar, gasta o que tiver.
+
+**Pontos de armadura mostrados.** round(20 × fração × razão): 3, 8, 6 e 3 num traje nano.
+
+**Combinação das peças.** A 1.2.5 juntava as peças no passo de armadura do Forge, que não está em `R`. O que vale aqui: cada peça segura min(golpe × parte, limite); se as partes de um traje somarem mais que 1 (o traje quântico soma 1,04), cada parte é dividida pela soma, para que o traje não segure mais que o golpe. O resto do golpe segue para o passo de armadura do jogo. Quais fontes de dano passam direto pela armadura elétrica é registrado aqui quando o gancho de dano for feito.
+
+## Traje nano
+
+Capacete, peitoral, calças e botas: 100000 EU, limite de transferência 160, nível 2, razão 1,0, 40 EU por dano. São armadura de metal. Carregado, o traje segura um golpe inteiro: um golpe de 10 pontos gasta 1 × 40 do capacete (1,5 pontos seguros), 4 × 40 do peitoral, 3 × 40 das calças e 1 × 40 das botas.
+
+## Traje quântico
+
+Capacete, peitoral, calças e botas: 1000000 EU, limite de transferência 1000, nível 3, razão 1,0 (peitoral 1,1), 30 EU por dano, raridade incomum, armadura de metal. Pontos mostrados: 3, 9, 6 e 3.
+
+Os efeitos rodam uma vez por tick para cada jogador, na ordem capacete, peitoral, calças, botas (`ItemArmorQuantumSuit.performQuantum`). "Ter N EU" é a carga da peça ser pelo menos N; o gasto sai só da própria peça, sem puxar de mochila.
+
+- **Capacete, ar.** Com 1000 EU e ar abaixo de 100 (o máximo é 300), soma 200 ao ar e gasta 1000.
+- **Capacete, comida.** Depois do ar, com 10000 EU e fome abaixo de 18, dá 1 ponto de fome com modificador de saturação 0,9 e gasta 10000.
+- **Capacete, veneno.** Tira o efeito de veneno, sem gastar nada e mesmo sem carga.
+- **Peitoral, fogo.** Apaga o fogo do jogador, sem gastar nada e mesmo sem carga.
+- **Calças, velocidade.** Com 1000 EU, no chão andando (|velocidade x| + |velocidade z| acima de 0,1) ou na água, e correndo: um contador do jogador sobe 1 por tick e, ao chegar a 10, volta a 0 e gasta 1000 EU (1000 a cada 10 ticks). Cada um desses ticks empurra o jogador para onde ele olha 0,22 bloco por tick no chão, ou 0,1 na água; na água, com pular apertado, também soma 0,1 à velocidade vertical.
+- **Botas, recarga do pulo.** A carga do pulo começa em 1. No chão, com 1000 EU e carga do pulo abaixo de 1, ela volta a 1 e gasta 1000.
+- **Botas, pulo.** Subindo ou parado na vertical (velocidade vertical ≥ 0), fora da água e com carga do pulo acima de 0: com pular e Boost apertados, se a carga do pulo é 1 multiplica as velocidades x e z por 3,5; depois soma carga do pulo × 0,3 à velocidade vertical e multiplica a carga do pulo por 0,75. Sem as duas teclas, uma carga do pulo abaixo de 1 vai a 0 (o pulo acaba até tocar o chão de novo).
+- **Botas, velocidade máxima.** As velocidades x e z positivas ficam no máximo 6 blocos por tick; as negativas não têm teto (como no original).
+- **Botas, queda** (`absorbFalling`). Com 1000 EU: enquanto a distância de queda é pelo menos 1, cada tick tira 1 dela e guarda 1 numa reserva de queda do jogador; na água a reserva volta a 0. Ao tocar o chão, se a reserva for pelo menos 3 e o dano que ela daria, ⌈reserva − 3⌉, passar de 8, gasta 1000 EU; a reserva volta a 0 de qualquer forma. Sem 1000 EU a reserva volta a 0 e a queda não é tocada. O dano de queda do jogo é calculado com a distância que sobrou.
+
+O estado de cada jogador (contador das calças, carga do pulo, reserva de queda) vive enquanto o jogador está no servidor; o original guardava em mapas estáticos que nunca esvaziavam, aqui quem chama descarta o estado.
+
+## Mochilas
+
+Peitorais que guardam EU, não protegem nada (razão 0, 0 pontos mostrados) e **fornecem energia**: as ferramentas elétricas do jogador puxam deles.
+
+| Item | EU | Limite | Nível |
+|---|---|---|---|
+| batpack | 60000 | 100 | 1 |
+| lappack | 300000 | 250 | 2 |
+
+## Jetpacks
+
+Dois peitorais sem proteção (`R/ic2/common/ItemArmorJetpack.java`, `ItemArmorJetpackElectric.java`):
+
+| | Jetpack | Jetpack elétrico |
+|---|---|---|
+| Energia | 18000 de combustível (um novo vem com 17998) | 30000 EU, limite 60, nível 1, não fornece energia |
+| Empuxo | 1,0 | 0,7 |
+| Enfraquece com | carga ≤ 20 % de 18000 (3600) | carga ÷ 25 ≤ 0,05 (1 EU ou menos) |
+| Teto | altura de construção | altura de construção ÷ 1,28 |
+| Gasto por tick voando / pairando | 13 / 10 | 7 / 4 |
+
+**Quando dispara** (`onTick`, todo tick com o jetpack vestido): com pular apertado, ou pairando e caindo mais rápido que 0,35 bloco por tick.
+
+**Modo pairar.** Pular + Mode Switch com o temporizador em 0 troca o modo, mostra "Hover Mode enabled." ou "Hover Mode disabled." e põe o temporizador em 10; ele desce 1 por tick, então a próxima troca vem 10 ticks depois. O disparo do mesmo tick já usa o modo novo.
+
+**Um tick de voo** (`useJetpack`), quando dispara:
+
+1. Sem carga, nada acontece (nem o empuxo nem o gasto).
+2. Empuxo 1,0 (elétrico 0,7). Se carga ÷ carga de referência ≤ 0,2 (elétrico 0,05), o empuxo é multiplicado por carga ÷ (carga de referência × essa fração). A carga de referência é 18000 no jetpack a combustível, que some aos poucos abaixo de 3600; no elétrico é 25 (ver abaixo), então com 1 EU o empuxo cai para 0,7 × 0,8.
+3. Com andar para frente apertado: força = empuxo × r × 2, com r = 0,15 (pairando 0,5), mais 0,15 no elétrico. O jogador é empurrado para onde olha 0,4 × força × 0,02 bloco por tick (nada quando 0,4 × força fica abaixo de 0,01).
+4. Teto: acima de teto − 25 o empuxo é multiplicado por (teto − altura) ÷ 25, com a altura limitada ao teto; no teto o empuxo é 0.
+5. Velocidade vertical = min(velocidade + empuxo × 0,2, 0,6).
+6. Pairando: a velocidade vertical fica no máximo −0,1 (elétrico com pular apertado: +0,1, então ele sobe devagar), mas nunca abaixo da velocidade de antes deste tick.
+7. Gasta 13 (pairando 10) no jetpack a combustível e 7 (pairando 4) no elétrico, ou o que restar. Zera a distância de queda.
+
+**Dois desvios da 1.2.5 que mantemos** (é o que o jogador encontrava; cada um é uma constante de `JetpackRule`, revisável pelo dono):
+
+- O código pedia 9 de combustível por tick voando e 6 pairando, mas guardava o combustível no dano do item com uma conta deslocada: depois de cada gasto a leitura ficava 4 abaixo do que foi escrito. Por isso o jetpack a combustível perde 13 e 10 por tick, e um novo, com 17998, voa cerca de 1385 ticks.
+- O jetpack elétrico compara a carga com 25 (a durabilidade do item menos 2), não com 30000: na prática ele não enfraquece, só com 1 EU ou menos.
+
+## Capacete solar e botas
+
+- **Capacete solar** (`ItemArmorSolarHelmet.java`): capacete sem proteção e sem durabilidade. A cada tick, se o peitoral é um item elétrico e o sol está visível no bloco acima da cabeça (a mesma regra do painel solar: dia, sem chuva, céu aberto), soma 1 EU ao peitoral, ignorando o limite de transferência.
+- **Botas estáticas** (`ItemArmorStaticBoots.java`): botas sem proteção, armadura de metal. Com um item elétrico no peitoral, lembram o bloco x e z do jogador (montado ou na água, o lugar lembrado acompanha o jogador). A cada tick, se a distância em linha reta do lugar lembrado (coordenadas de bloco) é 5 ou mais, somam min(3, distância inteira ÷ 5) EU ao peitoral, ignorando o limite, e lembram o lugar novo.
+- **Botas de borracha** (`ItemArmorRubBoots.java`): 64 de durabilidade, nenhuma proteção fora a queda. Num dano de queda menor que 8 seguram tudo; de 8 ou mais, 0,875 dele, sem limite. Cada dano de queda gasta (dano segurado + 1) ÷ 2 de durabilidade (divisão inteira; o dano segurado conta como na armadura elétrica, parte inteira e no mínimo 1).
+
+## Bronze e colete composto
+
+`ItemArmorIC2.java` e `R/mod_IC2.java:476-500`. A classe declara uma tabela própria de proteção (3, 8, 6, 3) que **não é usada**: a proteção vem do material ferro que o registro passa, e a durabilidade da tabela base do jogo (11, 16, 15, 13) × o multiplicador do registro.
+
+| Peça | Proteção | Durabilidade | Encantabilidade |
+|---|---|---|---|
+| capacete de bronze | 2 | 165 | 9 |
+| peitoral de bronze | 6 | 240 | 9 |
+| calças de bronze | 5 | 225 | 9 |
+| botas de bronze | 2 | 195 | 9 |
+| colete composto | 6 | 800 | 12 |
+
+São armaduras comuns (o passo de armadura do jogo) e armadura de metal. O bronze é, em números, a armadura de ferro.
+
+## Receitas
+
+As receitas vêm de `R/mod_IC2.java` (bronze 1688-1691, colete composto 1375-1378, placa de irídio 1357, traje nano 1380-1383, traje quântico 1384-1431, botas de borracha 1433, lappack 1434, capacete solar 1436-1439, botas estáticas 1441-1442, jetpack 1766, jetpack elétrico 1781, batpack 1855-1856, lata de combustível 1864). Cada uma é escrita abaixo quando o item for feito.
+
+## Adiado
+
+- **Receita do capacete quântico.** Pede vidro reforçado, que ainda não existe: fica para `ic2-devices`. O capacete existe e é dado pelo modo criativo.
+- **Mochila CF** (`ItemArmorCFPack.java`): fica para `ic2-devices`.
+- **As três conquistas** dos itens elétricos (fazer o peitoral quântico, passar fome com o capacete quântico sem carga, matar o dragão com o laser de mineração): ficam para `ic2-devices`.
