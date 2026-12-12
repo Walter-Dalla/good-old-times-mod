@@ -19,7 +19,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
 
    As texturas de um mod ficam em `tools/textures/<mod>.py` e a especificação em `docs/modpack/<mod>.md`.
 
-   O IndustrialCraft 2 é dividido por área. A especificação fica em `industrialcraft-2.md` (rede de EU), `industrialcraft-2-materiais.md`, `industrialcraft-2-maquinas.md`, `industrialcraft-2-geradores.md` e `industrialcraft-2-recursos.md`. Além dos quatro pontos de entrada acima, ele tem um arquivo de registro (`Ic2Resources`, `Ic2Materials`, `Ic2Machines`, `Ic2Generators`, chamados de `Ic2.register()`), um de datagen (`Ic2ResourcesData`, `Ic2MaterialsData`, `Ic2MachinesData`, `Ic2GeneratorsData`, mais `Ic2CraftingData` para as receitas de bancada, chamados de `Ic2Data.addProviders`), um de cliente (`Ic2MachinesClient`, `Ic2GeneratorsClient`, chamados de `Ic2Client.register()`) e um de gametest (`Ic2ResourceGameTests`, `Ic2MaterialGameTests`, `Ic2MachineGameTests`, `Ic2GeneratorGameTests`, listados logo depois de `Ic2GameTests`) por área. Os ids de cada área vão na tabela com o título da área, abaixo da tabela principal.
+   O IndustrialCraft 2 é dividido por área. A especificação fica em `industrialcraft-2.md` (rede de EU), `industrialcraft-2-materiais.md`, `industrialcraft-2-maquinas.md`, `industrialcraft-2-geradores.md`, `industrialcraft-2-recursos.md`, `industrialcraft-2-itens.md` (carga e baterias), `industrialcraft-2-ferramentas.md` e `industrialcraft-2-armaduras.md`. Além dos quatro pontos de entrada acima, ele tem um arquivo de registro (`Ic2Resources`, `Ic2Materials`, `Ic2Machines`, `Ic2Generators`, `Ic2ElectricItems`, `Ic2Tools`, `Ic2Armor`, `Ic2Keys`, `Ic2Laser`, chamados de `Ic2.register()`), um de datagen (`Ic2ResourcesData`, `Ic2MaterialsData`, `Ic2MachinesData`, `Ic2GeneratorsData`, mais `Ic2CraftingData` para as receitas de bancada, e `Ic2ItemsData`, `Ic2ToolsData`, `Ic2ArmorData`, `Ic2LaserData`, chamados de `Ic2Data.addProviders`), um de cliente (`Ic2MachinesClient`, `Ic2GeneratorsClient`, `Ic2ItemsClient`, chamados de `Ic2Client.register()`) e um de gametest (`Ic2ResourceGameTests`, `Ic2MaterialGameTests`, `Ic2MachineGameTests`, `Ic2GeneratorGameTests`, `Ic2ItemGameTests`, `Ic2ToolGameTests`, `Ic2ArmorGameTests`, `Ic2LaserGameTests`, listados logo depois de `Ic2GameTests`) por área. Os ids de cada área vão na tabela com o título da área, abaixo da tabela principal.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
 ## Parte 2: tabela
@@ -252,6 +252,26 @@ Tabela de saque da área: `good-old-times:gameplay/scrap_box` (a lista da caixa 
 | `good-old-times:wind_mill` | bloco | `ic2` | ic2-machines |
 | `good-old-times:wind_mill` | item | `ic2` | ic2-machines |
 | `good-old-times:wind_mill` | menu | `ic2` | ic2-machines |
+
+### IC2: itens elétricos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: ferramentas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: armaduras
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: laser
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
 
 ### BuildCraft
 
