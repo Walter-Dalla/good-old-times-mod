@@ -267,7 +267,7 @@ final class CoreData {
 
 	/**
 	 * Tin: smelting and blasting of the ore, nine ingots (by {@code #c:ingots/tin}) to a block and the
-	 * block back to nine. No recipe makes bronze.
+	 * block back to nine. Bronze comes from bronze dust, in the IC2 data.
 	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
