@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:macerating",
+  "ingredient": "minecraft:sandstone",
+  "result": {
+    "id": "minecraft:sand"
+  }
+}

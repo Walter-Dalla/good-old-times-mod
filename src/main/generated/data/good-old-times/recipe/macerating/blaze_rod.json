@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:macerating",
+  "ingredient": "minecraft:blaze_rod",
+  "result": {
+    "count": 5,
+    "id": "minecraft:blaze_powder"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:compressing",
+  "ingredient": "good-old-times:plantball",
+  "result": {
+    "id": "good-old-times:compressed_plants"
+  }
+}

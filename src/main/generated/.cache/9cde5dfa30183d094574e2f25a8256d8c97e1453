@@ -1,0 +1,25 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 machine models
+06e03676d89ce5a584a3230183c49335a1d33298 assets/good-old-times/blockstates/compressor.json
+871d33831ada2dd6691875eea9d395452223fbf5 assets/good-old-times/blockstates/electric_furnace.json
+b5e9c45e57465b505e326cf26727f18387427b41 assets/good-old-times/blockstates/extractor.json
+dc09119fa6d16be1d9a7360d39968765439a1c54 assets/good-old-times/blockstates/iron_furnace.json
+84c3284e5e063df5b3e2ca1022133618e0931d15 assets/good-old-times/blockstates/macerator.json
+a76cde0bf0a4500cafafd6a5777ea974a8399407 assets/good-old-times/blockstates/recycler.json
+2643e54b8f83f7eecf19b5c26d04d1b2bf1db22a assets/good-old-times/items/compressor.json
+47d7baf7dfa5d2c50e42f2b8b5890bf9fc49b2e9 assets/good-old-times/items/electric_furnace.json
+a88d1847f20c6adabf60408aecc68be9ddf89582 assets/good-old-times/items/extractor.json
+b6a6125c76fc515d31f5c829ef24a7d010a8f3cf assets/good-old-times/items/iron_furnace.json
+a75d38b71e1977083539fb4f42545c5a9c3ca925 assets/good-old-times/items/macerator.json
+52f5eb39803fe2ebfaeec8a897e10d5ed602cdab assets/good-old-times/items/recycler.json
+8d53a44d375cd42c78116246a91043bc7b61bf90 assets/good-old-times/models/block/compressor.json
+90f73b8616b2e71eb79a422228fd4081b7600573 assets/good-old-times/models/block/compressor_active.json
+ca3c6bc7db11f5dba73d074d42a8df9b541cc725 assets/good-old-times/models/block/electric_furnace.json
+593bc166b82de093603fa833c66a6c57c19f268a assets/good-old-times/models/block/electric_furnace_active.json
+cfaffd856f6f68025d9a1879f5a1dd5d4eb33b99 assets/good-old-times/models/block/extractor.json
+4389bece59fc4b4eed15d12955a58035f164b408 assets/good-old-times/models/block/extractor_active.json
+1ce6f07e6352d43a47898a24633fd70a79397c88 assets/good-old-times/models/block/iron_furnace.json
+ae8bcaf9f9c1bfb4c2638ef38b21d145a0a7b50d assets/good-old-times/models/block/iron_furnace_active.json
+c9759f6f4d2f176f7eb9421c8bf87fcc0bd029d3 assets/good-old-times/models/block/macerator.json
+207129ccc64e2b76cec699adaca8ba5f0e859b31 assets/good-old-times/models/block/macerator_active.json
+4761086c1110a04d40c93473605843a442ef7e61 assets/good-old-times/models/block/recycler.json
+7778f9144e60f6aefca2344442eb159051eb1212 assets/good-old-times/models/block/recycler_active.json

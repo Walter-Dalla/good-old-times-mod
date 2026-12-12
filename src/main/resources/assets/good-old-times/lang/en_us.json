@@ -105,5 +105,21 @@
 	"block.good-old-times.eu_detector_cable": "EU-Detector Cable",
 	"block.good-old-times.eu_splitter_cable": "EU-Splitter Cable",
 	"death.attack.electricity": "%1$s got too close to a live cable",
-	"death.attack.electricity.player": "%1$s got too close to a live cable while fighting %2$s"
+	"death.attack.electricity.player": "%1$s got too close to a live cable while fighting %2$s",
+	"block.good-old-times.macerator": "Macerator",
+	"block.good-old-times.extractor": "Extractor",
+	"block.good-old-times.compressor": "Compressor",
+	"block.good-old-times.electric_furnace": "Electric Furnace",
+	"block.good-old-times.recycler": "Recycler",
+	"tag.item.good-old-times.recycler_blacklist": "Recycler Blacklist",
+	"tag.item.c.ores.silver": "Silver Ores",
+	"block.good-old-times.iron_furnace": "Iron Furnace",
+	"tooltip.good-old-times.max_input": "Max input: %s EU/t (%s)",
+	"tooltip.good-old-times.voltage.low": "low voltage",
+	"tooltip.good-old-times.voltage.medium": "medium voltage",
+	"tooltip.good-old-times.voltage.high": "high voltage",
+	"tooltip.good-old-times.voltage.extreme": "extreme voltage",
+	"tooltip.good-old-times.overclocker_upgrade": "Each one: operation ticks ×%s, EU per tick ×%s",
+	"tooltip.good-old-times.transformer_upgrade": "Each one: max input ×%s",
+	"tooltip.good-old-times.energy_storage_upgrade": "Each one: +%s EU of storage"
 }

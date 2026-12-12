@@ -14,6 +14,12 @@
     "good-old-times:mv_transformer",
     "good-old-times:hv_transformer",
     "good-old-times:machine_block",
-    "good-old-times:advanced_machine_block"
+    "good-old-times:advanced_machine_block",
+    "good-old-times:macerator",
+    "good-old-times:extractor",
+    "good-old-times:compressor",
+    "good-old-times:electric_furnace",
+    "good-old-times:recycler",
+    "good-old-times:iron_furnace"
   ]
 }

@@ -78,6 +78,20 @@ Com 32 overclockers a operação dura 1 tick e gasta 6805647 EU nele. O overcloc
 
 A chave inglesa, que tira a máquina inteira, fica para `ic2-electric-items`.
 
+### No mundo
+
+- **Bloco.** Todas as máquinas são um `MachineBlock`: dureza 2 (a resistência a explosão segue a dureza), metal, só cai quebrada com picareta. A frente (`facing`) é o lado virado para o jogador ao colocar, sempre horizontal; `active` acende a aparência de trabalho. Clique direito sem agachar abre a tela. O conteúdo se espalha ao quebrar, como em qualquer contêiner.
+- **Aparência.** Cada máquina tem `block/<id>_front.png` na frente e `block/<id>_side.png` nos outros cinco lados, e o par `_active` enquanto trabalha (desenhados por `tools/textures/ic2_machines.py`). As elétricas têm uma lâmpada âmbar que acende; o forno de ferro solta fumaça e chamas pela frente enquanto queima.
+- **Espaços na tela** (176 × 166): entrada (56, 17), espaço de baixo (56, 53), saída (116, 35, só retira), melhorias (152, 8 + 18 × i), inventário do jogador a partir de (8, 84) e barra rápida em (8, 142). Entre a entrada e o espaço de baixo, o medidor de carga enche de baixo para cima (carga ÷ (teto − entrada máxima + 1), no máximo 1); a seta enche com o progresso ÷ ticks da operação. O forno de ferro usa as mesmas posições, sem melhorias, com uma chama no lugar do medidor.
+- **Shift-clique.** Pó de redstone vai para o espaço de baixo, melhoria para os espaços de melhoria, o resto para a entrada; de dentro da máquina, para o inventário. No forno de ferro, combustível vai para o espaço de baixo.
+- **Funis.** As faces da tabela acima valem para pôr e tirar; o espaço de baixo aceita só pó de redstone, os de melhoria só as três melhorias, a saída não aceita nada.
+- **Dicas de item.** O item de cada máquina elétrica diz a entrada máxima sem melhorias e o nível de tensão dela ("Entrada máxima: 32 EU/t (baixa tensão)"); cada melhoria diz o efeito de uma unidade, com os números de `Upgrades`.
+- **Receitas** do macerador, extrator e compressor são dados: `data/good-old-times/recipe/<macerating|extracting|compressing>/<entrada>.json`, com `ingredient`, `count` (1 a 64, padrão 1) e `result`. Minérios e metais brutos dão dois pós, pelas etiquetas `c:` (decisão do dono); a etiqueta `c:ores/silver` existe vazia até um mod pôr nela um minério de prata.
+
+## Forno elétrico
+
+Segue o ciclo comum (3 EU por tick, 130 ticks). O trabalho é a receita de fornalha do jogo (`smelting`) do item de entrada: um item entra, o resultado da receita sai. Não dá experiência: no 1.2.5, o espaço de saída das máquinas é o da fornalha do jogo, que ao tirar o item só contava as conquistas e não soltava experiência (conferido no `FurnaceResultSlot` do Minecraft 1.2.5 em `.reference/`).
+
 ## Reciclador
 
 Segue o ciclo comum (1 EU por tick, 45 ticks). Tem trabalho com qualquer item na entrada, desde que a saída esteja vazia ou tenha sucata abaixo de uma pilha cheia. Ao terminar, consome um item da entrada e, com chance de 1 em 8, põe uma `scrap` na saída; um item da lista proibida (vidraça, graveto, bola de neve; o andaime entra com `ic2-devices`) é consumido e nunca vira sucata.

@@ -169,6 +169,25 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:macerating` | tipo de receita | `ic2` | ic2-machines |
+| `good-old-times:extracting` | tipo de receita | `ic2` | ic2-machines |
+| `good-old-times:compressing` | tipo de receita | `ic2` | ic2-machines |
+| `good-old-times:macerator` | bloco | `ic2` | ic2-machines |
+| `good-old-times:macerator` | item | `ic2` | ic2-machines |
+| `good-old-times:extractor` | bloco | `ic2` | ic2-machines |
+| `good-old-times:extractor` | item | `ic2` | ic2-machines |
+| `good-old-times:compressor` | bloco | `ic2` | ic2-machines |
+| `good-old-times:compressor` | item | `ic2` | ic2-machines |
+| `good-old-times:electric_furnace` | bloco | `ic2` | ic2-machines |
+| `good-old-times:electric_furnace` | item | `ic2` | ic2-machines |
+| `good-old-times:recycler` | bloco | `ic2` | ic2-machines |
+| `good-old-times:recycler` | item | `ic2` | ic2-machines |
+| `good-old-times:electric_machine` | entidade de bloco | `ic2` | ic2-machines |
+| `good-old-times:electric_machine` | menu | `ic2` | ic2-machines |
+| `good-old-times:iron_furnace` | bloco | `ic2` | ic2-machines |
+| `good-old-times:iron_furnace` | item | `ic2` | ic2-machines |
+| `good-old-times:iron_furnace` | entidade de bloco | `ic2` | ic2-machines |
+| `good-old-times:iron_furnace` | menu | `ic2` | ic2-machines |
 
 ### IC2: geradores
 

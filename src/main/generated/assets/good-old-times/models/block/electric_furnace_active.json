@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/electric_furnace_side_active",
+    "east": "good-old-times:block/electric_furnace_side_active",
+    "north": "good-old-times:block/electric_furnace_front_active",
+    "particle": "good-old-times:block/electric_furnace_side_active",
+    "south": "good-old-times:block/electric_furnace_side_active",
+    "up": "good-old-times:block/electric_furnace_side_active",
+    "west": "good-old-times:block/electric_furnace_side_active"
+  }
+}

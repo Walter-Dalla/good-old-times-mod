@@ -1,0 +1,74 @@
+package com.goodoldtimes.client.ic2;
+
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ic2.ElectricMachineMenu;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Inventory;
+
+/**
+ * The screen of an electric machine of the common cycle (176 × 166): the input, the lower slot,
+ * the output, four upgrade slots, a charge gauge between the input and the lower slot that fills
+ * from the bottom, and an arrow that fills with the progress.
+ * <p>
+ * The gauge and arrow positions below are drawn by {@code tools/textures/ic2_machines.py}
+ * ({@code CHARGE_FRAME}, {@code CHARGE_SPRITE}, {@code ARROW_FRAME}, {@code ARROW_SPRITE});
+ * the slots are {@link ElectricMachineMenu}'s. Change both together.
+ */
+public class ElectricMachineScreen extends AbstractContainerScreen<ElectricMachineMenu> {
+	private static final Identifier BACKGROUND = GoodOldTimes.id("textures/gui/container/electric_machine.png");
+	private static final int TEXTURE_SIZE = 256;
+	private static final int WIDTH = 176;
+	private static final int HEIGHT = 166;
+	/** Dark grey of the labels, opaque. */
+	private static final int LABEL_COLOUR = 0xFF000000 | 4210752;
+	private static final int INVENTORY_LABEL_Y = 72;
+	/** The empty gauge in the background, and the full one in the sheet; drawn from the bottom up. */
+	static final int CHARGE_X = 56;
+	static final int CHARGE_Y = 36;
+	static final int CHARGE_U = 176;
+	static final int CHARGE_V = 0;
+	static final int CHARGE_SIZE = 14;
+	/** The empty arrow in the background, and the full one in the sheet; drawn from the left. */
+	static final int ARROW_X = 79;
+	static final int ARROW_Y = 34;
+	static final int ARROW_U = 176;
+	static final int ARROW_V = 14;
+	static final int ARROW_WIDTH = 24;
+	static final int ARROW_HEIGHT = 16;
+
+	public ElectricMachineScreen(ElectricMachineMenu menu, Inventory inventory, Component title) {
+		super(menu, inventory, title, WIDTH, HEIGHT);
+	}
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+		graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, TEXTURE_SIZE, TEXTURE_SIZE);
+		int charge = scaled(menu.chargeLevel(), CHARGE_SIZE);
+		if (charge > 0) {
+			graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, leftPos + CHARGE_X, topPos + CHARGE_Y + CHARGE_SIZE - charge,
+					CHARGE_U, CHARGE_V + CHARGE_SIZE - charge, CHARGE_SIZE, charge, TEXTURE_SIZE, TEXTURE_SIZE);
+		}
+		int progress = scaled(menu.progressLevel(), ARROW_WIDTH);
+		if (progress > 0) {
+			graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, leftPos + ARROW_X, topPos + ARROW_Y, ARROW_U, ARROW_V,
+					progress, ARROW_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+		}
+	}
+
+	/** {@code level} (0 to 1) of {@code size} pixels, cut to an int, never more than {@code size}. */
+	static int scaled(float level, int size) {
+		return Math.min(size, (int) (size * level));
+	}
+
+	@Override
+	protected void extractLabels(GuiGraphicsExtractor graphics) {
+		graphics.text(font, title, (imageWidth - font.width(title)) / 2, 6, LABEL_COLOUR, false);
+		graphics.text(font, playerInventoryTitle, 8, INVENTORY_LABEL_Y, LABEL_COLOUR, false);
+	}
+}

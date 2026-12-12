@@ -105,5 +105,21 @@
 	"block.good-old-times.eu_detector_cable": "Cabo Detector de EU",
 	"block.good-old-times.eu_splitter_cable": "Cabo Divisor de EU",
 	"death.attack.electricity": "%1$s chegou perto demais de um cabo energizado",
-	"death.attack.electricity.player": "%1$s chegou perto demais de um cabo energizado enquanto lutava contra %2$s"
+	"death.attack.electricity.player": "%1$s chegou perto demais de um cabo energizado enquanto lutava contra %2$s",
+	"block.good-old-times.macerator": "Macerador",
+	"block.good-old-times.extractor": "Extrator",
+	"block.good-old-times.compressor": "Compressor",
+	"block.good-old-times.electric_furnace": "Forno Elétrico",
+	"block.good-old-times.recycler": "Reciclador",
+	"tag.item.good-old-times.recycler_blacklist": "Lista Proibida do Reciclador",
+	"tag.item.c.ores.silver": "Minérios de Prata",
+	"block.good-old-times.iron_furnace": "Forno de Ferro",
+	"tooltip.good-old-times.max_input": "Entrada máxima: %s EU/t (%s)",
+	"tooltip.good-old-times.voltage.low": "baixa tensão",
+	"tooltip.good-old-times.voltage.medium": "média tensão",
+	"tooltip.good-old-times.voltage.high": "alta tensão",
+	"tooltip.good-old-times.voltage.extreme": "extrema tensão",
+	"tooltip.good-old-times.overclocker_upgrade": "Cada um: ticks da operação ×%s, EU por tick ×%s",
+	"tooltip.good-old-times.transformer_upgrade": "Cada um: entrada máxima ×%s",
+	"tooltip.good-old-times.energy_storage_upgrade": "Cada um: +%s EU de armazenamento"
 }

@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:compressing",
+  "count": 3,
+  "ingredient": "minecraft:netherrack",
+  "result": {
+    "id": "minecraft:nether_bricks"
+  }
+}

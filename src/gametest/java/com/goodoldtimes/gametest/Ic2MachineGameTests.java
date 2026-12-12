@@ -1,5 +1,448 @@
 package com.goodoldtimes.gametest;
 
-/** In-world checks of the IndustrialCraft 2 processing machines. */
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
+import com.goodoldtimes.ic2.ElectricMachineMenu;
+import com.goodoldtimes.ic2.EuStorageBlock;
+import com.goodoldtimes.ic2.EuStorageBlockEntity;
+import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Machines;
+import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
+import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.energy.EuSide;
+import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.machine.IronFurnaceRule;
+import com.goodoldtimes.ic2.machine.MachineKind;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * In-world checks of the IndustrialCraft 2 processing machines. Numbers come from the rules
+ * ({@link MachineKind}) and {@code docs/modpack/industrialcraft-2-maquinas.md}: an operation of
+ * {@code n} ticks ends on tick {@code n + 1}.
+ */
 public class Ic2MachineGameTests {
+	/** The middle of the empty 8 × 8 × 8 structure, away from its walls. */
+	private static final BlockPos A = new BlockPos(3, 2, 3);
+	/** East of {@link #A}. */
+	private static final BlockPos B = A.east();
+	/** A second spot, three blocks south of {@link #A}. */
+	private static final BlockPos C = A.south(3);
+	private static final int TICKS = 10;
+	/** The macerator's 400 ticks, plus the tick that ends the operation. */
+	private static final int MACERATOR_DONE = MachineKind.MACERATOR.ticks() + 1;
+
+	/** One redstone dust pays one operation: two iron dusts on tick 401, the ore and the dust gone. */
+	@GameTest(maxTicks = 440)
+	public void maceratorGrindsIronOreOnRedstone(GameTestHelper helper) {
+		ElectricMachineBlockEntity macerator = machine(helper, A, MachineKind.MACERATOR);
+		macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		macerator.setItem(ElectricMachineBlockEntity.LOWER_SLOT, new ItemStack(Items.REDSTONE));
+		helper.startSequence()
+				.thenExecuteAfter(TICKS, () -> {
+					check(helper, macerator.getItem(ElectricMachineBlockEntity.LOWER_SLOT).isEmpty(), "the dust was not burnt");
+					helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+				})
+				.thenExecuteAfter(MACERATOR_DONE - TICKS - 5, () -> check(helper, macerator.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT).isEmpty(),
+						"done before tick " + MACERATOR_DONE + ": " + macerator.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT)))
+				.thenExecuteAfter(10, () -> {
+					ItemStack output = macerator.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, output.is(Ic2Materials.IRON_DUST) && output.getCount() == 2, "output " + output);
+					check(helper, macerator.getItem(ElectricMachineBlockEntity.INPUT_SLOT).isEmpty(), "the ore is still there");
+					check(helper, macerator.buffer().energy() == 0, "energy left " + macerator.buffer().energy());
+					helper.assertBlockProperty(A, MachineBlock.ACTIVE, false);
+				})
+				.thenSucceed();
+	}
+
+	/** Out of energy the macerator goes dark and keeps its progress; a dust lets it go on from there. */
+	@GameTest
+	public void maceratorPausesWithoutEnergyAndKeepsProgress(GameTestHelper helper) {
+		ElectricMachineBlockEntity macerator = machine(helper, A, MachineKind.MACERATOR);
+		macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		int perTick = MachineKind.MACERATOR.energyPerTick();
+		macerator.buffer().setEnergy(perTick * 5);
+		helper.startSequence()
+				.thenExecuteAfter(8, () -> {
+					check(helper, macerator.cycle().progress() == 5, "progress " + macerator.cycle().progress());
+					check(helper, macerator.buffer().energy() == 0, "energy " + macerator.buffer().energy());
+					helper.assertBlockProperty(A, MachineBlock.ACTIVE, false);
+					macerator.setItem(ElectricMachineBlockEntity.LOWER_SLOT, new ItemStack(Items.REDSTONE));
+				})
+				.thenExecuteAfter(5, () -> {
+					check(helper, macerator.cycle().progress() > 5, "did not go on: progress " + macerator.cycle().progress());
+					check(helper, macerator.cycle().progress() < 12, "started over or ran ahead: progress " + macerator.cycle().progress());
+					helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+				})
+				.thenSucceed();
+	}
+
+	/** An MFE's 128 EU packet is above a macerator's 32: the macerator is gone. */
+	@GameTest
+	public void mfeBlowsUpAMacerator(GameTestHelper helper) {
+		storage(helper, A, StorageTier.MFE, Direction.EAST, 1280);
+		machine(helper, B, MachineKind.MACERATOR);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, !(helper.getBlockState(B).getBlock() instanceof MachineBlock), "the macerator stands: " + helper.getBlockState(B));
+			helper.assertItemEntityNotPresent(Ic2Machines.electricItem(MachineKind.MACERATOR), B, 8.0);
+			helper.succeed();
+		});
+	}
+
+	/** Mined with a pickaxe, a macerator drops a machine casing, not itself; its content spills. */
+	@GameTest
+	public void minedMaceratorDropsAMachineBlock(GameTestHelper helper) {
+		ElectricMachineBlockEntity macerator = machine(helper, A, MachineKind.MACERATOR);
+		macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE, 3));
+		BlockPos pos = helper.absolutePos(A);
+		BlockState state = helper.getBlockState(A);
+		Block.dropResources(state, helper.getLevel(), pos, macerator, null, new ItemStack(Items.IRON_PICKAXE));
+		helper.destroyBlock(A);
+		helper.assertItemEntityPresent(Ic2Materials.MACHINE_BLOCK_ITEM, A, 2.0);
+		helper.assertItemEntityNotPresent(Ic2Machines.electricItem(MachineKind.MACERATOR), A, 2.0);
+		helper.assertItemEntityPresent(Items.IRON_ORE, A, 2.0);
+		helper.succeed();
+	}
+
+	/**
+	 * A hopper above fills the input; the sides reach only the output, which pipes drain and
+	 * nothing fills; the bottom reaches only the lower slot.
+	 */
+	@GameTest
+	public void hopperFeedsTheTopAndDrainsTheSide(GameTestHelper helper) {
+		ElectricMachineBlockEntity macerator = machine(helper, A, MachineKind.MACERATOR);
+		check(helper, Arrays.equals(macerator.getSlotsForFace(Direction.UP), new int[] {ElectricMachineBlockEntity.INPUT_SLOT}),
+				"top reaches " + Arrays.toString(macerator.getSlotsForFace(Direction.UP)));
+		check(helper, Arrays.equals(macerator.getSlotsForFace(Direction.DOWN), new int[] {ElectricMachineBlockEntity.LOWER_SLOT}),
+				"bottom reaches " + Arrays.toString(macerator.getSlotsForFace(Direction.DOWN)));
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			check(helper, Arrays.equals(macerator.getSlotsForFace(side), new int[] {ElectricMachineBlockEntity.OUTPUT_SLOT}),
+					side + " reaches " + Arrays.toString(macerator.getSlotsForFace(side)));
+		}
+		macerator.setItem(ElectricMachineBlockEntity.OUTPUT_SLOT, new ItemStack(Ic2Materials.IRON_DUST, 4));
+		helper.setBlock(A.above(), Blocks.HOPPER);
+		helper.getBlockEntity(A.above(), HopperBlockEntity.class).setItem(0, new ItemStack(Items.COBBLESTONE, 2));
+
+		Storage<ItemVariant> east = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(A), Direction.EAST);
+		check(helper, east != null, "no item storage on the east side");
+		try (Transaction transaction = Transaction.openOuter()) {
+			long inserted = east.insert(ItemVariant.of(Items.COBBLESTONE), 1, transaction);
+			check(helper, inserted == 0, "the side took " + inserted + " cobblestone");
+			long extracted = east.extract(ItemVariant.of(Ic2Materials.IRON_DUST), 64, transaction);
+			check(helper, extracted == 4, "the side gave " + extracted + " iron dust");
+			transaction.commit();
+		}
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, macerator.getItem(ElectricMachineBlockEntity.INPUT_SLOT).is(Items.COBBLESTONE), "input " + macerator.getItem(0));
+			check(helper, macerator.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT).isEmpty(), "output " + macerator.getItem(2));
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * After some ticks of work the menu's energy, progress and ticks equal the block entity's, also
+	 * on a client menu fed the shorts the game sends; shift-click routes dust, upgrades and the rest.
+	 */
+	@GameTest
+	public void machineMenuReportsEnergyAndProgress(GameTestHelper helper) {
+		ElectricMachineBlockEntity macerator = machine(helper, A, MachineKind.MACERATOR);
+		macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		macerator.setItem(ElectricMachineBlockEntity.LOWER_SLOT, new ItemStack(Items.REDSTONE));
+		macerator.setItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT, new ItemStack(Ic2Materials.ENERGY_STORAGE_UPGRADE, 4));
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ElectricMachineMenu server = ElectricMachineMenu.server(1, player.getInventory(), macerator);
+		helper.runAfterDelay(TICKS, () -> {
+			int energy = macerator.buffer().energy();
+			int progress = macerator.cycle().progress();
+			int ticks = macerator.cycle().ticksNeeded(macerator.upgrades());
+			int full = macerator.buffer().ceiling() - macerator.buffer().maxInput() + 1;
+			check(helper, progress > 0 && energy > 0, "the macerator did not work: progress " + progress + ", energy " + energy);
+			check(helper, server.energy() == energy && server.progress() == progress && server.ticksNeeded() == ticks,
+					"server menu " + server.energy() + "/" + server.progress() + "/" + server.ticksNeeded()
+							+ " vs " + energy + "/" + progress + "/" + ticks);
+			check(helper, full > 32767 && server.fullCharge() == full, "full mark " + server.fullCharge() + " vs " + full);
+
+			// The game sends each data slot as a short; the client gets the halves sign-extended.
+			ElectricMachineMenu client = ElectricMachineMenu.client(1, player.getInventory());
+			for (int index = 0; index < 6; index++) {
+				client.setData(index, (short) serverData(server, index));
+			}
+			check(helper, client.energy() == energy && client.progress() == progress && client.ticksNeeded() == ticks
+					&& client.fullCharge() == full, "client menu " + client.energy() + "/" + client.progress() + "/" + client.fullCharge());
+
+			// Menu slots: 0 … 6 the machine, then the 27 inventory slots (player slots 9 … 35).
+			int firstInventorySlot = ElectricMachineBlockEntity.SLOTS;
+			player.getInventory().setItem(9, new ItemStack(Items.REDSTONE, 3));
+			player.getInventory().setItem(10, new ItemStack(Ic2Materials.OVERCLOCKER_UPGRADE));
+			player.getInventory().setItem(11, new ItemStack(Items.IRON_ORE));
+			server.quickMoveStack(player, firstInventorySlot);
+			server.quickMoveStack(player, firstInventorySlot + 1);
+			server.quickMoveStack(player, firstInventorySlot + 2);
+			check(helper, macerator.getItem(ElectricMachineBlockEntity.LOWER_SLOT).is(Items.REDSTONE), "dust not in the lower slot");
+			check(helper, macerator.getItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT + 1).is(Ic2Materials.OVERCLOCKER_UPGRADE),
+					"overclocker not in an upgrade slot");
+			check(helper, macerator.getItem(ElectricMachineBlockEntity.INPUT_SLOT).getCount() == 2, "ore not in the input");
+			server.quickMoveStack(player, ElectricMachineBlockEntity.LOWER_SLOT);
+			check(helper, macerator.getItem(ElectricMachineBlockEntity.LOWER_SLOT).isEmpty(), "dust not taken out");
+			check(helper, countOf(player.getInventory(), Items.REDSTONE) == 3, "dust lost on the way out");
+			check(helper, !server.getSlot(ElectricMachineBlockEntity.OUTPUT_SLOT).mayPlace(new ItemStack(Items.IRON_ORE)),
+					"the output takes items");
+			helper.succeed();
+		});
+	}
+
+	/** One redstone dust pays one smelting: an iron ingot on tick 131, no experience left in the world. */
+	@GameTest(maxTicks = 180)
+	public void electricFurnaceSmeltsIronDust(GameTestHelper helper) {
+		ElectricMachineBlockEntity furnace = machine(helper, A, MachineKind.ELECTRIC_FURNACE);
+		furnace.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Ic2Materials.IRON_DUST, 2));
+		furnace.setItem(ElectricMachineBlockEntity.LOWER_SLOT, new ItemStack(Items.REDSTONE));
+		int done = MachineKind.ELECTRIC_FURNACE.ticks() + 1;
+		helper.startSequence()
+				.thenExecuteAfter(done - 5, () -> check(helper, furnace.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT).isEmpty(),
+						"smelted before tick " + done))
+				.thenExecuteAfter(10, () -> {
+					ItemStack output = furnace.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, output.is(Items.IRON_INGOT) && output.getCount() == 1, "output " + output);
+					check(helper, furnace.getItem(ElectricMachineBlockEntity.INPUT_SLOT).getCount() == 1, "input " + furnace.getItem(0));
+					helper.assertEntityNotPresent(EntityTypes.EXPERIENCE_ORB);
+				})
+				.thenSucceed();
+	}
+
+	/** Sticks are on the blacklist: 64 of them are eaten and not one scrap comes out. */
+	@GameTest(maxTicks = 200)
+	public void recyclerEatsSticksAndMakesNoScrap(GameTestHelper helper) {
+		ElectricMachineBlockEntity recycler = fastRecycler(helper, A, new ItemStack(Items.STICK, 64));
+		helper.runAfterDelay(150, () -> {
+			check(helper, recycler.getItem(ElectricMachineBlockEntity.INPUT_SLOT).isEmpty(), "sticks left: " + recycler.getItem(0));
+			check(helper, recycler.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT).isEmpty(), "output " + recycler.getItem(2));
+			helper.succeed();
+		});
+	}
+
+	/** Sixteen cobblestones are eaten; the output holds scrap only, at most one per cobblestone. */
+	@GameTest(maxTicks = 200)
+	public void recyclerConsumesCobblestone(GameTestHelper helper) {
+		ElectricMachineBlockEntity recycler = fastRecycler(helper, A, new ItemStack(Items.COBBLESTONE, 16));
+		helper.runAfterDelay(100, () -> {
+			check(helper, recycler.getItem(ElectricMachineBlockEntity.INPUT_SLOT).isEmpty(), "cobblestone left: " + recycler.getItem(0));
+			ItemStack output = recycler.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT);
+			check(helper, output.isEmpty() || output.is(Ic2Materials.SCRAP) && output.getCount() <= 16, "output " + output);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A recycler with ten overclockers (one tick per operation) and energy for far more than the
+	 * input, so a whole stack goes through in a few seconds.
+	 */
+	private static ElectricMachineBlockEntity fastRecycler(GameTestHelper helper, BlockPos pos, ItemStack input) {
+		ElectricMachineBlockEntity recycler = machine(helper, pos, MachineKind.RECYCLER);
+		recycler.setItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT, new ItemStack(Ic2Materials.OVERCLOCKER_UPGRADE, 10));
+		recycler.setItem(ElectricMachineBlockEntity.INPUT_SLOT, input);
+		recycler.buffer().setEnergy(200 * input.getCount());
+		return recycler;
+	}
+
+	/**
+	 * One coal and one iron ore in each: after 160 ticks the iron furnace has its ingot and the
+	 * game's furnace (200 ticks) has none yet.
+	 */
+	@GameTest(maxTicks = 220)
+	public void ironFurnaceSmeltsFasterThanTheGameFurnace(GameTestHelper helper) {
+		IronFurnaceBlockEntity iron = ironFurnace(helper, A);
+		iron.setItem(IronFurnaceBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		iron.setItem(IronFurnaceBlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+		helper.setBlock(C, Blocks.FURNACE);
+		FurnaceBlockEntity game = helper.getBlockEntity(C, FurnaceBlockEntity.class);
+		game.setItem(0, new ItemStack(Items.IRON_ORE));
+		game.setItem(1, new ItemStack(Items.COAL));
+		helper.startSequence()
+				.thenExecuteAfter(TICKS, () -> {
+					helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+					check(helper, iron.getItem(IronFurnaceBlockEntity.FUEL_SLOT).isEmpty(), "the coal was not taken");
+					check(helper, iron.rule().maxFuel() == 1600, "coal burns " + iron.rule().maxFuel() + " ticks");
+				})
+				.thenExecuteAfter(IronFurnaceRule.TICKS - TICKS + 5, () -> {
+					ItemStack ingot = iron.getItem(IronFurnaceBlockEntity.OUTPUT_SLOT);
+					check(helper, ingot.is(Items.IRON_INGOT) && ingot.getCount() == 1, "iron furnace output " + ingot);
+					check(helper, game.getItem(2).isEmpty(), "the game's furnace already made " + game.getItem(2));
+					helper.assertEntityNotPresent(EntityTypes.EXPERIENCE_ORB);
+				})
+				.thenSucceed();
+	}
+
+	/** A lava bucket burns 2000 ticks and leaves the empty bucket in the fuel slot. */
+	@GameTest
+	public void ironFurnaceLeavesTheBucket(GameTestHelper helper) {
+		IronFurnaceBlockEntity iron = ironFurnace(helper, A);
+		iron.setItem(IronFurnaceBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		iron.setItem(IronFurnaceBlockEntity.FUEL_SLOT, new ItemStack(Items.LAVA_BUCKET));
+		helper.runAfterDelay(5, () -> {
+			check(helper, iron.getItem(IronFurnaceBlockEntity.FUEL_SLOT).is(Items.BUCKET), "fuel slot " + iron.getItem(1));
+			check(helper, iron.rule().maxFuel() == IronFurnaceRule.LAVA_BUCKET_FUEL, "lava burns " + iron.rule().maxFuel());
+			check(helper, iron.rule().progress() > 0, "not smelting");
+			helper.succeed();
+		});
+	}
+
+	/** With one transformer upgrade a macerator takes the MFE's 128 EU packets: it stands and fills. */
+	@GameTest
+	public void transformerUpgradeLetsAMaceratorTakeMediumVoltage(GameTestHelper helper) {
+		storage(helper, A, StorageTier.MFE, Direction.EAST, 1280);
+		ElectricMachineBlockEntity macerator = machine(helper, B, MachineKind.MACERATOR);
+		macerator.setItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT, new ItemStack(Ic2Materials.TRANSFORMER_UPGRADE));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, helper.getBlockState(B).getBlock() == Ic2Machines.electricBlock(MachineKind.MACERATOR),
+					"the macerator is gone: " + helper.getBlockState(B));
+			check(helper, macerator.buffer().energy() > 0 && macerator.buffer().energy() % 128 == 0,
+					"the macerator holds " + macerator.buffer().energy());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * Two macerators side by side with the same energy, one with an overclocker: the upgraded one
+	 * ends its operation first (281 ticks against 401) and has spent more (3 × 280 = 840 EU).
+	 */
+	@GameTest(maxTicks = 320)
+	public void overclockerMakesTheMaceratorFaster(GameTestHelper helper) {
+		int energy = 2000;
+		ElectricMachineBlockEntity plain = machine(helper, A, MachineKind.MACERATOR);
+		ElectricMachineBlockEntity fast = machine(helper, C, MachineKind.MACERATOR);
+		fast.setItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT, new ItemStack(Ic2Materials.OVERCLOCKER_UPGRADE));
+		for (ElectricMachineBlockEntity macerator : new ElectricMachineBlockEntity[] {plain, fast}) {
+			macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+			macerator.buffer().setEnergy(energy);
+		}
+		helper.runAfterDelay(290, () -> {
+			check(helper, fast.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT).is(Ic2Materials.IRON_DUST), "the overclocked one is not done");
+			check(helper, plain.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT).isEmpty(), "the plain one is already done");
+			int fastUsed = energy - fast.buffer().energy();
+			int plainUsed = energy - plain.buffer().energy();
+			check(helper, fastUsed == 840, "the overclocked one used " + fastUsed);
+			check(helper, fastUsed > plainUsed, "the overclocked one used " + fastUsed + ", the plain one " + plainUsed);
+			helper.succeed();
+		});
+	}
+
+	/** An energy storage upgrade lifts the ceiling by 10000: packets keep going in past the plain 831. */
+	@GameTest
+	public void storageUpgradeRaisesTheCeiling(GameTestHelper helper) {
+		ElectricMachineBlockEntity plain = machine(helper, A, MachineKind.MACERATOR);
+		ElectricMachineBlockEntity upgraded = machine(helper, C, MachineKind.MACERATOR);
+		upgraded.setItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT, new ItemStack(Ic2Materials.ENERGY_STORAGE_UPGRADE));
+		int plainCeiling = MachineKind.MACERATOR.storage() + MachineKind.MACERATOR.maxInput() - 1;
+		for (int packet = 0; packet < 40; packet++) {
+			plain.inject(EuSide.UP, 32);
+			upgraded.inject(EuSide.UP, 32);
+		}
+		check(helper, plain.buffer().energy() == plainCeiling, "plain macerator holds " + plain.buffer().energy());
+		check(helper, upgraded.buffer().energy() == 40 * 32, "upgraded macerator holds " + upgraded.buffer().energy());
+		check(helper, upgraded.buffer().ceiling() == plainCeiling + 10000, "upgraded ceiling " + upgraded.buffer().ceiling());
+		helper.succeed();
+	}
+
+	/** The machine items name their max input and its voltage level; each upgrade says its effect with the rule's numbers. */
+	@GameTest
+	public void tooltipsShowMaxInputAndUpgradeEffects(GameTestHelper helper) {
+		List<Component> macerator = tooltip(new ItemStack(Ic2Machines.electricItem(MachineKind.MACERATOR)));
+		check(helper, macerator.size() == 1 && macerator.get(0).getContents() instanceof TranslatableContents max
+				&& max.getKey().equals("tooltip.good-old-times.max_input") && max.getArgs()[0].equals(32)
+				&& max.getArgs()[1] instanceof Component level && level.getContents() instanceof TranslatableContents label
+				&& label.getKey().equals("tooltip.good-old-times.voltage.low"), "macerator tooltip " + macerator);
+		List<Component> overclocker = tooltip(new ItemStack(Ic2Materials.OVERCLOCKER_UPGRADE));
+		check(helper, overclocker.size() == 1 && overclocker.get(0).getContents() instanceof TranslatableContents effect
+				&& Arrays.equals(effect.getArgs(), new Object[] {"0.7", "1.6"}), "overclocker tooltip " + overclocker);
+		List<Component> transformer = tooltip(new ItemStack(Ic2Materials.TRANSFORMER_UPGRADE));
+		check(helper, transformer.size() == 1 && transformer.get(0).getContents() instanceof TranslatableContents effect
+				&& Arrays.equals(effect.getArgs(), new Object[] {4}), "transformer tooltip " + transformer);
+		List<Component> storage = tooltip(new ItemStack(Ic2Materials.ENERGY_STORAGE_UPGRADE));
+		check(helper, storage.size() == 1 && storage.get(0).getContents() instanceof TranslatableContents effect
+				&& Arrays.equals(effect.getArgs(), new Object[] {10000}), "storage tooltip " + storage);
+		helper.succeed();
+	}
+
+	private static List<Component> tooltip(ItemStack stack) {
+		List<Component> lines = new ArrayList<>();
+		stack.getItem().appendHoverText(stack, Item.TooltipContext.EMPTY, TooltipDisplay.DEFAULT, lines::add, TooltipFlag.NORMAL);
+		return lines;
+	}
+
+	/** Places an iron furnace facing north. */
+	private static IronFurnaceBlockEntity ironFurnace(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, Ic2Machines.IRON_FURNACE.defaultBlockState());
+		return helper.getBlockEntity(pos, IronFurnaceBlockEntity.class);
+	}
+
+	private static int serverData(ElectricMachineMenu menu, int index) {
+		return switch (index) {
+			case 0 -> menu.energy() & 0xFFFF;
+			case 1 -> menu.energy() >>> 16;
+			case 2 -> menu.fullCharge() & 0xFFFF;
+			case 3 -> menu.fullCharge() >>> 16;
+			case 4 -> menu.progress();
+			default -> menu.ticksNeeded();
+		};
+	}
+
+	/** Places the machine {@code kind} facing north. */
+	static ElectricMachineBlockEntity machine(GameTestHelper helper, BlockPos pos, MachineKind kind) {
+		helper.setBlock(pos, Ic2Machines.electricBlock(kind).defaultBlockState());
+		return helper.getBlockEntity(pos, ElectricMachineBlockEntity.class);
+	}
+
+	/** Places a storage block of {@code tier} facing {@code facing} and sets its energy. */
+	private static EuStorageBlockEntity storage(GameTestHelper helper, BlockPos pos, StorageTier tier, Direction facing, int energy) {
+		helper.setBlock(pos, Ic2.storageBlock(tier).defaultBlockState().setValue(EuStorageBlock.FACING, facing));
+		EuStorageBlockEntity storage = helper.getBlockEntity(pos, EuStorageBlockEntity.class);
+		storage.buffer().setEnergy(energy);
+		return storage;
+	}
+
+	static int countOf(Container container, Item item) {
+		int count = 0;
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			ItemStack stack = container.getItem(slot);
+			if (stack.is(item)) {
+				count += stack.getCount();
+			}
+		}
+		return count;
+	}
+
+	static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
+	}
 }

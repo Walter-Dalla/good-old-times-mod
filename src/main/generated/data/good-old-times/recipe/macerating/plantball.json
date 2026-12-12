@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:macerating",
+  "ingredient": "good-old-times:plantball",
+  "result": {
+    "count": 8,
+    "id": "minecraft:dirt"
+  }
+}

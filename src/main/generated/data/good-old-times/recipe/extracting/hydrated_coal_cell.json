@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:extracting",
+  "ingredient": "good-old-times:hydrated_coal_cell",
+  "result": {
+    "id": "good-old-times:coalfuel_cell"
+  }
+}
