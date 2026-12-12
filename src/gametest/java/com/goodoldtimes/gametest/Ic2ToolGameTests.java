@@ -664,6 +664,56 @@ public class Ic2ToolGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * Through the game's own right-click order (the block's item use, then its use without an
+	 * item, then the item's): the wrench turns a BatBox instead of opening its screen.
+	 */
+	@GameTest
+	public void wrenchActsBeforeTheBatBoxScreen(GameTestHelper helper) {
+		ServerPlayer player = survivalServerPlayer(helper);
+		try {
+			ItemStack wrench = held(player, new ItemStack(Ic2Tools.WRENCH));
+			helper.setBlock(BLOCK, Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.NORTH));
+			rightClick(helper, player, wrench, BLOCK, Direction.EAST);
+			helper.assertBlockProperty(BLOCK, EuStorageBlock.FACING, Direction.EAST);
+			check(helper, player.containerMenu == player.inventoryMenu, "the BatBox screen opened: " + player.containerMenu);
+			check(helper, wrench.getDamageValue() == 1, "the turn wore " + wrench.getDamageValue());
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** Through the game's own right-click order, the EU meter reads a BatBox instead of opening its screen. */
+	@GameTest
+	public void meterReadsABatBoxBeforeItsScreen(GameTestHelper helper) {
+		ServerPlayer player = survivalServerPlayer(helper);
+		try {
+			ItemStack meter = held(player, new ItemStack(Ic2Tools.EU_METER));
+			helper.setBlock(BLOCK, Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.NORTH));
+			rightClick(helper, player, meter, BLOCK, Direction.EAST);
+			EuMeterItem.Reading reading = meter.get(Ic2Tools.METER_READING);
+			check(helper, reading != null && reading.pos().equals(helper.absolutePos(BLOCK)), "the meter took no reading: " + reading);
+			check(helper, player.containerMenu == player.inventoryMenu, "the BatBox screen opened: " + player.containerMenu);
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	private static ServerPlayer survivalServerPlayer(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+		return player;
+	}
+
+	/** The server's handling of a right-click of {@code player} on face {@code face} of {@code pos}, not sneaking. */
+	private static void rightClick(GameTestHelper helper, ServerPlayer player, ItemStack stack, BlockPos pos, Direction face) {
+		BlockPos absolute = helper.absolutePos(pos);
+		Vec3 hit = Vec3.atCenterOf(absolute).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+		player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, absolute, false));
+	}
+
 	/** What the key receiver gets from a connection, without one. */
 	private static ServerPlayNetworking.Context context(GameTestHelper helper, ServerPlayer player) {
 		return new ServerPlayNetworking.Context() {
