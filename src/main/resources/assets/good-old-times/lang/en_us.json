@@ -22,5 +22,8 @@
 	"tag.item.c.ores.tin": "Tin Ores",
 	"tag.item.c.storage_blocks.tin": "Tin Storage Blocks",
 	"tag.block.c.ores.tin": "Tin Ores",
-	"tag.block.c.storage_blocks.tin": "Tin Storage Blocks"
+	"tag.block.c.storage_blocks.tin": "Tin Storage Blocks",
+	"block.good-old-times.batbox": "BatBox",
+	"block.good-old-times.mfe": "MFE",
+	"block.good-old-times.mfsu": "MFSU"
 }

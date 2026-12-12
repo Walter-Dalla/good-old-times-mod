@@ -61,3 +61,10 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:silver_to_gold_chest_upgrade` | item | `ironchests` | pending-001-014 |
 | `good-old-times:copper_to_iron_chest_upgrade` | item | `ironchests` | pending-001-014 |
 | `good-old-times:diamond_to_crystal_chest_upgrade` | item | `ironchests` | pending-001-014 |
+| `good-old-times:batbox` | bloco | `ic2` | ic2-energy |
+| `good-old-times:batbox` | item | `ic2` | ic2-energy |
+| `good-old-times:mfe` | bloco | `ic2` | ic2-energy |
+| `good-old-times:mfe` | item | `ic2` | ic2-energy |
+| `good-old-times:mfsu` | bloco | `ic2` | ic2-energy |
+| `good-old-times:mfsu` | item | `ic2` | ic2-energy |
+| `good-old-times:eu_storage` | entidade de bloco | `ic2` | ic2-energy |

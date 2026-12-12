@@ -22,5 +22,8 @@
 	"tag.item.c.ores.tin": "Minérios de Estanho",
 	"tag.item.c.storage_blocks.tin": "Blocos de Estanho",
 	"tag.block.c.ores.tin": "Minérios de Estanho",
-	"tag.block.c.storage_blocks.tin": "Blocos de Estanho"
+	"tag.block.c.storage_blocks.tin": "Blocos de Estanho",
+	"block.good-old-times.batbox": "BatBox",
+	"block.good-old-times.mfe": "MFE",
+	"block.good-old-times.mfsu": "MFSU"
 }

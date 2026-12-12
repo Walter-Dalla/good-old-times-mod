@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/mfsu_side",
+    "east": "good-old-times:block/mfsu_side",
+    "north": "good-old-times:block/mfsu_front",
+    "particle": "good-old-times:block/mfsu_side",
+    "south": "good-old-times:block/mfsu_side",
+    "up": "good-old-times:block/mfsu_side",
+    "west": "good-old-times:block/mfsu_side"
+  }
+}
