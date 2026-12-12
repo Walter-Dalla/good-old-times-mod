@@ -136,9 +136,12 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		this.rule = new ItemPipeRule<>(kind().material(), STACKS);
 	}
 
-	/** The items in flight, read only: the server's, or on the client the last synced ones moved on. */
+	/**
+	 * The items in flight, read only: the server's; on the client, or out of any level, the last
+	 * loaded ones moved on by {@link #clientTick()}.
+	 */
 	public List<TravelingItem<ItemStack>> items() {
-		if (level != null && level.isClientSide()) {
+		if (level == null || level.isClientSide()) {
 			return Collections.unmodifiableList(shown);
 		}
 		return rule.items();

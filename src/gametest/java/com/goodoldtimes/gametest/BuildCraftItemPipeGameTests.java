@@ -31,6 +31,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -44,6 +45,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the BuildCraft pipes that carry items. */
@@ -469,6 +471,38 @@ public class BuildCraftItemPipeGameTests {
 
 	static GenericPipeBlock.Target target(GameTestHelper helper, BlockPos pos) {
 		return helper.getBlockState(pos).getValue(GenericPipeBlock.TARGET);
+	}
+
+	/**
+	 * The update tag of a pipe carrying an item holds {@code items}; loaded into a block entity out
+	 * of the level (as a client loads it), it shows the same items, and its client tick moves each
+	 * on by its speed.
+	 */
+	@GameTest(maxTicks = 100)
+	public void updateTagCarriesTheItems(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos.west(), Blocks.CHEST);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.east(), Blocks.CHEST);
+		insert(helper, pos, Direction.WEST, new ItemStack(Items.IRON_INGOT, 7));
+		helper.runAfterDelay(10, () -> {
+			ItemPipeBlockEntity server = pipe(helper, pos);
+			CompoundTag tag = server.getUpdateTag(helper.getLevel().registryAccess());
+			check(helper, tag.contains("items"), "no items in the update tag: " + tag);
+			ItemPipeBlockEntity client = new ItemPipeBlockEntity(server.getBlockPos(), server.getBlockState());
+			client.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+			List<TravelingItem<ItemStack>> sent = server.items();
+			List<TravelingItem<ItemStack>> shown = client.items();
+			check(helper, shown.size() == 1 && sent.size() == 1, "server " + sent.size() + " items, client " + shown.size());
+			TravelingItem<ItemStack> a = sent.get(0);
+			TravelingItem<ItemStack> b = shown.get(0);
+			check(helper, ItemStack.matches(a.stack(), b.stack()) && a.entry() == b.entry() && a.exit() == b.exit()
+					&& a.progress() == b.progress() && a.speed() == b.speed(), "the client item differs: " + b.stack() + " at " + b.progress());
+			client.clientTick();
+			double moved = client.items().get(0).progress() - b.progress();
+			check(helper, Math.abs(moved - b.speed()) < 1e-6, "the client tick moved the item by " + moved);
+			helper.succeed();
+		});
 	}
 
 	/**
