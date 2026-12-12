@@ -3,6 +3,8 @@ package com.goodoldtimes.client.ic2;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.Ic2Keys;
 import com.goodoldtimes.ic2.Ic2Laser;
+import com.goodoldtimes.ic2.JetpackItem;
+import com.goodoldtimes.ic2.item.JetpackRule;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -14,7 +16,11 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 /** Client registration of the IndustrialCraft 2 electric items, tools, armour and laser; called from {@link Ic2Client#register()}. */
 public final class Ic2ItemsClient {
@@ -40,6 +46,7 @@ public final class Ic2ItemsClient {
 		KeyMappingHelper.registerKeyMapping(BOOST, KeyMappingContext.IN_GAME);
 		KeyMappingHelper.registerKeyMapping(MODE_SWITCH, KeyMappingContext.IN_GAME);
 		ClientTickEvents.END_CLIENT_TICK.register(Ic2ItemsClient::sendKeys);
+		ClientTickEvents.END_CLIENT_TICK.register(Ic2ItemsClient::moveWearer);
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Ic2Laser.BEAM, MiningLaserRenderer::new);
 	}
 
@@ -74,5 +81,31 @@ public final class Ic2ItemsClient {
 			return !bound.equals(InputConstants.UNKNOWN) && InputConstants.isKeyDown(bound.getValue());
 		}
 		return mapping.isDown();
+	}
+
+	/**
+	 * Each tick, after the keys: the speed the worn pieces give the local player. A player's
+	 * movement is decided on its own client, so the speed is applied here, from the same rule and
+	 * inputs the server uses to spend the charge.
+	 */
+	private static void moveWearer(Minecraft minecraft) {
+		LocalPlayer player = minecraft.player;
+		if (player == null || minecraft.isPaused()) {
+			return;
+		}
+		ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+		JetpackRule.Flight flight = JetpackItem.flight(player, chest, JetpackItem.hovering(chest), player.getDeltaMovement().y);
+		if (flight != null && flight.flew()) {
+			Vec3 movement = player.getDeltaMovement();
+			player.setDeltaMovement(movement.x, flight.verticalSpeed(), movement.z);
+			pushForward(player, flight.forwardPush());
+		}
+	}
+
+	/** Speed added towards where the player looks, horizontally, as the game's own walking push. */
+	private static void pushForward(LocalPlayer player, double push) {
+		if (push > 0) {
+			player.moveRelative((float) push, new Vec3(0, 0, 1));
+		}
 	}
 }

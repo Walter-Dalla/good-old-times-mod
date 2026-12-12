@@ -7,18 +7,24 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Keys;
+import com.goodoldtimes.ic2.JetpackItem;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.StaticBootsItem;
 import com.goodoldtimes.ic2.item.ArmorRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -230,6 +236,116 @@ public class Ic2ArmorGameTests {
 		check(helper, !stack.isValidRepairItem(notRepair), name + " is repaired with " + notRepair);
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 		check(helper, equippable != null && equippable.slot() == slot && equippable.equipSound().isEmpty(), name + " equippable " + equippable);
+	}
+
+	/**
+	 * Worn with jump held (as the player's client sent it), the fuel jetpack burns 13 fuel per tick
+	 * and clears the fall distance; with no key down it burns nothing.
+	 */
+	@GameTest
+	public void jetpackBurnsThirteenFuelPerTickWhileJumpIsHeld(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemSlot(EquipmentSlot.CHEST, JetpackItem.withFuel(Ic2Armor.JETPACK, 1000));
+			keys(helper, player, Ic2Keys.Key.JUMP);
+			player.fallDistance = 5.0;
+			player.aiStep();
+			check(helper, fuel(player) == 987, "fuel after one tick: " + fuel(player));
+			check(helper, player.fallDistance == 0.0, "fall distance after one tick: " + player.fallDistance);
+			player.aiStep();
+			check(helper, fuel(player) == 974, "fuel after two ticks: " + fuel(player));
+			keys(helper, player);
+			player.aiStep();
+			check(helper, fuel(player) == 974, "fuel with no key down: " + fuel(player));
+		} finally {
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/** An empty fuel jetpack with jump held spends nothing and leaves the fall distance alone. */
+	@GameTest
+	public void jetpackDoesNothingWithoutFuel(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Ic2Armor.JETPACK));
+			keys(helper, player, Ic2Keys.Key.JUMP);
+			player.fallDistance = 5.0;
+			player.aiStep();
+			check(helper, fuel(player) == 0, "fuel of an empty pack: " + fuel(player));
+			check(helper, player.fallDistance == 5.0, "fall distance with an empty pack: " + player.fallDistance);
+		} finally {
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Jump + Mode Switch turns the hover mode on, and that tick already hovers (10 fuel); for the
+	 * next 10 ticks the keys switch nothing; Mode Switch alone never switches; jump + Mode Switch
+	 * after the timer turns it off.
+	 */
+	@GameTest
+	public void hoverToggleNeedsJumpAndModeSwitch(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemSlot(EquipmentSlot.CHEST, JetpackItem.withFuel(Ic2Armor.JETPACK, 1000));
+			keys(helper, player, Ic2Keys.Key.MODE_SWITCH);
+			player.aiStep();
+			check(helper, !JetpackItem.hovering(chest(player)), "mode switch alone turned hover on");
+			keys(helper, player, Ic2Keys.Key.JUMP, Ic2Keys.Key.MODE_SWITCH);
+			player.aiStep();
+			check(helper, JetpackItem.hovering(chest(player)), "jump + mode switch did not turn hover on");
+			check(helper, fuel(player) == 990, "fuel after a hovering tick: " + fuel(player));
+			for (int tick = 0; tick < 9; tick++) {
+				player.aiStep();
+				check(helper, JetpackItem.hovering(chest(player)), "hover switched off before the timer, tick " + tick);
+			}
+			keys(helper, player, Ic2Keys.Key.MODE_SWITCH);
+			player.aiStep();
+			check(helper, JetpackItem.hovering(chest(player)), "mode switch alone turned hover off");
+			keys(helper, player, Ic2Keys.Key.JUMP, Ic2Keys.Key.MODE_SWITCH);
+			player.aiStep();
+			check(helper, !JetpackItem.hovering(chest(player)), "jump + mode switch did not turn hover off");
+		} finally {
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
+	private static ItemStack chest(Player player) {
+		return player.getItemBySlot(EquipmentSlot.CHEST);
+	}
+
+	private static int fuel(Player player) {
+		return JetpackItem.fuel(chest(player));
+	}
+
+	/** The keys the player's client says are down, through the server's receiver. */
+	private static void keys(GameTestHelper helper, ServerPlayer player, Ic2Keys.Key... down) {
+		Ic2Keys.receive(Ic2Keys.KeysPayload.of(down), new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return helper.getLevel().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receiver answers nothing
+				return null;
+			}
+		});
+	}
+
+	/** The test player leaves: its keys are dropped and it is taken off the player list. */
+	private static void leave(GameTestHelper helper, ServerPlayer player) {
+		Ic2Keys.onDisconnect(player.connection, helper.getLevel().getServer());
+		helper.getLevel().getServer().getPlayerList().remove(player);
 	}
 
 	private static Map<EquipmentSlot, Item> nanoSuit() {
