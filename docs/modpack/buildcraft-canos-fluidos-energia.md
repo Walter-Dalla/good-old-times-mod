@@ -138,7 +138,7 @@ A face para onde o cano de madeira e o de ferro apontam fica no estado do bloco 
 - A face de origem é válida quando o vizinho **não é cano** e recebe ou entrega líquido pela face que olha para o cano (a busca de fluidos acha um recipiente ali).
 - Escolha da origem: no primeiro tique do cano (colocado ou carregado) e a cada mudança de vizinho, ele mantém a face se ela continua válida; senão passa à próxima válida depois dela, na ordem baixo, cima, norte, sul, oeste, leste, e volta ao começo (sem face, a contagem começa em cima); sem nenhuma válida, aponta para nenhuma. Um clique com a chave passa sempre à próxima válida.
 - A cada tique roda a puxada: o recipiente da origem é esvaziado em unidades inteiras, numa transação.
-- Salvo: o crédito (`credit`) e o reservatório (`mj`).
+- Salvo: o crédito (`credit`) e o reservatório (`mj`). Do reservatório, só a energia guardada, como no original, que salvava só a energia e não o relógio da perda. Por isso, no primeiro tique depois de carregar, a perda vem logo (no original também: o relógio recomeçava do zero).
 
 **Ferro.**
 
@@ -190,7 +190,7 @@ O bloco de cada cano de energia carrega um `PowerPipeRule` e o roda uma vez por 
 
 - **Vizinhos.** Só contam as faces com ligação que funciona (`buildcraft-canos.md`, conexões). Um cano de energia vizinho é alcançado pela regra dele. Qualquer outro vizinho, pela busca de MJ na posição dele: o pedido dele é o seu `MjReceiver.powerRequest()`, e o que a regra lhe entrega chega pela face por onde a energia entra nele. O motor pede 0, então um cano nunca alimenta um motor.
 - **Sobrecarga.** Quando a regra acusa sobrecarga, o cano explode na hora, com raio 2, no centro do bloco, quebrando blocos (o próprio cano entre eles), como o motor que explode.
-- **Salvo.** Por face: o pedido e a potência, cada um com a sua cópia do tique seguinte, como no original. A troca de cópias acontece no primeiro uso do cano depois de carregado, como em qualquer outro tique. Um mundo salvo sem esses dados carrega o cano vazio.
+- **Salvo.** Por face: o pedido e a potência, cada um com a sua cópia do tique seguinte, como no original. A troca de cópias acontece no primeiro uso do cano depois de carregado, como em qualquer outro tique. A potência mostrada não é salva, como no original: ela é refeita a cada tique. Um mundo salvo sem esses dados carrega o cano vazio.
 - **No cliente.** O cliente recebe a potência mostrada de cada face, no máximo uma vez a cada 20 tiques e só quando o estágio do desenho de alguma face mudou.
 
 Código: `PowerPipeBlockEntity` (`rule()` para os canos vizinhos e os testes; `displayPower` e `displayStage` de cada face, a leitura que o desenho usa). Na regra, `nextRequest`, `nextPower` e `load` salvam e carregam o estado.
@@ -200,7 +200,7 @@ Código: `PowerPipeBlockEntity` (`rule()` para os canos vizinhos e os testes; `d
 - **Só a madeira recebe MJ.** A busca de MJ acha no cano de madeira de energia o reservatório da sua regra (seção "Energia: madeira"); no de pedra e no de ouro, nada. Por isso um motor ao lado de um cano de madeira se vira para ele, e um motor ao lado só de canos de pedra ou de ouro não se vira (`buildcraft-energia.md`).
 - **Envio.** A cada tique roda a regra da madeira, e o envio vai a cada cano de energia com ligação que funciona, qualquer que seja a face para onde o cano aponta.
 - **Para onde aponta.** O cano de madeira de energia também tem `target`, mas no original ele só escolhe a textura: aponta para um vizinho que não é cano, está ligado ao cano e guarda itens ou líquido (na prática, o motor), escolhido como a origem do cano de madeira de líquidos (seção "Madeira e ferro no mundo") e virado com a chave. Nada no envio depende dele.
-- **Salvo.** O reservatório (`mj`), além do que todo cano de energia salva.
+- **Salvo.** O reservatório (`mj`), além do que todo cano de energia salva. Como no cano de madeira de líquidos, só a energia guardada é salva, não o relógio da perda: o primeiro tique depois de carregar já tira 1 MJ, como no original.
 
 ## Energia: madeira
 
