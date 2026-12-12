@@ -195,3 +195,50 @@ A explosão continua sendo verificada ao somar energia (raio 8), mas com o está
 - Só começa golpe sem castigo.
 - Medidores de combustível e de água: quantidade ÷ 10000 × escala, truncado.
 - São guardados com o bloco: tipo e quantidade de combustível, água, tempo de queima, calor, castigo e se estava ligado.
+
+## Engrenagens e chave inglesa
+
+Do BuildCraft Core 3.1.5. Código: `BuildCraftItems`; receitas no provedor "BuildCraft recipes" de `BuildCraftData`.
+
+As cinco engrenagens são itens simples (pilha de 64) e ingredientes das máquinas: cada uma se faz com a anterior no meio e quatro do material em cruz.
+
+| Item | Receita (3 × 3) |
+|---|---|
+| engrenagem de madeira (`wooden_gear`) | quatro gravetos em cruz, o meio vazio |
+| engrenagem de pedra (`stone_gear`) | quatro pedregulhos em cruz, engrenagem de madeira no meio |
+| engrenagem de ferro (`iron_gear`) | quatro barras de ferro em cruz, engrenagem de pedra no meio |
+| engrenagem de ouro (`gold_gear`) | quatro barras de ouro em cruz, engrenagem de ferro no meio |
+| engrenagem de diamante (`diamond_gear`) | quatro diamantes em cruz, engrenagem de ouro no meio |
+| chave inglesa (`buildcraft_wrench`) | barra de ferro nos dois cantos de cima, engrenagem de pedra no centro, barra de ferro embaixo no meio |
+
+A chave inglesa não tem durabilidade e empilha até 64; o id leva a palavra do mod porque "chave inglesa" é nome genérico que outros mods recriados também têm (`ids.md`, regra 2). Ela serve para virar um motor (seção seguinte).
+
+Os ingredientes são os itens do jogo (pedregulho comum, barras e diamante), sem etiqueta: na 1.2.5 só existiam esses.
+
+## Blocos dos motores
+
+Código: `BuildCraftEnergy` (blocos, itens, tipo de block entity `buildcraft_engine` e a consulta `good-old-times:mj`), `EngineKind`, `EngineBlock`, `EngineBlockEntity`. As regras das seções acima decidem; o bloco só as liga ao mundo.
+
+**Blocos.** Motor de redstone (`redstone_engine`), motor a vapor (`steam_engine`) e motor a combustão (`combustion_engine`): dureza 0,5, som de metal, picareta mais rápida mas qualquer ferramenta (ou a mão) o recolhe; cada um cai como ele mesmo. Não é um cubo cheio: não esconde a face dos vizinhos nem conduz redstone. Receita (3 × 3): três do material em cima, vidro no meio, engrenagem, pistão e engrenagem embaixo; redstone com tábuas (qualquer madeira) e engrenagem de madeira, vapor com pedregulho e engrenagem de pedra, combustão com barra de ferro e engrenagem de ferro.
+
+**Consulta MJ.** `BuildCraftEnergy.MJ` acha o receptor de um bloco. Todo motor responde em todas as faces com o próprio reservatório (seção "O motor como receptor"); é ele que o motor de trás alimenta.
+
+**Direção.** O motor aponta para uma das seis direções (`facing`), onde fica o bloco que recebe. Ao ser colocado, começa apontando para cima e se vira; o clique com a chave inglesa também o vira. Virar: a partir da direção seguinte à atual, na ordem baixo, cima, norte, sul, oeste, leste (e de volta ao começo), o motor pega a primeira cujo vizinho tem receptor MJ; a direção atual é a última tentada, então sem receptor nenhum ele fica como está. Exemplos ao colocar: só um receptor a oeste → oeste; receptores ao norte e a leste → norte; nenhum → cima. Sem a chave, o clique no motor de redstone não faz nada.
+
+**Tique.** No servidor, a cada tique: sinal de redstone de qualquer vizinho, tempo do mundo e o receptor do bloco da frente (ou nenhum) vão para a regra. A explosão da regra é uma explosão de raio igual ao do tipo, no centro do bloco, que quebra blocos; o próprio motor (dureza 0,5) vai com ela.
+
+**Guardado com o bloco.** `energy` (inteiro), `progress` (fracionário) e `mj` (a carga do reservatório). A parte do golpe não é guardada, como no original: um motor recarregado no meio de um golpe fica parado com o progresso salvo, e o próximo golpe começa dali.
+
+**Espaço de item.** Todo motor tem um espaço. No motor a vapor é o do combustível, aberto à automação (funil, cano) por todas as faces, para pôr e para tirar; nos outros, nenhuma face o mostra. Quando a regra pede combustível (tempo de queima 0 e sinal de redstone), o bloco lê o tempo de queima do item na fornalha (o componente de combustível do item, como a fornalha o resolve); acima de 0, consome um item e devolve esse tempo. O último item de uma pilha que tem sobra de receita deixa a sobra no espaço: o balde de lava deixa o balde vazio. Um item sem tempo de queima fica no espaço e nunca é consumido. O conteúdo do espaço cai no chão quando o bloco sai.
+
+**Tela do motor a vapor.** Clique sem a chave inglesa abre a tela "Motor a Vapor": o espaço em (80, 41), o inventário do jogador em (8, 84) e a barra em (8, 142); a tela recebe o tempo de queima restante e o total do item. O motor a vapor guarda também `burnTime` e `totalBurnTime`, e o item do espaço.
+
+**Tanques do motor a combustão.** A cada tique a regra olha o espaço: balde de lava, de petróleo (`oil_bucket`) ou de combustível (`fuel_bucket`) vai para o tanque de combustível, balde de água para o de água, só quando uma consulta sem encher aceita o balde inteiro (1000 unidades); o balde vazio fica no espaço. Um balde de outro combustível com o tanque ocupado fica cheio no espaço. O espaço do motor a combustão é fechado à automação.
+
+Por fora, o motor a combustão recebe fluido (cano, bomba ou outro mod pelo sistema de transferência do Fabric) em todas as faces menos a da frente: água vai para o tanque de água; lava, petróleo e combustível para o de combustível, com a regra de um tipo só. Nada sai. Uma unidade é um milésimo de balde (`FluidConstants.BUCKET / 1000` gotas); o que chega é contado em unidades inteiras, arredondado para baixo. A inserção participa de transações: abortada, os tanques voltam ao que eram.
+
+**Tela do motor a combustão.** Clique sem a chave inglesa abre a tela "Motor a Combustão": o espaço em (52, 41), inventário e barra como no motor a vapor; a tela recebe as unidades de combustível, o tipo de combustível e as unidades de água.
+
+O motor a combustão guarda `fuel` (o nome do tipo, ausente enquanto nenhum tipo foi registrado), `fuelQty`, `coolantQty`, `heat`, `penaltyCooling` e `burnTime`. "Estava ligado" não é guardado, como no original: um motor recarregado não começa castigo por ter perdido o sinal antes de salvar.
+
+**Cliente.** O servidor manda estágio, progresso, parte do golpe, velocidade do pistão e se está aceso quando um golpe começa e a cada 20 tiques; entre dois envios o cliente avança o progresso pela velocidade recebida e para o golpe quando ele passa de 1. Enquanto o motor está aceso, sobe pó vermelho nos quatro lados, perto da base. A aparência por enquanto é fixa (base, tronco e a placa a 4/16 acima da base, como o item do original); o movimento vem com o renderizador.

@@ -152,5 +152,16 @@
 	"block.good-old-times.oil": "Oil",
 	"item.good-old-times.oil_bucket": "Oil Bucket",
 	"item.good-old-times.fuel_bucket": "Fuel Bucket",
-	"fluid.good-old-times.fuel": "Fuel"
+	"fluid.good-old-times.fuel": "Fuel",
+	"item.good-old-times.wooden_gear": "Wooden Gear",
+	"item.good-old-times.stone_gear": "Stone Gear",
+	"item.good-old-times.iron_gear": "Iron Gear",
+	"item.good-old-times.gold_gear": "Gold Gear",
+	"item.good-old-times.diamond_gear": "Diamond Gear",
+	"item.good-old-times.buildcraft_wrench": "Wrench",
+	"block.good-old-times.redstone_engine": "Redstone Engine",
+	"block.good-old-times.steam_engine": "Steam Engine",
+	"block.good-old-times.combustion_engine": "Combustion Engine",
+	"container.good-old-times.steam_engine": "Steam Engine",
+	"container.good-old-times.combustion_engine": "Combustion Engine"
 }
