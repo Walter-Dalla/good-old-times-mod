@@ -22,7 +22,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
 
 ## Parte 2: tabela
 
-Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `placed feature`, `modificador de bioma`. Um id que é bloco e item tem duas linhas. Pacote: o de `com.goodoldtimes` que registra o id. Execução: o plano que o criou.
+Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `placed feature`, `modificador de bioma`, `tipo de dano`. Um id que é bloco e item tem duas linhas. Pacote: o de `com.goodoldtimes` que registra o id. Execução: o plano que o criou.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
@@ -61,3 +61,48 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:silver_to_gold_chest_upgrade` | item | `ironchests` | pending-001-014 |
 | `good-old-times:copper_to_iron_chest_upgrade` | item | `ironchests` | pending-001-014 |
 | `good-old-times:diamond_to_crystal_chest_upgrade` | item | `ironchests` | pending-001-014 |
+| `good-old-times:batbox` | bloco | `ic2` | ic2-energy |
+| `good-old-times:batbox` | item | `ic2` | ic2-energy |
+| `good-old-times:mfe` | bloco | `ic2` | ic2-energy |
+| `good-old-times:mfe` | item | `ic2` | ic2-energy |
+| `good-old-times:mfsu` | bloco | `ic2` | ic2-energy |
+| `good-old-times:mfsu` | item | `ic2` | ic2-energy |
+| `good-old-times:eu_storage` | entidade de bloco | `ic2` | ic2-energy |
+| `good-old-times:eu_storage` | menu | `ic2` | ic2-energy |
+| `good-old-times:lv_transformer` | bloco | `ic2` | ic2-energy |
+| `good-old-times:lv_transformer` | item | `ic2` | ic2-energy |
+| `good-old-times:mv_transformer` | bloco | `ic2` | ic2-energy |
+| `good-old-times:mv_transformer` | item | `ic2` | ic2-energy |
+| `good-old-times:hv_transformer` | bloco | `ic2` | ic2-energy |
+| `good-old-times:hv_transformer` | item | `ic2` | ic2-energy |
+| `good-old-times:eu_transformer` | entidade de bloco | `ic2` | ic2-energy |
+| `good-old-times:copper_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:copper_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:uninsulated_copper_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:uninsulated_copper_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:gold_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:gold_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:insulated_gold_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:insulated_gold_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:double_insulated_gold_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:double_insulated_gold_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:hv_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:hv_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:insulated_hv_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:insulated_hv_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:double_insulated_hv_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:double_insulated_hv_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:quad_insulated_hv_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:quad_insulated_hv_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:glass_fibre_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:glass_fibre_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:ultra_low_current_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:ultra_low_current_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:eu_detector_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:eu_detector_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:eu_splitter_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:eu_splitter_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:eu_cable` | entidade de bloco | `ic2` | ic2-energy |
+| `good-old-times:eu_detector_cable` | entidade de bloco | `ic2` | ic2-energy |
+| `good-old-times:eu_splitter_cable` | entidade de bloco | `ic2` | ic2-energy |
+| `good-old-times:electricity` | tipo de dano | `ic2` | ic2-energy |

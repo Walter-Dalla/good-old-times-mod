@@ -1,0 +1,138 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_centre"
+      },
+      "when": {
+        "active": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm",
+        "x": 90
+      },
+      "when": {
+        "active": "false",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm",
+        "x": 270
+      },
+      "when": {
+        "active": "false",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm"
+      },
+      "when": {
+        "active": "false",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm",
+        "y": 180
+      },
+      "when": {
+        "active": "false",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm",
+        "y": 270
+      },
+      "when": {
+        "active": "false",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm",
+        "y": 90
+      },
+      "when": {
+        "active": "false",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_centre_active"
+      },
+      "when": {
+        "active": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm_active",
+        "x": 90
+      },
+      "when": {
+        "active": "true",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm_active",
+        "x": 270
+      },
+      "when": {
+        "active": "true",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm_active"
+      },
+      "when": {
+        "active": "true",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm_active",
+        "y": 180
+      },
+      "when": {
+        "active": "true",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm_active",
+        "y": 270
+      },
+      "when": {
+        "active": "true",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/eu_splitter_cable_arm_active",
+        "y": 90
+      },
+      "when": {
+        "active": "true",
+        "east": "true"
+      }
+    }
+  ]
+}

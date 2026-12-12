@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "active=false,facing=down": {
+      "model": "good-old-times:block/lv_transformer",
+      "x": 90
+    },
+    "active=false,facing=east": {
+      "model": "good-old-times:block/lv_transformer",
+      "y": 90
+    },
+    "active=false,facing=north": {
+      "model": "good-old-times:block/lv_transformer"
+    },
+    "active=false,facing=south": {
+      "model": "good-old-times:block/lv_transformer",
+      "y": 180
+    },
+    "active=false,facing=up": {
+      "model": "good-old-times:block/lv_transformer",
+      "x": 270
+    },
+    "active=false,facing=west": {
+      "model": "good-old-times:block/lv_transformer",
+      "y": 270
+    },
+    "active=true,facing=down": {
+      "model": "good-old-times:block/lv_transformer_active",
+      "x": 90
+    },
+    "active=true,facing=east": {
+      "model": "good-old-times:block/lv_transformer_active",
+      "y": 90
+    },
+    "active=true,facing=north": {
+      "model": "good-old-times:block/lv_transformer_active"
+    },
+    "active=true,facing=south": {
+      "model": "good-old-times:block/lv_transformer_active",
+      "y": 180
+    },
+    "active=true,facing=up": {
+      "model": "good-old-times:block/lv_transformer_active",
+      "x": 270
+    },
+    "active=true,facing=west": {
+      "model": "good-old-times:block/lv_transformer_active",
+      "y": 270
+    }
+  }
+}

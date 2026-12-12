@@ -20,7 +20,7 @@ Shared checkout: `git branch --show-current` before committing or switching; wor
 
 ## Navigation
 `.codegraph/` absent: `codegraph init -y .` is the owner's decision; until then `grep`/`Read` [check.py]
-Real Minecraft/Fabric API surface: `scripts/mc-api.sh find <NamePart>` and `scripts/mc-api.sh show <Class> [regex]`; `ABSENT` = not in 26.4 [docs/fabric-delta/README.md]
+Real Minecraft/Fabric API surface: `scripts/mc-api.sh find <NamePart>` and `scripts/mc-api.sh show <Class> [regex]`; `ABSENT` = not in 26.4; in an agent worktree run the main checkout's copy, `/home/walter/good-old-times/scripts/mc-api.sh` (the worktree has no `.gradle/loom-cache` until its first compile) [docs/fabric-delta/README.md, retro ic2-energy]
 `.reference/` is git-ignored and exists only in the main checkout: a worktree reads `/home/walter/good-old-times/.reference/` [docs/modpack/README.md]
 Original behaviour (read-only spec): `.reference/ftb-retro/decompiled-named/<mod>/` [docs/modpack/README.md]
 Vanilla migration primers: `.reference/primers/26.x.md` (`scripts/fetch-primers.sh` restores them) [docs/fabric-delta/README.md]
