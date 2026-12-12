@@ -51,15 +51,15 @@ class FluidPipeRuleTest {
 		assertEquals(11, first);
 		assertEquals(20, pipe.centreUnits());
 		assertEquals(250, pipe.units(MjSide.DOWN));
-		assertEquals(WATER, pipe.centreLiquid());
+		assertEquals(WATER, pipe.centreFluid());
 	}
 
 	@Test
-	void aSecondLiquidIsRefused() {
+	void aSecondFluidIsRefused() {
 		FluidPipeRule<String> pipe = pipe(PipeKind.STONE_WATERPROOF_PIPE);
 		pipe.fill(MjSide.DOWN, 100, WATER, true, START);
 		assertEquals(0, pipe.fill(MjSide.DOWN, 100, LAVA, true, START));
-		assertEquals(WATER, pipe.liquid(MjSide.DOWN));
+		assertEquals(WATER, pipe.fluid(MjSide.DOWN));
 		assertEquals(100, pipe.units(MjSide.DOWN));
 	}
 
@@ -122,7 +122,7 @@ class FluidPipeRuleTest {
 		}
 
 		@Override
-		public int accept(MjSide face, int units, String liquid) {
+		public int accept(MjSide face, int units, String fluid) {
 			int took = takers[face.ordinal()].applyAsInt(units);
 			taken[face.ordinal()] += took;
 			if (took == 0) {
@@ -163,7 +163,7 @@ class FluidPipeRuleTest {
 	}
 
 	@Test
-	void onlyTheOpenFaceGetsLiquid() {
+	void onlyTheOpenFaceGetsFluid() {
 		// The iron pipe opens one face only.
 		FluidPipeRule<String> pipe = pipe(PipeKind.IRON_WATERPROOF_PIPE);
 		Sinks sinks = new Sinks().open(MjSide.NORTH, n -> n);
@@ -275,7 +275,7 @@ class FluidPipeRuleTest {
 	}
 
 	@Test
-	void onlyLiquidPipesHaveTheRule() {
+	void onlyFluidPipesHaveTheRule() {
 		assertThrows(IllegalArgumentException.class, () -> pipe(PipeKind.STONE_CONDUCTIVE_PIPE));
 	}
 }

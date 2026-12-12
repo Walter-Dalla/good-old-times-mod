@@ -8,18 +8,18 @@ import com.goodoldtimes.buildcraft.energy.MjSide;
  * while it has credit the pipe drains the container on its source face into its own section of
  * that face, at most its flow per tick.
  *
- * @param <L> the caller's liquid, as in {@link FluidPipeRule}
+ * @param <F> the caller's fluid, as in {@link FluidPipeRule}
  */
-public final class WoodFluidExtraction<L> {
-	/** Liquid units of credit one MJ buys. */
+public final class WoodFluidExtraction<F> {
+	/** Fluid units of credit one MJ buys. */
 	public static final int UNITS_PER_MJ = 1000;
 	/** Credit is bought only while it is at most this, so it never passes twice this. */
 	public static final int CREDIT_LIMIT = 1000;
 
 	/** The container the pipe drains. */
-	public interface Source<L> {
-		/** The liquid it holds, or null when it holds none. */
-		L liquid();
+	public interface Source<F> {
+		/** The fluid it holds, or null when it holds none. */
+		F fluid();
 
 		/**
 		 * Takes up to {@code units} out.
@@ -31,16 +31,16 @@ public final class WoodFluidExtraction<L> {
 	}
 
 	private final MjBuffer buffer = PipeKind.WOODEN_WATERPROOF_PIPE.newBuffer();
-	private final FluidPipeRule<L> pipe;
+	private final FluidPipeRule<F> pipe;
 	private int credit;
 
-	/** @param pipe the wooden pipe's own liquid rule; this rule ticks it */
-	public WoodFluidExtraction(FluidPipeRule<L> pipe) {
+	/** @param pipe the wooden pipe's own fluid rule; this rule ticks it */
+	public WoodFluidExtraction(FluidPipeRule<F> pipe) {
 		this.pipe = pipe;
 	}
 
 	/**
-	 * One server tick, in this order: the MJ store (its work buys credit), the pipe's liquid, then
+	 * One server tick, in this order: the MJ store (its work buys credit), the pipe's fluid, then
 	 * the pull from the source.
 	 *
 	 * @param sourceFace the face the pipe pulls from, or null when it points nowhere
@@ -49,7 +49,7 @@ public final class WoodFluidExtraction<L> {
 	 *                   wooden pipe may not drain is empty in the pack, so the rule takes no such
 	 *                   list: a caller that ever needs one answers null for those blocks
 	 */
-	public void tick(long worldTime, MjSide sourceFace, Source<L> source, FluidPipeRule.Outlet<L> outlet) {
+	public void tick(long worldTime, MjSide sourceFace, Source<F> source, FluidPipeRule.Outlet<F> outlet) {
 		boolean drainable = sourceFace != null && source != null;
 		buffer.tick(worldTime, () -> buyCredit(drainable));
 		pipe.tick(worldTime, outlet);
@@ -65,10 +65,10 @@ public final class WoodFluidExtraction<L> {
 		}
 	}
 
-	private void pull(long worldTime, MjSide sourceFace, Source<L> source) {
+	private void pull(long worldTime, MjSide sourceFace, Source<F> source) {
 		int available = source.drain(Math.min(credit, pipe.flow()), false);
 		// The fill marks the source face as an input even when nothing comes, so it never turns into an output.
-		int taken = pipe.fill(sourceFace, available, source.liquid(), true, worldTime);
+		int taken = pipe.fill(sourceFace, available, source.fluid(), true, worldTime);
 		source.drain(taken, true);
 		credit -= taken;
 	}
@@ -78,7 +78,7 @@ public final class WoodFluidExtraction<L> {
 		return buffer;
 	}
 
-	/** Liquid units the pipe may still pull. */
+	/** Fluid units the pipe may still pull. */
 	public int credit() {
 		return credit;
 	}

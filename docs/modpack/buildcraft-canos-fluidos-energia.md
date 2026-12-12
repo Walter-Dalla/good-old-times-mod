@@ -42,7 +42,7 @@ Para o desenho do cano, cada seção informa o seu líquido e o seu **nível**, 
 
 O líquido entra no tempo do mundo: a espera conta tiques do mundo, não tiques do cano.
 
-Código: `FluidPipeRule` (`fill` para encher uma face, `tick` uma vez por tique do mundo; `units`, `liquid` e `level` de cada seção).
+Código: `FluidPipeRule` (`fill` para encher uma face, `tick` uma vez por tique do mundo; `units`, `fluid` e `level` de cada seção). No código o líquido se chama *fluid*, o termo do glossário (`FluidStorage`); o texto mantém "líquido", o nome dos canos desde `buildcraft-canos.md`.
 
 ## Líquidos: saídas
 
@@ -111,7 +111,7 @@ Um recipiente vazio não gasta crédito: o crédito fica. Uma seção de origem 
 - **Tanque vazio.** 1 MJ compra 1000 de crédito, que continua 1000 tique após tique; a face de origem continua entrada.
 - **Seção cheia.** Com a seção da face de origem já com 270 unidades, 1 MJ compra 1000 de crédito e nada é puxado.
 
-Código: `WoodFluidExtraction` (o reservatório em `buffer()`, `credit()`; `tick` roda, nesta ordem, o reservatório, o `FluidPipeRule` do cano e a puxada). O recipiente entra pela interface `WoodFluidExtraction.Source`: o líquido que ele tem e quanto ele deixa tirar.
+Código: `WoodFluidExtraction` (o reservatório em `buffer()`, `credit()`; `tick` roda, nesta ordem, o reservatório, o `FluidPipeRule` do cano e a puxada). O recipiente entra pela interface `WoodFluidExtraction.Source`: o fluido que ele tem (`fluid`) e quanto ele deixa tirar.
 
 ## Energia
 

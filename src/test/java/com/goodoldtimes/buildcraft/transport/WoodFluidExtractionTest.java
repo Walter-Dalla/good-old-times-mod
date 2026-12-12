@@ -20,7 +20,7 @@ class WoodFluidExtractionTest {
 		}
 
 		@Override
-		public String liquid() {
+		public String fluid() {
 			return units > 0 ? WATER : null;
 		}
 
@@ -42,7 +42,7 @@ class WoodFluidExtractionTest {
 		}
 
 		@Override
-		public int accept(MjSide face, int units, String liquid) {
+		public int accept(MjSide face, int units, String fluid) {
 			return units;
 		}
 	};
@@ -55,7 +55,7 @@ class WoodFluidExtractionTest {
 		}
 
 		@Override
-		public int accept(MjSide face, int units, String liquid) {
+		public int accept(MjSide face, int units, String fluid) {
 			return 0;
 		}
 	};

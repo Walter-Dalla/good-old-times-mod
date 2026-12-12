@@ -5,16 +5,16 @@ import java.util.Arrays;
 import java.util.random.RandomGenerator;
 
 /**
- * The liquid inside one liquid pipe, free of any game class: six face sections and a centre, each
- * holding one liquid. Liquid entering a face waits the pipe's delay, then moves at most the pipe's
+ * The fluid inside one fluid pipe, free of any game class: six face sections and a centre, each
+ * holding one fluid. Fluid entering a face waits the pipe's delay, then moves at most the pipe's
  * flow per tick to the centre, and from the centre to the faces that are outputs.
  *
- * @param <L> the caller's liquid; only compared with {@link Object#equals}
+ * @param <F> the caller's fluid; only compared with {@link Object#equals}
  */
-public final class FluidPipeRule<L> {
+public final class FluidPipeRule<F> {
 	/** Units a section holds besides one tick of flow; a unit is a thousandth of a bucket. */
 	public static final int SECTION_UNITS = 250;
-	/** Ticks a face stays an input after it last held liquid. */
+	/** Ticks a face stays an input after it last held fluid. */
 	public static final int INPUT_TICKS = 20;
 	/** Refusals in a row after which an output face turns back into an input. */
 	public static final int BOUNCE_REFUSALS = 20;
@@ -27,20 +27,20 @@ public final class FluidPipeRule<L> {
 	private static final int SHUFFLE_SWAPS = 20;
 	private static final MjSide[] SIDES = MjSide.values();
 
-	/** Where the centre may send liquid, asked by every tick. */
-	public interface Outlet<L> {
+	/** Where the centre may send fluid, asked by every tick. */
+	public interface Outlet<F> {
 		/**
-		 * Whether liquid may leave through {@code face}: something that takes liquid is joined
-		 * there (a liquid pipe or a container) and this pipe lets liquid out on that face.
+		 * Whether fluid may leave through {@code face}: something that takes fluid is joined
+		 * there (a fluid pipe or a container) and this pipe lets fluid out on that face.
 		 */
 		boolean open(MjSide face);
 
 		/**
-		 * Hands {@code units} of {@code liquid} to what is beyond {@code face}.
+		 * Hands {@code units} of {@code fluid} to what is beyond {@code face}.
 		 *
 		 * @return the units it took, from 0 to {@code units}
 		 */
-		int accept(MjSide face, int units, L liquid);
+		int accept(MjSide face, int units, F fluid);
 	}
 
 	private final int flow;
@@ -51,14 +51,14 @@ public final class FluidPipeRule<L> {
 	private final Section centre;
 	private final boolean[] input = new boolean[FACES];
 	private final boolean[] output = new boolean[FACES];
-	private final Outlet<L> closed = new Outlet<>() {
+	private final Outlet<F> closed = new Outlet<>() {
 		@Override
 		public boolean open(MjSide face) {
 			return false;
 		}
 
 		@Override
-		public int accept(MjSide face, int units, L liquid) {
+		public int accept(MjSide face, int units, F fluid) {
 			return 0;
 		}
 	};
@@ -66,12 +66,12 @@ public final class FluidPipeRule<L> {
 	private int[] order;
 
 	/**
-	 * @param kind   a liquid pipe; gives the flow and the delay
+	 * @param kind   a fluid pipe; gives the flow and the delay
 	 * @param random draws the order the faces are served in, once per tick
 	 */
 	public FluidPipeRule(PipeKind kind, RandomGenerator random) {
 		if (kind.transport() != PipeTransport.FLUIDS) {
-			throw new IllegalArgumentException(kind + " does not carry liquids");
+			throw new IllegalArgumentException(kind + " does not carry fluids");
 		}
 		this.flow = kind.flow();
 		this.delay = kind.delay();
@@ -83,19 +83,19 @@ public final class FluidPipeRule<L> {
 	}
 
 	/**
-	 * Liquid coming in through {@code from}. Any call, even one that takes nothing, makes that
+	 * Fluid coming in through {@code from}. Any call, even one that takes nothing, makes that
 	 * face an input.
 	 *
-	 * @param liquid null for a source that holds nothing: takes nothing
+	 * @param fluid null for a source that holds nothing: takes nothing
 	 * @param doFill false only asks: nothing changes but the input mark
-	 * @return the units taken: up to the room left in the face section, 0 for another liquid
+	 * @return the units taken: up to the room left in the face section, 0 for another fluid
 	 */
-	public int fill(MjSide from, int units, L liquid, boolean doFill, long worldTime) {
+	public int fill(MjSide from, int units, F fluid, boolean doFill, long worldTime) {
 		input[from.ordinal()] = true;
-		if (liquid == null) {
+		if (fluid == null) {
 			return 0;
 		}
-		return faces[from.ordinal()].offer(units, liquid, doFill, worldTime);
+		return faces[from.ordinal()].offer(units, fluid, doFill, worldTime);
 	}
 
 	/** Units the pipe passes per tick. */
@@ -112,11 +112,11 @@ public final class FluidPipeRule<L> {
 	 * One server tick: picks the outputs, then every section sends on what waited its delay, at
 	 * most the flow: input faces to the centre, the centre to the outputs, outputs out of the pipe.
 	 */
-	public void tick(long worldTime, Outlet<L> outlet) {
+	public void tick(long worldTime, Outlet<F> outlet) {
 		int outputs = markOutputs(outlet);
 		lockedTicks = outputs == 0 ? lockedTicks + 1 : 0;
 		if (lockedTicks > LOCK_TICKS) {
-			// Stuck with nowhere to go: forget the inputs, so a face that fed the pipe may take liquid back.
+			// Stuck with nowhere to go: forget the inputs, so a face that fed the pipe may take fluid back.
 			Arrays.fill(input, false);
 			markOutputs(outlet);
 		}
@@ -143,7 +143,7 @@ public final class FluidPipeRule<L> {
 		}
 	}
 
-	private int markOutputs(Outlet<L> outlet) {
+	private int markOutputs(Outlet<F> outlet) {
 		int count = 0;
 		for (int i = 0; i < FACES; i++) {
 			output[i] = !input[i] && outlet.open(SIDES[i]);
@@ -186,14 +186,14 @@ public final class FluidPipeRule<L> {
 		return total;
 	}
 
-	/** The liquid of the section of {@code face}, or null before any came in. */
-	public L liquid(MjSide face) {
-		return faces[face.ordinal()].liquid;
+	/** The fluid of the section of {@code face}, or null before any came in. */
+	public F fluid(MjSide face) {
+		return faces[face.ordinal()].fluid;
 	}
 
-	/** The liquid of the centre, or null before any came in. */
-	public L centreLiquid() {
-		return centre.liquid;
+	/** The fluid of the centre, or null before any came in. */
+	public F centreFluid() {
+		return centre.fluid;
 	}
 
 	/** How full the section of {@code face} looks, 0 to 1: its units averaged over the last ticks. */
@@ -206,7 +206,7 @@ public final class FluidPipeRule<L> {
 		return centre.level();
 	}
 
-	/** Whether liquid came in through {@code face} lately; an input is never picked as an output. */
+	/** Whether fluid came in through {@code face} lately; an input is never picked as an output. */
 	public boolean isInput(MjSide face) {
 		return input[face.ordinal()];
 	}
@@ -229,7 +229,7 @@ public final class FluidPipeRule<L> {
 		private final int[] history = new int[LEVEL_TICKS];
 		private int ready;
 		private int amount;
-		private L liquid;
+		private F fluid;
 		private int historySum;
 		private int average;
 		private int emptyTicks;
@@ -262,16 +262,16 @@ public final class FluidPipeRule<L> {
 			refusals = 0;
 		}
 
-		/** Takes liquid in: none of another liquid while holding some, at most the room left. */
-		private int offer(int units, L incoming, boolean doFill, long worldTime) {
-			if (amount > 0 && liquid != null && !liquid.equals(incoming)) {
+		/** Takes fluid in: none of another fluid while holding some, at most the room left. */
+		private int offer(int units, F incoming, boolean doFill, long worldTime) {
+			if (amount > 0 && fluid != null && !fluid.equals(incoming)) {
 				return 0;
 			}
 			int taken = Math.max(0, Math.min(units, SECTION_UNITS + flow - amount));
 			if (doFill) {
-				if (!incoming.equals(liquid)) {
+				if (!incoming.equals(fluid)) {
 					clear();
-					liquid = incoming;
+					fluid = incoming;
 				}
 				amount += taken;
 				arriving[lastSlot(worldTime)] += taken;
@@ -286,7 +286,7 @@ public final class FluidPipeRule<L> {
 			leaving[lastSlot(worldTime)] += sent;
 		}
 
-		private void settle(long worldTime, Outlet<L> outlet) {
+		private void settle(long worldTime, Outlet<F> outlet) {
 			bounced = false;
 			int now = slot(worldTime);
 			ready += arriving[now];
@@ -309,20 +309,20 @@ public final class FluidPipeRule<L> {
 		}
 
 		/** A face: an input feeds the centre; an output hands out, or sends back to the centre. */
-		private int pass(int due, long worldTime, Outlet<L> outlet) {
+		private int pass(int due, long worldTime, Outlet<F> outlet) {
 			if (input[index]) {
-				return centre.offer(due, liquid, true, worldTime);
+				return centre.offer(due, fluid, true, worldTime);
 			}
 			if (!output[index]) {
 				return 0;
 			}
-			int moved = Math.max(0, Math.min(due, outlet.accept(SIDES[index], due, liquid)));
+			int moved = Math.max(0, Math.min(due, outlet.accept(SIDES[index], due, fluid)));
 			if (moved == 0) {
 				refusals++;
 				if (refusals > BOUNCE_REFUSALS) {
 					bounced = true;
 				}
-				return centre.offer(due, liquid, true, worldTime);
+				return centre.offer(due, fluid, true, worldTime);
 			}
 			refusals = 0;
 			return moved;
@@ -362,7 +362,7 @@ public final class FluidPipeRule<L> {
 			for (int i : order) {
 				int offered = Math.min(each, left);
 				if (output[i] && !full[i]) {
-					moved += faces[i].offer(offered, liquid, true, worldTime);
+					moved += faces[i].offer(offered, fluid, true, worldTime);
 					left -= offered;
 					if (moved != offered) {
 						full[i] = true;
