@@ -1,0 +1,297 @@
+package com.goodoldtimes.buildcraft;
+
+import java.util.Map;
+import java.util.function.Function;
+
+import org.jspecify.annotations.Nullable;
+
+import com.goodoldtimes.buildcraft.transport.PipeConnections;
+import com.goodoldtimes.buildcraft.transport.PipeKind;
+import com.goodoldtimes.buildcraft.transport.PipeMaterial;
+
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * A pipe of one {@link PipeKind}. Its {@link #CONNECTED} arms are the drawn connections, worked out
+ * from the neighbours on placement and whenever a neighbour changes; its outline and collision are
+ * the core, from 4 to 12 sixteenths on the three axes, plus one arm per connected face. The wooden
+ * and the iron kinds also have {@link #TARGET}, the face the pipe pulls from or sends to, set by the
+ * block entity; none by default.
+ * <p>
+ * Every kind but the structure pipe has a {@link GenericPipeBlockEntity} of its transport; the block
+ * hands it the ticks, the neighbour changes, the clicks and the removal.
+ */
+public class GenericPipeBlock extends BaseEntityBlock {
+	public static final Map<Direction, BooleanProperty> CONNECTED = PipeBlock.PROPERTY_BY_DIRECTION;
+	public static final EnumProperty<Target> TARGET = EnumProperty.create("target", Target.class);
+
+	/** Low edge of the core, in sixteenths. */
+	private static final double CORE_LOW = 4;
+	/** High edge of the core, in sixteenths. */
+	private static final double CORE_HIGH = 12;
+
+	/** The face a wooden pipe pulls from or an iron pipe sends to, or none. */
+	public enum Target implements StringRepresentable {
+		NONE("none", null),
+		DOWN("down", Direction.DOWN),
+		UP("up", Direction.UP),
+		NORTH("north", Direction.NORTH),
+		SOUTH("south", Direction.SOUTH),
+		WEST("west", Direction.WEST),
+		EAST("east", Direction.EAST);
+
+		private final String name;
+		private final @Nullable Direction direction;
+
+		Target(String name, @Nullable Direction direction) {
+			this.name = name;
+			this.direction = direction;
+		}
+
+		@Override
+		public String getSerializedName() {
+			return name;
+		}
+
+		/** The face, or null for {@link #NONE}. */
+		public @Nullable Direction direction() {
+			return direction;
+		}
+
+		/** The value that points to {@code direction}. */
+		public static Target of(Direction direction) {
+			return switch (direction) {
+				case DOWN -> DOWN;
+				case UP -> UP;
+				case NORTH -> NORTH;
+				case SOUTH -> SOUTH;
+				case WEST -> WEST;
+				case EAST -> EAST;
+			};
+		}
+	}
+
+	private final PipeKind kind;
+	private final Function<BlockState, VoxelShape> shapes;
+
+	public GenericPipeBlock(PipeKind kind, Properties properties) {
+		// Set before the parent constructor, which builds the states and so asks whether there is a TARGET.
+		this.kind = kind;
+		super(properties);
+		BlockState initial = stateDefinition.any();
+		for (BooleanProperty property : CONNECTED.values()) {
+			initial = initial.setValue(property, false);
+		}
+		if (hasTarget()) {
+			initial = initial.setValue(TARGET, Target.NONE);
+		}
+		registerDefaultState(initial);
+		this.shapes = getShapeForEachState(GenericPipeBlock::shapeOf);
+	}
+
+	public PipeKind kind() {
+		return kind;
+	}
+
+	/** Whether this pipe has {@link #TARGET}: the wooden and the iron kinds. */
+	public boolean hasTarget() {
+		return hasTarget(kind);
+	}
+
+	/** Whether pipes of {@code kind} have {@link #TARGET}: the wooden and the iron kinds. */
+	public static boolean hasTarget(PipeKind kind) {
+		return kind.material() == PipeMaterial.WOOD || kind.material() == PipeMaterial.IRON;
+	}
+
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context) {
+		return connections(defaultBlockState(), context.getLevel(), context.getClickedPos());
+	}
+
+	/**
+	 * Placed by other means than a player (a command, a structure, a test) the block comes with no
+	 * arms: they are worked out on the next tick, once the chunk has handed the state over.
+	 */
+	@Override
+	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+		super.onPlace(state, level, pos, oldState, movedByPiston);
+		if (!oldState.is(this)) {
+			level.scheduleTick(pos, this, 1);
+		}
+	}
+
+	@Override
+	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		BlockState connected = connections(state, level, pos);
+		if (connected != state) {
+			level.setBlock(pos, connected, Block.UPDATE_ALL);
+		}
+	}
+
+	/** A neighbour changed: the arm on that side follows it. A reader that is not a level keeps the old arm. */
+	@Override
+	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction,
+			BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
+		if (level instanceof Level world) {
+			return state.setValue(CONNECTED.get(direction), drawn(world, pos, kind, direction));
+		}
+		return state;
+	}
+
+	private BlockState connections(BlockState state, Level level, BlockPos pos) {
+		BlockState result = state;
+		for (Direction direction : Direction.values()) {
+			result = result.setValue(CONNECTED.get(direction), drawn(level, pos, kind, direction));
+		}
+		return result;
+	}
+
+	/** The drawn connection: the working one, unless the neighbour refuses a pipe on that face ({@link PipeConnectable}). */
+	private static boolean drawn(Level level, BlockPos pos, PipeKind kind, Direction side) {
+		if (!connects(level, pos, kind, side)) {
+			return false;
+		}
+		BlockState neighbour = level.getBlockState(pos.relative(side));
+		return !(neighbour.getBlock() instanceof PipeConnectable connectable) || connectable.acceptsPipe(neighbour, side.getOpposite());
+	}
+
+	/**
+	 * The working connection of a pipe of {@code kind} at {@code pos} towards {@code side}: the
+	 * neighbour is a pipe that joins this kind ({@link PipeConnections#joins}), or a block that offers,
+	 * on the face that looks at the pipe, what the pipe carries: items, fluids, an MJ receiver, or for
+	 * the structure pipe any block entity.
+	 */
+	public static boolean connects(Level level, BlockPos pos, PipeKind kind, Direction side) {
+		BlockPos neighbourPos = pos.relative(side);
+		if (!level.isLoaded(neighbourPos)) {
+			return false;
+		}
+		if (level.getBlockState(neighbourPos).getBlock() instanceof GenericPipeBlock other) {
+			return PipeConnections.joins(kind, other.kind());
+		}
+		Direction face = side.getOpposite();
+		return switch (kind.transport()) {
+			case ITEMS -> ItemStorage.SIDED.find(level, neighbourPos, face) != null;
+			case FLUIDS -> FluidStorage.SIDED.find(level, neighbourPos, face) != null;
+			case POWER -> BuildCraftEnergy.MJ.find(level, neighbourPos, null) != null;
+			case STRUCTURE -> level.getBlockEntity(neighbourPos) != null;
+		};
+	}
+
+	@Override
+	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return shapes.apply(state);
+	}
+
+	/** The core, plus the core's cross-section out to each connected face. */
+	private static VoxelShape shapeOf(BlockState state) {
+		VoxelShape shape = Block.box(CORE_LOW, CORE_LOW, CORE_LOW, CORE_HIGH, CORE_HIGH, CORE_HIGH);
+		for (Direction direction : Direction.values()) {
+			if (!state.getValue(CONNECTED.get(direction))) {
+				continue;
+			}
+			VoxelShape arm = switch (direction) {
+				case DOWN -> Block.box(CORE_LOW, 0, CORE_LOW, CORE_HIGH, CORE_LOW, CORE_HIGH);
+				case UP -> Block.box(CORE_LOW, CORE_HIGH, CORE_LOW, CORE_HIGH, 16, CORE_HIGH);
+				case NORTH -> Block.box(CORE_LOW, CORE_LOW, 0, CORE_HIGH, CORE_HIGH, CORE_LOW);
+				case SOUTH -> Block.box(CORE_LOW, CORE_LOW, CORE_HIGH, CORE_HIGH, CORE_HIGH, 16);
+				case WEST -> Block.box(0, CORE_LOW, CORE_LOW, CORE_LOW, CORE_HIGH, CORE_HIGH);
+				case EAST -> Block.box(CORE_HIGH, CORE_LOW, CORE_LOW, 16, CORE_HIGH, CORE_HIGH);
+			};
+			shape = Shapes.or(shape, arm);
+		}
+		return shape;
+	}
+
+	/** A neighbour block or the redstone signal changed: the block entity hears it. */
+	@Override
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbourBlock, @Nullable Orientation orientation,
+			boolean movedByPiston) {
+		super.neighborChanged(state, level, pos, neighbourBlock, orientation, movedByPiston);
+		if (level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe) {
+			pipe.neighbourChanged();
+		}
+	}
+
+	/** The wrench goes to the block entity; when it does nothing there, or with any other item, the click goes on without item. */
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+			BlockHitResult hitResult) {
+		if (!stack.is(BuildCraftItems.WRENCH) || !(level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe)) {
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
+		}
+		if (level instanceof ServerLevel && !pipe.wrenched()) {
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+		if (level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe) {
+			return pipe.opened(player);
+		}
+		return InteractionResult.PASS;
+	}
+
+	/** The block entity of the pipe's transport; none for the structure pipe. */
+	@Override
+	public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+		return switch (kind.transport()) {
+			case ITEMS -> new ItemPipeBlockEntity(pos, state);
+			case FLUIDS -> new FluidPipeBlockEntity(pos, state);
+			case POWER -> new PowerPipeBlockEntity(pos, state);
+			case STRUCTURE -> null;
+		};
+	}
+
+	@Override
+	public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+		if (type != BuildCraftTransport.blockEntityType(kind.transport())) {
+			return null;
+		}
+		if (level.isClientSide()) {
+			return (tickLevel, tickPos, tickState, pipe) -> ((GenericPipeBlockEntity) pipe).clientTick();
+		}
+		return (tickLevel, tickPos, tickState, pipe) -> ((GenericPipeBlockEntity) pipe).serverTick();
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(CONNECTED.values().toArray(BooleanProperty[]::new));
+		if (hasTarget()) {
+			builder.add(TARGET);
+		}
+	}
+}

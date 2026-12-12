@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "minecraft:glass",
+    "M": "minecraft:stone"
+  },
+  "pattern": [
+    "MGM"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:stone_transport_pipe"
+  }
+}

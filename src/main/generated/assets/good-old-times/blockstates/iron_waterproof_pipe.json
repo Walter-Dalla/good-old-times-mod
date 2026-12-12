@@ -1,0 +1,127 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_centre"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm",
+        "x": 90
+      },
+      "when": {
+        "down": "true",
+        "target": "down"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm_closed",
+        "x": 90
+      },
+      "when": {
+        "down": "true",
+        "target": "!down"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm",
+        "x": 270
+      },
+      "when": {
+        "target": "up",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm_closed",
+        "x": 270
+      },
+      "when": {
+        "target": "!up",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm"
+      },
+      "when": {
+        "north": "true",
+        "target": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm_closed"
+      },
+      "when": {
+        "north": "true",
+        "target": "!north"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm",
+        "y": 180
+      },
+      "when": {
+        "south": "true",
+        "target": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm_closed",
+        "y": 180
+      },
+      "when": {
+        "south": "true",
+        "target": "!south"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm",
+        "y": 270
+      },
+      "when": {
+        "target": "west",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm_closed",
+        "y": 270
+      },
+      "when": {
+        "target": "!west",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm",
+        "y": 90
+      },
+      "when": {
+        "east": "true",
+        "target": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/iron_waterproof_pipe_arm_closed",
+        "y": 90
+      },
+      "when": {
+        "east": "true",
+        "target": "!east"
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "P": "good-old-times:stone_transport_pipe",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "R",
+    "P"
+  ],
+  "result": {
+    "id": "good-old-times:stone_conductive_pipe"
+  }
+}

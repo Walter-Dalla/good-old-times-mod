@@ -48,7 +48,7 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 /**
  * Data of BuildCraft: the recipes of the gears, the wrench and the engines, the engines' loot, the
  * models of the items, the engines and the oil block, the oil's fluid tag, and the oil in the
- * world generation.
+ * world generation. The pipes' data is in {@link BuildCraftTransportData}, added from here.
  */
 final class BuildCraftData {
 	static final ResourceKey<Feature> OIL_DEPOSIT = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("oil_deposit"));
@@ -91,6 +91,7 @@ final class BuildCraftData {
 		pack.addProvider(Models::new);
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
+		BuildCraftTransportData.addProviders(pack);
 	}
 
 	/** Each engine drops itself, mined with or without a tool. */

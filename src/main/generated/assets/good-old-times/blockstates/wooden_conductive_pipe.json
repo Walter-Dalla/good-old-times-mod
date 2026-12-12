@@ -1,0 +1,127 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_centre"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm",
+        "x": 90
+      },
+      "when": {
+        "down": "true",
+        "target": "!down"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm_source",
+        "x": 90
+      },
+      "when": {
+        "down": "true",
+        "target": "down"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm",
+        "x": 270
+      },
+      "when": {
+        "target": "!up",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm_source",
+        "x": 270
+      },
+      "when": {
+        "target": "up",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm"
+      },
+      "when": {
+        "north": "true",
+        "target": "!north"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm_source"
+      },
+      "when": {
+        "north": "true",
+        "target": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm",
+        "y": 180
+      },
+      "when": {
+        "south": "true",
+        "target": "!south"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm_source",
+        "y": 180
+      },
+      "when": {
+        "south": "true",
+        "target": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm",
+        "y": 270
+      },
+      "when": {
+        "target": "!west",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm_source",
+        "y": 270
+      },
+      "when": {
+        "target": "west",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm",
+        "y": 90
+      },
+      "when": {
+        "east": "true",
+        "target": "!east"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/wooden_conductive_pipe_arm_source",
+        "y": 90
+      },
+      "when": {
+        "east": "true",
+        "target": "east"
+      }
+    }
+  ]
+}
