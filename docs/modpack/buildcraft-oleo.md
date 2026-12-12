@@ -40,3 +40,22 @@ Texturas próprias, desenhadas em `tools/textures/buildcraft.py`: óleo preto e 
 
 - **Lava e óleo.** Na 1.2.5 a lava que encontrava óleo virava pedra, pedregulho ou obsidiana, porque o óleo tinha o material da água. Na 26.4 essa reação está toda no lado da lava (`LiquidBlock` e `LavaFluid`) e só olha a etiqueta `minecraft:water`; nenhum método do óleo a provoca. Pôr o óleo nessa etiqueta faria dele água para o jogo inteiro (apagar fogo, criaturas aquáticas, bolhas). Não reproduzido.
 - **Névoa.** Na 1.2.5, com a cabeça dentro do óleo, a tela mostrava a névoa e a sobreposição da água. Aqui o óleo fica sem névoa (o padrão do jogo). Não reproduzido.
+
+## Geração
+
+Regra em `OilDeposit` (sem classe do Minecraft, testada em `OilDepositTest`), chamada uma vez por chunk com o canto do chunk como origem. A ordem dos passos e dos sorteios é a do original; um sorteio que o original sempre fazia continua sempre feito.
+
+1. **Poça do deserto.** Só se o bioma no canto do chunk é o deserto. Um sorteio decimal; acima de 0,97 (3 % dos chunks), dois inteiros de 0 a 9, mais 2, escolhem uma coluna dentro do chunk. Descendo a coluna, o primeiro bloco que não é ar decide: se é areia acima da altura 65, uma poça de raio 3 ali; qualquer outra coisa, nada.
+2. **Depósito.** Sempre dois sorteios: um de até 0,0015 dá um depósito médio, outro de até 0,00005 dá um grande (o grande vence quando os dois saem). Nenhum dos dois: acabou.
+3. **Esfera.** Centro na altura 20 a 29, nas coordenadas do canto do chunk. Raio: grande 8 a 16, médio 4 a 7. Todo bloco a distância até o raio vira óleo, seja o que for.
+4. **Superfície.** Descendo a coluna do centro até a altura da esfera, o primeiro bloco que não é ar, folhas, tronco nem bloco de grama é a superfície. Ali, uma poça (grande: raio 20 a 39, limitado a 16, o sorteio feito mesmo assim; médio: raio 5 a 9); acima dela, um jorro de óleo de 30 blocos (grande) ou 4 (médio); abaixo, a coluna inteira até a altura da esfera vira óleo.
+5. **Poça.** O centro é forçado. Depois, anel a anel, do raio 1 ao raio da poça, cada bloco do anel tem a chance (raio − anel + 4) ÷ (raio + 4). O sorteio de um bloco é feito sempre, antes de olhar o bloco dois abaixo; o bloco entra se o sorteio passa e o bloco dois abaixo não é ar, ou se é forçado. Ele ainda precisa de óleo logo abaixo ou ao lado do bloco de baixo, a menos que seja forçado. Então o bloco de baixo vira óleo, e o próprio bloco vira óleo se era água ou óleo, ar se era outra coisa (a poça fica um degrau abaixo da superfície). Por fim, todo bloco da área da poça cujo bloco de baixo não é óleo mas tem óleo nos quatro vizinhos de baixo é forçado, para tapar buracos.
+
+Valores conferidos nos testes: esfera de raio 4 com 257 blocos, raio 7 com 1419, raio 8 com 2109; jorros de 4 e 30; poça grande sem nada além de 16 blocos do centro.
+
+### Adaptações
+
+- **Começo das descidas.** O original descia da altura 128; aqui as descidas começam no bloco mais alto da coluna. O mundo de hoje vai muito acima de 128, e partir do topo acha o mesmo primeiro bloco que não é ar.
+- **Jorro.** O original cortava o jorro na altura 128; aqui não há corte, pelo mesmo motivo.
+- **Raio da poça grande.** Limitado a 16 (o original ia de 20 a 39). O passo de geração da 26.4 só escreve no próprio chunk e nos oito vizinhos (`ChunkPyramid`, raio de escrita 1), e a origem é o canto do chunk; decisão do dono.
+- **Mundo.** O original guardava um gerador aleatório próprio para todo o mundo; aqui os sorteios vêm do gerador do passo de geração do chunk, então o mesmo mundo dá o mesmo óleo.
