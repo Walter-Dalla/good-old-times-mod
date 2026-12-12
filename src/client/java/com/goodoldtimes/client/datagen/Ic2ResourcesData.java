@@ -1,18 +1,25 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.Ic2Resources;
+import com.goodoldtimes.ic2.RubberTreeFeature;
 import com.goodoldtimes.ic2.RubberWoodBlock;
 import com.goodoldtimes.ic2.RubberWoodBlock.Resin;
 
+import net.fabricmc.fabric.api.biome.v1.data.BiomeModifier;
+import net.fabricmc.fabric.api.biome.v1.data.BiomeModifiers;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBiomeTags;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
@@ -28,7 +35,10 @@ import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
@@ -36,14 +46,29 @@ import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.util.valueproviders.WeightedListInt;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.placement.BiomeFilter;
+import net.minecraft.world.level.levelgen.placement.CountPlacement;
+import net.minecraft.world.level.levelgen.placement.HeightmapPlacement;
+import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.placement.RarityFilter;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -52,8 +77,9 @@ import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 /**
- * Data of the IndustrialCraft 2 world resources: the rubber tree's tags, loot, models and the two
- * recipes that turn its wood back into the game's jungle wood. Called from {@link Ic2Data#addProviders}.
+ * Data of the IndustrialCraft 2 world resources: the rubber tree's tags, loot, models and
+ * generation, the recipes of its wood, of rubber and of the treetap. Called from
+ * {@link Ic2Data#addProviders}; the worldgen from {@link CoreData}'s static initializer.
  */
 final class Ic2ResourcesData {
 	/** A mined rubber wood that grew with its tree drops a sticky resin on one chance in this many. */
@@ -73,6 +99,93 @@ final class Ic2ResourcesData {
 	 * and {@link CoreData#biomeModifiers}; called only from the static initializer of {@link CoreData}.
 	 */
 	static void worldgen() {
+		CoreData.features(Ic2ResourcesData::features);
+		CoreData.placedFeatures(Ic2ResourcesData::placedFeatures);
+		CoreData.biomeModifiers(Ic2ResourcesData::biomeModifiers);
+	}
+
+	/** The rubber tree, the feature the sapling grows and the world generation places. */
+	private static void features(BootstrapContext<Feature> context) {
+		context.register(Ic2Resources.RUBBER_TREE, new RubberTreeFeature());
+	}
+
+	/**
+	 * One placed feature per biome group: a chunk passes the rarity, then tries the tree a weighted
+	 * number of times, each on a random column of the chunk at the surface (the first air above the
+	 * highest block, as 1.2.5 walked down to it).
+	 */
+	private static void placedFeatures(BootstrapContext<PlacedFeature> context) {
+		Holder<Feature> tree = context.lookup(Registries.FEATURE).getOrThrow(Ic2Resources.RUBBER_TREE);
+		for (TreeGroup group : TreeGroup.values()) {
+			WeightedList.Builder<IntProvider> count = WeightedList.builder();
+			group.weights().forEach((trees, weight) -> count.add(ConstantInt.of(trees), weight));
+			context.register(group.placed(), new PlacedFeature(tree, List.of(
+					RarityFilter.onAverageOnceEvery(group.rarity()),
+					CountPlacement.of(new WeightedListInt(count.build())),
+					InSquarePlacement.spread(),
+					HeightmapPlacement.onHeightmap(Heightmap.Types.WORLD_SURFACE),
+					BiomeFilter.biome())));
+		}
+	}
+
+	/** Each biome tag adds its group's trees among the vegetation; the jungle shares the forest's. */
+	private static void biomeModifiers(BootstrapContext<BiomeModifier> context) {
+		HolderGetter<PlacedFeature> placed = context.lookup(Registries.PLACED_FEATURE);
+		HolderGetter<Biome> biomes = context.lookup(Registries.BIOME);
+		addTrees(context, "add_rubber_tree_taiga", biomes.getOrThrow(BiomeTags.IS_TAIGA), placed.getOrThrow(TreeGroup.TAIGA.placed()));
+		addTrees(context, "add_rubber_tree_forest", biomes.getOrThrow(BiomeTags.IS_FOREST), placed.getOrThrow(TreeGroup.FOREST.placed()));
+		addTrees(context, "add_rubber_tree_jungle", biomes.getOrThrow(BiomeTags.IS_JUNGLE), placed.getOrThrow(TreeGroup.FOREST.placed()));
+		addTrees(context, "add_rubber_tree_swamp", biomes.getOrThrow(ConventionalBiomeTags.IS_SWAMP), placed.getOrThrow(TreeGroup.SWAMP.placed()));
+	}
+
+	private static void addTrees(BootstrapContext<BiomeModifier> context, String id, HolderSet<Biome> biomes, Holder<PlacedFeature> trees) {
+		context.register(ResourceKey.create(BiomeModifiers.REGISTRY_KEY, GoodOldTimes.id(id)),
+				BiomeModifiers.addFeatures(biomes, HolderSet.direct(trees), GenerationStep.Decoration.VEGETAL_DECORATION));
+	}
+
+	/**
+	 * The trees per chunk of 1.2.5, by biome group. 1.2.5 drew a number n of trees (taiga 0 to 2,
+	 * forest or jungle 1 to 5, swamp 5 to 14), tried a cluster on a chance of 2n in 100, and the
+	 * cluster tried n trees. Here a chunk passes on one chance in {@code rarity} and then tries n
+	 * trees, n drawn with weight n (the bigger n, the likelier the cluster) and 0 filling the rest:
+	 * the same chance of each n per chunk as in 1.2.5.
+	 */
+	enum TreeGroup {
+		TAIGA("rubber_tree_taiga", 50, Map.of(1, 1, 2, 2)),
+		FOREST("rubber_tree_forest", 10, Map.of(0, 10, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5)),
+		SWAMP("rubber_tree_swamp", 5, swampWeights());
+
+		private final ResourceKey<PlacedFeature> placed;
+		private final int rarity;
+		private final Map<Integer, Integer> weights;
+
+		TreeGroup(String id, int rarity, Map<Integer, Integer> weights) {
+			this.placed = ResourceKey.create(Registries.PLACED_FEATURE, GoodOldTimes.id(id));
+			this.rarity = rarity;
+			this.weights = new TreeMap<>(weights);
+		}
+
+		ResourceKey<PlacedFeature> placed() {
+			return placed;
+		}
+
+		int rarity() {
+			return rarity;
+		}
+
+		/** Trees tried in a chunk that passed the rarity, and the weight of each count. */
+		Map<Integer, Integer> weights() {
+			return weights;
+		}
+
+		private static Map<Integer, Integer> swampWeights() {
+			Map<Integer, Integer> weights = new TreeMap<>();
+			weights.put(0, 5);
+			for (int trees = 5; trees <= 14; trees++) {
+				weights.put(trees, trees);
+			}
+			return weights;
+		}
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {

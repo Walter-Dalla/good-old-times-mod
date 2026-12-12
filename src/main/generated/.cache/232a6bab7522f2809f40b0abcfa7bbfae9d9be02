@@ -1,6 +1,14 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Core worldgen
+f6e4552559d8633a7a203ee600bd50e44c71c587 data/good-old-times/fabric/biome_modifier/add_rubber_tree_forest.json
+90f9785253729009ccb94b5c62adf73d05cd1830 data/good-old-times/fabric/biome_modifier/add_rubber_tree_jungle.json
+0904c8d490ea5ea6fe104e97920c2e2055baee2e data/good-old-times/fabric/biome_modifier/add_rubber_tree_swamp.json
+a1581c4b8e0505d18ac9a75994b8c9ad64c9c0af data/good-old-times/fabric/biome_modifier/add_rubber_tree_taiga.json
 34353287f925752e5aa3ddd0ab2c825a049fda31 data/good-old-times/fabric/biome_modifier/add_tin_ore.json
 432a420b434b8a9d2fd735ff4bf2a2d81d978b02 data/good-old-times/worldgen/feature/ore_tin.json
 b37cae81f8390eb3c58b399f7d21b8d0b1eb8c35 data/good-old-times/worldgen/feature/ore_tin_large.json
+559f670ce0860d8e7baa667afa6fdb6ed0aa545e data/good-old-times/worldgen/feature/rubber_tree.json
 2cafacdb1efc56ae86add21da1c8f2696e673a6c data/good-old-times/worldgen/placed_feature/ore_tin.json
 aa405fefdfb0647da09f0b44b04721c33e6742c0 data/good-old-times/worldgen/placed_feature/ore_tin_large.json
+8ae22a599a5da6b831c03ceaf06ef769dee85cf7 data/good-old-times/worldgen/placed_feature/rubber_tree_forest.json
+474e953b45b4cff609a824701af30f30b9e5afcb data/good-old-times/worldgen/placed_feature/rubber_tree_swamp.json
+1c73033fb4935fe13c7905750b5b94edc513a77f data/good-old-times/worldgen/placed_feature/rubber_tree_taiga.json

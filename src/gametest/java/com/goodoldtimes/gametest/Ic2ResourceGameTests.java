@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -84,6 +85,41 @@ public class Ic2ResourceGameTests {
 
 		helper.setBlock(BLOCK, Blocks.AIR);
 		check(helper, helper.getBlockState(sheet).isAir(), "the sheet outlived its support: " + helper.getBlockState(sheet));
+		helper.succeed();
+	}
+
+	/**
+	 * Bone meal on a rubber sapling on grass, until it grows: the trunk is 1 to 8 rubber wood that
+	 * grew with the tree (natural or a wet hole), with rubber leaves around it.
+	 */
+	@GameTest
+	public void rubberSaplingGrowsATree(GameTestHelper helper) {
+		helper.setBlock(BLOCK, Blocks.GRASS_BLOCK);
+		BlockPos base = BLOCK.above();
+		helper.setBlock(base, Ic2Resources.RUBBER_SAPLING);
+		ItemStack boneMeal = new ItemStack(Items.BONE_MEAL, 64);
+		for (int i = 0; i < 64 && helper.getBlockState(base).is(Ic2Resources.RUBBER_SAPLING); i++) {
+			BoneMealItem.growCrop(boneMeal, helper.getLevel(), helper.absolutePos(base));
+		}
+		int trunk = 0;
+		while (helper.getBlockState(base.above(trunk)).is(Ic2Resources.RUBBER_WOOD)) {
+			Resin resin = helper.getBlockState(base.above(trunk)).getValue(RubberWoodBlock.RESIN);
+			check(helper, resin == Resin.NATURAL || resin == Resin.WET, "trunk block " + trunk + " is " + resin);
+			trunk++;
+		}
+		check(helper, trunk >= 1 && trunk <= 8, "trunk of " + trunk + " rubber wood; at the base: " + helper.getBlockState(base));
+		int leaves = 0;
+		for (int dy = 0; dy <= trunk + 3; dy++) {
+			for (int dx = -2; dx <= 2; dx++) {
+				for (int dz = -2; dz <= 2; dz++) {
+					if (helper.getBlockState(base.offset(dx, dy, dz)).is(Ic2Resources.RUBBER_LEAVES)) {
+						leaves++;
+					}
+				}
+			}
+		}
+		check(helper, leaves > 0, "no rubber leaves around the trunk");
+		check(helper, helper.getBlockState(base.above(trunk)).is(Ic2Resources.RUBBER_LEAVES), "no leaf spike on the trunk");
 		helper.succeed();
 	}
 

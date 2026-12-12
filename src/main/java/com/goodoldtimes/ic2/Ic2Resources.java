@@ -5,9 +5,13 @@ import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
+import com.mojang.serialization.MapCodec;
+
 import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 
+import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.random.WeightedList;
@@ -29,13 +33,16 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableIn
 
 /**
  * Registration of the IndustrialCraft 2 world resources: the rubber tree (wood, leaves, sapling),
- * the treetap, the sticky resin and its sheet, and rubber.
+ * the treetap, the sticky resin and its sheet, rubber, and the rubber tree's feature type.
  * The ids are the 1.2.5 names; the creative tab lists the items in field order. Called from
  * {@link Ic2#register()}.
  */
 public final class Ic2Resources {
 	/** The rubber tree, {@code good-old-times:rubber_tree} in {@code worldgen/feature}: what the sapling grows. */
 	public static final ResourceKey<Feature> RUBBER_TREE = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("rubber_tree"));
+	/** The feature type of {@link RubberTreeFeature}, {@code good-old-times:rubber_tree}. */
+	public static final MapCodec<RubberTreeFeature> RUBBER_TREE_TYPE = Registry.register(BuiltInRegistries.FEATURE_TYPE,
+			GoodOldTimes.id("rubber_tree"), RubberTreeFeature.CODEC);
 
 	/** Burn time of the rubber sapling in a furnace, in ticks (1.2.5's fuel handler). */
 	public static final int SAPLING_BURN_TICKS = 80;
