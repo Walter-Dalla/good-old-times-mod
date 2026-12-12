@@ -260,7 +260,14 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	 * desert rule).
 	 */
 	private boolean sunVisible(ServerLevel level) {
-		BlockPos over = worldPosition.above();
+		return sunVisible(level, worldPosition.above());
+	}
+
+	/**
+	 * The sun test of the solar panel at {@code over}, the block over the panel (or over whatever
+	 * else looks at the sun, as the solar helmet): see {@link #sunVisible(ServerLevel)}.
+	 */
+	public static boolean sunVisible(ServerLevel level, BlockPos over) {
 		if (!level.isBrightOutside() || !level.dimensionType().hasSkyLight() || !openToTheSky(level, over)) {
 			return false;
 		}

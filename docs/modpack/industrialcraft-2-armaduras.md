@@ -32,9 +32,9 @@ As quatro frações somam 1: um traje completo de razão 1 segura o golpe inteir
 
 **Gasto.** O que a peça segurou vira dano da peça: a parte inteira dos pontos seguros, no mínimo 1 quando segurou alguma coisa. A peça gasta esse dano × EU por dano, mesmo além do limite de transferência; se a carga não bastar, gasta o que tiver.
 
-**Pontos de armadura mostrados.** round(20 × fração × razão): 3, 8, 6 e 3 num traje nano.
+**Pontos de armadura mostrados.** round(20 × fração × razão): 3, 8, 6 e 3 num traje nano. Eles são o atributo de armadura da peça (a barra de armadura os mostra), mas o passo de armadura do jogo não os conta: o gancho tira da armadura usada na conta do jogo os pontos mostrados pelas peças do IC2, para que o mesmo golpe não seja reduzido duas vezes. Um traje nano vazio, com 20 pontos na barra, deixa passar o golpe inteiro.
 
-**Combinação das peças.** A 1.2.5 juntava as peças no passo de armadura do Forge, que não está em `R`. O que vale aqui: cada peça segura min(golpe × parte, limite); se as partes de um traje somarem mais que 1 (o traje quântico soma 1,04), cada parte é dividida pela soma, para que o traje não segure mais que o golpe. O resto do golpe segue para o passo de armadura do jogo. Quais fontes de dano passam direto pela armadura elétrica é registrado aqui quando o gancho de dano for feito.
+**Combinação das peças.** A 1.2.5 juntava as peças no passo de armadura do Forge, que não está em `R`. O que vale aqui: cada peça segura min(golpe × parte, limite); se as partes de um traje somarem mais que 1 (o traje quântico soma 1,04), cada parte é dividida pela soma, para que o traje não segure mais que o golpe. O resto do golpe segue para o passo de armadura do jogo. **Gancho de dano.** O passo das peças do IC2 roda dentro do passo de armadura do jogo, antes da conta do jogo (`Ic2ArmorDamage`, chamado pelo mixin `LivingEntityDamageMixin`), para qualquer criatura que vista as peças. A chamada do Forge que decidia quais fontes pulavam a armadura não está em `R`; vale a regra do jogo: as fontes da etiqueta `#minecraft:bypasses_armor` (dano genérico, queda, fogo, afogamento, fome, magia, vazio e as demais) passam direto pela armadura elétrica. A exceção são as botas de borracha, que agem justamente na queda (as fontes da etiqueta `#minecraft:is_fall`). Nenhuma peça do IC2 é gasta pelo passo do jogo (o desgaste do jogo fica desligado nelas).
 
 ## Traje nano
 
@@ -100,9 +100,9 @@ Dois peitorais sem proteção (`R/ic2/common/ItemArmorJetpack.java`, `ItemArmorJ
 
 ## Capacete solar e botas
 
-- **Capacete solar** (`ItemArmorSolarHelmet.java`): capacete sem proteção e sem durabilidade. A cada tick, se o peitoral é um item elétrico e o sol está visível no bloco acima da cabeça (a mesma regra do painel solar: dia, sem chuva, céu aberto), soma 1 EU ao peitoral, ignorando o limite de transferência.
-- **Botas estáticas** (`ItemArmorStaticBoots.java`): botas sem proteção, armadura de metal. Com um item elétrico no peitoral, lembram o bloco x e z do jogador (montado ou na água, o lugar lembrado acompanha o jogador). A cada tick, se a distância em linha reta do lugar lembrado (coordenadas de bloco) é 5 ou mais, somam min(3, distância inteira ÷ 5) EU ao peitoral, ignorando o limite, e lembram o lugar novo.
-- **Botas de borracha** (`ItemArmorRubBoots.java`): 64 de durabilidade, nenhuma proteção fora a queda. Num dano de queda menor que 8 seguram tudo; de 8 ou mais, 0,875 dele, sem limite. Cada dano de queda gasta (dano segurado + 1) ÷ 2 de durabilidade (divisão inteira; o dano segurado conta como na armadura elétrica, parte inteira e no mínimo 1).
+- **Capacete solar** (`ItemArmorSolarHelmet.java`): capacete sem proteção e sem durabilidade. A cada tick, se o peitoral é um item elétrico e o sol está visível no bloco acima da cabeça (a mesma regra do painel solar: dia, sem chuva, céu aberto), soma 1 EU ao peitoral, ignorando o limite de transferência. O bloco testado é o de cima do bloco dos olhos do jogador (a 1.2.5 guardava a altura do jogador nos olhos), coordenadas truncadas para zero, com o mesmo teste do painel (`GeneratorBlockEntity.sunVisible`).
+- **Botas estáticas** (`ItemArmorStaticBoots.java`): botas sem proteção, armadura de metal. Com um item elétrico no peitoral, lembram o bloco x e z do jogador (montado ou na água, o lugar lembrado acompanha o jogador). A cada tick, se a distância em linha reta do lugar lembrado (coordenadas de bloco) é 5 ou mais, somam min(3, distância inteira ÷ 5) EU ao peitoral, ignorando o limite, e lembram o lugar novo. O lugar fica no componente `good-old-times:static_boots_origin` das botas; x e z são as coordenadas do jogador truncadas para zero, como na 1.2.5.
+- **Botas de borracha** (`ItemArmorRubBoots.java`): 64 de durabilidade, nenhuma proteção fora a queda, sem encantamento nem conserto. Num dano de queda menor que 8 seguram tudo; de 8 ou mais, 0,875 dele, sem limite. Cada dano de queda gasta (dano segurado + 1) ÷ 2 de durabilidade (divisão inteira; o dano segurado conta como na armadura elétrica, parte inteira e no mínimo 1).
 
 ## Bronze e colete composto
 
@@ -118,9 +118,34 @@ Dois peitorais sem proteção (`R/ic2/common/ItemArmorJetpack.java`, `ItemArmorJ
 
 São armaduras comuns (o passo de armadura do jogo) e armadura de metal. O bronze é, em números, a armadura de ferro.
 
+A 1.2.5 não tinha bigorna; aqui o bronze se conserta com `#c:ingots/bronze` e o colete composto com liga avançada. Nenhuma peça deste documento faz som ao ser vestida (os sons do mod vêm depois). A aparência vestida é um arquivo `assets/good-old-times/equipment/<aparência>.json` escrito pelo datagen (`Ic2ArmorData`), com as camadas em `textures/entity/equipment/humanoid/` e, para quem tem calças, `humanoid_leggings/`.
+
 ## Receitas
 
 As receitas vêm de `R/mod_IC2.java` (bronze 1688-1691, colete composto 1375-1378, placa de irídio 1357, traje nano 1380-1383, traje quântico 1384-1431, botas de borracha 1433, lappack 1434, capacete solar 1436-1439, botas estáticas 1441-1442, jetpack 1766, jetpack elétrico 1781, batpack 1855-1856, lata de combustível 1864). Cada uma é escrita abaixo quando o item for feito.
+
+Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: etiqueta `c:` quando existe uma com exatamente o item da 1.2.5, o próprio item nos demais casos; um bloco da 1.2.5 valia com qualquer metadado (a lã de qualquer cor). As receitas de resultado elétrico (traje nano, batpack, lappack) são do tipo `good-old-times:electric_shaped`: o resultado nasce com a soma das cargas dos ingredientes elétricos (o cristal de energia, as baterias RE, o batpack), como na 1.95b; as duas formas do batpack da 1.95b (bateria carregada ou vazia) são uma receita só, porque a bateria RE é um id só, com qualquer carga. A forma da placa de irídio com o diamante industrial não é escrita: o item não existe. Cada receita fica em `good-old-times:<arquivo>`; o teste `Ic2ArmorDataTest` confere esta tabela. Em linhas separadas por `/`, as fileiras da grade.
+
+| Arquivo | Grade | Legenda | Resultado |
+|---|---|---|---|
+| `iridium_plate` | `IAI/ADA/IAI` | I `iridium_ore`, A `advanced_alloy`, D `#c:gems/diamond` | 1 `iridium_plate` |
+| `bronze_helmet` | `BBB/B B` | B `#c:ingots/bronze` | 1 `bronze_helmet` |
+| `bronze_chestplate` | `B B/BBB/BBB` | idem | 1 `bronze_chestplate` |
+| `bronze_leggings` | `BBB/B B/B B` | idem | 1 `bronze_leggings` |
+| `bronze_boots` | `B B/B B` | idem | 1 `bronze_boots` |
+| `composite_vest` | `A A/ALA/AIA` | A `advanced_alloy`, I `minecraft:iron_chestplate`, L `minecraft:leather_chestplate` | 1 `composite_vest` |
+| `composite_vest_alt` | `A A/AIA/ALA` | idem | 1 `composite_vest` |
+| `rubber_boots` | `R R/R R/RWR` | R `rubber`, W `#minecraft:wool` | 1 `rubber_boots` |
+| `nano_helmet` | `CcC/CGC` | C `carbon_plate`, c `energy_crystal`, G `#c:glass_blocks/colorless` | 1 `nano_helmet` |
+| `nano_chestplate` | `C C/CcC/CCC` | C `carbon_plate`, c `energy_crystal` | 1 `nano_chestplate` |
+| `nano_leggings` | `CcC/C C/C C` | idem | 1 `nano_leggings` |
+| `nano_boots` | `C C/CcC` | idem | 1 `nano_boots` |
+| `batpack` | `BCB/BTB/B B` | B `re_battery`, C `electronic_circuit`, T `#c:ingots/tin` | 1 `batpack` |
+| `lappack` | `LAL/LBL/L L` | L `#c:storage_blocks/lapis`, A `advanced_circuit`, B `batpack` | 1 `lappack` |
+| `solar_helmet` | `III/ISI/CCC` | I `#c:ingots/iron`, S `ic2_solar_panel`, C `copper_cable` | 1 `solar_helmet` |
+| `solar_helmet_alt` | ` H / S /CCC` | H `minecraft:iron_helmet`, S `ic2_solar_panel`, C `copper_cable` | 1 `solar_helmet` |
+| `static_boots` | `I I/ISI/CCC` | I `#c:ingots/iron`, S `#minecraft:wool`, C `copper_cable` | 1 `static_boots` |
+| `static_boots_alt` | ` H / S /CCC` | H `minecraft:iron_boots`, S `#minecraft:wool`, C `copper_cable` | 1 `static_boots` |
 
 ## Adiado
 
