@@ -25,7 +25,9 @@ import net.minecraft.world.entity.player.Inventory;
  * <li>induction furnace: the charge gauge of {@link ElectricMachineScreen} (energy ÷ storage), its
  * arrow (progress ÷ one operation) and the heat as a percentage of the maximum, on the left.</li>
  * <li>canning machine: a charge gauge above the lower slot (energy ÷ 600, the work of 12 points of
- * food value, as in 1.2.5) and a bar that fills with the progress of the food in the slot.</li>
+ * food value, as in 1.2.5) and a bar that fills with the progress of the food in the slot, or of
+ * the whole filling in fuel mode (the machine's ticks value). As in 1.2.5 there is no gauge of the
+ * fuel gathered.</li>
  * <li>electrolyzer: the arrow of {@link ElectricMachineScreen} between its slots, filled with the
  * EU held inside ÷ the EU of one cell.</li>
  * <li>mass fabricator: the progress as a percentage of the EU of one UU-matter (at most 100), and

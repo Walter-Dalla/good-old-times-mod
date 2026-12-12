@@ -32,7 +32,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The canning machine, over {@link CannerRule}. The can slot sets the mode ({@link #mode}): with tin
  * cans one food and as many cans as its food value become as many filled tin cans; with an empty
- * fuel can the fuel items of the food slot are gathered and the can leaves with them. Four slots: 0 the food or fuel, 1 the lower slot (energy items), 2 the
+ * fuel can or a fuel jetpack the fuel items of the food slot are gathered and the can (or the
+ * jetpack) leaves with them. Four slots: 0 the food or fuel, 1 the lower slot (energy items), 2 the
  * output, 3 the cans. A sink of the EU network on every face. Hoppers reach the food through the
  * top, the cans through the bottom, the lower slot through the side on the left of the front (seen
  * from the front) and the output through the other three sides. Saves {@code energy},
@@ -89,12 +90,12 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		return food == null ? 0 : CannerRule.foodValue(food.nutrition());
 	}
 
-	/** The mode the item in the can slot sets: tin cans, an empty fuel can, or none. */
+	/** The mode the item in the can slot sets: tin cans, an empty fuel can or a fuel jetpack, or none. */
 	public static CannerRule.Mode mode(ItemStack can) {
 		if (can.is(Ic2Materials.TIN_CAN)) {
 			return CannerRule.Mode.FOOD;
 		}
-		if (can.is(Ic2Armor.FUEL_CAN)) {
+		if (can.is(Ic2Armor.FUEL_CAN) || can.getItem() instanceof JetpackItem pack && !pack.electric()) {
 			return CannerRule.Mode.FUEL;
 		}
 		return CannerRule.Mode.NONE;
@@ -218,11 +219,20 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 			return value;
 		}
 
-		/** An empty fuel can leaves the stack as a filled can of {@code gathered}. */
+		/**
+		 * An empty fuel can leaves the stack as a filled can of {@code gathered}; a jetpack leaves as
+		 * a new one, its fuel plus {@code gathered} (at most the capacity), nothing else kept.
+		 */
 		@Override
 		public void fill(int gathered) {
-			items.get(CAN_SLOT).shrink(1);
-			items.set(OUTPUT_SLOT, FilledFuelCanItem.filled(Ic2Armor.FILLED_FUEL_CAN, gathered));
+			ItemStack can = items.get(CAN_SLOT);
+			if (can.is(Ic2Armor.FUEL_CAN)) {
+				can.shrink(1);
+				items.set(OUTPUT_SLOT, FilledFuelCanItem.filled(Ic2Armor.FILLED_FUEL_CAN, gathered));
+			} else {
+				items.set(OUTPUT_SLOT, JetpackItem.withFuel(can.getItem(), JetpackItem.fuel(can) + gathered));
+				items.set(CAN_SLOT, ItemStack.EMPTY);
+			}
 			setChanged();
 		}
 	}
@@ -297,7 +307,7 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 	/**
 	 * A food (value above 0) or a fuel item in the food slot; in the lower slot redstone dust, a
 	 * single-use battery or a providing electric item of tier {@link #ITEM_TIER}; tin cans, empty
-	 * fuel cans in the can slot.
+	 * fuel cans or a fuel jetpack in the can slot (not the electric jetpack).
 	 */
 	public static boolean acceptsInSlot(int slot, ItemStack stack) {
 		return switch (slot) {
