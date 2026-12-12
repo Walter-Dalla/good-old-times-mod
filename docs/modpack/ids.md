@@ -280,6 +280,8 @@ Componente de dados da área: `good-old-times:charge` (a carga de um item elétr
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
 
+Payload da área: `good-old-times:keys` (as teclas do IC2, do cliente para o servidor, um byte; `Ic2Keys.KeysPayload`, pacote `ic2`, execução ic2-electric-items).
+
 ### BuildCraft
 
 | Id | Tipo | Pacote | Execução |
