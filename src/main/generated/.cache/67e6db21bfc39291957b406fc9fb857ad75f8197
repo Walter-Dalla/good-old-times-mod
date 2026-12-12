@@ -1,0 +1,21 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IC2 tool models
+2636e4fdcf40f5216a3450f4d9cebfee3e4da1d6 assets/good-old-times/items/bronze_axe.json
+1056ebac0873b31aa919a2ca3e6ef6eb11929208 assets/good-old-times/items/bronze_hoe.json
+a2600e57a04d5fe19ccec4c8fa4a0367357fe146 assets/good-old-times/items/bronze_pickaxe.json
+56cef8277ba2bc61133050cc991ffc57f23376c7 assets/good-old-times/items/bronze_shovel.json
+331064ea04aa131729b7c5ff29566e0e6659f007 assets/good-old-times/items/bronze_sword.json
+e825374cc92da25205d037fb8a5c4bcd9808fc7f assets/good-old-times/items/chainsaw.json
+21b06c40cc981f0910d50a97452616c8f5ec0fa6 assets/good-old-times/items/diamond_drill.json
+aa16fc8e98894835f5a496a6022e33e444f1057a assets/good-old-times/items/electric_hoe.json
+204da7f48c69691d759279dd73aae87ed6fab36e assets/good-old-times/items/electric_treetap.json
+9c90c3a88786b5fd95ac94790e2df025affcf9a7 assets/good-old-times/items/mining_drill.json
+b50a3edbce516d71bf90dabeb5a5bdf0f2a78726 assets/good-old-times/models/item/bronze_axe.json
+8bdef11d4fc08e77b6780e3e1a060e4f97f62532 assets/good-old-times/models/item/bronze_hoe.json
+a1973825aacac5ba7773c37492c85a0d05a3170a assets/good-old-times/models/item/bronze_pickaxe.json
+88bf6ce719de9cdf8b1def96e5d02e086552fe93 assets/good-old-times/models/item/bronze_shovel.json
+cca2a8f870403f1357788e6953c8f1a37403304f assets/good-old-times/models/item/bronze_sword.json
+b9934b2770c321348de0673cb19965ac70f37a88 assets/good-old-times/models/item/chainsaw.json
+66c72f70296290873001c21d5f24f35cf09f70ed assets/good-old-times/models/item/diamond_drill.json
+9c98c560c36c2ff91668d0e48131450355a26e51 assets/good-old-times/models/item/electric_hoe.json
+b36e3f02833fd193ee7698d1922657067fe80c31 assets/good-old-times/models/item/electric_treetap.json
+6578aefe0429667277c524fadde3de9a91e1f4f0 assets/good-old-times/models/item/mining_drill.json

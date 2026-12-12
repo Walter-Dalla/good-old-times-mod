@@ -25,32 +25,32 @@ Regras comuns (todas as ferramentas desta seção):
 
 | Id | Carga / limite / nível | EU por operação | Velocidade | Tipo e nível | Dano |
 |---|---|---|---|---|---|
-| `mining_drill` | 10000 / 100 / 1 | 50 por bloco | 8 | picareta, ferro | 2 |
-| `diamond_drill` | 10000 / 100 / 1 | 80 por bloco | 16 | picareta, diamante | 3 |
-| `chainsaw` | 10000 / 100 / 1 | 50 por bloco; 2 × 50 por golpe e por tosa | 12 | machado, ferro | 10 com carga, 1 sem |
-| `electric_hoe` | 10000 / 100 / 1 | 50 por bloco e por uso | 16 | — | 2 |
-| `electric_treetap` | 10000 / 100 / 1 | 50 por uso | 1 (nenhum bloco na lista) | — | 2 |
 
 ### Furadeira e furadeira de diamante
 
 - **Blocos rápidos:** todo bloco de material pedra ou metal, mais: pedregulho, laje de pedra (simples e dupla), pedra, arenito, pedregulho com musgo, minério e bloco de ferro, minério de carvão, minério e bloco de ouro, minério e bloco de diamante, gelo, netherrack, minério e bloco de lápis-lazúli, minério de redstone (aceso ou não), tijolos, pedra luminosa, bloco de grama, terra, micélio, areia, cascalho, neve (camada e bloco), argila e terra arada.
 - A de diamante tem a mesma lista e também a obsidiana.
 - Onde a lista coincide com as etiquetas `minecraft:mineable/pickaxe` e `minecraft:mineable/shovel` do jogo, a parte que implementa usa as etiquetas e anota aqui o que muda.
+- **Como ficou.** "Material pedra ou metal" é a etiqueta `minecraft:mineable/pickaxe`, que já tem quase toda a lista (pedras, minérios, blocos de metal, tijolos, gelo, netherrack, obsidiana) e também os blocos de pedra e metal que o 1.2.5 não tinha. A parte de terra da lista não usa `minecraft:mineable/shovel`, que traz muito mais (areia de almas, pó de concreto, lama): são só terra, bloco de grama, micélio, areia, cascalho, neve (camada e bloco), argila e terra arada, mais a pedra luminosa, que não tem etiqueta de ferramenta. A obsidiana já está em `mineable/pickaxe`, então as duas furadeiras a cavam rápido, como no 1.2.5 (o material dela era pedra); o que muda na de diamante é o nível, que a deixa cair.
+- **O que cai não depende da carga.** A furadeira é picareta de ferro (a de diamante, de diamante) para decidir se o bloco cai, com ou sem carga: vazia, ela cava devagar mas a pedra e os minérios do seu nível ainda caem. Os blocos da lista que não são de picareta (terra, areia, neve) caem como cairiam com a mão.
 
 ### Motosserra
 
 - **Blocos rápidos:** todo bloco de material madeira, mais: tábuas, estante, tronco, baú, folhas, teia, a plantação do IC2 e as folhas de seringueira.
 - **Golpe.** Se a carga paga duas operações seguidas (100 EU), o alvo leva 10 de dano; senão, 1. O original dava o dano de 1 do item e somava o golpe próprio; o resultado percebido é 10 ou 1.
 - **Tosa.** Clique direito num animal tosquiável (ovelha, vaca-cogumelo): gasta duas operações e, se o animal puder ser tosado, cai o que a tosa dá. O original gastava os 100 EU antes de perguntar se o animal podia ser tosado: uma ovelha já tosada também custa 100 EU. Num bloco que a tesoura corta, quebrado (folhas e os outros que a tesoura do jogo corta), se o bloco pode ser tosado e a carga paga duas operações, ele cai como se fosse cortado por tesoura.
+- **Como ficou.** "Material madeira" é a etiqueta `minecraft:mineable/axe` (tábuas, estante, tronco, baú e os outros blocos de madeira); as folhas são `minecraft:leaves`, que inclui as de seringueira; a plantação do IC2 ainda não existe. A motosserra é machado de ferro para decidir o que cai, com ou sem carga. O golpe é 1 multiplicado pela força do ataque (a recarga do jogo) e, pago, 10 na mesma proporção: com a barra cheia, 10. Os blocos que caem inteiros são as folhas, a teia, a trepadeira, a grama baixa, a samambaia e o arbusto seco; o bloco cortado custa as duas operações da tosa e mais a operação do bloco, e ainda deixa o que deixaria (a muda das folhas, por exemplo), como no 1.2.5. A ovelha tosada faz o som próprio dela no jogo; a motosserra não toca nenhum.
 
 ### Enxada elétrica
 
 - **Blocos rápidos:** terra, bloco de grama e micélio.
 - **Arar.** Clique direito num bloco que o jogador pode mudar: gasta 50 EU **antes** de olhar o bloco (o original gastava mesmo quando o bloco não virava terra arada); sem os 50 EU, nada acontece. Terra vira terra arada; bloco de grama também, se o clique não foi na face de baixo e não há nada em cima.
+- A enxada elétrica não tem tipo de ferramenta: nada de que se precise ferramenta cai por ela. Arar não faz som.
 
 ### Torneira elétrica
 
 - Clique direito em tronco de seringueira: gasta 50 EU e faz exatamente o que a torneira comum faz no mesmo lugar (`industrialcraft-2-recursos.md` § Torneira). Em outro bloco, ou sem os 50 EU, nada acontece.
+- Quebrar um bloco com ela não gasta nada: no 1.95b só a furadeira, a motosserra e a enxada pagavam o bloco quebrado. Ela não tem tipo de ferramenta, então cava como a mão.
 
 ## Sabre nano
 
@@ -219,13 +219,27 @@ Um bloco vale o valor da primeira etiqueta que tiver; sem nenhuma, 0. Valioso = 
 
 Grade 3 × 3; linhas de cima para baixo. A bateria RE é um id só, então cada par de receitas do original (bateria vazia e carregada) vira uma receita.
 
+As receitas já escritas ficam em `good-old-times:<arquivo>`, na tabela abaixo, que o teste `Ic2ToolsDataTest` confere. Em linhas separadas por `/`, as fileiras da grade; a grade é cortada ao retângulo ocupado, como o jogo a lê (a pá, ` B / S / S ` no original, é `B/S/S`). Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada. As receitas de resultado elétrico são do tipo `good-old-times:electric_shaped` (`industrialcraft-2-itens.md`, "Carga levada pela receita"): o item nasce com a soma das cargas dos ingredientes elétricos. As outras são receitas moldadas comuns.
+
+| Arquivo | Grade | Legenda | Resultado |
+|---|---|---|---|
+| `mining_drill` | ` I /ICI/IBI` | I `#c:ingots/refined_iron`, C `electronic_circuit`, B `re_battery` | 1 `mining_drill` |
+| `diamond_drill` | ` D /DdD` | D `#c:gems/diamond`, d `mining_drill` | 1 `diamond_drill` |
+| `chainsaw` | ` II/ICI/BI ` | I `#c:ingots/refined_iron`, C `electronic_circuit`, B `re_battery` | 1 `chainsaw` |
+| `electric_hoe` | `II / C / B ` | idem | 1 `electric_hoe` |
+| `electric_treetap` | `  W/ C /B  ` | W `treetap`, C `electronic_circuit`, B `re_battery` | 1 `electric_treetap` |
+| `bronze_pickaxe` | `BBB/ S / S ` | B `#c:ingots/bronze`, S `minecraft:stick` | 1 `bronze_pickaxe` |
+| `bronze_axe` | `BB/SB/S ` | idem | 1 `bronze_axe` |
+| `bronze_shovel` | `B/S/S` | idem | 1 `bronze_shovel` |
+| `bronze_sword` | `B/B/S` | idem | 1 `bronze_sword` |
+| `bronze_hoe` | `BB/S /S ` | idem | 1 `bronze_hoe` |
+
+Uma bateria RE como ingrediente vale com qualquer carga. A furadeira de diamante nasce com a carga da furadeira usada, como no 1.95b, que a somava como a de qualquer ingrediente elétrico.
+
+As formas das receitas que ainda não têm arquivo:
+
 | Resultado | Forma |
 |---|---|
-| `mining_drill` | ferro refinado em cima no meio; ferro refinado, circuito eletrônico, ferro refinado; ferro refinado, bateria RE, ferro refinado |
-| `diamond_drill` | diamante em cima no meio; diamante, furadeira, diamante (duas linhas) |
-| `chainsaw` | ferro refinado nos dois cantos de cima à direita; ferro refinado, circuito, ferro refinado; bateria RE, ferro refinado, vazio |
-| `electric_hoe` | dois ferros refinados em cima à esquerda; circuito no meio; bateria RE embaixo no meio |
-| `electric_treetap` | torneira no canto de cima à direita; circuito no centro; bateria RE no canto de baixo à esquerda |
 | `electric_wrench` | chave inglesa no canto de cima à direita; circuito no centro; bateria RE no canto de baixo à esquerda |
 | `od_scanner` | pó de pedra luminosa em cima no meio; circuito, bateria RE, circuito; três cabos de cobre isolados |
 | `ov_scanner` | pó de pedra luminosa em cima no meio; pó, circuito avançado, pó; cabo de cobre isolado, scanner de densidade, cabo |
@@ -234,11 +248,6 @@ Grade 3 × 3; linhas de cima para baixo. A bateria RE é um id só, então cada 
 | `nano_saber` | pó de pedra luminosa e liga avançada nas duas primeiras linhas (à esquerda); placa de carbono, cristal de energia, placa de carbono |
 | `ic2_wrench` | bronze, vazio, bronze; três bronzes; bronze embaixo no meio |
 | `cutter` | ferro refinado, vazio, ferro refinado; ferro refinado no centro; lingote de ferro, vazio, lingote de ferro |
-| `bronze_pickaxe` | três bronzes; graveto no meio; graveto no meio |
-| `bronze_axe` | dois bronzes; graveto, bronze; graveto |
-| `bronze_shovel` | bronze; graveto; graveto (coluna do meio) |
-| `bronze_sword` | bronze; bronze; graveto (uma coluna) |
-| `bronze_hoe` | dois bronzes; graveto; graveto |
 
 O 1.95b tem uma segunda receita do scanner de valor que põe uma bateria RE carregada no lugar do scanner de densidade. As partes que escrevem as receitas decidem se a mantêm e anotam aqui.
 

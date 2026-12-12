@@ -167,5 +167,15 @@
 	"item.good-old-times.re_battery": "Bateria RE",
 	"item.good-old-times.energy_crystal": "Cristal de Energia",
 	"item.good-old-times.lapotron_crystal": "Cristal Lapotron",
-	"item.good-old-times.single_use_battery": "Bateria de Uso Único"
+	"item.good-old-times.single_use_battery": "Bateria de Uso Único",
+	"item.good-old-times.mining_drill": "Furadeira",
+	"item.good-old-times.diamond_drill": "Furadeira de Diamante",
+	"item.good-old-times.chainsaw": "Motosserra",
+	"item.good-old-times.electric_hoe": "Enxada Elétrica",
+	"item.good-old-times.electric_treetap": "Torneira de Seiva Elétrica",
+	"item.good-old-times.bronze_pickaxe": "Picareta de Bronze",
+	"item.good-old-times.bronze_axe": "Machado de Bronze",
+	"item.good-old-times.bronze_shovel": "Pá de Bronze",
+	"item.good-old-times.bronze_sword": "Espada de Bronze",
+	"item.good-old-times.bronze_hoe": "Enxada de Bronze"
 }
