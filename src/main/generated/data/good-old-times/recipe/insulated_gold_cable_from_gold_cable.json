@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "good-old-times:gold_cable",
+    "good-old-times:rubber"
+  ],
+  "result": {
+    "id": "good-old-times:insulated_gold_cable"
+  }
+}

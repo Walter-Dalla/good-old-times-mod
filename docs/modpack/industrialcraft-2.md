@@ -57,14 +57,36 @@ Os nomes seguem os da 1.2.5: `copper_cable` é o cobre isolado, `uninsulated_cop
 - **Cabo detector:** a cada 20 ticks compara a energia conduzida por ele com a leitura anterior; enquanto o total cresceu, fica ativo e dá sinal de redstone fraco em todas as faces.
 - **Cabo divisor:** a cada 20 ticks confere se está recebendo sinal forte de redstone; com sinal forte sai da rede, sem sinal conduz normalmente.
 
-Receitas que já existem:
+Receitas (`Ic2Data.Recipes`; o teste `Ic2CableCraftingDataTest` confere as da ic2-machines, `Ic2RecipeDataTest` todas). Fileiras da grade separadas por `/`; "sem forma" é receita sem posição. A borracha é `good-old-times:rubber`.
 
-| Receita | Resultado |
-|---|---|
-| 3 lingotes de cobre em linha | 6 `uninsulated_copper_cable` |
-| 3 lingotes de ouro em linha | 12 `gold_cable` |
-| 3 lingotes de estanho em linha | 9 `ultra_low_current_cable` |
-| vidro vidro vidro / redstone diamante redstone / vidro vidro vidro | 4 `glass_fibre_cable` |
+| Arquivo | Grade | Legenda | Resultado |
+|---|---|---|---|
+| `uninsulated_copper_cable` | `III` | I `#c:ingots/copper` | 6 `uninsulated_copper_cable` |
+| `gold_cable` | `III` | I `#c:ingots/gold` | 12 `gold_cable` |
+| `ultra_low_current_cable` | `III` | I `#c:ingots/tin` | 9 `ultra_low_current_cable` |
+| `glass_fibre_cable` | `GGG/RDR/GGG` | G vidro, R redstone, D diamante | 4 `glass_fibre_cable` |
+| `glass_fibre_cable_from_silver_ingot` | `GGG/SDS/GGG` | G `#c:glass_blocks/colorless`, S `#c:ingots/silver`, D `#c:gems/diamond` | 6 `glass_fibre_cable` |
+| `copper_cable` | `RRR/CCC/RRR` | R borracha, C `#c:ingots/copper` | 6 `copper_cable` |
+| `copper_cable_alt` | `RCR/RCR/RCR` | idem | 6 `copper_cable` |
+| `insulated_gold_cable` | ` R /RIR/ R ` | R borracha, I `#c:ingots/gold` | 4 `insulated_gold_cable` |
+| `hv_cable` | `III` | I `#c:ingots/refined_iron` | 12 `hv_cable` |
+| `insulated_hv_cable` | ` R /RIR/ R ` | R borracha, I `#c:ingots/refined_iron` | 4 `insulated_hv_cable` |
+| `eu_detector_cable` | ` C /RIR/ R ` | C `electronic_circuit`, R `#c:dusts/redstone`, I `quad_insulated_hv_cable` | 1 `eu_detector_cable` |
+| `eu_splitter_cable` | ` R /ILI/ R ` | R `#c:dusts/redstone`, I `quad_insulated_hv_cable`, L alavanca | 1 `eu_splitter_cable` |
+| `copper_cable_from_uninsulated_copper_cable` | sem forma | `uninsulated_copper_cable`, borracha | 1 `copper_cable` |
+| `insulated_gold_cable_from_gold_cable` | sem forma | `gold_cable`, borracha | 1 `insulated_gold_cable` |
+| `double_insulated_gold_cable` | sem forma | `insulated_gold_cable`, borracha | 1 `double_insulated_gold_cable` |
+| `double_insulated_gold_cable_from_gold_cable` | sem forma | `gold_cable`, 2 borrachas | 1 `double_insulated_gold_cable` |
+| `insulated_hv_cable_from_hv_cable` | sem forma | `hv_cable`, borracha | 1 `insulated_hv_cable` |
+| `double_insulated_hv_cable` | sem forma | `insulated_hv_cable`, borracha | 1 `double_insulated_hv_cable` |
+| `double_insulated_hv_cable_from_hv_cable` | sem forma | `hv_cable`, 2 borrachas | 1 `double_insulated_hv_cable` |
+| `quad_insulated_hv_cable` | sem forma | `double_insulated_hv_cable`, borracha | 1 `quad_insulated_hv_cable` |
+| `quad_insulated_hv_cable_from_insulated_hv_cable` | sem forma | `insulated_hv_cable`, 2 borrachas | 1 `quad_insulated_hv_cable` |
+| `quad_insulated_hv_cable_from_hv_cable` | sem forma | `hv_cable`, 3 borrachas | 1 `quad_insulated_hv_cable` |
+| `lv_transformer` | `PCP/ccc/PCP` | P `#minecraft:planks`, C `copper_cable`, c `#c:ingots/copper` | 1 `lv_transformer` |
+| `mv_transformer` | ` C / M / C ` | C `copper_cable`, M `machine_block` | 1 `mv_transformer` |
+
+Na 1.95b os cabos de ferro com isolação simples, dupla e tripla são os nossos `insulated_hv_cable`, `double_insulated_hv_cable` e `quad_insulated_hv_cable` (tabela de cabos acima, linhas 6 a 8); os cabos detector e divisor levam o de isolação tripla. As formas da 1.95b com diamante industrial no lugar do diamante não foram escritas: o mod ainda não registra o diamante industrial, e a mesma forma com o diamante do jogo existe.
 
 ## Armazenamento
 
@@ -120,15 +142,9 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 
 | O quê | Execução |
 |---|---|
-| Receitas de `copper_cable` e dos outros cabos isolados (precisam de borracha) | ic2-machines |
-| Receita de `hv_cable` (precisa de ferro refinado) | ic2-machines |
-| Receitas dos cabos detector e divisor (precisam de circuito) | ic2-machines |
 | Receita da BatBox (precisa da bateria RE) | ic2-electric-items |
 | Receitas de MFE, MFSU e transformador HV (precisam de cristais de energia e lapotron) | ic2-electric-items |
-| Receita do transformador LV (precisa de `copper_cable`) | ic2-machines |
-| Receita do transformador MV (precisa do bloco de máquina) | ic2-machines |
 | MFE, MFSU e transformadores MV e HV caindo como bloco de máquina em vez de si mesmos | ic2-machines |
 | Chave inglesa (girar a face de saída, tirar o bloco inteiro), alicate, carga e descarga de itens elétricos e da bateria SU (1000 EU) nos espaços do armazenamento | ic2-electric-items |
-| Acrescentar isolação com borracha | ic2-machines |
 | Cor do cabo (cabos de cores diferentes não se ligam), espuma, ligação com o luminador, a explosão original (taxa de queda 0,75, dano em entidades 0,75) | ic2-devices |
 | Rótulos dos níveis de tensão e as regras de máquinas e geradores | ic2-machines |

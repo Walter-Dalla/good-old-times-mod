@@ -8,6 +8,8 @@ import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.CableBlock;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.TransformerBlock;
 import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.energy.StorageTier;
@@ -40,9 +42,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -50,10 +54,11 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
-/** Data of IndustrialCraft 2: the cable recipes, and the loot tables and models of the electric blocks and the cables. */
+/** Data of IndustrialCraft 2: the cable and transformer recipes, and the loot tables and models of the electric blocks and the cables. */
 final class Ic2Data {
 	private static final TagKey<Item> COPPER_INGOTS = ConventionalItemTags.COPPER_INGOTS;
 	private static final TagKey<Item> GOLD_INGOTS = ConventionalItemTags.GOLD_INGOTS;
+	private static final TagKey<Item> REFINED_IRON_INGOTS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/refined_iron"));
 
 	private Ic2Data() {
 	}
@@ -70,8 +75,9 @@ final class Ic2Data {
 	}
 
 	/**
-	 * The four cable recipes that need nothing this run does not have, shaped as in 1.2.5, each
-	 * saved under its result's id. The others wait for rubber, refined iron and circuits.
+	 * The cable and transformer recipes of 1.95b, shaped as there, each saved under its result's
+	 * id, a second one for the same result under {@code <result>_alt} or {@code <result>_from_<what>}.
+	 * The BatBox, MFE, MFSU and HV transformer wait for the RE battery and the crystals.
 	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -87,22 +93,86 @@ final class Ic2Data {
 					ingotRow(CableType.UNINSULATED_COPPER_CABLE, 6, COPPER_INGOTS, "has_copper_ingot");
 					ingotRow(CableType.GOLD_CABLE, 12, GOLD_INGOTS, "has_gold_ingot");
 					ingotRow(CableType.ULTRA_LOW_CURRENT_CABLE, 9, CoreTags.TIN_INGOTS, "has_tin_ingot");
+					ingotRow(CableType.HV_CABLE, 12, REFINED_IRON_INGOTS, "has_refined_iron_ingot");
 					Item glassFibre = Ic2.cableItem(CableType.GLASS_FIBRE_CABLE);
 					save(shaped(RecipeCategory.REDSTONE, glassFibre, 4).pattern("GGG").pattern("RDR").pattern("GGG")
 							.define('G', Items.GLASS).define('R', Items.REDSTONE).define('D', Items.DIAMOND)
-							.unlockedBy("has_diamond", has(Items.DIAMOND)), CableType.GLASS_FIBRE_CABLE);
+							.unlockedBy("has_diamond", has(Items.DIAMOND)), CableType.GLASS_FIBRE_CABLE.id());
+					save(shaped(RecipeCategory.REDSTONE, glassFibre, 6).pattern("GGG").pattern("SDS").pattern("GGG")
+							.define('G', ConventionalItemTags.GLASS_BLOCKS_COLORLESS).define('S', CoreTags.SILVER_INGOTS)
+							.define('D', ConventionalItemTags.DIAMOND_GEMS)
+							.unlockedBy("has_silver_ingot", has(CoreTags.SILVER_INGOTS)), CableType.GLASS_FIBRE_CABLE.id() + "_from_silver_ingot");
+
+					insulatedRows(CableType.COPPER_CABLE, 6, "RRR", "CCC", "RRR", "");
+					insulatedRows(CableType.COPPER_CABLE, 6, "RCR", "RCR", "RCR", "_alt");
+					insulatedCross(CableType.INSULATED_GOLD_CABLE, GOLD_INGOTS);
+					insulatedCross(CableType.INSULATED_HV_CABLE, REFINED_IRON_INGOTS);
+
+					Item quadHv = Ic2.cableItem(CableType.QUAD_INSULATED_HV_CABLE);
+					save(shaped(RecipeCategory.REDSTONE, Ic2.cableItem(CableType.EU_DETECTOR_CABLE)).pattern(" C ").pattern("RIR").pattern(" R ")
+							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT).define('R', ConventionalItemTags.REDSTONE_DUSTS).define('I', quadHv)
+							.unlockedBy("has_quad_insulated_hv_cable", has(quadHv)), CableType.EU_DETECTOR_CABLE.id());
+					save(shaped(RecipeCategory.REDSTONE, Ic2.cableItem(CableType.EU_SPLITTER_CABLE)).pattern(" R ").pattern("ILI").pattern(" R ")
+							.define('R', ConventionalItemTags.REDSTONE_DUSTS).define('I', quadHv).define('L', Items.LEVER)
+							.unlockedBy("has_quad_insulated_hv_cable", has(quadHv)), CableType.EU_SPLITTER_CABLE.id());
+
+					// Rubber added to a cable, one step or several at once, as 1.95b lists them.
+					insulate(CableType.COPPER_CABLE, "_from_uninsulated_copper_cable", CableType.UNINSULATED_COPPER_CABLE, 1);
+					insulate(CableType.INSULATED_GOLD_CABLE, "_from_gold_cable", CableType.GOLD_CABLE, 1);
+					insulate(CableType.DOUBLE_INSULATED_GOLD_CABLE, "", CableType.INSULATED_GOLD_CABLE, 1);
+					insulate(CableType.DOUBLE_INSULATED_GOLD_CABLE, "_from_gold_cable", CableType.GOLD_CABLE, 2);
+					insulate(CableType.INSULATED_HV_CABLE, "_from_hv_cable", CableType.HV_CABLE, 1);
+					insulate(CableType.DOUBLE_INSULATED_HV_CABLE, "", CableType.INSULATED_HV_CABLE, 1);
+					insulate(CableType.DOUBLE_INSULATED_HV_CABLE, "_from_hv_cable", CableType.HV_CABLE, 2);
+					insulate(CableType.QUAD_INSULATED_HV_CABLE, "", CableType.DOUBLE_INSULATED_HV_CABLE, 1);
+					insulate(CableType.QUAD_INSULATED_HV_CABLE, "_from_insulated_hv_cable", CableType.INSULATED_HV_CABLE, 2);
+					insulate(CableType.QUAD_INSULATED_HV_CABLE, "_from_hv_cable", CableType.HV_CABLE, 3);
+
+					Item copperCable = Ic2.cableItem(CableType.COPPER_CABLE);
+					save(shaped(RecipeCategory.REDSTONE, Ic2.transformerItem(TransformerTier.LV)).pattern("PCP").pattern("ccc").pattern("PCP")
+							.define('P', ItemTags.PLANKS).define('C', copperCable).define('c', COPPER_INGOTS)
+							.unlockedBy("has_copper_cable", has(copperCable)), TransformerTier.LV.id());
+					save(shaped(RecipeCategory.REDSTONE, Ic2.transformerItem(TransformerTier.MV)).pattern(" C ").pattern(" M ").pattern(" C ")
+							.define('C', copperCable).define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
+							.unlockedBy("has_machine_block", has(Ic2Materials.MACHINE_BLOCK_ITEM)), TransformerTier.MV.id());
 				}
 
 				/** {@code count} cables from three ingots in a row. */
 				private void ingotRow(CableType type, int count, TagKey<Item> ingot, String criterion) {
 					save(shaped(RecipeCategory.REDSTONE, Ic2.cableItem(type), count).pattern("III").define('I', ingot)
-							.unlockedBy(criterion, has(ingot)), type);
+							.unlockedBy(criterion, has(ingot)), type.id());
 				}
 
-				private void save(ShapedRecipeBuilder builder, CableType type) {
-					builder.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(type.id())));
+				/** Copper ingots ({@code C}) between rubber ({@code R}) in the three rows given. */
+				private void insulatedRows(CableType type, int count, String top, String middle, String bottom, String suffix) {
+					save(shaped(RecipeCategory.REDSTONE, Ic2.cableItem(type), count).pattern(top).pattern(middle).pattern(bottom)
+							.define('R', Ic2Resources.RUBBER).define('C', COPPER_INGOTS)
+							.unlockedBy("has_rubber", has(Ic2Resources.RUBBER)), type.id() + suffix);
+				}
+
+				/** Four cables from an ingot with rubber on its four sides. */
+				private void insulatedCross(CableType type, TagKey<Item> ingot) {
+					save(shaped(RecipeCategory.REDSTONE, Ic2.cableItem(type), 4).pattern(" R ").pattern("RIR").pattern(" R ")
+							.define('R', Ic2Resources.RUBBER).define('I', ingot)
+							.unlockedBy("has_rubber", has(Ic2Resources.RUBBER)), type.id());
+				}
+
+				/** One {@code result} from one {@code cable} and {@code rubbers} rubber, no shape. */
+				private void insulate(CableType result, String suffix, CableType cable, int rubbers) {
+					ShapelessRecipeBuilder builder = shapeless(RecipeCategory.REDSTONE, Ic2.cableItem(result))
+							.requires(Ic2.cableItem(cable)).requires(Ic2Resources.RUBBER, rubbers)
+							.unlockedBy("has_rubber", has(Ic2Resources.RUBBER));
+					builder.save(output, key(result.id() + suffix));
+				}
+
+				private void save(ShapedRecipeBuilder builder, String name) {
+					builder.save(output, key(name));
 				}
 			};
+		}
+
+		private static ResourceKey<Recipe<?>> key(String name) {
+			return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(name));
 		}
 
 		@Override
