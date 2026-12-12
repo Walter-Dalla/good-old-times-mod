@@ -199,6 +199,20 @@ class ItemPipeRuleTest {
 		assertEquals(0.75, p.z(), EPS);
 	}
 
+	/** A loaded item still heading to the centre but already past it is put at the centre and picks its exit. */
+	@Test
+	void anItemPastTheCentreWithNoExitReachesTheCentre() {
+		ItemPipeRule<String> rule = new ItemPipeRule<>(ONE_EACH);
+		TravelingItem<String> item = new TravelingItem<>("cobble", MjSide.WEST, null, 0.8, 0.01F);
+		rule.load(item);
+
+		List<ItemPipeRule.Event<String>> events = rule.tick(openOn(EnumSet.of(MjSide.EAST)), FIRST);
+
+		assertTrue(events.isEmpty());
+		assertSame(MjSide.EAST, item.exit());
+		assertEquals(0.5, item.progress(), EPS);
+	}
+
 	@Test
 	void anItemOutOfAPipeHasNoEntryUntilItEntersTheNext() {
 		TravelingItem<String> item = new TravelingItem<>("cobble", 0.01F, 0);
