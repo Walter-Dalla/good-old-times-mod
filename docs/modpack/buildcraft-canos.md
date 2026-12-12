@@ -150,6 +150,20 @@ Exemplo: um cano de ferro apontado para leste, com vizinhos que valem ao sul e a
 
 Código: `ItemPipeRule.enteringSpeed` (pedra, ouro e os outros), `PipeTarget` (a face de origem: `ironPlaced`, `ironNext`, `woodNext`, `woodKeep`).
 
+### Madeira: extração
+
+O cano de madeira de itens puxa só do bloco da face para onde aponta (seção anterior), e só com MJ de um motor. Ele trabalha em todo tique em que o reservatório tem pelo menos 1 MJ (o mínimo de ativação; números na tabela "Reservatório de MJ").
+
+- **Um trabalho.** Do primeiro espaço do bloco que não está vazio, o cano tira tantos itens quanto o menor entre a pilha desse espaço e o MJ guardado, e gasta esse MJ. Conta só item inteiro: com 8,5 MJ saem 8 itens, e os 8,5 MJ são gastos.
+- **Bloco vazio.** O cano só pergunta e não gasta nada.
+- **Depois do trabalho.** A perda de 64 MJ do mesmo tique esvazia o reservatório; nada sobra para o tique seguinte. Por isso o número de itens por vez é o MJ de uma batida do motor: o motor de redstone (1 MJ) tira um item; uma batida de 8 MJ tira até 8.
+- **Onde entra o item.** O item tirado entra no cano pela face de onde veio, na borda, na velocidade normal.
+- **Blocos excluídos.** O original deixava a configuração excluir blocos da extração; a lista do modpack é vazia, então aqui não há exclusão.
+
+Exemplos (o reservatório recebe o MJ e o tique corre): 1 MJ e uma pilha de 64 tiram 1 item e o reservatório fica vazio. 8 MJ tiram 8. 8 MJ e uma pilha de 3 tiram 3; sobram 5 MJ depois do trabalho, e a perda os leva. Com o bloco vazio, nada sai, nada é gasto, e a perda esvazia o reservatório do mesmo jeito. Abaixo de 1 MJ o cano não trabalha.
+
+Código: `WoodExtraction` (o trabalho e o tique; o bloco entra como `WoodExtraction.Source`).
+
 ## Valores do modpack
 
 Da configuração do BuildCraft no modpack:
