@@ -34,12 +34,14 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -646,6 +648,32 @@ public class Ic2MachineGameTests {
 		electrolyzer.setItem(ElectrolyzerBlockEntity.WATER_SLOT, water);
 		electrolyzer.setItem(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT, electrolyzed);
 		return electrolyzer;
+	}
+
+	/**
+	 * QA-special-03: an operation that takes 20 water buckets at once (stacked here through the max
+	 * stack size component) leaves 20 buckets; the slot keeps one full stack of buckets and the
+	 * rest drops on top of the machine.
+	 */
+	@GameTest
+	public void machineCapsTheRemainderAtAStack(GameTestHelper helper) {
+		ItemStack buckets = new ItemStack(Items.WATER_BUCKET);
+		buckets.set(DataComponents.MAX_STACK_SIZE, 64);
+		buckets.setCount(20);
+		NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
+		items.set(0, buckets);
+		MachineBlock.consume(helper.getLevel(), helper.absolutePos(A), items, 0, 20);
+		int stack = new ItemStack(Items.BUCKET).getMaxStackSize();
+		check(helper, items.get(0).is(Items.BUCKET) && items.get(0).getCount() == stack, "slot " + items.get(0));
+		helper.runAfterDelay(2, () -> {
+			int dropped = 0;
+			for (ItemEntity entity : helper.getEntities(EntityTypes.ITEM, A, 3.0)) {
+				check(helper, entity.getItem().is(Items.BUCKET) && entity.getItem().getCount() <= stack, "dropped " + entity.getItem());
+				dropped += entity.getItem().getCount();
+			}
+			check(helper, dropped == 20 - stack, "dropped " + dropped + " buckets");
+			helper.succeed();
+		});
 	}
 
 	/** A canning machine facing north, full of energy, with {@code food} and {@code cans} tin cans. */

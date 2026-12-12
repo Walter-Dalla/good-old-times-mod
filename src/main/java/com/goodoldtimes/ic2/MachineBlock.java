@@ -199,11 +199,10 @@ public class MachineBlock extends BaseEntityBlock {
 
 	/**
 	 * Takes {@code count} items from {@code slot} of a machine. An item with a crafting remainder
-	 * leaves one per item taken: in the slot when the stack is used up, otherwise dropped as an item
-	 * entity on top of the block. In 1.2.5 the remainder replaced the whole slot, which was the same
-	 * thing while such items never stacked.
+	 * leaves one per item taken, as {@link #leave} says. In 1.2.5 the remainder replaced the whole
+	 * slot, which was the same thing while such items never stacked.
 	 */
-	static void consume(Level level, BlockPos pos, NonNullList<ItemStack> items, int slot, int count) {
+	public static void consume(Level level, BlockPos pos, NonNullList<ItemStack> items, int slot, int count) {
 		ItemStack stack = items.get(slot);
 		ItemStackTemplate remainder = stack.getItem().getCraftingRemainder();
 		stack.shrink(count);
@@ -212,10 +211,19 @@ public class MachineBlock extends BaseEntityBlock {
 		}
 		ItemStack rest = remainder.create();
 		rest.setCount(rest.getCount() * count);
-		if (stack.isEmpty()) {
-			items.set(slot, rest);
-		} else {
-			Block.popResourceFromFace(level, pos, Direction.UP, rest);
+		leave(level, pos, items, slot, rest);
+	}
+
+	/**
+	 * What an input leaves behind ({@code rest}): into {@code slot} when the slot is empty, at most
+	 * one full stack; everything else dropped as item entities on top of the block, one stack each.
+	 */
+	static void leave(Level level, BlockPos pos, NonNullList<ItemStack> items, int slot, ItemStack rest) {
+		if (items.get(slot).isEmpty()) {
+			items.set(slot, rest.split(rest.getMaxStackSize()));
+		}
+		while (!rest.isEmpty()) {
+			Block.popResourceFromFace(level, pos, Direction.UP, rest.split(rest.getMaxStackSize()));
 		}
 	}
 
