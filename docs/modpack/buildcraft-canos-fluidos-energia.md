@@ -83,3 +83,26 @@ Se um cano passa **mais de 20 tiques seguidos sem nenhuma saída**, no começo d
 O que entrou no cano é sempre igual ao que saiu mais o que está dentro. Exemplo testado: 200 tiques, face de baixo alimentada a cada tique e face de cima com 50 unidades a cada 3 tiques; saídas norte (aceita tudo), sul (aceita até 7 por vez) e leste (recusa sempre). Entraram 3932 unidades, saíram 2717 e ficaram 1215 no cano.
 
 No original, um cano podia trocar a regra de encher de uma face por uma sua; nenhum cano do 3.1.5 faz isso, e essa troca não foi recriada.
+
+## Líquidos: madeira
+
+O cano de madeira de líquidos puxa o líquido de um recipiente vizinho (um tanque, por exemplo) pela **face de origem**, escolhida como no cano de madeira de itens. Ele só puxa com MJ de um motor.
+
+O reservatório é o do cano (`buildcraft-canos.md`): recebe no máximo 1 MJ, guarda 1 e perde 1 MJ por tique. Como o trabalho vem antes da perda, o MJ que chegou é gasto no mesmo tique ou se perde.
+
+### Crédito
+
+- **Comprar.** Num tique em que o reservatório tem MJ, há um recipiente na face de origem e o crédito está **em 1000 ou menos**, o cano gasta 1 MJ e ganha 1000 unidades de crédito. Com crédito acima de 1000 ele não compra, então o crédito nunca passa de 2000. Sem recipiente na face de origem o MJ não é gasto (e a perda o leva).
+- **Puxar.** Depois de mover o líquido de dentro do cano (seção "Líquidos"), num tique com crédito, o cano pede ao recipiente até a sua vazão (20), sem passar do crédito, põe o que veio na seção da face de origem e desconta do crédito **só o que entrou**.
+- Cada tentativa de puxar faz da face de origem uma entrada, mesmo quando nada vem: o cano não devolve líquido ao recipiente enquanto puxa.
+
+Um recipiente vazio não gasta crédito: o crédito fica. Uma seção de origem cheia também não: nada entra, nada se desconta.
+
+**Exemplos** (tanque cheio de água embaixo, saída aberta ao norte):
+
+- **1 MJ.** O motor entrega 1 MJ: o cano compra 1000 de crédito e puxa 20 no mesmo tique (crédito 980). Puxa 20 por tique durante 50 tiques; no 50.º o crédito chega a 0 e o tanque perdeu 1000 unidades.
+- **Motor mais rápido que o cano.** Com 1 MJ a cada tique e nenhuma saída: no tique 0 o crédito vai a 1000 e cai para 980 depois de puxar; no tique 1 o cano compra de novo (980 ≤ 1000) e fica com 1960 depois de puxar. Daí em diante o crédito está acima de 1000 e não sobe mais: 1960 é o maior valor visto. O cano sem saída trava (seção "Líquidos: saídas") com 450 unidades dentro, e o crédito para em 1550.
+- **Tanque vazio.** 1 MJ compra 1000 de crédito, que continua 1000 tique após tique; a face de origem continua entrada.
+- **Seção cheia.** Com a seção da face de origem já com 270 unidades, 1 MJ compra 1000 de crédito e nada é puxado.
+
+Código: `WoodFluidExtraction` (o reservatório em `buffer()`, `credit()`; `tick` roda, nesta ordem, o reservatório, o `FluidPipeRule` do cano e a puxada). O recipiente entra pela interface `WoodFluidExtraction.Source`: o líquido que ele tem e quanto ele deixa tirar.

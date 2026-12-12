@@ -2,7 +2,6 @@ package com.goodoldtimes.buildcraft.transport;
 
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import java.util.Arrays;
-import java.util.Objects;
 import java.util.random.RandomGenerator;
 
 /**
@@ -87,13 +86,21 @@ public final class FluidPipeRule<L> {
 	 * Liquid coming in through {@code from}. Any call, even one that takes nothing, makes that
 	 * face an input.
 	 *
+	 * @param liquid null for a source that holds nothing: takes nothing
 	 * @param doFill false only asks: nothing changes but the input mark
 	 * @return the units taken: up to the room left in the face section, 0 for another liquid
 	 */
 	public int fill(MjSide from, int units, L liquid, boolean doFill, long worldTime) {
-		Objects.requireNonNull(liquid, "liquid");
 		input[from.ordinal()] = true;
+		if (liquid == null) {
+			return 0;
+		}
 		return faces[from.ordinal()].offer(units, liquid, doFill, worldTime);
+	}
+
+	/** Units the pipe passes per tick. */
+	public int flow() {
+		return flow;
 	}
 
 	/** One tick with no face open. */
