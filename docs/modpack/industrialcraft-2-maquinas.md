@@ -170,3 +170,4 @@ Só rótulo, para dicas de item e telas; nenhuma regra lê o rótulo (`docs/desi
 | Enlatadora no modo de combustível (lata de combustível, jetpack) | ic2-electric-items |
 | Enlatadora no modo de espuma (pacote de espuma) | ic2-devices |
 | Andaime na lista proibida do reciclador | ic2-devices |
+| Outros amplificadores do fabricador de massa. No 1.95b, a lista de amplificadores (item e valor) existe só como ponto de extensão para outros mods; nem o IC2 nem nenhum mod do FTB Retro SSP registra item nela, então a sucata é o único amplificador do modpack. Ninguém executa isto enquanto nenhum mod recriado registrar um | nenhuma |
