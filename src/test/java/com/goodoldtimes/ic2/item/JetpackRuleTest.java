@@ -109,6 +109,28 @@ class JetpackRuleTest {
 	}
 
 	@Test
+	void hoveringPushesForwardHarder() {
+		Flight fuel = JetpackRule.fly(5000, false, true, false, true, 64, FUEL_CEILING, -0.5);
+		assertEquals(-0.29999999701976776, fuel.verticalSpeed(), EPS);
+		assertEquals(0.008F, fuel.forwardPush(), EPS);
+
+		Flight electric = JetpackRule.fly(30000, true, true, false, true, 64, ELECTRIC_CEILING, -0.5);
+		assertEquals(-0.35999999940395355, electric.verticalSpeed(), EPS);
+		assertEquals(0.0072799996F, electric.forwardPush(), EPS);
+	}
+
+	@Test
+	void hoveringNearTheCeilingKeepsTheFullForwardPush() {
+		Flight fuel = JetpackRule.fly(5000, false, true, true, true, 246, FUEL_CEILING, -0.05);
+		assertEquals(-0.05, fuel.verticalSpeed(), EPS);
+		assertEquals(0.008F, fuel.forwardPush(), EPS);
+
+		Flight electric = JetpackRule.fly(30000, true, true, true, true, 195, ELECTRIC_CEILING, 0.0);
+		assertEquals(0.02800000086426735, electric.verticalSpeed(), EPS);
+		assertEquals(0.0072799996F, electric.forwardPush(), EPS);
+	}
+
+	@Test
 	void emptyPackDoesNothing() {
 		Flight f = JetpackRule.fly(0, false, false, true, true, 64, FUEL_CEILING, -0.3);
 
