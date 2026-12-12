@@ -5,6 +5,10 @@ import java.lang.reflect.Field;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 
+import com.goodoldtimes.ic2.EuMeterItem;
+import com.goodoldtimes.ic2.EuStorageBlock;
+import com.goodoldtimes.ic2.EuStorageBlockEntity;
+import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2Resources;
@@ -12,7 +16,11 @@ import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.NanoSaberItem;
 import com.goodoldtimes.ic2.RubberWoodBlock;
 import com.goodoldtimes.ic2.RubberWoodBlock.Resin;
+import com.goodoldtimes.ic2.ScannerItem;
+import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.item.SaberRule;
+import com.goodoldtimes.ic2.item.ScannerRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -21,6 +29,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -303,6 +312,103 @@ public class Ic2ToolGameTests {
 		}
 		check(helper, Ic2Electric.charge(off) == SaberRule.CAPACITY, "the off saber spent " + (SaberRule.CAPACITY - Ic2Electric.charge(off)));
 		helper.succeed();
+	}
+
+	/**
+	 * The density scanner pays 50 EU and counts the ores of the 5 × 5 column under the player down
+	 * to the bottom of the level: an iron ore and a deepslate coal ore are 2 valuable blocks.
+	 */
+	@GameTest
+	public void scannerSpendsFiftyAndCountsOres(GameTestHelper helper) {
+		BlockPos feet = new BlockPos(3, 3, 3);
+		Player player = standing(helper, feet);
+		BlockPos at = helper.absolutePos(feet);
+		int scanned = (at.getY() - helper.getLevel().getMinY() + 1) * 25;
+		check(helper, ScannerItem.scan(helper.getLevel(), at, ScannerRule.Scanner.DENSITY) == 0, "ores under an empty structure");
+		helper.setBlock(feet.below(), Blocks.IRON_ORE);
+		helper.setBlock(feet.below(2).east(2).north(2), Blocks.DEEPSLATE_COAL_ORE);
+		helper.setBlock(feet.below().east(3), Blocks.DIAMOND_ORE);
+		ItemStack scanner = held(player, Ic2Electric.charged(Ic2Tools.OD_SCANNER));
+		Ic2Tools.OD_SCANNER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, Ic2Electric.charge(scanner) == 10000 - 50, "a scan cost " + (10000 - Ic2Electric.charge(scanner)));
+		int result = ScannerItem.scan(helper.getLevel(), at, ScannerRule.Scanner.DENSITY);
+		check(helper, result == 1000 * 2 / scanned, "density " + result + " over " + scanned + " blocks");
+
+		ItemStack low = held(player, new ItemStack(Ic2Tools.OD_SCANNER));
+		Ic2Electric.charge(low, 49, 1, true, false);
+		Ic2Tools.OD_SCANNER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, Ic2Electric.charge(low) == 49, "a scan with 49 EU took " + (49 - Ic2Electric.charge(low)));
+		helper.succeed();
+	}
+
+	/** The value scanner pays 250 EU and sums gold 3, iron 4 and diamond 5 over its 9 × 9 column. */
+	@GameTest
+	public void advancedScannerSumsOreValues(GameTestHelper helper) {
+		BlockPos feet = new BlockPos(4, 3, 4);
+		Player player = standing(helper, feet);
+		BlockPos at = helper.absolutePos(feet);
+		int scanned = (at.getY() - helper.getLevel().getMinY() + 1) * 81;
+		helper.setBlock(feet.below(), Blocks.GOLD_ORE);
+		helper.setBlock(feet.below().west(4), Blocks.IRON_ORE);
+		helper.setBlock(feet.below(2).south(3), Blocks.DEEPSLATE_DIAMOND_ORE);
+		helper.setBlock(feet.below(2).south(), Blocks.STONE);
+		ItemStack scanner = held(player, Ic2Electric.charged(Ic2Tools.OV_SCANNER));
+		Ic2Tools.OV_SCANNER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, Ic2Electric.charge(scanner) == 10000 - 250, "a scan cost " + (10000 - Ic2Electric.charge(scanner)));
+		int result = ScannerItem.scan(helper.getLevel(), at, ScannerRule.Scanner.VALUE);
+		check(helper, result == 1000 * 12 / scanned, "value " + result + " over " + scanned + " blocks");
+		helper.succeed();
+	}
+
+	/**
+	 * A BatBox feeds another through a copper cable. The meter's first click on the cable starts a
+	 * measurement; the second, 20 ticks later, reads the EU conducted since over those 20 ticks.
+	 * The line is the difference over the ticks, with up to two decimals.
+	 */
+	@GameTest(maxTicks = 40)
+	public void meterAveragesOverTheTicksBetweenTwoClicks(GameTestHelper helper) {
+		BlockPos wire = new BlockPos(3, 1, 5);
+		helper.setBlock(wire.west(), Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.EAST));
+		helper.getBlockEntity(wire.west(), EuStorageBlockEntity.class).buffer().setEnergy(3200);
+		helper.setBlock(wire, Ic2.cableBlock(CableType.COPPER_CABLE));
+		helper.setBlock(wire.east(), Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.UP));
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack meter = held(player, new ItemStack(Ic2Tools.EU_METER));
+		EuMeterItem.Reading[] first = new EuMeterItem.Reading[1];
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					useOn(helper, player, meter, wire, Direction.UP);
+					first[0] = meter.get(Ic2Tools.METER_READING);
+					check(helper, first[0] != null && first[0].pos().equals(helper.absolutePos(wire)), "first reading " + first[0]);
+				})
+				.thenExecuteAfter(20, () -> {
+					useOn(helper, player, meter, wire, Direction.UP);
+					EuMeterItem.Reading second = meter.get(Ic2Tools.METER_READING);
+					check(helper, second.time() - first[0].time() == 20, "ticks between the clicks " + (second.time() - first[0].time()));
+					check(helper, second.total() > first[0].total(), "no EU conducted: " + first[0].total() + " then " + second.total());
+				})
+				.thenSucceed();
+
+		ItemStack fresh = new ItemStack(Ic2Tools.EU_METER);
+		BlockPos somewhere = new BlockPos(1, 2, 3);
+		Component start = EuMeterItem.click(fresh, somewhere, 100, 10);
+		check(helper, start.getContents() instanceof TranslatableContents contents && contents.getKey().equals("message.good-old-times.meter_start"),
+				"first click wrote " + start);
+		Component power = EuMeterItem.click(fresh, somewhere, 250, 70);
+		check(helper, power.getContents() instanceof TranslatableContents contents && contents.getKey().equals("message.good-old-times.meter_power")
+				&& contents.getArgs()[0].equals("2.5") && contents.getArgs()[1].equals(60L), "second click wrote " + power);
+		Component other = EuMeterItem.click(fresh, somewhere.east(), 300, 80);
+		check(helper, other.getContents() instanceof TranslatableContents contents && contents.getKey().equals("message.good-old-times.meter_start"),
+				"a click on another block wrote " + other);
+		check(helper, EuMeterItem.power(200, 3).equals("66.67"), "200 over 3 ticks is " + EuMeterItem.power(200, 3));
+	}
+
+	/** A mock player standing in the block {@code feet}. */
+	private static Player standing(GameTestHelper helper, BlockPos feet) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		Vec3 at = helper.absoluteVec(Vec3.atBottomCenterOf(feet));
+		player.setPos(at.x, at.y, at.z);
+		return player;
 	}
 
 	/** An on hit on a player wearing a charged nano chestplate destroys the piece and costs 16 + 40 EU. */

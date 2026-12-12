@@ -9,6 +9,7 @@ import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.item.ElectricSpec;
 import com.goodoldtimes.ic2.item.SaberRule;
+import com.goodoldtimes.ic2.item.ScannerRule;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.Registry;
@@ -45,6 +46,11 @@ public final class Ic2Tools {
 	public static final DataComponentType<Boolean> SABER_ACTIVE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			GoodOldTimes.id("saber_active"),
 			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+	/** The EU meter's last reading. Saved with the stack and sent to the client. */
+	public static final DataComponentType<EuMeterItem.Reading> METER_READING = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			GoodOldTimes.id("meter_reading"),
+			DataComponentType.<EuMeterItem.Reading>builder().persistent(EuMeterItem.Reading.CODEC)
+					.networkSynchronized(EuMeterItem.Reading.STREAM_CODEC).build());
 
 	/**
 	 * The blocks of the drills' list beyond the game's {@code mineable/pickaxe}, which holds every
@@ -82,6 +88,12 @@ public final class Ic2Tools {
 	/** Hits for its off damage through the attributes; {@link NanoSaberItem#getAttackDamageBonus} raises an on hit. */
 	public static final NanoSaberItem NANO_SABER = CoreItems.register("nano_saber", NanoSaberItem::new,
 			electricTool(SaberRule.DAMAGE_OFF, SWORD_ATTACK_SPEED));
+
+	public static final ScannerItem OD_SCANNER = CoreItems.register("od_scanner",
+			properties -> new ScannerItem(properties, ScannerRule.Scanner.DENSITY), new Item.Properties().stacksTo(1));
+	public static final ScannerItem OV_SCANNER = CoreItems.register("ov_scanner",
+			properties -> new ScannerItem(properties, ScannerRule.Scanner.VALUE), new Item.Properties().stacksTo(1));
+	public static final EuMeterItem EU_METER = CoreItems.register("eu_meter", EuMeterItem::new, new Item.Properties().stacksTo(1));
 
 	/**
 	 * The bronze tools' material: iron's level, speed and damage, 350 uses, enchant value 13,
@@ -127,7 +139,8 @@ public final class Ic2Tools {
 	}
 
 	public static void register() {
-		Ic2Electric.addToCreativeTab(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP, NANO_SABER);
+		Ic2Electric.addToCreativeTab(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP, NANO_SABER, OD_SCANNER, OV_SCANNER);
+		CoreCreativeTab.add(EU_METER);
 		CoreCreativeTab.add(bronzeTools().toArray(Item[]::new));
 	}
 }
