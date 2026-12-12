@@ -133,3 +133,21 @@ Na etapa da vegetação (`vegetal_decoration`), uma placed feature por grupo de 
 - **Bioma.** O filtro de bioma vale para cada tentativa; em 1.2.5 um ponto do chunk decidia o bioma do chunk todo. Um bioma em dois grupos recebe as duas placed features (a soma das médias), não a soma dos `n` antes do sorteio. Nos biomas do jogo, nenhum está em dois desses grupos.
 - **Grupos de hoje.** As etiquetas de bioma incluem biomas que não existiam: a floresta de bétulas, a floresta escura, o jardim pálido e o bosque (`grove`) estão em `#minecraft:is_forest`; o pântano de mangue está em `#c:is_swamp`.
 - A quantidade de seringueiras no mundo e a aparência das árvores precisam da conferência visual do dono, em jogo.
+
+## Minério de urânio
+
+### Bloco
+
+`good-old-times:uranium_ore`: cor de pedra no mapa, dureza 4, resistência a explosões 3,6 (a 1.2.5 definia 6, guardava × 3 e lia ÷ 5; a mesma conta que fez a resistência 5 do minério de estanho virar 3), só sai com picareta de ferro ou melhor (`#minecraft:needs_iron_tool`, `#minecraft:mineable/pickaxe`), bumbo grave no bloco de notas.
+
+**Drop.** Minerado, dá um `good-old-times:uranium_drop`, um item que se chama "Minério de Urânio", como o bloco (em 1.2.5 o bloco soltava um item à parte com o mesmo nome). Fortuna não aumenta o drop (a 1.2.5 não tinha esse bônus). Explosões destroem parte dos drops, como nos minérios do jogo.
+
+**Diferença:** com Toque Suave, o bloco sai inteiro. É a regra de hoje para todos os minérios; a 1.2.5 não tinha Toque Suave.
+
+**Etiquetas.** O bloco e o item do bloco: `c:ores/uranium` e `c:ores`; o bloco também `c:ores_in_ground/stone`. O drop: `c:raw_materials/uranium` e `c:raw_materials`.
+
+### Geração
+
+Como o estanho (`CoreData`): em cada chunk, um número de veios sorteado por uma normal de média 20 e desvio √20, arredondada, limitada a 0…256; cada veio numa coluna sorteada do chunk, numa altura uniforme de 0 a 63, com 3 blocos, substituindo só a pedra comum (`#minecraft:stone_ore_replaceables`: pedra, granito, diorito, andesito). Hoje: feature `good-old-times:ore_uranium` (tamanho 3, sem descarte por exposição ao ar), placed feature `good-old-times:ore_uranium` (contagem normal de média 20,5 e desvio √20 ≈ 4,472136, limitada a 0…256: o jogo trunca, por isso a média sobe 0,5; espalhamento no chunk; altura uniforme absoluta 0…63; filtro de bioma) e o modificador `good-old-times:add_uranium_ore` em `#minecraft:is_overworld`, na etapa dos minérios subterrâneos.
+
+**Diferença:** o mundo de hoje desce abaixo de 0, mas o urânio fica em 0…63 como na 1.2.5; o deepslate não está em `#minecraft:stone_ore_replaceables`, então não há urânio em deepslate.

@@ -18,11 +18,13 @@ import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.CookingFuel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -33,7 +35,8 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableIn
 
 /**
  * Registration of the IndustrialCraft 2 world resources: the rubber tree (wood, leaves, sapling),
- * the treetap, the sticky resin and its sheet, rubber, and the rubber tree's feature type.
+ * the treetap, the sticky resin and its sheet, rubber, the rubber tree's feature type, and the
+ * uranium ore and what it drops.
  * The ids are the 1.2.5 names; the creative tab lists the items in field order. Called from
  * {@link Ic2#register()}.
  */
@@ -108,6 +111,21 @@ public final class Ic2Resources {
 	/** Rubber, smelted from sticky resin. */
 	public static final Item RUBBER = CoreItems.register("rubber", Item::new, new Item.Properties());
 
+	/**
+	 * Uranium ore: stone map colour, hardness 4, resistance 3.6 (1.2.5 set 6, stored x 3 and read /
+	 * 5, as the tin ore's 5 became 3), an iron pickaxe or better, the bass drum under a note block.
+	 * It drops {@link #URANIUM_DROP}, or itself with Silk Touch.
+	 */
+	public static final Block URANIUM_ORE = CoreBlocks.register("uranium_ore", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.instrument(NoteBlockInstrument.BASEDRUM)
+			.requiresCorrectToolForDrops()
+			.strength(4.0F, 3.6F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+	public static final BlockItem URANIUM_ORE_ITEM = CoreItems.register("uranium_ore", properties -> new BlockItem(URANIUM_ORE, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** What the uranium ore drops: an item named like the block, as in 1.2.5. */
+	public static final Item URANIUM_DROP = CoreItems.register("uranium_drop", Item::new, new Item.Properties());
+
 	private Ic2Resources() {
 	}
 
@@ -115,6 +133,7 @@ public final class Ic2Resources {
 		// Fire: the game's values for its logs and its leaves.
 		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_WOOD, 5, 5);
 		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_LEAVES, 30, 60);
-		CoreCreativeTab.add(RUBBER_WOOD_ITEM, RUBBER_LEAVES_ITEM, RUBBER_SAPLING_ITEM, TREETAP, STICKY_RESIN, RUBBER);
+		CoreCreativeTab.add(RUBBER_WOOD_ITEM, RUBBER_LEAVES_ITEM, RUBBER_SAPLING_ITEM, TREETAP, STICKY_RESIN, RUBBER,
+				URANIUM_ORE_ITEM, URANIUM_DROP);
 	}
 }

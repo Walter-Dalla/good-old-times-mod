@@ -111,6 +111,11 @@
 	"item.good-old-times.treetap": "Torneira de Seiva",
 	"item.good-old-times.rubber": "Borracha",
 	"block.good-old-times.resin_sheet": "Camada de Resina Pegajosa",
+	"block.good-old-times.uranium_ore": "Minério de Urânio",
+	"item.good-old-times.uranium_drop": "Minério de Urânio",
+	"tag.item.c.ores.uranium": "Minérios de Urânio",
+	"tag.block.c.ores.uranium": "Minérios de Urânio",
+	"tag.item.c.raw_materials.uranium": "Materiais Brutos de Urânio",
 	"death.attack.electricity": "%1$s chegou perto demais de um cabo energizado",
 	"death.attack.electricity.player": "%1$s chegou perto demais de um cabo energizado enquanto lutava contra %2$s"
 }

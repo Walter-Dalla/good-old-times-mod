@@ -111,6 +111,11 @@
 	"item.good-old-times.treetap": "Treetap",
 	"item.good-old-times.rubber": "Rubber",
 	"block.good-old-times.resin_sheet": "Sticky Resin Sheet",
+	"block.good-old-times.uranium_ore": "Uranium Ore",
+	"item.good-old-times.uranium_drop": "Uranium Ore",
+	"tag.item.c.ores.uranium": "Uranium Ores",
+	"tag.block.c.ores.uranium": "Uranium Ores",
+	"tag.item.c.raw_materials.uranium": "Raw Uranium Materials",
 	"death.attack.electricity": "%1$s got too close to a live cable",
 	"death.attack.electricity.player": "%1$s got too close to a live cable while fighting %2$s"
 }

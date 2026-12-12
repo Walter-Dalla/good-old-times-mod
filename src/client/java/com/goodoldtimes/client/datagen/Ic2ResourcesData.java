@@ -20,6 +20,8 @@ import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBiomeTags;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
@@ -51,9 +53,11 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.valueproviders.ClampedNormalInt;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.util.valueproviders.WeightedListInt;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -62,13 +66,17 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.OreFeature;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
 import net.minecraft.world.level.levelgen.placement.CountPlacement;
+import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
 import net.minecraft.world.level.levelgen.placement.HeightmapPlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.RarityFilter;
+import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -90,6 +98,14 @@ final class Ic2ResourcesData {
 	static final float SHEET_RESIN_CHANCE = 0.8F;
 	/** {@code minecraft:logs_that_burn}, block side: the game has a constant only for the item side. */
 	private static final TagKey<Block> LOGS_THAT_BURN = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("logs_that_burn"));
+	private static final TagKey<Block> URANIUM_ORES = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores/uranium"));
+	private static final TagKey<Item> URANIUM_ORE_ITEMS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ores/uranium"));
+	private static final TagKey<Item> URANIUM_RAW_MATERIALS = TagKey.create(Registries.ITEM,
+			Identifier.fromNamespaceAndPath("c", "raw_materials/uranium"));
+
+	static final ResourceKey<Feature> ORE_URANIUM = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("ore_uranium"));
+	static final ResourceKey<PlacedFeature> PLACED_ORE_URANIUM = ResourceKey.create(Registries.PLACED_FEATURE, GoodOldTimes.id("ore_uranium"));
+	static final ResourceKey<BiomeModifier> ADD_URANIUM_ORE = ResourceKey.create(BiomeModifiers.REGISTRY_KEY, GoodOldTimes.id("add_uranium_ore"));
 
 	private Ic2ResourcesData() {
 	}
@@ -104,9 +120,10 @@ final class Ic2ResourcesData {
 		CoreData.biomeModifiers(Ic2ResourcesData::biomeModifiers);
 	}
 
-	/** The rubber tree, the feature the sapling grows and the world generation places. */
+	/** The rubber tree, the feature the sapling grows and the world generation places; uranium veins of 3 in stone only. */
 	private static void features(BootstrapContext<Feature> context) {
 		context.register(Ic2Resources.RUBBER_TREE, new RubberTreeFeature());
+		context.register(ORE_URANIUM, new OreFeature(new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES), Ic2Resources.URANIUM_ORE.defaultBlockState(), 3));
 	}
 
 	/**
@@ -115,7 +132,14 @@ final class Ic2ResourcesData {
 	 * highest block, as 1.2.5 walked down to it).
 	 */
 	private static void placedFeatures(BootstrapContext<PlacedFeature> context) {
-		Holder<Feature> tree = context.lookup(Registries.FEATURE).getOrThrow(Ic2Resources.RUBBER_TREE);
+		HolderGetter<Feature> features = context.lookup(Registries.FEATURE);
+		// 1.2.5 rounded a normal of mean 20 and deviation sqrt(20); the game truncates, hence 20.5.
+		context.register(PLACED_ORE_URANIUM, new PlacedFeature(features.getOrThrow(ORE_URANIUM), List.of(
+				CountPlacement.of(ClampedNormalInt.of(20.5F, (float) Math.sqrt(20.0), 0, 256)),
+				InSquarePlacement.spread(),
+				HeightRangePlacement.uniform(VerticalAnchor.absolute(0), VerticalAnchor.absolute(63)),
+				BiomeFilter.biome())));
+		Holder<Feature> tree = features.getOrThrow(Ic2Resources.RUBBER_TREE);
 		for (TreeGroup group : TreeGroup.values()) {
 			WeightedList.Builder<IntProvider> count = WeightedList.builder();
 			group.weights().forEach((trees, weight) -> count.add(ConstantInt.of(trees), weight));
@@ -128,10 +152,15 @@ final class Ic2ResourcesData {
 		}
 	}
 
-	/** Each biome tag adds its group's trees among the vegetation; the jungle shares the forest's. */
+	/**
+	 * The uranium veins in every Overworld biome, among the underground ores; each rubber tree biome
+	 * tag adds its group's trees among the vegetation, the jungle sharing the forest's.
+	 */
 	private static void biomeModifiers(BootstrapContext<BiomeModifier> context) {
 		HolderGetter<PlacedFeature> placed = context.lookup(Registries.PLACED_FEATURE);
 		HolderGetter<Biome> biomes = context.lookup(Registries.BIOME);
+		context.register(ADD_URANIUM_ORE, BiomeModifiers.addFeatures(biomes.getOrThrow(BiomeTags.IS_OVERWORLD),
+				HolderSet.direct(placed.getOrThrow(PLACED_ORE_URANIUM)), GenerationStep.Decoration.UNDERGROUND_ORES));
 		addTrees(context, "add_rubber_tree_taiga", biomes.getOrThrow(BiomeTags.IS_TAIGA), placed.getOrThrow(TreeGroup.TAIGA.placed()));
 		addTrees(context, "add_rubber_tree_forest", biomes.getOrThrow(BiomeTags.IS_FOREST), placed.getOrThrow(TreeGroup.FOREST.placed()));
 		addTrees(context, "add_rubber_tree_jungle", biomes.getOrThrow(BiomeTags.IS_JUNGLE), placed.getOrThrow(TreeGroup.FOREST.placed()));
@@ -197,6 +226,13 @@ final class Ic2ResourcesData {
 		CoreData.itemTag(ItemTags.LOGS_THAT_BURN, Ic2Resources.RUBBER_WOOD_ITEM);
 		CoreData.itemTag(ItemTags.LEAVES, Ic2Resources.RUBBER_LEAVES_ITEM);
 		CoreData.itemTag(ItemTags.SAPLINGS, Ic2Resources.RUBBER_SAPLING_ITEM);
+		CoreData.blockTag(URANIUM_ORES, Ic2Resources.URANIUM_ORE);
+		CoreData.blockTag(ConventionalBlockTags.ORES, Ic2Resources.URANIUM_ORE);
+		CoreData.blockTag(ConventionalBlockTags.ORES_IN_GROUND_STONE, Ic2Resources.URANIUM_ORE);
+		CoreData.itemTag(URANIUM_ORE_ITEMS, Ic2Resources.URANIUM_ORE_ITEM);
+		CoreData.itemTag(ConventionalItemTags.ORES, Ic2Resources.URANIUM_ORE_ITEM);
+		CoreData.itemTag(URANIUM_RAW_MATERIALS, Ic2Resources.URANIUM_DROP);
+		CoreData.itemTag(ConventionalItemTags.RAW_MATERIALS, Ic2Resources.URANIUM_DROP);
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
@@ -253,7 +289,8 @@ final class Ic2ResourcesData {
 	/**
 	 * The rubber wood drops itself, plus a sticky resin on one chance in six when it grew with its
 	 * tree; the leaves drop themselves to shears, else a sapling on one chance in 35; the sapling
-	 * drops itself; the resin sheet gives its resin back on four chances in five.
+	 * drops itself; the resin sheet gives its resin back on four chances in five. The uranium ore
+	 * drops one uranium (no Fortune bonus), or itself with Silk Touch.
 	 */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -273,6 +310,8 @@ final class Ic2ResourcesData {
 					applyExplosionCondition(Ic2Resources.RUBBER_LEAVES, LootItem.lootTableItem(Ic2Resources.RUBBER_SAPLING))
 							.when(LootItemRandomChanceCondition.randomChance(1.0F / LEAVES_SAPLING_CHANCE))));
 			dropSelf(Ic2Resources.RUBBER_SAPLING);
+			add(Ic2Resources.URANIUM_ORE, createSilkTouchDispatchTable(Ic2Resources.URANIUM_ORE,
+					applyExplosionDecay(Ic2Resources.URANIUM_ORE, LootItem.lootTableItem(Ic2Resources.URANIUM_DROP))));
 			add(Ic2Resources.RESIN_SHEET, LootTable.lootTable().withPool(applyExplosionCondition(Ic2Resources.RESIN_SHEET, LootPool.lootPool()
 					.setRolls(ContextIntProviders.exactly(1))
 					.add(LootItem.lootTableItem(Ic2Resources.STICKY_RESIN)
@@ -305,6 +344,7 @@ final class Ic2ResourcesData {
 			rubberWood(generators);
 			generators.createTrivialBlock(Ic2Resources.RUBBER_LEAVES, TexturedModel.LEAVES);
 			generators.createCrossBlockWithDefaultItem(Ic2Resources.RUBBER_SAPLING, BlockModelGenerators.PlantType.NOT_TINTED);
+			generators.createTrivialCube(Ic2Resources.URANIUM_ORE);
 			Identifier sheet = RESIN_SHEET.create(Ic2Resources.RESIN_SHEET,
 					new TextureMapping().put(TextureSlot.TEXTURE, TextureMapping.getBlockTexture(Ic2Resources.RESIN_SHEET))
 							.put(TextureSlot.PARTICLE, TextureMapping.getBlockTexture(Ic2Resources.RESIN_SHEET)),
@@ -317,6 +357,7 @@ final class Ic2ResourcesData {
 			generators.generateFlatItem(Ic2Resources.TREETAP, ModelTemplates.FLAT_HANDHELD_ITEM);
 			generators.generateFlatItem(Ic2Resources.STICKY_RESIN, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(Ic2Resources.RUBBER, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Resources.URANIUM_DROP, ModelTemplates.FLAT_ITEM);
 		}
 
 		private static void rubberWood(BlockModelGenerators generators) {

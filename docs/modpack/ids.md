@@ -182,6 +182,12 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:add_rubber_tree_forest` | modificador de bioma | `ic2` | ic2-machines |
 | `good-old-times:add_rubber_tree_jungle` | modificador de bioma | `ic2` | ic2-machines |
 | `good-old-times:add_rubber_tree_swamp` | modificador de bioma | `ic2` | ic2-machines |
+| `good-old-times:uranium_ore` | bloco | `ic2` | ic2-machines |
+| `good-old-times:uranium_ore` | item | `ic2` | ic2-machines |
+| `good-old-times:uranium_drop` | item | `ic2` | ic2-machines |
+| `good-old-times:ore_uranium` | feature | `ic2` | ic2-machines |
+| `good-old-times:ore_uranium` | placed feature | `ic2` | ic2-machines |
+| `good-old-times:add_uranium_ore` | modificador de bioma | `ic2` | ic2-machines |
 
 ### IC2: máquinas
 

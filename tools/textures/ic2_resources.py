@@ -1,11 +1,13 @@
 """Textures of IndustrialCraft 2's world resources: the rubber tree (wood, holes,
-leaves, sapling), the sticky resin and its sheet, rubber and the treetap.
+leaves, sapling), the sticky resin and its sheet, rubber, the treetap, and the
+uranium ore and its drop.
 
 Original art drawn here; the file names are the 1.2.5 ids, which the models of
 Ic2ResourcesData reference.
 """
 
 from textures import Canvas, grain, shade
+from textures.core import _stone
 
 # ------------------------------------------------ rubber wood
 
@@ -212,6 +214,37 @@ def treetap():
     return c
 
 
+# ------------------------------------------------ uranium
+
+URANIUM = (92, 196, 72)
+URANIUM_SPECKS = ((4, 3), (11, 4), (6, 9), (12, 11), (3, 13))
+
+
+def uranium_ore():
+    """The core's stone with lumps of green uranium, each with a bright core and a dark rim."""
+    c = _stone()
+    for cx, cy in URANIUM_SPECKS:
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1)):
+            c.set(cx + dx, cy + dy, shade(URANIUM, grain(cx + dx, cy + dy, 53) * 12))
+        c.set(cx, cy, (190, 246, 160))
+        c.set(cx + 2, cy + 1, (40, 84, 34))
+        c.set(cx + 1, cy + 2, (40, 84, 34))
+    return c
+
+
+def uranium_drop():
+    """A rough green lump of uranium, lighter on the upper left, a dark outline."""
+    c = Canvas()
+    rows = {4: (6, 9), 5: (5, 10), 6: (4, 11), 7: (4, 12), 8: (3, 12), 9: (4, 12), 10: (4, 11), 11: (5, 10), 12: (7, 9)}
+    for y, (x0, x1) in rows.items():
+        for x in range(x0, x1 + 1):
+            c.set(x, y, shade(URANIUM, grain(x, y, 54) * 12 - (x + y - 12) * 4))
+    for x, y in ((6, 5), (5, 6), (6, 6), (7, 5)):
+        c.set(x, y, (190, 246, 160))
+    c.outline((30, 64, 26))
+    return c
+
+
 TEXTURES = {
     "block/rubber_wood.png": rubber_wood,
     "block/rubber_wood_top.png": rubber_wood_top,
@@ -223,4 +256,6 @@ TEXTURES = {
     "block/resin_sheet.png": resin_sheet,
     "item/rubber.png": rubber,
     "item/treetap.png": treetap,
+    "block/uranium_ore.png": uranium_ore,
+    "item/uranium_drop.png": uranium_drop,
 }
