@@ -41,6 +41,7 @@ Regra em `FuelBurner`; o espaço de combustível, visto do mundo, em `FuelSlot`.
 - Pacote 10, buffer 4000.
 - Com o combustível acabado e um pacote cabendo no buffer, pega um item do espaço de combustível: o tempo de queima do item na fornalha do jogo, dividido por 4 (arredondado para baixo), vira tiques de combustível. Um item com sobra de receita (o balde de um balde com algo dentro) deixa a sobra no lugar.
 - O balde de lava nunca é aceito. Um item cujo valor dá 0 (não é combustível, ou queima menos de 4 tiques) também não.
+- O tempo de queima é o do jogo para todo item, **sem exceção para a sucata**: a 1.95b zera o da sucata só quando a opção `enableBurningScrap` está desligada, e o modpack a deixa ligada. A sucata ganha o seu tempo de queima (350 tiques de fornalha) com as receitas de bancada; até lá, não queima.
 - Um carvão (1600 tiques na fornalha) dá 400 tiques de combustível, ou seja **4000 EU** quando a rede leva todo pacote: 400 tiques de 10 EU.
 - **Continua queimando com o buffer cheio.** Ao contrário dos outros geradores, decide converter só por ter combustível, sem olhar se o pacote cabe; o que passa do buffer se perde. Com a rede sem levar nada, o combustível que já entrou queima até o fim e a energia sobrando some. Um item novo, porém, só entra quando um pacote cabe no buffer.
 - O medidor de combustível usa como marca cheia o valor do último item que entrou.
@@ -64,6 +65,7 @@ Regra em `WaterMillRule`.
 - Com o tanque vazio, usa a água em volta: conta os blocos de água (parada ou corrente) no cubo 3×3×3 em volta do moinho, de 0 a 26. A contagem é refeita a cada 128 tiques, a primeira no primeiro tique (cada moinho começa numa fase aleatória). A cada tique em que começa sem água no tanque, soma essa contagem a um pequeno estoque; o pacote passa a ser o estoque ÷ 100 (inteiro) e o resto fica para o tique seguinte. Pacote acima de 0 dá uma unidade de combustível.
 - Como a decisão de converter vem antes de ganhar o combustível (regra comum), cada pacote da água só é produzido no tique seguinte, e nesse tique a água não é somada ao estoque. Por isso a média fica abaixo de contagem ÷ 100 por tique. **Medido** (`WaterMillRuleTest`, contagem independente da regra): com 26 blocos de água, 2063 EU em 10000 tiques, cerca de 0,206 EU por tique, e não 0,26.
 - Sem água em volta e com o tanque vazio, não produz nada.
+- **Bloco com água, hoje.** Conta todo bloco do cubo cujo fluido é água, parada ou corrente, inclusive um bloco alagado (*waterlogged*): é a forma atual de um bloco de água ao lado do moinho.
 
 ## Painel solar
 
@@ -107,3 +109,19 @@ Regras em `Wind` (o vento do servidor) e `WindMillRule`; o lugar do moinho, vist
 **Mundo mais alto.** Na 1.2.5 o mundo ia até Y 255 (força 20: valor 5,09, quase sem risco de quebra). Hoje vai até Y 319, e a fórmula é mantida: em Y 319, sem obstrução, o valor é 3,4 com força 10, **6,8 com força 20** e 10,54 com força 31. Com força 20 ali, cada cálculo tem 2 chances em 5000 de quebrar o moinho (sorteios 0 e 1), o que dá em média uns 320000 tiques, cerca de 4 horas e meia de jogo; com trovoada (valor 10,2) são 6 em 5000.
 
 O medidor do rotor mostra valor ÷ 3, e o de aquecimento, o quanto o valor passa de 5 (cheio em 10).
+
+## No mundo
+
+Código: `GeneratorBlock`, `GeneratorBlockEntity`, `GeneratorMenu` e `Ic2Generators` (pacote `com.goodoldtimes.ic2`), `Ic2Wind` para o vento do servidor, `GeneratorScreen` no cliente.
+
+- **Bloco.** Dureza 3, metal, minerado com picareta (sem picareta não cai nada). A frente fica virada para o jogador ao colocar, só na horizontal. Clique direito abre a tela.
+- **Rede.** Todo gerador emite pelas seis faces e não recebe por nenhuma. A saída máxima que declara à rede é o pacote do último tique, nunca abaixo de 0 (o do moinho de vento pode ficar negativo na regra).
+- **Espaços.** O de cima carrega um item elétrico; como ainda não há nenhum, não aceita nada (e o carregamento usa 0 EU). O gerador, o geotérmico e o moinho de água têm também o espaço de combustível, que aceita qualquer item, como o espaço simples da 1.2.5: um item que não serve fica parado nele. O painel solar e o moinho de vento só têm o de cima.
+- **Funis.** Pela face de baixo, o espaço de combustível; pelas outras cinco, o de cima.
+- **Fluidos.** O espaço do geotérmico e do moinho de água: o balde do fluido certo vira balde vazio no lugar; a célula (`lava_cell`, `water_cell`) é consumida, sem devolver a célula vazia.
+- **Salvo com o mundo:** o combustível (`fuel`), a carga (`storage`) e os espaços. A fase aleatória de cada regra não é salva: é sorteada de novo ao carregar.
+- **Aceso.** O gerador acende no tique em que converte e solta fumaça e chama na frente, embaixo; o geotérmico acende no tique em que converte; o painel solar e os moinhos seguem a contagem de 256 tiques.
+- **Céu do painel.** "O bloco acima vê o céu" é lido das fontes de luz do céu do chunk, que mudam junto com o bloco: vidro deixa passar, folhas não (como na 1.2.5).
+- **Moinho de vento.** A altura é o Y do bloco; a obstrução conta a caixa no mundo. Ao quebrar, o bloco vira um `ic2_generator` vazio, com a mesma frente, e caem de 0 a 4 lingotes de ferro.
+- **Tela** (176 × 166). Gerador e geotérmico: espaços em (65, 17) e (65, 53), o medidor de combustível entre eles e a barra de carga à direita. Moinho de água: espaços em (80, 17) e (80, 53), o medidor do tanque entre eles. Painel solar e moinho de vento: um espaço em (80, 26) e, abaixo, o sol (aceso quando o sol foi visto na última olhada) ou o rotor (valor ÷ 3, cheio em 3 EU/t) com o aquecimento por cima (o quanto o valor passa de 5, cheio em 10).
+- **Item.** O gerador, o geotérmico e o painel solar dizem a sua saída fixa ("Output: 10 EU/t").

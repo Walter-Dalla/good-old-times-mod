@@ -193,3 +193,19 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:ic2_generator` | bloco | `ic2` | ic2-machines |
+| `good-old-times:ic2_generator` | item | `ic2` | ic2-machines |
+| `good-old-times:ic2_generator` | menu | `ic2` | ic2-machines |
+| `good-old-times:ic2_generator` | entidade de bloco | `ic2` | ic2-machines |
+| `good-old-times:geothermal_generator` | bloco | `ic2` | ic2-machines |
+| `good-old-times:geothermal_generator` | item | `ic2` | ic2-machines |
+| `good-old-times:geothermal_generator` | menu | `ic2` | ic2-machines |
+| `good-old-times:water_mill` | bloco | `ic2` | ic2-machines |
+| `good-old-times:water_mill` | item | `ic2` | ic2-machines |
+| `good-old-times:water_mill` | menu | `ic2` | ic2-machines |
+| `good-old-times:ic2_solar_panel` | bloco | `ic2` | ic2-machines |
+| `good-old-times:ic2_solar_panel` | item | `ic2` | ic2-machines |
+| `good-old-times:ic2_solar_panel` | menu | `ic2` | ic2-machines |
+| `good-old-times:wind_mill` | bloco | `ic2` | ic2-machines |
+| `good-old-times:wind_mill` | item | `ic2` | ic2-machines |
+| `good-old-times:wind_mill` | menu | `ic2` | ic2-machines |
