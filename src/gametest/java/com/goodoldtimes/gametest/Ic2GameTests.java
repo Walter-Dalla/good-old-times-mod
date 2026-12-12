@@ -98,6 +98,30 @@ public class Ic2GameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * A broken receiver leaves the network: the source stops giving energy away into it, and a new
+	 * receiver placed on the same spot is fed again.
+	 */
+	@GameTest(maxTicks = 40)
+	public void batBoxBrokenAndReplacedIsFedAgain(GameTestHelper helper) {
+		storage(helper, A, StorageTier.BATBOX, Direction.EAST, 3200);
+		storage(helper, B, StorageTier.BATBOX, Direction.UP, 0);
+		int[] atBreak = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(TICKS, () -> {
+					check(helper, energy(helper, B) > 0, "B was not fed before the break");
+					helper.destroyBlock(B);
+					atBreak[0] = energy(helper, A);
+				})
+				.thenExecuteAfter(5, () -> {
+					check(helper, energy(helper, A) == atBreak[0],
+							"A gave " + (atBreak[0] - energy(helper, A)) + " EU to a broken BatBox");
+					storage(helper, B, StorageTier.BATBOX, Direction.UP, 0);
+				})
+				.thenExecuteAfter(TICKS, () -> check(helper, energy(helper, B) > 0, "the new B received nothing"))
+				.thenSucceed();
+	}
+
 	/** Turning a feeding BatBox away from its receiver stops the flow. */
 	@GameTest
 	public void batBoxTurnedAwayStopsFeeding(GameTestHelper helper) {
