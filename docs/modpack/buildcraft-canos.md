@@ -125,6 +125,31 @@ Os dois valores do modpack (seção "Valores do modpack") agem no momento em que
 
 Exemplos: 33 itens soltos de pedregulho, um de cada vez, viram uma única pilha de 33 quando entra o 33º. 33 pilhas de 16 pedregulhos viram 11 pilhas de 48: cada pilha absorve as duas seguintes e para, porque a quarta faria 64. 33 itens todos diferentes continuam 33. Com 100 itens diferentes o cano aguenta; o 101º diferente faz estourar.
 
+### Pedra
+
+Um item acima da velocidade normal perde só 0,005 ao entrar num cano de pedra (metade do cano comum), sem ficar abaixo do normal. Exemplo: um item a 0,2 sai do 1º cano de pedra a 0,195, do 5º a 0,175; leva 39 canos de pedra para voltar ao normal, contra 19 canos comuns.
+
+### Ouro
+
+Com sinal de redstone no momento em que o item entra, o cano de ouro põe o item a 20 vezes a velocidade normal (0,2 bloco por tique), qualquer que fosse a velocidade dele. Sem sinal, é um cano comum: tira 0,01 do item rápido e deixa no normal o item normal; não acelera nada.
+
+Exemplo: um item normal entra num cano de ouro com sinal e passa a 0,2. Ele chega ao centro no 2º tique e passa da borda no 5º: atravessa o cano em 5 tiques, contra 100 de um cano comum. No cano comum seguinte cai para 0,19 e segue perdendo 0,01 por cano.
+
+### Ferro
+
+O cano de ferro tem uma única saída aberta, a face para onde aponta (seção seguinte). Se essa saída não pode levar o item, e só nesse caso, o item volta pela face por onde entrou, se o vizinho desse lado o aceitar; se nem isso, cai no centro. Nos outros canos o caminho de volta nunca é saída.
+
+### Madeira e ferro: a face de origem
+
+Os canos de madeira e de ferro apontam para uma face; o bloco guarda essa face no seu estado. Quem chama a regra diz quais faces valem; a regra escolhe a próxima.
+
+- **Ferro.** Vale a face cujo vizinho recebe itens (ou líquidos) e não é um cano de madeira. Ao ser colocado, o cano aponta para a primeira face válida contando de norte: norte, sul, oeste, leste, baixo, cima. Sem nenhuma válida, aponta para cima. Num clique de chave inglesa e **a cada mudança do sinal de redstone, ao ligar e ao desligar**, passa para a próxima face válida depois da atual, na ordem baixo, cima, norte, sul, oeste, leste e de volta ao começo; a própria face atual é a última tentada. Sem nenhuma válida, fica onde está.
+- **Madeira.** Vale a face cujo vizinho é um bloco de onde o cano pode puxar (inventário ou tanque) e não é um cano. Num clique de chave inglesa, passa para a próxima face válida depois da atual, na mesma ordem (a própria face por último). Quando a face atual deixa de valer (ao carregar o bloco ou quando um vizinho muda), escolhe de novo do mesmo jeito. Sem nenhuma válida, não aponta para nada; de "nada", a contagem começa por cima.
+
+Exemplo: um cano de ferro apontado para leste, com vizinhos que valem ao sul e a oeste. Um clique leva a sul (depois de leste vem baixo, cima, norte, que não valem); outro, a oeste; outro, de volta a sul.
+
+Código: `ItemPipeRule.enteringSpeed` (pedra, ouro e os outros), `PipeTarget` (a face de origem: `ironPlaced`, `ironNext`, `woodNext`, `woodKeep`).
+
 ## Valores do modpack
 
 Da configuração do BuildCraft no modpack:

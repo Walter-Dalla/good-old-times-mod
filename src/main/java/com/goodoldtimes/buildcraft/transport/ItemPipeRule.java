@@ -26,11 +26,25 @@ public final class ItemPipeRule<T> {
 	/** The centre counts as reached within this multiple of the item's speed. */
 	private static final float CENTRE_WINDOW = 1.01F;
 
+	/** The speed a powered golden pipe gives the items entering it. */
+	public static final float GOLDEN_SPEED = NORMAL_SPEED * 20.0F;
+
+	private final PipeMaterial material;
 	private final Stacks<T> stacks;
 	private final List<TravelingItem<T>> items = new ArrayList<>();
 
-	/** @param stacks how the rule compares and joins the stacks it carries */
+	/** An ordinary item pipe (as cobblestone). */
 	public ItemPipeRule(Stacks<T> stacks) {
+		this(PipeMaterial.COBBLESTONE, stacks);
+	}
+
+	/**
+	 * @param material what the pipe is made of: stone and gold change the speed of entering items,
+	 *                 iron sends an item back the way it came when it has no other exit
+	 * @param stacks   how the rule compares and joins the stacks it carries
+	 */
+	public ItemPipeRule(PipeMaterial material, Stacks<T> stacks) {
+		this.material = material;
 		this.stacks = stacks;
 	}
 
@@ -43,7 +57,16 @@ public final class ItemPipeRule<T> {
 	 *         (in the world, an explosion at the pipe that destroys what it holds)
 	 */
 	public boolean enter(TravelingItem<T> item, MjSide face) {
-		item.setSpeed(slowDown(item.speed()));
+		return enter(item, face, false);
+	}
+
+	/**
+	 * The same, for a pipe that may have a redstone signal (only gold cares).
+	 *
+	 * @param powered whether the pipe has a redstone signal as the item enters
+	 */
+	public boolean enter(TravelingItem<T> item, MjSide face, boolean powered) {
+		item.setSpeed(enteringSpeed(material, item.speed(), powered));
 		item.enter(face);
 		items.add(item);
 		if (items.size() > GROUP_ABOVE) {
@@ -140,6 +163,10 @@ public final class ItemPipeRule<T> {
 				result.add(face);
 			}
 		}
+		// Iron alone may send an item back where it came from, when nothing else takes it.
+		if (result.isEmpty() && material == PipeMaterial.IRON && exits.accepts(item.entry(), item.stack())) {
+			result.add(item.entry());
+		}
 		return exits.narrow(result, item.stack());
 	}
 
@@ -149,6 +176,27 @@ public final class ItemPipeRule<T> {
 			return null;
 		}
 		return possible.get(chooser.pick(possible.size()));
+	}
+
+	/**
+	 * The speed of an item entering a pipe of {@code material}: stone slows a fast item by half a
+	 * normal speed, a powered golden pipe sets twenty normal speeds, the others slow it by one.
+	 */
+	public static float enteringSpeed(PipeMaterial material, float speed, boolean powered) {
+		if (material == PipeMaterial.STONE) {
+			if (speed > NORMAL_SPEED) {
+				speed = speed - NORMAL_SPEED / 2.0F;
+			}
+			if (speed < NORMAL_SPEED) {
+				speed = NORMAL_SPEED;
+			}
+			return speed;
+		}
+		speed = slowDown(speed);
+		if (material == PipeMaterial.GOLD && powered) {
+			speed = GOLDEN_SPEED;
+		}
+		return speed;
 	}
 
 	/** The speed of an item entering an ordinary pipe: one normal speed less, never below normal. */
