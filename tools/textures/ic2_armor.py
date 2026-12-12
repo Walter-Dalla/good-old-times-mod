@@ -1,8 +1,12 @@
-"""Textures of IndustrialCraft 2's armour: the iridium plate and the pieces
-worn on the body.
+"""Textures of IndustrialCraft 2's armour: the iridium plate, the item icons of
+the pieces and the layers worn on the body.
 
-Original art drawn here; the file names are the item ids, which the models of
-Ic2ArmorData reference.
+Original art drawn here; the item file names are the item ids, which the
+models of Ic2ArmorData reference. The worn layers follow the game's 64 x 32
+player layout and are named after the equipment asset (`bronze`, `nano`, ...)
+that Ic2ArmorData writes: `entity/equipment/humanoid/<asset>.png` for the
+helmet, chest piece and boots, `entity/equipment/humanoid_leggings/<asset>.png`
+for the leggings.
 """
 
 from textures import Canvas, fill_rect, grain, shade
@@ -32,6 +36,237 @@ def iridium_plate():
     return c
 
 
+# Item icons: a silhouette per kind of piece, '#' filled.
+_SHAPES = {
+    "helmet": (
+        "................",
+        "................",
+        "................",
+        "....########....",
+        "...##########...",
+        "..############..",
+        "..############..",
+        "..####....####..",
+        "..###......###..",
+        "..###......###..",
+        "..##........##..",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ),
+    "chestplate": (
+        "................",
+        "..####....####..",
+        ".######..######.",
+        ".##############.",
+        ".##############.",
+        ".##.########.##.",
+        ".##.########.##.",
+        "....########....",
+        "....########....",
+        "....########....",
+        "....########....",
+        "....########....",
+        "....########....",
+        "................",
+        "................",
+        "................",
+    ),
+    "leggings": (
+        "................",
+        "...##########...",
+        "...##########...",
+        "...####..####...",
+        "...####..####...",
+        "...###....###...",
+        "...###....###...",
+        "...###....###...",
+        "...###....###...",
+        "...###....###...",
+        "...###....###...",
+        "...###....###...",
+        "................",
+        "................",
+        "................",
+        "................",
+    ),
+    "boots": (
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "...###....###...",
+        "...###....###...",
+        "...###....###...",
+        "...###....###...",
+        "..####....####..",
+        ".#####....#####.",
+        ".#####....#####.",
+        "................",
+        "................",
+        "................",
+    ),
+    "pack": (
+        "................",
+        "...##......##...",
+        "..############..",
+        "..############..",
+        "..############..",
+        "..############..",
+        "..############..",
+        "..############..",
+        "..############..",
+        "..############..",
+        "..############..",
+        "..############..",
+        "...##########...",
+        "................",
+        "................",
+        "................",
+    ),
+}
+
+
+def _icon(kind, color, seed):
+    """The silhouette of `kind` in `color`: grain, a light top-left edge, a dark lower-right edge."""
+    c = Canvas()
+    rows = _SHAPES[kind]
+
+    def filled(x, y):
+        return 0 <= y < 16 and 0 <= x < 16 and rows[y][x] == "#"
+
+    for y in range(16):
+        for x in range(16):
+            if not filled(x, y):
+                continue
+            amount = grain(x, y, seed) * 10
+            if not filled(x, y - 1) or not filled(x - 1, y):
+                amount += 34
+            elif not filled(x, y + 1) or not filled(x + 1, y):
+                amount -= 40
+            c.set(x, y, shade(color, amount))
+    c.outline(shade(color, -110))
+    return c
+
+
+def _box(c, u, v, w, h, d, paint):
+    """Paints the six faces of a model box laid out at (u, v), as the game unfolds it.
+
+    paint(x, y, face, fx, fy, fw, fh) returns a colour or None; (fx, fy) is the pixel
+    inside the face, (fw, fh) the face's size.
+    """
+    faces = (
+        ("top", u + d, v, w, d),
+        ("bottom", u + d + w, v, w, d),
+        ("right", u, v + d, d, h),
+        ("front", u + d, v + d, w, h),
+        ("left", u + d + w, v + d, d, h),
+        ("back", u + 2 * d + w, v + d, w, h),
+    )
+    for face, x0, y0, fw, fh in faces:
+        for fy in range(fh):
+            for fx in range(fw):
+                color = paint(x0 + fx, y0 + fy, face, fx, fy, fw, fh)
+                if color is not None:
+                    c.set(x0 + fx, y0 + fy, color)
+
+
+def _plate(color, seed, trim=None):
+    """A paint function: grained metal, darker at the face's edges, an optional trim colour on them."""
+
+    def paint(x, y, face, fx, fy, fw, fh):
+        edge = fx in (0, fw - 1) or fy in (0, fh - 1)
+        if edge and trim is not None:
+            return shade(trim, grain(x, y, seed) * 8)
+        return shade(color, grain(x, y, seed) * 12 - (26 if edge else 0))
+
+    return paint
+
+
+def _only_rows(paint, first):
+    """The same paint, limited to the side faces' rows from `first` down (boots, waist bands)."""
+
+    def limited(x, y, face, fx, fy, fw, fh):
+        if face in ("top", "bottom"):
+            return paint(x, y, face, fx, fy, fw, fh) if face == "bottom" else None
+        return paint(x, y, face, fx, fy, fw, fh) if fy >= first else None
+
+    return limited
+
+
+def _humanoid(head=None, body=None, arms=None, feet=None):
+    """The body layer: helmet on the head box, chest on body and arms, boots on the legs' lower part."""
+    c = Canvas(64, 32)
+    if head:
+        _box(c, 0, 0, 8, 8, 8, head)
+    if body:
+        _box(c, 16, 16, 8, 12, 4, body)
+    if arms:
+        _box(c, 40, 16, 4, 12, 4, arms)
+    if feet:
+        _box(c, 0, 16, 4, 12, 4, _only_rows(feet, 8))
+    return c
+
+
+def _leggings(paint):
+    """The leggings layer: the waist band of the body box and the legs down to the boots."""
+    c = Canvas(64, 32)
+
+    def waist(x, y, face, fx, fy, fw, fh):
+        if face in ("top", "bottom"):
+            return None
+        return paint(x, y, face, fx, fy, fw, fh) if fy >= 8 else None
+
+    def legs(x, y, face, fx, fy, fw, fh):
+        if face == "top":
+            return None
+        if face == "bottom" or fy < 9:
+            return paint(x, y, face, fx, fy, fw, fh)
+        return None
+
+    _box(c, 16, 16, 8, 12, 4, waist)
+    _box(c, 0, 16, 4, 12, 4, legs)
+    return c
+
+
+BRONZE = (196, 120, 58)
+COMPOSITE = (118, 124, 132)
+
+
+def bronze_layer():
+    plate = _plate(BRONZE, 61)
+    return _humanoid(head=plate, body=plate, arms=plate, feet=plate)
+
+
+def bronze_leggings_layer():
+    return _leggings(_plate(BRONZE, 62))
+
+
+def composite_layer():
+    """Grey alloy plates over a leather lining, seen at the edges."""
+    plate = _plate(COMPOSITE, 63, trim=(120, 74, 40))
+    return _humanoid(body=plate, arms=plate)
+
+
+def composite_vest():
+    c = _icon("chestplate", COMPOSITE, 64)
+    for x in (5, 10):
+        c.vline(x, 7, 12, (120, 74, 40))
+    return c
+
+
 TEXTURES = {
     "item/iridium_plate.png": iridium_plate,
+    "item/bronze_helmet.png": lambda: _icon("helmet", BRONZE, 65),
+    "item/bronze_chestplate.png": lambda: _icon("chestplate", BRONZE, 66),
+    "item/bronze_leggings.png": lambda: _icon("leggings", BRONZE, 67),
+    "item/bronze_boots.png": lambda: _icon("boots", BRONZE, 68),
+    "item/composite_vest.png": composite_vest,
+    "entity/equipment/humanoid/bronze.png": bronze_layer,
+    "entity/equipment/humanoid_leggings/bronze.png": bronze_leggings_layer,
+    "entity/equipment/humanoid/composite.png": composite_layer,
 }

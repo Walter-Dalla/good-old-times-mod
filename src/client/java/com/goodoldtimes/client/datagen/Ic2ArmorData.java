@@ -1,8 +1,11 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Materials;
 
@@ -16,16 +19,26 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.CachedOutput;
+import net.minecraft.data.DataProvider;
+import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.equipment.EquipmentAsset;
 
 /**
- * Data of the IndustrialCraft 2 armour: models and recipes; called from {@link Ic2Data#addProviders}.
+ * Data of the IndustrialCraft 2 armour: models, worn looks and recipes; called from {@link Ic2Data#addProviders}.
  */
 final class Ic2ArmorData {
 	private Ic2ArmorData() {
@@ -34,6 +47,44 @@ final class Ic2ArmorData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Models::new);
 		pack.addProvider(Recipes::new);
+		pack.addProvider(EquipmentAssets::new);
+	}
+
+	/**
+	 * The worn looks, {@code assets/good-old-times/equipment/<asset>.json}: the body layer reads
+	 * {@code textures/entity/equipment/humanoid/<asset>.png}, the leggings layer (only for a look
+	 * that has leggings) {@code humanoid_leggings/<asset>.png}. The game's own provider writes only
+	 * the game's looks.
+	 */
+	static final class EquipmentAssets implements DataProvider {
+		private final PackOutput.PathProvider paths;
+
+		EquipmentAssets(FabricPackOutput output) {
+			this.paths = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "equipment");
+		}
+
+		@Override
+		public CompletableFuture<?> run(CachedOutput cache) {
+			Map<Identifier, EquipmentClientInfo> assets = new LinkedHashMap<>();
+			look(assets, Ic2Armor.BRONZE_ASSET, true);
+			look(assets, Ic2Armor.COMPOSITE_ASSET, false);
+			return DataProvider.saveAll(cache, EquipmentClientInfo.CODEC, paths, assets);
+		}
+
+		private static void look(Map<Identifier, EquipmentClientInfo> assets, ResourceKey<EquipmentAsset> asset, boolean leggings) {
+			Identifier id = asset.identifier();
+			EquipmentClientInfo.Builder builder = EquipmentClientInfo.builder()
+					.addLayers(EquipmentClientInfo.LayerType.HUMANOID, new EquipmentClientInfo.Layer(id));
+			if (leggings) {
+				builder.addLayers(EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS, new EquipmentClientInfo.Layer(id));
+			}
+			assets.put(id, builder.build());
+		}
+
+		@Override
+		public String getName() {
+			return "IC2 armor equipment assets";
+		}
 	}
 
 	/** Every item of the area is flat, textured by {@code item/<id>}. */
@@ -48,7 +99,9 @@ final class Ic2ArmorData {
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
-			generators.generateFlatItem(Ic2Armor.IRIDIUM_PLATE, ModelTemplates.FLAT_ITEM);
+			for (Item item : Ic2Armor.items()) {
+				generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
+			}
 		}
 
 		@Override
@@ -76,6 +129,32 @@ final class Ic2ArmorData {
 							.pattern("IAI").pattern("ADA").pattern("IAI")
 							.define('I', Ic2Materials.IRIDIUM_ORE).define('A', Ic2Materials.ADVANCED_ALLOY).define('D', ConventionalItemTags.DIAMOND_GEMS)
 							.unlockedBy("has_iridium_ore", has(Ic2Materials.IRIDIUM_ORE)).save(output, key("iridium_plate"));
+
+					bronze(Ic2Armor.BRONZE_HELMET, "BBB", "B B");
+					bronze(Ic2Armor.BRONZE_CHESTPLATE, "B B", "BBB", "BBB");
+					bronze(Ic2Armor.BRONZE_LEGGINGS, "BBB", "B B", "B B");
+					bronze(Ic2Armor.BRONZE_BOOTS, "B B", "B B");
+					compositeVest("composite_vest", "A A", "ALA", "AIA");
+					compositeVest("composite_vest_alt", "A A", "AIA", "ALA");
+				}
+
+				private void bronze(Item result, String... rows) {
+					ShapedRecipeBuilder builder = shaped(RecipeCategory.COMBAT, result);
+					for (String row : rows) {
+						builder.pattern(row);
+					}
+					builder.define('B', CoreTags.BRONZE_INGOTS).unlockedBy("has_bronze_ingot", has(CoreTags.BRONZE_INGOTS))
+							.save(output, key(BuiltInRegistries.ITEM.getKey(result).getPath()));
+				}
+
+				/** A leather ({@code L}) and an iron ({@code I}) chestplate in advanced alloy ({@code A}). */
+				private void compositeVest(String name, String... rows) {
+					ShapedRecipeBuilder builder = shaped(RecipeCategory.COMBAT, Ic2Armor.COMPOSITE_VEST);
+					for (String row : rows) {
+						builder.pattern(row);
+					}
+					builder.define('A', Ic2Materials.ADVANCED_ALLOY).define('L', Items.LEATHER_CHESTPLATE).define('I', Items.IRON_CHESTPLATE)
+							.unlockedBy("has_advanced_alloy", has(Ic2Materials.ADVANCED_ALLOY)).save(output, key(name));
 				}
 			};
 		}

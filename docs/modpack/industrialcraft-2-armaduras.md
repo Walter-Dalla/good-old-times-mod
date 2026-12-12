@@ -118,6 +118,8 @@ Dois peitorais sem proteção (`R/ic2/common/ItemArmorJetpack.java`, `ItemArmorJ
 
 São armaduras comuns (o passo de armadura do jogo) e armadura de metal. O bronze é, em números, a armadura de ferro.
 
+A 1.2.5 não tinha bigorna; aqui o bronze se conserta com `#c:ingots/bronze` e o colete composto com liga avançada. Nenhuma peça deste documento faz som ao ser vestida (os sons do mod vêm depois). A aparência vestida é um arquivo `assets/good-old-times/equipment/<aparência>.json` escrito pelo datagen (`Ic2ArmorData`), com as camadas em `textures/entity/equipment/humanoid/` e, para quem tem calças, `humanoid_leggings/`.
+
 ## Receitas
 
 As receitas vêm de `R/mod_IC2.java` (bronze 1688-1691, colete composto 1375-1378, placa de irídio 1357, traje nano 1380-1383, traje quântico 1384-1431, botas de borracha 1433, lappack 1434, capacete solar 1436-1439, botas estáticas 1441-1442, jetpack 1766, jetpack elétrico 1781, batpack 1855-1856, lata de combustível 1864). Cada uma é escrita abaixo quando o item for feito.
@@ -127,6 +129,12 @@ Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: et
 | Arquivo | Grade | Legenda | Resultado |
 |---|---|---|---|
 | `iridium_plate` | `IAI/ADA/IAI` | I `iridium_ore`, A `advanced_alloy`, D `#c:gems/diamond` | 1 `iridium_plate` |
+| `bronze_helmet` | `BBB/B B` | B `#c:ingots/bronze` | 1 `bronze_helmet` |
+| `bronze_chestplate` | `B B/BBB/BBB` | idem | 1 `bronze_chestplate` |
+| `bronze_leggings` | `BBB/B B/B B` | idem | 1 `bronze_leggings` |
+| `bronze_boots` | `B B/B B` | idem | 1 `bronze_boots` |
+| `composite_vest` | `A A/ALA/AIA` | A `advanced_alloy`, I `minecraft:iron_chestplate`, L `minecraft:leather_chestplate` | 1 `composite_vest` |
+| `composite_vest_alt` | `A A/AIA/ALA` | idem | 1 `composite_vest` |
 
 ## Adiado
 

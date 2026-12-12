@@ -168,5 +168,10 @@
 	"item.good-old-times.energy_crystal": "Energy Crystal",
 	"item.good-old-times.lapotron_crystal": "Lapotron Crystal",
 	"item.good-old-times.single_use_battery": "Single-Use Battery",
-	"item.good-old-times.iridium_plate": "Iridium Plate"
+	"item.good-old-times.iridium_plate": "Iridium Plate",
+	"item.good-old-times.bronze_helmet": "Bronze Helmet",
+	"item.good-old-times.bronze_chestplate": "Bronze Chestplate",
+	"item.good-old-times.bronze_leggings": "Bronze Leggings",
+	"item.good-old-times.bronze_boots": "Bronze Boots",
+	"item.good-old-times.composite_vest": "Composite Vest"
 }
