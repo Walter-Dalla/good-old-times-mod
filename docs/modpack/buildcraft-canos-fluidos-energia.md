@@ -106,3 +106,40 @@ Um recipiente vazio não gasta crédito: o crédito fica. Uma seção de origem 
 - **Seção cheia.** Com a seção da face de origem já com 270 unidades, 1 MJ compra 1000 de crédito e nada é puxado.
 
 Código: `WoodFluidExtraction` (o reservatório em `buffer()`, `credit()`; `tick` roda, nesta ordem, o reservatório, o `FluidPipeRule` do cano e a puxada). O recipiente entra pela interface `WoodFluidExtraction.Source`: o líquido que ele tem e quanto ele deixa tirar.
+
+## Energia
+
+Um cano de energia guarda, **por face**, um **pedido** (número inteiro de MJ) e uma **potência** (MJ com casas decimais). Cada um tem uma cópia para o tique seguinte: o que chega durante um tique do mundo vai para a cópia, e a cópia passa a valer no tique seguinte (a troca acontece uma vez por tique, na primeira vez que alguém mexe no cano naquele tique). Por isso tudo anda um cano por tique.
+
+### O tique do cano
+
+A cada tique, nesta ordem:
+
+1. **Repartir.** A potência que entrou por uma face é repartida entre as **outras** faces que pedem, **na proporção dos pedidos**, nunca em partes iguais. Cada parte vai para o que está naquela face: um cano de energia vizinho ou um receptor de MJ. Uma face que pede mas cujo vizinho sumiu não recebe nada, e a parte dela fica perdida.
+2. **Pedidos dos receptores.** Um receptor de MJ ao lado do cano (que não seja cano) pede o seu `MjReceiver.powerRequest()`; um pedido de 0 não conta. O motor pede 0, então um cano nunca alimenta um motor.
+3. **Pedir aos canos vizinhos.** A cada cano vizinho, o cano pede a soma dos pedidos das suas outras faces.
+
+A potência que sobrar numa face (porque ninguém pedia) se perde na troca do tique seguinte.
+
+**Perda.** Ao receber, o cano guarda só `1 − perda` do que chegou: 99 % no cano de pedra e no de madeira, 99,9 % no de ouro (`buildcraft-canos.md`).
+
+**Sobrecarga.** Se a potência de uma face para o tique seguinte chega a **1000 ou mais**, o cano sobrecarrega: no mundo, uma explosão de raio 2 no cano. A comparação inclui o 1000: 999,9 não explode, 1000 explode. A sobrecarga é verificada a cada vez que o cano recebe.
+
+**Exemplos.**
+
+- **Linha de três canos de pedra.** Uma fonte põe 10 MJ por tique na face oeste do primeiro cano; o terceiro tem a leste um receptor que pede 100. O pedido leva alguns tiques para voltar pela linha e a potência outros tantos para ir; a partir do tique 5 o receptor recebe, a cada tique, 10 × 0,99 × 0,99 × 0,99 = 9,70299 MJ. Antes disso nada chega, e o que a fonte pôs se perdeu.
+- **Dois receptores.** Um cano de pedra recebe 100 MJ por tique por baixo e tem ao norte um receptor que pede 1 e ao sul um que pede 3. No primeiro tique os pedidos chegam; a partir do segundo, o cano reparte 100 × 0,99 = 99: o norte recebe 99 × 1/4 = 24,75 e o sul 99 × 3/4 = 74,25.
+- **Sem pedido.** Com um receptor que pede 0, nada sai do cano.
+- **Sobrecarga.** Um cano de pedra que recebe 1010 MJ numa face fica com 999,9 e não explode; com 1000 / 0,99 MJ ele fica com 1000 e explode.
+
+### O que o desenho mostra
+
+Para o desenho, cada face tem uma **potência mostrada**: a cada parte repartida, metade da parte se soma à face de onde a potência veio e metade à face para onde foi, sempre descartando a fração (é um inteiro). O cano de madeira soma também, na face de cada vizinho, o que manda a ele (seção "Energia: madeira").
+
+O desenho tem 80 tamanhos (estágios 0 a 79). Os limites crescem até 1000 e ficam cada vez mais largos: o estágio *s* termina em 1000 − √(12658 × (79 − *s*)). Uma potência mostrada abaixo de 1 não é desenhada; o estágio é o primeiro cujo limite passa da potência, e de 1000 para cima vale o último.
+
+**Exemplos.** Potência mostrada 1 → estágio 1; 10 → 2; 100 → 16; 500 → 60; 999 e 1000 → 79. Na linha de três canos acima, cada parte é de cerca de 9,8 MJ, e o cano do meio mostra 4 na face oeste e 4 na leste.
+
+No original, um cano podia trocar a regra de receber e de pedir de uma face por uma sua; nenhum cano do 3.1.5 faz isso, e essa troca não foi recriada.
+
+Código: `PowerPipeRule` (`receive` e `request` vindos de um vizinho, `tick` uma vez por tique do mundo, `displayPower` e `displayStage` para o desenho, `overloads` para a regra dos 1000). Os vizinhos entram pela interface `PowerPipeRule.Neighbours`: o cano de energia ou o receptor de MJ em cada face.
