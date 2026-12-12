@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "M": "good-old-times:machine_block",
+    "T": "#c:ingots/tin"
+  },
+  "pattern": [
+    "TCT",
+    "TMT",
+    "TTT"
+  ],
+  "result": {
+    "id": "good-old-times:canning_machine"
+  }
+}

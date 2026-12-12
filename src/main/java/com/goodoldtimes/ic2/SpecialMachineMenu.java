@@ -50,7 +50,16 @@ public class SpecialMachineMenu extends AbstractContainerMenu {
 				new Place(InductionFurnaceBlockEntity.SECOND_INPUT_SLOT, 63, 17, false),
 				new Place(InductionFurnaceBlockEntity.LOWER_SLOT, 56, 53, false),
 				new Place(InductionFurnaceBlockEntity.OUTPUT_SLOT, 113, 35, true),
-				new Place(InductionFurnaceBlockEntity.SECOND_OUTPUT_SLOT, 131, 35, true)));
+				new Place(InductionFurnaceBlockEntity.SECOND_OUTPUT_SLOT, 131, 35, true))),
+		/**
+		 * Values: energy, progress, ticks of the operation on the food now. Slots: the food, the lower
+		 * slot, the output, the tin cans.
+		 */
+		CANNING_MACHINE("canning_machine", CanningMachineBlockEntity::acceptsInSlot, List.of(
+				new Place(CanningMachineBlockEntity.FOOD_SLOT, 69, 17, false),
+				new Place(CanningMachineBlockEntity.LOWER_SLOT, 30, 45, false),
+				new Place(CanningMachineBlockEntity.OUTPUT_SLOT, 119, 35, true),
+				new Place(CanningMachineBlockEntity.CAN_SLOT, 69, 53, false)));
 
 		private final String id;
 		private final BiPredicate<Integer, ItemStack> accepts;
@@ -79,6 +88,7 @@ public class SpecialMachineMenu extends AbstractContainerMenu {
 		MenuType<SpecialMachineMenu> type() {
 			return switch (this) {
 				case INDUCTION_FURNACE -> Ic2Machines.INDUCTION_FURNACE_MENU;
+				case CANNING_MACHINE -> Ic2Machines.CANNING_MACHINE_MENU;
 			};
 		}
 	}

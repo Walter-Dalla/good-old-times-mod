@@ -1,8 +1,10 @@
 package com.goodoldtimes.client.ic2;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ic2.CanningMachineBlockEntity;
 import com.goodoldtimes.ic2.InductionFurnaceBlockEntity;
 import com.goodoldtimes.ic2.SpecialMachineMenu;
+import com.goodoldtimes.ic2.machine.CannerRule;
 import com.goodoldtimes.ic2.machine.InductionRule;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -18,6 +20,8 @@ import net.minecraft.world.entity.player.Inventory;
  * <ul>
  * <li>induction furnace: the charge gauge of {@link ElectricMachineScreen} (energy ÷ storage), its
  * arrow (progress ÷ one operation) and the heat as a percentage of the maximum, on the left.</li>
+ * <li>canning machine: a charge gauge above the lower slot (energy ÷ 600, the work of 12 points of
+ * food value, as in 1.2.5) and a bar that fills with the progress of the food in the slot.</li>
  * </ul>
  * Gauge, arrow and text positions are drawn by {@code tools/textures/ic2_machines.py}; the slots
  * are {@link SpecialMachineMenu}'s. Change both together.
@@ -33,6 +37,16 @@ public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachine
 	static final int HEAT_X = 10;
 	static final int HEAT_Y = 36;
 	static final int LINE = 8;
+	/** The canning machine's gauge (the bolt of the sheet) above its lower slot. */
+	static final int CANNER_CHARGE_X = 31;
+	static final int CANNER_CHARGE_Y = 27;
+	/** The canning machine's progress bar, empty in the background and full in the sheet; drawn from the left. */
+	static final int CANNER_BAR_X = 74;
+	static final int CANNER_BAR_Y = 36;
+	static final int CANNER_BAR_U = 176;
+	static final int CANNER_BAR_V = 30;
+	static final int CANNER_BAR_WIDTH = 34;
+	static final int CANNER_BAR_HEIGHT = 13;
 
 	private final Identifier background;
 
@@ -50,6 +64,15 @@ public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachine
 				gauge(graphics, level(menu.value(InductionFurnaceBlockEntity.VALUE_ENERGY), InductionRule.STORAGE));
 				arrow(graphics, level(menu.value(InductionFurnaceBlockEntity.VALUE_PROGRESS), InductionRule.PROGRESS));
 			}
+			case CANNING_MACHINE -> {
+				gauge(graphics, CANNER_CHARGE_X, CANNER_CHARGE_Y, level(menu.value(CanningMachineBlockEntity.VALUE_ENERGY), CannerRule.STORAGE));
+				int bar = ElectricMachineScreen.scaled(level(menu.value(CanningMachineBlockEntity.VALUE_PROGRESS),
+						menu.value(CanningMachineBlockEntity.VALUE_TICKS)), CANNER_BAR_WIDTH);
+				if (bar > 0) {
+					graphics.blit(GuiPipeline.TEXTURED, background, leftPos + CANNER_BAR_X, topPos + CANNER_BAR_Y, CANNER_BAR_U, CANNER_BAR_V,
+							bar, CANNER_BAR_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+				}
+			}
 		}
 	}
 
@@ -58,13 +81,17 @@ public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachine
 		return full <= 0 ? 0.0F : Math.clamp((float) value / full, 0.0F, 1.0F);
 	}
 
-	/** The charge gauge of the electric machines, filled from the bottom to {@code level}. */
+	/** The charge gauge of the electric machines at their place, filled from the bottom to {@code level}. */
 	private void gauge(GuiGraphicsExtractor graphics, float level) {
+		gauge(graphics, ElectricMachineScreen.CHARGE_X, ElectricMachineScreen.CHARGE_Y, level);
+	}
+
+	/** The charge gauge of the electric machines at ({@code x}, {@code y}), filled from the bottom to {@code level}. */
+	private void gauge(GuiGraphicsExtractor graphics, int x, int y, float level) {
 		int size = ElectricMachineScreen.CHARGE_SIZE;
 		int charge = ElectricMachineScreen.scaled(level, size);
 		if (charge > 0) {
-			graphics.blit(GuiPipeline.TEXTURED, background, leftPos + ElectricMachineScreen.CHARGE_X,
-					topPos + ElectricMachineScreen.CHARGE_Y + size - charge, ElectricMachineScreen.CHARGE_U,
+			graphics.blit(GuiPipeline.TEXTURED, background, leftPos + x, topPos + y + size - charge, ElectricMachineScreen.CHARGE_U,
 					ElectricMachineScreen.CHARGE_V + size - charge, size, charge, TEXTURE_SIZE, TEXTURE_SIZE);
 		}
 	}

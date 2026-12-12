@@ -1,4 +1,5 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 machine models
+f12a2924e68411aa60a2fdba72acc69a3fc2ba8b assets/good-old-times/blockstates/canning_machine.json
 06e03676d89ce5a584a3230183c49335a1d33298 assets/good-old-times/blockstates/compressor.json
 871d33831ada2dd6691875eea9d395452223fbf5 assets/good-old-times/blockstates/electric_furnace.json
 b5e9c45e57465b505e326cf26727f18387427b41 assets/good-old-times/blockstates/extractor.json
@@ -6,6 +7,7 @@ b5e9c45e57465b505e326cf26727f18387427b41 assets/good-old-times/blockstates/extra
 dc09119fa6d16be1d9a7360d39968765439a1c54 assets/good-old-times/blockstates/iron_furnace.json
 84c3284e5e063df5b3e2ca1022133618e0931d15 assets/good-old-times/blockstates/macerator.json
 a76cde0bf0a4500cafafd6a5777ea974a8399407 assets/good-old-times/blockstates/recycler.json
+856e9583a533602ff0de4571fef102c7ce41ea8b assets/good-old-times/items/canning_machine.json
 2643e54b8f83f7eecf19b5c26d04d1b2bf1db22a assets/good-old-times/items/compressor.json
 47d7baf7dfa5d2c50e42f2b8b5890bf9fc49b2e9 assets/good-old-times/items/electric_furnace.json
 a88d1847f20c6adabf60408aecc68be9ddf89582 assets/good-old-times/items/extractor.json
@@ -13,6 +15,8 @@ a88d1847f20c6adabf60408aecc68be9ddf89582 assets/good-old-times/items/extractor.j
 b6a6125c76fc515d31f5c829ef24a7d010a8f3cf assets/good-old-times/items/iron_furnace.json
 a75d38b71e1977083539fb4f42545c5a9c3ca925 assets/good-old-times/items/macerator.json
 52f5eb39803fe2ebfaeec8a897e10d5ed602cdab assets/good-old-times/items/recycler.json
+ef21fc5deb6d7d6c57b7bfe4bc1e2de741a4220c assets/good-old-times/models/block/canning_machine.json
+36991fb42f23b6138df857171206ff9c10c49917 assets/good-old-times/models/block/canning_machine_active.json
 8d53a44d375cd42c78116246a91043bc7b61bf90 assets/good-old-times/models/block/compressor.json
 90f73b8616b2e71eb79a422228fd4081b7600573 assets/good-old-times/models/block/compressor_active.json
 ca3c6bc7db11f5dba73d074d42a8df9b541cc725 assets/good-old-times/models/block/electric_furnace.json

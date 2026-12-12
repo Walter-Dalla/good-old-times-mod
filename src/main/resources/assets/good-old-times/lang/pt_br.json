@@ -142,5 +142,6 @@
 	"tooltip.good-old-times.energy_storage_upgrade": "Cada um: +%s EU de armazenamento",
 	"block.good-old-times.induction_furnace": "Forno de Indução",
 	"container.good-old-times.induction_furnace.heat": "Calor:",
-	"container.good-old-times.percent": "%s%%"
+	"container.good-old-times.percent": "%s%%",
+	"block.good-old-times.canning_machine": "Enlatadora"
 }

@@ -35,14 +35,17 @@ class Ic2SpecialMachinesDataTest {
 	/** Id, what it drops, English name, Portuguese name. */
 	static Stream<Arguments> machines() {
 		return Stream.of(
-				Arguments.of("induction_furnace", "advanced_machine_block", "Induction Furnace", "Forno de Indução"));
+				Arguments.of("induction_furnace", "advanced_machine_block", "Induction Furnace", "Forno de Indução"),
+				Arguments.of("canning_machine", "machine_block", "Canning Machine", "Enlatadora"));
 	}
 
 	/** Result id, pattern rows, keys (symbol to item id or {@code #tag}). */
 	static Stream<Arguments> recipes() {
 		return Stream.of(
 				Arguments.of("induction_furnace", List.of("CCC", "CFC", "CMC"),
-						Map.of("C", "#c:ingots/copper", "F", NS + "electric_furnace", "M", NS + "advanced_machine_block")));
+						Map.of("C", "#c:ingots/copper", "F", NS + "electric_furnace", "M", NS + "advanced_machine_block")),
+				Arguments.of("canning_machine", List.of("TCT", "TMT", "TTT"),
+						Map.of("T", "#c:ingots/tin", "C", NS + "electronic_circuit", "M", NS + "machine_block")));
 	}
 
 	private static JsonObject read(Path file) throws IOException {

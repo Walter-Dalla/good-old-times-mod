@@ -149,6 +149,16 @@ Só o modo de comida existe nesta execução (os outros estão em "Adiado").
 
 Conta: uma comida de valor 3 (o pão, 5 pontos de fome) leva 3 × 50 = 150 ticks de trabalho e termina no 151º tick.
 
+No mundo (`canning_machine`, cai como `machine_block`):
+
+- **Valor da comida.** Os pontos de fome vêm do componente de comida do item (`food`). O bolo não tem esse componente: o valor 6 é uma constante (`CannerRule.CAKE_FOOD_VALUE`), lida pelo bloco quando o item é o bolo. Um item de valor 0 não entra no espaço de comida.
+- **Sobra.** Uma comida com sobra de receita segue a regra de "Sobra de receita" (o frasco de mel). Uma comida que deixa um recipiente ao ser comida (os ensopados deixam a tigela) deixa o recipiente no espaço quando era a última. O original só conhecia o ensopado de cogumelo; os ensopados e a sopa que vieram depois seguem a mesma regra.
+- **Espaços na tela** (176 × 166): comida 0 (69, 17), espaço de baixo 1 (30, 45, pó de redstone), saída 2 (119, 35, só retira), latas 3 (69, 53, só `tin_can`). Acima do espaço de baixo, o medidor de carga mostra carga ÷ 600 (o trabalho de 12 pontos de valor, como no original); a barra entre a comida e a saída enche com o progresso ÷ ticks da comida que está no espaço.
+- **Funis.** Cima: comida; baixo: latas; o lado à esquerda da frente (olhando para a frente): espaço de baixo; os outros três lados: saída.
+- **Salvo:** `energy`, `progress` e os espaços.
+- **Aparência.** Carcaça de aço com a lâmpada âmbar; na frente, uma lata sob um bico; trabalhando, a comida cai do bico na lata.
+- **Receita:** "TCT" / "TMT" / "TTT", T lingote de estanho (`c:ingots/tin`), C `electronic_circuit`, M `machine_block`.
+
 ## Eletrolisador
 
 Não recebe nem emite EU pela rede: trabalha com um bloco de armazenamento vizinho.

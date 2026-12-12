@@ -220,6 +220,12 @@ final class Ic2MachinesData {
 							.define('F', Ic2Machines.electricItem(MachineKind.ELECTRIC_FURNACE))
 							.define('M', Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM)
 							.unlockedBy("has_advanced_machine_block", has(Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM)));
+					ItemLike canningMachine = Ic2Machines.CANNING_MACHINE_ITEM;
+					save(canningMachine, shaped(canningMachine, "TCT", "TMT", "TTT")
+							.define('T', CoreTags.TIN_INGOTS)
+							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT)
+							.define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
+							.unlockedBy("has_machine_block", has(Ic2Materials.MACHINE_BLOCK_ITEM)));
 				}
 
 				private ShapedRecipeBuilder shaped(ItemLike result, String top, String middle, String bottom) {
@@ -241,7 +247,7 @@ final class Ic2MachinesData {
 
 	/**
 	 * As in 1.2.5: the electric furnace and the iron furnace drop themselves, the induction furnace an
-	 * advanced machine casing, the other machines a machine casing (the wrench that saves the machine
+	 * advanced machine casing, the other machines (canning machine included) a machine casing (the wrench that saves the machine
 	 * comes later).
 	 */
 	static final class Loot extends FabricBlockLootSubProvider {
@@ -260,6 +266,7 @@ final class Ic2MachinesData {
 			}
 			dropSelf(Ic2Machines.IRON_FURNACE);
 			dropOther(Ic2Machines.INDUCTION_FURNACE, Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM);
+			dropOther(Ic2Machines.CANNING_MACHINE, Ic2Materials.MACHINE_BLOCK_ITEM);
 		}
 
 		@Override
@@ -286,6 +293,7 @@ final class Ic2MachinesData {
 			}
 			facingMachine(generators, Ic2Machines.IRON_FURNACE);
 			facingMachine(generators, Ic2Machines.INDUCTION_FURNACE);
+			facingMachine(generators, Ic2Machines.CANNING_MACHINE);
 		}
 
 		@Override

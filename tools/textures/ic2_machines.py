@@ -37,6 +37,7 @@ MACHINES = {
     "recycler": "steel",
     "iron_furnace": "iron",
     "induction_furnace": "advanced",
+    "canning_machine": "steel",
 }
 
 CASINGS = {
@@ -173,6 +174,23 @@ def induction_furnace_front(c, lit):
                 c.set(x, y, GLOW if lit else copper)
 
 
+def canning_machine_front(c, lit):
+    """A tin can under a filling spout in a window; working, food pours from the
+    spout and the can is half full."""
+    window(c, 3, 3, 12, 10)
+    tin = (196, 200, 206)
+    c.hline(6, 9, 3, (120, 122, 128))
+    c.vline(7, 3, 5, (120, 122, 128))
+    for y in range(6, 11):
+        c.hline(5, 10, y, tin)
+    c.vline(5, 6, 10, shade(tin, -40))
+    c.hline(5, 10, 6, shade(tin, 30))
+    if lit:
+        food = (176, 110, 60)
+        c.vline(7, 4, 7, food)
+        c.hline(6, 9, 7, food)
+
+
 FRONTS = {
     "macerator": macerator_front,
     "extractor": extractor_front,
@@ -181,6 +199,7 @@ FRONTS = {
     "recycler": recycler_front,
     "iron_furnace": iron_furnace_front,
     "induction_furnace": induction_furnace_front,
+    "canning_machine": canning_machine_front,
 }
 
 
@@ -327,6 +346,14 @@ def iron_furnace_screen():
 # The slots of SpecialMachineMenu.Kind, as (x, y) of the item; outputs get the
 # same plain frame (the induction furnace's two outputs sit side by side).
 INDUCTION_SLOTS = ((47, 17), (63, 17), (56, 53), (113, 35), (131, 35))
+CANNER_SLOTS = ((69, 17), (30, 45), (119, 35), (69, 53))
+# SpecialMachineScreen: the canner's gauge (CANNER_CHARGE_X/Y, the bolt sprite of
+# CHARGE_SPRITE) and its progress bar (CANNER_BAR_*), empty here and full in the sheet.
+CANNER_CHARGE_FRAME = (31, 27, 14, 14)
+CANNER_BAR_FRAME = (74, 36, 34, 13)
+CANNER_BAR_SPRITE = (176, 30, 34, 13)
+BAR_EMPTY = (139, 139, 139)
+BAR_FULL = (196, 128, 64)
 # The heat text of SpecialMachineScreen (HEAT_X, HEAT_Y = 10, 36) sits on the
 # plain panel left of the inputs: nothing is drawn there.
 
@@ -364,6 +391,34 @@ def induction_furnace_screen():
     return c
 
 
+def bar(c, x, y, w, h, color):
+    """A progress bar: a filled box with a one-pixel darker rim."""
+    fill_rect(c, x, y, w, h, color)
+    rim = shade(color, -50)
+    c.hline(x, x + w - 1, y, rim)
+    c.hline(x, x + w - 1, y + h - 1, rim)
+    c.vline(x, y, y + h - 1, rim)
+    c.vline(x + w - 1, y, y + h - 1, rim)
+
+
+def canning_machine_screen():
+    """The food, lower, output and can slots, a gauge above the lower slot and a
+    bar from the food to the output."""
+    c = special_screen(CANNER_SLOTS)
+    x, y, w, h = CANNER_CHARGE_FRAME
+    sx, sy, sw, sh = CHARGE_SPRITE
+    assert sw <= w and sh <= h, "the full gauge is larger than its frame"
+    bolt(c, x, y, BOLT_EMPTY)
+    bolt(c, sx, sy, BOLT_FULL)
+    x, y, w, h = CANNER_BAR_FRAME
+    sx, sy, sw, sh = CANNER_BAR_SPRITE
+    assert (sw, sh) == (w, h), "the full bar differs from its frame"
+    assert sy >= ARROW_SPRITE[1] + ARROW_SPRITE[3], "the bar overlaps the arrow in the sheet"
+    bar(c, x, y, w, h, BAR_EMPTY)
+    bar(c, sx, sy, sw, sh, BAR_FULL)
+    return c
+
+
 TEXTURES = {}
 for _machine in MACHINES:
     for _face in ("front", "side"):
@@ -372,3 +427,4 @@ for _machine in MACHINES:
 TEXTURES["gui/container/electric_machine.png"] = machine_screen
 TEXTURES["gui/container/iron_furnace.png"] = iron_furnace_screen
 TEXTURES["gui/container/induction_furnace.png"] = induction_furnace_screen
+TEXTURES["gui/container/canning_machine.png"] = canning_machine_screen

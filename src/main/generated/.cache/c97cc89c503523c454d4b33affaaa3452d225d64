@@ -10,7 +10,7 @@ b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/block/leaves.json
 8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/block/logs_that_burn.json
 8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/block/mineable/axe.json
 b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/block/mineable/hoe.json
-e697297491c0424f5d240b11375426ebf0debaa8 data/minecraft/tags/block/mineable/pickaxe.json
+ae157d8d5a3c9c2640f98cbf002038e836194cab data/minecraft/tags/block/mineable/pickaxe.json
 b33afaeecf9f9461bfe7fc4b5ae0a837ed8af09f data/minecraft/tags/block/needs_iron_tool.json
 41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/minecraft/tags/block/needs_stone_tool.json
 b9e39c87b2aa9a100a233933ba83f818fa438f0d data/minecraft/tags/block/saplings.json

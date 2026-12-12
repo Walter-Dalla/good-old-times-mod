@@ -22,9 +22,9 @@ import org.junit.jupiter.api.Test;
 class Ic2MachineScreenTexturesTest {
 	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
 	private static final List<String> MACHINES = List.of(
-			"macerator", "extractor", "compressor", "electric_furnace", "recycler", "iron_furnace", "induction_furnace");
+			"macerator", "extractor", "compressor", "electric_furnace", "recycler", "iron_furnace", "induction_furnace", "canning_machine");
 	/** The machines outside the common cycle, each with its own screen named after its id. */
-	private static final List<String> SPECIAL_MACHINES = List.of("induction_furnace");
+	private static final List<String> SPECIAL_MACHINES = List.of("induction_furnace", "canning_machine");
 
 	/** Width and height from the IHDR chunk, which every PNG starts with (bytes 16 to 23). */
 	private static int[] size(Path file) throws IOException {

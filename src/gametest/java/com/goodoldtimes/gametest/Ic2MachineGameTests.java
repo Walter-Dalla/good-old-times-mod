@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.goodoldtimes.ic2.CanningMachineBlockEntity;
 import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
 import com.goodoldtimes.ic2.ElectricMachineMenu;
 import com.goodoldtimes.ic2.EuStorageBlock;
@@ -16,6 +17,7 @@ import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.machine.CannerRule;
 import com.goodoldtimes.ic2.machine.InductionRule;
 import com.goodoldtimes.ic2.machine.IronFurnaceRule;
 import com.goodoldtimes.ic2.machine.MachineKind;
@@ -28,6 +30,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -440,6 +443,82 @@ public class Ic2MachineGameTests {
 			helper.assertItemEntityNotPresent(Ic2Machines.INDUCTION_FURNACE_ITEM, B, 8.0);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A baked potato of value ⌈hunger points ÷ 2⌉ and as many tin cans: after 50 ticks per point of
+	 * value and the finishing tick, as many filled cans; the spare cans stay.
+	 */
+	@GameTest(maxTicks = 220)
+	public void canningMachineCansABakedPotato(GameTestHelper helper) {
+		int value = CannerRule.foodValue(new ItemStack(Items.BAKED_POTATO).get(DataComponents.FOOD).nutrition());
+		int spare = 2;
+		CanningMachineBlockEntity canner = canningMachine(helper, A, new ItemStack(Items.BAKED_POTATO), value + spare);
+		int done = CannerRule.ticks(value) + 1;
+		helper.startSequence()
+				.thenExecuteAfter(done - 5, () -> check(helper, canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).isEmpty(),
+						"canned before tick " + done))
+				.thenExecuteAfter(10, () -> {
+					ItemStack output = canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, output.is(Ic2Materials.FILLED_TIN_CAN) && output.getCount() == value, "output " + output);
+					check(helper, canner.getItem(CanningMachineBlockEntity.CAN_SLOT).getCount() == spare,
+							"cans left " + canner.getItem(CanningMachineBlockEntity.CAN_SLOT));
+					check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).isEmpty(), "the potato is still there");
+				})
+				.thenSucceed();
+	}
+
+	/** A food and energy but no tin cans: nothing is consumed and the machine stays dark. */
+	@GameTest
+	public void canningMachineWaitsForCans(GameTestHelper helper) {
+		CanningMachineBlockEntity canner = canningMachine(helper, A, new ItemStack(Items.BAKED_POTATO), 0);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).is(Items.BAKED_POTATO), "the potato was taken");
+			check(helper, canner.rule().buffer().energy() == CannerRule.STORAGE, "energy spent: " + canner.rule().buffer().energy());
+			check(helper, canner.rule().progress() == 0, "progress " + canner.rule().progress());
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, false);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * QA-machines-01: a honey bottle of a stack of two is canned, the other stays in the slot and its
+	 * glass bottle drops on top of the machine; the last one leaves its glass bottle in the slot. The
+	 * progress is preset to a whole operation, so each finishes on the next tick.
+	 */
+	@GameTest
+	public void machineKeepsTheRestOfAStackWithRemainder(GameTestHelper helper) {
+		int value = CanningMachineBlockEntity.foodValue(new ItemStack(Items.HONEY_BOTTLE));
+		CanningMachineBlockEntity canner = canningMachine(helper, A, new ItemStack(Items.HONEY_BOTTLE, 2), value * 2);
+		canner.rule().setProgress(CannerRule.ticks(value));
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					ItemStack food = canner.getItem(CanningMachineBlockEntity.FOOD_SLOT);
+					check(helper, food.is(Items.HONEY_BOTTLE) && food.getCount() == 1, "food slot " + food);
+					check(helper, canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).getCount() == value,
+							"output " + canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT));
+					helper.assertItemEntityPresent(Items.GLASS_BOTTLE, A, 3.0);
+					canner.rule().setProgress(CannerRule.ticks(value));
+				})
+				.thenExecuteAfter(3, () -> {
+					ItemStack food = canner.getItem(CanningMachineBlockEntity.FOOD_SLOT);
+					check(helper, food.is(Items.GLASS_BOTTLE) && food.getCount() == 1, "food slot " + food);
+					check(helper, canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).getCount() == value * 2,
+							"output " + canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT));
+				})
+				.thenSucceed();
+	}
+
+	/** A canning machine facing north, full of energy, with {@code food} and {@code cans} tin cans. */
+	private static CanningMachineBlockEntity canningMachine(GameTestHelper helper, BlockPos pos, ItemStack food, int cans) {
+		helper.setBlock(pos, Ic2Machines.CANNING_MACHINE.defaultBlockState());
+		CanningMachineBlockEntity canner = helper.getBlockEntity(pos, CanningMachineBlockEntity.class);
+		canner.rule().buffer().setEnergy(CannerRule.STORAGE);
+		canner.setItem(CanningMachineBlockEntity.FOOD_SLOT, food);
+		if (cans > 0) {
+			canner.setItem(CanningMachineBlockEntity.CAN_SLOT, new ItemStack(Ic2Materials.TIN_CAN, cans));
+		}
+		return canner;
 	}
 
 	/** Ticks a furnace at the maximum heat needs, the finishing tick included: ⌈4000 ÷ 333⌉ + 1. */

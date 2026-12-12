@@ -11,6 +11,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.machine.CannerRule;
 import com.goodoldtimes.ic2.machine.InductionRule;
 import com.goodoldtimes.ic2.machine.MachineKind;
 
@@ -34,7 +35,7 @@ import net.minecraft.world.level.material.MapColor;
  * Registration of the IndustrialCraft 2 processing machines; called from {@link Ic2#register()}.
  * The machines of the common cycle ({@link MachineKind}: ids from {@link MachineKind#id()}),
  * their items, the block entity type and the menu type they share; the iron furnace and the
- * machines outside the common cycle (induction furnace), each with its item, block entity type
+ * machines outside the common cycle (induction furnace, canning machine), each with its item, block entity type
  * and menu type ({@link SpecialMachineMenu} for the latter); the three machine recipe types and their
  * serializers ({@link MachineRecipe.Process}).
  */
@@ -105,6 +106,20 @@ public final class Ic2Machines {
 	/** The induction furnace's screen, id {@code good-old-times:induction_furnace}. */
 	public static final MenuType<SpecialMachineMenu> INDUCTION_FURNACE_MENU = specialMenu(SpecialMachineMenu.Kind.INDUCTION_FURNACE);
 
+	/** The canning machine (food mode): food and tin cans into filled tin cans; drops a machine casing. */
+	public static final MachineBlock CANNING_MACHINE = CoreBlocks.register("canning_machine",
+			properties -> new MachineBlock(CanningMachineBlockEntity::new, properties), machineProperties(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem CANNING_MACHINE_ITEM = CoreItems.register("canning_machine",
+			properties -> new MachineBlock.MachineItem(CANNING_MACHINE, CannerRule.MAX_INPUT, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The canning machine's block entity type, id {@code good-old-times:canning_machine}. */
+	public static final BlockEntityType<CanningMachineBlockEntity> CANNING_MACHINE_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("canning_machine"),
+			FabricBlockEntityTypeBuilder.create(CanningMachineBlockEntity::new, CANNING_MACHINE).build());
+	/** The canning machine's screen, id {@code good-old-times:canning_machine}. */
+	public static final MenuType<SpecialMachineMenu> CANNING_MACHINE_MENU = specialMenu(SpecialMachineMenu.Kind.CANNING_MACHINE);
+
 	private Ic2Machines() {
 	}
 
@@ -114,7 +129,9 @@ public final class Ic2Machines {
 			CoreCreativeTab.add(ELECTRIC_ITEMS.get(kind));
 		}
 		CoreCreativeTab.add(INDUCTION_FURNACE_ITEM);
+		CoreCreativeTab.add(CANNING_MACHINE_ITEM);
 		Ic2Energy.EU.registerSelf(INDUCTION_FURNACE_ENTITY);
+		Ic2Energy.EU.registerSelf(CANNING_MACHINE_ENTITY);
 		for (MachineRecipe.Process process : MachineRecipe.Process.values()) {
 			Registry.register(BuiltInRegistries.RECIPE_TYPE, process.id(), process.type());
 			Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, process.id(), process.serializer());

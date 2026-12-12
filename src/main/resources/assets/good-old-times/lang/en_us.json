@@ -142,5 +142,6 @@
 	"tooltip.good-old-times.energy_storage_upgrade": "Each one: +%s EU of storage",
 	"block.good-old-times.induction_furnace": "Induction Furnace",
 	"container.good-old-times.induction_furnace.heat": "Heat:",
-	"container.good-old-times.percent": "%s%%"
+	"container.good-old-times.percent": "%s%%",
+	"block.good-old-times.canning_machine": "Canning Machine"
 }
