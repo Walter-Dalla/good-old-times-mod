@@ -1,0 +1,137 @@
+package com.goodoldtimes.ic2.item;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.goodoldtimes.ic2.energy.EuSide;
+import com.goodoldtimes.ic2.item.WrenchRule.Act;
+import com.goodoldtimes.ic2.item.WrenchRule.Click;
+import com.goodoldtimes.ic2.item.WrenchRule.Kind;
+import com.goodoldtimes.ic2.item.WrenchRule.Target;
+import com.goodoldtimes.ic2.item.WrenchRule.Wrench;
+import org.junit.jupiter.api.Test;
+
+/** The wrench: faces, costs, chances. */
+class WrenchRuleTest {
+	@Test
+	void theClickedFaceIsAskedAndSneakingAsksTheOpposite() {
+		for (EuSide clicked : EuSide.values()) {
+			assertEquals(clicked, WrenchRule.face(clicked, EuSide.NORTH, false, false));
+			assertEquals(clicked.opposite(), WrenchRule.face(clicked, EuSide.NORTH, true, false));
+		}
+		assertEquals(EuSide.UP, WrenchRule.face(EuSide.DOWN, EuSide.EAST, true, false));
+		assertEquals(EuSide.WEST, WrenchRule.face(EuSide.EAST, EuSide.EAST, true, false));
+	}
+
+	@Test
+	void altStepsFromTheCurrentFacingInBothDirections() {
+		assertEquals(EuSide.UP, WrenchRule.face(EuSide.SOUTH, EuSide.DOWN, false, true));
+		assertEquals(EuSide.DOWN, WrenchRule.face(EuSide.SOUTH, EuSide.EAST, false, true));
+		assertEquals(EuSide.EAST, WrenchRule.face(EuSide.SOUTH, EuSide.DOWN, true, true));
+		assertEquals(EuSide.NORTH, WrenchRule.face(EuSide.SOUTH, EuSide.SOUTH, true, true));
+	}
+
+	@Test
+	void costsOfEachActForBothWrenches() {
+		assertEquals(1, WrenchRule.cost(Wrench.PLAIN, Act.TURN));
+		assertEquals(10, WrenchRule.cost(Wrench.PLAIN, Act.REMOVE));
+		assertEquals(50, WrenchRule.cost(Wrench.ELECTRIC, Act.TURN));
+		assertEquals(500, WrenchRule.cost(Wrench.ELECTRIC, Act.REMOVE));
+		assertEquals(10000, WrenchRule.cost(Wrench.ELECTRIC, Act.LOSSLESS_REMOVE));
+		assertEquals(160, WrenchRule.PLAIN_USES);
+		assertEquals(12000, WrenchRule.ELECTRIC_CAPACITY);
+		assertEquals(250, WrenchRule.ELECTRIC_LIMIT);
+		assertEquals(1, WrenchRule.ELECTRIC_TIER);
+	}
+
+	@Test
+	void thePlainWrenchAlwaysPaysAndTheElectricNeedsTheWholeAmount() {
+		assertTrue(WrenchRule.canPay(Wrench.PLAIN, Act.REMOVE, 0));
+		assertFalse(WrenchRule.canPay(Wrench.ELECTRIC, Act.TURN, 49));
+		assertTrue(WrenchRule.canPay(Wrench.ELECTRIC, Act.TURN, 50));
+		assertFalse(WrenchRule.canPay(Wrench.ELECTRIC, Act.REMOVE, 499));
+		assertTrue(WrenchRule.canPay(Wrench.ELECTRIC, Act.REMOVE, 500));
+	}
+
+	@Test
+	void chancesOfTheBlocks() {
+		assertEquals(0.9f, Target.GENERATOR.dropChance());
+		assertEquals(0.9f, Target.GEOTHERMAL_GENERATOR.dropChance());
+		assertEquals(0.9f, Target.WATER_MILL.dropChance());
+		assertEquals(0.9f, Target.SOLAR_PANEL.dropChance());
+		assertEquals(0.9f, Target.WIND_MILL.dropChance());
+		for (Target t : new Target[] {Target.MACERATOR, Target.EXTRACTOR, Target.COMPRESSOR, Target.RECYCLER,
+				Target.CANNING_MACHINE}) {
+			assertEquals(0.85f, t.dropChance(), t.name());
+		}
+		assertEquals(0.8f, Target.INDUCTION_FURNACE.dropChance());
+		assertEquals(0.7f, Target.MASS_FABRICATOR.dropChance());
+		for (Target t : new Target[] {Target.BATBOX, Target.MFE, Target.MFSU, Target.LV_TRANSFORMER,
+				Target.MV_TRANSFORMER, Target.HV_TRANSFORMER, Target.IRON_FURNACE, Target.ELECTRIC_FURNACE,
+				Target.ELECTROLYZER}) {
+			assertEquals(1.0f, t.dropChance(), t.name());
+		}
+		assertFalse(Target.CABLE.removable());
+	}
+
+	@Test
+	void onlyStorageAndTransformersTurnAndNeverToTheCurrentFace() {
+		assertTrue(Target.BATBOX.canTurn(EuSide.NORTH, EuSide.UP));
+		assertFalse(Target.BATBOX.canTurn(EuSide.NORTH, EuSide.NORTH));
+		assertTrue(Target.HV_TRANSFORMER.canTurn(EuSide.DOWN, EuSide.EAST));
+		assertFalse(Target.MACERATOR.canTurn(EuSide.NORTH, EuSide.SOUTH));
+		assertFalse(Target.GENERATOR.canTurn(EuSide.NORTH, EuSide.SOUTH));
+		assertFalse(Target.CABLE.canTurn(EuSide.NORTH, EuSide.SOUTH));
+	}
+
+	@Test
+	void aBatBoxTurnsToTheClickedFaceForOneUse() {
+		Click click = WrenchRule.click(Wrench.PLAIN, 0, false, Target.BATBOX, EuSide.UP, EuSide.NORTH, false,
+				false, 0.5f);
+		assertEquals(new Click(Kind.TURN, EuSide.UP, false, 1), click);
+	}
+
+	@Test
+	void clickingTheOutputFaceRemovesTheMfeWhole() {
+		Click click = WrenchRule.click(Wrench.ELECTRIC, 12000, false, Target.MFE, EuSide.WEST, EuSide.WEST, false,
+				false, 0.99f);
+		assertEquals(new Click(Kind.REMOVE, EuSide.WEST, true, 500), click);
+	}
+
+	@Test
+	void aMachineIsRemovedWithItsChance() {
+		assertTrue(WrenchRule.click(Wrench.PLAIN, 0, false, Target.MACERATOR, EuSide.UP, EuSide.NORTH, false,
+				false, 0.85f).wholeBlock());
+		Click lost = WrenchRule.click(Wrench.PLAIN, 0, false, Target.MACERATOR, EuSide.UP, EuSide.NORTH, false,
+				false, 0.86f);
+		assertEquals(new Click(Kind.REMOVE, EuSide.UP, false, 10), lost);
+	}
+
+	@Test
+	void losslessModeAlwaysGivesTheBlockOrRefusesWithoutEnergy() {
+		assertEquals(new Click(Kind.REMOVE, EuSide.UP, true, 10000), WrenchRule.click(Wrench.ELECTRIC, 10000,
+				true, Target.MASS_FABRICATOR, EuSide.UP, EuSide.NORTH, false, false, 0.99f));
+		assertEquals(new Click(Kind.NOT_ENOUGH_ENERGY, EuSide.UP, false, 0), WrenchRule.click(Wrench.ELECTRIC,
+				9999, true, Target.MASS_FABRICATOR, EuSide.UP, EuSide.NORTH, false, false, 0.0f));
+		// A block with chance 1 never asks for the lossless price.
+		assertEquals(new Click(Kind.REMOVE, EuSide.NORTH, true, 500), WrenchRule.click(Wrench.ELECTRIC, 600,
+				true, Target.BATBOX, EuSide.NORTH, EuSide.NORTH, false, false, 0.99f));
+	}
+
+	@Test
+	void thePlainWrenchIgnoresTheLosslessFlag() {
+		assertEquals(new Click(Kind.REMOVE, EuSide.UP, false, 10), WrenchRule.click(Wrench.PLAIN, 0, true,
+				Target.MASS_FABRICATOR, EuSide.UP, EuSide.NORTH, false, false, 0.71f));
+	}
+
+	@Test
+	void nothingHappensWithoutEnergyOrOnACable() {
+		assertEquals(Kind.NONE, WrenchRule.click(Wrench.ELECTRIC, 49, false, Target.BATBOX, EuSide.UP,
+				EuSide.NORTH, false, false, 0.0f).kind());
+		assertEquals(Kind.NONE, WrenchRule.click(Wrench.ELECTRIC, 499, false, Target.MACERATOR, EuSide.UP,
+				EuSide.NORTH, false, false, 0.0f).kind());
+		assertEquals(new Click(Kind.NONE, EuSide.UP, false, 0), WrenchRule.click(Wrench.PLAIN, 0, false,
+				Target.CABLE, EuSide.UP, EuSide.NORTH, false, false, 0.0f));
+	}
+}
