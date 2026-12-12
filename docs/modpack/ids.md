@@ -164,6 +164,13 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:rubber_wood` | bloco | `ic2` | ic2-machines |
+| `good-old-times:rubber_wood` | item | `ic2` | ic2-machines |
+| `good-old-times:rubber_leaves` | bloco | `ic2` | ic2-machines |
+| `good-old-times:rubber_leaves` | item | `ic2` | ic2-machines |
+| `good-old-times:rubber_sapling` | bloco | `ic2` | ic2-machines |
+| `good-old-times:rubber_sapling` | item | `ic2` | ic2-machines |
+| `good-old-times:sticky_resin` | item | `ic2` | ic2-machines |
 
 ### IC2: máquinas
 

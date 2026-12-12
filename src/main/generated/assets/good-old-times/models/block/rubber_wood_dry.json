@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/rubber_wood_top",
+    "east": "good-old-times:block/rubber_wood",
+    "north": "good-old-times:block/rubber_wood_dry",
+    "particle": "good-old-times:block/rubber_wood",
+    "south": "good-old-times:block/rubber_wood",
+    "up": "good-old-times:block/rubber_wood_top",
+    "west": "good-old-times:block/rubber_wood"
+  }
+}

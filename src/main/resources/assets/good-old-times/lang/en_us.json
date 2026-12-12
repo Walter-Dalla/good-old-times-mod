@@ -104,6 +104,10 @@
 	"block.good-old-times.ultra_low_current_cable": "Ultra-Low-Current Cable",
 	"block.good-old-times.eu_detector_cable": "EU-Detector Cable",
 	"block.good-old-times.eu_splitter_cable": "EU-Splitter Cable",
+	"block.good-old-times.rubber_wood": "Rubber Wood",
+	"block.good-old-times.rubber_leaves": "Rubber Tree Leaves",
+	"block.good-old-times.rubber_sapling": "Rubber Tree Sapling",
+	"item.good-old-times.sticky_resin": "Sticky Resin",
 	"death.attack.electricity": "%1$s got too close to a live cable",
 	"death.attack.electricity.player": "%1$s got too close to a live cable while fighting %2$s"
 }

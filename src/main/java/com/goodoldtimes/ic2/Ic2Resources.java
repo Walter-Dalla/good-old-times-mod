@@ -1,10 +1,95 @@
 package com.goodoldtimes.ic2;
 
-/** Registration of the IndustrialCraft 2 resources (ores, rubber tree, world blocks); called from {@link Ic2#register()}. */
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.core.CoreCreativeTab;
+import com.goodoldtimes.core.CoreItems;
+
+import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
+
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.CookingFuel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SaplingBlock;
+import net.minecraft.world.level.block.grower.TreeGrower;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
+
+/**
+ * Registration of the IndustrialCraft 2 world resources: the rubber tree (wood, leaves, sapling).
+ * The ids are the 1.2.5 names; the creative tab lists the items in field order. Called from
+ * {@link Ic2#register()}.
+ */
 public final class Ic2Resources {
+	/** The rubber tree, {@code good-old-times:rubber_tree} in {@code worldgen/feature}: what the sapling grows. */
+	public static final ResourceKey<Feature> RUBBER_TREE = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("rubber_tree"));
+
+	/** Burn time of the rubber sapling in a furnace, in ticks (1.2.5's fuel handler). */
+	public static final int SAPLING_BURN_TICKS = 80;
+
+	/**
+	 * Hardness 1 alone (the blast resistance follows it, as in 1.2.5), wood sound, an axe, any tier;
+	 * burns like the game's logs and stays put when a piston pushes it.
+	 */
+	public static final RubberWoodBlock RUBBER_WOOD = CoreBlocks.register("rubber_wood", RubberWoodBlock::new,
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.DIRT)
+					.strength(1.0F)
+					.sound(BlockSoundSets.WOOD)
+					.ignitedByLava()
+					.pushReaction(PushReaction.IMMOVEABLE),
+			CoreBlocks.Tool.AXE, CoreBlocks.Tier.ANY);
+
+	/** The game's leaves values (hardness 0.2, grass sound); a hoe mines them fast, shears too. */
+	public static final RubberLeavesBlock RUBBER_LEAVES = CoreBlocks.register("rubber_leaves", RubberLeavesBlock::new,
+			Blocks.leavesProperties(BlockSoundSets.GRASS), CoreBlocks.Tool.HOE, CoreBlocks.Tier.ANY);
+
+	/** The game's sapling, growing {@link #RUBBER_TREE}. */
+	public static final SaplingBlock RUBBER_SAPLING = CoreBlocks.register("rubber_sapling",
+			properties -> new SaplingBlock(new TreeGrower(WeightedList.of(RUBBER_TREE), WeightedList.of(), WeightedList.of(), RUBBER_TREE),
+					properties),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.PLANT)
+					.noCollision()
+					.randomTicks()
+					.instabreak()
+					.sound(BlockSoundSets.GRASS)
+					.pushReaction(PushReaction.POPPED),
+			CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+
+	/** Burns in a furnace as long as the game's wooden blocks, as every wood block did in 1.2.5. */
+	public static final BlockItem RUBBER_WOOD_ITEM = CoreItems.register("rubber_wood", properties -> new BlockItem(RUBBER_WOOD, properties),
+			new Item.Properties().useBlockDescriptionPrefix().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
+	public static final BlockItem RUBBER_LEAVES_ITEM = CoreItems.register("rubber_leaves", properties -> new BlockItem(RUBBER_LEAVES, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	public static final BlockItem RUBBER_SAPLING_ITEM = CoreItems.register("rubber_sapling",
+			properties -> new BlockItem(RUBBER_SAPLING, properties),
+			new Item.Properties().useBlockDescriptionPrefix().component(DataComponents.COOKING_FUEL, new CookingFuel(
+					new ResolvableInt.Constant(SAPLING_BURN_TICKS),
+					ResolvableFloat.fromKey(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER))));
+
+	/** Sticky resin, from the rubber tree's holes. */
+	public static final Item STICKY_RESIN = CoreItems.register("sticky_resin", Item::new, new Item.Properties());
+
 	private Ic2Resources() {
 	}
 
 	static void register() {
+		// Fire: the game's values for its logs and its leaves.
+		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_WOOD, 5, 5);
+		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_LEAVES, 30, 60);
+		CoreCreativeTab.add(RUBBER_WOOD_ITEM, RUBBER_LEAVES_ITEM, RUBBER_SAPLING_ITEM, STICKY_RESIN);
 	}
 }

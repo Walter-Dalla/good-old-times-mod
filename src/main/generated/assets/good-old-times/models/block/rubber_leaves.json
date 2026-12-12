@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/leaves",
+  "textures": {
+    "all": "good-old-times:block/rubber_leaves"
+  }
+}

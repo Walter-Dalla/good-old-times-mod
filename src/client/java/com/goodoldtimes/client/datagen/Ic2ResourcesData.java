@@ -1,9 +1,65 @@
 package com.goodoldtimes.client.datagen;
 
-import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
+import java.util.concurrent.CompletableFuture;
 
-/** Data of the IndustrialCraft 2 resources (ores, rubber tree); called from {@link Ic2Data#addProviders}. */
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ic2.Ic2Resources;
+import com.goodoldtimes.ic2.RubberWoodBlock;
+import com.goodoldtimes.ic2.RubberWoodBlock.Resin;
+
+import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.client.data.models.model.TexturedModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CookingBookCategory;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+
+/**
+ * Data of the IndustrialCraft 2 world resources: the rubber tree's tags, loot, models and the two
+ * recipes that turn its wood back into the game's jungle wood. Called from {@link Ic2Data#addProviders}.
+ */
 final class Ic2ResourcesData {
+	/** A mined rubber wood that grew with its tree drops a sticky resin on one chance in this many. */
+	static final int WOOD_RESIN_CHANCE = 6;
+	/** Rubber leaves drop a sapling on one chance in this many. */
+	static final int LEAVES_SAPLING_CHANCE = 35;
+	/** {@code minecraft:logs_that_burn}, block side: the game has a constant only for the item side. */
+	private static final TagKey<Block> LOGS_THAT_BURN = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("logs_that_burn"));
+
 	private Ic2ResourcesData() {
 	}
 
@@ -15,5 +71,153 @@ final class Ic2ResourcesData {
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
+		CoreData.blockTag(BlockTags.LOGS, Ic2Resources.RUBBER_WOOD);
+		CoreData.blockTag(LOGS_THAT_BURN, Ic2Resources.RUBBER_WOOD);
+		CoreData.blockTag(BlockTags.LEAVES, Ic2Resources.RUBBER_LEAVES);
+		CoreData.blockTag(BlockTags.SAPLINGS, Ic2Resources.RUBBER_SAPLING);
+		CoreData.itemTag(ItemTags.LOGS, Ic2Resources.RUBBER_WOOD_ITEM);
+		CoreData.itemTag(ItemTags.LOGS_THAT_BURN, Ic2Resources.RUBBER_WOOD_ITEM);
+		CoreData.itemTag(ItemTags.LEAVES, Ic2Resources.RUBBER_LEAVES_ITEM);
+		CoreData.itemTag(ItemTags.SAPLINGS, Ic2Resources.RUBBER_SAPLING_ITEM);
+		pack.addProvider(Recipes::new);
+		pack.addProvider(Loot::new);
+		pack.addProvider(Models::new);
+	}
+
+	/**
+	 * 1.2.5's two recipes of the rubber wood: the furnace turns it into one jungle log (no
+	 * experience, the furnace's 200 ticks) and the crafting grid into three jungle planks.
+	 */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					SimpleCookingRecipeBuilder.smelting(Ingredient.of(Ic2Resources.RUBBER_WOOD_ITEM), RecipeCategory.MISC,
+									CookingBookCategory.BLOCKS, Items.JUNGLE_LOG, 0.0F, 200)
+							.unlockedBy("has_rubber_wood", has(Ic2Resources.RUBBER_WOOD_ITEM))
+							.save(output, key("jungle_log_from_smelting_rubber_wood"));
+					shapeless(RecipeCategory.BUILDING_BLOCKS, Items.JUNGLE_PLANKS, 3)
+							.requires(Ic2Resources.RUBBER_WOOD_ITEM)
+							.unlockedBy("has_rubber_wood", has(Ic2Resources.RUBBER_WOOD_ITEM))
+							.save(output, key("jungle_planks_from_rubber_wood"));
+				}
+			};
+		}
+
+		private static ResourceKey<Recipe<?>> key(String id) {
+			return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 resource recipes";
+		}
+	}
+
+	/**
+	 * The rubber wood drops itself, plus a sticky resin on one chance in six when it grew with its
+	 * tree; the leaves drop themselves to shears, else a sapling on one chance in 35; the sapling
+	 * drops itself.
+	 */
+	static final class Loot extends FabricBlockLootSubProvider {
+		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		public void generate() {
+			add(Ic2Resources.RUBBER_WOOD, createSingleItemTable(Ic2Resources.RUBBER_WOOD)
+					.withPool(applyExplosionCondition(Ic2Resources.RUBBER_WOOD, LootPool.lootPool()
+							.setRolls(ContextIntProviders.exactly(1))
+							.when(MatchBlock.blockMatches(blocks, Ic2Resources.RUBBER_WOOD,
+									StatePropertiesPredicate.Builder.properties().hasProperty(RubberWoodBlock.RESIN, Resin.NONE)).invert())
+							.when(LootItemRandomChanceCondition.randomChance(1.0F / WOOD_RESIN_CHANCE))
+							.add(LootItem.lootTableItem(Ic2Resources.STICKY_RESIN)))));
+			add(Ic2Resources.RUBBER_LEAVES, createShearsDispatchTable(Ic2Resources.RUBBER_LEAVES,
+					applyExplosionCondition(Ic2Resources.RUBBER_LEAVES, LootItem.lootTableItem(Ic2Resources.RUBBER_SAPLING))
+							.when(LootItemRandomChanceCondition.randomChance(1.0F / LEAVES_SAPLING_CHANCE))));
+			dropSelf(Ic2Resources.RUBBER_SAPLING);
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 resource loot";
+		}
+	}
+
+	/**
+	 * The rubber wood has one model per look: the plain log (rings on top and bottom, bark around)
+	 * and the log with a wet or a dry hole on its north face, turned to {@code facing}. The leaves
+	 * are the game's leaves model, the sapling a cross.
+	 */
+	static final class Models extends FabricModelProvider {
+		Models(FabricPackOutput output) {
+			super(output);
+		}
+
+		@Override
+		public void generateBlockStateModels(BlockModelGenerators generators) {
+			rubberWood(generators);
+			generators.createTrivialBlock(Ic2Resources.RUBBER_LEAVES, TexturedModel.LEAVES);
+			generators.createCrossBlockWithDefaultItem(Ic2Resources.RUBBER_SAPLING, BlockModelGenerators.PlantType.NOT_TINTED);
+		}
+
+		@Override
+		public void generateItemModels(ItemModelGenerators generators) {
+			generators.generateFlatItem(Ic2Resources.STICKY_RESIN, ModelTemplates.FLAT_ITEM);
+		}
+
+		private static void rubberWood(BlockModelGenerators generators) {
+			RubberWoodBlock block = Ic2Resources.RUBBER_WOOD;
+			Material top = TextureMapping.getBlockTexture(block, "_top");
+			Material side = TextureMapping.getBlockTexture(block);
+			Identifier plain = ModelTemplates.CUBE_COLUMN.create(block,
+					new TextureMapping().put(TextureSlot.END, top).put(TextureSlot.SIDE, side), generators.modelOutput);
+			Identifier wet = ModelTemplates.CUBE.createWithSuffix(block, "_wet", hole(top, side, "_wet"), generators.modelOutput);
+			Identifier dry = ModelTemplates.CUBE.createWithSuffix(block, "_dry", hole(top, side, "_dry"), generators.modelOutput);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+					.with(PropertyDispatch.initial(RubberWoodBlock.RESIN, RubberWoodBlock.FACING).generate((resin, facing) -> switch (resin) {
+						case NONE, NATURAL -> BlockModelGenerators.plainVariant(plain);
+						case WET -> turned(wet, facing);
+						case DRY -> turned(dry, facing);
+					})));
+			generators.registerSimpleItemModel(block, plain);
+		}
+
+		/** Rings on top and bottom, the hole on the north face, bark on the other three. */
+		private static TextureMapping hole(Material top, Material side, String look) {
+			Material hole = TextureMapping.getBlockTexture(Ic2Resources.RUBBER_WOOD, look);
+			return new TextureMapping()
+					.put(TextureSlot.UP, top)
+					.put(TextureSlot.DOWN, top)
+					.put(TextureSlot.NORTH, hole)
+					.put(TextureSlot.SOUTH, side)
+					.put(TextureSlot.EAST, side)
+					.put(TextureSlot.WEST, side)
+					.put(TextureSlot.PARTICLE, side);
+		}
+
+		/** The north-facing hole model turned to {@code facing}. */
+		private static MultiVariant turned(Identifier model, Direction facing) {
+			MultiVariant north = BlockModelGenerators.plainVariant(model);
+			return switch (facing) {
+				case EAST -> north.with(BlockModelGenerators.Y_ROT_90);
+				case SOUTH -> north.with(BlockModelGenerators.Y_ROT_180);
+				case WEST -> north.with(BlockModelGenerators.Y_ROT_270);
+				default -> north;
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 resource models";
+		}
 	}
 }

@@ -104,6 +104,10 @@
 	"block.good-old-times.ultra_low_current_cable": "Cabo de Corrente Ultrabaixa",
 	"block.good-old-times.eu_detector_cable": "Cabo Detector de EU",
 	"block.good-old-times.eu_splitter_cable": "Cabo Divisor de EU",
+	"block.good-old-times.rubber_wood": "Madeira de Seringueira",
+	"block.good-old-times.rubber_leaves": "Folhas de Seringueira",
+	"block.good-old-times.rubber_sapling": "Muda de Seringueira",
+	"item.good-old-times.sticky_resin": "Resina Pegajosa",
 	"death.attack.electricity": "%1$s chegou perto demais de um cabo energizado",
 	"death.attack.electricity.player": "%1$s chegou perto demais de um cabo energizado enquanto lutava contra %2$s"
 }
