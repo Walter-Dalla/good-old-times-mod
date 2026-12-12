@@ -36,9 +36,8 @@ import net.minecraft.world.level.material.MapColor;
  * id; the five share one block entity type, {@code good-old-times:ic2_generator}.
  */
 public final class Ic2Generators {
-	/** The kinds placed in the world, in creative-tab order. */
-	private static final List<GeneratorKind> KINDS = List.of(GeneratorKind.GENERATOR, GeneratorKind.GEOTHERMAL, GeneratorKind.WATER_MILL,
-			GeneratorKind.SOLAR_PANEL);
+	/** The kinds placed in the world, in creative-tab order: all five. */
+	private static final List<GeneratorKind> KINDS = List.of(GeneratorKind.values());
 
 	private static final Map<GeneratorKind, GeneratorBlock> BLOCKS = new EnumMap<>(GeneratorKind.class);
 	private static final Map<GeneratorKind, BlockItem> ITEMS = new EnumMap<>(GeneratorKind.class);
@@ -69,6 +68,7 @@ public final class Ic2Generators {
 			CoreCreativeTab.add(ITEMS.get(kind));
 		}
 		Ic2Energy.EU.registerSelf(BLOCK_ENTITY);
+		Ic2Wind.register();
 	}
 
 	/** The kinds placed in the world, in creative-tab order. */

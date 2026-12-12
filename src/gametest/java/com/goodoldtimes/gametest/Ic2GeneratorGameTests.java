@@ -11,6 +11,7 @@ import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
 import com.goodoldtimes.ic2.generator.GeothermalTank;
 import com.goodoldtimes.ic2.generator.WaterMillRule;
+import com.goodoldtimes.ic2.generator.WindMillRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -32,6 +33,8 @@ public class Ic2GeneratorGameTests {
 	/** East of {@link #A}: the BatBox. */
 	private static final BlockPos B = A.east();
 	private static final int TICKS = 10;
+	/** The test-only height of the wind mills that should produce. */
+	private static final int MILL_HEIGHT = 300;
 
 	/** One coal burns 400 ticks at 10 EU: when it is out, the BatBox holds 4000 EU. */
 	@GameTest(maxTicks = 450)
@@ -208,6 +211,71 @@ public class Ic2GeneratorGameTests {
 		helper.runAfterDelay(TICKS, () -> {
 			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
 			check(helper, panel.buffer().stored() == 0 && panel.fuel() == 0, "the panel gathered sun");
+			helper.succeed();
+		});
+	}
+
+	/*
+	 * The wind mill tests. The gametest structures sit near the ground, far below Y 64, so each
+	 * mill is given a test-only height (GeneratorBlockEntity.setHeightForTest) instead of a pillar;
+	 * its obstruction is still counted around the real block, and there the barrier walls the
+	 * framework builds around the structure count too (about 120 blocks of the 9 × 7 × 9 box,
+	 * measured).
+	 */
+
+	/**
+	 * At height 300, with the barriers and the BatBox around: value = strength × (300 − 64 −
+	 * about 121) ÷ 750, about 1.5 to 3.1 for the usual strengths 10 to 20, so it produces (and
+	 * stays far from the break risk above 5).
+	 */
+	@GameTest(maxTicks = 40)
+	public void windMillHighUpProduces(GameTestHelper helper) {
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WIND_MILL);
+		mill.setHeightForTest(MILL_HEIGHT);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(30, () -> {
+			check(helper, batBox.buffer().energy() > 0, "the BatBox received nothing");
+			check(helper, mill.maxOutput() > 0, "the mill's packet is " + mill.maxOutput());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * At height 64 the value is 0 or below: nothing is produced, and the packet the mill declares
+	 * to the network is 0, never below (the rule's own packet may go negative).
+	 */
+	@GameTest
+	public void windMillAtSeaLevelGivesNothing(GameTestHelper helper) {
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WIND_MILL);
+		mill.setHeightForTest(WindMillRule.BASE_HEIGHT);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
+			check(helper, mill.maxOutput() == 0, "the mill declares a packet of " + mill.maxOutput());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * The mill of {@link #windMillHighUpProduces}, same height, with five layers of stone in its
+	 * box (two below it, three above: 320 blocks): the obstruction passes the height above the
+	 * base, and nothing is produced.
+	 */
+	@GameTest
+	public void walledInWindMillGivesNothing(GameTestHelper helper) {
+		for (int y : new int[] {0, 1, 4, 5, 6}) {
+			for (int x = 0; x < 8; x++) {
+				for (int z = 0; z < 8; z++) {
+					helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+				}
+			}
+		}
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WIND_MILL);
+		mill.setHeightForTest(MILL_HEIGHT);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
+			check(helper, mill.fuel() == 0, "the mill gathered wind: " + mill.fuel());
 			helper.succeed();
 		});
 	}

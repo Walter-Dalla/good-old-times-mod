@@ -187,3 +187,6 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:ic2_solar_panel` | bloco | `ic2` | ic2-machines |
 | `good-old-times:ic2_solar_panel` | item | `ic2` | ic2-machines |
 | `good-old-times:ic2_solar_panel` | menu | `ic2` | ic2-machines |
+| `good-old-times:wind_mill` | bloco | `ic2` | ic2-machines |
+| `good-old-times:wind_mill` | item | `ic2` | ic2-machines |
+| `good-old-times:wind_mill` | menu | `ic2` | ic2-machines |

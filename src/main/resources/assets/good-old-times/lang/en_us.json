@@ -84,6 +84,7 @@
 	"block.good-old-times.geothermal_generator": "Geothermal Generator",
 	"block.good-old-times.water_mill": "Water Mill",
 	"block.good-old-times.ic2_solar_panel": "Solar Panel",
+	"block.good-old-times.wind_mill": "Wind Mill",
 	"tooltip.good-old-times.generator.output": "Output: %s EU/t",
 	"container.good-old-times.eu_storage.level": "Stored:",
 	"container.good-old-times.eu_storage.output": "Out: %s EU/t",

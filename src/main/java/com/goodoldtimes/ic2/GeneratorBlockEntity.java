@@ -14,6 +14,8 @@ import com.goodoldtimes.ic2.generator.GeothermalTank;
 import com.goodoldtimes.ic2.generator.SolarRule;
 import com.goodoldtimes.ic2.generator.TankSlot;
 import com.goodoldtimes.ic2.generator.WaterMillRule;
+import com.goodoldtimes.ic2.generator.WindMillRule;
+import com.goodoldtimes.ic2.generator.WindSite;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -60,6 +62,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private static final String STORAGE_TAG = "storage";
 	/** The 1.2.5 rule: the screen stays open while the player is within 8 blocks of the block's centre. */
 	private static final double MAX_USE_DISTANCE_SQR = 8.0 * 8.0;
+	/** A broken wind mill drops up to this many iron ingots. */
+	private static final int MAX_BREAK_INGOTS = 4;
 	private static final int[] UPPER = {CHARGE_SLOT};
 	private static final int[] LOWER = {FUEL_SLOT};
 
@@ -72,6 +76,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private @Nullable ActivityMeter meter;
 	/** The fuel read from the save, handed to the rule when it is made. */
 	private int loadedFuel;
+	/** The height the wind mill uses instead of its own; set only by the gametests. */
+	private @Nullable Integer testHeight;
 
 	public GeneratorBlockEntity(BlockPos pos, BlockState state) {
 		super(Ic2Generators.BLOCK_ENTITY, pos, state);
@@ -167,7 +173,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			case WATER_MILL -> new WaterMillRule(random.nextInt(WaterMillRule.LOOK_PERIOD),
 					new FluidSlot(Items.WATER_BUCKET, Ic2Materials.WATER_CELL), () -> waterAround(level));
 			case SOLAR_PANEL -> new SolarRule(random.nextInt(SolarRule.LOOK_PERIOD), () -> sunVisible(level));
-			default -> throw new IllegalStateException("no world side yet for " + kind);
+			case WIND_MILL -> new WindMillRule(random.nextInt(WindMillRule.LOOK_PERIOD), () -> Ic2Wind.wind(level.getServer()).strength(),
+					new MillSite(level), random::nextInt, () -> breakMill(level));
 		};
 	}
 
@@ -180,6 +187,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			mill.setFuel(fuel);
 		} else if (rule instanceof SolarRule solar) {
 			solar.setFuel(fuel);
+		} else if (rule instanceof WindMillRule mill) {
+			mill.setFuel(fuel);
 		}
 	}
 
@@ -219,6 +228,65 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 		int lowestSource = level.getChunkAt(pos).getSkyLightSources()
 				.getLowestSourceY(SectionPos.sectionRelative(pos.getX()), SectionPos.sectionRelative(pos.getZ()));
 		return pos.getY() >= lowestSource;
+	}
+
+	/**
+	 * Gametests only: the wind mill computes its value as if it stood at {@code y}. The gametest
+	 * structures sit near the ground, far below the height where a mill produces; the obstruction
+	 * is still counted around the real block.
+	 */
+	public void setHeightForTest(int y) {
+		testHeight = y;
+	}
+
+	/** Where the wind mill stands: its height, the blocks around it, the level's weather. */
+	private final class MillSite implements WindSite {
+		/** The box counted for the obstruction: 4 blocks each way, 2 below to 4 above. */
+		private static final int REACH = 4;
+		private static final int BELOW = 2;
+		private static final int ABOVE = 4;
+
+		private final ServerLevel level;
+
+		MillSite(ServerLevel level) {
+			this.level = level;
+		}
+
+		@Override
+		public int y() {
+			return testHeight != null ? testHeight : worldPosition.getY();
+		}
+
+		@Override
+		public int obstruction() {
+			int count = -1;
+			for (BlockPos pos : BlockPos.betweenClosed(worldPosition.offset(-REACH, -BELOW, -REACH), worldPosition.offset(REACH, ABOVE, REACH))) {
+				if (!level.getBlockState(pos).isAir()) {
+					count++;
+				}
+			}
+			return count;
+		}
+
+		@Override
+		public boolean thundering() {
+			return level.isThundering();
+		}
+
+		@Override
+		public boolean raining() {
+			return level.isRaining();
+		}
+	}
+
+	/** The wind mill breaks: the block becomes an empty fuel generator, same facing, and 0 to 4 iron ingots drop. */
+	private void breakMill(ServerLevel level) {
+		Direction facing = getBlockState().getValue(GeneratorBlock.FACING);
+		level.setBlock(worldPosition, Ic2Generators.block(GeneratorKind.GENERATOR).defaultBlockState().setValue(GeneratorBlock.FACING, facing),
+				Block.UPDATE_ALL);
+		for (int ingots = level.getRandom().nextInt(MAX_BREAK_INGOTS + 1); ingots > 0; ingots--) {
+			Block.popResource(level, worldPosition, new ItemStack(Items.IRON_INGOT));
+		}
 	}
 
 	/**
