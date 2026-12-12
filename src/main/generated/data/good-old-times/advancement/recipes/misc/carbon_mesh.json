@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_carbon_fibre": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:carbon_fibre"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:carbon_mesh"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_carbon_fibre"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:carbon_mesh"
+    ]
+  }
+}

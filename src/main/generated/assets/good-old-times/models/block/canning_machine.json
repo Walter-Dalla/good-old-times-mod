@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/canning_machine_side",
+    "east": "good-old-times:block/canning_machine_side",
+    "north": "good-old-times:block/canning_machine_front",
+    "particle": "good-old-times:block/canning_machine_side",
+    "south": "good-old-times:block/canning_machine_side",
+    "up": "good-old-times:block/canning_machine_side",
+    "west": "good-old-times:block/canning_machine_side"
+  }
+}

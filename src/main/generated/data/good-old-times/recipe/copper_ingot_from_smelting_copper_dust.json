@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "ingredient": "good-old-times:copper_dust",
+  "result": {
+    "id": "minecraft:copper_ingot"
+  }
+}

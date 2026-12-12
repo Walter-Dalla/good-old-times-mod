@@ -12,6 +12,24 @@
     "good-old-times:mfsu",
     "good-old-times:lv_transformer",
     "good-old-times:mv_transformer",
-    "good-old-times:hv_transformer"
+    "good-old-times:hv_transformer",
+    "good-old-times:uranium_ore",
+    "good-old-times:machine_block",
+    "good-old-times:advanced_machine_block",
+    "good-old-times:macerator",
+    "good-old-times:extractor",
+    "good-old-times:compressor",
+    "good-old-times:electric_furnace",
+    "good-old-times:recycler",
+    "good-old-times:iron_furnace",
+    "good-old-times:induction_furnace",
+    "good-old-times:canning_machine",
+    "good-old-times:electrolyzer",
+    "good-old-times:mass_fabricator",
+    "good-old-times:ic2_generator",
+    "good-old-times:geothermal_generator",
+    "good-old-times:water_mill",
+    "good-old-times:ic2_solar_panel",
+    "good-old-times:wind_mill"
   ]
 }

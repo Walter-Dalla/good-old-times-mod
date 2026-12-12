@@ -21,7 +21,7 @@ public final class CoreItems {
 	public static final BlockItem TIN_BLOCK = registerBlockItem(CoreBlocks.TIN_BLOCK, "tin_block");
 	/** Tin ingot: smelted from tin ore, nine make a tin block. */
 	public static final Item TIN_INGOT = register("tin_ingot", Item::new, new Item.Properties());
-	/** Bronze ingot. No recipe yet: it becomes obtainable with a later run. */
+	/** Bronze ingot. Smelted from bronze dust (IndustrialCraft 2). */
 	public static final Item BRONZE_INGOT = register("bronze_ingot", Item::new, new Item.Properties());
 
 	private CoreItems() {

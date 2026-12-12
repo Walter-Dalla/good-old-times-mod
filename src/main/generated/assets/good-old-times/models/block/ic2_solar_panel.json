@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/ic2_solar_panel_side",
+    "east": "good-old-times:block/ic2_solar_panel_side",
+    "north": "good-old-times:block/ic2_solar_panel_front",
+    "particle": "good-old-times:block/ic2_solar_panel_side",
+    "south": "good-old-times:block/ic2_solar_panel_side",
+    "up": "good-old-times:block/ic2_solar_panel_top",
+    "west": "good-old-times:block/ic2_solar_panel_side"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "good-old-times:copper_cable",
+    "M": "good-old-times:machine_block"
+  },
+  "pattern": [
+    " C ",
+    " M ",
+    " C "
+  ],
+  "result": {
+    "id": "good-old-times:mv_transformer"
+  }
+}

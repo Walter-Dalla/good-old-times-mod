@@ -8,7 +8,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "good-old-times:hv_transformer"
+          "name": "good-old-times:machine_block"
         }
       ],
       "rolls": 1

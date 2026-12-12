@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "#c:ingots/copper",
+    "F": "good-old-times:electric_furnace",
+    "M": "good-old-times:advanced_machine_block"
+  },
+  "pattern": [
+    "CCC",
+    "CFC",
+    "CMC"
+  ],
+  "result": {
+    "id": "good-old-times:induction_furnace"
+  }
+}

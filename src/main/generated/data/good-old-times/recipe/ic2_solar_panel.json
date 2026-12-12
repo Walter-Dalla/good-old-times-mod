@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "#c:dusts/coal",
+    "G": "good-old-times:ic2_generator",
+    "c": "good-old-times:electronic_circuit",
+    "g": "#c:glass_blocks/colorless"
+  },
+  "pattern": [
+    "CgC",
+    "gCg",
+    "cGc"
+  ],
+  "result": {
+    "id": "good-old-times:ic2_solar_panel"
+  }
+}

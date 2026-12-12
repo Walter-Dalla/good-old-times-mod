@@ -1,17 +1,14 @@
 package com.goodoldtimes.ic2;
 
+import static com.goodoldtimes.ic2.Ic2MaterialCraftingDataTest.shaped;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
@@ -19,67 +16,42 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.goodoldtimes.ic2.Ic2MaterialCraftingDataTest.Crafting;
 import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.energy.TransformerTier;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 /**
- * Reads the recipes written by {@code runDatagen} as plain JSON: the four cable recipes of this
- * run are there, and no other recipe makes one of the run's blocks. No game class is loaded.
+ * Reads the recipes written by {@code runDatagen} as plain JSON: the four cable recipes of
+ * ic2-energy and the cable and transformer recipes of ic2-machines ({@link Ic2CableCraftingDataTest})
+ * are there, one file each, and no other recipe makes one of the EU network's blocks. No game class is loaded.
  */
 class Ic2RecipeDataTest {
-	private static final Path GENERATED = Path.of("src/main/generated/data");
-	private static final Path RECIPES = GENERATED.resolve("good-old-times/recipe");
-	private static final String NAMESPACE = "good-old-times:";
+	private static final Path GENERATED = Ic2MaterialCraftingDataTest.GENERATED;
+	private static final Path RECIPES = Ic2MaterialCraftingDataTest.RECIPES;
+	private static final String NAMESPACE = Ic2MaterialCraftingDataTest.NS;
 
-	private record Expected(CableType result, int count, List<String> rows, Map<String, String> key) {
-	}
-
-	private static Expected recipe(CableType result, int count, String rows, String... symbolsAndIngredients) {
-		Map<String, String> key = new TreeMap<>();
-		for (int i = 0; i < symbolsAndIngredients.length; i += 2) {
-			key.put(symbolsAndIngredients[i], symbolsAndIngredients[i + 1]);
-		}
-		return new Expected(result, count, List.of(rows.split(" / ")), key);
-	}
-
-	static Stream<Expected> table() {
-		return Stream.of(
-				recipe(CableType.UNINSULATED_COPPER_CABLE, 6, "III", "I", "#c:ingots/copper"),
-				recipe(CableType.GOLD_CABLE, 12, "III", "I", "#c:ingots/gold"),
-				recipe(CableType.ULTRA_LOW_CURRENT_CABLE, 9, "III", "I", "#c:ingots/tin"),
-				recipe(CableType.GLASS_FIBRE_CABLE, 4, "GGG / RDR / GGG",
-						"G", "minecraft:glass", "R", "minecraft:redstone", "D", "minecraft:diamond"));
-	}
-
-	private static JsonObject read(Path file) throws IOException {
-		try (Reader reader = Files.newBufferedReader(file)) {
-			return JsonParser.parseReader(reader).getAsJsonObject();
-		}
+	static Stream<Crafting> table() {
+		return Stream.concat(Stream.of(
+				shaped("uninsulated_copper_cable", "uninsulated_copper_cable", 6, "III", "I", "#c:ingots/copper"),
+				shaped("gold_cable", "gold_cable", 12, "III", "I", "#c:ingots/gold"),
+				shaped("ultra_low_current_cable", "ultra_low_current_cable", 9, "III", "I", "#c:ingots/tin"),
+				shaped("glass_fibre_cable", "glass_fibre_cable", 4, "GGG/RDR/GGG",
+						"G", "minecraft:glass", "R", "minecraft:redstone", "D", "minecraft:diamond")),
+				Ic2CableCraftingDataTest.table());
 	}
 
 	@ParameterizedTest
 	@MethodSource("table")
-	void recipeMatchesTheTable(Expected expected) throws IOException {
-		Path file = RECIPES.resolve(expected.result().id() + ".json");
-		assertTrue(Files.isRegularFile(file), "missing " + file);
-		JsonObject json = read(file);
-
-		assertEquals("minecraft:crafting_shaped", json.get("type").getAsString());
-		assertEquals(expected.rows(), json.getAsJsonArray("pattern").asList().stream().map(JsonElement::getAsString).toList());
-		Map<String, String> key = new TreeMap<>();
-		json.getAsJsonObject("key").entrySet().forEach(entry -> key.put(entry.getKey(), entry.getValue().getAsString()));
-		assertEquals(expected.key(), key);
-
-		JsonObject result = json.getAsJsonObject("result");
-		assertEquals(NAMESPACE + expected.result().id(), result.get("id").getAsString());
-		assertEquals(expected.count(), result.get("count").getAsInt());
+	void recipeMatchesTheTable(Crafting expected) throws IOException {
+		Ic2MaterialCraftingDataTest.assertWritten(expected);
 	}
 
-	/** Every generated recipe, in any namespace, whose result is a block of this run is one of the four. */
+	/**
+	 * Every generated recipe, of any type and in any namespace, whose result is a block of the EU
+	 * network is a file of the table (a result with several recipes has one file each).
+	 */
 	@Test
 	void noOtherRecipeMakesABlockOfTheRun() throws IOException {
 		Set<String> runIds = new TreeSet<>();
@@ -95,7 +67,7 @@ class Ic2RecipeDataTest {
 		assertEquals(19, runIds.size());
 
 		Set<String> expected = new TreeSet<>();
-		table().forEach(recipe -> expected.add(RECIPES.resolve(recipe.result().id() + ".json").toString()));
+		table().forEach(recipe -> expected.add(RECIPES.resolve(recipe.file() + ".json").toString()));
 		List<Path> files = new ArrayList<>();
 		try (Stream<Path> all = Files.walk(GENERATED)) {
 			// <namespace>/recipe/<path>.json, sub-folders included.
@@ -105,7 +77,7 @@ class Ic2RecipeDataTest {
 		}
 		Set<String> making = new TreeSet<>();
 		for (Path file : files) {
-			JsonObject result = read(file).getAsJsonObject("result");
+			JsonObject result = Ic2MaterialCraftingDataTest.read(file).getAsJsonObject("result");
 			if (result != null && result.has("id") && runIds.contains(result.get("id").getAsString())) {
 				making.add(file.toString());
 			}

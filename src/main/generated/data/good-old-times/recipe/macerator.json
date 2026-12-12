@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "F": "minecraft:flint",
+    "M": "good-old-times:machine_block",
+    "S": "#c:cobblestones/normal"
+  },
+  "pattern": [
+    "FFF",
+    "SMS",
+    " C "
+  ],
+  "result": {
+    "id": "good-old-times:macerator"
+  }
+}

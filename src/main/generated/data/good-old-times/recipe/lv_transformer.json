@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "good-old-times:copper_cable",
+    "P": "#minecraft:planks",
+    "c": "#c:ingots/copper"
+  },
+  "pattern": [
+    "PCP",
+    "ccc",
+    "PCP"
+  ],
+  "result": {
+    "id": "good-old-times:lv_transformer"
+  }
+}

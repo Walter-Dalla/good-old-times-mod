@@ -25,7 +25,7 @@ Nenhum minério solta metal bruto: os dois blocos soltam a si mesmos, como em 1.
 | `good-old-times:tin_ore` | bloco + item | cor de mapa de pedra, dureza 3, resistência 3, picareta de pedra ou melhor, solta a si mesmo |
 | `good-old-times:tin_block` | bloco + item | cor de mapa de metal, dureza 4, resistência 4, som de metal, qualquer picareta, solta a si mesmo |
 | `good-old-times:tin_ingot` | item | simples |
-| `good-old-times:bronze_ingot` | item | simples, sem receita |
+| `good-old-times:bronze_ingot` | item | simples, fundido do pó de bronze (ver [Receitas](#receitas)) |
 
 Resistência a explosão: a 1.2.5 guardava o valor configurado multiplicado por 3 e o lia dividido por 5; os blocos de hoje guardam o valor efetivo. O 5 do minério vira 3 na escala atual, o mesmo do minério de ferro do jogo (conferido nos jars da 26.4 e no gametest `CoreGameTests.tinOreResistsLikeIronOre`). O bloco de estanho não definia resistência, então ela seguia a dureza (dureza x 5 na escala antiga), o que dá 4 hoje.
 
@@ -40,7 +40,7 @@ Na aba criativa, os quatro aparecem depois do lingote de prata, nesta ordem: min
 | `tin_block` | bancada 3 x 3 | 9 lingotes de estanho (`#c:ingots/tin`) | 1 bloco de estanho |
 | `tin_ingot_from_tin_block` | bancada, sem forma | 1 bloco de estanho | 9 lingotes de estanho |
 
-Nenhuma receita produz `good-old-times:bronze_ingot`.
+O lingote de bronze (`good-old-times:bronze_ingot`) sai só da fornalha e do alto-forno, a partir do pó de bronze do IndustrialCraft 2 (receitas `bronze_ingot_from_smelting_bronze_dust` e `bronze_ingot_from_blasting_bronze_dust`, em `industrialcraft-2-materiais.md`).
 
 ### Etiquetas comuns
 

@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:macerating",
+  "ingredient": "#c:ingots/iron",
+  "result": {
+    "id": "good-old-times:iron_dust"
+  }
+}

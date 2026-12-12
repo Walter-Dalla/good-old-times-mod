@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "good-old-times:uu_matter"
+  },
+  "pattern": [
+    "M M",
+    "   ",
+    " M "
+  ],
+  "result": {
+    "count": 12,
+    "id": "minecraft:white_wool"
+  }
+}

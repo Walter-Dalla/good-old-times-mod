@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:blasting",
+  "cookingtime": 100,
+  "ingredient": "good-old-times:copper_dust",
+  "result": {
+    "id": "minecraft:copper_ingot"
+  }
+}

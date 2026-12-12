@@ -1,0 +1,6 @@
+{
+  "type": "fabric:add_features",
+  "biomes": "#c:is_swamp",
+  "features": "good-old-times:rubber_tree_swamp",
+  "step": "vegetal_decoration"
+}

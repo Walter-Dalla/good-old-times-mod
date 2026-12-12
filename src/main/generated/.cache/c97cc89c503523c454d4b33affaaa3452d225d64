@@ -1,8 +1,16 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Tags for minecraft:block
-41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/c/tags/block/ores.json
+967285f44312771c6345b0cd04fb263359c4cff6 data/c/tags/block/ores.json
 41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/c/tags/block/ores/tin.json
-41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/c/tags/block/ores_in_ground/stone.json
+b33afaeecf9f9461bfe7fc4b5ae0a837ed8af09f data/c/tags/block/ores/uranium.json
+967285f44312771c6345b0cd04fb263359c4cff6 data/c/tags/block/ores_in_ground/stone.json
 08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/block/storage_blocks.json
 08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/block/storage_blocks/tin.json
-87792aafc26b427a4fb380d350681e17e8da3dd4 data/minecraft/tags/block/mineable/pickaxe.json
+b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/block/leaves.json
+8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/block/logs.json
+8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/block/logs_that_burn.json
+8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/block/mineable/axe.json
+b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/block/mineable/hoe.json
+0e6f9ed8e520be130bd019b601c89480f78aa5d6 data/minecraft/tags/block/mineable/pickaxe.json
+b33afaeecf9f9461bfe7fc4b5ae0a837ed8af09f data/minecraft/tags/block/needs_iron_tool.json
 41bb7dc37778b2c8d322364ca6fb8fbac37165e0 data/minecraft/tags/block/needs_stone_tool.json
+b9e39c87b2aa9a100a233933ba83f818fa438f0d data/minecraft/tags/block/saplings.json

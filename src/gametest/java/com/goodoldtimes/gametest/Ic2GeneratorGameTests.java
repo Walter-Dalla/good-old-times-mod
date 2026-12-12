@@ -1,0 +1,370 @@
+package com.goodoldtimes.gametest;
+
+import java.util.List;
+
+import com.goodoldtimes.ic2.EuStorageBlock;
+import com.goodoldtimes.ic2.EuStorageBlockEntity;
+import com.goodoldtimes.ic2.GeneratorBlock;
+import com.goodoldtimes.ic2.GeneratorBlockEntity;
+import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Generators;
+import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.generator.GeneratorKind;
+import com.goodoldtimes.ic2.generator.GeothermalTank;
+import com.goodoldtimes.ic2.generator.WaterMillRule;
+import com.goodoldtimes.ic2.generator.WindMillRule;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.clock.ClockTimeMarkers;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+
+/**
+ * In-world checks of the IndustrialCraft 2 generators. A BatBox stands beside the generator, its
+ * input face touching: a path of loss 0.1 with no cable, so every packet arrives whole.
+ */
+public class Ic2GeneratorGameTests {
+	/** The middle of the empty 8 × 8 × 8 structure, two blocks above its floor. */
+	private static final BlockPos A = new BlockPos(3, 2, 3);
+	/** East of {@link #A}: the BatBox. */
+	private static final BlockPos B = A.east();
+	private static final int TICKS = 10;
+	/** The test-only height of the wind mills that should produce. */
+	private static final int MILL_HEIGHT = 300;
+
+	/** One coal burns 400 ticks at 10 EU: when it is out, the BatBox holds 4000 EU. */
+	@GameTest(maxTicks = 450)
+	public void generatorBurnsOneCoalInto4000Eu(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GENERATOR);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+		helper.succeedWhen(() -> {
+			check(helper, generator.getItem(GeneratorBlockEntity.FUEL_SLOT).isEmpty(), "the coal is still in the slot");
+			check(helper, generator.fuel() == 0, "fuel left: " + generator.fuel());
+			check(helper, batBox.buffer().energy() == 4000, "the BatBox holds " + batBox.buffer().energy());
+		});
+	}
+
+	/** With nobody taking the energy, the coal is still burnt and the buffer stays at its capacity. */
+	@GameTest
+	public void generatorBurnsOnWithAFullBuffer(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GENERATOR);
+		int capacity = GeneratorKind.GENERATOR.buffer();
+		generator.buffer().setStored(capacity - GeneratorKind.GENERATOR.packet());
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+		int[] fuelThen = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					check(helper, generator.getItem(GeneratorBlockEntity.FUEL_SLOT).isEmpty(), "the coal was not taken");
+					fuelThen[0] = generator.fuel();
+				})
+				.thenExecuteAfter(TICKS, () -> {
+					check(helper, generator.fuel() == fuelThen[0] - TICKS,
+							"fuel went from " + fuelThen[0] + " to " + generator.fuel() + " in " + TICKS + " ticks");
+					check(helper, generator.buffer().stored() == capacity, "the buffer holds " + generator.buffer().stored());
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A generator reloaded with 200 fuel ticks left (the flame's full mark is not saved, as in
+	 * 1.2.5): the fuel at the first reading becomes the mark, so the flame starts full and goes
+	 * down as the fuel burns. Only fuel, storage and the slots are saved (beside the vanilla components).
+	 */
+	@GameTest
+	public void reloadedGeneratorShowsItsFuelLeftAsAFullFlame(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GENERATOR);
+		CompoundTag tag = generator.saveWithoutMetadata(helper.getLevel().registryAccess());
+		tag.putInt("fuel", 200);
+		generator.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		check(helper, generator.gaugeFull() == 200 && generator.gauge() == 200, "after the reload the flame is "
+				+ generator.gauge() + " of " + generator.gaugeFull());
+		helper.runAfterDelay(TICKS, () -> {
+			int gauge = generator.gauge();
+			check(helper, generator.gaugeFull() == 200, "the full mark moved to " + generator.gaugeFull());
+			check(helper, gauge > 0 && gauge < 200, "the flame shows " + gauge + " of 200");
+			CompoundTag saved = generator.saveWithoutMetadata(helper.getLevel().registryAccess());
+			check(helper, saved.keySet().stream().allMatch(key -> List.of("fuel", "storage", "Items", "components").contains(key)),
+					"saved keys " + saved.keySet());
+			helper.succeed();
+		});
+	}
+
+	/** A lava bucket is never burnt: it stays in the slot and nothing is produced. */
+	@GameTest
+	public void generatorRefusesALavaBucket(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GENERATOR);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.LAVA_BUCKET));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, generator.getItem(GeneratorBlockEntity.FUEL_SLOT).is(Items.LAVA_BUCKET), "the lava bucket left the slot");
+			check(helper, generator.fuel() == 0, "fuel: " + generator.fuel());
+			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A lava bucket pours 1000 units into the tank and leaves an empty bucket; each unit burnt is
+	 * 20 EU in the BatBox (the first tick only fills the tank: burning starts on the next).
+	 */
+	@GameTest
+	public void geothermalDrinksALavaBucket(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GEOTHERMAL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.LAVA_BUCKET));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, generator.getItem(GeneratorBlockEntity.FUEL_SLOT).is(Items.BUCKET), "the slot does not hold an empty bucket");
+			assertTwentyEuPerUnit(helper, generator, batBox);
+			helper.succeed();
+		});
+	}
+
+	/** A lava cell pours 1000 units too, and is consumed: no empty cell comes back. */
+	@GameTest
+	public void geothermalTakesALavaCell(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GEOTHERMAL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Ic2Materials.LAVA_CELL));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, generator.getItem(GeneratorBlockEntity.FUEL_SLOT).isEmpty(),
+					"the slot holds " + generator.getItem(GeneratorBlockEntity.FUEL_SLOT));
+			assertTwentyEuPerUnit(helper, generator, batBox);
+			helper.succeed();
+		});
+	}
+
+	/** The tank lost some of its 1000 units, and the BatBox plus the buffer hold 20 EU for each. */
+	private static void assertTwentyEuPerUnit(GameTestHelper helper, GeneratorBlockEntity generator, EuStorageBlockEntity batBox) {
+		int lost = GeothermalTank.PORTION - generator.fuel();
+		int made = batBox.buffer().energy() + generator.buffer().stored();
+		check(helper, lost > 0 && lost < GeothermalTank.PORTION, "the tank holds " + generator.fuel());
+		check(helper, made == GeneratorKind.GEOTHERMAL.packet() * lost, made + " EU made for " + lost + " units of lava");
+		check(helper, batBox.buffer().energy() > 0, "the BatBox received nothing");
+	}
+
+	/** A water bucket pours 500 units and leaves an empty bucket; each unit burnt is 2 EU in the BatBox. */
+	@GameTest
+	public void waterMillRunsOnABucket(GameTestHelper helper) {
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WATER_MILL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		mill.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.WATER_BUCKET));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, mill.getItem(GeneratorBlockEntity.FUEL_SLOT).is(Items.BUCKET), "the slot does not hold an empty bucket");
+			int lost = WaterMillRule.PORTION - mill.fuel();
+			int made = batBox.buffer().energy() + mill.buffer().stored();
+			check(helper, lost > 0 && lost < WaterMillRule.PORTION, "the tank holds " + mill.fuel());
+			check(helper, made == WaterMillRule.BUCKET_PACKET * lost, made + " EU made for " + lost + " units of water");
+			check(helper, batBox.buffer().energy() > 0, "the BatBox received nothing");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A dry tank and water sources in the rest of the 3 × 3 × 3 (25 blocks: the BatBox takes one
+	 * spot), held in by a glass shell: the water around trickles. The doc's rate is about 0.2 EU
+	 * per tick with 26 blocks, so 40 ticks give at least 1 EU and at most what 26 blocks would add,
+	 * 26 × 40 ÷ 100.
+	 */
+	@GameTest(maxTicks = 60)
+	public void waterMillSurroundedByWaterTrickles(GameTestHelper helper) {
+		int ticks = 40;
+		for (BlockPos pos : BlockPos.betweenClosed(A.offset(-2, -2, -2), A.offset(2, 2, 2))) {
+			boolean shell = Math.abs(pos.getX() - A.getX()) == 2 || Math.abs(pos.getY() - A.getY()) == 2
+					|| Math.abs(pos.getZ() - A.getZ()) == 2;
+			helper.setBlock(pos.immutable(), shell ? Blocks.GLASS : Blocks.WATER);
+		}
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WATER_MILL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(ticks, () -> {
+			int gained = batBox.buffer().energy();
+			check(helper, gained >= 1, "the BatBox received nothing");
+			check(helper, gained <= 26 * ticks / WaterMillRule.FLOW_DIVISOR, "the BatBox received " + gained + " in " + ticks + " ticks");
+			check(helper, mill.fuel() <= 1, "the tank holds " + mill.fuel());
+			helper.succeed();
+		});
+	}
+
+	/** No water in the tank and none around: nothing at all. */
+	@GameTest
+	public void dryWaterMillGivesNothing(GameTestHelper helper) {
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WATER_MILL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
+			check(helper, mill.buffer().stored() == 0, "the mill holds " + mill.buffer().stored());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * Under the open sky by day, with no rain, the panel gives 1 EU every tick once it has looked at
+	 * the sun. The gametest world is kept between runs, so its time drifts: the test moves the
+	 * overworld clock to noon and clears the weather first (no other test reads them; the sky has
+	 * no other dimension to go to), then places the panel one tick later, once the sky is lit.
+	 */
+	@GameTest(maxTicks = 30)
+	public void solarPanelUnderOpenSkyByDayGivesOneEuPerTick(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		level.dimensionType().defaultClock().ifPresent(clock -> level.clockManager().moveToTimeMarker(clock, ClockTimeMarkers.NOON));
+		level.getWeatherData().setRaining(false);
+		level.getWeatherData().setThundering(false);
+		level.setRainLevel(0.0F);
+		level.setThunderLevel(0.0F);
+		GeneratorBlockEntity[] panel = new GeneratorBlockEntity[1];
+		EuStorageBlockEntity[] batBox = new EuStorageBlockEntity[1];
+		int[] then = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(1, () -> {
+					check(helper, level.isBrightOutside(), "the test level is not in daylight at noon");
+					check(helper, !level.isRaining(), "it still rains on the test level");
+					panel[0] = generator(helper, A, GeneratorKind.SOLAR_PANEL);
+					batBox[0] = batBox(helper, B);
+				})
+				.thenExecuteAfter(5, () -> then[0] = batBox[0].buffer().energy() + panel[0].buffer().stored())
+				.thenExecuteAfter(TICKS, () -> {
+					int made = batBox[0].buffer().energy() + panel[0].buffer().stored() - then[0];
+					check(helper, made == TICKS, made + " EU in " + TICKS + " ticks");
+					check(helper, batBox[0].buffer().energy() > 0, "the BatBox received nothing");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A stone two blocks above the panel takes the sky from the block over it: nothing, whatever
+	 * the time and the weather of the test level.
+	 */
+	@GameTest
+	public void roofedSolarPanelGivesNothing(GameTestHelper helper) {
+		helper.setBlock(A.above(2), Blocks.STONE);
+		GeneratorBlockEntity panel = generator(helper, A, GeneratorKind.SOLAR_PANEL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
+			check(helper, panel.buffer().stored() == 0 && panel.fuel() == 0, "the panel gathered sun");
+			helper.succeed();
+		});
+	}
+
+	/*
+	 * The wind mill tests. The gametest structures sit near the ground, far below Y 64, so each
+	 * mill is given a test-only height (GeneratorBlockEntity.setHeightForTest) instead of a pillar;
+	 * its obstruction is still counted around the real block, and there the barrier walls the
+	 * framework builds around the structure count too (about 120 blocks of the 9 × 7 × 9 box,
+	 * measured).
+	 */
+
+	/**
+	 * At height 300, with the barriers and the BatBox around: value = strength × (300 − 64 −
+	 * about 121) ÷ 750, about 1.5 to 3.1 for the usual strengths 10 to 20, so it produces (and
+	 * stays far from the break risk above 5).
+	 */
+	@GameTest(maxTicks = 40)
+	public void windMillHighUpProduces(GameTestHelper helper) {
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WIND_MILL);
+		mill.setHeightForTest(MILL_HEIGHT);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(30, () -> {
+			check(helper, batBox.buffer().energy() > 0, "the BatBox received nothing");
+			check(helper, mill.maxOutput() > 0, "the mill's packet is " + mill.maxOutput());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * At height 64 the value is 0 or below: nothing is produced, and the packet the mill declares
+	 * to the network is 0, never below (the rule's own packet may go negative).
+	 */
+	@GameTest
+	public void windMillAtSeaLevelGivesNothing(GameTestHelper helper) {
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WIND_MILL);
+		mill.setHeightForTest(WindMillRule.BASE_HEIGHT);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
+			check(helper, mill.maxOutput() == 0, "the mill declares a packet of " + mill.maxOutput());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * The mill of {@link #windMillHighUpProduces}, same height, with five layers of stone in its
+	 * box (two below it, three above: 320 blocks): the obstruction passes the height above the
+	 * base, and nothing is produced.
+	 */
+	@GameTest
+	public void walledInWindMillGivesNothing(GameTestHelper helper) {
+		for (int y : new int[] {0, 1, 4, 5, 6}) {
+			for (int x = 0; x < 8; x++) {
+				for (int z = 0; z < 8; z++) {
+					helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+				}
+			}
+		}
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WIND_MILL);
+		mill.setHeightForTest(MILL_HEIGHT);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
+			check(helper, mill.fuel() == 0, "the mill gathered wind: " + mill.fuel());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * At a test-only height of 2000 the value is far above 5 (at least 24 for strength 10), and the
+	 * injected rolls make the break roll 0 and the ingot count 3: on its first tick the mill turns
+	 * into a fuel generator with the same facing, and three iron ingots drop.
+	 */
+	@GameTest
+	public void brokenWindMillBecomesAGeneratorAndDropsIron(GameTestHelper helper) {
+		GeneratorBlockEntity mill = generator(helper, A, GeneratorKind.WIND_MILL);
+		mill.setHeightForTest(2000);
+		mill.setRollForTest(bound -> bound == 5 ? 3 : 0);
+		helper.runAfterDelay(TICKS, () -> {
+			helper.assertBlockPresent(Ic2Generators.block(GeneratorKind.GENERATOR), A);
+			helper.assertBlockProperty(A, GeneratorBlock.FACING, Direction.NORTH);
+			GeneratorBlockEntity generator = helper.getBlockEntity(A, GeneratorBlockEntity.class);
+			check(helper, generator.kind() == GeneratorKind.GENERATOR && generator.fuel() == 0, "the generator is not an empty fuel generator");
+			int ingots = 0;
+			for (ItemEntity item : helper.getEntities(EntityTypes.ITEM, A, 3.0)) {
+				if (item.getItem().is(Items.IRON_INGOT)) {
+					ingots += item.getItem().getCount();
+				}
+			}
+			check(helper, ingots == 3, ingots + " iron ingots dropped");
+			helper.succeed();
+		});
+	}
+
+	/** Places a generator of {@code kind} facing north. */
+	private static GeneratorBlockEntity generator(GameTestHelper helper, BlockPos pos, GeneratorKind kind) {
+		helper.setBlock(pos, Ic2Generators.block(kind).defaultBlockState().setValue(GeneratorBlock.FACING, Direction.NORTH));
+		return helper.getBlockEntity(pos, GeneratorBlockEntity.class);
+	}
+
+	/** An empty BatBox whose output faces up: every other face takes energy in. */
+	private static EuStorageBlockEntity batBox(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.UP));
+		return helper.getBlockEntity(pos, EuStorageBlockEntity.class);
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
+	}
+}

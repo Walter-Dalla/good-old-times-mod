@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "I": "good-old-times:quad_insulated_hv_cable",
+    "R": "#c:dusts/redstone"
+  },
+  "pattern": [
+    " C ",
+    "RIR",
+    " R "
+  ],
+  "result": {
+    "id": "good-old-times:eu_detector_cable"
+  }
+}

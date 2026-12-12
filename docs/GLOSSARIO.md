@@ -28,6 +28,12 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | rede de EU | `EuNetwork` | Caminhos por fonte, guardados até a rede mudar |
 | nó de EU | `EuNode` | Fonte, destino ou condutor, exposto pelo `Ic2Energy.EU` |
 | cabo | `CableType` | 13 tipos; "fio" é do RedPower |
+| nível de tensão (código) | `VoltageTier` | Rótulo do tamanho de pacote; não muda a regra |
+| reserva da máquina | `MachineBuffer` | EU guardada numa máquina; teto sobe com upgrades |
+| máquina de processamento | `MachineBlock`, `MachineRecipe` | Macerador, extrator, compressor, fornalha elétrica, reciclador |
+| upgrade | `UpgradeItem`, `Upgrades` | Overclocker, transformador, armazenamento de energia |
+| gerador | `GeneratorKind`, `GeneratorBuffer` | Combustível, geotérmico, moinho de água, painel solar, moinho de vento |
+| vento | `Wind` | Força global, atualizada a cada 128 ticks |
 
 ## Minecraft 26.4
 

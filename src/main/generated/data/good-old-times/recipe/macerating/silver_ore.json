@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:macerating",
+  "ingredient": "#c:ores/silver",
+  "result": {
+    "count": 2,
+    "id": "good-old-times:silver_dust"
+  }
+}

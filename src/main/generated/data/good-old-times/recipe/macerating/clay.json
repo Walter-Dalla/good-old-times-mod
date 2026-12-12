@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:macerating",
+  "ingredient": "minecraft:clay",
+  "result": {
+    "count": 2,
+    "id": "good-old-times:clay_dust"
+  }
+}

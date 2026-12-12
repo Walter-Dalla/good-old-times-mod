@@ -86,10 +86,15 @@ class EntryPointsTest {
 		assertInOrder(CLIENT.resolve("datagen/GoodOldTimesDataGenerator.java"), calls);
 	}
 
+	/** IndustrialCraft 2's gametests split by area, listed right after {@code Ic2GameTests}. */
+	private static final List<String> IC2_AREA_GAMETESTS = List.of(
+			"Ic2ResourceGameTests", "Ic2MaterialGameTests", "Ic2MachineGameTests", "Ic2GeneratorGameTests");
+
 	@Test
-	void gametestModListsTheFourteenClasses() throws IOException {
+	void gametestModListsTheEighteenClasses() throws IOException {
 		List<String> expected = new ArrayList<>(List.of("CoreGameTests", "IronChestGameTests"));
 		MODS.forEach(mod -> expected.add(mod[1] + "GameTests"));
+		expected.addAll(expected.indexOf("Ic2GameTests") + 1, IC2_AREA_GAMETESTS);
 		JsonObject json;
 		try (Reader reader = Files.newBufferedReader(Path.of("src/gametest/resources/fabric.mod.json"))) {
 			json = JsonParser.parseReader(reader).getAsJsonObject();

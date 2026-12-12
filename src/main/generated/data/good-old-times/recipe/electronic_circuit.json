@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:copper_cable",
+    "I": "#c:ingots/refined_iron",
+    "R": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "CCC",
+    "RIR",
+    "CCC"
+  ],
+  "result": {
+    "id": "good-old-times:electronic_circuit"
+  }
+}

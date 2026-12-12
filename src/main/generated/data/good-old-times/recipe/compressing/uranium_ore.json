@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:compressing",
+  "ingredient": "#c:ores/uranium",
+  "result": {
+    "id": "good-old-times:uranium_ingot"
+  }
+}

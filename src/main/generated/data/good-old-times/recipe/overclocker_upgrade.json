@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:coolant_cell",
+    "E": "good-old-times:electronic_circuit",
+    "W": "good-old-times:copper_cable"
+  },
+  "pattern": [
+    "CCC",
+    "WEW"
+  ],
+  "result": {
+    "id": "good-old-times:overclocker_upgrade"
+  }
+}

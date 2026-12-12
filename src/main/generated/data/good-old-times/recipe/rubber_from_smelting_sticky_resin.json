@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "ingredient": "good-old-times:sticky_resin",
+  "result": {
+    "id": "good-old-times:rubber"
+  }
+}

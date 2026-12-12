@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "good-old-times:block/rubber_sapling"
+  }
+}

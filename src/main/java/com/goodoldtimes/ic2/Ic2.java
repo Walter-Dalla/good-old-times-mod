@@ -117,6 +117,10 @@ public final class Ic2 {
 		for (CableType type : CableType.values()) {
 			CoreCreativeTab.add(CABLE_ITEMS.get(type));
 		}
+		Ic2Resources.register();
+		Ic2Materials.register();
+		Ic2Machines.register();
+		Ic2Generators.register();
 		Ic2Energy.EU.registerSelf(EU_STORAGE, EU_TRANSFORMER, EU_CABLE, EU_DETECTOR_CABLE);
 		// A splitter cut by redstone is no node at all, so no path is found through it.
 		Ic2Energy.EU.registerForBlockEntity((splitter, context) -> splitter.inNetwork() ? splitter : null, EU_SPLITTER_CABLE);

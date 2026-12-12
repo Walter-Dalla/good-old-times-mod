@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:macerating",
+  "ingredient": "#c:raw_materials/gold",
+  "result": {
+    "count": 2,
+    "id": "good-old-times:gold_dust"
+  }
+}
