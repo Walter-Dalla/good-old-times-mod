@@ -1,38 +1,61 @@
 package com.goodoldtimes.buildcraft;
 
+import java.util.Objects;
+
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
 import com.goodoldtimes.buildcraft.energy.EnergyStage;
 import com.goodoldtimes.buildcraft.energy.EngineRule;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
+import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 
 /**
  * An engine in the world: carries the rule of its {@link EngineKind} and ties it to the level (the
  * redstone signal, the world time, the receiver in front, the explosion). The rule decides; this
  * class only feeds it and saves it.
  * <p>
+ * One slot, for every kind: the fuel of the steam engine, open to automation on every face; the
+ * bucket of the combustion engine, closed to it; unused by the redstone engine. Its content spills
+ * when the block goes.
+ * <p>
  * Saves {@code energy}, {@code progress} and {@code mj} (the store that takes MJ from other
- * engines). The client gets the stage, the stroke, the piston speed and the burning look in the
+ * engines), the slot in the vanilla container form and, for the steam engine, {@code burnTime} and
+ * {@code totalBurnTime}. The client gets the stage, the stroke, the piston speed and the burning look in the
  * update tag when a stroke starts and every {@link #SYNC_PERIOD} ticks; between two, it moves the
  * stroke on by itself.
  */
-public class EngineBlockEntity extends BlockEntity {
+public class EngineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
+	/** The one slot. */
+	public static final int SLOT = 0;
 	/** World ticks between two syncs when no stroke starts. */
 	static final int SYNC_PERIOD = 20;
 	private static final String ENERGY_TAG = "energy";
@@ -42,9 +65,14 @@ public class EngineBlockEntity extends BlockEntity {
 	private static final String STROKE_TAG = "strokePart";
 	private static final String SPEED_TAG = "pistonSpeed";
 	private static final String BURNING_TAG = "burning";
+	private static final String BURN_TIME_TAG = "burnTime";
+	private static final String TOTAL_BURN_TIME_TAG = "totalBurnTime";
+	private static final int[] ALL_SLOTS = {SLOT};
+	private static final int[] NO_SLOTS = {};
 
 	private final EngineKind kind;
 	private final EngineRule rule;
+	private NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
 	/** Client side: what the last sync said. */
 	private EnergyStage syncedStage = EnergyStage.BLUE;
 	private float syncedSpeed;
@@ -94,15 +122,13 @@ public class EngineBlockEntity extends BlockEntity {
 		}
 		Direction facing = state.getValue(EngineBlock.FACING);
 		MjReceiver front = BuildCraftEnergy.MJ.find(level, pos.relative(facing), null);
-		int energyBefore = engine.rule.energy();
-		float progressBefore = engine.rule.progress();
-		float mjBefore = engine.rule.buffer().stored();
+		int savedBefore = engine.savedState();
 		boolean started = engine.rule.tick(level.hasNeighborSignal(pos), level.getGameTime(), front);
 		if (engine.isRemoved()) {
 			// it blew up
 			return;
 		}
-		if (engine.rule.energy() != energyBefore || engine.rule.progress() != progressBefore || engine.rule.buffer().stored() != mjBefore) {
+		if (engine.savedState() != savedBefore) {
 			engine.setChanged();
 		}
 		if (started || level.getGameTime() % SYNC_PERIOD == 0) {
@@ -129,9 +155,38 @@ public class EngineBlockEntity extends BlockEntity {
 		}
 	}
 
-	/** The steam rule's fuel: the burn ticks of one item taken from the slot, 0 with none. */
+	/** A digest of what is saved besides the slot, to mark the block changed only when it moved. */
+	private int savedState() {
+		int state = Objects.hash(rule.energy(), rule.progress(), rule.buffer().stored());
+		if (rule instanceof SteamEngineRule steam) {
+			state = Objects.hash(state, steam.burnTime(), steam.totalBurnTime());
+		}
+		return state;
+	}
+
+	/**
+	 * The steam rule's fuel: the furnace burn ticks of the slot's item (its {@code cooking_fuel}
+	 * component, resolved as the furnace does), and that item consumed; the last item of a stack
+	 * leaves its crafting remainder (a lava bucket leaves the empty bucket). 0, and nothing taken,
+	 * when the item is no fuel.
+	 */
 	int takeFuel() {
-		return 0;
+		ItemStack stack = items.get(SLOT);
+		if (stack.isEmpty() || !(level instanceof ServerLevel serverLevel)) {
+			return 0;
+		}
+		int ticks = ResolvableInt.getFromItem(stack, DataComponents.COOKING_FUEL, CookingFuel::burnTime, getLootContext(serverLevel), 0);
+		if (ticks <= 0) {
+			return 0;
+		}
+		ItemStackTemplate remainder = stack.getItem().getCraftingRemainder();
+		if (stack.getCount() == 1 && remainder != null) {
+			items.set(SLOT, remainder.create());
+		} else {
+			stack.shrink(1);
+		}
+		setChanged();
+		return ticks;
 	}
 
 	/** The combustion rule's bucket step: empties a full bucket of the slot into a tank. */
@@ -160,10 +215,16 @@ public class EngineBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
+		items = NonNullList.withSize(1, ItemStack.EMPTY);
+		ContainerHelper.loadAllItems(input, items);
 		rule.setEnergy(input.getIntOr(ENERGY_TAG, 0));
 		rule.setProgress(input.getFloatOr(PROGRESS_TAG, 0.0F));
 		rule.buffer().setStored(input.getFloatOr(MJ_TAG, 0.0F));
 		rule.setFacing(side(getBlockState().getValue(EngineBlock.FACING)));
+		if (rule instanceof SteamEngineRule steam) {
+			steam.setBurnTime(input.getIntOr(BURN_TIME_TAG, 0));
+			steam.setTotalBurnTime(input.getIntOr(TOTAL_BURN_TIME_TAG, 0));
+		}
 		// only in the update tag
 		rule.setStrokePart(input.getIntOr(STROKE_TAG, EngineRule.IDLE));
 		syncedStage = input.getString(STAGE_TAG).map(EngineBlockEntity::stageNamed).orElse(EnergyStage.BLUE);
@@ -186,6 +247,53 @@ public class EngineBlockEntity extends BlockEntity {
 		output.putInt(ENERGY_TAG, rule.energy());
 		output.putFloat(PROGRESS_TAG, rule.progress());
 		output.putFloat(MJ_TAG, rule.buffer().stored());
+		ContainerHelper.saveAllItems(output, items);
+		if (rule instanceof SteamEngineRule steam) {
+			output.putInt(BURN_TIME_TAG, steam.burnTime());
+			output.putInt(TOTAL_BURN_TIME_TAG, steam.totalBurnTime());
+		}
+	}
+
+	/** The steam engine's slot takes and gives on every face; the other kinds expose none. */
+	@Override
+	public int[] getSlotsForFace(Direction side) {
+		return kind == EngineKind.STEAM ? ALL_SLOTS : NO_SLOTS;
+	}
+
+	@Override
+	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+		return kind == EngineKind.STEAM && canPlaceItem(slot, stack);
+	}
+
+	@Override
+	public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+		return kind == EngineKind.STEAM;
+	}
+
+	@Override
+	public int getContainerSize() {
+		return items.size();
+	}
+
+	@Override
+	protected NonNullList<ItemStack> getItems() {
+		return items;
+	}
+
+	@Override
+	protected void setItems(NonNullList<ItemStack> items) {
+		this.items = items;
+	}
+
+	/** {@code container.good-old-times.<kind>}. */
+	@Override
+	protected Component getDefaultName() {
+		return Component.translatable("container." + GoodOldTimes.MOD_ID + "." + kind.id());
+	}
+
+	@Override
+	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
+		return EngineMenu.server(containerId, inventory, this);
 	}
 
 	@Override

@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -30,7 +31,8 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * One of the three engines, by its {@link EngineKind}. Its {@link #FACING}, any of the six
  * directions, is where it delivers MJ; placed, or clicked with the wrench, it turns to the next
- * face whose neighbour takes MJ. While it burns, red dust rises on its four sides.
+ * face whose neighbour takes MJ. A click without the wrench opens the screen of the kinds that have
+ * one. While it burns, red dust rises on its four sides.
  */
 public class EngineBlock extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
@@ -99,6 +101,21 @@ public class EngineBlock extends BaseEntityBlock {
 		}
 		if (level instanceof ServerLevel) {
 			turn(level, pos, state);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/** A click without the wrench opens the screen of the kinds that have one; the redstone engine does nothing. */
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+		if (!kind.hasMenu()) {
+			return InteractionResult.PASS;
+		}
+		if (level instanceof ServerLevel) {
+			MenuProvider provider = getMenuProvider(state, level, pos);
+			if (provider != null) {
+				player.openMenu(provider);
+			}
 		}
 		return InteractionResult.SUCCESS;
 	}

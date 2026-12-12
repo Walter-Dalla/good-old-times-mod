@@ -161,5 +161,6 @@
 	"item.good-old-times.buildcraft_wrench": "Chave Inglesa",
 	"block.good-old-times.redstone_engine": "Motor de Redstone",
 	"block.good-old-times.steam_engine": "Motor a Vapor",
-	"block.good-old-times.combustion_engine": "Motor a Combustão"
+	"block.good-old-times.combustion_engine": "Motor a Combustão",
+	"container.good-old-times.steam_engine": "Motor a Vapor"
 }

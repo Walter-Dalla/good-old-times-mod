@@ -14,6 +14,8 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -24,7 +26,8 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * The engines of BuildCraft Energy 3.1.5 in the world: one block and item per {@link EngineKind},
- * one block entity type for the three ({@code good-old-times:buildcraft_engine}) and the MJ lookup.
+ * a menu type for each kind with a screen (under the kind's id), one block entity type for the three
+ * ({@code good-old-times:buildcraft_engine}) and the MJ lookup.
  * Called from {@link BuildCraft#register()} after the items and the fluids.
  */
 public final class BuildCraftEnergy {
@@ -33,6 +36,7 @@ public final class BuildCraftEnergy {
 
 	private static final Map<EngineKind, EngineBlock> BLOCKS = new EnumMap<>(EngineKind.class);
 	private static final Map<EngineKind, BlockItem> ITEMS = new EnumMap<>(EngineKind.class);
+	private static final Map<EngineKind, MenuType<EngineMenu>> MENU_TYPES = new EnumMap<>(EngineKind.class);
 
 	static {
 		for (EngineKind kind : EngineKind.values()) {
@@ -41,6 +45,10 @@ public final class BuildCraftEnergy {
 			BLOCKS.put(kind, block);
 			ITEMS.put(kind, CoreItems.register(kind.id(), properties -> new BlockItem(block, properties),
 					new Item.Properties().useBlockDescriptionPrefix()));
+			if (kind.hasMenu()) {
+				MENU_TYPES.put(kind, Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(kind.id()),
+						new MenuType<>((containerId, inventory) -> EngineMenu.client(kind, containerId, inventory), FeatureFlags.VANILLA_SET)));
+			}
 		}
 	}
 
@@ -66,6 +74,11 @@ public final class BuildCraftEnergy {
 
 	public static BlockItem item(EngineKind kind) {
 		return ITEMS.get(kind);
+	}
+
+	/** The menu type of a kind with a screen ({@link EngineKind#hasMenu()}), else null. */
+	public static MenuType<EngineMenu> menuType(EngineKind kind) {
+		return MENU_TYPES.get(kind);
 	}
 
 	/**

@@ -1,0 +1,135 @@
+package com.goodoldtimes.buildcraft;
+
+import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
+
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * The screen slots of an engine with a screen, laid out by its {@link EngineKind} (one menu type
+ * per kind): the engine's slot (index 0), then the 27 slots of the player inventory and the 9 of
+ * the hotbar. The data slots carry, for the steam engine, the burn time left and the item's total.
+ */
+public class EngineMenu extends AbstractContainerMenu {
+	/** Steam engine: the fuel slot in the middle. */
+	private static final int STEAM_SLOT_X = 80;
+	private static final int SLOT_Y = 41;
+	private static final int INVENTORY_X = 8;
+	private static final int INVENTORY_Y = 84;
+	/** Steam engine: burn time left. */
+	public static final int DATA_BURN_TIME = 0;
+	/** Steam engine: burn time of the item burning. */
+	public static final int DATA_TOTAL_BURN_TIME = 1;
+	private static final int ENGINE_SLOTS = 1;
+
+	private final EngineKind kind;
+	private final Container container;
+	private final ContainerData data;
+
+	private EngineMenu(EngineKind kind, int containerId, Inventory inventory, Container container, ContainerData data) {
+		super(BuildCraftEnergy.menuType(kind), containerId);
+		this.kind = kind;
+		checkContainerSize(container, ENGINE_SLOTS);
+		checkContainerDataCount(data, dataCount(kind));
+		this.container = container;
+		this.data = data;
+		container.startOpen(inventory.player);
+		addSlot(new Slot(container, EngineBlockEntity.SLOT, slotX(kind), SLOT_Y, Slot.Section.FUEL));
+		addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
+		addDataSlots(data);
+	}
+
+	/** The x of the engine's slot. */
+	public static int slotX(EngineKind kind) {
+		return STEAM_SLOT_X;
+	}
+
+	/** How many data slots the kind's screen reads. */
+	public static int dataCount(EngineKind kind) {
+		return 2;
+	}
+
+	/** Server side: the menu over a placed engine. */
+	public static EngineMenu server(int containerId, Inventory inventory, EngineBlockEntity engine) {
+		EngineKind kind = engine.kind();
+		ContainerData data = new ContainerData() {
+			@Override
+			public int get(int index) {
+				if (engine.rule() instanceof SteamEngineRule steam) {
+					return switch (index) {
+						case DATA_BURN_TIME -> steam.burnTime();
+						case DATA_TOTAL_BURN_TIME -> steam.totalBurnTime();
+						default -> 0;
+					};
+				}
+				return 0;
+			}
+
+			@Override
+			public void set(int index, int value) {
+			}
+
+			@Override
+			public int getCount() {
+				return dataCount(kind);
+			}
+		};
+		return new EngineMenu(kind, containerId, inventory, engine, data);
+	}
+
+	/** Client side: built by the kind's menu type, over an empty slot and data the server fills. */
+	public static EngineMenu client(EngineKind kind, int containerId, Inventory inventory) {
+		return new EngineMenu(kind, containerId, inventory, new SimpleContainer(ENGINE_SLOTS), new SimpleContainerData(dataCount(kind)));
+	}
+
+	public EngineKind kind() {
+		return kind;
+	}
+
+	/** The value of data slot {@code index} (the {@code DATA_*} constants). */
+	public int data(int index) {
+		return data.get(index);
+	}
+
+	@Override
+	public boolean stillValid(Player player) {
+		return container.stillValid(player);
+	}
+
+	/** Shift-click: the engine's slot to the inventory, the inventory to the engine's slot. */
+	@Override
+	public ItemStack quickMoveStack(Player player, int slotIndex) {
+		Slot slot = slots.get(slotIndex);
+		if (!slot.hasItem()) {
+			return ItemStack.EMPTY;
+		}
+		ItemStack stack = slot.getItem();
+		ItemStack moved = stack.copy();
+		if (slotIndex < ENGINE_SLOTS) {
+			if (!moveItemStackTo(stack, ENGINE_SLOTS, slots.size(), true)) {
+				return ItemStack.EMPTY;
+			}
+		} else if (!moveItemStackTo(stack, 0, ENGINE_SLOTS, false)) {
+			return ItemStack.EMPTY;
+		}
+		if (stack.isEmpty()) {
+			slot.setByPlayer(ItemStack.EMPTY);
+		} else {
+			slot.setChanged();
+		}
+		return moved;
+	}
+
+	@Override
+	public void removed(Player player) {
+		super.removed(player);
+		container.stopOpen(player);
+	}
+}

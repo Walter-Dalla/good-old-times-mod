@@ -161,5 +161,6 @@
 	"item.good-old-times.buildcraft_wrench": "Wrench",
 	"block.good-old-times.redstone_engine": "Redstone Engine",
 	"block.good-old-times.steam_engine": "Steam Engine",
-	"block.good-old-times.combustion_engine": "Combustion Engine"
+	"block.good-old-times.combustion_engine": "Combustion Engine",
+	"container.good-old-times.steam_engine": "Steam Engine"
 }

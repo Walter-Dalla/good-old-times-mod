@@ -7,13 +7,17 @@ import com.goodoldtimes.buildcraft.EngineBlock;
 import com.goodoldtimes.buildcraft.EngineBlockEntity;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.OilDepositFeature;
+import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 
 import net.minecraft.core.BlockPos;
@@ -24,6 +28,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.Blocks;
@@ -205,6 +210,64 @@ public class BuildCraftGameTests {
 			helper.assertBlockNotPresent(block, ENGINE);
 			helper.succeed();
 		});
+	}
+
+	/** Coal in the slot of a powered steam engine: one coal leaves the slot, the engine burns and gains energy. */
+	@GameTest
+	public void steamEngineBurnsCoal(GameTestHelper helper) {
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.STEAM));
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.setItem(EngineBlockEntity.SLOT, new ItemStack(Items.COAL, 2));
+		helper.setBlock(ENGINE.west(), Blocks.REDSTONE_BLOCK);
+		helper.succeedWhen(() -> {
+			check(helper, engine.getItem(EngineBlockEntity.SLOT).getCount() == 1, "the slot holds " + engine.getItem(EngineBlockEntity.SLOT));
+			check(helper, engine.burning(), "the engine does not burn");
+			check(helper, engine.rule().energy() > 0, "the engine holds no energy");
+		});
+	}
+
+	/** Without a redstone signal the steam engine never takes an item. */
+	@GameTest
+	public void unpoweredSteamEngineTakesNoFuel(GameTestHelper helper) {
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.STEAM));
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.setItem(EngineBlockEntity.SLOT, new ItemStack(Items.COAL));
+		helper.runAfterDelay(10, () -> {
+			check(helper, engine.getItem(EngineBlockEntity.SLOT).getCount() == 1, "the slot holds " + engine.getItem(EngineBlockEntity.SLOT));
+			check(helper, ((SteamEngineRule) engine.rule()).burnTime() == 0, "the engine burns");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A fuelled, powered steam engine placed beside a second (unfuelled, unpowered) steam engine
+	 * turns to it and delivers: the first stroke passes its middle about 26 ticks in, at 0.02.
+	 */
+	@GameTest(maxTicks = 60)
+	public void steamEngineFeedsEngine(GameTestHelper helper) {
+		BlockPos receiver = ENGINE.west();
+		helper.setBlock(receiver, BuildCraftEnergy.block(EngineKind.STEAM));
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.STEAM));
+		checkFacing(helper, ENGINE, Direction.WEST);
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.setItem(EngineBlockEntity.SLOT, new ItemStack(Items.COAL));
+		helper.setBlock(ENGINE.east(), Blocks.REDSTONE_BLOCK);
+		EngineBlockEntity fed = engineAt(helper, receiver);
+		helper.succeedWhen(() -> check(helper, fed.rule().energy() > 0, "the fed engine holds no energy"));
+	}
+
+	/** The item storage lookup reaches the steam engine's slot from a face; the redstone engine exposes none. */
+	@GameTest
+	public void steamEngineSlotIsOpenToHoppers(GameTestHelper helper) {
+		BlockPos redstone = ENGINE.east(2);
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.STEAM));
+		helper.setBlock(redstone, BuildCraftEnergy.block(EngineKind.REDSTONE));
+		ItemVariant coal = ItemVariant.of(Items.COAL);
+		Storage<ItemVariant> steam = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), Direction.UP);
+		check(helper, steam != null && StorageUtil.simulateInsert(steam, coal, 1, null) == 1, "no slot open on the steam engine");
+		Storage<ItemVariant> other = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(redstone), Direction.UP);
+		check(helper, other == null || StorageUtil.simulateInsert(other, coal, 1, null) == 0, "a slot open on the redstone engine");
+		helper.succeed();
 	}
 
 	private static EngineBlockEntity engineAt(GameTestHelper helper, BlockPos pos) {
