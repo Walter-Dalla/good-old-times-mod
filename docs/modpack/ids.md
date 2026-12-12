@@ -269,6 +269,8 @@ Componente de dados da área: `good-old-times:charge` (a carga de um item elétr
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:mining_drill` | item | `ic2` | ic2-electric-items |
+| `good-old-times:diamond_drill` | item | `ic2` | ic2-electric-items |
 
 ### IC2: armaduras
 
