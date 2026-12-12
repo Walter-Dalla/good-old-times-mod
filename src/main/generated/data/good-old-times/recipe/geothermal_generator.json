@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:empty_cell",
+    "G": "good-old-times:ic2_generator",
+    "I": "#c:ingots/refined_iron",
+    "g": "#c:glass_blocks/colorless"
+  },
+  "pattern": [
+    "gCg",
+    "gCg",
+    "IGI"
+  ],
+  "result": {
+    "id": "good-old-times:geothermal_generator"
+  }
+}

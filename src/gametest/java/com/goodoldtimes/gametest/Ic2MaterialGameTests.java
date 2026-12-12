@@ -1,13 +1,23 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+import com.goodoldtimes.ic2.GeneratorBlock;
+import com.goodoldtimes.ic2.GeneratorBlockEntity;
+import com.goodoldtimes.ic2.Ic2Generators;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Resources;
+import com.goodoldtimes.ic2.generator.FuelBurner;
+import com.goodoldtimes.ic2.generator.GeneratorKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -18,12 +28,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CookingFuel;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 import net.minecraft.world.phys.Vec3;
 
-/** In-world checks of the IndustrialCraft 2 plain materials: the empty cell and the filled tin can. */
+/** In-world checks of the IndustrialCraft 2 plain materials: the empty cell, the filled tin can, the fuel values, the UU-matter grid and the scrap box. */
 public class Ic2MaterialGameTests {
 	/** The liquid under test, walled in by stone so that it does not spread. */
 	private static final BlockPos LIQUID = new BlockPos(3, 1, 3);
@@ -133,6 +147,88 @@ public class Ic2MaterialGameTests {
 		check(helper, player.getFoodData().getFoodLevel() == 12, "food level " + player.getFoodData().getFoodLevel());
 		check(helper, player.getHealth() == 12.0F, "health " + player.getHealth());
 		helper.succeed();
+	}
+
+	/**
+	 * The fuel values of 1.95b: scrap 350 furnace ticks, rubber sapling 80, sugar cane and cactus 50
+	 * each, read from the items' furnace-fuel component; a fuel generator fed one of each takes a
+	 * quarter of that as its burn time (350 ÷ 4 = 87 ticks of 10 EU for a scrap).
+	 */
+	@GameTest
+	public void scrapBurnsLikeTheSpecSays(GameTestHelper helper) {
+		Map<Item, Integer> ticks = Map.of(Ic2Materials.SCRAP, 350, Ic2Resources.RUBBER_SAPLING_ITEM, 80, Items.SUGAR_CANE, 50, Items.CACTUS, 50);
+		Map<Item, GeneratorBlockEntity> generators = new LinkedHashMap<>();
+		int x = 1;
+		for (Map.Entry<Item, Integer> fuel : ticks.entrySet()) {
+			check(helper, furnaceTicks(fuel.getKey()) == fuel.getValue(), fuel.getKey() + " burns " + furnaceTicks(fuel.getKey()));
+			BlockPos pos = new BlockPos(x, 1, 1);
+			helper.setBlock(pos, Ic2Generators.block(GeneratorKind.GENERATOR).defaultBlockState().setValue(GeneratorBlock.FACING, Direction.NORTH));
+			GeneratorBlockEntity generator = helper.getBlockEntity(pos, GeneratorBlockEntity.class);
+			generator.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(fuel.getKey()));
+			generators.put(fuel.getKey(), generator);
+			x += 2;
+		}
+		helper.succeedWhen(() -> generators.forEach((item, generator) -> {
+			check(helper, generator.getItem(GeneratorBlockEntity.FUEL_SLOT).isEmpty(), item + " is still in the slot");
+			int expected = ticks.get(item) / FuelBurner.BURN_DIVISOR;
+			check(helper, generator.gaugeFull() == expected, item + " gave " + generator.gaugeFull() + " generator ticks, not " + expected);
+		}));
+	}
+
+	/** A survival player using a scrap box spends one box and gets one stack thrown in front of him. */
+	@GameTest
+	public void scrapBoxGivesOneStackAndIsConsumed(GameTestHelper helper) {
+		Player player = scrapBoxUser(helper, GameType.SURVIVAL);
+		ItemStack boxes = player.getItemInHand(InteractionHand.MAIN_HAND);
+		check(helper, boxes.is(Ic2Materials.SCRAP_BOX) && boxes.getCount() == 1, "boxes left: " + boxes);
+		List<ItemEntity> drops = helper.getEntities(EntityTypes.ITEM, LIQUID, 4.0);
+		check(helper, drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "dropped: " + drops.stream().map(ItemEntity::getItem).toList());
+		helper.succeed();
+	}
+
+	/** In creative mode the box is not spent, and the stack still drops. */
+	@GameTest
+	public void scrapBoxIsNotSpentInCreative(GameTestHelper helper) {
+		Player player = scrapBoxUser(helper, GameType.CREATIVE);
+		check(helper, player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 2, "boxes left: " + player.getItemInHand(InteractionHand.MAIN_HAND));
+		check(helper, helper.getEntities(EntityTypes.ITEM, LIQUID, 4.0).size() == 1, "no stack dropped");
+		helper.succeed();
+	}
+
+	/** A player of {@code mode} at {@link #LIQUID} who has just used one of two scrap boxes. */
+	private static Player scrapBoxUser(GameTestHelper helper, GameType mode) {
+		Player player = helper.makeMockServerPlayer(mode);
+		helper.moveTo(player, Vec3.atBottomCenterOf(LIQUID));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Materials.SCRAP_BOX, 2));
+		Ic2Materials.SCRAP_BOX.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		return player;
+	}
+
+	/**
+	 * The game hands a crafting recipe the grid already cut to its occupied rectangle, so one
+	 * UU-matter in the centre and one in the top middle (stone and log in 1.2.5) are the same input
+	 * and both give 16 stone.
+	 */
+	@GameTest
+	public void uuMatterGridIsCutToItsShape(GameTestHelper helper) {
+		for (int slot : new int[] {4, 1}) {
+			List<ItemStack> grid = new ArrayList<>();
+			for (int i = 0; i < 9; i++) {
+				grid.add(i == slot ? new ItemStack(Ic2Materials.UU_MATTER) : ItemStack.EMPTY);
+			}
+			CraftingInput input = CraftingInput.of(3, 3, grid);
+			check(helper, input.width() == 1 && input.height() == 1, "slot " + slot + ": the input is " + input.width() + " x " + input.height());
+			ItemStack result = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+					.map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
+			check(helper, result.is(Items.STONE) && result.getCount() == 16, "slot " + slot + " gives " + result);
+		}
+		helper.succeed();
+	}
+
+	/** The furnace burn time of {@code item}'s fuel component when it is a plain number, -1 otherwise. */
+	private static int furnaceTicks(Item item) {
+		CookingFuel fuel = new ItemStack(item).get(DataComponents.COOKING_FUEL);
+		return fuel != null && fuel.burnTime() instanceof ResolvableInt.Constant constant ? constant.value() : -1;
 	}
 
 	/** Stone under and around {@link #LIQUID}, so the liquid put there stays as it is. */

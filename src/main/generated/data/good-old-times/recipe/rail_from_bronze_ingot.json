@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "#c:ingots/bronze",
+    "s": "#c:rods/wooden"
+  },
+  "pattern": [
+    "B B",
+    "BsB",
+    "B B"
+  ],
+  "result": {
+    "count": 8,
+    "id": "minecraft:rail"
+  }
+}

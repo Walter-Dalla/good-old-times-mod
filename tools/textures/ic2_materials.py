@@ -297,6 +297,26 @@ def scrap():
     return c
 
 
+
+def scrap_box():
+    """A wooden crate with scrap showing between its slats."""
+    c = Canvas()
+    wood = (150, 108, 62)
+    for y in range(3, 14):
+        for x in range(2, 14):
+            c.set(x, y, shade(wood, grain(x, y, 54) * 12))
+    for y in (3, 8, 13):
+        c.hline(2, 13, y, shade(wood, -40))
+    for x in (2, 13):
+        c.vline(x, 3, 13, shade(wood, -40))
+    bits = ((4, 5, (110, 112, 118)), (7, 6, (140, 120, 100)), (10, 5, (60, 58, 62)),
+            (5, 10, (170, 110, 70)), (9, 11, (98, 80, 64)))
+    for x, y, color in bits:
+        c.set(x, y, color)
+        c.set(x + 1, y, shade(color, -20))
+    c.outline((48, 34, 20))
+    return c
+
 def uu_matter():
     """A drop of purple matter with a bright highlight."""
     c = Canvas()
@@ -397,6 +417,7 @@ PARTS = {
     "compressed_plants": compressed_plants,
     "hydrated_coal": hydrated_coal,
     "scrap": scrap,
+    "scrap_box": scrap_box,
     "uu_matter": uu_matter,
     "iridium_ore": iridium_ore,
     "overclocker_upgrade": overclocker_upgrade,

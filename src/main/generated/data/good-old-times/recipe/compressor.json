@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "M": "good-old-times:machine_block",
+    "S": "minecraft:stone"
+  },
+  "pattern": [
+    "S S",
+    "SMS",
+    "SCS"
+  ],
+  "result": {
+    "id": "good-old-times:compressor"
+  }
+}

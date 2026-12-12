@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:machine_block"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:refined_iron_ingot"
+  }
+}

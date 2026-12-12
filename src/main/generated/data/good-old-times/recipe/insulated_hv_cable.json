@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "I": "#c:ingots/refined_iron",
+    "R": "good-old-times:rubber"
+  },
+  "pattern": [
+    " R ",
+    "RIR",
+    " R "
+  ],
+  "result": {
+    "count": 4,
+    "id": "good-old-times:insulated_hv_cable"
+  }
+}

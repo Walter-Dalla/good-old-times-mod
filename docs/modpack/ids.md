@@ -139,6 +139,7 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:compressed_plants` | item | `ic2` | ic2-machines |
 | `good-old-times:hydrated_coal` | item | `ic2` | ic2-machines |
 | `good-old-times:scrap` | item | `ic2` | ic2-machines |
+| `good-old-times:scrap_box` | item | `ic2` | ic2-machines |
 | `good-old-times:uu_matter` | item | `ic2` | ic2-machines |
 | `good-old-times:iridium_ore` | item | `ic2` | ic2-machines |
 | `good-old-times:overclocker_upgrade` | item | `ic2` | ic2-machines |
@@ -159,6 +160,8 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:coolant_cell` | item | `ic2` | ic2-machines |
 | `good-old-times:tin_can` | item | `ic2` | ic2-machines |
 | `good-old-times:filled_tin_can` | item | `ic2` | ic2-machines |
+
+Tabela de saque da área: `good-old-times:gameplay/scrap_box` (a lista da caixa de sucata, `ScrapboxItem.LOOT`, pacote `ic2`, execução ic2-machines). Fica fora da tabela porque "tabela de saque" não é um dos tipos que o `IdsDocTest` conhece.
 
 ### IC2: recursos
 

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "I": "good-old-times:quad_insulated_hv_cable",
+    "L": "minecraft:lever",
+    "R": "#c:dusts/redstone"
+  },
+  "pattern": [
+    " R ",
+    "ILI",
+    " R "
+  ],
+  "result": {
+    "id": "good-old-times:eu_splitter_cable"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:advanced_alloy",
+    "C": "good-old-times:carbon_plate",
+    "M": "good-old-times:machine_block"
+  },
+  "pattern": [
+    " C ",
+    "AMA",
+    " C "
+  ],
+  "result": {
+    "id": "good-old-times:advanced_machine_block"
+  }
+}

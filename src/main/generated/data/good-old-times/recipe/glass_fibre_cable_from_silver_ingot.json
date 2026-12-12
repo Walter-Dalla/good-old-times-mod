@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "D": "#c:gems/diamond",
+    "G": "#c:glass_blocks/colorless",
+    "S": "#c:ingots/silver"
+  },
+  "pattern": [
+    "GGG",
+    "SDS",
+    "GGG"
+  ],
+  "result": {
+    "count": 6,
+    "id": "good-old-times:glass_fibre_cable"
+  }
+}

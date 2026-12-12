@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "M": "good-old-times:machine_block",
+    "T": "good-old-times:treetap"
+  },
+  "pattern": [
+    "TMT",
+    "TCT"
+  ],
+  "result": {
+    "id": "good-old-times:extractor"
+  }
+}

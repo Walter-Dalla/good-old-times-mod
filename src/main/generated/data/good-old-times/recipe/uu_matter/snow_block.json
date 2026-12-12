@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "good-old-times:uu_matter"
+  },
+  "pattern": [
+    "M M"
+  ],
+  "result": {
+    "count": 4,
+    "id": "minecraft:snow_block"
+  }
+}

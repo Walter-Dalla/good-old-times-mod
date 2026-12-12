@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ingots_refined_iron": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:ingots/refined_iron"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:machine_block"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ingots_refined_iron"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:machine_block"
+    ]
+  }
+}

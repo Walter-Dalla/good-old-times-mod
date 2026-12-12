@@ -8,13 +8,13 @@ c15b63f27dc7d851af696b2a152e30126ab51a00 data/good-old-times/loot_table/blocks/e
 97ce6e15242e27cc0ce0eb50465d5021deec137d data/good-old-times/loot_table/blocks/glass_fibre_cable.json
 97ca4649c001ec77a720435c2b8dfbfbe4cf614f data/good-old-times/loot_table/blocks/gold_cable.json
 31a69df951542a69a574a8a080220e705fe516de data/good-old-times/loot_table/blocks/hv_cable.json
-412e3389d424c9bd749f0d54210806eb63b875f1 data/good-old-times/loot_table/blocks/hv_transformer.json
+53ad39d6f43198e7df54f69d4c2d616c37cb5a1e data/good-old-times/loot_table/blocks/hv_transformer.json
 fe45f6df0561c5401eb309b2e916ca612bf56206 data/good-old-times/loot_table/blocks/insulated_gold_cable.json
 ea59c11475846c3f96aac432847a05c7dfc3c7e9 data/good-old-times/loot_table/blocks/insulated_hv_cable.json
 dd6d3d9c5af468968aab00d03faa672907632eaf data/good-old-times/loot_table/blocks/lv_transformer.json
-b2838e961163602a13aa7d87e9d25e66badc1750 data/good-old-times/loot_table/blocks/mfe.json
-5772c016ddbaedd689878f0acb14ef6ecae3fa54 data/good-old-times/loot_table/blocks/mfsu.json
-2ad74f99ed08a31b2873f3090ba2ff249828cf5f data/good-old-times/loot_table/blocks/mv_transformer.json
+53ad39d6f43198e7df54f69d4c2d616c37cb5a1e data/good-old-times/loot_table/blocks/mfe.json
+53ad39d6f43198e7df54f69d4c2d616c37cb5a1e data/good-old-times/loot_table/blocks/mfsu.json
+53ad39d6f43198e7df54f69d4c2d616c37cb5a1e data/good-old-times/loot_table/blocks/mv_transformer.json
 412c113f3031a4fe10473d485a8a2d9ba0a5ec5d data/good-old-times/loot_table/blocks/quad_insulated_hv_cable.json
 c30cf742ab9fc040f663033542c77183495f94da data/good-old-times/loot_table/blocks/ultra_low_current_cable.json
 d3d25687e836a4b377f4876ab49055bf3400e735 data/good-old-times/loot_table/blocks/uninsulated_copper_cable.json

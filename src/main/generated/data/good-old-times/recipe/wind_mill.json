@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "good-old-times:ic2_generator",
+    "I": "#c:ingots/iron"
+  },
+  "pattern": [
+    "I I",
+    " G ",
+    "I I"
+  ],
+  "result": {
+    "id": "good-old-times:wind_mill"
+  }
+}

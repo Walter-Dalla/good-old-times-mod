@@ -23,7 +23,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 0 | `pending-001-014` | base + Iron Chests | P-001, P-010 | — | 3 raias / 13 itens | feita (PR #4) |
 | 1 | `core-foundation` | fundação comum | P-016 | — | 2 raias / 6 itens | feita (PR #6) |
 | 2 | `ic2-energy` | IndustrialCraft 2 (1/6) | P-002 | 1 | 4 raias / 16 itens | feita (PR #7) |
-| 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 3 raias / ~15 | a fazer |
+| 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 8 raias / 41 itens | em andamento |
 | 4 | `ic2-addons` | Advanced Machines + Compact Solars | P-003, P-004 | 3 | 2 raias / ~8 | a fazer |
 | 5 | `ic2-electric-items` | IndustrialCraft 2 (3/6) | P-018 | 3 | 3 raias / ~14 | a fazer |
 | 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | 3 raias / ~16 | a fazer |
@@ -115,6 +115,11 @@ Total restante: 34 execuções, ~83 raias, ~402 itens. Liberadas agora: 3, 9, 21
 - **MusicBox:** toca as músicas dos discos do próprio jogo, escolhidas pelo nome na tela.
 - **EE2:** tabela de EMC original para o que existia na 1.2.5; itens dos mods recriados com o valor do pack, ou derivado da receita; itens posteriores à 1.2.5 sem EMC por enquanto.
 
+Em 2026-12-12 (ic2-machines):
+
+- **Seringueira:** uma só para o mod inteiro, a do IndustrialCraft 2 (dá resina), como o estanho; a execução redpower-world não cria árvore e usa esta.
+- **Macerador:** bloco de minério e metal bruto dão 2 pós, pelas tags comuns `c:`.
+
 Decisões tomadas pelo planejador, que o dono pode rever: regra de prefixo dos ids; minérios dropam o próprio bloco, como na 1.2.5; o inventário do EnderStorage é do mundo inteiro, como no original; a configuração do Forestry no pack (cobre, estanho e bronze dele desligados) é comportamento fixo; o CodeChickenCore não é uma parte separada.
 
 Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conversão entre EU, MJ e blutricity (`docs/design/energia.md`).
@@ -127,3 +132,4 @@ Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conv
 | 2026-12-11 | roteiro | Este plano mestre: 36 execuções para os 12 mods restantes; pendências P-002…P-014 recortadas e P-016…P-041 criadas. |
 | 2026-12-11 | `core-foundation` | Fundação comum (PR #6): pontos de entrada dos 12 mods, `CoreBlocks.register`, `CoreData` como único escritor de tags e de geração de mundo, texturas por módulo, estanho e lingote de bronze, `docs/modpack/ids.md`. Dividida em duas raias em sequência (base, tin). Ficam liberadas as execuções 2, 9, 21, 30 e 31. Falta a conferência visual do dono (P-042). |
 | 2026-12-12 | `ic2-energy` | Rede de EU do IC2 (PR #7): regras em Java puro (`com.goodoldtimes.ic2.energy`, perda somada em `double` como no original), ligação ao mundo pelo lookup `good-old-times:eu`, 13 cabos com os ids da 1.2.5 (decisão do dono), choque, detector e divisor, BatBox, MFE, MFSU com tela e seis modos de redstone, três transformadores, 4 receitas. Saiu com 4 raias / 16 itens em 3 ondas (estimativa 2 / ~10). O que depende de borracha, circuito, bateria e bloco de máquina ficou em `docs/modpack/industrialcraft-2.md` § Adiado e foi levado a P-017, P-018 e P-019. Fica liberada a execução 3. Falta a conferência visual do dono (P-043). |
+| 2026-12-12 | `ic2-machines` | IC2, parte 2 de 6: seringueira (resina, torneira, borracha), minério de urânio, pós, lingotes, peças, células, latas e caixa de sucata (`Ic2Resources`, `Ic2Materials`); forno de ferro, forno elétrico, macerador, extrator, compressor, reciclador, forno de indução, enlatadora, eletrolisador e fabricador de massa, com as receitas de máquina como dados (`Ic2Machines`, `Ic2MachinesData`); os cinco geradores (`Ic2Generators`); as receitas de bancada que cruzam as áreas, as dos cabos e transformadores que a ic2-energy deixou, as de matéria UU e os valores de combustível (`Ic2CraftingData`, `Ic2Data`). 8 raias / 41 itens em 3 ondas (estimativa 3 / ~15). Deixou em `docs/modpack/industrialcraft-2.md` § Adiado: para a ic2-electric-items as receitas com bateria RE ou cristais (BatBox, MFE, MFSU, transformador HV, gerador a combustível, melhoria de armazenamento, fabricador de massa) e a bateria SU da caixa de sucata; para a ic2-devices grade de ferro, cano de mineração, bomba, magnetizador, moeda, espuma, andaime e os blocos de metal; para a ic2-crops a célula de hidratação e a bola de planta dos itens das plantações; para a ic2-reactor as células de urânio. O diamante industrial não é criado (nada o faz na 1.95b; as formas com o diamante do jogo existem). |
