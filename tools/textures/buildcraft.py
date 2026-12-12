@@ -261,9 +261,11 @@ def _box(sheet, box, flat, side):
         for y in range(d):
             for x in range(w):
                 c.set(left + x, y, flat(x, y))
+    # The renderer draws the boxes without the entity models' scale(-1, -1, 1): the side row's top
+    # lands at the box's bottom, so the row is written upside down and side(x, 0) shows on top.
     for x in range(2 * (w + d)):
         for y in range(h):
-            c.set(x, d + y, side(x, y))
+            c.set(x, d + y, side(x, h - 1 - y))
     return c
 
 
