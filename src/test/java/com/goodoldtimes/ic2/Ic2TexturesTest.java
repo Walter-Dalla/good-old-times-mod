@@ -37,6 +37,9 @@ class Ic2TexturesTest {
 			"eu_detector_cable",
 			"eu_splitter_cable");
 
+	private static final List<String> MACHINES = List.of(
+			"batbox", "mfe", "mfsu", "lv_transformer", "mv_transformer", "hv_transformer");
+
 	/** Width and height from the IHDR chunk, which every PNG starts with (bytes 16 to 23). */
 	private static int[] size(Path file) throws IOException {
 		assertTrue(Files.isRegularFile(file), "missing " + file);
@@ -77,5 +80,22 @@ class Ic2TexturesTest {
 						"block/" + CABLES.get(i) + ".png and block/" + CABLES.get(j) + ".png are identical");
 			}
 		}
+	}
+
+	@Test
+	void machineTexturesExist() throws IOException {
+		int count = 0;
+		for (String machine : MACHINES) {
+			for (String face : List.of("front", "side")) {
+				String idle = "block/" + machine + "_" + face + ".png";
+				String active = "block/" + machine + "_" + face + "_active.png";
+				assertSize(idle, 16, 16);
+				assertSize(active, 16, 16);
+				count += 2;
+				assertFalse(Arrays.equals(Files.readAllBytes(TEXTURES.resolve(idle)), Files.readAllBytes(TEXTURES.resolve(active))),
+						active + " is identical to " + idle);
+			}
+		}
+		assertEquals(24, count);
 	}
 }
