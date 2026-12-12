@@ -395,12 +395,15 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 		FakePlayer player = FakePlayer.get(serverLevel);
 		player.setPos(Vec3.atCenterOf(worldPosition));
-		player.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
 		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(aimed).add(0, 0.5, 0), Direction.UP, aimed, false);
-		player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
-		ItemStack rest = player.getMainHandItem().copy();
-		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-		return rest;
+		// The fake player is shared: its hand is emptied whatever the use does.
+		try {
+			player.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
+			player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+			return player.getMainHandItem().copy();
+		} finally {
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		}
 	}
 
 	/**
