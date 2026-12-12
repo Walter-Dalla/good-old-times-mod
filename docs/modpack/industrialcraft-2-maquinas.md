@@ -118,7 +118,12 @@ Só o modo de comida existe nesta execução (os outros estão em "Adiado").
 - Armazenamento 600 (teto 631), entrada máxima 32, 1 EU por tick.
 - Valor da comida: pontos de fome ÷ 2, arredondado para cima. O bolo vale 6.
 - Uma operação leva 50 ticks × valor da comida, consome uma comida e tantas `tin_can` quanto o valor, e faz o mesmo número de `filled_tin_can`.
-- Precisa dessas latas no espaço de latas e de lugar na saída.
+- Precisa dessas latas no espaço de latas e de lugar na saída. O ensopado de cogumelo deixa a tigela na entrada quando é o último.
+- Pausa e volta ao zero como o ciclo comum: sem energia o progresso fica, sem trabalho volta a 0. Não tem melhorias.
+- O pó de redstone é consumido com trabalho e carga menor ou igual a 600, e soma o teto inteiro, 631.
+- Diferenças do ciclo comum, mantidas: a operação só termina se ainda houver trabalho no começo do tick, e o tick que termina a última comida ainda acende a máquina e gasta 1 EU (ela se apaga e zera no tick seguinte). Por isso o código tem a sua própria regra (`CannerRule`) em vez de `ProcessCycle`.
+
+Conta: uma comida de valor 3 (o pão, 5 pontos de fome) leva 3 × 50 = 150 ticks de trabalho e termina no 151º tick.
 
 ## Eletrolisador
 
@@ -126,7 +131,11 @@ Não recebe nem emite EU pela rede: trabalha com um bloco de armazenamento vizin
 
 - Taxa por tick: 2 EU com a BatBox, 8 com o MFE, 32 com o MFSU.
 - Com o armazenamento em 70 % ou mais, uma `water_cell` na entrada e lugar na saída, tira a taxa do armazenamento e guarda dentro de si; a cada 20000 EU guardados, uma célula de água vira uma `electrolyzed_water_cell`.
-- Com o armazenamento em 30 % ou menos: se tem energia guardada, devolve até a taxa por tick; se não tem e há célula eletrolisada (e lugar para a célula de água), desfaz uma célula e ganha 12000 + 2000 × nível do armazenamento.
+- Com o armazenamento em 30 % ou menos: se tem energia guardada, devolve até a taxa por tick; se não tem e há célula eletrolisada (e lugar para a célula de água), desfaz uma célula e ganha 12000 + 2000 × nível do armazenamento (14000 com a BatBox, 16000 com o MFE, 18000 com o MFSU).
+- Entre 30 % e 70 % fica parado. Os limites são a razão carga ÷ capacidade comparada com 0,7 e 0,3: a BatBox (40000) começa a ceder em 28000 e a receber em 12000.
+- Fica aceso nos ticks em que move energia ou faz ou desfaz uma célula.
+- A energia guardada é salva com o bloco. O original a guardava num inteiro de 16 bits (até 32767). O maior valor que ela alcança é 20000 + taxa − 1 = 20031 com o MFSU, logo antes de virar célula; nunca passa do limite, e o resultado visível é o mesmo de um inteiro comum: uma célula a cada 20000 EU tirados do armazenamento, com a sobra guardada para a próxima.
+- Assim, a energia tirada do armazenamento é sempre 20000 × células feitas + energia guardada.
 
 ## Fabricador de massa
 
