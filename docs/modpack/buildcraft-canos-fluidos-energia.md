@@ -195,6 +195,13 @@ O bloco de cada cano de energia carrega um `PowerPipeRule` e o roda uma vez por 
 
 Código: `PowerPipeBlockEntity` (`rule()` para os canos vizinhos e os testes; `displayPower` e `displayStage` de cada face, a leitura que o desenho usa). Na regra, `nextRequest`, `nextPower` e `load` salvam e carregam o estado.
 
+### Madeira no mundo
+
+- **Só a madeira recebe MJ.** A busca de MJ acha no cano de madeira de energia o reservatório da sua regra (seção "Energia: madeira"); no de pedra e no de ouro, nada. Por isso um motor ao lado de um cano de madeira se vira para ele, e um motor ao lado só de canos de pedra ou de ouro não se vira (`buildcraft-energia.md`).
+- **Envio.** A cada tique roda a regra da madeira, e o envio vai a cada cano de energia com ligação que funciona, qualquer que seja a face para onde o cano aponta.
+- **Para onde aponta.** O cano de madeira de energia também tem `target`, mas no original ele só escolhe a textura: aponta para um vizinho que não é cano, está ligado ao cano e guarda itens ou líquido (na prática, o motor), escolhido como a origem do cano de madeira de líquidos (seção "Madeira e ferro no mundo") e virado com a chave. Nada no envio depende dele.
+- **Salvo.** O reservatório (`mj`), além do que todo cano de energia salva.
+
 ## Energia: madeira
 
 O cano de madeira de energia é o **único cano de energia que um motor alimenta**: só ele tem reservatório de MJ (`buildcraft-canos.md`: recebe até 1000 por vez, guarda 1000, perde 1 MJ a cada 100 tiques). Ele também é um cano de energia comum (seção "Energia"): reparte o que outros canos lhe mandam e pede aos vizinhos.

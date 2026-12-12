@@ -7,6 +7,9 @@ import java.util.Map;
 
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.EngineBlock;
+import com.goodoldtimes.buildcraft.EngineKind;
+import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.PowerPipeBlockEntity;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
@@ -17,6 +20,7 @@ import com.goodoldtimes.buildcraft.transport.PowerPipeRule;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Blocks;
@@ -111,6 +115,45 @@ public class BuildCraftPowerPipeGameTests {
 		check(helper, after.nextPower(MjSide.WEST) > 0 && after.nextRequest(MjSide.EAST) == 40 && after.nextRequest(MjSide.NORTH) == 8,
 				"the values set were not kept");
 		helper.succeed();
+	}
+
+	/**
+	 * A powered redstone engine, a wooden conductive pipe, two stone conductive pipes and a test
+	 * receiver in a row: the engine turns to the wooden pipe, the wooden pipe points at the engine, and
+	 * the receiver gets MJ.
+	 */
+	@GameTest(maxTicks = 300)
+	public void engineFeedsTheReceiverThroughPipes(GameTestHelper helper) {
+		BlockPos enginePos = new BlockPos(0, 2, 3);
+		BlockPos wood = enginePos.east();
+		helper.setBlock(wood, BuildCraftTransport.block(PipeKind.WOODEN_CONDUCTIVE_PIPE));
+		helper.setBlock(wood.east(), BuildCraftTransport.block(PipeKind.STONE_CONDUCTIVE_PIPE));
+		helper.setBlock(wood.east(2), BuildCraftTransport.block(PipeKind.STONE_CONDUCTIVE_PIPE));
+		TestReceiver receiver = new TestReceiver(REQUEST);
+		receiver(helper, wood.east(3), receiver);
+		helper.setBlock(enginePos, BuildCraftEnergy.block(EngineKind.REDSTONE));
+		helper.setBlock(enginePos.north(), Blocks.REDSTONE_BLOCK);
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(enginePos).getValue(EngineBlock.FACING) == Direction.EAST,
+					"the engine faces " + helper.getBlockState(enginePos).getValue(EngineBlock.FACING));
+			check(helper, helper.getBlockState(wood).getValue(GenericPipeBlock.TARGET) == GenericPipeBlock.Target.WEST,
+					"the wooden pipe points at " + helper.getBlockState(wood).getValue(GenericPipeBlock.TARGET));
+			check(helper, receiver.received > 0, "the receiver got nothing");
+		});
+	}
+
+	/** A redstone engine placed beside a stone conductive pipe only does not turn to it: it stays facing up. */
+	@GameTest
+	public void stonePipeIsNoEngineTarget(GameTestHelper helper) {
+		BlockPos enginePos = new BlockPos(3, 2, 3);
+		helper.setBlock(enginePos.east(), BuildCraftTransport.block(PipeKind.STONE_CONDUCTIVE_PIPE));
+		helper.setBlock(enginePos, BuildCraftEnergy.block(EngineKind.REDSTONE));
+		helper.runAfterDelay(2, () -> {
+			check(helper, helper.getBlockState(enginePos).getValue(EngineBlock.FACING) == Direction.UP,
+					"the engine faces " + helper.getBlockState(enginePos).getValue(EngineBlock.FACING));
+			check(helper, pipeAt(helper, enginePos.east()).mjReceiver() == null, "the stone pipe takes MJ");
+			helper.succeed();
+		});
 	}
 
 	/** Three pipes of {@code kind} eastwards from {@code start}, and a test receiver after them when {@code withReceiver}. */
