@@ -19,7 +19,7 @@ Shared checkout: `git branch --show-current` before committing or switching; wor
 — (the mod has no network service; `runServer` would use Minecraft's `25565` and needs the owner's EULA) [session]
 
 ## Navigation
-`.codegraph/` absent: `codegraph init -y .` is the owner's decision; until then `grep`/`Read` [check.py]
+`.codegraph/` present in the main checkout: `codegraph_explore` first for Java code (the global hook blocks `grep`/`cat` until it is called); `.md`, `.reference/` and data files with `Read` (rtk caps `cat` output) [retro bc-energy]
 Real Minecraft/Fabric API surface: `scripts/mc-api.sh find <NamePart>` and `scripts/mc-api.sh show <Class> [regex]`; `ABSENT` = not in 26.4; in an agent worktree run the main checkout's copy, `/home/walter/good-old-times/scripts/mc-api.sh` (the worktree has no `.gradle/loom-cache` until its first compile) [docs/fabric-delta/README.md, retro ic2-energy]
 `.reference/` is git-ignored and exists only in the main checkout: a worktree reads `/home/walter/good-old-times/.reference/` [docs/modpack/README.md]
 Original behaviour (read-only spec): `.reference/ftb-retro/decompiled-named/<mod>/` [docs/modpack/README.md]

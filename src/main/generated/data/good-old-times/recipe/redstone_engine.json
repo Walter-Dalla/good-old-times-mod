@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "good-old-times:wooden_gear",
+    "g": "minecraft:glass",
+    "p": "minecraft:piston",
+    "w": "#minecraft:planks"
+  },
+  "pattern": [
+    "www",
+    " g ",
+    "GpG"
+  ],
+  "result": {
+    "id": "good-old-times:redstone_engine"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "fabric:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "good-old-times:oil_deposit",
+  "step": "top_layer_modification"
+}

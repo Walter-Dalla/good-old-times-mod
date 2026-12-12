@@ -1,0 +1,25 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft models
+9aff2cf6392da6dd1e177e43d68f1a7a6e115c8e assets/good-old-times/blockstates/combustion_engine.json
+743241afcc28691f83a07c87902d91395f1e7f1d assets/good-old-times/blockstates/oil.json
+d84cc8d6c98279aa6544b42c2fd492b80feb8936 assets/good-old-times/blockstates/redstone_engine.json
+3fbf703659c59c36a447e54346fff19ef34edfb7 assets/good-old-times/blockstates/steam_engine.json
+86488def1c50c98027a2a4ce97c49dfa4913762d assets/good-old-times/items/buildcraft_wrench.json
+4ac2267816cae5e7def86957dc43be8ce2876b87 assets/good-old-times/items/combustion_engine.json
+65f82b9de87fdd9cbe14d0348ee70e3de9fbf9c1 assets/good-old-times/items/diamond_gear.json
+c92eac53d24e5a5b2e4e23cbe5f2cf19f46c141c assets/good-old-times/items/fuel_bucket.json
+3c94597b108a20bbe229931529a854e603e86281 assets/good-old-times/items/gold_gear.json
+b4faf00ccbd548f752eb3f305d1debe689f6c6e6 assets/good-old-times/items/iron_gear.json
+bc427354023eff082916bf3d6cee51e75e933a78 assets/good-old-times/items/oil_bucket.json
+18acaff1390a34c00519f43b7bc231d77a3cfbfa assets/good-old-times/items/redstone_engine.json
+afd937a2aafaf8c3c6e623f726457af6c974c4ce assets/good-old-times/items/steam_engine.json
+052dafb6629d271f663098fdd3f4476a13f52473 assets/good-old-times/items/stone_gear.json
+0f71ef142081d3c8a85baddab5e76f67b4f77eb8 assets/good-old-times/items/wooden_gear.json
+a42af91f655a01f8326336fe01cdb98d418ca18b assets/good-old-times/models/block/oil.json
+2995c707b8804ed09172cb86cf9f960702623f10 assets/good-old-times/models/item/buildcraft_wrench.json
+2384407d6784f4ead48cd41529ec4de78b90b2be assets/good-old-times/models/item/diamond_gear.json
+1112f8eff20b43051cab35c6d763275611e2a90e assets/good-old-times/models/item/fuel_bucket.json
+67c003b11a3462cf1fec4a8861fe26632b1ae64f assets/good-old-times/models/item/gold_gear.json
+c6c53083be942f9c822f40ceb4d1a6b2bae82a32 assets/good-old-times/models/item/iron_gear.json
+915432fc38a8c2053d7dfa4ce15e10772056b240 assets/good-old-times/models/item/oil_bucket.json
+698a96b30520faaa10af10be7d3db444d1075dfb assets/good-old-times/models/item/stone_gear.json
+5def203d389db60d32ef047b5c8ef57097085883 assets/good-old-times/models/item/wooden_gear.json

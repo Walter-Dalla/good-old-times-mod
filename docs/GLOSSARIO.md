@@ -23,7 +23,11 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | nível de tensão | `docs/design/energia.md` | Baixa, média, alta, extrema: só rótulo. "tier como tipo" |
 | entrada máxima | `docs/design/energia.md` | Maior pacote que a máquina aceita sem explodir |
 | adaptador de energia | `EnergyStorage` | Borda com outros mods (Team Reborn Energy); não é o sistema interno |
-| MJ | `docs/design/energia.md` | Energia do BuildCraft |
+| MJ | `MjBuffer`, `MjReceiver` | Energia do BuildCraft. Quem recebe expõe um `MjReceiver` pelo `BuildCraftEnergy.MJ`; sem conversão para EU nem blutricity |
+| motor | `EngineKind`, `EngineRule` | Os três do BuildCraft 3.1.5: de redstone, a vapor, a combustão. "stirling" |
+| estágio de calor | `EnergyStage` | Azul, verde, amarelo, vermelho e explosão; a cor do tronco do motor |
+| combustível do motor a combustão | `EngineFuel` | Lava, óleo ou combustível |
+| óleo, combustível | `BuildCraftFluids` | Os dois fluidos do BuildCraft (`OIL`, `FUEL`); o combustível não tem bloco no mundo |
 | blutricity | `docs/design/energia.md` | Energia do RedPower 2 |
 | rede de EU | `EuNetwork` | Caminhos por fonte, guardados até a rede mudar |
 | nó de EU | `EuNode` | Fonte, destino ou condutor, exposto pelo `Ic2Energy.EU` |
