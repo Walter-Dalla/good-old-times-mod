@@ -1,13 +1,17 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 generators models
 06fa82381ef50fdf94ce606a3592cbd4d821e93b assets/good-old-times/blockstates/geothermal_generator.json
 623cfef010793e3dc0ca5eed45a5dd0b28f48249 assets/good-old-times/blockstates/ic2_generator.json
+b3c815611ad8c697a5fc3b41c40ab4e46ad6dd28 assets/good-old-times/blockstates/ic2_solar_panel.json
 de9e3d7b8ba812e134aa8bd16df7e0512fa22d67 assets/good-old-times/blockstates/water_mill.json
 c80fe77dd83e0450f052ec3701a6cc9cffae7508 assets/good-old-times/items/geothermal_generator.json
 6e3f33327df4033156db644681ab9d6596830c3b assets/good-old-times/items/ic2_generator.json
+6f90dd21deb14a6e0a3df23ec1bd9e6039b3b0f8 assets/good-old-times/items/ic2_solar_panel.json
 e0a61c881e092dd34cd45e4019cecdef07062de0 assets/good-old-times/items/water_mill.json
 e630dc54cf4e2c9c3194f22eab86fc98ce2d37d5 assets/good-old-times/models/block/geothermal_generator.json
 a150939133465b61c0f703927da2970831eef0cf assets/good-old-times/models/block/geothermal_generator_active.json
 ec86b9aee76fe16d04b05401f8c4f7b8d05aff07 assets/good-old-times/models/block/ic2_generator.json
 91dd31ee4db6d60ed884ed1c28cf1b3052284d8e assets/good-old-times/models/block/ic2_generator_active.json
+3948172fb73758d4ac5651bc41b4e0b9fc0098bb assets/good-old-times/models/block/ic2_solar_panel.json
+26defd5b74ddcd02000a5fdf567366a26cfc4b31 assets/good-old-times/models/block/ic2_solar_panel_active.json
 3e2c900e32233a0fbf93566c8c4703776466a857 assets/good-old-times/models/block/water_mill.json
 96e1adbb51a02a45339a3ee768c37f71a6cb49c1 assets/good-old-times/models/block/water_mill_active.json

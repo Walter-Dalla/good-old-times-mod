@@ -174,6 +174,44 @@ public class Ic2GeneratorGameTests {
 		});
 	}
 
+	/**
+	 * Under the open sky of the test level by day, with no rain, the panel gives 1 EU every tick
+	 * once it has looked at the sun. The test reads the level's time and weather and fails when
+	 * they are not day and clear; it changes neither.
+	 */
+	@GameTest(maxTicks = 30)
+	public void solarPanelUnderOpenSkyByDayGivesOneEuPerTick(GameTestHelper helper) {
+		check(helper, helper.getLevel().isBrightOutside(), "the test level is not in daylight");
+		check(helper, !helper.getLevel().isRaining(), "it rains on the test level");
+		GeneratorBlockEntity panel = generator(helper, A, GeneratorKind.SOLAR_PANEL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		int[] then = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> then[0] = batBox.buffer().energy() + panel.buffer().stored())
+				.thenExecuteAfter(TICKS, () -> {
+					int made = batBox.buffer().energy() + panel.buffer().stored() - then[0];
+					check(helper, made == TICKS, made + " EU in " + TICKS + " ticks");
+					check(helper, batBox.buffer().energy() > 0, "the BatBox received nothing");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A stone two blocks above the panel takes the sky from the block over it: nothing, whatever
+	 * the time and the weather of the test level.
+	 */
+	@GameTest
+	public void roofedSolarPanelGivesNothing(GameTestHelper helper) {
+		helper.setBlock(A.above(2), Blocks.STONE);
+		GeneratorBlockEntity panel = generator(helper, A, GeneratorKind.SOLAR_PANEL);
+		EuStorageBlockEntity batBox = batBox(helper, B);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
+			check(helper, panel.buffer().stored() == 0 && panel.fuel() == 0, "the panel gathered sun");
+			helper.succeed();
+		});
+	}
+
 	/** Places a generator of {@code kind} facing north. */
 	private static GeneratorBlockEntity generator(GameTestHelper helper, BlockPos pos, GeneratorKind kind) {
 		helper.setBlock(pos, Ic2Generators.block(kind).defaultBlockState().setValue(GeneratorBlock.FACING, Direction.NORTH));

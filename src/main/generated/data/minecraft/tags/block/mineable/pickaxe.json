@@ -17,6 +17,7 @@
     "good-old-times:advanced_machine_block",
     "good-old-times:ic2_generator",
     "good-old-times:geothermal_generator",
-    "good-old-times:water_mill"
+    "good-old-times:water_mill",
+    "good-old-times:ic2_solar_panel"
   ]
 }

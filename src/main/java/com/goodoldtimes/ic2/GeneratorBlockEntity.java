@@ -11,12 +11,14 @@ import com.goodoldtimes.ic2.generator.FuelSlot;
 import com.goodoldtimes.ic2.generator.GeneratorBuffer;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
 import com.goodoldtimes.ic2.generator.GeothermalTank;
+import com.goodoldtimes.ic2.generator.SolarRule;
 import com.goodoldtimes.ic2.generator.TankSlot;
 import com.goodoldtimes.ic2.generator.WaterMillRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -164,6 +166,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			case GEOTHERMAL -> new GeothermalTank(new FluidSlot(Items.LAVA_BUCKET, Ic2Materials.LAVA_CELL));
 			case WATER_MILL -> new WaterMillRule(random.nextInt(WaterMillRule.LOOK_PERIOD),
 					new FluidSlot(Items.WATER_BUCKET, Ic2Materials.WATER_CELL), () -> waterAround(level));
+			case SOLAR_PANEL -> new SolarRule(random.nextInt(SolarRule.LOOK_PERIOD), () -> sunVisible(level));
 			default -> throw new IllegalStateException("no world side yet for " + kind);
 		};
 	}
@@ -175,6 +178,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			tank.setFuel(fuel);
 		} else if (rule instanceof WaterMillRule mill) {
 			mill.setFuel(fuel);
+		} else if (rule instanceof SolarRule solar) {
+			solar.setFuel(fuel);
 		}
 	}
 
@@ -190,6 +195,30 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			}
 		}
 		return count;
+	}
+
+	/**
+	 * Whether the solar panel sees the sun: it is day, the dimension has a sky, the block over the
+	 * panel is open to the sky (nothing that stops sky light above it: glass does not, leaves do),
+	 * and it neither rains nor thunders, unless the biome there has no precipitation (the 1.2.5
+	 * desert rule).
+	 */
+	private boolean sunVisible(ServerLevel level) {
+		BlockPos over = worldPosition.above();
+		if (!level.isBrightOutside() || !level.dimensionType().hasSkyLight() || !openToTheSky(level, over)) {
+			return false;
+		}
+		return !level.isRaining() && !level.isThundering() || !level.getBiome(over).value().hasPrecipitation();
+	}
+
+	/**
+	 * Whether sky light falls straight down to {@code pos}: read from the chunk's sky light
+	 * sources, which follow each block change at once (the light engine itself catches up later).
+	 */
+	private static boolean openToTheSky(ServerLevel level, BlockPos pos) {
+		int lowestSource = level.getChunkAt(pos).getSkyLightSources()
+				.getLowestSourceY(SectionPos.sectionRelative(pos.getX()), SectionPos.sectionRelative(pos.getZ()));
+		return pos.getY() >= lowestSource;
 	}
 
 	/**
