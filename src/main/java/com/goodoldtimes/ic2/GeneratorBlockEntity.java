@@ -84,6 +84,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private @Nullable ActivityMeter meter;
 	/** The fuel read from the save, handed to the rule when it is made. */
 	private int loadedFuel;
+	/** The flame gauge's full mark taken from the fuel left, until an item gives one; not saved. */
+	private int reloadedFullMark;
 	/** The height the wind mill uses instead of its own; set only by the gametests. */
 	private @Nullable Integer testHeight;
 	/** The wind mill's rolls (the break roll and the ingot count) in place of the random; set only by the gametests. */
@@ -131,12 +133,28 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	}
 
 	/**
-	 * The gauge's full mark, in the unit of {@link #gauge()}: the fuel the last item gave (0 before
-	 * any), the tank size, 1 for the sun, 3 EU per tick for the wind mill's rotor.
+	 * The fuel generator's full mark: the fuel the last item gave. Before any item in this session
+	 * (a generator reloaded with fuel left: the mark is not saved, as in 1.2.5) the fuel found at
+	 * the first reading becomes the mark, so the flame starts full; kept in memory only.
+	 */
+	private int burnerFullMark() {
+		int ofItem = rule instanceof FuelBurner burner ? burner.fuelOfItem() : 0;
+		if (ofItem > 0) {
+			return ofItem;
+		}
+		if (reloadedFullMark <= 0) {
+			reloadedFullMark = fuel();
+		}
+		return reloadedFullMark;
+	}
+
+	/**
+	 * The gauge's full mark, in the unit of {@link #gauge()}: the fuel the last item gave (or, before
+	 * any, the fuel at the first reading), the tank size, 1 for the sun, 3 EU per tick for the wind mill's rotor.
 	 */
 	public int gaugeFull() {
 		return switch (kind) {
-			case GENERATOR -> rule instanceof FuelBurner burner ? burner.fuelOfItem() : 0;
+			case GENERATOR -> burnerFullMark();
 			case GEOTHERMAL -> GeothermalTank.TANK;
 			case WATER_MILL -> WaterMillRule.TANK;
 			case SOLAR_PANEL -> 1;

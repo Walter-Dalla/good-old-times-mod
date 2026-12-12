@@ -1,5 +1,7 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
+
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.GeneratorBlock;
@@ -18,12 +20,17 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * In-world checks of the IndustrialCraft 2 generators. A BatBox stands beside the generator, its
@@ -70,6 +77,30 @@ public class Ic2GeneratorGameTests {
 					check(helper, generator.buffer().stored() == capacity, "the buffer holds " + generator.buffer().stored());
 				})
 				.thenSucceed();
+	}
+
+	/**
+	 * A generator reloaded with 200 fuel ticks left (the flame's full mark is not saved, as in
+	 * 1.2.5): the fuel at the first reading becomes the mark, so the flame starts full and goes
+	 * down as the fuel burns. Only fuel, storage and the slots are saved (beside the vanilla components).
+	 */
+	@GameTest
+	public void reloadedGeneratorShowsItsFuelLeftAsAFullFlame(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GENERATOR);
+		CompoundTag tag = generator.saveWithoutMetadata(helper.getLevel().registryAccess());
+		tag.putInt("fuel", 200);
+		generator.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		check(helper, generator.gaugeFull() == 200 && generator.gauge() == 200, "after the reload the flame is "
+				+ generator.gauge() + " of " + generator.gaugeFull());
+		helper.runAfterDelay(TICKS, () -> {
+			int gauge = generator.gauge();
+			check(helper, generator.gaugeFull() == 200, "the full mark moved to " + generator.gaugeFull());
+			check(helper, gauge > 0 && gauge < 200, "the flame shows " + gauge + " of 200");
+			CompoundTag saved = generator.saveWithoutMetadata(helper.getLevel().registryAccess());
+			check(helper, saved.keySet().stream().allMatch(key -> List.of("fuel", "storage", "Items", "components").contains(key)),
+					"saved keys " + saved.keySet());
+			helper.succeed();
+		});
 	}
 
 	/** A lava bucket is never burnt: it stays in the slot and nothing is produced. */
