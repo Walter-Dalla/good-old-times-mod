@@ -69,6 +69,14 @@ Regra em `WaterMillRule`.
 
 Regra em `SolarRule`.
 
+- Pacote 1, buffer 100.
+- Olha para o sol no primeiro tique e depois a cada 128 tiques; cada painel começa numa fase aleatória, para não olharem todos juntos.
+- O sol está visível quando: é dia, a dimensão tem céu, o bloco acima do painel vê o céu aberto, e não chove nem troveja, a não ser que o bioma não tenha chuva (o deserto da 1.2.5).
+- Sol visível na última olhada: uma unidade de combustível por tique (o fator 100 do modpack quer dizer sempre), ou seja **1 EU por tique**. Sol não visível ao olhar: o combustível acumulado vai a 0 e o painel para.
+- Pede combustível a todo tique; o combustível acumula enquanto o buffer está cheio, e só se perde na próxima olhada sem sol.
+- Uma nuvem (ou o anoitecer) só é percebida na olhada seguinte: o painel continua produzindo até lá, até 127 tiques a mais. No próprio tique da olhada ainda produz uma vez, porque a decisão de converter vem antes (regra comum); o combustível fica então em −1, e quando o sol volta o primeiro tique de sol só o traz de volta a 0.
+- De noite não produz nada.
+
 ## Moinho de vento
 
 Regras em `Wind` (o vento do servidor) e `WindMillRule`.
