@@ -51,11 +51,6 @@ import net.minecraft.world.level.ItemLike;
  * {@code normal}/{@code colorless} block tags), the item itself otherwise.
  */
 final class Ic2CraftingData {
-	private static final TagKey<Item> REFINED_IRON_INGOTS = c("ingots/refined_iron");
-	private static final TagKey<Item> COAL_DUSTS = c("dusts/coal");
-	private static final TagKey<Item> COPPER_DUSTS = c("dusts/copper");
-	private static final TagKey<Item> TIN_DUSTS = c("dusts/tin");
-	private static final TagKey<Item> GOLD_DUSTS = c("dusts/gold");
 
 	private Ic2CraftingData() {
 	}
@@ -134,7 +129,7 @@ final class Ic2CraftingData {
 				 */
 				private void machines() {
 					In iron = in(ConventionalItemTags.IRON_INGOTS);
-					In refinedIron = in(REFINED_IRON_INGOTS);
+					In refinedIron = in(Ic2MaterialsData.REFINED_IRON_INGOTS);
 					In machine = in(Ic2Materials.MACHINE_BLOCK_ITEM);
 					In circuit = in(Ic2Materials.ELECTRONIC_CIRCUIT);
 					In generator = in(Ic2Generators.item(GeneratorKind.GENERATOR));
@@ -159,7 +154,7 @@ final class Ic2CraftingData {
 					shaped("water_mill", Ic2Generators.item(GeneratorKind.WATER_MILL), 2, "SPS/PGP/SPS",
 							Map.of('S', in(ConventionalItemTags.WOODEN_RODS), 'P', in(ItemTags.PLANKS), 'G', generator));
 					shaped("ic2_solar_panel", Ic2Generators.item(GeneratorKind.SOLAR_PANEL), 1, "CgC/gCg/cGc",
-							Map.of('C', in(COAL_DUSTS), 'g', glass, 'c', circuit, 'G', generator));
+							Map.of('C', in(Ic2MaterialsData.COAL_DUSTS), 'g', glass, 'c', circuit, 'G', generator));
 					shaped("wind_mill", Ic2Generators.item(GeneratorKind.WIND_MILL), 1, "I I/ G /I I", Map.of('I', iron, 'G', generator));
 
 					shaped("overclocker_upgrade", Ic2Materials.OVERCLOCKER_UPGRADE, 1, "CCC/WEW",
@@ -170,13 +165,13 @@ final class Ic2CraftingData {
 
 				/** {@code S/mod_IC2.java:912-1913}: the parts, dusts, cells and vanilla items the pack's settings turn on. */
 				private void materials() {
-					In refinedIron = in(REFINED_IRON_INGOTS);
+					In refinedIron = in(Ic2MaterialsData.REFINED_IRON_INGOTS);
 					In redstone = in(ConventionalItemTags.REDSTONE_DUSTS);
 					In glowstone = in(ConventionalItemTags.GLOWSTONE_DUSTS);
 					In tin = in(CoreTags.TIN_INGOTS);
-					In coalDust = in(COAL_DUSTS);
-					In copperDust = in(COPPER_DUSTS);
-					In tinDust = in(TIN_DUSTS);
+					In coalDust = in(Ic2MaterialsData.COAL_DUSTS);
+					In copperDust = in(Ic2MaterialsData.COPPER_DUSTS);
+					In tinDust = in(Ic2MaterialsData.TIN_DUSTS);
 					In machine = in(Ic2Materials.MACHINE_BLOCK_ITEM);
 					In alloy = in(Ic2Materials.ADVANCED_ALLOY);
 					In carbonPlate = in(Ic2Materials.CARBON_PLATE);
@@ -244,7 +239,7 @@ final class Ic2CraftingData {
 					shaped("torch_from_sticky_resin", Items.TORCH, 4, "R/I", Map.of('R', resin, 'I', stick));
 					// The pack's IC2.cfg turns these four on (enableCrafting{Bucket,GlowstoneDust,Gunpowder,Rail}).
 					shaped("bucket_from_tin_ingot", Items.BUCKET, 1, "T T/ T ", Map.of('T', tin));
-					shaped("glowstone_dust_from_gold_dust", Items.GLOWSTONE_DUST, 1, "RGR/GRG/RGR", Map.of('R', redstone, 'G', in(GOLD_DUSTS)));
+					shaped("glowstone_dust_from_gold_dust", Items.GLOWSTONE_DUST, 1, "RGR/GRG/RGR", Map.of('R', redstone, 'G', in(Ic2MaterialsData.GOLD_DUSTS)));
 					shaped("gunpowder_from_coal_dust", Items.GUNPOWDER, 3, "RCR/CRC/RCR", Map.of('R', redstone, 'C', coalDust));
 					shaped("rail_from_bronze_ingot", Items.RAIL, 8, "B B/BsB/B B", Map.of('B', in(CoreTags.BRONZE_INGOTS), 's', stick));
 				}

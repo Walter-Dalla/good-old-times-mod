@@ -58,7 +58,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 final class Ic2Data {
 	private static final TagKey<Item> COPPER_INGOTS = ConventionalItemTags.COPPER_INGOTS;
 	private static final TagKey<Item> GOLD_INGOTS = ConventionalItemTags.GOLD_INGOTS;
-	private static final TagKey<Item> REFINED_IRON_INGOTS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/refined_iron"));
 
 	private Ic2Data() {
 	}
@@ -93,7 +92,7 @@ final class Ic2Data {
 					ingotRow(CableType.UNINSULATED_COPPER_CABLE, 6, COPPER_INGOTS, "has_copper_ingot");
 					ingotRow(CableType.GOLD_CABLE, 12, GOLD_INGOTS, "has_gold_ingot");
 					ingotRow(CableType.ULTRA_LOW_CURRENT_CABLE, 9, CoreTags.TIN_INGOTS, "has_tin_ingot");
-					ingotRow(CableType.HV_CABLE, 12, REFINED_IRON_INGOTS, "has_refined_iron_ingot");
+					ingotRow(CableType.HV_CABLE, 12, Ic2MaterialsData.REFINED_IRON_INGOTS, "has_refined_iron_ingot");
 					Item glassFibre = Ic2.cableItem(CableType.GLASS_FIBRE_CABLE);
 					save(shaped(RecipeCategory.REDSTONE, glassFibre, 4).pattern("GGG").pattern("RDR").pattern("GGG")
 							.define('G', Items.GLASS).define('R', Items.REDSTONE).define('D', Items.DIAMOND)
@@ -106,7 +105,7 @@ final class Ic2Data {
 					insulatedRows(CableType.COPPER_CABLE, 6, "RRR", "CCC", "RRR", "");
 					insulatedRows(CableType.COPPER_CABLE, 6, "RCR", "RCR", "RCR", "_alt");
 					insulatedCross(CableType.INSULATED_GOLD_CABLE, GOLD_INGOTS);
-					insulatedCross(CableType.INSULATED_HV_CABLE, REFINED_IRON_INGOTS);
+					insulatedCross(CableType.INSULATED_HV_CABLE, Ic2MaterialsData.REFINED_IRON_INGOTS);
 
 					Item quadHv = Ic2.cableItem(CableType.QUAD_INSULATED_HV_CABLE);
 					save(shaped(RecipeCategory.REDSTONE, Ic2.cableItem(CableType.EU_DETECTOR_CABLE)).pattern(" C ").pattern("RIR").pattern(" R ")

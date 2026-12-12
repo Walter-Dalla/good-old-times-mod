@@ -51,15 +51,16 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntPr
  * and the cubes and loot of the two machine casings.
  */
 final class Ic2MaterialsData {
-	private static final TagKey<Item> COAL_DUSTS = item("dusts/coal");
+	/** The {@code c:} item tags of IC2's materials; package-visible ones are also used by the other IC2 data classes. */
+	static final TagKey<Item> COAL_DUSTS = item("dusts/coal");
 	private static final TagKey<Item> IRON_DUSTS = item("dusts/iron");
-	private static final TagKey<Item> GOLD_DUSTS = item("dusts/gold");
-	private static final TagKey<Item> COPPER_DUSTS = item("dusts/copper");
-	private static final TagKey<Item> TIN_DUSTS = item("dusts/tin");
+	static final TagKey<Item> GOLD_DUSTS = item("dusts/gold");
+	static final TagKey<Item> COPPER_DUSTS = item("dusts/copper");
+	static final TagKey<Item> TIN_DUSTS = item("dusts/tin");
 	private static final TagKey<Item> BRONZE_DUSTS = item("dusts/bronze");
 	private static final TagKey<Item> SILVER_DUSTS = item("dusts/silver");
 	private static final TagKey<Item> CLAY_DUSTS = item("dusts/clay");
-	private static final TagKey<Item> REFINED_IRON_INGOTS = item("ingots/refined_iron");
+	static final TagKey<Item> REFINED_IRON_INGOTS = item("ingots/refined_iron");
 	private static final TagKey<Item> URANIUM_INGOTS = item("ingots/uranium");
 
 	private Ic2MaterialsData() {
