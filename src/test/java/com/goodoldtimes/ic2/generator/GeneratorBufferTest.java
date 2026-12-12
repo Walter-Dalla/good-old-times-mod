@@ -62,15 +62,16 @@ class GeneratorBufferTest {
 
 	@ParameterizedTest
 	@CsvSource({
-		"GENERATOR, ic2_generator, 10, 4000",
-		"GEOTHERMAL, geothermal_generator, 20, 100",
-		"WATER_MILL, water_mill, 2, 100",
-		"SOLAR_PANEL, ic2_solar_panel, 1, 100",
-		"WIND_MILL, wind_mill, 4, 100"})
-	void kindNumbers(GeneratorKind kind, String id, int packet, int buffer) {
+		"GENERATOR, ic2_generator, 10, 4000, false",
+		"GEOTHERMAL, geothermal_generator, 20, 100, false",
+		"WATER_MILL, water_mill, 2, 100, true",
+		"SOLAR_PANEL, ic2_solar_panel, 1, 100, true",
+		"WIND_MILL, wind_mill, 4, 100, true"})
+	void kindNumbers(GeneratorKind kind, String id, int packet, int buffer, boolean delayedLook) {
 		assertEquals(id, kind.id());
 		assertEquals(packet, kind.packet());
 		assertEquals(buffer, kind.buffer());
+		assertEquals(delayedLook, kind.delayedLook());
 	}
 
 	@ParameterizedTest

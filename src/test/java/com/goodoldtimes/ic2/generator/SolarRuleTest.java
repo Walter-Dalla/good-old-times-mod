@@ -1,7 +1,6 @@
 package com.goodoldtimes.ic2.generator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,8 +50,39 @@ class SolarRuleTest {
 		int late = taker.eu - before;
 		int lookTick = 1 + SolarRule.LOOK_PERIOD;
 		assertEquals(lookTick - cloudAfter, late);
-		// sun seen after it was gone: the ticks before the look, at most 127
-		assertTrue(late - 1 <= SolarRule.LOOK_PERIOD - 1);
+	}
+
+	/** EU a panel of phase 0 still produces once the sun goes after tick {@code cloudAfter}. */
+	private int producingAfterClouding(int cloudAfter) {
+		sky = true;
+		SolarRule rule = new SolarRule(0, () -> sky);
+		GeneratorBuffer fresh = new GeneratorBuffer(GeneratorKind.SOLAR_PANEL);
+		Taker taker = new Taker();
+		for (int i = 0; i < cloudAfter; i++) {
+			taker.tick(fresh, rule);
+		}
+		sky = false;
+		int before = taker.eu;
+		for (int i = 0; i < 1000; i++) {
+			taker.tick(fresh, rule);
+		}
+		return taker.eu - before;
+	}
+
+	/**
+	 * Over every moment the clouds can come, the ticks that still see the sun before the look are
+	 * at most 127; the look tick itself still burns the unit gained before it (the decision to
+	 * convert comes first), so it is counted apart. A look later than every 128 ticks would push
+	 * the worst case above 127.
+	 */
+	@Test
+	void theSunIsSeenAtMost127TicksAfterItIsGone() {
+		int worst = 0;
+		for (int cloudAfter = 1; cloudAfter <= 3 * SolarRule.LOOK_PERIOD; cloudAfter++) {
+			int lookTickProduction = 1;
+			worst = Math.max(worst, producingAfterClouding(cloudAfter) - lookTickProduction);
+		}
+		assertEquals(SolarRule.LOOK_PERIOD - 1, worst);
 	}
 
 	@Test
