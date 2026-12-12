@@ -1,22 +1,410 @@
 package com.goodoldtimes.buildcraft;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.buildcraft.energy.MjSide;
+import com.goodoldtimes.buildcraft.transport.ItemPipeRule;
+import com.goodoldtimes.buildcraft.transport.TravelingItem;
+
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.InsertionOnlyStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Containers;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
-/** The block entity of the pipes that carry items, {@code good-old-times:item_pipe}. */
+/**
+ * The block entity of the pipes that carry items, {@code good-old-times:item_pipe}: it holds the
+ * items in flight and steps {@link ItemPipeRule} on each server tick. Items come in through
+ * {@link #itemStorage} on a face with a working connection, or from the neighbouring pipe; at the
+ * edge an item goes into the next pipe, into the block's item storage on the facing face (what
+ * does not fit drops), or drops.
+ * <p>
+ * Saves {@code items}, a list with, for each item, {@code stack}, {@code entry} (the face it
+ * entered by), {@code exit} (once chosen), {@code progress} and {@code speed}. The update tag
+ * carries the same list; it is sent when an item enters, picks its exit or leaves, and between two
+ * the client moves the items on by their speed.
+ */
 public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
+	private static final String ITEMS_TAG = "items";
+	private static final String STACK_TAG = "stack";
+	private static final String ENTRY_TAG = "entry";
+	private static final String EXIT_TAG = "exit";
+	private static final String PROGRESS_TAG = "progress";
+	private static final String SPEED_TAG = "speed";
+	/** Radius of the explosion of an overflowing pipe. */
+	private static final float OVERFLOW_POWER = 1.0F;
+	/** Ticks before a player can pick up an item the pipe dropped. */
+	private static final int DROP_PICKUP_DELAY = 20;
+
+	/** How the rule compares and joins item stacks. */
+	private static final ItemPipeRule.Stacks<ItemStack> STACKS = new ItemPipeRule.Stacks<>() {
+		@Override
+		public boolean same(ItemStack a, ItemStack b) {
+			return ItemStack.isSameItemSameComponents(a, b);
+		}
+
+		@Override
+		public int count(ItemStack stack) {
+			return stack.getCount();
+		}
+
+		@Override
+		public int maxCount(ItemStack stack) {
+			return stack.getMaxStackSize();
+		}
+
+		@Override
+		public ItemStack withCount(ItemStack stack, int count) {
+			return stack.copyWithCount(count);
+		}
+	};
+
+	private ItemPipeRule<ItemStack> rule;
+	/** Client side: the items as last synced, moved on each tick. */
+	private List<TravelingItem<ItemStack>> shown = List.of();
+	/** Something entered, picked an exit or left: the clients need the list. */
+	private boolean dirty;
+	/** More than the rule's maximum entered: the pipe blows up on its next tick. */
+	private boolean overflowed;
+
 	public ItemPipeBlockEntity(BlockPos pos, BlockState state) {
 		super(BuildCraftTransport.ITEM_PIPE, pos, state);
+		this.rule = new ItemPipeRule<>(kind().material(), STACKS);
 	}
 
-	/** What the item lookup finds on {@code side}; null = no items go in on that face. */
+	/** The items in flight, read only: the server's, or on the client the last synced ones moved on. */
+	public List<TravelingItem<ItemStack>> items() {
+		if (level != null && level.isClientSide()) {
+			return Collections.unmodifiableList(shown);
+		}
+		return rule.items();
+	}
+
+	/**
+	 * What the item lookup finds on {@code side}: on a face with a working connection, a storage
+	 * that only takes, one stack per insert, and puts it in the pipe at that face; else null.
+	 */
 	public @Nullable Storage<ItemVariant> itemStorage(Direction side) {
+		if (level == null || !GenericPipeBlock.connects(level, worldPosition, kind(), side)) {
+			return null;
+		}
+		return new Entry(side);
+	}
+
+	/** An item handed over by the neighbouring pipe on {@code face}, with the progress it carries. */
+	void receive(TravelingItem<ItemStack> item, Direction face) {
+		enter(item, face);
+	}
+
+	/** Puts an item in the pipe by {@code face}; the overflow waits for the next tick. */
+	private void enter(TravelingItem<ItemStack> item, Direction face) {
+		if (rule.enter(item, side(face), powered())) {
+			overflowed = true;
+		}
+		dirty = true;
+		setChanged();
+	}
+
+	/** Whether the pipe has a redstone signal (only gold cares, in the rule). */
+	private boolean powered() {
+		return level != null && level.hasNeighborSignal(worldPosition);
+	}
+
+	@Override
+	public void serverTick() {
+		if (!(level instanceof ServerLevel serverLevel)) {
+			return;
+		}
+		if (overflowed) {
+			overflow(serverLevel);
+			return;
+		}
+		if (rule.items().isEmpty()) {
+			return;
+		}
+		int before = exitsChosen();
+		List<ItemPipeRule.Event<ItemStack>> events = rule.tick(new WorldExits(), bound -> serverLevel.getRandom().nextInt(bound));
+		for (ItemPipeRule.Event<ItemStack> event : events) {
+			switch (event) {
+				case ItemPipeRule.Event.Out<ItemStack> out -> handOut(serverLevel, out.item(), direction(out.face()));
+				case ItemPipeRule.Event.Dropped<ItemStack> dropped -> dropAtCentre(dropped.item());
+			}
+		}
+		if (!events.isEmpty() || exitsChosen() != before) {
+			dirty = true;
+		}
+		setChanged();
+		if (dirty) {
+			dirty = false;
+			sync();
+		}
+	}
+
+	/** How many items already picked their exit, to see that one picked it this tick. */
+	private int exitsChosen() {
+		int chosen = 0;
+		for (TravelingItem<ItemStack> item : rule.items()) {
+			if (!item.toCentre()) {
+				chosen++;
+			}
+		}
+		return chosen;
+	}
+
+	/** Too many items: they are lost and the pipe blows up. */
+	private void overflow(ServerLevel serverLevel) {
+		overflowed = false;
+		rule.clear();
+		setChanged();
+		serverLevel.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, OVERFLOW_POWER,
+				Level.ExplosionInteraction.BLOCK);
+	}
+
+	/** An item past the edge of {@code face}: into the next pipe, into the block's storage, or dropped. */
+	private void handOut(ServerLevel serverLevel, TravelingItem<ItemStack> item, Direction face) {
+		BlockPos neighbour = worldPosition.relative(face);
+		if (serverLevel.getBlockEntity(neighbour) instanceof ItemPipeBlockEntity pipe && !pipe.isRemoved()) {
+			pipe.receive(item, face.getOpposite());
+			return;
+		}
+		ItemStack stack = item.stack();
+		Storage<ItemVariant> storage = ItemStorage.SIDED.find(serverLevel, neighbour, face.getOpposite());
+		if (storage != null) {
+			long inserted;
+			try (Transaction transaction = Transaction.openOuter()) {
+				inserted = storage.insert(ItemVariant.of(stack), stack.getCount(), transaction);
+				transaction.commit();
+			}
+			stack = stack.copyWithCount(stack.getCount() - (int) inserted);
+		}
+		if (!stack.isEmpty()) {
+			dropAt(stack, facePoint(face), side(face), item.speed());
+		}
+	}
+
+	/** An item with no exit drops at the centre, thrown the way it was going. */
+	protected void dropAtCentre(TravelingItem<ItemStack> item) {
+		Vec3 centre = Vec3.atLowerCornerOf(worldPosition).add(0.5, TravelingItem.FLOOR, 0.5);
+		dropAt(item.stack(), centre, item.entry().opposite(), item.speed());
+	}
+
+	/** The point where the item path crosses {@code face}, in the world. */
+	private Vec3 facePoint(Direction face) {
+		double reach = TravelingItem.toCentre(side(face));
+		return Vec3.atLowerCornerOf(worldPosition).add(0.5 + face.getStepX() * reach, TravelingItem.FLOOR + face.getStepY() * reach,
+				0.5 + face.getStepZ() * reach);
+	}
+
+	/** Drops a stack as an item entity at {@code at}, moving towards {@code towards} a little faster than it travelled. */
+	protected @Nullable ItemEntity dropAt(ItemStack stack, Vec3 at, MjSide towards, float speed) {
+		if (level == null || stack.isEmpty()) {
+			return null;
+		}
+		Direction direction = direction(towards);
+		double push = 0.1 + speed * 2.0;
+		double spread = level.getRandom().nextFloat() * 0.04 - 0.02;
+		ItemEntity entity = new ItemEntity(level, at.x, at.y, at.z, stack,
+				level.getRandom().nextGaussian() * spread + direction.getStepX() * push,
+				level.getRandom().nextGaussian() * spread + direction.getStepY() * push,
+				level.getRandom().nextGaussian() * spread + direction.getStepZ() * push);
+		entity.setPickUpDelay(DROP_PICKUP_DELAY);
+		level.addFreshEntity(entity);
+		return entity;
+	}
+
+	/** The client moves each item on by its speed, never past the centre before the next sync. */
+	@Override
+	public void clientTick() {
+		if (shown.isEmpty()) {
+			return;
+		}
+		List<TravelingItem<ItemStack>> moved = new ArrayList<>(shown.size());
+		for (TravelingItem<ItemStack> item : shown) {
+			double progress = item.progress() + item.speed();
+			if (item.entry() != null) {
+				double limit = item.toCentre() ? TravelingItem.toCentre(item.entry()) : TravelingItem.pathLength(item.entry(), item.exit());
+				progress = Math.min(progress, limit);
+			}
+			moved.add(new TravelingItem<>(item.stack(), item.entry(), item.exit(), progress, item.speed()));
+		}
+		shown = moved;
+	}
+
+	/** Drops what is in flight, equal items joined first. */
+	@Override
+	public void dropContents() {
+		if (level == null || level.isClientSide()) {
+			return;
+		}
+		for (TravelingItem<ItemStack> item : rule.clear()) {
+			Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), item.stack());
+		}
+	}
+
+	@Override
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		ItemPipeRule<ItemStack> loaded = new ItemPipeRule<>(kind().material(), STACKS);
+		List<TravelingItem<ItemStack>> read = new ArrayList<>();
+		for (ValueInput entry : input.childrenListOrEmpty(ITEMS_TAG)) {
+			ItemStack stack = entry.read(STACK_TAG, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+			MjSide face = entry.getString(ENTRY_TAG).map(ItemPipeBlockEntity::sideNamed).orElse(null);
+			if (stack.isEmpty() || face == null) {
+				continue;
+			}
+			MjSide exit = entry.getString(EXIT_TAG).map(ItemPipeBlockEntity::sideNamed).orElse(null);
+			TravelingItem<ItemStack> item = new TravelingItem<>(stack, face, exit, entry.getDoubleOr(PROGRESS_TAG, 0.0),
+					entry.getFloatOr(SPEED_TAG, ItemPipeRule.NORMAL_SPEED));
+			loaded.load(item);
+			read.add(item);
+		}
+		rule = loaded;
+		shown = read;
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		ValueOutput.ValueOutputList list = output.childrenList(ITEMS_TAG);
+		for (TravelingItem<ItemStack> item : rule.items()) {
+			ValueOutput entry = list.addChild();
+			entry.store(STACK_TAG, ItemStack.CODEC, item.stack());
+			entry.putString(ENTRY_TAG, item.entry().name().toLowerCase(Locale.ROOT));
+			if (item.exit() != null) {
+				entry.putString(EXIT_TAG, item.exit().name().toLowerCase(Locale.ROOT));
+			}
+			entry.putDouble(PROGRESS_TAG, item.progress());
+			entry.putFloat(SPEED_TAG, item.speed());
+		}
+	}
+
+	private static @Nullable MjSide sideNamed(String name) {
+		for (MjSide side : MjSide.values()) {
+			if (side.name().toLowerCase(Locale.ROOT).equals(name)) {
+				return side;
+			}
+		}
 		return null;
+	}
+
+	static MjSide side(Direction direction) {
+		return switch (direction) {
+			case DOWN -> MjSide.DOWN;
+			case UP -> MjSide.UP;
+			case NORTH -> MjSide.NORTH;
+			case SOUTH -> MjSide.SOUTH;
+			case WEST -> MjSide.WEST;
+			case EAST -> MjSide.EAST;
+		};
+	}
+
+	static Direction direction(MjSide side) {
+		return switch (side) {
+			case DOWN -> Direction.DOWN;
+			case UP -> Direction.UP;
+			case NORTH -> Direction.NORTH;
+			case SOUTH -> Direction.SOUTH;
+			case WEST -> Direction.WEST;
+			case EAST -> Direction.EAST;
+		};
+	}
+
+	/** What the world says around the pipe when an item reaches the centre. */
+	private class WorldExits implements ItemPipeRule.Exits<ItemStack> {
+		@Override
+		public boolean open(MjSide face) {
+			return exitOpen(direction(face));
+		}
+
+		@Override
+		public boolean accepts(MjSide face, ItemStack stack) {
+			return takes(direction(face), stack);
+		}
+	}
+
+	/** Whether the pipe lets items out by {@code face}: a working connection. */
+	protected boolean exitOpen(Direction face) {
+		return level != null && GenericPipeBlock.connects(level, worldPosition, kind(), face);
+	}
+
+	/** Whether what is on {@code face} takes {@code stack}: a joined pipe, or a storage with room for some of it. */
+	private boolean takes(Direction face, ItemStack stack) {
+		if (level == null || !GenericPipeBlock.connects(level, worldPosition, kind(), face)) {
+			return false;
+		}
+		BlockPos neighbour = worldPosition.relative(face);
+		if (level.getBlockState(neighbour).getBlock() instanceof GenericPipeBlock) {
+			return true;
+		}
+		Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, neighbour, face.getOpposite());
+		return storage != null && StorageUtil.simulateInsert(storage, ItemVariant.of(stack), stack.getCount(), null) > 0;
+	}
+
+	/**
+	 * The pipe's entry on one face: takes one stack per insert. What a transaction inserts waits in
+	 * a list and enters the pipe only when the outer transaction commits, so an aborted or simulated
+	 * insert changes nothing.
+	 */
+	private final class Entry extends SnapshotParticipant<Integer> implements InsertionOnlyStorage<ItemVariant> {
+		private final Direction face;
+		private final List<ItemStack> pending = new ArrayList<>();
+
+		Entry(Direction face) {
+			this.face = face;
+		}
+
+		@Override
+		public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
+			StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+			int count = (int) Math.min(maxAmount, resource.toStack().getMaxStackSize());
+			if (count <= 0) {
+				return 0;
+			}
+			updateSnapshots(transaction);
+			pending.add(resource.toStack(count));
+			return count;
+		}
+
+		@Override
+		protected Integer createSnapshot() {
+			return pending.size();
+		}
+
+		@Override
+		protected void readSnapshot(Integer snapshot) {
+			while (pending.size() > snapshot) {
+				pending.removeLast();
+			}
+		}
+
+		@Override
+		protected void onFinalCommit() {
+			for (ItemStack stack : pending) {
+				enter(new TravelingItem<>(stack, ItemPipeRule.NORMAL_SPEED, 0), face);
+			}
+			pending.clear();
+			sync();
+		}
 	}
 }

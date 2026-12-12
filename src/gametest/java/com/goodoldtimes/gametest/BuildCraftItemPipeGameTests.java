@@ -1,11 +1,33 @@
 package com.goodoldtimes.gametest;
 
+import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
+
+import java.util.List;
+
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
+import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.PipeTransport;
+import com.goodoldtimes.buildcraft.transport.TravelingItem;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 
 /** In-world checks of the BuildCraft pipes that carry items. */
 public class BuildCraftItemPipeGameTests {
@@ -14,5 +36,107 @@ public class BuildCraftItemPipeGameTests {
 	public void itemPipesHaveTheirBlockEntity(GameTestHelper helper) {
 		BuildCraftTransportGameTests.checkBlockEntities(helper, PipeTransport.ITEMS, BuildCraftTransport.ITEM_PIPE);
 		helper.succeed();
+	}
+
+	/**
+	 * Eight cobblestone pipes in a row, a chest north of the first (the face items are put in by)
+	 * and a chest south of the last: 64 cobblestone put in the first pipe all reach the last
+	 * chest, none on the ground.
+	 */
+	@GameTest(maxTicks = 1200)
+	public void lineDeliversEveryItem(GameTestHelper helper) {
+		BlockPos first = new BlockPos(0, 2, 1);
+		BlockPos last = new BlockPos(7, 2, 1);
+		helper.setBlock(first.north(), Blocks.CHEST);
+		helper.setBlock(last.south(), Blocks.CHEST);
+		for (int x = 0; x < 8; x++) {
+			helper.setBlock(first.east(x), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		}
+		check(helper, insert(helper, first, Direction.NORTH, new ItemStack(Items.COBBLESTONE, 64)) == 64, "the first pipe did not take 64");
+		helper.succeedWhen(() -> {
+			int delivered = chest(helper, last.south()).countItem(Items.COBBLESTONE);
+			check(helper, delivered == 64, "the last chest holds " + delivered);
+			check(helper, groundCount(helper, Items.COBBLESTONE) == 0, "cobblestone on the ground");
+		});
+	}
+
+	/** A chest, then two pipes with nothing after them: the item drops at the open end. */
+	@GameTest(maxTicks = 400)
+	public void itemDropsAtAnOpenEnd(GameTestHelper helper) {
+		BlockPos first = new BlockPos(2, 2, 3);
+		helper.setBlock(first.west(), Blocks.CHEST);
+		helper.setBlock(first, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(first.east(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		check(helper, insert(helper, first, Direction.WEST, new ItemStack(Items.DIAMOND, 3)) == 3, "the pipe did not take the diamonds");
+		helper.succeedWhen(() -> {
+			check(helper, groundCount(helper, Items.DIAMOND) == 3, "diamonds on the ground: " + groundCount(helper, Items.DIAMOND));
+			check(helper, pipe(helper, first.east()).items().isEmpty() && pipe(helper, first).items().isEmpty(), "a pipe still holds items");
+		});
+	}
+
+	/**
+	 * A pipe between a chest and another pipe, two stacks put in, one of them already past the
+	 * centre: saved and loaded into a new block entity, every item comes back with its stack, entry,
+	 * exit, progress and speed.
+	 */
+	@GameTest(maxTicks = 200)
+	public void savedPipeKeepsItsItems(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos.west(), Blocks.CHEST);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.east(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.east(2), Blocks.CHEST);
+		insert(helper, pos, Direction.WEST, new ItemStack(Items.COBBLESTONE, 10));
+		helper.runAfterDelay(60, () -> {
+			insert(helper, pos, Direction.WEST, new ItemStack(Items.IRON_INGOT, 5));
+			ItemPipeBlockEntity pipe = pipe(helper, pos);
+			List<TravelingItem<ItemStack>> before = pipe.items();
+			check(helper, before.size() == 2, "the pipe holds " + before.size() + " items");
+			check(helper, !before.get(0).toCentre(), "the first item has no exit yet");
+			CompoundTag tag = pipe.saveWithFullMetadata(helper.getLevel().registryAccess());
+			check(helper, tag.contains("items"), "no items key: " + tag);
+			BlockEntity loaded = BlockEntity.loadStatic(pipe.getBlockPos(), pipe.getBlockState(), tag, helper.getLevel().registryAccess());
+			check(helper, loaded instanceof ItemPipeBlockEntity, "loaded " + loaded);
+			List<TravelingItem<ItemStack>> after = ((ItemPipeBlockEntity) loaded).items();
+			check(helper, after.size() == before.size(), "loaded " + after.size() + " items");
+			for (int i = 0; i < before.size(); i++) {
+				TravelingItem<ItemStack> a = before.get(i);
+				TravelingItem<ItemStack> b = after.get(i);
+				check(helper, ItemStack.matches(a.stack(), b.stack()), "stack " + b.stack() + ", not " + a.stack());
+				check(helper, a.entry() == b.entry() && a.exit() == b.exit(), "faces " + b.entry() + "/" + b.exit() + ", not " + a.entry() + "/" + a.exit());
+				check(helper, a.progress() == b.progress() && a.speed() == b.speed(), "progress " + b.progress() + " speed " + b.speed());
+			}
+			helper.succeed();
+		});
+	}
+
+	/** Puts {@code stack} in the pipe at {@code pos} through its item storage on {@code face}; the count taken. */
+	static long insert(GameTestHelper helper, BlockPos pos, Direction face, ItemStack stack) {
+		Storage<ItemVariant> storage = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), face);
+		check(helper, storage != null, "no item storage on the " + face + " face of the pipe at " + pos);
+		try (Transaction transaction = Transaction.openOuter()) {
+			long inserted = storage.insert(ItemVariant.of(stack), stack.getCount(), transaction);
+			transaction.commit();
+			return inserted;
+		}
+	}
+
+	static ItemPipeBlockEntity pipe(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, ItemPipeBlockEntity.class);
+	}
+
+	static ChestBlockEntity chest(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, ChestBlockEntity.class);
+	}
+
+	/** Items of {@code item} lying as item entities in the test area. */
+	static int groundCount(GameTestHelper helper, Item item) {
+		int count = 0;
+		for (ItemEntity entity : helper.getEntities(EntityTypes.ITEM)) {
+			if (entity.getItem().is(item)) {
+				count += entity.getItem().getCount();
+			}
+		}
+		return count;
 	}
 }
