@@ -62,6 +62,12 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private static final String STORAGE_TAG = "storage";
 	/** The 1.2.5 rule: the screen stays open while the player is within 8 blocks of the block's centre. */
 	private static final double MAX_USE_DISTANCE_SQR = 8.0 * 8.0;
+	/** The wind gauge counts hundredths of an EU per tick. */
+	public static final int WIND_GAUGE_SCALE = 100;
+	/** The rotor gauge is full at 3 EU per tick. */
+	public static final int ROTOR_FULL = 3;
+	/** The heat gauge starts above 5 EU per tick ({@link WindMillRule#SAFE_VALUE}) and is full 5 above it. */
+	public static final int HEAT_SPAN = 5;
 	/** A broken wind mill drops up to this many iron ingots. */
 	private static final int MAX_BREAK_INGOTS = 4;
 	private static final int[] UPPER = {CHARGE_SLOT};
@@ -108,11 +114,30 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	}
 
 	/**
-	 * The full mark of the fuel gauge: the fuel the last item gave (fuel generator); 0 for the
-	 * kinds whose gauge has a fixed mark.
+	 * What the fuel gauge of the screen shows, by kind: the fuel left (fuel generator), the lava or
+	 * water in the tank (geothermal generator, water mill), 1 while the sun was seen at the last look
+	 * and 0 otherwise (solar panel), the wind value in hundredths of an EU per tick (wind mill).
 	 */
-	public int fuelFullMark() {
-		return rule instanceof FuelBurner burner ? burner.fuelOfItem() : 0;
+	public int gauge() {
+		return switch (kind) {
+			case GENERATOR, GEOTHERMAL, WATER_MILL -> fuel();
+			case SOLAR_PANEL -> rule instanceof SolarRule solar && solar.sun() ? 1 : 0;
+			case WIND_MILL -> rule instanceof WindMillRule mill ? (int) Math.round(mill.value() * WIND_GAUGE_SCALE) : 0;
+		};
+	}
+
+	/**
+	 * The gauge's full mark, in the unit of {@link #gauge()}: the fuel the last item gave (0 before
+	 * any), the tank size, 1 for the sun, 3 EU per tick for the wind mill's rotor.
+	 */
+	public int gaugeFull() {
+		return switch (kind) {
+			case GENERATOR -> rule instanceof FuelBurner burner ? burner.fuelOfItem() : 0;
+			case GEOTHERMAL -> GeothermalTank.TANK;
+			case WATER_MILL -> WaterMillRule.TANK;
+			case SOLAR_PANEL -> 1;
+			case WIND_MILL -> ROTOR_FULL * WIND_GAUGE_SCALE;
+		};
 	}
 
 	@Override

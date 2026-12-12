@@ -15,8 +15,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * A generator's screen slots, laid out by its {@link GeneratorKind} (one menu type per kind): the
  * charge slot (index 0), the fuel slot (1) for the kinds that have one, then the 27 slots of the
- * player inventory and the 9 of the hotbar. Three data slots carry the stored EU, the fuel and the
- * fuel gauge's full mark (each fits the 16-bit channel: at most 4000, 24000 and 4000).
+ * player inventory and the 9 of the hotbar. Three data slots carry the stored EU, the fuel gauge and
+ * its full mark (each fits the 16-bit channel: at most 4000, 24000 and 24000).
  * <p>
  * The slot positions are those of {@code SLOTS} in {@code tools/textures/ic2_generators.py},
  * which draws their frames: change both together.
@@ -81,8 +81,8 @@ public class GeneratorMenu extends AbstractContainerMenu {
 			public int get(int index) {
 				return switch (index) {
 					case DATA_STORED -> generator.buffer().stored();
-					case DATA_FUEL -> generator.fuel();
-					case DATA_FUEL_FULL -> generator.fuelFullMark();
+					case DATA_FUEL -> generator.gauge();
+					case DATA_FUEL_FULL -> generator.gaugeFull();
 					default -> 0;
 				};
 			}
@@ -114,13 +114,13 @@ public class GeneratorMenu extends AbstractContainerMenu {
 		return data.get(DATA_STORED);
 	}
 
-	/** Fuel units left, as {@link GeneratorBlockEntity#fuel()}. */
-	public int fuel() {
+	/** What the fuel gauge shows, as {@link GeneratorBlockEntity#gauge()}. */
+	public int gauge() {
 		return data.get(DATA_FUEL);
 	}
 
-	/** The fuel gauge's full mark, as {@link GeneratorBlockEntity#fuelFullMark()}. */
-	public int fuelFullMark() {
+	/** The fuel gauge's full mark, as {@link GeneratorBlockEntity#gaugeFull()}. */
+	public int gaugeFull() {
 		return data.get(DATA_FUEL_FULL);
 	}
 
