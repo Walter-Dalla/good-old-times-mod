@@ -162,5 +162,6 @@
 	"block.good-old-times.redstone_engine": "Redstone Engine",
 	"block.good-old-times.steam_engine": "Steam Engine",
 	"block.good-old-times.combustion_engine": "Combustion Engine",
-	"container.good-old-times.steam_engine": "Steam Engine"
+	"container.good-old-times.steam_engine": "Steam Engine",
+	"container.good-old-times.combustion_engine": "Combustion Engine"
 }

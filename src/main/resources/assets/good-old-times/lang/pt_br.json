@@ -162,5 +162,6 @@
 	"block.good-old-times.redstone_engine": "Motor de Redstone",
 	"block.good-old-times.steam_engine": "Motor a Vapor",
 	"block.good-old-times.combustion_engine": "Motor a Combustão",
-	"container.good-old-times.steam_engine": "Motor a Vapor"
+	"container.good-old-times.steam_engine": "Motor a Vapor",
+	"container.good-old-times.combustion_engine": "Motor a Combustão"
 }

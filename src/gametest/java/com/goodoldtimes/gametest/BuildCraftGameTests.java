@@ -7,6 +7,8 @@ import com.goodoldtimes.buildcraft.EngineBlock;
 import com.goodoldtimes.buildcraft.EngineBlockEntity;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.OilDepositFeature;
+import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
+import com.goodoldtimes.buildcraft.energy.EngineFuel;
 import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -19,6 +21,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,6 +37,7 @@ import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 
 /** In-world checks of BuildCraft: the oil and the fuel, the engines. */
 public class BuildCraftGameTests {
@@ -268,6 +272,84 @@ public class BuildCraftGameTests {
 		Storage<ItemVariant> other = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(redstone), Direction.UP);
 		check(helper, other == null || StorageUtil.simulateInsert(other, coal, 1, null) == 0, "a slot open on the redstone engine");
 		helper.succeed();
+	}
+
+	/** A lava bucket in the slot: the next ticks the slot holds the empty bucket and the tank 1000 units of lava. */
+	@GameTest
+	public void combustionEngineTakesLavaBucket(GameTestHelper helper) {
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		CombustionEngineRule rule = (CombustionEngineRule) engine.rule();
+		engine.setItem(EngineBlockEntity.SLOT, new ItemStack(Items.LAVA_BUCKET));
+		helper.succeedWhen(() -> {
+			check(helper, engine.getItem(EngineBlockEntity.SLOT).is(Items.BUCKET), "the slot holds " + engine.getItem(EngineBlockEntity.SLOT));
+			check(helper, rule.fuel() == EngineFuel.LAVA && rule.fuelQty() == CombustionEngineRule.BUCKET,
+					"the tank holds " + rule.fuelQty() + " of " + rule.fuel());
+		});
+	}
+
+	/** With lava in the tank, an oil bucket in the slot stays full. */
+	@GameTest
+	public void combustionEngineRefusesSecondFuel(GameTestHelper helper) {
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		CombustionEngineRule rule = (CombustionEngineRule) engine.rule();
+		rule.fillFuel(EngineFuel.LAVA, CombustionEngineRule.BUCKET, true);
+		engine.setItem(EngineBlockEntity.SLOT, new ItemStack(BuildCraftFluids.OIL_BUCKET));
+		helper.runAfterDelay(5, () -> {
+			check(helper, engine.getItem(EngineBlockEntity.SLOT).is(BuildCraftFluids.OIL_BUCKET), "the slot holds " + engine.getItem(EngineBlockEntity.SLOT));
+			check(helper, rule.fuel() == EngineFuel.LAVA && rule.fuelQty() == CombustionEngineRule.BUCKET,
+					"the tank holds " + rule.fuelQty() + " of " + rule.fuel());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * The fluid lookup on a side face of a combustion engine (facing up): an aborted insert of one
+	 * bucket of water leaves the coolant at 0, a committed one makes it 1000. The front gives no
+	 * storage, and the steam engine none on any face.
+	 */
+	@GameTest
+	public void combustionEngineTakesFluidOnItsSides(GameTestHelper helper) {
+		BlockPos steam = ENGINE.east(2);
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		helper.setBlock(steam, BuildCraftEnergy.block(EngineKind.STEAM));
+		checkFacing(helper, ENGINE, Direction.UP);
+		CombustionEngineRule rule = (CombustionEngineRule) engineAt(helper, ENGINE).rule();
+		Storage<FluidVariant> side = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), Direction.NORTH);
+		check(helper, side != null, "no fluid storage on the side");
+		FluidVariant water = FluidVariant.of(Fluids.WATER);
+		try (Transaction transaction = Transaction.openOuter()) {
+			check(helper, side.insert(water, FluidConstants.BUCKET, transaction) == FluidConstants.BUCKET, "the bucket was not taken");
+		}
+		check(helper, rule.coolantQty() == 0, "an aborted insert left " + rule.coolantQty());
+		try (Transaction transaction = Transaction.openOuter()) {
+			side.insert(water, FluidConstants.BUCKET, transaction);
+			transaction.commit();
+		}
+		check(helper, rule.coolantQty() == CombustionEngineRule.BUCKET, "coolant " + rule.coolantQty());
+		check(helper, FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), Direction.UP) == null, "the front takes fluid");
+		for (Direction direction : Direction.values()) {
+			check(helper, FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(steam), direction) == null,
+					"the steam engine takes fluid on " + direction);
+		}
+		helper.succeed();
+	}
+
+	/** Oil in the tank, powered: energy and heat grow, the oil goes down. */
+	@GameTest
+	public void combustionEngineRunsOnOil(GameTestHelper helper) {
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		CombustionEngineRule rule = (CombustionEngineRule) engine.rule();
+		rule.fillFuel(EngineFuel.OIL, CombustionEngineRule.BUCKET, true);
+		helper.setBlock(ENGINE.west(), Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(15, () -> {
+			check(helper, rule.energy() > 0, "energy " + rule.energy());
+			check(helper, rule.heat() > 0, "heat " + rule.heat());
+			check(helper, rule.fuelQty() < CombustionEngineRule.BUCKET, "oil " + rule.fuelQty());
+			helper.succeed();
+		});
 	}
 
 	private static EngineBlockEntity engineAt(GameTestHelper helper, BlockPos pos) {

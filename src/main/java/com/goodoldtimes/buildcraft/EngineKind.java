@@ -34,7 +34,7 @@ public enum EngineKind {
 
 	/** Whether a click without the wrench opens a screen (and the kind has a menu type under its id). */
 	public boolean hasMenu() {
-		return this == STEAM;
+		return this == STEAM || this == COMBUSTION;
 	}
 
 	/** A new rule of this kind, bound to {@code engine}'s callbacks. */

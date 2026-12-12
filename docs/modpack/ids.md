@@ -279,3 +279,4 @@ Tabela de saque da área: `good-old-times:gameplay/scrap_box` (a lista da caixa 
 | `good-old-times:combustion_engine` | item | `buildcraft` | bc-energy |
 | `good-old-times:buildcraft_engine` | entidade de bloco | `buildcraft` | bc-energy |
 | `good-old-times:steam_engine` | menu | `buildcraft` | bc-energy |
+| `good-old-times:combustion_engine` | menu | `buildcraft` | bc-energy |

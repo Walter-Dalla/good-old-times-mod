@@ -11,6 +11,7 @@ import com.goodoldtimes.core.CoreItems;
 
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -66,6 +67,8 @@ public final class BuildCraftEnergy {
 		}
 		// Every face of an engine takes MJ from another engine into the engine's own store.
 		MJ.registerForBlockEntity((engine, context) -> engine.rule().buffer(), BLOCK_ENTITY);
+		// The combustion engine's tanks take fluids on every face but its front.
+		FluidStorage.SIDED.registerForBlockEntity(EngineBlockEntity::fluidStorage, BLOCK_ENTITY);
 	}
 
 	public static EngineBlock block(EngineKind kind) {

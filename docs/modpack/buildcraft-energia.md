@@ -233,4 +233,12 @@ Código: `BuildCraftEnergy` (blocos, itens, tipo de block entity `buildcraft_eng
 
 **Tela do motor a vapor.** Clique sem a chave inglesa abre a tela "Motor a Vapor": o espaço em (80, 41), o inventário do jogador em (8, 84) e a barra em (8, 142); a tela recebe o tempo de queima restante e o total do item. O motor a vapor guarda também `burnTime` e `totalBurnTime`, e o item do espaço.
 
+**Tanques do motor a combustão.** A cada tique a regra olha o espaço: balde de lava, de petróleo (`oil_bucket`) ou de combustível (`fuel_bucket`) vai para o tanque de combustível, balde de água para o de água, só quando uma consulta sem encher aceita o balde inteiro (1000 unidades); o balde vazio fica no espaço. Um balde de outro combustível com o tanque ocupado fica cheio no espaço. O espaço do motor a combustão é fechado à automação.
+
+Por fora, o motor a combustão recebe fluido (cano, bomba ou outro mod pelo sistema de transferência do Fabric) em todas as faces menos a da frente: água vai para o tanque de água; lava, petróleo e combustível para o de combustível, com a regra de um tipo só. Nada sai. Uma unidade é um milésimo de balde (`FluidConstants.BUCKET / 1000` gotas); o que chega é contado em unidades inteiras, arredondado para baixo. A inserção participa de transações: abortada, os tanques voltam ao que eram.
+
+**Tela do motor a combustão.** Clique sem a chave inglesa abre a tela "Motor a Combustão": o espaço em (52, 41), inventário e barra como no motor a vapor; a tela recebe as unidades de combustível, o tipo de combustível e as unidades de água.
+
+O motor a combustão guarda `fuel` (o nome do tipo, ausente enquanto nenhum tipo foi registrado), `fuelQty`, `coolantQty`, `heat`, `penaltyCooling` e `burnTime`. "Estava ligado" não é guardado, como no original: um motor recarregado não começa castigo por ter perdido o sinal antes de salvar.
+
 **Cliente.** O servidor manda estágio, progresso, parte do golpe, velocidade do pistão e se está aceso quando um golpe começa e a cada 20 tiques; entre dois envios o cliente avança o progresso pela velocidade recebida e para o golpe quando ele passa de 1. Enquanto o motor está aceso, sobe pó vermelho nos quatro lados, perto da base. A aparência por enquanto é fixa (base, tronco e a placa a 4/16 acima da base, como o item do original); o movimento vem com o renderizador.

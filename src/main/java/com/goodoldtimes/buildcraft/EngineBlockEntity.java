@@ -7,10 +7,19 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
 import com.goodoldtimes.buildcraft.energy.EnergyStage;
+import com.goodoldtimes.buildcraft.energy.EngineFuel;
 import com.goodoldtimes.buildcraft.energy.EngineRule;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
+
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.InsertionOnlyStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,11 +37,14 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -49,7 +61,10 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableIn
  * <p>
  * Saves {@code energy}, {@code progress} and {@code mj} (the store that takes MJ from other
  * engines), the slot in the vanilla container form and, for the steam engine, {@code burnTime} and
- * {@code totalBurnTime}. The client gets the stage, the stroke, the piston speed and the burning look in the
+ * {@code totalBurnTime}; for the combustion engine, {@code fuel} (the fuel kind's name, absent while
+ * no kind was ever filled), {@code fuelQty}, {@code coolantQty}, {@code heat},
+ * {@code penaltyCooling} and {@code burnTime}. The combustion engine also takes fluids on every face
+ * but its front ({@link #fluidStorage}). The client gets the stage, the stroke, the piston speed and the burning look in the
  * update tag when a stroke starts and every {@link #SYNC_PERIOD} ticks; between two, it moves the
  * stroke on by itself.
  */
@@ -67,12 +82,21 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 	private static final String BURNING_TAG = "burning";
 	private static final String BURN_TIME_TAG = "burnTime";
 	private static final String TOTAL_BURN_TIME_TAG = "totalBurnTime";
+	private static final String FUEL_TAG = "fuel";
+	private static final String FUEL_QTY_TAG = "fuelQty";
+	private static final String COOLANT_QTY_TAG = "coolantQty";
+	private static final String HEAT_TAG = "heat";
+	private static final String PENALTY_TAG = "penaltyCooling";
+	/** Droplets in one unit of the combustion engine's tanks (1000 units to the bucket). */
+	public static final long DROPLETS_PER_UNIT = FluidConstants.BUCKET / CombustionEngineRule.BUCKET;
 	private static final int[] ALL_SLOTS = {SLOT};
 	private static final int[] NO_SLOTS = {};
 
 	private final EngineKind kind;
 	private final EngineRule rule;
 	private NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
+	/** The combustion engine's tanks as a fluid storage; null for the other kinds. */
+	private final @Nullable Tanks tanks;
 	/** Client side: what the last sync said. */
 	private EnergyStage syncedStage = EnergyStage.BLUE;
 	private float syncedSpeed;
@@ -83,6 +107,7 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 		this.kind = state.getBlock() instanceof EngineBlock block ? block.kind() : EngineKind.REDSTONE;
 		this.rule = kind.createRule(this);
 		rule.setFacing(side(state.getValue(EngineBlock.FACING)));
+		this.tanks = rule instanceof CombustionEngineRule combustion ? new Tanks(combustion) : null;
 	}
 
 	public EngineKind kind() {
@@ -160,6 +185,9 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 		int state = Objects.hash(rule.energy(), rule.progress(), rule.buffer().stored());
 		if (rule instanceof SteamEngineRule steam) {
 			state = Objects.hash(state, steam.burnTime(), steam.totalBurnTime());
+		} else if (rule instanceof CombustionEngineRule combustion) {
+			state = Objects.hash(state, combustion.fuel(), combustion.fuelQty(), combustion.coolantQty(), combustion.heat(),
+					combustion.penaltyCooling(), combustion.burnTime());
 		}
 		return state;
 	}
@@ -179,6 +207,13 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 		if (ticks <= 0) {
 			return 0;
 		}
+		consumeOne();
+		return ticks;
+	}
+
+	/** One item of the slot used: the last of a stack becomes its crafting remainder, if any. */
+	private void consumeOne() {
+		ItemStack stack = items.get(SLOT);
 		ItemStackTemplate remainder = stack.getItem().getCraftingRemainder();
 		if (stack.getCount() == 1 && remainder != null) {
 			items.set(SLOT, remainder.create());
@@ -186,11 +221,106 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 			stack.shrink(1);
 		}
 		setChanged();
-		return ticks;
 	}
 
-	/** The combustion rule's bucket step: empties a full bucket of the slot into a tank. */
+	/**
+	 * The combustion rule's bucket step, every tick: a bucket of lava, oil or fuel in the slot goes
+	 * to the fuel tank, a water bucket to the coolant tank, only when the tank takes the whole
+	 * bucket; the empty bucket stays in the slot.
+	 */
 	void tryBucket(CombustionEngineRule combustion) {
+		ItemStack stack = items.get(SLOT);
+		if (stack.is(Items.WATER_BUCKET)) {
+			if (combustion.fillCoolant(CombustionEngineRule.BUCKET, false) == CombustionEngineRule.BUCKET) {
+				combustion.fillCoolant(CombustionEngineRule.BUCKET, true);
+				consumeOne();
+			}
+			return;
+		}
+		EngineFuel fuel = stack.is(Items.LAVA_BUCKET) ? EngineFuel.LAVA
+				: stack.is(BuildCraftFluids.OIL_BUCKET) ? EngineFuel.OIL
+				: stack.is(BuildCraftFluids.FUEL_BUCKET) ? EngineFuel.FUEL
+				: null;
+		if (fuel != null && combustion.fillFuel(fuel, CombustionEngineRule.BUCKET, false) == CombustionEngineRule.BUCKET) {
+			combustion.fillFuel(fuel, CombustionEngineRule.BUCKET, true);
+			consumeOne();
+		}
+	}
+
+	/**
+	 * The fluid storage of the face {@code side} (null = no particular face): the combustion
+	 * engine's tanks on every face but the one it points to; nothing for the other kinds.
+	 */
+	public @Nullable Storage<FluidVariant> fluidStorage(@Nullable Direction side) {
+		if (tanks == null || side == getBlockState().getValue(EngineBlock.FACING)) {
+			return null;
+		}
+		return tanks;
+	}
+
+	/** What the combustion engine's tanks held, for a transaction to roll back to. */
+	private record TankSnapshot(@Nullable EngineFuel fuel, int fuelQty, int coolantQty) {
+	}
+
+	/**
+	 * The combustion engine's two tanks seen from outside: insert only. Water goes to the coolant
+	 * tank; lava, oil and fuel to the fuel tank under the rule's one-kind rule. Inserts are counted
+	 * in whole units, rounded down.
+	 */
+	private final class Tanks extends SnapshotParticipant<TankSnapshot> implements InsertionOnlyStorage<FluidVariant> {
+		private final CombustionEngineRule combustion;
+
+		Tanks(CombustionEngineRule combustion) {
+			this.combustion = combustion;
+		}
+
+		@Override
+		public long insert(FluidVariant resource, long maxAmount, TransactionContext transaction) {
+			StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+			int units = (int) Math.min(maxAmount / DROPLETS_PER_UNIT, CombustionEngineRule.TANK);
+			Fluid fluid = resource.getFluid();
+			if (units <= 0) {
+				return 0;
+			}
+			if (fluid == Fluids.WATER) {
+				int accepted = combustion.fillCoolant(units, false);
+				if (accepted > 0) {
+					updateSnapshots(transaction);
+					combustion.fillCoolant(accepted, true);
+				}
+				return accepted * DROPLETS_PER_UNIT;
+			}
+			EngineFuel fuel = fluid == Fluids.LAVA ? EngineFuel.LAVA
+					: fluid == BuildCraftFluids.OIL ? EngineFuel.OIL
+					: fluid == BuildCraftFluids.FUEL ? EngineFuel.FUEL
+					: null;
+			if (fuel == null) {
+				return 0;
+			}
+			int accepted = combustion.fillFuel(fuel, units, false);
+			if (accepted > 0) {
+				updateSnapshots(transaction);
+				combustion.fillFuel(fuel, accepted, true);
+			}
+			return accepted * DROPLETS_PER_UNIT;
+		}
+
+		@Override
+		protected TankSnapshot createSnapshot() {
+			return new TankSnapshot(combustion.fuel(), combustion.fuelQty(), combustion.coolantQty());
+		}
+
+		@Override
+		protected void readSnapshot(TankSnapshot snapshot) {
+			combustion.setFuel(snapshot.fuel());
+			combustion.setFuelQty(snapshot.fuelQty());
+			combustion.setCoolantQty(snapshot.coolantQty());
+		}
+
+		@Override
+		protected void onFinalCommit() {
+			setChanged();
+		}
 	}
 
 	/** The facing is a block state property: every change reaches the rule. */
@@ -224,12 +354,28 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 		if (rule instanceof SteamEngineRule steam) {
 			steam.setBurnTime(input.getIntOr(BURN_TIME_TAG, 0));
 			steam.setTotalBurnTime(input.getIntOr(TOTAL_BURN_TIME_TAG, 0));
+		} else if (rule instanceof CombustionEngineRule combustion) {
+			combustion.setFuel(input.getString(FUEL_TAG).map(EngineBlockEntity::fuelNamed).orElse(null));
+			combustion.setFuelQty(input.getIntOr(FUEL_QTY_TAG, 0));
+			combustion.setCoolantQty(input.getIntOr(COOLANT_QTY_TAG, 0));
+			combustion.setHeat(input.getIntOr(HEAT_TAG, 0));
+			combustion.setPenaltyCooling(input.getIntOr(PENALTY_TAG, 0));
+			combustion.setBurnTime(input.getIntOr(BURN_TIME_TAG, 0));
 		}
 		// only in the update tag
 		rule.setStrokePart(input.getIntOr(STROKE_TAG, EngineRule.IDLE));
 		syncedStage = input.getString(STAGE_TAG).map(EngineBlockEntity::stageNamed).orElse(EnergyStage.BLUE);
 		syncedSpeed = input.getFloatOr(SPEED_TAG, 0.0F);
 		syncedBurning = input.getBooleanOr(BURNING_TAG, false);
+	}
+
+	private static @Nullable EngineFuel fuelNamed(String name) {
+		for (EngineFuel fuel : EngineFuel.values()) {
+			if (fuel.name().equals(name)) {
+				return fuel;
+			}
+		}
+		return null;
 	}
 
 	private static EnergyStage stageNamed(String name) {
@@ -251,6 +397,15 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 		if (rule instanceof SteamEngineRule steam) {
 			output.putInt(BURN_TIME_TAG, steam.burnTime());
 			output.putInt(TOTAL_BURN_TIME_TAG, steam.totalBurnTime());
+		} else if (rule instanceof CombustionEngineRule combustion) {
+			if (combustion.fuel() != null) {
+				output.putString(FUEL_TAG, combustion.fuel().name());
+			}
+			output.putInt(FUEL_QTY_TAG, combustion.fuelQty());
+			output.putInt(COOLANT_QTY_TAG, combustion.coolantQty());
+			output.putInt(HEAT_TAG, combustion.heat());
+			output.putInt(PENALTY_TAG, combustion.penaltyCooling());
+			output.putInt(BURN_TIME_TAG, combustion.burnTime());
 		}
 	}
 

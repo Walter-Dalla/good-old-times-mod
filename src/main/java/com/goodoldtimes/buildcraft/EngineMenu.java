@@ -1,5 +1,6 @@
 package com.goodoldtimes.buildcraft;
 
+import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
 import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
 
 import net.minecraft.world.Container;
@@ -15,11 +16,15 @@ import net.minecraft.world.item.ItemStack;
 /**
  * The screen slots of an engine with a screen, laid out by its {@link EngineKind} (one menu type
  * per kind): the engine's slot (index 0), then the 27 slots of the player inventory and the 9 of
- * the hotbar. The data slots carry, for the steam engine, the burn time left and the item's total.
+ * the hotbar. The data slots carry, for the steam engine, the burn time left and the item's total;
+ * for the combustion engine, the fuel units, the fuel kind and the coolant units (each at most
+ * 10000, within the 16-bit channel).
  */
 public class EngineMenu extends AbstractContainerMenu {
 	/** Steam engine: the fuel slot in the middle. */
 	private static final int STEAM_SLOT_X = 80;
+	/** Combustion engine: the bucket slot left of the two tanks. */
+	private static final int COMBUSTION_SLOT_X = 52;
 	private static final int SLOT_Y = 41;
 	private static final int INVENTORY_X = 8;
 	private static final int INVENTORY_Y = 84;
@@ -27,6 +32,12 @@ public class EngineMenu extends AbstractContainerMenu {
 	public static final int DATA_BURN_TIME = 0;
 	/** Steam engine: burn time of the item burning. */
 	public static final int DATA_TOTAL_BURN_TIME = 1;
+	/** Combustion engine: fuel units in the tank. */
+	public static final int DATA_FUEL_QTY = 0;
+	/** Combustion engine: the fuel kind, its {@code EngineFuel} ordinal + 1, 0 for none. */
+	public static final int DATA_FUEL_KIND = 1;
+	/** Combustion engine: coolant units in the tank. */
+	public static final int DATA_COOLANT_QTY = 2;
 	private static final int ENGINE_SLOTS = 1;
 
 	private final EngineKind kind;
@@ -48,12 +59,12 @@ public class EngineMenu extends AbstractContainerMenu {
 
 	/** The x of the engine's slot. */
 	public static int slotX(EngineKind kind) {
-		return STEAM_SLOT_X;
+		return kind == EngineKind.COMBUSTION ? COMBUSTION_SLOT_X : STEAM_SLOT_X;
 	}
 
 	/** How many data slots the kind's screen reads. */
 	public static int dataCount(EngineKind kind) {
-		return 2;
+		return kind == EngineKind.COMBUSTION ? 3 : 2;
 	}
 
 	/** Server side: the menu over a placed engine. */
@@ -66,6 +77,14 @@ public class EngineMenu extends AbstractContainerMenu {
 					return switch (index) {
 						case DATA_BURN_TIME -> steam.burnTime();
 						case DATA_TOTAL_BURN_TIME -> steam.totalBurnTime();
+						default -> 0;
+					};
+				}
+				if (engine.rule() instanceof CombustionEngineRule combustion) {
+					return switch (index) {
+						case DATA_FUEL_QTY -> combustion.fuelQty();
+						case DATA_FUEL_KIND -> combustion.fuel() == null ? 0 : combustion.fuel().ordinal() + 1;
+						case DATA_COOLANT_QTY -> combustion.coolantQty();
 						default -> 0;
 					};
 				}
