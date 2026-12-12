@@ -17,9 +17,10 @@ import net.minecraft.world.phys.HitResult;
 
 /**
  * The empty cell of IndustrialCraft 2: used while looking at a water or lava source within reach,
- * it takes the source and becomes a water or lava cell. The first liquid on the line of sight
- * decides, so a flowing block in front of a source does nothing; so does a block the player may not
- * change, or an inventory with no room for the filled cell. No sound, as in 1.2.5.
+ * it takes the source and becomes a water or lava cell. As in 1.2.5 the line of sight only stops at
+ * liquid sources: it passes through flowing liquid to the source behind it, and flowing liquid alone
+ * is never taken. A block the player may not change, or an inventory with no room for the filled
+ * cell, does nothing. No sound, as in 1.2.5.
  */
 public class CellItem extends Item {
 	public CellItem(Properties properties) {
@@ -28,7 +29,7 @@ public class CellItem extends Item {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		BlockHitResult hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.ANY);
+		BlockHitResult hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
 		if (hit.getType() != HitResult.Type.BLOCK) {
 			return InteractionResult.PASS;
 		}

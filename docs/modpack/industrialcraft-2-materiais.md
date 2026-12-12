@@ -105,7 +105,7 @@ Itens que empilham até 64. Na aba criativa, depois das carcaças, na ordem da t
 
 ### Célula vazia
 
-Usada com o jogador olhando para um bloco de água ou de lava ao alcance da mão, a célula vazia recolhe o líquido quando três condições valem: o bloco é uma **fonte** (água ou lava corrente não serve), o jogador pode mudar aquele bloco, e a célula cheia cabe no inventário (numa pilha com espaço ou num espaço vazio, conferido antes de gastar a célula vazia). Então a fonte some, uma célula vazia é gasta e uma célula de água ou de lava vai para o inventário. O primeiro líquido na linha de visão decide: água corrente na frente de uma fonte faz o uso não dar em nada. Não toca som, como em 1.2.5. No modo criativo a célula vazia não é gasta.
+Usada com o jogador olhando para um bloco de água ou de lava ao alcance da mão, a célula vazia recolhe o líquido quando três condições valem: o bloco é uma **fonte** (água ou lava corrente não serve), o jogador pode mudar aquele bloco, e a célula cheia cabe no inventário (numa pilha com espaço ou num espaço vazio, conferido antes de gastar a célula vazia). Então a fonte some, uma célula vazia é gasta e uma célula de água ou de lava vai para o inventário. A linha de visão só para em fontes: ela atravessa a água ou lava corrente e alcança a fonte que estiver atrás, e um líquido corrente sozinho nunca é recolhido. Não toca som, como em 1.2.5. No modo criativo a célula vazia não é gasta.
 
 ### Lata de estanho cheia
 

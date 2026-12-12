@@ -49,6 +49,28 @@ public class Ic2MaterialGameTests {
 		helper.succeed();
 	}
 
+	/** The line of sight passes through flowing water to the source behind it, which the cell takes. */
+	@GameTest
+	public void emptyCellReachesTheSourceBehindFlowingWater(GameTestHelper helper) {
+		pool(helper);
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			helper.setBlock(LIQUID.above().relative(side), Blocks.STONE);
+		}
+		helper.setBlock(LIQUID, Blocks.WATER);
+		helper.setBlock(LIQUID.above(), Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8));
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		helper.moveTo(player, Vec3.atBottomCenterOf(LIQUID.above(2)));
+		player.setXRot(90.0F);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Materials.EMPTY_CELL, 3));
+		Ic2Materials.EMPTY_CELL.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, helper.getBlockState(LIQUID).isAir(), "the source is still there: " + helper.getBlockState(LIQUID));
+		check(helper, helper.getBlockState(LIQUID.above()).getBlock() == Blocks.WATER,
+				"the flowing water was taken: " + helper.getBlockState(LIQUID.above()));
+		check(helper, count(player, Ic2Materials.EMPTY_CELL) == 2, "empty cells left: " + count(player, Ic2Materials.EMPTY_CELL));
+		check(helper, count(player, Ic2Materials.WATER_CELL) == 1, "water cells: " + count(player, Ic2Materials.WATER_CELL));
+		helper.succeed();
+	}
+
 	/** Eating a filled tin can feeds 2, heals 2 and leaves an empty tin can in the inventory. */
 	@GameTest
 	public void filledTinCanGivesTheCanBack(GameTestHelper helper) {
