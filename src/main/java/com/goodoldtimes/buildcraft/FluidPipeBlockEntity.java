@@ -6,14 +6,19 @@ import java.util.random.RandomGenerator;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.transport.FluidPipeRule;
+import com.goodoldtimes.buildcraft.transport.PipeMaterial;
+import com.goodoldtimes.buildcraft.transport.PipeTarget;
+import com.goodoldtimes.buildcraft.transport.WoodFluidExtraction;
 
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.InsertionOnlyStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
@@ -25,6 +30,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
@@ -37,9 +43,14 @@ import net.minecraft.world.level.storage.ValueOutput;
  * sections and to the fluid storages beside the pipe. The rule counts thousandths of a bucket; at
  * the Fabric edge a unit is {@link #DROPLETS_PER_UNIT} droplets, rounded down.
  * <p>
+ * The wooden pipe pulls, with MJ from an engine, from the storage its {@link GenericPipeBlock#TARGET}
+ * points at; the iron pipe lets liquid out only through its {@code TARGET}, turned by the wrench and
+ * by each change of its redstone signal.
+ * <p>
  * Saves one compound per section, {@code down} … {@code east} and {@code centre}, each with
  * {@code amount}, {@code ready}, {@code arriving}, {@code leaving}, {@code fluid} (absent while the
- * section never held any) and {@code emptyTicks}, the faces also {@code input}. The client gets each section's {@code amount} and
+ * section never held any) and {@code emptyTicks}, the faces also {@code input}; the wooden pipe also
+ * {@code credit} and its store under {@code mj}. The client gets each section's {@code amount} and
  * {@code fluid}, at most every {@link #SYNC_PERIOD} ticks and only when they changed.
  */
 public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
@@ -56,12 +67,18 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 	private static final String FLUID_TAG = "fluid";
 	private static final String EMPTY_TAG = "emptyTicks";
 	private static final String INPUT_TAG = "input";
+	private static final String CREDIT_TAG = "credit";
+	private static final String MJ_TAG = "mj";
 	private static final MjSide[] SIDES = MjSide.values();
 
 	private final FluidPipeRule<FluidVariant> rule;
+	private final @Nullable WoodFluidExtraction<FluidVariant> extraction;
 	private final Inlets inlets = new Inlets();
 	private final Inlet[] faceInlets = new Inlet[SIDES.length];
 	private final Contents contents = new Contents();
+	private boolean started;
+	/** The iron pipe's last redstone signal; null until read from the world, so loading never turns it. */
+	private @Nullable Boolean lastSignal;
 	private long lastSync = Long.MIN_VALUE;
 	private int syncedDigest;
 
@@ -70,6 +87,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 		// The world's random source, asked when the rule draws its face order.
 		RandomGenerator random = () -> level != null ? level.getRandom().nextLong() : 0L;
 		this.rule = new FluidPipeRule<>(kind(), random);
+		this.extraction = kind().material() == PipeMaterial.WOOD ? new WoodFluidExtraction<>(rule) : null;
 		for (MjSide side : SIDES) {
 			faceInlets[side.ordinal()] = new Inlet(side);
 		}
@@ -91,13 +109,29 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 		return faceInlets[side.ordinal()];
 	}
 
+	/** The wooden pipe takes MJ into its pulling store; the others take none. */
+	@Override
+	public @Nullable MjReceiver mjReceiver() {
+		return extraction != null ? extraction.buffer() : null;
+	}
+
 	@Override
 	public void serverTick() {
 		if (!(level instanceof ServerLevel)) {
 			return;
 		}
+		if (!started) {
+			started = true;
+			start();
+		}
 		long time = level.getGameTime();
-		rule.tick(time, new WorldOutlet(time));
+		WorldOutlet outlet = new WorldOutlet(time);
+		if (extraction != null) {
+			Direction sourceFace = target();
+			extraction.tick(time, sourceFace != null ? side(sourceFace) : null, sourceFace != null ? source(sourceFace) : null, outlet);
+		} else {
+			rule.tick(time, outlet);
+		}
 		int digest = digest();
 		if (rule.totalUnits() != 0 || digest != syncedDigest) {
 			setChanged();
@@ -109,7 +143,19 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 	}
 
-	/** A face that lost its connection loses what its section held. */
+	/** First server tick: the wooden pipe checks its source; the iron pipe, just placed, picks its exit and reads its signal. */
+	private void start() {
+		if (kind().material() == PipeMaterial.WOOD) {
+			setTarget(PipeTarget.woodKeep(pipeTarget(), this::validSource));
+		} else if (kind().material() == PipeMaterial.IRON) {
+			if (target() == null) {
+				setTarget(PipeTarget.ironPlaced(this::validExit));
+			}
+			lastSignal = level.hasNeighborSignal(worldPosition);
+		}
+	}
+
+	/** A face that lost its connection loses what its section held; wood re-checks its source, iron turns on a signal change. */
 	@Override
 	public void neighbourChanged() {
 		if (!(level instanceof ServerLevel)) {
@@ -120,6 +166,67 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 				rule.reset(side(direction));
 			}
 		}
+		if (kind().material() == PipeMaterial.WOOD) {
+			setTarget(PipeTarget.woodKeep(pipeTarget(), this::validSource));
+		} else if (kind().material() == PipeMaterial.IRON) {
+			boolean signal = level.hasNeighborSignal(worldPosition);
+			if (lastSignal != null && signal != lastSignal) {
+				setTarget(PipeTarget.ironNext(pipeTarget(), this::validExit));
+			}
+			lastSignal = signal;
+		}
+	}
+
+	/** The wrench turns the wooden pipe's source and the iron pipe's exit. */
+	@Override
+	public boolean wrenched() {
+		if (kind().material() == PipeMaterial.WOOD) {
+			setTarget(PipeTarget.woodNext(pipeTarget(), this::validSource));
+			return true;
+		}
+		if (kind().material() == PipeMaterial.IRON) {
+			setTarget(PipeTarget.ironNext(pipeTarget(), this::validExit));
+			return true;
+		}
+		return false;
+	}
+
+	/** The face {@code TARGET} points at, or null (also for the kinds without it). */
+	private @Nullable Direction target() {
+		BlockState state = getBlockState();
+		return state.hasProperty(GenericPipeBlock.TARGET) ? state.getValue(GenericPipeBlock.TARGET).direction() : null;
+	}
+
+	private PipeTarget pipeTarget() {
+		Direction target = target();
+		return target == null ? PipeTarget.NONE : PipeTarget.of(side(target));
+	}
+
+	private void setTarget(PipeTarget target) {
+		BlockState state = getBlockState();
+		if (level == null || !state.hasProperty(GenericPipeBlock.TARGET)) {
+			return;
+		}
+		GenericPipeBlock.Target value = target.side() == null ? GenericPipeBlock.Target.NONE : GenericPipeBlock.Target.of(direction(target.side()));
+		if (state.getValue(GenericPipeBlock.TARGET) != value) {
+			level.setBlock(worldPosition, state.setValue(GenericPipeBlock.TARGET, value), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	/** A wooden pipe's source: a block that is not a pipe and has a fluid storage on the face that looks at the pipe. */
+	private boolean validSource(MjSide side) {
+		Direction direction = direction(side);
+		BlockPos neighbour = worldPosition.relative(direction);
+		return !(level.getBlockState(neighbour).getBlock() instanceof GenericPipeBlock)
+				&& FluidStorage.SIDED.find(level, neighbour, direction.getOpposite()) != null;
+	}
+
+	/** An iron pipe's exit: something that takes liquid is joined there, and it is not a wooden pipe. */
+	private boolean validExit(MjSide side) {
+		Direction direction = direction(side);
+		return takesLiquid(direction)
+				&& !(level.getBlockState(worldPosition.relative(direction)).getBlock() instanceof GenericPipeBlock pipe
+						&& pipe.kind().material() == PipeMaterial.WOOD);
 	}
 
 	/** A working connection to a fluid pipe or to a block with a fluid storage. */
@@ -129,6 +236,32 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 		BlockPos neighbour = worldPosition.relative(direction);
 		return !(level.getBlockState(neighbour).getBlock() instanceof GenericPipeBlock) || level.getBlockEntity(neighbour) instanceof FluidPipeBlockEntity;
+	}
+
+	/** The wooden pipe's container on {@code direction}: what the fluid lookup gives there, drained in whole units. */
+	private WoodFluidExtraction.@Nullable Source<FluidVariant> source(Direction direction) {
+		if (!validSource(side(direction))) {
+			return null;
+		}
+		Storage<FluidVariant> storage = FluidStorage.SIDED.find(level, worldPosition.relative(direction), direction.getOpposite());
+		return new WoodFluidExtraction.Source<>() {
+			@Override
+			public @Nullable FluidVariant fluid() {
+				try (Transaction transaction = Transaction.openOuter()) {
+					FluidVariant found = StorageUtil.findExtractableResource(storage, transaction);
+					return found == null || found.isBlank() ? null : found;
+				}
+			}
+
+			@Override
+			public int drain(int units, boolean doDrain) {
+				FluidVariant fluid = fluid();
+				if (fluid == null) {
+					return 0;
+				}
+				return moveWhole(units, doDrain, (droplets, transaction) -> storage.extract(fluid, droplets, transaction));
+			}
+		};
 	}
 
 	/** Moves of droplets the storages answer, inside a transaction. */
@@ -181,7 +314,11 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 
 		@Override
 		public boolean open(MjSide face) {
-			return takesLiquid(direction(face));
+			Direction direction = direction(face);
+			if (kind().material() == PipeMaterial.IRON && target() != direction) {
+				return false;
+			}
+			return takesLiquid(direction);
 		}
 
 		@Override
@@ -309,6 +446,11 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 		public boolean isInput(Direction face) {
 			return rule.isInput(side(face));
 		}
+
+		/** The wooden pipe's pulling credit, in units; 0 for the other kinds. */
+		public int credit() {
+			return extraction != null ? extraction.credit() : 0;
+		}
 	}
 
 	/** A digest of what the client is sent: each section's amount and liquid. */
@@ -337,6 +479,10 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 			rule.setInput(side, section.getBooleanOr(INPUT_TAG, false));
 		}
 		rule.loadCentre(readSection(input.childOrEmpty(CENTRE_TAG)));
+		if (extraction != null) {
+			extraction.setCredit(input.getIntOr(CREDIT_TAG, 0));
+			extraction.buffer().setStored(input.getFloatOr(MJ_TAG, 0.0F));
+		}
 	}
 
 	private static FluidPipeRule.SectionState<FluidVariant> readSection(ValueInput section) {
@@ -355,6 +501,11 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 			section.putBoolean(INPUT_TAG, rule.isInput(side));
 		}
 		writeSection(output.child(CENTRE_TAG), rule.centreSection());
+		if (extraction != null) {
+			output.putInt(CREDIT_TAG, extraction.credit());
+			// The wooden pipe's store is the extraction's: it takes the place of the base store under the same key.
+			output.putFloat(MJ_TAG, extraction.buffer().stored());
+		}
 	}
 
 	private static void writeSection(ValueOutput section, FluidPipeRule.SectionState<FluidVariant> state) {

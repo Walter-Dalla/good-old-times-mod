@@ -58,7 +58,7 @@ A face deixa de ser entrada quando fica **mais de 20 tiques seguidos vazia** (21
 
 Uma face é **saída** quando quem chama a declara aberta (há ali um cano de líquido ligado ou um recipiente, e o cano deixa o líquido sair por ela) e ela não é entrada. Quem chama entrega o líquido ao vizinho por uma interface que responde quanto o vizinho aceitou.
 
-O **cano de ferro de líquidos** tem uma saída só: a face para onde aponta, escolhida como no cano de ferro de itens. A regra só recebe as faces abertas; a escolha da face é da execução dos canos de itens.
+O **cano de ferro de líquidos** tem uma saída só: a face para onde aponta, escolhida como no cano de ferro de itens. A regra só recebe as faces abertas; a escolha da face está em "Madeira e ferro no mundo".
 
 A cada tique o centro manda adiante até a vazão e reparte entre as saídas **em partes iguais**, arredondadas para cima, numa **ordem sorteada a cada tique** (vinte trocas de duas faces ao acaso). Se nem tudo coube, o que sobrou é repartido de novo, uma vez, entre as saídas que não ficaram marcadas como cheias. Uma face de saída manda ao vizinho o que lhe chegou, depois da espera.
 
@@ -127,6 +127,25 @@ O bloco de cada cano de líquido carrega um `FluidPipeRule` e o roda uma vez por
 - **No cliente.** O cliente recebe de cada seção o líquido e a quantidade, no máximo uma vez a cada 20 tiques e só quando algo mudou.
 
 Código: `FluidPipeBlockEntity` (`fluidStorage` para a busca de fluidos; `contents()` para ler o que o cano tem, a leitura que o desenho usa). Na regra, `room` responde quanto caberia sem marcar a face, `reset` esvazia uma seção, e `section`, `loadSection` e `setInput` salvam e carregam o estado.
+
+### Madeira e ferro no mundo
+
+A face para onde o cano de madeira e o de ferro apontam fica no estado do bloco (`target`, de nenhuma às seis faces).
+
+**Madeira.**
+
+- Recebe MJ: a busca de MJ acha nele o reservatório da puxada (seção "Líquidos: madeira"), então um motor ao lado se vira para ele.
+- A face de origem é válida quando o vizinho **não é cano** e recebe ou entrega líquido pela face que olha para o cano (a busca de fluidos acha um recipiente ali).
+- Escolha da origem: no primeiro tique do cano (colocado ou carregado) e a cada mudança de vizinho, ele mantém a face se ela continua válida; senão passa à próxima válida depois dela, na ordem baixo, cima, norte, sul, oeste, leste, e volta ao começo (sem face, a contagem começa em cima); sem nenhuma válida, aponta para nenhuma. Um clique com a chave passa sempre à próxima válida.
+- A cada tique roda a puxada: o recipiente da origem é esvaziado em unidades inteiras, numa transação.
+- Salvo: o crédito (`credit`) e o reservatório (`mj`).
+
+**Ferro.**
+
+- A única saída é a face para onde aponta. Uma face serve de saída quando tem ligação com algo que recebe líquido e não é um cano de madeira.
+- Colocado, aponta para a primeira face válida a partir do norte (norte, sul, oeste, leste, baixo, cima); sem nenhuma, para cima.
+- Vira para a próxima face válida (a atual por último; sem nenhuma, fica onde está) a cada clique com a chave e **a cada mudança do sinal de redstone, ao ligar e ao desligar**.
+- O último sinal visto não é salvo: o cano carregado lê o sinal do mundo no seu primeiro tique, então carregar o mundo nunca o vira (como no original, que lê o sinal ao iniciar).
 
 ## Energia
 

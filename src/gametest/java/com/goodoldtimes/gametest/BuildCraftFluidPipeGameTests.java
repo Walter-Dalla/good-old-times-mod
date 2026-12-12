@@ -7,9 +7,11 @@ import java.util.Map;
 
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.EngineBlock;
 import com.goodoldtimes.buildcraft.EngineBlockEntity;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.FluidPipeBlockEntity;
+import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.PipeTransport;
@@ -161,6 +163,89 @@ public class BuildCraftFluidPipeGameTests {
 			}
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A test tank holding four buckets of water, a wooden waterproof pipe with a powered redstone engine
+	 * on it, two stone waterproof pipes and a combustion engine: the wooden pipe points at the tank,
+	 * the redstone engine faces the wooden pipe, the combustion engine's coolant rises, and tank, pipes
+	 * and combustion engine hold together the four buckets on every tick.
+	 */
+	@GameTest(maxTicks = 400)
+	public void enginePullsLiquidThroughTheWoodenPipe(GameTestHelper helper) {
+		int start = 4 * CombustionEngineRule.BUCKET;
+		BlockPos tankPos = new BlockPos(0, 2, 3);
+		TestTank tank = tank(helper, tankPos, start);
+		try (Transaction transaction = Transaction.openOuter()) {
+			tank.insert(WATER, start * UNIT, transaction);
+			transaction.commit();
+		}
+		BlockPos wood = tankPos.east();
+		BlockPos[] pipes = {wood, wood.east(), wood.east(2)};
+		helper.setBlock(wood, BuildCraftTransport.block(PipeKind.WOODEN_WATERPROOF_PIPE));
+		helper.setBlock(pipes[1], BuildCraftTransport.block(PipeKind.STONE_WATERPROOF_PIPE));
+		helper.setBlock(pipes[2], BuildCraftTransport.block(PipeKind.STONE_WATERPROOF_PIPE));
+		BlockPos combustionPos = wood.east(3);
+		helper.setBlock(combustionPos, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		BlockPos redstonePos = wood.north();
+		helper.setBlock(redstonePos, BuildCraftEnergy.block(EngineKind.REDSTONE));
+		helper.setBlock(redstonePos.north(), Blocks.REDSTONE_BLOCK);
+		CombustionEngineRule combustion = (CombustionEngineRule) helper.getBlockEntity(combustionPos, EngineBlockEntity.class).rule();
+		helper.onEachTick(() -> {
+			int held = tank.units() + combustion.coolantQty();
+			for (BlockPos pipe : pipes) {
+				held += pipeAt(helper, pipe).contents().totalUnits();
+			}
+			check(helper, held == start, "tank, pipes and engine hold " + held + ", not " + start);
+		});
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(wood).getValue(GenericPipeBlock.TARGET) == GenericPipeBlock.Target.WEST,
+					"the wooden pipe points at " + helper.getBlockState(wood).getValue(GenericPipeBlock.TARGET));
+			check(helper, helper.getBlockState(redstonePos).getValue(EngineBlock.FACING) == Direction.SOUTH,
+					"the redstone engine faces " + helper.getBlockState(redstonePos).getValue(EngineBlock.FACING));
+			check(helper, combustion.coolantQty() > 0, "the combustion engine got no water");
+		});
+	}
+
+	/**
+	 * An iron waterproof pipe fed through its west face (a tank that refuses), with a tank to the north
+	 * and one to the east: just placed it points north, and only the north tank gets water. A redstone
+	 * block put beside it turns it (to the west, the next face that takes liquid), and taking the
+	 * block away turns it again (to the east).
+	 */
+	@GameTest(maxTicks = 120)
+	public void ironWaterproofPipeFeedsOnlyItsExit(GameTestHelper helper) {
+		BlockPos pipe = new BlockPos(3, 2, 3);
+		tank(helper, pipe.west(), 0);
+		TestTank north = tank(helper, pipe.north(), 1000);
+		TestTank east = tank(helper, pipe.east(), 1000);
+		helper.setBlock(pipe, BuildCraftTransport.block(PipeKind.IRON_WATERPROOF_PIPE));
+		helper.runAfterDelay(1, () -> {
+			Storage<FluidVariant> west = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pipe), Direction.WEST);
+			check(helper, west != null, "no fluid storage on the face on the feeding tank");
+			try (Transaction transaction = Transaction.openOuter()) {
+				west.insert(WATER, 200 * UNIT, transaction);
+				transaction.commit();
+			}
+		});
+		helper.runAfterDelay(80, () -> {
+			check(helper, target(helper, pipe) == GenericPipeBlock.Target.NORTH, "the iron pipe points at " + target(helper, pipe));
+			check(helper, north.units() == 200, "the north tank holds " + north.units());
+			check(helper, east.units() == 0, "the east tank holds " + east.units());
+			helper.setBlock(pipe.below(), Blocks.REDSTONE_BLOCK);
+		});
+		helper.runAfterDelay(82, () -> {
+			check(helper, target(helper, pipe) == GenericPipeBlock.Target.WEST, "powered, the iron pipe points at " + target(helper, pipe));
+			helper.setBlock(pipe.below(), Blocks.AIR);
+		});
+		helper.runAfterDelay(84, () -> {
+			check(helper, target(helper, pipe) == GenericPipeBlock.Target.EAST, "unpowered, the iron pipe points at " + target(helper, pipe));
+			helper.succeed();
+		});
+	}
+
+	private static GenericPipeBlock.Target target(GameTestHelper helper, BlockPos pipe) {
+		return helper.getBlockState(pipe).getValue(GenericPipeBlock.TARGET);
 	}
 
 	/** The test tank at {@code pos}: a hay block whose fluid lookup gives a tank of {@code capacity} units. */
