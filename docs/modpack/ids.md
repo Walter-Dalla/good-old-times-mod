@@ -280,7 +280,7 @@ Componente de dados da área: `good-old-times:charge` (a carga de um item elétr
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
 
-Payload da área: `good-old-times:keys` (as teclas do IC2, do cliente para o servidor, um byte; `Ic2Keys.KeysPayload`, pacote `ic2`, execução ic2-electric-items). Entidade da área: `good-old-times:mining_laser` (o raio do laser, não salvo com o mundo; `Ic2Laser.BEAM`, pacote `ic2`, execução ic2-electric-items).
+Componente de dados da área: `good-old-times:laser_mode` (o modo do laser, um inteiro de 0 a 6; `Ic2Laser.LASER_MODE`, pacote `ic2`, execução ic2-electric-items). Payload da área: `good-old-times:keys` (as teclas do IC2, do cliente para o servidor, um byte; `Ic2Keys.KeysPayload`, pacote `ic2`, execução ic2-electric-items). Entidade da área: `good-old-times:mining_laser` (o raio do laser, não salvo com o mundo; `Ic2Laser.BEAM`, pacote `ic2`, execução ic2-electric-items).
 
 ### BuildCraft
 

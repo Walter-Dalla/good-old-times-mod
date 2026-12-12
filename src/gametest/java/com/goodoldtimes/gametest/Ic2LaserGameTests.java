@@ -1,8 +1,10 @@
 package com.goodoldtimes.gametest;
 
+import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2Keys;
 import com.goodoldtimes.ic2.Ic2Laser;
 import com.goodoldtimes.ic2.MiningLaserEntity;
+import com.goodoldtimes.ic2.MiningLaserItem;
 import com.goodoldtimes.ic2.item.LaserRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -10,11 +12,18 @@ import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the IndustrialCraft 2 item keys and the mining laser. */
@@ -124,6 +133,94 @@ public class Ic2LaserGameTests {
 			helper.assertBlockPresent(Blocks.AIR, row(3));
 			helper.assertEntityNotPresent(Ic2Laser.BEAM);
 		}).thenSucceed();
+	}
+
+	/** A player standing at (1, 1, 1) of the structure, eyes 2.62 up, holding a full laser in {@code mode}. */
+	private static Player laserHolder(GameTestHelper helper, LaserRule.Mode mode) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		helper.moveTo(player, new Vec3(1.5, 1.0, 1.5));
+		ItemStack laser = Ic2Electric.charged(Ic2Laser.MINING_LASER);
+		laser.set(Ic2Laser.LASER_MODE, mode.ordinal());
+		player.setItemInHand(InteractionHand.MAIN_HAND, laser);
+		return player;
+	}
+
+	private static int spent(Player player) {
+		return LaserRule.CAPACITY - Ic2Electric.charge(player.getMainHandItem());
+	}
+
+	/** A right-click on the block at {@code pos} (relative), on its north face. */
+	private static UseOnContext clickOn(GameTestHelper helper, Player player, BlockPos pos) {
+		BlockPos absolute = helper.absolutePos(pos);
+		return new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(absolute), Direction.NORTH, absolute, false));
+	}
+
+	/**
+	 * Each mode fired once spends the cost of {@link LaserRule.Mode#cost()}: 1250, 100, 5000, 3000,
+	 * 2500, 10000 and 5000. Horizontal spends only from a click on a block at eye height; in the
+	 * air, or at a block too far below the eyes, it spends nothing.
+	 */
+	@GameTest
+	public void eachModeSpendsItsCost(GameTestHelper helper) {
+		int[] expected = {1250, 100, 5000, 3000, 2500, 10000, 5000};
+		for (LaserRule.Mode mode : LaserRule.Mode.values()) {
+			check(helper, mode.cost() == expected[mode.ordinal()], mode + " costs " + mode.cost());
+			Player player = laserHolder(helper, mode);
+			if (mode == LaserRule.Mode.HORIZONTAL) {
+				Ic2Laser.MINING_LASER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+				check(helper, spent(player) == 0, "horizontal in the air spent " + spent(player));
+				helper.setBlock(new BlockPos(1, 5, 3), Blocks.STONE);
+				Ic2Laser.MINING_LASER.useOn(clickOn(helper, player, new BlockPos(1, 5, 3)));
+				check(helper, spent(player) == 0, "horizontal at a block too high spent " + spent(player));
+				helper.setBlock(new BlockPos(1, 2, 3), Blocks.STONE);
+				Ic2Laser.MINING_LASER.useOn(clickOn(helper, player, new BlockPos(1, 2, 3)));
+			} else {
+				Ic2Laser.MINING_LASER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+			}
+			check(helper, spent(player) == mode.cost(), mode + " spent " + spent(player) + ", not " + mode.cost());
+			helper.killAllEntitiesOfClass(MiningLaserEntity.class);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * With the mode switch key down, seven right-clicks walk the seven modes and come back to the
+	 * first, firing nothing and spending nothing.
+	 */
+	@GameTest
+	public void modeSwitchKeyCyclesTheSevenModes(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			ItemStack laser = Ic2Electric.charged(Ic2Laser.MINING_LASER);
+			player.setItemInHand(InteractionHand.MAIN_HAND, laser);
+			Ic2Keys.receive(Ic2Keys.KeysPayload.of(Ic2Keys.Key.MODE_SWITCH), context(helper, player));
+			LaserRule.Mode[] modes = LaserRule.Mode.values();
+			check(helper, MiningLaserItem.mode(laser) == LaserRule.Mode.MINING, "a new laser is in " + MiningLaserItem.mode(laser));
+			for (int click = 1; click <= modes.length; click++) {
+				Ic2Laser.MINING_LASER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+				LaserRule.Mode expected = modes[click % modes.length];
+				check(helper, MiningLaserItem.mode(player.getMainHandItem()) == expected,
+						"click " + click + ": " + MiningLaserItem.mode(player.getMainHandItem()) + ", not " + expected);
+			}
+			check(helper, Ic2Electric.charge(player.getMainHandItem()) == LaserRule.CAPACITY, "switching spent charge");
+			check(helper, helper.getEntities(Ic2Laser.BEAM).isEmpty(), "switching fired a beam");
+		} finally {
+			Ic2Keys.onDisconnect(player.connection, helper.getLevel().getServer());
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** One scatter shot spends 10000 and fires 25 beams. */
+	@GameTest
+	public void scatterFiresTwentyFiveBeams(GameTestHelper helper) {
+		Player player = laserHolder(helper, LaserRule.Mode.SCATTER);
+		Ic2Laser.MINING_LASER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		int beams = helper.getEntities(Ic2Laser.BEAM).size();
+		helper.killAllEntitiesOfClass(MiningLaserEntity.class);
+		check(helper, beams == 25, "scatter fired " + beams + " beams");
+		check(helper, spent(player) == 10000, "scatter spent " + spent(player));
+		helper.succeed();
 	}
 
 	/** What the receiver gets from a connection, without one. */
