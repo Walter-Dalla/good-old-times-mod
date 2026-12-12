@@ -676,6 +676,35 @@ public class Ic2MachineGameTests {
 		});
 	}
 
+	/**
+	 * QA-special-02: two mushroom stews made to stack (max stack size component): the first canned
+	 * drops its bowl on top of the machine, the last leaves its bowl in the food slot. The progress
+	 * is preset to a whole operation, so each finishes on the next tick.
+	 */
+	@GameTest
+	public void canningMachineKeepsTheBowlOfAStackOfStew(GameTestHelper helper) {
+		ItemStack stews = new ItemStack(Items.MUSHROOM_STEW);
+		stews.set(DataComponents.MAX_STACK_SIZE, 16);
+		stews.setCount(2);
+		int value = CanningMachineBlockEntity.foodValue(stews);
+		CanningMachineBlockEntity canner = canningMachine(helper, A, stews, value * 2);
+		canner.rule().setProgress(CannerRule.ticks(value));
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					ItemStack food = canner.getItem(CanningMachineBlockEntity.FOOD_SLOT);
+					check(helper, food.is(Items.MUSHROOM_STEW) && food.getCount() == 1, "food slot " + food);
+					helper.assertItemEntityPresent(Items.BOWL, A, 3.0);
+					canner.rule().setProgress(CannerRule.ticks(value));
+				})
+				.thenExecuteAfter(3, () -> {
+					ItemStack food = canner.getItem(CanningMachineBlockEntity.FOOD_SLOT);
+					check(helper, food.is(Items.BOWL) && food.getCount() == 1, "food slot " + food);
+					check(helper, canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).getCount() == value * 2,
+							"output " + canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT));
+				})
+				.thenSucceed();
+	}
+
 	/** A canning machine facing north, full of energy, with {@code food} and {@code cans} tin cans. */
 	private static CanningMachineBlockEntity canningMachine(GameTestHelper helper, BlockPos pos, ItemStack food, int cans) {
 		helper.setBlock(pos, Ic2Machines.CANNING_MACHINE.defaultBlockState());

@@ -174,7 +174,8 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 	/**
 	 * One food and {@code value} tin cans become {@code value} filled tin cans. A food with a
 	 * crafting remainder leaves it as {@link MachineBlock#consume} says; a food that leaves a
-	 * container when eaten (the stews, the bowl) leaves it in the slot when it was the last one.
+	 * container when eaten (the stews, the bowl) leaves it the same way: in the slot when it was the
+	 * last one, otherwise on top of the machine.
 	 */
 	private void can(ServerLevel level) {
 		ItemStack food = items.get(FOOD_SLOT);
@@ -184,8 +185,8 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		}
 		UseRemainder container = food.getItem().getCraftingRemainder() == null ? food.get(DataComponents.USE_REMAINDER) : null;
 		MachineBlock.consume(level, worldPosition, items, FOOD_SLOT, 1);
-		if (container != null && items.get(FOOD_SLOT).isEmpty()) {
-			items.set(FOOD_SLOT, container.convertInto().create());
+		if (container != null) {
+			MachineBlock.leave(level, worldPosition, items, FOOD_SLOT, container.convertInto().create());
 		}
 		items.get(CAN_SLOT).shrink(value);
 		ItemStack output = items.get(OUTPUT_SLOT);
