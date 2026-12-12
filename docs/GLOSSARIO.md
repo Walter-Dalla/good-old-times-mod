@@ -25,6 +25,9 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | adaptador de energia | `EnergyStorage` | Borda com outros mods (Team Reborn Energy); não é o sistema interno |
 | MJ | `docs/design/energia.md` | Energia do BuildCraft |
 | blutricity | `docs/design/energia.md` | Energia do RedPower 2 |
+| rede de EU | `EuNetwork` | Caminhos por fonte, guardados até a rede mudar |
+| nó de EU | `EuNode` | Fonte, destino ou condutor, exposto pelo `Ic2Energy.EU` |
+| cabo | `CableType` | 13 tipos; "fio" é do RedPower |
 
 ## Minecraft 26.4
 
