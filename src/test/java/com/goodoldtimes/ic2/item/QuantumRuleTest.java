@@ -40,6 +40,8 @@ class QuantumRuleTest {
 		assertTrue(h.feed());
 		assertEquals(10000, h.spent());
 
+		assertEquals(1, QuantumRule.FOOD_POINTS);
+		assertEquals(0.9F, QuantumRule.FOOD_SATURATION_MODIFIER);
 		assertFalse(QuantumRule.helmet(FULL, 300, 18).feed());
 		assertFalse(QuantumRule.helmet(9999, 300, 0).feed());
 	}
@@ -96,6 +98,10 @@ class QuantumRuleTest {
 		Leggings l = QuantumRule.leggings(new State(), FULL, false, true, 0, 0, true, false, true, true);
 		assertEquals(0.10000000149011612, l.push(), EPS);
 		assertEquals(0.10000000149011612, l.rise(), EPS);
+
+		Leggings noJump = QuantumRule.leggings(new State(), FULL, false, true, 0, 0, true, false, false, true);
+		assertEquals(0.10000000149011612, noJump.push(), EPS);
+		assertEquals(0, noJump.rise(), EPS);
 	}
 
 	// ------------------------------------------------ boots

@@ -2,6 +2,7 @@ package com.goodoldtimes.ic2.item;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +40,13 @@ class ArmorRuleTest {
 		assertEquals(1, ArmorRule.limit(40, NANO_EU));
 		// The packs spend no EU per damage and hold nothing.
 		assertEquals(0, ArmorRule.limit(60000, 0));
+		assertEquals(0, ArmorRule.limit(-40, NANO_EU));
+	}
+
+	@Test
+	void absorbedAllNeedsOneLimitPerShare() {
+		assertThrows(IllegalArgumentException.class,
+				() -> ArmorRule.absorbedAll(10, new double[] { 0.15, 0.4 }, new int[] { 1 }));
 	}
 
 	@Test
