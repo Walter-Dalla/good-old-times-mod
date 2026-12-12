@@ -1,0 +1,86 @@
+# BuildCraft: canos
+
+Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-transport-3.1.5/` (o módulo de transporte) e `buildcraft-client-A-core-3.1.5/` (o núcleo, com o reservatório de MJ). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+
+Código das regras: pacote `com.goodoldtimes.buildcraft.transport`, em Java puro (sem classe do jogo), testado sem abrir o jogo. A energia (MJ) e o reservatório estão em `buildcraft-energia.md`.
+
+## O que esta execução recria
+
+Os 17 canos do módulo de transporte do 3.1.5: oito de itens, cinco de líquidos, três de energia (MJ) e um de estrutura. Um cano é um bloco que liga a outros canos e a blocos vizinhos e leva por dentro o que o tipo dele carrega: itens, líquidos ou MJ. O cano de estrutura não leva nada.
+
+Fica de fora desta execução o que pertence aos portões: fios coloridos, portões e os gatilhos e ações deles (seção "Diferenças do 1.2.5").
+
+## Os 17 canos
+
+A ordem da tabela é a da aba criativa. O id é final depois do merge (`ids.md`, regra 3).
+
+| Id | Leva | O que tem de especial |
+|---|---|---|
+| `wooden_transport_pipe` | itens | Puxa itens do inventário vizinho quando recebe MJ de um motor; a energia decide quantos itens saem de uma vez |
+| `cobblestone_transport_pipe` | itens | O mais simples e barato; não liga ao cano de pedra |
+| `stone_transport_pipe` | itens | Simples; não liga ao cano de pedregulho |
+| `iron_transport_pipe` | itens | Manda os itens por uma única face de saída; a chave inglesa ou uma mudança de sinal de redstone troca a face |
+| `golden_transport_pipe` | itens | Com sinal de redstone, acelera muito o item que entra |
+| `diamond_transport_pipe` | itens | Separa os itens: cada face tem uma lista de itens que saem por ela, montada na tela do cano |
+| `obsidian_transport_pipe` | itens | Com MJ, puxa para dentro os itens soltos no chão à frente da sua face aberta, até 4 blocos de distância |
+| `stripes_transport_pipe` | itens | Na ponta, usa no mundo o item que sai (coloca o bloco, por exemplo); com MJ, quebra o bloco à frente e põe o que caiu no cano |
+| `wooden_waterproof_pipe` | líquidos | Puxa líquido do tanque vizinho quando recebe MJ de um motor |
+| `cobblestone_waterproof_pipe` | líquidos | Simples; não liga ao cano de pedra |
+| `stone_waterproof_pipe` | líquidos | Simples; não liga ao cano de pedregulho |
+| `iron_waterproof_pipe` | líquidos | Manda o líquido por uma única face de saída, trocada como no cano de ferro de itens |
+| `golden_waterproof_pipe` | líquidos | Mais vazão e menos espera que os outros canos de líquido |
+| `wooden_conductive_pipe` | energia | Recebe o MJ dos motores e o passa à rede de canos de energia |
+| `stone_conductive_pipe` | energia | Leva MJ e perde 1 % em cada cano |
+| `golden_conductive_pipe` | energia | Leva MJ e perde 0,1 % em cada cano |
+| `cobblestone_structure_pipe` | nada | Só estrutura: liga a canos e a blocos com entidade de bloco, sem levar nada |
+
+Código: `PipeKind` (um valor por linha, nesta ordem), `PipeTransport` (o que leva: itens, líquidos, energia, estrutura) e `PipeMaterial` (madeira, pedregulho, pedra, ferro, ouro, diamante, obsidiana, listras).
+
+### Reservatório de MJ dos canos de madeira, obsidiana e listras
+
+Cinco canos têm o reservatório de MJ do receptor (`buildcraft-energia.md`, seção MJ). Cada um troca a perda padrão pela sua:
+
+| Cano | Recebimento mínimo | Recebimento máximo | Mínimo de ativação | Capacidade | Perda |
+|---|---|---|---|---|---|
+| madeira de itens | 1 | 64 | 1 | 64 | 64 MJ por tique |
+| obsidiana | 1 | 64 | 1 | 256 | 1 MJ por tique |
+| listras | 1 | 1 | 1 | 1 | 1 MJ por tique |
+| madeira de líquidos | 1 | 1 | 1 | 1 | 1 MJ por tique |
+| madeira de energia | 1 | 1000 | 1 | 1000 | 1 MJ a cada 100 tiques |
+
+"Por tique" quer dizer em todo tique em que o tempo do mundo avançou (intervalo de perda 1). Como o trabalho vem antes da perda, o cano de madeira de itens gasta no mesmo tique o MJ que recebeu, e o que sobra se perde. Os outros canos não têm reservatório.
+
+No original cada reservatório tinha também uma espera entre trabalhos; o modpack usa o receptor "pneumático", que zera essa espera, então ela não existe aqui.
+
+### Líquidos
+
+Cada cano de líquido tem uma vazão (unidades que passam por tique) e uma espera (tiques que o líquido leva para atravessar): 20 e 6 em todos, menos o de ouro, com 80 e 2.
+
+### Energia
+
+Cada cano de energia perde uma fração do MJ que passa por ele: 1 % no de pedra e no de madeira, 0,1 % no de ouro.
+
+## Valores do modpack
+
+Da configuração do BuildCraft no modpack:
+
+- **No máximo 100 itens num cano.** Um cano com mais que isso explode e os itens se perdem.
+- **Agrupar acima de 32.** Quando um cano passa de 32 itens, os itens iguais dentro dele são juntados em pilhas.
+- **Os canos nem sempre ligam.** As regras de ligação (seção "Conexões") valem; o modpack não as desliga.
+
+## Receitas
+
+Todas na bancada.
+
+- **Canos de itens:** na fileira do meio, material, vidro, material; dá 8 canos. Madeira: tábuas (de qualquer madeira). Pedregulho: pedregulho. Pedra: pedra. Ferro: barra de ferro. Ouro: barra de ouro. Diamante: diamante. Obsidiana: obsidiana. Listras: bolsa de tinta, vidro, corante amarelo.
+- **Impermeabilizante** (um item): um corante verde dá 1.
+- **Canos de líquidos:** impermeabilizante em cima de um cano de itens do mesmo material dá 1 cano de líquido (madeira, pedregulho, pedra, ferro, ouro).
+- **Canos de energia:** redstone em cima de um cano de itens do mesmo material dá 1 cano de energia (madeira, pedra, ouro).
+- **Cano de estrutura:** cascalho em cima do cano de itens de pedregulho dá 1.
+
+## Diferenças do 1.2.5
+
+Decisões do dono do projeto para esta execução:
+
+1. **Sem fios nem portões.** Os fios coloridos (vermelho, azul, verde, amarelo), os portões e as ações e gatilhos que eles usam vêm com a execução `bc-silicon-gates`. Até lá um cano não tem onde encaixar fio ou portão.
+2. **O cano enche um bloco pelas faces que o bloco tem hoje.** Um cano entrega itens a um inventário pela API de transferência do Fabric, como um funil: cada bloco decide o que aceita em cada face. Na 1.2.5 o BuildCraft decidia por conta própria; na fornalha, por exemplo, a face de cima era a entrada, a de baixo o combustível e as laterais nada. Hoje a fornalha recebe combustível pelas laterais e não por baixo, então **um cano embaixo da fornalha não a alimenta mais**.
