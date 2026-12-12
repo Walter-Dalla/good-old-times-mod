@@ -36,7 +36,8 @@ class Ic2SpecialMachinesDataTest {
 	static Stream<Arguments> machines() {
 		return Stream.of(
 				Arguments.of("induction_furnace", "advanced_machine_block", "Induction Furnace", "Forno de Indução"),
-				Arguments.of("canning_machine", "machine_block", "Canning Machine", "Enlatadora"));
+				Arguments.of("canning_machine", "machine_block", "Canning Machine", "Enlatadora"),
+				Arguments.of("electrolyzer", "machine_block", "Electrolyzer", "Eletrolisador"));
 	}
 
 	/** Result id, pattern rows, keys (symbol to item id or {@code #tag}). */
@@ -45,7 +46,9 @@ class Ic2SpecialMachinesDataTest {
 				Arguments.of("induction_furnace", List.of("CCC", "CFC", "CMC"),
 						Map.of("C", "#c:ingots/copper", "F", NS + "electric_furnace", "M", NS + "advanced_machine_block")),
 				Arguments.of("canning_machine", List.of("TCT", "TMT", "TTT"),
-						Map.of("T", "#c:ingots/tin", "C", NS + "electronic_circuit", "M", NS + "machine_block")));
+						Map.of("T", "#c:ingots/tin", "C", NS + "electronic_circuit", "M", NS + "machine_block")),
+				Arguments.of("electrolyzer", List.of("c c", "cCc", "EME"),
+						Map.of("c", NS + "copper_cable", "C", NS + "electronic_circuit", "E", NS + "empty_cell", "M", NS + "machine_block")));
 	}
 
 	private static JsonObject read(Path file) throws IOException {

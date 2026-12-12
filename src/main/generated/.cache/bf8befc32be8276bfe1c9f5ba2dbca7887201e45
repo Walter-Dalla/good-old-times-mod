@@ -1,5 +1,7 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 machine crafting
 5eef6bcabfb9c5f52b9cb86e0c85707b7755aaf2 data/good-old-times/advancement/recipes/misc/canning_machine.json
+febd9a8972c382a80e45259673dc0b81853cab6f data/good-old-times/advancement/recipes/misc/electrolyzer.json
 7f29e329a192c99ca07659f105a1a78e438dab8a data/good-old-times/advancement/recipes/misc/induction_furnace.json
 2132e27a0423fb7bd66d2b38f2a69643f3247bdf data/good-old-times/recipe/canning_machine.json
+dde14866018658aca8ecff7a079ea0c33e1a61e6 data/good-old-times/recipe/electrolyzer.json
 a46f563ea2b4d105534c7b0abea65e1c29d4391c data/good-old-times/recipe/induction_furnace.json

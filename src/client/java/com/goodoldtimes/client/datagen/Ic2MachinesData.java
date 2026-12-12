@@ -4,10 +4,12 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
+import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.MachineRecipe;
+import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.machine.MachineKind;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -226,6 +228,13 @@ final class Ic2MachinesData {
 							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT)
 							.define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
 							.unlockedBy("has_machine_block", has(Ic2Materials.MACHINE_BLOCK_ITEM)));
+					ItemLike electrolyzer = Ic2Machines.ELECTROLYZER_ITEM;
+					save(electrolyzer, shaped(electrolyzer, "c c", "cCc", "EME")
+							.define('c', Ic2.cableItem(CableType.COPPER_CABLE))
+							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT)
+							.define('E', Ic2Materials.EMPTY_CELL)
+							.define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
+							.unlockedBy("has_machine_block", has(Ic2Materials.MACHINE_BLOCK_ITEM)));
 				}
 
 				private ShapedRecipeBuilder shaped(ItemLike result, String top, String middle, String bottom) {
@@ -247,7 +256,7 @@ final class Ic2MachinesData {
 
 	/**
 	 * As in 1.2.5: the electric furnace and the iron furnace drop themselves, the induction furnace an
-	 * advanced machine casing, the other machines (canning machine included) a machine casing (the wrench that saves the machine
+	 * advanced machine casing, the other machines (canning machine and electrolyzer included) a machine casing (the wrench that saves the machine
 	 * comes later).
 	 */
 	static final class Loot extends FabricBlockLootSubProvider {
@@ -267,6 +276,7 @@ final class Ic2MachinesData {
 			dropSelf(Ic2Machines.IRON_FURNACE);
 			dropOther(Ic2Machines.INDUCTION_FURNACE, Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM);
 			dropOther(Ic2Machines.CANNING_MACHINE, Ic2Materials.MACHINE_BLOCK_ITEM);
+			dropOther(Ic2Machines.ELECTROLYZER, Ic2Materials.MACHINE_BLOCK_ITEM);
 		}
 
 		@Override
@@ -294,6 +304,7 @@ final class Ic2MachinesData {
 			facingMachine(generators, Ic2Machines.IRON_FURNACE);
 			facingMachine(generators, Ic2Machines.INDUCTION_FURNACE);
 			facingMachine(generators, Ic2Machines.CANNING_MACHINE);
+			facingMachine(generators, Ic2Machines.ELECTROLYZER);
 		}
 
 		@Override

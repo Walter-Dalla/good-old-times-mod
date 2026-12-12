@@ -38,6 +38,7 @@ MACHINES = {
     "iron_furnace": "iron",
     "induction_furnace": "advanced",
     "canning_machine": "steel",
+    "electrolyzer": "steel",
 }
 
 CASINGS = {
@@ -191,6 +192,22 @@ def canning_machine_front(c, lit):
         c.hline(6, 9, 7, food)
 
 
+def electrolyzer_front(c, lit):
+    """Two electrodes in a tank of water; working, bubbles rise from them."""
+    window(c, 3, 3, 12, 10)
+    water = (64, 110, 196)
+    for y in range(5, 11):
+        c.hline(3, 12, y, water)
+    for x in (5, 10):
+        c.vline(x, 3, 9, (120, 122, 128))
+    c.set(5, 3, (196, 64, 48))
+    c.set(10, 3, (40, 40, 44))
+    if lit:
+        bubble = (210, 234, 242)
+        for x, y in ((4, 7), (6, 5), (9, 8), (11, 6), (6, 9), (11, 9)):
+            c.set(x, y, bubble)
+
+
 FRONTS = {
     "macerator": macerator_front,
     "extractor": extractor_front,
@@ -200,6 +217,7 @@ FRONTS = {
     "iron_furnace": iron_furnace_front,
     "induction_furnace": induction_furnace_front,
     "canning_machine": canning_machine_front,
+    "electrolyzer": electrolyzer_front,
 }
 
 
@@ -346,6 +364,7 @@ def iron_furnace_screen():
 # The slots of SpecialMachineMenu.Kind, as (x, y) of the item; outputs get the
 # same plain frame (the induction furnace's two outputs sit side by side).
 INDUCTION_SLOTS = ((47, 17), (63, 17), (56, 53), (113, 35), (131, 35))
+ELECTROLYZER_SLOTS = ((53, 35), (112, 35))
 CANNER_SLOTS = ((69, 17), (30, 45), (119, 35), (69, 53))
 # SpecialMachineScreen: the canner's gauge (CANNER_CHARGE_X/Y, the bolt sprite of
 # CHARGE_SPRITE) and its progress bar (CANNER_BAR_*), empty here and full in the sheet.
@@ -419,6 +438,18 @@ def canning_machine_screen():
     return c
 
 
+def electrolyzer_screen():
+    """The water cell and electrolyzed cell slots, the arrow between them (the EU
+    held toward the next cell)."""
+    c = special_screen(ELECTROLYZER_SLOTS)
+    x, y, w, h = ARROW_FRAME
+    sx, sy, sw, sh = ARROW_SPRITE
+    assert sw <= w and sh <= h, "the full arrow is larger than its frame"
+    arrow(c, x, y, ARROW_EMPTY)
+    arrow(c, sx, sy, ARROW_FULL)
+    return c
+
+
 TEXTURES = {}
 for _machine in MACHINES:
     for _face in ("front", "side"):
@@ -428,3 +459,4 @@ TEXTURES["gui/container/electric_machine.png"] = machine_screen
 TEXTURES["gui/container/iron_furnace.png"] = iron_furnace_screen
 TEXTURES["gui/container/induction_furnace.png"] = induction_furnace_screen
 TEXTURES["gui/container/canning_machine.png"] = canning_machine_screen
+TEXTURES["gui/container/electrolyzer.png"] = electrolyzer_screen

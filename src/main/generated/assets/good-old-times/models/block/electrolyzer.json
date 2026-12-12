@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/electrolyzer_side",
+    "east": "good-old-times:block/electrolyzer_side",
+    "north": "good-old-times:block/electrolyzer_front",
+    "particle": "good-old-times:block/electrolyzer_side",
+    "south": "good-old-times:block/electrolyzer_side",
+    "up": "good-old-times:block/electrolyzer_side",
+    "west": "good-old-times:block/electrolyzer_side"
+  }
+}

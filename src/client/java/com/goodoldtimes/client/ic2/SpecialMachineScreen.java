@@ -2,9 +2,11 @@ package com.goodoldtimes.client.ic2;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.CanningMachineBlockEntity;
+import com.goodoldtimes.ic2.ElectrolyzerBlockEntity;
 import com.goodoldtimes.ic2.InductionFurnaceBlockEntity;
 import com.goodoldtimes.ic2.SpecialMachineMenu;
 import com.goodoldtimes.ic2.machine.CannerRule;
+import com.goodoldtimes.ic2.machine.ElectrolyzerRule;
 import com.goodoldtimes.ic2.machine.InductionRule;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,6 +24,8 @@ import net.minecraft.world.entity.player.Inventory;
  * arrow (progress ÷ one operation) and the heat as a percentage of the maximum, on the left.</li>
  * <li>canning machine: a charge gauge above the lower slot (energy ÷ 600, the work of 12 points of
  * food value, as in 1.2.5) and a bar that fills with the progress of the food in the slot.</li>
+ * <li>electrolyzer: the arrow of {@link ElectricMachineScreen} between its slots, filled with the
+ * EU held inside ÷ the EU of one cell.</li>
  * </ul>
  * Gauge, arrow and text positions are drawn by {@code tools/textures/ic2_machines.py}; the slots
  * are {@link SpecialMachineMenu}'s. Change both together.
@@ -73,6 +77,7 @@ public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachine
 							bar, CANNER_BAR_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
 				}
 			}
+			case ELECTROLYZER -> arrow(graphics, level(menu.value(ElectrolyzerBlockEntity.VALUE_ENERGY), ElectrolyzerRule.CELL_ENERGY));
 		}
 	}
 

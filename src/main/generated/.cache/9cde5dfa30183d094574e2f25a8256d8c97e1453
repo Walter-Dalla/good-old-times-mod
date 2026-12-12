@@ -2,6 +2,7 @@
 f12a2924e68411aa60a2fdba72acc69a3fc2ba8b assets/good-old-times/blockstates/canning_machine.json
 06e03676d89ce5a584a3230183c49335a1d33298 assets/good-old-times/blockstates/compressor.json
 871d33831ada2dd6691875eea9d395452223fbf5 assets/good-old-times/blockstates/electric_furnace.json
+f1315c9e972b1ba729feb1ccb1bf5b829425346d assets/good-old-times/blockstates/electrolyzer.json
 b5e9c45e57465b505e326cf26727f18387427b41 assets/good-old-times/blockstates/extractor.json
 142735e06f48431912b9333884c194c29f38999b assets/good-old-times/blockstates/induction_furnace.json
 dc09119fa6d16be1d9a7360d39968765439a1c54 assets/good-old-times/blockstates/iron_furnace.json
@@ -10,6 +11,7 @@ a76cde0bf0a4500cafafd6a5777ea974a8399407 assets/good-old-times/blockstates/recyc
 856e9583a533602ff0de4571fef102c7ce41ea8b assets/good-old-times/items/canning_machine.json
 2643e54b8f83f7eecf19b5c26d04d1b2bf1db22a assets/good-old-times/items/compressor.json
 47d7baf7dfa5d2c50e42f2b8b5890bf9fc49b2e9 assets/good-old-times/items/electric_furnace.json
+a24c5fa6b65b80632c26df02b50b009c25198def assets/good-old-times/items/electrolyzer.json
 a88d1847f20c6adabf60408aecc68be9ddf89582 assets/good-old-times/items/extractor.json
 9412a47d4e38346920ee7e78b0f27677c849dba9 assets/good-old-times/items/induction_furnace.json
 b6a6125c76fc515d31f5c829ef24a7d010a8f3cf assets/good-old-times/items/iron_furnace.json
@@ -21,6 +23,8 @@ ef21fc5deb6d7d6c57b7bfe4bc1e2de741a4220c assets/good-old-times/models/block/cann
 90f73b8616b2e71eb79a422228fd4081b7600573 assets/good-old-times/models/block/compressor_active.json
 ca3c6bc7db11f5dba73d074d42a8df9b541cc725 assets/good-old-times/models/block/electric_furnace.json
 593bc166b82de093603fa833c66a6c57c19f268a assets/good-old-times/models/block/electric_furnace_active.json
+64ae408b5e88b2bcb2cfcee3d2469b46e1577dfd assets/good-old-times/models/block/electrolyzer.json
+d8f74f211090ffecf3c086814c79bc77e521303f assets/good-old-times/models/block/electrolyzer_active.json
 cfaffd856f6f68025d9a1879f5a1dd5d4eb33b99 assets/good-old-times/models/block/extractor.json
 4389bece59fc4b4eed15d12955a58035f164b408 assets/good-old-times/models/block/extractor_active.json
 72c5a97dfe740bd368420872dfded75d72b4fec9 assets/good-old-times/models/block/induction_furnace.json

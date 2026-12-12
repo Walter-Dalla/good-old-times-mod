@@ -171,6 +171,16 @@ Não recebe nem emite EU pela rede: trabalha com um bloco de armazenamento vizin
 - A energia guardada é salva com o bloco. O original a guardava num inteiro de 16 bits (até 32767). O maior valor que ela alcança é 20000 + taxa − 1 = 20031 com o MFSU, logo antes de virar célula; nunca passa do limite, e o resultado visível é o mesmo de um inteiro comum: uma célula a cada 20000 EU tirados do armazenamento, com a sobra guardada para a próxima.
 - Assim, a energia tirada do armazenamento é sempre 20000 × células feitas + energia guardada.
 
+No mundo (`electrolyzer`, cai como `machine_block`):
+
+- **Vizinho.** O eletrolisador não é nó da rede de EU. A cada tick ele procura um bloco de armazenamento (BatBox nível 1, MFE nível 2, MFSU nível 3) encostado nele, nesta ordem: embaixo, em cima, oeste, leste, norte, sul; usa o primeiro que achar. O original refazia essa busca a cada 16 ticks (com uma fase sorteada por bloco) e guardava o achado entre uma busca e outra; aqui a busca é a cada tick, então colocar ou tirar o armazenamento vale no tick seguinte. Sem armazenamento encostado ele fica apagado (o original deixava a aparência como estava). Um vizinho num chunk não carregado não conta.
+- **Espaços na tela** (176 × 166): células de água 0 (53, 35, só `water_cell`), células eletrolisadas 1 (112, 35, só `electrolyzed_water_cell`; aceita também do jogador, para devolver energia). A seta entre elas enche com a energia guardada ÷ 20000.
+- **Funis.** Baixo: células eletrolisadas; os outros cinco lados: células de água.
+- **Item.** Não mostra entrada máxima: o eletrolisador não recebe pacote.
+- **Salvo:** `energy` (a energia guardada) e os espaços.
+- **Aparência.** Carcaça de aço com a lâmpada âmbar; na frente, dois eletrodos num tanque de água; trabalhando, sobem bolhas.
+- **Receita:** "c c" / "cCc" / "EME", c `copper_cable` (cabo de cobre isolado), C `electronic_circuit`, E `empty_cell`, M `machine_block`.
+
 ## Fabricador de massa
 
 - Teto 1100000, entrada máxima 512. Um pacote acima de 512 destrói o bloco com uma explosão de força 15.

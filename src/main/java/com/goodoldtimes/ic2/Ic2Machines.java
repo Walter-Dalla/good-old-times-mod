@@ -35,7 +35,7 @@ import net.minecraft.world.level.material.MapColor;
  * Registration of the IndustrialCraft 2 processing machines; called from {@link Ic2#register()}.
  * The machines of the common cycle ({@link MachineKind}: ids from {@link MachineKind#id()}),
  * their items, the block entity type and the menu type they share; the iron furnace and the
- * machines outside the common cycle (induction furnace, canning machine), each with its item, block entity type
+ * machines outside the common cycle (induction furnace, canning machine, electrolyzer), each with its item, block entity type
  * and menu type ({@link SpecialMachineMenu} for the latter); the three machine recipe types and their
  * serializers ({@link MachineRecipe.Process}).
  */
@@ -120,6 +120,20 @@ public final class Ic2Machines {
 	/** The canning machine's screen, id {@code good-old-times:canning_machine}. */
 	public static final MenuType<SpecialMachineMenu> CANNING_MACHINE_MENU = specialMenu(SpecialMachineMenu.Kind.CANNING_MACHINE);
 
+	/** The electrolyzer: works against a storage block beside it, not on the EU network; drops a machine casing. */
+	public static final MachineBlock ELECTROLYZER = CoreBlocks.register("electrolyzer",
+			properties -> new MachineBlock(ElectrolyzerBlockEntity::new, properties), machineProperties(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	/** A plain block item: the electrolyzer takes no packet, so it has no max input to show. */
+	public static final BlockItem ELECTROLYZER_ITEM = CoreItems.register("electrolyzer", properties -> new BlockItem(ELECTROLYZER, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The electrolyzer's block entity type, id {@code good-old-times:electrolyzer}; not an EU node. */
+	public static final BlockEntityType<ElectrolyzerBlockEntity> ELECTROLYZER_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("electrolyzer"),
+			FabricBlockEntityTypeBuilder.create(ElectrolyzerBlockEntity::new, ELECTROLYZER).build());
+	/** The electrolyzer's screen, id {@code good-old-times:electrolyzer}. */
+	public static final MenuType<SpecialMachineMenu> ELECTROLYZER_MENU = specialMenu(SpecialMachineMenu.Kind.ELECTROLYZER);
+
 	private Ic2Machines() {
 	}
 
@@ -130,6 +144,7 @@ public final class Ic2Machines {
 		}
 		CoreCreativeTab.add(INDUCTION_FURNACE_ITEM);
 		CoreCreativeTab.add(CANNING_MACHINE_ITEM);
+		CoreCreativeTab.add(ELECTROLYZER_ITEM);
 		Ic2Energy.EU.registerSelf(INDUCTION_FURNACE_ENTITY);
 		Ic2Energy.EU.registerSelf(CANNING_MACHINE_ENTITY);
 		for (MachineRecipe.Process process : MachineRecipe.Process.values()) {

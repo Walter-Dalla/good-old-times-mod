@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "E": "good-old-times:empty_cell",
+    "M": "good-old-times:machine_block",
+    "c": "good-old-times:copper_cable"
+  },
+  "pattern": [
+    "c c",
+    "cCc",
+    "EME"
+  ],
+  "result": {
+    "id": "good-old-times:electrolyzer"
+  }
+}

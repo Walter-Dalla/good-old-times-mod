@@ -7,6 +7,7 @@ import java.util.List;
 import com.goodoldtimes.ic2.CanningMachineBlockEntity;
 import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
 import com.goodoldtimes.ic2.ElectricMachineMenu;
+import com.goodoldtimes.ic2.ElectrolyzerBlockEntity;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
@@ -18,6 +19,7 @@ import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.machine.CannerRule;
+import com.goodoldtimes.ic2.machine.ElectrolyzerRule;
 import com.goodoldtimes.ic2.machine.InductionRule;
 import com.goodoldtimes.ic2.machine.IronFurnaceRule;
 import com.goodoldtimes.ic2.machine.MachineKind;
@@ -507,6 +509,76 @@ public class Ic2MachineGameTests {
 							"output " + canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT));
 				})
 				.thenSucceed();
+	}
+
+	/**
+	 * A full BatBox beside, two water cells, and the electrolyzer's inside preset one tick short of a
+	 * cell: the first tick makes an electrolyzed cell, and the BatBox loses 2 EU on each tick it
+	 * works (energy taken = 20000 × cells made + energy held now − energy held at the start).
+	 */
+	@GameTest
+	public void electrolyzerChargesACellFromAFullBatBox(GameTestHelper helper) {
+		EuStorageBlockEntity batbox = storage(helper, B, StorageTier.BATBOX, Direction.EAST, StorageTier.BATBOX.capacity());
+		ElectrolyzerBlockEntity electrolyzer = electrolyzer(helper, A, new ItemStack(Ic2Materials.WATER_CELL, 2), ItemStack.EMPTY);
+		int rate = ElectrolyzerRule.rate(1);
+		int start = ElectrolyzerRule.CELL_ENERGY - rate;
+		electrolyzer.rule().setEnergy(start);
+		helper.runAfterDelay(TICKS, () -> {
+			ItemStack made = electrolyzer.getItem(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT);
+			check(helper, made.is(Ic2Materials.ELECTROLYZED_WATER_CELL) && made.getCount() == 1, "output " + made);
+			check(helper, electrolyzer.getItem(ElectrolyzerBlockEntity.WATER_SLOT).getCount() == 1, "water cells left " + electrolyzer.getItem(0));
+			int lost = StorageTier.BATBOX.capacity() - batbox.buffer().energy();
+			int expected = ElectrolyzerRule.CELL_ENERGY + electrolyzer.rule().energy() - start;
+			check(helper, lost == expected && lost > rate && lost % rate == 0, "the BatBox lost " + lost + ", expected " + expected);
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * An empty BatBox beside and one electrolyzed cell: the cell becomes a water cell, which gives
+	 * 12000 + 2000 × tier inside, then 2 EU go back to the BatBox each tick.
+	 */
+	@GameTest
+	public void electrolyzerFeedsAnEmptyBatBoxFromACell(GameTestHelper helper) {
+		EuStorageBlockEntity batbox = storage(helper, B, StorageTier.BATBOX, Direction.EAST, 0);
+		ElectrolyzerBlockEntity electrolyzer = electrolyzer(helper, A, ItemStack.EMPTY, new ItemStack(Ic2Materials.ELECTROLYZED_WATER_CELL));
+		int rate = ElectrolyzerRule.rate(1);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, electrolyzer.getItem(ElectrolyzerBlockEntity.WATER_SLOT).is(Ic2Materials.WATER_CELL), "no water cell back");
+			check(helper, electrolyzer.getItem(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT).isEmpty(), "the cell was not undone");
+			int gained = batbox.buffer().energy();
+			int expected = ElectrolyzerRule.recovered(1) - electrolyzer.rule().energy();
+			check(helper, gained == expected && gained > 0 && gained % rate == 0, "the BatBox gained " + gained + ", expected " + expected);
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+			helper.succeed();
+		});
+	}
+
+	/** A BatBox at half, between 30 % and 70 %: nothing moves and the electrolyzer stays dark. */
+	@GameTest
+	public void electrolyzerIdlesBetweenThresholds(GameTestHelper helper) {
+		int half = StorageTier.BATBOX.capacity() / 2;
+		EuStorageBlockEntity batbox = storage(helper, B, StorageTier.BATBOX, Direction.EAST, half);
+		ElectrolyzerBlockEntity electrolyzer = electrolyzer(helper, A, new ItemStack(Ic2Materials.WATER_CELL),
+				new ItemStack(Ic2Materials.ELECTROLYZED_WATER_CELL));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, batbox.buffer().energy() == half, "the BatBox holds " + batbox.buffer().energy());
+			check(helper, electrolyzer.rule().energy() == 0, "the electrolyzer holds " + electrolyzer.rule().energy());
+			check(helper, electrolyzer.getItem(ElectrolyzerBlockEntity.WATER_SLOT).getCount() == 1
+					&& electrolyzer.getItem(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT).getCount() == 1, "a cell moved");
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, false);
+			helper.succeed();
+		});
+	}
+
+	/** An electrolyzer facing north with {@code water} and {@code electrolyzed} in its slots. */
+	private static ElectrolyzerBlockEntity electrolyzer(GameTestHelper helper, BlockPos pos, ItemStack water, ItemStack electrolyzed) {
+		helper.setBlock(pos, Ic2Machines.ELECTROLYZER.defaultBlockState());
+		ElectrolyzerBlockEntity electrolyzer = helper.getBlockEntity(pos, ElectrolyzerBlockEntity.class);
+		electrolyzer.setItem(ElectrolyzerBlockEntity.WATER_SLOT, water);
+		electrolyzer.setItem(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT, electrolyzed);
+		return electrolyzer;
 	}
 
 	/** A canning machine facing north, full of energy, with {@code food} and {@code cans} tin cans. */

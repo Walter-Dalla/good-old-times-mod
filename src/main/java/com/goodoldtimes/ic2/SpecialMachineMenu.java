@@ -59,7 +59,11 @@ public class SpecialMachineMenu extends AbstractContainerMenu {
 				new Place(CanningMachineBlockEntity.FOOD_SLOT, 69, 17, false),
 				new Place(CanningMachineBlockEntity.LOWER_SLOT, 30, 45, false),
 				new Place(CanningMachineBlockEntity.OUTPUT_SLOT, 119, 35, true),
-				new Place(CanningMachineBlockEntity.CAN_SLOT, 69, 53, false)));
+				new Place(CanningMachineBlockEntity.CAN_SLOT, 69, 53, false))),
+		/** Value: the EU held inside. Slots: water cells, electrolyzed water cells. */
+		ELECTROLYZER("electrolyzer", ElectrolyzerBlockEntity::acceptsInSlot, List.of(
+				new Place(ElectrolyzerBlockEntity.WATER_SLOT, 53, 35, false),
+				new Place(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT, 112, 35, false)));
 
 		private final String id;
 		private final BiPredicate<Integer, ItemStack> accepts;
@@ -89,6 +93,7 @@ public class SpecialMachineMenu extends AbstractContainerMenu {
 			return switch (this) {
 				case INDUCTION_FURNACE -> Ic2Machines.INDUCTION_FURNACE_MENU;
 				case CANNING_MACHINE -> Ic2Machines.CANNING_MACHINE_MENU;
+				case ELECTROLYZER -> Ic2Machines.ELECTROLYZER_MENU;
 			};
 		}
 	}
