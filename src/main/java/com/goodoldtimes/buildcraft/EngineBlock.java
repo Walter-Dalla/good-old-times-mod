@@ -34,7 +34,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * face whose neighbour takes MJ. A click without the wrench opens the screen of the kinds that have
  * one. While it burns, red dust rises on its four sides.
  */
-public class EngineBlock extends BaseEntityBlock {
+public class EngineBlock extends BaseEntityBlock implements PipeConnectable {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 
 	/** The order the engine tries the faces in, from the one after its current facing. */
@@ -134,6 +134,12 @@ public class EngineBlock extends BaseEntityBlock {
 		level.addParticle(DustParticleOptions.REDSTONE, x + DUST_OFFSET, y, z + along, 0.0, 0.0, 0.0);
 		level.addParticle(DustParticleOptions.REDSTONE, x + along, y, z - DUST_OFFSET, 0.0, 0.0, 0.0);
 		level.addParticle(DustParticleOptions.REDSTONE, x + along, y, z + DUST_OFFSET, 0.0, 0.0, 0.0);
+	}
+
+	/** No pipe draws an arm to the redstone engine; the other two refuse it only on their front. */
+	@Override
+	public boolean acceptsPipe(BlockState state, Direction face) {
+		return kind != EngineKind.REDSTONE && face != state.getValue(FACING);
 	}
 
 	@Override

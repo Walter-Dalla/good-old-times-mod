@@ -177,9 +177,13 @@ public class GenericPipeBlock extends BaseEntityBlock {
 		return result;
 	}
 
-	/** The drawn connection: the working one, unless the neighbour refuses a pipe on that face. */
+	/** The drawn connection: the working one, unless the neighbour refuses a pipe on that face ({@link PipeConnectable}). */
 	private static boolean drawn(Level level, BlockPos pos, PipeKind kind, Direction side) {
-		return connects(level, pos, kind, side);
+		if (!connects(level, pos, kind, side)) {
+			return false;
+		}
+		BlockState neighbour = level.getBlockState(pos.relative(side));
+		return !(neighbour.getBlock() instanceof PipeConnectable connectable) || connectable.acceptsPipe(neighbour, side.getOpposite());
 	}
 
 	/**
