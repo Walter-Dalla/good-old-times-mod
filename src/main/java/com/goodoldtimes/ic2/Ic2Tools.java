@@ -10,6 +10,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.item.ElectricSpec;
 import com.goodoldtimes.ic2.item.SaberRule;
 import com.goodoldtimes.ic2.item.ScannerRule;
+import com.goodoldtimes.ic2.item.WrenchRule;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.Registry;
@@ -95,6 +96,10 @@ public final class Ic2Tools {
 			properties -> new ScannerItem(properties, ScannerRule.Scanner.VALUE), new Item.Properties().stacksTo(1));
 	public static final EuMeterItem EU_METER = CoreItems.register("eu_meter", EuMeterItem::new, new Item.Properties().stacksTo(1));
 
+	/** The plain wrench; durability gives it one to a stack. */
+	public static final WrenchItem WRENCH = CoreItems.register("ic2_wrench", WrenchItem::new,
+			new Item.Properties().durability(WrenchRule.PLAIN_USES));
+
 	/**
 	 * The bronze tools' material: iron's level, speed and damage, 350 uses, enchant value 13,
 	 * repaired with {@code c:ingots/bronze}.
@@ -140,7 +145,7 @@ public final class Ic2Tools {
 
 	public static void register() {
 		Ic2Electric.addToCreativeTab(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP, NANO_SABER, OD_SCANNER, OV_SCANNER);
-		CoreCreativeTab.add(EU_METER);
+		CoreCreativeTab.add(EU_METER, WRENCH);
 		CoreCreativeTab.add(bronzeTools().toArray(Item[]::new));
 	}
 }

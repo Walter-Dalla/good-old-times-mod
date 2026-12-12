@@ -5,12 +5,20 @@ import java.lang.reflect.Field;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.EuMeterItem;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
+import com.goodoldtimes.ic2.GeneratorBlock;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.TransformerBlock;
+import com.goodoldtimes.ic2.Wrenchable;
+import com.goodoldtimes.ic2.energy.TransformerTier;
+import com.goodoldtimes.ic2.item.WrenchRule;
 import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.NanoSaberItem;
@@ -27,10 +35,12 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -423,6 +433,106 @@ public class Ic2ToolGameTests {
 		check(helper, enemy.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "the nano chestplate is still worn");
 		check(helper, enemy.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET), "the iron helmet is gone");
 		check(helper, Ic2Electric.charge(saber) == SaberRule.CAPACITY - 56, "the hit cost " + (SaberRule.CAPACITY - Ic2Electric.charge(saber)));
+		helper.succeed();
+	}
+
+	/**
+	 * The wrench on the east face of a BatBox facing north turns its output east for 1 point;
+	 * sneaking, the same click turns it to the opposite face, west.
+	 */
+	@GameTest
+	public void wrenchTurnsTheBatBoxOutput(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack wrench = held(player, new ItemStack(Ic2Tools.WRENCH));
+		helper.setBlock(BLOCK, Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.NORTH));
+		useOn(helper, player, wrench, BLOCK, Direction.EAST);
+		helper.assertBlockProperty(BLOCK, EuStorageBlock.FACING, Direction.EAST);
+		check(helper, wrench.getDamageValue() == 1, "a turn wore " + wrench.getDamageValue());
+		player.setShiftKeyDown(true);
+		useOn(helper, player, wrench, BLOCK, Direction.EAST);
+		helper.assertBlockProperty(BLOCK, EuStorageBlock.FACING, Direction.WEST);
+		check(helper, wrench.getDamageValue() == 2, "two turns wore " + wrench.getDamageValue());
+		helper.succeed();
+	}
+
+	/**
+	 * On the output face of an MFE the wrench cannot turn it, so it takes it out: whole (chance
+	 * 1.0), not as the machine casing it drops when broken; the battery inside spills; 10 points.
+	 */
+	@GameTest
+	public void wrenchOnTheOutputFaceRemovesTheMfeWhole(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack wrench = held(player, new ItemStack(Ic2Tools.WRENCH));
+		helper.setBlock(BLOCK, Ic2.storageBlock(StorageTier.MFE).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.UP));
+		EuStorageBlockEntity storage = helper.getBlockEntity(BLOCK, EuStorageBlockEntity.class);
+		storage.buffer().setEnergy(5000);
+		storage.setItem(0, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		useOn(helper, player, wrench, BLOCK, Direction.UP);
+		helper.assertBlockPresent(Blocks.AIR, BLOCK);
+		helper.assertItemEntityPresent(Ic2.storageItem(StorageTier.MFE), BLOCK, 2.0);
+		helper.assertItemEntityNotPresent(BuiltInRegistries.ITEM.getValue(GoodOldTimes.id("machine_block")), BLOCK, 2.0);
+		helper.assertItemEntityPresent(Ic2ElectricItems.RE_BATTERY, BLOCK, 2.0);
+		check(helper, wrench.getDamageValue() == 10, "a removal wore " + wrench.getDamageValue());
+		helper.succeed();
+	}
+
+	/** A cable neither turns nor comes out: the wrench does nothing and wears nothing. */
+	@GameTest
+	public void wrenchLeavesACableAlone(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack wrench = held(player, new ItemStack(Ic2Tools.WRENCH));
+		helper.setBlock(BLOCK, Ic2.cableBlock(CableType.COPPER_CABLE));
+		InteractionResult result = Ic2Tools.WRENCH.wrench(wrench, helper.getLevel(), helper.absolutePos(BLOCK), player, InteractionHand.MAIN_HAND,
+				Direction.UP);
+		helper.assertBlockPresent(Ic2.cableBlock(CableType.COPPER_CABLE), BLOCK);
+		check(helper, !result.consumesAction(), "the wrench acted on a cable: " + result);
+		check(helper, wrench.getDamageValue() == 0, "a cable wore " + wrench.getDamageValue());
+		helper.succeed();
+	}
+
+	/**
+	 * A turn wears 1 point and a removal 10; with 5 points left the plain wrench still takes an
+	 * electric furnace out (chance 1.0) and breaks.
+	 */
+	@GameTest
+	public void wrenchWearsOneAndTen(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack wrench = held(player, new ItemStack(Ic2Tools.WRENCH));
+		helper.setBlock(BLOCK, Ic2.transformerBlock(TransformerTier.LV).defaultBlockState().setValue(TransformerBlock.FACING, Direction.UP));
+		useOn(helper, player, wrench, BLOCK, Direction.DOWN);
+		check(helper, wrench.getDamageValue() == 1, "a turn wore " + wrench.getDamageValue());
+		useOn(helper, player, wrench, BLOCK, Direction.DOWN);
+		helper.assertBlockPresent(Blocks.AIR, BLOCK);
+		check(helper, wrench.getDamageValue() == 11, "a turn and a removal wore " + wrench.getDamageValue());
+
+		BlockPos furnace = BLOCK.east(2);
+		helper.setBlock(furnace, BuiltInRegistries.BLOCK.getValue(GoodOldTimes.id("electric_furnace")));
+		wrench.setDamageValue(WrenchRule.PLAIN_USES - 5);
+		useOn(helper, player, wrench, furnace, Direction.UP);
+		helper.assertBlockPresent(Blocks.AIR, furnace);
+		helper.assertItemEntityPresent(BuiltInRegistries.ITEM.getValue(GoodOldTimes.id("electric_furnace")), furnace, 2.0);
+		check(helper, wrench.isEmpty(), "the worn-out wrench did not break: damage " + wrench.getDamageValue());
+		helper.succeed();
+	}
+
+	/**
+	 * Every storage block, transformer, machine and generator of the mod answers to the wrench:
+	 * {@link WrenchRule.Target} is a hand-written list, and a block added later must not fall out
+	 * of it in silence.
+	 */
+	@GameTest
+	public void everyWrenchableBlockHasAWrenchTarget(GameTestHelper helper) {
+		int checked = 0;
+		for (Block block : BuiltInRegistries.BLOCK) {
+			if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(GoodOldTimes.MOD_ID)) {
+				continue;
+			}
+			if (block instanceof EuStorageBlock || block instanceof TransformerBlock || block instanceof MachineBlock || block instanceof GeneratorBlock) {
+				check(helper, Wrenchable.targetOf(block.defaultBlockState()) != null, BuiltInRegistries.BLOCK.getKey(block) + " has no wrench target");
+				checked++;
+			}
+		}
+		check(helper, checked >= 21, "only " + checked + " wrenchable blocks found");
 		helper.succeed();
 	}
 
