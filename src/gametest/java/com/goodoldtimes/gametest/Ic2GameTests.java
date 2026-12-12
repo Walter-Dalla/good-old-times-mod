@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * In-world checks of the IndustrialCraft 2 electric blocks. Blocks stand side by side: a storage
@@ -137,6 +138,50 @@ public class Ic2GameTests {
 		check(helper, clamped.buffer().mode() == RedstoneMode.NOTHING, "mode 9 read as " + clamped.buffer().mode());
 		check(helper, clamped.buffer().energy() == StorageTier.MFSU.capacity() + StorageTier.MFSU.output() - 1,
 				"energy read as " + clamped.buffer().energy());
+		helper.succeed();
+	}
+
+	/**
+	 * A full MFSU's 10000000 EU crosses the 16-bit data channel in two halves; shift-click puts dust
+	 * only in the lower slot and takes anything out; the screen stays usable within 8 blocks.
+	 */
+	@GameTest
+	public void storageMenuCarriesTenMillionAndRoutesShiftClick(GameTestHelper helper) {
+		int full = StorageTier.MFSU.capacity();
+		EuStorageBlockEntity storage = storage(helper, A, StorageTier.MFSU, Direction.UP, full);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		EuStorageMenu server = EuStorageMenu.server(1, player.getInventory(), storage);
+		check(helper, server.energy() == full, "server menu reads " + server.energy());
+
+		// The game sends each data slot as a short; the client gets the halves sign-extended.
+		EuStorageMenu client = EuStorageMenu.client(1, player.getInventory());
+		client.setData(0, (short) (full & 0xFFFF));
+		client.setData(1, (short) (full >>> 16));
+		client.setData(2, (short) RedstoneMode.SIGNAL_WHEN_EMPTY.ordinal());
+		client.setData(3, (short) StorageTier.MFSU.ordinal());
+		check(helper, client.energy() == full, "client menu reads " + client.energy());
+		check(helper, client.mode() == RedstoneMode.SIGNAL_WHEN_EMPTY && client.tier() == StorageTier.MFSU,
+				"client menu reads " + client.mode() + " " + client.tier());
+
+		// Menu slots: 0 upper, 1 lower, then the 27 inventory slots (player slots 9 … 35), then the hotbar.
+		int firstInventorySlot = 2;
+		player.getInventory().setItem(9, new ItemStack(Items.REDSTONE, 5));
+		player.getInventory().setItem(10, new ItemStack(Items.STICK));
+		server.quickMoveStack(player, firstInventorySlot);
+		check(helper, storage.getItem(EuStorageBlockEntity.DISCHARGE_SLOT).getCount() == 5, "dust not moved to the lower slot");
+		check(helper, storage.getItem(EuStorageBlockEntity.CHARGE_SLOT).isEmpty(), "dust went to the upper slot");
+		server.quickMoveStack(player, firstInventorySlot + 1);
+		check(helper, player.getInventory().getItem(10).is(Items.STICK), "the stick left the inventory");
+		check(helper, storage.getItem(EuStorageBlockEntity.CHARGE_SLOT).isEmpty(), "the stick went into the storage");
+		server.quickMoveStack(player, EuStorageBlockEntity.DISCHARGE_SLOT);
+		check(helper, storage.getItem(EuStorageBlockEntity.DISCHARGE_SLOT).isEmpty(), "dust not taken out");
+		check(helper, countOf(player.getInventory(), Items.REDSTONE) == 5, "dust lost on the way out");
+
+		Vec3 centre = Vec3.atCenterOf(helper.absolutePos(A));
+		player.setPos(centre.x + 7, centre.y, centre.z);
+		check(helper, server.stillValid(player), "not usable at 7 blocks");
+		player.setPos(centre.x + 9, centre.y, centre.z);
+		check(helper, !server.stillValid(player), "still usable at 9 blocks");
 		helper.succeed();
 	}
 
