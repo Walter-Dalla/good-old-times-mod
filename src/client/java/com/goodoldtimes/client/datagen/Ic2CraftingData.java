@@ -278,8 +278,8 @@ final class Ic2CraftingData {
 					save(MachineRecipe.Process.EXTRACTING, Ingredient.of(Ic2Resources.STICKY_RESIN), rubber, 3, "sticky_resin");
 					save(MachineRecipe.Process.EXTRACTING, Ingredient.of(Ic2Resources.RUBBER_SAPLING_ITEM), rubber, 1, "rubber_sapling");
 					save(MachineRecipe.Process.EXTRACTING, Ingredient.of(Ic2Resources.RUBBER_WOOD_ITEM), rubber, 1, "rubber_wood");
-					save(MachineRecipe.Process.COMPRESSING, tag(c("raw_materials/uranium")), Ic2Materials.URANIUM_INGOT, 1, "uranium_drop");
-					save(MachineRecipe.Process.COMPRESSING, tag(c("ores/uranium")), Ic2Materials.URANIUM_INGOT, 1, "uranium_ore");
+					save(MachineRecipe.Process.COMPRESSING, tag(Ic2ResourcesData.URANIUM_RAW_MATERIALS), Ic2Materials.URANIUM_INGOT, 1, "uranium_drop");
+					save(MachineRecipe.Process.COMPRESSING, tag(Ic2ResourcesData.URANIUM_ORE_ITEMS), Ic2Materials.URANIUM_INGOT, 1, "uranium_ore");
 				}
 
 				private void save(MachineRecipe.Process process, Ingredient input, Item result, int count, String name) {

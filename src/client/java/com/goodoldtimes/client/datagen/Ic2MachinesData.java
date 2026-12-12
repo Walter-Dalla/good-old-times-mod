@@ -58,7 +58,6 @@ final class Ic2MachinesData {
 	private static final TagKey<Item> TIN_ORES = CoreTags.TIN_ORE_ITEMS;
 	/** No silver ore exists in the mod yet; the tag is written empty so the recipe loads and any mod's silver ore joins it. */
 	private static final TagKey<Item> SILVER_ORES = item("ores/silver");
-	private static final TagKey<Item> REFINED_IRON_INGOTS = item("ingots/refined_iron");
 
 	private Ic2MachinesData() {
 	}
@@ -139,7 +138,7 @@ final class Ic2MachinesData {
 					macerating(tag(TIN_ORES), "tin_ore", Ic2Materials.TIN_DUST, 2);
 					macerating(tag(SILVER_ORES), "silver_ore", Ic2Materials.SILVER_DUST, 2);
 					macerating(tag(ConventionalItemTags.IRON_INGOTS), "iron_ingot", Ic2Materials.IRON_DUST, 1);
-					macerating(tag(REFINED_IRON_INGOTS), "refined_iron_ingot", Ic2Materials.IRON_DUST, 1);
+					macerating(tag(Ic2MaterialsData.REFINED_IRON_INGOTS), "refined_iron_ingot", Ic2Materials.IRON_DUST, 1);
 					macerating(tag(ConventionalItemTags.GOLD_INGOTS), "gold_ingot", Ic2Materials.GOLD_DUST, 1);
 					macerating(tag(ConventionalItemTags.COPPER_INGOTS), "copper_ingot", Ic2Materials.COPPER_DUST, 1);
 					macerating(tag(CoreTags.TIN_INGOTS), "tin_ingot", Ic2Materials.TIN_DUST, 1);

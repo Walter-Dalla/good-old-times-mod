@@ -99,8 +99,8 @@ final class Ic2ResourcesData {
 	/** {@code minecraft:logs_that_burn}, block side: the game has a constant only for the item side. */
 	private static final TagKey<Block> LOGS_THAT_BURN = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("logs_that_burn"));
 	private static final TagKey<Block> URANIUM_ORES = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores/uranium"));
-	private static final TagKey<Item> URANIUM_ORE_ITEMS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ores/uranium"));
-	private static final TagKey<Item> URANIUM_RAW_MATERIALS = TagKey.create(Registries.ITEM,
+	static final TagKey<Item> URANIUM_ORE_ITEMS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ores/uranium"));
+	static final TagKey<Item> URANIUM_RAW_MATERIALS = TagKey.create(Registries.ITEM,
 			Identifier.fromNamespaceAndPath("c", "raw_materials/uranium"));
 
 	static final ResourceKey<Feature> ORE_URANIUM = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("ore_uranium"));
