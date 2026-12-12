@@ -1,0 +1,6 @@
+{
+  "parent": "good-old-times:block/cable_centre_8",
+  "textures": {
+    "cable": "good-old-times:block/eu_splitter_cable_active"
+  }
+}

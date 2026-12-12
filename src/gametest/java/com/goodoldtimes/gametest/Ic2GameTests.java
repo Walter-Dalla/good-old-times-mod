@@ -1,14 +1,19 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.goodoldtimes.ic2.CableBlock;
+import com.goodoldtimes.ic2.CableBlockEntity;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.EuStorageMenu;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Energy;
 import com.goodoldtimes.ic2.TransformerBlock;
 import com.goodoldtimes.ic2.TransformerBlockEntity;
+import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.RedstoneMode;
 import com.goodoldtimes.ic2.energy.StorageTier;
@@ -23,6 +28,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -31,9 +38,11 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
@@ -49,6 +58,10 @@ public class Ic2GameTests {
 	/** A second spot, three blocks south of {@link #A}, for a test that compares two setups. */
 	private static final BlockPos C = A.south(3);
 	private static final int TICKS = 10;
+	/** The source of a folded cable line: a BatBox in the corner of the floor, facing up into the first cable. */
+	private static final BlockPos LINE_SOURCE = new BlockPos(0, 0, 0);
+	/** Long enough for two shocks to land: a hurt cow ignores the next hits for 10 ticks. */
+	private static final int SHOCK_TICKS = 15;
 
 	/** A BatBox facing another one fills it packet by packet, and loses exactly what it gives. */
 	@GameTest
@@ -386,6 +399,345 @@ public class Ic2GameTests {
 			check(helper, helper.getBlockEntity(A, TransformerBlockEntity.class).buffer().steppingUp(), "not stepping up");
 			helper.succeed();
 		});
+	}
+
+	/** Four insulated copper cables lose 0.8 EU per packet, less than one: the whole packet arrives. */
+	@GameTest
+	public void fourCopperCablesDeliverTheWholePacket(GameTestHelper helper) {
+		BlockPos source = new BlockPos(1, 2, 3);
+		EuStorageBlockEntity a = storage(helper, source, StorageTier.BATBOX, Direction.EAST, 3200);
+		for (int step = 1; step <= 4; step++) {
+			cable(helper, source.east(step), CableType.COPPER_CABLE);
+		}
+		EuStorageBlockEntity b = storage(helper, source.east(5), StorageTier.BATBOX, Direction.UP, 0);
+		helper.runAfterDelay(TICKS, () -> {
+			int gained = b.buffer().energy();
+			int lost = 3200 - a.buffer().energy();
+			check(helper, gained > 0, "B received nothing");
+			check(helper, gained % 32 == 0 && gained == lost, "A lost " + lost + ", B gained " + gained);
+			helper.succeed();
+		});
+	}
+
+	/** Eleven insulated copper cables lose 2.2 EU per packet: 30 of each 32 arrive. */
+	@GameTest
+	public void elevenCopperCablesLoseTwoEuPerPacket(GameTestHelper helper) {
+		List<BlockPos> line = foldedLine(11);
+		EuStorageBlockEntity a = storage(helper, LINE_SOURCE, StorageTier.BATBOX, Direction.UP, 3200);
+		for (BlockPos pos : line.subList(0, 11)) {
+			cable(helper, pos, CableType.COPPER_CABLE);
+		}
+		EuStorageBlockEntity b = storage(helper, line.get(11), StorageTier.BATBOX, Direction.UP, 0);
+		helper.runAfterDelay(TICKS, () -> {
+			int gained = b.buffer().energy();
+			int lost = 3200 - a.buffer().energy();
+			check(helper, gained > 0, "B received nothing");
+			check(helper, gained % 30 == 0 && gained / 30 * 32 == lost, "A lost " + lost + ", B gained " + gained);
+			helper.succeed();
+		});
+	}
+
+	/** An MFE packet (128) is above what insulated copper carries (33): the cable burns away, the MFEs stand. */
+	@GameTest
+	public void mfePacketBurnsACopperCable(GameTestHelper helper) {
+		BlockPos wire = A.east();
+		storage(helper, A, StorageTier.MFE, Direction.EAST, 12800);
+		cable(helper, wire, CableType.COPPER_CABLE);
+		storage(helper, wire.east(), StorageTier.MFE, Direction.UP, 0);
+		helper.runAfterDelay(TICKS, () -> {
+			helper.assertBlockPresent(Blocks.AIR, wire);
+			helper.assertItemEntityNotPresent(Ic2.cableItem(CableType.COPPER_CABLE), wire, 8.0);
+			helper.assertBlockPresent(Ic2.storageBlock(StorageTier.MFE), A);
+			helper.assertBlockPresent(Ic2.storageBlock(StorageTier.MFE), wire.east());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A cable reaches out to an EU block beside it, whatever that block's facing, and pulls back
+	 * when it leaves; a cable placed beside a block that already stands reaches out too.
+	 */
+	@GameTest
+	public void cableGrowsAnArmTowardsABatBox(GameTestHelper helper) {
+		cable(helper, A, CableType.COPPER_CABLE);
+		storage(helper, A.east(), StorageTier.BATBOX, Direction.UP, 0);
+		storage(helper, C.east(), StorageTier.BATBOX, Direction.UP, 0);
+		cable(helper, C, CableType.GOLD_CABLE);
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					checkArms(helper, A, Direction.EAST);
+					checkArms(helper, C, Direction.EAST);
+					helper.setBlock(A.east(), Blocks.AIR);
+				})
+				.thenExecuteAfter(1, () -> checkArms(helper, A, null))
+				.thenSucceed();
+	}
+
+	/** A cable broken with no tool drops itself. */
+	@GameTest
+	public void cableDropsItself(GameTestHelper helper) {
+		cable(helper, A, CableType.ULTRA_LOW_CURRENT_CABLE);
+		helper.getLevel().destroyBlock(helper.absolutePos(A), true);
+		helper.runAfterDelay(1, () -> {
+			helper.assertItemEntityPresent(Ic2.cableItem(CableType.ULTRA_LOW_CURRENT_CABLE), A, 2.0);
+			helper.succeed();
+		});
+	}
+
+	/** 32 EU through bare copper (absorbs 8) shocks by 24 a tick, one point of damage: the cow beside it is hurt. */
+	@GameTest
+	public void uninsulatedCopperCableHurtsACowBesideIt(GameTestHelper helper) {
+		BlockPos wire = shockLine(helper, CableType.UNINSULATED_COPPER_CABLE);
+		Cow cow = cowOnStone(helper, wire.north());
+		helper.runAfterDelay(SHOCK_TICKS, () -> {
+			check(helper, cow.getHealth() < cow.getMaxHealth(), "the cow beside the bare cable has full health");
+			helper.succeed();
+		});
+	}
+
+	/** 32 EU through insulated copper (absorbs 32) shock nobody. */
+	@GameTest
+	public void insulatedCopperCableHurtsNothing(GameTestHelper helper) {
+		BlockPos wire = shockLine(helper, CableType.COPPER_CABLE);
+		Cow cow = cowOnStone(helper, wire.north());
+		helper.runAfterDelay(SHOCK_TICKS, () -> {
+			check(helper, energy(helper, wire.east()) > 0, "no energy flowed");
+			check(helper, cow.getHealth() == cow.getMaxHealth(), "the cow beside the insulated cable lost health");
+			helper.succeed();
+		});
+	}
+
+	/** A cow three blocks from a bare cable is out of its reach. */
+	@GameTest
+	public void cowFarFromTheCableIsSafe(GameTestHelper helper) {
+		BlockPos wire = shockLine(helper, CableType.UNINSULATED_COPPER_CABLE);
+		Cow cow = cowOnStone(helper, wire.north(3));
+		helper.runAfterDelay(SHOCK_TICKS, () -> {
+			check(helper, energy(helper, wire.east()) > 0, "no energy flowed");
+			check(helper, cow.getHealth() == cow.getMaxHealth(), "the cow three blocks away lost health");
+			helper.succeed();
+		});
+	}
+
+	/** A lamp beside a detector cable lights while energy flows through it and goes out once the source is empty. */
+	@GameTest(maxTicks = 140)
+	public void detectorCableGivesRedstoneWhileEnergyFlows(GameTestHelper helper) {
+		BlockPos detector = shockLine(helper, CableType.EU_DETECTOR_CABLE);
+		BlockPos lamp = detector.north();
+		helper.setBlock(lamp, Blocks.REDSTONE_LAMP);
+		BlockPos dust = detector.south();
+		helper.setBlock(dust.below(), Blocks.STONE);
+		helper.setBlock(dust, Blocks.REDSTONE_WIRE);
+		helper.startSequence()
+				.thenExecuteAfter(60, () -> {
+					helper.assertBlockProperty(dust, RedstoneWireBlock.NORTH, RedstoneSide.SIDE);
+					helper.assertBlockProperty(detector, CableBlock.ACTIVE, true);
+					helper.assertBlockProperty(lamp, RedstoneLampBlock.LIT, true);
+					helper.getBlockEntity(detector.west(), EuStorageBlockEntity.class).buffer().setEnergy(0);
+				})
+				.thenExecuteAfter(60, () -> {
+					helper.assertBlockProperty(detector, CableBlock.ACTIVE, false);
+					helper.assertBlockProperty(lamp, RedstoneLampBlock.LIT, false);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A lever drives redstone dust into the splitter, a strong signal: within 40 ticks the line is cut
+	 * and the receiver stops growing; with the lever off it grows again. The lever stands on the
+	 * ground and not on the cable, which has no full face to hold it.
+	 */
+	@GameTest(maxTicks = 100)
+	public void splitterCutsTheLineUnderALever(GameTestHelper helper) {
+		BlockPos splitter = shockLine(helper, CableType.EU_SPLITTER_CABLE);
+		BlockPos receiver = splitter.east();
+		BlockPos dust = splitter.north();
+		BlockPos lever = dust.north();
+		helper.setBlock(dust.below(), Blocks.STONE);
+		helper.setBlock(dust, Blocks.REDSTONE_WIRE);
+		helper.setBlock(lever.below(), Blocks.STONE);
+		helper.setBlock(lever, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
+		// A dead-end branch under the splitter: its arm follows the block, so it stays while the splitter is cut.
+		BlockPos branch = splitter.below();
+		cable(helper, branch, CableType.COPPER_CABLE);
+		int[] atCut = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(TICKS, () -> {
+					check(helper, energy(helper, receiver) > 0, "the receiver got nothing before the cut");
+					helper.assertBlockProperty(splitter, CableBlock.ACTIVE, true);
+					helper.assertBlockProperty(dust, RedstoneWireBlock.SOUTH, RedstoneSide.SIDE);
+					helper.pullLever(lever);
+				})
+				.thenExecuteAfter(30, () -> {
+					helper.assertBlockProperty(splitter, CableBlock.ACTIVE, false);
+					helper.assertBlockProperty(branch, CableBlock.CONNECTED.get(Direction.UP), true);
+					atCut[0] = energy(helper, receiver);
+				})
+				.thenExecuteAfter(TICKS, () -> {
+					check(helper, energy(helper, receiver) == atCut[0],
+							"the receiver grew from " + atCut[0] + " to " + energy(helper, receiver) + " while cut");
+					helper.pullLever(lever);
+				})
+				.thenExecuteAfter(30, () -> {
+					helper.assertBlockProperty(splitter, CableBlock.ACTIVE, true);
+					check(helper, energy(helper, receiver) > atCut[0], "the receiver did not grow after the lever went off");
+				})
+				.thenSucceed();
+	}
+
+	/** A redstone torch on the ground beside the splitter gives no strong signal: the line stays whole. */
+	@GameTest(maxTicks = 60)
+	public void torchBesideTheSplitterDoesNotCutIt(GameTestHelper helper) {
+		BlockPos splitter = shockLine(helper, CableType.EU_SPLITTER_CABLE);
+		BlockPos receiver = splitter.east();
+		helper.setBlock(splitter.north().below(), Blocks.STONE);
+		helper.setBlock(splitter.north(), Blocks.REDSTONE_TORCH);
+		int[] at = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(40, () -> {
+					helper.assertBlockProperty(splitter, CableBlock.ACTIVE, true);
+					at[0] = energy(helper, receiver);
+				})
+				.thenExecuteAfter(TICKS, () -> check(helper, energy(helper, receiver) > at[0],
+						"the receiver stopped at " + at[0] + " beside a torch"))
+				.thenSucceed();
+	}
+
+	/** The missing cable of a line, placed after the source has emitted for a while, completes it. */
+	@GameTest
+	public void cablePlacedLaterJoinsTheLine(GameTestHelper helper) {
+		BlockPos gap = straightLine(helper, CableType.COPPER_CABLE).get(2);
+		helper.setBlock(gap, Blocks.AIR);
+		BlockPos receiver = gap.east(3);
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					check(helper, energy(helper, receiver) == 0, "the receiver got " + energy(helper, receiver) + " through a gap");
+					cable(helper, gap, CableType.COPPER_CABLE);
+				})
+				.thenExecuteAfter(TICKS, () -> check(helper, energy(helper, receiver) > 0, "the line with its cable placed later carried nothing"))
+				.thenSucceed();
+	}
+
+	/** Breaking a cable of a working line cuts it: the receiver stops growing. */
+	@GameTest(maxTicks = 40)
+	public void cableRemovedCutsTheLine(GameTestHelper helper) {
+		List<BlockPos> line = straightLine(helper, CableType.COPPER_CABLE);
+		BlockPos receiver = line.get(line.size() - 1).east();
+		int[] atBreak = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(TICKS, () -> {
+					check(helper, energy(helper, receiver) > 0, "the receiver got nothing before the break");
+					helper.destroyBlock(line.get(2));
+					atBreak[0] = energy(helper, receiver);
+				})
+				.thenExecuteAfter(TICKS, () -> check(helper, energy(helper, receiver) == atBreak[0],
+						"the receiver grew from " + atBreak[0] + " to " + energy(helper, receiver) + " after the break"))
+				.thenSucceed();
+	}
+
+	/**
+	 * 64 insulated copper cables lose 12.8 EU per packet: 20 of each 32 arrive. The path is found
+	 * once and kept: over 40 ticks of emission the network runs at most one discovery. The test runs
+	 * in the Nether, alone there, so no other test's blocks share its network.
+	 */
+	@GameTest(dimension = "minecraft:the_nether", maxTicks = 60)
+	public void sixtyFourCablesAreDiscoveredOnce(GameTestHelper helper) {
+		List<BlockPos> line = foldedLine(64);
+		EuStorageBlockEntity a = storage(helper, LINE_SOURCE, StorageTier.BATBOX, Direction.UP, 3200);
+		for (BlockPos pos : line.subList(0, 64)) {
+			cable(helper, pos, CableType.COPPER_CABLE);
+		}
+		EuStorageBlockEntity b = storage(helper, line.get(64), StorageTier.BATBOX, Direction.UP, 0);
+		long[] start = new long[3];
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					// By now both BatBoxes have emitted once: each found its paths already.
+					start[0] = Ic2Energy.network(helper.getLevel()).discoveries();
+					start[1] = a.buffer().energy();
+					start[2] = b.buffer().energy();
+				})
+				.thenExecuteAfter(40, () -> {
+					long runs = Ic2Energy.network(helper.getLevel()).discoveries() - start[0];
+					check(helper, runs <= 1, runs + " discoveries in 40 ticks");
+					long lost = start[1] - a.buffer().energy();
+					long gained = b.buffer().energy() - start[2];
+					check(helper, gained > 0, "B received nothing");
+					check(helper, gained % 20 == 0 && gained / 20 * 32 == lost, "A lost " + lost + ", B gained " + gained);
+				})
+				.thenSucceed();
+	}
+
+	/** BatBox → five cables of {@code type} → BatBox, along x; returns the cables' positions. */
+	private static List<BlockPos> straightLine(GameTestHelper helper, CableType type) {
+		BlockPos source = new BlockPos(1, 2, 3);
+		storage(helper, source, StorageTier.BATBOX, Direction.EAST, 3200);
+		List<BlockPos> line = new ArrayList<>();
+		for (int step = 1; step <= 5; step++) {
+			line.add(source.east(step));
+			cable(helper, source.east(step), type);
+		}
+		storage(helper, source.east(6), StorageTier.BATBOX, Direction.UP, 0);
+		return line;
+	}
+
+	/** BatBox → one cable of {@code type} → BatBox, on the first layer; returns the cable's position. */
+	private static BlockPos shockLine(GameTestHelper helper, CableType type) {
+		BlockPos wire = new BlockPos(3, 1, 5);
+		storage(helper, wire.west(), StorageTier.BATBOX, Direction.EAST, 3200);
+		cable(helper, wire, type);
+		storage(helper, wire.east(), StorageTier.BATBOX, Direction.UP, 0);
+		return wire;
+	}
+
+	/** A cow that does not wander, standing on a stone block at {@code pos}. */
+	private static Cow cowOnStone(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos.below(), Blocks.STONE);
+		return helper.spawnWithNoFreeWill(EntityTypes.COW, pos);
+	}
+
+	/** Checks that the cable at {@code pos} has an arm towards {@code side} only (none at all when null). */
+	private static void checkArms(GameTestHelper helper, BlockPos pos, Direction side) {
+		BlockState state = helper.getBlockState(pos);
+		for (Direction direction : Direction.values()) {
+			boolean arm = state.getValue(CableBlock.CONNECTED.get(direction));
+			check(helper, arm == (direction == side), "the cable at " + pos + " has arm " + direction + " = " + arm);
+		}
+	}
+
+	/** Places a cable of {@code type}. */
+	private static CableBlockEntity cable(GameTestHelper helper, BlockPos pos, CableType type) {
+		helper.setBlock(pos, Ic2.cableBlock(type));
+		return helper.getBlockEntity(pos, CableBlockEntity.class);
+	}
+
+	/**
+	 * Positions of a line folded inside the 8 × 8 × 8 box, starting above {@link #LINE_SOURCE}, where
+	 * only consecutive positions touch, so that cables laid on them form one path with no shortcut.
+	 * On the floor layer (y 1) rows run along x on z 0, 2, 4 and 6, joined at alternate ends; one
+	 * step up (y 2) leads to the y 3 layer, which runs the same rows back. Holds {@code count + 1}
+	 * positions: the last one is for the receiver.
+	 */
+	private static List<BlockPos> foldedLine(int count) {
+		List<int[]> layer = new ArrayList<>();
+		for (int row = 0; row < 4; row++) {
+			int z = row * 2;
+			for (int step = 0; step < 8; step++) {
+				layer.add(new int[] {row % 2 == 0 ? step : 7 - step, z});
+			}
+			if (row < 3) {
+				layer.add(new int[] {row % 2 == 0 ? 7 : 0, z + 1});
+			}
+		}
+		List<BlockPos> line = new ArrayList<>();
+		for (int[] cell : layer) {
+			line.add(new BlockPos(cell[0], 1, cell[1]));
+		}
+		int[] turn = layer.get(layer.size() - 1);
+		line.add(new BlockPos(turn[0], 2, turn[1]));
+		for (int index = layer.size() - 1; index >= 0; index--) {
+			line.add(new BlockPos(layer.get(index)[0], 3, layer.get(index)[1]));
+		}
+		return line.subList(0, count + 1);
 	}
 
 	/** Places a transformer of {@code tier} facing {@code facing}. */

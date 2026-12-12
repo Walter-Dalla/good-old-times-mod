@@ -11,18 +11,25 @@ import com.goodoldtimes.ic2.energy.EuSide;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Binds the EU network rules to the world: the lookup that finds the node of a block, one
- * {@link EuNetwork} per loaded level, the conversions between game and network positions, and
- * the explosion of a machine that took a packet above its limit.
+ * {@link EuNetwork} per loaded level, the conversions between game and network positions, the
+ * explosion of a machine that took a packet above its limit, and the shock of living things
+ * beside a cable whose insulation a packet passed.
  */
 public final class Ic2Energy {
 	/** The EU node of a block, id {@code good-old-times:eu}; no context. */
@@ -31,7 +38,15 @@ public final class Ic2Energy {
 	/** Explosion power of a machine blown up by a packet above its limit. */
 	private static final float EXPLOSION_POWER = 2.5F;
 
+	/** The damage type of a shock, id {@code good-old-times:electricity}; data in {@code data/good-old-times/damage_type}. */
+	public static final ResourceKey<DamageType> ELECTRICITY = ResourceKey.create(Registries.DAMAGE_TYPE, GoodOldTimes.id("electricity"));
+
+	/** Shock energy that makes one point of damage; the damage is rounded up. */
+	private static final int SHOCK_PER_DAMAGE = 64;
+
 	private static final Map<ServerLevel, EuNetwork> NETWORKS = new HashMap<>();
+	/** Per level, the shock energy each living thing gathered in the current tick. */
+	private static final Map<ServerLevel, Map<LivingEntity, Integer>> SHOCKS = new HashMap<>();
 
 	private Ic2Energy() {
 	}
@@ -40,7 +55,11 @@ public final class Ic2Energy {
 	static void register() {
 		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register(Ic2Energy::onBlockEntityLoad);
 		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register(Ic2Energy::onBlockEntityUnload);
-		ServerLevelEvents.UNLOAD.register((server, level) -> NETWORKS.remove(level));
+		ServerLevelEvents.UNLOAD.register((server, level) -> {
+			NETWORKS.remove(level);
+			SHOCKS.remove(level);
+		});
+		ServerTickEvents.END_LEVEL_TICK.register(Ic2Energy::applyShocks);
 	}
 
 	/**
@@ -59,8 +78,58 @@ public final class Ic2Energy {
 				return null;
 			}
 			return EU.find(level, blockPos, null);
-		}, excess -> {
-		});
+		}, excess -> shock(level, excess));
+	}
+
+	/**
+	 * A delivery passed the insulation of the conductors in {@code excess}. Each living thing whose
+	 * box touches the box of a listed conductor grown by one block on every side gathers, for this
+	 * tick, the largest excess among the conductors it touches that way.
+	 */
+	private static void shock(ServerLevel level, Map<EuPos, Integer> excess) {
+		if (excess.isEmpty()) {
+			return;
+		}
+		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+		int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+		for (EuPos pos : excess.keySet()) {
+			minX = Math.min(minX, pos.x());
+			minY = Math.min(minY, pos.y());
+			minZ = Math.min(minZ, pos.z());
+			maxX = Math.max(maxX, pos.x());
+			maxY = Math.max(maxY, pos.y());
+			maxZ = Math.max(maxZ, pos.z());
+		}
+		AABB area = new AABB(minX - 1, minY - 1, minZ - 1, maxX + 2, maxY + 2, maxZ + 2);
+		for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, area)) {
+			AABB box = entity.getBoundingBox();
+			int largest = 0;
+			for (Map.Entry<EuPos, Integer> entry : excess.entrySet()) {
+				EuPos pos = entry.getKey();
+				if (entry.getValue() > largest
+						&& box.intersects(pos.x() - 1, pos.y() - 1, pos.z() - 1, pos.x() + 2, pos.y() + 2, pos.z() + 2)) {
+					largest = entry.getValue();
+				}
+			}
+			if (largest > 0) {
+				SHOCKS.computeIfAbsent(level, key -> new HashMap<>()).merge(entity, largest, Integer::sum);
+			}
+		}
+	}
+
+	/** End of the level tick: each living thing still alive takes one point of damage per 64 EU of shock, rounded up. */
+	private static void applyShocks(ServerLevel level) {
+		Map<LivingEntity, Integer> shocks = SHOCKS.remove(level);
+		if (shocks == null) {
+			return;
+		}
+		for (Map.Entry<LivingEntity, Integer> entry : shocks.entrySet()) {
+			LivingEntity entity = entry.getKey();
+			if (entity.isAlive()) {
+				int damage = (entry.getValue() + SHOCK_PER_DAMAGE - 1) / SHOCK_PER_DAMAGE;
+				entity.hurtServer(level, level.damageSources().source(ELECTRICITY), damage);
+			}
+		}
 	}
 
 	/**

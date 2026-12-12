@@ -36,5 +36,20 @@
 	"message.good-old-times.eu_storage.mode.5": "Modo de redstone: sem saída de energia enquanto energizado, exceto se cheio",
 	"block.good-old-times.lv_transformer": "Transformador de Baixa Tensão",
 	"block.good-old-times.mv_transformer": "Transformador de Média Tensão",
-	"block.good-old-times.hv_transformer": "Transformador de Alta Tensão"
+	"block.good-old-times.hv_transformer": "Transformador de Alta Tensão",
+	"block.good-old-times.copper_cable": "Cabo de Cobre",
+	"block.good-old-times.uninsulated_copper_cable": "Cabo de Cobre sem Isolação",
+	"block.good-old-times.gold_cable": "Cabo de Ouro",
+	"block.good-old-times.insulated_gold_cable": "Cabo de Ouro Isolado",
+	"block.good-old-times.double_insulated_gold_cable": "Cabo de Ouro com 2 Isolações",
+	"block.good-old-times.hv_cable": "Cabo de Alta Tensão",
+	"block.good-old-times.insulated_hv_cable": "Cabo de Alta Tensão Isolado",
+	"block.good-old-times.double_insulated_hv_cable": "Cabo de Alta Tensão com 2 Isolações",
+	"block.good-old-times.quad_insulated_hv_cable": "Cabo de Alta Tensão com 4 Isolações",
+	"block.good-old-times.glass_fibre_cable": "Cabo de Fibra de Vidro",
+	"block.good-old-times.ultra_low_current_cable": "Cabo de Corrente Ultrabaixa",
+	"block.good-old-times.eu_detector_cable": "Cabo Detector de EU",
+	"block.good-old-times.eu_splitter_cable": "Cabo Divisor de EU",
+	"death.attack.electricity": "%1$s chegou perto demais de um cabo energizado",
+	"death.attack.electricity.player": "%1$s chegou perto demais de um cabo energizado enquanto lutava contra %2$s"
 }

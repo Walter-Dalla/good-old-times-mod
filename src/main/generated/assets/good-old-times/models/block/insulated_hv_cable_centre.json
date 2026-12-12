@@ -1,0 +1,6 @@
+{
+  "parent": "good-old-times:block/cable_centre_8",
+  "textures": {
+    "cable": "good-old-times:block/insulated_hv_cable"
+  }
+}

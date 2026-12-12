@@ -1,0 +1,9 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 recipes
+1ea11411a250ad6117d63f873f4d9ad1eae6a17d data/good-old-times/advancement/recipes/redstone/glass_fibre_cable.json
+d1fb4f263bb533d4baaf7036ba687be4b3bbffff data/good-old-times/advancement/recipes/redstone/gold_cable.json
+a894c59e10a918379e9b2554fe29b97367d38c69 data/good-old-times/advancement/recipes/redstone/ultra_low_current_cable.json
+2e1fcf93c934cb916fef4574834a0b8e2efc9962 data/good-old-times/advancement/recipes/redstone/uninsulated_copper_cable.json
+5c6856fcb1719eac05412c22c1491266f1884e74 data/good-old-times/recipe/glass_fibre_cable.json
+55947d86df3a4112d32e7d5f7e55baefeb740c95 data/good-old-times/recipe/gold_cable.json
+a0ec30fecfd151c40f05841e49806d652f6b242b data/good-old-times/recipe/ultra_low_current_cable.json
+be21ef8a68f17d659847aff6310c0929655656b0 data/good-old-times/recipe/uninsulated_copper_cable.json

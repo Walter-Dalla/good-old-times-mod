@@ -97,7 +97,7 @@ class IdsDocTest {
 	@Test
 	void everyTypeIsKnown() throws IOException {
 		Set<String> known = Set.of("item", "bloco", "entidade de bloco", "menu", "aba criativa", "feature", "placed feature",
-				"modificador de bioma");
+				"modificador de bioma", "tipo de dano");
 		List<String> unknown = rows().stream().map(Row::type).filter(type -> !known.contains(type)).toList();
 		assertEquals(List.of(), unknown);
 	}
