@@ -1,0 +1,6 @@
+{
+  "parent": "good-old-times:block/cable_arm_6",
+  "textures": {
+    "cable": "good-old-times:block/copper_cable"
+  }
+}

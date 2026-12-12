@@ -76,3 +76,32 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:hv_transformer` | bloco | `ic2` | ic2-energy |
 | `good-old-times:hv_transformer` | item | `ic2` | ic2-energy |
 | `good-old-times:eu_transformer` | entidade de bloco | `ic2` | ic2-energy |
+| `good-old-times:copper_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:copper_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:uninsulated_copper_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:uninsulated_copper_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:gold_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:gold_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:insulated_gold_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:insulated_gold_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:double_insulated_gold_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:double_insulated_gold_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:hv_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:hv_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:insulated_hv_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:insulated_hv_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:double_insulated_hv_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:double_insulated_hv_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:quad_insulated_hv_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:quad_insulated_hv_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:glass_fibre_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:glass_fibre_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:ultra_low_current_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:ultra_low_current_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:eu_detector_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:eu_detector_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:eu_splitter_cable` | bloco | `ic2` | ic2-energy |
+| `good-old-times:eu_splitter_cable` | item | `ic2` | ic2-energy |
+| `good-old-times:eu_cable` | entidade de bloco | `ic2` | ic2-energy |
+| `good-old-times:eu_detector_cable` | entidade de bloco | `ic2` | ic2-energy |
+| `good-old-times:eu_splitter_cable` | entidade de bloco | `ic2` | ic2-energy |

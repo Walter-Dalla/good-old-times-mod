@@ -1,14 +1,18 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.goodoldtimes.ic2.CableBlock;
+import com.goodoldtimes.ic2.CableBlockEntity;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.EuStorageMenu;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.TransformerBlock;
 import com.goodoldtimes.ic2.TransformerBlockEntity;
+import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.RedstoneMode;
 import com.goodoldtimes.ic2.energy.StorageTier;
@@ -49,6 +53,8 @@ public class Ic2GameTests {
 	/** A second spot, three blocks south of {@link #A}, for a test that compares two setups. */
 	private static final BlockPos C = A.south(3);
 	private static final int TICKS = 10;
+	/** The source of a folded cable line: a BatBox in the corner of the floor, facing up into the first cable. */
+	private static final BlockPos LINE_SOURCE = new BlockPos(0, 0, 0);
 
 	/** A BatBox facing another one fills it packet by packet, and loses exactly what it gives. */
 	@GameTest
@@ -386,6 +392,134 @@ public class Ic2GameTests {
 			check(helper, helper.getBlockEntity(A, TransformerBlockEntity.class).buffer().steppingUp(), "not stepping up");
 			helper.succeed();
 		});
+	}
+
+	/** Four insulated copper cables lose 0.8 EU per packet, less than one: the whole packet arrives. */
+	@GameTest
+	public void fourCopperCablesDeliverTheWholePacket(GameTestHelper helper) {
+		BlockPos source = new BlockPos(1, 2, 3);
+		EuStorageBlockEntity a = storage(helper, source, StorageTier.BATBOX, Direction.EAST, 3200);
+		for (int step = 1; step <= 4; step++) {
+			cable(helper, source.east(step), CableType.COPPER_CABLE);
+		}
+		EuStorageBlockEntity b = storage(helper, source.east(5), StorageTier.BATBOX, Direction.UP, 0);
+		helper.runAfterDelay(TICKS, () -> {
+			int gained = b.buffer().energy();
+			int lost = 3200 - a.buffer().energy();
+			check(helper, gained > 0, "B received nothing");
+			check(helper, gained % 32 == 0 && gained == lost, "A lost " + lost + ", B gained " + gained);
+			helper.succeed();
+		});
+	}
+
+	/** Eleven insulated copper cables lose 2.2 EU per packet: 30 of each 32 arrive. */
+	@GameTest
+	public void elevenCopperCablesLoseTwoEuPerPacket(GameTestHelper helper) {
+		List<BlockPos> line = foldedLine(11);
+		EuStorageBlockEntity a = storage(helper, LINE_SOURCE, StorageTier.BATBOX, Direction.UP, 3200);
+		for (BlockPos pos : line.subList(0, 11)) {
+			cable(helper, pos, CableType.COPPER_CABLE);
+		}
+		EuStorageBlockEntity b = storage(helper, line.get(11), StorageTier.BATBOX, Direction.UP, 0);
+		helper.runAfterDelay(TICKS, () -> {
+			int gained = b.buffer().energy();
+			int lost = 3200 - a.buffer().energy();
+			check(helper, gained > 0, "B received nothing");
+			check(helper, gained % 30 == 0 && gained / 30 * 32 == lost, "A lost " + lost + ", B gained " + gained);
+			helper.succeed();
+		});
+	}
+
+	/** An MFE packet (128) is above what insulated copper carries (33): the cable burns away, the MFEs stand. */
+	@GameTest
+	public void mfePacketBurnsACopperCable(GameTestHelper helper) {
+		BlockPos wire = A.east();
+		storage(helper, A, StorageTier.MFE, Direction.EAST, 12800);
+		cable(helper, wire, CableType.COPPER_CABLE);
+		storage(helper, wire.east(), StorageTier.MFE, Direction.UP, 0);
+		helper.runAfterDelay(TICKS, () -> {
+			helper.assertBlockPresent(Blocks.AIR, wire);
+			helper.assertItemEntityNotPresent(Ic2.cableItem(CableType.COPPER_CABLE), wire, 8.0);
+			helper.assertBlockPresent(Ic2.storageBlock(StorageTier.MFE), A);
+			helper.assertBlockPresent(Ic2.storageBlock(StorageTier.MFE), wire.east());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A cable reaches out to an EU block beside it, whatever that block's facing, and pulls back
+	 * when it leaves; a cable placed beside a block that already stands reaches out too.
+	 */
+	@GameTest
+	public void cableGrowsAnArmTowardsABatBox(GameTestHelper helper) {
+		cable(helper, A, CableType.COPPER_CABLE);
+		storage(helper, A.east(), StorageTier.BATBOX, Direction.UP, 0);
+		storage(helper, C.east(), StorageTier.BATBOX, Direction.UP, 0);
+		cable(helper, C, CableType.GOLD_CABLE);
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					checkArms(helper, A, Direction.EAST);
+					checkArms(helper, C, Direction.EAST);
+					helper.setBlock(A.east(), Blocks.AIR);
+				})
+				.thenExecuteAfter(1, () -> checkArms(helper, A, null))
+				.thenSucceed();
+	}
+
+	/** A cable broken with no tool drops itself. */
+	@GameTest
+	public void cableDropsItself(GameTestHelper helper) {
+		cable(helper, A, CableType.ULTRA_LOW_CURRENT_CABLE);
+		helper.getLevel().destroyBlock(helper.absolutePos(A), true);
+		helper.runAfterDelay(1, () -> {
+			helper.assertItemEntityPresent(Ic2.cableItem(CableType.ULTRA_LOW_CURRENT_CABLE), A, 2.0);
+			helper.succeed();
+		});
+	}
+
+	/** Checks that the cable at {@code pos} has an arm towards {@code side} only (none at all when null). */
+	private static void checkArms(GameTestHelper helper, BlockPos pos, Direction side) {
+		BlockState state = helper.getBlockState(pos);
+		for (Direction direction : Direction.values()) {
+			boolean arm = state.getValue(CableBlock.CONNECTED.get(direction));
+			check(helper, arm == (direction == side), "the cable at " + pos + " has arm " + direction + " = " + arm);
+		}
+	}
+
+	/** Places a cable of {@code type}. */
+	private static CableBlockEntity cable(GameTestHelper helper, BlockPos pos, CableType type) {
+		helper.setBlock(pos, Ic2.cableBlock(type));
+		return helper.getBlockEntity(pos, CableBlockEntity.class);
+	}
+
+	/**
+	 * Positions of a line folded inside the 8 × 8 × 8 box, starting above {@link #LINE_SOURCE}, where
+	 * only consecutive positions touch, so that cables laid on them form one path with no shortcut.
+	 * On the floor layer (y 1) rows run along x on z 0, 2, 4 and 6, joined at alternate ends; one
+	 * step up (y 2) leads to the y 3 layer, which runs the same rows back. Holds {@code count + 1}
+	 * positions: the last one is for the receiver.
+	 */
+	private static List<BlockPos> foldedLine(int count) {
+		List<int[]> layer = new ArrayList<>();
+		for (int row = 0; row < 4; row++) {
+			int z = row * 2;
+			for (int step = 0; step < 8; step++) {
+				layer.add(new int[] {row % 2 == 0 ? step : 7 - step, z});
+			}
+			if (row < 3) {
+				layer.add(new int[] {row % 2 == 0 ? 7 : 0, z + 1});
+			}
+		}
+		List<BlockPos> line = new ArrayList<>();
+		for (int[] cell : layer) {
+			line.add(new BlockPos(cell[0], 1, cell[1]));
+		}
+		int[] turn = layer.get(layer.size() - 1);
+		line.add(new BlockPos(turn[0], 2, turn[1]));
+		for (int index = layer.size() - 1; index >= 0; index--) {
+			line.add(new BlockPos(layer.get(index)[0], 3, layer.get(index)[1]));
+		}
+		return line.subList(0, count + 1);
 	}
 
 	/** Places a transformer of {@code tier} facing {@code facing}. */

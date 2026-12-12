@@ -1,0 +1,165 @@
+package com.goodoldtimes.ic2;
+
+import java.util.Map;
+import java.util.function.Function;
+
+import com.goodoldtimes.ic2.energy.CableType;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * A cable of one {@link CableType}. It grows an arm towards every neighbour that is an EU node,
+ * whatever that neighbour's facing, and towards every other cable; its outline and collision are
+ * a centred cube as wide as the cable plus one arm per connected side. The detector and the
+ * splitter cables also have {@link #ACTIVE}: the detector while energy flows through it, the
+ * splitter while it is part of the network.
+ */
+public class CableBlock extends BaseEntityBlock {
+	public static final Map<Direction, BooleanProperty> CONNECTED = PipeBlock.PROPERTY_BY_DIRECTION;
+	public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+
+	private final CableType type;
+	private final Function<BlockState, VoxelShape> shapes;
+
+	public CableBlock(CableType type, Properties properties) {
+		// Set before the parent constructor, which builds the states and so asks for ACTIVE.
+		this.type = type;
+		super(properties);
+		BlockState initial = stateDefinition.any();
+		for (BooleanProperty property : CONNECTED.values()) {
+			initial = initial.setValue(property, false);
+		}
+		if (hasActive()) {
+			initial = initial.setValue(ACTIVE, false);
+		}
+		registerDefaultState(initial);
+		this.shapes = getShapeForEachState(this::shapeOf);
+	}
+
+	public CableType type() {
+		return type;
+	}
+
+	/** Whether this cable has the {@link #ACTIVE} property: the detector and the splitter. */
+	public boolean hasActive() {
+		return type == CableType.EU_DETECTOR_CABLE || type == CableType.EU_SPLITTER_CABLE;
+	}
+
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context) {
+		return connections(defaultBlockState(), context.getLevel(), context.getClickedPos());
+	}
+
+	/**
+	 * Placed by other means than a player (a command, a structure, a test) the block comes with no
+	 * arms: they are worked out on the next tick. Not at once, because the chunk gives the block
+	 * entity the state it is placing after this call returns.
+	 */
+	@Override
+	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+		super.onPlace(state, level, pos, oldState, movedByPiston);
+		if (!oldState.is(this)) {
+			level.scheduleTick(pos, this, 1);
+		}
+	}
+
+	@Override
+	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		BlockState connected = connections(state, level, pos);
+		if (connected != state) {
+			level.setBlock(pos, connected, Block.UPDATE_ALL);
+		}
+	}
+
+	/** A neighbour changed: the arm on that side follows it. A reader that is not a level keeps the old arm. */
+	@Override
+	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction,
+			BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
+		if (level instanceof Level world) {
+			return state.setValue(CONNECTED.get(direction), connectsTo(world, neighbourPos));
+		}
+		return state;
+	}
+
+	private static BlockState connections(BlockState state, Level level, BlockPos pos) {
+		BlockState result = state;
+		for (Direction direction : Direction.values()) {
+			result = result.setValue(CONNECTED.get(direction), connectsTo(level, pos.relative(direction)));
+		}
+		return result;
+	}
+
+	/**
+	 * Whether a cable at a position beside {@code neighbourPos} reaches out to it: the neighbour is
+	 * an EU node, or another cable (a splitter cut from the network is still a cable).
+	 */
+	public static boolean connectsTo(Level level, BlockPos neighbourPos) {
+		if (!level.isLoaded(neighbourPos)) {
+			return false;
+		}
+		return level.getBlockState(neighbourPos).getBlock() instanceof CableBlock
+				|| Ic2Energy.EU.find(level, neighbourPos, null) != null;
+	}
+
+	@Override
+	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return shapes.apply(state);
+	}
+
+	/** The centre cube of {@code thickness} sixteenths, plus the same cross-section out to each connected face. */
+	private VoxelShape shapeOf(BlockState state) {
+		double low = (16 - type.thickness()) / 2.0;
+		double high = 16 - low;
+		VoxelShape shape = Block.box(low, low, low, high, high, high);
+		for (Direction direction : Direction.values()) {
+			if (!state.getValue(CONNECTED.get(direction))) {
+				continue;
+			}
+			VoxelShape arm = switch (direction) {
+				case DOWN -> Block.box(low, 0, low, high, low, high);
+				case UP -> Block.box(low, high, low, high, 16, high);
+				case NORTH -> Block.box(low, low, 0, high, high, low);
+				case SOUTH -> Block.box(low, low, high, high, high, 16);
+				case WEST -> Block.box(0, low, low, low, high, high);
+				case EAST -> Block.box(high, low, low, 16, high, high);
+			};
+			shape = Shapes.or(shape, arm);
+		}
+		return shape;
+	}
+
+	@Override
+	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+		return switch (type) {
+			case EU_DETECTOR_CABLE -> new DetectorCableBlockEntity(pos, state);
+			case EU_SPLITTER_CABLE -> new SplitterCableBlockEntity(pos, state);
+			default -> new CableBlockEntity(pos, state);
+		};
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(CONNECTED.values().toArray(BooleanProperty[]::new));
+		if (hasActive()) {
+			builder.add(ACTIVE);
+		}
+	}
+}
