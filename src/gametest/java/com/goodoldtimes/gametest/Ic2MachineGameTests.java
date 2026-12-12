@@ -635,6 +635,29 @@ public class Ic2MachineGameTests {
 		});
 	}
 
+	/**
+	 * QA-special-01: a packet above 512 removes the fabricator without dropping it or its casing and
+	 * explodes with power 15. A stone five blocks east breaks; the 2.5 of the other machines reaches
+	 * at most about four blocks of air, so this proves the fabricator's own power. The padding keeps
+	 * the blast (entities hurt up to twice the power away) off the neighbouring tests.
+	 */
+	@GameTest(padding = 32)
+	public void massFabricatorBlowsUpAbove512(GameTestHelper helper) {
+		BlockPos at = new BlockPos(1, 2, 3);
+		BlockPos stone = at.east(5);
+		MassFabricatorBlockEntity fabricator = massFabricator(helper, at);
+		helper.setBlock(stone, Blocks.STONE);
+		int rest = fabricator.inject(EuSide.UP, MassFabricatorRule.MAX_INPUT + 1);
+		check(helper, rest == 0, "the packet came back: " + rest);
+		helper.runAfterDelay(2, () -> {
+			check(helper, !(helper.getBlockState(at).getBlock() instanceof MachineBlock), "the fabricator stands: " + helper.getBlockState(at));
+			helper.assertItemEntityNotPresent(Ic2Machines.MASS_FABRICATOR_ITEM, at, 8.0);
+			helper.assertItemEntityNotPresent(Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM, at, 8.0);
+			check(helper, !helper.getBlockState(stone).is(Blocks.STONE), "the stone five blocks away stands: not a power-15 blast");
+			helper.succeed();
+		});
+	}
+
 	/** A mass fabricator facing north. */
 	private static MassFabricatorBlockEntity massFabricator(GameTestHelper helper, BlockPos pos) {
 		helper.setBlock(pos, Ic2Machines.MASS_FABRICATOR.defaultBlockState());
