@@ -119,7 +119,9 @@ public class Ic2ResourceGameTests {
 			}
 		}
 		check(helper, leaves > 0, "no rubber leaves around the trunk");
-		check(helper, helper.getBlockState(base.above(trunk)).is(Ic2Resources.RUBBER_LEAVES), "no leaf spike on the trunk");
+		// The spike only replaces air: a trunk that reached the test structure's barrier ceiling has none.
+		BlockState top = helper.getBlockState(base.above(trunk));
+		check(helper, top.is(Ic2Resources.RUBBER_LEAVES) || top.is(Blocks.BARRIER), "no leaf spike on a trunk of " + trunk + ": " + top);
 		helper.succeed();
 	}
 
