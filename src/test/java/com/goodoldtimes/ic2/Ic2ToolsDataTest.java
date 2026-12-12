@@ -45,6 +45,11 @@ class Ic2ToolsDataTest {
 	/** Id, English name, Portuguese name. */
 	static Stream<Arguments> items() {
 		return Stream.of(
+				Arguments.of("mining_drill", "Mining Drill", "Furadeira"),
+				Arguments.of("diamond_drill", "Diamond Drill", "Furadeira de Diamante"),
+				Arguments.of("chainsaw", "Chainsaw", "Motosserra"),
+				Arguments.of("electric_hoe", "Electric Hoe", "Enxada Elétrica"),
+				Arguments.of("electric_treetap", "Electric Treetap", "Torneira de Seiva Elétrica"),
 				Arguments.of("bronze_pickaxe", "Bronze Pickaxe", "Picareta de Bronze"),
 				Arguments.of("bronze_axe", "Bronze Axe", "Machado de Bronze"),
 				Arguments.of("bronze_shovel", "Bronze Shovel", "Pá de Bronze"),

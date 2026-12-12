@@ -25,11 +25,6 @@ Regras comuns (todas as ferramentas desta seção):
 
 | Id | Carga / limite / nível | EU por operação | Velocidade | Tipo e nível | Dano |
 |---|---|---|---|---|---|
-| `mining_drill` | 10000 / 100 / 1 | 50 por bloco | 8 | picareta, ferro | 2 |
-| `diamond_drill` | 10000 / 100 / 1 | 80 por bloco | 16 | picareta, diamante | 3 |
-| `chainsaw` | 10000 / 100 / 1 | 50 por bloco; 2 × 50 por golpe e por tosa | 12 | machado, ferro | 10 com carga, 1 sem |
-| `electric_hoe` | 10000 / 100 / 1 | 50 por bloco e por uso | 16 | — | 2 |
-| `electric_treetap` | 10000 / 100 / 1 | 50 por uso | 1 (nenhum bloco na lista) | — | 2 |
 
 ### Furadeira e furadeira de diamante
 
@@ -228,21 +223,23 @@ As receitas já escritas ficam em `good-old-times:<arquivo>`, na tabela abaixo, 
 
 | Arquivo | Grade | Legenda | Resultado |
 |---|---|---|---|
+| `mining_drill` | ` I /ICI/IBI` | I `#c:ingots/refined_iron`, C `electronic_circuit`, B `re_battery` | 1 `mining_drill` |
+| `diamond_drill` | ` D /DdD` | D `#c:gems/diamond`, d `mining_drill` | 1 `diamond_drill` |
+| `chainsaw` | ` II/ICI/BI ` | I `#c:ingots/refined_iron`, C `electronic_circuit`, B `re_battery` | 1 `chainsaw` |
+| `electric_hoe` | `II / C / B ` | idem | 1 `electric_hoe` |
+| `electric_treetap` | `  W/ C /B  ` | W `treetap`, C `electronic_circuit`, B `re_battery` | 1 `electric_treetap` |
 | `bronze_pickaxe` | `BBB/ S / S ` | B `#c:ingots/bronze`, S `minecraft:stick` | 1 `bronze_pickaxe` |
 | `bronze_axe` | `BB/SB/S ` | idem | 1 `bronze_axe` |
 | `bronze_shovel` | `B/S/S` | idem | 1 `bronze_shovel` |
 | `bronze_sword` | `B/B/S` | idem | 1 `bronze_sword` |
 | `bronze_hoe` | `BB/S /S ` | idem | 1 `bronze_hoe` |
 
+Uma bateria RE como ingrediente vale com qualquer carga. A furadeira de diamante nasce com a carga da furadeira usada, como no 1.95b, que a somava como a de qualquer ingrediente elétrico.
+
 As formas das receitas que ainda não têm arquivo:
 
 | Resultado | Forma |
 |---|---|
-| `mining_drill` | ferro refinado em cima no meio; ferro refinado, circuito eletrônico, ferro refinado; ferro refinado, bateria RE, ferro refinado |
-| `diamond_drill` | diamante em cima no meio; diamante, furadeira, diamante (duas linhas) |
-| `chainsaw` | ferro refinado nos dois cantos de cima à direita; ferro refinado, circuito, ferro refinado; bateria RE, ferro refinado, vazio |
-| `electric_hoe` | dois ferros refinados em cima à esquerda; circuito no meio; bateria RE embaixo no meio |
-| `electric_treetap` | torneira no canto de cima à direita; circuito no centro; bateria RE no canto de baixo à esquerda |
 | `electric_wrench` | chave inglesa no canto de cima à direita; circuito no centro; bateria RE no canto de baixo à esquerda |
 | `od_scanner` | pó de pedra luminosa em cima no meio; circuito, bateria RE, circuito; três cabos de cobre isolados |
 | `ov_scanner` | pó de pedra luminosa em cima no meio; pó, circuito avançado, pó; cabo de cobre isolado, scanner de densidade, cabo |
