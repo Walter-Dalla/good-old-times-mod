@@ -128,7 +128,8 @@ public class Ic2ArmorGameTests {
 	/**
 	 * At noon with no rain, under the open sky of the test level, a worn solar helmet adds 1 EU per
 	 * tick to an empty nano chestplate, past its transfer limit; with no electric chest piece it does
-	 * nothing, and in the hand it does nothing.
+	 * nothing, and in the hand it does nothing. Each tick is the game's own living-entity step
+	 * ({@code aiStep}, which ticks the worn pieces with their slot), as a server tick runs it.
 	 */
 	@GameTest(maxTicks = 30)
 	public void solarHelmetChargesTheChestPieceUnderTheSun(GameTestHelper helper) {
@@ -145,7 +146,7 @@ public class Ic2ArmorGameTests {
 			player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Ic2Armor.NANO_CHESTPLATE));
 			ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
 			for (int tick = 0; tick < 3; tick++) {
-				helmet.inventoryTick(level, player, EquipmentSlot.HEAD);
+				player.aiStep();
 			}
 			int charge = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.CHEST));
 			check(helper, charge == 3, "chestplate after 3 ticks: " + charge);
@@ -155,7 +156,7 @@ public class Ic2ArmorGameTests {
 			Player plain = standing(helper, new BlockPos(3, 2, 3));
 			plain.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Ic2Armor.SOLAR_HELMET));
 			plain.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Ic2Armor.BRONZE_CHESTPLATE));
-			plain.getItemBySlot(EquipmentSlot.HEAD).inventoryTick(level, plain, EquipmentSlot.HEAD);
+			plain.aiStep();
 			check(helper, Ic2Electric.charge(plain.getItemBySlot(EquipmentSlot.CHEST)) == 0, "a bronze chestplate took charge");
 		}).thenSucceed();
 	}
@@ -163,7 +164,7 @@ public class Ic2ArmorGameTests {
 	/**
 	 * The static boots remember where the wearer stood: 4 blocks away nothing comes and the place
 	 * stays; 7 more (11 from it) give 2 EU, then 12 from the new place 2 EU, then 30 give 3 EU (the
-	 * most one step gives).
+	 * most one step gives). The boots act through the game's own living-entity step ({@code aiStep}).
 	 */
 	@GameTest
 	public void staticBootsChargeAfterFiveBlocks(GameTestHelper helper) {
@@ -172,7 +173,7 @@ public class Ic2ArmorGameTests {
 		player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Ic2Armor.STATIC_BOOTS));
 		player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Ic2Armor.NANO_CHESTPLATE));
 		ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET);
-		boots.inventoryTick(level, player, EquipmentSlot.FEET);
+		player.aiStep();
 		check(helper, boots.get(StaticBootsItem.ORIGIN) != null, "the boots remember no place");
 		int[] steps = {4, 7, 12, 30};
 		int[] expected = {0, 2, 4, 7};
@@ -180,7 +181,7 @@ public class Ic2ArmorGameTests {
 		for (int i = 0; i < steps.length; i++) {
 			x += steps[i];
 			player.setPos(x, player.getY(), player.getZ());
-			boots.inventoryTick(level, player, EquipmentSlot.FEET);
+			player.aiStep();
 			int charge = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.CHEST));
 			check(helper, charge == expected[i], "after a step of " + steps[i] + ": " + charge);
 		}
