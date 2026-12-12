@@ -120,7 +120,7 @@ def cable_surface(cable_id, lit=False):
     kind, conductor, layers = CABLES[cable_id]
     seed = list(CABLES).index(cable_id) + 20
     if kind == "bare":
-        return bare_surface(conductor, seed, twisted=conductor is not TIN)
+        return bare_surface(conductor, seed, twisted=cable_id != "ultra_low_current_cable")
     if kind == "glass":
         return glass_surface(seed)
     c = rubber_surface(conductor, layers, seed)
