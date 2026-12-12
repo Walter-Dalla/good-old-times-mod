@@ -59,7 +59,7 @@ Os nomes seguem os da 1.2.5: `copper_cable` é o cobre isolado, `uninsulated_cop
 - **Cabo detector:** a cada 20 ticks compara a energia conduzida por ele com a leitura anterior; enquanto o total cresceu, fica ativo e dá sinal de redstone fraco em todas as faces.
 - **Cabo divisor:** a cada 20 ticks confere se está recebendo sinal forte de redstone; com sinal forte sai da rede, sem sinal conduz normalmente.
 
-Receitas (`Ic2Data.Recipes`; o teste `Ic2CableCraftingDataTest` confere as da ic2-machines, `Ic2RecipeDataTest` todas). Fileiras da grade separadas por `/`; "sem forma" é receita sem posição. A borracha é `good-old-times:rubber`.
+Receitas (`Ic2Data.Recipes`; o teste `Ic2CableCraftingDataTest` confere as da ic2-machines, `Ic2DeferredRecipesDataTest` as que levam bateria ou cristal, `Ic2RecipeDataTest` todas). Fileiras da grade separadas por `/`; "sem forma" é receita sem posição. A borracha é `good-old-times:rubber`.
 
 | Arquivo | Grade | Legenda | Resultado |
 |---|---|---|---|
@@ -87,6 +87,10 @@ Receitas (`Ic2Data.Recipes`; o teste `Ic2CableCraftingDataTest` confere as da ic
 | `quad_insulated_hv_cable_from_hv_cable` | sem forma | `hv_cable`, 3 borrachas | 1 `quad_insulated_hv_cable` |
 | `lv_transformer` | `PCP/ccc/PCP` | P `#minecraft:planks`, C `copper_cable`, c `#c:ingots/copper` | 1 `lv_transformer` |
 | `mv_transformer` | ` C / M / C ` | C `copper_cable`, M `machine_block` | 1 `mv_transformer` |
+| `hv_transformer` | ` c /CED/ c ` | c `copper_cable`, C `electronic_circuit`, E `mv_transformer`, D `energy_crystal` | 1 `hv_transformer` |
+| `batbox` | `PCP/BBB/PPP` | P `#minecraft:planks`, C `copper_cable`, B `re_battery` | 1 `batbox` |
+| `mfe` | `cCc/CMC/cCc` | c `copper_cable`, C `energy_crystal`, M `machine_block` | 1 `mfe` |
+| `mfsu` | `LCL/LML/LAL` | L `lapotron_crystal`, C `advanced_circuit`, M `mfe`, A `advanced_machine_block` | 1 `mfsu` |
 
 Na 1.95b os cabos de ferro com isolação simples, dupla e tripla são os nossos `insulated_hv_cable`, `double_insulated_hv_cable` e `quad_insulated_hv_cable` (tabela de cabos acima, linhas 6 a 8); os cabos detector e divisor levam o de isolação tripla. As formas da 1.95b com diamante industrial no lugar do diamante não foram escritas: o mod ainda não registra o diamante industrial, e a mesma forma com o diamante do jogo existe.
 
@@ -103,7 +107,7 @@ Na 1.95b os cabos de ferro com isolação simples, dupla e tripla são os nossos
 - Recebe pacotes de até a própria saída; um pacote maior faz o bloco explodir. Mesmo cheio, ainda aceita pacotes até a carga chegar a capacidade + saída − 1, e devolve o resto.
 - A cada tick, se a carga for maior ou igual à saída (e o modo de redstone permitir), emite um pacote do tamanho da saída e desconta o que a rede usou.
 - Fica ativo (aparência acesa) quando está cheio.
-- Dois espaços: o de cima carrega um item elétrico; o de baixo descarrega um item elétrico ou consome um pó de redstone por 500 EU, só quando os 500 cabem inteiros. Funis alcançam o espaço de baixo pela face de baixo e o de cima pelas demais faces.
+- Dois espaços: o de cima carrega um item elétrico de nível até o do bloco (BatBox 1, MFE 2, MFSU 3); o de baixo descarrega um item elétrico que fornece energia, do mesmo nível no máximo, ou consome um pó de redstone por 500 EU ou uma bateria SU por 1000 EU, só quando o valor cabe inteiro. Regra completa em `industrialcraft-2-itens.md` § Espaços de carga. No shift-clique, um item elétrico vai primeiro para o espaço de cima. Funis alcançam o espaço de baixo pela face de baixo e o de cima pelas demais faces.
 - Dureza 1,5; precisa de picareta para cair como item. Minerada, a BatBox cai como ela mesma; a MFE e a MFSU caem como um `machine_block` (a carga se perde), como na 1.95b.
 
 Modos de redstone (o botão da tela passa para o seguinte e volta ao primeiro depois do último):
@@ -145,12 +149,7 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 
 | O quê | Execução |
 |---|---|
-| Receita da BatBox (precisa da bateria RE) | ic2-electric-items |
-| Receitas de MFE, MFSU e transformador HV (precisam de cristais de energia e lapotron) | ic2-electric-items |
-| Receitas do gerador a combustível e da melhoria de armazenamento de energia (precisam da bateria RE) | ic2-electric-items |
-| Receita do fabricador de massa (precisa do cristal lapotron) | ic2-electric-items |
-| Bateria SU (peso 7) na lista da caixa de sucata | ic2-electric-items |
-| Chave inglesa (girar a face de saída, tirar o bloco inteiro), alicate, carga e descarga de itens elétricos e da bateria SU (1000 EU) nos espaços do armazenamento | ic2-electric-items |
+| Chave inglesa (girar a face de saída, tirar o bloco inteiro), alicate | ic2-electric-items |
 | Cor do cabo (cabos de cores diferentes não se ligam), espuma, ligação com o luminador, a explosão original (taxa de queda 0,75, dano em entidades 0,75) | ic2-devices |
 | Receitas que levam bateria RE, bateria SU, cristal de energia, cristal lapotron, lata de combustível ou jetpack, e as dos itens elétricos, ferramentas e armaduras | ic2-electric-items |
 | Receitas que levam ou fazem grade de ferro, cano de mineração, bomba, magnetizador, moeda, espuma de construção, andaime e os blocos de metal (cobre, estanho, bronze, urânio), e as dos aparelhos de mundo, explosivos e blocos de construção | ic2-devices |

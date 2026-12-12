@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "D": "good-old-times:energy_crystal",
+    "E": "good-old-times:mv_transformer",
+    "c": "good-old-times:copper_cable"
+  },
+  "pattern": [
+    " c ",
+    "CED",
+    " c "
+  ],
+  "result": {
+    "id": "good-old-times:hv_transformer"
+  }
+}

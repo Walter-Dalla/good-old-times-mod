@@ -155,6 +155,11 @@
         },
         {
           "type": "minecraft:item",
+          "name": "good-old-times:single_use_battery",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
           "name": "good-old-times:iron_dust",
           "weight": 7
         },

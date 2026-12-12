@@ -80,7 +80,7 @@ class Ic2ScrapboxDataTest {
 	@Test
 	void lootTableIsTheDocsTable() throws IOException {
 		List<Entry> documented = documented();
-		assertEquals(40, documented.size(), "rows in the doc");
+		assertEquals(41, documented.size(), "rows in the doc");
 		assertEquals(documented, written());
 		assertEquals("minecraft:gift", Ic2MaterialCraftingDataTest.read(LOOT).get("type").getAsString());
 	}

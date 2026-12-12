@@ -17,12 +17,13 @@ import com.goodoldtimes.ic2.Ic2MaterialCraftingDataTest.Crafting;
 /**
  * Reads the crafting recipes of the machines, generators and upgrades (ic2-machines-38) as plain
  * JSON: each is written with its shape, key and count, no other crafting recipe makes those
- * results, and the fuel generator, the energy storage upgrade and the mass fabricator have none. No game
- * class is loaded.
+ * results. The fuel generator, the energy storage upgrade and the mass fabricator, which take the
+ * RE battery or the lapotron crystal, come from {@link Ic2DeferredRecipesDataTest#machines()}. No
+ * game class is loaded.
  */
 class Ic2MachineCraftingDataTest {
 	static Stream<Crafting> table() {
-		return Stream.of(
+		return Stream.concat(Stream.of(
 				shaped("iron_furnace", "iron_furnace", 1, "III/I I/III", "I", "#c:ingots/iron"),
 				shaped("iron_furnace_from_furnace", "iron_furnace", 1, " I /I I/IFI", "I", "#c:ingots/iron", "F", "#c:player_workstations/furnaces"),
 				shaped("electric_furnace", "electric_furnace", 1, " C /RFR", "C", "electronic_circuit", "R", "#c:dusts/redstone", "F", "iron_furnace"),
@@ -40,7 +41,8 @@ class Ic2MachineCraftingDataTest {
 				shaped("wind_mill", "wind_mill", 1, "I I/ G /I I", "I", "#c:ingots/iron", "G", "ic2_generator"),
 				shaped("overclocker_upgrade", "overclocker_upgrade", 1, "CCC/WEW", "C", "coolant_cell", "W", "copper_cable", "E", "electronic_circuit"),
 				shaped("transformer_upgrade", "transformer_upgrade", 1, "GGG/WTW/GEG",
-						"G", "#c:glass_blocks/colorless", "W", "double_insulated_gold_cable", "T", "mv_transformer", "E", "electronic_circuit"));
+						"G", "#c:glass_blocks/colorless", "W", "double_insulated_gold_cable", "T", "mv_transformer", "E", "electronic_circuit")),
+				Ic2DeferredRecipesDataTest.machines());
 	}
 
 	@ParameterizedTest
@@ -58,12 +60,5 @@ class Ic2MachineCraftingDataTest {
 			files.add(row.file());
 		});
 		assertEquals(files, Ic2MaterialCraftingDataTest.craftingRecipesMaking(results));
-	}
-
-	/** The fuel generator and the energy storage upgrade take the RE battery, the mass fabricator the lapotron crystal. */
-	@Test
-	void theBatteryRecipesWait() throws IOException {
-		Set<String> waiting = Set.of("good-old-times:ic2_generator", "good-old-times:energy_storage_upgrade", "good-old-times:mass_fabricator");
-		assertEquals(Set.of(), Ic2MaterialCraftingDataTest.craftingRecipesMaking(waiting));
 	}
 }

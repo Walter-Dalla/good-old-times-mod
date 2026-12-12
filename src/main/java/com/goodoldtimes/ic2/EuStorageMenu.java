@@ -52,13 +52,13 @@ public class EuStorageMenu extends AbstractContainerMenu {
 		addSlot(new Slot(container, EuStorageBlockEntity.CHARGE_SLOT, 56, 17, Slot.Section.FUEL) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return EuStorageBlockEntity.acceptsInSlot(EuStorageBlockEntity.CHARGE_SLOT, stack);
+				return EuStorageBlockEntity.acceptsInSlot(tier(), EuStorageBlockEntity.CHARGE_SLOT, stack);
 			}
 		});
 		addSlot(new Slot(container, EuStorageBlockEntity.DISCHARGE_SLOT, 56, 53, Slot.Section.FUEL) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return EuStorageBlockEntity.acceptsInSlot(EuStorageBlockEntity.DISCHARGE_SLOT, stack);
+				return EuStorageBlockEntity.acceptsInSlot(tier(), EuStorageBlockEntity.DISCHARGE_SLOT, stack);
 			}
 		});
 		addStandardInventorySlots(inventory, 8, 84);
@@ -149,8 +149,7 @@ public class EuStorageMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, STORAGE_SLOTS, slots.size(), true)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (!EuStorageBlockEntity.acceptsInSlot(EuStorageBlockEntity.DISCHARGE_SLOT, stack)
-				|| !moveItemStackTo(stack, EuStorageBlockEntity.DISCHARGE_SLOT, EuStorageBlockEntity.DISCHARGE_SLOT + 1, false)) {
+		} else if (!moveIntoStorage(stack)) {
 			return ItemStack.EMPTY;
 		}
 		if (stack.isEmpty()) {
@@ -159,6 +158,17 @@ public class EuStorageMenu extends AbstractContainerMenu {
 			slot.setChanged();
 		}
 		return moved;
+	}
+
+	/** An electric item goes to the upper slot first when it fits there, then to the lower slot. */
+	private boolean moveIntoStorage(ItemStack stack) {
+		StorageTier tier = tier();
+		if (EuStorageBlockEntity.acceptsInSlot(tier, EuStorageBlockEntity.CHARGE_SLOT, stack)
+				&& moveItemStackTo(stack, EuStorageBlockEntity.CHARGE_SLOT, EuStorageBlockEntity.CHARGE_SLOT + 1, false)) {
+			return true;
+		}
+		return EuStorageBlockEntity.acceptsInSlot(tier, EuStorageBlockEntity.DISCHARGE_SLOT, stack)
+				&& moveItemStackTo(stack, EuStorageBlockEntity.DISCHARGE_SLOT, EuStorageBlockEntity.DISCHARGE_SLOT + 1, false);
 	}
 
 	@Override

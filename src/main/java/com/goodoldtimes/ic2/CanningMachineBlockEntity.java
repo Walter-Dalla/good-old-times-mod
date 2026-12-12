@@ -31,8 +31,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The canning machine in food mode, over {@link CannerRule}: one food and as many tin cans as its
- * food value become as many filled tin cans. Four slots: 0 the food, 1 the lower slot (redstone
- * dust), 2 the output, 3 the tin cans. A sink of the EU network on every face. Hoppers reach the
+ * food value become as many filled tin cans. Four slots: 0 the food, 1 the lower slot (energy
+ * items), 2 the output, 3 the tin cans. A sink of the EU network on every face. Hoppers reach the
  * food through the top, the cans through the bottom, the lower slot through the side on the left
  * of the front (seen from the front) and the output through the other three sides. Saves
  * {@code energy}, {@code progress} and the slots in the vanilla container form.
@@ -44,6 +44,8 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 	public static final int OUTPUT_SLOT = 2;
 	public static final int CAN_SLOT = 3;
 	public static final int SLOTS = 4;
+	/** The tier the machine draws from an electric item at, as the original's (it takes no upgrades). */
+	public static final int ITEM_TIER = 1;
 	/** Screen numbers ({@link SpecialMachineMenu#value}). */
 	public static final int VALUE_ENERGY = 0;
 	public static final int VALUE_PROGRESS = 1;
@@ -139,15 +141,19 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 			return CannerRule.canWork(foodValue(items.get(FOOD_SLOT)), cans(), outputSpace());
 		}
 
+		/** Redstone dust is taken here and its energy added by the rule; an electric item or a single-use battery adds its own. */
 		@Override
 		public boolean feed() {
 			ItemStack lower = items.get(LOWER_SLOT);
-			if (!lower.is(Items.REDSTONE)) {
-				return false;
+			if (lower.is(Items.REDSTONE)) {
+				lower.shrink(1);
+				setChanged();
+				return true;
 			}
-			lower.shrink(1);
-			setChanged();
-			return true;
+			if (ElectricMachineBlockEntity.drawFromItem(lower, rule.buffer(), ITEM_TIER)) {
+				setChanged();
+			}
+			return false;
 		}
 
 		@Override
@@ -210,11 +216,14 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		};
 	}
 
-	/** A food (value above 0) in the food slot, redstone dust in the lower slot, tin cans in the can slot. */
+	/**
+	 * A food (value above 0) in the food slot; in the lower slot redstone dust, a single-use battery
+	 * or a providing electric item of tier {@link #ITEM_TIER}; tin cans in the can slot.
+	 */
 	public static boolean acceptsInSlot(int slot, ItemStack stack) {
 		return switch (slot) {
 			case FOOD_SLOT -> foodValue(stack) > 0;
-			case LOWER_SLOT -> stack.is(Items.REDSTONE);
+			case LOWER_SLOT -> ElectricMachineBlockEntity.takesInLowerSlot(stack, ITEM_TIER);
 			case CAN_SLOT -> stack.is(Ic2Materials.TIN_CAN);
 			default -> false;
 		};
