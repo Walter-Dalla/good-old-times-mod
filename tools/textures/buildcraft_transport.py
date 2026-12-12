@@ -1,4 +1,5 @@
-"""Textures of BuildCraft's transport: the pipe tiles.
+"""Textures of BuildCraft's transport: the pipe tiles, the waterproof item and
+the diamond pipe's filter screen.
 
 A pipe model lays its boxes over the tile by their position (no explicit UV):
 the core (4..12 on every axis) shows pixels 4..11 of both axes, an arm shows
@@ -12,8 +13,9 @@ The file names are the pipe ids; the models of the pipes reference these exact
 paths, so a rename breaks them.
 """
 
-from textures import Canvas, grain, shade
+from textures import Canvas, fill_rect, grain, shade
 from textures.buildcraft import DIAMOND, GOLD, IRON, WOOD
+from textures.ironchests import PANEL, SLOT_PITCH, chest_screen, slot_frame, slot_positions
 
 # ------------------------------------------------ BuildCraft transport: geometry
 
@@ -250,10 +252,96 @@ def pipe_power():
     return c
 
 
+# ------------------------------------------------ BuildCraft transport: the waterproof item
+
+SEAL_OUTLINE = (24, 64, 22)
+
+
+def pipe_waterproof():
+    """A lump of green sealing paste, lit from the top left, with a drip on its right."""
+    c = Canvas()
+    cx, cy = 7.5, 9.0
+    for y in range(SIZE):
+        for x in range(SIZE):
+            dx, dy = (x - cx) / 5.6, (y - cy) / 4.4
+            if dx * dx + dy * dy <= 1:
+                c.set(x, y, shade(SEAL, grain(x, y, 96) * 8 + int((dx + dy) * -18)))
+    # the peak where the paste was pulled up, and the drip
+    for x, y in ((6, 4), (7, 4), (7, 3), (12, 13), (12, 14)):
+        c.set(x, y, shade(SEAL, 6))
+    for x, y in ((5, 6), (6, 6), (4, 7), (7, 5)):
+        c.set(x, y, shade(SEAL, 48))
+    c.outline(SEAL_OUTLINE)
+    return c
+
+
+# ------------------------------------------------ BuildCraft transport: the filter screen
+
+# The diamond pipe's screen: panel size, first filter slot, player inventory
+# and hotbar (item corners). DiamondPipeMenu and its screen use these numbers:
+# change them together.
+FILTER_SCREEN = (175, 225)
+FILTER_SLOTS = (8, 18)
+FILTER_COLUMNS = 9
+INVENTORY = (8, 140)
+HOTBAR_Y = 198
+INVENTORY_LABEL_Y = FILTER_SCREEN[1] - 97  # where the screen writes "Inventory"
+ROW_MARK = (3, 3)  # x and width of the colour mark left of each filter row
+BEVEL = 3  # the panel's border, outline and bevel, on every side
+
+
+def filter_slot_positions():
+    """Item corners of the filter slots, row by row in the order of DIRECTIONS."""
+    left, top = FILTER_SLOTS
+    return [
+        [(left + col * SLOT_PITCH, top + row * SLOT_PITCH) for col in range(FILTER_COLUMNS)]
+        for row in range(len(DIRECTIONS))
+    ]
+
+
+def inventory_slot_positions():
+    left, top = INVENTORY
+    rows = [(left + col * SLOT_PITCH, top + row * SLOT_PITCH) for row in range(3) for col in range(9)]
+    return rows + [(left + col * SLOT_PITCH, HOTBAR_Y) for col in range(9)]
+
+
+def _inside_panel(x, y, w, h):
+    width, height = FILTER_SCREEN
+    return x >= BEVEL and y >= BEVEL and x + w <= width - BEVEL and y + h <= height - BEVEL
+
+
+def diamond_filter_screen():
+    width, height = FILTER_SCREEN
+    c = chest_screen(0, 0, width, height)
+    # chest_screen lays the player's slots out as a chest does; this screen puts them elsewhere
+    for x, y in slot_positions(0, 0, width, height):
+        assert _inside_panel(x - 1, y - 1, 18, 18), "a chest slot to wipe lies on the bevel"
+        fill_rect(c, x - 1, y - 1, 18, 18, PANEL)
+    mark_x, mark_w = ROW_MARK
+    for (direction, colour), row in zip(DIRECTIONS, filter_slot_positions()):
+        for x, y in row:
+            assert _inside_panel(x - 1, y - 1, 18, 18), f"a {direction} filter slot leaves the panel"
+            assert y + 17 <= INVENTORY_LABEL_Y, "the filter rows reach the inventory label"
+            slot_frame(c, x, y)
+        y = row[0][1]
+        assert _inside_panel(mark_x, y, mark_w, 16) and mark_x + mark_w < row[0][0] - 1, "a row mark leaves its place"
+        fill_rect(c, mark_x, y, mark_w, 16, colour)
+        # a darker left and bottom line, so the white mark stands out beside the white bevel
+        c.vline(mark_x, y, y + 15, shade(colour, -60))
+        c.hline(mark_x, mark_x + mark_w - 1, y + 15, shade(colour, -60))
+    for x, y in inventory_slot_positions():
+        assert _inside_panel(x - 1, y - 1, 18, 18), "an inventory slot leaves the panel"
+        assert y - 1 > INVENTORY_LABEL_Y + 8, "the inventory overlaps its label"
+        slot_frame(c, x, y)
+    return c
+
+
 TEXTURES = {
     **{f"block/{pipe_id}.png": pipe_tile_drawer(pipe_id) for pipe_id in PIPES},
     **{f"block/{pipe_id}_source.png": pipe_tile_drawer(pipe_id, plain=True) for pipe_id in SOURCE_PIPES},
     **{f"block/{pipe_id}_closed.png": pipe_tile_drawer(pipe_id, plain=True) for pipe_id in CLOSED_PIPES},
     **{f"block/diamond_transport_pipe_{d}.png": diamond_direction_drawer(d) for d, _ in DIRECTIONS},
     "block/pipe_power.png": pipe_power,
+    "item/pipe_waterproof.png": pipe_waterproof,
+    "gui/container/diamond_transport_pipe.png": diamond_filter_screen,
 }
