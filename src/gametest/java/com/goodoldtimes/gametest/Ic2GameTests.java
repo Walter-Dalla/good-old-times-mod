@@ -37,9 +37,11 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
@@ -514,6 +516,90 @@ public class Ic2GameTests {
 			check(helper, cow.getHealth() == cow.getMaxHealth(), "the cow three blocks away lost health");
 			helper.succeed();
 		});
+	}
+
+	/** A lamp beside a detector cable lights while energy flows through it and goes out once the source is empty. */
+	@GameTest(maxTicks = 140)
+	public void detectorCableGivesRedstoneWhileEnergyFlows(GameTestHelper helper) {
+		BlockPos detector = shockLine(helper, CableType.EU_DETECTOR_CABLE);
+		BlockPos lamp = detector.north();
+		helper.setBlock(lamp, Blocks.REDSTONE_LAMP);
+		BlockPos dust = detector.south();
+		helper.setBlock(dust.below(), Blocks.STONE);
+		helper.setBlock(dust, Blocks.REDSTONE_WIRE);
+		helper.startSequence()
+				.thenExecuteAfter(60, () -> {
+					helper.assertBlockProperty(dust, RedstoneWireBlock.NORTH, RedstoneSide.SIDE);
+					helper.assertBlockProperty(detector, CableBlock.ACTIVE, true);
+					helper.assertBlockProperty(lamp, RedstoneLampBlock.LIT, true);
+					helper.getBlockEntity(detector.west(), EuStorageBlockEntity.class).buffer().setEnergy(0);
+				})
+				.thenExecuteAfter(60, () -> {
+					helper.assertBlockProperty(detector, CableBlock.ACTIVE, false);
+					helper.assertBlockProperty(lamp, RedstoneLampBlock.LIT, false);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A lever drives redstone dust into the splitter, a strong signal: within 40 ticks the line is cut
+	 * and the receiver stops growing; with the lever off it grows again. The lever stands on the
+	 * ground and not on the cable, which has no full face to hold it.
+	 */
+	@GameTest(maxTicks = 100)
+	public void splitterCutsTheLineUnderALever(GameTestHelper helper) {
+		BlockPos splitter = shockLine(helper, CableType.EU_SPLITTER_CABLE);
+		BlockPos receiver = splitter.east();
+		BlockPos dust = splitter.north();
+		BlockPos lever = dust.north();
+		helper.setBlock(dust.below(), Blocks.STONE);
+		helper.setBlock(dust, Blocks.REDSTONE_WIRE);
+		helper.setBlock(lever.below(), Blocks.STONE);
+		helper.setBlock(lever, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
+		// A dead-end branch under the splitter: its arm follows the block, so it stays while the splitter is cut.
+		BlockPos branch = splitter.below();
+		cable(helper, branch, CableType.COPPER_CABLE);
+		int[] atCut = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(TICKS, () -> {
+					check(helper, energy(helper, receiver) > 0, "the receiver got nothing before the cut");
+					helper.assertBlockProperty(splitter, CableBlock.ACTIVE, true);
+					helper.assertBlockProperty(dust, RedstoneWireBlock.SOUTH, RedstoneSide.SIDE);
+					helper.pullLever(lever);
+				})
+				.thenExecuteAfter(30, () -> {
+					helper.assertBlockProperty(splitter, CableBlock.ACTIVE, false);
+					helper.assertBlockProperty(branch, CableBlock.CONNECTED.get(Direction.UP), true);
+					atCut[0] = energy(helper, receiver);
+				})
+				.thenExecuteAfter(TICKS, () -> {
+					check(helper, energy(helper, receiver) == atCut[0],
+							"the receiver grew from " + atCut[0] + " to " + energy(helper, receiver) + " while cut");
+					helper.pullLever(lever);
+				})
+				.thenExecuteAfter(30, () -> {
+					helper.assertBlockProperty(splitter, CableBlock.ACTIVE, true);
+					check(helper, energy(helper, receiver) > atCut[0], "the receiver did not grow after the lever went off");
+				})
+				.thenSucceed();
+	}
+
+	/** A redstone torch on the ground beside the splitter gives no strong signal: the line stays whole. */
+	@GameTest(maxTicks = 60)
+	public void torchBesideTheSplitterDoesNotCutIt(GameTestHelper helper) {
+		BlockPos splitter = shockLine(helper, CableType.EU_SPLITTER_CABLE);
+		BlockPos receiver = splitter.east();
+		helper.setBlock(splitter.north().below(), Blocks.STONE);
+		helper.setBlock(splitter.north(), Blocks.REDSTONE_TORCH);
+		int[] at = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(40, () -> {
+					helper.assertBlockProperty(splitter, CableBlock.ACTIVE, true);
+					at[0] = energy(helper, receiver);
+				})
+				.thenExecuteAfter(TICKS, () -> check(helper, energy(helper, receiver) > at[0],
+						"the receiver stopped at " + at[0] + " beside a torch"))
+				.thenSucceed();
 	}
 
 	/** BatBox → one cable of {@code type} → BatBox, on the first layer; returns the cable's position. */

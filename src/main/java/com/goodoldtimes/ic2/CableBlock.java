@@ -3,6 +3,8 @@ package com.goodoldtimes.ic2;
 import java.util.Map;
 import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.ic2.energy.CableType;
 
 import net.minecraft.core.BlockPos;
@@ -18,6 +20,8 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -146,12 +150,36 @@ public class CableBlock extends BaseEntityBlock {
 		return shape;
 	}
 
+	/** The detector and the splitter are redstone components: dust turns to them. */
+	@Override
+	protected boolean isSignalSource(BlockState state) {
+		return hasActive();
+	}
+
+	/** The detector gives 15 on every side while active; no other cable gives a signal. */
+	@Override
+	protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+		return type == CableType.EU_DETECTOR_CABLE && state.getValue(ACTIVE) ? 15 : 0;
+	}
+
 	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return switch (type) {
 			case EU_DETECTOR_CABLE -> new DetectorCableBlockEntity(pos, state);
 			case EU_SPLITTER_CABLE -> new SplitterCableBlockEntity(pos, state);
 			default -> new CableBlockEntity(pos, state);
+		};
+	}
+
+	@Override
+	public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+		if (level.isClientSide()) {
+			return null;
+		}
+		return switch (this.type) {
+			case EU_DETECTOR_CABLE -> createTickerHelper(type, Ic2.EU_DETECTOR_CABLE, DetectorCableBlockEntity::serverTick);
+			case EU_SPLITTER_CABLE -> createTickerHelper(type, Ic2.EU_SPLITTER_CABLE, SplitterCableBlockEntity::serverTick);
+			default -> null;
 		};
 	}
 
