@@ -138,7 +138,9 @@ No mundo (`induction_furnace`, cai como `advanced_machine_block`):
 
 ## Enlatadora
 
-Só o modo de comida existe nesta execução (os outros estão em "Adiado").
+O modo vem do que está no espaço de latas: `tin_can` é o modo de comida, uma lata de combustível vazia (`fuel_can`) ou o jetpack a combustível (`jetpack`) é o modo de combustível; vazio ou outra coisa, a máquina não trabalha e zera o progresso e o combustível juntado. O modo de espuma (pacote de espuma) está em "Adiado".
+
+### Modo de comida
 
 - Armazenamento 600 (teto 631), entrada máxima 32, 1 EU por tick.
 - Valor da comida: pontos de fome ÷ 2, arredondado para cima. O bolo vale 6.
@@ -150,13 +152,26 @@ Só o modo de comida existe nesta execução (os outros estão em "Adiado").
 
 Conta: uma comida de valor 3 (o pão, 5 pontos de fome) leva 3 × 50 = 150 ticks de trabalho e termina no 151º tick.
 
+### Modo de combustível
+
+- Mesma energia: armazenamento 600, 1 EU por tick, o mesmo espaço de baixo. Um enchimento leva 600 ticks de trabalho.
+- Itens de combustível, no espaço de comida, e o que cada um soma ao combustível juntado: célula de combustível de carvão (`coalfuel_cell`) 2548, célula de biocombustível (`biofuel_cell`) 868. Com combustível já juntado, três reforços: pó de redstone soma 20 % do juntado, pó de glowstone 30 %, pólvora 40 %, cada um arredondado para baixo. Sem combustível juntado, um reforço vale 0 e a máquina não trabalha com ele.
+- Trabalha enquanto o item do espaço de comida vale mais que 0 e a saída está vazia. A cada 100 ticks de trabalho (100, 200 … 500) consome um item e soma o valor dele; no 600º consome o sexto e termina: seis itens por enchimento.
+- No fim, com a lata vazia, uma lata sai do espaço de latas e a saída recebe uma lata cheia (`filled_fuel_can`) com o combustível juntado como valor. Com o jetpack, ele sai do espaço de latas e vai para a saída com o combustível somado ao que já tinha, no máximo 18000. O combustível juntado volta a 0 e o progresso também.
+- Sem item de combustível (ou com a saída ocupada) a máquina para mas guarda o progresso e o combustível juntado; volta de onde parou quando o item chega. Sem energia, também pausa. Trocar a lata ou o jetpack por outra coisa zera os dois.
+- Como no modo de comida, a decisão de trabalhar é lida uma vez no começo do tick: o tick que consome o último item ainda trabalha e gasta 1 EU, e a máquina para no seguinte.
+
+Contas (passos do original): seis células de carvão dão uma lata de 6 × 2548 = 15288 no 601º tick, com os 600 EU de uma carga cheia. Carvão, redstone, glowstone e três pólvoras: 2548 → 3057 → 3974 → 5563 → 7788 → 10903. Um jetpack com 1000 e seis células de biocombustível sai com 1000 + 5208 = 6208. Duas células e nada mais: o progresso para em 201 com 3416 juntados.
+
+O jetpack elétrico não entra no espaço de latas. O jetpack sai como um item novo, como no original: só o combustível passa, o modo de flutuar volta desligado. No original o combustível no limite podia passar 2 do máximo; aqui para em 18000.
+
 No mundo (`canning_machine`, cai como `machine_block`):
 
-- **Valor da comida.** Os pontos de fome vêm do componente de comida do item (`food`). O bolo não tem esse componente: o valor 6 é uma constante (`CannerRule.CAKE_FOOD_VALUE`), lida pelo bloco quando o item é o bolo. Um item de valor 0 não entra no espaço de comida.
+- **Valor da comida.** Os pontos de fome vêm do componente de comida do item (`food`). O bolo não tem esse componente: o valor 6 é uma constante (`CannerRule.CAKE_FOOD_VALUE`), lida pelo bloco quando o item é o bolo. Um item de valor 0 não entra no espaço de comida, a não ser um dos itens do modo de combustível (as duas células, pó de redstone, pó de glowstone, pólvora), que entram sempre.
 - **Sobra.** Uma comida com sobra de receita segue a regra de "Sobra de receita" (o frasco de mel). Uma comida que deixa um recipiente ao ser comida (os ensopados deixam a tigela) deixa o recipiente da mesma forma: no espaço quando era a última, senão em cima do bloco (só acontece com um ensopado que empilhe, nenhum do jogo empilha). O original só conhecia o ensopado de cogumelo; os ensopados e a sopa que vieram depois seguem a mesma regra.
-- **Espaços na tela** (176 × 166): comida 0 (69, 17), espaço de baixo 1 (30, 45), saída 2 (119, 35, só retira), latas 3 (69, 53, só `tin_can`). Acima do espaço de baixo, o medidor de carga mostra carga ÷ 600 (o trabalho de 12 pontos de valor, como no original); a barra entre a comida e a saída enche com o progresso ÷ ticks da comida que está no espaço.
+- **Espaços na tela** (176 × 166): comida 0 (69, 17), espaço de baixo 1 (30, 45), saída 2 (119, 35, só retira), latas 3 (69, 53, só `tin_can`, `fuel_can` e `jetpack`). Acima do espaço de baixo, o medidor de carga mostra carga ÷ 600 (o trabalho de 12 pontos de valor, como no original); a barra entre a comida e a saída enche com o progresso ÷ ticks da comida que está no espaço, e no modo de combustível com o progresso ÷ 600. O original não tem medidor do combustível juntado. Shift-clique: a lata de combustível e o jetpack vão para o espaço de latas; o pó de redstone vai primeiro para o espaço de baixo e o que sobra para o de comida.
 - **Funis.** Cima: comida; baixo: latas; o lado à esquerda da frente (olhando para a frente): espaço de baixo; os outros três lados: saída.
-- **Salvo:** `energy`, `progress` e os espaços.
+- **Salvo:** `energy`, `progress`, `fuel_quality` (o combustível juntado; um mundo salvo antes lê 0) e os espaços.
 - **Aparência.** Carcaça de aço com a lâmpada âmbar; na frente, uma lata sob um bico; trabalhando, a comida cai do bico na lata.
 - **Receita:** "TCT" / "TMT" / "TTT", T lingote de estanho (`c:ingots/tin`), C `electronic_circuit`, M `machine_block`.
 
@@ -221,7 +236,6 @@ Só rótulo, para dicas de item e telas; nenhuma regra lê o rótulo (`docs/desi
 | O quê | Execução |
 |---|---|
 | Chave inglesa (tirar a máquina inteira, girar a face) | ic2-electric-items |
-| Enlatadora no modo de combustível (lata de combustível, jetpack) | ic2-electric-items |
 | Enlatadora no modo de espuma (pacote de espuma) | ic2-devices |
 | Andaime na lista proibida do reciclador | ic2-devices |
 | Outros amplificadores do fabricador de massa. No 1.95b, a lista de amplificadores (item e valor) existe só como ponto de extensão para outros mods; nem o IC2 nem nenhum mod do FTB Retro SSP registra item nela, então a sucata é o único amplificador do modpack. Ninguém executa isto enquanto nenhum mod recriado registrar um | nenhuma |

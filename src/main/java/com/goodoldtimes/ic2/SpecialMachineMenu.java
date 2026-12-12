@@ -54,8 +54,9 @@ public class SpecialMachineMenu extends AbstractContainerMenu {
 				new Place(InductionFurnaceBlockEntity.OUTPUT_SLOT, 113, 35, true),
 				new Place(InductionFurnaceBlockEntity.SECOND_OUTPUT_SLOT, 131, 35, true))),
 		/**
-		 * Values: energy, progress, ticks of the operation on the food now. Slots: the food, the lower
-		 * slot, the output, the tin cans.
+		 * Values: energy, progress, ticks of the operation now (the food's, or a whole filling in fuel
+		 * mode). Slots: the food or fuel, the lower slot, the output, the cans. Shift-click: redstone
+		 * dust to the lower slot first and the rest to the food slot; a fuel can to the can slot.
 		 */
 		CANNING_MACHINE("canning_machine", CanningMachineBlockEntity::acceptsInSlot, CanningMachineBlockEntity.LOWER_SLOT, List.of(
 				new Place(CanningMachineBlockEntity.FOOD_SLOT, 69, 17, false),
