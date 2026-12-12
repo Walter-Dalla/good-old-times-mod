@@ -156,6 +156,26 @@ public class BuildCraftPowerPipeGameTests {
 		});
 	}
 
+	/**
+	 * Power moving through a stone line to a test receiver: within the sync period the middle pipe sends
+	 * the clients a sync, and its update tag is no longer the one of the idle pipe.
+	 */
+	@GameTest(maxTicks = 40)
+	public void movingPowerIsSynced(GameTestHelper helper) {
+		BlockPos start = new BlockPos(1, 2, 3);
+		line(helper, start, PipeKind.STONE_CONDUCTIVE_PIPE, true);
+		PowerPipeBlockEntity middle = pipeAt(helper, start.east());
+		CompoundTag idle = middle.getUpdateTag(helper.getLevel().registryAccess());
+		long begin = helper.getLevel().getGameTime();
+		inject(helper, start);
+		helper.runAfterDelay(INJECT_TICKS, () -> {
+			check(helper, middle.lastSyncTime() >= begin, "no sync since the power came: last at " + middle.lastSyncTime());
+			CompoundTag now = middle.getUpdateTag(helper.getLevel().registryAccess());
+			check(helper, !now.equals(idle), "the update tag did not change: " + now);
+			helper.succeed();
+		});
+	}
+
 	/** Three pipes of {@code kind} eastwards from {@code start}, and a test receiver after them when {@code withReceiver}. */
 	private static TestReceiver line(GameTestHelper helper, BlockPos start, PipeKind kind, boolean withReceiver) {
 		for (int i = 0; i < 3; i++) {

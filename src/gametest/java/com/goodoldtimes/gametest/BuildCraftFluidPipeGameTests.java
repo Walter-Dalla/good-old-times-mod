@@ -248,6 +248,32 @@ public class BuildCraftFluidPipeGameTests {
 		return helper.getBlockState(pipe).getValue(GenericPipeBlock.TARGET);
 	}
 
+	/**
+	 * Water put in a pipe moves on: within the sync period the pipe sends the clients a sync, and its
+	 * update tag is no longer the one of the empty pipe.
+	 */
+	@GameTest(maxTicks = 40)
+	public void movingLiquidIsSynced(GameTestHelper helper) {
+		BlockPos pipe = new BlockPos(3, 2, 3);
+		tank(helper, pipe.west(), 0);
+		helper.setBlock(pipe, BuildCraftTransport.block(PipeKind.STONE_WATERPROOF_PIPE));
+		FluidPipeBlockEntity entity = pipeAt(helper, pipe);
+		CompoundTag empty = entity.getUpdateTag(helper.getLevel().registryAccess());
+		long start = helper.getLevel().getGameTime();
+		Storage<FluidVariant> west = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pipe), Direction.WEST);
+		check(helper, west != null, "no fluid storage on the face on the tank");
+		try (Transaction transaction = Transaction.openOuter()) {
+			west.insert(WATER, 100 * UNIT, transaction);
+			transaction.commit();
+		}
+		helper.runAfterDelay(25, () -> {
+			check(helper, entity.lastSyncTime() >= start, "no sync since the water came in: last at " + entity.lastSyncTime());
+			CompoundTag now = entity.getUpdateTag(helper.getLevel().registryAccess());
+			check(helper, !now.equals(empty), "the update tag did not change: " + now);
+			helper.succeed();
+		});
+	}
+
 	/** The test tank at {@code pos}: a hay block whose fluid lookup gives a tank of {@code capacity} units. */
 	static TestTank tank(GameTestHelper helper, BlockPos pos, int capacity) {
 		TestTank tank = new TestTank(capacity * UNIT);

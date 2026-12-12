@@ -61,7 +61,8 @@ public class PowerPipeBlockEntity extends GenericPipeBlockEntity {
 	private int[] syncedDisplay = new int[SIDES.length];
 	/** Server side: the stages the last sync sent. */
 	private final int[] sentStages = {-1, -1, -1, -1, -1, -1};
-	private long lastSync = Long.MIN_VALUE;
+	/** World time of the last sync; one period before 0 so the first change is sent at once. */
+	private long lastSync = -SYNC_PERIOD;
 
 	public PowerPipeBlockEntity(BlockPos pos, BlockState state) {
 		super(BuildCraftTransport.POWER_PIPE, pos, state);
@@ -78,6 +79,11 @@ public class PowerPipeBlockEntity extends GenericPipeBlockEntity {
 	/** The pipe's rule: neighbour pipes hand it power and requests through it. */
 	public PowerPipeRule rule() {
 		return rule;
+	}
+
+	/** World time of the last sync sent to the clients; negative before any. */
+	public long lastSyncTime() {
+		return lastSync;
 	}
 
 	/**

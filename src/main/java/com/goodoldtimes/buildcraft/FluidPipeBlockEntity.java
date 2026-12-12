@@ -79,7 +79,8 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 	private boolean started;
 	/** The iron pipe's last redstone signal; null until read from the world, so loading never turns it. */
 	private @Nullable Boolean lastSignal;
-	private long lastSync = Long.MIN_VALUE;
+	/** World time of the last sync; one period before 0 so the first change is sent at once. */
+	private long lastSync = -SYNC_PERIOD;
 	private int syncedDigest;
 
 	public FluidPipeBlockEntity(BlockPos pos, BlockState state) {
@@ -96,6 +97,11 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 	/** What the pipe holds, read only: the server's rule, or on the client what the last sync said. */
 	public Contents contents() {
 		return contents;
+	}
+
+	/** World time of the last sync sent to the clients; negative before any. */
+	public long lastSyncTime() {
+		return lastSync;
 	}
 
 	/**
