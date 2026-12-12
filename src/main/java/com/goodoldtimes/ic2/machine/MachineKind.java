@@ -45,6 +45,11 @@ public enum MachineKind {
 		return energyPerTick * ticks;
 	}
 
+	/** A cycle with this machine's numbers. */
+	public ProcessCycle cycle() {
+		return new ProcessCycle(energyPerTick, ticks);
+	}
+
 	/** A buffer with this machine's numbers. */
 	public MachineBuffer buffer(Runnable explode) {
 		return new MachineBuffer(storage(), maxInput, explode);
