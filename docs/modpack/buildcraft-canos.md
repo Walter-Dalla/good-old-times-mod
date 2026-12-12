@@ -164,6 +164,18 @@ Exemplos (o reservatório recebe o MJ e o tique corre): 1 MJ e uma pilha de 64 t
 
 Código: `WoodExtraction` (o trabalho e o tique; o bloco entra como `WoodExtraction.Source`).
 
+### Diamante
+
+A tela do cano de diamante tem seis fileiras de nove espaços de filtro, uma fileira por face, de cima para baixo: baixo, cima, norte, sul, oeste, leste.
+
+- **Escolha.** Entre as saídas abertas (seção "Itens no cano"), ganham as faces cuja fileira tem o item. Se nenhuma fileira das saídas abertas tem o item, a escolha fica entre as saídas cuja fileira está vazia. Uma fileira que só tem outros itens fica fechada para ele. Se não sobra nenhuma saída, o item cai no centro.
+- **Peso.** Uma face entra na lista uma vez para cada espaço da sua fileira que tem o item, e o sorteio do cano é feito sobre essa lista. Uma fileira com o item em dois espaços tem o dobro da chance. Exemplo: o pedregulho está em dois espaços da fileira de cima e em um da de leste; a lista é cima, cima, leste, e o item vai para cima 2 vezes em 3.
+- **Mesmo item.** A comparação é só pelo item, sem olhar o dano de um item que se gasta. Na 1.2.5 o filtro comparava também o "valor de dano" dos itens que não se gastam, porque ali ficavam as variantes (as cores da lã, por exemplo); hoje cada variante é um item separado, então comparar o item basta e dá o mesmo resultado.
+- **Espaços fantasmas.** Mostrar um item num espaço guarda uma cópia de um item só; nada sai do inventário do jogador. Clicar com a mão vazia limpa o espaço. Quando o cano quebra, os filtros não caem no chão.
+- **Velocidade.** O cano de diamante muda a velocidade do item como um cano comum (perde 0,01).
+
+Código: `DiamondFilter` (os 54 espaços e `narrow`, que estreita as saídas; quem chama diz o que é "mesmo item").
+
 ## Valores do modpack
 
 Da configuração do BuildCraft no modpack:
