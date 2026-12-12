@@ -143,3 +143,30 @@ O desenho tem 80 tamanhos (estágios 0 a 79). Os limites crescem até 1000 e fic
 No original, um cano podia trocar a regra de receber e de pedir de uma face por uma sua; nenhum cano do 3.1.5 faz isso, e essa troca não foi recriada.
 
 Código: `PowerPipeRule` (`receive` e `request` vindos de um vizinho, `tick` uma vez por tique do mundo, `displayPower` e `displayStage` para o desenho, `overloads` para a regra dos 1000). Os vizinhos entram pela interface `PowerPipeRule.Neighbours`: o cano de energia ou o receptor de MJ em cada face.
+
+## Energia: madeira
+
+O cano de madeira de energia é o **único cano de energia que um motor alimenta**: só ele tem reservatório de MJ (`buildcraft-canos.md`: recebe até 1000 por vez, guarda 1000, perde 1 MJ a cada 100 tiques). Ele também é um cano de energia comum (seção "Energia"): reparte o que outros canos lhe mandam e pede aos vizinhos.
+
+A cada tique, nesta ordem: o reservatório (a perda), a regra comum do cano e, por fim, o envio. No envio, para **cada cano de energia ligado**, face por face, o cano tira do reservatório e manda ao vizinho, **peça o vizinho ou não**:
+
+| Reservatório | Manda |
+|---|---|
+| mais de 40 MJ | reservatório / 40 + 4 |
+| mais de 10 MJ, até 40 | reservatório / 10 |
+| 10 MJ ou menos | 1 |
+
+- A conta é **refeita para cada vizinho**, com o que sobrou depois do anterior.
+- Com menos de 1 MJ no reservatório, o cano não tira nada e manda 0 ao vizinho; a fração fica no reservatório. Fora isso, o reservatório sempre tem o que a tabela pede, porque a parte é menor que o que ele guarda.
+- O vizinho guarda o que chegou menos a sua perda e reparte no tique seguinte pelos pedidos; se ninguém pede, aquilo se perde.
+- O que foi mandado se soma, inteiro, à potência mostrada do cano de madeira naquela face.
+
+**Exemplos** (um cano de pedra ao norte; o reservatório recebe o MJ num tique em que não há perda):
+
+- **41 MJ:** manda 41 / 40 + 4 = 5,025; o reservatório fica com 35,975; o cano de pedra guarda 5,025 × 0,99 = 4,97475; o cano de madeira mostra 5 na face norte.
+- **11 MJ:** manda 1,1 e fica com 9,9; o vizinho guarda 1,089.
+- **5 MJ:** manda 1 e fica com 4; o vizinho guarda 0,99.
+- **Dois vizinhos, 41 MJ** (norte e depois sul): o norte recebe 5,025; sobram 35,975, e o sul recebe 35,975 / 10 = 3,5975 (guarda 3,5615); o reservatório fica com 32,3775.
+- **Reservatório vazio:** manda 0. **Com 0,5 MJ:** manda 0 e os 0,5 ficam.
+
+Código: `WoodPowerPipeRule` (o reservatório em `buffer()`; `tick` roda o reservatório, o `PowerPipeRule` do próprio cano e o envio; `slice` dá a parte de um reservatório). Os vizinhos são os mesmos `PowerPipeRule.Neighbours` da regra comum.
