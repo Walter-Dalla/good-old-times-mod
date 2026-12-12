@@ -134,3 +134,64 @@ Consequências:
 **Medidor de queima:** tempo restante ÷ tempo total × escala, truncado. Com tempo total 0 (nunca queimou, ou o último pedido de item não achou combustível) o medidor dá 0. O original dividia por zero e o resultado, convertido para inteiro, também dava 0; aqui o 0 é explícito.
 
 O tempo de queima e o tempo total são guardados com o bloco.
+
+## Motor a combustão
+
+Regra em `CombustionEngineRule`; os combustíveis em `EngineFuel`. Nome no 3.1.5: Combustion Engine (o motor de ferro).
+
+### Combustíveis
+
+| Combustível | MJ por tique | Tempo total de queima | Tiques por unidade |
+|---|---|---|---|
+| lava | 1 | 20000 | 20 |
+| petróleo | 2 | 10000 | 10 |
+| combustível | 5 | 50000 | 50 |
+
+Uma unidade é um milésimo de balde (1000 unidades = 1 balde). O "tempo total" é o tempo de um balde; cada unidade queima o tempo total ÷ 1000.
+
+### Tanques
+
+Dois tanques de 10000 unidades (10 baldes): combustível e refrigerante (água).
+
+- **Encher de combustível:** recusa tudo se o tanque tem combustível de outro tipo; senão aceita o que cabe. O tipo do tanque passa a ser o que entrou e continua registrado mesmo com o tanque vazio (o resto de queima em andamento usa esse tipo). Uma consulta sem encher não muda nada, nem o tipo (o original trocava o tipo também numa consulta aceita; como isso só acontece com o tanque vazio, a única diferença seria o resto de uma queima em andamento, no máximo 50 tiques, contar com o MJ por tique do tipo consultado).
+- **Encher de refrigerante:** aceita o que cabe.
+- **Balde no espaço do motor:** a cada tique, quem liga o motor ao bloco olha o item do espaço; se for um balde (ou recipiente) de combustível ou de água e o tanque aceitar o balde inteiro (1000), esvazia o item no tanque.
+
+### Tique
+
+Depois da regra comum (sem sinal e com energia acima de 1, perde 1), nesta ordem:
+
+1. **Balde** (acima).
+2. **Refrigeração:** com calor acima de 49000, o excesso é tirado da água, uma unidade por ponto de calor. Se a água é mais que o excesso, o calor volta a 49000; senão o calor baixa o tanto de água que havia e a água acaba.
+3. **Esfriar:** com calor acima de 0 e (castigo em andamento ou sem sinal), o calor baixa 10. Pode ficar negativo (até −9).
+4. **Castigo:** com calor 0 ou menos e castigo em andamento, o castigo diminui 1.
+
+E a **queima**, no fim do tique, só com um tipo de combustível registrado:
+
+- Sem castigo e com sinal: o motor lembra que estava ligado e, se há queima em andamento ou combustível no tanque, queima: com queima em andamento ela diminui 1; senão gasta uma unidade e começa uma queima de (tempo total ÷ 1000) tiques. Em ambos os casos soma o MJ por tique (pela regra de somar) e o calor sobe o mesmo tanto.
+- Sem castigo, sem sinal e lembrando que estava ligado: esquece e começa um **castigo de 600 tiques**.
+
+Consequências, conferidas passo a passo:
+
+- Uma unidade dá (tempo por unidade + 1) tiques de queima: o tique em que ela é gasta e os tiques da queima. Lava 21 MJ, petróleo 22, combustível 255.
+- O calor só sobe enquanto o motor queima; com sinal e sem castigo ele não esfria. Com água, o calor fica preso em 49000 no começo de cada tique (49000 mais um tique de queima no fim) enquanto a água dura; sem água ele sobe até passar de 100000 e o motor explode. Exemplo: combustível, calor 48990 e 100 de água: a água acaba no 23º tique e a primeira explosão vem no tique 10224.
+- Cortar o sinal começa o castigo; o calor baixa 10 por tique e o castigo só conta quando o calor chega a 0 ou menos, ou seja, o motor fica parado pelo menos 600 tiques. Durante o castigo o motor não começa golpe nem queima, mesmo com o sinal de volta; no tique em que o castigo chega a 0, já queima.
+
+### Estágio pelo calor
+
+| Calor | Estágio |
+|---|---|
+| até 25000 | azul |
+| acima de 25000 até 50000 | verde |
+| acima de 50000 até 75000 | amarelo |
+| acima de 75000 até 100000 | vermelho |
+| acima de 100000 | explosão |
+
+A explosão continua sendo verificada ao somar energia (raio 8), mas com o estágio do calor: a energia guardada pode chegar ao máximo (100000) sem explodir; o calor acima de 100000, não.
+
+### Outros
+
+- Fica "queimando" (aceso) com combustível no tanque, sem castigo e com sinal.
+- Só começa golpe sem castigo.
+- Medidores de combustível e de água: quantidade ÷ 10000 × escala, truncado.
+- São guardados com o bloco: tipo e quantidade de combustível, água, tempo de queima, calor, castigo e se estava ligado.
