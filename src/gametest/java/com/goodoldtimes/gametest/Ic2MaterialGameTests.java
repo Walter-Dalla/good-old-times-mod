@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,13 +29,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CookingFuel;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 import net.minecraft.world.phys.Vec3;
 
-/** In-world checks of the IndustrialCraft 2 plain materials: the empty cell, the filled tin can and the fuel values. */
+/** In-world checks of the IndustrialCraft 2 plain materials: the empty cell, the filled tin can, the fuel values and the UU-matter grid. */
 public class Ic2MaterialGameTests {
 	/** The liquid under test, walled in by stone so that it does not spread. */
 	private static final BlockPos LIQUID = new BlockPos(3, 1, 3);
@@ -170,6 +173,27 @@ public class Ic2MaterialGameTests {
 			int expected = ticks.get(item) / FuelBurner.BURN_DIVISOR;
 			check(helper, generator.gaugeFull() == expected, item + " gave " + generator.gaugeFull() + " generator ticks, not " + expected);
 		}));
+	}
+
+	/**
+	 * The game hands a crafting recipe the grid already cut to its occupied rectangle, so one
+	 * UU-matter in the centre and one in the top middle (stone and log in 1.2.5) are the same input
+	 * and both give 16 stone.
+	 */
+	@GameTest
+	public void uuMatterGridIsCutToItsShape(GameTestHelper helper) {
+		for (int slot : new int[] {4, 1}) {
+			List<ItemStack> grid = new ArrayList<>();
+			for (int i = 0; i < 9; i++) {
+				grid.add(i == slot ? new ItemStack(Ic2Materials.UU_MATTER) : ItemStack.EMPTY);
+			}
+			CraftingInput input = CraftingInput.of(3, 3, grid);
+			check(helper, input.width() == 1 && input.height() == 1, "slot " + slot + ": the input is " + input.width() + " x " + input.height());
+			ItemStack result = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+					.map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
+			check(helper, result.is(Items.STONE) && result.getCount() == 16, "slot " + slot + " gives " + result);
+		}
+		helper.succeed();
 	}
 
 	/** The furnace burn time of {@code item}'s fuel component when it is a plain number, -1 otherwise. */

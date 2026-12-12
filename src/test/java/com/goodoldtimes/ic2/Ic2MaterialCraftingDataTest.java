@@ -192,7 +192,10 @@ class Ic2MaterialCraftingDataTest {
 		assertWritten(expected);
 	}
 
-	/** A crafting recipe making one of the table's results that the table does not list fails here. */
+	/**
+	 * A crafting recipe making one of the table's results that the table does not list fails here;
+	 * the UU-matter recipes of the same results (obsidian, gunpowder) are listed by {@link Ic2UuMatterDataTest}.
+	 */
 	@Test
 	void noOtherCraftingRecipeMakesTheseResults() throws IOException {
 		Set<String> results = new TreeSet<>();
@@ -201,6 +204,7 @@ class Ic2MaterialCraftingDataTest {
 			results.add(row.result());
 			files.add(row.file());
 		});
+		Ic2UuMatterDataTest.table().filter(row -> results.contains(row.result())).forEach(row -> files.add(row.file()));
 		assertEquals(files, craftingRecipesMaking(results));
 	}
 }

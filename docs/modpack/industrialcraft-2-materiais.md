@@ -200,6 +200,54 @@ Receitas de extrator e compressor que esperavam os recursos, no formato de `indu
 | `compressing/uranium_drop` | `#c:raw_materials/uranium` | 1 `uranium_ingot` |
 | `compressing/uranium_ore` | `#c:ores/uranium` | 1 `uranium_ingot` |
 
+## Matéria UU
+
+Receitas de bancada só de matéria UU (`uu_matter`), na ordem da 1.95b, escritas pelo provedor `"IndustrialCraft 2 UU-matter recipes"` em `recipe/uu_matter/<resultado>.json`; o teste `Ic2UuMatterDataTest` confere esta tabela, e o gametest `uuMatterGridIsCutToItsShape`, o corte da grade.
+
+| Arquivo | Grade (M = matéria UU) | Resultado |
+|---|---|---|
+| `uu_matter/stone` | `M` | 16 × pedra |
+| `uu_matter/glass` | ` M /M M/ M ` | 32 × vidro |
+| `uu_matter/grass_block` | `M/M` | 16 × bloco de grama |
+| `uu_matter/mossy_cobblestone` | ` M /M M` | 16 × pedregulho com musgo |
+| `uu_matter/sandstone` | ` M/M ` | 16 × arenito |
+| `uu_matter/snow_block` | `M M` | 4 × bloco de neve (o bloco inteiro, id 80 na 1.2.5, não a camada) |
+| `uu_matter/iron_ore` | `M M/ M /M M` | 2 × minério de ferro |
+| `uu_matter/gold_ore` | ` M /MMM/ M ` | 2 × minério de ouro |
+| `uu_matter/obsidian` | `M M/M M` | 12 × obsidiana |
+| `uu_matter/netherrack` | `  M/ M /M  ` | 16 × netherrack |
+| `uu_matter/glowstone` | ` M /M M/MMM` | 8 × pedra luminosa |
+| `uu_matter/cactus` | ` M /MMM/M M` | 48 × cacto |
+| `uu_matter/vine` | `M/M/M` | 24 × trepadeira |
+| `uu_matter/white_wool` | `M M/   / M ` | 12 × lã branca |
+| `uu_matter/coal` | `  M/M  /  M` | 20 × carvão |
+| `uu_matter/diamond` | `MMM/MMM/MMM` | 1 × diamante |
+| `uu_matter/redstone` | ` M /MMM` | 24 × redstone |
+| `uu_matter/lapis_lazuli` | `M /M /MM` | 9 × lápis-lazúli (corante 4) |
+| `uu_matter/feather` | ` M / M /M M` | 32 × pena |
+| `uu_matter/snowball` | `MMM` | 16 × bola de neve |
+| `uu_matter/gunpowder` | `MMM/M  /MMM` | 15 × pólvora |
+| `uu_matter/clay_ball` | `MM/M /MM` | 48 × argila (o item) |
+| `uu_matter/cocoa_beans` | `MM /  M/MM ` | 32 × sementes de cacau (corante 3) |
+| `uu_matter/ink_sac` | `MM/MM/M ` | 48 × bolsa de tinta (corante 0) |
+| `uu_matter/sugar_cane` | `M M/M M/M M` | 48 × cana-de-açúcar |
+| `uu_matter/flint` | ` M/MM/MM` | 32 × sílex |
+| `uu_matter/bone` | `M /MM/M ` | 32 × osso |
+| `uu_matter/sticky_resin` | `M M/   /M M` | 21 × `sticky_resin` |
+| `uu_matter/iridium_ore` | `MMM/ M /MMM` | 1 × `iridium_ore` |
+| `uu_matter/mycelium` | `M M/MMM` | 24 × micélio |
+| `uu_matter/copper_ore` | `  M/M M` | 5 × minério de cobre do jogo |
+| `uu_matter/tin_ore` | `M M/  M` | 5 × `tin_ore` |
+
+### O que não pode ser igual
+
+Na 1.2.5 estas receitas eram **posições na grade 3 × 3**: uma matéria UU no centro dava pedra, uma no meio de cima dava tronco. Hoje o jogo entrega à receita a grade já cortada ao retângulo ocupado (`CraftingInput.of`; a posição só fica em `CraftingInput.Positioned`, que a receita não recebe), e uma receita com forma casa também com a forma espelhada. Cada receita é, então, o retângulo ocupado da grade da 1.2.5 (a forma acima) e vale em qualquer posição da grade. Daí:
+
+- **Tronco** (8, uma matéria no meio de cima): mesma forma da pedra; fica de fora, decisão do dono (2026-12-12): vale a primeira da ordem da 1.95b.
+- **Tijolos de pedra talhados** (48, `MM /MM /M  `): mesma forma da bolsa de tinta depois do corte; ficam de fora pela mesma decisão.
+- **Água e lava** (um bloco de cada, como item): o jogo de hoje não tem item desses blocos; ficam de fora.
+- As outras 32 continuam diferentes entre si, contando o espelho; o teste confere.
+
 ## Combustível
 
 Valores que o mod dá a itens para toda fornalha (a do jogo, a de ferro) e para o gerador a combustível, que usa um quarto deles:

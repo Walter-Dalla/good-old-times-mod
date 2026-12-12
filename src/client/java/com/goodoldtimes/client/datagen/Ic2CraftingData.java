@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Generators;
@@ -62,6 +63,7 @@ final class Ic2CraftingData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(MachineRecipes::new);
+		pack.addProvider(UuMatterRecipes::new);
 	}
 
 	private static TagKey<Item> c(String path) {
@@ -72,6 +74,44 @@ final class Ic2CraftingData {
 	private record In(Ingredient ingredient, Criterion<?> has, String name) {
 	}
 
+	private static ResourceKey<Recipe<?>> key(String name) {
+		return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(name));
+	}
+
+	/** A recipe provider with the helpers of this file: grid rows separated by {@code /}, ingredients as {@link In}. */
+	private abstract static class TableRecipes extends RecipeProvider {
+		TableRecipes(BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements) {
+			super(recipes, advancements);
+		}
+
+		/** A shaped recipe; {@code rows} are the pattern's rows separated by {@code /}. */
+		final void shaped(String name, ItemLike result, int count, String rows, Map<Character, In> key) {
+			ShapedRecipeBuilder builder = shaped(RecipeCategory.MISC, result, count);
+			for (String row : rows.split("/")) {
+				builder.pattern(row);
+			}
+			key.forEach((symbol, ingredient) -> builder.define(symbol, ingredient.ingredient()));
+			In first = key.get(rows.replace(" ", "").replace("/", "").charAt(0));
+			builder.unlockedBy("has_" + first.name(), first.has()).save(output, key(name));
+		}
+
+		final void shapeless(String name, ItemLike result, int count, In... ingredients) {
+			ShapelessRecipeBuilder builder = shapeless(RecipeCategory.MISC, result, count);
+			for (In ingredient : ingredients) {
+				builder.requires(ingredient.ingredient());
+			}
+			builder.unlockedBy("has_" + ingredients[0].name(), ingredients[0].has()).save(output, key(name));
+		}
+
+		final In in(ItemLike item) {
+			return new In(Ingredient.of(item), has(item), BuiltInRegistries.ITEM.getKey(item.asItem()).getPath());
+		}
+
+		final In in(TagKey<Item> tag) {
+			return new In(tag(tag), has(tag), tag.location().getPath().replace('/', '_'));
+		}
+	}
+
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -80,7 +120,7 @@ final class Ic2CraftingData {
 		@Override
 		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
 				BootstrapContext<Advancement> advancements) {
-			return new RecipeProvider(recipes, advancements) {
+			return new TableRecipes(recipes, advancements) {
 				@Override
 				public void buildRecipes() {
 					materials();
@@ -212,38 +252,7 @@ final class Ic2CraftingData {
 				private void plantball(String name, int count, In plant) {
 					shaped(name, Ic2Materials.PLANTBALL, count, "PPP/P P/PPP", Map.of('P', plant));
 				}
-
-				/** A shaped recipe; {@code rows} are the pattern's rows separated by {@code /}. */
-				private void shaped(String name, ItemLike result, int count, String rows, Map<Character, In> key) {
-					ShapedRecipeBuilder builder = shaped(RecipeCategory.MISC, result, count);
-					for (String row : rows.split("/")) {
-						builder.pattern(row);
-					}
-					key.forEach((symbol, ingredient) -> builder.define(symbol, ingredient.ingredient()));
-					In first = key.get(rows.replace(" ", "").replace("/", "").charAt(0));
-					builder.unlockedBy("has_" + first.name(), first.has()).save(output, key(name));
-				}
-
-				private void shapeless(String name, ItemLike result, int count, In... ingredients) {
-					ShapelessRecipeBuilder builder = shapeless(RecipeCategory.MISC, result, count);
-					for (In ingredient : ingredients) {
-						builder.requires(ingredient.ingredient());
-					}
-					builder.unlockedBy("has_" + ingredients[0].name(), ingredients[0].has()).save(output, key(name));
-				}
-
-				private In in(ItemLike item) {
-					return new In(Ingredient.of(item), has(item), BuiltInRegistries.ITEM.getKey(item.asItem()).getPath());
-				}
-
-				private In in(TagKey<Item> tag) {
-					return new In(tag(tag), has(tag), tag.location().getPath().replace('/', '_'));
-				}
 			};
-		}
-
-		private static ResourceKey<Recipe<?>> key(String name) {
-			return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(name));
 		}
 
 		@Override
@@ -286,6 +295,72 @@ final class Ic2CraftingData {
 		@Override
 		public String getName() {
 			return "IndustrialCraft 2 machine recipes over resources";
+		}
+	}
+
+	/**
+	 * The UU-matter recipes of {@code S/mod_IC2.java}, in the spec's order, each the occupied
+	 * rectangle of its 1.2.5 grid: today a crafting recipe sees the grid already cut to that
+	 * rectangle, so the position inside the 3 × 3 grid is lost. Two pairs became the same shape; by
+	 * the owner's decision (2026-12-12) the first of each stays (stone, ink sac) and the oak log and
+	 * the chiseled stone bricks are left out, as are the water and lava blocks, which have no item.
+	 * Files {@code recipe/uu_matter/<result>.json}.
+	 */
+	static final class UuMatterRecipes extends FabricRecipeProvider {
+		UuMatterRecipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new TableRecipes(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					uu(Items.STONE, 16, "M");
+					uu(Items.GLASS, 32, " M /M M/ M ");
+					uu(Items.GRASS_BLOCK, 16, "M/M");
+					uu(Items.MOSSY_COBBLESTONE, 16, " M /M M");
+					uu(Items.SANDSTONE, 16, " M/M ");
+					uu(Items.SNOW_BLOCK, 4, "M M");
+					uu(Items.IRON_ORE, 2, "M M/ M /M M");
+					uu(Items.GOLD_ORE, 2, " M /MMM/ M ");
+					uu(Items.OBSIDIAN, 12, "M M/M M");
+					uu(Items.NETHERRACK, 16, "  M/ M /M  ");
+					uu(Items.GLOWSTONE, 8, " M /M M/MMM");
+					uu(Items.CACTUS, 48, " M /MMM/M M");
+					uu(Items.VINE, 24, "M/M/M");
+					uu(Items.WOOL.white(), 12, "M M/   / M ");
+					uu(Items.COAL, 20, "  M/M  /  M");
+					uu(Items.DIAMOND, 1, "MMM/MMM/MMM");
+					uu(Items.REDSTONE, 24, " M /MMM");
+					uu(Items.LAPIS_LAZULI, 9, "M /M /MM");
+					uu(Items.FEATHER, 32, " M / M /M M");
+					uu(Items.SNOWBALL, 16, "MMM");
+					uu(Items.GUNPOWDER, 15, "MMM/M  /MMM");
+					uu(Items.CLAY_BALL, 48, "MM/M /MM");
+					uu(Items.COCOA_BEANS, 32, "MM /  M/MM ");
+					uu(Items.INK_SAC, 48, "MM/MM/M ");
+					uu(Items.SUGAR_CANE, 48, "M M/M M/M M");
+					uu(Items.FLINT, 32, " M/MM/MM");
+					uu(Items.BONE, 32, "M /MM/M ");
+					uu(Ic2Resources.STICKY_RESIN, 21, "M M/   /M M");
+					uu(Ic2Materials.IRIDIUM_ORE, 1, "MMM/ M /MMM");
+					uu(Items.MYCELIUM, 24, "M M/MMM");
+					uu(Items.COPPER_ORE, 5, "  M/M M");
+					uu(CoreItems.TIN_ORE, 5, "M M/  M");
+				}
+
+				private void uu(ItemLike result, int count, String rows) {
+					shaped("uu_matter/" + BuiltInRegistries.ITEM.getKey(result.asItem()).getPath(), result, count, rows,
+							Map.of('M', in(Ic2Materials.UU_MATTER)));
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 UU-matter recipes";
 		}
 	}
 }
