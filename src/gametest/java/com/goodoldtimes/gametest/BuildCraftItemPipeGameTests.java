@@ -8,6 +8,7 @@ import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.DiamondPipeMenu;
+import com.goodoldtimes.buildcraft.EngineBlockEntity;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
@@ -39,6 +40,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the BuildCraft pipes that carry items. */
 public class BuildCraftItemPipeGameTests {
@@ -332,6 +334,58 @@ public class BuildCraftItemPipeGameTests {
 		}
 		check(helper, back.filterSlot(0).is(Items.COBBLESTONE) && back.filterSlot(DiamondFilter.SIZE - 1).is(Items.DIAMOND), "the ghosts are gone");
 		helper.succeed();
+	}
+
+	/** An obsidian pipe with a chest to the west and no engine: a diamond dropped on it ends in the chest. */
+	@GameTest(maxTicks = 300)
+	public void obsidianPipeTakesWhatTouchesIt(GameTestHelper helper) {
+		BlockPos obsidian = new BlockPos(3, 2, 3);
+		helper.setBlock(obsidian.west(), Blocks.CHEST);
+		helper.setBlock(obsidian, BuildCraftTransport.block(PipeKind.OBSIDIAN_TRANSPORT_PIPE));
+		helper.spawnItem(Items.DIAMOND, new Vec3(3.5, 3.0, 3.5));
+		helper.succeedWhen(() -> {
+			check(helper, chest(helper, obsidian.west()).countItem(Items.DIAMOND) == 1, "the chest holds no diamond");
+			check(helper, groundCount(helper, Items.DIAMOND) == 0, "a diamond on the ground");
+		});
+	}
+
+	/**
+	 * Two obsidian pipes, each with a chest to the west and a diamond lying two blocks east; a
+	 * fuelled, powered steam engine on top of one. That one's diamond ends in its chest; the other
+	 * diamond stays on the ground.
+	 */
+	@GameTest(maxTicks = 400)
+	public void obsidianPipeSucksWithMj(GameTestHelper helper) {
+		BlockPos powered = new BlockPos(3, 2, 2);
+		BlockPos plain = new BlockPos(3, 2, 6);
+		for (BlockPos pipe : new BlockPos[] {powered, plain}) {
+			helper.setBlock(pipe.west(), Blocks.CHEST);
+			helper.setBlock(pipe, BuildCraftTransport.block(PipeKind.OBSIDIAN_TRANSPORT_PIPE));
+			helper.spawnItem(Items.DIAMOND, new Vec3(pipe.getX() + 2.5, 1.2, pipe.getZ() + 0.5));
+		}
+		helper.setBlock(powered.above(), BuildCraftEnergy.block(EngineKind.STEAM));
+		helper.getBlockEntity(powered.above(), EngineBlockEntity.class).setItem(EngineBlockEntity.SLOT, new ItemStack(Items.COAL, 4));
+		helper.setBlock(powered.above(2), Blocks.REDSTONE_BLOCK);
+		helper.succeedWhen(() -> {
+			check(helper, chest(helper, powered.west()).countItem(Items.DIAMOND) == 1, "the powered pipe's chest holds no diamond");
+			check(helper, chest(helper, plain.west()).countItem(Items.DIAMOND) == 0, "the pipe with no engine took its diamond");
+			check(helper, groundCount(helper, Items.DIAMOND) == 1, "diamonds on the ground: " + groundCount(helper, Items.DIAMOND));
+		});
+	}
+
+	/** An obsidian pipe between two chests has two connections: a diamond dropped on it stays on the ground. */
+	@GameTest(maxTicks = 100)
+	public void obsidianPipeWithTwoConnectionsTakesNothing(GameTestHelper helper) {
+		BlockPos obsidian = new BlockPos(3, 2, 3);
+		helper.setBlock(obsidian.west(), Blocks.CHEST);
+		helper.setBlock(obsidian.east(), Blocks.CHEST);
+		helper.setBlock(obsidian, BuildCraftTransport.block(PipeKind.OBSIDIAN_TRANSPORT_PIPE));
+		helper.spawnItem(Items.DIAMOND, new Vec3(3.5, 3.0, 3.5));
+		helper.runAfterDelay(60, () -> {
+			check(helper, pipe(helper, obsidian).items().isEmpty(), "the pipe took the diamond");
+			check(helper, groundCount(helper, Items.DIAMOND) == 1, "diamonds on the ground: " + groundCount(helper, Items.DIAMOND));
+			helper.succeed();
+		});
 	}
 
 	/** Puts a ghost of {@code shown} in filter slot {@code slot} through the menu's click. */

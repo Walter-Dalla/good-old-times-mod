@@ -11,6 +11,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -61,6 +62,10 @@ public abstract class GenericPipeBlockEntity extends BlockEntity {
 
 	/** Called when a neighbouring block or the redstone signal changes. */
 	public void neighbourChanged() {
+	}
+
+	/** Called on the server for an entity inside the block's space (touching the pipe). */
+	public void entityInside(Entity entity) {
 	}
 
 	/** Called on a click with the wrench (server side); answers whether it did something. */

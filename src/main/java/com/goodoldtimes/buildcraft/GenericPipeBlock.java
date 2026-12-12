@@ -19,6 +19,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -246,6 +248,15 @@ public class GenericPipeBlock extends BaseEntityBlock {
 		super.neighborChanged(state, level, pos, neighbourBlock, orientation, movedByPiston);
 		if (level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe) {
 			pipe.neighbourChanged();
+		}
+	}
+
+	/** An entity touching the pipe: the block entity hears it, on the server. */
+	@Override
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean isPrecise) {
+		super.entityInside(state, level, pos, entity, effects, isPrecise);
+		if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe) {
+			pipe.entityInside(entity);
 		}
 	}
 

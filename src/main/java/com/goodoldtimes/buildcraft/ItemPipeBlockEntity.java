@@ -13,6 +13,7 @@ import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.transport.DiamondFilter;
 import com.goodoldtimes.buildcraft.transport.ItemPipeRule;
+import com.goodoldtimes.buildcraft.transport.ObsidianSuction;
 import com.goodoldtimes.buildcraft.transport.PipeMaterial;
 import com.goodoldtimes.buildcraft.transport.PipeTarget;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
@@ -37,16 +38,21 @@ import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -102,6 +108,8 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	private ItemPipeRule<ItemStack> rule;
 	/** The diamond pipe's ghost filter; empty and unused for the other kinds. */
 	private final DiamondFilter<ItemStack> filter = new DiamondFilter<>();
+	/** The obsidian pipe's memory of the item entities it dropped (by entity id; not saved). */
+	private final ObsidianSuction.Memory<Integer> droppedByMe = new ObsidianSuction.Memory<>();
 	/** Client side: the items as last synced, moved on each tick. */
 	private List<TravelingItem<ItemStack>> shown = List.of();
 	/** Something entered, picked an exit or left: the clients need the list. */
@@ -235,8 +243,119 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		if (store == null) {
 			return;
 		}
-		if (kind().material() == PipeMaterial.WOOD) {
-			woodTick(serverLevel, store);
+		switch (kind().material()) {
+			case WOOD -> woodTick(serverLevel, store);
+			case OBSIDIAN -> store.tick(serverLevel.getGameTime(), () -> obsidianWork(serverLevel, store));
+			default -> store.tick(serverLevel.getGameTime());
+		}
+	}
+
+	/**
+	 * The face a pipe that counts its connections (obsidian, stripes) works through: the one
+	 * opposite its only drawn connection, so an engine on it never counts; null with none or more.
+	 */
+	private @Nullable Direction openFace() {
+		if (level == null) {
+			return null;
+		}
+		MjSide open = ObsidianSuction.openFace(side -> GenericPipeBlock.drawn(level, worldPosition, kind(), direction(side)));
+		return open == null ? null : direction(open);
+	}
+
+	/** One work of the obsidian pipe: the first catch in the boxes at distance 1 to 4, else 1 MJ used for nothing. */
+	private void obsidianWork(ServerLevel serverLevel, MjBuffer store) {
+		Direction open = openFace();
+		if (open != null) {
+			for (int distance = 1; distance <= ObsidianSuction.MAX_DISTANCE; distance++) {
+				if (trySuck(serverLevel, store, open, distance)) {
+					return;
+				}
+			}
+		}
+		ObsidianSuction.idle(store);
+	}
+
+	/** Tries the box at {@code distance}: the first entity it can take, or at distance 1 a storage minecart's first item. */
+	private boolean trySuck(ServerLevel serverLevel, MjBuffer store, Direction open, int distance) {
+		ObsidianSuction.Box box = ObsidianSuction.box(side(open), distance);
+		AABB area = new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()).move(worldPosition);
+		for (Entity entity : serverLevel.getEntitiesOfClass(Entity.class, area)) {
+			if (canSuck(store, entity, distance)) {
+				suck(store, entity, distance, open);
+				return true;
+			}
+			if (distance == 1 && entity instanceof MinecartChest cart && cart.isAlive()) {
+				ItemStack one = takeOne(cart);
+				if (!one.isEmpty() && store.use(1, 1, true) == 1.0F) {
+					ItemEntity fromCart = new ItemEntity(serverLevel, cart.getX(), cart.getY() + 0.3, cart.getZ(), one);
+					fromCart.setPickUpDelay(10);
+					serverLevel.addFreshEntity(fromCart);
+					suck(store, fromCart, 1, open);
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** One item from the first slot of the cart that holds any. */
+	private static ItemStack takeOne(MinecartChest cart) {
+		for (int slot = 0; slot < cart.getContainerSize(); slot++) {
+			if (!cart.getItem(slot).isEmpty()) {
+				return cart.removeItem(slot, 1);
+			}
+		}
+		return ItemStack.EMPTY;
+	}
+
+	/** Whether the obsidian pipe can take {@code entity} at {@code distance}: an item it did not drop itself, or an arrow. */
+	private boolean canSuck(MjBuffer store, Entity entity, int distance) {
+		if (!entity.isAlive()) {
+			return false;
+		}
+		if (entity instanceof ItemEntity item) {
+			return !item.getItem().isEmpty() && !droppedByMe.remembers(item.getId()) && ObsidianSuction.canSuck(store, distance);
+		}
+		return entity instanceof Arrow && ObsidianSuction.canSuck(store, distance);
+	}
+
+	/** Takes {@code entity} (all of it, or the part the store pays) into the pipe's centre, entering by the open face. */
+	private void suck(MjBuffer store, Entity entity, int distance, Direction open) {
+		ItemStack stack;
+		float speed = ItemPipeRule.NORMAL_SPEED;
+		if (entity instanceof ItemEntity item) {
+			int count = item.getItem().getCount();
+			int taken = ObsidianSuction.suck(store, count, distance);
+			if (taken >= count) {
+				stack = item.getItem().copy();
+				item.discard();
+			} else {
+				stack = item.getItem().split(taken);
+				item.setItem(item.getItem());
+			}
+			Vec3 motion = item.getDeltaMovement();
+			speed = ObsidianSuction.entrySpeed(motion.x, motion.y, motion.z);
+		} else if (ObsidianSuction.suckArrow(store, distance)) {
+			stack = new ItemStack(Items.ARROW);
+			entity.discard();
+		} else {
+			return;
+		}
+		if (!stack.isEmpty()) {
+			enter(new TravelingItem<>(stack, speed, TravelingItem.toCentre(side(open))), open);
+		}
+	}
+
+	/** The obsidian pipe takes an item entity touching it, for free, when it has its one connection. */
+	@Override
+	public void entityInside(Entity entity) {
+		MjBuffer store = buffer();
+		if (kind().material() != PipeMaterial.OBSIDIAN || store == null) {
+			return;
+		}
+		Direction open = openFace();
+		if (open != null && canSuck(store, entity, 0)) {
+			suck(store, entity, 0, open);
 		}
 	}
 
@@ -350,7 +469,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	/** The store of the kinds that take MJ from an engine. */
 	@Override
 	public @Nullable MjReceiver mjReceiver() {
-		return kind().material() == PipeMaterial.WOOD ? buffer() : null;
+		return buffer();
 	}
 
 	/** How many items already picked their exit, to see that one picked it this tick. */
@@ -422,6 +541,9 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 				level.getRandom().nextGaussian() * spread + direction.getStepZ() * push);
 		entity.setPickUpDelay(DROP_PICKUP_DELAY);
 		level.addFreshEntity(entity);
+		if (kind().material() == PipeMaterial.OBSIDIAN) {
+			droppedByMe.remember(entity.getId());
+		}
 		return entity;
 	}
 

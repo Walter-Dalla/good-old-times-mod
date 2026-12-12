@@ -178,7 +178,7 @@ Código: `DiamondFilter` (os 54 espaços e `narrow`, que estreita as saídas; qu
 
 ### Obsidiana
 
-O cano de obsidiana só funciona com exatamente uma ligação; a face oposta a ela é a face aberta, e é por ela que ele suga. Sem ligação ou com mais de uma, não suga nada. Ele trabalha em todo tique em que o reservatório tem pelo menos 1 MJ (números na tabela "Reservatório de MJ"; perde 1 MJ por tique).
+O cano de obsidiana só funciona com exatamente uma ligação; a face oposta a ela é a face aberta, e é por ela que ele suga. Sem ligação ou com mais de uma, não suga nada. A ligação que conta é a desenhada (seção "Ligação que funciona e ligação desenhada"): o motor que alimenta o cano recusa o braço e não conta, como no 1.2.5. Ele trabalha em todo tique em que o reservatório tem pelo menos 1 MJ (números na tabela "Reservatório de MJ"; perde 1 MJ por tique).
 
 - **Um trabalho.** O cano procura, à frente da face aberta, na caixa de distância 1, depois 2, 3 e 4, e para na primeira captura. Pega itens soltos no chão e flechas. Sem captura em nenhuma distância, gasta 1 MJ.
 - **Custo.** Cada item custa em MJ a sua distância. Para capturar a uma distância, o reservatório precisa ter pelo menos essa distância em MJ. Se ele não paga a pilha inteira, gasta todo o MJ que tem e leva os itens inteiros que esse MJ paga; o resto da pilha fica no chão. Uma flecha custa a distância e vira um item de flecha.
