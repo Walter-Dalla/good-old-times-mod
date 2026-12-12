@@ -99,7 +99,7 @@ Um só id, `nano_saber`, onde o 1.2.5 tinha dois (ligado e desligado): o estado 
 O raio é uma entidade que anda 1 bloco por tick na sua direção, com alcance, força e um número de blocos que ainda pode quebrar. A cada tick:
 
 1. **Fim.** Se o alcance é menor que 1, a força é 0 ou menos, ou não restam quebras, o raio acaba (o explosivo explode onde está).
-2. **Toque.** Procura, no trecho que vai andar, o primeiro bloco e a primeira entidade que toca (a caixa da entidade crescida 0,3 em cada lado). A entidade só conta se estiver antes do bloco; o dono do raio é ignorado nos primeiros 5 ticks.
+2. **Toque.** Procura, no trecho que vai andar, o primeiro bloco e a primeira entidade que toca (a caixa da entidade crescida 0,3 em cada lado). Líquidos não contam como toque: o raio atravessa lava e água sem tocá-las. A entidade só conta se estiver antes do bloco; o dono do raio é ignorado nos primeiros 5 ticks.
 3. **Explosivo.** Qualquer toque: explosão de força 5 onde o raio está, e o raio acaba.
 4. **Entidade.** Leva de dano a parte inteira da força (se for mais que 0), pega fogo pelo mesmo número de segundos, e o raio acaba.
 5. **Bloco.** Um bloco que o raio nunca quebra acaba com ele. Os outros custam força: **perda = (resistência a explosão do bloco + 0,3) ÷ 10**. Se a força fica em 0 ou mais, o bloco quebra e as quebras restantes caem em 1:
@@ -108,11 +108,11 @@ O raio é uma entidade que anda 1 bloco por tick na sua direção, com alcance, 
    - quebra normal: os itens do bloco caem, cada um com chance 0,9, e o bloco some; uma vez em dez, se o material do bloco pega fogo, fica fogo no lugar.
    Se a força fica abaixo de 0, o bloco fica, e o raio acaba no tick seguinte.
 6. **Nada tocado:** a força cai 0,5.
-7. **Anda.** O raio avança 1 bloco e o alcance cai a distância andada (1). Dentro da água, ele acaba (sem explodir).
+7. **Anda.** O raio avança 1 bloco e o alcance cai a distância andada (1). Se agora está dentro da água, ele acaba, sem explodir, mesmo o explosivo. Na lava ele segue, pagando só os 0,5 de um passo vazio.
 
 Exemplo: o modo Mining (força 5) disparado encostado numa parede de pedra (resistência 6) paga 0,63 por bloco e quebra 7 pedras (força 0,59 depois da sétima; a oitava levaria a −0,04 e fica). Cada bloco de ar antes da parede custa 0,5.
 
-- **Nunca quebra:** tijolos (o bloco), obsidiana, lava, água, rocha-mãe e vidro (o bloco comum).
+- **Nunca quebra:** tijolos (o bloco), obsidiana, rocha-mãe e vidro (o bloco comum); um toque num deles acaba com o raio. A lista do original também tem lava e água, mas o raio nunca toca um líquido (passo 2), então essas duas entradas não têm efeito: a lava é atravessada e a água acaba com o raio só pelo passo 7.
 - **Explosão.** O original usava a explosão própria do IC2 (força 5, chance de queda 0,85). Decisão do dono: até a `ic2-devices` trazer essa explosão, é a explosão do jogo com força 5.
 - O raio não é salvo com o mundo (o original não guardava nada).
 

@@ -128,23 +128,24 @@ public class Ic2LaserGameTests {
 	}
 
 	/**
-	 * Lava ends a beam: the stone before it breaks, the stone behind it stays, though the beam
-	 * would have had the power for both. Checked before the lava flows (30 ticks).
+	 * The beam's ray does not see fluids, as in the original: a beam crosses lava (paying only the
+	 * 0.5 of an empty step) and breaks the stone behind it. Checked before the lava flows (30 ticks).
 	 */
 	@GameTest
-	public void lavaEndsTheBeam(GameTestHelper helper) {
+	public void beamCrossesLava(GameTestHelper helper) {
 		helper.setBlock(row(1), Blocks.STONE);
 		helper.setBlock(row(2), Blocks.LAVA);
 		helper.setBlock(row(3), Blocks.STONE);
+		helper.setBlock(row(4), Blocks.OBSIDIAN);
 		fireSouth(helper, LaserRule.Mode.MINING);
 		helper.startSequence().thenExecuteAfter(8, () -> {
 			helper.assertBlockNotPresent(Blocks.STONE, row(1));
-			helper.assertBlockPresent(Blocks.STONE, row(3));
+			helper.assertBlockNotPresent(Blocks.STONE, row(3));
 			helper.assertEntityNotPresent(Ic2Laser.BEAM);
 		}).thenSucceed();
 	}
 
-	/** Water ends a beam as lava does: the stone behind it stays. */
+	/** A beam that moves into water vanishes there: the stone behind the water stays. */
 	@GameTest
 	public void waterEndsTheBeam(GameTestHelper helper) {
 		helper.setBlock(row(1), Blocks.STONE);
@@ -154,6 +155,21 @@ public class Ic2LaserGameTests {
 		helper.startSequence().thenExecuteAfter(8, () -> {
 			helper.assertBlockNotPresent(Blocks.STONE, row(1));
 			helper.assertBlockPresent(Blocks.STONE, row(3));
+			helper.assertEntityNotPresent(Ic2Laser.BEAM);
+		}).thenSucceed();
+	}
+
+	/**
+	 * An explosive beam that moves into water vanishes without exploding: the glass right behind
+	 * the water, which any explosion there would break, stays.
+	 */
+	@GameTest
+	public void explosiveBeamVanishesInWaterWithoutExploding(GameTestHelper helper) {
+		helper.setBlock(row(2), Blocks.WATER);
+		helper.setBlock(row(3), Blocks.GLASS);
+		fireSouth(helper, LaserRule.Mode.EXPLOSIVE);
+		helper.startSequence().thenExecuteAfter(8, () -> {
+			helper.assertBlockPresent(Blocks.GLASS, row(3));
 			helper.assertEntityNotPresent(Ic2Laser.BEAM);
 		}).thenSucceed();
 	}
