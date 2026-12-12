@@ -7,9 +7,11 @@ import java.util.Locale;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.energy.MjBuffer;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
+import com.goodoldtimes.buildcraft.transport.DiamondFilter;
 import com.goodoldtimes.buildcraft.transport.ItemPipeRule;
 import com.goodoldtimes.buildcraft.transport.PipeMaterial;
 import com.goodoldtimes.buildcraft.transport.PipeTarget;
@@ -29,9 +31,16 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -59,6 +68,9 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	private static final String EXIT_TAG = "exit";
 	private static final String PROGRESS_TAG = "progress";
 	private static final String SPEED_TAG = "speed";
+	private static final String FILTERS_TAG = "filters";
+	private static final String SLOT_TAG = "slot";
+	private static final String ITEM_TAG = "item";
 	/** Radius of the explosion of an overflowing pipe. */
 	private static final float OVERFLOW_POWER = 1.0F;
 	/** Ticks before a player can pick up an item the pipe dropped. */
@@ -88,6 +100,8 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	};
 
 	private ItemPipeRule<ItemStack> rule;
+	/** The diamond pipe's ghost filter; empty and unused for the other kinds. */
+	private final DiamondFilter<ItemStack> filter = new DiamondFilter<>();
 	/** Client side: the items as last synced, moved on each tick. */
 	private List<TravelingItem<ItemStack>> shown = List.of();
 	/** Something entered, picked an exit or left: the clients need the list. */
@@ -305,6 +319,34 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		return false;
 	}
 
+	/**
+	 * A click on the diamond pipe opens its filter, unless the player holds a pipe (to place it
+	 * against this one); the other kinds let the click go on.
+	 */
+	@Override
+	public InteractionResult opened(Player player) {
+		if (kind().material() != PipeMaterial.DIAMOND
+				|| player.getMainHandItem().getItem() instanceof BlockItem item && item.getBlock() instanceof GenericPipeBlock) {
+			return InteractionResult.PASS;
+		}
+		if (level instanceof ServerLevel) {
+			player.openMenu(new SimpleMenuProvider((containerId, inventory, opener) -> filterMenu(containerId, inventory),
+					Component.translatable("container." + GoodOldTimes.MOD_ID + "." + kind().id())));
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/** The server menu over this pipe's filter (what a click opens). */
+	public DiamondPipeMenu filterMenu(int containerId, Inventory inventory) {
+		return DiamondPipeMenu.server(containerId, inventory, new FilterContainer());
+	}
+
+	/** The diamond pipe's filter, slot by slot (index 0 to 53, row after row); the other kinds have it empty. */
+	public ItemStack filterSlot(int index) {
+		ItemStack ghost = filter.get(index);
+		return ghost == null ? ItemStack.EMPTY : ghost;
+	}
+
 	/** The store of the kinds that take MJ from an engine. */
 	@Override
 	public @Nullable MjReceiver mjReceiver() {
@@ -432,6 +474,16 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 		rule = loaded;
 		shown = read;
+		for (int i = 0; i < DiamondFilter.SIZE; i++) {
+			filter.set(i, null);
+		}
+		for (ValueInput entry : input.childrenListOrEmpty(FILTERS_TAG)) {
+			int slot = entry.getIntOr(SLOT_TAG, -1);
+			ItemStack ghost = entry.read(ITEM_TAG, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+			if (slot >= 0 && slot < DiamondFilter.SIZE && !ghost.isEmpty()) {
+				filter.set(slot, ghost.copyWithCount(1));
+			}
+		}
 	}
 
 	@Override
@@ -447,6 +499,17 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 			}
 			entry.putDouble(PROGRESS_TAG, item.progress());
 			entry.putFloat(SPEED_TAG, item.speed());
+		}
+		if (kind().material() == PipeMaterial.DIAMOND) {
+			ValueOutput.ValueOutputList filters = output.childrenList(FILTERS_TAG);
+			for (int i = 0; i < DiamondFilter.SIZE; i++) {
+				ItemStack ghost = filter.get(i);
+				if (ghost != null) {
+					ValueOutput entry = filters.addChild();
+					entry.putInt(SLOT_TAG, i);
+					entry.store(ITEM_TAG, ItemStack.CODEC, ghost);
+				}
+			}
 		}
 	}
 
@@ -491,6 +554,76 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		@Override
 		public boolean accepts(MjSide face, ItemStack stack) {
 			return takes(direction(face), stack);
+		}
+
+		/** The diamond pipe narrows the exits by its filter; the same item is the same item, whatever its components. */
+		@Override
+		public List<MjSide> narrow(List<MjSide> exits, ItemStack stack) {
+			if (kind().material() != PipeMaterial.DIAMOND) {
+				return exits;
+			}
+			return filter.narrow(exits, stack, (ghost, travelling) -> ghost.is(travelling.getItem()));
+		}
+	}
+
+	/** The diamond pipe's filter as the menu's container: one item per slot, a copy, never dropped. */
+	private final class FilterContainer implements Container {
+		@Override
+		public int getContainerSize() {
+			return DiamondFilter.SIZE;
+		}
+
+		@Override
+		public boolean isEmpty() {
+			for (int i = 0; i < DiamondFilter.SIZE; i++) {
+				if (filter.get(i) != null) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		@Override
+		public ItemStack getItem(int slot) {
+			return filterSlot(slot);
+		}
+
+		@Override
+		public ItemStack removeItem(int slot, int count) {
+			return ItemStack.EMPTY;
+		}
+
+		@Override
+		public ItemStack removeItemNoUpdate(int slot) {
+			return ItemStack.EMPTY;
+		}
+
+		@Override
+		public void setItem(int slot, ItemStack stack) {
+			filter.set(slot, stack.isEmpty() ? null : stack.copyWithCount(1));
+			setChanged();
+		}
+
+		@Override
+		public int getMaxStackSize() {
+			return 1;
+		}
+
+		@Override
+		public void setChanged() {
+			ItemPipeBlockEntity.this.setChanged();
+		}
+
+		@Override
+		public boolean stillValid(Player player) {
+			return Container.stillValidBlockEntity(ItemPipeBlockEntity.this, player);
+		}
+
+		@Override
+		public void clearContent() {
+			for (int i = 0; i < DiamondFilter.SIZE; i++) {
+				filter.set(i, null);
+			}
 		}
 	}
 

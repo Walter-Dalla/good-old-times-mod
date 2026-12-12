@@ -18,6 +18,8 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -28,7 +30,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 /**
  * The pipes of BuildCraft Transport 3.1.5 in the world: one block and item per {@link PipeKind},
  * under the kind's id, the pipe waterproof item, one block entity type per transport but the
- * structure ({@code item_pipe}, {@code fluid_pipe}, {@code power_pipe}) and their lookups: items
+ * structure ({@code item_pipe}, {@code fluid_pipe}, {@code power_pipe}), the diamond pipe's menu
+ * type and the lookups: items
  * and fluids by face, MJ on every face, each asked to the block entity.
  * Called last from {@link BuildCraft#register()}.
  */
@@ -59,7 +62,16 @@ public final class BuildCraftTransport {
 	public static final BlockEntityType<PowerPipeBlockEntity> POWER_PIPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("power_pipe"), FabricBlockEntityTypeBuilder.create(PowerPipeBlockEntity::new, blocks(PipeTransport.POWER)).build());
 
+	/** The screen of the diamond pipe's filter, {@code good-old-times:diamond_transport_pipe}. */
+	private static final MenuType<DiamondPipeMenu> DIAMOND_PIPE_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id(PipeKind.DIAMOND_TRANSPORT_PIPE.id()), new MenuType<>(DiamondPipeMenu::client, FeatureFlags.VANILLA_SET));
+
 	private BuildCraftTransport() {
+	}
+
+	/** The menu type of the diamond pipe's filter. */
+	public static MenuType<DiamondPipeMenu> diamondPipeMenu() {
+		return DIAMOND_PIPE_MENU;
 	}
 
 	static void register() {

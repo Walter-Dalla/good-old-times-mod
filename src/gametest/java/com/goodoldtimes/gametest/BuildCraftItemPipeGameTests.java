@@ -7,9 +7,12 @@ import java.util.List;
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.DiamondPipeMenu;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
+import com.goodoldtimes.buildcraft.energy.MjSide;
+import com.goodoldtimes.buildcraft.transport.DiamondFilter;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.PipeTransport;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
@@ -28,6 +31,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -253,6 +257,88 @@ public class BuildCraftItemPipeGameTests {
 			check(helper, arrived[0] >= 0 && arrived[1] >= 0, "not both arrived");
 			check(helper, arrived[0] < arrived[1], "powered line took " + arrived[0] + " ticks, plain " + arrived[1]);
 		});
+	}
+
+	/**
+	 * A diamond pipe fed from the west, chests north, south and east; iron ingots in the north row,
+	 * gold ingots in the south row, the east row empty. Iron ends north, gold south, and a diamond,
+	 * in no row, east.
+	 */
+	@GameTest(maxTicks = 300)
+	public void diamondPipeSortsByRow(GameTestHelper helper) {
+		BlockPos diamond = new BlockPos(3, 2, 3);
+		helper.setBlock(diamond.west(), Blocks.CHEST);
+		helper.setBlock(diamond.north(), Blocks.CHEST);
+		helper.setBlock(diamond.south(), Blocks.CHEST);
+		helper.setBlock(diamond.east(), Blocks.CHEST);
+		helper.setBlock(diamond, BuildCraftTransport.block(PipeKind.DIAMOND_TRANSPORT_PIPE));
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		DiamondPipeMenu menu = pipe(helper, diamond).filterMenu(1, player.getInventory());
+		ghost(menu, player, DiamondFilter.index(MjSide.NORTH, 0), new ItemStack(Items.IRON_INGOT));
+		ghost(menu, player, DiamondFilter.index(MjSide.SOUTH, 4), new ItemStack(Items.GOLD_INGOT));
+		insert(helper, diamond, Direction.WEST, new ItemStack(Items.IRON_INGOT, 4));
+		insert(helper, diamond, Direction.WEST, new ItemStack(Items.GOLD_INGOT, 4));
+		insert(helper, diamond, Direction.WEST, new ItemStack(Items.DIAMOND, 4));
+		helper.succeedWhen(() -> {
+			check(helper, chest(helper, diamond.north()).countItem(Items.IRON_INGOT) == 4, "iron not all north");
+			check(helper, chest(helper, diamond.south()).countItem(Items.GOLD_INGOT) == 4, "gold not all south");
+			check(helper, chest(helper, diamond.east()).countItem(Items.DIAMOND) == 4, "diamonds not all east");
+		});
+	}
+
+	/**
+	 * Through the menu's click: a stack of 10 in the cursor puts one ghost in the slot and the
+	 * cursor keeps 10; shift-click on it moves nothing; a click with an empty cursor clears it.
+	 */
+	@GameTest
+	public void ghostSlotCopiesAndTakesNothing(GameTestHelper helper) {
+		BlockPos diamond = new BlockPos(3, 2, 3);
+		helper.setBlock(diamond, BuildCraftTransport.block(PipeKind.DIAMOND_TRANSPORT_PIPE));
+		ItemPipeBlockEntity pipe = pipe(helper, diamond);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		DiamondPipeMenu menu = pipe.filterMenu(1, player.getInventory());
+		int slot = 5;
+		menu.setCarried(new ItemStack(Items.REDSTONE, 10));
+		menu.clicked(slot, 0, ContainerInput.PICKUP, player);
+		check(helper, menu.getCarried().is(Items.REDSTONE) && menu.getCarried().getCount() == 10, "the cursor holds " + menu.getCarried());
+		check(helper, pipe.filterSlot(slot).is(Items.REDSTONE) && pipe.filterSlot(slot).getCount() == 1, "the slot holds " + pipe.filterSlot(slot));
+		menu.setCarried(ItemStack.EMPTY);
+		menu.clicked(slot, 0, ContainerInput.QUICK_MOVE, player);
+		check(helper, pipe.filterSlot(slot).is(Items.REDSTONE), "shift-click took the ghost");
+		check(helper, player.getInventory().countItem(Items.REDSTONE) == 0, "shift-click gave the player " + player.getInventory().countItem(Items.REDSTONE));
+		menu.clicked(slot, 0, ContainerInput.PICKUP, player);
+		check(helper, pipe.filterSlot(slot).isEmpty(), "an empty click left " + pipe.filterSlot(slot));
+		check(helper, menu.getCarried().isEmpty(), "the empty click gave the cursor " + menu.getCarried());
+		helper.succeed();
+	}
+
+	/** A diamond pipe with ghosts in two rows, saved and loaded into a new block entity: the same ghosts in the same slots. */
+	@GameTest
+	public void savedPipeKeepsItsFilter(GameTestHelper helper) {
+		BlockPos diamond = new BlockPos(3, 2, 3);
+		helper.setBlock(diamond, BuildCraftTransport.block(PipeKind.DIAMOND_TRANSPORT_PIPE));
+		ItemPipeBlockEntity pipe = pipe(helper, diamond);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		DiamondPipeMenu menu = pipe.filterMenu(1, player.getInventory());
+		ghost(menu, player, 0, new ItemStack(Items.COBBLESTONE));
+		ghost(menu, player, DiamondFilter.SIZE - 1, new ItemStack(Items.DIAMOND));
+		CompoundTag tag = pipe.saveWithFullMetadata(helper.getLevel().registryAccess());
+		check(helper, tag.contains("filters"), "no filters key: " + tag);
+		BlockEntity loaded = BlockEntity.loadStatic(pipe.getBlockPos(), pipe.getBlockState(), tag, helper.getLevel().registryAccess());
+		check(helper, loaded instanceof ItemPipeBlockEntity, "loaded " + loaded);
+		ItemPipeBlockEntity back = (ItemPipeBlockEntity) loaded;
+		for (int i = 0; i < DiamondFilter.SIZE; i++) {
+			check(helper, ItemStack.matches(pipe.filterSlot(i), back.filterSlot(i)), "slot " + i + " loaded " + back.filterSlot(i));
+		}
+		check(helper, back.filterSlot(0).is(Items.COBBLESTONE) && back.filterSlot(DiamondFilter.SIZE - 1).is(Items.DIAMOND), "the ghosts are gone");
+		helper.succeed();
+	}
+
+	/** Puts a ghost of {@code shown} in filter slot {@code slot} through the menu's click. */
+	private static void ghost(DiamondPipeMenu menu, Player player, int slot, ItemStack shown) {
+		menu.setCarried(shown);
+		menu.clicked(slot, 0, ContainerInput.PICKUP, player);
+		menu.setCarried(ItemStack.EMPTY);
 	}
 
 	static GenericPipeBlock.Target target(GameTestHelper helper, BlockPos pos) {
