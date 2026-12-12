@@ -115,6 +115,16 @@ Para quem desenha o cano: o lugar do item dentro do bloco (x, y e z de 0 a 1) sa
 
 Código: `ItemPipeRule` (os itens de um cano e o tique deles), `TravelingItem` (o que o cano guarda de cada item e o lugar dele no bloco).
 
+### Limites
+
+Os dois valores do modpack (seção "Valores do modpack") agem no momento em que um item entra no cano, não no tique de movimento: logo depois de entrar, se o cano passa de 32 itens, ele junta os iguais; se depois disso ainda passa de 100, ele estoura.
+
+- **Juntar.** Na ordem em que os itens entraram, cada item absorve os itens seguintes iguais a ele enquanto a soma ficar **abaixo** da pilha cheia. Duas pilhas que somam exatamente uma pilha cheia (40 + 24 = 64) não se juntam; 40 + 23 = 63 se junta. "Igual" é a resposta de quem chama a regra (o mesmo item).
+- **Estourar.** Mais de 100 itens depois de juntar: no mundo, uma explosão de raio 1 no cano, que destrói o que ele leva.
+- **Cano quebrado.** Antes de soltar os itens no chão, o cano também junta os iguais.
+
+Exemplos: 33 itens soltos de pedregulho, um de cada vez, viram uma única pilha de 33 quando entra o 33º. 33 pilhas de 16 pedregulhos viram 11 pilhas de 48: cada pilha absorve as duas seguintes e para, porque a quarta faria 64. 33 itens todos diferentes continuam 33. Com 100 itens diferentes o cano aguenta; o 101º diferente faz estourar.
+
 ## Valores do modpack
 
 Da configuração do BuildCraft no modpack:

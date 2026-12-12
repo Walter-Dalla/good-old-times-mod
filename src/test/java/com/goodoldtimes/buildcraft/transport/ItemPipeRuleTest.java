@@ -16,6 +16,29 @@ class ItemPipeRuleTest {
 	private static final int CEILING = 1000;
 	private static final double EPS = 1e-9;
 
+	/** Stacks of one item each, never joined in these tests (fewer than 33 items). */
+	private static final ItemPipeRule.Stacks<String> ONE_EACH = new ItemPipeRule.Stacks<>() {
+		@Override
+		public boolean same(String a, String b) {
+			return a.equals(b);
+		}
+
+		@Override
+		public int count(String stack) {
+			return 1;
+		}
+
+		@Override
+		public int maxCount(String stack) {
+			return 64;
+		}
+
+		@Override
+		public String withCount(String stack, int count) {
+			return stack;
+		}
+	};
+
 	/** Faces open and taking every item. */
 	private static ItemPipeRule.Exits<String> openOn(Set<MjSide> faces) {
 		return new ItemPipeRule.Exits<>() {
@@ -49,7 +72,7 @@ class ItemPipeRuleTest {
 	@Test
 	@SuppressWarnings("unchecked")
 	void aStraightPipeAtNormalSpeedTakesOneHundredTicks() {
-		ItemPipeRule<String> rule = new ItemPipeRule<>();
+		ItemPipeRule<String> rule = new ItemPipeRule<>(ONE_EACH);
 		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
 		rule.enter(item, MjSide.WEST);
 		List<ItemPipeRule.Event<String>>[] out = new List[1];
@@ -75,7 +98,7 @@ class ItemPipeRuleTest {
 				0.12999997F, 0.11999997F, 0.10999997F, 0.09999997F, 0.089999974F, 0.079999976F, 0.06999998F,
 				0.05999998F, 0.049999982F, 0.039999984F, 0.029999984F, 0.019999985F, 0.01F, 0.01F, 0.01F};
 		for (float speed : expected) {
-			new ItemPipeRule<String>().enter(item, MjSide.WEST);
+			new ItemPipeRule<>(ONE_EACH).enter(item, MjSide.WEST);
 			assertEquals(speed, item.speed());
 		}
 	}
@@ -83,7 +106,7 @@ class ItemPipeRuleTest {
 	@Test
 	@SuppressWarnings("unchecked")
 	void anItemTurnsWhenTheOnlyExitIsToTheSide() {
-		ItemPipeRule<String> rule = new ItemPipeRule<>();
+		ItemPipeRule<String> rule = new ItemPipeRule<>(ONE_EACH);
 		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
 		rule.enter(item, MjSide.WEST);
 		List<ItemPipeRule.Event<String>>[] out = new List[1];
@@ -97,7 +120,7 @@ class ItemPipeRuleTest {
 	@Test
 	@SuppressWarnings("unchecked")
 	void noExitDropsTheItemAtTheCentre() {
-		ItemPipeRule<String> rule = new ItemPipeRule<>();
+		ItemPipeRule<String> rule = new ItemPipeRule<>(ONE_EACH);
 		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
 		rule.enter(item, MjSide.WEST);
 		List<ItemPipeRule.Event<String>>[] out = new List[1];
@@ -113,7 +136,7 @@ class ItemPipeRuleTest {
 
 	@Test
 	void aFaceThatCannotTakeTheItemIsNoExit() {
-		ItemPipeRule<String> rule = new ItemPipeRule<>();
+		ItemPipeRule<String> rule = new ItemPipeRule<>(ONE_EACH);
 		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
 		rule.enter(item, MjSide.WEST);
 		ItemPipeRule.Exits<String> refusingEast = new ItemPipeRule.Exits<>() {
@@ -134,7 +157,7 @@ class ItemPipeRuleTest {
 
 	@Test
 	void theChoiceAmongExitsComesFromTheRandomSource() {
-		ItemPipeRule<String> rule = new ItemPipeRule<>();
+		ItemPipeRule<String> rule = new ItemPipeRule<>(ONE_EACH);
 		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
 		rule.enter(item, MjSide.WEST);
 		int[] bound = new int[1];

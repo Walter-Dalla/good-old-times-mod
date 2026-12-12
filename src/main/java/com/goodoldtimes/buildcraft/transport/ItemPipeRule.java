@@ -19,19 +19,64 @@ import java.util.List;
 public final class ItemPipeRule<T> {
 	/** Blocks per tick of an item at normal speed. */
 	public static final float NORMAL_SPEED = 0.01F;
+	/** Above this many items, equal items in the pipe are joined. */
+	public static final int GROUP_ABOVE = 32;
+	/** Above this many items after joining, the pipe overflows. */
+	public static final int MAX_ITEMS = 100;
 	/** The centre counts as reached within this multiple of the item's speed. */
 	private static final float CENTRE_WINDOW = 1.01F;
 
+	private final Stacks<T> stacks;
 	private final List<TravelingItem<T>> items = new ArrayList<>();
+
+	/** @param stacks how the rule compares and joins the stacks it carries */
+	public ItemPipeRule(Stacks<T> stacks) {
+		this.stacks = stacks;
+	}
 
 	/**
 	 * An item entering by {@code face}: its speed is readjusted, it keeps the progress it brings
-	 * (the distance it already went past the face, or where it was placed in the pipe).
+	 * (the distance it already went past the face, or where it was placed in the pipe). With more
+	 * than {@link #GROUP_ABOVE} items the pipe then joins equal items.
+	 *
+	 * @return true when the pipe still holds more than {@link #MAX_ITEMS} items: it overflows
+	 *         (in the world, an explosion at the pipe that destroys what it holds)
 	 */
-	public void enter(TravelingItem<T> item, MjSide face) {
+	public boolean enter(TravelingItem<T> item, MjSide face) {
 		item.setSpeed(slowDown(item.speed()));
 		item.enter(face);
 		items.add(item);
+		if (items.size() > GROUP_ABOVE) {
+			group();
+			return items.size() > MAX_ITEMS;
+		}
+		return false;
+	}
+
+	/**
+	 * Joins equal items: each item, in entry order, takes in every later equal item as long as
+	 * the sum stays below the full stack (a sum equal to the full stack does not join).
+	 */
+	void group() {
+		List<TravelingItem<T>> joined = new ArrayList<>();
+		for (int i = 0; i < items.size(); i++) {
+			TravelingItem<T> first = items.get(i);
+			if (joined.contains(first)) {
+				continue;
+			}
+			for (int j = i + 1; j < items.size(); j++) {
+				TravelingItem<T> second = items.get(j);
+				if (joined.contains(second) || !stacks.same(first.stack(), second.stack())) {
+					continue;
+				}
+				int sum = stacks.count(first.stack()) + stacks.count(second.stack());
+				if (sum < stacks.maxCount(first.stack())) {
+					first.setStack(stacks.withCount(first.stack(), sum));
+					joined.add(second);
+				}
+			}
+		}
+		items.removeAll(joined);
 	}
 
 	/** Puts back a saved item, as it was. */
@@ -44,8 +89,9 @@ public final class ItemPipeRule<T> {
 		return Collections.unmodifiableList(items);
 	}
 
-	/** Removes every item, for a pipe that breaks; returns them. */
+	/** Removes every item, for a pipe that breaks; equal items are joined first. Returns them. */
 	public List<TravelingItem<T>> clear() {
+		group();
 		List<TravelingItem<T>> all = new ArrayList<>(items);
 		items.clear();
 		return all;
@@ -128,6 +174,20 @@ public final class ItemPipeRule<T> {
 		default List<MjSide> narrow(List<MjSide> exits, T stack) {
 			return exits;
 		}
+	}
+
+	/** What the rule needs to know of the stacks it carries, given by the caller. */
+	public interface Stacks<T> {
+		/** Whether two stacks hold the same item and may be joined. */
+		boolean same(T a, T b);
+
+		int count(T stack);
+
+		/** The full stack of this item. */
+		int maxCount(T stack);
+
+		/** The same item with another count. */
+		T withCount(T stack, int count);
 	}
 
 	/** The random source: an index from 0 to {@code bound} - 1, each with equal chance. */
