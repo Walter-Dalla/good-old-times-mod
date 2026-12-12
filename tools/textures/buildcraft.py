@@ -1,5 +1,5 @@
-"""Textures of BuildCraft: the oil and the fuel (still and flowing sprites) and
-their two buckets.
+"""Textures of BuildCraft: the five gears and the wrench, the oil and the fuel
+(still and flowing sprites) and their two buckets.
 
 Original art drawn here. The flowing sprites are 32 x 32: the game's fluid
 renderer samples the middle half of the flowing sprite on each face, so twice
@@ -95,7 +95,81 @@ def fuel_bucket():
     return _bucket(FUEL)
 
 
+WOOD = (150, 112, 62)
+STONE = (128, 128, 128)
+GOLD = (236, 196, 48)
+DIAMOND = (92, 220, 214)
+
+
+def _gear(material):
+    """A round gear of `material`, eight square teeth, a dark hub hole in the middle."""
+    c = Canvas()
+    cx, cy = 7.5, 7.5
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - cx, y - cy
+            r2 = dx * dx + dy * dy
+            if r2 <= 5.2 * 5.2:
+                # lit from the top left
+                c.set(x, y, shade(material, grain(x, y, 70) * 7 + int((dy + dx) * -2)))
+    # teeth: two pixels wide, on the axes and the diagonals
+    teeth = [(7, 0), (8, 0), (7, 1), (8, 1), (7, 14), (8, 14), (7, 15), (8, 15),
+             (0, 7), (0, 8), (1, 7), (1, 8), (14, 7), (14, 8), (15, 7), (15, 8),
+             (2, 2), (3, 2), (2, 3), (12, 2), (13, 2), (13, 3),
+             (2, 12), (2, 13), (3, 13), (13, 12), (12, 13), (13, 13)]
+    for x, y in teeth:
+        c.set(x, y, shade(material, grain(x, y, 71) * 6 - 4))
+    for y in range(6, 10):
+        for x in range(6, 10):
+            if (x, y) not in ((6, 6), (9, 6), (6, 9), (9, 9)):
+                c.set(x, y, (0, 0, 0, 0))
+    c.outline(shade(material, -90))
+    return c
+
+
+def wooden_gear():
+    return _gear(WOOD)
+
+
+def stone_gear():
+    return _gear(STONE)
+
+
+def iron_gear():
+    return _gear(IRON)
+
+
+def gold_gear():
+    return _gear(GOLD)
+
+
+def diamond_gear():
+    return _gear(DIAMOND)
+
+
+def buildcraft_wrench():
+    """An iron wrench lying from bottom left to top right, an open jaw at the top."""
+    c = Canvas()
+    # handle: a diagonal bar three pixels thick
+    for i in range(2, 11):
+        x, y = i, 15 - i
+        for dx, dy in ((0, 0), (1, 0), (0, -1)):
+            c.set(x + dx, y + dy, shade(IRON, grain(x + dx, y + dy, 72) * 6 - i))
+    # jaw: a ring around the top right end, open toward the corner
+    for x, y in ((10, 2), (11, 2), (12, 2), (9, 3), (9, 4), (9, 5), (10, 6), (11, 6),
+                 (12, 5), (13, 4), (13, 3), (10, 5), (12, 6), (13, 5)):
+        c.set(x, y, shade(IRON, 12 - x))
+    c.outline((40, 40, 44))
+    return c
+
+
 TEXTURES = {
+    "item/wooden_gear.png": wooden_gear,
+    "item/stone_gear.png": stone_gear,
+    "item/iron_gear.png": iron_gear,
+    "item/gold_gear.png": gold_gear,
+    "item/diamond_gear.png": diamond_gear,
+    "item/buildcraft_wrench.png": buildcraft_wrench,
     "block/oil_still.png": oil_still,
     "block/oil_flow.png": oil_flow,
     "block/fuel_still.png": fuel_still,

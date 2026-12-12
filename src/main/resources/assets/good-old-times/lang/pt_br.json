@@ -152,5 +152,11 @@
 	"block.good-old-times.oil": "Óleo",
 	"item.good-old-times.oil_bucket": "Balde de Óleo",
 	"item.good-old-times.fuel_bucket": "Balde de Combustível",
-	"fluid.good-old-times.fuel": "Combustível"
+	"fluid.good-old-times.fuel": "Combustível",
+	"item.good-old-times.wooden_gear": "Engrenagem de Madeira",
+	"item.good-old-times.stone_gear": "Engrenagem de Pedra",
+	"item.good-old-times.iron_gear": "Engrenagem de Ferro",
+	"item.good-old-times.gold_gear": "Engrenagem de Ouro",
+	"item.good-old-times.diamond_gear": "Engrenagem de Diamante",
+	"item.good-old-times.buildcraft_wrench": "Chave Inglesa"
 }

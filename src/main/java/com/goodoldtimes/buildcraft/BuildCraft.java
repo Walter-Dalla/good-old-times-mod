@@ -7,8 +7,9 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
- * Registration of BuildCraft: the fluids of BuildCraft Energy ({@link BuildCraftFluids}) and the
- * feature type of the oil in the world ({@link OilDepositFeature}).
+ * Registration of BuildCraft: the gears and the wrench ({@link BuildCraftItems}), the fluids of
+ * BuildCraft Energy ({@link BuildCraftFluids}) and the feature type of the oil in the world
+ * ({@link OilDepositFeature}).
  */
 public final class BuildCraft {
 	/** The feature type of {@link OilDepositFeature}, {@code good-old-times:oil_deposit}. */
@@ -20,6 +21,7 @@ public final class BuildCraft {
 
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
+		BuildCraftItems.register();
 		BuildCraftFluids.register();
 	}
 }

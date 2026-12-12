@@ -195,3 +195,22 @@ A explosão continua sendo verificada ao somar energia (raio 8), mas com o está
 - Só começa golpe sem castigo.
 - Medidores de combustível e de água: quantidade ÷ 10000 × escala, truncado.
 - São guardados com o bloco: tipo e quantidade de combustível, água, tempo de queima, calor, castigo e se estava ligado.
+
+## Engrenagens e chave inglesa
+
+Do BuildCraft Core 3.1.5. Código: `BuildCraftItems`; receitas no provedor "BuildCraft recipes" de `BuildCraftData`.
+
+As cinco engrenagens são itens simples (pilha de 64) e ingredientes das máquinas: cada uma se faz com a anterior no meio e quatro do material em cruz.
+
+| Item | Receita (3 × 3) |
+|---|---|
+| engrenagem de madeira (`wooden_gear`) | quatro gravetos em cruz, o meio vazio |
+| engrenagem de pedra (`stone_gear`) | quatro pedregulhos em cruz, engrenagem de madeira no meio |
+| engrenagem de ferro (`iron_gear`) | quatro barras de ferro em cruz, engrenagem de pedra no meio |
+| engrenagem de ouro (`gold_gear`) | quatro barras de ouro em cruz, engrenagem de ferro no meio |
+| engrenagem de diamante (`diamond_gear`) | quatro diamantes em cruz, engrenagem de ouro no meio |
+| chave inglesa (`buildcraft_wrench`) | barra de ferro nos dois cantos de cima, engrenagem de pedra no centro, barra de ferro embaixo no meio |
+
+A chave inglesa não tem durabilidade e empilha até 64; o id leva a palavra do mod porque "chave inglesa" é nome genérico que outros mods recriados também têm (`ids.md`, regra 2). Ela serve para virar um motor (seção seguinte).
+
+Os ingredientes são os itens do jogo (pedregulho comum, barras e diamante), sem etiqueta: na 1.2.5 só existiam esses.

@@ -265,3 +265,9 @@ Tabela de saque da área: `good-old-times:gameplay/scrap_box` (a lista da caixa 
 | `good-old-times:oil_deposit` | feature | `buildcraft` | bc-energy |
 | `good-old-times:oil_deposit` | placed feature | `buildcraft` | bc-energy |
 | `good-old-times:add_oil_deposit` | modificador de bioma | `buildcraft` | bc-energy |
+| `good-old-times:wooden_gear` | item | `buildcraft` | bc-energy |
+| `good-old-times:stone_gear` | item | `buildcraft` | bc-energy |
+| `good-old-times:iron_gear` | item | `buildcraft` | bc-energy |
+| `good-old-times:gold_gear` | item | `buildcraft` | bc-energy |
+| `good-old-times:diamond_gear` | item | `buildcraft` | bc-energy |
+| `good-old-times:buildcraft_wrench` | item | `buildcraft` | bc-energy |
