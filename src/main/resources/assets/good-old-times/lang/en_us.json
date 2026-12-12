@@ -158,5 +158,8 @@
 	"item.good-old-times.iron_gear": "Iron Gear",
 	"item.good-old-times.gold_gear": "Gold Gear",
 	"item.good-old-times.diamond_gear": "Diamond Gear",
-	"item.good-old-times.buildcraft_wrench": "Wrench"
+	"item.good-old-times.buildcraft_wrench": "Wrench",
+	"block.good-old-times.redstone_engine": "Redstone Engine",
+	"block.good-old-times.steam_engine": "Steam Engine",
+	"block.good-old-times.combustion_engine": "Combustion Engine"
 }

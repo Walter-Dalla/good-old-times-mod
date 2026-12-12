@@ -1,4 +1,5 @@
-"""Textures of BuildCraft: the five gears and the wrench, the oil and the fuel
+"""Textures of BuildCraft: the three engines (slab face, slab edge, trunk), the
+five gears and the wrench, the oil and the fuel
 (still and flowing sprites) and their two buckets.
 
 Original art drawn here. The flowing sprites are 32 x 32: the game's fluid
@@ -163,7 +164,68 @@ def buildcraft_wrench():
     return c
 
 
+TRUNK = (54, 92, 196)
+ENGINE_MATERIALS = {
+    "redstone_engine": WOOD,
+    "steam_engine": STONE,
+    "combustion_engine": IRON,
+}
+
+
+def _engine_top(material, seed):
+    """The face of an engine slab: the material framed by a darker border, a dark square in the
+    middle where the trunk passes."""
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            edge = x in (0, 15) or y in (0, 15)
+            c.set(x, y, shade(material, grain(x, y, seed) * 8 - (34 if edge else 0)))
+    for y in range(4, 12):
+        for x in range(4, 12):
+            inner = 5 <= x <= 10 and 5 <= y <= 10
+            c.set(x, y, shade(material, -70 if inner else -40))
+    return c
+
+
+def _engine_side(material, seed):
+    """The edge of an engine slab, four pixels high (the models read rows 0 to 3); the rest repeats it."""
+    c = Canvas()
+    for y in range(16):
+        row = y % 4
+        for x in range(16):
+            amount = grain(x, y, seed) * 8
+            if row in (0, 3):
+                amount -= 34
+            if x in (0, 15):
+                amount -= 20
+            c.set(x, y, shade(material, amount))
+    return c
+
+
+def _engine_trunk(seed):
+    """The trunk between the slabs, blue (the engine's first stage), with a ring every four rows."""
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            amount = grain(x, y, seed) * 6 + (8 if 6 <= x <= 8 else 0)
+            if y % 4 == 3:
+                amount -= 40
+            c.set(x, y, shade(TRUNK, amount))
+    return c
+
+
+def _engine_textures():
+    textures = {}
+    for index, (kind, material) in enumerate(ENGINE_MATERIALS.items()):
+        seed = 80 + index * 3
+        textures[f"block/{kind}_top.png"] = lambda m=material, s=seed: _engine_top(m, s)
+        textures[f"block/{kind}_side.png"] = lambda m=material, s=seed + 1: _engine_side(m, s)
+        textures[f"block/{kind}_trunk.png"] = lambda s=seed + 2: _engine_trunk(s)
+    return textures
+
+
 TEXTURES = {
+    **_engine_textures(),
     "item/wooden_gear.png": wooden_gear,
     "item/stone_gear.png": stone_gear,
     "item/iron_gear.png": iron_gear,

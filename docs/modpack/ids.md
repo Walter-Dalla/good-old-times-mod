@@ -271,3 +271,10 @@ Tabela de saque da área: `good-old-times:gameplay/scrap_box` (a lista da caixa 
 | `good-old-times:gold_gear` | item | `buildcraft` | bc-energy |
 | `good-old-times:diamond_gear` | item | `buildcraft` | bc-energy |
 | `good-old-times:buildcraft_wrench` | item | `buildcraft` | bc-energy |
+| `good-old-times:redstone_engine` | bloco | `buildcraft` | bc-energy |
+| `good-old-times:redstone_engine` | item | `buildcraft` | bc-energy |
+| `good-old-times:steam_engine` | bloco | `buildcraft` | bc-energy |
+| `good-old-times:steam_engine` | item | `buildcraft` | bc-energy |
+| `good-old-times:combustion_engine` | bloco | `buildcraft` | bc-energy |
+| `good-old-times:combustion_engine` | item | `buildcraft` | bc-energy |
+| `good-old-times:buildcraft_engine` | entidade de bloco | `buildcraft` | bc-energy |

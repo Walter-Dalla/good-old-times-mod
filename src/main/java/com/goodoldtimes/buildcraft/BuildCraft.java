@@ -8,8 +8,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * Registration of BuildCraft: the gears and the wrench ({@link BuildCraftItems}), the fluids of
- * BuildCraft Energy ({@link BuildCraftFluids}) and the feature type of the oil in the world
- * ({@link OilDepositFeature}).
+ * BuildCraft Energy ({@link BuildCraftFluids}), its engines ({@link BuildCraftEnergy}) and the
+ * feature type of the oil in the world ({@link OilDepositFeature}).
  */
 public final class BuildCraft {
 	/** The feature type of {@link OilDepositFeature}, {@code good-old-times:oil_deposit}. */
@@ -23,5 +23,6 @@ public final class BuildCraft {
 	public static void register() {
 		BuildCraftItems.register();
 		BuildCraftFluids.register();
+		BuildCraftEnergy.register();
 	}
 }

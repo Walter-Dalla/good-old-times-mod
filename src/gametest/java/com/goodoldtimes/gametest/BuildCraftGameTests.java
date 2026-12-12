@@ -1,6 +1,11 @@
 package com.goodoldtimes.gametest;
 
+import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
+import com.goodoldtimes.buildcraft.BuildCraftItems;
+import com.goodoldtimes.buildcraft.EngineBlock;
+import com.goodoldtimes.buildcraft.EngineBlockEntity;
+import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.OilDepositFeature;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -12,16 +17,20 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
-/** In-world checks of BuildCraft: the oil and the fuel. */
+/** In-world checks of BuildCraft: the oil and the fuel, the engines. */
 public class BuildCraftGameTests {
 	/** Where the oil source of the bucket test is placed. */
 	private static final BlockPos SOURCE = new BlockPos(3, 2, 3);
@@ -111,6 +120,100 @@ public class BuildCraftGameTests {
 		// no spill around the structure before the next run
 		helper.setBlock(sand.above(), Blocks.AIR);
 		helper.succeed();
+	}
+
+	/** Where the engine of the one-engine tests stands. */
+	private static final BlockPos ENGINE = new BlockPos(3, 2, 3);
+
+	/** An engine takes MJ on its faces; a stone block has no receiver. */
+	@GameTest
+	public void engineExposesMj(GameTestHelper helper) {
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.REDSTONE));
+		BlockPos stone = ENGINE.east(2);
+		helper.setBlock(stone, Blocks.STONE);
+		check(helper, BuildCraftEnergy.MJ.find(helper.getLevel(), helper.absolutePos(ENGINE), null) != null, "the engine has no MJ receiver");
+		check(helper, BuildCraftEnergy.MJ.find(helper.getLevel(), helper.absolutePos(stone), null) == null, "the stone has an MJ receiver");
+		helper.succeed();
+	}
+
+	/**
+	 * Placed, an engine turns to a receiver, trying the faces from the one after up: a receiver only
+	 * to the west → west; receivers north and east → north; none → it stays up. Other engines are
+	 * the receivers.
+	 */
+	@GameTest
+	public void enginePlacedBesideReceiverFacesIt(GameTestHelper helper) {
+		EngineBlock engine = BuildCraftEnergy.block(EngineKind.REDSTONE);
+		BlockPos westOnly = new BlockPos(2, 2, 1);
+		helper.setBlock(westOnly.west(), engine);
+		helper.setBlock(westOnly, engine);
+		BlockPos northAndEast = new BlockPos(2, 2, 5);
+		helper.setBlock(northAndEast.north(), engine);
+		helper.setBlock(northAndEast.east(), engine);
+		helper.setBlock(northAndEast, engine);
+		BlockPos alone = new BlockPos(5, 2, 1);
+		helper.setBlock(alone, engine);
+		checkFacing(helper, westOnly, Direction.WEST);
+		checkFacing(helper, northAndEast, Direction.NORTH);
+		checkFacing(helper, alone, Direction.UP);
+		helper.succeed();
+	}
+
+	/** With receivers north and east, the engine faces north; one click with the wrench turns it east. */
+	@GameTest
+	public void wrenchTurnsEngine(GameTestHelper helper) {
+		EngineBlock engine = BuildCraftEnergy.block(EngineKind.REDSTONE);
+		helper.setBlock(ENGINE.north(), engine);
+		helper.setBlock(ENGINE.east(), engine);
+		helper.setBlock(ENGINE, engine);
+		checkFacing(helper, ENGINE, Direction.NORTH);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftItems.WRENCH));
+		helper.useBlock(ENGINE, player);
+		checkFacing(helper, ENGINE, Direction.EAST);
+		EngineBlockEntity placed = engineAt(helper, ENGINE);
+		helper.runAfterDelay(1, () -> {
+			check(helper, placed.rule().facing().name().equals(Direction.EAST.name()), "the rule faces " + placed.rule().facing());
+			helper.succeed();
+		});
+	}
+
+	/** A redstone block beside a redstone engine: within 45 ticks it holds energy; its unpowered twin holds none. */
+	@GameTest(maxTicks = 45)
+	public void poweredRedstoneEngineGainsEnergy(GameTestHelper helper) {
+		BlockPos powered = new BlockPos(2, 2, 2);
+		BlockPos twin = new BlockPos(5, 2, 5);
+		helper.setBlock(powered, BuildCraftEnergy.block(EngineKind.REDSTONE));
+		helper.setBlock(powered.west(), Blocks.REDSTONE_BLOCK);
+		helper.setBlock(twin, BuildCraftEnergy.block(EngineKind.REDSTONE));
+		EngineBlockEntity engine = engineAt(helper, powered);
+		EngineBlockEntity unpowered = engineAt(helper, twin);
+		helper.succeedWhen(() -> {
+			check(helper, unpowered.rule().energy() == 0, "the unpowered engine holds " + unpowered.rule().energy());
+			check(helper, engine.rule().energy() >= 1, "the powered engine holds " + engine.rule().energy());
+		});
+	}
+
+	/** A redstone engine pushed above its maximum blows up (range 1) and is gone. */
+	@GameTest
+	public void engineExplodesAtItsRange(GameTestHelper helper) {
+		EngineBlock block = BuildCraftEnergy.block(EngineKind.REDSTONE);
+		helper.setBlock(ENGINE, block);
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.rule().addEnergy(engine.rule().maxEnergy() + 1);
+		helper.runAfterDelay(1, () -> {
+			helper.assertBlockNotPresent(block, ENGINE);
+			helper.succeed();
+		});
+	}
+
+	private static EngineBlockEntity engineAt(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, EngineBlockEntity.class);
+	}
+
+	private static void checkFacing(GameTestHelper helper, BlockPos pos, Direction expected) {
+		Direction facing = helper.getBlockState(pos).getValue(EngineBlock.FACING);
+		check(helper, facing == expected, "the engine at " + pos + " faces " + facing + ", not " + expected);
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {

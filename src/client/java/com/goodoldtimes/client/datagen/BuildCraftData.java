@@ -4,8 +4,10 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.buildcraft.BuildCraftItems;
+import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.OilDepositFeature;
 
 import net.fabricmc.fabric.api.biome.v1.data.BiomeModifier;
@@ -13,11 +15,13 @@ import net.fabricmc.fabric.api.biome.v1.data.BiomeModifiers;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.resources.model.sprite.Material;
@@ -28,9 +32,11 @@ import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
@@ -40,8 +46,9 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 /**
- * Data of BuildCraft: the recipes of the gears and the wrench, the models of the items and of the
- * oil block, the oil's fluid tag, and the oil in the world generation.
+ * Data of BuildCraft: the recipes of the gears, the wrench and the engines, the engines' loot, the
+ * models of the items, the engines and the oil block, the oil's fluid tag, and the oil in the
+ * world generation.
  */
 final class BuildCraftData {
 	static final ResourceKey<Feature> OIL_DEPOSIT = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("oil_deposit"));
@@ -83,6 +90,26 @@ final class BuildCraftData {
 		CoreData.fluidTag(FluidTags.SWIMMABLE, BuildCraftFluids.OIL);
 		pack.addProvider(Models::new);
 		pack.addProvider(Recipes::new);
+		pack.addProvider(Loot::new);
+	}
+
+	/** Each engine drops itself, mined with or without a tool. */
+	static final class Loot extends FabricBlockLootSubProvider {
+		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		public void generate() {
+			for (EngineKind kind : EngineKind.values()) {
+				dropSelf(BuildCraftEnergy.block(kind));
+			}
+		}
+
+		@Override
+		public String getName() {
+			return "BuildCraft loot";
+		}
 	}
 
 	/** The crafting-table recipes of BuildCraft 3.1.5, shaped 3 × 3. */
@@ -106,6 +133,15 @@ final class BuildCraftData {
 					save(shaped(BuildCraftItems.WRENCH, "I I", " G ", " I ").define('I', Items.IRON_INGOT)
 							.define('G', BuildCraftItems.STONE_GEAR)
 							.unlockedBy("has_stone_gear", has(BuildCraftItems.STONE_GEAR)), "buildcraft_wrench");
+					save(engine(EngineKind.REDSTONE, BuildCraftItems.WOODEN_GEAR).define('w', ItemTags.PLANKS), EngineKind.REDSTONE.id());
+					save(engine(EngineKind.STEAM, BuildCraftItems.STONE_GEAR).define('w', Items.COBBLESTONE), EngineKind.STEAM.id());
+					save(engine(EngineKind.COMBUSTION, BuildCraftItems.IRON_GEAR).define('w', Items.IRON_INGOT), EngineKind.COMBUSTION.id());
+				}
+
+				/** An engine: three of its material ({@code w}, defined by the caller) on top, glass in the middle, a piston between two gears below. */
+				private ShapedRecipeBuilder engine(EngineKind kind, Item gear) {
+					return shaped(BuildCraftEnergy.item(kind), "www", " g ", "GpG").define('g', Items.GLASS).define('p', Items.PISTON)
+							.define('G', gear).unlockedBy("has_gear", has(gear));
 				}
 
 				/** A gear from four of {@code material} around the gear before it. */
@@ -135,9 +171,19 @@ final class BuildCraftData {
 			super(output);
 		}
 
-		/** The oil block as the game does the water: a blockstate over a model with only a particle, the still sprite. */
+		/**
+		 * The oil block as the game does the water: a blockstate over a model with only a particle, the
+		 * still sprite. Each engine: its hand-written model {@code block/<kind>}, pointing up, turned
+		 * by {@code facing}; the item shows the same model.
+		 */
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
+			for (EngineKind kind : EngineKind.values()) {
+				Identifier model = GoodOldTimes.id("block/" + kind.id());
+				generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(BuildCraftEnergy.block(kind),
+						BlockModelGenerators.plainVariant(model)).with(BlockModelGenerators.ROTATIONS_COLUMN_WITH_FACING));
+				generators.registerSimpleItemModel(BuildCraftEnergy.block(kind), model);
+			}
 			TextureMapping particle = TextureMapping.particle(new Material(GoodOldTimes.id("block/oil_still")));
 			generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(BuildCraftFluids.OIL_BLOCK,
 					BlockModelGenerators.plainVariant(ModelTemplates.PARTICLE_ONLY.create(BuildCraftFluids.OIL_BLOCK, particle,

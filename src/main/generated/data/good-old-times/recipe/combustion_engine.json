@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "good-old-times:iron_gear",
+    "g": "minecraft:glass",
+    "p": "minecraft:piston",
+    "w": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "www",
+    " g ",
+    "GpG"
+  ],
+  "result": {
+    "id": "good-old-times:combustion_engine"
+  }
+}

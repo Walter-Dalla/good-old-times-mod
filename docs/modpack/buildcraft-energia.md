@@ -214,3 +214,19 @@ As cinco engrenagens são itens simples (pilha de 64) e ingredientes das máquin
 A chave inglesa não tem durabilidade e empilha até 64; o id leva a palavra do mod porque "chave inglesa" é nome genérico que outros mods recriados também têm (`ids.md`, regra 2). Ela serve para virar um motor (seção seguinte).
 
 Os ingredientes são os itens do jogo (pedregulho comum, barras e diamante), sem etiqueta: na 1.2.5 só existiam esses.
+
+## Blocos dos motores
+
+Código: `BuildCraftEnergy` (blocos, itens, tipo de block entity `buildcraft_engine` e a consulta `good-old-times:mj`), `EngineKind`, `EngineBlock`, `EngineBlockEntity`. As regras das seções acima decidem; o bloco só as liga ao mundo.
+
+**Blocos.** Motor de redstone (`redstone_engine`), motor a vapor (`steam_engine`) e motor a combustão (`combustion_engine`): dureza 0,5, som de metal, picareta mais rápida mas qualquer ferramenta (ou a mão) o recolhe; cada um cai como ele mesmo. Não é um cubo cheio: não esconde a face dos vizinhos nem conduz redstone. Receita (3 × 3): três do material em cima, vidro no meio, engrenagem, pistão e engrenagem embaixo; redstone com tábuas (qualquer madeira) e engrenagem de madeira, vapor com pedregulho e engrenagem de pedra, combustão com barra de ferro e engrenagem de ferro.
+
+**Consulta MJ.** `BuildCraftEnergy.MJ` acha o receptor de um bloco. Todo motor responde em todas as faces com o próprio reservatório (seção "O motor como receptor"); é ele que o motor de trás alimenta.
+
+**Direção.** O motor aponta para uma das seis direções (`facing`), onde fica o bloco que recebe. Ao ser colocado, começa apontando para cima e se vira; o clique com a chave inglesa também o vira. Virar: a partir da direção seguinte à atual, na ordem baixo, cima, norte, sul, oeste, leste (e de volta ao começo), o motor pega a primeira cujo vizinho tem receptor MJ; a direção atual é a última tentada, então sem receptor nenhum ele fica como está. Exemplos ao colocar: só um receptor a oeste → oeste; receptores ao norte e a leste → norte; nenhum → cima. Sem a chave, o clique no motor de redstone não faz nada.
+
+**Tique.** No servidor, a cada tique: sinal de redstone de qualquer vizinho, tempo do mundo e o receptor do bloco da frente (ou nenhum) vão para a regra. A explosão da regra é uma explosão de raio igual ao do tipo, no centro do bloco, que quebra blocos; o próprio motor (dureza 0,5) vai com ela.
+
+**Guardado com o bloco.** `energy` (inteiro), `progress` (fracionário) e `mj` (a carga do reservatório). A parte do golpe não é guardada, como no original: um motor recarregado no meio de um golpe fica parado com o progresso salvo, e o próximo golpe começa dali.
+
+**Cliente.** O servidor manda estágio, progresso, parte do golpe, velocidade do pistão e se está aceso quando um golpe começa e a cada 20 tiques; entre dois envios o cliente avança o progresso pela velocidade recebida e para o golpe quando ele passa de 1. Enquanto o motor está aceso, sobe pó vermelho nos quatro lados, perto da base. A aparência por enquanto é fixa (base, tronco e a placa a 4/16 acima da base, como o item do original); o movimento vem com o renderizador.

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "good-old-times:stone_gear",
+    "g": "minecraft:glass",
+    "p": "minecraft:piston",
+    "w": "minecraft:cobblestone"
+  },
+  "pattern": [
+    "www",
+    " g ",
+    "GpG"
+  ],
+  "result": {
+    "id": "good-old-times:steam_engine"
+  }
+}

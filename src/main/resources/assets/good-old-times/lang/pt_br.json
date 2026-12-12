@@ -158,5 +158,8 @@
 	"item.good-old-times.iron_gear": "Engrenagem de Ferro",
 	"item.good-old-times.gold_gear": "Engrenagem de Ouro",
 	"item.good-old-times.diamond_gear": "Engrenagem de Diamante",
-	"item.good-old-times.buildcraft_wrench": "Chave Inglesa"
+	"item.good-old-times.buildcraft_wrench": "Chave Inglesa",
+	"block.good-old-times.redstone_engine": "Motor de Redstone",
+	"block.good-old-times.steam_engine": "Motor a Vapor",
+	"block.good-old-times.combustion_engine": "Motor a Combustão"
 }

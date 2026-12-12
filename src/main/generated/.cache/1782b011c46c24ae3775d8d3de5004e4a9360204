@@ -1,0 +1,4 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft loot
+b84b7d01cb053833cd0a02b0e904fcb460da1912 data/good-old-times/loot_table/blocks/combustion_engine.json
+5f4135e989ccaab03d8cd716818d79f1d2330fc9 data/good-old-times/loot_table/blocks/redstone_engine.json
+af3dcda346bf34aca1c3d456c1634b248bd5b828 data/good-old-times/loot_table/blocks/steam_engine.json
