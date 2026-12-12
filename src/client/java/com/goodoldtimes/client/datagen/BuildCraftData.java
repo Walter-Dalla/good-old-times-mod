@@ -173,15 +173,17 @@ final class BuildCraftData {
 
 		/**
 		 * The oil block as the game does the water: a blockstate over a model with only a particle, the
-		 * still sprite. Each engine: its hand-written model {@code block/<kind>}, pointing up, turned
-		 * by {@code facing}; the item shows the same model.
+		 * still sprite. Each engine in the world: its hand-written base slab {@code block/<kind>_base},
+		 * pointing up, turned by {@code facing} (the block entity renderer draws the moving parts);
+		 * the item shows the whole engine, {@code block/<kind>}.
 		 */
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			for (EngineKind kind : EngineKind.values()) {
 				Identifier model = GoodOldTimes.id("block/" + kind.id());
+				Identifier base = GoodOldTimes.id("block/" + kind.id() + "_base");
 				generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(BuildCraftEnergy.block(kind),
-						BlockModelGenerators.plainVariant(model)).with(BlockModelGenerators.ROTATIONS_COLUMN_WITH_FACING));
+						BlockModelGenerators.plainVariant(base)).with(BlockModelGenerators.ROTATIONS_COLUMN_WITH_FACING));
 				generators.registerSimpleItemModel(BuildCraftEnergy.block(kind), model);
 			}
 			TextureMapping particle = TextureMapping.particle(new Material(GoodOldTimes.id("block/oil_still")));

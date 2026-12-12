@@ -1,24 +1,57 @@
 package com.goodoldtimes.client.buildcraft;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
+import com.goodoldtimes.buildcraft.EngineKind;
+import com.goodoldtimes.buildcraft.EngineMenu;
 
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.material.Fluid;
 
-/** Client registration of BuildCraft: the models of the oil and the fuel. */
+/** Client registration of BuildCraft: the models of the oil and the fuel, the engines' renderer and screens. */
 public final class BuildCraftClient {
 	private BuildCraftClient() {
 	}
 
 	/** Called once from {@code GoodOldTimesClient.onInitializeClient}. */
+	@SuppressWarnings("unchecked")
 	public static void register() {
 		fluid(BuildCraftFluids.OIL, "oil");
 		// The fuel is never in the world, but the combustion engine's gauge draws its sprite.
 		fluid(BuildCraftFluids.FUEL, "fuel");
+		// The vanilla helper takes a WritableRegistry; the client registry is declared as Registry.
+		BlockEntityRenderers.register(
+				(WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+				BuildCraftEnergy.BLOCK_ENTITY, EngineRenderer::new);
+		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens =
+				(WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
+		for (EngineKind kind : EngineKind.values()) {
+			if (kind.hasMenu()) {
+				MenuScreens.register(screens, BuildCraftEnergy.menuType(kind), new ScreenFactory(kind));
+			}
+		}
+	}
+
+	/**
+	 * One screen constructor per menu type. A registry refuses the same value twice, and
+	 * {@code EngineScreen::new} is one shared instance, so each kind gets its own object.
+	 */
+	private record ScreenFactory(EngineKind kind) implements MenuScreens.ScreenConstructor<EngineMenu, EngineScreen> {
+		@Override
+		public EngineScreen create(EngineMenu menu, Inventory inventory, Component title) {
+			return new EngineScreen(menu, inventory, title);
+		}
 	}
 
 	/** {@code block/<name>_still} and {@code block/<name>_flow}, no overlay and no tint. */

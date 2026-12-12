@@ -21,7 +21,7 @@ As regras completas estão em `CLAUDE.md`.
 | IndustrialCraft 2 1.95b | base | partes 1 e 2 de 6 feitas (`ic2-energy`: rede de EU, cabos, armazenamento, transformadores; `ic2-machines`: recursos, materiais, máquinas de processamento, geradores, receitas de bancada e de matéria UU); o que espera bateria e cristais fica para a `ic2-electric-items`, aparelhos, andaime e blocos de metal para a `ic2-devices`, células de urânio para a `ic2-reactor`, célula de hidratação e plantações para a `ic2-crops` (`docs/modpack/industrialcraft-2.md` § Adiado) |
 | Advanced Machines 4.1 | IndustrialCraft 2 | a planejar |
 | Compact Solars 2.3.2.10 | IndustrialCraft 2 | a planejar |
-| BuildCraft 3.1.5 (seis módulos) | base | a planejar |
+| BuildCraft 3.1.5 (seis módulos) | base | parte 1 de 5 feita (`bc-energy`: engrenagens, chave inglesa, MJ, os três motores, óleo e combustível, geração de óleo); os canos ficam para a `bc-transport`, a refinaria e a receita do combustível para a `bc-factory`, as plantas (blueprints) para a `bc-builders`, os gatilhos de calor do motor para a `bc-silicon-gates` (`docs/modpack/buildcraft-energia.md` § Adiado) |
 | Logistics Pipes 0.2.5B | BuildCraft | a planejar |
 | Forestry 1.4.4.5-FTB | BuildCraft | a planejar |
 | RedPower 2 pr5b2 (sete módulos) | base | a planejar |

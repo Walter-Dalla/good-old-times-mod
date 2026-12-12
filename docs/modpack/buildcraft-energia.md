@@ -144,7 +144,7 @@ Regra em `CombustionEngineRule`; os combustíveis em `EngineFuel`. Nome no 3.1.5
 | Combustível | MJ por tique | Tempo total de queima | Tiques por unidade |
 |---|---|---|---|
 | lava | 1 | 20000 | 20 |
-| petróleo | 2 | 10000 | 10 |
+| óleo | 2 | 10000 | 10 |
 | combustível | 5 | 50000 | 50 |
 
 Uma unidade é um milésimo de balde (1000 unidades = 1 balde). O "tempo total" é o tempo de um balde; cada unidade queima o tempo total ÷ 1000.
@@ -173,7 +173,7 @@ E a **queima**, no fim do tique, só com um tipo de combustível registrado:
 
 Consequências, conferidas passo a passo:
 
-- Uma unidade dá (tempo por unidade + 1) tiques de queima: o tique em que ela é gasta e os tiques da queima. Lava 21 MJ, petróleo 22, combustível 255.
+- Uma unidade dá (tempo por unidade + 1) tiques de queima: o tique em que ela é gasta e os tiques da queima. Lava 21 MJ, óleo 22, combustível 255.
 - O calor só sobe enquanto o motor queima; com sinal e sem castigo ele não esfria. Com água, o calor fica preso em 49000 no começo de cada tique (49000 mais um tique de queima no fim) enquanto a água dura; sem água ele sobe até passar de 100000 e o motor explode. Exemplo: combustível, calor 48990 e 100 de água: a água acaba no 23º tique e a primeira explosão vem no tique 10224.
 - Cortar o sinal começa o castigo; o calor baixa 10 por tique e o castigo só conta quando o calor chega a 0 ou menos, ou seja, o motor fica parado pelo menos 600 tiques. Durante o castigo o motor não começa golpe nem queima, mesmo com o sinal de volta; no tique em que o castigo chega a 0, já queima.
 
@@ -233,12 +233,23 @@ Código: `BuildCraftEnergy` (blocos, itens, tipo de block entity `buildcraft_eng
 
 **Tela do motor a vapor.** Clique sem a chave inglesa abre a tela "Motor a Vapor": o espaço em (80, 41), o inventário do jogador em (8, 84) e a barra em (8, 142); a tela recebe o tempo de queima restante e o total do item. O motor a vapor guarda também `burnTime` e `totalBurnTime`, e o item do espaço.
 
-**Tanques do motor a combustão.** A cada tique a regra olha o espaço: balde de lava, de petróleo (`oil_bucket`) ou de combustível (`fuel_bucket`) vai para o tanque de combustível, balde de água para o de água, só quando uma consulta sem encher aceita o balde inteiro (1000 unidades); o balde vazio fica no espaço. Um balde de outro combustível com o tanque ocupado fica cheio no espaço. O espaço do motor a combustão é fechado à automação.
+**Tanques do motor a combustão.** A cada tique a regra olha o espaço: balde de lava, de óleo (`oil_bucket`) ou de combustível (`fuel_bucket`) vai para o tanque de combustível, balde de água para o de água, só quando uma consulta sem encher aceita o balde inteiro (1000 unidades); o balde vazio fica no espaço. Um balde de outro combustível com o tanque ocupado fica cheio no espaço. O espaço do motor a combustão é fechado à automação.
 
-Por fora, o motor a combustão recebe fluido (cano, bomba ou outro mod pelo sistema de transferência do Fabric) em todas as faces menos a da frente: água vai para o tanque de água; lava, petróleo e combustível para o de combustível, com a regra de um tipo só. Nada sai. Uma unidade é um milésimo de balde (`FluidConstants.BUCKET / 1000` gotas); o que chega é contado em unidades inteiras, arredondado para baixo. A inserção participa de transações: abortada, os tanques voltam ao que eram.
+Por fora, o motor a combustão recebe fluido (cano, bomba ou outro mod pelo sistema de transferência do Fabric) em todas as faces menos a da frente: água vai para o tanque de água; lava, óleo e combustível para o de combustível, com a regra de um tipo só. Nada sai. Uma unidade é um milésimo de balde (`FluidConstants.BUCKET / 1000` gotas); o que chega é contado em unidades inteiras, arredondado para baixo. A inserção participa de transações: abortada, os tanques voltam ao que eram.
 
 **Tela do motor a combustão.** Clique sem a chave inglesa abre a tela "Motor a Combustão": o espaço em (52, 41), inventário e barra como no motor a vapor; a tela recebe as unidades de combustível, o tipo de combustível e as unidades de água.
 
 O motor a combustão guarda `fuel` (o nome do tipo, ausente enquanto nenhum tipo foi registrado), `fuelQty`, `coolantQty`, `heat`, `penaltyCooling` e `burnTime`. "Estava ligado" não é guardado, como no original: um motor recarregado não começa castigo por ter perdido o sinal antes de salvar.
 
-**Cliente.** O servidor manda estágio, progresso, parte do golpe, velocidade do pistão e se está aceso quando um golpe começa e a cada 20 tiques; entre dois envios o cliente avança o progresso pela velocidade recebida e para o golpe quando ele passa de 1. Enquanto o motor está aceso, sobe pó vermelho nos quatro lados, perto da base. A aparência por enquanto é fixa (base, tronco e a placa a 4/16 acima da base, como o item do original); o movimento vem com o renderizador.
+**Cliente.** O servidor manda estágio, progresso, parte do golpe, velocidade do pistão e se está aceso quando um golpe começa e a cada 20 tiques; entre dois envios o cliente avança o progresso pela velocidade recebida e para o golpe quando ele passa de 1. Enquanto o motor está aceso, sobe pó vermelho nos quatro lados, perto da base. No mundo, o modelo fixo é só a base; o renderizador desenha, virados para a frente do motor, a placa empurrada pelo golpe (até 7,99/16 de bloco na metade do golpe, de volta na outra metade), o fole (caixas de 10 × 2 × 10 empilhadas a cada 2/16 até a placa) e o tronco na cor do estágio (azul, verde, amarelo, vermelho; vermelho também na explosão). Um progresso de 1 ou mais no cliente é o pistão parado. O item mostra o motor inteiro, com a placa a 4/16 acima da base.
+
+**Telas no cliente.** A do motor a vapor desenha sobre o espaço uma chama de 14 de largura que baixa com o tempo de queima restante (12 linhas, tempo × 12 ÷ total). A do motor a combustão desenha os dois medidores de 16 × 58, combustível em (104, 19) e água em (122, 19), cheios de baixo para cima (unidades × 58 ÷ 10000) com o sprite parado do líquido (lava, óleo ou combustível; água) em ladrilhos de 16, e as marcas por cima.
+
+## Adiado
+
+O que o módulo energy do 3.1.5 tem e esta execução não fez, e a execução que o traz:
+
+- **Canos**, inclusive os que levam o MJ: `bc-transport`. Até lá o MJ só passa do motor para o bloco da frente.
+- **Refinaria e a receita do combustível** (óleo para combustível): `bc-factory`. Até lá o combustível só existe por comando ou modo criativo.
+- **Plantas (blueprints)** dos motores: `bc-builders`.
+- **Gatilhos de calor do motor** (azul, verde, amarelo, vermelho) para os portões: `bc-silicon-gates`.

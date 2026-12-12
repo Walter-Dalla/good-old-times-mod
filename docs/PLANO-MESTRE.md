@@ -29,7 +29,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | 3 raias / ~16 | a fazer |
 | 7 | `ic2-reactor` | IndustrialCraft 2 (5/6) | P-020 | 3 | 2 raias / ~10 | a fazer |
 | 8 | `ic2-crops` | IndustrialCraft 2 (6/6) | P-021 | 3 | 2 raias / ~10 | a fazer |
-| 9 | `bc-energy` | BuildCraft (1/5) | P-005 | 1 | 2 raias / ~10 | a fazer |
+| 9 | `bc-energy` | BuildCraft (1/5) | P-005 | 1 | 4 raias / 14 itens | em andamento |
 | 10 | `bc-transport` | BuildCraft (2/5) | P-022 | 9 | 3 raias / ~14 | a fazer |
 | 11 | `bc-factory` | BuildCraft (3/5) | P-023 | 10 | 3 raias / ~14 | a fazer |
 | 12 | `bc-builders` | BuildCraft (4/5) | P-024 | 9 | 3 raias / ~12 | a fazer |
@@ -70,7 +70,7 @@ Total restante: 33 execuções, ~80 raias, ~387 itens. Liberadas agora (com os P
 6. **ic2-devices:** aparelhos de mundo, explosivos e blocos de construção.
 7. **ic2-reactor:** reator nuclear.
 8. **ic2-crops:** plantações, cruzamento e bebidas.
-9. **bc-energy:** base do BuildCraft (engrenagens, chave inglesa, regra de MJ em Java puro pelo API Lookup) e o módulo energy inteiro (motores de redstone, stirling e combustão com calor e explosão; óleo e combustível como fluidos; geração de óleo).
+9. **bc-energy:** base do BuildCraft (engrenagens, chave inglesa, regra de MJ em Java puro pelo API Lookup) e o módulo energy inteiro (motores de redstone, a vapor e a combustão com calor e explosão; óleo e combustível como fluidos; geração de óleo).
 10. **bc-transport:** tubos de itens, líquidos, energia e estrutura.
 11. **bc-factory:** pedreira, poço de mineração, bomba, tanque, refinaria, mesa automática.
 12. **bc-builders:** marcos, preenchedor, arquiteto, construtor, plantas.
