@@ -100,6 +100,8 @@ O reservatório é o do cano (`buildcraft-canos.md`): recebe no máximo 1 MJ, gu
 - **Puxar.** Depois de mover o líquido de dentro do cano (seção "Líquidos"), num tique com crédito, o cano pede ao recipiente até a sua vazão (20), sem passar do crédito, põe o que veio na seção da face de origem e desconta do crédito **só o que entrou**.
 - Cada tentativa de puxar faz da face de origem uma entrada, mesmo quando nada vem: o cano não devolve líquido ao recipiente enquanto puxa.
 
+O original tinha uma lista de blocos que o cano de madeira não pode esvaziar (`woodenPipe.exclusion` na configuração do BuildCraft); no modpack ela está vazia, então a regra não recebe essa lista. Quem chama passa "sem recipiente" quando não há o que esvaziar na face de origem, e isso também impede a compra de crédito: o MJ fica no reservatório e a perda o leva.
+
 Um recipiente vazio não gasta crédito: o crédito fica. Uma seção de origem cheia também não: nada entra, nada se desconta.
 
 **Exemplos** (tanque cheio de água embaixo, saída aberta ao norte):

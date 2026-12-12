@@ -44,7 +44,10 @@ public final class WoodFluidExtraction<L> {
 	 * the pull from the source.
 	 *
 	 * @param sourceFace the face the pipe pulls from, or null when it points nowhere
-	 * @param source     the container on that face, or null when there is none to drain
+	 * @param source     the container on that face, or null when there is none to drain; null
+	 *                   also stops the MJ from buying credit. The original's list of blocks the
+	 *                   wooden pipe may not drain is empty in the pack, so the rule takes no such
+	 *                   list: a caller that ever needs one answers null for those blocks
 	 */
 	public void tick(long worldTime, MjSide sourceFace, Source<L> source, FluidPipeRule.Outlet<L> outlet) {
 		boolean drainable = sourceFace != null && source != null;
