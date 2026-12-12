@@ -40,7 +40,8 @@ class Ic2MachinesDataTest {
 				Arguments.of("extractor", "machine_block", "Extractor", "Extrator"),
 				Arguments.of("compressor", "machine_block", "Compressor", "Compressor"),
 				Arguments.of("electric_furnace", "electric_furnace", "Electric Furnace", "Forno Elétrico"),
-				Arguments.of("recycler", "machine_block", "Recycler", "Reciclador"));
+				Arguments.of("recycler", "machine_block", "Recycler", "Reciclador"),
+				Arguments.of("iron_furnace", "iron_furnace", "Iron Furnace", "Forno de Ferro"));
 	}
 
 	private static JsonObject read(Path file) throws IOException {

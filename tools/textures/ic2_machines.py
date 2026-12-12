@@ -1,11 +1,13 @@
 """Textures of IndustrialCraft 2's processing machines: the faces of the six
-machines (front and side, idle and working) and the electric machine screen.
+machines (front and side, idle and working), the electric machine screen and
+the iron furnace screen.
 
 The file names are the 1.2.5 ids; the models written by Ic2MachinesData read
 block/<id>_front.png, block/<id>_side.png and their _active pair.
 
 The screen coordinates are the ones of ElectricMachineMenu (slots) and
-ElectricMachineScreen (gauge and arrow): change them together.
+ElectricMachineScreen (gauge and arrow; IronFurnaceScreen draws its flame in
+the gauge's place): change them together.
 """
 
 from textures import Canvas, fill_rect, grain, shade
@@ -226,11 +228,31 @@ def arrow(c, x, y, color):
         c.vline(x + 15 + i, y + 1 + i, y + 14 - i, color)
 
 
-def machine_screen():
+FLAME_EMPTY = (88, 88, 92)
+FLAME_OUTER = (255, 132, 32)
+FLAME_INNER = (255, 226, 96)
+
+
+def flame(c, x, y, outer, inner):
+    """A flame in a 14 x 14 box: wide at the bottom, three tongues at the top."""
+    widths = (0, 1, 1, 2, 3, 4, 4, 5, 5, 6, 6, 6, 5, 4)
+    for dy, half in enumerate(widths):
+        if half == 0:
+            continue
+        c.hline(x + 7 - half, x + 6 + half, y + dy, outer)
+    for dx in (3, 10):
+        c.vline(x + dx, y + 4, y + 7, outer)
+    if inner is not None:
+        for dy in range(8, 13):
+            c.hline(x + 5, x + 8, y + dy, inner)
+
+
+def screen_base(upgrade_slots):
+    """The panel, the input, lower and output slots, and the empty arrow and the full arrow."""
     width, height = MACHINE_SCREEN
     assert slot_positions(0, 0, width, height)[0] == (8, 84), "the chest screen's inventory moved"
     c = chest_screen(0, 0, width, height)
-    for x, y in (INPUT_SLOT, LOWER_SLOT, *UPGRADE_SLOTS):
+    for x, y in (INPUT_SLOT, LOWER_SLOT, *(UPGRADE_SLOTS if upgrade_slots else ())):
         slot_frame(c, x, y)
     ox, oy = OUTPUT_SLOT
     # the output slot is the larger furnace result frame
@@ -240,17 +262,33 @@ def machine_screen():
     c.hline(ox - 4, ox + 20, oy + 20, SLOT_LIGHT)
     c.vline(ox + 20, oy - 4, oy + 20, SLOT_LIGHT)
 
-    x, y, w, h = CHARGE_FRAME
-    sx, sy, sw, sh = CHARGE_SPRITE
-    assert sw <= w and sh <= h, "the full gauge is larger than its frame"
-    bolt(c, x, y, BOLT_EMPTY)
-    bolt(c, sx, sy, BOLT_FULL)
-
     x, y, w, h = ARROW_FRAME
     sx, sy, sw, sh = ARROW_SPRITE
     assert sw <= w and sh <= h, "the full arrow is larger than its frame"
     arrow(c, x, y, ARROW_EMPTY)
     arrow(c, sx, sy, ARROW_FULL)
+    return c
+
+
+def machine_screen():
+    """The electric machines: four upgrade slots and the charge gauge (a bolt)."""
+    c = screen_base(upgrade_slots=True)
+    x, y, w, h = CHARGE_FRAME
+    sx, sy, sw, sh = CHARGE_SPRITE
+    assert sw <= w and sh <= h, "the full gauge is larger than its frame"
+    bolt(c, x, y, BOLT_EMPTY)
+    bolt(c, sx, sy, BOLT_FULL)
+    return c
+
+
+def iron_furnace_screen():
+    """The iron furnace: no upgrade slots, a flame in the gauge's place."""
+    c = screen_base(upgrade_slots=False)
+    x, y, w, h = CHARGE_FRAME
+    sx, sy, sw, sh = CHARGE_SPRITE
+    assert sw <= w and sh <= h, "the full flame is larger than its frame"
+    flame(c, x, y, FLAME_EMPTY, None)
+    flame(c, sx, sy, FLAME_OUTER, FLAME_INNER)
     return c
 
 
@@ -260,3 +298,4 @@ for _machine in MACHINES:
         TEXTURES[f"block/{_machine}_{_face}.png"] = machine_face_drawer(_machine, _face == "front", False)
         TEXTURES[f"block/{_machine}_{_face}_active.png"] = machine_face_drawer(_machine, _face == "front", True)
 TEXTURES["gui/container/electric_machine.png"] = machine_screen
+TEXTURES["gui/container/iron_furnace.png"] = iron_furnace_screen

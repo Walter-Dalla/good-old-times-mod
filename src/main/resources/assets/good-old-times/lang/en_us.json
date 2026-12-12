@@ -112,5 +112,6 @@
 	"block.good-old-times.electric_furnace": "Electric Furnace",
 	"block.good-old-times.recycler": "Recycler",
 	"tag.item.good-old-times.recycler_blacklist": "Recycler Blacklist",
-	"tag.item.c.ores.silver": "Silver Ores"
+	"tag.item.c.ores.silver": "Silver Ores",
+	"block.good-old-times.iron_furnace": "Iron Furnace"
 }

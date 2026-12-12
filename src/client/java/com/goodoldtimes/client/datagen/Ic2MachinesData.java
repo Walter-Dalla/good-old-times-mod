@@ -195,7 +195,7 @@ final class Ic2MachinesData {
 	}
 
 	/**
-	 * As in 1.2.5: the electric furnace drops itself, the other electric machines a machine casing
+	 * As in 1.2.5: the electric furnace and the iron furnace drop themselves, the other machines a machine casing
 	 * (the wrench that saves the machine comes later).
 	 */
 	static final class Loot extends FabricBlockLootSubProvider {
@@ -212,6 +212,7 @@ final class Ic2MachinesData {
 					dropOther(Ic2Machines.electricBlock(kind), Ic2Materials.MACHINE_BLOCK_ITEM);
 				}
 			}
+			dropSelf(Ic2Machines.IRON_FURNACE);
 		}
 
 		@Override
@@ -236,6 +237,7 @@ final class Ic2MachinesData {
 			for (MachineKind kind : Ic2Machines.electricKinds()) {
 				facingMachine(generators, Ic2Machines.electricBlock(kind));
 			}
+			facingMachine(generators, Ic2Machines.IRON_FURNACE);
 		}
 
 		@Override

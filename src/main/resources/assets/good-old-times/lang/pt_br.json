@@ -112,5 +112,6 @@
 	"block.good-old-times.electric_furnace": "Forno Elétrico",
 	"block.good-old-times.recycler": "Reciclador",
 	"tag.item.good-old-times.recycler_blacklist": "Lista Proibida do Reciclador",
-	"tag.item.c.ores.silver": "Minérios de Prata"
+	"tag.item.c.ores.silver": "Minérios de Prata",
+	"block.good-old-times.iron_furnace": "Forno de Ferro"
 }

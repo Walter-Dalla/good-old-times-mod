@@ -6,7 +6,9 @@ import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
@@ -42,16 +44,47 @@ public class MachineBlock extends BaseEntityBlock {
 		void serverTick(ServerLevel level);
 	}
 
+	/** How far out of the front face the flames of a burning furnace appear, in blocks from the centre. */
+	private static final double FLAME_OUT = 0.52;
+
 	private final BiFunction<BlockPos, BlockState, ? extends BlockEntity> factory;
+	private final boolean flames;
 
 	/**
 	 * @param factory makes the machine's block entity; one that implements {@link Ticking} is
 	 *                ticked on the server
 	 */
 	public MachineBlock(BiFunction<BlockPos, BlockState, ? extends BlockEntity> factory, Properties properties) {
+		this(factory, properties, false);
+	}
+
+	/**
+	 * @param flames whether smoke and flames come out of the front while the machine is active (the
+	 *               iron furnace)
+	 */
+	public MachineBlock(BiFunction<BlockPos, BlockState, ? extends BlockEntity> factory, Properties properties, boolean flames) {
 		super(properties);
 		this.factory = factory;
+		this.flames = flames;
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ACTIVE, false));
+	}
+
+	/**
+	 * Client side: while a furnace burns, one puff of smoke and one flame at a random spot of the
+	 * lower part of its front, just outside the face, as in 1.2.5.
+	 */
+	@Override
+	public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+		if (!flames || !state.getValue(ACTIVE)) {
+			return;
+		}
+		Direction front = state.getValue(FACING);
+		double along = random.nextDouble() * 0.6 - 0.3;
+		double x = pos.getX() + 0.5 + front.getStepX() * FLAME_OUT + front.getStepZ() * along;
+		double y = pos.getY() + random.nextDouble() * 6.0 / 16.0;
+		double z = pos.getZ() + 0.5 + front.getStepZ() * FLAME_OUT + front.getStepX() * along;
+		level.addParticle(ParticleTypes.SMOKE, x, y, z, 0.0, 0.0, 0.0);
+		level.addParticle(ParticleTypes.FLAME, x, y, z, 0.0, 0.0, 0.0);
 	}
 
 	/** The front faces the player: placed while looking north, it faces south. */

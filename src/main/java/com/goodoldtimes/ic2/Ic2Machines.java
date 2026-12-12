@@ -32,7 +32,8 @@ import net.minecraft.world.level.material.MapColor;
 /**
  * Registration of the IndustrialCraft 2 processing machines; called from {@link Ic2#register()}.
  * The machines of the common cycle ({@link MachineKind}: ids from {@link MachineKind#id()}),
- * their items, the block entity type and the menu type they share; the three machine recipe types and their
+ * their items, the block entity type and the menu type they share; the iron furnace, its item,
+ * block entity type and menu type; the three machine recipe types and their
  * serializers ({@link MachineRecipe.Process}).
  */
 public final class Ic2Machines {
@@ -72,10 +73,27 @@ public final class Ic2Machines {
 	public static final MenuType<ElectricMachineMenu> ELECTRIC_MACHINE_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("electric_machine"), new MenuType<>(ElectricMachineMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** The iron furnace: burns fuel, no EU; drops itself. */
+	public static final MachineBlock IRON_FURNACE = CoreBlocks.register("iron_furnace",
+			properties -> new MachineBlock(IronFurnaceBlockEntity::new, properties, true), machineProperties(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem IRON_FURNACE_ITEM = CoreItems.register("iron_furnace", properties -> new BlockItem(IRON_FURNACE, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	/** The iron furnace's block entity type, id {@code good-old-times:iron_furnace}. */
+	public static final BlockEntityType<IronFurnaceBlockEntity> IRON_FURNACE_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("iron_furnace"),
+			FabricBlockEntityTypeBuilder.create(IronFurnaceBlockEntity::new, IRON_FURNACE).build());
+
+	/** The iron furnace's screen, id {@code good-old-times:iron_furnace}. */
+	public static final MenuType<IronFurnaceMenu> IRON_FURNACE_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("iron_furnace"), new MenuType<>(IronFurnaceMenu::client, FeatureFlags.VANILLA_SET));
+
 	private Ic2Machines() {
 	}
 
 	static void register() {
+		CoreCreativeTab.add(IRON_FURNACE_ITEM);
 		for (MachineKind kind : PLACED) {
 			CoreCreativeTab.add(ELECTRIC_ITEMS.get(kind));
 		}

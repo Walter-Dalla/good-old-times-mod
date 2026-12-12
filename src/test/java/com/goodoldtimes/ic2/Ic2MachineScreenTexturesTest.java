@@ -58,7 +58,8 @@ class Ic2MachineScreenTexturesTest {
 	}
 
 	@Test
-	void electricMachineScreenTextureExists() throws IOException {
+	void screenTexturesExist() throws IOException {
 		assertSize("gui/container/electric_machine.png", 256, 256);
+		assertSize("gui/container/iron_furnace.png", 256, 256);
 	}
 }

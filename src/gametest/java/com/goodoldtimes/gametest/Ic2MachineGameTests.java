@@ -9,8 +9,10 @@ import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.machine.IronFurnaceRule;
 import com.goodoldtimes.ic2.machine.MachineKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -32,6 +34,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -262,6 +265,54 @@ public class Ic2MachineGameTests {
 		recycler.setItem(ElectricMachineBlockEntity.INPUT_SLOT, input);
 		recycler.buffer().setEnergy(200 * input.getCount());
 		return recycler;
+	}
+
+	/**
+	 * One coal and one iron ore in each: after 160 ticks the iron furnace has its ingot and the
+	 * game's furnace (200 ticks) has none yet.
+	 */
+	@GameTest(maxTicks = 220)
+	public void ironFurnaceSmeltsFasterThanTheGameFurnace(GameTestHelper helper) {
+		IronFurnaceBlockEntity iron = ironFurnace(helper, A);
+		iron.setItem(IronFurnaceBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		iron.setItem(IronFurnaceBlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+		helper.setBlock(C, Blocks.FURNACE);
+		FurnaceBlockEntity game = helper.getBlockEntity(C, FurnaceBlockEntity.class);
+		game.setItem(0, new ItemStack(Items.IRON_ORE));
+		game.setItem(1, new ItemStack(Items.COAL));
+		helper.startSequence()
+				.thenExecuteAfter(TICKS, () -> {
+					helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+					check(helper, iron.getItem(IronFurnaceBlockEntity.FUEL_SLOT).isEmpty(), "the coal was not taken");
+					check(helper, iron.rule().maxFuel() == 1600, "coal burns " + iron.rule().maxFuel() + " ticks");
+				})
+				.thenExecuteAfter(IronFurnaceRule.TICKS - TICKS + 5, () -> {
+					ItemStack ingot = iron.getItem(IronFurnaceBlockEntity.OUTPUT_SLOT);
+					check(helper, ingot.is(Items.IRON_INGOT) && ingot.getCount() == 1, "iron furnace output " + ingot);
+					check(helper, game.getItem(2).isEmpty(), "the game's furnace already made " + game.getItem(2));
+					helper.assertEntityNotPresent(EntityTypes.EXPERIENCE_ORB);
+				})
+				.thenSucceed();
+	}
+
+	/** A lava bucket burns 2000 ticks and leaves the empty bucket in the fuel slot. */
+	@GameTest
+	public void ironFurnaceLeavesTheBucket(GameTestHelper helper) {
+		IronFurnaceBlockEntity iron = ironFurnace(helper, A);
+		iron.setItem(IronFurnaceBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		iron.setItem(IronFurnaceBlockEntity.FUEL_SLOT, new ItemStack(Items.LAVA_BUCKET));
+		helper.runAfterDelay(5, () -> {
+			check(helper, iron.getItem(IronFurnaceBlockEntity.FUEL_SLOT).is(Items.BUCKET), "fuel slot " + iron.getItem(1));
+			check(helper, iron.rule().maxFuel() == IronFurnaceRule.LAVA_BUCKET_FUEL, "lava burns " + iron.rule().maxFuel());
+			check(helper, iron.rule().progress() > 0, "not smelting");
+			helper.succeed();
+		});
+	}
+
+	/** Places an iron furnace facing north. */
+	private static IronFurnaceBlockEntity ironFurnace(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, Ic2Machines.IRON_FURNACE.defaultBlockState());
+		return helper.getBlockEntity(pos, IronFurnaceBlockEntity.class);
 	}
 
 	private static int serverData(ElectricMachineMenu menu, int index) {
