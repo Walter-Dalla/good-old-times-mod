@@ -285,4 +285,34 @@ class CannerRuleTest {
 		assertEquals(0, canner.progress());
 		assertEquals(0, canner.fuelGathered());
 	}
+
+	/** 1.95b's quirk: energy gone on a step keeps the progress there, and each tick takes one more item. */
+	@Test
+	void energyGoneOnAStepTakesAnItemEachTick() {
+		fuels.add(CannerRule.Fuel.COALFUEL_CELL);
+		for (int i = 0; i < 5; i++) {
+			fuels.add(CannerRule.Fuel.BIOFUEL_CELL);
+		}
+		canner.buffer().setEnergy(200);
+		for (int i = 0; i < 200; i++) {
+			fuelTick();
+		}
+		assertEquals(200, canner.progress());
+		assertEquals(2548, canner.fuelGathered());
+		assertEquals(5, fuels.size());
+
+		fuelTick();
+		assertEquals(3416, canner.fuelGathered());
+		assertEquals(4, fuels.size());
+		assertFalse(active);
+		fuelTick();
+		assertEquals(4284, canner.fuelGathered());
+		for (int i = 0; i < 10; i++) {
+			fuelTick();
+		}
+		assertEquals(200, canner.progress());
+		assertEquals(6888, canner.fuelGathered());
+		assertTrue(fuels.isEmpty());
+		assertEquals(-1, filledWith);
+	}
 }
