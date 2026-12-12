@@ -69,7 +69,7 @@ Um só id, `nano_saber`, onde o 1.2.5 tinha dois (ligado e desligado): o estado 
 | a cada 64 ticks, no resto do inventário | 512 |
 | golpe num jogador, por peça nano que ele veste | 16 a mais |
 
-- **Desliga sozinho.** Um gasto que a carga não paga inteiro não tira nada e desliga o sabre.
+- **Desliga sozinho.** Um gasto que a carga não paga inteiro não tira nada e desliga o sabre. No golpe num jogador, os gastos são cobrados um a um: primeiro os 16 de cada peça nano, depois os 40; todos são tentados, mesmo depois de um falhar.
 - **Peças nano.** O golpe do sabre ligado num jogador dá 30 pontos de dano a cada peça de armadura nano que ele veste. A peça tem só 27 pontos (a escala da carga), então o golpe **destrói cada peça nano vestida**, qualquer que seja a carga dela, e o sabre paga 16 EU por peça. Mantido como no 1.95b por fidelidade; o dono pode trocar (alternativa: tirar da peça a carga de 30 pontos, 30 × 40 = 1200 EU, em vez de destruí-la).
 - Desligado, nada é gasto e o golpe tira 4.
 - **Aba criativa:** cheio e vazio, desligados.
