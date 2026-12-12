@@ -178,7 +178,7 @@ Código: `DiamondFilter` (os 54 espaços e `narrow`, que estreita as saídas; qu
 
 ### Obsidiana
 
-O cano de obsidiana só funciona com exatamente uma ligação; a face oposta a ela é a face aberta, e é por ela que ele suga. Sem ligação ou com mais de uma, não suga nada. Ele trabalha em todo tique em que o reservatório tem pelo menos 1 MJ (números na tabela "Reservatório de MJ"; perde 1 MJ por tique).
+O cano de obsidiana só funciona com exatamente uma ligação; a face oposta a ela é a face aberta, e é por ela que ele suga. Sem ligação ou com mais de uma, não suga nada. A ligação que conta é a desenhada (seção "Ligação que funciona e ligação desenhada"): o motor que alimenta o cano recusa o braço e não conta, como no 1.2.5. Ele trabalha em todo tique em que o reservatório tem pelo menos 1 MJ (números na tabela "Reservatório de MJ"; perde 1 MJ por tique).
 
 - **Um trabalho.** O cano procura, à frente da face aberta, na caixa de distância 1, depois 2, 3 e 4, e para na primeira captura. Pega itens soltos no chão e flechas. Sem captura em nenhuma distância, gasta 1 MJ.
 - **Custo.** Cada item custa em MJ a sua distância. Para capturar a uma distância, o reservatório precisa ter pelo menos essa distância em MJ. Se ele não paga a pilha inteira, gasta todo o MJ que tem e leva os itens inteiros que esse MJ paga; o resto da pilha fica no chão. Uma flecha custa a distância e vira um item de flecha.
@@ -206,11 +206,14 @@ Código: `ObsidianSuction` (`openFace`, `box`, `canSuck`, `suck`, `suckArrow`, `
 
 ### Listrado
 
-Nesta execução só a descrição: tudo o que o cano listrado faz é no mundo, e o código vem com os blocos.
+O cano listrado trabalha pela face aberta: a oposta à sua única ligação. Como no obsidiana, a ligação que conta é a desenhada (o motor que o alimenta não conta); sem ligação ou com mais de uma, não há face aberta. O reservatório guarda só 1 MJ e perde 1 MJ por tique (tabela "Reservatório de MJ").
 
-- **Quebra.** Com 1 MJ (o reservatório guarda só 1), a cada trabalho o cano quebra o bloco à frente da sua face aberta (a oposta à sua única ligação) e põe no cano, pelo centro, o que o bloco soltou.
-- **Ponta.** Um item que chega ao centro sem saída (a ponta aberta não leva a lugar nenhum) é usado no mundo, na frente da ponta, como um jogador usaria: um bloco é colocado, uma semente é plantada. Se o espaço à frente está vazio, o uso mira o bloco logo abaixo dele.
-- **Troca de cano.** Um item de cano (de qualquer tipo, menos o próprio listrado) que passa pelo centro troca o cano listrado por aquele cano, com os itens que ele levava; o item de cano é gasto.
+- **Quebra.** Em todo tique em que o reservatório tem 1 MJ, o cano gasta esse 1 MJ e, se tem face aberta, quebra o bloco logo à frente dela: o que o bloco solta quebrado sem ferramenta entra no cano pelo centro, vindo da face aberta, na velocidade normal, e o lugar vira ar. Sem face aberta, o MJ se gasta do mesmo jeito. O cano deixa em paz o ar, os blocos de líquido e os blocos inquebráveis (a rocha-mãe, por exemplo).
+- **Ponta.** Um item que cai do cano (chegou ao centro sem saída, ou passou da borda sem nada do outro lado) é usado no mundo como um jogador usaria, no bloco à frente na direção em que andava: se esse espaço está vazio, o uso mira a face de cima do bloco logo abaixo dele (um bloco é colocado no espaço vazio, uma semente é plantada na terra arada); se não, mira a face de cima do próprio bloco. Um bloco colocado fica sempre no espaço à frente, mesmo com ar embaixo dele. O que sobra da pilha, ou um item que não tem uso, cai no chão.
+- **Troca de cano.** Um item de cano de transporte de itens (os sete outros; nunca o próprio listrado) que passa pelo centro troca o cano listrado por um cano daquele tipo, que fica com todos os itens que ele levava; um item da pilha de canos é gasto e o resto segue. Se o item de cano caiu (a ponta aberta), além da troca um novo cano listrado é posto à frente, usado como na ponta: a linha cresce um bloco a cada item de cano que chega. Um item de cano de líquido, de energia ou de estrutura não troca nada: é usado no mundo como um item qualquer.
+
+Código: o cano listrado não tem regra pura; tudo está na entidade de bloco dos canos de itens (`ItemPipeBlockEntity`).
+
 
 ## Valores do modpack
 
@@ -236,3 +239,5 @@ Decisões do dono do projeto para esta execução:
 
 1. **Sem fios nem portões.** Os fios coloridos (vermelho, azul, verde, amarelo), os portões e as ações e gatilhos que eles usam vêm com a execução `bc-silicon-gates`. Até lá um cano não tem onde encaixar fio ou portão.
 2. **O cano enche um bloco pelas faces que o bloco tem hoje.** Um cano entrega itens a um inventário pela API de transferência do Fabric, como um funil: cada bloco decide o que aceita em cada face. Na 1.2.5 o BuildCraft decidia por conta própria; na fornalha, por exemplo, a face de cima era a entrada, a de baixo o combustível e as laterais nada. Hoje a fornalha recebe combustível pelas laterais e não por baixo, então **um cano embaixo da fornalha não a alimenta mais**.
+3. **O cano listrado não quebra rocha-mãe nem apaga líquido.** Na 1.2.5 ele quebrava qualquer bloco à frente: a rocha-mãe e os outros blocos inquebráveis sumiam, e um bloco de água ou de lava era apagado sem soltar nada. Aqui ele deixa em paz o ar, os líquidos e os blocos inquebráveis.
+4. **Só os canos de itens trocam o cano listrado.** Na 1.2.5 um item de cano de líquido, de energia ou de estrutura que chegava ao centro do cano listrado derrubava o jogo (a troca supunha um cano de itens). Aqui só os sete outros canos de itens trocam; os outros itens de cano são usados no mundo como um item qualquer.

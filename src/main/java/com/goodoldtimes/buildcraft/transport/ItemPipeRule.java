@@ -132,7 +132,8 @@ public final class ItemPipeRule<T> {
 			item.setProgress(item.progress() + (double) item.speed());
 			if (item.toCentre()) {
 				double centre = TravelingItem.toCentre(item.entry());
-				if (Math.abs(centre - item.progress()) < item.speed() * CENTRE_WINDOW) {
+				// Past the centre while still heading to it (a loaded or placed item) counts as reached.
+				if (item.progress() >= centre || Math.abs(centre - item.progress()) < item.speed() * CENTRE_WINDOW) {
 					item.setProgress(centre);
 					MjSide exit = chooseExit(item, exits, chooser);
 					if (exit == null) {
