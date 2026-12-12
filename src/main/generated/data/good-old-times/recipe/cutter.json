@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "#c:ingots/refined_iron",
+    "I": "#c:ingots/iron"
+  },
+  "pattern": [
+    "A A",
+    " A ",
+    "I I"
+  ],
+  "result": {
+    "id": "good-old-times:cutter"
+  }
+}

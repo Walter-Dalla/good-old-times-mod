@@ -3,15 +3,18 @@ package com.goodoldtimes.ic2;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.ic2.generator.GeneratorKind;
+import com.goodoldtimes.ic2.item.WrenchRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -33,7 +36,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * turned to the player at placement; it is {@link #ACTIVE} while it looks lit. Right click opens
  * its screen. The lit fuel generator shows flame and smoke on its front.
  */
-public class GeneratorBlock extends BaseEntityBlock {
+public class GeneratorBlock extends BaseEntityBlock implements Wrenchable {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
@@ -60,6 +63,29 @@ public class GeneratorBlock extends BaseEntityBlock {
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+	}
+
+	@Override
+	public WrenchRule.Target wrenchTarget() {
+		return switch (kind) {
+			case GENERATOR -> WrenchRule.Target.GENERATOR;
+			case GEOTHERMAL -> WrenchRule.Target.GEOTHERMAL_GENERATOR;
+			case WATER_MILL -> WrenchRule.Target.WATER_MILL;
+			case SOLAR_PANEL -> WrenchRule.Target.SOLAR_PANEL;
+			case WIND_MILL -> WrenchRule.Target.WIND_MILL;
+		};
+	}
+
+	@Override
+	public EnumProperty<Direction> wrenchFacing() {
+		return FACING;
+	}
+
+	/** A wrench acts before the generator's screen. */
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+			BlockHitResult hitResult) {
+		return Wrenchable.useItemOn(stack, level, pos, player, hand, hitResult);
 	}
 
 	/** Right click without sneaking opens the generator's screen. */

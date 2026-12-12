@@ -6,11 +6,14 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.item.WrenchRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -36,7 +39,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * splitter cables also have {@link #ACTIVE}: the detector while energy flows through it, the
  * splitter while it is part of the network.
  */
-public class CableBlock extends BaseEntityBlock {
+public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	public static final Map<Direction, BooleanProperty> CONNECTED = PipeBlock.PROPERTY_BY_DIRECTION;
 	public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
@@ -60,6 +63,21 @@ public class CableBlock extends BaseEntityBlock {
 
 	public CableType type() {
 		return type;
+	}
+
+	/** Cables neither turn nor come out under the wrench. */
+	@Override
+	public WrenchRule.Target wrenchTarget() {
+		return WrenchRule.Target.CABLE;
+	}
+
+	/** A player starts digging it with the cutter in the main hand: one layer of insulation comes off. */
+	@Override
+	protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+		ItemStack held = player.getMainHandItem();
+		if (held.getItem() instanceof CutterItem) {
+			CutterItem.strip(level, pos, state, player, held);
+		}
 	}
 
 	/** Whether this cable has the {@link #ACTIVE} property: the detector and the splitter. */

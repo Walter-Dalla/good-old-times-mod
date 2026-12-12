@@ -58,7 +58,7 @@ Um só id, `nano_saber`, onde o 1.2.5 tinha dois (ligado e desligado): o estado 
 
 - **Ligar e desligar.** Clique direito: desliga se estiver ligado; liga se estiver desligado e tiver alguma carga (carga maior que 0).
 - **Dano:** 20 ligado, 4 desligado. Velocidade de ataque da espada.
-- **Cavar.** Ligado, corta teia rápido (velocidade 4).
+- **Cavar.** Ligado, velocidade 4 na teia e em todo bloco que a mão colhe (terra, madeira, areia, folhas...); nos blocos que pedem ferramenta (pedra, minérios) fica a velocidade da mão, como no 1.2.5, que só contava a velocidade da ferramenta num bloco que o jogador podia colher. Desligado, velocidade 1. Só a teia é colhida pelo sabre.
 - **Gastos, só ligado:**
 
 | Quando | EU |
@@ -160,7 +160,7 @@ Como nenhuma máquina nem gerador gira, a chave num deles sempre tenta tirar. Nu
 
 ## Alicate
 
-`cutter`: 512 pontos de durabilidade, empilha 1; quebra quando o dano passa de 512.
+`cutter`: 512 pontos de durabilidade, empilha 1. O 1.2.5 quebrava quando o dano passava de 512; aqui é a durabilidade do jogo, que quebra quando o dano chega a 512 (um ponto a menos; a chave comum, com 160, segue a mesma regra).
 
 - **Pôr isolamento.** Clique direito num cabo que aceita mais uma camada: consome 1 borracha (`rubber`) do inventário do jogador e gasta 1 ponto. Sem borracha, o cabo fica como estava.
 - **Tirar isolamento.** Ao começar a cavar (clique esquerdo) um cabo que tem camada: tira uma camada, cai 1 borracha e gasta 3 pontos.
@@ -233,23 +233,22 @@ As receitas já escritas ficam em `good-old-times:<arquivo>`, na tabela abaixo, 
 | `bronze_shovel` | `B/S/S` | idem | 1 `bronze_shovel` |
 | `bronze_sword` | `B/B/S` | idem | 1 `bronze_sword` |
 | `bronze_hoe` | `BB/S /S ` | idem | 1 `bronze_hoe` |
+| `nano_saber` | `GA /GA /CcC` | G `#c:dusts/glowstone`, A `advanced_alloy`, C `carbon_plate`, c `energy_crystal` | 1 `nano_saber` |
+| `od_scanner` | ` G /CBC/ccc` | G `#c:dusts/glowstone`, C `electronic_circuit`, B `re_battery`, c `copper_cable` | 1 `od_scanner` |
+| `ov_scanner` | ` G /GCG/cSc` | G `#c:dusts/glowstone`, C `advanced_circuit`, c `copper_cable`, S `od_scanner` | 1 `ov_scanner` |
+| `ov_scanner_alt` | ` G /GCG/cSc` | G `#c:dusts/glowstone`, C `advanced_circuit`, c `copper_cable`, S `re_battery` | 1 `ov_scanner` |
+| `eu_meter` | ` G /cCc/c c` | G `#c:dusts/glowstone`, c `copper_cable`, C `electronic_circuit` | 1 `eu_meter` |
+| `ic2_wrench` | `B B/BBB/ B ` | B `#c:ingots/bronze` | 1 `ic2_wrench` |
+| `electric_wrench` | `  W/ C /B  ` | W `ic2_wrench`, C `electronic_circuit`, B `re_battery` | 1 `electric_wrench` |
+| `cutter` | `A A/ A /I I` | A `#c:ingots/refined_iron`, I `#c:ingots/iron` | 1 `cutter` |
 
-Uma bateria RE como ingrediente vale com qualquer carga. A furadeira de diamante nasce com a carga da furadeira usada, como no 1.95b, que a somava como a de qualquer ingrediente elétrico.
+Uma bateria RE como ingrediente vale com qualquer carga. A furadeira de diamante nasce com a carga da furadeira usada, como no 1.95b, que a somava como a de qualquer ingrediente elétrico. O sabre, os scanners e a chave elétrica também são `electric_shaped`: o scanner de valor nasce com a carga do scanner de densidade usado. `ov_scanner_alt` é a segunda forma do 1.95b, que pedia uma bateria RE carregada no lugar do scanner de densidade; com um só id de bateria, a nossa aceita a bateria com qualquer carga. O medidor, a chave comum e o alicate são receitas moldadas comuns. `copper_cable` é o cabo de cobre isolado (o nome do id é o do 1.2.5).
 
 As formas das receitas que ainda não têm arquivo:
 
 | Resultado | Forma |
 |---|---|
-| `electric_wrench` | chave inglesa no canto de cima à direita; circuito no centro; bateria RE no canto de baixo à esquerda |
-| `od_scanner` | pó de pedra luminosa em cima no meio; circuito, bateria RE, circuito; três cabos de cobre isolados |
-| `ov_scanner` | pó de pedra luminosa em cima no meio; pó, circuito avançado, pó; cabo de cobre isolado, scanner de densidade, cabo |
-| `eu_meter` | pó de pedra luminosa em cima no meio; cabo de cobre isolado, circuito, cabo; cabo, vazio, cabo |
 | `mining_laser` | redstone, cristal de energia, cristal de energia; liga avançada, liga avançada, circuito avançado; vazio, liga avançada, liga avançada |
-| `nano_saber` | pó de pedra luminosa e liga avançada nas duas primeiras linhas (à esquerda); placa de carbono, cristal de energia, placa de carbono |
-| `ic2_wrench` | bronze, vazio, bronze; três bronzes; bronze embaixo no meio |
-| `cutter` | ferro refinado, vazio, ferro refinado; ferro refinado no centro; lingote de ferro, vazio, lingote de ferro |
-
-O 1.95b tem uma segunda receita do scanner de valor que põe uma bateria RE carregada no lugar do scanner de densidade. As partes que escrevem as receitas decidem se a mantêm e anotam aqui.
 
 ## Adiado
 

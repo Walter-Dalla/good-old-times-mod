@@ -1,10 +1,12 @@
 package com.goodoldtimes.ic2;
 
+import java.util.Locale;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.ic2.item.WrenchRule;
 import com.goodoldtimes.ic2.machine.VoltageTier;
 
 import net.minecraft.ChatFormatting;
@@ -12,8 +14,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.network.chat.Component;
@@ -47,7 +51,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * screen. What it drops is the loot table's (the machine itself or a casing); the content spills
  * as any container's.
  */
-public class MachineBlock extends BaseEntityBlock {
+public class MachineBlock extends BaseEntityBlock implements Wrenchable {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
@@ -103,6 +107,30 @@ public class MachineBlock extends BaseEntityBlock {
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+	}
+
+	/** The target named as the block's id ({@code macerator} is {@link WrenchRule.Target#MACERATOR}); {@code null} for a machine the rule does not list. */
+	@Override
+	public WrenchRule.@Nullable Target wrenchTarget() {
+		String path = BuiltInRegistries.BLOCK.getKey(this).getPath().toUpperCase(Locale.ROOT);
+		for (WrenchRule.Target target : WrenchRule.Target.values()) {
+			if (target.name().equals(path)) {
+				return target;
+			}
+		}
+		return null;
+	}
+
+	@Override
+	public EnumProperty<Direction> wrenchFacing() {
+		return FACING;
+	}
+
+	/** A wrench acts before the machine's screen. */
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+			BlockHitResult hitResult) {
+		return Wrenchable.useItemOn(stack, level, pos, player, hand, hitResult);
 	}
 
 	/** Right click without sneaking opens the machine's screen. */

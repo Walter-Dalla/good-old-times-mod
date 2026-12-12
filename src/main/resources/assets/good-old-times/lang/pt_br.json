@@ -216,5 +216,19 @@
 	"item.good-old-times.quantum_leggings": "Calças Quânticas",
 	"item.good-old-times.quantum_boots": "Botas Quânticas",
 	"message.good-old-times.hover_mode_enabled": "Modo pairar ligado.",
-	"message.good-old-times.hover_mode_disabled": "Modo pairar desligado."
+	"message.good-old-times.hover_mode_disabled": "Modo pairar desligado.",
+	"item.good-old-times.nano_saber": "Sabre Nano",
+	"item.good-old-times.od_scanner": "Scanner OD",
+	"item.good-old-times.ov_scanner": "Scanner OV",
+	"item.good-old-times.eu_meter": "Medidor de EU",
+	"item.good-old-times.ic2_wrench": "Chave Inglesa",
+	"item.good-old-times.electric_wrench": "Chave Inglesa Elétrica",
+	"item.good-old-times.cutter": "Alicate de Isolamento",
+	"message.good-old-times.scan_density": "RESULTADO: a densidade de minério nesta área é %s",
+	"message.good-old-times.scan_value": "RESULTADO: o valor de minério nesta área é %s",
+	"message.good-old-times.meter_start": "Começando nova medição",
+	"message.good-old-times.meter_power": "Potência medida: %s EU/t (média de %s ticks)",
+	"message.good-old-times.lossless_enabled": "Modo sem perda da chave ligado",
+	"message.good-old-times.lossless_disabled": "Modo sem perda da chave desligado",
+	"message.good-old-times.wrench_not_enough_energy": "Energia insuficiente para tirar sem perda"
 }

@@ -216,5 +216,19 @@
 	"item.good-old-times.quantum_leggings": "QuantumSuit Leggings",
 	"item.good-old-times.quantum_boots": "QuantumSuit Boots",
 	"message.good-old-times.hover_mode_enabled": "Hover Mode enabled.",
-	"message.good-old-times.hover_mode_disabled": "Hover Mode disabled."
+	"message.good-old-times.hover_mode_disabled": "Hover Mode disabled.",
+	"item.good-old-times.nano_saber": "Nano Saber",
+	"item.good-old-times.od_scanner": "OD Scanner",
+	"item.good-old-times.ov_scanner": "OV Scanner",
+	"item.good-old-times.eu_meter": "EU-Reader",
+	"item.good-old-times.ic2_wrench": "Wrench",
+	"item.good-old-times.electric_wrench": "Electric Wrench",
+	"item.good-old-times.cutter": "Insulation Cutter",
+	"message.good-old-times.scan_density": "SCAN RESULT: Ore density in this area is %s",
+	"message.good-old-times.scan_value": "SCAN RESULT: Ore value in this area is %s",
+	"message.good-old-times.meter_start": "Starting new measurement",
+	"message.good-old-times.meter_power": "Measured power: %s EU/t (avg. over %s ticks)",
+	"message.good-old-times.lossless_enabled": "Lossless wrench mode enabled",
+	"message.good-old-times.lossless_disabled": "Lossless wrench mode disabled",
+	"message.good-old-times.wrench_not_enough_energy": "Not enough energy for lossless wrench operation"
 }

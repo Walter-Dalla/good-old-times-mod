@@ -6,8 +6,17 @@ import java.util.Set;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.core.CoreTags;
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.item.ElectricSpec;
+import com.goodoldtimes.ic2.item.SaberRule;
+import com.goodoldtimes.ic2.item.ScannerRule;
+import com.goodoldtimes.ic2.item.WrenchRule;
+import com.mojang.serialization.Codec;
 
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -31,6 +40,22 @@ public final class Ic2Tools {
 	public static final float AXE_ATTACK_SPEED = -3.1F;
 	/** Attack speed of the game's iron hoe, the electric hoe's type. */
 	public static final float HOE_ATTACK_SPEED = -1.0F;
+	/** Attack speed of the game's sword, the nano saber's type. */
+	public static final float SWORD_ATTACK_SPEED = -2.4F;
+
+	/** The nano saber is on; written only as {@code true}, absent = off. Saved with the stack and sent to the client. */
+	public static final DataComponentType<Boolean> SABER_ACTIVE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			GoodOldTimes.id("saber_active"),
+			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+	/** The electric wrench is in lossless mode; written only as {@code true}, absent = off. Saved with the stack and sent to the client. */
+	public static final DataComponentType<Boolean> LOSSLESS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			GoodOldTimes.id("lossless"),
+			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+	/** The EU meter's last reading. Saved with the stack and sent to the client. */
+	public static final DataComponentType<EuMeterItem.Reading> METER_READING = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			GoodOldTimes.id("meter_reading"),
+			DataComponentType.<EuMeterItem.Reading>builder().persistent(EuMeterItem.Reading.CODEC)
+					.networkSynchronized(EuMeterItem.Reading.STREAM_CODEC).build());
 
 	/**
 	 * The blocks of the drills' list beyond the game's {@code mineable/pickaxe}, which holds every
@@ -64,6 +89,23 @@ public final class Ic2Tools {
 	/** No tool type: the hand's attack speed. */
 	public static final ElectricTreetapItem ELECTRIC_TREETAP = CoreItems.register("electric_treetap",
 			properties -> new ElectricTreetapItem(properties, TOOL_SPEC, 50), electricTool(2, 0));
+
+	/** Hits for its off damage through the attributes; {@link NanoSaberItem#getAttackDamageBonus} raises an on hit. */
+	public static final NanoSaberItem NANO_SABER = CoreItems.register("nano_saber", NanoSaberItem::new,
+			electricTool(SaberRule.DAMAGE_OFF, SWORD_ATTACK_SPEED));
+
+	public static final ScannerItem OD_SCANNER = CoreItems.register("od_scanner",
+			properties -> new ScannerItem(properties, ScannerRule.Scanner.DENSITY), new Item.Properties().stacksTo(1));
+	public static final ScannerItem OV_SCANNER = CoreItems.register("ov_scanner",
+			properties -> new ScannerItem(properties, ScannerRule.Scanner.VALUE), new Item.Properties().stacksTo(1));
+	public static final EuMeterItem EU_METER = CoreItems.register("eu_meter", EuMeterItem::new, new Item.Properties().stacksTo(1));
+
+	/** The plain wrench; durability gives it one to a stack. */
+	public static final WrenchItem WRENCH = CoreItems.register("ic2_wrench", WrenchItem::new,
+			new Item.Properties().durability(WrenchRule.PLAIN_USES));
+	public static final CutterItem CUTTER = CoreItems.register("cutter", CutterItem::new, new Item.Properties().durability(CutterItem.USES));
+	public static final WrenchItem.Electric ELECTRIC_WRENCH = CoreItems.register("electric_wrench", WrenchItem.Electric::new,
+			new Item.Properties().stacksTo(1));
 
 	/**
 	 * The bronze tools' material: iron's level, speed and damage, 350 uses, enchant value 13,
@@ -103,13 +145,18 @@ public final class Ic2Tools {
 		return List.of(BRONZE_PICKAXE, BRONZE_AXE, BRONZE_SHOVEL, BRONZE_SWORD, BRONZE_HOE);
 	}
 
-	/** Every electric tool this class registers, in creative-tab order. */
+	/**
+	 * The tools with one held model whatever their state: the electric tools, the scanners, the
+	 * meter, the wrenches and the cutter. The nano saber, with a model for each state, is apart.
+	 */
 	public static List<Item> items() {
-		return List.of(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP);
+		return List.of(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP, OD_SCANNER, OV_SCANNER, EU_METER, WRENCH,
+				ELECTRIC_WRENCH, CUTTER);
 	}
 
 	public static void register() {
-		Ic2Electric.addToCreativeTab(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP);
+		Ic2Electric.addToCreativeTab(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP, NANO_SABER, OD_SCANNER, OV_SCANNER, ELECTRIC_WRENCH);
+		CoreCreativeTab.add(EU_METER, WRENCH, CUTTER);
 		CoreCreativeTab.add(bronzeTools().toArray(Item[]::new));
 	}
 }
