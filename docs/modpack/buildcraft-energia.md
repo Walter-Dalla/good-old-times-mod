@@ -23,6 +23,8 @@ Cada receptor declara quatro números:
 | mínimo de ativação | o receptor só trabalha num tique em que guarda pelo menos isso |
 | capacidade | o que passa disso, ao receber, se perde |
 
+E, opcionalmente, a perda (padrão: 1 MJ a cada 100 tiques do mundo; passo 2 abaixo).
+
 No modpack só existe um tipo de receptor (o "pneumático"); nele não há espera entre trabalhos: o receptor pode trabalhar em todo tique.
 
 ### Tique do receptor
@@ -30,7 +32,7 @@ No modpack só existe um tipo de receptor (o "pneumático"); nele não há esper
 A cada tique, nesta ordem:
 
 1. **Trabalho.** Se a carga é maior ou igual ao mínimo de ativação, o bloco trabalha neste tique (e gasta energia com a regra de uso abaixo).
-2. **Perda.** O receptor perde 1 MJ sempre que se passaram 100 tiques do mundo desde a última perda; a carga nunca fica abaixo de 0. A marca da última perda começa em 0, então a primeira perda acontece no tique 100 do mundo, a seguinte no 200, e assim por diante. Se o tempo do mundo voltar para antes da marca, a marca passa a ser esse tempo, sem perda naquele tique.
+2. **Perda.** Por padrão, o receptor perde 1 MJ sempre que se passaram 100 tiques do mundo desde a última perda; a carga nunca fica abaixo de 0. A marca da última perda começa em 0, então a primeira perda acontece no tique 100 do mundo, a seguinte no 200, e assim por diante. Se o tempo do mundo voltar para antes da marca, a marca passa a ser esse tempo, sem perda naquele tique. Um receptor pode trocar o padrão pela sua própria perda e pelo seu próprio intervalo (alguns canos fazem isso, `buildcraft-canos.md`); com intervalo 1, a perda acontece em todo tique em que o tempo do mundo avançou.
 3. **Marcas de origem.** Cada face que entregou energia recentemente tem a marca diminuída em 1 (sem passar de 0).
 
 O trabalho vem **antes** da perda: num tique de perda, o bloco ainda trabalha com a carga cheia, e a perda sai do que sobrou. Por isso o trabalho é passado ao tique: `MjBuffer.tick(tempo, trabalho)` executa o trabalho entre o passo 1 e o passo 2 e responde se ele rodou; `MjBuffer.tick(tempo)` é o mesmo tique sem trabalho. Quem gasta energia gasta dentro do trabalho, nunca depois do tique.

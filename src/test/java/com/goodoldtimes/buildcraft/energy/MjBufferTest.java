@@ -137,6 +137,45 @@ class MjBufferTest {
 	}
 
 	@Test
+	void theFourNumberStoreKeepsTheDefaultLoss() {
+		MjBuffer buffer = buffer(0);
+		assertEquals(MjBuffer.DEFAULT_LOSS, buffer.loss());
+		assertEquals(MjBuffer.DEFAULT_LOSS_PERIOD, buffer.lossPeriod());
+	}
+
+	@Test
+	void configuredLossRunsEveryTick() {
+		MjBuffer buffer = new MjBuffer(1, 64, 1, 64, 64, 1);
+		buffer.receive(1, MjSide.WEST);
+		float[] used = new float[1];
+		assertTrue(buffer.tick(1, () -> used[0] = buffer.use(1, 64, true)));
+		assertEquals(1, used[0]);
+		assertEquals(0, buffer.stored());
+	}
+
+	@Test
+	void aLossLargerThanTheStoreStopsAtZero() {
+		MjBuffer buffer = new MjBuffer(1, 64, 1, 64, 64, 1);
+		buffer.setStored(10);
+		buffer.tick(1);
+		assertEquals(0, buffer.stored());
+	}
+
+	@Test
+	void aPeriodOfOneLosesOnlyWhenTheWorldTimeAdvanced() {
+		MjBuffer buffer = new MjBuffer(1, 64, 1, 256, 1, 1);
+		buffer.setStored(5);
+		buffer.tick(1);
+		assertEquals(4, buffer.stored());
+		buffer.tick(2);
+		assertEquals(3, buffer.stored());
+		buffer.tick(2);
+		assertEquals(3, buffer.stored());
+		buffer.tick(3);
+		assertEquals(2, buffer.stored());
+	}
+
+	@Test
 	void setStoredIsClamped() {
 		MjBuffer buffer = buffer(-5);
 		assertEquals(0, buffer.stored());
