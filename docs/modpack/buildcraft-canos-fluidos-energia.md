@@ -184,6 +184,17 @@ No original, um cano podia trocar a regra de receber e de pedir de uma face por 
 
 Código: `PowerPipeRule` (`receive` e `request` vindos de um vizinho, `tick` uma vez por tique do mundo, `displayPower` e `displayStage` para o desenho, `overloads` para a regra dos 1000). Os vizinhos entram pela interface `PowerPipeRule.Neighbours`: o cano de energia ou o receptor de MJ em cada face.
 
+## Energia no mundo
+
+O bloco de cada cano de energia carrega um `PowerPipeRule` e o roda uma vez por tique do servidor, com o tempo do mundo.
+
+- **Vizinhos.** Só contam as faces com ligação que funciona (`buildcraft-canos.md`, conexões). Um cano de energia vizinho é alcançado pela regra dele. Qualquer outro vizinho, pela busca de MJ na posição dele: o pedido dele é o seu `MjReceiver.powerRequest()`, e o que a regra lhe entrega chega pela face por onde a energia entra nele. O motor pede 0, então um cano nunca alimenta um motor.
+- **Sobrecarga.** Quando a regra acusa sobrecarga, o cano explode na hora, com raio 2, no centro do bloco, quebrando blocos (o próprio cano entre eles), como o motor que explode.
+- **Salvo.** Por face: o pedido e a potência, cada um com a sua cópia do tique seguinte, como no original. A troca de cópias acontece no primeiro uso do cano depois de carregado, como em qualquer outro tique. Um mundo salvo sem esses dados carrega o cano vazio.
+- **No cliente.** O cliente recebe a potência mostrada de cada face, no máximo uma vez a cada 20 tiques e só quando o estágio do desenho de alguma face mudou.
+
+Código: `PowerPipeBlockEntity` (`rule()` para os canos vizinhos e os testes; `displayPower` e `displayStage` de cada face, a leitura que o desenho usa). Na regra, `nextRequest`, `nextPower` e `load` salvam e carregam o estado.
+
 ## Energia: madeira
 
 O cano de madeira de energia é o **único cano de energia que um motor alimenta**: só ele tem reservatório de MJ (`buildcraft-canos.md`: recebe até 1000 por vez, guarda 1000, perde 1 MJ a cada 100 tiques). Ele também é um cano de energia comum (seção "Energia"): reparte o que outros canos lhe mandam e pede aos vizinhos.

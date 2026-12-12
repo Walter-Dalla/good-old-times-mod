@@ -195,4 +195,22 @@ public final class PowerPipeRule {
 	public double power(MjSide face) {
 		return power[face.ordinal()];
 	}
+
+	/** The request that came in on {@code face} for the next tick. */
+	public int nextRequest(MjSide face) {
+		return nextRequest[face.ordinal()];
+	}
+
+	/** The power that came in on {@code face} for the next tick, after the loss. */
+	public double nextPower(MjSide face) {
+		return nextPower[face.ordinal()];
+	}
+
+	/** For loading: the saved values of {@code face}, as they are. */
+	public void load(MjSide face, int faceRequest, int faceNextRequest, double facePower, double faceNextPower) {
+		request[face.ordinal()] = faceRequest;
+		nextRequest[face.ordinal()] = faceNextRequest;
+		power[face.ordinal()] = facePower;
+		nextPower[face.ordinal()] = faceNextPower;
+	}
 }
