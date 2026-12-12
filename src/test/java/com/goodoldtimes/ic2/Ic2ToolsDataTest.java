@@ -40,7 +40,8 @@ class Ic2ToolsDataTest {
 	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
 	private static final String NS = "good-old-times:";
 	/** Results whose recipes carry the ingredients' charge. */
-	private static final Set<String> ELECTRIC = Set.of("mining_drill", "diamond_drill", "chainsaw", "electric_hoe", "electric_treetap");
+	private static final Set<String> ELECTRIC = Set.of("mining_drill", "diamond_drill", "chainsaw", "electric_hoe", "electric_treetap",
+			"nano_saber", "od_scanner", "ov_scanner", "electric_wrench");
 
 	/** Id, English name, Portuguese name. */
 	static Stream<Arguments> items() {

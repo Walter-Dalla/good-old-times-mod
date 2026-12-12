@@ -5,10 +5,12 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
+import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.energy.CableType;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -19,6 +21,7 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,6 +30,7 @@ import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -70,6 +74,11 @@ final class Ic2ToolsData {
 			for (Item item : Ic2Tools.bronzeTools()) {
 				generators.generateFlatItem(item, ModelTemplates.FLAT_HANDHELD_ITEM);
 			}
+			// The saber's model follows its on state: item/nano_saber_active while the component is there.
+			Identifier off = generators.createFlatItemModel(Ic2Tools.NANO_SABER, ModelTemplates.FLAT_HANDHELD_ITEM);
+			Identifier on = generators.createFlatItemModel(Ic2Tools.NANO_SABER, "_active", ModelTemplates.FLAT_HANDHELD_ITEM);
+			generators.generateBooleanDispatch(Ic2Tools.NANO_SABER, ItemModelUtils.hasComponent(Ic2Tools.SABER_ACTIVE),
+					ItemModelUtils.plainModel(on), ItemModelUtils.plainModel(off));
 		}
 
 		@Override
@@ -100,6 +109,28 @@ final class Ic2ToolsData {
 					electric(Ic2Tools.ELECTRIC_HOE, "II / C / B ", Map.of('I', iron, 'C', circuit, 'B', battery));
 					electric(Ic2Tools.ELECTRIC_TREETAP, "  W/ C /B  ", Map.of('W', Ingredient.of(Ic2Resources.TREETAP), 'C', circuit, 'B', battery));
 
+					Ingredient glowstone = tag(ConventionalItemTags.GLOWSTONE_DUSTS);
+					Ingredient cable = Ingredient.of(Ic2.cableItem(CableType.COPPER_CABLE));
+					electric(Ic2Tools.NANO_SABER, "GA /GA /CcC", Map.of('G', glowstone, 'A', Ingredient.of(Ic2Materials.ADVANCED_ALLOY),
+							'C', Ingredient.of(Ic2Materials.CARBON_PLATE), 'c', Ingredient.of(Ic2ElectricItems.ENERGY_CRYSTAL)));
+					electric(Ic2Tools.OD_SCANNER, " G /CBC/ccc", Map.of('G', glowstone, 'C', circuit, 'B', battery, 'c', cable));
+					Ingredient advanced = Ingredient.of(Ic2Materials.ADVANCED_CIRCUIT);
+					electric(Ic2Tools.OV_SCANNER, " G /GCG/cSc", Map.of('G', glowstone, 'C', advanced, 'c', cable, 'S', Ingredient.of(Ic2Tools.OD_SCANNER)));
+					// 1.95b's second shape takes a charged RE battery in the scanner's place; with one battery id, any charge.
+					ElectricRecipes.shaped(output, key("ov_scanner_alt"), Ic2Tools.OV_SCANNER, 1, " G /GCG/cSc",
+							Map.of('G', glowstone, 'C', advanced, 'c', cable, 'S', battery), "has_electronic_circuit", has(Ic2Materials.ELECTRONIC_CIRCUIT));
+					electric(Ic2Tools.ELECTRIC_WRENCH, "  W/ C /B  ", Map.of('W', Ingredient.of(Ic2Tools.WRENCH), 'C', circuit, 'B', battery));
+					shaped(RecipeCategory.TOOLS, Ic2Tools.EU_METER).pattern(" G ").pattern("cCc").pattern("c c")
+							.define('G', ConventionalItemTags.GLOWSTONE_DUSTS).define('c', Ic2.cableItem(CableType.COPPER_CABLE))
+							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT)
+							.unlockedBy("has_electronic_circuit", has(Ic2Materials.ELECTRONIC_CIRCUIT)).save(output, key(Ic2Tools.EU_METER));
+					shaped(RecipeCategory.TOOLS, Ic2Tools.WRENCH).pattern("B B").pattern("BBB").pattern(" B ")
+							.define('B', CoreTags.BRONZE_INGOTS)
+							.unlockedBy("has_bronze_ingot", has(CoreTags.BRONZE_INGOTS)).save(output, key(Ic2Tools.WRENCH));
+					shaped(RecipeCategory.TOOLS, Ic2Tools.CUTTER).pattern("A A").pattern(" A ").pattern("I I")
+							.define('A', Ic2MaterialsData.REFINED_IRON_INGOTS).define('I', ConventionalItemTags.IRON_INGOTS)
+							.unlockedBy("has_refined_iron", has(Ic2MaterialsData.REFINED_IRON_INGOTS)).save(output, key(Ic2Tools.CUTTER));
+
 					bronze(Ic2Tools.BRONZE_PICKAXE, RecipeCategory.TOOLS, "BBB", " S ", " S ");
 					bronze(Ic2Tools.BRONZE_AXE, RecipeCategory.TOOLS, "BB", "SB", "S ");
 					bronze(Ic2Tools.BRONZE_SHOVEL, RecipeCategory.TOOLS, "B", "S", "S");
@@ -126,7 +157,11 @@ final class Ic2ToolsData {
 
 		/** The recipe saved under its result's id. */
 		private static ResourceKey<Recipe<?>> key(Item result) {
-			return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(BuiltInRegistries.ITEM.getKey(result).getPath()));
+			return key(BuiltInRegistries.ITEM.getKey(result).getPath());
+		}
+
+		private static ResourceKey<Recipe<?>> key(String name) {
+			return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(name));
 		}
 
 		@Override

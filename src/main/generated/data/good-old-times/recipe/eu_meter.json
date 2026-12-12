@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "G": "#c:dusts/glowstone",
+    "c": "good-old-times:copper_cable"
+  },
+  "pattern": [
+    " G ",
+    "cCc",
+    "c c"
+  ],
+  "result": {
+    "id": "good-old-times:eu_meter"
+  }
+}

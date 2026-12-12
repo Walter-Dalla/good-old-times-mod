@@ -279,6 +279,15 @@ Componente de dados da área: `good-old-times:charge` (a carga de um item elétr
 | `good-old-times:bronze_shovel` | item | `ic2` | ic2-electric-items |
 | `good-old-times:bronze_sword` | item | `ic2` | ic2-electric-items |
 | `good-old-times:bronze_hoe` | item | `ic2` | ic2-electric-items |
+| `good-old-times:nano_saber` | item | `ic2` | ic2-electric-items |
+| `good-old-times:od_scanner` | item | `ic2` | ic2-electric-items |
+| `good-old-times:ov_scanner` | item | `ic2` | ic2-electric-items |
+| `good-old-times:eu_meter` | item | `ic2` | ic2-electric-items |
+| `good-old-times:ic2_wrench` | item | `ic2` | ic2-electric-items |
+| `good-old-times:electric_wrench` | item | `ic2` | ic2-electric-items |
+| `good-old-times:cutter` | item | `ic2` | ic2-electric-items |
+
+Componentes de dados da área: `good-old-times:saber_active` (o sabre nano ligado, só escrito como verdadeiro; `Ic2Tools.SABER_ACTIVE`), `good-old-times:meter_reading` (a última leitura do medidor de EU: bloco, total conduzido e tempo do mundo; `Ic2Tools.METER_READING`) e `good-old-times:lossless` (o modo sem perda da chave elétrica; `Ic2Tools.LOSSLESS`), pacote `ic2`, execução ic2-electric-items. Ficam fora da tabela pelo mesmo motivo de `good-old-times:charge`.
 
 ### IC2: armaduras
 

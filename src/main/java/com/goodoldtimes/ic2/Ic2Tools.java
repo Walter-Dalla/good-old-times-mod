@@ -145,9 +145,13 @@ public final class Ic2Tools {
 		return List.of(BRONZE_PICKAXE, BRONZE_AXE, BRONZE_SHOVEL, BRONZE_SWORD, BRONZE_HOE);
 	}
 
-	/** Every electric tool this class registers, in creative-tab order. */
+	/**
+	 * The tools with one held model whatever their state: the electric tools, the scanners, the
+	 * meter, the wrenches and the cutter. The nano saber, with a model for each state, is apart.
+	 */
 	public static List<Item> items() {
-		return List.of(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP);
+		return List.of(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP, OD_SCANNER, OV_SCANNER, EU_METER, WRENCH,
+				ELECTRIC_WRENCH, CUTTER);
 	}
 
 	public static void register() {
