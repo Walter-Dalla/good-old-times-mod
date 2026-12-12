@@ -70,7 +70,7 @@ Total restante: 33 execuções, ~80 raias, ~387 itens. Liberadas agora (com os P
 6. **ic2-devices:** aparelhos de mundo, explosivos e blocos de construção.
 7. **ic2-reactor:** reator nuclear.
 8. **ic2-crops:** plantações, cruzamento e bebidas.
-9. **bc-energy:** base do BuildCraft (engrenagens, chave inglesa, regra de MJ em Java puro pelo API Lookup) e o módulo energy inteiro (motores de redstone, stirling e combustão com calor e explosão; óleo e combustível como fluidos; geração de óleo).
+9. **bc-energy:** base do BuildCraft (engrenagens, chave inglesa, regra de MJ em Java puro pelo API Lookup) e o módulo energy inteiro (motores de redstone, a vapor e a combustão com calor e explosão; óleo e combustível como fluidos; geração de óleo).
 10. **bc-transport:** tubos de itens, líquidos, energia e estrutura.
 11. **bc-factory:** pedreira, poço de mineração, bomba, tanque, refinaria, mesa automática.
 12. **bc-builders:** marcos, preenchedor, arquiteto, construtor, plantas.
