@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_iridium_plate": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:iridium_plate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:quantum_chestplate"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_iridium_plate"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:quantum_chestplate"
+    ]
+  }
+}

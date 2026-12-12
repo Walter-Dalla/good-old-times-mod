@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "good-old-times:quantum"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "good-old-times:quantum"
+      }
+    ]
+  }
+}

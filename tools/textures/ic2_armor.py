@@ -388,6 +388,88 @@ def static_boots():
     return c
 
 
+TIN = (176, 184, 190)
+FUEL = (196, 150, 40)
+
+
+def _can(filled):
+    """A tin jerrycan with a spout at the top left; the filled one shows its fuel through a window."""
+    c = Canvas()
+    for y in range(4, 15):
+        for x in range(3, 13):
+            c.set(x, y, shade(TIN, grain(x, y, 86) * 10))
+    c.hline(3, 12, 4, shade(TIN, 30))
+    c.vline(3, 4, 14, shade(TIN, 18))
+    c.hline(3, 12, 14, shade(TIN, -50))
+    c.vline(12, 4, 14, shade(TIN, -40))
+    fill_rect(c, 4, 2, 2, 2, shade(TIN, -20))
+    fill_rect(c, 8, 2, 4, 1, shade(TIN, -30))
+    c.vline(8, 2, 3, shade(TIN, -30))
+    c.vline(11, 2, 3, shade(TIN, -30))
+    if filled:
+        for y in range(7, 13):
+            for x in range(5, 11):
+                c.set(x, y, shade(FUEL, grain(x, y, 87) * 12 - (y - 7) * 4))
+    else:
+        fill_rect(c, 5, 7, 6, 6, shade(TIN, -26))
+    c.outline((48, 50, 54))
+    return c
+
+
+def _jetpack_icon(body_color, flame_color, seed):
+    """The pack with a nozzle under each tank and the flame's colour at the nozzles."""
+    c = _icon("pack", body_color, seed)
+    for x in (4, 11):
+        c.vline(x, 4, 11, shade(body_color, 40))
+        c.set(x, 13, flame_color)
+        c.set(x, 14, shade(flame_color, -40))
+    c.set(3, 13, shade(body_color, -50))
+    c.set(12, 13, shade(body_color, -50))
+    return c
+
+
+JETPACK = (150, 152, 158)
+JETPACK_FLAME = (240, 150, 40)
+ELECTRIC_JETPACK = (64, 68, 80)
+ELECTRIC_FLAME = (110, 200, 255)
+
+QUANTUM = (38, 40, 58)
+QUANTUM_GLOW = (190, 120, 255)
+
+
+def _quantum_paint(seed):
+    """Dark plates with a violet seam across the middle of each front and back face."""
+    plate = _plate(QUANTUM, seed, trim=(70, 74, 100))
+
+    def paint(x, y, face, fx, fy, fw, fh):
+        if face in ("front", "back") and fh >= 4 and fy == fh // 2 and 0 < fx < fw - 1:
+            return shade(QUANTUM_GLOW, grain(x, y, seed) * 10)
+        return plate(x, y, face, fx, fy, fw, fh)
+
+    return paint
+
+
+def quantum_layer():
+    paint = _quantum_paint(92)
+    return _humanoid(head=paint, body=paint, arms=paint, feet=paint)
+
+
+def quantum_leggings_layer():
+    return _leggings(_quantum_paint(93))
+
+
+def _quantum_icon(kind, seed):
+    """The silhouette in dark alloy with a violet line across its middle."""
+    c = _icon(kind, QUANTUM, seed)
+    rows = _SHAPES[kind]
+    filled = [y for y in range(16) if "#" in rows[y]]
+    y = filled[len(filled) // 2]
+    for x in range(16):
+        if rows[y][x] == "#" and 0 < x < 15 and rows[y][x - 1] == "#" and rows[y][x + 1] == "#":
+            c.set(x, y, QUANTUM_GLOW)
+    return c
+
+
 TEXTURES = {
     "item/iridium_plate.png": iridium_plate,
     "item/bronze_helmet.png": lambda: _icon("helmet", BRONZE, 65),
@@ -414,4 +496,16 @@ TEXTURES = {
     "entity/equipment/humanoid/solar.png": solar_layer,
     "item/static_boots.png": static_boots,
     "entity/equipment/humanoid/static.png": static_layer,
+    "item/fuel_can.png": lambda: _can(False),
+    "item/filled_fuel_can.png": lambda: _can(True),
+    "item/jetpack.png": lambda: _jetpack_icon(JETPACK, JETPACK_FLAME, 88),
+    "item/electric_jetpack.png": lambda: _jetpack_icon(ELECTRIC_JETPACK, ELECTRIC_FLAME, 89),
+    "entity/equipment/humanoid/jetpack.png": lambda: _pack_layer(JETPACK, JETPACK_FLAME, 90),
+    "entity/equipment/humanoid/electric_jetpack.png": lambda: _pack_layer(ELECTRIC_JETPACK, ELECTRIC_FLAME, 91),
+    "item/quantum_helmet.png": lambda: _quantum_icon("helmet", 94),
+    "item/quantum_chestplate.png": lambda: _quantum_icon("chestplate", 95),
+    "item/quantum_leggings.png": lambda: _quantum_icon("leggings", 96),
+    "item/quantum_boots.png": lambda: _quantum_icon("boots", 97),
+    "entity/equipment/humanoid/quantum.png": quantum_layer,
+    "entity/equipment/humanoid_leggings/quantum.png": quantum_leggings_layer,
 }

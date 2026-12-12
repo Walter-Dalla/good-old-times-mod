@@ -1,0 +1,18 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "G": "#c:dusts/glowstone",
+    "I": "good-old-times:iridium_plate",
+    "L": "good-old-times:lapotron_crystal",
+    "M": "good-old-times:machine_block",
+    "n": "good-old-times:nano_leggings"
+  },
+  "pattern": [
+    "MLM",
+    "InI",
+    "G G"
+  ],
+  "result": {
+    "id": "good-old-times:quantum_leggings"
+  }
+}

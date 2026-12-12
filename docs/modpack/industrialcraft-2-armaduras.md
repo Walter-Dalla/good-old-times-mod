@@ -58,6 +58,8 @@ Os efeitos rodam uma vez por tick para cada jogador, na ordem capacete, peitoral
 
 O estado de cada jogador (contador das calças, carga do pulo, reserva de queda) vive enquanto o jogador está no servidor; o original guardava em mapas estáticos que nunca esvaziavam, aqui quem chama descarta o estado.
 
+**No mundo** (`QuantumArmorItem`, `Ic2Quantum`). Cada peça vestida faz a sua parte no tique do próprio item, que o jogo chama para cada peça vestida com o encaixe dela; como cada peça só paga da própria carga, a ordem em que o jogo tica as peças não muda o resultado. O servidor guarda o estado de cada jogador e o descarta quando o jogador sai ou morre. O ar, a comida, o veneno, o fogo, o gasto e a distância de queda são do servidor. O impulso das calças e as velocidades das botas (pulo, teto de velocidade) são aplicados no cliente do próprio jogador, que decide o movimento dele, com a mesma chamada da regra, as teclas locais e um estado próprio do cliente; o servidor faz a mesma conta com as teclas que o cliente enviou e com o movimento que o cliente informou, para gastar a carga. Com a carga acabando no servidor, o cliente para de receber o impulso um tique depois (a carga é sincronizada).
+
 ## Mochilas
 
 Peitorais que guardam EU, não protegem nada (razão 0, 0 pontos mostrados) e **fornecem energia**: as ferramentas elétricas do jogador puxam deles.
@@ -93,10 +95,16 @@ Dois peitorais sem proteção (`R/ic2/common/ItemArmorJetpack.java`, `ItemArmorJ
 6. Pairando: a velocidade vertical fica no máximo −0,1 (elétrico com pular apertado: +0,1, então ele sobe devagar), mas nunca abaixo da velocidade de antes deste tick.
 7. Gasta 13 (pairando 10) no jetpack a combustível e 7 (pairando 4) no elétrico, ou o que restar. Zera a distância de queda.
 
+**No mundo** (`JetpackItem`). Vestido, a cada tique do servidor o jetpack lê as teclas que o cliente do jogador enviou, troca o modo pairar (guardado no item, com o temporizador, no componente `good-old-times:jetpack_hover`), avisa o jogador da troca no chat, gasta o combustível ou a EU e zera a distância de queda. A velocidade (subida, pairar, empurrão para a frente) é aplicada no cliente do próprio jogador, que decide o movimento dele, com a mesma chamada da regra e as teclas locais; o modo pairar que o cliente usa é o do item, vindo do servidor. Um jetpack que esvazia no servidor para de empurrar no cliente um tique depois (a carga é sincronizada). O teto é a altura de construção do nível: o y logo acima do bloco mais alto. O combustível do jetpack fica no componente `good-old-times:jetpack_fuel`; a EU do elétrico na carga comum dos itens elétricos, gasta além do limite de transferência. O jetpack feito na bancada sai vazio, como na 1.2.5; o modo criativo dá o jetpack com 17998 e o elétrico cheio e vazio.
+
 **Dois desvios da 1.2.5 que mantemos** (é o que o jogador encontrava; cada um é uma constante de `JetpackRule`, revisável pelo dono):
 
 - O código pedia 9 de combustível por tick voando e 6 pairando, mas guardava o combustível no dano do item com uma conta deslocada: depois de cada gasto a leitura ficava 4 abaixo do que foi escrito. Por isso o jetpack a combustível perde 13 e 10 por tick, e um novo, com 17998, voa cerca de 1385 ticks.
 - O jetpack elétrico compara a carga com 25 (a durabilidade do item menos 2), não com 30000: na prática ele não enfraquece, só com 1 EU ou menos.
+
+## Latas de combustível
+
+A lata vazia (`fuel_can`) empilha até 64 e só serve de recipiente. A lata cheia (`filled_fuel_can`, `R/ic2/common/ItemFuelCanFilled.java`) é uma por pilha e guarda um valor de combustível (componente `good-old-times:fuel_value`). Numa fornalha ou no gerador a combustível, queima por valor × 2 ticks, no máximo 32767, e devolve a lata vazia (a mesma devolução vale numa receita de bancada). Uma lata cheia sem valor não é combustível. O modo criativo dá a lata cheia com valor 15288, o da 1.2.5. Quem enche as latas (a máquina de enlatar) não faz parte deste documento.
 
 ## Capacete solar e botas
 
@@ -124,7 +132,7 @@ A 1.2.5 não tinha bigorna; aqui o bronze se conserta com `#c:ingots/bronze` e o
 
 As receitas vêm de `R/mod_IC2.java` (bronze 1688-1691, colete composto 1375-1378, placa de irídio 1357, traje nano 1380-1383, traje quântico 1384-1431, botas de borracha 1433, lappack 1434, capacete solar 1436-1439, botas estáticas 1441-1442, jetpack 1766, jetpack elétrico 1781, batpack 1855-1856, lata de combustível 1864). Cada uma é escrita abaixo quando o item for feito.
 
-Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: etiqueta `c:` quando existe uma com exatamente o item da 1.2.5, o próprio item nos demais casos; um bloco da 1.2.5 valia com qualquer metadado (a lã de qualquer cor). As receitas de resultado elétrico (traje nano, batpack, lappack) são do tipo `good-old-times:electric_shaped`: o resultado nasce com a soma das cargas dos ingredientes elétricos (o cristal de energia, as baterias RE, o batpack), como na 1.95b; as duas formas do batpack da 1.95b (bateria carregada ou vazia) são uma receita só, porque a bateria RE é um id só, com qualquer carga. A forma da placa de irídio com o diamante industrial não é escrita: o item não existe. Cada receita fica em `good-old-times:<arquivo>`; o teste `Ic2ArmorDataTest` confere esta tabela. Em linhas separadas por `/`, as fileiras da grade.
+Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: etiqueta `c:` quando existe uma com exatamente o item da 1.2.5, o próprio item nos demais casos; um bloco da 1.2.5 valia com qualquer metadado (a lã de qualquer cor). As receitas de resultado elétrico (traje nano, batpack, lappack, jetpack elétrico, traje quântico) são do tipo `good-old-times:electric_shaped`: o resultado nasce com a soma das cargas dos ingredientes elétricos (o cristal de energia, as baterias RE, o batpack), como na 1.95b; as duas formas do batpack da 1.95b (bateria carregada ou vazia) são uma receita só, porque a bateria RE é um id só, com qualquer carga. A forma da placa de irídio com o diamante industrial não é escrita: o item não existe. Cada receita fica em `good-old-times:<arquivo>`; o teste `Ic2ArmorDataTest` confere esta tabela. Em linhas separadas por `/`, as fileiras da grade.
 
 | Arquivo | Grade | Legenda | Resultado |
 |---|---|---|---|
@@ -146,6 +154,12 @@ Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: et
 | `solar_helmet_alt` | ` H / S /CCC` | H `minecraft:iron_helmet`, S `ic2_solar_panel`, C `copper_cable` | 1 `solar_helmet` |
 | `static_boots` | `I I/ISI/CCC` | I `#c:ingots/iron`, S `#minecraft:wool`, C `copper_cable` | 1 `static_boots` |
 | `static_boots_alt` | ` H / S /CCC` | H `minecraft:iron_boots`, S `#minecraft:wool`, C `copper_cable` | 1 `static_boots` |
+| `fuel_can` | ` TT/T T/TTT` | T `#c:ingots/tin` | 1 `fuel_can` |
+| `jetpack` | `ICI/IFI/R R` | I `#c:ingots/refined_iron`, C `electronic_circuit`, F `fuel_can`, R `#c:dusts/redstone` | 1 `jetpack` |
+| `electric_jetpack` | `ICI/IBI/G G` | I `#c:ingots/refined_iron`, C `advanced_circuit`, B `batbox`, G `#c:dusts/glowstone` | 1 `electric_jetpack` |
+| `quantum_chestplate` | `AnA/ILI/IAI` | A `advanced_alloy`, n `nano_chestplate`, I `iridium_plate`, L `lapotron_crystal` | 1 `quantum_chestplate` |
+| `quantum_leggings` | `MLM/InI/G G` | M `machine_block`, L `lapotron_crystal`, I `iridium_plate`, n `nano_leggings`, G `#c:dusts/glowstone` | 1 `quantum_leggings` |
+| `quantum_boots` | `InI/RLR` | I `iridium_plate`, n `nano_boots`, R `rubber_boots`, L `lapotron_crystal` | 1 `quantum_boots` |
 
 ## Adiado
 
