@@ -38,7 +38,7 @@ As quatro frações somam 1: um traje completo de razão 1 segura o golpe inteir
 
 ## Traje nano
 
-Capacete, peitoral, calças e botas: 100000 EU, limite de transferência 160, nível 2, razão 1,0, 40 EU por dano. São armadura de metal (para quem pergunta por isso). Carregado, o traje segura um golpe inteiro: um golpe de 10 pontos gasta 1 × 40 do capacete (1,5 pontos seguros), 4 × 40 do peitoral, 3 × 40 das calças e 1 × 40 das botas.
+Capacete, peitoral, calças e botas: 100000 EU, limite de transferência 160, nível 2, razão 1,0, 40 EU por dano. São armadura de metal. Carregado, o traje segura um golpe inteiro: um golpe de 10 pontos gasta 1 × 40 do capacete (1,5 pontos seguros), 4 × 40 do peitoral, 3 × 40 das calças e 1 × 40 das botas.
 
 ## Traje quântico
 
