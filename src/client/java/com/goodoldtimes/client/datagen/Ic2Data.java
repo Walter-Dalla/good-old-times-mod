@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.CableBlock;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.Ic2;
@@ -16,6 +17,9 @@ import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+
+import net.minecraft.advancements.Advancement;
 
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
@@ -31,18 +35,74 @@ import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
-/** Data of IndustrialCraft 2: loot tables and models of the electric blocks and the cables. */
+/** Data of IndustrialCraft 2: the cable recipes, and the loot tables and models of the electric blocks and the cables. */
 final class Ic2Data {
+	private static final TagKey<Item> COPPER_INGOTS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/copper"));
+	private static final TagKey<Item> GOLD_INGOTS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/gold"));
+
 	private Ic2Data() {
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
+		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
+	}
+
+	/**
+	 * The four cable recipes that need nothing this run does not have, shaped as in 1.2.5, each
+	 * saved under its result's id. The others wait for rubber, refined iron and circuits.
+	 */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					ingotRow(CableType.UNINSULATED_COPPER_CABLE, 6, COPPER_INGOTS, "has_copper_ingot");
+					ingotRow(CableType.GOLD_CABLE, 12, GOLD_INGOTS, "has_gold_ingot");
+					ingotRow(CableType.ULTRA_LOW_CURRENT_CABLE, 9, CoreTags.TIN_INGOTS, "has_tin_ingot");
+					Item glassFibre = Ic2.cableItem(CableType.GLASS_FIBRE_CABLE);
+					save(shaped(RecipeCategory.REDSTONE, glassFibre, 4).pattern("GGG").pattern("RDR").pattern("GGG")
+							.define('G', Items.GLASS).define('R', Items.REDSTONE).define('D', Items.DIAMOND)
+							.unlockedBy("has_diamond", has(Items.DIAMOND)), CableType.GLASS_FIBRE_CABLE);
+				}
+
+				/** {@code count} cables from three ingots in a row. */
+				private void ingotRow(CableType type, int count, TagKey<Item> ingot, String criterion) {
+					save(shaped(RecipeCategory.REDSTONE, Ic2.cableItem(type), count).pattern("III").define('I', ingot)
+							.unlockedBy(criterion, has(ingot)), type);
+				}
+
+				private void save(ShapedRecipeBuilder builder, CableType type) {
+					builder.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(type.id())));
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 recipes";
+		}
 	}
 
 	static final class Loot extends FabricBlockLootSubProvider {

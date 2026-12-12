@@ -10,6 +10,7 @@ import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.EuStorageMenu;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Energy;
 import com.goodoldtimes.ic2.TransformerBlock;
 import com.goodoldtimes.ic2.TransformerBlockEntity;
 import com.goodoldtimes.ic2.energy.CableType;
@@ -600,6 +601,83 @@ public class Ic2GameTests {
 				.thenExecuteAfter(TICKS, () -> check(helper, energy(helper, receiver) > at[0],
 						"the receiver stopped at " + at[0] + " beside a torch"))
 				.thenSucceed();
+	}
+
+	/** The missing cable of a line, placed after the source has emitted for a while, completes it. */
+	@GameTest
+	public void cablePlacedLaterJoinsTheLine(GameTestHelper helper) {
+		BlockPos gap = straightLine(helper, CableType.COPPER_CABLE).get(2);
+		helper.setBlock(gap, Blocks.AIR);
+		BlockPos receiver = gap.east(3);
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					check(helper, energy(helper, receiver) == 0, "the receiver got " + energy(helper, receiver) + " through a gap");
+					cable(helper, gap, CableType.COPPER_CABLE);
+				})
+				.thenExecuteAfter(TICKS, () -> check(helper, energy(helper, receiver) > 0, "the line with its cable placed later carried nothing"))
+				.thenSucceed();
+	}
+
+	/** Breaking a cable of a working line cuts it: the receiver stops growing. */
+	@GameTest(maxTicks = 40)
+	public void cableRemovedCutsTheLine(GameTestHelper helper) {
+		List<BlockPos> line = straightLine(helper, CableType.COPPER_CABLE);
+		BlockPos receiver = line.get(line.size() - 1).east();
+		int[] atBreak = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(TICKS, () -> {
+					check(helper, energy(helper, receiver) > 0, "the receiver got nothing before the break");
+					helper.destroyBlock(line.get(2));
+					atBreak[0] = energy(helper, receiver);
+				})
+				.thenExecuteAfter(TICKS, () -> check(helper, energy(helper, receiver) == atBreak[0],
+						"the receiver grew from " + atBreak[0] + " to " + energy(helper, receiver) + " after the break"))
+				.thenSucceed();
+	}
+
+	/**
+	 * 64 insulated copper cables lose 12.8 EU per packet: 20 of each 32 arrive. The path is found
+	 * once and kept: over 40 ticks of emission the network runs at most one discovery. The test runs
+	 * in the Nether, alone there, so no other test's blocks share its network.
+	 */
+	@GameTest(dimension = "minecraft:the_nether", maxTicks = 60)
+	public void sixtyFourCablesAreDiscoveredOnce(GameTestHelper helper) {
+		List<BlockPos> line = foldedLine(64);
+		EuStorageBlockEntity a = storage(helper, LINE_SOURCE, StorageTier.BATBOX, Direction.UP, 3200);
+		for (BlockPos pos : line.subList(0, 64)) {
+			cable(helper, pos, CableType.COPPER_CABLE);
+		}
+		EuStorageBlockEntity b = storage(helper, line.get(64), StorageTier.BATBOX, Direction.UP, 0);
+		long[] start = new long[3];
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					// By now both BatBoxes have emitted once: each found its paths already.
+					start[0] = Ic2Energy.network(helper.getLevel()).discoveries();
+					start[1] = a.buffer().energy();
+					start[2] = b.buffer().energy();
+				})
+				.thenExecuteAfter(40, () -> {
+					long runs = Ic2Energy.network(helper.getLevel()).discoveries() - start[0];
+					check(helper, runs <= 1, runs + " discoveries in 40 ticks");
+					long lost = start[1] - a.buffer().energy();
+					long gained = b.buffer().energy() - start[2];
+					check(helper, gained > 0, "B received nothing");
+					check(helper, gained % 20 == 0 && gained / 20 * 32 == lost, "A lost " + lost + ", B gained " + gained);
+				})
+				.thenSucceed();
+	}
+
+	/** BatBox → five cables of {@code type} → BatBox, along x; returns the cables' positions. */
+	private static List<BlockPos> straightLine(GameTestHelper helper, CableType type) {
+		BlockPos source = new BlockPos(1, 2, 3);
+		storage(helper, source, StorageTier.BATBOX, Direction.EAST, 3200);
+		List<BlockPos> line = new ArrayList<>();
+		for (int step = 1; step <= 5; step++) {
+			line.add(source.east(step));
+			cable(helper, source.east(step), type);
+		}
+		storage(helper, source.east(6), StorageTier.BATBOX, Direction.UP, 0);
+		return line;
 	}
 
 	/** BatBox → one cable of {@code type} → BatBox, on the first layer; returns the cable's position. */
