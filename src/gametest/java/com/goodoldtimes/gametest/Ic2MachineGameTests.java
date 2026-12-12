@@ -24,6 +24,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -207,6 +208,60 @@ public class Ic2MachineGameTests {
 					"the output takes items");
 			helper.succeed();
 		});
+	}
+
+	/** One redstone dust pays one smelting: an iron ingot on tick 131, no experience left in the world. */
+	@GameTest(maxTicks = 180)
+	public void electricFurnaceSmeltsIronDust(GameTestHelper helper) {
+		ElectricMachineBlockEntity furnace = machine(helper, A, MachineKind.ELECTRIC_FURNACE);
+		furnace.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Ic2Materials.IRON_DUST, 2));
+		furnace.setItem(ElectricMachineBlockEntity.LOWER_SLOT, new ItemStack(Items.REDSTONE));
+		int done = MachineKind.ELECTRIC_FURNACE.ticks() + 1;
+		helper.startSequence()
+				.thenExecuteAfter(done - 5, () -> check(helper, furnace.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT).isEmpty(),
+						"smelted before tick " + done))
+				.thenExecuteAfter(10, () -> {
+					ItemStack output = furnace.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, output.is(Items.IRON_INGOT) && output.getCount() == 1, "output " + output);
+					check(helper, furnace.getItem(ElectricMachineBlockEntity.INPUT_SLOT).getCount() == 1, "input " + furnace.getItem(0));
+					helper.assertEntityNotPresent(EntityTypes.EXPERIENCE_ORB);
+				})
+				.thenSucceed();
+	}
+
+	/** Sticks are on the blacklist: 64 of them are eaten and not one scrap comes out. */
+	@GameTest(maxTicks = 200)
+	public void recyclerEatsSticksAndMakesNoScrap(GameTestHelper helper) {
+		ElectricMachineBlockEntity recycler = fastRecycler(helper, A, new ItemStack(Items.STICK, 64));
+		helper.runAfterDelay(150, () -> {
+			check(helper, recycler.getItem(ElectricMachineBlockEntity.INPUT_SLOT).isEmpty(), "sticks left: " + recycler.getItem(0));
+			check(helper, recycler.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT).isEmpty(), "output " + recycler.getItem(2));
+			helper.succeed();
+		});
+	}
+
+	/** Sixteen cobblestones are eaten; the output holds scrap only, at most one per cobblestone. */
+	@GameTest(maxTicks = 200)
+	public void recyclerConsumesCobblestone(GameTestHelper helper) {
+		ElectricMachineBlockEntity recycler = fastRecycler(helper, A, new ItemStack(Items.COBBLESTONE, 16));
+		helper.runAfterDelay(100, () -> {
+			check(helper, recycler.getItem(ElectricMachineBlockEntity.INPUT_SLOT).isEmpty(), "cobblestone left: " + recycler.getItem(0));
+			ItemStack output = recycler.getItem(ElectricMachineBlockEntity.OUTPUT_SLOT);
+			check(helper, output.isEmpty() || output.is(Ic2Materials.SCRAP) && output.getCount() <= 16, "output " + output);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A recycler with ten overclockers (one tick per operation) and energy for far more than the
+	 * input, so a whole stack goes through in a few seconds.
+	 */
+	private static ElectricMachineBlockEntity fastRecycler(GameTestHelper helper, BlockPos pos, ItemStack input) {
+		ElectricMachineBlockEntity recycler = machine(helper, pos, MachineKind.RECYCLER);
+		recycler.setItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT, new ItemStack(Ic2Materials.OVERCLOCKER_UPGRADE, 10));
+		recycler.setItem(ElectricMachineBlockEntity.INPUT_SLOT, input);
+		recycler.buffer().setEnergy(200 * input.getCount());
+		return recycler;
 	}
 
 	private static int serverData(ElectricMachineMenu menu, int index) {

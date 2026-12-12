@@ -47,7 +47,7 @@ import net.minecraft.world.level.block.Block;
 /**
  * Data of the IndustrialCraft 2 processing machines; called from {@link Ic2Data#addProviders}. The
  * macerator, extractor and compressor recipes ({@link MachineRecipe}), written by
- * {@link MachineRecipeBuilder}.
+ * {@link MachineRecipeBuilder}; the recycler's blacklist; the loot and models of the machines.
  */
 final class Ic2MachinesData {
 	private static final TagKey<Item> TIN_ORES = CoreTags.TIN_ORE_ITEMS;
@@ -60,6 +60,7 @@ final class Ic2MachinesData {
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		CoreData.itemTag(SILVER_ORES);
+		CoreData.itemTag(Ic2Machines.RECYCLER_BLACKLIST, Items.GLASS_PANE, Items.STICK, Items.SNOWBALL);
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
@@ -193,7 +194,10 @@ final class Ic2MachinesData {
 		}
 	}
 
-	/** The macerator, extractor and compressor drop a machine casing, as in 1.2.5 (the wrench that saves the machine comes later). */
+	/**
+	 * As in 1.2.5: the electric furnace drops itself, the other electric machines a machine casing
+	 * (the wrench that saves the machine comes later).
+	 */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -202,7 +206,11 @@ final class Ic2MachinesData {
 		@Override
 		public void generate() {
 			for (MachineKind kind : Ic2Machines.electricKinds()) {
-				dropOther(Ic2Machines.electricBlock(kind), Ic2Materials.MACHINE_BLOCK_ITEM);
+				if (kind == MachineKind.ELECTRIC_FURNACE) {
+					dropSelf(Ic2Machines.electricBlock(kind));
+				} else {
+					dropOther(Ic2Machines.electricBlock(kind), Ic2Materials.MACHINE_BLOCK_ITEM);
+				}
 			}
 		}
 

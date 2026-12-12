@@ -78,6 +78,10 @@ Com 32 overclockers a operação dura 1 tick e gasta 6805647 EU nele. O overcloc
 
 A chave inglesa, que tira a máquina inteira, fica para `ic2-electric-items`.
 
+## Forno elétrico
+
+Segue o ciclo comum (3 EU por tick, 130 ticks). O trabalho é a receita de fornalha do jogo (`smelting`) do item de entrada: um item entra, o resultado da receita sai. Não dá experiência: no 1.2.5, o espaço de saída das máquinas é o da fornalha do jogo, que ao tirar o item só contava as conquistas e não soltava experiência (conferido no `FurnaceResultSlot` do Minecraft 1.2.5 em `.reference/`).
+
 ## Reciclador
 
 Segue o ciclo comum (1 EU por tick, 45 ticks). Tem trabalho com qualquer item na entrada, desde que a saída esteja vazia ou tenha sucata abaixo de uma pilha cheia. Ao terminar, consome um item da entrada e, com chance de 1 em 8, põe uma `scrap` na saída; um item da lista proibida (vidraça, graveto, bola de neve; o andaime entra com `ic2-devices`) é consumido e nunca vira sucata.

@@ -108,5 +108,9 @@
 	"death.attack.electricity.player": "%1$s got too close to a live cable while fighting %2$s",
 	"block.good-old-times.macerator": "Macerator",
 	"block.good-old-times.extractor": "Extractor",
-	"block.good-old-times.compressor": "Compressor"
+	"block.good-old-times.compressor": "Compressor",
+	"block.good-old-times.electric_furnace": "Electric Furnace",
+	"block.good-old-times.recycler": "Recycler",
+	"tag.item.good-old-times.recycler_blacklist": "Recycler Blacklist",
+	"tag.item.c.ores.silver": "Silver Ores"
 }

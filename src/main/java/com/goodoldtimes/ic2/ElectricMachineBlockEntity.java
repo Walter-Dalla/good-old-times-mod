@@ -8,6 +8,7 @@ import com.goodoldtimes.ic2.energy.EuSink;
 import com.goodoldtimes.ic2.machine.MachineBuffer;
 import com.goodoldtimes.ic2.machine.MachineKind;
 import com.goodoldtimes.ic2.machine.ProcessCycle;
+import com.goodoldtimes.ic2.machine.RecyclerRule;
 import com.goodoldtimes.ic2.machine.Upgrades;
 
 import net.minecraft.core.BlockPos;
@@ -25,7 +26,9 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -58,6 +61,7 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 	private final MachineBuffer buffer;
 	private final ProcessCycle cycle;
 	private final RecipeManager.@Nullable CachedCheck<SingleRecipeInput, MachineRecipe> recipes;
+	private final RecipeManager.@Nullable CachedCheck<SingleRecipeInput, SmeltingRecipe> smelting;
 	private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
 	/** The level the current tick runs in; the cycle's callbacks read it. */
 	private @Nullable ServerLevel tickLevel;
@@ -69,6 +73,7 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 		this.cycle = kind.cycle();
 		MachineRecipe.Process process = Ic2Machines.process(kind);
 		this.recipes = process == null ? null : RecipeManager.createCheck(process.type());
+		this.smelting = kind == MachineKind.ELECTRIC_FURNACE ? RecipeManager.createCheck(RecipeType.SMELTING) : null;
 	}
 
 	public MachineKind kind() {
@@ -157,12 +162,7 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 	private final class Work implements ProcessCycle.Work {
 		@Override
 		public boolean canWork() {
-			ItemStack input = items.get(INPUT_SLOT);
-			if (input.isEmpty() || tickLevel == null) {
-				return false;
-			}
-			ItemStack result = result(tickLevel, input);
-			return !result.isEmpty() && fits(result);
+			return tickLevel != null && hasWork(tickLevel);
 		}
 
 		@Override
@@ -178,22 +178,59 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 
 		@Override
 		public void finish() {
-			if (tickLevel == null || !canWork()) {
+			if (tickLevel == null || !hasWork(tickLevel)) {
 				return;
 			}
-			finishOperation(tickLevel);
+			if (kind == MachineKind.RECYCLER) {
+				recycle(tickLevel);
+			} else {
+				operate(tickLevel);
+			}
 			setChanged();
 		}
 	}
 
-	/** What one operation makes of {@code input}; empty when it makes nothing. */
-	private ItemStack result(ServerLevel level, ItemStack input) {
-		RecipeHolder<MachineRecipe> recipe = recipe(level, input);
-		return recipe == null ? ItemStack.EMPTY : recipe.value().assemble(new SingleRecipeInput(input));
+	/**
+	 * There is an input, it has a result and the output has room for it. The recycler takes any
+	 * input while its output is empty or holds scrap below a full stack.
+	 */
+	private boolean hasWork(ServerLevel level) {
+		ItemStack input = items.get(INPUT_SLOT);
+		if (input.isEmpty()) {
+			return false;
+		}
+		if (kind == MachineKind.RECYCLER) {
+			ItemStack output = items.get(OUTPUT_SLOT);
+			return output.isEmpty() || output.is(Ic2Materials.SCRAP) && output.getCount() < output.getMaxStackSize();
+		}
+		Operation operation = operation(level, input);
+		return operation != null && fits(operation.result());
 	}
 
-	private @Nullable RecipeHolder<MachineRecipe> recipe(ServerLevel level, ItemStack input) {
-		return recipes == null ? null : recipes.getRecipeFor(new SingleRecipeInput(input), level).orElse(null);
+	/** One operation: how many of the input it takes and what it makes. */
+	private record Operation(int count, ItemStack result) {
+	}
+
+	/**
+	 * The machine recipe of the input, or for the electric furnace the game's smelting recipe (one
+	 * item in, the recipe's result out, no experience: 1.2.5 furnaces gave none); null when the
+	 * input has none.
+	 */
+	private @Nullable Operation operation(ServerLevel level, ItemStack input) {
+		SingleRecipeInput recipeInput = new SingleRecipeInput(input);
+		if (recipes != null) {
+			RecipeHolder<MachineRecipe> recipe = recipes.getRecipeFor(recipeInput, level).orElse(null);
+			return recipe == null ? null : new Operation(recipe.value().count(), recipe.value().assemble(recipeInput));
+		}
+		if (smelting != null) {
+			RecipeHolder<SmeltingRecipe> recipe = smelting.getRecipeFor(recipeInput, level).orElse(null);
+			if (recipe == null) {
+				return null;
+			}
+			ItemStack result = recipe.value().assemble(recipeInput);
+			return result.isEmpty() ? null : new Operation(1, result);
+		}
+		return null;
 	}
 
 	/** The output slot is empty, or holds the same item with room for {@code result}. */
@@ -207,23 +244,28 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 	 * Consumes the input and adds the result. An input item with a crafting remainder becomes the
 	 * remainder, as in 1.2.5.
 	 */
-	private void finishOperation(ServerLevel level) {
+	private void operate(ServerLevel level) {
 		ItemStack input = items.get(INPUT_SLOT);
-		RecipeHolder<MachineRecipe> recipe = recipe(level, input);
-		if (recipe == null) {
+		Operation operation = operation(level, input);
+		if (operation == null) {
 			return;
 		}
-		ItemStack result = recipe.value().assemble(new SingleRecipeInput(input));
-		consume(input, recipe.value().count());
-		addToOutput(result);
-	}
-
-	private void consume(ItemStack input, int count) {
 		ItemStackTemplate remainder = input.getItem().getCraftingRemainder();
 		if (remainder != null) {
 			items.set(INPUT_SLOT, remainder.create());
 		} else {
-			input.shrink(count);
+			input.shrink(operation.count());
+		}
+		addToOutput(operation.result());
+	}
+
+	/** One input item is eaten; one time in {@link RecyclerRule#CHANCE} a scrap comes out, never for a blacklisted item. */
+	private void recycle(ServerLevel level) {
+		ItemStack input = items.get(INPUT_SLOT);
+		boolean blacklisted = input.is(Ic2Machines.RECYCLER_BLACKLIST);
+		input.shrink(1);
+		if (RecyclerRule.makesScrap(level.getRandom().nextInt(RecyclerRule.CHANCE), blacklisted)) {
+			addToOutput(new ItemStack(Ic2Materials.SCRAP));
 		}
 	}
 

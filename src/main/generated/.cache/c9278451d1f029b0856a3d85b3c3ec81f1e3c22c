@@ -1,4 +1,6 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 machine loot
 53ad39d6f43198e7df54f69d4c2d616c37cb5a1e data/good-old-times/loot_table/blocks/compressor.json
+3717d3293a348e4706c71716fd5c60acaa7c9dbe data/good-old-times/loot_table/blocks/electric_furnace.json
 53ad39d6f43198e7df54f69d4c2d616c37cb5a1e data/good-old-times/loot_table/blocks/extractor.json
 53ad39d6f43198e7df54f69d4c2d616c37cb5a1e data/good-old-times/loot_table/blocks/macerator.json
+53ad39d6f43198e7df54f69d4c2d616c37cb5a1e data/good-old-times/loot_table/blocks/recycler.json

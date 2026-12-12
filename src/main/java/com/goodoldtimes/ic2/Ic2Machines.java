@@ -17,6 +17,8 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
@@ -40,7 +42,11 @@ public final class Ic2Machines {
 			MachineKind.EXTRACTOR, MachineRecipe.Process.EXTRACTING,
 			MachineKind.COMPRESSOR, MachineRecipe.Process.COMPRESSING);
 	/** The electric machines placed by this class, in creative-tab order. */
-	private static final List<MachineKind> PLACED = List.of(MachineKind.MACERATOR, MachineKind.EXTRACTOR, MachineKind.COMPRESSOR);
+	private static final List<MachineKind> PLACED = List.of(MachineKind.MACERATOR, MachineKind.EXTRACTOR, MachineKind.COMPRESSOR,
+			MachineKind.ELECTRIC_FURNACE, MachineKind.RECYCLER);
+
+	/** What the recycler eats without ever making scrap, id {@code good-old-times:recycler_blacklist}. */
+	public static final TagKey<Item> RECYCLER_BLACKLIST = TagKey.create(Registries.ITEM, GoodOldTimes.id("recycler_blacklist"));
 
 	private static final Map<MachineKind, MachineBlock> ELECTRIC_BLOCKS = new EnumMap<>(MachineKind.class);
 	private static final Map<MachineKind, BlockItem> ELECTRIC_ITEMS = new EnumMap<>(MachineKind.class);
