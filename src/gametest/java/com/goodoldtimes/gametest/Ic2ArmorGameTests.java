@@ -6,11 +6,14 @@ import java.util.Map;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.FilledFuelCanItem;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Keys;
 import com.goodoldtimes.ic2.Ic2Quantum;
 import com.goodoldtimes.ic2.JetpackItem;
+import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
 import com.goodoldtimes.ic2.StaticBootsItem;
 import com.goodoldtimes.ic2.item.ArmorRule;
 
@@ -37,6 +40,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.item.enchantment.Enchantable;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.GameType;
@@ -459,6 +464,44 @@ public class Ic2ArmorGameTests {
 			leave(helper, player);
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * A filled fuel can burns for its value x 2 ticks, at most 32767, and leaves the empty can in
+	 * the fuel slot, in the iron furnace and in the game's furnace; a can with no value is no fuel.
+	 */
+	@GameTest
+	public void filledFuelCanBurnsTwiceItsValueAndGivesTheCanBack(GameTestHelper helper) {
+		check(helper, FilledFuelCanItem.burnTicks(15288) == 30576, "burn of 15288: " + FilledFuelCanItem.burnTicks(15288));
+		check(helper, FilledFuelCanItem.burnTicks(20000) == FilledFuelCanItem.MAX_BURN_TICKS, "burn of 20000: " + FilledFuelCanItem.burnTicks(20000));
+		check(helper, !new ItemStack(Ic2Armor.FILLED_FUEL_CAN).has(DataComponents.COOKING_FUEL), "a can with no value is fuel");
+
+		BlockPos small = new BlockPos(1, 2, 1);
+		BlockPos big = new BlockPos(3, 2, 1);
+		BlockPos game = new BlockPos(5, 2, 1);
+		IronFurnaceBlockEntity smallFurnace = ironFurnace(helper, small, FilledFuelCanItem.filled(Ic2Armor.FILLED_FUEL_CAN, 1000));
+		IronFurnaceBlockEntity bigFurnace = ironFurnace(helper, big, FilledFuelCanItem.filled(Ic2Armor.FILLED_FUEL_CAN, 20000));
+		helper.setBlock(game, Blocks.FURNACE);
+		FurnaceBlockEntity gameFurnace = helper.getBlockEntity(game, FurnaceBlockEntity.class);
+		gameFurnace.setItem(0, new ItemStack(Items.IRON_ORE));
+		gameFurnace.setItem(1, FilledFuelCanItem.filled(Ic2Armor.FILLED_FUEL_CAN, 1000));
+		helper.runAfterDelay(5, () -> {
+			check(helper, smallFurnace.rule().maxFuel() == 2000, "a can of 1000 burns " + smallFurnace.rule().maxFuel());
+			check(helper, bigFurnace.rule().maxFuel() == FilledFuelCanItem.MAX_BURN_TICKS, "a can of 20000 burns " + bigFurnace.rule().maxFuel());
+			for (ItemStack fuel : List.of(smallFurnace.getItem(IronFurnaceBlockEntity.FUEL_SLOT), bigFurnace.getItem(IronFurnaceBlockEntity.FUEL_SLOT),
+					gameFurnace.getItem(1))) {
+				check(helper, fuel.is(Ic2Armor.FUEL_CAN) && fuel.getCount() == 1, "fuel slot after burning " + fuel);
+			}
+			helper.succeed();
+		});
+	}
+
+	private static IronFurnaceBlockEntity ironFurnace(GameTestHelper helper, BlockPos pos, ItemStack fuel) {
+		helper.setBlock(pos, Ic2Machines.IRON_FURNACE.defaultBlockState());
+		IronFurnaceBlockEntity furnace = helper.getBlockEntity(pos, IronFurnaceBlockEntity.class);
+		furnace.setItem(IronFurnaceBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		furnace.setItem(IronFurnaceBlockEntity.FUEL_SLOT, fuel);
+		return furnace;
 	}
 
 	private static ItemStack chest(Player player) {
