@@ -14,6 +14,8 @@ import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Keys;
+import com.goodoldtimes.ic2.WrenchItem;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.TransformerBlock;
 import com.goodoldtimes.ic2.Wrenchable;
@@ -31,6 +33,8 @@ import com.goodoldtimes.ic2.item.SaberRule;
 import com.goodoldtimes.ic2.item.ScannerRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,6 +43,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
@@ -534,6 +540,92 @@ public class Ic2ToolGameTests {
 		}
 		check(helper, checked >= 21, "only " + checked + " wrenchable blocks found");
 		helper.succeed();
+	}
+
+	/** The electric wrench pays 50 EU to turn a BatBox and 500 to take it out. */
+	@GameTest
+	public void electricWrenchPaysFiftyToTurn(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack wrench = held(player, Ic2Electric.charged(Ic2Tools.ELECTRIC_WRENCH));
+		helper.setBlock(BLOCK, Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.NORTH));
+		useOn(helper, player, wrench, BLOCK, Direction.SOUTH);
+		helper.assertBlockProperty(BLOCK, EuStorageBlock.FACING, Direction.SOUTH);
+		check(helper, Ic2Electric.charge(wrench) == WrenchRule.ELECTRIC_CAPACITY - 50, "a turn cost " + (WrenchRule.ELECTRIC_CAPACITY - Ic2Electric.charge(wrench)));
+		useOn(helper, player, wrench, BLOCK, Direction.SOUTH);
+		helper.assertBlockPresent(Blocks.AIR, BLOCK);
+		check(helper, Ic2Electric.charge(wrench) == WrenchRule.ELECTRIC_CAPACITY - 550, "a turn and a removal cost " + (WrenchRule.ELECTRIC_CAPACITY - Ic2Electric.charge(wrench)));
+
+		ItemStack low = held(player, new ItemStack(Ic2Tools.ELECTRIC_WRENCH));
+		Ic2Electric.charge(low, 49, 1, true, false);
+		helper.setBlock(BLOCK, Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.NORTH));
+		useOn(helper, player, low, BLOCK, Direction.SOUTH);
+		helper.assertBlockProperty(BLOCK, EuStorageBlock.FACING, Direction.NORTH);
+		check(helper, Ic2Electric.charge(low) == 49, "a wrench with 49 EU spent " + (49 - Ic2Electric.charge(low)));
+		helper.succeed();
+	}
+
+	/**
+	 * Right-clicked with the mode switch key held, the electric wrench turns lossless mode on, and
+	 * with the key held it leaves a macerator alone. In lossless mode the macerator (chance 0.85)
+	 * comes out whole for 10000 EU.
+	 */
+	@GameTest
+	public void losslessRemovalCostsTenThousand(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			ItemStack wrench = held(player, Ic2Electric.charged(Ic2Tools.ELECTRIC_WRENCH));
+			helper.setBlock(BLOCK, BuiltInRegistries.BLOCK.getValue(GoodOldTimes.id("macerator")));
+			Ic2Keys.receive(Ic2Keys.KeysPayload.of(Ic2Keys.Key.MODE_SWITCH), context(helper, player));
+			Ic2Tools.ELECTRIC_WRENCH.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+			check(helper, WrenchItem.Electric.isLossless(wrench), "mode switch did not turn lossless mode on");
+			useOn(helper, player, wrench, BLOCK, Direction.UP);
+			helper.assertBlockPresent(BuiltInRegistries.BLOCK.getValue(GoodOldTimes.id("macerator")), BLOCK);
+			Ic2Keys.receive(Ic2Keys.KeysPayload.of(), context(helper, player));
+			useOn(helper, player, wrench, BLOCK, Direction.UP);
+			helper.assertBlockPresent(Blocks.AIR, BLOCK);
+			helper.assertItemEntityPresent(BuiltInRegistries.ITEM.getValue(GoodOldTimes.id("macerator")), BLOCK, 2.0);
+			check(helper, Ic2Electric.charge(wrench) == WrenchRule.ELECTRIC_CAPACITY - 10000,
+					"a lossless removal cost " + (WrenchRule.ELECTRIC_CAPACITY - Ic2Electric.charge(wrench)));
+		} finally {
+			Ic2Keys.onDisconnect(player.connection, helper.getLevel().getServer());
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** In lossless mode with 9999 EU the macerator stays and nothing is spent. */
+	@GameTest
+	public void losslessRemovalWithoutEnergyLeavesTheBlock(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack wrench = held(player, new ItemStack(Ic2Tools.ELECTRIC_WRENCH));
+		Ic2Electric.charge(wrench, 9999, 1, true, false);
+		wrench.set(Ic2Tools.LOSSLESS, true);
+		helper.setBlock(BLOCK, BuiltInRegistries.BLOCK.getValue(GoodOldTimes.id("macerator")));
+		useOn(helper, player, wrench, BLOCK, Direction.UP);
+		helper.assertBlockPresent(BuiltInRegistries.BLOCK.getValue(GoodOldTimes.id("macerator")), BLOCK);
+		check(helper, Ic2Electric.charge(wrench) == 9999, "a refused lossless removal spent " + (9999 - Ic2Electric.charge(wrench)));
+		helper.succeed();
+	}
+
+	/** What the key receiver gets from a connection, without one. */
+	private static ServerPlayNetworking.Context context(GameTestHelper helper, ServerPlayer player) {
+		return new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return helper.getLevel().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receiver answers nothing
+				return null;
+			}
+		};
 	}
 
 	private static ItemStack activeSaber() {

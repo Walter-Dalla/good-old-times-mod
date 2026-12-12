@@ -6,6 +6,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ic2.item.ElectricSpec;
 import com.goodoldtimes.ic2.item.WrenchRule;
 
 import net.minecraft.core.BlockPos;
@@ -104,6 +105,87 @@ public class WrenchItem extends Item {
 			}
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * The electric wrench: pays {@link WrenchRule#EU_PER_USE} EU per use from its charge, only with
+	 * the whole cost there. Right-click with the mode switch key held toggles the lossless mode
+	 * ({@link Ic2Tools#LOSSLESS}), and with that key held it leaves blocks alone.
+	 */
+	public static class Electric extends WrenchItem implements ElectricItem {
+		private static final ElectricSpec SPEC = new ElectricSpec(WrenchRule.ELECTRIC_CAPACITY, WrenchRule.ELECTRIC_LIMIT,
+				WrenchRule.ELECTRIC_TIER, false);
+
+		public Electric(Item.Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		public ElectricSpec spec() {
+			return SPEC;
+		}
+
+		@Override
+		protected WrenchRule.Wrench kind() {
+			return WrenchRule.Wrench.ELECTRIC;
+		}
+
+		@Override
+		protected int charge(ItemStack stack) {
+			return Ic2Electric.charge(stack);
+		}
+
+		@Override
+		protected boolean lossless(ItemStack stack) {
+			return isLossless(stack);
+		}
+
+		public static boolean isLossless(ItemStack stack) {
+			return stack.getOrDefault(Ic2Tools.LOSSLESS, false);
+		}
+
+		@Override
+		protected boolean holdsBack(Player player) {
+			return Ic2Keys.isDown(player, Ic2Keys.Key.MODE_SWITCH);
+		}
+
+		@Override
+		protected void pay(ItemStack stack, int cost, Player player, InteractionHand hand) {
+			Ic2Electric.use(stack, cost, player);
+		}
+
+		/** With the mode switch key held: lossless mode on or off, and the line that says which. */
+		@Override
+		public InteractionResult use(Level level, Player player, InteractionHand hand) {
+			if (level.isClientSide() || !Ic2Keys.isDown(player, Ic2Keys.Key.MODE_SWITCH)) {
+				return InteractionResult.PASS;
+			}
+			ItemStack stack = player.getItemInHand(hand);
+			boolean on = !isLossless(stack);
+			if (on) {
+				stack.set(Ic2Tools.LOSSLESS, true);
+			} else {
+				stack.remove(Ic2Tools.LOSSLESS);
+			}
+			String key = on ? "lossless_enabled" : "lossless_disabled";
+			player.sendSystemMessage(Component.translatable("message." + GoodOldTimes.MOD_ID + "." + key));
+			return InteractionResult.SUCCESS;
+		}
+
+		@Override
+		public boolean isBarVisible(ItemStack stack) {
+			return Ic2Electric.barVisible(stack);
+		}
+
+		@Override
+		public int getBarWidth(ItemStack stack) {
+			return Ic2Electric.barWidth(stack);
+		}
+
+		@Override
+		public int getBarColor(ItemStack stack) {
+			return Ic2Electric.barColor(stack);
+		}
 	}
 
 	/**
