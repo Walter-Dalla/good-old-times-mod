@@ -25,6 +25,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * points. The cable becomes the other cable block, with the arms it had.
  */
 public class CutterItem extends Item {
+	/** Durability points of the cutter. */
+	public static final int USES = 512;
 	/** Points a layer put on costs. */
 	public static final int INSULATE_COST = 1;
 	/** Points a layer taken off costs. */
