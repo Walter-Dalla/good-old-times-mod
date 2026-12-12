@@ -94,4 +94,5 @@ TEXTURES = {
     "item/re_battery.png": re_battery,
     "item/energy_crystal.png": energy_crystal,
     "item/lapotron_crystal.png": lapotron_crystal,
+    "item/single_use_battery.png": single_use_battery,
 }

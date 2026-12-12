@@ -1,0 +1,15 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IC2 electric item recipes
+45a8ff26657d223f8afc09ef729ccd87e8e68517 data/good-old-times/advancement/recipes/misc/energy_crystal.json
+ec2376559415e45f7f17cb10659b32c3098fda4f data/good-old-times/advancement/recipes/misc/lapotron_crystal.json
+367ec0e50d238f2fedf8408fe25d9e1caae8b219 data/good-old-times/advancement/recipes/misc/re_battery.json
+9e7ee2b1a7b4a872fc0e5e3852872bf94f84edc7 data/good-old-times/advancement/recipes/misc/single_use_battery.json
+d94ed0c10b571c8acfcf896b032b243151bd21ff data/good-old-times/advancement/recipes/misc/single_use_battery_alt.json
+4876c8e57e0321020d945e62e62b45df8e0ca251 data/good-old-times/advancement/recipes/misc/single_use_battery_from_hydrated_coal_dust.json
+c4bb070c3f1752642bccfd7f107cb41f39e7e8cd data/good-old-times/advancement/recipes/misc/single_use_battery_from_hydrated_coal_dust_alt.json
+dcaa2bc8f1810ce16b05f9c07db142571515bf1d data/good-old-times/recipe/energy_crystal.json
+ef8cf7e1880ec3989c62006c28c10cf2cb0bccfd data/good-old-times/recipe/lapotron_crystal.json
+0a9406d51d6e6ddb7edfedc218a66aaa534e401e data/good-old-times/recipe/re_battery.json
+ef65c130139ab50fbbd3b68d527a990e64f89b6f data/good-old-times/recipe/single_use_battery.json
+1e8dea9031b40158f317d43b2864cdebee3b6c6c data/good-old-times/recipe/single_use_battery_alt.json
+88b567f0c0748127aa67530825bf2dbb7f3eb707 data/good-old-times/recipe/single_use_battery_from_hydrated_coal_dust.json
+ad481b66184cf33030569ad3858e26ff88aa69b4 data/good-old-times/recipe/single_use_battery_from_hydrated_coal_dust_alt.json

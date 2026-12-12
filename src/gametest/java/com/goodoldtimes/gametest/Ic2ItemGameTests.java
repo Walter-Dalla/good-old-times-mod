@@ -17,8 +17,10 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -152,6 +154,63 @@ public class Ic2ItemGameTests {
 				List.of(new ItemStack(Ic2ElectricItems.ENERGY_CRYSTAL), new ItemStack(Ic2ElectricItems.RE_BATTERY)));
 		check(helper, recipe.matches(empty, helper.getLevel()), "empty ingredients do not match");
 		check(helper, Ic2Electric.charge(recipe.assemble(empty)) == 0, "an empty craft is charged");
+		helper.succeed();
+	}
+
+	/**
+	 * A charged RE battery used in the hand gives up to 200 EU to each electric item of the hotbar
+	 * in order and stops at the first one that takes nothing: a tier-2 crystal in slot 1 takes
+	 * nothing, so the empty battery in slot 2 gets nothing either.
+	 */
+	@GameTest
+	public void reBatteryInTheHandChargesTheHotbar(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		Inventory inventory = player.getInventory();
+		inventory.setSelectedSlot(0);
+		ItemStack hand = Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY);
+		inventory.setItem(0, hand);
+		inventory.setItem(1, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		inventory.setItem(3, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		Ic2ElectricItems.RE_BATTERY.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, Ic2Electric.charge(inventory.getItem(1)) == 200, "slot 1: " + Ic2Electric.charge(inventory.getItem(1)));
+		check(helper, Ic2Electric.charge(inventory.getItem(3)) == 200, "slot 3: " + Ic2Electric.charge(inventory.getItem(3)));
+		check(helper, Ic2Electric.charge(hand) == 10000 - 400, "hand: " + Ic2Electric.charge(hand));
+
+		inventory.setItem(1, new ItemStack(Ic2ElectricItems.ENERGY_CRYSTAL));
+		inventory.setItem(3, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		Ic2ElectricItems.RE_BATTERY.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, Ic2Electric.charge(inventory.getItem(1)) == 0, "the tier-2 crystal took " + Ic2Electric.charge(inventory.getItem(1)));
+		check(helper, Ic2Electric.charge(inventory.getItem(3)) == 0, "the walk went past the crystal: " + Ic2Electric.charge(inventory.getItem(3)));
+		check(helper, Ic2Electric.charge(hand) == 10000 - 400, "hand: " + Ic2Electric.charge(hand));
+		helper.succeed();
+	}
+
+	/**
+	 * A single-use battery spreads 1000 EU over the hotbar at tier 1 ignoring the limit: 800 fill an
+	 * RE battery that held 9200, the other 200 go to the next one, and one battery of the stack is
+	 * spent. With nothing to charge, none is spent.
+	 */
+	@GameTest
+	public void singleUseBatterySpreadsAThousand(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		Inventory inventory = player.getInventory();
+		inventory.setSelectedSlot(0);
+		inventory.setItem(0, new ItemStack(Ic2ElectricItems.SINGLE_USE_BATTERY, 3));
+		ItemStack nearlyFull = new ItemStack(Ic2ElectricItems.RE_BATTERY);
+		Ic2Electric.charge(nearlyFull, 9200, 1, true, false);
+		inventory.setItem(1, nearlyFull);
+		inventory.setItem(2, new ItemStack(Ic2ElectricItems.LAPOTRON_CRYSTAL));
+		inventory.setItem(4, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		Ic2ElectricItems.SINGLE_USE_BATTERY.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, Ic2Electric.charge(inventory.getItem(1)) == 10000, "slot 1: " + Ic2Electric.charge(inventory.getItem(1)));
+		check(helper, Ic2Electric.charge(inventory.getItem(2)) == 0, "the tier-3 crystal took " + Ic2Electric.charge(inventory.getItem(2)));
+		check(helper, Ic2Electric.charge(inventory.getItem(4)) == 200, "slot 4: " + Ic2Electric.charge(inventory.getItem(4)));
+		check(helper, inventory.getItem(0).getCount() == 2, "batteries left: " + inventory.getItem(0).getCount());
+
+		inventory.setItem(1, ItemStack.EMPTY);
+		inventory.setItem(4, ItemStack.EMPTY);
+		Ic2ElectricItems.SINGLE_USE_BATTERY.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, inventory.getItem(0).getCount() == 2, "a battery was spent on nothing: " + inventory.getItem(0).getCount());
 		helper.succeed();
 	}
 

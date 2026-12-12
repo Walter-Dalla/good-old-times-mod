@@ -93,10 +93,10 @@ Em linhas separadas por `/`, as fileiras da grade.
 | Arquivo | Grade | Legenda | Resultado |
 |---|---|---|---|
 | `re_battery` | ` C /TRT/TRT` | C `copper_cable`, T `#c:ingots/tin`, R `#c:dusts/redstone` | 1 `re_battery` |
-| `single_use_battery` | `C/R/D` | C `copper_cable`, R `#c:dusts/redstone`, D `coal_dust` | 5 `single_use_battery` |
+| `single_use_battery` | `C/R/D` | C `copper_cable`, R `#c:dusts/redstone`, D `#c:dusts/coal` | 5 `single_use_battery` |
 | `single_use_battery_alt` | `C/D/R` | idem | 5 `single_use_battery` |
-| `single_use_battery_from_hydrated_coal_dust` | `C/H/R` | C `copper_cable`, H `hydrated_coal_dust`, R `#c:dusts/redstone` | 8 `single_use_battery` |
-| `single_use_battery_from_hydrated_coal_dust_alt` | `C/R/H` | idem | 8 `single_use_battery` |
+| `single_use_battery_from_hydrated_coal_dust` | `C/D/R` | C `copper_cable`, D `hydrated_coal_dust`, R `#c:dusts/redstone` | 8 `single_use_battery` |
+| `single_use_battery_from_hydrated_coal_dust_alt` | `C/R/D` | idem | 8 `single_use_battery` |
 | `energy_crystal` | `RRR/RDR/RRR` | R `#c:dusts/redstone`, D `#c:gems/diamond` | 1 `energy_crystal` |
 | `lapotron_crystal` | `LCL/LDL/LCL` | L `#c:gems/lapis`, C `electronic_circuit`, D `energy_crystal` | 1 `lapotron_crystal` |
 
