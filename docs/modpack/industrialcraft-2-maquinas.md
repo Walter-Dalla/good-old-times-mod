@@ -143,6 +143,12 @@ Não recebe nem emite EU pela rede: trabalha com um bloco de armazenamento vizin
 - Pede energia enquanto não recebe sinal de redstone e a carga está abaixo do teto.
 - Sem sinal e com energia: com o amplificador abaixo de 1000 e uma `scrap` no espaço de sucata, a sucata vira 5000 de amplificador; com 1000000 EU e lugar na saída, faz uma `uu_matter` e gasta 1000000.
 - Cada pacote recebido tira do amplificador o menor entre o pacote e o amplificador e soma à carga o pacote mais 5 × isso.
+- Aparência e som: parado (com sinal de redstone ou sem energia), trabalhando, e trabalhando com amplificador (amplificador acima de 0 no começo do tick).
+
+Contas, com um pacote de 512 por tick e a saída vazia:
+
+- Sem sucata: 1000000 ÷ 512 arredondado para cima = 1954 pacotes (1953 dão 999936, 1954 dão 1000448); a UU-matter sai no tick desse último pacote.
+- Com sucata sempre à mão: o primeiro pacote chega com a máquina vazia, antes de ela ler a primeira sucata, e vale só 512; cada pacote seguinte vale 512 + 5 × 512 = 3072, porque o amplificador é reposto (5000 por sucata) sempre que cai abaixo de 1000 e nunca fica abaixo de 512 na hora do pacote. São 1 + ⌈(1000000 − 512) ÷ 3072⌉ = 1 + ⌈999488 ÷ 3072⌉ = 327 pacotes, perto de seis vezes menos.
 
 ## Rótulo do nível de tensão
 
