@@ -98,10 +98,12 @@ public class WrenchItem extends Item implements Wrenchable.UsedFirst {
 				}
 				level.setBlock(pos, state.setValue(facing, to), Block.UPDATE_ALL);
 				pay(stack, click.cost(), player, hand);
+				Ic2Sounds.play(level, player, Ic2Sounds.WRENCH);
 			}
 			case REMOVE -> {
 				remove(serverLevel, pos, state, click.wholeBlock(), player);
 				pay(stack, click.cost(), player, hand);
+				Ic2Sounds.play(level, player, Ic2Sounds.WRENCH);
 			}
 			case NOT_ENOUGH_ENERGY ->
 				player.sendSystemMessage(Component.translatable("message." + GoodOldTimes.MOD_ID + ".wrench_not_enough_energy"));

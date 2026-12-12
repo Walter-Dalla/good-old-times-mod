@@ -87,7 +87,13 @@ public class QuantumArmorItem extends ElectricArmorItem {
 			}
 			case LEGS -> spend(stack, leggings(player, stack, Ic2Quantum.state(player), player.getKnownMovement()).spent());
 			case FEET -> {
-				QuantumRule.Boots boots = boots(player, stack, Ic2Quantum.state(player), player.getKnownMovement());
+				QuantumRule.State state = Ic2Quantum.state(player);
+				boolean fullJump = state.jumpCharge() == 1.0F;
+				QuantumRule.Boots boots = boots(player, stack, state, player.getKnownMovement());
+				// A full jump charge spent this tick is the first tick of a boosted jump.
+				if (fullJump && state.jumpCharge() < 1.0F) {
+					Ic2Sounds.play(level, player, Ic2Sounds.QUANTUM_BOOTS);
+				}
 				if (boots.fallDistance() != (float) player.fallDistance) {
 					player.fallDistance = boots.fallDistance();
 				}

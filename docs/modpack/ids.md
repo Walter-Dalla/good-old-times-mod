@@ -329,6 +329,8 @@ Componentes de dados dos jetpacks e das latas, fora da tabela pelo mesmo motivo:
 
 Componente de dados da área: `good-old-times:laser_mode` (o modo do laser, um inteiro de 0 a 6; `Ic2Laser.LASER_MODE`, pacote `ic2`, execução ic2-electric-items). Payload da área: `good-old-times:keys` (as teclas do IC2, do cliente para o servidor, um byte; `Ic2Keys.KeysPayload`, pacote `ic2`, execução ic2-electric-items). Entidade da área: `good-old-times:mining_laser` (o raio do laser, não salvo com o mundo; `Ic2Laser.BEAM`, pacote `ic2`, execução ic2-electric-items).
 
+Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old-times:ic2.wrench`, `ic2.mining_laser`, `ic2.mining_laser_low_focus`, `ic2.mining_laser_long_range`, `ic2.mining_laser_scatter`, `ic2.mining_laser_explosive`, `ic2.od_scanner`, `ic2.insulation_cutters`, `ic2.treetap`, `ic2.chainsaw_use`, `ic2.chainsaw_idle`, `ic2.chainsaw_stop`, `ic2.jetpack_loop`, `ic2.drill_hard`, `ic2.drill_soft`, `ic2.drill_use_loop`, `ic2.nanosabre_powerup`, `ic2.nanosabre_swing`, `ic2.nanosabre_idle`, `ic2.battery_use`, `ic2.quantum_boots` e `ic2.quantum_helmet_loop`, todos no espaço `good-old-times` (`Ic2Sounds`, arquivos em `sounds.json`, pacote `ic2`, execução ic2-electric-items).
+
 ### BuildCraft
 
 | Id | Tipo | Pacote | Execução |

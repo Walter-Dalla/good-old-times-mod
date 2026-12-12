@@ -10,7 +10,7 @@ Decisões do dono que valem para todas as ferramentas:
 
 - **Combate.** O jogo atual tem tempo de recarga do ataque; o 1.2.5 não tinha. Fica a recarga do jogo, com a velocidade de ataque do tipo vanilla de cada ferramenta (furadeira = picareta, motosserra = machado, enxada elétrica = enxada, sabre = espada), e os valores de dano do original.
 - **Mensagens.** Toda linha que o original escrevia no chat vira texto traduzível (`en_us` e `pt_br`); o texto em inglês desta página é o do original.
-- **Sons.** Os itens ficam calados até a parte de sons desta execução trazer os arquivos do IC2; nenhum som do jogo é emprestado.
+- **Sons.** Os sons são os arquivos do IC2 (ver "Sons" abaixo); nenhum som do jogo é emprestado.
 
 ## Ferramentas elétricas
 
@@ -39,7 +39,7 @@ Regras comuns (todas as ferramentas desta seção):
 - **Blocos rápidos:** todo bloco de material madeira, mais: tábuas, estante, tronco, baú, folhas, teia, a plantação do IC2 e as folhas de seringueira.
 - **Golpe.** Se a carga paga duas operações seguidas (100 EU), o alvo leva 10 de dano; senão, 1. O original dava o dano de 1 do item e somava o golpe próprio; o resultado percebido é 10 ou 1.
 - **Tosa.** Clique direito num animal tosquiável (ovelha, vaca-cogumelo): gasta duas operações e, se o animal puder ser tosado, cai o que a tosa dá. O original gastava os 100 EU antes de perguntar se o animal podia ser tosado: uma ovelha já tosada também custa 100 EU. Num bloco que a tesoura corta, quebrado (folhas e os outros que a tesoura do jogo corta), se o bloco pode ser tosado e a carga paga duas operações, ele cai como se fosse cortado por tesoura.
-- **Como ficou.** "Material madeira" é a etiqueta `minecraft:mineable/axe` (tábuas, estante, tronco, baú e os outros blocos de madeira); as folhas são `minecraft:leaves`, que inclui as de seringueira; a plantação do IC2 ainda não existe. A motosserra é machado de ferro para decidir o que cai, com ou sem carga. O golpe é 1 multiplicado pela força do ataque (a recarga do jogo) e, pago, 10 na mesma proporção: com a barra cheia, 10. Os blocos que caem inteiros são as folhas, a teia, a trepadeira, a grama baixa, a samambaia e o arbusto seco; o bloco cortado custa as duas operações da tosa e mais a operação do bloco, e ainda deixa o que deixaria (a muda das folhas, por exemplo), como no 1.2.5. A ovelha tosada faz o som próprio dela no jogo; a motosserra não toca nenhum.
+- **Como ficou.** "Material madeira" é a etiqueta `minecraft:mineable/axe` (tábuas, estante, tronco, baú e os outros blocos de madeira); as folhas são `minecraft:leaves`, que inclui as de seringueira; a plantação do IC2 ainda não existe. A motosserra é machado de ferro para decidir o que cai, com ou sem carga. O golpe é 1 multiplicado pela força do ataque (a recarga do jogo) e, pago, 10 na mesma proporção: com a barra cheia, 10. Os blocos que caem inteiros são as folhas, a teia, a trepadeira, a grama baixa, a samambaia e o arbusto seco; o bloco cortado custa as duas operações da tosa e mais a operação do bloco, e ainda deixa o que deixaria (a muda das folhas, por exemplo), como no 1.2.5. A ovelha tosada faz o som próprio dela no jogo; a motosserra não acrescenta outro (os sons da motosserra estão em "Sons").
 
 ### Enxada elétrica
 
@@ -214,6 +214,25 @@ Um bloco vale o valor da primeira etiqueta que tiver; sem nenhuma, 0. Valioso = 
 - A picareta, o machado e a pá são das ferramentas do tipo para o nível do bloco.
 - O registro do original passava 5,0 para a picareta, o machado e a pá e 7 para a espada; esses números iam para campos próprios das classes do IC2 que o jogo nunca lia (o jogo usava os do material). O comportamento percebido é o de ferro, e é o que vale aqui.
 - Conserto com lingote de bronze (`c:ingots/bronze`).
+
+## Sons
+
+Os arquivos são os do IC2 (exceção registrada em `docs/modpack/README.md`), um evento `good-old-times:ic2.<nome>` cada (`Ic2Sounds`). Os sons pontuais saem do servidor, na posição do jogador ou do bloco, e todo jogador perto ouve; os contínuos tocam só no cliente de quem segura a ferramenta.
+
+Momentos que o 1.95b tocava:
+
+- **Chave inglesa** (as duas): depois de virar um bloco e depois de tirar um. Clique sem efeito e "energia insuficiente" não tocam.
+- **Laser de mineração**: um som por disparo pago, depois dos raios, um só para os 25 raios do modo dispersão. Mineração, horizontal e superaquecimento usam o mesmo som; foco curto, longo alcance, dispersão e explosivo têm o seu. Trocar de modo, ângulo recusado e o fim do raio (na água ou em qualquer outro lugar) não tocam.
+- **Scanners** (os dois): ao pagar a varredura.
+- **Alicate**: ao tirar uma camada de isolamento, no centro do cabo. Pôr a camada não toca, como no original.
+- **Torneira** (comum e elétrica): cada vez que sai resina, do furo molhado ou do seco, no bloco. Uso sem resina não toca.
+- **Motosserra, corte**: um dos dois sons de uso, sorteado. No original ele trocava o som de golpe do bloco enquanto se cavava com ela; aqui toca quando o bloco quebra (com ou sem carga), no bloco. O som de golpe do bloco durante a escavação continua o do jogo.
+- **Motosserra, contínuo**: o som parado em laço enquanto ela é o item na mão, e o som de parada uma vez quando deixa de ser.
+
+Momentos escolhidos por este projeto (o 1.95b trazia os arquivos mas nenhum código os tocava; o dono quis ouvi-los, e o momento de cada um é a leitura do nome do arquivo, sem original para conferir):
+
+- **Furadeiras** (as duas): ao quebrar um bloco com a operação paga, o som "duro" num bloco de `minecraft:mineable/pickaxe` e o "macio" nos outros; enquanto o jogador quebra um bloco com uma furadeira que pode pagar, o som de uso em laço.
+- **Sabre nano**: o som de ligar quando o clique direito o liga (desligar e descarregar não tocam); um de três golpes, sorteado, a cada acerto e a cada bloco quebrado com ele ligado; o zumbido em laço enquanto é o item na mão e está ligado. Desligado, nada.
 
 ## Receitas
 

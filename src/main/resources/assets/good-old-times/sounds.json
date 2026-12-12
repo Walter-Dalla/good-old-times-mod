@@ -1,0 +1,90 @@
+{
+	"ic2.wrench": {
+		"sounds": ["good-old-times:ic2/wrench"],
+		"subtitle": "subtitles.good-old-times.ic2.wrench"
+	},
+	"ic2.mining_laser": {
+		"sounds": ["good-old-times:ic2/mining_laser"],
+		"subtitle": "subtitles.good-old-times.ic2.mining_laser"
+	},
+	"ic2.mining_laser_low_focus": {
+		"sounds": ["good-old-times:ic2/mining_laser_low_focus"],
+		"subtitle": "subtitles.good-old-times.ic2.mining_laser_low_focus"
+	},
+	"ic2.mining_laser_long_range": {
+		"sounds": ["good-old-times:ic2/mining_laser_long_range"],
+		"subtitle": "subtitles.good-old-times.ic2.mining_laser_long_range"
+	},
+	"ic2.mining_laser_scatter": {
+		"sounds": ["good-old-times:ic2/mining_laser_scatter"],
+		"subtitle": "subtitles.good-old-times.ic2.mining_laser_scatter"
+	},
+	"ic2.mining_laser_explosive": {
+		"sounds": ["good-old-times:ic2/mining_laser_explosive"],
+		"subtitle": "subtitles.good-old-times.ic2.mining_laser_explosive"
+	},
+	"ic2.od_scanner": {
+		"sounds": ["good-old-times:ic2/od_scanner"],
+		"subtitle": "subtitles.good-old-times.ic2.od_scanner"
+	},
+	"ic2.insulation_cutters": {
+		"sounds": ["good-old-times:ic2/insulation_cutters"],
+		"subtitle": "subtitles.good-old-times.ic2.insulation_cutters"
+	},
+	"ic2.treetap": {
+		"sounds": ["good-old-times:ic2/treetap"],
+		"subtitle": "subtitles.good-old-times.ic2.treetap"
+	},
+	"ic2.chainsaw_use": {
+		"sounds": ["good-old-times:ic2/chainsaw_use_one", "good-old-times:ic2/chainsaw_use_two"],
+		"subtitle": "subtitles.good-old-times.ic2.chainsaw_use"
+	},
+	"ic2.chainsaw_idle": {
+		"sounds": ["good-old-times:ic2/chainsaw_idle"],
+		"subtitle": "subtitles.good-old-times.ic2.chainsaw_idle"
+	},
+	"ic2.chainsaw_stop": {
+		"sounds": ["good-old-times:ic2/chainsaw_stop"],
+		"subtitle": "subtitles.good-old-times.ic2.chainsaw_stop"
+	},
+	"ic2.jetpack_loop": {
+		"sounds": ["good-old-times:ic2/jetpack_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.jetpack_loop"
+	},
+	"ic2.drill_hard": {
+		"sounds": ["good-old-times:ic2/drill_hard"],
+		"subtitle": "subtitles.good-old-times.ic2.drill_hard"
+	},
+	"ic2.drill_soft": {
+		"sounds": ["good-old-times:ic2/drill_soft"],
+		"subtitle": "subtitles.good-old-times.ic2.drill_soft"
+	},
+	"ic2.drill_use_loop": {
+		"sounds": ["good-old-times:ic2/drill_use_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.drill_use_loop"
+	},
+	"ic2.nanosabre_powerup": {
+		"sounds": ["good-old-times:ic2/nanosabre_powerup"],
+		"subtitle": "subtitles.good-old-times.ic2.nanosabre_powerup"
+	},
+	"ic2.nanosabre_swing": {
+		"sounds": ["good-old-times:ic2/nanosabre_swing1", "good-old-times:ic2/nanosabre_swing2", "good-old-times:ic2/nanosabre_swing3"],
+		"subtitle": "subtitles.good-old-times.ic2.nanosabre_swing"
+	},
+	"ic2.nanosabre_idle": {
+		"sounds": ["good-old-times:ic2/nanosabre_idle"],
+		"subtitle": "subtitles.good-old-times.ic2.nanosabre_idle"
+	},
+	"ic2.battery_use": {
+		"sounds": ["good-old-times:ic2/battery_use"],
+		"subtitle": "subtitles.good-old-times.ic2.battery_use"
+	},
+	"ic2.quantum_boots": {
+		"sounds": ["good-old-times:ic2/quantum_boots"],
+		"subtitle": "subtitles.good-old-times.ic2.quantum_boots"
+	},
+	"ic2.quantum_helmet_loop": {
+		"sounds": ["good-old-times:ic2/quantum_helmet_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.quantum_helmet_loop"
+	}
+}

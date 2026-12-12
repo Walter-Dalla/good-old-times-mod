@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.ic2.item.ElectricSpec;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -94,13 +95,24 @@ public class ElectricToolItem extends Item implements ElectricItem {
 		return mining.harvests(state);
 	}
 
-	/** Any block broken costs one operation, paid when the charge can. */
+	/**
+	 * Any block broken costs one operation, paid when the charge can. A drill that paid plays its
+	 * hard sound on a pickaxe block and its soft sound on any other.
+	 */
 	@Override
 	public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
 		if (!level.isClientSide()) {
-			Ic2Electric.use(stack, operationCost, miner instanceof Player player ? player : null);
+			boolean paid = Ic2Electric.use(stack, operationCost, miner instanceof Player player ? player : null);
+			if (paid && isDrill(stack)) {
+				Ic2Sounds.play(level, pos, state.is(BlockTags.MINEABLE_WITH_PICKAXE) ? Ic2Sounds.DRILL_HARD : Ic2Sounds.DRILL_SOFT);
+			}
 		}
 		return true;
+	}
+
+	/** Whether {@code stack} is one of the two drills. */
+	public static boolean isDrill(ItemStack stack) {
+		return stack.is(Ic2Tools.MINING_DRILL) || stack.is(Ic2Tools.DIAMOND_DRILL);
 	}
 
 	@Override

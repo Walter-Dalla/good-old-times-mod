@@ -11,6 +11,8 @@ Os mods originais são obras de terceiros, a maioria sem licença aberta.
 - Texturas e sons do mod são feitos para este projeto, não copiados.
 - Para o repositório vão só documentos de comportamento escritos por nós (em `docs/`) e o código novo.
 
+Exceção: os arquivos de som dos itens elétricos do IndustrialCraft 2 (pasta `src/main/resources/assets/good-old-times/sounds/ic2/`) são os originais, copiados por decisão do dono do projeto em 2026-12-12. Entram aí também os sons da furadeira, do sabre nano, do traje quântico e da bateria, que o código da 1.95b nunca tocava e que este mod toca por escolha do dono (um desvio conhecido do silêncio do original). O código, as texturas, os arquivos de idioma e todo outro som continuam sob a regra acima.
+
 ## Como gerar o material de estudo
 
 ```bash

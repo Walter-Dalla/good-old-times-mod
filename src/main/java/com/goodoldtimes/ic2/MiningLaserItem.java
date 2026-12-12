@@ -8,6 +8,7 @@ import com.goodoldtimes.ic2.item.LaserRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -66,7 +67,19 @@ public class MiningLaserItem extends Item implements ElectricItem {
 		for (LaserRule.Offset offset : mode.offsets()) {
 			MiningLaserEntity.fire(level, player, mode, start, player.getYRot() + offset.yaw(), player.getXRot() + offset.pitch());
 		}
+		Ic2Sounds.play(level, player, shotSound(mode));
 		return InteractionResult.SUCCESS;
+	}
+
+	/** The sound of one shot of {@code mode}, once for all its beams; the mining sound for the modes with none of their own. */
+	public static SoundEvent shotSound(LaserRule.Mode mode) {
+		return switch (mode) {
+			case LOW_FOCUS -> Ic2Sounds.MINING_LASER_LOW_FOCUS;
+			case LONG_RANGE -> Ic2Sounds.MINING_LASER_LONG_RANGE;
+			case SCATTER -> Ic2Sounds.MINING_LASER_SCATTER;
+			case EXPLOSIVE -> Ic2Sounds.MINING_LASER_EXPLOSIVE;
+			case MINING, HORIZONTAL, SUPER_HEAT -> Ic2Sounds.MINING_LASER;
+		};
 	}
 
 	/**
@@ -96,6 +109,7 @@ public class MiningLaserItem extends Item implements ElectricItem {
 		if (Ic2Electric.use(stack, LaserRule.Mode.HORIZONTAL.cost(), player)) {
 			Vec3 start = new Vec3(player.getX(), pos.getY() + 0.5, player.getZ());
 			MiningLaserEntity.fire(level, player, LaserRule.Mode.HORIZONTAL, start, player.getYRot(), 0.0f);
+			Ic2Sounds.play(level, player, shotSound(LaserRule.Mode.HORIZONTAL));
 		}
 		return InteractionResult.SUCCESS;
 	}

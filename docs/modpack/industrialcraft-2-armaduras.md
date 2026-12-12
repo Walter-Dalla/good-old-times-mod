@@ -126,7 +126,15 @@ A lata vazia (`fuel_can`) empilha até 64 e só serve de recipiente. A lata chei
 
 São armaduras comuns (o passo de armadura do jogo) e armadura de metal. O bronze é, em números, a armadura de ferro.
 
-A 1.2.5 não tinha bigorna; aqui o bronze se conserta com `#c:ingots/bronze` e o colete composto com liga avançada. Nenhuma peça deste documento faz som ao ser vestida (os sons do mod vêm depois). A aparência vestida é um arquivo `assets/good-old-times/equipment/<aparência>.json` escrito pelo datagen (`Ic2ArmorData`), com as camadas em `textures/entity/equipment/humanoid/` e, para quem tem calças, `humanoid_leggings/`.
+A 1.2.5 não tinha bigorna; aqui o bronze se conserta com `#c:ingots/bronze` e o colete composto com liga avançada. Nenhuma peça deste documento faz som ao ser vestida (ver "Sons"). A aparência vestida é um arquivo `assets/good-old-times/equipment/<aparência>.json` escrito pelo datagen (`Ic2ArmorData`), com as camadas em `textures/entity/equipment/humanoid/` e, para quem tem calças, `humanoid_leggings/`.
+
+## Sons
+
+Os arquivos são os do IC2 (exceção registrada em `docs/modpack/README.md`), um evento `good-old-times:ic2.<nome>` cada (`Ic2Sounds`).
+
+- **Jetpacks** (combustível e elétrico): o som de jato em laço enquanto o jetpack dispara, só no cliente de quem o veste, como no 1.95b. O arquivo de disparo avulso que o jar traz não é usado.
+- **Traje quântico**, momentos escolhidos por este projeto (o 1.95b trazia os arquivos mas nenhum código os tocava; o dono quis ouvi-los, e o momento é a leitura do nome do arquivo): as botas tocam o seu som, do servidor, no primeiro tick de um salto reforçado (pulo + Impulso com o salto carregado); o capacete toca o seu em laço, só no cliente, enquanto quem o veste está debaixo d'água e o capacete tem carga.
+- As demais armaduras não fazem som.
 
 ## Receitas
 

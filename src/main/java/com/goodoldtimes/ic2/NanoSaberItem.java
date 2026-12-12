@@ -75,6 +75,7 @@ public class NanoSaberItem extends Item implements ElectricItem {
 			return InteractionResult.PASS;
 		}
 		setActive(stack, true);
+		Ic2Sounds.play(level, player, Ic2Sounds.NANOSABRE_POWERUP);
 		return InteractionResult.SUCCESS;
 	}
 
@@ -111,6 +112,7 @@ public class NanoSaberItem extends Item implements ElectricItem {
 		if (!isActive(stack) || attacker.level().isClientSide()) {
 			return;
 		}
+		Ic2Sounds.play(attacker.level(), attacker, Ic2Sounds.NANOSABRE_SWING);
 		int pieces = target instanceof Player enemy ? hitNanoPieces(enemy) : 0;
 		Player player = attacker instanceof Player holder ? holder : null;
 		for (int cost : SaberRule.hitDrains(pieces)) {
@@ -143,6 +145,7 @@ public class NanoSaberItem extends Item implements ElectricItem {
 	@Override
 	public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
 		if (isActive(stack) && !level.isClientSide()) {
+			Ic2Sounds.play(level, miner, Ic2Sounds.NANOSABRE_SWING);
 			drain(stack, SaberRule.EU_PER_BLOCK, miner instanceof Player player ? player : null);
 		}
 		return true;

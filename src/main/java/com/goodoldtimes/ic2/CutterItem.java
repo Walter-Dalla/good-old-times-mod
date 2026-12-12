@@ -80,6 +80,7 @@ public class CutterItem extends Item {
 		drop.setPickUpDelay(PICK_UP_DELAY);
 		serverLevel.addFreshEntity(drop);
 		cutter.hurtAndBreak(STRIP_COST, player, InteractionHand.MAIN_HAND);
+		Ic2Sounds.play(level, pos, Ic2Sounds.INSULATION_CUTTERS);
 	}
 
 	/** The first slot of the inventory holding rubber; -1 for none. */
