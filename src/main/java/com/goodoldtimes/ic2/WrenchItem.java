@@ -83,6 +83,9 @@ public class WrenchItem extends Item implements Wrenchable.UsedFirst {
 		if (target == null || holdsBack(player)) {
 			return InteractionResult.PASS;
 		}
+		if (level.getBlockEntity(pos) instanceof TerraformerBlockEntity terraformer && !terraformer.blueprint().isEmpty()) {
+			return takeBlueprint(terraformer, stack, level, player, hand);
+		}
 		if (!(level instanceof ServerLevel serverLevel)) {
 			return InteractionResult.SUCCESS;
 		}
@@ -111,6 +114,24 @@ public class WrenchItem extends Item implements Wrenchable.UsedFirst {
 				return InteractionResult.PASS;
 			}
 		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * A terraformer holding a blueprint: the wrench throws the blueprint out instead of acting on
+	 * the block, for one use (the price of a turn); a wrench that cannot pay it does nothing.
+	 */
+	private InteractionResult takeBlueprint(TerraformerBlockEntity terraformer, ItemStack stack, Level level, Player player,
+			InteractionHand hand) {
+		if (!WrenchRule.canPay(kind(), WrenchRule.Act.TURN, charge(stack))) {
+			return InteractionResult.PASS;
+		}
+		if (level.isClientSide()) {
+			return InteractionResult.SUCCESS;
+		}
+		terraformer.ejectBlueprint();
+		pay(stack, WrenchRule.cost(kind(), WrenchRule.Act.TURN), player, hand);
+		Ic2Sounds.play(level, player, Ic2Sounds.WRENCH);
 		return InteractionResult.SUCCESS;
 	}
 
