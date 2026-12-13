@@ -172,6 +172,29 @@ class PathLinksTest {
 	}
 
 	@Test
+	void aMarkFilledDuringItsOwnSearchStillLinksTheOneItFinds() {
+		World world = new World();
+		PathLinks a = world.place(0, 64, 0);
+		PathLinks b = world.place(0, 64, 2);
+		PathLinks c = world.place(0, 64, -2);
+		PathLinks d = world.place(0, 64, 5);
+		assertTrue(a.tryConnection());
+		// before a's search runs, b and c link to a and fill it
+		b.tryConnection();
+		assertEquals(a.self(), searchUntilDone(b, world));
+		c.tryConnection();
+		assertEquals(a.self(), searchUntilDone(c, world));
+		assertTrue(a.isFullyConnected());
+		// a skips b and c (already linked) and finds d: d keeps the link, a has no room for it
+		assertEquals(d.self(), searchUntilDone(a, world));
+		assertEquals(b.self(), a.link(0));
+		assertEquals(c.self(), a.link(1));
+		assertFalse(a.isLinkedTo(d.self()));
+		assertEquals(a.self(), d.link(0));
+		assertNull(d.link(1));
+	}
+
+	@Test
 	void aClickDuringASearchStartsNoOther() {
 		World world = new World();
 		PathLinks a = world.place(0, 64, 0);
