@@ -64,3 +64,30 @@ Na visita de cada lugar, antes da regra do urânio:
   2. Depois, com o casco: metade de (dano do dissipador - calor do casco + 1), arredondada para zero, no máximo 25 para um lado ou para o outro. Positiva, o casco ganha esse calor e o dissipador perde o mesmo dano; negativa ou zero, o casco perde e o dissipador ganha.
 
 **Isótopos esgotados.** Quando uma célula de urânio pulsa, cada vizinho isótopo esgotado (na ordem direita, esquerda, baixo, cima, antes das rodadas de calor) sorteia uma chance de dar um passo: 1 em 8; 1 em 4 com o casco a partir de 3000; 1 em 2 a partir de 6000; sempre a partir de 9000. O passo transforma o isótopo sem dano (0 ou menos) numa célula de urânio reenriquecido nova; com dano, tira 2 do dano (pode ficar abaixo de 0, e então o próximo passo o reenriquece). Com passo ou sem passo, cada vizinho isótopo esgotado acrescenta uma rodada de calor ao pulso. Um isótopo recém-feito (dano 9999, receita do quase esgotado com pó de carvão) precisa, portanto, de 5001 passos (5000 para chegar a -1 e mais um para reenriquecer).
+
+## Calor do casco
+
+**Tique de reator**, a cada 20 tiques do jogo, nesta ordem (`ReactorRule.tick`):
+
+1. Joga para fora o que não cabe (ver "Grade").
+2. Se o casco tem calor, perde o **resfriamento de fora**; não fica abaixo de 0.
+3. Se ainda sobra calor, aplica os **efeitos do calor**; se o reator explode, o tique para aqui.
+4. Zera a saída e visita os lugares (ver "Pulsos e calor" e "Refrigeração e isótopos").
+
+O reator aparece ligado com o casco a partir de 1000 de calor ou com saída acima de 0. A saída máxima que o reator declara à rede é 240 x 10 = 2400 EU por tique. Com a área em volta não carregada, o tique só zera a saída.
+
+**Resfriamento de fora.** Contando os 27 blocos do cubo 3 x 3 x 3 centrado no reator (o próprio reator incluído): 1, mais 2 por câmara de reator, mais 1 por bloco de água, menos 3 por bloco de lava, mais um quarto (arredondado para zero) de (blocos de ar - 2 x blocos de fogo); nunca abaixo de 0.
+
+**Calor máximo.** 10000, mais 1000 por coluna além de 3, mais 100 por placa de reator dentro do tamanho.
+
+**Efeitos do calor**, só com o casco a partir de 4000, pela razão calor / calor máximo:
+
+| Razão | Efeito |
+|---|---|
+| a partir de 1,0 | **explosão**: o reator some e explode com potência 10 + 3 por célula de urânio - 1 por placa (dentro do tamanho), no máximo 45; nenhum outro efeito |
+| a partir de 0,85 | com chance 4 x (razão - 0,7): um bloco sorteado a até 2 blocos vira fogo (se for ar ou um bloco qualquer) ou lava corrente (se for pedra, ferro, lava, terra ou argila; a 1.2.5 punha lava corrente com metadado 15, e o equivalente moderno fica com o bloco do reator); rocha-mãe fica |
+| a partir de 0,7 | todo ser vivo a até 3 blocos sofre 1 de dano de radiação |
+| a partir de 0,5 | um bloco sorteado a até 2 blocos, se for água, some |
+| a partir de 0,4 | com chance 1,5 x (razão - 0,4): um bloco sorteado a até 2 blocos, se for madeira, folhas ou lã, vira fogo |
+
+Cada efeito sorteia o seu próprio bloco, no cubo de raio 2 em volta do reator; o sorteio que cai no próprio reator não faz nada. A chance do fogo é sorteada antes da chance da queima. `ReactorHeat.effects` decide quais efeitos ocorrem; o bloco do reator escolhe os blocos e aplica.

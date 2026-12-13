@@ -44,6 +44,21 @@ final class ReactorFakes {
 		return rule;
 	}
 
+	/** A random source whose float rolls are the given values, in order; it counts them. */
+	static final class Rolls extends Random {
+		private final float[] floats;
+		int used;
+
+		Rolls(float... floats) {
+			this.floats = floats;
+		}
+
+		@Override
+		public float nextFloat() {
+			return floats[used++];
+		}
+	}
+
 	static int damage(ReactorRule rule, int x, int y) {
 		return rule.grid().get(x, y).damage();
 	}

@@ -1,6 +1,10 @@
 package com.goodoldtimes.ic2.reactor;
 
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * The nuclear reactor simulation, with no game class: hull heat, the EU output of the last
@@ -20,6 +24,8 @@ public final class ReactorRule {
 	public static final int MAX_OUTPUT = 240 * PULSE_EU;
 	/** Damage of a uranium cell on its last use: then 1 chance in 3 to turn near-depleted. */
 	private static final int LAST_USE = 9999;
+	/** Hull heat from which the reactor looks active even with no output. */
+	public static final int ACTIVE_HEAT = 1000;
 	/** A damaged plating cools itself by 1 with chance 1 in this. */
 	private static final int PLATING_COOL_CHANCE = 10;
 	/** A water bucket works only above this hull heat. */
@@ -45,10 +51,6 @@ public final class ReactorRule {
 
 	public ReactorGrid grid() {
 		return grid;
-	}
-
-	Random random() {
-		return random;
 	}
 
 	/** Hull heat. */
@@ -79,6 +81,94 @@ public final class ReactorRule {
 			throw new IllegalArgumentException("reactor size " + size);
 		}
 		this.size = size;
+	}
+
+	/**
+	 * What a reactor tick leaves for the world side.
+	 *
+	 * @param thrownOut cells taken out of columns beyond the size, to drop in the world
+	 * @param effects   what the hot hull does around the reactor; with
+	 *                  {@link ReactorHeat.Effect#EXPLODE} the chambers were not processed
+	 */
+	public record Tick(List<ReactorGrid.Cell> thrownOut, Set<ReactorHeat.Effect> effects) {
+	}
+
+	/**
+	 * One reactor tick: throw out what does not fit, cool the hull from outside, apply the heat
+	 * effects while heat remains (stopping at an explosion), then reset the output and process
+	 * the chambers.
+	 *
+	 * @param outsideCooling {@link ReactorHeat#outsideCooling} of the blocks around
+	 * @param producing      false while the reactor gets a redstone signal
+	 */
+	public Tick tick(int outsideCooling, boolean producing) {
+		List<ReactorGrid.Cell> thrownOut = throwOut();
+		Set<ReactorHeat.Effect> effects = EnumSet.noneOf(ReactorHeat.Effect.class);
+		if (heat > 0) {
+			heat -= outsideCooling;
+			if (heat <= 0) {
+				heat = 0;
+			} else {
+				effects = ReactorHeat.effects(heat, maxHeat(), random);
+				if (effects.contains(ReactorHeat.Effect.EXPLODE)) {
+					return new Tick(thrownOut, effects);
+				}
+			}
+		}
+		output = 0;
+		processChambers(producing);
+		return new Tick(thrownOut, effects);
+	}
+
+	/**
+	 * Empties stacks left with no item anywhere in the grid, and takes out every cell in a
+	 * column beyond the size.
+	 */
+	private List<ReactorGrid.Cell> throwOut() {
+		List<ReactorGrid.Cell> out = new ArrayList<>();
+		for (int x = 0; x < ReactorGrid.COLUMNS; x++) {
+			for (int y = 0; y < ReactorGrid.ROWS; y++) {
+				ReactorGrid.Cell cell = grid.get(x, y);
+				if (cell == null) {
+					continue;
+				}
+				if (cell.count() <= 0) {
+					grid.set(x, y, null);
+				} else if (x >= size) {
+					out.add(cell);
+					grid.set(x, y, null);
+				}
+			}
+		}
+		return out;
+	}
+
+	private int countInSize(ReactorPart part) {
+		int n = 0;
+		for (int y = 0; y < ReactorGrid.ROWS; y++) {
+			for (int x = 0; x < size; x++) {
+				if (grid.is(x, y, part)) {
+					n++;
+				}
+			}
+		}
+		return n;
+	}
+
+	/** Hull heat at which this reactor explodes, from its size and platings. */
+	public int maxHeat() {
+		return ReactorHeat.maxHeat(size, countInSize(ReactorPart.REACTOR_PLATING));
+	}
+
+	/** Power of this reactor's explosion, from its uranium cells and platings. */
+	public float explosionPower() {
+		return ReactorHeat.explosionPower(countInSize(ReactorPart.URANIUM_CELL),
+				countInSize(ReactorPart.REACTOR_PLATING), ReactorHeat.EXPLOSION_CAP);
+	}
+
+	/** The reactor looks active with hull heat from {@value #ACTIVE_HEAT} or any output. */
+	public boolean active() {
+		return heat >= ACTIVE_HEAT || output > 0;
 	}
 
 	/**
