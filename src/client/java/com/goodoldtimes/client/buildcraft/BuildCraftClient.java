@@ -2,6 +2,7 @@ package com.goodoldtimes.client.buildcraft;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
+import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.EngineKind;
@@ -22,7 +23,8 @@ import net.minecraft.world.level.material.Fluid;
 
 /**
  * Client registration of BuildCraft: the models of the oil and the fuel, the engines' renderer and
- * screens, the renderers of what travels inside the pipes and the diamond pipe's filter screen.
+ * screens, the renderers of what travels inside the pipes, the diamond pipe's filter screen and the
+ * renderers of the factory machines.
  */
 public final class BuildCraftClient {
 	private BuildCraftClient() {
@@ -41,6 +43,7 @@ public final class BuildCraftClient {
 		BlockEntityRenderers.register(renderers, BuildCraftTransport.ITEM_PIPE, ItemPipeRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftTransport.FLUID_PIPE, FluidPipeRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftTransport.POWER_PIPE, PowerPipeRenderer::new);
+		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.TANK_BLOCK_ENTITY, TankRenderer::new);
 		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens =
 				(WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
 		for (EngineKind kind : EngineKind.values()) {
