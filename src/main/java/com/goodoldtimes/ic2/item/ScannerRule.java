@@ -45,14 +45,24 @@ public final class ScannerRule {
 	public static final int CAPACITY = 10000;
 	public static final int LIMIT = 50;
 
-	/** The ores that count, in the order a block is checked against them. */
+	/**
+	 * The ores that count, in the order a block is checked against them: the six values of the pack
+	 * config, then the ore-dictionary values, the generic ore tag last so a block takes the value of
+	 * the first tag it has.
+	 */
 	public enum Ore {
 		GOLD("ores/gold", 3),
 		IRON("ores/iron", 4),
 		COAL("ores/coal", 1),
 		LAPIS("ores/lapis", 3),
 		DIAMOND("ores/diamond", 5),
-		REDSTONE("ores/redstone", 3);
+		REDSTONE("ores/redstone", 3),
+		COPPER("ores/copper", 2),
+		TIN("ores/tin", 2),
+		URANIUM("ores/uranium", 4),
+		EMERALD("ores/emerald", 4),
+		/** Any other block of the generic ore tag. */
+		OTHER("ores", 1);
 
 		private final String tagPath;
 		private final int value;

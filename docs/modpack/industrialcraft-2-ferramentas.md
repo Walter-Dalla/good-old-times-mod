@@ -204,6 +204,13 @@ Cada clique anda uma coluna. Fibra de vidro, cabo de corrente ultrabaixa, cabo d
 | `c:ores/lapis` | 3 |
 | `c:ores/diamond` | 5 |
 | `c:ores/redstone` | 3 |
+| `c:ores/copper` | 2 |
+| `c:ores/tin` | 2 |
+| `c:ores/uranium` | 4 |
+| `c:ores/emerald` | 4 |
+| `c:ores` (qualquer outro minério) | 1 |
+
+As cinco últimas linhas são a regra do dicionário de minérios da 1.95b: o IC2 dava valor a todo minério registrado no dicionário (cobre e estanho 2, urânio e esmeralda 4, qualquer outro 1), além dos seis valores do `IC2.cfg` (decisão do dono, 2026-12-12). A etiqueta genérica `c:ores` vem por último, então um minério de ferro continua valendo 4.
 
 Um bloco vale o valor da primeira etiqueta que tiver; sem nenhuma, 0. Valioso = valor maior que 0. Exemplo: com o jogador em y = 10, um mundo que desce até 0 e um único minério de ferro na coluna, o scanner de valor varre 11 × 81 = 891 blocos e dá 1000 × 4 ÷ 891 = 4.
 
