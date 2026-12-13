@@ -41,3 +41,18 @@ A interface `ExplosionWorld` dá: resistência do bloco numa posição (negativa
 Exemplo: força 35 a 10 blocos do centro dá fator 2,394 e dano 51. O número de "dano a entidades" que o 1.95b passa à explosão nunca é lido por ela e não existe aqui.
 
 Código: `ExplosionRule.explode(mundo, sorteio, x, y, z, força, candidatos)` devolve `hits()`: um `Hit(índice do candidato, dano, empurrão x, y, z)` por candidato atingido, na ordem dos acertos; a forma sem candidatos não fere ninguém. `ExplosionRule.damage` e `ExplosionRule.knockback` dão os dois números.
+
+## Explosão pontual
+
+Só a dinamite usa esta explosão, sempre com tamanho 1, taxa de queda 1 (todo bloco destruído derruba os seus itens), fator de dano 0,8 e uma caixa de 1 bloco para cada lado. Classe `PointExplosionRule`.
+
+**Centro.** A posição de bloco da dinamite; um x ou z negativo desce mais um (como o original faz ao criar a explosão; compensa o truncamento das coordenadas negativas).
+
+**Blocos.** Cada bloco da caixa de `alcance` blocos para cada lado do centro, cuja resistência a explosões dividida por 10 não passa do tamanho, é destruído e derruba os seus itens com a taxa de queda. O ar também é percorrido, mas não há nada a remover, e posições não carregadas ficam como estão. Código: `PointExplosionRule.destroyed(mundo, x, y, z, tamanho, alcance)` devolve as posições, na ordem x, y, z da caixa.
+
+**Seres vivos.** O raio de dano é o dobro do tamanho (`PointExplosionRule.entityRadius`). Cada ser a até esse raio do centro, com `d = (1 − distância / raio) × exposição` (exposição = fração da explosão que chega até ele, 0..1, dada pela ligação com o mundo):
+
+- dano = parte inteira de `((d² + d) / 2 × 8 × raio + 1) × fator`;
+- empurrão = `d`, na direção do centro até ele.
+
+Com tamanho 1 e fator 0,8: a um quarto do raio, exposto por inteiro, dano 9; na metade do raio com exposição 0,5, dano 2; no centro, 13; na borda, 0. Código: `PointExplosionRule.damage(distância / raio, exposição, tamanho, fator)` (o tamanho é o da explosão, 1; o dobro é aplicado dentro) e `PointExplosionRule.push`.
