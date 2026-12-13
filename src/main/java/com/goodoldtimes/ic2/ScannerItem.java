@@ -72,6 +72,18 @@ public class ScannerItem extends Item implements ElectricItem {
 				(x, y, z) -> oreValue(level.getBlockState(pos.set(x, y, z))));
 	}
 
+	/**
+	 * The miner's layer scan: the scanner pays its {@link ScannerRule.Scanner#cost()} from its charge,
+	 * all or nothing, and the answer is its {@link ScannerRule.Scanner#range()}; 0 when the charge
+	 * cannot pay or the stack is no scanner.
+	 */
+	public static int startLayerScan(ItemStack scanner) {
+		if (!(scanner.getItem() instanceof ScannerItem item)) {
+			return 0;
+		}
+		return Ic2Electric.use(scanner, item.scanner.cost(), null) ? item.scanner.range() : 0;
+	}
+
 	/** The value of the first ore tag the block is in; 0 for none. */
 	public static int oreValue(BlockState state) {
 		ScannerRule.Ore[] ores = ScannerRule.Ore.values();

@@ -280,7 +280,10 @@ public class MinerBlockEntity extends BaseContainerBlockEntity implements EuSink
 
 		@Override
 		public int chargeScanner(int amount, int tier) {
-			return 0;
+			if (amount <= 0) {
+				return 0;
+			}
+			return Ic2Electric.charge(items.get(SCANNER_SLOT), amount, tier, false, false);
 		}
 
 		@Override
@@ -293,7 +296,7 @@ public class MinerBlockEntity extends BaseContainerBlockEntity implements EuSink
 
 		@Override
 		public int startLayerScan() {
-			return 0;
+			return ScannerItem.startLayerScan(items.get(SCANNER_SLOT));
 		}
 
 		@Override

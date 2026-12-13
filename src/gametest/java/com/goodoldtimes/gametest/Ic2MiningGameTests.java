@@ -330,6 +330,71 @@ public class Ic2MiningGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * With the tip one block under it and a charged density scanner, the miner scans the tip's layer
+	 * (range 2) and takes the iron ore east of the shaft instead of the stone under the tip; the ore
+	 * goes out as raw iron and the tip stays where it was.
+	 */
+	@GameTest(maxTicks = MINER_DIG_TICKS + 20)
+	public void minerWithScannerFetchesTheOreBesideTheShaft(GameTestHelper helper) {
+		BlockPos layer = MINER.below();
+		for (int dx = -2; dx <= 2; dx++) {
+			for (int dz = -2; dz <= 2; dz++) {
+				helper.setBlock(layer.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+				helper.setBlock(layer.offset(dx, 0, dz), Blocks.STONE.defaultBlockState());
+			}
+		}
+		helper.setBlock(layer, Ic2Mining.MINING_PIPE_TIP.defaultBlockState());
+		helper.setBlock(layer.east(), Blocks.IRON_ORE.defaultBlockState());
+		MinerBlockEntity miner = miner(helper);
+		miner.setItem(MinerBlockEntity.DRILL_SLOT, Ic2Electric.charged(Ic2Tools.DIAMOND_DRILL));
+		miner.setItem(MinerBlockEntity.SCANNER_SLOT, Ic2Electric.charged(Ic2Tools.OD_SCANNER));
+		miner.setItem(MinerBlockEntity.PIPE_SLOT, new ItemStack(Ic2Mining.MINING_PIPE_ITEM, 4));
+		miner.rule().setEnergy(MinerRule.CAPACITY);
+		helper.runAfterDelay(MINER_DIG_TICKS + 2, () -> {
+			helper.assertBlockPresent(Blocks.AIR, layer.east());
+			helper.assertBlockPresent(Ic2Mining.MINING_PIPE_TIP, layer);
+			helper.assertBlockPresent(Blocks.STONE, layer.below());
+			check(helper, miner.getItem(MinerBlockEntity.PIPE_SLOT).getCount() == 4, "a pipe was used: " + miner.getItem(MinerBlockEntity.PIPE_SLOT));
+			helper.assertItemEntityPresent(Items.RAW_IRON, MINER, DROP_RADIUS + 1.0);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * The lava source under the miner goes to the ready pump on top of it: the pump's bucket comes
+	 * out as a lava bucket, its charge goes back to 0, and a pipe tip takes the source's place.
+	 */
+	@GameTest(maxTicks = MINER_DIG_TICKS + 20)
+	public void minerHandsLavaToThePump(GameTestHelper helper) {
+		BlockPos source = MINER.below();
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				helper.setBlock(source.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+				if (dx != 0 || dz != 0) {
+					helper.setBlock(source.offset(dx, 0, dz), Blocks.STONE.defaultBlockState());
+				}
+			}
+		}
+		helper.setBlock(source, Blocks.LAVA.defaultBlockState());
+		MinerBlockEntity miner = miner(helper);
+		miner.setItem(MinerBlockEntity.DRILL_SLOT, Ic2Electric.charged(Ic2Tools.DIAMOND_DRILL));
+		miner.setItem(MinerBlockEntity.PIPE_SLOT, new ItemStack(Ic2Mining.MINING_PIPE_ITEM, 4));
+		miner.rule().setEnergy(MinerRule.CAPACITY);
+		helper.setBlock(MINER.above(), Ic2Mining.PUMP.defaultBlockState());
+		PumpBlockEntity pump = helper.getBlockEntity(MINER.above(), PumpBlockEntity.class);
+		pump.setItem(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Items.BUCKET));
+		pump.rule().setCharge(PumpRule.READY);
+		helper.runAfterDelay(MINER_DIG_TICKS + 2, () -> {
+			helper.assertBlockPresent(Ic2Mining.MINING_PIPE_TIP, source);
+			check(helper, pump.getItem(PumpBlockEntity.CONTAINER_SLOT).isEmpty(), "the bucket is still in the pump");
+			check(helper, pump.rule().charge() == 0, "pump charge " + pump.rule().charge());
+			check(helper, miner.getItem(MinerBlockEntity.PIPE_SLOT).getCount() == 3, "pipes " + miner.getItem(MinerBlockEntity.PIPE_SLOT));
+			helper.assertItemEntityPresent(Items.LAVA_BUCKET, MINER.above(), DROP_RADIUS);
+			helper.succeed();
+		});
+	}
+
 	/** Places the miner. */
 	private static MinerBlockEntity miner(GameTestHelper helper) {
 		helper.setBlock(MINER, Ic2Mining.MINER.defaultBlockState());

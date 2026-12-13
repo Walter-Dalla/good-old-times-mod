@@ -193,6 +193,7 @@ Cada clique anda uma coluna. Fibra de vidro, cabo de corrente ultrabaixa, cabo d
 | `ov_scanner` | 10000 / 50 / 2 | 250 | 4 (9 × 9) | valor: soma o valor dos blocos |
 
 - Clique direito: sem a carga inteira, nada. Com ela, gasta e varre uma coluna de (2 × raio + 1)² blocos por camada, centrada no bloco do jogador, da camada do jogador até a camada mais baixa do mundo (decisão do dono; o original parava em y = 1).
+- **No minerador**: cada escolha de alvo com cano abaixo dele cobra do scanner do compartimento uma varredura de camada (a mesma carga por varredura da tabela, inteira ou nada) e devolve o raio; sem carga, o raio é 0 e nada é varrido (`ScannerItem.startLayerScan`; a regra está em `industrialcraft-2-mineracao.md` § Com scanner). O minerador trabalhando recarrega o scanner com a própria energia.
 - **Resultado** = 1000 × pontos ÷ blocos varridos, cortado para inteiro. Linhas: "SCAN RESULT: Ore density in this area is <n>" e "SCAN RESULT: Ore value in this area is <n>".
 - **Valores** (configuração do modpack, `IC2.cfg`, decisão do dono), lidos pelas etiquetas, nesta ordem; os minérios de ardósia estão nas mesmas etiquetas:
 
@@ -286,5 +287,4 @@ As formas das receitas que ainda não têm arquivo:
 | Conquistas (creeper morto pela motosserra, dragão morto pelo laser), com as do traje quântico em `industrialcraft-2-armaduras.md` | ic2-devices |
 | Registro no log do servidor de quem tirou um bloco com a chave inglesa | nenhuma |
 | Chave inglesa tirando a planta do terraformador | a execução do terraformador |
-| Varredura por camadas do minerador (usa a carga dos scanners) | a execução do minerador |
 | Pintor, caixa de ferramentas, pulverizador de espuma | ic2-devices |
