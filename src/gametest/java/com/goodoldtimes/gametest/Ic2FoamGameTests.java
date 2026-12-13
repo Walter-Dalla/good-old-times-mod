@@ -11,10 +11,12 @@ import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.FoamWallBlock;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Construction;
+import com.goodoldtimes.ic2.Ic2Devices;
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Foam;
 import com.goodoldtimes.ic2.Ic2Keys;
 import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.LuminatorBlock;
 import com.goodoldtimes.ic2.PainterItem;
 import com.goodoldtimes.ic2.SprayerItem;
 import com.goodoldtimes.ic2.energy.CableType;
@@ -550,6 +552,26 @@ public class Ic2FoamGameTests {
 		}
 		helper.runAfterDelay(2, () -> {
 			check(helper, helper.getBlockState(at).getValue(CableBlock.CONNECTED.get(Direction.EAST)), "no arm to the BatBox's front");
+			helper.succeed();
+		});
+	}
+
+	/** A luminator on a cable: the cable behind it reaches it, a cable beside it draws no arm to it. */
+	@GameTest
+	public void cableArmReachesOnlyTheLuminatorsBack(GameTestHelper helper) {
+		BlockPos behind = new BlockPos(2, 1, 2);
+		BlockPos lamp = behind.above();
+		BlockPos beside = lamp.east();
+		cable(helper, behind);
+		cable(helper, beside);
+		helper.setBlock(lamp, Ic2Devices.LUMINATOR.defaultBlockState().setValue(LuminatorBlock.FACING, Direction.UP)
+				.setValue(LuminatorBlock.FULL_COVER, true));
+		helper.runAfterDelay(2, () -> {
+			helper.assertBlockPresent(Ic2Devices.LUMINATOR, lamp);
+			check(helper, helper.getBlockState(behind).getValue(CableBlock.CONNECTED.get(Direction.UP)),
+					"no arm from the cable behind the lamp");
+			check(helper, !helper.getBlockState(beside).getValue(CableBlock.CONNECTED.get(Direction.WEST)),
+					"an arm from the cable beside the lamp");
 			helper.succeed();
 		});
 	}
