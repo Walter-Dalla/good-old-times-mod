@@ -1,0 +1,5 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft Silicon assembly recipes
+6977d6bd7d792026c44e47d196ae834514cc43de data/good-old-times/recipe/assembly/redstone_chipset.json
+f13ef99bc4e9a8eea41e4ba332c4755f512ec133 data/good-old-times/recipe/assembly/redstone_diamond_chipset.json
+74f46068a2191678a162eebc5889b8588ab9d948 data/good-old-times/recipe/assembly/redstone_golden_chipset.json
+b5ad073407c8777385f960ca8390112168500e14 data/good-old-times/recipe/assembly/redstone_iron_chipset.json

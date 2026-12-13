@@ -1,0 +1,10 @@
+{
+  "type": "good-old-times:assembly",
+  "energy": 10000,
+  "ingredients": [
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "good-old-times:redstone_chipset"
+  }
+}
