@@ -11,10 +11,13 @@ import com.goodoldtimes.ic2.item.LaserRule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -42,6 +45,8 @@ import net.minecraft.world.phys.Vec3;
  * renderer. Not saved with the world.
  */
 public class MiningLaserEntity extends Entity {
+	/** The advancement of the player whose beam kills the ender dragon. */
+	public static final String DRAGON_ADVANCEMENT = "kill_dragon_mining_laser";
 	/**
 	 * Blocks no beam breaks: it ends on them. As in the original, the beam's ray does not see
 	 * fluids, so lava and water are only reached as part of a solid block: the beam crosses lava,
@@ -157,7 +162,11 @@ public class MiningLaserEntity extends Entity {
 		return nearest;
 	}
 
-	/** Damage and seconds of fire of the whole part of the power, when above 0. */
+	/**
+	 * Damage and seconds of fire of the whole part of the power, when above 0. A player's beam
+	 * whose damage lands on the ender dragon, or a part of it, and leaves it dead gives that player
+	 * {@link #DRAGON_ADVANCEMENT}.
+	 */
 	private void hitEntity(ServerLevel level, Entity entity) {
 		int damage = beam.entityDamage();
 		if (damage <= 0) {
@@ -166,7 +175,14 @@ public class MiningLaserEntity extends Entity {
 		DamageSource source = owner instanceof Player player ? level.damageSources().playerAttack(player)
 				: owner != null ? level.damageSources().mobAttack(owner) : level.damageSources().generic();
 		entity.igniteForSeconds(damage);
-		entity.hurtServer(level, source, damage);
+		if (entity.hurtServer(level, source, damage) && owner instanceof ServerPlayer player && killedDragon(entity)) {
+			Ic2Advancements.award(player, DRAGON_ADVANCEMENT);
+		}
+	}
+
+	private static boolean killedDragon(Entity entity) {
+		EnderDragon dragon = entity instanceof EnderDragon whole ? whole : entity instanceof EnderDragonPart part ? part.parentMob : null;
+		return dragon != null && dragon.isDeadOrDying();
 	}
 
 	/**

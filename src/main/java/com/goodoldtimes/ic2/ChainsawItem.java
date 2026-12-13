@@ -8,6 +8,7 @@ import com.goodoldtimes.ic2.item.ElectricSpec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Shearable;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -33,6 +35,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public class ChainsawItem extends ElectricToolItem {
 	/** What a paid hit deals in all, at full attack strength. */
 	public static final float CHARGED_DAMAGE = 10.0F;
+	/** The advancement of the player who kills a creeper with a chainsaw hit. */
+	public static final String CREEPER_ADVANCEMENT = "kill_creeper_chainsaw";
 	/** The blocks that drop themselves when the chainsaw cuts them with two operations paid, besides {@code minecraft:leaves}. */
 	private static final Set<Block> SHEARABLE = Set.of(Blocks.COBWEB, Blocks.VINE, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.DEAD_BUSH);
 	/** Ticks before a player can pick up a sheared block. */
@@ -56,10 +60,16 @@ public class ChainsawItem extends ElectricToolItem {
 		return damage * (CHARGED_DAMAGE - 1.0F);
 	}
 
-	/** Two operations, one after the other: the second is not tried when the first fails. */
+	/**
+	 * Two operations, one after the other: the second is not tried when the first fails. A player
+	 * whose hit, paid or not, leaves a creeper dead gets {@link #CREEPER_ADVANCEMENT}.
+	 */
 	@Override
 	public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
 		payTwice(stack, attacker instanceof Player player ? player : null);
+		if (target instanceof Creeper && target.isDeadOrDying() && attacker instanceof ServerPlayer player) {
+			Ic2Advancements.award(player, CREEPER_ADVANCEMENT);
+		}
 	}
 
 	/**

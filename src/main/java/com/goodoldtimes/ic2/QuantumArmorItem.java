@@ -6,6 +6,7 @@ import com.goodoldtimes.ic2.item.ElectricSpec;
 import com.goodoldtimes.ic2.item.QuantumRule;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -31,6 +32,11 @@ public class QuantumArmorItem extends ElectricArmorItem {
 	public static final int EU_PER_DAMAGE = 30;
 	/** The pack's setting: the leggings push while sprinting, not while Boost is held. */
 	public static final boolean SPEED_ON_SPRINT = true;
+	/**
+	 * The advancement of a player whose worn helmet, after its tick, holds less than the cost of
+	 * feeding while the player's food level is 0.
+	 */
+	public static final String STARVE_ADVANCEMENT = "starve_with_q_helmet";
 
 	private final EquipmentSlot worn;
 
@@ -79,6 +85,10 @@ public class QuantumArmorItem extends ElectricArmorItem {
 				}
 				player.removeEffect(MobEffects.POISON);
 				spend(stack, helmet.spent());
+				if (!Ic2Electric.canUse(stack, QuantumRule.FOOD_COST) && player.getFoodData().getFoodLevel() == 0
+						&& player instanceof ServerPlayer serverPlayer) {
+					Ic2Advancements.award(serverPlayer, STARVE_ADVANCEMENT);
+				}
 			}
 			case CHEST -> {
 				if (QuantumRule.CHESTPLATE_PUTS_OUT_FIRE && player.isOnFire()) {
