@@ -24,3 +24,17 @@ A mesa de montagem não tem reservatório de MJ nem pede energia a canos: só re
 Diferenças do 1.2.5:
 
 - No 1.2.5 as receitas planejadas eram gravadas pelo item do resultado; aqui são gravadas pelo id da receita. Uma receita que deixou de existir (por um pacote de dados) fica no plano, mas nunca pode ser feita.
+
+## O bloco da mesa
+
+Bloco `assembly_table`: de metal, dureza 0,5, uma mesa baixa (9/16 de bloco de altura). Um clique abre a tela; a regra roda só no servidor, com as receitas do tipo `good-old-times:assembly` do servidor.
+
+- **Espaços:** os 12 espaços ficam abertos a canos por todas as faces.
+- **Saídas possíveis na tela:** ordenadas pelo id da receita, para que servidor e tela concordem sobre a posição de cada uma; clicar numa planeja ou cancela (o botão do menu é a posição na lista). O plano, a receita atual e as saídas possíveis chegam ao cliente pela atualização do bloco; o progresso, por um valor do menu de 0 a 1000.
+- **Para onde vai o resultado:** para um inventário vizinho (enchendo vizinhos ao acaso enquanto couber), senão para um cano vizinho que aceite (um ao acaso), senão cai no mundo, no centro da mesa, 0,7 acima da base. É a mesma ordem da saída das máquinas da fábrica (`MachineOutput`), que a mesa usa, trocando só o ponto onde o item cai.
+- **Quebrar a mesa** apaga o que está nos 12 espaços, como no 3.1.5, cuja mesa não tinha nada que devolvesse os itens (escolha do dono, 2026-12-13).
+
+Diferenças do 1.2.5:
+
+- No 1.2.5, quando o inventário vizinho aceitava só parte do resultado e nenhum cano aceitava o resto, o resultado inteiro ainda caía no mundo (duplicando a parte guardada); aqui cai só o que sobrou.
+- A ordem das saídas possíveis no 1.2.5 era a do registro das receitas no código; aqui é a do id da receita.
