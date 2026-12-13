@@ -132,4 +132,52 @@ class Ic2PersonalDataTest {
 		assertEquals("Este cofre pertence a %s", text(MESSAGE + "owned", "pt_br"));
 		assertEquals("Não dá para retirar com a chave um cofre que não está vazio", text(MESSAGE + "not_empty", "pt_br"));
 	}
+
+	/**
+	 * The trade-o-mat: three redstone over chest, casing and chest; it drops itself; an orientable
+	 * cube turned to the four facings, its item the block model; its name and the texts of its two
+	 * screens in both languages.
+	 */
+	@Test
+	void tradeOMatRecipeLootAndModelsAreWritten() throws IOException {
+		String machine = "trade_o_mat";
+		JsonObject recipe = read(DATA.resolve("recipe/" + machine + ".json"));
+		assertEquals(List.of("RRR", "CMC"), pattern(recipe));
+		assertEquals(Map.of(
+				"R", "minecraft:redstone",
+				"C", "minecraft:chest",
+				"M", NS + "machine_block"), keys(recipe));
+		assertEquals(NS + machine, recipe.getAsJsonObject("result").get("id").getAsString());
+		assertEquals(1, count(recipe));
+
+		JsonArray pools = read(DATA.resolve("loot_table/blocks/" + machine + ".json")).getAsJsonArray("pools");
+		assertEquals(1, pools.size());
+		JsonArray entries = pools.get(0).getAsJsonObject().getAsJsonArray("entries");
+		assertEquals(1, entries.size());
+		assertEquals(NS + machine, entries.get(0).getAsJsonObject().get("name").getAsString());
+
+		JsonObject variants = read(ASSETS.resolve("blockstates/" + machine + ".json")).getAsJsonObject("variants");
+		assertEquals(4, variants.size(), "variants " + variants.keySet());
+		for (String facing : List.of("north", "east", "south", "west")) {
+			assertEquals(NS + "block/" + machine, variants.getAsJsonObject("facing=" + facing).get("model").getAsString(), facing);
+		}
+		JsonObject model = read(ASSETS.resolve("models/block/" + machine + ".json"));
+		assertEquals("minecraft:block/orientable", model.get("parent").getAsString());
+		JsonObject textures = model.getAsJsonObject("textures");
+		for (String face : List.of("front", "side", "top")) {
+			assertEquals(NS + "block/" + machine + "_" + face, textures.get(face).getAsString(), face);
+		}
+		assertEquals(NS + "block/" + machine,
+				read(ASSETS.resolve("items/" + machine + ".json")).getAsJsonObject("model").get("model").getAsString());
+
+		assertEquals("Trade-O-Mat", text("block.good-old-times." + machine, "en_us"));
+		assertEquals("Máquina de troca", text("block.good-old-times." + machine, "pt_br"));
+		String screen = "container.good-old-times." + machine + ".";
+		assertEquals(List.of("Performed", "Trades:", "Want:", "Offer:", "Stock:"),
+				List.of(text(screen + "performed", "en_us"), text(screen + "trades", "en_us"), text(screen + "want", "en_us"),
+						text(screen + "offer", "en_us"), text(screen + "stock", "en_us")));
+		assertEquals(List.of("Trocas", "feitas:", "Quero:", "Dou:", "Estoque:"),
+				List.of(text(screen + "performed", "pt_br"), text(screen + "trades", "pt_br"), text(screen + "want", "pt_br"),
+						text(screen + "offer", "pt_br"), text(screen + "stock", "pt_br")));
+	}
 }

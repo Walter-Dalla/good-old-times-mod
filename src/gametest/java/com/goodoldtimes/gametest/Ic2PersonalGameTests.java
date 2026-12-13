@@ -9,6 +9,9 @@ import com.goodoldtimes.ic2.Ic2Personal;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.PersonalBlock;
 import com.goodoldtimes.ic2.PersonalSafeBlockEntity;
+import com.goodoldtimes.ic2.TradeOMatBlockEntity;
+import com.goodoldtimes.ic2.TradeOMatMenu;
+import com.goodoldtimes.ic2.device.TradeRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -16,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.players.PlayerList;
@@ -23,10 +27,13 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 
@@ -41,6 +48,8 @@ public class Ic2PersonalGameTests {
 	private static final BlockPos BLAST = new BlockPos(3, 4, 3);
 	/** Ticks given to the hoppers: two of their 8-tick cooldowns. */
 	private static final int HOPPER_WAIT = 16;
+	/** Ticks given to a trade-o-mat to trade: it tries every tick. */
+	private static final int TRADE_WAIT = 2;
 
 	/**
 	 * The first player to open a new safe becomes its owner and sees the large chest screen;
@@ -218,6 +227,196 @@ public class Ic2PersonalGameTests {
 		check(helper, safe.getItem(0).is(Items.DIAMOND), "the safe holds " + safe.getItem(0));
 		helper.assertItemEntityNotPresent(Ic2Personal.PERSONAL_SAFE_ITEM, beside, 5.0);
 		helper.succeed();
+	}
+
+	/**
+	 * Two coins buy one diamond, ten coins are paid, and the chest beside the machine holds three
+	 * diamonds: three trades in one tick, limited by the stock. Four coins stay in the payment slot,
+	 * three diamonds come out, six coins go into the chest, the counter reads three and the stock
+	 * none; the counter is saved.
+	 */
+	@GameTest
+	public void tradeOMatSwapsPaymentForGoodsFromTheChestBesideIt(GameTestHelper helper) {
+		helper.setBlock(SAFE, Ic2Personal.TRADE_O_MAT);
+		helper.setBlock(SAFE.east(), Blocks.CHEST);
+		TradeOMatBlockEntity machine = helper.getBlockEntity(SAFE, TradeOMatBlockEntity.class);
+		ChestBlockEntity chest = helper.getBlockEntity(SAFE.east(), ChestBlockEntity.class);
+		chest.setItem(4, new ItemStack(Items.DIAMOND, 3));
+		machine.setItem(TradeRule.DEMAND, new ItemStack(Ic2Personal.COIN, 2));
+		machine.setItem(TradeRule.OFFER, new ItemStack(Items.DIAMOND));
+		machine.setItem(TradeRule.PAYMENT, new ItemStack(Ic2Personal.COIN, 10));
+		helper.runAfterDelay(TRADE_WAIT, () -> {
+			check(helper, machine.getItem(TradeRule.PAYMENT).is(Ic2Personal.COIN) && machine.getItem(TradeRule.PAYMENT).getCount() == 4,
+					"payment left " + machine.getItem(TradeRule.PAYMENT));
+			check(helper, machine.getItem(TradeRule.GOODS).is(Items.DIAMOND) && machine.getItem(TradeRule.GOODS).getCount() == 3,
+					"goods " + machine.getItem(TradeRule.GOODS));
+			check(helper, machine.getItem(TradeRule.DEMAND).getCount() == 2 && machine.getItem(TradeRule.OFFER).getCount() == 1,
+					"the samples changed");
+			check(helper, chest.countItem(Items.DIAMOND) == 0, "the chest kept " + chest.countItem(Items.DIAMOND) + " diamonds");
+			check(helper, chest.countItem(Ic2Personal.COIN) == 6, "the chest got " + chest.countItem(Ic2Personal.COIN) + " coins");
+			check(helper, machine.totalTrades() == 3, "trades " + machine.totalTrades());
+			check(helper, machine.stock() == 0, "stock " + machine.stock());
+			CompoundTag tag = machine.saveWithoutMetadata(helper.getLevel().registryAccess());
+			TradeOMatBlockEntity loaded = new TradeOMatBlockEntity(helper.absolutePos(SAFE), helper.getBlockState(SAFE));
+			loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+			check(helper, loaded.totalTrades() == 3, "trades read back " + loaded.totalTrades());
+			check(helper, loaded.getItem(TradeRule.GOODS).getCount() == 3, "goods read back " + loaded.getItem(TradeRule.GOODS));
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A safe of another owner beside the machine is no stock: nothing is traded from it. A safe of
+	 * the machine's own owner on the other side is, and the trade comes from that one.
+	 */
+	@GameTest
+	public void tradeOMatIgnoresASafeOfAnotherOwner(GameTestHelper helper) {
+		helper.setBlock(SAFE, Ic2Personal.TRADE_O_MAT);
+		helper.setBlock(SAFE.west(), Ic2Personal.PERSONAL_SAFE);
+		TradeOMatBlockEntity machine = helper.getBlockEntity(SAFE, TradeOMatBlockEntity.class);
+		PersonalSafeBlockEntity foreign = helper.getBlockEntity(SAFE.west(), PersonalSafeBlockEntity.class);
+		ServerPlayer owner = player(helper);
+		ServerPlayer other = player(helper);
+		check(helper, machine.canAccess(owner), "the first user is not the owner");
+		check(helper, foreign.canAccess(other), "the other player did not claim the safe");
+		foreign.setItem(0, new ItemStack(Items.DIAMOND, 5));
+		machine.setItem(TradeRule.DEMAND, new ItemStack(Ic2Personal.COIN, 1));
+		machine.setItem(TradeRule.OFFER, new ItemStack(Items.DIAMOND));
+		machine.setItem(TradeRule.PAYMENT, new ItemStack(Ic2Personal.COIN, 2));
+		helper.runAfterDelay(TRADE_WAIT, () -> {
+			check(helper, machine.getItem(TradeRule.PAYMENT).getCount() == 2, "paid from a foreign safe: " + machine.getItem(TradeRule.PAYMENT));
+			check(helper, machine.getItem(TradeRule.GOODS).isEmpty(), "goods from a foreign safe: " + machine.getItem(TradeRule.GOODS));
+			check(helper, foreign.getItem(0).getCount() == 5, "the foreign safe lost diamonds: " + foreign.getItem(0));
+			helper.setBlock(SAFE.east(), Ic2Personal.PERSONAL_SAFE);
+			PersonalSafeBlockEntity own = helper.getBlockEntity(SAFE.east(), PersonalSafeBlockEntity.class);
+			check(helper, own.canAccess(owner), "the owner did not claim the second safe");
+			own.setItem(0, new ItemStack(Items.DIAMOND, 5));
+			helper.runAfterDelay(TRADE_WAIT, () -> {
+				check(helper, machine.getItem(TradeRule.GOODS).getCount() == 2, "goods from the owner's safe: " + machine.getItem(TradeRule.GOODS));
+				check(helper, own.getItem(0).getCount() == 3, "the owner's safe holds " + own.getItem(0));
+				check(helper, foreign.getItem(0).getCount() == 5, "the foreign safe holds " + foreign.getItem(0));
+				remove(helper, owner, other);
+				helper.succeed();
+			});
+		});
+	}
+
+	/** Only the owner's wrench takes the machine out; a customer's wrench leaves it, at no cost. */
+	@GameTest
+	public void tradeOMatLeavesOnlyForItsOwnersWrench(GameTestHelper helper) {
+		helper.setBlock(SAFE, Ic2Personal.TRADE_O_MAT);
+		TradeOMatBlockEntity machine = helper.getBlockEntity(SAFE, TradeOMatBlockEntity.class);
+		ServerPlayer owner = player(helper);
+		ServerPlayer other = player(helper);
+		check(helper, machine.canAccess(owner), "the first user is not the owner");
+		ItemStack otherWrench = new ItemStack(Ic2Tools.WRENCH);
+		other.setItemInHand(InteractionHand.MAIN_HAND, otherWrench);
+		InteractionResult stranger = wrench(helper, otherWrench, other);
+		check(helper, stranger == InteractionResult.PASS, "a customer's wrench: " + stranger);
+		helper.assertBlockPresent(Ic2Personal.TRADE_O_MAT, SAFE);
+		check(helper, otherWrench.getDamageValue() == 0, "a customer's wrench paid " + otherWrench.getDamageValue());
+		ItemStack wrench = new ItemStack(Ic2Tools.WRENCH);
+		owner.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+		InteractionResult removed = wrench(helper, wrench, owner);
+		check(helper, removed == InteractionResult.SUCCESS, "the owner's wrench: " + removed);
+		helper.assertBlockPresent(Blocks.AIR, SAFE);
+		helper.assertItemEntityPresent(Ic2Personal.TRADE_O_MAT_ITEM, SAFE, 2.0);
+		remove(helper, owner, other);
+		helper.succeed();
+	}
+
+	/**
+	 * The owner opens the owner's screen and a customer the customer's, which counts the stock
+	 * beside the machine. No click of the customer takes, throws, swaps or replaces a sample; the
+	 * owner picks a sample up.
+	 */
+	@GameTest
+	public void customerCannotTakeTheDisplaySamples(GameTestHelper helper) {
+		helper.setBlock(SAFE, Ic2Personal.TRADE_O_MAT);
+		helper.setBlock(SAFE.east(), Blocks.CHEST);
+		TradeOMatBlockEntity machine = helper.getBlockEntity(SAFE, TradeOMatBlockEntity.class);
+		helper.getBlockEntity(SAFE.east(), ChestBlockEntity.class).setItem(0, new ItemStack(Items.DIAMOND, 7));
+		machine.setItem(TradeRule.DEMAND, new ItemStack(Ic2Personal.COIN, 2));
+		machine.setItem(TradeRule.OFFER, new ItemStack(Items.DIAMOND));
+		ServerPlayer owner = player(helper);
+		ServerPlayer customer = player(helper);
+
+		helper.useBlock(SAFE, owner);
+		check(helper, owner.containerMenu instanceof TradeOMatMenu menu && menu.owner(), "the owner's screen " + owner.containerMenu);
+		owner.closeContainer();
+
+		customer.getInventory().setItem(0, new ItemStack(Items.DIRT));
+		helper.useBlock(SAFE, customer);
+		if (!(customer.containerMenu instanceof TradeOMatMenu menu) || menu.owner()) {
+			throw helper.assertionException(Component.literal("the customer's screen " + customer.containerMenu));
+		}
+		check(helper, menu.stock() == 7, "stock shown " + menu.stock());
+		for (int slot : new int[] {TradeRule.DEMAND, TradeRule.OFFER}) {
+			for (ContainerInput input : new ContainerInput[] {ContainerInput.PICKUP, ContainerInput.QUICK_MOVE, ContainerInput.THROW,
+					ContainerInput.SWAP, ContainerInput.PICKUP_ALL}) {
+				menu.clicked(slot, 0, input, customer);
+				check(helper, menu.getCarried().isEmpty(), input + " on sample " + slot + " carried " + menu.getCarried());
+			}
+			menu.setCarried(new ItemStack(Items.COBBLESTONE));
+			menu.clicked(slot, 0, ContainerInput.PICKUP, customer);
+			check(helper, menu.getCarried().is(Items.COBBLESTONE), "the cobblestone went into sample " + slot);
+			menu.setCarried(ItemStack.EMPTY);
+		}
+		check(helper, machine.getItem(TradeRule.DEMAND).is(Ic2Personal.COIN) && machine.getItem(TradeRule.DEMAND).getCount() == 2,
+				"demand sample " + machine.getItem(TradeRule.DEMAND));
+		check(helper, machine.getItem(TradeRule.OFFER).is(Items.DIAMOND) && machine.getItem(TradeRule.OFFER).getCount() == 1,
+				"offer sample " + machine.getItem(TradeRule.OFFER));
+		check(helper, customer.getInventory().countItem(Ic2Personal.COIN) == 0 && customer.getInventory().countItem(Items.DIAMOND) == 0,
+				"the customer got a sample");
+		check(helper, customer.getInventory().getItem(0).is(Items.DIRT), "the hotbar's dirt was swapped");
+		helper.assertItemEntityNotPresent(Ic2Personal.COIN, SAFE, 3.0);
+		helper.assertItemEntityNotPresent(Items.DIAMOND, SAFE, 3.0);
+		customer.closeContainer();
+
+		helper.useBlock(SAFE, owner);
+		if (!(owner.containerMenu instanceof TradeOMatMenu ownerMenu)) {
+			throw helper.assertionException(Component.literal("the owner's second screen " + owner.containerMenu));
+		}
+		ownerMenu.clicked(TradeRule.DEMAND, 0, ContainerInput.PICKUP, owner);
+		check(helper, ownerMenu.getCarried().is(Ic2Personal.COIN) && machine.getItem(TradeRule.DEMAND).isEmpty(),
+				"the owner could not pick the demand sample up: carried " + ownerMenu.getCarried());
+		owner.closeContainer();
+		remove(helper, owner, customer);
+		helper.succeed();
+	}
+
+	/**
+	 * Hoppers on the trade-o-mat: the one above and the one beside it pointing in put their
+	 * cobblestone into the payment slot only; the one below takes the goods and nothing else. The
+	 * samples are reached by none. No stock is beside it (a hopper is too small), so nothing trades.
+	 */
+	@GameTest
+	public void tradeOMatHopperFacesReachOnlyPaymentAndGoods(GameTestHelper helper) {
+		helper.setBlock(SAFE, Ic2Personal.TRADE_O_MAT);
+		TradeOMatBlockEntity machine = helper.getBlockEntity(SAFE, TradeOMatBlockEntity.class);
+		machine.setItem(TradeRule.DEMAND, new ItemStack(Items.DIRT));
+		machine.setItem(TradeRule.OFFER, new ItemStack(Items.DIAMOND));
+		machine.setItem(TradeRule.GOODS, new ItemStack(Items.EMERALD, 2));
+		helper.setBlock(SAFE.above(), Blocks.HOPPER);
+		helper.setBlock(SAFE.west(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.EAST));
+		helper.setBlock(SAFE.below(), Blocks.HOPPER);
+		HopperBlockEntity above = helper.getBlockEntity(SAFE.above(), HopperBlockEntity.class);
+		HopperBlockEntity beside = helper.getBlockEntity(SAFE.west(), HopperBlockEntity.class);
+		HopperBlockEntity below = helper.getBlockEntity(SAFE.below(), HopperBlockEntity.class);
+		above.setItem(0, new ItemStack(Items.COBBLESTONE));
+		beside.setItem(0, new ItemStack(Items.COBBLESTONE));
+		helper.runAfterDelay(HOPPER_WAIT, () -> {
+			check(helper, above.isEmpty() && beside.isEmpty(), "a hopper kept its cobblestone: above " + above.getItem(0) + ", beside " + beside.getItem(0));
+			ItemStack payment = machine.getItem(TradeRule.PAYMENT);
+			check(helper, payment.is(Items.COBBLESTONE) && payment.getCount() == 2, "payment slot " + payment);
+			check(helper, machine.getItem(TradeRule.GOODS).isEmpty(), "goods left " + machine.getItem(TradeRule.GOODS));
+			check(helper, below.countItem(Items.EMERALD) == 2, "the hopper below took " + below.countItem(Items.EMERALD) + " emeralds");
+			check(helper, below.countItem(Items.COBBLESTONE) == 0 && below.countItem(Items.DIRT) == 0 && below.countItem(Items.DIAMOND) == 0,
+					"the hopper below took something besides the goods");
+			check(helper, machine.getItem(TradeRule.DEMAND).is(Items.DIRT) && machine.getItem(TradeRule.OFFER).is(Items.DIAMOND),
+					"a sample moved: " + machine.getItem(TradeRule.DEMAND) + ", " + machine.getItem(TradeRule.OFFER));
+			helper.succeed();
+		});
 	}
 
 	/**

@@ -472,5 +472,11 @@
 	"advancements.good-old-times.ic2.build_terraformer.title": "World Shaper",
 	"advancements.good-old-times.ic2.build_terraformer.description": "Craft a terraformer",
 	"advancements.good-old-times.ic2.terraform_end_cultivation.title": "Garden at the End",
-	"advancements.good-old-times.ic2.terraform_end_cultivation.description": "Put a cultivation blueprint into a terraformer in the End"
+	"advancements.good-old-times.ic2.terraform_end_cultivation.description": "Put a cultivation blueprint into a terraformer in the End",
+	"container.good-old-times.trade_o_mat.performed": "Performed",
+	"container.good-old-times.trade_o_mat.trades": "Trades:",
+	"container.good-old-times.trade_o_mat.want": "Want:",
+	"container.good-old-times.trade_o_mat.offer": "Offer:",
+	"container.good-old-times.trade_o_mat.stock": "Stock:",
+	"block.good-old-times.trade_o_mat": "Trade-O-Mat"
 }

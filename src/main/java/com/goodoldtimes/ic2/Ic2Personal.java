@@ -6,10 +6,12 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.item.WrenchRule;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -43,11 +45,30 @@ public final class Ic2Personal {
 	/** The coin, "Industrial Credit": made of refined iron and back into it, the currency of the trade-o-mat. */
 	public static final Item COIN = CoreItems.register("coin", Item::new, new Item.Properties());
 
+	/** The trade-o-mat: a shop without a shopkeeper, as hard to break as the safe; only the owner's wrench takes it out. */
+	public static final PersonalBlock TRADE_O_MAT = CoreBlocks.register("trade_o_mat",
+			properties -> new PersonalBlock(TradeOMatBlockEntity::new, WrenchRule.Target.TRADE_O_MAT, properties),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.METAL)
+					.strength(-1.0F, BLAST_RESISTANCE)
+					.sound(BlockSoundSets.METAL),
+			CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	public static final BlockItem TRADE_O_MAT_ITEM = CoreItems.register("trade_o_mat",
+			properties -> new BlockItem(TRADE_O_MAT, properties), new Item.Properties().useBlockDescriptionPrefix());
+	/** The trade-o-mat's block entity type, id {@code good-old-times:trade_o_mat}. */
+	public static final BlockEntityType<TradeOMatBlockEntity> TRADE_O_MAT_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("trade_o_mat"),
+			FabricBlockEntityTypeBuilder.create(TradeOMatBlockEntity::new, TRADE_O_MAT).build());
+	/** The trade-o-mat's screen, id {@code good-old-times:trade_o_mat}; the opening data says whether it is the owner's shape. */
+	public static final ExtendedMenuType<TradeOMatMenu, Boolean> TRADE_O_MAT_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("trade_o_mat"), new ExtendedMenuType<>(TradeOMatMenu::client, ByteBufCodecs.BOOL));
+
 	private Ic2Personal() {
 	}
 
 	static void register() {
 		CoreCreativeTab.add(PERSONAL_SAFE_ITEM);
+		CoreCreativeTab.add(TRADE_O_MAT_ITEM);
 		CoreCreativeTab.add(COIN);
 	}
 }

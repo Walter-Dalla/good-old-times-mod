@@ -1,6 +1,9 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 personal models
 0d44ae7f26a776049ec7a9e73f1ac8ce03a5d4d9 assets/good-old-times/blockstates/personal_safe.json
+ba8049b870889720132a93fdc1551496199d93b1 assets/good-old-times/blockstates/trade_o_mat.json
 95cc02fe8dcba862b7e730b144e162a64a1f939c assets/good-old-times/items/coin.json
 7c43549eb165acad18c4e326fe2cae139c03fe5a assets/good-old-times/items/personal_safe.json
+d253be6c8a057354101d3c819db6a83e4e75169b assets/good-old-times/items/trade_o_mat.json
 602e3feae309a7375805a49837af5790918772f1 assets/good-old-times/models/block/personal_safe.json
+2c02c91697c10e1fdea3fd8bec34ca835c81b802 assets/good-old-times/models/block/trade_o_mat.json
 8a9e7d2532e39bd2d11dbbd56e738af3075d2e80 assets/good-old-times/models/item/coin.json

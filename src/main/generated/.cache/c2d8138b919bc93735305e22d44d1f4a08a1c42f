@@ -1,2 +1,3 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 personal loot
 24fa80036108c6a3b4d80e1fa723385709a1f44f data/good-old-times/loot_table/blocks/personal_safe.json
+4a77a27c48e699f7af44f3cf1b78cb9f9ded2733 data/good-old-times/loot_table/blocks/trade_o_mat.json

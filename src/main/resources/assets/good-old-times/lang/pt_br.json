@@ -472,5 +472,11 @@
 	"advancements.good-old-times.ic2.build_terraformer.title": "Moldador de mundos",
 	"advancements.good-old-times.ic2.build_terraformer.description": "Fabrique um terraformador",
 	"advancements.good-old-times.ic2.terraform_end_cultivation.title": "Jardim no Fim",
-	"advancements.good-old-times.ic2.terraform_end_cultivation.description": "Ponha uma planta de cultivo num terraformador no Fim"
+	"advancements.good-old-times.ic2.terraform_end_cultivation.description": "Ponha uma planta de cultivo num terraformador no Fim",
+	"container.good-old-times.trade_o_mat.performed": "Trocas",
+	"container.good-old-times.trade_o_mat.trades": "feitas:",
+	"container.good-old-times.trade_o_mat.want": "Quero:",
+	"container.good-old-times.trade_o_mat.offer": "Dou:",
+	"container.good-old-times.trade_o_mat.stock": "Estoque:",
+	"block.good-old-times.trade_o_mat": "Máquina de troca"
 }
