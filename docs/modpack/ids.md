@@ -422,6 +422,19 @@ Entidade da área: `good-old-times:primed_explosive` (um explosivo do IC2 aceso,
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:crop` | bloco | `ic2` | ic2-rest |
+| `good-old-times:crop` | item | `ic2` | ic2-rest |
+| `good-old-times:crop` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:crop_seed` | item | `ic2` | ic2-rest |
+| `good-old-times:fertilizer` | item | `ic2` | ic2-rest |
+| `good-old-times:hydration_cell` | item | `ic2` | ic2-rest |
+| `good-old-times:weed_ex` | item | `ic2` | ic2-rest |
+| `good-old-times:grin_powder` | item | `ic2` | ic2-rest |
+| `good-old-times:terra_wart` | item | `ic2` | ic2-rest |
+| `good-old-times:coffee_beans` | item | `ic2` | ic2-rest |
+| `good-old-times:hops` | item | `ic2` | ic2-rest |
+
+O saco de sementes guarda a planta no componente de item `good-old-times:crop_seed` (espécie, crescimento, ganho, resistência e nível de análise; salvo com a pilha e enviado ao cliente).
 
 ### IC2: bebidas
 

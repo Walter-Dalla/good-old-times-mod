@@ -201,3 +201,58 @@ No lugar sorteado:
 - **Uma estaca de plantação** é tomada quando está vazia, ou quando tem uma planta que não é erva daninha, um sorteio de 0 a 31 sai maior ou igual à resistência dela e ela não tem herbicida guardado (se tiver, gasta 5 e escapa). A estaca é esvaziada e recebe uma erva daninha de tamanho 1 com o maior dos dois crescimentos, +1 em metade das vezes enquanto estiver abaixo de 31.
 - **Um bloco de ar** sobre terra, grama ou terra arada: o bloco de baixo vira grama e nasce grama alta em cima.
 - Qualquer outra coisa: nada.
+
+## O bloco
+
+A **estaca de plantação** (`good-old-times:crop`, bloco e item, "Crop") é o bloco onde tudo acima acontece; a planta e as reservas ficam na entidade de bloco `good-old-times:crop`.
+
+- Só fica em pé sobre terra arada. Se o bloco de baixo deixa de ser terra arada (pisoteio, enxada, qualquer troca), a estaca quebra e solta uma estaca.
+- Nada colide com ela: quem anda passa por dentro. Dureza 0,8, resistência a explosão 0,12, som de grama, sem ferramenta; um pistão a quebra.
+- Quebrada, solta uma estaca, seja simples ou dupla e com o que tiver plantado (como no 1.2.5, a segunda estaca da dupla e a planta se perdem).
+- O que o jogador vê está no estado do bloco: a espécie (0 = sem planta, senão o id + 1), o tamanho (1 até o maior de todas as espécies; um tamanho acima do maior da espécie mostra o maior dela) e se a estaca vazia é dupla. Cada espécie tem uma imagem por tamanho; a estaca simples e a dupla têm a sua. O desenho é o do 1.2.5: quatro planos em forma de cerquilha, um pouco afundados.
+- A luz e o sinal de redstone vêm da espécie e do tamanho mostrados: o trigo vermelho maduro dá luz 7 e sinal 15 para todos os lados.
+- A entidade de bloco guarda todos os campos da estaca (espécie, tamanho, os três atributos, nível de análise, pontos de crescimento, as três reservas, estaca dupla, os 16 números livres). As três leituras do ambiente não são guardadas: são refeitas depois de carregar.
+
+### Mexer na estaca
+
+- **Tique:** cada estaca conta os tiques de jogo a partir de um ponto sorteado (0 a 255) e roda um tique de plantação em cada múltiplo de 256.
+- **Clique direito com uma estaca** numa estaca simples vazia: ela vira dupla e gasta a estaca da mão.
+- **Clique direito com uma semente de base** (§ Sementes de base) numa estaca simples vazia: planta a espécie com o tamanho e os atributos da tabela e nível de análise 1, gastando os itens da tabela, só se a mão tiver todos e se a espécie puder crescer ali agora. A erva daninha nunca se planta.
+- **Clique direito numa planta** (com a mão vazia ou um item que a estaca não usa): o que a espécie faz com o clique; como regra, colhe (§ Colher). Os itens caem na estaca.
+- **Clique esquerdo** (o começo da quebra): numa planta, o que a espécie faz (como regra, arrancar, § Arrancar); numa estaca dupla vazia, ela volta a ser simples e solta a segunda estaca. Segurar o botão continua a quebrar a estaca, que tem dureza 0,8.
+- **Passar por dentro:** cada tique em que um ser vivo está dentro da estaca conta como passar pela planta (§ Pisoteio); "caindo" é ter velocidade vertical para baixo, o que vale também para quem só está de pé, como no original. Pisoteada, a planta some e a terra arada vira terra, o que quebra a estaca.
+- Gastar itens respeita o modo criativo (nada é gasto), como no jogo atual; o 1.95b só poupava a estaca no criativo.
+
+### O saco de sementes
+
+`good-old-times:crop_seed`, pilha de 1, fora da aba criativa (como no original). Guarda a planta no componente `good-old-times:crop_seed`: espécie, crescimento, ganho, resistência e nível de análise.
+
+- **Nome:** com nível de análise 0, "Unknown Seeds"; de 1 em diante, o nome da espécie seguido de "Seeds" ("Wheat Seeds").
+- **Dica:** com nível de análise 4 ou mais, três linhas: crescimento (Gr, verde-escuro), ganho (Ga, dourado) e resistência (Re, azul-petróleo), cada uma com o valor em cinza.
+- **Uso:** numa estaca simples vazia, planta a espécie no tamanho 1 com os atributos e o nível de análise do saco, se a espécie puder crescer ali; o saco é gasto. Numa estaca com planta, o clique vai primeiro para a planta (colhe, se madura), como no original.
+- Arrancar uma planta dá sacos com os atributos dela (§ Arrancar); trigo, abóbora e melancia de atributos de base dão a semente do jogo.
+
+O cruzamento e as ervas daninhas rodam dentro do tique de plantação: a estaca dá à regra os quatro vizinhos (as estacas de plantação ao lado, na mesma altura). Uma estaca vizinha tomada pela erva ou um cruzamento mudam a planta guardada; cada estaca atualiza o próprio estado do bloco no tique seguinte. Grama alta brota sobre grama nova onde a erva cai num bloco de ar.
+
+### Itens de cuidado
+
+Clique direito na estaca, com ou sem planta, nesta ordem (depois da estaca dupla e das sementes de base numa estaca vazia):
+
+- **Balde de água ou célula de água** (`good-old-times:water_cell`): a água guardada sobe para 10, se estava abaixo. Nem o balde nem a célula são gastos. Com a estaca já molhada, o balde ainda conta como clique feito; a célula deixa o clique seguir.
+- **Sementes de trigo** numa estaca onde não plantaram (estaca com planta, ou vazia em que o trigo não pode crescer): +25 nutrientes com 50 ou menos guardados, gastando uma semente; senão nada.
+- **Farinha de osso ou fertilizante** (`good-old-times:fertilizer`): +100 nutrientes com menos de 100 guardados, gastando um; senão nada.
+- **Célula de hidratação** (`good-old-times:hydration_cell`, pilha de 1, 10000 de água): enche a água como na tabela de § Cuidados; a célula se gasta na água entregue e some vazia.
+- **Weed-EX** (`good-old-times:weed_ex`, pilha de 1, 64 usos): +50 de herbicida como em § Cuidados, gastando um uso; recusado, o clique segue para a planta.
+- **Pó de sorriso** (`good-old-times:grin_powder`): item raro (nome azul-claro), dado pela venomilia no tamanho 5 e pelo macerador (1 olho de aranha → 2).
+
+A estaca oferece ao cultivador automático `applyFertilizer(porMáquina)`, `applyHydration(porMáquina, célula)` (gasta a célula na água entregue) e `applyWeedEx(porMáquina)`.
+
+**Receitas (as do 1.95b):** 4 gravetos em `S S / S S` dão 2 estacas; sucata + farinha de osso dão 2 fertilizantes; 2 sucatas + 1 fertilizante dão 2 fertilizantes; redstone, pó de sorriso e célula vazia em coluna dão o weed-ex. No extrator, a célula de refrigerante vira célula de hidratação; no macerador, 1 olho de aranha dá 2 pós de sorriso.
+
+### Produtos
+
+- **Terra Wart** (`good-old-times:terra_wart`): item raro (nome azul-claro) que se come a qualquer hora, sem dar fome nem saturação; comer leva o tempo normal de comida do jogo. Ao terminar, tira náusea, cansaço de mineração, fome, lentidão e fraqueza (os outros efeitos ficam). É também a semente de base da Terra Wart.
+- **Grãos de café** (`good-old-times:coffee_beans`): colheita do café e semente de base dele.
+- **Lúpulo** (`good-old-times:hops`): colheita do lúpulo, para o barril de cerveja.
+
+Todo item que uma espécie dá é lido pelo id e precisa existir: um id desconhecido não daria nada (o gametest `everySpeciesGainIsARegisteredItem` confere). O 1.95b não tem receita de bola de planta feita destes produtos: as bolas de planta seguem só com as receitas de `industrialcraft-2-materiais.md`.

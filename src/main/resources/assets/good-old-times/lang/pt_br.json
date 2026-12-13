@@ -322,5 +322,18 @@
 	"subtitles.good-old-times.ic2.geiger_high_eu": "Contador Geiger dispara",
 	"subtitles.good-old-times.ic2.terraformer_loop": "Terraformador trabalha",
 	"subtitles.good-old-times.ic2.painter": "Pintor pinta",
-	"subtitles.good-old-times.ic2.dynamite_remote": "Detonador de dinamite clica"
+	"subtitles.good-old-times.ic2.dynamite_remote": "Detonador de dinamite clica",
+	"block.good-old-times.crop": "Estaca de plantação",
+	"item.good-old-times.crop_seed": "Sementes desconhecidas",
+	"item.good-old-times.crop_seed.known": "Sementes de %s",
+	"tooltip.good-old-times.crop_seed.growth": "Cr",
+	"tooltip.good-old-times.crop_seed.gain": "Ga",
+	"tooltip.good-old-times.crop_seed.resistance": "Re",
+	"item.good-old-times.fertilizer": "Fertilizante",
+	"item.good-old-times.hydration_cell": "Célula de hidratação",
+	"item.good-old-times.weed_ex": "Herbicida Weed-EX",
+	"item.good-old-times.grin_powder": "Pó de sorriso",
+	"item.good-old-times.terra_wart": "Terra Wart",
+	"item.good-old-times.coffee_beans": "Grãos de café",
+	"item.good-old-times.hops": "Lúpulo"
 }

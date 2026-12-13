@@ -322,5 +322,18 @@
 	"subtitles.good-old-times.ic2.geiger_high_eu": "Geiger counter rattles",
 	"subtitles.good-old-times.ic2.terraformer_loop": "Terraformer works",
 	"subtitles.good-old-times.ic2.painter": "Painter paints",
-	"subtitles.good-old-times.ic2.dynamite_remote": "Dynamite detonator clicks"
+	"subtitles.good-old-times.ic2.dynamite_remote": "Dynamite detonator clicks",
+	"block.good-old-times.crop": "Crop",
+	"item.good-old-times.crop_seed": "Unknown Seeds",
+	"item.good-old-times.crop_seed.known": "%s Seeds",
+	"tooltip.good-old-times.crop_seed.growth": "Gr",
+	"tooltip.good-old-times.crop_seed.gain": "Ga",
+	"tooltip.good-old-times.crop_seed.resistance": "Re",
+	"item.good-old-times.fertilizer": "Fertilizer",
+	"item.good-old-times.hydration_cell": "Hydration Cell",
+	"item.good-old-times.weed_ex": "Weed-EX",
+	"item.good-old-times.grin_powder": "Grin Powder",
+	"item.good-old-times.terra_wart": "Terra Wart",
+	"item.good-old-times.coffee_beans": "Coffee Beans",
+	"item.good-old-times.hops": "Hops"
 }

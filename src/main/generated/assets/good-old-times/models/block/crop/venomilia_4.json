@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/crop",
+  "textures": {
+    "crop": "good-old-times:block/crop/venomilia_4"
+  }
+}

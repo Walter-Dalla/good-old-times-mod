@@ -1,0 +1,886 @@
+{
+  "variants": {
+    "double=false,size=1,species=0": {
+      "model": "good-old-times:block/crop/stick"
+    },
+    "double=false,size=1,species=1": {
+      "model": "good-old-times:block/crop/weed_1"
+    },
+    "double=false,size=1,species=10": {
+      "model": "good-old-times:block/crop/venomilia_1"
+    },
+    "double=false,size=1,species=11": {
+      "model": "good-old-times:block/crop/reed_1"
+    },
+    "double=false,size=1,species=12": {
+      "model": "good-old-times:block/crop/stickreed_1"
+    },
+    "double=false,size=1,species=13": {
+      "model": "good-old-times:block/crop/cocoa_1"
+    },
+    "double=false,size=1,species=14": {
+      "model": "good-old-times:block/crop/ferru_1"
+    },
+    "double=false,size=1,species=15": {
+      "model": "good-old-times:block/crop/aurelia_1"
+    },
+    "double=false,size=1,species=16": {
+      "model": "good-old-times:block/crop/redwheat_1"
+    },
+    "double=false,size=1,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_1"
+    },
+    "double=false,size=1,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_1"
+    },
+    "double=false,size=1,species=19": {
+      "model": "good-old-times:block/crop/coffee_1"
+    },
+    "double=false,size=1,species=2": {
+      "model": "good-old-times:block/crop/wheat_1"
+    },
+    "double=false,size=1,species=20": {
+      "model": "good-old-times:block/crop/hops_1"
+    },
+    "double=false,size=1,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_1"
+    },
+    "double=false,size=1,species=4": {
+      "model": "good-old-times:block/crop/melon_1"
+    },
+    "double=false,size=1,species=5": {
+      "model": "good-old-times:block/crop/dandelion_1"
+    },
+    "double=false,size=1,species=6": {
+      "model": "good-old-times:block/crop/rose_1"
+    },
+    "double=false,size=1,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_1"
+    },
+    "double=false,size=1,species=8": {
+      "model": "good-old-times:block/crop/tulip_1"
+    },
+    "double=false,size=1,species=9": {
+      "model": "good-old-times:block/crop/cyazint_1"
+    },
+    "double=false,size=2,species=0": {
+      "model": "good-old-times:block/crop/stick"
+    },
+    "double=false,size=2,species=1": {
+      "model": "good-old-times:block/crop/weed_2"
+    },
+    "double=false,size=2,species=10": {
+      "model": "good-old-times:block/crop/venomilia_2"
+    },
+    "double=false,size=2,species=11": {
+      "model": "good-old-times:block/crop/reed_2"
+    },
+    "double=false,size=2,species=12": {
+      "model": "good-old-times:block/crop/stickreed_2"
+    },
+    "double=false,size=2,species=13": {
+      "model": "good-old-times:block/crop/cocoa_2"
+    },
+    "double=false,size=2,species=14": {
+      "model": "good-old-times:block/crop/ferru_2"
+    },
+    "double=false,size=2,species=15": {
+      "model": "good-old-times:block/crop/aurelia_2"
+    },
+    "double=false,size=2,species=16": {
+      "model": "good-old-times:block/crop/redwheat_2"
+    },
+    "double=false,size=2,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_2"
+    },
+    "double=false,size=2,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_2"
+    },
+    "double=false,size=2,species=19": {
+      "model": "good-old-times:block/crop/coffee_2"
+    },
+    "double=false,size=2,species=2": {
+      "model": "good-old-times:block/crop/wheat_2"
+    },
+    "double=false,size=2,species=20": {
+      "model": "good-old-times:block/crop/hops_2"
+    },
+    "double=false,size=2,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_2"
+    },
+    "double=false,size=2,species=4": {
+      "model": "good-old-times:block/crop/melon_2"
+    },
+    "double=false,size=2,species=5": {
+      "model": "good-old-times:block/crop/dandelion_2"
+    },
+    "double=false,size=2,species=6": {
+      "model": "good-old-times:block/crop/rose_2"
+    },
+    "double=false,size=2,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_2"
+    },
+    "double=false,size=2,species=8": {
+      "model": "good-old-times:block/crop/tulip_2"
+    },
+    "double=false,size=2,species=9": {
+      "model": "good-old-times:block/crop/cyazint_2"
+    },
+    "double=false,size=3,species=0": {
+      "model": "good-old-times:block/crop/stick"
+    },
+    "double=false,size=3,species=1": {
+      "model": "good-old-times:block/crop/weed_3"
+    },
+    "double=false,size=3,species=10": {
+      "model": "good-old-times:block/crop/venomilia_3"
+    },
+    "double=false,size=3,species=11": {
+      "model": "good-old-times:block/crop/reed_3"
+    },
+    "double=false,size=3,species=12": {
+      "model": "good-old-times:block/crop/stickreed_3"
+    },
+    "double=false,size=3,species=13": {
+      "model": "good-old-times:block/crop/cocoa_3"
+    },
+    "double=false,size=3,species=14": {
+      "model": "good-old-times:block/crop/ferru_3"
+    },
+    "double=false,size=3,species=15": {
+      "model": "good-old-times:block/crop/aurelia_3"
+    },
+    "double=false,size=3,species=16": {
+      "model": "good-old-times:block/crop/redwheat_3"
+    },
+    "double=false,size=3,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_3"
+    },
+    "double=false,size=3,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_3"
+    },
+    "double=false,size=3,species=19": {
+      "model": "good-old-times:block/crop/coffee_3"
+    },
+    "double=false,size=3,species=2": {
+      "model": "good-old-times:block/crop/wheat_3"
+    },
+    "double=false,size=3,species=20": {
+      "model": "good-old-times:block/crop/hops_3"
+    },
+    "double=false,size=3,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_3"
+    },
+    "double=false,size=3,species=4": {
+      "model": "good-old-times:block/crop/melon_3"
+    },
+    "double=false,size=3,species=5": {
+      "model": "good-old-times:block/crop/dandelion_3"
+    },
+    "double=false,size=3,species=6": {
+      "model": "good-old-times:block/crop/rose_3"
+    },
+    "double=false,size=3,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_3"
+    },
+    "double=false,size=3,species=8": {
+      "model": "good-old-times:block/crop/tulip_3"
+    },
+    "double=false,size=3,species=9": {
+      "model": "good-old-times:block/crop/cyazint_3"
+    },
+    "double=false,size=4,species=0": {
+      "model": "good-old-times:block/crop/stick"
+    },
+    "double=false,size=4,species=1": {
+      "model": "good-old-times:block/crop/weed_3"
+    },
+    "double=false,size=4,species=10": {
+      "model": "good-old-times:block/crop/venomilia_4"
+    },
+    "double=false,size=4,species=11": {
+      "model": "good-old-times:block/crop/reed_3"
+    },
+    "double=false,size=4,species=12": {
+      "model": "good-old-times:block/crop/stickreed_4"
+    },
+    "double=false,size=4,species=13": {
+      "model": "good-old-times:block/crop/cocoa_4"
+    },
+    "double=false,size=4,species=14": {
+      "model": "good-old-times:block/crop/ferru_4"
+    },
+    "double=false,size=4,species=15": {
+      "model": "good-old-times:block/crop/aurelia_4"
+    },
+    "double=false,size=4,species=16": {
+      "model": "good-old-times:block/crop/redwheat_4"
+    },
+    "double=false,size=4,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_3"
+    },
+    "double=false,size=4,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_3"
+    },
+    "double=false,size=4,species=19": {
+      "model": "good-old-times:block/crop/coffee_4"
+    },
+    "double=false,size=4,species=2": {
+      "model": "good-old-times:block/crop/wheat_4"
+    },
+    "double=false,size=4,species=20": {
+      "model": "good-old-times:block/crop/hops_4"
+    },
+    "double=false,size=4,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_4"
+    },
+    "double=false,size=4,species=4": {
+      "model": "good-old-times:block/crop/melon_4"
+    },
+    "double=false,size=4,species=5": {
+      "model": "good-old-times:block/crop/dandelion_4"
+    },
+    "double=false,size=4,species=6": {
+      "model": "good-old-times:block/crop/rose_4"
+    },
+    "double=false,size=4,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_4"
+    },
+    "double=false,size=4,species=8": {
+      "model": "good-old-times:block/crop/tulip_4"
+    },
+    "double=false,size=4,species=9": {
+      "model": "good-old-times:block/crop/cyazint_4"
+    },
+    "double=false,size=5,species=0": {
+      "model": "good-old-times:block/crop/stick"
+    },
+    "double=false,size=5,species=1": {
+      "model": "good-old-times:block/crop/weed_3"
+    },
+    "double=false,size=5,species=10": {
+      "model": "good-old-times:block/crop/venomilia_5"
+    },
+    "double=false,size=5,species=11": {
+      "model": "good-old-times:block/crop/reed_3"
+    },
+    "double=false,size=5,species=12": {
+      "model": "good-old-times:block/crop/stickreed_4"
+    },
+    "double=false,size=5,species=13": {
+      "model": "good-old-times:block/crop/cocoa_4"
+    },
+    "double=false,size=5,species=14": {
+      "model": "good-old-times:block/crop/ferru_4"
+    },
+    "double=false,size=5,species=15": {
+      "model": "good-old-times:block/crop/aurelia_4"
+    },
+    "double=false,size=5,species=16": {
+      "model": "good-old-times:block/crop/redwheat_5"
+    },
+    "double=false,size=5,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_3"
+    },
+    "double=false,size=5,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_3"
+    },
+    "double=false,size=5,species=19": {
+      "model": "good-old-times:block/crop/coffee_5"
+    },
+    "double=false,size=5,species=2": {
+      "model": "good-old-times:block/crop/wheat_5"
+    },
+    "double=false,size=5,species=20": {
+      "model": "good-old-times:block/crop/hops_5"
+    },
+    "double=false,size=5,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_4"
+    },
+    "double=false,size=5,species=4": {
+      "model": "good-old-times:block/crop/melon_4"
+    },
+    "double=false,size=5,species=5": {
+      "model": "good-old-times:block/crop/dandelion_4"
+    },
+    "double=false,size=5,species=6": {
+      "model": "good-old-times:block/crop/rose_4"
+    },
+    "double=false,size=5,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_4"
+    },
+    "double=false,size=5,species=8": {
+      "model": "good-old-times:block/crop/tulip_4"
+    },
+    "double=false,size=5,species=9": {
+      "model": "good-old-times:block/crop/cyazint_4"
+    },
+    "double=false,size=6,species=0": {
+      "model": "good-old-times:block/crop/stick"
+    },
+    "double=false,size=6,species=1": {
+      "model": "good-old-times:block/crop/weed_3"
+    },
+    "double=false,size=6,species=10": {
+      "model": "good-old-times:block/crop/venomilia_5"
+    },
+    "double=false,size=6,species=11": {
+      "model": "good-old-times:block/crop/reed_3"
+    },
+    "double=false,size=6,species=12": {
+      "model": "good-old-times:block/crop/stickreed_4"
+    },
+    "double=false,size=6,species=13": {
+      "model": "good-old-times:block/crop/cocoa_4"
+    },
+    "double=false,size=6,species=14": {
+      "model": "good-old-times:block/crop/ferru_4"
+    },
+    "double=false,size=6,species=15": {
+      "model": "good-old-times:block/crop/aurelia_4"
+    },
+    "double=false,size=6,species=16": {
+      "model": "good-old-times:block/crop/redwheat_6"
+    },
+    "double=false,size=6,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_3"
+    },
+    "double=false,size=6,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_3"
+    },
+    "double=false,size=6,species=19": {
+      "model": "good-old-times:block/crop/coffee_5"
+    },
+    "double=false,size=6,species=2": {
+      "model": "good-old-times:block/crop/wheat_6"
+    },
+    "double=false,size=6,species=20": {
+      "model": "good-old-times:block/crop/hops_6"
+    },
+    "double=false,size=6,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_4"
+    },
+    "double=false,size=6,species=4": {
+      "model": "good-old-times:block/crop/melon_4"
+    },
+    "double=false,size=6,species=5": {
+      "model": "good-old-times:block/crop/dandelion_4"
+    },
+    "double=false,size=6,species=6": {
+      "model": "good-old-times:block/crop/rose_4"
+    },
+    "double=false,size=6,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_4"
+    },
+    "double=false,size=6,species=8": {
+      "model": "good-old-times:block/crop/tulip_4"
+    },
+    "double=false,size=6,species=9": {
+      "model": "good-old-times:block/crop/cyazint_4"
+    },
+    "double=false,size=7,species=0": {
+      "model": "good-old-times:block/crop/stick"
+    },
+    "double=false,size=7,species=1": {
+      "model": "good-old-times:block/crop/weed_3"
+    },
+    "double=false,size=7,species=10": {
+      "model": "good-old-times:block/crop/venomilia_5"
+    },
+    "double=false,size=7,species=11": {
+      "model": "good-old-times:block/crop/reed_3"
+    },
+    "double=false,size=7,species=12": {
+      "model": "good-old-times:block/crop/stickreed_4"
+    },
+    "double=false,size=7,species=13": {
+      "model": "good-old-times:block/crop/cocoa_4"
+    },
+    "double=false,size=7,species=14": {
+      "model": "good-old-times:block/crop/ferru_4"
+    },
+    "double=false,size=7,species=15": {
+      "model": "good-old-times:block/crop/aurelia_4"
+    },
+    "double=false,size=7,species=16": {
+      "model": "good-old-times:block/crop/redwheat_7"
+    },
+    "double=false,size=7,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_3"
+    },
+    "double=false,size=7,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_3"
+    },
+    "double=false,size=7,species=19": {
+      "model": "good-old-times:block/crop/coffee_5"
+    },
+    "double=false,size=7,species=2": {
+      "model": "good-old-times:block/crop/wheat_7"
+    },
+    "double=false,size=7,species=20": {
+      "model": "good-old-times:block/crop/hops_7"
+    },
+    "double=false,size=7,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_4"
+    },
+    "double=false,size=7,species=4": {
+      "model": "good-old-times:block/crop/melon_4"
+    },
+    "double=false,size=7,species=5": {
+      "model": "good-old-times:block/crop/dandelion_4"
+    },
+    "double=false,size=7,species=6": {
+      "model": "good-old-times:block/crop/rose_4"
+    },
+    "double=false,size=7,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_4"
+    },
+    "double=false,size=7,species=8": {
+      "model": "good-old-times:block/crop/tulip_4"
+    },
+    "double=false,size=7,species=9": {
+      "model": "good-old-times:block/crop/cyazint_4"
+    },
+    "double=true,size=1,species=0": {
+      "model": "good-old-times:block/crop/double_stick"
+    },
+    "double=true,size=1,species=1": {
+      "model": "good-old-times:block/crop/weed_1"
+    },
+    "double=true,size=1,species=10": {
+      "model": "good-old-times:block/crop/venomilia_1"
+    },
+    "double=true,size=1,species=11": {
+      "model": "good-old-times:block/crop/reed_1"
+    },
+    "double=true,size=1,species=12": {
+      "model": "good-old-times:block/crop/stickreed_1"
+    },
+    "double=true,size=1,species=13": {
+      "model": "good-old-times:block/crop/cocoa_1"
+    },
+    "double=true,size=1,species=14": {
+      "model": "good-old-times:block/crop/ferru_1"
+    },
+    "double=true,size=1,species=15": {
+      "model": "good-old-times:block/crop/aurelia_1"
+    },
+    "double=true,size=1,species=16": {
+      "model": "good-old-times:block/crop/redwheat_1"
+    },
+    "double=true,size=1,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_1"
+    },
+    "double=true,size=1,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_1"
+    },
+    "double=true,size=1,species=19": {
+      "model": "good-old-times:block/crop/coffee_1"
+    },
+    "double=true,size=1,species=2": {
+      "model": "good-old-times:block/crop/wheat_1"
+    },
+    "double=true,size=1,species=20": {
+      "model": "good-old-times:block/crop/hops_1"
+    },
+    "double=true,size=1,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_1"
+    },
+    "double=true,size=1,species=4": {
+      "model": "good-old-times:block/crop/melon_1"
+    },
+    "double=true,size=1,species=5": {
+      "model": "good-old-times:block/crop/dandelion_1"
+    },
+    "double=true,size=1,species=6": {
+      "model": "good-old-times:block/crop/rose_1"
+    },
+    "double=true,size=1,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_1"
+    },
+    "double=true,size=1,species=8": {
+      "model": "good-old-times:block/crop/tulip_1"
+    },
+    "double=true,size=1,species=9": {
+      "model": "good-old-times:block/crop/cyazint_1"
+    },
+    "double=true,size=2,species=0": {
+      "model": "good-old-times:block/crop/double_stick"
+    },
+    "double=true,size=2,species=1": {
+      "model": "good-old-times:block/crop/weed_2"
+    },
+    "double=true,size=2,species=10": {
+      "model": "good-old-times:block/crop/venomilia_2"
+    },
+    "double=true,size=2,species=11": {
+      "model": "good-old-times:block/crop/reed_2"
+    },
+    "double=true,size=2,species=12": {
+      "model": "good-old-times:block/crop/stickreed_2"
+    },
+    "double=true,size=2,species=13": {
+      "model": "good-old-times:block/crop/cocoa_2"
+    },
+    "double=true,size=2,species=14": {
+      "model": "good-old-times:block/crop/ferru_2"
+    },
+    "double=true,size=2,species=15": {
+      "model": "good-old-times:block/crop/aurelia_2"
+    },
+    "double=true,size=2,species=16": {
+      "model": "good-old-times:block/crop/redwheat_2"
+    },
+    "double=true,size=2,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_2"
+    },
+    "double=true,size=2,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_2"
+    },
+    "double=true,size=2,species=19": {
+      "model": "good-old-times:block/crop/coffee_2"
+    },
+    "double=true,size=2,species=2": {
+      "model": "good-old-times:block/crop/wheat_2"
+    },
+    "double=true,size=2,species=20": {
+      "model": "good-old-times:block/crop/hops_2"
+    },
+    "double=true,size=2,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_2"
+    },
+    "double=true,size=2,species=4": {
+      "model": "good-old-times:block/crop/melon_2"
+    },
+    "double=true,size=2,species=5": {
+      "model": "good-old-times:block/crop/dandelion_2"
+    },
+    "double=true,size=2,species=6": {
+      "model": "good-old-times:block/crop/rose_2"
+    },
+    "double=true,size=2,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_2"
+    },
+    "double=true,size=2,species=8": {
+      "model": "good-old-times:block/crop/tulip_2"
+    },
+    "double=true,size=2,species=9": {
+      "model": "good-old-times:block/crop/cyazint_2"
+    },
+    "double=true,size=3,species=0": {
+      "model": "good-old-times:block/crop/double_stick"
+    },
+    "double=true,size=3,species=1": {
+      "model": "good-old-times:block/crop/weed_3"
+    },
+    "double=true,size=3,species=10": {
+      "model": "good-old-times:block/crop/venomilia_3"
+    },
+    "double=true,size=3,species=11": {
+      "model": "good-old-times:block/crop/reed_3"
+    },
+    "double=true,size=3,species=12": {
+      "model": "good-old-times:block/crop/stickreed_3"
+    },
+    "double=true,size=3,species=13": {
+      "model": "good-old-times:block/crop/cocoa_3"
+    },
+    "double=true,size=3,species=14": {
+      "model": "good-old-times:block/crop/ferru_3"
+    },
+    "double=true,size=3,species=15": {
+      "model": "good-old-times:block/crop/aurelia_3"
+    },
+    "double=true,size=3,species=16": {
+      "model": "good-old-times:block/crop/redwheat_3"
+    },
+    "double=true,size=3,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_3"
+    },
+    "double=true,size=3,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_3"
+    },
+    "double=true,size=3,species=19": {
+      "model": "good-old-times:block/crop/coffee_3"
+    },
+    "double=true,size=3,species=2": {
+      "model": "good-old-times:block/crop/wheat_3"
+    },
+    "double=true,size=3,species=20": {
+      "model": "good-old-times:block/crop/hops_3"
+    },
+    "double=true,size=3,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_3"
+    },
+    "double=true,size=3,species=4": {
+      "model": "good-old-times:block/crop/melon_3"
+    },
+    "double=true,size=3,species=5": {
+      "model": "good-old-times:block/crop/dandelion_3"
+    },
+    "double=true,size=3,species=6": {
+      "model": "good-old-times:block/crop/rose_3"
+    },
+    "double=true,size=3,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_3"
+    },
+    "double=true,size=3,species=8": {
+      "model": "good-old-times:block/crop/tulip_3"
+    },
+    "double=true,size=3,species=9": {
+      "model": "good-old-times:block/crop/cyazint_3"
+    },
+    "double=true,size=4,species=0": {
+      "model": "good-old-times:block/crop/double_stick"
+    },
+    "double=true,size=4,species=1": {
+      "model": "good-old-times:block/crop/weed_3"
+    },
+    "double=true,size=4,species=10": {
+      "model": "good-old-times:block/crop/venomilia_4"
+    },
+    "double=true,size=4,species=11": {
+      "model": "good-old-times:block/crop/reed_3"
+    },
+    "double=true,size=4,species=12": {
+      "model": "good-old-times:block/crop/stickreed_4"
+    },
+    "double=true,size=4,species=13": {
+      "model": "good-old-times:block/crop/cocoa_4"
+    },
+    "double=true,size=4,species=14": {
+      "model": "good-old-times:block/crop/ferru_4"
+    },
+    "double=true,size=4,species=15": {
+      "model": "good-old-times:block/crop/aurelia_4"
+    },
+    "double=true,size=4,species=16": {
+      "model": "good-old-times:block/crop/redwheat_4"
+    },
+    "double=true,size=4,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_3"
+    },
+    "double=true,size=4,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_3"
+    },
+    "double=true,size=4,species=19": {
+      "model": "good-old-times:block/crop/coffee_4"
+    },
+    "double=true,size=4,species=2": {
+      "model": "good-old-times:block/crop/wheat_4"
+    },
+    "double=true,size=4,species=20": {
+      "model": "good-old-times:block/crop/hops_4"
+    },
+    "double=true,size=4,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_4"
+    },
+    "double=true,size=4,species=4": {
+      "model": "good-old-times:block/crop/melon_4"
+    },
+    "double=true,size=4,species=5": {
+      "model": "good-old-times:block/crop/dandelion_4"
+    },
+    "double=true,size=4,species=6": {
+      "model": "good-old-times:block/crop/rose_4"
+    },
+    "double=true,size=4,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_4"
+    },
+    "double=true,size=4,species=8": {
+      "model": "good-old-times:block/crop/tulip_4"
+    },
+    "double=true,size=4,species=9": {
+      "model": "good-old-times:block/crop/cyazint_4"
+    },
+    "double=true,size=5,species=0": {
+      "model": "good-old-times:block/crop/double_stick"
+    },
+    "double=true,size=5,species=1": {
+      "model": "good-old-times:block/crop/weed_3"
+    },
+    "double=true,size=5,species=10": {
+      "model": "good-old-times:block/crop/venomilia_5"
+    },
+    "double=true,size=5,species=11": {
+      "model": "good-old-times:block/crop/reed_3"
+    },
+    "double=true,size=5,species=12": {
+      "model": "good-old-times:block/crop/stickreed_4"
+    },
+    "double=true,size=5,species=13": {
+      "model": "good-old-times:block/crop/cocoa_4"
+    },
+    "double=true,size=5,species=14": {
+      "model": "good-old-times:block/crop/ferru_4"
+    },
+    "double=true,size=5,species=15": {
+      "model": "good-old-times:block/crop/aurelia_4"
+    },
+    "double=true,size=5,species=16": {
+      "model": "good-old-times:block/crop/redwheat_5"
+    },
+    "double=true,size=5,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_3"
+    },
+    "double=true,size=5,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_3"
+    },
+    "double=true,size=5,species=19": {
+      "model": "good-old-times:block/crop/coffee_5"
+    },
+    "double=true,size=5,species=2": {
+      "model": "good-old-times:block/crop/wheat_5"
+    },
+    "double=true,size=5,species=20": {
+      "model": "good-old-times:block/crop/hops_5"
+    },
+    "double=true,size=5,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_4"
+    },
+    "double=true,size=5,species=4": {
+      "model": "good-old-times:block/crop/melon_4"
+    },
+    "double=true,size=5,species=5": {
+      "model": "good-old-times:block/crop/dandelion_4"
+    },
+    "double=true,size=5,species=6": {
+      "model": "good-old-times:block/crop/rose_4"
+    },
+    "double=true,size=5,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_4"
+    },
+    "double=true,size=5,species=8": {
+      "model": "good-old-times:block/crop/tulip_4"
+    },
+    "double=true,size=5,species=9": {
+      "model": "good-old-times:block/crop/cyazint_4"
+    },
+    "double=true,size=6,species=0": {
+      "model": "good-old-times:block/crop/double_stick"
+    },
+    "double=true,size=6,species=1": {
+      "model": "good-old-times:block/crop/weed_3"
+    },
+    "double=true,size=6,species=10": {
+      "model": "good-old-times:block/crop/venomilia_5"
+    },
+    "double=true,size=6,species=11": {
+      "model": "good-old-times:block/crop/reed_3"
+    },
+    "double=true,size=6,species=12": {
+      "model": "good-old-times:block/crop/stickreed_4"
+    },
+    "double=true,size=6,species=13": {
+      "model": "good-old-times:block/crop/cocoa_4"
+    },
+    "double=true,size=6,species=14": {
+      "model": "good-old-times:block/crop/ferru_4"
+    },
+    "double=true,size=6,species=15": {
+      "model": "good-old-times:block/crop/aurelia_4"
+    },
+    "double=true,size=6,species=16": {
+      "model": "good-old-times:block/crop/redwheat_6"
+    },
+    "double=true,size=6,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_3"
+    },
+    "double=true,size=6,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_3"
+    },
+    "double=true,size=6,species=19": {
+      "model": "good-old-times:block/crop/coffee_5"
+    },
+    "double=true,size=6,species=2": {
+      "model": "good-old-times:block/crop/wheat_6"
+    },
+    "double=true,size=6,species=20": {
+      "model": "good-old-times:block/crop/hops_6"
+    },
+    "double=true,size=6,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_4"
+    },
+    "double=true,size=6,species=4": {
+      "model": "good-old-times:block/crop/melon_4"
+    },
+    "double=true,size=6,species=5": {
+      "model": "good-old-times:block/crop/dandelion_4"
+    },
+    "double=true,size=6,species=6": {
+      "model": "good-old-times:block/crop/rose_4"
+    },
+    "double=true,size=6,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_4"
+    },
+    "double=true,size=6,species=8": {
+      "model": "good-old-times:block/crop/tulip_4"
+    },
+    "double=true,size=6,species=9": {
+      "model": "good-old-times:block/crop/cyazint_4"
+    },
+    "double=true,size=7,species=0": {
+      "model": "good-old-times:block/crop/double_stick"
+    },
+    "double=true,size=7,species=1": {
+      "model": "good-old-times:block/crop/weed_3"
+    },
+    "double=true,size=7,species=10": {
+      "model": "good-old-times:block/crop/venomilia_5"
+    },
+    "double=true,size=7,species=11": {
+      "model": "good-old-times:block/crop/reed_3"
+    },
+    "double=true,size=7,species=12": {
+      "model": "good-old-times:block/crop/stickreed_4"
+    },
+    "double=true,size=7,species=13": {
+      "model": "good-old-times:block/crop/cocoa_4"
+    },
+    "double=true,size=7,species=14": {
+      "model": "good-old-times:block/crop/ferru_4"
+    },
+    "double=true,size=7,species=15": {
+      "model": "good-old-times:block/crop/aurelia_4"
+    },
+    "double=true,size=7,species=16": {
+      "model": "good-old-times:block/crop/redwheat_7"
+    },
+    "double=true,size=7,species=17": {
+      "model": "good-old-times:block/crop/nether_wart_3"
+    },
+    "double=true,size=7,species=18": {
+      "model": "good-old-times:block/crop/terra_wart_3"
+    },
+    "double=true,size=7,species=19": {
+      "model": "good-old-times:block/crop/coffee_5"
+    },
+    "double=true,size=7,species=2": {
+      "model": "good-old-times:block/crop/wheat_7"
+    },
+    "double=true,size=7,species=20": {
+      "model": "good-old-times:block/crop/hops_7"
+    },
+    "double=true,size=7,species=3": {
+      "model": "good-old-times:block/crop/pumpkin_4"
+    },
+    "double=true,size=7,species=4": {
+      "model": "good-old-times:block/crop/melon_4"
+    },
+    "double=true,size=7,species=5": {
+      "model": "good-old-times:block/crop/dandelion_4"
+    },
+    "double=true,size=7,species=6": {
+      "model": "good-old-times:block/crop/rose_4"
+    },
+    "double=true,size=7,species=7": {
+      "model": "good-old-times:block/crop/blackthorn_4"
+    },
+    "double=true,size=7,species=8": {
+      "model": "good-old-times:block/crop/tulip_4"
+    },
+    "double=true,size=7,species=9": {
+      "model": "good-old-times:block/crop/cyazint_4"
+    }
+  }
+}
