@@ -2,19 +2,24 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
+import java.util.Arrays;
+
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.ic2.GeneratorBlockEntity;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Generators;
+import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Mining;
 import com.goodoldtimes.ic2.PumpBlockEntity;
 import com.goodoldtimes.ic2.PumpMenu;
 import com.goodoldtimes.ic2.device.PumpRule;
+import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -167,6 +172,49 @@ public class Ic2MiningGameTests {
 			check(helper, pump.getItem(PumpBlockEntity.CONTAINER_SLOT).isEmpty(), "the bucket is still in the slot");
 			check(helper, pump.rule().charge() < PumpRule.READY, "charge " + pump.rule().charge());
 			helper.assertItemEntityPresent(BuildCraftFluids.OIL_BUCKET, PUMP, DROP_RADIUS);
+			helper.succeed();
+		});
+	}
+
+	/** One cell of a stack of three becomes a water cell, dropped beside the pump; two stay in the slot. */
+	@GameTest
+	public void pumpFillsOneCellOfTheStack(GameTestHelper helper) {
+		pool(helper, Blocks.WATER);
+		PumpBlockEntity pump = almostReadyPump(helper);
+		pump.setItem(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Ic2Materials.EMPTY_CELL, 3));
+		helper.runAfterDelay(SHORT_WAIT, () -> {
+			ItemStack left = pump.getItem(PumpBlockEntity.CONTAINER_SLOT);
+			check(helper, left.is(Ic2Materials.EMPTY_CELL) && left.getCount() == 2, "slot " + left);
+			helper.assertItemEntityPresent(Ic2Materials.WATER_CELL, PUMP, DROP_RADIUS);
+			helper.succeed();
+		});
+	}
+
+	/** Hoppers reach the charge slot through the bottom and the container slot through the other five faces. */
+	@GameTest
+	public void pumpHopperFacesReachTheirSlots(GameTestHelper helper) {
+		PumpBlockEntity pump = pump(helper);
+		for (Direction side : Direction.values()) {
+			int expected = side == Direction.DOWN ? PumpBlockEntity.CHARGE_SLOT : PumpBlockEntity.CONTAINER_SLOT;
+			int[] slots = pump.getSlotsForFace(side);
+			check(helper, slots.length == 1 && slots[0] == expected, side + " reaches " + Arrays.toString(slots));
+		}
+		check(helper, pump.canPlaceItemThroughFace(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Items.BUCKET), Direction.UP),
+				"a bucket does not go in from the top");
+		check(helper, !pump.canPlaceItemThroughFace(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Items.STONE), Direction.UP),
+				"stone goes in from the top");
+		helper.succeed();
+	}
+
+	/** A packet above 32 EU blows the pump up; 32 EU is taken. */
+	@GameTest
+	public void pumpBlowsUpAbove32Eu(GameTestHelper helper) {
+		PumpBlockEntity pump = pump(helper);
+		int rest = pump.inject(EuSide.UP, PumpRule.MAX_INPUT);
+		check(helper, rest == 0 && pump.rule().energy() == PumpRule.MAX_INPUT, "32 EU: rest " + rest + ", energy " + pump.rule().energy());
+		pump.inject(EuSide.UP, PumpRule.MAX_INPUT + 1);
+		helper.runAfterDelay(1, () -> {
+			check(helper, !helper.getBlockState(PUMP).is(Ic2Mining.PUMP), "the pump stands: " + helper.getBlockState(PUMP));
 			helper.succeed();
 		});
 	}
