@@ -1,7 +1,7 @@
 package com.goodoldtimes.ic2;
 
-import com.goodoldtimes.ic2.crop.ScanRule;
 import com.goodoldtimes.ic2.crop.CropState;
+import com.goodoldtimes.ic2.crop.ScanRule;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
