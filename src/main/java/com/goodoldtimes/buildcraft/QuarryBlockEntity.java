@@ -42,8 +42,9 @@ import net.minecraft.world.level.storage.ValueOutput;
  * of the quarry run over the level. On its first server tick the quarry takes the default box
  * behind its front; in the {@link Phase#FRAME} phase the store runs {@link QuarryFrameBuild} and
  * the queued action is carried out; once the frame is done the store takes the digging values and
- * the {@link Phase#DIG} phase runs {@link QuarryScan} and {@link QuarryArm}. Every read or write
- * of a cell checks first that the cell is loaded.
+ * the {@link Phase#DIG} phase runs {@link QuarryScan} and {@link QuarryArm}. It works only on ticks
+ * when every chunk of its box is loaded and waits otherwise, so no cell is ever passed over for
+ * being out of reach.
  *
  * <p>The client gets the phase, the box, the head, the target and the cell at the head of the
  * frame queue, for drawing.
@@ -198,24 +199,43 @@ public class QuarryBlockEntity extends BlockEntity {
 			ensureDigRules(level);
 		}
 		float storedBefore = buffer.stored();
-		WorldCells cells = new WorldCells(level);
-		buffer.tick(level.getGameTime(), () -> work(level, cells));
-		if (phase == Phase.FRAME) {
-			QuarryFrameBuild.Action action = frame.tick(cells);
-			if (action != null) {
-				carryOut(level, action);
+		if (boxLoaded(level)) {
+			WorldCells cells = new WorldCells(level);
+			buffer.tick(level.getGameTime(), () -> work(level, cells));
+			if (phase == Phase.FRAME) {
+				QuarryFrameBuild.Action action = frame.tick(cells);
+				if (action != null) {
+					carryOut(level, action);
+				}
+			} else {
+				Cell reached = arm.tick(buffer);
+				if (reached != null) {
+					dig(level, reached);
+				}
 			}
 		} else {
-			Cell reached = arm.tick(buffer);
-			if (reached != null) {
-				dig(level, reached);
-			}
+			// waits, without passing over a cell it cannot read; the store only fills and loses
+			buffer.tick(level.getGameTime());
 		}
 		if (buffer.stored() != storedBefore) {
 			setChanged();
 		}
 		updateTickets(level);
 		sync(level, state);
+	}
+
+	/**
+	 * Whether every chunk of the box, and the quarry's own, is loaded. The frame lists and the scan
+	 * are walked once and saved, so a cell read in a chunk that is not there would be passed over
+	 * (or its column closed) for good: the quarry works only when this holds.
+	 */
+	boolean boxLoaded(ServerLevel level) {
+		for (QuarryArea.Chunk chunk : box.chunks(worldPosition.getX(), worldPosition.getZ())) {
+			if (!level.hasChunk(chunk.x(), chunk.z())) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** Whether the quarry keeps its chunks: while it works, and until the head is home once it is done. */
@@ -501,10 +521,7 @@ public class QuarryBlockEntity extends BlockEntity {
 		return queued;
 	}
 
-	/**
-	 * The level's cells as the rules read them. A cell that is not loaded blocks the scan and,
-	 * for the frame, already looks right, so it is left alone.
-	 */
+	/** The level's cells as the rules read them; read only while {@link #boxLoaded} holds. */
 	private record WorldCells(ServerLevel level) implements QuarryFrameBuild.Cells, QuarryScan.Cells {
 		@Override
 		public DigKind kind(int x, int y, int z) {
@@ -514,13 +531,13 @@ public class QuarryBlockEntity extends BlockEntity {
 		@Override
 		public boolean isFrame(int x, int y, int z) {
 			BlockPos pos = new BlockPos(x, y, z);
-			return !level.isLoaded(pos) || level.getBlockState(pos).is(BuildCraftFactory.FRAME);
+			return level.getBlockState(pos).is(BuildCraftFactory.FRAME);
 		}
 
 		@Override
 		public boolean isAir(int x, int y, int z) {
 			BlockPos pos = new BlockPos(x, y, z);
-			return !level.isLoaded(pos) || level.getBlockState(pos).isAir();
+			return level.getBlockState(pos).isAir();
 		}
 	}
 }
