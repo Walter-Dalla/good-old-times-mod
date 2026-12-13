@@ -115,6 +115,20 @@ Regras em `Wind` (o vento do servidor) e `WindMillRule`; o lugar do moinho, vist
 
 O medidor do rotor mostra valor ÷ 3, e o de aquecimento, o quanto o valor passa de 5 (cheio em 10).
 
+## Sons
+
+Na 1.95b o gerador toca um som em laço, no centro do bloco e no volume padrão, enquanto está aceso, e o corta quando apaga; não há som de partida nem de parada. Como o aceso segue a regra de cada um (seção "Regra comum"), o gerador e o geotérmico tocam enquanto convertem, e os moinhos seguem a contagem de 256 tiques.
+
+| Gerador | Arquivo |
+|---|---|
+| Gerador | `generator_loop` |
+| Gerador geotérmico | `geothermal_loop` |
+| Moinho de água | `watermill_loop` |
+| Moinho de vento | `wind_gen_loop` |
+| Painel solar | nenhum: silencioso na 1.95b |
+
+Aqui: `Ic2Sounds.blockLoop` com o bloco de cada tipo e o som, lido pelo cliente da propriedade `active` do bloco (`Ic2BlockLoopSounds`, ouvido até 16 blocos).
+
 ## No mundo
 
 Código: `GeneratorBlock`, `GeneratorBlockEntity`, `GeneratorMenu` e `Ic2Generators` (pacote `com.goodoldtimes.ic2`), `Ic2Wind` para o vento do servidor, `GeneratorScreen` no cliente.
