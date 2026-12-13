@@ -56,3 +56,14 @@ Só a dinamite usa esta explosão, sempre com tamanho 1, taxa de queda 1 (todo b
 - empurrão = `d`, na direção do centro até ele.
 
 Com tamanho 1 e fator 0,8: a um quarto do raio, exposto por inteiro, dano 9; na metade do raio com exposição 0,5, dano 2; no centro, 13; na borda, 0. Código: `PointExplosionRule.damage(distância / raio, exposição, tamanho, fator)` (o tamanho é o da explosão, 1; o dobro é aplicado dentro) e `PointExplosionRule.push`.
+
+## Custo
+
+O pior caso é um mundo só de ar: todo raio anda até gastar a força, meio ponto por bloco. Medido pelo `ExplosionCostTest` (regra pura, mundo falso que só conta leituras, uma máquina de desenvolvimento em WSL2, 2026-12-13):
+
+| Força | Passos | Raios primários | Leituras de bloco | Tempo da regra pura |
+|---|---|---|---|---|
+| 35 (bomba nuclear) | 275 | 151 250 | 10 738 750 (70 blocos atravessados por raio + 1 leitura final que encerra o raio) | 62 ms na primeira, 42 ms na segunda |
+| 45 (reator no máximo) | 354 | 250 632 | 22 807 512 (90 + 1 por raio) | 85 ms na primeira, 93 ms na segunda |
+
+O tempo no mundo será maior: cada leitura passa a ser uma consulta de bloco e de resistência no mundo de verdade, e a remoção dos blocos e as quedas vêm depois. Os raios secundários não pesam: acabam no primeiro passo (seção "Explosão do IC2").
