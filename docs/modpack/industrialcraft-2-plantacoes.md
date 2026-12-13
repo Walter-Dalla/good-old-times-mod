@@ -201,3 +201,14 @@ No lugar sorteado:
 - **Uma estaca de plantação** é tomada quando está vazia, ou quando tem uma planta que não é erva daninha, um sorteio de 0 a 31 sai maior ou igual à resistência dela e ela não tem herbicida guardado (se tiver, gasta 5 e escapa). A estaca é esvaziada e recebe uma erva daninha de tamanho 1 com o maior dos dois crescimentos, +1 em metade das vezes enquanto estiver abaixo de 31.
 - **Um bloco de ar** sobre terra, grama ou terra arada: o bloco de baixo vira grama e nasce grama alta em cima.
 - Qualquer outra coisa: nada.
+
+## O bloco
+
+A **estaca de plantação** (`good-old-times:crop`, bloco e item, "Crop") é o bloco onde tudo acima acontece; a planta e as reservas ficam na entidade de bloco `good-old-times:crop`.
+
+- Só fica em pé sobre terra arada. Se o bloco de baixo deixa de ser terra arada (pisoteio, enxada, qualquer troca), a estaca quebra e solta uma estaca.
+- Nada colide com ela: quem anda passa por dentro. Dureza 0,8, resistência a explosão 0,12, som de grama, sem ferramenta; um pistão a quebra.
+- Quebrada, solta uma estaca, seja simples ou dupla e com o que tiver plantado (como no 1.2.5, a segunda estaca da dupla e a planta se perdem).
+- O que o jogador vê está no estado do bloco: a espécie (0 = sem planta, senão o id + 1), o tamanho (1 até o maior de todas as espécies; um tamanho acima do maior da espécie mostra o maior dela) e se a estaca vazia é dupla. Cada espécie tem uma imagem por tamanho; a estaca simples e a dupla têm a sua. O desenho é o do 1.2.5: quatro planos em forma de cerquilha, um pouco afundados.
+- A luz e o sinal de redstone vêm da espécie e do tamanho mostrados: o trigo vermelho maduro dá luz 7 e sinal 15 para todos os lados.
+- A entidade de bloco guarda todos os campos da estaca (espécie, tamanho, os três atributos, nível de análise, pontos de crescimento, as três reservas, estaca dupla, os 16 números livres). As três leituras do ambiente não são guardadas: são refeitas depois de carregar.

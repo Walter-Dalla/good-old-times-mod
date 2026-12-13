@@ -1,10 +1,54 @@
 package com.goodoldtimes.ic2;
 
-/** Registration of the IndustrialCraft 2 crops; called from {@link Ic2#register()}. */
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.core.CoreCreativeTab;
+import com.goodoldtimes.core.CoreItems;
+
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+
+/**
+ * Registration of the IndustrialCraft 2 crops: the crop sticks and their block entity. The ids are
+ * the 1.2.5 names; the creative tab lists the items in field order. Called from
+ * {@link Ic2#register()}.
+ */
 public final class Ic2Crops {
+	/**
+	 * The crop sticks: hardness 0.8, blast resistance 0.12 (1.2.5 set 0.2, stored x 3 and read / 5),
+	 * grass sound, no tool; nothing collides with them and a piston breaks them. The plant's light
+	 * comes from the state.
+	 */
+	public static final CropBlock CROP = CoreBlocks.register("crop", CropBlock::new,
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.PLANT)
+					.noCollision()
+					.noOcclusion()
+					.strength(0.8F, 0.12F)
+					.sound(BlockSoundSets.GRASS)
+					.lightLevel(CropBlock::lightOf)
+					.pushReaction(PushReaction.POPPED),
+			CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	/** The crop sticks as an item, "Crop". */
+	public static final BlockItem CROP_ITEM = CoreItems.register("crop", properties -> new BlockItem(CROP, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The block entity of the crop sticks, {@code good-old-times:crop}. */
+	public static final BlockEntityType<CropBlockEntity> CROP_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("crop"), FabricBlockEntityTypeBuilder.create(CropBlockEntity::new, CROP).build());
+
 	private Ic2Crops() {
 	}
 
 	static void register() {
+		CoreCreativeTab.add(CROP_ITEM);
 	}
 }

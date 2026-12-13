@@ -377,6 +377,9 @@ Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:crop` | bloco | `ic2` | ic2-rest |
+| `good-old-times:crop` | item | `ic2` | ic2-rest |
+| `good-old-times:crop` | entidade de bloco | `ic2` | ic2-rest |
 
 ### IC2: bebidas
 

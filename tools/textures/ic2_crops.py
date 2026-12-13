@@ -1,0 +1,208 @@
+"""Textures of IndustrialCraft 2's crops: the crop sticks (single and double),
+one image per plant species and size growing on them, and the items of the area.
+
+Original art drawn here. A plant image is the sticks with the plant drawn over
+them: the plant grows taller with its size, and the ripe stage shows what it
+gives. The block file names are `block/crop/<species>_<size>.png`, the species
+name in lower case with spaces as underscores; Ic2CropsData builds the same
+names from the species list of the game.
+"""
+
+from textures import Canvas, grain, shade
+
+STICK = (150, 112, 64)
+STICK_DARK = (98, 70, 36)
+
+# ------------------------------------------------ sticks
+
+
+def _sticks(double=False):
+    """Two upright sticks pushed into the ground, tied by a cord; the double stick has crossbars."""
+    c = Canvas()
+    for x in (4, 11):
+        for y in range(4, 16):
+            c.set(x, y, shade(STICK, grain(x, y, 61) * 8))
+            c.set(x + 1, y, shade(STICK_DARK, grain(x + 1, y, 62) * 6))
+        c.set(x, 3, shade(STICK, 24))
+        c.set(x + 1, 3, STICK)
+    if double:
+        for y in (6, 11):
+            for x in range(3, 14):
+                if x not in (4, 5, 11, 12):
+                    c.set(x, y, shade(STICK, grain(x, y, 63) * 8 - (8 if y == 11 else 0)))
+            c.set(3, y, STICK_DARK)
+            c.set(13, y, STICK_DARK)
+    # the cord tying each stick
+    for x in (4, 11):
+        c.set(x, 8, (214, 204, 168))
+        c.set(x + 1, 8, (176, 166, 132))
+    return c
+
+
+def stick():
+    return _sticks(False)
+
+
+def double_stick():
+    return _sticks(True)
+
+
+def crop_item():
+    """Two sticks lying crossed, as held in the hand."""
+    c = Canvas()
+    for i in range(11):
+        c.set(3 + i, 13 - i, shade(STICK, grain(i, 0, 64) * 8))
+        c.set(4 + i, 13 - i, STICK_DARK)
+        c.set(2 + i, 3 + i, shade(STICK, grain(i, 1, 65) * 8 + 10))
+        c.set(2 + i, 4 + i, STICK_DARK)
+    c.set(7, 8, (214, 204, 168))
+    c.set(8, 8, (214, 204, 168))
+    c.outline((60, 42, 20))
+    return c
+
+
+# ------------------------------------------------ plants
+
+# Each species: (name in the game, largest size, style, stem colour, leaf colour, ripe colour).
+SPECIES = (
+    ("Weed", 3, "weed", (62, 92, 34), (80, 118, 40), (96, 132, 44)),
+    ("Wheat", 7, "grain", (110, 150, 54), (132, 176, 66), (214, 184, 82)),
+    ("Pumpkin", 4, "stem", (92, 138, 48), (112, 160, 58), (222, 132, 30)),
+    ("Melon", 4, "stem", (92, 138, 48), (112, 160, 58), (98, 162, 40)),
+    ("Dandelion", 4, "flower", (82, 136, 46), (100, 156, 54), (246, 222, 48)),
+    ("Rose", 4, "flower", (82, 136, 46), (100, 156, 54), (210, 38, 36)),
+    ("Blackthorn", 4, "flower", (70, 104, 46), (84, 120, 52), (40, 34, 44)),
+    ("Tulip", 4, "flower", (82, 136, 46), (100, 156, 54), (150, 72, 196)),
+    ("Cyazint", 4, "flower", (82, 136, 46), (100, 156, 54), (56, 150, 214)),
+    ("Venomilia", 5, "flower", (90, 120, 56), (110, 140, 64), (176, 60, 210)),
+    ("Reed", 3, "reed", (132, 186, 92), (150, 204, 104), (170, 214, 120)),
+    ("Stickreed", 4, "reed", (132, 186, 92), (150, 204, 104), (224, 162, 52)),
+    ("Cocoa", 4, "stem", (96, 120, 52), (118, 146, 60), (128, 80, 42)),
+    ("Ferru", 4, "leafy", (96, 100, 96), (138, 142, 140), (206, 196, 186)),
+    ("Aurelia", 4, "leafy", (120, 110, 60), (196, 168, 62), (250, 222, 80)),
+    ("Redwheat", 7, "grain", (128, 104, 70), (150, 118, 80), (206, 42, 30)),
+    ("Nether Wart", 3, "wart", (130, 32, 34), (160, 40, 42), (196, 54, 58)),
+    ("Terra Wart", 3, "wart", (40, 82, 140), (54, 108, 176), (90, 150, 220)),
+    ("Coffee", 5, "leafy", (90, 110, 56), (64, 120, 46), (168, 48, 34)),
+    ("Hops", 7, "grain", (86, 132, 48), (104, 158, 56), (174, 208, 96)),
+)
+
+
+def file_name(name, size):
+    """The texture path of a species at a size, as Ic2CropsData names it."""
+    return f"block/crop/{name.lower().replace(' ', '_')}_{size}.png"
+
+
+def _height(size, largest):
+    """Rows the plant reaches above the ground: a sprout at size 1, nearly the whole image when ripe."""
+    return 3 + (11 * size) // largest
+
+
+def _stalk(c, x, top, stem, leaf, seed):
+    """One upright stalk from the ground to `top`, a leaf every few rows on alternating sides."""
+    for y in range(top, 16):
+        c.set(x, y, shade(stem, grain(x, y, seed) * 8))
+    side = -1
+    for y in range(15 - 2, top, -3):
+        c.set(x + side, y, shade(leaf, grain(x, y, seed + 1) * 10))
+        c.set(x + 2 * side, y - 1, shade(leaf, 12))
+        side = -side
+
+
+def _blob(c, cx, cy, radius, color, seed):
+    for y in range(cy - radius, cy + radius + 1):
+        for x in range(cx - radius, cx + radius + 1):
+            if (x - cx) ** 2 + (y - cy) ** 2 <= radius * radius + radius:
+                c.set(x, y, shade(color, grain(x, y, seed) * 10 - (y - cy) * 6))
+
+
+def _plant(name, size, largest, style, stem, leaf, ripe):
+    c = _sticks(False)
+    top = 16 - _height(size, largest)
+    is_ripe = size == largest
+    seed = 70 + len(name)
+    if style == "weed":
+        # a ragged tuft that spreads sideways as it grows
+        for i, x in enumerate((2, 4, 6, 7, 9, 11, 13)):
+            reach = top + (i % 3) * 2
+            for y in range(reach, 16):
+                c.set(x + (y % 2), y, shade(stem if i % 2 else leaf, grain(x, y, seed) * 10))
+        for x in range(1, 15, 3):
+            c.set(x, top + 1, shade(ripe, 10))
+    elif style == "grain":
+        for x in (3, 6, 9, 12):
+            _stalk(c, x, top + (x % 3), stem, leaf, seed)
+            if size >= largest - 1:
+                head = ripe if is_ripe else shade(leaf, 20)
+                for y in range(top + (x % 3) - 1, top + (x % 3) + 3):
+                    c.set(x, y, shade(head, grain(x, y, seed + 2) * 12))
+                    c.set(x + 1, y + 1, shade(head, -20))
+    elif style == "stem":
+        for x in (5, 10):
+            _stalk(c, x, top, stem, leaf, seed)
+        for x in range(3, 13):
+            c.set(x, top + 1, shade(leaf, grain(x, top, seed) * 10))
+        if is_ripe:
+            _blob(c, 8, 12, 3, ripe, seed + 3)
+            if name == "Melon":
+                for y in range(9, 16):
+                    c.set(7, y, shade(ripe, -40))
+                    c.set(9, y, shade(ripe, -40))
+        elif size == largest - 1:
+            _blob(c, 8, 13, 1, shade(ripe, 30), seed + 3)
+    elif style == "flower":
+        for x in (6, 9):
+            _stalk(c, x, top + 1, stem, leaf, seed)
+        if size >= largest - 1:
+            bloom = ripe if size >= 4 else shade(leaf, 20)
+            cx = 8
+            for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1), (-1, -1), (1, 1), (1, -1), (-1, 1)):
+                c.set(cx + dx, top + 1 + dy, shade(bloom, grain(dx, dy, seed) * 12))
+            c.set(cx, top + 1, (248, 232, 120) if size >= 4 else shade(leaf, 30))
+            if size == 5:
+                # the poisonous stage: a second flower and pale spots
+                for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+                    c.set(4 + dx, top + 5 + dy, bloom)
+                c.set(4, top + 5, (230, 230, 230))
+    elif style == "reed":
+        for x in (4, 7, 10, 12):
+            for y in range(top + (x % 2), 16):
+                c.set(x, y, shade(stem if y % 4 else shade(leaf, -30), grain(x, y, seed) * 8))
+        if is_ripe and name == "Stickreed":
+            for x, y in ((7, top + 3), (10, top + 5), (4, top + 6)):
+                c.set(x + 1, y, ripe)
+                c.set(x + 1, y + 1, shade(ripe, -30))
+    elif style == "leafy":
+        _stalk(c, 8, top, stem, stem, seed)
+        width = 1 + (6 * size) // largest
+        for y in range(top, 15, 2):
+            for x in range(8 - width, 8 + width + 1):
+                if grain(x, y, seed + 4) != -1:
+                    c.set(x, y, shade(leaf, grain(x, y, seed + 5) * 12))
+        if is_ripe:
+            for x, y in ((5, top + 2), (10, top + 3), (7, top + 5), (11, top + 7), (4, top + 6)):
+                c.set(x, y, ripe)
+                c.set(x, y + 1, shade(ripe, -40))
+    elif style == "wart":
+        for x in (5, 8, 11):
+            for y in range(top + 2, 16):
+                c.set(x, y, shade(stem, grain(x, y, seed) * 8))
+            _blob(c, x, top + 1, 1 if size < largest else 2, ripe if size > 1 else leaf, seed + 6)
+    return c
+
+
+def _plant_textures():
+    textures = {}
+    for name, largest, style, stem, leaf, ripe in SPECIES:
+        for size in range(1, largest + 1):
+            textures[file_name(name, size)] = (
+                lambda n=name, s=size, l=largest, st=style, a=stem, b=leaf, r=ripe: _plant(n, s, l, st, a, b, r))
+    return textures
+
+
+TEXTURES = {
+    "block/crop/stick.png": stick,
+    "block/crop/double_stick.png": double_stick,
+    "item/crop.png": crop_item,
+    **_plant_textures(),
+}
