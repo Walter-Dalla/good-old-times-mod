@@ -90,6 +90,22 @@ public class DynamiteEntity extends Entity implements ItemSupplier {
 		return dynamite;
 	}
 
+	/**
+	 * A stick shot by a dispenser at {@code x, y, z} (0.3 below the dispense point), towards the
+	 * horizontal facing {@code stepX, stepZ}: 0.2 to 0.3 forward, 0.2 up, with a random spread. Not
+	 * yet added to the level.
+	 */
+	public static DynamiteEntity dispensed(Level level, double x, double y, double z, int stepX, int stepZ, boolean sticky) {
+		DynamiteEntity dynamite = new DynamiteEntity(sticky ? Ic2Explosives.STICKY_DYNAMITE_ENTITY : Ic2Explosives.DYNAMITE_ENTITY, level);
+		dynamite.setPos(x, y, z);
+		double forward = dynamite.random.nextDouble() * 0.1 + 0.2;
+		double spread = 0.0075F * 6.0;
+		dynamite.setDeltaMovement(stepX * forward + dynamite.random.nextGaussian() * spread, 0.2F + dynamite.random.nextGaussian() * spread,
+				stepZ * forward + dynamite.random.nextGaussian() * spread);
+		dynamite.setFuse(THROWN_FUSE);
+		return dynamite;
+	}
+
 	/** Whether this is the sticky kind. */
 	public boolean sticky() {
 		return getType() == Ic2Explosives.STICKY_DYNAMITE_ENTITY;

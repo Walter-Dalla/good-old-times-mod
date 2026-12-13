@@ -16,6 +16,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
@@ -267,6 +268,70 @@ public class Ic2ExplosiveGameTests {
 		check(helper, lit.getFuse() == DynamiteBlock.BLAST_FUSE, "fuse " + lit.getFuse());
 		lit.discard();
 		helper.succeed();
+	}
+
+	/**
+	 * A player on stone throws dynamite straight down: one item used, a stick with a 100-tick fuse
+	 * that lands on the stone, is still there 98 ticks later and then explodes, breaking the stone.
+	 */
+	@GameTest(maxTicks = 120)
+	public void thrownDynamiteExplodesAfterItsFuse(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		BlockPos at = helper.absolutePos(SPOT);
+		player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 90.0F);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Explosives.DYNAMITE, 2));
+		Ic2Explosives.DYNAMITE.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, player.getMainHandItem().getCount() == 1, "count " + player.getMainHandItem().getCount());
+		DynamiteEntity thrown = helper.findOneEntity(Ic2Explosives.DYNAMITE_ENTITY);
+		check(helper, thrown.getFuse() == DynamiteEntity.THROWN_FUSE, "fuse " + thrown.getFuse());
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.startSequence()
+				.thenExecuteAfter(98, () -> {
+					helper.assertEntityPresent(Ic2Explosives.DYNAMITE_ENTITY);
+					helper.assertBlockPresent(Blocks.STONE, SPOT.below());
+				})
+				.thenExecuteAfter(5, () -> {
+					helper.assertEntityNotPresent(Ic2Explosives.DYNAMITE_ENTITY);
+					helper.assertBlockPresent(Blocks.AIR, SPOT.below());
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Sticky dynamite flying east into a stone wall stays where it hit, burning its fuse four ticks
+	 * per tick; when the wall goes, it falls.
+	 */
+	@GameTest
+	public void stickyDynamiteStaysOnTheWall(GameTestHelper helper) {
+		BlockPos wall = SPOT.east();
+		helper.setBlock(wall, Blocks.STONE);
+		BlockPos at = helper.absolutePos(SPOT);
+		BlockPos wallAt = helper.absolutePos(wall);
+		DynamiteEntity sticky = new DynamiteEntity(Ic2Explosives.STICKY_DYNAMITE_ENTITY, helper.getLevel());
+		sticky.setPos(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5);
+		Vec3 towardWall = Vec3.atCenterOf(wallAt).subtract(Vec3.atCenterOf(at)).scale(0.8);
+		sticky.setDeltaMovement(towardWall);
+		helper.getLevel().addFreshEntity(sticky);
+		Vec3[] stuckAt = new Vec3[1];
+		int[] fuseAt = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					check(helper, sticky.inGround() && wallAt.equals(sticky.stuckTo()), "not stuck: " + sticky.stuckTo());
+					stuckAt[0] = sticky.position();
+					fuseAt[0] = sticky.getFuse();
+				})
+				.thenExecuteAfter(5, () -> {
+					check(helper, sticky.position().equals(stuckAt[0]), "moved: " + stuckAt[0] + " -> " + sticky.position());
+					check(helper, sticky.getFuse() == fuseAt[0] - 5 * (1 + DynamiteEntity.STICKY_BURN), "fuse " + fuseAt[0] + " -> " + sticky.getFuse());
+					helper.setBlock(wall, Blocks.AIR);
+				})
+				.thenExecuteAfter(3, () -> {
+					check(helper, sticky.getY() < stuckAt[0].y, "did not fall: " + sticky.position());
+					sticky.discard();
+				})
+				.thenSucceed();
 	}
 
 	/** A cow on stone three blocks east of {@link #SPOT}, and {@code state} primed at the spot with a 1-tick fuse. */

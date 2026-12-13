@@ -16,11 +16,14 @@ import com.goodoldtimes.ic2.explosion.ExplosionRule;
 import com.goodoldtimes.ic2.explosion.ExplosionWorld;
 import com.goodoldtimes.ic2.explosion.PointExplosionRule;
 
+import com.mojang.serialization.MapCodec;
+
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -102,12 +105,18 @@ public final class Ic2Explosives {
 	/** The same stick with a remote linked, id {@code good-old-times:dynamite_remote}; no item of its own. */
 	public static final DynamiteBlock DYNAMITE_REMOTE_BLOCK = CoreBlocks.register("dynamite_remote",
 			properties -> new DynamiteBlock(true, properties), dynamite(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
-	/** Dynamite, id {@code good-old-times:dynamite}: stacks of 16, placed on a block or thrown. */
+	/** The dispense behaviour type that shoots a lit stick, id {@code good-old-times:throw_dynamite}. */
+	public static final MapCodec<DynamiteItem.Dispense> THROW_DYNAMITE = Registry.register(BuiltInRegistries.DISPENSE_BEHAVIOR_TYPE,
+			GoodOldTimes.id("throw_dynamite"), DynamiteItem.Dispense.MAP_CODEC);
+	/** The dispense behaviour of both dynamite items, data file {@code good-old-times:dynamite}. */
+	public static final ResourceKey<List<DispenseBehavior>> DISPENSE_DYNAMITE = ResourceKey.create(Registries.DISPENSE_BEHAVIOR,
+			GoodOldTimes.id("dynamite"));
+	/** Dynamite, id {@code good-old-times:dynamite}: stacks of 16, placed on a block or thrown; a dispenser shoots it. */
 	public static final DynamiteItem DYNAMITE = CoreItems.register("dynamite", properties -> new DynamiteItem(false, properties),
-			new Item.Properties().stacksTo(16));
-	/** Sticky dynamite, id {@code good-old-times:sticky_dynamite}: stacks of 16, always thrown. */
+			new Item.Properties().stacksTo(16).dispensed(DISPENSE_DYNAMITE));
+	/** Sticky dynamite, id {@code good-old-times:sticky_dynamite}: stacks of 16, always thrown; a dispenser shoots it. */
 	public static final DynamiteItem STICKY_DYNAMITE = CoreItems.register("sticky_dynamite", properties -> new DynamiteItem(true, properties),
-			new Item.Properties().stacksTo(16));
+			new Item.Properties().stacksTo(16).dispensed(DISPENSE_DYNAMITE));
 
 	private static final ResourceKey<EntityType<?>> DYNAMITE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("dynamite"));
 	/** A lit stick of dynamite, id {@code good-old-times:dynamite}; saved with the world. */

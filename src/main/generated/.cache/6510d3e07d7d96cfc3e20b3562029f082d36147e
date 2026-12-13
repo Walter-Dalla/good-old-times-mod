@@ -1,7 +1,11 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 explosive recipes
+d0f65381519beb52e973477532e2c8b69db241ef data/good-old-times/advancement/recipes/redstone/dynamite.json
 6991bf83c2f778357b66f06bbf31216b20b8740f data/good-old-times/advancement/recipes/redstone/industrial_tnt.json
 01f13a81026fba7e26f5039bbc953e53e7dea07a data/good-old-times/advancement/recipes/redstone/industrial_tnt_columns.json
 aa15c9008aa4818a972d333ae7c6b7d0bddace52 data/good-old-times/advancement/recipes/redstone/nuke.json
+881e409f96809354c78d7ff63b6eb5b1a21a9233 data/good-old-times/advancement/recipes/redstone/sticky_dynamite.json
+e1d1fd376d8fbc362901d0d93f6bef13c9845d9b data/good-old-times/recipe/dynamite.json
 f34296aeb2ac07784c100829d6fca627f4947250 data/good-old-times/recipe/industrial_tnt.json
 4213203d08645bf49dc6c8372371332c0b70bd30 data/good-old-times/recipe/industrial_tnt_columns.json
 2f56c3af36a6723ae9ee5aeaa7e04bddcd4b5d04 data/good-old-times/recipe/nuke.json
+111649c95e5479b39a6cc91868074b82d8af79ec data/good-old-times/recipe/sticky_dynamite.json

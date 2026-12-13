@@ -1,16 +1,21 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.DynamiteBlock;
+import com.goodoldtimes.ic2.DynamiteItem;
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Resources;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricCodecDataProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 
 import net.minecraft.advancements.Advancement;
@@ -24,10 +29,12 @@ import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
@@ -42,6 +49,24 @@ final class Ic2ExplosivesData {
 		pack.addProvider(Models::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Recipes::new);
+		pack.addProvider(Dispensing::new);
+	}
+
+	/** The dispense behaviour list of the two dynamite items: one entry, the stick shooter of {@link DynamiteItem.Dispense}. */
+	static final class Dispensing extends FabricCodecDataProvider<List<DispenseBehavior>> {
+		Dispensing(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries, Registries.DISPENSE_BEHAVIOR, DispenseBehavior.LIST_CODEC);
+		}
+
+		@Override
+		protected void configure(BiConsumer<Identifier, List<DispenseBehavior>> provider, HolderLookup.Provider registries) {
+			provider.accept(Ic2Explosives.DISPENSE_DYNAMITE.identifier(), List.of(DynamiteItem.Dispense.INSTANCE));
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 explosive dispense behaviours";
+		}
 	}
 
 	/** Each explosive is a cube with its own side, top and bottom, as the game's TNT. */
@@ -136,6 +161,14 @@ final class Ic2ExplosivesData {
 							.define('G', Items.GUNPOWDER).define('U', Ic2Materials.URANIUM_INGOT)
 							.unlockedBy("has_uranium_ingot", has(Ic2Materials.URANIUM_INGOT))
 							.save(output, key("nuke"));
+					shaped(RecipeCategory.REDSTONE, Ic2Explosives.DYNAMITE, 8).pattern("S").pattern("T")
+							.define('S', Items.STRING).define('T', Ic2Explosives.INDUSTRIAL_TNT_ITEM)
+							.unlockedBy("has_industrial_tnt", has(Ic2Explosives.INDUSTRIAL_TNT_ITEM))
+							.save(output, key("dynamite"));
+					shaped(RecipeCategory.REDSTONE, Ic2Explosives.STICKY_DYNAMITE, 8).pattern("DDD").pattern("DRD").pattern("DDD")
+							.define('D', Ic2Explosives.DYNAMITE).define('R', Ic2Resources.STICKY_RESIN)
+							.unlockedBy("has_dynamite", has(Ic2Explosives.DYNAMITE))
+							.save(output, key("sticky_dynamite"));
 				}
 			};
 		}

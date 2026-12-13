@@ -125,6 +125,23 @@ Blocos `dynamite` e `dynamite_remote` (o segundo é o mesmo com um controle remo
   - **Explosão** que o destrói: pavio 5, sem som; nunca cai como item.
 - **Nunca cai como item**: nem quebrado, nem por explosão (tabela de loot vazia).
 
+### Dinamite na mão e acesa
+
+Itens `dynamite` e `sticky_dynamite` (dinamite adesiva), pilhas de 16, na aba criativa.
+
+- **Dinamite usada num bloco:** põe um bastão (bloco `dynamite`) no espaço ao lado da face clicada, se ele é ar e há onde apoiar; gasta um item (nada no modo criativo). Usada num bloco, a dinamite comum nunca é lançada, mesmo quando não consegue pôr o bastão.
+- **Usada no ar** (a adesiva, também num bloco): lança um bastão aceso com o som de arco (volume 0,5, tom `0,4 / (sorteio × 0,4 + 0,8)`); gasta um item fora do modo criativo. Sai dos olhos de quem lança, 0,1 abaixo e 0,16 para o lado, na direção do olhar com velocidade 1 e um desvio sorteado pequeno (gaussiano × 0,0075 em cada eixo).
+- **Dispensador:** lança um bastão aceso do mesmo tipo a 0,6 do centro do dispensador na direção da face, 0,3 abaixo desse ponto, com velocidade `(passo x × v, 0,2, passo z × v)`, `v` sorteado de 0,2 a 0,3, mais um desvio gaussiano × 0,045 em cada eixo; gasta um item. Comportamento de dispensador `good-old-times:throw_dynamite`, lista `good-old-times:dynamite` nos dados.
+
+**Bastão aceso** (entidades `good-old-times:dynamite` e `good-old-times:sticky_dynamite`, meio bloco de lado, salvas com o mundo; desenhadas como o item, de frente para a câmera). Pavio 100 quando lançado ou dispensado; 40 ou 5 quando nasce de um bloco (parado no centro do bloco). A cada tique:
+
+1. O pavio cai 1; abaixo de 0, o bastão some e faz a explosão da dinamite (tamanho 1, queda 1, fator 0,8) na sua posição truncada. Enquanto o pavio está abaixo de 100 e é par, solta fumaça.
+2. No chão (o último passo bateu num bloco): conta os tiques no chão; com 200, some sem explodir. O adesivo no chão queima mais 3 de pavio, fica parado e, enquanto o bloco em que bateu existir, o tique acaba aqui.
+3. Anda em linha reta pela velocidade até o primeiro bloco com colisão (fluidos e blocos sem colisão não param). Se bate, fica 0,05 antes do ponto de batida, guarda o bloco, e a velocidade vira `(x × (0,75 − sorteio), y × −0,3, z × (0,75 − sorteio))`.
+4. Na água, o pavio cresce 2000 (a cada tique, de modo que um bastão na água não explode), solta bolhas e o arrasto é 0,75 em vez de 0,98. A velocidade é multiplicada pelo arrasto e perde 0,04 na vertical.
+
+Diferença nossa: o 1.95b salvava só se o bastão estava no chão (o pavio voltava a 100 e o adesivo virava comum ao recarregar o mundo); aqui o pavio, o tempo no chão e o bloco em que bateu são salvos, e o tipo vem da entidade.
+
 ## Receitas
 
 | Resultado | Receita |
@@ -132,3 +149,5 @@ Blocos `dynamite` e `dynamite_remote` (o segundo é o mesmo com um controle remo
 | 4 `industrial_tnt` | pederneira × 3; TNT × 3; pederneira × 3 (linhas) |
 | 4 `industrial_tnt` | a mesma em colunas: pederneira, TNT, pederneira em cada linha |
 | `nuke` | pólvora, urânio, pólvora; urânio, pólvora, urânio; pólvora, urânio, pólvora (lingote de urânio do IC2) |
+| 8 `dynamite` | barbante em cima, TNT industrial embaixo |
+| 8 `sticky_dynamite` | dinamite em volta de uma resina pegajosa |

@@ -1,7 +1,11 @@
 package com.goodoldtimes.ic2;
 
+import com.mojang.serialization.MapCodec;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -12,6 +16,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Dynamite and sticky dynamite in the hand ({@code docs/modpack/industrialcraft-2-explosivos.md}
@@ -20,6 +26,9 @@ import net.minecraft.world.level.block.Block;
  * the air, both are thrown as a {@link DynamiteEntity}.
  */
 public class DynamiteItem extends Item {
+	/** Distance from the dispenser's centre to the point a stick leaves it, as in 1.95b. */
+	private static final double DISPENSE_REACH = 0.6;
+
 	private final boolean sticky;
 
 	public DynamiteItem(boolean sticky, Properties properties) {
@@ -61,5 +70,37 @@ public class DynamiteItem extends Item {
 		}
 		stack.consume(1, player);
 		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * What a dispenser does with dynamite or sticky dynamite: shoots one lit stick of the same kind
+	 * forward and slightly up ({@link DynamiteEntity#dispensed}); a stack of any other item is left
+	 * where it is. Registered as the dispense behaviour type {@code good-old-times:throw_dynamite}.
+	 */
+	public static final class Dispense implements DispenseBehavior {
+		public static final Dispense INSTANCE = new Dispense();
+		public static final MapCodec<Dispense> MAP_CODEC = MapCodec.unit(INSTANCE);
+
+		private Dispense() {
+		}
+
+		@Override
+		public DispenseResult execute(BlockSource source, ItemStack stack) {
+			if (!(stack.getItem() instanceof DynamiteItem item)) {
+				return DispenseResult.failure();
+			}
+			Direction facing = source.state().getValue(DispenserBlock.FACING);
+			Vec3 at = source.center().add(facing.getStepX() * DISPENSE_REACH, facing.getStepY() * DISPENSE_REACH,
+					facing.getStepZ() * DISPENSE_REACH);
+			source.level().addFreshEntity(DynamiteEntity.dispensed(source.level(), at.x, at.y - 0.3, at.z, facing.getStepX(), facing.getStepZ(),
+					item.sticky()));
+			stack.shrink(1);
+			return DispenseResult.success(stack);
+		}
+
+		@Override
+		public MapCodec<Dispense> codec() {
+			return MAP_CODEC;
+		}
 	}
 }
