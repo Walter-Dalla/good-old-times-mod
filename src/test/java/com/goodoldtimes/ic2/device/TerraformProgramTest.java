@@ -283,4 +283,196 @@ class TerraformProgramTest {
 		assertFalse(run(TerraformProgram.IRRIGATION, world, new Dice(1)));
 		assertEquals(Kind.GRASS_BLOCK, world.kind(0, 60, 0));
 	}
+
+	// Cultivation
+
+	@Test
+	void cultivationTurnsOnlyTheLowestSandOfTheTopIntoDirt() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, 60, Kind.SAND, Kind.SAND);
+		assertTrue(run(TerraformProgram.CULTIVATION, world, new Dice()));
+		assertEquals(Kind.DIRT, world.kind(0, 60, 0));
+		assertEquals(Kind.SAND, world.kind(0, 61, 0));
+	}
+
+	@Test
+	void cultivationTurnsDirtIntoGrass() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, 60, Kind.DIRT);
+		assertTrue(run(TerraformProgram.CULTIVATION, world, new Dice()));
+		assertEquals(Kind.GRASS_BLOCK, world.kind(0, 60, 0));
+	}
+
+	@Test
+	void cultivationPlantsTheFirstPlantDrawnInOrder() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, 60, Kind.GRASS_BLOCK);
+		Dice dice = new Dice(4, 2, 1);
+		assertTrue(run(TerraformProgram.CULTIVATION, world, dice));
+		assertEquals(Kind.DANDELION, world.kind(0, 61, 0));
+		assertEquals(Kind.GRASS_BLOCK, world.kind(0, 60, 0));
+		assertEquals(List.of(5, 5, 5), dice.bounds);
+	}
+
+	@Test
+	void cultivationTillsTheGrassUnderWheat() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, 60, Kind.GRASS_BLOCK);
+		assertTrue(run(TerraformProgram.CULTIVATION, world, new Dice(4, 4, 4, 4, 0)));
+		assertEquals(Kind.WHEAT, world.kind(0, 61, 0));
+		assertEquals(Kind.FARMLAND, world.kind(0, 60, 0));
+	}
+
+	@Test
+	void cultivationPlantsTallGrassWhenNoPlantIsDrawn() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, 60, Kind.GRASS_BLOCK);
+		Dice dice = new Dice(2, 2, 2, 2, 2, 2, 2, 2, 2);
+		assertTrue(run(TerraformProgram.CULTIVATION, world, dice));
+		assertEquals(Kind.TALL_GRASS, world.kind(0, 61, 0));
+		assertEquals(9, dice.bounds.size());
+	}
+
+	@Test
+	void cultivationReplacesTallGrassOnceInFour() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, 60, Kind.GRASS_BLOCK, Kind.TALL_GRASS);
+		assertTrue(run(TerraformProgram.CULTIVATION, world, new Dice(0, 3, 0)));
+		assertEquals(Kind.POPPY, world.kind(0, 61, 0));
+		FakeWorld other = column(new FakeWorld(), 0, 0, 60, Kind.GRASS_BLOCK, Kind.TALL_GRASS);
+		Dice dice = new Dice(1);
+		assertFalse(run(TerraformProgram.CULTIVATION, other, dice));
+		assertEquals(Kind.TALL_GRASS, other.kind(0, 61, 0));
+		assertEquals(List.of(4), dice.bounds);
+	}
+
+	@Test
+	void cultivationLooksPastWaterForTheFirstSolidBlock() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, 60, Kind.DIRT, Kind.WATER);
+		assertTrue(run(TerraformProgram.CULTIVATION, world, new Dice()));
+		assertEquals(Kind.GRASS_BLOCK, world.kind(0, 60, 0));
+	}
+
+	// Flatification
+
+	@Test
+	void flatificationRemovesARemovableTopAboveTheTerraformer() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, 70, Kind.STONE);
+		assertTrue(run(TerraformProgram.FLATIFICATION, world, new Dice()));
+		assertEquals(Kind.AIR, world.kind(0, 70, 0));
+		assertEquals(Kind.STONE, world.kind(0, 69, 0));
+	}
+
+	@Test
+	void flatificationLeavesOtherBlocksAboveTheTerraformer() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, 70, Kind.OTHER);
+		assertFalse(run(TerraformProgram.FLATIFICATION, world, new Dice()));
+		assertEquals(Kind.OTHER, world.kind(0, 70, 0));
+	}
+
+	@Test
+	void flatificationLooksUnderATopSnowLayer() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, 70, Kind.DIRT, Kind.SNOW_LAYER);
+		assertTrue(run(TerraformProgram.FLATIFICATION, world, new Dice()));
+		assertEquals(Kind.AIR, world.kind(0, 70, 0));
+		assertEquals(Kind.SNOW_LAYER, world.kind(0, 71, 0));
+	}
+
+	@Test
+	void flatificationAddsDirtOnTopBelowTheTerraformer() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, 60, Kind.GRASS_BLOCK, Kind.SNOW_LAYER);
+		assertTrue(run(TerraformProgram.FLATIFICATION, world, new Dice()));
+		assertEquals(Kind.DIRT, world.kind(0, 61, 0));
+	}
+
+	@Test
+	void flatificationStopsAtTheTerraformersHeight() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, HEIGHT, Kind.GRASS_BLOCK);
+		assertFalse(run(TerraformProgram.FLATIFICATION, world, new Dice()));
+		assertEquals(Kind.GRASS_BLOCK, world.kind(0, HEIGHT, 0));
+	}
+
+	@Test
+	void flatificationSearchesFromTwentyAboveTheTerraformer() {
+		FakeWorld world = column(new FakeWorld(), 0, 0, HEIGHT + 21, Kind.STONE);
+		world.put(0, HEIGHT + 20, 0, Kind.STONE);
+		assertTrue(run(TerraformProgram.FLATIFICATION, world, new Dice()));
+		assertEquals(Kind.AIR, world.kind(0, HEIGHT + 20, 0));
+		assertEquals(Kind.STONE, world.kind(0, HEIGHT + 21, 0));
+	}
+
+	// Mushroom
+
+	/** A flat layer of {@code kind} at height 60 from x, z = −3 to 1. */
+	private static FakeWorld field(Kind kind) {
+		FakeWorld world = new FakeWorld();
+		for (int x = -3; x <= 1; x++) {
+			for (int z = -3; z <= 1; z++) {
+				world.put(x, 60, z, kind);
+			}
+		}
+		return world;
+	}
+
+	@Test
+	void mushroomTurnsGrassIntoMyceliumFirst() {
+		FakeWorld world = field(Kind.GRASS_BLOCK);
+		assertTrue(run(TerraformProgram.MUSHROOM, world, new Dice()));
+		assertEquals(Kind.MYCELIUM, world.kind(-2, 60, -2));
+		assertEquals(Kind.GRASS_BLOCK, world.kind(-1, 60, -1));
+		assertEquals(Kind.AIR, world.kind(-1, 61, -1));
+	}
+
+	@Test
+	void mushroomSetsTheBiomeOfTheColumn() {
+		FakeWorld world = field(Kind.DIRT);
+		assertTrue(run(TerraformProgram.MUSHROOM, world, new Dice()));
+		assertEquals(java.util.Map.of(List.of(-1, -1), "minecraft:mushroom_fields"), world.biomes);
+		assertEquals("minecraft:mushroom_fields", world.biomeAt(-1, -1));
+		assertEquals("minecraft:plains", world.biomeAt(0, 0));
+	}
+
+	@Test
+	void mushroomPutsASmallMushroomOnMyceliumWhenTheGroundAroundIsDone() {
+		FakeWorld world = field(Kind.MYCELIUM);
+		assertTrue(run(TerraformProgram.MUSHROOM, world, new Dice(1)));
+		assertEquals(Kind.RED_MUSHROOM, world.kind(-1, 61, -1));
+		FakeWorld other = field(Kind.MYCELIUM);
+		assertTrue(run(TerraformProgram.MUSHROOM, other, new Dice(0)));
+		assertEquals(Kind.BROWN_MUSHROOM, other.kind(-1, 61, -1));
+		assertTrue(other.biomes.isEmpty());
+	}
+
+	@Test
+	void mushroomTurnsAGiantMushroomBlockUnderTheSmallOneIntoMycelium() {
+		FakeWorld world = field(Kind.MYCELIUM);
+		world.put(-1, 60, -1, Kind.MUSHROOM_BLOCK);
+		assertTrue(run(TerraformProgram.MUSHROOM, world, new Dice(0)));
+		assertEquals(Kind.MYCELIUM, world.kind(-1, 60, -1));
+		assertEquals(Kind.BROWN_MUSHROOM, world.kind(-1, 61, -1));
+	}
+
+	@Test
+	void mushroomGrowsAGiantOneWhenTheFourColumnsHaveSmallMushrooms() {
+		FakeWorld world = field(Kind.MYCELIUM);
+		world.put(-1, 61, -1, Kind.BROWN_MUSHROOM).put(-1, 61, 0, Kind.RED_MUSHROOM).put(0, 61, -1, Kind.BROWN_MUSHROOM)
+				.put(0, 61, 0, Kind.BROWN_MUSHROOM);
+		assertTrue(run(TerraformProgram.MUSHROOM, world, new Dice()));
+		assertEquals(List.of(List.of(0, 61, 0)), world.mushroomsGrown);
+		assertEquals(Kind.AIR, world.kind(-1, 61, -1));
+		assertEquals(Kind.AIR, world.kind(-1, 61, 0));
+		assertEquals(Kind.AIR, world.kind(0, 61, -1));
+		assertEquals(Kind.MUSHROOM_BLOCK, world.kind(0, 61, 0));
+	}
+
+	@Test
+	void mushroomMissesWhenTheGiantOneHasNoRoom() {
+		FakeWorld world = field(Kind.MYCELIUM);
+		world.put(-1, 61, -1, Kind.BROWN_MUSHROOM).put(-1, 61, 0, Kind.RED_MUSHROOM).put(0, 61, -1, Kind.BROWN_MUSHROOM)
+				.put(0, 61, 0, Kind.BROWN_MUSHROOM);
+		world.mushroomsGrow = false;
+		assertFalse(run(TerraformProgram.MUSHROOM, world, new Dice()));
+		assertEquals(Kind.BROWN_MUSHROOM, world.kind(-1, 61, -1));
+	}
+
+	@Test
+	void mushroomMissesOnStone() {
+		FakeWorld world = field(Kind.STONE);
+		assertFalse(run(TerraformProgram.MUSHROOM, world, new Dice()));
+		assertEquals(Kind.STONE, world.kind(0, 60, 0));
+	}
 }
