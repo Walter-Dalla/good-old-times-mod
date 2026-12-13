@@ -25,7 +25,7 @@ import net.minecraft.world.level.material.Fluid;
 /**
  * Client registration of BuildCraft: the models of the oil and the fuel, the engines' renderer and
  * screens, the renderers of what travels inside the pipes, the diamond pipe's filter screen and the
- * renderers of the factory machines.
+ * renderers and the screens of the factory machines.
  */
 public final class BuildCraftClient {
 	private BuildCraftClient() {
@@ -47,6 +47,7 @@ public final class BuildCraftClient {
 		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.TANK_BLOCK_ENTITY, TankRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.PUMP_BLOCK_ENTITY, FactoryPumpRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftFactory.QUARRY_BLOCK_ENTITY, QuarryRenderer::new);
+		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.REFINERY_BLOCK_ENTITY, RefineryRenderer::new);
 		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens =
 				(WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
 		for (EngineKind kind : EngineKind.values()) {
@@ -55,6 +56,8 @@ public final class BuildCraftClient {
 			}
 		}
 		MenuScreens.register(screens, BuildCraftTransport.diamondPipeMenu(), DiamondPipeScreen::new);
+		MenuScreens.register(screens, BuildCraftFactoryMachines.autoWorkbenchMenu(), AutoWorkbenchScreen::new);
+		MenuScreens.register(screens, BuildCraftFactoryMachines.refineryMenu(), RefineryScreen::new);
 	}
 
 	/**

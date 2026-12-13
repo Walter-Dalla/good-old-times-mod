@@ -9,7 +9,7 @@ breaks them. The pipe-like tiles (mining pipe, frame) are drawn as a cross, as
 the pipe tiles of BuildCraft's transport (the same geometry).
 """
 
-from textures import Canvas, fill_rect, grain, shade
+from textures import TRANSPARENT, Canvas, fill_rect, grain, shade
 from textures.buildcraft import GOLD, IRON, WOOD
 from textures.buildcraft_transport import SIZE, STRIPES, pipe_part, edge_light, centre_distance
 from textures.ironchests import PANEL, SLOT_PITCH, chest_screen, slot_frame, slot_positions
@@ -120,15 +120,20 @@ def quarry_top():
     return c
 
 
+REFINERY_FRAME = 2  # width of the metal frame on the four edges of a tank face
+
+
 def refinery():
+    """A tank face: a metal frame and a band across rows 7 and 8 around two empty panes, so the
+    liquid the renderer draws inside the tank shows through."""
     c = _plate(REFINERY_METAL, 127)
     c.hline(1, SIZE - 2, 7, shade(REFINERY_METAL, -34))
     c.hline(1, SIZE - 2, 8, shade(REFINERY_METAL, 20))
-    c.vline(7, 1, SIZE - 2, shade(REFINERY_METAL, -34))
-    c.vline(8, 1, SIZE - 2, shade(REFINERY_METAL, 20))
-    for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
-        c.set(x, y, shade(REFINERY_METAL, 38))
-        c.set(x + 1, y + 1, shade(REFINERY_METAL, -38))
+    for y in range(SIZE):
+        for x in range(SIZE):
+            frame = min(x, y, SIZE - 1 - x, SIZE - 1 - y) < REFINERY_FRAME
+            if not frame and y not in (7, 8):
+                c.pixels[y][x] = TRANSPARENT
     return c
 
 
