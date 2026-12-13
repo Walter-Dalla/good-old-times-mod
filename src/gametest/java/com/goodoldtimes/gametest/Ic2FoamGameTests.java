@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -21,9 +22,12 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -58,6 +62,53 @@ public class Ic2FoamGameTests {
 			}
 			assertWall(helper, foam);
 		});
+	}
+
+	/**
+	 * A failed draw (the highest, 999, above any light x 6) leaves the foam soft and schedules the
+	 * next try {@code 500} ticks later.
+	 */
+	@GameTest
+	public void failedHardeningRetriesLater(GameTestHelper helper) {
+		BlockPos foam = new BlockPos(2, 1, 2);
+		helper.setBlock(foam, Ic2Foam.CONSTRUCTION_FOAM);
+		ServerLevel level = helper.getLevel();
+		BlockPos absolute = helper.absolutePos(foam);
+		check(helper, !level.getBlockTicks().hasScheduledTick(absolute, Ic2Foam.CONSTRUCTION_FOAM), "a tick before any try");
+		helper.getBlockState(foam).randomTick(level, absolute, new HighestDraw());
+		check(helper, helper.getBlockState(foam).is(Ic2Foam.CONSTRUCTION_FOAM), "a failed draw hardened the foam");
+		check(helper, level.getBlockTicks().hasScheduledTick(absolute, Ic2Foam.CONSTRUCTION_FOAM), "no retry scheduled");
+		helper.succeed();
+	}
+
+	/** The wall drops nothing, not even to a Silk Touch pickaxe; the foam drops nothing either. */
+	@GameTest
+	public void wallDropsNothingEvenWithSilkTouch(GameTestHelper helper) {
+		BlockPos wall = new BlockPos(2, 1, 2);
+		helper.setBlock(wall, Ic2Foam.CONSTRUCTION_FOAM_WALL);
+		ServerLevel level = helper.getLevel();
+		ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+		pickaxe.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BlockPos absolute = helper.absolutePos(wall);
+		check(helper, Block.getDrops(helper.getBlockState(wall), level, absolute, null, player, pickaxe).isEmpty(), "the wall dropped with Silk Touch");
+		check(helper, Block.getDrops(helper.getBlockState(wall), level, absolute, null, player, new ItemStack(Items.DIAMOND_PICKAXE)).isEmpty(),
+				"the wall dropped");
+		helper.setBlock(wall, Ic2Foam.CONSTRUCTION_FOAM);
+		check(helper, Block.getDrops(helper.getBlockState(wall), level, absolute, null, player, pickaxe).isEmpty(), "the foam dropped");
+		helper.succeed();
+	}
+
+	/** A random source whose bounded draws are always the highest value. */
+	private static final class HighestDraw extends SingleThreadedRandomSource {
+		HighestDraw() {
+			super(0L);
+		}
+
+		@Override
+		public int nextInt(int bound) {
+			return bound - 1;
+		}
 	}
 
 	/**
