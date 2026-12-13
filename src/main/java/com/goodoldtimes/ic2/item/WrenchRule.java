@@ -80,21 +80,37 @@ public final class WrenchRule {
 		TRADE_O_MAT(false, true, 1.0f),
 		NUCLEAR_REACTOR(false, true, 0.8f),
 		REACTOR_CHAMBER(false, true, 0.8f),
+		ROTARY_MACERATOR(Turn.HORIZONTAL, true, 1.0f),
+		SINGULARITY_COMPRESSOR(Turn.HORIZONTAL, true, 1.0f),
+		CENTRIFUGE_EXTRACTOR(Turn.HORIZONTAL, true, 1.0f),
+		LV_SOLAR_ARRAY(Turn.NONE, true, 1.0f),
+		MV_SOLAR_ARRAY(Turn.NONE, true, 1.0f),
+		HV_SOLAR_ARRAY(Turn.NONE, true, 1.0f),
 		CABLE(false, false, 0.0f);
 
-		private final boolean turns;
+		private final Turn turn;
 		private final boolean removable;
 		private final float dropChance;
 
+		/** @param turns whether the block turns to any face ({@link Turn#ANY_FACE}) or never ({@link Turn#NONE}) */
 		Target(boolean turns, boolean removable, float dropChance) {
-			this.turns = turns;
+			this(turns ? Turn.ANY_FACE : Turn.NONE, removable, dropChance);
+		}
+
+		Target(Turn turn, boolean removable, float dropChance) {
+			this.turn = turn;
 			this.removable = removable;
 			this.dropChance = dropChance;
 		}
 
-		/** Whether the wrench can turn the block at all (to any face but the current one). */
+		/** Which faces the wrench can turn the block to. */
+		public Turn turn() {
+			return turn;
+		}
+
+		/** Whether the wrench can turn the block at all (to some face but the current one). */
 		public boolean turns() {
-			return turns;
+			return turn != Turn.NONE;
 		}
 
 		/** Whether the wrench can take the block out. */
@@ -109,8 +125,22 @@ public final class WrenchRule {
 
 		/** Whether the block, now facing {@code facing}, may be turned to {@code wanted}. */
 		public boolean canTurn(EuSide facing, EuSide wanted) {
-			return turns && facing != wanted;
+			if (facing == wanted) {
+				return false;
+			}
+			return switch (turn) {
+				case NONE -> false;
+				case ANY_FACE -> true;
+				case HORIZONTAL -> wanted != EuSide.UP && wanted != EuSide.DOWN;
+			};
 		}
+	}
+
+	/** The faces a target can be turned to: never, any of the six, or only the four horizontal ones. */
+	public enum Turn {
+		NONE,
+		ANY_FACE,
+		HORIZONTAL
 	}
 
 	/** What the click does. */
