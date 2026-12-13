@@ -45,22 +45,6 @@ class Ic2SoundsDataTest {
 			"electro_furnace_loop", "tele_charged_loop", "tele_use", "generator_loop", "geothermal_loop", "watermill_loop", "wind_gen_loop", "mass_fab_loop",
 			"mass_fab_scrap_solo", "nuclear_reactor_loop", "geiger_low_eu", "geiger_med_eu", "geiger_high_eu", "terraformer_loop", "painter",
 			"dynamite_remote");
-	/** Events registered for blocks of later work that does not play them yet; the played check skips them. */
-	private static final Set<String> NOT_YET_PLAYED = Set.of(
-			"MINER_OP",
-			"PUMP_OP",
-			"O_MAT",
-			"TELE_CHARGED_LOOP",
-			"TELE_USE",
-			"MASS_FAB_LOOP",
-			"MASS_FAB_SCRAP_SOLO",
-			"NUCLEAR_REACTOR_LOOP",
-			"GEIGER_LOW_EU",
-			"GEIGER_MED_EU",
-			"GEIGER_HIGH_EU",
-			"TERRAFORMER_LOOP",
-			"PAINTER",
-			"DYNAMITE_REMOTE");
 
 	private static JsonObject read(Path file) throws IOException {
 		assertTrue(Files.isRegularFile(file), "missing " + file);
@@ -163,9 +147,6 @@ class Ic2SoundsDataTest {
 			}
 		}
 		for (String constant : constants) {
-			if (NOT_YET_PLAYED.contains(constant)) {
-				continue;
-			}
 			assertTrue(Pattern.compile("Ic2Sounds\\." + constant + "\\b").matcher(code).find(), "no class plays Ic2Sounds." + constant);
 		}
 	}

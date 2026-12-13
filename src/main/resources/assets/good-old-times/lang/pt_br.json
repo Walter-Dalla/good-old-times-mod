@@ -408,5 +408,6 @@
 	"container.good-old-times.trade_o_mat.trades": "feitas:",
 	"container.good-old-times.trade_o_mat.want": "Quero:",
 	"container.good-old-times.trade_o_mat.offer": "Dou:",
-	"container.good-old-times.trade_o_mat.stock": "Estoque:"
+	"container.good-old-times.trade_o_mat.stock": "Estoque:",
+	"block.good-old-times.trade_o_mat": "Máquina de troca"
 }

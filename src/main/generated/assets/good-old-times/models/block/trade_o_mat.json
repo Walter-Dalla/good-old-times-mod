@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "good-old-times:block/trade_o_mat_front",
+    "side": "good-old-times:block/trade_o_mat_side",
+    "top": "good-old-times:block/trade_o_mat_top"
+  }
+}

@@ -1,7 +1,9 @@
 """Textures of IndustrialCraft 2's personal area: the personal safe's faces
 (front, side and top; the orientable cube written by Ic2PersonalData reads
 block/personal_safe_front.png, block/personal_safe_side.png and
-block/personal_safe_top.png) and the coin; the trade-o-mat's two screens.
+block/personal_safe_top.png) and the coin; the trade-o-mat's faces (the same
+orientable cube, block/trade_o_mat_front.png, _side and _top) and its two
+screens.
 
 Original art drawn here; the file names are the ids the models of
 Ic2PersonalData reference. The screen coordinates are the ones of
@@ -86,6 +88,49 @@ def coin():
     return c
 
 
+# ------------------------------------------------ IC2: trade-o-mat faces
+
+TRADE_SEED = 180
+PANEL_GLASS = (40, 70, 52)
+PANEL_LIT = (120, 210, 140)
+SLOT_MOUTH = (34, 36, 40)
+BRASS = (200, 170, 80)
+
+
+def trade_front():
+    """The steel casing as a vending front: a green glass panel at the top
+    showing a coin going over to a box, a coin slit under it on the left and a
+    dark tray to take the goods at the bottom."""
+    c = machine_casing("steel", TRADE_SEED)
+    fill_rect(c, 3, 2, 10, 6, PANEL_GLASS)
+    c.hline(3, 12, 2, shade(PANEL_GLASS, -20))
+    # a coin, an arrow, a box
+    fill_rect(c, 4, 4, 2, 2, PANEL_LIT)
+    c.hline(7, 9, 5, PANEL_LIT)
+    c.set(9, 4, PANEL_LIT)
+    fill_rect(c, 10, 4, 2, 2, PANEL_LIT)
+    # the coin slit, in a brass plate
+    fill_rect(c, 3, 9, 3, 3, BRASS)
+    c.vline(4, 9, 11, SLOT_MOUTH)
+    # the goods tray
+    fill_rect(c, 7, 10, 6, 3, SLOT_MOUTH)
+    c.hline(7, 12, 13, shade(DOOR, 30))
+    return c
+
+
+def trade_side():
+    """The steel casing with one reinforcing band, as the safe's sides."""
+    c = machine_casing("steel", TRADE_SEED + 1)
+    c.hline(1, 14, 7, shade(DOOR, -10))
+    c.hline(1, 14, 8, shade(DOOR, -45))
+    return c
+
+
+def trade_top():
+    """The steel casing, plain, seen from above."""
+    return machine_casing("steel", TRADE_SEED + 2)
+
+
 # ------------------------------------------------ IC2: trade-o-mat screens
 
 # The slots of TradeOMatMenu, as (x, y) of the item, in the order demand, offer,
@@ -144,6 +189,9 @@ def trade_o_mat_customer_screen():
 TEXTURES = {
     "gui/container/trade_o_mat_owner.png": trade_o_mat_owner_screen,
     "gui/container/trade_o_mat_customer.png": trade_o_mat_customer_screen,
+    "block/trade_o_mat_front.png": trade_front,
+    "block/trade_o_mat_side.png": trade_side,
+    "block/trade_o_mat_top.png": trade_top,
     "item/coin.png": coin,
     "block/personal_safe_front.png": safe_front,
     "block/personal_safe_side.png": safe_side,

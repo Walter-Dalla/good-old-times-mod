@@ -104,6 +104,10 @@ Exemplo: pedido 2 moedas, oferta 1 diamante, 10 moedas no pagamento e um baú co
 - Guarda no mundo salvo: os quatro espaços, o dono (`owner`, `owner_name`) e o contador de trocas (`total_trades`).
 - **Som**: a cada tick com troca toca uma vez o som da máquina de troca (`ic2.o_mat`), do servidor, para quem está perto.
 
+### Receita
+
+Bancada, duas linhas: três redstones em cima; embaixo baú, carcaça de máquina e baú. Dá uma máquina de troca, "Trade-O-Mat" ("Máquina de troca").
+
 ### As telas
 
 Uma tela só (`TradeOMatMenu`, menu `trade_o_mat`) em dois formatos; o servidor decide o formato quando a tela abre e o manda junto com a abertura. Em 1.95b eram duas telas separadas; o que o jogador vê é o mesmo.
