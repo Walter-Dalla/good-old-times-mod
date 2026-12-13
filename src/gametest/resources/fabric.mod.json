@@ -37,6 +37,8 @@
 			"com.goodoldtimes.gametest.BuildCraftItemPipeGameTests",
 			"com.goodoldtimes.gametest.BuildCraftFluidPipeGameTests",
 			"com.goodoldtimes.gametest.BuildCraftPowerPipeGameTests",
+			"com.goodoldtimes.gametest.BuildCraftFactoryGameTests",
+			"com.goodoldtimes.gametest.BuildCraftFactoryMachineGameTests",
 			"com.goodoldtimes.gametest.LogisticsPipesGameTests",
 			"com.goodoldtimes.gametest.ForestryGameTests",
 			"com.goodoldtimes.gametest.RedPowerGameTests",
