@@ -3,9 +3,11 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
 import com.goodoldtimes.ic2.GeneratorBlockEntity;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Generators;
 import com.goodoldtimes.ic2.Ic2Mining;
 import com.goodoldtimes.ic2.PumpBlockEntity;
+import com.goodoldtimes.ic2.PumpMenu;
 import com.goodoldtimes.ic2.device.PumpRule;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
 
@@ -13,8 +15,10 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -36,6 +40,8 @@ public class Ic2MiningGameTests {
 	private static final int LAVA_TAKEN = 1500;
 	/** A slot of the chest away from the first one. */
 	private static final int CHEST_SLOT = 13;
+	/** Ticks of charging before the menu is read. */
+	private static final int MENU_TICKS = 10;
 
 	/** 200 EU charge the pump in 200 ticks; then the water source below becomes a water bucket, dropped beside it. */
 	@GameTest(maxTicks = AFTER_READY + 20)
@@ -99,6 +105,46 @@ public class Ic2MiningGameTests {
 					"the source is still there");
 			check(helper, pump.rule().charge() == 0, "charge " + pump.rule().charge());
 			helper.assertItemEntityNotPresent(Items.WATER_BUCKET, PUMP, DROP_RADIUS);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * After some ticks of charging the menu's energy and pump charge equal the block entity's, also on
+	 * a client menu fed the shorts the game sends; shift-click routes a bucket and a battery.
+	 */
+	@GameTest
+	public void pumpMenuShowsEnergyAndCharge(GameTestHelper helper) {
+		PumpBlockEntity pump = pump(helper);
+		pump.rule().setEnergy(PumpRule.CAPACITY);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		PumpMenu server = PumpMenu.server(1, player.getInventory(), pump);
+		helper.runAfterDelay(MENU_TICKS, () -> {
+			int energy = pump.rule().energy();
+			int charge = pump.rule().charge();
+			check(helper, charge > 0 && energy < PumpRule.CAPACITY, "the pump did not charge: charge " + charge + ", energy " + energy);
+			check(helper, server.energy() == energy && server.charge() == charge,
+					"server menu " + server.energy() + "/" + server.charge() + " vs " + energy + "/" + charge);
+
+			PumpMenu client = PumpMenu.client(1, player.getInventory());
+			client.setData(0, (short) energy);
+			client.setData(1, (short) charge);
+			check(helper, client.energy() == energy && client.charge() == charge,
+					"client menu " + client.energy() + "/" + client.charge());
+			check(helper, client.chargeLevel() == (float) charge / PumpRule.READY, "charge level " + client.chargeLevel());
+
+			// Menu slots: 0 and 1 the pump, then the 27 inventory slots (player slots 9 … 35).
+			int firstInventorySlot = PumpBlockEntity.SLOTS;
+			player.getInventory().setItem(9, new ItemStack(Items.BUCKET));
+			player.getInventory().setItem(10, new ItemStack(Ic2ElectricItems.SINGLE_USE_BATTERY));
+			player.getInventory().setItem(11, new ItemStack(Items.STONE));
+			server.quickMoveStack(player, firstInventorySlot);
+			server.quickMoveStack(player, firstInventorySlot + 1);
+			server.quickMoveStack(player, firstInventorySlot + 2);
+			check(helper, pump.getItem(PumpBlockEntity.CONTAINER_SLOT).is(Items.BUCKET), "bucket not in the container slot");
+			check(helper, pump.getItem(PumpBlockEntity.CHARGE_SLOT).is(Ic2ElectricItems.SINGLE_USE_BATTERY), "battery not in the charge slot");
+			check(helper, player.getInventory().getItem(11).is(Items.STONE), "the stone moved");
+			check(helper, !server.getSlot(PumpBlockEntity.CONTAINER_SLOT).mayPlace(new ItemStack(Items.STONE)), "the container slot takes stone");
 			helper.succeed();
 		});
 	}

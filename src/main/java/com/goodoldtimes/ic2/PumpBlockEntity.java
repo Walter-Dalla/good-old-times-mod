@@ -438,8 +438,8 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 	}
 
 	@Override
-	protected @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-		return null;
+	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
+		return PumpMenu.server(containerId, inventory, this);
 	}
 
 	@Override

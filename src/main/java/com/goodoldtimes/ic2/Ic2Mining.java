@@ -11,6 +11,8 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -20,7 +22,7 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of the IndustrialCraft 2 mining; called from {@link Ic2#register()}. The pump: its
- * block, item and block entity type.
+ * block, item, block entity type and menu type.
  */
 public final class Ic2Mining {
 	/** The pump: takes the water or lava source below it; drops a machine casing. */
@@ -38,6 +40,9 @@ public final class Ic2Mining {
 	public static final BlockEntityType<PumpBlockEntity> PUMP_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("ic2_pump"),
 			FabricBlockEntityTypeBuilder.create(PumpBlockEntity::new, PUMP).build());
+	/** The pump's screen, id {@code good-old-times:ic2_pump}. */
+	public static final MenuType<PumpMenu> PUMP_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("ic2_pump"), new MenuType<>(PumpMenu::client, FeatureFlags.VANILLA_SET));
 
 	private Ic2Mining() {
 	}
