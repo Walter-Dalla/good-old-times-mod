@@ -56,6 +56,7 @@ public final class BuildCraftClient {
 		}
 		MenuScreens.register(screens, BuildCraftTransport.diamondPipeMenu(), DiamondPipeScreen::new);
 		MenuScreens.register(screens, BuildCraftFactoryMachines.autoWorkbenchMenu(), AutoWorkbenchScreen::new);
+		MenuScreens.register(screens, BuildCraftFactoryMachines.refineryMenu(), RefineryScreen::new);
 	}
 
 	/**
