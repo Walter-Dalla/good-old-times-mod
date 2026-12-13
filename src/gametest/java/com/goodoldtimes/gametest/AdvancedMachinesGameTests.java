@@ -11,6 +11,7 @@ import com.goodoldtimes.advancedmachines.AdvancedKind;
 import com.goodoldtimes.advancedmachines.AdvancedMachineBlockEntity;
 import com.goodoldtimes.advancedmachines.AdvancedMachineMenu;
 import com.goodoldtimes.advancedmachines.AdvancedMachines;
+import com.goodoldtimes.advancedmachines.SpinRule;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
@@ -498,6 +499,34 @@ public class AdvancedMachinesGameTests {
 		machine.buffer().setEnergy(5031);
 		machine.setSpeedForTest(7500);
 		return machine;
+	}
+
+	/**
+	 * The operation sound follows the spin (advanced-machines.md § Sons): a compressor at top
+	 * speed starts, finishes one operation (an end, then a start again in the same tick since it
+	 * spins on), then loses its energy and stops: START, END, START, INTERRUPT, never a START per tick.
+	 */
+	@GameTest(maxTicks = 100)
+	public void operationSoundEventsFollowTheSpin(GameTestHelper helper) {
+		AdvancedMachineBlockEntity machine = fastMachine(helper, B, AdvancedKind.SINGULARITY_COMPRESSOR, new ItemStack(Items.SNOWBALL, 16));
+		machine.recordEventsForTest();
+		boolean[] cut = {false};
+		helper.onEachTick(() -> {
+			if (!cut[0] && machine.sentEventsForTest().contains(SpinRule.Event.END)) {
+				cut[0] = true;
+				machine.buffer().setEnergy(0);
+				machine.setSpeedForTest(8);
+			}
+		});
+		helper.runAfterDelay(60, () -> {
+			List<SpinRule.Event> events = machine.sentEventsForTest();
+			check(helper, cut[0], "no operation finished: " + events);
+			check(helper, events.equals(List.of(SpinRule.Event.START, SpinRule.Event.END, SpinRule.Event.START, SpinRule.Event.INTERRUPT)),
+					"events " + events);
+			check(helper, machine.spin().speed() == 0, "speed " + machine.spin().speed());
+			helper.assertBlockProperty(B, MachineBlock.ACTIVE, false);
+			helper.succeed();
+		});
 	}
 
 	/** Places the machine {@code kind} facing north. */

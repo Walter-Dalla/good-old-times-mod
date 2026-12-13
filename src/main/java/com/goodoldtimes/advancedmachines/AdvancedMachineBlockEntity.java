@@ -1,5 +1,9 @@
 package com.goodoldtimes.advancedmachines;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
@@ -7,6 +11,7 @@ import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Energy;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Sounds;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.MachineRecipe;
 import com.goodoldtimes.ic2.energy.EuNode;
@@ -60,6 +65,7 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 	private static final double MAX_USE_DISTANCE_SQR = 8.0 * 8.0;
 	private static final int[] TOP = {INPUT_SLOT};
 	private static final int[] BOTTOM = {LOWER_SLOT};
+	private static final List<SpinRule.Event> SOUND_ORDER = List.of(SpinRule.Event.END, SpinRule.Event.INTERRUPT, SpinRule.Event.START);
 
 	private final AdvancedKind kind;
 	private final AdvancedBuffer buffer;
@@ -73,6 +79,8 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 	private NonNullList<ItemStack> items;
 	/** The level the current tick runs in; the rule's callbacks read it. */
 	private @Nullable ServerLevel tickLevel;
+	/** The operation events sent, kept only once a gametest asks for them. */
+	private @Nullable List<SpinRule.Event> sentEventsForTest;
 
 	public AdvancedMachineBlockEntity(BlockPos pos, BlockState state) {
 		super(AdvancedMachines.ADVANCED_MACHINE, pos, state);
@@ -180,6 +188,16 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 		spin.setSpeed(speed);
 	}
 
+	/** Test only: from now on, keeps every operation event the machine sends, in order. */
+	public void recordEventsForTest() {
+		sentEventsForTest = new ArrayList<>();
+	}
+
+	/** Test only: the operation events sent since {@link #recordEventsForTest()}, in order. */
+	public List<SpinRule.Event> sentEventsForTest() {
+		return sentEventsForTest == null ? List.of() : List.copyOf(sentEventsForTest);
+	}
+
 	/**
 	 * One tick of the spin rule; the block is lit as the rule says. The upgrades are counted first,
 	 * so the lower slot reads an item at the tier the transformer upgrades in the slots give now,
@@ -199,9 +217,39 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 			return;
 		}
 		MachineBlock.setActive(level, worldPosition, tick.active());
+		operationSounds(level, tick.events());
 		if (buffer.energy() != energy || spin.speed() != speed || spin.progress() != progress) {
 			setChanged();
 		}
+	}
+
+	/**
+	 * The operation events of the tick (advanced-machines.md, § Sons), in a fixed order whatever
+	 * the set's: an end or a cut first, then a start, so a machine that finishes and spins on is cut
+	 * and starts again in the same tick.
+	 */
+	private void operationSounds(ServerLevel level, Set<SpinRule.Event> events) {
+		for (SpinRule.Event event : SOUND_ORDER) {
+			if (events.contains(event)) {
+				Ic2Sounds.operation(level, worldPosition, switch (event) {
+					case START -> Ic2Sounds.OPERATION_START;
+					case END -> Ic2Sounds.OPERATION_END;
+					case INTERRUPT -> Ic2Sounds.OPERATION_INTERRUPT;
+				});
+				if (sentEventsForTest != null) {
+					sentEventsForTest.add(event);
+				}
+			}
+		}
+	}
+
+	/** Operation events reach the clients and, there, the operation sound. */
+	@Override
+	public boolean triggerEvent(int id, int value) {
+		if (level != null && Ic2Sounds.operationEvent(level, worldPosition, id, value)) {
+			return true;
+		}
+		return super.triggerEvent(id, value);
 	}
 
 	/** The world side of the spin rule, for one tick. */
