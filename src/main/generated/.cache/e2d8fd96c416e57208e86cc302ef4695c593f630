@@ -2,6 +2,10 @@
 0a51786228821a29c97e9100d08bb9b204dbaddd assets/good-old-times/blockstates/crop.json
 819557fda99c43db93bff819dd4e2fac3658f665 assets/good-old-times/items/crop.json
 c207cfd0288628baad498762bab89de5d82a0d4e assets/good-old-times/items/crop_seed.json
+a69f420100ddc3b5b933c882e624170fba133a6f assets/good-old-times/items/fertilizer.json
+483fc68fb359190ad69af51fd0c08d81555f8410 assets/good-old-times/items/grin_powder.json
+55237b36c86c3aa2b4ffde4148fb32ac8095e0c2 assets/good-old-times/items/hydration_cell.json
+2cc1d8f7fade46e1d417f5323132b67e6c195dce assets/good-old-times/items/weed_ex.json
 dc3f27232514f093c20d3c826ba7d7e990d0f751 assets/good-old-times/models/block/crop/aurelia_1.json
 282a369c1d61ea6619b3615a671d5af60a8b1423 assets/good-old-times/models/block/crop/aurelia_2.json
 58f389ec871fbf5fc67fbd8d71087811b0ea7832 assets/good-old-times/models/block/crop/aurelia_3.json
@@ -93,3 +97,7 @@ ea443c037a6f9934a851e2429ef0be30b3e3080b assets/good-old-times/models/block/crop
 755f37d42d9ace31651478f939095e8e405338b4 assets/good-old-times/models/block/crop/wheat_7.json
 2b9ddc6655192adf413858eca5325dbe642b3ffa assets/good-old-times/models/item/crop.json
 3a263715b1e2bd2d264ccbc637debcfa7c708cfe assets/good-old-times/models/item/crop_seed.json
+4cd2478761599452c664a98920221025b63a34cc assets/good-old-times/models/item/fertilizer.json
+948829a2c8a3817180c78749f33a4eb75888f04a assets/good-old-times/models/item/grin_powder.json
+9dc0c2fa6a4fe90a74e72c7d595bc9aa6e2ed215 assets/good-old-times/models/item/hydration_cell.json
+d4b2cf2700d700cffa467678d662e7b88152b049 assets/good-old-times/models/item/weed_ex.json

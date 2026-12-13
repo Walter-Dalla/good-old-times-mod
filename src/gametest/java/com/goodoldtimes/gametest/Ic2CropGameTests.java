@@ -58,7 +58,7 @@ public class Ic2CropGameTests {
 
 	/**
 	 * Wheat seeds on an empty stick plant wheat of size 1 with stats 1, 1, 1 and scan level 1, using
-	 * one seed; three poppies are one short of a rose.
+	 * one seed; three poppies are one short of a rose. More wheat seeds on the plant feed it (+25 nutrients).
 	 */
 	@GameTest
 	public void wheatSeedPlantsWheatOnTheStick(GameTestHelper helper) {
@@ -73,7 +73,9 @@ public class Ic2CropGameTests {
 		check(helper, crop.growth == 1 && crop.gain == 1 && crop.resistance == 1 && crop.scanLevel == 1,
 				"stats " + crop.growth + " " + crop.gain + " " + crop.resistance + " scan " + crop.scanLevel);
 		check(helper, seeds.getCount() == 2, "seeds left: " + seeds.getCount());
-		check(helper, !stick.rightClick(player, seeds) && seeds.getCount() == 2, "a second plant went on the stick");
+		check(helper, stick.rightClick(player, seeds) && crop.species == CropSpecies.WHEAT.id() && crop.size == 1
+				&& crop.nutrientStorage == 25 && seeds.getCount() == 1,
+				"more seeds on the plant did not feed it: nutrients " + crop.nutrientStorage + ", seeds " + seeds.getCount());
 		helper.succeedWhen(() -> check(helper,
 				helper.getBlockState(STICK).getValue(CropBlock.SPECIES) == CropSpecies.WHEAT.id() + 1,
 				"the block shows " + helper.getBlockState(STICK)));
@@ -209,6 +211,43 @@ public class Ic2CropGameTests {
 				"the west stick holds " + crop.species + " size " + crop.size + " growth " + crop.growth);
 		helper.succeedWhen(() -> check(helper, helper.getBlockState(STICK.west()).getValue(CropBlock.SPECIES) == CropSpecies.WEED.id() + 1,
 				"the west stick shows " + helper.getBlockState(STICK.west())));
+	}
+
+	/**
+	 * Bone meal by hand gives 100 nutrients and is used; with 100 stored neither bone meal nor
+	 * fertilizer is taken. A machine adds 90.
+	 */
+	@GameTest
+	public void fertilizerFillsTheNutrientStorage(GameTestHelper helper) {
+		CropBlockEntity stick = litStick(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack boneMeal = new ItemStack(Items.BONE_MEAL, 2);
+		check(helper, stick.rightClick(player, boneMeal), "the bone meal was refused");
+		check(helper, stick.crop().nutrientStorage == 100, "nutrients after bone meal: " + stick.crop().nutrientStorage);
+		check(helper, boneMeal.getCount() == 1, "bone meal left: " + boneMeal.getCount());
+		ItemStack fertilizer = new ItemStack(Ic2Crops.FERTILIZER, 2);
+		check(helper, !stick.rightClick(player, fertilizer) && fertilizer.getCount() == 2, "a full stick took fertilizer");
+		check(helper, !stick.rightClick(player, boneMeal) && boneMeal.getCount() == 1, "a full stick took bone meal");
+		stick.crop().nutrientStorage = 0;
+		check(helper, stick.applyFertilizer(false) && stick.crop().nutrientStorage == 90,
+				"nutrients by machine: " + stick.crop().nutrientStorage);
+		helper.succeed();
+	}
+
+	/** A full hydration cell by hand fills an empty stick to 200 water and wears by 200; weed-ex wears by one use. */
+	@GameTest
+	public void hydrationCellAndWeedExWearByWhatTheyGive(GameTestHelper helper) {
+		CropBlockEntity stick = litStick(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack cell = new ItemStack(Ic2Crops.HYDRATION_CELL);
+		check(helper, stick.rightClick(player, cell), "the hydration cell was refused");
+		check(helper, stick.crop().waterStorage == 200, "water: " + stick.crop().waterStorage);
+		check(helper, cell.getDamageValue() == 200, "cell wear: " + cell.getDamageValue());
+		ItemStack weedEx = new ItemStack(Ic2Crops.WEED_EX);
+		check(helper, stick.rightClick(player, weedEx), "the weed-ex was refused");
+		check(helper, stick.crop().weedExStorage == 50 && weedEx.getDamageValue() == 1,
+				"weed-ex stored " + stick.crop().weedExStorage + ", can wear " + weedEx.getDamageValue());
+		helper.succeed();
 	}
 
 	/** Every roll at its lowest: each bounded draw gives 0, each float 0. */

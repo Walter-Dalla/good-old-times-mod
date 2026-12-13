@@ -277,5 +277,9 @@
 	"item.good-old-times.crop_seed.known": "Sementes de %s",
 	"tooltip.good-old-times.crop_seed.growth": "Cr",
 	"tooltip.good-old-times.crop_seed.gain": "Ga",
-	"tooltip.good-old-times.crop_seed.resistance": "Re"
+	"tooltip.good-old-times.crop_seed.resistance": "Re",
+	"item.good-old-times.fertilizer": "Fertilizante",
+	"item.good-old-times.hydration_cell": "Célula de hidratação",
+	"item.good-old-times.weed_ex": "Herbicida Weed-EX",
+	"item.good-old-times.grin_powder": "Pó de sorriso"
 }

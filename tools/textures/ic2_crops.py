@@ -9,6 +9,7 @@ names from the species list of the game.
 """
 
 from textures import Canvas, grain, shade
+from textures.ic2_materials import CELL_CAP
 
 STICK = (150, 112, 64)
 STICK_DARK = (98, 70, 36)
@@ -75,6 +76,73 @@ def crop_seed():
     for x, y in ((11, 14), (13, 13), (12, 14)):
         c.set(x, y, (150, 120, 50))
     c.outline((86, 64, 34))
+    return c
+
+
+# ------------------------------------------------ care items
+
+
+def fertilizer():
+    """A heap of dark, crumbly fertilizer with pale grains of bone in it."""
+    c = Canvas()
+    earth = (92, 70, 48)
+    rows = {7: (6, 9), 8: (5, 10), 9: (4, 11), 10: (3, 12), 11: (3, 12), 12: (2, 13), 13: (2, 13)}
+    for y, (x0, x1) in rows.items():
+        for x in range(x0, x1 + 1):
+            c.set(x, y, shade(earth, grain(x, y, 67) * 14 - (y - 7) * 3))
+    for x, y in ((6, 9), (9, 8), (4, 12), (11, 11), (8, 12), (7, 10)):
+        c.set(x, y, (226, 222, 200))
+    c.outline((48, 36, 24))
+    return c
+
+
+def hydration_cell():
+    """A cell of clear blue water with green drops in it, a metal cap and bottom."""
+    c = Canvas()
+    water = (64, 140, 230)
+    for y in range(4, 13):
+        c.hline(5, 10, y, shade(water, grain(5, y, 68) * 6))
+    c.vline(6, 5, 11, shade(water, 60))
+    c.vline(10, 4, 12, shade(water, -40))
+    for x, y in ((8, 6), (7, 9), (9, 11)):
+        c.set(x, y, (110, 210, 90))
+    c.hline(6, 9, 2, CELL_CAP)
+    c.hline(5, 10, 3, shade(CELL_CAP, -20))
+    c.hline(5, 10, 13, shade(CELL_CAP, -30))
+    c.outline((50, 54, 62))
+    return c
+
+
+def weed_ex():
+    """A spray can: a grey can with a green label band and a red nozzle."""
+    c = Canvas()
+    tin = (170, 176, 186)
+    for y in range(5, 15):
+        c.hline(5, 10, y, shade(tin, grain(5, y, 69) * 4 + (3 - abs(y - 9))))
+    for y in range(8, 12):
+        c.hline(5, 10, y, shade((70, 150, 60), grain(7, y, 70) * 6))
+    c.set(7, 9, (230, 230, 230))
+    c.set(8, 10, (230, 230, 230))
+    c.hline(6, 9, 4, shade(tin, -30))
+    c.vline(7, 2, 3, (190, 40, 40))
+    c.set(8, 2, (190, 40, 40))
+    c.set(9, 2, (230, 120, 120))
+    c.vline(10, 5, 14, shade(tin, -40))
+    c.outline((48, 52, 58))
+    return c
+
+
+def grin_powder():
+    """A small pile of pale violet powder with darker specks."""
+    c = Canvas()
+    powder = (196, 150, 210)
+    rows = {8: (7, 8), 9: (6, 9), 10: (5, 10), 11: (4, 11), 12: (3, 12), 13: (3, 12)}
+    for y, (x0, x1) in rows.items():
+        for x in range(x0, x1 + 1):
+            c.set(x, y, shade(powder, grain(x, y, 71) * 14 - (y - 8) * 4))
+    for x, y in ((6, 11), (9, 10), (10, 12), (5, 13)):
+        c.set(x, y, (120, 60, 140))
+    c.outline((90, 50, 100))
     return c
 
 
@@ -222,5 +290,9 @@ TEXTURES = {
     "block/crop/double_stick.png": double_stick,
     "item/crop.png": crop_item,
     "item/crop_seed.png": crop_seed,
+    "item/fertilizer.png": fertilizer,
+    "item/hydration_cell.png": hydration_cell,
+    "item/weed_ex.png": weed_ex,
+    "item/grin_powder.png": grin_powder,
     **_plant_textures(),
 }

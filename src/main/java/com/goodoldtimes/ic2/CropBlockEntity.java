@@ -29,6 +29,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -99,8 +100,9 @@ public class CropBlockEntity extends BlockEntity implements CropSite {
 
 	/**
 	 * A right click with {@code held} (empty for a bare hand): a crop stick on an empty single stick
-	 * makes it double, a base seed plants its species, and on a plant the species does what a click
-	 * does (harvests it, as a rule).
+	 * makes it double, a base seed plants its species; water, wheat seeds, fertilizer or bone meal, a
+	 * hydration cell and weed-ex care for the stick; otherwise, on a plant the species does what a
+	 * click does (harvests it, as a rule).
 	 *
 	 * @return whether the click did something
 	 */
@@ -115,6 +117,36 @@ public class CropBlockEntity extends BlockEntity implements CropSite {
 			if (applyBaseSeed(held, player)) {
 				return true;
 			}
+		}
+		if (held.is(Items.WATER_BUCKET) || held.is(Ic2Materials.WATER_CELL)) {
+			// Neither the bucket nor the cell is used up; a full stick still takes the bucket's click.
+			if (CropRule.applyWater(crop)) {
+				setChanged();
+				return true;
+			}
+			return held.is(Items.WATER_BUCKET);
+		}
+		if (held.is(Items.WHEAT_SEEDS)) {
+			if (CropRule.feedSeeds(crop)) {
+				held.consume(1, player);
+				setChanged();
+				return true;
+			}
+			return false;
+		}
+		if (held.is(Items.BONE_MEAL) || held.is(Ic2Crops.FERTILIZER)) {
+			if (applyFertilizer(true)) {
+				held.consume(1, player);
+				return true;
+			}
+			return false;
+		}
+		if (held.is(Ic2Crops.HYDRATION_CELL)) {
+			return applyHydration(true, held);
+		}
+		if (held.is(Ic2Crops.WEED_EX) && applyWeedEx(true)) {
+			wear(held, 1);
+			return true;
 		}
 		if (!crop.hasPlant()) {
 			return false;
@@ -151,6 +183,51 @@ public class CropBlockEntity extends BlockEntity implements CropSite {
 	public void walkedThrough(Entity entity) {
 		if (CropRule.walkThrough(crop, walker(entity), random)) {
 			level.setBlock(worldPosition.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+		}
+	}
+
+	/**
+	 * Fertilizer (or bone meal): +100 nutrients by hand, +90 by machine, only below 100 stored. The
+	 * caller uses up the item.
+	 */
+	public boolean applyFertilizer(boolean byHand) {
+		if (!CropRule.applyFertilizer(crop, byHand)) {
+			return false;
+		}
+		setChanged();
+		return true;
+	}
+
+	/**
+	 * A hydration cell fills the water storage (to 200 by hand, 180 by machine), no more than the cell
+	 * has left; the cell wears by the water given and is used up when empty.
+	 */
+	public boolean applyHydration(boolean byHand, ItemStack cell) {
+		int applied = CropRule.applyHydration(crop, byHand, cell.getMaxDamage() - cell.getDamageValue());
+		if (applied == CropRule.REFUSED) {
+			return false;
+		}
+		wear(cell, applied);
+		setChanged();
+		return true;
+	}
+
+	/** Weed-ex: +50 stored (see {@link CropRule#applyWeedEx}). The caller wears the can by one use. */
+	public boolean applyWeedEx(boolean byHand) {
+		if (!CropRule.applyWeedEx(crop, byHand, random)) {
+			return false;
+		}
+		setChanged();
+		return true;
+	}
+
+	/** Wears {@code stack} by {@code amount}; used up when fully worn. */
+	private static void wear(ItemStack stack, int amount) {
+		int damage = stack.getDamageValue() + amount;
+		if (damage >= stack.getMaxDamage()) {
+			stack.shrink(1);
+		} else {
+			stack.setDamageValue(damage);
 		}
 	}
 

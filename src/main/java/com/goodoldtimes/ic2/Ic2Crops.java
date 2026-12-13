@@ -13,6 +13,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
 /**
- * Registration of the IndustrialCraft 2 crops: the crop sticks, their block entity and the seed bag. The ids are
+ * Registration of the IndustrialCraft 2 crops: the crop sticks, their block entity, the seed bag and the care items. The ids are
  * the 1.2.5 names; the creative tab lists the items in field order. Called from
  * {@link Ic2#register()}.
  */
@@ -54,10 +55,25 @@ public final class Ic2Crops {
 	/** The seed bag, a stack of one; not in the creative tab, as in 1.2.5. */
 	public static final CropSeedItem CROP_SEED = CoreItems.register("crop_seed", CropSeedItem::new, new Item.Properties().stacksTo(1));
 
+	/** Water a hydration cell holds when full: its durability. */
+	public static final int HYDRATION_CELL_WATER = 10000;
+	/** Uses of a weed-ex can: its durability. */
+	public static final int WEED_EX_USES = 64;
+
+	/** Fertilizer: nutrients for a crop stick, as bone meal. */
+	public static final Item FERTILIZER = CoreItems.register("fertilizer", Item::new, new Item.Properties());
+	/** The hydration cell: water for crop sticks, worn by the water it gives. */
+	public static final Item HYDRATION_CELL = CoreItems.register("hydration_cell", Item::new,
+			new Item.Properties().durability(HYDRATION_CELL_WATER));
+	/** Weed-ex: keeps weeds off a crop stick, one use per application. */
+	public static final Item WEED_EX = CoreItems.register("weed_ex", Item::new, new Item.Properties().durability(WEED_EX_USES));
+	/** Grin powder, from spider eyes and the venomilia; rare (aqua name). */
+	public static final Item GRIN_POWDER = CoreItems.register("grin_powder", Item::new, new Item.Properties().rarity(Rarity.RARE));
+
 	private Ic2Crops() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CROP_ITEM);
+		CoreCreativeTab.add(CROP_ITEM, FERTILIZER, HYDRATION_CELL, WEED_EX, GRIN_POWDER);
 	}
 }

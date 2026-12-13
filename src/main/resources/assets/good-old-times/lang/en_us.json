@@ -277,5 +277,9 @@
 	"item.good-old-times.crop_seed.known": "%s Seeds",
 	"tooltip.good-old-times.crop_seed.growth": "Gr",
 	"tooltip.good-old-times.crop_seed.gain": "Ga",
-	"tooltip.good-old-times.crop_seed.resistance": "Re"
+	"tooltip.good-old-times.crop_seed.resistance": "Re",
+	"item.good-old-times.fertilizer": "Fertilizer",
+	"item.good-old-times.hydration_cell": "Hydration Cell",
+	"item.good-old-times.weed_ex": "Weed-EX",
+	"item.good-old-times.grin_powder": "Grin Powder"
 }

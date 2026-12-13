@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:empty_cell",
+    "G": "good-old-times:grin_powder",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "R",
+    "G",
+    "C"
+  ],
+  "result": {
+    "id": "good-old-times:weed_ex"
+  }
+}

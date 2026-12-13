@@ -233,3 +233,18 @@ A **estaca de plantação** (`good-old-times:crop`, bloco e item, "Crop") é o b
 - Arrancar uma planta dá sacos com os atributos dela (§ Arrancar); trigo, abóbora e melancia de atributos de base dão a semente do jogo.
 
 O cruzamento e as ervas daninhas rodam dentro do tique de plantação: a estaca dá à regra os quatro vizinhos (as estacas de plantação ao lado, na mesma altura). Uma estaca vizinha tomada pela erva ou um cruzamento mudam a planta guardada; cada estaca atualiza o próprio estado do bloco no tique seguinte. Grama alta brota sobre grama nova onde a erva cai num bloco de ar.
+
+### Itens de cuidado
+
+Clique direito na estaca, com ou sem planta, nesta ordem (depois da estaca dupla e das sementes de base numa estaca vazia):
+
+- **Balde de água ou célula de água** (`good-old-times:water_cell`): a água guardada sobe para 10, se estava abaixo. Nem o balde nem a célula são gastos. Com a estaca já molhada, o balde ainda conta como clique feito; a célula deixa o clique seguir.
+- **Sementes de trigo** numa estaca onde não plantaram (estaca com planta, ou vazia em que o trigo não pode crescer): +25 nutrientes com 50 ou menos guardados, gastando uma semente; senão nada.
+- **Farinha de osso ou fertilizante** (`good-old-times:fertilizer`): +100 nutrientes com menos de 100 guardados, gastando um; senão nada.
+- **Célula de hidratação** (`good-old-times:hydration_cell`, pilha de 1, 10000 de água): enche a água como na tabela de § Cuidados; a célula se gasta na água entregue e some vazia.
+- **Weed-EX** (`good-old-times:weed_ex`, pilha de 1, 64 usos): +50 de herbicida como em § Cuidados, gastando um uso; recusado, o clique segue para a planta.
+- **Pó de sorriso** (`good-old-times:grin_powder`): item raro (nome azul-claro), dado pela venomilia no tamanho 5 e pelo macerador (1 olho de aranha → 2).
+
+A estaca oferece ao cultivador automático `applyFertilizer(porMáquina)`, `applyHydration(porMáquina, célula)` (gasta a célula na água entregue) e `applyWeedEx(porMáquina)`.
+
+**Receitas (as do 1.95b):** 4 gravetos em `S S / S S` dão 2 estacas; sucata + farinha de osso dão 2 fertilizantes; 2 sucatas + 1 fertilizante dão 2 fertilizantes; redstone, pó de sorriso e célula vazia em coluna dão o weed-ex. No extrator, a célula de refrigerante vira célula de hidratação; no macerador, 1 olho de aranha dá 2 pós de sorriso.
