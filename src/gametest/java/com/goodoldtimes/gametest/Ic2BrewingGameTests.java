@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
 import java.util.Random;
 
 import com.goodoldtimes.ic2.BarrelBlock;
@@ -19,6 +20,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,6 +34,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -265,6 +269,62 @@ public class Ic2BrewingGameTests {
 		} finally {
 			helper.getLevel().getServer().getPlayerList().remove(player);
 		}
+		helper.succeed();
+	}
+
+	/**
+	 * A filled barrel item rebuilds its barrel: 5 litres of beer (solids 4, hops 3, time 2) come back
+	 * undetailed with the three ratios; 10 litres of rum at 50 % come back detailed with age
+	 * 7562 x 50 / 100 = 3781.
+	 */
+	@GameTest
+	public void filledBarrelItemRebuildsItsBarrel(GameTestHelper helper) {
+		BlockPos rum = new BlockPos(5, 2, 5);
+		for (BlockPos pos : List.of(BARREL, rum)) {
+			helper.setBlock(pos.below(), Blocks.STONE);
+			helper.setBlock(pos, Ic2Construction.SCAFFOLD);
+		}
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			rightClick(helper, player, BarrelBlock.BarrelItem.of(new Booze(BarrelRule.BEER, 5, 4, 3, 2, 0)), BARREL, Direction.UP);
+			BarrelRule beer = rule(helper);
+			check(helper, beer.type() == BarrelRule.BEER && beer.amount() == 5 && !beer.detailed(),
+					"beer barrel: " + beer.type() + "/" + beer.amount() + " detailed " + beer.detailed());
+			check(helper, beer.solidRatio() == 4 && beer.hopsRatio() == 3 && beer.timeRatio() == 2,
+					"beer ratios " + beer.solidRatio() + "/" + beer.hopsRatio() + "/" + beer.timeRatio());
+
+			rightClick(helper, player, BarrelBlock.BarrelItem.of(new Booze(BarrelRule.RUM, 10, 0, 0, 0, 50)), rum, Direction.UP);
+			BarrelRule rumRule = helper.getBlockEntity(rum, BarrelBlockEntity.class).rule();
+			check(helper, rumRule.type() == BarrelRule.RUM && rumRule.amount() == 10 && rumRule.detailed() && rumRule.age() == 3781,
+					"rum barrel: " + rumRule.amount() + " L, age " + rumRule.age() + ", detailed " + rumRule.detailed());
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A barrel saved and loaded keeps every field, and the drink component survives its codec.
+	 */
+	@GameTest
+	public void barrelSurvivesSaveAndLoad(GameTestHelper helper) {
+		helper.setBlock(BARREL, Ic2Brewing.BARREL);
+		BarrelBlockEntity barrel = helper.getBlockEntity(BARREL, BarrelBlockEntity.class);
+		barrel.setRule(BarrelRule.restore(BarrelRule.BEER, 7, 1234, true, 3, 11, 5, 2, 4, 1));
+		CompoundTag tag = barrel.saveWithFullMetadata(helper.getLevel().registryAccess());
+		BlockEntity loaded = BlockEntity.loadStatic(helper.absolutePos(BARREL), helper.getBlockState(BARREL), tag,
+				helper.getLevel().registryAccess());
+		check(helper, loaded instanceof BarrelBlockEntity, "loaded " + loaded);
+		BarrelRule rule = ((BarrelBlockEntity) loaded).rule();
+		List<Integer> expected = List.of(BarrelRule.BEER, 7, 1234, 1, 3, 11, 5, 2, 4, 1);
+		List<Integer> actual = List.of(rule.type(), rule.amount(), rule.age(), rule.detailed() ? 1 : 0, rule.treetapSide(), rule.wheat(),
+				rule.hops(), rule.solidRatio(), rule.hopsRatio(), rule.timeRatio());
+		check(helper, expected.equals(actual), "loaded fields " + actual + " from " + tag);
+
+		Booze booze = new Booze(BarrelRule.RUM, 12, 0, 0, 0, 77);
+		Booze back = Ic2Brewing.BOOZE_CODEC.parse(NbtOps.INSTANCE, Ic2Brewing.BOOZE_CODEC.encodeStart(NbtOps.INSTANCE, booze).getOrThrow())
+				.getOrThrow();
+		check(helper, booze.equals(back), "codec gave " + back);
 		helper.succeed();
 	}
 
