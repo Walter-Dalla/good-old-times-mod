@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "good-old-times:terraformer_blueprint",
+    "S": "minecraft:sand"
+  },
+  "pattern": [
+    " S ",
+    "S#S",
+    " S "
+  ],
+  "result": {
+    "id": "good-old-times:desertification_blueprint"
+  }
+}

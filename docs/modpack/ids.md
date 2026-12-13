@@ -384,6 +384,16 @@ Componente de dados da área: `good-old-times:teleporter_target` (o teletranspor
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:chilling_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:cultivation_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:desertification_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:flatification_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:irrigation_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:mushroom_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:terraformer` | bloco | `ic2` | ic2-rest |
+| `good-old-times:terraformer` | item | `ic2` | ic2-rest |
+| `good-old-times:terraformer` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:terraformer_blueprint` | item | `ic2` | ic2-rest |
 
 ### IC2: blocos pessoais
 

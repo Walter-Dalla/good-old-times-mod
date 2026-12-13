@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "good-old-times:block/terraformer"
+    },
+    "active=true": {
+      "model": "good-old-times:block/terraformer_active"
+    }
+  }
+}

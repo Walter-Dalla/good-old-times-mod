@@ -360,5 +360,13 @@
 	"item.good-old-times.cf_pack": "Mochila CF",
 	"block.good-old-times.ic2_mining_pipe": "Cano de mineração",
 	"block.good-old-times.ic2_mining_pipe_tip": "Ponta do cano de mineração",
-	"block.good-old-times.miner": "Minerador"
+	"block.good-old-times.miner": "Minerador",
+	"block.good-old-times.terraformer": "Terraformador",
+	"item.good-old-times.terraformer_blueprint": "TFBP - Vazia",
+	"item.good-old-times.cultivation_blueprint": "TFBP - Cultivo",
+	"item.good-old-times.irrigation_blueprint": "TFBP - Irrigação",
+	"item.good-old-times.chilling_blueprint": "TFBP - Resfriamento",
+	"item.good-old-times.desertification_blueprint": "TFBP - Desertificação",
+	"item.good-old-times.flatification_blueprint": "TFBP - Nivelamento",
+	"item.good-old-times.mushroom_blueprint": "TFBP - Cogumelos"
 }
