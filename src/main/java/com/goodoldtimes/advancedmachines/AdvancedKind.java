@@ -11,7 +11,7 @@ public enum AdvancedKind {
 	SINGULARITY_COMPRESSOR("singularity_compressor", 1, "pressure", 6, "%6d PSI", 10),
 	CENTRIFUGE_EXTRACTOR("centrifuge_extractor", 3, "speed", 10, "%5d M/S", 1);
 
-	private static final String LABEL_KEY_PREFIX = "gui.good-old-times.advanced_machine.";
+	private static final String LABEL_KEY_PREFIX = "container.good-old-times.advanced_machine.";
 
 	private final String id;
 	private final int outputs;

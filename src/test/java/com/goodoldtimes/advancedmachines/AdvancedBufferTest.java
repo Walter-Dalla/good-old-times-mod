@@ -130,16 +130,16 @@ class AdvancedBufferTest {
 		assertTrue(AdvancedKind.SINGULARITY_COMPRESSOR.readsLowerSlot());
 		assertEquals(75000, AdvancedKind.SINGULARITY_COMPRESSOR.readoutValue(7500));
 		assertEquals(" 75000 PSI", AdvancedKind.SINGULARITY_COMPRESSOR.readout(7500));
-		assertEquals("gui.good-old-times.advanced_machine.pressure", AdvancedKind.SINGULARITY_COMPRESSOR.readoutLabelKey());
+		assertEquals("container.good-old-times.advanced_machine.pressure", AdvancedKind.SINGULARITY_COMPRESSOR.readoutLabelKey());
 		assertEquals(6, AdvancedKind.SINGULARITY_COMPRESSOR.readoutLabelX());
 
 		assertEquals("centrifuge_extractor", AdvancedKind.CENTRIFUGE_EXTRACTOR.id());
 		assertEquals(3, AdvancedKind.CENTRIFUGE_EXTRACTOR.outputs());
 		assertTrue(AdvancedKind.CENTRIFUGE_EXTRACTOR.readsLowerSlot());
 		assertEquals("   12 M/S", AdvancedKind.CENTRIFUGE_EXTRACTOR.readout(12));
-		assertEquals("gui.good-old-times.advanced_machine.speed", AdvancedKind.CENTRIFUGE_EXTRACTOR.readoutLabelKey());
+		assertEquals("container.good-old-times.advanced_machine.speed", AdvancedKind.CENTRIFUGE_EXTRACTOR.readoutLabelKey());
 		assertEquals(10, AdvancedKind.CENTRIFUGE_EXTRACTOR.readoutLabelX());
-		assertEquals("gui.good-old-times.advanced_machine.speed", AdvancedKind.ROTARY_MACERATOR.readoutLabelKey());
+		assertEquals("container.good-old-times.advanced_machine.speed", AdvancedKind.ROTARY_MACERATOR.readoutLabelKey());
 		assertEquals(10, AdvancedKind.ROTARY_MACERATOR.readoutLabelX());
 	}
 }
