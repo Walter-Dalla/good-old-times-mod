@@ -39,6 +39,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -329,6 +330,67 @@ public class Ic2CropGameTests {
 		check(helper, CropBlockEntity.mayUse(empty.setValue(CropBlock.SPECIES, CropSpecies.WHEAT.id() + 1), ItemStack.EMPTY),
 				"a bare hand on a plant");
 		helper.succeed();
+	}
+
+	/**
+	 * A ripe Redwheat (size 7) shines at light 7 and gives a redstone signal of 15 to its sides; at
+	 * size 6 it gives neither.
+	 */
+	@GameTest
+	public void ripeRedwheatShinesAndPowers(GameTestHelper helper) {
+		CropBlockEntity stick = plant(helper, STICK);
+		BlockPos absolute = helper.absolutePos(STICK);
+		stick.crop().species = CropSpecies.REDWHEAT.id();
+		stick.crop().size = 6;
+		stick.crop().dirty = true;
+		CropBlockEntity.serverTick(helper.getLevel(), absolute, helper.getBlockState(STICK), stick);
+		BlockState young = helper.getBlockState(STICK);
+		check(helper, young.getLightEmission() == 0, "size 6 shines at " + young.getLightEmission());
+		check(helper, helper.getLevel().getBestNeighborSignal(absolute.east()) == 0, "size 6 gives a signal");
+		stick.crop().size = 7;
+		stick.crop().dirty = true;
+		CropBlockEntity.serverTick(helper.getLevel(), absolute, helper.getBlockState(STICK), stick);
+		BlockState ripe = helper.getBlockState(STICK);
+		check(helper, ripe.getLightEmission() == 7, "size 7 shines at " + ripe.getLightEmission());
+		int signal = helper.getLevel().getBestNeighborSignal(absolute.east());
+		check(helper, signal == 15, "size 7 gives a signal of " + signal);
+		helper.succeedWhen(() -> {
+			int light = helper.getLevel().getBrightness(LightLayer.BLOCK, helper.absolutePos(STICK.north()));
+			check(helper, light == 6, "block light beside the ripe plant is " + light);
+		});
+	}
+
+	/**
+	 * A sprinting player tramples the plant when both rolls go against it (1 in 100, then over the
+	 * resistance out of 40): the farmland turns to dirt and the stick breaks. Walking does nothing.
+	 */
+	@GameTest
+	public void sprintingTramplesThePlant(GameTestHelper helper) {
+		CropBlockEntity stick = litStick(helper);
+		stick.tryPlantIn(CropSpecies.WHEAT.id(), 3, 1, 1, 5, 0);
+		stick.setRandomForTest(new RandomGenerator() {
+			@Override
+			public long nextLong() {
+				return 0L;
+			}
+
+			@Override
+			public int nextInt(int bound) {
+				return bound == 100 ? 0 : bound - 1;
+			}
+		});
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setSprinting(false);
+		stick.walkedThrough(player);
+		check(helper, stick.crop().hasPlant(), "walking trampled the plant");
+		check(helper, helper.getBlockState(STICK.below()).is(Blocks.FARMLAND), "walking turned the farmland");
+		player.setSprinting(true);
+		stick.walkedThrough(player);
+		check(helper, !stick.crop().hasPlant(), "sprinting left the plant");
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(STICK.below()).is(Blocks.DIRT), "below is " + helper.getBlockState(STICK.below()));
+			check(helper, !helper.getBlockState(STICK).is(Ic2Crops.CROP), "the stick still stands");
+		});
 	}
 
 	/** Every roll at its lowest: each bounded draw gives 0, each float 0. */
