@@ -1,0 +1,11 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Advanced Machines recipes
+6fa9e1acd775087c35c41c68ddb61e04febe438b data/good-old-times/advancement/recipes/misc/centrifuge_extractor.json
+54b1f9a661963e91e7797a7e8ca8023611f59268 data/good-old-times/advancement/recipes/misc/refined_iron_ingot_from_blasting_refined_iron_dust.json
+52c1b81324de3b061b1464a27972468e1cd3cef4 data/good-old-times/advancement/recipes/misc/refined_iron_ingot_from_smelting_refined_iron_dust.json
+4b3aebae17e28757c1f45a5b56dd4f0c767bb536 data/good-old-times/advancement/recipes/misc/rotary_macerator.json
+a066c8e16e75a64766c6943b03010fc635ebd434 data/good-old-times/advancement/recipes/misc/singularity_compressor.json
+ca9b372436e7d073a04f0c9f9426dbb2f808552f data/good-old-times/recipe/centrifuge_extractor.json
+5baa4ba3def82664e45b6175a22c68aaee9d840a data/good-old-times/recipe/refined_iron_ingot_from_blasting_refined_iron_dust.json
+8ed254f270f21c5cbe8180cc53dd5f8bf9fb1fec data/good-old-times/recipe/refined_iron_ingot_from_smelting_refined_iron_dust.json
+a3cd265093a179bf67353d1f2160a4a61ccc58de data/good-old-times/recipe/rotary_macerator.json
+ce8a007ba40d4e3be13aae31ea05fd96b6796a0d data/good-old-times/recipe/singularity_compressor.json

@@ -1,0 +1,4 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Compact Solars loot
+98c50fc50798fd46d114efd28c198990f3bb6d7f data/good-old-times/loot_table/blocks/hv_solar_array.json
+8ad79d532d3c7f326a400a88303d1c9e3a8facba data/good-old-times/loot_table/blocks/lv_solar_array.json
+e6076a8c5c3c8b9bf5e07982dd43ac9b80bcac84 data/good-old-times/loot_table/blocks/mv_solar_array.json

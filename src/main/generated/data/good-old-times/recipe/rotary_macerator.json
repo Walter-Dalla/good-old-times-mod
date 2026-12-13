@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:advanced_machine_block",
+    "M": "good-old-times:macerator",
+    "R": "#c:ingots/refined_iron"
+  },
+  "pattern": [
+    "RRR",
+    "RMR",
+    "RAR"
+  ],
+  "result": {
+    "id": "good-old-times:rotary_macerator"
+  }
+}

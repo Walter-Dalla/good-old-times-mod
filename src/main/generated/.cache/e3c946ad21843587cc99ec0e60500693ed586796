@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Compact Solars recipes
+59c9abc2b74508cc2b323fdcd54b4211b3d3cfd2 data/good-old-times/advancement/recipes/misc/hv_solar_array.json
+39ada51845b2d2c2302931bdc7fc55906d110a1a data/good-old-times/advancement/recipes/misc/lv_solar_array.json
+4e094d077bda3b6bfc258d19a3b04e187cdad86e data/good-old-times/advancement/recipes/misc/mv_solar_array.json
+14715bc2f6f4a7131b186359ea4b60ea67b30a9c data/good-old-times/recipe/hv_solar_array.json
+e5e49ce20d2c6879be34586b3ef1bfee529b15b6 data/good-old-times/recipe/lv_solar_array.json
+38eca1c48068212f8c08367f95c26da96356bd16 data/good-old-times/recipe/mv_solar_array.json

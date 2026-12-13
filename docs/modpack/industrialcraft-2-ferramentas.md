@@ -157,9 +157,11 @@ A chave comum **sempre** paga: com menos de 10 usos ela ainda tira o bloco e se 
 | `pump`, `miner`, `teleporter`, `tesla_coil`, `magnetizer`, `terraformer`, `cropmatron` | não | sim | 1,0 |
 | `personal_safe`, `trade_o_mat` | não | sim (o lado do mundo só deixa quem tem acesso; o cofre, só vazio) | 1,0 |
 | `nuclear_reactor`, `reactor_chamber` | não | sim | 0,8 |
+| `rotary_macerator`, `singularity_compressor`, `centrifuge_extractor` (Advanced Machines) | só para as faces horizontais, menos a atual | sim | 1,0 |
+| `lv_solar_array`, `mv_solar_array`, `hv_solar_array` (Compact Solars) | não | sim | 1,0 |
 | todos os cabos | não | não | — |
 
-Como nenhuma máquina nem gerador gira, a chave num deles sempre tenta tirar. Num armazenamento ou transformador, clicar na face atual (a de saída) tira o bloco.
+Como nenhuma máquina nem gerador do IC2 gira, a chave num deles sempre tenta tirar. As três máquinas do Advanced Machines giram só entre as faces horizontais: clicar em cima, embaixo ou na face atual tira a máquina. Num armazenamento ou transformador, clicar na face atual (a de saída) tira o bloco.
 
 Um terraformador com planta dentro é exceção: a chave tira a planta, não o bloco, pelo preço de um giro (`industrialcraft-2-terraformador.md` § Planta).
 

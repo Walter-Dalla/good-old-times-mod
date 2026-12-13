@@ -54,7 +54,7 @@ Bifurcação: um destino a 4 cabos e outro a 10, os dois pedindo energia. As par
 Os nomes seguem os da 1.2.5: `copper_cable` é o cobre isolado, `uninsulated_copper_cable` o cobre nu, `gold_cable` o ouro nu, `hv_cable` o ferro nu (alta tensão), `ultra_low_current_cable` o de estanho. A ruptura da isolação é 9001 para todos os tipos.
 
 - O cabo se liga a qualquer bloco de EU ao lado, por qualquer face.
-- Dureza 0,2. Cai como item com qualquer ferramenta ou com a mão.
+- Dureza 0,2, resistência a explosão 6 (a da 1.95b para todo cabo sem espuma dura; com espuma dura, 90: `industrialcraft-2-espuma.md` § Cabo com espuma). Cai como item com qualquer ferramenta ou com a mão.
 - Cabo queimado (condutor rompido) chia, solta fumaça e some sem deixar nada.
 - **Cabo detector:** a cada 20 ticks compara a energia conduzida por ele com a leitura anterior; enquanto o total cresceu, fica ativo e dá sinal de redstone fraco em todas as faces.
 - **Cabo divisor:** a cada 20 ticks confere se está recebendo sinal forte de redstone; com sinal forte sai da rede, sem sinal conduz normalmente.

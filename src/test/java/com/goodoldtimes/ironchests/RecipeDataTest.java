@@ -37,6 +37,7 @@ class RecipeDataTest {
 	private static final String O = "#c:ingots/gold";
 	private static final String D = "#c:gems/diamond";
 	private static final String U = "#c:ingots/copper";
+	private static final String R = "#c:ingots/refined_iron";
 	private static final String S = "#c:ingots/silver";
 	private static final String G = "minecraft:glass";
 	private static final String B = "minecraft:obsidian";
@@ -70,7 +71,11 @@ class RecipeDataTest {
 				recipe("copper_to_silver_chest_upgrade", "SSS / SUS / SSS", "copper_to_silver_chest_upgrade", "S", S, "U", U),
 				recipe("silver_to_gold_chest_upgrade", "OGO / GSG / OGO", "silver_to_gold_chest_upgrade", "O", O, "G", G, "S", S),
 				recipe("copper_to_iron_chest_upgrade", "IGI / GUG / IGI", "copper_to_iron_chest_upgrade", "I", I, "G", G, "U", U),
-				recipe("diamond_to_crystal_chest_upgrade", "GGG / GBG / GGG", "diamond_to_crystal_chest_upgrade", "G", G, "B", B));
+				recipe("diamond_to_crystal_chest_upgrade", "GGG / GBG / GGG", "diamond_to_crystal_chest_upgrade", "G", G, "B", B),
+				recipe("iron_chest_from_refined_iron", "RRR / RWR / RRR", "iron_chest", "R", R, "W", W),
+				recipe("iron_chest_from_copper_chest_and_refined_iron", "RGR / GKG / RGR", "iron_chest", "R", R, "G", G, "K", K),
+				recipe("iron_to_gold_chest_upgrade_from_refined_iron", "OOO / ORO / OOO", "iron_to_gold_chest_upgrade", "O", O, "R", R),
+				recipe("copper_to_iron_chest_upgrade_from_refined_iron", "RGR / GUG / RGR", "copper_to_iron_chest_upgrade", "R", R, "G", G, "U", U));
 	}
 
 	private static JsonObject read(Path file) throws IOException {

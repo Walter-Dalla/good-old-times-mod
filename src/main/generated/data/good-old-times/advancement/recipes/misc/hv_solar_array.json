@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_mv_solar_array": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:mv_solar_array"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:hv_solar_array"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_mv_solar_array"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:hv_solar_array"
+    ]
+  }
+}

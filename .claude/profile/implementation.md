@@ -24,6 +24,7 @@ In-world: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runGameTest -q`, tests
 ## Checks
 The `typecheck` key — per item [build.gradle]
 The `build` key — end of lane and final QA [ci: build.yml]
+In final QA `build` already covers `suite` and `typecheck` (it compiles both source sets and runs `test` and `runGameTest`): run `build` once and read the test XML counts [retro addons-chests qa-final]
 `scripts/mc-api.sh show <Class>` — before using any Minecraft or Fabric API not already used in `src/` [CLAUDE.md]
 `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runDatagen -q >/dev/null && test -z "$(git status --porcelain src/main/generated)"` — one command, run after committing the generated files (staged files read as a diff), verdict = exit (0 = generated data matches the code); any item touching `src/client/` or datagen (it boots the client entrypoint) and final QA [session, retro ic2-machines]
 `python3 -I tools/gen-textures.py --check` — any item touching textures, and final QA; pass = `textures OK: <n>` [retro ic2-energy]
@@ -52,6 +53,8 @@ Rendering in the world: `.reference/primers/26.4.md` first [docs/fabric-delta/26
 Lane size here: ≤ 5 items and ≤ 12 files per lane, and no `Exception:` for size alone; split instead (a dev's context grows to a median 180k over ~114 turns, and each turn re-reads it: cost grows with the square of the lane) [token review 2026-12-12]
 Each lane header says `Kind: mechanical` (only data JSON, lang, textures, models, `ids.md` rows, recipes as data, registration lists copied from the plan) or `Kind: structural` (rules, block entities, menus, renderers, mixins, anything with a design choice); the kind picks the model in § Models [token review 2026-12-12]
 API sheet: while planning, run `scripts/mc-api.sh show <Class> <regex>` once for every Minecraft/Fabric class the lanes will call and not yet used in `src/`, and write the signatures (filtered to the members needed) to `.impl/<slug>/api.md`, one `## <Class>` section each; lane files point to it. Devs read `api.md` first and call `mc-api.sh` only for what it lacks [token review 2026-12-12: 389 mc-api calls in 4 runs, many repeated across lanes]
+Ported block entity: list each field the original initializes at construction (and each state a tick reads through a getter, with who writes it) and whether the pure rule keeps that initial value [retro addons-chests am-block, am-rule]
+Mixin item: paste into `api.md` the `javap -c` lines of the target call (owner class of the INVOKE), beside its signature [retro addons-chests cables]
 
 ## Visual or e2e QA
 — (`./gradlew runClient` opens a window through WSLg on software rendering; manual, the owner's) [session]

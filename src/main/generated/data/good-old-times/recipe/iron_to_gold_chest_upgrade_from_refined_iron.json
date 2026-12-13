@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "O": "#c:ingots/gold",
+    "R": "#c:ingots/refined_iron"
+  },
+  "pattern": [
+    "OOO",
+    "ORO",
+    "OOO"
+  ],
+  "result": {
+    "id": "good-old-times:iron_to_gold_chest_upgrade"
+  }
+}
