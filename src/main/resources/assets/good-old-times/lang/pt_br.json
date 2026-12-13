@@ -335,5 +335,11 @@
 	"item.good-old-times.grin_powder": "Pó de sorriso",
 	"item.good-old-times.terra_wart": "Terra Wart",
 	"item.good-old-times.coffee_beans": "Grãos de café",
-	"item.good-old-times.hops": "Lúpulo"
+	"item.good-old-times.hops": "Lúpulo",
+	"item.good-old-times.frequency_transmitter": "Transmissor de Frequência",
+	"message.good-old-times.frequency_transmitter.linked": "Transmissor de Frequência ligado ao Teletransportador.",
+	"message.good-old-times.frequency_transmitter.self": "Não dá para ligar o Teletransportador a ele mesmo.",
+	"message.good-old-times.frequency_transmitter.unchanged": "Ligação de teletransporte inalterada.",
+	"message.good-old-times.frequency_transmitter.established": "Ligação de teletransporte estabelecida.",
+	"message.good-old-times.frequency_transmitter.unlinked": "Transmissor de Frequência desligado"
 }

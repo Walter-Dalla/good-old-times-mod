@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.player.Player;
@@ -100,6 +101,43 @@ public class Ic2DeviceGameTests {
 		helper.assertBlockPresent(Blocks.AIR, FROM);
 		helper.assertItemEntityPresent(Ic2Devices.TELEPORTER_ITEM, FROM, 2.0);
 		helper.assertItemEntityNotPresent(Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM, FROM, 2.0);
+		helper.succeed();
+	}
+
+	/**
+	 * The transmitter remembers the first teleporter, then links the second to it and the first
+	 * back (it had no target); a third use on the second leaves the link unchanged; used in the air
+	 * it forgets.
+	 */
+	@GameTest
+	public void transmitterLinksTwoTeleportersBothWays(GameTestHelper helper) {
+		helper.setBlock(FROM, Ic2Devices.TELEPORTER);
+		helper.setBlock(TO, Ic2Devices.TELEPORTER);
+		TeleporterBlockEntity from = helper.getBlockEntity(FROM, TeleporterBlockEntity.class);
+		TeleporterBlockEntity to = helper.getBlockEntity(TO, TeleporterBlockEntity.class);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack transmitter = new ItemStack(Ic2Devices.FREQUENCY_TRANSMITTER);
+		player.setItemInHand(InteractionHand.MAIN_HAND, transmitter);
+		BlockPos fromAt = helper.absolutePos(FROM);
+		BlockPos toAt = helper.absolutePos(TO);
+
+		InteractionResult first = Ic2Devices.FREQUENCY_TRANSMITTER.useFirst(transmitter, helper.getLevel(), fromAt, player,
+				InteractionHand.MAIN_HAND, Direction.UP);
+		check(helper, first.consumesAction(), "first use " + first);
+		check(helper, fromAt.equals(transmitter.get(Ic2Devices.TELEPORTER_TARGET)), "remembered " + transmitter.get(Ic2Devices.TELEPORTER_TARGET));
+		check(helper, from.target() == null && to.target() == null, "a teleporter got a target on the first use");
+
+		Ic2Devices.FREQUENCY_TRANSMITTER.useFirst(transmitter, helper.getLevel(), toAt, player, InteractionHand.MAIN_HAND, Direction.UP);
+		check(helper, fromAt.equals(to.target()), "second teleporter aims at " + to.target());
+		check(helper, toAt.equals(from.target()), "first teleporter aims at " + from.target());
+		check(helper, fromAt.equals(transmitter.get(Ic2Devices.TELEPORTER_TARGET)), "remembered " + transmitter.get(Ic2Devices.TELEPORTER_TARGET));
+
+		Ic2Devices.FREQUENCY_TRANSMITTER.useFirst(transmitter, helper.getLevel(), toAt, player, InteractionHand.MAIN_HAND, Direction.UP);
+		check(helper, fromAt.equals(to.target()) && toAt.equals(from.target()), "the link changed on a repeated use");
+
+		InteractionResult air = Ic2Devices.FREQUENCY_TRANSMITTER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, air.consumesAction(), "use in the air " + air);
+		check(helper, !transmitter.has(Ic2Devices.TELEPORTER_TARGET), "still remembers " + transmitter.get(Ic2Devices.TELEPORTER_TARGET));
 		helper.succeed();
 	}
 

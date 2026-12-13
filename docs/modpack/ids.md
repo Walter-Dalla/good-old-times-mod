@@ -361,6 +361,9 @@ Entidade da área: `good-old-times:primed_explosive` (um explosivo do IC2 aceso,
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:frequency_transmitter` | item | `ic2` | ic2-rest |
+
+Componente de dados da área: `good-old-times:teleporter_target` (o teletransportador que o transmissor de frequência lembra, uma posição de bloco; salvo com a pilha e enviado ao cliente; `Ic2Devices.TELEPORTER_TARGET`, pacote `ic2`, execução ic2-rest). Fica fora da tabela pelo mesmo motivo de `good-old-times:charge`.
 
 ### IC2: terraformador
 
