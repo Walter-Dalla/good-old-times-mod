@@ -32,6 +32,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -212,6 +213,23 @@ public class Ic2DeviceGameTests {
 			check(helper, coil.rule().energy() == 0, "the coil kept " + coil.rule().energy());
 			check(helper, unpowered.rule().energy() == SmallDeviceRules.Tesla.MAX_ENERGY,
 					"the coil without signal spent energy: " + unpowered.rule().energy());
+			helper.succeed();
+		});
+	}
+
+	/** An armor stand is no victim: beside a full, powered coil it stands, and the coil does not empty. */
+	@GameTest
+	public void teslaCoilLeavesAnArmorStandAlone(GameTestHelper helper) {
+		BlockPos powered = new BlockPos(1, 1, 1);
+		helper.setBlock(powered, Ic2Devices.TESLA_COIL);
+		TeslaBlockEntity coil = helper.getBlockEntity(powered, TeslaBlockEntity.class);
+		coil.rule().setEnergy(SmallDeviceRules.Tesla.MAX_ENERGY);
+		ArmorStand stand = helper.spawn(EntityTypes.ARMOR_STAND, powered.east(2));
+		float health = stand.getHealth();
+		helper.setBlock(powered.west(), Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(WAIT, () -> {
+			check(helper, stand.isAlive() && stand.getHealth() == health, "the armor stand was hit: " + stand.getHealth());
+			check(helper, coil.rule().energy() > 0, "the coil emptied");
 			helper.succeed();
 		});
 	}

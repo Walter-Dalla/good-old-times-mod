@@ -12,6 +12,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -52,13 +53,16 @@ public class TeslaBlockEntity extends BlockEntity implements EuSink, MachineBloc
 		}
 	}
 
-	/** Hurts every living thing in reach; returns whether there was any. */
+	/**
+	 * Hurts every living thing in reach; returns whether there was any. Armor stands are not
+	 * victims: 1.95b hit mobs and players, and armor stands did not exist.
+	 */
 	private boolean shock(ServerLevel level, int damage) {
 		int range = SmallDeviceRules.Tesla.RANGE;
 		AABB area = new AABB(worldPosition.getX() - range, worldPosition.getY() - range, worldPosition.getZ() - range,
 				worldPosition.getX() + range + 1, worldPosition.getY() + range + 1, worldPosition.getZ() + range + 1);
 		List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class, area,
-				entity -> entity.isAlive() && !entity.isSpectator());
+				entity -> entity.isAlive() && !entity.isSpectator() && !(entity instanceof ArmorStand));
 		DamageSource electricity = level.damageSources().source(Ic2Energy.ELECTRICITY);
 		for (LivingEntity victim : victims) {
 			victim.hurtServer(level, electricity, damage);

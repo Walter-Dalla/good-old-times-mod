@@ -93,7 +93,7 @@ Com sinal de redstone chegando ao bloco e energia de **400 EU** ou mais:
 
 1. O dano do tick é a energia dividida por 400 (divisão inteira): 25 com a bobina cheia, 1 com 799 EU.
 2. A energia perde 1 EU.
-3. Num desses ticks a cada **32** (o primeiro deles e então de 32 em 32, contando só os ticks em que as duas condições valem), a bobina **dá o choque**: todo ser vivo cuja caixa toca a caixa que vai de 4 blocos antes a 5 depois do canto do bloco, nos três eixos (a bobina e 4 blocos em volta), leva esse dano, do tipo eletricidade. Sobre cada atingido sobe pó vermelho, uma partícula por ponto de dano.
+3. Num desses ticks a cada **32** (o primeiro deles e então de 32 em 32, contando só os ticks em que as duas condições valem), a bobina **dá o choque**: todo ser vivo cuja caixa toca a caixa que vai de 4 blocos antes a 5 depois do canto do bloco, nos três eixos (a bobina e 4 blocos em volta), leva esse dano, do tipo eletricidade. Suportes de armadura não contam como seres vivos aqui: não existiam na 1.2.5, em que o choque pegava monstros, animais e jogadores. Sobre cada atingido sobe pó vermelho, uma partícula por ponto de dano.
 4. Se pelo menos um ser foi atingido, a energia vai a **0**.
 
 Sem sinal ou com menos de 400 EU, nada acontece e a contagem dos 32 fica parada. A contagem não é salva com o bloco.
