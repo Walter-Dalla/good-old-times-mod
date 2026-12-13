@@ -24,7 +24,8 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 1 | `core-foundation` | fundação comum | P-016 | — | 2 raias / 6 itens | feita (PR #6) |
 | 2 | `ic2-energy` | IndustrialCraft 2 (1/6) | P-002 | 1 | 4 raias / 16 itens | feita (PR #7) |
 | 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 8 raias / 41 itens | feita (PR #8, sobre o #7) |
-| 4+30 | `ic2-addons-storage-music` | Advanced Machines + Compact Solars + EnderStorage + MusicBox | P-003, P-004, P-011, P-014 | 3 | ~8 raias / ~40 (plano: ~16) | a fazer |
+| 4 | `addons-chests` | Advanced Machines + Compact Solars (+ cabos P-052, receitas de ferro refinado do Iron Chests) | P-003, P-004, P-052, P-010 | 3 | 7 raias / 23 itens | feita (execução `addons-chests`) |
+| 30 | `storage-music` | EnderStorage + MusicBox | P-011, P-014 | 1 | ~4 raias / ~20 | a fazer |
 | 5 | `ic2-electric-items` | IndustrialCraft 2 (3/6) | P-018 | 3 | 11 raias / 51 itens | feita (PR #11) |
 | 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | 29 raias / 123 itens em 5 ondas (as duas linhas juntas) | feita (execução `ic2-rest`, um PR) |
 | 7+8 | `ic2-reactor-crops` | IndustrialCraft 2 (5 e 6/6) | P-020, P-021 | 3 | ver 6 | feita (execução `ic2-rest`, um PR) |
@@ -54,7 +55,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 35 | `ee2-machines` | Equivalent Exchange 2 (2/3) | P-040 | 34 | ~6 raias / ~28 (plano: ~11) | a fazer |
 | 36 | `ee2-power-items` | Equivalent Exchange 2 (3/3) | P-041 | 35 | ~8 raias / ~40 (plano: ~16) | a fazer |
 
-Total restante: 24 execuções, ~162 raias, ~780 itens (plano original: ~349). Liberadas agora (com os PRs #7, #8, #10, #11 e #12 integrados): 4+30, 11, 12+13, 14+15, 16, 21 e 31.
+Total restante: 24 execuções, ~162 raias, ~780 itens (plano original: ~349). Liberadas agora (com os PRs #7, #8, #10, #11 e #12 integrados): 30, 11, 12+13, 14+15, 16, 21 e 31.
 
 Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fixa (análise, QA, PR) mais ~2,4 min por item de tempo ativo, e ~6 M tokens lidos do cache e ~32 k de saída por item; 87% dos tokens são das raias. Por isso as execuções pequenas foram unidas em pares (4+30, 7+8, 12+13, 14+15) e as raias ficam com até 5 itens.
 
@@ -63,7 +64,8 @@ Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fi
 1. **core-foundation:** pontos de entrada vazios para os 12 pacotes (cada execução depois só mexe na sua pasta); auxiliar de registro de blocos com um provedor único das tags `minecraft:mineable/*` e `c:`; script de texturas dividido em um módulo por mod (saída do Iron Chests idêntica byte a byte); estanho (minério, lingote, bloco, geração) e lingote de bronze; regra de ids de registro.
 2. **ic2-energy:** rede de EU (regras em Java puro, ligação ao mundo pelo API Lookup), os 13 cabos (detector e divisor incluídos), BatBox, MFE, MFSU e os três transformadores.
 3. **ic2-machines:** recursos, máquinas de processamento e geradores.
-4+30. **ic2-addons-storage-music:** Advanced Machines, Compact Solars, EnderStorage e MusicBox inteiros, cada mod em raias próprias (pacotes diferentes, sem arquivo comum além dos de união).
+4. **addons-chests:** Advanced Machines e Compact Solars inteiros, cada mod em raias próprias; junto, a resistência a explosão dos cabos do IC2 (P-052) e as quatro receitas de ferro refinado do Iron Chests.
+30. **storage-music:** EnderStorage e MusicBox inteiros, cada mod em raias próprias (pacotes diferentes, sem arquivo comum além dos de união). A execução 4+30 foi dividida em 2026-12-13: os dois addons do IC2 saíram antes.
 5. **ic2-electric-items:** itens elétricos, ferramentas e armaduras.
 6. **ic2-devices:** aparelhos de mundo, explosivos e blocos de construção.
 7+8. **ic2-reactor-crops:** reator nuclear; plantações, cruzamento e bebidas.
@@ -154,3 +156,4 @@ Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conv
 | 2026-12-12 | `bc-transport` | BuildCraft, parte 2 de 5 (PR #12): os 17 canos do 3.1.5 (8 de itens, 5 de líquidos, 3 de energia, 1 de estrutura) e o Pipe Waterproof, com ids nas palavras do 3.1.5; regras em Java puro (`com.goodoldtimes.buildcraft.transport`), três tipos de block entity, tela de filtro do cano de diamante e três renderizadores; perda configurável e pedido de energia no núcleo de MJ (motores pedem 0). Decisões do dono: sem soquete de fios e portões (ficam para a `bc-silicon-gates`); o cano enche o bloco pelas faces de hoje, como o funil; o cano listrado não quebra ar, líquidos nem blocos inquebráveis (o 1.2.5 quebrava a bedrock). 8 raias / 36 itens em 4 ondas (estimativa 3 / ~14). Conferência visual do dono: P-049. |
 | 2026-12-12 | roteiro | Revisão de custo (tempo e tokens dos transcripts das execuções 2, 3, 5, 9 e 10): quatro pares de execuções pequenas unidos (4+30, 7+8, 12+13, 14+15; 30 → 26 execuções restantes), tamanhos da tabela multiplicados por 2,5, raias de até 5 itens com tipo `mechanical`/`structural` e modelo por tipo, folha de API por execução (`.impl/<slug>/api.md`), leitura de documento grande por seção, Gradle fora do contexto e `scripts/commit-item.sh` (commit e push de um item numa chamada) nos perfis do harness. |
 | 2026-12-12 | `ic2-rest` | IC2, partes 4, 5 e 6 de 6 (execuções 6 e 7+8 unidas, um PR): aparelhos de mundo, explosivos, blocos de construção, terraformador, teletransportador, moeda, reator nuclear, plantações com cruzamento e bebidas, com sons originais copiados e as onze escolhas de fidelidade da P-048 mantidas pelo dono. 29 raias / 123 itens em 5 ondas (estimativa 18 / ~90). IC2 fica inteiro; falta a conferência visual do dono. |
+| 2026-12-13 | `addons-chests` | Execução 4 (a 4+30 dividida: EnderStorage e MusicBox ficam na 30). Advanced Machines 4.1 inteiro (macerador rotativo, compressor de singularidade, extrator centrífugo, pó de ferro refinado; regra de rotação em Java puro, `com.goodoldtimes.advancedmachines`), Compact Solars 2.3.2.10 inteiro (painéis LV, MV e HV, `com.goodoldtimes.compactsolars`), cabos do IC2 com resistência 6 a explosão, cubo normal sob espuma e um segundo mixin para TNT e creeper verem os 90 da espuma dura (P-052), e as quatro receitas de ferro refinado do Iron Chests (P-010 fecha). Decisões do dono: mixin sim; fenda de baixo como no 4.1; máquina quebrada solta tudo. 7 raias / 23 itens em 3 ondas. Conferência visual do dono: P-054; escolhas de fidelidade abertas: P-053; espuma de construção como cubo normal: P-055. |
