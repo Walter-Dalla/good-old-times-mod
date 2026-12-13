@@ -164,7 +164,7 @@ Em linhas separadas por `/`, as fileiras da grade (forma); "sem forma" é receit
 | `rail_from_bronze_ingot` | `B B/BsB/B B` | B `#c:ingots/bronze`, s `#c:rods/wooden` | 8 trilhos do jogo |
 
 - **Balde na grade.** Onde o balde de água ou de lava é ingrediente, o balde vazio fica na grade depois da receita (é a sobra de receita do balde, regra do jogo, a mesma da 1.2.5). Uma célula ingrediente é gasta inteira: não deixa célula vazia.
-- **Opções do modpack.** As receitas de balde, pó de pedra luminosa, pólvora e trilho só existiam com `enableCraftingBucket`, `enableCraftingGlowstoneDust`, `enableCraftingGunpowder` e `enableCraftingRail` ligadas; o `IC2.cfg` do modpack liga as quatro. A da moeda (`enableCraftingCoin`) fica de fora: a moeda não é item deste mod.
+- **Opções do modpack.** As receitas de balde, pó de pedra luminosa, pólvora e trilho só existiam com `enableCraftingBucket`, `enableCraftingGlowstoneDust`, `enableCraftingGunpowder` e `enableCraftingRail` ligadas; o `IC2.cfg` do modpack liga as quatro. A da moeda (`enableCraftingCoin`) também fica ligada no modpack: a moeda é item deste mod (`good-old-times:coin`), com as receitas `good-old-times:coin` e `good-old-times:refined_iron_ingot_from_coin`, descritas em `industrialcraft-2-pessoais.md`.
 - **Metal misto.** Na 1.2.5 a mesma forma era registrada três vezes, uma por lingote vindo do dicionário de minérios; com etiquetas, uma receita só cobre todas.
 
 ### Máquinas, geradores e melhorias
