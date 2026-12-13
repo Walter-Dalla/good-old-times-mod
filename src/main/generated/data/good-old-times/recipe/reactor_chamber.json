@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:advanced_alloy",
+    "C": "good-old-times:heat_disperser",
+    "M": "good-old-times:machine_block",
+    "P": "good-old-times:reactor_plating"
+  },
+  "pattern": [
+    "ACA",
+    "PMP",
+    "APA"
+  ],
+  "result": {
+    "id": "good-old-times:reactor_chamber"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "good-old-times:reinforced_door",
+            "state": {
+              "half": "lower"
+            }
+          },
+          "name": "good-old-times:reinforced_door"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

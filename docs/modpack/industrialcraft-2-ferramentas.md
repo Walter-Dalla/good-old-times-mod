@@ -113,7 +113,7 @@ O raio é uma entidade que anda 1 bloco por tick na sua direção, com alcance, 
 Exemplo: o modo Mining (força 5) disparado encostado numa parede de pedra (resistência 6) paga 0,63 por bloco e quebra 7 pedras (força 0,59 depois da sétima; a oitava levaria a −0,04 e fica). Cada bloco de ar antes da parede custa 0,5.
 
 - **Nunca quebra:** tijolos (o bloco), obsidiana, rocha-mãe e vidro (o bloco comum); um toque num deles acaba com o raio. A lista do original também tem lava e água, mas o raio nunca toca um líquido (passo 2), então essas duas entradas não têm efeito: a lava é atravessada e a água acaba com o raio só pelo passo 7.
-- **Explosão.** O original usava a explosão própria do IC2 (força 5, chance de queda 0,85). Decisão do dono: até a `ic2-devices` trazer essa explosão, é a explosão do jogo com força 5.
+- **Explosão.** A explosão do IC2 (`industrialcraft-2-explosivos.md`) com força 5 e taxa de queda 0,85, no ponto onde o raio está.
 - O raio não é salvo com o mundo (o original não guardava nada).
 
 ## Chave inglesa
@@ -154,9 +154,14 @@ A chave comum **sempre** paga: com menos de 10 usos ela ainda tira o bloco e se 
 | `induction_furnace` | não | sim | 0,8 |
 | `mass_fabricator` | não | sim | 0,7 |
 | `iron_furnace`, `electric_furnace`, `electrolyzer` | não | sim | 1,0 |
+| `pump`, `miner`, `teleporter`, `tesla_coil`, `magnetizer`, `terraformer`, `cropmatron` | não | sim | 1,0 |
+| `personal_safe`, `trade_o_mat` | não | sim (o lado do mundo só deixa quem tem acesso; o cofre, só vazio) | 1,0 |
+| `nuclear_reactor`, `reactor_chamber` | não | sim | 0,8 |
 | todos os cabos | não | não | — |
 
 Como nenhuma máquina nem gerador gira, a chave num deles sempre tenta tirar. Num armazenamento ou transformador, clicar na face atual (a de saída) tira o bloco.
+
+Um terraformador com planta dentro é exceção: a chave tira a planta, não o bloco, pelo preço de um giro (`industrialcraft-2-terraformador.md` § Planta).
 
 ## Alicate
 
@@ -190,6 +195,7 @@ Cada clique anda uma coluna. Fibra de vidro, cabo de corrente ultrabaixa, cabo d
 | `ov_scanner` | 10000 / 50 / 2 | 250 | 4 (9 × 9) | valor: soma o valor dos blocos |
 
 - Clique direito: sem a carga inteira, nada. Com ela, gasta e varre uma coluna de (2 × raio + 1)² blocos por camada, centrada no bloco do jogador, da camada do jogador até a camada mais baixa do mundo (decisão do dono; o original parava em y = 1).
+- **No minerador**: cada escolha de alvo com cano abaixo dele cobra do scanner do compartimento uma varredura de camada (a mesma carga por varredura da tabela, inteira ou nada) e devolve o raio; sem carga, o raio é 0 e nada é varrido (`ScannerItem.startLayerScan`; a regra está em `industrialcraft-2-mineracao.md` § Com scanner). O minerador trabalhando recarrega o scanner com a própria energia.
 - **Resultado** = 1000 × pontos ÷ blocos varridos, cortado para inteiro. Linhas: "SCAN RESULT: Ore density in this area is <n>" e "SCAN RESULT: Ore value in this area is <n>".
 - **Valores** (configuração do modpack, `IC2.cfg`, decisão do dono), lidos pelas etiquetas, nesta ordem; os minérios de ardósia estão nas mesmas etiquetas:
 
@@ -201,6 +207,13 @@ Cada clique anda uma coluna. Fibra de vidro, cabo de corrente ultrabaixa, cabo d
 | `c:ores/lapis` | 3 |
 | `c:ores/diamond` | 5 |
 | `c:ores/redstone` | 3 |
+| `c:ores/copper` | 2 |
+| `c:ores/tin` | 2 |
+| `c:ores/uranium` | 4 |
+| `c:ores/emerald` | 4 |
+| `c:ores` (qualquer outro minério) | 1 |
+
+As cinco últimas linhas são a regra do dicionário de minérios da 1.95b: o IC2 dava valor a todo minério registrado no dicionário (cobre e estanho 2, urânio e esmeralda 4, qualquer outro 1), além dos seis valores do `IC2.cfg` (decisão do dono, 2026-12-12). A etiqueta genérica `c:ores` vem por último, então um minério de ferro continua valendo 4.
 
 Um bloco vale o valor da primeira etiqueta que tiver; sem nenhuma, 0. Valioso = valor maior que 0. Exemplo: com o jogador em y = 10, um mundo que desce até 0 e um único minério de ferro na coluna, o scanner de valor varre 11 × 81 = 891 blocos e dá 1000 × 4 ÷ 891 = 4.
 
@@ -273,9 +286,4 @@ As formas das receitas que ainda não têm arquivo:
 
 | O quê | Execução |
 |---|---|
-| A explosão própria do IC2 no modo explosivo do laser (força 5, chance de queda 0,85) | ic2-devices |
-| Conquistas (creeper morto pela motosserra, dragão morto pelo laser), com as do traje quântico em `industrialcraft-2-armaduras.md` | ic2-devices |
 | Registro no log do servidor de quem tirou um bloco com a chave inglesa | nenhuma |
-| Chave inglesa tirando a planta do terraformador | a execução do terraformador |
-| Varredura por camadas do minerador (usa a carga dos scanners) | a execução do minerador |
-| Pintor, caixa de ferramentas, pulverizador de espuma | ic2-devices |

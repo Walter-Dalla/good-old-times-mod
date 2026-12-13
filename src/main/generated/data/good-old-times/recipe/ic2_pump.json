@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "M": "good-old-times:machine_block",
+    "P": "good-old-times:ic2_mining_pipe",
+    "T": "good-old-times:treetap",
+    "c": "good-old-times:empty_cell"
+  },
+  "pattern": [
+    "cCc",
+    "cMc",
+    "PTP"
+  ],
+  "result": {
+    "id": "good-old-times:ic2_pump"
+  }
+}

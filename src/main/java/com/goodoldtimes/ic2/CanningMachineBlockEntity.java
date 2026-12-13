@@ -33,12 +33,13 @@ import net.minecraft.world.phys.Vec3;
  * The canning machine, over {@link CannerRule}. The can slot sets the mode ({@link #mode}): with tin
  * cans one food and as many cans as its food value become as many filled tin cans; with an empty
  * fuel can or a fuel jetpack the fuel items of the food slot are gathered and the can (or the
- * jetpack) leaves with them. Four slots: 0 the food or fuel, 1 the lower slot (energy items), 2 the
- * output, 3 the cans. A sink of the EU network on every face. Hoppers reach the food through the
- * top, the cans through the bottom, the lower slot through the side on the left of the front (seen
- * from the front) and the output through the other three sides. Saves {@code energy},
- * {@code progress}, {@code fuel_quality} (the fuel gathered) and the slots in the vanilla
- * container form.
+ * jetpack) leaves with them; with a CF pack the construction foam pellets of the food slot refill
+ * it, and it leaves for the output when they end or it is full. Four slots: 0 the food or fuel, 1
+ * the lower slot (energy items), 2 the output, 3 the cans. A sink of the EU network on every face.
+ * Hoppers reach the food through the top, the cans through the bottom, the lower slot through the
+ * side on the left of the front (seen from the front) and the output through the other three
+ * sides. Saves {@code energy}, {@code progress}, {@code fuel_quality} (the fuel gathered) and the
+ * slots in the vanilla container form.
  */
 public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		implements EuSink, WorldlyContainer, MachineBlock.Ticking, SpecialMachineMenu.Machine {
@@ -52,7 +53,7 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 	/** Screen numbers ({@link SpecialMachineMenu#value}). */
 	public static final int VALUE_ENERGY = 0;
 	public static final int VALUE_PROGRESS = 1;
-	/** Ticks of the operation now: the food's in the slot, a whole filling in fuel mode, 0 for none. */
+	/** Ticks of the operation now: the food's in the slot, a whole filling in fuel mode, one pellet in foam mode, 0 for none. */
 	public static final int VALUE_TICKS = 2;
 	private static final String ENERGY_TAG = "energy";
 	private static final String PROGRESS_TAG = "progress";
@@ -90,13 +91,19 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		return food == null ? 0 : CannerRule.foodValue(food.nutrition());
 	}
 
-	/** The mode the item in the can slot sets: tin cans, an empty fuel can or a fuel jetpack, or none. */
+	/**
+	 * The mode the item in the can slot sets: tin cans, an empty fuel can or a fuel jetpack, a CF
+	 * pack (not the sprayer, as in 1.2.5), or none.
+	 */
 	public static CannerRule.Mode mode(ItemStack can) {
 		if (can.is(Ic2Materials.TIN_CAN)) {
 			return CannerRule.Mode.FOOD;
 		}
 		if (can.is(Ic2Armor.FUEL_CAN) || can.getItem() instanceof JetpackItem pack && !pack.electric()) {
 			return CannerRule.Mode.FUEL;
+		}
+		if (can.is(Ic2Foam.CF_PACK)) {
+			return CannerRule.Mode.FOAM;
 		}
 		return CannerRule.Mode.NONE;
 	}
@@ -158,9 +165,11 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		int progress = rule.progress();
 		int gathered = rule.fuelGathered();
 		boolean wasActive = getBlockState().getValue(MachineBlock.ACTIVE);
-		boolean active = mode(items.get(CAN_SLOT)) == CannerRule.Mode.FUEL
-				? rule.fuelTick(wasActive, new FuelWork())
-				: rule.tick(wasActive, foodValue(items.get(FOOD_SLOT)), new Work(level));
+		boolean active = switch (mode(items.get(CAN_SLOT))) {
+			case FUEL -> rule.fuelTick(wasActive, new FuelWork());
+			case FOAM -> rule.foamTick(wasActive, new FoamWork());
+			case FOOD, NONE -> rule.tick(wasActive, foodValue(items.get(FOOD_SLOT)), new Work(level));
+		};
 		if (isRemoved()) {
 			return;
 		}
@@ -237,6 +246,37 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		}
 	}
 
+	/** The world side of the foam mode, for one tick. */
+	private final class FoamWork implements ProcessCycle.Work {
+		@Override
+		public boolean canWork() {
+			ItemStack pack = items.get(CAN_SLOT);
+			ItemStack pellets = items.get(FOOD_SLOT);
+			return pack.is(Ic2Foam.CF_PACK)
+					&& CannerRule.canFoam(pack.getDamageValue(), pellets.is(Ic2Foam.CF_PELLET) ? pellets.getCount() : 0,
+							items.get(OUTPUT_SLOT).isEmpty());
+		}
+
+		@Override
+		public boolean feed() {
+			return feedFromLowerSlot();
+		}
+
+		/** One pellet repairs the pack; the pack leaves for the output when the pellets end or it is full. */
+		@Override
+		public void finish() {
+			ItemStack pellets = items.get(FOOD_SLOT);
+			pellets.shrink(1);
+			ItemStack pack = items.get(CAN_SLOT);
+			pack.setDamageValue(CannerRule.foamRepaired(pack.getDamageValue()));
+			if (CannerRule.foamLeaves(pack.getDamageValue(), pellets.getCount())) {
+				items.set(OUTPUT_SLOT, pack);
+				items.set(CAN_SLOT, ItemStack.EMPTY);
+			}
+			setChanged();
+		}
+	}
+
 	/** Redstone dust is taken here and its energy added by the rule; an electric item or a single-use battery adds its own. */
 	private boolean feedFromLowerSlot() {
 		ItemStack lower = items.get(LOWER_SLOT);
@@ -298,20 +338,21 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 			case VALUE_PROGRESS -> rule.progress();
 			case VALUE_TICKS -> {
 				CannerRule.Mode mode = mode(items.get(CAN_SLOT));
-				yield CannerRule.ticks(mode == CannerRule.Mode.FUEL ? mode : CannerRule.Mode.FOOD, foodValue(items.get(FOOD_SLOT)));
+				yield CannerRule.ticks(mode == CannerRule.Mode.NONE ? CannerRule.Mode.FOOD : mode, foodValue(items.get(FOOD_SLOT)));
 			}
 			default -> 0;
 		};
 	}
 
 	/**
-	 * A food (value above 0) or a fuel item in the food slot; in the lower slot redstone dust, a
-	 * single-use battery or a providing electric item of tier {@link #ITEM_TIER}; tin cans, empty
-	 * fuel cans or a fuel jetpack in the can slot (not the electric jetpack).
+	 * A food (value above 0), a fuel item or construction foam pellets in the food slot; in the lower
+	 * slot redstone dust, a single-use battery or a providing electric item of tier
+	 * {@link #ITEM_TIER}; tin cans, empty fuel cans, a fuel jetpack (not the electric one) or a CF
+	 * pack in the can slot.
 	 */
 	public static boolean acceptsInSlot(int slot, ItemStack stack) {
 		return switch (slot) {
-			case FOOD_SLOT -> foodValue(stack) > 0 || fuel(stack) != null;
+			case FOOD_SLOT -> foodValue(stack) > 0 || fuel(stack) != null || stack.is(Ic2Foam.CF_PELLET);
 			case LOWER_SLOT -> ElectricMachineBlockEntity.takesInLowerSlot(stack, ITEM_TIER);
 			case CAN_SLOT -> mode(stack) != CannerRule.Mode.NONE;
 			default -> false;

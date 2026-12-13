@@ -18,7 +18,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -67,8 +66,8 @@ public class MassFabricatorBlockEntity extends BaseContainerBlockEntity
 	private void explode() {
 		if (!isRemoved() && level instanceof ServerLevel serverLevel) {
 			serverLevel.removeBlock(worldPosition, false);
-			serverLevel.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
-					MassFabricatorRule.EXPLOSION_POWER, Level.ExplosionInteraction.BLOCK);
+			Ic2Explosives.explode(serverLevel, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
+					MassFabricatorRule.EXPLOSION_POWER, MassFabricatorRule.EXPLOSION_DROP_RATE);
 		}
 	}
 

@@ -43,7 +43,7 @@ class Ic2ArmorDataTest {
 	private static final String NS = "good-old-times:";
 	/** Results whose recipes carry the ingredients' charge. */
 	private static final Set<String> ELECTRIC = Set.of("nano_helmet", "nano_chestplate", "nano_leggings", "nano_boots", "batpack", "lappack",
-			"electric_jetpack", "quantum_chestplate", "quantum_leggings", "quantum_boots");
+			"electric_jetpack", "quantum_helmet", "quantum_chestplate", "quantum_leggings", "quantum_boots");
 
 	/** Id, English name, Portuguese name, equipment asset (null for an item not worn), whether the look has leggings. */
 	static Stream<Arguments> items() {
@@ -185,7 +185,7 @@ class Ic2ArmorDataTest {
 
 	@Test
 	void theTableListsTheRecipes() throws IOException {
-		assertEquals(24, table().size(), "rows of § Receitas");
+		assertEquals(25, table().size(), "rows of § Receitas");
 	}
 
 	@ParameterizedTest
@@ -203,6 +203,15 @@ class Ic2ArmorDataTest {
 		assertEquals(NS + result, output.get("id").getAsString(), row.file());
 		JsonElement count = output.get("count");
 		assertEquals(row.count(), count == null ? 1 : count.getAsInt(), row.file());
+	}
+
+	/** The quantum helmet of 1.95b, from the nano helmet and reinforced glass, carrying the charge. */
+	@Test
+	void quantumHelmetRecipeIsWritten() throws IOException {
+		assertEquals("{\"type\":\"good-old-times:electric_shaped\",\"key\":{\"C\":\"good-old-times:advanced_circuit\","
+				+ "\"G\":\"good-old-times:reinforced_glass\",\"I\":\"good-old-times:iridium_plate\",\"L\":\"good-old-times:lapotron_crystal\","
+				+ "\"n\":\"good-old-times:nano_helmet\"},\"pattern\":[\" n \",\"ILI\",\"CGC\"],\"result\":{\"id\":\"good-old-times:quantum_helmet\"}}",
+				read(RECIPES.resolve("quantum_helmet.json")).toString());
 	}
 
 	/** The iridium plate's shape with the industrial diamond is not written: one recipe only. */

@@ -26,8 +26,8 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 8 raias / 41 itens | feita (PR #8, sobre o #7) |
 | 4+30 | `ic2-addons-storage-music` | Advanced Machines + Compact Solars + EnderStorage + MusicBox | P-003, P-004, P-011, P-014 | 3 | ~8 raias / ~40 (plano: ~16) | a fazer |
 | 5 | `ic2-electric-items` | IndustrialCraft 2 (3/6) | P-018 | 3 | 11 raias / 51 itens | feita (PR #11) |
-| 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | ~8 raias / ~40 (plano: ~16) | a fazer |
-| 7+8 | `ic2-reactor-crops` | IndustrialCraft 2 (5 e 6/6) | P-020, P-021 | 3 | ~10 raias / ~50 (plano: ~20) | a fazer |
+| 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | 29 raias / 123 itens em 5 ondas (as duas linhas juntas) | feita (execução `ic2-rest`, um PR) |
+| 7+8 | `ic2-reactor-crops` | IndustrialCraft 2 (5 e 6/6) | P-020, P-021 | 3 | ver 6 | feita (execução `ic2-rest`, um PR) |
 | 9 | `bc-energy` | BuildCraft (1/5) | P-005 | 1 | 4 raias / 14 itens | feita (PR #10) |
 | 10 | `bc-transport` | BuildCraft (2/5) | P-022 | 9 | 8 raias / 36 itens | feita (PR #12) |
 | 11 | `bc-factory` | BuildCraft (3/5) | P-023 | 10 | ~7 raias / ~35 (plano: ~14) | a fazer |
@@ -54,7 +54,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 35 | `ee2-machines` | Equivalent Exchange 2 (2/3) | P-040 | 34 | ~6 raias / ~28 (plano: ~11) | a fazer |
 | 36 | `ee2-power-items` | Equivalent Exchange 2 (3/3) | P-041 | 35 | ~8 raias / ~40 (plano: ~16) | a fazer |
 
-Total restante: 26 execuções, ~180 raias, ~870 itens (plano original: ~349). Liberadas agora (com os PRs #7, #8, #10, #11 e #12 integrados): 4+30, 6, 7+8, 11, 12+13, 14+15, 16, 21 e 31.
+Total restante: 24 execuções, ~162 raias, ~780 itens (plano original: ~349). Liberadas agora (com os PRs #7, #8, #10, #11 e #12 integrados): 4+30, 11, 12+13, 14+15, 16, 21 e 31.
 
 Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fixa (análise, QA, PR) mais ~2,4 min por item de tempo ativo, e ~6 M tokens lidos do cache e ~32 k de saída por item; 87% dos tokens são das raias. Por isso as execuções pequenas foram unidas em pares (4+30, 7+8, 12+13, 14+15) e as raias ficam com até 5 itens.
 
@@ -125,6 +125,17 @@ Em 2026-12-12 (ic2-electric-items):
 - **A confirmar pelo dono:** o golpe do sabre nano ligado num jogador destrói todas as peças nano que ele veste, como no 1.95b (uma constante, `NanoSaberItem.HIT_BREAKS_NANO_PIECES`; a alternativa é só esvaziar a carga).
 - **Decididas pelo planejador, que o dono pode rever:** carga no componente `good-old-times:charge`, escrita só por `Ic2Electric`; a carga passa pela bancada numa receita própria, `good-old-times:electric_shaped`; um id só para a bateria RE e para o sabre; manias do 1.2.5 mantidas como o jogador as via (jetpack a combustível gasta 13 por tick voando e 10 flutuando, nasce com 17998; ferramentas de bronze cavam e batem como as de ferro); receita do capacete quântico, mochila CF, modo de espuma da enlatadora e as quatro conquistas dos itens elétricos (fazer o peitoral quântico, passar fome com o capacete quântico sem carga, matar o dragão com o laser de mineração, matar um creeper com a motosserra) ficam para a `ic2-devices`.
 
+Em 2026-12-12 (ic2-rest):
+
+- **Explosões:** com a potência do pack (35 e 45), num tick só.
+- **Terraformador:** alcances originais e bioma por célula de 4 x 4.
+- **Teletransportador:** pesa por categoria qualquer ser vivo.
+- **Plantas modernas:** oito como espécies novas, com números inventados no estilo da 1.95b (cenoura, batata, beterraba, bagas doces, bagas luminosas, bambu, flor-tocha, planta-jarro); o cacau já era espécie da 1.95b.
+- **Valores de minério:** pela regra do dicionário (cobre 2, estanho 2, urânio 4, esmeralda 4, outros minérios 1).
+- **Sons:** os originais das máquinas, geradores e aparelhos são copiados.
+- **Escolhas da P-048:** as onze mantidas como na 1.95b (`docs/modpack/industrialcraft-2-itens.md`).
+- **Tamanho da execução:** até 6 raias por onda.
+
 Decisões tomadas pelo planejador, que o dono pode rever: regra de prefixo dos ids; minérios dropam o próprio bloco, como na 1.2.5; o inventário do EnderStorage é do mundo inteiro, como no original; a configuração do Forestry no pack (cobre, estanho e bronze dele desligados) é comportamento fixo; o CodeChickenCore não é uma parte separada.
 
 Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conversão entre EU, MJ e blutricity (`docs/design/energia.md`).
@@ -142,3 +153,4 @@ Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conv
 | 2026-12-12 | `ic2-electric-items` | IC2, parte 3 de 6 (PR #11): regra de carga em Java puro (`ElectricRule`, `ElectricSpec`), carga no componente `good-old-times:charge` escrita só por `Ic2Electric`, receita `good-old-times:electric_shaped` que soma a carga; baterias RE e SU, cristais de energia e lapotron; furadeiras, motosserra, enxada e torneira elétricas, sabre nano, laser de mineração (sete modos, feixe como entidade), chave inglesa comum e elétrica (`Wrenchable` nos blocos do IC2), alicate, medidor de EU, scanners OD e OV; armaduras de bronze, borracha, compósito, nano, solar e estática, batpack e lappack, jetpacks a combustível e elétrico, traje quântico; três teclas próprias; espaços de carga nos blocos de armazenamento, no gerador e nas máquinas; modo de combustível da enlatadora; sons originais. Saiu com 11 raias / 51 itens em 4 ondas (estimativa: 3 / ~14). Falta a conferência visual do dono (P-047); peculiaridades da 1.95b mantidas que o dono pode reverter: P-048. |
 | 2026-12-12 | `bc-transport` | BuildCraft, parte 2 de 5 (PR #12): os 17 canos do 3.1.5 (8 de itens, 5 de líquidos, 3 de energia, 1 de estrutura) e o Pipe Waterproof, com ids nas palavras do 3.1.5; regras em Java puro (`com.goodoldtimes.buildcraft.transport`), três tipos de block entity, tela de filtro do cano de diamante e três renderizadores; perda configurável e pedido de energia no núcleo de MJ (motores pedem 0). Decisões do dono: sem soquete de fios e portões (ficam para a `bc-silicon-gates`); o cano enche o bloco pelas faces de hoje, como o funil; o cano listrado não quebra ar, líquidos nem blocos inquebráveis (o 1.2.5 quebrava a bedrock). 8 raias / 36 itens em 4 ondas (estimativa 3 / ~14). Conferência visual do dono: P-049. |
 | 2026-12-12 | roteiro | Revisão de custo (tempo e tokens dos transcripts das execuções 2, 3, 5, 9 e 10): quatro pares de execuções pequenas unidos (4+30, 7+8, 12+13, 14+15; 30 → 26 execuções restantes), tamanhos da tabela multiplicados por 2,5, raias de até 5 itens com tipo `mechanical`/`structural` e modelo por tipo, folha de API por execução (`.impl/<slug>/api.md`), leitura de documento grande por seção, Gradle fora do contexto e `scripts/commit-item.sh` (commit e push de um item numa chamada) nos perfis do harness. |
+| 2026-12-12 | `ic2-rest` | IC2, partes 4, 5 e 6 de 6 (execuções 6 e 7+8 unidas, um PR): aparelhos de mundo, explosivos, blocos de construção, terraformador, teletransportador, moeda, reator nuclear, plantações com cruzamento e bebidas, com sons originais copiados e as onze escolhas de fidelidade da P-048 mantidas pelo dono. 29 raias / 123 itens em 5 ondas (estimativa 18 / ~90). IC2 fica inteiro; falta a conferência visual do dono. |

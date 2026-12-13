@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "support=down": {
+      "model": "good-old-times:block/dynamite_remote"
+    },
+    "support=east": {
+      "model": "good-old-times:block/dynamite_remote_wall",
+      "y": 180
+    },
+    "support=north": {
+      "model": "good-old-times:block/dynamite_remote_wall",
+      "y": 90
+    },
+    "support=south": {
+      "model": "good-old-times:block/dynamite_remote_wall",
+      "y": 270
+    },
+    "support=west": {
+      "model": "good-old-times:block/dynamite_remote_wall"
+    }
+  }
+}

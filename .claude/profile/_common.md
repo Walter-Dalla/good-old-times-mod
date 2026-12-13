@@ -24,7 +24,8 @@ Real Minecraft/Fabric API surface: `scripts/mc-api.sh find <NamePart>` and `scri
 `.reference/` is git-ignored and exists only in the main checkout: a worktree reads `/home/walter/good-old-times/.reference/` [docs/modpack/README.md]
 Original behaviour (read-only spec): `.reference/ftb-retro/decompiled-named/<mod>/` [docs/modpack/README.md]
 Large docs are read by section, never whole: `docs/modpack/ids.md` (400 lines; read Parte 1 and only your mod's `###` section), `docs/modpack/<mod>*.md`, `.impl/<slug>/ANALYSIS.md` and the plugin's `ENVIRONMENT.md`: `grep -n '^#' <file>` then `sed -n <a>,<b>p` [token review 2026-12-12: devs `cat` these whole, 400+ times in 4 runs]
-Gradle output stays out of the context: always `-q`, output to a scratchpad log (`<cmd> > <scratchpad>/gradle.log 2>&1; echo exit=$?`: the verdict is the exit); on failure read only the first error block of the log (`grep -m1 -A20 -E 'error:|FAILED' <log>`), never rerun to see it [token review 2026-12-12]
+Gradle output stays out of the context: always `-q`, output to a scratchpad log (`<cmd> > <scratchpad>/<lane>/gradle.log 2>&1; echo exit=$?`, one folder per lane: parallel lanes share the scratchpad: the verdict is the exit); on failure read only the first error block of the log (`grep -m1 -A20 -E 'error:|FAILED' <log>`), never rerun to see it [token review 2026-12-12; retro ic2-rest reactor]
+CodeGraph indexes the main checkout: queried from the integration or an agent worktree it shows `master`, so code new to the run is read with `Read`/`grep` [retro ic2-rest orchestrator]
 Vanilla migration primers: `.reference/primers/26.x.md` (`scripts/fetch-primers.sh` restores them) [docs/fabric-delta/README.md]
 
 ## Docs

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:coffee_beans"
+  ],
+  "result": {
+    "id": "good-old-times:coffee_powder"
+  }
+}

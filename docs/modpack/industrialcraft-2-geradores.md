@@ -59,6 +59,7 @@ Regra em `GeothermalTank`; o espaço do fluido, visto do mundo, em `TankSlot` (o
 - Um balde de lava (devolve o balde vazio) ou uma `lava_cell` (consumida) acrescenta 1000 unidades, só enquanto cabem 1000 inteiras no tanque.
 - Pede combustível a todo tique (sempre que o tanque não passa do máximo), e não só com o tanque vazio: um balde no espaço entra assim que houver lugar.
 - Cada tique que produz gasta uma unidade. Um balde dá **1000 tiques** produzindo, ou seja 20000 EU com a rede levando tudo. Com o buffer cheio não produz e não gasta lava.
+- Lava vinda de uma bomba encostada (seção Bomba de `industrialcraft-2-mineracao.md`): das unidades oferecidas, o tanque aceita o que cabe e guarda **metade** do aceito; devolve o resto. As 3000 da bomba num tanque vazio viram 1500 unidades.
 
 ## Moinho de água
 
@@ -113,6 +114,20 @@ Regras em `Wind` (o vento do servidor) e `WindMillRule`; o lugar do moinho, vist
 **Mundo mais alto.** Na 1.2.5 o mundo ia até Y 255 (força 20: valor 5,09, quase sem risco de quebra). Hoje vai até Y 319, e a fórmula é mantida: em Y 319, sem obstrução, o valor é 3,4 com força 10, **6,8 com força 20** e 10,54 com força 31. Com força 20 ali, cada cálculo tem 2 chances em 5000 de quebrar o moinho (sorteios 0 e 1), o que dá em média uns 320000 tiques, cerca de 4 horas e meia de jogo; com trovoada (valor 10,2) são 6 em 5000.
 
 O medidor do rotor mostra valor ÷ 3, e o de aquecimento, o quanto o valor passa de 5 (cheio em 10).
+
+## Sons
+
+Na 1.95b o gerador toca um som em laço, no centro do bloco e no volume padrão, enquanto está aceso, e o corta quando apaga; não há som de partida nem de parada. Como o aceso segue a regra de cada um (seção "Regra comum"), o gerador e o geotérmico tocam enquanto convertem, e os moinhos seguem a contagem de 256 tiques.
+
+| Gerador | Arquivo |
+|---|---|
+| Gerador | `generator_loop` |
+| Gerador geotérmico | `geothermal_loop` |
+| Moinho de água | `watermill_loop` |
+| Moinho de vento | `wind_gen_loop` |
+| Painel solar | nenhum: silencioso na 1.95b |
+
+Aqui: `Ic2Sounds.blockLoop` com o bloco de cada tipo e o som, lido pelo cliente da propriedade `active` do bloco (`Ic2BlockLoopSounds`, ouvido até 16 blocos).
 
 ## No mundo
 

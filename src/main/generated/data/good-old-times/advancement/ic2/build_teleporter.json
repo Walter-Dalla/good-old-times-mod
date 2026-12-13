@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:ic2/build_mfs",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:teleporter"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.build_teleporter.description"
+    },
+    "icon": {
+      "id": "good-old-times:teleporter"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.build_teleporter.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

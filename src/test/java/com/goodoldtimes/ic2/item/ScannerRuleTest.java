@@ -1,5 +1,6 @@
 package com.goodoldtimes.ic2.item;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.goodoldtimes.ic2.item.ScannerRule.Ore;
@@ -24,7 +25,7 @@ class ScannerRuleTest {
 
 	@Test
 	void oreValuesOfThePackConfigInOrder() {
-		assertEquals(6, Ore.values().length);
+		assertEquals(11, Ore.values().length);
 		assertEquals("ores/gold", Ore.GOLD.tagPath());
 		assertEquals(3, Ore.GOLD.value());
 		assertEquals(4, Ore.IRON.value());
@@ -32,6 +33,23 @@ class ScannerRuleTest {
 		assertEquals(3, Ore.LAPIS.value());
 		assertEquals(5, Ore.DIAMOND.value());
 		assertEquals(3, Ore.REDSTONE.value());
+	}
+
+	@Test
+	void copperIsWorthTwoAndAnyOtherOreOne() {
+		Ore[] expected = {Ore.GOLD, Ore.IRON, Ore.COAL, Ore.LAPIS, Ore.DIAMOND, Ore.REDSTONE,
+				Ore.COPPER, Ore.TIN, Ore.URANIUM, Ore.EMERALD, Ore.OTHER};
+		assertArrayEquals(expected, Ore.values());
+		assertEquals("ores/copper", Ore.COPPER.tagPath());
+		assertEquals(2, Ore.COPPER.value());
+		assertEquals("ores/tin", Ore.TIN.tagPath());
+		assertEquals(2, Ore.TIN.value());
+		assertEquals("ores/uranium", Ore.URANIUM.tagPath());
+		assertEquals(4, Ore.URANIUM.value());
+		assertEquals("ores/emerald", Ore.EMERALD.tagPath());
+		assertEquals(4, Ore.EMERALD.value());
+		assertEquals("ores", Ore.OTHER.tagPath());
+		assertEquals(1, Ore.OTHER.value());
 	}
 
 	@Test

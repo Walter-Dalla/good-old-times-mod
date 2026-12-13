@@ -21,7 +21,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 
@@ -37,6 +36,8 @@ public final class Ic2Energy {
 
 	/** Explosion power of a machine blown up by a packet above its limit. */
 	private static final float EXPLOSION_POWER = 2.5F;
+	/** Chance that a block this explosion destroys drops its items. */
+	private static final float EXPLOSION_DROP_RATE = 0.75F;
 
 	/** The damage type of a shock, id {@code good-old-times:electricity}; data in {@code data/good-old-times/damage_type}. */
 	public static final ResourceKey<DamageType> ELECTRICITY = ResourceKey.create(Registries.DAMAGE_TYPE, GoodOldTimes.id("electricity"));
@@ -169,7 +170,7 @@ public final class Ic2Energy {
 	 */
 	public static void explodeMachine(ServerLevel level, BlockPos pos) {
 		level.removeBlock(pos, false);
-		level.explode(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, EXPLOSION_POWER, Level.ExplosionInteraction.BLOCK);
+		Ic2Explosives.explode(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, EXPLOSION_POWER, EXPLOSION_DROP_RATE);
 	}
 
 	public static EuPos euPos(BlockPos pos) {

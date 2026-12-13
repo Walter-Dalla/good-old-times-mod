@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.MachineBlock;
@@ -64,7 +65,7 @@ final class Ic2MachinesData {
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		CoreData.itemTag(SILVER_ORES);
-		CoreData.itemTag(Ic2Machines.RECYCLER_BLACKLIST, Items.GLASS_PANE, Items.STICK, Items.SNOWBALL);
+		CoreData.itemTag(Ic2Machines.RECYCLER_BLACKLIST, Items.GLASS_PANE, Items.STICK, Items.SNOWBALL, Ic2Construction.SCAFFOLD_ITEM);
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Crafting::new);
 		pack.addProvider(Loot::new);
@@ -114,8 +115,8 @@ final class Ic2MachinesData {
 	}
 
 	/**
-	 * The recipes of 1.2.5 whose inputs exist now (coffee beans, spider eye and construction foam
-	 * wait for their runs). Owner's decision: an ore block and a raw metal both give two dusts,
+	 * The recipes of 1.2.5 whose inputs exist now (coffee beans and construction foam wait for their
+	 * runs; the spider eye and the coolant cell of the crops are in Ic2CropsData). Owner's decision: an ore block and a raw metal both give two dusts,
 	 * read through the common tags.
 	 */
 	static final class Recipes extends FabricRecipeProvider {

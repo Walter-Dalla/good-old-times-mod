@@ -5,7 +5,8 @@
         "model": "good-old-times:block/eu_detector_cable_centre"
       },
       "when": {
-        "active": "false"
+        "active": "false",
+        "foam": "none"
       }
     },
     {
@@ -15,7 +16,8 @@
       },
       "when": {
         "active": "false",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -25,6 +27,7 @@
       },
       "when": {
         "active": "false",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -34,6 +37,7 @@
       },
       "when": {
         "active": "false",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -44,6 +48,7 @@
       },
       "when": {
         "active": "false",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -54,6 +59,7 @@
       },
       "when": {
         "active": "false",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -64,7 +70,8 @@
       },
       "when": {
         "active": "false",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -72,7 +79,8 @@
         "model": "good-old-times:block/eu_detector_cable_centre_active"
       },
       "when": {
-        "active": "true"
+        "active": "true",
+        "foam": "none"
       }
     },
     {
@@ -82,7 +90,8 @@
       },
       "when": {
         "active": "true",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -92,6 +101,7 @@
       },
       "when": {
         "active": "true",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -101,6 +111,7 @@
       },
       "when": {
         "active": "true",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -111,6 +122,7 @@
       },
       "when": {
         "active": "true",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -121,6 +133,7 @@
       },
       "when": {
         "active": "true",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -131,7 +144,160 @@
       },
       "when": {
         "active": "true",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam"
+      },
+      "when": {
+        "foam": "soft"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_white"
+      },
+      "when": {
+        "color": "white",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_orange"
+      },
+      "when": {
+        "color": "orange",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_magenta"
+      },
+      "when": {
+        "color": "magenta",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_light_blue"
+      },
+      "when": {
+        "color": "light_blue",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_yellow"
+      },
+      "when": {
+        "color": "yellow",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_lime"
+      },
+      "when": {
+        "color": "lime",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_pink"
+      },
+      "when": {
+        "color": "pink",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_gray"
+      },
+      "when": {
+        "color": "gray",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_light_gray"
+      },
+      "when": {
+        "color": "light_gray|none",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_cyan"
+      },
+      "when": {
+        "color": "cyan",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_purple"
+      },
+      "when": {
+        "color": "purple",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_blue"
+      },
+      "when": {
+        "color": "blue",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_brown"
+      },
+      "when": {
+        "color": "brown",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_green"
+      },
+      "when": {
+        "color": "green",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_red"
+      },
+      "when": {
+        "color": "red",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_black"
+      },
+      "when": {
+        "color": "black",
+        "foam": "hard"
       }
     }
   ]

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "P": "#minecraft:planks",
+    "W": "good-old-times:rubber_wood"
+  },
+  "pattern": [
+    "P",
+    "W",
+    "P"
+  ],
+  "result": {
+    "id": "good-old-times:booze_barrel"
+  }
+}

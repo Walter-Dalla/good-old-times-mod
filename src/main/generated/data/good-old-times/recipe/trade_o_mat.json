@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "minecraft:chest",
+    "M": "good-old-times:machine_block",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "RRR",
+    "CMC"
+  ],
+  "result": {
+    "id": "good-old-times:trade_o_mat"
+  }
+}

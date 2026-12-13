@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:ic2/root",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:refined_iron_ingot"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.acquire_refined_iron.description"
+    },
+    "icon": {
+      "id": "good-old-times:refined_iron_ingot"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.acquire_refined_iron.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

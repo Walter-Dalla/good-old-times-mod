@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:painter",
+    "minecraft:green_dye"
+  ],
+  "result": {
+    "id": "good-old-times:green_painter"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "parent": "good-old-times:ic2/build_mining_laser",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.kill_dragon_mining_laser.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "good-old-times:mining_laser"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.kill_dragon_mining_laser.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

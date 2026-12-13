@@ -64,6 +64,8 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 	private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
 	/** The level the current tick runs in; the cycle's callbacks read it. */
 	private @Nullable ServerLevel tickLevel;
+	/** Whether an operation reached its end in the current tick. */
+	private boolean finished;
 
 	public ElectricMachineBlockEntity(BlockPos pos, BlockState state) {
 		super(Ic2Machines.ELECTRIC_MACHINE, pos, state);
@@ -144,17 +146,44 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 		int energy = buffer.energy();
 		int progress = cycle.progress();
 		boolean wasActive = getBlockState().getValue(MachineBlock.ACTIVE);
+		finished = false;
 		boolean active = cycle.tick(buffer, upgrades(), wasActive, new Work());
 		tickLevel = null;
 		if (isRemoved()) {
 			return;
 		}
+		operationSounds(level, wasActive, progress, active);
 		if (active != wasActive) {
 			MachineBlock.setActive(level, worldPosition, active);
 		}
 		if (buffer.energy() != energy || cycle.progress() != progress) {
 			setChanged();
 		}
+	}
+
+	/**
+	 * The operation events of the tick (industrialcraft-2-maquinas.md, § Sons): an end when the
+	 * progress reached the operation length; a cut when a working machine with progress stopped
+	 * without that end; a start when it works now and was idle, just ended or had no progress.
+	 */
+	private void operationSounds(ServerLevel level, boolean wasActive, int progressBefore, boolean active) {
+		if (finished) {
+			Ic2Sounds.operation(level, worldPosition, Ic2Sounds.OPERATION_END);
+		} else if (wasActive && progressBefore != 0 && !active) {
+			Ic2Sounds.operation(level, worldPosition, Ic2Sounds.OPERATION_INTERRUPT);
+		}
+		if (active && (finished || !wasActive || progressBefore == 0)) {
+			Ic2Sounds.operation(level, worldPosition, Ic2Sounds.OPERATION_START);
+		}
+	}
+
+	/** Operation events reach the clients and, there, the operation sound. */
+	@Override
+	public boolean triggerEvent(int id, int value) {
+		if (level != null && Ic2Sounds.operationEvent(level, worldPosition, id, value)) {
+			return true;
+		}
+		return super.triggerEvent(id, value);
 	}
 
 	/** The world side of the cycle, for one tick. */
@@ -184,6 +213,7 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 
 		@Override
 		public void finish() {
+			finished = true;
 			if (tickLevel == null || !hasWork(tickLevel)) {
 				return;
 			}

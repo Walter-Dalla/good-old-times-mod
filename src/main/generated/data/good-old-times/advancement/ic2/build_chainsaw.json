@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:ic2/build_bat_box",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:chainsaw"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.build_chainsaw.description"
+    },
+    "icon": {
+      "id": "good-old-times:chainsaw"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.build_chainsaw.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

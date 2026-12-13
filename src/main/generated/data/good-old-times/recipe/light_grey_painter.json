@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:painter",
+    "minecraft:light_gray_dye"
+  ],
+  "result": {
+    "id": "good-old-times:light_grey_painter"
+  }
+}

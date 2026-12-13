@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:macerating",
+  "ingredient": "good-old-times:coffee_beans",
+  "result": {
+    "count": 3,
+    "id": "good-old-times:coffee_powder"
+  }
+}

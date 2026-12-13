@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_dark_coffee_mug": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:dark_coffee_mug"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:coffee_mug"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_dark_coffee_mug"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:coffee_mug"
+    ]
+  }
+}

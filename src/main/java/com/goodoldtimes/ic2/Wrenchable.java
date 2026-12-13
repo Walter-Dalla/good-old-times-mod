@@ -32,6 +32,15 @@ public interface Wrenchable {
 	}
 
 	/**
+	 * Whether the wrench may take the block at {@code pos} out for {@code player}, asked on the
+	 * server only when the wrench would take it out; the block tells the player why not. Refused,
+	 * the wrench does nothing and the click goes on to the block's own use.
+	 */
+	default boolean wrenchCanRemove(Level level, BlockPos pos, Player player) {
+		return true;
+	}
+
+	/**
 	 * An item that acts on a wrenchable block before the block's own use (its screen): the
 	 * wrenches and the EU meter, as 1.95b's {@code onItemUseFirst}.
 	 */

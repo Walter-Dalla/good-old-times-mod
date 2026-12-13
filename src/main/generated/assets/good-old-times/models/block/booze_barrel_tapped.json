@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/booze_barrel_top",
+    "east": "good-old-times:block/booze_barrel_side",
+    "north": "good-old-times:block/booze_barrel_tapped",
+    "particle": "good-old-times:block/booze_barrel_side",
+    "south": "good-old-times:block/booze_barrel_side",
+    "up": "good-old-times:block/booze_barrel_top",
+    "west": "good-old-times:block/booze_barrel_side"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:cultivation_blueprint"
+  ],
+  "result": {
+    "id": "good-old-times:terraformer_blueprint"
+  }
+}

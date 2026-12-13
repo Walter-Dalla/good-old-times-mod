@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:empty_cell",
+    "U": "#c:ingots/uranium"
+  },
+  "pattern": [
+    "CCC",
+    "CUC",
+    "CCC"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:near_depleted_uranium_cell"
+  }
+}

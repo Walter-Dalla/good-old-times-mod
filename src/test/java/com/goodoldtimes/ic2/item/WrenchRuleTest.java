@@ -76,6 +76,22 @@ class WrenchRuleTest {
 	}
 
 	@Test
+	void newDeviceTargetsFollowTheOriginalFlags() {
+		for (Target t : new Target[] {Target.PUMP, Target.MINER, Target.TELEPORTER, Target.TESLA_COIL,
+				Target.MAGNETIZER, Target.TERRAFORMER, Target.CROPMATRON, Target.PERSONAL_SAFE,
+				Target.TRADE_O_MAT}) {
+			assertFalse(t.turns(), t.name());
+			assertTrue(t.removable(), t.name());
+			assertEquals(1.0f, t.dropChance(), t.name());
+		}
+		for (Target t : new Target[] {Target.NUCLEAR_REACTOR, Target.REACTOR_CHAMBER}) {
+			assertFalse(t.turns(), t.name());
+			assertTrue(t.removable(), t.name());
+			assertEquals(0.8f, t.dropChance(), t.name());
+		}
+	}
+
+	@Test
 	void onlyStorageAndTransformersTurnAndNeverToTheCurrentFace() {
 		assertTrue(Target.BATBOX.canTurn(EuSide.NORTH, EuSide.UP));
 		assertFalse(Target.BATBOX.canTurn(EuSide.NORTH, EuSide.NORTH));

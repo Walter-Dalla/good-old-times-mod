@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "G": "minecraft:glass",
+    "R": "minecraft:redstone",
+    "c": "good-old-times:copper_cable"
+  },
+  "pattern": [
+    "cc ",
+    "RGR",
+    "RCR"
+  ],
+  "result": {
+    "id": "good-old-times:cropnalyzer"
+  }
+}

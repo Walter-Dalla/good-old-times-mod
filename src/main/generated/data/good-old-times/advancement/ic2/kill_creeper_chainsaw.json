@@ -1,0 +1,27 @@
+{
+  "parent": "good-old-times:ic2/build_chainsaw",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.kill_creeper_chainsaw.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "good-old-times:chainsaw"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.kill_creeper_chainsaw.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

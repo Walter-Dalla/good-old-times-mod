@@ -4,7 +4,9 @@ package com.goodoldtimes.ic2.machine;
  * The canning machine. In food mode one food and as many tin cans as its food value become as
  * many filled tin cans, in 50 ticks per food value ({@link #tick}). In fuel mode an empty fuel can
  * or a fuel jetpack gathers the value of one fuel item every {@link #FUEL_STEP_TICKS} ticks, six
- * in {@link #FUEL_TICKS}, and then takes the gathered fuel ({@link #fuelTick}).
+ * in {@link #FUEL_TICKS}, and then takes the gathered fuel ({@link #fuelTick}). In foam mode a CF
+ * pack is refilled from construction foam pellets, one pellet every {@link #FOAM_TICKS} ticks
+ * ({@link #foamTick}).
  */
 public final class CannerRule {
 	public static final int STORAGE = 600;
@@ -22,6 +24,10 @@ public final class CannerRule {
 	public static final int FUEL_STEP_TICKS = 100;
 	public static final int COALFUEL_VALUE = 2548;
 	public static final int BIOFUEL_VALUE = 868;
+	/** Ticks of work of one pellet in foam mode. */
+	public static final int FOAM_TICKS = 50;
+	/** Damage one pellet takes off the CF pack. */
+	public static final int PELLET_REPAIR = 2;
 
 	/** What the item in the can slot makes the machine do. */
 	public enum Mode {
@@ -30,7 +36,9 @@ public final class CannerRule {
 		/** Tin cans. */
 		FOOD,
 		/** An empty fuel can or a fuel jetpack. */
-		FUEL
+		FUEL,
+		/** A CF pack, refilled from pellets. */
+		FOAM
 	}
 
 	/**
@@ -133,13 +141,35 @@ public final class CannerRule {
 		this.fuelGathered = Math.max(0, fuelGathered);
 	}
 
-	/** Ticks of work of one operation: the food's in food mode, {@link #FUEL_TICKS} in fuel mode, 0 for none. */
+	/**
+	 * Ticks of work of one operation: the food's in food mode, {@link #FUEL_TICKS} in fuel mode,
+	 * {@link #FOAM_TICKS} in foam mode, 0 for none.
+	 */
 	public static int ticks(Mode mode, int foodValue) {
 		return switch (mode) {
 			case FOOD -> foodValue > 0 ? ticks(foodValue) : 0;
 			case FUEL -> FUEL_TICKS;
+			case FOAM -> FOAM_TICKS;
 			case NONE -> 0;
 		};
+	}
+
+	/**
+	 * Whether foam mode can work: the pack's damage is above {@link #PELLET_REPAIR}, a pellet is in
+	 * the input and the output is empty.
+	 */
+	public static boolean canFoam(int damage, int pellets, boolean outputEmpty) {
+		return damage > PELLET_REPAIR && pellets > 0 && outputEmpty;
+	}
+
+	/** The pack's damage after one pellet. */
+	public static int foamRepaired(int damage) {
+		return damage - PELLET_REPAIR;
+	}
+
+	/** Whether the pack leaves the can slot for the output: no pellet left, or damage 1 or less. */
+	public static boolean foamLeaves(int damage, int pelletsLeft) {
+		return pelletsLeft <= 0 || damage <= 1;
 	}
 
 	/**
@@ -153,6 +183,21 @@ public final class CannerRule {
 	 * @return whether the machine is active after this tick
 	 */
 	public boolean tick(boolean wasActive, int foodValue, ProcessCycle.Work work) {
+		return tickFor(wasActive, ticks(foodValue), work);
+	}
+
+	/**
+	 * One game tick in foam mode: as {@link #tick} with an operation of {@link #FOAM_TICKS}.
+	 *
+	 * @param work {@code canWork}: see {@link #canFoam}; {@code finish}: takes one pellet, repairs
+	 *             the pack by {@link #PELLET_REPAIR} and moves it to the output when
+	 *             {@link #foamLeaves}
+	 */
+	public boolean foamTick(boolean wasActive, ProcessCycle.Work work) {
+		return tickFor(wasActive, FOAM_TICKS, work);
+	}
+
+	private boolean tickFor(boolean wasActive, int ticks, ProcessCycle.Work work) {
 		// Read once: the original does not look again after finishing.
 		boolean canWork = work.canWork();
 		if (canWork && buffer.energy() <= FEED_BELOW && work.feed()) {
@@ -160,7 +205,7 @@ public final class CannerRule {
 		}
 
 		boolean active = wasActive;
-		if (canWork && progress >= ticks(foodValue)) {
+		if (canWork && progress >= ticks) {
 			work.finish();
 			reset();
 			active = false;

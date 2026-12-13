@@ -86,5 +86,101 @@
 	"ic2.quantum_helmet_loop": {
 		"sounds": ["good-old-times:ic2/quantum_helmet_loop"],
 		"subtitle": "subtitles.good-old-times.ic2.quantum_helmet_loop"
+	},
+	"ic2.macerator_op": {
+		"sounds": ["good-old-times:ic2/macerator_op"],
+		"subtitle": "subtitles.good-old-times.ic2.macerator_op"
+	},
+	"ic2.extractor_op": {
+		"sounds": ["good-old-times:ic2/extractor_op"],
+		"subtitle": "subtitles.good-old-times.ic2.extractor_op"
+	},
+	"ic2.compressor_op": {
+		"sounds": ["good-old-times:ic2/compressor_op"],
+		"subtitle": "subtitles.good-old-times.ic2.compressor_op"
+	},
+	"ic2.recycler_op": {
+		"sounds": ["good-old-times:ic2/recycler_op"],
+		"subtitle": "subtitles.good-old-times.ic2.recycler_op"
+	},
+	"ic2.interrupt_one": {
+		"sounds": ["good-old-times:ic2/interrupt_one"],
+		"subtitle": "subtitles.good-old-times.ic2.interrupt_one"
+	},
+	"ic2.miner_op": {
+		"sounds": ["good-old-times:ic2/miner_op"],
+		"subtitle": "subtitles.good-old-times.ic2.miner_op"
+	},
+	"ic2.pump_op": {
+		"sounds": ["good-old-times:ic2/pump_op"],
+		"subtitle": "subtitles.good-old-times.ic2.pump_op"
+	},
+	"ic2.o_mat": {
+		"sounds": ["good-old-times:ic2/o_mat"],
+		"subtitle": "subtitles.good-old-times.ic2.o_mat"
+	},
+	"ic2.electro_furnace_loop": {
+		"sounds": ["good-old-times:ic2/electro_furnace_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.electro_furnace_loop"
+	},
+	"ic2.tele_charged_loop": {
+		"sounds": ["good-old-times:ic2/tele_charged_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.tele_charged_loop"
+	},
+	"ic2.tele_use": {
+		"sounds": ["good-old-times:ic2/tele_use"],
+		"subtitle": "subtitles.good-old-times.ic2.tele_use"
+	},
+	"ic2.generator_loop": {
+		"sounds": ["good-old-times:ic2/generator_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.generator_loop"
+	},
+	"ic2.geothermal_loop": {
+		"sounds": ["good-old-times:ic2/geothermal_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.geothermal_loop"
+	},
+	"ic2.watermill_loop": {
+		"sounds": ["good-old-times:ic2/watermill_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.watermill_loop"
+	},
+	"ic2.wind_gen_loop": {
+		"sounds": ["good-old-times:ic2/wind_gen_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.wind_gen_loop"
+	},
+	"ic2.mass_fab_loop": {
+		"sounds": ["good-old-times:ic2/mass_fab_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.mass_fab_loop"
+	},
+	"ic2.mass_fab_scrap_solo": {
+		"sounds": ["good-old-times:ic2/mass_fab_scrap_solo"],
+		"subtitle": "subtitles.good-old-times.ic2.mass_fab_scrap_solo"
+	},
+	"ic2.nuclear_reactor_loop": {
+		"sounds": ["good-old-times:ic2/nuclear_reactor_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.nuclear_reactor_loop"
+	},
+	"ic2.geiger_low_eu": {
+		"sounds": ["good-old-times:ic2/geiger_low_eu"],
+		"subtitle": "subtitles.good-old-times.ic2.geiger_low_eu"
+	},
+	"ic2.geiger_med_eu": {
+		"sounds": ["good-old-times:ic2/geiger_med_eu"],
+		"subtitle": "subtitles.good-old-times.ic2.geiger_med_eu"
+	},
+	"ic2.geiger_high_eu": {
+		"sounds": ["good-old-times:ic2/geiger_high_eu"],
+		"subtitle": "subtitles.good-old-times.ic2.geiger_high_eu"
+	},
+	"ic2.terraformer_loop": {
+		"sounds": ["good-old-times:ic2/terraformer_loop"],
+		"subtitle": "subtitles.good-old-times.ic2.terraformer_loop"
+	},
+	"ic2.painter": {
+		"sounds": ["good-old-times:ic2/painter"],
+		"subtitle": "subtitles.good-old-times.ic2.painter"
+	},
+	"ic2.dynamite_remote": {
+		"sounds": ["good-old-times:ic2/dynamite_remote"],
+		"subtitle": "subtitles.good-old-times.ic2.dynamite_remote"
 	}
 }

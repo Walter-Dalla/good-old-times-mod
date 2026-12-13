@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:ic2/build_generator",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:extractor"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.build_extractor.description"
+    },
+    "icon": {
+      "id": "good-old-times:extractor"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.build_extractor.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

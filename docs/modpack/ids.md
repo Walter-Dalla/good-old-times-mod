@@ -19,7 +19,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
 
    As texturas de um mod ficam em `tools/textures/<mod>.py` e a especificação em `docs/modpack/<mod>.md`.
 
-   O IndustrialCraft 2 é dividido por área. A especificação fica em `industrialcraft-2.md` (rede de EU), `industrialcraft-2-materiais.md`, `industrialcraft-2-maquinas.md`, `industrialcraft-2-geradores.md`, `industrialcraft-2-recursos.md`, `industrialcraft-2-itens.md` (carga e baterias), `industrialcraft-2-ferramentas.md` e `industrialcraft-2-armaduras.md`. Além dos quatro pontos de entrada acima, ele tem um arquivo de registro (`Ic2Resources`, `Ic2Materials`, `Ic2Machines`, `Ic2Generators`, `Ic2ElectricItems`, `Ic2Tools`, `Ic2Armor`, `Ic2Keys`, `Ic2Laser`, chamados de `Ic2.register()`), um de datagen (`Ic2ResourcesData`, `Ic2MaterialsData`, `Ic2MachinesData`, `Ic2GeneratorsData`, mais `Ic2CraftingData` para as receitas de bancada, e `Ic2ItemsData`, `Ic2ToolsData`, `Ic2ArmorData`, `Ic2LaserData`, chamados de `Ic2Data.addProviders`), um de cliente (`Ic2MachinesClient`, `Ic2GeneratorsClient`, `Ic2ItemsClient`, chamados de `Ic2Client.register()`) e um de gametest (`Ic2ResourceGameTests`, `Ic2MaterialGameTests`, `Ic2MachineGameTests`, `Ic2GeneratorGameTests`, `Ic2ItemGameTests`, `Ic2ToolGameTests`, `Ic2ArmorGameTests`, `Ic2LaserGameTests`, listados logo depois de `Ic2GameTests`) por área. Os ids de cada área vão na tabela com o título da área, abaixo da tabela principal.
+   O IndustrialCraft 2 é dividido por área. A especificação fica em `industrialcraft-2.md` (rede de EU), `industrialcraft-2-materiais.md`, `industrialcraft-2-maquinas.md`, `industrialcraft-2-geradores.md`, `industrialcraft-2-recursos.md`, `industrialcraft-2-itens.md` (carga e baterias), `industrialcraft-2-ferramentas.md`, `industrialcraft-2-armaduras.md`, `industrialcraft-2-explosivos.md`, `industrialcraft-2-mineracao.md`, `industrialcraft-2-aparelhos.md`, `industrialcraft-2-terraformador.md`, `industrialcraft-2-pessoais.md`, `industrialcraft-2-construcao.md`, `industrialcraft-2-espuma.md`, `industrialcraft-2-reator.md`, `industrialcraft-2-plantacoes.md`, `industrialcraft-2-bebidas.md` e `industrialcraft-2-conquistas.md`. Além dos quatro pontos de entrada acima, ele tem um arquivo de registro (`Ic2Resources`, `Ic2Materials`, `Ic2Machines`, `Ic2Generators`, `Ic2ElectricItems`, `Ic2Tools`, `Ic2Armor`, `Ic2Keys`, `Ic2Laser`, `Ic2Explosives`, `Ic2Mining`, `Ic2Devices`, `Ic2Terraformer`, `Ic2Personal`, `Ic2Construction`, `Ic2Foam`, `Ic2Reactor`, `Ic2Crops`, `Ic2Brewing`, `Ic2Advancements`, chamados de `Ic2.register()`), um de datagen (`Ic2ResourcesData`, `Ic2MaterialsData`, `Ic2MachinesData`, `Ic2GeneratorsData`, mais `Ic2CraftingData` para as receitas de bancada, e `Ic2ItemsData`, `Ic2ToolsData`, `Ic2ArmorData`, `Ic2LaserData`, `Ic2ExplosivesData`, `Ic2MiningData`, `Ic2DevicesData`, `Ic2TerraformerData`, `Ic2PersonalData`, `Ic2ConstructionData`, `Ic2FoamData`, `Ic2ReactorData`, `Ic2CropsData`, `Ic2BrewingData`, `Ic2AdvancementsData`, chamados de `Ic2Data.addProviders`), um de cliente (`Ic2MachinesClient`, `Ic2GeneratorsClient`, `Ic2ItemsClient`, `Ic2ExplosivesClient`, `Ic2MiningClient`, `Ic2PersonalClient`, `Ic2ReactorClient`, `Ic2CropsClient`, chamados de `Ic2Client.register()`) e um de gametest (`Ic2ResourceGameTests`, `Ic2MaterialGameTests`, `Ic2MachineGameTests`, `Ic2GeneratorGameTests`, `Ic2ItemGameTests`, `Ic2ToolGameTests`, `Ic2ArmorGameTests`, `Ic2LaserGameTests`, `Ic2ExplosiveGameTests`, `Ic2MiningGameTests`, `Ic2DeviceGameTests`, `Ic2TerraformerGameTests`, `Ic2PersonalGameTests`, `Ic2ConstructionGameTests`, `Ic2FoamGameTests`, `Ic2ReactorGameTests`, `Ic2CropGameTests`, `Ic2BrewingGameTests`, `Ic2AdvancementGameTests`, listados logo depois de `Ic2GameTests`) por área. Os ids de cada área vão na tabela com o título da área, abaixo da tabela principal.
 
    O BuildCraft também é dividido por área, como o IC2: os canos têm o arquivo de registro `BuildCraftTransport` (chamado de `BuildCraft.register()`), o de datagen `BuildCraftTransportData` (chamado de `BuildCraftData.addProviders`) e quatro de gametest (`BuildCraftTransportGameTests`, `BuildCraftItemPipeGameTests`, `BuildCraftFluidPipeGameTests`, `BuildCraftPowerPipeGameTests`, listados logo depois de `BuildCraftGameTests`); a especificação fica em `buildcraft-energia.md`, `buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`, e as texturas dos canos em `tools/textures/buildcraft_transport.py`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
@@ -332,6 +332,210 @@ Componentes de dados dos jetpacks e das latas, fora da tabela pelo mesmo motivo:
 Componente de dados da área: `good-old-times:laser_mode` (o modo do laser, um inteiro de 0 a 6; `Ic2Laser.LASER_MODE`, pacote `ic2`, execução ic2-electric-items). Payload da área: `good-old-times:keys` (as teclas do IC2, do cliente para o servidor, um byte; `Ic2Keys.KeysPayload`, pacote `ic2`, execução ic2-electric-items). Entidade da área: `good-old-times:mining_laser` (o raio do laser, não salvo com o mundo; `Ic2Laser.BEAM`, pacote `ic2`, execução ic2-electric-items).
 
 Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old-times:ic2.wrench`, `ic2.mining_laser`, `ic2.mining_laser_low_focus`, `ic2.mining_laser_long_range`, `ic2.mining_laser_scatter`, `ic2.mining_laser_explosive`, `ic2.od_scanner`, `ic2.insulation_cutters`, `ic2.treetap`, `ic2.chainsaw_use`, `ic2.chainsaw_idle`, `ic2.chainsaw_stop`, `ic2.jetpack_loop`, `ic2.drill_hard`, `ic2.drill_soft`, `ic2.drill_use_loop`, `ic2.nanosabre_powerup`, `ic2.nanosabre_swing`, `ic2.nanosabre_idle`, `ic2.battery_use`, `ic2.quantum_boots` e `ic2.quantum_helmet_loop`, todos no espaço `good-old-times` (`Ic2Sounds`, arquivos em `sounds.json`, pacote `ic2`, execução ic2-electric-items).
+
+Eventos de som das máquinas, dos geradores e dos aparelhos, no mesmo espaço e na mesma classe: `ic2.macerator_op`, `ic2.extractor_op`, `ic2.compressor_op`, `ic2.recycler_op`, `ic2.interrupt_one`, `ic2.miner_op`, `ic2.pump_op`, `ic2.o_mat`, `ic2.electro_furnace_loop`, `ic2.tele_charged_loop`, `ic2.tele_use`, `ic2.generator_loop`, `ic2.geothermal_loop`, `ic2.watermill_loop`, `ic2.wind_gen_loop`, `ic2.mass_fab_loop`, `ic2.mass_fab_scrap_solo`, `ic2.nuclear_reactor_loop`, `ic2.geiger_low_eu`, `ic2.geiger_med_eu`, `ic2.geiger_high_eu`, `ic2.terraformer_loop`, `ic2.painter` e `ic2.dynamite_remote` (execução ic2-rest).
+
+### IC2: explosivos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:industrial_tnt` | bloco | `ic2` | ic2-rest |
+| `good-old-times:industrial_tnt` | item | `ic2` | ic2-rest |
+| `good-old-times:nuke` | bloco | `ic2` | ic2-rest |
+| `good-old-times:nuke` | item | `ic2` | ic2-rest |
+| `good-old-times:nuke` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:nuke` | tipo de dano | `ic2` | ic2-rest |
+| `good-old-times:dynamite` | bloco | `ic2` | ic2-rest |
+| `good-old-times:dynamite_remote` | bloco | `ic2` | ic2-rest |
+| `good-old-times:dynamite` | item | `ic2` | ic2-rest |
+| `good-old-times:sticky_dynamite` | item | `ic2` | ic2-rest |
+| `good-old-times:dynamite_remote_control` | item | `ic2` | ic2-rest |
+
+Entidade da área: `good-old-times:primed_explosive` (um explosivo do IC2 aceso, salvo com o mundo; `Ic2Explosives.PRIMED`, pacote `ic2`, execução ic2-rest). Entidades da dinamite acesa: `good-old-times:dynamite` e `good-old-times:sticky_dynamite` (salvas com o mundo; `Ic2Explosives.DYNAMITE_ENTITY` e `STICKY_DYNAMITE_ENTITY`, pacote `ic2`, execução ic2-rest). Componente de dados da área: `good-old-times:remote_frequency` (a frequência do controle remoto da dinamite, um inteiro de 1 a 9000, ausente até o primeiro uso num bloco; `RemoteItem.FREQUENCY`, pacote `ic2`, execução ic2-rest). Tipo de comportamento de dispensador: `good-old-times:throw_dynamite` e a lista `good-old-times:dynamite` nos dados (`Ic2Explosives.THROW_DYNAMITE` e `DISPENSE_DYNAMITE`, pacote `ic2`, execução ic2-rest).
+
+### IC2: mineração
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:ic2_pump` | bloco | `ic2` | ic2-rest |
+| `good-old-times:ic2_pump` | item | `ic2` | ic2-rest |
+| `good-old-times:ic2_pump` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:ic2_pump` | menu | `ic2` | ic2-rest |
+| `good-old-times:ic2_mining_pipe` | bloco | `ic2` | ic2-rest |
+| `good-old-times:ic2_mining_pipe` | item | `ic2` | ic2-rest |
+| `good-old-times:ic2_mining_pipe_tip` | bloco | `ic2` | ic2-rest |
+| `good-old-times:miner` | bloco | `ic2` | ic2-rest |
+| `good-old-times:miner` | item | `ic2` | ic2-rest |
+| `good-old-times:miner` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:miner` | menu | `ic2` | ic2-rest |
+
+### IC2: aparelhos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:frequency_transmitter` | item | `ic2` | ic2-rest |
+| `good-old-times:teleporter` | bloco | `ic2` | ic2-rest |
+| `good-old-times:teleporter` | item | `ic2` | ic2-rest |
+| `good-old-times:teleporter` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:tesla_coil` | bloco | `ic2` | ic2-rest |
+| `good-old-times:tesla_coil` | item | `ic2` | ic2-rest |
+| `good-old-times:tesla_coil` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:magnetizer` | bloco | `ic2` | ic2-rest |
+| `good-old-times:magnetizer` | item | `ic2` | ic2-rest |
+| `good-old-times:magnetizer` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:luminator` | bloco | `ic2` | ic2-rest |
+| `good-old-times:luminator` | item | `ic2` | ic2-rest |
+| `good-old-times:luminator` | entidade de bloco | `ic2` | ic2-rest |
+
+Componente de dados da área: `good-old-times:teleporter_target` (o teletransportador que o transmissor de frequência lembra, uma posição de bloco; salvo com a pilha e enviado ao cliente; `Ic2Devices.TELEPORTER_TARGET`, pacote `ic2`, execução ic2-rest). Fica fora da tabela pelo mesmo motivo de `good-old-times:charge`.
+
+### IC2: terraformador
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:chilling_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:cultivation_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:desertification_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:flatification_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:irrigation_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:mushroom_blueprint` | item | `ic2` | ic2-rest |
+| `good-old-times:terraformer` | bloco | `ic2` | ic2-rest |
+| `good-old-times:terraformer` | item | `ic2` | ic2-rest |
+| `good-old-times:terraformer` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:terraformer_blueprint` | item | `ic2` | ic2-rest |
+
+### IC2: blocos pessoais
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:personal_safe` | bloco | `ic2` | ic2-rest |
+| `good-old-times:personal_safe` | item | `ic2` | ic2-rest |
+| `good-old-times:personal_safe` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:coin` | item | `ic2` | ic2-rest |
+| `good-old-times:trade_o_mat` | bloco | `ic2` | ic2-rest |
+| `good-old-times:trade_o_mat` | item | `ic2` | ic2-rest |
+| `good-old-times:trade_o_mat` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:trade_o_mat` | menu | `ic2` | ic2-rest |
+
+### IC2: construção
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:bronze_block` | bloco | `ic2` | ic2-rest |
+| `good-old-times:bronze_block` | item | `ic2` | ic2-rest |
+| `good-old-times:uranium_block` | bloco | `ic2` | ic2-rest |
+| `good-old-times:uranium_block` | item | `ic2` | ic2-rest |
+| `good-old-times:reinforced_stone` | bloco | `ic2` | ic2-rest |
+| `good-old-times:reinforced_stone` | item | `ic2` | ic2-rest |
+| `good-old-times:reinforced_glass` | bloco | `ic2` | ic2-rest |
+| `good-old-times:reinforced_glass` | item | `ic2` | ic2-rest |
+| `good-old-times:reinforced_door` | bloco | `ic2` | ic2-rest |
+| `good-old-times:reinforced_door` | item | `ic2` | ic2-rest |
+| `good-old-times:iron_fence` | bloco | `ic2` | ic2-rest |
+| `good-old-times:iron_fence` | item | `ic2` | ic2-rest |
+| `good-old-times:rubber_sheet` | bloco | `ic2` | ic2-rest |
+| `good-old-times:rubber_sheet` | item | `ic2` | ic2-rest |
+| `good-old-times:scaffold` | bloco | `ic2` | ic2-rest |
+| `good-old-times:scaffold` | item | `ic2` | ic2-rest |
+| `good-old-times:iron_scaffold` | bloco | `ic2` | ic2-rest |
+| `good-old-times:iron_scaffold` | item | `ic2` | ic2-rest |
+
+### IC2: espuma e pintura
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:construction_foam` | bloco | `ic2` | ic2-rest |
+| `good-old-times:construction_foam` | item | `ic2` | ic2-rest |
+| `good-old-times:construction_foam_wall` | bloco | `ic2` | ic2-rest |
+| `good-old-times:cf_pellet` | item | `ic2` | ic2-rest |
+| `good-old-times:cf_sprayer` | item | `ic2` | ic2-rest |
+| `good-old-times:cf_pack` | item | `ic2` | ic2-rest |
+| `good-old-times:painter` | item | `ic2` | ic2-rest |
+| `good-old-times:black_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:red_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:green_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:brown_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:blue_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:purple_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:cyan_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:light_grey_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:dark_grey_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:pink_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:lime_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:yellow_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:cloud_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:magenta_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:orange_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:white_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:toolbox` | item | `ic2` | ic2-rest |
+| `good-old-times:sprayer_refill` | tipo de receita | `ic2` | ic2-rest |
+
+Componente de dados da área: `good-old-times:painter_refill` (o modo de recarga automática do pintor, um booleano, ausente = desligado; salvo com a pilha e enviado ao cliente; `PainterItem.REFILL`, pacote `ic2`, execução ic2-rest). Fica fora da tabela pelo mesmo motivo de `good-old-times:charge`.
+
+### IC2: reator
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:uranium_cell` | item | `ic2` | ic2-rest |
+| `good-old-times:reactor_plating` | item | `ic2` | ic2-rest |
+| `good-old-times:heat_disperser` | item | `ic2` | ic2-rest |
+| `good-old-times:depleted_isotope_cell` | item | `ic2` | ic2-rest |
+| `good-old-times:re_enriched_uranium_cell` | item | `ic2` | ic2-rest |
+| `good-old-times:near_depleted_uranium_cell` | item | `ic2` | ic2-rest |
+| `good-old-times:nuclear_reactor` | bloco | `ic2` | ic2-rest |
+| `good-old-times:nuclear_reactor` | item | `ic2` | ic2-rest |
+| `good-old-times:nuclear_reactor` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:nuclear_reactor` | menu | `ic2` | ic2-rest |
+| `good-old-times:reactor_chamber` | bloco | `ic2` | ic2-rest |
+| `good-old-times:reactor_chamber` | item | `ic2` | ic2-rest |
+| `good-old-times:reactor_chamber` | entidade de bloco | `ic2` | ic2-rest |
+
+### IC2: plantações
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:crop` | bloco | `ic2` | ic2-rest |
+| `good-old-times:crop` | item | `ic2` | ic2-rest |
+| `good-old-times:crop` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:crop_seed` | item | `ic2` | ic2-rest |
+| `good-old-times:fertilizer` | item | `ic2` | ic2-rest |
+| `good-old-times:hydration_cell` | item | `ic2` | ic2-rest |
+| `good-old-times:weed_ex` | item | `ic2` | ic2-rest |
+| `good-old-times:grin_powder` | item | `ic2` | ic2-rest |
+| `good-old-times:terra_wart` | item | `ic2` | ic2-rest |
+| `good-old-times:coffee_beans` | item | `ic2` | ic2-rest |
+| `good-old-times:hops` | item | `ic2` | ic2-rest |
+| `good-old-times:cropmatron` | bloco | `ic2` | ic2-rest |
+| `good-old-times:cropmatron` | item | `ic2` | ic2-rest |
+| `good-old-times:cropmatron` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:cropmatron` | menu | `ic2` | ic2-rest |
+| `good-old-times:cropnalyzer` | item | `ic2` | ic2-rest |
+| `good-old-times:cropnalyzer` | menu | `ic2` | ic2-rest |
+
+O saco de sementes guarda a planta no componente de item `good-old-times:crop_seed` (espécie, crescimento, ganho, resistência e nível de análise; salvo com a pilha e enviado ao cliente). O cropnalyzer guarda os seus três espaços no componente do jogo `minecraft:container`, escrito ao fechar a tela.
+
+### IC2: bebidas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:booze_barrel` | bloco | `ic2` | ic2-rest |
+| `good-old-times:booze_barrel` | item | `ic2` | ic2-rest |
+| `good-old-times:booze_barrel` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:empty_mug` | item | `ic2` | ic2-rest |
+| `good-old-times:booze_mug` | item | `ic2` | ic2-rest |
+| `good-old-times:coffee_powder` | item | `ic2` | ic2-rest |
+| `good-old-times:cold_coffee_mug` | item | `ic2` | ic2-rest |
+| `good-old-times:dark_coffee_mug` | item | `ic2` | ic2-rest |
+| `good-old-times:coffee_mug` | item | `ic2` | ic2-rest |
+
+O barril de bebida em item e as canecas de bebida guardam a bebida no componente de item `good-old-times:booze` (tipo, litros, as três proporções da cerveja e o progresso do rum; salvo com a pilha e enviado ao cliente). O id leva o qualificativo porque o jogo já tem o seu `barrel`.
+
+### IC2: conquistas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+Conquistas (avanços) não são um tipo desta tabela. A aba "IndustrialCraft 2" (ic2-rest) escreve, pelo datagen, `good-old-times:ic2/root` e as 29 de `industrialcraft-2-conquistas.md`: `good-old-times:ic2/` + `acquire_resin`, `mine_ore`, `acquire_refined_iron`, `build_cable`, `build_generator`, `build_macerator`, `build_elec_furnace`, `build_ind_furnace`, `build_compressor`, `compress_uranium`, `die_from_own_nuke`, `build_extractor`, `build_bat_box`, `build_drill`, `build_d_drill`, `build_chainsaw`, `kill_creeper_chainsaw`, `build_mfe`, `build_mass_fab`, `acquire_matter`, `build_q_armor`, `starve_with_q_helmet`, `build_mining_laser`, `kill_dragon_mining_laser`, `build_mfs`, `build_teleporter`, `teleport_far_away`, `build_terraformer`, `terraform_end_cultivation`. Como os ids de registro, esses ids não mudam depois do merge: o progresso salvo do jogador os guarda.
 
 ### BuildCraft
 

@@ -1,0 +1,24 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 brewing recipes
+e755a4bec97fb27c3004941d84f5f805f3c89084 data/good-old-times/advancement/recipes/food/coffee_mug.json
+bb02a4a227f9aabd748d8c79f9b43d157741caf1 data/good-old-times/advancement/recipes/food/coffee_powder.json
+128c094cc7d2fffe7f95ffffd1f4e068d959a8d8 data/good-old-times/advancement/recipes/food/cold_coffee_mug.json
+a9bbbe826be26e782079421f11ac46991f6c7bd0 data/good-old-times/advancement/recipes/food/cold_coffee_mug_from_water_bucket.json
+91b9d92e9e2b12aaf6dc48e7feb795c15c6186c0 data/good-old-times/advancement/recipes/food/dark_coffee_mug_from_coffee_mug.json
+496d6add0e5528a61d5ca182bd5daa1129a31ad0 data/good-old-times/advancement/recipes/food/dark_coffee_mug_from_cold_coffee_mug.json
+17f7d8a9c9ff1bd5667126cb937a8bdb0c4eea6d data/good-old-times/advancement/recipes/food/dark_coffee_mug_from_dark_coffee_mug.json
+9b168db44ce38c4d757bc2829c440cc441c8e74e data/good-old-times/advancement/recipes/misc/booze_barrel.json
+2c9297a9517304b2a77962d0bb24ed86d68b2d90 data/good-old-times/advancement/recipes/misc/booze_barrel_emptied.json
+70dfb9b015a513cb0281989de73c99acc7d80b0f data/good-old-times/advancement/recipes/misc/empty_mug.json
+77bb3574ddf3e4aaa853a69d0c85072af6aa4b59 data/good-old-times/advancement/recipes/misc/empty_mug_from_booze_mug.json
+07711eec736be4275ace6c9e5ff9836dfda4bd5c data/good-old-times/recipe/booze_barrel.json
+a24e0dff9acca61b7c50f69234758969391a0f15 data/good-old-times/recipe/booze_barrel_emptied.json
+9109d2b35f3d28b1f31ceec2be11c06a616aebf4 data/good-old-times/recipe/coffee_mug.json
+20e81cdd0d8cca422db3e5475460a89aa9521c5f data/good-old-times/recipe/coffee_powder.json
+40000a43562b4c13020a6d315227fd3a3f029244 data/good-old-times/recipe/cold_coffee_mug.json
+03200705c30295d1862d35c0edd02e8fd13af62f data/good-old-times/recipe/cold_coffee_mug_from_water_bucket.json
+da5bfd8f022e66b0986fb9d538747e550ed01644 data/good-old-times/recipe/dark_coffee_mug_from_coffee_mug.json
+be358b0f1c219e9ae0e4d5ced0479b1ee8bfdfbe data/good-old-times/recipe/dark_coffee_mug_from_cold_coffee_mug.json
+611fa159051dd4d0914b5cf665be25a4f92302f7 data/good-old-times/recipe/dark_coffee_mug_from_dark_coffee_mug.json
+769c0477fc3e3f39a0be5fee929050e75af22631 data/good-old-times/recipe/empty_mug.json
+0fbf8fd39575056d1067821090308ca7d88ea616 data/good-old-times/recipe/empty_mug_from_booze_mug.json
+ec4f9dbfe0d32e0987e30f98289bb555aada0412 data/good-old-times/recipe/macerating/coffee_beans.json

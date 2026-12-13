@@ -1,0 +1,23 @@
+{
+  "values": [
+    "good-old-times:re_battery",
+    "good-old-times:single_use_battery",
+    "good-old-times:dynamite",
+    "good-old-times:sticky_dynamite",
+    "good-old-times:fertilizer",
+    "good-old-times:hydration_cell",
+    "good-old-times:copper_cable",
+    "good-old-times:uninsulated_copper_cable",
+    "good-old-times:gold_cable",
+    "good-old-times:insulated_gold_cable",
+    "good-old-times:double_insulated_gold_cable",
+    "good-old-times:hv_cable",
+    "good-old-times:insulated_hv_cable",
+    "good-old-times:double_insulated_hv_cable",
+    "good-old-times:quad_insulated_hv_cable",
+    "good-old-times:glass_fibre_cable",
+    "good-old-times:ultra_low_current_cable",
+    "good-old-times:eu_detector_cable",
+    "good-old-times:eu_splitter_cable"
+  ]
+}

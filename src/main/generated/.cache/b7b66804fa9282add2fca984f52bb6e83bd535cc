@@ -1,0 +1,19 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 explosive models
+367dc27f062d40394adeffe94a39a0cabc11f7d6 assets/good-old-times/blockstates/dynamite.json
+484867d244c330dd7627ea7f200c7c7910b67b8a assets/good-old-times/blockstates/dynamite_remote.json
+36dc6cc1314fa97472db3fcadb80615426050054 assets/good-old-times/blockstates/industrial_tnt.json
+db23563de8068f903cbba5bf607325a598dba013 assets/good-old-times/blockstates/nuke.json
+e869aa4afb37d90a491ced524fd8ad128f0130b7 assets/good-old-times/items/dynamite.json
+cc3de30501df7fb5dc0014d2b78638ef14f89a05 assets/good-old-times/items/dynamite_remote_control.json
+7708e5b7b59e2321e9c9044240e3bf3e4398eab2 assets/good-old-times/items/industrial_tnt.json
+6f7a243f3a842d3414a8020e59a3241258dbd570 assets/good-old-times/items/nuke.json
+0b6d5773a736675189b18aea84a1cd731c916e12 assets/good-old-times/items/sticky_dynamite.json
+b177bfd96d96bbc150efb105250afdee7195d42d assets/good-old-times/models/block/dynamite.json
+b7b1092f09551aef362e8b49cf6db2e1b50cc833 assets/good-old-times/models/block/dynamite_remote.json
+fafe14da2037d21660e8a626b7aa7cf3a996abc7 assets/good-old-times/models/block/dynamite_remote_wall.json
+33366881dc21899023f278481b21cf9c641be1a7 assets/good-old-times/models/block/dynamite_wall.json
+6214622e1fc42a8b1e2297d6824fe71fba1d5cc5 assets/good-old-times/models/block/industrial_tnt.json
+0a363347868fcbdd5c2b9ef4befbfcb8d7abd54b assets/good-old-times/models/block/nuke.json
+97d2a579736c870dad62e97e77bba29d9339ddbe assets/good-old-times/models/item/dynamite.json
+69b4b39e5a79b8b0485ccb56f691940a129ab1bb assets/good-old-times/models/item/dynamite_remote_control.json
+e999b2ca8b9eb81a98195cc24b855a2f29630d49 assets/good-old-times/models/item/sticky_dynamite.json

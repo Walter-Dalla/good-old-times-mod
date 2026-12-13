@@ -1,0 +1,9 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 personal recipes
+7d796a99378ddc0d1695b9d2aa44b7d28758ec20 data/good-old-times/advancement/recipes/decorations/personal_safe.json
+693d00541595f3db15354d2294bb36aa5c5edb18 data/good-old-times/advancement/recipes/decorations/trade_o_mat.json
+ee9c6ccc1e846cb3bde9fd36173a7debe878dfbf data/good-old-times/advancement/recipes/misc/coin.json
+aa509454c569c8d9c8301bcc50d47154b50ca5fa data/good-old-times/advancement/recipes/misc/refined_iron_ingot_from_coin.json
+a8be6c4219f04504ff02cac88aabc5cd66105cec data/good-old-times/recipe/coin.json
+b48594c493d532963946efe5f6886ff30ab7d15b data/good-old-times/recipe/personal_safe.json
+821b286fd80dfa3752cd74004a3f4e61a0114af4 data/good-old-times/recipe/refined_iron_ingot_from_coin.json
+ab4234d8ed6453e7177001cfed0f3fe61bccf867 data/good-old-times/recipe/trade_o_mat.json

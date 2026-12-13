@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "I": "#c:ingots/refined_iron"
+  },
+  "pattern": [
+    "II",
+    "II"
+  ],
+  "result": {
+    "count": 16,
+    "id": "good-old-times:coin"
+  }
+}

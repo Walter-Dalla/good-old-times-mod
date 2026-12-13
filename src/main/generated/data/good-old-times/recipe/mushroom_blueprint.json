@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "good-old-times:terraformer_blueprint",
+    "M": "minecraft:brown_mushroom",
+    "m": "minecraft:mycelium"
+  },
+  "pattern": [
+    "mMm",
+    "M#M",
+    "mMm"
+  ],
+  "result": {
+    "id": "good-old-times:mushroom_blueprint"
+  }
+}

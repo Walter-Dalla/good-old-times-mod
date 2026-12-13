@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:painter",
+    "#c:dyes/blue"
+  ],
+  "result": {
+    "id": "good-old-times:blue_painter"
+  }
+}

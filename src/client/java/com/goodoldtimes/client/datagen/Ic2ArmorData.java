@@ -8,6 +8,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Armor;
+import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Generators;
 import com.goodoldtimes.ic2.Ic2Materials;
@@ -132,7 +133,7 @@ final class Ic2ArmorData {
 	/**
 	 * The recipes of {@code docs/modpack/industrialcraft-2-armaduras.md} § Receitas: the nano and
 	 * quantum suits, batpack, lappack and electric jetpack are electric shaped recipes, the others
-	 * plain ones. The quantum helmet has none yet (it needs reinforced glass). The iridium plate's
+	 * plain ones. The iridium plate's
 	 * shape with the industrial diamond is not written: the item does not exist. The batpack's two
 	 * 1.95b shapes (charged or empty RE battery) are one recipe, the battery being one id.
 	 */
@@ -209,6 +210,10 @@ final class Ic2ArmorData {
 					Ingredient iridium = Ingredient.of(Ic2Armor.IRIDIUM_PLATE);
 					Ingredient lapotron = Ingredient.of(Ic2ElectricItems.LAPOTRON_CRYSTAL);
 					Criterion<?> hasIridium = has(Ic2Armor.IRIDIUM_PLATE);
+					ElectricRecipes.shaped(output, key("quantum_helmet"), Ic2Armor.QUANTUM_HELMET, 1, " n /ILI/CGC",
+							Map.of('n', Ingredient.of(Ic2Armor.NANO_HELMET), 'I', iridium, 'L', lapotron,
+									'C', Ingredient.of(Ic2Materials.ADVANCED_CIRCUIT), 'G', Ingredient.of(Ic2Construction.REINFORCED_GLASS_ITEM)),
+							"has_iridium_plate", hasIridium);
 					ElectricRecipes.shaped(output, key("quantum_chestplate"), Ic2Armor.QUANTUM_CHESTPLATE, 1, "AnA/ILI/IAI",
 							Map.of('n', Ingredient.of(Ic2Armor.NANO_CHESTPLATE), 'I', iridium, 'L', lapotron, 'A', Ingredient.of(Ic2Materials.ADVANCED_ALLOY)),
 							"has_iridium_plate", hasIridium);

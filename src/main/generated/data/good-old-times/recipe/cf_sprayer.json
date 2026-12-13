@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:cobblestone",
+    "s": "minecraft:stick"
+  },
+  "pattern": [
+    "SS ",
+    "Ss ",
+    "  S"
+  ],
+  "result": {
+    "components": {
+      "minecraft:damage": 1601
+    },
+    "id": "good-old-times:cf_sprayer"
+  }
+}

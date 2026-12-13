@@ -1,0 +1,24 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 brewing models
+d77280211723ac5273a71d1b27f7cd26124090b9 assets/good-old-times/blockstates/booze_barrel.json
+a33adab294f95df3b9ba358742a9101271798006 assets/good-old-times/items/booze_barrel.json
+cb21f717dc4738d4e0f91f0866857b237d765674 assets/good-old-times/items/booze_mug.json
+626fd530084ecf06714b45e16e794e01e40306c5 assets/good-old-times/items/coffee_mug.json
+f7d71ed981591ed9dcfc29db4604c4341e89d6bf assets/good-old-times/items/coffee_powder.json
+1ef4abb6a548ac37a551284747c78ae89880eac1 assets/good-old-times/items/cold_coffee_mug.json
+085c7914fbd0061f770eadc794d7d516781cf8ea assets/good-old-times/items/dark_coffee_mug.json
+aa04e3e9fe78585df6831fb533ed297e64203e33 assets/good-old-times/items/empty_mug.json
+f7eb254f772c2421102c7373b7af717a8e655295 assets/good-old-times/models/block/booze_barrel.json
+0f4e6087206d8c05dee12c757b5ffb511aba8267 assets/good-old-times/models/block/booze_barrel_tapped.json
+7e7c7ef82db5db36f56369ca0166a1329225a45f assets/good-old-times/models/item/booze_barrel.json
+ce3e48c49b1fb28caa8e67832c09599e00e7a1fa assets/good-old-times/models/item/booze_mug_ale.json
+44dacec027419ecd160bb4f4c49c8cbb5393c5b8 assets/good-old-times/models/item/booze_mug_beer.json
+ed9662bdb834a42b0380b9108d4bf14b554a0d80 assets/good-old-times/models/item/booze_mug_black_stuff.json
+e300b6b395c5d724032c97a9385ef707763fb410 assets/good-old-times/models/item/booze_mug_brew.json
+658bb216f1b9975497bb25d72f815cfbf442838f assets/good-old-times/models/item/booze_mug_dragonblood.json
+83194196c6a5657591012673c42db80300f3385f assets/good-old-times/models/item/booze_mug_rum.json
+b9dc1c1de59c03f7c91959c63b8b89ae73c6d6bb assets/good-old-times/models/item/booze_mug_youngster.json
+d999ddcb9555fdd1e8eac3dd6968a27e498e1948 assets/good-old-times/models/item/coffee_mug.json
+c8c6af4198f10003f5623b567ffe0e025a1f3d33 assets/good-old-times/models/item/coffee_powder.json
+defc22b453c55faa35836b52e879c584862a6a83 assets/good-old-times/models/item/cold_coffee_mug.json
+3b098a7a9b47a7acbff7e4d1654b0ec91747ad5b assets/good-old-times/models/item/dark_coffee_mug.json
+532a03edaa222ee0935f60d08d3a6a66406d8dc4 assets/good-old-times/models/item/empty_mug.json

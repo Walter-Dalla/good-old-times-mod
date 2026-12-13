@@ -1,0 +1,38 @@
+{
+  "parent": "good-old-times:ic2/root",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:copper_ore",
+              "minecraft:deepslate_copper_ore",
+              "minecraft:raw_copper",
+              "good-old-times:tin_ore",
+              "good-old-times:uranium_drop"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.mine_ore.description"
+    },
+    "icon": {
+      "id": "minecraft:copper_ore"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.mine_ore.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

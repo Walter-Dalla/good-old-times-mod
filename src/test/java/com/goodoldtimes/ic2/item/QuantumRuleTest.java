@@ -225,4 +225,14 @@ class QuantumRuleTest {
 		assertEquals(4.0F, b.fallDistance());
 		assertEquals(0.0F, poor.fallStorage());
 	}
+
+	/** The helmet starves the player only below the feeding cost and at food level 0. */
+	@Test
+	void helmetStarvesOnlyWithoutTheFeedingCostAtFoodZero() {
+		assertTrue(QuantumRule.starves(QuantumRule.FOOD_COST - 1, 0));
+		assertTrue(QuantumRule.starves(0, 0));
+		assertFalse(QuantumRule.starves(QuantumRule.FOOD_COST, 0));
+		assertFalse(QuantumRule.starves(QuantumRule.FOOD_COST - 1, 1));
+		assertFalse(QuantumRule.starves(0, 20));
+	}
 }

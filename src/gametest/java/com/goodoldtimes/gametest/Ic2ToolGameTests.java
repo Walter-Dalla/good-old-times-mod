@@ -358,7 +358,10 @@ public class Ic2ToolGameTests {
 		helper.succeed();
 	}
 
-	/** The value scanner pays 250 EU and sums gold 3, iron 4 and diamond 5 over its 9 × 9 column. */
+	/**
+	 * The value scanner pays 250 EU and sums gold 3, iron 4, diamond 5 and copper 2 over its 9 × 9
+	 * column.
+	 */
 	@GameTest
 	public void advancedScannerSumsOreValues(GameTestHelper helper) {
 		BlockPos feet = new BlockPos(4, 3, 4);
@@ -369,11 +372,12 @@ public class Ic2ToolGameTests {
 		helper.setBlock(feet.below().west(4), Blocks.IRON_ORE);
 		helper.setBlock(feet.below(2).south(3), Blocks.DEEPSLATE_DIAMOND_ORE);
 		helper.setBlock(feet.below(2).south(), Blocks.STONE);
+		helper.setBlock(feet.below(3).east(2), Blocks.COPPER_ORE);
 		ItemStack scanner = held(player, Ic2Electric.charged(Ic2Tools.OV_SCANNER));
 		Ic2Tools.OV_SCANNER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
 		check(helper, Ic2Electric.charge(scanner) == 10000 - 250, "a scan cost " + (10000 - Ic2Electric.charge(scanner)));
 		int result = ScannerItem.scan(helper.getLevel(), at, ScannerRule.Scanner.VALUE);
-		check(helper, result == 1000 * 12 / scanned, "value " + result + " over " + scanned + " blocks");
+		check(helper, result == 1000 * 14 / scanned, "value " + result + " over " + scanned + " blocks");
 		helper.succeed();
 	}
 

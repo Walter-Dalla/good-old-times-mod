@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:painter",
+    "minecraft:light_blue_dye"
+  ],
+  "result": {
+    "id": "good-old-times:cloud_painter"
+  }
+}

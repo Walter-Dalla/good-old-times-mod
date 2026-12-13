@@ -60,12 +60,16 @@ class BuildCraftTransportDataTest {
 		}
 	}
 
-	/** Names without {@code .json} of the files in {@code folder} whose name ends in {@code _pipe}. */
+	/** The kinds of BuildCraft pipe: another mod's pipe (the IC2 mining pipe) ends in {@code _pipe} too. */
+	private static final List<String> PIPE_KINDS = List.of("_transport_pipe.json", "_waterproof_pipe.json", "_conductive_pipe.json",
+			"_structure_pipe.json");
+
+	/** Names without {@code .json} of the files in {@code folder} whose name ends in a BuildCraft pipe kind. */
 	private static TreeSet<String> pipeFiles(Path folder) throws IOException {
 		TreeSet<String> names = new TreeSet<>();
 		try (Stream<Path> files = Files.list(folder)) {
 			files.map(file -> file.getFileName().toString())
-					.filter(name -> name.endsWith("_pipe.json"))
+					.filter(name -> PIPE_KINDS.stream().anyMatch(name::endsWith))
 					.forEach(name -> names.add(name.substring(0, name.length() - ".json".length())));
 		}
 		return names;

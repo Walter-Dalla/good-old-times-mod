@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.goodoldtimes.ic2.CanningMachineBlockEntity;
+import com.goodoldtimes.ic2.CfPackItem;
 import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
 import com.goodoldtimes.ic2.ElectricMachineMenu;
 import com.goodoldtimes.ic2.ElectrolyzerBlockEntity;
@@ -15,6 +16,7 @@ import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Foam;
 import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Tools;
@@ -612,6 +614,45 @@ public class Ic2MachineGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * An empty CF pack (damage 259) and three pellets, full energy: one pellet every 50 ticks takes 2
+	 * off the damage, and on tick 151 the pack, at 253, goes to the output with the pellets gone.
+	 * The food slot takes the pellets; the can slot takes the pack but not the sprayer.
+	 */
+	@GameTest(maxTicks = 200)
+	public void canningMachineRefillsACfPackFromPellets(GameTestHelper helper) {
+		check(helper, CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.FOOD_SLOT, new ItemStack(Ic2Foam.CF_PELLET))
+				&& CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.CAN_SLOT, new ItemStack(Ic2Foam.CF_PACK))
+				&& !CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.CAN_SLOT, new ItemStack(Ic2Foam.CF_SPRAYER)),
+				"slots: pellet in the food slot, CF pack / not the sprayer in the can slot");
+		int pellets = 3;
+		CanningMachineBlockEntity canner = canningMachine(helper, A, new ItemStack(Ic2Foam.CF_PELLET, pellets), 0);
+		ItemStack pack = new ItemStack(Ic2Foam.CF_PACK);
+		pack.setDamageValue(CfPackItem.MAX_DAMAGE - 1);
+		canner.setItem(CanningMachineBlockEntity.CAN_SLOT, pack);
+		int done = pellets * CannerRule.FOAM_TICKS + 1;
+		helper.startSequence()
+				.thenExecuteAfter(CannerRule.FOAM_TICKS + 5, () -> {
+					check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).getCount() == pellets - 1,
+							"pellets after one operation " + canner.getItem(CanningMachineBlockEntity.FOOD_SLOT));
+					ItemStack inSlot = canner.getItem(CanningMachineBlockEntity.CAN_SLOT);
+					check(helper, inSlot.is(Ic2Foam.CF_PACK) && inSlot.getDamageValue() == CfPackItem.MAX_DAMAGE - 1 - CannerRule.PELLET_REPAIR,
+							"pack after one pellet " + inSlot + " at " + inSlot.getDamageValue());
+					check(helper, canner.menuValue(CanningMachineBlockEntity.VALUE_TICKS) == CannerRule.FOAM_TICKS,
+							"ticks value " + canner.menuValue(CanningMachineBlockEntity.VALUE_TICKS));
+				})
+				.thenExecuteAfter(done - CannerRule.FOAM_TICKS - 10, () -> check(helper,
+						canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).isEmpty(), "refilled before tick " + done))
+				.thenExecuteAfter(10, () -> {
+					ItemStack output = canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, output.is(Ic2Foam.CF_PACK) && output.getDamageValue() == CfPackItem.MAX_DAMAGE - 1 - pellets * CannerRule.PELLET_REPAIR,
+							"output " + output + " at " + output.getDamageValue());
+					check(helper, canner.getItem(CanningMachineBlockEntity.CAN_SLOT).isEmpty(), "the pack stayed in the can slot");
+					check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).isEmpty(), "pellets left");
+				})
+				.thenSucceed();
+	}
+
 	/** A food and energy but no tin cans: nothing is consumed and the machine stays dark. */
 	@GameTest
 	public void canningMachineWaitsForCans(GameTestHelper helper) {
@@ -865,11 +906,12 @@ public class Ic2MachineGameTests {
 
 	/**
 	 * QA-special-01: a packet above 512 removes the fabricator without dropping it or its casing and
-	 * explodes with power 15. A stone five blocks east breaks; the 2.5 of the other machines reaches
-	 * at most about four blocks of air, so this proves the fabricator's own power. The padding keeps
-	 * the blast (entities hurt up to twice the power away) off the neighbouring tests.
+	 * explodes with power 15. A stone five blocks east breaks; the 2.5 of the other machines spends
+	 * itself in five blocks of air, so this proves the fabricator's own power. The IC2 explosion
+	 * crosses the barrier walls: its rays run up to 30 blocks through air and hurt up to 5 blocks
+	 * from a ray, and the padding keeps that off the neighbouring tests.
 	 */
-	@GameTest(padding = 32)
+	@GameTest(padding = 40)
 	public void massFabricatorBlowsUpAbove512(GameTestHelper helper) {
 		BlockPos at = new BlockPos(1, 2, 3);
 		BlockPos stone = at.east(5);

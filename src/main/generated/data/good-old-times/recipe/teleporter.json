@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:copper_cable",
+    "D": "#c:gems/diamond",
+    "F": "good-old-times:frequency_transmitter",
+    "G": "#c:dusts/glowstone",
+    "M": "good-old-times:advanced_machine_block"
+  },
+  "pattern": [
+    "GFG",
+    "CMC",
+    "GDG"
+  ],
+  "result": {
+    "id": "good-old-times:teleporter"
+  }
+}

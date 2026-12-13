@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:chest",
+    "C": "good-old-times:crop",
+    "M": "good-old-times:machine_block",
+    "c": "good-old-times:electronic_circuit"
+  },
+  "pattern": [
+    "cBc",
+    "CMC",
+    "CCC"
+  ],
+  "result": {
+    "id": "good-old-times:cropmatron"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#lamp"
+        },
+        "east": {
+          "texture": "#lamp"
+        },
+        "north": {
+          "texture": "#lamp"
+        },
+        "south": {
+          "texture": "#lamp"
+        },
+        "up": {
+          "texture": "#lamp"
+        },
+        "west": {
+          "texture": "#lamp"
+        }
+      },
+      "from": [
+        14,
+        3,
+        6
+      ],
+      "to": [
+        16,
+        13,
+        10
+      ]
+    }
+  ],
+  "textures": {
+    "lamp": "good-old-times:block/luminator",
+    "particle": "good-old-times:block/luminator"
+  }
+}
