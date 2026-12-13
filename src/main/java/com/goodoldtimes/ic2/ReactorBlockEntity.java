@@ -1,0 +1,385 @@
+package com.goodoldtimes.ic2;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Random;
+import java.util.stream.IntStream;
+
+import org.jspecify.annotations.Nullable;
+
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ic2.energy.EuNode;
+import com.goodoldtimes.ic2.energy.EuSide;
+import com.goodoldtimes.ic2.energy.EuSource;
+import com.goodoldtimes.ic2.reactor.ReactorGrid;
+import com.goodoldtimes.ic2.reactor.ReactorHeat;
+import com.goodoldtimes.ic2.reactor.ReactorPart;
+import com.goodoldtimes.ic2.reactor.ReactorRule;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The world side of a nuclear reactor ({@code docs/modpack/industrialcraft-2-reator.md}): its 54
+ * slots are the 9 × 6 grid (slot = column + 9 × row), the {@link ReactorRule} keeps the hull heat
+ * and the output. A source of the EU network on every face, a sink on none; it sends its output
+ * every game tick and runs a reactor tick every {@link ReactorRule#TICK_PERIOD} game ticks, at a
+ * phase drawn per block. Saves {@code heat}, {@code output} and the slots in the vanilla container
+ * form.
+ * <p>
+ * The heat effects a reactor tick returns are not applied here.
+ */
+public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSource, WorldlyContainer {
+	public static final int SLOTS = ReactorGrid.CELLS;
+	private static final String HEAT_TAG = "heat";
+	private static final String OUTPUT_TAG = "output";
+	/** The 1.2.5 rule: the screen stays open while the player is within 8 blocks of the block's centre. */
+	private static final double MAX_USE_DISTANCE_SQR = 8.0 * 8.0;
+	/** The reactor works only while the blocks this far around it are loaded. */
+	private static final int LOADED_RADIUS = 2;
+	/** Thrown-out items land at a random spot of the middle 70 % of the block, each way. */
+	private static final float EJECT_SPREAD = 0.7F;
+	/** Game ticks before a thrown-out item can be picked up. */
+	private static final int EJECT_PICKUP_DELAY = 10;
+	private static final int[] ALL_SLOTS = IntStream.range(0, SLOTS).toArray();
+
+	private final ReactorRule rule = new ReactorRule(new Random());
+	private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+	/** Counts game ticks; a reactor tick runs when it is a multiple of the period. Drawn on the first tick, not saved. */
+	private int ticker = -1;
+
+	public ReactorBlockEntity(BlockPos pos, BlockState state) {
+		super(Ic2Reactor.REACTOR_BLOCK_ENTITY, pos, state);
+	}
+
+	/** Hull heat. */
+	public int heat() {
+		return rule.heat();
+	}
+
+	public void setHeat(int heat) {
+		rule.setHeat(heat);
+	}
+
+	/** EU per game tick the last reactor tick produced, sent out every game tick. */
+	public int output() {
+		return rule.output();
+	}
+
+	/** Columns in use: 3 plus the reactor chambers on the six faces; 9 outside a level. */
+	public int size() {
+		if (level == null) {
+			return ReactorRule.MAX_SIZE;
+		}
+		return ReactorRule.MIN_SIZE + chambers();
+	}
+
+	/** The reactor chambers on the six faces. */
+	private int chambers() {
+		return 0;
+	}
+
+	@Override
+	public boolean emitsTo(EuSide side, EuNode receiver) {
+		return true;
+	}
+
+	@Override
+	public boolean acceptsFrom(EuSide side, EuNode emitter) {
+		return false;
+	}
+
+	@Override
+	public int maxOutput() {
+		return ReactorRule.MAX_OUTPUT;
+	}
+
+	/** Server ticker: the output goes out every tick; a reactor tick runs once per period. */
+	public static void serverTick(Level level, BlockPos pos, BlockState state, ReactorBlockEntity reactor) {
+		if (!(level instanceof ServerLevel serverLevel)) {
+			return;
+		}
+		if (reactor.ticker < 0) {
+			reactor.ticker = serverLevel.getRandom().nextInt(ReactorRule.TICK_PERIOD);
+		}
+		reactor.sendEnergy(serverLevel, reactor.rule.output());
+		if (reactor.ticker++ % ReactorRule.TICK_PERIOD == 0) {
+			reactor.reactorTick(serverLevel);
+		}
+	}
+
+	/** Sends {@code amount} EU into the network from the reactor; what no sink took is lost. */
+	private int sendEnergy(ServerLevel level, int amount) {
+		if (amount <= 0) {
+			return 0;
+		}
+		return Ic2Energy.network(level).emit(Ic2Energy.euPos(worldPosition), amount);
+	}
+
+	/**
+	 * One reactor tick: with the area around unloaded, only the output drops to 0. Otherwise what is
+	 * no reactor part is thrown out, the grid is read from the slots, the rule ticks (producing
+	 * while no redstone signal reaches the block), the grid is written back, and the parts the rule
+	 * took out of columns beyond the size are thrown out.
+	 */
+	private void reactorTick(ServerLevel level) {
+		int heatBefore = rule.heat();
+		int outputBefore = rule.output();
+		if (!level.hasChunksAt(worldPosition.offset(-LOADED_RADIUS, -LOADED_RADIUS, -LOADED_RADIUS),
+				worldPosition.offset(LOADED_RADIUS, LOADED_RADIUS, LOADED_RADIUS))) {
+			rule.setOutput(0);
+		} else {
+			rule.setSize(size());
+			Map<ReactorGrid.Cell, ItemStack> origin = readGrid(level);
+			ReactorRule.Tick tick = rule.tick(outsideCooling(level), !level.hasNeighborSignal(worldPosition));
+			writeGrid(origin);
+			for (ReactorGrid.Cell cell : tick.thrownOut()) {
+				eject(level, stackOf(cell, origin.get(cell)));
+			}
+			MachineBlock.setActive(level, worldPosition, rule.active());
+			setChanged();
+		}
+		if (rule.heat() != heatBefore || rule.output() != outputBefore) {
+			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	/**
+	 * Throws out every stack that is no reactor part, then fills the rule's grid from the slots.
+	 *
+	 * @return the stack each cell was read from, to keep its components when it is written back
+	 */
+	private Map<ReactorGrid.Cell, ItemStack> readGrid(ServerLevel level) {
+		Map<ReactorGrid.Cell, ItemStack> origin = new IdentityHashMap<>();
+		ReactorGrid grid = rule.grid();
+		for (int slot = 0; slot < SLOTS; slot++) {
+			ItemStack stack = items.get(slot);
+			ReactorPart part = Ic2Reactor.partOf(stack);
+			if (part == null && !stack.isEmpty()) {
+				eject(level, stack);
+				items.set(slot, ItemStack.EMPTY);
+			}
+			ReactorGrid.Cell cell = null;
+			if (part != null) {
+				cell = new ReactorGrid.Cell(part, part.wears() ? stack.getDamageValue() : 0, stack.getCount());
+				origin.put(cell, stack);
+			}
+			grid.set(slot % ReactorGrid.COLUMNS, slot / ReactorGrid.COLUMNS, cell);
+		}
+		return origin;
+	}
+
+	private void writeGrid(Map<ReactorGrid.Cell, ItemStack> origin) {
+		ReactorGrid grid = rule.grid();
+		for (int slot = 0; slot < SLOTS; slot++) {
+			ReactorGrid.Cell cell = grid.get(slot % ReactorGrid.COLUMNS, slot / ReactorGrid.COLUMNS);
+			items.set(slot, cell == null ? ItemStack.EMPTY : stackOf(cell, origin.get(cell)));
+		}
+	}
+
+	/**
+	 * The stack of a cell: a copy of the stack it was read from while the part is the same item
+	 * (a bucket that turned empty, a uranium cell that turned near-depleted is a new stack), with
+	 * the cell's count and, for a part that wears, its damage. Empty when the cell has no item left.
+	 */
+	private static ItemStack stackOf(ReactorGrid.Cell cell, @Nullable ItemStack from) {
+		if (cell.count() <= 0) {
+			return ItemStack.EMPTY;
+		}
+		Item item = Ic2Reactor.itemOf(cell.part());
+		ItemStack stack = from != null && from.is(item) ? from.copyWithCount(cell.count()) : new ItemStack(item, cell.count());
+		if (cell.part().wears() && stack.isDamageableItem()) {
+			// The item keeps no damage below 0; at 0 or below a part behaves the same in every rule.
+			stack.setDamageValue(cell.damage());
+		}
+		return stack;
+	}
+
+	/** Drops {@code stack} at a random spot inside the block; it cannot be picked up for a moment. */
+	private void eject(ServerLevel level, ItemStack stack) {
+		if (stack.isEmpty()) {
+			return;
+		}
+		double margin = (1.0F - EJECT_SPREAD) * 0.5;
+		double x = worldPosition.getX() + level.getRandom().nextFloat() * EJECT_SPREAD + margin;
+		double y = worldPosition.getY() + level.getRandom().nextFloat() * EJECT_SPREAD + margin;
+		double z = worldPosition.getZ() + level.getRandom().nextFloat() * EJECT_SPREAD + margin;
+		ItemEntity entity = new ItemEntity(level, x, y, z, stack);
+		entity.setPickUpDelay(EJECT_PICKUP_DELAY);
+		level.addFreshEntity(entity);
+	}
+
+	/** {@link ReactorHeat#outsideCooling} from the 27 blocks of the 3 × 3 × 3 centred on the reactor. */
+	private int outsideCooling(ServerLevel level) {
+		int chambers = 0;
+		int water = 0;
+		int air = 0;
+		int fire = 0;
+		int lava = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(worldPosition.offset(-1, -1, -1), worldPosition.offset(1, 1, 1))) {
+			BlockState state = level.getBlockState(pos);
+			FluidState fluid = state.getFluidState();
+			if (isChamber(state)) {
+				chambers++;
+			}
+			if (fluid.is(FluidTags.WATER)) {
+				water++;
+			}
+			if (state.isAir()) {
+				air++;
+			}
+			if (state.is(Blocks.FIRE)) {
+				fire++;
+			}
+			if (fluid.is(FluidTags.LAVA)) {
+				lava++;
+			}
+		}
+		return ReactorHeat.outsideCooling(chambers, water, air, fire, lava);
+	}
+
+	private static boolean isChamber(BlockState state) {
+		return false;
+	}
+
+	/**
+	 * The slot a container access reaches: a slot in a column at or beyond the size stands for the
+	 * slot of the same row in the last column in use.
+	 */
+	private int inSize(int slot) {
+		int size = size();
+		int column = slot % ReactorGrid.COLUMNS;
+		return column < size ? slot : slot - column + size - 1;
+	}
+
+	@Override
+	public ItemStack getItem(int slot) {
+		return super.getItem(inSize(slot));
+	}
+
+	@Override
+	public void setItem(int slot, ItemStack stack) {
+		super.setItem(inSize(slot), stack);
+	}
+
+	@Override
+	public ItemStack removeItem(int slot, int amount) {
+		return super.removeItem(inSize(slot), amount);
+	}
+
+	@Override
+	public ItemStack removeItemNoUpdate(int slot) {
+		return super.removeItemNoUpdate(inSize(slot));
+	}
+
+	/** Only reactor parts go in, through {@link Ic2Reactor#partOf}. */
+	@Override
+	public boolean canPlaceItem(int slot, ItemStack stack) {
+		return Ic2Reactor.partOf(stack) != null;
+	}
+
+	@Override
+	public int[] getSlotsForFace(Direction side) {
+		return ALL_SLOTS;
+	}
+
+	@Override
+	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+		return canPlaceItem(slot, stack);
+	}
+
+	@Override
+	public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+		return true;
+	}
+
+	@Override
+	public boolean stillValid(Player player) {
+		return level != null && level.getBlockEntity(worldPosition) == this
+				&& player.distanceToSqr(Vec3.atCenterOf(worldPosition)) <= MAX_USE_DISTANCE_SQR;
+	}
+
+	@Override
+	public int getContainerSize() {
+		return SLOTS;
+	}
+
+	@Override
+	protected Component getDefaultName() {
+		return getBlockState().getBlock().getName();
+	}
+
+	@Override
+	protected NonNullList<ItemStack> getItems() {
+		return items;
+	}
+
+	@Override
+	protected void setItems(NonNullList<ItemStack> items) {
+		this.items = items;
+	}
+
+	@Override
+	protected @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
+		return null;
+	}
+
+	@Override
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+		ContainerHelper.loadAllItems(input, items);
+		rule.setHeat(input.getIntOr(HEAT_TAG, 0));
+		rule.setOutput(input.getIntOr(OUTPUT_TAG, 0));
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		ContainerHelper.saveAllItems(output, items);
+		output.putInt(HEAT_TAG, rule.heat());
+		output.putInt(OUTPUT_TAG, rule.output());
+	}
+
+	@Override
+	public ClientboundBlockEntityDataPacket getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
+	}
+
+	/** The client sees the heat (for the smoke and flames) and the output, not the slots. */
+	@Override
+	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), GoodOldTimes.LOGGER)) {
+			TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
+			output.putInt(HEAT_TAG, rule.heat());
+			output.putInt(OUTPUT_TAG, rule.output());
+			return output.buildResult();
+		}
+	}
+}

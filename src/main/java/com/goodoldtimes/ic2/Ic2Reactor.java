@@ -2,13 +2,25 @@ package com.goodoldtimes.ic2;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.reactor.ReactorPart;
 
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of the IndustrialCraft 2 nuclear reactor; called from {@link Ic2#register()}. The
@@ -29,12 +41,33 @@ public final class Ic2Reactor {
 	/** What a uranium cell may turn into on its last use; only heats the hull, never wears. */
 	public static final Item NEAR_DEPLETED_URANIUM_CELL = plain("near_depleted_uranium_cell");
 
+	/** The reactor: hardness 3 as the generators, whose block it shared in 1.2.5. */
+	public static final ReactorBlock NUCLEAR_REACTOR = CoreBlocks.register("nuclear_reactor", ReactorBlock::new, metal(3.0F),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem NUCLEAR_REACTOR_ITEM = CoreItems.register("nuclear_reactor",
+			properties -> new BlockItem(NUCLEAR_REACTOR, properties), new Item.Properties().useBlockDescriptionPrefix().rarity(Rarity.UNCOMMON));
+	public static final BlockEntityType<ReactorBlockEntity> REACTOR_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("nuclear_reactor"), FabricBlockEntityTypeBuilder.create(ReactorBlockEntity::new, NUCLEAR_REACTOR).build());
+
 	private Ic2Reactor() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(URANIUM_CELL, NEAR_DEPLETED_URANIUM_CELL, DEPLETED_ISOTOPE_CELL, RE_ENRICHED_URANIUM_CELL, REACTOR_PLATING,
-				HEAT_DISPERSER);
+		CoreCreativeTab.add(NUCLEAR_REACTOR_ITEM, URANIUM_CELL, NEAR_DEPLETED_URANIUM_CELL, DEPLETED_ISOTOPE_CELL, RE_ENRICHED_URANIUM_CELL,
+				REACTOR_PLATING, HEAT_DISPERSER);
+		Ic2Energy.EU.registerSelf(REACTOR_BLOCK_ENTITY);
+	}
+
+	/**
+	 * Metal, dropped only when mined with a pickaxe; 1.2.5 left the blast resistance to follow the
+	 * hardness, which {@code strength(hardness)} alone also does.
+	 */
+	private static BlockBehaviour.Properties metal(float hardness) {
+		return BlockBehaviour.Properties.of()
+				.mapColor(MapColor.METAL)
+				.strength(hardness)
+				.sound(BlockSoundSets.METAL)
+				.requiresCorrectToolForDrops();
 	}
 
 	/**
