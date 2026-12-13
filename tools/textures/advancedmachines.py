@@ -185,4 +185,5 @@ for _machine in MACHINES:
     for _face in ("front", "side"):
         TEXTURES[f"block/{_machine}_{_face}.png"] = face_drawer(_machine, _face == "front", False)
         TEXTURES[f"block/{_machine}_{_face}_active.png"] = face_drawer(_machine, _face == "front", True)
-# SCREENS-AND-DUST-MARKER
+    TEXTURES[f"gui/container/{_machine}.png"] = screen_drawer(_machine)
+TEXTURES["item/refined_iron_dust.png"] = refined_iron_dust
