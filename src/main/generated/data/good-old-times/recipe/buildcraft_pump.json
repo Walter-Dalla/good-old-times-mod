@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "T": "good-old-times:buildcraft_tank",
+    "W": "good-old-times:mining_well"
+  },
+  "pattern": [
+    "T",
+    "W"
+  ],
+  "result": {
+    "id": "good-old-times:buildcraft_pump"
+  }
+}

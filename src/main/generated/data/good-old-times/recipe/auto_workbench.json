@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "g": "good-old-times:wooden_gear",
+    "w": "minecraft:crafting_table"
+  },
+  "pattern": [
+    " g ",
+    "gwg",
+    " g "
+  ],
+  "result": {
+    "id": "good-old-times:auto_workbench"
+  }
+}

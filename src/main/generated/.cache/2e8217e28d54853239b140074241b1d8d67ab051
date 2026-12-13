@@ -1,0 +1,26 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft Factory models
+3822ecc2dd83f68119e8289421d129f584586dae assets/good-old-times/blockstates/auto_workbench.json
+f67a4556d3847dd495f4962b3f2208632d570846 assets/good-old-times/blockstates/buildcraft_frame.json
+e64be496e620b3e62dfcc81ebca81f59c6e85fb3 assets/good-old-times/blockstates/buildcraft_mining_pipe.json
+f4c9b71921b9ac9c2cdc20e9498ab619ca05fba9 assets/good-old-times/blockstates/buildcraft_pump.json
+9ddedcb8628dd2921a92c725e69cfc15da4ad432 assets/good-old-times/blockstates/buildcraft_tank.json
+3b66ab1a18e8f2b65a09a159789bf86c2f59bbb8 assets/good-old-times/blockstates/mining_well.json
+a2d234b686610dd7ab7a817eba2c89344a2196f9 assets/good-old-times/blockstates/quarry.json
+c073d29c197d123eed7c19260192e5d5ed61de21 assets/good-old-times/blockstates/refinery.json
+d1165617c40a72482439bac1155face917a2c336 assets/good-old-times/items/auto_workbench.json
+c18a827a26cf400facf16973f6d3fd1126784464 assets/good-old-times/items/buildcraft_frame.json
+795da1cee9c6f1bea4fb60a73b326fa9964186ea assets/good-old-times/items/buildcraft_mining_pipe.json
+b966bc9ed117b9dfef797a966173097148981dd3 assets/good-old-times/items/buildcraft_pump.json
+76a4c82d26f7e62324e47a8ff396fc0a77d1a770 assets/good-old-times/items/buildcraft_tank.json
+af0093f46dd93c523667e68c0294f409d5af608c assets/good-old-times/items/mining_well.json
+ab8452efe4c1c33229473ab7ef38d06fb06e5515 assets/good-old-times/items/quarry.json
+d893a106aec5c88b3f9bc596fe2e4efdcd3a5a0d assets/good-old-times/items/refinery.json
+2517dbf84a5aef55399cf4e29ba93537c3b32196 assets/good-old-times/models/block/auto_workbench.json
+861bde76ed3eb4faf186c37916652c93df7eb6f5 assets/good-old-times/models/block/buildcraft_frame_arm.json
+a3990ff957e9a379a10a63fdab282a667dd1a16d assets/good-old-times/models/block/buildcraft_frame_core.json
+525bd95ac4bdc1a529fcd79f0e42cc6fc8458987 assets/good-old-times/models/block/buildcraft_mining_pipe.json
+ff507b45bdf1c604bd47ae50a3217daf2c6631dd assets/good-old-times/models/block/buildcraft_pump.json
+fb5c170fb27bcda46c8c4bd9bc267660614557ca assets/good-old-times/models/block/buildcraft_tank.json
+26dcbece0e60f5606e0243c75762e59009e9d57b assets/good-old-times/models/block/buildcraft_tank_stacked.json
+0eebf100e0e443a9b3900deead6728064e99b7b7 assets/good-old-times/models/block/mining_well.json
+d43fa161e03bd49c144be4ceef0e33f413fd383f assets/good-old-times/models/block/quarry.json

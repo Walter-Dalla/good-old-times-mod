@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "good-old-times:diamond_gear",
+    "R": "minecraft:redstone_torch",
+    "T": "good-old-times:buildcraft_tank"
+  },
+  "pattern": [
+    "RTR",
+    "TGT"
+  ],
+  "result": {
+    "id": "good-old-times:refinery"
+  }
+}
