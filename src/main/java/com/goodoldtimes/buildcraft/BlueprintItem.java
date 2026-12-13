@@ -44,7 +44,7 @@ public class BlueprintItem extends Item {
 		}
 	}
 
-	/** The component of a written item, {@code good-old-times:blueprint}. Saved with the stack and sent to the client. */
+	/** The component of a written item. Saved with the stack and sent to the client. */
 	public static final DataComponentType<Written> WRITTEN = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, GoodOldTimes.id("blueprint"),
 			DataComponentType.<Written>builder().persistent(Written.CODEC).networkSynchronized(Written.STREAM_CODEC).build());
 

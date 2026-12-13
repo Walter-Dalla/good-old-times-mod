@@ -188,7 +188,7 @@ public final class BlueprintStore extends SavedData {
 			BlueprintCell.lenientList(SavedLibrary.CODEC, null).optionalFieldOf("libraries", List.of()).forGetter(BlueprintStore::savedLibraries))
 			.apply(instance, BlueprintStore::new));
 
-	/** The store's place in the overworld's saved data, {@code good-old-times:blueprints}. */
+	/** The store's place in the overworld's saved data. */
 	public static final SavedDataType<BlueprintStore> TYPE = new SavedDataType<>(GoodOldTimes.id("blueprints"), BlueprintStore::new,
 			CODEC, null);
 
