@@ -9,12 +9,16 @@ import java.util.random.RandomGenerator;
 import com.goodoldtimes.ic2.CropBlock;
 import com.goodoldtimes.ic2.CropBlockEntity;
 import com.goodoldtimes.ic2.CropSeedItem;
+import com.goodoldtimes.ic2.CropmatronBlockEntity;
 import com.goodoldtimes.ic2.Ic2Crops;
 import com.goodoldtimes.ic2.TerraWartItem;
 import com.goodoldtimes.ic2.crop.CropCard;
 import com.goodoldtimes.ic2.crop.CropRule;
 import com.goodoldtimes.ic2.crop.CropSpecies;
 import com.goodoldtimes.ic2.crop.CropState;
+import com.goodoldtimes.ic2.crop.CropmatronRule;
+import com.goodoldtimes.ic2.energy.EuSide;
+import com.goodoldtimes.ic2.item.WrenchRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -48,6 +52,58 @@ import net.minecraft.world.level.block.state.BlockState;
 public class Ic2CropGameTests {
 	/** The crop stick under test, on farmland. */
 	private static final BlockPos STICK = new BlockPos(3, 2, 3);
+	/** The crop-matron, two blocks west and north of {@link #STICK}. */
+	private static final BlockPos CROPMATRON = new BlockPos(1, 2, 1);
+
+	/**
+	 * In one round (243 ticks) the crop-matron gives the stick in its range fertilizer (+90), water
+	 * (to 180) and weed-ex (+50), using one fertilizer, 180 of the cell and one use of the can, for
+	 * 243 + 30 EU; a stick five blocks east of it is out of range. The wrench removes it.
+	 */
+	@GameTest
+	public void cropmatronFertilizesTheCropInItsRange(GameTestHelper helper) {
+		CropBlockEntity stick = plant(helper, STICK);
+		CropBlockEntity far = plant(helper, CROPMATRON.east(CropmatronRule.REACH + 1));
+		for (CropBlockEntity crop : List.of(stick, far)) {
+			crop.crop().nutrientStorage = 0;
+			crop.crop().waterStorage = 0;
+			crop.crop().weedExStorage = 0;
+		}
+		helper.setBlock(CROPMATRON, Ic2Crops.CROPMATRON);
+		CropmatronBlockEntity matron = helper.getBlockEntity(CROPMATRON, CropmatronBlockEntity.class);
+		matron.setItem(0, new ItemStack(Ic2Crops.FERTILIZER, 2));
+		matron.setItem(3, new ItemStack(Ic2Crops.HYDRATION_CELL));
+		matron.setItem(6, new ItemStack(Ic2Crops.WEED_EX));
+		matron.rule().setEnergy(CropmatronRule.CAPACITY);
+		for (int tick = 0; tick < CropmatronRule.ROUND; tick++) {
+			matron.serverTick(helper.getLevel());
+		}
+		CropState crop = stick.crop();
+		check(helper, crop.nutrientStorage == 90 && crop.waterStorage == 180 && crop.weedExStorage == 50,
+				"stick in range: nutrients " + crop.nutrientStorage + ", water " + crop.waterStorage + ", weed-ex " + crop.weedExStorage);
+		check(helper, matron.getItem(0).getCount() == 1 && matron.getItem(3).getDamageValue() == 180
+				&& matron.getItem(6).getDamageValue() == 1,
+				"items: " + matron.getItem(0) + ", cell wear " + matron.getItem(3).getDamageValue() + ", can wear "
+						+ matron.getItem(6).getDamageValue());
+		check(helper, matron.rule().energy() == 727, "energy: " + matron.rule().energy());
+		check(helper, far.crop().nutrientStorage == 0, "the stick out of range got nutrients: " + far.crop().nutrientStorage);
+		check(helper, Ic2Crops.CROPMATRON.wrenchTarget() == WrenchRule.Target.CROPMATRON, "the wrench finds no target");
+		helper.succeed();
+	}
+
+	/** A packet above 32 EU blows the crop-matron up; 32 EU is taken. */
+	@GameTest
+	public void cropmatronBlowsUpAbove32Eu(GameTestHelper helper) {
+		helper.setBlock(CROPMATRON, Ic2Crops.CROPMATRON);
+		CropmatronBlockEntity matron = helper.getBlockEntity(CROPMATRON, CropmatronBlockEntity.class);
+		int rest = matron.inject(EuSide.UP, CropmatronRule.MAX_INPUT);
+		check(helper, rest == 0 && matron.rule().energy() == CropmatronRule.MAX_INPUT, "32 EU: rest " + rest);
+		matron.inject(EuSide.UP, CropmatronRule.MAX_INPUT + 1);
+		helper.runAfterDelay(1, () -> {
+			check(helper, !helper.getBlockState(CROPMATRON).is(Ic2Crops.CROPMATRON), "the crop-matron stands");
+			helper.succeed();
+		});
+	}
 
 	/** The sticks stand on farmland only; with the farmland gone they break and drop one stick. */
 	@GameTest
