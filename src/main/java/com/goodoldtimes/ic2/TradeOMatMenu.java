@@ -56,12 +56,21 @@ public class TradeOMatMenu extends AbstractContainerMenu {
 		int[][] at = owner ? OWNER_SLOTS : CUSTOMER_SLOTS;
 		for (int slot = 0; slot < SLOTS; slot++) {
 			boolean sample = slot == TradeRule.DEMAND || slot == TradeRule.OFFER;
-			Slot.Section section = sample ? Slot.Section.CONTAINER : slot == TradeRule.GOODS ? Slot.Section.RESULT : Slot.Section.INPUT;
+			Slot.Section section = section(slot);
 			addSlot(sample && !owner ? new DisplaySlot(container, slot, at[slot][0], at[slot][1], section)
 					: new Slot(container, slot, at[slot][0], at[slot][1], section));
 		}
 		addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
 		addDataSlots(data);
+	}
+
+	/** The section of a machine slot: the samples are container slots, the payment an input, the goods a result. */
+	private static Slot.Section section(int slot) {
+		return switch (slot) {
+			case TradeRule.DEMAND, TradeRule.OFFER -> Slot.Section.CONTAINER;
+			case TradeRule.GOODS -> Slot.Section.RESULT;
+			default -> Slot.Section.INPUT;
+		};
 	}
 
 	/** A sample seen by a customer: shown, never taken, never filled. */
