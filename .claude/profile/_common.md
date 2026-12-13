@@ -39,6 +39,6 @@ Feature map: — (no feature code yet) [session]
 
 ## Limits
 Nothing under `.reference/` is ever committed, quoted at length or copied into `src/`: original code, textures, sounds and lang files are third-party works [docs/modpack/README.md]
-The Windows instance (`/mnt/c/Users/walter/curseforge/…`) is read-only [session]
+The Windows instances under `/mnt/c/Users/walter/curseforge/` are read-only, except the `mods/` folder of the `good-old-times` profile, where `start-app` copies the mod jar [owner]
 The Minecraft server EULA (the eula file under `run/`) is accepted only by the owner [session]
-No file outside the repo and the scratchpad; no secrets [template]
+No file outside the repo and the scratchpad (exception: the `good-old-times` profile's `mods/` above); no secrets [template]
