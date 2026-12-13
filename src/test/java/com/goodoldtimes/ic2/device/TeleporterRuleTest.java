@@ -2,6 +2,8 @@ package com.goodoldtimes.ic2.device;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 
@@ -60,6 +62,15 @@ class TeleporterRuleTest {
 	@Test
 	void anEmptyStoreTakesNoPart() {
 		assertArrayEquals(new int[] {0, 500, 500}, TeleporterRule.drain(1000, new int[] {0, 4000, 4000}));
+	}
+
+	@Test
+	void onlyAPlayerJumpingAThousandBlocksOrMoreEarnsFarAway() {
+		assertTrue(TeleporterRule.awardsFarAway(Kind.PLAYER, 1000.0));
+		assertTrue(TeleporterRule.awardsFarAway(Kind.PLAYER, 5000.0));
+		assertFalse(TeleporterRule.awardsFarAway(Kind.PLAYER, 999.999));
+		assertFalse(TeleporterRule.awardsFarAway(Kind.ANIMAL, 1000.0));
+		assertFalse(TeleporterRule.awardsFarAway(Kind.OTHER, 1000.0));
 	}
 
 	@Test

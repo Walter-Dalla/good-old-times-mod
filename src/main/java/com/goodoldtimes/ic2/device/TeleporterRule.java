@@ -58,6 +58,11 @@ public final class TeleporterRule {
 		return (int) (weight * Math.pow(distance + DISTANCE_OFFSET, DISTANCE_EXPONENT) * COST_FACTOR);
 	}
 
+	/** Whether a jump of {@code distance} blocks earns the far-away advancement: players only, {@link #FAR_AWAY} or more. */
+	public static boolean awardsFarAway(Kind kind, double distance) {
+		return kind == Kind.PLAYER && distance >= FAR_AWAY;
+	}
+
 	/** Height of the entity's feet above the target teleporter's bottom on arrival. */
 	public static double arrival(Kind kind) {
 		return kind == Kind.PLAYER ? PLAYER_ARRIVAL : OTHER_ARRIVAL;

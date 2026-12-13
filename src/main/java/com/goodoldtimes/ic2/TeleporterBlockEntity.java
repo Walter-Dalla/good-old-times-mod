@@ -139,7 +139,7 @@ public class TeleporterBlockEntity extends BlockEntity implements MachineBlock.T
 		Ic2Sounds.play(level, to, Ic2Sounds.TELE_USE);
 		dust(level, worldPosition, JUMP_DUST);
 		dust(level, to, JUMP_DUST);
-		if (user instanceof ServerPlayer player && distance >= TeleporterRule.FAR_AWAY) {
+		if (user instanceof ServerPlayer player && TeleporterRule.awardsFarAway(kind, distance)) {
 			Ic2Advancements.award(player, "teleport_far_away");
 		}
 	}
