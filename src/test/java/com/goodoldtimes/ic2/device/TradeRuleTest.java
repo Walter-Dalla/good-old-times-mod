@@ -84,6 +84,6 @@ class TradeRuleTest {
 		assertEquals(43, TradeRule.available(ONE_DIAMOND, stock));
 		assertEquals(0, TradeRule.available(null, stock));
 		// 24 empty slots and the 7 coins' stack short of 64
-		assertEquals(24 * 64 + 57,TradeRule.room(TWO_COINS, stock));
+		assertEquals(24 * 64 + 57, TradeRule.room(TWO_COINS, stock));
 	}
 }
