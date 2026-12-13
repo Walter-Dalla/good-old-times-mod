@@ -2,13 +2,18 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import com.goodoldtimes.advancedmachines.AdvancedKind;
 import com.goodoldtimes.advancedmachines.AdvancedMachineBlockEntity;
 import com.goodoldtimes.advancedmachines.AdvancedMachineMenu;
 import com.goodoldtimes.advancedmachines.AdvancedMachines;
+import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.item.WrenchRule;
@@ -22,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -158,6 +164,169 @@ public class AdvancedMachinesGameTests {
 		check(helper, menu.getSlot(AdvancedMachineBlockEntity.supplementSlot(kind)).mayPlace(new ItemStack(Items.DIRT)),
 				"the supplement refuses an item");
 		helper.succeed();
+	}
+
+	/**
+	 * Fed a packet whenever it asks, a compressor at rest makes its first ice on tick 505 (its speed,
+	 * which grows by 1 a tick, is 505 when the ice appears); one already at max speed makes one every
+	 * 16 ticks (SpinRuleTest).
+	 */
+	@GameTest(maxTicks = 600)
+	public void singularityCompressorSpinsUpAndCompresses(GameTestHelper helper) {
+		AdvancedMachineBlockEntity fromRest = machine(helper, A, AdvancedKind.SINGULARITY_COMPRESSOR);
+		fromRest.setItem(AdvancedMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.SNOWBALL, 16));
+		AdvancedMachineBlockEntity atMax = machine(helper, C, AdvancedKind.SINGULARITY_COMPRESSOR);
+		atMax.setItem(AdvancedMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.SNOWBALL, 16));
+		atMax.setSpeedForTest(7500);
+		int[] firstAtSpeed = {-1};
+		List<Long> results = new ArrayList<>();
+		helper.onEachTick(() -> {
+			for (AdvancedMachineBlockEntity machine : List.of(fromRest, atMax)) {
+				if (machine.demands()) {
+					machine.inject(EuSide.UP, 32);
+				}
+			}
+			if (firstAtSpeed[0] < 0 && !fromRest.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT).isEmpty()) {
+				firstAtSpeed[0] = fromRest.spin().speed();
+			}
+			int made = atMax.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT).getCount();
+			if (made > results.size()) {
+				results.add(helper.getTick());
+			}
+		});
+		helper.runAfterDelay(560, () -> {
+			check(helper, firstAtSpeed[0] == 505, "first ice at speed " + firstAtSpeed[0]);
+			ItemStack ice = fromRest.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT);
+			check(helper, ice.is(Items.ICE), "output " + ice);
+			check(helper, results.size() >= 5, "at max speed only " + results.size() + " ice");
+			for (int i = 1; i < 5; i++) {
+				check(helper, results.get(i) - results.get(i - 1) == 16, "ice at ticks " + results);
+			}
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+			helper.succeed();
+		});
+	}
+
+	/** The centrifuge's result goes to the next output when the first is full, and splits over two when the first has some room. */
+	@GameTest(maxTicks = 40)
+	public void centrifugeExtractorFillsItsNextOutput(GameTestHelper helper) {
+		AdvancedMachineBlockEntity full = fastMachine(helper, A, AdvancedKind.CENTRIFUGE_EXTRACTOR, new ItemStack(Ic2Resources.STICKY_RESIN));
+		full.setItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT, new ItemStack(Ic2Resources.RUBBER, 64));
+		AdvancedMachineBlockEntity split = fastMachine(helper, C, AdvancedKind.CENTRIFUGE_EXTRACTOR, new ItemStack(Ic2Resources.STICKY_RESIN));
+		split.setItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT, new ItemStack(Ic2Resources.RUBBER, 63));
+		helper.runAfterDelay(30, () -> {
+			int second = AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT + 1;
+			check(helper, full.getItem(AdvancedMachineBlockEntity.INPUT_SLOT).isEmpty(), "the full one did not work");
+			check(helper, full.getItem(second).is(Ic2Resources.RUBBER) && full.getItem(second).getCount() == 3, "second output " + full.getItem(second));
+			check(helper, split.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT).getCount() == 64
+					&& split.getItem(second).getCount() == 2, "split " + split.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT) + " + " + split.getItem(second));
+			helper.succeed();
+		});
+	}
+
+	/** Netherrack compresses three at a time: five make one nether brick block and two wait, with no progress. */
+	@GameTest(maxTicks = 60)
+	public void compressorTakesTheRecipeCount(GameTestHelper helper) {
+		AdvancedMachineBlockEntity machine = fastMachine(helper, B, AdvancedKind.SINGULARITY_COMPRESSOR, new ItemStack(Items.NETHERRACK, 5));
+		helper.startSequence()
+				.thenExecuteAfter(25, () -> {
+					check(helper, machine.getItem(AdvancedMachineBlockEntity.INPUT_SLOT).getCount() == 2, "input " + machine.getItem(AdvancedMachineBlockEntity.INPUT_SLOT));
+					check(helper, machine.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT).getCount() == 1, "output " + machine.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT));
+				})
+				.thenExecuteAfter(25, () -> {
+					check(helper, machine.getItem(AdvancedMachineBlockEntity.INPUT_SLOT).getCount() == 2, "the two were taken");
+					check(helper, machine.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT).getCount() == 1, "a second block");
+					check(helper, machine.spin().progress() == 0, "progress " + machine.spin().progress());
+				})
+				.thenSucceed();
+	}
+
+	/** A redstone signal alone spins a machine with energy and no input: lit, speed up 1 and 3 EU spent a tick, progress 0. */
+	@GameTest
+	public void redstoneSignalAloneSpinsTheMachine(GameTestHelper helper) {
+		AdvancedMachineBlockEntity machine = machine(helper, B, AdvancedKind.SINGULARITY_COMPRESSOR);
+		machine.buffer().setEnergy(1000);
+		helper.setBlock(B.east(), Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(TICKS, () -> {
+			int speed = machine.spin().speed();
+			check(helper, speed >= TICKS - 2, "speed " + speed);
+			check(helper, machine.buffer().energy() == 1000 - 3 * speed, "energy " + machine.buffer().energy() + " at speed " + speed);
+			check(helper, machine.spin().progress() == 0, "progress " + machine.spin().progress());
+			helper.assertBlockProperty(B, MachineBlock.ACTIVE, true);
+			helper.succeed();
+		});
+	}
+
+	/** Without energy the speed falls by 4 a tick. */
+	@GameTest
+	public void withoutEnergyTheSpeedFallsBy4(GameTestHelper helper) {
+		AdvancedMachineBlockEntity machine = machine(helper, B, AdvancedKind.ROTARY_MACERATOR);
+		machine.setItem(AdvancedMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		machine.setSpeedForTest(1000);
+		List<Integer> speeds = new ArrayList<>();
+		helper.onEachTick(() -> speeds.add(machine.spin().speed()));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, speeds.size() >= TICKS - 2 && speeds.get(speeds.size() - 1) < 1000, "speeds " + speeds);
+			for (int i = 1; i < speeds.size(); i++) {
+				check(helper, speeds.get(i - 1) - speeds.get(i) == 4, "speeds " + speeds);
+			}
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * The compressor's lower slot: a redstone dust adds a whole ceiling and a single-use battery
+	 * 1000, both spent; a charged RE battery (tier 1) gives nothing without a transformer upgrade and
+	 * gives with one.
+	 */
+	@GameTest
+	public void lowerSlotFeedsTheCompressor(GameTestHelper helper) {
+		AdvancedMachineBlockEntity dust = machine(helper, new BlockPos(1, 2, 1), AdvancedKind.SINGULARITY_COMPRESSOR);
+		dust.setItem(AdvancedMachineBlockEntity.LOWER_SLOT, new ItemStack(Items.REDSTONE));
+		AdvancedMachineBlockEntity single = machine(helper, new BlockPos(4, 2, 1), AdvancedKind.SINGULARITY_COMPRESSOR);
+		single.setItem(AdvancedMachineBlockEntity.LOWER_SLOT, new ItemStack(Ic2ElectricItems.SINGLE_USE_BATTERY));
+		ItemStack battery = Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY);
+		int full = Ic2Electric.charge(battery);
+		AdvancedMachineBlockEntity plain = machine(helper, new BlockPos(1, 2, 5), AdvancedKind.SINGULARITY_COMPRESSOR);
+		plain.setItem(AdvancedMachineBlockEntity.LOWER_SLOT, battery.copy());
+		AdvancedMachineBlockEntity upgraded = machine(helper, new BlockPos(4, 2, 5), AdvancedKind.SINGULARITY_COMPRESSOR);
+		upgraded.setItem(AdvancedMachineBlockEntity.LOWER_SLOT, battery.copy());
+		upgraded.setItem(AdvancedMachineBlockEntity.firstUpgradeSlot(AdvancedKind.SINGULARITY_COMPRESSOR), new ItemStack(Ic2Materials.TRANSFORMER_UPGRADE));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, dust.getItem(AdvancedMachineBlockEntity.LOWER_SLOT).isEmpty() && dust.buffer().energy() == 5031,
+					"redstone: energy " + dust.buffer().energy());
+			check(helper, single.getItem(AdvancedMachineBlockEntity.LOWER_SLOT).isEmpty() && single.buffer().energy() == 1000,
+					"single-use battery: energy " + single.buffer().energy());
+			check(helper, plain.buffer().energy() == 0 && Ic2Electric.charge(plain.getItem(AdvancedMachineBlockEntity.LOWER_SLOT)) == full,
+					"the RE battery gave " + plain.buffer().energy() + " without a transformer");
+			int given = full - Ic2Electric.charge(upgraded.getItem(AdvancedMachineBlockEntity.LOWER_SLOT));
+			check(helper, given > 0 && upgraded.buffer().energy() == given, "with a transformer: gave " + given + ", holds " + upgraded.buffer().energy());
+			helper.succeed();
+		});
+	}
+
+	/** The rotary macerator never reads its lower slot: a redstone dust there stays, and the machine has no energy. */
+	@GameTest
+	public void rotaryMaceratorNeverTakesFromItsLowerSlot(GameTestHelper helper) {
+		AdvancedMachineBlockEntity machine = machine(helper, B, AdvancedKind.ROTARY_MACERATOR);
+		machine.setItem(AdvancedMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		machine.setItem(AdvancedMachineBlockEntity.LOWER_SLOT, new ItemStack(Items.REDSTONE, 2));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, machine.getItem(AdvancedMachineBlockEntity.LOWER_SLOT).getCount() == 2, "the dust was taken");
+			check(helper, machine.buffer().energy() == 0 && machine.spin().speed() == 0,
+					"energy " + machine.buffer().energy() + ", speed " + machine.spin().speed());
+			helper.assertBlockProperty(B, MachineBlock.ACTIVE, false);
+			helper.succeed();
+		});
+	}
+
+	/** Places {@code kind} with {@code input}, energy at the ceiling and the speed at its top (7500): an operation every 16 ticks. */
+	static AdvancedMachineBlockEntity fastMachine(GameTestHelper helper, BlockPos pos, AdvancedKind kind, ItemStack input) {
+		AdvancedMachineBlockEntity machine = machine(helper, pos, kind);
+		machine.setItem(AdvancedMachineBlockEntity.INPUT_SLOT, input);
+		machine.buffer().setEnergy(5031);
+		machine.setSpeedForTest(7500);
+		return machine;
 	}
 
 	/** Places the machine {@code kind} facing north. */

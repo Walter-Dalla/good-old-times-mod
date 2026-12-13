@@ -3,9 +3,12 @@ package com.goodoldtimes.advancedmachines;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
+import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Energy;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.MachineRecipe;
 import com.goodoldtimes.ic2.energy.EuNode;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.EuSink;
@@ -22,6 +25,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -32,7 +39,8 @@ import net.minecraft.world.phys.Vec3;
  * An Advanced Machines machine, one class for the three {@link AdvancedKind}s: its energy
  * ({@link AdvancedBuffer}), its spin ({@link SpinRule}) and its slots: 0 input, 1 the lower slot,
  * then the {@link AdvancedKind#outputs()} outputs, then four upgrades, then for the rotary macerator
- * the supplement. A sink of the EU network on every face. Hoppers reach the input through the top,
+ * the supplement. Each tick runs the spin rule over the recipes of the machine's type
+ * ({@link #process(AdvancedKind)}). A sink of the EU network on every face. Hoppers reach the input through the top,
  * the lower slot through the bottom and the outputs through the four sides; the supplement only by
  * hand. Saves {@code energy}, {@code speed}, {@code progress} and the slots in the vanilla
  * container form.
@@ -54,7 +62,10 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 	private final AdvancedBuffer buffer;
 	private final SpinRule spin = new SpinRule();
 	private final int[] sides;
+	private final RecipeManager.CachedCheck<SingleRecipeInput, MachineRecipe> recipes;
 	private NonNullList<ItemStack> items;
+	/** The level the current tick runs in; the rule's callbacks read it. */
+	private @Nullable ServerLevel tickLevel;
 
 	public AdvancedMachineBlockEntity(BlockPos pos, BlockState state) {
 		super(AdvancedMachines.ADVANCED_MACHINE, pos, state);
@@ -65,6 +76,16 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 			sides[i] = FIRST_OUTPUT_SLOT + i;
 		}
 		this.items = NonNullList.withSize(slots(kind), ItemStack.EMPTY);
+		this.recipes = RecipeManager.createCheck(process(kind).type());
+	}
+
+	/** The recipe type a machine reads: the one of the IC2 machine it is the fast version of. */
+	public static MachineRecipe.Process process(AdvancedKind kind) {
+		return switch (kind) {
+			case ROTARY_MACERATOR -> MachineRecipe.Process.MACERATING;
+			case SINGULARITY_COMPRESSOR -> MachineRecipe.Process.COMPRESSING;
+			case CENTRIFUGE_EXTRACTOR -> MachineRecipe.Process.EXTRACTING;
+		};
 	}
 
 	/** First upgrade slot: right after the outputs. */
@@ -146,8 +167,161 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 		return rest;
 	}
 
+	/** Test only: starts the spin at {@code speed}, so a test need not spin a machine up for 7500 ticks. */
+	public void setSpeedForTest(int speed) {
+		spin.setSpeed(speed);
+	}
+
+	/**
+	 * One tick of the spin rule; the block is lit as the rule says. The upgrades are counted first,
+	 * so the lower slot reads an item at the tier the transformer upgrades in the slots give now,
+	 * even in a machine no packet reached yet.
+	 */
 	@Override
 	public void serverTick(ServerLevel level) {
+		tickLevel = level;
+		int energy = buffer.energy();
+		int speed = spin.speed();
+		int progress = spin.progress();
+		Upgrades upgrades = upgrades();
+		buffer.upgrades(upgrades);
+		SpinRule.Tick tick = spin.tick(buffer, upgrades, new Work());
+		tickLevel = null;
+		if (isRemoved()) {
+			return;
+		}
+		MachineBlock.setActive(level, worldPosition, tick.active());
+		if (buffer.energy() != energy || spin.speed() != speed || spin.progress() != progress) {
+			setChanged();
+		}
+	}
+
+	/** The world side of the spin rule, for one tick. */
+	private final class Work implements SpinRule.Machine {
+		@Override
+		public boolean canOperate() {
+			return tickLevel != null && operation(tickLevel) != null;
+		}
+
+		@Override
+		public boolean redstone() {
+			return tickLevel != null && tickLevel.hasNeighborSignal(worldPosition);
+		}
+
+		@Override
+		public void feed() {
+			if (kind.readsLowerSlot() && feedFromLowerSlot()) {
+				setChanged();
+			}
+		}
+
+		@Override
+		public void finish() {
+			if (tickLevel == null) {
+				return;
+			}
+			Operation operation = operation(tickLevel);
+			if (operation == null) {
+				return;
+			}
+			MachineBlock.consume(tickLevel, worldPosition, items, INPUT_SLOT, operation.count());
+			place(operation.result());
+			setChanged();
+		}
+	}
+
+	/**
+	 * The lower slot, as 4.1 read it: a providing electric item is discharged by up to the room left
+	 * under the ceiling, at the tier the transformer upgrades give; redstone dust adds a whole ceiling
+	 * and a single-use battery 1000, each spent.
+	 *
+	 * @return whether energy was added
+	 */
+	private boolean feedFromLowerSlot() {
+		ItemStack lower = items.get(LOWER_SLOT);
+		if (lower.isEmpty()) {
+			return false;
+		}
+		if (Ic2Electric.provides(lower)) {
+			int gain = Ic2Electric.discharge(lower, buffer.room(), buffer.itemTier(), false, false);
+			buffer.addDischarged(gain);
+			return gain > 0;
+		}
+		if (lower.is(Items.REDSTONE)) {
+			buffer.addRedstone();
+			lower.shrink(1);
+			return true;
+		}
+		if (lower.is(Ic2ElectricItems.SINGLE_USE_BATTERY)) {
+			buffer.addSingleUseBattery();
+			lower.shrink(1);
+			return true;
+		}
+		return false;
+	}
+
+	/** One operation: how many of the input it takes and what it makes. */
+	private record Operation(int count, ItemStack result) {
+	}
+
+	/**
+	 * The operation the input allows now: a recipe of the machine's type that the input matches with
+	 * at least its count, and outputs with room for all of the result; null otherwise.
+	 */
+	private @Nullable Operation operation(ServerLevel level) {
+		ItemStack input = items.get(INPUT_SLOT);
+		if (input.isEmpty()) {
+			return null;
+		}
+		SingleRecipeInput recipeInput = new SingleRecipeInput(input);
+		RecipeHolder<MachineRecipe> recipe = recipes.getRecipeFor(recipeInput, level).orElse(null);
+		if (recipe == null) {
+			return null;
+		}
+		ItemStack result = recipe.value().assemble(recipeInput);
+		if (result.isEmpty() || room(result) < result.getCount()) {
+			return null;
+		}
+		return new Operation(recipe.value().count(), result);
+	}
+
+	/** How many of {@code result} the outputs take together: a full stack in an empty one, the free room in one holding the same item. */
+	private int room(ItemStack result) {
+		int room = 0;
+		for (int slot : sides) {
+			ItemStack output = items.get(slot);
+			if (output.isEmpty()) {
+				room += result.getMaxStackSize();
+			} else if (ItemStack.isSameItemSameComponents(output, result)) {
+				room += Math.max(0, output.getMaxStackSize() - output.getCount());
+			}
+		}
+		return room;
+	}
+
+	/**
+	 * Places {@code result} in the outputs in order, each taking what it can, the rest going on.
+	 *
+	 * @return the number of output slots that received items
+	 */
+	private int place(ItemStack result) {
+		int placed = 0;
+		for (int slot : sides) {
+			if (result.isEmpty()) {
+				break;
+			}
+			ItemStack output = items.get(slot);
+			if (output.isEmpty()) {
+				items.set(slot, result.split(result.getMaxStackSize()));
+				placed++;
+			} else if (ItemStack.isSameItemSameComponents(output, result) && output.getCount() < output.getMaxStackSize()) {
+				int moved = Math.min(result.getCount(), output.getMaxStackSize() - output.getCount());
+				output.grow(moved);
+				result.shrink(moved);
+				placed++;
+			}
+		}
+		return placed;
 	}
 
 	/**
