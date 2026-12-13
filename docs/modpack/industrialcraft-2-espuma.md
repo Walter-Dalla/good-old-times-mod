@@ -91,6 +91,40 @@ Item simples, pilha de 64. É a carga do pulverizador e da mochila CF. Sai do co
 
   `S` pedregulho, `g` graveto.
 
+### Recarga na bancada
+
+Lida nas receitas do `mod_IC2`. Código: `SprayerRefillRecipe` (tipo de receita `good-old-times:sprayer_refill`, um arquivo de receita só, sem campos além do tipo).
+
+- **Uma pastilha**, sem forma: um pulverizador e uma pastilha, em qualquer lugar da grade e nada mais, dão o mesmo pulverizador com 200 de dano a menos. Vale só para os danos da tabela, de 100 em 100, de 1601 (vazio) até 201; um pulverizador com outro dano (cheio, 101, ou um dano fora dos passos de 100) não é recarregado, como na 1.95b. O resultado nunca fica abaixo de 1.
+
+  | Dano antes | Dano depois |
+  |---|---|
+  | 1601 | 1401 |
+  | 1501 | 1301 |
+  | 1401 | 1201 |
+  | 1301 | 1101 |
+  | 1201 | 1001 |
+  | 1101 | 901 |
+  | 1001 | 801 |
+  | 901 | 701 |
+  | 801 | 601 |
+  | 701 | 501 |
+  | 601 | 401 |
+  | 501 | 301 |
+  | 401 | 201 |
+  | 301 | 101 |
+  | 201 | 1 |
+
+- **Oito pastilhas** em volta de um pulverizador vazio (dano 1601), com forma, enchem o pulverizador: dano 1.
+
+  ```
+  P P P
+  P S P
+  P P P
+  ```
+
+  `P` pastilha, `S` pulverizador vazio. Com oito pastilhas, outro dano no pulverizador não serve.
+
 ## Mochila CF
 
 ### Mochila CF (`cf_pack`)
@@ -109,6 +143,79 @@ Item simples, pilha de 64. É a carga do pulverizador e da mochila CF. Sai do co
 
   `P` pulverizador vazio (dano 1601; um pulverizador com espuma não serve), `C` circuito eletrônico, `E` lingote de estanho, `L` lata de combustível vazia.
 
-## Adiado
+## Pintor
 
-- **Recarga do pulverizador na bancada** (`mod_IC2`): oito pastilhas em volta de um pulverizador vazio o enchem (dano 1), e um pulverizador com uma pastilha, sem forma, desce 200 de dano (as quinze receitas, de 1601 → 1401 até 201 → 1). A saída depende do dano da entrada, o que pede uma classe de receita própria: fica para a pintura (`paint`, onda 4).
+Lido em `ItemToolPainter`, `IPaintableBlock`, `BlockWall.colorBlock` e `mod_IC2` (registro e receitas). Código: `PainterItem`; registro em `Ic2Foam`.
+
+### Itens
+
+- **Pintor em branco** (`painter`): item simples, pilha de 64, sem uso.
+- **16 pintores de cor**, um por cor, com os nomes dos campos da 1.2.5. Na 1.2.5 a cor era o número do corante (0 preto … 15 branco); hoje cada um tem a cor de tinta correspondente:
+
+  | Id | Número na 1.2.5 | Cor de hoje |
+  |---|---|---|
+  | `black_painter` | 0 | preto |
+  | `red_painter` | 1 | vermelho |
+  | `green_painter` | 2 | verde |
+  | `brown_painter` | 3 | marrom |
+  | `blue_painter` | 4 | azul |
+  | `purple_painter` | 5 | roxo |
+  | `cyan_painter` | 6 | ciano |
+  | `light_grey_painter` | 7 | cinza-claro |
+  | `dark_grey_painter` | 8 | cinza |
+  | `pink_painter` | 9 | rosa |
+  | `lime_painter` | 10 | lima |
+  | `yellow_painter` | 11 | amarelo |
+  | `cloud_painter` | 12 | azul-claro ("cloud" na 1.2.5) |
+  | `magenta_painter` | 13 | magenta |
+  | `orange_painter` | 14 | laranja |
+  | `white_painter` | 15 | branco |
+
+- Um por pilha, 32 usos (pontos de dano). Todos, o em branco também, se chamam só "Pintor", como na 1.2.5; a dica mostra o nome do corante da cor.
+
+### Uso
+
+- **Num bloco.** Clique direito:
+  - **parede de espuma** de outra cor: ela fica com a cor do pintor (a de mesma cor recusa);
+  - **cabo**: pela regra de "Cor do cabo" (`CableBlock.paint`);
+  - **lã** de outra cor: vira a lã da cor do pintor (na 1.2.5, o valor de dano da lã 15 − cor; hoje o bloco de lã daquela cor).
+
+  Qualquer outro bloco, ou um bloco que recusa, não gasta nada. Cada pintura que dá certo toca o som do pintor e gasta um uso. Um jogador com materiais infinitos (modo criativo) não gasta, como nos outros itens do mod.
+- **Último uso.** Quando o pintor já gastou 31 usos, a pintura seguinte não o gasta mais: se o modo de recarga está ligado e o inventário principal (as 36 casas) tem um corante da cor dele, um corante é consumido e o pintor volta novo (dano 0); senão, o pintor vira um pintor em branco. Na 1.2.5 o pintor em branco tomava a casa selecionada da barra; aqui toma a mão que usou o pintor (a mesma casa no uso normal).
+- **Modo de recarga.** Clique direito com a tecla de modo do IC2 apertada liga ou desliga o modo, guardado no componente `good-old-times:painter_refill` (booleano; ausente = desligado), e avisa o jogador: "Painter automatic refill mode enabled" ou "Painter automatic refill mode disabled". Vale no ar e também num bloco em que o pintor não pinta nada (pedra, um bloco já da cor): a 1.2.5 usava o item sempre que o clique no bloco não fazia nada; um clique que pinta não troca o modo.
+
+### Receitas
+
+- **Pintor em branco**, de bancada (`L` lã de qualquer cor, `F` lingote de ferro):
+
+  ```
+  . L L
+  . F L
+  F . .
+  ```
+
+- **Pintor de cor**, sem forma: um pintor em branco e um corante da cor. O pintor azul aceita qualquer corante azul (etiqueta `c:dyes/blue`), como a 1.95b aceitava os corantes que o dicionário de minérios chamava de azuis.
+
+## Cor do cabo
+
+Lido em `BlockCable` e `TileEntityCable` (troca de cor e regra de ligação). Código: `CableBlock` (propriedade `color`, `paint`, `connectsTo`) e `CableBlockEntity` (`emitsTo`, `acceptsFrom`).
+
+- **Propriedade `color`** em todos os 13 cabos: `none` (sem cor, o padrão) ou uma das 16 cores de tinta do jogo. Um cabo salvo antes de a propriedade existir carrega sem cor.
+- **Quem aceita tinta.** Os cabos com isolamento comum: cobre isolado, ouro isolado e duplamente isolado, HV isolado, duplamente e quadruplamente isolado, e a fibra de vidro. Os nus (cobre, ouro, HV, estanho) e os cabos detector e divisor (cuja aparência mostra o estado) recusam a tinta.
+- **Troca de cor.** O pintor numa cor que o cabo já tem é recusado e não gasta o pintor. Na 1.2.5 a cor do cabo era um número em que 0 queria dizer "sem cor", e 0 é também o número do corante preto: por isso **o pintor preto tira a tinta** do cabo (ele volta a `none`) e é recusado num cabo sem cor. Um cabo preto não sai do pintor; se aparecer (por comando), tem a aparência do cabo sem cor e se liga como um cabo de cor preta.
+- **Ligação.** Dois cabos vizinhos se ligam, no desenho (os braços) e na rede de EU, só quando um deles não tem cor ou os dois têm a mesma cor. A cor não muda nada entre um cabo e um bloco que não é cabo (máquina, armazenamento, transformador): o braço até um bloco desses só aparece na face pela qual ele recebe ou entrega energia. Todas as máquinas da 1.95b usam todas as faces; o luminador só recebe pelas costas, e só nelas o cabo desenha o braço (`CableBlock.linksToNode`). Ao mudar de cor, o cabo refaz os braços na hora e a rede procura de novo os caminhos que passam por ele.
+- **Alicate.** Pôr ou tirar isolamento com o alicate mantém a cor, mesmo quando o cabo fica nu (a 1.2.5 guardava a cor no cabo ao trocar o tipo). Um cabo nu com cor continua se ligando pela regra acima, mas tem a aparência do cabo nu.
+- **Aparência.** Cada cabo que aceita tinta tem uma textura por cor (15, sem o preto): a superfície do cabo com duas marcas pequenas da cor, como os cabos coloridos da 1.2.5 (desenho novo em `tools/textures/ic2_foam.py`). O estado do bloco escolhe, para cada cor, o centro e os braços com essa textura (modelos `<cabo>_centre_<cor>` e `<cabo>_arm_<cor>`).
+
+## Cabo com espuma
+
+Lido em `BlockCable` (aparência, caixas, clique com areia, dureza, resistência, o que cai), `TileEntityCable` (`changeFoam`, `changeColor`) e no ramo de cabos do `ItemSprayer`. Código: `CableBlock` (propriedade `foam`, `foam`, `harden`, `explosionResistance`), `CableBlockEntity` (a cor do cabo guardada) e `SprayerItem`.
+
+- **Propriedade `foam`** em todos os 13 cabos: `none` (padrão), `soft` (espuma mole) ou `hard` (espuma dura). Com espuma, a propriedade `color` passa a ser a cor da espuma, e a cor do cabo fica guardada na entidade do cabo (salva como `cable_color`); é ela que continua valendo para as ligações e para a rede de EU, que segue passando pelo cabo coberto.
+- **O "tipo 13" da 1.2.5.** O bloco de cabo da 1.2.5 tinha os tipos 0 a 12 nos metadados; ao endurecer a espuma, o cabo passava o metadado para 13, guardando o tipo verdadeiro na entidade. O metadado 13 é, portanto, "cabo com espuma dura": é o que o pulverizador recusa e o que dá dureza 3. Aqui isso é `foam=hard`.
+- **Pulverizador.** No jato comum, além dos lugares onde a espuma de construção cabe, cabe também um cabo sem espuma dura (sem espuma ou com espuma mole). O cabo conta como uma das 13 posições e espalha para os vizinhos como qualquer outra. Um cabo sem espuma recebe espuma mole, que nasce cinza-clara (`color=light_gray`); um cabo que já tem espuma mole conta, mas não muda. O jato sobre andaimes não pega cabos.
+- **Espuma mole.** Tem a aparência do bloco de espuma; a caixa de seleção é o cubo inteiro, mas a colisão continua a do cabo (o jogador atravessa o resto, como atravessa a espuma). Endurece sozinha: a cada tick, com chance de 1 em 500, faz a mesma conta de luz da espuma de construção (luz × 6 maior ou igual a um sorteio de 0 a 999). Aqui o tempo até a próxima chance de 1 em 500 é sorteado de uma vez (mesma distribuição que sortear tick a tick). Clique direito com areia endurece na hora e gasta uma areia (no modo criativo não gasta, como na espuma de construção).
+- **Espuma dura.** Tem a aparência da parede de espuma da sua cor e é um cubo inteiro para seleção e colisão. O pintor muda a cor da espuma (mole ou dura) sem olhar o tipo do cabo nem a cor dele; é recusado se a espuma já tem a cor do pintor. A cor dada à espuma mole aparece quando ela endurece. Aqui o pintor preto pinta a espuma de preto (na espuma, a cor 0 é preta).
+- **Dureza e resistência.** Dureza 3 com espuma dura, 0,2 sem espuma ou com espuma mole. A 1.2.5 dava resistência a explosão 90 ao cabo com espuma dura e 6 aos outros; aqui o cabo com espuma dura tem 90 na explosão do IC2 (`CableBlock.explosionResistance`, lida por `Ic2Explosives`), e os outros cabos ficam com a resistência que já tinham (0,2). A explosão do jogo (TNT) lê a resistência por bloco e não por estado: nela o cabo com espuma dura continua com 0,2.
+- **O que cai.** Quebrado, o cabo com espuma solta só o próprio cabo; a espuma não cai.
+- **Alicate.** O alicate mantém a espuma e a cor guardada, como a 1.2.5 mantinha os campos do cabo ao trocar o tipo.

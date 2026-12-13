@@ -359,7 +359,8 @@ public final class Ic2Explosives {
 			if (state.isAir()) {
 				return -1.0;
 			}
-			return Math.max(state.getBlock().getExplosionResistance(), state.getFluidState().getExplosionResistance());
+			float block = state.getBlock() instanceof CableBlock cable ? cable.explosionResistance(state) : state.getBlock().getExplosionResistance();
+			return Math.max(block, state.getFluidState().getExplosionResistance());
 		}
 
 		@Override
