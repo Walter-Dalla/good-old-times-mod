@@ -6,7 +6,7 @@ O projeto está pronto quando todos os mods da tabela abaixo estiverem recriados
 
 ## Como o trabalho é medido
 
-- **O que vale é o comportamento, não o código.** O código original é lido como especificação em `.reference/ftb-retro/decompiled-named/` e descrito com palavras próprias em `docs/modpack/`. Nada dele é copiado: código, texturas, sons e textos são obras de terceiros. Texturas e sons são feitos novos.
+- **O que vale é o comportamento, não o código.** O código original é lido como especificação em `.reference/ftb-retro/decompiled-named/` e descrito com palavras próprias em `docs/modpack/`. O código e os textos (idioma, descrições) não são copiados: são escritos do zero. Texturas (sprites) e sons originais são reutilizados, por decisão do dono do projeto (2026-12-13); ver `docs/modpack/README.md`.
 - **A versão de referência é a do modpack**, mesmo quando o mod tem versões posteriores diferentes.
 - **Técnica moderna por dentro** (Fabric atual, receitas e geração de mundo por dados, tags comuns `c:`), desde que o jogador não perceba diferença. Se perceber, a decisão é do dono do projeto.
 
