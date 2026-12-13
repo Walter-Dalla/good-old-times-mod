@@ -15,6 +15,7 @@ import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.MachineRecipe;
 import com.goodoldtimes.ic2.PainterItem;
 import com.goodoldtimes.ic2.SprayerItem;
+import com.goodoldtimes.ic2.SprayerRefillRecipe;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -44,6 +45,7 @@ import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -122,6 +124,7 @@ final class Ic2FoamData {
 					shapedWithComponents(output, "cf_pack", Ic2Foam.CF_PACK, damaged(CfPackItem.CRAFTED), "SCS/FTF/F F",
 							Map.of('S', emptySprayer, 'C', Ingredient.of(Ic2Materials.ELECTRONIC_CIRCUIT), 'F', Ingredient.of(Ic2Armor.FUEL_CAN),
 									'T', tag(CoreTags.TIN_INGOTS)), "has_cf_sprayer", has(Ic2Foam.CF_SPRAYER));
+					SpecialRecipeBuilder.special(() -> SprayerRefillRecipe.INSTANCE).save(output, key("sprayer_refill"));
 					shaped(RecipeCategory.TOOLS, Ic2Foam.PAINTER).pattern(" CC").pattern(" IC").pattern("I  ")
 							.define('C', ItemTags.WOOL).define('I', Items.IRON_INGOT)
 							.unlockedBy("has_iron_ingot", has(Items.IRON_INGOT)).save(output, key("painter"));

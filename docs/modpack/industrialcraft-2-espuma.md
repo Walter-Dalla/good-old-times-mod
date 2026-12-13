@@ -91,6 +91,40 @@ Item simples, pilha de 64. É a carga do pulverizador e da mochila CF. Sai do co
 
   `S` pedregulho, `g` graveto.
 
+### Recarga na bancada
+
+Lida nas receitas do `mod_IC2`. Código: `SprayerRefillRecipe` (tipo de receita `good-old-times:sprayer_refill`, um arquivo de receita só, sem campos além do tipo).
+
+- **Uma pastilha**, sem forma: um pulverizador e uma pastilha, em qualquer lugar da grade e nada mais, dão o mesmo pulverizador com 200 de dano a menos. Vale só para os danos da tabela, de 100 em 100, de 1601 (vazio) até 201; um pulverizador com outro dano (cheio, 101, ou um dano fora dos passos de 100) não é recarregado, como na 1.95b. O resultado nunca fica abaixo de 1.
+
+  | Dano antes | Dano depois |
+  |---|---|
+  | 1601 | 1401 |
+  | 1501 | 1301 |
+  | 1401 | 1201 |
+  | 1301 | 1101 |
+  | 1201 | 1001 |
+  | 1101 | 901 |
+  | 1001 | 801 |
+  | 901 | 701 |
+  | 801 | 601 |
+  | 701 | 501 |
+  | 601 | 401 |
+  | 501 | 301 |
+  | 401 | 201 |
+  | 301 | 101 |
+  | 201 | 1 |
+
+- **Oito pastilhas** em volta de um pulverizador vazio (dano 1601), com forma, enchem o pulverizador: dano 1.
+
+  ```
+  P P P
+  P S P
+  P P P
+  ```
+
+  `P` pastilha, `S` pulverizador vazio. Com oito pastilhas, outro dano no pulverizador não serve.
+
 ## Mochila CF
 
 ### Mochila CF (`cf_pack`)
@@ -185,7 +219,3 @@ Lido em `BlockCable` (aparência, caixas, clique com areia, dureza, resistência
 - **Dureza e resistência.** Dureza 3 com espuma dura, 0,2 sem espuma ou com espuma mole. A 1.2.5 dava resistência a explosão 90 ao cabo com espuma dura e 6 aos outros; aqui o cabo com espuma dura tem 90 na explosão do IC2 (`CableBlock.explosionResistance`, lida por `Ic2Explosives`), e os outros cabos ficam com a resistência que já tinham (0,2). A explosão do jogo (TNT) lê a resistência por bloco e não por estado: nela o cabo com espuma dura continua com 0,2.
 - **O que cai.** Quebrado, o cabo com espuma solta só o próprio cabo; a espuma não cai.
 - **Alicate.** O alicate mantém a espuma e a cor guardada, como a 1.2.5 mantinha os campos do cabo ao trocar o tipo.
-
-## Adiado
-
-- **Recarga do pulverizador na bancada** (`mod_IC2`): oito pastilhas em volta de um pulverizador vazio o enchem (dano 1), e um pulverizador com uma pastilha, sem forma, desce 200 de dano (as quinze receitas, de 1601 → 1401 até 201 → 1). A saída depende do dano da entrada, o que pede uma classe de receita própria: fica para a pintura (`paint`, onda 4).

@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.goodoldtimes.ic2.CableBlock;
@@ -36,6 +37,8 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -460,6 +463,52 @@ public class Ic2FoamGameTests {
 		check(helper, level.getBlockState(centre.east()).is(copper), "the covered cable was blown away");
 		check(helper, level.getBlockState(centre.west()).isAir(), "the plain cable stood");
 		helper.succeed();
+	}
+
+	/**
+	 * A sprayer and one pellet anywhere in the grid: each damage of 1.95b's table, 1601 down to 201
+	 * by 100, comes out 200 lower; a full sprayer, one at 101 and one at 1600 are not refilled, nor a
+	 * sprayer with two pellets.
+	 */
+	@GameTest
+	public void sprayerRefillsFromOnePelletInTheCraftingGrid(GameTestHelper helper) {
+		for (int damage = SprayerItem.EMPTY; damage >= 201; damage -= 100) {
+			ItemStack result = craft(helper, damage, 0, 7);
+			check(helper, result.is(Ic2Foam.CF_SPRAYER) && result.getCount() == 1 && result.getDamageValue() == damage - 200,
+					"from " + damage + ": " + result + " damage " + result.getDamageValue());
+		}
+		for (int damage : new int[] {0, 101, 1600}) {
+			check(helper, craft(helper, damage, 4, 2).isEmpty(), "refilled from " + damage);
+		}
+		check(helper, craft(helper, SprayerItem.EMPTY, 4, 2, 6).isEmpty(), "two pellets refilled");
+		helper.succeed();
+	}
+
+	/** Eight pellets around an empty sprayer fill it to damage 1; around a sprayer at 1501 they do nothing. */
+	@GameTest
+	public void eightPelletsFillAnEmptySprayer(GameTestHelper helper) {
+		ItemStack full = craft(helper, SprayerItem.EMPTY, 4, 0, 1, 2, 3, 5, 6, 7, 8);
+		check(helper, full.is(Ic2Foam.CF_SPRAYER) && full.getDamageValue() == 1, "ring gives " + full + " damage " + full.getDamageValue());
+		check(helper, craft(helper, SprayerItem.LAST_SPRAY, 4, 0, 1, 2, 3, 5, 6, 7, 8).isEmpty(), "a sprayer with foam took the ring");
+		check(helper, craft(helper, SprayerItem.EMPTY, 0, 1, 2, 3, 4, 5, 6, 7, 8).isEmpty(), "the sprayer in a corner took the ring");
+		helper.succeed();
+	}
+
+	/** What the crafting grid makes of a sprayer of {@code damage} in slot {@code sprayerSlot} and a pellet in each of {@code pelletSlots}. */
+	private static ItemStack craft(GameTestHelper helper, int damage, int sprayerSlot, int... pelletSlots) {
+		List<ItemStack> grid = new ArrayList<>();
+		for (int i = 0; i < 9; i++) {
+			grid.add(ItemStack.EMPTY);
+		}
+		ItemStack sprayer = new ItemStack(Ic2Foam.CF_SPRAYER);
+		sprayer.setDamageValue(damage);
+		grid.set(sprayerSlot, sprayer);
+		for (int slot : pelletSlots) {
+			grid.set(slot, new ItemStack(Ic2Foam.CF_PELLET));
+		}
+		CraftingInput input = CraftingInput.of(3, 3, grid);
+		return helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+				.map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
 	}
 
 	/** Places a cable of insulated copper; returns its block. */

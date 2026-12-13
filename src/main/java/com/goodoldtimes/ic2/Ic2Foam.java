@@ -3,10 +3,13 @@ package com.goodoldtimes.ic2;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -97,5 +100,7 @@ public final class Ic2Foam {
 	static void register() {
 		CoreCreativeTab.add(CONSTRUCTION_FOAM_ITEM, CF_PELLET, CF_SPRAYER, CF_PACK, PAINTER);
 		CoreCreativeTab.add(PAINTERS.toArray(PainterItem[]::new));
+		// The sprayer's refills in the crafting grid, recipe type good-old-times:sprayer_refill.
+		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, GoodOldTimes.id("sprayer_refill"), SprayerRefillRecipe.SERIALIZER);
 	}
 }
