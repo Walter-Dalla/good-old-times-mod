@@ -105,7 +105,7 @@ class MaterialsDataTest {
 	}
 
 	@Test
-	void bronzeComesOnlyFromSmeltingOrBlastingBronzeDust() throws IOException {
+	void bronzeComesOnlyFromBronzeDustOrTheBronzeBlock() throws IOException {
 		List<String> makers = new ArrayList<>();
 		try (Stream<Path> files = Files.walk(DATA)) {
 			for (Path file : files.filter(path -> path.toString().endsWith(".json"))
@@ -113,12 +113,14 @@ class MaterialsDataTest {
 				JsonObject json = read(file);
 				JsonObject result = json.getAsJsonObject("result");
 				if (result != null && BRONZE_INGOT.equals(result.get("id").getAsString())) {
-					String ingredient = json.has("ingredient") ? json.get("ingredient").getAsString() : "";
+					String ingredient = json.has("ingredient") ? json.get("ingredient").getAsString()
+							: json.has("ingredients") ? json.getAsJsonArray("ingredients").toString() : "";
 					makers.add(json.get("type").getAsString() + " " + ingredient);
 				}
 			}
 		}
-		assertEquals(List.of("minecraft:blasting good-old-times:bronze_dust", "minecraft:smelting good-old-times:bronze_dust"), makers);
+		assertEquals(List.of("minecraft:blasting good-old-times:bronze_dust", "minecraft:crafting_shapeless [\"good-old-times:bronze_block\"]",
+				"minecraft:smelting good-old-times:bronze_dust"), makers);
 	}
 
 	@ParameterizedTest
@@ -148,12 +150,12 @@ class MaterialsDataTest {
 				Arguments.of("c/tags/item/ores/tin.json", List.of(TIN_ORE)),
 				Arguments.of("c/tags/item/ores.json", List.of(TIN_ORE, "good-old-times:uranium_ore")),
 				Arguments.of("c/tags/item/storage_blocks/tin.json", List.of(TIN_BLOCK)),
-				Arguments.of("c/tags/item/storage_blocks.json", List.of(TIN_BLOCK)),
+				Arguments.of("c/tags/item/storage_blocks.json", List.of(TIN_BLOCK, "good-old-times:bronze_block", "good-old-times:uranium_block")),
 				Arguments.of("c/tags/block/ores/tin.json", List.of(TIN_ORE)),
 				Arguments.of("c/tags/block/ores.json", List.of(TIN_ORE, "good-old-times:uranium_ore")),
 				Arguments.of("c/tags/block/ores_in_ground/stone.json", List.of(TIN_ORE, "good-old-times:uranium_ore")),
 				Arguments.of("c/tags/block/storage_blocks/tin.json", List.of(TIN_BLOCK)),
-				Arguments.of("c/tags/block/storage_blocks.json", List.of(TIN_BLOCK)));
+				Arguments.of("c/tags/block/storage_blocks.json", List.of(TIN_BLOCK, "good-old-times:bronze_block", "good-old-times:uranium_block")));
 	}
 
 	@ParameterizedTest

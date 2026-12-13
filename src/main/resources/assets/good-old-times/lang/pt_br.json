@@ -271,5 +271,11 @@
 	"subtitles.good-old-times.ic2.nanosabre_idle": "Sabre nano vibra",
 	"subtitles.good-old-times.ic2.battery_use": "Bateria descarrega",
 	"subtitles.good-old-times.ic2.quantum_boots": "Botas quânticas saltam",
-	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Capacete quântico respira"
+	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Capacete quântico respira",
+	"block.good-old-times.bronze_block": "Bloco de Bronze",
+	"block.good-old-times.uranium_block": "Bloco de Urânio",
+	"tag.item.c.storage_blocks.bronze": "Blocos de Bronze",
+	"tag.item.c.storage_blocks.uranium": "Blocos de Urânio",
+	"tag.block.c.storage_blocks.bronze": "Blocos de Bronze",
+	"tag.block.c.storage_blocks.uranium": "Blocos de Urânio"
 }

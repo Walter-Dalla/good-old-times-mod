@@ -362,6 +362,10 @@ Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:bronze_block` | bloco | `ic2` | ic2-rest |
+| `good-old-times:bronze_block` | item | `ic2` | ic2-rest |
+| `good-old-times:uranium_block` | bloco | `ic2` | ic2-rest |
+| `good-old-times:uranium_block` | item | `ic2` | ic2-rest |
 
 ### IC2: espuma e pintura
 

@@ -1,0 +1,9 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 construction recipes
+9c8dfe37be95e678cd74c4e37986ea503c973d3a data/good-old-times/advancement/recipes/building_blocks/bronze_block.json
+a650366cd87a56478cb252d248630eddf74ab3fb data/good-old-times/advancement/recipes/building_blocks/uranium_block.json
+79a3d34a8983e041a24e2d22bbd3bf6bf0eec857 data/good-old-times/advancement/recipes/misc/bronze_ingot_from_bronze_block.json
+1c6be427156e1f0da524b5b4132d71561c737fea data/good-old-times/advancement/recipes/misc/uranium_ingot_from_uranium_block.json
+2f4aa170951edd4ef5ba34a7df15422accff9cde data/good-old-times/recipe/bronze_block.json
+b63341333c698cc76896f5ff820e87d49bf20547 data/good-old-times/recipe/bronze_ingot_from_bronze_block.json
+02dceda85d74a6ff0e26536ba43502331669cf48 data/good-old-times/recipe/uranium_block.json
+7e714a8ebd0185e9fc926bf14dd628fdc894ba92 data/good-old-times/recipe/uranium_ingot_from_uranium_block.json

@@ -1,0 +1,161 @@
+package com.goodoldtimes.ic2;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+/**
+ * Reads the construction block data written by {@code runDatagen}, the lang files and the
+ * textures as plain files: recipes, loot, tags, models, names. No game class is loaded.
+ */
+class Ic2ConstructionDataTest {
+	private static final Path DATA = Path.of("src/main/generated/data");
+	private static final Path MOD = DATA.resolve("good-old-times");
+	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
+	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
+	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
+
+	static JsonObject read(Path file) throws IOException {
+		assertTrue(Files.isRegularFile(file), "missing " + file);
+		try (Reader reader = Files.newBufferedReader(file)) {
+			return JsonParser.parseReader(reader).getAsJsonObject();
+		}
+	}
+
+	private static List<String> values(String tag) throws IOException {
+		return read(DATA.resolve(tag)).getAsJsonArray("values").asList().stream().map(JsonElement::getAsString).toList();
+	}
+
+	private static List<String> strings(JsonArray array) {
+		return array.asList().stream().map(JsonElement::getAsString).toList();
+	}
+
+	private static JsonObject recipe(String id) throws IOException {
+		return read(MOD.resolve("recipe/" + id + ".json"));
+	}
+
+	/** Recipe id, metal ingot tag, block id. */
+	static Stream<Arguments> storageBlocks() {
+		return Stream.of(
+				Arguments.of("bronze", "#c:ingots/bronze", "good-old-times:bronze_ingot"),
+				Arguments.of("uranium", "#c:ingots/uranium", "good-old-times:uranium_ingot"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("storageBlocks")
+	void nineIngotsMakeTheBlockAndTheBlockGivesThemBack(String metal, String ingots, String ingot) throws IOException {
+		String block = "good-old-times:" + metal + "_block";
+		JsonObject shaped = recipe(metal + "_block");
+		assertEquals("minecraft:crafting_shaped", shaped.get("type").getAsString());
+		assertEquals(List.of("###", "###", "###"), strings(shaped.getAsJsonArray("pattern")));
+		assertEquals(ingots, shaped.getAsJsonObject("key").get("#").getAsString());
+		assertEquals(block, shaped.getAsJsonObject("result").get("id").getAsString());
+		assertTrue(!shaped.getAsJsonObject("result").has("count") || shaped.getAsJsonObject("result").get("count").getAsInt() == 1);
+
+		JsonObject back = recipe(metal + "_ingot_from_" + metal + "_block");
+		assertEquals("minecraft:crafting_shapeless", back.get("type").getAsString());
+		assertEquals(List.of(block), strings(back.getAsJsonArray("ingredients")));
+		assertEquals(ingot, back.getAsJsonObject("result").get("id").getAsString());
+		assertEquals(9, back.getAsJsonObject("result").get("count").getAsInt());
+	}
+
+	/** One pool that survives the explosion and gives the block itself. */
+	@ParameterizedTest
+	@ValueSource(strings = {"bronze_block", "uranium_block"})
+	void blockDropsItself(String id) throws IOException {
+		JsonObject json = read(MOD.resolve("loot_table/blocks/" + id + ".json"));
+		JsonArray pools = json.getAsJsonArray("pools");
+		assertEquals(1, pools.size());
+		JsonObject pool = pools.get(0).getAsJsonObject();
+		assertEquals("minecraft:survives_explosion", pool.getAsJsonObject("condition").get("type").getAsString());
+		JsonArray entries = pool.getAsJsonArray("entries");
+		assertEquals(1, entries.size());
+		assertEquals("good-old-times:" + id, entries.get(0).getAsJsonObject().get("name").getAsString());
+	}
+
+	/** Tag file, the ids it must hold exactly ({@code null}: only contains). */
+	static Stream<Arguments> tags() {
+		return Stream.of(
+				Arguments.of("c/tags/block/storage_blocks/bronze.json", List.of("good-old-times:bronze_block")),
+				Arguments.of("c/tags/block/storage_blocks/uranium.json", List.of("good-old-times:uranium_block")),
+				Arguments.of("c/tags/item/storage_blocks/bronze.json", List.of("good-old-times:bronze_block")),
+				Arguments.of("c/tags/item/storage_blocks/uranium.json", List.of("good-old-times:uranium_block")));
+	}
+
+	@ParameterizedTest
+	@MethodSource("tags")
+	void tagHoldsExactlyTheListedIds(String file, List<String> expected) throws IOException {
+		assertEquals(expected, values(file));
+	}
+
+	/** Mining tag file, a block it must hold. */
+	static Stream<Arguments> miningTags() {
+		return Stream.of(
+				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:bronze_block"),
+				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:uranium_block"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("miningTags")
+	void miningTagHoldsTheBlock(String file, String id) throws IOException {
+		assertTrue(values(file).contains(id), file + " lacks " + id);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"bronze_block"})
+	void sameTextureAllRound(String id) throws IOException {
+		JsonObject model = read(ASSETS.resolve("models/block/" + id + ".json"));
+		assertEquals("minecraft:block/cube_all", model.get("parent").getAsString());
+		assertEquals("good-old-times:block/" + id, model.getAsJsonObject("textures").get("all").getAsString());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"uranium_block"})
+	void ownTopAndBottom(String id) throws IOException {
+		JsonObject model = read(ASSETS.resolve("models/block/" + id + ".json"));
+		assertEquals("minecraft:block/cube_column", model.get("parent").getAsString());
+		JsonObject textures = model.getAsJsonObject("textures");
+		assertEquals("good-old-times:block/" + id + "_top", textures.get("end").getAsString());
+		assertEquals("good-old-times:block/" + id + "_side", textures.get("side").getAsString());
+	}
+
+	/** Lang key, English name, Portuguese name. */
+	static Stream<Arguments> names() {
+		return Stream.of(
+				Arguments.of("block.good-old-times.bronze_block", "Block of Bronze", "Bloco de Bronze"),
+				Arguments.of("block.good-old-times.uranium_block", "Block of Uranium", "Bloco de Urânio"),
+				Arguments.of("tag.item.c.storage_blocks.bronze", "Bronze Storage Blocks", "Blocos de Bronze"),
+				Arguments.of("tag.item.c.storage_blocks.uranium", "Uranium Storage Blocks", "Blocos de Urânio"),
+				Arguments.of("tag.block.c.storage_blocks.bronze", "Bronze Storage Blocks", "Blocos de Bronze"),
+				Arguments.of("tag.block.c.storage_blocks.uranium", "Uranium Storage Blocks", "Blocos de Urânio"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("names")
+	void nameIsInBothLangFiles(String key, String english, String portuguese) throws IOException {
+		assertEquals(english, read(LANG.resolve("en_us.json")).get(key).getAsString(), "en_us " + key);
+		assertEquals(portuguese, read(LANG.resolve("pt_br.json")).get(key).getAsString(), "pt_br " + key);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"block/bronze_block.png", "block/uranium_block_side.png", "block/uranium_block_top.png"})
+	void textureIsSixteenSquare(String path) throws IOException {
+		Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve(path));
+	}
+}

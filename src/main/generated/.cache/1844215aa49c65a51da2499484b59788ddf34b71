@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 construction models
+e406f2842543bec75f31e679bc03ad6d6afcede8 assets/good-old-times/blockstates/bronze_block.json
+a7410dddbf534c64f2339a9d51de68503768adb6 assets/good-old-times/blockstates/uranium_block.json
+a400d6319aed7153c7b8f84352834b0f282a5e0b assets/good-old-times/items/bronze_block.json
+10e3e0c71bcca977b9acbee8e3985317ad0e3e14 assets/good-old-times/items/uranium_block.json
+3a6d3d893e936f8bcbc154d56e430c047a68a10d assets/good-old-times/models/block/bronze_block.json
+346be526d9fd178ce46298b3b7dab4e67343c32d assets/good-old-times/models/block/uranium_block.json
