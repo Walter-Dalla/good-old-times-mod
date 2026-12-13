@@ -1,5 +1,201 @@
 package com.goodoldtimes.gametest;
 
-/** In-world checks of the IndustrialCraft 2 device area. */
+import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
+
+import com.goodoldtimes.ic2.EuStorageBlockEntity;
+import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Devices;
+import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.TeleporterBlockEntity;
+import com.goodoldtimes.ic2.device.TeleporterRule;
+import com.goodoldtimes.ic2.energy.StorageTier;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * In-world checks of the IndustrialCraft 2 device area. Numbers come from {@link TeleporterRule}
+ * and {@code docs/modpack/industrialcraft-2-aparelhos.md}.
+ */
 public class Ic2DeviceGameTests {
+	/** The sending teleporter: a BatBox below it, a redstone block west of it. */
+	private static final BlockPos FROM = new BlockPos(1, 2, 1);
+	/** The target teleporter, 4 blocks east and 4 south: sqrt(32) away. */
+	private static final BlockPos TO = new BlockPos(5, 2, 5);
+	/** What a pig's jump from {@link #FROM} to {@link #TO} costs: weight 100 over sqrt(32), stepped in jshell. */
+	private static final int PIG_COST = 3429;
+	/** The player of {@link #teleporterChargesAPlayerForInventoryOffHandAndArmour}: stepped in jshell. */
+	private static final int PLAYER_WEIGHT = 1256;
+	/** That player's jump from {@link #FROM} to {@link #TO}, stepped in jshell. */
+	private static final int PLAYER_COST = 43077;
+	/** Ticks given to the teleporter to act. */
+	private static final int WAIT = 10;
+
+	/** A pig on the powered teleporter lands half a block above the target, paid from the BatBox below. */
+	@GameTest
+	public void teleporterMovesTheMobAboveItToItsTarget(GameTestHelper helper) {
+		EuStorageBlockEntity storage = pair(helper, StorageTier.BATBOX.capacity());
+		check(helper, TeleporterRule.cost(TeleporterRule.ANIMAL_WEIGHT, Math.sqrt(FROM.distSqr(TO))) == PIG_COST, "the rule's cost moved");
+		Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, FROM.above());
+		helper.runAfterDelay(WAIT, () -> {
+			Vec3 at = helper.relativeVec(pig.position());
+			check(helper, Math.abs(at.x - (TO.getX() + 0.5)) < 1.0E-6 && Math.abs(at.z - (TO.getZ() + 0.5)) < 1.0E-6, "pig at " + at);
+			check(helper, at.y >= TO.getY() + 1.0 - 1.0E-6 && at.y <= TO.getY() + TeleporterRule.OTHER_ARRIVAL + 1.0E-6, "pig height " + at.y);
+			int energy = storage.buffer().energy();
+			check(helper, energy == StorageTier.BATBOX.capacity() - PIG_COST, "BatBox left with " + energy);
+			check(helper, helper.getBlockState(FROM).getValue(MachineBlock.ACTIVE), "the teleporter is not active");
+			helper.succeed();
+		});
+	}
+
+	/** One EU short of the cost: the pig stays, the BatBox keeps its energy, the teleporter is still active. */
+	@GameTest
+	public void teleporterWithoutEnoughEnergyDoesNothing(GameTestHelper helper) {
+		EuStorageBlockEntity storage = pair(helper, PIG_COST - 1);
+		Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, FROM.above());
+		helper.runAfterDelay(WAIT, () -> {
+			Vec3 at = helper.relativeVec(pig.position());
+			check(helper, at.distanceTo(Vec3.atBottomCenterOf(FROM.above())) < 1.0, "pig moved to " + at);
+			check(helper, storage.buffer().energy() == PIG_COST - 1, "BatBox left with " + storage.buffer().energy());
+			check(helper, helper.getBlockState(FROM).getValue(MachineBlock.ACTIVE), "the teleporter is not active");
+			helper.succeed();
+		});
+	}
+
+	/** A target that is no longer a teleporter is forgotten and the teleporter goes idle. */
+	@GameTest
+	public void teleporterForgetsATargetThatIsGone(GameTestHelper helper) {
+		pair(helper, StorageTier.BATBOX.capacity());
+		helper.setBlock(TO, Blocks.AIR);
+		TeleporterBlockEntity from = helper.getBlockEntity(FROM, TeleporterBlockEntity.class);
+		helper.runAfterDelay(WAIT, () -> {
+			check(helper, from.target() == null, "target kept: " + from.target());
+			check(helper, !helper.getBlockState(FROM).getValue(MachineBlock.ACTIVE), "the teleporter is active");
+			helper.succeed();
+		});
+	}
+
+	/** The wrench takes the teleporter out whole, not as the advanced machine casing it drops when broken. */
+	@GameTest
+	public void wrenchRemovesTheTeleporterWhole(GameTestHelper helper) {
+		helper.setBlock(FROM, Ic2Devices.TELEPORTER);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack wrench = new ItemStack(Ic2Tools.WRENCH);
+		player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+		BlockPos absolute = helper.absolutePos(FROM);
+		Vec3 hit = Vec3.atCenterOf(absolute).add(0.0, 0.5, 0.0);
+		wrench.getItem().useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, wrench,
+				new BlockHitResult(hit, Direction.UP, absolute, false)));
+		helper.assertBlockPresent(Blocks.AIR, FROM);
+		helper.assertItemEntityPresent(Ic2Devices.TELEPORTER_ITEM, FROM, 2.0);
+		helper.assertItemEntityNotPresent(Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM, FROM, 2.0);
+		helper.succeed();
+	}
+
+	/**
+	 * The transmitter remembers the first teleporter, then links the second to it and the first
+	 * back (it had no target); a third use on the second leaves the link unchanged; used in the air
+	 * it forgets.
+	 */
+	@GameTest
+	public void transmitterLinksTwoTeleportersBothWays(GameTestHelper helper) {
+		helper.setBlock(FROM, Ic2Devices.TELEPORTER);
+		helper.setBlock(TO, Ic2Devices.TELEPORTER);
+		TeleporterBlockEntity from = helper.getBlockEntity(FROM, TeleporterBlockEntity.class);
+		TeleporterBlockEntity to = helper.getBlockEntity(TO, TeleporterBlockEntity.class);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack transmitter = new ItemStack(Ic2Devices.FREQUENCY_TRANSMITTER);
+		player.setItemInHand(InteractionHand.MAIN_HAND, transmitter);
+		BlockPos fromAt = helper.absolutePos(FROM);
+		BlockPos toAt = helper.absolutePos(TO);
+
+		InteractionResult first = Ic2Devices.FREQUENCY_TRANSMITTER.useFirst(transmitter, helper.getLevel(), fromAt, player,
+				InteractionHand.MAIN_HAND, Direction.UP);
+		check(helper, first.consumesAction(), "first use " + first);
+		check(helper, fromAt.equals(transmitter.get(Ic2Devices.TELEPORTER_TARGET)), "remembered " + transmitter.get(Ic2Devices.TELEPORTER_TARGET));
+		check(helper, from.target() == null && to.target() == null, "a teleporter got a target on the first use");
+
+		Ic2Devices.FREQUENCY_TRANSMITTER.useFirst(transmitter, helper.getLevel(), toAt, player, InteractionHand.MAIN_HAND, Direction.UP);
+		check(helper, fromAt.equals(to.target()), "second teleporter aims at " + to.target());
+		check(helper, toAt.equals(from.target()), "first teleporter aims at " + from.target());
+		check(helper, fromAt.equals(transmitter.get(Ic2Devices.TELEPORTER_TARGET)), "remembered " + transmitter.get(Ic2Devices.TELEPORTER_TARGET));
+
+		Ic2Devices.FREQUENCY_TRANSMITTER.useFirst(transmitter, helper.getLevel(), toAt, player, InteractionHand.MAIN_HAND, Direction.UP);
+		check(helper, fromAt.equals(to.target()) && toAt.equals(from.target()), "the link changed on a repeated use");
+
+		InteractionResult air = Ic2Devices.FREQUENCY_TRANSMITTER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, air.consumesAction(), "use in the air " + air);
+		check(helper, !transmitter.has(Ic2Devices.TELEPORTER_TARGET), "still remembers " + transmitter.get(Ic2Devices.TELEPORTER_TARGET));
+		helper.succeed();
+	}
+
+	/**
+	 * A player with half a stack of cobblestone, one ender pearl in the off hand, a helmet and boots
+	 * weighs 1000 + 50 + 6 + 200 = 1256; the jump to {@link #TO} costs {@link #PLAYER_COST}, taken
+	 * from an MFE, and the player lands on top of the target.
+	 */
+	@GameTest
+	public void teleporterChargesAPlayerForInventoryOffHandAndArmour(GameTestHelper helper) {
+		EuStorageBlockEntity storage = pair(helper, StorageTier.MFE, StorageTier.MFE.capacity());
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 32));
+			player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.ENDER_PEARL));
+			player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+			player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+			Vec3 above = helper.absoluteVec(Vec3.atBottomCenterOf(FROM.above()));
+			player.teleportTo(above.x, above.y, above.z);
+			check(helper, TeleporterRule.cost(PLAYER_WEIGHT, Math.sqrt(FROM.distSqr(TO))) == PLAYER_COST, "the rule's cost moved");
+			helper.runAfterDelay(WAIT, () -> {
+				int energy = storage.buffer().energy();
+				check(helper, energy == StorageTier.MFE.capacity() - PLAYER_COST, "MFE left with " + energy);
+				Vec3 at = helper.relativeVec(player.position());
+				check(helper, Math.abs(at.x - (TO.getX() + 0.5)) < 1.0E-6 && Math.abs(at.z - (TO.getZ() + 0.5)) < 1.0E-6
+						&& Math.abs(at.y - (TO.getY() + TeleporterRule.PLAYER_ARRIVAL)) < 1.0E-6, "player at " + at);
+				helper.getLevel().getServer().getPlayerList().remove(player);
+				helper.succeed();
+			});
+		} catch (RuntimeException e) {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+			throw e;
+		}
+	}
+
+	private static EuStorageBlockEntity pair(GameTestHelper helper, int energy) {
+		return pair(helper, StorageTier.BATBOX, energy);
+	}
+
+	/**
+	 * Two teleporters, {@link #FROM} aiming at {@link #TO}; a storage block of {@code tier} holding
+	 * {@code energy} below {@link #FROM} and a redstone block west of it.
+	 */
+	private static EuStorageBlockEntity pair(GameTestHelper helper, StorageTier tier, int energy) {
+		helper.setBlock(FROM, Ic2Devices.TELEPORTER);
+		helper.setBlock(TO, Ic2Devices.TELEPORTER);
+		helper.setBlock(FROM.below(), Ic2.storageBlock(tier));
+		EuStorageBlockEntity storage = helper.getBlockEntity(FROM.below(), EuStorageBlockEntity.class);
+		storage.buffer().setEnergy(energy);
+		helper.getBlockEntity(FROM, TeleporterBlockEntity.class).setTarget(helper.absolutePos(TO));
+		helper.setBlock(FROM.west(), Blocks.REDSTONE_BLOCK);
+		return storage;
+	}
 }

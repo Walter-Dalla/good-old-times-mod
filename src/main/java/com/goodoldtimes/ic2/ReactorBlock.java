@@ -22,23 +22,48 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * The nuclear reactor: no facing, {@link #ACTIVE} while it looks on (hull heat from 1000 or any
  * output). Right click opens its screen, except with a reactor chamber in hand, which is placed
- * instead. The hot hull puffs smoke and flames on top.
+ * instead. The hot hull puffs smoke and flames on top. {@link #OUTPUT_LEVEL} is the output band the
+ * sounds follow; the models do not depend on it.
  */
 public class ReactorBlock extends BaseEntityBlock implements Wrenchable {
 	/** The same property as the machines', so {@link MachineBlock#setActive} sets it. */
 	public static final BooleanProperty ACTIVE = MachineBlock.ACTIVE;
+	/** Band of the reactor's output: 0 none, 1 below 40 EU per tick, 2 below 80, 3 from 80. */
+	public static final IntegerProperty OUTPUT_LEVEL = IntegerProperty.create("output_level", 0, 3);
+	/** Output, in EU per tick, from which the medium band starts. */
+	private static final int MEDIUM_OUTPUT = 40;
+	/** Output, in EU per tick, from which the high band starts. */
+	private static final int HIGH_OUTPUT = 80;
 
 	/** Hull heat per smoke puff the particles may draw. */
 	private static final int HEAT_PER_PUFF = 1000;
 
 	public ReactorBlock(Properties properties) {
 		super(properties);
-		registerDefaultState(stateDefinition.any().setValue(ACTIVE, false));
+		registerDefaultState(stateDefinition.any().setValue(ACTIVE, false).setValue(OUTPUT_LEVEL, 0));
+	}
+
+	/** The {@link #OUTPUT_LEVEL} of an output in EU per tick. */
+	public static int outputLevel(int output) {
+		if (output <= 0) {
+			return 0;
+		}
+		return output < MEDIUM_OUTPUT ? 1 : output < HIGH_OUTPUT ? 2 : 3;
+	}
+
+	/** Writes the band of {@code output} into the reactor's state at {@code pos} when it changed. */
+	static void setOutputLevel(Level level, BlockPos pos, int output) {
+		BlockState state = level.getBlockState(pos);
+		int band = outputLevel(output);
+		if (state.hasProperty(OUTPUT_LEVEL) && state.getValue(OUTPUT_LEVEL) != band) {
+			level.setBlock(pos, state.setValue(OUTPUT_LEVEL, band), Block.UPDATE_ALL);
+		}
 	}
 
 	@Override
@@ -113,6 +138,6 @@ public class ReactorBlock extends BaseEntityBlock implements Wrenchable {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(ACTIVE);
+		builder.add(ACTIVE, OUTPUT_LEVEL);
 	}
 }

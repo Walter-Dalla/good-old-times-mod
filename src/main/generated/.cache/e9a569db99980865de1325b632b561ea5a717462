@@ -1,0 +1,17 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IC2 reactor recipes
+eed1c0a636900b4ebba7750539fbe0aa9212b2cb data/good-old-times/advancement/recipes/misc/depleted_isotope_cell.json
+b37884eb1f7e47cd4c792de271916a3f63f0ec68 data/good-old-times/advancement/recipes/misc/heat_disperser.json
+478b6e643e1a734787f9dd291f30fb0b4ec19d2b data/good-old-times/advancement/recipes/misc/near_depleted_uranium_cell.json
+d1f8f9234c81edbba560197565126201458e1ea3 data/good-old-times/advancement/recipes/misc/nuclear_reactor.json
+78c4125e93d398054e21c001d6570c3b5128410c data/good-old-times/advancement/recipes/misc/reactor_chamber.json
+770cbf291198c37f14d03a12f6559293c01a296e data/good-old-times/advancement/recipes/misc/reactor_plating.json
+9d59153cf215a0f2f2b9191164374e944a4ddb7b data/good-old-times/advancement/recipes/misc/uranium_cell.json
+4eb843e0ae37f08c29da7f2fac96dd3056a579c6 data/good-old-times/advancement/recipes/misc/uranium_cell_from_re_enriched_uranium_cell.json
+65a242053163ebd2778b21275eaf33977d324ebf data/good-old-times/recipe/depleted_isotope_cell.json
+c4752c628817ac2b10661ad8d83ec0567e135442 data/good-old-times/recipe/heat_disperser.json
+296b26d4c4cfce362855ca2c6a95339e63f865db data/good-old-times/recipe/near_depleted_uranium_cell.json
+56e99d130c6eae6c72002e15688d27b209130128 data/good-old-times/recipe/nuclear_reactor.json
+64c26f0f4087ac82921f137aa5463ec7b16ce1ba data/good-old-times/recipe/reactor_chamber.json
+4b68ed142489c884eb2f1623a79fdd0dff8b7256 data/good-old-times/recipe/reactor_plating.json
+0a82dc802b3ec7aebf035134262a9d41f8104e34 data/good-old-times/recipe/uranium_cell.json
+956d70f681a6fd0d9fd304acdce9fa697be61bb2 data/good-old-times/recipe/uranium_cell_from_re_enriched_uranium_cell.json

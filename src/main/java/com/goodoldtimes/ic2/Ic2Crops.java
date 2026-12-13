@@ -5,12 +5,16 @@ import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.crop.CropCard;
+import com.goodoldtimes.ic2.crop.CropmatronRule;
+import com.goodoldtimes.ic2.item.WrenchRule;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -21,7 +25,8 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
 /**
- * Registration of the IndustrialCraft 2 crops: the crop sticks, their block entity, the seed bag, the care items and the crop products. The ids are
+ * Registration of the IndustrialCraft 2 crops: the crop sticks, their block entity, the seed bag, the care items, the crop products and the
+ * crop-matron. The ids are
  * the 1.2.5 names; the creative tab lists the items in field order. Called from
  * {@link Ic2#register()}.
  */
@@ -77,10 +82,35 @@ public final class Ic2Crops {
 	/** Hops: the hops plant's harvest, for the brewing barrel. */
 	public static final Item HOPS = CoreItems.register("hops", Item::new, new Item.Properties());
 
+	/** The crop-matron: cares for the crop sticks around it; drops a machine casing. */
+	public static final MachineBlock CROPMATRON = CoreBlocks.register("cropmatron",
+			properties -> new MachineBlock(CropmatronBlockEntity::new, properties) {
+				@Override
+				public WrenchRule.Target wrenchTarget() {
+					return WrenchRule.Target.CROPMATRON;
+				}
+			}, BlockBehaviour.Properties.of()
+					.mapColor(MapColor.METAL)
+					.strength(2.0F)
+					.sound(BlockSoundSets.METAL)
+					.requiresCorrectToolForDrops(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	/** The crop-matron as an item, with its input limit in the tooltip. */
+	public static final BlockItem CROPMATRON_ITEM = CoreItems.register("cropmatron",
+			properties -> new MachineBlock.MachineItem(CROPMATRON, CropmatronRule.MAX_INPUT, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The crop-matron's block entity type, {@code good-old-times:cropmatron}. */
+	public static final BlockEntityType<CropmatronBlockEntity> CROPMATRON_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("cropmatron"), FabricBlockEntityTypeBuilder.create(CropmatronBlockEntity::new, CROPMATRON).build());
+	/** The crop-matron's screen, {@code good-old-times:cropmatron}. */
+	public static final MenuType<CropmatronMenu> CROPMATRON_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("cropmatron"), new MenuType<>(CropmatronMenu::client, FeatureFlags.VANILLA_SET));
+
 	private Ic2Crops() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CROP_ITEM, FERTILIZER, HYDRATION_CELL, WEED_EX, GRIN_POWDER, TERRA_WART, COFFEE_BEANS, HOPS);
+		CoreCreativeTab.add(CROP_ITEM, FERTILIZER, HYDRATION_CELL, WEED_EX, GRIN_POWDER, TERRA_WART, COFFEE_BEANS, HOPS, CROPMATRON_ITEM);
+		Ic2Energy.EU.registerSelf(CROPMATRON_ENTITY);
 	}
 }

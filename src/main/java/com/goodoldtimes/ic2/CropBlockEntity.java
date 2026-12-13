@@ -229,7 +229,7 @@ public class CropBlockEntity extends BlockEntity implements CropSite {
 	}
 
 	/** Wears {@code stack} by {@code amount}; used up when fully worn. */
-	private static void wear(ItemStack stack, int amount) {
+	static void wear(ItemStack stack, int amount) {
 		int damage = stack.getDamageValue() + amount;
 		if (damage >= stack.getMaxDamage()) {
 			stack.shrink(1);

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:advanced_alloy",
+    "C": "good-old-times:reactor_chamber",
+    "G": "good-old-times:ic2_generator",
+    "c": "good-old-times:advanced_circuit"
+  },
+  "pattern": [
+    "AcA",
+    "CGC",
+    "AcA"
+  ],
+  "result": {
+    "id": "good-old-times:nuclear_reactor"
+  }
+}

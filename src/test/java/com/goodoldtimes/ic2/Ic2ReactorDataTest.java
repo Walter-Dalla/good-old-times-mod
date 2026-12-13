@@ -1,6 +1,7 @@
 package com.goodoldtimes.ic2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -15,9 +16,11 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 /**
  * Reads the reactor's data written by {@code runDatagen} and the lang files as plain files: the
@@ -104,6 +107,116 @@ class Ic2ReactorDataTest {
 		for (int size = 3; size <= 9; size++) {
 			assertTrue(Files.isRegularFile(TEXTURES.resolve("gui/container/nuclear_reactor_" + size + ".png")), "screen of size " + size);
 		}
+	}
+
+	/** The radiation damage type exists, never scales, armor does not reduce it, and its death messages are in both languages. */
+	@Test
+	void radiationIsADamageTypeThatBypassesArmor() throws IOException {
+		Path resources = Path.of("src/main/resources/data");
+		JsonObject type = read(resources.resolve("good-old-times/damage_type/radiation.json"));
+		assertEquals("radiation", type.get("message_id").getAsString());
+		assertEquals("never", type.get("scaling").getAsString());
+		JsonObject tag = read(resources.resolve("minecraft/tags/damage_type/bypasses_armor.json"));
+		assertFalse(tag.get("replace").getAsBoolean());
+		assertTrue(tag.getAsJsonArray("values").contains(new JsonPrimitive(NS + "radiation")), "bypasses_armor holds " + tag);
+		assertEquals("%1$s took a lethal dose of radiation", name("death.attack.radiation", "en_us"));
+		assertEquals("%1$s recebeu uma dose letal de radiação", name("death.attack.radiation", "pt_br"));
+		assertEquals("%1$s took a lethal dose of radiation while fighting %2$s", name("death.attack.radiation.player", "en_us"));
+		assertEquals("%1$s recebeu uma dose letal de radiação enquanto lutava contra %2$s", name("death.attack.radiation.player", "pt_br"));
+	}
+
+	/**
+	 * The reactor's sounds, read in the sources: the state property of the output band with its
+	 * limits 40 and 80, and one state-based loop for the block that answers nothing at 0 and the
+	 * reactor loop with the low, medium or high geiger counter at 1, 2 and 3.
+	 */
+	@Test
+	void reactorLoopsFollowTheOutputLevel() throws IOException {
+		Path sources = Path.of("src/main/java/com/goodoldtimes/ic2");
+		String block = Files.readString(sources.resolve("ReactorBlock.java")).replaceAll("\\s+", " ");
+		assertTrue(block.contains("OUTPUT_LEVEL = IntegerProperty.create(\"output_level\", 0, 3);"), "ReactorBlock has no output_level 0..3");
+		assertTrue(block.contains("MEDIUM_OUTPUT = 40;") && block.contains("HIGH_OUTPUT = 80;"), "the bands do not start at 40 and 80");
+		assertTrue(block.contains("builder.add(ACTIVE, OUTPUT_LEVEL);"), "OUTPUT_LEVEL is not in the state");
+		String reactor = Files.readString(sources.resolve("Ic2Reactor.java"));
+		assertEquals(1, reactor.lines().filter(line -> line.strip().startsWith("Ic2Sounds.blockLoop(")).count(), "one loop registration");
+		String flat = reactor.replaceAll("\\s+", " ");
+		assertTrue(flat.contains("Ic2Sounds.blockLoop(NUCLEAR_REACTOR, state -> REACTOR_LOOPS.get(state.getValue(ReactorBlock.OUTPUT_LEVEL)));"),
+				"the reactor's loop does not follow OUTPUT_LEVEL");
+		assertTrue(flat.contains("REACTOR_LOOPS = List.of( List.of(), "
+				+ "List.of(Ic2Sounds.NUCLEAR_REACTOR_LOOP, Ic2Sounds.GEIGER_LOW_EU), "
+				+ "List.of(Ic2Sounds.NUCLEAR_REACTOR_LOOP, Ic2Sounds.GEIGER_MED_EU), "
+				+ "List.of(Ic2Sounds.NUCLEAR_REACTOR_LOOP, Ic2Sounds.GEIGER_HIGH_EU));"), "the loops of the levels differ");
+	}
+
+	/** The spec's "Receitas" table, each recipe compared whole with the file {@code runDatagen} wrote. */
+	@Test
+	void reactorRecipesAreWrittenAsTheTableSays() throws IOException {
+		String alloy = NS + "advanced_alloy";
+		String circuit = NS + "advanced_circuit";
+		String copper = "#c:ingots/copper";
+		String uranium = "#c:ingots/uranium";
+		String coal = "#c:dusts/coal";
+		String plating = NS + "reactor_plating";
+		String cell = NS + "empty_cell";
+		assertRecipe("nuclear_reactor", shaped(result("nuclear_reactor", 1), new String[] {"AcA", "CGC", "AcA"},
+				"A", alloy, "c", circuit, "C", NS + "reactor_chamber", "G", NS + "ic2_generator"));
+		assertRecipe("reactor_chamber", shaped(result("reactor_chamber", 1), new String[] {"ACA", "PMP", "APA"},
+				"A", alloy, "C", NS + "heat_disperser", "P", plating, "M", NS + "machine_block"));
+		assertRecipe("reactor_plating", shaped(result("reactor_plating", 1), new String[] {" C ", "CAC", " C "}, "C", copper, "A", alloy));
+		assertRecipe("heat_disperser", shaped(result("heat_disperser", 1), new String[] {"ici", "CPC"},
+				"i", copper, "c", circuit, "C", NS + "coolant_cell", "P", plating));
+		assertRecipe("uranium_cell", shapeless(result("uranium_cell", 1), cell, uranium));
+		assertRecipe("near_depleted_uranium_cell", shaped(result("near_depleted_uranium_cell", 8), new String[] {"CCC", "CUC", "CCC"},
+				"C", cell, "U", uranium));
+		assertRecipe("uranium_cell_from_re_enriched_uranium_cell", shapeless(result("uranium_cell", 1), NS + "re_enriched_uranium_cell", coal));
+		JsonObject isotope = result("depleted_isotope_cell", 1);
+		JsonObject components = new JsonObject();
+		components.addProperty("minecraft:damage", 9999);
+		isotope.add("components", components);
+		assertRecipe("depleted_isotope_cell", shapeless(isotope, NS + "near_depleted_uranium_cell", coal));
+	}
+
+	private static void assertRecipe(String name, JsonObject expected) throws IOException {
+		assertEquals(expected, read(DATA.resolve("recipe/" + name + ".json")), "recipe " + name);
+	}
+
+	private static JsonObject result(String id, int count) {
+		JsonObject result = new JsonObject();
+		if (count != 1) {
+			result.addProperty("count", count);
+		}
+		result.addProperty("id", NS + id);
+		return result;
+	}
+
+	/** A shaped recipe; {@code key} alternates symbol and ingredient. */
+	private static JsonObject shaped(JsonObject result, String[] pattern, String... key) {
+		JsonObject recipe = new JsonObject();
+		recipe.addProperty("type", "minecraft:crafting_shaped");
+		JsonObject keys = new JsonObject();
+		for (int i = 0; i < key.length; i += 2) {
+			keys.addProperty(key[i], key[i + 1]);
+		}
+		recipe.add("key", keys);
+		JsonArray rows = new JsonArray();
+		for (String row : pattern) {
+			rows.add(row);
+		}
+		recipe.add("pattern", rows);
+		recipe.add("result", result);
+		return recipe;
+	}
+
+	private static JsonObject shapeless(JsonObject result, String... ingredients) {
+		JsonObject recipe = new JsonObject();
+		recipe.addProperty("type", "minecraft:crafting_shapeless");
+		JsonArray list = new JsonArray();
+		for (String ingredient : ingredients) {
+			list.add(ingredient);
+		}
+		recipe.add("ingredients", list);
+		recipe.add("result", result);
+		return recipe;
 	}
 
 	@ParameterizedTest
