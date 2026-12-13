@@ -26,7 +26,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * The nuclear reactor: no facing, {@link #ACTIVE} while it looks on (hull heat from 1000 or any
- * output). Right click opens its screen. The hot hull puffs smoke and flames on top.
+ * output). Right click opens its screen, except with a reactor chamber in hand, which is placed
+ * instead. The hot hull puffs smoke and flames on top.
  */
 public class ReactorBlock extends BaseEntityBlock implements Wrenchable {
 	/** The same property as the machines', so {@link MachineBlock#setActive} sets it. */
@@ -45,10 +46,13 @@ public class ReactorBlock extends BaseEntityBlock implements Wrenchable {
 		return WrenchRule.Target.NUCLEAR_REACTOR;
 	}
 
-	/** A wrench acts before the reactor's screen. */
+	/** A wrench acts before the reactor's screen; a reactor chamber in hand is placed, not used on the reactor. */
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
 			BlockHitResult hitResult) {
+		if (stack.is(Ic2Reactor.REACTOR_CHAMBER_ITEM)) {
+			return InteractionResult.PASS;
+		}
 		return Wrenchable.useItemOn(stack, level, pos, player, hand, hitResult);
 	}
 

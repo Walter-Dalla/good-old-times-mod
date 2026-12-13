@@ -68,6 +68,9 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 	/** Game ticks before a thrown-out item can be picked up. */
 	private static final int EJECT_PICKUP_DELAY = 10;
 	private static final int[] ALL_SLOTS = IntStream.range(0, SLOTS).toArray();
+	/** The chambers send what the reactor could not, in this order: above, below, then east, west, south, north. */
+	private static final Direction[] CHAMBER_SEND = {Direction.UP, Direction.DOWN, Direction.EAST, Direction.WEST, Direction.SOUTH,
+			Direction.NORTH};
 
 	private final ReactorRule rule = new ReactorRule(new Random());
 	private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
@@ -102,7 +105,17 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 
 	/** The reactor chambers on the six faces. */
 	private int chambers() {
-		return 0;
+		int chambers = 0;
+		for (Direction face : Direction.values()) {
+			if (chamberAt(face) != null) {
+				chambers++;
+			}
+		}
+		return chambers;
+	}
+
+	private @Nullable ReactorChamberBlockEntity chamberAt(Direction face) {
+		return level != null && level.getBlockEntity(worldPosition.relative(face)) instanceof ReactorChamberBlockEntity chamber ? chamber : null;
 	}
 
 	@Override
@@ -134,12 +147,24 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 		}
 	}
 
-	/** Sends {@code amount} EU into the network from the reactor; what no sink took is lost. */
-	private int sendEnergy(ServerLevel level, int amount) {
+	/**
+	 * Sends {@code amount} EU into the network from the reactor; what no sink took goes on to the
+	 * chambers in {@link #CHAMBER_SEND} order, each sending from its own place. What is left is lost.
+	 */
+	private void sendEnergy(ServerLevel level, int amount) {
 		if (amount <= 0) {
-			return 0;
+			return;
 		}
-		return Ic2Energy.network(level).emit(Ic2Energy.euPos(worldPosition), amount);
+		int left = Ic2Energy.network(level).emit(Ic2Energy.euPos(worldPosition), amount);
+		for (Direction face : CHAMBER_SEND) {
+			if (left <= 0) {
+				return;
+			}
+			ReactorChamberBlockEntity chamber = chamberAt(face);
+			if (chamber != null) {
+				left = chamber.sendEnergy(level, left);
+			}
+		}
 	}
 
 	/**
@@ -265,7 +290,7 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 	}
 
 	private static boolean isChamber(BlockState state) {
-		return false;
+		return state.is(Ic2Reactor.REACTOR_CHAMBER);
 	}
 
 	/**

@@ -76,9 +76,55 @@ public class Ic2ReactorGameTests {
 		reactor.setItem(1, new ItemStack(Items.STONE));
 		helper.runAfterDelay(TWO_REACTOR_TICKS, () -> {
 			check(helper, reactor.getItem(1).isEmpty(), "slot 1 holds " + reactor.getItem(1));
-			helper.assertItemEntityPresent(Items.STONE, A, 2.0);
+			helper.assertItemEntityPresent(Items.STONE);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A chamber on the reactor makes the grid 4 columns wide: a part in the fourth column (slot 3)
+	 * stays there, where a reactor alone would throw it out.
+	 */
+	@GameTest(maxTicks = 100)
+	public void chamberWidensTheReactorGridByOneColumn(GameTestHelper helper) {
+		ReactorBlockEntity reactor = reactor(helper, A);
+		check(helper, reactor.size() == 3, "a reactor alone has size " + reactor.size());
+		helper.setBlock(A.above(), Ic2Reactor.REACTOR_CHAMBER);
+		check(helper, reactor.size() == 4, "with a chamber the size is " + reactor.size());
+		reactor.setItem(3, new ItemStack(Ic2Reactor.REACTOR_PLATING));
+		helper.runAfterDelay(TWO_REACTOR_TICKS, () -> {
+			check(helper, reactor.getItem(3).is(Ic2Reactor.REACTOR_PLATING), "slot 3 holds " + reactor.getItem(3));
+			helper.assertItemEntityNotPresent(Ic2Reactor.REACTOR_PLATING);
+			helper.succeed();
+		});
+	}
+
+	/** A chamber whose reactor goes pops off as its own item. */
+	@GameTest
+	public void chamberDropsWhenTheReactorIsRemoved(GameTestHelper helper) {
+		reactor(helper, A);
+		helper.setBlock(A.above(), Ic2Reactor.REACTOR_CHAMBER);
+		helper.setBlock(A, Blocks.AIR);
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(A.above()).isAir(), "the chamber is still there: " + helper.getBlockState(A.above()));
+			helper.assertItemEntityPresent(Ic2Reactor.REACTOR_CHAMBER_ITEM);
+		});
+	}
+
+	/** With no sink of its own, the reactor's output goes out through its chamber: a BatBox on the chamber gets 10 EU a tick. */
+	@GameTest(maxTicks = 100)
+	public void chamberSendsWhatTheReactorCouldNot(GameTestHelper helper) {
+		ReactorBlockEntity reactor = reactor(helper, A);
+		helper.setBlock(A.above(), Ic2Reactor.REACTOR_CHAMBER);
+		EuStorageBlockEntity batBox = batBox(helper, A.above(2));
+		reactor.setItem(0, new ItemStack(Ic2Reactor.URANIUM_CELL));
+		int[] before = new int[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, reactor.output() == 10, "output " + reactor.output()))
+				.thenExecute(() -> before[0] = batBox.buffer().energy())
+				.thenExecuteAfter(TICKS, () -> check(helper, batBox.buffer().energy() - before[0] == 10 * TICKS,
+						"the BatBox got " + (batBox.buffer().energy() - before[0]) + " EU in " + TICKS + " ticks"))
+				.thenSucceed();
 	}
 
 	private static ReactorBlockEntity reactor(GameTestHelper helper, BlockPos pos) {

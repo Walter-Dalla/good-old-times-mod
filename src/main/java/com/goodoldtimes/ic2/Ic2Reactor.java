@@ -48,14 +48,23 @@ public final class Ic2Reactor {
 			properties -> new BlockItem(NUCLEAR_REACTOR, properties), new Item.Properties().useBlockDescriptionPrefix().rarity(Rarity.UNCOMMON));
 	public static final BlockEntityType<ReactorBlockEntity> REACTOR_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("nuclear_reactor"), FabricBlockEntityTypeBuilder.create(ReactorBlockEntity::new, NUCLEAR_REACTOR).build());
+	/** A chamber widens its reactor's grid by one column; hardness 2. */
+	public static final ReactorChamberBlock REACTOR_CHAMBER = CoreBlocks.register("reactor_chamber", ReactorChamberBlock::new, metal(2.0F),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem REACTOR_CHAMBER_ITEM = CoreItems.register("reactor_chamber",
+			properties -> new BlockItem(REACTOR_CHAMBER, properties), new Item.Properties().useBlockDescriptionPrefix().rarity(Rarity.UNCOMMON));
+	public static final BlockEntityType<ReactorChamberBlockEntity> REACTOR_CHAMBER_BLOCK_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("reactor_chamber"),
+			FabricBlockEntityTypeBuilder.create(ReactorChamberBlockEntity::new, REACTOR_CHAMBER).build());
 
 	private Ic2Reactor() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(NUCLEAR_REACTOR_ITEM, URANIUM_CELL, NEAR_DEPLETED_URANIUM_CELL, DEPLETED_ISOTOPE_CELL, RE_ENRICHED_URANIUM_CELL,
-				REACTOR_PLATING, HEAT_DISPERSER);
+		CoreCreativeTab.add(NUCLEAR_REACTOR_ITEM, REACTOR_CHAMBER_ITEM, URANIUM_CELL, NEAR_DEPLETED_URANIUM_CELL, DEPLETED_ISOTOPE_CELL,
+				RE_ENRICHED_URANIUM_CELL, REACTOR_PLATING, HEAT_DISPERSER);
 		Ic2Energy.EU.registerSelf(REACTOR_BLOCK_ENTITY);
+		Ic2Energy.EU.registerSelf(REACTOR_CHAMBER_BLOCK_ENTITY);
 	}
 
 	/**
