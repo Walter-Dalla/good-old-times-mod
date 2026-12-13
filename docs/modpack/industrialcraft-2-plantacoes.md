@@ -66,6 +66,47 @@ Itens do jogo que, usados numa estaca vazia, plantam uma espécie (o bloco aplic
 | grãos de cacau | Cocoa | 1 | 0, 0, 0 | 1 |
 | rosa | Rose | 4 | 1, 1, 1 | 4 |
 | dente-de-leão | Dandelion | 4 | 1, 1, 1 | 4 |
+| cenoura | Carrot | 1 | 1, 1, 1 | 1 |
+| batata | Potato | 1 | 1, 1, 1 | 1 |
+| sementes de beterraba | Beetroot | 1 | 1, 1, 1 | 1 |
+| bagas doces | Sweet Berry | 1 | 1, 1, 1 | 1 |
+| bagas brilhantes | Glow Berry | 1 | 1, 1, 1 | 1 |
+| bambu | Bamboo | 1 | 1, 1, 1 | 1 |
+| sementes de flor-tocha | Torchflower | 1 | 1, 1, 1 | 1 |
+| vagem de planta-jarro | Pitcher Plant | 1 | 1, 1, 1 | 1 |
+
+As oito últimas linhas são das espécies modernas (§ Espécies modernas). Na colheita e ao arrancar, elas dão sacos de sementes, nunca o item do jogo: a volta para a semente do jogo é só do trigo, da abóbora e da melancia.
+
+## Espécies modernas (invenção aprovada pelo dono, 2026-12-12)
+
+Plantas do jogo atual que o 1.95b não conhecia entram como espécies novas, com os ids 20 a 27, logo depois das 20 originais (os ids das originais não mudam; uma estaca salva antes continua com a mesma planta). Os números não vêm de nenhum original: são uma invenção no estilo das espécies do 1.95b, aprovada pelo dono, e esta tabela é a decisão. O cacau, que o dono também citou, já é a espécie 12 do 1.95b. O código está em `ModernCropSpecies`; o registro faz parte da preparação estática de `CropSpecies`, para que as oito já estejam na lista quando o bloco monta a propriedade da espécie. Quem a espécie diz ter descoberto: Mojang.
+
+Tempo por tamanho = nível × 200, salvo onde dito. "Luz 9" é a do trigo.
+
+| Id | Espécie | Nível | Números | Atributos | Maior tamanho | Para crescer | Tempo por tamanho | Dá | Depois da colheita |
+|---|---|---|---|---|---|---|---|---|---|
+| 20 | Carrot (cenoura) | 2 | 0 4 0 0 2 | Orange, Food, Carrot | 3 | luz 9 ou mais | 400 | 1 `minecraft:carrot` no tamanho 3 | 1 |
+| 21 | Potato (batata) | 2 | 0 4 0 0 2 | Yellow, Food, Potato | 4 | luz 9 ou mais | 400 | 1 `minecraft:potato` no tamanho 4; 1 vez em 50, 1 `minecraft:poisonous_potato` no lugar | 1 |
+| 22 | Beetroot (beterraba) | 1 | 0 4 0 1 2 | Red, Food, Beetroot | 4 | luz 9 ou mais | 200 | 1 `minecraft:beetroot` no tamanho 4 | 1 |
+| 23 | Sweet Berry (baga doce) | 3 | 0 3 3 2 0 | Red, Food, Berry, Thorn | 4 | luz 9 ou mais | 600 | a partir do tamanho 3: 1 `minecraft:sweet_berries` (2 no tamanho 4) | 2 |
+| 24 | Glow Berry (baga brilhante) | 4 | 1 3 0 3 0 | Yellow, Food, Berry, Light | 3 | nada (cresce no escuro) | 800 | 1 `minecraft:glow_berries` no tamanho 3 | 2 |
+| 25 | Bamboo (bambu) | 2 | 0 0 2 0 3 | Green, Reed, Stem | 3 | nada | 200 | tamanho − 1 `minecraft:bamboo`, a partir do tamanho 2 | 1 |
+| 26 | Torchflower (flor-tocha) | 5 | 0 0 0 5 1 | Orange, Flower, Light, Ancient | 3 | luz 9 ou mais | 1000 | 1 `minecraft:torchflower` no tamanho 3 | 1 |
+| 27 | Pitcher Plant (planta-jarro) | 6 | 1 0 1 4 0 | Cyan, Flower, Stem, Ancient | 5 | luz 9 ou mais | 1200 | 1 `minecraft:pitcher_plant` no tamanho 5 | 2 |
+
+Comportamentos próprios:
+
+- **Baga doce.** A partir do tamanho 2, um ser vivo que passa por ela leva 1 de dano (a regra do arbusto do jogo) e fica mais lento enquanto está dentro; ninguém a pisoteia.
+- **Baga brilhante.** Cresce com qualquer luz e, no tamanho 3, emite luz 14.
+- **Bambu.** O padrão da cana: 200 pontos por tamanho, sem luz, colhe a partir do tamanho 2.
+
+Por que esses números:
+
+- **Níveis** seguem o quanto a planta é difícil de conseguir no jogo de hoje: beterraba 1, como trigo e abóbora; cenoura, batata e bambu 2, como melancia e cana; as bagas 3 e 4, como cacau e venomilia; as duas flores antigas (achadas pelo farejador), 5 e 6, ao lado do fungo do Nether e do trigo vermelho.
+- **Números:** as plantas de comida copiam os do trigo (a baga brilhante um pouco de química e cor, a baga doce defesa pelos espinhos), as flores os de flor, pesados em cor, e o bambu os da cana.
+- **Atributos** em comum (Food, Flower, Reed, Stem, Light, Berry) as fazem cruzar com os parentes originais: cenoura e batata com o trigo, bambu com a cana, as flores com as flores.
+
+Elas entram no cruzamento como qualquer espécie registrada (§ Cruzamento), então as chances entre as originais mudam: com pais trigo e lúpulo numa estaca dupla em luz plena, o peso total vai de 1213 (as 20 originais) para 1349, e as oito somam 136.
 
 ## Crescimento
 
@@ -170,7 +211,7 @@ Para cada espécie registrada (menos a erva daninha) que poderia crescer na esta
 - Pai mais de 3 níveis acima de A: − a diferença de níveis.
 - Nunca abaixo de 0.
 
-A conta passa por **todas as espécies registradas**, inclusive as que entrarem depois das 20 do 1.95b: cada espécie nova que pode crescer ali soma seu peso e muda as chances das antigas.
+A conta passa por **todas as espécies registradas**, inclusive as que entrarem depois das 20 do 1.95b: cada espécie nova que pode crescer ali soma seu peso e muda as chances das antigas. É o caso das oito espécies modernas (§ Espécies modernas).
 
 ### A planta nova
 

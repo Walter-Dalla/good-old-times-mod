@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.ic2.crop.CropCard;
 import com.goodoldtimes.ic2.crop.CropSpecies;
 import com.goodoldtimes.ic2.crop.CropState;
+import com.goodoldtimes.ic2.crop.ModernCropSpecies;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,6 +14,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -30,6 +32,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -49,6 +52,8 @@ public class CropBlock extends BaseEntityBlock {
 
 	/** Where the player can aim at the sticks: the whole block but the top pixel, as the plant is drawn. */
 	private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 15.0, 16.0);
+	/** How a pricking sweet berry slows what is inside it: the game's sweet berry bush. */
+	private static final Vec3 BERRY_SLOW = new Vec3(0.8, 0.75, 0.8);
 
 	public CropBlock(Properties properties) {
 		super(properties);
@@ -148,10 +153,16 @@ public class CropBlock extends BaseEntityBlock {
 		}
 	}
 
-	/** Something walking through the plant may trample it. */
+	/**
+	 * Something walking through the plant may trample it (or be pricked by it). A sweet berry big
+	 * enough to prick also slows a living thing inside it, as the bush does, on both sides.
+	 */
 	@Override
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier,
 			boolean isPrecise) {
+		if (entity instanceof LivingEntity && ModernCropSpecies.pricks(shown(state))) {
+			entity.makeStuckInBlock(state, BERRY_SLOW);
+		}
 		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CropBlockEntity stick) {
 			stick.walkedThrough(entity);
 		}
