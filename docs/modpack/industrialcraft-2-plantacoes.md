@@ -142,3 +142,36 @@ Itens usados na estaca, com ou sem planta. "Por máquina" é o cultivador autom�
 | Sementes de trigo | +25 nutrientes, se havia 50 ou menos |
 
 **O herbicida faz mal à planta.** Com uma planta (que não seja a erva daninha) e 75 ou mais guardados depois de aplicar, 1 vez em 5 à mão (1 em 3 por máquina) um sorteio de 0 a 4 tira 1 ponto: com 0, do crescimento, do ganho e da resistência; com 1, do ganho e da resistência; de 2 a 4, só da resistência (nenhum abaixo de 0). A sequência em cascata é a do original. À mão o sorteio de 1 em 3 também é feito, mas quem decide é o de 1 em 5.
+
+## Cruzamento
+
+Só numa **estaca dupla vazia** (sem planta), e só em 1 tique de plantação em 3. Os quatro vizinhos (oeste, leste, norte, sul, nesta ordem) são consultados:
+
+- **Quem entra como pai:** uma estaca vizinha com planta que não seja a erva daninha, de uma espécie que poderia crescer na estaca dupla (a condição da tabela, lida com a estaca dupla, vazia, de tamanho 0) e grande o bastante para cruzar (tamanho 3 ou mais). Ela entra se um sorteio de 0 a 19 não passa da sua **chance de cruzar**: 4, +1 com crescimento 16 ou mais, +1 com crescimento 30 ou mais, e, com resistência 28 ou mais, mais 27 − resistência (ou seja, uma planta muito resistente cruza menos).
+- **Menos de 2 pais:** nada acontece; a estaca segue dupla e vazia, e o tique segue como o de uma estaca vazia (§ Ervas daninhas).
+
+### Qual espécie nasce
+
+Para cada espécie registrada (menos a erva daninha) que poderia crescer na estaca dupla, soma-se o **peso** dela para cada pai; a espécie nova é sorteada na proporção dos pesos. O peso da espécie A para um pai da espécie B:
+
+- **A mesma espécie:** 500.
+- Senão, para cada um dos cinco números (química, comida, defesa, cor, erva), pela diferença entre A e B:
+
+| Diferença | Soma |
+|---|---|
+| 0 | +3 |
+| 1 | +1 |
+| 2 | 0 |
+| 3 ou mais | +2 |
+
+  A tabela é a do original como ele roda: os casos da comparação caem um no outro, de modo que diferença 0 soma 3 (e não 2) e diferença grande soma 2 (e não tira 1). Mantemos.
+- +5 por atributo em comum, sem diferenciar maiúsculas.
+- Pai de nível 2 ou mais abaixo de A (nível de B menor que o de A − 1): −2 por nível de diferença.
+- Pai mais de 3 níveis acima de A: − a diferença de níveis.
+- Nunca abaixo de 0.
+
+A conta passa por **todas as espécies registradas**, inclusive as que entrarem depois das 20 do 1.95b: cada espécie nova que pode crescer ali soma seu peso e muda as chances das antigas.
+
+### A planta nova
+
+Tamanho 1; a estaca volta a ser simples. Crescimento, ganho e resistência são, cada um, a média dos pais (inteira, cortando para baixo) mais um sorteio de −n a +n, n = número de pais, mantidos entre 0 e 31. O nível de análise fica 0. No mesmo tique, a planta nova já segue o tique normal (crescimento, reservas, erva daninha).

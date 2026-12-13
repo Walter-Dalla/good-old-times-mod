@@ -29,7 +29,7 @@ public final class CropRule {
 		if ((ticker + TICK_RATE * 2) % cycle == 0) {
 			crop.airQuality = readAirQuality(site);
 		}
-		if (crop.species < 0) {
+		if (crop.species < 0 && (!crop.upgraded || !CrossingRule.attempt(crop, site, random))) {
 			return;
 		}
 		crop.card().tick(crop, site, random);
