@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "S": "minecraft:string",
+    "T": "good-old-times:industrial_tnt"
+  },
+  "pattern": [
+    "S",
+    "T"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:dynamite"
+  }
+}

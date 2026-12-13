@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "D": "good-old-times:dynamite",
+    "R": "good-old-times:sticky_resin"
+  },
+  "pattern": [
+    "DDD",
+    "DRD",
+    "DDD"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:sticky_dynamite"
+  }
+}

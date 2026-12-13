@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "good-old-times:copper_cable",
+    "F": "good-old-times:frequency_transmitter",
+    "L": "minecraft:lapis_lazuli",
+    "T": "#c:ingots/tin"
+  },
+  "pattern": [
+    " C ",
+    "TLT",
+    " F "
+  ],
+  "result": {
+    "id": "good-old-times:dynamite_remote_control"
+  }
+}
