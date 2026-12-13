@@ -70,6 +70,44 @@ class MinerRuleTest {
 	}
 
 	@Test
+	void theShaftGoesDownPastLayerZero() {
+		// Stepped in jshell: tip at 0 under a miner at 5, the target at -1, depth 6:
+		// 1000 - 1 - 400 - 12 - 10 = 577.
+		Site site = new Site(0, 5, 0).shaft(0);
+		MinerRule miner = full();
+		miner.tick(site);
+		assertTrue(miner.hasTarget());
+		assertEquals(-1, miner.targetY());
+		assertEquals(200, ticksToMine(miner, site, 1000));
+		assertEquals(577, miner.energy());
+		assertEquals(Kind.TIP, site.kind(0, -1, 0));
+		assertEquals(Kind.PIPE, site.kind(0, 0, 0));
+		assertFalse(miner.hasTarget());
+		miner.tick(site);
+		assertEquals(-2, miner.targetY());
+	}
+
+	@Test
+	void aMinerBelowZeroWorksAsAnyOther() {
+		// Stepped in jshell: miner at -40, tip at -60, target -61, depth 21:
+		// 1000 - 1 - 400 - 42 - 10 = 547.
+		Site site = new Site(0, -40, 0).shaft(-60).ore(1, -60, 1, 4);
+		site.scanRange = 2;
+		MinerRule miner = full();
+		miner.tick(site);
+		assertEquals(1, miner.targetX());
+		assertEquals(-60, miner.targetY());
+		assertEquals(1, miner.targetZ());
+
+		Site plain = new Site(0, -40, 0).shaft(-60);
+		MinerRule other = full();
+		assertEquals(201, ticksToMine(other, plain, 1000));
+		assertEquals(547, other.energy());
+		assertEquals(Kind.TIP, plain.kind(0, -61, 0));
+		assertEquals(-61, MinerRule.pipeTip(plain));
+	}
+
+	@Test
 	void noTargetIsTheBlockUnderTheTip() {
 		Site site = new Site(0, 10, 0).shaft(6);
 		MinerRule miner = full();
