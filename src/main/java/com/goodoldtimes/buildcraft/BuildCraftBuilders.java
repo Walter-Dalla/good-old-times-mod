@@ -33,6 +33,17 @@ public final class BuildCraftBuilders {
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("land_mark"),
 			FabricBlockEntityTypeBuilder.create(LandMarkBlockEntity::new, LAND_MARK).build());
 
+	/** The path mark: the land mark's post, with the same properties. */
+	public static final PathMarkBlock PATH_MARK = CoreBlocks.register("path_mark", PathMarkBlock::new, markProperties(),
+			CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	public static final BlockItem PATH_MARK_ITEM = CoreItems.register("path_mark", properties -> new BlockItem(PATH_MARK, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	/** The block entity of the path mark, {@code good-old-times:path_mark}. */
+	public static final BlockEntityType<PathMarkBlockEntity> PATH_MARK_BLOCK_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("path_mark"),
+			FabricBlockEntityTypeBuilder.create(PathMarkBlockEntity::new, PATH_MARK).build());
+
 	private BuildCraftBuilders() {
 	}
 
@@ -49,5 +60,6 @@ public final class BuildCraftBuilders {
 	/** Called once from {@link BuildCraft#register()}. */
 	static void register() {
 		CoreCreativeTab.add(LAND_MARK_ITEM);
+		CoreCreativeTab.add(PATH_MARK_ITEM);
 	}
 }

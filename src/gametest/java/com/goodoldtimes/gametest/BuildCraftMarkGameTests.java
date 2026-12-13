@@ -5,7 +5,12 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
 import com.goodoldtimes.buildcraft.LandMarkBlock;
 import com.goodoldtimes.buildcraft.LandMarkBlockEntity;
+import com.goodoldtimes.buildcraft.PathMarkBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Box;
+import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
+
+import java.util.List;
+import java.util.function.BiFunction;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -14,8 +19,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
 
@@ -97,10 +104,74 @@ public class BuildCraftMarkGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * Three path marks in a row, 2 blocks apart. A click on the first links it to the middle one (the
+	 * nearest); a click on the last links it to the middle one too: the path from the first lists the
+	 * three in walking order. The middle mark saves both links, and after a reload (fresh block
+	 * entities read from the saved tags) it holds both again and the path is the same.
+	 */
+	@GameTest
+	public void pathMarksLinkIntoAPath(GameTestHelper helper) {
+		BlockPos first = new BlockPos(1, 2, 1);
+		BlockPos middle = new BlockPos(3, 2, 1);
+		BlockPos last = new BlockPos(5, 2, 1);
+		for (BlockPos pos : new BlockPos[] { first, middle, last }) {
+			placeMark(helper, pos, BuildCraftBuilders.PATH_MARK);
+		}
+		List<Cell> walk = List.of(cell(helper, first), cell(helper, middle), cell(helper, last));
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		PathMarkBlockEntity[] before = new PathMarkBlockEntity[1];
+		helper.useBlock(first, player);
+		check(helper, pathMark(helper, first).links().searching(), "the click started no search");
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, pathMark(helper, first).links().isLinkedTo(cell(helper, middle)),
+						"the first mark is not linked to the middle one"))
+				.thenExecute(() -> helper.useBlock(last, player))
+				.thenWaitUntil(() -> check(helper, pathMark(helper, last).links().isLinkedTo(cell(helper, middle)),
+						"the last mark is not linked to the middle one"))
+				.thenExecute(() -> {
+					List<Cell> path = pathMark(helper, first).path();
+					check(helper, walk.equals(path), "the path is " + path + ", not " + walk);
+					check(helper, pathMark(helper, middle).links().isFullyConnected(), "the middle mark is not fully linked");
+					before[0] = pathMark(helper, middle);
+					CompoundTag tag = pathMark(helper, middle).saveWithoutMetadata(helper.getLevel().registryAccess());
+					check(helper, tag.contains("link0") && tag.contains("link1"), "the middle mark saved " + tag);
+					CompoundTag firstTag = pathMark(helper, first).saveWithoutMetadata(helper.getLevel().registryAccess());
+					CompoundTag lastTag = pathMark(helper, last).saveWithoutMetadata(helper.getLevel().registryAccess());
+					reload(helper, middle, tag, PathMarkBlockEntity::new);
+					reload(helper, first, firstTag, PathMarkBlockEntity::new);
+					reload(helper, last, lastTag, PathMarkBlockEntity::new);
+				})
+				.thenWaitUntil(() -> {
+					PathMarkBlockEntity loaded = pathMark(helper, middle);
+					check(helper, loaded != before[0], "the middle mark was not replaced");
+					check(helper, loaded.links().isLinkedTo(cell(helper, first)) && loaded.links().isLinkedTo(cell(helper, last)),
+							"after the reload the middle mark links " + loaded.links().link(0) + " and " + loaded.links().link(1));
+					List<Cell> path = pathMark(helper, first).path();
+					check(helper, walk.equals(path), "after the reload the path is " + path);
+				})
+				.thenSucceed();
+	}
+
 	/** A land mark standing on a stone block placed below it. */
 	private static void placeMark(GameTestHelper helper, BlockPos pos) {
+		placeMark(helper, pos, BuildCraftBuilders.LAND_MARK);
+	}
+
+	/** A mark of either kind standing on a stone block placed below it. */
+	private static void placeMark(GameTestHelper helper, BlockPos pos, LandMarkBlock block) {
 		helper.setBlock(pos.below(), Blocks.STONE);
-		helper.setBlock(pos, BuildCraftBuilders.LAND_MARK.defaultBlockState().setValue(LandMarkBlock.FACING, Direction.UP));
+		helper.setBlock(pos, block.defaultBlockState().setValue(LandMarkBlock.FACING, Direction.UP));
+	}
+
+	private static PathMarkBlockEntity pathMark(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, PathMarkBlockEntity.class);
+	}
+
+	/** The world cell of a position given in test coordinates. */
+	private static Cell cell(GameTestHelper helper, BlockPos pos) {
+		BlockPos at = helper.absolutePos(pos);
+		return new Cell(at.getX(), at.getY(), at.getZ());
 	}
 
 	private static LandMarkBlockEntity mark(GameTestHelper helper, BlockPos pos) {
@@ -117,9 +188,14 @@ public class BuildCraftMarkGameTests {
 
 	/** Puts a fresh land mark block entity, read from {@code tag}, in place of the one at {@code pos}. */
 	private static void reload(GameTestHelper helper, BlockPos pos, CompoundTag tag) {
+		reload(helper, pos, tag, LandMarkBlockEntity::new);
+	}
+
+	/** Puts a fresh block entity, made by {@code factory} and read from {@code tag}, in place of the one at {@code pos}. */
+	private static void reload(GameTestHelper helper, BlockPos pos, CompoundTag tag, BiFunction<BlockPos, BlockState, ? extends BlockEntity> factory) {
 		BlockPos at = helper.absolutePos(pos);
 		BlockState state = helper.getBlockState(pos);
-		LandMarkBlockEntity fresh = new LandMarkBlockEntity(at, state);
+		BlockEntity fresh = factory.apply(at, state);
 		fresh.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
 		helper.getLevel().setBlockEntity(fresh);
 	}

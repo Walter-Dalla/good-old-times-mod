@@ -61,6 +61,12 @@ Só a origem salva o grupo: a sua posição e a de cada marco de eixo que existe
 
 Um marco de caminho tem no máximo **duas ligações**, a primeira e a segunda; com as duas ocupadas ele está **completo**.
 
+### O bloco
+
+A mesma haste do marco de terreno (§ Marco de terreno, O bloco): mesmas faces, mesma ordem de apoio, mesma queda sem apoio, mesma luz, sem colisão. O clique começa a busca (abaixo); a busca avança no servidor, um passo de 1000 posições por tique.
+
+Código: `PathMarkBlock` (estende `LandMarkBlock`) e `PathMarkBlockEntity`, id `good-old-times:path_mark`. Cada marco salva as suas duas ligações (`link0`, `link1`) e as refaz no primeiro tique depois de carregar; o cliente recebe as mesmas duas posições para desenhar as linhas. A busca em andamento não é salva (no original também não).
+
 ### Ligar
 
 Clicar num marco que não está completo começa uma **busca** (um clique durante uma busca não começa outra). A busca percorre o cubo de raio **64** em volta do marco (de -64 a +64 em cada eixo, cantos incluídos) na ordem da distância ao quadrado, da menor para a maior; entre posições à mesma distância, x crescente, depois y crescente, depois z crescente. São **1000 posições por tique**, contando a do próprio marco, que é pulada.
