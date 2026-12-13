@@ -97,6 +97,25 @@ SPRITES = {
     # Mark lasers (the red and blue kinds of the core's laser helper).
     "entity/builders/laser_red.png": _tile(BC_BLOCKS, 2),
     "entity/builders/laser_blue.png": _tile(BC_BLOCKS, 1),
+    # Laser (BlockLaser): the face it points to, the opposite face, the four others.
+    "block/buildcraft_laser_top.png": _tile(BC_BLOCKS, 46),
+    "block/buildcraft_laser_bottom.png": _tile(BC_BLOCKS, 47),
+    "block/buildcraft_laser_side.png": _tile(BC_BLOCKS, 45),
+    # Assembly table (BlockAssemblyTable): its bottom reuses the laser's back tile.
+    "block/assembly_table_top.png": _tile(BC_BLOCKS, 108),
+    "block/assembly_table_bottom.png": _tile(BC_BLOCKS, 47),
+    "block/assembly_table_side.png": _tile(BC_BLOCKS, 107),
+    # Chipsets (ItemRedstoneChipset, one tile per old damage value).
+    "item/redstone_chipset.png": _tile(BC_ITEMS, 34),
+    "item/redstone_iron_chipset.png": _tile(BC_ITEMS, 35),
+    "item/redstone_golden_chipset.png": _tile(BC_ITEMS, 36),
+    "item/redstone_diamond_chipset.png": _tile(BC_ITEMS, 37),
+    "gui/container/assembly_table.png": _whole(BC_CORE, _BC + "factory/gui/assembly_table.png"),
+    # Energy laser beams, by power (64 x 32 each).
+    "entity/silicon/energy_laser_1.png": _whole(BC_CORE, _BC + "core/gui/laser_1.png"),
+    "entity/silicon/energy_laser_2.png": _whole(BC_CORE, _BC + "core/gui/laser_2.png"),
+    "entity/silicon/energy_laser_3.png": _whole(BC_CORE, _BC + "core/gui/laser_3.png"),
+    "entity/silicon/energy_laser_4.png": _whole(BC_CORE, _BC + "core/gui/laser_4.png"),
 }
 
 
