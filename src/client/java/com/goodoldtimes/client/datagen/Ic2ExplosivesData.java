@@ -5,9 +5,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.DynamiteBlock;
 import com.goodoldtimes.ic2.DynamiteItem;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Devices;
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Resources;
@@ -177,6 +179,11 @@ final class Ic2ExplosivesData {
 							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT).define('T', Items.TNT)
 							.unlockedBy("has_electronic_circuit", has(Ic2Materials.ELECTRONIC_CIRCUIT))
 							.save(output, key("dynamite_remote_control"));
+					shaped(RecipeCategory.REDSTONE, Ic2Explosives.DYNAMITE_REMOTE_CONTROL).pattern(" C ").pattern("TLT").pattern(" F ")
+							.define('C', Ic2.cableItem(CableType.COPPER_CABLE)).define('T', CoreTags.TIN_INGOTS)
+							.define('L', Items.LAPIS_LAZULI).define('F', Ic2Devices.FREQUENCY_TRANSMITTER)
+							.unlockedBy("has_frequency_transmitter", has(Ic2Devices.FREQUENCY_TRANSMITTER))
+							.save(output, key("dynamite_remote_control_from_tin"));
 				}
 			};
 		}

@@ -161,9 +161,4 @@ Item `dynamite_remote_control` (o id evita o do bloco `dynamite_remote`), pilha 
 | 8 `dynamite` | barbante em cima, TNT industrial embaixo |
 | 8 `sticky_dynamite` | dinamite em volta de uma resina pegajosa |
 | `dynamite_remote_control` | cabo de cobre isolado no meio de cima; pó de glowstone, circuito eletrônico, pó de glowstone; TNT × 3 |
-
-## Adiado
-
-| O quê | Execução |
-|---|---|
-| Segunda receita do controle remoto do 1.95b: cabo de cobre isolado no meio de cima; lingote de estanho, lápis-lazúli, lingote de estanho; transmissor de frequência no meio de baixo. Pede o `frequency_transmitter`, que outra frente desta execução (teleporter) cria ao mesmo tempo | ic2-rest, depois do merge das duas frentes |
+| `dynamite_remote_control` | cabo de cobre isolado no meio de cima; lingote de estanho, lápis-lazúli, lingote de estanho; transmissor de frequência no meio de baixo |

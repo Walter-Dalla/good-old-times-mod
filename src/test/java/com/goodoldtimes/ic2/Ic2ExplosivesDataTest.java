@@ -64,6 +64,8 @@ class Ic2ExplosivesDataTest {
 		assertShaped("sticky_dynamite", List.of("DDD", "DRD", "DDD"), Map.of("D", NS + "dynamite", "R", NS + "sticky_resin"), "sticky_dynamite", 8);
 		assertShaped("dynamite_remote_control", List.of(" c ", "GCG", "TTT"), Map.of("c", NS + "copper_cable", "G", "minecraft:glowstone_dust",
 				"C", NS + "electronic_circuit", "T", "minecraft:tnt"), "dynamite_remote_control", 1);
+		assertShaped("dynamite_remote_control_from_tin", List.of(" C ", "TLT", " F "), Map.of("C", NS + "copper_cable", "T", "#c:ingots/tin",
+				"L", "minecraft:lapis_lazuli", "F", NS + "frequency_transmitter"), "dynamite_remote_control", 1);
 	}
 
 	@Test
