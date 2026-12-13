@@ -20,6 +20,14 @@ O minerador desce uma coluna de canos de mineração logo abaixo dele. A peça m
 
 Pôr a ponta na altura *h* (quando *h* não é a altura do minerador): toda posição entre o minerador e *h* que não for cano vira cano, e a posição *h* vira ponta.
 
+Os blocos (`MiningPipeBlock`):
+
+- **Cano de mineração** (`mining_pipe`): uma haste vertical fina, de 0,375 a 0,625 na largura e na profundidade, a altura toda (a forma de colisão e de seleção é a mesma). Dureza 6, resistência a explosão 10 na escala da 1.2.5 (6 na de hoje), metal, cai como ele mesmo quando minerado com qualquer picareta.
+- **Ponta** (`mining_pipe_tip`): um bloco inteiro, com a mesma dureza e resistência; não tem item nem aparece no criativo, e minerada cai como um cano de mineração.
+- **Só o minerador põe os dois.** O item do cano não é colocado pela mão do jogador (a 1.95b recusava a colocação de ambos); ele vai no compartimento de cano do minerador e nas receitas. A recusa fica no item, não no bloco: um cano que o minerador pôs não cai quando um vizinho muda.
+- **Receita**: 8 canos com lingote de ferro refinado nas duas colunas das pontas, nas três linhas, e uma torneira de seiva no meio da linha de baixo.
+- **Receita da bomba**: célula vazia, circuito eletrônico, célula vazia em cima; célula vazia, máquina básica, célula vazia no meio; cano de mineração, torneira de seiva, cano de mineração embaixo.
+
 ### Um tick
 
 1. **Trabalhando** quando a energia passa de 100, há canos no compartimento de cano, há uma furadeira ou furadeira de diamante no compartimento de broca e o minerador não está travado. Trabalhando, gasta **1 EU** (e carrega o scanner e a broca, ver "Com scanner").

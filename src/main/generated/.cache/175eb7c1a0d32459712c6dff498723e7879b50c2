@@ -1,0 +1,5 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 mining recipes
+31c967f7bab3b8d920b87e4003d608d2a9df3365 data/good-old-times/advancement/recipes/misc/ic2_pump.json
+f440d9271200fdc199a8a5d9963deafff254f126 data/good-old-times/advancement/recipes/misc/mining_pipe.json
+35f4e44bf47728181d63e5bdef8ca9010ae61258 data/good-old-times/recipe/ic2_pump.json
+a6da0b8adfe5db93c14c955faa8a9227fc0eceda data/good-old-times/recipe/mining_pipe.json

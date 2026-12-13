@@ -21,13 +21,18 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * In-world checks of the IndustrialCraft 2 mining area. Numbers come from {@link PumpRule} and
@@ -215,6 +220,38 @@ public class Ic2MiningGameTests {
 		pump.inject(EuSide.UP, PumpRule.MAX_INPUT + 1);
 		helper.runAfterDelay(1, () -> {
 			check(helper, !helper.getBlockState(PUMP).is(Ic2Mining.PUMP), "the pump stands: " + helper.getBlockState(PUMP));
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * The mining pipe's item refuses a player's placement (the slot and the stack stay as they were);
+	 * a pipe and a tip set in the world stay put when a neighbour changes beside them.
+	 */
+	@GameTest
+	public void miningPipeIsNotPlacedByHandAndStaysWhereTheMinerSetIt(GameTestHelper helper) {
+		BlockPos floor = new BlockPos(1, 1, 1);
+		helper.setBlock(floor, Blocks.STONE.defaultBlockState());
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack pipes = new ItemStack(Ic2Mining.MINING_PIPE_ITEM, 4);
+		player.setItemInHand(InteractionHand.MAIN_HAND, pipes);
+		BlockPos absolute = helper.absolutePos(floor);
+		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(absolute).add(0.0, 0.5, 0.0), Direction.UP, absolute, false);
+		InteractionResult result = Ic2Mining.MINING_PIPE_ITEM.place(
+				new BlockPlaceContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, pipes, hit));
+		check(helper, !result.consumesAction(), "placing answered " + result);
+		helper.assertBlockPresent(Blocks.AIR, floor.above());
+		check(helper, pipes.getCount() == 4, "pipes left " + pipes.getCount());
+
+		BlockPos pipe = new BlockPos(3, 3, 3);
+		helper.setBlock(pipe, Ic2Mining.MINING_PIPE.defaultBlockState());
+		helper.setBlock(pipe.below(), Ic2Mining.MINING_PIPE_TIP.defaultBlockState());
+		helper.setBlock(pipe.east(), Blocks.STONE.defaultBlockState());
+		helper.setBlock(pipe.below().east(), Blocks.STONE.defaultBlockState());
+		helper.setBlock(pipe.east(), Blocks.AIR.defaultBlockState());
+		helper.runAfterDelay(2, () -> {
+			helper.assertBlockPresent(Ic2Mining.MINING_PIPE, pipe);
+			helper.assertBlockPresent(Ic2Mining.MINING_PIPE_TIP, pipe.below());
 			helper.succeed();
 		});
 	}

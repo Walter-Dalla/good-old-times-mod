@@ -1,12 +1,15 @@
 """Textures of IndustrialCraft 2's mining: the pump's faces (front and side, idle and
 working; the models written by Ic2MiningData read block/ic2_pump_front.png,
-block/ic2_pump_side.png and their _active pair) and its screen.
+block/ic2_pump_side.png and their _active pair) and its screen; the mining pipe
+(block/mining_pipe.png, read through the game's fence post, which samples only
+columns 6 to 9 of the sides and the middle square of the ends) and its tip
+(block/mining_pipe_tip.png, a whole cube).
 
 The screen coordinates are the ones of PumpMenu (slots) and PumpScreen (energy
 gauge, tank bar, level mark and glass): change them together.
 """
 
-from textures import fill_rect, shade
+from textures import Canvas, fill_rect, grain, shade
 from textures.ic2_machines import (BOLT_EMPTY, BOLT_FULL, DARK, MACHINE_SCREEN, STEEL, bolt, lamp, machine_casing,
                                    machine_side, window)
 from textures.ironchests import SLOT_DARK, SLOT_LIGHT, chest_screen, slot_frame, slot_positions
@@ -46,6 +49,46 @@ def pump_face_drawer(front, lit):
 
     draw.__name__ = f"pump_{'front' if front else 'side'}" + ("_active" if lit else "")
     return draw
+
+
+# ------------------------------------------------ IC2: mining pipe and tip
+
+PIPE_SEED = 150
+PIPE_JOINT = (70, 72, 78)
+BIT = (58, 60, 66)
+BIT_EDGE = (190, 192, 198)
+
+
+def mining_pipe():
+    """A steel tube: lit on its left, shaded on its right, a darker joint ring
+    every eight pixels; the ends a ring around a dark bore."""
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            light = 26 - abs(x - 7) * 9 if 6 <= x <= 9 else -10
+            c.set(x, y, shade(PIPE, light + grain(x, y, PIPE_SEED) * 4))
+    for y in (3, 11):
+        c.hline(0, 15, y, PIPE_JOINT)
+    # the bore of the ends, at the middle square the post's ends read
+    fill_rect(c, 7, 7, 2, 2, DARK)
+    return c
+
+
+def mining_pipe_tip():
+    """The drill head of the shaft: the steel tube coming down into a dark
+    collar, a ring of cutting teeth below."""
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            c.set(x, y, shade(BIT, grain(x, y, PIPE_SEED + 1) * 5))
+    fill_rect(c, 6, 0, 4, 6, PIPE)
+    c.vline(6, 0, 5, PIPE_LIGHT)
+    c.hline(3, 12, 6, shade(BIT, 30))
+    c.hline(3, 12, 7, BIT_EDGE)
+    for x in range(1, 16, 3):
+        c.vline(x, 9, 14, BIT_EDGE)
+        c.set(x, 15, shade(BIT_EDGE, 30))
+    return c
 
 
 # ------------------------------------------------ IC2: pump screen
@@ -116,6 +159,8 @@ def pump_screen():
 
 TEXTURES = {
     "gui/container/ic2_pump.png": pump_screen,
+    "block/mining_pipe.png": mining_pipe,
+    "block/mining_pipe_tip.png": mining_pipe_tip,
 }
 for _face in ("front", "side"):
     TEXTURES[f"block/ic2_pump_{_face}.png"] = pump_face_drawer(_face == "front", False)

@@ -43,12 +43,20 @@ public final class Ic2Mining {
 	/** The pump's screen, id {@code good-old-times:ic2_pump}. */
 	public static final MenuType<PumpMenu> PUMP_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("ic2_pump"), new MenuType<>(PumpMenu::client, FeatureFlags.VANILLA_SET));
+	/** The miner's shaft: a thin pole; mined with a pickaxe it drops itself. */
+	public static final MiningPipeBlock MINING_PIPE = CoreBlocks.register("mining_pipe",
+			properties -> new MiningPipeBlock(properties, false), pipeProperties().noOcclusion(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem MINING_PIPE_ITEM = CoreItems.register("mining_pipe",
+			properties -> new MiningPipeBlock.PipeItem(MINING_PIPE, properties), new Item.Properties().useBlockDescriptionPrefix());
+	/** The lowest piece of the shaft: a full block with no item of its own; mined, it drops a mining pipe. */
+	public static final MiningPipeBlock MINING_PIPE_TIP = CoreBlocks.register("mining_pipe_tip",
+			properties -> new MiningPipeBlock(properties, true), pipeProperties(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
 
 	private Ic2Mining() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(PUMP_ITEM);
+		CoreCreativeTab.add(PUMP_ITEM, MINING_PIPE_ITEM);
 		Ic2Energy.EU.registerSelf(PUMP_ENTITY);
 	}
 
@@ -57,6 +65,15 @@ public final class Ic2Mining {
 		return BlockBehaviour.Properties.of()
 				.mapColor(MapColor.METAL)
 				.strength(2.0F)
+				.sound(BlockSoundSets.METAL)
+				.requiresCorrectToolForDrops();
+	}
+
+	/** The pipe and its tip: hardness 6, 1.2.5's blast resistance 10 (6 on today's scale), metal, any pickaxe. */
+	private static BlockBehaviour.Properties pipeProperties() {
+		return BlockBehaviour.Properties.of()
+				.mapColor(MapColor.METAL)
+				.strength(6.0F, 6.0F)
 				.sound(BlockSoundSets.METAL)
 				.requiresCorrectToolForDrops();
 	}

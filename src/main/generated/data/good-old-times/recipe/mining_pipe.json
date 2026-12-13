@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "I": "#c:ingots/refined_iron",
+    "T": "good-old-times:treetap"
+  },
+  "pattern": [
+    "I I",
+    "I I",
+    "ITI"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:mining_pipe"
+  }
+}
