@@ -54,6 +54,7 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
@@ -543,6 +544,32 @@ public class Ic2FoamGameTests {
 					check(helper, !helper.getBlockState(bare.east()).getValue(RedstoneLampBlock.LIT), "power through the bare cable");
 				})
 				.thenSucceed();
+	}
+
+	/**
+	 * The game's explosion (a TNT-strength blast of 4 touching the cable) reads the cable's
+	 * resistance per state, as 1.2.5 with Forge did: a bare cable (6) goes, one under hard foam (90)
+	 * stays. Each case sits in its own corner of the structure.
+	 */
+	@GameTest
+	public void gameExplosionMeetsHardFoam(GameTestHelper helper) {
+		CableBlock copper = Ic2.cableBlock(CableType.COPPER_CABLE);
+		BlockPos bare = new BlockPos(1, 2, 1);
+		BlockPos covered = new BlockPos(6, 2, 6);
+		helper.setBlock(bare, copper.defaultBlockState());
+		helper.setBlock(covered, copper.defaultBlockState().setValue(CableBlock.FOAM, CableBlock.Foam.HARD));
+		blast(helper, bare.east());
+		check(helper, helper.getBlockState(bare).isAir(), "the bare cable stood: " + helper.getBlockState(bare));
+		blast(helper, covered.west());
+		check(helper, helper.getBlockState(covered).is(copper), "the hard-foamed cable was blown away");
+		check(helper, helper.getBlockState(covered).getValue(CableBlock.FOAM) == CableBlock.Foam.HARD, "the foam went");
+		helper.succeed();
+	}
+
+	/** A game explosion of strength 4 (a TNT's) at the centre of {@code pos} (relative). */
+	private static void blast(GameTestHelper helper, BlockPos pos) {
+		Vec3 centre = Vec3.atCenterOf(helper.absolutePos(pos));
+		helper.getLevel().explode(null, centre.x, centre.y, centre.z, 4.0F, Level.ExplosionInteraction.TNT);
 	}
 
 	/**

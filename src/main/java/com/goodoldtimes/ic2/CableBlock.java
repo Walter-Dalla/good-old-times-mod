@@ -131,7 +131,7 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	public static final Color FOAM_BORN = Color.of(FoamWallBlock.HARDENED);
 	/** Hardness of a cable under hard foam (1.2.5 metadata 13); the others keep the block's 0.2. */
 	public static final float HARD_FOAM_HARDNESS = 3.0F;
-	/** Blast resistance of a cable under hard foam, on the scale the IC2 explosion reads. */
+	/** Blast resistance of a cable under hard foam, read by the IC2 explosion and the game's. */
 	public static final float HARD_FOAM_RESISTANCE = 90.0F;
 	/** Each tick a soft foam tries to harden with odds of one in this many. */
 	static final int SOFT_FOAM_TRY_ODDS = 500;
@@ -275,8 +275,8 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	}
 
 	/**
-	 * Blast resistance of {@code state} for the IC2 explosion: {@link #HARD_FOAM_RESISTANCE} under
-	 * hard foam, the block's 6 otherwise.
+	 * Blast resistance of {@code state}: {@link #HARD_FOAM_RESISTANCE} under hard foam, the block's 6
+	 * otherwise. The IC2 explosion reads it, and the game's through {@code ExplosionResistanceMixin}.
 	 */
 	public float explosionResistance(BlockState state) {
 		return state.getValue(FOAM) == Foam.HARD ? HARD_FOAM_RESISTANCE : getExplosionResistance();
