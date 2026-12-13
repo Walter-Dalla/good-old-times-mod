@@ -152,3 +152,54 @@ No original o robô é uma entidade; aqui ele é desenhado a partir do estado si
 - A força do feixe recebe a cada tique `tamanho da fila / 20 x 4`: o robô anda mais rápido e o feixe é mais forte com a fila cheia.
 - O feixe vai do robô ao centro da célula da ação da frente; sem ação na fila, ou com o fim da planta na frente, fica escondido.
 - Quando o construtor passa para outra caixa (planta ao longo de um caminho), o destino vira o centro da nova caixa.
+
+## Regras por bloco
+
+Código: `com.goodoldtimes.buildcraft.BlueprintCell` (a célula de uma planta) e `BlueprintBlockRules` (a regra de cada bloco), na camada do jogo. Uma célula guarda o **estado do bloco**, os **dados inteiros da entidade de bloco** (sem posição nem id; ou nenhum, se o bloco não tem entidade) e os **requisitos guardados** na captura. Ar vira "nada". Ao carregar, um bloco cujo id não existe mais vira ar, e a célula vira "nada".
+
+### Regra padrão
+
+Vale para todo bloco sem regra própria (decisão do dono 1: o original fazia o mesmo).
+
+- **Captura**: o estado, os dados da entidade de bloco e o que o bloco solta ao ser quebrado (sem ferramenta), guardado como requisito.
+- **Válida** onde o mundo tem o mesmo bloco (o estado pode diferir).
+- **Construção**: põe o estado e carrega os dados guardados na entidade de bloco nova, na posição nova. Um baú, barril ou outro recipiente sem regra própria é construído **com o conteúdo** que tinha na captura: o construtor duplica o conteúdo (aceito pelo dono).
+- **Giro à esquerda**: o giro do estado do bloco com `Rotation.CLOCKWISE_90` (um giro do original leva o norte ao leste; conferido com uma fornalha no gametest `oneLeftTurnTurnsAFurnaceFromNorthToEast`). **Diferença**: no original, um bloco sem regra própria não girava; hoje o estado de todo bloco gira.
+- **Requisitos**: os guardados; se nenhum, um item do próprio bloco; um bloco sem item não custa nada.
+
+Outros mods registram a regra de um bloco com `BlueprintBlockRules.register(bloco, regra)`, ou de uma família com `registerFamily`; a regra própria vence a da família.
+
+### Regras dos blocos do Minecraft
+
+As categorias do BuildCraft 3.1.5, levadas aos blocos de hoje pelo que a regra faz. No 1.2.5 um bloco tinha vários "metas"; hoje cada estado tem um bloco só, então a regra vale para os blocos nomeados. Onde um bloco de 1.2.5 virou uma família (toda porta, toda cama, toda placa, toda escada), a regra vale para a família pela classe do bloco. O que não muda o comportamento em relação à regra padrão não aparece.
+
+| Regra | Blocos | O que faz |
+|---|---|---|
+| Ignorado | camada de neve, grama baixa, samambaia, gelo, cabeça de pistão, pistão em movimento | nunca é construído, vale sempre como feito, não custa nada, não gira |
+| Terra | terra, bloco de grama, terra arada | custa 1 terra, constrói terra, vale sobre qualquer um dos três |
+| Líquido | água (custa balde de água), lava (balde de lava) | só a fonte é construída (como fonte) e custa o balde; outro nível é ignorado e não custa nada; uma fonte só vale sobre uma fonte do mesmo bloco |
+| Custo fixo | pedra (pedra), fio de redstone (redstone), bolo (bolo), trigo (sementes de trigo), caule de abóbora, preso ou não (sementes de abóbora), caule de melancia, preso ou não (sementes de melancia), pedra luminosa (pedra luminosa) | custa o item entre parênteses, seja o que for que o bloco solte |
+| Porta | toda porta (`DoorBlock`) | a metade de baixo põe as duas metades e custa 1 porta; a de cima é ignorada |
+| Cama | toda cama (`AbstractBedBlock`) | o pé põe o pé e a cabeceira à frente dele e custa 1 cama; a cabeceira é ignorada |
+| Placa | toda placa (`SignBlock`: em pé, na parede, pendurada) | custa a placa; o texto vem com os dados da entidade de bloco |
+| Recipiente esvaziado | fornalha, baú, baú com armadilha (no lugar do "baú trancado" de 1.2.5), ejetor | construído pela regra padrão e depois esvaziado; custa o item do bloco |
+| Recipiente esvaziado | suporte de poções | idem, mas custa o que foi guardado (como a regra padrão) |
+| Pistão | pistão, pistão grudento | construído recolhido, sem dados; custa o item do bloco |
+| Custo do item | trilho, trilho elétrico, trilho detector, painel de vidro, tocha (de pé e na parede), tocha de redstone (de pé e na parede), escada de mão, trepadeira, alçapão de carvalho, portão de carvalho, alavanca, botão de pedra, repetidor, abóbora de halloween e toda escada (`StairBlock`) | custa o item do bloco (o painel de vidro, a trepadeira e a escada de mão não soltam nada sem ferramenta); o giro do estado faz o que as regras de giro do original faziam |
+
+**Diferenças.** A grama baixa de 1.2.5 incluía a samambaia (mesmo bloco, outro meta): as duas são ignoradas. O caule preso (hoje outro bloco) segue a regra do caule. A placa pendurada não existia; entrou na família das placas. Os trilhos não giravam no original (a regra deles não mexia na direção); hoje giram com o estado. A laje dupla de pedra (custo fixo de 2 lajes no original) é hoje uma laje com tipo duplo, e a regra padrão já cobra as 2 lajes que ela solta.
+
+## Onde as plantas ficam
+
+Código: `com.goodoldtimes.buildcraft.BlueprintStore`. No original, cada molde ou planta era um arquivo numa pasta comum do jogo, com um índice geral numerado e uma lista por jogador. Aqui (decisão do dono 2) ficam **no save do mundo**, nos dados guardados do overworld (`good-old-times:blueprints`).
+
+- **Numeração**: moldes e plantas dividem uma numeração só, a partir de 1; cada nova gravação recebe o número seguinte ao último já dado (um número nunca é reusado). Toda captura da mesa é gravada de novo, mesmo igual a uma anterior, como no pack (ver § Igualdade).
+- **Nome único**: o nome digitado; sem nome, "unnamed". Se o nome já existe na loja, recebe o primeiro sufixo livre de `_0`, `_1`… Ex.: "casa", "casa" e "casa" viram "casa", "casa_0" e "casa_1". **Diferença**: no original a dica do item mostrava o nome digitado (ou "#número" sem nome) e o sufixo só valia para o arquivo; aqui o item e a biblioteca mostram o nome único.
+- **Tamanho máximo**: 64 células em cada eixo; maior que isso, a gravação é recusada e, ao carregar o mundo, a entrada é descartada.
+- **Biblioteca de cada jogador**: os números que o bloco da biblioteca pôs na lista do jogador, mostrados em ordem de nome. Só a biblioteca escreve nessa lista; gravar uma planta não a põe em lista nenhuma. Não se guarda autor (o original não guardava).
+- **Forma salva**: por entrada, o número, o tipo, os tamanhos, a âncora, o nome e as células em ordem x, y, z: no molde, 1 para "bloco" e 0 para "sem bloco"; na planta, o índice numa paleta das células diferentes, ou -1 para nada.
+- **Dado velho ao carregar**: um requisito guardado cujo item não existe mais é descartado (a célula fica com os outros requisitos, ou cobra o item do bloco); uma entrada ou lista de biblioteca que não se lê é descartada; uma célula da paleta que não se lê vira nada. O resto da loja carrega e o próximo salvamento o mantém.
+
+## Os itens
+
+Código: `com.goodoldtimes.buildcraft.BlueprintItem`, registrado como `template` (molde) e `blueprint` (planta). Pilha de 1, como no original. Um item **em branco** não tem o componente `good-old-times:blueprint`; um item **escrito** leva o número da sua entrada na loja e o nome dela (no original o número ia no dano do item). A dica do item mostra o nome. Na aba do modo criativo, os dois itens em branco.

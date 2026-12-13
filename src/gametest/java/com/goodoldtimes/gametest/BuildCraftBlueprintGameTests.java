@@ -1,14 +1,366 @@
 package com.goodoldtimes.gametest;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.OptionalInt;
+import java.util.UUID;
+
+import com.goodoldtimes.buildcraft.BlueprintBlockRules;
+import com.goodoldtimes.buildcraft.BlueprintCell;
+import com.goodoldtimes.buildcraft.BlueprintItem;
+import com.goodoldtimes.buildcraft.BlueprintStore;
+import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
+import com.goodoldtimes.buildcraft.builders.Blueprint;
+
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.block.AbstractBedBlock;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** In-world checks of the blueprints, the architect and the library of BuildCraft Builders. */
 public class BuildCraftBlueprintGameTests {
-	/** Placeholder until the area's tests land. */
+	private static final BlockPos FROM = new BlockPos(1, 1, 1);
+	private static final BlockPos TO = new BlockPos(5, 1, 1);
+
+	/** A barrel with items is captured and built elsewhere holding the same items (owner decision 1). */
 	@GameTest
-	public void loads(GameTestHelper helper) {
+	public void defaultRuleCopiesStateAndBlockEntityData(GameTestHelper helper) {
+		BlockState state = Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP);
+		helper.setBlock(FROM, state);
+		BarrelBlockEntity barrel = helper.getBlockEntity(FROM, BarrelBlockEntity.class);
+		ItemStack first = new ItemStack(Items.EMERALD, 7);
+		ItemStack last = new ItemStack(Items.APPLE, 13);
+		barrel.setItem(0, first.copy());
+		barrel.setItem(26, last.copy());
+		ServerLevel level = helper.getLevel();
+
+		BlueprintCell cell = BlueprintBlockRules.capture(level, helper.absolutePos(FROM));
+		check(helper, cell != null && cell.state() == state, "captured " + cell);
+		check(helper, cell.hasBlockEntityData(), "no block entity data captured");
+		List<ItemStack> cost = BlueprintBlockRules.requirements(cell);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.BARREL)), "cost " + cost);
+		check(helper, BlueprintBlockRules.valid(cell, level, helper.absolutePos(FROM)), "the barrel is not valid where it stands");
+		check(helper, !BlueprintBlockRules.valid(cell, level, helper.absolutePos(TO)), "air is valid for a barrel");
+
+		BlueprintBlockRules.build(cell, level, helper.absolutePos(TO));
+		helper.assertBlockState(TO, built -> built == state, built -> Component.literal("built " + built));
+		BarrelBlockEntity copy = helper.getBlockEntity(TO, BarrelBlockEntity.class);
+		check(helper, ItemStack.matches(copy.getItem(0), first), "slot 0 holds " + copy.getItem(0));
+		check(helper, ItemStack.matches(copy.getItem(26), last), "slot 26 holds " + copy.getItem(26));
+		check(helper, ItemStack.matches(barrel.getItem(0), first), "the captured barrel lost its items");
 		helper.succeed();
+	}
+
+	/** One left turn of a blueprint turns a furnace facing north to face east (one turn of the original). */
+	@GameTest
+	public void oneLeftTurnTurnsAFurnaceFromNorthToEast(GameTestHelper helper) {
+		helper.setBlock(FROM, Blocks.FURNACE.defaultBlockState().setValue(AbstractFurnaceBlock.FACING, Direction.NORTH));
+		BlueprintCell cell = BlueprintBlockRules.capture(helper.getLevel(), helper.absolutePos(FROM));
+		BlueprintCell turned = BlueprintBlockRules.rotateLeft(cell);
+		Direction facing = turned.state().getValue(AbstractFurnaceBlock.FACING);
+		check(helper, facing == Direction.EAST, "turned furnace faces " + facing);
+		helper.succeed();
+	}
+
+	/** A chest with items is captured with them, built at its new place empty, and costs one chest. */
+	@GameTest
+	public void chestIsBuiltEmpty(GameTestHelper helper) {
+		helper.setBlock(FROM, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.EAST));
+		helper.getBlockEntity(FROM, ChestBlockEntity.class).setItem(3, new ItemStack(Items.DIAMOND, 5));
+		ServerLevel level = helper.getLevel();
+
+		BlueprintCell cell = BlueprintBlockRules.capture(level, helper.absolutePos(FROM));
+		List<ItemStack> cost = BlueprintBlockRules.requirements(cell);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.CHEST)), "cost " + cost);
+
+		BlueprintBlockRules.build(cell, level, helper.absolutePos(TO));
+		helper.assertBlockProperty(TO, ChestBlock.FACING, Direction.EAST);
+		check(helper, helper.getBlockEntity(TO, ChestBlockEntity.class).isEmpty(), "the built chest is not empty");
+		check(helper, !helper.getBlockEntity(FROM, ChestBlockEntity.class).isEmpty(), "the captured chest was emptied");
+		helper.succeed();
+	}
+
+	/** The lower half of a door builds both halves and costs one door; the upper half is ignored and free. */
+	@GameTest
+	public void doorIsBuiltOnceFromItsLowerHalf(GameTestHelper helper) {
+		helper.setBlock(FROM.below(), Blocks.STONE);
+		helper.setBlock(TO.below(), Blocks.STONE);
+		BlockState lower = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.SOUTH);
+		helper.setBlock(FROM, lower);
+		helper.setBlock(FROM.above(), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+		ServerLevel level = helper.getLevel();
+
+		BlueprintCell lowerCell = BlueprintBlockRules.capture(level, helper.absolutePos(FROM));
+		BlueprintCell upperCell = BlueprintBlockRules.capture(level, helper.absolutePos(FROM.above()));
+		check(helper, !BlueprintBlockRules.ignored(lowerCell), "the lower half is ignored");
+		check(helper, BlueprintBlockRules.ignored(upperCell), "the upper half is not ignored");
+		check(helper, BlueprintBlockRules.requirements(upperCell).isEmpty(), "the upper half costs " + BlueprintBlockRules.requirements(upperCell));
+		List<ItemStack> cost = BlueprintBlockRules.requirements(lowerCell);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.OAK_DOOR)), "cost " + cost);
+
+		BlueprintBlockRules.build(upperCell, level, helper.absolutePos(TO.above()));
+		helper.assertBlockPresent(Blocks.AIR, TO.above());
+		BlueprintBlockRules.build(lowerCell, level, helper.absolutePos(TO));
+		helper.assertBlockState(TO, state -> state == lower, state -> Component.literal("lower " + state));
+		helper.assertBlockState(TO.above(), state -> state == lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER),
+				state -> Component.literal("upper " + state));
+		helper.succeed();
+	}
+
+	/** Flowing water is ignored, valid anywhere and free; a source costs a water bucket and is built as a source. */
+	@GameTest
+	public void flowingWaterIsIgnored(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlueprintCell flowing = BlueprintCell.of(Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 3));
+		check(helper, BlueprintBlockRules.ignored(flowing), "flowing water is not ignored");
+		check(helper, BlueprintBlockRules.valid(flowing, level, helper.absolutePos(TO)), "flowing water is not valid over air");
+		check(helper, BlueprintBlockRules.requirements(flowing).isEmpty(), "flowing water costs " + BlueprintBlockRules.requirements(flowing));
+		BlueprintBlockRules.build(flowing, level, helper.absolutePos(TO));
+		helper.assertBlockPresent(Blocks.AIR, TO);
+
+		BlueprintCell source = BlueprintCell.of(Blocks.WATER.defaultBlockState());
+		check(helper, !BlueprintBlockRules.ignored(source), "a source is ignored");
+		check(helper, !BlueprintBlockRules.valid(source, level, helper.absolutePos(TO)), "a source is valid over air");
+		List<ItemStack> cost = BlueprintBlockRules.requirements(source);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.WATER_BUCKET)), "cost " + cost);
+		BlueprintBlockRules.build(source, level, helper.absolutePos(TO));
+		check(helper, BlueprintBlockRules.valid(source, level, helper.absolutePos(TO)), "the built source is not valid");
+		helper.succeed();
+	}
+
+	/**
+	 * A template and a blueprint stored, written to disk through the store's type (null data fixer)
+	 * and read back keep their numbers, names, content and the library; the names follow the
+	 * original's rule and an oversized box is refused.
+	 */
+	@GameTest
+	public void storeKeepsABlueprintAcrossEncodeAndDecode(GameTestHelper helper) throws IOException {
+		ServerLevel level = helper.getLevel();
+		helper.setBlock(FROM, Blocks.BARREL);
+		helper.getBlockEntity(FROM, BarrelBlockEntity.class).setItem(2, new ItemStack(Items.REDSTONE, 9));
+		BlueprintCell barrel = BlueprintBlockRules.capture(level, helper.absolutePos(FROM));
+
+		Blueprint<Boolean> template = Blueprint.captureTemplate(2, 1, 3, (x, y, z) -> x == 1 || z == 0, false);
+		template.setName("walls");
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 2, 2, 1);
+		blueprint.set(0, 0, 0, barrel);
+		blueprint.set(1, 0, 0, BlueprintCell.of(Blocks.STONE.defaultBlockState()));
+		blueprint.set(1, 1, 0, BlueprintCell.of(Blocks.STONE.defaultBlockState()));
+		blueprint.setAnchor(1, 0, 0);
+		blueprint.setName("walls");
+
+		BlueprintStore store = new BlueprintStore();
+		check(helper, store.store(template).equals(OptionalInt.of(1)), "template not stored as 1");
+		check(helper, store.store(blueprint).equals(OptionalInt.of(2)), "blueprint not stored as 2");
+		check(helper, store.store(new Blueprint<Boolean>(Blueprint.Kind.TEMPLATE, 1, 1, 1)).equals(OptionalInt.of(3)), "third not stored as 3");
+		check(helper, store.store(new Blueprint<Boolean>(Blueprint.Kind.TEMPLATE, 65, 1, 1)).isEmpty(), "65 cells long was stored");
+		UUID player = UUID.fromString("00000000-0000-0000-0000-000000000042");
+		check(helper, store.addToLibrary(player, 2) && store.addToLibrary(player, 1), "library refused a stored number");
+		check(helper, !store.addToLibrary(player, 99), "library took a number the store does not have");
+
+		RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		CompoundTag file = new CompoundTag();
+		file.put("data", BlueprintStore.TYPE.codec().encodeStart(ops, store).getOrThrow());
+		NbtUtils.addCurrentDataVersion(file);
+		Path path = level.getServer().getWorldPath(LevelResource.ROOT).resolve("good-old-times-blueprint-store-test.dat");
+		NbtIo.writeCompressed(file, path);
+		CompoundTag read = level.getDataStorage().readTagFromDisk(path, BlueprintStore.TYPE.dataFixType(),
+				SharedConstants.getCurrentVersion().dataVersion().version());
+		Files.delete(path);
+		BlueprintStore loaded = BlueprintStore.TYPE.codec().parse(ops, read.get("data")).getOrThrow();
+
+		BlueprintStore.Entry first = loaded.get(1).orElseThrow();
+		check(helper, first.kind() == Blueprint.Kind.TEMPLATE && first.name().equals("walls"), "entry 1: " + first.kind() + " " + first.name());
+		check(helper, first.template().equals(template), "the template changed");
+		BlueprintStore.Entry second = loaded.get(2).orElseThrow();
+		check(helper, second.kind() == Blueprint.Kind.BLUEPRINT && second.name().equals("walls_0"), "entry 2: " + second.kind() + " " + second.name());
+		Blueprint<BlueprintCell> back = second.blueprint();
+		check(helper, back.equals(blueprint), "the blueprint changed");
+		check(helper, back.get(0, 1, 0) == null, "air came back as " + back.get(0, 1, 0));
+		check(helper, back.get(0, 0, 0).hasBlockEntityData(), "the barrel lost its data");
+		check(helper, loaded.get(3).orElseThrow().name().equals(BlueprintStore.UNNAMED), "entry 3 named " + loaded.get(3).orElseThrow().name());
+		List<String> library = loaded.library(player).stream().map(BlueprintStore.Entry::name).toList();
+		check(helper, library.equals(List.of("walls", "walls_0")), "library " + library);
+		check(helper, loaded.store(template).equals(OptionalInt.of(4)), "the numbering restarted");
+		check(helper, BlueprintStore.get(level.getServer()) != null, "no store in the overworld");
+		helper.succeed();
+	}
+
+	/**
+	 * A blank item has no component; a written one carries the number and the name through a save
+	 * of the stack, and its tooltip shows the name. Both items stack to 1.
+	 */
+	@GameTest
+	public void writtenItemCarriesNumberAndName(GameTestHelper helper) {
+		ItemStack blank = new ItemStack(BuildCraftBlueprints.BLUEPRINT);
+		check(helper, BlueprintItem.isBlank(blank) && BlueprintItem.written(blank).isEmpty(), "a new blueprint is not blank");
+		check(helper, !blank.has(BlueprintItem.WRITTEN), "a blank item has the component");
+		check(helper, blank.getMaxStackSize() == 1 && new ItemStack(BuildCraftBlueprints.TEMPLATE).getMaxStackSize() == 1, "stacks above 1");
+		check(helper, BuildCraftBlueprints.TEMPLATE.kind() == Blueprint.Kind.TEMPLATE
+				&& BuildCraftBlueprints.BLUEPRINT.kind() == Blueprint.Kind.BLUEPRINT, "wrong kinds");
+		check(helper, !BlueprintItem.isBlank(new ItemStack(Items.PAPER)), "paper is a blank blueprint");
+
+		ItemStack written = new ItemStack(BuildCraftBlueprints.TEMPLATE);
+		BlueprintItem.write(written, 7, "casa_0");
+		check(helper, !BlueprintItem.isBlank(written), "a written template is blank");
+
+		RegistryOps<Tag> ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		ItemStack back = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, written).getOrThrow()).getOrThrow();
+		BlueprintItem.Written read = BlueprintItem.written(back).orElseThrow();
+		check(helper, read.number() == 7 && read.name().equals("casa_0"), "read back " + read);
+
+		List<Component> tooltip = new ArrayList<>();
+		back.getItem().appendHoverText(back, Item.TooltipContext.of(helper.getLevel()), TooltipDisplay.DEFAULT, tooltip::add, TooltipFlag.NORMAL);
+		check(helper, tooltip.size() == 1 && tooltip.get(0).getString().equals("casa_0"), "tooltip " + tooltip);
+		helper.succeed();
+	}
+
+	/**
+	 * A saved store holding a requirement with an unknown item id and a malformed entry still
+	 * loads: the stack and the bad entry are dropped, every other entry and the library are kept.
+	 */
+	@GameTest
+	public void storeWithAnUnknownItemKeepsTheOtherEntries(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 1, 1, 2);
+		blueprint.set(0, 0, 0, new BlueprintCell(Blocks.GRAVEL.defaultBlockState(), null, List.of(new ItemStack(Items.FLINT))));
+		blueprint.set(0, 0, 1, BlueprintCell.of(Blocks.STONE.defaultBlockState()));
+		blueprint.setName("road");
+		Blueprint<Boolean> template = Blueprint.captureTemplate(1, 1, 1, (x, y, z) -> true, false);
+		BlueprintStore store = new BlueprintStore();
+		store.store(blueprint);
+		store.store(template);
+		UUID player = UUID.fromString("00000000-0000-0000-0000-000000000043");
+		store.addToLibrary(player, 1);
+		store.addToLibrary(player, 2);
+
+		RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		CompoundTag data = (CompoundTag) BlueprintStore.CODEC.encodeStart(ops, store).getOrThrow();
+		CompoundTag gravel = data.getListOrEmpty("entries").getCompoundOrEmpty(0).getListOrEmpty("palette").getCompoundOrEmpty(0);
+		gravel.getListOrEmpty("requirements").getCompoundOrEmpty(0).putString("id", "good-old-times:no_such_item");
+		data.getListOrEmpty("entries").add(new CompoundTag());
+		BlueprintStore loaded = BlueprintStore.CODEC.parse(ops, data).getOrThrow();
+
+		Blueprint<BlueprintCell> back = loaded.get(1).orElseThrow().blueprint();
+		BlueprintCell cell = back.get(0, 0, 0);
+		check(helper, cell != null && cell.state().is(Blocks.GRAVEL) && cell.requirements().isEmpty(), "gravel cell read as " + cell);
+		check(helper, back.get(0, 0, 1) != null && back.get(0, 0, 1).state().is(Blocks.STONE), "stone cell read as " + back.get(0, 0, 1));
+		check(helper, loaded.get(2).orElseThrow().template().equals(template), "the template was lost");
+		check(helper, loaded.library(player).size() == 2, "library " + loaded.library(player).size());
+		check(helper, BlueprintStore.CODEC.encodeStart(ops, loaded).isSuccess(), "the loaded store does not save");
+		helper.succeed();
+	}
+
+	/** The foot of a bed builds the foot and the head in front of it and costs one bed; the head is ignored and free. */
+	@GameTest
+	public void bedIsBuiltOnceFromItsFoot(GameTestHelper helper) {
+		BlockState foot = Blocks.BED.red().defaultBlockState().setValue(AbstractBedBlock.FACING, Direction.EAST)
+				.setValue(AbstractBedBlock.PART, BedPart.FOOT);
+		BlockState head = foot.setValue(AbstractBedBlock.PART, BedPart.HEAD);
+		BlueprintCell footCell = BlueprintCell.of(foot);
+		BlueprintCell headCell = BlueprintCell.of(head);
+		check(helper, BlueprintBlockRules.ignored(headCell) && BlueprintBlockRules.requirements(headCell).isEmpty(), "the head is built or costs");
+		List<ItemStack> cost = BlueprintBlockRules.requirements(footCell);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.BED.red())), "cost " + cost);
+
+		ServerLevel level = helper.getLevel();
+		BlueprintBlockRules.build(headCell, level, helper.absolutePos(FROM));
+		helper.assertBlockPresent(Blocks.AIR, FROM);
+		BlueprintBlockRules.build(footCell, level, helper.absolutePos(FROM));
+		helper.assertBlockState(FROM, state -> state == foot, state -> Component.literal("foot " + state));
+		helper.assertBlockState(FROM.east(), state -> state == head, state -> Component.literal("head " + state));
+		helper.succeed();
+	}
+
+	/** An extended piston is built retracted and costs one piston. */
+	@GameTest
+	public void pistonIsBuiltRetracted(GameTestHelper helper) {
+		BlockState extended = Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.UP)
+				.setValue(PistonBaseBlock.EXTENDED, true);
+		BlueprintCell cell = BlueprintCell.of(extended);
+		List<ItemStack> cost = BlueprintBlockRules.requirements(cell);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.PISTON)), "cost " + cost);
+		BlueprintBlockRules.build(cell, helper.getLevel(), helper.absolutePos(TO));
+		helper.assertBlockState(TO, state -> state == extended.setValue(PistonBaseBlock.EXTENDED, false),
+				state -> Component.literal("built " + state));
+		helper.succeed();
+	}
+
+	/** A grass block costs dirt, is built as dirt, and is valid on dirt, grass or farmland only. */
+	@GameTest
+	public void dirtLikeBlocksCostAndBuildDirt(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlueprintCell grass = BlueprintCell.of(Blocks.GRASS_BLOCK.defaultBlockState());
+		List<ItemStack> cost = BlueprintBlockRules.requirements(grass);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.DIRT)), "cost " + cost);
+		BlueprintBlockRules.build(grass, level, helper.absolutePos(TO));
+		helper.assertBlockPresent(Blocks.DIRT, TO);
+		check(helper, BlueprintBlockRules.valid(grass, level, helper.absolutePos(TO)), "not valid on dirt");
+		helper.setBlock(TO, Blocks.FARMLAND);
+		check(helper, BlueprintBlockRules.valid(grass, level, helper.absolutePos(TO)), "not valid on farmland");
+		helper.setBlock(TO, Blocks.STONE);
+		check(helper, !BlueprintBlockRules.valid(grass, level, helper.absolutePos(TO)), "valid on stone");
+		helper.succeed();
+	}
+
+	/** A cell whose block id no longer exists reads as air, and a stored blueprint reads it as nothing. */
+	@GameTest
+	public void unknownBlockReadsAsNothing(GameTestHelper helper) {
+		RegistryOps<Tag> ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		CompoundTag cellTag = (CompoundTag) BlueprintCell.CODEC.encodeStart(ops, BlueprintCell.of(Blocks.STONE.defaultBlockState())).getOrThrow();
+		cellTag.getCompoundOrEmpty("state").putString("id", "good-old-times:no_such_block");
+		BlueprintCell cell = BlueprintCell.CODEC.parse(ops, cellTag).getOrThrow();
+		check(helper, cell.state().isAir(), "unknown block read as " + cell.state());
+
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 1, 1, 2);
+		blueprint.set(0, 0, 0, BlueprintCell.of(Blocks.STONE.defaultBlockState()));
+		blueprint.set(0, 0, 1, BlueprintCell.of(Blocks.GLASS.defaultBlockState()));
+		BlueprintStore store = new BlueprintStore();
+		store.store(blueprint);
+		CompoundTag data = (CompoundTag) BlueprintStore.CODEC.encodeStart(ops, store).getOrThrow();
+		data.getListOrEmpty("entries").getCompoundOrEmpty(0).getListOrEmpty("palette").getCompoundOrEmpty(0)
+				.getCompoundOrEmpty("state").putString("id", "good-old-times:no_such_block");
+		Blueprint<BlueprintCell> back = BlueprintStore.CODEC.parse(ops, data).getOrThrow().get(1).orElseThrow().blueprint();
+		check(helper, back.get(0, 0, 0) == null, "unknown block kept as " + back.get(0, 0, 0));
+		check(helper, back.get(0, 0, 1) != null && back.get(0, 0, 1).state().is(Blocks.GLASS), "glass read as " + back.get(0, 0, 1));
+		helper.succeed();
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
 	}
 }
