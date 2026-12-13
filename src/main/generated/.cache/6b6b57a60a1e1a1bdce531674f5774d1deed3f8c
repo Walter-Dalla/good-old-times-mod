@@ -20,6 +20,7 @@ a309a5593cd4f48311eac1573bbe0399bebdc34d assets/good-old-times/items/painter.jso
 e0650b114bd92ffbf0fb48f57711d752e98f13c3 assets/good-old-times/items/pink_painter.json
 1393bd4878d439e17a87c77c9fa220f9393d7af3 assets/good-old-times/items/purple_painter.json
 22c46755d9b4ee75a61875084384c4d97bd9ab5b assets/good-old-times/items/red_painter.json
+d1825b10aad4c64129d737fccd0cd3c63bfe008c assets/good-old-times/items/toolbox.json
 4a24b9fa2c5e6c28cfcfc1b9616c86388c5d7902 assets/good-old-times/items/white_painter.json
 a9add3f95609eab745606896ad8700699c50efc5 assets/good-old-times/items/yellow_painter.json
 2a1be20f037648bef664ab732bb6f184c823b2f4 assets/good-old-times/models/block/construction_foam.json
@@ -57,5 +58,7 @@ ddfba93f38930168eba4a8d562fe660194ba5a53 assets/good-old-times/models/item/paint
 92a607d6395d2a40c5d0f5ce9dce0e4b694219be assets/good-old-times/models/item/pink_painter.json
 a18dcaaffa35af89d583dc51d9fb308a8729a9cf assets/good-old-times/models/item/purple_painter.json
 4a961462141d561dd56c603d678f76778d954333 assets/good-old-times/models/item/red_painter.json
+fe5c02f7c6d1b34f9e7fc224718dbdae0bade8be assets/good-old-times/models/item/toolbox.json
+d855f0f04c6f39b09803d4f0612f9359bd4f043e assets/good-old-times/models/item/toolbox_full.json
 e50f91f1f4f46ff9b3bd3be6b8652352d51e1ab8 assets/good-old-times/models/item/white_painter.json
 b67b26df2fc330a270d163b361ebd384ffd16f64 assets/good-old-times/models/item/yellow_painter.json

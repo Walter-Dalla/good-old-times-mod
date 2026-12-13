@@ -203,3 +203,35 @@ def painter(head):
 TEXTURES["item/painter.png"] = lambda: painter(BLANK_HEAD)
 for _name, _id in PAINTER_IDS.items():
     TEXTURES[f"item/{_id}.png"] = (lambda color: lambda: painter(color))(WALL_COLORS[_name])
+
+
+def toolbox(full):
+    """A steel box with a handle; open (an empty, dark inside under a raised lid) or closed (the lid
+    down, a latch, and the tip of a tool showing under the handle)."""
+    steel = (156, 160, 166)
+    c = Canvas()
+    for y in range(7, 14):
+        for x in range(1, 15):
+            c.set(x, y, shade(steel, grain(x, y, 68) * 8 - (y - 10) * 4))
+    if full:
+        c.hline(1, 14, 7, shade(steel, 30))
+        c.set(7, 9, (70, 54, 34))
+        c.set(8, 9, (70, 54, 34))
+        c.set(4, 6, (200, 60, 40))
+        c.set(5, 6, (200, 60, 40))
+    else:
+        for x in range(2, 14):
+            c.set(x, 7, (44, 44, 48))
+            c.set(x, 8, (60, 60, 64))
+        c.hline(1, 14, 3, shade(steel, 20))
+        c.vline(1, 3, 6, shade(steel, -10))
+        c.vline(14, 3, 6, shade(steel, -10))
+    c.hline(6, 9, 4 if full else 1, (90, 92, 96))
+    c.vline(6, 4 if full else 1, 6 if full else 2, (90, 92, 96))
+    c.vline(9, 4 if full else 1, 6 if full else 2, (90, 92, 96))
+    c.outline((40, 40, 44))
+    return c
+
+
+TEXTURES["item/toolbox.png"] = lambda: toolbox(False)
+TEXTURES["item/toolbox_full.png"] = lambda: toolbox(True)
