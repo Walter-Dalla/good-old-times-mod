@@ -6,7 +6,8 @@ import java.util.random.RandomGenerator;
 
 /**
  * The registered species, ids in registration order: the 20 of IndustrialCraft 2 1.95b come first
- * (0 to 19); later species are added with {@link #register(CropCard)}. The table is in
+ * (0 to 19), then the plants of today's game ({@link ModernCropSpecies}, 20 to 27); later species are
+ * added with {@link #register(CropCard)}. The table is in
  * docs/modpack/industrialcraft-2-plantacoes.md.
  */
 public final class CropSpecies {
@@ -519,6 +520,12 @@ public final class CropSpecies {
 			return 3;
 		}
 	});
+
+	static {
+		// The plants of today's game, ids 20 to 27: here, so that they are in the list before the
+		// crop block sizes its species property from it.
+		ModernCropSpecies.register();
+	}
 
 	private CropSpecies() {
 	}
