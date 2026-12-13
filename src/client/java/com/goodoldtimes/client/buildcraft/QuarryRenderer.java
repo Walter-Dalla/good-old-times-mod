@@ -8,7 +8,7 @@ import org.joml.Vector3f;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.QuarryBlockEntity;
 import com.goodoldtimes.buildcraft.factory.QuarryArea;
-import com.goodoldtimes.client.buildcraft.FactoryPumpRenderer.Piece;
+import com.goodoldtimes.client.buildcraft.RenderBoxes.Piece;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -108,7 +108,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 	/** The box's one-block pieces, relative to the quarry, each lit by the block of its low corner. */
 	private static void add(List<Piece> pieces, double[] box, BlockPos pos, @Nullable Level level, int fallback) {
 		for (double[] piece : QuarryRenderGeometry.pieces(box)) {
-			pieces.add(new Piece(relative(piece, pos), FactoryPumpRenderer.light(level, piece[0], piece[1], piece[2], fallback)));
+			pieces.add(new Piece(relative(piece, pos), RenderBoxes.light(level, piece[0], piece[1], piece[2], fallback)));
 		}
 	}
 
@@ -136,7 +136,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 		}
 		collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(texture), (pose, out) -> {
 			for (Piece piece : pieces) {
-				FactoryPumpRenderer.box(pose, out, -1, piece.light(), piece.bounds());
+				RenderBoxes.box(pose, out, -1, piece.light(), piece.bounds());
 			}
 		});
 	}
