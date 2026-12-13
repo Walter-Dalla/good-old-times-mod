@@ -84,3 +84,97 @@ TEXTURES = {
 for _face in ("side", "top"):
     TEXTURES[f"block/teleporter_{_face}.png"] = teleporter_face_drawer(_face == "top", False)
     TEXTURES[f"block/teleporter_{_face}_active.png"] = teleporter_face_drawer(_face == "top", True)
+
+TESLA_SEED = 160
+REDSTONE = (190, 30, 24)
+
+
+def tesla_coil_face(top):
+    """The plain casing. The top: a copper ring around a dark core with a red
+    spark; the side: a tall copper winding between two redstone strips."""
+    c = machine_casing("steel", TESLA_SEED + (1 if top else 0))
+    if top:
+        fill_rect(c, 4, 4, 8, 8, shade(COIL, -50))
+        fill_rect(c, 5, 5, 6, 6, COIL)
+        fill_rect(c, 6, 6, 4, 4, (30, 28, 30))
+        fill_rect(c, 7, 7, 2, 2, REDSTONE)
+        return c
+    for y in range(3, 13):
+        c.hline(6, 9, y, COIL if y % 2 else shade(COIL, -40))
+    for x in (3, 12):
+        c.vline(x, 4, 11, REDSTONE)
+    return c
+
+
+def tesla_coil_side():
+    return tesla_coil_face(False)
+
+
+def tesla_coil_top():
+    return tesla_coil_face(True)
+
+
+TEXTURES["block/tesla_coil_side.png"] = tesla_coil_side
+TEXTURES["block/tesla_coil_top.png"] = tesla_coil_top
+
+MAGNETIZER_SEED = 170
+FENCE_IRON = (120, 124, 132)
+
+
+def magnetizer_face(top):
+    """The plain casing. The top: the square end of an iron pole held in a
+    copper ring; the side: a red and blue horseshoe magnet over the casing."""
+    c = machine_casing("steel", MAGNETIZER_SEED + (1 if top else 0))
+    if top:
+        fill_rect(c, 4, 4, 8, 8, COIL)
+        fill_rect(c, 5, 5, 6, 6, shade(COIL, -50))
+        fill_rect(c, 6, 6, 4, 4, FENCE_IRON)
+        return c
+    fill_rect(c, 4, 4, 2, 7, REDSTONE)
+    fill_rect(c, 10, 4, 2, 7, (40, 70, 190))
+    fill_rect(c, 4, 10, 8, 2, FENCE_IRON)
+    fill_rect(c, 4, 3, 2, 1, (230, 230, 230))
+    fill_rect(c, 10, 3, 2, 1, (230, 230, 230))
+    return c
+
+
+def magnetizer_side():
+    return magnetizer_face(False)
+
+
+def magnetizer_top():
+    return magnetizer_face(True)
+
+
+TEXTURES["block/magnetizer_side.png"] = magnetizer_side
+TEXTURES["block/magnetizer_top.png"] = magnetizer_top
+
+LUMINATOR_SEED = 180
+LAMP_DARK = (150, 156, 160)
+LAMP_LIT = (255, 246, 200)
+
+
+def luminator_face(lit):
+    """Frosted glass in a thin steel rim: grey and dull when dark, a warm white
+    glow, brightest in the middle, when lit."""
+    c = Canvas()
+    base = LAMP_LIT if lit else LAMP_DARK
+    for y in range(16):
+        for x in range(16):
+            edge = min(x, y, 15 - x, 15 - y)
+            glow = edge * 3 if lit else 0
+            c.set(x, y, shade(base, grain(x, y, LUMINATOR_SEED) * 4 + glow - 20))
+    c.outline(shade(LAMP_DARK, -50))
+    return c
+
+
+def luminator():
+    return luminator_face(False)
+
+
+def luminator_lit():
+    return luminator_face(True)
+
+
+TEXTURES["block/luminator.png"] = luminator
+TEXTURES["block/luminator_lit.png"] = luminator_lit

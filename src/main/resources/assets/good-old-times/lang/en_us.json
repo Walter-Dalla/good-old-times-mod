@@ -364,5 +364,8 @@
 	"block.good-old-times.personal_safe": "Personal Safe",
 	"message.good-old-times.personal_safe_owned": "This safe is owned by %s",
 	"message.good-old-times.personal_safe_not_empty": "Can't wrench non-empty safe",
-	"item.good-old-times.coin": "Industrial Credit"
+	"item.good-old-times.coin": "Industrial Credit",
+	"block.good-old-times.tesla_coil": "Tesla Coil",
+	"block.good-old-times.magnetizer": "Magnetizer",
+	"block.good-old-times.luminator": "Luminator"
 }

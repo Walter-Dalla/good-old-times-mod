@@ -1,0 +1,76 @@
+{
+  "variants": {
+    "facing=down,full_cover=false,lit=false": {
+      "model": "good-old-times:block/luminator_down_small"
+    },
+    "facing=down,full_cover=false,lit=true": {
+      "model": "good-old-times:block/luminator_down_small_lit"
+    },
+    "facing=down,full_cover=true,lit=false": {
+      "model": "good-old-times:block/luminator_down"
+    },
+    "facing=down,full_cover=true,lit=true": {
+      "model": "good-old-times:block/luminator_down_lit"
+    },
+    "facing=east,full_cover=false,lit=false": {
+      "model": "good-old-times:block/luminator_east_small"
+    },
+    "facing=east,full_cover=false,lit=true": {
+      "model": "good-old-times:block/luminator_east_small_lit"
+    },
+    "facing=east,full_cover=true,lit=false": {
+      "model": "good-old-times:block/luminator_east"
+    },
+    "facing=east,full_cover=true,lit=true": {
+      "model": "good-old-times:block/luminator_east_lit"
+    },
+    "facing=north,full_cover=false,lit=false": {
+      "model": "good-old-times:block/luminator_north_small"
+    },
+    "facing=north,full_cover=false,lit=true": {
+      "model": "good-old-times:block/luminator_north_small_lit"
+    },
+    "facing=north,full_cover=true,lit=false": {
+      "model": "good-old-times:block/luminator_north"
+    },
+    "facing=north,full_cover=true,lit=true": {
+      "model": "good-old-times:block/luminator_north_lit"
+    },
+    "facing=south,full_cover=false,lit=false": {
+      "model": "good-old-times:block/luminator_south_small"
+    },
+    "facing=south,full_cover=false,lit=true": {
+      "model": "good-old-times:block/luminator_south_small_lit"
+    },
+    "facing=south,full_cover=true,lit=false": {
+      "model": "good-old-times:block/luminator_south"
+    },
+    "facing=south,full_cover=true,lit=true": {
+      "model": "good-old-times:block/luminator_south_lit"
+    },
+    "facing=up,full_cover=false,lit=false": {
+      "model": "good-old-times:block/luminator_up"
+    },
+    "facing=up,full_cover=false,lit=true": {
+      "model": "good-old-times:block/luminator_up_lit"
+    },
+    "facing=up,full_cover=true,lit=false": {
+      "model": "good-old-times:block/luminator_up"
+    },
+    "facing=up,full_cover=true,lit=true": {
+      "model": "good-old-times:block/luminator_up_lit"
+    },
+    "facing=west,full_cover=false,lit=false": {
+      "model": "good-old-times:block/luminator_west_small"
+    },
+    "facing=west,full_cover=false,lit=true": {
+      "model": "good-old-times:block/luminator_west_small_lit"
+    },
+    "facing=west,full_cover=true,lit=false": {
+      "model": "good-old-times:block/luminator_west"
+    },
+    "facing=west,full_cover=true,lit=true": {
+      "model": "good-old-times:block/luminator_west_lit"
+    }
+  }
+}

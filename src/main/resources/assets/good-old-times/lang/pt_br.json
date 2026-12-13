@@ -364,5 +364,8 @@
 	"block.good-old-times.personal_safe": "Cofre pessoal",
 	"message.good-old-times.personal_safe_owned": "Este cofre pertence a %s",
 	"message.good-old-times.personal_safe_not_empty": "Não dá para retirar com a chave um cofre que não está vazio",
-	"item.good-old-times.coin": "Crédito industrial"
+	"item.good-old-times.coin": "Crédito industrial",
+	"block.good-old-times.tesla_coil": "Bobina de Tesla",
+	"block.good-old-times.magnetizer": "Magnetizador",
+	"block.good-old-times.luminator": "Luminador"
 }

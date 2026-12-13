@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "F": "good-old-times:iron_fence",
+    "M": "good-old-times:machine_block",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "RFR",
+    "RMR",
+    "RFR"
+  ],
+  "result": {
+    "id": "good-old-times:magnetizer"
+  }
+}

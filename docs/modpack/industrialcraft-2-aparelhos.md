@@ -82,3 +82,84 @@ Usado num teletransportador (antes do uso do próprio bloco):
 Usado no ar com um lembrado: esquece. Mensagem: "Frequency Transmitter unlinked". Sem lembrado, no ar, nada acontece. Um clique num bloco que não é teletransportador e que não faz nada com o clique conta como uso no ar e também esquece, como na 1.2.5, em que o clique seguia para o uso do próprio item.
 
 Receita: cabo de cobre isolado em cima de dois circuitos eletrônicos, numa coluna.
+
+## Bobina de Tesla
+
+Bloco da família das máquinas: metal, dureza 2, sem tela, não gira (a chave inglesa o retira inteiro, 100 %). Quebrado sem a chave, solta uma **carcaça de máquina**, não a bobina. Recebe energia da rede por qualquer face: guarda até **10000 EU** e aceita pacotes de até **128 EU**; um pacote maior a faz explodir como as máquinas. A energia é salva com o bloco.
+
+### Um tick (servidor)
+
+Com sinal de redstone chegando ao bloco e energia de **400 EU** ou mais:
+
+1. O dano do tick é a energia dividida por 400 (divisão inteira): 25 com a bobina cheia, 1 com 799 EU.
+2. A energia perde 1 EU.
+3. Num desses ticks a cada **32** (o primeiro deles e então de 32 em 32, contando só os ticks em que as duas condições valem), a bobina **dá o choque**: todo ser vivo cuja caixa toca a caixa que vai de 4 blocos antes a 5 depois do canto do bloco, nos três eixos (a bobina e 4 blocos em volta), leva esse dano, do tipo eletricidade. Suportes de armadura não contam como seres vivos aqui: não existiam na 1.2.5, em que o choque pegava monstros, animais e jogadores. Sobre cada atingido sobe pó vermelho, uma partícula por ponto de dano.
+4. Se pelo menos um ser foi atingido, a energia vai a **0**.
+
+Sem sinal ou com menos de 400 EU, nada acontece e a contagem dos 32 fica parada. A contagem não é salva com o bloco.
+
+Exemplo: bobina cheia e um porco ao lado, com sinal: o porco leva 25 de dano no primeiro tick e a bobina fica vazia. Sem ninguém por perto, ela perde 1 EU por tick e o próximo choque, no 33.º tick, daria 24.
+
+### Receita
+
+Na bancada: três redstone na primeira linha; redstone, transformador MV, redstone na segunda; lingote de ferro refinado, circuito eletrônico, lingote de ferro refinado na terceira.
+
+## Magnetizador
+
+Bloco da família das máquinas: metal, dureza 2, sem tela, não gira (a chave o retira inteiro, 100 %). Quebrado, solta ele mesmo. Recebe energia por qualquer face: guarda até **100 EU** e aceita pacotes de até **32 EU**; um pacote maior o faz explodir. A energia é salva com o bloco.
+
+Carrega as **colunas de grade de ferro** logo abaixo e logo acima dele, que dão impulso a quem sobe nelas (ver `industrialcraft-2-construcao.md`). A carga de uma grade vai de 0 a 15.
+
+### Uma passada
+
+O magnetizador faz uma passada por tick enquanto a passada anterior mudou alguma grade. Depois de uma passada que não mudou nada, ele espera **10 ticks** antes da próxima.
+
+Na passada, enquanto tiver energia:
+
+1. Desce pela coluna: as grades de ferro seguidas logo abaixo dele, até 20 blocos, parando na primeira posição que não é grade ou no fundo do mundo.
+2. Depois sobe do mesmo jeito: as grades seguidas logo acima, até 20 blocos, parando na primeira que não é grade ou no topo do mundo.
+3. Cada grade com carga abaixo de 15 sobe para **15**, e a energia paga a diferença.
+
+A 1.95b tem uma linha estranha que é reproduzida assim: se a diferença é maior que a energia que sobrou, a energia primeiro é **elevada** até a diferença e então paga. A grade sempre fica cheia e a energia termina em 0; a passada para aí, porque acabou a energia.
+
+Exemplo: com 100 EU, grades de carga 0, 10 e 15 abaixo e uma de carga 3 acima: as quatro ficam em 15 e sobram 68 EU. Com 5 EU e duas grades vazias abaixo: a primeira fica em 15, a segunda continua em 0 e a energia vai a 0.
+
+### Receita
+
+Na bancada: redstone, grade de ferro, redstone em cada linha de fora; redstone, carcaça de máquina, redstone na do meio.
+
+## Luminador
+
+Lâmpada chata presa a uma face de outro bloco, em qualquer das seis direções. Vidro: dureza 0,3, som de vidro. Quebrado, **não solta nada** (nem com toque de seda). A 1.2.5 tinha dois blocos, o apagado e o aceso; aqui é um bloco só, que tem o estado **aceso**. Aceso, dá luz **15**.
+
+### Onde fica
+
+É colocado na face clicada de um bloco de apoio, olhando para fora dela. O apoio serve se for um bloco sólido e opaco ou um dos **apoios especiais**: cerca, grade de ferro, cabo, vidro reforçado ou vidro comum. Se o apoio deixar de servir (quebrado, trocado), o luminador some sem soltar nada.
+
+### Forma
+
+A forma (a mesma para o contorno, a colisão e o modelo) depende da face e do apoio, em dezesseis avos de bloco:
+
+| Preso em | Apoio especial | Outro apoio |
+|---|---|---|
+| Chão | placa inteira de 1 de altura | a mesma placa |
+| Teto | placa inteira de 1 de altura, encostada no teto | lâmpada de 8 × 3 × 8 no centro do teto |
+| Parede | placa inteira de 1 de espessura, encostada na parede | lâmpada de 4 de largura, 10 de altura e 2 de espessura, centrada na parede |
+
+No inventário, a 1.2.5 desenhava o item como uma coluna fina de 4 × 16 × 4 no centro.
+
+### Energia
+
+- Só recebe energia de um **cabo**, e só do cabo que está **atrás** dele (na posição do apoio). Um cabo encostado em outra face não lhe entrega nada. Na 1.2.5 esse cabo também só desenhava a ligação na face de trás; aqui o cabo ainda desenha a ligação com o luminador em qualquer face encostada, porque o desenho do cabo não pergunta a face (pendente na regra do cabo).
+- Guarda até **10000 EU** e pede energia enquanto tem menos que isso; um pacote pode passar do limite em até **32 EU** (fica com até 10032).
+- Um pacote acima de **32 EU** o faz **estourar**: o bloco some sem soltar nada e há uma explosão pequena (força 0,5) no centro dele, em que cada bloco destruído solta o seu item com chance de 85 %.
+- Com energia ele fica **aceso**. A cada 4 ticks perde 1 EU, começando no primeiro tick depois de acender; quando chega a 0 apaga. Com 2 EU ele apaga no 5.º tick; cheio, dura 39997 ticks (pouco mais de 33 minutos).
+- Clicado com um item elétrico na mão, tira do item o que falta para chegar a 10000 EU (nível 2, sem o limite de transferência) e acende. A energia é salva com o bloco; a contagem dos 4 ticks não.
+
+### Monstros
+
+Um monstro que encosta num luminador aceso pega fogo: 20 segundos se for esqueleto ou zumbi, 10 segundos qualquer outro. Hoje "esqueleto" inclui as variantes de esqueleto e "zumbi" as de zumbi (zumbi-aldeão, husk, afogado, piglin zumbificado, este último também zumbi na 1.2.5).
+
+### Receita
+
+Na bancada, rende 8: lingote de ferro refinado, cabo de cobre isolado, lingote de ferro refinado na primeira linha; vidro, cabo de estanho, vidro na segunda; três vidros na terceira.
