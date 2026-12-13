@@ -19,6 +19,8 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -30,12 +32,17 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
  * the block centre, the loops its current state answers. A block that starts playing plays its
  * start sound, one that stops plays its stop sound; a block removed or out of range just goes
  * silent. One sound instance per block and loop.
+ *
+ * <p>Also the operation sounds ({@link Ic2Sounds#blockOperation}): the server's operation events
+ * start the block's sound once from its beginning and cut it at the end or on a cut; a block
+ * removed, unloaded or replaced cuts it too.
  */
 public final class Ic2BlockLoopSounds {
 	/** The distance at which a block sound of the default range fades out. */
 	private static final double RANGE = 16.0;
 	private static final int CHUNK_RADIUS = (int) Math.ceil(RANGE / 16.0) + 1;
 	private static final Map<BlockPos, Playing> BLOCKS = new HashMap<>();
+	private static final Map<BlockPos, Operation> OPERATIONS = new HashMap<>();
 	private static ClientLevel lastLevel;
 
 	private Ic2BlockLoopSounds() {
@@ -44,6 +51,22 @@ public final class Ic2BlockLoopSounds {
 	/** Called once from {@link Ic2Client#register()}. */
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(Ic2BlockLoopSounds::tick);
+		Ic2Sounds.listenToOperations(Ic2BlockLoopSounds::onOperation);
+	}
+
+	/** An operation event of the machine at {@code pos}: a start plays the sound anew, an end or a cut stops it. */
+	private static void onOperation(Level level, BlockPos pos, Ic2Sounds.BlockOperation sound, int event) {
+		Minecraft minecraft = Minecraft.getInstance();
+		BlockPos key = pos.immutable();
+		Operation previous = OPERATIONS.remove(key);
+		if (previous != null) {
+			previous.end();
+		}
+		if (event == Ic2Sounds.OPERATION_START && level == minecraft.level) {
+			Operation instance = new Operation(sound.operation(), key, level.getBlockState(key).getBlock());
+			OPERATIONS.put(key, instance);
+			minecraft.getSoundManager().play(instance);
+		}
 	}
 
 	private static void tick(Minecraft minecraft) {
@@ -54,6 +77,15 @@ public final class Ic2BlockLoopSounds {
 			lastLevel = level;
 			if (player == null || level == null) {
 				return;
+			}
+		}
+		Iterator<Map.Entry<BlockPos, Operation>> operations = OPERATIONS.entrySet().iterator();
+		while (operations.hasNext()) {
+			Map.Entry<BlockPos, Operation> entry = operations.next();
+			Operation operation = entry.getValue();
+			if (operation.isStopped() || !level.isLoaded(entry.getKey()) || !level.getBlockState(entry.getKey()).is(operation.block)) {
+				operation.end();
+				operations.remove();
 			}
 		}
 		Set<BlockPos> seen = new HashSet<>();
@@ -128,6 +160,10 @@ public final class Ic2BlockLoopSounds {
 			playing.stopAll();
 		}
 		BLOCKS.clear();
+		for (Operation operation : OPERATIONS.values()) {
+			operation.end();
+		}
+		OPERATIONS.clear();
 	}
 
 	/** The loops one block plays now and whether it was playing any. */
@@ -144,6 +180,29 @@ public final class Ic2BlockLoopSounds {
 				loop.end();
 			}
 			loops.clear();
+		}
+	}
+
+	/** One play of an operation sound at a block centre, not looped, cut when told. */
+	private static final class Operation extends AbstractTickableSoundInstance {
+		final Block block;
+
+		Operation(SoundEvent sound, BlockPos pos, Block block) {
+			super(sound, SoundSource.BLOCKS, SoundInstance.createUnseededRandom());
+			this.block = block;
+			this.looping = false;
+			this.delay = 0;
+			this.x = pos.getX() + 0.5;
+			this.y = pos.getY() + 0.5;
+			this.z = pos.getZ() + 0.5;
+		}
+
+		@Override
+		public void tick() {
+		}
+
+		void end() {
+			stop();
 		}
 	}
 

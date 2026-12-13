@@ -90,6 +90,26 @@ A chave inglesa, que gira a máquina e a tira inteira ou como a carcaça da tabe
 - **Dicas de item.** O item de cada máquina elétrica diz a entrada máxima sem melhorias e o nível de tensão dela ("Entrada máxima: 32 EU/t (baixa tensão)"); cada melhoria diz o efeito de uma unidade, com os números de `Upgrades`.
 - **Receitas** do macerador, extrator e compressor são dados: `data/good-old-times/recipe/<macerating|extracting|compressing>/<entrada>.json`, com `ingredient`, `count` (1 a 64, padrão 1) e `result`. Minérios e metais brutos dão dois pós, pelas etiquetas `c:` (decisão do dono); a etiqueta `c:ores/silver` existe vazia até um mod pôr nela um minério de prata.
 
+### Sons
+
+Na 1.95b o som de uma máquina elétrica do ciclo comum é o de **uma operação**, não um laço: o arquivo toca uma vez desde o começo quando uma operação começa e é cortado quando ela termina ou é interrompida. Se o arquivo é mais curto que a operação, o resto dela fica em silêncio; a operação seguinte o toca de novo desde o começo. Os momentos, pelo ciclo acima:
+
+- **Começo:** a máquina, acesa ao fim do tick, estava apagada, acabou de terminar uma operação no passo 3 ou estava acesa sem progresso.
+- **Fim:** a operação terminou no passo 3 (com ou sem item para processar); o som é cortado.
+- **Interrupção:** a máquina estava acesa com progresso e se apagou no passo 4 sem terminar a operação (sem trabalho ou sem energia para um tick); o som é cortado e, nas quatro primeiras da tabela, toca uma vez `interrupt_one`.
+
+| Máquina | Arquivo da operação | Interrupção |
+|---|---|---|
+| Macerador | `macerator_op` | `interrupt_one` |
+| Extrator | `extractor_op` | `interrupt_one` |
+| Compressor | `compressor_op` | `interrupt_one` |
+| Reciclador | `recycler_op` | `interrupt_one` |
+| Forno elétrico | `electro_furnace_loop` | nenhuma |
+
+O forno de ferro, o forno de indução e o eletrolisador não tocam som na 1.95b e ficam em silêncio aqui (decisão do dono, 2026-12-12); os arquivos do pacote que o código nunca toca para eles não são copiados.
+
+Aqui: `ElectricMachineBlockEntity` manda os três eventos por `Ic2Sounds.operation` (um evento de bloco para os clientes perto; o som de interrupção sai do servidor); o cliente toca e corta o som em `Ic2BlockLoopSounds`, que também o corta quando o bloco some ou o chunk descarrega. O registro de cada máquina é `Ic2Sounds.blockOperation`.
+
 ## Forno elétrico
 
 Segue o ciclo comum (3 EU por tick, 130 ticks). O trabalho é a receita de fornalha do jogo (`smelting`) do item de entrada: um item entra, o resultado da receita sai. Não dá experiência: no 1.2.5, o espaço de saída das máquinas é o da fornalha do jogo, que ao tirar o item só contava as conquistas e não soltava experiência (conferido no `FurnaceResultSlot` do Minecraft 1.2.5 em `.reference/`).

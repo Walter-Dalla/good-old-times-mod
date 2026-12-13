@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
+import com.goodoldtimes.ic2.machine.MachineKind;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -174,6 +175,79 @@ public final class Ic2Sounds {
 		return false;
 	}
 
+	/**
+	 * The sound of one operation of a machine: {@code operation} plays once from the start of each
+	 * operation and is cut when it ends; an operation cut before its end also plays
+	 * {@code interrupt} (none when null).
+	 */
+	public record BlockOperation(SoundEvent operation, @Nullable SoundEvent interrupt) {
+	}
+
+	/** The block event that carries an operation event to the clients. */
+	public static final int OPERATION_EVENT = 70;
+	/** Operation events: one began, one was cut before its end, one ended. */
+	public static final int OPERATION_START = 0;
+	public static final int OPERATION_INTERRUPT = 1;
+	public static final int OPERATION_END = 2;
+
+	/** The client's side of the operation events, set by the client at start. */
+	public interface OperationListener {
+		void onOperation(Level level, BlockPos pos, BlockOperation sound, int event);
+	}
+
+	private static final Loops<Block, BlockOperation> BLOCK_OPERATIONS = new Loops<>();
+	private static @Nullable OperationListener operationListener;
+
+	/** {@code block} plays {@code operation} once per operation, and {@code interrupt} when one is cut. */
+	public static void blockOperation(Block block, SoundEvent operation, @Nullable SoundEvent interrupt) {
+		BLOCK_OPERATIONS.put(block, new BlockOperation(operation, interrupt));
+	}
+
+	/** The operation sound registered for {@code block}, or null when it has none. */
+	public static @Nullable BlockOperation blockOperationOf(Block block) {
+		return BLOCK_OPERATIONS.get(block);
+	}
+
+	/** Called once by the client. */
+	public static void listenToOperations(OperationListener listener) {
+		operationListener = listener;
+	}
+
+	/**
+	 * Server: the machine at {@code pos} began, cut or ended an operation. Plays the interrupt
+	 * sound of a cut for everyone near and sends the event to the clients near; nothing for a block
+	 * without an operation sound.
+	 */
+	public static void operation(Level level, BlockPos pos, int event) {
+		if (level.isClientSide()) {
+			return;
+		}
+		Block block = level.getBlockState(pos).getBlock();
+		BlockOperation sound = BLOCK_OPERATIONS.get(block);
+		if (sound == null) {
+			return;
+		}
+		if (event == OPERATION_INTERRUPT && sound.interrupt() != null) {
+			level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound.interrupt(), SoundSource.BLOCKS, 1.0F, 1.0F);
+		}
+		level.blockEvent(pos, block, OPERATION_EVENT, event);
+	}
+
+	/**
+	 * Both sides, from the block entity's {@code triggerEvent}: whether {@code id} is an operation
+	 * event (true sends it on to the clients); on a client it reaches the listener.
+	 */
+	public static boolean operationEvent(Level level, BlockPos pos, int id, int event) {
+		if (id != OPERATION_EVENT) {
+			return false;
+		}
+		BlockOperation sound = BLOCK_OPERATIONS.get(level.getBlockState(pos).getBlock());
+		if (level.isClientSide() && sound != null && operationListener != null) {
+			operationListener.onOperation(level, pos, sound, event);
+		}
+		return true;
+	}
+
 	private static SoundEvent register(String name) {
 		return Registry.register(BuiltInRegistries.SOUND_EVENT, GoodOldTimes.id("ic2." + name),
 				SoundEvent.createVariableRangeEvent(GoodOldTimes.id("ic2." + name)));
@@ -185,6 +259,13 @@ public final class Ic2Sounds {
 	 * ({@code docs/modpack/industrialcraft-2-maquinas.md} and {@code industrialcraft-2-geradores.md}, § Sons).
 	 */
 	public static void register() {
+		// Processing machines: the operation file once per operation; the iron furnace, the
+		// induction furnace and the electrolyzer are silent, as in 1.95b.
+		blockOperation(Ic2Machines.electricBlock(MachineKind.MACERATOR), Ic2Sounds.MACERATOR_OP, Ic2Sounds.INTERRUPT_ONE);
+		blockOperation(Ic2Machines.electricBlock(MachineKind.EXTRACTOR), Ic2Sounds.EXTRACTOR_OP, Ic2Sounds.INTERRUPT_ONE);
+		blockOperation(Ic2Machines.electricBlock(MachineKind.COMPRESSOR), Ic2Sounds.COMPRESSOR_OP, Ic2Sounds.INTERRUPT_ONE);
+		blockOperation(Ic2Machines.electricBlock(MachineKind.RECYCLER), Ic2Sounds.RECYCLER_OP, Ic2Sounds.INTERRUPT_ONE);
+		blockOperation(Ic2Machines.electricBlock(MachineKind.ELECTRIC_FURNACE), Ic2Sounds.ELECTRO_FURNACE_LOOP, null);
 		// Generators: one loop while lit; the solar panel is silent.
 		blockLoop(Ic2Generators.block(GeneratorKind.GENERATOR), Ic2Sounds.GENERATOR_LOOP);
 		blockLoop(Ic2Generators.block(GeneratorKind.GEOTHERMAL), Ic2Sounds.GEOTHERMAL_LOOP);

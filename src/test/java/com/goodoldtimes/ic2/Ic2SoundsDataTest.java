@@ -47,12 +47,6 @@ class Ic2SoundsDataTest {
 			"dynamite_remote");
 	/** Events registered for blocks of later work that does not play them yet; the played check skips them. */
 	private static final Set<String> NOT_YET_PLAYED = Set.of(
-			"MACERATOR_OP",
-			"EXTRACTOR_OP",
-			"COMPRESSOR_OP",
-			"RECYCLER_OP",
-			"INTERRUPT_ONE",
-			"ELECTRO_FURNACE_LOOP",
 			"MINER_OP",
 			"PUMP_OP",
 			"O_MAT",
@@ -230,6 +224,49 @@ class Ic2SoundsDataTest {
 			}
 		}
 		return lines;
+	}
+
+	/** The {@code blockOperation(...)} lines of Ic2Sounds, whitespace collapsed. */
+	private static List<String> blockOperationLines() throws IOException {
+		List<String> lines = new java.util.ArrayList<>();
+		for (String line : Files.readString(Path.of("src/main/java/com/goodoldtimes/ic2/Ic2Sounds.java")).split("\n")) {
+			if (line.strip().startsWith("blockOperation(")) {
+				lines.add(line.strip().replaceAll("\\s+", " "));
+			}
+		}
+		return lines;
+	}
+
+	/**
+	 * The merged machines sound as in 1.95b: the four processing machines play their operation file
+	 * once per operation with the interrupt sound on a cut, the electric furnace only its file, and
+	 * the iron furnace, the induction furnace and the electrolyzer nothing. The electric machine's
+	 * block entity sends the three operation events.
+	 */
+	@Test
+	void everyMergedMachineHasItsLoop() throws IOException {
+		List<String> lines = blockOperationLines();
+		Map<String, String> interrupted = Map.of("MACERATOR", "MACERATOR_OP", "EXTRACTOR", "EXTRACTOR_OP", "COMPRESSOR", "COMPRESSOR_OP",
+				"RECYCLER", "RECYCLER_OP");
+		for (Map.Entry<String, String> machine : interrupted.entrySet()) {
+			String line = "blockOperation(Ic2Machines.electricBlock(MachineKind." + machine.getKey() + "), Ic2Sounds." + machine.getValue()
+					+ ", Ic2Sounds.INTERRUPT_ONE);";
+			assertTrue(lines.contains(line), "Ic2Sounds lacks " + line);
+		}
+		String furnace = "blockOperation(Ic2Machines.electricBlock(MachineKind.ELECTRIC_FURNACE), Ic2Sounds.ELECTRO_FURNACE_LOOP, null);";
+		assertTrue(lines.contains(furnace), "Ic2Sounds lacks " + furnace);
+		assertEquals(5, lines.size(), "one operation sound per electric machine: " + lines);
+		List<String> all = new java.util.ArrayList<>(lines);
+		all.addAll(blockLoopLines());
+		for (String silent : List.of("IRON_FURNACE", "INDUCTION_FURNACE", "ELECTROLYZER")) {
+			assertTrue(all.stream().noneMatch(line -> line.contains("Ic2Machines." + silent + ")") || line.contains("Ic2Machines." + silent + ",")),
+					silent + " is silent in 1.95b");
+		}
+		String machine = Files.readString(Path.of("src/main/java/com/goodoldtimes/ic2/ElectricMachineBlockEntity.java"));
+		for (String event : List.of("OPERATION_START", "OPERATION_INTERRUPT", "OPERATION_END")) {
+			assertTrue(machine.contains("Ic2Sounds.operation(level, worldPosition, Ic2Sounds." + event + ")"), "no " + event + " sent");
+		}
+		assertTrue(machine.contains("Ic2Sounds.operationEvent("), "the block entity does not pass the events on");
 	}
 
 	@Test
