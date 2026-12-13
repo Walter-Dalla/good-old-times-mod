@@ -111,3 +111,21 @@ Uma bateria RE ou um cristal de energia como ingrediente vale com qualquer carga
 | O quê | Execução |
 |---|---|
 | Forma do cristal de energia com o diamante industrial | quando o diamante industrial existir |
+
+## Escolhas de fidelidade mantidas (dono, 2026-12-12)
+
+O dono decidiu manter as onze como a 1.95b faz, sem mudança de código.
+
+| # | O que o mod faz | Decisão | Especificação detalhada |
+|---|---|---|---|
+| 1 | O golpe do sabre nano ligado destrói as peças nano vestidas | mantida | `industrialcraft-2-ferramentas.md` |
+| 2 | O jetpack a combustível gasta 13 voando e 10 flutuando, e o elétrico quase não perde força perto do teto | mantida | `industrialcraft-2-armaduras.md` |
+| 3 | As ferramentas de bronze cavam e batem como as de ferro (350 usos, encantabilidade 13) | mantida | `industrialcraft-2-ferramentas.md` |
+| 4 | O laser atravessa lava e some na água, sem explodir | mantida | `industrialcraft-2-ferramentas.md` |
+| 5 | As botas de borracha agem em todo dano de queda da 26.4 | mantida | `industrialcraft-2-armaduras.md` |
+| 6 | A chave inglesa funciona no modo aventura | mantida | `industrialcraft-2-ferramentas.md` |
+| 7 | A motosserra tosquia com o som do jogo | mantida | `industrialcraft-2-ferramentas.md` |
+| 8 | A bateria de uso único é silenciosa | mantida | este arquivo |
+| 9 | Uma pilha de baterias RE vazias é aceita no espaço de carga e nunca carregada | mantida | `industrialcraft-2-maquinas.md` |
+| 10 | A enlatadora sem energia consome um item de combustível por tick no passo de 100 ticks | mantida | `industrialcraft-2-maquinas.md` |
+| 11 | Os momentos dos onze sons que a 1.95b não tocava ficam como estão até a conferência do dono (P-047) | mantida | este arquivo |
