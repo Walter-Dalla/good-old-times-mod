@@ -10,6 +10,7 @@ import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.PersonalBlock;
 import com.goodoldtimes.ic2.PersonalSafeBlockEntity;
 import com.goodoldtimes.ic2.TradeOMatBlockEntity;
+import com.goodoldtimes.ic2.TradeOMatMenu;
 import com.goodoldtimes.ic2.device.TradeRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -18,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.players.PlayerList;
@@ -25,6 +27,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -318,6 +321,66 @@ public class Ic2PersonalGameTests {
 		helper.assertBlockPresent(Blocks.AIR, SAFE);
 		helper.assertItemEntityPresent(Ic2Personal.TRADE_O_MAT_ITEM, SAFE, 2.0);
 		remove(helper, owner, other);
+		helper.succeed();
+	}
+
+	/**
+	 * The owner opens the owner's screen and a customer the customer's, which counts the stock
+	 * beside the machine. No click of the customer takes, throws, swaps or replaces a sample; the
+	 * owner picks a sample up.
+	 */
+	@GameTest
+	public void customerCannotTakeTheDisplaySamples(GameTestHelper helper) {
+		helper.setBlock(SAFE, Ic2Personal.TRADE_O_MAT);
+		helper.setBlock(SAFE.east(), Blocks.CHEST);
+		TradeOMatBlockEntity machine = helper.getBlockEntity(SAFE, TradeOMatBlockEntity.class);
+		helper.getBlockEntity(SAFE.east(), ChestBlockEntity.class).setItem(0, new ItemStack(Items.DIAMOND, 7));
+		machine.setItem(TradeRule.DEMAND, new ItemStack(Ic2Personal.COIN, 2));
+		machine.setItem(TradeRule.OFFER, new ItemStack(Items.DIAMOND));
+		ServerPlayer owner = player(helper);
+		ServerPlayer customer = player(helper);
+
+		helper.useBlock(SAFE, owner);
+		check(helper, owner.containerMenu instanceof TradeOMatMenu menu && menu.owner(), "the owner's screen " + owner.containerMenu);
+		owner.closeContainer();
+
+		customer.getInventory().setItem(0, new ItemStack(Items.DIRT));
+		helper.useBlock(SAFE, customer);
+		if (!(customer.containerMenu instanceof TradeOMatMenu menu) || menu.owner()) {
+			throw helper.assertionException(Component.literal("the customer's screen " + customer.containerMenu));
+		}
+		check(helper, menu.stock() == 7, "stock shown " + menu.stock());
+		for (int slot : new int[] {TradeRule.DEMAND, TradeRule.OFFER}) {
+			for (ContainerInput input : new ContainerInput[] {ContainerInput.PICKUP, ContainerInput.QUICK_MOVE, ContainerInput.THROW,
+					ContainerInput.SWAP, ContainerInput.PICKUP_ALL}) {
+				menu.clicked(slot, 0, input, customer);
+				check(helper, menu.getCarried().isEmpty(), input + " on sample " + slot + " carried " + menu.getCarried());
+			}
+			menu.setCarried(new ItemStack(Items.COBBLESTONE));
+			menu.clicked(slot, 0, ContainerInput.PICKUP, customer);
+			check(helper, menu.getCarried().is(Items.COBBLESTONE), "the cobblestone went into sample " + slot);
+			menu.setCarried(ItemStack.EMPTY);
+		}
+		check(helper, machine.getItem(TradeRule.DEMAND).is(Ic2Personal.COIN) && machine.getItem(TradeRule.DEMAND).getCount() == 2,
+				"demand sample " + machine.getItem(TradeRule.DEMAND));
+		check(helper, machine.getItem(TradeRule.OFFER).is(Items.DIAMOND) && machine.getItem(TradeRule.OFFER).getCount() == 1,
+				"offer sample " + machine.getItem(TradeRule.OFFER));
+		check(helper, customer.getInventory().countItem(Ic2Personal.COIN) == 0 && customer.getInventory().countItem(Items.DIAMOND) == 0,
+				"the customer got a sample");
+		check(helper, customer.getInventory().getItem(0).is(Items.DIRT), "the hotbar's dirt was swapped");
+		helper.assertItemEntityNotPresent(Ic2Personal.COIN, SAFE, 3.0);
+		helper.assertItemEntityNotPresent(Items.DIAMOND, SAFE, 3.0);
+		customer.closeContainer();
+
+		helper.useBlock(SAFE, owner);
+		if (!(owner.containerMenu instanceof TradeOMatMenu ownerMenu)) {
+			throw helper.assertionException(Component.literal("the owner's second screen " + owner.containerMenu));
+		}
+		ownerMenu.clicked(TradeRule.DEMAND, 0, ContainerInput.PICKUP, owner);
+		check(helper, ownerMenu.getCarried().is(Ic2Personal.COIN) && machine.getItem(TradeRule.DEMAND).isEmpty(),
+				"the owner could not pick the demand sample up: carried " + ownerMenu.getCarried());
+		owner.closeContainer();
+		remove(helper, owner, customer);
 		helper.succeed();
 	}
 

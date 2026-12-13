@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.ic2.device.TradeRule;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
@@ -37,7 +39,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * vanilla container ({@code Items}) plus {@code owner}, {@code owner_name} and
  * {@code total_trades}.
  */
-public class TradeOMatBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, MachineBlock.Ticking {
+public class TradeOMatBlockEntity extends BaseContainerBlockEntity
+		implements WorldlyContainer, MachineBlock.Ticking, ExtendedMenuProvider<Boolean> {
 	public static final int SLOTS = TradeRule.SLOTS;
 	/** The faces tried for a stock, in the 1.2.5 order: west, east, down, up, north, south. */
 	private static final Direction[] STOCK_ORDER = {Direction.WEST, Direction.EAST, Direction.DOWN, Direction.UP, Direction.NORTH,
@@ -246,9 +249,20 @@ public class TradeOMatBlockEntity extends BaseContainerBlockEntity implements Wo
 		this.items = items;
 	}
 
+	/** The owner's shape for whom {@link #canAccess} lets in, the customer's for anyone else, who sees the stock counted now. */
 	@Override
 	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-		return null;
+		boolean asOwner = canAccess(inventory.player);
+		if (!asOwner) {
+			countStock();
+		}
+		return TradeOMatMenu.server(containerId, inventory, this, asOwner);
+	}
+
+	/** The shape the screen opens in; the same answer as {@link #createMenu}, since the first call already claimed an unowned machine. */
+	@Override
+	public Boolean getScreenOpeningData(ServerPlayer player) {
+		return canAccess(player);
 	}
 
 	@Override

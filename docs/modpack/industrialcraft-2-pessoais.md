@@ -104,6 +104,13 @@ Exemplo: pedido 2 moedas, oferta 1 diamante, 10 moedas no pagamento e um baú co
 - Guarda no mundo salvo: os quatro espaços, o dono (`owner`, `owner_name`) e o contador de trocas (`total_trades`).
 - **Som**: a cada tick com troca toca uma vez o som da máquina de troca (`ic2.o_mat`), do servidor, para quem está perto.
 
+### As telas
+
+Uma tela só (`TradeOMatMenu`, menu `trade_o_mat`) em dois formatos; o servidor decide o formato quando a tela abre e o manda junto com a abertura. Em 1.95b eram duas telas separadas; o que o jogador vê é o mesmo.
+
+- **Tela do dono** (quem é o dono, ou um operador, ou o primeiro a usar a máquina): os quatro espaços livres. Pedido e oferta empilhados à esquerda; pagamento em cima e mercadoria embaixo no meio, com uma seta entre eles. À direita, em duas linhas, "Performed" / "Trades:" ("Trocas" / "feitas:") e o número de trocas que a máquina já fez.
+- **Tela do cliente** (qualquer outro jogador): as duas amostras aparecem num fundo tingido ao lado de "Want:" e "Offer:" ("Quero:" e "Dou:"), e **não saem nem recebem nada**: nenhum clique (pegar, mover com shift, jogar fora, trocar com a barra, juntar com clique duplo) tira a amostra, e nada se põe por cima dela. O cliente põe o pagamento no espaço de cima à direita e tira a mercadoria do de baixo. Embaixo das amostras, "Stock:" ("Estoque:") e o estoque, em vermelho quando é zero.
+- Nas duas, o inventário do jogador embaixo, como num baú. Shift-clique num item do inventário manda para o pagamento; shift-clique num espaço da máquina devolve para o inventário (menos as amostras, para o cliente).
 ### Estoque mostrado ao cliente
 
 O **estoque** é a soma do item da oferta em todos os inventários encostados que valem como estoque (os mesmos critérios acima). Ele é recontado quando um cliente abre a tela e depois de cada troca; não é guardado no mundo salvo. (Em 1.95b também era contado quando a máquina era colocada, mas só a tela do cliente o mostra, e ela reconta ao abrir.)

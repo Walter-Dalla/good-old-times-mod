@@ -403,5 +403,10 @@
 	"item.good-old-times.coffee_powder": "Pó de café",
 	"item.good-old-times.cold_coffee_mug": "Café frio",
 	"item.good-old-times.dark_coffee_mug": "Café escuro",
-	"item.good-old-times.coffee_mug": "Café"
+	"item.good-old-times.coffee_mug": "Café",
+	"container.good-old-times.trade_o_mat.performed": "Trocas",
+	"container.good-old-times.trade_o_mat.trades": "feitas:",
+	"container.good-old-times.trade_o_mat.want": "Quero:",
+	"container.good-old-times.trade_o_mat.offer": "Dou:",
+	"container.good-old-times.trade_o_mat.stock": "Estoque:"
 }

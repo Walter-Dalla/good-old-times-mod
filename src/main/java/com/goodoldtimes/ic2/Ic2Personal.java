@@ -6,10 +6,12 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.item.WrenchRule;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -57,6 +59,9 @@ public final class Ic2Personal {
 	public static final BlockEntityType<TradeOMatBlockEntity> TRADE_O_MAT_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("trade_o_mat"),
 			FabricBlockEntityTypeBuilder.create(TradeOMatBlockEntity::new, TRADE_O_MAT).build());
+	/** The trade-o-mat's screen, id {@code good-old-times:trade_o_mat}; the opening data says whether it is the owner's shape. */
+	public static final ExtendedMenuType<TradeOMatMenu, Boolean> TRADE_O_MAT_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("trade_o_mat"), new ExtendedMenuType<>(TradeOMatMenu::client, ByteBufCodecs.BOOL));
 
 	private Ic2Personal() {
 	}
