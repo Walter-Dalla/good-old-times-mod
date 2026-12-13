@@ -137,6 +137,7 @@ class Ic2MaterialCraftingDataTest {
 		return Stream.of(
 				shaped("machine_block", "machine_block", 1, "III/I I/III", "I", "#c:ingots/refined_iron"),
 				shapeless("refined_iron_ingot_from_machine_block", "refined_iron_ingot", 8, "machine_block"),
+				shaped("refined_iron_ingot_from_coin", "refined_iron_ingot", 1, "III/III/III", "I", "coin"),
 				shaped("advanced_machine_block", "advanced_machine_block", 1, " A /CMC/ A ",
 						"A", "advanced_alloy", "C", "carbon_plate", "M", "machine_block"),
 				shaped("advanced_machine_block_alt", "advanced_machine_block", 1, " C /AMA/ C ",
