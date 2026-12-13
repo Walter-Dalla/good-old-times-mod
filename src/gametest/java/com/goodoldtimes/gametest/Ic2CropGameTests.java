@@ -2,11 +2,14 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.random.RandomGenerator;
 
 import com.goodoldtimes.ic2.CropBlock;
 import com.goodoldtimes.ic2.CropBlockEntity;
 import com.goodoldtimes.ic2.Ic2Crops;
+import com.goodoldtimes.ic2.TerraWartItem;
 import com.goodoldtimes.ic2.crop.CropCard;
 import com.goodoldtimes.ic2.crop.CropRule;
 import com.goodoldtimes.ic2.crop.CropSpecies;
@@ -16,6 +19,10 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -247,6 +254,59 @@ public class Ic2CropGameTests {
 		check(helper, stick.rightClick(player, weedEx), "the weed-ex was refused");
 		check(helper, stick.crop().weedExStorage == 50 && weedEx.getDamageValue() == 1,
 				"weed-ex stored " + stick.crop().weedExStorage + ", can wear " + weedEx.getDamageValue());
+		helper.succeed();
+	}
+
+	/**
+	 * Every item a species gives when it can be harvested, at every size and over many rolls, and
+	 * every seed it drops (base stats and bred stats), names a registered item in a count of one or
+	 * more: an unknown id would drop nothing.
+	 */
+	@GameTest
+	public void everySpeciesGainIsARegisteredItem(GameTestHelper helper) {
+		CropBlockEntity site = litStick(helper);
+		Set<String> unknown = new TreeSet<>();
+		int checked = 0;
+		for (CropCard card : CropSpecies.all()) {
+			for (int size = 1; size <= card.maxSize(); size++) {
+				for (long seed = 0; seed < 32; seed++) {
+					CropState crop = new CropState();
+					crop.species = card.id();
+					crop.size = size;
+					crop.growth = seed % 2 == 0 ? 0 : 10;
+					Random random = new Random(seed);
+					CropCard.Drop gain = card.canBeHarvested(crop) ? card.gain(crop, site, random) : null;
+					for (CropCard.Drop drop : new CropCard.Drop[] {gain, card.seeds(crop, random)}) {
+						if (drop != null) {
+							checked++;
+							if (CropBlockEntity.stackOf(new CropCard.Drop(drop.item(), 1, drop.seed())).isEmpty() || drop.count() < 1) {
+								unknown.add(card.name() + ": " + drop.count() + " " + drop.item());
+							}
+						}
+					}
+				}
+			}
+		}
+		check(helper, checked > 0, "no drop was checked");
+		check(helper, unknown.isEmpty(), "drops naming no item: " + unknown);
+		helper.succeed();
+	}
+
+	/** Eating a terra wart takes away nausea, mining fatigue, hunger, slowness and weakness, and leaves other effects. */
+	@GameTest
+	public void terraWartCuresTheBadEffects(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		for (Holder<MobEffect> effect : TerraWartItem.CURES) {
+			player.addEffect(new MobEffectInstance(effect, 600));
+		}
+		player.addEffect(new MobEffectInstance(MobEffects.POISON, 600));
+		ItemStack wart = new ItemStack(Ic2Crops.TERRA_WART, 2);
+		wart.finishUsingItem(helper.getLevel(), player);
+		for (Holder<MobEffect> effect : TerraWartItem.CURES) {
+			check(helper, !player.hasEffect(effect), "still has " + effect.getRegisteredName());
+		}
+		check(helper, player.hasEffect(MobEffects.POISON), "the poison went too");
+		check(helper, wart.getCount() == 1, "warts left: " + wart.getCount());
 		helper.succeed();
 	}
 

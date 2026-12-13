@@ -248,3 +248,11 @@ Clique direito na estaca, com ou sem planta, nesta ordem (depois da estaca dupla
 A estaca oferece ao cultivador automático `applyFertilizer(porMáquina)`, `applyHydration(porMáquina, célula)` (gasta a célula na água entregue) e `applyWeedEx(porMáquina)`.
 
 **Receitas (as do 1.95b):** 4 gravetos em `S S / S S` dão 2 estacas; sucata + farinha de osso dão 2 fertilizantes; 2 sucatas + 1 fertilizante dão 2 fertilizantes; redstone, pó de sorriso e célula vazia em coluna dão o weed-ex. No extrator, a célula de refrigerante vira célula de hidratação; no macerador, 1 olho de aranha dá 2 pós de sorriso.
+
+### Produtos
+
+- **Terra Wart** (`good-old-times:terra_wart`): item raro (nome azul-claro) que se come a qualquer hora, sem dar fome nem saturação; comer leva o tempo normal de comida do jogo. Ao terminar, tira náusea, cansaço de mineração, fome, lentidão e fraqueza (os outros efeitos ficam). É também a semente de base da Terra Wart.
+- **Grãos de café** (`good-old-times:coffee_beans`): colheita do café e semente de base dele.
+- **Lúpulo** (`good-old-times:hops`): colheita do lúpulo, para o barril de cerveja.
+
+Todo item que uma espécie dá é lido pelo id e precisa existir: um id desconhecido não daria nada (o gametest `everySpeciesGainIsARegisteredItem` confere). O 1.95b não tem receita de bola de planta feita destes produtos: as bolas de planta seguem só com as receitas de `industrialcraft-2-materiais.md`.

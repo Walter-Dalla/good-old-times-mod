@@ -21,7 +21,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
 /**
- * Registration of the IndustrialCraft 2 crops: the crop sticks, their block entity, the seed bag and the care items. The ids are
+ * Registration of the IndustrialCraft 2 crops: the crop sticks, their block entity, the seed bag, the care items and the crop products. The ids are
  * the 1.2.5 names; the creative tab lists the items in field order. Called from
  * {@link Ic2#register()}.
  */
@@ -70,10 +70,17 @@ public final class Ic2Crops {
 	/** Grin powder, from spider eyes and the venomilia; rare (aqua name). */
 	public static final Item GRIN_POWDER = CoreItems.register("grin_powder", Item::new, new Item.Properties().rarity(Rarity.RARE));
 
+	/** Terra wart: the terra wart plant's harvest and its base seed; eaten, it cures. */
+	public static final TerraWartItem TERRA_WART = CoreItems.register("terra_wart", TerraWartItem::new, TerraWartItem.properties());
+	/** Coffee beans: the coffee plant's harvest and its base seed. */
+	public static final Item COFFEE_BEANS = CoreItems.register("coffee_beans", Item::new, new Item.Properties());
+	/** Hops: the hops plant's harvest, for the brewing barrel. */
+	public static final Item HOPS = CoreItems.register("hops", Item::new, new Item.Properties());
+
 	private Ic2Crops() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CROP_ITEM, FERTILIZER, HYDRATION_CELL, WEED_EX, GRIN_POWDER);
+		CoreCreativeTab.add(CROP_ITEM, FERTILIZER, HYDRATION_CELL, WEED_EX, GRIN_POWDER, TERRA_WART, COFFEE_BEANS, HOPS);
 	}
 }

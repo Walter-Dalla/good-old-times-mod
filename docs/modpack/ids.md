@@ -385,6 +385,9 @@ Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old
 | `good-old-times:hydration_cell` | item | `ic2` | ic2-rest |
 | `good-old-times:weed_ex` | item | `ic2` | ic2-rest |
 | `good-old-times:grin_powder` | item | `ic2` | ic2-rest |
+| `good-old-times:terra_wart` | item | `ic2` | ic2-rest |
+| `good-old-times:coffee_beans` | item | `ic2` | ic2-rest |
+| `good-old-times:hops` | item | `ic2` | ic2-rest |
 
 O saco de sementes guarda a planta no componente de item `good-old-times:crop_seed` (espécie, crescimento, ganho, resistência e nível de análise; salvo com a pilha e enviado ao cliente).
 

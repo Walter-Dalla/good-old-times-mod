@@ -178,6 +178,9 @@ final class Ic2CropsData {
 			generators.generateFlatItem(Ic2Crops.HYDRATION_CELL, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(Ic2Crops.WEED_EX, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(Ic2Crops.GRIN_POWDER, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Crops.TERRA_WART, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Crops.COFFEE_BEANS, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Crops.HOPS, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override

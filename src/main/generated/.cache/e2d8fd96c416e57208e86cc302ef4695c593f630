@@ -1,10 +1,13 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 crop models
 0a51786228821a29c97e9100d08bb9b204dbaddd assets/good-old-times/blockstates/crop.json
+66ff3b9bfe6c778fe57bff0bc4a348e9bb4bab2f assets/good-old-times/items/coffee_beans.json
 819557fda99c43db93bff819dd4e2fac3658f665 assets/good-old-times/items/crop.json
 c207cfd0288628baad498762bab89de5d82a0d4e assets/good-old-times/items/crop_seed.json
 a69f420100ddc3b5b933c882e624170fba133a6f assets/good-old-times/items/fertilizer.json
 483fc68fb359190ad69af51fd0c08d81555f8410 assets/good-old-times/items/grin_powder.json
+cd2f982b9abc02bdd54ab97a17e2176b2961bd6d assets/good-old-times/items/hops.json
 55237b36c86c3aa2b4ffde4148fb32ac8095e0c2 assets/good-old-times/items/hydration_cell.json
+e3efac74a936ab8a18dfe5217ce0aa2fd27c148c assets/good-old-times/items/terra_wart.json
 2cc1d8f7fade46e1d417f5323132b67e6c195dce assets/good-old-times/items/weed_ex.json
 dc3f27232514f093c20d3c826ba7d7e990d0f751 assets/good-old-times/models/block/crop/aurelia_1.json
 282a369c1d61ea6619b3615a671d5af60a8b1423 assets/good-old-times/models/block/crop/aurelia_2.json
@@ -95,9 +98,12 @@ baf439eeca3e5afc47a7bd774012205a7283ada0 assets/good-old-times/models/block/crop
 d111f9a491937e957198325c79a242f07f48a1bd assets/good-old-times/models/block/crop/wheat_5.json
 ea443c037a6f9934a851e2429ef0be30b3e3080b assets/good-old-times/models/block/crop/wheat_6.json
 755f37d42d9ace31651478f939095e8e405338b4 assets/good-old-times/models/block/crop/wheat_7.json
+b72c63c89052c5206ea6bf457250b41d53fd460a assets/good-old-times/models/item/coffee_beans.json
 2b9ddc6655192adf413858eca5325dbe642b3ffa assets/good-old-times/models/item/crop.json
 3a263715b1e2bd2d264ccbc637debcfa7c708cfe assets/good-old-times/models/item/crop_seed.json
 4cd2478761599452c664a98920221025b63a34cc assets/good-old-times/models/item/fertilizer.json
 948829a2c8a3817180c78749f33a4eb75888f04a assets/good-old-times/models/item/grin_powder.json
+fd33a4420f949c8aca430b4f72c4c76877b799b9 assets/good-old-times/models/item/hops.json
 9dc0c2fa6a4fe90a74e72c7d595bc9aa6e2ed215 assets/good-old-times/models/item/hydration_cell.json
+d486a8f7028513c66a56e5d2df344022d73bc166 assets/good-old-times/models/item/terra_wart.json
 d4b2cf2700d700cffa467678d662e7b88152b049 assets/good-old-times/models/item/weed_ex.json

@@ -146,6 +146,54 @@ def grin_powder():
     return c
 
 
+# ------------------------------------------------ crop products
+
+
+def terra_wart():
+    """A knobbly blue wart, lighter on top, with a pale sheen."""
+    c = Canvas()
+    blue = (70, 120, 200)
+    for cx, cy, r in ((7, 9, 3), (10, 8, 2), (5, 11, 2), (9, 11, 2)):
+        for y in range(cy - r, cy + r + 1):
+            for x in range(cx - r, cx + r + 1):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= r * r:
+                    c.set(x, y, shade(blue, grain(x, y, 72) * 12 - (y - 8) * 6))
+    for x, y in ((6, 7), (7, 7), (10, 7)):
+        c.set(x, y, (170, 210, 250))
+    c.outline((30, 50, 100))
+    return c
+
+
+def coffee_beans():
+    """Three dark brown beans, each split by a pale groove."""
+    c = Canvas()
+    bean = (104, 62, 34)
+    for cx, cy in ((5, 6), (10, 8), (6, 11)):
+        for y in range(cy - 2, cy + 3):
+            for x in range(cx - 1, cx + 2):
+                c.set(x, y, shade(bean, grain(x, y, 73) * 10 - (y - cy) * 6))
+        c.set(cx - 2, cy, shade(bean, -10))
+        c.set(cx + 2, cy, shade(bean, -20))
+        c.vline(cx, cy - 1, cy + 1, (180, 140, 100))
+    c.outline((48, 28, 14))
+    return c
+
+
+def hops():
+    """A pale green hop cone of overlapping scales on a short stem."""
+    c = Canvas()
+    green = (150, 196, 92)
+    rows = {4: (7, 8), 5: (6, 9), 6: (5, 10), 7: (5, 10), 8: (5, 10), 9: (5, 10), 10: (6, 9), 11: (6, 9), 12: (7, 8)}
+    for y, (x0, x1) in rows.items():
+        for x in range(x0, x1 + 1):
+            scale = (x + y) % 3 == 0
+            c.set(x, y, shade(green, (-26 if scale else 0) + grain(x, y, 74) * 8))
+    c.vline(8, 1, 3, (90, 120, 50))
+    c.set(9, 2, (110, 150, 60))
+    c.outline((60, 90, 36))
+    return c
+
+
 # ------------------------------------------------ plants
 
 # Each species: (name in the game, largest size, style, stem colour, leaf colour, ripe colour).
@@ -294,5 +342,8 @@ TEXTURES = {
     "item/hydration_cell.png": hydration_cell,
     "item/weed_ex.png": weed_ex,
     "item/grin_powder.png": grin_powder,
+    "item/terra_wart.png": terra_wart,
+    "item/coffee_beans.png": coffee_beans,
+    "item/hops.png": hops,
     **_plant_textures(),
 }
