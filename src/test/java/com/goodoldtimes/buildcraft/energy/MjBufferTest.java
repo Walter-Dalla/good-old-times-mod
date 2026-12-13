@@ -206,6 +206,41 @@ class MjBufferTest {
 	}
 
 	@Test
+	void reconfigureChangesTheThreeValuesAndKeepsTheStore() {
+		MjBuffer buffer = new MjBuffer(25, 25, 25, 7000);
+		buffer.setStored(40);
+		buffer.reconfigure(30, 200, 50);
+		assertEquals(30, buffer.minReceived());
+		assertEquals(200, buffer.maxReceived());
+		assertEquals(50, buffer.minActivation());
+		assertEquals(200, buffer.powerRequest());
+		assertEquals(7000, buffer.capacity());
+		assertEquals(40, buffer.stored());
+	}
+
+	@Test
+	void reconfigureMovesTheActivationThresholdOfTick() {
+		MjBuffer buffer = new MjBuffer(25, 25, 25, 7000, 0, 100);
+		buffer.setStored(40);
+		assertTrue(buffer.tick(0));
+		buffer.reconfigure(30, 200, 50);
+		assertFalse(buffer.tick(1));
+		buffer.setStored(50);
+		assertTrue(buffer.tick(2));
+		buffer.reconfigure(25, 25, 60);
+		assertFalse(buffer.tick(3));
+		assertEquals(50, buffer.stored());
+	}
+
+	@Test
+	void reconfigureKeepsAFixedRequest() {
+		MjBuffer buffer = new MjBuffer(1, 50, 1, 100).withRequest(7);
+		buffer.reconfigure(2, 80, 3);
+		assertEquals(7, buffer.powerRequest());
+		assertEquals(80, buffer.maxReceived());
+	}
+
+	@Test
 	void setStoredIsClamped() {
 		MjBuffer buffer = buffer(-5);
 		assertEquals(0, buffer.stored());
