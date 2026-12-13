@@ -11,7 +11,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
  * BuildCraft Energy ({@link BuildCraftFluids}), its engines ({@link BuildCraftEnergy}), the
  * feature type of the oil in the world ({@link OilDepositFeature}), the pipes of BuildCraft
  * Transport ({@link BuildCraftTransport}) and the machines of BuildCraft Factory: the mining
- * machines ({@link BuildCraftFactory}) and the others ({@link BuildCraftFactoryMachines}).
+ * machines ({@link BuildCraftFactory}) and the others ({@link BuildCraftFactoryMachines}), and the
+ * areas of the builders, the blueprints, the silicon and the gates ({@link BuildCraftBuilders},
+ * {@link BuildCraftBlueprints}, {@link BuildCraftSilicon}, {@link BuildCraftGates}).
  */
 public final class BuildCraft {
 	/** The feature type of {@link OilDepositFeature}, {@code good-old-times:oil_deposit}. */
@@ -29,5 +31,9 @@ public final class BuildCraft {
 		BuildCraftTransport.register();
 		BuildCraftFactory.register();
 		BuildCraftFactoryMachines.register();
+		BuildCraftBuilders.register();
+		BuildCraftBlueprints.register();
+		BuildCraftSilicon.register();
+		BuildCraftGates.register();
 	}
 }
