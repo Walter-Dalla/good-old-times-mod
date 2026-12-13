@@ -5,7 +5,7 @@ import java.util.List;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.PowerPipeBlockEntity;
-import com.goodoldtimes.buildcraft.transport.PowerPipeRule;
+import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.renderer.Sheets;
@@ -30,30 +30,13 @@ import org.jspecify.annotations.Nullable;
  * equal steps to just under 0.5 block, the pipe's core, at the last stage.
  */
 public class PowerPipeRenderer implements BlockEntityRenderer<PowerPipeBlockEntity, PowerPipeRenderer.State> {
-	/** Side of the bar at stage 0, in blocks. */
-	static final float MIN_SIZE = 0.005F;
-	/** Half-side added per stage: the core's half-side over the stages. */
-	static final float UNIT = (0.5F - MIN_SIZE) / 2.0F / PowerPipeRule.DISPLAY_STAGES;
+	private static final MjSide[] SIDES = MjSide.values();
 	private static final SpriteId SPRITE = Sheets.BLOCKS_MAPPER.apply(GoodOldTimes.id("pipe_power"));
 
 	private final TextureAtlasSprite sprite;
 
 	public PowerPipeRenderer(BlockEntityRendererProvider.Context context) {
 		this.sprite = context.sprites().get(SPRITE);
-	}
-
-	/** The bar of {@code face} at {@code stage}: {x0, y0, z0, x1, y1, z1}. */
-	static float[] bar(Direction face, int stage) {
-		float half = MIN_SIZE / 2.0F + UNIT * stage;
-		float[] min = {0.5F - half, 0.5F - half, 0.5F - half};
-		float[] max = {0.5F + half, 0.5F + half, 0.5F + half};
-		int axis = face.getAxis().ordinal();
-		if (face.getAxisDirection() == Direction.AxisDirection.POSITIVE) {
-			max[axis] = 1.0F;
-		} else {
-			min[axis] = 0.0F;
-		}
-		return new float[] {min[0], min[1], min[2], max[0], max[1], max[2]};
 	}
 
 	@Override
@@ -69,7 +52,7 @@ public class PowerPipeRenderer implements BlockEntityRenderer<PowerPipeBlockEnti
 		for (Direction face : Direction.values()) {
 			int stage = pipe.displayStage(face);
 			if (stage >= 0) {
-				state.bars.add(bar(face, stage));
+				state.bars.add(PipeRenderGeometry.powerBar(SIDES[face.ordinal()], stage));
 			}
 		}
 	}

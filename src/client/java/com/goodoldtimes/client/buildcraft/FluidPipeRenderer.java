@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.goodoldtimes.buildcraft.FluidPipeBlockEntity;
-import com.goodoldtimes.buildcraft.transport.FluidPipeRule;
+import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -30,57 +30,14 @@ import org.jspecify.annotations.Nullable;
 /**
  * Draws the liquid inside a fluid pipe, as the 1.2.5 pipe renderer: each face section holding
  * liquid is a box in that arm, the centre section a box in the core, each sized by the section's
- * fill in 40 steps. A horizontal arm and the centre fill from the bottom up; a vertical arm, and
+ * fill in 40 steps ({@link PipeRenderGeometry}). A horizontal arm and the centre fill from the bottom up; a vertical arm, and
  * the centre when liquid stands above it, grow in width. Each box carries the still sprite of its
  * liquid and the liquid's tint at the pipe (water takes the biome's colour).
  */
 public class FluidPipeRenderer implements BlockEntityRenderer<FluidPipeBlockEntity, FluidPipeRenderer.State> {
-	/** Fill steps of a box; a full section is drawn at step 39. */
-	static final int STAGES = 40;
-	/** Inner bounds of the liquid in the pipe's core, just inside the pipe walls. */
-	static final float CORE_MIN = 0.26F;
-	static final float CORE_MAX = 0.74F;
-	/** Half width of a vertical arm's box, and of the centre's when it grows in width, when full. */
-	static final float ARM_HALF_WIDTH = 0.24F;
-	static final float CENTRE_HALF_WIDTH = 0.23F;
+	private static final MjSide[] SIDES = MjSide.values();
 
 	public FluidPipeRenderer(BlockEntityRendererProvider.Context context) {
-	}
-
-	/** The fill step of a section holding {@code units}: 0 to {@link #STAGES} - 1. */
-	static int stage(int units) {
-		int clamped = Math.min(Math.max(units, 0), FluidPipeRule.SECTION_UNITS);
-		return (int) ((float) clamped / FluidPipeRule.SECTION_UNITS * (STAGES - 1));
-	}
-
-	/** The box of the liquid in the arm of {@code face} at {@code stage}: {x0, y0, z0, x1, y1, z1}. */
-	static float[] arm(Direction face, int stage) {
-		float ratio = (float) stage / STAGES;
-		if (face.getAxis() == Direction.Axis.Y) {
-			float half = ARM_HALF_WIDTH * ratio;
-			float y0 = face == Direction.UP ? CORE_MAX : 0.0F;
-			float y1 = face == Direction.UP ? 1.0F : CORE_MIN;
-			return new float[] {0.5F - half, y0, 0.5F - half, 0.5F + half, y1, 0.5F + half};
-		}
-		float top = CORE_MIN + (CORE_MAX - CORE_MIN) * ratio;
-		float near = face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? CORE_MAX : 0.0F;
-		float far = face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0F : CORE_MIN;
-		if (face.getAxis() == Direction.Axis.X) {
-			return new float[] {near, CORE_MIN, CORE_MIN, far, top, CORE_MAX};
-		}
-		return new float[] {CORE_MIN, CORE_MIN, near, CORE_MAX, top, far};
-	}
-
-	/** The centre's box filling from the bottom up. */
-	static float[] centreLevel(int stage) {
-		float top = CORE_MIN + (CORE_MAX - CORE_MIN) * stage / STAGES;
-		return new float[] {CORE_MIN, CORE_MIN, CORE_MIN, CORE_MAX, top, CORE_MAX};
-	}
-
-	/** The centre's box growing in width, for liquid standing above it. */
-	static float[] centreColumn(int stage) {
-		float half = CENTRE_HALF_WIDTH * stage / STAGES;
-		return new float[] {0.5F - half, CORE_MIN, 0.5F - half, 0.5F + half, CORE_MAX, 0.5F + half};
 	}
 
 	@Override
@@ -106,16 +63,16 @@ public class FluidPipeRenderer implements BlockEntityRenderer<FluidPipeBlockEnti
 			} else if (face != Direction.DOWN) {
 				sides = true;
 			}
-			add(state, pipe, fluid, arm(face, stage(contents.units(face))));
+			add(state, pipe, fluid, PipeRenderGeometry.liquidArm(SIDES[face.ordinal()], PipeRenderGeometry.liquidStage(contents.units(face))));
 		}
 		FluidVariant centre = contents.centreFluid();
 		if (contents.centreUnits() > 0 && centre != null && !centre.isBlank()) {
-			int stage = stage(contents.centreUnits());
+			int stage = PipeRenderGeometry.liquidStage(contents.centreUnits());
 			if (above) {
-				add(state, pipe, centre, centreColumn(stage));
+				add(state, pipe, centre, PipeRenderGeometry.liquidCentreColumn(stage));
 			}
 			if (!above || sides) {
-				add(state, pipe, centre, centreLevel(stage));
+				add(state, pipe, centre, PipeRenderGeometry.liquidCentreLevel(stage));
 			}
 		}
 	}

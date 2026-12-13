@@ -49,30 +49,6 @@ public class ItemPipeRenderer implements BlockEntityRenderer<ItemPipeBlockEntity
 		this.itemModelResolver = context.itemModelResolver();
 	}
 
-	/** How many copies a stack of {@code count} items shows. */
-	static int copies(int count) {
-		if (count > 20) {
-			return 4;
-		}
-		if (count > 5) {
-			return 3;
-		}
-		return count > 1 ? 2 : 1;
-	}
-
-	/**
-	 * The item as it is {@code partialTicks} after the last tick: moved on by its speed, never past
-	 * the centre or the exit face, the same limits the client's tick keeps.
-	 */
-	static TravelingItem<ItemStack> between(TravelingItem<ItemStack> item, float partialTicks) {
-		if (item.entry() == null) {
-			return item;
-		}
-		double limit = item.toCentre() ? TravelingItem.toCentre(item.entry()) : TravelingItem.pathLength(item.entry(), item.exit());
-		double progress = Math.min(item.progress() + (double) partialTicks * item.speed(), limit);
-		return new TravelingItem<>(item.stack(), item.entry(), item.exit(), Math.max(progress, item.progress()), item.speed());
-	}
-
 	@Override
 	public State createRenderState() {
 		return new State();
@@ -95,8 +71,8 @@ public class ItemPipeRenderer implements BlockEntityRenderer<ItemPipeBlockEntity
 			if (render.isEmpty()) {
 				continue;
 			}
-			TravelingItem.Place place = between(item, partialTicks).place();
-			state.items.add(new Shown(render, place.x(), place.y(), place.z(), copies(item.stack().getCount()),
+			TravelingItem.Place place = PipeRenderGeometry.between(item, partialTicks).place();
+			state.items.add(new Shown(render, place.x(), place.y(), place.z(), PipeRenderGeometry.copies(item.stack().getCount()),
 					render.getModelBoundingBox()));
 		}
 	}
