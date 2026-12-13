@@ -96,7 +96,8 @@ class EntryPointsTest {
 
 	/** BuildCraft's gametests split by area, listed right after {@code BuildCraftGameTests}. */
 	private static final List<String> BUILDCRAFT_AREA_GAMETESTS = List.of(
-			"BuildCraftTransportGameTests", "BuildCraftItemPipeGameTests", "BuildCraftFluidPipeGameTests", "BuildCraftPowerPipeGameTests");
+			"BuildCraftTransportGameTests", "BuildCraftItemPipeGameTests", "BuildCraftFluidPipeGameTests", "BuildCraftPowerPipeGameTests",
+			"BuildCraftFactoryGameTests", "BuildCraftFactoryMachineGameTests");
 
 	@Test
 	void gametestModListsItsClassesInOrder() throws IOException {
