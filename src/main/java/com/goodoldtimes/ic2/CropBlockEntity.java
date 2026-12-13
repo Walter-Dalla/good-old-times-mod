@@ -12,6 +12,7 @@ import com.goodoldtimes.ic2.crop.CropRule;
 import com.goodoldtimes.ic2.crop.CropSite;
 import com.goodoldtimes.ic2.crop.CropSpecies;
 import com.goodoldtimes.ic2.crop.CropState;
+import com.goodoldtimes.ic2.crop.ModernCropSpecies;
 
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBiomeTags;
 
@@ -49,19 +50,27 @@ public class CropBlockEntity extends BlockEntity implements CropSite {
 
 	/**
 	 * Game items that plant a species on an empty stick (1.95b's base seeds), by item id. The rose of
-	 * 1.2.5 is the poppy.
+	 * 1.2.5 is the poppy. The plants of today's game follow, each planted by its own item.
 	 */
-	private static final Map<String, BaseSeed> BASE_SEEDS = Map.of(
-			"minecraft:wheat_seeds", new BaseSeed(CropSpecies.WHEAT.id(), 1, 1, 1, 1, 1),
-			"minecraft:pumpkin_seeds", new BaseSeed(CropSpecies.PUMPKIN.id(), 1, 1, 1, 1, 1),
-			"minecraft:melon_seeds", new BaseSeed(CropSpecies.MELON.id(), 1, 1, 1, 1, 1),
-			"minecraft:nether_wart", new BaseSeed(CropSpecies.NETHER_WART.id(), 1, 1, 1, 1, 1),
-			"good-old-times:terra_wart", new BaseSeed(CropSpecies.TERRA_WART.id(), 1, 1, 1, 1, 1),
-			"good-old-times:coffee_beans", new BaseSeed(CropSpecies.COFFEE.id(), 1, 1, 1, 1, 1),
-			"minecraft:sugar_cane", new BaseSeed(CropSpecies.REED.id(), 1, 3, 0, 2, 1),
-			"minecraft:cocoa_beans", new BaseSeed(CropSpecies.COCOA.id(), 1, 0, 0, 0, 1),
-			"minecraft:poppy", new BaseSeed(CropSpecies.ROSE.id(), 4, 1, 1, 1, 4),
-			"minecraft:dandelion", new BaseSeed(CropSpecies.DANDELION.id(), 4, 1, 1, 1, 4));
+	private static final Map<String, BaseSeed> BASE_SEEDS = Map.ofEntries(
+			Map.entry("minecraft:wheat_seeds", new BaseSeed(CropSpecies.WHEAT.id(), 1, 1, 1, 1, 1)),
+			Map.entry("minecraft:pumpkin_seeds", new BaseSeed(CropSpecies.PUMPKIN.id(), 1, 1, 1, 1, 1)),
+			Map.entry("minecraft:melon_seeds", new BaseSeed(CropSpecies.MELON.id(), 1, 1, 1, 1, 1)),
+			Map.entry("minecraft:nether_wart", new BaseSeed(CropSpecies.NETHER_WART.id(), 1, 1, 1, 1, 1)),
+			Map.entry("good-old-times:terra_wart", new BaseSeed(CropSpecies.TERRA_WART.id(), 1, 1, 1, 1, 1)),
+			Map.entry("good-old-times:coffee_beans", new BaseSeed(CropSpecies.COFFEE.id(), 1, 1, 1, 1, 1)),
+			Map.entry("minecraft:sugar_cane", new BaseSeed(CropSpecies.REED.id(), 1, 3, 0, 2, 1)),
+			Map.entry("minecraft:cocoa_beans", new BaseSeed(CropSpecies.COCOA.id(), 1, 0, 0, 0, 1)),
+			Map.entry("minecraft:poppy", new BaseSeed(CropSpecies.ROSE.id(), 4, 1, 1, 1, 4)),
+			Map.entry("minecraft:dandelion", new BaseSeed(CropSpecies.DANDELION.id(), 4, 1, 1, 1, 4)),
+			Map.entry("minecraft:carrot", new BaseSeed(ModernCropSpecies.CARROT.id(), 1, 1, 1, 1, 1)),
+			Map.entry("minecraft:potato", new BaseSeed(ModernCropSpecies.POTATO.id(), 1, 1, 1, 1, 1)),
+			Map.entry("minecraft:beetroot_seeds", new BaseSeed(ModernCropSpecies.BEETROOT.id(), 1, 1, 1, 1, 1)),
+			Map.entry("minecraft:sweet_berries", new BaseSeed(ModernCropSpecies.SWEET_BERRY.id(), 1, 1, 1, 1, 1)),
+			Map.entry("minecraft:glow_berries", new BaseSeed(ModernCropSpecies.GLOW_BERRY.id(), 1, 1, 1, 1, 1)),
+			Map.entry("minecraft:bamboo", new BaseSeed(ModernCropSpecies.BAMBOO.id(), 1, 1, 1, 1, 1)),
+			Map.entry("minecraft:torchflower_seeds", new BaseSeed(ModernCropSpecies.TORCHFLOWER.id(), 1, 1, 1, 1, 1)),
+			Map.entry("minecraft:pitcher_pod", new BaseSeed(ModernCropSpecies.PITCHER_PLANT.id(), 1, 1, 1, 1, 1)));
 
 	/** The ticker of a stick not ticked yet: its first server tick draws where in the cycle it starts. */
 	private static final int NOT_STARTED = -1;

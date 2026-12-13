@@ -18,6 +18,7 @@ import com.goodoldtimes.ic2.crop.CropRule;
 import com.goodoldtimes.ic2.crop.CropSpecies;
 import com.goodoldtimes.ic2.crop.CropState;
 import com.goodoldtimes.ic2.crop.CropmatronRule;
+import com.goodoldtimes.ic2.crop.ModernCropSpecies;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.item.WrenchRule;
 
@@ -38,6 +39,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -482,6 +484,86 @@ public class Ic2CropGameTests {
 		helper.succeedWhen(() -> {
 			check(helper, helper.getBlockState(STICK.below()).is(Blocks.DIRT), "below is " + helper.getBlockState(STICK.below()));
 			check(helper, !helper.getBlockState(STICK).is(Ic2Crops.CROP), "the stick still stands");
+		});
+	}
+
+	/**
+	 * A carrot on an empty lit stick plants the carrot species of size 1 with stats 1, 1, 1 and scan
+	 * level 1, using one carrot. Planted once the light at the stick is there (not on tick 0).
+	 */
+	@GameTest
+	public void carrotPlantsCarrotOnTheStick(GameTestHelper helper) {
+		CropBlockEntity stick = litStick(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack carrots = new ItemStack(Items.CARROT, 2);
+		helper.succeedWhen(() -> {
+			CropState crop = stick.crop();
+			if (!crop.hasPlant()) {
+				check(helper, stick.rightClick(player, carrots), "the carrot was refused");
+			}
+			check(helper, crop.species == ModernCropSpecies.CARROT.id() && crop.size == 1,
+					"planted " + crop.species + " size " + crop.size);
+			check(helper, crop.growth == 1 && crop.gain == 1 && crop.resistance == 1 && crop.scanLevel == 1,
+					"stats " + crop.growth + " " + crop.gain + " " + crop.resistance + " scan " + crop.scanLevel);
+			check(helper, carrots.getCount() == 1, "carrots left: " + carrots.getCount());
+			check(helper, helper.getBlockState(STICK).getValue(CropBlock.SPECIES) == ModernCropSpecies.CARROT.id() + 1,
+					"the block shows " + helper.getBlockState(STICK));
+		});
+	}
+
+	/**
+	 * A sweet berry crop pricks (1 damage) and slows a living thing inside it from size 2, and even a
+	 * sprinting player does not trample it; at size 1 it does nothing.
+	 */
+	@GameTest
+	public void sweetBerryCropHurtsWhatWalksThroughIt(GameTestHelper helper) {
+		CropBlockEntity stick = plant(helper, STICK);
+		BlockPos absolute = helper.absolutePos(STICK);
+		stick.setRandomForTest(LOWEST);
+		stick.crop().species = ModernCropSpecies.SWEET_BERRY.id();
+		stick.crop().size = 1;
+		stick.crop().dirty = true;
+		CropBlockEntity.serverTick(helper.getLevel(), absolute, helper.getBlockState(STICK), stick);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setSprinting(true);
+		float health = player.getHealth();
+		stick.walkedThrough(player);
+		player.fallDistance = 5.0;
+		helper.getBlockState(STICK).entityInside(helper.getLevel(), absolute, player, InsideBlockEffectApplier.NOOP, true);
+		check(helper, player.getHealth() == health, "size 1 hurt: " + player.getHealth());
+		check(helper, player.fallDistance == 5.0, "size 1 slowed the player");
+
+		stick.crop().size = 2;
+		stick.crop().dirty = true;
+		CropBlockEntity.serverTick(helper.getLevel(), absolute, helper.getBlockState(STICK), stick);
+		stick.walkedThrough(player);
+		check(helper, player.getHealth() == health - 1.0F, "size 2: health " + player.getHealth() + " from " + health);
+		helper.getBlockState(STICK).entityInside(helper.getLevel(), absolute, player, InsideBlockEffectApplier.NOOP, true);
+		check(helper, player.fallDistance == 0.0, "size 2 did not slow the player");
+		check(helper, stick.crop().hasPlant() && stick.crop().size == 2, "the sprinting player trampled the berry");
+		helper.succeedWhen(() -> check(helper, helper.getBlockState(STICK.below()).is(Blocks.FARMLAND),
+				"below is " + helper.getBlockState(STICK.below())));
+	}
+
+	/** The glow berry gives off no light at size 2 and light 14 at size 3 (13 beside it). */
+	@GameTest
+	public void glowBerryLightsUpAtFullSize(GameTestHelper helper) {
+		CropBlockEntity stick = plant(helper, STICK);
+		BlockPos absolute = helper.absolutePos(STICK);
+		stick.crop().species = ModernCropSpecies.GLOW_BERRY.id();
+		stick.crop().size = 2;
+		stick.crop().dirty = true;
+		CropBlockEntity.serverTick(helper.getLevel(), absolute, helper.getBlockState(STICK), stick);
+		check(helper, helper.getBlockState(STICK).getLightEmission() == 0,
+				"size 2 shines at " + helper.getBlockState(STICK).getLightEmission());
+		stick.crop().size = 3;
+		stick.crop().dirty = true;
+		CropBlockEntity.serverTick(helper.getLevel(), absolute, helper.getBlockState(STICK), stick);
+		check(helper, helper.getBlockState(STICK).getLightEmission() == 14,
+				"size 3 shines at " + helper.getBlockState(STICK).getLightEmission());
+		helper.succeedWhen(() -> {
+			int light = helper.getLevel().getBrightness(LightLayer.BLOCK, helper.absolutePos(STICK.north()));
+			check(helper, light == 13, "block light beside the ripe glow berry is " + light);
 		});
 	}
 

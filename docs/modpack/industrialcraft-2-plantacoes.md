@@ -66,6 +66,16 @@ Itens do jogo que, usados numa estaca vazia, plantam uma espécie (o bloco aplic
 | grãos de cacau | Cocoa | 1 | 0, 0, 0 | 1 |
 | rosa | Rose | 4 | 1, 1, 1 | 4 |
 | dente-de-leão | Dandelion | 4 | 1, 1, 1 | 4 |
+| cenoura | Carrot | 1 | 1, 1, 1 | 1 |
+| batata | Potato | 1 | 1, 1, 1 | 1 |
+| sementes de beterraba | Beetroot | 1 | 1, 1, 1 | 1 |
+| bagas doces | Sweet Berry | 1 | 1, 1, 1 | 1 |
+| bagas brilhantes | Glow Berry | 1 | 1, 1, 1 | 1 |
+| bambu | Bamboo | 1 | 1, 1, 1 | 1 |
+| sementes de flor-tocha | Torchflower | 1 | 1, 1, 1 | 1 |
+| vagem de planta-jarro | Pitcher Plant | 1 | 1, 1, 1 | 1 |
+
+As oito últimas linhas são das espécies modernas (§ Espécies modernas). Na colheita e ao arrancar, elas dão sacos de sementes, nunca o item do jogo: a volta para a semente do jogo é só do trigo, da abóbora e da melancia.
 
 ## Espécies modernas (invenção aprovada pelo dono, 2026-12-12)
 
