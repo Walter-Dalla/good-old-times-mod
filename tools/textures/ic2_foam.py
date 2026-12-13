@@ -6,6 +6,7 @@ construction_foam_wall_<colour>), which the models of Ic2FoamData reference.
 """
 
 from textures import Canvas, grain, shade
+from textures.ic2 import cable_surface
 
 # The 16 colours of the wall, by the game's dye names.
 WALL_COLORS = {
@@ -113,6 +114,37 @@ def cf_pack():
     return c
 
 
+PAINTABLE_CABLES = (
+    "copper_cable",
+    "insulated_gold_cable",
+    "double_insulated_gold_cable",
+    "insulated_hv_cable",
+    "double_insulated_hv_cable",
+    "quad_insulated_hv_cable",
+    "glass_fibre_cable",
+)
+# The colours a painter gives a cable: black takes the paint off.
+CABLE_PAINTS = [name for name in WALL_COLORS if name != "black"]
+
+
+def _paint_mark(c, color, cx, cy):
+    """A small cross of the paint with a light centre, edged in dark rubber."""
+    for dx, dy in ((0, -2), (-2, 0), (2, 0), (0, 2), (-1, -1), (1, -1), (-1, 1), (1, 1)):
+        c.set(cx + dx, cy + dy, (20, 20, 22))
+    for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+        c.set(cx + dx, cy + dy, shade(color, -10))
+    c.set(cx, cy, shade(color, 40))
+
+
+def painted_cable(cable_id, paint):
+    """The cable's own surface with two marks of its paint, as 1.2.5 marked a coloured cable."""
+    c = cable_surface(cable_id)
+    color = WALL_COLORS[paint]
+    _paint_mark(c, color, 4, 4)
+    _paint_mark(c, color, 12, 12)
+    return c
+
+
 TEXTURES = {
     "block/construction_foam.png": construction_foam,
     "item/cf_pellet.png": cf_pellet,
@@ -121,3 +153,6 @@ TEXTURES = {
 }
 for _name, _color in WALL_COLORS.items():
     TEXTURES[f"block/construction_foam_wall_{_name}.png"] = (lambda color: lambda: _wall(color))(_color)
+for _cable in PAINTABLE_CABLES:
+    for _paint in CABLE_PAINTS:
+        TEXTURES[f"block/{_cable}_{_paint}.png"] = (lambda cable, paint: lambda: painted_cable(cable, paint))(_cable, _paint)

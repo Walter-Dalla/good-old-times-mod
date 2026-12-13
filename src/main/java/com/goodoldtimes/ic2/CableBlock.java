@@ -12,7 +12,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -28,6 +30,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -38,10 +41,62 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * a centred cube as wide as the cable plus one arm per connected side. The detector and the
  * splitter cables also have {@link #ACTIVE}: the detector while energy flows through it, the
  * splitter while it is part of the network.
+ * <p>
+ * Every cable has a {@link #COLOR}, {@link Colour#NONE} unless a painter coloured it. Two cables
+ * link, in the model and in the EU network, only when one of them is uncoloured or both have the
+ * same colour. Spec: {@code docs/modpack/industrialcraft-2-espuma.md} § Cor do cabo.
  */
 public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	public static final Map<Direction, BooleanProperty> CONNECTED = PipeBlock.PROPERTY_BY_DIRECTION;
 	public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+	/** The cable's paint; a cable saved before the property existed loads with the default, none. */
+	public static final EnumProperty<Colour> COLOR = EnumProperty.create("color", Colour.class);
+
+	/** A cable's paint: none, or one of the 16 dye colours. */
+	public enum Colour implements StringRepresentable {
+		NONE(null),
+		WHITE(DyeColor.WHITE),
+		ORANGE(DyeColor.ORANGE),
+		MAGENTA(DyeColor.MAGENTA),
+		LIGHT_BLUE(DyeColor.LIGHT_BLUE),
+		YELLOW(DyeColor.YELLOW),
+		LIME(DyeColor.LIME),
+		PINK(DyeColor.PINK),
+		GRAY(DyeColor.GRAY),
+		LIGHT_GRAY(DyeColor.LIGHT_GRAY),
+		CYAN(DyeColor.CYAN),
+		PURPLE(DyeColor.PURPLE),
+		BLUE(DyeColor.BLUE),
+		BROWN(DyeColor.BROWN),
+		GREEN(DyeColor.GREEN),
+		RED(DyeColor.RED),
+		BLACK(DyeColor.BLACK);
+
+		private final @Nullable DyeColor dye;
+
+		Colour(@Nullable DyeColor dye) {
+			this.dye = dye;
+		}
+
+		/** The dye colour; {@code null} for {@link #NONE}. */
+		public @Nullable DyeColor dye() {
+			return dye;
+		}
+
+		public static Colour of(DyeColor dye) {
+			for (Colour colour : values()) {
+				if (colour.dye == dye) {
+					return colour;
+				}
+			}
+			throw new IllegalArgumentException("no cable colour for " + dye);
+		}
+
+		@Override
+		public String getSerializedName() {
+			return dye == null ? "none" : dye.getName();
+		}
+	}
 
 	private final CableType type;
 	private final Function<BlockState, VoxelShape> shapes;
@@ -57,6 +112,7 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		if (hasActive()) {
 			initial = initial.setValue(ACTIVE, false);
 		}
+		initial = initial.setValue(COLOR, Colour.NONE);
 		registerDefaultState(initial);
 		this.shapes = getShapeForEachState(this::shapeOf);
 	}
@@ -83,6 +139,51 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	/** Whether this cable has the {@link #ACTIVE} property: the detector and the splitter. */
 	public boolean hasActive() {
 		return type == CableType.EU_DETECTOR_CABLE || type == CableType.EU_SPLITTER_CABLE;
+	}
+
+	/**
+	 * Whether a painter colours this cable: not the bare ones (copper, gold, HV, tin), nor the
+	 * detector and the splitter, whose look shows their state.
+	 */
+	public boolean paintable() {
+		return switch (type) {
+			case UNINSULATED_COPPER_CABLE, GOLD_CABLE, HV_CABLE, ULTRA_LOW_CURRENT_CABLE, EU_DETECTOR_CABLE, EU_SPLITTER_CABLE -> false;
+			default -> true;
+		};
+	}
+
+	/**
+	 * A painter of {@code dye} used on this cable at {@code pos}: whether the cable takes the colour.
+	 * A black painter takes the paint off (in 1.2.5 the black dye's number, 0, was "no colour"). It
+	 * refuses a cable that is not {@link #paintable()} or already has that colour. Only the server
+	 * changes the block; the client gives the same answer.
+	 */
+	public boolean paint(Level level, BlockPos pos, DyeColor dye) {
+		BlockState state = level.getBlockState(pos);
+		if (!state.is(this)) {
+			return false;
+		}
+		Colour target = dye == DyeColor.BLACK ? Colour.NONE : Colour.of(dye);
+		if (!paintable() || state.getValue(COLOR) == target) {
+			return false;
+		}
+		if (level instanceof ServerLevel serverLevel) {
+			level.setBlock(pos, connections(state.setValue(COLOR, target), level, pos), Block.UPDATE_ALL);
+			// The links through this cable changed: the paths across it are found again.
+			Ic2Energy.nodeRemoved(serverLevel, pos);
+			Ic2Energy.nodeAdded(serverLevel, pos);
+		}
+		return true;
+	}
+
+	/** The colour that decides the links of the cable at {@code pos} in {@code state}. */
+	public static Colour cableColour(BlockGetter level, BlockPos pos, BlockState state) {
+		return state.getValue(COLOR);
+	}
+
+	/** Whether two cables of these colours link: one of them is uncoloured, or both have the same colour. */
+	public static boolean linked(Colour a, Colour b) {
+		return a == Colour.NONE || b == Colour.NONE || a == b;
 	}
 
 	@Override
@@ -116,7 +217,7 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction,
 			BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
 		if (level instanceof Level world) {
-			return state.setValue(CONNECTED.get(direction), connectsTo(world, neighbourPos));
+			return state.setValue(CONNECTED.get(direction), connectsTo(world, pos, state, neighbourPos));
 		}
 		return state;
 	}
@@ -124,21 +225,25 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	private static BlockState connections(BlockState state, Level level, BlockPos pos) {
 		BlockState result = state;
 		for (Direction direction : Direction.values()) {
-			result = result.setValue(CONNECTED.get(direction), connectsTo(level, pos.relative(direction)));
+			result = result.setValue(CONNECTED.get(direction), connectsTo(level, pos, state, pos.relative(direction)));
 		}
 		return result;
 	}
 
 	/**
-	 * Whether a cable at a position beside {@code neighbourPos} reaches out to it: the neighbour is
-	 * an EU node, or another cable (a splitter cut from the network is still a cable).
+	 * Whether the cable at {@code pos}, in {@code state}, reaches out to {@code neighbourPos}: the
+	 * neighbour is an EU node, or another cable whose colour links with this one's (a splitter cut
+	 * from the network is still a cable).
 	 */
-	public static boolean connectsTo(Level level, BlockPos neighbourPos) {
+	public static boolean connectsTo(Level level, BlockPos pos, BlockState state, BlockPos neighbourPos) {
 		if (!level.isLoaded(neighbourPos)) {
 			return false;
 		}
-		return level.getBlockState(neighbourPos).getBlock() instanceof CableBlock
-				|| Ic2Energy.EU.find(level, neighbourPos, null) != null;
+		BlockState neighbour = level.getBlockState(neighbourPos);
+		if (neighbour.getBlock() instanceof CableBlock) {
+			return linked(cableColour(level, pos, state), cableColour(level, neighbourPos, neighbour));
+		}
+		return Ic2Energy.EU.find(level, neighbourPos, null) != null;
 	}
 
 	@Override
@@ -207,5 +312,6 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		if (hasActive()) {
 			builder.add(ACTIVE);
 		}
+		builder.add(COLOR);
 	}
 }

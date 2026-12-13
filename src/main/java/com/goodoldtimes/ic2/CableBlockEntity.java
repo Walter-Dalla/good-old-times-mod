@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The conductor of a cable block: the values of its block's {@link CableType}, linked through
- * every face. Saves nothing.
+ * every face but towards a cable of another colour. Saves nothing.
  */
 public class CableBlockEntity extends BlockEntity implements EuConductor {
 	/** Smoke puffs over a burnt cable. */
@@ -34,14 +34,26 @@ public class CableBlockEntity extends BlockEntity implements EuConductor {
 		return getBlockState().getBlock() instanceof CableBlock cable ? cable.type() : CableType.COPPER_CABLE;
 	}
 
-	@Override
-	public boolean emitsTo(EuSide side, EuNode receiver) {
-		return true;
+	/** The colour that decides this cable's links ({@link CableBlock#cableColour}). */
+	public CableBlock.Colour colour() {
+		BlockState state = getBlockState();
+		return state.hasProperty(CableBlock.COLOR) ? CableBlock.cableColour(level, worldPosition, state) : CableBlock.Colour.NONE;
 	}
 
+	/** Every face, except towards a cable whose colour does not link with this one's. */
+	@Override
+	public boolean emitsTo(EuSide side, EuNode receiver) {
+		return linksWith(receiver);
+	}
+
+	/** As {@link #emitsTo}. */
 	@Override
 	public boolean acceptsFrom(EuSide side, EuNode emitter) {
-		return true;
+		return linksWith(emitter);
+	}
+
+	private boolean linksWith(EuNode node) {
+		return !(node instanceof CableBlockEntity cable) || CableBlock.linked(colour(), cable.colour());
 	}
 
 	@Override

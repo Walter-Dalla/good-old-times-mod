@@ -93,9 +93,9 @@ public class CutterItem extends Item {
 		return -1;
 	}
 
-	/** Replaces the cable with one of {@code type}, keeping its arms. */
+	/** Replaces the cable with one of {@code type}, keeping its arms and its colour (even on a bare cable, as 1.2.5 kept it). */
 	private static void swap(Level level, BlockPos pos, BlockState state, CableType type) {
-		BlockState next = Ic2.cableBlock(type).defaultBlockState();
+		BlockState next = Ic2.cableBlock(type).defaultBlockState().setValue(CableBlock.COLOR, state.getValue(CableBlock.COLOR));
 		for (Direction direction : Direction.values()) {
 			next = next.setValue(CableBlock.CONNECTED.get(direction), state.getValue(CableBlock.CONNECTED.get(direction)));
 		}

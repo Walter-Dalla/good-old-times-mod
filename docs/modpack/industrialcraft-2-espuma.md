@@ -109,6 +109,17 @@ Item simples, pilha de 64. É a carga do pulverizador e da mochila CF. Sai do co
 
   `P` pulverizador vazio (dano 1601; um pulverizador com espuma não serve), `C` circuito eletrônico, `E` lingote de estanho, `L` lata de combustível vazia.
 
+## Cor do cabo
+
+Lido em `BlockCable` e `TileEntityCable` (troca de cor e regra de ligação). Código: `CableBlock` (propriedade `color`, `paint`, `connectsTo`) e `CableBlockEntity` (`emitsTo`, `acceptsFrom`).
+
+- **Propriedade `color`** em todos os 13 cabos: `none` (sem cor, o padrão) ou uma das 16 cores de tinta do jogo. Um cabo salvo antes de a propriedade existir carrega sem cor.
+- **Quem aceita tinta.** Os cabos com isolamento comum: cobre isolado, ouro isolado e duplamente isolado, HV isolado, duplamente e quadruplamente isolado, e a fibra de vidro. Os nus (cobre, ouro, HV, estanho) e os cabos detector e divisor (cuja aparência mostra o estado) recusam a tinta.
+- **Troca de cor.** O pintor numa cor que o cabo já tem é recusado e não gasta o pintor. Na 1.2.5 a cor do cabo era um número em que 0 queria dizer "sem cor", e 0 é também o número do corante preto: por isso **o pintor preto tira a tinta** do cabo (ele volta a `none`) e é recusado num cabo sem cor. Um cabo preto não sai do pintor; se aparecer (por comando), tem a aparência do cabo sem cor e se liga como um cabo de cor preta.
+- **Ligação.** Dois cabos vizinhos se ligam, no desenho (os braços) e na rede de EU, só quando um deles não tem cor ou os dois têm a mesma cor. A cor não muda nada entre um cabo e um bloco que não é cabo (máquina, armazenamento, transformador). Ao mudar de cor, o cabo refaz os braços na hora e a rede procura de novo os caminhos que passam por ele.
+- **Alicate.** Pôr ou tirar isolamento com o alicate mantém a cor, mesmo quando o cabo fica nu (a 1.2.5 guardava a cor no cabo ao trocar o tipo). Um cabo nu com cor continua se ligando pela regra acima, mas tem a aparência do cabo nu.
+- **Aparência.** Cada cabo que aceita tinta tem uma textura por cor (15, sem o preto): a superfície do cabo com duas marcas pequenas da cor, como os cabos coloridos da 1.2.5 (desenho novo em `tools/textures/ic2_foam.py`). O estado do bloco escolhe, para cada cor, o centro e os braços com essa textura (modelos `<cabo>_centre_<cor>` e `<cabo>_arm_<cor>`).
+
 ## Adiado
 
 - **Recarga do pulverizador na bancada** (`mod_IC2`): oito pastilhas em volta de um pulverizador vazio o enchem (dano 1), e um pulverizador com uma pastilha, sem forma, desce 200 de dano (as quinze receitas, de 1601 → 1401 até 201 → 1). A saída depende do dano da entrada, o que pede uma classe de receita própria: fica para a pintura (`paint`, onda 4).

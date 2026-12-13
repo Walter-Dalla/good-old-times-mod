@@ -1,10 +1,17 @@
 package com.goodoldtimes.gametest;
 
+import com.goodoldtimes.ic2.CableBlock;
 import com.goodoldtimes.ic2.CfPackItem;
+import com.goodoldtimes.ic2.EuStorageBlock;
+import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.FoamWallBlock;
+import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Foam;
+import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.SprayerItem;
+import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.energy.StorageTier;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -12,6 +19,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -207,6 +216,103 @@ public class Ic2FoamGameTests {
 		check(helper, pack.getDamageValue() == CfPackItem.MAX_DAMAGE - 1, "empty pack damage " + pack.getDamageValue());
 		check(helper, helper.getBlockState(new BlockPos(2, 2, 2)).isAir(), "foam without foam");
 		helper.succeed();
+	}
+
+	/** Ticks for packets to cross a short line of cables. */
+	private static final int EU_TICKS = 10;
+
+	/**
+	 * A BatBox, two cables and a BatBox in a row: a red and a blue cable neither grow arms to each
+	 * other nor carry energy; once both are red the energy flows. An uncoloured cable links with
+	 * any colour; black takes the paint off, and a cable already of the colour refuses it.
+	 */
+	@GameTest(maxTicks = 40)
+	public void cablesOfDifferentColoursDoNotConnect(GameTestHelper helper) {
+		BlockPos source = new BlockPos(1, 2, 2);
+		BlockPos first = source.east();
+		BlockPos second = source.east(2);
+		storage(helper, source, Direction.EAST, 3200);
+		CableBlock copper = cable(helper, first);
+		cable(helper, second);
+		EuStorageBlockEntity receiver = storage(helper, source.east(3), Direction.UP, 0);
+		ServerLevel level = helper.getLevel();
+		check(helper, copper.paint(level, helper.absolutePos(first), DyeColor.RED), "red refused");
+		check(helper, !copper.paint(level, helper.absolutePos(first), DyeColor.RED), "red taken twice");
+		check(helper, copper.paint(level, helper.absolutePos(second), DyeColor.BLUE), "blue refused");
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					check(helper, !helper.getBlockState(first).getValue(CableBlock.CONNECTED.get(Direction.EAST)), "red reaches blue");
+					check(helper, !helper.getBlockState(second).getValue(CableBlock.CONNECTED.get(Direction.WEST)), "blue reaches red");
+					check(helper, helper.getBlockState(first).getValue(CableBlock.CONNECTED.get(Direction.WEST)), "red lost the BatBox");
+				})
+				.thenExecuteAfter(EU_TICKS, () -> {
+					check(helper, receiver.buffer().energy() == 0, "energy crossed red to blue: " + receiver.buffer().energy());
+					check(helper, copper.paint(level, helper.absolutePos(second), DyeColor.RED), "repaint refused");
+				})
+				.thenExecuteAfter(EU_TICKS, () -> {
+					check(helper, helper.getBlockState(first).getValue(CableBlock.CONNECTED.get(Direction.EAST)), "two reds apart");
+					check(helper, receiver.buffer().energy() > 0, "nothing crossed two reds");
+					check(helper, copper.paint(level, helper.absolutePos(second), DyeColor.BLACK), "black refused");
+					check(helper, helper.getBlockState(second).getValue(CableBlock.COLOR) == CableBlock.Colour.NONE, "black left a colour");
+					check(helper, !copper.paint(level, helper.absolutePos(second), DyeColor.BLACK), "black on an uncoloured cable");
+				})
+				.thenExecuteAfter(1, () -> check(helper, helper.getBlockState(first).getValue(CableBlock.CONNECTED.get(Direction.EAST)),
+						"red apart from an uncoloured cable"))
+				.thenSucceed();
+	}
+
+	/**
+	 * A cable state saved before the colour existed (no {@code color} in its properties) loads
+	 * uncoloured; a bare cable and the detector refuse paint; the cutter keeps the paint.
+	 */
+	@GameTest
+	public void savedCableWithoutColourLoadsUncoloured(GameTestHelper helper) {
+		// The game's own save form of a red cable with a north arm, with the colour taken out of it.
+		CompoundTag saved = NbtUtils.writeBlockState(Ic2.cableBlock(CableType.COPPER_CABLE).defaultBlockState()
+				.setValue(CableBlock.COLOR, CableBlock.Colour.RED).setValue(CableBlock.CONNECTED.get(Direction.NORTH), true));
+		boolean hadColour = false;
+		for (String key : saved.keySet()) {
+			if (saved.get(key) instanceof CompoundTag properties && properties.contains(CableBlock.COLOR.getName())) {
+				properties.remove(CableBlock.COLOR.getName());
+				hadColour = true;
+			}
+		}
+		check(helper, hadColour, "no colour in the saved form " + saved);
+		BlockState loaded = NbtUtils.readBlockState(helper.getLevel().registryAccess().lookupOrThrow(Registries.BLOCK), saved);
+		check(helper, loaded.is(Ic2.cableBlock(CableType.COPPER_CABLE)), "loaded " + loaded);
+		check(helper, loaded.getValue(CableBlock.COLOR) == CableBlock.Colour.NONE, "colour " + loaded.getValue(CableBlock.COLOR));
+		check(helper, loaded.getValue(CableBlock.CONNECTED.get(Direction.NORTH)), "the saved arm was lost");
+
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = new BlockPos(2, 1, 2);
+		helper.setBlock(pos, Ic2.cableBlock(CableType.GOLD_CABLE));
+		check(helper, !Ic2.cableBlock(CableType.GOLD_CABLE).paint(level, helper.absolutePos(pos), DyeColor.RED), "bare gold took paint");
+		helper.setBlock(pos, Ic2.cableBlock(CableType.EU_DETECTOR_CABLE));
+		check(helper, !Ic2.cableBlock(CableType.EU_DETECTOR_CABLE).paint(level, helper.absolutePos(pos), DyeColor.RED), "detector took paint");
+
+		helper.setBlock(pos, Ic2.cableBlock(CableType.INSULATED_GOLD_CABLE));
+		check(helper, Ic2.cableBlock(CableType.INSULATED_GOLD_CABLE).paint(level, helper.absolutePos(pos), DyeColor.LIME), "lime refused");
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Tools.CUTTER));
+		helper.getBlockState(pos).attack(level, helper.absolutePos(pos), player);
+		helper.assertBlockPresent(Ic2.cableBlock(CableType.GOLD_CABLE), pos);
+		check(helper, helper.getBlockState(pos).getValue(CableBlock.COLOR) == CableBlock.Colour.LIME, "the cutter took the paint off");
+		helper.succeed();
+	}
+
+	/** Places a cable of insulated copper; returns its block. */
+	private static CableBlock cable(GameTestHelper helper, BlockPos pos) {
+		CableBlock block = Ic2.cableBlock(CableType.COPPER_CABLE);
+		helper.setBlock(pos, block);
+		return block;
+	}
+
+	/** Places a BatBox facing {@code facing} with {@code energy}. */
+	private static EuStorageBlockEntity storage(GameTestHelper helper, BlockPos pos, Direction facing, int energy) {
+		helper.setBlock(pos, Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, facing));
+		EuStorageBlockEntity storage = helper.getBlockEntity(pos, EuStorageBlockEntity.class);
+		storage.buffer().setEnergy(energy);
+		return storage;
 	}
 
 	/** Uses {@code stack} on the {@code face} of {@code pos} (relative) as {@code player}. */
