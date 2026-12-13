@@ -78,6 +78,9 @@ public final class Ic2Mining {
 		CoreCreativeTab.add(PUMP_ITEM, MINER_ITEM, MINING_PIPE_ITEM);
 		Ic2Energy.EU.registerSelf(PUMP_ENTITY);
 		Ic2Energy.EU.registerSelf(MINER_ENTITY);
+		// As in 1.95b both loop while the block shows active.
+		Ic2Sounds.blockLoop(PUMP, Ic2Sounds.PUMP_OP);
+		Ic2Sounds.blockLoop(MINER, Ic2Sounds.MINER_OP);
 	}
 
 	/** The machines of 1.2.5: hardness 2 (blast resistance following it), metal, dropped only when mined with a pickaxe. */

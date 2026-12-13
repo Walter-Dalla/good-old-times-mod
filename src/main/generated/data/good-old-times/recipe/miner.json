@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "M": "good-old-times:machine_block",
+    "P": "good-old-times:ic2_mining_pipe"
+  },
+  "pattern": [
+    "CMC",
+    " P ",
+    " P "
+  ],
+  "result": {
+    "id": "good-old-times:miner"
+  }
+}

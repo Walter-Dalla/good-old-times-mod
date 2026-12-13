@@ -28,8 +28,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.Recipe;
 
 /**
- * Data of the IndustrialCraft 2 mining area: recipes, loot and models of the pump, the mining pipe
- * and its tip.
+ * Data of the IndustrialCraft 2 mining area: recipes, loot and models of the pump, the miner, the
+ * mining pipe and its tip.
  */
 final class Ic2MiningData {
 	private Ic2MiningData() {
@@ -41,7 +41,7 @@ final class Ic2MiningData {
 		pack.addProvider(Models::new);
 	}
 
-	/** The mining pipe (eight from refined iron and a treetap) and the pump, as 1.95b shaped them. */
+	/** The mining pipe (eight from refined iron and a treetap), the pump and the miner, as 1.95b shaped them. */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -68,6 +68,13 @@ final class Ic2MiningData {
 							.define('T', Ic2Resources.TREETAP)
 							.unlockedBy("has_ic2_mining_pipe", has(Ic2Mining.MINING_PIPE_ITEM))
 							.save(output, key("ic2_pump"));
+					shaped(RecipeCategory.MISC, Ic2Mining.MINER_ITEM)
+							.pattern("CMC").pattern(" P ").pattern(" P ")
+							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT)
+							.define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
+							.define('P', Ic2Mining.MINING_PIPE_ITEM)
+							.unlockedBy("has_ic2_mining_pipe", has(Ic2Mining.MINING_PIPE_ITEM))
+							.save(output, key("miner"));
 				}
 			};
 		}
@@ -83,8 +90,8 @@ final class Ic2MiningData {
 	}
 
 	/**
-	 * As in 1.2.5 the pump drops a machine casing (the wrench saves the pump itself); the pipe drops
-	 * itself and its tip a pipe.
+	 * As in 1.2.5 the pump and the miner drop a machine casing (the wrench saves the machine itself);
+	 * the pipe drops itself and its tip a pipe.
 	 */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -94,6 +101,7 @@ final class Ic2MiningData {
 		@Override
 		public void generate() {
 			dropOther(Ic2Mining.PUMP, Ic2Materials.MACHINE_BLOCK_ITEM);
+			dropOther(Ic2Mining.MINER, Ic2Materials.MACHINE_BLOCK_ITEM);
 			dropSelf(Ic2Mining.MINING_PIPE);
 			dropOther(Ic2Mining.MINING_PIPE_TIP, Ic2Mining.MINING_PIPE_ITEM);
 		}
@@ -105,7 +113,8 @@ final class Ic2MiningData {
 	}
 
 	/**
-	 * The pump as a machine: front and side cubes, idle and working, turned to its {@code facing}.
+	 * The pump and the miner as machines: front and side cubes, idle and working, turned to their
+	 * {@code facing}.
 	 * The mining pipe is the game's fence post (the 1.95b pole, 0.375 to 0.625 across) with its own
 	 * texture, also as its item; the tip a plain cube.
 	 */
@@ -117,6 +126,7 @@ final class Ic2MiningData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			Ic2MachinesData.Models.facingMachine(generators, Ic2Mining.PUMP);
+			Ic2MachinesData.Models.facingMachine(generators, Ic2Mining.MINER);
 			Identifier pipe = ModelTemplates.FENCE_POST.create(Ic2Mining.MINING_PIPE, TextureMapping.defaultTexture(Ic2Mining.MINING_PIPE),
 					generators.modelOutput);
 			generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(Ic2Mining.MINING_PIPE,

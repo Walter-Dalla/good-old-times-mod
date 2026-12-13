@@ -18,8 +18,9 @@ import com.google.gson.JsonParser;
 
 /**
  * Reads the mining data written by {@code runDatagen} and the lang files as plain JSON: what the
- * pump drops (a machine casing, as {@code docs/modpack/industrialcraft-2-mineracao.md} and the
- * other machines), its block state and models, and both names. No game class is loaded.
+ * pump and the miner drop (a machine casing, as {@code docs/modpack/industrialcraft-2-mineracao.md}
+ * and the other machines), their block states, models, recipes and names, the mining pipe's data,
+ * and the loop registrations read from {@code Ic2Mining.java} as text. No game class is loaded.
  */
 class Ic2MiningDataTest {
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
@@ -105,6 +106,37 @@ class Ic2MiningDataTest {
 		assertEquals("Cano de mineração", name("block.good-old-times.ic2_mining_pipe", "pt_br"));
 		assertEquals("Mining Pipe Tip", name("block.good-old-times.ic2_mining_pipe_tip", "en_us"));
 		assertEquals("Ponta do cano de mineração", name("block.good-old-times.ic2_mining_pipe_tip", "pt_br"));
+	}
+
+	@Test
+	void minerRecipeLootAndLoopAreWritten() throws IOException {
+		assertEquals(json("""
+				{"type": "minecraft:crafting_shaped",
+				 "key": {"C": "good-old-times:electronic_circuit", "M": "good-old-times:machine_block",
+				         "P": "good-old-times:ic2_mining_pipe"},
+				 "pattern": ["CMC", " P ", " P "],
+				 "result": {"id": "good-old-times:miner"}}"""),
+				read(DATA.resolve("recipe/miner.json")));
+		JsonArray pools = read(DATA.resolve("loot_table/blocks/miner.json")).getAsJsonArray("pools");
+		assertEquals(1, pools.size());
+		JsonArray entries = pools.get(0).getAsJsonObject().getAsJsonArray("entries");
+		assertEquals(1, entries.size());
+		assertEquals(NS + "machine_block", entries.get(0).getAsJsonObject().get("name").getAsString());
+		JsonObject variants = read(ASSETS.resolve("blockstates/miner.json")).getAsJsonObject("variants");
+		assertEquals(8, variants.size(), "variants");
+		assertEquals(NS + "block/miner_active", variants.getAsJsonObject("active=true,facing=west").get("model").getAsString());
+		assertEquals(270, variants.getAsJsonObject("active=true,facing=west").get("y").getAsInt());
+		for (String look : List.of("", "_active")) {
+			JsonObject textures = read(ASSETS.resolve("models/block/miner" + look + ".json")).getAsJsonObject("textures");
+			assertEquals(NS + "block/miner_front" + look, textures.get("north").getAsString(), look);
+			assertEquals(NS + "block/miner_side" + look, textures.get("up").getAsString(), look);
+		}
+		assertEquals(NS + "block/miner", read(ASSETS.resolve("items/miner.json")).getAsJsonObject("model").get("model").getAsString());
+		assertEquals("Miner", name("block.good-old-times.miner", "en_us"));
+		assertEquals("Minerador", name("block.good-old-times.miner", "pt_br"));
+		List<String> lines = Files.readAllLines(Path.of("src/main/java/com/goodoldtimes/ic2/Ic2Mining.java")).stream().map(String::strip).toList();
+		assertTrue(lines.contains("Ic2Sounds.blockLoop(PUMP, Ic2Sounds.PUMP_OP);"), "no loop registration for the pump");
+		assertTrue(lines.contains("Ic2Sounds.blockLoop(MINER, Ic2Sounds.MINER_OP);"), "no loop registration for the miner");
 	}
 
 	@Test

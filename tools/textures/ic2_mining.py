@@ -1,12 +1,14 @@
 """Textures of IndustrialCraft 2's mining: the pump's faces (front and side, idle and
 working; the models written by Ic2MiningData read block/ic2_pump_front.png,
-block/ic2_pump_side.png and their _active pair) and its screen; the miner's screen; the mining pipe
+block/ic2_pump_side.png and their _active pair) and its screen; the miner's faces
+(block/miner_front.png, block/miner_side.png and their _active pair) and screen; the mining pipe
 (block/ic2_mining_pipe.png, read through the game's fence post, which samples only
 columns 6 to 9 of the sides and the middle square of the ends) and its tip
 (block/ic2_mining_pipe_tip.png, a whole cube).
 
 The screen coordinates are the ones of PumpMenu (slots) and PumpScreen (energy
-gauge, tank bar, level mark and glass): change them together.
+gauge, tank bar, level mark and glass), and of MinerMenu (slots) and MinerScreen
+(energy gauge): change them together.
 """
 
 from textures import Canvas, fill_rect, grain, shade
@@ -89,6 +91,42 @@ def ic2_mining_pipe_tip():
         c.vline(x, 9, 14, BIT_EDGE)
         c.set(x, 15, shade(BIT_EDGE, 30))
     return c
+
+
+# ------------------------------------------------ IC2: miner faces
+
+MINER_SEED = 160
+DRILL_STEEL = (120, 124, 132)
+DRILL_EDGE = (200, 204, 210)
+
+
+def miner_face(front, lit):
+    """The steel casing. The front: a window onto a drill head pointing down,
+    its cutting edges bright while the miner works, and the lamp; the side: the
+    vent of the electric machines."""
+    c = machine_casing("steel", MINER_SEED + (1 if front else 0))
+    if not front:
+        machine_side(c, "steel", lit)
+        return c
+    window(c, 3, 3, 12, 10)
+    # the drill head: a cone narrowing downward, two pixels a step
+    for i, (x0, x1) in enumerate(((5, 10), (6, 9), (7, 8))):
+        y = 4 + i * 2
+        fill_rect(c, x0, y, x1 - x0 + 1, 2, DRILL_STEEL)
+        c.set(x0, y, DRILL_EDGE if lit else shade(DRILL_STEEL, 20))
+        c.set(x1, y + 1, DRILL_EDGE if lit else shade(DRILL_STEEL, -20))
+    c.vline(7, 10, 10, PIPE)
+    c.vline(8, 10, 10, PIPE_LIGHT)
+    lamp(c, lit)
+    return c
+
+
+def miner_face_drawer(front, lit):
+    def draw():
+        return miner_face(front, lit)
+
+    draw.__name__ = f"miner_{'front' if front else 'side'}" + ("_active" if lit else "")
+    return draw
 
 
 # ------------------------------------------------ IC2: pump screen
@@ -193,3 +231,5 @@ TEXTURES = {
 for _face in ("front", "side"):
     TEXTURES[f"block/ic2_pump_{_face}.png"] = pump_face_drawer(_face == "front", False)
     TEXTURES[f"block/ic2_pump_{_face}_active.png"] = pump_face_drawer(_face == "front", True)
+    TEXTURES[f"block/miner_{_face}.png"] = miner_face_drawer(_face == "front", False)
+    TEXTURES[f"block/miner_{_face}_active.png"] = miner_face_drawer(_face == "front", True)

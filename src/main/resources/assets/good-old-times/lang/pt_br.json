@@ -337,5 +337,6 @@
 	"item.good-old-times.coffee_beans": "Grãos de café",
 	"item.good-old-times.hops": "Lúpulo",
 	"block.good-old-times.ic2_mining_pipe": "Cano de mineração",
-	"block.good-old-times.ic2_mining_pipe_tip": "Ponta do cano de mineração"
+	"block.good-old-times.ic2_mining_pipe_tip": "Ponta do cano de mineração",
+	"block.good-old-times.miner": "Minerador"
 }

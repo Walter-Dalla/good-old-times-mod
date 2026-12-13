@@ -16,6 +16,8 @@ Estado guardado: energia, alvo (x, y, z, ou nenhum; o original marcava "sem alvo
 
 Tela: o nome do bloco no alto, o rótulo do inventário, os quatro compartimentos (broca à esquerda, cano no meio, scanner à direita, carga embaixo do cano) e o medidor de energia entre o cano e a carga, que enche de baixo para cima (energia ÷ 1000; vazio com energia zero ou negativa). O nome do bloco em que o minerador travou é guardado, mas a tela não o mostra: a 1.95b também nunca o mostrava.
 
+Bloco: máquina com frente virada para o jogador ao ser colocada; minerado com picareta cai como uma máquina básica (a chave inglesa salva o próprio minerador). Receita: circuito eletrônico, máquina básica, circuito eletrônico em cima e um cano de mineração no meio de cada uma das duas linhas de baixo. Som: o de operação do minerador toca em laço enquanto o bloco aparece ativo, e o da bomba do mesmo jeito.
+
 Funis: por baixo entram no compartimento de carga, por cima no de cano, pela face à esquerda de quem olha a frente no de broca, e pelas outras três no de scanner.
 
 ### O cano
