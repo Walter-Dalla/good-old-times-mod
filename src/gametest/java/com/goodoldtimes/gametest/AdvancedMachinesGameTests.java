@@ -10,6 +10,7 @@ import com.goodoldtimes.advancedmachines.AdvancedKind;
 import com.goodoldtimes.advancedmachines.AdvancedMachineBlockEntity;
 import com.goodoldtimes.advancedmachines.AdvancedMachineMenu;
 import com.goodoldtimes.advancedmachines.AdvancedMachines;
+import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Materials;
@@ -23,6 +24,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -40,6 +42,8 @@ public class AdvancedMachinesGameTests {
 	private static final BlockPos B = new BlockPos(4, 2, 3);
 	private static final BlockPos C = new BlockPos(7, 2, 3);
 	private static final int TICKS = 10;
+	/** The rotary macerator's supplement slot, in the block entity and in the menu. */
+	private static final int SUPPLEMENT = AdvancedMachineBlockEntity.supplementSlot(AdvancedKind.ROTARY_MACERATOR);
 
 	/**
 	 * Mined with a pickaxe, each machine drops one advanced machine casing and every stack it held
@@ -318,6 +322,109 @@ public class AdvancedMachinesGameTests {
 			helper.assertBlockProperty(B, MachineBlock.ACTIVE, false);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Iron ore with coal as supplement: refined iron dust, two per ore, and the coal still there after
+	 * four operations (a coal lasts 128 placements).
+	 */
+	@GameTest(maxTicks = 100)
+	public void coalTurnsIronDustIntoRefinedIronDust(GameTestHelper helper) {
+		AdvancedMachineBlockEntity machine = rotary(helper, B, new ItemStack(Items.IRON_ORE, 4), new ItemStack(Items.COAL));
+		helper.runAfterDelay(80, () -> {
+			ItemStack output = machine.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT);
+			check(helper, output.is(AdvancedMachines.REFINED_IRON_DUST) && output.getCount() == 8, "output " + output);
+			check(helper, machine.getItem(AdvancedMachineBlockEntity.INPUT_SLOT).isEmpty(), "ore left " + machine.getItem(AdvancedMachineBlockEntity.INPUT_SLOT));
+			check(helper, machine.getItem(SUPPLEMENT).is(Items.COAL) && machine.getItem(SUPPLEMENT).getCount() == 1, "coal " + machine.getItem(SUPPLEMENT));
+			check(helper, machine.supplementBatchLeft() == 128 - 4, "batch left " + machine.supplementBatchLeft());
+			helper.succeed();
+		});
+	}
+
+	/** Copper ore with a tin ingot as supplement: bronze dust, two per ore; the 4th placement takes one tin ingot. */
+	@GameTest(maxTicks = 100)
+	public void tinIngotTurnsCopperDustIntoBronzeDust(GameTestHelper helper) {
+		AdvancedMachineBlockEntity machine = rotary(helper, B, new ItemStack(Items.COPPER_ORE, 6), new ItemStack(CoreItems.TIN_INGOT, 2));
+		helper.startSequence()
+				.thenExecuteAfter(56, () -> {
+					ItemStack output = machine.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT);
+					check(helper, output.is(Ic2Materials.BRONZE_DUST) && output.getCount() == 6, "after 3: output " + output);
+					check(helper, machine.getItem(SUPPLEMENT).getCount() == 2, "after 3: tin " + machine.getItem(SUPPLEMENT));
+				})
+				.thenExecuteAfter(16, () -> {
+					ItemStack output = machine.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT);
+					check(helper, output.is(Ic2Materials.BRONZE_DUST) && output.getCount() == 8, "after 4: output " + output);
+					check(helper, machine.getItem(SUPPLEMENT).getCount() == 1, "after 4: tin " + machine.getItem(SUPPLEMENT));
+					// The pair is still there: the next tick's check of the work starts a new batch of 4.
+					check(helper, machine.supplementBatchLeft() == 4, "batch left " + machine.supplementBatchLeft());
+				})
+				.thenSucceed();
+	}
+
+	/** Coal with a water cell as supplement: one hydrated coal dust per coal; with no supplement, the normal coal dust. */
+	@GameTest(maxTicks = 40)
+	public void waterCellHydratesCoalDustAndNoSupplementGivesTheNormalDust(GameTestHelper helper) {
+		AdvancedMachineBlockEntity watered = rotary(helper, A, new ItemStack(Items.COAL, 2), new ItemStack(Ic2Materials.WATER_CELL));
+		AdvancedMachineBlockEntity plain = rotary(helper, C, new ItemStack(Items.IRON_ORE, 2), ItemStack.EMPTY);
+		helper.runAfterDelay(25, () -> {
+			ItemStack hydrated = watered.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT);
+			check(helper, hydrated.is(Ic2Materials.HYDRATED_COAL_DUST) && hydrated.getCount() == 1, "watered " + hydrated);
+			check(helper, watered.getItem(SUPPLEMENT).is(Ic2Materials.WATER_CELL), "the water cell is gone");
+			ItemStack dust = plain.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT);
+			check(helper, dust.is(Ic2Materials.IRON_DUST) && dust.getCount() == 2, "plain " + dust);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A click on the supplement slot with a batch going costs one supplement item and ends the batch;
+	 * with no batch it costs nothing.
+	 */
+	@GameTest(maxTicks = 40)
+	public void clickOnTheSupplementEndsTheBatch(GameTestHelper helper) {
+		AdvancedMachineBlockEntity running = rotary(helper, A, new ItemStack(Items.IRON_ORE, 4), new ItemStack(Items.COAL, 3));
+		AdvancedMachineBlockEntity idle = machine(helper, C, AdvancedKind.ROTARY_MACERATOR);
+		idle.setItem(SUPPLEMENT, new ItemStack(Items.COAL, 3));
+		helper.runAfterDelay(25, () -> {
+			check(helper, running.supplementBatchLeft() > 0, "no batch going");
+			Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+			AdvancedMachineMenu menu = AdvancedMachineMenu.server(1, player.getInventory(), running);
+			menu.clicked(SUPPLEMENT, 0, ContainerInput.PICKUP, player);
+			check(helper, menu.getCarried().is(Items.COAL) && menu.getCarried().getCount() == 2, "picked up " + menu.getCarried());
+			check(helper, running.supplementBatchLeft() == 0, "batch left " + running.supplementBatchLeft());
+
+			Player other = helper.makeMockPlayer(GameType.SURVIVAL);
+			AdvancedMachineMenu idleMenu = AdvancedMachineMenu.server(2, other.getInventory(), idle);
+			idleMenu.clicked(SUPPLEMENT, 0, ContainerInput.PICKUP, other);
+			check(helper, idleMenu.getCarried().getCount() == 3, "idle: picked up " + idleMenu.getCarried());
+			helper.succeed();
+		});
+	}
+
+	/** The coal taken away mid-batch: the batch ends and the machine goes on with plain iron dust, into the next output. */
+	@GameTest(maxTicks = 80)
+	public void supplementTakenAwayMidBatch(GameTestHelper helper) {
+		AdvancedMachineBlockEntity machine = rotary(helper, B, new ItemStack(Items.IRON_ORE, 4), new ItemStack(Items.COAL));
+		helper.startSequence()
+				.thenExecuteAfter(25, () -> {
+					check(helper, machine.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT).is(AdvancedMachines.REFINED_IRON_DUST), "no refined dust first");
+					machine.setItem(SUPPLEMENT, ItemStack.EMPTY);
+				})
+				.thenExecuteAfter(40, () -> {
+					ItemStack refined = machine.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT);
+					ItemStack dust = machine.getItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT + 1);
+					check(helper, refined.getCount() == 2, "refined " + refined);
+					check(helper, dust.is(Ic2Materials.IRON_DUST) && dust.getCount() >= 4, "plain " + dust);
+					check(helper, machine.supplementBatchLeft() == 0, "batch left " + machine.supplementBatchLeft());
+				})
+				.thenSucceed();
+	}
+
+	/** A rotary macerator at top speed with energy, {@code input} and {@code supplement}. */
+	static AdvancedMachineBlockEntity rotary(GameTestHelper helper, BlockPos pos, ItemStack input, ItemStack supplement) {
+		AdvancedMachineBlockEntity machine = fastMachine(helper, pos, AdvancedKind.ROTARY_MACERATOR, input);
+		machine.setItem(SUPPLEMENT, supplement);
+		return machine;
 	}
 
 	/** Places {@code kind} with {@code input}, energy at the ceiling and the speed at its top (7500): an operation every 16 ticks. */

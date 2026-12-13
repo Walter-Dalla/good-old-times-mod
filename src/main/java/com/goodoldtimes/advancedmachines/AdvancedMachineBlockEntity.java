@@ -24,6 +24,8 @@ import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -40,7 +42,8 @@ import net.minecraft.world.phys.Vec3;
  * ({@link AdvancedBuffer}), its spin ({@link SpinRule}) and its slots: 0 input, 1 the lower slot,
  * then the {@link AdvancedKind#outputs()} outputs, then four upgrades, then for the rotary macerator
  * the supplement. Each tick runs the spin rule over the recipes of the machine's type
- * ({@link #process(AdvancedKind)}). A sink of the EU network on every face. Hoppers reach the input through the top,
+ * ({@link #process(AdvancedKind)}); the rotary macerator's result also depends on its supplement
+ * ({@link RotarySupplement}). A sink of the EU network on every face. Hoppers reach the input through the top,
  * the lower slot through the bottom and the outputs through the four sides; the supplement only by
  * hand. Saves {@code energy}, {@code speed}, {@code progress} and the slots in the vanilla
  * container form.
@@ -63,6 +66,10 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 	private final SpinRule spin = new SpinRule();
 	private final int[] sides;
 	private final RecipeManager.CachedCheck<SingleRecipeInput, MachineRecipe> recipes;
+	/** The macerating recipe of the rotary macerator's supplement, read apart so the input's stays cached. */
+	private final RecipeManager.CachedCheck<SingleRecipeInput, MachineRecipe> supplementRecipes;
+	/** The batch of the rotary macerator's supplement; not saved, as in 4.1. */
+	private final RotarySupplement supplement = new RotarySupplement();
 	private NonNullList<ItemStack> items;
 	/** The level the current tick runs in; the rule's callbacks read it. */
 	private @Nullable ServerLevel tickLevel;
@@ -77,6 +84,7 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 		}
 		this.items = NonNullList.withSize(slots(kind), ItemStack.EMPTY);
 		this.recipes = RecipeManager.createCheck(process(kind).type());
+		this.supplementRecipes = RecipeManager.createCheck(MachineRecipe.Process.MACERATING.type());
 	}
 
 	/** The recipe type a machine reads: the one of the IC2 machine it is the fast version of. */
@@ -225,7 +233,35 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 				return;
 			}
 			MachineBlock.consume(tickLevel, worldPosition, items, INPUT_SLOT, operation.count());
-			place(operation.result());
+			int placed = place(operation.result());
+			if (kind.hasSupplement()) {
+				for (int i = 0; i < placed; i++) {
+					ItemStack stack = items.get(supplementSlot(kind));
+					if (supplement.placed(!stack.isEmpty())) {
+						stack.shrink(1);
+					}
+				}
+			}
+			setChanged();
+		}
+	}
+
+	/** Placements left in the supplement's batch; 0 with no batch. */
+	public int supplementBatchLeft() {
+		return supplement.left();
+	}
+
+	/**
+	 * The player clicked the rotary macerator's supplement slot: with a batch going, the supplement
+	 * loses one item and the batch ends.
+	 */
+	public void supplementClicked() {
+		if (!kind.hasSupplement()) {
+			return;
+		}
+		ItemStack stack = items.get(supplementSlot(kind));
+		if (supplement.slotClicked(!stack.isEmpty())) {
+			stack.shrink(1);
 			setChanged();
 		}
 	}
@@ -279,10 +315,66 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 			return null;
 		}
 		ItemStack result = recipe.value().assemble(recipeInput);
+		if (kind.hasSupplement()) {
+			result = supplemented(level, result);
+		}
 		if (result.isEmpty() || room(result) < result.getCount()) {
 			return null;
 		}
 		return new Operation(recipe.value().count(), result);
+	}
+
+	/**
+	 * The rotary macerator's result, given its normal macerating result and the supplement: the
+	 * normal one, a special one of the pair (which starts a batch when none is going), or nothing
+	 * while a batch goes on with a supplement that no longer pairs.
+	 */
+	private ItemStack supplemented(ServerLevel level, ItemStack normal) {
+		RotarySupplement.Result result = supplement.result(normal(normal), supplementOf(level, items.get(supplementSlot(kind))));
+		return switch (result) {
+			case NORMAL -> normal;
+			case NONE -> ItemStack.EMPTY;
+			case REFINED_IRON_DUST -> special(AdvancedMachines.REFINED_IRON_DUST, result, normal);
+			case BRONZE_DUST -> special(Ic2Materials.BRONZE_DUST, result, normal);
+			case HYDRATED_COAL_DUST -> special(Ic2Materials.HYDRATED_COAL_DUST, result, normal);
+		};
+	}
+
+	private static ItemStack special(Item item, RotarySupplement.Result result, ItemStack normal) {
+		return new ItemStack(item, result.count(normal.getCount()));
+	}
+
+	/** The normal result, as far as the supplement cares. */
+	private static RotarySupplement.Normal normal(ItemStack result) {
+		if (result.is(Ic2Materials.IRON_DUST)) {
+			return RotarySupplement.Normal.IRON_DUST;
+		}
+		if (result.is(Ic2Materials.COPPER_DUST)) {
+			return RotarySupplement.Normal.COPPER_DUST;
+		}
+		if (result.is(Ic2Materials.COAL_DUST)) {
+			return RotarySupplement.Normal.COAL_DUST;
+		}
+		return RotarySupplement.Normal.OTHER;
+	}
+
+	/** The supplement slot, as far as the pairs care; null when empty. */
+	private RotarySupplement.@Nullable Supplement supplementOf(ServerLevel level, ItemStack stack) {
+		if (stack.isEmpty()) {
+			return null;
+		}
+		if (stack.is(ItemTags.COALS)) {
+			return RotarySupplement.Supplement.COAL;
+		}
+		if (stack.is(Ic2Materials.WATER_CELL)) {
+			return RotarySupplement.Supplement.WATER_CELL;
+		}
+		SingleRecipeInput input = new SingleRecipeInput(stack);
+		RecipeHolder<MachineRecipe> recipe = supplementRecipes.getRecipeFor(input, level).orElse(null);
+		if (recipe != null && recipe.value().assemble(input).is(Ic2Materials.TIN_DUST)) {
+			return RotarySupplement.Supplement.TIN_DUST_SOURCE;
+		}
+		return RotarySupplement.Supplement.OTHER;
 	}
 
 	/** How many of {@code result} the outputs take together: a full stack in an empty one, the free room in one holding the same item. */

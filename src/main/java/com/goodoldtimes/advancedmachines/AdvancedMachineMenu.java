@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -158,6 +159,20 @@ public class AdvancedMachineMenu extends AbstractContainerMenu {
 	/** The spin speed, as the rule keeps it (16-bit with sign). */
 	public int speed() {
 		return (short) data.get(DATA_SPEED);
+	}
+
+	/**
+	 * Any click on the rotary macerator's supplement slot, while a batch goes on, costs one
+	 * supplement item and ends the batch (as 4.1's container did); then the click acts as usual.
+	 * The client's menu, over an empty container, leaves it to the server.
+	 */
+	@Override
+	public void clicked(int slotIndex, int button, ContainerInput input, Player player) {
+		if (kind.hasSupplement() && slotIndex == AdvancedMachineBlockEntity.supplementSlot(kind)
+				&& container instanceof AdvancedMachineBlockEntity machine) {
+			machine.supplementClicked();
+		}
+		super.clicked(slotIndex, button, input, player);
 	}
 
 	@Override
