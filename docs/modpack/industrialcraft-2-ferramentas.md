@@ -287,4 +287,4 @@ As formas das receitas que ainda não têm arquivo:
 | O quê | Execução |
 |---|---|
 | Registro no log do servidor de quem tirou um bloco com a chave inglesa | nenhuma |
-| Caixa de ferramentas, pulverizador de espuma | ic2-devices |
+| Pulverizador de espuma | ic2-devices |

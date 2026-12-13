@@ -57,11 +57,11 @@ class Ic2MachinesDataTest {
 	}
 
 	@Test
-	void recyclerBlacklistHoldsPaneStickAndSnowball() throws IOException {
+	void scaffoldIsInTheRecyclerBlacklist() throws IOException {
 		JsonArray values = read(DATA.resolve("tags/item/recycler_blacklist.json")).getAsJsonArray("values");
 		List<String> ids = new ArrayList<>();
 		values.forEach(value -> ids.add(value.getAsString()));
-		assertEquals(List.of("minecraft:glass_pane", "minecraft:stick", "minecraft:snowball"), ids);
+		assertEquals(List.of("minecraft:glass_pane", "minecraft:stick", "minecraft:snowball", NS + "scaffold"), ids);
 	}
 
 	@ParameterizedTest

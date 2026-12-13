@@ -219,3 +219,27 @@ Lido em `BlockCable` (aparência, caixas, clique com areia, dureza, resistência
 - **Dureza e resistência.** Dureza 3 com espuma dura, 0,2 sem espuma ou com espuma mole. A 1.2.5 dava resistência a explosão 90 ao cabo com espuma dura e 6 aos outros; aqui o cabo com espuma dura tem 90 na explosão do IC2 (`CableBlock.explosionResistance`, lida por `Ic2Explosives`), e os outros cabos ficam com a resistência que já tinham (0,2). A explosão do jogo (TNT) lê a resistência por bloco e não por estado: nela o cabo com espuma dura continua com 0,2.
 - **O que cai.** Quebrado, o cabo com espuma solta só o próprio cabo; a espuma não cai.
 - **Alicate.** O alicate mantém a espuma e a cor guardada, como a 1.2.5 mantinha os campos do cabo ao trocar o tipo.
+
+## Caixa de ferramentas
+
+Lida em `ItemToolbox`, na interface `IBoxable` e nos itens que a implementam, e na receita de `mod_IC2`. Código: `ToolboxRule` (regra pura, `ToolboxRuleTest`), `ToolboxItem` e `Ic2Foam.TOOLBOX`.
+
+### Caixa de ferramentas (`toolbox`)
+
+- Uma por pilha. Guarda até 8 pilhas da barra de atalhos e tem duas aparências: aberta quando vazia, fechada quando guarda algo.
+- **Usar vazia** (clique direito no ar) guarda: passa pelos espaços 0 a 8 da barra de atalhos, da esquerda para a direita, pulando o espaço da própria caixa, e leva cada pilha que cabe, até 8. Se nenhuma cabe, nada muda. A 1.2.5 só usava a caixa da mão principal; aqui, usada na outra mão, nenhum espaço é pulado e a nona pilha que caberia fica na barra.
+- **Usar cheia** devolve: a primeira pilha guardada vai para o primeiro espaço vazio da barra a partir da esquerda, a segunda para o seguinte, e assim por diante; o que não acha espaço vazio cai no chão junto ao jogador. A caixa fica vazia.
+- **Nome.** Cheia, a caixa tem o nome do item da primeira pilha guardada (o nome do item, não um nome dado na bigorna); vazia, "Caixa de ferramentas".
+- **O que cabe.** Um item que se declara decide sozinho. Os outros cabem quando o limite da pilha é 1, ou quando são o andaime de madeira (`scaffold`) ou o cano de mineração (`ic2_mining_pipe`). O andaime de ferro não está nessa exceção.
+- **Itens que se declaram**, como na 1.95b:
+  - dizem que cabem (etiqueta `good-old-times:boxable`): os 13 cabos, a bateria RE (`re_battery`; na 1.95b a descarregada se declarava e a carregada cabia pelo limite 1), a bateria descartável (`single_use_battery`), a dinamite e a dinamite adesiva (`dynamite`, `sticky_dynamite`), o fertilizante (`fertilizer`) e a célula de hidratação (`hydration_cell`);
+  - dizem que não cabem (etiqueta `good-old-times:not_boxable`): a própria caixa, as latas de combustível vazia e cheia (`fuel_can`, `filled_fuel_can`) e as peças de reator que a 1.95b fazia da mesma classe da célula de hidratação: célula de urânio, célula de resfriamento, célula de isótopo esgotada, placa e dispersor de calor (`uranium_cell`, `coolant_cell`, `depleted_isotope_cell`, `reactor_plating`, `heat_disperser`).
+- Guardadas no componente de contêiner do jogo (`minecraft:container`), presente só enquanto a caixa está cheia.
+- **Receita**, de bancada:
+
+  ```
+  F B F
+  F F F
+  ```
+
+  `F` lingote de ferro refinado (`c:ingots/refined_iron`), `B` baú.

@@ -94,12 +94,19 @@ public final class Ic2Foam {
 		return List.copyOf(PAINTERS);
 	}
 
+	/**
+	 * One to a stack; keeps up to eight hotbar stacks in the container component, and its model and
+	 * name follow whether it holds any.
+	 */
+	public static final ToolboxItem TOOLBOX = CoreItems.register("toolbox", ToolboxItem::new, new Item.Properties().stacksTo(1));
+
 	private Ic2Foam() {
 	}
 
 	static void register() {
 		CoreCreativeTab.add(CONSTRUCTION_FOAM_ITEM, CF_PELLET, CF_SPRAYER, CF_PACK, PAINTER);
 		CoreCreativeTab.add(PAINTERS.toArray(PainterItem[]::new));
+		CoreCreativeTab.add(TOOLBOX);
 		// The sprayer's refills in the crafting grid, recipe type good-old-times:sprayer_refill.
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, GoodOldTimes.id("sprayer_refill"), SprayerRefillRecipe.SERIALIZER);
 	}

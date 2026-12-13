@@ -467,6 +467,7 @@ Componente de dados da área: `good-old-times:teleporter_target` (o teletranspor
 | `good-old-times:magenta_painter` | item | `ic2` | ic2-rest |
 | `good-old-times:orange_painter` | item | `ic2` | ic2-rest |
 | `good-old-times:white_painter` | item | `ic2` | ic2-rest |
+| `good-old-times:toolbox` | item | `ic2` | ic2-rest |
 | `good-old-times:sprayer_refill` | tipo de receita | `ic2` | ic2-rest |
 
 Componente de dados da área: `good-old-times:painter_refill` (o modo de recarga automática do pintor, um booleano, ausente = desligado; salvo com a pilha e enviado ao cliente; `PainterItem.REFILL`, pacote `ic2`, execução ic2-rest). Fica fora da tabela pelo mesmo motivo de `good-old-times:charge`.

@@ -315,4 +315,127 @@ class CannerRuleTest {
 		assertTrue(fuels.isEmpty());
 		assertEquals(-1, filledWith);
 	}
+
+	// Foam mode. Numbers stepped from the original's statements in jshell.
+
+	private int packDamage;
+	private int pellets;
+	private boolean packInSlot = true;
+	/** Damage of the pack in the output, -1 while the output is empty. */
+	private int outputDamage = -1;
+
+	private final ProcessCycle.Work foamWork = new ProcessCycle.Work() {
+		@Override
+		public boolean canWork() {
+			return packInSlot && CannerRule.canFoam(packDamage, pellets, outputDamage < 0);
+		}
+
+		@Override
+		public boolean feed() {
+			return false;
+		}
+
+		@Override
+		public void finish() {
+			pellets--;
+			packDamage = CannerRule.foamRepaired(packDamage);
+			if (CannerRule.foamLeaves(packDamage, pellets)) {
+				packInSlot = false;
+				outputDamage = packDamage;
+			}
+		}
+	};
+
+	private void foamTick() {
+		active = canner.foamTick(active, foamWork);
+	}
+
+	/** Ticks until the pack reaches the output, at most {@code limit}. */
+	private int foamUntilOutput(int limit) {
+		int ticks = 0;
+		while (outputDamage < 0 && ticks < limit) {
+			foamTick();
+			ticks++;
+		}
+		return ticks;
+	}
+
+	@Test
+	void foamModeRefillsTheSprayerFromOnePellet() {
+		// One pellet takes 2 off the damage; with no pellet left the item leaves for the output.
+		packDamage = 100;
+		pellets = 1;
+		canner.buffer().setEnergy(CannerRule.STORAGE);
+
+		assertEquals(51, foamUntilOutput(10_000));
+		assertEquals(98, outputDamage);
+		assertEquals(0, pellets);
+		assertEquals(549, canner.buffer().energy());
+		assertTrue(active);
+		foamTick();
+		assertFalse(active);
+		assertEquals(0, canner.progress());
+	}
+
+	@Test
+	void foamModeRefillsTheCfPackOnePelletEveryFiftyTicks() {
+		packDamage = 259;
+		pellets = 3;
+		canner.buffer().setEnergy(CannerRule.STORAGE);
+
+		assertEquals(151, foamUntilOutput(10_000));
+		assertEquals(253, outputDamage);
+		assertEquals(0, pellets);
+		assertEquals(449, canner.buffer().energy());
+	}
+
+	@Test
+	void foamModeStopsWhenThePackIsWhole() {
+		packDamage = 7;
+		pellets = 10;
+		canner.buffer().setEnergy(CannerRule.STORAGE);
+
+		assertEquals(151, foamUntilOutput(10_000));
+		assertEquals(1, outputDamage);
+		assertEquals(7, pellets);
+	}
+
+	@Test
+	void anEmptyCfPackTakes129Pellets() {
+		packDamage = 259;
+		pellets = 200;
+		int ticks = 0;
+		while (outputDamage < 0 && ticks < 100_000) {
+			canner.buffer().setEnergy(CannerRule.STORAGE);
+			foamTick();
+			ticks++;
+		}
+		assertEquals(6451, ticks);
+		assertEquals(1, outputDamage);
+		assertEquals(71, pellets);
+	}
+
+	@Test
+	void foamModeNeedsDamageAbove2APelletAndAnEmptyOutput() {
+		assertTrue(CannerRule.canFoam(3, 1, true));
+		assertFalse(CannerRule.canFoam(2, 1, true));
+		assertFalse(CannerRule.canFoam(3, 0, true));
+		assertFalse(CannerRule.canFoam(3, 1, false));
+		assertEquals(CannerRule.FOAM_TICKS, CannerRule.ticks(CannerRule.Mode.FOAM, 0));
+	}
+
+	@Test
+	void foamModeWithoutPelletsResetsTheProgress() {
+		packDamage = 100;
+		pellets = 1;
+		canner.buffer().setEnergy(CannerRule.STORAGE);
+		for (int i = 0; i < 30; i++) {
+			foamTick();
+		}
+		assertEquals(30, canner.progress());
+		pellets = 0;
+		foamTick();
+		assertFalse(active);
+		assertEquals(0, canner.progress());
+	}
 }

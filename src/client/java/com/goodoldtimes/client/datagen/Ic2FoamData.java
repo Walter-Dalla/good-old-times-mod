@@ -9,13 +9,20 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.CfPackItem;
 import com.goodoldtimes.ic2.FoamWallBlock;
+import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Armor;
+import com.goodoldtimes.ic2.Ic2Crops;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Foam;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Reactor;
 import com.goodoldtimes.ic2.MachineRecipe;
 import com.goodoldtimes.ic2.PainterItem;
 import com.goodoldtimes.ic2.SprayerItem;
 import com.goodoldtimes.ic2.SprayerRefillRecipe;
+import com.goodoldtimes.ic2.ToolboxItem;
+import com.goodoldtimes.ic2.energy.CableType;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -31,6 +38,7 @@ import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
+import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.core.Holder;
@@ -72,6 +80,14 @@ final class Ic2FoamData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Models::new);
+		// The items that say whether they fit in the toolbox, as 1.95b's own items answered.
+		CoreData.itemTag(ToolboxItem.BOXABLE, Ic2ElectricItems.RE_BATTERY, Ic2ElectricItems.SINGLE_USE_BATTERY, Ic2Explosives.DYNAMITE,
+				Ic2Explosives.STICKY_DYNAMITE, Ic2Crops.FERTILIZER, Ic2Crops.HYDRATION_CELL);
+		for (CableType type : CableType.values()) {
+			CoreData.itemTag(ToolboxItem.BOXABLE, Ic2.cableItem(type));
+		}
+		CoreData.itemTag(ToolboxItem.NOT_BOXABLE, Ic2Foam.TOOLBOX, Ic2Armor.FUEL_CAN, Ic2Armor.FILLED_FUEL_CAN, Ic2Reactor.URANIUM_CELL,
+				Ic2Materials.COOLANT_CELL, Ic2Reactor.DEPLETED_ISOTOPE_CELL, Ic2Reactor.REACTOR_PLATING, Ic2Reactor.HEAT_DISPERSER);
 	}
 
 	private static ResourceKey<Recipe<?>> key(String id) {
@@ -136,6 +152,9 @@ final class Ic2FoamData {
 								.unlockedBy("has_painter", has(Ic2Foam.PAINTER))
 								.save(output, key(BuiltInRegistries.ITEM.getKey(painter).getPath()));
 					}
+					shaped(RecipeCategory.TOOLS, Ic2Foam.TOOLBOX).pattern("ICI").pattern("III")
+							.define('C', Items.CHEST).define('I', Ic2MaterialsData.REFINED_IRON_INGOTS)
+							.unlockedBy("has_refined_iron_ingot", has(Ic2MaterialsData.REFINED_IRON_INGOTS)).save(output, key("toolbox"));
 				}
 
 				private void foam(ItemLike water, String id) {
@@ -218,6 +237,11 @@ final class Ic2FoamData {
 			for (PainterItem painter : Ic2Foam.painters()) {
 				generators.generateFlatItem(painter, ModelTemplates.FLAT_HANDHELD_ITEM);
 			}
+			// The toolbox is drawn closed while it holds something: item/toolbox_full.
+			Identifier open = generators.createFlatItemModel(Ic2Foam.TOOLBOX, ModelTemplates.FLAT_ITEM);
+			Identifier closed = generators.createFlatItemModel(Ic2Foam.TOOLBOX, "_full", ModelTemplates.FLAT_ITEM);
+			generators.generateBooleanDispatch(Ic2Foam.TOOLBOX, ItemModelUtils.hasComponent(DataComponents.CONTAINER),
+					ItemModelUtils.plainModel(closed), ItemModelUtils.plainModel(open));
 		}
 
 		@Override

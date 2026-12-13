@@ -10,6 +10,7 @@ import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.FoamWallBlock;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Devices;
 import com.goodoldtimes.ic2.Ic2Explosives;
@@ -19,6 +20,7 @@ import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.LuminatorBlock;
 import com.goodoldtimes.ic2.PainterItem;
 import com.goodoldtimes.ic2.SprayerItem;
+import com.goodoldtimes.ic2.ToolboxItem;
 import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.energy.EuNode;
 import com.goodoldtimes.ic2.energy.EuSide;
@@ -42,6 +44,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -670,5 +673,53 @@ public class Ic2FoamGameTests {
 
 	static void check(GameTestHelper helper, boolean condition, String message) {
 		helper.assertTrue(condition, message);
+	}
+
+	/**
+	 * A toolbox in the selected hotbar slot packs the pickaxe (one to a stack), the scaffold and
+	 * the copper cable (it says it fits), in that order, and leaves the cobblestone, the fuel can
+	 * and the second toolbox (they say they do not fit); its name becomes the pickaxe's. Used again
+	 * with only one hotbar slot empty, the pickaxe goes there and the other two fall at the player.
+	 */
+	@GameTest
+	public void toolboxPacksTheHotbarAndGivesItBack(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setPos(helper.absoluteVec(new Vec3(1.5, 2.0, 1.5)));
+		Inventory inventory = player.getInventory();
+		int selected = inventory.getSelectedSlot();
+		ItemStack toolbox = new ItemStack(Ic2Foam.TOOLBOX);
+		ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+		ItemStack[] hotbar = {toolbox, pickaxe, new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Ic2Construction.SCAFFOLD_ITEM, 10),
+				new ItemStack(Ic2Armor.FUEL_CAN), new ItemStack(Ic2.cableItem(CableType.COPPER_CABLE), 5), new ItemStack(Ic2Foam.TOOLBOX),
+				ItemStack.EMPTY, ItemStack.EMPTY};
+		for (int i = 0; i < hotbar.length; i++) {
+			inventory.setItem((selected + i) % hotbar.length, hotbar[i]);
+		}
+		ServerLevel level = helper.getLevel();
+		Ic2Foam.TOOLBOX.use(level, player, InteractionHand.MAIN_HAND);
+
+		List<ItemStack> stored = ToolboxItem.contents(toolbox);
+		check(helper, stored.size() == 3 && stored.get(0).is(Items.DIAMOND_PICKAXE) && stored.get(1).is(Ic2Construction.SCAFFOLD_ITEM)
+				&& stored.get(1).getCount() == 10 && stored.get(2).is(Ic2.cableItem(CableType.COPPER_CABLE)) && stored.get(2).getCount() == 5,
+				"stored " + stored);
+		for (int i : new int[] {1, 3, 5}) {
+			check(helper, inventory.getItem((selected + i) % hotbar.length).isEmpty(), "hotbar slot " + i + " kept its stack");
+		}
+		check(helper, inventory.getItem((selected + 2) % hotbar.length).is(Items.COBBLESTONE)
+				&& inventory.getItem((selected + 4) % hotbar.length).is(Ic2Armor.FUEL_CAN)
+				&& inventory.getItem((selected + 6) % hotbar.length).is(Ic2Foam.TOOLBOX), "a stack that does not fit was packed");
+		check(helper, toolbox.getHoverName().equals(new ItemStack(Items.DIAMOND_PICKAXE).getHoverName()), "name " + toolbox.getHoverName());
+
+		for (int i : new int[] {1, 3, 5, 7}) {
+			inventory.setItem((selected + i) % hotbar.length, new ItemStack(Items.DIRT));
+		}
+		Ic2Foam.TOOLBOX.use(level, player, InteractionHand.MAIN_HAND);
+		check(helper, ToolboxItem.contents(toolbox).isEmpty(), "the toolbox still holds " + ToolboxItem.contents(toolbox));
+		check(helper, inventory.getItem((selected + 8) % hotbar.length).is(Items.DIAMOND_PICKAXE),
+				"the last empty slot holds " + inventory.getItem((selected + 8) % hotbar.length));
+		List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(4.0));
+		check(helper, dropped.stream().anyMatch(item -> item.getItem().is(Ic2Construction.SCAFFOLD_ITEM) && item.getItem().getCount() == 10)
+				&& dropped.stream().anyMatch(item -> item.getItem().is(Ic2.cableItem(CableType.COPPER_CABLE))), "dropped " + dropped);
+		helper.succeed();
 	}
 }

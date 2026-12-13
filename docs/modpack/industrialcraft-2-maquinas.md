@@ -116,7 +116,7 @@ Segue o ciclo comum (3 EU por tick, 130 ticks). O trabalho é a receita de forna
 
 ## Reciclador
 
-Segue o ciclo comum (1 EU por tick, 45 ticks). Tem trabalho com qualquer item na entrada, desde que a saída esteja vazia ou tenha sucata abaixo de uma pilha cheia. Ao terminar, consome um item da entrada e, com chance de 1 em 8, põe uma `scrap` na saída; um item da lista proibida (vidraça, graveto, bola de neve; o andaime entra com `ic2-devices`) é consumido e nunca vira sucata.
+Segue o ciclo comum (1 EU por tick, 45 ticks). Tem trabalho com qualquer item na entrada, desde que a saída esteja vazia ou tenha sucata abaixo de uma pilha cheia. Ao terminar, consome um item da entrada e, com chance de 1 em 8, põe uma `scrap` na saída; um item da lista proibida (vidraça, graveto, bola de neve e o andaime de madeira, `scaffold`; o andaime de ferro não está nela) é consumido e nunca vira sucata.
 
 ## Forno de ferro
 
@@ -158,7 +158,7 @@ No mundo (`induction_furnace`, cai como `advanced_machine_block`):
 
 ## Enlatadora
 
-O modo vem do que está no espaço de latas: `tin_can` é o modo de comida, uma lata de combustível vazia (`fuel_can`) ou o jetpack a combustível (`jetpack`) é o modo de combustível; vazio ou outra coisa, a máquina não trabalha e zera o progresso e o combustível juntado. O modo de espuma (pacote de espuma) está em "Adiado".
+O modo vem do que está no espaço de latas: `tin_can` é o modo de comida, uma lata de combustível vazia (`fuel_can`) ou o jetpack a combustível (`jetpack`) é o modo de combustível, a mochila CF (`cf_pack`) é o modo de espuma; vazio ou outra coisa, a máquina não trabalha e zera o progresso e o combustível juntado.
 
 ### Modo de comida
 
@@ -185,11 +185,23 @@ Contas (passos do original): seis células de carvão dão uma lata de 6 × 2548
 
 O jetpack elétrico não entra no espaço de latas. O jetpack sai como um item novo, como no original: só o combustível passa, o modo de flutuar volta desligado. No original o combustível no limite podia passar 2 do máximo; aqui para em 18000.
 
+### Modo de espuma
+
+Recarrega a mochila CF com bolinhas de espuma de construção (`cf_pellet`).
+
+- Mesma energia dos outros modos: armazenamento 600, 1 EU por tick, o mesmo espaço de baixo.
+- A mochila vai no espaço de latas e as bolinhas no espaço de comida. Uma operação leva 50 ticks de trabalho, consome uma bolinha e tira 2 do dano da mochila (o dano conta as bolinhas gastas: 0 é cheia, 259 vazia).
+- Trabalha enquanto a mochila tem dano maior que 2, há bolinha na entrada e a saída está vazia. Depois de cada bolinha, a mochila continua no espaço de latas e a próxima operação começa no mesmo tick; ela passa para a saída quando as bolinhas acabam ou quando o dano fica em 1 ou menos. Uma mochila com dano 1 ou 2 não é recarregada.
+- Pausa e volta ao zero como no modo de comida: sem energia o progresso fica, sem bolinha (ou sem mochila) volta a 0. O tick que termina a última operação ainda acende a máquina e gasta 1 EU.
+- Só a mochila CF. O pulverizador de espuma (`cf_sprayer`) não entra nesse modo, como no original: ele é recarregado pela receita do anel de bolinhas.
+
+Contas (passos do original): com 600 EU, uma bolinha numa mochila com dano 100 a deixa em 98 e a manda para a saída no 51º tick, com 549 EU sobrando. Três bolinhas numa mochila vazia (259): 253, na saída no 151º tick. Uma mochila com dano 7 e 10 bolinhas sai com dano 1 depois de 3 bolinhas, no 151º tick, e sobram 7. Uma mochila vazia com energia à vontade gasta 129 bolinhas e sai com dano 1 no 6451º tick.
+
 No mundo (`canning_machine`, cai como `machine_block`):
 
 - **Valor da comida.** Os pontos de fome vêm do componente de comida do item (`food`). O bolo não tem esse componente: o valor 6 é uma constante (`CannerRule.CAKE_FOOD_VALUE`), lida pelo bloco quando o item é o bolo. Um item de valor 0 não entra no espaço de comida, a não ser um dos itens do modo de combustível (as duas células, pó de redstone, pó de glowstone, pólvora), que entram sempre.
 - **Sobra.** Uma comida com sobra de receita segue a regra de "Sobra de receita" (o frasco de mel). Uma comida que deixa um recipiente ao ser comida (os ensopados deixam a tigela) deixa o recipiente da mesma forma: no espaço quando era a última, senão em cima do bloco (só acontece com um ensopado que empilhe, nenhum do jogo empilha). O original só conhecia o ensopado de cogumelo; os ensopados e a sopa que vieram depois seguem a mesma regra.
-- **Espaços na tela** (176 × 166): comida 0 (69, 17), espaço de baixo 1 (30, 45), saída 2 (119, 35, só retira), latas 3 (69, 53, só `tin_can`, `fuel_can` e `jetpack`). Acima do espaço de baixo, o medidor de carga mostra carga ÷ 600 (o trabalho de 12 pontos de valor, como no original); a barra entre a comida e a saída enche com o progresso ÷ ticks da comida que está no espaço, e no modo de combustível com o progresso ÷ 600. O original não tem medidor do combustível juntado. Shift-clique: a lata de combustível e o jetpack vão para o espaço de latas; o pó de redstone vai primeiro para o espaço de baixo e o que sobra para o de comida.
+- **Espaços na tela** (176 × 166): comida 0 (69, 17), espaço de baixo 1 (30, 45), saída 2 (119, 35, só retira), latas 3 (69, 53, só `tin_can`, `fuel_can`, `jetpack` e `cf_pack`; o espaço de comida aceita também `cf_pellet`). Acima do espaço de baixo, o medidor de carga mostra carga ÷ 600 (o trabalho de 12 pontos de valor, como no original); a barra entre a comida e a saída enche com o progresso ÷ ticks da comida que está no espaço, no modo de combustível com o progresso ÷ 600 e no de espuma com o progresso ÷ 50. O original não tem medidor do combustível juntado. Shift-clique: a lata de combustível e o jetpack vão para o espaço de latas; o pó de redstone vai primeiro para o espaço de baixo e o que sobra para o de comida.
 - **Funis.** Cima: comida; baixo: latas; o lado à esquerda da frente (olhando para a frente): espaço de baixo; os outros três lados: saída.
 - **Salvo:** `energy`, `progress`, `fuel_quality` (o combustível juntado; um mundo salvo antes lê 0) e os espaços.
 - **Aparência.** Carcaça de aço com a lâmpada âmbar; na frente, uma lata sob um bico; trabalhando, a comida cai do bico na lata.
@@ -256,6 +268,5 @@ Só rótulo, para dicas de item e telas; nenhuma regra lê o rótulo (`docs/desi
 
 | O quê | Execução |
 |---|---|
-| Receita do capacete quântico (pede vidro reforçado), mochila CF (pacote de espuma) e o modo de espuma da enlatadora | ic2-devices |
-| Andaime na lista proibida do reciclador | ic2-devices |
+| Receita do capacete quântico (pede vidro reforçado) e mochila CF (pacote de espuma) | ic2-devices |
 | Outros amplificadores do fabricador de massa. No 1.95b, a lista de amplificadores (item e valor) existe só como ponto de extensão para outros mods; nem o IC2 nem nenhum mod do FTB Retro SSP registra item nela, então a sucata é o único amplificador do modpack. Ninguém executa isto enquanto nenhum mod recriado registrar um | nenhuma |
