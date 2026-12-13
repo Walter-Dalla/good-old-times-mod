@@ -69,6 +69,17 @@ public final class WrenchRule {
 		IRON_FURNACE(false, true, 1.0f),
 		ELECTRIC_FURNACE(false, true, 1.0f),
 		ELECTROLYZER(false, true, 1.0f),
+		PUMP(false, true, 1.0f),
+		MINER(false, true, 1.0f),
+		TELEPORTER(false, true, 1.0f),
+		TESLA_COIL(false, true, 1.0f),
+		MAGNETIZER(false, true, 1.0f),
+		TERRAFORMER(false, true, 1.0f),
+		CROPMATRON(false, true, 1.0f),
+		PERSONAL_SAFE(false, true, 1.0f),
+		TRADE_O_MAT(false, true, 1.0f),
+		NUCLEAR_REACTOR(false, true, 0.8f),
+		REACTOR_CHAMBER(false, true, 0.8f),
 		CABLE(false, false, 0.0f);
 
 		private final boolean turns;
