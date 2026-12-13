@@ -155,6 +155,7 @@ class LaserRuleTest {
 		assertEquals(0.9f, LaserRule.DROP_CHANCE);
 		assertEquals(10, LaserRule.FIRE_ONE_IN);
 		assertEquals(5.0f, LaserRule.EXPLOSION_POWER);
+		assertEquals(0.85f, LaserRule.EXPLOSION_DROP_RATE);
 	}
 
 	@Test

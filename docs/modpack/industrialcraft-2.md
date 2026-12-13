@@ -140,7 +140,7 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 
 ## Explosão e choque
 
-- **Explosão:** um bloco que recebe um pacote acima do seu limite é retirado sem deixar nada e explode com força 2,5.
+- **Explosão:** um bloco que recebe um pacote acima do seu limite é retirado sem deixar nada e faz a explosão do IC2 (`industrialcraft-2-explosivos.md`) com força 2,5 e taxa de queda 0,75.
 - **Choque:** depois de cada entrega, se a energia entregue for maior que a absorção da isolação de algum cabo do caminho, quem estiver encostado nesse cabo leva choque igual à diferença (de vários cabos vale a maior diferença). Exemplos com uma fonte de 32 EU e um cabo até o destino: cabo de estanho, choque de 29; cobre nu, 24; cobre isolado, nenhum.
 - **Isolação:** se a energia entregue chegar à ruptura da isolação, a isolação dos cabos com esse limite se rompe. Como a ruptura é 9001 para todos, isso não acontece com os blocos desta execução.
 - **Cabo queimado:** se a energia entregue chegar à ruptura do condutor de algum cabo do caminho, todos os cabos do caminho com ruptura menor ou igual à energia queimam. Exemplos: 32 EU queimam o cabo de estanho (ruptura 6); 128 EU queimam o cobre isolado (ruptura 33) e ainda dão choque de 96.
@@ -149,7 +149,7 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 
 | O quê | Execução |
 |---|---|
-| Cor do cabo (cabos de cores diferentes não se ligam), espuma, ligação com o luminador, a explosão original (taxa de queda 0,75, dano em entidades 0,75) | ic2-devices |
+| Cor do cabo (cabos de cores diferentes não se ligam), espuma, ligação com o luminador | ic2-devices |
 | Receitas que levam ou fazem grade de ferro, cano de mineração, bomba, magnetizador, moeda, espuma de construção, andaime e os blocos de metal (cobre, estanho, bronze, urânio), e as dos aparelhos de mundo, explosivos e blocos de construção | ic2-devices |
 | Receita do capacete quântico (pede vidro reforçado), mochila CF (pacote de espuma) e o modo de espuma da enlatadora | ic2-devices |
 | As quatro conquistas dos itens elétricos (montar o peitoral quântico, passar fome com o capacete quântico descarregado, matar o dragão com o laser de mineração, matar um creeper com a motosserra), com as outras conquistas do IC2 (ver `industrialcraft-2-armaduras.md` e `industrialcraft-2-ferramentas.md` § Adiado) | ic2-devices |
