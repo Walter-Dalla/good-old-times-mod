@@ -109,6 +109,56 @@ class CompactSolarsDataTest {
 		});
 	}
 
+	/** Result, the ring ingredient S and the middle X of {@code SSS / SXS / SSS}, one of each result. */
+	static Stream<Arguments> recipes() {
+		return Stream.of(
+				Arguments.of("lv_solar_array", "ic2_solar_panel", "lv_transformer"),
+				Arguments.of("mv_solar_array", "lv_solar_array", "mv_transformer"),
+				Arguments.of("hv_solar_array", "mv_solar_array", "hv_transformer"));
+	}
+
+	/** {@code docs/modpack/compact-solars.md} § Receitas: the file named after the result, its pattern, keys and one result. */
+	@Test
+	void recipesMatchTheTable() throws IOException {
+		for (Arguments arguments : recipes().toList()) {
+			Object[] row = arguments.get();
+			String result = (String) row[0];
+			JsonObject json = read(DATA.resolve("good-old-times/recipe/" + result + ".json"));
+			assertEquals("minecraft:crafting_shaped", json.get("type").getAsString(), result);
+			List<String> pattern = new ArrayList<>();
+			json.getAsJsonArray("pattern").forEach(line -> pattern.add(line.getAsString()));
+			assertEquals(List.of("SSS", "SXS", "SSS"), pattern, result);
+			JsonObject key = json.getAsJsonObject("key");
+			assertEquals(2, key.size(), result);
+			assertEquals(NS + row[1], key.get("S").getAsString(), result + " S");
+			assertEquals(NS + row[2], key.get("X").getAsString(), result + " X");
+			JsonObject made = json.getAsJsonObject("result");
+			assertEquals(NS + result, made.get("id").getAsString(), result);
+			assertEquals(1, made.has("count") ? made.get("count").getAsInt() : 1, result + " count");
+		}
+	}
+
+	/** No generated recipe but the three above makes an array. */
+	@Test
+	void noOtherRecipeMakesAnArray() throws IOException {
+		List<String> arrays = recipes().map(arguments -> NS + arguments.get()[0]).toList();
+		List<Path> files;
+		try (Stream<Path> walk = Files.walk(DATA)) {
+			files = walk.filter(path -> path.toString().endsWith(".json") && path.getParent().toString().contains("recipe"))
+					.filter(path -> !path.toString().contains("advancement")).toList();
+		}
+		List<String> makers = new ArrayList<>();
+		for (Path file : files) {
+			JsonObject json = read(file);
+			if (json.get("result") instanceof JsonObject made && made.has("id") && arrays.contains(made.get("id").getAsString())) {
+				makers.add(DATA.relativize(file).toString().replace('\\', '/'));
+			}
+		}
+		makers.sort(null);
+		assertEquals(List.of("good-old-times/recipe/hv_solar_array.json", "good-old-times/recipe/lv_solar_array.json",
+				"good-old-times/recipe/mv_solar_array.json"), makers);
+	}
+
 	private static List<String> values(Path tag) throws IOException {
 		List<String> values = new ArrayList<>();
 		read(tag).getAsJsonArray("values").forEach(value -> values.add(value.getAsString()));
