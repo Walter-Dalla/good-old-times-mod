@@ -1,6 +1,7 @@
 package com.goodoldtimes.buildcraft.factory;
 
 import com.goodoldtimes.buildcraft.energy.MjBuffer;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -70,7 +71,7 @@ public final class RefineryRule<F> {
 	private final Slot<F> slot1 = new Slot<>();
 	private final Slot<F> slot2 = new Slot<>();
 	private final Slot<F> result = new Slot<>();
-	private final Object[] filters = new Object[2];
+	private final List<F> filters = Arrays.asList(null, null);
 	private float animationSpeed = 1.0F;
 	private int animationStage;
 	private long batchMark;
@@ -104,14 +105,13 @@ public final class RefineryRule<F> {
 	 * @param index 0 for the first input slot, 1 for the second
 	 * @return the fluid, or {@code null} when unset
 	 */
-	@SuppressWarnings("unchecked")
 	public F filter(int index) {
-		return (F) filters[index];
+		return filters.get(index);
 	}
 
 	/** Sets or clears ({@code null}) the filter of an input slot (0 or 1). */
 	public void setFilter(int index, F fluid) {
-		filters[index] = fluid;
+		filters.set(index, fluid);
 	}
 
 	/**
@@ -124,11 +124,11 @@ public final class RefineryRule<F> {
 	public int fill(F fluid, int quantity, boolean doFill) {
 		Objects.requireNonNull(fluid, "fluid");
 		int used = 0;
-		boolean unfiltered = filters[0] == null && filters[1] == null;
-		if (unfiltered || fluid.equals(filters[0])) {
+		boolean unfiltered = filters.get(0) == null && filters.get(1) == null;
+		if (unfiltered || fluid.equals(filters.get(0))) {
 			used += slot1.fill(fluid, quantity, doFill);
 		}
-		if (unfiltered || fluid.equals(filters[1])) {
+		if (unfiltered || fluid.equals(filters.get(1))) {
 			used += slot2.fill(fluid, quantity - used, doFill);
 		}
 		return used;
