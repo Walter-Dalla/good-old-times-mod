@@ -47,6 +47,9 @@ public class Ic2FoamGameTests {
 		helper.succeed();
 	}
 
+	/** Random ticks given to the foam each game tick in {@link #foamHardensInLight}. */
+	private static final int TRIES_PER_TICK = 100;
+
 	/** Beside a glowstone the foam's random ticks harden it into a light grey wall. */
 	@GameTest
 	public void foamHardensInLight(GameTestHelper helper) {
@@ -56,9 +59,9 @@ public class Ic2FoamGameTests {
 		ServerLevel level = helper.getLevel();
 		BlockPos absolute = helper.absolutePos(foam);
 		helper.succeedWhen(() -> {
-			BlockState state = helper.getBlockState(foam);
-			if (state.is(Ic2Foam.CONSTRUCTION_FOAM)) {
-				state.randomTick(level, absolute, level.getRandom());
+			// With light 15 one try hardens 91 times in 1000: 100 tries a tick fail all with odds below 1 in 10^4.
+			for (int i = 0; i < TRIES_PER_TICK && helper.getBlockState(foam).is(Ic2Foam.CONSTRUCTION_FOAM); i++) {
+				helper.getBlockState(foam).randomTick(level, absolute, level.getRandom());
 			}
 			assertWall(helper, foam);
 		});
