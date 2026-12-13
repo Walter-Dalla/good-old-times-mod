@@ -9,6 +9,7 @@ import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Foam;
 import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.PainterItem;
 import com.goodoldtimes.ic2.SprayerItem;
 import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.energy.StorageTier;
@@ -297,6 +298,56 @@ public class Ic2FoamGameTests {
 		helper.getBlockState(pos).attack(level, helper.absolutePos(pos), player);
 		helper.assertBlockPresent(Ic2.cableBlock(CableType.GOLD_CABLE), pos);
 		check(helper, helper.getBlockState(pos).getValue(CableBlock.COLOR) == CableBlock.Colour.LIME, "the cutter took the paint off");
+		helper.succeed();
+	}
+
+	/**
+	 * A red painter turns a light grey foam wall red for one use and refuses it then; it turns
+	 * white wool red, and refuses stone.
+	 */
+	@GameTest
+	public void painterColoursTheFoamWall(GameTestHelper helper) {
+		BlockPos wall = new BlockPos(2, 1, 2);
+		BlockPos wool = new BlockPos(4, 1, 2);
+		helper.setBlock(wall, Ic2Foam.CONSTRUCTION_FOAM_WALL);
+		helper.setBlock(wool, Blocks.WOOL.white());
+		helper.setBlock(new BlockPos(0, 1, 2), Blocks.STONE);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack painter = new ItemStack(Ic2Foam.painter(DyeColor.RED));
+		check(helper, spray(helper, player, painter, wall, Direction.UP).consumesAction(), "the wall refused red");
+		check(helper, helper.getBlockState(wall).getValue(FoamWallBlock.COLOR) == DyeColor.RED, "wall " + helper.getBlockState(wall));
+		check(helper, painter.getDamageValue() == 1, "damage " + painter.getDamageValue());
+		check(helper, !spray(helper, player, painter, wall, Direction.UP).consumesAction(), "a red wall took red");
+		check(helper, spray(helper, player, painter, wool, Direction.UP).consumesAction(), "the wool refused red");
+		helper.assertBlockPresent(Blocks.WOOL.red(), wool);
+		check(helper, !spray(helper, player, painter, new BlockPos(0, 1, 2), Direction.UP).consumesAction(), "stone took paint");
+		check(helper, painter.getDamageValue() == 2, "damage " + painter.getDamageValue());
+		helper.succeed();
+	}
+
+	/**
+	 * At its last use a red painter with the refill mode on eats a red dye from the inventory and is
+	 * new again; with the mode off it becomes a blank painter.
+	 */
+	@GameTest
+	public void painterRefillsFromADye(GameTestHelper helper) {
+		BlockPos wall = new BlockPos(2, 1, 2);
+		helper.setBlock(wall, Ic2Foam.CONSTRUCTION_FOAM_WALL);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.getInventory().setItem(20, new ItemStack(Items.DYE.red(), 2));
+		ItemStack painter = new ItemStack(Ic2Foam.painter(DyeColor.RED));
+		painter.setDamageValue(PainterItem.USES - 1);
+		painter.set(PainterItem.REFILL, true);
+		check(helper, spray(helper, player, painter, wall, Direction.UP).consumesAction(), "the last use refused");
+		check(helper, painter.getDamageValue() == 0, "not refilled: damage " + painter.getDamageValue());
+		check(helper, player.getInventory().getItem(20).getCount() == 1, "dye left " + player.getInventory().getItem(20).getCount());
+		check(helper, player.getMainHandItem() == painter, "the painter left the hand");
+
+		ItemStack blue = new ItemStack(Ic2Foam.painter(DyeColor.BLUE));
+		blue.setDamageValue(PainterItem.USES - 1);
+		check(helper, spray(helper, player, blue, wall, Direction.UP).consumesAction(), "the last blue use refused");
+		check(helper, player.getMainHandItem().is(Ic2Foam.PAINTER), "not blank: " + player.getMainHandItem());
+		check(helper, player.getInventory().getItem(20).getCount() == 1, "a red dye refilled blue");
 		helper.succeed();
 	}
 

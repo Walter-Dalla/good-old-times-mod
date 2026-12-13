@@ -156,3 +156,50 @@ for _name, _color in WALL_COLORS.items():
 for _cable in PAINTABLE_CABLES:
     for _paint in CABLE_PAINTS:
         TEXTURES[f"block/{_cable}_{_paint}.png"] = (lambda cable, paint: lambda: painted_cable(cable, paint))(_cable, _paint)
+
+# The painters' ids by today's dye name: the 1.2.5 names ("cloud" is light blue, the greys
+# "light grey" and "dark grey").
+PAINTER_IDS = {
+    "black": "black_painter",
+    "red": "red_painter",
+    "green": "green_painter",
+    "brown": "brown_painter",
+    "blue": "blue_painter",
+    "purple": "purple_painter",
+    "cyan": "cyan_painter",
+    "light_gray": "light_grey_painter",
+    "gray": "dark_grey_painter",
+    "pink": "pink_painter",
+    "lime": "lime_painter",
+    "yellow": "yellow_painter",
+    "light_blue": "cloud_painter",
+    "magenta": "magenta_painter",
+    "orange": "orange_painter",
+    "white": "white_painter",
+}
+BLANK_HEAD = (232, 230, 222)
+
+
+def painter(head):
+    """A brush held diagonally: an iron handle from the bottom left, a wool head at the top right
+    soaked in the paint (pale, grainy wool on the blank painter)."""
+    iron = (170, 172, 178)
+    c = Canvas()
+    for i in range(8):
+        x, y = 2 + i, 13 - i
+        c.set(x, y, shade(iron, 26))
+        c.set(x + 1, y, shade(iron, -22))
+    c.set(9, 6, (70, 70, 74))
+    c.set(10, 6, (70, 70, 74))
+    c.set(10, 5, (70, 70, 74))
+    for y in range(1, 7):
+        for x in range(9, 15):
+            if abs((x - 11.5) + (y - 3.5)) <= 3 and abs((x - 11.5) - (y - 3.5)) <= 2.5:
+                c.set(x, y, shade(head, grain(x, y, 67) * 8 - (x - y - 8) * 5))
+    c.outline((36, 36, 38))
+    return c
+
+
+TEXTURES["item/painter.png"] = lambda: painter(BLANK_HEAD)
+for _name, _id in PAINTER_IDS.items():
+    TEXTURES[f"item/{_id}.png"] = (lambda color: lambda: painter(color))(WALL_COLORS[_name])

@@ -13,6 +13,7 @@ import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Foam;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.MachineRecipe;
+import com.goodoldtimes.ic2.PainterItem;
 import com.goodoldtimes.ic2.SprayerItem;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -20,6 +21,7 @@ import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
@@ -36,6 +38,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
@@ -44,6 +47,8 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -93,7 +98,7 @@ final class Ic2FoamData {
 	/**
 	 * The foam (shapeless, three from clay dust, water, redstone and coal dust), the pellet
 	 * (compressor, from foam), the sprayer (cobblestone and a stick, born empty) and the CF pack
-	 * (two empty sprayers, a circuit, tin and four empty fuel cans; born half full).
+	 * (two empty sprayers, a circuit, tin and four empty fuel cans; born half full), the blank painter (wool and iron) and the 16 painters (a blank painter and a dye).
 	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -117,6 +122,17 @@ final class Ic2FoamData {
 					shapedWithComponents(output, "cf_pack", Ic2Foam.CF_PACK, damaged(CfPackItem.CRAFTED), "SCS/FTF/F F",
 							Map.of('S', emptySprayer, 'C', Ingredient.of(Ic2Materials.ELECTRONIC_CIRCUIT), 'F', Ingredient.of(Ic2Armor.FUEL_CAN),
 									'T', tag(CoreTags.TIN_INGOTS)), "has_cf_sprayer", has(Ic2Foam.CF_SPRAYER));
+					shaped(RecipeCategory.TOOLS, Ic2Foam.PAINTER).pattern(" CC").pattern(" IC").pattern("I  ")
+							.define('C', ItemTags.WOOL).define('I', Items.IRON_INGOT)
+							.unlockedBy("has_iron_ingot", has(Items.IRON_INGOT)).save(output, key("painter"));
+					for (PainterItem painter : Ic2Foam.painters()) {
+						// The blue painter takes any blue dye, as 1.95b took every dye the ore dictionary called blue.
+						Ingredient dye = painter.colour() == DyeColor.BLUE ? tag(ConventionalItemTags.BLUE_DYES)
+								: Ingredient.of(Items.DYE.pick(painter.colour()));
+						shapeless(RecipeCategory.TOOLS, painter).requires(Ic2Foam.PAINTER).requires(dye)
+								.unlockedBy("has_painter", has(Ic2Foam.PAINTER))
+								.save(output, key(BuiltInRegistries.ITEM.getKey(painter).getPath()));
+					}
 				}
 
 				private void foam(ItemLike water, String id) {
@@ -171,7 +187,7 @@ final class Ic2FoamData {
 		}
 	}
 
-	/** The foam one texture all round; the wall one cube per colour ({@code construction_foam_wall_<colour>}). */
+	/** The foam one texture all round; the wall one cube per colour ({@code construction_foam_wall_<colour>}); the painters flat, held as tools. */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
 			super(output);
@@ -195,6 +211,10 @@ final class Ic2FoamData {
 			generators.generateFlatItem(Ic2Foam.CF_PELLET, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(Ic2Foam.CF_SPRAYER, ModelTemplates.FLAT_HANDHELD_ITEM);
 			generators.generateFlatItem(Ic2Foam.CF_PACK, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Foam.PAINTER, ModelTemplates.FLAT_HANDHELD_ITEM);
+			for (PainterItem painter : Ic2Foam.painters()) {
+				generators.generateFlatItem(painter, ModelTemplates.FLAT_HANDHELD_ITEM);
+			}
 		}
 
 		@Override

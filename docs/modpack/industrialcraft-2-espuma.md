@@ -109,6 +109,59 @@ Item simples, pilha de 64. É a carga do pulverizador e da mochila CF. Sai do co
 
   `P` pulverizador vazio (dano 1601; um pulverizador com espuma não serve), `C` circuito eletrônico, `E` lingote de estanho, `L` lata de combustível vazia.
 
+## Pintor
+
+Lido em `ItemToolPainter`, `IPaintableBlock`, `BlockWall.colorBlock` e `mod_IC2` (registro e receitas). Código: `PainterItem`; registro em `Ic2Foam`.
+
+### Itens
+
+- **Pintor em branco** (`painter`): item simples, pilha de 64, sem uso.
+- **16 pintores de cor**, um por cor, com os nomes dos campos da 1.2.5. Na 1.2.5 a cor era o número do corante (0 preto … 15 branco); hoje cada um tem a cor de tinta correspondente:
+
+  | Id | Número na 1.2.5 | Cor de hoje |
+  |---|---|---|
+  | `black_painter` | 0 | preto |
+  | `red_painter` | 1 | vermelho |
+  | `green_painter` | 2 | verde |
+  | `brown_painter` | 3 | marrom |
+  | `blue_painter` | 4 | azul |
+  | `purple_painter` | 5 | roxo |
+  | `cyan_painter` | 6 | ciano |
+  | `light_grey_painter` | 7 | cinza-claro |
+  | `dark_grey_painter` | 8 | cinza |
+  | `pink_painter` | 9 | rosa |
+  | `lime_painter` | 10 | lima |
+  | `yellow_painter` | 11 | amarelo |
+  | `cloud_painter` | 12 | azul-claro ("cloud" na 1.2.5) |
+  | `magenta_painter` | 13 | magenta |
+  | `orange_painter` | 14 | laranja |
+  | `white_painter` | 15 | branco |
+
+- Um por pilha, 32 usos (pontos de dano). Todos, o em branco também, se chamam só "Pintor", como na 1.2.5; a dica mostra o nome do corante da cor.
+
+### Uso
+
+- **Num bloco.** Clique direito:
+  - **parede de espuma** de outra cor: ela fica com a cor do pintor (a de mesma cor recusa);
+  - **cabo**: pela regra de "Cor do cabo" (`CableBlock.paint`);
+  - **lã** de outra cor: vira a lã da cor do pintor (na 1.2.5, o valor de dano da lã 15 − cor; hoje o bloco de lã daquela cor).
+
+  Qualquer outro bloco, ou um bloco que recusa, não gasta nada. Cada pintura que dá certo toca o som do pintor e gasta um uso. Um jogador com materiais infinitos (modo criativo) não gasta, como nos outros itens do mod.
+- **Último uso.** Quando o pintor já gastou 31 usos, a pintura seguinte não o gasta mais: se o modo de recarga está ligado e o inventário principal (as 36 casas) tem um corante da cor dele, um corante é consumido e o pintor volta novo (dano 0); senão, o pintor vira um pintor em branco. Na 1.2.5 o pintor em branco tomava a casa selecionada da barra; aqui toma a mão que usou o pintor (a mesma casa no uso normal).
+- **Modo de recarga.** Clique direito com a tecla de modo do IC2 apertada liga ou desliga o modo, guardado no componente `good-old-times:painter_refill` (booleano; ausente = desligado), e avisa o jogador: "Painter automatic refill mode enabled" ou "Painter automatic refill mode disabled".
+
+### Receitas
+
+- **Pintor em branco**, de bancada (`L` lã de qualquer cor, `F` lingote de ferro):
+
+  ```
+  . L L
+  . F L
+  F . .
+  ```
+
+- **Pintor de cor**, sem forma: um pintor em branco e um corante da cor. O pintor azul aceita qualquer corante azul (etiqueta `c:dyes/blue`), como a 1.95b aceitava os corantes que o dicionário de minérios chamava de azuis.
+
 ## Cor do cabo
 
 Lido em `BlockCable` e `TileEntityCable` (troca de cor e regra de ligação). Código: `CableBlock` (propriedade `color`, `paint`, `connectsTo`) e `CableBlockEntity` (`emitsTo`, `acceptsFrom`).

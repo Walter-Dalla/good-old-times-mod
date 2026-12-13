@@ -1,10 +1,14 @@
 package com.goodoldtimes.ic2;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
@@ -55,10 +59,43 @@ public final class Ic2Foam {
 	public static final CfPackItem CF_PACK = CoreItems.register("cf_pack", CfPackItem::new,
 			Ic2Armor.silent(new Item.Properties().durability(CfPackItem.MAX_DAMAGE), ArmorType.CHESTPLATE, Ic2Armor.BATPACK_ASSET, false));
 
+	/** The blank painter: no colour, stacks to 64; a coloured painter is made from it and a dye. */
+	public static final Item PAINTER = CoreItems.register("painter", Item::new, new Item.Properties());
+
+	/**
+	 * The ids of the 16 painters in 1.2.5's colour order (0 black … 15 white, the dye order): the
+	 * names of the original's fields, "cloud" being light blue and the greys "light grey" and "dark grey".
+	 */
+	private static final List<String> PAINTER_IDS = List.of("black_painter", "red_painter", "green_painter", "brown_painter", "blue_painter",
+			"purple_painter", "cyan_painter", "light_grey_painter", "dark_grey_painter", "pink_painter", "lime_painter", "yellow_painter",
+			"cloud_painter", "magenta_painter", "orange_painter", "white_painter");
+	/** The 16 painters, in the order of {@link #PAINTER_IDS}. */
+	private static final List<PainterItem> PAINTERS = new ArrayList<>();
+
+	static {
+		for (int index = 0; index < PAINTER_IDS.size(); index++) {
+			// 1.2.5 colour index i is today's dye colour 15 - i.
+			DyeColor colour = DyeColor.byId(PAINTER_IDS.size() - 1 - index);
+			PAINTERS.add(CoreItems.register(PAINTER_IDS.get(index), properties -> new PainterItem(colour, properties),
+					new Item.Properties().durability(PainterItem.USES)));
+		}
+	}
+
+	/** The painter of {@code colour}. */
+	public static PainterItem painter(DyeColor colour) {
+		return PAINTERS.get(PAINTER_IDS.size() - 1 - colour.getId());
+	}
+
+	/** The 16 painters, in 1.2.5's colour order (black first, white last). */
+	public static List<PainterItem> painters() {
+		return List.copyOf(PAINTERS);
+	}
+
 	private Ic2Foam() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CONSTRUCTION_FOAM_ITEM, CF_PELLET, CF_SPRAYER, CF_PACK);
+		CoreCreativeTab.add(CONSTRUCTION_FOAM_ITEM, CF_PELLET, CF_SPRAYER, CF_PACK, PAINTER);
+		CoreCreativeTab.add(PAINTERS.toArray(PainterItem[]::new));
 	}
 }
