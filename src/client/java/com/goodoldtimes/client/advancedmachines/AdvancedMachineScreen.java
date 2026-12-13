@@ -95,13 +95,7 @@ public class AdvancedMachineScreen extends AbstractContainerScreen<AdvancedMachi
 		AdvancedKind kind = menu.kind();
 		graphics.text(font, title, titleX(kind), TITLE_Y, LABEL_COLOUR, false);
 		graphics.text(font, playerInventoryTitle, INVENTORY_LABEL_X, INVENTORY_LABEL_Y, LABEL_COLOUR, false);
-		if (kind == AdvancedKind.SINGULARITY_COMPRESSOR) {
-			graphics.text(font, Component.translatable("gui.good-old-times.advanced_machine.pressure"), 6, READOUT_LABEL_Y,
-					LABEL_COLOUR, false);
-		} else {
-			graphics.text(font, Component.translatable("gui.good-old-times.advanced_machine.speed"), READOUT_X, READOUT_LABEL_Y,
-					LABEL_COLOUR, false);
-		}
+		graphics.text(font, Component.translatable(kind.readoutLabelKey()), kind.readoutLabelX(), READOUT_LABEL_Y, LABEL_COLOUR, false);
 		graphics.text(font, Component.literal(kind.readout(menu.speed())), READOUT_X, READOUT_Y, LABEL_COLOUR, false);
 	}
 }

@@ -7,20 +7,24 @@ import java.util.Locale;
  * reads is mapped on the world side.
  */
 public enum AdvancedKind {
-	ROTARY_MACERATOR("rotary_macerator", 2, "Speed:", "%5d RPM", 1),
-	SINGULARITY_COMPRESSOR("singularity_compressor", 1, "Pressure:", "%6d PSI", 10),
-	CENTRIFUGE_EXTRACTOR("centrifuge_extractor", 3, "Speed:", "%5d M/S", 1);
+	ROTARY_MACERATOR("rotary_macerator", 2, "speed", 10, "%5d RPM", 1),
+	SINGULARITY_COMPRESSOR("singularity_compressor", 1, "pressure", 6, "%6d PSI", 10),
+	CENTRIFUGE_EXTRACTOR("centrifuge_extractor", 3, "speed", 10, "%5d M/S", 1);
+
+	private static final String LABEL_KEY_PREFIX = "container.good-old-times.advanced_machine.";
 
 	private final String id;
 	private final int outputs;
 	private final String label;
+	private final int labelX;
 	private final String format;
 	private final int scale;
 
-	AdvancedKind(String id, int outputs, String label, String format, int scale) {
+	AdvancedKind(String id, int outputs, String label, int labelX, String format, int scale) {
 		this.id = id;
 		this.outputs = outputs;
 		this.label = label;
+		this.labelX = labelX;
 		this.format = format;
 		this.scale = scale;
 	}
@@ -45,9 +49,14 @@ public enum AdvancedKind {
 		return this != ROTARY_MACERATOR;
 	}
 
-	/** The English word above the readout on the screen ("Speed:" or "Pressure:"). */
-	public String readoutLabel() {
-		return label;
+	/** Lang key of the label above the readout on the screen ("Speed:" or "Pressure:"). */
+	public String readoutLabelKey() {
+		return LABEL_KEY_PREFIX + label;
+	}
+
+	/** Screen x of that label: the wider "Pressure:" starts 4 px further left, as 4.1 drew it. */
+	public int readoutLabelX() {
+		return labelX;
 	}
 
 	/** The value shown for a speed: the speed itself, or × 10 for the compressor's PSI. */
