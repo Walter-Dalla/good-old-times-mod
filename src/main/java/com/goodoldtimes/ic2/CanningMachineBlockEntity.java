@@ -34,12 +34,12 @@ import net.minecraft.world.phys.Vec3;
  * cans one food and as many cans as its food value become as many filled tin cans; with an empty
  * fuel can or a fuel jetpack the fuel items of the food slot are gathered and the can (or the
  * jetpack) leaves with them; with a CF pack the construction foam pellets of the food slot refill
- * it, and it leaves for the output when they end or it is full. Four slots: 0 the food or fuel, 1 the lower slot (energy items), 2 the
- * output, 3 the cans. A sink of the EU network on every face. Hoppers reach the food through the
- * top, the cans through the bottom, the lower slot through the side on the left of the front (seen
- * from the front) and the output through the other three sides. Saves {@code energy},
- * {@code progress}, {@code fuel_quality} (the fuel gathered) and the slots in the vanilla
- * container form.
+ * it, and it leaves for the output when they end or it is full. Four slots: 0 the food or fuel, 1
+ * the lower slot (energy items), 2 the output, 3 the cans. A sink of the EU network on every face.
+ * Hoppers reach the food through the top, the cans through the bottom, the lower slot through the
+ * side on the left of the front (seen from the front) and the output through the other three
+ * sides. Saves {@code energy}, {@code progress}, {@code fuel_quality} (the fuel gathered) and the
+ * slots in the vanilla container form.
  */
 public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		implements EuSink, WorldlyContainer, MachineBlock.Ticking, SpecialMachineMenu.Machine {
