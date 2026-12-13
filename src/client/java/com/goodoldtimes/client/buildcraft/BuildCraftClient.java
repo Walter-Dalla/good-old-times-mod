@@ -2,6 +2,7 @@ package com.goodoldtimes.client.buildcraft;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
+import com.goodoldtimes.buildcraft.BuildCraftFactory;
 import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
@@ -45,6 +46,7 @@ public final class BuildCraftClient {
 		BlockEntityRenderers.register(renderers, BuildCraftTransport.POWER_PIPE, PowerPipeRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.TANK_BLOCK_ENTITY, TankRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.PUMP_BLOCK_ENTITY, FactoryPumpRenderer::new);
+		BlockEntityRenderers.register(renderers, BuildCraftFactory.QUARRY_BLOCK_ENTITY, QuarryRenderer::new);
 		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens =
 				(WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
 		for (EngineKind kind : EngineKind.values()) {
