@@ -530,6 +530,8 @@ O barril de bebida em item e as canecas de bebida guardam a bebida no componente
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
 
+Conquistas (avanços) não são um tipo desta tabela. A aba "IndustrialCraft 2" (ic2-rest) escreve, pelo datagen, `good-old-times:ic2/root` e as 29 de `industrialcraft-2-conquistas.md`: `good-old-times:ic2/` + `acquire_resin`, `mine_ore`, `acquire_refined_iron`, `build_cable`, `build_generator`, `build_macerator`, `build_elec_furnace`, `build_ind_furnace`, `build_compressor`, `compress_uranium`, `die_from_own_nuke`, `build_extractor`, `build_bat_box`, `build_drill`, `build_d_drill`, `build_chainsaw`, `kill_creeper_chainsaw`, `build_mfe`, `build_mass_fab`, `acquire_matter`, `build_q_armor`, `starve_with_q_helmet`, `build_mining_laser`, `kill_dragon_mining_laser`, `build_mfs`, `build_teleporter`, `teleport_far_away`, `build_terraformer`, `terraform_end_cultivation`. Como os ids de registro, esses ids não mudam depois do merge: o progresso salvo do jogador os guarda.
+
 ### BuildCraft
 
 | Id | Tipo | Pacote | Execução |

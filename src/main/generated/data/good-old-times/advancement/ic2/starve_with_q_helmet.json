@@ -1,0 +1,27 @@
+{
+  "parent": "good-old-times:ic2/build_q_armor",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.starve_with_q_helmet.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "good-old-times:quantum_helmet"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.starve_with_q_helmet.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

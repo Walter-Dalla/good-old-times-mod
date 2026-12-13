@@ -1,0 +1,27 @@
+{
+  "parent": "good-old-times:ic2/build_teleporter",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.teleport_far_away.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "good-old-times:teleporter"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.teleport_far_away.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

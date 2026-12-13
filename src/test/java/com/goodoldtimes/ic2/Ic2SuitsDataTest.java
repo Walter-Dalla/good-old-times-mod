@@ -1,7 +1,6 @@
 package com.goodoldtimes.ic2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -26,7 +25,7 @@ import com.google.gson.JsonParser;
 /**
  * Reads the data of the jetpacks, fuel cans and quantum suit as plain files: each of the eight
  * items has its model, texture, names and id row; every row of the armour doc's recipe table
- * that makes one of them is written; the quantum helmet has no recipe; the hover lines are named.
+ * that makes one of them is written; the quantum helmet has its recipe; the hover lines are named.
  * No game class is loaded.
  */
 class Ic2SuitsDataTest {
@@ -82,7 +81,7 @@ class Ic2SuitsDataTest {
 	@Test
 	void everyRecipeRowOfTheLaneIsWritten() throws IOException {
 		List<Ic2ArmorDataTest.Row> rows = Ic2ArmorDataTest.table().stream().filter(row -> IDS_OF_LANE.contains(row.result())).toList();
-		assertEquals(List.of("fuel_can", "jetpack", "electric_jetpack", "quantum_chestplate", "quantum_leggings", "quantum_boots"),
+		assertEquals(List.of("fuel_can", "jetpack", "electric_jetpack", "quantum_helmet", "quantum_chestplate", "quantum_leggings", "quantum_boots"),
 				rows.stream().map(Ic2ArmorDataTest.Row::file).toList());
 		for (Ic2ArmorDataTest.Row row : rows) {
 			JsonObject recipe = read(RECIPES.resolve(row.file() + ".json"));
@@ -90,10 +89,10 @@ class Ic2SuitsDataTest {
 		}
 	}
 
-	/** The quantum helmet needs reinforced glass, which does not exist yet. */
+	/** The quantum helmet has its recipe, with reinforced glass (checked whole in {@link Ic2ArmorDataTest}). */
 	@Test
-	void quantumHelmetHasNoRecipe() {
-		assertFalse(Files.exists(RECIPES.resolve("quantum_helmet.json")));
+	void quantumHelmetHasARecipe() {
+		assertTrue(Files.exists(RECIPES.resolve("quantum_helmet.json")));
 	}
 
 	@ParameterizedTest

@@ -22,6 +22,7 @@ f9dc3909378a6467b2a75577e68d42dd6501c7a5 data/good-old-times/advancement/recipes
 d399a5e6d73431fc60288abd45d785f5558246e6 data/good-old-times/advancement/recipes/misc/nano_leggings.json
 3173819e8126fa91e5d5bfef1ec185e1cf17eba0 data/good-old-times/advancement/recipes/misc/quantum_boots.json
 9404e6ba2cf0899376c2b34ef642a0a0d2745010 data/good-old-times/advancement/recipes/misc/quantum_chestplate.json
+c83c9a64d0fea624f1e99e4d709a27596a88580a data/good-old-times/advancement/recipes/misc/quantum_helmet.json
 7ea0f92fe41db0686bede26a666e4e612e74a1e2 data/good-old-times/advancement/recipes/misc/quantum_leggings.json
 d0b4e047d768cbe4c5a404925e7771650d5dac44 data/good-old-times/recipe/batpack.json
 cf9483314b472fe361887c5d0118a1197472d208 data/good-old-times/recipe/bronze_boots.json
@@ -41,6 +42,7 @@ ddccf88b79b2ebc32b86c344ee7293025d05eeba data/good-old-times/recipe/nano_helmet.
 596ddd0725b13427f7ad210d224f9f1bc1a17ccb data/good-old-times/recipe/nano_leggings.json
 46960dedb5c13e9a6bdee716920cd7965eafc875 data/good-old-times/recipe/quantum_boots.json
 ae35fc5fad58e9b030643756c741b45d2caa501a data/good-old-times/recipe/quantum_chestplate.json
+8cc4cb818a1d9120205ca1bcfa20e92d7a852e90 data/good-old-times/recipe/quantum_helmet.json
 550287c4f6f0207c98174b7913e90dd260f3e7cb data/good-old-times/recipe/quantum_leggings.json
 a6b2fd126e0fbf445bdbf648bf9588628a620c15 data/good-old-times/recipe/rubber_boots.json
 d2dfb673eb970f1611061326c29341e8e1d9fdf9 data/good-old-times/recipe/solar_helmet.json

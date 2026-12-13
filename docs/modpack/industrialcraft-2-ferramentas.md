@@ -286,6 +286,5 @@ As formas das receitas que ainda não têm arquivo:
 
 | O quê | Execução |
 |---|---|
-| Conquistas (creeper morto pela motosserra, dragão morto pelo laser), com as do traje quântico em `industrialcraft-2-armaduras.md` | ic2-devices |
 | Registro no log do servidor de quem tirou um bloco com a chave inglesa | nenhuma |
 | Caixa de ferramentas, pulverizador de espuma | ic2-devices |

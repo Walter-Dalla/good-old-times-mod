@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:ic2/root",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:sticky_resin"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.acquire_resin.description"
+    },
+    "icon": {
+      "id": "good-old-times:sticky_resin"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.acquire_resin.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

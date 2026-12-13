@@ -1,0 +1,27 @@
+{
+  "parent": "good-old-times:ic2/build_terraformer",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.terraform_end_cultivation.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "good-old-times:cultivation_blueprint"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.terraform_end_cultivation.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

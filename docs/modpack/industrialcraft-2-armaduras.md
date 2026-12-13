@@ -165,11 +165,7 @@ Ingredientes como em `industrialcraft-2-materiais.md` § Receitas de bancada: et
 | `fuel_can` | ` TT/T T/TTT` | T `#c:ingots/tin` | 1 `fuel_can` |
 | `jetpack` | `ICI/IFI/R R` | I `#c:ingots/refined_iron`, C `electronic_circuit`, F `fuel_can`, R `#c:dusts/redstone` | 1 `jetpack` |
 | `electric_jetpack` | `ICI/IBI/G G` | I `#c:ingots/refined_iron`, C `advanced_circuit`, B `batbox`, G `#c:dusts/glowstone` | 1 `electric_jetpack` |
+| `quantum_helmet` | ` n /ILI/CGC` | n `nano_helmet`, I `iridium_plate`, L `lapotron_crystal`, C `advanced_circuit`, G `reinforced_glass` | 1 `quantum_helmet` |
 | `quantum_chestplate` | `AnA/ILI/IAI` | A `advanced_alloy`, n `nano_chestplate`, I `iridium_plate`, L `lapotron_crystal` | 1 `quantum_chestplate` |
 | `quantum_leggings` | `MLM/InI/G G` | M `machine_block`, L `lapotron_crystal`, I `iridium_plate`, n `nano_leggings`, G `#c:dusts/glowstone` | 1 `quantum_leggings` |
 | `quantum_boots` | `InI/RLR` | I `iridium_plate`, n `nano_boots`, R `rubber_boots`, L `lapotron_crystal` | 1 `quantum_boots` |
-
-## Adiado
-
-- **Receita do capacete quântico.** Pede vidro reforçado, que ainda não existe: fica para `ic2-devices`. O capacete existe e é dado pelo modo criativo.
-- **As quatro conquistas** dos itens elétricos (fazer o peitoral quântico, passar fome com o capacete quântico sem carga, matar o dragão com o laser de mineração, matar um creeper com a motosserra): ficam para `ic2-devices`.

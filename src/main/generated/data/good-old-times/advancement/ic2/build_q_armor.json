@@ -1,0 +1,37 @@
+{
+  "parent": "good-old-times:ic2/acquire_matter",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "good-old-times:quantum_helmet",
+              "good-old-times:quantum_chestplate",
+              "good-old-times:quantum_leggings",
+              "good-old-times:quantum_boots"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.build_q_armor.description"
+    },
+    "icon": {
+      "id": "good-old-times:quantum_chestplate"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.build_q_armor.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

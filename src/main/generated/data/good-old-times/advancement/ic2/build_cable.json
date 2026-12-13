@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:ic2/acquire_refined_iron",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:copper_cable"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.build_cable.description"
+    },
+    "icon": {
+      "id": "good-old-times:copper_cable"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.build_cable.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

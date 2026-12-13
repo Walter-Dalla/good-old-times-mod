@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:ic2/build_bat_box",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:mining_drill"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.build_drill.description"
+    },
+    "icon": {
+      "id": "good-old-times:mining_drill"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.build_drill.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
