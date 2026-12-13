@@ -225,6 +225,15 @@ SPECIES = (
     ("Terra Wart", 3, "wart", (40, 82, 140), (54, 108, 176), (90, 150, 220)),
     ("Coffee", 5, "leafy", (90, 110, 56), (64, 120, 46), (168, 48, 34)),
     ("Hops", 7, "grain", (86, 132, 48), (104, 158, 56), (174, 208, 96)),
+    # the plants of today's game (ids 20 to 27)
+    ("Carrot", 3, "root", (70, 130, 40), (92, 160, 52), (236, 128, 28)),
+    ("Potato", 4, "root", (76, 128, 46), (98, 154, 56), (204, 164, 92)),
+    ("Beetroot", 4, "root", (120, 60, 60), (88, 144, 52), (164, 34, 52)),
+    ("Sweet Berry", 4, "bush", (70, 96, 44), (52, 104, 56), (200, 30, 40)),
+    ("Glow Berry", 3, "bush", (84, 112, 46), (76, 128, 56), (250, 196, 70)),
+    ("Bamboo", 3, "reed", (92, 150, 40), (110, 172, 52), (124, 186, 60)),
+    ("Torchflower", 3, "bloom", (74, 120, 50), (92, 140, 58), (236, 120, 32)),
+    ("Pitcher Plant", 5, "bloom", (66, 116, 86), (86, 146, 110), (70, 160, 196)),
 )
 
 
@@ -328,6 +337,43 @@ def _plant(name, size, largest, style, stem, leaf, ripe):
             for y in range(top + 2, 16):
                 c.set(x, y, shade(stem, grain(x, y, seed) * 8))
             _blob(c, x, top + 1, 1 if size < largest else 2, ripe if size > 1 else leaf, seed + 6)
+    elif style == "root":
+        # a tuft of leaves; the top of the root shows at the ground as it swells
+        for x in (4, 7, 9, 12):
+            for y in range(top + (x % 3), 15):
+                c.set(x, y, shade(stem, grain(x, y, seed) * 8))
+            c.set(x - 1, top + (x % 3) + 1, shade(leaf, grain(x, top, seed + 1) * 10))
+            c.set(x + 1, top + (x % 3) + 2, shade(leaf, 10))
+        if size >= largest - 1:
+            radius = 2 if is_ripe else 1
+            for x in (5, 10):
+                _blob(c, x, 15 - radius + 1, radius, ripe if is_ripe else shade(ripe, 40), seed + 7)
+    elif style == "bush":
+        # a round bush that fills out; berries from the size before the largest
+        width = 2 + (5 * size) // largest
+        for y in range(top, 16):
+            for x in range(8 - width, 8 + width):
+                if grain(x, y, seed + 4) != -1:
+                    c.set(x, y, shade(leaf if (x + y) % 3 else stem, grain(x, y, seed + 5) * 12))
+        if size >= largest - 1:
+            berry = ripe if is_ripe else shade(ripe, -50)
+            for x, y in ((6, top + 2), (10, top + 3), (8, top + 5), (5, top + 6), (11, top + 7)):
+                if y < 16:
+                    c.set(x, y, berry)
+                    c.set(x, min(y + 1, 15), shade(berry, -40))
+    elif style == "bloom":
+        # a single tall flower that opens only at its largest size
+        for x in (7, 9):
+            _stalk(c, x, top + 1, stem, leaf, seed)
+        cx = 8
+        if is_ripe:
+            for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1), (-1, -1), (1, 1), (1, -1), (-1, 1), (0, -2), (-2, 0), (2, 0)):
+                c.set(cx + dx, top + 1 + dy, shade(ripe, grain(dx, dy, seed) * 12))
+            c.set(cx, top + 1, shade(ripe, 50))
+        elif size >= largest - 1:
+            for dy in (0, 1):
+                c.set(cx, top + 1 + dy, shade(ripe, -30))
+                c.set(cx - 1, top + 2 + dy, shade(leaf, 20))
     return c
 
 

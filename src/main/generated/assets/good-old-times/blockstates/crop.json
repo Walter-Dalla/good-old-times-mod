@@ -42,6 +42,30 @@
     "double=false,size=1,species=20": {
       "model": "good-old-times:block/crop/hops_1"
     },
+    "double=false,size=1,species=21": {
+      "model": "good-old-times:block/crop/carrot_1"
+    },
+    "double=false,size=1,species=22": {
+      "model": "good-old-times:block/crop/potato_1"
+    },
+    "double=false,size=1,species=23": {
+      "model": "good-old-times:block/crop/beetroot_1"
+    },
+    "double=false,size=1,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_1"
+    },
+    "double=false,size=1,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_1"
+    },
+    "double=false,size=1,species=26": {
+      "model": "good-old-times:block/crop/bamboo_1"
+    },
+    "double=false,size=1,species=27": {
+      "model": "good-old-times:block/crop/torchflower_1"
+    },
+    "double=false,size=1,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_1"
+    },
     "double=false,size=1,species=3": {
       "model": "good-old-times:block/crop/pumpkin_1"
     },
@@ -104,6 +128,30 @@
     },
     "double=false,size=2,species=20": {
       "model": "good-old-times:block/crop/hops_2"
+    },
+    "double=false,size=2,species=21": {
+      "model": "good-old-times:block/crop/carrot_2"
+    },
+    "double=false,size=2,species=22": {
+      "model": "good-old-times:block/crop/potato_2"
+    },
+    "double=false,size=2,species=23": {
+      "model": "good-old-times:block/crop/beetroot_2"
+    },
+    "double=false,size=2,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_2"
+    },
+    "double=false,size=2,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_2"
+    },
+    "double=false,size=2,species=26": {
+      "model": "good-old-times:block/crop/bamboo_2"
+    },
+    "double=false,size=2,species=27": {
+      "model": "good-old-times:block/crop/torchflower_2"
+    },
+    "double=false,size=2,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_2"
     },
     "double=false,size=2,species=3": {
       "model": "good-old-times:block/crop/pumpkin_2"
@@ -168,6 +216,30 @@
     "double=false,size=3,species=20": {
       "model": "good-old-times:block/crop/hops_3"
     },
+    "double=false,size=3,species=21": {
+      "model": "good-old-times:block/crop/carrot_3"
+    },
+    "double=false,size=3,species=22": {
+      "model": "good-old-times:block/crop/potato_3"
+    },
+    "double=false,size=3,species=23": {
+      "model": "good-old-times:block/crop/beetroot_3"
+    },
+    "double=false,size=3,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_3"
+    },
+    "double=false,size=3,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_3"
+    },
+    "double=false,size=3,species=26": {
+      "model": "good-old-times:block/crop/bamboo_3"
+    },
+    "double=false,size=3,species=27": {
+      "model": "good-old-times:block/crop/torchflower_3"
+    },
+    "double=false,size=3,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_3"
+    },
     "double=false,size=3,species=3": {
       "model": "good-old-times:block/crop/pumpkin_3"
     },
@@ -230,6 +302,30 @@
     },
     "double=false,size=4,species=20": {
       "model": "good-old-times:block/crop/hops_4"
+    },
+    "double=false,size=4,species=21": {
+      "model": "good-old-times:block/crop/carrot_3"
+    },
+    "double=false,size=4,species=22": {
+      "model": "good-old-times:block/crop/potato_4"
+    },
+    "double=false,size=4,species=23": {
+      "model": "good-old-times:block/crop/beetroot_4"
+    },
+    "double=false,size=4,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_4"
+    },
+    "double=false,size=4,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_3"
+    },
+    "double=false,size=4,species=26": {
+      "model": "good-old-times:block/crop/bamboo_3"
+    },
+    "double=false,size=4,species=27": {
+      "model": "good-old-times:block/crop/torchflower_3"
+    },
+    "double=false,size=4,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_4"
     },
     "double=false,size=4,species=3": {
       "model": "good-old-times:block/crop/pumpkin_4"
@@ -294,6 +390,30 @@
     "double=false,size=5,species=20": {
       "model": "good-old-times:block/crop/hops_5"
     },
+    "double=false,size=5,species=21": {
+      "model": "good-old-times:block/crop/carrot_3"
+    },
+    "double=false,size=5,species=22": {
+      "model": "good-old-times:block/crop/potato_4"
+    },
+    "double=false,size=5,species=23": {
+      "model": "good-old-times:block/crop/beetroot_4"
+    },
+    "double=false,size=5,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_4"
+    },
+    "double=false,size=5,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_3"
+    },
+    "double=false,size=5,species=26": {
+      "model": "good-old-times:block/crop/bamboo_3"
+    },
+    "double=false,size=5,species=27": {
+      "model": "good-old-times:block/crop/torchflower_3"
+    },
+    "double=false,size=5,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_5"
+    },
     "double=false,size=5,species=3": {
       "model": "good-old-times:block/crop/pumpkin_4"
     },
@@ -356,6 +476,30 @@
     },
     "double=false,size=6,species=20": {
       "model": "good-old-times:block/crop/hops_6"
+    },
+    "double=false,size=6,species=21": {
+      "model": "good-old-times:block/crop/carrot_3"
+    },
+    "double=false,size=6,species=22": {
+      "model": "good-old-times:block/crop/potato_4"
+    },
+    "double=false,size=6,species=23": {
+      "model": "good-old-times:block/crop/beetroot_4"
+    },
+    "double=false,size=6,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_4"
+    },
+    "double=false,size=6,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_3"
+    },
+    "double=false,size=6,species=26": {
+      "model": "good-old-times:block/crop/bamboo_3"
+    },
+    "double=false,size=6,species=27": {
+      "model": "good-old-times:block/crop/torchflower_3"
+    },
+    "double=false,size=6,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_5"
     },
     "double=false,size=6,species=3": {
       "model": "good-old-times:block/crop/pumpkin_4"
@@ -420,6 +564,30 @@
     "double=false,size=7,species=20": {
       "model": "good-old-times:block/crop/hops_7"
     },
+    "double=false,size=7,species=21": {
+      "model": "good-old-times:block/crop/carrot_3"
+    },
+    "double=false,size=7,species=22": {
+      "model": "good-old-times:block/crop/potato_4"
+    },
+    "double=false,size=7,species=23": {
+      "model": "good-old-times:block/crop/beetroot_4"
+    },
+    "double=false,size=7,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_4"
+    },
+    "double=false,size=7,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_3"
+    },
+    "double=false,size=7,species=26": {
+      "model": "good-old-times:block/crop/bamboo_3"
+    },
+    "double=false,size=7,species=27": {
+      "model": "good-old-times:block/crop/torchflower_3"
+    },
+    "double=false,size=7,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_5"
+    },
     "double=false,size=7,species=3": {
       "model": "good-old-times:block/crop/pumpkin_4"
     },
@@ -482,6 +650,30 @@
     },
     "double=true,size=1,species=20": {
       "model": "good-old-times:block/crop/hops_1"
+    },
+    "double=true,size=1,species=21": {
+      "model": "good-old-times:block/crop/carrot_1"
+    },
+    "double=true,size=1,species=22": {
+      "model": "good-old-times:block/crop/potato_1"
+    },
+    "double=true,size=1,species=23": {
+      "model": "good-old-times:block/crop/beetroot_1"
+    },
+    "double=true,size=1,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_1"
+    },
+    "double=true,size=1,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_1"
+    },
+    "double=true,size=1,species=26": {
+      "model": "good-old-times:block/crop/bamboo_1"
+    },
+    "double=true,size=1,species=27": {
+      "model": "good-old-times:block/crop/torchflower_1"
+    },
+    "double=true,size=1,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_1"
     },
     "double=true,size=1,species=3": {
       "model": "good-old-times:block/crop/pumpkin_1"
@@ -546,6 +738,30 @@
     "double=true,size=2,species=20": {
       "model": "good-old-times:block/crop/hops_2"
     },
+    "double=true,size=2,species=21": {
+      "model": "good-old-times:block/crop/carrot_2"
+    },
+    "double=true,size=2,species=22": {
+      "model": "good-old-times:block/crop/potato_2"
+    },
+    "double=true,size=2,species=23": {
+      "model": "good-old-times:block/crop/beetroot_2"
+    },
+    "double=true,size=2,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_2"
+    },
+    "double=true,size=2,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_2"
+    },
+    "double=true,size=2,species=26": {
+      "model": "good-old-times:block/crop/bamboo_2"
+    },
+    "double=true,size=2,species=27": {
+      "model": "good-old-times:block/crop/torchflower_2"
+    },
+    "double=true,size=2,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_2"
+    },
     "double=true,size=2,species=3": {
       "model": "good-old-times:block/crop/pumpkin_2"
     },
@@ -608,6 +824,30 @@
     },
     "double=true,size=3,species=20": {
       "model": "good-old-times:block/crop/hops_3"
+    },
+    "double=true,size=3,species=21": {
+      "model": "good-old-times:block/crop/carrot_3"
+    },
+    "double=true,size=3,species=22": {
+      "model": "good-old-times:block/crop/potato_3"
+    },
+    "double=true,size=3,species=23": {
+      "model": "good-old-times:block/crop/beetroot_3"
+    },
+    "double=true,size=3,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_3"
+    },
+    "double=true,size=3,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_3"
+    },
+    "double=true,size=3,species=26": {
+      "model": "good-old-times:block/crop/bamboo_3"
+    },
+    "double=true,size=3,species=27": {
+      "model": "good-old-times:block/crop/torchflower_3"
+    },
+    "double=true,size=3,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_3"
     },
     "double=true,size=3,species=3": {
       "model": "good-old-times:block/crop/pumpkin_3"
@@ -672,6 +912,30 @@
     "double=true,size=4,species=20": {
       "model": "good-old-times:block/crop/hops_4"
     },
+    "double=true,size=4,species=21": {
+      "model": "good-old-times:block/crop/carrot_3"
+    },
+    "double=true,size=4,species=22": {
+      "model": "good-old-times:block/crop/potato_4"
+    },
+    "double=true,size=4,species=23": {
+      "model": "good-old-times:block/crop/beetroot_4"
+    },
+    "double=true,size=4,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_4"
+    },
+    "double=true,size=4,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_3"
+    },
+    "double=true,size=4,species=26": {
+      "model": "good-old-times:block/crop/bamboo_3"
+    },
+    "double=true,size=4,species=27": {
+      "model": "good-old-times:block/crop/torchflower_3"
+    },
+    "double=true,size=4,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_4"
+    },
     "double=true,size=4,species=3": {
       "model": "good-old-times:block/crop/pumpkin_4"
     },
@@ -734,6 +998,30 @@
     },
     "double=true,size=5,species=20": {
       "model": "good-old-times:block/crop/hops_5"
+    },
+    "double=true,size=5,species=21": {
+      "model": "good-old-times:block/crop/carrot_3"
+    },
+    "double=true,size=5,species=22": {
+      "model": "good-old-times:block/crop/potato_4"
+    },
+    "double=true,size=5,species=23": {
+      "model": "good-old-times:block/crop/beetroot_4"
+    },
+    "double=true,size=5,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_4"
+    },
+    "double=true,size=5,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_3"
+    },
+    "double=true,size=5,species=26": {
+      "model": "good-old-times:block/crop/bamboo_3"
+    },
+    "double=true,size=5,species=27": {
+      "model": "good-old-times:block/crop/torchflower_3"
+    },
+    "double=true,size=5,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_5"
     },
     "double=true,size=5,species=3": {
       "model": "good-old-times:block/crop/pumpkin_4"
@@ -798,6 +1086,30 @@
     "double=true,size=6,species=20": {
       "model": "good-old-times:block/crop/hops_6"
     },
+    "double=true,size=6,species=21": {
+      "model": "good-old-times:block/crop/carrot_3"
+    },
+    "double=true,size=6,species=22": {
+      "model": "good-old-times:block/crop/potato_4"
+    },
+    "double=true,size=6,species=23": {
+      "model": "good-old-times:block/crop/beetroot_4"
+    },
+    "double=true,size=6,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_4"
+    },
+    "double=true,size=6,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_3"
+    },
+    "double=true,size=6,species=26": {
+      "model": "good-old-times:block/crop/bamboo_3"
+    },
+    "double=true,size=6,species=27": {
+      "model": "good-old-times:block/crop/torchflower_3"
+    },
+    "double=true,size=6,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_5"
+    },
     "double=true,size=6,species=3": {
       "model": "good-old-times:block/crop/pumpkin_4"
     },
@@ -860,6 +1172,30 @@
     },
     "double=true,size=7,species=20": {
       "model": "good-old-times:block/crop/hops_7"
+    },
+    "double=true,size=7,species=21": {
+      "model": "good-old-times:block/crop/carrot_3"
+    },
+    "double=true,size=7,species=22": {
+      "model": "good-old-times:block/crop/potato_4"
+    },
+    "double=true,size=7,species=23": {
+      "model": "good-old-times:block/crop/beetroot_4"
+    },
+    "double=true,size=7,species=24": {
+      "model": "good-old-times:block/crop/sweet_berry_4"
+    },
+    "double=true,size=7,species=25": {
+      "model": "good-old-times:block/crop/glow_berry_3"
+    },
+    "double=true,size=7,species=26": {
+      "model": "good-old-times:block/crop/bamboo_3"
+    },
+    "double=true,size=7,species=27": {
+      "model": "good-old-times:block/crop/torchflower_3"
+    },
+    "double=true,size=7,species=28": {
+      "model": "good-old-times:block/crop/pitcher_plant_5"
     },
     "double=true,size=7,species=3": {
       "model": "good-old-times:block/crop/pumpkin_4"

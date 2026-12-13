@@ -54,6 +54,31 @@ class Ic2CropsDataTest {
 		}
 	}
 
+	/**
+	 * The eight plants of today's game (ids 20 to 27, 28 species in all) have a model and a texture per
+	 * size, and the block's species property reaches the last of them (state value 28).
+	 */
+	@Test
+	void modernSpeciesHaveAModelPerSize() throws IOException {
+		assertTrue(CropSpecies.all().size() >= 28, "species registered");
+		String[] names = {"carrot", "potato", "beetroot", "sweet_berry", "glow_berry", "bamboo", "torchflower", "pitcher_plant"};
+		int[] largest = {3, 4, 4, 4, 3, 3, 3, 5};
+		int images = 0;
+		for (int i = 0; i < names.length; i++) {
+			assertEquals(largest[i], CropSpecies.byId(20 + i).maxSize(), names[i]);
+			for (int size = 1; size <= largest[i]; size++) {
+				assertCropModel("crop/" + names[i] + "_" + size);
+				images++;
+			}
+		}
+		assertEquals(29, images);
+		JsonObject variants = read(ASSETS.resolve("blockstates/crop.json")).getAsJsonObject("variants");
+		assertEquals("good-old-times:block/crop/pitcher_plant_5",
+				variants.getAsJsonObject("double=false,size=5,species=28").get("model").getAsString());
+		assertEquals("good-old-times:block/crop/carrot_3",
+				variants.getAsJsonObject("double=false,size=7,species=21").get("model").getAsString());
+	}
+
 	@Test
 	void theSingleAndTheDoubleStickHaveTheirModels() throws IOException {
 		assertCropModel("crop/stick");
