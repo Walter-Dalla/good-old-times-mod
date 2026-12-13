@@ -6,6 +6,16 @@ Código: pacote `com.goodoldtimes.buildcraft.builders`, em Java puro (sem classe
 
 ## Marco de terreno
 
+### O bloco
+
+Uma haste fina (0,3 de bloco de largura, 0,65 de comprimento) presa a uma das seis faces de um bloco que segura uma tocha na 1.2.5: um cubo sólido e opaco. Não tem colisão (o jogador atravessa), quebra na hora, dá luz **7** (metade de 15, arredondada para baixo) e um pistão a derruba.
+
+Ao ser posto, fica preso ao bloco da face clicada, se ele segura a haste; senão, ao primeiro vizinho que segura, nesta ordem: oeste, leste, norte, sul, embaixo, em cima. Sem nenhum, não é posto. Quando o bloco que o segura deixa de segurá-lo, o marco cai como item.
+
+O clique roda a ligação (acima, no servidor). Quando um vizinho muda, o marco relê o sinal de redstone, que liga ou desliga as linhas de sinal. Quebrado, desfaz o grupo (§ Quebrar).
+
+Código: `LandMarkBlock` e `LandMarkBlockEntity` (pacote `com.goodoldtimes.buildcraft`), id `good-old-times:land_mark`. A origem salva a própria posição (`origin`) e a de cada marco de eixo (`axisX`, `axisY`, `axisZ`); refaz o grupo no primeiro tique depois de carregar. O cliente recebe a caixa (só da origem, `box`) e os eixos que mostram linha de sinal (`signals`, um bit por eixo).
+
 ### Ligar
 
 Um marco de terreno clicado procura parceiros nos três eixos (x, y, z), um eixo por vez, nessa ordem. Só procura num eixo quando ainda não está num grupo, ou quando o grupo dele ainda não tem marco nesse eixo.
@@ -51,6 +61,12 @@ Só a origem salva o grupo: a sua posição e a de cada marco de eixo que existe
 
 Um marco de caminho tem no máximo **duas ligações**, a primeira e a segunda; com as duas ocupadas ele está **completo**.
 
+### O bloco
+
+A mesma haste do marco de terreno (§ Marco de terreno, O bloco): mesmas faces, mesma ordem de apoio, mesma queda sem apoio, mesma luz, sem colisão. O clique começa a busca (abaixo); a busca avança no servidor, um passo de 1000 posições por tique.
+
+Código: `PathMarkBlock` (estende `LandMarkBlock`) e `PathMarkBlockEntity`, id `good-old-times:path_mark`. Cada marco salva as suas duas ligações (`link0`, `link1`) e as refaz no primeiro tique depois de carregar; o cliente recebe as mesmas duas posições para desenhar as linhas. A busca em andamento não é salva (no original também não).
+
 ### Ligar
 
 Clicar num marco que não está completo começa uma **busca** (um clique durante uma busca não começa outra). A busca percorre o cubo de raio **64** em volta do marco (de -64 a +64 em cada eixo, cantos incluídos) na ordem da distância ao quadrado, da menor para a maior; entre posições à mesma distância, x crescente, depois y crescente, depois z crescente. São **1000 posições por tique**, contando a do próprio marco, que é pulada.
@@ -70,6 +86,14 @@ Um marco removido desfaz as suas duas ligações: cada vizinho perde a ligação
 ### O que é salvo
 
 Cada marco salva a posição das suas duas ligações. Ao carregar, cada posição salva onde ainda existe um marco de caminho que não esteja já ligado a este é ligada de novo, nos dois sentidos, como na busca. Um vizinho que carrega depois encontra a ligação já feita e não a duplica.
+
+## A área para as máquinas
+
+Uma máquina que usa uma área (a pedreira, o preenchedor, a mesa do arquiteto) pergunta aos seus seis vizinhos, nesta ordem: x+1, x-1, z+1, z-1, y+1, y-1; o primeiro que oferece uma área é o escolhido. Um marco de terreno oferece a caixa do seu grupo, ou o próprio bloco se não estiver em grupo.
+
+Depois de tomar a área, a máquina tira o marco do mundo: todos os marcos do grupo (os de eixo e depois a origem) somem e cada um cai como um item de marco de terreno, uma vez só. Um marco sem grupo não sai do mundo (assim no original).
+
+Código: a interface `AreaProvider` (`box()`, `removeFromWorld()` e `AreaProvider.nearby`), implementada por `LandMarkBlockEntity`.
 
 ## Caixa da pedreira
 
