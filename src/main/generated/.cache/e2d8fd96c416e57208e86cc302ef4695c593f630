@@ -1,6 +1,7 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 crop models
 0a51786228821a29c97e9100d08bb9b204dbaddd assets/good-old-times/blockstates/crop.json
 819557fda99c43db93bff819dd4e2fac3658f665 assets/good-old-times/items/crop.json
+c207cfd0288628baad498762bab89de5d82a0d4e assets/good-old-times/items/crop_seed.json
 dc3f27232514f093c20d3c826ba7d7e990d0f751 assets/good-old-times/models/block/crop/aurelia_1.json
 282a369c1d61ea6619b3615a671d5af60a8b1423 assets/good-old-times/models/block/crop/aurelia_2.json
 58f389ec871fbf5fc67fbd8d71087811b0ea7832 assets/good-old-times/models/block/crop/aurelia_3.json
@@ -91,3 +92,4 @@ d111f9a491937e957198325c79a242f07f48a1bd assets/good-old-times/models/block/crop
 ea443c037a6f9934a851e2429ef0be30b3e3080b assets/good-old-times/models/block/crop/wheat_6.json
 755f37d42d9ace31651478f939095e8e405338b4 assets/good-old-times/models/block/crop/wheat_7.json
 2b9ddc6655192adf413858eca5325dbe642b3ffa assets/good-old-times/models/item/crop.json
+3a263715b1e2bd2d264ccbc637debcfa7c708cfe assets/good-old-times/models/item/crop_seed.json

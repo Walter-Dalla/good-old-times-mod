@@ -222,3 +222,14 @@ A **estaca de plantação** (`good-old-times:crop`, bloco e item, "Crop") é o b
 - **Clique esquerdo** (o começo da quebra): numa planta, o que a espécie faz (como regra, arrancar, § Arrancar); numa estaca dupla vazia, ela volta a ser simples e solta a segunda estaca. Segurar o botão continua a quebrar a estaca, que tem dureza 0,8.
 - **Passar por dentro:** cada tique em que um ser vivo está dentro da estaca conta como passar pela planta (§ Pisoteio); "caindo" é ter velocidade vertical para baixo, o que vale também para quem só está de pé, como no original. Pisoteada, a planta some e a terra arada vira terra, o que quebra a estaca.
 - Gastar itens respeita o modo criativo (nada é gasto), como no jogo atual; o 1.95b só poupava a estaca no criativo.
+
+### O saco de sementes
+
+`good-old-times:crop_seed`, pilha de 1, fora da aba criativa (como no original). Guarda a planta no componente `good-old-times:crop_seed`: espécie, crescimento, ganho, resistência e nível de análise.
+
+- **Nome:** com nível de análise 0, "Unknown Seeds"; de 1 em diante, o nome da espécie seguido de "Seeds" ("Wheat Seeds").
+- **Dica:** com nível de análise 4 ou mais, três linhas: crescimento (Gr, verde-escuro), ganho (Ga, dourado) e resistência (Re, azul-petróleo), cada uma com o valor em cinza.
+- **Uso:** numa estaca simples vazia, planta a espécie no tamanho 1 com os atributos e o nível de análise do saco, se a espécie puder crescer ali; o saco é gasto. Numa estaca com planta, o clique vai primeiro para a planta (colhe, se madura), como no original.
+- Arrancar uma planta dá sacos com os atributos dela (§ Arrancar); trigo, abóbora e melancia de atributos de base dão a semente do jogo.
+
+O cruzamento e as ervas daninhas rodam dentro do tique de plantação: a estaca dá à regra os quatro vizinhos (as estacas de plantação ao lado, na mesma altura). Uma estaca vizinha tomada pela erva ou um cruzamento mudam a planta guardada; cada estaca atualiza o próprio estado do bloco no tique seguinte. Grama alta brota sobre grama nova onde a erva cai num bloco de ar.

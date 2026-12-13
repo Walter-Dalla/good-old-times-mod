@@ -105,6 +105,7 @@ final class Ic2CropsData {
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.generateFlatItem(Ic2Crops.CROP_ITEM, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Crops.CROP_SEED, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override

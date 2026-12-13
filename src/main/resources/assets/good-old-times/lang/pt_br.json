@@ -272,5 +272,10 @@
 	"subtitles.good-old-times.ic2.battery_use": "Bateria descarrega",
 	"subtitles.good-old-times.ic2.quantum_boots": "Botas quânticas saltam",
 	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Capacete quântico respira",
-	"block.good-old-times.crop": "Estaca de plantação"
+	"block.good-old-times.crop": "Estaca de plantação",
+	"item.good-old-times.crop_seed": "Sementes desconhecidas",
+	"item.good-old-times.crop_seed.known": "Sementes de %s",
+	"tooltip.good-old-times.crop_seed.growth": "Cr",
+	"tooltip.good-old-times.crop_seed.gain": "Ga",
+	"tooltip.good-old-times.crop_seed.resistance": "Re"
 }

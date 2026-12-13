@@ -272,5 +272,10 @@
 	"subtitles.good-old-times.ic2.battery_use": "Battery discharges",
 	"subtitles.good-old-times.ic2.quantum_boots": "Quantum Boots leap",
 	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Quantum Helmet breathes",
-	"block.good-old-times.crop": "Crop"
+	"block.good-old-times.crop": "Crop",
+	"item.good-old-times.crop_seed": "Unknown Seeds",
+	"item.good-old-times.crop_seed.known": "%s Seeds",
+	"tooltip.good-old-times.crop_seed.growth": "Gr",
+	"tooltip.good-old-times.crop_seed.gain": "Ga",
+	"tooltip.good-old-times.crop_seed.resistance": "Re"
 }

@@ -61,6 +61,23 @@ def crop_item():
     return c
 
 
+def crop_seed():
+    """A small cloth bag tied at the neck, a few seeds spilling at its foot."""
+    c = Canvas()
+    cloth = (200, 178, 128)
+    rows = {6: (6, 9), 7: (5, 10), 8: (4, 11), 9: (4, 11), 10: (4, 11), 11: (4, 11), 12: (5, 10), 13: (6, 9)}
+    for y, (x0, x1) in rows.items():
+        for x in range(x0, x1 + 1):
+            c.set(x, y, shade(cloth, grain(x, y, 66) * 8 - max(0, x - 8) * 6))
+    c.hline(6, 9, 4, shade(cloth, -10))
+    c.hline(7, 8, 3, shade(cloth, 10))
+    c.hline(6, 9, 5, (120, 70, 40))
+    for x, y in ((11, 14), (13, 13), (12, 14)):
+        c.set(x, y, (150, 120, 50))
+    c.outline((86, 64, 34))
+    return c
+
+
 # ------------------------------------------------ plants
 
 # Each species: (name in the game, largest size, style, stem colour, leaf colour, ripe colour).
@@ -204,5 +221,6 @@ TEXTURES = {
     "block/crop/stick.png": stick,
     "block/crop/double_stick.png": double_stick,
     "item/crop.png": crop_item,
+    "item/crop_seed.png": crop_seed,
     **_plant_textures(),
 }

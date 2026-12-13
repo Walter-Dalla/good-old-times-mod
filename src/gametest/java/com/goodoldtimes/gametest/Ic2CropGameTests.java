@@ -2,10 +2,12 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 import java.util.Random;
+import java.util.random.RandomGenerator;
 
 import com.goodoldtimes.ic2.CropBlock;
 import com.goodoldtimes.ic2.CropBlockEntity;
 import com.goodoldtimes.ic2.Ic2Crops;
+import com.goodoldtimes.ic2.crop.CropCard;
 import com.goodoldtimes.ic2.crop.CropRule;
 import com.goodoldtimes.ic2.crop.CropSpecies;
 import com.goodoldtimes.ic2.crop.CropState;
@@ -13,8 +15,15 @@ import com.goodoldtimes.ic2.crop.CropState;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -108,6 +117,103 @@ public class Ic2CropGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * Picking ripe wheat of growth 10, gain 12, resistance 14 and scan level 4 gives a seed bag (the
+	 * first seed chance is above 1 here) holding those stats, named after the species; the bag plants
+	 * the same plant at size 1 on an empty stick and is used up.
+	 */
+	@GameTest
+	public void seedBagKeepsTheStatsOfThePlant(GameTestHelper helper) {
+		CropBlockEntity stick = litStick(helper);
+		stick.setRandomForTest(new Random(11));
+		check(helper, stick.tryPlantIn(CropSpecies.WHEAT.id(), 7, 10, 12, 14, 4), "the wheat could not be planted");
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		check(helper, stick.leftClick(player), "the wheat was not picked");
+		check(helper, !stick.crop().hasPlant(), "the stick still holds " + stick.crop().species);
+		ItemStack bag = helper.getEntities(EntityTypes.ITEM, STICK, 2.0).stream().map(ItemEntity::getItem)
+				.filter(stack -> stack.is(Ic2Crops.CROP_SEED)).findFirst().orElse(ItemStack.EMPTY);
+		check(helper, !bag.isEmpty(), "no seed bag was dropped");
+		CropCard.Seed seed = bag.get(Ic2Crops.CROP_SEED_DATA);
+		check(helper, new CropCard.Seed(CropSpecies.WHEAT.id(), 10, 12, 14, 4).equals(seed), "the bag holds " + seed);
+		Component name = bag.getHoverName();
+		check(helper, name.getContents() instanceof TranslatableContents named && named.getKey().equals("item.good-old-times.crop_seed.known")
+				&& named.getArgs().length == 1 && "Wheat".equals(String.valueOf(named.getArgs()[0])), "the bag is named " + name);
+
+		ItemStack held = bag.copy();
+		player.setItemInHand(InteractionHand.MAIN_HAND, held);
+		BlockPos absolute = helper.absolutePos(STICK);
+		InteractionResult result = held.useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, held,
+				new BlockHitResult(Vec3.atCenterOf(absolute), Direction.UP, absolute, false)));
+		CropState crop = stick.crop();
+		check(helper, result.consumesAction(), "the bag did not plant: " + result);
+		check(helper, crop.species == CropSpecies.WHEAT.id() && crop.size == 1, "planted " + crop.species + " size " + crop.size);
+		check(helper, crop.growth == 10 && crop.gain == 12 && crop.resistance == 14 && crop.scanLevel == 4,
+				"stats " + crop.growth + " " + crop.gain + " " + crop.resistance + " scan " + crop.scanLevel);
+		check(helper, held.isEmpty(), "the bag was not used up");
+		helper.succeed();
+	}
+
+	/**
+	 * Two ripe pumpkins beside an empty double stick, every roll forced to its lowest: both join, a
+	 * new plant of size 1 comes out and the stick becomes single.
+	 */
+	@GameTest
+	public void twoParentsCrossIntoTheEmptyDoubleStick(GameTestHelper helper) {
+		CropBlockEntity stick = litStick(helper);
+		stick.crop().upgraded = true;
+		for (BlockPos parent : List.of(STICK.west(), STICK.east())) {
+			CropBlockEntity side = plant(helper, parent);
+			check(helper, side.tryPlantIn(CropSpecies.PUMPKIN.id(), 4, 5, 5, 5, 0), "no pumpkin at " + parent);
+		}
+		stick.setRandomForTest(LOWEST);
+		BlockPos absolute = helper.absolutePos(STICK);
+		for (int i = 0; i < CropRule.TICK_RATE && !stick.crop().hasPlant(); i++) {
+			CropBlockEntity.serverTick(helper.getLevel(), absolute, helper.getBlockState(STICK), stick);
+		}
+		CropState crop = stick.crop();
+		check(helper, crop.species > 0 && crop.size == 1, "after a crop tick the stick holds " + crop.species + " size " + crop.size);
+		check(helper, !crop.upgraded, "the stick is still double");
+		check(helper, helper.getBlockState(STICK).getValue(CropBlock.SPECIES) == crop.species + 1,
+				"the block shows " + helper.getBlockState(STICK));
+		helper.succeed();
+	}
+
+	/**
+	 * A weed of size 2 and growth 31 spreads on its crop tick; with the side roll forced to west, the
+	 * empty stick there becomes a weed of size 1 with growth 31 and shows it.
+	 */
+	@GameTest
+	public void weedOvergrowsAnEmptyNeighbour(GameTestHelper helper) {
+		CropBlockEntity weed = litStick(helper);
+		weed.crop().species = CropSpecies.WEED.id();
+		weed.crop().size = 2;
+		weed.crop().growth = 31;
+		CropBlockEntity west = plant(helper, STICK.west());
+		weed.setRandomForTest(new RandomGenerator() {
+			@Override
+			public long nextLong() {
+				return 0L;
+			}
+
+			@Override
+			public int nextInt(int bound) {
+				return bound == 4 ? 1 : 0;
+			}
+		});
+		BlockPos absolute = helper.absolutePos(STICK);
+		for (int i = 0; i < CropRule.TICK_RATE && !west.crop().hasPlant(); i++) {
+			CropBlockEntity.serverTick(helper.getLevel(), absolute, helper.getBlockState(STICK), weed);
+		}
+		CropState crop = west.crop();
+		check(helper, crop.species == CropSpecies.WEED.id() && crop.size == 1 && crop.growth == 31,
+				"the west stick holds " + crop.species + " size " + crop.size + " growth " + crop.growth);
+		helper.succeedWhen(() -> check(helper, helper.getBlockState(STICK.west()).getValue(CropBlock.SPECIES) == CropSpecies.WEED.id() + 1,
+				"the west stick shows " + helper.getBlockState(STICK.west())));
+	}
+
+	/** Every roll at its lowest: each bounded draw gives 0, each float 0. */
+	private static final RandomGenerator LOWEST = () -> 0L;
+
 	/** A stick on wet farmland with glowstone beside it (light 14 at the stick). */
 	private static CropBlockEntity litStick(GameTestHelper helper) {
 		plant(helper);
@@ -117,8 +223,14 @@ public class Ic2CropGameTests {
 
 	/** Wet farmland with a crop stick on it at {@link #STICK}. */
 	private static void plant(GameTestHelper helper) {
-		helper.setBlock(STICK.below(), Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE));
-		helper.setBlock(STICK, Ic2Crops.CROP);
+		plant(helper, STICK);
+	}
+
+	/** Wet farmland with a crop stick on it at {@code pos}. */
+	private static CropBlockEntity plant(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos.below(), Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE));
+		helper.setBlock(pos, Ic2Crops.CROP);
+		return helper.getBlockEntity(pos, CropBlockEntity.class);
 	}
 
 	/** How many of {@code item} lie around {@link #STICK}. */

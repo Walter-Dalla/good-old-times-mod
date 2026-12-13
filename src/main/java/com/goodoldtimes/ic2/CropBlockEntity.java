@@ -199,11 +199,18 @@ public class CropBlockEntity extends BlockEntity implements CropSite {
 		setChanged();
 	}
 
-	/** The item stack of a drop, empty when its id names no item. */
+	/** The item stack of a drop, empty when its id names no item; a seed bag carries its plant. */
 	public static ItemStack stackOf(CropCard.Drop drop) {
 		Identifier id = Identifier.tryParse(drop.item());
 		Item item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
-		return item == null || drop.count() <= 0 ? ItemStack.EMPTY : new ItemStack(item, drop.count());
+		if (item == null || drop.count() <= 0) {
+			return ItemStack.EMPTY;
+		}
+		ItemStack stack = new ItemStack(item, drop.count());
+		if (drop.seed() != null && item == Ic2Crops.CROP_SEED) {
+			stack.set(Ic2Crops.CROP_SEED_DATA, drop.seed());
+		}
+		return stack;
 	}
 
 	private CropSite.Walker walker(Entity entity) {

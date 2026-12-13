@@ -4,10 +4,12 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.crop.CropCard;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -18,7 +20,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
 /**
- * Registration of the IndustrialCraft 2 crops: the crop sticks and their block entity. The ids are
+ * Registration of the IndustrialCraft 2 crops: the crop sticks, their block entity and the seed bag. The ids are
  * the 1.2.5 names; the creative tab lists the items in field order. Called from
  * {@link Ic2#register()}.
  */
@@ -44,6 +46,13 @@ public final class Ic2Crops {
 	/** The block entity of the crop sticks, {@code good-old-times:crop}. */
 	public static final BlockEntityType<CropBlockEntity> CROP_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("crop"), FabricBlockEntityTypeBuilder.create(CropBlockEntity::new, CROP).build());
+
+	/** The plant a seed bag holds (species, growth, gain, resistance, scan level). Saved with the stack and sent to the client. */
+	public static final DataComponentType<CropCard.Seed> CROP_SEED_DATA = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			GoodOldTimes.id("crop_seed"),
+			DataComponentType.<CropCard.Seed>builder().persistent(CropSeedItem.CODEC).networkSynchronized(CropSeedItem.STREAM_CODEC).build());
+	/** The seed bag, a stack of one; not in the creative tab, as in 1.2.5. */
+	public static final CropSeedItem CROP_SEED = CoreItems.register("crop_seed", CropSeedItem::new, new Item.Properties().stacksTo(1));
 
 	private Ic2Crops() {
 	}
