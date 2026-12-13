@@ -2,7 +2,7 @@
 
 Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-builders-3.1.5/` (o preenchedor e os seus padrões) e `buildcraft-client-A-core-3.1.5/` (as duas rotinas comuns aos padrões, os blocos macios e inquebráveis, o registro das receitas de padrão e os modos de máquina). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
 
-Código: pacote `com.goodoldtimes.buildcraft.builders`, em Java puro (sem classe do jogo), testado sem abrir o jogo: `FillerCells` (o mundo em volta do preenchedor, como os padrões o enxergam; a entidade de bloco o implementa) e `FillerPattern` (os seis padrões).
+Código: pacote `com.goodoldtimes.buildcraft.builders`, em Java puro (sem classe do jogo), testado sem abrir o jogo: `FillerCells` (o mundo em volta do preenchedor, como os padrões o enxergam; a entidade de bloco o implementa), `FillerPattern` (os seis padrões), `FillerRecipes` (a grade que escolhe o padrão) e `FillerRule` (o trabalho, a energia e os modos).
 
 ## Células
 
@@ -68,6 +68,62 @@ O sentido (subir a partir do piso ou descer a partir do topo) segue a mesma regr
 **Peculiaridade do original, mantida.** Se uma coordenada do preenchedor fica estritamente entre o mínimo e o máximo da caixa (por exemplo, dois blocos fora da face do z mínimo, ou em cima da caixa), o canto de referência nessa coordenada fica em **0**: a escada é feita em volta da coordenada 0 do mundo, longe da caixa. Exemplo passado em jshell: caixa com x de 10 a 14, preenchedor em (12, 0, -3): os blocos vão para x de 0 a 4.
 
 **Estado.** A escada **não guarda nada entre chamadas**: o sentido, as faixas e o canto de referência são recalculados a cada chamada a partir da caixa e da posição do preenchedor, como nos outros padrões.
+
+## Grade de padrão
+
+O preenchedor tem 36 espaços: os 9 de cima (0 a 8) são a grade de padrão, 3 x 3, e os 27 de baixo (9 a 35) são o material. A grade é lida como tijolo (o bloco de tijolos), vidro, vazio ou outra coisa; a quantidade não importa.
+
+| Padrão | Linha de cima | Linha do meio | Linha de baixo |
+|---|---|---|---|
+| Preencher | tijolo tijolo tijolo | tijolo tijolo tijolo | tijolo tijolo tijolo |
+| Aplainar | vazio vazio vazio | vidro vidro vidro | tijolo tijolo tijolo |
+| Remover | vidro vidro vidro | vidro vidro vidro | vidro vidro vidro |
+| Paredes | tijolo tijolo tijolo | tijolo vazio tijolo | tijolo tijolo tijolo |
+| Pirâmide | vazio vazio vazio | vazio tijolo vazio | tijolo tijolo tijolo |
+| Escada | vazio vazio tijolo | vazio tijolo tijolo | tijolo tijolo tijolo |
+
+A grade precisa bater **célula por célula**: as seis receitas ocupam o 3 x 3 inteiro, então não há deslocamento (uma pirâmide uma linha acima não vale). Cada receita também vale **espelhada da esquerda para a direita** (só a escada muda com isso). Qualquer outra coisa numa célula, ou uma célula vazia onde a receita pede algo, não bate. As receitas são testadas na ordem da tabela; nenhuma grade bate com duas.
+
+Código: `FillerRecipes`.
+
+## Trabalho
+
+Código: `FillerRule`. O reservatório de MJ é o `MjBuffer` de `docs/modpack/buildcraft-energia.md`, com os valores:
+
+| Valor | MJ |
+|---|---|
+| Mínimo recebido | 25 |
+| Máximo recebido | 100 |
+| Ativação | 25 |
+| Capacidade | 100 |
+| Perda | 25 a cada 40 tiques |
+
+O original configurava o reservatório também com uma **latência de 10 tiques**: a atualização do reservatório, a cada tique, chama o trabalho de 10 em 10 tiques quando ele guarda ao menos 25 MJ, independentemente do resto (ver abaixo).
+
+**Terminado.** O preenchedor nasce **terminado** e sem padrão; terminado e fora do modo Laço, ele não pede energia aos canos.
+
+**Padrão.** Toda mudança na grade recalcula o padrão. Se o padrão é o mesmo, nada muda. Um padrão novo põe o preenchedor para trabalhar. Ficar sem padrão o deixa terminado, exceto no modo Laço.
+
+**Tique.** Depois da atualização do reservatório:
+
+1. Terminado: no modo Laço recomeça (deixa de estar terminado); em qualquer outro modo, para aqui.
+2. Com **mais de 25 MJ** guardados (25 exatos não bastam), trabalha.
+
+**Trabalho.** No modo Desligado, nada. Senão:
+
+1. Tira **25 MJ**, inteiros ou nada; sem 25, para.
+2. Se tem caixa, tem padrão e não terminou: segura o **primeiro espaço de material com itens** (de 9 a 35) e dá um passo do padrão (um bloco); o padrão diz se terminou. Sem material, o passo não coloca nada e não termina.
+3. Se ainda guarda **mais de 25 MJ**, repete.
+
+Os 25 MJ são tirados mesmo sem caixa, sem padrão ou já terminado: o que sobra no reservatório é queimado em passos vazios até ficarem 25 MJ ou menos. Exemplos passados em jshell: com 100 MJ, um tique coloca 3 blocos e deixa 25; com 60, coloca 2 e deixa 10; com 40 e já terminado, a atualização do reservatório tira 25 e deixa 15.
+
+**Modos.** Uma ação de portão muda o modo: Desconhecido (o inicial), Ligado, Desligado, Laço. Ligado e Desconhecido trabalham igual. Desligado não trabalha e não pede energia. Laço recomeça sempre que termina, então uma área já pronta tem os buracos tapados de novo.
+
+**Ativo** é não terminado e fora do modo Desligado. Ativo, o preenchedor pede **100 MJ** (o máximo recebido) aos canos de energia; senão, nenhum.
+
+## O que é salvo
+
+Além dos itens e da caixa: se está **terminado** e o **modo** (na ordem Desconhecido, Ligado, Desligado, Laço). Um preenchedor salvo terminado continua terminado quando, ao carregar, reencontra o padrão da grade (só nesse primeiro recálculo; no modo Laço ele recomeça).
 
 ## Diferenças
 
