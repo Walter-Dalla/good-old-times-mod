@@ -331,25 +331,70 @@ public class BuildCraftFactoryGameTests {
 	}
 
 	/**
-	 * A working quarry holds a quarry ticket at level 31 on every chunk of its box and its own; once
-	 * the block is removed, none is left. In the Nether, so no other quarry test shares a chunk.
+	 * A working quarry holds a quarry ticket at level 31 on every chunk of its box and its own. With
+	 * barriers under every dug column it finds nothing, sends the head home and lets them go. A new
+	 * quarry put in its place holds them again, and once the block is removed none is left. In the
+	 * Nether, so no other quarry test shares a chunk.
 	 */
-	@GameTest(structure = QUARRY_AREA, dimension = "minecraft:the_nether", maxTicks = 40)
+	@GameTest(structure = QUARRY_AREA, dimension = "minecraft:the_nether", maxTicks = QUARRY_TICKS)
 	public void quarryHoldsAndReleasesItsChunks(GameTestHelper helper) {
-		QuarryBlockEntity quarry = quarry(helper);
+		for (int x = DIG_X_MIN; x <= DIG_X_MAX; x++) {
+			for (int z = DIG_Z_MIN; z <= DIG_Z_MAX; z++) {
+				helper.setBlock(new BlockPos(x, 0, z), Blocks.BARRIER);
+			}
+		}
+		QuarryBlockEntity first = quarry(helper);
 		BlockPos at = helper.absolutePos(QUARRY);
 		List<QuarryArea.Chunk> chunks = new ArrayList<>();
-		helper.startSequence().thenExecuteAfter(5, () -> {
-			chunks.addAll(quarry.box().chunks(at.getX(), at.getZ()));
-			for (QuarryArea.Chunk chunk : chunks) {
-				check(helper, quarryTickets(helper, chunk) == 1, "chunk " + chunk + " holds " + quarryTickets(helper, chunk) + " quarry tickets at 31");
-			}
+		QuarryBlockEntity[] second = new QuarryBlockEntity[1];
+		helper.startSequence().thenExecuteAfter(1, () -> {
+			chunks.addAll(first.box().chunks(at.getX(), at.getZ()));
+			checkTickets(helper, chunks, 1, "while building");
+		}).thenWaitUntil(() -> check(helper, !first.holdsChunks(), "the quarry still works")).thenExecute(() -> {
+			checkTickets(helper, chunks, 0, "once finished");
 			helper.setBlock(QUARRY, Blocks.AIR);
-		}).thenExecute(() -> {
-			for (QuarryArea.Chunk chunk : chunks) {
-				check(helper, quarryTickets(helper, chunk) == 0, "chunk " + chunk + " still holds a quarry ticket");
-			}
-		}).thenSucceed();
+			second[0] = quarry(helper);
+		}).thenExecuteAfter(1, () -> {
+			check(helper, second[0].holdsChunks(), "the new quarry does not work");
+			checkTickets(helper, chunks, 1, "for the new quarry");
+			helper.setBlock(QUARRY, Blocks.AIR);
+		}).thenExecute(() -> checkTickets(helper, chunks, 0, "once removed")).thenSucceed();
+	}
+
+	/**
+	 * A quarry whose box lies in chunks that are not loaded (far from the test, ticked by hand)
+	 * waits: no frame work is done, no MJ spent, and it asks for its tickets on every such tick.
+	 * Its tickets are dropped again through the removal hook.
+	 */
+	@GameTest
+	public void quarryWaitsForItsChunks(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos far = helper.absolutePos(BlockPos.ZERO).offset(2_000_000, 0, 2_000_000);
+		check(helper, !level.hasChunkAt(far), "the far position is loaded");
+		BlockState state = BuildCraftFactory.QUARRY.defaultBlockState().setValue(QuarryBlock.FACING, Direction.WEST);
+		QuarryBlockEntity quarry = new QuarryBlockEntity(far, state);
+		quarry.setLevel(level);
+		quarry.mjReceiver().receive(QUARRY_FEED, MjSide.WEST);
+		for (int i = 0; i < 3; i++) {
+			QuarryBlockEntity.serverTick(level, far, state, quarry);
+		}
+		List<QuarryArea.Chunk> chunks = quarry.box().chunks(far.getX(), far.getZ());
+		checkTickets(helper, chunks, 1, "while waiting");
+		quarry.preRemoveSideEffects(far, state);
+		checkTickets(helper, chunks, 0, "after removal");
+		float stored = quarry.buffer().stored();
+		check(helper, quarry.phase() == QuarryBlockEntity.Phase.FRAME && quarry.queuedCell() == null, "the quarry worked: " + quarry.phase()
+				+ ", queued " + quarry.queuedCell());
+		check(helper, stored > QUARRY_FEED - QuarryArm.BUILD_ACTIVATION, "the quarry spent MJ: " + stored + " left of " + QUARRY_FEED);
+		helper.succeed();
+	}
+
+	/** Each chunk of {@code chunks} holds {@code expected} quarry tickets at level 31. */
+	private static void checkTickets(GameTestHelper helper, List<QuarryArea.Chunk> chunks, int expected, String when) {
+		for (QuarryArea.Chunk chunk : chunks) {
+			int held = quarryTickets(helper, chunk);
+			check(helper, held == expected, "chunk " + chunk + " holds " + held + " quarry tickets " + when);
+		}
 	}
 
 	/** Quarry tickets at level 31 on {@code chunk}. */
