@@ -1,10 +1,10 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 mining models
+d9dda5a6c76f6f6d7e29c63bdb5f405188eb8133 assets/good-old-times/blockstates/ic2_mining_pipe.json
+cecd64a2413881f76aa0b486483aac9043f880c8 assets/good-old-times/blockstates/ic2_mining_pipe_tip.json
 a43c7bb65095619fa2c299ce92be650c871ebe70 assets/good-old-times/blockstates/ic2_pump.json
-ffa79c26ca7b63d2108cfba40aafbe58cba43e11 assets/good-old-times/blockstates/mining_pipe.json
-58c7513089b93d029355a9d1328e87a5248af9cb assets/good-old-times/blockstates/mining_pipe_tip.json
+a188827e4a28f709a77fd14f1744609fafc66407 assets/good-old-times/items/ic2_mining_pipe.json
 9bbd9731da044ddc91d720ca5eaf4fcc0eefbece assets/good-old-times/items/ic2_pump.json
-9ae6a5d288d27dd7627845eab2f6b3b90fba6287 assets/good-old-times/items/mining_pipe.json
+31b01e776bac78e7562a7ecc251f0a7e2deca44e assets/good-old-times/models/block/ic2_mining_pipe_post.json
+bd1c2d66db3c62e3195eb7f438455db03765358a assets/good-old-times/models/block/ic2_mining_pipe_tip.json
 10dd89c0119cfd5272270271c333cdd8b75441f0 assets/good-old-times/models/block/ic2_pump.json
 797ecccd73fd6913fd0301464435a77b7f70bd8b assets/good-old-times/models/block/ic2_pump_active.json
-bf3eb740dae851e77383dd701179fa7e7f2ff0fd assets/good-old-times/models/block/mining_pipe_post.json
-56b1ae940359d7a5fc450b9dad50a3172ae2dc80 assets/good-old-times/models/block/mining_pipe_tip.json

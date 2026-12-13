@@ -58,7 +58,7 @@ final class Ic2MiningData {
 							.define('I', Ic2MaterialsData.REFINED_IRON_INGOTS)
 							.define('T', Ic2Resources.TREETAP)
 							.unlockedBy("has_refined_iron_ingot", has(Ic2MaterialsData.REFINED_IRON_INGOTS))
-							.save(output, key("mining_pipe"));
+							.save(output, key("ic2_mining_pipe"));
 					shaped(RecipeCategory.MISC, Ic2Mining.PUMP_ITEM)
 							.pattern("cCc").pattern("cMc").pattern("PTP")
 							.define('c', Ic2Materials.EMPTY_CELL)
@@ -66,7 +66,7 @@ final class Ic2MiningData {
 							.define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
 							.define('P', Ic2Mining.MINING_PIPE_ITEM)
 							.define('T', Ic2Resources.TREETAP)
-							.unlockedBy("has_mining_pipe", has(Ic2Mining.MINING_PIPE_ITEM))
+							.unlockedBy("has_ic2_mining_pipe", has(Ic2Mining.MINING_PIPE_ITEM))
 							.save(output, key("ic2_pump"));
 				}
 			};

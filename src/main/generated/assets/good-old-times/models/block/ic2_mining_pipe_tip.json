@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "good-old-times:block/mining_pipe_tip"
+    "all": "good-old-times:block/ic2_mining_pipe_tip"
   }
 }

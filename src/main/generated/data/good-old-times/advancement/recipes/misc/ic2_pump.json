@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_mining_pipe": {
+    "has_ic2_mining_pipe": {
       "conditions": {
         "items": [
           {
-            "items": "good-old-times:mining_pipe"
+            "items": "good-old-times:ic2_mining_pipe"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_mining_pipe"
+      "has_ic2_mining_pipe"
     ]
   ],
   "rewards": {

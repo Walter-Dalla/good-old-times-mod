@@ -77,34 +77,34 @@ class Ic2MiningDataTest {
 				{"type": "minecraft:crafting_shaped",
 				 "key": {"I": "#c:ingots/refined_iron", "T": "good-old-times:treetap"},
 				 "pattern": ["I I", "I I", "ITI"],
-				 "result": {"count": 8, "id": "good-old-times:mining_pipe"}}"""),
-				read(DATA.resolve("recipe/mining_pipe.json")));
+				 "result": {"count": 8, "id": "good-old-times:ic2_mining_pipe"}}"""),
+				read(DATA.resolve("recipe/ic2_mining_pipe.json")));
 		assertEquals(json("""
-				{"parent": "minecraft:block/fence_post", "textures": {"texture": "good-old-times:block/mining_pipe"}}"""),
-				read(ASSETS.resolve("models/block/mining_pipe_post.json")));
+				{"parent": "minecraft:block/fence_post", "textures": {"texture": "good-old-times:block/ic2_mining_pipe"}}"""),
+				read(ASSETS.resolve("models/block/ic2_mining_pipe_post.json")));
 		assertEquals(json("""
-				{"variants": {"": {"model": "good-old-times:block/mining_pipe_post"}}}"""),
-				read(ASSETS.resolve("blockstates/mining_pipe.json")));
+				{"variants": {"": {"model": "good-old-times:block/ic2_mining_pipe_post"}}}"""),
+				read(ASSETS.resolve("blockstates/ic2_mining_pipe.json")));
 		assertEquals(json("""
-				{"model": {"type": "minecraft:model", "model": "good-old-times:block/mining_pipe_post"}}"""),
-				read(ASSETS.resolve("items/mining_pipe.json")));
+				{"model": {"type": "minecraft:model", "model": "good-old-times:block/ic2_mining_pipe_post"}}"""),
+				read(ASSETS.resolve("items/ic2_mining_pipe.json")));
 		assertEquals(json("""
-				{"variants": {"": {"model": "good-old-times:block/mining_pipe_tip"}}}"""),
-				read(ASSETS.resolve("blockstates/mining_pipe_tip.json")));
+				{"variants": {"": {"model": "good-old-times:block/ic2_mining_pipe_tip"}}}"""),
+				read(ASSETS.resolve("blockstates/ic2_mining_pipe_tip.json")));
 		assertEquals(json("""
-				{"parent": "minecraft:block/cube_all", "textures": {"all": "good-old-times:block/mining_pipe_tip"}}"""),
-				read(ASSETS.resolve("models/block/mining_pipe_tip.json")));
-		for (String block : List.of("mining_pipe", "mining_pipe_tip")) {
+				{"parent": "minecraft:block/cube_all", "textures": {"all": "good-old-times:block/ic2_mining_pipe_tip"}}"""),
+				read(ASSETS.resolve("models/block/ic2_mining_pipe_tip.json")));
+		for (String block : List.of("ic2_mining_pipe", "ic2_mining_pipe_tip")) {
 			JsonArray entries = read(DATA.resolve("loot_table/blocks/" + block + ".json")).getAsJsonArray("pools")
 					.get(0).getAsJsonObject().getAsJsonArray("entries");
 			assertEquals(1, entries.size(), block);
-			assertEquals(NS + "mining_pipe", entries.get(0).getAsJsonObject().get("name").getAsString(), block);
+			assertEquals(NS + "ic2_mining_pipe", entries.get(0).getAsJsonObject().get("name").getAsString(), block);
 		}
-		assertTrue(Files.notExists(ASSETS.resolve("items/mining_pipe_tip.json")), "the tip has an item");
-		assertEquals("Mining Pipe", name("block.good-old-times.mining_pipe", "en_us"));
-		assertEquals("Cano de mineração", name("block.good-old-times.mining_pipe", "pt_br"));
-		assertEquals("Mining Pipe Tip", name("block.good-old-times.mining_pipe_tip", "en_us"));
-		assertEquals("Ponta do cano de mineração", name("block.good-old-times.mining_pipe_tip", "pt_br"));
+		assertTrue(Files.notExists(ASSETS.resolve("items/ic2_mining_pipe_tip.json")), "the tip has an item");
+		assertEquals("Mining Pipe", name("block.good-old-times.ic2_mining_pipe", "en_us"));
+		assertEquals("Cano de mineração", name("block.good-old-times.ic2_mining_pipe", "pt_br"));
+		assertEquals("Mining Pipe Tip", name("block.good-old-times.ic2_mining_pipe_tip", "en_us"));
+		assertEquals("Ponta do cano de mineração", name("block.good-old-times.ic2_mining_pipe_tip", "pt_br"));
 	}
 
 	@Test
@@ -112,7 +112,7 @@ class Ic2MiningDataTest {
 		assertEquals(json("""
 				{"type": "minecraft:crafting_shaped",
 				 "key": {"C": "good-old-times:electronic_circuit", "M": "good-old-times:machine_block",
-				         "P": "good-old-times:mining_pipe", "T": "good-old-times:treetap", "c": "good-old-times:empty_cell"},
+				         "P": "good-old-times:ic2_mining_pipe", "T": "good-old-times:treetap", "c": "good-old-times:empty_cell"},
 				 "pattern": ["cCc", "cMc", "PTP"],
 				 "result": {"id": "good-old-times:ic2_pump"}}"""),
 				read(DATA.resolve("recipe/ic2_pump.json")));

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "good-old-times:mining_pipe"
+        "recipes": "good-old-times:ic2_mining_pipe"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -26,7 +26,7 @@
   ],
   "rewards": {
     "recipes": [
-      "good-old-times:mining_pipe"
+      "good-old-times:ic2_mining_pipe"
     ]
   }
 }

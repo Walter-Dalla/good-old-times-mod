@@ -356,9 +356,9 @@ Entidade da área: `good-old-times:primed_explosive` (um explosivo do IC2 aceso,
 | `good-old-times:ic2_pump` | item | `ic2` | ic2-rest |
 | `good-old-times:ic2_pump` | entidade de bloco | `ic2` | ic2-rest |
 | `good-old-times:ic2_pump` | menu | `ic2` | ic2-rest |
-| `good-old-times:mining_pipe` | bloco | `ic2` | ic2-rest |
-| `good-old-times:mining_pipe` | item | `ic2` | ic2-rest |
-| `good-old-times:mining_pipe_tip` | bloco | `ic2` | ic2-rest |
+| `good-old-times:ic2_mining_pipe` | bloco | `ic2` | ic2-rest |
+| `good-old-times:ic2_mining_pipe` | item | `ic2` | ic2-rest |
+| `good-old-times:ic2_mining_pipe_tip` | bloco | `ic2` | ic2-rest |
 
 ### IC2: aparelhos
 

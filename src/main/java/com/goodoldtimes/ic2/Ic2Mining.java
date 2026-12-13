@@ -60,12 +60,12 @@ public final class Ic2Mining {
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("miner"),
 			FabricBlockEntityTypeBuilder.create(MinerBlockEntity::new, MINER).build());
 	/** The miner's shaft: a thin pole; mined with a pickaxe it drops itself. */
-	public static final MiningPipeBlock MINING_PIPE = CoreBlocks.register("mining_pipe",
+	public static final MiningPipeBlock MINING_PIPE = CoreBlocks.register("ic2_mining_pipe",
 			properties -> new MiningPipeBlock(properties, false), pipeProperties().noOcclusion(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
-	public static final BlockItem MINING_PIPE_ITEM = CoreItems.register("mining_pipe",
+	public static final BlockItem MINING_PIPE_ITEM = CoreItems.register("ic2_mining_pipe",
 			properties -> new MiningPipeBlock.PipeItem(MINING_PIPE, properties), new Item.Properties().useBlockDescriptionPrefix());
 	/** The lowest piece of the shaft: a full block with no item of its own; mined, it drops a mining pipe. */
-	public static final MiningPipeBlock MINING_PIPE_TIP = CoreBlocks.register("mining_pipe_tip",
+	public static final MiningPipeBlock MINING_PIPE_TIP = CoreBlocks.register("ic2_mining_pipe_tip",
 			properties -> new MiningPipeBlock(properties, true), pipeProperties(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
 
 	private Ic2Mining() {

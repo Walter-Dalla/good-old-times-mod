@@ -1,9 +1,9 @@
 """Textures of IndustrialCraft 2's mining: the pump's faces (front and side, idle and
 working; the models written by Ic2MiningData read block/ic2_pump_front.png,
 block/ic2_pump_side.png and their _active pair) and its screen; the mining pipe
-(block/mining_pipe.png, read through the game's fence post, which samples only
+(block/ic2_mining_pipe.png, read through the game's fence post, which samples only
 columns 6 to 9 of the sides and the middle square of the ends) and its tip
-(block/mining_pipe_tip.png, a whole cube).
+(block/ic2_mining_pipe_tip.png, a whole cube).
 
 The screen coordinates are the ones of PumpMenu (slots) and PumpScreen (energy
 gauge, tank bar, level mark and glass): change them together.
@@ -59,7 +59,7 @@ BIT = (58, 60, 66)
 BIT_EDGE = (190, 192, 198)
 
 
-def mining_pipe():
+def ic2_mining_pipe():
     """A steel tube: lit on its left, shaded on its right, a darker joint ring
     every eight pixels; the ends a ring around a dark bore."""
     c = Canvas()
@@ -74,7 +74,7 @@ def mining_pipe():
     return c
 
 
-def mining_pipe_tip():
+def ic2_mining_pipe_tip():
     """The drill head of the shaft: the steel tube coming down into a dark
     collar, a ring of cutting teeth below."""
     c = Canvas()
@@ -159,8 +159,8 @@ def pump_screen():
 
 TEXTURES = {
     "gui/container/ic2_pump.png": pump_screen,
-    "block/mining_pipe.png": mining_pipe,
-    "block/mining_pipe_tip.png": mining_pipe_tip,
+    "block/ic2_mining_pipe.png": ic2_mining_pipe,
+    "block/ic2_mining_pipe_tip.png": ic2_mining_pipe_tip,
 }
 for _face in ("front", "side"):
     TEXTURES[f"block/ic2_pump_{_face}.png"] = pump_face_drawer(_face == "front", False)
