@@ -42,10 +42,10 @@ public class SprayerItem extends Item {
 		if (player == null) {
 			return InteractionResult.PASS;
 		}
-		if (!(context.getLevel() instanceof ServerLevel level)) {
-			return InteractionResult.SUCCESS;
-		}
 		ItemStack stack = context.getItemInHand();
+		if (!(context.getLevel() instanceof ServerLevel level)) {
+			return clientGuess(context, player, stack);
+		}
 		boolean packPaid = payFromPack(player);
 		if (!packPaid && stack.getDamageValue() > LAST_SPRAY) {
 			return InteractionResult.FAIL;
@@ -62,6 +62,23 @@ public class SprayerItem extends Item {
 			stack.setDamageValue(stack.getDamageValue() + SPRAY_COST);
 		}
 		return InteractionResult.SUCCESS_SERVER;
+	}
+
+	/**
+	 * The client's answer, from what it sees without changing anything: a refusal when neither the
+	 * sprayer nor a worn pack has foam, or when the spray's start takes no foam; otherwise success.
+	 * The spread itself is drawn on the server, so the client does not foresee it.
+	 */
+	private static InteractionResult clientGuess(UseOnContext context, Player player, ItemStack stack) {
+		ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+		boolean packCanPay = chest.getItem() instanceof CfPackItem && chest.getDamageValue() < chest.getMaxDamage() - 1;
+		if (!packCanPay && stack.getDamageValue() > LAST_SPRAY) {
+			return InteractionResult.FAIL;
+		}
+		BlockPos clicked = context.getClickedPos();
+		boolean starts = context.getLevel().getBlockState(clicked).is(Ic2Construction.SCAFFOLD)
+				|| FoamBlock.canReplace(context.getLevel().getBlockState(clicked.relative(context.getClickedFace())));
+		return starts ? InteractionResult.SUCCESS : InteractionResult.FAIL;
 	}
 
 	/** Whether a CF pack worn on the chest gives this spray its foam (taking one pellet from it). */
