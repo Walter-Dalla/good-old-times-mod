@@ -4,6 +4,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.device.SmallDeviceRules;
 import com.goodoldtimes.ic2.item.WrenchRule;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of the IndustrialCraft 2 devices; called from {@link Ic2#register()}. The
- * teleporter (its block, item and block entity type) and the frequency transmitter.
+ * teleporter (its block, item and block entity type) and the frequency transmitter; the Tesla coil.
  */
 public final class Ic2Devices {
 	/** The teleporter: no screen; drops an advanced machine casing (the wrench saves the teleporter itself). */
@@ -54,6 +55,23 @@ public final class Ic2Devices {
 	public static final FrequencyTransmitterItem FREQUENCY_TRANSMITTER = CoreItems.register("frequency_transmitter",
 			FrequencyTransmitterItem::new, new Item.Properties().stacksTo(1));
 
+	/** The Tesla coil: no screen; drops a machine casing (the wrench saves the coil itself). */
+	public static final MachineBlock TESLA_COIL = CoreBlocks.register("tesla_coil",
+			properties -> new MachineBlock(TeslaBlockEntity::new, properties), BlockBehaviour.Properties.of()
+					.mapColor(MapColor.METAL)
+					.strength(2.0F)
+					.sound(BlockSoundSets.METAL)
+					.requiresCorrectToolForDrops(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	/** The Tesla coil as an item, with its input limit in the tooltip. */
+	public static final BlockItem TESLA_COIL_ITEM = CoreItems.register("tesla_coil",
+			properties -> new MachineBlock.MachineItem(TESLA_COIL, SmallDeviceRules.Tesla.MAX_INPUT, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The Tesla coil's block entity type, id {@code good-old-times:tesla_coil}. */
+	public static final BlockEntityType<TeslaBlockEntity> TESLA_COIL_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("tesla_coil"),
+			FabricBlockEntityTypeBuilder.create(TeslaBlockEntity::new, TESLA_COIL).build());
+
 	private Ic2Devices() {
 	}
 
@@ -61,5 +79,7 @@ public final class Ic2Devices {
 		CoreCreativeTab.add(TELEPORTER_ITEM);
 		CoreCreativeTab.add(FREQUENCY_TRANSMITTER);
 		Ic2Sounds.blockLoop(TELEPORTER, Ic2Sounds.TELE_CHARGED_LOOP);
+		CoreCreativeTab.add(TESLA_COIL_ITEM);
+		Ic2Energy.EU.registerSelf(TESLA_COIL_ENTITY);
 	}
 }

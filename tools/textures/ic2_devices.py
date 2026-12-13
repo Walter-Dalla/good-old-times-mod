@@ -84,3 +84,35 @@ TEXTURES = {
 for _face in ("side", "top"):
     TEXTURES[f"block/teleporter_{_face}.png"] = teleporter_face_drawer(_face == "top", False)
     TEXTURES[f"block/teleporter_{_face}_active.png"] = teleporter_face_drawer(_face == "top", True)
+
+TESLA_SEED = 160
+REDSTONE = (190, 30, 24)
+
+
+def tesla_coil_face(top):
+    """The plain casing. The top: a copper ring around a dark core with a red
+    spark; the side: a tall copper winding between two redstone strips."""
+    c = machine_casing("steel", TESLA_SEED + (1 if top else 0))
+    if top:
+        fill_rect(c, 4, 4, 8, 8, shade(COIL, -50))
+        fill_rect(c, 5, 5, 6, 6, COIL)
+        fill_rect(c, 6, 6, 4, 4, (30, 28, 30))
+        fill_rect(c, 7, 7, 2, 2, REDSTONE)
+        return c
+    for y in range(3, 13):
+        c.hline(6, 9, y, COIL if y % 2 else shade(COIL, -40))
+    for x in (3, 12):
+        c.vline(x, 4, 11, REDSTONE)
+    return c
+
+
+def tesla_coil_side():
+    return tesla_coil_face(False)
+
+
+def tesla_coil_top():
+    return tesla_coil_face(True)
+
+
+TEXTURES["block/tesla_coil_side.png"] = tesla_coil_side
+TEXTURES["block/tesla_coil_top.png"] = tesla_coil_top

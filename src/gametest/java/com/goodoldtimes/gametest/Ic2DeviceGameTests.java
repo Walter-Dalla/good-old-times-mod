@@ -9,6 +9,8 @@ import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.TeleporterBlockEntity;
+import com.goodoldtimes.ic2.TeslaBlockEntity;
+import com.goodoldtimes.ic2.device.SmallDeviceRules;
 import com.goodoldtimes.ic2.device.TeleporterRule;
 import com.goodoldtimes.ic2.energy.StorageTier;
 
@@ -178,6 +180,32 @@ public class Ic2DeviceGameTests {
 			helper.getLevel().getServer().getPlayerList().remove(player);
 			throw e;
 		}
+	}
+
+	/**
+	 * A full Tesla coil with a redstone block beside it shocks the pig two blocks away on its first
+	 * powered tick (25 damage kills it) and empties; the same coil without the redstone block keeps
+	 * its energy.
+	 */
+	@GameTest
+	public void teslaCoilShocksTheMobBesideItUnderRedstone(GameTestHelper helper) {
+		BlockPos powered = new BlockPos(1, 1, 1);
+		BlockPos idle = new BlockPos(1, 1, 7);
+		helper.setBlock(powered, Ic2Devices.TESLA_COIL);
+		helper.setBlock(idle, Ic2Devices.TESLA_COIL);
+		TeslaBlockEntity coil = helper.getBlockEntity(powered, TeslaBlockEntity.class);
+		TeslaBlockEntity unpowered = helper.getBlockEntity(idle, TeslaBlockEntity.class);
+		coil.rule().setEnergy(SmallDeviceRules.Tesla.MAX_ENERGY);
+		unpowered.rule().setEnergy(SmallDeviceRules.Tesla.MAX_ENERGY);
+		Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, powered.east(2));
+		helper.setBlock(powered.west(), Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(WAIT, () -> {
+			check(helper, !pig.isAlive(), "the pig survived with " + pig.getHealth());
+			check(helper, coil.rule().energy() == 0, "the coil kept " + coil.rule().energy());
+			check(helper, unpowered.rule().energy() == SmallDeviceRules.Tesla.MAX_ENERGY,
+					"the coil without signal spent energy: " + unpowered.rule().energy());
+			helper.succeed();
+		});
 	}
 
 	private static EuStorageBlockEntity pair(GameTestHelper helper, int energy) {
