@@ -98,6 +98,18 @@ class BoozeTest {
 	}
 
 	@Test
+	void rumTooOldOverflowsAsIn195b() {
+		BarrelRule edge = BarrelRule.restore(BarrelRule.RUM, 10, 21474836, true, 3, 0, 0, 0, 0, 0);
+		assertEquals(100, edge.rumProgress());
+		BarrelRule old = BarrelRule.restore(BarrelRule.RUM, 10, 21474837, true, 3, 0, 0, 0, 0, 0);
+		Booze mug = old.drawMug();
+		assertEquals(-283983, mug.rumProgress());
+		assertEquals(49, Booze.unpack(mug.packed()).rumProgress());
+		assertEquals(-20338596, old.age());
+		assertEquals(1, old.fill(BarrelRule.Input.SUGAR_CANE, 1, false, new BarrelRuleTest.Coins()));
+	}
+
+	@Test
 	void anEmptyBarrelHasNoRumProgress() {
 		assertEquals(0, new BarrelRule().rumProgress());
 		assertEquals(0, BarrelRule.restore(BarrelRule.RUM, 0, 500, true, 0, 0, 0, 0, 0, 0).rumProgress());

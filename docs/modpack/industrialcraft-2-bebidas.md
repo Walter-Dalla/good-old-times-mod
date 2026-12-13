@@ -105,6 +105,12 @@ Nota: o original tinha uma faixa 1 para sólidos entre 0,4167 e 0,5, mas a condi
 - tirar de um rum ainda não pronto (progresso abaixo de 100) põe a idade em 0: o envelhecimento recomeça;
 - tirar de um rum pronto põe a idade em tempo(q − 1) vezes o número de "prontos inteiros" que ele tinha (1 se estava entre 100 e 199, 2 entre 200 e 299…).
 
+**Outra peculiaridade do 1.95b, mantida: rum velho demais.** A conta idade × 100 é feita num inteiro de 32 bits. Acima de 21474836 ticks de idade (cerca de 895 dias de jogo sem torneira) ela estoura e o progresso fica negativo. A partir daí:
+
+- o rum conta como não pronto e é bebido como o Black Stuff;
+- a caneca guarda só os 7 bits baixos desse número negativo, ou seja, um progresso qualquer de 0 a 127 (num barril de 10 litros com idade 21474837, o progresso é −283983 e a caneca guarda 49);
+- tirar uma caneca deixa a idade negativa (−20338596 no mesmo exemplo), e com idade negativa o barril volta a aceitar cana-de-açúcar.
+
 **Fim do barril.** Quando a quantidade chega a 0, o barril volta a novo: vazio, detalhado, contagens e proporções da cerveja em zero. Não se tira mais do que há.
 
 **Valor da bebida.** A caneca e o barril em item guardam a bebida num número, bit a bit a partir do mais baixo:
