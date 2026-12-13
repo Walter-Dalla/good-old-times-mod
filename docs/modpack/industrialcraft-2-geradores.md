@@ -59,6 +59,7 @@ Regra em `GeothermalTank`; o espaço do fluido, visto do mundo, em `TankSlot` (o
 - Um balde de lava (devolve o balde vazio) ou uma `lava_cell` (consumida) acrescenta 1000 unidades, só enquanto cabem 1000 inteiras no tanque.
 - Pede combustível a todo tique (sempre que o tanque não passa do máximo), e não só com o tanque vazio: um balde no espaço entra assim que houver lugar.
 - Cada tique que produz gasta uma unidade. Um balde dá **1000 tiques** produzindo, ou seja 20000 EU com a rede levando tudo. Com o buffer cheio não produz e não gasta lava.
+- Lava vinda de uma bomba encostada (seção Bomba de `industrialcraft-2-mineracao.md`): das unidades oferecidas, o tanque aceita o que cabe e guarda **metade** do aceito; devolve o resto. As 3000 da bomba num tanque vazio viram 1500 unidades.
 
 ## Moinho de água
 

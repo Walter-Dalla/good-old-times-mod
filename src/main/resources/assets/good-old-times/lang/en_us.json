@@ -271,5 +271,6 @@
 	"subtitles.good-old-times.ic2.nanosabre_idle": "Nano Saber hums",
 	"subtitles.good-old-times.ic2.battery_use": "Battery discharges",
 	"subtitles.good-old-times.ic2.quantum_boots": "Quantum Boots leap",
-	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Quantum Helmet breathes"
+	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Quantum Helmet breathes",
+	"block.good-old-times.ic2_pump": "Pump"
 }

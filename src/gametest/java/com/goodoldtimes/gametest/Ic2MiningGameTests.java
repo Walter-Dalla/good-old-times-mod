@@ -1,5 +1,248 @@
 package com.goodoldtimes.gametest;
 
-/** In-world checks of the IndustrialCraft 2 mining area. */
+import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
+
+import java.util.Arrays;
+
+import com.goodoldtimes.buildcraft.BuildCraftFluids;
+import com.goodoldtimes.ic2.GeneratorBlockEntity;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Generators;
+import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Mining;
+import com.goodoldtimes.ic2.PumpBlockEntity;
+import com.goodoldtimes.ic2.PumpMenu;
+import com.goodoldtimes.ic2.device.PumpRule;
+import com.goodoldtimes.ic2.energy.EuSide;
+import com.goodoldtimes.ic2.generator.GeneratorKind;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+
+/**
+ * In-world checks of the IndustrialCraft 2 mining area. Numbers come from {@link PumpRule} and
+ * {@code docs/modpack/industrialcraft-2-mineracao.md}: a pump with energy is ready after
+ * {@link PumpRule#READY} ticks and pumps on that same tick.
+ */
 public class Ic2MiningGameTests {
+	/** The pump's spot, above the source; the structure's floor is two blocks down. */
+	private static final BlockPos PUMP = new BlockPos(3, 2, 3);
+	private static final BlockPos BELOW = PUMP.below();
+	/** Ticks a little after the first pumping, so the dropped item has settled. */
+	private static final int AFTER_READY = PumpRule.READY + 5;
+	/** How far from the pump a dropped item is looked for. */
+	private static final double DROP_RADIUS = 2.0;
+	/** What an empty geothermal generator keeps of the {@link PumpRule#LAVA_OFFER} 3000: half. */
+	private static final int LAVA_TAKEN = 1500;
+	/** A slot of the chest away from the first one. */
+	private static final int CHEST_SLOT = 13;
+	/** Ticks of charging before the menu is read. */
+	private static final int MENU_TICKS = 10;
+	/** Ticks a pump one charge short of ready needs to pump, with margin. */
+	private static final int SHORT_WAIT = 5;
+
+	/** 200 EU charge the pump in 200 ticks; then the water source below becomes a water bucket, dropped beside it. */
+	@GameTest(maxTicks = AFTER_READY + 20)
+	public void pumpFillsABucketFromTheWaterBelow(GameTestHelper helper) {
+		pool(helper, Blocks.WATER);
+		PumpBlockEntity pump = pump(helper);
+		pump.setItem(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Items.BUCKET));
+		pump.rule().setEnergy(PumpRule.CAPACITY);
+		helper.startSequence()
+				.thenExecuteAfter(PumpRule.READY - 10, () -> {
+					check(helper, pump.getItem(PumpBlockEntity.CONTAINER_SLOT).is(Items.BUCKET), "pumped before tick " + PumpRule.READY);
+					check(helper, pump.rule().charge() > 0 && !pump.rule().ready(), "charge " + pump.rule().charge());
+					helper.assertBlockPresent(Blocks.WATER, BELOW);
+				})
+				.thenExecuteAfter(AFTER_READY - (PumpRule.READY - 10), () -> {
+					check(helper, pump.getItem(PumpBlockEntity.CONTAINER_SLOT).isEmpty(), "the bucket is still in the slot");
+					check(helper, !helper.getBlockState(BELOW).is(Blocks.WATER) || !helper.getBlockState(BELOW).getFluidState().isSource(),
+							"the source is still there: " + helper.getBlockState(BELOW));
+					check(helper, pump.rule().charge() == 0 && pump.rule().energy() == 0,
+							"charge " + pump.rule().charge() + ", energy " + pump.rule().energy());
+					helper.assertItemEntityPresent(Items.WATER_BUCKET, PUMP, DROP_RADIUS);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * The lava source below goes to the geothermal generator east of the pump: 3000 offered, all
+	 * taken at half worth (1500 units); the bucket in the slot stays empty and nothing drops.
+	 */
+	@GameTest(maxTicks = AFTER_READY + 20)
+	public void pumpSendsLavaToTheGeothermalGeneratorBesideIt(GameTestHelper helper) {
+		pool(helper, Blocks.LAVA);
+		helper.setBlock(PUMP.east(), Ic2Generators.block(GeneratorKind.GEOTHERMAL).defaultBlockState());
+		GeneratorBlockEntity generator = helper.getBlockEntity(PUMP.east(), GeneratorBlockEntity.class);
+		PumpBlockEntity pump = pump(helper);
+		pump.setItem(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Items.BUCKET));
+		pump.rule().setEnergy(PumpRule.CAPACITY);
+		helper.runAfterDelay(AFTER_READY, () -> {
+			check(helper, !helper.getBlockState(BELOW).is(Blocks.LAVA), "the lava is still there");
+			check(helper, pump.getItem(PumpBlockEntity.CONTAINER_SLOT).is(Items.BUCKET), "the bucket was used");
+			// Taken on the pumping tick, then burnt one unit per tick while the generator works.
+			int fuel = generator.fuel();
+			check(helper, fuel > LAVA_TAKEN - (AFTER_READY - PumpRule.READY) - 2 && fuel <= LAVA_TAKEN, "lava in the generator " + fuel);
+			helper.assertItemEntityNotPresent(Items.LAVA_BUCKET, PUMP, DROP_RADIUS);
+			helper.succeed();
+		});
+	}
+
+	/** With nothing in its own slot, the pump fills the empty bucket of the chest west of it, in place. */
+	@GameTest(maxTicks = AFTER_READY + 20)
+	public void pumpFillsABucketInsideAChestBesideIt(GameTestHelper helper) {
+		pool(helper, Blocks.WATER);
+		helper.setBlock(PUMP.west(), Blocks.CHEST.defaultBlockState());
+		ChestBlockEntity chest = helper.getBlockEntity(PUMP.west(), ChestBlockEntity.class);
+		chest.setItem(CHEST_SLOT, new ItemStack(Items.BUCKET));
+		PumpBlockEntity pump = pump(helper);
+		pump.rule().setEnergy(PumpRule.CAPACITY);
+		helper.runAfterDelay(AFTER_READY, () -> {
+			check(helper, chest.getItem(CHEST_SLOT).is(Items.WATER_BUCKET), "chest slot " + chest.getItem(CHEST_SLOT));
+			check(helper, !helper.getBlockState(BELOW).is(Blocks.WATER) || !helper.getBlockState(BELOW).getFluidState().isSource(),
+					"the source is still there");
+			check(helper, pump.rule().charge() == 0, "charge " + pump.rule().charge());
+			helper.assertItemEntityNotPresent(Items.WATER_BUCKET, PUMP, DROP_RADIUS);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * After some ticks of charging the menu's energy and pump charge equal the block entity's, also on
+	 * a client menu fed the shorts the game sends; shift-click routes a bucket and a battery.
+	 */
+	@GameTest
+	public void pumpMenuShowsEnergyAndCharge(GameTestHelper helper) {
+		PumpBlockEntity pump = pump(helper);
+		pump.rule().setEnergy(PumpRule.CAPACITY);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		PumpMenu server = PumpMenu.server(1, player.getInventory(), pump);
+		helper.runAfterDelay(MENU_TICKS, () -> {
+			int energy = pump.rule().energy();
+			int charge = pump.rule().charge();
+			check(helper, charge > 0 && energy < PumpRule.CAPACITY, "the pump did not charge: charge " + charge + ", energy " + energy);
+			check(helper, server.energy() == energy && server.charge() == charge,
+					"server menu " + server.energy() + "/" + server.charge() + " vs " + energy + "/" + charge);
+
+			PumpMenu client = PumpMenu.client(1, player.getInventory());
+			client.setData(0, (short) energy);
+			client.setData(1, (short) charge);
+			check(helper, client.energy() == energy && client.charge() == charge,
+					"client menu " + client.energy() + "/" + client.charge());
+			check(helper, client.chargeLevel() == (float) charge / PumpRule.READY, "charge level " + client.chargeLevel());
+
+			// Menu slots: 0 and 1 the pump, then the 27 inventory slots (player slots 9 … 35).
+			int firstInventorySlot = PumpBlockEntity.SLOTS;
+			player.getInventory().setItem(9, new ItemStack(Items.BUCKET));
+			player.getInventory().setItem(10, new ItemStack(Ic2ElectricItems.SINGLE_USE_BATTERY));
+			player.getInventory().setItem(11, new ItemStack(Items.STONE));
+			server.quickMoveStack(player, firstInventorySlot);
+			server.quickMoveStack(player, firstInventorySlot + 1);
+			server.quickMoveStack(player, firstInventorySlot + 2);
+			check(helper, pump.getItem(PumpBlockEntity.CONTAINER_SLOT).is(Items.BUCKET), "bucket not in the container slot");
+			check(helper, pump.getItem(PumpBlockEntity.CHARGE_SLOT).is(Ic2ElectricItems.SINGLE_USE_BATTERY), "battery not in the charge slot");
+			check(helper, player.getInventory().getItem(11).is(Items.STONE), "the stone moved");
+			check(helper, !server.getSlot(PumpBlockEntity.CONTAINER_SLOT).mayPlace(new ItemStack(Items.STONE)), "the container slot takes stone");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A source of another fluid (BuildCraft oil) is taken by the game's bucket pickup when the slot
+	 * holds a bucket: the oil bucket drops beside the pump, the slot empties and the charge goes to 0.
+	 */
+	@GameTest
+	public void pumpPicksUpOilWithTheGameBucket(GameTestHelper helper) {
+		pool(helper, BuildCraftFluids.OIL_BLOCK);
+		PumpBlockEntity pump = almostReadyPump(helper);
+		pump.setItem(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Items.BUCKET));
+		helper.runAfterDelay(SHORT_WAIT, () -> {
+			check(helper, !helper.getBlockState(BELOW).is(BuildCraftFluids.OIL_BLOCK)
+					|| !helper.getBlockState(BELOW).getFluidState().isSource(), "the oil source is still there");
+			check(helper, pump.getItem(PumpBlockEntity.CONTAINER_SLOT).isEmpty(), "the bucket is still in the slot");
+			check(helper, pump.rule().charge() < PumpRule.READY, "charge " + pump.rule().charge());
+			helper.assertItemEntityPresent(BuildCraftFluids.OIL_BUCKET, PUMP, DROP_RADIUS);
+			helper.succeed();
+		});
+	}
+
+	/** One cell of a stack of three becomes a water cell, dropped beside the pump; two stay in the slot. */
+	@GameTest
+	public void pumpFillsOneCellOfTheStack(GameTestHelper helper) {
+		pool(helper, Blocks.WATER);
+		PumpBlockEntity pump = almostReadyPump(helper);
+		pump.setItem(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Ic2Materials.EMPTY_CELL, 3));
+		helper.runAfterDelay(SHORT_WAIT, () -> {
+			ItemStack left = pump.getItem(PumpBlockEntity.CONTAINER_SLOT);
+			check(helper, left.is(Ic2Materials.EMPTY_CELL) && left.getCount() == 2, "slot " + left);
+			helper.assertItemEntityPresent(Ic2Materials.WATER_CELL, PUMP, DROP_RADIUS);
+			helper.succeed();
+		});
+	}
+
+	/** Hoppers reach the charge slot through the bottom and the container slot through the other five faces. */
+	@GameTest
+	public void pumpHopperFacesReachTheirSlots(GameTestHelper helper) {
+		PumpBlockEntity pump = pump(helper);
+		for (Direction side : Direction.values()) {
+			int expected = side == Direction.DOWN ? PumpBlockEntity.CHARGE_SLOT : PumpBlockEntity.CONTAINER_SLOT;
+			int[] slots = pump.getSlotsForFace(side);
+			check(helper, slots.length == 1 && slots[0] == expected, side + " reaches " + Arrays.toString(slots));
+		}
+		check(helper, pump.canPlaceItemThroughFace(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Items.BUCKET), Direction.UP),
+				"a bucket does not go in from the top");
+		check(helper, !pump.canPlaceItemThroughFace(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Items.STONE), Direction.UP),
+				"stone goes in from the top");
+		helper.succeed();
+	}
+
+	/** A packet above 32 EU blows the pump up; 32 EU is taken. */
+	@GameTest
+	public void pumpBlowsUpAbove32Eu(GameTestHelper helper) {
+		PumpBlockEntity pump = pump(helper);
+		int rest = pump.inject(EuSide.UP, PumpRule.MAX_INPUT);
+		check(helper, rest == 0 && pump.rule().energy() == PumpRule.MAX_INPUT, "32 EU: rest " + rest + ", energy " + pump.rule().energy());
+		pump.inject(EuSide.UP, PumpRule.MAX_INPUT + 1);
+		helper.runAfterDelay(1, () -> {
+			check(helper, !helper.getBlockState(PUMP).is(Ic2Mining.PUMP), "the pump stands: " + helper.getBlockState(PUMP));
+			helper.succeed();
+		});
+	}
+
+	/** Places the pump. */
+	private static PumpBlockEntity pump(GameTestHelper helper) {
+		helper.setBlock(PUMP, Ic2Mining.PUMP.defaultBlockState());
+		return helper.getBlockEntity(PUMP, PumpBlockEntity.class);
+	}
+
+	/** Places a pump one tick of charge short of ready, with a little energy. */
+	private static PumpBlockEntity almostReadyPump(GameTestHelper helper) {
+		PumpBlockEntity pump = pump(helper);
+		pump.rule().setCharge(PumpRule.READY - 1);
+		pump.rule().setEnergy(SHORT_WAIT);
+		return pump;
+	}
+
+	/** A one-block pool of {@code fluid} under the pump: the source walled in by stone, so it neither spreads nor drains. */
+	private static void pool(GameTestHelper helper, Block fluid) {
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				helper.setBlock(BELOW.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+				if (dx != 0 || dz != 0) {
+					helper.setBlock(BELOW.offset(dx, 0, dz), Blocks.STONE.defaultBlockState());
+				}
+			}
+		}
+		helper.setBlock(BELOW, fluid.defaultBlockState());
+	}
 }

@@ -342,6 +342,10 @@ Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:ic2_pump` | bloco | `ic2` | ic2-rest |
+| `good-old-times:ic2_pump` | item | `ic2` | ic2-rest |
+| `good-old-times:ic2_pump` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:ic2_pump` | menu | `ic2` | ic2-rest |
 
 ### IC2: aparelhos
 
