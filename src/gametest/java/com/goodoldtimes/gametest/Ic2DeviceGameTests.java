@@ -2,11 +2,15 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
+import java.util.List;
+
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Devices;
+import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.IronFenceBlock;
@@ -19,6 +23,7 @@ import com.goodoldtimes.ic2.TeslaBlockEntity;
 import com.goodoldtimes.ic2.device.SmallDeviceRules;
 import com.goodoldtimes.ic2.device.TeleporterRule;
 import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -33,6 +38,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -305,6 +311,65 @@ public class Ic2DeviceGameTests {
 		helper.getBlockEntity(cable.south(), EuStorageBlockEntity.class).buffer().setEnergy(StorageTier.MFE.capacity());
 		check(helper, SmallDeviceRules.Luminator.pops(StorageTier.MFE.output() - 1), "an MFE packet no longer pops a luminator");
 		helper.runAfterDelay(WAIT, () -> {
+			helper.assertBlockNotPresent(Ic2Devices.LUMINATOR, lamp);
+			helper.assertItemEntityNotPresent(Ic2Devices.LUMINATOR_ITEM, lamp, 3.0);
+			helper.succeed();
+		});
+	}
+
+	/** A full RE battery used on a dark luminator gives it all its 10000 EU and lights it. */
+	@GameTest
+	public void luminatorChargesFromAnElectricItemAndLights(GameTestHelper helper) {
+		BlockPos lamp = new BlockPos(2, 2, 2);
+		helper.setBlock(lamp.below(), Blocks.STONE);
+		helper.setBlock(lamp, luminator(Direction.UP, false));
+		LuminatorBlockEntity entity = helper.getBlockEntity(lamp, LuminatorBlockEntity.class);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack battery = Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY);
+		player.setItemInHand(InteractionHand.MAIN_HAND, battery);
+		helper.useBlock(lamp, player);
+		check(helper, entity.rule().energy() == SmallDeviceRules.Luminator.MAX_ENERGY, "the lamp holds " + entity.rule().energy());
+		check(helper, Ic2Electric.charge(battery) == 0, "the battery kept " + Ic2Electric.charge(battery));
+		check(helper, helper.getBlockState(lamp).getValue(LuminatorBlock.LIT), "the lamp is dark");
+		helper.succeed();
+	}
+
+	/** A creeper standing in a lit luminator catches fire; one beside a dark luminator does not. */
+	@GameTest
+	public void litLuminatorSetsAMonsterOnFire(GameTestHelper helper) {
+		BlockPos lit = new BlockPos(1, 2, 1);
+		BlockPos dark = new BlockPos(5, 2, 5);
+		for (BlockPos lamp : List.of(lit, dark)) {
+			helper.setBlock(lamp.below(), Blocks.STONE);
+			helper.setBlock(lamp, luminator(Direction.UP, false));
+		}
+		helper.getBlockEntity(lit, LuminatorBlockEntity.class).inject(EuSide.DOWN, SmallDeviceRules.Luminator.MAX_INPUT);
+		Creeper burning = helper.spawnWithNoFreeWill(EntityTypes.CREEPER, lit);
+		Creeper cold = helper.spawnWithNoFreeWill(EntityTypes.CREEPER, dark);
+		helper.runAfterDelay(WAIT, () -> {
+			check(helper, helper.getBlockState(lit).getValue(LuminatorBlock.LIT), "the lamp is dark");
+			check(helper, burning.getRemainingFireTicks() > 0, "the creeper in the lit lamp is not burning");
+			check(helper, cold.getRemainingFireTicks() <= 0, "the creeper in the dark lamp is burning");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A wall luminator on stone is the small lamp; its support turned to glass makes it the whole
+	 * plate; the support taken away removes it, and nothing drops.
+	 */
+	@GameTest
+	public void luminatorFollowsItsSupportAndVanishesWithoutIt(GameTestHelper helper) {
+		BlockPos lamp = new BlockPos(2, 2, 2);
+		BlockPos support = lamp.south();
+		helper.setBlock(support, Blocks.STONE);
+		helper.setBlock(lamp, luminator(Direction.NORTH, false));
+		helper.setBlock(support, Blocks.GLASS);
+		check(helper, helper.getBlockState(lamp).getValue(LuminatorBlock.FULL_COVER), "the lamp on glass is not a whole plate");
+		helper.setBlock(support, Blocks.STONE);
+		check(helper, !helper.getBlockState(lamp).getValue(LuminatorBlock.FULL_COVER), "the lamp on stone is a whole plate");
+		helper.setBlock(support, Blocks.AIR);
+		helper.runAfterDelay(2, () -> {
 			helper.assertBlockNotPresent(Ic2Devices.LUMINATOR, lamp);
 			helper.assertItemEntityNotPresent(Ic2Devices.LUMINATOR_ITEM, lamp, 3.0);
 			helper.succeed();
