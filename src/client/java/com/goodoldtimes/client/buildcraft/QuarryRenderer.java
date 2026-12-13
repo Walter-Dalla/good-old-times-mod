@@ -202,7 +202,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 		return VIEW_DISTANCE;
 	}
 
-	/** In view while the camera is near the quarry or any point of its box. */
+	/** In view while the camera is near the quarry, any point of its box, or the arm down to the head. */
 	@Override
 	public boolean shouldRender(QuarryBlockEntity quarry, Vec3 cameraPosition) {
 		BlockPos pos = quarry.getBlockPos();
@@ -220,6 +220,9 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 			maxX = Math.max(maxX, box.xMax() + 1.0);
 			maxY = Math.max(maxY, box.yMax() + 1.0);
 			maxZ = Math.max(maxZ, box.zMax() + 1.0);
+		}
+		if (quarry.phase() == QuarryBlockEntity.Phase.DIG) {
+			minY = Math.min(minY, quarry.headY());
 		}
 		Vec3 nearest = new Vec3(Math.clamp(cameraPosition.x, minX, maxX), Math.clamp(cameraPosition.y, minY, maxY),
 				Math.clamp(cameraPosition.z, minZ, maxZ));
