@@ -23,7 +23,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Draws the liquid a tank block holds, as the 1.2.5 tank renderer: one box of the liquid's still
  * sprite, inset on the four sides, from the block's floor up to the block's share of its own
- * capacity, in {@value #STAGES} height steps. Each block of a column draws only its own liquid.
+ * capacity, in {@value #STAGES} height steps; the lowest step is a thin film on the floor, so any
+ * liquid at all shows. Each block of a column draws only its own liquid.
  */
 public class TankRenderer implements BlockEntityRenderer<TankBlockEntity, TankRenderer.State> {
 	/** Height steps of the liquid; a full block is drawn at step {@value #STAGES} - 1. */
@@ -35,11 +36,20 @@ public class TankRenderer implements BlockEntityRenderer<TankBlockEntity, TankRe
 	public TankRenderer(BlockEntityRendererProvider.Context context) {
 	}
 
-	/** Height of the liquid in block units for {@code amount} units: {@code step / STAGES}. */
+	/** Height of the thin film drawn at step 0, where the original drew a flat box on the floor. */
+	static final float FILM = 0.01F;
+
+	/**
+	 * Height of the liquid in block units for {@code amount} units: {@code step / STAGES}, at
+	 * least {@link #FILM} for any liquid at all; 0 for none.
+	 */
 	static float height(int amount) {
-		int clamped = Math.min(Math.max(amount, 0), TankColumn.CAPACITY);
+		if (amount <= 0) {
+			return 0.0F;
+		}
+		int clamped = Math.min(amount, TankColumn.CAPACITY);
 		int step = (int) ((float) clamped / TankColumn.CAPACITY * (STAGES - 1));
-		return step / (float) STAGES;
+		return Math.max(step / (float) STAGES, FILM);
 	}
 
 	@Override
@@ -58,9 +68,6 @@ public class TankRenderer implements BlockEntityRenderer<TankBlockEntity, TankRe
 			return;
 		}
 		state.height = height(amount);
-		if (state.height <= 0.0F) {
-			return;
-		}
 		state.sprite = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
 				.get(fluid.getFluid().defaultFluidState()).stillMaterial().sprite();
 		int colour = tank.getLevel() instanceof ClientLevel level
