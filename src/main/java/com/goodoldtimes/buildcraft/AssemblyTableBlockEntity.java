@@ -61,7 +61,7 @@ public class AssemblyTableBlockEntity extends BaseContainerBlockEntity implement
 	/** Slots of the table. */
 	public static final int SLOTS = 12;
 	/** A finished result dropped in the world starts this high above the table's base. */
-	private static final double DROP_HEIGHT = 0.7;
+	public static final double DROP_HEIGHT = 0.7;
 	private static final String ENERGY_TAG = "energyStored";
 	private static final String PLANNED_TAG = "planned";
 	private static final String RECIPE_TAG = "recipe";
@@ -185,12 +185,20 @@ public class AssemblyTableBlockEntity extends BaseContainerBlockEntity implement
 				.orElse(null);
 	}
 
-	/** Sends a finished result out: inventories, else a pipe, else dropped above the table's centre. */
+	/** Sends the result of a finished recipe out. */
 	private void deliver(ServerLevel server, ResourceKey<Recipe<?>> key) {
 		AssemblyRecipe recipe = recipe(key);
-		if (recipe == null) {
-			return;
+		if (recipe != null) {
+			deliver(server, recipe.result().create());
 		}
+	}
+
+	/**
+	 * Sends {@code result} out as a finished result: what fits into neighbouring inventories, else
+	 * into a pipe, and only what is left drops above the table's centre, {@link #DROP_HEIGHT} high.
+	 * Public for the gametests, which hand it any stack.
+	 */
+	public void deliver(ServerLevel server, ItemStack result) {
 		MachineOutput.Site<ItemStack> around = FactoryMachine.site(server, worldPosition);
 		FactoryMachine.output(server).deliver(new MachineOutput.Site<>() {
 			@Override
@@ -218,7 +226,7 @@ public class AssemblyTableBlockEntity extends BaseContainerBlockEntity implement
 				server.addFreshEntity(new ItemEntity(server, worldPosition.getX() + 0.5, worldPosition.getY() + DROP_HEIGHT,
 						worldPosition.getZ() + 0.5, stack.copy()));
 			}
-		}, recipe.result().create());
+		}, result);
 	}
 
 	/** Works the potential outputs out again when the kinds in the slots changed (server side). */

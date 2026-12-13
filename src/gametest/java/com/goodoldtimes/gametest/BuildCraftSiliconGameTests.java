@@ -11,10 +11,16 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 
 /** In-world checks of the assembly table and the chipsets of BuildCraft Silicon. */
 public class BuildCraftSiliconGameTests {
@@ -83,6 +89,34 @@ public class BuildCraftSiliconGameTests {
 			check(helper, table.energyStored() == 20000, "energy: " + table.energyStored());
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A result of 8 handed out beside a chest with room for 4: the chest takes 4 and only the other
+	 * 4 drop, above the table's centre at the drop height (the 3.1.5 table dropped the whole result
+	 * again).
+	 */
+	@GameTest(maxTicks = 20)
+	public void tableDropsOnlyWhatTheChestRefuses(GameTestHelper helper) {
+		AssemblyTableBlockEntity table = table(helper);
+		helper.setBlock(TABLE.east(), Blocks.CHEST);
+		ChestBlockEntity chest = BuildCraftItemPipeGameTests.chest(helper, TABLE.east());
+		for (int i = 0; i < chest.getContainerSize() - 1; i++) {
+			chest.setItem(i, new ItemStack(Items.DIRT, 64));
+		}
+		chest.setItem(chest.getContainerSize() - 1, new ItemStack(Items.REDSTONE, 60));
+		table.deliver(helper.getLevel(), new ItemStack(Items.REDSTONE, 8));
+		int stored = chest.countItem(Items.REDSTONE);
+		check(helper, stored == 64, "the chest holds " + stored + " redstone");
+		List<ItemEntity> dropped = helper.getEntities(EntityTypes.ITEM);
+		check(helper, dropped.size() == 1, dropped.size() + " item entities");
+		ItemEntity entity = dropped.get(0);
+		check(helper, entity.getItem().is(Items.REDSTONE) && entity.getItem().getCount() == 4, "dropped " + entity.getItem());
+		BlockPos at = helper.absolutePos(TABLE);
+		check(helper, entity.getX() == at.getX() + 0.5 && entity.getZ() == at.getZ() + 0.5
+				&& entity.getY() == at.getY() + AssemblyTableBlockEntity.DROP_HEIGHT,
+				"dropped at " + entity.position() + ", table at " + at);
+		helper.succeed();
 	}
 
 	/** A table broken with items in it drops none of them, as in 3.1.5 (owner's choice). */
