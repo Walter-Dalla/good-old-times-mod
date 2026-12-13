@@ -38,6 +38,13 @@ public final class CropSpecies {
 		public boolean collide(CropState crop, CropSite.Walker walker, RandomGenerator random) {
 			return false;
 		}
+
+		@Override
+		public boolean leftClick(CropState crop, CropSite site, CropSite.Walker player, RandomGenerator random,
+				List<CropCard.Drop> out) {
+			crop.reset();
+			return true;
+		}
 	});
 
 	public static final CropCard WHEAT = register(new CropCard("Wheat", "Notch", 1, new int[] {0, 4, 0, 0, 2},
@@ -202,6 +209,24 @@ public final class CropSpecies {
 				crop.dirty = true;
 			}
 			return super.collide(crop, walker, random);
+		}
+
+		@Override
+		public boolean rightClick(CropState crop, CropSite site, CropSite.Walker player, RandomGenerator random,
+				List<CropCard.Drop> out) {
+			if (!player.sneaking()) {
+				collide(crop, player, random);
+			}
+			return CropRule.harvest(crop, site, random, out);
+		}
+
+		@Override
+		public boolean leftClick(CropState crop, CropSite site, CropSite.Walker player, RandomGenerator random,
+				List<CropCard.Drop> out) {
+			if (!player.sneaking()) {
+				collide(crop, player, random);
+			}
+			return CropRule.pick(crop, site, true, random, out);
 		}
 
 		@Override

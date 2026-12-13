@@ -1,6 +1,7 @@
 package com.goodoldtimes.ic2.crop;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
@@ -158,6 +159,18 @@ public abstract class CropCard {
 	/** Something walks through the plant; true = it may trample it. */
 	public boolean collide(CropState crop, CropSite.Walker walker, RandomGenerator random) {
 		return walker.living() && (walker.falling() || walker.sprinting());
+	}
+
+	/** A right click on the plant with nothing the stick takes: harvests it. */
+	public boolean rightClick(CropState crop, CropSite site, CropSite.Walker player, RandomGenerator random,
+			List<Drop> out) {
+		return CropRule.harvest(crop, site, random, out);
+	}
+
+	/** A left click on the plant: picks it by hand. */
+	public boolean leftClick(CropState crop, CropSite site, CropSite.Walker player, RandomGenerator random,
+			List<Drop> out) {
+		return CropRule.pick(crop, site, true, random, out);
 	}
 
 	/** Called on every crop tick before growth. */

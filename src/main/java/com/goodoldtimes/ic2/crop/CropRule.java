@@ -1,6 +1,7 @@
 package com.goodoldtimes.ic2.crop;
 
 import com.goodoldtimes.ic2.crop.CropSite.Biome;
+import java.util.List;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 
@@ -67,6 +68,176 @@ public final class CropRule {
 			return 0;
 		}
 		return Math.max(0, base * (100 - neg) / 100);
+	}
+
+	/** Answer of {@link #applyHydration} when the stick takes no water. */
+	public static final int REFUSED = -1;
+
+	/**
+	 * Harvests a ripe plant (right click): the drops go to {@code out} and the plant returns to its
+	 * size after harvest.
+	 *
+	 * @return whether the plant could be harvested (even with nothing dropped)
+	 */
+	public static boolean harvest(CropState crop, CropSite site, RandomGenerator random, List<CropCard.Drop> out) {
+		if (crop.species < 0 || !crop.card().canBeHarvested(crop)) {
+			return false;
+		}
+		CropCard card = crop.card();
+		float chance = card.dropGainChance();
+		for (int i = 0; i < crop.gain; i++) {
+			chance *= 1.03F;
+		}
+		chance -= random.nextFloat();
+		int drops = 0;
+		while (chance > 0.0F) {
+			drops++;
+			chance -= random.nextFloat();
+		}
+		for (int i = 0; i < drops; i++) {
+			CropCard.Drop drop = card.gain(crop, site, random);
+			if (drop != null) {
+				if (random.nextInt(100) <= crop.gain) {
+					drop = drop.plusOne();
+				}
+				out.add(drop);
+			}
+		}
+		crop.size = card.sizeAfterHarvest(crop, random);
+		crop.dirty = true;
+		return true;
+	}
+
+	/**
+	 * Picks the plant (left click): harvests it if ripe, then maybe gives seeds, then empties the stick.
+	 *
+	 * @param byHand false when a machine picks; it lowers the second seed chance
+	 * @return false only for a stick with no plant
+	 */
+	public static boolean pick(CropState crop, CropSite site, boolean byHand, RandomGenerator random,
+			List<CropCard.Drop> out) {
+		if (crop.species < 0) {
+			return false;
+		}
+		boolean harvested = harvest(crop, site, random, out);
+		CropCard card = crop.card();
+		float first = card.dropSeedChance(crop);
+		for (int i = 0; i < crop.resistance; i++) {
+			first *= 1.1F;
+		}
+		int seeds = 0;
+		if (harvested) {
+			if (random.nextFloat() <= (first + 1.0F) * 0.8F) {
+				seeds++;
+			}
+			float chance = card.dropSeedChance(crop) + crop.growth / 100.0F;
+			if (!byHand) {
+				chance *= 0.8F;
+			}
+			for (int i = 23; i < crop.gain; i++) {
+				chance *= 0.95F;
+			}
+			if (random.nextFloat() <= chance) {
+				seeds++;
+			}
+		} else if (random.nextFloat() <= first * 1.5F) {
+			seeds++;
+		}
+		for (int i = 0; i < seeds; i++) {
+			out.add(card.seeds(crop, random));
+		}
+		crop.reset();
+		return true;
+	}
+
+	/**
+	 * Something walks through the stick. When the species lets it trample, 1 time in 100 and against
+	 * the resistance the plant is lost.
+	 *
+	 * @return whether the plant was trampled: the stick is empty and the farmland below must turn to dirt
+	 */
+	public static boolean walkThrough(CropState crop, CropSite.Walker walker, RandomGenerator random) {
+		if (crop.species < 0 || !crop.card().collide(crop, walker, random)) {
+			return false;
+		}
+		if (random.nextInt(100) == 0 && random.nextInt(40) > crop.resistance) {
+			crop.reset();
+			return true;
+		}
+		return false;
+	}
+
+	/** Fertilizer (or bone meal): +100 by hand, +90 by machine, only below 100 stored. */
+	public static boolean applyFertilizer(CropState crop, boolean byHand) {
+		if (crop.nutrientStorage >= 100) {
+			return false;
+		}
+		crop.nutrientStorage += byHand ? 100 : 90;
+		return true;
+	}
+
+	/**
+	 * Hydration cell: fills the water to 200 by hand or 180 by machine (a machine only below 180),
+	 * no more than the cell has left.
+	 *
+	 * @param cellLeft water the cell still holds
+	 * @return the water applied (the cell wears by it), or {@link #REFUSED}
+	 */
+	public static int applyHydration(CropState crop, boolean byHand, int cellLeft) {
+		if (!(byHand || crop.waterStorage < 180) || crop.waterStorage >= 200) {
+			return REFUSED;
+		}
+		int apply = Math.min(byHand ? 200 - crop.waterStorage : 180 - crop.waterStorage, cellLeft);
+		crop.waterStorage += apply;
+		return apply;
+	}
+
+	/**
+	 * Weed-ex: +50 stored, below 100 by hand or below 150 by machine. With a plant (not the weed) and 75
+	 * or more stored, 1 time in 5 by hand or 1 in 3 by machine it hurts the plant: a draw of 0 to 4
+	 * lowers growth, gain and resistance (0), gain and resistance (1) or only resistance (2 to 4),
+	 * each never below 0.
+	 */
+	public static boolean applyWeedEx(CropState crop, boolean byHand, RandomGenerator random) {
+		if (!(crop.weedExStorage < 100 || !byHand) || crop.weedExStorage >= 150) {
+			return false;
+		}
+		crop.weedExStorage += 50;
+		boolean trigger = random.nextInt(3) == 0;
+		if (byHand) {
+			trigger = random.nextInt(5) == 0;
+		}
+		if (crop.species > 0 && crop.weedExStorage >= 75 && trigger) {
+			int roll = random.nextInt(5);
+			if (roll == 0 && crop.growth > 0) {
+				crop.growth--;
+			}
+			if (roll <= 1 && crop.gain > 0) {
+				crop.gain--;
+			}
+			if (crop.resistance > 0) {
+				crop.resistance--;
+			}
+		}
+		return true;
+	}
+
+	/** Water bucket or water cell: the water storage goes up to 10. */
+	public static boolean applyWater(CropState crop) {
+		if (crop.waterStorage < 10) {
+			crop.waterStorage = 10;
+			return true;
+		}
+		return false;
+	}
+
+	/** Wheat seeds as food: +25 nutrients while 50 or less are stored. */
+	public static boolean feedSeeds(CropState crop) {
+		if (crop.nutrientStorage <= 50) {
+			crop.nutrientStorage += 25;
+			return true;
+		}
+		return false;
 	}
 
 	/** Humidity, read again only when the cached value is unknown. */

@@ -105,3 +105,40 @@ Uma planta na estaca, a cada tique de plantação, nesta ordem:
 - Com tem < precisa, a falta vale (precisa − tem) × 4. Acima de 100, a planta morre (a estaca esvazia e o tique dá 0) se um sorteio de 0 a 31 sai maior que a resistência. Senão, a base é multiplicada por (100 − falta) / 100, nunca abaixo de 0.
 
 Todas as contas são inteiras, cortando para baixo.
+
+## Colheita e sementes
+
+### Colher (clique direito)
+
+Só uma planta madura (tabela, coluna "Dá") se colhe. A **chance de colheita** é a da espécie (0,95 por nível, salvo as exceções da tabela) multiplicada por 1,03 para cada ponto de ganho. Dela se tira um número sorteado entre 0 e 1; enquanto o resto fica acima de 0, sai mais um item e se tira outro sorteio. Assim, uma chance de 0,8 dá quase sempre 0 ou 1 item; uma de 2,0 (fungo do Nether) dá em média 2.
+
+Cada item que sai ganha mais 1 unidade com chance (ganho + 1) em 100. Depois, a planta volta ao seu tamanho depois da colheita. A colheita conta como feita mesmo quando não sai nada (o café no tamanho 4, por exemplo).
+
+### Arrancar (clique esquerdo)
+
+Arrancar colhe primeiro, se a planta está madura, e depois sorteia as sementes; no fim a estaca fica vazia (só a planta sai: os pontos de crescimento e as reservas ficam).
+
+- **Chance de semente da espécie:** 0 no tamanho 1; senão 0,5, pela metade no tamanho 2, multiplicada por 0,8 por nível. Ela é lida já com o tamanho de depois da colheita.
+- **Primeira chance:** a da espécie × 1,1 por ponto de resistência.
+- **Se houve colheita:** uma semente com chance (primeira + 1) × 0,8; outra com chance (a da espécie + crescimento / 100), × 0,8 quando quem arranca é uma máquina, × 0,95 por ponto de ganho acima de 23.
+- **Se não houve colheita:** uma semente com chance primeira × 1,5.
+
+Cada semente é um **saco de sementes** (`good-old-times:crop_seed`) com a espécie, o crescimento, o ganho, a resistência e o nível de análise da planta; trigo, abóbora e melancia de atributos de base dão a semente do jogo (§ Espécies, comportamentos próprios). A erva daninha não se arranca assim: o clique esquerdo só a tira (§ Espécies).
+
+### Pisoteio
+
+Um ser vivo que cai sobre a planta ou corre por ela pode pisoteá-la: 1 vez em 100, e só se um sorteio de 0 a 39 sai maior que a resistência. A planta se perde (a estaca fica vazia) e a terra arada de baixo vira terra. Cana, stickreed e erva daninha nunca são pisoteadas; a venomilia, antes, envenena (§ Espécies).
+
+## Cuidados
+
+Itens usados na estaca, com ou sem planta. "Por máquina" é o cultivador automático (crop-matron).
+
+| Cuidado | Efeito |
+|---|---|
+| Fertilizante (ou farinha de osso) | só com menos de 100 nutrientes guardados: +100 à mão, +90 por máquina |
+| Célula de hidratação | à mão, enche a água até 200; por máquina, até 180 e só com menos de 180; nunca mais do que a célula ainda tem, e a célula se gasta no que entregou |
+| Herbicida (weed-ex) | +50 guardados, só abaixo de 100 à mão ou abaixo de 150 por máquina (ver abaixo) |
+| Balde de água ou célula de água | a água guardada sobe para 10, se estava abaixo disso |
+| Sementes de trigo | +25 nutrientes, se havia 50 ou menos |
+
+**O herbicida faz mal à planta.** Com uma planta (que não seja a erva daninha) e 75 ou mais guardados depois de aplicar, 1 vez em 5 à mão (1 em 3 por máquina) um sorteio de 0 a 4 tira 1 ponto: com 0, do crescimento, do ganho e da resistência; com 1, do ganho e da resistência; de 2 a 4, só da resistência (nenhum abaixo de 0). A sequência em cascata é a do original. À mão o sorteio de 1 em 3 também é feito, mas quem decide é o de 1 em 5.
