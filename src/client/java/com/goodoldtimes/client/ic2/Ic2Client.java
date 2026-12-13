@@ -19,5 +19,6 @@ public final class Ic2Client {
 				Ic2.EU_STORAGE_MENU, EuStorageScreen::new);
 		Ic2MachinesClient.register();
 		Ic2GeneratorsClient.register();
+		Ic2ItemsClient.register();
 	}
 }

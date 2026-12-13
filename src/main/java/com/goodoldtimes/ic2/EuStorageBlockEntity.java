@@ -38,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
 public class EuStorageBlockEntity extends BaseContainerBlockEntity implements EuSource, EuSink, WorldlyContainer {
 	/** The upper slot: charges an electric item. */
 	public static final int CHARGE_SLOT = 0;
-	/** The lower slot: discharges an electric item or burns redstone dust. */
+	/** The lower slot: discharges an electric item, burns redstone dust or spends a single-use battery. */
 	public static final int DISCHARGE_SLOT = 1;
 	private static final int SLOTS = 2;
 	private static final String ENERGY_TAG = "energy";
@@ -103,13 +103,17 @@ public class EuStorageBlockEntity extends BaseContainerBlockEntity implements Eu
 		return rest;
 	}
 
-	/** Server ticker: sends one packet through the facing, then shows whether the block is full. */
+	/**
+	 * Server ticker: charges the item in the upper slot, takes energy from the lower slot, sends one
+	 * packet through the facing, then shows whether the block is full.
+	 */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, EuStorageBlockEntity storage) {
 		if (!(level instanceof ServerLevel serverLevel)) {
 			return;
 		}
 		int before = storage.buffer.energy();
-		boolean slotsChanged = storage.burnRedstone();
+		boolean slotsChanged = storage.chargeUpper();
+		slotsChanged |= storage.dischargeLower();
 		boolean stronglyPowered = level.getDirectSignalTo(pos) > 0;
 		storage.buffer.tick(stronglyPowered, amount -> Ic2Energy.network(serverLevel).emit(Ic2Energy.euPos(pos), amount));
 		if (storage.isRemoved()) {
@@ -131,10 +135,48 @@ public class EuStorageBlockEntity extends BaseContainerBlockEntity implements Eu
 		}
 	}
 
-	/** One redstone dust from the lower slot becomes 500 EU, when the 500 fit whole. */
-	private boolean burnRedstone() {
+	/** The voltage tier of a storage block as a source or sink of electric items: BatBox 1, MFE 2, MFSU 3. */
+	public static int itemTier(StorageTier tier) {
+		return switch (tier) {
+			case BATBOX -> 1;
+			case MFE -> 2;
+			case MFSU -> 3;
+		};
+	}
+
+	/** The electric item in the upper slot takes what it can of the energy held, within its transfer limit. */
+	private boolean chargeUpper() {
+		ItemStack upper = items.get(CHARGE_SLOT);
+		int energy = buffer.energy();
+		if (energy <= 0 || !Ic2Electric.isElectric(upper)) {
+			return false;
+		}
+		int sent = Ic2Electric.charge(upper, energy, itemTier(buffer.tier()), false, false);
+		buffer.setEnergy(energy - sent);
+		return sent > 0;
+	}
+
+	/**
+	 * While the block wants energy: a providing electric item in the lower slot gives up to the room
+	 * left, within its transfer limit; redstone dust gives {@link #REDSTONE_EU} and a single-use
+	 * battery {@link SingleUseBatteryItem#ENERGY}, one item spent, only when the whole value fits.
+	 */
+	private boolean dischargeLower() {
 		ItemStack lower = items.get(DISCHARGE_SLOT);
-		if (lower.is(Items.REDSTONE) && buffer.feed(REDSTONE_EU)) {
+		if (!buffer.demands() || lower.isEmpty()) {
+			return false;
+		}
+		if (Ic2Electric.isElectric(lower)) {
+			if (!Ic2Electric.provides(lower)) {
+				return false;
+			}
+			int room = buffer.tier().capacity() - buffer.energy();
+			int gain = Ic2Electric.discharge(lower, room, itemTier(buffer.tier()), false, false);
+			buffer.setEnergy(buffer.energy() + gain);
+			return gain > 0;
+		}
+		int gain = lower.is(Items.REDSTONE) ? REDSTONE_EU : lower.is(Ic2ElectricItems.SINGLE_USE_BATTERY) ? SingleUseBatteryItem.ENERGY : 0;
+		if (gain > 0 && buffer.feed(gain)) {
 			lower.shrink(1);
 			return true;
 		}
@@ -149,14 +191,29 @@ public class EuStorageBlockEntity extends BaseContainerBlockEntity implements Eu
 		return redstone;
 	}
 
-	/** What a slot takes: nothing in the upper one yet (no electric item exists), redstone dust in the lower one. */
-	public static boolean acceptsInSlot(int slot, ItemStack stack) {
-		return slot == DISCHARGE_SLOT && stack.is(Items.REDSTONE);
+	/**
+	 * What a slot takes on a block of {@code tier}: an electric item of that tier at most in the upper
+	 * one; in the lower one a providing electric item of that tier at most, redstone dust or a
+	 * single-use battery.
+	 */
+	public static boolean acceptsInSlot(StorageTier tier, int slot, ItemStack stack) {
+		if (slot == CHARGE_SLOT) {
+			return Ic2Electric.isElectric(stack) && electricTier(stack) <= itemTier(tier);
+		}
+		if (slot == DISCHARGE_SLOT) {
+			return Ic2Electric.provides(stack) && electricTier(stack) <= itemTier(tier)
+					|| stack.is(Items.REDSTONE) || stack.is(Ic2ElectricItems.SINGLE_USE_BATTERY);
+		}
+		return false;
+	}
+
+	private static int electricTier(ItemStack stack) {
+		return stack.getItem() instanceof ElectricItem item ? item.spec().tier() : Integer.MAX_VALUE;
 	}
 
 	@Override
 	public boolean canPlaceItem(int slot, ItemStack stack) {
-		return acceptsInSlot(slot, stack);
+		return acceptsInSlot(buffer.tier(), slot, stack);
 	}
 
 	/** Hoppers reach the lower slot through the bottom face and the upper slot through the other five. */

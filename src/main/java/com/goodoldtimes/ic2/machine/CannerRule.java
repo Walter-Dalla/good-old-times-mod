@@ -1,8 +1,10 @@
 package com.goodoldtimes.ic2.machine;
 
 /**
- * The canning machine in food mode: one food and as many tin cans as its food value become as
- * many filled tin cans, in 50 ticks per food value.
+ * The canning machine. In food mode one food and as many tin cans as its food value become as
+ * many filled tin cans, in 50 ticks per food value ({@link #tick}). In fuel mode an empty fuel can
+ * or a fuel jetpack gathers the value of one fuel item every {@link #FUEL_STEP_TICKS} ticks, six
+ * in {@link #FUEL_TICKS}, and then takes the gathered fuel ({@link #fuelTick}).
  */
 public final class CannerRule {
 	public static final int STORAGE = 600;
@@ -14,9 +16,74 @@ public final class CannerRule {
 	public static final int CAKE_FOOD_VALUE = 6;
 	/** The lower slot is tried while the energy is at most this. */
 	public static final int FEED_BELOW = 600;
+	/** Ticks of work of one filling in fuel mode. */
+	public static final int FUEL_TICKS = 600;
+	/** One fuel item is taken every this many ticks of work. */
+	public static final int FUEL_STEP_TICKS = 100;
+	public static final int COALFUEL_VALUE = 2548;
+	public static final int BIOFUEL_VALUE = 868;
+
+	/** What the item in the can slot makes the machine do. */
+	public enum Mode {
+		/** Nothing to fill: the machine does not work. */
+		NONE,
+		/** Tin cans. */
+		FOOD,
+		/** An empty fuel can or a fuel jetpack. */
+		FUEL
+	}
+
+	/**
+	 * The fuel items: the two cells add a fixed value, the boosters a share of the fuel gathered
+	 * (the fraction times the fuel, in floating point, cut to an integer), and nothing while none is
+	 * gathered.
+	 */
+	public enum Fuel {
+		COALFUEL_CELL(COALFUEL_VALUE, 0.0),
+		BIOFUEL_CELL(BIOFUEL_VALUE, 0.0),
+		REDSTONE(0, 0.2),
+		GLOWSTONE_DUST(0, 0.3),
+		GUNPOWDER(0, 0.4);
+
+		private final int value;
+		private final double share;
+
+		Fuel(int value, double share) {
+			this.value = value;
+			this.share = share;
+		}
+
+		/** What one item adds to {@code gathered}. */
+		public int value(int gathered) {
+			if (share == 0.0) {
+				return value;
+			}
+			return gathered > 0 ? (int) (gathered * share) : 0;
+		}
+	}
+
+	/** The world side of the fuel mode, for one tick. */
+	public interface FuelWork {
+		/** The fuel item in the input has a value at the fuel gathered now, and the output is empty. */
+		boolean canWork();
+
+		/** As {@link ProcessCycle.Work#feed()}. */
+		boolean feed();
+
+		/**
+		 * Takes one fuel item from the input.
+		 *
+		 * @return its value at the fuel gathered so far, {@code gathered}
+		 */
+		int take(int gathered);
+
+		/** Ends the filling: the fuel can or the jetpack takes {@code gathered} and goes to the output. */
+		void fill(int gathered);
+	}
 
 	private final MachineBuffer buffer;
 	private int progress;
+	private int fuelGathered;
 
 	/** @param explode run when a packet above 32 arrives */
 	public CannerRule(Runnable explode) {
@@ -57,6 +124,24 @@ public final class CannerRule {
 		this.progress = Math.max(0, progress);
 	}
 
+	/** Fuel gathered so far in fuel mode. */
+	public int fuelGathered() {
+		return fuelGathered;
+	}
+
+	public void setFuelGathered(int fuelGathered) {
+		this.fuelGathered = Math.max(0, fuelGathered);
+	}
+
+	/** Ticks of work of one operation: the food's in food mode, {@link #FUEL_TICKS} in fuel mode, 0 for none. */
+	public static int ticks(Mode mode, int foodValue) {
+		return switch (mode) {
+			case FOOD -> foodValue > 0 ? ticks(foodValue) : 0;
+			case FUEL -> FUEL_TICKS;
+			case NONE -> 0;
+		};
+	}
+
 	/**
 	 * One game tick.
 	 *
@@ -77,14 +162,14 @@ public final class CannerRule {
 		boolean active = wasActive;
 		if (canWork && progress >= ticks(foodValue)) {
 			work.finish();
-			progress = 0;
+			reset();
 			active = false;
 		}
 
 		if (active && progress != 0) {
 			if (!canWork || buffer.energy() < ENERGY_PER_TICK) {
 				if (!canWork) {
-					progress = 0;
+					reset();
 				}
 				active = false;
 			}
@@ -93,14 +178,58 @@ public final class CannerRule {
 				active = true;
 			}
 		} else {
-			progress = 0;
+			reset();
+		}
+		return work(active);
+	}
+
+	/**
+	 * One game tick in fuel mode: as {@link #tick}, but at each {@link #FUEL_STEP_TICKS} of progress
+	 * one fuel item is taken and its value gathered, the filling ends at {@link #FUEL_TICKS}, and
+	 * without work the progress and the fuel gathered are kept.
+	 *
+	 * @param wasActive whether the machine was active after the previous tick
+	 * @return whether the machine is active after this tick
+	 */
+	public boolean fuelTick(boolean wasActive, FuelWork work) {
+		// Read once, as in food mode.
+		boolean canWork = work.canWork();
+		if (canWork && buffer.energy() <= FEED_BELOW && work.feed()) {
+			buffer.add(buffer.ceiling());
 		}
 
+		boolean active = wasActive;
+		if (canWork && progress > 0 && progress % FUEL_STEP_TICKS == 0) {
+			fuelGathered += work.take(fuelGathered);
+			if (progress >= FUEL_TICKS) {
+				work.fill(fuelGathered);
+				reset();
+				active = false;
+			}
+		}
+
+		if (active && progress != 0) {
+			if (!canWork || buffer.energy() < ENERGY_PER_TICK) {
+				active = false;
+			}
+		} else if (canWork && buffer.energy() >= ENERGY_PER_TICK) {
+			active = true;
+		}
+		return work(active);
+	}
+
+	private void reset() {
+		progress = 0;
+		fuelGathered = 0;
+	}
+
+	/** One EU and one tick of progress while active. */
+	private boolean work(boolean active) {
 		if (active) {
 			if (buffer.take(ENERGY_PER_TICK)) {
 				progress++;
 			} else {
-				active = false;
+				return false;
 			}
 		}
 		return active;

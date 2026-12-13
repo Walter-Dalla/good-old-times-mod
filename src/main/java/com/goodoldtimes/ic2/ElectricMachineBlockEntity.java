@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * An electric machine of the common cycle ({@link MachineKind}): its energy ({@link MachineBuffer}),
- * its cycle ({@link ProcessCycle}) and seven slots: 0 input, 1 the lower slot (redstone dust), 2
+ * its cycle ({@link ProcessCycle}) and seven slots: 0 input, 1 the lower slot (energy items), 2
  * output, 3 to 6 upgrades. A sink of the EU network on every face. Hoppers reach the input through
  * the top, the lower slot through the bottom and the output through the four sides. Saves
  * {@code energy}, {@code progress} and the slots in the vanilla container form.
@@ -164,15 +164,22 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 			return tickLevel != null && hasWork(tickLevel);
 		}
 
+		/**
+		 * Redstone dust is taken here and its energy added by the cycle; an electric item or a
+		 * single-use battery adds its own energy, at the tier the upgrades give.
+		 */
 		@Override
 		public boolean feed() {
 			ItemStack lower = items.get(LOWER_SLOT);
-			if (!lower.is(Items.REDSTONE)) {
-				return false;
+			if (lower.is(Items.REDSTONE)) {
+				lower.shrink(1);
+				setChanged();
+				return true;
 			}
-			lower.shrink(1);
-			setChanged();
-			return true;
+			if (drawFromItem(lower, buffer, buffer.upgrades().tier())) {
+				setChanged();
+			}
+			return false;
 		}
 
 		@Override
@@ -269,15 +276,49 @@ public class ElectricMachineBlockEntity extends BaseContainerBlockEntity impleme
 	}
 
 	/**
-	 * What a slot takes: anything in the input, redstone dust in the lower slot (electric items come
-	 * with ic2-electric-items), nothing in the output, the three upgrades in the upgrade slots.
+	 * Energy from an item in a machine's lower slot, other than redstone dust: a providing electric
+	 * item is discharged by up to the room left under the ceiling, as a sink of {@code tier} and
+	 * within its transfer limit; a single-use battery adds {@link SingleUseBatteryItem#ENERGY} and is
+	 * spent. An electric item that provides nothing gives nothing.
+	 *
+	 * @return whether energy was added
+	 */
+	public static boolean drawFromItem(ItemStack lower, MachineBuffer buffer, int tier) {
+		if (Ic2Electric.provides(lower)) {
+			int gain = Ic2Electric.discharge(lower, buffer.ceiling() - buffer.energy(), tier, false, false);
+			buffer.add(gain);
+			return gain > 0;
+		}
+		if (lower.is(Ic2ElectricItems.SINGLE_USE_BATTERY)) {
+			buffer.add(SingleUseBatteryItem.ENERGY);
+			lower.shrink(1);
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * What a machine's lower slot takes: redstone dust, a single-use battery, or an electric item
+	 * that provides energy, of {@code maxTier} at most.
+	 */
+	public static boolean takesInLowerSlot(ItemStack stack, int maxTier) {
+		if (stack.is(Items.REDSTONE) || stack.is(Ic2ElectricItems.SINGLE_USE_BATTERY)) {
+			return true;
+		}
+		return Ic2Electric.provides(stack) && stack.getItem() instanceof ElectricItem item && item.spec().tier() <= maxTier;
+	}
+
+	/**
+	 * What a slot takes: anything in the input; in the lower slot redstone dust, a single-use
+	 * battery or a providing electric item of any tier (the tier counts only when it is
+	 * discharged); nothing in the output; the three upgrades in the upgrade slots.
 	 */
 	public static boolean acceptsInSlot(int slot, ItemStack stack) {
 		if (slot == INPUT_SLOT) {
 			return true;
 		}
 		if (slot == LOWER_SLOT) {
-			return stack.is(Items.REDSTONE);
+			return takesInLowerSlot(stack, Integer.MAX_VALUE);
 		}
 		if (slot >= FIRST_UPGRADE_SLOT && slot < SLOTS) {
 			return isUpgrade(stack);

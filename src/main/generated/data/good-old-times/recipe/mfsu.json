@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:advanced_machine_block",
+    "C": "good-old-times:advanced_circuit",
+    "L": "good-old-times:lapotron_crystal",
+    "M": "good-old-times:mfe"
+  },
+  "pattern": [
+    "LCL",
+    "LML",
+    "LAL"
+  ],
+  "result": {
+    "id": "good-old-times:mfsu"
+  }
+}

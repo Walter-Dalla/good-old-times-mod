@@ -30,12 +30,15 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The canning machine in food mode, over {@link CannerRule}: one food and as many tin cans as its
- * food value become as many filled tin cans. Four slots: 0 the food, 1 the lower slot (redstone
- * dust), 2 the output, 3 the tin cans. A sink of the EU network on every face. Hoppers reach the
- * food through the top, the cans through the bottom, the lower slot through the side on the left
- * of the front (seen from the front) and the output through the other three sides. Saves
- * {@code energy}, {@code progress} and the slots in the vanilla container form.
+ * The canning machine, over {@link CannerRule}. The can slot sets the mode ({@link #mode}): with tin
+ * cans one food and as many cans as its food value become as many filled tin cans; with an empty
+ * fuel can or a fuel jetpack the fuel items of the food slot are gathered and the can (or the
+ * jetpack) leaves with them. Four slots: 0 the food or fuel, 1 the lower slot (energy items), 2 the
+ * output, 3 the cans. A sink of the EU network on every face. Hoppers reach the food through the
+ * top, the cans through the bottom, the lower slot through the side on the left of the front (seen
+ * from the front) and the output through the other three sides. Saves {@code energy},
+ * {@code progress}, {@code fuel_quality} (the fuel gathered) and the slots in the vanilla
+ * container form.
  */
 public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		implements EuSink, WorldlyContainer, MachineBlock.Ticking, SpecialMachineMenu.Machine {
@@ -44,13 +47,16 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 	public static final int OUTPUT_SLOT = 2;
 	public static final int CAN_SLOT = 3;
 	public static final int SLOTS = 4;
+	/** The tier the machine draws from an electric item at, as the original's (it takes no upgrades). */
+	public static final int ITEM_TIER = 1;
 	/** Screen numbers ({@link SpecialMachineMenu#value}). */
 	public static final int VALUE_ENERGY = 0;
 	public static final int VALUE_PROGRESS = 1;
-	/** Ticks of the operation on the food in the slot now, 0 for none. */
+	/** Ticks of the operation now: the food's in the slot, a whole filling in fuel mode, 0 for none. */
 	public static final int VALUE_TICKS = 2;
 	private static final String ENERGY_TAG = "energy";
 	private static final String PROGRESS_TAG = "progress";
+	private static final String FUEL_TAG = "fuel_quality";
 	/** The 1.2.5 rule: the screen stays open while the player is within 8 blocks of the block's centre. */
 	private static final double MAX_USE_DISTANCE_SQR = 8.0 * 8.0;
 
@@ -84,6 +90,43 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		return food == null ? 0 : CannerRule.foodValue(food.nutrition());
 	}
 
+	/** The mode the item in the can slot sets: tin cans, an empty fuel can or a fuel jetpack, or none. */
+	public static CannerRule.Mode mode(ItemStack can) {
+		if (can.is(Ic2Materials.TIN_CAN)) {
+			return CannerRule.Mode.FOOD;
+		}
+		if (can.is(Ic2Armor.FUEL_CAN) || can.getItem() instanceof JetpackItem pack && !pack.electric()) {
+			return CannerRule.Mode.FUEL;
+		}
+		return CannerRule.Mode.NONE;
+	}
+
+	/** The fuel item {@code stack} is, or null. */
+	public static CannerRule.@Nullable Fuel fuel(ItemStack stack) {
+		if (stack.is(Ic2Materials.COALFUEL_CELL)) {
+			return CannerRule.Fuel.COALFUEL_CELL;
+		}
+		if (stack.is(Ic2Materials.BIOFUEL_CELL)) {
+			return CannerRule.Fuel.BIOFUEL_CELL;
+		}
+		if (stack.is(Items.REDSTONE)) {
+			return CannerRule.Fuel.REDSTONE;
+		}
+		if (stack.is(Items.GLOWSTONE_DUST)) {
+			return CannerRule.Fuel.GLOWSTONE_DUST;
+		}
+		if (stack.is(Items.GUNPOWDER)) {
+			return CannerRule.Fuel.GUNPOWDER;
+		}
+		return null;
+	}
+
+	/** What the fuel item {@code stack} adds to {@code gathered}; 0 for anything else. */
+	public static int fuelValue(ItemStack stack, int gathered) {
+		CannerRule.Fuel fuel = fuel(stack);
+		return fuel == null ? 0 : fuel.value(gathered);
+	}
+
 	@Override
 	public boolean emitsTo(EuSide side, EuNode receiver) {
 		return false;
@@ -113,15 +156,18 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 	public void serverTick(ServerLevel level) {
 		int energy = rule.buffer().energy();
 		int progress = rule.progress();
+		int gathered = rule.fuelGathered();
 		boolean wasActive = getBlockState().getValue(MachineBlock.ACTIVE);
-		boolean active = rule.tick(wasActive, foodValue(items.get(FOOD_SLOT)), new Work(level));
+		boolean active = mode(items.get(CAN_SLOT)) == CannerRule.Mode.FUEL
+				? rule.fuelTick(wasActive, new FuelWork())
+				: rule.tick(wasActive, foodValue(items.get(FOOD_SLOT)), new Work(level));
 		if (isRemoved()) {
 			return;
 		}
 		if (active != wasActive) {
 			MachineBlock.setActive(level, worldPosition, active);
 		}
-		if (rule.buffer().energy() != energy || rule.progress() != progress) {
+		if (rule.buffer().energy() != energy || rule.progress() != progress || rule.fuelGathered() != gathered) {
 			setChanged();
 		}
 	}
@@ -141,13 +187,7 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 
 		@Override
 		public boolean feed() {
-			ItemStack lower = items.get(LOWER_SLOT);
-			if (!lower.is(Items.REDSTONE)) {
-				return false;
-			}
-			lower.shrink(1);
-			setChanged();
-			return true;
+			return feedFromLowerSlot();
 		}
 
 		@Override
@@ -155,6 +195,60 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 			can(level);
 			setChanged();
 		}
+	}
+
+	/** The world side of the fuel mode, for one tick. */
+	private final class FuelWork implements CannerRule.FuelWork {
+		@Override
+		public boolean canWork() {
+			return fuelValue(items.get(FOOD_SLOT), rule.fuelGathered()) > 0 && items.get(OUTPUT_SLOT).isEmpty();
+		}
+
+		@Override
+		public boolean feed() {
+			return feedFromLowerSlot();
+		}
+
+		@Override
+		public int take(int gathered) {
+			ItemStack input = items.get(FOOD_SLOT);
+			int value = fuelValue(input, gathered);
+			// The cell goes with its fuel: no empty cell comes back, as in 1.2.5.
+			input.shrink(1);
+			setChanged();
+			return value;
+		}
+
+		/**
+		 * An empty fuel can leaves the stack as a filled can of {@code gathered}; a jetpack leaves as
+		 * a new one, its fuel plus {@code gathered} (at most the capacity), nothing else kept.
+		 */
+		@Override
+		public void fill(int gathered) {
+			ItemStack can = items.get(CAN_SLOT);
+			if (can.is(Ic2Armor.FUEL_CAN)) {
+				can.shrink(1);
+				items.set(OUTPUT_SLOT, FilledFuelCanItem.filled(Ic2Armor.FILLED_FUEL_CAN, gathered));
+			} else {
+				items.set(OUTPUT_SLOT, JetpackItem.withFuel(can.getItem(), JetpackItem.fuel(can) + gathered));
+				items.set(CAN_SLOT, ItemStack.EMPTY);
+			}
+			setChanged();
+		}
+	}
+
+	/** Redstone dust is taken here and its energy added by the rule; an electric item or a single-use battery adds its own. */
+	private boolean feedFromLowerSlot() {
+		ItemStack lower = items.get(LOWER_SLOT);
+		if (lower.is(Items.REDSTONE)) {
+			lower.shrink(1);
+			setChanged();
+			return true;
+		}
+		if (ElectricMachineBlockEntity.drawFromItem(lower, rule.buffer(), ITEM_TIER)) {
+			setChanged();
+		}
+		return false;
 	}
 
 	private int cans() {
@@ -203,19 +297,23 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 			case VALUE_ENERGY -> rule.buffer().energy();
 			case VALUE_PROGRESS -> rule.progress();
 			case VALUE_TICKS -> {
-				int value = foodValue(items.get(FOOD_SLOT));
-				yield value > 0 ? CannerRule.ticks(value) : 0;
+				CannerRule.Mode mode = mode(items.get(CAN_SLOT));
+				yield CannerRule.ticks(mode == CannerRule.Mode.FUEL ? mode : CannerRule.Mode.FOOD, foodValue(items.get(FOOD_SLOT)));
 			}
 			default -> 0;
 		};
 	}
 
-	/** A food (value above 0) in the food slot, redstone dust in the lower slot, tin cans in the can slot. */
+	/**
+	 * A food (value above 0) or a fuel item in the food slot; in the lower slot redstone dust, a
+	 * single-use battery or a providing electric item of tier {@link #ITEM_TIER}; tin cans, empty
+	 * fuel cans or a fuel jetpack in the can slot (not the electric jetpack).
+	 */
 	public static boolean acceptsInSlot(int slot, ItemStack stack) {
 		return switch (slot) {
-			case FOOD_SLOT -> foodValue(stack) > 0;
-			case LOWER_SLOT -> stack.is(Items.REDSTONE);
-			case CAN_SLOT -> stack.is(Ic2Materials.TIN_CAN);
+			case FOOD_SLOT -> foodValue(stack) > 0 || fuel(stack) != null;
+			case LOWER_SLOT -> ElectricMachineBlockEntity.takesInLowerSlot(stack, ITEM_TIER);
+			case CAN_SLOT -> mode(stack) != CannerRule.Mode.NONE;
 			default -> false;
 		};
 	}
@@ -288,6 +386,7 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		ContainerHelper.loadAllItems(input, items);
 		rule.buffer().setEnergy(input.getIntOr(ENERGY_TAG, 0));
 		rule.setProgress(input.getIntOr(PROGRESS_TAG, 0));
+		rule.setFuelGathered(input.getIntOr(FUEL_TAG, 0));
 	}
 
 	@Override
@@ -296,5 +395,6 @@ public class CanningMachineBlockEntity extends BaseContainerBlockEntity
 		ContainerHelper.saveAllItems(output, items);
 		output.putInt(ENERGY_TAG, rule.buffer().energy());
 		output.putInt(PROGRESS_TAG, rule.progress());
+		output.putInt(FUEL_TAG, rule.fuelGathered());
 	}
 }

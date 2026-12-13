@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "R": "good-old-times:rubber",
+    "W": "#minecraft:wool"
+  },
+  "pattern": [
+    "R R",
+    "R R",
+    "RWR"
+  ],
+  "result": {
+    "id": "good-old-times:rubber_boots"
+  }
+}

@@ -5,6 +5,7 @@ import java.util.function.BiConsumer;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.ScrapboxItem;
@@ -167,8 +168,7 @@ final class Ic2MaterialsData {
 	/**
 	 * The scrap box's weighted list ({@code S/ic2/common/ItemScrapbox.java}) as the loot table
 	 * {@link ScrapboxItem#LOOT}: one roll, each entry one item, weight = the 1.2.5 chance × 10
-	 * (the wooden hoe's 5.01 becomes 50), in the spec's order. The SU battery (0.7) waits for
-	 * ic2-electric-items.
+	 * (the wooden hoe's 5.01 becomes 50), in the spec's order.
 	 */
 	static final class ScrapBoxLoot extends SimpleFabricLootTableSubProvider {
 		ScrapBoxLoot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -208,6 +208,7 @@ final class Ic2MaterialsData {
 					.add(entry(Ic2Materials.COPPER_DUST, 8))
 					.add(entry(Ic2Materials.TIN_DUST, 8))
 					.add(entry(Ic2Materials.PLANTBALL, 7))
+					.add(entry(Ic2ElectricItems.SINGLE_USE_BATTERY, 7))
 					.add(entry(Ic2Materials.IRON_DUST, 7))
 					.add(entry(Ic2Materials.GOLD_DUST, 7))
 					.add(entry(Items.SLIME_BALL, 6))

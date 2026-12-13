@@ -29,6 +29,8 @@ public class SpecialMachineMenu extends AbstractContainerMenu {
 	private static final int DATA_COUNT = VALUES * 2;
 	private static final int HALF_MASK = 0xFFFF;
 	private static final int HALF_BITS = 16;
+	/** {@link Kind#lowerSlot()} of a machine with no lower slot. */
+	public static final int NO_LOWER_SLOT = -1;
 
 	/** One machine slot on the screen; an output takes nothing from the player. */
 	public record Place(int slot, int x, int y, boolean output) {
@@ -45,38 +47,46 @@ public class SpecialMachineMenu extends AbstractContainerMenu {
 		/**
 		 * Values: energy, heat, progress. Slots: two inputs, the lower slot, two outputs.
 		 */
-		INDUCTION_FURNACE("induction_furnace", InductionFurnaceBlockEntity::acceptsInSlot, List.of(
+		INDUCTION_FURNACE("induction_furnace", InductionFurnaceBlockEntity::acceptsInSlot, InductionFurnaceBlockEntity.LOWER_SLOT, List.of(
 				new Place(InductionFurnaceBlockEntity.INPUT_SLOT, 47, 17, false),
 				new Place(InductionFurnaceBlockEntity.SECOND_INPUT_SLOT, 63, 17, false),
 				new Place(InductionFurnaceBlockEntity.LOWER_SLOT, 56, 53, false),
 				new Place(InductionFurnaceBlockEntity.OUTPUT_SLOT, 113, 35, true),
 				new Place(InductionFurnaceBlockEntity.SECOND_OUTPUT_SLOT, 131, 35, true))),
 		/**
-		 * Values: energy, progress, ticks of the operation on the food now. Slots: the food, the lower
-		 * slot, the output, the tin cans.
+		 * Values: energy, progress, ticks of the operation now (the food's, or a whole filling in fuel
+		 * mode). Slots: the food or fuel, the lower slot, the output, the cans. Shift-click: redstone
+		 * dust to the lower slot first and the rest to the food slot; a fuel can or a fuel jetpack to the can slot.
 		 */
-		CANNING_MACHINE("canning_machine", CanningMachineBlockEntity::acceptsInSlot, List.of(
+		CANNING_MACHINE("canning_machine", CanningMachineBlockEntity::acceptsInSlot, CanningMachineBlockEntity.LOWER_SLOT, List.of(
 				new Place(CanningMachineBlockEntity.FOOD_SLOT, 69, 17, false),
 				new Place(CanningMachineBlockEntity.LOWER_SLOT, 30, 45, false),
 				new Place(CanningMachineBlockEntity.OUTPUT_SLOT, 119, 35, true),
 				new Place(CanningMachineBlockEntity.CAN_SLOT, 69, 53, false))),
 		/** Value: the EU held inside. Slots: water cells, electrolyzed water cells. */
-		ELECTROLYZER("electrolyzer", ElectrolyzerBlockEntity::acceptsInSlot, List.of(
+		ELECTROLYZER("electrolyzer", ElectrolyzerBlockEntity::acceptsInSlot, NO_LOWER_SLOT, List.of(
 				new Place(ElectrolyzerBlockEntity.WATER_SLOT, 53, 35, false),
 				new Place(ElectrolyzerBlockEntity.ELECTROLYZED_SLOT, 112, 35, false))),
 		/** Values: energy, amplifier. Slots: scrap, the output. */
-		MASS_FABRICATOR("mass_fabricator", MassFabricatorBlockEntity::acceptsInSlot, List.of(
+		MASS_FABRICATOR("mass_fabricator", MassFabricatorBlockEntity::acceptsInSlot, NO_LOWER_SLOT, List.of(
 				new Place(MassFabricatorBlockEntity.SCRAP_SLOT, 114, 54, false),
 				new Place(MassFabricatorBlockEntity.OUTPUT_SLOT, 114, 18, true)));
 
 		private final String id;
 		private final BiPredicate<Integer, ItemStack> accepts;
+		private final int lowerSlot;
 		private final List<Place> places;
 
-		Kind(String id, BiPredicate<Integer, ItemStack> accepts, List<Place> places) {
+		Kind(String id, BiPredicate<Integer, ItemStack> accepts, int lowerSlot, List<Place> places) {
 			this.id = id;
 			this.accepts = accepts;
+			this.lowerSlot = lowerSlot;
 			this.places = places;
+		}
+
+		/** The slot the machine draws energy items from, {@link #NO_LOWER_SLOT} for none. */
+		public int lowerSlot() {
+			return lowerSlot;
 		}
 
 		/** Registry path of the machine, its menu type and its screen texture. */
@@ -205,8 +215,16 @@ public class SpecialMachineMenu extends AbstractContainerMenu {
 		return moved;
 	}
 
+	/**
+	 * What the lower slot takes goes there first: the inputs of the induction furnace take anything
+	 * and would catch a battery or a redstone dust before it.
+	 */
 	private boolean moveIntoMachine(ItemStack stack) {
 		boolean movedAny = false;
+		int lower = kind.lowerSlot();
+		if (lower >= 0 && kind.accepts(lower, stack)) {
+			movedAny = moveItemStackTo(stack, lower, lower + 1, false);
+		}
 		for (Place place : kind.places()) {
 			if (stack.isEmpty()) {
 				break;

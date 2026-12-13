@@ -1,5 +1,7 @@
 package com.goodoldtimes.ic2.energy;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * The thirteen cables, in the original's order. Ids keep the 1.2.5 names: {@code copper_cable}
  * is the insulated copper cable, {@code gold_cable} bare gold, {@code hv_cable} bare iron and
@@ -58,5 +60,31 @@ public enum CableType {
 	/** Width of the cable, in sixteenths of a block. */
 	public int thickness() {
 		return thickness;
+	}
+
+	/** The cable with one more layer of insulation; {@code null} when it takes none. */
+	public @Nullable CableType moreInsulation() {
+		return switch (this) {
+			case UNINSULATED_COPPER_CABLE -> COPPER_CABLE;
+			case GOLD_CABLE -> INSULATED_GOLD_CABLE;
+			case INSULATED_GOLD_CABLE -> DOUBLE_INSULATED_GOLD_CABLE;
+			case HV_CABLE -> INSULATED_HV_CABLE;
+			case INSULATED_HV_CABLE -> DOUBLE_INSULATED_HV_CABLE;
+			case DOUBLE_INSULATED_HV_CABLE -> QUAD_INSULATED_HV_CABLE;
+			default -> null;
+		};
+	}
+
+	/** The cable with one layer of insulation less; {@code null} when it has none to give. */
+	public @Nullable CableType lessInsulation() {
+		return switch (this) {
+			case COPPER_CABLE -> UNINSULATED_COPPER_CABLE;
+			case INSULATED_GOLD_CABLE -> GOLD_CABLE;
+			case DOUBLE_INSULATED_GOLD_CABLE -> INSULATED_GOLD_CABLE;
+			case INSULATED_HV_CABLE -> HV_CABLE;
+			case DOUBLE_INSULATED_HV_CABLE -> INSULATED_HV_CABLE;
+			case QUAD_INSULATED_HV_CABLE -> DOUBLE_INSULATED_HV_CABLE;
+			default -> null;
+		};
 	}
 }

@@ -88,7 +88,8 @@ class EntryPointsTest {
 
 	/** IndustrialCraft 2's gametests split by area, listed right after {@code Ic2GameTests}. */
 	private static final List<String> IC2_AREA_GAMETESTS = List.of(
-			"Ic2ResourceGameTests", "Ic2MaterialGameTests", "Ic2MachineGameTests", "Ic2GeneratorGameTests");
+			"Ic2ResourceGameTests", "Ic2MaterialGameTests", "Ic2MachineGameTests", "Ic2GeneratorGameTests",
+			"Ic2ItemGameTests", "Ic2ToolGameTests", "Ic2ArmorGameTests", "Ic2LaserGameTests");
 
 	/** BuildCraft's gametests split by area, listed right after {@code BuildCraftGameTests}. */
 	private static final List<String> BUILDCRAFT_AREA_GAMETESTS = List.of(

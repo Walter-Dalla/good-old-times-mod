@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "good-old-times:copper_cable",
+    "I": "#c:ingots/iron",
+    "S": "good-old-times:ic2_solar_panel"
+  },
+  "pattern": [
+    "III",
+    "ISI",
+    "CCC"
+  ],
+  "result": {
+    "id": "good-old-times:solar_helmet"
+  }
+}

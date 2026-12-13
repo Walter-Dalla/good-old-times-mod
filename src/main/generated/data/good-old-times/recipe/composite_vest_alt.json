@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "good-old-times:advanced_alloy",
+    "I": "minecraft:iron_chestplate",
+    "L": "minecraft:leather_chestplate"
+  },
+  "pattern": [
+    "A A",
+    "AIA",
+    "ALA"
+  ],
+  "result": {
+    "id": "good-old-times:composite_vest"
+  }
+}

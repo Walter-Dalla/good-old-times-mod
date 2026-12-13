@@ -1,0 +1,17 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "C": "good-old-times:advanced_circuit",
+    "G": "#c:dusts/glowstone",
+    "S": "good-old-times:re_battery",
+    "c": "good-old-times:copper_cable"
+  },
+  "pattern": [
+    " G ",
+    "GCG",
+    "cSc"
+  ],
+  "result": {
+    "id": "good-old-times:ov_scanner"
+  }
+}

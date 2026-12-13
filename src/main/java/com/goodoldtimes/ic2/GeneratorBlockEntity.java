@@ -56,10 +56,12 @@ import net.minecraft.world.phys.Vec3;
  * (not saved: a reloaded generator draws a new one); until then the loaded fuel waits beside it.
  */
 public class GeneratorBlockEntity extends BaseContainerBlockEntity implements EuSource, WorldlyContainer {
-	/** The upper slot: charges an electric item (none exists yet, so it takes nothing). */
+	/** The upper slot: charges an electric item of tier 1. */
 	public static final int CHARGE_SLOT = 0;
 	/** The lower slot, for the kinds that have one: fuel, or the bucket or cell of the tank. */
 	public static final int FUEL_SLOT = 1;
+	/** Every generator charges an item as a tier-1 source. */
+	public static final int ITEM_TIER = 1;
 	private static final String FUEL_TAG = "fuel";
 	private static final String STORAGE_TAG = "storage";
 	/** The 1.2.5 rule: the screen stays open while the player is within 8 blocks of the block's centre. */
@@ -186,7 +188,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 		GeneratorBuffer.Fuel fuel = generator.rule(serverLevel);
 		int storedBefore = generator.buffer.stored();
 		int fuelBefore = fuel.fuel();
-		boolean produced = generator.buffer.tick(fuel, stored -> 0,
+		ItemStack charged = generator.items.get(CHARGE_SLOT);
+		boolean produced = generator.buffer.tick(fuel, stored -> Ic2Electric.charge(charged, stored, ITEM_TIER, false, false),
 				amount -> Ic2Energy.network(serverLevel).emit(Ic2Energy.euPos(pos), amount));
 		if (generator.isRemoved()) {
 			return;
@@ -260,7 +263,14 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	 * desert rule).
 	 */
 	private boolean sunVisible(ServerLevel level) {
-		BlockPos over = worldPosition.above();
+		return sunVisible(level, worldPosition.above());
+	}
+
+	/**
+	 * The sun test of the solar panel at {@code over}, the block over the panel (or over whatever
+	 * else looks at the sun, as the solar helmet): see {@link #sunVisible(ServerLevel)}.
+	 */
+	public static boolean sunVisible(ServerLevel level, BlockPos over) {
 		if (!level.isBrightOutside() || !level.dimensionType().hasSkyLight() || !openToTheSky(level, over)) {
 			return false;
 		}
@@ -420,10 +430,13 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	}
 
 	/**
-	 * What a slot takes: nothing in the charge slot yet (no electric item exists), anything in the
-	 * fuel slot, as the plain 1.2.5 slot (an item that is no fuel just stays there).
+	 * What a slot takes: an electric item of tier 1 in the charge slot, anything in the fuel slot, as
+	 * the plain 1.2.5 slot (an item that is no fuel just stays there).
 	 */
 	public static boolean acceptsInSlot(int slot, ItemStack stack) {
+		if (slot == CHARGE_SLOT) {
+			return stack.getItem() instanceof ElectricItem item && item.spec().tier() <= ITEM_TIER;
+		}
 		return slot == FUEL_SLOT;
 	}
 

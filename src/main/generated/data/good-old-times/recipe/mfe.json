@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:energy_crystal",
+    "M": "good-old-times:machine_block",
+    "c": "good-old-times:copper_cable"
+  },
+  "pattern": [
+    "cCc",
+    "CMC",
+    "cCc"
+  ],
+  "result": {
+    "id": "good-old-times:mfe"
+  }
+}

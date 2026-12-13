@@ -11,7 +11,6 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * The screen of an electric machine of the common cycle: the seven machine slots (index 0 to 6,
@@ -152,7 +151,7 @@ public class ElectricMachineMenu extends AbstractContainerMenu {
 	}
 
 	/**
-	 * Out of the machine: to the inventory. Into it: redstone dust to the lower slot, an upgrade to
+	 * Out of the machine: to the inventory. Into it: what the lower slot takes to it, an upgrade to
 	 * the upgrade slots, anything else to the input.
 	 */
 	@Override
@@ -167,7 +166,7 @@ public class ElectricMachineMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, MACHINE_SLOTS, slots.size(), true)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (stack.is(Items.REDSTONE)) {
+		} else if (ElectricMachineBlockEntity.acceptsInSlot(ElectricMachineBlockEntity.LOWER_SLOT, stack)) {
 			if (!moveItemStackTo(stack, ElectricMachineBlockEntity.LOWER_SLOT, ElectricMachineBlockEntity.LOWER_SLOT + 1, false)) {
 				return ItemStack.EMPTY;
 			}

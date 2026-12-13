@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * wet hole (1 to 3 sticky resin pop out of that side and the hole turns dry) or, on a dry hole,
  * closes it for good on one chance in {@link #CLOSE_CHANCE} and, rolled apart, gets one resin on
  * one chance in {@link #DRY_RESIN_CHANCE}. Any use on rubber wood wears the tool by one, even on a
- * side with no hole. No sound: 1.2.5 played its own, which is not recreated.
+ * side with no hole. Each time resin pops out, the treetap sound plays at the block.
  */
 public class TreetapItem extends Item {
 	public static final int USES = 16;
@@ -92,5 +92,6 @@ public class TreetapItem extends Item {
 			resin.setPickUpDelay(PICK_UP_DELAY);
 			level.addFreshEntity(resin);
 		}
+		Ic2Sounds.play(level, pos, Ic2Sounds.TREETAP);
 	}
 }

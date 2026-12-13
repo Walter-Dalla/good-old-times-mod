@@ -38,6 +38,22 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | upgrade | `UpgradeItem`, `Upgrades` | Overclocker, transformador, armazenamento de energia |
 | gerador | `GeneratorKind`, `GeneratorBuffer` | Combustível, geotérmico, moinho de água, painel solar, moinho de vento |
 | vento | `Wind` | Força global, atualizada a cada 128 ticks |
+| item elétrico | `ElectricItem`, `ElectricSpec` | Item que guarda EU; `ElectricSpec` tem os quatro números: carga máxima, limite de transferência, nível, se fornece energia |
+| carga | `Ic2Electric` | EU guardada num item, no componente `good-old-times:charge`; só `Ic2Electric` lê e escreve. "dano do item", "durabilidade" |
+| nível do item | `ElectricSpec.tier()` | 1, 2 ou 3; uma fonte de nível menor que o do item não move nada. "tensão" |
+| regra de carga | `ElectricRule` | Quanto EU entra ou sai de um item: corta no limite de transferência (salvo quando quem chama o ignora) e no que cabe ou há |
+| receita elétrica | `electric_shaped` (`ElectricShapedRecipe`) | Receita moldada cujo resultado elétrico nasce com a soma da carga dos ingredientes |
+| chave inglesa do IC2 | `WrenchItem`, `WrenchItem.Electric` | Gira e tira máquinas do IC2. A chave do BuildCraft é `buildcraft_wrench`, outro item |
+| bloco que a chave atende | `Wrenchable` | Diz o alvo da chave (gira, sai, chance de sair inteiro) e a propriedade da face |
+| item usado antes do bloco | `Wrenchable.UsedFirst` | Age antes da tela do bloco: as chaves e o medidor de EU |
+| regra da chave | `WrenchRule` | Girar, tirar inteiro ou como drop, recusar por falta de energia |
+| scanner de minério | `ScannerRule`, `ScannerItem` | A coluna lida e o número informado; OD e OV |
+| laser de mineração | `LaserRule`, `MiningLaserItem` | Sete modos e o passo do feixe |
+| sabre nano | `SaberRule`, `NanoSaberItem` | Dano e gasto enquanto ligado |
+| armadura elétrica | `ArmorRule`, `ElectricArmorItem` | Parte do golpe que cada peça segura e o EU que gasta; também a regra de queda das botas de borracha |
+| jetpack | `JetpackRule`, `JetpackItem` | A combustível ou elétrico; um tick de voo, flutuar |
+| traje quântico | `QuantumRule`, `QuantumArmorItem` | Efeitos de cada peça por tick, cada uma paga com a própria carga |
+| combustível juntado | `CannerRule.fuelGathered()`, `CannerRule.Fuel` | Modo de combustível da enlatadora; salvo como `fuel_quality` |
 
 ## Minecraft 26.4
 
