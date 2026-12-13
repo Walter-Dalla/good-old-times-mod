@@ -523,8 +523,16 @@ public class QuarryBlockEntity extends BlockEntity {
 
 	/** The level's cells as the rules read them; read only while {@link #boxLoaded} holds. */
 	private record WorldCells(ServerLevel level) implements QuarryFrameBuild.Cells, QuarryScan.Cells {
+		/**
+		 * Above the build height (a quarry near the top: the search starts three above it) is
+		 * empty sky, not a block that would close the column; every other cell is in a loaded
+		 * chunk of the box.
+		 */
 		@Override
 		public DigKind kind(int x, int y, int z) {
+			if (level.isOutsideBuildHeight(y)) {
+				return DigKind.SOFT;
+			}
 			return FactoryMachine.digKind(level, new BlockPos(x, y, z));
 		}
 
