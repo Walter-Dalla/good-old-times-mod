@@ -17,12 +17,15 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -40,6 +43,10 @@ public class Ic2DeviceGameTests {
 	private static final BlockPos TO = new BlockPos(5, 2, 5);
 	/** What a pig's jump from {@link #FROM} to {@link #TO} costs: weight 100 over sqrt(32), stepped in jshell. */
 	private static final int PIG_COST = 3429;
+	/** The player of {@link #teleporterChargesAPlayerForInventoryOffHandAndArmour}: stepped in jshell. */
+	private static final int PLAYER_WEIGHT = 1256;
+	/** That player's jump from {@link #FROM} to {@link #TO}, stepped in jshell. */
+	private static final int PLAYER_COST = 43077;
 	/** Ticks given to the teleporter to act. */
 	private static final int WAIT = 10;
 
@@ -142,13 +149,49 @@ public class Ic2DeviceGameTests {
 	}
 
 	/**
-	 * Two teleporters, {@link #FROM} aiming at {@link #TO}; a BatBox holding {@code energy} below
-	 * {@link #FROM} and a redstone block west of it.
+	 * A player with half a stack of cobblestone, one ender pearl in the off hand, a helmet and boots
+	 * weighs 1000 + 50 + 6 + 200 = 1256; the jump to {@link #TO} costs {@link #PLAYER_COST}, taken
+	 * from an MFE, and the player lands on top of the target.
 	 */
+	@GameTest
+	public void teleporterChargesAPlayerForInventoryOffHandAndArmour(GameTestHelper helper) {
+		EuStorageBlockEntity storage = pair(helper, StorageTier.MFE, StorageTier.MFE.capacity());
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 32));
+			player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.ENDER_PEARL));
+			player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+			player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+			Vec3 above = helper.absoluteVec(Vec3.atBottomCenterOf(FROM.above()));
+			player.teleportTo(above.x, above.y, above.z);
+			check(helper, TeleporterRule.cost(PLAYER_WEIGHT, Math.sqrt(FROM.distSqr(TO))) == PLAYER_COST, "the rule's cost moved");
+			helper.runAfterDelay(WAIT, () -> {
+				int energy = storage.buffer().energy();
+				check(helper, energy == StorageTier.MFE.capacity() - PLAYER_COST, "MFE left with " + energy);
+				Vec3 at = helper.relativeVec(player.position());
+				check(helper, Math.abs(at.x - (TO.getX() + 0.5)) < 1.0E-6 && Math.abs(at.z - (TO.getZ() + 0.5)) < 1.0E-6
+						&& Math.abs(at.y - (TO.getY() + TeleporterRule.PLAYER_ARRIVAL)) < 1.0E-6, "player at " + at);
+				helper.getLevel().getServer().getPlayerList().remove(player);
+				helper.succeed();
+			});
+		} catch (RuntimeException e) {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+			throw e;
+		}
+	}
+
 	private static EuStorageBlockEntity pair(GameTestHelper helper, int energy) {
+		return pair(helper, StorageTier.BATBOX, energy);
+	}
+
+	/**
+	 * Two teleporters, {@link #FROM} aiming at {@link #TO}; a storage block of {@code tier} holding
+	 * {@code energy} below {@link #FROM} and a redstone block west of it.
+	 */
+	private static EuStorageBlockEntity pair(GameTestHelper helper, StorageTier tier, int energy) {
 		helper.setBlock(FROM, Ic2Devices.TELEPORTER);
 		helper.setBlock(TO, Ic2Devices.TELEPORTER);
-		helper.setBlock(FROM.below(), Ic2.storageBlock(StorageTier.BATBOX));
+		helper.setBlock(FROM.below(), Ic2.storageBlock(tier));
 		EuStorageBlockEntity storage = helper.getBlockEntity(FROM.below(), EuStorageBlockEntity.class);
 		storage.buffer().setEnergy(energy);
 		helper.getBlockEntity(FROM, TeleporterBlockEntity.class).setTarget(helper.absolutePos(TO));
