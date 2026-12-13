@@ -251,7 +251,7 @@ O motor a combustão guarda `fuel` (o nome do tipo, ausente enquanto nenhum tipo
 
 O que o módulo energy do 3.1.5 tem e esta execução não fez, e a execução que o traz:
 
-- **Canos**, inclusive os que levam o MJ: `bc-transport`. Até lá o MJ só passa do motor para o bloco da frente.
+- ~~Canos~~: feitos na `bc-transport` (`docs/modpack/buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`); o MJ agora corre pelos canos condutores.
 - **Refinaria e a receita do combustível** (óleo para combustível): `bc-factory`. Até lá o combustível só existe por comando ou modo criativo.
 - **Plantas (blueprints)** dos motores: `bc-builders`.
 - **Gatilhos de calor do motor** (azul, verde, amarelo, vermelho) para os portões: `bc-silicon-gates`.
