@@ -7,7 +7,9 @@ import com.goodoldtimes.core.CoreItems;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -53,6 +55,18 @@ public final class BuildCraftFactoryMachines {
 	public static final BlockEntityType<TankBlockEntity> TANK_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id(TANK_ID), FabricBlockEntityTypeBuilder.create(TankBlockEntity::new, TANK).build());
 
+	/** Id of the pump's block, item and block entity. */
+	static final String PUMP_ID = "buildcraft_pump";
+
+	/** The pump: metal, strength 5.0, a pickaxe mines it fastest. */
+	public static final FactoryPumpBlock PUMP = CoreBlocks.register(PUMP_ID, FactoryPumpBlock::new,
+			BlockBehaviour.Properties.of().strength(5.0F).sound(BlockSoundSets.METAL), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem PUMP_ITEM = CoreItems.register(PUMP_ID, properties -> new BlockItem(PUMP, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The pump's block entity, {@code good-old-times:buildcraft_pump}. */
+	public static final BlockEntityType<FactoryPumpBlockEntity> PUMP_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id(PUMP_ID), FabricBlockEntityTypeBuilder.create(FactoryPumpBlockEntity::new, PUMP).build());
+
 	private BuildCraftFactoryMachines() {
 	}
 
@@ -66,5 +80,9 @@ public final class BuildCraftFactoryMachines {
 		ItemStorage.SIDED.registerForBlockEntity(AutoWorkbenchBlockEntity::itemStorage, AUTO_WORKBENCH_BLOCK_ENTITY);
 		CoreCreativeTab.add(TANK_ITEM);
 		FluidStorage.SIDED.registerForBlockEntity(TankBlockEntity::fluidStorage, TANK_BLOCK_ENTITY);
+		CoreCreativeTab.add(PUMP_ITEM);
+		BuildCraftEnergy.MJ.registerForBlockEntity((pump, context) -> pump.mjReceiver(), PUMP_BLOCK_ENTITY);
+		// The pump takes no fluid, but waterproof pipes beside it join it and carry what it pumps.
+		FluidStorage.SIDED.registerForBlockEntity((pump, side) -> Storage.<FluidVariant>empty(), PUMP_BLOCK_ENTITY);
 	}
 }
