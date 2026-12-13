@@ -32,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -382,6 +383,40 @@ public class Ic2PersonalGameTests {
 		owner.closeContainer();
 		remove(helper, owner, customer);
 		helper.succeed();
+	}
+
+	/**
+	 * Hoppers on the trade-o-mat: the one above and the one beside it pointing in put their
+	 * cobblestone into the payment slot only; the one below takes the goods and nothing else. The
+	 * samples are reached by none. No stock is beside it (a hopper is too small), so nothing trades.
+	 */
+	@GameTest
+	public void tradeOMatHopperFacesReachOnlyPaymentAndGoods(GameTestHelper helper) {
+		helper.setBlock(SAFE, Ic2Personal.TRADE_O_MAT);
+		TradeOMatBlockEntity machine = helper.getBlockEntity(SAFE, TradeOMatBlockEntity.class);
+		machine.setItem(TradeRule.DEMAND, new ItemStack(Items.DIRT));
+		machine.setItem(TradeRule.OFFER, new ItemStack(Items.DIAMOND));
+		machine.setItem(TradeRule.GOODS, new ItemStack(Items.EMERALD, 2));
+		helper.setBlock(SAFE.above(), Blocks.HOPPER);
+		helper.setBlock(SAFE.west(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.EAST));
+		helper.setBlock(SAFE.below(), Blocks.HOPPER);
+		HopperBlockEntity above = helper.getBlockEntity(SAFE.above(), HopperBlockEntity.class);
+		HopperBlockEntity beside = helper.getBlockEntity(SAFE.west(), HopperBlockEntity.class);
+		HopperBlockEntity below = helper.getBlockEntity(SAFE.below(), HopperBlockEntity.class);
+		above.setItem(0, new ItemStack(Items.COBBLESTONE));
+		beside.setItem(0, new ItemStack(Items.COBBLESTONE));
+		helper.runAfterDelay(HOPPER_WAIT, () -> {
+			check(helper, above.isEmpty() && beside.isEmpty(), "a hopper kept its cobblestone: above " + above.getItem(0) + ", beside " + beside.getItem(0));
+			ItemStack payment = machine.getItem(TradeRule.PAYMENT);
+			check(helper, payment.is(Items.COBBLESTONE) && payment.getCount() == 2, "payment slot " + payment);
+			check(helper, machine.getItem(TradeRule.GOODS).isEmpty(), "goods left " + machine.getItem(TradeRule.GOODS));
+			check(helper, below.countItem(Items.EMERALD) == 2, "the hopper below took " + below.countItem(Items.EMERALD) + " emeralds");
+			check(helper, below.countItem(Items.COBBLESTONE) == 0 && below.countItem(Items.DIRT) == 0 && below.countItem(Items.DIAMOND) == 0,
+					"the hopper below took something besides the goods");
+			check(helper, machine.getItem(TradeRule.DEMAND).is(Items.DIRT) && machine.getItem(TradeRule.OFFER).is(Items.DIAMOND),
+					"a sample moved: " + machine.getItem(TradeRule.DEMAND) + ", " + machine.getItem(TradeRule.OFFER));
+			helper.succeed();
+		});
 	}
 
 	/**
