@@ -6,7 +6,7 @@ import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.WritableRegistry;
 
-/** Client registration of IndustrialCraft 2: the storage screen. */
+/** Client registration of IndustrialCraft 2: the storage screen, the areas and the block loop sounds. */
 public final class Ic2Client {
 	private Ic2Client() {
 	}
@@ -25,5 +25,6 @@ public final class Ic2Client {
 		Ic2PersonalClient.register();
 		Ic2ReactorClient.register();
 		Ic2CropsClient.register();
+		Ic2BlockLoopSounds.register();
 	}
 }

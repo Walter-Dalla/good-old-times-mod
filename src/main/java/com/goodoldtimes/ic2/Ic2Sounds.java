@@ -1,5 +1,12 @@
 package com.goodoldtimes.ic2;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.GoodOldTimes;
 
 import net.minecraft.core.BlockPos;
@@ -9,6 +16,10 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 
 /**
  * The sound events of IndustrialCraft 2 (electric items, machines, generators and devices), ids
@@ -101,7 +112,73 @@ public final class Ic2Sounds {
 	/** The dynamite remote detonated its charges. */
 	public static final SoundEvent DYNAMITE_REMOTE = register("dynamite_remote");
 
+	private static final Loops<Block, BlockLoop> BLOCK_LOOPS = new Loops<>();
+
 	private Ic2Sounds() {
+	}
+
+	/**
+	 * What a block plays while it works: {@code loops} answers, for the current block state, every
+	 * sound that loops at the block centre (an empty list is silence); {@code start} plays once when
+	 * the list stops being empty, {@code stop} once when it becomes empty again. The client reads it
+	 * for the loaded blocks near the player.
+	 */
+	public record BlockLoop(@Nullable SoundEvent start, Function<BlockState, List<SoundEvent>> loops, @Nullable SoundEvent stop) {
+	}
+
+	/**
+	 * One value per key, the first registered: a second registration of the same key is a mistake
+	 * and is refused. Holds no game state, so it is usable without the game loaded.
+	 */
+	public static final class Loops<K, V> {
+		private final Map<K, V> entries = new LinkedHashMap<>();
+
+		/** Records {@code value} for {@code key}; {@link IllegalArgumentException} if the key already has one. */
+		public void put(K key, V value) {
+			V previous = entries.putIfAbsent(key, value);
+			if (previous != null) {
+				throw new IllegalArgumentException(key + " already has a loop");
+			}
+		}
+
+		public @Nullable V get(K key) {
+			return entries.get(key);
+		}
+
+		public int size() {
+			return entries.size();
+		}
+	}
+
+	/** {@code loop} plays while the block's {@code active} property is true. */
+	public static void blockLoop(Block block, SoundEvent loop) {
+		blockLoop(block, null, loop, null);
+	}
+
+	/** {@code loop} plays while the block's {@code active} property is true, with a sound when it turns on and off. */
+	public static void blockLoop(Block block, @Nullable SoundEvent start, SoundEvent loop, @Nullable SoundEvent stop) {
+		List<SoundEvent> playing = List.of(loop);
+		BLOCK_LOOPS.put(block, new BlockLoop(start, state -> isActive(state) ? playing : List.of(), stop));
+	}
+
+	/** Every loop {@code loops} answers for the current state plays; no start or stop sound. */
+	public static void blockLoop(Block block, Function<BlockState, List<SoundEvent>> loops) {
+		BLOCK_LOOPS.put(block, new BlockLoop(null, loops, null));
+	}
+
+	/** The loop registered for {@code block}, or null when it plays none. */
+	public static @Nullable BlockLoop blockLoopOf(Block block) {
+		return BLOCK_LOOPS.get(block);
+	}
+
+	/** Whether the state has a boolean property named {@code active} and it is true. */
+	public static boolean isActive(BlockState state) {
+		for (Property<?> property : state.getProperties()) {
+			if (property instanceof BooleanProperty flag && property.getName().equals("active")) {
+				return state.getValue(flag);
+			}
+		}
+		return false;
 	}
 
 	private static SoundEvent register(String name) {

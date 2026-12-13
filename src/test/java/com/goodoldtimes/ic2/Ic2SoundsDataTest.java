@@ -2,6 +2,8 @@ package com.goodoldtimes.ic2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -205,6 +207,31 @@ class Ic2SoundsDataTest {
 			assertTrue(english.has(subtitle), "en_us lacks " + subtitle);
 			assertTrue(portuguese.has(subtitle), "pt_br lacks " + subtitle);
 		}
+	}
+
+	/** The block of each {@code blockLoop(...)} call in Ic2Sounds, in source order. */
+	private static List<String> loopedBlocks() throws IOException {
+		String source = Files.readString(Path.of("src/main/java/com/goodoldtimes/ic2/Ic2Sounds.java"));
+		List<String> blocks = new java.util.ArrayList<>();
+		Matcher matcher = Pattern.compile("(?m)^\\s*blockLoop\\(([A-Za-z0-9_.]+),").matcher(source);
+		while (matcher.find()) {
+			blocks.add(matcher.group(1));
+		}
+		return blocks;
+	}
+
+	@Test
+	void blockLoopRegistryKeepsOneEntryPerBlock() throws IOException {
+		Ic2Sounds.Loops<String, String> loops = new Ic2Sounds.Loops<>();
+		loops.put("macerator", "macerator_op");
+		loops.put("compressor", "compressor_op");
+		assertThrows(IllegalArgumentException.class, () -> loops.put("macerator", "extractor_op"));
+		assertEquals(2, loops.size());
+		assertEquals("macerator_op", loops.get("macerator"));
+		assertNull(loops.get("extractor"));
+
+		List<String> blocks = loopedBlocks();
+		assertEquals(new TreeSet<>(blocks).size(), blocks.size(), "a block has two blockLoop lines: " + blocks);
 	}
 
 	@Test
