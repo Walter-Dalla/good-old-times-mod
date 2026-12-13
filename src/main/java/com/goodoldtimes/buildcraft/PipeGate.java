@@ -20,6 +20,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -230,6 +233,27 @@ public final class PipeGate implements WireSignal.Host {
 	/** Whether the redstone trigger and the others of {@code slot} hold; every trigger answers false for now. */
 	public boolean triggerValue(int slot) {
 		return false;
+	}
+
+	/** The click on a pipe with a gate; the gate screen is not there yet, so it opens nothing. */
+	public InteractionResult open(Player player) {
+		return InteractionResult.SUCCESS;
+	}
+
+	/** Drops the wires and the gate where the pipe stood (the pipe is being removed). */
+	void dropItems() {
+		Level level = pipe.getLevel();
+		if (level == null || level.isClientSide()) {
+			return;
+		}
+		BlockPos at = pipe.getBlockPos();
+		for (WireColor color : wires) {
+			Containers.dropItemStack(level, at.getX(), at.getY(), at.getZ(), new ItemStack(BuildCraftGates.wire(color)));
+		}
+		Item gateItem = BuildCraftGates.gate(kind);
+		if (gateItem != null) {
+			Containers.dropItemStack(level, at.getX(), at.getY(), at.getZ(), new ItemStack(gateItem));
+		}
 	}
 
 	private void changed() {

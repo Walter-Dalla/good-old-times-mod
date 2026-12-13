@@ -5,6 +5,8 @@ import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.buildcraft.gate.GateKind;
+import com.goodoldtimes.buildcraft.gate.WireColor;
 import com.goodoldtimes.buildcraft.transport.PipeConnections;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.PipeMaterial;
@@ -22,6 +24,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -261,23 +264,57 @@ public class GenericPipeBlock extends BaseEntityBlock {
 		}
 	}
 
-	/** The wrench goes to the block entity; when it does nothing there, or with any other item, the click goes on without item. */
+	/**
+	 * A click with an item, in the original's order: a pipe in hand is placed against this one; the
+	 * wrench goes to the block entity, and when it does nothing there to the pipe's own click (the
+	 * diamond pipe's filter); a wire the pipe lacks, or a gate on a pipe without one, is used up and
+	 * set; otherwise a pipe with a gate opens it, and a pipe without one goes on to the click without
+	 * item.
+	 */
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
 			BlockHitResult hitResult) {
-		if (!stack.is(BuildCraftItems.WRENCH) || !(level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe)) {
+		if (!(level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe)) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
-		if (level instanceof ServerLevel && !pipe.wrenched()) {
-			return InteractionResult.TRY_WITH_EMPTY_HAND;
+		if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof GenericPipeBlock) {
+			return InteractionResult.PASS;
 		}
-		return InteractionResult.SUCCESS;
+		boolean server = level instanceof ServerLevel;
+		if (stack.is(BuildCraftItems.WRENCH)) {
+			if (!server || pipe.wrenched()) {
+				return InteractionResult.SUCCESS;
+			}
+			return pipe.opened(player);
+		}
+		PipeGate gate = pipe.gate();
+		WireColor color = BuildCraftGates.wireColor(stack.getItem());
+		if (color != null && !gate.wired(color)) {
+			if (server) {
+				gate.addWire(color);
+				stack.consume(1, player);
+			}
+			return InteractionResult.SUCCESS;
+		}
+		GateKind kind = BuildCraftGates.gateKind(stack.getItem());
+		if (kind != null && !gate.hasGate()) {
+			if (server) {
+				gate.setKind(kind);
+				stack.consume(1, player);
+			}
+			return InteractionResult.SUCCESS;
+		}
+		if (gate.hasGate()) {
+			return gate.open(player);
+		}
+		return InteractionResult.TRY_WITH_EMPTY_HAND;
 	}
 
+	/** A click with the empty hand: a pipe with a gate opens it, any other goes to the pipe's own click. */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
 		if (level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe) {
-			return pipe.opened(player);
+			return pipe.gate().hasGate() ? pipe.gate().open(player) : pipe.opened(player);
 		}
 		return InteractionResult.PASS;
 	}

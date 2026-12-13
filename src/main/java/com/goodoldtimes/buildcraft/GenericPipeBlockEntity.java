@@ -88,7 +88,7 @@ public abstract class GenericPipeBlockEntity extends BlockEntity {
 		return InteractionResult.PASS;
 	}
 
-	/** Called when the block is removed, to spill what the pipe holds. */
+	/** Called when the block is removed, to spill what the pipe holds; the wires and the gate drop apart from it. */
 	public void dropContents() {
 	}
 
@@ -101,6 +101,7 @@ public abstract class GenericPipeBlockEntity extends BlockEntity {
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		super.preRemoveSideEffects(pos, state);
 		dropContents();
+		gate.dropItems();
 	}
 
 	/** Sends the update tag to the clients watching the pipe. */

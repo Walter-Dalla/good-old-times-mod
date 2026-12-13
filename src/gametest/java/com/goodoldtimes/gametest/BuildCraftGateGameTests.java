@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import com.goodoldtimes.buildcraft.BuildCraftGates;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.GenericPipeBlockEntity;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
@@ -18,8 +19,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 
@@ -82,6 +86,64 @@ public class BuildCraftGateGameTests {
 		PipeGate unknown = load(helper, pos, tag).gate();
 		check(helper, unknown.trigger(0) == null && unknown.action(3) == null, "unknown ids load as " + unknown.trigger(0) + " and " + unknown.action(3));
 		check(helper, unknown.trigger(3) == Statements.PIPE_EMPTY, "a known id next to unknown ones loads as " + unknown.trigger(3));
+		helper.succeed();
+	}
+
+	/**
+	 * Two red wires clicked on a pipe: the first is used up and set, the second stays in the hand.
+	 * The same for two iron AND gates; a gold OR gate on the gated pipe stays in the hand and the
+	 * kind does not change. A pipe item clicked on the pipe sets nothing.
+	 */
+	@GameTest
+	public void wireAndGateAreConsumedOnce(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		PipeGate gate = pipe(helper, pos).gate();
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftGates.RED_PIPE_WIRE, 2));
+		helper.useBlock(pos, player);
+		check(helper, gate.wired(WireColor.RED), "the first wire was not set");
+		check(helper, player.getMainHandItem().getCount() == 1, "after the first wire the hand holds " + player.getMainHandItem());
+		helper.useBlock(pos, player);
+		check(helper, player.getMainHandItem().getCount() == 1, "after the second wire the hand holds " + player.getMainHandItem());
+		check(helper, gate.wires().equals(java.util.Set.of(WireColor.RED)), "wires " + gate.wires());
+
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftGates.IRON_AND_GATE, 2));
+		helper.useBlock(pos, player);
+		check(helper, gate.kind() == GateKind.AND_2, "the gate was not set: " + gate.kind());
+		check(helper, player.getMainHandItem().getCount() == 1, "after the first gate the hand holds " + player.getMainHandItem());
+		helper.useBlock(pos, player);
+		check(helper, player.getMainHandItem().getCount() == 1, "after the second gate the hand holds " + player.getMainHandItem());
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftGates.GOLD_OR_GATE));
+		helper.useBlock(pos, player);
+		check(helper, player.getMainHandItem().getCount() == 1 && gate.kind() == GateKind.AND_2,
+				"a second gate kind changed the pipe to " + gate.kind() + ", hand " + player.getMainHandItem());
+
+		BlockPos bare = new BlockPos(1, 2, 1);
+		helper.setBlock(bare, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftTransport.item(PipeKind.COBBLESTONE_TRANSPORT_PIPE)));
+		helper.useBlock(bare, player);
+		PipeGate untouched = pipe(helper, bare).gate();
+		check(helper, untouched.wires().isEmpty() && !untouched.hasGate(), "a pipe item set " + untouched.wires() + " " + untouched.kind());
+		helper.succeed();
+	}
+
+	/** A broken pipe drops each of its wires and its gate, besides itself. */
+	@GameTest
+	public void brokenPipeDropsItsWiresAndGate(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_STRUCTURE_PIPE));
+		PipeGate gate = pipe(helper, pos).gate();
+		gate.addWire(WireColor.RED);
+		gate.addWire(WireColor.GREEN);
+		gate.setKind(GateKind.OR_3);
+		helper.destroyBlock(pos);
+		helper.assertItemEntityCountIs(BuildCraftGates.RED_PIPE_WIRE, pos, 2.0, 1);
+		helper.assertItemEntityCountIs(BuildCraftGates.GREEN_PIPE_WIRE, pos, 2.0, 1);
+		helper.assertItemEntityCountIs(BuildCraftGates.GOLD_OR_GATE, pos, 2.0, 1);
+		helper.assertItemEntityNotPresent(BuildCraftGates.BLUE_PIPE_WIRE, pos, 2.0);
+		helper.assertItemEntityNotPresent(BuildCraftGates.YELLOW_PIPE_WIRE, pos, 2.0);
 		helper.succeed();
 	}
 
