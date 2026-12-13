@@ -9,17 +9,24 @@ import java.util.List;
 
 import com.goodoldtimes.buildcraft.AutoWorkbenchBlockEntity;
 import com.goodoldtimes.buildcraft.AutoWorkbenchMenu;
+import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
+import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.FactoryPumpBlockEntity;
 import com.goodoldtimes.buildcraft.FluidPipeBlockEntity;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
+import com.goodoldtimes.buildcraft.RefineryBlock;
+import com.goodoldtimes.buildcraft.RefineryBlockEntity;
+import com.goodoldtimes.buildcraft.RefineryMenu;
 import com.goodoldtimes.buildcraft.TankBlock;
 import com.goodoldtimes.buildcraft.TankBlockEntity;
 import com.goodoldtimes.buildcraft.energy.MjBuffer;
+import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.factory.LiquidPumpRule;
+import com.goodoldtimes.buildcraft.factory.RefineryRule;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
 
@@ -61,6 +68,12 @@ public class BuildCraftFactoryMachineGameTests {
 	 * up to 100 more to the search from the liquid, then one tick per source; with room to spare.
 	 */
 	private static final int PUMP_TICKS = 400;
+	/** The refinery's spot. */
+	private static final BlockPos REFINERY = new BlockPos(2, 2, 2);
+	/** MJ given to the refinery each tick: one recipe batch. */
+	private static final float REFINERY_FEED = 10;
+	private static final FluidVariant OIL = FluidVariant.of(BuildCraftFluids.OIL);
+	private static final FluidVariant FUEL = FluidVariant.of(BuildCraftFluids.FUEL);
 
 	/** One oak log in the grid: the result slot shows 4 oak planks, and taking them empties the log's slot. */
 	@GameTest
@@ -379,6 +392,172 @@ public class BuildCraftFactoryMachineGameTests {
 			check(helper, pump.rule().internal() == 0, "the pump still holds " + pump.rule().internal());
 			check(helper, spent[0] == mj, "the pump spent " + spent[0] + " MJ");
 		});
+	}
+
+	/**
+	 * 100 units of oil poured in through the storage and {@link #REFINERY_FEED} MJ given through the
+	 * MJ lookup each tick for 100 ticks: the result slot holds 100 units of fuel, the inputs are
+	 * empty and the 1000 MJ given were all spent (10 per unit).
+	 */
+	@GameTest(maxTicks = 200)
+	public void refineryTurnsOilIntoFuel(GameTestHelper helper) {
+		helper.setBlock(REFINERY, BuildCraftFactoryMachines.REFINERY);
+		long poured = fill(helper, REFINERY, OIL, 100);
+		check(helper, poured == 100 * DROPLETS_PER_UNIT, "the refinery took " + poured + " droplets of oil");
+		MjReceiver receiver = mj(helper, REFINERY);
+		int[] fed = {0};
+		helper.onEachTick(() -> {
+			if (fed[0] < 100) {
+				receiver.receive(REFINERY_FEED, MjSide.WEST);
+				fed[0]++;
+			}
+		});
+		helper.succeedWhen(() -> {
+			RefineryBlockEntity refinery = refinery(helper, REFINERY);
+			check(helper, fed[0] == 100, "fed " + fed[0] + " ticks");
+			check(helper, refinery.amount(RefineryBlockEntity.RESULT) == 100 && refinery.fluid(RefineryBlockEntity.RESULT).equals(FUEL),
+					"the result holds " + refinery.amount(RefineryBlockEntity.RESULT) + " of " + refinery.fluid(RefineryBlockEntity.RESULT));
+			check(helper, refinery.amount(0) == 0 && refinery.amount(1) == 0,
+					"the inputs hold " + refinery.amount(0) + " and " + refinery.amount(1));
+			float spent = fed[0] * REFINERY_FEED - refinery.rule().store().stored();
+			check(helper, spent == 1000.0F, "the refinery spent " + spent + " MJ");
+		});
+	}
+
+	/** With oil and no MJ nothing is made and the MJ lookup asks 25; a refinery with no oil asks nothing. */
+	@GameTest(maxTicks = 40)
+	public void refineryNeedsTenMjPerUnit(GameTestHelper helper) {
+		BlockPos empty = REFINERY.east(2);
+		helper.setBlock(REFINERY, BuildCraftFactoryMachines.REFINERY);
+		helper.setBlock(empty, BuildCraftFactoryMachines.REFINERY);
+		fill(helper, REFINERY, OIL, 100);
+		helper.runAfterDelay(5, () -> {
+			RefineryBlockEntity refinery = refinery(helper, REFINERY);
+			check(helper, refinery.amount(RefineryBlockEntity.RESULT) == 0, "made " + refinery.amount(RefineryBlockEntity.RESULT) + " with no MJ");
+			check(helper, refinery.amount(0) == 100, "the input holds " + refinery.amount(0));
+			int asked = mj(helper, REFINERY).powerRequest();
+			check(helper, asked == RefineryRule.POWER_REQUEST, "the refinery with oil asks " + asked + " MJ");
+			int idle = mj(helper, empty).powerRequest();
+			check(helper, idle == 0, "the refinery with no oil asks " + idle + " MJ");
+			helper.succeed();
+		});
+	}
+
+	/** From the storage, oil cannot be taken back; fuel comes out of the result slot. */
+	@GameTest
+	public void refineryGivesOnlyFuelBack(GameTestHelper helper) {
+		helper.setBlock(REFINERY, BuildCraftFactoryMachines.REFINERY);
+		fill(helper, REFINERY, OIL, 100);
+		RefineryBlockEntity refinery = refinery(helper, REFINERY);
+		refinery.rule().result().set(FUEL, 50);
+		long oil = extract(helper, REFINERY, OIL, 1000);
+		check(helper, oil == 0, "took " + oil + " droplets of oil");
+		check(helper, refinery.amount(0) == 100, "the input holds " + refinery.amount(0));
+		long fuel = extract(helper, REFINERY, FUEL, 1000);
+		check(helper, fuel == 50 * DROPLETS_PER_UNIT, "took " + fuel + " droplets of fuel");
+		check(helper, refinery.amount(RefineryBlockEntity.RESULT) == 0, "the result holds " + refinery.amount(RefineryBlockEntity.RESULT));
+		helper.succeed();
+	}
+
+	/**
+	 * Filter 2 set to oil by a click with an oil bucket on the cursor (the bucket stays): the middle
+	 * slot shows the fuel bucket, poured oil lands in slot 2 and water is refused.
+	 */
+	@GameTest
+	public void refineryFilterRoutesTheFill(GameTestHelper helper) {
+		helper.setBlock(REFINERY, BuildCraftFactoryMachines.REFINERY);
+		RefineryBlockEntity refinery = refinery(helper, REFINERY);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		RefineryMenu menu = RefineryMenu.server(1, player.getInventory(), refinery);
+		menu.setCarried(new ItemStack(BuildCraftFluids.OIL_BUCKET));
+		menu.clicked(RefineryMenu.FILTER2_SLOT, 0, ContainerInput.PICKUP, player);
+		check(helper, OIL.equals(refinery.rule().filter(1)) && refinery.rule().filter(0) == null,
+				"the filters are " + refinery.rule().filter(0) + " and " + refinery.rule().filter(1));
+		check(helper, menu.getCarried().is(BuildCraftFluids.OIL_BUCKET), "the cursor holds " + menu.getCarried());
+		check(helper, menu.getSlot(RefineryMenu.FILTER2_SLOT).getItem().is(BuildCraftFluids.OIL_BUCKET),
+				"filter 2 shows " + menu.getSlot(RefineryMenu.FILTER2_SLOT).getItem());
+		check(helper, menu.getSlot(RefineryMenu.RESULT_SLOT).getItem().is(BuildCraftFluids.FUEL_BUCKET),
+				"the result shows " + menu.getSlot(RefineryMenu.RESULT_SLOT).getItem());
+		fill(helper, REFINERY, OIL, 100);
+		check(helper, refinery.amount(1) == 100 && refinery.amount(0) == 0,
+				"the inputs hold " + refinery.amount(0) + " and " + refinery.amount(1));
+		long water = fill(helper, REFINERY, FluidVariant.of(Fluids.WATER), 100);
+		check(helper, water == 0, "the refinery took " + water + " droplets of water");
+		helper.succeed();
+	}
+
+	/** Oil in slot 1 and water in slot 2 match no recipe: with MJ given, nothing is made and nothing is asked. */
+	@GameTest(maxTicks = 40)
+	public void refineryIgnoresOilBesideWater(GameTestHelper helper) {
+		helper.setBlock(REFINERY, BuildCraftFactoryMachines.REFINERY);
+		fill(helper, REFINERY, OIL, 100);
+		fill(helper, REFINERY, FluidVariant.of(Fluids.WATER), 100);
+		MjReceiver receiver = mj(helper, REFINERY);
+		helper.onEachTick(() -> receiver.receive(REFINERY_FEED, MjSide.WEST));
+		helper.runAfterDelay(20, () -> {
+			RefineryBlockEntity refinery = refinery(helper, REFINERY);
+			check(helper, refinery.fluid(0).equals(OIL) && refinery.amount(0) == 100,
+					"slot 1 holds " + refinery.amount(0) + " of " + refinery.fluid(0));
+			check(helper, refinery.fluid(1).isOf(Fluids.WATER) && refinery.amount(1) == 100,
+					"slot 2 holds " + refinery.amount(1) + " of " + refinery.fluid(1));
+			check(helper, refinery.amount(RefineryBlockEntity.RESULT) == 0, "made " + refinery.amount(RefineryBlockEntity.RESULT));
+			check(helper, receiver.powerRequest() == 0, "the refinery asks " + receiver.powerRequest() + " MJ");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * An oil bucket clicked on the refinery pours a whole bucket into the inputs; with only 500 units
+	 * of room left, the bucket stays full and the inputs take nothing.
+	 */
+	@GameTest
+	public void refineryTakesOnlyAWholeBucket(GameTestHelper helper) {
+		helper.setBlock(REFINERY, BuildCraftFactoryMachines.REFINERY);
+		RefineryBlockEntity refinery = refinery(helper, REFINERY);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftFluids.OIL_BUCKET));
+		helper.useBlock(REFINERY, player);
+		check(helper, refinery.amount(0) == 1000, "the bucket poured " + refinery.amount(0));
+		check(helper, player.getMainHandItem().is(Items.BUCKET), "the hand holds " + player.getMainHandItem());
+		fill(helper, REFINERY, OIL, 2 * RefineryRule.SLOT_CAPACITY - 1500);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftFluids.OIL_BUCKET));
+		helper.useBlock(REFINERY, player);
+		int held = refinery.amount(0) + refinery.amount(1);
+		check(helper, held == 2 * RefineryRule.SLOT_CAPACITY - 500, "the inputs hold " + held);
+		check(helper, player.getMainHandItem().is(BuildCraftFluids.OIL_BUCKET), "the hand holds " + player.getMainHandItem());
+		helper.succeed();
+	}
+
+	/** One wrench click turns a refinery facing west to face south. */
+	@GameTest
+	public void wrenchTurnsTheRefinery(GameTestHelper helper) {
+		helper.setBlock(REFINERY, BuildCraftFactoryMachines.REFINERY.defaultBlockState().setValue(RefineryBlock.FACING, Direction.WEST));
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftItems.WRENCH));
+		helper.useBlock(REFINERY, player);
+		Direction facing = helper.getBlockState(REFINERY).getValue(RefineryBlock.FACING);
+		check(helper, facing == Direction.SOUTH, "the refinery faces " + facing);
+		helper.succeed();
+	}
+
+	private static RefineryBlockEntity refinery(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, RefineryBlockEntity.class);
+	}
+
+	/** The MJ receiver the lookup finds at {@code pos}. */
+	private static MjReceiver mj(GameTestHelper helper, BlockPos pos) {
+		MjReceiver receiver = BuildCraftEnergy.MJ.find(helper.getLevel(), helper.absolutePos(pos), null);
+		check(helper, receiver != null, "no MJ receiver at " + pos);
+		return receiver;
+	}
+
+	/** Takes up to {@code units} of {@code fluid} from the storage at {@code pos}; returns the droplets taken. */
+	private static long extract(GameTestHelper helper, BlockPos pos, FluidVariant fluid, int units) {
+		try (Transaction transaction = Transaction.openOuter()) {
+			long extracted = storage(helper, pos).extract(fluid, units * DROPLETS_PER_UNIT, transaction);
+			transaction.commit();
+			return extracted;
+		}
 	}
 
 	/** Three tanks stacked at x 3, z 3 from y 2 up, placed top first; returns the bottom one's spot. */
