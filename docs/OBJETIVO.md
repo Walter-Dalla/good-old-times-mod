@@ -18,10 +18,10 @@ As regras completas estão em `CLAUDE.md`.
 |---|---|---|
 | Base do mod único (identidade, estrutura, `core`) | — | feita; fundação comum, estanho e bronze feitos (PR #6) |
 | Iron Chests 3.4.2.28 | base | recriado; falta a conferência visual do dono |
-| IndustrialCraft 2 1.95b | base | parte 3 de 6 feita (`ic2-energy`: rede de EU, cabos, armazenamento, transformadores; `ic2-machines`: recursos, materiais, máquinas de processamento, geradores, receitas de bancada e de matéria UU; `ic2-electric-items`: baterias e cristais, ferramentas elétricas, chave inglesa, laser, scanners, armaduras, jetpacks, traje quântico, modo de combustível da enlatadora); aparelhos, andaime, blocos de metal, a receita do capacete quântico, a mochila CF (com o modo de espuma da enlatadora) e as quatro conquistas dos itens elétricos (fazer o peitoral quântico, passar fome com o capacete quântico sem carga, matar o dragão com o laser de mineração, matar um creeper com a motosserra) ficam para a `ic2-devices`, células de urânio para a `ic2-reactor`, célula de hidratação e plantações para a `ic2-crops` (`docs/modpack/industrialcraft-2.md` § Adiado) |
+| IndustrialCraft 2 1.95b | base | parte 3 de 6 feita (`ic2-energy`: rede de EU, cabos, armazenamento, transformadores; `ic2-machines`: recursos, materiais, máquinas de processamento, geradores, receitas de bancada e de matéria UU; `ic2-electric-items`: baterias e cristais, ferramentas elétricas, chave inglesa, laser, scanners, armaduras, jetpacks, traje quântico, modo de combustível da enlatadora); aparelhos, andaime, blocos de metal, a receita do capacete quântico, a mochila CF (com o modo de espuma da enlatadora) e as quatro conquistas dos itens elétricos (fazer o peitoral quântico, passar fome com o capacete quântico sem carga, matar o dragão com o laser de mineração, matar um creeper com a motosserra) ficam para a `ic2-devices`, células de urânio, célula de hidratação e plantações para a `ic2-reactor-crops` (`docs/modpack/industrialcraft-2.md` § Adiado) |
 | Advanced Machines 4.1 | IndustrialCraft 2 | a planejar |
 | Compact Solars 2.3.2.10 | IndustrialCraft 2 | a planejar |
-| BuildCraft 3.1.5 (seis módulos) | base | partes 1 e 2 de 5 feitas (`bc-energy`: engrenagens, chave inglesa, MJ, os três motores, óleo e combustível, geração de óleo; `bc-transport`: os 17 canos de itens, líquidos, energia e estrutura e o Pipe Waterproof, sem fios nem portões); a refinaria e a receita do combustível para a `bc-factory`, as plantas (blueprints) para a `bc-builders`, os gatilhos de calor do motor para a `bc-silicon-gates` (`docs/modpack/buildcraft-energia.md` § Adiado) |
+| BuildCraft 3.1.5 (seis módulos) | base | partes 1 e 2 de 5 feitas (`bc-energy`: engrenagens, chave inglesa, MJ, os três motores, óleo e combustível, geração de óleo; `bc-transport`: os 17 canos de itens, líquidos, energia e estrutura e o Pipe Waterproof, sem fios nem portões); a refinaria e a receita do combustível para a `bc-factory`, as plantas (blueprints) e os gatilhos de calor do motor para a `bc-builders-gates` (`docs/modpack/buildcraft-energia.md` § Adiado) |
 | Logistics Pipes 0.2.5B | BuildCraft | a planejar |
 | Forestry 1.4.4.5-FTB | BuildCraft | a planejar |
 | RedPower 2 pr5b2 (sete módulos) | base | a planejar |
@@ -31,7 +31,7 @@ As regras completas estão em `CLAUDE.md`.
 | Portal Gun | base | a planejar |
 | MusicBox | base | a planejar |
 
-A ordem e o que já foi feito estão em `docs/PLANO-MESTRE.md`: 36 execuções, com as dependências entre elas; o dono escolhe a próxima entre as liberadas. Atualize a coluna "Situação" ao concluir uma execução.
+A ordem e o que já foi feito estão em `docs/PLANO-MESTRE.md`: 36 execuções no roteiro original (quatro pares unidos em 2026-12-12), com as dependências entre elas; o dono escolhe a próxima entre as liberadas. Atualize a coluna "Situação" ao concluir uma execução.
 
 **Não são recriados:** Inventory Tweaks, NotEnoughItems (e o plugin de RedPower), YUNoMakeGoodMap. São utilitários de cliente que o jogo atual ou outros mods já cobrem.
 

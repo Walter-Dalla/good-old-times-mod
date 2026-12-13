@@ -12,7 +12,7 @@ O objetivo, as regras e a lista de mods estão em `docs/OBJETIVO.md`; este arqui
 4. **Fechar:** no PR da execução, marcar a linha como `feita` (com o número do PR), acrescentar uma linha ao Histórico, atualizar a coluna "Situação" de `docs/OBJETIVO.md` ("parte k de n feita" até a última) e registrar a conferência visual do dono como pendência, como a P-015 faz para o Iron Chests.
 5. **Mudou o roteiro** (execução dividida, unida, nova dependência descoberta): edite a tabela no mesmo PR e diga o porquê no Histórico.
 
-Os tamanhos são estimativas (`~`), feitas pelo número de linhas do original comparado ao Iron Chests (1.586 linhas = 3 raias, 13 itens). O planejador de cada execução mede de novo.
+Os tamanhos são estimativas (`~`). A primeira conta veio do número de linhas do original comparado ao Iron Chests (1.586 linhas = 3 raias, 13 itens) e é o número entre parênteses ("plano"); as cinco execuções medidas saíram 2 a 4 vezes maiores, então a coluna mostra 2,5 vezes esse número e raias de até 5 itens (`.claude/profile/implementation.md` § Enricher reading). O planejador de cada execução mede de novo.
 
 ## Execuções
 
@@ -24,61 +24,54 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 1 | `core-foundation` | fundação comum | P-016 | — | 2 raias / 6 itens | feita (PR #6) |
 | 2 | `ic2-energy` | IndustrialCraft 2 (1/6) | P-002 | 1 | 4 raias / 16 itens | feita (PR #7) |
 | 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 8 raias / 41 itens | feita (PR #8, sobre o #7) |
-| 4 | `ic2-addons` | Advanced Machines + Compact Solars | P-003, P-004 | 3 | 2 raias / ~8 | a fazer |
+| 4+30 | `ic2-addons-storage-music` | Advanced Machines + Compact Solars + EnderStorage + MusicBox | P-003, P-004, P-011, P-014 | 3 | ~8 raias / ~40 (plano: ~16) | a fazer |
 | 5 | `ic2-electric-items` | IndustrialCraft 2 (3/6) | P-018 | 3 | 11 raias / 51 itens | feita (PR #11) |
-| 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | 3 raias / ~16 | a fazer |
-| 7 | `ic2-reactor` | IndustrialCraft 2 (5/6) | P-020 | 3 | 2 raias / ~10 | a fazer |
-| 8 | `ic2-crops` | IndustrialCraft 2 (6/6) | P-021 | 3 | 2 raias / ~10 | a fazer |
+| 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | ~8 raias / ~40 (plano: ~16) | a fazer |
+| 7+8 | `ic2-reactor-crops` | IndustrialCraft 2 (5 e 6/6) | P-020, P-021 | 3 | ~10 raias / ~50 (plano: ~20) | a fazer |
 | 9 | `bc-energy` | BuildCraft (1/5) | P-005 | 1 | 4 raias / 14 itens | feita (PR #10) |
 | 10 | `bc-transport` | BuildCraft (2/5) | P-022 | 9 | 8 raias / 36 itens | feita (PR #12) |
-| 11 | `bc-factory` | BuildCraft (3/5) | P-023 | 10 | 3 raias / ~14 | a fazer |
-| 12 | `bc-builders` | BuildCraft (4/5) | P-024 | 9 | 3 raias / ~12 | a fazer |
-| 13 | `bc-silicon-gates` | BuildCraft (5/5) | P-025 | 10 | 2 raias / ~9 | a fazer |
-| 14 | `logistics-core` | Logistics Pipes (1/2) | P-006 | 10 | 3 raias / ~14 | a fazer |
-| 15 | `logistics-chassis` | Logistics Pipes (2/2) | P-026 | 14 | 2 raias / ~10 | a fazer |
-| 16 | `forestry-core` | Forestry (1/5) | P-007 | 2, 9 | 2 raias / ~10 | a fazer |
-| 17 | `forestry-factory` | Forestry (2/5) | P-027 | 16 | 3 raias / ~14 | a fazer |
-| 18 | `forestry-cultivation` | Forestry (3/5) | P-028 | 16 | 3 raias / ~15 | a fazer |
-| 19 | `forestry-apiculture` | Forestry (4/5) | P-029 | 17 | 4 raias / ~18 | a fazer |
-| 20 | `forestry-storage` | Forestry (5/5) | P-030 | 19, 18, 13, 3 | 2 raias / ~9 | a fazer |
-| 21 | `redpower-world` | RedPower 2 (1/7) | P-008 | 1 | 2 raias / ~11 | a fazer |
-| 22 | `redpower-microblocks` | RedPower 2 (2/7) | P-031 | 21 | 3 raias / ~14 | a fazer |
-| 23 | `redpower-wiring` | RedPower 2 (3/7) | P-032 | 22 | 2 raias / ~9 | a fazer |
-| 24 | `redpower-logic` | RedPower 2 (4/7) | P-033 | 23 | 2 raias / ~11 | a fazer |
-| 25 | `redpower-tubes` | RedPower 2 (5/7) | P-034 | 22 | 3 raias / ~15 | a fazer |
-| 26 | `redpower-blutricity-frames` | RedPower 2 (6/7) | P-035 | 25, 23 | 3 raias / ~15 | a fazer |
-| 27 | `redpower-control` | RedPower 2 (7/7) | P-036 | 26 | 2 raias / ~10 | a fazer |
-| 28 | `wireless-core` | Wireless Redstone (1/2) | P-012 | 22 | 2 raias / ~10 | a fazer |
-| 29 | `wireless-addons` | Wireless Redstone (2/2) | P-037 | 28, 27 | 2 raias / ~10 | a fazer |
-| 30 | `storage-music` | EnderStorage + MusicBox | P-011, P-014 | 1 | 2 raias / ~8 | a fazer |
-| 31 | `portalgun-core` | Portal Gun (1/3) | P-013 | 1 | 2 raias / ~10 | a fazer |
-| 32 | `portalgun-devices` | Portal Gun (2/3) | P-038 | 31 | 3 raias / ~14 | a fazer |
-| 33 | `portalgun-view` | Portal Gun (3/3) | P-039 | 31 | 1 raia / ~5 | a fazer |
-| 34 | `ee2-transmutation` | Equivalent Exchange 2 (1/3) | P-009 | 1, 3, 9, 16, 21 | 2 raias / ~11 | a fazer |
-| 35 | `ee2-machines` | Equivalent Exchange 2 (2/3) | P-040 | 34 | 2 raias / ~11 | a fazer |
-| 36 | `ee2-power-items` | Equivalent Exchange 2 (3/3) | P-041 | 35 | 3 raias / ~16 | a fazer |
+| 11 | `bc-factory` | BuildCraft (3/5) | P-023 | 10 | ~7 raias / ~35 (plano: ~14) | a fazer |
+| 12+13 | `bc-builders-gates` | BuildCraft (4 e 5/5) | P-024, P-025 | 10 | ~11 raias / ~52 (plano: ~21) | a fazer |
+| 14+15 | `logistics` | Logistics Pipes (inteiro) | P-006, P-026 | 10 | ~12 raias / ~60 (plano: ~24) | a fazer |
+| 16 | `forestry-core` | Forestry (1/5) | P-007 | 2, 9 | ~5 raias / ~25 (plano: ~10) | a fazer |
+| 17 | `forestry-factory` | Forestry (2/5) | P-027 | 16 | ~7 raias / ~35 (plano: ~14) | a fazer |
+| 18 | `forestry-cultivation` | Forestry (3/5) | P-028 | 16 | ~8 raias / ~38 (plano: ~15) | a fazer |
+| 19 | `forestry-apiculture` | Forestry (4/5) | P-029 | 17 | ~9 raias / ~45 (plano: ~18) | a fazer |
+| 20 | `forestry-storage` | Forestry (5/5) | P-030 | 19, 18, 12+13, 3 | ~5 raias / ~22 (plano: ~9) | a fazer |
+| 21 | `redpower-world` | RedPower 2 (1/7) | P-008 | 1 | ~6 raias / ~28 (plano: ~11) | a fazer |
+| 22 | `redpower-microblocks` | RedPower 2 (2/7) | P-031 | 21 | ~7 raias / ~35 (plano: ~14) | a fazer |
+| 23 | `redpower-wiring` | RedPower 2 (3/7) | P-032 | 22 | ~5 raias / ~22 (plano: ~9) | a fazer |
+| 24 | `redpower-logic` | RedPower 2 (4/7) | P-033 | 23 | ~6 raias / ~28 (plano: ~11) | a fazer |
+| 25 | `redpower-tubes` | RedPower 2 (5/7) | P-034 | 22 | ~8 raias / ~38 (plano: ~15) | a fazer |
+| 26 | `redpower-blutricity-frames` | RedPower 2 (6/7) | P-035 | 25, 23 | ~8 raias / ~38 (plano: ~15) | a fazer |
+| 27 | `redpower-control` | RedPower 2 (7/7) | P-036 | 26 | ~5 raias / ~25 (plano: ~10) | a fazer |
+| 28 | `wireless-core` | Wireless Redstone (1/2) | P-012 | 22 | ~5 raias / ~25 (plano: ~10) | a fazer |
+| 29 | `wireless-addons` | Wireless Redstone (2/2) | P-037 | 28, 27 | ~5 raias / ~25 (plano: ~10) | a fazer |
+| 31 | `portalgun-core` | Portal Gun (1/3) | P-013 | 1 | ~5 raias / ~25 (plano: ~10) | a fazer |
+| 32 | `portalgun-devices` | Portal Gun (2/3) | P-038 | 31 | ~7 raias / ~35 (plano: ~14) | a fazer |
+| 33 | `portalgun-view` | Portal Gun (3/3) | P-039 | 31 | ~3 raias / ~12 (plano: ~5) | a fazer |
+| 34 | `ee2-transmutation` | Equivalent Exchange 2 (1/3) | P-009 | 1, 3, 9, 16, 21 | ~6 raias / ~28 (plano: ~11) | a fazer |
+| 35 | `ee2-machines` | Equivalent Exchange 2 (2/3) | P-040 | 34 | ~6 raias / ~28 (plano: ~11) | a fazer |
+| 36 | `ee2-power-items` | Equivalent Exchange 2 (3/3) | P-041 | 35 | ~8 raias / ~40 (plano: ~16) | a fazer |
 
-Total restante: 30 execuções, ~72 raias, ~349 itens. Liberadas agora (com os PRs #7, #8, #10, #11 e #12 integrados): 4, 6, 7, 8, 11, 12, 13, 14, 16, 21, 30 e 31.
+Total restante: 26 execuções, ~180 raias, ~870 itens (plano original: ~349). Liberadas agora (com os PRs #7, #8, #10, #11 e #12 integrados): 4+30, 6, 7+8, 11, 12+13, 14+15, 16, 21 e 31.
 
-Tamanho: as cinco execuções medidas (`ic2-energy`, `ic2-machines`, `ic2-electric-items`, `bc-energy`, `bc-transport`) saíram 2 a 4 vezes maiores que a estimativa desta tabela; o planejador de cada execução mede de novo, e a próxima parte de BuildCraft ou do Logistics Pipes deve partir de cerca de 2,5 vezes o número escrito aqui.
+Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fixa (análise, QA, PR) mais ~2,4 min por item de tempo ativo, e ~6 M tokens lidos do cache e ~32 k de saída por item; 87% dos tokens são das raias. Por isso as execuções pequenas foram unidas em pares (4+30, 7+8, 12+13, 14+15) e as raias ficam com até 5 itens.
 
 ## O que cada execução cobre
 
 1. **core-foundation:** pontos de entrada vazios para os 12 pacotes (cada execução depois só mexe na sua pasta); auxiliar de registro de blocos com um provedor único das tags `minecraft:mineable/*` e `c:`; script de texturas dividido em um módulo por mod (saída do Iron Chests idêntica byte a byte); estanho (minério, lingote, bloco, geração) e lingote de bronze; regra de ids de registro.
 2. **ic2-energy:** rede de EU (regras em Java puro, ligação ao mundo pelo API Lookup), os 13 cabos (detector e divisor incluídos), BatBox, MFE, MFSU e os três transformadores.
 3. **ic2-machines:** recursos, máquinas de processamento e geradores.
-4. **ic2-addons:** Advanced Machines e Compact Solars inteiros, uma raia cada.
+4+30. **ic2-addons-storage-music:** Advanced Machines, Compact Solars, EnderStorage e MusicBox inteiros, cada mod em raias próprias (pacotes diferentes, sem arquivo comum além dos de união).
 5. **ic2-electric-items:** itens elétricos, ferramentas e armaduras.
 6. **ic2-devices:** aparelhos de mundo, explosivos e blocos de construção.
-7. **ic2-reactor:** reator nuclear.
-8. **ic2-crops:** plantações, cruzamento e bebidas.
+7+8. **ic2-reactor-crops:** reator nuclear; plantações, cruzamento e bebidas.
 9. **bc-energy:** base do BuildCraft (engrenagens, chave inglesa, regra de MJ em Java puro pelo API Lookup) e o módulo energy inteiro (motores de redstone, a vapor e a combustão com calor e explosão; óleo e combustível como fluidos; geração de óleo).
 10. **bc-transport:** tubos de itens, líquidos, energia e estrutura.
 11. **bc-factory:** pedreira, poço de mineração, bomba, tanque, refinaria, mesa automática.
-12. **bc-builders:** marcos, preenchedor, arquiteto, construtor, plantas.
-13. **bc-silicon-gates:** lasers, mesa de montagem e portões.
-14. **logistics-core:** roteamento (descoberta, caminho mais curto, item roteado) em Java puro; tubos básico, provedor, de pedido (com tela), fornecedor, de fabricação e satélite; ferramentas.
-15. **logistics-chassis:** chassis, módulos e fornecedores especiais.
+12+13. **bc-builders-gates:** marcos, preenchedor, arquiteto, construtor, plantas; lasers, mesa de montagem e portões.
+14+15. **logistics:** roteamento (descoberta, caminho mais curto, item roteado) em Java puro; tubos básico, provedor, de pedido (com tela), fornecedor, de fabricação e satélite; ferramentas; chassis, módulos e fornecedores especiais.
 16. **forestry-core:** apatita e sua geração, turfa e pântano, cinzas, materiais e peças; motores a turfa, elétrico (EU para MJ) e a biogás; gerador de EU. A cópia da API do BuildCraft que o original traz não é recriada.
 17. **forestry-factory:** máquinas de processamento e líquidos.
 18. **forestry-cultivation:** fazendas automáticas (plantadores, colhedores, moinhos).
@@ -93,7 +86,6 @@ Tamanho: as cinco execuções medidas (`ic2-energy`, `ic2-machines`, `ic2-electr
 27. **redpower-control:** computador e periféricos. **Começa por protótipo.**
 28. **wireless-core:** éter de frequências em Java puro, gravado com o mundo; tela de frequência; transmissor, receptor e bloqueador no estilo RedPower (por isso depende dos microblocos).
 29. **wireless-addons:** addons e ligação ao computador do RedPower.
-30. **storage-music:** EnderStorage e MusicBox inteiros, uma raia cada.
 31. **portalgun-core:** a arma, o projétil, os dois portais ligados (onde abrem, quando fecham), travessia com continuidade de movimento, superfície do portal como plano animado.
 32. **portalgun-devices:** blocos e entidades associados.
 33. **portalgun-view:** ver o outro lado através do portal. **Começa por protótipo**; se não for viável, volta ao dono com as medições e fica o plano animado da 31.
@@ -103,7 +95,7 @@ Tamanho: as cinco execuções medidas (`ic2-energy`, `ic2-machines`, `ic2-electr
 
 ## Regras entre execuções
 
-- Só a coluna "Depois de" obriga. Duas execuções sem dependência entre si podem ser planejadas em paralelo, mas cada uma tem sua branch e seu PR; se mexem no mesmo pacote, uma é integrada antes de a outra começar.
+- Só a coluna "Depois de" obriga. Duas execuções sem dependência entre si podem ser planejadas e executadas em paralelo, em sessões separadas, cada uma com sua branch e seu PR; se mexem no mesmo pacote, uma é integrada antes de a outra começar. Os arquivos que todas tocam (`docs/modpack/ids.md`, arquivos de tradução, `src/main/generated/`, este arquivo e `docs/OBJETIVO.md`) dão conflito: a segunda a integrar faz merge do `master` e roda `runDatagen` de novo. Pares que podem andar juntos hoje: `redpower-world` com `forestry-core`, `portalgun-core` ou `ic2-devices`.
 - Ids de registro são contrato: a tabela de ids e a regra de prefixo para substantivos genéricos (bomba, chave, motor, tanque…) nascem na `core-foundation`; cada execução acrescenta as suas linhas.
 - Cada execução começa lendo as classes do original em `.reference/ftb-retro/decompiled-named/` e descrevendo o comportamento com palavras próprias em `docs/modpack/<mod>.md`; um número só vira teste a partir desse documento. Nada do original é copiado.
 - Integração entre dois mods recriados pertence à execução que vier depois.
@@ -149,3 +141,4 @@ Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conv
 | 2026-12-12 | `bc-energy` | BuildCraft, parte 1 de 5 (PR #10): regra de MJ em Java puro (`com.goodoldtimes.buildcraft.energy`, o trabalho do receptor roda antes da perda de 1 MJ, como no original), lookup `good-old-times:mj`, cinco engrenagens e chave inglesa, motores de redstone, a vapor ("Steam Engine" na 3.1.5; queima qualquer combustível de fornalha, decisão do dono) e a combustão, com calor, explosão, telas e pistão animado; óleo e combustível como fluidos com baldes; geração de óleo como a original, com a poça grande limitada ao raio 16 (decisão do dono: a geração moderna só escreve um chunk em volta). Sem conversão MJ/EU (decisão do dono). 4 raias em 3 ondas, 14 itens. Conferência visual do dono: P-045; quatro escolhas de fidelidade abertas: P-046. |
 | 2026-12-12 | `ic2-electric-items` | IC2, parte 3 de 6 (PR #11): regra de carga em Java puro (`ElectricRule`, `ElectricSpec`), carga no componente `good-old-times:charge` escrita só por `Ic2Electric`, receita `good-old-times:electric_shaped` que soma a carga; baterias RE e SU, cristais de energia e lapotron; furadeiras, motosserra, enxada e torneira elétricas, sabre nano, laser de mineração (sete modos, feixe como entidade), chave inglesa comum e elétrica (`Wrenchable` nos blocos do IC2), alicate, medidor de EU, scanners OD e OV; armaduras de bronze, borracha, compósito, nano, solar e estática, batpack e lappack, jetpacks a combustível e elétrico, traje quântico; três teclas próprias; espaços de carga nos blocos de armazenamento, no gerador e nas máquinas; modo de combustível da enlatadora; sons originais. Saiu com 11 raias / 51 itens em 4 ondas (estimativa: 3 / ~14). Falta a conferência visual do dono (P-047); peculiaridades da 1.95b mantidas que o dono pode reverter: P-048. |
 | 2026-12-12 | `bc-transport` | BuildCraft, parte 2 de 5 (PR #12): os 17 canos do 3.1.5 (8 de itens, 5 de líquidos, 3 de energia, 1 de estrutura) e o Pipe Waterproof, com ids nas palavras do 3.1.5; regras em Java puro (`com.goodoldtimes.buildcraft.transport`), três tipos de block entity, tela de filtro do cano de diamante e três renderizadores; perda configurável e pedido de energia no núcleo de MJ (motores pedem 0). Decisões do dono: sem soquete de fios e portões (ficam para a `bc-silicon-gates`); o cano enche o bloco pelas faces de hoje, como o funil; o cano listrado não quebra ar, líquidos nem blocos inquebráveis (o 1.2.5 quebrava a bedrock). 8 raias / 36 itens em 4 ondas (estimativa 3 / ~14). Conferência visual do dono: P-049. |
+| 2026-12-12 | roteiro | Revisão de custo (tempo e tokens dos transcripts das execuções 2, 3, 5, 9 e 10): quatro pares de execuções pequenas unidos (4+30, 7+8, 12+13, 14+15; 30 → 26 execuções restantes), tamanhos da tabela multiplicados por 2,5, raias de até 5 itens com tipo `mechanical`/`structural` e modelo por tipo, folha de API por execução (`.impl/<slug>/api.md`), leitura de documento grande por seção, Gradle fora do contexto e `scripts/commit-item.sh` (commit e push de um item numa chamada) nos perfis do harness. |
