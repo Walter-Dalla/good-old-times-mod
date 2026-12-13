@@ -129,7 +129,7 @@ Blocos `dynamite` e `dynamite_remote` (o segundo é o mesmo com um controle remo
 
 Itens `dynamite` e `sticky_dynamite` (dinamite adesiva), pilhas de 16, na aba criativa.
 
-- **Dinamite usada num bloco:** põe um bastão (bloco `dynamite`) no espaço ao lado da face clicada, se ele é ar e há onde apoiar; gasta um item (nada no modo criativo). Usada num bloco, a dinamite comum nunca é lançada, mesmo quando não consegue pôr o bastão.
+- **Dinamite usada num bloco:** põe um bastão (bloco `dynamite`) no espaço ao lado da face clicada, se ele é ar e há onde apoiar; gasta um item (nada no modo criativo). Só onde o jogador pode construir (proteção do ponto de nascimento, modo aventura): diferença nossa, o 1.95b não tinha essas proteções. Sem som, como no 1.95b (o item punha o bloco sem o som de colocar). Usada num bloco, a dinamite comum nunca é lançada, mesmo quando não consegue pôr o bastão.
 - **Usada no ar** (a adesiva, também num bloco): lança um bastão aceso com o som de arco (volume 0,5, tom `0,4 / (sorteio × 0,4 + 0,8)`); gasta um item fora do modo criativo. Sai dos olhos de quem lança, 0,1 abaixo e 0,16 para o lado, na direção do olhar com velocidade 1 e um desvio sorteado pequeno (gaussiano × 0,0075 em cada eixo).
 - **Dispensador:** lança um bastão aceso do mesmo tipo a 0,6 do centro do dispensador na direção da face, 0,3 abaixo desse ponto, com velocidade `(passo x × v, 0,2, passo z × v)`, `v` sorteado de 0,2 a 0,3, mais um desvio gaussiano × 0,045 em cada eixo; gasta um item. Comportamento de dispensador `good-old-times:throw_dynamite`, lista `good-old-times:dynamite` nos dados.
 

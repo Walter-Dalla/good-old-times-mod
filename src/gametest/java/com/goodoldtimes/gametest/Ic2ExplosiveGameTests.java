@@ -437,6 +437,29 @@ public class Ic2ExplosiveGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * Dynamite used on the top of a stone block stands a stick on it and uses one item; a player in
+	 * adventure mode, who may not build, places nothing and keeps the item.
+	 */
+	@GameTest
+	public void dynamiteIsPlacedOnlyWhereThePlayerMayBuild(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Explosives.DYNAMITE, 2));
+		BlockPos stone = helper.absolutePos(SPOT.below());
+		BlockHitResult top = new BlockHitResult(Vec3.atCenterOf(stone), Direction.UP, stone, false);
+		player.setGameMode(GameType.ADVENTURE);
+		Ic2Explosives.DYNAMITE.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, top));
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		check(helper, player.getMainHandItem().getCount() == 2, "adventure used " + player.getMainHandItem().getCount());
+		player.setGameMode(GameType.SURVIVAL);
+		Ic2Explosives.DYNAMITE.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, top));
+		helper.assertBlockPresent(Ic2Explosives.DYNAMITE_BLOCK, SPOT);
+		check(helper, player.getMainHandItem().getCount() == 1, "survival count " + player.getMainHandItem().getCount());
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
 	/** A cow on stone three blocks east of {@link #SPOT}, and {@code state} primed at the spot with a 1-tick fuse. */
 	private static Cow blast(GameTestHelper helper, BlockState state) {
 		helper.setBlock(SPOT.below(), Blocks.STONE);

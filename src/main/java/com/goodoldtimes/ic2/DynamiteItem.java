@@ -43,6 +43,7 @@ public class DynamiteItem extends Item {
 	/**
 	 * Plain dynamite on a block: a stick in the air block beside the face clicked, leaning on the
 	 * first solid neighbour (below, west, east, north, south), as 1.95b places it; one item used.
+	 * Only where the player may build (spawn protection, adventure mode); silent, as in 1.95b.
 	 */
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
@@ -52,7 +53,9 @@ public class DynamiteItem extends Item {
 		Level level = context.getLevel();
 		BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
 		Direction support = DynamiteBlock.firstSupport(level, pos);
-		if (!level.isClientSide() && level.getBlockState(pos).isAir() && support != null) {
+		Player player = context.getPlayer();
+		boolean allowed = player == null || player.mayUseItemAt(pos, context.getClickedFace(), context.getItemInHand());
+		if (!level.isClientSide() && allowed && level.getBlockState(pos).isAir() && support != null) {
 			level.setBlock(pos, Ic2Explosives.DYNAMITE_BLOCK.defaultBlockState().setValue(DynamiteBlock.SUPPORT, support), Block.UPDATE_ALL);
 			context.getItemInHand().consume(1, context.getPlayer());
 		}
