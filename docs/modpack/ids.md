@@ -19,7 +19,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
 
    As texturas de um mod ficam em `tools/textures/<mod>.py` e a especificação em `docs/modpack/<mod>.md`.
 
-   O IndustrialCraft 2 é dividido por área. A especificação fica em `industrialcraft-2.md` (rede de EU), `industrialcraft-2-materiais.md`, `industrialcraft-2-maquinas.md`, `industrialcraft-2-geradores.md`, `industrialcraft-2-recursos.md`, `industrialcraft-2-itens.md` (carga e baterias), `industrialcraft-2-ferramentas.md` e `industrialcraft-2-armaduras.md`. Além dos quatro pontos de entrada acima, ele tem um arquivo de registro (`Ic2Resources`, `Ic2Materials`, `Ic2Machines`, `Ic2Generators`, `Ic2ElectricItems`, `Ic2Tools`, `Ic2Armor`, `Ic2Keys`, `Ic2Laser`, chamados de `Ic2.register()`), um de datagen (`Ic2ResourcesData`, `Ic2MaterialsData`, `Ic2MachinesData`, `Ic2GeneratorsData`, mais `Ic2CraftingData` para as receitas de bancada, e `Ic2ItemsData`, `Ic2ToolsData`, `Ic2ArmorData`, `Ic2LaserData`, chamados de `Ic2Data.addProviders`), um de cliente (`Ic2MachinesClient`, `Ic2GeneratorsClient`, `Ic2ItemsClient`, chamados de `Ic2Client.register()`) e um de gametest (`Ic2ResourceGameTests`, `Ic2MaterialGameTests`, `Ic2MachineGameTests`, `Ic2GeneratorGameTests`, `Ic2ItemGameTests`, `Ic2ToolGameTests`, `Ic2ArmorGameTests`, `Ic2LaserGameTests`, listados logo depois de `Ic2GameTests`) por área. Os ids de cada área vão na tabela com o título da área, abaixo da tabela principal.
+   O IndustrialCraft 2 é dividido por área. A especificação fica em `industrialcraft-2.md` (rede de EU), `industrialcraft-2-materiais.md`, `industrialcraft-2-maquinas.md`, `industrialcraft-2-geradores.md`, `industrialcraft-2-recursos.md`, `industrialcraft-2-itens.md` (carga e baterias), `industrialcraft-2-ferramentas.md`, `industrialcraft-2-armaduras.md`, `industrialcraft-2-explosivos.md`, `industrialcraft-2-mineracao.md`, `industrialcraft-2-aparelhos.md`, `industrialcraft-2-terraformador.md`, `industrialcraft-2-pessoais.md`, `industrialcraft-2-construcao.md`, `industrialcraft-2-espuma.md`, `industrialcraft-2-reator.md`, `industrialcraft-2-plantacoes.md`, `industrialcraft-2-bebidas.md` e `industrialcraft-2-conquistas.md`. Além dos quatro pontos de entrada acima, ele tem um arquivo de registro (`Ic2Resources`, `Ic2Materials`, `Ic2Machines`, `Ic2Generators`, `Ic2ElectricItems`, `Ic2Tools`, `Ic2Armor`, `Ic2Keys`, `Ic2Laser`, `Ic2Explosives`, `Ic2Mining`, `Ic2Devices`, `Ic2Terraformer`, `Ic2Personal`, `Ic2Construction`, `Ic2Foam`, `Ic2Reactor`, `Ic2Crops`, `Ic2Brewing`, `Ic2Advancements`, chamados de `Ic2.register()`), um de datagen (`Ic2ResourcesData`, `Ic2MaterialsData`, `Ic2MachinesData`, `Ic2GeneratorsData`, mais `Ic2CraftingData` para as receitas de bancada, e `Ic2ItemsData`, `Ic2ToolsData`, `Ic2ArmorData`, `Ic2LaserData`, `Ic2ExplosivesData`, `Ic2MiningData`, `Ic2DevicesData`, `Ic2TerraformerData`, `Ic2PersonalData`, `Ic2ConstructionData`, `Ic2FoamData`, `Ic2ReactorData`, `Ic2CropsData`, `Ic2BrewingData`, `Ic2AdvancementsData`, chamados de `Ic2Data.addProviders`), um de cliente (`Ic2MachinesClient`, `Ic2GeneratorsClient`, `Ic2ItemsClient`, `Ic2ExplosivesClient`, `Ic2MiningClient`, `Ic2PersonalClient`, `Ic2ReactorClient`, `Ic2CropsClient`, chamados de `Ic2Client.register()`) e um de gametest (`Ic2ResourceGameTests`, `Ic2MaterialGameTests`, `Ic2MachineGameTests`, `Ic2GeneratorGameTests`, `Ic2ItemGameTests`, `Ic2ToolGameTests`, `Ic2ArmorGameTests`, `Ic2LaserGameTests`, `Ic2ExplosiveGameTests`, `Ic2MiningGameTests`, `Ic2DeviceGameTests`, `Ic2TerraformerGameTests`, `Ic2PersonalGameTests`, `Ic2ConstructionGameTests`, `Ic2FoamGameTests`, `Ic2ReactorGameTests`, `Ic2CropGameTests`, `Ic2BrewingGameTests`, `Ic2AdvancementGameTests`, listados logo depois de `Ic2GameTests`) por área. Os ids de cada área vão na tabela com o título da área, abaixo da tabela principal.
 
    O BuildCraft também é dividido por área, como o IC2: os canos têm o arquivo de registro `BuildCraftTransport` (chamado de `BuildCraft.register()`), o de datagen `BuildCraftTransportData` (chamado de `BuildCraftData.addProviders`) e quatro de gametest (`BuildCraftTransportGameTests`, `BuildCraftItemPipeGameTests`, `BuildCraftFluidPipeGameTests`, `BuildCraftPowerPipeGameTests`, listados logo depois de `BuildCraftGameTests`); a especificação fica em `buildcraft-energia.md`, `buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`, e as texturas dos canos em `tools/textures/buildcraft_transport.py`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
@@ -332,6 +332,61 @@ Componentes de dados dos jetpacks e das latas, fora da tabela pelo mesmo motivo:
 Componente de dados da área: `good-old-times:laser_mode` (o modo do laser, um inteiro de 0 a 6; `Ic2Laser.LASER_MODE`, pacote `ic2`, execução ic2-electric-items). Payload da área: `good-old-times:keys` (as teclas do IC2, do cliente para o servidor, um byte; `Ic2Keys.KeysPayload`, pacote `ic2`, execução ic2-electric-items). Entidade da área: `good-old-times:mining_laser` (o raio do laser, não salvo com o mundo; `Ic2Laser.BEAM`, pacote `ic2`, execução ic2-electric-items).
 
 Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old-times:ic2.wrench`, `ic2.mining_laser`, `ic2.mining_laser_low_focus`, `ic2.mining_laser_long_range`, `ic2.mining_laser_scatter`, `ic2.mining_laser_explosive`, `ic2.od_scanner`, `ic2.insulation_cutters`, `ic2.treetap`, `ic2.chainsaw_use`, `ic2.chainsaw_idle`, `ic2.chainsaw_stop`, `ic2.jetpack_loop`, `ic2.drill_hard`, `ic2.drill_soft`, `ic2.drill_use_loop`, `ic2.nanosabre_powerup`, `ic2.nanosabre_swing`, `ic2.nanosabre_idle`, `ic2.battery_use`, `ic2.quantum_boots` e `ic2.quantum_helmet_loop`, todos no espaço `good-old-times` (`Ic2Sounds`, arquivos em `sounds.json`, pacote `ic2`, execução ic2-electric-items).
+
+### IC2: explosivos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: mineração
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: aparelhos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: terraformador
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: blocos pessoais
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: construção
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: espuma e pintura
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: reator
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: plantações
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: bebidas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### IC2: conquistas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
 
 ### BuildCraft
 
