@@ -77,8 +77,16 @@ public class SprayerItem extends Item {
 		}
 		BlockPos clicked = context.getClickedPos();
 		boolean starts = context.getLevel().getBlockState(clicked).is(Ic2Construction.SCAFFOLD)
-				|| FoamBlock.canReplace(context.getLevel().getBlockState(clicked.relative(context.getClickedFace())));
+				|| takesFoam(context.getLevel().getBlockState(clicked.relative(context.getClickedFace())));
 		return starts ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+	}
+
+	/**
+	 * Whether a plain spray takes the place where {@code state} is: where foam may be put, or a cable
+	 * without hard foam (1.2.5's cable block of a metadata other than 13).
+	 */
+	private static boolean takesFoam(BlockState state) {
+		return FoamBlock.canReplace(state) || state.getBlock() instanceof CableBlock && state.getValue(CableBlock.FOAM) != CableBlock.Foam.HARD;
 	}
 
 	/** Whether a CF pack worn on the chest gives this spray its foam (taking one pellet from it). */
@@ -89,12 +97,13 @@ public class SprayerItem extends Item {
 
 	/**
 	 * One spray from {@code start}: on scaffold every taken wooden scaffold drops itself and turns
-	 * into foam; otherwise foam goes where foam may be put. False when the start takes nothing.
+	 * into foam; otherwise foam goes where foam may be put, and a taken cable gets soft foam (one
+	 * that has it already stays as it is). False when the start takes nothing.
 	 */
 	private static boolean spray(ServerLevel level, BlockPos start, boolean[] directions, boolean onScaffold) {
 		Predicate<int[]> fits = onScaffold
 				? p -> level.getBlockState(new BlockPos(p[0], p[1], p[2])).is(Ic2Construction.SCAFFOLD)
-				: p -> FoamBlock.canReplace(level.getBlockState(new BlockPos(p[0], p[1], p[2])));
+				: p -> takesFoam(level.getBlockState(new BlockPos(p[0], p[1], p[2])));
 		List<int[]> taken = FoamRule.spread(start.getX(), start.getY(), start.getZ(), directions, onScaffold, fits,
 				new Random(level.getRandom().nextLong()));
 		if (taken.isEmpty()) {
@@ -104,6 +113,10 @@ public class SprayerItem extends Item {
 		for (int[] p : taken) {
 			BlockPos pos = new BlockPos(p[0], p[1], p[2]);
 			BlockState state = level.getBlockState(pos);
+			if (state.getBlock() instanceof CableBlock) {
+				CableBlock.foam(level, pos);
+				continue;
+			}
 			if (state.is(Ic2Construction.SCAFFOLD)) {
 				Block.dropResources(state, level, pos);
 			}

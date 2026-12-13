@@ -5,7 +5,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre"
       },
       "when": {
-        "color": "black|none"
+        "color": "black|none",
+        "foam": "none"
       }
     },
     {
@@ -15,7 +16,8 @@
       },
       "when": {
         "color": "black|none",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -25,6 +27,7 @@
       },
       "when": {
         "color": "black|none",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -34,6 +37,7 @@
       },
       "when": {
         "color": "black|none",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -44,6 +48,7 @@
       },
       "when": {
         "color": "black|none",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -54,6 +59,7 @@
       },
       "when": {
         "color": "black|none",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -64,7 +70,8 @@
       },
       "when": {
         "color": "black|none",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -72,7 +79,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_white"
       },
       "when": {
-        "color": "white"
+        "color": "white",
+        "foam": "none"
       }
     },
     {
@@ -82,7 +90,8 @@
       },
       "when": {
         "color": "white",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -92,6 +101,7 @@
       },
       "when": {
         "color": "white",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -101,6 +111,7 @@
       },
       "when": {
         "color": "white",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -111,6 +122,7 @@
       },
       "when": {
         "color": "white",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -121,6 +133,7 @@
       },
       "when": {
         "color": "white",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -131,7 +144,8 @@
       },
       "when": {
         "color": "white",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -139,7 +153,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_orange"
       },
       "when": {
-        "color": "orange"
+        "color": "orange",
+        "foam": "none"
       }
     },
     {
@@ -149,7 +164,8 @@
       },
       "when": {
         "color": "orange",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -159,6 +175,7 @@
       },
       "when": {
         "color": "orange",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -168,6 +185,7 @@
       },
       "when": {
         "color": "orange",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -178,6 +196,7 @@
       },
       "when": {
         "color": "orange",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -188,6 +207,7 @@
       },
       "when": {
         "color": "orange",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -198,7 +218,8 @@
       },
       "when": {
         "color": "orange",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -206,7 +227,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_magenta"
       },
       "when": {
-        "color": "magenta"
+        "color": "magenta",
+        "foam": "none"
       }
     },
     {
@@ -216,7 +238,8 @@
       },
       "when": {
         "color": "magenta",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -226,6 +249,7 @@
       },
       "when": {
         "color": "magenta",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -235,6 +259,7 @@
       },
       "when": {
         "color": "magenta",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -245,6 +270,7 @@
       },
       "when": {
         "color": "magenta",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -255,6 +281,7 @@
       },
       "when": {
         "color": "magenta",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -265,7 +292,8 @@
       },
       "when": {
         "color": "magenta",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -273,7 +301,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_light_blue"
       },
       "when": {
-        "color": "light_blue"
+        "color": "light_blue",
+        "foam": "none"
       }
     },
     {
@@ -283,7 +312,8 @@
       },
       "when": {
         "color": "light_blue",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -293,6 +323,7 @@
       },
       "when": {
         "color": "light_blue",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -302,6 +333,7 @@
       },
       "when": {
         "color": "light_blue",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -312,6 +344,7 @@
       },
       "when": {
         "color": "light_blue",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -322,6 +355,7 @@
       },
       "when": {
         "color": "light_blue",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -332,7 +366,8 @@
       },
       "when": {
         "color": "light_blue",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -340,7 +375,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_yellow"
       },
       "when": {
-        "color": "yellow"
+        "color": "yellow",
+        "foam": "none"
       }
     },
     {
@@ -350,7 +386,8 @@
       },
       "when": {
         "color": "yellow",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -360,6 +397,7 @@
       },
       "when": {
         "color": "yellow",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -369,6 +407,7 @@
       },
       "when": {
         "color": "yellow",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -379,6 +418,7 @@
       },
       "when": {
         "color": "yellow",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -389,6 +429,7 @@
       },
       "when": {
         "color": "yellow",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -399,7 +440,8 @@
       },
       "when": {
         "color": "yellow",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -407,7 +449,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_lime"
       },
       "when": {
-        "color": "lime"
+        "color": "lime",
+        "foam": "none"
       }
     },
     {
@@ -417,7 +460,8 @@
       },
       "when": {
         "color": "lime",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -427,6 +471,7 @@
       },
       "when": {
         "color": "lime",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -436,6 +481,7 @@
       },
       "when": {
         "color": "lime",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -446,6 +492,7 @@
       },
       "when": {
         "color": "lime",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -456,6 +503,7 @@
       },
       "when": {
         "color": "lime",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -466,7 +514,8 @@
       },
       "when": {
         "color": "lime",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -474,7 +523,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_pink"
       },
       "when": {
-        "color": "pink"
+        "color": "pink",
+        "foam": "none"
       }
     },
     {
@@ -484,7 +534,8 @@
       },
       "when": {
         "color": "pink",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -494,6 +545,7 @@
       },
       "when": {
         "color": "pink",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -503,6 +555,7 @@
       },
       "when": {
         "color": "pink",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -513,6 +566,7 @@
       },
       "when": {
         "color": "pink",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -523,6 +577,7 @@
       },
       "when": {
         "color": "pink",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -533,7 +588,8 @@
       },
       "when": {
         "color": "pink",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -541,7 +597,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_gray"
       },
       "when": {
-        "color": "gray"
+        "color": "gray",
+        "foam": "none"
       }
     },
     {
@@ -551,7 +608,8 @@
       },
       "when": {
         "color": "gray",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -561,6 +619,7 @@
       },
       "when": {
         "color": "gray",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -570,6 +629,7 @@
       },
       "when": {
         "color": "gray",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -580,6 +640,7 @@
       },
       "when": {
         "color": "gray",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -590,6 +651,7 @@
       },
       "when": {
         "color": "gray",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -600,7 +662,8 @@
       },
       "when": {
         "color": "gray",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -608,7 +671,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_light_gray"
       },
       "when": {
-        "color": "light_gray"
+        "color": "light_gray",
+        "foam": "none"
       }
     },
     {
@@ -618,7 +682,8 @@
       },
       "when": {
         "color": "light_gray",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -628,6 +693,7 @@
       },
       "when": {
         "color": "light_gray",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -637,6 +703,7 @@
       },
       "when": {
         "color": "light_gray",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -647,6 +714,7 @@
       },
       "when": {
         "color": "light_gray",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -657,6 +725,7 @@
       },
       "when": {
         "color": "light_gray",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -667,7 +736,8 @@
       },
       "when": {
         "color": "light_gray",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -675,7 +745,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_cyan"
       },
       "when": {
-        "color": "cyan"
+        "color": "cyan",
+        "foam": "none"
       }
     },
     {
@@ -685,7 +756,8 @@
       },
       "when": {
         "color": "cyan",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -695,6 +767,7 @@
       },
       "when": {
         "color": "cyan",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -704,6 +777,7 @@
       },
       "when": {
         "color": "cyan",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -714,6 +788,7 @@
       },
       "when": {
         "color": "cyan",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -724,6 +799,7 @@
       },
       "when": {
         "color": "cyan",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -734,7 +810,8 @@
       },
       "when": {
         "color": "cyan",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -742,7 +819,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_purple"
       },
       "when": {
-        "color": "purple"
+        "color": "purple",
+        "foam": "none"
       }
     },
     {
@@ -752,7 +830,8 @@
       },
       "when": {
         "color": "purple",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -762,6 +841,7 @@
       },
       "when": {
         "color": "purple",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -771,6 +851,7 @@
       },
       "when": {
         "color": "purple",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -781,6 +862,7 @@
       },
       "when": {
         "color": "purple",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -791,6 +873,7 @@
       },
       "when": {
         "color": "purple",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -801,7 +884,8 @@
       },
       "when": {
         "color": "purple",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -809,7 +893,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_blue"
       },
       "when": {
-        "color": "blue"
+        "color": "blue",
+        "foam": "none"
       }
     },
     {
@@ -819,7 +904,8 @@
       },
       "when": {
         "color": "blue",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -829,6 +915,7 @@
       },
       "when": {
         "color": "blue",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -838,6 +925,7 @@
       },
       "when": {
         "color": "blue",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -848,6 +936,7 @@
       },
       "when": {
         "color": "blue",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -858,6 +947,7 @@
       },
       "when": {
         "color": "blue",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -868,7 +958,8 @@
       },
       "when": {
         "color": "blue",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -876,7 +967,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_brown"
       },
       "when": {
-        "color": "brown"
+        "color": "brown",
+        "foam": "none"
       }
     },
     {
@@ -886,7 +978,8 @@
       },
       "when": {
         "color": "brown",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -896,6 +989,7 @@
       },
       "when": {
         "color": "brown",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -905,6 +999,7 @@
       },
       "when": {
         "color": "brown",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -915,6 +1010,7 @@
       },
       "when": {
         "color": "brown",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -925,6 +1021,7 @@
       },
       "when": {
         "color": "brown",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -935,7 +1032,8 @@
       },
       "when": {
         "color": "brown",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -943,7 +1041,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_green"
       },
       "when": {
-        "color": "green"
+        "color": "green",
+        "foam": "none"
       }
     },
     {
@@ -953,7 +1052,8 @@
       },
       "when": {
         "color": "green",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -963,6 +1063,7 @@
       },
       "when": {
         "color": "green",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -972,6 +1073,7 @@
       },
       "when": {
         "color": "green",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -982,6 +1084,7 @@
       },
       "when": {
         "color": "green",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -992,6 +1095,7 @@
       },
       "when": {
         "color": "green",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -1002,7 +1106,8 @@
       },
       "when": {
         "color": "green",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
       }
     },
     {
@@ -1010,7 +1115,8 @@
         "model": "good-old-times:block/double_insulated_gold_cable_centre_red"
       },
       "when": {
-        "color": "red"
+        "color": "red",
+        "foam": "none"
       }
     },
     {
@@ -1020,7 +1126,8 @@
       },
       "when": {
         "color": "red",
-        "down": "true"
+        "down": "true",
+        "foam": "none"
       }
     },
     {
@@ -1030,6 +1137,7 @@
       },
       "when": {
         "color": "red",
+        "foam": "none",
         "up": "true"
       }
     },
@@ -1039,6 +1147,7 @@
       },
       "when": {
         "color": "red",
+        "foam": "none",
         "north": "true"
       }
     },
@@ -1049,6 +1158,7 @@
       },
       "when": {
         "color": "red",
+        "foam": "none",
         "south": "true"
       }
     },
@@ -1059,6 +1169,7 @@
       },
       "when": {
         "color": "red",
+        "foam": "none",
         "west": "true"
       }
     },
@@ -1069,7 +1180,160 @@
       },
       "when": {
         "color": "red",
-        "east": "true"
+        "east": "true",
+        "foam": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam"
+      },
+      "when": {
+        "foam": "soft"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_white"
+      },
+      "when": {
+        "color": "white",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_orange"
+      },
+      "when": {
+        "color": "orange",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_magenta"
+      },
+      "when": {
+        "color": "magenta",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_light_blue"
+      },
+      "when": {
+        "color": "light_blue",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_yellow"
+      },
+      "when": {
+        "color": "yellow",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_lime"
+      },
+      "when": {
+        "color": "lime",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_pink"
+      },
+      "when": {
+        "color": "pink",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_gray"
+      },
+      "when": {
+        "color": "gray",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_light_gray"
+      },
+      "when": {
+        "color": "light_gray|none",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_cyan"
+      },
+      "when": {
+        "color": "cyan",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_purple"
+      },
+      "when": {
+        "color": "purple",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_blue"
+      },
+      "when": {
+        "color": "blue",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_brown"
+      },
+      "when": {
+        "color": "brown",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_green"
+      },
+      "when": {
+        "color": "green",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_red"
+      },
+      "when": {
+        "color": "red",
+        "foam": "hard"
+      }
+    },
+    {
+      "apply": {
+        "model": "good-old-times:block/construction_foam_wall_black"
+      },
+      "when": {
+        "color": "black",
+        "foam": "hard"
       }
     }
   ]

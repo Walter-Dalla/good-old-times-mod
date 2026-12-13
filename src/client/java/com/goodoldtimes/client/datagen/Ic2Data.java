@@ -6,8 +6,6 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
-import org.jspecify.annotations.Nullable;
-
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.CableBlock;
@@ -246,7 +244,7 @@ final class Ic2Data {
 	 * hand-written parents {@code block/cable_centre_<thickness>} and {@code block/cable_arm_<thickness>}
 	 * (the arm points north and is turned to its side), textured by {@code block/<id>}, or by
 	 * {@code block/<id>_active} for an active detector or splitter, or by {@code block/<id>_<colour>}
-	 * for a painted cable. The item is flat.
+	 * for a painted cable; under foam, the foam cube or the foam wall of the foam colour. The item is flat.
 	 */
 	static final class Models extends FabricModelProvider {
 		private static final TextureSlot CABLE = TextureSlot.create("cable");
@@ -293,7 +291,19 @@ final class Ic2Data {
 					look(generators, parts, block, centre, arm, "_" + colour.getSerializedName(), () -> new ConditionBuilder().term(CableBlock.COLOR, colour));
 				}
 			} else {
-				look(generators, parts, block, centre, arm, "", () -> null);
+				look(generators, parts, block, centre, arm, "", ConditionBuilder::new);
+			}
+			// Under foam the cable is a cube: the foam's while soft, the wall of the foam's colour once hard.
+			parts.with(new ConditionBuilder().term(CableBlock.FOAM, CableBlock.Foam.SOFT),
+					BlockModelGenerators.plainVariant(GoodOldTimes.id("block/construction_foam")));
+			for (CableBlock.Colour colour : CableBlock.Colour.values()) {
+				if (colour == CableBlock.Colour.NONE) {
+					continue;
+				}
+				ConditionBuilder hard = new ConditionBuilder().term(CableBlock.FOAM, CableBlock.Foam.HARD);
+				// Foam is never uncoloured; a state that says so looks like the wall foam hardens into.
+				hard = colour == CableBlock.FOAM_BORN ? hard.term(CableBlock.COLOR, colour, CableBlock.Colour.NONE) : hard.term(CableBlock.COLOR, colour);
+				parts.with(hard, BlockModelGenerators.plainVariant(GoodOldTimes.id("block/construction_foam_wall_" + colour.getSerializedName())));
 			}
 			generators.blockStateOutput.accept(parts);
 		}
@@ -304,22 +314,16 @@ final class Ic2Data {
 
 		/**
 		 * Writes the centre and arm models of one look, textured by {@code block/<id><suffix>}, and
-		 * adds them to the block state under the condition {@code when} gives (none when it gives null).
+		 * adds them to the block state under the condition {@code when} gives, for a cable without foam.
 		 */
 		private static void look(BlockModelGenerators generators, MultiPartGenerator parts, CableBlock block, ModelTemplate centre, ModelTemplate arm,
-				String suffix, Supplier<@Nullable ConditionBuilder> when) {
+				String suffix, Supplier<ConditionBuilder> when) {
 			TextureMapping texture = TextureMapping.singleSlot(CABLE, TextureMapping.getBlockTexture(block, suffix));
 			Identifier centreModel = centre.createWithSuffix(block, "_centre" + suffix, texture, generators.modelOutput);
 			Identifier armModel = arm.createWithSuffix(block, "_arm" + suffix, texture, generators.modelOutput);
-			ConditionBuilder always = when.get();
-			if (always == null) {
-				parts.with(BlockModelGenerators.plainVariant(centreModel));
-			} else {
-				parts.with(always, BlockModelGenerators.plainVariant(centreModel));
-			}
+			parts.with(when.get().term(CableBlock.FOAM, CableBlock.Foam.NONE), BlockModelGenerators.plainVariant(centreModel));
 			for (Direction direction : Direction.values()) {
-				ConditionBuilder armWhen = when.get();
-				parts.with((armWhen == null ? new ConditionBuilder() : armWhen).term(CableBlock.CONNECTED.get(direction), true),
+				parts.with(when.get().term(CableBlock.FOAM, CableBlock.Foam.NONE).term(CableBlock.CONNECTED.get(direction), true),
 						armVariant(armModel, direction));
 			}
 		}

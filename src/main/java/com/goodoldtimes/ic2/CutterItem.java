@@ -3,7 +3,6 @@ package com.goodoldtimes.ic2;
 import com.goodoldtimes.ic2.energy.CableType;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -14,7 +13,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -22,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Right-click on a cable that takes one more layer of insulation: one rubber from the player's
  * inventory goes on it, for 1 point. Left-click on a cable with a layer (through
  * {@link CableBlock}'s attack hook): the layer comes off as a rubber dropped at the cable, for 3
- * points. The cable becomes the other cable block, with the arms it had.
+ * points. The cable becomes the other cable block, with the arms, colour and foam it had.
  */
 public class CutterItem extends Item {
 	/** Durability points of the cutter. */
@@ -93,12 +91,11 @@ public class CutterItem extends Item {
 		return -1;
 	}
 
-	/** Replaces the cable with one of {@code type}, keeping its arms and its colour (even on a bare cable, as 1.2.5 kept it). */
+	/**
+	 * Replaces the cable with one of {@code type}, keeping its arms, its colour (even on a bare
+	 * cable, as 1.2.5 kept it) and its foam.
+	 */
 	private static void swap(Level level, BlockPos pos, BlockState state, CableType type) {
-		BlockState next = Ic2.cableBlock(type).defaultBlockState().setValue(CableBlock.COLOR, state.getValue(CableBlock.COLOR));
-		for (Direction direction : Direction.values()) {
-			next = next.setValue(CableBlock.CONNECTED.get(direction), state.getValue(CableBlock.CONNECTED.get(direction)));
-		}
-		level.setBlock(pos, next, Block.UPDATE_ALL);
+		CableBlock.retype(level, pos, state, Ic2.cableBlock(type));
 	}
 }

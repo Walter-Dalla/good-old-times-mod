@@ -5,22 +5,32 @@ import com.goodoldtimes.ic2.energy.EuConductor;
 import com.goodoldtimes.ic2.energy.EuNode;
 import com.goodoldtimes.ic2.energy.EuSide;
 
+import com.mojang.serialization.Codec;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * The conductor of a cable block: the values of its block's {@link CableType}, linked through
- * every face but towards a cable of another colour. Saves nothing.
+ * every face but towards a cable of another colour. Saves {@code cable_color}, the paint kept
+ * while foam covers the cable (absent = none).
  */
 public class CableBlockEntity extends BlockEntity implements EuConductor {
 	/** Smoke puffs over a burnt cable. */
 	private static final int SMOKE_PUFFS = 8;
+	private static final String COLOUR_UNDER_FOAM_TAG = "cable_color";
+	private static final Codec<CableBlock.Colour> COLOUR_CODEC = StringRepresentable.fromEnum(CableBlock.Colour::values);
+
+	private CableBlock.Colour colourUnderFoam = CableBlock.Colour.NONE;
 
 	public CableBlockEntity(BlockPos pos, BlockState state) {
 		this(Ic2.EU_CABLE, pos, state);
@@ -32,6 +42,30 @@ public class CableBlockEntity extends BlockEntity implements EuConductor {
 
 	public CableType cableType() {
 		return getBlockState().getBlock() instanceof CableBlock cable ? cable.type() : CableType.COPPER_CABLE;
+	}
+
+	/** The cable's paint while foam covers it ({@link CableBlock#COLOR} is then the foam's). */
+	public CableBlock.Colour colourUnderFoam() {
+		return colourUnderFoam;
+	}
+
+	public void setColourUnderFoam(CableBlock.Colour colour) {
+		this.colourUnderFoam = colour;
+		setChanged();
+	}
+
+	@Override
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		colourUnderFoam = input.read(COLOUR_UNDER_FOAM_TAG, COLOUR_CODEC).orElse(CableBlock.Colour.NONE);
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		if (colourUnderFoam != CableBlock.Colour.NONE) {
+			output.store(COLOUR_UNDER_FOAM_TAG, COLOUR_CODEC, colourUnderFoam);
+		}
 	}
 
 	/** The colour that decides this cable's links ({@link CableBlock#cableColour}). */

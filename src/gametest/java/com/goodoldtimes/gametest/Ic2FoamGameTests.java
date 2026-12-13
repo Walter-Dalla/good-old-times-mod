@@ -1,5 +1,7 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
+
 import com.goodoldtimes.ic2.CableBlock;
 import com.goodoldtimes.ic2.CfPackItem;
 import com.goodoldtimes.ic2.EuStorageBlock;
@@ -7,12 +9,14 @@ import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.FoamWallBlock;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Construction;
+import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Foam;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.PainterItem;
 import com.goodoldtimes.ic2.SprayerItem;
 import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.explosion.PointExplosionRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -41,6 +45,7 @@ import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 
 /** In-world checks of the IndustrialCraft 2 foam area. */
 public class Ic2FoamGameTests {
@@ -348,6 +353,112 @@ public class Ic2FoamGameTests {
 		check(helper, spray(helper, player, blue, wall, Direction.UP).consumesAction(), "the last blue use refused");
 		check(helper, player.getMainHandItem().is(Ic2Foam.PAINTER), "not blank: " + player.getMainHandItem());
 		check(helper, player.getInventory().getItem(20).getCount() == 1, "a red dye refilled blue");
+		helper.succeed();
+	}
+
+	/**
+	 * A spray that starts on a red cable covers it with soft, light grey foam: the outline is a whole
+	 * block, the collision still the cable's, the red kept under the foam. Sand hardens it: a whole
+	 * block, hardness 3 (15 times slower to dig than 0.2), blast resistance 90 for the IC2 explosion;
+	 * a blue painter colours the foam, not the cable. Broken, it drops only the cable.
+	 */
+	@GameTest
+	public void sprayerFoamsACableAndSandHardensIt(GameTestHelper helper) {
+		for (int x = 1; x <= 3; x++) {
+			for (int z = 1; z <= 3; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+			}
+		}
+		BlockPos at = new BlockPos(2, 2, 2);
+		CableBlock copper = cable(helper, at);
+		ServerLevel level = helper.getLevel();
+		BlockPos absolute = helper.absolutePos(at);
+		copper.paint(level, absolute, DyeColor.RED);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setXRot(90.0F);
+		ItemStack sprayer = new ItemStack(Ic2Foam.CF_SPRAYER);
+		check(helper, spray(helper, player, sprayer, at.below(), Direction.UP).consumesAction(), "the spray failed");
+		BlockState soft = helper.getBlockState(at);
+		check(helper, soft.is(copper) && soft.getValue(CableBlock.FOAM) == CableBlock.Foam.SOFT, "not soft foam: " + soft);
+		check(helper, soft.getValue(CableBlock.COLOR) == CableBlock.Colour.LIGHT_GRAY, "foam colour " + soft.getValue(CableBlock.COLOR));
+		check(helper, CableBlock.cableColour(level, absolute, soft) == CableBlock.Colour.RED, "the red under the foam was lost");
+		check(helper, soft.getShape(level, absolute).equals(Shapes.block()), "soft outline is not a block");
+		check(helper, !soft.getCollisionShape(level, absolute).equals(Shapes.block()), "soft foam collides as a block");
+		check(helper, helper.getBlockState(at.east()).is(Ic2Foam.CONSTRUCTION_FOAM), "the spray did not spread past the cable");
+		check(helper, sprayer.getDamageValue() == SprayerItem.SPRAY_COST, "damage " + sprayer.getDamageValue());
+
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SAND, 2));
+		helper.useBlock(at, player);
+		BlockState hard = helper.getBlockState(at);
+		check(helper, hard.getValue(CableBlock.FOAM) == CableBlock.Foam.HARD, "sand left " + hard);
+		check(helper, player.getMainHandItem().getCount() == 1, "sand left " + player.getMainHandItem().getCount());
+		check(helper, hard.getCollisionShape(level, absolute).equals(Shapes.block()), "hard foam does not collide as a block");
+		check(helper, copper.explosionResistance(hard) == CableBlock.HARD_FOAM_RESISTANCE, "resistance " + copper.explosionResistance(hard));
+		float plain = copper.defaultBlockState().getDestroyProgress(player, level, absolute);
+		float covered = hard.getDestroyProgress(player, level, absolute);
+		check(helper, Math.abs(plain / covered - 15.0F) < 0.01F, "dig " + plain + " against " + covered);
+
+		check(helper, spray(helper, player, new ItemStack(Ic2Foam.painter(DyeColor.BLUE)), at, Direction.UP).consumesAction(), "blue refused");
+		check(helper, helper.getBlockState(at).getValue(CableBlock.COLOR) == CableBlock.Colour.BLUE, "foam not blue");
+		check(helper, CableBlock.cableColour(level, absolute, helper.getBlockState(at)) == CableBlock.Colour.RED, "the painter reached the cable");
+		List<ItemStack> drops = Block.getDrops(helper.getBlockState(at), level, absolute, level.getBlockEntity(absolute), player, ItemStack.EMPTY);
+		check(helper, drops.size() == 1 && drops.get(0).is(Ic2.cableItem(CableType.COPPER_CABLE)) && drops.get(0).getCount() == 1, "drops " + drops);
+		helper.succeed();
+	}
+
+	/**
+	 * A red cable under hard blue foam still carries the BatBox's energy to a red cable beside it:
+	 * the links follow the red kept under the foam. The cutter keeps foam and kept colour.
+	 */
+	@GameTest(maxTicks = 40)
+	public void hardFoamedCableStillCarriesEu(GameTestHelper helper) {
+		BlockPos source = new BlockPos(1, 2, 2);
+		BlockPos covered = source.east();
+		BlockPos bare = source.east(2);
+		storage(helper, source, Direction.EAST, 3200);
+		CableBlock copper = cable(helper, covered);
+		cable(helper, bare);
+		EuStorageBlockEntity receiver = storage(helper, source.east(3), Direction.UP, 0);
+		ServerLevel level = helper.getLevel();
+		copper.paint(level, helper.absolutePos(covered), DyeColor.RED);
+		copper.paint(level, helper.absolutePos(bare), DyeColor.RED);
+		check(helper, CableBlock.foam(level, helper.absolutePos(covered)), "no foam");
+		check(helper, CableBlock.harden(level, helper.absolutePos(covered)), "no hardening");
+		copper.paint(level, helper.absolutePos(covered), DyeColor.BLUE);
+		helper.startSequence()
+				.thenExecuteAfter(EU_TICKS, () -> {
+					check(helper, helper.getBlockState(bare).getValue(CableBlock.CONNECTED.get(Direction.WEST)), "red apart from the covered red");
+					check(helper, receiver.buffer().energy() > 0, "nothing crossed the hard foam");
+					Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+					player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Tools.CUTTER));
+					helper.getBlockState(covered).attack(level, helper.absolutePos(covered), player);
+					BlockState stripped = helper.getBlockState(covered);
+					check(helper, stripped.is(Ic2.cableBlock(CableType.UNINSULATED_COPPER_CABLE)), "not stripped: " + stripped);
+					check(helper, stripped.getValue(CableBlock.FOAM) == CableBlock.Foam.HARD, "the cutter took the foam");
+					check(helper, stripped.getValue(CableBlock.COLOR) == CableBlock.Colour.BLUE, "the cutter took the foam colour");
+					check(helper, CableBlock.cableColour(level, helper.absolutePos(covered), stripped) == CableBlock.Colour.RED, "the cutter lost the red");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A size 1 point explosion (it takes blocks of resistance up to 10) beside a cable under hard
+	 * foam and a plain cable: the plain one goes, the covered one (90) stays.
+	 */
+	@GameTest
+	public void hardFoamedCableResistsTheIc2Explosion(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos raw = helper.absolutePos(new BlockPos(4, 2, 4));
+		// world coordinates: a negative x or z moves the point explosion's centre one block down
+		BlockPos centre = new BlockPos(PointExplosionRule.centre(raw.getX()), raw.getY(), PointExplosionRule.centre(raw.getZ()));
+		CableBlock copper = Ic2.cableBlock(CableType.COPPER_CABLE);
+		level.setBlockAndUpdate(centre.east(), copper.defaultBlockState());
+		level.setBlockAndUpdate(centre.west(), copper.defaultBlockState());
+		CableBlock.foam(level, centre.east());
+		CableBlock.harden(level, centre.east());
+		Ic2Explosives.explodePoint(level, raw, 1.0F, 1.0F, 0.8F);
+		check(helper, level.getBlockState(centre.east()).is(copper), "the covered cable was blown away");
+		check(helper, level.getBlockState(centre.west()).isAir(), "the plain cable stood");
 		helper.succeed();
 	}
 

@@ -13,9 +13,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -31,6 +34,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -44,7 +48,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>
  * Every cable has a {@link #COLOR}, {@link Colour#NONE} unless a painter coloured it. Two cables
  * link, in the model and in the EU network, only when one of them is uncoloured or both have the
- * same colour. Spec: {@code docs/modpack/industrialcraft-2-espuma.md} § Cor do cabo.
+ * same colour. The sprayer covers a cable with {@link #FOAM}: soft, then hard; under foam the
+ * cable's paint is kept by its block entity and {@link #COLOR} is the foam's. Spec:
+ * {@code docs/modpack/industrialcraft-2-espuma.md} § Cor do cabo and § Cabo com espuma.
  */
 public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	public static final Map<Direction, BooleanProperty> CONNECTED = PipeBlock.PROPERTY_BY_DIRECTION;
@@ -98,8 +104,39 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		}
 	}
 
+	/** Construction foam on the cable: none, soft or hard. With foam, {@link #COLOR} is the foam's colour. */
+	public static final EnumProperty<Foam> FOAM = EnumProperty.create("foam", Foam.class);
+
+	/** The foam on a cable. */
+	public enum Foam implements StringRepresentable {
+		NONE("none"),
+		SOFT("soft"),
+		HARD("hard");
+
+		private final String name;
+
+		Foam(String name) {
+			this.name = name;
+		}
+
+		@Override
+		public String getSerializedName() {
+			return name;
+		}
+	}
+
+	/** Colour of the foam a cable gets from the sprayer. */
+	public static final Colour FOAM_BORN = Colour.of(FoamWallBlock.HARDENED);
+	/** Hardness of a cable under hard foam (1.2.5 metadata 13); the others keep the block's 0.2. */
+	public static final float HARD_FOAM_HARDNESS = 3.0F;
+	/** Blast resistance of a cable under hard foam, on the scale the IC2 explosion reads. */
+	public static final float HARD_FOAM_RESISTANCE = 90.0F;
+	/** Each tick a soft foam tries to harden with odds of one in this many. */
+	static final int SOFT_FOAM_TRY_ODDS = 500;
+
 	private final CableType type;
 	private final Function<BlockState, VoxelShape> shapes;
+	private final Function<BlockState, VoxelShape> collisions;
 
 	public CableBlock(CableType type, Properties properties) {
 		// Set before the parent constructor, which builds the states and so asks for ACTIVE.
@@ -112,9 +149,10 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		if (hasActive()) {
 			initial = initial.setValue(ACTIVE, false);
 		}
-		initial = initial.setValue(COLOR, Colour.NONE);
+		initial = initial.setValue(COLOR, Colour.NONE).setValue(FOAM, Foam.NONE);
 		registerDefaultState(initial);
-		this.shapes = getShapeForEachState(this::shapeOf);
+		this.shapes = getShapeForEachState(state -> state.getValue(FOAM) == Foam.NONE ? shapeOf(state) : Shapes.block());
+		this.collisions = getShapeForEachState(state -> state.getValue(FOAM) == Foam.HARD ? Shapes.block() : shapeOf(state));
 	}
 
 	public CableType type() {
@@ -163,6 +201,16 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		if (!state.is(this)) {
 			return false;
 		}
+		if (state.getValue(FOAM) != Foam.NONE) {
+			// Foam takes any of the 16 colours, black too, whatever the cable under it.
+			if (state.getValue(COLOR) == Colour.of(dye)) {
+				return false;
+			}
+			if (!level.isClientSide()) {
+				level.setBlock(pos, state.setValue(COLOR, Colour.of(dye)), Block.UPDATE_ALL);
+			}
+			return true;
+		}
 		Colour target = dye == DyeColor.BLACK ? Colour.NONE : Colour.of(dye);
 		if (!paintable() || state.getValue(COLOR) == target) {
 			return false;
@@ -176,9 +224,104 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		return true;
 	}
 
-	/** The colour that decides the links of the cable at {@code pos} in {@code state}. */
-	public static Colour cableColour(BlockGetter level, BlockPos pos, BlockState state) {
-		return state.getValue(COLOR);
+	/**
+	 * The colour that decides the links of the cable at {@code pos} in {@code state}: its paint, or
+	 * under foam the paint its block entity keeps.
+	 */
+	public static Colour cableColour(@Nullable BlockGetter level, BlockPos pos, BlockState state) {
+		if (state.getValue(FOAM) == Foam.NONE) {
+			return state.getValue(COLOR);
+		}
+		return level != null && level.getBlockEntity(pos) instanceof CableBlockEntity cable ? cable.colourUnderFoam() : Colour.NONE;
+	}
+
+	/**
+	 * The sprayer reached the cable at {@code pos}: a cable with no foam gets soft foam, light grey,
+	 * its paint kept in the block entity, and starts its hardening timer. False when it already has foam.
+	 */
+	public static boolean foam(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof CableBlock cable) || state.getValue(FOAM) != Foam.NONE) {
+			return false;
+		}
+		if (level.getBlockEntity(pos) instanceof CableBlockEntity entity) {
+			entity.setColourUnderFoam(state.getValue(COLOR));
+		}
+		level.setBlock(pos, state.setValue(FOAM, Foam.SOFT).setValue(COLOR, FOAM_BORN), Block.UPDATE_ALL);
+		cable.scheduleHardening(level, pos, level.getRandom());
+		return true;
+	}
+
+	/** Soft foam on the cable at {@code pos} hardens; false when it has no soft foam. */
+	public static boolean harden(Level level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof CableBlock) || state.getValue(FOAM) != Foam.SOFT) {
+			return false;
+		}
+		level.setBlock(pos, state.setValue(FOAM, Foam.HARD), Block.UPDATE_ALL);
+		return true;
+	}
+
+	/**
+	 * The next hardening try of a soft foam: 1.2.5 drew one in 500 every tick, so the wait until the
+	 * next success of that draw is drawn here at once (the same geometric law).
+	 */
+	private void scheduleHardening(ServerLevel level, BlockPos pos, RandomSource random) {
+		double draw = 1.0 - random.nextDouble();
+		int ticks = 1 + (int) Math.min(Integer.MAX_VALUE - 1, Math.floor(Math.log(draw) / Math.log(1.0 - 1.0 / SOFT_FOAM_TRY_ODDS)));
+		level.scheduleTick(pos, this, ticks);
+	}
+
+	/** Blast resistance of {@code state} for the IC2 explosion: {@link #HARD_FOAM_RESISTANCE} under hard foam. */
+	public float explosionResistance(BlockState state) {
+		return state.getValue(FOAM) == Foam.HARD ? HARD_FOAM_RESISTANCE : getExplosionResistance();
+	}
+
+	/** Under hard foam the cable digs as a block of hardness {@link #HARD_FOAM_HARDNESS}. */
+	@Override
+	protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+		float progress = super.getDestroyProgress(state, player, level, pos);
+		if (state.getValue(FOAM) != Foam.HARD) {
+			return progress;
+		}
+		return progress * state.getDestroySpeed(level, pos) / HARD_FOAM_HARDNESS;
+	}
+
+	/** Sand in hand hardens soft foam at once and takes one sand. */
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+			BlockHitResult hit) {
+		if (!stack.is(Items.SAND) || state.getValue(FOAM) != Foam.SOFT) {
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
+		}
+		if (!level.isClientSide()) {
+			harden(level, pos);
+			if (!player.hasInfiniteMaterials()) {
+				stack.shrink(1);
+			}
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	@Override
+	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return collisions.apply(state);
+	}
+
+	/**
+	 * Replaces the cable at {@code pos} with {@code next}, keeping its arms, colour and foam and the
+	 * colour kept under the foam.
+	 */
+	public static void retype(Level level, BlockPos pos, BlockState state, CableBlock next) {
+		BlockState replaced = next.defaultBlockState().setValue(COLOR, state.getValue(COLOR)).setValue(FOAM, state.getValue(FOAM));
+		for (Direction direction : Direction.values()) {
+			replaced = replaced.setValue(CONNECTED.get(direction), state.getValue(CONNECTED.get(direction)));
+		}
+		Colour underFoam = level.getBlockEntity(pos) instanceof CableBlockEntity old ? old.colourUnderFoam() : Colour.NONE;
+		level.setBlock(pos, replaced, Block.UPDATE_ALL);
+		if (level.getBlockEntity(pos) instanceof CableBlockEntity entity) {
+			entity.setColourUnderFoam(underFoam);
+		}
 	}
 
 	/** Whether two cables of these colours link: one of them is uncoloured, or both have the same colour. */
@@ -204,11 +347,23 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		}
 	}
 
+	/**
+	 * The arms are worked out again; soft foam then tries to harden as the foam block does (light
+	 * x 6 against a draw from 0 to 999) and, failing, waits for its next try.
+	 */
 	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		BlockState connected = connections(state, level, pos);
 		if (connected != state) {
 			level.setBlock(pos, connected, Block.UPDATE_ALL);
+		}
+		if (connected.getValue(FOAM) != Foam.SOFT) {
+			return;
+		}
+		if (level.getMaxLocalRawBrightness(pos) * FoamBlock.LIGHT_WEIGHT >= random.nextInt(FoamBlock.HARDEN_ODDS)) {
+			harden(level, pos);
+		} else {
+			scheduleHardening(level, pos, random);
 		}
 	}
 
@@ -312,6 +467,6 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		if (hasActive()) {
 			builder.add(ACTIVE);
 		}
-		builder.add(COLOR);
+		builder.add(COLOR, FOAM);
 	}
 }
