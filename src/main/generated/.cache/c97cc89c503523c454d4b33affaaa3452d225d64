@@ -11,7 +11,7 @@ b33afaeecf9f9461bfe7fc4b5ae0a837ed8af09f data/c/tags/block/ores/uranium.json
 b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/block/leaves.json
 8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/block/logs.json
 8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/block/logs_that_burn.json
-765a4acb0dc3cfafdf071c30a3ab5a6b477acec4 data/minecraft/tags/block/mineable/axe.json
+ee2b2d1b2b549a2335e4e454e41a7495522b2988 data/minecraft/tags/block/mineable/axe.json
 b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/block/mineable/hoe.json
 1ad67dc20608cbea1884410af4f42edc2893f176 data/minecraft/tags/block/mineable/pickaxe.json
 bf8f7b48bd99b21957ce36f6bfc6a49f8652e965 data/minecraft/tags/block/needs_iron_tool.json

@@ -394,5 +394,14 @@
 	"item.good-old-times.chilling_blueprint": "TFBP - Chilling",
 	"item.good-old-times.desertification_blueprint": "TFBP - Desertification",
 	"item.good-old-times.flatification_blueprint": "TFBP - Flatification",
-	"item.good-old-times.mushroom_blueprint": "TFBP - Mushroom"
+	"item.good-old-times.mushroom_blueprint": "TFBP - Mushroom",
+	"block.good-old-times.booze_barrel": "Booze Barrel",
+	"item.good-old-times.booze_barrel": "Empty Booze Barrel",
+	"item.good-old-times.booze_barrel.filled": "%sL Booze Barrel",
+	"item.good-old-times.empty_mug": "Stone Mug",
+	"item.good-old-times.booze_mug": "Booze Mug",
+	"item.good-old-times.coffee_powder": "Coffee Powder",
+	"item.good-old-times.cold_coffee_mug": "Cold Coffee",
+	"item.good-old-times.dark_coffee_mug": "Dark Coffee",
+	"item.good-old-times.coffee_mug": "Coffee"
 }

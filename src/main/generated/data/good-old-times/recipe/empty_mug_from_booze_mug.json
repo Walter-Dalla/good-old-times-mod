@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:booze_mug"
+  ],
+  "result": {
+    "id": "good-old-times:empty_mug"
+  }
+}

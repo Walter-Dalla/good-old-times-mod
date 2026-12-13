@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_booze_mug": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:booze_mug"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:empty_mug_from_booze_mug"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_booze_mug"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:empty_mug_from_booze_mug"
+    ]
+  }
+}

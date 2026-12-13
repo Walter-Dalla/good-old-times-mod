@@ -82,6 +82,7 @@ class Ic2MachineRecipeDataTest {
 				extracting("water_cell", NS + "coolant_cell"),
 				extracting("coolant_cell", NS + "hydration_cell"),
 				macerating("spider_eye", "minecraft:spider_eye", NS + "grin_powder", 2),
+				macerating("coffee_beans", NS + "coffee_beans", NS + "coffee_powder", 3),
 				compressing("plantball", 1, NS + "compressed_plants"),
 				compressing("hydrated_coal_dust", 1, NS + "hydrated_coal"),
 				compressing("netherrack", 3, "minecraft:nether_bricks"),

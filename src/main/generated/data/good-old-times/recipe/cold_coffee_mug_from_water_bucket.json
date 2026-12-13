@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:empty_mug",
+    "good-old-times:coffee_powder",
+    "minecraft:water_bucket"
+  ],
+  "result": {
+    "id": "good-old-times:cold_coffee_mug"
+  }
+}
