@@ -44,3 +44,32 @@ Quebrar qualquer marco do grupo desfaz o grupo inteiro: a origem e os marcos de 
 ### O que é salvo
 
 Só a origem salva o grupo: a sua posição e a de cada marco de eixo que existe. Ao carregar, a origem refaz o grupo com ela mesma como origem e tenta ligar de novo cada marco de eixo salvo, pelas mesmas regras da tabela acima (um marco que já está em outro grupo recusa; um que não existe mais é pulado). Os outros marcos não salvam nada.
+
+## Marco de caminho
+
+Um marco de caminho tem no máximo **duas ligações**, a primeira e a segunda; com as duas ocupadas ele está **completo**.
+
+### Ligar
+
+Clicar num marco que não está completo começa uma **busca** (um clique durante uma busca não começa outra). A busca percorre o cubo de raio **64** em volta do marco (de -64 a +64 em cada eixo, cantos incluídos) na ordem da distância ao quadrado, da menor para a maior; entre posições à mesma distância, x crescente, depois y crescente, depois z crescente. São **1000 posições por tique**, contando a do próprio marco, que é pulada.
+
+O primeiro marco de caminho encontrado que não está completo e ainda não está ligado a este é ligado a ele, nos dois sentidos (cada um ocupa a sua primeira ligação livre), e a busca acaba. Ela também acaba quando o cubo termina sem achar ninguém (2.146.689 posições: 2147 tiques).
+
+Um marco que fica completo durante a própria busca (outro marco se ligou a ele) ainda liga o que achar: o achado guarda a ligação, este não tem onde guardá-la. Assim no original.
+
+### O caminho
+
+O caminho a partir de um marco anda de marco em marco: de cada um vai para a primeira ligação ainda não visitada, senão para a segunda, e para quando as duas já foram visitadas ou não existem. Partindo de uma ponta, uma fila de marcos sai na ordem em que estão ligados; partindo do meio, só um dos lados é andado.
+
+### Quebrar
+
+Um marco removido desfaz as suas duas ligações: cada vizinho perde a ligação com ele (e fica com uma vaga).
+
+### O que é salvo
+
+Cada marco salva a posição das suas duas ligações. Ao carregar, cada posição salva onde ainda existe um marco de caminho que não esteja já ligado a este é ligada de novo, nos dois sentidos, como na busca. Um vizinho que carrega depois encontra a ligação já feita e não a duplica.
+
+## Diferenças
+
+- **As duas ligações do marco de caminho são salvas.** No original, a segunda ligação era gravada por cima da primeira, então cada marco salvava só uma; numa fila, os vizinhos costumavam refazer a que faltava, mas nem sempre. Aqui cada marco salva as duas.
+- **Sem entidades.** As linhas (a caixa vermelha, os sinais azuis, as ligações do caminho) são desenhadas a partir do estado sincronizado do bloco, como o contorno da pedreira, não como entidades.
