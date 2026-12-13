@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "g": "good-old-times:iron_gear",
+    "i": "minecraft:iron_ingot",
+    "p": "minecraft:iron_pickaxe",
+    "r": "minecraft:redstone"
+  },
+  "pattern": [
+    "iri",
+    "igi",
+    "ipi"
+  ],
+  "result": {
+    "id": "good-old-times:mining_well"
+  }
+}

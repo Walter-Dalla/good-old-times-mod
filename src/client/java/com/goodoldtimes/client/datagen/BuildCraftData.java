@@ -92,6 +92,7 @@ final class BuildCraftData {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		BuildCraftTransportData.addProviders(pack);
+		BuildCraftFactoryData.addProviders(pack);
 	}
 
 	/** Each engine drops itself, mined with or without a tool. */

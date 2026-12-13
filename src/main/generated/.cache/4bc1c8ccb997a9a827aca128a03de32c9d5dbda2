@@ -1,0 +1,9 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft Factory loot
+6eba37ad6f65c17be6460d2ab6618199792a3b87 data/good-old-times/loot_table/blocks/auto_workbench.json
+1d4929d7d6176f60e5ea991a577527ed251ef375 data/good-old-times/loot_table/blocks/buildcraft_frame.json
+1d4929d7d6176f60e5ea991a577527ed251ef375 data/good-old-times/loot_table/blocks/buildcraft_mining_pipe.json
+2320de93f122136ae1009214cb6c966be9a5a37e data/good-old-times/loot_table/blocks/buildcraft_pump.json
+e2ee70771ec9c131859c60bea806500b282c8473 data/good-old-times/loot_table/blocks/buildcraft_tank.json
+fb465ca7907c2c6f07c768333aeb442d4b628e46 data/good-old-times/loot_table/blocks/mining_well.json
+77a7992e2e9e8553d7ea2337948488ae723fcc0a data/good-old-times/loot_table/blocks/quarry.json
+7725d5000f7ca76f0ce7ed1450ab7510e210962f data/good-old-times/loot_table/blocks/refinery.json

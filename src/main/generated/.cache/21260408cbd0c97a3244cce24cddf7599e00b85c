@@ -1,0 +1,13 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft Factory recipes
+235f4d8b8f159b94eb5b2978221846aa438c9ab0 data/good-old-times/advancement/recipes/misc/auto_workbench.json
+cb651946e048b789e8d8bd2c5585aac164d5bf1d data/good-old-times/advancement/recipes/misc/buildcraft_pump.json
+93d556f28625f3e5d9d3dbf4355c3620be962422 data/good-old-times/advancement/recipes/misc/buildcraft_tank.json
+419dc01bcd3fe66d4d353805a1c09356833120c3 data/good-old-times/advancement/recipes/misc/mining_well.json
+a9d8e1746a7ec10a747e5a9f41a3046bf626699b data/good-old-times/advancement/recipes/misc/quarry.json
+49dd2c16a67de23ebed66ad4552c19c54846e9b5 data/good-old-times/advancement/recipes/misc/refinery.json
+a7944b6e075f4f036fd6cd383f95b4daafa06084 data/good-old-times/recipe/auto_workbench.json
+79967489ca5ab9013cc991f470e39c73debb8fee data/good-old-times/recipe/buildcraft_pump.json
+d7e89eb674698c6dc70b41900c1f211ea5fe46f5 data/good-old-times/recipe/buildcraft_tank.json
+77d949593027a72f126f03688bdfdcd519203101 data/good-old-times/recipe/mining_well.json
+30f28f2e843087f8164be1a668712938d77c8c58 data/good-old-times/recipe/quarry.json
+c169358a75034c81cc45bf70ddc81b6e8e65c0d9 data/good-old-times/recipe/refinery.json

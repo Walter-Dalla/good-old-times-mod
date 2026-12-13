@@ -57,6 +57,10 @@
     "good-old-times:hv_solar_array",
     "good-old-times:redstone_engine",
     "good-old-times:steam_engine",
-    "good-old-times:combustion_engine"
+    "good-old-times:combustion_engine",
+    "good-old-times:mining_well",
+    "good-old-times:quarry",
+    "good-old-times:buildcraft_pump",
+    "good-old-times:refinery"
   ]
 }

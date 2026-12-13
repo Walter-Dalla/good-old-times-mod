@@ -42,6 +42,19 @@ O poço de mineração e a pedreira entregam do mesmo jeito cada pilha que tiram
 
 Diferença do 1.2.5: no original, quando o inventário sorteado não levava tudo, a nova tentativa partia dos vizinhos desse inventário, e não da máquina; aqui toda tentativa parte da máquina, que é o que o jogador vê ao lado dela.
 
+## Ids e nomes
+
+| Id (`good-old-times:`) | Nome em inglês | Nome em português |
+|---|---|---|
+| `mining_well` | Mining Well | Poço de Mineração |
+| `buildcraft_mining_pipe` | Mining Pipe | Cano de Mineração |
+| `quarry` | Quarry | Pedreira |
+| `buildcraft_frame` | Frame | Moldura |
+| `auto_workbench` | Automatic Crafting Table | Mesa de Trabalho Automática |
+| `buildcraft_tank` | Tank | Tanque |
+| `buildcraft_pump` | Pump | Bomba |
+| `refinery` | Refinery | Refinaria |
+
 ## Diferenças do 1.2.5
 
 - **Toda pilha sai.** O poço do original entregava só a primeira pilha que conseguia mandar a um inventário ou cano e perdia as demais; no 1.2.5 quase todo bloco deixava uma pilha só, hoje muitos deixam várias. Aqui toda pilha que o bloco deixa cair sai pela regra de "Saída dos itens".
