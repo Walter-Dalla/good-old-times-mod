@@ -137,3 +137,48 @@ Um barril vazio vale 0. Colocar um barril em item num andaime refaz o barril pel
 | 6 | Stodge | Black | — |
 
 Exemplos: sólidos 4, lúpulo 1, tempo 0 dá "Strong Alcfree Brew"; sólidos 3, lúpulo 3, tempo 2 dá só "Beer".
+
+## Efeitos
+
+Beber uma caneca leva 32 ticks (animação de beber), devolve a caneca vazia e aplica o que segue. Os efeitos entram pela regra comum do jogo para um efeito que já existe (fica o amplificador maior; com o mesmo amplificador, a duração maior); como os valores abaixo nunca são menores que os que o jogador já tem, na prática eles substituem os atuais.
+
+**Reforçar um efeito.** Várias bebidas "reforçam" um efeito com um teto de amplificador, uma intensidade e uma duração base:
+
+- se o jogador não tem o efeito, ganha a duração base com amplificador 0;
+- se já tem, a duração atual cresce no máximo (base × (1 + 2 × intensidade) − atual) ÷ 2 ticks (nunca menos de 0 e nunca mais que a base), e o amplificador sobe 1 se ainda está abaixo do teto. A conta é em ponto flutuante simples, cortada para inteiro antes de dividir por 2.
+
+**Cerveja** (tempo diferente de 5):
+
+- **Fome:** 6 − proporção de lúpulo pontos, com modificador de saturação proporção de sólidos × 0,15.
+- **Duração base** pela proporção de sólidos: 300, 600, 900, 1200, 1600, 2000, 2400 ticks (sólidos 0 a 6).
+- **Intensidade** pela proporção de tempo: 0,4, 0,75, 1,0, 1,5, 2,0 (tempo 0 a 4).
+- **Teto** = inteiro de intensidade × lúpulo × 0,5.
+- **Efeitos**, pelo nível de fadiga de mineração que o jogador tinha **antes** de beber:
+  - sempre: reforça fadiga de mineração (teto);
+  - se já tinha fadiga (qualquer nível): reforça força (teto);
+  - se o amplificador da fadiga era 1 ou mais: reforça lentidão (teto ÷ 2);
+  - 2 ou mais: reforça resistência (teto − 1);
+  - 3 ou mais: reforça náusea (teto 0);
+  - 4 ou mais: dano instantâneo por 1 tick, amplificador sorteado de 0 a 2.
+
+**Rum** pronto (progresso 100): não alimenta. Intensidade 2,0 e duração base 600:
+
+- reforça resistência ao fogo (teto 0);
+- reforça resistência (teto 2);
+- se o jogador já tinha resistência: reforça cegueira (teto 0);
+- se a resistência que ele tinha era de amplificador 1 ou mais: reforça náusea (teto 0).
+
+Rum não pronto (progresso abaixo de 100) é bebido como o Black Stuff.
+
+**Black Stuff** (cerveja com tempo 5, ou rum não pronto): não alimenta; sorteia um de seis resultados com a mesma chance:
+
+| Sorteio | Efeito |
+|---|---|
+| 0 | nada |
+| 1 | náusea, 1200 ticks |
+| 2 | cegueira, 2400 ticks |
+| 3 | veneno, 2400 ticks |
+| 4 | veneno III (amplificador 2), 200 ticks |
+| 5 | dano instantâneo por 1 tick, amplificador sorteado de 0 a 3 |
+
+**Caneca vazia ou valor 0:** só devolve a caneca vazia.
