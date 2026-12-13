@@ -235,6 +235,8 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 		 * The first chest beside (in {@link #AROUND} order) with an empty bucket: one bucket becomes a
 		 * bucket of {@code fluid} in its place. From a stack of buckets one is taken and the filled
 		 * one goes into the same chest, or out as anything the pump makes when the chest is full.
+		 * Only the chest half touching the pump is searched, never its other half: 1.2.5 did the same
+		 * here, while its output (see {@code sendOut}) used the whole double chest.
 		 */
 		@Override
 		public boolean fillBucketInChestBeside(PumpRule.Fluid fluid) {
