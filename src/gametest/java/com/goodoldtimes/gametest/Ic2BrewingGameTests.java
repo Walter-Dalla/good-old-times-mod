@@ -29,9 +29,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.UseRemainder;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -325,6 +328,24 @@ public class Ic2BrewingGameTests {
 		Booze back = Ic2Brewing.BOOZE_CODEC.parse(NbtOps.INSTANCE, Ic2Brewing.BOOZE_CODEC.encodeStart(NbtOps.INSTANCE, booze).getOrThrow())
 				.getOrThrow();
 		check(helper, booze.equals(back), "codec gave " + back);
+		helper.succeed();
+	}
+
+	/** The booze mug and the three coffees are drinks of 32 ticks with the drink animation that turn into the stone mug. */
+	@GameTest
+	public void mugsAreThirtyTwoTickDrinksThatLeaveTheStoneMug(GameTestHelper helper) {
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			for (Item drink : List.of(Ic2Brewing.BOOZE_MUG, Ic2Brewing.COLD_COFFEE_MUG, Ic2Brewing.DARK_COFFEE_MUG, Ic2Brewing.COFFEE_MUG)) {
+				ItemStack stack = new ItemStack(drink);
+				check(helper, drink.getUseDuration(stack, player) == 32, drink + " takes " + drink.getUseDuration(stack, player) + " ticks");
+				check(helper, drink.getUseAnimation(stack) == ItemUseAnimation.DRINK, drink + " animation " + drink.getUseAnimation(stack));
+				UseRemainder remainder = stack.get(DataComponents.USE_REMAINDER);
+				check(helper, remainder != null && remainder.convertInto().item().value() == Ic2Brewing.EMPTY_MUG, drink + " turns into " + remainder);
+			}
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
 		helper.succeed();
 	}
 
