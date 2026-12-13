@@ -1,8 +1,11 @@
 package com.goodoldtimes.gametest;
 
+import java.util.Arrays;
+
 import com.goodoldtimes.compactsolars.CompactSolars;
 import com.goodoldtimes.compactsolars.SolarArrayBlockEntity;
 import com.goodoldtimes.compactsolars.SolarArrayKind;
+import com.goodoldtimes.compactsolars.SolarArrayMenu;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
@@ -19,10 +22,13 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.clock.ClockTimeMarkers;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 
 /**
  * In-world checks of Compact Solars ({@code docs/modpack/compact-solars.md}). A storage block stands
@@ -179,6 +185,89 @@ public class CompactSolarsGameTests {
 			check(helper, CompactSolars.block(kind).wrenchFacing() == null, kind + " has a facing for the wrench");
 		}
 		helper.succeed();
+	}
+
+	/*
+	 * Shift-click, as 1.2.5's ContainerCompactSolar: menu slot 0 is the array's, 1 to 27 the main
+	 * inventory (player slots 9 to 35), 28 to 36 the hotbar (player slots 0 to 8).
+	 */
+
+	/** Out of the array: to the inventory, from the end of the hotbar backwards. */
+	@GameTest
+	public void shiftClickOutOfTheArrayGoesToTheLastHotbarSlot(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SolarArrayBlockEntity array = array(helper, A, SolarArrayKind.LV, LOOK_LAST);
+		array.setItem(SolarArrayBlockEntity.SLOT, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		SolarArrayMenu menu = SolarArrayMenu.server(0, player.getInventory(), array);
+		menu.quickMoveStack(player, 0);
+		check(helper, array.getItem(SolarArrayBlockEntity.SLOT).isEmpty(), "the battery stayed in the array");
+		check(helper, player.getInventory().getItem(8).is(Ic2ElectricItems.RE_BATTERY),
+				"the battery is not in the last hotbar slot: " + player.getInventory().getItem(8));
+		helper.succeed();
+	}
+
+	/** From the main inventory to the hotbar, never into the array's slot, even an electric item. */
+	@GameTest
+	public void shiftClickFromTheMainInventoryGoesToTheHotbar(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SolarArrayBlockEntity array = array(helper, A, SolarArrayKind.LV, LOOK_LAST);
+		player.getInventory().setItem(9, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		SolarArrayMenu menu = SolarArrayMenu.server(0, player.getInventory(), array);
+		menu.quickMoveStack(player, 1);
+		check(helper, array.getItem(SolarArrayBlockEntity.SLOT).isEmpty(), "a shift-click put the battery in the array");
+		check(helper, player.getInventory().getItem(0).is(Ic2ElectricItems.RE_BATTERY),
+				"the battery is not in the first hotbar slot: " + player.getInventory().getItem(0));
+		helper.succeed();
+	}
+
+	/**
+	 * From the hotbar to the main inventory, but never its last slot (player slot 35): with the
+	 * other 26 full, the item stays in the hotbar; with them empty, it goes to the first.
+	 */
+	@GameTest
+	public void shiftClickFromTheHotbarSkipsTheLastMainSlot(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SolarArrayBlockEntity array = array(helper, A, SolarArrayKind.LV, LOOK_LAST);
+		for (int slot = 9; slot < 35; slot++) {
+			player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
+		}
+		player.getInventory().setItem(0, new ItemStack(Items.DIRT, 5));
+		SolarArrayMenu menu = SolarArrayMenu.server(0, player.getInventory(), array);
+		menu.quickMoveStack(player, 28);
+		check(helper, player.getInventory().getItem(35).isEmpty(), "the hotbar reached the last main slot");
+		check(helper, player.getInventory().getItem(0).is(Items.DIRT) && player.getInventory().getItem(0).getCount() == 5,
+				"the dirt left the hotbar: " + player.getInventory().getItem(0));
+		check(helper, array.getItem(SolarArrayBlockEntity.SLOT).isEmpty(), "a shift-click filled the array");
+		for (int slot = 9; slot < 35; slot++) {
+			player.getInventory().setItem(slot, ItemStack.EMPTY);
+		}
+		menu.quickMoveStack(player, 28);
+		check(helper, player.getInventory().getItem(9).is(Items.DIRT) && player.getInventory().getItem(0).isEmpty(),
+				"the dirt did not go to the first main slot: " + player.getInventory().getItem(9));
+		helper.succeed();
+	}
+
+	/** Hoppers reach the slot through every face, and only with an electric item. */
+	@GameTest
+	public void everyFaceTakesOnlyElectricItems(GameTestHelper helper) {
+		SolarArrayBlockEntity array = array(helper, A, SolarArrayKind.HV, LOOK_LAST);
+		for (Direction face : Direction.values()) {
+			check(helper, Arrays.equals(array.getSlotsForFace(face), new int[] {SolarArrayBlockEntity.SLOT}),
+					face + " reaches " + Arrays.toString(array.getSlotsForFace(face)));
+			check(helper, array.canPlaceItemThroughFace(SolarArrayBlockEntity.SLOT, new ItemStack(Ic2ElectricItems.ENERGY_CRYSTAL), face),
+					face + " refuses a crystal");
+			check(helper, !array.canPlaceItemThroughFace(SolarArrayBlockEntity.SLOT, new ItemStack(Items.COBBLESTONE), face),
+					face + " takes cobblestone");
+		}
+		helper.setBlock(A.above(), Blocks.HOPPER);
+		HopperBlockEntity hopper = helper.getBlockEntity(A.above(), HopperBlockEntity.class);
+		hopper.setItem(0, new ItemStack(Items.COBBLESTONE));
+		hopper.setItem(1, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, array.getItem(SolarArrayBlockEntity.SLOT).is(Ic2ElectricItems.RE_BATTERY), "the hopper did not pass the battery");
+			check(helper, hopper.getItem(0).is(Items.COBBLESTONE), "the hopper passed the cobblestone");
+			helper.succeed();
+		});
 	}
 
 	/** Noon and clear weather on the test level, as the IC2 solar panel test sets them. */
