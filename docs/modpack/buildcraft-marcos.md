@@ -87,6 +87,14 @@ Um marco removido desfaz as suas duas ligações: cada vizinho perde a ligação
 
 Cada marco salva a posição das suas duas ligações. Ao carregar, cada posição salva onde ainda existe um marco de caminho que não esteja já ligado a este é ligada de novo, nos dois sentidos, como na busca. Um vizinho que carrega depois encontra a ligação já feita e não a duplica.
 
+## A área para as máquinas
+
+Uma máquina que usa uma área (a pedreira, o preenchedor, a mesa do arquiteto) pergunta aos seus seis vizinhos, nesta ordem: x+1, x-1, z+1, z-1, y+1, y-1; o primeiro que oferece uma área é o escolhido. Um marco de terreno oferece a caixa do seu grupo, ou o próprio bloco se não estiver em grupo.
+
+Depois de tomar a área, a máquina tira o marco do mundo: todos os marcos do grupo (os de eixo e depois a origem) somem e cada um cai como um item de marco de terreno, uma vez só. Um marco sem grupo não sai do mundo (assim no original).
+
+Código: a interface `AreaProvider` (`box()`, `removeFromWorld()` e `AreaProvider.nearby`), implementada por `LandMarkBlockEntity`.
+
 ## Caixa da pedreira
 
 A pedreira posta ao lado de um marco de terreno usa a área dele (a caixa do grupo, ou o bloco do marco, se ele não estiver em grupo). Regras, nesta ordem (`QuarryArea.fromMarks`):

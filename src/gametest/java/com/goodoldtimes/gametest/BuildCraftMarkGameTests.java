@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
+import com.goodoldtimes.buildcraft.AreaProvider;
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
 import com.goodoldtimes.buildcraft.LandMarkBlock;
 import com.goodoldtimes.buildcraft.LandMarkBlockEntity;
@@ -19,6 +20,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -50,7 +52,7 @@ public class BuildCraftMarkGameTests {
 
 		LandMarkBlockEntity origin = mark(helper, ORIGIN);
 		Box expected = box(helper, 1, 2, 1, 5, 2, 4);
-		check(helper, expected.equals(origin.area()), "the box is " + origin.area() + ", not " + expected);
+		check(helper, expected.equals(origin.box()), "the box is " + origin.box() + ", not " + expected);
 		check(helper, mark(helper, ON_X).group() == origin.group(), "the x mark holds another group");
 		check(helper, mark(helper, ON_Z).group() == origin.group(), "the z mark holds another group");
 
@@ -74,7 +76,7 @@ public class BuildCraftMarkGameTests {
 		helper.succeedWhen(() -> {
 			LandMarkBlockEntity loaded = mark(helper, ORIGIN);
 			check(helper, loaded != origin, "the origin was not replaced");
-			check(helper, expected.equals(loaded.area()), "after the reload the box is " + loaded.area());
+			check(helper, expected.equals(loaded.box()), "after the reload the box is " + loaded.box());
 			check(helper, mark(helper, ON_X).group() == loaded.group(), "after the reload the x mark holds another group");
 			check(helper, mark(helper, ON_Z).group() == loaded.group(), "after the reload the z mark holds another group");
 		});
@@ -97,7 +99,7 @@ public class BuildCraftMarkGameTests {
 		check(helper, !origin.group().isSet(), "the origin still holds a group");
 		check(helper, !mark(helper, ON_Z).group().isSet(), "the z mark still holds a group");
 		Box single = box(helper, 1, 2, 1, 1, 2, 1);
-		check(helper, single.equals(origin.area()), "the origin offers " + origin.area());
+		check(helper, single.equals(origin.box()), "the origin offers " + origin.box());
 
 		helper.setBlock(ON_Z.below(), Blocks.AIR);
 		check(helper, helper.getBlockState(ON_Z).isAir(), "the z mark stayed without its stone: " + helper.getBlockState(ON_Z));
@@ -151,6 +153,46 @@ public class BuildCraftMarkGameTests {
 					check(helper, walk.equals(path), "after the reload the path is " + path);
 				})
 				.thenSucceed();
+	}
+
+	/**
+	 * A linked group of three land marks and a lone mark. Asked from the spot east of the origin (x-1
+	 * comes before z+1, where the lone mark stands), the provider is the origin and hands the
+	 * group's box; asked from beside the lone mark only, the lone mark hands its own block. Removing
+	 * the group takes the three marks out and drops one land mark item at each; the lone mark, in no
+	 * group, stays when asked to go.
+	 */
+	@GameTest
+	public void areaProviderHandsTheBoxAndDropsTheMarks(GameTestHelper helper) {
+		BlockPos lone = new BlockPos(2, 2, 2);
+		placeMark(helper, ORIGIN);
+		placeMark(helper, ON_X);
+		placeMark(helper, ON_Z);
+		placeMark(helper, lone);
+		helper.useBlock(ORIGIN, helper.makeMockPlayer(GameType.SURVIVAL));
+
+		AreaProvider group = AreaProvider.nearby(helper.getLevel(), helper.absolutePos(new BlockPos(2, 2, 1)));
+		check(helper, group == mark(helper, ORIGIN), "beside the origin the provider is " + group);
+		Box expected = box(helper, 1, 2, 1, 5, 2, 4);
+		check(helper, expected.equals(group.box()), "the provider hands " + group.box() + ", not " + expected);
+
+		AreaProvider single = AreaProvider.nearby(helper.getLevel(), helper.absolutePos(new BlockPos(2, 2, 3)));
+		check(helper, single == mark(helper, lone), "beside the lone mark the provider is " + single);
+		check(helper, box(helper, 2, 2, 2, 2, 2, 2).equals(single.box()), "the lone mark hands " + single.box());
+		check(helper, AreaProvider.nearby(helper.getLevel(), helper.absolutePos(new BlockPos(6, 2, 6))) == null,
+				"a spot with no mark beside it found a provider");
+
+		group.removeFromWorld();
+		for (BlockPos pos : new BlockPos[] { ORIGIN, ON_X, ON_Z }) {
+			check(helper, helper.getBlockState(pos).isAir(), "the mark at " + pos + " is still there");
+			helper.assertItemEntityCountIs(BuildCraftBuilders.LAND_MARK_ITEM, pos, 0.5, 1);
+		}
+		single.removeFromWorld();
+		check(helper, helper.getBlockState(lone).is(BuildCraftBuilders.LAND_MARK), "the lone mark was taken out");
+		int dropped = helper.getEntities(EntityTypes.ITEM).stream().filter(item -> item.getItem().is(BuildCraftBuilders.LAND_MARK_ITEM))
+				.mapToInt(item -> item.getItem().getCount()).sum();
+		check(helper, dropped == 3, dropped + " land mark items lie in the test, not 3");
+		helper.succeed();
 	}
 
 	/** A land mark standing on a stone block placed below it. */

@@ -1,5 +1,6 @@
 package com.goodoldtimes.buildcraft;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -17,6 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -31,7 +33,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * again on its first tick after loading. The client gets the box (from the origin) and the axes that
  * show a signal line.
  */
-public class LandMarkBlockEntity extends BlockEntity {
+public class LandMarkBlockEntity extends BlockEntity implements AreaProvider {
 	/** The origin's own position: present only in the tag of a group's origin. */
 	static final String ORIGIN_TAG = "origin";
 	/** The axis marks of the origin's group, x, y and z; each only when the axis has a mark. */
@@ -69,8 +71,34 @@ public class LandMarkBlockEntity extends BlockEntity {
 	}
 
 	/** The area the mark offers: its group's box, or its own block when it is in no group. */
-	public Box area() {
+	@Override
+	public Box box() {
 		return group.isSet() ? group.box() : Box.of(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
+	}
+
+	/**
+	 * Every mark of the group, the axis marks first and the origin last, is taken out of the world
+	 * and dropped as a land mark item, once each. A mark in no group stays.
+	 */
+	@Override
+	public void removeFromWorld() {
+		if (level == null || !group.isSet()) {
+			return;
+		}
+		List<Cell> cells = new ArrayList<>();
+		for (int n = 0; n < MarkerLinks.AXES; n++) {
+			if (group.hasAxis(n)) {
+				cells.add(group.axis(n));
+			}
+		}
+		cells.add(group.origin());
+		for (Cell cell : cells) {
+			BlockPos pos = pos(cell);
+			if (level.getBlockState(pos).is(BuildCraftBuilders.LAND_MARK)) {
+				level.removeBlock(pos, false);
+				Block.popResource(level, pos, new ItemStack(BuildCraftBuilders.LAND_MARK_ITEM));
+			}
+		}
 	}
 
 	/** Client: the box drawn around the group, held by its origin only; null for other marks. */
