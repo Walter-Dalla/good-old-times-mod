@@ -9,5 +9,6 @@ public final class BuildCraftBlueprints {
 
 	/** Called once from {@link BuildCraft#register()}. */
 	static void register() {
+		BlueprintBlockRules.registerVanillaRules();
 	}
 }

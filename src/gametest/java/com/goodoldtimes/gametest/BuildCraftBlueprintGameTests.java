@@ -16,9 +16,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** In-world checks of the blueprints, the architect and the library of BuildCraft Builders. */
 public class BuildCraftBlueprintGameTests {
@@ -62,6 +67,72 @@ public class BuildCraftBlueprintGameTests {
 		BlueprintCell turned = BlueprintBlockRules.rotateLeft(cell);
 		Direction facing = turned.state().getValue(AbstractFurnaceBlock.FACING);
 		check(helper, facing == Direction.EAST, "turned furnace faces " + facing);
+		helper.succeed();
+	}
+
+	/** A chest with items is captured with them, built at its new place empty, and costs one chest. */
+	@GameTest
+	public void chestIsBuiltEmpty(GameTestHelper helper) {
+		helper.setBlock(FROM, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.EAST));
+		helper.getBlockEntity(FROM, ChestBlockEntity.class).setItem(3, new ItemStack(Items.DIAMOND, 5));
+		ServerLevel level = helper.getLevel();
+
+		BlueprintCell cell = BlueprintBlockRules.capture(level, helper.absolutePos(FROM));
+		List<ItemStack> cost = BlueprintBlockRules.requirements(cell);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.CHEST)), "cost " + cost);
+
+		BlueprintBlockRules.build(cell, level, helper.absolutePos(TO));
+		helper.assertBlockProperty(TO, ChestBlock.FACING, Direction.EAST);
+		check(helper, helper.getBlockEntity(TO, ChestBlockEntity.class).isEmpty(), "the built chest is not empty");
+		check(helper, !helper.getBlockEntity(FROM, ChestBlockEntity.class).isEmpty(), "the captured chest was emptied");
+		helper.succeed();
+	}
+
+	/** The lower half of a door builds both halves and costs one door; the upper half is ignored and free. */
+	@GameTest
+	public void doorIsBuiltOnceFromItsLowerHalf(GameTestHelper helper) {
+		helper.setBlock(FROM.below(), Blocks.STONE);
+		helper.setBlock(TO.below(), Blocks.STONE);
+		BlockState lower = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.SOUTH);
+		helper.setBlock(FROM, lower);
+		helper.setBlock(FROM.above(), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+		ServerLevel level = helper.getLevel();
+
+		BlueprintCell lowerCell = BlueprintBlockRules.capture(level, helper.absolutePos(FROM));
+		BlueprintCell upperCell = BlueprintBlockRules.capture(level, helper.absolutePos(FROM.above()));
+		check(helper, !BlueprintBlockRules.ignored(lowerCell), "the lower half is ignored");
+		check(helper, BlueprintBlockRules.ignored(upperCell), "the upper half is not ignored");
+		check(helper, BlueprintBlockRules.requirements(upperCell).isEmpty(), "the upper half costs " + BlueprintBlockRules.requirements(upperCell));
+		List<ItemStack> cost = BlueprintBlockRules.requirements(lowerCell);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.OAK_DOOR)), "cost " + cost);
+
+		BlueprintBlockRules.build(upperCell, level, helper.absolutePos(TO.above()));
+		helper.assertBlockPresent(Blocks.AIR, TO.above());
+		BlueprintBlockRules.build(lowerCell, level, helper.absolutePos(TO));
+		helper.assertBlockState(TO, state -> state == lower, state -> Component.literal("lower " + state));
+		helper.assertBlockState(TO.above(), state -> state == lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER),
+				state -> Component.literal("upper " + state));
+		helper.succeed();
+	}
+
+	/** Flowing water is ignored, valid anywhere and free; a source costs a water bucket and is built as a source. */
+	@GameTest
+	public void flowingWaterIsIgnored(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlueprintCell flowing = BlueprintCell.of(Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 3));
+		check(helper, BlueprintBlockRules.ignored(flowing), "flowing water is not ignored");
+		check(helper, BlueprintBlockRules.valid(flowing, level, helper.absolutePos(TO)), "flowing water is not valid over air");
+		check(helper, BlueprintBlockRules.requirements(flowing).isEmpty(), "flowing water costs " + BlueprintBlockRules.requirements(flowing));
+		BlueprintBlockRules.build(flowing, level, helper.absolutePos(TO));
+		helper.assertBlockPresent(Blocks.AIR, TO);
+
+		BlueprintCell source = BlueprintCell.of(Blocks.WATER.defaultBlockState());
+		check(helper, !BlueprintBlockRules.ignored(source), "a source is ignored");
+		check(helper, !BlueprintBlockRules.valid(source, level, helper.absolutePos(TO)), "a source is valid over air");
+		List<ItemStack> cost = BlueprintBlockRules.requirements(source);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.WATER_BUCKET)), "cost " + cost);
+		BlueprintBlockRules.build(source, level, helper.absolutePos(TO));
+		check(helper, BlueprintBlockRules.valid(source, level, helper.absolutePos(TO)), "the built source is not valid");
 		helper.succeed();
 	}
 

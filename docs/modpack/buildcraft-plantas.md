@@ -168,3 +168,23 @@ Vale para todo bloco sem regra própria (decisão do dono 1: o original fazia o 
 - **Requisitos**: os guardados; se nenhum, um item do próprio bloco; um bloco sem item não custa nada.
 
 Outros mods registram a regra de um bloco com `BlueprintBlockRules.register(bloco, regra)`, ou de uma família com `registerFamily`; a regra própria vence a da família.
+
+### Regras dos blocos do Minecraft
+
+As categorias do BuildCraft 3.1.5, levadas aos blocos de hoje pelo que a regra faz. No 1.2.5 um bloco tinha vários "metas"; hoje cada estado tem um bloco só, então a regra vale para os blocos nomeados. Onde um bloco de 1.2.5 virou uma família (toda porta, toda cama, toda placa, toda escada), a regra vale para a família pela classe do bloco. O que não muda o comportamento em relação à regra padrão não aparece.
+
+| Regra | Blocos | O que faz |
+|---|---|---|
+| Ignorado | camada de neve, grama baixa, samambaia, gelo, cabeça de pistão, pistão em movimento | nunca é construído, vale sempre como feito, não custa nada, não gira |
+| Terra | terra, bloco de grama, terra arada | custa 1 terra, constrói terra, vale sobre qualquer um dos três |
+| Líquido | água (custa balde de água), lava (balde de lava) | só a fonte é construída (como fonte) e custa o balde; outro nível é ignorado e não custa nada; uma fonte só vale sobre uma fonte do mesmo bloco |
+| Custo fixo | pedra (pedra), fio de redstone (redstone), bolo (bolo), trigo (sementes de trigo), caule de abóbora, preso ou não (sementes de abóbora), caule de melancia, preso ou não (sementes de melancia), pedra luminosa (pedra luminosa) | custa o item entre parênteses, seja o que for que o bloco solte |
+| Porta | toda porta (`DoorBlock`) | a metade de baixo põe as duas metades e custa 1 porta; a de cima é ignorada |
+| Cama | toda cama (`AbstractBedBlock`) | o pé põe o pé e a cabeceira à frente dele e custa 1 cama; a cabeceira é ignorada |
+| Placa | toda placa (`SignBlock`: em pé, na parede, pendurada) | custa a placa; o texto vem com os dados da entidade de bloco |
+| Recipiente esvaziado | fornalha, baú, baú com armadilha (no lugar do "baú trancado" de 1.2.5), ejetor | construído pela regra padrão e depois esvaziado; custa o item do bloco |
+| Recipiente esvaziado | suporte de poções | idem, mas custa o que foi guardado (como a regra padrão) |
+| Pistão | pistão, pistão grudento | construído recolhido, sem dados; custa o item do bloco |
+| Custo do item | trilho, trilho elétrico, trilho detector, painel de vidro, tocha (de pé e na parede), tocha de redstone (de pé e na parede), escada de mão, trepadeira, alçapão de carvalho, portão de carvalho, alavanca, botão de pedra, repetidor, abóbora de halloween e toda escada (`StairBlock`) | custa o item do bloco (o painel de vidro, a trepadeira e a escada de mão não soltam nada sem ferramenta); o giro do estado faz o que as regras de giro do original faziam |
+
+**Diferenças.** A grama baixa de 1.2.5 incluía a samambaia (mesmo bloco, outro meta): as duas são ignoradas. O caule preso (hoje outro bloco) segue a regra do caule. A placa pendurada não existia; entrou na família das placas. Os trilhos não giravam no original (a regra deles não mexia na direção); hoje giram com o estado. A laje dupla de pedra (custo fixo de 2 lajes no original) é hoje uma laje com tipo duplo, e a regra padrão já cobra as 2 lajes que ela solta.
