@@ -43,6 +43,9 @@ _BC = "net/minecraft/src/buildcraft/"
 BC_BLOCKS = (BC_CORE, _BC + "core/gui/block_textures.png")
 BC_ITEMS = (BC_CORE, _BC + "core/gui/item_textures.png")
 BC_TRIGGERS = (BC_CORE, _BC + "core/gui/trigger_textures.png")
+IC2_TRIGGERS = (IC2, "ic2/sprites/bctriggers.png")
+IC2_CABLES = (IC2, "ic2/sprites/block_cable.png")
+IC2_ITEMS = (IC2, "ic2/sprites/item_0.png")
 
 
 def _whole(archive, entry):
@@ -116,6 +119,105 @@ SPRITES = {
     "entity/silicon/energy_laser_2.png": _whole(BC_CORE, _BC + "core/gui/laser_2.png"),
     "entity/silicon/energy_laser_3.png": _whole(BC_CORE, _BC + "core/gui/laser_3.png"),
     "entity/silicon/energy_laser_4.png": _whole(BC_CORE, _BC + "core/gui/laser_4.png"),
+    # Pipe wire items.
+    "item/red_pipe_wire.png": _tile(BC_ITEMS, 64),
+    "item/blue_pipe_wire.png": _tile(BC_ITEMS, 65),
+    "item/green_pipe_wire.png": _tile(BC_ITEMS, 66),
+    "item/yellow_pipe_wire.png": _tile(BC_ITEMS, 67),
+    # Gate items (ItemGate, one tile per old damage value).
+    "item/buildcraft_gate.png": _tile(BC_ITEMS, 38),
+    "item/iron_and_gate.png": _tile(BC_ITEMS, 39),
+    "item/iron_or_gate.png": _tile(BC_ITEMS, 40),
+    "item/gold_and_gate.png": _tile(BC_ITEMS, 41),
+    "item/gold_or_gate.png": _tile(BC_ITEMS, 42),
+    "item/diamond_and_gate.png": _tile(BC_ITEMS, 43),
+    "item/diamond_or_gate.png": _tile(BC_ITEMS, 44),
+    # Gate screens, by number of slots.
+    "gui/container/gate_single.png": _whole(BC_CORE, _BC + "transport/gui/gate_interface_1.png"),
+    "gui/container/gate_iron.png": _whole(BC_CORE, _BC + "transport/gui/gate_interface_2.png"),
+    "gui/container/gate_gold.png": _whole(BC_CORE, _BC + "transport/gui/gate_interface_3.png"),
+    "gui/container/gate_diamond.png": _whole(BC_CORE, _BC + "transport/gui/gate_interface_4.png"),
+    # Wires and gates drawn on a pipe (the pipe's tile while drawing each part), unlit and lit.
+    "entity/gates/wire_red.png": _tile(BC_BLOCKS, 5),
+    "entity/gates/wire_red_lit.png": _tile(BC_BLOCKS, 6),
+    "entity/gates/wire_blue.png": _tile(BC_BLOCKS, 7),
+    "entity/gates/wire_blue_lit.png": _tile(BC_BLOCKS, 8),
+    "entity/gates/wire_green.png": _tile(BC_BLOCKS, 9),
+    "entity/gates/wire_green_lit.png": _tile(BC_BLOCKS, 10),
+    "entity/gates/wire_yellow.png": _tile(BC_BLOCKS, 11),
+    "entity/gates/wire_yellow_lit.png": _tile(BC_BLOCKS, 12),
+    "entity/gates/gate_single.png": _tile(BC_BLOCKS, 140),
+    "entity/gates/gate_single_lit.png": _tile(BC_BLOCKS, 141),
+    "entity/gates/gate_iron_and.png": _tile(BC_BLOCKS, 103),
+    "entity/gates/gate_iron_and_lit.png": _tile(BC_BLOCKS, 104),
+    "entity/gates/gate_iron_or.png": _tile(BC_BLOCKS, 105),
+    "entity/gates/gate_iron_or_lit.png": _tile(BC_BLOCKS, 106),
+    "entity/gates/gate_gold_and.png": _tile(BC_BLOCKS, 132),
+    "entity/gates/gate_gold_and_lit.png": _tile(BC_BLOCKS, 133),
+    "entity/gates/gate_gold_or.png": _tile(BC_BLOCKS, 134),
+    "entity/gates/gate_gold_or_lit.png": _tile(BC_BLOCKS, 135),
+    "entity/gates/gate_diamond_and.png": _tile(BC_BLOCKS, 136),
+    "entity/gates/gate_diamond_and_lit.png": _tile(BC_BLOCKS, 137),
+    "entity/gates/gate_diamond_or.png": _tile(BC_BLOCKS, 138),
+    "entity/gates/gate_diamond_or_lit.png": _tile(BC_BLOCKS, 139),
+    # Trigger icons: the tile each original trigger class names in the trigger atlas.
+    "gui/gate/trigger_redstone_active.png": _tile(BC_TRIGGERS, 0),
+    "gui/gate/trigger_redstone_inactive.png": _tile(BC_TRIGGERS, 1),
+    "gui/gate/trigger_machine_active.png": _tile(BC_TRIGGERS, 64),
+    "gui/gate/trigger_machine_inactive.png": _tile(BC_TRIGGERS, 65),
+    "gui/gate/trigger_inventory_empty.png": _tile(BC_TRIGGERS, 36),
+    "gui/gate/trigger_inventory_contains.png": _tile(BC_TRIGGERS, 37),
+    "gui/gate/trigger_inventory_space.png": _tile(BC_TRIGGERS, 38),
+    "gui/gate/trigger_inventory_full.png": _tile(BC_TRIGGERS, 39),
+    "gui/gate/trigger_liquid_empty.png": _tile(BC_TRIGGERS, 32),
+    "gui/gate/trigger_liquid_contains.png": _tile(BC_TRIGGERS, 33),
+    "gui/gate/trigger_liquid_space.png": _tile(BC_TRIGGERS, 34),
+    "gui/gate/trigger_liquid_full.png": _tile(BC_TRIGGERS, 35),
+    "gui/gate/trigger_pipe_empty.png": _tile(BC_TRIGGERS, 48),
+    "gui/gate/trigger_pipe_items.png": _tile(BC_TRIGGERS, 49),
+    "gui/gate/trigger_pipe_liquids.png": _tile(BC_TRIGGERS, 50),
+    "gui/gate/trigger_pipe_energy.png": _tile(BC_TRIGGERS, 51),
+    "gui/gate/trigger_red_signal_active.png": _tile(BC_TRIGGERS, 3),
+    "gui/gate/trigger_red_signal_inactive.png": _tile(BC_TRIGGERS, 2),
+    "gui/gate/trigger_blue_signal_active.png": _tile(BC_TRIGGERS, 5),
+    "gui/gate/trigger_blue_signal_inactive.png": _tile(BC_TRIGGERS, 4),
+    "gui/gate/trigger_green_signal_active.png": _tile(BC_TRIGGERS, 7),
+    "gui/gate/trigger_green_signal_inactive.png": _tile(BC_TRIGGERS, 6),
+    "gui/gate/trigger_yellow_signal_active.png": _tile(BC_TRIGGERS, 9),
+    "gui/gate/trigger_yellow_signal_inactive.png": _tile(BC_TRIGGERS, 8),
+    "gui/gate/trigger_engine_blue.png": _tile(BC_TRIGGERS, 16),
+    "gui/gate/trigger_engine_green.png": _tile(BC_TRIGGERS, 17),
+    "gui/gate/trigger_engine_yellow.png": _tile(BC_TRIGGERS, 18),
+    "gui/gate/trigger_engine_red.png": _tile(BC_TRIGGERS, 19),
+    # Action icons, same atlas: redstone output shares the active redstone tile.
+    "gui/gate/action_redstone.png": _tile(BC_TRIGGERS, 0),
+    "gui/gate/action_red_signal.png": _tile(BC_TRIGGERS, 3),
+    "gui/gate/action_blue_signal.png": _tile(BC_TRIGGERS, 5),
+    "gui/gate/action_green_signal.png": _tile(BC_TRIGGERS, 7),
+    "gui/gate/action_yellow_signal.png": _tile(BC_TRIGGERS, 9),
+    "gui/gate/action_on.png": _tile(BC_TRIGGERS, 66),
+    "gui/gate/action_off.png": _tile(BC_TRIGGERS, 67),
+    "gui/gate/action_loop.png": _tile(BC_TRIGGERS, 68),
+    # IndustrialCraft 2 triggers. Capacitor, charge and discharge: IC2's own trigger atlas.
+    "gui/gate/trigger_ic2_capacitor_empty.png": _tile(IC2_TRIGGERS, 0),
+    "gui/gate/trigger_ic2_capacitor_has_energy.png": _tile(IC2_TRIGGERS, 1),
+    "gui/gate/trigger_ic2_capacitor_has_room.png": _tile(IC2_TRIGGERS, 1),
+    "gui/gate/trigger_ic2_capacitor_full.png": _tile(IC2_TRIGGERS, 2),
+    "gui/gate/trigger_ic2_charge_empty.png": _tile(IC2_TRIGGERS, 16),
+    "gui/gate/trigger_ic2_charge_partial.png": _tile(IC2_TRIGGERS, 17),
+    "gui/gate/trigger_ic2_charge_full.png": _tile(IC2_TRIGGERS, 18),
+    "gui/gate/trigger_ic2_discharge_empty.png": _tile(IC2_TRIGGERS, 21),
+    "gui/gate/trigger_ic2_discharge_partial.png": _tile(IC2_TRIGGERS, 19),
+    "gui/gate/trigger_ic2_discharge_full.png": _tile(IC2_TRIGGERS, 20),
+    # Working: IC2 points at BuildCraft's machine tiles.
+    "gui/gate/trigger_ic2_working.png": _tile(BC_TRIGGERS, 64),
+    "gui/gate/trigger_ic2_not_working.png": _tile(BC_TRIGGERS, 65),
+    # Energy flow: the detector cable's tiles in IC2's cable atlas.
+    "gui/gate/trigger_ic2_energy_flowing.png": _tile(IC2_CABLES, 193),
+    "gui/gate/trigger_ic2_energy_not_flowing.png": _tile(IC2_CABLES, 192),
+    # Fuel: the filled and the empty fuel can's icons in IC2's first item atlas.
+    "gui/gate/trigger_ic2_has_fuel.png": _tile(IC2_ITEMS, 52),
+    "gui/gate/trigger_ic2_no_fuel.png": _tile(IC2_ITEMS, 51),
 }
 
 
