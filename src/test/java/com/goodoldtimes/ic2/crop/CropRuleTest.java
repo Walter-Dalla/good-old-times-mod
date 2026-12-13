@@ -157,6 +157,148 @@ class CropRuleTest {
 	}
 
 	@Test
+	void weedAppearsOnAnEmptyStickOneTickInAHundred() {
+		CropState crop = new CropState();
+		CropFakes.Rolls rolls = new CropFakes.Rolls(1);
+		CropRule.tick(crop, poorSite(), 256, rolls);
+		assertFalse(crop.hasPlant());
+		assertTrue(rolls.used());
+
+		crop.upgraded = true;
+		crop.growthPoints = 7;
+		CropRule.tick(crop, poorSite(), 256, new CropFakes.Rolls(1, 0, 3));
+		assertEquals(CropSpecies.WEED.id(), crop.species);
+		assertEquals(1, crop.size);
+		assertFalse(crop.upgraded);
+		assertTrue(crop.growthPoints > 7);
+	}
+
+	@Test
+	void weedExKeepsWeedsAwayAndWearsOff() {
+		CropState crop = new CropState();
+		crop.weedExStorage = 10;
+		CropRule.tick(crop, poorSite(), 256, new CropFakes.Rolls(0, 5));
+		assertFalse(crop.hasPlant());
+		assertEquals(5, crop.weedExStorage);
+		CropRule.tick(crop, poorSite(), 256, new CropFakes.Rolls(1, 0));
+		assertEquals(4, crop.weedExStorage);
+		crop.weedExStorage = 3;
+		CropRule.tick(crop, poorSite(), 256, new CropFakes.Rolls(0));
+		assertEquals(-2, crop.weedExStorage);
+		assertFalse(crop.hasPlant());
+	}
+
+	@Test
+	void weedSpreadsToAnEmptyNeighbourStick() {
+		CropState weed = CropFakes.plant(CropSpecies.WEED, 2, 10, 0, 0);
+		CropFakes.Site site = poorSite();
+		CropState west = new CropState();
+		site.neighbours.put(CropSite.Side.WEST, west);
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(1, 1));
+		assertEquals(CropSpecies.WEED.id(), west.species);
+		assertEquals(1, west.size);
+		assertEquals(11, west.growth);
+	}
+
+	@Test
+	void weedTickSpreadsNorth() {
+		CropState weed = CropFakes.plant(CropSpecies.WEED, 2, 10, 0, 0);
+		CropFakes.Site site = new CropFakes.Site();
+		CropState north = CropFakes.plant(CropSpecies.WHEAT, 4, 3, 3, 0);
+		north.upgraded = true;
+		site.neighbours.put(CropSite.Side.NORTH, north);
+		CropFakes.Rolls rolls = new CropFakes.Rolls(0, 12, 3, 0, 0);
+		CropRule.tick(weed, site, 256, rolls);
+		assertTrue(rolls.used());
+		assertEquals(CropSpecies.WEED.id(), north.species);
+		assertEquals(10, north.growth);
+		assertEquals(0, north.gain);
+		assertFalse(north.upgraded);
+	}
+
+	@Test
+	void weedTickDoesNotSpreadOnAHighRoll() {
+		CropState weed = CropFakes.plant(CropSpecies.WEED, 2, 10, 0, 0);
+		CropFakes.Rolls rolls = new CropFakes.Rolls(0, 13);
+		CropRule.tick(weed, new CropFakes.Site(), 256, rolls);
+		assertTrue(rolls.used());
+	}
+
+	@Test
+	void weedOnlyReachesWestAndNorth() {
+		CropState weed = CropFakes.plant(CropSpecies.WEED, 2, 10, 0, 0);
+		CropFakes.Site site = poorSite();
+		for (CropSite.Side side : CropSite.Side.values()) {
+			site.neighbours.put(side, new CropState());
+		}
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(0));
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(2));
+		for (CropSite.Side side : CropSite.Side.values()) {
+			assertFalse(site.neighbours.get(side).hasPlant(), side.name());
+		}
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(1, 0));
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(3, 0));
+		assertTrue(site.neighbours.get(CropSite.Side.WEST).hasPlant());
+		assertTrue(site.neighbours.get(CropSite.Side.NORTH).hasPlant());
+		assertFalse(site.neighbours.get(CropSite.Side.EAST).hasPlant());
+		assertFalse(site.neighbours.get(CropSite.Side.SOUTH).hasPlant());
+	}
+
+	@Test
+	void weedAgainstAPlantsResistanceAndWeedEx() {
+		CropState weed = CropFakes.plant(CropSpecies.WEED, 2, 31, 0, 0);
+		CropFakes.Site site = poorSite();
+		CropState wheat = CropFakes.plant(CropSpecies.WHEAT, 4, 0, 0, 20);
+		site.neighbours.put(CropSite.Side.WEST, wheat);
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(1, 19));
+		assertEquals(CropSpecies.WHEAT.id(), wheat.species);
+		wheat.weedExStorage = 50;
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(1, 31));
+		assertEquals(CropSpecies.WHEAT.id(), wheat.species);
+		assertEquals(45, wheat.weedExStorage);
+		wheat.weedExStorage = 0;
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(1, 20));
+		assertEquals(CropSpecies.WEED.id(), wheat.species);
+		assertEquals(31, wheat.growth);
+
+		CropState otherWeed = CropFakes.plant(CropSpecies.WEED, 2, 0, 0, 0);
+		site.neighbours.put(CropSite.Side.NORTH, otherWeed);
+		CropFakes.Rolls rolls = new CropFakes.Rolls(3);
+		CropRule.spreadWeed(weed, site, rolls);
+		assertTrue(rolls.used());
+		assertEquals(2, otherWeed.size);
+	}
+
+	@Test
+	void weedOvergrowsBareGround() {
+		CropState weed = CropFakes.plant(CropSpecies.WEED, 2, 0, 0, 0);
+		CropFakes.Site site = poorSite();
+		site.under.put(CropSite.Side.WEST, "minecraft:dirt");
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(1));
+		assertTrue(site.overgrown.contains(CropSite.Side.WEST));
+		site.under.put(CropSite.Side.NORTH, "minecraft:stone");
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(3));
+		assertFalse(site.overgrown.contains(CropSite.Side.NORTH));
+		site.under.put(CropSite.Side.NORTH, "minecraft:farmland");
+		site.at.put(CropSite.Side.NORTH, "minecraft:stone");
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(3));
+		assertFalse(site.overgrown.contains(CropSite.Side.NORTH));
+		site.at.put(CropSite.Side.NORTH, CropSite.AIR);
+		CropRule.spreadWeed(weed, site, new CropFakes.Rolls(3));
+		assertTrue(site.overgrown.contains(CropSite.Side.NORTH));
+	}
+
+	@Test
+	void venomiliaIsAWeedOnlyAtSizeFive() {
+		assertFalse(CropSpecies.VENOMILIA.isWeed(CropFakes.plant(CropSpecies.VENOMILIA, 4, 31, 0, 0)));
+		assertTrue(CropSpecies.VENOMILIA.isWeed(CropFakes.plant(CropSpecies.VENOMILIA, 5, 8, 0, 0)));
+		assertFalse(CropSpecies.VENOMILIA.isWeed(CropFakes.plant(CropSpecies.VENOMILIA, 5, 7, 0, 0)));
+		assertTrue(CropSpecies.WHEAT.isWeed(CropFakes.plant(CropSpecies.WHEAT, 2, 24, 0, 0)));
+		assertFalse(CropSpecies.WHEAT.isWeed(CropFakes.plant(CropSpecies.WHEAT, 1, 24, 0, 0)));
+		assertFalse(CropSpecies.WEED.isWeed(CropFakes.plant(CropSpecies.WEED, 1, 0, 0, 0)));
+	}
+
+	@Test
 	void wartsTurnIntoEachOtherOnTheOthersBlock() {
 		CropFakes.Site snow = poorSite();
 		snow.below.put(1, "minecraft:dirt");

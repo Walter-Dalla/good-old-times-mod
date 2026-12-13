@@ -175,3 +175,29 @@ A conta passa por **todas as espécies registradas**, inclusive as que entrarem 
 ### A planta nova
 
 Tamanho 1; a estaca volta a ser simples. Crescimento, ganho e resistência são, cada um, a média dos pais (inteira, cortando para baixo) mais um sorteio de −n a +n, n = número de pais, mantidos entre 0 e 31. O nível de análise fica 0. No mesmo tique, a planta nova já segue o tique normal (crescimento, reservas, erva daninha).
+
+## Ervas daninhas
+
+### Na estaca vazia
+
+Uma estaca sem planta (simples, ou dupla cujo cruzamento não saiu neste tique), a cada tique de plantação, nesta ordem:
+
+1. Sorteia de 0 a 99. Se não sai 0, pula para o passo 3.
+2. Saiu 0: se há herbicida guardado, gasta 5 (a reserva pode ficar abaixo de 0) e segue para o passo 3. Sem herbicida, nasce uma **erva daninha** de tamanho 1 (a estaca é esvaziada antes, então uma estaca dupla volta a ser simples), e o tique continua como o de uma planta (§ Crescimento).
+3. Com herbicida guardado (acima de 0), 1 vez em 10 a reserva perde mais 1. O tique acaba aqui.
+
+As reservas de nutrientes e de água de uma estaca vazia não diminuem.
+
+### Quem é erva daninha
+
+A erva daninha (espécie 0) a partir do tamanho 2, e qualquer planta com crescimento 24 ou mais a partir do tamanho 2. A venomilia é exceção: só no tamanho 5 e com crescimento 8 ou mais (§ Espécies).
+
+### Espalhar
+
+No fim de cada tique, uma planta que é erva daninha tenta se espalhar quando um sorteio de 0 a 49, menos o seu crescimento, dá 2 ou menos. O lado é um sorteio de 0 a 3 cujos casos caem um no outro no original: 1 cai a oeste, 3 cai ao norte, e 0 e 2 caem na própria erva, onde nada acontece. Na prática, a erva só se espalha para oeste e para norte, e só em metade das tentativas. É uma falha do 1.95b; mantemos.
+
+No lugar sorteado:
+
+- **Uma estaca de plantação** é tomada quando está vazia, ou quando tem uma planta que não é erva daninha, um sorteio de 0 a 31 sai maior ou igual à resistência dela e ela não tem herbicida guardado (se tiver, gasta 5 e escapa). A estaca é esvaziada e recebe uma erva daninha de tamanho 1 com o maior dos dois crescimentos, +1 em metade das vezes enquanto estiver abaixo de 31.
+- **Um bloco de ar** sobre terra, grama ou terra arada: o bloco de baixo vira grama e nasce grama alta em cima.
+- Qualquer outra coisa: nada.

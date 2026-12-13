@@ -30,7 +30,15 @@ public final class CropRule {
 			crop.airQuality = readAirQuality(site);
 		}
 		if (crop.species < 0 && (!crop.upgraded || !CrossingRule.attempt(crop, site, random))) {
-			return;
+			if (random.nextInt(100) != 0 || spendWeedEx(crop)) {
+				if (crop.weedExStorage > 0 && random.nextInt(10) == 0) {
+					crop.weedExStorage--;
+				}
+				return;
+			}
+			crop.reset();
+			crop.species = CropSpecies.WEED.id();
+			crop.size = 1;
 		}
 		crop.card().tick(crop, site, random);
 		if (crop.card().canGrow(crop, site)) {
@@ -46,6 +54,61 @@ public final class CropRule {
 		}
 		if (crop.waterStorage > 0) {
 			crop.waterStorage--;
+		}
+		if (crop.card().isWeed(crop) && random.nextInt(50) - crop.growth <= 2) {
+			spreadWeed(crop, site, random);
+		}
+	}
+
+	/**
+	 * Weed-ex check: with any stored, spends 5 (the storage may go below 0) and keeps weeds away.
+	 *
+	 * @return whether weed-ex was stored
+	 */
+	public static boolean spendWeedEx(CropState crop) {
+		if (crop.weedExStorage > 0) {
+			crop.weedExStorage -= 5;
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * A weed tries to spread. The side is a draw of 0 to 3 whose cases fall into each other, as in
+	 * 1.95b: 1 is west, 3 is north, and 0 and 2 land on the weed itself, where nothing happens. A crop
+	 * stick there that is empty, or holds a plant that is not a weed, loses against the draw of 0 to 31
+	 * below its resistance and has no weed-ex, becomes a weed of size 1 with the larger of the two growth
+	 * stats, +1 half the time while below 31. An air block there over dirt, grass or farmland grows tall
+	 * grass on grass.
+	 */
+	public static void spreadWeed(CropState crop, CropSite site, RandomGenerator random) {
+		CropSite.Side side = switch (random.nextInt(4)) {
+			case 1 -> CropSite.Side.WEST;
+			case 3 -> CropSite.Side.NORTH;
+			default -> null;
+		};
+		if (side == null) {
+			return;
+		}
+		CropState target = site.neighbour(side);
+		if (target != null) {
+			if (target.species == CropState.EMPTY || !target.card().isWeed(target)
+					&& random.nextInt(32) >= target.resistance && !spendWeedEx(target)) {
+				int growth = Math.max(crop.growth, target.growth);
+				if (growth < 31 && random.nextBoolean()) {
+					growth++;
+				}
+				target.reset();
+				target.species = CropSpecies.WEED.id();
+				target.size = 1;
+				target.growth = growth;
+			}
+		} else if (CropSite.AIR.equals(site.blockAt(side))) {
+			String under = site.blockUnder(side);
+			if ("minecraft:dirt".equals(under) || "minecraft:grass_block".equals(under)
+					|| "minecraft:farmland".equals(under)) {
+				site.overgrow(side);
+			}
 		}
 	}
 
