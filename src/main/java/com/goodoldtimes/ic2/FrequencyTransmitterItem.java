@@ -50,7 +50,11 @@ public class FrequencyTransmitterItem extends Item implements Wrenchable.UsedFir
 		return link(context.getItemInHand(), context.getLevel(), context.getClickedPos(), context.getPlayer());
 	}
 
-	/** In the air: forgets the remembered teleporter. */
+	/**
+	 * In the air: forgets the remembered teleporter. The game also calls this after a click on a
+	 * block that is not a teleporter and takes no action; 1.2.5 did the same (a right click on a
+	 * block that did not use it went on to the item's own use), so such a click forgets too.
+	 */
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);

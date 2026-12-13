@@ -79,6 +79,6 @@ Usado num teletransportador (antes do uso do próprio bloco):
 4. Este teletransportador já aponta para o lembrado: "Teleportation link unchanged."
 5. Senão: este passa a apontar para o lembrado e, se o lembrado não tinha alvo, ele passa a apontar de volta para este. Mensagem: "Teleportation link established." O transmissor continua lembrando o mesmo teletransportador.
 
-Usado no ar com um lembrado: esquece. Mensagem: "Frequency Transmitter unlinked". Sem lembrado, no ar, nada acontece.
+Usado no ar com um lembrado: esquece. Mensagem: "Frequency Transmitter unlinked". Sem lembrado, no ar, nada acontece. Um clique num bloco que não é teletransportador e que não faz nada com o clique conta como uso no ar e também esquece, como na 1.2.5, em que o clique seguia para o uso do próprio item.
 
 Receita: cabo de cobre isolado em cima de dois circuitos eletrônicos, numa coluna.
