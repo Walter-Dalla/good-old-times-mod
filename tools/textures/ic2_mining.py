@@ -1,12 +1,52 @@
-"""Textures of IndustrialCraft 2's mining: the pump's screen.
+"""Textures of IndustrialCraft 2's mining: the pump's faces (front and side, idle and
+working; the models written by Ic2MiningData read block/ic2_pump_front.png,
+block/ic2_pump_side.png and their _active pair) and its screen.
 
 The screen coordinates are the ones of PumpMenu (slots) and PumpScreen (energy
 gauge, tank bar, level mark and glass): change them together.
 """
 
 from textures import fill_rect, shade
-from textures.ic2_machines import BOLT_EMPTY, BOLT_FULL, MACHINE_SCREEN, bolt
+from textures.ic2_machines import (BOLT_EMPTY, BOLT_FULL, DARK, MACHINE_SCREEN, STEEL, bolt, lamp, machine_casing,
+                                   machine_side, window)
 from textures.ironchests import SLOT_DARK, SLOT_LIGHT, chest_screen, slot_frame, slot_positions
+
+# ------------------------------------------------ IC2: pump faces
+
+PUMP_SEED = 140
+PIPE = (96, 98, 104)
+PIPE_LIGHT = (150, 152, 158)
+WATER_LIT = (64, 120, 230)
+
+
+def pump_face(front, lit):
+    """The steel casing. The front: a window onto a vertical intake pipe that
+    fills with water while the pump charges, and the lamp; the side: the vent of
+    the electric machines."""
+    c = machine_casing("steel", PUMP_SEED + (1 if front else 0))
+    if not front:
+        machine_side(c, "steel", lit)
+        return c
+    window(c, 4, 3, 11, 10)
+    fill_rect(c, 6, 3, 4, 8, PIPE)
+    c.vline(6, 3, 10, PIPE_LIGHT)
+    if lit:
+        fill_rect(c, 7, 5, 2, 6, WATER_LIT)
+    else:
+        fill_rect(c, 7, 5, 2, 6, DARK)
+    # the flange where the pipe meets the casing
+    c.hline(5, 10, 11, shade(STEEL, -30))
+    lamp(c, lit)
+    return c
+
+
+def pump_face_drawer(front, lit):
+    def draw():
+        return pump_face(front, lit)
+
+    draw.__name__ = f"pump_{'front' if front else 'side'}" + ("_active" if lit else "")
+    return draw
+
 
 # ------------------------------------------------ IC2: pump screen
 
@@ -77,3 +117,6 @@ def pump_screen():
 TEXTURES = {
     "gui/container/ic2_pump.png": pump_screen,
 }
+for _face in ("front", "side"):
+    TEXTURES[f"block/ic2_pump_{_face}.png"] = pump_face_drawer(_face == "front", False)
+    TEXTURES[f"block/ic2_pump_{_face}_active.png"] = pump_face_drawer(_face == "front", True)
