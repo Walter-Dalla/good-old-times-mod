@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "good-old-times:block/teleporter"
+    },
+    "active=true": {
+      "model": "good-old-times:block/teleporter_active"
+    }
+  }
+}

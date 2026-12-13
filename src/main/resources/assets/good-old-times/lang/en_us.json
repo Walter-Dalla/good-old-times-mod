@@ -338,5 +338,12 @@
 	"item.good-old-times.hops": "Hops",
 	"block.good-old-times.cropmatron": "Crop-Matron",
 	"death.attack.radiation": "%1$s took a lethal dose of radiation",
-	"death.attack.radiation.player": "%1$s took a lethal dose of radiation while fighting %2$s"
+	"death.attack.radiation.player": "%1$s took a lethal dose of radiation while fighting %2$s",
+	"item.good-old-times.frequency_transmitter": "Frequency Transmitter",
+	"message.good-old-times.frequency_transmitter.linked": "Frequency Transmitter linked to Teleporter.",
+	"message.good-old-times.frequency_transmitter.self": "Can't link Teleporter to itself.",
+	"message.good-old-times.frequency_transmitter.unchanged": "Teleportation link unchanged.",
+	"message.good-old-times.frequency_transmitter.established": "Teleportation link established.",
+	"message.good-old-times.frequency_transmitter.unlinked": "Frequency Transmitter unlinked",
+	"block.good-old-times.teleporter": "Teleporter"
 }
