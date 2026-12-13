@@ -1,0 +1,11 @@
+{
+  "type": "good-old-times:assembly",
+  "energy": 40000,
+  "ingredients": [
+    "minecraft:redstone",
+    "minecraft:gold_ingot"
+  ],
+  "result": {
+    "id": "good-old-times:redstone_golden_chipset"
+  }
+}
