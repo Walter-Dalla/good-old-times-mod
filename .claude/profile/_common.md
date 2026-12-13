@@ -38,7 +38,7 @@ Vanilla migration primers: `.reference/primers/26.x.md` (`scripts/fetch-primers.
 Feature map: — (no feature code yet) [session]
 
 ## Limits
-Nothing under `.reference/` is ever committed, quoted at length or copied into `src/`: original code, textures, sounds and lang files are third-party works [docs/modpack/README.md]
+Original code and texts (lang files, descriptions) under `.reference/` are never committed, quoted at length or copied into `src/`; original textures (sprites) and sounds are reused, copied into `src/main/resources/assets/good-old-times/` and adapted only as the 26.4 format needs (owner, 2026-12-13) [docs/modpack/README.md]
 The Windows instances under `/mnt/c/Users/walter/curseforge/` are read-only, except the `mods/` folder of the `good-old-times` profile, where `start-app` copies the mod jar [owner]
 The Minecraft server EULA (the eula file under `run/`) is accepted only by the owner [session]
 No file outside the repo and the scratchpad (exception: the `good-old-times` profile's `mods/` above); no secrets [template]
