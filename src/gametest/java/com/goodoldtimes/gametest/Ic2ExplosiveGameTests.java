@@ -1,22 +1,28 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
+
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.PrimedExplosiveEntity;
+import com.goodoldtimes.ic2.explosion.PointExplosionRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 /** In-world checks of the IndustrialCraft 2 explosive area. */
 public class Ic2ExplosiveGameTests {
@@ -178,6 +184,36 @@ public class Ic2ExplosiveGameTests {
 			check(helper, cow.getLastDamageSource() != null && cow.getLastDamageSource().is(Ic2Explosives.NUKE),
 					"damage " + cow.getLastDamageSource());
 		}).thenSucceed();
+	}
+
+	/**
+	 * The dynamite's point explosion inside dirt: the three-by-three box around its centre goes and
+	 * drops dirt, the obsidian inside the box stays, and the dirt two blocks away stays.
+	 */
+	@GameTest
+	public void pointExplosionBreaksTheThreeByThreeBox(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos raw = helper.absolutePos(CENTRE);
+		// world coordinates: where the structure lands varies, and a negative x or z moves the centre one block down
+		BlockPos centre = new BlockPos(PointExplosionRule.centre(raw.getX()), raw.getY(), PointExplosionRule.centre(raw.getZ()));
+		for (BlockPos at : BlockPos.betweenClosed(centre.offset(-2, -2, -2), centre.offset(2, 2, 2))) {
+			level.setBlockAndUpdate(at, Blocks.DIRT.defaultBlockState());
+		}
+		BlockPos obsidian = centre.east();
+		level.setBlockAndUpdate(obsidian, Blocks.OBSIDIAN.defaultBlockState());
+		Ic2Explosives.explodePoint(level, raw, 1.0F, 1.0F, 0.8F);
+		for (BlockPos at : BlockPos.betweenClosed(centre.offset(-1, -1, -1), centre.offset(1, 1, 1))) {
+			if (!at.equals(obsidian)) {
+				check(helper, level.getBlockState(at).isAir(), "not removed: " + at.immutable());
+			}
+		}
+		check(helper, level.getBlockState(obsidian).is(Blocks.OBSIDIAN), "obsidian gone");
+		for (BlockPos at : List.of(centre.west(2), centre.above(2), centre.north(2), centre.offset(2, 2, 2))) {
+			check(helper, level.getBlockState(at).is(Blocks.DIRT), "dirt gone at " + at);
+		}
+		check(helper, !level.getEntitiesOfClass(ItemEntity.class, new AABB(centre).inflate(2.0), item -> item.getItem().is(Items.DIRT)).isEmpty(),
+				"no dirt dropped");
+		helper.succeed();
 	}
 
 	/** A cow on stone three blocks east of {@link #SPOT}, and {@code state} primed at the spot with a 1-tick fuse. */

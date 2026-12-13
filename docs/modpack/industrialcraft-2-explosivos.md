@@ -101,6 +101,18 @@ Acende:
 
 O bloco guarda quem o colocou (entidade de bloco `good-old-times:nuke`, pelo UUID do jogador, salva com o mundo) e passa esse jogador à explosão como quem acendeu; o jogador morto pela própria bomba ganha `die_from_own_nuke`. Diferenças nossas: o original guardava quem colocou só na memória (perdia ao reiniciar) e escrevia no log do servidor quem colocou cada bomba; aqui nada vai ao log. Uma bomba acesa por outra explosão não guarda quem a colocou (o bloco já foi tirado quando ela acende), e uma colocada já sobre sinal de redstone acende antes de saber quem a colocou, como no original.
 
+## Dinamite
+
+### Explosão da dinamite no mundo
+
+`Ic2Explosives.explodePoint(nível, centro, tamanho, taxa de queda, fator de dano)` liga a explosão pontual ao mundo, num só tique. A dinamite a chama sempre com tamanho 1, taxa de queda 1 e fator 0,8.
+
+- **Centro.** A posição da dinamite com cada coordenada truncada em direção a zero (como o original converte a posição da entidade); a regra desce um x ou z negativo (seção "Explosão pontual"). Os seres vivos e o som usam esse centro corrigido, sem o meio bloco.
+- **Leitura.** A mesma da explosão do IC2: resistência a explosões do bloco ou do fluido dentro dele; posição não carregada fica como está.
+- **Seres.** Toda entidade (menos espectadores) na caixa de `centro ± (2 × tamanho + 1)`, arredondada para baixo, e a até `2 × tamanho` do centro (distância medida dos pés): leva o dano de explosão do jogo (que escala com a dificuldade, como o dano que o 1.95b usava aqui) e o empurrão da regra, somado à velocidade. A exposição é a do jogo (fração dos pontos da caixa da entidade que enxergam o centro). Uma entidade exatamente no centro não é empurrada. Dano 0 não é aplicado.
+- **Ordem**, a do original: primeiro fere os seres; depois o som de explosão do jogo (volume 4, tom `(1 + (sorteio − sorteio) × 0,2) × 0,7`); depois, para cada bloco da caixa (do último ao primeiro da lista), uma nuvem e uma fumaça num ponto sorteado do bloco, voando para longe do centro; se o bloco não é ar, ele derruba os seus itens (sorteio da taxa de queda, e só se o bloco aceita cair por explosão), é tirado e reage à explosão. Uma dinamite no chão atingida assim acende com pavio curto; a TNT do jogo e os explosivos do IC2 também acendem.
+- **Exemplos.** Terra (0,5), pedra (6) e madeira (3) saem: resistência / 10 ≤ 1. Obsidiana, água e lava ficam.
+
 ## Receitas
 
 | Resultado | Receita |

@@ -14,6 +14,7 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.explosion.ExplosionRule;
 import com.goodoldtimes.ic2.explosion.ExplosionWorld;
+import com.goodoldtimes.ic2.explosion.PointExplosionRule;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
@@ -32,6 +33,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
@@ -97,6 +99,8 @@ public final class Ic2Explosives {
 	/** Ticks before an item an explosion drops can be picked up. */
 	private static final int PICKUP_DELAY = 10;
 	private static final float SOUND_VOLUME = 4.0F;
+	/** Blocks each way around the centre that the point explosion reads. */
+	private static final int POINT_REACH = 1;
 
 	private Ic2Explosives() {
 	}
@@ -190,6 +194,91 @@ public final class Ic2Explosives {
 			item.setPickUpDelay(PICKUP_DELAY);
 			level.addFreshEntity(item);
 		}
+	}
+
+	/**
+	 * The dynamite's small explosion ({@link PointExplosionRule}) in one tick: every block of the box
+	 * of one block each way around the centre whose blast resistance / 10 is at most {@code size} is
+	 * removed (dropping its items with {@code dropRate}, then reacting to the explosion, so dynamite
+	 * chains), and every entity within twice the size is hurt with the game's explosion damage
+	 * ({@code entityFactor} scales it) and pushed away. {@code centre} is the block position as 1.95b
+	 * takes it: the thrower's coordinates truncated toward zero; the rule lowers a negative x or z by
+	 * one. Never loads a chunk.
+	 */
+	public static void explodePoint(ServerLevel level, BlockPos centre, float size, float dropRate, float entityFactor) {
+		int cx = PointExplosionRule.centre(centre.getX());
+		int cy = centre.getY();
+		int cz = PointExplosionRule.centre(centre.getZ());
+		List<int[]> destroyed = PointExplosionRule.destroyed(new LevelView(level), centre.getX(), cy, centre.getZ(), size, POINT_REACH);
+		RandomSource random = level.getRandom();
+
+		float radius = PointExplosionRule.entityRadius(size);
+		Vec3 middle = new Vec3(cx, cy, cz);
+		AABB box = new AABB(Math.floor(cx - radius - 1.0), Math.floor(cy - radius - 1.0), Math.floor(cz - radius - 1.0),
+				Math.floor(cx + radius + 1.0), Math.floor(cy + radius + 1.0), Math.floor(cz + radius + 1.0));
+		DamageSource source = level.damageSources().explosion(null, null);
+		for (Entity entity : level.getEntities((Entity) null, box, entity -> !entity.isSpectator())) {
+			double dx = entity.getX() - cx;
+			double dy = entity.getY() - cy;
+			double dz = entity.getZ() - cz;
+			double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+			double over = distance / radius;
+			if (over > 1.0) {
+				continue;
+			}
+			double exposure = ServerExplosion.getSeenPercent(middle, entity);
+			int damage = PointExplosionRule.damage(over, exposure, size, entityFactor);
+			if (damage > 0) {
+				entity.hurtServer(level, source, damage);
+			}
+			double push = PointExplosionRule.push(over, exposure);
+			if (distance > 0.0) {
+				entity.addDeltaMovement(dx / distance * push, dy / distance * push, dz / distance * push);
+				entity.needsSync = true;
+			}
+		}
+
+		float pitch = (1.0F + (random.nextFloat() - random.nextFloat()) * 0.2F) * 0.7F;
+		level.playSound(null, cx, cy, cz, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, SOUND_VOLUME, pitch);
+		Explosion explosion = new ServerExplosion(level, null, source, new ExplosionDamageCalculator(), middle, size, false,
+				Explosion.BlockInteraction.DESTROY);
+		Random dropRandom = new Random(random.nextLong());
+		for (int i = destroyed.size() - 1; i >= 0; i--) {
+			int[] at = destroyed.get(i);
+			BlockPos pos = new BlockPos(at[0], at[1], at[2]);
+			pointParticles(level, random, pos, middle, size);
+			BlockState state = level.getBlockState(pos);
+			if (state.isAir()) {
+				continue;
+			}
+			if (ExplosionRule.dropsItems(dropRandom, dropRate) && state.getBlock().dropFromExplosion(explosion)) {
+				for (ItemStack stack : Block.getDrops(state, level, pos, level.getBlockEntity(pos), null, ItemStack.EMPTY)) {
+					Block.popResource(level, pos, stack);
+				}
+			}
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			state.getBlock().wasExploded(level, pos, explosion);
+		}
+	}
+
+	/** The puff and the smoke 1.95b shows at a random point of each block the point explosion destroys, moving away from the centre. */
+	private static void pointParticles(ServerLevel level, RandomSource random, BlockPos pos, Vec3 middle, float size) {
+		double x = pos.getX() + random.nextFloat();
+		double y = pos.getY() + random.nextFloat();
+		double z = pos.getZ() + random.nextFloat();
+		double dx = x - middle.x;
+		double dy = y - middle.y;
+		double dz = z - middle.z;
+		double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		if (length == 0.0) {
+			return;
+		}
+		double speed = 0.5 / (length / (size * 2.0) + 0.1) * (random.nextFloat() * random.nextFloat() + 0.3F) / length;
+		dx *= speed;
+		dy *= speed;
+		dz *= speed;
+		level.sendParticles(ParticleTypes.POOF, (x + middle.x) / 2.0, (y + middle.y) / 2.0, (z + middle.z) / 2.0, 0, dx, dy, dz, 1.0);
+		level.sendParticles(ParticleTypes.SMOKE, x, y, z, 0, dx, dy, dz, 1.0);
 	}
 
 	/** An item and its components: drops of the same kind add up. */
