@@ -9,14 +9,18 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -143,6 +147,88 @@ public class Ic2ConstructionGameTests {
 					check(helper, dropped == 2, "scaffold items dropped: " + dropped);
 				})
 				.thenSucceed();
+	}
+
+	/**
+	 * Three sticks on a wooden scaffold standing on a stone reinforce it (strength 5, two sticks
+	 * spent); with the stone gone it loses the reinforcement and falls, giving back the two
+	 * sticks and itself.
+	 */
+	@GameTest(maxTicks = 60)
+	public void scaffoldReinforcedWithSticksDropsThemOffItsPillar(GameTestHelper helper) {
+		BlockPos support = new BlockPos(2, 2, 2);
+		BlockPos scaffold = support.above();
+		helper.setBlock(support, Blocks.STONE);
+		helper.setBlock(scaffold, Ic2Construction.SCAFFOLD);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack sticks = new ItemStack(Items.STICK, 3);
+		player.setItemInHand(InteractionHand.MAIN_HAND, sticks);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, strength(helper, scaffold) == 2, "strength " + strength(helper, scaffold)))
+				.thenExecute(() -> {
+					BlockPos absolute = helper.absolutePos(scaffold);
+					helper.getBlockState(scaffold).useItemOn(sticks, helper.getLevel(), player, InteractionHand.MAIN_HAND,
+							new BlockHitResult(Vec3.atCenterOf(absolute), Direction.NORTH, absolute, false));
+					check(helper, strength(helper, scaffold) == 5, "reinforced strength " + strength(helper, scaffold));
+					check(helper, sticks.getCount() == 1, "sticks left " + sticks.getCount());
+					helper.setBlock(support, Blocks.AIR);
+				})
+				.thenWaitUntil(() -> check(helper, helper.getBlockState(scaffold).isAir(), "the scaffold still stands"))
+				.thenExecute(() -> {
+					check(helper, dropped(helper, scaffold, Items.STICK) == 2, "sticks dropped " + dropped(helper, scaffold, Items.STICK));
+					check(helper, dropped(helper, scaffold, Ic2Construction.SCAFFOLD_ITEM) == 1,
+							"scaffolds dropped " + dropped(helper, scaffold, Ic2Construction.SCAFFOLD_ITEM));
+				})
+				.thenSucceed();
+	}
+
+	/** Hitting a scaffold with a scaffold in hand puts one on top of the column and spends it. */
+	@GameTest(maxTicks = 40)
+	public void scaffoldHitWithAScaffoldStacksOnTop(GameTestHelper helper) {
+		BlockPos support = new BlockPos(2, 2, 2);
+		BlockPos bottom = support.above();
+		helper.setBlock(support, Blocks.STONE);
+		helper.setBlock(bottom, Ic2Construction.SCAFFOLD);
+		helper.setBlock(bottom.above(), Ic2Construction.SCAFFOLD);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack held = new ItemStack(Ic2Construction.SCAFFOLD_ITEM, 2);
+		player.setItemInHand(InteractionHand.MAIN_HAND, held);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, strength(helper, bottom.above()) == 2, "column strength " + strength(helper, bottom.above())))
+				.thenExecute(() -> {
+					helper.getBlockState(bottom).attack(helper.getLevel(), helper.absolutePos(bottom), player);
+					check(helper, strength(helper, bottom.above(2)) == 2, "top of the column: " + helper.getBlockState(bottom.above(2)));
+					check(helper, held.getCount() == 1, "scaffolds left in hand " + held.getCount());
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A creature in a sheet held only on one side tears it, leaving nothing; in a sheet held by
+	 * stone on both ends of its row it stays.
+	 */
+	@GameTest
+	public void rubberSheetTornByACreatureUnlessAnchoredOnBothEnds(GameTestHelper helper) {
+		BlockPos loose = new BlockPos(2, 3, 2);
+		BlockPos anchored = new BlockPos(2, 3, 5);
+		helper.setBlock(loose.west(), Blocks.STONE);
+		helper.setBlock(loose, Ic2Construction.RUBBER_SHEET);
+		helper.setBlock(anchored.west(), Blocks.STONE);
+		helper.setBlock(anchored.east(), Blocks.STONE);
+		helper.setBlock(anchored, Ic2Construction.RUBBER_SHEET);
+		Pig pig = helper.spawn(EntityTypes.PIG, new BlockPos(5, 1, 5));
+		helper.getBlockState(anchored).entityInside(helper.getLevel(), helper.absolutePos(anchored), pig, InsideBlockEffectApplier.NOOP, true);
+		check(helper, helper.getBlockState(anchored).is(Ic2Construction.RUBBER_SHEET), "the anchored sheet tore");
+		helper.getBlockState(loose).entityInside(helper.getLevel(), helper.absolutePos(loose), pig, InsideBlockEffectApplier.NOOP, true);
+		check(helper, helper.getBlockState(loose).isAir(), "the loose sheet held the creature");
+		check(helper, helper.getEntities(EntityTypes.ITEM, loose, 3.0).isEmpty(), "the torn sheet left an item");
+		pig.discard();
+		helper.succeed();
+	}
+
+	private static int dropped(GameTestHelper helper, BlockPos pos, Item item) {
+		return helper.getEntities(EntityTypes.ITEM, pos, 4.0).stream().filter(entity -> entity.getItem().is(item))
+				.mapToInt(entity -> entity.getItem().getCount()).sum();
 	}
 
 	private static int strength(GameTestHelper helper, BlockPos pos) {
