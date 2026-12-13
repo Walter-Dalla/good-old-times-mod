@@ -11,7 +11,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 
 /**
- * The sound events of the IndustrialCraft 2 electric items, ids {@code good-old-times:ic2.<name>}.
+ * The sound events of IndustrialCraft 2 (electric items, machines, generators and devices), ids
+ * {@code good-old-times:ic2.<name>}.
  * Each one names its files in {@code assets/good-old-times/sounds.json}; the files are under
  * {@code sounds/ic2/} ({@code docs/modpack/README.md} § Regra de uso do material original).
  */
@@ -57,6 +58,48 @@ public final class Ic2Sounds {
 	public static final SoundEvent QUANTUM_BOOTS = register("quantum_boots");
 	/** Looped while a charged quantum helmet is under water. */
 	public static final SoundEvent QUANTUM_HELMET_LOOP = register("quantum_helmet_loop");
+
+	/** Operation sounds of the processing machines. */
+	public static final SoundEvent MACERATOR_OP = register("macerator_op");
+	public static final SoundEvent EXTRACTOR_OP = register("extractor_op");
+	public static final SoundEvent COMPRESSOR_OP = register("compressor_op");
+	public static final SoundEvent RECYCLER_OP = register("recycler_op");
+	public static final SoundEvent IRON_FURNACE_OP = register("iron_furnace_op");
+	/** An operation was cut before it ended. */
+	public static final SoundEvent INTERRUPT_ONE = register("interrupt_one");
+	public static final SoundEvent MACHINE_OVERLOAD = register("machine_overload");
+	public static final SoundEvent ELECTROLYZER_LOOP = register("electrolyzer_loop");
+	public static final SoundEvent MINER_OP = register("miner_op");
+	public static final SoundEvent PUMP_OP = register("pump_op");
+	/** A trade done by the Trade-O-Mat. */
+	public static final SoundEvent O_MAT = register("o_mat");
+	public static final SoundEvent ELECTRO_FURNACE_LOOP = register("electro_furnace_loop");
+	public static final SoundEvent ELECTRO_FURNACE_START = register("electro_furnace_start");
+	public static final SoundEvent ELECTRO_FURNACE_STOP = register("electro_furnace_stop");
+	public static final SoundEvent INDUCTION_LOOP = register("induction_loop");
+	public static final SoundEvent INDUCTION_START = register("induction_start");
+	public static final SoundEvent INDUCTION_STOP = register("induction_stop");
+	public static final SoundEvent TELE_CHARGED_LOOP = register("tele_charged_loop");
+	public static final SoundEvent TELE_USE = register("tele_use");
+
+	/** Loops of the generators while they produce. */
+	public static final SoundEvent GENERATOR_LOOP = register("generator_loop");
+	public static final SoundEvent GEOTHERMAL_LOOP = register("geothermal_loop");
+	public static final SoundEvent WATERMILL_LOOP = register("watermill_loop");
+	public static final SoundEvent WIND_GEN_LOOP = register("wind_gen_loop");
+	public static final SoundEvent MASS_FAB_LOOP = register("mass_fab_loop");
+	public static final SoundEvent MASS_FAB_SCRAP_SOLO = register("mass_fab_scrap_solo");
+	public static final SoundEvent NUCLEAR_REACTOR_LOOP = register("nuclear_reactor_loop");
+	/** The three Geiger counter loops of the reactor, by its output. */
+	public static final SoundEvent GEIGER_LOW_EU = register("geiger_low_eu");
+	public static final SoundEvent GEIGER_MED_EU = register("geiger_med_eu");
+	public static final SoundEvent GEIGER_HIGH_EU = register("geiger_high_eu");
+
+	public static final SoundEvent TERRAFORMER_LOOP = register("terraformer_loop");
+	/** The painter coloured a block. */
+	public static final SoundEvent PAINTER = register("painter");
+	/** The dynamite remote detonated its charges. */
+	public static final SoundEvent DYNAMITE_REMOTE = register("dynamite_remote");
 
 	private Ic2Sounds() {
 	}
