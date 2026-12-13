@@ -6,6 +6,8 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.energy.EuNode;
+import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.item.WrenchRule;
 
 import net.minecraft.core.BlockPos;
@@ -387,8 +389,9 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 
 	/**
 	 * Whether the cable at {@code pos}, in {@code state}, reaches out to {@code neighbourPos}: the
-	 * neighbour is an EU node, or another cable whose colour links with this one's (a splitter cut
-	 * from the network is still a cable).
+	 * neighbour is another cable whose colour links with this one's (a splitter cut from the network
+	 * is still a cable), or an EU node that takes or gives energy through its face turned to the
+	 * cable ({@link #linksToNode}).
 	 */
 	public static boolean connectsTo(Level level, BlockPos pos, BlockState state, BlockPos neighbourPos) {
 		if (!level.isLoaded(neighbourPos)) {
@@ -398,7 +401,26 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		if (neighbour.getBlock() instanceof CableBlock) {
 			return linked(cableColour(level, pos, state), cableColour(level, neighbourPos, neighbour));
 		}
-		return Ic2Energy.EU.find(level, neighbourPos, null) != null;
+		EuNode node = Ic2Energy.EU.find(level, neighbourPos, null);
+		if (node == null) {
+			return false;
+		}
+		// Placed by a player the cable has no block entity yet: a loose one stands in for the question.
+		// (of the plain cable type, which a detector or splitter state would not fit).
+		EuNode cable = level.getBlockEntity(pos) instanceof CableBlockEntity entity ? entity
+				: new CableBlockEntity(pos, Ic2.cableBlock(CableType.COPPER_CABLE).defaultBlockState());
+		Direction towardsCable = Direction.getNearest(pos.getX() - neighbourPos.getX(), pos.getY() - neighbourPos.getY(),
+				pos.getZ() - neighbourPos.getZ(), Direction.UP);
+		return linksToNode(node, Ic2Energy.euSide(towardsCable), cable);
+	}
+
+	/**
+	 * Whether a cable beside {@code node}'s face {@code side} draws an arm to it: the node takes or
+	 * gives energy through that face. Every machine of 1.95b does on all faces; the luminator only
+	 * through its back.
+	 */
+	public static boolean linksToNode(EuNode node, EuSide side, EuNode cable) {
+		return node.acceptsFrom(side, cable) || node.emitsTo(side, cable);
 	}
 
 	@Override

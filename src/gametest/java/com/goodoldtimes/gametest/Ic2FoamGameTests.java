@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.goodoldtimes.ic2.CableBlock;
+import com.goodoldtimes.ic2.CableBlockEntity;
 import com.goodoldtimes.ic2.CfPackItem;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
@@ -16,6 +17,8 @@ import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.PainterItem;
 import com.goodoldtimes.ic2.SprayerItem;
 import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.energy.EuNode;
+import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.explosion.PointExplosionRule;
 
@@ -509,6 +512,41 @@ public class Ic2FoamGameTests {
 		CraftingInput input = CraftingInput.of(3, 3, grid);
 		return helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
 				.map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
+	}
+
+	/**
+	 * A cable draws an arm to an EU node only through a face the node takes or gives energy by: a
+	 * node that, like the luminator, takes energy from a cable only on its back (west here) links
+	 * there and not on its front; a BatBox, which takes on five faces and gives on the sixth, links
+	 * on all of them.
+	 */
+	@GameTest
+	public void cableArmFollowsTheFacesANodeUses(GameTestHelper helper) {
+		BlockPos at = new BlockPos(2, 2, 2);
+		cable(helper, at);
+		EuNode cable = helper.getBlockEntity(at, CableBlockEntity.class);
+		EuNode backOnly = new EuNode() {
+			@Override
+			public boolean emitsTo(EuSide side, EuNode receiver) {
+				return false;
+			}
+
+			@Override
+			public boolean acceptsFrom(EuSide side, EuNode emitter) {
+				return side == EuSide.WEST && emitter instanceof CableBlockEntity;
+			}
+		};
+		check(helper, CableBlock.linksToNode(backOnly, EuSide.WEST, cable), "no arm to the back");
+		check(helper, !CableBlock.linksToNode(backOnly, EuSide.EAST, cable), "an arm to the front");
+		check(helper, !CableBlock.linksToNode(backOnly, EuSide.WEST, backOnly), "a node that is no cable linked");
+		EuStorageBlockEntity batBox = storage(helper, at.east(), Direction.EAST, 0);
+		for (EuSide side : EuSide.values()) {
+			check(helper, CableBlock.linksToNode(batBox, side, cable), "no BatBox arm on " + side);
+		}
+		helper.runAfterDelay(2, () -> {
+			check(helper, helper.getBlockState(at).getValue(CableBlock.CONNECTED.get(Direction.EAST)), "no arm to the BatBox's front");
+			helper.succeed();
+		});
 	}
 
 	/** Places a cable of insulated copper; returns its block. */
