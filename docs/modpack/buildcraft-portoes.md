@@ -69,3 +69,25 @@ Cada cano guarda, por cor, uma força de sinal de 0 a 255. Só conta a cor cujo 
 - A força não é salva: ao carregar o mundo ela se refaz a partir dos canos que transmitem.
 
 Código: `WireSignal` (um por cano; os vizinhos e os fios vêm de `WireSignal.Host`, que a entidade do cano implementa).
+
+## O que o portão decide
+
+A cada 10 ticks o cano com portão percorre as casas em ordem. Uma casa com gatilho e ação contribui com o valor do gatilho para a sua ação; uma casa sem um dos dois é ignorada. A primeira casa de uma ação dá o valor como está; as seguintes da mesma ação se juntam ao valor acumulado por E nos portões E e por OU nos demais (o portão simples inclusive). Quando a junção já está decidida (OU já verdadeiro, E já falso), o gatilho da casa nem é lido.
+
+O resultado:
+
+- ação `redstone` verdadeira: o cano emite redstone;
+- ação de sinal verdadeira: o cano transmite naquela cor (ver "Sinal nos fios");
+- as demais ações verdadeiras vão para as máquinas vizinhas, na ordem do registro (no original, a ordem dos números: `on`, depois `off`, depois `loop`; numa máquina que recebe as três, vale a última).
+
+Um cano sem portão não decide nada e não emite nada.
+
+## O que a tela do portão oferece
+
+Ações, nesta ordem: a ação de sinal de cada fio que o cano tem e que o portão libera (vermelho, azul, verde, amarelo); `redstone`, sempre; `on`, `off` e `loop` quando uma máquina vizinha aceita ações.
+
+Gatilhos do próprio cano, nesta ordem: o par ativo/inativo de cada fio que o cano tem e que o portão libera; `pipe_empty` mais o gatilho do que o cano leva (`pipe_items`, `pipe_liquids` ou `pipe_energy`; nada para o cano de estrutura); por fim o par `redstone_active`/`redstone_inactive`. Os gatilhos dos blocos vizinhos (inventário, tanque, máquina, motor) vêm depois e são decididos pela entidade de cada vizinho.
+
+No original o par de redstone vinha dos vizinhos: de um cano vizinho que tivesse portão ou de um bloco vizinho que emite redstone. Aqui o portão do próprio cano já oferece o par (o gatilho sempre leu a redstone que chega ao próprio cano); um bloco vizinho que emite redstone continua oferecendo o mesmo par pela regra dos vizinhos, sem repetir.
+
+Código: `GateLogic` (`resolve`, `PERIOD`, `offeredActions`, `pipeTriggers`); o valor de cada gatilho vem de quem chama (`GateLogic.TriggerValue`, com a casa, para achar o parâmetro).
