@@ -8,6 +8,7 @@ import com.goodoldtimes.ic2.Ic2Terraformer;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.TerraformerBlockEntity;
+import com.goodoldtimes.ic2.TerraformerBlueprintItem;
 import com.goodoldtimes.ic2.device.TerraformProgram;
 import com.goodoldtimes.ic2.device.TerraformRule;
 
@@ -21,7 +22,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -71,6 +74,28 @@ public class Ic2TerraformerGameTests {
 
 		useSneaking(helper, player, new ItemStack(Ic2Terraformer.CHILLING_BLUEPRINT));
 		check(helper, terraformer.blueprint().is(Ic2Terraformer.CHILLING_BLUEPRINT), "slot holds " + terraformer.blueprint());
+		helper.succeed();
+	}
+
+	/**
+	 * Only the cultivation blueprint put in in the End gives the advancement (its file comes later:
+	 * the rule is checked, not the grant), and putting it in elsewhere still works.
+	 */
+	@GameTest
+	public void cultivationBlueprintInTheEndGivesTheAdvancement(GameTestHelper helper) {
+		check(helper, TerraformerBlueprintItem.awardsEndCultivation(TerraformProgram.CULTIVATION, Level.END), "cultivation in the End");
+		check(helper, !TerraformerBlueprintItem.awardsEndCultivation(TerraformProgram.CULTIVATION, Level.OVERWORLD), "cultivation elsewhere");
+		for (TerraformProgram program : TerraformProgram.values()) {
+			if (program != TerraformProgram.CULTIVATION) {
+				check(helper, !TerraformerBlueprintItem.awardsEndCultivation(program, Level.END), program.name());
+			}
+		}
+		check(helper, "terraform_end_cultivation".equals(TerraformerBlueprintItem.END_CULTIVATION_ADVANCEMENT), "advancement name");
+		helper.setBlock(TERRAFORMER, Ic2Terraformer.TERRAFORMER);
+		TerraformerBlockEntity terraformer = helper.getBlockEntity(TERRAFORMER, TerraformerBlockEntity.class);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		check(helper, use(helper, player, new ItemStack(Ic2Terraformer.CULTIVATION_BLUEPRINT)).consumesAction(), "not consumed");
+		check(helper, terraformer.blueprint().is(Ic2Terraformer.CULTIVATION_BLUEPRINT), "slot holds " + terraformer.blueprint());
 		helper.succeed();
 	}
 

@@ -1,7 +1,6 @@
 package com.goodoldtimes.ic2;
 
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -22,9 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -35,7 +32,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * The terraformer, over {@link TerraformRule}: one slot for a program
@@ -47,9 +43,6 @@ import net.minecraft.world.phys.Vec3;
 public class TerraformerBlockEntity extends BlockEntity implements EuSink, MachineBlock.Ticking {
 	private static final String ENERGY_TAG = "energy";
 	private static final String BLUEPRINT_TAG = "blueprint";
-	/** Players this close to the terraformer get the advancement of a cultivation hit in the End. */
-	private static final double END_ADVANCEMENT_RANGE = 16.0;
-	public static final String END_CULTIVATION_ADVANCEMENT = "terraform_end_cultivation";
 
 	private final TerraformRule rule = new TerraformRule();
 	private ItemStack blueprint = ItemStack.EMPTY;
@@ -131,19 +124,10 @@ public class TerraformerBlockEntity extends BlockEntity implements EuSink, Machi
 
 	@Override
 	public void serverTick(ServerLevel level) {
-		TerraformProgram program = program();
-		TerraformRule.Outcome outcome = rule.tick(new Site(level), program, worldPosition.getX(), worldPosition.getY(),
+		TerraformRule.Outcome outcome = rule.tick(new Site(level), program(), worldPosition.getX(), worldPosition.getY(),
 				worldPosition.getZ(), random);
 		if (outcome != TerraformRule.Outcome.IDLE) {
 			setChanged();
-		}
-		if (outcome == TerraformRule.Outcome.HIT && program == TerraformProgram.CULTIVATION && level.dimension() == Level.END) {
-			Vec3 centre = Vec3.atCenterOf(worldPosition);
-			for (ServerPlayer player : List.copyOf(level.players())) {
-				if (player.distanceToSqr(centre) <= END_ADVANCEMENT_RANGE * END_ADVANCEMENT_RANGE) {
-					Ic2Advancements.award(player, END_CULTIVATION_ADVANCEMENT);
-				}
-			}
 		}
 		MachineBlock.setActive(level, worldPosition, rule.active());
 	}

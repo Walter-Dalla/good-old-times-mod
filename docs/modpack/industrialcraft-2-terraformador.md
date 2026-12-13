@@ -14,7 +14,7 @@ Salvo com o bloco: a energia e a planta. A tentativa em curso (último acerto, t
 
 ### Planta (o programa)
 
-O terraformador tem um único espaço, para uma **planta de terraformação** (blueprint). Clicar no terraformador com uma planta programada coloca essa planta dentro; a que estava lá antes é jogada para fora, como item, sobre o bloco. A planta em branco não entra.
+O terraformador tem um único espaço, para uma **planta de terraformação** (blueprint). Clicar no terraformador com uma planta programada coloca essa planta dentro; a que estava lá antes é jogada para fora, como item, sobre o bloco. A planta em branco não entra. Pôr a planta de cultivo num terraformador no Fim dá uma conquista (§ Cultivo).
 
 A chave inglesa (comum ou elétrica) usada num terraformador que tem planta **tira a planta** em vez de agir sobre o bloco: a planta cai como item, a chave paga um uso (1 ponto de durabilidade da comum, 50 EU da elétrica; a elétrica sem esses 50 EU não faz nada) e toca o som da chave. Sem planta dentro, a chave age como em qualquer máquina.
 
@@ -125,7 +125,7 @@ Coluna: primeiro bloco **sólido** de cima a partir da altura do terraformador +
 
 **Plantar**: o bloco de cima da grama tem de ser ar, ou capim com chance 1 em 4; senão falha. A planta é sorteada percorrendo a lista de plantas na ordem: cada uma é escolhida com chance 2 em 5; se nenhuma for, é capim. Trigo deixa a grama debaixo arada. A planta é posta como está, sem conferir se sobrevive ali (um cogumelo ao sol cai no próximo aviso de vizinho). Acerto.
 
-**No Fim**: quando o cultivo acerta num terraformador que está no Fim, todo jogador a até 16 blocos do terraformador ganha a conquista `terraform_end_cultivation`. No original a conquista era dada a quem punha a planta de cultivo num terraformador no Fim; como a regra não sabe quem pôs a planta, ela vai para quem está perto quando a planta trabalha.
+**No Fim**: o jogador que põe a planta de cultivo num terraformador que está no Fim ganha a conquista `terraform_end_cultivation`, na hora em que a planta entra, como no original (o terraformador não precisa acertar nada).
 
 ### Nivelamento
 
