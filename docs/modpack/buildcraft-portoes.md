@@ -55,3 +55,17 @@ Ações (8): `redstone` (o cano emite redstone), `red_signal`, `blue_signal`, `g
 Os dois registros (`Statements.TRIGGERS`, `Statements.ACTIONS`) são abertos: outra parte do mod acrescenta os seus depois destes (os do IndustrialCraft 2, com prefixo `ic2_`). Registrar duas vezes o mesmo id é erro. Um id salvo que não está no registro carrega como casa vazia.
 
 Código: `Statements` (os registros, os 36 itens fixos e as listas `BUILDCRAFT_TRIGGERS` e `BUILDCRAFT_ACTIONS`); `GateMachine` (o que uma máquina expõe aos portões: se está trabalhando, se aceita ações e o que faz com elas; por padrão não aceita).
+
+## Sinal nos fios
+
+Cada cano guarda, por cor, uma força de sinal de 0 a 255. Só conta a cor cujo fio o cano tem; um cano sem aquele fio não guarda nem passa sinal daquela cor, e interrompe a linha.
+
+- Um cano cujo portão transmite numa cor fica com força 255 nela.
+- Um cano com força acima de 1 passa a sua força menos 1 a cada vizinho que tem o mesmo fio e cujo fio se junta ao dele (quem decide a junção é a entidade do cano: canos ligados, ou um dos dois sendo de estrutura). Três canos em linha, o primeiro transmitindo: 255, 254, 253.
+- Um cano só aceita uma força nova se ela não for 0 e não for menor que a que já tem; quando aceita, marca-se para olhar de novo no próximo tick.
+- Um cano que não transmite olha os vizinhos ligados pelo fio e aceita a força de cada um menos 1. Se nenhum lhe dá força suficiente, cai para 0 e marca todos os canos vizinhos para olharem de novo no próximo tick. Assim, quando a transmissão para, a linha se apaga um cano por tick.
+- Um cano recalcula as quatro cores quando carrega, quando um vizinho muda e quando o portão liga ou desliga uma transmissão; a cada tick, recalcula se foi marcado.
+- Dois canos vizinhos que transmitem se marcam um ao outro a cada tick sem fim (cada um repassa ao outro a mesma força); é o comportamento do original e não muda as forças.
+- A força não é salva: ao carregar o mundo ela se refaz a partir dos canos que transmitem.
+
+Código: `WireSignal` (um por cano; os vizinhos e os fios vêm de `WireSignal.Host`, que a entidade do cano implementa).
