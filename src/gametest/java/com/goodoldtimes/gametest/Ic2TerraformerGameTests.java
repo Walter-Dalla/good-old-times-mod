@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -38,7 +39,11 @@ public class Ic2TerraformerGameTests {
 	/** Ticks given to the terraformer: enough for the three hits and some misses after. */
 	private static final int WAIT = 10;
 
-	/** A blueprint goes in; a second one swaps it out; the wrench takes the second out for one durability point. */
+	/**
+	 * Through the block's right click: a blueprint goes in; a second one swaps it out; the wrench
+	 * takes the second out for one durability point. A sneaking player puts one in through the
+	 * item's own use.
+	 */
 	@GameTest
 	public void blueprintGoesInAndTheWrenchTakesItOut(GameTestHelper helper) {
 		helper.setBlock(TERRAFORMER, Ic2Terraformer.TERRAFORMER);
@@ -46,7 +51,7 @@ public class Ic2TerraformerGameTests {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 
 		ItemStack cultivation = new ItemStack(Ic2Terraformer.CULTIVATION_BLUEPRINT);
-		use(helper, player, cultivation);
+		check(helper, use(helper, player, cultivation).consumesAction(), "the right click went on to the block");
 		check(helper, terraformer.blueprint().is(Ic2Terraformer.CULTIVATION_BLUEPRINT), "slot holds " + terraformer.blueprint());
 		check(helper, cultivation.isEmpty(), "the blueprint stayed in the hand");
 
@@ -58,11 +63,14 @@ public class Ic2TerraformerGameTests {
 		check(helper, terraformer.blueprint().is(Ic2Terraformer.IRRIGATION_BLUEPRINT), "the blank blueprint went in");
 
 		ItemStack wrench = new ItemStack(Ic2Tools.WRENCH);
-		use(helper, player, wrench);
+		check(helper, use(helper, player, wrench).consumesAction(), "the wrench went on to the block");
 		check(helper, terraformer.blueprint().isEmpty(), "slot still holds " + terraformer.blueprint());
 		helper.assertItemEntityPresent(Ic2Terraformer.IRRIGATION_BLUEPRINT, TERRAFORMER, 2.0);
 		helper.assertBlockPresent(Ic2Terraformer.TERRAFORMER, TERRAFORMER);
 		check(helper, wrench.getDamageValue() == 1, "wrench damage " + wrench.getDamageValue());
+
+		useSneaking(helper, player, new ItemStack(Ic2Terraformer.CHILLING_BLUEPRINT));
+		check(helper, terraformer.blueprint().is(Ic2Terraformer.CHILLING_BLUEPRINT), "slot holds " + terraformer.blueprint());
 		helper.succeed();
 	}
 
@@ -105,11 +113,19 @@ public class Ic2TerraformerGameTests {
 	}
 
 	/** {@code stack} in the main hand, used on the top of the terraformer. */
-	private static void use(GameTestHelper helper, Player player, ItemStack stack) {
+	private static InteractionResult use(GameTestHelper helper, Player player, ItemStack stack) {
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		return helper.getBlockState(TERRAFORMER).useItemOn(stack, helper.getLevel(), player, InteractionHand.MAIN_HAND, hit(helper));
+	}
+
+	/** The same use by a sneaking player: the block's use is skipped, the item's own use runs. */
+	private static InteractionResult useSneaking(GameTestHelper helper, Player player, ItemStack stack) {
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		return stack.getItem().useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, stack, hit(helper)));
+	}
+
+	private static BlockHitResult hit(GameTestHelper helper) {
 		BlockPos absolute = helper.absolutePos(TERRAFORMER);
-		Vec3 hit = Vec3.atCenterOf(absolute).add(0.0, 0.5, 0.0);
-		stack.getItem().useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, stack,
-				new BlockHitResult(hit, Direction.UP, absolute, false)));
+		return new BlockHitResult(Vec3.atCenterOf(absolute).add(0.0, 0.5, 0.0), Direction.UP, absolute, false);
 	}
 }
