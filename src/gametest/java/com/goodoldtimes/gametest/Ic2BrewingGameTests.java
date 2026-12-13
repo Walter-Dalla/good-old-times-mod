@@ -1,5 +1,7 @@
 package com.goodoldtimes.gametest;
 
+import java.util.Random;
+
 import com.goodoldtimes.ic2.BarrelBlock;
 import com.goodoldtimes.ic2.BarrelBlockEntity;
 import com.goodoldtimes.ic2.BoozeMugItem;
@@ -21,6 +23,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -180,6 +184,56 @@ public class Ic2BrewingGameTests {
 			}
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A "Strong Beer" (solids 4, hops 3, time 2) drunk with no effect gives mining fatigue for
+	 * 1600 ticks and 3 food, and leaves the stone mug. A second one raises the fatigue to amplifier 1
+	 * for 3200 ticks and, the fatigue being there, adds strength for 1600 ticks.
+	 */
+	@GameTest
+	public void strongBeerGivesMiningFatigue(GameTestHelper helper) {
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			Booze strongBeer = new Booze(BarrelRule.BEER, 1, 4, 3, 2, 0);
+			ItemStack mug = BoozeMugItem.of(strongBeer);
+			check(helper, mug.getHoverName().getString().equals("Strong Beer"), "mug name " + mug.getHoverName().getString());
+			player.getFoodData().setFoodLevel(10);
+			ItemStack left = mug.finishUsingItem(helper.getLevel(), player);
+			check(helper, left.is(Ic2Brewing.EMPTY_MUG), "drinking left " + left);
+			check(helper, player.getFoodData().getFoodLevel() == 13, "food " + player.getFoodData().getFoodLevel());
+			MobEffectInstance fatigue = player.getEffect(MobEffects.MINING_FATIGUE);
+			check(helper, fatigue != null && fatigue.getAmplifier() == 0 && fatigue.getDuration() == 1600, "first fatigue " + fatigue);
+			check(helper, !player.hasEffect(MobEffects.STRENGTH), "strength after the first mug");
+
+			BoozeMugItem.of(strongBeer).finishUsingItem(helper.getLevel(), player);
+			fatigue = player.getEffect(MobEffects.MINING_FATIGUE);
+			check(helper, fatigue != null && fatigue.getAmplifier() == 1 && fatigue.getDuration() == 3200, "second fatigue " + fatigue);
+			MobEffectInstance strength = player.getEffect(MobEffects.STRENGTH);
+			check(helper, strength != null && strength.getAmplifier() == 0 && strength.getDuration() == 1600, "strength " + strength);
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A rum at 50 % is drunk as the black stuff: with the draw that picks the third outcome (seed 1),
+	 * poison for 2400 ticks, and none of a finished rum's fire resistance or resistance.
+	 */
+	@GameTest
+	public void unfinishedRumIsBlackStuff(GameTestHelper helper) {
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			BoozeMugItem.drink(player, new Booze(BarrelRule.RUM, 10, 0, 0, 0, 50), new Random(1L));
+			MobEffectInstance poison = player.getEffect(MobEffects.POISON);
+			check(helper, poison != null && poison.getAmplifier() == 0 && poison.getDuration() == 2400, "poison " + poison);
+			check(helper, !player.hasEffect(MobEffects.FIRE_RESISTANCE) && !player.hasEffect(MobEffects.RESISTANCE),
+					"the unfinished rum acted as a finished one");
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
 	}
 
 	static ServerPlayer survivalPlayer(GameTestHelper helper) {

@@ -15,10 +15,12 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -69,9 +71,13 @@ public final class Ic2Brewing {
 
 	/** The stone mug: one per stack; draws from a tapped barrel. */
 	public static final EmptyMugItem EMPTY_MUG = CoreItems.register("empty_mug", EmptyMugItem::new, new Item.Properties().stacksTo(1));
-	/** A mug of booze: one per stack, not in the creative tab; empty ("Zero") unless drawn from a barrel. */
+	/**
+	 * A mug of booze: one per stack, not in the creative tab; empty ("Zero") unless drawn from a
+	 * barrel. Drunk at any time in 32 ticks, it leaves the stone mug.
+	 */
 	public static final BoozeMugItem BOOZE_MUG = CoreItems.register("booze_mug", BoozeMugItem::new,
-			new Item.Properties().stacksTo(1).component(BOOZE, Booze.EMPTY));
+			new Item.Properties().stacksTo(1).component(BOOZE, Booze.EMPTY)
+					.component(DataComponents.CONSUMABLE, Consumables.DEFAULT_DRINK).usingConvertsTo(EMPTY_MUG));
 
 	private Ic2Brewing() {
 	}
