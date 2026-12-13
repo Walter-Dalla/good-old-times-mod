@@ -1,0 +1,5 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 explosive recipes
+6991bf83c2f778357b66f06bbf31216b20b8740f data/good-old-times/advancement/recipes/redstone/industrial_tnt.json
+01f13a81026fba7e26f5039bbc953e53e7dea07a data/good-old-times/advancement/recipes/redstone/industrial_tnt_columns.json
+f34296aeb2ac07784c100829d6fca627f4947250 data/good-old-times/recipe/industrial_tnt.json
+4213203d08645bf49dc6c8372371332c0b70bd30 data/good-old-times/recipe/industrial_tnt_columns.json

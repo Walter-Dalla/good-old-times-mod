@@ -337,6 +337,10 @@ Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:industrial_tnt` | bloco | `ic2` | ic2-rest |
+| `good-old-times:industrial_tnt` | item | `ic2` | ic2-rest |
+
+Entidade da área: `good-old-times:primed_explosive` (um explosivo do IC2 aceso, salvo com o mundo; `Ic2Explosives.PRIMED`, pacote `ic2`, execução ic2-rest).
 
 ### IC2: mineração
 

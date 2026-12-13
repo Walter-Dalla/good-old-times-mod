@@ -9,12 +9,17 @@ import java.util.Random;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.core.CoreCreativeTab;
+import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.explosion.ExplosionRule;
 import com.goodoldtimes.ic2.explosion.ExplosionWorld;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -25,8 +30,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
@@ -35,7 +43,10 @@ import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -47,6 +58,25 @@ public final class Ic2Explosives {
 	/** Damage type of the nuke, id {@code good-old-times:nuke}. */
 	public static final ResourceKey<DamageType> NUKE = ResourceKey.create(Registries.DAMAGE_TYPE, GoodOldTimes.id("nuke"));
 
+	/** Industrial TNT, id {@code good-old-times:industrial_tnt}: fuse 60, power 5.5, drop rate 0.9; a hand break primes it. */
+	public static final ExplosiveBlock INDUSTRIAL_TNT = CoreBlocks.register("industrial_tnt",
+			properties -> new ExplosiveBlock(new ExplosiveBlock.Spec(60, 5.5F, 0.9F, DamageTypes.EXPLOSION, true), properties),
+			explosive(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	public static final BlockItem INDUSTRIAL_TNT_ITEM = CoreItems.register("industrial_tnt",
+			properties -> new BlockItem(INDUSTRIAL_TNT, properties), new Item.Properties().useBlockDescriptionPrefix());
+
+	private static final ResourceKey<EntityType<?>> PRIMED_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("primed_explosive"));
+	/** A primed IC2 explosive, id {@code good-old-times:primed_explosive}; saved with the world. */
+	public static final EntityType<PrimedExplosiveEntity> PRIMED = Registry.register(BuiltInRegistries.ENTITY_TYPE, PRIMED_KEY,
+			EntityType.Builder.<PrimedExplosiveEntity>of(PrimedExplosiveEntity::new, MobCategory.MISC)
+					.fireImmune()
+					.sized(0.98F, 0.98F)
+					.eyeHeight(0.15F)
+					.noLootTable()
+					.clientTrackingRange(10)
+					.updateInterval(10)
+					.build(PRIMED_KEY));
+
 	/** Ticks before an item an explosion drops can be picked up. */
 	private static final int PICKUP_DELAY = 10;
 	private static final float SOUND_VOLUME = 4.0F;
@@ -55,6 +85,16 @@ public final class Ic2Explosives {
 	}
 
 	static void register() {
+		CoreCreativeTab.add(INDUSTRIAL_TNT_ITEM);
+	}
+
+	/** The 1.95b explosive blocks: broken at once, grass sound, no blast resistance. */
+	private static BlockBehaviour.Properties explosive() {
+		return BlockBehaviour.Properties.of()
+				.mapColor(MapColor.FIRE)
+				.instabreak()
+				.sound(BlockSoundSets.GRASS)
+				.ignitedByLava();
 	}
 
 	/** {@link #explode(ServerLevel, double, double, double, float, float, ResourceKey, ServerPlayer)} with the game's explosion damage and no igniter. */
@@ -113,7 +153,7 @@ public final class Ic2Explosives {
 				continue;
 			}
 			BlockPos at = pos.immutable();
-			if (destroyed.mayDrop() && ExplosionRule.dropsItems(random, dropRate)) {
+			if (destroyed.mayDrop() && ExplosionRule.dropsItems(random, dropRate) && state.getBlock().dropFromExplosion(explosion)) {
 				BlockEntity blockEntity = level.getBlockEntity(at);
 				for (ItemStack stack : Block.getDrops(state, level, at, blockEntity, null, ItemStack.EMPTY)) {
 					if (stack.isEmpty()) {

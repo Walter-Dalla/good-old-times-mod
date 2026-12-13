@@ -271,5 +271,7 @@
 	"subtitles.good-old-times.ic2.nanosabre_idle": "Sabre nano vibra",
 	"subtitles.good-old-times.ic2.battery_use": "Bateria descarrega",
 	"subtitles.good-old-times.ic2.quantum_boots": "Botas quânticas saltam",
-	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Capacete quântico respira"
+	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Capacete quântico respira",
+	"block.good-old-times.industrial_tnt": "TNT industrial",
+	"entity.good-old-times.primed_explosive": "Explosivo aceso"
 }

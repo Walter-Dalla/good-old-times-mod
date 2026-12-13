@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "F": "minecraft:flint",
+    "T": "minecraft:tnt"
+  },
+  "pattern": [
+    "FTF",
+    "FTF",
+    "FTF"
+  ],
+  "result": {
+    "count": 4,
+    "id": "good-old-times:industrial_tnt"
+  }
+}

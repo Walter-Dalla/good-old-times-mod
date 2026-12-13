@@ -1,11 +1,15 @@
 package com.goodoldtimes.gametest;
 
 import com.goodoldtimes.ic2.Ic2Explosives;
+import com.goodoldtimes.ic2.PrimedExplosiveEntity;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
@@ -13,6 +17,8 @@ import net.minecraft.world.level.block.Blocks;
 public class Ic2ExplosiveGameTests {
 	/** Centre of a dirt box that spans the structure from x and z 0 to 6, y 1 to 7. */
 	private static final BlockPos CENTRE = new BlockPos(3, 4, 3);
+	/** Where an explosive stands, on a stone block, in the middle of the structure. */
+	private static final BlockPos SPOT = new BlockPos(3, 2, 3);
 
 	/**
 	 * Power 5.5 inside dirt: the rays cross about two dirt blocks, so the centre and its neighbours
@@ -40,6 +46,72 @@ public class Ic2ExplosiveGameTests {
 		helper.assertBlockPresent(Blocks.DIRT, new BlockPos(6, 7, 6));
 		helper.assertItemEntityPresent(Items.DIRT, CENTRE, 5.0);
 		helper.succeed();
+	}
+
+	/**
+	 * A redstone block placed beside an industrial TNT primes it at once: the block becomes the
+	 * primed entity with a 60-tick fuse, still there 58 ticks later and gone (exploded, breaking the
+	 * dirt two blocks away) a few ticks after the fuse runs out.
+	 */
+	@GameTest(maxTicks = 100, padding = 16)
+	public void industrialTntExplodesSixtyTicksAfterRedstone(GameTestHelper helper) {
+		BlockPos dirt = SPOT.south(2);
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.INDUSTRIAL_TNT);
+		helper.setBlock(dirt, Blocks.DIRT);
+		helper.setBlock(SPOT.east(), Blocks.REDSTONE_BLOCK);
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		PrimedExplosiveEntity primed = helper.findOneEntity(Ic2Explosives.PRIMED);
+		check(helper, primed.getFuse() == 60, "fuse " + primed.getFuse());
+		check(helper, primed.getBlockState().is(Ic2Explosives.INDUSTRIAL_TNT), "shows " + primed.getBlockState());
+		helper.startSequence()
+				.thenExecuteAfter(58, () -> {
+					helper.assertEntityPresent(Ic2Explosives.PRIMED);
+					helper.assertBlockPresent(Blocks.DIRT, dirt);
+				})
+				.thenExecuteAfter(5, () -> {
+					helper.assertEntityNotPresent(Ic2Explosives.PRIMED);
+					helper.assertBlockPresent(Blocks.AIR, dirt);
+				})
+				.thenSucceed();
+	}
+
+	/** As in 1.95b, a player breaking an industrial TNT by hand primes it with the full fuse; nothing drops. */
+	@GameTest
+	public void industrialTntBrokenByHandPrimes(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.INDUSTRIAL_TNT);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.gameMode.destroyBlock(helper.absolutePos(SPOT));
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		PrimedExplosiveEntity primed = helper.findOneEntity(Ic2Explosives.PRIMED);
+		check(helper, primed.getFuse() == 60, "fuse " + primed.getFuse());
+		helper.assertItemEntityNotPresent(Ic2Explosives.INDUSTRIAL_TNT_ITEM, SPOT, 3.0);
+		primed.discard();
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/** An industrial TNT an explosion reaches is primed with the shorter fuse, 7 to 21 ticks. */
+	@GameTest
+	public void industrialTntHitByAnExplosionPrimesWithAShortFuse(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.INDUSTRIAL_TNT);
+		BlockPos at = helper.absolutePos(SPOT.west());
+		Ic2Explosives.explode(helper.getLevel(), readAs(at.getX()), readAs(at.getY()), readAs(at.getZ()), 3.0F, 1.0F);
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		PrimedExplosiveEntity primed = helper.findOneEntity(Ic2Explosives.PRIMED);
+		check(helper, primed.getFuse() >= 7 && primed.getFuse() <= 21, "fuse " + primed.getFuse());
+		helper.assertItemEntityNotPresent(Ic2Explosives.INDUSTRIAL_TNT_ITEM, SPOT, 3.0);
+		primed.discard();
+		helper.succeed();
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
 	}
 
 	/**
