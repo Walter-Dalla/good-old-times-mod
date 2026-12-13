@@ -510,9 +510,20 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 	}
 
-	/** The wooden pipe's tick: the store pays the pull from the block at its source, in slot order. */
+	/**
+	 * The wooden pipe's tick: the store pays the pull from the block at its source, in slot order;
+	 * a {@link WoodSpecialSource} there gives its own pull instead, for no MJ.
+	 */
 	private void woodTick(ServerLevel serverLevel, MjBuffer store) {
 		Direction source = target().side() == null ? null : direction(target().side());
+		if (source != null && serverLevel.getBlockEntity(worldPosition.relative(source)) instanceof WoodSpecialSource special) {
+			ItemStack[] taken = {ItemStack.EMPTY};
+			store.tick(serverLevel.getGameTime(), () -> taken[0] = special.extractForPipe(source.getOpposite()));
+			if (!taken[0].isEmpty()) {
+				enter(new TravelingItem<>(taken[0], ItemPipeRule.NORMAL_SPEED, 0), source);
+			}
+			return;
+		}
 		Storage<ItemVariant> storage = source == null ? null
 				: ItemStorage.SIDED.find(serverLevel, worldPosition.relative(source), source.getOpposite());
 		ItemStack taken = WoodExtraction.tick(store, serverLevel.getGameTime(), storage == null ? null : new StorageSource(storage));

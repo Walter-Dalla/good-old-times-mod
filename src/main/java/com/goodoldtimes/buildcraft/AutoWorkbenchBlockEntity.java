@@ -36,9 +36,10 @@ import net.minecraft.world.level.storage.ValueOutput;
  * The automatic crafting table in the world, {@code good-old-times:auto_workbench}: nine saved
  * slots that hold the pattern as real items, worked by {@link AutoWorkbenchRule}. Recipes come
  * from the level's crafting recipes. Pipes and hoppers insert on every face by the rule's top-up
- * and take nothing out; the menu shows the grid through {@link #grid()}.
+ * and take nothing out; a wooden pipe pulls whole crafts through {@link WoodSpecialSource}; the
+ * menu shows the grid through {@link #grid()}.
  */
-public class AutoWorkbenchBlockEntity extends BlockEntity {
+public class AutoWorkbenchBlockEntity extends BlockEntity implements WoodSpecialSource {
 	/** Columns and rows of the pattern grid. */
 	public static final int GRID_SIDE = 3;
 
@@ -96,6 +97,26 @@ public class AutoWorkbenchBlockEntity extends BlockEntity {
 		}
 		store();
 		setChanged();
+		drop(craft.leftovers());
+		return craft.result();
+	}
+
+	/**
+	 * A wooden pipe's pull: one craft that keeps one item in every slot, a slot down to its last
+	 * item taking it from a neighbour container instead; remainders with no slot are dropped at
+	 * the table.
+	 */
+	@Override
+	public ItemStack extractForPipe(Direction pipeSide) {
+		load();
+		List<Container> touched = new ArrayList<>();
+		AutoWorkbenchRule.Craft<ItemVariant, ItemStack> craft = rule.craftForPipe(side -> neighbour(side, touched), true);
+		if (craft == null) {
+			return ItemStack.EMPTY;
+		}
+		store();
+		setChanged();
+		touched.forEach(Container::setChanged);
 		drop(craft.leftovers());
 		return craft.result();
 	}
