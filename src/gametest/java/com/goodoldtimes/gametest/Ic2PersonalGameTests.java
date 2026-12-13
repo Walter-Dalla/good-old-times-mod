@@ -2,9 +2,12 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
+import java.util.Optional;
+
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Personal;
 import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.PersonalBlock;
 import com.goodoldtimes.ic2.PersonalSafeBlockEntity;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -12,7 +15,11 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.players.PlayerList;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.inventory.ChestMenu;
@@ -21,6 +28,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * In-world checks of the IndustrialCraft 2 personal area
@@ -67,6 +75,59 @@ public class Ic2PersonalGameTests {
 
 		remove(helper, owner, other);
 		helper.succeed();
+	}
+
+	/** An operator of the server who is not the owner opens the safe and leaves the owner as it was. */
+	@GameTest
+	public void operatorOpensASafeOwnedByAnother(GameTestHelper helper) {
+		helper.setBlock(SAFE, Ic2Personal.PERSONAL_SAFE);
+		PersonalSafeBlockEntity safe = helper.getBlockEntity(SAFE, PersonalSafeBlockEntity.class);
+		ServerPlayer owner = player(helper);
+		ServerPlayer operator = player(helper);
+		helper.useBlock(SAFE, owner);
+		owner.closeContainer();
+		PlayerList players = helper.getLevel().getServer().getPlayerList();
+		check(helper, !PersonalBlock.isOwner(operator, safe.owner()), "a plain player counts as the owner");
+		players.op(operator.nameAndId(), Optional.of(LevelBasedPermissionSet.GAMEMASTER), Optional.empty());
+		try {
+			check(helper, PersonalBlock.isOwner(operator, safe.owner()), "the operator does not count as the owner");
+			helper.useBlock(SAFE, operator);
+			check(helper, operator.containerMenu instanceof ChestMenu menu && menu.getContainer() == safe, "the operator's screen " + operator.containerMenu);
+			operator.closeContainer();
+			check(helper, owner.getUUID().equals(safe.owner()), "the owner changed to " + safe.owner());
+		} finally {
+			players.deop(operator.nameAndId());
+		}
+		remove(helper, owner, operator);
+		helper.succeed();
+	}
+
+	/** The owner's account id and name are saved with the content and read back; a safe nobody opened reads back with no owner. */
+	@GameTest
+	public void safeKeepsItsOwnerAcrossSaveAndLoad(GameTestHelper helper) {
+		helper.setBlock(SAFE, Ic2Personal.PERSONAL_SAFE);
+		PersonalSafeBlockEntity safe = helper.getBlockEntity(SAFE, PersonalSafeBlockEntity.class);
+		CompoundTag unowned = safe.saveWithoutMetadata(helper.getLevel().registryAccess());
+		PersonalSafeBlockEntity bare = reload(helper, unowned);
+		check(helper, bare.owner() == null && bare.ownerName().isEmpty(), "an unowned safe read back owned by " + bare.owner() + " " + bare.ownerName());
+
+		ServerPlayer owner = player(helper);
+		helper.useBlock(SAFE, owner);
+		owner.closeContainer();
+		safe.setItem(5, new ItemStack(Items.DIAMOND, 3));
+		CompoundTag tag = safe.saveWithoutMetadata(helper.getLevel().registryAccess());
+		PersonalSafeBlockEntity loaded = reload(helper, tag);
+		check(helper, owner.getUUID().equals(loaded.owner()), "owner read back " + loaded.owner());
+		check(helper, owner.getScoreboardName().equals(loaded.ownerName()), "owner name read back " + loaded.ownerName());
+		check(helper, loaded.getItem(5).is(Items.DIAMOND) && loaded.getItem(5).getCount() == 3, "slot 5 read back " + loaded.getItem(5));
+		remove(helper, owner);
+		helper.succeed();
+	}
+
+	private static PersonalSafeBlockEntity reload(GameTestHelper helper, CompoundTag tag) {
+		PersonalSafeBlockEntity loaded = new PersonalSafeBlockEntity(helper.absolutePos(SAFE), helper.getBlockState(SAFE));
+		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		return loaded;
 	}
 
 	/**
