@@ -1,8 +1,9 @@
 """Textures of IndustrialCraft 2's explosives: the industrial TNT and the
-nuke, each a block with its own side, top and bottom.
+nuke, each a block with its own side, top and bottom; the stick of dynamite
+standing as a torch; and the dynamite items and the remote.
 
 Original art drawn here; the file names are the ones the block models
-(cube with top and bottom) reference.
+(cube with top and bottom, torch) and the flat item models reference.
 """
 
 from textures import Canvas, fill_rect, grain, shade
@@ -99,6 +100,84 @@ def nuke_bottom():
     return _ends(83, NUKE_STICK, (120, 200, 70), None)
 
 
+DYNAMITE_RED = (200, 44, 34)
+FUSE = (214, 206, 180)
+RESIN = (222, 150, 40)
+
+
+def _stick(lamp):
+    """A torch-shaped stick: the torch model reads only columns 7-8, rows 6-15.
+    Red paper with a darker seam, a pale fuse end on top; a red lamp for the
+    linked stick."""
+    c = Canvas()
+    for y in range(6, 16):
+        c.set(7, y, shade(DYNAMITE_RED, grain(7, y, 91) * 12 + 10))
+        c.set(8, y, shade(DYNAMITE_RED, grain(8, y, 91) * 12 - 25))
+    c.hline(7, 8, 11, shade(DYNAMITE_RED, -60))
+    c.set(7, 6, FUSE)
+    c.set(8, 6, shade(FUSE, -40))
+    c.set(7, 7, shade(FUSE, -20))
+    if lamp:
+        c.set(7, 6, (255, 70, 50))
+        c.set(8, 6, (200, 30, 24))
+    return c
+
+
+def dynamite_block():
+    return _stick(False)
+
+
+def dynamite_remote_block():
+    return _stick(True)
+
+
+def _item_stick(seed):
+    """A stick lying from the lower left to the upper right, a fuse curling out of its top."""
+    c = Canvas()
+    for i in range(9):
+        x, y = 3 + i, 13 - i
+        c.set(x, y, shade(DYNAMITE_RED, grain(x, y, seed) * 12 + 15))
+        c.set(x + 1, y, shade(DYNAMITE_RED, grain(x + 1, y, seed) * 12 - 5))
+        c.set(x + 1, y + 1, shade(DYNAMITE_RED, grain(x, y + 1, seed) * 12 - 35))
+    for x, y in ((5, 12), (8, 9)):
+        c.set(x, y, shade(DYNAMITE_RED, -60))
+        c.set(x + 1, y, shade(DYNAMITE_RED, -60))
+    for x, y in ((12, 4), (13, 3), (13, 2), (14, 1)):
+        c.set(x, y, FUSE)
+    c.set(14, 0, (255, 200, 60))
+    return c
+
+
+def dynamite_item():
+    return _item_stick(92)
+
+
+def sticky_dynamite_item():
+    """The stick with blobs of resin along it."""
+    c = _item_stick(93)
+    for x, y in ((4, 13), (5, 13), (7, 10), (8, 11), (10, 7), (11, 8), (6, 11)):
+        c.set(x, y, shade(RESIN, grain(x, y, 94) * 16 - 8))
+    return c
+
+
+def dynamite_remote_control():
+    """A grey hand-held box with an antenna, a red button and a small screen."""
+    c = Canvas()
+    case = (112, 116, 122)
+    fill_rect(c, 4, 6, 8, 10, case)
+    for y in range(6, 16):
+        c.set(4, y, shade(case, 30))
+        c.set(11, y, shade(case, -40))
+    c.hline(4, 11, 15, shade(case, -50))
+    fill_rect(c, 5, 7, 6, 3, (40, 70, 52))
+    c.set(6, 8, (120, 220, 130))
+    fill_rect(c, 6, 11, 4, 3, (190, 30, 26))
+    c.hline(6, 9, 11, (240, 80, 64))
+    c.vline(10, 1, 5, (60, 62, 66))
+    c.set(10, 0, (220, 40, 30))
+    return c
+
+
 TEXTURES = {
     "block/industrial_tnt_side.png": industrial_tnt_side,
     "block/industrial_tnt_top.png": industrial_tnt_top,
@@ -106,4 +185,8 @@ TEXTURES = {
     "block/nuke_side.png": nuke_side,
     "block/nuke_top.png": nuke_top,
     "block/nuke_bottom.png": nuke_bottom,
+    "block/dynamite.png": dynamite_block,
+    "block/dynamite_remote.png": dynamite_remote_block,
+    "item/dynamite.png": dynamite_item,
+    "item/sticky_dynamite.png": sticky_dynamite_item,
 }

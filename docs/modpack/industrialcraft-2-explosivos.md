@@ -113,6 +113,18 @@ O bloco guarda quem o colocou (entidade de bloco `good-old-times:nuke`, pelo UUI
 - **Ordem**, a do original: primeiro fere os seres; depois o som de explosão do jogo (volume 4, tom `(1 + (sorteio − sorteio) × 0,2) × 0,7`); depois, para cada bloco da caixa (do último ao primeiro da lista), uma nuvem e uma fumaça num ponto sorteado do bloco, voando para longe do centro; se o bloco não é ar, ele derruba os seus itens (sorteio da taxa de queda, e só se o bloco aceita cair por explosão), é tirado e reage à explosão. Uma dinamite no chão atingida assim acende com pavio curto; a TNT do jogo e os explosivos do IC2 também acendem.
 - **Exemplos.** Terra (0,5), pedra (6) e madeira (3) saem: resistência / 10 ≤ 1. Obsidiana, água e lava ficam.
 
+### Dinamite no chão ou na parede
+
+Blocos `dynamite` e `dynamite_remote` (o segundo é o mesmo com um controle remoto ligado). Nenhum dos dois tem item próprio nem aparece na aba criativa: um bastão vai ao mundo pela dinamite na mão. Sem colisão, quebrados na hora, som de grama, queimam com lava por perto. Desenhados como uma tocha: em pé no chão ou inclinados contra uma das quatro paredes (propriedade `support`: `down`, `north`, `south`, `west`, `east`, o lado do bloco em que se apoia).
+
+- **Apoio.** Só fica onde há um bloco sólido (cheio e opaco, o tipo que conduz redstone) embaixo ou num dos quatro lados. Posto pela dinamite na mão, apoia-se no primeiro sólido na ordem embaixo, oeste, leste, norte, sul. Posto contra uma face (caminho que no 1.95b só o item do bloco, fora do jogo normal, usava), apoia-se no bloco clicado se ele é sólido e não é teto; senão, na mesma ordem.
+- **Perde o apoio.** Quando um vizinho muda e não sobra nenhum sólido em volta, acende com pavio 5. Se o bloco em que se apoiava sumiu mas há outro sólido em volta, o bastão some sem deixar nada (como no 1.95b).
+- **Acende** (vira a dinamite acesa parada no centro do bloco, seção seguinte):
+  - **Sinal de redstone** ao ser posto num lugar com sinal ou quando um vizinho muda e há sinal: pavio 40 e som de pavio. O 1.95b ainda pedia que o vizinho que mudou fosse uma fonte de sinal; o jogo atual não diz qual vizinho mudou, e na prática o sinal só chega por uma mudança dessas.
+  - **Quebra à mão**, em qualquer modo de jogo (como no 1.95b): pavio 40 e som de pavio; nada cai.
+  - **Explosão** que o destrói: pavio 5, sem som; nunca cai como item.
+- **Nunca cai como item**: nem quebrado, nem por explosão (tabela de loot vazia).
+
 ## Receitas
 
 | Resultado | Receita |

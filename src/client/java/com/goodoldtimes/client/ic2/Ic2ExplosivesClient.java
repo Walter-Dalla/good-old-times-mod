@@ -12,5 +12,9 @@ public final class Ic2ExplosivesClient {
 
 	public static void register() {
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Ic2Explosives.PRIMED, PrimedExplosiveRenderer::new);
+		// one provider object per entity type: the client registry refuses the same value twice
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Ic2Explosives.DYNAMITE_ENTITY, context -> new DynamiteRenderer(context));
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Ic2Explosives.STICKY_DYNAMITE_ENTITY,
+				context -> new DynamiteRenderer(context));
 	}
 }

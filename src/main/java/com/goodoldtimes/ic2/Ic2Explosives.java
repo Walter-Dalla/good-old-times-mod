@@ -96,6 +96,28 @@ public final class Ic2Explosives {
 					.updateInterval(10)
 					.build(PRIMED_KEY));
 
+	/** A stick of dynamite on the floor or a wall, id {@code good-old-times:dynamite}; no item of its own. */
+	public static final DynamiteBlock DYNAMITE_BLOCK = CoreBlocks.register("dynamite", properties -> new DynamiteBlock(false, properties),
+			dynamite(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	/** The same stick with a remote linked, id {@code good-old-times:dynamite_remote}; no item of its own. */
+	public static final DynamiteBlock DYNAMITE_REMOTE_BLOCK = CoreBlocks.register("dynamite_remote",
+			properties -> new DynamiteBlock(true, properties), dynamite(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	/** Dynamite, id {@code good-old-times:dynamite}: stacks of 16, placed on a block or thrown. */
+	public static final DynamiteItem DYNAMITE = CoreItems.register("dynamite", properties -> new DynamiteItem(false, properties),
+			new Item.Properties().stacksTo(16));
+	/** Sticky dynamite, id {@code good-old-times:sticky_dynamite}: stacks of 16, always thrown. */
+	public static final DynamiteItem STICKY_DYNAMITE = CoreItems.register("sticky_dynamite", properties -> new DynamiteItem(true, properties),
+			new Item.Properties().stacksTo(16));
+
+	private static final ResourceKey<EntityType<?>> DYNAMITE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("dynamite"));
+	/** A lit stick of dynamite, id {@code good-old-times:dynamite}; saved with the world. */
+	public static final EntityType<DynamiteEntity> DYNAMITE_ENTITY = Registry.register(BuiltInRegistries.ENTITY_TYPE, DYNAMITE_KEY,
+			dynamiteEntity(DYNAMITE_KEY));
+	private static final ResourceKey<EntityType<?>> STICKY_DYNAMITE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("sticky_dynamite"));
+	/** A lit stick of sticky dynamite, id {@code good-old-times:sticky_dynamite}; saved with the world. */
+	public static final EntityType<DynamiteEntity> STICKY_DYNAMITE_ENTITY = Registry.register(BuiltInRegistries.ENTITY_TYPE, STICKY_DYNAMITE_KEY,
+			dynamiteEntity(STICKY_DYNAMITE_KEY));
+
 	/** Ticks before an item an explosion drops can be picked up. */
 	private static final int PICKUP_DELAY = 10;
 	private static final float SOUND_VOLUME = 4.0F;
@@ -106,7 +128,7 @@ public final class Ic2Explosives {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(INDUSTRIAL_TNT_ITEM, NUKE_ITEM);
+		CoreCreativeTab.add(INDUSTRIAL_TNT_ITEM, NUKE_ITEM, DYNAMITE, STICKY_DYNAMITE);
 	}
 
 	/** The 1.95b explosive blocks: broken at once, grass sound, no blast resistance. */
@@ -116,6 +138,28 @@ public final class Ic2Explosives {
 				.instabreak()
 				.sound(BlockSoundSets.GRASS)
 				.ignitedByLava();
+	}
+
+	/** The 1.95b dynamite stick: no collision, broken at once, grass sound, ticks at random, no drop of its own. */
+	private static BlockBehaviour.Properties dynamite() {
+		return BlockBehaviour.Properties.of()
+				.mapColor(MapColor.FIRE)
+				.noCollision()
+				.instabreak()
+				.sound(BlockSoundSets.GRASS)
+				.randomTicks()
+				.ignitedByLava();
+	}
+
+	/** A lit stick: half a block wide, tracked 160 blocks away and sent every 5 ticks, as 1.95b registered it. */
+	private static EntityType<DynamiteEntity> dynamiteEntity(ResourceKey<EntityType<?>> key) {
+		return EntityType.Builder.<DynamiteEntity>of(DynamiteEntity::new, MobCategory.MISC)
+				.sized(0.5F, 0.5F)
+				.eyeHeight(0.0F)
+				.noLootTable()
+				.clientTrackingRange(10)
+				.updateInterval(5)
+				.build(key);
 	}
 
 	/** {@link #explode(ServerLevel, double, double, double, float, float, ResourceKey, ServerPlayer)} with the game's explosion damage and no igniter. */

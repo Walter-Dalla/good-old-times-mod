@@ -3,6 +3,7 @@ package com.goodoldtimes.client.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ic2.DynamiteBlock;
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Materials;
 
@@ -15,7 +16,13 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TexturedModel;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -24,6 +31,7 @@ import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.block.Block;
 
 /** Data of the IndustrialCraft 2 explosives area: models, loot and recipes; called from {@link Ic2Data#addProviders}. */
 final class Ic2ExplosivesData {
@@ -46,10 +54,32 @@ final class Ic2ExplosivesData {
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			generators.createTrivialBlock(Ic2Explosives.INDUSTRIAL_TNT, TexturedModel.CUBE_BOTTOM_TOP);
 			generators.createTrivialBlock(Ic2Explosives.NUKE_BLOCK, TexturedModel.CUBE_BOTTOM_TOP);
+			dynamite(generators, Ic2Explosives.DYNAMITE_BLOCK);
+			dynamite(generators, Ic2Explosives.DYNAMITE_REMOTE_BLOCK);
+		}
+
+		/**
+		 * A stick drawn as a torch: the floor model standing, the wall model turned away from the
+		 * block it leans on (the wall model leans on the west block).
+		 */
+		private static void dynamite(BlockModelGenerators generators, Block block) {
+			TextureMapping texture = TextureMapping.torch(block);
+			MultiVariant floor = BlockModelGenerators.plainVariant(ModelTemplates.TORCH.create(block, texture, generators.modelOutput));
+			MultiVariant wall = BlockModelGenerators.plainVariant(
+					ModelTemplates.WALL_TORCH.createWithSuffix(block, "_wall", texture, generators.modelOutput));
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+					.with(PropertyDispatch.initial(DynamiteBlock.SUPPORT)
+							.select(Direction.DOWN, floor)
+							.select(Direction.WEST, wall)
+							.select(Direction.NORTH, wall.with(BlockModelGenerators.Y_ROT_90))
+							.select(Direction.EAST, wall.with(BlockModelGenerators.Y_ROT_180))
+							.select(Direction.SOUTH, wall.with(BlockModelGenerators.Y_ROT_270))));
 		}
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
+			generators.generateFlatItem(Ic2Explosives.DYNAMITE, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Explosives.STICKY_DYNAMITE, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override
@@ -71,6 +101,9 @@ final class Ic2ExplosivesData {
 		public void generate() {
 			dropSelf(Ic2Explosives.INDUSTRIAL_TNT);
 			dropSelf(Ic2Explosives.NUKE_BLOCK);
+			// a stick of dynamite never drops: a player breaking it lights it
+			add(Ic2Explosives.DYNAMITE_BLOCK, noDrop());
+			add(Ic2Explosives.DYNAMITE_REMOTE_BLOCK, noDrop());
 		}
 
 		@Override

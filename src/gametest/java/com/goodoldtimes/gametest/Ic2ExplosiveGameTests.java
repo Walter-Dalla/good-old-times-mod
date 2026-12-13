@@ -2,6 +2,8 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.ic2.DynamiteBlock;
+import com.goodoldtimes.ic2.DynamiteEntity;
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.PrimedExplosiveEntity;
 import com.goodoldtimes.ic2.explosion.PointExplosionRule;
@@ -9,6 +11,7 @@ import com.goodoldtimes.ic2.explosion.PointExplosionRule;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -23,6 +26,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the IndustrialCraft 2 explosive area. */
 public class Ic2ExplosiveGameTests {
@@ -213,6 +217,55 @@ public class Ic2ExplosiveGameTests {
 		}
 		check(helper, !level.getEntitiesOfClass(ItemEntity.class, new AABB(centre).inflate(2.0), item -> item.getItem().is(Items.DIRT)).isEmpty(),
 				"no dirt dropped");
+		helper.succeed();
+	}
+
+	/**
+	 * A redstone block placed beside a stick of dynamite standing on stone lights it: the block goes
+	 * and a still stick with a 40-tick fuse stands at its centre. Removed before it explodes.
+	 */
+	@GameTest
+	public void dynamiteBlockLightsUnderRedstone(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.DYNAMITE_BLOCK.defaultBlockState().setValue(DynamiteBlock.SUPPORT, Direction.DOWN));
+		helper.assertBlockPresent(Ic2Explosives.DYNAMITE_BLOCK, SPOT);
+		helper.setBlock(SPOT.east(), Blocks.REDSTONE_BLOCK);
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		DynamiteEntity lit = helper.findOneEntity(Ic2Explosives.DYNAMITE_ENTITY);
+		check(helper, lit.getFuse() == DynamiteBlock.LIT_FUSE, "fuse " + lit.getFuse());
+		BlockPos at = helper.absolutePos(SPOT);
+		check(helper, lit.position().equals(new Vec3(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5)), "at " + lit.position());
+		lit.discard();
+		helper.succeed();
+	}
+
+	/** A player breaking a stick of dynamite lights it with the 40-tick fuse; nothing drops. */
+	@GameTest
+	public void dynamiteBlockBrokenByHandLights(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.DYNAMITE_BLOCK);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.gameMode.destroyBlock(helper.absolutePos(SPOT));
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		DynamiteEntity lit = helper.findOneEntity(Ic2Explosives.DYNAMITE_ENTITY);
+		check(helper, lit.getFuse() == DynamiteBlock.LIT_FUSE, "fuse " + lit.getFuse());
+		helper.assertItemEntityNotPresent(Ic2Explosives.DYNAMITE, SPOT, 3.0);
+		lit.discard();
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/** A stick of dynamite that loses every block it could lean on is lit with the 5-tick fuse. */
+	@GameTest
+	public void dynamiteBlockWithoutSupportLightsShort(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.DYNAMITE_BLOCK);
+		helper.setBlock(SPOT.below(), Blocks.AIR);
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		DynamiteEntity lit = helper.findOneEntity(Ic2Explosives.DYNAMITE_ENTITY);
+		check(helper, lit.getFuse() == DynamiteBlock.BLAST_FUSE, "fuse " + lit.getFuse());
+		lit.discard();
 		helper.succeed();
 	}
 
