@@ -158,7 +158,7 @@ No mundo (`induction_furnace`, cai como `advanced_machine_block`):
 
 ## Enlatadora
 
-O modo vem do que está no espaço de latas: `tin_can` é o modo de comida, uma lata de combustível vazia (`fuel_can`) ou o jetpack a combustível (`jetpack`) é o modo de combustível; vazio ou outra coisa, a máquina não trabalha e zera o progresso e o combustível juntado. O modo de espuma (pacote de espuma) está em "Adiado".
+O modo vem do que está no espaço de latas: `tin_can` é o modo de comida, uma lata de combustível vazia (`fuel_can`) ou o jetpack a combustível (`jetpack`) é o modo de combustível, a mochila CF (`cf_pack`) é o modo de espuma; vazio ou outra coisa, a máquina não trabalha e zera o progresso e o combustível juntado.
 
 ### Modo de comida
 
@@ -184,6 +184,18 @@ Conta: uma comida de valor 3 (o pão, 5 pontos de fome) leva 3 × 50 = 150 ticks
 Contas (passos do original): seis células de carvão dão uma lata de 6 × 2548 = 15288 no 601º tick, com os 600 EU de uma carga cheia. Carvão, redstone, glowstone e três pólvoras: 2548 → 3057 → 3974 → 5563 → 7788 → 10903. Um jetpack com 1000 e seis células de biocombustível sai com 1000 + 5208 = 6208. Duas células e nada mais: o progresso para em 201 com 3416 juntados.
 
 O jetpack elétrico não entra no espaço de latas. O jetpack sai como um item novo, como no original: só o combustível passa, o modo de flutuar volta desligado. No original o combustível no limite podia passar 2 do máximo; aqui para em 18000.
+
+### Modo de espuma
+
+Recarrega a mochila CF com bolinhas de espuma de construção (`cf_pellet`).
+
+- Mesma energia dos outros modos: armazenamento 600, 1 EU por tick, o mesmo espaço de baixo.
+- A mochila vai no espaço de latas e as bolinhas no espaço de comida. Uma operação leva 50 ticks de trabalho, consome uma bolinha e tira 2 do dano da mochila (o dano conta as bolinhas gastas: 0 é cheia, 259 vazia).
+- Trabalha enquanto a mochila tem dano maior que 2, há bolinha na entrada e a saída está vazia. Depois de cada bolinha, a mochila continua no espaço de latas e a próxima operação começa no mesmo tick; ela passa para a saída quando as bolinhas acabam ou quando o dano fica em 1 ou menos. Uma mochila com dano 1 ou 2 não é recarregada.
+- Pausa e volta ao zero como no modo de comida: sem energia o progresso fica, sem bolinha (ou sem mochila) volta a 0. O tick que termina a última operação ainda acende a máquina e gasta 1 EU.
+- Só a mochila CF. O pulverizador de espuma (`cf_sprayer`) não entra nesse modo, como no original: ele é recarregado pela receita do anel de bolinhas.
+
+Contas (passos do original): com 600 EU, uma bolinha numa mochila com dano 100 a deixa em 98 e a manda para a saída no 51º tick, com 549 EU sobrando. Três bolinhas numa mochila vazia (259): 253, na saída no 151º tick. Uma mochila com dano 7 e 10 bolinhas sai com dano 1 depois de 3 bolinhas, no 151º tick, e sobram 7. Uma mochila vazia com energia à vontade gasta 129 bolinhas e sai com dano 1 no 6451º tick.
 
 No mundo (`canning_machine`, cai como `machine_block`):
 
@@ -256,5 +268,5 @@ Só rótulo, para dicas de item e telas; nenhuma regra lê o rótulo (`docs/desi
 
 | O quê | Execução |
 |---|---|
-| Receita do capacete quântico (pede vidro reforçado), mochila CF (pacote de espuma) e o modo de espuma da enlatadora | ic2-devices |
+| Receita do capacete quântico (pede vidro reforçado) e mochila CF (pacote de espuma) | ic2-devices |
 | Outros amplificadores do fabricador de massa. No 1.95b, a lista de amplificadores (item e valor) existe só como ponto de extensão para outros mods; nem o IC2 nem nenhum mod do FTB Retro SSP registra item nela, então a sucata é o único amplificador do modpack. Ninguém executa isto enquanto nenhum mod recriado registrar um | nenhuma |
