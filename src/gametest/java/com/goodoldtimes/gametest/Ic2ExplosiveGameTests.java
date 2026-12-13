@@ -9,10 +9,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.GameType;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** In-world checks of the IndustrialCraft 2 explosive area. */
 public class Ic2ExplosiveGameTests {
@@ -144,6 +148,57 @@ public class Ic2ExplosiveGameTests {
 		helper.assertItemEntityPresent(Ic2Explosives.NUKE_ITEM, SPOT, 3.0);
 		helper.getLevel().getServer().getPlayerList().remove(player);
 		helper.succeed();
+	}
+
+	/**
+	 * A cow three blocks east of a primed industrial TNT is hurt and pushed east by its blast, with
+	 * the game's explosion damage.
+	 */
+	@GameTest(padding = 16)
+	public void industrialTntBlastHurtsAndPushesACow(GameTestHelper helper) {
+		Cow cow = blast(helper, Ic2Explosives.INDUSTRIAL_TNT.defaultBlockState());
+		double startX = cow.getX();
+		helper.startSequence().thenExecuteAfter(4, () -> {
+			helper.assertEntityNotPresent(Ic2Explosives.PRIMED);
+			check(helper, cow.getHealth() < cow.getMaxHealth(), "not hurt: " + cow.getHealth());
+			check(helper, cow.getLastDamageSource() != null && cow.getLastDamageSource().is(DamageTypes.EXPLOSION),
+					"damage " + cow.getLastDamageSource());
+			check(helper, cow.getX() > startX + 0.1, "not pushed east: " + startX + " -> " + cow.getX());
+		}).thenSucceed();
+	}
+
+	/**
+	 * An explosion with the nuke's damage type hurts with it. Power 5.5 instead of the nuke's 35,
+	 * which would reach the neighbouring tests.
+	 */
+	@GameTest(padding = 16)
+	public void nukeBlastHurtsWithTheNukeDamageType(GameTestHelper helper) {
+		Cow cow = blastWithPower(helper);
+		helper.startSequence().thenExecuteAfter(4, () -> {
+			check(helper, cow.getLastDamageSource() != null && cow.getLastDamageSource().is(Ic2Explosives.NUKE),
+					"damage " + cow.getLastDamageSource());
+		}).thenSucceed();
+	}
+
+	/** A cow on stone three blocks east of {@link #SPOT}, and {@code state} primed at the spot with a 1-tick fuse. */
+	private static Cow blast(GameTestHelper helper, BlockState state) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		BlockPos cowAt = SPOT.east(3);
+		helper.setBlock(cowAt.below(), Blocks.STONE);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, cowAt);
+		PrimedExplosiveEntity.prime(helper.getLevel(), helper.absolutePos(SPOT), state, 1, null);
+		return cow;
+	}
+
+	/** A cow on stone three blocks east of {@link #SPOT}, and an explosion of power 5.5 with the nuke's damage type at the spot. */
+	private static Cow blastWithPower(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		BlockPos cowAt = SPOT.east(3);
+		helper.setBlock(cowAt.below(), Blocks.STONE);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, cowAt);
+		BlockPos at = helper.absolutePos(SPOT);
+		Ic2Explosives.explode(helper.getLevel(), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 5.5F, 0.05F, Ic2Explosives.NUKE, null);
+		return cow;
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {
