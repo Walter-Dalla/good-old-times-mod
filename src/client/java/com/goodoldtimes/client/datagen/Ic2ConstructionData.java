@@ -252,10 +252,6 @@ final class Ic2ConstructionData {
 		}
 
 		/**
-		 * The game's fence post and rails, with the iron fence texture: the 1.2.5 pole (0.375 to
-		 * 0.625) and rails (0.375 to 0.5625 and 0.75 to 0.9375, two pixels wide) match them.
-		 */
-		/**
 		 * A scaffold: one texture on top and bottom, another on the sides, and other sides once it
 		 * is reinforced (the {@code _reinforced} model, used at the kind's reinforced strength).
 		 */
@@ -271,6 +267,10 @@ final class Ic2ConstructionData {
 			generators.registerSimpleItemModel(block, plain);
 		}
 
+		/**
+		 * The game's fence post and rails, with the iron fence texture: the 1.2.5 pole (0.375 to
+		 * 0.625) and rails (0.375 to 0.5625 and 0.75 to 0.9375, two pixels wide) match them.
+		 */
 		private static void ironFence(BlockModelGenerators generators) {
 			TextureMapping texture = TextureMapping.defaultTexture(Ic2Construction.IRON_FENCE);
 			Identifier post = ModelTemplates.FENCE_POST.create(Ic2Construction.IRON_FENCE, texture, generators.modelOutput);
