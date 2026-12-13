@@ -92,6 +92,60 @@ class WrenchRuleTest {
 	}
 
 	@Test
+	void addonTargetsAreRemovedAlwaysWhole() {
+		for (Target t : new Target[] {Target.ROTARY_MACERATOR, Target.SINGULARITY_COMPRESSOR,
+				Target.CENTRIFUGE_EXTRACTOR, Target.LV_SOLAR_ARRAY, Target.MV_SOLAR_ARRAY, Target.HV_SOLAR_ARRAY}) {
+			assertTrue(t.removable(), t.name());
+			assertEquals(1.0f, t.dropChance(), t.name());
+		}
+	}
+
+	@Test
+	void advancedMachinesTurnOnlyToTheOtherHorizontalFaces() {
+		EuSide[] horizontal = {EuSide.NORTH, EuSide.SOUTH, EuSide.WEST, EuSide.EAST};
+		for (Target t : new Target[] {Target.ROTARY_MACERATOR, Target.SINGULARITY_COMPRESSOR,
+				Target.CENTRIFUGE_EXTRACTOR}) {
+			assertEquals(WrenchRule.Turn.HORIZONTAL, t.turn(), t.name());
+			assertTrue(t.turns(), t.name());
+			for (EuSide facing : horizontal) {
+				for (EuSide wanted : horizontal) {
+					assertEquals(facing != wanted, t.canTurn(facing, wanted), t.name() + " " + facing + "→" + wanted);
+				}
+				assertFalse(t.canTurn(facing, EuSide.UP), t.name());
+				assertFalse(t.canTurn(facing, EuSide.DOWN), t.name());
+			}
+		}
+		// A click on top asks for UP: refused as a turn, so the machine comes out whole.
+		assertEquals(new Click(Kind.REMOVE, EuSide.UP, true, 10), WrenchRule.click(Wrench.PLAIN, 0, false,
+				Target.ROTARY_MACERATOR, EuSide.UP, EuSide.NORTH, false, false, 0.99f));
+		assertEquals(new Click(Kind.TURN, EuSide.EAST, false, 1), WrenchRule.click(Wrench.PLAIN, 0, false,
+				Target.CENTRIFUGE_EXTRACTOR, EuSide.EAST, EuSide.NORTH, false, false, 0.99f));
+	}
+
+	@Test
+	void solarArraysNeverTurn() {
+		for (Target t : new Target[] {Target.LV_SOLAR_ARRAY, Target.MV_SOLAR_ARRAY, Target.HV_SOLAR_ARRAY}) {
+			assertEquals(WrenchRule.Turn.NONE, t.turn(), t.name());
+			assertFalse(t.turns(), t.name());
+			for (EuSide facing : EuSide.values()) {
+				for (EuSide wanted : EuSide.values()) {
+					assertFalse(t.canTurn(facing, wanted), t.name());
+				}
+			}
+		}
+		assertEquals(new Click(Kind.REMOVE, EuSide.WEST, true, 10), WrenchRule.click(Wrench.PLAIN, 0, false,
+				Target.HV_SOLAR_ARRAY, EuSide.WEST, EuSide.NORTH, false, false, 0.99f));
+	}
+
+	@Test
+	void existingTargetsKeepTheirTurnMode() {
+		assertEquals(WrenchRule.Turn.ANY_FACE, Target.BATBOX.turn());
+		assertEquals(WrenchRule.Turn.ANY_FACE, Target.HV_TRANSFORMER.turn());
+		assertEquals(WrenchRule.Turn.NONE, Target.MACERATOR.turn());
+		assertEquals(WrenchRule.Turn.NONE, Target.CABLE.turn());
+	}
+
+	@Test
 	void onlyStorageAndTransformersTurnAndNeverToTheCurrentFace() {
 		assertTrue(Target.BATBOX.canTurn(EuSide.NORTH, EuSide.UP));
 		assertFalse(Target.BATBOX.canTurn(EuSide.NORTH, EuSide.NORTH));
