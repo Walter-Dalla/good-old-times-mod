@@ -83,4 +83,42 @@ class Ic2CropsDataTest {
 		String loot = read(DATA.resolve("loot_table/blocks/crop.json")).toString();
 		assertTrue(loot.contains("\"name\":\"good-old-times:crop\""), loot);
 	}
+
+	/**
+	 * The crop-matron: the 1.95b recipe (circuit, chest, circuit / stick, casing, stick / three
+	 * sticks), a machine casing as loot, one cube turned four ways with its two textures, and its
+	 * screen texture.
+	 */
+	@Test
+	void cropmatronRecipeLootAndModelsAreWritten() throws IOException {
+		JsonObject recipe = read(DATA.resolve("recipe/cropmatron.json"));
+		assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
+		assertEquals("[\"cBc\",\"CMC\",\"CCC\"]", recipe.get("pattern").toString());
+		JsonObject key = recipe.getAsJsonObject("key");
+		assertEquals("\"good-old-times:electronic_circuit\"", key.get("c").toString());
+		assertEquals("\"minecraft:chest\"", key.get("B").toString());
+		assertEquals("\"good-old-times:crop\"", key.get("C").toString());
+		assertEquals("\"good-old-times:machine_block\"", key.get("M").toString());
+		assertEquals("good-old-times:cropmatron", recipe.getAsJsonObject("result").get("id").getAsString());
+
+		String loot = read(DATA.resolve("loot_table/blocks/cropmatron.json")).toString();
+		assertTrue(loot.contains("\"name\":\"good-old-times:machine_block\"") && !loot.contains("good-old-times:cropmatron"), loot);
+
+		JsonObject model = read(ASSETS.resolve("models/block/cropmatron.json"));
+		assertEquals("minecraft:block/cube", model.get("parent").getAsString());
+		JsonObject textures = model.getAsJsonObject("textures");
+		assertEquals("good-old-times:block/cropmatron_front", textures.get("north").getAsString());
+		for (String face : new String[] {"south", "east", "west", "up", "down"}) {
+			assertEquals("good-old-times:block/cropmatron_side", textures.get(face).getAsString(), face);
+		}
+		for (String texture : new String[] {"block/cropmatron_front", "block/cropmatron_side", "gui/container/cropmatron"}) {
+			assertTrue(Files.isRegularFile(TEXTURES.resolve(texture + ".png")), "missing texture " + texture);
+		}
+		JsonObject variants = read(ASSETS.resolve("blockstates/cropmatron.json")).getAsJsonObject("variants");
+		assertEquals(8, variants.size(), "states of the crop-matron");
+		for (String state : variants.keySet()) {
+			assertEquals("good-old-times:block/cropmatron", variants.getAsJsonObject(state).get("model").getAsString(), state);
+		}
+		assertTrue(Files.isRegularFile(ASSETS.resolve("items/cropmatron.json")), "missing item model");
+	}
 }
