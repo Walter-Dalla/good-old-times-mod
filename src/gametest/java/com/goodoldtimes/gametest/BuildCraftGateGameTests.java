@@ -224,6 +224,38 @@ public class BuildCraftGateGameTests {
 		});
 	}
 
+	/**
+	 * The update tag of an item, a fluid and a power pipe (the last two write their own) carries the
+	 * wires, the gate, the lit wires and whether the gate is active; a bare pipe sends both off.
+	 */
+	@GameTest
+	public void updateTagCarriesTheGateToTheClient(GameTestHelper helper) {
+		PipeKind[] kinds = {PipeKind.COBBLESTONE_TRANSPORT_PIPE, PipeKind.COBBLESTONE_WATERPROOF_PIPE, PipeKind.STONE_CONDUCTIVE_PIPE};
+		for (int i = 0; i < kinds.length; i++) {
+			BlockPos pos = new BlockPos(1 + 2 * i, 2, 1);
+			BlockPos bare = new BlockPos(1 + 2 * i, 2, 4);
+			helper.setBlock(pos, BuildCraftTransport.block(kinds[i]));
+			helper.setBlock(bare, BuildCraftTransport.block(kinds[i]));
+			PipeGate gate = pipe(helper, pos).gate();
+			gate.addWire(WireColor.BLUE);
+			gate.setKind(GateKind.AND_3);
+			gate.setAction(0, Statements.BLUE_SIGNAL);
+			gate.setBroadcast(WireColor.BLUE, true);
+			CompoundTag tag = pipe(helper, pos).getUpdateTag(helper.getLevel().registryAccess());
+			String kind = kinds[i].toString();
+			check(helper, tag.getByteOr("wires", (byte) 0) == 1 << WireColor.BLUE.ordinal(), kind + ": wires " + tag.getByteOr("wires", (byte) 0));
+			check(helper, tag.getByteOr("wires_lit", (byte) 0) == 1 << WireColor.BLUE.ordinal(), kind + ": lit " + tag.getByteOr("wires_lit", (byte) 0));
+			check(helper, tag.getBooleanOr("gate_active", false), kind + ": the gate is not active in the update tag");
+			check(helper, tag.getCompoundOrEmpty("gate").getStringOr("kind", "").equals("AND_3"), kind + ": gate " + tag.getCompoundOrEmpty("gate"));
+			check(helper, tag.getCompoundOrEmpty("gate").getListOrEmpty("actions").getStringOr(0, "").equals("blue_signal"),
+					kind + ": actions " + tag.getCompoundOrEmpty("gate"));
+			CompoundTag plain = pipe(helper, bare).getUpdateTag(helper.getLevel().registryAccess());
+			check(helper, plain.getByteOr("wires_lit", (byte) 1) == 0 && !plain.getBooleanOr("gate_active", true),
+					kind + ": a bare pipe sends " + plain);
+		}
+		helper.succeed();
+	}
+
 	/** The redstone the pipe at {@code pos} gives to its neighbour on {@code side}. */
 	private static int emitted(GameTestHelper helper, BlockPos pos, Direction side) {
 		return helper.getLevel().getSignal(helper.absolutePos(pos), side.getOpposite());
