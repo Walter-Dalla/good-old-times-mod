@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 
@@ -64,12 +63,17 @@ public class CropBlockEntity extends BlockEntity implements CropSite {
 			"minecraft:poppy", new BaseSeed(CropSpecies.ROSE.id(), 4, 1, 1, 1, 4),
 			"minecraft:dandelion", new BaseSeed(CropSpecies.DANDELION.id(), 4, 1, 1, 1, 4));
 
-	private static final Random START = new Random();
+	/** The ticker of a stick not ticked yet: its first server tick draws where in the cycle it starts. */
+	private static final int NOT_STARTED = -1;
 
 	private final CropState crop = new CropState();
-	/** Game ticks counted by this stick; a crop tick falls on each multiple of {@link CropRule#TICK_RATE}. */
-	private int ticker = START.nextInt(CropRule.TICK_RATE);
-	private RandomGenerator random = new Random();
+	/**
+	 * Game ticks counted by this stick; a crop tick falls on each multiple of {@link CropRule#TICK_RATE}.
+	 * Each stick starts at its own point of the cycle, so the sticks of a field do not all tick at once.
+	 */
+	private int ticker = NOT_STARTED;
+	/** The level's randomness, as the crop rules read it; gametests may set their own. */
+	private RandomGenerator random = () -> level != null ? level.getRandom().nextLong() : 0L;
 
 	public CropBlockEntity(BlockPos pos, BlockState state) {
 		super(Ic2Crops.CROP_BLOCK_ENTITY, pos, state);
@@ -90,8 +94,11 @@ public class CropBlockEntity extends BlockEntity implements CropSite {
 	 * follows the plant when the plant changed.
 	 */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, CropBlockEntity stick) {
+		if (stick.ticker == NOT_STARTED) {
+			stick.ticker = level.getRandom().nextInt(CropRule.TICK_RATE);
+		}
 		stick.ticker++;
-		if (stick.ticker % CropRule.TICK_RATE == 0) {
+		if (stick.ticker %CropRule.TICK_RATE == 0) {
 			CropRule.tick(stick.crop, stick, stick.ticker, stick.random);
 			stick.setChanged();
 		}
