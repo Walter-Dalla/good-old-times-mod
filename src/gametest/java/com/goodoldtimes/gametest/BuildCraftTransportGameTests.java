@@ -22,13 +22,10 @@ import net.minecraft.world.phys.AABB;
 
 /** In-world checks of the BuildCraft pipes as blocks: their block entities, their arms and their shape. */
 public class BuildCraftTransportGameTests {
-	/** The structure pipe, placed, has no block entity. */
+	/** The structure pipe, placed, has its block entity (for its wires and gate). */
 	@GameTest
-	public void structurePipeHasNoBlockEntity(GameTestHelper helper) {
-		BlockPos pos = new BlockPos(3, 2, 3);
-		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_STRUCTURE_PIPE));
-		BlockEntity entity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
-		check(helper, entity == null, "the structure pipe has " + entity);
+	public void structurePipeHasItsBlockEntity(GameTestHelper helper) {
+		checkBlockEntities(helper, PipeTransport.STRUCTURE, BuildCraftTransport.STRUCTURE_PIPE);
 		helper.succeed();
 	}
 

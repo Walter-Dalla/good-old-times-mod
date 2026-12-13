@@ -2,6 +2,7 @@ package com.goodoldtimes.buildcraft;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.energy.MjBuffer;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
@@ -10,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -17,6 +19,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -25,14 +28,16 @@ import net.minecraft.world.level.storage.ValueOutput;
  * transport fills them, so that the behaviour lives here and not in the block. Every hook does
  * nothing by default.
  * <p>
- * The kinds with an MJ store ({@link PipeKind#newBuffer()}) save it under {@code mj}. The client
- * gets the update tag when {@link #sync()} is called.
+ * The kinds with an MJ store ({@link PipeKind#newBuffer()}) save it under {@code mj}. Every pipe
+ * has a {@link PipeGate} (its wires and gate), saved beside it. The client gets the update tag when
+ * {@link #sync()} is called; the gate's part of it is in every update tag.
  */
 public abstract class GenericPipeBlockEntity extends BlockEntity {
 	private static final String MJ_TAG = FactoryMachine.MJ_TAG;
 
 	private final PipeKind kind;
 	private final @Nullable MjBuffer buffer;
+	private final PipeGate gate = new PipeGate(this);
 
 	protected GenericPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
@@ -50,6 +55,11 @@ public abstract class GenericPipeBlockEntity extends BlockEntity {
 	/** The MJ store of the kinds that have one, else null. */
 	public @Nullable MjBuffer buffer() {
 		return buffer;
+	}
+
+	/** The wires and the gate this pipe carries. */
+	public PipeGate gate() {
+		return gate;
 	}
 
 	/** Called by the block's ticker on the server, every tick. */
@@ -106,6 +116,7 @@ public abstract class GenericPipeBlockEntity extends BlockEntity {
 		if (buffer != null) {
 			buffer.setStored(input.getFloatOr(MJ_TAG, 0.0F));
 		}
+		gate.load(input);
 	}
 
 	@Override
@@ -114,6 +125,7 @@ public abstract class GenericPipeBlockEntity extends BlockEntity {
 		if (buffer != null) {
 			output.putFloat(MJ_TAG, buffer.stored());
 		}
+		gate.save(output);
 	}
 
 	@Override
@@ -121,9 +133,20 @@ public abstract class GenericPipeBlockEntity extends BlockEntity {
 		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
-	/** The saved data; a transport that sends the client less or more overrides it. */
+	/** The saved data and the gate's lit wires; a transport that sends the client less or more overrides it. */
 	@Override
 	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
-		return saveCustomOnly(registries);
+		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), GoodOldTimes.LOGGER)) {
+			TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
+			saveCustomOnly(output);
+			gate.saveForClient(output);
+			return output.buildResult();
+		}
+	}
+
+	/** Writes what the client draws of the wires and the gate; the overrides of {@link #getUpdateTag} call it. */
+	protected final void saveGateForClient(ValueOutput output) {
+		gate.save(output);
+		gate.saveForClient(output);
 	}
 }

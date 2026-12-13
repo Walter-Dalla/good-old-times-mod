@@ -51,8 +51,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * and the iron kinds also have {@link #TARGET}, the face the pipe pulls from or sends to, set by the
  * block entity; none by default.
  * <p>
- * Every kind but the structure pipe has a {@link GenericPipeBlockEntity} of its transport; the block
- * hands it the ticks, the neighbour changes, the clicks and the removal.
+ * Every kind has a {@link GenericPipeBlockEntity} of its transport, the structure pipe included
+ * ({@link StructurePipeBlockEntity}, for its wires and gate); the block hands it the ticks, the
+ * neighbour changes, the clicks and the removal.
  */
 public class GenericPipeBlock extends BaseEntityBlock {
 	public static final Map<Direction, BooleanProperty> CONNECTED = PipeBlock.PROPERTY_BY_DIRECTION;
@@ -281,14 +282,14 @@ public class GenericPipeBlock extends BaseEntityBlock {
 		return InteractionResult.PASS;
 	}
 
-	/** The block entity of the pipe's transport; none for the structure pipe. */
+	/** The block entity of the pipe's transport. */
 	@Override
-	public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return switch (kind.transport()) {
 			case ITEMS -> new ItemPipeBlockEntity(pos, state);
 			case FLUIDS -> new FluidPipeBlockEntity(pos, state);
 			case POWER -> new PowerPipeBlockEntity(pos, state);
-			case STRUCTURE -> null;
+			case STRUCTURE -> new StructurePipeBlockEntity(pos, state);
 		};
 	}
 
