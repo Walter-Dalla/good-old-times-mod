@@ -15,7 +15,7 @@ Entradas: o **centro** (posição com casas decimais), a **força** e a **taxa d
 **Caminhada de um raio.** O raio começa com a força da explosão. A cada passo:
 
 1. Se a posição não está carregada, o raio acaba (decisão nossa: uma explosão nunca carrega um chunk).
-2. Lê o bloco na posição **truncada** (parte inteira de cada coordenada, em direção a zero, como o original; em coordenada negativa isso desloca a célula lida em um bloco).
+2. Lê o bloco na posição **truncada**: x e z pela parte inteira em direção a zero, como o original (em coordenada negativa isso desloca a célula lida em um bloco); y pelo piso, porque a 1.2.5 não tinha y negativo e ali as duas contas davam o mesmo; abaixo de 0, o piso lê a camada certa. O raio para quando o piso de y sai das camadas do mundo.
 3. **Absorção**: 0,5 para ar; para os outros, `0,5 + (resistência a explosões + 4) × 0,3`.
 4. Absorção acima de 1000 num bloco fora da lista branca: o bloco é pulado (não é destruído) e conta como 0,5. Senão, se a absorção passa da força que o raio ainda tem, o raio acaba ali; e, se não for ar, o bloco é marcado como destruído.
 5. Absorção acima de 10: o bloco dispara 5 raios secundários, do mesmo ponto, em direções sorteadas (`phi` em 0..2π, `theta` em 0..π), com força `absorção × 0,4`. Como o primeiro passo de um secundário lê o mesmo bloco, cuja absorção é maior que a força dele, na prática todo secundário acaba no primeiro passo sem destruir nada; o efeito que sobra é consumir sorteios.

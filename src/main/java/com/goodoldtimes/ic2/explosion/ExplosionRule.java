@@ -178,7 +178,8 @@ public final class ExplosionRule {
 			double dz = Math.sin(theta) * Math.sin(phi);
 			do {
 				int bx = (int) x;
-				int by = (int) y;
+				// floor, not the cast: 1.2.5 had no negative y, so both agreed there; below 0 the cast reads one layer up
+				int by = (int) Math.floor(y);
 				int bz = (int) z;
 				if (!world.loaded(bx, by, bz)) {
 					return;
@@ -210,7 +211,7 @@ public final class ExplosionRule {
 				x += dx;
 				y += dy;
 				z += dz;
-			} while ((int) y >= minY && (int) y <= maxY);
+			} while (Math.floor(y) >= minY && Math.floor(y) <= maxY);
 		}
 
 		private void hurt(double x, double y, double z, double power) {
