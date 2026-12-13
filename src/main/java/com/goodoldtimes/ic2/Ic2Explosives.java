@@ -18,6 +18,7 @@ import com.goodoldtimes.ic2.explosion.PointExplosionRule;
 
 import com.mojang.serialization.MapCodec;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.BlockPos;
@@ -118,6 +119,10 @@ public final class Ic2Explosives {
 	public static final DynamiteItem STICKY_DYNAMITE = CoreItems.register("sticky_dynamite", properties -> new DynamiteItem(true, properties),
 			new Item.Properties().stacksTo(16).dispensed(DISPENSE_DYNAMITE));
 
+	/** The dynamite remote, id {@code good-old-times:dynamite_remote_control} (the block holds {@code dynamite_remote}): stack of 1. */
+	public static final RemoteItem DYNAMITE_REMOTE_CONTROL = CoreItems.register("dynamite_remote_control", RemoteItem::new,
+			new Item.Properties().stacksTo(1));
+
 	private static final ResourceKey<EntityType<?>> DYNAMITE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("dynamite"));
 	/** A lit stick of dynamite, id {@code good-old-times:dynamite}; saved with the world. */
 	public static final EntityType<DynamiteEntity> DYNAMITE_ENTITY = Registry.register(BuiltInRegistries.ENTITY_TYPE, DYNAMITE_KEY,
@@ -137,7 +142,8 @@ public final class Ic2Explosives {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(INDUSTRIAL_TNT_ITEM, NUKE_ITEM, DYNAMITE, STICKY_DYNAMITE);
+		CoreCreativeTab.add(INDUSTRIAL_TNT_ITEM, NUKE_ITEM, DYNAMITE, STICKY_DYNAMITE, DYNAMITE_REMOTE_CONTROL);
+		ServerLifecycleEvents.SERVER_STOPPED.register(RemoteItem::forget);
 	}
 
 	/** The 1.95b explosive blocks: broken at once, grass sound, no blast resistance. */

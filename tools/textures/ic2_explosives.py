@@ -189,4 +189,5 @@ TEXTURES = {
     "block/dynamite_remote.png": dynamite_remote_block,
     "item/dynamite.png": dynamite_item,
     "item/sticky_dynamite.png": sticky_dynamite_item,
+    "item/dynamite_remote_control.png": dynamite_remote_control,
 }

@@ -349,8 +349,9 @@ Eventos de som das máquinas, dos geradores e dos aparelhos, no mesmo espaço e 
 | `good-old-times:dynamite_remote` | bloco | `ic2` | ic2-rest |
 | `good-old-times:dynamite` | item | `ic2` | ic2-rest |
 | `good-old-times:sticky_dynamite` | item | `ic2` | ic2-rest |
+| `good-old-times:dynamite_remote_control` | item | `ic2` | ic2-rest |
 
-Entidade da área: `good-old-times:primed_explosive` (um explosivo do IC2 aceso, salvo com o mundo; `Ic2Explosives.PRIMED`, pacote `ic2`, execução ic2-rest). Entidades da dinamite acesa: `good-old-times:dynamite` e `good-old-times:sticky_dynamite` (salvas com o mundo; `Ic2Explosives.DYNAMITE_ENTITY` e `STICKY_DYNAMITE_ENTITY`, pacote `ic2`, execução ic2-rest).
+Entidade da área: `good-old-times:primed_explosive` (um explosivo do IC2 aceso, salvo com o mundo; `Ic2Explosives.PRIMED`, pacote `ic2`, execução ic2-rest). Entidades da dinamite acesa: `good-old-times:dynamite` e `good-old-times:sticky_dynamite` (salvas com o mundo; `Ic2Explosives.DYNAMITE_ENTITY` e `STICKY_DYNAMITE_ENTITY`, pacote `ic2`, execução ic2-rest). Componente de dados da área: `good-old-times:remote_frequency` (a frequência do controle remoto da dinamite, um inteiro de 1 a 9000, ausente até o primeiro uso num bloco; `RemoteItem.FREQUENCY`, pacote `ic2`, execução ic2-rest). Tipo de comportamento de dispensador: `good-old-times:throw_dynamite` e a lista `good-old-times:dynamite` nos dados (`Ic2Explosives.THROW_DYNAMITE` e `DISPENSE_DYNAMITE`, pacote `ic2`, execução ic2-rest).
 
 ### IC2: mineração
 

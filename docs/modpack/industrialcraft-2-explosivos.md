@@ -142,6 +142,15 @@ Itens `dynamite` e `sticky_dynamite` (dinamite adesiva), pilhas de 16, na aba cr
 
 Diferença nossa: o 1.95b salvava só se o bastão estava no chão (o pavio voltava a 100 e o adesivo virava comum ao recarregar o mundo); aqui o pavio, o tempo no chão e o bloco em que bateu são salvos, e o tipo vem da entidade.
 
+### Controle remoto
+
+Item `dynamite_remote_control` (o id evita o do bloco `dynamite_remote`), pilha de 1, na aba criativa. Guarda a sua frequência no componente `good-old-times:remote_frequency` (1 a 9000), ausente até o primeiro uso num bloco.
+
+- **Usado num bloco** (qualquer um): se a frequência não está definida, sorteia de 0 a 9000; um 0 a deixa sem definir, e ela é sorteada de novo no próximo uso (no 1.95b o 0 do dano do item queria dizer "sem frequência"). Um bastão `dynamite` entra na lista com essa frequência e vira `dynamite_remote` (mesmo apoio; se há sinal de redstone ali, acende, como qualquer bastão posto num lugar com sinal). Um `dynamite_remote` sai da lista e entra de novo com a frequência deste controle. Usado num bloco, o controle nunca detona nada.
+- **Usado no ar:** toca o som do controle (`ic2.dynamite_remote`) e cada entrada da lista com a frequência do controle (0 quando ela não está definida) sai da lista; no lugar dela, o que houver é tirado (sem derrubar nada; o 1.95b não confere se ainda é dinamite) e nasce um bastão aceso com pavio 5, como um atingido por explosão.
+- **A lista** é por servidor, só na memória: some quando o servidor para, e ao recarregar o mundo os `dynamite_remote` não detonam mais. Num tique aleatório, um `dynamite_remote` cuja posição não está na lista volta a ser `dynamite`.
+- **Diferenças nossas.** Cada entrada guarda também a dimensão, e detona na sua dimensão (o 1.95b guardava só x, y, z e tirava o bloco nessas coordenadas da dimensão de quem usava). Uma entrada numa posição não carregada sai da lista sem detonar (o original carregaria o chunk).
+
 ## Receitas
 
 | Resultado | Receita |
@@ -151,3 +160,10 @@ Diferença nossa: o 1.95b salvava só se o bastão estava no chão (o pavio volt
 | `nuke` | pólvora, urânio, pólvora; urânio, pólvora, urânio; pólvora, urânio, pólvora (lingote de urânio do IC2) |
 | 8 `dynamite` | barbante em cima, TNT industrial embaixo |
 | 8 `sticky_dynamite` | dinamite em volta de uma resina pegajosa |
+| `dynamite_remote_control` | cabo de cobre isolado no meio de cima; pó de glowstone, circuito eletrônico, pó de glowstone; TNT × 3 |
+
+## Adiado
+
+| O quê | Execução |
+|---|---|
+| Segunda receita do controle remoto do 1.95b: cabo de cobre isolado no meio de cima; lingote de estanho, lápis-lazúli, lingote de estanho; transmissor de frequência no meio de baixo. Pede o `frequency_transmitter`, que outra frente desta execução (teleporter) cria ao mesmo tempo | ic2-rest, depois do merge das duas frentes |

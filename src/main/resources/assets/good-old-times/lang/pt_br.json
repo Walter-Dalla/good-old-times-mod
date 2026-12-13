@@ -341,5 +341,6 @@
 	"item.good-old-times.dynamite": "Dinamite",
 	"item.good-old-times.sticky_dynamite": "Dinamite adesiva",
 	"entity.good-old-times.dynamite": "Dinamite",
-	"entity.good-old-times.sticky_dynamite": "Dinamite adesiva"
+	"entity.good-old-times.sticky_dynamite": "Dinamite adesiva",
+	"item.good-old-times.dynamite_remote_control": "Controle remoto de dinamite"
 }

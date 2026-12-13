@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
@@ -154,6 +155,14 @@ public class DynamiteBlock extends Block {
 			DynamiteEntity.standing(serverLevel, pos, BLAST_FUSE);
 		} else if (!solid(level, pos.relative(state.getValue(SUPPORT)))) {
 			level.removeBlock(pos, false);
+		}
+	}
+
+	/** At random: a linked stick whose position is no longer on the remote list goes back to plain dynamite. */
+	@Override
+	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		if (remote && !RemoteItem.isLinked(level, pos)) {
+			level.setBlock(pos, Ic2Explosives.DYNAMITE_BLOCK.withPropertiesOf(state), Block.UPDATE_ALL);
 		}
 	}
 

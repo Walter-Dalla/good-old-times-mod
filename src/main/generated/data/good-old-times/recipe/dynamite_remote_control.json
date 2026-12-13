@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "G": "minecraft:glowstone_dust",
+    "T": "minecraft:tnt",
+    "c": "good-old-times:copper_cable"
+  },
+  "pattern": [
+    " c ",
+    "GCG",
+    "TTT"
+  ],
+  "result": {
+    "id": "good-old-times:dynamite_remote_control"
+  }
+}

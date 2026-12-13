@@ -6,6 +6,7 @@ import com.goodoldtimes.ic2.DynamiteBlock;
 import com.goodoldtimes.ic2.DynamiteEntity;
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.PrimedExplosiveEntity;
+import com.goodoldtimes.ic2.RemoteItem;
 import com.goodoldtimes.ic2.explosion.PointExplosionRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -23,10 +24,12 @@ import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the IndustrialCraft 2 explosive area. */
@@ -332,6 +335,31 @@ public class Ic2ExplosiveGameTests {
 					sticky.discard();
 				})
 				.thenSucceed();
+	}
+
+	/**
+	 * A remote used on a stick of dynamite links it (the block becomes the linked one); used in the
+	 * air, the stick goes and a stick lit with the 5-tick fuse stands in its place.
+	 */
+	@GameTest
+	public void remoteDetonatesTheLinkedDynamite(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.DYNAMITE_BLOCK);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Explosives.DYNAMITE_REMOTE_CONTROL));
+		BlockPos at = helper.absolutePos(SPOT);
+		Ic2Explosives.DYNAMITE_REMOTE_CONTROL.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false)));
+		helper.assertBlockPresent(Ic2Explosives.DYNAMITE_REMOTE_BLOCK, SPOT);
+		check(helper, RemoteItem.isLinked(helper.getLevel(), at), "not on the list");
+		Ic2Explosives.DYNAMITE_REMOTE_CONTROL.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		check(helper, !RemoteItem.isLinked(helper.getLevel(), at), "still on the list");
+		DynamiteEntity lit = helper.findOneEntity(Ic2Explosives.DYNAMITE_ENTITY);
+		check(helper, lit.getFuse() == DynamiteBlock.BLAST_FUSE, "fuse " + lit.getFuse());
+		lit.discard();
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
 	}
 
 	/** A cow on stone three blocks east of {@link #SPOT}, and {@code state} primed at the spot with a 1-tick fuse. */

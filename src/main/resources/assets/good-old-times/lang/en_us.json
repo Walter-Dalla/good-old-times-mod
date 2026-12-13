@@ -341,5 +341,6 @@
 	"item.good-old-times.dynamite": "Dynamite",
 	"item.good-old-times.sticky_dynamite": "Sticky Dynamite",
 	"entity.good-old-times.dynamite": "Dynamite",
-	"entity.good-old-times.sticky_dynamite": "Sticky Dynamite"
+	"entity.good-old-times.sticky_dynamite": "Sticky Dynamite",
+	"item.good-old-times.dynamite_remote_control": "Dynamite-O-Mote"
 }

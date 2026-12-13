@@ -7,9 +7,11 @@ import java.util.function.BiConsumer;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.DynamiteBlock;
 import com.goodoldtimes.ic2.DynamiteItem;
+import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Resources;
+import com.goodoldtimes.ic2.energy.CableType;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -105,6 +107,7 @@ final class Ic2ExplosivesData {
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.generateFlatItem(Ic2Explosives.DYNAMITE, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(Ic2Explosives.STICKY_DYNAMITE, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Explosives.DYNAMITE_REMOTE_CONTROL, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override
@@ -169,6 +172,11 @@ final class Ic2ExplosivesData {
 							.define('D', Ic2Explosives.DYNAMITE).define('R', Ic2Resources.STICKY_RESIN)
 							.unlockedBy("has_dynamite", has(Ic2Explosives.DYNAMITE))
 							.save(output, key("sticky_dynamite"));
+					shaped(RecipeCategory.REDSTONE, Ic2Explosives.DYNAMITE_REMOTE_CONTROL).pattern(" c ").pattern("GCG").pattern("TTT")
+							.define('c', Ic2.cableItem(CableType.COPPER_CABLE)).define('G', Items.GLOWSTONE_DUST)
+							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT).define('T', Items.TNT)
+							.unlockedBy("has_electronic_circuit", has(Ic2Materials.ELECTRONIC_CIRCUIT))
+							.save(output, key("dynamite_remote_control"));
 				}
 			};
 		}
