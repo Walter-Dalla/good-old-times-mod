@@ -486,5 +486,7 @@
 	"block.good-old-times.rotary_macerator": "Rotary Macerator",
 	"block.good-old-times.singularity_compressor": "Singularity Compressor",
 	"block.good-old-times.centrifuge_extractor": "Centrifuge Extractor",
-	"item.good-old-times.refined_iron_dust": "Refined Iron Dust"
+	"item.good-old-times.refined_iron_dust": "Refined Iron Dust",
+	"gui.good-old-times.advanced_machine.speed": "Speed:",
+	"gui.good-old-times.advanced_machine.pressure": "Pressure:"
 }
