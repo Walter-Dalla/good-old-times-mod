@@ -11,6 +11,10 @@ import com.goodoldtimes.ic2.CropBlockEntity;
 import com.goodoldtimes.ic2.CropSeedItem;
 import com.goodoldtimes.ic2.CropmatronBlockEntity;
 import com.goodoldtimes.ic2.CropmatronMenu;
+import com.goodoldtimes.ic2.CropnalyzerItem;
+import com.goodoldtimes.ic2.CropnalyzerMenu;
+import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Crops;
 import com.goodoldtimes.ic2.TerraWartItem;
 import com.goodoldtimes.ic2.crop.CropCard;
@@ -565,6 +569,95 @@ public class Ic2CropGameTests {
 			int light = helper.getLevel().getBrightness(LightLayer.BLOCK, helper.absolutePos(STICK.north()));
 			check(helper, light == 13, "block light beside the ripe glow berry is " + light);
 		});
+	}
+
+	/**
+	 * In the cropnalyzer, a bag of scan level 0 goes out at level 1 for 10 EU of the RE battery, then
+	 * level 1 to 2 for 90; a bag at level 4 goes out for free; a battery holding less than the cost
+	 * is drained and the bag stays. Only seed bags go in, nothing goes in the output, and the slots
+	 * are kept in the cropnalyzer when the screen closes.
+	 */
+	@GameTest
+	public void cropnalyzerRaisesTheScanLevelOfASeedBag(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack cropnalyzer = new ItemStack(Ic2Crops.CROPNALYZER);
+		player.setItemInHand(InteractionHand.MAIN_HAND, cropnalyzer);
+		CropnalyzerMenu menu = CropnalyzerMenu.server(1, player.getInventory(), cropnalyzer);
+		ItemStack battery = Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY);
+		int full = Ic2Electric.charge(battery);
+		check(helper, menu.getSlot(CropnalyzerMenu.ENERGY).mayPlace(battery), "the energy slot refuses a battery");
+		check(helper, !menu.getSlot(CropnalyzerMenu.INPUT).mayPlace(new ItemStack(Items.WHEAT_SEEDS)), "the input takes wheat seeds");
+		check(helper, !menu.getSlot(CropnalyzerMenu.OUTPUT).mayPlace(CropSeedItem.of(new CropCard.Seed(1, 1, 1, 1, 0))),
+				"the output takes a bag");
+		check(helper, !menu.getSlot(CropnalyzerMenu.SLOTS).mayPickup(player), "the held cropnalyzer can be picked up");
+		menu.getSlot(CropnalyzerMenu.ENERGY).set(battery);
+		int wheat = CropSpecies.WHEAT.id();
+		menu.getSlot(CropnalyzerMenu.INPUT).set(CropSeedItem.of(new CropCard.Seed(wheat, 3, 4, 5, 0)));
+		menu.scan();
+		check(helper, menu.getSlot(CropnalyzerMenu.INPUT).getItem().isEmpty(), "the bag stayed in the input");
+		CropCard.Seed out = menu.shown();
+		check(helper, out != null && out.scanLevel() == 1 && out.growth() == 3 && out.gain() == 4 && out.resistance() == 5,
+				"out: " + out);
+		check(helper, Ic2Electric.charge(battery) == full - 10, "battery after level 1: " + Ic2Electric.charge(battery));
+
+		ItemStack bag = menu.getSlot(CropnalyzerMenu.OUTPUT).getItem();
+		menu.getSlot(CropnalyzerMenu.OUTPUT).set(ItemStack.EMPTY);
+		menu.getSlot(CropnalyzerMenu.INPUT).set(bag);
+		menu.scan();
+		check(helper, menu.shown() != null && menu.shown().scanLevel() == 2, "out: " + menu.shown());
+		check(helper, Ic2Electric.charge(battery) == full - 100, "battery after level 2: " + Ic2Electric.charge(battery));
+
+		menu.getSlot(CropnalyzerMenu.OUTPUT).set(ItemStack.EMPTY);
+		menu.getSlot(CropnalyzerMenu.INPUT).set(CropSeedItem.of(new CropCard.Seed(wheat, 1, 1, 1, 4)));
+		menu.scan();
+		check(helper, menu.shown() != null && menu.shown().scanLevel() == 4, "level 4 out: " + menu.shown());
+		check(helper, Ic2Electric.charge(battery) == full - 100, "level 4 cost: " + (full - 100 - Ic2Electric.charge(battery)));
+
+		menu.getSlot(CropnalyzerMenu.OUTPUT).set(ItemStack.EMPTY);
+		ItemStack weak = new ItemStack(Ic2ElectricItems.RE_BATTERY);
+		Ic2Electric.charge(weak, 5, Integer.MAX_VALUE, true, false);
+		menu.getSlot(CropnalyzerMenu.ENERGY).set(weak);
+		menu.getSlot(CropnalyzerMenu.INPUT).set(CropSeedItem.of(new CropCard.Seed(wheat, 1, 1, 1, 0)));
+		menu.scan();
+		check(helper, menu.getSlot(CropnalyzerMenu.INPUT).getItem().is(Ic2Crops.CROP_SEED) && menu.shown() == null,
+				"a 5 EU battery scanned the bag");
+		check(helper, Ic2Electric.charge(weak) == 0, "the short battery kept " + Ic2Electric.charge(weak));
+
+		menu.removed(player);
+		CropnalyzerMenu again = CropnalyzerMenu.server(2, player.getInventory(), cropnalyzer);
+		check(helper, again.getSlot(CropnalyzerMenu.INPUT).getItem().is(Ic2Crops.CROP_SEED)
+				&& again.getSlot(CropnalyzerMenu.ENERGY).getItem().is(Ic2ElectricItems.RE_BATTERY),
+				"the cropnalyzer forgot its slots");
+		helper.succeed();
+	}
+
+	/**
+	 * The cropnalyzer on a plant names it without harvesting: "Unknown Crop" at scan level 0, the
+	 * name from level 1, the name with growth, gain and resistance from level 4.
+	 */
+	@GameTest
+	public void cropnalyzerNamesTheCropOnAStick(GameTestHelper helper) {
+		CropBlockEntity stick = plant(helper, STICK);
+		CropState crop = stick.crop();
+		crop.species = CropSpecies.WHEAT.id();
+		crop.size = 7;
+		crop.growth = 3;
+		crop.gain = 4;
+		crop.resistance = 5;
+		crop.scanLevel = 0;
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack cropnalyzer = new ItemStack(Ic2Crops.CROPNALYZER);
+		check(helper, stick.rightClick(player, cropnalyzer) && crop.species == CropSpecies.WHEAT.id() && crop.size == 7,
+				"the cropnalyzer harvested or was refused: size " + crop.size);
+		check(helper, CropnalyzerItem.report(crop).getContents() instanceof TranslatableContents unknown
+				&& unknown.getKey().equals(CropnalyzerItem.UNKNOWN_CROP), "level 0: " + CropnalyzerItem.report(crop));
+		crop.scanLevel = 3;
+		check(helper, CropnalyzerItem.report(crop).getString().equals("Wheat"), "level 3: " + CropnalyzerItem.report(crop).getString());
+		crop.scanLevel = 4;
+		Component stats = CropnalyzerItem.report(crop);
+		check(helper, stats.getContents() instanceof TranslatableContents known && known.getKey().equals(CropnalyzerItem.CROP_STATS)
+				&& List.of(known.getArgs()).equals(List.of("Wheat", 3, 4, 5)), "level 4: " + stats);
+		helper.succeed();
 	}
 
 	/** Every roll at its lowest: each bounded draw gives 0, each float 0. */

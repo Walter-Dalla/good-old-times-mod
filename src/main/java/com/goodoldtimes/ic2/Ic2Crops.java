@@ -25,8 +25,8 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
 /**
- * Registration of the IndustrialCraft 2 crops: the crop sticks, their block entity, the seed bag, the care items, the crop products and the
- * crop-matron. The ids are
+ * Registration of the IndustrialCraft 2 crops: the crop sticks, their block entity, the seed bag, the care items, the crop products, the
+ * crop-matron and the cropnalyzer. The ids are
  * the 1.2.5 names; the creative tab lists the items in field order. Called from
  * {@link Ic2#register()}.
  */
@@ -106,11 +106,18 @@ public final class Ic2Crops {
 	public static final MenuType<CropmatronMenu> CROPMATRON_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("cropmatron"), new MenuType<>(CropmatronMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** The hand-held seed analyser, a stack of one with no charge of its own. */
+	public static final CropnalyzerItem CROPNALYZER = CoreItems.register("cropnalyzer", CropnalyzerItem::new, new Item.Properties().stacksTo(1));
+	/** The cropnalyzer's screen, {@code good-old-times:cropnalyzer}. */
+	public static final MenuType<CropnalyzerMenu> CROPNALYZER_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("cropnalyzer"), new MenuType<>(CropnalyzerMenu::client, FeatureFlags.VANILLA_SET));
+
 	private Ic2Crops() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CROP_ITEM, FERTILIZER, HYDRATION_CELL, WEED_EX, GRIN_POWDER, TERRA_WART, COFFEE_BEANS, HOPS, CROPMATRON_ITEM);
+		CoreCreativeTab.add(CROP_ITEM, FERTILIZER, HYDRATION_CELL, WEED_EX, GRIN_POWDER, TERRA_WART, COFFEE_BEANS, HOPS, CROPMATRON_ITEM,
+				CROPNALYZER);
 		Ic2Energy.EU.registerSelf(CROPMATRON_ENTITY);
 	}
 }

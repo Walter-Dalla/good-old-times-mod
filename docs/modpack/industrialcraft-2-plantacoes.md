@@ -356,3 +356,17 @@ Cada nível custa EU tirados do item elétrico do espaço de energia; o nível 4
 | 3 | 4 | 9000 |
 
 O que cada nível mostra: 0, "desconhecido"; 1, o nome da espécie; 2, também o nível da espécie em algarismos romanos (I a XVI; fora disso, "0") e quem a descobriu, o que a carta da espécie diz ("Mojang" nas oito espécies modernas); 3, também os atributos em duas linhas (a primeira com os dois primeiros separados por vírgula e uma vírgula no fim se houver mais; a segunda com o terceiro e o quarto); 4, também crescimento, ganho e resistência.
+
+### O item
+
+`good-old-times:cropnalyzer`, pilha de 1, na aba criativa. Não é um item elétrico: não guarda carga nem mostra barra. Usado no ar, abre a tela (menu `good-old-times:cropnalyzer`) com três espaços e, embaixo, só a barra de atalhos do jogador, como no 1.95b:
+
+- **Entrada** (à esquerda): só saco de sementes.
+- **Saída** (ao lado): nada entra; o saco analisado sai por ela.
+- **Energia** (à direita): um item elétrico que dá energia, redstone ou bateria de uso único (as duas últimas ficam ali sem que se tire energia delas).
+
+A cada tique com a tela aberta, um saco na entrada com a saída livre: no nível 4, passa para a saída sem custo; abaixo, se o espaço de energia tem um item elétrico, tira dele o custo do nível (§ A análise; fonte de nível 2, sem o limite de transferência do item) e, se veio o custo inteiro, sobe um nível e passa para a saída. Como no 1.95b, a energia é tirada antes de conferir: uma bateria com menos que o custo é esvaziada e o saco fica na entrada.
+
+Os três espaços ficam guardados no próprio cropnalyzer ao fechar a tela e voltam ao abrir. O cropnalyzer aberto não sai da mão enquanto a tela está aberta (nenhum clique o pega ou troca); no 1.95b, ele se soltava no chão se o jogador o pusesse num dos espaços.
+
+**Numa estaca com planta**, o clique direito com o cropnalyzer não colhe: a estaca diz ao jogador, no chat, "Unknown Crop" com nível de análise 0; o nome da espécie de 1 a 3; e de 4 em diante o nome seguido de " - Gr: <crescimento> Ga: <ganho> Re: <resistência>". Numa estaca vazia o clique segue como com qualquer outro item.

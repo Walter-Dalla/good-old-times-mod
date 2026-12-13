@@ -133,6 +133,11 @@ public class CropBlockEntity extends BlockEntity implements CropSite {
 			if (applyBaseSeed(held, player)) {
 				return true;
 			}
+		} else if (crop.hasPlant() && held.is(Ic2Crops.CROPNALYZER)) {
+			if (!player.level().isClientSide()) {
+				player.sendSystemMessage(CropnalyzerItem.report(crop));
+			}
+			return true;
 		}
 		if (held.is(Items.WATER_BUCKET) || held.is(Ic2Materials.WATER_CELL)) {
 			// Neither the bucket nor the cell is used up; a full stick still takes the bucket's click.
