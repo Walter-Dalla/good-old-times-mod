@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * The screen of the automatic crafting table (176 × 166), as the 1.2.5 one: the crafting grid, the
- * result and the player's inventory on a crafting-table panel, the title beside the grid. The
+ * result and the player's inventory on a crafting-table panel, the title at the left margin. The
  * slots are the menu's; the screen only draws the panel and the labels.
  * <p>
  * The panel is {@code gui/container/auto_workbench.png}, drawn by
@@ -26,7 +26,11 @@ public class AutoWorkbenchScreen extends AbstractContainerScreen<AutoWorkbenchMe
 	static final int HEIGHT = 166;
 	/** Dark grey of the labels, opaque. */
 	private static final int LABEL_COLOUR = 0xFF000000 | 4210752;
-	static final int TITLE_X = 28;
+	/**
+	 * The 1.2.5 screen put its short "Crafting" at x 28; the translated titles are longer (the
+	 * Portuguese one is 145 pixels), so the title starts at the panel's left margin to fit.
+	 */
+	static final int TITLE_X = 8;
 	static final int TITLE_Y = 6;
 	static final int INVENTORY_LABEL_X = 8;
 	static final int INVENTORY_LABEL_Y = HEIGHT - 96 + 2;
