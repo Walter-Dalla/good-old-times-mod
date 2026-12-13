@@ -8,8 +8,11 @@ import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -75,9 +78,62 @@ class Ic2ConstructionDataTest {
 		assertEquals(9, back.getAsJsonObject("result").get("count").getAsInt());
 	}
 
+	/** Recipe id, pattern, key letter to ingredient, result id, result count. */
+	static Stream<Arguments> shapedRecipes() {
+		return Stream.of(
+				Arguments.of("reinforced_stone", List.of("SSS", "SAS", "SSS"),
+						Map.of("S", "minecraft:stone", "A", "good-old-times:advanced_alloy"), "good-old-times:reinforced_stone", 8),
+				Arguments.of("reinforced_glass", List.of("GAG", "GGG", "GAG"),
+						Map.of("G", "minecraft:glass", "A", "good-old-times:advanced_alloy"), "good-old-times:reinforced_glass", 7),
+				Arguments.of("reinforced_glass_sideways", List.of("GGG", "AGA", "GGG"),
+						Map.of("G", "minecraft:glass", "A", "good-old-times:advanced_alloy"), "good-old-times:reinforced_glass", 7),
+				Arguments.of("reinforced_door", List.of("SS", "SS", "SS"),
+						Map.of("S", "good-old-times:reinforced_stone"), "good-old-times:reinforced_door", 1));
+	}
+
+	@ParameterizedTest
+	@MethodSource("shapedRecipes")
+	void shapedRecipeAsIn125(String id, List<String> pattern, Map<String, String> key, String result, int count) throws IOException {
+		JsonObject json = recipe(id);
+		assertEquals("minecraft:crafting_shaped", json.get("type").getAsString());
+		assertEquals(pattern, strings(json.getAsJsonArray("pattern")));
+		Map<String, String> actual = new TreeMap<>();
+		json.getAsJsonObject("key").entrySet().forEach(entry -> actual.put(entry.getKey(), entry.getValue().getAsString()));
+		assertEquals(new TreeMap<>(key), actual);
+		JsonObject output = json.getAsJsonObject("result");
+		assertEquals(result, output.get("id").getAsString());
+		assertEquals(count, output.has("count") ? output.get("count").getAsInt() : 1);
+	}
+
+	/** The reinforced glass drops only to Silk Touch, as the game's glass. */
+	@Test
+	void reinforcedGlassDropsOnlyToSilkTouch() throws IOException {
+		JsonObject pool = read(MOD.resolve("loot_table/blocks/reinforced_glass.json")).getAsJsonArray("pools").get(0).getAsJsonObject();
+		assertEquals("minecraft:tool/can_silk_touch", pool.get("condition").getAsString());
+		assertEquals("good-old-times:reinforced_glass", pool.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString());
+	}
+
+	/** One door item, and only from the lower half. */
+	@Test
+	void reinforcedDoorDropsOneDoorFromItsLowerHalf() throws IOException {
+		String json = read(MOD.resolve("loot_table/blocks/reinforced_door.json")).toString();
+		assertTrue(json.contains("\"name\":\"good-old-times:reinforced_door\""), json);
+		assertTrue(json.contains("\"half\":\"lower\""), json);
+	}
+
+	@Test
+	void reinforcedDoorUsesTheDoorModelsAndAFlatItem() throws IOException {
+		JsonObject bottom = read(ASSETS.resolve("models/block/reinforced_door_bottom_left.json"));
+		assertEquals("minecraft:block/door_bottom_left", bottom.get("parent").getAsString());
+		assertEquals("good-old-times:block/reinforced_door_top", bottom.getAsJsonObject("textures").get("top").getAsString());
+		assertEquals("good-old-times:block/reinforced_door_bottom", bottom.getAsJsonObject("textures").get("bottom").getAsString());
+		JsonObject item = read(ASSETS.resolve("models/item/reinforced_door.json"));
+		assertEquals("good-old-times:item/reinforced_door", item.getAsJsonObject("textures").get("layer0").getAsString());
+	}
+
 	/** One pool that survives the explosion and gives the block itself. */
 	@ParameterizedTest
-	@ValueSource(strings = {"bronze_block", "uranium_block"})
+	@ValueSource(strings = {"bronze_block", "uranium_block", "reinforced_stone"})
 	void blockDropsItself(String id) throws IOException {
 		JsonObject json = read(MOD.resolve("loot_table/blocks/" + id + ".json"));
 		JsonArray pools = json.getAsJsonArray("pools");
@@ -108,7 +164,12 @@ class Ic2ConstructionDataTest {
 	static Stream<Arguments> miningTags() {
 		return Stream.of(
 				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:bronze_block"),
-				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:uranium_block"));
+				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:uranium_block"),
+				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:reinforced_stone"),
+				Arguments.of("minecraft/tags/block/needs_iron_tool.json", "good-old-times:reinforced_stone"),
+				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:reinforced_door"),
+				Arguments.of("minecraft/tags/block/needs_iron_tool.json", "good-old-times:reinforced_door"),
+				Arguments.of("minecraft/tags/block/doors.json", "good-old-times:reinforced_door"));
 	}
 
 	@ParameterizedTest
@@ -118,7 +179,7 @@ class Ic2ConstructionDataTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"bronze_block"})
+	@ValueSource(strings = {"bronze_block", "reinforced_stone", "reinforced_glass"})
 	void sameTextureAllRound(String id) throws IOException {
 		JsonObject model = read(ASSETS.resolve("models/block/" + id + ".json"));
 		assertEquals("minecraft:block/cube_all", model.get("parent").getAsString());
@@ -143,7 +204,10 @@ class Ic2ConstructionDataTest {
 				Arguments.of("tag.item.c.storage_blocks.bronze", "Bronze Storage Blocks", "Blocos de Bronze"),
 				Arguments.of("tag.item.c.storage_blocks.uranium", "Uranium Storage Blocks", "Blocos de Urânio"),
 				Arguments.of("tag.block.c.storage_blocks.bronze", "Bronze Storage Blocks", "Blocos de Bronze"),
-				Arguments.of("tag.block.c.storage_blocks.uranium", "Uranium Storage Blocks", "Blocos de Urânio"));
+				Arguments.of("tag.block.c.storage_blocks.uranium", "Uranium Storage Blocks", "Blocos de Urânio"),
+				Arguments.of("block.good-old-times.reinforced_stone", "Reinforced Stone", "Pedra Reforçada"),
+				Arguments.of("block.good-old-times.reinforced_glass", "Reinforced Glass", "Vidro Reforçado"),
+				Arguments.of("block.good-old-times.reinforced_door", "Reinforced Door", "Porta Reforçada"));
 	}
 
 	@ParameterizedTest
@@ -154,7 +218,9 @@ class Ic2ConstructionDataTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"block/bronze_block.png", "block/uranium_block_side.png", "block/uranium_block_top.png"})
+	@ValueSource(strings = {"block/bronze_block.png", "block/uranium_block_side.png", "block/uranium_block_top.png",
+			"block/reinforced_stone.png", "block/reinforced_glass.png", "block/reinforced_door_top.png", "block/reinforced_door_bottom.png",
+			"item/reinforced_door.png"})
 	void textureIsSixteenSquare(String path) throws IOException {
 		Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve(path));
 	}

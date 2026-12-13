@@ -68,8 +68,104 @@ def uranium_block_top():
     return c
 
 
+# ------------------------------------------------ reinforced blocks
+
+ALLOY = (120, 126, 140)
+STONE = (126, 126, 126)
+
+
+def _reinforced_stone_face(seed):
+    """Stone with grain, crossed by a grid of alloy bars every five pixels."""
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            c.set(x, y, shade(STONE, grain(x, y, seed) * 10))
+    for v in (0, 5, 10, 15):
+        c.hline(0, 15, v, shade(ALLOY, -10))
+        c.vline(v, 0, 15, shade(ALLOY, -10))
+    for v in (0, 5, 10, 15):
+        for w in (0, 5, 10, 15):
+            c.set(v, w, shade(ALLOY, 40))
+    return c
+
+
+def reinforced_stone():
+    return _reinforced_stone_face(51)
+
+
+def reinforced_glass():
+    """Clear glass: a faint blue tint inside an alloy frame, with an alloy cross and
+    a few light streaks."""
+    c = Canvas()
+    tint = (200, 220, 236, 56)
+    for y in range(16):
+        for x in range(16):
+            c.set(x, y, tint)
+    frame = shade(ALLOY, -6)
+    c.hline(0, 15, 0, frame)
+    c.hline(0, 15, 15, frame)
+    c.vline(0, 0, 15, frame)
+    c.vline(15, 0, 15, frame)
+    c.hline(1, 14, 7, ALLOY)
+    c.vline(7, 1, 14, ALLOY)
+    for d in range(3):
+        c.set(3 + d, 4 - d, (240, 248, 255, 150))
+        c.set(10 + d, 12 - d, (240, 248, 255, 150))
+    return c
+
+
+def _door_half(top):
+    """One half of the reinforced door: a plate of reinforced stone in an alloy frame;
+    the top half has a small barred window, the bottom one the handle."""
+    c = _reinforced_stone_face(52 if top else 53)
+    frame = shade(ALLOY, -24)
+    c.vline(0, 0, 15, frame)
+    c.vline(15, 0, 15, frame)
+    if top:
+        c.hline(0, 15, 0, frame)
+        for y in range(4, 10):
+            c.hline(4, 11, y, (40, 44, 52))
+        c.vline(7, 4, 9, ALLOY)
+        c.vline(8, 4, 9, ALLOY)
+    else:
+        c.hline(0, 15, 15, frame)
+        c.set(12, 2, (220, 224, 232))
+        c.set(12, 3, (150, 154, 164))
+    return c
+
+
+def reinforced_door_top():
+    return _door_half(True)
+
+
+def reinforced_door_bottom():
+    return _door_half(False)
+
+
+def reinforced_door_item():
+    """The door held: a narrow upright slab with its window and handle."""
+    c = Canvas()
+    for y in range(1, 15):
+        for x in range(4, 12):
+            c.set(x, y, shade(STONE, grain(x, y, 54) * 10))
+    for y in (1, 7, 14):
+        c.hline(4, 11, y, shade(ALLOY, -10))
+    c.vline(4, 1, 14, shade(ALLOY, -10))
+    c.vline(11, 1, 14, shade(ALLOY, -10))
+    c.hline(6, 9, 3, (40, 44, 52))
+    c.hline(6, 9, 4, (40, 44, 52))
+    c.set(10, 9, (220, 224, 232))
+    c.outline((40, 42, 48))
+    return c
+
+
 TEXTURES = {
     "block/bronze_block.png": bronze_block,
     "block/uranium_block_side.png": uranium_block_side,
     "block/uranium_block_top.png": uranium_block_top,
+    "block/reinforced_stone.png": reinforced_stone,
+    "block/reinforced_glass.png": reinforced_glass,
+    "block/reinforced_door_top.png": reinforced_door_top,
+    "block/reinforced_door_bottom.png": reinforced_door_bottom,
+    "item/reinforced_door.png": reinforced_door_item,
 }

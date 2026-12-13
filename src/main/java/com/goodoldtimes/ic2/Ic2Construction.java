@@ -8,12 +8,19 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 
 /**
  * Registration of the IndustrialCraft 2 construction blocks (spec:
@@ -22,6 +29,8 @@ import net.minecraft.world.level.material.MapColor;
  */
 public final class Ic2Construction {
 	private static final List<Item> ITEMS = new ArrayList<>();
+	/** The reinforced blocks' explosion resistance: 1.2.5's 150, as its explosion read it (150 x 3 / 5). */
+	public static final float BLAST_RESISTANCE = 90.0F;
 
 	/** Block of nine bronze ingots: hardness 4, resistance 4, metal, any pickaxe. */
 	public static final Block BRONZE_BLOCK = metalBlock("bronze_block", MapColor.COLOR_ORANGE);
@@ -29,6 +38,36 @@ public final class Ic2Construction {
 	/** Block of nine uranium ingots; its top and bottom look different from its sides. */
 	public static final Block URANIUM_BLOCK = metalBlock("uranium_block", MapColor.COLOR_GREEN);
 	public static final BlockItem URANIUM_BLOCK_ITEM = blockItem(URANIUM_BLOCK, "uranium_block");
+
+	/** Hardness 80 and the explosion resistance of 1.2.5's 150 (90 on today's scale); an iron pickaxe. */
+	public static final Block REINFORCED_STONE = CoreBlocks.register("reinforced_stone", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(80.0F, BLAST_RESISTANCE)
+			.sound(BlockSoundSets.METAL), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+	public static final BlockItem REINFORCED_STONE_ITEM = blockItem(REINFORCED_STONE, "reinforced_stone");
+	/** See-through, hardness 5, the reinforced stone's blast resistance; like the game's glass it drops only to Silk Touch. */
+	public static final Block REINFORCED_GLASS = CoreBlocks.register("reinforced_glass", TransparentBlock::new, BlockBehaviour.Properties.of()
+			.instrument(NoteBlockInstrument.HAT)
+			.strength(5.0F, BLAST_RESISTANCE)
+			.sound(BlockSoundSets.GLASS)
+			.noOcclusion()
+			.isValidSpawn(Blocks::never)
+			.isRedstoneConductor(Blocks::never)
+			.isSuffocating(Blocks::never)
+			.isViewBlocking((state, level, pos, box) -> false), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	public static final BlockItem REINFORCED_GLASS_ITEM = blockItem(REINFORCED_GLASS, "reinforced_glass");
+	/** The game's door with the iron door's behaviour (only redstone opens it), hardness 50, an iron pickaxe. */
+	public static final DoorBlock REINFORCED_DOOR = CoreBlocks.register("reinforced_door", properties -> new DoorBlock(BlockSetType.IRON, properties),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.METAL)
+					.requiresCorrectToolForDrops()
+					.strength(50.0F, BLAST_RESISTANCE)
+					.sound(BlockSoundSets.METAL)
+					.noOcclusion()
+					.pushReaction(PushReaction.POPPED), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+	public static final DoubleHighBlockItem REINFORCED_DOOR_ITEM = item(CoreItems.register("reinforced_door",
+			properties -> new DoubleHighBlockItem(REINFORCED_DOOR, properties), new Item.Properties().useBlockDescriptionPrefix()));
 
 	private Ic2Construction() {
 	}
@@ -46,7 +85,10 @@ public final class Ic2Construction {
 	}
 
 	private static BlockItem blockItem(Block block, String id) {
-		BlockItem item = CoreItems.register(id, properties -> new BlockItem(block, properties), new Item.Properties().useBlockDescriptionPrefix());
+		return item(CoreItems.register(id, properties -> new BlockItem(block, properties), new Item.Properties().useBlockDescriptionPrefix()));
+	}
+
+	private static <T extends Item> T item(T item) {
 		ITEMS.add(item);
 		return item;
 	}

@@ -277,5 +277,8 @@
 	"tag.item.c.storage_blocks.bronze": "Blocos de Bronze",
 	"tag.item.c.storage_blocks.uranium": "Blocos de Urânio",
 	"tag.block.c.storage_blocks.bronze": "Blocos de Bronze",
-	"tag.block.c.storage_blocks.uranium": "Blocos de Urânio"
+	"tag.block.c.storage_blocks.uranium": "Blocos de Urânio",
+	"block.good-old-times.reinforced_stone": "Pedra Reforçada",
+	"block.good-old-times.reinforced_glass": "Vidro Reforçado",
+	"block.good-old-times.reinforced_door": "Porta Reforçada"
 }

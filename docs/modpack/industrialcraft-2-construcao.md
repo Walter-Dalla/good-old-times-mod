@@ -21,3 +21,25 @@ Aparência: o bloco de bronze tem a mesma textura nos seis lados; o de urânio t
 Receitas, de bancada: nove lingotes (3 × 3) fazem um bloco, e um bloco sozinho na grade devolve nove lingotes, para o bronze e para o urânio.
 
 Etiquetas: `c:storage_blocks/bronze` e `c:storage_blocks/uranium` (bloco e item), e as duas também em `c:storage_blocks`.
+
+## Pedra, vidro e porta reforçados
+
+Os três têm a resistência a explosão 150 da 1.2.5, que a explosão lia como 90 (150 × 3 ÷ 5); é o valor que a explosão do IC2 e a do jogo leem aqui.
+
+| Bloco | Id | Dureza | Resistência | Som | Ferramenta |
+|---|---|---|---|---|---|
+| Pedra reforçada | `reinforced_stone` | 80 | 90 | metal | picareta de ferro ou melhor |
+| Vidro reforçado | `reinforced_glass` | 5 | 90 | vidro | nenhuma |
+| Porta reforçada | `reinforced_door` | 50 | 90 | metal | picareta de ferro ou melhor |
+
+- **Pedra reforçada.** Bloco cheio comum; quebrada com a ferramenta certa, cai ela mesma.
+- **Vidro reforçado.** É o vidro do jogo com outros números: transparente, sem desenhar a face entre dois vidros reforçados encostados, não deixa criatura nascer em cima, não sufoca nem conduz redstone. Como o vidro da 1.2.5 (a classe do mod herda a do vidro sem mudar o drop), quebrado não dá nada, a não ser com Toque Suave, que devolve o bloco.
+- **Porta reforçada.** É a porta de ferro do jogo com a dureza e a resistência acima: a mão não a abre (o clique não faz nada), só a redstone. Ocupa dois blocos; quebrada, dá um item (pela metade de baixo). Um pistão a destrói, como a porta de ferro. A porta da 1.2.5 era um bloco e um item com ids diferentes; aqui, como as portas do jogo, o bloco e o item têm o mesmo id.
+
+Receitas (bancada):
+
+- 8 pedras reforçadas: pedra em volta, liga avançada no centro (`SSS` / `SAS` / `SSS`).
+- 7 vidros reforçados, em duas formas: `GAG` / `GGG` / `GAG` e `GGG` / `AGA` / `GGG` (G vidro, A liga avançada).
+- 1 porta reforçada: seis pedras reforçadas em duas colunas de três (`SS` / `SS` / `SS`).
+
+A porta entra na etiqueta de bloco `minecraft:doors`, como a porta de ferro (a 26.4 não tem mais a etiqueta de item).

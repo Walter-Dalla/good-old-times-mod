@@ -1,7 +1,24 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 construction models
 e406f2842543bec75f31e679bc03ad6d6afcede8 assets/good-old-times/blockstates/bronze_block.json
+a0a094deeda3f5b89047822b605b68799673d7b5 assets/good-old-times/blockstates/reinforced_door.json
+a6d9ece99a2f2bc06f540186da721b24d15f2cbd assets/good-old-times/blockstates/reinforced_glass.json
+c5347d5cc01623514ddfcce7aa9c51eebd93e308 assets/good-old-times/blockstates/reinforced_stone.json
 a7410dddbf534c64f2339a9d51de68503768adb6 assets/good-old-times/blockstates/uranium_block.json
 a400d6319aed7153c7b8f84352834b0f282a5e0b assets/good-old-times/items/bronze_block.json
+33436c77a58623b33cdab98587250ae2e5c151a5 assets/good-old-times/items/reinforced_door.json
+bcc1367ff400a3ed91b8865d49f257fb3768952e assets/good-old-times/items/reinforced_glass.json
+2e5b93fd68e492bb5041344953c462adcc298c8f assets/good-old-times/items/reinforced_stone.json
 10e3e0c71bcca977b9acbee8e3985317ad0e3e14 assets/good-old-times/items/uranium_block.json
 3a6d3d893e936f8bcbc154d56e430c047a68a10d assets/good-old-times/models/block/bronze_block.json
+57a22181694d1b9f1cddf0561151e57abdae2b55 assets/good-old-times/models/block/reinforced_door_bottom_left.json
+f48ff28c9f97abc5fc32df789375cf222df891fb assets/good-old-times/models/block/reinforced_door_bottom_left_open.json
+91775cea15ac617e1f2faf8a00140c896744b1b0 assets/good-old-times/models/block/reinforced_door_bottom_right.json
+fbd1a7f1f2d3f69d00f97383b3ea7abea1cbb9da assets/good-old-times/models/block/reinforced_door_bottom_right_open.json
+4616d7b5d95dffd4cb21b121e5e6d831a20c4ebb assets/good-old-times/models/block/reinforced_door_top_left.json
+4f2582909334fdf00b2b4f0460d483ea16bf16b6 assets/good-old-times/models/block/reinforced_door_top_left_open.json
+1ddf1756247c1352e866577393a8bb71cfa8e3b8 assets/good-old-times/models/block/reinforced_door_top_right.json
+81de2c023c48a0f5405a2c51f91d89dd30f898ed assets/good-old-times/models/block/reinforced_door_top_right_open.json
+a0a6bb5fb77ebc5954006ac9f48cf9b1291d2da2 assets/good-old-times/models/block/reinforced_glass.json
+a5df9a1bb6be8f5207e0a8eddaad7c05999e77aa assets/good-old-times/models/block/reinforced_stone.json
 346be526d9fd178ce46298b3b7dab4e67343c32d assets/good-old-times/models/block/uranium_block.json
+805cf6229eb390062a306267fee934cfce1a3f34 assets/good-old-times/models/item/reinforced_door.json

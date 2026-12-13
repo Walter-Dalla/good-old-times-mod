@@ -1,9 +1,17 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 construction recipes
 9c8dfe37be95e678cd74c4e37986ea503c973d3a data/good-old-times/advancement/recipes/building_blocks/bronze_block.json
+158bcacb3b99db2a3f800f3a78e49b04618e8223 data/good-old-times/advancement/recipes/building_blocks/reinforced_glass.json
+323ce9685b518a0b292ecffa790540d43cc4df75 data/good-old-times/advancement/recipes/building_blocks/reinforced_glass_sideways.json
+aa30d76efba31e3544acac3d6a25dedd81917c1f data/good-old-times/advancement/recipes/building_blocks/reinforced_stone.json
 a650366cd87a56478cb252d248630eddf74ab3fb data/good-old-times/advancement/recipes/building_blocks/uranium_block.json
 79a3d34a8983e041a24e2d22bbd3bf6bf0eec857 data/good-old-times/advancement/recipes/misc/bronze_ingot_from_bronze_block.json
 1c6be427156e1f0da524b5b4132d71561c737fea data/good-old-times/advancement/recipes/misc/uranium_ingot_from_uranium_block.json
+d602eeeb0a792d5c12381542574b1164203df4a2 data/good-old-times/advancement/recipes/redstone/reinforced_door.json
 2f4aa170951edd4ef5ba34a7df15422accff9cde data/good-old-times/recipe/bronze_block.json
 b63341333c698cc76896f5ff820e87d49bf20547 data/good-old-times/recipe/bronze_ingot_from_bronze_block.json
+0fcbaf88e99950aaa18e53f61ad0673c139f2c57 data/good-old-times/recipe/reinforced_door.json
+689cea03248ace86e687c273c276639b57cb8b17 data/good-old-times/recipe/reinforced_glass.json
+a9d590c93b63acd04ef36e0e846171f9fe59c28d data/good-old-times/recipe/reinforced_glass_sideways.json
+2d7f04d350f078d539494b6dc0d8817edfabef24 data/good-old-times/recipe/reinforced_stone.json
 02dceda85d74a6ff0e26536ba43502331669cf48 data/good-old-times/recipe/uranium_block.json
 7e714a8ebd0185e9fc926bf14dd628fdc894ba92 data/good-old-times/recipe/uranium_ingot_from_uranium_block.json

@@ -277,5 +277,8 @@
 	"tag.item.c.storage_blocks.bronze": "Bronze Storage Blocks",
 	"tag.item.c.storage_blocks.uranium": "Uranium Storage Blocks",
 	"tag.block.c.storage_blocks.bronze": "Bronze Storage Blocks",
-	"tag.block.c.storage_blocks.uranium": "Uranium Storage Blocks"
+	"tag.block.c.storage_blocks.uranium": "Uranium Storage Blocks",
+	"block.good-old-times.reinforced_stone": "Reinforced Stone",
+	"block.good-old-times.reinforced_glass": "Reinforced Glass",
+	"block.good-old-times.reinforced_door": "Reinforced Door"
 }
