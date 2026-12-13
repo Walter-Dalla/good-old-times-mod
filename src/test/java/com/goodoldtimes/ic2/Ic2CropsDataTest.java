@@ -146,4 +146,30 @@ class Ic2CropsDataTest {
 		}
 		assertTrue(Files.isRegularFile(ASSETS.resolve("items/cropmatron.json")), "missing item model");
 	}
+
+	/**
+	 * The cropnalyzer: the 1.95b recipe (two insulated copper cables / redstone, glass, redstone /
+	 * redstone, circuit, redstone), a flat item model and its item and screen textures.
+	 */
+	@Test
+	void cropnalyzerRecipeAndModelAreWritten() throws IOException {
+		JsonObject recipe = read(DATA.resolve("recipe/cropnalyzer.json"));
+		assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
+		assertEquals("[\"cc \",\"RGR\",\"RCR\"]", recipe.get("pattern").toString());
+		JsonObject key = recipe.getAsJsonObject("key");
+		assertEquals("\"good-old-times:copper_cable\"", key.get("c").toString());
+		assertEquals("\"minecraft:redstone\"", key.get("R").toString());
+		assertEquals("\"minecraft:glass\"", key.get("G").toString());
+		assertEquals("\"good-old-times:electronic_circuit\"", key.get("C").toString());
+		assertEquals("good-old-times:cropnalyzer", recipe.getAsJsonObject("result").get("id").getAsString());
+		assertEquals(1, recipe.getAsJsonObject("result").has("count") ? recipe.getAsJsonObject("result").get("count").getAsInt() : 1);
+
+		JsonObject model = read(ASSETS.resolve("models/item/cropnalyzer.json"));
+		assertEquals("minecraft:item/generated", model.get("parent").getAsString());
+		assertEquals("good-old-times:item/cropnalyzer", model.getAsJsonObject("textures").get("layer0").getAsString());
+		assertTrue(Files.isRegularFile(ASSETS.resolve("items/cropnalyzer.json")), "missing item definition");
+		for (String texture : new String[] {"item/cropnalyzer", "gui/container/cropnalyzer"}) {
+			assertTrue(Files.isRegularFile(TEXTURES.resolve(texture + ".png")), "missing texture " + texture);
+		}
+	}
 }

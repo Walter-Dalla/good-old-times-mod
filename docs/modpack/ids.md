@@ -504,8 +504,10 @@ Componente de dados da área: `good-old-times:painter_refill` (o modo de recarga
 | `good-old-times:cropmatron` | item | `ic2` | ic2-rest |
 | `good-old-times:cropmatron` | entidade de bloco | `ic2` | ic2-rest |
 | `good-old-times:cropmatron` | menu | `ic2` | ic2-rest |
+| `good-old-times:cropnalyzer` | item | `ic2` | ic2-rest |
+| `good-old-times:cropnalyzer` | menu | `ic2` | ic2-rest |
 
-O saco de sementes guarda a planta no componente de item `good-old-times:crop_seed` (espécie, crescimento, ganho, resistência e nível de análise; salvo com a pilha e enviado ao cliente).
+O saco de sementes guarda a planta no componente de item `good-old-times:crop_seed` (espécie, crescimento, ganho, resistência e nível de análise; salvo com a pilha e enviado ao cliente). O cropnalyzer guarda os seus três espaços no componente do jogo `minecraft:container`, escrito ao fechar a tela.
 
 ### IC2: bebidas
 

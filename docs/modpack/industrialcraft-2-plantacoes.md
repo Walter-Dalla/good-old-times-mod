@@ -339,3 +339,43 @@ Um cuidado recusado não custa nada. Uma volta inteira sobre uma única estaca q
 Menu `good-old-times:cropmatron`, 176 × 166, desenho novo. Três colunas de três espaços: fertilizante (os espaços 0 a 2, de cima para baixo), células de hidratação (3 a 5) e weed-ex (6 a 8); o espaço de cima de cada coluna, o que a máquina usa, mostra em cinza o item da coluna. Cada espaço aceita só o item da sua coluna (nem a farinha de osso, que a estaca aceita à mão), na mão, no clique com Shift e por funil. À esquerda, o medidor de energia sobe de baixo para cima em 14 passos (energia × 14 ÷ 1000, arredondado para baixo). Embaixo, o inventário do jogador.
 
 O clique com Shift leva o item para a coluna dele, do inventário ou da barra; no 1.95b ele ia sempre para o primeiro espaço, sem conferir o item, e a barra só trocava com o inventário.
+
+## Cropnalyzer
+
+O analisador de plantas de mão: lê o saco de sementes um nível de análise por vez, pagando com a energia de uma bateria posta nele, e diz o que há numa estaca. Código: `com.goodoldtimes.ic2.crop.ScanRule` (a regra, Java puro), `CropnalyzerItem` e `CropnalyzerMenu`.
+
+### A análise
+
+Cada nível custa EU tirados do item elétrico do espaço de energia; o nível 4 é o mais alto e não se analisa mais.
+
+| Do nível | Para | Custo (EU) |
+|---|---|---|
+| 0 | 1 | 10 |
+| 1 | 2 | 90 |
+| 2 | 3 | 900 |
+| 3 | 4 | 9000 |
+
+O que cada nível mostra: 0, "desconhecido"; 1, o nome da espécie; 2, também o nível da espécie em algarismos romanos (I a XVI; fora disso, "0") e quem a descobriu, o que a carta da espécie diz ("Mojang" nas oito espécies modernas); 3, também os atributos em duas linhas (a primeira com os dois primeiros separados por vírgula e uma vírgula no fim se houver mais; a segunda com o terceiro e o quarto); 4, também crescimento, ganho e resistência.
+
+### O item
+
+`good-old-times:cropnalyzer`, pilha de 1, na aba criativa. Não é um item elétrico: não guarda carga nem mostra barra. Usado no ar, abre a tela (menu `good-old-times:cropnalyzer`) com três espaços e, embaixo, só a barra de atalhos do jogador, como no 1.95b:
+
+- **Entrada** (à esquerda): só saco de sementes.
+- **Saída** (ao lado): nada entra; o saco analisado sai por ela.
+- **Energia** (à direita): um item elétrico que dá energia, redstone ou bateria de uso único (as duas últimas ficam ali sem que se tire energia delas).
+
+A cada tique com a tela aberta, um saco na entrada com a saída livre: no nível 4, passa para a saída sem custo; abaixo, se o espaço de energia tem um item elétrico, tira dele o custo do nível (§ A análise; fonte de nível 2, sem o limite de transferência do item) e, se veio o custo inteiro, sobe um nível e passa para a saída. Como no 1.95b, a energia é tirada antes de conferir: uma bateria com menos que o custo é esvaziada e o saco fica na entrada.
+
+Os três espaços ficam guardados no próprio cropnalyzer ao fechar a tela e voltam ao abrir. O cropnalyzer aberto não sai da mão enquanto a tela está aberta (nenhum clique o pega ou troca); no 1.95b, ele se soltava no chão se o jogador o pusesse num dos espaços.
+
+**Numa estaca com planta**, o clique direito com o cropnalyzer não colhe: a estaca diz ao jogador, no chat, "Unknown Crop" com nível de análise 0; o nome da espécie de 1 a 3; e de 4 em diante o nome seguido de " - Gr: <crescimento> Ga: <ganho> Re: <resistência>". Numa estaca vazia o clique segue como com qualquer outro item.
+
+**Receita (a do 1.95b):** dois cabos de cobre isolados e um espaço vazio / redstone, vidro, redstone / redstone, circuito eletrônico, redstone.
+
+### Tela
+
+176 × 166, desenho novo: em cima, o espaço de entrada, uma seta, o de saída, o nome "Cropnalyzer" em preto e, na direita, o espaço de energia; no meio, um painel escuro onde aparecem as linhas da análise do saco que está na saída; embaixo, a barra de atalhos. Com a saída vazia o painel fica em branco.
+
+- À esquerda, em branco: "UNKNOWN" no nível 0; senão o nome; do nível 2, "Tier: <nível>", e mais abaixo "Discovered by:" com o descobridor na linha seguinte; do nível 3, as duas linhas de atributos.
+- À direita, do nível 4, cada rótulo com o valor na linha de baixo: "Growth:" em verde-claro, "Gain:" em dourado e "Resis.:" em ciano.

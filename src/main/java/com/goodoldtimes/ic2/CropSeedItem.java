@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 import com.goodoldtimes.ic2.crop.CropCard;
 import com.goodoldtimes.ic2.crop.CropSpecies;
+import com.goodoldtimes.ic2.crop.ScanRule;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -27,7 +28,7 @@ import net.minecraft.world.item.context.UseOnContext;
  */
 public class CropSeedItem extends Item {
 	/** Scan level from which the tooltip shows the three stats. */
-	public static final int STATS_SHOWN_FROM = 4;
+	public static final int STATS_SHOWN_FROM = ScanRule.STATS_FROM;
 
 	public static final Codec<CropCard.Seed> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.INT.fieldOf("species").forGetter(CropCard.Seed::species),

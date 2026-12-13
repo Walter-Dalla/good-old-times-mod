@@ -403,5 +403,14 @@
 	"item.good-old-times.coffee_powder": "Coffee Powder",
 	"item.good-old-times.cold_coffee_mug": "Cold Coffee",
 	"item.good-old-times.dark_coffee_mug": "Dark Coffee",
-	"item.good-old-times.coffee_mug": "Coffee"
+	"item.good-old-times.coffee_mug": "Coffee",
+	"item.good-old-times.cropnalyzer": "Cropnalyzer",
+	"container.good-old-times.cropnalyzer.unknown": "UNKNOWN",
+	"container.good-old-times.cropnalyzer.tier": "Tier: %s",
+	"container.good-old-times.cropnalyzer.discovered_by": "Discovered by:",
+	"container.good-old-times.cropnalyzer.growth": "Growth:",
+	"container.good-old-times.cropnalyzer.gain": "Gain:",
+	"container.good-old-times.cropnalyzer.resistance": "Resis.:",
+	"message.good-old-times.cropnalyzer.unknown_crop": "Unknown Crop",
+	"message.good-old-times.cropnalyzer.crop_stats": "%s - Gr: %s Ga: %s Re: %s"
 }

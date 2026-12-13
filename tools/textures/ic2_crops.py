@@ -12,7 +12,7 @@ The crop-matron's faces are block/cropmatron_front.png and block/cropmatron_side
 CropmatronScreen (energy gauge): change them together.
 """
 
-from textures import Canvas, grain, shade
+from textures import Canvas, fill_rect, grain, shade
 from textures.ic2_machines import (BOLT_EMPTY, BOLT_FULL, MACHINE_SCREEN, bolt, lamp, machine_casing, machine_side,
                                    window)
 from textures.ic2_materials import CELL_CAP
@@ -451,6 +451,69 @@ def cropmatron_screen():
     return c
 
 
+# ------------------------------------------------ cropnalyzer
+
+CROPNALYZER_SEED = 152
+CROPNALYZER_INPUT = (8, 7)  # the seed bag going in
+CROPNALYZER_OUTPUT = (41, 7)  # the scanned bag
+CROPNALYZER_ENERGY = (152, 7)  # the battery
+CROPNALYZER_HOTBAR = (8, 142)  # the first hotbar slot; nothing else of the inventory shows
+CROPNALYZER_DISPLAY = (5, 31, 166, 106)  # x, y, width, height of the dark panel the scan lines are written on
+DISPLAY_FILL = (24, 40, 26)
+DISPLAY_RIM = (12, 20, 12)
+PANEL_LIGHT_RIM = (90, 110, 92)
+
+
+def cropnalyzer():
+    """A hand-held box with a slot at the top, a dark screen showing a sprout and two buttons."""
+    c = Canvas()
+    body = (176, 168, 120)
+    for y in range(3, 15):
+        for x in range(3, 13):
+            c.set(x, y, shade(body, grain(x, y, CROPNALYZER_SEED) * 8 - max(0, x - 9) * 8))
+    c.hline(6, 9, 3, (60, 56, 40))
+    fill_rect(c, 4, 5, 8, 6, DISPLAY_FILL)
+    c.vline(8, 7, 9, (70, 160, 60))
+    c.set(7, 7, (110, 200, 80))
+    c.set(9, 6, (110, 200, 80))
+    c.set(7, 6, (110, 200, 80))
+    fill_rect(c, 4, 12, 2, 2, (200, 60, 50))
+    fill_rect(c, 7, 12, 2, 2, (60, 160, 60))
+    fill_rect(c, 10, 12, 2, 2, (60, 110, 200))
+    c.outline((50, 46, 30))
+    return c
+
+
+def cropnalyzer_screen():
+    """The bag slot in, an arrow, the bag slot out, the battery slot; the dark
+    display for the scan lines; and the hotbar only."""
+    width, height = MACHINE_SCREEN
+    positions = slot_positions(0, 0, width, height)
+    assert positions[27] == CROPNALYZER_HOTBAR, "the chest screen's hotbar moved"
+    c = chest_screen(0, 0, width, height)
+    x, y, w, h = CROPNALYZER_DISPLAY
+    # the display covers the three inventory rows the chest screen drew
+    assert all(y <= sy - 1 and sy + 17 <= y + h for _, sy in positions[:27]), "the display leaves an inventory row"
+    fill_rect(c, x, y, w, h, DISPLAY_FILL)
+    c.hline(x, x + w - 1, y, DISPLAY_RIM)
+    c.vline(x, y, y + h - 1, DISPLAY_RIM)
+    c.hline(x + 1, x + w - 1, y + h - 1, PANEL_LIGHT_RIM)
+    c.vline(x + w - 1, y + 1, y + h - 1, PANEL_LIGHT_RIM)
+    for slot in (CROPNALYZER_INPUT, CROPNALYZER_OUTPUT, CROPNALYZER_ENERGY):
+        slot_frame(c, *slot)
+    # arrow from the input to the output
+    ax = CROPNALYZER_INPUT[0] + 19
+    ay = CROPNALYZER_INPUT[1] + 7
+    arrow = (110, 110, 110)
+    for i in range(10):
+        c.set(ax + i, ay, arrow)
+        c.set(ax + i, ay + 1, arrow)
+    for i in range(4):
+        c.vline(ax + 9 + i, ay - 3 + i, ay + 4 - i, arrow)
+    _ghost(c, *CROPNALYZER_INPUT, crop_seed)
+    return c
+
+
 def _plant_textures():
     textures = {}
     for name, largest, style, stem, leaf, ripe in SPECIES:
@@ -473,6 +536,8 @@ TEXTURES = {
     "item/coffee_beans.png": coffee_beans,
     "item/hops.png": hops,
     "gui/container/cropmatron.png": cropmatron_screen,
+    "item/cropnalyzer.png": cropnalyzer,
+    "gui/container/cropnalyzer.png": cropnalyzer_screen,
     "block/cropmatron_front.png": cropmatron_front,
     "block/cropmatron_side.png": cropmatron_side,
     **_plant_textures(),
