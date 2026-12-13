@@ -1,0 +1,203 @@
+# IndustrialCraft 2: plantações
+
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+
+Código: pacote `com.goodoldtimes.ic2.crop`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `CropCard` é uma espécie, `CropSpecies` a lista delas, `CropState` o que uma estaca guarda, `CropSite` o mundo em volta da estaca (o bloco implementa), `CropRule` a regra comum e `CrossingRule` o cruzamento. Os itens são nomeados pelo id (`minecraft:wheat`, `good-old-times:hops`).
+
+## Espécies
+
+A tabela é o vocabulário da área. Os ids seguem a ordem de registro do 1.95b (0 a 19); espécies novas entram depois, com o próximo id livre. Um id desconhecido é tratado como a erva daninha, como no original.
+
+Os cinco números de cada espécie são, nesta ordem, **química, comida, defesa, cor e erva**. Eles não mudam o crescimento: servem ao cruzamento (§ Cruzamento) e ao analisador de plantas. O **tempo de crescimento** é o número de pontos de crescimento para passar de um tamanho ao seguinte; o padrão é nível × 200. A **chance de colheita** padrão é 0,95 por nível (§ Colheita e sementes).
+
+| Id | Espécie | Nível | Números | Atributos | Maior tamanho | Para crescer | Tempo por tamanho | Dá | Depois da colheita |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Weed (erva daninha) | 0 | 0 0 1 0 5 | Weed, Bad | 3 | nada | 300 | nada (não se colhe) | — |
+| 1 | Wheat (trigo) | 1 | 0 4 0 0 2 | Yellow, Food, Wheat | 7 | luz 9 ou mais | 200 | 1 `minecraft:wheat` no tamanho 7 | 2 |
+| 2 | Pumpkin (abóbora) | 1 | 0 1 0 3 1 | Orange, Decoration, Stem | 4 | nada | 200; 600 do 3 para o 4 | 1 `minecraft:pumpkin` no tamanho 4 | 3 |
+| 3 | Melon (melancia) | 2 | 0 4 0 2 0 | Green, Food, Stem | 4 | nada | 250; 700 do 3 para o 4 | no tamanho 4: 1 em 3 um `minecraft:melon`, senão 2 a 5 `minecraft:melon_slice` | 3 |
+| 4 | Dandelion (dente-de-leão) | 2 | 1 1 0 5 1 | Yellow, Flower | 4 | luz 12 ou mais | 400; 600 do 3 para o 4 | 1 `minecraft:yellow_dye` no tamanho 4 | 3 |
+| 5 | Rose (rosa) | 2 | 1 1 0 5 1 | Red, Flower, Rose | 4 | luz 12 ou mais | 400; 600 do 3 para o 4 | 1 `minecraft:red_dye` no tamanho 4 | 3 |
+| 6 | Blackthorn (abrunheiro) | 2 | 1 1 0 5 1 | Black, Flower, Rose | 4 | luz 12 ou mais | 400; 600 do 3 para o 4 | 1 `minecraft:ink_sac` (o corante preto do 1.2.5) no tamanho 4 | 3 |
+| 7 | Tulip (tulipa) | 2 | 1 1 0 5 1 | Purple, Flower, Tulip | 4 | luz 12 ou mais | 400; 600 do 3 para o 4 | 1 `minecraft:purple_dye` no tamanho 4 | 3 |
+| 8 | Cyazint | 2 | 1 1 0 5 1 | Blue, Flower | 4 | luz 12 ou mais | 400; 600 do 3 para o 4 | 1 `minecraft:cyan_dye` no tamanho 4 | 3 |
+| 9 | Venomilia | 3 | 3 1 3 3 3 | Purple, Flower, Tulip, Poison | 5 | luz 12 ou mais, até o tamanho 4 | 400; 600 a partir do 3 | tamanho 4: 1 `minecraft:purple_dye`; tamanho 5: 1 `good-old-times:grin_powder` | 3 |
+| 10 | Reed (cana) | 2 | 0 0 1 0 2 | Reed | 3 | nada | 200 | tamanho − 1 `minecraft:sugar_cane`, a partir do tamanho 2 | 1 |
+| 11 | Stickreed | 4 | 2 0 1 0 1 | Reed, Resin | 4 | nada | 100 | tamanhos 2 e 3: tamanho − 1 `minecraft:sugar_cane`; tamanho 4: 1 `good-old-times:sticky_resin` | do tamanho 4: 1, 2 ou 3 sorteado; dos outros: 1 |
+| 12 | Cocoa (cacau) | 3 | 1 3 0 4 0 | Brown, Food, Stem | 4 | nutrientes 3 ou mais | 400; 900 do 3 para o 4 | 1 `minecraft:cocoa_beans` no tamanho 4 | 3 |
+| 13 | Ferru | 6 | 2 0 0 1 0 | Gray, Leaves, Metal | 4 | do 3 para o 4: `minecraft:iron_ore` de 1 a 3 blocos abaixo | 800; 2000 do 3 para o 4 | 1 `good-old-times:small_iron_dust` no tamanho 4 (chance de colheita pela metade) | 2 |
+| 14 | Aurelia | 8 | 2 0 0 2 0 | Gold, Leaves, Metal | 4 | do 3 para o 4: `minecraft:gold_ore` de 1 a 3 blocos abaixo | 1000; 2200 do 3 para o 4 | 1 `minecraft:gold_nugget` no tamanho 4 | 2 |
+| 15 | Redwheat (trigo vermelho) | 6 | 3 0 0 2 0 | Red, Redstone, Wheat | 7 | luz de 5 a 10 | 600 | no tamanho 7: 1 `minecraft:redstone` se a estaca recebe sinal de redstone; senão, meio a meio, `minecraft:redstone` ou `minecraft:wheat` (chance de colheita fixa 0,5) | 2 |
+| 16 | Nether Wart (fungo do Nether) | 5 | 4 2 0 2 1 | Red, Nether, Ingredient, Soulsand | 3 | nada | 1000 | 1 `minecraft:nether_wart` no tamanho 3 (chance de colheita fixa 2,0) | 1 |
+| 17 | Terra Wart | 5 | 2 4 0 3 0 | Blue, Aether, Consumable, Snow | 3 | nada | 1000 | 1 `good-old-times:terra_wart` no tamanho 3 (chance de colheita fixa 0,8) | 1 |
+| 18 | Coffee (café) | 7 | 1 4 1 2 0 | Leaves, Ingrident, Beans | 5 | luz 9 ou mais | 1400; 700 do 3 para o 4; 2100 do 4 para o 5 | tamanho 4: colhe sem dar nada; tamanho 5: 1 `good-old-times:coffee_beans` | 3 |
+| 19 | Hops (lúpulo) | 5 | 2 2 0 1 1 | Green, Ingredient, Wheat | 7 | luz 9 ou mais | 600 | 1 `good-old-times:hops` no tamanho 7 | 3 |
+
+O atributo "Ingrident" do café está escrito assim no original e fica assim: os atributos se comparam por texto no cruzamento, então ele não casa com o "Ingredient" do fungo do Nether nem do lúpulo.
+
+Quem a espécie diz ter descoberto (aparece no analisador): Notch para trigo, abóbora, dente-de-leão, rosa, cana, cacau e fungo do Nether; Chao para a melancia; raGan para a venomilia; raa1337 para a stickreed e o trigo vermelho; Snoochy para o café; Alblaka para as demais.
+
+### Comportamentos próprios
+
+- **Trigo, abóbora, melancia.** A semente que sai ao colher a planta (§ Colheita e sementes) é a do jogo, e não um saco de sementes, quando crescimento, ganho e resistência são todos 1 ou menos: 1 `minecraft:wheat_seeds`; 1 a 3 `minecraft:pumpkin_seeds`; 1 ou 2 `minecraft:melon_seeds`.
+- **Peso do ambiente.** O padrão soma umidade, nutrientes e ar (§ Crescimento). Abóbora e melancia pesam umidade × 1,1, nutrientes × 0,9 e ar × 1; cana e stickreed, umidade × 1,2, nutrientes × 1 e ar × 0,8; cacau, umidade × 0,8, nutrientes × 1,3 e ar × 0,9; café, umidade × 0,4, nutrientes × 1,4 e ar × 1,2. O resultado é cortado para inteiro.
+- **Venomilia.** No 1.95b ela cresce até o tamanho 4 e para: a condição de crescimento aceita "menor que 4 com luz 12 ou mais" ou "exatamente 5", e do 4 nada a leva ao 5. O estágio 5 existe (o pó de sorriso, o veneno, a erva daninha), mas o crescimento não chega nele; mantemos assim. No tamanho 5, um ser vivo que passa por ela ganha veneno (nível I) por 5 a 14 segundos e ela volta ao tamanho 4; um jogador agachado escapa em 49 de 50 vezes. Clicar nela com o botão direito ou o esquerdo sem estar agachado conta como passar por ela. Só é erva daninha no tamanho 5 com crescimento 8 ou mais.
+- **Cana, stickreed, erva daninha.** Ninguém as pisoteia (§ Colheita e sementes, pisoteio).
+- **Erva daninha.** O clique esquerdo só a arranca: a estaca fica vazia e não sai semente.
+- **Trigo vermelho.** No tamanho 7 emite sinal de redstone e luz 7.
+- **Fungo do Nether e Terra Wart.** Cada um tem seu bloco: areia das almas (`minecraft:soul_sand`) para o fungo, bloco de neve (`minecraft:snow_block`) para a Terra Wart, de 1 a 3 blocos abaixo da estaca. Sobre o seu bloco, a cada tique de plantação a planta ganha, antes do crescimento normal, metade de um crescimento a mais (a taxa é sorteada à parte; ver § Crescimento). Sobre o bloco do outro, 1 tique em 300 ela vira o outro.
+- **Ferru e Aurelia.** Só o minério comum conta (`minecraft:iron_ore`, `minecraft:gold_ore`), como o único que existia no 1.2.5.
+
+"De 1 a 3 blocos abaixo" se lê de cima para baixo e para no primeiro ar: o bloco precisa estar no máximo 3 abaixo, sem ar entre ele e a estaca.
+
+### Sementes de base
+
+Itens do jogo que, usados numa estaca vazia, plantam uma espécie (o bloco aplica):
+
+| Item | Espécie | Tamanho | Crescimento, ganho, resistência | Itens gastos |
+|---|---|---|---|---|
+| sementes de trigo | Wheat | 1 | 1, 1, 1 | 1 |
+| sementes de abóbora | Pumpkin | 1 | 1, 1, 1 | 1 |
+| sementes de melancia | Melon | 1 | 1, 1, 1 | 1 |
+| fungo do Nether | Nether Wart | 1 | 1, 1, 1 | 1 |
+| Terra Wart | Terra Wart | 1 | 1, 1, 1 | 1 |
+| grãos de café | Coffee | 1 | 1, 1, 1 | 1 |
+| cana-de-açúcar | Reed | 1 | 3, 0, 2 | 1 |
+| grãos de cacau | Cocoa | 1 | 0, 0, 0 | 1 |
+| rosa | Rose | 4 | 1, 1, 1 | 4 |
+| dente-de-leão | Dandelion | 4 | 1, 1, 1 | 4 |
+
+## Crescimento
+
+### O que a estaca guarda
+
+Espécie (−1 = estaca sem planta), tamanho, os três **atributos de cultivo** crescimento, ganho e resistência (de 0 a 31 cada), nível de análise, pontos de crescimento, reservas de nutrientes, de água e de herbicida (weed-ex), se a estaca é dupla, e 16 números livres para a espécie. Esvaziar a estaca tira a planta, o tamanho, os atributos, o nível de análise, os números livres, as leituras do ambiente e a estaca dupla; os pontos de crescimento e as três reservas ficam.
+
+### O tique de plantação
+
+A estaca tem um **tique de plantação** a cada 256 tiques de jogo; cada estaca começa num ponto sorteado da contagem, para não andarem todas juntas.
+
+### Leituras do ambiente
+
+Três números, guardados até a próxima leitura. Cada tique de plantação relê um deles, em rodízio de quatro tiques: umidade, nenhum, ar, nutrientes. Uma leitura pedida quando ainda não há valor (planta recém-posta) é feita na hora.
+
+- **Umidade:** +2 em rio ou pântano; +1 em floresta ou selva; −1 em deserto; +2 com a terra arada de baixo no máximo da molhagem (7); +2 com 5 ou mais de água guardada; mais a água guardada dividida por 25, arredondada para cima.
+- **Nutrientes:** +2 em pântano, cogumelo ou selva; +1 em floresta; +1 por bloco de terra (`minecraft:dirt`) seguido logo abaixo da terra arada (2, 3 e 4 blocos abaixo da estaca, parando no primeiro que não é terra); mais os nutrientes guardados divididos por 20, arredondados para cima.
+- **Ar:** a altura acima de 64, um ponto a cada 15 blocos, de 0 a 4; mais a metade (para baixo) de uma conta de espaço aberto; +2 se o bloco de cima da estaca vê o céu. A conta de espaço aberto começa em 9 e perde 1 por bloco sólido ou estaca de plantação, mas olha só quatro lugares na altura da estaca: ela mesma, oeste, norte e noroeste. Como a própria estaca sempre conta, a conta fica entre 5 e 8 e soma 2 a 4. É uma falha do original (o laço devia olhar os 9 lugares em volta); mantemos.
+
+No jogo moderno os biomas não são classes: o bloco diz quais desses seis tipos (rio, pântano, floresta, selva, deserto, cogumelo) o bioma tem, e um bioma pode ter mais de um.
+
+### Cada tique
+
+Uma planta na estaca, a cada tique de plantação, nesta ordem:
+
+1. A regra própria da espécie, se houver (as duas verrugas, § Espécies).
+2. Se a espécie pode crescer agora (tabela, "Para crescer", e o tamanho abaixo do maior), soma a **taxa de crescimento** aos pontos. Quando os pontos chegam ao tempo de crescimento do tamanho atual, o tamanho sobe 1 e os pontos voltam a 0.
+3. A reserva de nutrientes e a de água perdem 1 cada (sem passar de 0).
+4. A erva daninha se espalha, se for o caso (§ Ervas daninhas).
+
+### Taxa de crescimento
+
+- Base: 3 + um sorteio de 0 a 6 + o crescimento.
+- **Precisa:** (nível − 1) × 4 + crescimento + ganho + resistência (no mínimo 0).
+- **Tem:** o peso que a espécie dá às três leituras (§ Espécies, comportamentos próprios; o padrão é a soma) × 5.
+- Com tem ≥ precisa, a base é multiplicada por (100 + tem − precisa) / 100.
+- Com tem < precisa, a falta vale (precisa − tem) × 4. Acima de 100, a planta morre (a estaca esvazia e o tique dá 0) se um sorteio de 0 a 31 sai maior que a resistência. Senão, a base é multiplicada por (100 − falta) / 100, nunca abaixo de 0.
+
+Todas as contas são inteiras, cortando para baixo.
+
+## Colheita e sementes
+
+### Colher (clique direito)
+
+Só uma planta madura (tabela, coluna "Dá") se colhe. A **chance de colheita** é a da espécie (0,95 por nível, salvo as exceções da tabela) multiplicada por 1,03 para cada ponto de ganho. Dela se tira um número sorteado entre 0 e 1; enquanto o resto fica acima de 0, sai mais um item e se tira outro sorteio. Assim, uma chance de 0,8 dá quase sempre 0 ou 1 item; uma de 2,0 (fungo do Nether) dá em média 2.
+
+Cada item que sai ganha mais 1 unidade com chance (ganho + 1) em 100. Depois, a planta volta ao seu tamanho depois da colheita. A colheita conta como feita mesmo quando não sai nada (o café no tamanho 4, por exemplo).
+
+### Arrancar (clique esquerdo)
+
+Arrancar colhe primeiro, se a planta está madura, e depois sorteia as sementes; no fim a estaca fica vazia (só a planta sai: os pontos de crescimento e as reservas ficam).
+
+- **Chance de semente da espécie:** 0 no tamanho 1; senão 0,5, pela metade no tamanho 2, multiplicada por 0,8 por nível. Ela é lida já com o tamanho de depois da colheita.
+- **Primeira chance:** a da espécie × 1,1 por ponto de resistência.
+- **Se houve colheita:** uma semente com chance (primeira + 1) × 0,8; outra com chance (a da espécie + crescimento / 100), × 0,8 quando quem arranca é uma máquina, × 0,95 por ponto de ganho acima de 23.
+- **Se não houve colheita:** uma semente com chance primeira × 1,5.
+
+Cada semente é um **saco de sementes** (`good-old-times:crop_seed`) com a espécie, o crescimento, o ganho, a resistência e o nível de análise da planta; trigo, abóbora e melancia de atributos de base dão a semente do jogo (§ Espécies, comportamentos próprios). A erva daninha não se arranca assim: o clique esquerdo só a tira (§ Espécies).
+
+### Pisoteio
+
+Um ser vivo que cai sobre a planta ou corre por ela pode pisoteá-la: 1 vez em 100, e só se um sorteio de 0 a 39 sai maior que a resistência. A planta se perde (a estaca fica vazia) e a terra arada de baixo vira terra. Cana, stickreed e erva daninha nunca são pisoteadas; a venomilia, antes, envenena (§ Espécies).
+
+## Cuidados
+
+Itens usados na estaca, com ou sem planta. "Por máquina" é o cultivador automático (crop-matron).
+
+| Cuidado | Efeito |
+|---|---|
+| Fertilizante (ou farinha de osso) | só com menos de 100 nutrientes guardados: +100 à mão, +90 por máquina |
+| Célula de hidratação | à mão, enche a água até 200; por máquina, até 180 e só com menos de 180; nunca mais do que a célula ainda tem, e a célula se gasta no que entregou |
+| Herbicida (weed-ex) | +50 guardados, só abaixo de 100 à mão ou abaixo de 150 por máquina (ver abaixo) |
+| Balde de água ou célula de água | a água guardada sobe para 10, se estava abaixo disso |
+| Sementes de trigo | +25 nutrientes, se havia 50 ou menos |
+
+**O herbicida faz mal à planta.** Com uma planta (que não seja a erva daninha) e 75 ou mais guardados depois de aplicar, 1 vez em 5 à mão (1 em 3 por máquina) um sorteio de 0 a 4 tira 1 ponto: com 0, do crescimento, do ganho e da resistência; com 1, do ganho e da resistência; de 2 a 4, só da resistência (nenhum abaixo de 0). A sequência em cascata é a do original. À mão o sorteio de 1 em 3 também é feito, mas quem decide é o de 1 em 5.
+
+## Cruzamento
+
+Só numa **estaca dupla vazia** (sem planta), e só em 1 tique de plantação em 3. Os quatro vizinhos (oeste, leste, norte, sul, nesta ordem) são consultados:
+
+- **Quem entra como pai:** uma estaca vizinha com planta que não seja a erva daninha, de uma espécie que poderia crescer na estaca dupla (a condição da tabela, lida com a estaca dupla, vazia, de tamanho 0) e grande o bastante para cruzar (tamanho 3 ou mais). Ela entra se um sorteio de 0 a 19 não passa da sua **chance de cruzar**: 4, +1 com crescimento 16 ou mais, +1 com crescimento 30 ou mais, e, com resistência 28 ou mais, mais 27 − resistência (ou seja, uma planta muito resistente cruza menos).
+- **Menos de 2 pais:** nada acontece; a estaca segue dupla e vazia, e o tique segue como o de uma estaca vazia (§ Ervas daninhas).
+
+### Qual espécie nasce
+
+Para cada espécie registrada (menos a erva daninha) que poderia crescer na estaca dupla, soma-se o **peso** dela para cada pai; a espécie nova é sorteada na proporção dos pesos. O peso da espécie A para um pai da espécie B:
+
+- **A mesma espécie:** 500.
+- Senão, para cada um dos cinco números (química, comida, defesa, cor, erva), pela diferença entre A e B:
+
+| Diferença | Soma |
+|---|---|
+| 0 | +3 |
+| 1 | +1 |
+| 2 | 0 |
+| 3 ou mais | +2 |
+
+  A tabela é a do original como ele roda: os casos da comparação caem um no outro, de modo que diferença 0 soma 3 (e não 2) e diferença grande soma 2 (e não tira 1). Mantemos.
+- +5 por atributo em comum, sem diferenciar maiúsculas.
+- Pai de nível 2 ou mais abaixo de A (nível de B menor que o de A − 1): −2 por nível de diferença.
+- Pai mais de 3 níveis acima de A: − a diferença de níveis.
+- Nunca abaixo de 0.
+
+A conta passa por **todas as espécies registradas**, inclusive as que entrarem depois das 20 do 1.95b: cada espécie nova que pode crescer ali soma seu peso e muda as chances das antigas.
+
+### A planta nova
+
+Tamanho 1; a estaca volta a ser simples. Crescimento, ganho e resistência são, cada um, a média dos pais (inteira, cortando para baixo) mais um sorteio de −n a +n, n = número de pais, mantidos entre 0 e 31. O nível de análise fica 0. No mesmo tique, a planta nova já segue o tique normal (crescimento, reservas, erva daninha).
+
+## Ervas daninhas
+
+### Na estaca vazia
+
+Uma estaca sem planta (simples, ou dupla cujo cruzamento não saiu neste tique), a cada tique de plantação, nesta ordem:
+
+1. Sorteia de 0 a 99. Se não sai 0, pula para o passo 3.
+2. Saiu 0: se há herbicida guardado, gasta 5 (a reserva pode ficar abaixo de 0) e segue para o passo 3. Sem herbicida, nasce uma **erva daninha** de tamanho 1 (a estaca é esvaziada antes, então uma estaca dupla volta a ser simples), e o tique continua como o de uma planta (§ Crescimento).
+3. Com herbicida guardado (acima de 0), 1 vez em 10 a reserva perde mais 1. O tique acaba aqui.
+
+As reservas de nutrientes e de água de uma estaca vazia não diminuem.
+
+### Quem é erva daninha
+
+A erva daninha (espécie 0) a partir do tamanho 2, e qualquer planta com crescimento 24 ou mais a partir do tamanho 2. A venomilia é exceção: só no tamanho 5 e com crescimento 8 ou mais (§ Espécies).
+
+### Espalhar
+
+No fim de cada tique, uma planta que é erva daninha tenta se espalhar quando um sorteio de 0 a 49, menos o seu crescimento, dá 2 ou menos. O lado é um sorteio de 0 a 3 cujos casos caem um no outro no original: 1 cai a oeste, 3 cai ao norte, e 0 e 2 caem na própria erva, onde nada acontece. Na prática, a erva só se espalha para oeste e para norte, e só em metade das tentativas. É uma falha do 1.95b; mantemos.
+
+No lugar sorteado:
+
+- **Uma estaca de plantação** é tomada quando está vazia, ou quando tem uma planta que não é erva daninha, um sorteio de 0 a 31 sai maior ou igual à resistência dela e ela não tem herbicida guardado (se tiver, gasta 5 e escapa). A estaca é esvaziada e recebe uma erva daninha de tamanho 1 com o maior dos dois crescimentos, +1 em metade das vezes enquanto estiver abaixo de 31.
+- **Um bloco de ar** sobre terra, grama ou terra arada: o bloco de baixo vira grama e nasce grama alta em cima.
+- Qualquer outra coisa: nada.
