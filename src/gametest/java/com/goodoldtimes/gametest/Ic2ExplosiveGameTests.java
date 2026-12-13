@@ -28,6 +28,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -411,6 +413,28 @@ public class Ic2ExplosiveGameTests {
 		lit.discard();
 		helper.getLevel().getServer().getPlayerList().remove(player);
 		helper.succeed();
+	}
+
+	/**
+	 * A dispenser holding two sticky dynamite, powered, shoots one lit sticky stick with the
+	 * 100-tick fuse (a few ticks burnt) and keeps the other.
+	 */
+	@GameTest
+	public void dispenserShootsStickyDynamite(GameTestHelper helper) {
+		helper.setBlock(SPOT, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.UP));
+		DispenserBlockEntity dispenser = helper.getBlockEntity(SPOT, DispenserBlockEntity.class);
+		dispenser.insertItem(new ItemStack(Ic2Explosives.STICKY_DYNAMITE, 2));
+		helper.setBlock(SPOT.below(), Blocks.REDSTONE_BLOCK);
+		helper.startSequence()
+				.thenExecuteAfter(6, () -> {
+					DynamiteEntity shot = helper.findOneEntity(Ic2Explosives.STICKY_DYNAMITE_ENTITY);
+					check(helper, shot.getFuse() < DynamiteEntity.THROWN_FUSE && shot.getFuse() > DynamiteEntity.THROWN_FUSE - 10,
+							"fuse " + shot.getFuse());
+					check(helper, dispenser.countItem(Ic2Explosives.STICKY_DYNAMITE) == 1, "left " + dispenser.countItem(Ic2Explosives.STICKY_DYNAMITE));
+					helper.assertEntityNotPresent(Ic2Explosives.DYNAMITE_ENTITY);
+					shot.discard();
+				})
+				.thenSucceed();
 	}
 
 	/** A cow on stone three blocks east of {@link #SPOT}, and {@code state} primed at the spot with a 1-tick fuse. */
