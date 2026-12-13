@@ -9,6 +9,7 @@ import com.goodoldtimes.buildcraft.AutoWorkbenchBlockEntity;
 import com.goodoldtimes.buildcraft.AutoWorkbenchMenu;
 import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.energy.MjBuffer;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
@@ -132,33 +133,41 @@ public class BuildCraftFactoryMachineGameTests {
 	}
 
 	/**
-	 * Two tables, each with a wooden pipe holding 1 MJ: one crafts (two logs), the other cannot
-	 * (one log, no chest). The crafting pipe gets 4 planks, more than 1 MJ would pay for, and its
-	 * store ends equal to the other's: the craft took no MJ.
+	 * A wooden pipe holding only 1 MJ, its activation minimum, pulls a whole craft from the table:
+	 * 4 planks in one work tick, where a paid pull of 1 MJ takes one item.
 	 */
 	@GameTest(maxTicks = 40)
-	public void autoWorkbenchPipePullSpendsNoMj(GameTestHelper helper) {
-		BlockPos crafting = new BlockPos(2, 2, 2);
-		BlockPos idle = new BlockPos(2, 2, 5);
-		helper.setBlock(crafting, BuildCraftFactoryMachines.AUTO_WORKBENCH);
-		helper.setBlock(idle, BuildCraftFactoryMachines.AUTO_WORKBENCH);
-		table(helper, crafting).grid().setItem(0, new ItemStack(Items.OAK_LOG, 2));
-		table(helper, idle).grid().setItem(0, new ItemStack(Items.OAK_LOG));
-		helper.setBlock(crafting.east(), BuildCraftTransport.block(PipeKind.WOODEN_TRANSPORT_PIPE));
-		helper.setBlock(idle.east(), BuildCraftTransport.block(PipeKind.WOODEN_TRANSPORT_PIPE));
-		helper.runAfterDelay(2, () -> {
-			pull(helper, crafting.east());
-			pull(helper, idle.east());
-		});
+	public void autoWorkbenchGivesAWholeCraftForOneMj(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(2, 2, 3);
+		BlockPos wood = pos.east();
+		helper.setBlock(pos, BuildCraftFactoryMachines.AUTO_WORKBENCH);
+		table(helper, pos).grid().setItem(0, new ItemStack(Items.OAK_LOG, 2));
+		helper.setBlock(wood, BuildCraftTransport.block(PipeKind.WOODEN_TRANSPORT_PIPE));
+		helper.runAfterDelay(2, () -> pull(helper, wood));
 		helper.runAfterDelay(5, () -> {
-			check(helper, carried(helper, crafting.east(), Items.OAK_PLANKS) == 4,
-					"the crafting pipe got " + carried(helper, crafting.east(), Items.OAK_PLANKS) + " planks");
-			check(helper, pipe(helper, idle.east()).items().isEmpty(), "the idle pipe got " + pipe(helper, idle.east()).items().size() + " items");
-			float paid = store(helper, crafting.east()).stored();
-			float unpaid = store(helper, idle.east()).stored();
-			check(helper, paid == unpaid, "the crafting pipe's store holds " + paid + " MJ, the idle one's " + unpaid);
+			check(helper, carried(helper, wood, Items.OAK_PLANKS) == 4, "1 MJ pulled " + carried(helper, wood, Items.OAK_PLANKS) + " planks");
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * The wooden pipe's pull from the table, run on a store that loses nothing (so any MJ used
+	 * would show): with 10 MJ held, the pull gives 4 planks and the store still holds 10 MJ.
+	 */
+	@GameTest
+	public void autoWorkbenchPipePullSpendsNoMj(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(2, 2, 3);
+		helper.setBlock(pos, BuildCraftFactoryMachines.AUTO_WORKBENCH);
+		AutoWorkbenchBlockEntity table = table(helper, pos);
+		table.grid().setItem(0, new ItemStack(Items.OAK_LOG, 2));
+		MjBuffer store = new MjBuffer(1, 64, 1, 64, 0, 1);
+		store.receive(10, MjSide.UP);
+		ItemStack taken = ItemPipeBlockEntity.specialPull(store, helper.getLevel().getGameTime(), table, Direction.EAST);
+		check(helper, taken.is(Items.OAK_PLANKS) && taken.getCount() == 4, "the pull gave " + taken);
+		check(helper, store.stored() == 10.0F, "the store holds " + store.stored() + " MJ after the pull");
+		ItemStack left = table.grid().getItem(0);
+		check(helper, left.is(Items.OAK_LOG) && left.getCount() == 1, "the slot holds " + left);
+		helper.succeed();
 	}
 
 	/**
