@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "A": "good-old-times:advanced_alloy",
+    "G": "minecraft:glass"
+  },
+  "pattern": [
+    "GAG",
+    "GGG",
+    "GAG"
+  ],
+  "result": {
+    "count": 7,
+    "id": "good-old-times:reinforced_glass"
+  }
+}

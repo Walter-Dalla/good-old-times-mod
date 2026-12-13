@@ -272,5 +272,18 @@
 	"subtitles.good-old-times.ic2.battery_use": "Bateria descarrega",
 	"subtitles.good-old-times.ic2.quantum_boots": "Botas quânticas saltam",
 	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Capacete quântico respira",
-	"block.good-old-times.ic2_pump": "Bomba"
+	"block.good-old-times.ic2_pump": "Bomba",
+	"block.good-old-times.bronze_block": "Bloco de Bronze",
+	"block.good-old-times.uranium_block": "Bloco de Urânio",
+	"tag.item.c.storage_blocks.bronze": "Blocos de Bronze",
+	"tag.item.c.storage_blocks.uranium": "Blocos de Urânio",
+	"tag.block.c.storage_blocks.bronze": "Blocos de Bronze",
+	"tag.block.c.storage_blocks.uranium": "Blocos de Urânio",
+	"block.good-old-times.reinforced_stone": "Pedra Reforçada",
+	"block.good-old-times.reinforced_glass": "Vidro Reforçado",
+	"block.good-old-times.reinforced_door": "Porta Reforçada",
+	"block.good-old-times.iron_fence": "Grade de Ferro",
+	"block.good-old-times.rubber_sheet": "Folha de Borracha",
+	"block.good-old-times.scaffold": "Andaime",
+	"block.good-old-times.iron_scaffold": "Andaime de Ferro"
 }

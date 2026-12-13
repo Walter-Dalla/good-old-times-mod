@@ -1,5 +1,7 @@
 {
   "values": [
-    "good-old-times:tin_block"
+    "good-old-times:tin_block",
+    "good-old-times:bronze_block",
+    "good-old-times:uranium_block"
   ]
 }

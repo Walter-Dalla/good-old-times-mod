@@ -1,0 +1,43 @@
+{
+  "variants": {
+    "strength=0": {
+      "model": "good-old-times:block/scaffold"
+    },
+    "strength=1": {
+      "model": "good-old-times:block/scaffold"
+    },
+    "strength=10": {
+      "model": "good-old-times:block/scaffold"
+    },
+    "strength=11": {
+      "model": "good-old-times:block/scaffold"
+    },
+    "strength=12": {
+      "model": "good-old-times:block/scaffold"
+    },
+    "strength=2": {
+      "model": "good-old-times:block/scaffold"
+    },
+    "strength=3": {
+      "model": "good-old-times:block/scaffold"
+    },
+    "strength=4": {
+      "model": "good-old-times:block/scaffold"
+    },
+    "strength=5": {
+      "model": "good-old-times:block/scaffold_reinforced"
+    },
+    "strength=6": {
+      "model": "good-old-times:block/scaffold"
+    },
+    "strength=7": {
+      "model": "good-old-times:block/scaffold"
+    },
+    "strength=8": {
+      "model": "good-old-times:block/scaffold"
+    },
+    "strength=9": {
+      "model": "good-old-times:block/scaffold"
+    }
+  }
+}

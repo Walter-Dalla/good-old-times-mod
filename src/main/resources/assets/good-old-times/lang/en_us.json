@@ -272,5 +272,18 @@
 	"subtitles.good-old-times.ic2.battery_use": "Battery discharges",
 	"subtitles.good-old-times.ic2.quantum_boots": "Quantum Boots leap",
 	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Quantum Helmet breathes",
-	"block.good-old-times.ic2_pump": "Pump"
+	"block.good-old-times.ic2_pump": "Pump",
+	"block.good-old-times.bronze_block": "Block of Bronze",
+	"block.good-old-times.uranium_block": "Block of Uranium",
+	"tag.item.c.storage_blocks.bronze": "Bronze Storage Blocks",
+	"tag.item.c.storage_blocks.uranium": "Uranium Storage Blocks",
+	"tag.block.c.storage_blocks.bronze": "Bronze Storage Blocks",
+	"tag.block.c.storage_blocks.uranium": "Uranium Storage Blocks",
+	"block.good-old-times.reinforced_stone": "Reinforced Stone",
+	"block.good-old-times.reinforced_glass": "Reinforced Glass",
+	"block.good-old-times.reinforced_door": "Reinforced Door",
+	"block.good-old-times.iron_fence": "Iron Fence",
+	"block.good-old-times.rubber_sheet": "Rubber Sheet",
+	"block.good-old-times.scaffold": "Scaffold",
+	"block.good-old-times.iron_scaffold": "Iron Scaffold"
 }
