@@ -29,7 +29,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * The templates and blueprints of a world, kept in the overworld's saved data
- * ({@code docs/modpack/buildcraft-plantas.md} § Onde as plantas ficam). Templates and blueprints
+ * ({@code docs/modpack/buildcraft-plantas.md}). Templates and blueprints
  * share one numbering, from 1; each entry has a name unique in the store. Each player has a
  * library: the numbers the library block put in it, listed by name.
  *

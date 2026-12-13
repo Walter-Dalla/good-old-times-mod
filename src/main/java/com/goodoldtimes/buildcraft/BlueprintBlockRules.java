@@ -33,8 +33,8 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /**
- * How each block becomes a blueprint cell and is built back ({@code docs/modpack/buildcraft-plantas.md}
- * § Regras por bloco). A block without a rule of its own takes the default rule: the cell keeps
+ * How each block becomes a blueprint cell and is built back ({@code docs/modpack/buildcraft-plantas.md}).
+ * A block without a rule of its own takes the default rule: the cell keeps
  * the state, the whole block entity data and the block's drops; it is valid where the world holds
  * the same block; building sets the state and loads the data into the new block entity; a turn
  * turns the state; the cost is the stored drops, or the block's item when none were stored.

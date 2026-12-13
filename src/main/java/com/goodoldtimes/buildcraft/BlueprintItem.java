@@ -24,7 +24,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import io.netty.buffer.ByteBuf;
 
 /**
- * The template and the blueprint items ({@code docs/modpack/buildcraft-plantas.md} § Os itens):
+ * The template and the blueprint items ({@code docs/modpack/buildcraft-plantas.md}):
  * one item per kind, stack of 1. A blank item has no {@link #WRITTEN} component; a written one
  * carries the number of its entry in the {@link BlueprintStore} and the entry's name, read and
  * written only through the static methods here. The tooltip shows the name.
