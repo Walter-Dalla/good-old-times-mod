@@ -59,7 +59,7 @@ Com tamanho 1 e fator 0,8: a um quarto do raio, exposto por inteiro, dano 9; na 
 
 ## Custo
 
-O pior caso é um mundo só de ar: todo raio anda até gastar a força, meio ponto por bloco. Medido pelo `ExplosionCostTest` (regra pura, mundo falso que só conta leituras, uma máquina de desenvolvimento em WSL2, 2026-12-13):
+O pior caso é um mundo só de ar: todo raio anda até gastar a força, meio ponto por bloco. Medido pelo `ExplosionCostTest` (regra pura, mundo falso que só conta leituras, uma máquina de desenvolvimento em WSL2, 2026-12-12):
 
 | Força | Passos | Raios primários | Leituras de bloco | Tempo da regra pura |
 |---|---|---|---|---|
