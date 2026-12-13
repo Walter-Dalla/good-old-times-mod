@@ -41,3 +41,23 @@ Um vão de 3 × 3 × 3 cercado de pedra, células de (0, 0, 0) a (2, 2, 2). O jo
 Com a semente 42 do gerador `java.util.Random`, o jato ocupa, nesta ordem: (1, 1, 2), (0, 1, 2), (1, 2, 2), (1, 1, 1), (1, 0, 2), (2, 1, 2), (0, 1, 1), (0, 0, 2), (0, 2, 2), (1, 2, 1), (2, 2, 2), (2, 1, 1) e (1, 0, 1). São 13 das 27 células: toda a face voltada para o jogador (9) e quatro da camada do meio. Nenhuma célula da camada do fundo (z = 0) é alcançada, porque a fila em largura gasta as 13 antes de chegar lá. A primeira troca de ordem com essa semente dá 4, 1, 2, 0, 5, 3: a primeira célula põe na fila oeste, cima, norte, baixo e leste (o sul está fechado).
 
 Numa fileira de 20 andaimes ao longo de x, o jato sobre andaimes que começa na ponta ocupa os 13 primeiros, mesmo que o jogador esteja olhando de modo a fechar essa direção.
+
+## Espuma e parede
+
+**Escala da resistência a explosão:** a mesma de `industrialcraft-2-construcao.md`; cada número abaixo é o que a explosão da 1.2.5 lia (resistência × 3 ÷ 5).
+
+### Espuma de construção (`construction_foam`)
+
+- Dureza 0,01, resistência 10 da 1.2.5 (6 na escala de hoje), som de lã. Não tem colisão: o jogador atravessa a espuma. Deixa a luz passar e não esconde as faces dos vizinhos.
+- Não dá nada ao ser quebrada.
+- **Endurece com a luz.** A cada tentativa compara a luz do lugar (a maior entre a do céu, já descontada a escuridão da hora, e a dos blocos) vezes 6 com um sorteio de 0 a 999: se a luz × 6 é maior ou igual ao sorteio, vira parede; se não, marca nova tentativa para daqui a 500 ticks. As tentativas começam pelos ticks aleatórios do bloco; a partir da primeira que falha, a espuma também se reagenda sozinha a cada 500 ticks até endurecer. Com luz 15 a chance é de 91 em 1000 por tentativa; no escuro total, 1 em 1000 (o sorteio 0).
+- **Endurece com areia.** Clique direito com areia na mão: vira parede na hora e gasta uma areia (no modo criativo não gasta, como os outros blocos do mod).
+- **Onde pode ficar.** A espuma só ocupa um lugar de ar, de fogo ou de líquido. É essa a regra que o pulverizador usa para saber onde a espuma "cabe".
+- Tem item (`construction_foam`), que aparece na aba criativa e põe o bloco como qualquer bloco.
+
+### Parede de espuma (`construction_foam_wall`)
+
+- Dureza 3, resistência 30 da 1.2.5 (18 na escala de hoje), som de pedra, picareta de pedra ou melhor.
+- Não dá nada ao ser quebrada, nem com Toque de Seda.
+- Tem uma de 16 cores (propriedade `color`, com os nomes das cores de tinta do jogo) e uma textura para cada cor. A parede que a espuma forma nasce cinza-claro: na 1.2.5 era o valor 7 da cor, que segue a ordem dos corantes (0 preto … 15 branco), o inverso da ordem da lã.
+- Não tem item nem aparece na aba criativa, como na 1.2.5.
