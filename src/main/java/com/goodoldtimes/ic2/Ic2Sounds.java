@@ -271,6 +271,10 @@ public final class Ic2Sounds {
 		blockLoop(Ic2Generators.block(GeneratorKind.GEOTHERMAL), Ic2Sounds.GEOTHERMAL_LOOP);
 		blockLoop(Ic2Generators.block(GeneratorKind.WATER_MILL), Ic2Sounds.WATERMILL_LOOP);
 		blockLoop(Ic2Generators.block(GeneratorKind.WIND_MILL), Ic2Sounds.WIND_GEN_LOOP);
+		// Mass fabricator: its loop while working, and the scrap loop over it while amplified.
+		blockLoop(Ic2Machines.MASS_FABRICATOR, state -> !isActive(state) ? List.of()
+				: state.getValue(MachineBlock.Fabricator.SCRAP) ? List.of(Ic2Sounds.MASS_FAB_LOOP, Ic2Sounds.MASS_FAB_SCRAP_SOLO)
+				: List.of(Ic2Sounds.MASS_FAB_LOOP));
 	}
 
 	/** Plays {@code sound} once at {@code at}, from the server so every player near hears it; nothing on a client. */

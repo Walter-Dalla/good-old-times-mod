@@ -237,6 +237,7 @@ No mundo (`mass_fabricator`, cai como `advanced_machine_block`):
 - **Aparência:** três, pelas propriedades `active` e `scrap` do bloco: parado (`active` falso; `scrap` é sempre falso parado), trabalhando (`active`) e trabalhando com amplificador (`active` e `scrap`). Carcaça da máquina avançada; na frente, uma câmara com um núcleo que brilha roxo trabalhando; com amplificador, faíscas amarelas na frente e saindo da grade dos lados.
 - **Espaços na tela** (176 × 166): sucata 0 (114, 54, só `scrap`), saída 1 (114, 18, só retira). À esquerda, "Progresso:" e a carga em porcentagem de 1000000 (carga × 100 ÷ 1000000, no máximo 100); enquanto o amplificador passa de 0, "Amplificador:" e o valor dele.
 - **Funis.** Baixo: sucata; cima e os quatro lados: saída. Como no original (lá a sucata entrava por baixo, por cano). Um funil do jogo não enche nada por baixo, então a sucata vem à mão, por vagonete com funil ou por cano de outro mod; o mesmo vale para o espaço de baixo das outras máquinas.
+- **Som:** trabalhando, toca em laço `mass_fab_loop`; trabalhando com amplificador, toca também, por cima, o laço `mass_fab_scrap_solo`; parado, nada. Como as outras máquinas, o cliente liga e desliga os laços pelo estado do bloco (`Ic2Sounds.blockLoop`).
 - **Salvo:** `energy`, `amplifier` e os espaços.
 - **Sem receita** nesta execução: a do 1.95b pede o cristal lapotron (ver "Adiado"). O bloco está na aba criativa.
 
