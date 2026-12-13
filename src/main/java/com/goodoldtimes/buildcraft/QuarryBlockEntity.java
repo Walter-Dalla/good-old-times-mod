@@ -26,6 +26,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -48,6 +49,13 @@ import net.minecraft.world.level.storage.ValueOutput;
  * frame queue, for drawing.
  */
 public class QuarryBlockEntity extends BlockEntity {
+	/**
+	 * The radius of the chunk tickets: level 31, entity ticking, the level of the game's own forced
+	 * chunks; the rings around come loaded too.
+	 */
+	public static final int TICKET_RADIUS = 2;
+	/** World ticks between two renewals of the tickets of a working quarry. */
+	static final int TICKET_RENEW_PERIOD = 100;
 	/** World ticks between two syncs of a moving head. */
 	static final int HEAD_SYNC_PERIOD = 2;
 
@@ -106,6 +114,9 @@ public class QuarryBlockEntity extends BlockEntity {
 	private long lastHeadSync;
 	private @Nullable Phase syncedPhase;
 	private @Nullable QuarryArea syncedBox;
+	/** Whether this load of the block entity already set its tickets once. */
+	private boolean ticketsSet;
+	private boolean ticketsHeld;
 
 	private record LoadedScan(int layer, int index, long[] blocked) {
 	}
@@ -203,7 +214,55 @@ public class QuarryBlockEntity extends BlockEntity {
 		if (buffer.stored() != storedBefore) {
 			setChanged();
 		}
+		updateTickets(level);
 		sync(level, state);
+	}
+
+	/** Whether the quarry keeps its chunks: while it works, and until the head is home once it is done. */
+	public boolean holdsChunks() {
+		return phase == Phase.FRAME || (arm != null && (arm.digging() || arm.inProcess()));
+	}
+
+	/**
+	 * The first tick of a load adds the tickets when the quarry holds its chunks and removes them
+	 * otherwise; then a holding quarry adds them again every {@link #TICKET_RENEW_PERIOD} ticks (a
+	 * neighbour quarry that finished may have taken a shared one) and a quarry that stops holding
+	 * removes them.
+	 */
+	private void updateTickets(ServerLevel level) {
+		boolean hold = holdsChunks();
+		if (!ticketsSet) {
+			ticketsSet = true;
+			setTickets(level, hold);
+		} else if (hold && level.getGameTime() % TICKET_RENEW_PERIOD == 0) {
+			setTickets(level, true);
+		} else if (!hold && ticketsHeld) {
+			setTickets(level, false);
+		}
+	}
+
+	private void setTickets(ServerLevel level, boolean held) {
+		for (QuarryArea.Chunk chunk : box.chunks(worldPosition.getX(), worldPosition.getZ())) {
+			ChunkPos pos = new ChunkPos(chunk.x(), chunk.z());
+			if (held) {
+				level.getChunkSource().addTicketWithRadius(BuildCraftFactory.QUARRY_TICKET, pos, TICKET_RADIUS);
+			} else {
+				level.getChunkSource().removeTicketWithRadius(BuildCraftFactory.QUARRY_TICKET, pos, TICKET_RADIUS);
+			}
+		}
+		ticketsHeld = held;
+	}
+
+	/**
+	 * The quarry is broken: it lets its chunks go; the frame stays. Not in {@code setRemoved},
+	 * which also runs when the chunk unloads.
+	 */
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (level instanceof ServerLevel serverLevel && box != null) {
+			setTickets(serverLevel, false);
+		}
 	}
 
 	/** The work of one working tick of the store. */
