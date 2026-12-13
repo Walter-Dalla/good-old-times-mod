@@ -147,8 +147,4 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 
 ## Adiado para outras execuções
 
-| O quê | Execução |
-|---|---|
-| Receitas que levam ou fazem grade de ferro, espuma de construção, andaime e os blocos de metal (cobre, estanho, bronze, urânio), e as dos aparelhos de mundo, explosivos e blocos de construção | ic2-devices |
-| Mochila CF (pacote de espuma) e o modo de espuma da enlatadora | ic2-devices |
-| Célula de hidratação e bola de planta feita dos itens das plantações, e as receitas das plantações | ic2-reactor-crops |
+Nada: a `ic2-rest` entregou o que estava adiado aqui (receitas de grade de ferro, espuma, andaime, blocos de metal, aparelhos, explosivos e construção; mochila CF e modo de espuma da enlatadora; célula de hidratação, bola de planta e receitas das plantações).
