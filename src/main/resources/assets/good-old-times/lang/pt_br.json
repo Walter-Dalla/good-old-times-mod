@@ -360,5 +360,8 @@
 	"item.good-old-times.cf_pack": "Mochila CF",
 	"block.good-old-times.ic2_mining_pipe": "Cano de mineração",
 	"block.good-old-times.ic2_mining_pipe_tip": "Ponta do cano de mineração",
-	"block.good-old-times.miner": "Minerador"
+	"block.good-old-times.miner": "Minerador",
+	"block.good-old-times.personal_safe": "Cofre pessoal",
+	"message.good-old-times.personal_safe_owned": "Este cofre pertence a %s",
+	"message.good-old-times.personal_safe_not_empty": "Não dá para retirar com a chave um cofre que não está vazio"
 }

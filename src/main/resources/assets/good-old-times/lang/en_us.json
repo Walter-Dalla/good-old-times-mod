@@ -360,5 +360,8 @@
 	"item.good-old-times.cf_pack": "CF Pack",
 	"block.good-old-times.ic2_mining_pipe": "Mining Pipe",
 	"block.good-old-times.ic2_mining_pipe_tip": "Mining Pipe Tip",
-	"block.good-old-times.miner": "Miner"
+	"block.good-old-times.miner": "Miner",
+	"block.good-old-times.personal_safe": "Personal Safe",
+	"message.good-old-times.personal_safe_owned": "This safe is owned by %s",
+	"message.good-old-times.personal_safe_not_empty": "Can't wrench non-empty safe"
 }
