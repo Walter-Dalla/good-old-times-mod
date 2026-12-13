@@ -158,11 +158,12 @@ O cano de madeira de itens puxa só do bloco da face para onde aponta (seção a
 - **Bloco vazio.** O cano só pergunta e não gasta nada.
 - **Depois do trabalho.** A perda de 64 MJ do mesmo tique esvazia o reservatório; nada sobra para o tique seguinte. Por isso o número de itens por vez é o MJ de uma batida do motor: o motor de redstone (1 MJ) tira um item; uma batida de 8 MJ tira até 8.
 - **Onde entra o item.** O item tirado entra no cano pela face de onde veio, na borda, na velocidade normal.
+- **Mesa de trabalho automática.** Puxando dela, o trabalho é uma receita inteira (o resultado todo, por exemplo 4 tábuas de um tronco), feita como a mesa faz para um cano, e não gasta MJ: o reservatório só precisa ter o mínimo de ativação, e a perda o esvazia como sempre. Sem receita para dar, nada sai. Era assim no 1.2.5, onde o cano de madeira pedia o item a esse tipo de inventário sem cobrar energia.
 - **Blocos excluídos.** O original deixava a configuração excluir blocos da extração; a lista do modpack é vazia, então aqui não há exclusão.
 
 Exemplos (o reservatório recebe o MJ e o tique corre): 1 MJ e uma pilha de 64 tiram 1 item e o reservatório fica vazio. 8 MJ tiram 8. 8 MJ e uma pilha de 3 tiram 3; sobram 5 MJ depois do trabalho, e a perda os leva. Com o bloco vazio, nada sai, nada é gasto, e a perda esvazia o reservatório do mesmo jeito. Abaixo de 1 MJ o cano não trabalha.
 
-Código: `WoodExtraction` (o trabalho e o tique; o bloco entra como `WoodExtraction.Source`).
+Código: `WoodExtraction` (o trabalho e o tique; o bloco entra como `WoodExtraction.Source`); a mesa de trabalho automática responde por `WoodSpecialSource`, perguntada antes, em `ItemPipeBlockEntity.woodTick`.
 
 ### Diamante
 
