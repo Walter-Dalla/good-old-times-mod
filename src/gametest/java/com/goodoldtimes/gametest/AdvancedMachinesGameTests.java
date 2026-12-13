@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -22,7 +23,11 @@ import com.goodoldtimes.ic2.item.WrenchRule;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
@@ -418,6 +423,65 @@ public class AdvancedMachinesGameTests {
 					check(helper, machine.supplementBatchLeft() == 0, "batch left " + machine.supplementBatchLeft());
 				})
 				.thenSucceed();
+	}
+
+	/**
+	 * Saved and loaded, each machine keeps its energy (whole, even above the ceiling), speed, progress
+	 * and every slot, in the game's container form.
+	 */
+	@GameTest
+	public void advancedMachinesSaveAndReload(GameTestHelper helper) {
+		for (AdvancedKind kind : AdvancedKind.values()) {
+			AdvancedMachineBlockEntity saved = machine(helper, A, kind);
+			for (int slot = 0; slot < saved.getContainerSize(); slot++) {
+				saved.setItem(slot, new ItemStack(Items.COBBLESTONE, slot + 1));
+			}
+			saved.buffer().setEnergy(7000);
+			saved.spin().setSpeed(1234);
+			saved.spin().setProgress(567);
+			CompoundTag tag = saved.saveWithoutMetadata(helper.getLevel().registryAccess());
+			check(helper, tag.keySet().stream().allMatch(key -> List.of("energy", "speed", "progress", "Items", "components").contains(key)),
+					kind + " saved keys " + tag.keySet());
+
+			AdvancedMachineBlockEntity loaded = machine(helper, C, kind);
+			loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+			check(helper, loaded.buffer().energy() == 7000 && loaded.spin().speed() == 1234 && loaded.spin().progress() == 567,
+					kind + " loaded " + loaded.buffer().energy() + "/" + loaded.spin().speed() + "/" + loaded.spin().progress());
+			check(helper, loaded.getContainerSize() == AdvancedMachineBlockEntity.slots(kind), kind + " size " + loaded.getContainerSize());
+			for (int slot = 0; slot < loaded.getContainerSize(); slot++) {
+				ItemStack stack = loaded.getItem(slot);
+				check(helper, stack.is(Items.COBBLESTONE) && stack.getCount() == slot + 1, kind + " slot " + slot + ": " + stack);
+			}
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Hopper faces: the top reaches the input, the bottom the lower slot, the four sides the outputs;
+	 * no face reaches the upgrades or the supplement, and nothing goes into an output through a face.
+	 */
+	@GameTest
+	public void hopperFacesReachInputLowerSlotAndOutputs(GameTestHelper helper) {
+		for (AdvancedKind kind : AdvancedKind.values()) {
+			AdvancedMachineBlockEntity machine = machine(helper, B, kind);
+			check(helper, Arrays.equals(machine.getSlotsForFace(Direction.UP), new int[] {AdvancedMachineBlockEntity.INPUT_SLOT}), kind + " top");
+			check(helper, Arrays.equals(machine.getSlotsForFace(Direction.DOWN), new int[] {AdvancedMachineBlockEntity.LOWER_SLOT}), kind + " bottom");
+			int[] outputs = new int[kind.outputs()];
+			for (int i = 0; i < outputs.length; i++) {
+				outputs[i] = AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT + i;
+			}
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				int[] slots = machine.getSlotsForFace(side);
+				check(helper, Arrays.equals(slots, outputs), kind + " " + side + ": " + Arrays.toString(slots));
+				check(helper, !machine.canPlaceItemThroughFace(outputs[0], new ItemStack(Items.IRON_ORE), side), kind + " output fillable from " + side);
+			}
+			for (Direction face : Direction.values()) {
+				for (int slot : machine.getSlotsForFace(face)) {
+					check(helper, slot < AdvancedMachineBlockEntity.firstUpgradeSlot(kind), kind + " " + face + " reaches slot " + slot);
+				}
+			}
+		}
+		helper.succeed();
 	}
 
 	/** A rotary macerator at top speed with energy, {@code input} and {@code supplement}. */
