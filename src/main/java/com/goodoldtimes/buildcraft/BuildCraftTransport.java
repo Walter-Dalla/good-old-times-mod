@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
  * structure ({@code item_pipe}, {@code fluid_pipe}, {@code power_pipe}), the diamond pipe's menu
  * type and the lookups: items
  * and fluids by face, MJ on every face, each asked to the block entity.
- * Called last from {@link BuildCraft#register()}.
+ * Called from {@link BuildCraft#register()}.
  */
 public final class BuildCraftTransport {
 	private static final Map<PipeKind, GenericPipeBlock> BLOCKS = new EnumMap<>(PipeKind.class);
