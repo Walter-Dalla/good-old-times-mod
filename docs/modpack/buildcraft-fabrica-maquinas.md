@@ -81,3 +81,21 @@ Diferenças do 1.2.5:
 - O 1.2.5 conferia uma ponta da fila e retirava a outra; aqui a célula conferida é a retirada.
 - O 1.2.5 acrescentava a procura nova à fila antiga, sem esvaziá-la, e uma célula que deixou de ser fonte na ponta da fila travava a bomba para sempre; aqui a fila é esvaziada antes de cada procura.
 - No 1.2.5 as células achadas para os lados podiam entrar na lista da camada de cima por engano; aqui cada célula entra na camada da própria altura.
+
+## Mesa de trabalho automática
+
+Regra: `AutoWorkbenchRule`. As receitas e os inventários vizinhos são dados à regra por interfaces.
+
+Os nove compartimentos guardam o padrão como itens de verdade; o compartimento do resultado mostra o que eles fabricam.
+
+- **Inserir por cano.** Um item só entra num compartimento que já tem aquele item: um de cada vez, sempre no que tem menos (o primeiro, no empate), até os itens acabarem ou nenhum desses compartimentos ter espaço. Um item que não está no padrão é recusado.
+- **Fabricar para um cano** (o padrão fica). Cada compartimento não vazio dá um item; um compartimento com exatamente 1 guarda o seu e tira um item igual de um inventário vizinho, perguntando na ordem oeste, leste, baixo, cima, norte, sul, no primeiro compartimento que tenha. Se algum compartimento não pode ser servido, ou se nenhuma receita casa, tudo o que foi tirado volta e nada é fabricado.
+- **Fabricar à mão** (tirar o resultado). O mesmo, mas um compartimento com exatamente 1 dá esse item e fica vazio; nenhum vizinho é consultado.
+- **Sobras.** Depois de uma fabricação, um ingrediente que deixa sobra (o balde de um balde de leite) deixa uma unidade dela no compartimento de onde foi tirado, na mesa ou no vizinho.
+
+Bloco: de madeira, dureza 1. Não usa MJ. Um cano de madeira tira o resultado inteiro de uma fabricação a cada puxada e não gasta MJ com isso.
+
+Diferenças do 1.2.5:
+
+- No 1.2.5 a sobra substituía o que estava no compartimento, mesmo que ainda houvesse itens nele (que se perdiam). Aqui a sobra só ocupa o compartimento quando ele ficou vazio; senão é devolvida a quem pediu a fabricação, que a joga no mundo.
+- As conquistas do 1.2.5 ligadas a tirar certos itens do compartimento do resultado não são reproduzidas.
