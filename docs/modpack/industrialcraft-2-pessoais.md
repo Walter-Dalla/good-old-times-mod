@@ -41,3 +41,11 @@ Os blocos pessoais são uma família só (`PersonalBlock`): o cofre pessoal e, n
 ### Receita
 
 Bancada, em coluna: circuito eletrônico em cima, carcaça de máquina no meio, baú embaixo. Dá um cofre.
+
+## Moeda
+
+- Item `coin`, nome "Industrial Credit" ("Crédito industrial"). Empilha até 64. Não faz nada sozinho: é a moeda pensada para a máquina de troca.
+- Em 1.95b as receitas da moeda dependiam da opção `enableCraftingCoin`; o `IC2.cfg` do modpack a deixa ligada, então as duas receitas existem e a moeda aparece no modo criativo.
+- **Cunhar:** quatro lingotes de ferro refinado num quadrado 2 × 2 dão 16 moedas (qualquer lingote da etiqueta de ferro refinado).
+- **Fundir de volta:** nove moedas enchendo a bancada 3 × 3 dão um lingote de ferro refinado.
+- Os números fecham com perda: 4 lingotes viram 16 moedas, que voltam a ser 1 lingote (e sobram 7 moedas).

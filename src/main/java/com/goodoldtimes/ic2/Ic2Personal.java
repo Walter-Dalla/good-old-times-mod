@@ -40,10 +40,14 @@ public final class Ic2Personal {
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("personal_safe"),
 			FabricBlockEntityTypeBuilder.create(PersonalSafeBlockEntity::new, PERSONAL_SAFE).build());
 
+	/** The coin, "Industrial Credit": made of refined iron and back into it, the currency of the trade-o-mat. */
+	public static final Item COIN = CoreItems.register("coin", Item::new, new Item.Properties());
+
 	private Ic2Personal() {
 	}
 
 	static void register() {
 		CoreCreativeTab.add(PERSONAL_SAFE_ITEM);
+		CoreCreativeTab.add(COIN);
 	}
 }

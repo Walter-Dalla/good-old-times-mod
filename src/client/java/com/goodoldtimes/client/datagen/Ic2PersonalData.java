@@ -42,7 +42,10 @@ final class Ic2PersonalData {
 		pack.addProvider(Models::new);
 	}
 
-	/** The personal safe as 1.95b made it. */
+	/**
+	 * The personal safe and the coin as 1.95b made them (the pack crafts coins): four refined iron
+	 * ingots make sixteen coins, nine coins make one ingot back.
+	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -61,6 +64,16 @@ final class Ic2PersonalData {
 							.define('C', Items.CHEST)
 							.unlockedBy("has_machine_block", has(Ic2Materials.MACHINE_BLOCK_ITEM))
 							.save(output, key("personal_safe"));
+					shaped(RecipeCategory.MISC, Ic2Personal.COIN, 16)
+							.pattern("II").pattern("II")
+							.define('I', Ic2MaterialsData.REFINED_IRON_INGOTS)
+							.unlockedBy("has_refined_iron_ingot", has(Ic2MaterialsData.REFINED_IRON_INGOTS))
+							.save(output, key("coin"));
+					shaped(RecipeCategory.MISC, Ic2Materials.REFINED_IRON_INGOT)
+							.pattern("III").pattern("III").pattern("III")
+							.define('I', Ic2Personal.COIN)
+							.unlockedBy("has_coin", has(Ic2Personal.COIN))
+							.save(output, key("refined_iron_ingot_from_coin"));
 				}
 			};
 		}
@@ -95,7 +108,7 @@ final class Ic2PersonalData {
 	/**
 	 * The safe as an orientable cube ({@code block/personal_safe_front} on the front,
 	 * {@code _side} around, {@code _top} on top and bottom), turned to its horizontal
-	 * {@code facing}; it has no working look.
+	 * {@code facing}; it has no working look. The coin as a flat item.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -113,6 +126,7 @@ final class Ic2PersonalData {
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
+			generators.generateFlatItem(Ic2Personal.COIN, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override

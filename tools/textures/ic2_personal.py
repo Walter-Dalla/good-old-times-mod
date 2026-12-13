@@ -1,13 +1,13 @@
-"""Textures of IndustrialCraft 2's personal blocks: the personal safe's faces
+"""Textures of IndustrialCraft 2's personal area: the personal safe's faces
 (front, side and top; the orientable cube written by Ic2PersonalData reads
 block/personal_safe_front.png, block/personal_safe_side.png and
-block/personal_safe_top.png).
+block/personal_safe_top.png) and the coin.
 
 Original art drawn here; the file names are the ids the models of
 Ic2PersonalData reference.
 """
 
-from textures import fill_rect, shade
+from textures import Canvas, fill_rect, grain, shade
 from textures.ic2_machines import machine_casing
 
 SAFE_SEED = 170
@@ -58,7 +58,34 @@ def safe_top():
     return c
 
 
+COIN = (176, 182, 190)
+COIN_RIM = (96, 100, 108)
+
+
+def coin():
+    """A round refined iron coin, lit from the top left, with a raised rim and
+    a stamped bar in the middle."""
+    c = Canvas()
+    centre = 7.5
+    for y in range(16):
+        for x in range(16):
+            d = ((x - centre) ** 2 + (y - centre) ** 2) ** 0.5
+            if d > 6.0:
+                continue
+            light = int((centre - x + centre - y) * 3)
+            if d > 4.8:
+                c.set(x, y, shade(COIN, light + 10))
+            else:
+                c.set(x, y, shade(COIN, light // 2 + grain(x, y, SAFE_SEED + 3) * 5 - 12))
+    fill_rect(c, 6, 5, 4, 1, shade(COIN, 25))
+    fill_rect(c, 7, 6, 2, 4, shade(COIN, 25))
+    fill_rect(c, 6, 10, 4, 1, shade(COIN, 25))
+    c.outline(COIN_RIM)
+    return c
+
+
 TEXTURES = {
+    "item/coin.png": coin,
     "block/personal_safe_front.png": safe_front,
     "block/personal_safe_side.png": safe_side,
     "block/personal_safe_top.png": safe_top,

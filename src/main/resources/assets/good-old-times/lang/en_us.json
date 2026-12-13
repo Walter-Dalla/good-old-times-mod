@@ -363,5 +363,6 @@
 	"block.good-old-times.miner": "Miner",
 	"block.good-old-times.personal_safe": "Personal Safe",
 	"message.good-old-times.personal_safe_owned": "This safe is owned by %s",
-	"message.good-old-times.personal_safe_not_empty": "Can't wrench non-empty safe"
+	"message.good-old-times.personal_safe_not_empty": "Can't wrench non-empty safe",
+	"item.good-old-times.coin": "Industrial Credit"
 }
