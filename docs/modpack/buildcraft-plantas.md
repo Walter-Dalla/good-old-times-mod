@@ -44,3 +44,26 @@ Com a âncora posta em (x, y, z), a planta cobre de (x - âncora) até (x + tama
 Duas plantas são iguais quando têm o mesmo tipo, os mesmos tamanhos, a mesma âncora e células iguais em todas as posições ("nada" só é igual a "nada"). O nome não conta. A mesa usa isso para não guardar de novo uma captura igual à última que gravou e reusar o número dela.
 
 **Diferença.** No original a comparação tem a verificação de classe invertida (só compara plantas de classes diferentes), então na prática nunca acha duas iguais e toda captura ganha um número novo. Aqui vale a intenção: igualdade por conteúdo. Quem liga a mesa ao armazenamento decide se reusa o número (lane do jogo).
+
+## Construção de um molde
+
+O construtor põe a âncora do molde (já girado para a sua direção) na sua própria posição e anda duas listas, cada célula em coordenadas do mundo. Dentro de uma camada a ordem é x, depois z.
+
+| Lista | Ordem das camadas | Quem entra | Maciez esperada |
+|---|---|---|---|
+| Limpeza | de cima para baixo | toda célula "sem bloco" (ou nada) | macia |
+| Montagem | de baixo para cima | toda célula "bloco" | sólida |
+
+"Macio" é o ar e os blocos que o construtor pode cobrir (água, por exemplo); a camada do jogo diz quais são.
+
+**Próxima célula.** A limpeza vem antes, enquanto tiver células; depois a montagem. Na lista da vez, a célula da frente:
+
+- se a maciez do mundo ali **já é** a esperada (limpeza sobre um bloco macio, montagem sobre um bloco sólido), ela sai da lista e a próxima é olhada, na mesma chamada;
+- senão, uma célula de limpeza sai da lista e vai para o robô como "limpar";
+- uma célula de montagem tira **um** item do primeiro espaço de material do inventário que der um (o espaço do molde não é material; depois vêm os inventários vizinhos) e vai para o robô com esse item. Se nenhum espaço dá item, nada sai e a célula **fica na frente** da lista: o construtor espera material.
+
+Qualquer item serve de material: o robô usa o item sobre o topo do bloco de baixo, como um jogador.
+
+**Fim.** O construtor está pronto quando, depois de uma chamada, as duas listas estão vazias (antes da primeira chamada ele nunca está pronto).
+
+Ex.: molde 2 x 2 x 2 com "bloco" em (0, 0) e (1, 1) de cada camada (x, z), âncora na origem, mundo vazio: a primeira chamada anda a limpeza inteira (tudo ar, nada a limpar) e não entrega nada; as seguintes entregam (0,0,0), (1,0,1), (0,1,0), (1,1,1), um item cada.
