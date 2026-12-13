@@ -1,10 +1,76 @@
 package com.goodoldtimes.ic2;
 
-/** Registration of the IndustrialCraft 2 brewing; called from {@link Ic2#register()}. */
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.core.CoreCreativeTab;
+import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.brew.Booze;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import io.netty.buffer.ByteBuf;
+
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+
+/**
+ * Registration of the IndustrialCraft 2 brewing; called from {@link Ic2#register()}. The booze
+ * barrel (block, item and block entity type) and the drink component it shares with the mugs.
+ */
 public final class Ic2Brewing {
+	/** A drink as a component: type, amount, the three beer ratios and the rum progress. */
+	public static final Codec<Booze> BOOZE_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			Codec.INT.fieldOf("type").forGetter(Booze::type),
+			Codec.INT.fieldOf("amount").forGetter(Booze::amount),
+			Codec.INT.fieldOf("solid_ratio").forGetter(Booze::solidRatio),
+			Codec.INT.fieldOf("hops_ratio").forGetter(Booze::hopsRatio),
+			Codec.INT.fieldOf("time_ratio").forGetter(Booze::timeRatio),
+			Codec.INT.fieldOf("rum_progress").forGetter(Booze::rumProgress))
+			.apply(instance, Booze::new));
+	public static final StreamCodec<ByteBuf, Booze> BOOZE_STREAM_CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, Booze::type,
+			ByteBufCodecs.VAR_INT, Booze::amount,
+			ByteBufCodecs.VAR_INT, Booze::solidRatio,
+			ByteBufCodecs.VAR_INT, Booze::hopsRatio,
+			ByteBufCodecs.VAR_INT, Booze::timeRatio,
+			ByteBufCodecs.VAR_INT, Booze::rumProgress,
+			Booze::new);
+	/** The drink a barrel item or a mug holds, {@code good-old-times:booze}. Saved with the stack and sent to the client. */
+	public static final DataComponentType<Booze> BOOZE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			GoodOldTimes.id("booze"),
+			DataComponentType.<Booze>builder().persistent(BOOZE_CODEC).networkSynchronized(BOOZE_STREAM_CODEC).build());
+
+	/** The booze barrel in the world: wood, hardness 1, an axe mines it fast. Only a barrel item put on a wooden scaffold makes one. */
+	public static final BarrelBlock BARREL = CoreBlocks.register("booze_barrel", BarrelBlock::new,
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.WOOD)
+					.strength(1.0F)
+					.sound(BlockSoundSets.WOOD)
+					.ignitedByLava(),
+			CoreBlocks.Tool.AXE, CoreBlocks.Tier.ANY);
+	/** The barrel item: one per stack, empty unless a filled barrel was picked up. */
+	public static final BarrelBlock.BarrelItem BARREL_ITEM = CoreItems.register("booze_barrel", BarrelBlock.BarrelItem::new,
+			new Item.Properties().stacksTo(1).component(BOOZE, Booze.EMPTY));
+	/** The barrel's block entity type, {@code good-old-times:booze_barrel}. */
+	public static final BlockEntityType<BarrelBlockEntity> BARREL_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("booze_barrel"), FabricBlockEntityTypeBuilder.create(BarrelBlockEntity::new, BARREL).build());
+
 	private Ic2Brewing() {
 	}
 
 	static void register() {
+		CoreCreativeTab.add(BARREL_ITEM);
+		UseBlockCallback.EVENT.register(BarrelBlock::onUseBlock);
 	}
 }

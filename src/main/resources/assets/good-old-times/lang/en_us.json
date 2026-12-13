@@ -360,5 +360,8 @@
 	"item.good-old-times.cf_pack": "CF Pack",
 	"block.good-old-times.ic2_mining_pipe": "Mining Pipe",
 	"block.good-old-times.ic2_mining_pipe_tip": "Mining Pipe Tip",
-	"block.good-old-times.miner": "Miner"
+	"block.good-old-times.miner": "Miner",
+	"block.good-old-times.booze_barrel": "Booze Barrel",
+	"item.good-old-times.booze_barrel": "Empty Booze Barrel",
+	"item.good-old-times.booze_barrel.filled": "%sL Booze Barrel"
 }
