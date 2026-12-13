@@ -247,6 +247,27 @@ class SpinRuleTest {
 	}
 
 	@Test
+	void thirtyTwoOverclockersOverflowTheSixteenBitSpeedAsIn41() {
+		// Stepped in jshell: acceleration 3402823 wraps to -5049 as a short, the cost saturates at
+		// Integer.MAX_VALUE, and the negative speed drops back to 0 on the next tick.
+		buffer.setEnergy(2_000_000_000);
+		FakeMachine machine = new FakeMachine(true, false);
+		Upgrades upgrades = overclockers(32);
+		SpinRule.Tick first = rule.tick(buffer, upgrades, machine);
+		assertEquals(-5049, rule.speed());
+		assertEquals(-147_483_647, buffer.energy());
+		assertEquals(-168, rule.progress());
+		assertEquals(Set.of(Event.START), first.events());
+
+		SpinRule.Tick second = rule.tick(buffer, upgrades, machine);
+		assertEquals(0, rule.speed());
+		assertEquals(-147_483_647, buffer.energy());
+		assertEquals(-168, rule.progress());
+		assertEquals(Set.of(Event.INTERRUPT), second.events());
+		assertFalse(second.active());
+	}
+
+	@Test
 	void theLowerSlotIsReadOnlyAtOrUnderTheCeiling() {
 		FakeMachine machine = new FakeMachine(false, false);
 		buffer.setEnergy(5031);
