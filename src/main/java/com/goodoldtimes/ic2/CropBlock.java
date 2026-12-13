@@ -133,7 +133,7 @@ public class CropBlock extends BaseEntityBlock {
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
 			InteractionHand hand, BlockHitResult hitResult) {
 		if (level.isClientSide()) {
-			return InteractionResult.SUCCESS;
+			return CropBlockEntity.mayUse(state, stack) ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		}
 		return level.getBlockEntity(pos) instanceof CropBlockEntity stick && stick.rightClick(player, stack)
 				? InteractionResult.SUCCESS

@@ -232,6 +232,28 @@ public class CropBlockEntity extends BlockEntity implements CropSite {
 	}
 
 	/** A base seed in the hand plants its species, using up the seeds it needs. */
+	/**
+	 * What the client can tell of a right click from the block state alone: whether the stick may
+	 * use the click ({@link #rightClick}). The storages are not on the client, so a care item counts
+	 * as used; a seed bag or any other item on an empty stick passes to the item, as on the server.
+	 */
+	public static boolean mayUse(BlockState state, ItemStack held) {
+		boolean planted = state.getValue(CropBlock.SPECIES) > 0;
+		if (!planted && !held.isEmpty()) {
+			BaseSeed seed = BASE_SEEDS.get(BuiltInRegistries.ITEM.getKey(held.getItem()).toString());
+			boolean upgraded = state.getValue(CropBlock.DOUBLE);
+			if (held.is(Ic2Crops.CROP_ITEM) && !upgraded || seed != null && !upgraded && held.getCount() >= seed.count()) {
+				return true;
+			}
+		}
+		if (held.is(Items.WATER_BUCKET) || held.is(Ic2Materials.WATER_CELL) || held.is(Items.WHEAT_SEEDS)
+				|| held.is(Items.BONE_MEAL) || held.is(Ic2Crops.FERTILIZER) || held.is(Ic2Crops.HYDRATION_CELL)
+				|| held.is(Ic2Crops.WEED_EX)) {
+			return true;
+		}
+		return planted;
+	}
+
 	private boolean applyBaseSeed(ItemStack held, Player player) {
 		BaseSeed seed = BASE_SEEDS.get(BuiltInRegistries.ITEM.getKey(held.getItem()).toString());
 		if (seed == null || held.getCount() < seed.count()) {

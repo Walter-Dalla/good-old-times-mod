@@ -8,6 +8,7 @@ import java.util.random.RandomGenerator;
 
 import com.goodoldtimes.ic2.CropBlock;
 import com.goodoldtimes.ic2.CropBlockEntity;
+import com.goodoldtimes.ic2.CropSeedItem;
 import com.goodoldtimes.ic2.Ic2Crops;
 import com.goodoldtimes.ic2.TerraWartItem;
 import com.goodoldtimes.ic2.crop.CropCard;
@@ -40,6 +41,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** In-world checks of the IndustrialCraft 2 crop area. */
 public class Ic2CropGameTests {
@@ -307,6 +309,25 @@ public class Ic2CropGameTests {
 		}
 		check(helper, player.hasEffect(MobEffects.POISON), "the poison went too");
 		check(helper, wart.getCount() == 1, "warts left: " + wart.getCount());
+		helper.succeed();
+	}
+
+	/**
+	 * The client's guess from the block state: an empty stick passes a seed bag, a bare hand and a
+	 * stone to the item, takes a crop stick or wheat seeds; a planted stick takes the bare hand.
+	 */
+	@GameTest
+	public void clientGuessFollowsTheBlockState(GameTestHelper helper) {
+		BlockState empty = Ic2Crops.CROP.defaultBlockState();
+		check(helper, !CropBlockEntity.mayUse(empty, CropSeedItem.of(new CropCard.Seed(1, 1, 1, 1, 1))), "a seed bag");
+		check(helper, !CropBlockEntity.mayUse(empty, ItemStack.EMPTY), "a bare hand on an empty stick");
+		check(helper, !CropBlockEntity.mayUse(empty, new ItemStack(Items.STONE)), "stone on an empty stick");
+		check(helper, CropBlockEntity.mayUse(empty, new ItemStack(Ic2Crops.CROP_ITEM)), "a crop stick on a single stick");
+		check(helper, !CropBlockEntity.mayUse(empty.setValue(CropBlock.DOUBLE, true), new ItemStack(Ic2Crops.CROP_ITEM)),
+				"a crop stick on a double stick");
+		check(helper, CropBlockEntity.mayUse(empty, new ItemStack(Items.WHEAT_SEEDS)), "wheat seeds");
+		check(helper, CropBlockEntity.mayUse(empty.setValue(CropBlock.SPECIES, CropSpecies.WHEAT.id() + 1), ItemStack.EMPTY),
+				"a bare hand on a plant");
 		helper.succeed();
 	}
 
