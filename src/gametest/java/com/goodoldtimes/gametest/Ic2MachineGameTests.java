@@ -865,11 +865,12 @@ public class Ic2MachineGameTests {
 
 	/**
 	 * QA-special-01: a packet above 512 removes the fabricator without dropping it or its casing and
-	 * explodes with power 15. A stone five blocks east breaks; the 2.5 of the other machines reaches
-	 * at most about four blocks of air, so this proves the fabricator's own power. The padding keeps
-	 * the blast (entities hurt up to twice the power away) off the neighbouring tests.
+	 * explodes with power 15. A stone five blocks east breaks; the 2.5 of the other machines spends
+	 * itself in five blocks of air, so this proves the fabricator's own power. The IC2 explosion
+	 * crosses the barrier walls: its rays run up to 30 blocks through air and hurt up to 5 blocks
+	 * from a ray, and the padding keeps that off the neighbouring tests.
 	 */
-	@GameTest(padding = 32)
+	@GameTest(padding = 40)
 	public void massFabricatorBlowsUpAbove512(GameTestHelper helper) {
 		BlockPos at = new BlockPos(1, 2, 3);
 		BlockPos stone = at.east(5);

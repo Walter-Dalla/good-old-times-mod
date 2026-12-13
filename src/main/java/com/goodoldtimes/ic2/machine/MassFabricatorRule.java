@@ -18,6 +18,8 @@ public final class MassFabricatorRule {
 	public static final int AMPLIFIER_BONUS = 5;
 	/** Power of the explosion when a packet above the max input arrives. */
 	public static final float EXPLOSION_POWER = 15.0F;
+	/** Chance that a block that explosion destroys drops its items. */
+	public static final float EXPLOSION_DROP_RATE = 0.01F;
 
 	/** Look and sound of the block. */
 	public enum State {

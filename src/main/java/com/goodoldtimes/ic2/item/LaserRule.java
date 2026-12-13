@@ -30,6 +30,8 @@ public final class LaserRule {
 	public static final int FIRE_ONE_IN = 10;
 	/** Power of the explosion of the explosive mode. */
 	public static final float EXPLOSION_POWER = 5.0f;
+	/** Chance that a block that explosion destroys drops its items. */
+	public static final float EXPLOSION_DROP_RATE = 0.85f;
 
 	private LaserRule() {
 	}

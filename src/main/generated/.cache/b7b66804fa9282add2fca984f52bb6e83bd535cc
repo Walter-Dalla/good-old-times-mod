@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 explosive models
+36dc6cc1314fa97472db3fcadb80615426050054 assets/good-old-times/blockstates/industrial_tnt.json
+db23563de8068f903cbba5bf607325a598dba013 assets/good-old-times/blockstates/nuke.json
+7708e5b7b59e2321e9c9044240e3bf3e4398eab2 assets/good-old-times/items/industrial_tnt.json
+6f7a243f3a842d3414a8020e59a3241258dbd570 assets/good-old-times/items/nuke.json
+6214622e1fc42a8b1e2297d6824fe71fba1d5cc5 assets/good-old-times/models/block/industrial_tnt.json
+0a363347868fcbdd5c2b9ef4befbfcb8d7abd54b assets/good-old-times/models/block/nuke.json

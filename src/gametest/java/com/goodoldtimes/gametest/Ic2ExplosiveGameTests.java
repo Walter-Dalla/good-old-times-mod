@@ -1,5 +1,217 @@
 package com.goodoldtimes.gametest;
 
+import com.goodoldtimes.ic2.Ic2Explosives;
+import com.goodoldtimes.ic2.PrimedExplosiveEntity;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
 /** In-world checks of the IndustrialCraft 2 explosive area. */
 public class Ic2ExplosiveGameTests {
+	/** Centre of a dirt box that spans the structure from x and z 0 to 6, y 1 to 7. */
+	private static final BlockPos CENTRE = new BlockPos(3, 4, 3);
+	/** Where an explosive stands, on a stone block, in the middle of the structure. */
+	private static final BlockPos SPOT = new BlockPos(3, 2, 3);
+
+	/**
+	 * Power 5.5 inside dirt: the rays cross about two dirt blocks, so the centre and its neighbours
+	 * go (and drop dirt at drop rate 1), the obsidian beside the centre stays, and the box's corner,
+	 * out of reach, stays.
+	 */
+	@GameTest
+	public void explosionRemovesWeakBlocksAndKeepsObsidian(GameTestHelper helper) {
+		for (int x = 0; x <= 6; x++) {
+			for (int y = 1; y <= 7; y++) {
+				for (int z = 0; z <= 6; z++) {
+					helper.setBlock(new BlockPos(x, y, z), Blocks.DIRT);
+				}
+			}
+		}
+		BlockPos obsidian = CENTRE.east();
+		helper.setBlock(obsidian, Blocks.OBSIDIAN);
+		BlockPos at = helper.absolutePos(CENTRE);
+		Ic2Explosives.explode(helper.getLevel(), readAs(at.getX()), readAs(at.getY()), readAs(at.getZ()), 5.5F, 1.0F);
+		helper.assertBlockPresent(Blocks.AIR, CENTRE);
+		helper.assertBlockPresent(Blocks.AIR, CENTRE.west());
+		helper.assertBlockPresent(Blocks.AIR, CENTRE.above());
+		helper.assertBlockPresent(Blocks.OBSIDIAN, obsidian);
+		helper.assertBlockPresent(Blocks.DIRT, new BlockPos(0, 1, 0));
+		helper.assertBlockPresent(Blocks.DIRT, new BlockPos(6, 7, 6));
+		helper.assertItemEntityPresent(Items.DIRT, CENTRE, 5.0);
+		helper.succeed();
+	}
+
+	/**
+	 * A redstone block placed under an industrial TNT primes it at once: the block becomes the
+	 * primed entity with a 60-tick fuse, still there 58 ticks later and gone (exploded, breaking the
+	 * dirt two blocks away) a few ticks after the fuse runs out.
+	 */
+	@GameTest(maxTicks = 100, padding = 16)
+	public void industrialTntExplodesSixtyTicksAfterRedstone(GameTestHelper helper) {
+		BlockPos dirt = SPOT.south(2);
+		helper.setBlock(SPOT, Ic2Explosives.INDUSTRIAL_TNT);
+		helper.setBlock(dirt, Blocks.DIRT);
+		// below, not beside: at a negative x the explosion reads the cell one block east as its centre
+		helper.setBlock(SPOT.below(), Blocks.REDSTONE_BLOCK);
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		PrimedExplosiveEntity primed = helper.findOneEntity(Ic2Explosives.PRIMED);
+		check(helper, primed.getFuse() == 60, "fuse " + primed.getFuse());
+		check(helper, primed.getBlockState().is(Ic2Explosives.INDUSTRIAL_TNT), "shows " + primed.getBlockState());
+		helper.startSequence()
+				.thenExecuteAfter(58, () -> {
+					helper.assertEntityPresent(Ic2Explosives.PRIMED);
+					helper.assertBlockPresent(Blocks.DIRT, dirt);
+				})
+				.thenExecuteAfter(5, () -> {
+					helper.assertEntityNotPresent(Ic2Explosives.PRIMED);
+					helper.assertBlockPresent(Blocks.AIR, dirt);
+				})
+				.thenSucceed();
+	}
+
+	/** As in 1.95b, a player breaking an industrial TNT by hand primes it with the full fuse; nothing drops. */
+	@GameTest
+	public void industrialTntBrokenByHandPrimes(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.INDUSTRIAL_TNT);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.gameMode.destroyBlock(helper.absolutePos(SPOT));
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		PrimedExplosiveEntity primed = helper.findOneEntity(Ic2Explosives.PRIMED);
+		check(helper, primed.getFuse() == 60, "fuse " + primed.getFuse());
+		helper.assertItemEntityNotPresent(Ic2Explosives.INDUSTRIAL_TNT_ITEM, SPOT, 3.0);
+		primed.discard();
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/** An industrial TNT an explosion reaches is primed with the shorter fuse, 7 to 21 ticks. */
+	@GameTest
+	public void industrialTntHitByAnExplosionPrimesWithAShortFuse(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.INDUSTRIAL_TNT);
+		BlockPos at = helper.absolutePos(SPOT.west());
+		Ic2Explosives.explode(helper.getLevel(), readAs(at.getX()), readAs(at.getY()), readAs(at.getZ()), 3.0F, 1.0F);
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		PrimedExplosiveEntity primed = helper.findOneEntity(Ic2Explosives.PRIMED);
+		check(helper, primed.getFuse() >= 7 && primed.getFuse() <= 21, "fuse " + primed.getFuse());
+		helper.assertItemEntityNotPresent(Ic2Explosives.INDUSTRIAL_TNT_ITEM, SPOT, 3.0);
+		primed.discard();
+		helper.succeed();
+	}
+
+	/**
+	 * A nuke placed by a player and then given a redstone signal is primed with a 300-tick fuse and
+	 * carries that player as its igniter. The entity is removed before it can explode.
+	 */
+	@GameTest
+	public void nukeIsPrimedForThreeHundredTicks(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.NUKE_BLOCK);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlockPos at = helper.absolutePos(SPOT);
+		Ic2Explosives.NUKE_BLOCK.setPlacedBy(helper.getLevel(), at, helper.getBlockState(SPOT), player, new ItemStack(Ic2Explosives.NUKE_ITEM));
+		helper.setBlock(SPOT.east(), Blocks.REDSTONE_BLOCK);
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		PrimedExplosiveEntity primed = helper.findOneEntity(Ic2Explosives.PRIMED);
+		check(helper, primed.getFuse() == 300, "fuse " + primed.getFuse());
+		check(helper, primed.getBlockState().is(Ic2Explosives.NUKE_BLOCK), "shows " + primed.getBlockState());
+		check(helper, player.getUUID().equals(primed.igniter()), "igniter " + primed.igniter());
+		primed.discard();
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/** Unlike the industrial TNT, a nuke broken by hand is not primed: it drops itself. */
+	@GameTest
+	public void nukeBrokenByHandDropsItself(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.NUKE_BLOCK);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.gameMode.destroyBlock(helper.absolutePos(SPOT));
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		helper.assertEntityNotPresent(Ic2Explosives.PRIMED);
+		helper.assertItemEntityPresent(Ic2Explosives.NUKE_ITEM, SPOT, 3.0);
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/**
+	 * A cow three blocks east of a primed industrial TNT is hurt and pushed east by its blast, with
+	 * the game's explosion damage.
+	 */
+	@GameTest(padding = 16)
+	public void industrialTntBlastHurtsAndPushesACow(GameTestHelper helper) {
+		Cow cow = blast(helper, Ic2Explosives.INDUSTRIAL_TNT.defaultBlockState());
+		double startX = cow.getX();
+		helper.startSequence().thenExecuteAfter(4, () -> {
+			helper.assertEntityNotPresent(Ic2Explosives.PRIMED);
+			check(helper, cow.getHealth() < cow.getMaxHealth(), "not hurt: " + cow.getHealth());
+			check(helper, cow.getLastDamageSource() != null && cow.getLastDamageSource().is(DamageTypes.EXPLOSION),
+					"damage " + cow.getLastDamageSource());
+			check(helper, cow.getX() > startX + 0.1, "not pushed east: " + startX + " -> " + cow.getX());
+		}).thenSucceed();
+	}
+
+	/**
+	 * An explosion with the nuke's damage type hurts with it. Power 5.5 instead of the nuke's 35,
+	 * which would reach the neighbouring tests.
+	 */
+	@GameTest(padding = 16)
+	public void nukeBlastHurtsWithTheNukeDamageType(GameTestHelper helper) {
+		Cow cow = blastWithPower(helper);
+		helper.startSequence().thenExecuteAfter(4, () -> {
+			check(helper, cow.getLastDamageSource() != null && cow.getLastDamageSource().is(Ic2Explosives.NUKE),
+					"damage " + cow.getLastDamageSource());
+		}).thenSucceed();
+	}
+
+	/** A cow on stone three blocks east of {@link #SPOT}, and {@code state} primed at the spot with a 1-tick fuse. */
+	private static Cow blast(GameTestHelper helper, BlockState state) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		BlockPos cowAt = SPOT.east(3);
+		helper.setBlock(cowAt.below(), Blocks.STONE);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, cowAt);
+		PrimedExplosiveEntity.prime(helper.getLevel(), helper.absolutePos(SPOT), state, 1, null);
+		return cow;
+	}
+
+	/** A cow on stone three blocks east of {@link #SPOT}, and an explosion of power 5.5 with the nuke's damage type at the spot. */
+	private static Cow blastWithPower(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		BlockPos cowAt = SPOT.east(3);
+		helper.setBlock(cowAt.below(), Blocks.STONE);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, cowAt);
+		BlockPos at = helper.absolutePos(SPOT);
+		Ic2Explosives.explode(helper.getLevel(), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 5.5F, 0.05F, Ic2Explosives.NUKE, null);
+		return cow;
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
+	}
+
+	/**
+	 * A coordinate the explosion reads as block {@code block}: it truncates toward zero, so a
+	 * negative block is read from half a block below it (where the test structure lands varies).
+	 */
+	private static double readAs(int block) {
+		return block >= 0 ? block + 0.5 : block - 0.5;
+	}
 }

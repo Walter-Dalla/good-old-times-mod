@@ -239,9 +239,9 @@ public class MiningLaserEntity extends Entity {
 				.orElse(ItemStack.EMPTY);
 	}
 
-	/** The game's explosion, until the IC2 one exists. */
+	/** The IC2 explosion where the beam is. */
 	private void explode(ServerLevel level) {
-		level.explode(this, getX(), getY(), getZ(), LaserRule.EXPLOSION_POWER, Level.ExplosionInteraction.TNT);
+		Ic2Explosives.explode(level, getX(), getY(), getZ(), LaserRule.EXPLOSION_POWER, LaserRule.EXPLOSION_DROP_RATE);
 	}
 
 	@Override

@@ -113,7 +113,7 @@ O raio é uma entidade que anda 1 bloco por tick na sua direção, com alcance, 
 Exemplo: o modo Mining (força 5) disparado encostado numa parede de pedra (resistência 6) paga 0,63 por bloco e quebra 7 pedras (força 0,59 depois da sétima; a oitava levaria a −0,04 e fica). Cada bloco de ar antes da parede custa 0,5.
 
 - **Nunca quebra:** tijolos (o bloco), obsidiana, rocha-mãe e vidro (o bloco comum); um toque num deles acaba com o raio. A lista do original também tem lava e água, mas o raio nunca toca um líquido (passo 2), então essas duas entradas não têm efeito: a lava é atravessada e a água acaba com o raio só pelo passo 7.
-- **Explosão.** O original usava a explosão própria do IC2 (força 5, chance de queda 0,85). Decisão do dono: até a `ic2-devices` trazer essa explosão, é a explosão do jogo com força 5.
+- **Explosão.** A explosão do IC2 (`industrialcraft-2-explosivos.md`) com força 5 e taxa de queda 0,85, no ponto onde o raio está.
 - O raio não é salvo com o mundo (o original não guardava nada).
 
 ## Chave inglesa
@@ -283,7 +283,6 @@ As formas das receitas que ainda não têm arquivo:
 
 | O quê | Execução |
 |---|---|
-| A explosão própria do IC2 no modo explosivo do laser (força 5, chance de queda 0,85) | ic2-devices |
 | Conquistas (creeper morto pela motosserra, dragão morto pelo laser), com as do traje quântico em `industrialcraft-2-armaduras.md` | ic2-devices |
 | Registro no log do servidor de quem tirou um bloco com a chave inglesa | nenhuma |
 | Chave inglesa tirando a planta do terraformador | a execução do terraformador |

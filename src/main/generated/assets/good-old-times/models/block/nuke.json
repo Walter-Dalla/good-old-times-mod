@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "good-old-times:block/nuke_bottom",
+    "side": "good-old-times:block/nuke_side",
+    "top": "good-old-times:block/nuke_top"
+  }
+}

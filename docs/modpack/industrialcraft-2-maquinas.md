@@ -212,7 +212,7 @@ Contas, com um pacote de 512 por tick e a saída vazia:
 
 No mundo (`mass_fabricator`, cai como `advanced_machine_block`):
 
-- **Explosão.** O pacote acima de 512 tira o bloco sem que ele caia (o conteúdo se espalha, como em qualquer contêiner) e faz a explosão de força 15 no lugar dele: a mesma forma da explosão das outras máquinas, com a força própria do fabricador.
+- **Explosão.** O pacote acima de 512 tira o bloco sem que ele caia (o conteúdo se espalha, como em qualquer contêiner) e faz a explosão do IC2 (`industrialcraft-2-explosivos.md`) no lugar dele, com força 15 e taxa de queda 0,01: a mesma explosão das outras máquinas, com a força e a taxa próprias do fabricador.
 - **Sinal de redstone:** qualquer vizinho energizado. Com sinal, não pede energia, não lê sucata e não faz UU-matter.
 - **Aparência:** três, pelas propriedades `active` e `scrap` do bloco: parado (`active` falso; `scrap` é sempre falso parado), trabalhando (`active`) e trabalhando com amplificador (`active` e `scrap`). Carcaça da máquina avançada; na frente, uma câmara com um núcleo que brilha roxo trabalhando; com amplificador, faíscas amarelas na frente e saindo da grade dos lados.
 - **Espaços na tela** (176 × 166): sucata 0 (114, 54, só `scrap`), saída 1 (114, 18, só retira). À esquerda, "Progresso:" e a carga em porcentagem de 1000000 (carga × 100 ÷ 1000000, no máximo 100); enquanto o amplificador passa de 0, "Amplificador:" e o valor dele.

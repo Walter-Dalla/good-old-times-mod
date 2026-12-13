@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "G": "minecraft:gunpowder",
+    "U": "good-old-times:uranium_ingot"
+  },
+  "pattern": [
+    "GUG",
+    "UGU",
+    "GUG"
+  ],
+  "result": {
+    "id": "good-old-times:nuke"
+  }
+}

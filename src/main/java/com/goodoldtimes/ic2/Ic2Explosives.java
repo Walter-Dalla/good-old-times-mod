@@ -1,10 +1,237 @@
 package com.goodoldtimes.ic2;
 
-/** Registration of the IndustrialCraft 2 explosives; called from {@link Ic2#register()}. */
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+import org.jspecify.annotations.Nullable;
+
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.core.CoreCreativeTab;
+import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.explosion.ExplosionRule;
+import com.goodoldtimes.ic2.explosion.ExplosionWorld;
+
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ExplosionDamageCalculator;
+import net.minecraft.world.level.ServerExplosion;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The IndustrialCraft 2 explosion bound to the world ({@code docs/modpack/industrialcraft-2-explosivos.md}),
+ * used by every IC2 explosion, and the registration of the explosives; called from {@link Ic2#register()}.
+ */
 public final class Ic2Explosives {
+	/** Damage type of the nuke, id {@code good-old-times:nuke}. */
+	public static final ResourceKey<DamageType> NUKE = ResourceKey.create(Registries.DAMAGE_TYPE, GoodOldTimes.id("nuke"));
+
+	/** Industrial TNT, id {@code good-old-times:industrial_tnt}: fuse 60, power 5.5, drop rate 0.9; a hand break primes it. */
+	public static final ExplosiveBlock INDUSTRIAL_TNT = CoreBlocks.register("industrial_tnt",
+			properties -> new ExplosiveBlock(new ExplosiveBlock.Spec(60, 5.5F, 0.9F, DamageTypes.EXPLOSION, true), properties),
+			explosive(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	public static final BlockItem INDUSTRIAL_TNT_ITEM = CoreItems.register("industrial_tnt",
+			properties -> new BlockItem(INDUSTRIAL_TNT, properties), new Item.Properties().useBlockDescriptionPrefix());
+
+	/**
+	 * Nuke, id {@code good-old-times:nuke}: fuse 300, power 35, drop rate 0.05, its own damage type;
+	 * remembers who placed it; a hand break drops it.
+	 */
+	public static final ExplosiveBlock.Remembering NUKE_BLOCK = CoreBlocks.register("nuke",
+			properties -> new ExplosiveBlock.Remembering(new ExplosiveBlock.Spec(300, 35.0F, 0.05F, NUKE, false), properties),
+			explosive(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	public static final BlockItem NUKE_ITEM = CoreItems.register("nuke",
+			properties -> new BlockItem(NUKE_BLOCK, properties), new Item.Properties().useBlockDescriptionPrefix().rarity(Rarity.UNCOMMON));
+	/** Who placed a nuke, id {@code good-old-times:nuke}. */
+	public static final BlockEntityType<ExplosiveBlock.Placer> PLACER = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("nuke"), FabricBlockEntityTypeBuilder.create(ExplosiveBlock.Placer::new, NUKE_BLOCK).build());
+
+	private static final ResourceKey<EntityType<?>> PRIMED_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("primed_explosive"));
+	/** A primed IC2 explosive, id {@code good-old-times:primed_explosive}; saved with the world. */
+	public static final EntityType<PrimedExplosiveEntity> PRIMED = Registry.register(BuiltInRegistries.ENTITY_TYPE, PRIMED_KEY,
+			EntityType.Builder.<PrimedExplosiveEntity>of(PrimedExplosiveEntity::new, MobCategory.MISC)
+					.fireImmune()
+					.sized(0.98F, 0.98F)
+					.eyeHeight(0.15F)
+					.noLootTable()
+					.clientTrackingRange(10)
+					.updateInterval(10)
+					.build(PRIMED_KEY));
+
+	/** Ticks before an item an explosion drops can be picked up. */
+	private static final int PICKUP_DELAY = 10;
+	private static final float SOUND_VOLUME = 4.0F;
+
 	private Ic2Explosives() {
 	}
 
 	static void register() {
+		CoreCreativeTab.add(INDUSTRIAL_TNT_ITEM, NUKE_ITEM);
+	}
+
+	/** The 1.95b explosive blocks: broken at once, grass sound, no blast resistance. */
+	private static BlockBehaviour.Properties explosive() {
+		return BlockBehaviour.Properties.of()
+				.mapColor(MapColor.FIRE)
+				.instabreak()
+				.sound(BlockSoundSets.GRASS)
+				.ignitedByLava();
+	}
+
+	/** {@link #explode(ServerLevel, double, double, double, float, float, ResourceKey, ServerPlayer)} with the game's explosion damage and no igniter. */
+	public static void explode(ServerLevel level, double x, double y, double z, float power, float dropRate) {
+		explode(level, x, y, z, power, dropRate, DamageTypes.EXPLOSION, null);
+	}
+
+	/**
+	 * Explodes in one tick: hurts and pushes the living things the rays reach, plays the sound,
+	 * removes the destroyed blocks (each may drop its items with {@code dropRate}, merged per pair
+	 * of columns), lets each removed block react as to an explosion, and spawns the drops. Never
+	 * loads a chunk. {@code igniter} is the player who set it off, when known.
+	 */
+	public static void explode(ServerLevel level, double x, double y, double z, float power, float dropRate,
+			ResourceKey<DamageType> damageType, @Nullable ServerPlayer igniter) {
+		if (power <= 0.0F) {
+			return;
+		}
+		RandomSource levelRandom = level.getRandom();
+		Random random = new Random(levelRandom.nextLong());
+		double reach = power / 0.4;
+		List<LivingEntity> living = level.getEntitiesOfClass(LivingEntity.class,
+				new AABB(x - reach, y - reach, z - reach, x + reach, y + reach, z + reach), entity -> !entity.isSpectator());
+		List<double[]> positions = new ArrayList<>(living.size());
+		for (LivingEntity entity : living) {
+			positions.add(new double[] {entity.getX(), entity.getY(), entity.getZ()});
+		}
+		ExplosionRule.Result result = ExplosionRule.explode(new LevelView(level), random, x, y, z, power, positions);
+
+		DamageSource source = level.damageSources().source(damageType);
+		for (ExplosionRule.Hit hit : result.hits()) {
+			LivingEntity entity = living.get(hit.index());
+			entity.hurtServer(level, source, hit.damage());
+			if (damageType == NUKE && igniter != null && entity == igniter && entity.isDeadOrDying()) {
+				Ic2Advancements.award(igniter, "die_from_own_nuke");
+			}
+			entity.addDeltaMovement(hit.pushX(), hit.pushY(), hit.pushZ());
+			entity.needsSync = true;
+		}
+
+		float pitch = (1.0F + (levelRandom.nextFloat() - levelRandom.nextFloat()) * 0.2F) * 0.7F;
+		level.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, SOUND_VOLUME, pitch);
+		if (damageType != NUKE) {
+			level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
+		}
+
+		Explosion explosion = new ServerExplosion(level, null, source, new ExplosionDamageCalculator(), new Vec3(x, y, z), power, false,
+				Explosion.BlockInteraction.DESTROY);
+		List<ExplosionRule.Drop<Kind>> drops = new ArrayList<>();
+		Map<Kind, ItemStack> samples = new HashMap<>();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (ExplosionRule.Destroyed destroyed : result.destroyed()) {
+			pos.set(destroyed.x(), destroyed.y(), destroyed.z());
+			BlockState state = level.getBlockState(pos);
+			if (state.isAir()) {
+				continue;
+			}
+			BlockPos at = pos.immutable();
+			if (destroyed.mayDrop() && ExplosionRule.dropsItems(random, dropRate) && state.getBlock().dropFromExplosion(explosion)) {
+				BlockEntity blockEntity = level.getBlockEntity(at);
+				for (ItemStack stack : Block.getDrops(state, level, at, blockEntity, null, ItemStack.EMPTY)) {
+					if (stack.isEmpty()) {
+						continue;
+					}
+					Kind kind = new Kind(stack.getItem(), stack.getComponentsPatch());
+					samples.putIfAbsent(kind, stack.copyWithCount(1));
+					drops.add(new ExplosionRule.Drop<>(at.getX(), at.getY(), at.getZ(), kind, stack.getCount()));
+				}
+			}
+			level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			state.getBlock().wasExploded(level, at, explosion);
+		}
+
+		for (ExplosionRule.Stack<Kind> stack : ExplosionRule.mergeDrops(drops, random)) {
+			ItemEntity item = new ItemEntity(level, stack.x(), stack.y(), stack.z(), samples.get(stack.item()).copyWithCount(stack.count()));
+			item.setPickUpDelay(PICKUP_DELAY);
+			level.addFreshEntity(item);
+		}
+	}
+
+	/** An item and its components: drops of the same kind add up. */
+	private record Kind(Item item, DataComponentPatch components) {
+	}
+
+	/** The level as the explosion rule reads it: block resistance, bedrock only whitelisted, loaded chunks only. */
+	private static final class LevelView implements ExplosionWorld {
+		private final ServerLevel level;
+		private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+		LevelView(ServerLevel level) {
+			this.level = level;
+		}
+
+		@Override
+		public double resistance(int x, int y, int z) {
+			BlockState state = level.getBlockState(pos.set(x, y, z));
+			if (state.isAir()) {
+				return -1.0;
+			}
+			return Math.max(state.getBlock().getExplosionResistance(), state.getFluidState().getExplosionResistance());
+		}
+
+		@Override
+		public boolean whitelisted(int x, int y, int z) {
+			return level.getBlockState(pos.set(x, y, z)).is(Blocks.BEDROCK);
+		}
+
+		@Override
+		public boolean loaded(int x, int y, int z) {
+			return level.isLoaded(pos.set(x, y, z));
+		}
+
+		@Override
+		public int minY() {
+			return level.getMinY();
+		}
+
+		@Override
+		public int maxY() {
+			return level.getMaxY();
+		}
 	}
 }

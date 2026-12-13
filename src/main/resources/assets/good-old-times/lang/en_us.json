@@ -293,5 +293,10 @@
 	"item.good-old-times.re_enriched_uranium_cell": "Re-Enriched Uranium Cell",
 	"item.good-old-times.near_depleted_uranium_cell": "Near-Depleted Uranium Cell",
 	"block.good-old-times.nuclear_reactor": "Nuclear Reactor",
-	"block.good-old-times.reactor_chamber": "Reactor Chamber"
+	"block.good-old-times.reactor_chamber": "Reactor Chamber",
+	"block.good-old-times.industrial_tnt": "Industrial TNT",
+	"entity.good-old-times.primed_explosive": "Primed Explosive",
+	"block.good-old-times.nuke": "Nuke",
+	"death.attack.nuke": "%1$s was nuked",
+	"death.attack.nuke.player": "%1$s was nuked while fighting %2$s"
 }

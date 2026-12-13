@@ -67,3 +67,44 @@ O pior caso é um mundo só de ar: todo raio anda até gastar a força, meio pon
 | 45 (reator no máximo) | 354 | 250 632 | 22 807 512 (90 + 1 por raio) | 85 ms na primeira, 93 ms na segunda |
 
 O tempo no mundo será maior: cada leitura passa a ser uma consulta de bloco e de resistência no mundo de verdade, e a remoção dos blocos e as quedas vêm depois. Os raios secundários não pesam: acabam no primeiro passo (seção "Explosão do IC2").
+
+## Explosão no mundo
+
+`Ic2Explosives.explode(nível, x, y, z, força, taxa de queda, tipo de dano, quem acendeu)` liga a regra ao mundo; a forma sem os dois últimos usa o dano de explosão do jogo e ninguém como quem acendeu. Tudo num só tique:
+
+- **Leitura.** A resistência é a resistência a explosões do bloco (a maior entre a do bloco e a do fluido dentro dele); o ar é negativo. Só a rocha-mãe está na lista branca. Uma posição de chunk não carregado acaba o raio; a explosão nunca carrega um chunk. As camadas vão da mais baixa à mais alta do nível.
+- **Candidatos.** Os seres vivos (menos espectadores) no cubo de lado `2 × força / 0,4` em volta do centro, pela posição dos pés.
+- **Ordem**, a do original: fere e empurra os atingidos (o empurrão soma à velocidade); toca o som de explosão do jogo com volume 4 e tom `(1 + (sorteio − sorteio) × 0,2) × 0,7`; mostra a partícula grande de explosão, menos na bomba nuclear; para cada bloco destruído que ainda não é ar, calcula o que ele derruba (se pode cair, se passou no sorteio da taxa e se o bloco aceita cair por explosão), tira o bloco sem derrubar nada e o deixa reagir à explosão (a TNT do jogo e os explosivos do IC2 acendem); por fim solta os itens somados, cada pilha só pode ser apanhada depois de 10 tiques.
+- **Dano.** O tipo de dano é o pedido, sem atacante. Um jogador morto por uma bomba nuclear que ele mesmo colocou ganha a conquista `die_from_own_nuke`.
+- **Diferenças nossas.** As partículas de fumaça e de explosão que o original soltava em cada bloco que podia cair não são enviadas: numa bomba nuclear seriam milhares de pacotes no mesmo tique.
+
+Quem usa: máquina estourada por sobretensão (força 2,5, taxa 0,75), fabricador de matéria (15, 0,01), modo explosivo do laser de mineração (5, 0,85), TNT industrial (5,5, 0,9) e bomba nuclear (35, 0,05). A explosão atravessa as paredes de barreira dos testes no jogo (absorção acima de 1000 fora da lista branca).
+
+## Explosivos
+
+Blocos quebrados na hora, som de grama, resistência a explosões 0, queimam com lava por perto. Um explosivo aceso vira uma entidade que cai e quica como a TNT do jogo acesa (gravidade 0,04 por tique, arrasto 0,98, no chão a velocidade horizontal × 0,7 e a vertical × −0,5), solta fumaça a cada tique e, quando o pavio chega a 0, some e faz a explosão do IC2 do seu tipo no seu centro. Ao nascer, sobe com 0,2 e anda 0,02 para o lado; como o original convertia o ângulo sorteado duas vezes, esse lado é quase sempre o norte. A entidade guarda o pavio, o bloco que mostra e quem a acendeu.
+
+Acende:
+
+- **Sinal de redstone** ao ser colocado num lugar com sinal, ou quando um vizinho muda e há sinal: pavio inteiro e o som de pavio.
+- **Isqueiro** (pederneira e aço) usado no bloco: pavio inteiro, som de pavio, o isqueiro gasta 1 de durabilidade.
+- **Explosão** que destrói o bloco: pavio sorteado `sorteio(pavio / 4) + pavio / 8`, sem som. Uma explosão nunca o derruba como item.
+- **Quebra à mão** (fora do modo criativo): depende do tipo; os que não acendem caem como item.
+
+### TNT industrial
+
+`industrial_tnt`. Pavio 60 tiques, força 5,5, taxa de queda 0,9, dano de explosão do jogo. Quebrada à mão, acende com o pavio inteiro e o som de pavio, e não cai (como no 1.95b). Aceso por explosão: pavio de 7 a 21 tiques.
+
+### Bomba nuclear
+
+`nuke`. Pavio 300 tiques, força 35 (o valor do pacote), taxa de queda 0,05, tipo de dano próprio `good-old-times:nuke` (sem escala por dificuldade e fora das etiquetas de explosão, como o dano do 1.95b, que não era de explosão; morte: "foi pulverizado por uma bomba nuclear"). Só acende por sinal de redstone, isqueiro ou explosão (pavio de 37 a 111 tiques); quebrada à mão, cai como item. Sem partícula grande ao explodir. O item tem a cor de raro (amarela). Está na aba criativa e tem receita (no pacote a opção que as liga está ligada).
+
+O bloco guarda quem o colocou (entidade de bloco `good-old-times:nuke`, pelo UUID do jogador, salva com o mundo) e passa esse jogador à explosão como quem acendeu; o jogador morto pela própria bomba ganha `die_from_own_nuke`. Diferenças nossas: o original guardava quem colocou só na memória (perdia ao reiniciar) e escrevia no log do servidor quem colocou cada bomba; aqui nada vai ao log. Uma bomba acesa por outra explosão não guarda quem a colocou (o bloco já foi tirado quando ela acende), e uma colocada já sobre sinal de redstone acende antes de saber quem a colocou, como no original.
+
+## Receitas
+
+| Resultado | Receita |
+|---|---|
+| 4 `industrial_tnt` | pederneira × 3; TNT × 3; pederneira × 3 (linhas) |
+| 4 `industrial_tnt` | a mesma em colunas: pederneira, TNT, pederneira em cada linha |
+| `nuke` | pólvora, urânio, pólvora; urânio, pólvora, urânio; pólvora, urânio, pólvora (lingote de urânio do IC2) |

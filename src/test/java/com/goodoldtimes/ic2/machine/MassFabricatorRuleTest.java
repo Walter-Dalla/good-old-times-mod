@@ -117,5 +117,6 @@ class MassFabricatorRuleTest {
 		assertEquals(1, explosions);
 		assertEquals(512, fabricator.energy());
 		assertEquals(15.0F, MassFabricatorRule.EXPLOSION_POWER);
+		assertEquals(0.01F, MassFabricatorRule.EXPLOSION_DROP_RATE);
 	}
 }
