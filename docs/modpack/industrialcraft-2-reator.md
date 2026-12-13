@@ -150,3 +150,9 @@ Mesa de trabalho, como a 1.2.5 as registrava (o modpack liga o reator nuclear). 
 | célula de isótopo esgotado com dano 9999 | sem forma | célula de urânio quase esgotado, pó de carvão |
 
 A célula quase esgotada serve só para isso: no reator, aquece o casco sem dar energia; com pó de carvão, vira um isótopo esgotado quase todo gasto, que se reenriquece ao lado de células de urânio (ver "Refrigeração e isótopos") e volta, com pó de carvão, a ser célula de urânio.
+
+## Sons
+
+O reator toca pela saída do último tique de reator. Com saída acima de 0, o laço do reator e, por cima dele, um laço de contador Geiger pela faixa: abaixo de 40 EU por tique o fraco, de 40 a 79 o médio, a partir de 80 o forte. Com saída 0, silêncio. A troca de faixa troca o contador; não há som de ligar nem de desligar.
+
+No código, o estado do bloco guarda a faixa em `output_level` (0 silêncio, 1 fraco, 2 médio, 3 forte), escrito pelo bloco do reator a cada tique de reator quando a faixa muda (também quando a área em volta não está carregada e a saída zera); o cliente toca os laços que `Ic2Sounds.blockLoop` responde para o estado. Os modelos não dependem da faixa.

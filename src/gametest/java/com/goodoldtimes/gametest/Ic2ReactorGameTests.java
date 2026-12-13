@@ -4,6 +4,7 @@ import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Reactor;
+import com.goodoldtimes.ic2.ReactorBlock;
 import com.goodoldtimes.ic2.ReactorBlockEntity;
 import com.goodoldtimes.ic2.ReactorMenu;
 import com.goodoldtimes.ic2.energy.StorageTier;
@@ -236,6 +237,38 @@ public class Ic2ReactorGameTests {
 	 * it is water. Around the reactor, every other block of the 5 × 5 × 5 cube is a water source and
 	 * the rest glass, inside a glass shell: no water can flow, so a removed source stays gone.
 	 */
+	/**
+	 * The bands (0 none, 1 below 40, 2 below 80, 3 from 80), then in the world: one uranium cell
+	 * (10 EU) sets level 1, a second one beside it (40 EU) level 2, a square of four (120 EU) level
+	 * 3, and a redstone signal (no output) level 0.
+	 */
+	@GameTest(maxTicks = 300)
+	public void reactorOutputLevelFollowsTheOutputBands(GameTestHelper helper) {
+		int[][] bands = {{0, 0}, {1, 1}, {39, 1}, {40, 2}, {79, 2}, {80, 3}, {2400, 3}};
+		for (int[] band : bands) {
+			check(helper, ReactorBlock.outputLevel(band[0]) == band[1], "output " + band[0] + " has level " + ReactorBlock.outputLevel(band[0]));
+		}
+		ReactorBlockEntity reactor = reactor(helper, A);
+		reactor.setItem(0, new ItemStack(Ic2Reactor.URANIUM_CELL));
+		helper.startSequence()
+				.thenWaitUntil(() -> checkLevel(helper, reactor, 10, 1))
+				.thenExecute(() -> reactor.setItem(1, new ItemStack(Ic2Reactor.URANIUM_CELL)))
+				.thenWaitUntil(() -> checkLevel(helper, reactor, 40, 2))
+				.thenExecute(() -> {
+					reactor.setItem(9, new ItemStack(Ic2Reactor.URANIUM_CELL));
+					reactor.setItem(10, new ItemStack(Ic2Reactor.URANIUM_CELL));
+				})
+				.thenWaitUntil(() -> checkLevel(helper, reactor, 120, 3))
+				.thenExecute(() -> helper.setBlock(A.above(), Blocks.REDSTONE_BLOCK))
+				.thenWaitUntil(() -> checkLevel(helper, reactor, 0, 0))
+				.thenSucceed();
+	}
+
+	private static void checkLevel(GameTestHelper helper, ReactorBlockEntity reactor, int output, int level) {
+		int shown = helper.getBlockState(A).getValue(ReactorBlock.OUTPUT_LEVEL);
+		check(helper, reactor.output() == output && shown == level, "output " + reactor.output() + ", level " + shown);
+	}
+
 	@GameTest(maxTicks = 400)
 	public void hotReactorEvaporatesWater(GameTestHelper helper) {
 		BlockPos centre = new BlockPos(3, 3, 3);

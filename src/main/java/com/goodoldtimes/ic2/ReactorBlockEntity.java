@@ -216,6 +216,7 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 			MachineBlock.setActive(level, worldPosition, rule.active());
 			setChanged();
 		}
+		ReactorBlock.setOutputLevel(level, worldPosition, rule.output());
 		if (rule.heat() != heatBefore || rule.output() != outputBefore) {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
 		}

@@ -125,6 +125,29 @@ class Ic2ReactorDataTest {
 		assertEquals("%1$s recebeu uma dose letal de radiação enquanto lutava contra %2$s", name("death.attack.radiation.player", "pt_br"));
 	}
 
+	/**
+	 * The reactor's sounds, read in the sources: the state property of the output band with its
+	 * limits 40 and 80, and one state-based loop for the block that answers nothing at 0 and the
+	 * reactor loop with the low, medium or high geiger counter at 1, 2 and 3.
+	 */
+	@Test
+	void reactorLoopsFollowTheOutputLevel() throws IOException {
+		Path sources = Path.of("src/main/java/com/goodoldtimes/ic2");
+		String block = Files.readString(sources.resolve("ReactorBlock.java")).replaceAll("\\s+", " ");
+		assertTrue(block.contains("OUTPUT_LEVEL = IntegerProperty.create(\"output_level\", 0, 3);"), "ReactorBlock has no output_level 0..3");
+		assertTrue(block.contains("MEDIUM_OUTPUT = 40;") && block.contains("HIGH_OUTPUT = 80;"), "the bands do not start at 40 and 80");
+		assertTrue(block.contains("builder.add(ACTIVE, OUTPUT_LEVEL);"), "OUTPUT_LEVEL is not in the state");
+		String reactor = Files.readString(sources.resolve("Ic2Reactor.java"));
+		assertEquals(1, reactor.lines().filter(line -> line.strip().startsWith("Ic2Sounds.blockLoop(")).count(), "one loop registration");
+		String flat = reactor.replaceAll("\\s+", " ");
+		assertTrue(flat.contains("Ic2Sounds.blockLoop(NUCLEAR_REACTOR, state -> REACTOR_LOOPS.get(state.getValue(ReactorBlock.OUTPUT_LEVEL)));"),
+				"the reactor's loop does not follow OUTPUT_LEVEL");
+		assertTrue(flat.contains("REACTOR_LOOPS = List.of( List.of(), "
+				+ "List.of(Ic2Sounds.NUCLEAR_REACTOR_LOOP, Ic2Sounds.GEIGER_LOW_EU), "
+				+ "List.of(Ic2Sounds.NUCLEAR_REACTOR_LOOP, Ic2Sounds.GEIGER_MED_EU), "
+				+ "List.of(Ic2Sounds.NUCLEAR_REACTOR_LOOP, Ic2Sounds.GEIGER_HIGH_EU));"), "the loops of the levels differ");
+	}
+
 	/** The spec's "Receitas" table, each recipe compared whole with the file {@code runDatagen} wrote. */
 	@Test
 	void reactorRecipesAreWrittenAsTheTableSays() throws IOException {

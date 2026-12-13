@@ -1,5 +1,7 @@
 package com.goodoldtimes.ic2;
 
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -16,6 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -70,6 +73,16 @@ public final class Ic2Reactor {
 	public static final ExtendedMenuType<ReactorMenu, Integer> REACTOR_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("nuclear_reactor"), new ExtendedMenuType<>(ReactorMenu::client, ByteBufCodecs.VAR_INT));
 
+	/**
+	 * The loops of each {@link ReactorBlock#OUTPUT_LEVEL}: silence at 0, else the reactor loop with
+	 * the low, medium or high geiger counter.
+	 */
+	private static final List<List<SoundEvent>> REACTOR_LOOPS = List.of(
+			List.of(),
+			List.of(Ic2Sounds.NUCLEAR_REACTOR_LOOP, Ic2Sounds.GEIGER_LOW_EU),
+			List.of(Ic2Sounds.NUCLEAR_REACTOR_LOOP, Ic2Sounds.GEIGER_MED_EU),
+			List.of(Ic2Sounds.NUCLEAR_REACTOR_LOOP, Ic2Sounds.GEIGER_HIGH_EU));
+
 	private Ic2Reactor() {
 	}
 
@@ -78,6 +91,7 @@ public final class Ic2Reactor {
 				RE_ENRICHED_URANIUM_CELL, REACTOR_PLATING, HEAT_DISPERSER);
 		Ic2Energy.EU.registerSelf(REACTOR_BLOCK_ENTITY);
 		Ic2Energy.EU.registerSelf(REACTOR_CHAMBER_BLOCK_ENTITY);
+		Ic2Sounds.blockLoop(NUCLEAR_REACTOR, state -> REACTOR_LOOPS.get(state.getValue(ReactorBlock.OUTPUT_LEVEL)));
 	}
 
 	/**
