@@ -54,7 +54,13 @@ Animação: uma velocidade (começa em 1,0) e um estágio (começa em 0), os doi
 
 Bloco: de metal, dureza 0,5, não é um cubo inteiro, fica de frente para o jogador ao ser posto e a chave inglesa o gira. Um balde cheio usado nela enche as entradas. A tela "Refinery Setup" define os filtros: clicar no filtro com um balde cheio no cursor escolhe aquele líquido.
 
-Diferenças do 1.2.5: as marcas de quem entregou MJ envelhecem a cada tique, como nas outras máquinas (no 1.2.5 a refinaria nunca as envelhecia).
+No mundo: `RefineryBlock`, `RefineryBlockEntity` e `RefineryMenu`. A chave inglesa gira a frente de oeste para sul, de sul para leste, de leste para norte e de norte para oeste. Qualquer item que guarde líquido (não só o balde) enche as entradas pelos filtros; outro clique abre a tela. Na tela, clicar num filtro com qualquer outra coisa no cursor (ou com ele vazio) limpa o filtro, e o item do cursor nunca é gasto. O espaço do meio mostra o balde do líquido que a receita dos dois filtros faria, ou nada sem receita. O cliente recebe as três quantidades e a velocidade da animação quando mudam, no máximo a cada 20 tiques; o estágio da animação o cliente calcula sozinho.
+
+Diferenças do 1.2.5:
+
+- As marcas de quem entregou MJ envelhecem a cada tique, como nas outras máquinas (no 1.2.5 a refinaria nunca as envelhecia).
+- No 1.2.5 o balde cheio era gasto mesmo quando só parte do líquido cabia nas entradas; aqui o balde só se esvazia quando as entradas recebem o balde inteiro. O clique conta como usado mesmo quando nada coube, como no original.
+- Canos de itens se ligam à refinaria, como no 1.2.5, mas ela não recebe nem entrega itens.
 
 ## Bomba
 
