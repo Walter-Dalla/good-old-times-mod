@@ -6,6 +6,7 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 
 import net.minecraft.core.Registry;
@@ -39,6 +40,19 @@ public final class BuildCraftFactoryMachines {
 	private static final MenuType<AutoWorkbenchMenu> AUTO_WORKBENCH_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id(AUTO_WORKBENCH_ID), new MenuType<>(AutoWorkbenchMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** Id of the tank's block, item and block entity. */
+	static final String TANK_ID = "buildcraft_tank";
+
+	/** The tank: glass, strength 0.5, no tool needed; light passes around its thinner column. */
+	public static final TankBlock TANK = CoreBlocks.register(TANK_ID, TankBlock::new,
+			BlockBehaviour.Properties.of().strength(0.5F).sound(BlockSoundSets.GLASS).noOcclusion(), CoreBlocks.Tool.NONE,
+			CoreBlocks.Tier.ANY);
+	public static final BlockItem TANK_ITEM = CoreItems.register(TANK_ID, properties -> new BlockItem(TANK, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The tank's block entity, {@code good-old-times:buildcraft_tank}. */
+	public static final BlockEntityType<TankBlockEntity> TANK_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id(TANK_ID), FabricBlockEntityTypeBuilder.create(TankBlockEntity::new, TANK).build());
+
 	private BuildCraftFactoryMachines() {
 	}
 
@@ -50,5 +64,7 @@ public final class BuildCraftFactoryMachines {
 	static void register() {
 		CoreCreativeTab.add(AUTO_WORKBENCH_ITEM);
 		ItemStorage.SIDED.registerForBlockEntity(AutoWorkbenchBlockEntity::itemStorage, AUTO_WORKBENCH_BLOCK_ENTITY);
+		CoreCreativeTab.add(TANK_ITEM);
+		FluidStorage.SIDED.registerForBlockEntity(TankBlockEntity::fluidStorage, TANK_BLOCK_ENTITY);
 	}
 }
