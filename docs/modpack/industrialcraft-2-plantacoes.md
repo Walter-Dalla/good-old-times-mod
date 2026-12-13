@@ -66,3 +66,42 @@ Itens do jogo que, usados numa estaca vazia, plantam uma espécie (o bloco aplic
 | grãos de cacau | Cocoa | 1 | 0, 0, 0 | 1 |
 | rosa | Rose | 4 | 1, 1, 1 | 4 |
 | dente-de-leão | Dandelion | 4 | 1, 1, 1 | 4 |
+
+## Crescimento
+
+### O que a estaca guarda
+
+Espécie (−1 = estaca sem planta), tamanho, os três **atributos de cultivo** crescimento, ganho e resistência (de 0 a 31 cada), nível de análise, pontos de crescimento, reservas de nutrientes, de água e de herbicida (weed-ex), se a estaca é dupla, e 16 números livres para a espécie. Esvaziar a estaca tira a planta, o tamanho, os atributos, o nível de análise, os números livres, as leituras do ambiente e a estaca dupla; os pontos de crescimento e as três reservas ficam.
+
+### O tique de plantação
+
+A estaca tem um **tique de plantação** a cada 256 tiques de jogo; cada estaca começa num ponto sorteado da contagem, para não andarem todas juntas.
+
+### Leituras do ambiente
+
+Três números, guardados até a próxima leitura. Cada tique de plantação relê um deles, em rodízio de quatro tiques: umidade, nenhum, ar, nutrientes. Uma leitura pedida quando ainda não há valor (planta recém-posta) é feita na hora.
+
+- **Umidade:** +2 em rio ou pântano; +1 em floresta ou selva; −1 em deserto; +2 com a terra arada de baixo no máximo da molhagem (7); +2 com 5 ou mais de água guardada; mais a água guardada dividida por 25, arredondada para cima.
+- **Nutrientes:** +2 em pântano, cogumelo ou selva; +1 em floresta; +1 por bloco de terra (`minecraft:dirt`) seguido logo abaixo da terra arada (2, 3 e 4 blocos abaixo da estaca, parando no primeiro que não é terra); mais os nutrientes guardados divididos por 20, arredondados para cima.
+- **Ar:** a altura acima de 64, um ponto a cada 15 blocos, de 0 a 4; mais a metade (para baixo) de uma conta de espaço aberto; +2 se o bloco de cima da estaca vê o céu. A conta de espaço aberto começa em 9 e perde 1 por bloco sólido ou estaca de plantação, mas olha só quatro lugares na altura da estaca: ela mesma, oeste, norte e noroeste. Como a própria estaca sempre conta, a conta fica entre 5 e 8 e soma 2 a 4. É uma falha do original (o laço devia olhar os 9 lugares em volta); mantemos.
+
+No jogo moderno os biomas não são classes: o bloco diz quais desses seis tipos (rio, pântano, floresta, selva, deserto, cogumelo) o bioma tem, e um bioma pode ter mais de um.
+
+### Cada tique
+
+Uma planta na estaca, a cada tique de plantação, nesta ordem:
+
+1. A regra própria da espécie, se houver (as duas verrugas, § Espécies).
+2. Se a espécie pode crescer agora (tabela, "Para crescer", e o tamanho abaixo do maior), soma a **taxa de crescimento** aos pontos. Quando os pontos chegam ao tempo de crescimento do tamanho atual, o tamanho sobe 1 e os pontos voltam a 0.
+3. A reserva de nutrientes e a de água perdem 1 cada (sem passar de 0).
+4. A erva daninha se espalha, se for o caso (§ Ervas daninhas).
+
+### Taxa de crescimento
+
+- Base: 3 + um sorteio de 0 a 6 + o crescimento.
+- **Precisa:** (nível − 1) × 4 + crescimento + ganho + resistência (no mínimo 0).
+- **Tem:** o peso que a espécie dá às três leituras (§ Espécies, comportamentos próprios; o padrão é a soma) × 5.
+- Com tem ≥ precisa, a base é multiplicada por (100 + tem − precisa) / 100.
+- Com tem < precisa, a falta vale (precisa − tem) × 4. Acima de 100, a planta morre (a estaca esvazia e o tique dá 0) se um sorteio de 0 a 31 sai maior que a resistência. Senão, a base é multiplicada por (100 − falta) / 100, nunca abaixo de 0.
+
+Todas as contas são inteiras, cortando para baixo.

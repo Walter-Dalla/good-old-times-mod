@@ -603,5 +603,16 @@ public final class CropSpecies {
 		public CropCard.Drop gain(CropState crop, CropSite site, RandomGenerator random) {
 			return CropCard.Drop.of(product);
 		}
+
+		@Override
+		public void tick(CropState crop, CropSite site, RandomGenerator random) {
+			if (CropRule.isBlockBelow(site, home)) {
+				if (canGrow(crop, site)) {
+					crop.growthPoints = (int) (crop.growthPoints + CropRule.growthRate(crop, site, random) * 0.5);
+				}
+			} else if (CropRule.isBlockBelow(site, other) && random.nextInt(300) == 0) {
+				crop.species = otherId;
+			}
+		}
 	}
 }

@@ -2,10 +2,71 @@ package com.goodoldtimes.ic2.crop;
 
 import com.goodoldtimes.ic2.crop.CropSite.Biome;
 import java.util.Set;
+import java.util.random.RandomGenerator;
 
 /** The common rule of a crop stick: its surroundings, growth, harvest, care and weeds. */
 public final class CropRule {
+	/** Game ticks between two crop ticks. */
+	public static final int TICK_RATE = 256;
+
 	private CropRule() {
+	}
+
+	/**
+	 * One crop tick. {@code ticker} is the stick's own counter of game ticks (a multiple of
+	 * {@link #TICK_RATE}); it picks which reading of the surroundings is refreshed: humidity, nothing,
+	 * air quality, nutrients, in turn.
+	 */
+	public static void tick(CropState crop, CropSite site, int ticker, RandomGenerator random) {
+		int cycle = TICK_RATE * 4;
+		if (ticker % cycle == 0) {
+			crop.humidity = readHumidity(crop, site);
+		}
+		if ((ticker + TICK_RATE) % cycle == 0) {
+			crop.nutrients = readNutrients(crop, site);
+		}
+		if ((ticker + TICK_RATE * 2) % cycle == 0) {
+			crop.airQuality = readAirQuality(site);
+		}
+		if (crop.species < 0) {
+			return;
+		}
+		crop.card().tick(crop, site, random);
+		if (crop.card().canGrow(crop, site)) {
+			crop.growthPoints += growthRate(crop, site, random);
+			if (crop.species > CropState.EMPTY && crop.growthPoints >= crop.card().growthDuration(crop)) {
+				crop.growthPoints = 0;
+				crop.size++;
+				crop.dirty = true;
+			}
+		}
+		if (crop.nutrientStorage > 0) {
+			crop.nutrientStorage--;
+		}
+		if (crop.waterStorage > 0) {
+			crop.waterStorage--;
+		}
+	}
+
+	/**
+	 * Growth points of one crop tick: {@code 3 + random(7) + growth stat}, scaled by how the
+	 * surroundings ({@code have}) meet the plant's needs ({@code need}). Far below its needs the plant
+	 * may die (the stick is reset and the tick gives 0).
+	 */
+	public static int growthRate(CropState crop, CropSite site, RandomGenerator random) {
+		CropCard card = crop.card();
+		int base = 3 + random.nextInt(7) + crop.growth;
+		int need = Math.max(0, (card.tier() - 1) * 4 + crop.growth + crop.gain + crop.resistance);
+		int have = card.weightInfluences(crop, humidity(crop, site), nutrients(crop, site), airQuality(crop, site)) * 5;
+		if (have >= need) {
+			return base * (100 + (have - need)) / 100;
+		}
+		int neg = (need - have) * 4;
+		if (neg > 100 && random.nextInt(32) > crop.resistance) {
+			crop.reset();
+			return 0;
+		}
+		return Math.max(0, base * (100 - neg) / 100);
 	}
 
 	/** Humidity, read again only when the cached value is unknown. */
