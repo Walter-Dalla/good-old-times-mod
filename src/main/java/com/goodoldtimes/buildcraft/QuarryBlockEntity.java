@@ -199,7 +199,8 @@ public class QuarryBlockEntity extends BlockEntity {
 			ensureDigRules(level);
 		}
 		float storedBefore = buffer.stored();
-		if (boxLoaded(level)) {
+		boolean loaded = boxLoaded(level);
+		if (loaded) {
 			WorldCells cells = new WorldCells(level);
 			buffer.tick(level.getGameTime(), () -> work(level, cells));
 			if (phase == Phase.FRAME) {
@@ -220,7 +221,7 @@ public class QuarryBlockEntity extends BlockEntity {
 		if (buffer.stored() != storedBefore) {
 			setChanged();
 		}
-		updateTickets(level);
+		updateTickets(level, loaded);
 		sync(level, state);
 	}
 
@@ -245,16 +246,16 @@ public class QuarryBlockEntity extends BlockEntity {
 
 	/**
 	 * The first tick of a load adds the tickets when the quarry holds its chunks and removes them
-	 * otherwise; then a holding quarry adds them again every {@link #TICKET_RENEW_PERIOD} ticks (a
-	 * neighbour quarry that finished may have taken a shared one) and a quarry that stops holding
-	 * removes them.
+	 * otherwise; then a holding quarry adds them again every {@link #TICKET_RENEW_PERIOD} ticks, and
+	 * at once on a tick it finds a chunk of its box not loaded (a neighbour quarry that finished
+	 * or was broken may have taken a shared ticket); a quarry that stops holding removes them.
 	 */
-	private void updateTickets(ServerLevel level) {
+	private void updateTickets(ServerLevel level, boolean boxLoaded) {
 		boolean hold = holdsChunks();
 		if (!ticketsSet) {
 			ticketsSet = true;
 			setTickets(level, hold);
-		} else if (hold && level.getGameTime() % TICKET_RENEW_PERIOD == 0) {
+		} else if (hold && (!boxLoaded || level.getGameTime() % TICKET_RENEW_PERIOD == 0)) {
 			setTickets(level, true);
 		} else if (!hold && ticketsHeld) {
 			setTickets(level, false);

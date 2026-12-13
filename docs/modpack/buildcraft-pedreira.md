@@ -94,6 +94,8 @@ Enquanto **trabalha** (fase da moldura, ou escavação com blocos ainda por acha
 3. **Quebrada.** Ao ser removida, os tíquetes saem (a moldura fica). Descarregar o chunk não tira nada.
 4. **Mundo recarregado.** Os tíquetes salvos carregam os chunks com o mundo; no primeiro tique a pedreira os põe se ainda trabalha e os tira se não.
 
+Num tique em que algum desses chunks não está carregado (logo depois de posta ou do mundo recarregado, ou quando uma vizinha tirou um tíquete dividido), a pedreira **espera**: não anda a moldura nem a escavação, só o reservatório enche e perde, e ela põe os tíquetes de novo na hora. Assim nenhuma posição é pulada nem coluna fechada por estar fora de alcance; as listas da moldura e a busca andam uma vez só e são salvas.
+
 Limite conhecido: uma pedreira apagada sem passar pela remoção do bloco (um chunk editado fora do jogo) deixa seus tíquetes para trás.
 
 ## Diferenças
