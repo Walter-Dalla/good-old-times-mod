@@ -479,5 +479,8 @@
 	"container.good-old-times.trade_o_mat.offer": "Offer:",
 	"container.good-old-times.trade_o_mat.stock": "Stock:",
 	"block.good-old-times.trade_o_mat": "Trade-O-Mat",
-	"item.good-old-times.toolbox": "Tool Box"
+	"item.good-old-times.toolbox": "Tool Box",
+	"block.good-old-times.lv_solar_array": "Low Voltage Solar Array",
+	"block.good-old-times.mv_solar_array": "Medium Voltage Solar Array",
+	"block.good-old-times.hv_solar_array": "High Voltage Solar Array"
 }

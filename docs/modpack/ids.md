@@ -603,3 +603,16 @@ Conquistas (avanços) não são um tipo desta tabela. A aba "IndustrialCraft 2" 
 | `good-old-times:fluid_pipe` | entidade de bloco | `buildcraft` | bc-transport |
 | `good-old-times:power_pipe` | entidade de bloco | `buildcraft` | bc-transport |
 | `good-old-times:diamond_transport_pipe` | menu | `buildcraft` | bc-transport |
+
+### Compact Solars
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:lv_solar_array` | bloco | `compactsolars` | addons-chests |
+| `good-old-times:lv_solar_array` | item | `compactsolars` | addons-chests |
+| `good-old-times:mv_solar_array` | bloco | `compactsolars` | addons-chests |
+| `good-old-times:mv_solar_array` | item | `compactsolars` | addons-chests |
+| `good-old-times:hv_solar_array` | bloco | `compactsolars` | addons-chests |
+| `good-old-times:hv_solar_array` | item | `compactsolars` | addons-chests |
+| `good-old-times:solar_array` | entidade de bloco | `compactsolars` | addons-chests |
+| `good-old-times:solar_array` | menu | `compactsolars` | addons-chests |

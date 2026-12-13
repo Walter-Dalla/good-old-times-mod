@@ -1,0 +1,10 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Compact Solars models
+dfe1a85f941a561d8f25245844e7ac356a944bfd assets/good-old-times/blockstates/hv_solar_array.json
+b02a3b5cbd991b8e4e0cd062294f1c09a23e6266 assets/good-old-times/blockstates/lv_solar_array.json
+9eba7b5f4272f2da223acc4f312b9db8908995a5 assets/good-old-times/blockstates/mv_solar_array.json
+e25ab3ae1a1175f981a6b74660723501d3ba6a69 assets/good-old-times/items/hv_solar_array.json
+2310ddee580df5087508d663eef0d90add7b14df assets/good-old-times/items/lv_solar_array.json
+f988a13e22d6daf1eaf0e8673114b8a42c78f6a6 assets/good-old-times/items/mv_solar_array.json
+5ce79ba2f9bf35e003ce679e80ecc410f8c7d5ce assets/good-old-times/models/block/hv_solar_array.json
+9ae66e590216d5d954c7229beb1c2683e673ebab assets/good-old-times/models/block/lv_solar_array.json
+b90a063a33436b6af8d1b8afc231412c5f9a2a0c assets/good-old-times/models/block/mv_solar_array.json
