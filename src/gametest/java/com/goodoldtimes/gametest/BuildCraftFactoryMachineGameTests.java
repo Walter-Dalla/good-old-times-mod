@@ -34,16 +34,20 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the automatic crafting table, the tank, the pump and the refinery of BuildCraft Factory. */
 public class BuildCraftFactoryMachineGameTests {
@@ -240,6 +244,35 @@ public class BuildCraftFactoryMachineGameTests {
 		check(helper, helper.getBlockState(bottom.above()).getValue(TankBlock.STACKED), "the middle tank is not drawn stacked");
 		check(helper, helper.getBlockState(bottom.above(2)).getValue(TankBlock.STACKED), "the top tank is not drawn stacked");
 		helper.succeed();
+	}
+
+	/** A tank placed by a player on top of a tank is stacked; one placed on stone is not. */
+	@GameTest
+	public void tankPlacedOnATankIsStacked(GameTestHelper helper) {
+		BlockPos tank = new BlockPos(2, 2, 3);
+		BlockPos stone = new BlockPos(4, 2, 3);
+		helper.setBlock(tank, BuildCraftFactoryMachines.TANK);
+		helper.setBlock(stone, Blocks.STONE);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		placeTankOn(helper, player, tank);
+		placeTankOn(helper, player, stone);
+		BlockState onTank = helper.getBlockState(tank.above());
+		BlockState onStone = helper.getBlockState(stone.above());
+		check(helper, onTank.is(BuildCraftFactoryMachines.TANK) && onStone.is(BuildCraftFactoryMachines.TANK),
+				"placed " + onTank + " and " + onStone);
+		check(helper, onTank.getValue(TankBlock.STACKED), "stacked is false on the tank placed on a tank");
+		check(helper, !onStone.getValue(TankBlock.STACKED), "stacked is true on the tank placed on stone");
+		helper.succeed();
+	}
+
+	/** The player uses a tank item on the top face of the block at {@code pos}. */
+	private static void placeTankOn(GameTestHelper helper, Player player, BlockPos pos) {
+		ItemStack held = new ItemStack(BuildCraftFactoryMachines.TANK_ITEM);
+		player.setItemInHand(InteractionHand.MAIN_HAND, held);
+		BlockPos absolute = helper.absolutePos(pos);
+		InteractionResult result = held.useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, held,
+				new BlockHitResult(Vec3.atCenterOf(absolute), Direction.UP, absolute, false)));
+		check(helper, result.consumesAction(), "the tank item was not placed on " + pos + ": " + result);
 	}
 
 	/** The same column with 20000 units: 5000 taken out through the bottom block come from the top down. */
