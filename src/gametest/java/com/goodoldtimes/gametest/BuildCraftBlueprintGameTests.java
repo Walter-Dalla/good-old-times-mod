@@ -35,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
@@ -42,7 +43,9 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
@@ -277,6 +280,81 @@ public class BuildCraftBlueprintGameTests {
 		check(helper, loaded.get(2).orElseThrow().template().equals(template), "the template was lost");
 		check(helper, loaded.library(player).size() == 2, "library " + loaded.library(player).size());
 		check(helper, BlueprintStore.CODEC.encodeStart(ops, loaded).isSuccess(), "the loaded store does not save");
+		helper.succeed();
+	}
+
+	/** The foot of a bed builds the foot and the head in front of it and costs one bed; the head is ignored and free. */
+	@GameTest
+	public void bedIsBuiltOnceFromItsFoot(GameTestHelper helper) {
+		BlockState foot = Blocks.BED.red().defaultBlockState().setValue(AbstractBedBlock.FACING, Direction.EAST)
+				.setValue(AbstractBedBlock.PART, BedPart.FOOT);
+		BlockState head = foot.setValue(AbstractBedBlock.PART, BedPart.HEAD);
+		BlueprintCell footCell = BlueprintCell.of(foot);
+		BlueprintCell headCell = BlueprintCell.of(head);
+		check(helper, BlueprintBlockRules.ignored(headCell) && BlueprintBlockRules.requirements(headCell).isEmpty(), "the head is built or costs");
+		List<ItemStack> cost = BlueprintBlockRules.requirements(footCell);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.BED.red())), "cost " + cost);
+
+		ServerLevel level = helper.getLevel();
+		BlueprintBlockRules.build(headCell, level, helper.absolutePos(FROM));
+		helper.assertBlockPresent(Blocks.AIR, FROM);
+		BlueprintBlockRules.build(footCell, level, helper.absolutePos(FROM));
+		helper.assertBlockState(FROM, state -> state == foot, state -> Component.literal("foot " + state));
+		helper.assertBlockState(FROM.east(), state -> state == head, state -> Component.literal("head " + state));
+		helper.succeed();
+	}
+
+	/** An extended piston is built retracted and costs one piston. */
+	@GameTest
+	public void pistonIsBuiltRetracted(GameTestHelper helper) {
+		BlockState extended = Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.UP)
+				.setValue(PistonBaseBlock.EXTENDED, true);
+		BlueprintCell cell = BlueprintCell.of(extended);
+		List<ItemStack> cost = BlueprintBlockRules.requirements(cell);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.PISTON)), "cost " + cost);
+		BlueprintBlockRules.build(cell, helper.getLevel(), helper.absolutePos(TO));
+		helper.assertBlockState(TO, state -> state == extended.setValue(PistonBaseBlock.EXTENDED, false),
+				state -> Component.literal("built " + state));
+		helper.succeed();
+	}
+
+	/** A grass block costs dirt, is built as dirt, and is valid on dirt, grass or farmland only. */
+	@GameTest
+	public void dirtLikeBlocksCostAndBuildDirt(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlueprintCell grass = BlueprintCell.of(Blocks.GRASS_BLOCK.defaultBlockState());
+		List<ItemStack> cost = BlueprintBlockRules.requirements(grass);
+		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.DIRT)), "cost " + cost);
+		BlueprintBlockRules.build(grass, level, helper.absolutePos(TO));
+		helper.assertBlockPresent(Blocks.DIRT, TO);
+		check(helper, BlueprintBlockRules.valid(grass, level, helper.absolutePos(TO)), "not valid on dirt");
+		helper.setBlock(TO, Blocks.FARMLAND);
+		check(helper, BlueprintBlockRules.valid(grass, level, helper.absolutePos(TO)), "not valid on farmland");
+		helper.setBlock(TO, Blocks.STONE);
+		check(helper, !BlueprintBlockRules.valid(grass, level, helper.absolutePos(TO)), "valid on stone");
+		helper.succeed();
+	}
+
+	/** A cell whose block id no longer exists reads as air, and a stored blueprint reads it as nothing. */
+	@GameTest
+	public void unknownBlockReadsAsNothing(GameTestHelper helper) {
+		RegistryOps<Tag> ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		CompoundTag cellTag = (CompoundTag) BlueprintCell.CODEC.encodeStart(ops, BlueprintCell.of(Blocks.STONE.defaultBlockState())).getOrThrow();
+		cellTag.getCompoundOrEmpty("state").putString("id", "good-old-times:no_such_block");
+		BlueprintCell cell = BlueprintCell.CODEC.parse(ops, cellTag).getOrThrow();
+		check(helper, cell.state().isAir(), "unknown block read as " + cell.state());
+
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 1, 1, 2);
+		blueprint.set(0, 0, 0, BlueprintCell.of(Blocks.STONE.defaultBlockState()));
+		blueprint.set(0, 0, 1, BlueprintCell.of(Blocks.GLASS.defaultBlockState()));
+		BlueprintStore store = new BlueprintStore();
+		store.store(blueprint);
+		CompoundTag data = (CompoundTag) BlueprintStore.CODEC.encodeStart(ops, store).getOrThrow();
+		data.getListOrEmpty("entries").getCompoundOrEmpty(0).getListOrEmpty("palette").getCompoundOrEmpty(0)
+				.getCompoundOrEmpty("state").putString("id", "good-old-times:no_such_block");
+		Blueprint<BlueprintCell> back = BlueprintStore.CODEC.parse(ops, data).getOrThrow().get(1).orElseThrow().blueprint();
+		check(helper, back.get(0, 0, 0) == null, "unknown block kept as " + back.get(0, 0, 0));
+		check(helper, back.get(0, 0, 1) != null && back.get(0, 0, 1).state().is(Blocks.GLASS), "glass read as " + back.get(0, 0, 1));
 		helper.succeed();
 	}
 
