@@ -236,6 +236,38 @@ public class Ic2BrewingGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A first dark coffee gives speed and haste for 300 ticks; a second raises both to amplifier 1
+	 * and adds 1200 ticks, still with no nausea. The fourth in a row (amplifier 3) brings nausea for
+	 * 200 ticks. Each leaves the stone mug.
+	 */
+	@GameTest
+	public void secondDarkCoffeeRaisesTheSpeedLevel(GameTestHelper helper) {
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			ItemStack left = new ItemStack(Ic2Brewing.DARK_COFFEE_MUG).finishUsingItem(helper.getLevel(), player);
+			check(helper, left.is(Ic2Brewing.EMPTY_MUG), "drinking left " + left);
+			MobEffectInstance speed = player.getEffect(MobEffects.SPEED);
+			check(helper, speed != null && speed.getAmplifier() == 0 && speed.getDuration() == 300, "first speed " + speed);
+
+			new ItemStack(Ic2Brewing.DARK_COFFEE_MUG).finishUsingItem(helper.getLevel(), player);
+			speed = player.getEffect(MobEffects.SPEED);
+			MobEffectInstance haste = player.getEffect(MobEffects.HASTE);
+			check(helper, speed != null && speed.getAmplifier() == 1 && speed.getDuration() == 1500, "second speed " + speed);
+			check(helper, haste != null && haste.getAmplifier() == 1 && haste.getDuration() == 1500, "second haste " + haste);
+			check(helper, !player.hasEffect(MobEffects.NAUSEA), "nausea after two dark coffees");
+
+			new ItemStack(Ic2Brewing.DARK_COFFEE_MUG).finishUsingItem(helper.getLevel(), player);
+			check(helper, !player.hasEffect(MobEffects.NAUSEA), "nausea after three dark coffees");
+			new ItemStack(Ic2Brewing.DARK_COFFEE_MUG).finishUsingItem(helper.getLevel(), player);
+			MobEffectInstance nausea = player.getEffect(MobEffects.NAUSEA);
+			check(helper, nausea != null && nausea.getDuration() == 200, "nausea after four " + nausea);
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
 	static ServerPlayer survivalPlayer(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);

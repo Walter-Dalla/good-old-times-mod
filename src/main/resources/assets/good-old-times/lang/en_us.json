@@ -365,5 +365,9 @@
 	"item.good-old-times.booze_barrel": "Empty Booze Barrel",
 	"item.good-old-times.booze_barrel.filled": "%sL Booze Barrel",
 	"item.good-old-times.empty_mug": "Stone Mug",
-	"item.good-old-times.booze_mug": "Booze Mug"
+	"item.good-old-times.booze_mug": "Booze Mug",
+	"item.good-old-times.coffee_powder": "Coffee Powder",
+	"item.good-old-times.cold_coffee_mug": "Cold Coffee",
+	"item.good-old-times.dark_coffee_mug": "Dark Coffee",
+	"item.good-old-times.coffee_mug": "Coffee"
 }

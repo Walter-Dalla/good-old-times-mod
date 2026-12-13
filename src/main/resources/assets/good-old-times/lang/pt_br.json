@@ -365,5 +365,9 @@
 	"item.good-old-times.booze_barrel": "Barril de bebida vazio",
 	"item.good-old-times.booze_barrel.filled": "Barril de bebida (%s L)",
 	"item.good-old-times.empty_mug": "Caneca de pedra",
-	"item.good-old-times.booze_mug": "Caneca de bebida"
+	"item.good-old-times.booze_mug": "Caneca de bebida",
+	"item.good-old-times.coffee_powder": "Pó de café",
+	"item.good-old-times.cold_coffee_mug": "Café frio",
+	"item.good-old-times.dark_coffee_mug": "Café escuro",
+	"item.good-old-times.coffee_mug": "Café"
 }

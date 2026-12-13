@@ -9,6 +9,9 @@ import com.goodoldtimes.ic2.BarrelBlock;
 import com.goodoldtimes.ic2.BoozeMugItem;
 import com.goodoldtimes.ic2.Ic2Brewing;
 import com.goodoldtimes.ic2.Ic2Construction;
+import com.goodoldtimes.ic2.Ic2Crops;
+import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.MachineRecipe;
 import com.goodoldtimes.ic2.Ic2Resources;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -32,14 +35,19 @@ import net.minecraft.client.renderer.item.SelectItemModel;
 import net.minecraft.client.renderer.item.properties.select.CustomModelDataProperty;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CookingBookCategory;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -58,7 +66,10 @@ final class Ic2BrewingData {
 
 	/**
 	 * The recipes of 1.95b: the barrel from planks around a rubber wood in a column, the stone mug
-	 * from seven stone in a C; a barrel or a booze mug alone in the grid comes back empty.
+	 * from seven stone in a C; a barrel or a booze mug alone in the grid comes back empty. Coffee
+	 * powder from a coffee bean by hand (1) or in the macerator (3); cold coffee from a stone mug,
+	 * powder and a water cell or a water bucket; any coffee in the furnace makes dark coffee; dark
+	 * coffee with sugar and a milk bucket makes coffee.
 	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -90,6 +101,30 @@ final class Ic2BrewingData {
 							.requires(Ic2Brewing.BOOZE_MUG)
 							.unlockedBy("has_booze_mug", has(Ic2Brewing.BOOZE_MUG))
 							.save(output, key("empty_mug_from_booze_mug"));
+					shapeless(RecipeCategory.FOOD, Ic2Brewing.COFFEE_POWDER)
+							.requires(Ic2Crops.COFFEE_BEANS)
+							.unlockedBy("has_coffee_beans", has(Ic2Crops.COFFEE_BEANS))
+							.save(output, key("coffee_powder"));
+					Ic2MachinesData.MachineRecipeBuilder.of(MachineRecipe.Process.MACERATING, Ingredient.of(Ic2Crops.COFFEE_BEANS),
+							Ic2Brewing.COFFEE_POWDER, 3).save(output, "coffee_beans");
+					shapeless(RecipeCategory.FOOD, Ic2Brewing.COLD_COFFEE_MUG)
+							.requires(Ic2Brewing.EMPTY_MUG).requires(Ic2Brewing.COFFEE_POWDER).requires(Ic2Materials.WATER_CELL)
+							.unlockedBy("has_coffee_powder", has(Ic2Brewing.COFFEE_POWDER))
+							.save(output, key("cold_coffee_mug"));
+					shapeless(RecipeCategory.FOOD, Ic2Brewing.COLD_COFFEE_MUG)
+							.requires(Ic2Brewing.EMPTY_MUG).requires(Ic2Brewing.COFFEE_POWDER).requires(Items.WATER_BUCKET)
+							.unlockedBy("has_coffee_powder", has(Ic2Brewing.COFFEE_POWDER))
+							.save(output, key("cold_coffee_mug_from_water_bucket"));
+					for (Item coffee : List.of(Ic2Brewing.COLD_COFFEE_MUG, Ic2Brewing.DARK_COFFEE_MUG, Ic2Brewing.COFFEE_MUG)) {
+						SimpleCookingRecipeBuilder.smelting(Ingredient.of(coffee), RecipeCategory.FOOD, CookingBookCategory.FOOD,
+										Ic2Brewing.DARK_COFFEE_MUG, 0.0F, 200)
+								.unlockedBy("has_coffee", has(coffee))
+								.save(output, key("dark_coffee_mug_from_" + BuiltInRegistries.ITEM.getKey(coffee).getPath()));
+					}
+					shapeless(RecipeCategory.FOOD, Ic2Brewing.COFFEE_MUG)
+							.requires(Ic2Brewing.DARK_COFFEE_MUG).requires(Items.SUGAR).requires(Items.MILK_BUCKET)
+							.unlockedBy("has_dark_coffee_mug", has(Ic2Brewing.DARK_COFFEE_MUG))
+							.save(output, key("coffee_mug"));
 				}
 			};
 		}
@@ -164,6 +199,10 @@ final class Ic2BrewingData {
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.generateFlatItem(Ic2Brewing.BARREL_ITEM, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(Ic2Brewing.EMPTY_MUG, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Brewing.COFFEE_POWDER, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Brewing.COLD_COFFEE_MUG, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Brewing.DARK_COFFEE_MUG, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Brewing.COFFEE_MUG, ModelTemplates.FLAT_ITEM);
 			List<SelectItemModel.SwitchCase<String>> looks = new ArrayList<>();
 			for (String look : BoozeMugItem.LOOKS) {
 				Identifier model = generators.createFlatItemModel(Ic2Brewing.BOOZE_MUG, "_" + look, ModelTemplates.FLAT_ITEM);

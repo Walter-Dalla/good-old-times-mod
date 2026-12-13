@@ -5,6 +5,7 @@ import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.brew.Booze;
+import com.goodoldtimes.ic2.brew.CoffeeRule;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -28,8 +29,9 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of the IndustrialCraft 2 brewing; called from {@link Ic2#register()}. The booze
- * barrel (block, item and block entity type), the drink component it shares with the mugs, and
- * the mugs.
+ * barrel (block, item and block entity type), the drink component it shares with the mugs, the
+ * mugs, the coffee powder and the three coffees. The creative tab has the barrel, the stone mug,
+ * the powder and the cold coffee, as in 1.95b.
  */
 public final class Ic2Brewing {
 	/** A drink as a component: type, amount, the three beer ratios and the rum progress. */
@@ -79,11 +81,26 @@ public final class Ic2Brewing {
 			new Item.Properties().stacksTo(1).component(BOOZE, Booze.EMPTY)
 					.component(DataComponents.CONSUMABLE, Consumables.DEFAULT_DRINK).usingConvertsTo(EMPTY_MUG));
 
+	/** Coffee powder: ground coffee beans. */
+	public static final Item COFFEE_POWDER = CoreItems.register("coffee_powder", Item::new, new Item.Properties());
+	/** Cold coffee: a mug of powder and water. */
+	public static final CoffeeMugItem COLD_COFFEE_MUG = coffeeMug("cold_coffee_mug", CoffeeRule.COLD);
+	/** Dark coffee: any coffee out of the furnace. */
+	public static final CoffeeMugItem DARK_COFFEE_MUG = coffeeMug("dark_coffee_mug", CoffeeRule.DARK);
+	/** Coffee: dark coffee with milk and sugar. */
+	public static final CoffeeMugItem COFFEE_MUG = coffeeMug("coffee_mug", CoffeeRule.COFFEE);
+
 	private Ic2Brewing() {
 	}
 
+	/** A coffee mug of {@code kind}: one per stack, drunk at any time in 32 ticks, it leaves the stone mug. */
+	private static CoffeeMugItem coffeeMug(String path, int kind) {
+		return CoreItems.register(path, properties -> new CoffeeMugItem(kind, properties), new Item.Properties().stacksTo(1)
+				.component(DataComponents.CONSUMABLE, Consumables.DEFAULT_DRINK).usingConvertsTo(EMPTY_MUG));
+	}
+
 	static void register() {
-		CoreCreativeTab.add(BARREL_ITEM, EMPTY_MUG);
+		CoreCreativeTab.add(BARREL_ITEM, EMPTY_MUG, COFFEE_POWDER, COLD_COFFEE_MUG);
 		UseBlockCallback.EVENT.register(BarrelBlock::onUseBlock);
 	}
 }

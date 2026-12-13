@@ -208,15 +208,32 @@ O maior dos dois valores é o "pico"; no Coffee (tipo 2), o pico perde 2. Pico 3
 
 ## Receitas
 
-| Resultado | Receita |
-|---|---|
-| Barril de bebida (vazio) | em coluna: tábuas, madeira de seringueira, tábuas |
-| Barril de bebida (vazio) | qualquer barril sozinho na grade (esvazia) |
-| Caneca vazia | pedra em forma de C: duas na linha de cima, três na do meio, duas na de baixo, a coluna da direita aberta em cima e embaixo |
-| Caneca vazia | qualquer caneca de bebida sozinha na grade (esvazia) |
-| Pó de café | 1 grão de café, sem forma (1 pó); no macerador, 1 grão dá 3 pós |
-| Cold Coffee | caneca vazia + pó de café + célula de água, ou + balde de água |
-| Dark Coffee | fornalha, a partir de qualquer café |
-| Coffee | Dark Coffee + açúcar + balde de leite |
+Conferidas em `mod_IC2.java` (bancada e fornalha) e no macerador do 1.95b.
+
+| Resultado | Receita | Id da receita |
+|---|---|---|
+| Barril de bebida (vazio) | em coluna: tábuas (qualquer madeira), madeira de seringueira, tábuas | `booze_barrel` |
+| Barril de bebida (vazio) | qualquer barril sozinho na grade (esvazia) | `booze_barrel_emptied` |
+| Caneca vazia | pedra em forma de C: duas na linha de cima, três na do meio, duas na de baixo, a coluna da direita aberta em cima e embaixo | `empty_mug` |
+| Caneca vazia | qualquer caneca de bebida sozinha na grade (esvazia) | `empty_mug_from_booze_mug` |
+| Pó de café | 1 grão de café, sem forma (1 pó) | `coffee_powder` |
+| Pó de café ×3 | macerador, 1 grão de café | `macerating/coffee_beans` |
+| Cold Coffee | caneca vazia + pó de café + célula de água, sem forma | `cold_coffee_mug` |
+| Cold Coffee | caneca vazia + pó de café + balde de água, sem forma (o balde volta vazio) | `cold_coffee_mug_from_water_bucket` |
+| Dark Coffee | fornalha (200 ticks, sem experiência), a partir de qualquer um dos três cafés | `dark_coffee_mug_from_<café>` |
+| Coffee | Dark Coffee + açúcar + balde de leite, sem forma (o balde volta vazio) | `coffee_mug` |
 
 Os grãos de café vêm da planta de café das plantações do IC2. O lúpulo (item próprio do IC2) vem da planta de lúpulo; o trigo e a cana-de-açúcar são os do jogo.
+
+## No mundo
+
+Ids: o bloco, o item e a entidade de bloco `good-old-times:booze_barrel` (o jogo já tem o seu `barrel`), os itens `empty_mug`, `booze_mug`, `coffee_powder`, `cold_coffee_mug`, `dark_coffee_mug` e `coffee_mug`.
+
+- **Barril.** Madeira, dureza 1, o machado quebra rápido. Só nasce de um barril em item posto num andaime de madeira não reforçado. A entidade de bloco guarda o estado do barril campo a campo; a face com a torneira é uma propriedade do bloco (`treetap`: `none`, `north`, `south`, `west`, `east`), que muda a textura dessa face. Encher com o item na mão vale também agachado (um item só): o clique chega ao barril antes de o jogo pular o bloco de um jogador agachado. Encher não olha o modo criativo, como no original; a torneira, sim.
+- **Torneira.** Só entra numa face lateral. No 1.95b ela também "entrava" em cima ou embaixo, sumia e não fazia nada; aqui essas faces não a aceitam.
+- **Bater no barril** (o começo da quebra) faz o que o 1.95b faz: com torneira, solta a torneira e derrama 1 litro; sem torneira, solta o barril em item com a bebida e deixa o andaime. Quebrado de outro jeito (criativo, explosão), solta um andaime e um barril vazio.
+- **Bebida como componente.** O barril em item e a caneca de bebida guardam a bebida no componente `good-old-times:booze` (tipo, litros, as três proporções da cerveja, o progresso do rum), no lugar do número de 16 bits do original; os valores são os mesmos.
+- **Nomes.** Os nomes das bebidas ("Strong Alcfree Brew", "Rum", "Black Stuff", "Zero") ficam em inglês nas duas línguas: são os nomes do 1.95b, montados pelo código, sem arquivo de tradução. Os nomes que o original tirava do arquivo de línguas (caneca de pedra, pó de café, os três cafés) e o do barril em item são traduzidos.
+- **Aparência da caneca de bebida.** Como no original, muda com a bebida: uma por idade da cerveja (Brew a Dragonblood), o Black Stuff e o rum; o valor vazio parece um Brew. Fica no primeiro texto do componente `minecraft:custom_model_data`, gravado quando a caneca é tirada do barril.
+- **Beber.** Canecas de bebida e de café são bebidas do jogo (32 ticks, animação de beber, a qualquer hora) que devolvem a caneca de pedra.
+- **Aba criativa.** Barril em item, caneca vazia, pó de café e Cold Coffee, como no original (a caneca de bebida fica fora).
