@@ -24,6 +24,9 @@ public final class MinerRule {
 	/** Drill charge spent per block mined. */
 	public static final int DRILL_USE = 50;
 	public static final int DIAMOND_DRILL_USE = 80;
+	/** Tier at which the working miner charges the scanner and the drill from its own energy. */
+	public static final int SCANNER_CHARGE_TIER = 2;
+	public static final int DRILL_CHARGE_TIER = 1;
 	/** Value of {@link #targetY()} when there is no target. */
 	public static final int NO_TARGET = -1;
 
@@ -123,6 +126,11 @@ public final class MinerRule {
 		boolean wasOperating = operating(site);
 		if (wasOperating) {
 			energy--;
+			energy -= site.chargeScanner(energy, SCANNER_CHARGE_TIER);
+			Drill drill = site.drill();
+			if (drill == Drill.MINING || drill == Drill.DIAMOND) {
+				energy -= site.chargeDrill(energy, DRILL_CHARGE_TIER);
+			}
 		}
 		boolean changed = false;
 		if (energy <= CAPACITY) {
@@ -260,8 +268,28 @@ public final class MinerRule {
 		return site.kind(site.x(), site.y() - 1, site.z()).pipe();
 	}
 
+	/**
+	 * With pipe under the miner and a scanner that pays its layer scan: the first block of the tip's
+	 * layer, x then z ascending within the scanner's range, that is an ore the drill can mine or a
+	 * lava source while a pump stands beside. Otherwise the block under the tip.
+	 */
 	private void acquireTarget(MinerSite site) {
 		int y = pipeTip(site);
+		if (y < site.y()) {
+			int range = site.startLayerScan();
+			if (range > 0) {
+				boolean pump = site.pumpBeside();
+				for (int x = site.x() - range; x <= site.x() + range; x++) {
+					for (int z = site.z() - range; z <= site.z() + range; z++) {
+						Kind kind = site.kind(x, y, z);
+						if (site.oreValue(x, y, z) > 0 && canMine(site, kind) || pump && kind == Kind.LAVA_SOURCE) {
+							setTarget(x, y, z);
+							return;
+						}
+					}
+				}
+			}
+		}
 		setTarget(site.x(), y - 1, site.z());
 	}
 

@@ -47,6 +47,12 @@ Pôr a ponta na altura *h* (quando *h* não é a altura do minerador): toda posi
 
 Sem scanner (ou sem cano abaixo do minerador): o bloco logo abaixo da ponta.
 
+### Com scanner
+
+- **Varredura de camada.** Com cano abaixo do minerador e um scanner no compartimento, cada escolha de alvo cobra do scanner uma varredura: o scanner de densidade paga **50 EU** e varre um raio de **2** (5 × 5), o de valor paga **250 EU** e varre um raio de **4** (9 × 9). Sem carga para pagar, nada é varrido.
+- **A camada** é a da ponta, centrada na coluna do cano, percorrida com x crescente e, dentro de cada x, z crescente. O primeiro bloco que serve vira o alvo: um minério (valor de scanner acima de 0, ver `industrialcraft-2-ferramentas.md` § Scanners) que a broca pode minerar, ou uma fonte de lava quando há qualquer bomba encostada no minerador. Nenhum: o bloco logo abaixo da ponta.
+- **Carga.** Trabalhando, logo depois de gastar o 1 EU do tick, o minerador carrega o scanner (como fonte de nível 2) e depois a broca (nível 1) com a própria energia, cada um até o seu limite de transferência e o espaço que tem.
+
 ### O que a broca minera
 
 Ar sim. Cano e ponta não. Água e lava só com uma bomba pronta encostada no minerador. Bloco inquebrável não. Bloco que não exige ferramenta sim; teia sim. O resto, o que a broca do compartimento colhe (a checagem de ferramenta certa do jogo).

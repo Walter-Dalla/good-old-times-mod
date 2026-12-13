@@ -243,6 +243,105 @@ class MinerRuleTest {
 	}
 
 	@Test
+	void scannerPicksTheFirstOreOfTheLayer() {
+		// Layer 7 is the tip's; x then z ascending: (-2,7,0) is worth 5 but the drill cannot
+		// take it, (-1,7,2) comes before (1,7,-1).
+		Site site = new Site(0, 10, 0).shaft(7)
+				.ore(1, 7, -1, 4)
+				.ore(-1, 7, 2, 2)
+				.ore(-2, 7, 0, 5).set(-2, 7, 0, Kind.NOT_MINABLE)
+				.ore(0, 7, 3, 5);
+		site.scanRange = 2;
+		MinerRule miner = full();
+		miner.tick(site);
+		assertEquals(1, site.scans);
+		assertEquals(-1, miner.targetX());
+		assertEquals(7, miner.targetY());
+		assertEquals(2, miner.targetZ());
+	}
+
+	@Test
+	void aLavaSourceIsATargetOnlyWithAPumpBeside() {
+		Site site = new Site(0, 10, 0).shaft(7)
+				.set(-2, 7, -2, Kind.LAVA_FLOWING)
+				.set(-2, 7, -1, Kind.LAVA_SOURCE)
+				.ore(2, 7, 2, 1);
+		site.scanRange = 2;
+		MinerRule miner = full();
+		miner.tick(site);
+		assertEquals(2, miner.targetX());
+		assertEquals(2, miner.targetZ());
+
+		site.pumpBeside = true;
+		miner.setTarget(0, MinerRule.NO_TARGET, 0);
+		miner.tick(site);
+		assertEquals(-2, miner.targetX());
+		assertEquals(7, miner.targetY());
+		assertEquals(-1, miner.targetZ());
+	}
+
+	@Test
+	void withNoOreOrNoPaidScanTheTargetIsUnderTheTip() {
+		Site site = new Site(0, 10, 0).shaft(7);
+		site.scanRange = 2;
+		MinerRule miner = full();
+		miner.tick(site);
+		assertEquals(1, site.scans);
+		assertEquals(0, miner.targetX());
+		assertEquals(6, miner.targetY());
+
+		site.ore(1, 7, 1, 3);
+		site.scanRange = 0;
+		miner.setTarget(0, MinerRule.NO_TARGET, 0);
+		miner.tick(site);
+		assertEquals(0, miner.targetX());
+		assertEquals(6, miner.targetY());
+	}
+
+	@Test
+	void theScannerIsNotUsedBeforeThePipeGoesDown() {
+		Site site = new Site(0, 10, 0).ore(1, 10, 1, 4).ore(1, 9, 1, 4);
+		site.scanRange = 2;
+		MinerRule miner = full();
+		miner.tick(site);
+		assertEquals(0, site.scans);
+		assertEquals(9, miner.targetY());
+		assertEquals(0, miner.targetX());
+	}
+
+	@Test
+	void theWorkingMinerChargesTheScannerAndTheDrill() {
+		// Stepped in jshell: 1000 - 1, then the scanner takes 50, then the drill 30.
+		Site site = new Site(0, 10, 0).shaft(8);
+		site.scannerRoom = 50;
+		site.drillRoom = 30;
+		MinerRule miner = full();
+		miner.tick(site);
+		assertEquals(919, miner.energy());
+		assertEquals(0, site.scannerRoom);
+		assertEquals(0, site.drillRoom);
+
+		Site idle = new Site(0, 10, 0).shaft(8);
+		idle.scannerRoom = 50;
+		idle.drill = Drill.OTHER;
+		full().tick(idle);
+		assertEquals(50, idle.scannerRoom);
+	}
+
+	@Test
+	void fluidsAreMinableOnlyWithAReadyPump() {
+		Site site = new Site(0, 10, 0);
+		site.pumpBeside = true;
+		for (Kind fluid : List.of(Kind.WATER_SOURCE, Kind.WATER_FLOWING, Kind.LAVA_SOURCE, Kind.LAVA_FLOWING)) {
+			assertFalse(MinerRule.canMine(site, fluid), fluid.name());
+		}
+		site.pumpReady = true;
+		for (Kind fluid : List.of(Kind.WATER_SOURCE, Kind.WATER_FLOWING, Kind.LAVA_SOURCE, Kind.LAVA_FLOWING)) {
+			assertTrue(MinerRule.canMine(site, fluid), fluid.name());
+		}
+	}
+
+	@Test
 	void aPacketFillsUpToTheCapacity() {
 		MinerRule miner = new MinerRule();
 		miner.setEnergy(968);
