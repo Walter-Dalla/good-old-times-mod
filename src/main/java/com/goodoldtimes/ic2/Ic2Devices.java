@@ -23,7 +23,8 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of the IndustrialCraft 2 devices; called from {@link Ic2#register()}. The
- * teleporter (its block, item and block entity type) and the frequency transmitter; the Tesla coil, the magnetizer and the luminator.
+ * teleporter (its block, item and block entity type) and the frequency transmitter; the Tesla
+ * coil, the magnetizer and the luminator.
  */
 public final class Ic2Devices {
 	/** The teleporter: no screen; drops an advanced machine casing (the wrench saves the teleporter itself). */
