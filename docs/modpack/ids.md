@@ -405,6 +405,12 @@ Componente de dados da área: `good-old-times:teleporter_target` (o teletranspor
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:construction_foam` | bloco | `ic2` | ic2-rest |
+| `good-old-times:construction_foam` | item | `ic2` | ic2-rest |
+| `good-old-times:construction_foam_wall` | bloco | `ic2` | ic2-rest |
+| `good-old-times:cf_pellet` | item | `ic2` | ic2-rest |
+| `good-old-times:cf_sprayer` | item | `ic2` | ic2-rest |
+| `good-old-times:cf_pack` | item | `ic2` | ic2-rest |
 
 ### IC2: reator
 

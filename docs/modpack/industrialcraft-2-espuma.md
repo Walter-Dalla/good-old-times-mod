@@ -1,0 +1,114 @@
+# IndustrialCraft 2: espuma de construção
+
+Especificação da espuma de construção do IndustrialCraft 2 1.95b, lida no código decompilado do modpack (`.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`, arquivos `BlockFoam`, `BlockWall`, `ItemSprayer`, `ItemArmorCFPack`, `ItemArmorUtility` e `mod_IC2`) e escrita aqui com palavras próprias. O código do mod é escrito a partir deste texto.
+
+Registro: `Ic2Foam`; dados: `Ic2FoamData`; texturas: `tools/textures/ic2_foam.py`; testes: `FoamRuleTest` (regra pura), `Ic2FoamDataTest` (arquivos gerados) e `Ic2FoamGameTests` (no mundo).
+
+## Regra do jato
+
+Regra pura: `FoamRule`.
+
+### Direções
+
+As seis direções têm o número das faces do jogo: 0 para baixo, 1 para cima, 2 norte (z − 1), 3 sul (z + 1), 4 oeste (x − 1), 5 leste (x + 1). Antes de cada jato o pulverizador calcula, pelo olhar do jogador, para quais delas a espuma pode se espalhar. Começam todas abertas.
+
+- **Lados.** Se a inclinação (pitch) está entre −65 e 65, inclusive, o giro (yaw) fecha o lado em que o jogador está, para a espuma não vir na direção dele. O giro usado é o resto da divisão por 360 (`yaw % 360`). As faixas, todas inclusivas:
+  - de 300 a 360 ou de 0 a 60 (olhando para o sul): fecha o norte (2);
+  - de 30 a 150 (olhando para o oeste): fecha o leste (5);
+  - de 120 a 240 (olhando para o norte): fecha o sul (3);
+  - de 210 a 330 (olhando para o leste): fecha o oeste (4).
+
+  As faixas se sobrepõem nas diagonais: em 45, por exemplo, fecham norte e leste.
+- **Para cima e para baixo.** Inclinação 40 ou mais (olhando para baixo) fecha para cima (1); −40 ou menos (olhando para cima) fecha para baixo (0). Isso vale em qualquer inclinação, também fora da faixa dos lados.
+- **Giro negativo.** O resto da divisão guarda o sinal: um giro de −90 dá −90, que não cai em nenhuma faixa. Com giro negativo nenhum lado é fechado; só a regra de cima e de baixo vale. O giro do jogador não é limitado a 0..360 (ele cresce ou diminui conforme o jogador vira), então isso acontece no jogo, como acontecia na 1.2.5, onde o giro também não tinha limite. A peculiaridade é mantida de propósito: depois de virar para a esquerda além do giro 0, o jato pode se espalhar para o lado do jogador.
+
+### Espalhamento
+
+Um jato ocupa no máximo 13 posições. A partir da posição inicial, em largura:
+
+1. Uma fila começa com a posição inicial; cada posição entra na fila uma vez só.
+2. Para cada posição da fila, em ordem, enquanto o jato não tiver ocupado 13: se a espuma cabe ali, a posição é ocupada e os seis vizinhos dela entram no fim da fila numa ordem embaralhada; se não cabe, ela é pulada e não espalha nada.
+3. O embaralhamento parte da ordem 0 a 5 e faz 16 trocas: em cada uma sorteia duas casas de 0 a 5 (podem ser a mesma) e troca o que está nelas. O sorteio é feito a cada posição ocupada, mesmo que vizinhos sejam descartados depois.
+4. Só entram na fila os vizinhos das direções abertas, a não ser no jato sobre andaimes, que ignora as direções.
+5. O jato acaba ao ocupar 13 posições ou quando a fila acaba.
+
+Se a posição inicial não serve, o jato não ocupa nada e falha. O que "cabe" é decidido por quem chama: no jato comum, um lugar onde a espuma pode ser posta (ver o bloco de espuma); no jato sobre andaimes, um andaime de madeira. O mundo é lido antes de qualquer troca: as posições só viram espuma depois de escolhidas todas.
+
+### Exemplo
+
+Um vão de 3 × 3 × 3 cercado de pedra, células de (0, 0, 0) a (2, 2, 2). O jogador está ao sul dele, olhando para o norte na horizontal (giro 180, inclinação 0): o sul (3) fica fechado e as outras cinco direções abertas. O jato começa na célula (1, 1, 2), o centro da face voltada para o jogador.
+
+Com a semente 42 do gerador `java.util.Random`, o jato ocupa, nesta ordem: (1, 1, 2), (0, 1, 2), (1, 2, 2), (1, 1, 1), (1, 0, 2), (2, 1, 2), (0, 1, 1), (0, 0, 2), (0, 2, 2), (1, 2, 1), (2, 2, 2), (2, 1, 1) e (1, 0, 1). São 13 das 27 células: toda a face voltada para o jogador (9) e quatro da camada do meio. Nenhuma célula da camada do fundo (z = 0) é alcançada, porque a fila em largura gasta as 13 antes de chegar lá. A primeira troca de ordem com essa semente dá 4, 1, 2, 0, 5, 3: a primeira célula põe na fila oeste, cima, norte, baixo e leste (o sul está fechado).
+
+Numa fileira de 20 andaimes ao longo de x, o jato sobre andaimes que começa na ponta ocupa os 13 primeiros, mesmo que o jogador esteja olhando de modo a fechar essa direção.
+
+## Espuma e parede
+
+**Escala da resistência a explosão:** a mesma de `industrialcraft-2-construcao.md`; cada número abaixo é o que a explosão da 1.2.5 lia (resistência × 3 ÷ 5).
+
+### Espuma de construção (`construction_foam`)
+
+- Dureza 0,01, resistência 10 da 1.2.5 (6 na escala de hoje), som de lã. Não tem colisão: o jogador atravessa a espuma. Deixa a luz passar e não esconde as faces dos vizinhos.
+- Não dá nada ao ser quebrada.
+- **Endurece com a luz.** A cada tentativa compara a luz do lugar (a maior entre a do céu, já descontada a escuridão da hora, e a dos blocos) vezes 6 com um sorteio de 0 a 999: se a luz × 6 é maior ou igual ao sorteio, vira parede; se não, marca nova tentativa para daqui a 500 ticks. As tentativas começam pelos ticks aleatórios do bloco; a partir da primeira que falha, a espuma também se reagenda sozinha a cada 500 ticks até endurecer. Com luz 15 a chance é de 91 em 1000 por tentativa; no escuro total, 1 em 1000 (o sorteio 0).
+- **Endurece com areia.** Clique direito com areia na mão: vira parede na hora e gasta uma areia (no modo criativo não gasta, como os outros blocos do mod).
+- **Onde pode ficar.** A espuma só ocupa um lugar de ar, de fogo ou de líquido. É essa a regra que o pulverizador usa para saber onde a espuma "cabe".
+- Tem item (`construction_foam`), que aparece na aba criativa e põe o bloco como qualquer bloco.
+
+### Parede de espuma (`construction_foam_wall`)
+
+- Dureza 3, resistência 30 da 1.2.5 (18 na escala de hoje), som de pedra, picareta de pedra ou melhor.
+- Não dá nada ao ser quebrada, nem com Toque de Seda.
+- Tem uma de 16 cores (propriedade `color`, com os nomes das cores de tinta do jogo) e uma textura para cada cor. A parede que a espuma forma nasce cinza-claro: na 1.2.5 era o valor 7 da cor, que segue a ordem dos corantes (0 preto … 15 branco), o inverso da ordem da lã.
+- Não tem item nem aparece na aba criativa, como na 1.2.5.
+
+## Pastilha e pulverizador
+
+### Pastilha de espuma (`cf_pellet`)
+
+Item simples, pilha de 64. É a carga do pulverizador e da mochila CF. Sai do compressor: uma espuma de construção (o item) vira uma pastilha.
+
+### Pulverizador de espuma (`cf_sprayer`)
+
+- Um por pilha, 1602 pontos de dano. O dano é a espuma gasta: cada jato custa 100. Acima de 1501 ele não tem espuma para um jato próprio e recusa, a não ser que uma mochila CF vestida pague o jato (ver a mochila). Vazio, o dano fica em 1601.
+- Não é encantável nem reparável.
+- Na aba criativa aparece cheio (dano 0). Feito na bancada, nasce vazio (dano 1601).
+- **Uso num andaime de madeira.** Se o bloco clicado é um andaime de madeira (só o de madeira; o de ferro não), o jato começa nele e ignora as direções: até 13 andaimes de madeira ligados viram espuma, e cada um solta o que soltaria ao ser quebrado (ele mesmo e, se reforçado, os gravetos do reforço).
+- **Uso em qualquer outro bloco.** O jato começa no lugar vizinho da face clicada e segue a regra do jato com as direções do olhar; a espuma "cabe" onde a espuma de construção pode ficar (ar, fogo ou líquido). Se o lugar vizinho não serve, nada acontece e o pulverizador não gasta.
+- O jato que dá certo custa 100 de dano, a não ser que a mochila pague.
+
+### Receitas
+
+- **Espuma de construção**, sem forma, 3 unidades: pó de argila, balde de água, pedra vermelha e pó de carvão. Outra receita igual troca o balde de água por uma célula de água. O balde volta vazio, como em toda receita do jogo.
+- **Pastilha:** compressor, uma espuma de construção dá uma pastilha.
+- **Pulverizador**, de bancada, nasce vazio:
+
+  ```
+  S S .
+  S g .
+  . . S
+  ```
+
+  `S` pedregulho, `g` graveto.
+
+## Mochila CF
+
+### Mochila CF (`cf_pack`)
+
+- Peça de peito sem proteção nenhuma: não conta armadura, não é encantável, não é reparável e não se gasta ao receber golpes. Vestida, tem a aparência da BatPack, como na 1.2.5 (as duas usavam o mesmo desenho no corpo).
+- 260 pontos de dano. O dano conta as pastilhas já entregues: enquanto o dano está abaixo de 259, ela entrega uma carga e o dano sobe 1. Cheia (dano 0) dá 259 jatos.
+- **Paga o pulverizador.** Antes de cada uso do pulverizador, se o jogador veste a mochila no peito e ela tem carga, ela entrega uma; aí o jato não gasta o pulverizador e acontece mesmo que ele esteja vazio. A carga é tirada antes de saber se o jato dá certo: um uso que não encontra lugar para a espuma gasta a carga da mochila assim mesmo, como na 1.2.5.
+- Na aba criativa aparece cheia. Feita na bancada, nasce pela metade (dano 129).
+- **Receita**, de bancada:
+
+  ```
+  P C P
+  L E L
+  L . L
+  ```
+
+  `P` pulverizador vazio (dano 1601; um pulverizador com espuma não serve), `C` circuito eletrônico, `E` lingote de estanho, `L` lata de combustível vazia.
+
+## Adiado
+
+- **Recarga do pulverizador na bancada** (`mod_IC2`): oito pastilhas em volta de um pulverizador vazio o enchem (dano 1), e um pulverizador com uma pastilha, sem forma, desce 200 de dano (as quinze receitas, de 1601 → 1401 até 201 → 1). A saída depende do dano da entrada, o que pede uma classe de receita própria: fica para a pintura (`paint`, onda 4).

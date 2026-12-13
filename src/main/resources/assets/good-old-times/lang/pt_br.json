@@ -345,5 +345,10 @@
 	"message.good-old-times.frequency_transmitter.unchanged": "Ligação de teletransporte inalterada.",
 	"message.good-old-times.frequency_transmitter.established": "Ligação de teletransporte estabelecida.",
 	"message.good-old-times.frequency_transmitter.unlinked": "Transmissor de Frequência desligado",
-	"block.good-old-times.teleporter": "Teletransportador"
+	"block.good-old-times.teleporter": "Teletransportador",
+	"block.good-old-times.construction_foam": "Espuma de Construção",
+	"block.good-old-times.construction_foam_wall": "Parede de Espuma de Construção",
+	"item.good-old-times.cf_pellet": "Pastilha de Espuma de Construção",
+	"item.good-old-times.cf_sprayer": "Pulverizador de Espuma",
+	"item.good-old-times.cf_pack": "Mochila CF"
 }

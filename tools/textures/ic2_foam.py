@@ -1,0 +1,123 @@
+"""Textures of IndustrialCraft 2's construction foam: the soft foam, the
+hardened wall in its 16 colours, the pellet, the sprayer and the CF pack.
+
+Original art drawn here; the file names are the ids (the wall's one per colour,
+construction_foam_wall_<colour>), which the models of Ic2FoamData reference.
+"""
+
+from textures import Canvas, grain, shade
+
+# The 16 colours of the wall, by the game's dye names.
+WALL_COLORS = {
+    "white": (226, 228, 228),
+    "orange": (224, 120, 40),
+    "magenta": (180, 72, 172),
+    "light_blue": (96, 160, 214),
+    "yellow": (230, 198, 56),
+    "lime": (120, 190, 44),
+    "pink": (226, 140, 166),
+    "gray": (78, 82, 86),
+    "light_gray": (152, 152, 146),
+    "cyan": (38, 136, 144),
+    "purple": (118, 54, 162),
+    "blue": (54, 64, 152),
+    "brown": (110, 74, 44),
+    "green": (82, 104, 40),
+    "red": (156, 46, 40),
+    "black": (30, 30, 34),
+}
+
+
+def _bubbles(c, color, seed, step):
+    """Round pores: a dark pixel with a light one above it, on a loose grid shifted by the seed."""
+    for y in range(1, 16, step):
+        for x in range((y * seed) % step, 16, step):
+            c.set(x, y, shade(color, -36))
+            c.set(x, y - 1, shade(color, 22))
+
+
+def construction_foam():
+    """Soft foam: pale grey, grainy, with many small pores."""
+    base = (206, 206, 198)
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            c.set(x, y, shade(base, grain(x, y, 61) * 10))
+    _bubbles(c, base, 3, 4)
+    return c
+
+
+def _wall(color):
+    """Hardened foam: the colour with a fine grain, a few sealed pores and a faint edge."""
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            c.set(x, y, shade(color, grain(x, y, 62) * 7))
+    _bubbles(c, color, 5, 7)
+    c.hline(0, 15, 0, shade(color, 14))
+    c.vline(0, 0, 15, shade(color, 14))
+    c.hline(0, 15, 15, shade(color, -20))
+    c.vline(15, 0, 15, shade(color, -20))
+    return c
+
+
+def cf_pellet():
+    """A round grey pellet with a light top left and a dark rim."""
+    base = (196, 196, 188)
+    c = Canvas()
+    for y in range(4, 12):
+        for x in range(4, 12):
+            if (x - 7.5) ** 2 + (y - 7.5) ** 2 <= 14:
+                c.set(x, y, shade(base, grain(x, y, 63) * 8 - (x + y - 14) * 4))
+    c.set(6, 6, (236, 236, 230))
+    c.set(6, 7, (228, 228, 222))
+    c.outline((88, 88, 84))
+    return c
+
+
+def cf_sprayer():
+    """A grey stone can held diagonally, a nozzle at the top right and a trigger below."""
+    body = (128, 128, 124)
+    c = Canvas()
+    for i in range(9):
+        for w in range(-2, 3):
+            x, y = 3 + i + w, 13 - i + w
+            if abs(w) == 2:
+                c.set(x, y, shade(body, -40))
+            else:
+                c.set(x, y, shade(body, grain(x, y, 64) * 10 + w * 10))
+    c.set(12, 3, (60, 60, 58))
+    c.set(13, 2, (60, 60, 58))
+    c.set(14, 1, (232, 232, 224))
+    c.set(5, 14, (96, 72, 40))
+    c.set(4, 15, (96, 72, 40))
+    return c
+
+
+def cf_pack():
+    """A backpack: a grey tank body with two pale foam tanks on the sides and straps on top."""
+    body = (120, 122, 118)
+    c = Canvas()
+    for y in range(3, 15):
+        for x in range(4, 12):
+            c.set(x, y, shade(body, grain(x, y, 65) * 8))
+    for x0 in (2, 12):
+        for y in range(5, 14):
+            for x in range(x0, x0 + 2):
+                c.set(x, y, shade((214, 214, 204), grain(x, y, 66) * 8 - (y - 9)))
+    c.hline(5, 10, 2, (70, 54, 34))
+    c.vline(5, 1, 2, (70, 54, 34))
+    c.vline(10, 1, 2, (70, 54, 34))
+    c.hline(6, 9, 8, (200, 200, 192))
+    c.outline((48, 48, 46))
+    return c
+
+
+TEXTURES = {
+    "block/construction_foam.png": construction_foam,
+    "item/cf_pellet.png": cf_pellet,
+    "item/cf_sprayer.png": cf_sprayer,
+    "item/cf_pack.png": cf_pack,
+}
+for _name, _color in WALL_COLORS.items():
+    TEXTURES[f"block/construction_foam_wall_{_name}.png"] = (lambda color: lambda: _wall(color))(_color)

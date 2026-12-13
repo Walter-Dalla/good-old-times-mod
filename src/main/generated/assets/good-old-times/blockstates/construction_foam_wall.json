@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "color=black": {
+      "model": "good-old-times:block/construction_foam_wall_black"
+    },
+    "color=blue": {
+      "model": "good-old-times:block/construction_foam_wall_blue"
+    },
+    "color=brown": {
+      "model": "good-old-times:block/construction_foam_wall_brown"
+    },
+    "color=cyan": {
+      "model": "good-old-times:block/construction_foam_wall_cyan"
+    },
+    "color=gray": {
+      "model": "good-old-times:block/construction_foam_wall_gray"
+    },
+    "color=green": {
+      "model": "good-old-times:block/construction_foam_wall_green"
+    },
+    "color=light_blue": {
+      "model": "good-old-times:block/construction_foam_wall_light_blue"
+    },
+    "color=light_gray": {
+      "model": "good-old-times:block/construction_foam_wall_light_gray"
+    },
+    "color=lime": {
+      "model": "good-old-times:block/construction_foam_wall_lime"
+    },
+    "color=magenta": {
+      "model": "good-old-times:block/construction_foam_wall_magenta"
+    },
+    "color=orange": {
+      "model": "good-old-times:block/construction_foam_wall_orange"
+    },
+    "color=pink": {
+      "model": "good-old-times:block/construction_foam_wall_pink"
+    },
+    "color=purple": {
+      "model": "good-old-times:block/construction_foam_wall_purple"
+    },
+    "color=red": {
+      "model": "good-old-times:block/construction_foam_wall_red"
+    },
+    "color=white": {
+      "model": "good-old-times:block/construction_foam_wall_white"
+    },
+    "color=yellow": {
+      "model": "good-old-times:block/construction_foam_wall_yellow"
+    }
+  }
+}

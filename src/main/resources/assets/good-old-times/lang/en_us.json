@@ -345,5 +345,10 @@
 	"message.good-old-times.frequency_transmitter.unchanged": "Teleportation link unchanged.",
 	"message.good-old-times.frequency_transmitter.established": "Teleportation link established.",
 	"message.good-old-times.frequency_transmitter.unlinked": "Frequency Transmitter unlinked",
-	"block.good-old-times.teleporter": "Teleporter"
+	"block.good-old-times.teleporter": "Teleporter",
+	"block.good-old-times.construction_foam": "Construction Foam",
+	"block.good-old-times.construction_foam_wall": "Construction Foam Wall",
+	"item.good-old-times.cf_pellet": "Construction Foam Pellet",
+	"item.good-old-times.cf_sprayer": "CF Sprayer",
+	"item.good-old-times.cf_pack": "CF Pack"
 }
