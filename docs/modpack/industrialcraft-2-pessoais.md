@@ -50,3 +50,50 @@ Bancada, em coluna: circuito eletrônico em cima, carcaça de máquina no meio, 
 - **Cunhar:** quatro lingotes de ferro refinado num quadrado 2 × 2 dão 16 moedas (qualquer lingote da etiqueta de ferro refinado).
 - **Fundir de volta:** nove moedas enchendo a bancada 3 × 3 dão um lingote de ferro refinado.
 - Os números fecham com perda: 4 lingotes viram 16 moedas, que voltam a ser 1 lingote (e sobram 7 moedas).
+
+## Máquina de troca (Trade-O-Mat)
+
+Uma loja sem lojista: o dono mostra o que quer receber e o que dá em troca, deixa a mercadoria num baú encostado, e qualquer jogador paga e leva, sem o dono estar por perto.
+
+### Os quatro espaços
+
+| Espaço | Nome | Para quê |
+|---|---|---|
+| 0 | pedido | amostra do que o cliente paga, com a quantidade de uma troca |
+| 1 | oferta | amostra do que o cliente recebe, com a quantidade de uma troca |
+| 2 | pagamento | onde o cliente põe o pagamento |
+| 3 | mercadoria | onde sai o que o cliente comprou |
+
+As amostras são itens de verdade que o dono deixa nos espaços 0 e 1; a quantidade de cada amostra é a quantidade de uma troca (2 moedas no pedido e 1 diamante na oferta: cada 2 moedas compram 1 diamante). Dois itens são "o mesmo" quando são o mesmo item com os mesmos dados (em 1.2.5, o mesmo id e o mesmo dano).
+
+### A regra da troca (`TradeRule`)
+
+A cada tick a máquina tenta trocar. Ela só tenta quando:
+
+- pedido, oferta e pagamento estão preenchidos;
+- o pagamento é o item do pedido, em quantidade pelo menos igual à do pedido;
+- o espaço de mercadoria está vazio, ou tem o item da oferta com lugar para mais uma oferta inteira (o que já tem mais a quantidade da oferta não passa do tamanho da pilha).
+
+O estoque fica num inventário encostado em qualquer uma das seis faces, com **pelo menos 18 espaços** (um baú simples tem 27). Um cofre pessoal só vale como estoque quando tem **o mesmo dono** da máquina; um cofre de outro dono é ignorado. As faces são tentadas na ordem oeste, leste, baixo, cima, norte, sul; a primeira que dá alguma troca faz a troca, e as outras ficam para o tick seguinte.
+
+Para cada estoque, a máquina conta:
+
+- **lugar para o pagamento**: cada espaço vazio vale uma pilha cheia do item do pedido; cada espaço com o item do pedido vale o que falta para encher a pilha;
+- **mercadoria disponível**: a soma das pilhas do item da oferta;
+- **lugar no espaço de mercadoria**: uma pilha cheia do item da oferta se estiver vazio, senão o que falta para encher a pilha que está lá.
+
+O número de trocas de uma vez é o menor entre: pagamento ÷ pedido, lugar para o pagamento ÷ pedido, lugar no espaço de mercadoria ÷ oferta e mercadoria disponível ÷ oferta (divisões inteiras). Com o pagamento de várias trocas no espaço, elas acontecem todas no mesmo tick.
+
+Quando o número passa de zero:
+
+- o pagamento perde pedido × trocas;
+- sai do estoque oferta × trocas do item da oferta (das primeiras pilhas para as últimas) e vai para o espaço de mercadoria;
+- entra no estoque pedido × trocas do item do pedido, primeiro completando pilhas iguais, depois nos espaços vazios;
+- o contador de trocas da máquina cresce o número de trocas;
+- toca o som da máquina de troca para quem está perto.
+
+Exemplo: pedido 2 moedas, oferta 1 diamante, 10 moedas no pagamento e um baú com só 3 diamantes: 3 trocas (o estoque limita); sobram 4 moedas no pagamento, 3 diamantes saem para o cliente e 6 moedas entram no baú. Com o baú cheio (nenhum espaço vazio e nenhuma pilha de moedas incompleta), nenhuma troca.
+
+### Estoque mostrado ao cliente
+
+O **estoque** é a soma do item da oferta em todos os inventários encostados que valem como estoque (os mesmos critérios acima). Ele é recontado quando um cliente abre a tela e depois de cada troca; não é guardado no mundo salvo. (Em 1.95b também era contado quando a máquina era colocada, mas só a tela do cliente o mostra, e ela reconta ao abrir.)
