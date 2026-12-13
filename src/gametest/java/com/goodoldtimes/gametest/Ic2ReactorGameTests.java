@@ -5,6 +5,7 @@ import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Reactor;
 import com.goodoldtimes.ic2.ReactorBlockEntity;
+import com.goodoldtimes.ic2.ReactorMenu;
 import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.reactor.ReactorRule;
 
@@ -14,8 +15,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 
 /**
@@ -125,6 +129,34 @@ public class Ic2ReactorGameTests {
 				.thenExecuteAfter(TICKS, () -> check(helper, batBox.buffer().energy() - before[0] == 10 * TICKS,
 						"the BatBox got " + (batBox.buffer().energy() - before[0]) + " EU in " + TICKS + " ticks"))
 				.thenSucceed();
+	}
+
+	/**
+	 * The screen of a reactor alone has 3 columns of 6 rows before the player's 36 slots; a grid
+	 * slot takes reactor parts and refuses anything else, and shift-clicking a block of dirt from
+	 * the hotbar leaves the reactor empty.
+	 */
+	@GameTest
+	public void reactorMenuRefusesItemsThatAreNotParts(GameTestHelper helper) {
+		ReactorBlockEntity reactor = reactor(helper, A);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ReactorMenu menu = ReactorMenu.server(1, player.getInventory(), reactor);
+		int grid = 3 * 6;
+		check(helper, menu.slots.size() == grid + 36, "the menu has " + menu.slots.size() + " slots");
+		Slot first = menu.getSlot(0);
+		check(helper, !first.mayPlace(new ItemStack(Items.DIRT)), "a grid slot takes dirt");
+		check(helper, !first.mayPlace(new ItemStack(Items.DIAMOND)), "a grid slot takes a diamond");
+		check(helper, first.mayPlace(new ItemStack(Ic2Reactor.URANIUM_CELL)), "a grid slot refuses a uranium cell");
+		check(helper, first.mayPlace(new ItemStack(Items.ICE)), "a grid slot refuses ice");
+		check(helper, first.mayPlace(new ItemStack(Items.WATER_BUCKET)), "a grid slot refuses a water bucket");
+		player.getInventory().setItem(0, new ItemStack(Items.DIRT));
+		int hotbarFirst = grid + 27;
+		menu.quickMoveStack(player, hotbarFirst);
+		check(helper, player.getInventory().getItem(0).is(Items.DIRT), "the dirt left the hotbar");
+		for (int slot = 0; slot < ReactorBlockEntity.SLOTS; slot++) {
+			check(helper, reactor.getItem(slot).isEmpty(), "reactor slot " + slot + " holds " + reactor.getItem(slot));
+		}
+		helper.succeed();
 	}
 
 	private static ReactorBlockEntity reactor(GameTestHelper helper, BlockPos pos) {

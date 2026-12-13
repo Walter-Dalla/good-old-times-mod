@@ -277,5 +277,7 @@
 	"item.good-old-times.heat_disperser": "Heat Disperser",
 	"item.good-old-times.depleted_isotope_cell": "Depleted Isotope Cell",
 	"item.good-old-times.re_enriched_uranium_cell": "Re-Enriched Uranium Cell",
-	"item.good-old-times.near_depleted_uranium_cell": "Near-Depleted Uranium Cell"
+	"item.good-old-times.near_depleted_uranium_cell": "Near-Depleted Uranium Cell",
+	"block.good-old-times.nuclear_reactor": "Nuclear Reactor",
+	"block.good-old-times.reactor_chamber": "Reactor Chamber"
 }

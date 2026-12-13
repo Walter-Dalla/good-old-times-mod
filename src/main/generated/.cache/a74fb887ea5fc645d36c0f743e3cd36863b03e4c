@@ -1,0 +1,3 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IC2 reactor loot
+2d39db9af60fe037fb820bc16d15f9300372779e data/good-old-times/loot_table/blocks/nuclear_reactor.json
+53ad39d6f43198e7df54f69d4c2d616c37cb5a1e data/good-old-times/loot_table/blocks/reactor_chamber.json

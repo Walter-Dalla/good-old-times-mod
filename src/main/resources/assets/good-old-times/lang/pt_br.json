@@ -277,5 +277,7 @@
 	"item.good-old-times.heat_disperser": "Dissipador de Calor",
 	"item.good-old-times.depleted_isotope_cell": "Célula de Isótopo Esgotado",
 	"item.good-old-times.re_enriched_uranium_cell": "Célula de Urânio Reenriquecido",
-	"item.good-old-times.near_depleted_uranium_cell": "Célula de Urânio Quase Esgotado"
+	"item.good-old-times.near_depleted_uranium_cell": "Célula de Urânio Quase Esgotado",
+	"block.good-old-times.nuclear_reactor": "Reator Nuclear",
+	"block.good-old-times.reactor_chamber": "Câmara de Reator"
 }

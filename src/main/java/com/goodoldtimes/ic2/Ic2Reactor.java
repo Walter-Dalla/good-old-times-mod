@@ -8,10 +8,12 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.reactor.ReactorPart;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -56,6 +58,9 @@ public final class Ic2Reactor {
 	public static final BlockEntityType<ReactorChamberBlockEntity> REACTOR_CHAMBER_BLOCK_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("reactor_chamber"),
 			FabricBlockEntityTypeBuilder.create(ReactorChamberBlockEntity::new, REACTOR_CHAMBER).build());
+	/** The reactor's screen; the opening data is the reactor's size, which lays the grid out. */
+	public static final ExtendedMenuType<ReactorMenu, Integer> REACTOR_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("nuclear_reactor"), new ExtendedMenuType<>(ReactorMenu::client, ByteBufCodecs.VAR_INT));
 
 	private Ic2Reactor() {
 	}

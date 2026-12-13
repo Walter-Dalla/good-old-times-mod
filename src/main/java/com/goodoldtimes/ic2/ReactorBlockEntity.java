@@ -16,6 +16,8 @@ import com.goodoldtimes.ic2.reactor.ReactorHeat;
 import com.goodoldtimes.ic2.reactor.ReactorPart;
 import com.goodoldtimes.ic2.reactor.ReactorRule;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
@@ -24,6 +26,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.ContainerHelper;
@@ -55,7 +58,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>
  * The heat effects a reactor tick returns are not applied here.
  */
-public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSource, WorldlyContainer {
+public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSource, WorldlyContainer, ExtendedMenuProvider<Integer> {
 	public static final int SLOTS = ReactorGrid.CELLS;
 	private static final String HEAT_TAG = "heat";
 	private static final String OUTPUT_TAG = "output";
@@ -371,8 +374,14 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 	}
 
 	@Override
-	protected @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-		return null;
+	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
+		return ReactorMenu.server(containerId, inventory, this);
+	}
+
+	/** The screen is laid out by the size the reactor has when it opens. */
+	@Override
+	public Integer getScreenOpeningData(ServerPlayer player) {
+		return size();
 	}
 
 	@Override

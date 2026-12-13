@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "good-old-times:block/machine_block",
+    "side": "good-old-times:block/reactor_chamber_side",
+    "top": "good-old-times:block/machine_block"
+  }
+}

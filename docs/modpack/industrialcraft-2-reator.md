@@ -91,3 +91,28 @@ O reator aparece ligado com o casco a partir de 1000 de calor ou com saída acim
 | a partir de 0,4 | com chance 1,5 x (razão - 0,4): um bloco sorteado a até 2 blocos, se for madeira, folhas ou lã, vira fogo |
 
 Cada efeito sorteia o seu próprio bloco, no cubo de raio 2 em volta do reator; o sorteio que cai no próprio reator não faz nada. A chance do fogo é sorteada antes da chance da queima. `ReactorHeat.effects` decide quais efeitos ocorrem; o bloco do reator escolhe os blocos e aplica.
+
+## Peças como itens
+
+As cinco peças que se gastam (célula de urânio, célula de refrigerante, placa, dissipador, célula de isótopo esgotado) empilham 1 e levam o desgaste como dano do item, até 10000. As células de urânio reenriquecido e quase esgotado empilham 64. Gelo e os três baldes são os itens do jogo. O item guarda dano a partir de 0: o -1 que um isótopo esgotado alcança no reenriquecimento fica 0, e as duas formas se comportam igual (o passo seguinte reenriquece). Código: `Ic2Reactor.partOf` diz que peça é uma pilha.
+
+## Bloco do reator
+
+- Bloco `nuclear_reactor`, sem face: dureza 3, como os geradores, cujo bloco ele dividia na 1.2.5; minerado, solta um gerador. Raro (nome amarelo). A chave inglesa o tira inteiro com chance 0,8 e não o gira.
+- Guarda 54 lugares (coluna + 9 x linha). O acesso ao inventário por uma coluna além do tamanho atual vai para a última coluna em uso da mesma linha.
+- A cada tique do jogo manda a saída do último tique de reator para a rede de EU (fonte em todas as faces, no máximo 2400 EU por tique). O que nenhum consumidor levou passa às câmaras, nesta ordem: em cima, embaixo, leste, oeste, sul, norte; cada câmara manda do seu próprio lugar.
+- Faz um tique de reator a cada 20 tiques do jogo, numa fase sorteada por bloco (não salva). Só funciona com os blocos a até 2 de distância carregados; senão, só zera a saída. No tique: o que não é peça é jogado para fora; o reator produz enquanto não recebe sinal de redstone; o que sai da grade cai num ponto sorteado dentro do bloco e só pode ser apanhado depois de 10 tiques. O reator fica com o visual ligado conforme "Calor do casco".
+- Salva o calor e a saída.
+- Fumaça e chamas por cima do bloco, pelo calor do casco: um número sorteado de baforadas de fumaça abaixo de calor / 1000 (nada abaixo de 1000), e tantas chamas quanto esse número menos 3 a 6.
+- Clique direito abre a tela; com uma câmara de reator na mão, a câmara é colocada.
+
+## Câmara de reator
+
+- Bloco `reactor_chamber`: dureza 2; minerada, solta um bloco de máquina. Rara. A chave inglesa a tira inteira com chance 0,8 e não a gira.
+- Só pode ficar encostada em exatamente um reator (numa das seis faces). Quando deixa de ser assim (o reator saiu, ou um segundo reator foi posto ao lado), ela cai como o próprio item.
+- O inventário dela é o do reator: funis chegam ao reator através dela. Usá-la abre a tela do reator. Mostra a fumaça e as chamas do reator, pelo calor dele.
+- Procura o seu reator na ordem leste, oeste, cima, baixo, sul, norte.
+
+## Tela
+
+176 x 222. Em cima, o nome do reator centralizado; a grade de 6 linhas com as colunas do tamanho que o reator tinha quando a tela abriu, a partir de y = 18 e centrada (borda esquerda em 89 - 9 x tamanho); o rótulo do inventário e o inventário do jogador a partir de y = 140, barra rápida em y = 198. A tela não mostra calor nem saída. Um lugar da grade aceita só peças do reator, e só enquanto a sua coluna está dentro do tamanho atual.
