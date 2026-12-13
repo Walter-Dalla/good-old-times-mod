@@ -13,6 +13,8 @@ import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
 import java.util.List;
 import java.util.function.BiFunction;
 
+import org.jspecify.annotations.Nullable;
+
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
@@ -20,13 +22,18 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the land mark and the path mark of BuildCraft Builders. */
 public class BuildCraftMarkGameTests {
@@ -193,6 +200,54 @@ public class BuildCraftMarkGameTests {
 				.mapToInt(item -> item.getItem().getCount()).sum();
 		check(helper, dropped == 3, dropped + " land mark items lie in the test, not 3");
 		helper.succeed();
+	}
+
+	/**
+	 * Placement: a clicked block that can hold the post wins; otherwise the first neighbour that can,
+	 * in the order west, east, north, south, below, above (the clicked glass, south, cannot); with
+	 * none, no placement. A mark held from the west pops when its stone goes.
+	 */
+	@GameTest
+	public void landMarkPlacementFallsBackInOrder(GameTestHelper helper) {
+		BlockPos spot = new BlockPos(3, 3, 3);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		helper.setBlock(spot.below(), Blocks.STONE);
+		helper.setBlock(spot.west(), Blocks.STONE);
+		check(helper, placed(helper, player, spot.below(), Direction.UP) == Direction.UP, "the clicked stone below did not hold the post");
+
+		helper.setBlock(spot.east(), Blocks.STONE);
+		helper.setBlock(spot.north(), Blocks.STONE);
+		helper.setBlock(spot.above(), Blocks.STONE);
+		helper.setBlock(spot.south(), Blocks.GLASS);
+		BlockPos[] supports = { spot.west(), spot.east(), spot.north(), spot.below(), spot.above() };
+		Direction[] expected = { Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.UP, Direction.DOWN };
+		for (int i = 0; i < supports.length; i++) {
+			Direction facing = placed(helper, player, spot.south(), Direction.NORTH);
+			check(helper, facing == expected[i], "step " + i + ": the post points " + facing + ", not " + expected[i]);
+			helper.setBlock(supports[i], Blocks.AIR);
+		}
+		Direction none = placed(helper, player, spot.south(), Direction.NORTH);
+		check(helper, none == null, "with no support the post still points " + none);
+
+		BlockPos held = new BlockPos(6, 3, 6);
+		helper.setBlock(held.west(), Blocks.STONE);
+		helper.setBlock(held, BuildCraftBuilders.LAND_MARK.defaultBlockState().setValue(LandMarkBlock.FACING, Direction.EAST));
+		helper.setBlock(held.west(), Blocks.AIR);
+		check(helper, helper.getBlockState(held).isAir(), "the mark stayed without its stone: " + helper.getBlockState(held));
+		helper.succeed();
+	}
+
+	/**
+	 * The direction a land mark would point if placed by clicking {@code face} of the block at
+	 * {@code clicked}; null when it cannot be placed.
+	 */
+	private static @Nullable Direction placed(GameTestHelper helper, Player player, BlockPos clicked, Direction face) {
+		BlockPos at = helper.absolutePos(clicked);
+		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(at), face, at, false);
+		BlockPlaceContext context = new BlockPlaceContext(helper.getLevel(), player, InteractionHand.MAIN_HAND,
+				new ItemStack(BuildCraftBuilders.LAND_MARK_ITEM), hit);
+		BlockState state = BuildCraftBuilders.LAND_MARK.getStateForPlacement(context);
+		return state == null ? null : state.getValue(LandMarkBlock.FACING);
 	}
 
 	/** A land mark standing on a stone block placed below it. */
