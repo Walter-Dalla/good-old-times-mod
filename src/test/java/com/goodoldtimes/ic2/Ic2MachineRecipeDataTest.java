@@ -97,7 +97,9 @@ class Ic2MachineRecipeDataTest {
 				new Expected("extracting", "rubber_sapling", NS + "rubber_sapling", 1, NS + "rubber", 1),
 				new Expected("extracting", "rubber_wood", NS + "rubber_wood", 1, NS + "rubber", 1),
 				new Expected("compressing", "uranium_drop", "#c:raw_materials/uranium", 1, NS + "uranium_ingot", 1),
-				new Expected("compressing", "uranium_ore", "#c:ores/uranium", 1, NS + "uranium_ingot", 1));
+				new Expected("compressing", "uranium_ore", "#c:ores/uranium", 1, NS + "uranium_ingot", 1),
+				// The construction foam's pellet.
+				compressing("construction_foam", 1, NS + "cf_pellet"));
 	}
 
 	private static JsonObject read(Path file) throws IOException {
