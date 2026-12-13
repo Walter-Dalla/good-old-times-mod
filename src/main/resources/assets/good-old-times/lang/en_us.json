@@ -285,5 +285,13 @@
 	"block.good-old-times.iron_fence": "Iron Fence",
 	"block.good-old-times.rubber_sheet": "Rubber Sheet",
 	"block.good-old-times.scaffold": "Scaffold",
-	"block.good-old-times.iron_scaffold": "Iron Scaffold"
+	"block.good-old-times.iron_scaffold": "Iron Scaffold",
+	"item.good-old-times.uranium_cell": "Uranium Cell",
+	"item.good-old-times.reactor_plating": "Reactor Plating",
+	"item.good-old-times.heat_disperser": "Heat Disperser",
+	"item.good-old-times.depleted_isotope_cell": "Depleted Isotope Cell",
+	"item.good-old-times.re_enriched_uranium_cell": "Re-Enriched Uranium Cell",
+	"item.good-old-times.near_depleted_uranium_cell": "Near-Depleted Uranium Cell",
+	"block.good-old-times.nuclear_reactor": "Nuclear Reactor",
+	"block.good-old-times.reactor_chamber": "Reactor Chamber"
 }

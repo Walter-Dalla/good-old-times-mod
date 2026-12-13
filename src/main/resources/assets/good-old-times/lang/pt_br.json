@@ -285,5 +285,13 @@
 	"block.good-old-times.iron_fence": "Grade de Ferro",
 	"block.good-old-times.rubber_sheet": "Folha de Borracha",
 	"block.good-old-times.scaffold": "Andaime",
-	"block.good-old-times.iron_scaffold": "Andaime de Ferro"
+	"block.good-old-times.iron_scaffold": "Andaime de Ferro",
+	"item.good-old-times.uranium_cell": "Célula de Urânio",
+	"item.good-old-times.reactor_plating": "Placa de Reator",
+	"item.good-old-times.heat_disperser": "Dissipador de Calor",
+	"item.good-old-times.depleted_isotope_cell": "Célula de Isótopo Esgotado",
+	"item.good-old-times.re_enriched_uranium_cell": "Célula de Urânio Reenriquecido",
+	"item.good-old-times.near_depleted_uranium_cell": "Célula de Urânio Quase Esgotado",
+	"block.good-old-times.nuclear_reactor": "Reator Nuclear",
+	"block.good-old-times.reactor_chamber": "Câmara de Reator"
 }

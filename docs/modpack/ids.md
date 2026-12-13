@@ -394,6 +394,19 @@ Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:uranium_cell` | item | `ic2` | ic2-rest |
+| `good-old-times:reactor_plating` | item | `ic2` | ic2-rest |
+| `good-old-times:heat_disperser` | item | `ic2` | ic2-rest |
+| `good-old-times:depleted_isotope_cell` | item | `ic2` | ic2-rest |
+| `good-old-times:re_enriched_uranium_cell` | item | `ic2` | ic2-rest |
+| `good-old-times:near_depleted_uranium_cell` | item | `ic2` | ic2-rest |
+| `good-old-times:nuclear_reactor` | bloco | `ic2` | ic2-rest |
+| `good-old-times:nuclear_reactor` | item | `ic2` | ic2-rest |
+| `good-old-times:nuclear_reactor` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:nuclear_reactor` | menu | `ic2` | ic2-rest |
+| `good-old-times:reactor_chamber` | bloco | `ic2` | ic2-rest |
+| `good-old-times:reactor_chamber` | item | `ic2` | ic2-rest |
+| `good-old-times:reactor_chamber` | entidade de bloco | `ic2` | ic2-rest |
 
 ### IC2: plantações
 

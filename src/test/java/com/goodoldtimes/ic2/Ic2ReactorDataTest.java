@@ -1,0 +1,115 @@
+package com.goodoldtimes.ic2;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+/**
+ * Reads the reactor's data written by {@code runDatagen} and the lang files as plain files: the
+ * flat model and texture of each part of the grid, the models and drops of the two blocks, the
+ * screen sheets and the names in both languages. No game class is loaded.
+ */
+class Ic2ReactorDataTest {
+	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
+	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
+	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
+	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
+	private static final String NS = "good-old-times:";
+
+	/** Lang key, English text, Portuguese text. */
+	static Stream<Arguments> names() {
+		String item = "item.good-old-times.";
+		return Stream.of(
+				Arguments.of(item + "uranium_cell", "Uranium Cell", "Célula de Urânio"),
+				Arguments.of(item + "reactor_plating", "Reactor Plating", "Placa de Reator"),
+				Arguments.of(item + "heat_disperser", "Heat Disperser", "Dissipador de Calor"),
+				Arguments.of(item + "depleted_isotope_cell", "Depleted Isotope Cell", "Célula de Isótopo Esgotado"),
+				Arguments.of(item + "re_enriched_uranium_cell", "Re-Enriched Uranium Cell", "Célula de Urânio Reenriquecido"),
+				Arguments.of(item + "near_depleted_uranium_cell", "Near-Depleted Uranium Cell", "Célula de Urânio Quase Esgotado"),
+				Arguments.of("block.good-old-times.nuclear_reactor", "Nuclear Reactor", "Reator Nuclear"),
+				Arguments.of("block.good-old-times.reactor_chamber", "Reactor Chamber", "Câmara de Reator"));
+	}
+
+	/** Block id, the item its loot table drops. */
+	static Stream<Arguments> drops() {
+		return Stream.of(
+				Arguments.of("nuclear_reactor", NS + "ic2_generator"),
+				Arguments.of("reactor_chamber", NS + "machine_block"));
+	}
+
+	private static JsonObject read(Path file) throws IOException {
+		assertTrue(Files.isRegularFile(file), "missing " + file);
+		try (Reader reader = Files.newBufferedReader(file)) {
+			return JsonParser.parseReader(reader).getAsJsonObject();
+		}
+	}
+
+	private static String name(String key, String lang) throws IOException {
+		JsonElement value = read(LANG.resolve(lang + ".json")).get(key);
+		return value == null ? null : value.getAsString();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"uranium_cell", "reactor_plating", "heat_disperser", "depleted_isotope_cell", "re_enriched_uranium_cell",
+			"near_depleted_uranium_cell"})
+	void partHasFlatModelAndTexture(String id) throws IOException {
+		JsonObject model = read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model");
+		assertEquals(NS + "item/" + id, model.get("model").getAsString());
+		JsonObject flat = read(ASSETS.resolve("models/item/" + id + ".json"));
+		assertEquals("minecraft:item/generated", flat.get("parent").getAsString());
+		assertEquals(NS + "item/" + id, flat.getAsJsonObject("textures").get("layer0").getAsString());
+		Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve("item/" + id + ".png"));
+	}
+
+	/** Mined, the reactor drops a generator and the chamber a machine block. */
+	@ParameterizedTest
+	@MethodSource("drops")
+	void blockDropsWhatTheOriginalDropped(String block, String drop) throws IOException {
+		JsonObject table = read(DATA.resolve("loot_table/blocks/" + block + ".json"));
+		JsonObject entry = table.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject();
+		assertEquals(drop, entry.get("name").getAsString());
+	}
+
+	/** The reactor has an idle and an active look, with the matching side and top textures; the chamber one look. */
+	@Test
+	void blocksHaveTheirModels() throws IOException {
+		JsonObject variants = read(ASSETS.resolve("blockstates/nuclear_reactor.json")).getAsJsonObject("variants");
+		assertEquals(NS + "block/nuclear_reactor", variants.getAsJsonObject("active=false").get("model").getAsString());
+		assertEquals(NS + "block/nuclear_reactor_active", variants.getAsJsonObject("active=true").get("model").getAsString());
+		JsonObject active = read(ASSETS.resolve("models/block/nuclear_reactor_active.json")).getAsJsonObject("textures");
+		assertEquals(NS + "block/nuclear_reactor_side_active", active.get("side").getAsString());
+		assertEquals(NS + "block/nuclear_reactor_top_active", active.get("top").getAsString());
+		JsonObject chamber = read(ASSETS.resolve("models/block/reactor_chamber.json")).getAsJsonObject("textures");
+		assertEquals(NS + "block/reactor_chamber_side", chamber.get("side").getAsString());
+		assertEquals(NS + "block/machine_block", chamber.get("top").getAsString());
+		for (String texture : new String[] {"nuclear_reactor_side", "nuclear_reactor_side_active", "nuclear_reactor_top",
+				"nuclear_reactor_top_active", "reactor_chamber_side"}) {
+			Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve("block/" + texture + ".png"));
+		}
+		for (int size = 3; size <= 9; size++) {
+			assertTrue(Files.isRegularFile(TEXTURES.resolve("gui/container/nuclear_reactor_" + size + ".png")), "screen of size " + size);
+		}
+	}
+
+	@ParameterizedTest
+	@MethodSource("names")
+	void partIsNamedInBothLanguages(String key, String english, String portuguese) throws IOException {
+		assertEquals(english, name(key, "en_us"), "en_us " + key);
+		assertEquals(portuguese, name(key, "pt_br"), "pt_br " + key);
+	}
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "good-old-times:block/nuclear_reactor"
+    },
+    "active=true": {
+      "model": "good-old-times:block/nuclear_reactor_active"
+    }
+  }
+}

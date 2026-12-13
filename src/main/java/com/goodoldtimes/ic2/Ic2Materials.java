@@ -7,6 +7,7 @@ import java.util.function.Function;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.reactor.ReactorPart;
 
 import net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents;
 
@@ -112,8 +113,11 @@ public final class Ic2Materials {
 	public static final Item COALFUEL_CELL = plain("coalfuel_cell");
 	public static final Item BIOFUEL_CELL = plain("biofuel_cell");
 	public static final Item ELECTROLYZED_WATER_CELL = plain("electrolyzed_water_cell");
-	/** Plain here; its reactor behaviour belongs to the reactor. */
-	public static final Item COOLANT_CELL = plain("coolant_cell");
+	/**
+	 * A part of the reactor grid that wears (its heat is the item's damage), one per stack; its
+	 * reactor behaviour belongs to the reactor ({@link ReactorPart#COOLANT_CELL}).
+	 */
+	public static final Item COOLANT_CELL = item("coolant_cell", new Item.Properties().durability(ReactorPart.COOLANT_CELL.maxDamage()));
 	public static final Item TIN_CAN = plain("tin_can");
 	/** Food that heals and gives the tin can back. */
 	public static final Item FILLED_TIN_CAN = item("filled_tin_can", FilledTinCanItem::new);
