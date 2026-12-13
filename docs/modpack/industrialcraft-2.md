@@ -150,5 +150,5 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 | O quê | Execução |
 |---|---|
 | Receitas que levam ou fazem grade de ferro, espuma de construção, andaime e os blocos de metal (cobre, estanho, bronze, urânio), e as dos aparelhos de mundo, explosivos e blocos de construção | ic2-devices |
-| Receita do capacete quântico (pede vidro reforçado), mochila CF (pacote de espuma) e o modo de espuma da enlatadora | ic2-devices |
+| Mochila CF (pacote de espuma) e o modo de espuma da enlatadora | ic2-devices |
 | Célula de hidratação e bola de planta feita dos itens das plantações, e as receitas das plantações | ic2-reactor-crops |

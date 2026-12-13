@@ -1,0 +1,18 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "C": "good-old-times:advanced_circuit",
+    "G": "good-old-times:reinforced_glass",
+    "I": "good-old-times:iridium_plate",
+    "L": "good-old-times:lapotron_crystal",
+    "n": "good-old-times:nano_helmet"
+  },
+  "pattern": [
+    " n ",
+    "ILI",
+    "CGC"
+  ],
+  "result": {
+    "id": "good-old-times:quantum_helmet"
+  }
+}
