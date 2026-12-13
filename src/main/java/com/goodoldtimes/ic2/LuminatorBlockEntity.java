@@ -37,8 +37,11 @@ public class LuminatorBlockEntity extends BlockEntity implements EuSink {
 		if (!getBlockState().getValue(LuminatorBlock.LIT)) {
 			return;
 		}
+		int before = rule.energy();
 		rule.tick();
-		setChanged();
+		if (rule.energy() != before) {
+			setChanged();
+		}
 		showLight(level);
 	}
 
