@@ -65,7 +65,7 @@ O sentido (subir a partir do piso ou descer a partir do topo) segue a mesma regr
 
 **Em diagonal.** Qualquer outra posição. O canto de referência é, em x, o x mínimo se o preenchedor está no x mínimo ou antes, o x máximo se está no x máximo ou depois; em z, o mesmo. Subindo, a primeira camada é a caixa toda e cada altura encolhe um bloco em x e em z, recuando a partir do lado do canto de referência; descendo, a primeira camada é um só bloco no canto de referência e cada altura cresce um bloco em x e em z a partir dele.
 
-**Peculiaridade do original, mantida.** Se uma coordenada do preenchedor fica estritamente entre o mínimo e o máximo da caixa (por exemplo, dois blocos fora da face do z mínimo, ou em cima da caixa), o canto de referência nessa coordenada fica em **0**: a escada é feita em volta da coordenada 0 do mundo, longe da caixa. Exemplo passado em jshell: caixa com x de 10 a 14, preenchedor em (12, 0, -3): os blocos vão para x de 0 a 4.
+**Canto em 0.** Se uma coordenada do preenchedor fica estritamente entre o mínimo e o máximo da caixa (por exemplo, dois blocos fora da face do z mínimo, ou em cima da caixa), o canto de referência nessa coordenada fica em **0**, como no original. Ver Diferenças: no jogo, esse caso termina sem construir nada.
 
 **Estado.** A escada **não guarda nada entre chamadas**: o sentido, as faixas e o canto de referência são recalculados a cada chamada a partir da caixa e da posição do preenchedor, como nos outros padrões.
 
@@ -129,3 +129,4 @@ Além dos itens e da caixa: se está **terminado** e o **modo** (na ordem Descon
 
 - **Altura mínima do aplainar.** Os buracos são procurados até a altura mínima do mundo atual, não até a altura 0 da 1.2.5 (a mesma adaptação da profundidade da pedreira). A entidade de bloco a passa como `FillerCells.bottomY()`.
 - **Teto do aplainar.** O esvaziar do aplainar vai até a altura 128, o número do original, e não até o topo do mundo atual: um morro acima de 128 sobrevive ao aplainar, como na 1.2.5. A entidade de bloco a passa como `FillerCells.topY()`.
+- **Escada fora da caixa.** No original, a escada em diagonal de um preenchedor com uma coordenada estritamente entre o mínimo e o máximo da caixa era feita em volta da coordenada 0 do mundo, longe da caixa (exemplo passado em jshell: caixa com x de 10 a 14, preenchedor em (12, 0, -3): os blocos iam para x de 0 a 4). A regra pura `FillerPattern.STAIRS` mantém esse cálculo, mas, com o padrão escada, a entidade de bloco responde **não macia** para toda célula fora da caixa, então esse caso termina na hora sem construir nada. A recusa vale só para a escada: o aplainar trabalha de propósito abaixo do piso e acima do topo da caixa, nas colunas dela. Decisão do dono do projeto de 2026-12-13.
