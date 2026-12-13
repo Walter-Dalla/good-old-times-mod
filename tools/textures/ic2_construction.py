@@ -175,7 +175,26 @@ def iron_fence():
     return c
 
 
+# ------------------------------------------------ rubber sheet
+
+def rubber_sheet():
+    """Black rubber with a faint woven grain and a lighter stitched border."""
+    base = (40, 40, 44)
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            weave = 6 if (x + y) % 4 == 0 else 0
+            c.set(x, y, shade(base, weave + grain(x, y, 71) * 5))
+    for v in range(1, 15, 2):
+        c.set(v, 1, (88, 88, 94))
+        c.set(v, 14, (88, 88, 94))
+        c.set(1, v, (88, 88, 94))
+        c.set(14, v, (88, 88, 94))
+    return c
+
+
 TEXTURES = {
+    "block/rubber_sheet.png": rubber_sheet,
     "block/iron_fence.png": iron_fence,
     "block/bronze_block.png": bronze_block,
     "block/uranium_block_side.png": uranium_block_side,

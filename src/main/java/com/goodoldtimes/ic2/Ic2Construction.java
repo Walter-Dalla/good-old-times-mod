@@ -82,6 +82,13 @@ public final class Ic2Construction {
 			.dynamicShape(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
 	public static final BlockItem IRON_FENCE_ITEM = blockItem(IRON_FENCE, "iron_fence");
 
+	/** Hardness 0.8 and 1.2.5's blast resistance 2 (1.2 on today's scale), wool sound, no tool needed. */
+	public static final RubberSheetBlock RUBBER_SHEET = CoreBlocks.register("rubber_sheet", RubberSheetBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.strength(0.8F, 1.2F)
+			.sound(BlockSoundSets.WOOL), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	public static final BlockItem RUBBER_SHEET_ITEM = blockItem(RUBBER_SHEET, "rubber_sheet");
+
 	private Ic2Construction() {
 	}
 

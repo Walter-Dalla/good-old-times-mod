@@ -90,7 +90,9 @@ class Ic2ConstructionDataTest {
 				Arguments.of("reinforced_door", List.of("SS", "SS", "SS"),
 						Map.of("S", "good-old-times:reinforced_stone"), "good-old-times:reinforced_door", 1),
 				Arguments.of("iron_fence", List.of("III", "III"),
-						Map.of("I", "#c:ingots/refined_iron"), "good-old-times:iron_fence", 12));
+						Map.of("I", "#c:ingots/refined_iron"), "good-old-times:iron_fence", 12),
+				Arguments.of("rubber_sheet", List.of("RRR", "RRR"),
+						Map.of("R", "good-old-times:rubber"), "good-old-times:rubber_sheet", 3));
 	}
 
 	@ParameterizedTest
@@ -151,9 +153,17 @@ class Ic2ConstructionDataTest {
 		assertEquals("good-old-times:block/iron_fence", inventory.getAsJsonObject("textures").get("texture").getAsString());
 	}
 
+	/** The rubber sheet is the game's two-pixel layer with its own texture. */
+	@Test
+	void rubberSheetIsATwoPixelLayer() throws IOException {
+		JsonObject model = read(ASSETS.resolve("models/block/rubber_sheet.json"));
+		assertEquals("minecraft:block/snow_height2", model.get("parent").getAsString());
+		assertEquals("good-old-times:block/rubber_sheet", model.getAsJsonObject("textures").get("texture").getAsString());
+	}
+
 	/** One pool that survives the explosion and gives the block itself. */
 	@ParameterizedTest
-	@ValueSource(strings = {"bronze_block", "uranium_block", "reinforced_stone", "iron_fence"})
+	@ValueSource(strings = {"bronze_block", "uranium_block", "reinforced_stone", "iron_fence", "rubber_sheet"})
 	void blockDropsItself(String id) throws IOException {
 		JsonObject json = read(MOD.resolve("loot_table/blocks/" + id + ".json"));
 		JsonArray pools = json.getAsJsonArray("pools");
@@ -229,7 +239,8 @@ class Ic2ConstructionDataTest {
 				Arguments.of("block.good-old-times.reinforced_stone", "Reinforced Stone", "Pedra Reforçada"),
 				Arguments.of("block.good-old-times.reinforced_glass", "Reinforced Glass", "Vidro Reforçado"),
 				Arguments.of("block.good-old-times.reinforced_door", "Reinforced Door", "Porta Reforçada"),
-				Arguments.of("block.good-old-times.iron_fence", "Iron Fence", "Grade de Ferro"));
+				Arguments.of("block.good-old-times.iron_fence", "Iron Fence", "Grade de Ferro"),
+				Arguments.of("block.good-old-times.rubber_sheet", "Rubber Sheet", "Folha de Borracha"));
 	}
 
 	@ParameterizedTest
@@ -242,7 +253,7 @@ class Ic2ConstructionDataTest {
 	@ParameterizedTest
 	@ValueSource(strings = {"block/bronze_block.png", "block/uranium_block_side.png", "block/uranium_block_top.png",
 			"block/reinforced_stone.png", "block/reinforced_glass.png", "block/reinforced_door_top.png", "block/reinforced_door_bottom.png",
-			"item/reinforced_door.png", "block/iron_fence.png"})
+			"item/reinforced_door.png", "block/iron_fence.png", "block/rubber_sheet.png"})
 	void textureIsSixteenSquare(String path) throws IOException {
 		Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve(path));
 	}

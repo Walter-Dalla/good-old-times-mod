@@ -10,6 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -85,6 +86,26 @@ public class Ic2ConstructionGameTests {
 		AABB joined = helper.getBlockState(pole).getCollisionShape(helper.getLevel(), absolute).bounds();
 		check(helper, joined.minX == 0.0 && joined.maxX == 1.0 && joined.maxY == 1.5, "joined collision " + joined);
 		helper.succeed();
+	}
+
+	/**
+	 * A sheet held by a stone beside it, over air: an item falling into it at 0.6 per tick is
+	 * thrown back up. A sheet with nothing beside it cannot stay.
+	 */
+	@GameTest
+	public void rubberSheetBouncesAFallingItem(GameTestHelper helper) {
+		BlockPos sheet = new BlockPos(2, 3, 2);
+		BlockPos lone = new BlockPos(5, 3, 5);
+		helper.setBlock(sheet.west(), Blocks.STONE);
+		helper.setBlock(sheet, Ic2Construction.RUBBER_SHEET);
+		check(helper, !Ic2Construction.RUBBER_SHEET.defaultBlockState().canSurvive(helper.getLevel(), helper.absolutePos(lone)),
+				"a sheet with nothing beside it can stay");
+		ItemEntity item = helper.spawnItem(Items.STICK, new Vec3(2.5, 4.5, 2.5));
+		item.setDeltaMovement(0.0, -0.6, 0.0);
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(sheet).is(Ic2Construction.RUBBER_SHEET), "the sheet is gone");
+			check(helper, item.getDeltaMovement().y > 0.3, "the item did not bounce: " + item.getDeltaMovement());
+		});
 	}
 
 	static void check(GameTestHelper helper, boolean condition, String message) {

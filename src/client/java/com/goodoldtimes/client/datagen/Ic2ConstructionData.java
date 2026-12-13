@@ -1,5 +1,6 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -7,6 +8,7 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Resources;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -21,6 +23,8 @@ import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.ModelTemplate;
+import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -117,6 +121,11 @@ final class Ic2ConstructionData {
 							.define('I', Ic2MaterialsData.REFINED_IRON_INGOTS)
 							.unlockedBy("has_refined_iron_ingot", has(Ic2MaterialsData.REFINED_IRON_INGOTS))
 							.save(output, key("iron_fence"));
+					shaped(RecipeCategory.DECORATIONS, Ic2Construction.RUBBER_SHEET_ITEM, 3)
+							.pattern("RRR").pattern("RRR")
+							.define('R', Ic2Resources.RUBBER)
+							.unlockedBy("has_rubber", has(Ic2Resources.RUBBER))
+							.save(output, key("rubber_sheet"));
 				}
 
 				private void storage(ItemLike block, TagKey<Item> ingots, ItemLike ingot, String metal) {
@@ -160,6 +169,7 @@ final class Ic2ConstructionData {
 			dropWhenSilkTouch(Ic2Construction.REINFORCED_GLASS);
 			add(Ic2Construction.REINFORCED_DOOR, createDoorTable(Ic2Construction.REINFORCED_DOOR));
 			dropSelf(Ic2Construction.IRON_FENCE);
+			dropSelf(Ic2Construction.RUBBER_SHEET);
 		}
 
 		@Override
@@ -173,6 +183,10 @@ final class Ic2ConstructionData {
 	 * has its own top and bottom; the door uses the game's door models and a flat item.
 	 */
 	static final class Models extends FabricModelProvider {
+		/** The game's two-pixel layer, {@code minecraft:block/snow_height2}, retextured: the sheet is one eighth of a block. */
+		private static final ModelTemplate SHEET = new ModelTemplate(Optional.of(Identifier.withDefaultNamespace("block/snow_height2")),
+				Optional.empty(), TextureSlot.TEXTURE, TextureSlot.PARTICLE);
+
 		Models(FabricPackOutput output) {
 			super(output);
 		}
@@ -185,6 +199,11 @@ final class Ic2ConstructionData {
 			generators.createTrivialCube(Ic2Construction.REINFORCED_GLASS);
 			generators.createDoor(Ic2Construction.REINFORCED_DOOR);
 			ironFence(generators);
+			Identifier sheet = SHEET.create(Ic2Construction.RUBBER_SHEET, new TextureMapping()
+					.put(TextureSlot.TEXTURE, TextureMapping.getBlockTexture(Ic2Construction.RUBBER_SHEET))
+					.put(TextureSlot.PARTICLE, TextureMapping.getBlockTexture(Ic2Construction.RUBBER_SHEET)), generators.modelOutput);
+			generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(Ic2Construction.RUBBER_SHEET,
+					BlockModelGenerators.plainVariant(sheet)));
 		}
 
 		@Override

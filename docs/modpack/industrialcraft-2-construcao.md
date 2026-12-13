@@ -64,3 +64,20 @@ Contam como botas de metal: as de ferro, de ouro e de malha do jogo, e as do IC2
 A carga só é gasta no servidor; o movimento vale dos dois lados, como o jogador do cliente se move por conta própria.
 
 Receita (bancada): 12 grades de seis lingotes de ferro refinado em duas fileiras de três (`III` / `III`).
+
+## Folha de borracha
+
+Bloco `rubber_sheet`, o "trampolim de borracha" do IC2: uma placa de um oitavo de bloco de altura (0 a 0,125), que é também a caixa de colisão. Dureza 0,8, resistência 1,2 (o 2 da 1.2.5 lido como 2 × 3 ÷ 5), som de lã, sem ferramenta; quebrada, cai ela mesma.
+
+**O que a segura.** Uma folha só fica (e só pode ser posta) se tiver, em pelo menos um dos quatro lados, um bloco sólido opaco inteiro ou outra folha. O que está embaixo não conta. Quando um vizinho muda e nenhum lado a segura mais, ela se solta como item.
+
+**Esticada sobre o vazio.** Todo o efeito abaixo só vale quando o bloco de baixo não é um bloco sólido inteiro (o critério do jogo para conduzir redstone); uma folha deitada no chão é só um tapete.
+
+A cada tick em que uma entidade ocupa a célula da folha:
+
+1. **Peso.** Se a entidade é uma criatura (jogador incluído) e a folha não aguenta peso, a folha some, sem deixar item. Ela aguenta peso quando a fileira de folhas que passa por ela, no eixo x ou no eixo z, está presa nas duas pontas. Em cada sentido, a busca anda de folha em folha a partir dela mesma: acha um bloco sólido opaco na fileira, ou uma folha com bloco sólido opaco embaixo, e aquele sentido está preso; acha qualquer outra coisa, e não está. Basta um dos dois eixos com os dois sentidos presos.
+2. **Pulo.** Senão, se a entidade cai a 0,4 por tick ou mais rápido, ela quica: a distância de queda volta a 0, as velocidades em x e em z são multiplicadas por 1,1, e a vertical é multiplicada por −1,3 se for uma criatura pulando, por −0,1 se for um jogador agachado, e por −0,8 em qualquer outro caso (criatura parada, item, flecha).
+
+A folha da 1.2.5 guardava num dado do bloco que já tinha passado na conta de peso, até um vizinho mudar; aqui a conta é feita de novo a cada vez, sem estado (o resultado só difere se uma folha distante da fileira mudar sem tocar nesta).
+
+Receita (bancada): 3 folhas de seis borrachas em duas fileiras de três (`RRR` / `RRR`).
