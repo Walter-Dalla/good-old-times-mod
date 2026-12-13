@@ -20,7 +20,7 @@ Entradas: o **centro** (posição com casas decimais), a **força** e a **taxa d
 4. Absorção acima de 1000 num bloco fora da lista branca: o bloco é pulado (não é destruído) e conta como 0,5. Senão, se a absorção passa da força que o raio ainda tem, o raio acaba ali; e, se não for ar, o bloco é marcado como destruído.
 5. Absorção acima de 10: o bloco dispara 5 raios secundários, do mesmo ponto, em direções sorteadas (`phi` em 0..2π, `theta` em 0..π), com força `absorção × 0,4`. Como o primeiro passo de um secundário lê o mesmo bloco, cuja absorção é maior que a força dele, na prática todo secundário acaba no primeiro passo sem destruir nada; o efeito que sobra é consumir sorteios.
 6. A força do raio cai pela absorção e a posição avança uma unidade.
-7. O raio acaba quando a altura sai da faixa do mundo (abaixo da camada mais baixa ou acima da mais alta).
+7. O raio acaba quando a camada que leria a seguir (a altura truncada) sai da faixa do mundo: abaixo da camada mais baixa ou acima da mais alta. As duas camadas das pontas ainda são lidas e podem ser destruídas.
 
 Nada é removido enquanto os raios andam: todos leem o mundo intacto, e um bloco atingido por vários raios aparece uma vez só no resultado, na ordem do primeiro raio que o atingiu.
 

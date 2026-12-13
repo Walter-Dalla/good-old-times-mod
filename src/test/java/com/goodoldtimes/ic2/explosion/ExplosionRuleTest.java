@@ -76,6 +76,22 @@ class ExplosionRuleTest {
 	}
 
 	@Test
+	void raysStopAtTheHighestLayer() {
+		FakeWorld world = new FakeWorld().block(100, 319, 100, 0);
+		List<Destroyed> destroyed = ExplosionRule.explode(world, new Random(1), 100.5, 317.5, 100.5, 5.0F).destroyed();
+		assertEquals(List.of(new Destroyed(100, 319, 100, true)), destroyed);
+		assertEquals(319, world.maxReadY);
+	}
+
+	@Test
+	void raysStopAtTheLowestLayer() {
+		FakeWorld world = new FakeWorld().block(100, -64, 100, 0);
+		List<Destroyed> destroyed = ExplosionRule.explode(world, new Random(1), 100.5, -62.5, 100.5, 5.0F).destroyed();
+		assertEquals(List.of(new Destroyed(100, -64, 100, true)), destroyed);
+		assertEquals(-64, world.minReadY);
+	}
+
+	@Test
 	void unloadedPositionEndsTheRay() {
 		FakeWorld world = new FakeWorld().block(101, 64, 100, 6).unload(101, 100);
 		assertEquals(List.of(), boom(world, 5.5F));

@@ -210,7 +210,7 @@ public final class ExplosionRule {
 				x += dx;
 				y += dy;
 				z += dz;
-			} while (y >= minY && y < maxY + 1);
+			} while ((int) y >= minY && (int) y <= maxY);
 		}
 
 		private void hurt(double x, double y, double z, double power) {

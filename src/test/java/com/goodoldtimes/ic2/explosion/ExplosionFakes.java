@@ -16,6 +16,8 @@ final class ExplosionFakes {
 		private final Set<String> whitelist = new HashSet<>();
 		private final Set<String> unloadedColumns = new HashSet<>();
 		long reads;
+		int minReadY = Integer.MAX_VALUE;
+		int maxReadY = Integer.MIN_VALUE;
 
 		private static String key(int x, int y, int z) {
 			return x + "," + y + "," + z;
@@ -39,6 +41,8 @@ final class ExplosionFakes {
 		@Override
 		public double resistance(int x, int y, int z) {
 			reads++;
+			minReadY = Math.min(minReadY, y);
+			maxReadY = Math.max(maxReadY, y);
 			return resistances.getOrDefault(key(x, y, z), -1.0);
 		}
 
