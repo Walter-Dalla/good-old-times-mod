@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 
 import net.minecraft.core.Registry;
@@ -67,12 +68,35 @@ public final class BuildCraftFactoryMachines {
 	public static final BlockEntityType<FactoryPumpBlockEntity> PUMP_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id(PUMP_ID), FabricBlockEntityTypeBuilder.create(FactoryPumpBlockEntity::new, PUMP).build());
 
+	/** Id of the refinery's block, item, block entity and menu. */
+	static final String REFINERY_ID = "refinery";
+
+	/** The refinery: metal, strength 0.5, a pickaxe mines it fastest; light passes, no redstone goes through. */
+	public static final RefineryBlock REFINERY = CoreBlocks.register(REFINERY_ID, RefineryBlock::new,
+			BlockBehaviour.Properties.of().strength(0.5F).sound(BlockSoundSets.METAL).noOcclusion()
+					.isRedstoneConductor((state, level, pos) -> false),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem REFINERY_ITEM = CoreItems.register(REFINERY_ID, properties -> new BlockItem(REFINERY, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The refinery's block entity, {@code good-old-times:refinery}. */
+	public static final BlockEntityType<RefineryBlockEntity> REFINERY_BLOCK_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id(REFINERY_ID),
+			FabricBlockEntityTypeBuilder.create(RefineryBlockEntity::new, REFINERY).build());
+	/** The screen of the refinery, {@code good-old-times:refinery}. */
+	private static final MenuType<RefineryMenu> REFINERY_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(REFINERY_ID),
+			new MenuType<>(RefineryMenu::client, FeatureFlags.VANILLA_SET));
+
 	private BuildCraftFactoryMachines() {
 	}
 
 	/** The menu type of the automatic crafting table. */
 	public static MenuType<AutoWorkbenchMenu> autoWorkbenchMenu() {
 		return AUTO_WORKBENCH_MENU;
+	}
+
+	/** The menu type of the refinery. */
+	public static MenuType<RefineryMenu> refineryMenu() {
+		return REFINERY_MENU;
 	}
 
 	static void register() {
@@ -84,5 +108,10 @@ public final class BuildCraftFactoryMachines {
 		BuildCraftEnergy.MJ.registerForBlockEntity((pump, context) -> pump.mjReceiver(), PUMP_BLOCK_ENTITY);
 		// The pump takes no fluid, but waterproof pipes beside it join it and carry what it pumps.
 		FluidStorage.SIDED.registerForBlockEntity((pump, side) -> Storage.<FluidVariant>empty(), PUMP_BLOCK_ENTITY);
+		CoreCreativeTab.add(REFINERY_ITEM);
+		BuildCraftEnergy.MJ.registerForBlockEntity((refinery, context) -> refinery.mjReceiver(), REFINERY_BLOCK_ENTITY);
+		FluidStorage.SIDED.registerForBlockEntity(RefineryBlockEntity::fluidStorage, REFINERY_BLOCK_ENTITY);
+		// The refinery takes no item, but item pipes beside it join it, as in 1.2.5.
+		ItemStorage.SIDED.registerForBlockEntity((refinery, side) -> Storage.<ItemVariant>empty(), REFINERY_BLOCK_ENTITY);
 	}
 }
