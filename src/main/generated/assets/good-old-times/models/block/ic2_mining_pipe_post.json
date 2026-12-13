@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/fence_post",
+  "textures": {
+    "texture": "good-old-times:block/ic2_mining_pipe"
+  }
+}

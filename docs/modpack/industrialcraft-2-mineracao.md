@@ -14,11 +14,25 @@ Quatro compartimentos: **carga** (bateria), **scanner**, **cano** (canos de mine
 
 Estado guardado: energia, alvo (x, y, z, ou nenhum; o original marcava "sem alvo" com y = -1, o que aqui não serve porque o mundo desce abaixo de 0), contador de mineração (negativo = travado) e o nome do bloco em que travou.
 
+Tela: o nome do bloco no alto, o rótulo do inventário, os quatro compartimentos (broca à esquerda, cano no meio, scanner à direita, carga embaixo do cano) e o medidor de energia entre o cano e a carga, que enche de baixo para cima (energia ÷ 1000; vazio com energia zero ou negativa). O nome do bloco em que o minerador travou é guardado, mas a tela não o mostra: a 1.95b também nunca o mostrava.
+
+Bloco: máquina com frente virada para o jogador ao ser colocada; minerado com picareta cai como uma máquina básica (a chave inglesa salva o próprio minerador). Receita: circuito eletrônico, máquina básica, circuito eletrônico em cima e um cano de mineração no meio de cada uma das duas linhas de baixo. Som: o de operação do minerador toca em laço enquanto o bloco aparece ativo, e o da bomba do mesmo jeito.
+
+Funis: por baixo entram no compartimento de carga, por cima no de cano, pela face anti-horária à frente vista de cima no de broca (oeste para um minerador virado para o norte; à direita de quem olha a frente, como na 1.95b), e pelas outras três no de scanner.
+
 ### O cano
 
 O minerador desce uma coluna de canos de mineração logo abaixo dele. A peça mais baixa é a **ponta**; as de cima são **canos**. "A ponta" (a altura dela) é a do último cano ou ponta contínuo abaixo do minerador; sem cano, é a altura do próprio minerador.
 
 Pôr a ponta na altura *h* (quando *h* não é a altura do minerador): toda posição entre o minerador e *h* que não for cano vira cano, e a posição *h* vira ponta.
+
+Os blocos (`MiningPipeBlock`):
+
+- **Cano de mineração** (`ic2_mining_pipe`): uma haste vertical fina, de 0,375 a 0,625 na largura e na profundidade, a altura toda (a forma de colisão e de seleção é a mesma). Dureza 6, resistência a explosão 10 na escala da 1.2.5 (6 na de hoje), metal, cai como ele mesmo quando minerado com qualquer picareta.
+- **Ponta** (`ic2_mining_pipe_tip`): um bloco inteiro, com a mesma dureza e resistência; não tem item nem aparece no criativo, e minerada cai como um cano de mineração.
+- **Só o minerador põe os dois.** O item do cano não é colocado pela mão do jogador (a 1.95b recusava a colocação de ambos); ele vai no compartimento de cano do minerador e nas receitas. A recusa fica no item, não no bloco: um cano que o minerador pôs não cai quando um vizinho muda.
+- **Receita**: 8 canos com lingote de ferro refinado nas duas colunas das pontas, nas três linhas, e uma torneira de seiva no meio da linha de baixo.
+- **Receita da bomba**: célula vazia, circuito eletrônico, célula vazia em cima; célula vazia, máquina básica, célula vazia no meio; cano de mineração, torneira de seiva, cano de mineração embaixo.
 
 ### Um tick
 

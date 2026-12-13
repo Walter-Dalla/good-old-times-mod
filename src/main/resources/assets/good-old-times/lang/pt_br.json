@@ -350,5 +350,8 @@
 	"block.good-old-times.construction_foam_wall": "Parede de Espuma de Construção",
 	"item.good-old-times.cf_pellet": "Pastilha de Espuma de Construção",
 	"item.good-old-times.cf_sprayer": "Pulverizador de Espuma",
-	"item.good-old-times.cf_pack": "Mochila CF"
+	"item.good-old-times.cf_pack": "Mochila CF",
+	"block.good-old-times.ic2_mining_pipe": "Cano de mineração",
+	"block.good-old-times.ic2_mining_pipe_tip": "Ponta do cano de mineração",
+	"block.good-old-times.miner": "Minerador"
 }

@@ -212,7 +212,7 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 				return false;
 			}
 			items.get(CONTAINER_SLOT).shrink(1);
-			sendOut(level, filled);
+			sendOut(level, worldPosition, filled);
 			return true;
 		}
 
@@ -256,7 +256,7 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 					buckets.shrink(1);
 					putIn(chest, filled);
 					if (!filled.isEmpty()) {
-						sendOut(level, filled);
+						sendOut(level, worldPosition, filled);
 					}
 				}
 				chest.setChanged();
@@ -274,7 +274,7 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 				return;
 			}
 			held.shrink(1);
-			sendOut(level, filled(container, fluid));
+			sendOut(level, worldPosition, filled(container, fluid));
 		}
 
 		/** Each geothermal generator beside, in {@link #AROUND} order, takes what it can of what is left. */
@@ -326,14 +326,15 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 	/**
 	 * What the pump makes leaves it, as the 1.2.5 machines' output: into the large inventories
 	 * beside it ({@link #LARGE_INVENTORY} slots or more; a chest as the whole double chest), tried in
-	 * {@link #OUTPUT_ORDER}; what is left drops at a random spot within the block.
+	 * {@link #OUTPUT_ORDER}; what is left drops at a random spot within the block. The miner sends
+	 * what it digs out the same way, from its own position {@code from}.
 	 */
-	private void sendOut(ServerLevel level, ItemStack stack) {
+	static void sendOut(ServerLevel level, BlockPos from, ItemStack stack) {
 		for (Direction side : OUTPUT_ORDER) {
 			if (stack.isEmpty()) {
 				return;
 			}
-			BlockPos pos = worldPosition.relative(side);
+			BlockPos pos = from.relative(side);
 			if (!(level.getBlockEntity(pos) instanceof Container target) || target.getContainerSize() < LARGE_INVENTORY) {
 				continue;
 			}
@@ -347,7 +348,7 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 			putIn(target, stack);
 		}
 		if (!stack.isEmpty()) {
-			drop(level, stack);
+			drop(level, from, stack);
 		}
 	}
 
@@ -374,11 +375,11 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 		}
 	}
 
-	private void drop(ServerLevel level, ItemStack stack) {
+	private static void drop(ServerLevel level, BlockPos at, ItemStack stack) {
 		double margin = (1.0 - DROP_SPREAD) * 0.5;
-		double x = worldPosition.getX() + margin + level.getRandom().nextFloat() * DROP_SPREAD;
-		double y = worldPosition.getY() + margin + level.getRandom().nextFloat() * DROP_SPREAD;
-		double z = worldPosition.getZ() + margin + level.getRandom().nextFloat() * DROP_SPREAD;
+		double x = at.getX() + margin + level.getRandom().nextFloat() * DROP_SPREAD;
+		double y = at.getY() + margin + level.getRandom().nextFloat() * DROP_SPREAD;
+		double z = at.getZ() + margin + level.getRandom().nextFloat() * DROP_SPREAD;
 		ItemEntity entity = new ItemEntity(level, x, y, z, stack);
 		entity.setPickUpDelay(PICK_UP_DELAY);
 		level.addFreshEntity(entity);

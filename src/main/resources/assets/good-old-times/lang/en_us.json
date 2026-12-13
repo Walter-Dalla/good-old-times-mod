@@ -350,5 +350,8 @@
 	"block.good-old-times.construction_foam_wall": "Construction Foam Wall",
 	"item.good-old-times.cf_pellet": "Construction Foam Pellet",
 	"item.good-old-times.cf_sprayer": "CF Sprayer",
-	"item.good-old-times.cf_pack": "CF Pack"
+	"item.good-old-times.cf_pack": "CF Pack",
+	"block.good-old-times.ic2_mining_pipe": "Mining Pipe",
+	"block.good-old-times.ic2_mining_pipe_tip": "Mining Pipe Tip",
+	"block.good-old-times.miner": "Miner"
 }
