@@ -19,7 +19,7 @@ A base da caixa fica na altura da pedreira; o topo, 4 blocos acima. A pedreira n
 
 A **moldura** ocupa as bordas da caixa: o anel da camada de baixo, o anel da camada de cima e os quatro pilares dos cantos. Na caixa padrão são **92** dos 605 blocos. O que a pedreira cava é o interior dos anéis: 9 x 9 = **81 colunas**.
 
-Nesta versão só existe a caixa padrão. No original, marcos (landmarks) podiam definir outra caixa; a caixa é salva, para que isso entre depois (ver Adiado).
+A caixa padrão vale quando a pedreira não encontra marcos de terreno ligados ao lado dela. Com marcos, a caixa é a deles, onde estiver (a direção do jogador não a move); se tiver menos de 3 de largura ou de profundidade, volta a padrão, e se tiver menos de 5 de altura, o topo sobe até 4 blocos acima da base. Ver `buildcraft-marcos.md` § Caixa da pedreira. A caixa escolhida é salva com a pedreira.
 
 ## Fase da moldura
 
@@ -105,7 +105,3 @@ Limite conhecido: uma pedreira apagada sem passar pela remoção do bloco (um ch
 - **Ponto de retomada.** O original refazia a busca do topo a cada bloco. Aqui ela continua logo depois do último alvo, então as camadas já esvaziadas não são lidas de novo. Consequência: um bloco que volta a ficar sólido atrás desse ponto (areia que cai, algo colocado) só é encontrado quando a pedreira começa uma busca nova (recarregada sem ponto salvo, ou reiniciada).
 - **Moldura não é refeita ao recarregar.** Na 1.2.5, cada carregamento criava um construtor novo da moldura, então a pedreira recarregada voltava à fase da moldura: repunha as peças que faltavam, limpava a caixa e só então retomava o braço. Aqui uma pedreira salva na fase de escavação volta direto ao braço; uma moldura quebrada fica quebrada. Em aberto para o dono do projeto: copiar o comportamento da 1.2.5 ou manter esta diferença.
 - **Sem entidades.** O braço, o contorno da caixa e o robô que monta a moldura são desenhados a partir do estado sincronizado do bloco, não como entidades.
-
-## Adiado
-
-- **Marcos (landmarks):** definir a caixa com marcos é de outra execução; a caixa já é salva para isso.

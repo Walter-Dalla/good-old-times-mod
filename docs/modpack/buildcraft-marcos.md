@@ -69,6 +69,16 @@ Um marco removido desfaz as suas duas ligações: cada vizinho perde a ligação
 
 Cada marco salva a posição das suas duas ligações. Ao carregar, cada posição salva onde ainda existe um marco de caminho que não esteja já ligado a este é ligada de novo, nos dois sentidos, como na busca. Um vizinho que carrega depois encontra a ligação já feita e não a duplica.
 
+## Caixa da pedreira
+
+A pedreira posta ao lado de um marco de terreno usa a área dele (a caixa do grupo, ou o bloco do marco, se ele não estiver em grupo). Regras, nesta ordem (`QuarryArea.fromMarks`):
+
+1. Sem marco, ou com uma área de menos de **3** blocos de largura (x) ou de profundidade (z), a pedreira usa a caixa padrão de 11 x 5 x 11 (`buildcraft-pedreira.md` § Colocação e caixa).
+2. Senão, a caixa é a dos marcos, no lugar em que eles estão: a direção em que o jogador olhava ao pôr a pedreira não a move.
+3. Uma altura de menos de **5** sobe para 5: o topo passa a ser a base mais 4.
+
+Exemplo: os marcos da seção anterior (x 0 a 10, y 64, z 0 a 7) dão a caixa x 0 a 10, y 64 a 68, z 0 a 7.
+
 ## Diferenças
 
 - **As duas ligações do marco de caminho são salvas.** No original, a segunda ligação era gravada por cima da primeira, então cada marco salvava só uma; numa fila, os vizinhos costumavam refazer a que faltava, mas nem sempre. Aqui cada marco salva as duas.
