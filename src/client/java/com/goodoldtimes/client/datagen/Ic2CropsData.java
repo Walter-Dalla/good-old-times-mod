@@ -10,6 +10,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.CropBlock;
 import com.goodoldtimes.ic2.Ic2Crops;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.MachineRecipe;
 import com.goodoldtimes.ic2.crop.CropCard;
 import com.goodoldtimes.ic2.crop.CropSpecies;
@@ -36,12 +37,15 @@ import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
 
 /**
  * Data of the IndustrialCraft 2 crops; called from {@link Ic2Data#addProviders}. The recipes of the
- * area; the crop sticks drop themselves; their models are the game's crop shape (four planes in a hash, as 1.2.5 drew
+ * area; the crop sticks drop themselves and the crop-matron a machine casing; the crop-matron is a
+ * cube turned to its facing; the sticks' models are the game's crop shape (four planes in a hash, as 1.2.5 drew
  * them): the single stick, the double stick, and one per species and size, built from the species
  * list so that species registered later get theirs.
  */
@@ -96,6 +100,14 @@ final class Ic2CropsData {
 							Ic2Crops.HYDRATION_CELL, 1).save(output, "coolant_cell");
 					Ic2MachinesData.MachineRecipeBuilder.of(MachineRecipe.Process.MACERATING, Ingredient.of(Items.SPIDER_EYE),
 							Ic2Crops.GRIN_POWDER, 2).save(output, "spider_eye");
+					shaped(RecipeCategory.MISC, Ic2Crops.CROPMATRON_ITEM)
+							.pattern("cBc").pattern("CMC").pattern("CCC")
+							.define('c', Ic2Materials.ELECTRONIC_CIRCUIT)
+							.define('B', Items.CHEST)
+							.define('C', Ic2Crops.CROP_ITEM)
+							.define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
+							.unlockedBy("has_machine_block", has(Ic2Materials.MACHINE_BLOCK_ITEM))
+							.save(output, key("cropmatron"));
 				}
 			};
 		}
@@ -120,10 +132,14 @@ final class Ic2CropsData {
 			super(output, registries);
 		}
 
-		/** One crop stick, double or not, whatever grew on it (as 1.2.5). */
+		/**
+		 * One crop stick, double or not, whatever grew on it (as 1.2.5). The crop-matron drops a
+		 * machine casing, as in 1.2.5 (the wrench saves the crop-matron itself).
+		 */
 		@Override
 		public void generate() {
 			dropSelf(Ic2Crops.CROP);
+			dropOther(Ic2Crops.CROPMATRON, Ic2Materials.MACHINE_BLOCK_ITEM);
 		}
 
 		@Override
@@ -157,6 +173,30 @@ final class Ic2CropsData {
 						CropCard card = species.get(plant - 1);
 						return variant(plants.get(plantName(card, Math.min(size, card.maxSize()))));
 					})));
+			cropmatron(generators);
+		}
+
+		/**
+		 * The crop-matron: one cube, {@code block/cropmatron_front} on the north face and
+		 * {@code block/cropmatron_side} on the rest, turned to its {@code facing}. It never shows
+		 * active, so both values of {@code active} use the same cube.
+		 */
+		private static void cropmatron(BlockModelGenerators generators) {
+			Material front = TextureMapping.getBlockTexture(Ic2Crops.CROPMATRON, "_front");
+			Material side = TextureMapping.getBlockTexture(Ic2Crops.CROPMATRON, "_side");
+			TextureMapping faces = new TextureMapping()
+					.put(TextureSlot.NORTH, front)
+					.put(TextureSlot.SOUTH, side)
+					.put(TextureSlot.EAST, side)
+					.put(TextureSlot.WEST, side)
+					.put(TextureSlot.UP, side)
+					.put(TextureSlot.DOWN, side)
+					.put(TextureSlot.PARTICLE, side);
+			Identifier cube = ModelTemplates.CUBE.create(Ic2Crops.CROPMATRON, faces, generators.modelOutput);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(Ic2Crops.CROPMATRON)
+					.with(PropertyDispatch.initial(MachineBlock.ACTIVE).generate(active -> variant(cube)))
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+			generators.registerSimpleItemModel(Ic2Crops.CROPMATRON, cube);
 		}
 
 		private static MultiVariant variant(Identifier model) {

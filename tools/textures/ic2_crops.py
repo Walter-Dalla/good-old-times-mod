@@ -7,12 +7,14 @@ gives. The block file names are `block/crop/<species>_<size>.png`, the species
 name in lower case with spaces as underscores; Ic2CropsData builds the same
 names from the species list of the game.
 
-The crop-matron's screen coordinates are the ones of CropmatronMenu (slots) and
+The crop-matron's faces are block/cropmatron_front.png and block/cropmatron_side.png
+(the model Ic2CropsData writes). Its screen coordinates are the ones of CropmatronMenu (slots) and
 CropmatronScreen (energy gauge): change them together.
 """
 
 from textures import Canvas, grain, shade
-from textures.ic2_machines import BOLT_EMPTY, BOLT_FULL, MACHINE_SCREEN, bolt
+from textures.ic2_machines import (BOLT_EMPTY, BOLT_FULL, MACHINE_SCREEN, bolt, lamp, machine_casing, machine_side,
+                                   window)
 from textures.ic2_materials import CELL_CAP
 from textures.ironchests import SLOT_FILL, chest_screen, slot_frame, slot_positions
 
@@ -329,6 +331,38 @@ def _plant(name, size, largest, style, stem, leaf, ripe):
     return c
 
 
+# ------------------------------------------------ crop-matron faces
+
+CROPMATRON_SEED = 150
+SPROUT = (70, 160, 60)
+NOZZLE = (150, 152, 158)
+DROP = (90, 150, 235)
+
+
+def cropmatron_front():
+    """The steel casing with a window onto a sprout under a spray nozzle that
+    drips water, and the lamp below."""
+    c = machine_casing("steel", CROPMATRON_SEED)
+    window(c, 4, 3, 11, 10)
+    c.hline(6, 9, 3, NOZZLE)
+    c.hline(7, 8, 4, shade(NOZZLE, -30))
+    for x, y in ((7, 6), (9, 5), (6, 7)):
+        c.set(x, y, DROP)
+    c.vline(8, 7, 10, shade(SPROUT, -30))
+    for x, y in ((6, 8), (7, 8), (9, 7), (10, 7), (7, 9), (9, 9)):
+        c.set(x, y, shade(SPROUT, grain(x, y, CROPMATRON_SEED) * 12))
+    c.hline(4, 11, 10, (98, 70, 36))
+    lamp(c, False)
+    return c
+
+
+def cropmatron_side():
+    """The steel casing with the vent of the electric machines."""
+    c = machine_casing("steel", CROPMATRON_SEED + 1)
+    machine_side(c, "steel", False)
+    return c
+
+
 # ------------------------------------------------ crop-matron screen
 
 # 176 x 166 used at the top left of a 256 x 256 sheet.
@@ -393,5 +427,7 @@ TEXTURES = {
     "item/coffee_beans.png": coffee_beans,
     "item/hops.png": hops,
     "gui/container/cropmatron.png": cropmatron_screen,
+    "block/cropmatron_front.png": cropmatron_front,
+    "block/cropmatron_side.png": cropmatron_side,
     **_plant_textures(),
 }
