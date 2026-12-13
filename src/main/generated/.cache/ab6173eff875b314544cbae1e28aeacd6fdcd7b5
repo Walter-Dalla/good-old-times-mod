@@ -24,7 +24,7 @@ b33afaeecf9f9461bfe7fc4b5ae0a837ed8af09f data/c/tags/item/ores/uranium.json
 131530e3150c671e8bec8542bb44f41274525c75 data/c/tags/item/storage_blocks/bronze.json
 08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/item/storage_blocks/tin.json
 8e266e8af351b26b20c88afb6dc4845a59cdfac7 data/c/tags/item/storage_blocks/uranium.json
-5d45f75632d0af5496a74d784e75cb20c7369a18 data/good-old-times/tags/item/recycler_blacklist.json
+f030e4fad22d36e252c1fec7870875a93cc32f48 data/good-old-times/tags/item/recycler_blacklist.json
 716e78c605319c531f79c924c289c075188af013 data/minecraft/tags/item/axes.json
 7e781194e8736b8d17e7b27268bb5ac008d104ef data/minecraft/tags/item/hoes.json
 b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/item/leaves.json

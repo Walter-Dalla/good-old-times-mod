@@ -116,7 +116,7 @@ Segue o ciclo comum (3 EU por tick, 130 ticks). O trabalho é a receita de forna
 
 ## Reciclador
 
-Segue o ciclo comum (1 EU por tick, 45 ticks). Tem trabalho com qualquer item na entrada, desde que a saída esteja vazia ou tenha sucata abaixo de uma pilha cheia. Ao terminar, consome um item da entrada e, com chance de 1 em 8, põe uma `scrap` na saída; um item da lista proibida (vidraça, graveto, bola de neve; o andaime entra com `ic2-devices`) é consumido e nunca vira sucata.
+Segue o ciclo comum (1 EU por tick, 45 ticks). Tem trabalho com qualquer item na entrada, desde que a saída esteja vazia ou tenha sucata abaixo de uma pilha cheia. Ao terminar, consome um item da entrada e, com chance de 1 em 8, põe uma `scrap` na saída; um item da lista proibida (vidraça, graveto, bola de neve e o andaime de madeira, `scaffold`; o andaime de ferro não está nela) é consumido e nunca vira sucata.
 
 ## Forno de ferro
 
@@ -257,5 +257,4 @@ Só rótulo, para dicas de item e telas; nenhuma regra lê o rótulo (`docs/desi
 | O quê | Execução |
 |---|---|
 | Receita do capacete quântico (pede vidro reforçado), mochila CF (pacote de espuma) e o modo de espuma da enlatadora | ic2-devices |
-| Andaime na lista proibida do reciclador | ic2-devices |
 | Outros amplificadores do fabricador de massa. No 1.95b, a lista de amplificadores (item e valor) existe só como ponto de extensão para outros mods; nem o IC2 nem nenhum mod do FTB Retro SSP registra item nela, então a sucata é o único amplificador do modpack. Ninguém executa isto enquanto nenhum mod recriado registrar um | nenhuma |
