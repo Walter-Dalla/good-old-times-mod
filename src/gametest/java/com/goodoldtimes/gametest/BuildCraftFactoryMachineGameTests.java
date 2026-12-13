@@ -240,9 +240,9 @@ public class BuildCraftFactoryMachineGameTests {
 		checkTank(helper, bottom, 16000);
 		checkTank(helper, bottom.above(), 4000);
 		checkTank(helper, bottom.above(2), 0);
-		check(helper, !helper.getBlockState(bottom).getValue(TankBlock.STACKED), "the bottom tank is drawn stacked");
-		check(helper, helper.getBlockState(bottom.above()).getValue(TankBlock.STACKED), "the middle tank is not drawn stacked");
-		check(helper, helper.getBlockState(bottom.above(2)).getValue(TankBlock.STACKED), "the top tank is not drawn stacked");
+		check(helper, !helper.getBlockState(bottom).getValue(TankBlock.STACKED), "stacked is true on the bottom tank, which has nothing below");
+		check(helper, helper.getBlockState(bottom.above()).getValue(TankBlock.STACKED), "stacked is false on the middle tank");
+		check(helper, helper.getBlockState(bottom.above(2)).getValue(TankBlock.STACKED), "stacked is false on the top tank");
 		helper.succeed();
 	}
 
