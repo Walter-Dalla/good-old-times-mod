@@ -50,7 +50,7 @@ class StatementsTest {
 	}
 
 	@Test
-	void onlyContainsAndSpaceTriggersTakeAParameter() {
+	void onlyContainsSpaceAndPipeContentTriggersTakeAParameter() {
 		Set<String> withParameter = Statements.BUILDCRAFT_TRIGGERS.stream()
 				.filter(Statements.Trigger::parameter).map(Statements.Trigger::id).collect(Collectors.toSet());
 		assertEquals(Set.of("inventory_contains", "inventory_space", "liquid_contains", "liquid_space", "pipe_items", "pipe_liquids"),
