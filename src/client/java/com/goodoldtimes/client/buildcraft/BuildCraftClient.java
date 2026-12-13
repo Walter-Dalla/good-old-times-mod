@@ -32,14 +32,11 @@ public final class BuildCraftClient {
 	}
 
 	/** Called once from {@code GoodOldTimesClient.onInitializeClient}. */
-	@SuppressWarnings("unchecked")
 	public static void register() {
 		fluid(BuildCraftFluids.OIL, "oil");
 		// The fuel is never in the world, but the combustion engine's gauge draws its sprite.
 		fluid(BuildCraftFluids.FUEL, "fuel");
-		// The vanilla helper takes a WritableRegistry; the client registry is declared as Registry.
-		WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers =
-				(WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER;
+		WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers = renderers();
 		BlockEntityRenderers.register(renderers, BuildCraftEnergy.BLOCK_ENTITY, EngineRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftTransport.ITEM_PIPE, ItemPipeRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftTransport.FLUID_PIPE, FluidPipeRenderer::new);
@@ -48,8 +45,7 @@ public final class BuildCraftClient {
 		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.PUMP_BLOCK_ENTITY, FactoryPumpRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftFactory.QUARRY_BLOCK_ENTITY, QuarryRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.REFINERY_BLOCK_ENTITY, RefineryRenderer::new);
-		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens =
-				(WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
+		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens = screens();
 		for (EngineKind kind : EngineKind.values()) {
 			if (kind.hasMenu()) {
 				MenuScreens.register(screens, BuildCraftEnergy.menuType(kind), new ScreenFactory(kind));
@@ -58,6 +54,22 @@ public final class BuildCraftClient {
 		MenuScreens.register(screens, BuildCraftTransport.diamondPipeMenu(), DiamondPipeScreen::new);
 		MenuScreens.register(screens, BuildCraftFactoryMachines.autoWorkbenchMenu(), AutoWorkbenchScreen::new);
 		MenuScreens.register(screens, BuildCraftFactoryMachines.refineryMenu(), RefineryScreen::new);
+		BuildCraftBuildersClient.register();
+		BuildCraftBlueprintsClient.register();
+		BuildCraftSiliconClient.register();
+		BuildCraftGatesClient.register();
+	}
+
+	/** The vanilla helper takes a WritableRegistry; the client registry is declared as Registry. */
+	@SuppressWarnings("unchecked")
+	static WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers() {
+		return (WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER;
+	}
+
+	/** Same cast for the screen registry. */
+	@SuppressWarnings("unchecked")
+	static WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens() {
+		return (WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
 	}
 
 	/**
