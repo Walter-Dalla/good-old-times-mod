@@ -127,7 +127,10 @@ public final class MinerRule {
 	/**
 	 * One game tick.
 	 *
-	 * @return whether the slots or the world changed (a block mined or a pipe pulled up)
+	 * @return the 1.95b "save me" flag: a draw from the charge slot, a mined block, a block put back
+	 *         from the pipe slot, or a change of the working state. As in 1.95b, the work step
+	 *         overwrites the draw's flag, so a tick that draws and then works without mining
+	 *         answers false; the world side marks the block entity changed on its own slot edits.
 	 */
 	public boolean tick(MinerSite site) {
 		boolean wasOperating = operating(site);
@@ -146,6 +149,7 @@ public final class MinerRule {
 			changed = drawn > 0;
 		}
 		if (wasOperating) {
+			// 1.95b overwrote the charge-slot flag here, not combined it.
 			changed = mine(site);
 		} else if (site.drill() == Drill.NONE) {
 			if (energy >= 2 && canWithdraw(site)) {

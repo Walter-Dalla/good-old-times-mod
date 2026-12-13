@@ -121,7 +121,9 @@ public final class PumpRule {
 	/**
 	 * One game tick.
 	 *
-	 * @return whether the slots or the world changed
+	 * @return the 1.95b "save me" flag: a draw from the charge slot or a pumping. As in 1.95b, a
+	 *         ready pump's attempt overwrites the draw's flag; the world side marks the block
+	 *         entity changed on its own slot edits.
 	 */
 	public boolean tick(Site site) {
 		if (energy > 0 && !ready()) {
@@ -135,6 +137,7 @@ public final class PumpRule {
 			changed = drawn > 0;
 		}
 		if (ready()) {
+			// 1.95b overwrote the charge-slot flag here, not combined it.
 			changed = pump(site);
 		}
 		if (active == ready() && energy > 0) {
