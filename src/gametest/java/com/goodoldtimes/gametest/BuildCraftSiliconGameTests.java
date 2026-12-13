@@ -119,6 +119,32 @@ public class BuildCraftSiliconGameTests {
 		helper.succeed();
 	}
 
+	/** A table with a plan, a current recipe and some MJ comes back the same from its saved data. */
+	@GameTest(maxTicks = 20)
+	public void tableKeepsItsPlanThroughSaveAndLoad(GameTestHelper helper) {
+		AssemblyTableBlockEntity table = table(helper);
+		table.setItem(0, new ItemStack(Items.REDSTONE));
+		table.setItem(1, new ItemStack(Items.IRON_INGOT));
+		helper.runAfterDelay(2, () -> {
+			int chipset = chipsetIndex(table);
+			check(helper, chipset >= 0 && table.potentialOutputs().size() == 2, "potential: " + table.potentialOutputs());
+			check(helper, table.toggle(1 - chipset) && table.toggle(chipset), "the plan was refused");
+			table.receiveLaserEnergy(1234.5F);
+			HolderLookup.Provider registries = helper.getLevel().registryAccess();
+			CompoundTag saved = table.saveWithFullMetadata(registries);
+			BlockEntity loaded = BlockEntity.loadStatic(helper.absolutePos(TABLE), table.getBlockState(), saved, registries);
+			check(helper, loaded instanceof AssemblyTableBlockEntity, "loaded " + loaded);
+			AssemblyTableBlockEntity copy = (AssemblyTableBlockEntity) loaded;
+			check(helper, copy.plannedRecipes().equals(table.plannedRecipes()) && copy.plannedRecipes().size() == 2,
+					"planned " + copy.plannedRecipes() + " instead of " + table.plannedRecipes());
+			check(helper, copy.currentRecipe() != null && copy.currentRecipe().equals(table.currentRecipe()),
+					"current " + copy.currentRecipe() + " instead of " + table.currentRecipe());
+			check(helper, copy.energyStored() == 1234.5F, "energy " + copy.energyStored());
+			check(helper, copy.getItem(1).is(Items.IRON_INGOT), "slot 1 holds " + copy.getItem(1));
+			helper.succeed();
+		});
+	}
+
 	/** A table broken with items in it drops none of them, as in 3.1.5 (owner's choice). */
 	@GameTest(maxTicks = 20)
 	public void tableBrokenWithItemsDropsNothing(GameTestHelper helper) {
