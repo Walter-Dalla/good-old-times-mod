@@ -15,13 +15,16 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * In-world checks of the IndustrialCraft 2 reactor area. A BatBox stands beside the reactor, its
@@ -179,6 +182,32 @@ public class Ic2ReactorGameTests {
 		}
 		check(helper, Ic2Reactor.partOf(ItemStack.EMPTY) == null, "an empty stack is a part");
 		check(helper, Ic2Reactor.partOf(new ItemStack(Items.STONE)) == null, "stone is a part");
+		helper.succeed();
+	}
+
+	/** On a reactor of size 3, slot 8 (row 0, column 8) stands for slot 2, the last column in use of that row. */
+	@GameTest
+	public void slotBeyondTheSizeReachesTheLastColumn(GameTestHelper helper) {
+		ReactorBlockEntity reactor = reactor(helper, A);
+		reactor.setItem(8, new ItemStack(Ic2Reactor.REACTOR_PLATING));
+		check(helper, reactor.getItem(2).is(Ic2Reactor.REACTOR_PLATING), "slot 2 holds " + reactor.getItem(2));
+		check(helper, reactor.getItem(8).is(Ic2Reactor.REACTOR_PLATING), "slot 8 reads " + reactor.getItem(8));
+		check(helper, reactor.removeItemNoUpdate(8).is(Ic2Reactor.REACTOR_PLATING) && reactor.getItem(2).isEmpty(),
+				"taking slot 8 left slot 2 with " + reactor.getItem(2));
+		helper.succeed();
+	}
+
+	/** Heat and output are saved and read back. */
+	@GameTest
+	public void reactorSavesHeatAndOutput(GameTestHelper helper) {
+		ReactorBlockEntity reactor = reactor(helper, A);
+		CompoundTag tag = reactor.saveWithoutMetadata(helper.getLevel().registryAccess());
+		tag.putInt("heat", 70000);
+		tag.putInt("output", 30);
+		reactor.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		check(helper, reactor.heat() == 70000 && reactor.output() == 30, "loaded heat " + reactor.heat() + ", output " + reactor.output());
+		CompoundTag saved = reactor.saveWithoutMetadata(helper.getLevel().registryAccess());
+		check(helper, saved.getIntOr("heat", -1) == 70000 && saved.getIntOr("output", -1) == 30, "saved " + saved);
 		helper.succeed();
 	}
 
