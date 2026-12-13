@@ -2,7 +2,7 @@
 
 Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-factory-3.1.5/` (a pedreira e o braço) e `buildcraft-client-A-core-3.1.5/` (a planta da moldura e o robô que a monta). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
 
-Código: pacote `com.goodoldtimes.buildcraft.factory`, em Java puro (sem classe do jogo), testado sem abrir o jogo: `QuarryArea` (a caixa, a moldura, os chunks), `QuarryFrameBuild` (a fase da moldura), `QuarryScan` (o próximo bloco a cavar), `QuarryArm` (o braço e o ciclo de escavação) e `DigKind` (como cada bloco é tratado). O reservatório de MJ é o `MjBuffer` de `docs/modpack/buildcraft-energia.md`. O bloco que liga essas regras ao mundo vem de outra parte da execução.
+Código: pacote `com.goodoldtimes.buildcraft.factory`, em Java puro (sem classe do jogo), testado sem abrir o jogo: `QuarryArea` (a caixa, a moldura, os chunks), `QuarryFrameBuild` (a fase da moldura), `QuarryScan` (o próximo bloco a cavar), `QuarryArm` (o braço e o ciclo de escavação) e `DigKind` (como cada bloco é tratado). O reservatório de MJ é o `MjBuffer` de `docs/modpack/buildcraft-energia.md`. No mundo: `QuarryBlock` e `QuarryBlockEntity` (a pedreira, que liga essas regras ao nível) e `FrameBlock` (a moldura), em `com.goodoldtimes.buildcraft`.
 
 ## Colocação e caixa
 
@@ -83,9 +83,24 @@ Os itens de cada bloco cavado vão, nesta ordem, para um inventário vizinho, pa
 
 A caixa, a fase, as posições nas duas listas da moldura, a fila e a espera, o ponto de retomada da busca e as colunas fechadas, o alvo, a posição e o destino da cabeça (com a direção fixada) e o MJ guardado.
 
+## Chunks carregados
+
+Escolha do dono do projeto (2026-12-13), diferente da 1.2.5, onde a pedreira não mantinha chunk nenhum carregado e parava longe do jogador.
+
+Enquanto **trabalha** (fase da moldura, ou escavação com blocos ainda por achar, até a cabeça voltar para casa), a pedreira segura um tíquete de chunk do tipo `quarry` em cada chunk que a caixa toca e no seu próprio. O tíquete tem raio 2: o chunk fica no nível 31, com entidades e blocos ativos, o mesmo nível dos chunks forçados do jogo; os anéis em volta também carregam (o primeiro ainda processa blocos, então um motor ou cano logo depois da borda continua andando). O tipo não expira e é salvo com o mundo.
+
+1. **Colocada.** No primeiro tique, já com a caixa definida, os tíquetes são postos; depois são postos de novo a cada 100 tiques enquanto ela trabalha. Pôr de novo não duplica nada (o jogo guarda um tíquete por tipo e nível em cada chunk) e devolve o chunk a uma pedreira cuja vizinha, ao terminar, tirou o tíquete que as duas dividiam.
+2. **Terminou.** Quando a busca não acha mais alvo e a cabeça chega em casa, os tíquetes saem.
+3. **Quebrada.** Ao ser removida, os tíquetes saem (a moldura fica). Descarregar o chunk não tira nada.
+4. **Mundo recarregado.** Os tíquetes salvos carregam os chunks com o mundo; no primeiro tique a pedreira os põe se ainda trabalha e os tira se não.
+
+Num tique em que algum desses chunks não está carregado (logo depois de posta ou do mundo recarregado, ou quando uma vizinha tirou um tíquete dividido), a pedreira **espera**: não anda a moldura nem a escavação, só o reservatório enche e perde, e ela põe os tíquetes de novo na hora. Assim nenhuma posição é pulada nem coluna fechada por estar fora de alcance; as listas da moldura e a busca andam uma vez só e são salvas.
+
+Limite conhecido: uma pedreira apagada sem passar pela remoção do bloco (um chunk editado fora do jogo) deixa seus tíquetes para trás.
+
 ## Diferenças
 
-- **Chunks carregados.** Enquanto está ativa, a pedreira mantém carregados os chunks da sua caixa e o seu próprio, por decisão do dono do projeto de 2026-12-13. Na 1.2.5 ela não mantinha nenhum: longe do jogador, parava.
+- **Chunks carregados.** Enquanto está ativa, a pedreira mantém carregados os chunks da sua caixa e o seu próprio, por decisão do dono do projeto de 2026-12-13. Na 1.2.5 ela não mantinha nenhum: longe do jogador, parava. Ver Chunks carregados.
 - **Profundidade.** A busca desce até a altura mínima do mundo atual, não até a altura 0 da 1.2.5.
 - **Ponto de retomada.** O original refazia a busca do topo a cada bloco. Aqui ela continua logo depois do último alvo, então as camadas já esvaziadas não são lidas de novo. Consequência: um bloco que volta a ficar sólido atrás desse ponto (areia que cai, algo colocado) só é encontrado quando a pedreira começa uma busca nova (recarregada sem ponto salvo, ou reiniciada).
 - **Sem entidades.** O braço, o contorno da caixa e o robô que monta a moldura são desenhados a partir do estado sincronizado do bloco, não como entidades.

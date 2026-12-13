@@ -19,6 +19,9 @@ import java.util.BitSet;
  * quarry starts a new scan (reloaded from no saved point, or reset).
  */
 public final class QuarryScan {
+	/** The first layer searched is this many blocks above the quarry. */
+	public static final int TOP_ABOVE_QUARRY = 3;
+
 	/** Reads the kind of one cell. */
 	public interface Cells {
 		DigKind kind(int x, int y, int z);
@@ -39,7 +42,7 @@ public final class QuarryScan {
 	 * @param minY    lowest layer dug, the world's minimum height
 	 */
 	public QuarryScan(QuarryArea area, int quarryY, int minY) {
-		this(area, minY, quarryY + 3, 0, new long[0]);
+		this(area, minY, quarryY + TOP_ABOVE_QUARRY, 0, new long[0]);
 	}
 
 	/**

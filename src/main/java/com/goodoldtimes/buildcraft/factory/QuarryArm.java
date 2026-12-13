@@ -25,6 +25,24 @@ public final class QuarryArm {
 	public static final int CAPACITY = 7000;
 	/** The speed the arm has before its first move. */
 	public static final double INITIAL_SPEED = 0.03;
+	/** The head starts this far inside the box's first corner, on x and on z. */
+	public static final double HEAD_CORNER_OFFSET = 0.75;
+	/** The fraction of a block added to the head's start height. */
+	public static final double HEAD_LIFT = 0.25;
+	/** The head starts this many whole blocks below the frame's top. */
+	public static final int HEAD_BELOW_TOP = 2;
+	/** Added to the dug width to make the reach the home point is centred on. */
+	public static final double HOME_REACH_EXTRA = 0.5;
+	/** The home point is this many blocks above the quarry. */
+	public static final int HOME_ABOVE_QUARRY = 2;
+	/** MJ a move takes with an empty store. */
+	public static final float MOVE_BASE_ENERGY = 2.0F;
+	/** Each this many MJ stored add one MJ to a move. */
+	public static final float STORED_PER_EXTRA_ENERGY = 1000.0F;
+	/** The step of a move with no MJ counted. */
+	public static final double BASE_STEP = 0.015;
+	/** MJ taken for one more block of step. */
+	public static final float ENERGY_PER_BLOCK_STEP = 200.0F;
 
 	/** Everything a save keeps. */
 	public record Saved(double headX, double headY, double headZ, double targetX, double targetY, double targetZ,
@@ -54,9 +72,9 @@ public final class QuarryArm {
 	public QuarryArm(QuarryArea box, int quarryY) {
 		this.box = box;
 		this.quarryY = quarryY;
-		this.headX = box.xMin() + 0.75;
-		this.headY = quarryY + box.sizeY() - 1 + 0.25 - 2;
-		this.headZ = box.zMin() + 0.75;
+		this.headX = box.xMin() + HEAD_CORNER_OFFSET;
+		this.headY = quarryY + box.sizeY() - 1 + HEAD_LIFT - HEAD_BELOW_TOP;
+		this.headZ = box.zMin() + HEAD_CORNER_OFFSET;
 		this.targetX = headX;
 		this.targetY = headY;
 		this.targetZ = headZ;
@@ -148,8 +166,8 @@ public final class QuarryArm {
 			setTarget(next.x(), next.y() + 1, next.z());
 		} else {
 			target = null;
-			double reach = box.sizeZ() - 2 + 0.5;
-			setTarget(box.xMin() + reach / 2.0, quarryY + 2, box.zMin() + reach / 2.0);
+			double reach = box.sizeZ() - 2 + HOME_REACH_EXTRA;
+			setTarget(box.xMin() + reach / 2.0, quarryY + HOME_ABOVE_QUARRY, box.zMin() + reach / 2.0);
 			digging = false;
 		}
 		inProcess = true;
@@ -168,12 +186,12 @@ public final class QuarryArm {
 			return null;
 		}
 		speed = 0;
-		float toUse = 2.0F + store.stored() / 1000.0F;
+		float toUse = MOVE_BASE_ENERGY + store.stored() / STORED_PER_EXTRA_ENERGY;
 		float used = store.use(toUse, toUse, true);
 		if (used <= 0) {
 			return null;
 		}
-		speed = 0.015 + used / 200.0F;
+		speed = BASE_STEP + used / ENERGY_PER_BLOCK_STEP;
 		if (!move(speed)) {
 			return null;
 		}
