@@ -45,7 +45,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -646,6 +648,49 @@ public class Ic2CropGameTests {
 		check(helper, !menu.stillValid(player), "open with the cropnalyzer gone");
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Crops.CROPNALYZER));
 		check(helper, !menu.stillValid(player), "open with another cropnalyzer in hand");
+		helper.succeed();
+	}
+
+	/**
+	 * No click takes the open cropnalyzer out of its place: a number-key swap onto its hotbar slot
+	 * and an off-hand swap do nothing. Shift clicks send a seed bag to the input, a battery to the
+	 * energy slot, leave stone in the hotbar, and bring the output back to the hotbar.
+	 */
+	@GameTest
+	public void cropnalyzerClicksKeepItInHandAndShiftClicksSortItems(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack cropnalyzer = new ItemStack(Ic2Crops.CROPNALYZER);
+		player.getInventory().setItem(0, cropnalyzer);
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.STONE));
+		CropnalyzerMenu menu = CropnalyzerMenu.server(1, player.getInventory(), cropnalyzer);
+		int hotbar = CropnalyzerMenu.SLOTS;
+		ItemStack bag = CropSeedItem.of(new CropCard.Seed(CropSpecies.WHEAT.id(), 1, 1, 1, 0));
+		menu.getSlot(CropnalyzerMenu.INPUT).set(bag);
+
+		menu.clicked(CropnalyzerMenu.INPUT, 0, ContainerInput.SWAP, player);
+		check(helper, player.getInventory().getItem(0) == cropnalyzer && menu.getSlot(CropnalyzerMenu.INPUT).getItem() == bag,
+				"the number-key swap moved the cropnalyzer: hotbar " + player.getInventory().getItem(0));
+		menu.clicked(hotbar, Inventory.SLOT_OFFHAND, ContainerInput.SWAP, player);
+		check(helper, player.getInventory().getItem(0) == cropnalyzer && player.getOffhandItem().is(Items.STONE),
+				"the off-hand swap moved the cropnalyzer: hotbar " + player.getInventory().getItem(0));
+		check(helper, menu.quickMoveStack(player, hotbar).isEmpty() && player.getInventory().getItem(0) == cropnalyzer,
+				"the shift click moved the cropnalyzer");
+
+		menu.getSlot(CropnalyzerMenu.INPUT).set(ItemStack.EMPTY);
+		menu.getSlot(hotbar + 1).set(bag);
+		menu.quickMoveStack(player, hotbar + 1);
+		check(helper, menu.getSlot(CropnalyzerMenu.INPUT).getItem().is(Ic2Crops.CROP_SEED) && menu.getSlot(hotbar + 1).getItem().isEmpty(),
+				"the bag did not go to the input");
+		menu.getSlot(hotbar + 2).set(Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY));
+		menu.quickMoveStack(player, hotbar + 2);
+		check(helper, menu.getSlot(CropnalyzerMenu.ENERGY).getItem().is(Ic2ElectricItems.RE_BATTERY), "the battery did not go to the energy slot");
+		menu.getSlot(hotbar + 3).set(new ItemStack(Items.STONE));
+		check(helper, menu.quickMoveStack(player, hotbar + 3).isEmpty() && menu.getSlot(hotbar + 3).getItem().is(Items.STONE),
+				"stone went into the cropnalyzer");
+		menu.scan();
+		menu.quickMoveStack(player, CropnalyzerMenu.OUTPUT);
+		check(helper, menu.getSlot(CropnalyzerMenu.OUTPUT).getItem().isEmpty() && menu.getSlot(hotbar + 1).getItem().is(Ic2Crops.CROP_SEED),
+				"the scanned bag did not come back to the hotbar: " + menu.getSlot(hotbar + 1).getItem());
 		helper.succeed();
 	}
 
