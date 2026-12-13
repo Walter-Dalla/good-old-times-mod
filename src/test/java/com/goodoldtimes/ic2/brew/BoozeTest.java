@@ -29,6 +29,35 @@ class BoozeTest {
 	}
 
 	@Test
+	void theEdgesOfTheHopsBands() {
+		assertEquals(0, drawn(10, 4, 1).hopsRatio());
+		assertEquals(1, drawn(10, 7, 2).hopsRatio());
+		assertEquals(2, drawn(10, 2, 1).hopsRatio());
+		assertEquals(3, drawn(10, 10, 6).hopsRatio());
+		assertEquals(3, drawn(10, 10, 19).hopsRatio());
+		assertEquals(4, drawn(10, 3, 6).hopsRatio());
+		assertEquals(4, drawn(10, 10, 20).hopsRatio());
+		assertEquals(5, drawn(10, 2, 6).hopsRatio());
+		assertEquals(6, drawn(10, 2, 8).hopsRatio());
+		assertEquals(6, drawn(10, 2, 9).hopsRatio());
+		assertEquals(0, drawn(10, 2, 9).timeRatio());
+	}
+
+	@Test
+	void theEdgesOfTheSolidBands() {
+		assertEquals(0, drawn(10, 5, 0).solidRatio());
+		assertEquals(0, drawn(12, 5, 0).solidRatio());
+		assertEquals(2, drawn(10, 6, 0).solidRatio());
+		assertEquals(3, drawn(10, 2, 8).solidRatio());
+		assertEquals(4, drawn(10, 2, 9).solidRatio());
+		assertEquals(4, drawn(10, 19, 0).solidRatio());
+		assertEquals(5, drawn(10, 23, 0).solidRatio());
+		assertEquals(6, drawn(10, 24, 0).solidRatio());
+		assertEquals(6, drawn(10, 39, 0).solidRatio());
+		assertEquals(0, drawn(10, 39, 0).timeRatio());
+	}
+
+	@Test
 	void theFirstSolidBandNeverMatches() {
 		assertEquals(0, drawn(10, 4, 0).solidRatio());
 		assertEquals(0, drawn(20, 9, 0).solidRatio());
