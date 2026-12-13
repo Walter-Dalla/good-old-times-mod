@@ -11,6 +11,8 @@ import org.jspecify.annotations.Nullable;
 import com.mojang.serialization.Codec;
 
 import com.goodoldtimes.buildcraft.gate.GateKind;
+import com.goodoldtimes.buildcraft.gate.GateLogic;
+import com.goodoldtimes.buildcraft.gate.GateMachine;
 import com.goodoldtimes.buildcraft.gate.Statements;
 import com.goodoldtimes.buildcraft.gate.WireColor;
 import com.goodoldtimes.buildcraft.gate.WireSignal;
@@ -59,6 +61,10 @@ public final class PipeGate implements WireSignal.Host {
 	private final ItemStack[] parameters = new ItemStack[GateKind.MAX_SLOTS];
 	private final Statements.@Nullable Action[] actions = new Statements.Action[GateKind.MAX_SLOTS];
 	private boolean redstone;
+	/** False until the first tick, which works the wire signal out again (it is not saved). */
+	private boolean started;
+	/** Game time of the last gate resolution. */
+	private long lastResolution = -GateLogic.PERIOD;
 	/** On the client: the lit wires and the active flag the server sent. */
 	private byte litOnClient;
 	private boolean activeOnClient;
@@ -233,6 +239,87 @@ public final class PipeGate implements WireSignal.Host {
 	/** Whether the redstone trigger and the others of {@code slot} hold; every trigger answers false for now. */
 	public boolean triggerValue(int slot) {
 		return false;
+	}
+
+	/**
+	 * Sets whether the pipe emits redstone; when that changes, the blocks around hear it. The gate
+	 * sets it at each resolution.
+	 */
+	public void setRedstoneOutput(boolean on) {
+		if (redstone == on) {
+			return;
+		}
+		redstone = on;
+		Level level = pipe.getLevel();
+		if (level != null && !level.isClientSide()) {
+			level.updateNeighborsAt(pipe.getBlockPos(), pipe.getBlockState().getBlock());
+		}
+		pipe.sync();
+	}
+
+	/** Sets whether the pipe drives the wire of {@code color}; when that changes, the signal is worked out again. */
+	public void setBroadcast(WireColor color, boolean on) {
+		if (signal.setBroadcast(color, on)) {
+			signal.update();
+			pipe.sync();
+		}
+	}
+
+	/** A neighbouring block changed: the wires look at their neighbours again. */
+	void neighbourChanged() {
+		Level level = pipe.getLevel();
+		if (level != null && !level.isClientSide()) {
+			signal.update();
+		}
+	}
+
+	/**
+	 * Server tick, after the pipe's own: on the first one the wire signal is worked out again; then
+	 * the wire update a neighbour asked for, and every {@link GateLogic#PERIOD} ticks the gate.
+	 */
+	void tick() {
+		Level level = pipe.getLevel();
+		if (level == null) {
+			return;
+		}
+		if (!started) {
+			started = true;
+			signal.update();
+		}
+		signal.tick();
+		long now = level.getGameTime();
+		if (now - lastResolution >= GateLogic.PERIOD) {
+			lastResolution = now;
+			resolve(level);
+		}
+	}
+
+	/**
+	 * Resolves the gate: the actions that are neither redstone nor a wire go to the neighbouring
+	 * machines, then the redstone output and the wire broadcasts follow the result.
+	 */
+	private void resolve(Level level) {
+		if (!hasGate()) {
+			return;
+		}
+		GateLogic.Result result = GateLogic.resolve(kind, triggers, actions, (slot, trigger) -> triggerValue(slot));
+		for (Statements.Action action : result.actions()) {
+			for (Direction side : Direction.values()) {
+				BlockPos at = pipe.getBlockPos().relative(side);
+				if (level.isLoaded(at) && level.getBlockEntity(at) instanceof GateMachine machine) {
+					machine.gateAction(action);
+				}
+			}
+		}
+		setRedstoneOutput(result.redstone());
+		boolean changed = false;
+		for (WireColor color : WireColor.values()) {
+			changed |= signal.setBroadcast(color, result.broadcasts(color));
+		}
+		if (changed) {
+			signal.update();
+			pipe.sync();
+		}
 	}
 
 	/** The click on a pipe with a gate; the gate screen is not there yet, so it opens nothing. */

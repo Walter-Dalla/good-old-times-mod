@@ -252,7 +252,36 @@ public class GenericPipeBlock extends BaseEntityBlock {
 		super.neighborChanged(state, level, pos, neighbourBlock, orientation, movedByPiston);
 		if (level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe) {
 			pipe.neighbourChanged();
+			pipe.gate().neighbourChanged();
 		}
+	}
+
+	/** Every pipe is a redstone component, as in the original: dust turns to it. */
+	@Override
+	protected boolean isSignalSource(BlockState state) {
+		return true;
+	}
+
+	/**
+	 * 15 while the gate's redstone output is on, towards every side but a pipe connected to this one;
+	 * {@code direction} points from the block asking to this pipe.
+	 */
+	@Override
+	protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+		if (!(level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe) || !pipe.gate().redstoneOutput()) {
+			return 0;
+		}
+		BlockState asking = level.getBlockState(pos.relative(direction.getOpposite()));
+		if (asking.getBlock() instanceof GenericPipeBlock other && PipeConnections.joins(kind, other.kind())) {
+			return 0;
+		}
+		return 15;
+	}
+
+	/** The same signal goes through the block beside, as the original's pipe powered it directly. */
+	@Override
+	protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+		return getSignal(state, level, pos, direction);
 	}
 
 	/** An entity touching the pipe: the block entity hears it, on the server. */
@@ -338,7 +367,11 @@ public class GenericPipeBlock extends BaseEntityBlock {
 		if (level.isClientSide()) {
 			return (tickLevel, tickPos, tickState, pipe) -> ((GenericPipeBlockEntity) pipe).clientTick();
 		}
-		return (tickLevel, tickPos, tickState, pipe) -> ((GenericPipeBlockEntity) pipe).serverTick();
+		return (tickLevel, tickPos, tickState, entity) -> {
+			GenericPipeBlockEntity pipe = (GenericPipeBlockEntity) entity;
+			pipe.serverTick();
+			pipe.gateTick();
+		};
 	}
 
 	@Override

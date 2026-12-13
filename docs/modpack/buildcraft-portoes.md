@@ -91,3 +91,25 @@ Gatilhos do próprio cano, nesta ordem: o par ativo/inativo de cada fio que o ca
 No original o par de redstone vinha dos vizinhos: de um cano vizinho que tivesse portão ou de um bloco vizinho que emite redstone. Aqui o portão do próprio cano já oferece o par (o gatilho sempre leu a redstone que chega ao próprio cano); um bloco vizinho que emite redstone continua oferecendo o mesmo par pela regra dos vizinhos, sem repetir.
 
 Código: `GateLogic` (`resolve`, `PERIOD`, `offeredActions`, `pipeTriggers`); o valor de cada gatilho vem de quem chama (`GateLogic.TriggerValue`, com a casa, para achar o parâmetro).
+
+## Fios e portão no cano
+
+Todo cano guarda os seus fios e o seu portão, o de estrutura inclusive (que ganhou uma entidade de bloco só para isso). O cano salva quais dos quatro fios tem, o tipo do portão e, por casa, o gatilho, o item do parâmetro e a ação; um cano salvo antes desta execução carrega sem fio nem portão, e um id de gatilho ou ação que ninguém conhece carrega como casa vazia. As forças dos fios, o que o portão transmite e a saída de redstone não são salvos: voltam no primeiro tick e na primeira decisão do portão.
+
+**Clique com item, na ordem do original:**
+
+1. um item de cano na mão: o clique não faz nada no cano (o item é colocado ao lado);
+2. a chave inglesa: vai para o cano, como antes (gira o de madeira e o de ferro); onde ela não faz nada, vale o clique próprio do cano, que no de diamante abre o filtro;
+3. um fio de uma cor que o cano não tem: o fio é gasto e fica no cano;
+4. um portão num cano sem portão: o portão é gasto e fica no cano; um segundo portão não troca o primeiro;
+5. senão, um cano com portão abre o portão (com ou sem item na mão), e só um cano sem portão chega ao seu clique próprio. Num cano de diamante com portão, o filtro abre só com a chave inglesa.
+
+**Quebra.** O cano quebrado solta cada fio que tinha e o seu portão, além de si mesmo.
+
+**Junção dos fios.** O fio de uma cor passa para o cano vizinho que tem o mesmo fio quando um dos dois é de estrutura ou quando os dois canos se ligam (a mesma regra de ligação dos canos). Assim, um cano de estrutura liga o fio de dois canos que não se ligariam entre si, como pedra e pedregulho.
+
+**Ritmo.** A cada tick o cano primeiro faz o seu trabalho de transporte; depois roda a atualização de fio que um vizinho pediu e, a cada 10 ticks, a decisão do portão. A decisão liga ou desliga a saída de redstone e as transmissões nos fios (e refaz o sinal quando uma transmissão mudou); as outras ações vão para as máquinas vizinhas. Uma mudança num bloco vizinho faz o cano refazer o sinal dos fios.
+
+**Redstone.** Todo cano é um componente de redstone, com ou sem portão, como no original: o pó de redstone vira para ele. O cano só dá sinal enquanto a saída de redstone do portão está ligada: força 15, forte (passa pelo bloco ao lado), em todas as faces menos as que dão para um cano ligado a ele. Quando a saída muda, os blocos em volta são avisados.
+
+Código: `PipeGate` (o estado do cano, a gravação, os cliques do portão, a queda dos itens, o tick do portão), `GenericPipeBlock` (a ordem dos cliques, o sinal de redstone), `BuildCraftGates` (os itens).

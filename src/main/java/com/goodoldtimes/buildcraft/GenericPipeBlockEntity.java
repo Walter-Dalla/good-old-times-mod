@@ -66,6 +66,14 @@ public abstract class GenericPipeBlockEntity extends BlockEntity {
 	public void serverTick() {
 	}
 
+	/**
+	 * Called by the block's ticker on the server, every tick, after {@link #serverTick()}: the wires
+	 * and the gate.
+	 */
+	public final void gateTick() {
+		gate.tick();
+	}
+
 	/** Called by the block's ticker on the client, every tick. */
 	public void clientTick() {
 	}
