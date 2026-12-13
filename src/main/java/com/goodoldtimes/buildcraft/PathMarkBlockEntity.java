@@ -5,6 +5,8 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.buildcraft.builders.Box;
+import com.goodoldtimes.buildcraft.builders.MarkerLinks;
 import com.goodoldtimes.buildcraft.builders.PathLinks;
 import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
 
@@ -25,9 +27,11 @@ import net.minecraft.world.level.storage.ValueOutput;
 /**
  * The path mark's state: its two links and the search a click starts ({@link PathLinks}), advanced
  * {@link PathLinks#CELLS_PER_TICK} cells per server tick. Both links are saved and linked again on the
- * first tick after loading; the client gets them to draw the lines.
+ * first tick after loading; the client gets them to draw the lines. As a land mark that never joins a
+ * group, it shows the signal lines of every axis while powered (the land mark's {@code signals} tag) and
+ * offers its own block as an area; the block is {@link PathMarkBlock#ACTIVE} while the search runs.
  */
-public class PathMarkBlockEntity extends BlockEntity {
+public class PathMarkBlockEntity extends BlockEntity implements AreaProvider {
 	/** The first and second link, saved and sent to the client; each only when taken. */
 	static final String[] LINK_TAGS = { "link0", "link1" };
 
@@ -35,6 +39,9 @@ public class PathMarkBlockEntity extends BlockEntity {
 	/** The links read from the last tag: restored on the next server tick; what the client draws. */
 	private Cell @Nullable [] read;
 	private boolean restored = true;
+	private boolean initialized;
+	private boolean powered;
+	private int drawnSignals;
 
 	public PathMarkBlockEntity(BlockPos pos, BlockState state) {
 		super(BuildCraftBuilders.PATH_MARK_BLOCK_ENTITY, pos, state);
@@ -56,10 +63,41 @@ public class PathMarkBlockEntity extends BlockEntity {
 		return read == null ? null : read[index];
 	}
 
-	/** Restores the loaded links, then runs one tick of the search. */
+	/** Whether redstone powers the mark (read on the server at its first tick and on neighbour changes). */
+	public boolean powered() {
+		return powered;
+	}
+
+	/** Client: whether the mark shows a signal line along the axis (0 x, 1 y, 2 z). */
+	public boolean drawsSignal(int axis) {
+		return (drawnSignals & (1 << axis)) != 0;
+	}
+
+	/** The area the mark offers: its own block, as a land mark in no group. */
+	@Override
+	public Box box() {
+		return Box.of(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
+	}
+
+	/** A path mark is never in a land mark group: like a land mark in none, it stays. */
+	@Override
+	public void removeFromWorld() {
+	}
+
+	/**
+	 * Reads the power on the first tick, restores the loaded links, then runs one tick of the search;
+	 * the block's {@link PathMarkBlock#ACTIVE} follows whether a search runs.
+	 */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, PathMarkBlockEntity mark) {
 		if (!(level instanceof ServerLevel serverLevel)) {
 			return;
+		}
+		if (!mark.initialized) {
+			mark.initialized = true;
+			mark.powered = serverLevel.hasNeighborSignal(pos);
+			if (mark.powered) {
+				mark.sync();
+			}
 		}
 		WorldPathMarks marks = new WorldPathMarks(serverLevel);
 		if (!mark.restored) {
@@ -79,11 +117,38 @@ public class PathMarkBlockEntity extends BlockEntity {
 				}
 			}
 		}
+		mark.showSearch();
 	}
 
 	/** A click: starts a search when the mark is not fully linked and none runs. */
 	public void tryConnection() {
-		links.tryConnection();
+		if (links.tryConnection()) {
+			showSearch();
+		}
+	}
+
+	/** Sets the block's {@link PathMarkBlock#ACTIVE} to whether the search runs, when it differs. */
+	private void showSearch() {
+		if (level == null) {
+			return;
+		}
+		BlockState state = level.getBlockState(worldPosition);
+		boolean searching = links.searching();
+		if (state.hasProperty(PathMarkBlock.ACTIVE) && state.getValue(PathMarkBlock.ACTIVE) != searching) {
+			level.setBlock(worldPosition, state.setValue(PathMarkBlock.ACTIVE, searching), Block.UPDATE_ALL);
+		}
+	}
+
+	/** A neighbour changed: the power is read again; the signal lines follow it. */
+	void readPower() {
+		if (level == null) {
+			return;
+		}
+		boolean now = level.hasNeighborSignal(worldPosition);
+		if (now != powered) {
+			powered = now;
+			sync();
+		}
 	}
 
 	/** The mark leaves the world: the marks it was linked to lose their link to it. */
@@ -131,6 +196,7 @@ public class PathMarkBlockEntity extends BlockEntity {
 		}
 		read = cells;
 		restored = false;
+		drawnSignals = input.getIntOr(LandMarkBlockEntity.SIGNALS_TAG, 0);
 	}
 
 	@Override
@@ -159,6 +225,8 @@ public class PathMarkBlockEntity extends BlockEntity {
 		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), GoodOldTimes.LOGGER)) {
 			TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
 			writeLinks(output);
+			// every axis is free: a path mark never joins a land mark group
+			output.putInt(LandMarkBlockEntity.SIGNALS_TAG, powered ? (1 << MarkerLinks.AXES) - 1 : 0);
 			return output.buildResult();
 		}
 	}

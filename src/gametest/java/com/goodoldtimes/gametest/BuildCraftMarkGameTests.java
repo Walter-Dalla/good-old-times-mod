@@ -6,8 +6,10 @@ import com.goodoldtimes.buildcraft.AreaProvider;
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
 import com.goodoldtimes.buildcraft.LandMarkBlock;
 import com.goodoldtimes.buildcraft.LandMarkBlockEntity;
+import com.goodoldtimes.buildcraft.PathMarkBlock;
 import com.goodoldtimes.buildcraft.PathMarkBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Box;
+import com.goodoldtimes.buildcraft.factory.QuarryArea;
 import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
 
 import java.util.List;
@@ -234,6 +236,92 @@ public class BuildCraftMarkGameTests {
 		helper.setBlock(held, BuildCraftBuilders.LAND_MARK.defaultBlockState().setValue(LandMarkBlock.FACING, Direction.EAST));
 		helper.setBlock(held.west(), Blocks.AIR);
 		check(helper, helper.getBlockState(held).isAir(), "the mark stayed without its stone: " + helper.getBlockState(held));
+		helper.succeed();
+	}
+
+	/**
+	 * A path mark never joins a land mark group, so once powered it shows a signal line on all three
+	 * axes, in the land mark's {@code signals} tag; the client reads them back. Unpowered again, none.
+	 */
+	@GameTest
+	public void poweredPathMarkShowsItsSignalAxes(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(2, 2, 2);
+		placeMark(helper, pos, BuildCraftBuilders.PATH_MARK);
+		check(helper, pathMark(helper, pos).getUpdateTag(helper.getLevel().registryAccess()).getIntOr("signals", -1) == 0,
+				"the unpowered path mark sends signals");
+
+		helper.setBlock(pos.east(), Blocks.REDSTONE_BLOCK);
+		PathMarkBlockEntity mark = pathMark(helper, pos);
+		check(helper, mark.powered(), "the path mark beside a redstone block is not powered");
+		CompoundTag drawn = mark.getUpdateTag(helper.getLevel().registryAccess());
+		check(helper, drawn.getIntOr("signals", -1) == 7, "the powered path mark sends signals " + drawn);
+		PathMarkBlockEntity client = new PathMarkBlockEntity(helper.absolutePos(pos), helper.getBlockState(pos));
+		client.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), drawn));
+		for (int axis = 0; axis < 3; axis++) {
+			check(helper, client.drawsSignal(axis), "the client draws no signal on axis " + axis);
+		}
+
+		helper.setBlock(pos.east(), Blocks.AIR);
+		check(helper, !mark.powered(), "the path mark stayed powered");
+		check(helper, mark.getUpdateTag(helper.getLevel().registryAccess()).getIntOr("signals", -1) == 0,
+				"the path mark without power still sends signals");
+		helper.succeed();
+	}
+
+	/**
+	 * A click starts the search and the block turns active at once; when the search links the other
+	 * mark it ends and the block is plain again, links kept. A block left active with no search (as
+	 * loaded from a save, where no search is kept) is cleared on the next tick.
+	 */
+	@GameTest
+	public void pathMarkIsActiveWhileItSearches(GameTestHelper helper) {
+		BlockPos first = new BlockPos(1, 2, 1);
+		BlockPos second = new BlockPos(4, 2, 1);
+		BlockPos lone = new BlockPos(1, 2, 5);
+		placeMark(helper, first, BuildCraftBuilders.PATH_MARK);
+		placeMark(helper, second, BuildCraftBuilders.PATH_MARK);
+		check(helper, !helper.getBlockState(first).getValue(PathMarkBlock.ACTIVE), "a new path mark is active");
+
+		helper.useBlock(first, helper.makeMockPlayer(GameType.SURVIVAL));
+		check(helper, helper.getBlockState(first).getValue(PathMarkBlock.ACTIVE), "the click left the path mark plain");
+		check(helper, pathMark(helper, first).links().searching(), "the search was lost with the state change");
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, pathMark(helper, first).links().isLinkedTo(cell(helper, second)),
+						"the first mark is not linked to the second one"))
+				.thenExecute(() -> {
+					check(helper, !helper.getBlockState(first).getValue(PathMarkBlock.ACTIVE), "the path mark stayed active after its search");
+					check(helper, !helper.getBlockState(second).getValue(PathMarkBlock.ACTIVE), "the found mark turned active");
+					placeMark(helper, lone, BuildCraftBuilders.PATH_MARK);
+					helper.setBlock(lone, helper.getBlockState(lone).setValue(PathMarkBlock.ACTIVE, true));
+				})
+				.thenWaitUntil(() -> check(helper, !helper.getBlockState(lone).getValue(PathMarkBlock.ACTIVE),
+						"a path mark with no search stays active"))
+				.thenExecute(() -> check(helper, pathMark(helper, first).links().isLinkedTo(cell(helper, second)),
+						"the link was lost"))
+				.thenSucceed();
+	}
+
+	/**
+	 * A path mark is an area provider: asked from beside it, it hands its own block and stays in the
+	 * world when asked to go. A quarry there takes the default box, the one block being under 3 wide.
+	 */
+	@GameTest
+	public void pathMarkOffersItsOwnBlockAsArea(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(2, 2, 2);
+		placeMark(helper, pos, BuildCraftBuilders.PATH_MARK);
+		BlockPos beside = helper.absolutePos(pos.west());
+		AreaProvider provider = AreaProvider.nearby(helper.getLevel(), beside);
+		check(helper, provider == pathMark(helper, pos), "beside the path mark the provider is " + provider);
+		Box own = box(helper, 2, 2, 2, 2, 2, 2);
+		check(helper, own.equals(provider.box()), "the path mark hands " + provider.box());
+
+		QuarryArea fallback = QuarryArea.defaultBox(beside.getX(), beside.getY(), beside.getZ(), QuarryArea.Looking.of(1, 0));
+		QuarryArea taken = QuarryArea.fromMarks(provider.box(), beside.getX(), beside.getY(), beside.getZ(), QuarryArea.Looking.of(1, 0));
+		check(helper, fallback.equals(taken), "a quarry beside the path mark takes " + taken + ", not " + fallback);
+
+		provider.removeFromWorld();
+		check(helper, helper.getBlockState(pos).is(BuildCraftBuilders.PATH_MARK), "the path mark was taken out");
+		helper.assertItemEntityCountIs(BuildCraftBuilders.PATH_MARK_ITEM, pos, 2, 0);
 		helper.succeed();
 	}
 
