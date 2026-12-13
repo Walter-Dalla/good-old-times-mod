@@ -47,6 +47,7 @@ public final class BuildCraftClient {
 		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.TANK_BLOCK_ENTITY, TankRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.PUMP_BLOCK_ENTITY, FactoryPumpRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftFactory.QUARRY_BLOCK_ENTITY, QuarryRenderer::new);
+		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.REFINERY_BLOCK_ENTITY, RefineryRenderer::new);
 		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens =
 				(WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
 		for (EngineKind kind : EngineKind.values()) {

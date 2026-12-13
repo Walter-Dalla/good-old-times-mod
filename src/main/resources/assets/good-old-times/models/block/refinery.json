@@ -1,0 +1,45 @@
+{
+	"parent": "block/block",
+	"textures": {
+		"particle": "good-old-times:block/refinery",
+		"tank": "good-old-times:block/refinery"
+	},
+	"elements": [
+		{
+			"from": [4, 0, 0],
+			"to": [12, 16, 8],
+			"faces": {
+				"down": {"texture": "#tank", "cullface": "down"},
+				"up": {"texture": "#tank", "cullface": "up"},
+				"north": {"texture": "#tank", "cullface": "north"},
+				"south": {"texture": "#tank"},
+				"west": {"texture": "#tank"},
+				"east": {"texture": "#tank"}
+			}
+		},
+		{
+			"from": [0, 0, 8],
+			"to": [8, 16, 16],
+			"faces": {
+				"down": {"texture": "#tank", "cullface": "down"},
+				"up": {"texture": "#tank", "cullface": "up"},
+				"north": {"texture": "#tank"},
+				"south": {"texture": "#tank", "cullface": "south"},
+				"west": {"texture": "#tank", "cullface": "west"},
+				"east": {"texture": "#tank"}
+			}
+		},
+		{
+			"from": [8, 0, 8],
+			"to": [16, 16, 16],
+			"faces": {
+				"down": {"texture": "#tank", "cullface": "down"},
+				"up": {"texture": "#tank", "cullface": "up"},
+				"north": {"texture": "#tank"},
+				"south": {"texture": "#tank", "cullface": "south"},
+				"west": {"texture": "#tank"},
+				"east": {"texture": "#tank", "cullface": "east"}
+			}
+		}
+	]
+}
