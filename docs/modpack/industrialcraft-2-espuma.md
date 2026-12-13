@@ -182,7 +182,7 @@ Lido em `ItemToolPainter`, `IPaintableBlock`, `BlockWall.colorBlock` e `mod_IC2`
 
   Qualquer outro bloco, ou um bloco que recusa, não gasta nada. Cada pintura que dá certo toca o som do pintor e gasta um uso. Um jogador com materiais infinitos (modo criativo) não gasta, como nos outros itens do mod.
 - **Último uso.** Quando o pintor já gastou 31 usos, a pintura seguinte não o gasta mais: se o modo de recarga está ligado e o inventário principal (as 36 casas) tem um corante da cor dele, um corante é consumido e o pintor volta novo (dano 0); senão, o pintor vira um pintor em branco. Na 1.2.5 o pintor em branco tomava a casa selecionada da barra; aqui toma a mão que usou o pintor (a mesma casa no uso normal).
-- **Modo de recarga.** Clique direito com a tecla de modo do IC2 apertada liga ou desliga o modo, guardado no componente `good-old-times:painter_refill` (booleano; ausente = desligado), e avisa o jogador: "Painter automatic refill mode enabled" ou "Painter automatic refill mode disabled".
+- **Modo de recarga.** Clique direito com a tecla de modo do IC2 apertada liga ou desliga o modo, guardado no componente `good-old-times:painter_refill` (booleano; ausente = desligado), e avisa o jogador: "Painter automatic refill mode enabled" ou "Painter automatic refill mode disabled". Vale no ar e também num bloco em que o pintor não pinta nada (pedra, um bloco já da cor): a 1.2.5 usava o item sempre que o clique no bloco não fazia nada; um clique que pinta não troca o modo.
 
 ### Receitas
 

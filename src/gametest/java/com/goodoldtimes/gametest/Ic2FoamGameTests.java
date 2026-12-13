@@ -13,6 +13,7 @@ import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Foam;
+import com.goodoldtimes.ic2.Ic2Keys;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.PainterItem;
 import com.goodoldtimes.ic2.SprayerItem;
@@ -23,6 +24,8 @@ import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.explosion.PointExplosionRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,7 +33,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -547,6 +552,56 @@ public class Ic2FoamGameTests {
 			check(helper, helper.getBlockState(at).getValue(CableBlock.CONNECTED.get(Direction.EAST)), "no arm to the BatBox's front");
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * With the IC2 mode key held, a right-click that paints nothing (in the air or on stone) turns
+	 * the refill mode over, as 1.95b used the item whenever the click on a block did nothing; a
+	 * click that paints a foam wall does not.
+	 */
+	@GameTest
+	public void painterModeKeyTogglesRefillWhenNothingIsPainted(GameTestHelper helper) {
+		BlockPos stone = new BlockPos(2, 1, 2);
+		BlockPos wall = new BlockPos(4, 1, 2);
+		helper.setBlock(stone, Blocks.STONE);
+		helper.setBlock(wall, Ic2Foam.CONSTRUCTION_FOAM_WALL);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		Ic2Keys.receive(Ic2Keys.KeysPayload.of(Ic2Keys.Key.MODE_SWITCH), new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return helper.getLevel().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receiver answers nothing
+				return null;
+			}
+		});
+		ItemStack painter = new ItemStack(Ic2Foam.painter(DyeColor.RED));
+		check(helper, rightClick(helper, player, painter, stone), "stone: no toggle");
+		check(helper, painter.getOrDefault(PainterItem.REFILL, false), "stone: refill still off");
+		player.setItemInHand(InteractionHand.MAIN_HAND, painter);
+		check(helper, painter.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "air: no toggle");
+		check(helper, !painter.getOrDefault(PainterItem.REFILL, false), "air: refill still on");
+		check(helper, !rightClick(helper, player, painter, wall), "painting the wall toggled the mode");
+		check(helper, !painter.getOrDefault(PainterItem.REFILL, false), "painting turned the refill on");
+		Ic2Keys.onDisconnect(player.connection, helper.getLevel().getServer());
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/** A right-click on the top of {@code pos} as the game does it: the item's use when its use on the block passes. True when the use ran. */
+	private static boolean rightClick(GameTestHelper helper, ServerPlayer player, ItemStack stack, BlockPos pos) {
+		if (spray(helper, player, stack, pos, Direction.UP) != InteractionResult.PASS) {
+			return false;
+		}
+		return stack.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction();
 	}
 
 	/** Places a cable of insulated copper; returns its block. */
