@@ -31,10 +31,9 @@ import net.minecraft.world.level.Level;
  * lasers must hand over and the result. It can be made when every kind sits in some slot of the
  * table; counts are never compared ({@link AssemblyRule}).
  * <p>
- * JSON: {@code {"type":"good-old-times:assembly","ingredients":["minecraft:redstone"],
- * "energy":10000,"result":{"id":"good-old-times:redstone_chipset"}}}; {@code ingredients} is a
- * non-empty list of item ids, {@code energy} a positive whole number of MJ, {@code result} an item
- * and a count (1 when left out). The recipes are never shown in a recipe book.
+ * JSON: the recipe type, then {@code ingredients}, a non-empty list of item ids; {@code energy}, a
+ * positive whole number of MJ; {@code result}, an item id and a count (1 when left out). The
+ * recipes are never shown in a recipe book.
  */
 public final class AssemblyRecipe implements Recipe<RecipeInput> {
 	/** {@code good-old-times:assembly}, the id of the recipe type and of its serializer. */
