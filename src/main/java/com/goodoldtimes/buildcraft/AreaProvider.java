@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 /**
  * A block entity that offers a box to the machine beside it (the quarry, the filler, the architect
  * table) and can be taken out of the world once the box is used. The land mark is one
- * ({@code docs/modpack/buildcraft-marcos.md} § A área para as máquinas).
+ * ({@code docs/modpack/buildcraft-marcos.md}, section A área para as máquinas).
  */
 public interface AreaProvider {
 	/** The neighbours asked, in order: x+1, x-1, z+1, z-1, y+1, y-1. */

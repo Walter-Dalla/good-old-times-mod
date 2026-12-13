@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The path mark of BuildCraft Builders 3.1.5 ({@code docs/modpack/buildcraft-marcos.md} § Marco de
+ * The path mark of BuildCraft Builders 3.1.5 ({@code docs/modpack/buildcraft-marcos.md}, section Marco de
  * caminho): the land mark's post, whose click starts a search for another path mark to link with.
  */
 public class PathMarkBlock extends LandMarkBlock {
