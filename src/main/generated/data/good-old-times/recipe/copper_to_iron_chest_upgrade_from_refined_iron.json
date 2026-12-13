@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "minecraft:glass",
+    "R": "#c:ingots/refined_iron",
+    "U": "#c:ingots/copper"
+  },
+  "pattern": [
+    "RGR",
+    "GUG",
+    "RGR"
+  ],
+  "result": {
+    "id": "good-old-times:copper_to_iron_chest_upgrade"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "R": "#c:ingots/refined_iron",
+    "W": "minecraft:chest"
+  },
+  "pattern": [
+    "RRR",
+    "RWR",
+    "RRR"
+  ],
+  "result": {
+    "id": "good-old-times:iron_chest"
+  }
+}
