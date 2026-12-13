@@ -3,13 +3,16 @@ package com.goodoldtimes.gametest;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
 
 import com.goodoldtimes.buildcraft.BlueprintBlockRules;
 import com.goodoldtimes.buildcraft.BlueprintCell;
+import com.goodoldtimes.buildcraft.BlueprintItem;
 import com.goodoldtimes.buildcraft.BlueprintStore;
+import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -27,8 +30,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
@@ -206,6 +212,35 @@ public class BuildCraftBlueprintGameTests {
 		check(helper, library.equals(List.of("walls", "walls_0")), "library " + library);
 		check(helper, loaded.store(template).equals(OptionalInt.of(4)), "the numbering restarted");
 		check(helper, BlueprintStore.get(level.getServer()) != null, "no store in the overworld");
+		helper.succeed();
+	}
+
+	/**
+	 * A blank item has no component; a written one carries the number and the name through a save
+	 * of the stack, and its tooltip shows the name. Both items stack to 1.
+	 */
+	@GameTest
+	public void writtenItemCarriesNumberAndName(GameTestHelper helper) {
+		ItemStack blank = new ItemStack(BuildCraftBlueprints.BLUEPRINT);
+		check(helper, BlueprintItem.isBlank(blank) && BlueprintItem.written(blank).isEmpty(), "a new blueprint is not blank");
+		check(helper, !blank.has(BlueprintItem.WRITTEN), "a blank item has the component");
+		check(helper, blank.getMaxStackSize() == 1 && new ItemStack(BuildCraftBlueprints.TEMPLATE).getMaxStackSize() == 1, "stacks above 1");
+		check(helper, BuildCraftBlueprints.TEMPLATE.kind() == Blueprint.Kind.TEMPLATE
+				&& BuildCraftBlueprints.BLUEPRINT.kind() == Blueprint.Kind.BLUEPRINT, "wrong kinds");
+		check(helper, !BlueprintItem.isBlank(new ItemStack(Items.PAPER)), "paper is a blank blueprint");
+
+		ItemStack written = new ItemStack(BuildCraftBlueprints.TEMPLATE);
+		BlueprintItem.write(written, 7, "casa_0");
+		check(helper, !BlueprintItem.isBlank(written), "a written template is blank");
+
+		RegistryOps<Tag> ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		ItemStack back = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, written).getOrThrow()).getOrThrow();
+		BlueprintItem.Written read = BlueprintItem.written(back).orElseThrow();
+		check(helper, read.number() == 7 && read.name().equals("casa_0"), "read back " + read);
+
+		List<Component> tooltip = new ArrayList<>();
+		back.getItem().appendHoverText(back, Item.TooltipContext.of(helper.getLevel()), TooltipDisplay.DEFAULT, tooltip::add, TooltipFlag.NORMAL);
+		check(helper, tooltip.size() == 1 && tooltip.get(0).getString().equals("casa_0"), "tooltip " + tooltip);
 		helper.succeed();
 	}
 
