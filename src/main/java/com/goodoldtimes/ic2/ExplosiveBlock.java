@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,15 +15,19 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -53,9 +58,66 @@ public class ExplosiveBlock extends Block {
 		return spec;
 	}
 
-	/** Who set this block off, when known; none for a block without a placer. */
+	/** Who set this block off, when known; none for a block that does not remember its placer. */
 	protected @Nullable UUID igniter(Level level, BlockPos pos) {
 		return null;
+	}
+
+	/** An explosive that remembers the player who placed it and passes them on as the igniter. */
+	public static class Remembering extends ExplosiveBlock implements EntityBlock {
+		public Remembering(Spec spec, Properties properties) {
+			super(spec, properties);
+		}
+
+		@Override
+		public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+			return new Placer(pos, state);
+		}
+
+		@Override
+		public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+			super.setPlacedBy(level, pos, state, placer, stack);
+			if (placer instanceof Player player && level.getBlockEntity(pos) instanceof Placer entity) {
+				entity.setPlacer(player.getUUID());
+			}
+		}
+
+		@Override
+		protected @Nullable UUID igniter(Level level, BlockPos pos) {
+			return level.getBlockEntity(pos) instanceof Placer entity ? entity.placer() : null;
+		}
+	}
+
+	/** The player who placed a {@link Remembering} explosive, by UUID; saved with the block. */
+	public static class Placer extends BlockEntity {
+		private static final String PLACER_TAG = "placer";
+
+		private @Nullable UUID placer;
+
+		public Placer(BlockPos pos, BlockState state) {
+			super(Ic2Explosives.PLACER, pos, state);
+		}
+
+		public @Nullable UUID placer() {
+			return placer;
+		}
+
+		public void setPlacer(@Nullable UUID placer) {
+			this.placer = placer;
+			setChanged();
+		}
+
+		@Override
+		protected void saveAdditional(ValueOutput output) {
+			super.saveAdditional(output);
+			output.storeNullable(PLACER_TAG, UUIDUtil.CODEC, placer);
+		}
+
+		@Override
+		protected void loadAdditional(ValueInput input) {
+			super.loadAdditional(input);
+			placer = input.read(PLACER_TAG, UUIDUtil.CODEC).orElse(null);
+		}
 	}
 
 	/** Replaces the block by its primed entity with the full fuse and plays the fuse sound. */

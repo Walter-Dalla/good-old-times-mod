@@ -15,6 +15,8 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.explosion.ExplosionRule;
 import com.goodoldtimes.ic2.explosion.ExplosionWorld;
 
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentPatch;
@@ -37,12 +39,14 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -65,6 +69,19 @@ public final class Ic2Explosives {
 	public static final BlockItem INDUSTRIAL_TNT_ITEM = CoreItems.register("industrial_tnt",
 			properties -> new BlockItem(INDUSTRIAL_TNT, properties), new Item.Properties().useBlockDescriptionPrefix());
 
+	/**
+	 * Nuke, id {@code good-old-times:nuke}: fuse 300, power 35, drop rate 0.05, its own damage type;
+	 * remembers who placed it; a hand break drops it.
+	 */
+	public static final ExplosiveBlock.Remembering NUKE_BLOCK = CoreBlocks.register("nuke",
+			properties -> new ExplosiveBlock.Remembering(new ExplosiveBlock.Spec(300, 35.0F, 0.05F, NUKE, false), properties),
+			explosive(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	public static final BlockItem NUKE_ITEM = CoreItems.register("nuke",
+			properties -> new BlockItem(NUKE_BLOCK, properties), new Item.Properties().useBlockDescriptionPrefix().rarity(Rarity.UNCOMMON));
+	/** Who placed a nuke, id {@code good-old-times:nuke}. */
+	public static final BlockEntityType<ExplosiveBlock.Placer> PLACER = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("nuke"), FabricBlockEntityTypeBuilder.create(ExplosiveBlock.Placer::new, NUKE_BLOCK).build());
+
 	private static final ResourceKey<EntityType<?>> PRIMED_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("primed_explosive"));
 	/** A primed IC2 explosive, id {@code good-old-times:primed_explosive}; saved with the world. */
 	public static final EntityType<PrimedExplosiveEntity> PRIMED = Registry.register(BuiltInRegistries.ENTITY_TYPE, PRIMED_KEY,
@@ -85,7 +102,7 @@ public final class Ic2Explosives {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(INDUSTRIAL_TNT_ITEM);
+		CoreCreativeTab.add(INDUSTRIAL_TNT_ITEM, NUKE_ITEM);
 	}
 
 	/** The 1.95b explosive blocks: broken at once, grass sound, no blast resistance. */

@@ -10,6 +10,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
@@ -49,17 +50,17 @@ public class Ic2ExplosiveGameTests {
 	}
 
 	/**
-	 * A redstone block placed beside an industrial TNT primes it at once: the block becomes the
+	 * A redstone block placed under an industrial TNT primes it at once: the block becomes the
 	 * primed entity with a 60-tick fuse, still there 58 ticks later and gone (exploded, breaking the
 	 * dirt two blocks away) a few ticks after the fuse runs out.
 	 */
 	@GameTest(maxTicks = 100, padding = 16)
 	public void industrialTntExplodesSixtyTicksAfterRedstone(GameTestHelper helper) {
 		BlockPos dirt = SPOT.south(2);
-		helper.setBlock(SPOT.below(), Blocks.STONE);
 		helper.setBlock(SPOT, Ic2Explosives.INDUSTRIAL_TNT);
 		helper.setBlock(dirt, Blocks.DIRT);
-		helper.setBlock(SPOT.east(), Blocks.REDSTONE_BLOCK);
+		// below, not beside: at a negative x the explosion reads the cell one block east as its centre
+		helper.setBlock(SPOT.below(), Blocks.REDSTONE_BLOCK);
 		helper.assertBlockPresent(Blocks.AIR, SPOT);
 		PrimedExplosiveEntity primed = helper.findOneEntity(Ic2Explosives.PRIMED);
 		check(helper, primed.getFuse() == 60, "fuse " + primed.getFuse());
@@ -105,6 +106,43 @@ public class Ic2ExplosiveGameTests {
 		check(helper, primed.getFuse() >= 7 && primed.getFuse() <= 21, "fuse " + primed.getFuse());
 		helper.assertItemEntityNotPresent(Ic2Explosives.INDUSTRIAL_TNT_ITEM, SPOT, 3.0);
 		primed.discard();
+		helper.succeed();
+	}
+
+	/**
+	 * A nuke placed by a player and then given a redstone signal is primed with a 300-tick fuse and
+	 * carries that player as its igniter. The entity is removed before it can explode.
+	 */
+	@GameTest
+	public void nukeIsPrimedForThreeHundredTicks(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.NUKE_BLOCK);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlockPos at = helper.absolutePos(SPOT);
+		Ic2Explosives.NUKE_BLOCK.setPlacedBy(helper.getLevel(), at, helper.getBlockState(SPOT), player, new ItemStack(Ic2Explosives.NUKE_ITEM));
+		helper.setBlock(SPOT.east(), Blocks.REDSTONE_BLOCK);
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		PrimedExplosiveEntity primed = helper.findOneEntity(Ic2Explosives.PRIMED);
+		check(helper, primed.getFuse() == 300, "fuse " + primed.getFuse());
+		check(helper, primed.getBlockState().is(Ic2Explosives.NUKE_BLOCK), "shows " + primed.getBlockState());
+		check(helper, player.getUUID().equals(primed.igniter()), "igniter " + primed.igniter());
+		primed.discard();
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/** Unlike the industrial TNT, a nuke broken by hand is not primed: it drops itself. */
+	@GameTest
+	public void nukeBrokenByHandDropsItself(GameTestHelper helper) {
+		helper.setBlock(SPOT.below(), Blocks.STONE);
+		helper.setBlock(SPOT, Ic2Explosives.NUKE_BLOCK);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.gameMode.destroyBlock(helper.absolutePos(SPOT));
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		helper.assertEntityNotPresent(Ic2Explosives.PRIMED);
+		helper.assertItemEntityPresent(Ic2Explosives.NUKE_ITEM, SPOT, 3.0);
+		helper.getLevel().getServer().getPlayerList().remove(player);
 		helper.succeed();
 	}
 

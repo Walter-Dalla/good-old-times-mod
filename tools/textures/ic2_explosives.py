@@ -62,7 +62,6 @@ def _nuke_mark(c):
     c.set(8, 9, ink)
     c.set(6, 7, ink)
     c.set(10, 7, ink)
-    c.set(8, 9, ink)
 
 
 ITNT_STICK = (196, 62, 40)
@@ -104,4 +103,7 @@ TEXTURES = {
     "block/industrial_tnt_side.png": industrial_tnt_side,
     "block/industrial_tnt_top.png": industrial_tnt_top,
     "block/industrial_tnt_bottom.png": industrial_tnt_bottom,
+    "block/nuke_side.png": nuke_side,
+    "block/nuke_top.png": nuke_top,
+    "block/nuke_bottom.png": nuke_bottom,
 }

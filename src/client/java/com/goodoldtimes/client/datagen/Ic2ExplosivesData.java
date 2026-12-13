@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.Ic2Explosives;
+import com.goodoldtimes.ic2.Ic2Materials;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -44,6 +45,7 @@ final class Ic2ExplosivesData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			generators.createTrivialBlock(Ic2Explosives.INDUSTRIAL_TNT, TexturedModel.CUBE_BOTTOM_TOP);
+			generators.createTrivialBlock(Ic2Explosives.NUKE_BLOCK, TexturedModel.CUBE_BOTTOM_TOP);
 		}
 
 		@Override
@@ -68,6 +70,7 @@ final class Ic2ExplosivesData {
 		@Override
 		public void generate() {
 			dropSelf(Ic2Explosives.INDUSTRIAL_TNT);
+			dropSelf(Ic2Explosives.NUKE_BLOCK);
 		}
 
 		@Override
@@ -96,6 +99,10 @@ final class Ic2ExplosivesData {
 							.define('F', Items.FLINT).define('T', Items.TNT)
 							.unlockedBy("has_tnt", has(Items.TNT))
 							.save(output, key("industrial_tnt_columns"));
+					shaped(RecipeCategory.REDSTONE, Ic2Explosives.NUKE_ITEM).pattern("GUG").pattern("UGU").pattern("GUG")
+							.define('G', Items.GUNPOWDER).define('U', Ic2Materials.URANIUM_INGOT)
+							.unlockedBy("has_uranium_ingot", has(Ic2Materials.URANIUM_INGOT))
+							.save(output, key("nuke"));
 				}
 			};
 		}

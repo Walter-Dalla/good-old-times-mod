@@ -273,5 +273,8 @@
 	"subtitles.good-old-times.ic2.quantum_boots": "Botas quânticas saltam",
 	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Capacete quântico respira",
 	"block.good-old-times.industrial_tnt": "TNT industrial",
-	"entity.good-old-times.primed_explosive": "Explosivo aceso"
+	"entity.good-old-times.primed_explosive": "Explosivo aceso",
+	"block.good-old-times.nuke": "Bomba nuclear",
+	"death.attack.nuke": "%1$s foi pulverizado por uma bomba nuclear",
+	"death.attack.nuke.player": "%1$s foi pulverizado por uma bomba nuclear enquanto lutava contra %2$s"
 }

@@ -95,9 +95,16 @@ Acende:
 
 `industrial_tnt`. Pavio 60 tiques, força 5,5, taxa de queda 0,9, dano de explosão do jogo. Quebrada à mão, acende com o pavio inteiro e o som de pavio, e não cai (como no 1.95b). Aceso por explosão: pavio de 7 a 21 tiques.
 
+### Bomba nuclear
+
+`nuke`. Pavio 300 tiques, força 35 (o valor do pacote), taxa de queda 0,05, tipo de dano próprio `good-old-times:nuke` (sem escala por dificuldade e fora das etiquetas de explosão, como o dano do 1.95b, que não era de explosão; morte: "foi pulverizado por uma bomba nuclear"). Só acende por sinal de redstone, isqueiro ou explosão (pavio de 37 a 111 tiques); quebrada à mão, cai como item. Sem partícula grande ao explodir. O item tem a cor de raro (amarela). Está na aba criativa e tem receita (no pacote a opção que as liga está ligada).
+
+O bloco guarda quem o colocou (entidade de bloco `good-old-times:nuke`, pelo UUID do jogador, salva com o mundo) e passa esse jogador à explosão como quem acendeu; o jogador morto pela própria bomba ganha `die_from_own_nuke`. Diferenças nossas: o original guardava quem colocou só na memória (perdia ao reiniciar) e escrevia no log do servidor quem colocou cada bomba; aqui nada vai ao log. Uma bomba acesa por outra explosão não guarda quem a colocou (o bloco já foi tirado quando ela acende), e uma colocada já sobre sinal de redstone acende antes de saber quem a colocou, como no original.
+
 ## Receitas
 
 | Resultado | Receita |
 |---|---|
 | 4 `industrial_tnt` | pederneira × 3; TNT × 3; pederneira × 3 (linhas) |
 | 4 `industrial_tnt` | a mesma em colunas: pederneira, TNT, pederneira em cada linha |
+| `nuke` | pólvora, urânio, pólvora; urânio, pólvora, urânio; pólvora, urânio, pólvora (lingote de urânio do IC2) |
