@@ -161,5 +161,8 @@ class FillerPatternTest {
 		assertEquals(1, FillerPattern.FILL.id());
 		assertEquals(2, FillerPattern.FLATTEN.id());
 		assertEquals(3, FillerPattern.REMOVE.id());
+		assertEquals(4, FillerPattern.WALLS.id());
+		assertEquals(5, FillerPattern.PYRAMID.id());
+		assertEquals(6, FillerPattern.STAIRS.id());
 	}
 }

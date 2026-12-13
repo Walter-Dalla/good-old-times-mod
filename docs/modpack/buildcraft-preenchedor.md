@@ -33,6 +33,9 @@ Sem material, um padrão que ainda tem o que preencher acha a célula, não colo
 | 1 | Preencher (`FILL`) | Preenche a caixa toda. |
 | 2 | Aplainar (`FLATTEN`) | Tapa os buracos sob o piso da caixa, depois esvazia acima dele. |
 | 3 | Remover (`REMOVE`) | Esvazia a caixa. |
+| 4 | Paredes (`WALLS`) | Preenche as seis faces da caixa. |
+| 5 | Pirâmide (`PYRAMID`) | Camadas que encolhem um bloco de cada lado por altura. |
+| 6 | Escada (`STAIRS`) | Uma escada que sobe (ou desce) a partir do lado do preenchedor. |
 
 O número é o que a entidade sincroniza para a tela; 0 é nenhum padrão. Segue a ordem em que o original registrou as receitas.
 
@@ -40,6 +43,31 @@ O número é o que a entidade sincroniza para a tela; 0 é nenhum padrão. Segue
 
 1. **Buracos.** Começa na altura logo abaixo do piso da caixa e desce. Em cada altura olha as colunas da caixa (x e depois z) que ainda estão abertas: um bloco não macio fecha a coluna para as alturas de baixo; uma célula macia é um buraco. A descida para na primeira altura sem buraco nenhum (ou na altura mínima). Se achou buraco, coloca o material no **último buraco da altura mais funda** e não termina. Assim o fundo é tapado antes do que está acima dele.
 2. **Esvaziar.** Sem buraco, esvazia da altura do piso da caixa até a altura **128**, sem olhar o topo da caixa: tudo o que estiver acima do piso, dentro das colunas da caixa, até 128, é quebrado. Termina quando não há mais nada.
+
+### Paredes
+
+Preenche as seis faces da caixa, uma de cada vez, só passando à seguinte quando a anterior está cheia: o piso, a parede do x mínimo, a do z mínimo, a do x máximo, a do z máximo e o teto. Cada face é preenchida pela rotina de preencher. Numa caixa de 5 x 3 x 5 são **66** blocos (67 chamadas, a última só responde que terminou).
+
+### Pirâmide
+
+**Sentido.** Se o preenchedor está na altura do piso da caixa ou abaixo dela, a pirâmide começa no piso e sobe; senão começa no topo e desce (fica de cabeça para baixo).
+
+Cada camada é preenchida inteira antes da seguinte; a primeira ocupa a caixa toda e cada nova camada entra **um bloco de cada lado**. Para quando o recuo passa da metade (arredondada para baixo) da largura ou da profundidade, ou quando sai da caixa. Numa caixa de 5 x 3 x 5: 25 + 9 + 1 = **35** blocos.
+
+### Escada
+
+O sentido (subir a partir do piso ou descer a partir do topo) segue a mesma regra da pirâmide. Uma camada por altura, cada uma preenchida inteira antes da seguinte; para quando a camada sai da caixa em altura ou quando a sua largura sai de 1 ... tamanho da caixa.
+
+**Encostado numa face.** O preenchedor está exatamente um bloco fora de uma face lateral: x mínimo - 1, senão x máximo + 1, senão z mínimo - 1, senão z máximo + 1 (a primeira que bater vale; a outra coordenada não importa).
+
+- **Subindo**: a primeira camada é a caixa toda; a cada altura, o lado voltado para o preenchedor recua um bloco. Os degraus sobem para longe do preenchedor.
+- **Descendo**: a primeira camada (no topo) é a fileira de um bloco do lado do preenchedor; a cada altura abaixo, o lado oposto avança um bloco.
+
+**Em diagonal.** Qualquer outra posição. O canto de referência é, em x, o x mínimo se o preenchedor está no x mínimo ou antes, o x máximo se está no x máximo ou depois; em z, o mesmo. Subindo, a primeira camada é a caixa toda e cada altura encolhe um bloco em x e em z, recuando a partir do lado do canto de referência; descendo, a primeira camada é um só bloco no canto de referência e cada altura cresce um bloco em x e em z a partir dele.
+
+**Peculiaridade do original, mantida.** Se uma coordenada do preenchedor fica estritamente entre o mínimo e o máximo da caixa (por exemplo, dois blocos fora da face do z mínimo, ou em cima da caixa), o canto de referência nessa coordenada fica em **0**: a escada é feita em volta da coordenada 0 do mundo, longe da caixa. Exemplo passado em jshell: caixa com x de 10 a 14, preenchedor em (12, 0, -3): os blocos vão para x de 0 a 4.
+
+**Estado.** A escada **não guarda nada entre chamadas**: o sentido, as faixas e o canto de referência são recalculados a cada chamada a partir da caixa e da posição do preenchedor, como nos outros padrões.
 
 ## Diferenças
 
