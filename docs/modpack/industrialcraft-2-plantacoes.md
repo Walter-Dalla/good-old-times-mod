@@ -256,3 +256,33 @@ A estaca oferece ao cultivador automático `applyFertilizer(porMáquina)`, `appl
 - **Lúpulo** (`good-old-times:hops`): colheita do lúpulo, para o barril de cerveja.
 
 Todo item que uma espécie dá é lido pelo id e precisa existir: um id desconhecido não daria nada (o gametest `everySpeciesGainIsARegisteredItem` confere). O 1.95b não tem receita de bola de planta feita destes produtos: as bolas de planta seguem só com as receitas de `industrialcraft-2-materiais.md`.
+
+## Crop-matron
+
+O cultivador automático: uma máquina elétrica que percorre as estacas em volta e aplica nelas, "por máquina" (§ Cuidados), o fertilizante, as células de hidratação e o weed-ex que guarda. Código: `com.goodoldtimes.ic2.crop.CropmatronRule` (a regra, Java puro) e `CropmatronBlockEntity` (o bloco).
+
+### Energia
+
+- Guarda até 1000 EU e recebe pacotes de até 32 EU; um pacote maior a explode (a explosão de máquina do IC2).
+- Pede energia à rede enquanto tem 968 EU ou menos (cabe um pacote inteiro).
+- Não tem espaço de carga: só a rede a alimenta. Guarda a energia ao salvar; a posição da varredura não é salva e recomeça do canto.
+
+### A varredura
+
+A cada tique de jogo, com 31 EU ou mais, a máquina avança uma posição e gasta 1 EU. A caixa varrida vai de -4 a +4 em x e em z e de -1 a +1 em y, contados a partir da máquina: 9 × 9 × 3 = 243 posições por volta, uma volta a cada 243 tiques (pouco mais de 12 segundos).
+
+A posição começa em (x -4, y -1, z -4) e cada passo soma 1 a x **antes** de olhar o bloco: o primeiro bloco olhado é (-3, -1, -4). Quando x passa de 4, volta a -4 e z sobe 1; quando z passa de 4, volta a -4 e y sobe 1; quando y passa de 1, volta a -1. Depois de 9 passos a posição é (-4, -1, -3); depois de 81, (-4, 0, -4); depois de 243, de novo (-4, -1, -4). A própria máquina, no centro, está na caixa mas não é estaca.
+
+Abaixo de 31 EU a máquina para, sem gastar nada; com 31 ela ainda faz um passo completo, que custa no máximo 31 (1 do passo e 10 por cuidado).
+
+### Numa estaca
+
+Quando a posição olhada é uma estaca de plantação (com ou sem planta):
+
+1. **As filas andam.** Os nove espaços são três filas de três: fertilizante (0 a 2), células de hidratação (3 a 5) e weed-ex (6 a 8). Em cada fila, a pilha do espaço 1 passa para o espaço 0 se ele estiver vazio, e depois a do espaço 2 passa para o 1 se ele estiver vazio. É um passo por estaca encontrada: uma pilha no último espaço leva duas estacas para chegar ao primeiro.
+2. **Os cuidados**, nesta ordem, cada um só se o primeiro espaço da fila tiver o item da fila e a estaca aceitar (as regras "por máquina" de § Cuidados), e cada um custando 10 EU:
+   - fertilizante: gasta um;
+   - célula de hidratação: a célula se gasta na água entregue e some vazia;
+   - weed-ex: gasta um uso da lata, que some gasta.
+
+Um cuidado recusado não custa nada. Uma volta inteira sobre uma única estaca que aceita os três gasta 243 + 30 = 273 EU.
