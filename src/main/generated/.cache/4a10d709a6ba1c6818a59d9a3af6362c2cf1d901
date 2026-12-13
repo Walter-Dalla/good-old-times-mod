@@ -1,0 +1,13 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IC2 reactor models
+8a7fcee629d071c94fe3797ab075d0f1e80a8774 assets/good-old-times/items/depleted_isotope_cell.json
+cd8fde20a24df04cdf560c75903d6be965197e34 assets/good-old-times/items/heat_disperser.json
+ae3f2cc1bb7b19de5e98d969025f45529cc015ca assets/good-old-times/items/near_depleted_uranium_cell.json
+a33dab3e821141529b302c1b293ef4f102d6af73 assets/good-old-times/items/re_enriched_uranium_cell.json
+a26ea41bd19fa06135b15877d90097c88b821e3c assets/good-old-times/items/reactor_plating.json
+e6933dadc3d061fbb092a1d10922f9d8f30e7ec3 assets/good-old-times/items/uranium_cell.json
+80ac4f02307ff2ee934f49eed500e0b853c11e31 assets/good-old-times/models/item/depleted_isotope_cell.json
+bf8bc5c225b5d129d5a2b036fb83ae36eac580e4 assets/good-old-times/models/item/heat_disperser.json
+177e13259c6d109b7adf90423eef24339d090f03 assets/good-old-times/models/item/near_depleted_uranium_cell.json
+f7a1dd4775651c07edb4e71a796d949c0264df3a assets/good-old-times/models/item/re_enriched_uranium_cell.json
+5a11c79b937d4dab14bb186e83c9bcef556302c2 assets/good-old-times/models/item/reactor_plating.json
+d0b61ef2387f2fc336976c7675ed00279f676862 assets/good-old-times/models/item/uranium_cell.json

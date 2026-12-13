@@ -271,5 +271,11 @@
 	"subtitles.good-old-times.ic2.nanosabre_idle": "Sabre nano vibra",
 	"subtitles.good-old-times.ic2.battery_use": "Bateria descarrega",
 	"subtitles.good-old-times.ic2.quantum_boots": "Botas quânticas saltam",
-	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Capacete quântico respira"
+	"subtitles.good-old-times.ic2.quantum_helmet_loop": "Capacete quântico respira",
+	"item.good-old-times.uranium_cell": "Célula de Urânio",
+	"item.good-old-times.reactor_plating": "Placa de Reator",
+	"item.good-old-times.heat_disperser": "Dissipador de Calor",
+	"item.good-old-times.depleted_isotope_cell": "Célula de Isótopo Esgotado",
+	"item.good-old-times.re_enriched_uranium_cell": "Célula de Urânio Reenriquecido",
+	"item.good-old-times.near_depleted_uranium_cell": "Célula de Urânio Quase Esgotado"
 }
