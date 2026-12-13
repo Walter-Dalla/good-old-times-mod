@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:ic2/build_generator",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:electric_furnace"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.build_elec_furnace.description"
+    },
+    "icon": {
+      "id": "good-old-times:electric_furnace"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.build_elec_furnace.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:ic2/build_generator",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:batbox"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.build_bat_box.description"
+    },
+    "icon": {
+      "id": "good-old-times:batbox"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.build_bat_box.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

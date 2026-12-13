@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:ic2/build_mfe",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:mfsu"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.build_mfs.description"
+    },
+    "icon": {
+      "id": "good-old-times:mfsu"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.build_mfs.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

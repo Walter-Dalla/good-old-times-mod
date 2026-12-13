@@ -1,0 +1,27 @@
+{
+  "parent": "good-old-times:ic2/compress_uranium",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.die_from_own_nuke.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "good-old-times:nuke"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.die_from_own_nuke.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

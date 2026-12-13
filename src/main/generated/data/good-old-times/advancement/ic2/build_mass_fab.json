@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:ic2/build_bat_box",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:mass_fabricator"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.ic2.build_mass_fab.description"
+    },
+    "icon": {
+      "id": "good-old-times:mass_fabricator"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.ic2.build_mass_fab.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
