@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
+import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.ic2.GeneratorBlockEntity;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Generators;
@@ -42,6 +43,8 @@ public class Ic2MiningGameTests {
 	private static final int CHEST_SLOT = 13;
 	/** Ticks of charging before the menu is read. */
 	private static final int MENU_TICKS = 10;
+	/** Ticks a pump one charge short of ready needs to pump, with margin. */
+	private static final int SHORT_WAIT = 5;
 
 	/** 200 EU charge the pump in 200 ticks; then the water source below becomes a water bucket, dropped beside it. */
 	@GameTest(maxTicks = AFTER_READY + 20)
@@ -149,10 +152,37 @@ public class Ic2MiningGameTests {
 		});
 	}
 
+	/**
+	 * A source of another fluid (BuildCraft oil) is taken by the game's bucket pickup when the slot
+	 * holds a bucket: the oil bucket drops beside the pump, the slot empties and the charge goes to 0.
+	 */
+	@GameTest
+	public void pumpPicksUpOilWithTheGameBucket(GameTestHelper helper) {
+		pool(helper, BuildCraftFluids.OIL_BLOCK);
+		PumpBlockEntity pump = almostReadyPump(helper);
+		pump.setItem(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Items.BUCKET));
+		helper.runAfterDelay(SHORT_WAIT, () -> {
+			check(helper, !helper.getBlockState(BELOW).is(BuildCraftFluids.OIL_BLOCK)
+					|| !helper.getBlockState(BELOW).getFluidState().isSource(), "the oil source is still there");
+			check(helper, pump.getItem(PumpBlockEntity.CONTAINER_SLOT).isEmpty(), "the bucket is still in the slot");
+			check(helper, pump.rule().charge() < PumpRule.READY, "charge " + pump.rule().charge());
+			helper.assertItemEntityPresent(BuildCraftFluids.OIL_BUCKET, PUMP, DROP_RADIUS);
+			helper.succeed();
+		});
+	}
+
 	/** Places the pump. */
 	private static PumpBlockEntity pump(GameTestHelper helper) {
 		helper.setBlock(PUMP, Ic2Mining.PUMP.defaultBlockState());
 		return helper.getBlockEntity(PUMP, PumpBlockEntity.class);
+	}
+
+	/** Places a pump one tick of charge short of ready, with a little energy. */
+	private static PumpBlockEntity almostReadyPump(GameTestHelper helper) {
+		PumpBlockEntity pump = pump(helper);
+		pump.rule().setCharge(PumpRule.READY - 1);
+		pump.rule().setEnergy(SHORT_WAIT);
+		return pump;
 	}
 
 	/** A one-block pool of {@code fluid} under the pump: the source walled in by stone, so it neither spreads nor drains. */
