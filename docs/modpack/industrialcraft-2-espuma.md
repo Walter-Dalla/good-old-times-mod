@@ -20,7 +20,7 @@ As seis direções têm o número das faces do jogo: 0 para baixo, 1 para cima, 
 
   As faixas se sobrepõem nas diagonais: em 45, por exemplo, fecham norte e leste.
 - **Para cima e para baixo.** Inclinação 40 ou mais (olhando para baixo) fecha para cima (1); −40 ou menos (olhando para cima) fecha para baixo (0). Isso vale em qualquer inclinação, também fora da faixa dos lados.
-- **Giro negativo.** O resto da divisão guarda o sinal: um giro de −90 dá −90, que não cai em nenhuma faixa. Com giro negativo nenhum lado é fechado; só a regra de cima e de baixo vale. O giro do jogador não é limitado a 0..360 (ele cresce ou diminui conforme o jogador vira), então isso acontece no jogo, como acontecia na 1.2.5.
+- **Giro negativo.** O resto da divisão guarda o sinal: um giro de −90 dá −90, que não cai em nenhuma faixa. Com giro negativo nenhum lado é fechado; só a regra de cima e de baixo vale. O giro do jogador não é limitado a 0..360 (ele cresce ou diminui conforme o jogador vira), então isso acontece no jogo, como acontecia na 1.2.5, onde o giro também não tinha limite. A peculiaridade é mantida de propósito: depois de virar para a esquerda além do giro 0, o jato pode se espalhar para o lado do jogador.
 
 ### Espalhamento
 
