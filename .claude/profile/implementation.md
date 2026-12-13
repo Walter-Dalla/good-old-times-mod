@@ -47,6 +47,9 @@ Task touches an API area: the version file of that area in `docs/fabric-delta/`,
 Task recreates original behaviour: the mod's folder in `.reference/ftb-retro/decompiled-named/`, read as spec; the plan states behaviour in its own words, never pasted code [docs/modpack/README.md]
 Also the mod's registration hooks (fuel, ore, recipe registrations in the main mod class) and the pack's config values in `.reference/ftb-retro/original/config/`: a default in code may be overridden there [retro ic2-machines]
 Rendering in the world: `.reference/primers/26.4.md` first [docs/fabric-delta/26.4.md]
+Lane size here: ≤ 5 items and ≤ 12 files per lane, and no `Exception:` for size alone; split instead (a dev's context grows to a median 180k over ~114 turns, and each turn re-reads it: cost grows with the square of the lane) [token review 2026-12-12]
+Each lane header says `Kind: mechanical` (only data JSON, lang, textures, models, `ids.md` rows, recipes as data, registration lists copied from the plan) or `Kind: structural` (rules, block entities, menus, renderers, mixins, anything with a design choice); the kind picks the model in § Models [token review 2026-12-12]
+API sheet: while planning, run `scripts/mc-api.sh show <Class> <regex>` once for every Minecraft/Fabric class the lanes will call and not yet used in `src/`, and write the signatures (filtered to the members needed) to `.impl/<slug>/api.md`, one `## <Class>` section each; lane files point to it. Devs read `api.md` first and call `mc-api.sh` only for what it lacks [token review 2026-12-12: 389 mc-api calls in 4 runs, many repeated across lanes]
 
 ## Visual or e2e QA
 — (`./gradlew runClient` opens a window through WSLg on software rendering; manual, the owner's) [session]
@@ -64,7 +67,7 @@ Changelog: —
 `docs/reports/<date>-<slug>.md` [default]
 
 ## Models
-—
+Structurer: `sonnet`. Enricher: `fable`. Mechanical lane (`Kind: mechanical`): `sonnet`. Structural lane: `opus`. Code QA: `sonnet`. Final QA: `opus` [owner, token review 2026-12-12]
 
 ## Worktree commands
-—
+Commit and push of an item in one call: write the message (id first, trailers last) to a file in the scratchpad, then `/home/walter/good-old-times/scripts/commit-item.sh <message-file> <path>...` (stages only the paths named, refuses `master`, prints `<hash> <branch> pushed`); no separate `git add`/`git status`/`git log` round trips around it [token review 2026-12-12: ~30% of dev Bash calls were git/board protocol]

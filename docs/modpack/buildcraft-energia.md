@@ -253,5 +253,5 @@ O que o módulo energy do 3.1.5 tem e esta execução não fez, e a execução q
 
 - ~~Canos~~: feitos na `bc-transport` (`docs/modpack/buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`); o MJ agora corre pelos canos condutores.
 - **Refinaria e a receita do combustível** (óleo para combustível): `bc-factory`. Até lá o combustível só existe por comando ou modo criativo.
-- **Plantas (blueprints)** dos motores: `bc-builders`.
-- **Gatilhos de calor do motor** (azul, verde, amarelo, vermelho) para os portões: `bc-silicon-gates`.
+- **Plantas (blueprints)** dos motores: `bc-builders-gates`.
+- **Gatilhos de calor do motor** (azul, verde, amarelo, vermelho) para os portões: `bc-builders-gates`.

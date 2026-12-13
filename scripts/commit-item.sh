@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Commit and push one plan item in a single call (stages only the files named).
+#   scripts/commit-item.sh <message-file> <path>...
+# <message-file>: the full commit message (id first, trailers at the end), written to the
+# scratchpad beforehand. Pushes the current branch to origin with upstream.
+# Prints one line: "<short hash> <branch> pushed" or the failing step's output.
+set -euo pipefail
+msg="${1:?usage: commit-item.sh <message-file> <path>...}"; shift
+[ "$#" -gt 0 ] || { echo "commit-item: no paths given" >&2; exit 2; }
+[ -s "$msg" ] || { echo "commit-item: message file empty or missing: $msg" >&2; exit 2; }
+branch="$(git branch --show-current)"
+case "$branch" in master|1.20.1|feature/*|"") echo "commit-item: refusing on '$branch'" >&2; exit 3;; esac
+git add -- "$@"
+git diff --cached --quiet && { echo "commit-item: nothing staged" >&2; exit 4; }
+git commit -q -F "$msg"
+if ! out="$(git push -q -u origin "$branch" 2>&1)"; then
+  echo "commit-item: committed $(git rev-parse --short HEAD) but push failed:" >&2; echo "$out" >&2; exit 5
+fi
+echo "$(git rev-parse --short HEAD) $branch pushed"
