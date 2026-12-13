@@ -18,7 +18,7 @@ Tela: o nome do bloco no alto, o rótulo do inventário, os quatro compartimento
 
 Bloco: máquina com frente virada para o jogador ao ser colocada; minerado com picareta cai como uma máquina básica (a chave inglesa salva o próprio minerador). Receita: circuito eletrônico, máquina básica, circuito eletrônico em cima e um cano de mineração no meio de cada uma das duas linhas de baixo. Som: o de operação do minerador toca em laço enquanto o bloco aparece ativo, e o da bomba do mesmo jeito.
 
-Funis: por baixo entram no compartimento de carga, por cima no de cano, pela face à esquerda de quem olha a frente no de broca, e pelas outras três no de scanner.
+Funis: por baixo entram no compartimento de carga, por cima no de cano, pela face anti-horária à frente vista de cima no de broca (oeste para um minerador virado para o norte; à direita de quem olha a frente, como na 1.95b), e pelas outras três no de scanner.
 
 ### O cano
 

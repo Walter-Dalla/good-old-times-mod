@@ -37,8 +37,8 @@ import net.minecraft.world.phys.Vec3;
  * crystal), 1 the scanner, 2 the mining pipes (or a block to put back while pulling them up), 3 the
  * drill (the mining drill or the diamond drill). A sink of the EU network on every face; a packet
  * above {@link MinerRule#MAX_INPUT} blows it up. Hoppers reach the charge slot through the bottom,
- * the pipe slot through the top, the drill slot through the left face seen from the front and the
- * scanner slot through the other three. Saves {@code energy}, {@code target_x/y/z},
+ * the pipe slot through the top, the drill slot through the face counter-clockwise from the front
+ * seen from above (west for a miner facing north) and the scanner slot through the other three. Saves {@code energy}, {@code target_x/y/z},
  * {@code ticker}, {@code stuck_on} and the slots in the vanilla container form.
  */
 public class MinerBlockEntity extends BaseContainerBlockEntity implements EuSink, WorldlyContainer, MachineBlock.Ticking {
@@ -367,7 +367,11 @@ public class MinerBlockEntity extends BaseContainerBlockEntity implements EuSink
 		return acceptsInSlot(slot, stack);
 	}
 
-	/** As 1.95b: the bottom the charge slot, the top the pipe slot, the left face seen from the front the drill, the rest the scanner. */
+	/**
+	 * As 1.95b: the bottom the charge slot, the top the pipe slot, the face counter-clockwise from the
+	 * front seen from above the drill (west for a miner facing north, on the right of a player looking
+	 * at the front), the rest the scanner.
+	 */
 	@Override
 	public int[] getSlotsForFace(Direction side) {
 		Direction front = getBlockState().getValue(MachineBlock.FACING);
