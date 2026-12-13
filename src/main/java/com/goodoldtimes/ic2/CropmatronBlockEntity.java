@@ -203,8 +203,8 @@ public class CropmatronBlockEntity extends BaseContainerBlockEntity implements E
 	}
 
 	@Override
-	protected @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-		return null;
+	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
+		return CropmatronMenu.server(containerId, inventory, this);
 	}
 
 	@Override

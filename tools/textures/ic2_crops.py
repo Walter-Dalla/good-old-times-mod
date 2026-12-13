@@ -6,10 +6,15 @@ them: the plant grows taller with its size, and the ripe stage shows what it
 gives. The block file names are `block/crop/<species>_<size>.png`, the species
 name in lower case with spaces as underscores; Ic2CropsData builds the same
 names from the species list of the game.
+
+The crop-matron's screen coordinates are the ones of CropmatronMenu (slots) and
+CropmatronScreen (energy gauge): change them together.
 """
 
 from textures import Canvas, grain, shade
+from textures.ic2_machines import BOLT_EMPTY, BOLT_FULL, MACHINE_SCREEN, bolt
 from textures.ic2_materials import CELL_CAP
+from textures.ironchests import SLOT_FILL, chest_screen, slot_frame, slot_positions
 
 STICK = (150, 112, 64)
 STICK_DARK = (98, 70, 36)
@@ -324,6 +329,48 @@ def _plant(name, size, largest, style, stem, leaf, ripe):
     return c
 
 
+# ------------------------------------------------ crop-matron screen
+
+# 176 x 166 used at the top left of a 256 x 256 sheet.
+CROPMATRON_FIRST_SLOT = (62, 20)  # the fertilizer column's top slot
+CROPMATRON_COLUMN_STEP = 36
+CROPMATRON_ROW_STEP = 18
+CROPMATRON_ENERGY_FRAME = (26, 38, 14, 14)  # the empty gauge, left of the slots
+CROPMATRON_ENERGY_SPRITE = (176, 0, 14, 14)  # the full gauge, drawn from the bottom up
+GHOST = shade(SLOT_FILL, -26)
+
+
+def _ghost(c, x, y, item):
+    """The outline of `item` greyed into the slot at (x, y): which item the column takes."""
+    icon = item()
+    for dy in range(16):
+        for dx in range(16):
+            if icon.get(dx, dy)[3]:
+                c.set(x + dx, y + dy, GHOST)
+
+
+def cropmatron_screen():
+    """Three columns of three slots (fertilizer, hydration cells, weed-ex), the
+    top slot of each with its item greyed in; the energy gauge; and in the sheet
+    the full gauge."""
+    width, height = MACHINE_SCREEN
+    assert slot_positions(0, 0, width, height)[0] == (8, 84), "the chest screen's inventory moved"
+    c = chest_screen(0, 0, width, height)
+    x0, y0 = CROPMATRON_FIRST_SLOT
+    for column, item in enumerate((fertilizer, hydration_cell, weed_ex)):
+        x = x0 + column * CROPMATRON_COLUMN_STEP
+        for row in range(3):
+            slot_frame(c, x, y0 + row * CROPMATRON_ROW_STEP)
+        _ghost(c, x, y0, item)
+
+    x, y, w, h = CROPMATRON_ENERGY_FRAME
+    sx, sy, sw, sh = CROPMATRON_ENERGY_SPRITE
+    assert sw <= w and sh <= h, "the full gauge is larger than its frame"
+    bolt(c, x, y, BOLT_EMPTY)
+    bolt(c, sx, sy, BOLT_FULL)
+    return c
+
+
 def _plant_textures():
     textures = {}
     for name, largest, style, stem, leaf, ripe in SPECIES:
@@ -345,5 +392,6 @@ TEXTURES = {
     "item/terra_wart.png": terra_wart,
     "item/coffee_beans.png": coffee_beans,
     "item/hops.png": hops,
+    "gui/container/cropmatron.png": cropmatron_screen,
     **_plant_textures(),
 }

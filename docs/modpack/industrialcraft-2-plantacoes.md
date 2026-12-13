@@ -286,3 +286,9 @@ Quando a posição olhada é uma estaca de plantação (com ou sem planta):
    - weed-ex: gasta um uso da lata, que some gasta.
 
 Um cuidado recusado não custa nada. Uma volta inteira sobre uma única estaca que aceita os três gasta 243 + 30 = 273 EU.
+
+### Tela
+
+Menu `good-old-times:cropmatron`, 176 × 166, desenho novo. Três colunas de três espaços: fertilizante (os espaços 0 a 2, de cima para baixo), células de hidratação (3 a 5) e weed-ex (6 a 8); o espaço de cima de cada coluna, o que a máquina usa, mostra em cinza o item da coluna. Cada espaço aceita só o item da sua coluna (nem a farinha de osso, que a estaca aceita à mão), na mão, no clique com Shift e por funil. À esquerda, o medidor de energia sobe de baixo para cima em 14 passos (energia × 14 ÷ 1000, arredondado para baixo). Embaixo, o inventário do jogador.
+
+O clique com Shift leva o item para a coluna dele, do inventário ou da barra; no 1.95b ele ia sempre para o primeiro espaço, sem conferir o item, e a barra só trocava com o inventário.

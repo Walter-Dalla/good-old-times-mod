@@ -10,6 +10,7 @@ import com.goodoldtimes.ic2.CropBlock;
 import com.goodoldtimes.ic2.CropBlockEntity;
 import com.goodoldtimes.ic2.CropSeedItem;
 import com.goodoldtimes.ic2.CropmatronBlockEntity;
+import com.goodoldtimes.ic2.CropmatronMenu;
 import com.goodoldtimes.ic2.Ic2Crops;
 import com.goodoldtimes.ic2.TerraWartItem;
 import com.goodoldtimes.ic2.crop.CropCard;
@@ -88,6 +89,41 @@ public class Ic2CropGameTests {
 		check(helper, matron.rule().energy() == 727, "energy: " + matron.rule().energy());
 		check(helper, far.crop().nutrientStorage == 0, "the stick out of range got nutrients: " + far.crop().nutrientStorage);
 		check(helper, Ic2Crops.CROPMATRON.wrenchTarget() == WrenchRule.Target.CROPMATRON, "the wrench finds no target");
+		helper.succeed();
+	}
+
+	/**
+	 * Each column of the crop-matron's screen takes only its item, by hand, by a shift click (into
+	 * its own column) and by a hopper; the energy reaches the screen.
+	 */
+	@GameTest
+	public void cropmatronMenuKeepsEachItemInItsRow(GameTestHelper helper) {
+		helper.setBlock(CROPMATRON, Ic2Crops.CROPMATRON);
+		CropmatronBlockEntity matron = helper.getBlockEntity(CROPMATRON, CropmatronBlockEntity.class);
+		matron.rule().setEnergy(500);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		CropmatronMenu menu = CropmatronMenu.server(1, player.getInventory(), matron);
+		List<Item> rows = List.of(Ic2Crops.FERTILIZER, Ic2Crops.HYDRATION_CELL, Ic2Crops.WEED_EX);
+		for (int slot = 0; slot < CropmatronRule.SLOTS; slot++) {
+			for (int row = 0; row < rows.size(); row++) {
+				ItemStack stack = new ItemStack(rows.get(row));
+				boolean own = row == slot / CropmatronRule.ROW_SLOTS;
+				check(helper, menu.getSlot(slot).mayPlace(stack) == own && matron.canPlaceItem(slot, stack) == own,
+						"slot " + slot + " and " + stack + ": takes " + menu.getSlot(slot).mayPlace(stack));
+			}
+			check(helper, !menu.getSlot(slot).mayPlace(new ItemStack(Items.BONE_MEAL)), "slot " + slot + " takes bone meal");
+		}
+		int inventorySlot = CropmatronRule.SLOTS;
+		menu.getSlot(inventorySlot).set(new ItemStack(Ic2Crops.WEED_EX));
+		menu.quickMoveStack(player, inventorySlot);
+		check(helper, matron.getItem(6).is(Ic2Crops.WEED_EX), "the shift click put the weed-ex in " + matron.getItem(0) + matron.getItem(3));
+		menu.getSlot(inventorySlot).set(new ItemStack(Ic2Crops.FERTILIZER, 3));
+		menu.quickMoveStack(player, inventorySlot);
+		check(helper, matron.getItem(0).is(Ic2Crops.FERTILIZER) && matron.getItem(0).getCount() == 3, "fertilizer: " + matron.getItem(0));
+		menu.getSlot(inventorySlot).set(new ItemStack(Items.STONE));
+		menu.quickMoveStack(player, inventorySlot);
+		check(helper, menu.getSlot(inventorySlot).getItem().is(Items.STONE), "stone went into the crop-matron");
+		check(helper, menu.energy() == 500, "energy on the screen: " + menu.energy());
 		helper.succeed();
 	}
 

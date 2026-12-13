@@ -13,6 +13,8 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -100,6 +102,9 @@ public final class Ic2Crops {
 	/** The crop-matron's block entity type, {@code good-old-times:cropmatron}. */
 	public static final BlockEntityType<CropmatronBlockEntity> CROPMATRON_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("cropmatron"), FabricBlockEntityTypeBuilder.create(CropmatronBlockEntity::new, CROPMATRON).build());
+	/** The crop-matron's screen, {@code good-old-times:cropmatron}. */
+	public static final MenuType<CropmatronMenu> CROPMATRON_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("cropmatron"), new MenuType<>(CropmatronMenu::client, FeatureFlags.VANILLA_SET));
 
 	private Ic2Crops() {
 	}
