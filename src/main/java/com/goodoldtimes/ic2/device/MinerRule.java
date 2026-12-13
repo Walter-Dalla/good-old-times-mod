@@ -27,8 +27,11 @@ public final class MinerRule {
 	/** Tier at which the working miner charges the scanner and the drill from its own energy. */
 	public static final int SCANNER_CHARGE_TIER = 2;
 	public static final int DRILL_CHARGE_TIER = 1;
-	/** Value of {@link #targetY()} when there is no target. */
-	public static final int NO_TARGET = -1;
+	/**
+	 * Value of {@link #targetY()} when there is no target. Not -1 as in 1.2.5, whose world started at
+	 * y 0: here the shaft goes below 0.
+	 */
+	public static final int NO_TARGET = Integer.MIN_VALUE;
 
 	private int energy;
 	private int targetX;
@@ -56,6 +59,10 @@ public final class MinerRule {
 
 	public int targetZ() {
 		return targetZ;
+	}
+
+	public boolean hasTarget() {
+		return targetY != NO_TARGET;
 	}
 
 	public void setTarget(int x, int y, int z) {
@@ -159,7 +166,7 @@ public final class MinerRule {
 
 	/** One tick of work on the target; true when a block was mined. */
 	private boolean mine(MinerSite site) {
-		if (targetY < 0) {
+		if (!hasTarget()) {
 			acquireTarget(site);
 			return false;
 		}

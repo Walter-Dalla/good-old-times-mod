@@ -72,6 +72,7 @@ public interface MinerSite {
 
 	int z();
 
+	/** The block's kind; outside the level's height, {@link Kind#UNBREAKABLE}. */
 	Kind kind(int x, int y, int z);
 
 	/** The block's display name, kept while the miner is stuck on it. */

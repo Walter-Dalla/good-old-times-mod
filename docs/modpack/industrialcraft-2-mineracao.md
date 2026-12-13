@@ -12,7 +12,7 @@ Máquina elétrica: guarda até **1000 EU**, entrada máxima **32 EU** por pacot
 
 Quatro compartimentos: **carga** (bateria), **scanner**, **cano** (canos de mineração, ou um bloco para repor ao recolher) e **broca** (furadeira ou furadeira de diamante).
 
-Estado guardado: energia, alvo (x, y, z; y = -1 é "sem alvo"), contador de mineração (negativo = travado) e o nome do bloco em que travou.
+Estado guardado: energia, alvo (x, y, z, ou nenhum; o original marcava "sem alvo" com y = -1, o que aqui não serve porque o mundo desce abaixo de 0), contador de mineração (negativo = travado) e o nome do bloco em que travou.
 
 ### O cano
 

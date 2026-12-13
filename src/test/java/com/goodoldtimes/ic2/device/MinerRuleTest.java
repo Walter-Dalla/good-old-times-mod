@@ -37,7 +37,7 @@ class MinerRuleTest {
 		assertEquals(1000, MinerRule.CAPACITY);
 		assertEquals(32, MinerRule.MAX_INPUT);
 		assertEquals(1, MinerRule.CHARGE_TIER);
-		assertEquals(-1, new MinerRule().targetY());
+		assertFalse(new MinerRule().hasTarget());
 	}
 
 	@Test
