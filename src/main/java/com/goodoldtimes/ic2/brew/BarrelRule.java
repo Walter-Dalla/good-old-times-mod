@@ -288,8 +288,11 @@ public final class BarrelRule {
 		return true;
 	}
 
-	/** Rum progress in percent, at most 100. */
+	/** Rum progress in percent, at most 100; 0 for an empty barrel. */
 	public int rumProgress() {
+		if (amount <= 0) {
+			return 0;
+		}
 		int progress = age * 100 / rumTimeNeeded(amount);
 		return Math.min(progress, 100);
 	}

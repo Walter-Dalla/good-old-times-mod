@@ -98,6 +98,12 @@ class BoozeTest {
 	}
 
 	@Test
+	void anEmptyBarrelHasNoRumProgress() {
+		assertEquals(0, new BarrelRule().rumProgress());
+		assertEquals(0, BarrelRule.restore(BarrelRule.RUM, 0, 500, true, 0, 0, 0, 0, 0, 0).rumProgress());
+	}
+
+	@Test
 	void packedValuesAreThoseOf125() {
 		assertEquals(1573, drawn(10, 10, 3).packed());
 		assertEquals(37, drawn(10, 4, 0).packed());
