@@ -482,5 +482,9 @@
 	"item.good-old-times.toolbox": "Caixa de ferramentas",
 	"block.good-old-times.lv_solar_array": "Painel Solar Compacto de Baixa Tensão",
 	"block.good-old-times.mv_solar_array": "Painel Solar Compacto de Média Tensão",
-	"block.good-old-times.hv_solar_array": "Painel Solar Compacto de Alta Tensão"
+	"block.good-old-times.hv_solar_array": "Painel Solar Compacto de Alta Tensão",
+	"block.good-old-times.rotary_macerator": "Macerador Rotativo",
+	"block.good-old-times.singularity_compressor": "Compressor de Singularidade",
+	"block.good-old-times.centrifuge_extractor": "Extrator Centrífugo",
+	"item.good-old-times.refined_iron_dust": "Pó de Ferro Refinado"
 }

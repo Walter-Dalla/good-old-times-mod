@@ -482,5 +482,9 @@
 	"item.good-old-times.toolbox": "Tool Box",
 	"block.good-old-times.lv_solar_array": "Low Voltage Solar Array",
 	"block.good-old-times.mv_solar_array": "Medium Voltage Solar Array",
-	"block.good-old-times.hv_solar_array": "High Voltage Solar Array"
+	"block.good-old-times.hv_solar_array": "High Voltage Solar Array",
+	"block.good-old-times.rotary_macerator": "Rotary Macerator",
+	"block.good-old-times.singularity_compressor": "Singularity Compressor",
+	"block.good-old-times.centrifuge_extractor": "Centrifuge Extractor",
+	"item.good-old-times.refined_iron_dust": "Refined Iron Dust"
 }
