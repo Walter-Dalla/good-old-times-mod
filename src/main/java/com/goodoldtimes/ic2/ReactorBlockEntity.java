@@ -3,6 +3,7 @@ package com.goodoldtimes.ic2;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
@@ -27,10 +28,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -40,12 +44,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -56,7 +64,8 @@ import net.minecraft.world.phys.Vec3;
  * phase drawn per block. Saves {@code heat}, {@code output} and the slots in the vanilla container
  * form.
  * <p>
- * The heat effects a reactor tick returns are not applied here.
+ * The heat effects a reactor tick returns ({@link ReactorHeat#effects}) are applied to the blocks
+ * and living things around, as the spec's "Calor do casco" describes.
  */
 public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSource, WorldlyContainer, ExtendedMenuProvider<Integer> {
 	public static final int SLOTS = ReactorGrid.CELLS;
@@ -74,6 +83,13 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 	/** The chambers send what the reactor could not, in this order: above, below, then east, west, south, north. */
 	private static final Direction[] CHAMBER_SEND = {Direction.UP, Direction.DOWN, Direction.EAST, Direction.WEST, Direction.SOUTH,
 			Direction.NORTH};
+	/** Damage of the radiation effect to each living thing near. */
+	private static final float RADIATION_DAMAGE = 1.0F;
+	/**
+	 * What a melted block becomes: the falling lava of level 15, which 1.2.5 placed as flowing lava
+	 * with metadata 15. With no source feeding it, it runs down and dries up.
+	 */
+	private static final BlockState MELTED = Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 15);
 
 	private final ReactorRule rule = new ReactorRule(new Random());
 	private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
@@ -190,6 +206,7 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 			for (ReactorGrid.Cell cell : tick.thrownOut()) {
 				eject(level, stackOf(cell, origin.get(cell)));
 			}
+			applyHeatEffects(level, tick.effects());
 			MachineBlock.setActive(level, worldPosition, rule.active());
 			setChanged();
 		}
@@ -261,6 +278,67 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 		ItemEntity entity = new ItemEntity(level, x, y, z, stack);
 		entity.setPickUpDelay(EJECT_PICKUP_DELAY);
 		level.addFreshEntity(entity);
+	}
+
+	/**
+	 * The effects below the explosion, in the order of 1.2.5: fire, radiation, evaporation, burn.
+	 * Each block effect draws its own block within {@link ReactorHeat#EFFECT_RADIUS}.
+	 */
+	private void applyHeatEffects(ServerLevel level, Set<ReactorHeat.Effect> effects) {
+		if (effects.contains(ReactorHeat.Effect.FIRE)) {
+			BlockPos pos = randomPosAround(level);
+			if (pos != null) {
+				BlockState state = level.getBlockState(pos);
+				if (!state.is(Blocks.BEDROCK)) {
+					level.setBlock(pos, meltsToLava(level, pos, state) ? MELTED : Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+				}
+			}
+		}
+		if (effects.contains(ReactorHeat.Effect.RADIATION)) {
+			DamageSource radiation = level.damageSources().source(Ic2Reactor.RADIATION);
+			for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(worldPosition).inflate(ReactorHeat.RADIATION_RADIUS))) {
+				entity.hurtServer(level, radiation, RADIATION_DAMAGE);
+			}
+		}
+		if (effects.contains(ReactorHeat.Effect.EVAPORATE)) {
+			BlockPos pos = randomPosAround(level);
+			if (pos != null && level.getBlockState(pos).is(Blocks.WATER)) {
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			}
+		}
+		if (effects.contains(ReactorHeat.Effect.BURN)) {
+			BlockPos pos = randomPosAround(level);
+			if (pos != null && burns(level.getBlockState(pos))) {
+				level.setBlock(pos, Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+			}
+		}
+	}
+
+	/** A block drawn in the cube of radius {@link ReactorHeat#EFFECT_RADIUS} around the reactor; null when the draw is the reactor. */
+	private @Nullable BlockPos randomPosAround(ServerLevel level) {
+		int span = 2 * ReactorHeat.EFFECT_RADIUS + 1;
+		int dx = level.getRandom().nextInt(span) - ReactorHeat.EFFECT_RADIUS;
+		int dy = level.getRandom().nextInt(span) - ReactorHeat.EFFECT_RADIUS;
+		int dz = level.getRandom().nextInt(span) - ReactorHeat.EFFECT_RADIUS;
+		return dx == 0 && dy == 0 && dz == 0 ? null : worldPosition.offset(dx, dy, dz);
+	}
+
+	/** The 1.2.5 wood, leaves and wool materials: the wood one is the bass under a note block. */
+	private static boolean burns(BlockState state) {
+		return state.instrument() == NoteBlockInstrument.BASS || state.is(BlockTags.LEAVES) || state.is(BlockTags.WOOL);
+	}
+
+	/**
+	 * The 1.2.5 stone, iron, lava, dirt and clay materials: the bass drum under a note block (stone),
+	 * the metal map colour and the gold and diamond blocks (iron), lava, the dirt tag but grass and
+	 * mycelium, plus farmland (dirt), and clay.
+	 */
+	private static boolean meltsToLava(ServerLevel level, BlockPos pos, BlockState state) {
+		return state.instrument() == NoteBlockInstrument.BASEDRUM
+				|| state.getMapColor(level, pos) == MapColor.METAL || state.is(Blocks.GOLD_BLOCK) || state.is(Blocks.DIAMOND_BLOCK)
+				|| state.getFluidState().is(FluidTags.LAVA)
+				|| state.is(BlockTags.DIRT) && !state.is(Blocks.GRASS_BLOCK) && !state.is(Blocks.MYCELIUM) || state.is(Blocks.FARMLAND)
+				|| state.is(Blocks.CLAY);
 	}
 
 	/** {@link ReactorHeat#outsideCooling} from the 27 blocks of the 3 × 3 × 3 centred on the reactor. */

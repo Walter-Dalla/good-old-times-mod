@@ -13,7 +13,10 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -58,6 +61,11 @@ public final class Ic2Reactor {
 	public static final BlockEntityType<ReactorChamberBlockEntity> REACTOR_CHAMBER_BLOCK_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("reactor_chamber"),
 			FabricBlockEntityTypeBuilder.create(ReactorChamberBlockEntity::new, REACTOR_CHAMBER).build());
+	/**
+	 * Damage type of the hot reactor's radiation, id {@code good-old-times:radiation}; data in
+	 * {@code data/good-old-times/damage_type}, armor does not stop it.
+	 */
+	public static final ResourceKey<DamageType> RADIATION = ResourceKey.create(Registries.DAMAGE_TYPE, GoodOldTimes.id("radiation"));
 	/** The reactor's screen; the opening data is the reactor's size, which lays the grid out. */
 	public static final ExtendedMenuType<ReactorMenu, Integer> REACTOR_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("nuclear_reactor"), new ExtendedMenuType<>(ReactorMenu::client, ByteBufCodecs.VAR_INT));

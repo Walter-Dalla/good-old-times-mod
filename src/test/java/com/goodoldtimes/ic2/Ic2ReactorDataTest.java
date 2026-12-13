@@ -1,6 +1,7 @@
 package com.goodoldtimes.ic2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -18,6 +19,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 /**
  * Reads the reactor's data written by {@code runDatagen} and the lang files as plain files: the
@@ -104,6 +106,22 @@ class Ic2ReactorDataTest {
 		for (int size = 3; size <= 9; size++) {
 			assertTrue(Files.isRegularFile(TEXTURES.resolve("gui/container/nuclear_reactor_" + size + ".png")), "screen of size " + size);
 		}
+	}
+
+	/** The radiation damage type exists, never scales, armor does not reduce it, and its death messages are in both languages. */
+	@Test
+	void radiationIsADamageTypeThatBypassesArmor() throws IOException {
+		Path resources = Path.of("src/main/resources/data");
+		JsonObject type = read(resources.resolve("good-old-times/damage_type/radiation.json"));
+		assertEquals("radiation", type.get("message_id").getAsString());
+		assertEquals("never", type.get("scaling").getAsString());
+		JsonObject tag = read(resources.resolve("minecraft/tags/damage_type/bypasses_armor.json"));
+		assertFalse(tag.get("replace").getAsBoolean());
+		assertTrue(tag.getAsJsonArray("values").contains(new JsonPrimitive(NS + "radiation")), "bypasses_armor holds " + tag);
+		assertEquals("%1$s took a lethal dose of radiation", name("death.attack.radiation", "en_us"));
+		assertEquals("%1$s recebeu uma dose letal de radiação", name("death.attack.radiation", "pt_br"));
+		assertEquals("%1$s took a lethal dose of radiation while fighting %2$s", name("death.attack.radiation.player", "en_us"));
+		assertEquals("%1$s recebeu uma dose letal de radiação enquanto lutava contra %2$s", name("death.attack.radiation.player", "pt_br"));
 	}
 
 	@ParameterizedTest

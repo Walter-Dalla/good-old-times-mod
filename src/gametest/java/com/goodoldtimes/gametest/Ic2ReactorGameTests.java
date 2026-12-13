@@ -18,6 +18,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -209,6 +211,59 @@ public class Ic2ReactorGameTests {
 		CompoundTag saved = reactor.saveWithoutMetadata(helper.getLevel().registryAccess());
 		check(helper, saved.getIntOr("heat", -1) == 70000 && saved.getIntOr("output", -1) == 30, "saved " + saved);
 		helper.succeed();
+	}
+
+	/**
+	 * A reactor alone (maximum heat 10000) at 7600 heat sits at a ratio near 0.76, past radiation
+	 * (0.7) and below the random fire (0.85): the pig beside it takes radiation damage.
+	 */
+	@GameTest(maxTicks = 100)
+	public void hotReactorHurtsTheMobBesideIt(GameTestHelper helper) {
+		ReactorBlockEntity reactor = reactor(helper, A);
+		reactor.setHeat(7600);
+		Pig pig = helper.spawn(EntityTypes.PIG, A.east());
+		helper.succeedWhen(() -> {
+			check(helper, pig.getHealth() < pig.getMaxHealth(), "the pig has " + pig.getHealth() + " of " + pig.getMaxHealth());
+			check(helper, pig.getLastDamageSource() != null && pig.getLastDamageSource().is(Ic2Reactor.RADIATION),
+					"the pig was hurt by " + pig.getLastDamageSource());
+		});
+	}
+
+	/**
+	 * At 6000 heat (ratio 0.6, past 0.5) every reactor tick draws a block within 2 and removes it if
+	 * it is water. Around the reactor, every other block of the 5 × 5 × 5 cube is a water source and
+	 * the rest glass, inside a glass shell: no water can flow, so a removed source stays gone.
+	 */
+	@GameTest(maxTicks = 400)
+	public void hotReactorEvaporatesWater(GameTestHelper helper) {
+		BlockPos centre = new BlockPos(3, 3, 3);
+		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-3, -3, -3), centre.offset(3, 3, 3))) {
+			helper.setBlock(pos, Blocks.GLASS);
+		}
+		int sources = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-2, -2, -2), centre.offset(2, 2, 2))) {
+			if (Math.floorMod(pos.getX() + pos.getY() + pos.getZ() - 9, 2) == 1) {
+				helper.setBlock(pos, Blocks.WATER);
+				sources++;
+			}
+		}
+		ReactorBlockEntity reactor = reactor(helper, centre);
+		reactor.setHeat(6000);
+		int placed = sources;
+		helper.succeedWhen(() -> {
+			int left = waterSources(helper, centre);
+			check(helper, left < placed, left + " of " + placed + " water sources left");
+		});
+	}
+
+	private static int waterSources(GameTestHelper helper, BlockPos centre) {
+		int n = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-2, -2, -2), centre.offset(2, 2, 2))) {
+			if (helper.getBlockState(pos).is(Blocks.WATER)) {
+				n++;
+			}
+		}
+		return n;
 	}
 
 	private static ReactorBlockEntity reactor(GameTestHelper helper, BlockPos pos) {

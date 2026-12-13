@@ -85,12 +85,27 @@ O reator aparece ligado com o casco a partir de 1000 de calor ou com saída acim
 | Razão | Efeito |
 |---|---|
 | a partir de 1,0 | **explosão**: o reator some e explode com potência 10 + 3 por célula de urânio - 1 por placa (dentro do tamanho), no máximo 45; nenhum outro efeito |
-| a partir de 0,85 | com chance 4 x (razão - 0,7): um bloco sorteado a até 2 blocos vira fogo (se for ar ou um bloco qualquer) ou lava corrente (se for pedra, ferro, lava, terra ou argila; a 1.2.5 punha lava corrente com metadado 15, e o equivalente moderno fica com o bloco do reator); rocha-mãe fica |
-| a partir de 0,7 | todo ser vivo a até 3 blocos sofre 1 de dano de radiação |
+| a partir de 0,85 | com chance 4 x (razão - 0,7): um bloco sorteado a até 2 blocos vira fogo (se for ar ou um bloco qualquer) ou lava corrente (se for pedra, ferro, lava, terra ou argila); rocha-mãe fica |
+| a partir de 0,7 | todo ser vivo a até 3 blocos sofre 1 de dano de radiação (tipo `good-old-times:radiation`, que a armadura não reduz) |
 | a partir de 0,5 | um bloco sorteado a até 2 blocos, se for água, some |
 | a partir de 0,4 | com chance 1,5 x (razão - 0,4): um bloco sorteado a até 2 blocos, se for madeira, folhas ou lã, vira fogo |
 
 Cada efeito sorteia o seu próprio bloco, no cubo de raio 2 em volta do reator; o sorteio que cai no próprio reator não faz nada. A chance do fogo é sorteada antes da chance da queima. `ReactorHeat.effects` decide quais efeitos ocorrem; o bloco do reator escolhe os blocos e aplica.
+
+**No mundo** (`ReactorBlockEntity`). Os efeitos se aplicam na ordem fogo, radiação, evaporação, queima. "A até 3 blocos" é a caixa do bloco do reator alargada 3 para cada lado. A 1.2.5 lia o material do bloco, que o jogo atual não tem mais; a escolha registrada aqui, na linha do raio laser:
+
+| Material da 1.2.5 | Como se lê hoje |
+|---|---|
+| madeira | o instrumento de bloco de notas é o baixo (`BASS`), que o jogo dá aos blocos de madeira |
+| folhas, lã | as tags `minecraft:leaves` e `minecraft:wool` |
+| pedra | o instrumento é o bumbo (`BASEDRUM`), que o jogo dá aos blocos de pedra (minérios, tijolos, obsidiana, netherrack) |
+| ferro | a cor de mapa de metal (bloco de ferro, porta de ferro, câmara de reator e as máquinas de metal do mod), mais os blocos de ouro e de diamante |
+| lava | o bloco tem fluido de lava |
+| terra | a tag `minecraft:dirt`, menos bloco de grama e micélio (grama na 1.2.5), mais terra arada |
+| argila | o bloco de argila |
+| água | o bloco de água (fonte ou corrente) |
+
+A lava corrente com metadado 15 da 1.2.5 era lava caindo, sem fonte. Hoje é o bloco de lava com `level=15`, que o jogo lê como lava corrente caindo: sem fonte que a alimente, ela escorre e some. O fogo é o bloco de fogo comum, que se apaga sozinho onde não pode ficar.
 
 ## Peças como itens
 
