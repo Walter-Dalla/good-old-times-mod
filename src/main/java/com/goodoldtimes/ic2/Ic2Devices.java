@@ -23,7 +23,7 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of the IndustrialCraft 2 devices; called from {@link Ic2#register()}. The
- * teleporter (its block, item and block entity type) and the frequency transmitter; the Tesla coil and the magnetizer.
+ * teleporter (its block, item and block entity type) and the frequency transmitter; the Tesla coil, the magnetizer and the luminator.
  */
 public final class Ic2Devices {
 	/** The teleporter: no screen; drops an advanced machine casing (the wrench saves the teleporter itself). */
@@ -89,6 +89,21 @@ public final class Ic2Devices {
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("magnetizer"),
 			FabricBlockEntityTypeBuilder.create(MagnetizerBlockEntity::new, MAGNETIZER).build());
 
+	/** The luminator: glass, light 15 while lit, drops nothing. */
+	public static final LuminatorBlock LUMINATOR = CoreBlocks.register("luminator", LuminatorBlock::new, BlockBehaviour.Properties.of()
+					.strength(0.3F)
+					.sound(BlockSoundSets.GLASS)
+					.noOcclusion()
+					.noLootTable()
+					.lightLevel(state -> state.getValue(LuminatorBlock.LIT) ? LuminatorBlock.LIGHT : 0),
+			CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	public static final BlockItem LUMINATOR_ITEM = CoreItems.register("luminator", properties -> new BlockItem(LUMINATOR, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The luminator's block entity type, id {@code good-old-times:luminator}. */
+	public static final BlockEntityType<LuminatorBlockEntity> LUMINATOR_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("luminator"),
+			FabricBlockEntityTypeBuilder.create(LuminatorBlockEntity::new, LUMINATOR).build());
+
 	private Ic2Devices() {
 	}
 
@@ -96,7 +111,7 @@ public final class Ic2Devices {
 		CoreCreativeTab.add(TELEPORTER_ITEM);
 		CoreCreativeTab.add(FREQUENCY_TRANSMITTER);
 		Ic2Sounds.blockLoop(TELEPORTER, Ic2Sounds.TELE_CHARGED_LOOP);
-		CoreCreativeTab.add(TESLA_COIL_ITEM, MAGNETIZER_ITEM);
-		Ic2Energy.EU.registerSelf(TESLA_COIL_ENTITY, MAGNETIZER_ENTITY);
+		CoreCreativeTab.add(TESLA_COIL_ITEM, MAGNETIZER_ITEM, LUMINATOR_ITEM);
+		Ic2Energy.EU.registerSelf(TESLA_COIL_ENTITY, MAGNETIZER_ENTITY, LUMINATOR_ENTITY);
 	}
 }

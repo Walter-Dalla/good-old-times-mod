@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
+import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Construction;
@@ -9,12 +10,15 @@ import com.goodoldtimes.ic2.Ic2Devices;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.IronFenceBlock;
+import com.goodoldtimes.ic2.LuminatorBlock;
+import com.goodoldtimes.ic2.LuminatorBlockEntity;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.MagnetizerBlockEntity;
 import com.goodoldtimes.ic2.TeleporterBlockEntity;
 import com.goodoldtimes.ic2.TeslaBlockEntity;
 import com.goodoldtimes.ic2.device.SmallDeviceRules;
 import com.goodoldtimes.ic2.device.TeleporterRule;
+import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.energy.StorageTier;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -34,6 +38,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -238,6 +243,59 @@ public class Ic2DeviceGameTests {
 					"the magnetizer kept " + energy);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A BatBox feeds a copper cable; the luminator held by that cable lights (light 15) and stores
+	 * energy, while a luminator held by stone with the same cable in front of it stays dark and
+	 * empty.
+	 */
+	@GameTest
+	public void luminatorLightsWithEnergyFromACableBehindIt(GameTestHelper helper) {
+		BlockPos cable = new BlockPos(2, 1, 3);
+		BlockPos fed = cable.north();
+		BlockPos unfed = cable.west();
+		helper.setBlock(cable, Ic2.cableBlock(CableType.COPPER_CABLE));
+		helper.setBlock(unfed.west(), Blocks.STONE);
+		helper.setBlock(fed, luminator(Direction.NORTH, true));
+		helper.setBlock(unfed, luminator(Direction.EAST, false));
+		helper.setBlock(cable.south(), Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState()
+				.setValue(EuStorageBlock.FACING, Direction.NORTH));
+		helper.getBlockEntity(cable.south(), EuStorageBlockEntity.class).buffer().setEnergy(StorageTier.BATBOX.capacity());
+		LuminatorBlockEntity lit = helper.getBlockEntity(fed, LuminatorBlockEntity.class);
+		LuminatorBlockEntity dark = helper.getBlockEntity(unfed, LuminatorBlockEntity.class);
+		helper.runAfterDelay(WAIT, () -> {
+			check(helper, helper.getBlockState(fed).getValue(LuminatorBlock.LIT), "the luminator on the cable is dark");
+			check(helper, helper.getBlockState(fed).getLightEmission() == LuminatorBlock.LIGHT,
+					"light " + helper.getBlockState(fed).getLightEmission());
+			check(helper, lit.rule().energy() > 0, "the luminator on the cable holds " + lit.rule().energy());
+			check(helper, !helper.getBlockState(unfed).getValue(LuminatorBlock.LIT), "the luminator on stone is lit");
+			check(helper, dark.rule().energy() == 0, "the luminator on stone holds " + dark.rule().energy());
+			helper.succeed();
+		});
+	}
+
+	/** An MFE sends packets of 128 through an insulated gold cable: the luminator on it pops and leaves nothing. */
+	@GameTest
+	public void luminatorPopsAboveThirtyTwo(GameTestHelper helper) {
+		BlockPos cable = new BlockPos(3, 1, 3);
+		BlockPos lamp = cable.north();
+		helper.setBlock(cable, Ic2.cableBlock(CableType.INSULATED_GOLD_CABLE));
+		helper.setBlock(lamp, luminator(Direction.NORTH, true));
+		helper.setBlock(cable.south(), Ic2.storageBlock(StorageTier.MFE).defaultBlockState()
+				.setValue(EuStorageBlock.FACING, Direction.NORTH));
+		helper.getBlockEntity(cable.south(), EuStorageBlockEntity.class).buffer().setEnergy(StorageTier.MFE.capacity());
+		check(helper, SmallDeviceRules.Luminator.pops(StorageTier.MFE.output() - 1), "an MFE packet no longer pops a luminator");
+		helper.runAfterDelay(WAIT, () -> {
+			helper.assertBlockNotPresent(Ic2Devices.LUMINATOR, lamp);
+			helper.assertItemEntityNotPresent(Ic2Devices.LUMINATOR_ITEM, lamp, 3.0);
+			helper.succeed();
+		});
+	}
+
+	/** A dark luminator facing {@code facing}, its support of the kind {@code fullCover} says. */
+	private static BlockState luminator(Direction facing, boolean fullCover) {
+		return Ic2Devices.LUMINATOR.defaultBlockState().setValue(LuminatorBlock.FACING, facing).setValue(LuminatorBlock.FULL_COVER, fullCover);
 	}
 
 	private static EuStorageBlockEntity pair(GameTestHelper helper, int energy) {

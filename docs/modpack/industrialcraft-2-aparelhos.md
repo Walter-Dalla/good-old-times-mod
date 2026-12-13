@@ -150,7 +150,7 @@ No inventário, a 1.2.5 desenhava o item como uma coluna fina de 4 × 16 × 4 no
 
 ### Energia
 
-- Só recebe energia de um **cabo**, e só do cabo que está **atrás** dele (na posição do apoio). Um cabo encostado em outra face não lhe entrega nada.
+- Só recebe energia de um **cabo**, e só do cabo que está **atrás** dele (na posição do apoio). Um cabo encostado em outra face não lhe entrega nada. Na 1.2.5 esse cabo também só desenhava a ligação na face de trás; aqui o cabo ainda desenha a ligação com o luminador em qualquer face encostada, porque o desenho do cabo não pergunta a face (pendente na regra do cabo).
 - Guarda até **10000 EU** e pede energia enquanto tem menos que isso; um pacote pode passar do limite em até **32 EU** (fica com até 10032).
 - Um pacote acima de **32 EU** o faz **estourar**: o bloco some sem soltar nada e há uma explosão pequena (força 0,5) no centro dele, em que cada bloco destruído solta o seu item com chance de 85 %.
 - Com energia ele fica **aceso**. A cada 4 ticks perde 1 EU, começando no primeiro tick depois de acender; quando chega a 0 apaga. Com 2 EU ele apaga no 5.º tick; cheio, dura 39997 ticks (pouco mais de 33 minutos).

@@ -148,3 +148,33 @@ def magnetizer_top():
 
 TEXTURES["block/magnetizer_side.png"] = magnetizer_side
 TEXTURES["block/magnetizer_top.png"] = magnetizer_top
+
+LUMINATOR_SEED = 180
+LAMP_DARK = (150, 156, 160)
+LAMP_LIT = (255, 246, 200)
+
+
+def luminator_face(lit):
+    """Frosted glass in a thin steel rim: grey and dull when dark, a warm white
+    glow, brightest in the middle, when lit."""
+    c = Canvas()
+    base = LAMP_LIT if lit else LAMP_DARK
+    for y in range(16):
+        for x in range(16):
+            edge = min(x, y, 15 - x, 15 - y)
+            glow = edge * 3 if lit else 0
+            c.set(x, y, shade(base, grain(x, y, LUMINATOR_SEED) * 4 + glow - 20))
+    c.outline(shade(LAMP_DARK, -50))
+    return c
+
+
+def luminator():
+    return luminator_face(False)
+
+
+def luminator_lit():
+    return luminator_face(True)
+
+
+TEXTURES["block/luminator.png"] = luminator
+TEXTURES["block/luminator_lit.png"] = luminator_lit

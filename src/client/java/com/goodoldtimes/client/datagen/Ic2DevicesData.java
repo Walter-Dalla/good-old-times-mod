@@ -1,5 +1,7 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -7,9 +9,12 @@ import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Devices;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.LuminatorBlock;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.energy.TransformerTier;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -25,6 +30,7 @@ import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -92,6 +98,14 @@ final class Ic2DevicesData {
 							.define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
 							.unlockedBy("has_iron_fence", has(Ic2Construction.IRON_FENCE_ITEM))
 							.save(output, key("magnetizer"));
+					shaped(RecipeCategory.REDSTONE, Ic2Devices.LUMINATOR_ITEM, 8)
+							.pattern("ICI").pattern("GTG").pattern("GGG")
+							.define('I', Ic2MaterialsData.REFINED_IRON_INGOTS)
+							.define('C', Ic2.cableItem(CableType.COPPER_CABLE))
+							.define('G', Items.GLASS)
+							.define('T', Ic2.cableItem(CableType.ULTRA_LOW_CURRENT_CABLE))
+							.unlockedBy("has_copper_cable", has(Ic2.cableItem(CableType.COPPER_CABLE)))
+							.save(output, key("luminator"));
 				}
 			};
 		}
@@ -131,7 +145,8 @@ final class Ic2DevicesData {
 	/**
 	 * The teleporter as a column, {@code block/teleporter_side} around and {@code block/teleporter_top}
 	 * on top and bottom, idle and active (it does not turn); the Tesla coil and the magnetizer as one
-	 * column each (they neither turn nor change look); the frequency transmitter as a flat item.
+	 * column each (they neither turn nor change look); the luminator as boxes written here; the
+	 * frequency transmitter as a flat item.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -150,6 +165,65 @@ final class Ic2DevicesData {
 			generators.registerSimpleItemModel(Ic2Devices.TELEPORTER, idle);
 			simpleColumn(generators, Ic2Devices.TESLA_COIL);
 			simpleColumn(generators, Ic2Devices.MAGNETIZER);
+			luminator(generators);
+		}
+
+		/**
+		 * The luminator: one box per facing and support kind ({@link LuminatorBlock#box}), with
+		 * {@code block/luminator} dark and {@code block/luminator_lit} lit; the item a thin upright
+		 * column of the dark texture, as 1.2.5 drew it in the inventory.
+		 */
+		private static void luminator(BlockModelGenerators generators) {
+			Identifier dark = TextureMapping.getBlockTexture(Ic2Devices.LUMINATOR).sprite();
+			Identifier lit = TextureMapping.getBlockTexture(Ic2Devices.LUMINATOR, "_lit").sprite();
+			Set<Identifier> written = new HashSet<>();
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(Ic2Devices.LUMINATOR)
+					.with(PropertyDispatch.initial(LuminatorBlock.FACING, LuminatorBlock.FULL_COVER, LuminatorBlock.LIT)
+							.generate((facing, fullCover, on) -> {
+								boolean full = fullCover || facing == Direction.UP;
+								String name = "block/luminator_" + facing.getSerializedName() + (full ? "" : "_small") + (on ? "_lit" : "");
+								Identifier model = GoodOldTimes.id(name);
+								if (written.add(model)) {
+									generators.modelOutput.accept(model, () -> boxModel(LuminatorBlock.box(facing, full), on ? lit : dark));
+								}
+								return BlockModelGenerators.plainVariant(model);
+							})));
+			Identifier item = GoodOldTimes.id("block/luminator_inventory");
+			generators.modelOutput.accept(item, () -> boxModel(new int[] {6, 0, 6, 10, 16, 10}, dark));
+			generators.registerSimpleItemModel(Ic2Devices.LUMINATOR, item);
+		}
+
+		/** A model of one box, every face showing {@code texture}. */
+		private static JsonObject boxModel(int[] box, Identifier texture) {
+			JsonObject model = new JsonObject();
+			model.addProperty("parent", "minecraft:block/block");
+			model.addProperty("ambientocclusion", false);
+			JsonObject textures = new JsonObject();
+			textures.addProperty("particle", texture.toString());
+			textures.addProperty("lamp", texture.toString());
+			model.add("textures", textures);
+			JsonObject element = new JsonObject();
+			element.add("from", vector(box[0], box[1], box[2]));
+			element.add("to", vector(box[3], box[4], box[5]));
+			JsonObject faces = new JsonObject();
+			for (Direction face : Direction.values()) {
+				JsonObject side = new JsonObject();
+				side.addProperty("texture", "#lamp");
+				faces.add(face.getSerializedName(), side);
+			}
+			element.add("faces", faces);
+			JsonArray elements = new JsonArray();
+			elements.add(element);
+			model.add("elements", elements);
+			return model;
+		}
+
+		private static JsonArray vector(int x, int y, int z) {
+			JsonArray vector = new JsonArray();
+			vector.add(x);
+			vector.add(y);
+			vector.add(z);
+			return vector;
 		}
 
 		/** One column model, {@code block/<id>_side} around and {@code block/<id>_top} on top and bottom, for every state and the item. */

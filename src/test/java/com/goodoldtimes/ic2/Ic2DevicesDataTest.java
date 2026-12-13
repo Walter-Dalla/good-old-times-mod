@@ -21,7 +21,8 @@ import com.google.gson.JsonParser;
 /**
  * Reads the devices data written by {@code runDatagen} and the lang files as plain JSON: the
  * teleporter's recipe, drop, block state and models, the frequency transmitter's recipe, and the
- * names and the transmitter's five messages in both languages
+ * names and the transmitter's five messages in both languages; the recipes, drops and models of the
+ * Tesla coil, magnetizer and luminator
  * ({@code docs/modpack/industrialcraft-2-aparelhos.md}). No game class is loaded.
  */
 class Ic2DevicesDataTest {
@@ -117,6 +118,70 @@ class Ic2DevicesDataTest {
 		assertEquals("Teleportation link unchanged.", text(MESSAGE + "unchanged", "en_us"));
 		assertEquals("Teleportation link established.", text(MESSAGE + "established", "en_us"));
 		assertEquals("Frequency Transmitter unlinked", text(MESSAGE + "unlinked", "en_us"));
+	}
+
+	/**
+	 * The Tesla coil, magnetizer and luminator: their 1.95b recipes, the coil's casing drop, the
+	 * magnetizer dropping itself, the luminator dropping nothing, its 24 block states over its box
+	 * models, and the three names in both languages.
+	 */
+	@Test
+	void smallDevicesRecipesAndModelsAreWritten() throws IOException {
+		JsonObject tesla = read(DATA.resolve("recipe/tesla_coil.json"));
+		assertEquals(List.of("RRR", "RMR", "ICI"), pattern(tesla));
+		assertEquals(Map.of(
+				"R", "minecraft:redstone",
+				"M", NS + "mv_transformer",
+				"I", "#c:ingots/refined_iron",
+				"C", NS + "electronic_circuit"), keys(tesla));
+		JsonObject magnetizer = read(DATA.resolve("recipe/magnetizer.json"));
+		assertEquals(List.of("RFR", "RMR", "RFR"), pattern(magnetizer));
+		assertEquals(Map.of("R", "minecraft:redstone", "F", NS + "iron_fence", "M", NS + "machine_block"), keys(magnetizer));
+		JsonObject luminator = read(DATA.resolve("recipe/luminator.json"));
+		assertEquals(List.of("ICI", "GTG", "GGG"), pattern(luminator));
+		assertEquals(Map.of(
+				"I", "#c:ingots/refined_iron",
+				"C", NS + "copper_cable",
+				"G", "minecraft:glass",
+				"T", NS + "ultra_low_current_cable"), keys(luminator));
+		assertEquals(8, luminator.getAsJsonObject("result").get("count").getAsInt());
+
+		assertEquals(NS + "machine_block", onlyDrop("tesla_coil"));
+		assertEquals(NS + "magnetizer", onlyDrop("magnetizer"));
+		assertTrue(!Files.exists(DATA.resolve("loot_table/blocks/luminator.json")), "the luminator has a drop");
+
+		for (String column : List.of("tesla_coil", "magnetizer")) {
+			JsonObject textures = read(ASSETS.resolve("models/block/" + column + ".json")).getAsJsonObject("textures");
+			assertEquals(NS + "block/" + column + "_side", textures.get("side").getAsString(), column);
+			assertEquals(NS + "block/" + column + "_top", textures.get("end").getAsString(), column);
+		}
+		JsonObject variants = read(ASSETS.resolve("blockstates/luminator.json")).getAsJsonObject("variants");
+		assertEquals(24, variants.size(), "variants");
+		assertEquals(NS + "block/luminator_north_small_lit",
+				variants.getAsJsonObject("facing=north,full_cover=false,lit=true").get("model").getAsString());
+		assertEquals(NS + "block/luminator_up", variants.getAsJsonObject("facing=up,full_cover=false,lit=false").get("model").getAsString());
+		JsonObject wall = read(ASSETS.resolve("models/block/luminator_north_small_lit.json"));
+		assertEquals(NS + "block/luminator_lit", wall.getAsJsonObject("textures").get("lamp").getAsString());
+		JsonObject box = wall.getAsJsonArray("elements").get(0).getAsJsonObject();
+		assertEquals(List.of(6, 3, 14), box.getAsJsonArray("from").asList().stream().map(JsonElement::getAsInt).toList());
+		assertEquals(List.of(10, 13, 16), box.getAsJsonArray("to").asList().stream().map(JsonElement::getAsInt).toList());
+		assertEquals(NS + "block/luminator_inventory",
+				read(ASSETS.resolve("items/luminator.json")).getAsJsonObject("model").get("model").getAsString());
+
+		assertEquals("Tesla Coil", text("block.good-old-times.tesla_coil", "en_us"));
+		assertEquals("Bobina de Tesla", text("block.good-old-times.tesla_coil", "pt_br"));
+		assertEquals("Magnetizer", text("block.good-old-times.magnetizer", "en_us"));
+		assertEquals("Magnetizador", text("block.good-old-times.magnetizer", "pt_br"));
+		assertEquals("Luminator", text("block.good-old-times.luminator", "en_us"));
+		assertEquals("Luminador", text("block.good-old-times.luminator", "pt_br"));
+	}
+
+	private static String onlyDrop(String block) throws IOException {
+		JsonArray pools = read(DATA.resolve("loot_table/blocks/" + block + ".json")).getAsJsonArray("pools");
+		assertEquals(1, pools.size(), block);
+		JsonArray entries = pools.get(0).getAsJsonObject().getAsJsonArray("entries");
+		assertEquals(1, entries.size(), block);
+		return entries.get(0).getAsJsonObject().get("name").getAsString();
 	}
 
 	@Test

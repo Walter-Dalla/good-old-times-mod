@@ -1,9 +1,11 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 devices recipes
+3b25e28227ae065b9c72230d926440fe4381cc96 data/good-old-times/advancement/recipes/redstone/luminator.json
 30c90ab794e75a06aba3c14a70e79f81d9da547d data/good-old-times/advancement/recipes/redstone/magnetizer.json
 832aa69bdc02f69c6a04969ef86e0e1c2978229f data/good-old-times/advancement/recipes/redstone/tesla_coil.json
 d406ea1be07c67b1234a4ad8f87b3539334673c6 data/good-old-times/advancement/recipes/tools/frequency_transmitter.json
 afac90566c9c195d12ffe1948b046aa51f65c314 data/good-old-times/advancement/recipes/transportation/teleporter.json
 6aa18edca40277e26252115df41f33a46a7afdb6 data/good-old-times/recipe/frequency_transmitter.json
+77d72e37ad4f1211c2697903830a6ee9df1e3c50 data/good-old-times/recipe/luminator.json
 1a7ebb2743c82181d8e0de479144bcd435e077d2 data/good-old-times/recipe/magnetizer.json
 733bbecd940d8aebcb2d549d0e8e35e5113687cf data/good-old-times/recipe/teleporter.json
 fd7a4d17721d043b203d894f87a1355caa4a42e1 data/good-old-times/recipe/tesla_coil.json
