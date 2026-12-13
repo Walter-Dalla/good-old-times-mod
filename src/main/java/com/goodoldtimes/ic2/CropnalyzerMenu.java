@@ -152,9 +152,19 @@ public class CropnalyzerMenu extends AbstractContainerMenu {
 		super.broadcastChanges();
 	}
 
+	/** Open while the player still carries the very stack it was opened with; otherwise the screen closes. */
 	@Override
 	public boolean stillValid(Player player) {
-		return true;
+		if (cropnalyzer == null) {
+			return true;
+		}
+		Inventory inventory = player.getInventory();
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			if (inventory.getItem(slot) == cropnalyzer) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** The cropnalyzer itself stays in the hand: no click picks it up or swaps it out. */

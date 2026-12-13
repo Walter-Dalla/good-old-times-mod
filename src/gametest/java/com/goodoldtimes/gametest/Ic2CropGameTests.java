@@ -631,6 +631,24 @@ public class Ic2CropGameTests {
 		helper.succeed();
 	}
 
+	/** The cropnalyzer's screen stays open only while the player still carries the stack it was opened with. */
+	@GameTest
+	public void cropnalyzerScreenClosesWhenTheStackLeavesThePlayer(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack cropnalyzer = new ItemStack(Ic2Crops.CROPNALYZER);
+		player.setItemInHand(InteractionHand.MAIN_HAND, cropnalyzer);
+		CropnalyzerMenu menu = CropnalyzerMenu.server(1, player.getInventory(), cropnalyzer);
+		check(helper, menu.stillValid(player), "closed with the cropnalyzer in hand");
+		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		player.setItemInHand(InteractionHand.OFF_HAND, cropnalyzer);
+		check(helper, menu.stillValid(player), "closed with the cropnalyzer in the off hand");
+		player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+		check(helper, !menu.stillValid(player), "open with the cropnalyzer gone");
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Crops.CROPNALYZER));
+		check(helper, !menu.stillValid(player), "open with another cropnalyzer in hand");
+		helper.succeed();
+	}
+
 	/**
 	 * The cropnalyzer on a plant names it without harvesting: "Unknown Crop" at scan level 0, the
 	 * name from level 1, the name with growth, gain and resistance from level 4.
