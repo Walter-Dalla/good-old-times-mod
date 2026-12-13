@@ -42,11 +42,16 @@ public final class Ic2Foam {
 					.strength(3.0F, 18.0F)
 					.sound(BlockSoundSets.STONE)
 					.noLootTable(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.STONE);
+	/** Compressed foam: the sprayer's and the CF pack's filling. */
+	public static final Item CF_PELLET = CoreItems.register("cf_pellet", Item::new, new Item.Properties());
+	/** One to a stack, 1602 damage points; listed full in the creative tab, born empty from the recipe. */
+	public static final SprayerItem CF_SPRAYER = CoreItems.register("cf_sprayer", SprayerItem::new,
+			new Item.Properties().durability(SprayerItem.MAX_DAMAGE));
 
 	private Ic2Foam() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CONSTRUCTION_FOAM_ITEM);
+		CoreCreativeTab.add(CONSTRUCTION_FOAM_ITEM, CF_PELLET, CF_SPRAYER);
 	}
 }

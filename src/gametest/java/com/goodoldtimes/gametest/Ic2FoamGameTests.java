@@ -1,21 +1,30 @@
 package com.goodoldtimes.gametest;
 
 import com.goodoldtimes.ic2.FoamWallBlock;
+import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Foam;
+import com.goodoldtimes.ic2.SprayerItem;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the IndustrialCraft 2 foam area. */
 public class Ic2FoamGameTests {
@@ -47,6 +56,96 @@ public class Ic2FoamGameTests {
 			}
 			assertWall(helper, foam);
 		});
+	}
+
+	/**
+	 * A 3 x 3 x 3 hollow in stone, sprayed through its south wall by a player looking north: 13 of
+	 * its 27 cells become foam and the sprayer takes 100 damage. A sprayer past 1501 refuses.
+	 */
+	@GameTest
+	public void sprayerFillsThirteenBlocksOfAHollow(GameTestHelper helper) {
+		for (int x = 0; x <= 4; x++) {
+			for (int y = 1; y <= 5; y++) {
+				for (int z = 0; z <= 4; z++) {
+					boolean inside = x >= 1 && x <= 3 && y >= 2 && y <= 4 && z >= 1 && z <= 3;
+					helper.setBlock(new BlockPos(x, y, z), inside ? Blocks.AIR : Blocks.STONE);
+				}
+			}
+		}
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setYRot(180.0F);
+		player.setXRot(0.0F);
+		BlockPos wall = new BlockPos(2, 3, 4);
+
+		ItemStack spent = new ItemStack(Ic2Foam.CF_SPRAYER);
+		spent.setDamageValue(SprayerItem.LAST_SPRAY + 1);
+		check(helper, spray(helper, player, spent, wall, Direction.NORTH) == InteractionResult.FAIL, "a spent sprayer sprayed");
+		check(helper, foamIn(helper) == 0, "a spent sprayer left foam");
+
+		ItemStack sprayer = new ItemStack(Ic2Foam.CF_SPRAYER);
+		InteractionResult result = spray(helper, player, sprayer, wall, Direction.NORTH);
+		check(helper, result.consumesAction(), "spray result " + result);
+		check(helper, foamIn(helper) == 13, "foam cells " + foamIn(helper));
+		check(helper, helper.getBlockState(new BlockPos(2, 3, 3)).is(Ic2Foam.CONSTRUCTION_FOAM), "the cell behind the wall is not foam");
+		check(helper, sprayer.getDamageValue() == 100, "damage " + sprayer.getDamageValue());
+		helper.succeed();
+	}
+
+	/**
+	 * Sixteen wooden scaffolds on stone: a spray on one turns 13 of them into foam, each dropping
+	 * itself, and leaves 3 standing.
+	 */
+	@GameTest
+	public void sprayerTurnsScaffoldsIntoFoam(GameTestHelper helper) {
+		for (int x = 0; x < 4; x++) {
+			for (int z = 0; z < 4; z++) {
+				helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+				helper.setBlock(new BlockPos(x, 1, z), Ic2Construction.SCAFFOLD);
+			}
+		}
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setXRot(90.0F);
+		ItemStack sprayer = new ItemStack(Ic2Foam.CF_SPRAYER);
+		check(helper, spray(helper, player, sprayer, new BlockPos(0, 1, 0), Direction.UP).consumesAction(), "the spray failed");
+		int foam = 0;
+		int scaffolds = 0;
+		for (int x = 0; x < 4; x++) {
+			for (int z = 0; z < 4; z++) {
+				BlockState state = helper.getBlockState(new BlockPos(x, 1, z));
+				foam += state.is(Ic2Foam.CONSTRUCTION_FOAM) ? 1 : 0;
+				scaffolds += state.is(Ic2Construction.SCAFFOLD) ? 1 : 0;
+			}
+		}
+		check(helper, foam == 13 && scaffolds == 3, "foam " + foam + ", scaffolds " + scaffolds);
+		int dropped = 0;
+		for (ItemEntity item : helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+				new AABB(Vec3.atCenterOf(helper.absolutePos(new BlockPos(-1, 0, -1))), Vec3.atCenterOf(helper.absolutePos(new BlockPos(5, 3, 5)))))) {
+			dropped += item.getItem().is(Ic2Construction.SCAFFOLD_ITEM) ? item.getItem().getCount() : 0;
+		}
+		check(helper, dropped == 13, "scaffolds dropped " + dropped);
+		check(helper, sprayer.getDamageValue() == 100, "damage " + sprayer.getDamageValue());
+		helper.succeed();
+	}
+
+	/** Uses {@code stack} on the {@code face} of {@code pos} (relative) as {@code player}. */
+	static InteractionResult spray(GameTestHelper helper, Player player, ItemStack stack, BlockPos pos, Direction face) {
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		BlockPos absolute = helper.absolutePos(pos);
+		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(absolute).relative(face, 0.5), face, absolute, false);
+		return stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+	}
+
+	/** Foam cells inside the hollow of {@link #sprayerFillsThirteenBlocksOfAHollow}. */
+	private static int foamIn(GameTestHelper helper) {
+		int count = 0;
+		for (int x = 1; x <= 3; x++) {
+			for (int y = 2; y <= 4; y++) {
+				for (int z = 1; z <= 3; z++) {
+					count += helper.getBlockState(new BlockPos(x, y, z)).is(Ic2Foam.CONSTRUCTION_FOAM) ? 1 : 0;
+				}
+			}
+		}
+		return count;
 	}
 
 	private static void assertWall(GameTestHelper helper, BlockPos pos) {

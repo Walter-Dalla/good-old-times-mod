@@ -337,5 +337,7 @@
 	"item.good-old-times.coffee_beans": "Coffee Beans",
 	"item.good-old-times.hops": "Hops",
 	"block.good-old-times.construction_foam": "Construction Foam",
-	"block.good-old-times.construction_foam_wall": "Construction Foam Wall"
+	"block.good-old-times.construction_foam_wall": "Construction Foam Wall",
+	"item.good-old-times.cf_pellet": "Construction Foam Pellet",
+	"item.good-old-times.cf_sprayer": "CF Sprayer"
 }

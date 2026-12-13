@@ -61,8 +61,43 @@ def _wall(color):
     return c
 
 
+def cf_pellet():
+    """A round grey pellet with a light top left and a dark rim."""
+    base = (196, 196, 188)
+    c = Canvas()
+    for y in range(4, 12):
+        for x in range(4, 12):
+            if (x - 7.5) ** 2 + (y - 7.5) ** 2 <= 14:
+                c.set(x, y, shade(base, grain(x, y, 63) * 8 - (x + y - 14) * 4))
+    c.set(6, 6, (236, 236, 230))
+    c.set(6, 7, (228, 228, 222))
+    c.outline((88, 88, 84))
+    return c
+
+
+def cf_sprayer():
+    """A grey stone can held diagonally, a nozzle at the top right and a trigger below."""
+    body = (128, 128, 124)
+    c = Canvas()
+    for i in range(9):
+        for w in range(-2, 3):
+            x, y = 3 + i + w, 13 - i + w
+            if abs(w) == 2:
+                c.set(x, y, shade(body, -40))
+            else:
+                c.set(x, y, shade(body, grain(x, y, 64) * 10 + w * 10))
+    c.set(12, 3, (60, 60, 58))
+    c.set(13, 2, (60, 60, 58))
+    c.set(14, 1, (232, 232, 224))
+    c.set(5, 14, (96, 72, 40))
+    c.set(4, 15, (96, 72, 40))
+    return c
+
+
 TEXTURES = {
     "block/construction_foam.png": construction_foam,
+    "item/cf_pellet.png": cf_pellet,
+    "item/cf_sprayer.png": cf_sprayer,
 }
 for _name, _color in WALL_COLORS.items():
     TEXTURES[f"block/construction_foam_wall_{_name}.png"] = (lambda color: lambda: _wall(color))(_color)

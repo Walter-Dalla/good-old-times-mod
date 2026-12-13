@@ -1,22 +1,57 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
+
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.FoamWallBlock;
 import com.goodoldtimes.ic2.Ic2Foam;
+import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.MachineRecipe;
+import com.goodoldtimes.ic2.SprayerItem;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import net.minecraft.world.level.ItemLike;
 
 /**
- * Data of the IndustrialCraft 2 construction foam: models and recipes. Called from
+ * Data of the IndustrialCraft 2 construction foam: recipes and models. Called from
  * {@link Ic2Data#addProviders}.
  */
 final class Ic2FoamData {
@@ -24,7 +59,107 @@ final class Ic2FoamData {
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
+		pack.addProvider(Recipes::new);
 		pack.addProvider(Models::new);
+	}
+
+	private static ResourceKey<Recipe<?>> key(String id) {
+		return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));
+	}
+
+	/** A component patch that sets the damage, for a result or an ingredient that is a partly spent item. */
+	static DataComponentPatch damaged(int damage) {
+		return DataComponentPatch.builder().set(DataComponents.DAMAGE, damage).build();
+	}
+
+	/**
+	 * Saves a shaped recipe whose result carries {@code components} (the vanilla builder writes only
+	 * a plain item); {@code rows} are the pattern's rows separated by {@code /}.
+	 */
+	static void shapedWithComponents(RecipeOutput output, String id, Item result, DataComponentPatch components, String rows,
+			Map<Character, Ingredient> key, String criterionName, Criterion<?> criterion) {
+		List<String> pattern = List.of(rows.split("/"));
+		ShapedRecipeBuilder builder = ShapedRecipeBuilder.shaped(output.lookup(Registries.ITEM), RecipeCategory.TOOLS, result);
+		pattern.forEach(builder::pattern);
+		key.forEach(builder::define);
+		builder.unlockedBy(criterionName, criterion);
+		builder.save(new WithResult(output, ShapedRecipePattern.of(key, pattern), new ItemStackTemplate(result, components)), key(id));
+	}
+
+	/**
+	 * The foam (shapeless, three from clay dust, water, redstone and coal dust), the pellet
+	 * (compressor, from foam) and the sprayer (cobblestone and a stick, born empty).
+	 */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					foam(Items.WATER_BUCKET, "construction_foam");
+					foam(Ic2Materials.WATER_CELL, "construction_foam_from_water_cell");
+					Ic2MachinesData.MachineRecipeBuilder.of(MachineRecipe.Process.COMPRESSING, Ingredient.of(Ic2Foam.CONSTRUCTION_FOAM_ITEM),
+							Ic2Foam.CF_PELLET, 1).save(output, "construction_foam");
+					shapedWithComponents(output, "cf_sprayer", Ic2Foam.CF_SPRAYER, damaged(SprayerItem.EMPTY), "SS /Ss /  S",
+							Map.of('S', Ingredient.of(Items.COBBLESTONE), 's', Ingredient.of(Items.STICK)), "has_cobblestone",
+							has(Items.COBBLESTONE));
+				}
+
+				private void foam(ItemLike water, String id) {
+					shapeless(RecipeCategory.BUILDING_BLOCKS, Ic2Foam.CONSTRUCTION_FOAM_ITEM, 3)
+							.requires(Ic2Materials.CLAY_DUST)
+							.requires(water)
+							.requires(Items.REDSTONE)
+							.requires(Ic2Materials.COAL_DUST)
+							.unlockedBy("has_clay_dust", has(Ic2Materials.CLAY_DUST))
+							.save(output, key(id));
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 foam recipes";
+		}
+	}
+
+	/** Passes everything through, with the shaped recipe's result replaced by {@code result}. */
+	private record WithResult(RecipeOutput output, ShapedRecipePattern pattern, ItemStackTemplate result) implements RecipeOutput {
+		@Override
+		public void accept(ResourceKey<Recipe<?>> id, Recipe<?> recipe, AdvancementHolder advancement) {
+			if (!(recipe instanceof ShapedRecipe shaped)) {
+				throw new IllegalStateException("not a shaped recipe: " + id);
+			}
+			output.accept(id, new ShapedRecipe(new Recipe.CommonInfo(shaped.showNotification()),
+					new CraftingRecipe.CraftingBookInfo(shaped.category(), shaped.group()), pattern, result), advancement);
+		}
+
+		@Override
+		public Advancement.Builder advancement() {
+			return output.advancement();
+		}
+
+		@Override
+		public <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> registry) {
+			return output.lookup(registry);
+		}
+
+		/** Deprecated in the game, but abstract: passed through as the rest. */
+		@Override
+		@SuppressWarnings("deprecation")
+		public <S> Stream<Holder.Reference<S>> listContextElements(ResourceKey<? extends Registry<? extends S>> registry) {
+			return output.listContextElements(registry);
+		}
+
+		@Override
+		public Identifier getRecipeIdentifier(Identifier identifier) {
+			return output.getRecipeIdentifier(identifier);
+		}
 	}
 
 	/** The foam one texture all round; the wall one cube per colour ({@code construction_foam_wall_<colour>}). */
@@ -48,6 +183,8 @@ final class Ic2FoamData {
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
+			generators.generateFlatItem(Ic2Foam.CF_PELLET, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Foam.CF_SPRAYER, ModelTemplates.FLAT_HANDHELD_ITEM);
 		}
 
 		@Override

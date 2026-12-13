@@ -337,5 +337,7 @@
 	"item.good-old-times.coffee_beans": "Grãos de café",
 	"item.good-old-times.hops": "Lúpulo",
 	"block.good-old-times.construction_foam": "Espuma de Construção",
-	"block.good-old-times.construction_foam_wall": "Parede de Espuma de Construção"
+	"block.good-old-times.construction_foam_wall": "Parede de Espuma de Construção",
+	"item.good-old-times.cf_pellet": "Pastilha de Espuma de Construção",
+	"item.good-old-times.cf_sprayer": "Pulverizador de Espuma"
 }

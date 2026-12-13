@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "good-old-times:clay_dust",
+    "good-old-times:water_cell",
+    "minecraft:redstone",
+    "good-old-times:coal_dust"
+  ],
+  "result": {
+    "count": 3,
+    "id": "good-old-times:construction_foam"
+  }
+}

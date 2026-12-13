@@ -1,0 +1,8 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 foam recipes
+323a8ab91360060dac22f98d6a99f70b7fff5ef5 data/good-old-times/advancement/recipes/building_blocks/construction_foam.json
+c3b789374b6f302909830b5d31ac9f54efdcc05e data/good-old-times/advancement/recipes/building_blocks/construction_foam_from_water_cell.json
+4616d5d222d2f37dcff4e3bdb0674f4773e8d63c data/good-old-times/advancement/recipes/tools/cf_sprayer.json
+5b818e0c0fdab87c04f6883bb29fdd7fbe94d250 data/good-old-times/recipe/cf_sprayer.json
+6eb7aca111bc986e567ad09bd9a37e42d4ca9573 data/good-old-times/recipe/compressing/construction_foam.json
+d47e22dd7c1d9151e7d1cc23e3f90c40c21ab9c4 data/good-old-times/recipe/construction_foam.json
+74a16676536afb41d3b2e1b77d3847f57ed6b146 data/good-old-times/recipe/construction_foam_from_water_cell.json

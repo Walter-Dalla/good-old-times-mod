@@ -402,6 +402,8 @@ Entidade da área: `good-old-times:primed_explosive` (um explosivo do IC2 aceso,
 | `good-old-times:construction_foam` | bloco | `ic2` | ic2-rest |
 | `good-old-times:construction_foam` | item | `ic2` | ic2-rest |
 | `good-old-times:construction_foam_wall` | bloco | `ic2` | ic2-rest |
+| `good-old-times:cf_pellet` | item | `ic2` | ic2-rest |
+| `good-old-times:cf_sprayer` | item | `ic2` | ic2-rest |
 
 ### IC2: reator
 

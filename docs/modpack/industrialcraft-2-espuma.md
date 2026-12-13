@@ -61,3 +61,36 @@ Numa fileira de 20 andaimes ao longo de x, o jato sobre andaimes que começa na 
 - Não dá nada ao ser quebrada, nem com Toque de Seda.
 - Tem uma de 16 cores (propriedade `color`, com os nomes das cores de tinta do jogo) e uma textura para cada cor. A parede que a espuma forma nasce cinza-claro: na 1.2.5 era o valor 7 da cor, que segue a ordem dos corantes (0 preto … 15 branco), o inverso da ordem da lã.
 - Não tem item nem aparece na aba criativa, como na 1.2.5.
+
+## Pastilha e pulverizador
+
+### Pastilha de espuma (`cf_pellet`)
+
+Item simples, pilha de 64. É a carga do pulverizador e da mochila CF. Sai do compressor: uma espuma de construção (o item) vira uma pastilha.
+
+### Pulverizador de espuma (`cf_sprayer`)
+
+- Um por pilha, 1602 pontos de dano. O dano é a espuma gasta: cada jato custa 100. Acima de 1501 ele não tem espuma para um jato próprio e recusa, a não ser que uma mochila CF vestida pague o jato (ver a mochila). Vazio, o dano fica em 1601.
+- Não é encantável nem reparável.
+- Na aba criativa aparece cheio (dano 0). Feito na bancada, nasce vazio (dano 1601).
+- **Uso num andaime de madeira.** Se o bloco clicado é um andaime de madeira (só o de madeira; o de ferro não), o jato começa nele e ignora as direções: até 13 andaimes de madeira ligados viram espuma, e cada um solta o que soltaria ao ser quebrado (ele mesmo e, se reforçado, os gravetos do reforço).
+- **Uso em qualquer outro bloco.** O jato começa no lugar vizinho da face clicada e segue a regra do jato com as direções do olhar; a espuma "cabe" onde a espuma de construção pode ficar (ar, fogo ou líquido). Se o lugar vizinho não serve, nada acontece e o pulverizador não gasta.
+- O jato que dá certo custa 100 de dano, a não ser que a mochila pague.
+
+### Receitas
+
+- **Espuma de construção**, sem forma, 3 unidades: pó de argila, balde de água, pedra vermelha e pó de carvão. Outra receita igual troca o balde de água por uma célula de água. O balde volta vazio, como em toda receita do jogo.
+- **Pastilha:** compressor, uma espuma de construção dá uma pastilha.
+- **Pulverizador**, de bancada, nasce vazio:
+
+  ```
+  S S .
+  S g .
+  . . S
+  ```
+
+  `S` pedregulho, `g` graveto.
+
+## Adiado
+
+- **Recarga do pulverizador na bancada** (`mod_IC2`): oito pastilhas em volta de um pulverizador vazio o enchem (dano 1), e um pulverizador com uma pastilha, sem forma, desce 200 de dano (as quinze receitas, de 1601 → 1401 até 201 → 1). A saída depende do dano da entrada, o que pede uma classe de receita própria: fica para a pintura (`paint`, onda 4).
