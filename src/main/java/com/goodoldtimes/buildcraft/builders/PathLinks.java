@@ -1,6 +1,6 @@
 package com.goodoldtimes.buildcraft.builders;
 
-import com.goodoldtimes.buildcraft.builders.MarkerLinks.Cell;
+import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

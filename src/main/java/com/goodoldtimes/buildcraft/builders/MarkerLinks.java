@@ -1,5 +1,6 @@
 package com.goodoldtimes.buildcraft.builders;
 
+import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,25 +15,22 @@ public final class MarkerLinks {
 	/** Number of axes: 0 x, 1 y, 2 z. */
 	public static final int AXES = 3;
 
-	/** A block position. */
-	public record Cell(int x, int y, int z) {
-		/** The coordinate on an axis (0 x, 1 y, 2 z). */
-		public int get(int axis) {
-			return switch (axis) {
-				case 0 -> x;
-				case 1 -> y;
-				default -> z;
-			};
-		}
+	/** The coordinate of a cell on an axis (0 x, 1 y, 2 z). */
+	static int coordinate(Cell cell, int axis) {
+		return switch (axis) {
+			case 0 -> cell.x();
+			case 1 -> cell.y();
+			default -> cell.z();
+		};
+	}
 
-		/** This cell moved by {@code offset} along an axis. */
-		public Cell offset(int axis, int offset) {
-			return switch (axis) {
-				case 0 -> new Cell(x + offset, y, z);
-				case 1 -> new Cell(x, y + offset, z);
-				default -> new Cell(x, y, z + offset);
-			};
-		}
+	/** The cell moved by {@code offset} along an axis. */
+	static Cell offset(Cell cell, int axis, int offset) {
+		return switch (axis) {
+			case 0 -> new Cell(cell.x() + offset, cell.y(), cell.z());
+			case 1 -> new Cell(cell.x(), cell.y() + offset, cell.z());
+			default -> new Cell(cell.x(), cell.y(), cell.z() + offset);
+		};
 	}
 
 	/** The land marks of the world. */
@@ -85,8 +83,8 @@ public final class MarkerLinks {
 		int[] min = new int[AXES];
 		int[] max = new int[AXES];
 		for (int n = 0; n < AXES; n++) {
-			int o = origin.get(n);
-			int a = axes[n] == null ? o : axes[n].get(n);
+			int o = coordinate(origin, n);
+			int a = axes[n] == null ? o : coordinate(axes[n], n);
 			min[n] = Math.min(o, a);
 			max[n] = Math.max(o, a);
 		}
@@ -122,10 +120,10 @@ public final class MarkerLinks {
 			return false;
 		}
 		for (int d = 1; d < MAX_SIZE; d++) {
-			if (linkTo(marks, mark, mark.offset(axis, d), axis)) {
+			if (linkTo(marks, mark, offset(mark, axis, d), axis)) {
 				return true;
 			}
-			if (linkTo(marks, mark, mark.offset(axis, -d), axis)) {
+			if (linkTo(marks, mark, offset(mark, axis, -d), axis)) {
 				return true;
 			}
 		}
@@ -198,7 +196,7 @@ public final class MarkerLinks {
 	 * from 63 blocks behind to the mark on the negative side.
 	 */
 	public static Box signalLine(Cell mark, int axis, boolean positive) {
-		Cell far = mark.offset(axis, positive ? MAX_SIZE - 1 : -(MAX_SIZE - 1));
+		Cell far = offset(mark, axis, positive ? MAX_SIZE - 1 : -(MAX_SIZE - 1));
 		return new Box(Math.min(mark.x(), far.x()), Math.min(mark.y(), far.y()), Math.min(mark.z(), far.z()),
 				Math.max(mark.x(), far.x()), Math.max(mark.y(), far.y()), Math.max(mark.z(), far.z()));
 	}

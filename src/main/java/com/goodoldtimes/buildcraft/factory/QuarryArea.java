@@ -17,7 +17,7 @@ public record QuarryArea(int xMin, int yMin, int zMin, int xMax, int yMax, int z
 	/** Height of the default box (the minimum height of any box). */
 	public static final int DEFAULT_SIZE_Y = 5;
 
-	/** A block position. */
+	/** A block position, shared by the quarry and the mark rules of the builders package. */
 	public record Cell(int x, int y, int z) {
 	}
 

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.goodoldtimes.buildcraft.builders.MarkerLinks.Cell;
+import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
