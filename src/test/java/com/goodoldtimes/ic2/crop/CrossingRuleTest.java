@@ -22,6 +22,26 @@ class CrossingRuleTest {
 		assertEquals(11, CrossingRule.ratio(CropSpecies.WEED, CropSpecies.WHEAT));
 	}
 
+	/** Total of the weights for wheat and hops parents on an empty double stick in full light. */
+	@Test
+	void theModernSpeciesJoinTheDraw() {
+		CropState crop = emptyDoubleStick();
+		CropFakes.Site site = wheatAndHops();
+		int total = 0;
+		int modern = 0;
+		for (CropCard card : CropSpecies.all().subList(1, CropSpecies.all().size())) {
+			if (card.canGrow(crop, site)) {
+				int weight = CrossingRule.ratio(card, CropSpecies.WHEAT) + CrossingRule.ratio(card, CropSpecies.HOPS);
+				total += weight;
+				if (card.id() >= 20 && card.id() <= 27) {
+					modern += weight;
+				}
+			}
+		}
+		assertEquals(1349, total);
+		assertEquals(136, modern);
+	}
+
 	/** Empty double stick in full light, wheat to the west and hops to the east, both ripe. */
 	private static CropFakes.Site wheatAndHops() {
 		CropFakes.Site site = new CropFakes.Site();
@@ -52,9 +72,15 @@ class CrossingRuleTest {
 		assertTrue(CrossingRule.attempt(wheat, wheatAndHops(), new Random(28)));
 		assertChild(wheat, CropSpecies.WHEAT, 15, 5, 19);
 
+		// With the eight modern species registered the draw that gave a rose among the 20 originals
+		// gives a carrot (same stats: only the species draw moved); the rose comes from another seed.
+		CropState carrot = emptyDoubleStick();
+		assertTrue(CrossingRule.attempt(carrot, wheatAndHops(), new Random(358)));
+		assertChild(carrot, ModernCropSpecies.CARROT, 17, 9, 21);
+
 		CropState rose = emptyDoubleStick();
-		assertTrue(CrossingRule.attempt(rose, wheatAndHops(), new Random(358)));
-		assertChild(rose, CropSpecies.ROSE, 17, 9, 21);
+		assertTrue(CrossingRule.attempt(rose, wheatAndHops(), new Random(5672)));
+		assertChild(rose, CropSpecies.ROSE, 15, 8, 17);
 
 		CropState hops = emptyDoubleStick();
 		assertTrue(CrossingRule.attempt(hops, wheatAndHops(), new Random(49)));

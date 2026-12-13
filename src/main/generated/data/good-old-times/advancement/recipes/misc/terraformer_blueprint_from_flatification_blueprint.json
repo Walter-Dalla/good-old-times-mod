@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_flatification_blueprint": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:flatification_blueprint"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:terraformer_blueprint_from_flatification_blueprint"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_flatification_blueprint"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:terraformer_blueprint_from_flatification_blueprint"
+    ]
+  }
+}

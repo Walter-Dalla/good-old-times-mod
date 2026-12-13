@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "minecraft:chest",
+    "M": "good-old-times:machine_block",
+    "c": "good-old-times:electronic_circuit"
+  },
+  "pattern": [
+    "c",
+    "M",
+    "C"
+  ],
+  "result": {
+    "id": "good-old-times:personal_safe"
+  }
+}

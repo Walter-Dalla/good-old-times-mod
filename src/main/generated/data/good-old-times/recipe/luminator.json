@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "good-old-times:copper_cable",
+    "G": "minecraft:glass",
+    "I": "#c:ingots/refined_iron",
+    "T": "good-old-times:ultra_low_current_cable"
+  },
+  "pattern": [
+    "ICI",
+    "GTG",
+    "GGG"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:luminator"
+  }
+}

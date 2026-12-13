@@ -379,5 +379,20 @@
 	"item.good-old-times.orange_painter": "Painter",
 	"item.good-old-times.white_painter": "Painter",
 	"message.good-old-times.painter_refill_on": "Painter automatic refill mode enabled",
-	"message.good-old-times.painter_refill_off": "Painter automatic refill mode disabled"
+	"message.good-old-times.painter_refill_off": "Painter automatic refill mode disabled",
+	"block.good-old-times.personal_safe": "Personal Safe",
+	"message.good-old-times.personal_safe_owned": "This safe is owned by %s",
+	"message.good-old-times.personal_safe_not_empty": "Can't wrench non-empty safe",
+	"item.good-old-times.coin": "Industrial Credit",
+	"block.good-old-times.tesla_coil": "Tesla Coil",
+	"block.good-old-times.magnetizer": "Magnetizer",
+	"block.good-old-times.luminator": "Luminator",
+	"block.good-old-times.terraformer": "Terraformer",
+	"item.good-old-times.terraformer_blueprint": "TFBP - Empty",
+	"item.good-old-times.cultivation_blueprint": "TFBP - Cultivation",
+	"item.good-old-times.irrigation_blueprint": "TFBP - Irrigation",
+	"item.good-old-times.chilling_blueprint": "TFBP - Chilling",
+	"item.good-old-times.desertification_blueprint": "TFBP - Desertification",
+	"item.good-old-times.flatification_blueprint": "TFBP - Flatification",
+	"item.good-old-times.mushroom_blueprint": "TFBP - Mushroom"
 }

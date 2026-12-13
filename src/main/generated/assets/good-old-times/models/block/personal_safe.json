@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "good-old-times:block/personal_safe_front",
+    "side": "good-old-times:block/personal_safe_side",
+    "top": "good-old-times:block/personal_safe_top"
+  }
+}

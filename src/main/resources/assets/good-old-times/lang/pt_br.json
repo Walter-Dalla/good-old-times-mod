@@ -379,5 +379,20 @@
 	"item.good-old-times.orange_painter": "Pintor",
 	"item.good-old-times.white_painter": "Pintor",
 	"message.good-old-times.painter_refill_on": "Recarga automática do pintor ligada",
-	"message.good-old-times.painter_refill_off": "Recarga automática do pintor desligada"
+	"message.good-old-times.painter_refill_off": "Recarga automática do pintor desligada",
+	"block.good-old-times.personal_safe": "Cofre pessoal",
+	"message.good-old-times.personal_safe_owned": "Este cofre pertence a %s",
+	"message.good-old-times.personal_safe_not_empty": "Não dá para retirar com a chave um cofre que não está vazio",
+	"item.good-old-times.coin": "Crédito industrial",
+	"block.good-old-times.tesla_coil": "Bobina de Tesla",
+	"block.good-old-times.magnetizer": "Magnetizador",
+	"block.good-old-times.luminator": "Luminador",
+	"block.good-old-times.terraformer": "Terraformador",
+	"item.good-old-times.terraformer_blueprint": "TFBP - Vazia",
+	"item.good-old-times.cultivation_blueprint": "TFBP - Cultivo",
+	"item.good-old-times.irrigation_blueprint": "TFBP - Irrigação",
+	"item.good-old-times.chilling_blueprint": "TFBP - Resfriamento",
+	"item.good-old-times.desertification_blueprint": "TFBP - Desertificação",
+	"item.good-old-times.flatification_blueprint": "TFBP - Nivelamento",
+	"item.good-old-times.mushroom_blueprint": "TFBP - Cogumelos"
 }

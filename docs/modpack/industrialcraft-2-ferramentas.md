@@ -161,6 +161,8 @@ A chave comum **sempre** paga: com menos de 10 usos ela ainda tira o bloco e se 
 
 Como nenhuma máquina nem gerador gira, a chave num deles sempre tenta tirar. Num armazenamento ou transformador, clicar na face atual (a de saída) tira o bloco.
 
+Um terraformador com planta dentro é exceção: a chave tira a planta, não o bloco, pelo preço de um giro (`industrialcraft-2-terraformador.md` § Planta).
+
 ## Alicate
 
 `cutter`: 512 pontos de durabilidade, empilha 1. O 1.2.5 quebrava quando o dano passava de 512; aqui é a durabilidade do jogo, que quebra quando o dano chega a 512 (um ponto a menos; a chave comum, com 160, segue a mesma regra).
@@ -286,5 +288,4 @@ As formas das receitas que ainda não têm arquivo:
 |---|---|
 | Conquistas (creeper morto pela motosserra, dragão morto pelo laser), com as do traje quântico em `industrialcraft-2-armaduras.md` | ic2-devices |
 | Registro no log do servidor de quem tirou um bloco com a chave inglesa | nenhuma |
-| Chave inglesa tirando a planta do terraformador | a execução do terraformador |
 | Caixa de ferramentas, pulverizador de espuma | ic2-devices |
