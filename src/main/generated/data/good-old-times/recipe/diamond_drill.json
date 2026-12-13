@@ -1,0 +1,14 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "D": "#c:gems/diamond",
+    "d": "good-old-times:mining_drill"
+  },
+  "pattern": [
+    " D ",
+    "DdD"
+  ],
+  "result": {
+    "id": "good-old-times:diamond_drill"
+  }
+}

@@ -25,7 +25,8 @@ import com.google.gson.JsonParser;
  * Reads the data of the machines outside the common cycle written by {@code runDatagen} and the
  * lang files as plain JSON (ic2-machines-32 to 35): what each drops (the drop table of
  * {@code docs/modpack/industrialcraft-2-maquinas.md}), its crafting recipe, its block state and
- * models, both names, and that nothing crafts the mass fabricator yet. No game class is loaded.
+ * models, both names, and that the mass fabricator has its one recipe and no other. No game class
+ * is loaded.
  */
 class Ic2SpecialMachinesDataTest {
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
@@ -55,7 +56,9 @@ class Ic2SpecialMachinesDataTest {
 				Arguments.of("canning_machine", List.of("TCT", "TMT", "TTT"),
 						Map.of("T", "#c:ingots/tin", "C", NS + "electronic_circuit", "M", NS + "machine_block")),
 				Arguments.of("electrolyzer", List.of("c c", "cCc", "EME"),
-						Map.of("c", NS + "copper_cable", "C", NS + "electronic_circuit", "E", NS + "empty_cell", "M", NS + "machine_block")));
+						Map.of("c", NS + "copper_cable", "C", NS + "electronic_circuit", "E", NS + "empty_cell", "M", NS + "machine_block")),
+				Arguments.of("mass_fabricator", List.of("GCG", "ALA", "GCG"),
+						Map.of("G", "#c:dusts/glowstone", "C", NS + "advanced_circuit", "A", NS + "advanced_machine_block", "L", NS + "lapotron_crystal")));
 	}
 
 	private static JsonObject read(Path file) throws IOException {
@@ -126,9 +129,9 @@ class Ic2SpecialMachinesDataTest {
 		}
 	}
 
-	/** It needs the lapotron crystal (ic2-electric-items): no recipe of the mod makes it yet. */
+	/** The mass fabricator has a single recipe in 1.95b: no other recipe of the mod names it. */
 	@Test
-	void noRecipeMakesTheMassFabricator() throws IOException {
+	void onlyItsOwnRecipeMakesTheMassFabricator() throws IOException {
 		List<Path> makers = new ArrayList<>();
 		try (Stream<Path> files = Files.walk(DATA.resolve("recipe"))) {
 			for (Path file : files.filter(path -> path.toString().endsWith(".json")).toList()) {
@@ -137,7 +140,7 @@ class Ic2SpecialMachinesDataTest {
 				}
 			}
 		}
-		assertEquals(List.of(), makers);
+		assertEquals(List.of(DATA.resolve("recipe/mass_fabricator.json")), makers);
 	}
 
 	@ParameterizedTest

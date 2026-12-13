@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:re_battery",
+    "F": "#c:player_workstations/furnaces",
+    "M": "good-old-times:machine_block"
+  },
+  "pattern": [
+    "B",
+    "M",
+    "F"
+  ],
+  "result": {
+    "id": "good-old-times:ic2_generator"
+  }
+}

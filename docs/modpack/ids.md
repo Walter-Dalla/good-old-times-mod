@@ -19,7 +19,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
 
    As texturas de um mod ficam em `tools/textures/<mod>.py` e a especificação em `docs/modpack/<mod>.md`.
 
-   O IndustrialCraft 2 é dividido por área. A especificação fica em `industrialcraft-2.md` (rede de EU), `industrialcraft-2-materiais.md`, `industrialcraft-2-maquinas.md`, `industrialcraft-2-geradores.md` e `industrialcraft-2-recursos.md`. Além dos quatro pontos de entrada acima, ele tem um arquivo de registro (`Ic2Resources`, `Ic2Materials`, `Ic2Machines`, `Ic2Generators`, chamados de `Ic2.register()`), um de datagen (`Ic2ResourcesData`, `Ic2MaterialsData`, `Ic2MachinesData`, `Ic2GeneratorsData`, mais `Ic2CraftingData` para as receitas de bancada, chamados de `Ic2Data.addProviders`), um de cliente (`Ic2MachinesClient`, `Ic2GeneratorsClient`, chamados de `Ic2Client.register()`) e um de gametest (`Ic2ResourceGameTests`, `Ic2MaterialGameTests`, `Ic2MachineGameTests`, `Ic2GeneratorGameTests`, listados logo depois de `Ic2GameTests`) por área. Os ids de cada área vão na tabela com o título da área, abaixo da tabela principal.
+   O IndustrialCraft 2 é dividido por área. A especificação fica em `industrialcraft-2.md` (rede de EU), `industrialcraft-2-materiais.md`, `industrialcraft-2-maquinas.md`, `industrialcraft-2-geradores.md`, `industrialcraft-2-recursos.md`, `industrialcraft-2-itens.md` (carga e baterias), `industrialcraft-2-ferramentas.md` e `industrialcraft-2-armaduras.md`. Além dos quatro pontos de entrada acima, ele tem um arquivo de registro (`Ic2Resources`, `Ic2Materials`, `Ic2Machines`, `Ic2Generators`, `Ic2ElectricItems`, `Ic2Tools`, `Ic2Armor`, `Ic2Keys`, `Ic2Laser`, chamados de `Ic2.register()`), um de datagen (`Ic2ResourcesData`, `Ic2MaterialsData`, `Ic2MachinesData`, `Ic2GeneratorsData`, mais `Ic2CraftingData` para as receitas de bancada, e `Ic2ItemsData`, `Ic2ToolsData`, `Ic2ArmorData`, `Ic2LaserData`, chamados de `Ic2Data.addProviders`), um de cliente (`Ic2MachinesClient`, `Ic2GeneratorsClient`, `Ic2ItemsClient`, chamados de `Ic2Client.register()`) e um de gametest (`Ic2ResourceGameTests`, `Ic2MaterialGameTests`, `Ic2MachineGameTests`, `Ic2GeneratorGameTests`, `Ic2ItemGameTests`, `Ic2ToolGameTests`, `Ic2ArmorGameTests`, `Ic2LaserGameTests`, listados logo depois de `Ic2GameTests`) por área. Os ids de cada área vão na tabela com o título da área, abaixo da tabela principal.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
 ## Parte 2: tabela
@@ -252,6 +252,84 @@ Tabela de saque da área: `good-old-times:gameplay/scrap_box` (a lista da caixa 
 | `good-old-times:wind_mill` | bloco | `ic2` | ic2-machines |
 | `good-old-times:wind_mill` | item | `ic2` | ic2-machines |
 | `good-old-times:wind_mill` | menu | `ic2` | ic2-machines |
+
+### IC2: itens elétricos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:re_battery` | item | `ic2` | ic2-electric-items |
+| `good-old-times:energy_crystal` | item | `ic2` | ic2-electric-items |
+| `good-old-times:lapotron_crystal` | item | `ic2` | ic2-electric-items |
+| `good-old-times:single_use_battery` | item | `ic2` | ic2-electric-items |
+| `good-old-times:electric_shaped` | tipo de receita | `ic2` | ic2-electric-items |
+
+Componente de dados da área: `good-old-times:charge` (a carga de um item elétrico, um inteiro; `Ic2Electric.CHARGE`, pacote `ic2`, execução ic2-electric-items). Fica fora da tabela porque "componente" não é um dos tipos que o `IdsDocTest` conhece.
+
+### IC2: ferramentas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:mining_drill` | item | `ic2` | ic2-electric-items |
+| `good-old-times:diamond_drill` | item | `ic2` | ic2-electric-items |
+| `good-old-times:chainsaw` | item | `ic2` | ic2-electric-items |
+| `good-old-times:electric_hoe` | item | `ic2` | ic2-electric-items |
+| `good-old-times:electric_treetap` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_pickaxe` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_axe` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_shovel` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_sword` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_hoe` | item | `ic2` | ic2-electric-items |
+| `good-old-times:nano_saber` | item | `ic2` | ic2-electric-items |
+| `good-old-times:od_scanner` | item | `ic2` | ic2-electric-items |
+| `good-old-times:ov_scanner` | item | `ic2` | ic2-electric-items |
+| `good-old-times:eu_meter` | item | `ic2` | ic2-electric-items |
+| `good-old-times:ic2_wrench` | item | `ic2` | ic2-electric-items |
+| `good-old-times:electric_wrench` | item | `ic2` | ic2-electric-items |
+| `good-old-times:cutter` | item | `ic2` | ic2-electric-items |
+
+Componentes de dados da área: `good-old-times:saber_active` (o sabre nano ligado, só escrito como verdadeiro; `Ic2Tools.SABER_ACTIVE`), `good-old-times:meter_reading` (a última leitura do medidor de EU: bloco, total conduzido e tempo do mundo; `Ic2Tools.METER_READING`) e `good-old-times:lossless` (o modo sem perda da chave elétrica; `Ic2Tools.LOSSLESS`), pacote `ic2`, execução ic2-electric-items. Ficam fora da tabela pelo mesmo motivo de `good-old-times:charge`.
+
+### IC2: armaduras
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:iridium_plate` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_helmet` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_chestplate` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_leggings` | item | `ic2` | ic2-electric-items |
+| `good-old-times:bronze_boots` | item | `ic2` | ic2-electric-items |
+| `good-old-times:composite_vest` | item | `ic2` | ic2-electric-items |
+| `good-old-times:rubber_boots` | item | `ic2` | ic2-electric-items |
+| `good-old-times:nano_helmet` | item | `ic2` | ic2-electric-items |
+| `good-old-times:nano_chestplate` | item | `ic2` | ic2-electric-items |
+| `good-old-times:nano_leggings` | item | `ic2` | ic2-electric-items |
+| `good-old-times:nano_boots` | item | `ic2` | ic2-electric-items |
+| `good-old-times:batpack` | item | `ic2` | ic2-electric-items |
+| `good-old-times:lappack` | item | `ic2` | ic2-electric-items |
+| `good-old-times:solar_helmet` | item | `ic2` | ic2-electric-items |
+| `good-old-times:static_boots` | item | `ic2` | ic2-electric-items |
+| `good-old-times:fuel_can` | item | `ic2` | ic2-electric-items |
+| `good-old-times:filled_fuel_can` | item | `ic2` | ic2-electric-items |
+| `good-old-times:jetpack` | item | `ic2` | ic2-electric-items |
+| `good-old-times:electric_jetpack` | item | `ic2` | ic2-electric-items |
+| `good-old-times:quantum_helmet` | item | `ic2` | ic2-electric-items |
+| `good-old-times:quantum_chestplate` | item | `ic2` | ic2-electric-items |
+| `good-old-times:quantum_leggings` | item | `ic2` | ic2-electric-items |
+| `good-old-times:quantum_boots` | item | `ic2` | ic2-electric-items |
+
+Componente de dados da área: `good-old-times:static_boots_origin` (o bloco x e z lembrado pelas botas estáticas; `StaticBootsItem.ORIGIN`, pacote `ic2`, execução ic2-electric-items). Fica fora da tabela pelo mesmo motivo de `good-old-times:charge`.
+
+Componentes de dados dos jetpacks e das latas, fora da tabela pelo mesmo motivo: `good-old-times:jetpack_fuel` (combustível do jetpack, `JetpackItem.FUEL`), `good-old-times:jetpack_hover` (modo pairar e seu temporizador, `JetpackItem.HOVER`) e `good-old-times:fuel_value` (valor de combustível da lata cheia, `FilledFuelCanItem.FUEL_VALUE`); pacote `ic2`, execução ic2-electric-items.
+
+### IC2: laser
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:mining_laser` | item | `ic2` | ic2-electric-items |
+
+Componente de dados da área: `good-old-times:laser_mode` (o modo do laser, um inteiro de 0 a 6; `Ic2Laser.LASER_MODE`, pacote `ic2`, execução ic2-electric-items). Payload da área: `good-old-times:keys` (as teclas do IC2, do cliente para o servidor, um byte; `Ic2Keys.KeysPayload`, pacote `ic2`, execução ic2-electric-items). Entidade da área: `good-old-times:mining_laser` (o raio do laser, não salvo com o mundo; `Ic2Laser.BEAM`, pacote `ic2`, execução ic2-electric-items).
+
+Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old-times:ic2.wrench`, `ic2.mining_laser`, `ic2.mining_laser_low_focus`, `ic2.mining_laser_long_range`, `ic2.mining_laser_scatter`, `ic2.mining_laser_explosive`, `ic2.od_scanner`, `ic2.insulation_cutters`, `ic2.treetap`, `ic2.chainsaw_use`, `ic2.chainsaw_idle`, `ic2.chainsaw_stop`, `ic2.jetpack_loop`, `ic2.drill_hard`, `ic2.drill_soft`, `ic2.drill_use_loop`, `ic2.nanosabre_powerup`, `ic2.nanosabre_swing`, `ic2.nanosabre_idle`, `ic2.battery_use`, `ic2.quantum_boots` e `ic2.quantum_helmet_loop`, todos no espaço `good-old-times` (`Ic2Sounds`, arquivos em `sounds.json`, pacote `ic2`, execução ic2-electric-items).
 
 ### BuildCraft
 

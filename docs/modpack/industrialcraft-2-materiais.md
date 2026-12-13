@@ -186,8 +186,12 @@ Mesma forma de tabela; os resultados são as máquinas (`industrialcraft-2-maqui
 | `wind_mill` | `I I/ G /I I` | I `#c:ingots/iron`, G `ic2_generator` | 1 `wind_mill` |
 | `overclocker_upgrade` | `CCC/WEW` | C `coolant_cell`, W `copper_cable`, E `electronic_circuit` | 1 `overclocker_upgrade` |
 | `transformer_upgrade` | `GGG/WTW/GEG` | G `#c:glass_blocks/colorless`, W `double_insulated_gold_cable`, T `mv_transformer`, E `electronic_circuit` | 1 `transformer_upgrade` |
+| `ic2_generator` | `B/M/F` | B `re_battery`, M `machine_block`, F `#c:player_workstations/furnaces` | 1 `ic2_generator` |
+| `ic2_generator_alt` | ` B /III/ F ` | B `re_battery`, I `#c:ingots/refined_iron`, F `iron_furnace` | 1 `ic2_generator` |
+| `energy_storage_upgrade` | `www/WBW/wEw` | w `#minecraft:planks`, W `copper_cable`, B `re_battery`, E `electronic_circuit` | 1 `energy_storage_upgrade` |
+| `mass_fabricator` | `GCG/ALA/GCG` | G `#c:dusts/glowstone`, C `advanced_circuit`, A `advanced_machine_block`, L `lapotron_crystal` | 1 `mass_fabricator` |
 
-Sem receita por ora (ver `industrialcraft-2.md` § Adiado): o gerador a combustível (`ic2_generator`, as duas formas levam a bateria RE), a melhoria de armazenamento de energia (bateria RE) e o fabricador de massa (cristal lapotron), todos da ic2-electric-items.
+As quatro últimas levam a bateria RE ou o cristal lapotron (`Ic2DeferredRecipesDataTest`). Na 1.95b cada receita com a bateria RE estava escrita duas vezes, com a bateria vazia e com a carregada; aqui a bateria é um item só, e a receita é uma. A carga da bateria ou do cristal usado se perde, como no original. O fabricador de massa tem uma forma só na 1.95b.
 
 ### Máquinas sobre os recursos
 
@@ -287,6 +291,7 @@ A lista é a tabela de saque `good-old-times:gameplay/scrap_box` (tipo presente,
 | `good-old-times:copper_dust` | 8 |  |
 | `good-old-times:tin_dust` | 8 |  |
 | `good-old-times:plantball` | 7 |  |
+| `good-old-times:single_use_battery` | 7 | bateria SU |
 | `good-old-times:iron_dust` | 7 |  |
 | `good-old-times:gold_dust` | 7 |  |
 | `minecraft:slime_ball` | 6 |  |
@@ -298,9 +303,7 @@ A lista é a tabela de saque `good-old-times:gameplay/scrap_box` (tipo presente,
 | `minecraft:copper_ore` | 7 | o minério de cobre do jogo |
 | `good-old-times:tin_ore` | 7 |  |
 
-Soma dos pesos: **521**. A chance de um item é o peso ÷ 521 (o diamante: 1 em 521). Na 1.2.5 a soma era 52,11 e a enxada pesava 5,01; ×10 e inteiro, a enxada fica com 50 e a soma perde 0,1.
-
-Fica de fora até o item existir: a bateria SU (peso 7), da ic2-electric-items (ver `industrialcraft-2.md` § Adiado).
+Soma dos pesos: **528**. A chance de um item é o peso ÷ 528 (o diamante: 1 em 528). Na 1.2.5 a soma era 52,11 e a enxada pesava 5,01; ×10 e inteiro, a enxada fica com 50 e a soma perde 0,1.
 
 ## Combustível
 

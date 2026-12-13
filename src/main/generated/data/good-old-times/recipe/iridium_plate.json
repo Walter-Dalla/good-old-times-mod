@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:advanced_alloy",
+    "D": "#c:gems/diamond",
+    "I": "good-old-times:iridium_ore"
+  },
+  "pattern": [
+    "IAI",
+    "ADA",
+    "IAI"
+  ],
+  "result": {
+    "id": "good-old-times:iridium_plate"
+  }
+}

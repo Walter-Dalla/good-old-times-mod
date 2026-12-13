@@ -1,0 +1,9 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IC2 electric item models
+94897e2b53e3d55b8c051606bc5c536f4ff8f9fd assets/good-old-times/items/energy_crystal.json
+6eae4191f2a17383edf475f3c5483849b4ecdc56 assets/good-old-times/items/lapotron_crystal.json
+ab4497ed9bfa85493ffa08c6092f473f8f261ea9 assets/good-old-times/items/re_battery.json
+3cc0739af04126d5835e8c5e946cef1f52ad9ccb assets/good-old-times/items/single_use_battery.json
+9c9b9c2d4f5ff1f0a53b450331b3f9943067a3bb assets/good-old-times/models/item/energy_crystal.json
+34a401d039040561908d251358481d68c90927fc assets/good-old-times/models/item/lapotron_crystal.json
+67a4e807914bb9928367a86d2797dce4a81856a5 assets/good-old-times/models/item/re_battery.json
+d14df4446e64ccdaab717bd55bcbf04e4d2c9bd0 assets/good-old-times/models/item/single_use_battery.json

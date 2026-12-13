@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "C": "good-old-times:carbon_plate",
+    "c": "good-old-times:energy_crystal"
+  },
+  "pattern": [
+    "CcC",
+    "C C",
+    "C C"
+  ],
+  "result": {
+    "id": "good-old-times:nano_leggings"
+  }
+}

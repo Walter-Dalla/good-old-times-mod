@@ -10,15 +10,24 @@ import com.goodoldtimes.ic2.ElectricMachineMenu;
 import com.goodoldtimes.ic2.ElectrolyzerBlockEntity;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
+import com.goodoldtimes.ic2.FilledFuelCanItem;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Armor;
+import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.InductionFurnaceBlockEntity;
 import com.goodoldtimes.ic2.IronFurnaceBlockEntity;
+import com.goodoldtimes.ic2.JetpackItem;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.MassFabricatorBlockEntity;
+import com.goodoldtimes.ic2.SingleUseBatteryItem;
+import com.goodoldtimes.ic2.SpecialMachineMenu;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.item.JetpackRule;
 import com.goodoldtimes.ic2.machine.CannerRule;
 import com.goodoldtimes.ic2.machine.ElectrolyzerRule;
 import com.goodoldtimes.ic2.machine.InductionRule;
@@ -228,6 +237,133 @@ public class Ic2MachineGameTests {
 			check(helper, countOf(player.getInventory(), Items.REDSTONE) == 3, "dust lost on the way out");
 			check(helper, !server.getSlot(ElectricMachineBlockEntity.OUTPUT_SLOT).mayPlace(new ItemStack(Items.IRON_ORE)),
 					"the output takes items");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A full RE battery in the lower slot runs the macerator: it gives 100 EU (its transfer limit)
+	 * whenever the machine asks, and every EU that left the battery is in the machine or was spent
+	 * on the progress.
+	 */
+	@GameTest
+	public void maceratorRunsFromABatteryInTheLowerSlot(GameTestHelper helper) {
+		ElectricMachineBlockEntity macerator = machine(helper, A, MachineKind.MACERATOR);
+		macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		ItemStack battery = Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY);
+		int full = Ic2Electric.charge(battery);
+		check(helper, ElectricMachineBlockEntity.acceptsInSlot(ElectricMachineBlockEntity.LOWER_SLOT, battery), "the lower slot refuses the battery");
+		macerator.setItem(ElectricMachineBlockEntity.LOWER_SLOT, battery);
+		helper.runAfterDelay(TICKS, () -> {
+			int given = full - Ic2Electric.charge(macerator.getItem(ElectricMachineBlockEntity.LOWER_SLOT));
+			int progress = macerator.cycle().progress();
+			// At most the limit a tick; the last draw before the ceiling can be smaller.
+			check(helper, given >= 100 && given <= 100 * (TICKS + 1), "the battery gave " + given);
+			check(helper, macerator.buffer().energy() <= macerator.buffer().ceiling(), "above the ceiling: " + macerator.buffer().energy());
+			check(helper, progress > 0, "no progress");
+			check(helper, given == macerator.buffer().energy() + MachineKind.MACERATOR.energyPerTick() * progress,
+					"the battery gave " + given + ", the macerator holds " + macerator.buffer().energy() + " after " + progress + " ticks of work");
+			helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A macerator draws from an item as a tier-1 sink: an energy crystal (tier 2) sits in its lower
+	 * slot and gives nothing; with a transformer upgrade it gives 250 EU at a time, its limit.
+	 */
+	@GameTest
+	public void maceratorNeedsATransformerUpgradeForACrystal(GameTestHelper helper) {
+		ItemStack crystal = Ic2Electric.charged(Ic2ElectricItems.ENERGY_CRYSTAL);
+		int full = Ic2Electric.charge(crystal);
+		check(helper, ElectricMachineBlockEntity.acceptsInSlot(ElectricMachineBlockEntity.LOWER_SLOT, crystal), "the lower slot refuses the crystal");
+		ElectricMachineBlockEntity plain = machine(helper, A, MachineKind.MACERATOR);
+		plain.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		plain.setItem(ElectricMachineBlockEntity.LOWER_SLOT, crystal.copy());
+		ElectricMachineBlockEntity upgraded = machine(helper, C, MachineKind.MACERATOR);
+		upgraded.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		upgraded.setItem(ElectricMachineBlockEntity.LOWER_SLOT, crystal.copy());
+		upgraded.setItem(ElectricMachineBlockEntity.FIRST_UPGRADE_SLOT, new ItemStack(Ic2Materials.TRANSFORMER_UPGRADE));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, Ic2Electric.charge(plain.getItem(ElectricMachineBlockEntity.LOWER_SLOT)) == full, "the crystal gave to a plain macerator");
+			check(helper, plain.buffer().energy() == 0 && plain.cycle().progress() == 0,
+					"the plain macerator holds " + plain.buffer().energy() + ", progress " + plain.cycle().progress());
+			int given = full - Ic2Electric.charge(upgraded.getItem(ElectricMachineBlockEntity.LOWER_SLOT));
+			int progress = upgraded.cycle().progress();
+			check(helper, given >= 250, "the crystal gave " + given + " to the upgraded macerator");
+			check(helper, progress > 0, "the upgraded macerator did not work");
+			check(helper, given == upgraded.buffer().energy() + MachineKind.MACERATOR.energyPerTick() * progress,
+					"the crystal gave " + given + ", the macerator holds " + upgraded.buffer().energy() + " after " + progress + " ticks of work");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A charged mining drill provides no energy: the lower slot refuses it, and set there anyway it
+	 * gives nothing.
+	 */
+	@GameTest
+	public void maceratorTakesNothingFromANonProvidingItem(GameTestHelper helper) {
+		ItemStack drill = Ic2Electric.charged(Ic2Tools.MINING_DRILL);
+		int full = Ic2Electric.charge(drill);
+		check(helper, !ElectricMachineBlockEntity.acceptsInSlot(ElectricMachineBlockEntity.LOWER_SLOT, drill), "the lower slot takes the drill");
+		ElectricMachineBlockEntity macerator = machine(helper, A, MachineKind.MACERATOR);
+		macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		macerator.setItem(ElectricMachineBlockEntity.LOWER_SLOT, drill);
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, Ic2Electric.charge(macerator.getItem(ElectricMachineBlockEntity.LOWER_SLOT)) == full, "the drill gave energy");
+			check(helper, macerator.buffer().energy() == 0 && macerator.cycle().progress() == 0,
+					"the macerator holds " + macerator.buffer().energy() + ", progress " + macerator.cycle().progress());
+			helper.succeed();
+		});
+	}
+
+	/** A single-use battery in the lower slot adds 1000 EU and is spent, one at a time. */
+	@GameTest
+	public void maceratorSpendsASingleUseBattery(GameTestHelper helper) {
+		ElectricMachineBlockEntity macerator = machine(helper, A, MachineKind.MACERATOR);
+		macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE));
+		macerator.setItem(ElectricMachineBlockEntity.LOWER_SLOT, new ItemStack(Ic2ElectricItems.SINGLE_USE_BATTERY, 2));
+		helper.runAfterDelay(TICKS, () -> {
+			int progress = macerator.cycle().progress();
+			check(helper, macerator.getItem(ElectricMachineBlockEntity.LOWER_SLOT).getCount() == 1,
+					"batteries left: " + macerator.getItem(ElectricMachineBlockEntity.LOWER_SLOT));
+			check(helper, macerator.buffer().energy() + MachineKind.MACERATOR.energyPerTick() * progress == SingleUseBatteryItem.ENERGY,
+					"the macerator holds " + macerator.buffer().energy() + " after " + progress + " ticks of work");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * The lower slots of the induction furnace (tier 2) and the canning machine (tier 1) take the
+	 * providing items of their tier at most; shift-click puts a battery in the furnace's lower slot,
+	 * not in an input; the furnace draws from a crystal.
+	 */
+	@GameTest
+	public void specialMachinesTakeTheEnergyItemsOfTheirTier(GameTestHelper helper) {
+		ItemStack battery = new ItemStack(Ic2ElectricItems.RE_BATTERY);
+		ItemStack crystal = Ic2Electric.charged(Ic2ElectricItems.ENERGY_CRYSTAL);
+		ItemStack lapotron = new ItemStack(Ic2ElectricItems.LAPOTRON_CRYSTAL);
+		int furnaceLower = InductionFurnaceBlockEntity.LOWER_SLOT;
+		int cannerLower = CanningMachineBlockEntity.LOWER_SLOT;
+		check(helper, InductionFurnaceBlockEntity.acceptsInSlot(furnaceLower, crystal) && !InductionFurnaceBlockEntity.acceptsInSlot(furnaceLower, lapotron),
+				"induction furnace lower slot: crystal / lapotron crystal");
+		check(helper, CanningMachineBlockEntity.acceptsInSlot(cannerLower, battery) && !CanningMachineBlockEntity.acceptsInSlot(cannerLower, crystal),
+				"canning machine lower slot: battery / crystal");
+		check(helper, CanningMachineBlockEntity.acceptsInSlot(cannerLower, new ItemStack(Ic2ElectricItems.SINGLE_USE_BATTERY)),
+				"canning machine lower slot refuses a single-use battery");
+
+		InductionFurnaceBlockEntity furnace = inductionFurnace(helper, A, 0);
+		furnace.rule().buffer().setEnergy(0);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SpecialMachineMenu menu = SpecialMachineMenu.server(SpecialMachineMenu.Kind.INDUCTION_FURNACE, 1, player.getInventory(), furnace);
+		player.getInventory().setItem(9, crystal.copy());
+		menu.quickMoveStack(player, SpecialMachineMenu.Kind.INDUCTION_FURNACE.places().size());
+		check(helper, menu.getSlot(furnaceLower).getItem().is(Ic2ElectricItems.ENERGY_CRYSTAL), "the crystal is not in the lower slot");
+		int full = Ic2Electric.charge(crystal);
+		helper.runAfterDelay(TICKS, () -> {
+			int given = full - Ic2Electric.charge(furnace.getItem(furnaceLower));
+			check(helper, given > 0 && given % 250 == 0, "the crystal gave " + given + " to the furnace");
 			helper.succeed();
 		});
 	}
@@ -487,6 +623,86 @@ public class Ic2MachineGameTests {
 			helper.assertBlockProperty(A, MachineBlock.ACTIVE, false);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Six coalfuel cells and an empty fuel can, full energy: one cell every 100 ticks, and on tick
+	 * 601 the can is a filled fuel can of 6 × 2548; the other empty can stays. The fuel slot takes
+	 * the cells and the boosters, the can slot the fuel can.
+	 */
+	@GameTest(maxTicks = 640)
+	public void cannerFillsAFuelCanFromCoalfuelCells(GameTestHelper helper) {
+		check(helper, CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.FOOD_SLOT, new ItemStack(Ic2Materials.BIOFUEL_CELL))
+				&& CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.FOOD_SLOT, new ItemStack(Items.GUNPOWDER))
+				&& !CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.FOOD_SLOT, new ItemStack(Items.COBBLESTONE)),
+				"fuel slot: biofuel cell, gunpowder / cobblestone");
+		check(helper, CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.CAN_SLOT, new ItemStack(Ic2Armor.FUEL_CAN))
+				&& !CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.LOWER_SLOT, new ItemStack(Ic2Armor.FUEL_CAN)),
+				"the fuel can goes to the can slot only");
+		CanningMachineBlockEntity canner = canningMachine(helper, A, new ItemStack(Ic2Materials.COALFUEL_CELL, 6), 0);
+		canner.setItem(CanningMachineBlockEntity.CAN_SLOT, new ItemStack(Ic2Armor.FUEL_CAN, 2));
+		int done = CannerRule.FUEL_TICKS + 1;
+		helper.startSequence()
+				.thenExecuteAfter(CannerRule.FUEL_STEP_TICKS + 5, () -> {
+					check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).getCount() == 5,
+							"cells after one step " + canner.getItem(CanningMachineBlockEntity.FOOD_SLOT));
+					check(helper, canner.rule().fuelGathered() == CannerRule.COALFUEL_VALUE, "gathered " + canner.rule().fuelGathered());
+					helper.assertBlockProperty(A, MachineBlock.ACTIVE, true);
+				})
+				.thenExecuteAfter(done - CannerRule.FUEL_STEP_TICKS - 10, () -> check(helper,
+						canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).isEmpty(), "filled before tick " + done))
+				.thenExecuteAfter(10, () -> {
+					ItemStack output = canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, output.is(Ic2Armor.FILLED_FUEL_CAN) && FilledFuelCanItem.value(output) == 6 * CannerRule.COALFUEL_VALUE,
+							"output " + output + " of " + FilledFuelCanItem.value(output));
+					ItemStack cans = canner.getItem(CanningMachineBlockEntity.CAN_SLOT);
+					check(helper, cans.is(Ic2Armor.FUEL_CAN) && cans.getCount() == 1, "cans left " + cans);
+					check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).isEmpty(), "cells left");
+					check(helper, canner.rule().fuelGathered() == 0 && canner.rule().progress() == 0,
+							"gathered " + canner.rule().fuelGathered() + ", progress " + canner.rule().progress());
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A fuel jetpack with 1000 and six biofuel cells: on tick 601 the jetpack is in the output with
+	 * 1000 + 6 × 868. A second machine, preset one tick short of the end with 17000 gathered, caps
+	 * its jetpack at 18000. Shift-click puts a jetpack in the can slot; the electric jetpack is
+	 * refused there.
+	 */
+	@GameTest(maxTicks = 640)
+	public void cannerRefuelsAJetpack(GameTestHelper helper) {
+		check(helper, !CanningMachineBlockEntity.acceptsInSlot(CanningMachineBlockEntity.CAN_SLOT, new ItemStack(Ic2Armor.ELECTRIC_JETPACK)),
+				"the electric jetpack goes into the can slot");
+		CanningMachineBlockEntity canner = canningMachine(helper, A, new ItemStack(Ic2Materials.BIOFUEL_CELL, 6), 0);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SpecialMachineMenu menu = SpecialMachineMenu.server(SpecialMachineMenu.Kind.CANNING_MACHINE, 1, player.getInventory(), canner);
+		player.getInventory().setItem(9, JetpackItem.withFuel(Ic2Armor.JETPACK, 1000));
+		menu.quickMoveStack(player, SpecialMachineMenu.Kind.CANNING_MACHINE.places().size());
+		check(helper, canner.getItem(CanningMachineBlockEntity.CAN_SLOT).is(Ic2Armor.JETPACK), "the jetpack is not in the can slot");
+
+		CanningMachineBlockEntity full = canningMachine(helper, C, new ItemStack(Ic2Materials.COALFUEL_CELL), 0);
+		full.setItem(CanningMachineBlockEntity.CAN_SLOT, JetpackItem.withFuel(Ic2Armor.JETPACK, 1000));
+		full.rule().setProgress(CannerRule.FUEL_TICKS);
+		full.rule().setFuelGathered(17000);
+		int done = CannerRule.FUEL_TICKS + 1;
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					ItemStack capped = full.getItem(CanningMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, capped.is(Ic2Armor.JETPACK) && JetpackItem.fuel(capped) == JetpackRule.FUEL_CAPACITY,
+							"capped jetpack " + capped + " with " + JetpackItem.fuel(capped));
+					check(helper, full.getItem(CanningMachineBlockEntity.CAN_SLOT).isEmpty(), "the jetpack stayed in the can slot");
+				})
+				.thenExecuteAfter(done - 15, () -> check(helper, canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT).isEmpty(),
+						"refuelled before tick " + done))
+				.thenExecuteAfter(10, () -> {
+					ItemStack output = canner.getItem(CanningMachineBlockEntity.OUTPUT_SLOT);
+					check(helper, output.is(Ic2Armor.JETPACK) && JetpackItem.fuel(output) == 1000 + 6 * CannerRule.BIOFUEL_VALUE,
+							"output " + output + " with " + JetpackItem.fuel(output));
+					check(helper, canner.getItem(CanningMachineBlockEntity.CAN_SLOT).isEmpty(), "the jetpack stayed in the can slot");
+					check(helper, canner.getItem(CanningMachineBlockEntity.FOOD_SLOT).isEmpty(), "cells left");
+				})
+				.thenSucceed();
 	}
 
 	/**

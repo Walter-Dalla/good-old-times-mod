@@ -25,7 +25,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 2 | `ic2-energy` | IndustrialCraft 2 (1/6) | P-002 | 1 | 4 raias / 16 itens | feita (PR #7) |
 | 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 8 raias / 41 itens | feita (PR #8, sobre o #7) |
 | 4 | `ic2-addons` | Advanced Machines + Compact Solars | P-003, P-004 | 3 | 2 raias / ~8 | a fazer |
-| 5 | `ic2-electric-items` | IndustrialCraft 2 (3/6) | P-018 | 3 | 3 raias / ~14 | a fazer |
+| 5 | `ic2-electric-items` | IndustrialCraft 2 (3/6) | P-018 | 3 | 11 raias / 51 itens | feita (PR #11) |
 | 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | 3 raias / ~16 | a fazer |
 | 7 | `ic2-reactor` | IndustrialCraft 2 (5/6) | P-020 | 3 | 2 raias / ~10 | a fazer |
 | 8 | `ic2-crops` | IndustrialCraft 2 (6/6) | P-021 | 3 | 2 raias / ~10 | a fazer |
@@ -58,7 +58,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 35 | `ee2-machines` | Equivalent Exchange 2 (2/3) | P-040 | 34 | 2 raias / ~11 | a fazer |
 | 36 | `ee2-power-items` | Equivalent Exchange 2 (3/3) | P-041 | 35 | 3 raias / ~16 | a fazer |
 
-Total restante: 32 execuções, ~78 raias, ~377 itens. Liberadas agora (com os PRs #7, #8 e #10 integrados): 4, 5, 7, 8, 10, 12, 16, 21, 30 e 31.
+Total restante: 31 execuções, ~75 raias, ~363 itens. Liberadas agora (com os PRs #7, #8, #10 e #11 integrados): 4, 6, 7, 8, 10, 12, 16, 21, 30 e 31.
 
 ## O que cada execução cobre
 
@@ -120,6 +120,17 @@ Em 2026-12-12 (ic2-machines):
 - **Seringueira:** uma só para o mod inteiro, a do IndustrialCraft 2 (dá resina), como o estanho; a execução redpower-world não cria árvore e usa esta.
 - **Macerador:** bloco de minério e metal bruto dão 2 pós, pelas tags comuns `c:`.
 
+Em 2026-12-12 (ic2-electric-items):
+
+- **Uma execução, um PR**, apesar do tamanho (11 raias em 4 ondas).
+- **Teclas:** três teclas próprias e configuráveis, ALT = Alt esquerdo, Boost = Ctrl esquerdo, Mode Switch = M; a tecla compartilhada com a corrida do jogo ainda conta.
+- **Laser de mineração:** os sete modos, custos e alcances do original; o modo explosivo usa a explosão do jogo de força 5 até a `ic2-devices` trazer a do IC2.
+- **Recarga do golpe:** a do jogo, com a velocidade vanilla de cada tipo de ferramenta e o dano do original.
+- **Sons:** os arquivos de som originais desses itens são copiados para `assets/good-old-times/sounds/ic2/`, exceção à regra de obras de terceiros só para eles (o dono foi avisado); os sons que o 1.95b tinha no jar mas não tocava (furadeira, sabre, traje quântico, bateria) tocam também, em momentos lidos do nome do arquivo.
+- **Documentos protegidos:** esta execução pôde editar `docs/design/energia.md`, `docs/GLOSSARIO.md` e `docs/modpack/README.md`.
+- **A confirmar pelo dono:** o golpe do sabre nano ligado num jogador destrói todas as peças nano que ele veste, como no 1.95b (uma constante, `NanoSaberItem.HIT_BREAKS_NANO_PIECES`; a alternativa é só esvaziar a carga).
+- **Decididas pelo planejador, que o dono pode rever:** carga no componente `good-old-times:charge`, escrita só por `Ic2Electric`; a carga passa pela bancada numa receita própria, `good-old-times:electric_shaped`; um id só para a bateria RE e para o sabre; manias do 1.2.5 mantidas como o jogador as via (jetpack a combustível gasta 13 por tick voando e 10 flutuando, nasce com 17998; ferramentas de bronze cavam e batem como as de ferro); receita do capacete quântico, mochila CF, modo de espuma da enlatadora e as quatro conquistas dos itens elétricos (fazer o peitoral quântico, passar fome com o capacete quântico sem carga, matar o dragão com o laser de mineração, matar um creeper com a motosserra) ficam para a `ic2-devices`.
+
 Decisões tomadas pelo planejador, que o dono pode rever: regra de prefixo dos ids; minérios dropam o próprio bloco, como na 1.2.5; o inventário do EnderStorage é do mundo inteiro, como no original; a configuração do Forestry no pack (cobre, estanho e bronze dele desligados) é comportamento fixo; o CodeChickenCore não é uma parte separada.
 
 Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conversão entre EU, MJ e blutricity (`docs/design/energia.md`).
@@ -134,3 +145,4 @@ Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conv
 | 2026-12-12 | `ic2-energy` | Rede de EU do IC2 (PR #7): regras em Java puro (`com.goodoldtimes.ic2.energy`, perda somada em `double` como no original), ligação ao mundo pelo lookup `good-old-times:eu`, 13 cabos com os ids da 1.2.5 (decisão do dono), choque, detector e divisor, BatBox, MFE, MFSU com tela e seis modos de redstone, três transformadores, 4 receitas. Saiu com 4 raias / 16 itens em 3 ondas (estimativa 2 / ~10). O que depende de borracha, circuito, bateria e bloco de máquina ficou em `docs/modpack/industrialcraft-2.md` § Adiado e foi levado a P-017, P-018 e P-019. Fica liberada a execução 3. Falta a conferência visual do dono (P-043). |
 | 2026-12-12 | `ic2-machines` | IC2, parte 2 de 6: seringueira (resina, torneira, borracha), minério de urânio, pós, lingotes, peças, células, latas e caixa de sucata (`Ic2Resources`, `Ic2Materials`); forno de ferro, forno elétrico, macerador, extrator, compressor, reciclador, forno de indução, enlatadora, eletrolisador e fabricador de massa, com as receitas de máquina como dados (`Ic2Machines`, `Ic2MachinesData`); os cinco geradores (`Ic2Generators`); as receitas de bancada que cruzam as áreas, as dos cabos e transformadores que a ic2-energy deixou, as de matéria UU e os valores de combustível (`Ic2CraftingData`, `Ic2Data`). 8 raias / 41 itens em 3 ondas (estimativa 3 / ~15). Deixou em `docs/modpack/industrialcraft-2.md` § Adiado: para a ic2-electric-items as receitas com bateria RE ou cristais (BatBox, MFE, MFSU, transformador HV, gerador a combustível, melhoria de armazenamento, fabricador de massa) e a bateria SU da caixa de sucata; para a ic2-devices grade de ferro, cano de mineração, bomba, magnetizador, moeda, espuma, andaime e os blocos de metal; para a ic2-crops a célula de hidratação e a bola de planta dos itens das plantações; para a ic2-reactor as células de urânio. O diamante industrial não é criado (nada o faz na 1.95b; as formas com o diamante do jogo existem). |
 | 2026-12-12 | `bc-energy` | BuildCraft, parte 1 de 5 (PR #10): regra de MJ em Java puro (`com.goodoldtimes.buildcraft.energy`, o trabalho do receptor roda antes da perda de 1 MJ, como no original), lookup `good-old-times:mj`, cinco engrenagens e chave inglesa, motores de redstone, a vapor ("Steam Engine" na 3.1.5; queima qualquer combustível de fornalha, decisão do dono) e a combustão, com calor, explosão, telas e pistão animado; óleo e combustível como fluidos com baldes; geração de óleo como a original, com a poça grande limitada ao raio 16 (decisão do dono: a geração moderna só escreve um chunk em volta). Sem conversão MJ/EU (decisão do dono). 4 raias em 3 ondas, 14 itens. Conferência visual do dono: P-045; quatro escolhas de fidelidade abertas: P-046. |
+| 2026-12-12 | `ic2-electric-items` | IC2, parte 3 de 6 (PR #11): regra de carga em Java puro (`ElectricRule`, `ElectricSpec`), carga no componente `good-old-times:charge` escrita só por `Ic2Electric`, receita `good-old-times:electric_shaped` que soma a carga; baterias RE e SU, cristais de energia e lapotron; furadeiras, motosserra, enxada e torneira elétricas, sabre nano, laser de mineração (sete modos, feixe como entidade), chave inglesa comum e elétrica (`Wrenchable` nos blocos do IC2), alicate, medidor de EU, scanners OD e OV; armaduras de bronze, borracha, compósito, nano, solar e estática, batpack e lappack, jetpacks a combustível e elétrico, traje quântico; três teclas próprias; espaços de carga nos blocos de armazenamento, no gerador e nas máquinas; modo de combustível da enlatadora; sons originais. Saiu com 11 raias / 51 itens em 4 ondas (estimativa: 3 / ~14). Falta a conferência visual do dono (P-047); peculiaridades da 1.95b mantidas que o dono pode reverter: P-048. |

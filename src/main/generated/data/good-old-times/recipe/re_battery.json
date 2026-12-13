@@ -1,0 +1,16 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "C": "good-old-times:copper_cable",
+    "R": "#c:dusts/redstone",
+    "T": "#c:ingots/tin"
+  },
+  "pattern": [
+    " C ",
+    "TRT",
+    "TRT"
+  ],
+  "result": {
+    "id": "good-old-times:re_battery"
+  }
+}

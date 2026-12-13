@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The induction furnace over {@link InductionRule}: two inputs smelted by the game's smelting
  * recipes, each into its own output, both in the same finish; the hotter it is, the faster.
- * Five slots: 0 and 1 the inputs, 2 the lower slot (redstone dust), 3 and 4 the outputs (input 0
+ * Five slots: 0 and 1 the inputs, 2 the lower slot (energy items), 3 and 4 the outputs (input 0
  * goes to 3, input 1 to 4). A sink of the EU network on every face; a redstone signal on the block
  * keeps it heating with no work. Hoppers reach the inputs through the top, the lower slot through
  * the bottom and the outputs through the four sides. Saves {@code energy}, {@code heat},
@@ -48,6 +48,8 @@ public class InductionFurnaceBlockEntity extends BaseContainerBlockEntity
 	public static final int OUTPUT_SLOT = 3;
 	public static final int SECOND_OUTPUT_SLOT = 4;
 	public static final int SLOTS = 5;
+	/** The tier the furnace draws from an electric item at, as the original's (it takes no upgrades). */
+	public static final int ITEM_TIER = 2;
 	/** Screen numbers ({@link SpecialMachineMenu#value}). */
 	public static final int VALUE_ENERGY = 0;
 	public static final int VALUE_HEAT = 1;
@@ -136,15 +138,19 @@ public class InductionFurnaceBlockEntity extends BaseContainerBlockEntity
 			return canSmelt(level, INPUT_SLOT, OUTPUT_SLOT) || canSmelt(level, SECOND_INPUT_SLOT, SECOND_OUTPUT_SLOT);
 		}
 
+		/** Redstone dust is taken here and its energy added by the rule; an electric item or a single-use battery adds its own. */
 		@Override
 		public boolean feed() {
 			ItemStack lower = items.get(LOWER_SLOT);
-			if (!lower.is(Items.REDSTONE)) {
-				return false;
+			if (lower.is(Items.REDSTONE)) {
+				lower.shrink(1);
+				setChanged();
+				return true;
 			}
-			lower.shrink(1);
-			setChanged();
-			return true;
+			if (ElectricMachineBlockEntity.drawFromItem(lower, rule.buffer(), ITEM_TIER)) {
+				setChanged();
+			}
+			return false;
 		}
 
 		@Override
@@ -202,11 +208,14 @@ public class InductionFurnaceBlockEntity extends BaseContainerBlockEntity
 		};
 	}
 
-	/** Anything in the inputs, redstone dust in the lower slot, nothing in the outputs. */
+	/**
+	 * Anything in the inputs; in the lower slot redstone dust, a single-use battery or a providing
+	 * electric item of tier {@link #ITEM_TIER} at most; nothing in the outputs.
+	 */
 	public static boolean acceptsInSlot(int slot, ItemStack stack) {
 		return switch (slot) {
 			case INPUT_SLOT, SECOND_INPUT_SLOT -> true;
-			case LOWER_SLOT -> stack.is(Items.REDSTONE);
+			case LOWER_SLOT -> ElectricMachineBlockEntity.takesInLowerSlot(stack, ITEM_TIER);
 			default -> false;
 		};
 	}

@@ -1,0 +1,17 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "B": "good-old-times:batbox",
+    "C": "good-old-times:advanced_circuit",
+    "G": "#c:dusts/glowstone",
+    "I": "#c:ingots/refined_iron"
+  },
+  "pattern": [
+    "ICI",
+    "IBI",
+    "G G"
+  ],
+  "result": {
+    "id": "good-old-times:electric_jetpack"
+  }
+}

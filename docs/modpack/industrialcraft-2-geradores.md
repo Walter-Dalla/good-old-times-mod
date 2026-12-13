@@ -36,7 +36,7 @@ Todo gerador cai como um `ic2_generator`, menos o moinho de água, que cai como 
 
 ## Receitas
 
-As receitas de bancada dos geradores estão em `industrialcraft-2-materiais.md` § Receitas de bancada. Até a ic2-electric-items, os geradores só vêm da aba criativa: as duas formas do gerador a combustível levam a bateria RE, e as do geotérmico, do moinho de água, do painel solar e do moinho de vento levam um gerador a combustível.
+As receitas de bancada dos geradores estão em `industrialcraft-2-materiais.md` § Receitas de bancada. O gerador a combustível tem duas formas, ambas com a bateria RE (uma com a fornalha do jogo e um bloco de máquina, outra com a fornalha de ferro e ferro refinado); o geotérmico, o moinho de água, o painel solar e o moinho de vento levam um gerador a combustível.
 
 ## Gerador
 
@@ -120,7 +120,7 @@ Código: `GeneratorBlock`, `GeneratorBlockEntity`, `GeneratorMenu` e `Ic2Generat
 
 - **Bloco.** Dureza 3, metal, minerado com picareta (sem picareta não cai nada). A frente fica virada para o jogador ao colocar, só na horizontal. Clique direito abre a tela.
 - **Rede.** Todo gerador emite pelas seis faces e não recebe por nenhuma. A saída máxima que declara à rede é o pacote do último tique, nunca abaixo de 0 (o do moinho de vento pode ficar negativo na regra).
-- **Espaços.** O de cima carrega um item elétrico; como ainda não há nenhum, não aceita nada (e o carregamento usa 0 EU). O gerador, o geotérmico e o moinho de água têm também o espaço de combustível, que aceita qualquer item, como o espaço simples da 1.2.5: um item que não serve fica parado nele. O painel solar e o moinho de vento só têm o de cima.
+- **Espaços.** O de cima aceita só um item elétrico de nível 1 e o carrega como fonte de nível 1, com o limite de transferência do item, antes de emitir (passo 4); um cristal de energia ou lapotron não entra. No shift-clique, um item que ele aceita vai para ele. O gerador, o geotérmico e o moinho de água têm também o espaço de combustível, que aceita qualquer item, como o espaço simples da 1.2.5: um item que não serve fica parado nele. O painel solar e o moinho de vento só têm o de cima.
 - **Funis.** Pela face de baixo, o espaço de combustível; pelas outras cinco, o de cima.
 - **Fluidos.** O espaço do geotérmico e do moinho de água: o balde do fluido certo vira balde vazio no lugar; a célula (`lava_cell`, `water_cell`) é consumida, sem devolver a célula vazia.
 - **Salvo com o mundo:** o combustível (`fuel`), a carga (`storage`) e os espaços. A fase aleatória de cada regra não é salva: é sorteada de novo ao carregar.

@@ -1,0 +1,16 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "B": "good-old-times:re_battery",
+    "C": "good-old-times:electronic_circuit",
+    "W": "good-old-times:treetap"
+  },
+  "pattern": [
+    "  W",
+    " C ",
+    "B  "
+  ],
+  "result": {
+    "id": "good-old-times:electric_treetap"
+  }
+}

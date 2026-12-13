@@ -7,8 +7,11 @@ import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.GeneratorBlock;
 import com.goodoldtimes.ic2.GeneratorBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Generators;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.energy.StorageTier;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
 import com.goodoldtimes.ic2.generator.GeothermalTank;
@@ -113,6 +116,58 @@ public class Ic2GeneratorGameTests {
 			check(helper, generator.getItem(GeneratorBlockEntity.FUEL_SLOT).is(Items.LAVA_BUCKET), "the lava bucket left the slot");
 			check(helper, generator.fuel() == 0, "fuel: " + generator.fuel());
 			check(helper, batBox.buffer().energy() == 0, "the BatBox holds " + batBox.buffer().energy());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * The charge slot takes its share before the packet goes out: a generator holding exactly 100 EU
+	 * fills an RE battery with all of it (its transfer limit) and sends the BatBox nothing; one
+	 * holding more gives 100 a tick to the battery and its packet of 10 to the BatBox.
+	 */
+	@GameTest
+	public void generatorChargesABatteryBeforeEmitting(GameTestHelper helper) {
+		GeneratorBlockEntity exact = generator(helper, A, GeneratorKind.GENERATOR);
+		EuStorageBlockEntity exactBatBox = batBox(helper, B);
+		exact.buffer().setStored(100);
+		exact.setItem(GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		BlockPos more = A.south(3);
+		GeneratorBlockEntity generator = generator(helper, more, GeneratorKind.GENERATOR);
+		EuStorageBlockEntity batBox = batBox(helper, more.east());
+		generator.buffer().setStored(GeneratorKind.GENERATOR.buffer());
+		generator.setItem(GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, Ic2Electric.charge(exact.getItem(GeneratorBlockEntity.CHARGE_SLOT)) == 100,
+					"the battery holds " + Ic2Electric.charge(exact.getItem(GeneratorBlockEntity.CHARGE_SLOT)));
+			check(helper, exactBatBox.buffer().energy() == 0, "the BatBox got " + exactBatBox.buffer().energy());
+			check(helper, exact.buffer().stored() == 0, "the generator kept " + exact.buffer().stored());
+			int charge = Ic2Electric.charge(generator.getItem(GeneratorBlockEntity.CHARGE_SLOT));
+			int sent = batBox.buffer().energy();
+			check(helper, charge > 0 && charge * GeneratorKind.GENERATOR.packet() == sent * 100, "battery " + charge + " against BatBox " + sent);
+			check(helper, charge + sent + generator.buffer().stored() == GeneratorKind.GENERATOR.buffer(),
+					"battery " + charge + " + BatBox " + sent + " + generator " + generator.buffer().stored());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A generator is a tier-1 source: its charge slot refuses an energy crystal (tier 2), and one set
+	 * there anyway takes nothing. A drill, which provides no energy, is still charged.
+	 */
+	@GameTest
+	public void generatorRefusesACrystal(GameTestHelper helper) {
+		check(helper, !GeneratorBlockEntity.acceptsInSlot(GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Ic2ElectricItems.ENERGY_CRYSTAL)),
+				"the charge slot takes the crystal");
+		check(helper, GeneratorBlockEntity.acceptsInSlot(GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Ic2Tools.MINING_DRILL)),
+				"the charge slot refuses a drill");
+		check(helper, !GeneratorBlockEntity.acceptsInSlot(GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Items.COAL)),
+				"the charge slot takes coal");
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GENERATOR);
+		generator.buffer().setStored(1000);
+		generator.setItem(GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Ic2ElectricItems.ENERGY_CRYSTAL));
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, Ic2Electric.charge(generator.getItem(GeneratorBlockEntity.CHARGE_SLOT)) == 0, "the crystal was charged");
+			check(helper, generator.buffer().stored() == 1000, "the generator holds " + generator.buffer().stored());
 			helper.succeed();
 		});
 	}

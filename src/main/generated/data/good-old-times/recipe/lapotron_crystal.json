@@ -1,0 +1,16 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "D": "good-old-times:energy_crystal",
+    "L": "#c:gems/lapis"
+  },
+  "pattern": [
+    "LCL",
+    "LDL",
+    "LCL"
+  ],
+  "result": {
+    "id": "good-old-times:lapotron_crystal"
+  }
+}

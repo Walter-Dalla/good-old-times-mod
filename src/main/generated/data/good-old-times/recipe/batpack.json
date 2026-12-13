@@ -1,0 +1,16 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "B": "good-old-times:re_battery",
+    "C": "good-old-times:electronic_circuit",
+    "T": "#c:ingots/tin"
+  },
+  "pattern": [
+    "BCB",
+    "BTB",
+    "B B"
+  ],
+  "result": {
+    "id": "good-old-times:batpack"
+  }
+}

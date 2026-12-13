@@ -10,7 +10,10 @@ import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.EuStorageMenu;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Energy;
+import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.TransformerBlock;
 import com.goodoldtimes.ic2.TransformerBlockEntity;
 import com.goodoldtimes.ic2.energy.CableType;
@@ -58,6 +61,8 @@ public class Ic2GameTests {
 	/** A second spot, three blocks south of {@link #A}, for a test that compares two setups. */
 	private static final BlockPos C = A.south(3);
 	private static final int TICKS = 10;
+	/** Ticks between two steps of a sequence over which a per-tick rate is measured exactly. */
+	private static final int MEASURED_TICKS = 5;
 	/** The source of a folded cable line: a BatBox in the corner of the floor, facing up into the first cable. */
 	private static final BlockPos LINE_SOURCE = new BlockPos(0, 0, 0);
 	/** Long enough for two shocks to land: a hurt cow ignores the next hits for 10 ticks. */
@@ -313,6 +318,105 @@ public class Ic2GameTests {
 			check(helper, countOf(hopper, Items.REDSTONE) > 0, "the hopper took no dust");
 			check(helper, countOf(hopper, Items.STICK) == 0, "the hopper took from the upper slot");
 			check(helper, storage.getItem(EuStorageBlockEntity.CHARGE_SLOT).is(Items.STICK), "upper slot emptied");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * An RE battery in the upper slot takes 100 EU a tick, its transfer limit, and the BatBox loses
+	 * exactly what the battery gains.
+	 */
+	@GameTest
+	public void batboxChargesABatteryInTheUpperSlot(GameTestHelper helper) {
+		int start = 10000;
+		EuStorageBlockEntity storage = storage(helper, A, StorageTier.BATBOX, Direction.UP, start);
+		storage.setItem(EuStorageBlockEntity.CHARGE_SLOT, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		int[] first = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(1, () -> first[0] = Ic2Electric.charge(storage.getItem(EuStorageBlockEntity.CHARGE_SLOT)))
+				.thenExecuteAfter(MEASURED_TICKS, () -> {
+					int charge = Ic2Electric.charge(storage.getItem(EuStorageBlockEntity.CHARGE_SLOT));
+					check(helper, first[0] > 0, "the battery took nothing");
+					check(helper, charge - first[0] == 100 * MEASURED_TICKS, "the battery took " + (charge - first[0]) + " in " + MEASURED_TICKS + " ticks");
+					check(helper, charge + storage.buffer().energy() == start, "battery " + charge + " + BatBox " + storage.buffer().energy());
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A BatBox is a tier-1 block: an energy crystal (tier 2) fits neither of its slots, by hand or by
+	 * shift-click, and set there anyway it is not charged. An MFE takes it; shift-click sends an RE
+	 * battery to the upper slot.
+	 */
+	@GameTest
+	public void batboxRefusesACrystalAboveItsTier(GameTestHelper helper) {
+		ItemStack crystal = new ItemStack(Ic2ElectricItems.ENERGY_CRYSTAL);
+		for (int slot : new int[] {EuStorageBlockEntity.CHARGE_SLOT, EuStorageBlockEntity.DISCHARGE_SLOT}) {
+			check(helper, !EuStorageBlockEntity.acceptsInSlot(StorageTier.BATBOX, slot, crystal), "BatBox slot " + slot + " takes the crystal");
+			check(helper, EuStorageBlockEntity.acceptsInSlot(StorageTier.MFE, slot, crystal), "MFE slot " + slot + " refuses the crystal");
+		}
+		check(helper, !EuStorageBlockEntity.acceptsInSlot(StorageTier.MFSU, EuStorageBlockEntity.DISCHARGE_SLOT, new ItemStack(Ic2Tools.MINING_DRILL)),
+				"the lower slot takes a drill, which gives no energy");
+		check(helper, EuStorageBlockEntity.acceptsInSlot(StorageTier.BATBOX, EuStorageBlockEntity.CHARGE_SLOT, new ItemStack(Ic2Tools.MINING_DRILL)),
+				"the upper slot refuses a drill");
+
+		EuStorageBlockEntity storage = storage(helper, A, StorageTier.BATBOX, Direction.UP, 10000);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		EuStorageMenu menu = EuStorageMenu.server(1, player.getInventory(), storage);
+		int firstInventorySlot = 2;
+		player.getInventory().setItem(9, crystal.copy());
+		player.getInventory().setItem(10, new ItemStack(Ic2ElectricItems.RE_BATTERY));
+		menu.quickMoveStack(player, firstInventorySlot);
+		check(helper, player.getInventory().getItem(9).is(Ic2ElectricItems.ENERGY_CRYSTAL), "the crystal left the inventory");
+		menu.quickMoveStack(player, firstInventorySlot + 1);
+		check(helper, storage.getItem(EuStorageBlockEntity.CHARGE_SLOT).is(Ic2ElectricItems.RE_BATTERY), "the battery is not in the upper slot");
+
+		EuStorageBlockEntity forced = storage(helper, C, StorageTier.BATBOX, Direction.UP, 10000);
+		forced.setItem(EuStorageBlockEntity.CHARGE_SLOT, crystal.copy());
+		helper.runAfterDelay(TICKS, () -> {
+			check(helper, Ic2Electric.charge(forced.getItem(EuStorageBlockEntity.CHARGE_SLOT)) == 0, "the crystal was charged");
+			check(helper, forced.buffer().energy() == 10000, "the BatBox spent " + (10000 - forced.buffer().energy()));
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A full RE battery in the lower slot gives 100 EU a tick to an empty BatBox; a drill there, which
+	 * provides no energy, gives nothing.
+	 */
+	@GameTest
+	public void batboxDischargesABatteryInTheLowerSlot(GameTestHelper helper) {
+		EuStorageBlockEntity storage = storage(helper, A, StorageTier.BATBOX, Direction.UP, 0);
+		storage.setItem(EuStorageBlockEntity.DISCHARGE_SLOT, Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY));
+		EuStorageBlockEntity drill = storage(helper, C, StorageTier.BATBOX, Direction.UP, 0);
+		drill.setItem(EuStorageBlockEntity.DISCHARGE_SLOT, Ic2Electric.charged(Ic2Tools.MINING_DRILL));
+		int full = Ic2Electric.charge(Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY));
+		int[] first = new int[1];
+		helper.startSequence()
+				.thenExecuteAfter(1, () -> first[0] = storage.buffer().energy())
+				.thenExecuteAfter(MEASURED_TICKS, () -> {
+					int energy = storage.buffer().energy();
+					int left = Ic2Electric.charge(storage.getItem(EuStorageBlockEntity.DISCHARGE_SLOT));
+					check(helper, first[0] > 0, "the BatBox took nothing");
+					check(helper, energy - first[0] == 100 * MEASURED_TICKS, "the BatBox took " + (energy - first[0]) + " in " + MEASURED_TICKS + " ticks");
+					check(helper, energy + left == full, "BatBox " + energy + " + battery " + left);
+					check(helper, drill.buffer().energy() == 0, "the drill gave " + drill.buffer().energy());
+				})
+				.thenSucceed();
+	}
+
+	/** A single-use battery in the lower slot gives 1000 EU and is spent, only while the 1000 fit whole. */
+	@GameTest
+	public void singleUseBatteryGivesAThousand(GameTestHelper helper) {
+		EuStorageBlockEntity empty = storage(helper, A, StorageTier.BATBOX, Direction.UP, 0);
+		empty.setItem(EuStorageBlockEntity.DISCHARGE_SLOT, new ItemStack(Ic2ElectricItems.SINGLE_USE_BATTERY, 2));
+		EuStorageBlockEntity nearlyFull = storage(helper, C, StorageTier.BATBOX, Direction.UP, 39100);
+		nearlyFull.setItem(EuStorageBlockEntity.DISCHARGE_SLOT, new ItemStack(Ic2ElectricItems.SINGLE_USE_BATTERY, 2));
+		helper.runAfterDelay(5, () -> {
+			check(helper, empty.buffer().energy() == 2000, "empty BatBox holds " + empty.buffer().energy());
+			check(helper, empty.getItem(EuStorageBlockEntity.DISCHARGE_SLOT).isEmpty(), "batteries left: " + empty.getItem(1));
+			check(helper, nearlyFull.buffer().energy() == 39100, "nearly full BatBox holds " + nearlyFull.buffer().energy());
+			check(helper, nearlyFull.getItem(EuStorageBlockEntity.DISCHARGE_SLOT).getCount() == 2, "battery spent: " + nearlyFull.getItem(1));
 			helper.succeed();
 		});
 	}

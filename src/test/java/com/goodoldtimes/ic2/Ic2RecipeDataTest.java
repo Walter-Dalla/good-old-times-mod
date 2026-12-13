@@ -25,7 +25,8 @@ import com.google.gson.JsonObject;
 /**
  * Reads the recipes written by {@code runDatagen} as plain JSON: the four cable recipes of
  * ic2-energy and the cable and transformer recipes of ic2-machines ({@link Ic2CableCraftingDataTest})
- * are there, one file each, and no other recipe makes one of the EU network's blocks. No game class is loaded.
+ * and the storage and HV transformer recipes ({@link Ic2DeferredRecipesDataTest#storage()}) are
+ * there, one file each, and no other recipe makes one of the EU network's blocks. No game class is loaded.
  */
 class Ic2RecipeDataTest {
 	private static final Path GENERATED = Ic2MaterialCraftingDataTest.GENERATED;
@@ -39,7 +40,7 @@ class Ic2RecipeDataTest {
 				shaped("ultra_low_current_cable", "ultra_low_current_cable", 9, "III", "I", "#c:ingots/tin"),
 				shaped("glass_fibre_cable", "glass_fibre_cable", 4, "GGG/RDR/GGG",
 						"G", "minecraft:glass", "R", "minecraft:redstone", "D", "minecraft:diamond")),
-				Ic2CableCraftingDataTest.table());
+				Stream.concat(Ic2CableCraftingDataTest.table(), Ic2DeferredRecipesDataTest.storage()));
 	}
 
 	@ParameterizedTest

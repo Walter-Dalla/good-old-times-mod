@@ -16,7 +16,7 @@ Um tick é um tick do jogo (20 por segundo).
 | `electric_furnace` | 3 | 130 | 32 | 390 |
 | `recycler` | 1 | 45 | 32 | 45 |
 
-Espaços: 0 entrada, 1 o espaço de baixo (pó de redstone), 2 saída, 3 a 6 melhorias.
+Espaços: 0 entrada, 1 o espaço de baixo (pó de redstone, bateria SU ou item elétrico que fornece energia), 2 saída, 3 a 6 melhorias.
 
 ### Energia da máquina
 
@@ -24,7 +24,8 @@ Espaços: 0 entrada, 1 o espaço de baixo (pó de redstone), 2 saída, 3 a 6 mel
 - **Pedido.** A máquina pede energia enquanto a carga for menor ou igual ao teto menos a entrada máxima, ou seja, enquanto ainda cabe um pacote inteiro. O macerador pede com 799 EU e deixa de pedir com 800.
 - **Pacote.** Um pacote maior que a entrada máxima explode a máquina (a explosão é a de `docs/modpack/industrialcraft-2.md`, força 2,5) e nada é guardado. Um pacote menor ou igual entra; o que passar do teto volta para a rede. Se um pó de redstone tinha deixado a carga acima do teto, o pacote seguinte também devolve essa sobra e a carga volta ao teto, como no original.
 - **Melhorias primeiro.** Antes de receber um pacote, a máquina recalcula as melhorias que tem; um pacote de 128 num macerador com uma melhoria de transformador entra sem explodir.
-- **Pó de redstone.** O espaço de baixo consome um pó de redstone quando a máquina tem trabalho e a carga está menor ou igual ao EU por tick atual × ticks atuais. O pó soma o armazenamento sem melhorias (EU por tick × ticks da tabela: 800 no macerador) inteiro, mesmo que passe do teto; a carga pode ficar acima do teto até ser gasta. A carga é salva com o bloco e volta inteira ao carregar o mundo, mesmo acima do teto; as melhorias são aplicadas antes dela. Itens elétricos no espaço de baixo ficam para `ic2-electric-items`.
+- **Pó de redstone.** O espaço de baixo consome um pó de redstone quando a máquina tem trabalho e a carga está menor ou igual ao EU por tick atual × ticks atuais. O pó soma o armazenamento sem melhorias (EU por tick × ticks da tabela: 800 no macerador) inteiro, mesmo que passe do teto; a carga pode ficar acima do teto até ser gasta. A carga é salva com o bloco e volta inteira ao carregar o mundo, mesmo acima do teto; as melhorias são aplicadas antes dela.
+- **Itens no espaço de baixo.** Na mesma consulta e na mesma condição do pó (`R/ic2/common/TileEntityElecMachine.java:60-98`), o espaço de baixo também aceita uma bateria SU e um item elétrico que fornece energia, de qualquer nível. O item elétrico é descarregado até o espaço que falta (teto − carga), como consumidor do nível da máquina (1 + melhorias de transformador) e com o limite de transferência do item: um cristal de energia (nível 2) fica parado num macerador sem melhoria de transformador. A bateria SU soma 1000 EU, mesmo acima do teto, e é consumida. Um item elétrico que não fornece energia (ferramenta, peça de armadura) não entra no espaço e, se estiver lá, não dá nada. Regra geral dos espaços de carga: `industrialcraft-2-itens.md` § Espaços de carga.
 
 ### Ciclo de uma operação
 
@@ -65,7 +66,7 @@ Com 32 overclockers a operação dura 1 tick e gasta 6805647 EU nele. O overcloc
 | Face | Espaço |
 |---|---|
 | cima | entrada |
-| baixo | espaço de baixo (redstone) |
+| baixo | espaço de baixo |
 | lados | saída |
 
 ### O que cai ao quebrar
@@ -76,15 +77,15 @@ Com 32 overclockers a operação dura 1 tick e gasta 6805647 EU nele. O overcloc
 | forno elétrico, forno de ferro | ela mesma |
 | forno de indução, fabricador de massa | `advanced_machine_block` |
 
-A chave inglesa, que tira a máquina inteira, fica para `ic2-electric-items`.
+A chave inglesa, que gira a máquina e a tira inteira ou como a carcaça da tabela, está em `docs/modpack/industrialcraft-2-ferramentas.md` § Chave inglesa.
 
 ### No mundo
 
 - **Bloco.** Todas as máquinas são um `MachineBlock`: dureza 2 (a resistência a explosão segue a dureza), metal, só cai quebrada com picareta. A frente (`facing`) é o lado virado para o jogador ao colocar, sempre horizontal; `active` acende a aparência de trabalho. Clique direito sem agachar abre a tela. O conteúdo se espalha ao quebrar, como em qualquer contêiner.
 - **Aparência.** Cada máquina tem `block/<id>_front.png` na frente e `block/<id>_side.png` nos outros cinco lados, e o par `_active` enquanto trabalha (desenhados por `tools/textures/ic2_machines.py`). As elétricas têm uma lâmpada âmbar que acende; o forno de ferro solta fumaça e chamas pela frente enquanto queima.
 - **Espaços na tela** (176 × 166): entrada (56, 17), espaço de baixo (56, 53), saída (116, 35, só retira), melhorias (152, 8 + 18 × i), inventário do jogador a partir de (8, 84) e barra rápida em (8, 142). Entre a entrada e o espaço de baixo, o medidor de carga enche de baixo para cima (carga ÷ (teto − entrada máxima + 1), no máximo 1); a seta enche com o progresso ÷ ticks da operação. O forno de ferro usa as mesmas posições, sem melhorias, com uma chama no lugar do medidor.
-- **Shift-clique.** Pó de redstone vai para o espaço de baixo, melhoria para os espaços de melhoria, o resto para a entrada; de dentro da máquina, para o inventário. No forno de ferro, combustível vai para o espaço de baixo.
-- **Funis.** As faces da tabela acima valem para pôr e tirar; o espaço de baixo aceita só pó de redstone, os de melhoria só as três melhorias, a saída não aceita nada.
+- **Shift-clique.** O que o espaço de baixo aceita vai para ele, melhoria para os espaços de melhoria, o resto para a entrada; de dentro da máquina, para o inventário. No forno de ferro, combustível vai para o espaço de baixo.
+- **Funis.** As faces da tabela acima valem para pôr e tirar; o espaço de baixo aceita o que está em "Itens no espaço de baixo", os de melhoria só as três melhorias, a saída não aceita nada.
 - **Sobra de receita.** Uma entrada com sobra de receita (o frasco de mel deixa o frasco de vidro) perde da pilha o que a operação consome; a sobra fica no espaço só quando a pilha acaba (no máximo uma pilha cheia; o que passar cai), senão cai como item em cima do bloco. No 1.2.5 a sobra substituía o espaço inteiro, o que dava no mesmo enquanto esses itens não empilhavam. Vale para as máquinas do ciclo comum, o forno de indução e a enlatadora. O forno de ferro troca o espaço inteiro pela sobra, como o original: nenhum combustível que empilha tem sobra.
 - **Dicas de item.** O item de cada máquina elétrica diz a entrada máxima sem melhorias e o nível de tensão dela ("Entrada máxima: 32 EU/t (baixa tensão)"); cada melhoria diz o efeito de uma unidade, com os números de `Upgrades`.
 - **Receitas** do macerador, extrator e compressor são dados: `data/good-old-times/recipe/<macerating|extracting|compressing>/<entrada>.json`, com `ingredient`, `count` (1 a 64, padrão 1) e `result`. Minérios e metais brutos dão dois pós, pelas etiquetas `c:` (decisão do dono); a etiqueta `c:ores/silver` existe vazia até um mod pôr nela um minério de prata.
@@ -115,7 +116,7 @@ Usa EU e esquenta.
 
 - Armazenamento 10000, entrada máxima 128. Aqui o teto é o armazenamento puro, 10000, sem o "+ entrada − 1" das máquinas comuns; pede energia enquanto a carga for menor ou igual a 10000 − 128. No código, `MachineBuffer.plain`.
 - Calor máximo 10000.
-- O pó de redstone no espaço de baixo é consumido sempre que a carga é menor ou igual ao teto, com trabalho ou sem, e soma 10000.
+- O pó de redstone no espaço de baixo é consumido sempre que a carga é menor ou igual ao teto, com trabalho ou sem, e soma 10000. Na mesma condição, uma bateria SU soma 1000 e é consumida, e um item elétrico que fornece energia, de nível até 2, é descarregado até o espaço que falta, como consumidor de nível 2 (o forno não tem melhorias) e com o limite do item. O espaço de baixo aceita só esses itens e o pó; no shift-clique eles vão para ele antes das entradas.
 - A cada tick: com energia e (trabalho ou sinal de redstone no bloco), gasta 1 EU e esquenta 1, até o máximo; senão esfria 4, até 0.
 - Trabalhando, gasta mais 15 EU por tick e soma calor ÷ 30 (divisão inteira) ao progresso. Em 4000 as duas entradas são processadas juntas, cada uma na sua saída.
 - Sem trabalho o progresso volta a 0; sem os 15 EU ele para e o progresso fica.
@@ -129,7 +130,7 @@ No código, o progresso só anda quando os 15 EU estão lá; o original desconta
 No mundo (`induction_furnace`, cai como `advanced_machine_block`):
 
 - **Trabalho.** Cada entrada vira o resultado da receita de fornalha do jogo (`smelting`) na sua própria saída, sem experiência; há trabalho quando pelo menos uma das duas pode ir para a sua saída, e o fim da operação processa as duas que puderem. Um sinal de redstone no bloco (qualquer vizinho energizado) mantém o forno esquentando sem trabalho.
-- **Espaços na tela** (176 × 166): entradas 0 (47, 17) e 1 (63, 17), espaço de baixo 2 (56, 53, pó de redstone), saídas 3 (113, 35, recebe a entrada 0) e 4 (131, 35, recebe a entrada 1). O medidor de carga das máquinas elétricas mostra carga ÷ 10000; a seta, progresso ÷ 4000; à esquerda, "Calor:" e o calor em porcentagem do máximo (calor × 100 ÷ 10000, divisão inteira). Sem espaços de melhoria: a classe do original não é a das máquinas com melhoria.
+- **Espaços na tela** (176 × 166): entradas 0 (47, 17) e 1 (63, 17), espaço de baixo 2 (56, 53), saídas 3 (113, 35, recebe a entrada 0) e 4 (131, 35, recebe a entrada 1). O medidor de carga das máquinas elétricas mostra carga ÷ 10000; a seta, progresso ÷ 4000; à esquerda, "Calor:" e o calor em porcentagem do máximo (calor × 100 ÷ 10000, divisão inteira). Sem espaços de melhoria: a classe do original não é a das máquinas com melhoria.
 - **Funis.** Cima: as duas entradas; baixo: o espaço de baixo; lados: as duas saídas.
 - **Salvo:** `energy`, `heat`, `progress` e os espaços.
 - **Aparência.** Carcaça da máquina avançada (aço mais azul), duas bocas de fornalha com uma bobina de cobre; trabalhando, a bobina e as bocas brilham.
@@ -137,25 +138,40 @@ No mundo (`induction_furnace`, cai como `advanced_machine_block`):
 
 ## Enlatadora
 
-Só o modo de comida existe nesta execução (os outros estão em "Adiado").
+O modo vem do que está no espaço de latas: `tin_can` é o modo de comida, uma lata de combustível vazia (`fuel_can`) ou o jetpack a combustível (`jetpack`) é o modo de combustível; vazio ou outra coisa, a máquina não trabalha e zera o progresso e o combustível juntado. O modo de espuma (pacote de espuma) está em "Adiado".
+
+### Modo de comida
 
 - Armazenamento 600 (teto 631), entrada máxima 32, 1 EU por tick.
 - Valor da comida: pontos de fome ÷ 2, arredondado para cima. O bolo vale 6.
 - Uma operação leva 50 ticks × valor da comida, consome uma comida e tantas `tin_can` quanto o valor, e faz o mesmo número de `filled_tin_can`.
 - Precisa dessas latas no espaço de latas e de lugar na saída. O ensopado de cogumelo deixa a tigela na entrada quando é o último.
 - Pausa e volta ao zero como o ciclo comum: sem energia o progresso fica, sem trabalho volta a 0. Não tem melhorias.
-- O pó de redstone é consumido com trabalho e carga menor ou igual a 600, e soma o teto inteiro, 631.
+- O pó de redstone é consumido com trabalho e carga menor ou igual a 600, e soma o teto inteiro, 631. Na mesma condição, uma bateria SU soma 1000 e é consumida, e um item elétrico que fornece energia, de nível 1, é descarregado até o espaço que falta, como consumidor de nível 1 e com o limite do item. O espaço de baixo aceita só esses itens e o pó.
 - Diferenças do ciclo comum, mantidas: a operação só termina se ainda houver trabalho no começo do tick, e o tick que termina a última comida ainda acende a máquina e gasta 1 EU (ela se apaga e zera no tick seguinte). Por isso o código tem a sua própria regra (`CannerRule`) em vez de `ProcessCycle`.
 
 Conta: uma comida de valor 3 (o pão, 5 pontos de fome) leva 3 × 50 = 150 ticks de trabalho e termina no 151º tick.
 
+### Modo de combustível
+
+- Mesma energia: armazenamento 600, 1 EU por tick, o mesmo espaço de baixo. Um enchimento leva 600 ticks de trabalho.
+- Itens de combustível, no espaço de comida, e o que cada um soma ao combustível juntado: célula de combustível de carvão (`coalfuel_cell`) 2548, célula de biocombustível (`biofuel_cell`) 868. Com combustível já juntado, três reforços: pó de redstone soma 20 % do juntado, pó de glowstone 30 %, pólvora 40 %, cada um arredondado para baixo. Sem combustível juntado, um reforço vale 0 e a máquina não trabalha com ele.
+- Trabalha enquanto o item do espaço de comida vale mais que 0 e a saída está vazia. A cada 100 ticks de trabalho (100, 200 … 500) consome um item e soma o valor dele; no 600º consome o sexto e termina: seis itens por enchimento.
+- No fim, com a lata vazia, uma lata sai do espaço de latas e a saída recebe uma lata cheia (`filled_fuel_can`) com o combustível juntado como valor. Com o jetpack, ele sai do espaço de latas e vai para a saída com o combustível somado ao que já tinha, no máximo 18000. O combustível juntado volta a 0 e o progresso também.
+- Sem item de combustível (ou com a saída ocupada) a máquina para mas guarda o progresso e o combustível juntado; volta de onde parou quando o item chega. Sem energia, também pausa, com uma mania do original mantida: se a energia acaba exatamente num múltiplo de 100 (100, 200 … 500), o progresso fica parado nesse número e a cada tick seguinte mais um item é consumido e somado, até a energia voltar ou os itens acabarem. Conta: 200 EU, uma célula de carvão e cinco de biocombustível: o progresso para em 200 e, nos ticks 201 a 205, as cinco células de biocombustível são consumidas uma por tick, 6888 juntados sem lata cheia. Trocar a lata ou o jetpack por outra coisa zera os dois.
+- Como no modo de comida, a decisão de trabalhar é lida uma vez no começo do tick: o tick que consome o último item ainda trabalha e gasta 1 EU, e a máquina para no seguinte.
+
+Contas (passos do original): seis células de carvão dão uma lata de 6 × 2548 = 15288 no 601º tick, com os 600 EU de uma carga cheia. Carvão, redstone, glowstone e três pólvoras: 2548 → 3057 → 3974 → 5563 → 7788 → 10903. Um jetpack com 1000 e seis células de biocombustível sai com 1000 + 5208 = 6208. Duas células e nada mais: o progresso para em 201 com 3416 juntados.
+
+O jetpack elétrico não entra no espaço de latas. O jetpack sai como um item novo, como no original: só o combustível passa, o modo de flutuar volta desligado. No original o combustível no limite podia passar 2 do máximo; aqui para em 18000.
+
 No mundo (`canning_machine`, cai como `machine_block`):
 
-- **Valor da comida.** Os pontos de fome vêm do componente de comida do item (`food`). O bolo não tem esse componente: o valor 6 é uma constante (`CannerRule.CAKE_FOOD_VALUE`), lida pelo bloco quando o item é o bolo. Um item de valor 0 não entra no espaço de comida.
+- **Valor da comida.** Os pontos de fome vêm do componente de comida do item (`food`). O bolo não tem esse componente: o valor 6 é uma constante (`CannerRule.CAKE_FOOD_VALUE`), lida pelo bloco quando o item é o bolo. Um item de valor 0 não entra no espaço de comida, a não ser um dos itens do modo de combustível (as duas células, pó de redstone, pó de glowstone, pólvora), que entram sempre.
 - **Sobra.** Uma comida com sobra de receita segue a regra de "Sobra de receita" (o frasco de mel). Uma comida que deixa um recipiente ao ser comida (os ensopados deixam a tigela) deixa o recipiente da mesma forma: no espaço quando era a última, senão em cima do bloco (só acontece com um ensopado que empilhe, nenhum do jogo empilha). O original só conhecia o ensopado de cogumelo; os ensopados e a sopa que vieram depois seguem a mesma regra.
-- **Espaços na tela** (176 × 166): comida 0 (69, 17), espaço de baixo 1 (30, 45, pó de redstone), saída 2 (119, 35, só retira), latas 3 (69, 53, só `tin_can`). Acima do espaço de baixo, o medidor de carga mostra carga ÷ 600 (o trabalho de 12 pontos de valor, como no original); a barra entre a comida e a saída enche com o progresso ÷ ticks da comida que está no espaço.
+- **Espaços na tela** (176 × 166): comida 0 (69, 17), espaço de baixo 1 (30, 45), saída 2 (119, 35, só retira), latas 3 (69, 53, só `tin_can`, `fuel_can` e `jetpack`). Acima do espaço de baixo, o medidor de carga mostra carga ÷ 600 (o trabalho de 12 pontos de valor, como no original); a barra entre a comida e a saída enche com o progresso ÷ ticks da comida que está no espaço, e no modo de combustível com o progresso ÷ 600. O original não tem medidor do combustível juntado. Shift-clique: a lata de combustível e o jetpack vão para o espaço de latas; o pó de redstone vai primeiro para o espaço de baixo e o que sobra para o de comida.
 - **Funis.** Cima: comida; baixo: latas; o lado à esquerda da frente (olhando para a frente): espaço de baixo; os outros três lados: saída.
-- **Salvo:** `energy`, `progress` e os espaços.
+- **Salvo:** `energy`, `progress`, `fuel_quality` (o combustível juntado; um mundo salvo antes lê 0) e os espaços.
 - **Aparência.** Carcaça de aço com a lâmpada âmbar; na frente, uma lata sob um bico; trabalhando, a comida cai do bico na lata.
 - **Receita:** "TCT" / "TMT" / "TTT", T lingote de estanho (`c:ingots/tin`), C `electronic_circuit`, M `machine_block`.
 
@@ -219,10 +235,6 @@ Só rótulo, para dicas de item e telas; nenhuma regra lê o rótulo (`docs/desi
 
 | O quê | Execução |
 |---|---|
-| Itens elétricos e a bateria SU no espaço de baixo das máquinas | ic2-electric-items |
-| Chave inglesa (tirar a máquina inteira, girar a face) | ic2-electric-items |
-| Enlatadora no modo de combustível (lata de combustível, jetpack) | ic2-electric-items |
-| Enlatadora no modo de espuma (pacote de espuma) | ic2-devices |
+| Receita do capacete quântico (pede vidro reforçado), mochila CF (pacote de espuma) e o modo de espuma da enlatadora | ic2-devices |
 | Andaime na lista proibida do reciclador | ic2-devices |
-| Receita do fabricador de massa ("GCG" / "ALA" / "GCG" no 1.95b; pede o cristal lapotron) | ic2-electric-items |
 | Outros amplificadores do fabricador de massa. No 1.95b, a lista de amplificadores (item e valor) existe só como ponto de extensão para outros mods; nem o IC2 nem nenhum mod do FTB Retro SSP registra item nela, então a sucata é o único amplificador do modpack. Ninguém executa isto enquanto nenhum mod recriado registrar um | nenhuma |

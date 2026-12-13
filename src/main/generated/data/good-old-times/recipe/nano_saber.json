@@ -1,0 +1,17 @@
+{
+  "type": "good-old-times:electric_shaped",
+  "key": {
+    "A": "good-old-times:advanced_alloy",
+    "C": "good-old-times:carbon_plate",
+    "G": "#c:dusts/glowstone",
+    "c": "good-old-times:energy_crystal"
+  },
+  "pattern": [
+    "GA ",
+    "GA ",
+    "CcC"
+  ],
+  "result": {
+    "id": "good-old-times:nano_saber"
+  }
+}

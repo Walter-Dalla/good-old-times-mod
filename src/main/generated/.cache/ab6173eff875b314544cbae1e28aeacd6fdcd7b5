@@ -23,7 +23,12 @@ b33afaeecf9f9461bfe7fc4b5ae0a837ed8af09f data/c/tags/item/ores/uranium.json
 08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/item/storage_blocks.json
 08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/item/storage_blocks/tin.json
 5d45f75632d0af5496a74d784e75cb20c7369a18 data/good-old-times/tags/item/recycler_blacklist.json
+716e78c605319c531f79c924c289c075188af013 data/minecraft/tags/item/axes.json
+7e781194e8736b8d17e7b27268bb5ac008d104ef data/minecraft/tags/item/hoes.json
 b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/item/leaves.json
 8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/item/logs.json
 8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/item/logs_that_burn.json
+dbf37176f99e65097c00282a70e65655c9dd6bb4 data/minecraft/tags/item/pickaxes.json
 b9e39c87b2aa9a100a233933ba83f818fa438f0d data/minecraft/tags/item/saplings.json
+61d3d42c7324fd43761da7cb24730a1440012786 data/minecraft/tags/item/shovels.json
+15ca9e648c3df923d857d7a473142fd21f437029 data/minecraft/tags/item/swords.json
