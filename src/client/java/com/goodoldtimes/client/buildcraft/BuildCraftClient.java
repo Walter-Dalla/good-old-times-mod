@@ -25,7 +25,7 @@ import net.minecraft.world.level.material.Fluid;
 /**
  * Client registration of BuildCraft: the models of the oil and the fuel, the engines' renderer and
  * screens, the renderers of what travels inside the pipes, the diamond pipe's filter screen and the
- * renderers of the factory machines.
+ * renderers and the screens of the factory machines.
  */
 public final class BuildCraftClient {
 	private BuildCraftClient() {
@@ -55,6 +55,7 @@ public final class BuildCraftClient {
 			}
 		}
 		MenuScreens.register(screens, BuildCraftTransport.diamondPipeMenu(), DiamondPipeScreen::new);
+		MenuScreens.register(screens, BuildCraftFactoryMachines.autoWorkbenchMenu(), AutoWorkbenchScreen::new);
 	}
 
 	/**
