@@ -403,5 +403,14 @@
 	"item.good-old-times.coffee_powder": "Pó de café",
 	"item.good-old-times.cold_coffee_mug": "Café frio",
 	"item.good-old-times.dark_coffee_mug": "Café escuro",
-	"item.good-old-times.coffee_mug": "Café"
+	"item.good-old-times.coffee_mug": "Café",
+	"item.good-old-times.cropnalyzer": "Cropnalyzer",
+	"container.good-old-times.cropnalyzer.unknown": "DESCONHECIDA",
+	"container.good-old-times.cropnalyzer.tier": "Nível: %s",
+	"container.good-old-times.cropnalyzer.discovered_by": "Descoberta por:",
+	"container.good-old-times.cropnalyzer.growth": "Cresc.:",
+	"container.good-old-times.cropnalyzer.gain": "Ganho:",
+	"container.good-old-times.cropnalyzer.resistance": "Resist.:",
+	"message.good-old-times.cropnalyzer.unknown_crop": "Planta desconhecida",
+	"message.good-old-times.cropnalyzer.crop_stats": "%s - Cr: %s Ga: %s Re: %s"
 }

@@ -8,12 +8,14 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.CropBlock;
+import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Crops;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.MachineRecipe;
 import com.goodoldtimes.ic2.crop.CropCard;
 import com.goodoldtimes.ic2.crop.CropSpecies;
+import com.goodoldtimes.ic2.energy.CableType;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -108,6 +110,14 @@ final class Ic2CropsData {
 							.define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
 							.unlockedBy("has_machine_block", has(Ic2Materials.MACHINE_BLOCK_ITEM))
 							.save(output, key("cropmatron"));
+					shaped(RecipeCategory.TOOLS, Ic2Crops.CROPNALYZER)
+							.pattern("cc ").pattern("RGR").pattern("RCR")
+							.define('c', Ic2.cableItem(CableType.COPPER_CABLE))
+							.define('R', Items.REDSTONE)
+							.define('G', Items.GLASS)
+							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT)
+							.unlockedBy("has_electronic_circuit", has(Ic2Materials.ELECTRONIC_CIRCUIT))
+							.save(output, key("cropnalyzer"));
 				}
 			};
 		}
@@ -221,6 +231,7 @@ final class Ic2CropsData {
 			generators.generateFlatItem(Ic2Crops.TERRA_WART, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(Ic2Crops.COFFEE_BEANS, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(Ic2Crops.HOPS, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Crops.CROPNALYZER, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override

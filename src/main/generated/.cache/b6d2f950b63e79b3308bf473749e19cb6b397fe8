@@ -4,8 +4,10 @@ a1813b3014a48e78f03d7ca9e6667098b077f6b7 data/good-old-times/advancement/recipes
 750b780fc1435949c872a413d8307367d781db33 data/good-old-times/advancement/recipes/misc/fertilizer.json
 3fbbbc561a6e59e708fb640bab06260ed187e9f2 data/good-old-times/advancement/recipes/misc/fertilizer_from_fertilizer.json
 c54b8fb078171b58683f066baeadfa149c16c4b5 data/good-old-times/advancement/recipes/misc/weed_ex.json
+80a11b3e650987deceab0a3ad52a8f34fa145d22 data/good-old-times/advancement/recipes/tools/cropnalyzer.json
 ff25b6a59eaa821c9e07e71ef4d4411cc15aa0a9 data/good-old-times/recipe/crop.json
 8a5b45add135024a29ba8259be6b119f6c14f576 data/good-old-times/recipe/cropmatron.json
+84506d11fa81dd2794b3abacded8b7fe283facd4 data/good-old-times/recipe/cropnalyzer.json
 12eb5c84b8ff8ae5861ccf1f72acedc79a68f954 data/good-old-times/recipe/extracting/coolant_cell.json
 911ae3d4ffbd3103d199cd4514f5343a71a1b96a data/good-old-times/recipe/fertilizer.json
 3cc08296cfe4ca362a177563a4b64c4699a4cae4 data/good-old-times/recipe/fertilizer_from_fertilizer.json

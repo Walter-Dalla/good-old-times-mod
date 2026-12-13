@@ -370,3 +370,12 @@ A cada tique com a tela aberta, um saco na entrada com a saída livre: no nível
 Os três espaços ficam guardados no próprio cropnalyzer ao fechar a tela e voltam ao abrir. O cropnalyzer aberto não sai da mão enquanto a tela está aberta (nenhum clique o pega ou troca); no 1.95b, ele se soltava no chão se o jogador o pusesse num dos espaços.
 
 **Numa estaca com planta**, o clique direito com o cropnalyzer não colhe: a estaca diz ao jogador, no chat, "Unknown Crop" com nível de análise 0; o nome da espécie de 1 a 3; e de 4 em diante o nome seguido de " - Gr: <crescimento> Ga: <ganho> Re: <resistência>". Numa estaca vazia o clique segue como com qualquer outro item.
+
+**Receita (a do 1.95b):** dois cabos de cobre isolados e um espaço vazio / redstone, vidro, redstone / redstone, circuito eletrônico, redstone.
+
+### Tela
+
+176 × 166, desenho novo: em cima, o espaço de entrada, uma seta, o de saída, o nome "Cropnalyzer" em preto e, na direita, o espaço de energia; no meio, um painel escuro onde aparecem as linhas da análise do saco que está na saída; embaixo, a barra de atalhos. Com a saída vazia o painel fica em branco.
+
+- À esquerda, em branco: "UNKNOWN" no nível 0; senão o nome; do nível 2, "Tier: <nível>", e mais abaixo "Discovered by:" com o descobridor na linha seguinte; do nível 3, as duas linhas de atributos.
+- À direita, do nível 4, cada rótulo com o valor na linha de baixo: "Growth:" em verde-claro, "Gain:" em dourado e "Resis.:" em ciano.

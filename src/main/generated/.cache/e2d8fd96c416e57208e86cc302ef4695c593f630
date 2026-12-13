@@ -5,6 +5,7 @@ caf124e5b7dab8103eb143f815e9fc262a6d2178 assets/good-old-times/blockstates/cropm
 819557fda99c43db93bff819dd4e2fac3658f665 assets/good-old-times/items/crop.json
 c207cfd0288628baad498762bab89de5d82a0d4e assets/good-old-times/items/crop_seed.json
 8821fc89bd05af4fae0c0ef330a5e10daf3b831b assets/good-old-times/items/cropmatron.json
+146faa157bdc3f53d7fb623c9c0a135fcf7efc74 assets/good-old-times/items/cropnalyzer.json
 a69f420100ddc3b5b933c882e624170fba133a6f assets/good-old-times/items/fertilizer.json
 483fc68fb359190ad69af51fd0c08d81555f8410 assets/good-old-times/items/grin_powder.json
 cd2f982b9abc02bdd54ab97a17e2176b2961bd6d assets/good-old-times/items/hops.json
@@ -133,6 +134,7 @@ f8f7ef7649555c4651760d9e9c4d374b436c3141 assets/good-old-times/models/block/crop
 b72c63c89052c5206ea6bf457250b41d53fd460a assets/good-old-times/models/item/coffee_beans.json
 2b9ddc6655192adf413858eca5325dbe642b3ffa assets/good-old-times/models/item/crop.json
 3a263715b1e2bd2d264ccbc637debcfa7c708cfe assets/good-old-times/models/item/crop_seed.json
+c1c1a16e6e1d385dac0ac3dcde13a876af9b439e assets/good-old-times/models/item/cropnalyzer.json
 4cd2478761599452c664a98920221025b63a34cc assets/good-old-times/models/item/fertilizer.json
 948829a2c8a3817180c78749f33a4eb75888f04a assets/good-old-times/models/item/grin_powder.json
 fd33a4420f949c8aca430b4f72c4c76877b799b9 assets/good-old-times/models/item/hops.json
