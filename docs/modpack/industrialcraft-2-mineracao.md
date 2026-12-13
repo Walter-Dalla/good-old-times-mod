@@ -43,6 +43,8 @@ Pôr a ponta na altura *h* (quando *h* não é a altura do minerador): toda posi
 4. Alvo na coluna do cano: um cano do compartimento entra no lugar e gasta mais **10 EU**.
 5. A ponta vai para a altura do alvo e o alvo some.
 
+Peculiaridade da 1.95b, mantida: nenhum desses gastos olha a energia que sobra. O minerador só confere a energia no começo do tick (mais de 100), e um bloco fundo (2 EU por bloco de profundidade: centenas de EU num poço que desce da superfície a -64) pode deixar a energia **negativa**. Com energia negativa ele para até a rede ou a bateria trazerem a energia de volta acima de 100.
+
 ### Escolha do alvo
 
 Sem scanner (ou sem cano abaixo do minerador): o bloco logo abaixo da ponta.
