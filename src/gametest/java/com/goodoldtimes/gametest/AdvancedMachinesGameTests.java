@@ -1,5 +1,168 @@
 package com.goodoldtimes.gametest;
 
-/** In-world checks of Advanced Machines; none until the mod is recreated. */
+import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
+
+import java.util.Map;
+
+import com.goodoldtimes.advancedmachines.AdvancedKind;
+import com.goodoldtimes.advancedmachines.AdvancedMachineBlockEntity;
+import com.goodoldtimes.advancedmachines.AdvancedMachineMenu;
+import com.goodoldtimes.advancedmachines.AdvancedMachines;
+import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.energy.EuSide;
+import com.goodoldtimes.ic2.item.WrenchRule;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * In-world checks of Advanced Machines. Numbers come from the rules ({@code AdvancedBuffer},
+ * {@code SpinRule}, {@code RotarySupplement}) and {@code docs/modpack/advanced-machines.md}.
+ */
 public class AdvancedMachinesGameTests {
+	/** Three spots in a row, three blocks apart, so that what one drops is not counted at the next. */
+	private static final BlockPos A = new BlockPos(1, 2, 3);
+	private static final BlockPos B = new BlockPos(4, 2, 3);
+	private static final BlockPos C = new BlockPos(7, 2, 3);
+	private static final int TICKS = 10;
+
+	/**
+	 * Mined with a pickaxe, each machine drops one advanced machine casing and every stack it held
+	 * (input, lower slot, outputs, upgrades, supplement) lands whole on the ground.
+	 */
+	@GameTest
+	public void advancedMachinesKeepTheirContentAndEnergy(GameTestHelper helper) {
+		BlockPos[] spots = {A, B, C};
+		AdvancedKind[] kinds = AdvancedKind.values();
+		for (int i = 0; i < kinds.length; i++) {
+			AdvancedKind kind = kinds[i];
+			BlockPos pos = spots[i];
+			AdvancedMachineBlockEntity machine = machine(helper, pos, kind);
+			machine.setItem(AdvancedMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.IRON_ORE, 17));
+			machine.setItem(AdvancedMachineBlockEntity.LOWER_SLOT, new ItemStack(Items.REDSTONE, 5));
+			for (int out = 0; out < kind.outputs(); out++) {
+				machine.setItem(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT + out, new ItemStack(Items.COBBLESTONE, 64));
+			}
+			int firstUpgrade = AdvancedMachineBlockEntity.firstUpgradeSlot(kind);
+			machine.setItem(firstUpgrade, new ItemStack(Ic2Materials.ENERGY_STORAGE_UPGRADE, 3));
+			machine.setItem(firstUpgrade + 3, new ItemStack(Ic2Materials.TRANSFORMER_UPGRADE, 2));
+			if (kind.hasSupplement()) {
+				machine.setItem(AdvancedMachineBlockEntity.supplementSlot(kind), new ItemStack(Items.COAL, 9));
+			}
+			check(helper, machine.inject(EuSide.UP, 32) == 0 && machine.buffer().energy() == 32, kind + " energy " + machine.buffer().energy());
+
+			BlockState state = helper.getBlockState(pos);
+			Block.dropResources(state, helper.getLevel(), helper.absolutePos(pos), machine, null, new ItemStack(Items.IRON_PICKAXE));
+			helper.destroyBlock(pos);
+			helper.assertItemEntityCountIs(Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM, pos, 1.0, 1);
+			helper.assertItemEntityCountIs(AdvancedMachines.item(kind), pos, 1.0, 0);
+			helper.assertItemEntityCountIs(Items.IRON_ORE, pos, 1.0, 17);
+			helper.assertItemEntityCountIs(Items.REDSTONE, pos, 1.0, 5);
+			helper.assertItemEntityCountIs(Items.COBBLESTONE, pos, 1.0, 64 * kind.outputs());
+			helper.assertItemEntityCountIs(Ic2Materials.ENERGY_STORAGE_UPGRADE, pos, 1.0, 3);
+			helper.assertItemEntityCountIs(Ic2Materials.TRANSFORMER_UPGRADE, pos, 1.0, 2);
+			helper.assertItemEntityCountIs(Items.COAL, pos, 1.0, kind.hasSupplement() ? 9 : 0);
+		}
+		helper.succeed();
+	}
+
+	/** A packet of 33 is above the max input of 32: the machine is gone; 32 is taken whole. */
+	@GameTest
+	public void packetAboveThirtyTwoBlowsTheMachineUp(GameTestHelper helper) {
+		AdvancedMachineBlockEntity safe = machine(helper, A, AdvancedKind.SINGULARITY_COMPRESSOR);
+		AdvancedMachineBlockEntity doomed = machine(helper, C, AdvancedKind.SINGULARITY_COMPRESSOR);
+		check(helper, safe.inject(EuSide.NORTH, 32) == 0 && safe.buffer().energy() == 32, "32 not taken: " + safe.buffer().energy());
+		check(helper, helper.getBlockState(A).getBlock() == AdvancedMachines.block(AdvancedKind.SINGULARITY_COMPRESSOR), "32 broke it");
+		check(helper, doomed.inject(EuSide.NORTH, 33) == 0, "33 given back");
+		check(helper, !(helper.getBlockState(C).getBlock() instanceof MachineBlock), "33 did not blow it up: " + helper.getBlockState(C));
+		helper.succeed();
+	}
+
+	/** One transformer upgrade takes the max input to 128: such a packet is taken whole. */
+	@GameTest
+	public void transformerUpgradeTakes128(GameTestHelper helper) {
+		AdvancedMachineBlockEntity machine = machine(helper, B, AdvancedKind.CENTRIFUGE_EXTRACTOR);
+		machine.setItem(AdvancedMachineBlockEntity.firstUpgradeSlot(AdvancedKind.CENTRIFUGE_EXTRACTOR), new ItemStack(Ic2Materials.TRANSFORMER_UPGRADE));
+		check(helper, machine.inject(EuSide.UP, 128) == 0, "128 given back");
+		check(helper, helper.getBlockState(B).getBlock() instanceof MachineBlock, "128 blew it up");
+		check(helper, machine.buffer().energy() == 128, "energy " + machine.buffer().energy());
+		helper.succeed();
+	}
+
+	/** The ceiling is 5031 without upgrades and 10031 with one storage upgrade; the menu reports it. */
+	@GameTest
+	public void storageUpgradeRaisesTheCeiling(GameTestHelper helper) {
+		AdvancedMachineBlockEntity plain = machine(helper, A, AdvancedKind.ROTARY_MACERATOR);
+		AdvancedMachineBlockEntity stored = machine(helper, C, AdvancedKind.ROTARY_MACERATOR);
+		stored.setItem(AdvancedMachineBlockEntity.firstUpgradeSlot(AdvancedKind.ROTARY_MACERATOR) + 1,
+				new ItemStack(Ic2Materials.ENERGY_STORAGE_UPGRADE));
+		plain.inject(EuSide.UP, 1);
+		stored.inject(EuSide.UP, 1);
+		check(helper, plain.buffer().ceiling() == 5031, "plain ceiling " + plain.buffer().ceiling());
+		check(helper, stored.buffer().ceiling() == 10031, "stored ceiling " + stored.buffer().ceiling());
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		AdvancedMachineMenu menu = AdvancedMachineMenu.server(1, player.getInventory(), stored);
+		check(helper, menu.ceiling() == 10031 && menu.energy() == 1, "menu " + menu.energy() + "/" + menu.ceiling());
+		helper.succeed();
+	}
+
+	/** Each machine's wrench target is the one named as its id. */
+	@GameTest
+	public void wrenchTargetsFollowTheIds(GameTestHelper helper) {
+		Map<AdvancedKind, WrenchRule.Target> expected = Map.of(
+				AdvancedKind.ROTARY_MACERATOR, WrenchRule.Target.ROTARY_MACERATOR,
+				AdvancedKind.SINGULARITY_COMPRESSOR, WrenchRule.Target.SINGULARITY_COMPRESSOR,
+				AdvancedKind.CENTRIFUGE_EXTRACTOR, WrenchRule.Target.CENTRIFUGE_EXTRACTOR);
+		for (AdvancedKind kind : AdvancedKind.values()) {
+			WrenchRule.Target target = AdvancedMachines.block(kind).wrenchTarget();
+			check(helper, target == expected.get(kind), kind + " target " + target);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Shift-click as the 4.1 containers: from the player an upgrade goes to the upgrade slots and
+	 * anything else to the input; out of the machine back to the player. The outputs take nothing.
+	 */
+	@GameTest
+	public void menuMovesUpgradesAndInputs(GameTestHelper helper) {
+		AdvancedKind kind = AdvancedKind.ROTARY_MACERATOR;
+		AdvancedMachineBlockEntity machine = machine(helper, B, kind);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		AdvancedMachineMenu menu = AdvancedMachineMenu.server(1, player.getInventory(), machine);
+		int firstInventorySlot = AdvancedMachineBlockEntity.slots(kind);
+		player.getInventory().setItem(9, new ItemStack(Items.REDSTONE, 3));
+		player.getInventory().setItem(10, new ItemStack(Ic2Materials.OVERCLOCKER_UPGRADE));
+		menu.quickMoveStack(player, firstInventorySlot);
+		menu.quickMoveStack(player, firstInventorySlot + 1);
+		check(helper, machine.getItem(AdvancedMachineBlockEntity.INPUT_SLOT).is(Items.REDSTONE), "dust not in the input");
+		check(helper, machine.getItem(AdvancedMachineBlockEntity.LOWER_SLOT).isEmpty(), "dust went to the lower slot");
+		check(helper, machine.getItem(AdvancedMachineBlockEntity.firstUpgradeSlot(kind)).is(Ic2Materials.OVERCLOCKER_UPGRADE),
+				"overclocker not in an upgrade slot");
+		menu.quickMoveStack(player, AdvancedMachineBlockEntity.INPUT_SLOT);
+		check(helper, machine.getItem(AdvancedMachineBlockEntity.INPUT_SLOT).isEmpty(), "dust not taken out");
+		check(helper, Ic2MachineGameTests.countOf(player.getInventory(), Items.REDSTONE) == 3, "dust lost on the way out");
+		for (int out = 0; out < kind.outputs(); out++) {
+			check(helper, !menu.getSlot(AdvancedMachineBlockEntity.FIRST_OUTPUT_SLOT + out).mayPlace(new ItemStack(Items.IRON_ORE)),
+					"output " + out + " takes items");
+		}
+		check(helper, menu.getSlot(AdvancedMachineBlockEntity.supplementSlot(kind)).mayPlace(new ItemStack(Items.DIRT)),
+				"the supplement refuses an item");
+		helper.succeed();
+	}
+
+	/** Places the machine {@code kind} facing north. */
+	static AdvancedMachineBlockEntity machine(GameTestHelper helper, BlockPos pos, AdvancedKind kind) {
+		helper.setBlock(pos, AdvancedMachines.block(kind).defaultBlockState());
+		return helper.getBlockEntity(pos, AdvancedMachineBlockEntity.class);
+	}
 }

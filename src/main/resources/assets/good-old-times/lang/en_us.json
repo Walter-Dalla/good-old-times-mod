@@ -479,5 +479,9 @@
 	"container.good-old-times.trade_o_mat.offer": "Offer:",
 	"container.good-old-times.trade_o_mat.stock": "Stock:",
 	"block.good-old-times.trade_o_mat": "Trade-O-Mat",
-	"item.good-old-times.toolbox": "Tool Box"
+	"item.good-old-times.toolbox": "Tool Box",
+	"block.good-old-times.rotary_macerator": "Rotary Macerator",
+	"block.good-old-times.singularity_compressor": "Singularity Compressor",
+	"block.good-old-times.centrifuge_extractor": "Centrifuge Extractor",
+	"item.good-old-times.refined_iron_dust": "Refined Iron Dust"
 }

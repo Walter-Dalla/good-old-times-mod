@@ -479,5 +479,9 @@
 	"container.good-old-times.trade_o_mat.offer": "Dou:",
 	"container.good-old-times.trade_o_mat.stock": "Estoque:",
 	"block.good-old-times.trade_o_mat": "Máquina de troca",
-	"item.good-old-times.toolbox": "Caixa de ferramentas"
+	"item.good-old-times.toolbox": "Caixa de ferramentas",
+	"block.good-old-times.rotary_macerator": "Macerador Rotativo",
+	"block.good-old-times.singularity_compressor": "Compressor de Singularidade",
+	"block.good-old-times.centrifuge_extractor": "Extrator Centrífugo",
+	"item.good-old-times.refined_iron_dust": "Pó de Ferro Refinado"
 }

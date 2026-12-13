@@ -256,7 +256,7 @@ public class MachineBlock extends BaseEntityBlock implements Wrenchable {
 	}
 
 	/** Sets {@link #ACTIVE} on the machine's block when it changed. */
-	static void setActive(Level level, BlockPos pos, boolean active) {
+	public static void setActive(Level level, BlockPos pos, boolean active) {
 		BlockState state = level.getBlockState(pos);
 		if (state.hasProperty(ACTIVE) && state.getValue(ACTIVE) != active) {
 			level.setBlock(pos, state.setValue(ACTIVE, active), Block.UPDATE_ALL);
