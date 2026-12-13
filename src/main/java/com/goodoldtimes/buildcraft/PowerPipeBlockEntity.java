@@ -278,7 +278,7 @@ public class PowerPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 	}
 
-	/** The display power of each face only. */
+	/** The display power of each face, and the wires and the gate. */
 	@Override
 	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
 		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), GoodOldTimes.LOGGER)) {
@@ -288,6 +288,7 @@ public class PowerPipeBlockEntity extends GenericPipeBlockEntity {
 				display[side.ordinal()] = rule.displayPower(side);
 			}
 			output.putIntArray(DISPLAY_TAG, display);
+			saveGateForClient(output);
 			return output.buildResult();
 		}
 	}

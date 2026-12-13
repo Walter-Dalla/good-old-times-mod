@@ -525,7 +525,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 		section.putInt(EMPTY_TAG, state.emptyTicks());
 	}
 
-	/** Each section's amount and liquid only. */
+	/** Each section's amount and liquid, and the wires and the gate. */
 	@Override
 	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
 		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), GoodOldTimes.LOGGER)) {
@@ -534,6 +534,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 				writeSynced(output.child(FACE_TAGS[side.ordinal()]), rule.units(side), rule.fluid(side));
 			}
 			writeSynced(output.child(CENTRE_TAG), rule.centreUnits(), rule.centreFluid());
+			saveGateForClient(output);
 			return output.buildResult();
 		}
 	}

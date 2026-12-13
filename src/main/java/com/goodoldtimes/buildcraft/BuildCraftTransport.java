@@ -29,8 +29,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
  * The pipes of BuildCraft Transport 3.1.5 in the world: one block and item per {@link PipeKind},
- * under the kind's id, the pipe waterproof item, one block entity type per transport but the
- * structure ({@code item_pipe}, {@code fluid_pipe}, {@code power_pipe}), the diamond pipe's menu
+ * under the kind's id, the pipe waterproof item, one block entity type per transport
+ * ({@code item_pipe}, {@code fluid_pipe}, {@code power_pipe}, {@code structure_pipe}), the diamond pipe's menu
  * type and the lookups: items
  * and fluids by face, MJ on every face, each asked to the block entity.
  * Called from {@link BuildCraft#register()}.
@@ -61,6 +61,10 @@ public final class BuildCraftTransport {
 	/** The block entity of the pipes that carry MJ, {@code good-old-times:power_pipe}. */
 	public static final BlockEntityType<PowerPipeBlockEntity> POWER_PIPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("power_pipe"), FabricBlockEntityTypeBuilder.create(PowerPipeBlockEntity::new, blocks(PipeTransport.POWER)).build());
+	/** The block entity of the structure pipes, {@code good-old-times:structure_pipe}: only their wires and gate. */
+	public static final BlockEntityType<StructurePipeBlockEntity> STRUCTURE_PIPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("structure_pipe"),
+			FabricBlockEntityTypeBuilder.create(StructurePipeBlockEntity::new, blocks(PipeTransport.STRUCTURE)).build());
 
 	/** The screen of the diamond pipe's filter, {@code good-old-times:diamond_transport_pipe}. */
 	private static final MenuType<DiamondPipeMenu> DIAMOND_PIPE_MENU = Registry.register(BuiltInRegistries.MENU,
@@ -93,13 +97,13 @@ public final class BuildCraftTransport {
 		return ITEMS.get(kind);
 	}
 
-	/** The block entity type of the pipes that carry {@code transport}; null for the structure pipe, which has none. */
-	public static @Nullable BlockEntityType<? extends GenericPipeBlockEntity> blockEntityType(PipeTransport transport) {
+	/** The block entity type of the pipes that carry {@code transport}. */
+	public static BlockEntityType<? extends GenericPipeBlockEntity> blockEntityType(PipeTransport transport) {
 		return switch (transport) {
 			case ITEMS -> ITEM_PIPE;
 			case FLUIDS -> FLUID_PIPE;
 			case POWER -> POWER_PIPE;
-			case STRUCTURE -> null;
+			case STRUCTURE -> STRUCTURE_PIPE;
 		};
 	}
 

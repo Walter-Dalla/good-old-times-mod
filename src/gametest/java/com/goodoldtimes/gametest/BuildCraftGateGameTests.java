@@ -1,14 +1,288 @@
 package com.goodoldtimes.gametest;
 
+import com.goodoldtimes.buildcraft.BuildCraftGates;
+import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.GenericPipeBlockEntity;
+import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
+import com.goodoldtimes.buildcraft.PipeGate;
+import com.goodoldtimes.buildcraft.StructurePipeBlockEntity;
+import com.goodoldtimes.buildcraft.gate.GateKind;
+import com.goodoldtimes.buildcraft.gate.GateLogic;
+import com.goodoldtimes.buildcraft.gate.Statements;
+import com.goodoldtimes.buildcraft.gate.WireColor;
+import com.goodoldtimes.buildcraft.transport.PipeKind;
+
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
 
-/** In-world checks of the gates, their triggers and actions. */
+/** In-world checks of the wires and gates on pipes: their state, their clicks, their signal. */
 public class BuildCraftGateGameTests {
-	/** Placeholder until the area's tests land. */
+	/**
+	 * A structure pipe saved before it had a block entity loads without one: the level makes it
+	 * again the first time it is asked for.
+	 */
 	@GameTest
-	public void loads(GameTestHelper helper) {
+	public void structurePipeGetsItsBlockEntityBack(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_STRUCTURE_PIPE));
+		BlockPos at = helper.absolutePos(pos);
+		helper.getLevel().removeBlockEntity(at);
+		BlockEntity entity = helper.getLevel().getBlockEntity(at);
+		check(helper, entity instanceof StructurePipeBlockEntity, "the structure pipe came back with " + entity);
 		helper.succeed();
+	}
+
+	/**
+	 * Wires, gate kind, statements and parameters come back after a save and a load; a pipe saved
+	 * without them loads bare, and a statement id nobody knows loads as an empty slot.
+	 */
+	@GameTest
+	public void wiresAndGateSurviveSaveAndLoad(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		GenericPipeBlockEntity saved = pipe(helper, pos);
+		CompoundTag bare = saved.saveWithoutMetadata(helper.getLevel().registryAccess());
+		PipeGate gate = saved.gate();
+		gate.addWire(WireColor.RED);
+		gate.addWire(WireColor.YELLOW);
+		gate.setKind(GateKind.AND_3);
+		gate.setTrigger(0, Statements.INVENTORY_CONTAINS);
+		gate.setParameter(0, new ItemStack(Items.COBBLESTONE, 5));
+		gate.setAction(0, Statements.REDSTONE);
+		gate.setTrigger(3, Statements.PIPE_EMPTY);
+		gate.setAction(3, Statements.RED_SIGNAL);
+		CompoundTag tag = saved.saveWithoutMetadata(helper.getLevel().registryAccess());
+
+		PipeGate loaded = load(helper, pos, tag).gate();
+		check(helper, loaded.wires().equals(java.util.Set.of(WireColor.RED, WireColor.YELLOW)), "wires " + loaded.wires());
+		check(helper, loaded.kind() == GateKind.AND_3, "kind " + loaded.kind());
+		check(helper, loaded.trigger(0) == Statements.INVENTORY_CONTAINS, "trigger 0 " + loaded.trigger(0));
+		check(helper, loaded.parameter(0).is(Items.COBBLESTONE) && loaded.parameter(0).getCount() == 1, "parameter 0 " + loaded.parameter(0));
+		check(helper, loaded.action(0) == Statements.REDSTONE, "action 0 " + loaded.action(0));
+		check(helper, loaded.trigger(3) == Statements.PIPE_EMPTY, "trigger 3 " + loaded.trigger(3));
+		check(helper, loaded.action(3) == Statements.RED_SIGNAL, "action 3 " + loaded.action(3));
+		for (int slot : new int[] {1, 2, 4, 5, 6, 7}) {
+			check(helper, loaded.trigger(slot) == null && loaded.action(slot) == null && loaded.parameter(slot).isEmpty(),
+					"slot " + slot + " is not empty");
+		}
+
+		PipeGate plain = load(helper, pos, bare).gate();
+		check(helper, plain.wires().isEmpty() && plain.kind() == GateKind.NONE, "a bare pipe loads with " + plain.wires() + " and " + plain.kind());
+
+		tag.getCompoundOrEmpty("gate").getListOrEmpty("triggers").set(0, StringTag.valueOf("no_such_trigger"));
+		tag.getCompoundOrEmpty("gate").getListOrEmpty("actions").set(3, StringTag.valueOf("no_such_action"));
+		PipeGate unknown = load(helper, pos, tag).gate();
+		check(helper, unknown.trigger(0) == null && unknown.action(3) == null, "unknown ids load as " + unknown.trigger(0) + " and " + unknown.action(3));
+		check(helper, unknown.trigger(3) == Statements.PIPE_EMPTY, "a known id next to unknown ones loads as " + unknown.trigger(3));
+		helper.succeed();
+	}
+
+	/**
+	 * Two red wires clicked on a pipe: the first is used up and set, the second stays in the hand.
+	 * The same for two iron AND gates; a gold OR gate on the gated pipe stays in the hand and the
+	 * kind does not change. A pipe item clicked on the pipe sets nothing.
+	 */
+	@GameTest
+	public void wireAndGateAreConsumedOnce(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		PipeGate gate = pipe(helper, pos).gate();
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftGates.RED_PIPE_WIRE, 2));
+		helper.useBlock(pos, player);
+		check(helper, gate.wired(WireColor.RED), "the first wire was not set");
+		check(helper, player.getMainHandItem().getCount() == 1, "after the first wire the hand holds " + player.getMainHandItem());
+		helper.useBlock(pos, player);
+		check(helper, player.getMainHandItem().getCount() == 1, "after the second wire the hand holds " + player.getMainHandItem());
+		check(helper, gate.wires().equals(java.util.Set.of(WireColor.RED)), "wires " + gate.wires());
+
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftGates.IRON_AND_GATE, 2));
+		helper.useBlock(pos, player);
+		check(helper, gate.kind() == GateKind.AND_2, "the gate was not set: " + gate.kind());
+		check(helper, player.getMainHandItem().getCount() == 1, "after the first gate the hand holds " + player.getMainHandItem());
+		helper.useBlock(pos, player);
+		check(helper, player.getMainHandItem().getCount() == 1, "after the second gate the hand holds " + player.getMainHandItem());
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftGates.GOLD_OR_GATE));
+		helper.useBlock(pos, player);
+		check(helper, player.getMainHandItem().getCount() == 1 && gate.kind() == GateKind.AND_2,
+				"a second gate kind changed the pipe to " + gate.kind() + ", hand " + player.getMainHandItem());
+
+		BlockPos bare = new BlockPos(1, 2, 1);
+		helper.setBlock(bare, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftTransport.item(PipeKind.COBBLESTONE_TRANSPORT_PIPE)));
+		helper.useBlock(bare, player);
+		PipeGate untouched = pipe(helper, bare).gate();
+		check(helper, untouched.wires().isEmpty() && !untouched.hasGate(), "a pipe item set " + untouched.wires() + " " + untouched.kind());
+		helper.succeed();
+	}
+
+	/** A broken pipe drops each of its wires and its gate, besides itself. */
+	@GameTest
+	public void brokenPipeDropsItsWiresAndGate(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_STRUCTURE_PIPE));
+		PipeGate gate = pipe(helper, pos).gate();
+		gate.addWire(WireColor.RED);
+		gate.addWire(WireColor.GREEN);
+		gate.setKind(GateKind.OR_3);
+		helper.destroyBlock(pos);
+		helper.assertItemEntityCountIs(BuildCraftGates.RED_PIPE_WIRE, pos, 2.0, 1);
+		helper.assertItemEntityCountIs(BuildCraftGates.GREEN_PIPE_WIRE, pos, 2.0, 1);
+		helper.assertItemEntityCountIs(BuildCraftGates.GOLD_OR_GATE, pos, 2.0, 1);
+		helper.assertItemEntityNotPresent(BuildCraftGates.BLUE_PIPE_WIRE, pos, 2.0);
+		helper.assertItemEntityNotPresent(BuildCraftGates.YELLOW_PIPE_WIRE, pos, 2.0);
+		helper.succeed();
+	}
+
+	/** Three joined pipes with a red wire, the first broadcasting on it: 255, 254, 253. */
+	@GameTest
+	public void wireCarriesTheSignalAlongThreePipes(GameTestHelper helper) {
+		BlockPos first = new BlockPos(1, 2, 3);
+		BlockPos[] line = {first, first.east(), first.east(2)};
+		for (BlockPos pos : line) {
+			helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+			pipe(helper, pos).gate().addWire(WireColor.RED);
+		}
+		pipe(helper, first).gate().setBroadcast(WireColor.RED, true);
+		helper.runAfterDelay(5, () -> {
+			checkStrengths(helper, line, WireColor.RED, 255, 254, 253);
+			check(helper, pipe(helper, line[2]).gate().signal().strength(WireColor.BLUE) == 0, "the blue colour, with no wire, has a signal");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A stone pipe and a cobblestone pipe do not join, so a wire stops between them; with a structure
+	 * pipe between the two, the wire goes through: 255, 254, 253.
+	 */
+	@GameTest
+	public void structurePipeBridgesAWire(GameTestHelper helper) {
+		BlockPos stone = new BlockPos(1, 2, 1);
+		helper.setBlock(stone, BuildCraftTransport.block(PipeKind.STONE_TRANSPORT_PIPE));
+		helper.setBlock(stone.east(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		BlockPos bridged = new BlockPos(1, 2, 4);
+		BlockPos[] line = {bridged, bridged.east(), bridged.east(2)};
+		helper.setBlock(line[0], BuildCraftTransport.block(PipeKind.STONE_TRANSPORT_PIPE));
+		helper.setBlock(line[1], BuildCraftTransport.block(PipeKind.COBBLESTONE_STRUCTURE_PIPE));
+		helper.setBlock(line[2], BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		for (BlockPos pos : new BlockPos[] {stone, stone.east(), line[0], line[1], line[2]}) {
+			pipe(helper, pos).gate().addWire(WireColor.BLUE);
+		}
+		pipe(helper, stone).gate().setBroadcast(WireColor.BLUE, true);
+		pipe(helper, line[0]).gate().setBroadcast(WireColor.BLUE, true);
+		helper.runAfterDelay(5, () -> {
+			checkStrengths(helper, new BlockPos[] {stone, stone.east()}, WireColor.BLUE, 255, 0);
+			checkStrengths(helper, line, WireColor.BLUE, 255, 254, 253);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A gated pipe whose redstone output is on gives 15 to a lamp and to a pipe it does not join,
+	 * and nothing to the pipe it is connected to; at the next gate resolution, with no trigger
+	 * true, the output goes off again.
+	 */
+	@GameTest
+	public void gatedPipeEmitsRedstoneAwayFromConnectedPipes(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.east(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.west(), BuildCraftTransport.block(PipeKind.STONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), Blocks.REDSTONE_LAMP);
+		helper.runAfterDelay(2, () -> {
+			PipeGate gate = pipe(helper, pos).gate();
+			gate.setKind(GateKind.SINGLE);
+			check(helper, emitted(helper, pos, Direction.NORTH) == 0, "a pipe with its output off gives " + emitted(helper, pos, Direction.NORTH));
+			gate.setRedstoneOutput(true);
+			check(helper, emitted(helper, pos, Direction.EAST) == 0, "the connected pipe gets " + emitted(helper, pos, Direction.EAST));
+			check(helper, emitted(helper, pos, Direction.WEST) == 15, "the pipe it does not join gets " + emitted(helper, pos, Direction.WEST));
+			check(helper, emitted(helper, pos, Direction.NORTH) == 15, "the lamp gets " + emitted(helper, pos, Direction.NORTH));
+			check(helper, emitted(helper, pos, Direction.UP) == 15, "the air above gets " + emitted(helper, pos, Direction.UP));
+			check(helper, helper.getBlockState(pos.north()).getValue(RedstoneLampBlock.LIT), "the lamp is not lit");
+			helper.runAfterDelay(GateLogic.PERIOD + 1, () -> {
+				check(helper, !gate.redstoneOutput(), "the gate resolution left the output on");
+				check(helper, emitted(helper, pos, Direction.NORTH) == 0, "after the resolution the lamp gets " + emitted(helper, pos, Direction.NORTH));
+				helper.succeed();
+			});
+		});
+	}
+
+	/**
+	 * The update tag of an item, a fluid and a power pipe (the last two write their own) carries the
+	 * wires, the gate, the lit wires and whether the gate is active; a bare pipe sends both off.
+	 */
+	@GameTest
+	public void updateTagCarriesTheGateToTheClient(GameTestHelper helper) {
+		PipeKind[] kinds = {PipeKind.COBBLESTONE_TRANSPORT_PIPE, PipeKind.COBBLESTONE_WATERPROOF_PIPE, PipeKind.STONE_CONDUCTIVE_PIPE};
+		for (int i = 0; i < kinds.length; i++) {
+			BlockPos pos = new BlockPos(1 + 2 * i, 2, 1);
+			BlockPos bare = new BlockPos(1 + 2 * i, 2, 4);
+			helper.setBlock(pos, BuildCraftTransport.block(kinds[i]));
+			helper.setBlock(bare, BuildCraftTransport.block(kinds[i]));
+			PipeGate gate = pipe(helper, pos).gate();
+			gate.addWire(WireColor.BLUE);
+			gate.setKind(GateKind.AND_3);
+			gate.setAction(0, Statements.BLUE_SIGNAL);
+			gate.setBroadcast(WireColor.BLUE, true);
+			CompoundTag tag = pipe(helper, pos).getUpdateTag(helper.getLevel().registryAccess());
+			String kind = kinds[i].toString();
+			check(helper, tag.getByteOr("wires", (byte) 0) == 1 << WireColor.BLUE.ordinal(), kind + ": wires " + tag.getByteOr("wires", (byte) 0));
+			check(helper, tag.getByteOr("wires_lit", (byte) 0) == 1 << WireColor.BLUE.ordinal(), kind + ": lit " + tag.getByteOr("wires_lit", (byte) 0));
+			check(helper, tag.getBooleanOr("gate_active", false), kind + ": the gate is not active in the update tag");
+			check(helper, tag.getCompoundOrEmpty("gate").getStringOr("kind", "").equals("AND_3"), kind + ": gate " + tag.getCompoundOrEmpty("gate"));
+			check(helper, tag.getCompoundOrEmpty("gate").getListOrEmpty("actions").getStringOr(0, "").equals("blue_signal"),
+					kind + ": actions " + tag.getCompoundOrEmpty("gate"));
+			CompoundTag plain = pipe(helper, bare).getUpdateTag(helper.getLevel().registryAccess());
+			check(helper, plain.getByteOr("wires_lit", (byte) 1) == 0 && !plain.getBooleanOr("gate_active", true),
+					kind + ": a bare pipe sends " + plain);
+		}
+		helper.succeed();
+	}
+
+	/** The redstone the pipe at {@code pos} gives to its neighbour on {@code side}. */
+	private static int emitted(GameTestHelper helper, BlockPos pos, Direction side) {
+		return helper.getLevel().getSignal(helper.absolutePos(pos), side.getOpposite());
+	}
+
+	private static void checkStrengths(GameTestHelper helper, BlockPos[] line, WireColor color, int... expected) {
+		for (int i = 0; i < line.length; i++) {
+			int strength = pipe(helper, line[i]).gate().signal().strength(color);
+			check(helper, strength == expected[i], color + " at " + line[i] + " is " + strength + ", not " + expected[i]);
+		}
+	}
+
+	private static GenericPipeBlockEntity load(GameTestHelper helper, BlockPos pos, CompoundTag tag) {
+		ItemPipeBlockEntity loaded = new ItemPipeBlockEntity(helper.absolutePos(pos), helper.getBlockState(pos));
+		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		return loaded;
+	}
+
+	private static GenericPipeBlockEntity pipe(GameTestHelper helper, BlockPos pos) {
+		BlockEntity entity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+		check(helper, entity instanceof GenericPipeBlockEntity, "no pipe at " + pos + ": " + entity);
+		return (GenericPipeBlockEntity) entity;
+	}
+
+	static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
 	}
 }

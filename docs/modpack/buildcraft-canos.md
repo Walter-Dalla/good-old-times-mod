@@ -174,6 +174,7 @@ A tela do cano de diamante tem seis fileiras de nove espaços de filtro, uma fil
 - **Mesmo item.** A comparação é só pelo item, sem olhar o dano de um item que se gasta. Na 1.2.5 o filtro comparava também o "valor de dano" dos itens que não se gastam, porque ali ficavam as variantes (as cores da lã, por exemplo); hoje cada variante é um item separado, então comparar o item basta e dá o mesmo resultado.
 - **Espaços fantasmas.** Mostrar um item num espaço guarda uma cópia de um item só; nada sai do inventário do jogador. Clicar com a mão vazia limpa o espaço. Quando o cano quebra, os filtros não caem no chão.
 - **Velocidade.** O cano de diamante muda a velocidade do item como um cano comum (perde 0,01).
+- **Com portão.** A tela do filtro abre com a mão vazia ou com a chave inglesa. Num cano de diamante que tem portão, o clique com a mão vazia ou com qualquer outro item vai para o portão; o filtro passa a abrir só com a chave inglesa, como no original.
 
 Código: `DiamondFilter` (os 54 espaços e `narrow`, que estreita as saídas; quem chama diz o que é "mesmo item").
 
