@@ -419,7 +419,7 @@ public class MinerBlockEntity extends BaseContainerBlockEntity implements EuSink
 
 	@Override
 	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-		return null;
+		return MinerMenu.server(containerId, inventory, this);
 	}
 
 	@Override

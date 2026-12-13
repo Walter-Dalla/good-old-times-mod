@@ -14,6 +14,7 @@ import com.goodoldtimes.ic2.Ic2Mining;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.MinerBlockEntity;
+import com.goodoldtimes.ic2.MinerMenu;
 import com.goodoldtimes.ic2.PumpBlockEntity;
 import com.goodoldtimes.ic2.PumpMenu;
 import com.goodoldtimes.ic2.device.MinerRule;
@@ -30,6 +31,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -393,6 +395,51 @@ public class Ic2MiningGameTests {
 			helper.assertItemEntityPresent(Items.LAVA_BUCKET, MINER.above(), DROP_RADIUS);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * The drill slot of the miner's menu takes the mining drill and the diamond drill and nothing
+	 * else (not the chainsaw, not stone); shift-click routes a drill, a scanner, a battery and a
+	 * block to their slots; the menu shows the miner's energy and ticker, also on a client menu fed
+	 * the shorts the game sends.
+	 */
+	@GameTest
+	public void minerMenuTakesOnlyDrillsInTheDrillSlot(GameTestHelper helper) {
+		MinerBlockEntity miner = miner(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		MinerMenu server = MinerMenu.server(1, player.getInventory(), miner);
+		Slot drill = server.getSlot(MinerBlockEntity.DRILL_SLOT);
+		check(helper, drill.mayPlace(new ItemStack(Ic2Tools.MINING_DRILL)), "the mining drill is refused");
+		check(helper, drill.mayPlace(new ItemStack(Ic2Tools.DIAMOND_DRILL)), "the diamond drill is refused");
+		check(helper, !drill.mayPlace(new ItemStack(Ic2Tools.CHAINSAW)), "the chainsaw is taken");
+		check(helper, !drill.mayPlace(new ItemStack(Items.STONE)), "stone is taken");
+		check(helper, !server.getSlot(MinerBlockEntity.CHARGE_SLOT).mayPlace(new ItemStack(Ic2ElectricItems.LAPOTRON_CRYSTAL)),
+				"the lapotron crystal is taken");
+
+		// Menu slots: 0 to 3 the miner, then the 27 inventory slots (player slots 9 ... 35).
+		int firstInventorySlot = MinerBlockEntity.SLOTS;
+		player.getInventory().setItem(9, new ItemStack(Ic2Tools.MINING_DRILL));
+		player.getInventory().setItem(10, new ItemStack(Ic2Tools.OD_SCANNER));
+		player.getInventory().setItem(11, new ItemStack(Ic2ElectricItems.SINGLE_USE_BATTERY));
+		player.getInventory().setItem(12, new ItemStack(Items.COBBLESTONE));
+		for (int i = 0; i < 4; i++) {
+			server.quickMoveStack(player, firstInventorySlot + i);
+		}
+		check(helper, miner.getItem(MinerBlockEntity.DRILL_SLOT).is(Ic2Tools.MINING_DRILL), "drill slot " + miner.getItem(MinerBlockEntity.DRILL_SLOT));
+		check(helper, miner.getItem(MinerBlockEntity.SCANNER_SLOT).is(Ic2Tools.OD_SCANNER), "scanner slot " + miner.getItem(MinerBlockEntity.SCANNER_SLOT));
+		check(helper, miner.getItem(MinerBlockEntity.CHARGE_SLOT).is(Ic2ElectricItems.SINGLE_USE_BATTERY),
+				"charge slot " + miner.getItem(MinerBlockEntity.CHARGE_SLOT));
+		check(helper, miner.getItem(MinerBlockEntity.PIPE_SLOT).is(Items.COBBLESTONE), "pipe slot " + miner.getItem(MinerBlockEntity.PIPE_SLOT));
+
+		miner.rule().setEnergy(MinerRule.CAPACITY / 2);
+		miner.rule().setTicker(-1);
+		check(helper, server.energy() == MinerRule.CAPACITY / 2 && server.ticker() == -1, "server menu " + server.energy() + "/" + server.ticker());
+		MinerMenu client = MinerMenu.client(1, player.getInventory());
+		client.setData(0, (short) -40);
+		client.setData(1, (short) -1);
+		check(helper, client.energy() == -40 && client.ticker() == -1 && client.energyLevel() == 0.0F,
+				"client menu " + client.energy() + "/" + client.ticker() + "/" + client.energyLevel());
+		helper.succeed();
 	}
 
 	/** Places the miner. */

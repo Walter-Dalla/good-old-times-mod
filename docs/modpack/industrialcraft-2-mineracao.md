@@ -14,6 +14,10 @@ Quatro compartimentos: **carga** (bateria), **scanner**, **cano** (canos de mine
 
 Estado guardado: energia, alvo (x, y, z, ou nenhum; o original marcava "sem alvo" com y = -1, o que aqui não serve porque o mundo desce abaixo de 0), contador de mineração (negativo = travado) e o nome do bloco em que travou.
 
+Tela: o nome do bloco no alto, o rótulo do inventário, os quatro compartimentos (broca à esquerda, cano no meio, scanner à direita, carga embaixo do cano) e o medidor de energia entre o cano e a carga, que enche de baixo para cima (energia ÷ 1000; vazio com energia zero ou negativa). O nome do bloco em que o minerador travou é guardado, mas a tela não o mostra: a 1.95b também nunca o mostrava.
+
+Funis: por baixo entram no compartimento de carga, por cima no de cano, pela face à esquerda de quem olha a frente no de broca, e pelas outras três no de scanner.
+
 ### O cano
 
 O minerador desce uma coluna de canos de mineração logo abaixo dele. A peça mais baixa é a **ponta**; as de cima são **canos**. "A ponta" (a altura dela) é a do último cano ou ponta contínuo abaixo do minerador; sem cano, é a altura do próprio minerador.

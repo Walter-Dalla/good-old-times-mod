@@ -1,6 +1,6 @@
 """Textures of IndustrialCraft 2's mining: the pump's faces (front and side, idle and
 working; the models written by Ic2MiningData read block/ic2_pump_front.png,
-block/ic2_pump_side.png and their _active pair) and its screen; the mining pipe
+block/ic2_pump_side.png and their _active pair) and its screen; the miner's screen; the mining pipe
 (block/ic2_mining_pipe.png, read through the game's fence post, which samples only
 columns 6 to 9 of the sides and the middle square of the ends) and its tip
 (block/ic2_mining_pipe_tip.png, a whole cube).
@@ -157,8 +157,36 @@ def pump_screen():
     return c
 
 
+# ------------------------------------------------ IC2: miner screen
+
+MINER_CHARGE_SLOT = (81, 59)
+MINER_SCANNER_SLOT = (117, 22)
+MINER_PIPE_SLOT = (81, 22)
+MINER_DRILL_SLOT = (45, 22)
+MINER_ENERGY_FRAME = (81, 41, 14, 14)  # the empty gauge, between the pipe slot and the charge slot
+MINER_ENERGY_SPRITE = (176, 0, 14, 14)  # the full gauge, drawn from the bottom up
+
+
+def miner_screen():
+    """The four slots of MinerMenu and the energy gauge (MinerScreen), and in the
+    sheet the full gauge."""
+    width, height = MACHINE_SCREEN
+    assert slot_positions(0, 0, width, height)[0] == (8, 84), "the chest screen's inventory moved"
+    c = chest_screen(0, 0, width, height)
+    for x, y in (MINER_CHARGE_SLOT, MINER_SCANNER_SLOT, MINER_PIPE_SLOT, MINER_DRILL_SLOT):
+        slot_frame(c, x, y)
+    x, y, w, h = MINER_ENERGY_FRAME
+    sx, sy, sw, sh = MINER_ENERGY_SPRITE
+    assert sw <= w and sh <= h, "the full gauge is larger than its frame"
+    assert y + h <= MINER_CHARGE_SLOT[1] - 1 and y >= MINER_PIPE_SLOT[1] + 18, "the gauge overlaps a slot"
+    bolt(c, x, y, BOLT_EMPTY)
+    bolt(c, sx, sy, BOLT_FULL)
+    return c
+
+
 TEXTURES = {
     "gui/container/ic2_pump.png": pump_screen,
+    "gui/container/miner.png": miner_screen,
     "block/ic2_mining_pipe.png": ic2_mining_pipe,
     "block/ic2_mining_pipe_tip.png": ic2_mining_pipe_tip,
 }

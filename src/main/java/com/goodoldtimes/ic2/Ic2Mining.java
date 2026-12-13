@@ -59,6 +59,9 @@ public final class Ic2Mining {
 	public static final BlockEntityType<MinerBlockEntity> MINER_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("miner"),
 			FabricBlockEntityTypeBuilder.create(MinerBlockEntity::new, MINER).build());
+	/** The miner's screen, id {@code good-old-times:miner}. */
+	public static final MenuType<MinerMenu> MINER_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("miner"), new MenuType<>(MinerMenu::client, FeatureFlags.VANILLA_SET));
 	/** The miner's shaft: a thin pole; mined with a pickaxe it drops itself. */
 	public static final MiningPipeBlock MINING_PIPE = CoreBlocks.register("ic2_mining_pipe",
 			properties -> new MiningPipeBlock(properties, false), pipeProperties().noOcclusion(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
