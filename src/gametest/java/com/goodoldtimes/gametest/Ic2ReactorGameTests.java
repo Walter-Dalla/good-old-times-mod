@@ -7,6 +7,7 @@ import com.goodoldtimes.ic2.Ic2Reactor;
 import com.goodoldtimes.ic2.ReactorBlockEntity;
 import com.goodoldtimes.ic2.ReactorMenu;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.reactor.ReactorPart;
 import com.goodoldtimes.ic2.reactor.ReactorRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -156,6 +157,28 @@ public class Ic2ReactorGameTests {
 		for (int slot = 0; slot < ReactorBlockEntity.SLOTS; slot++) {
 			check(helper, reactor.getItem(slot).isEmpty(), "reactor slot " + slot + " holds " + reactor.getItem(slot));
 		}
+		helper.succeed();
+	}
+
+	/**
+	 * Every reactor part is the item {@link Ic2Reactor#itemOf} gives, and that item's stack reads
+	 * back as the part; the parts that wear stack to 1 with 10000 damage at most, the others carry
+	 * no damage.
+	 */
+	@GameTest
+	public void everyPartReadsBackFromItsItem(GameTestHelper helper) {
+		for (ReactorPart part : ReactorPart.values()) {
+			ItemStack stack = new ItemStack(Ic2Reactor.itemOf(part));
+			check(helper, Ic2Reactor.partOf(stack) == part, part + " reads back as " + Ic2Reactor.partOf(stack));
+			if (part.wears()) {
+				check(helper, stack.getMaxDamage() == 10000 && stack.getMaxStackSize() == 1,
+						part + " has max damage " + stack.getMaxDamage() + " and stacks to " + stack.getMaxStackSize());
+			} else {
+				check(helper, !stack.isDamageableItem(), part + " takes damage");
+			}
+		}
+		check(helper, Ic2Reactor.partOf(ItemStack.EMPTY) == null, "an empty stack is a part");
+		check(helper, Ic2Reactor.partOf(new ItemStack(Items.STONE)) == null, "stone is a part");
 		helper.succeed();
 	}
 
