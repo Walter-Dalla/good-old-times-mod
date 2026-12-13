@@ -114,8 +114,8 @@ final class Ic2MachinesData {
 	}
 
 	/**
-	 * The recipes of 1.2.5 whose inputs exist now (coffee beans, spider eye and construction foam
-	 * wait for their runs). Owner's decision: an ore block and a raw metal both give two dusts,
+	 * The recipes of 1.2.5 whose inputs exist now (coffee beans and construction foam wait for their
+	 * runs; the spider eye and the coolant cell of the crops are in Ic2CropsData). Owner's decision: an ore block and a raw metal both give two dusts,
 	 * read through the common tags.
 	 */
 	static final class Recipes extends FabricRecipeProvider {
