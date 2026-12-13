@@ -20,7 +20,8 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * A block of the IndustrialCraft 2 personal family ({@code docs/modpack/industrialcraft-2-pessoais.md}):
  * a machine block that has an owner. The personal safe opens only for its owner and leaves the
- * world only through the wrench, for its owner, empty.
+ * world only through the wrench, for its owner, empty. The trade-o-mat opens for everyone (the
+ * owner's screen or the customer's) and leaves through the wrench only for its owner.
  */
 public class PersonalBlock extends MachineBlock {
 	private final WrenchRule.Target target;
@@ -56,9 +57,13 @@ public class PersonalBlock extends MachineBlock {
 		return super.useWithoutItem(state, level, pos, player, hitResult);
 	}
 
-	/** A safe: only for its owner, and only empty. */
+	/** A safe: only for its owner, and only empty. A trade-o-mat: only for its owner. */
 	@Override
 	public boolean wrenchCanRemove(Level level, BlockPos pos, Player player) {
-		return !(level.getBlockEntity(pos) instanceof PersonalSafeBlockEntity safe) || safe.wrenchCanRemove(player);
+		BlockEntity entity = level.getBlockEntity(pos);
+		if (entity instanceof PersonalSafeBlockEntity safe) {
+			return safe.wrenchCanRemove(player);
+		}
+		return !(entity instanceof TradeOMatBlockEntity machine) || machine.wrenchCanRemove(player);
 	}
 }

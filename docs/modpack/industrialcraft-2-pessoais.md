@@ -94,6 +94,16 @@ Quando o número passa de zero:
 
 Exemplo: pedido 2 moedas, oferta 1 diamante, 10 moedas no pagamento e um baú com só 3 diamantes: 3 trocas (o estoque limita); sobram 4 moedas no pagamento, 3 diamantes saem para o cliente e 6 moedas entram no baú. Com o baú cheio (nenhum espaço vazio e nenhuma pilha de moedas incompleta), nenhuma troca.
 
+### O bloco
+
+- Bloco `trade_o_mat`, da mesma família do cofre (`PersonalBlock`): metal, não quebra na mão, resiste a explosões (6 000 000), vira a frente para o jogador ao ser colocado e não gira com a chave. Quebrado de outro jeito (modo criativo), solta a si mesmo e o conteúdo se espalha.
+- **Dono** como o do cofre (UUID e nome; o primeiro jogador que o usa, ou que usa a chave nele, vira o dono; operador conta como dono). Diferente do cofre, **todo mundo abre**: o dono vê a tela do dono, os outros a tela do cliente, e ninguém recebe mensagem de dono.
+- **Agachado**, o clique não abre.
+- **Chave inglesa**: retira a máquina inteira só para o dono (ou um operador), cheia ou vazia (em 1.95b não havia a exigência de estar vazia); para outro jogador, nada acontece e a chave não gasta nada.
+- **Funis e canos**: por baixo tiram só da mercadoria (espaço 3); pelas outras cinco faces põem só no pagamento (espaço 2). Ninguém alcança as amostras.
+- Guarda no mundo salvo: os quatro espaços, o dono (`owner`, `owner_name`) e o contador de trocas (`total_trades`).
+- **Som**: a cada tick com troca toca uma vez o som da máquina de troca (`ic2.o_mat`), do servidor, para quem está perto.
+
 ### Estoque mostrado ao cliente
 
 O **estoque** é a soma do item da oferta em todos os inventários encostados que valem como estoque (os mesmos critérios acima). Ele é recontado quando um cliente abre a tela e depois de cada troca; não é guardado no mundo salvo. (Em 1.95b também era contado quando a máquina era colocada, mas só a tela do cliente o mostra, e ela reconta ao abrir.)
