@@ -41,6 +41,8 @@ Com sinal de redstone, um marco mostra, em cada eixo que ainda não tem marco (t
 
 Quebrar qualquer marco do grupo desfaz o grupo inteiro: a origem e os marcos de eixo que ainda existem voltam a ficar sem grupo (e reavaliam suas linhas de sinal). O marco quebrado sai do mundo.
 
+Um marco de eixo que foi substituído (terceiro caso da tabela) não é solto: continua preso ao grupo desfeito, como no original, e recusa ligar-se a marcos em grupo até ser quebrado e posto de novo.
+
 ### O que é salvo
 
 Só a origem salva o grupo: a sua posição e a de cada marco de eixo que existe. Ao carregar, a origem refaz o grupo com ela mesma como origem e tenta ligar de novo cada marco de eixo salvo, pelas mesmas regras da tabela acima (um marco que já está em outro grupo recusa; um que não existe mais é pulado). Os outros marcos não salvam nada.

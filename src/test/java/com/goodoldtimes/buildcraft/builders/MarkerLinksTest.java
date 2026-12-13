@@ -147,6 +147,20 @@ class MarkerLinksTest {
 	}
 
 	@Test
+	void theReplacedAxisMarkStaysHeldByTheOldGroupWhenItDissolves() {
+		World world = new World().place(0, 64, 0).place(10, 64, 0);
+		MarkerLinks.tryConnection(world, A);
+		world.place(-4, 64, 0);
+		MarkerLinks.tryConnection(world, new Cell(-4, 64, 0));
+		Cell replaced = new Cell(10, 64, 0);
+		assertSame(world.group(A), world.group(replaced));
+		// breaking the origin frees only the marks the group still lists; the replaced one keeps it
+		assertEquals(List.of(new Cell(-4, 64, 0)), MarkerLinks.destroy(world, A));
+		assertTrue(world.group(replaced).isSet());
+		assertFalse(world.group(new Cell(-4, 64, 0)).isSet());
+	}
+
+	@Test
 	void breakingAnyMarkDissolvesTheWholeGroup() {
 		World world = new World().place(0, 64, 0).place(10, 64, 0).place(0, 64, 7);
 		MarkerLinks.tryConnection(world, A);
