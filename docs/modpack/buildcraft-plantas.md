@@ -198,6 +198,7 @@ Código: `com.goodoldtimes.buildcraft.BlueprintStore`. No original, cada molde o
 - **Tamanho máximo**: 64 células em cada eixo; maior que isso, a gravação é recusada e, ao carregar o mundo, a entrada é descartada.
 - **Biblioteca de cada jogador**: os números que o bloco da biblioteca pôs na lista do jogador, mostrados em ordem de nome. Só a biblioteca escreve nessa lista; gravar uma planta não a põe em lista nenhuma. Não se guarda autor (o original não guardava).
 - **Forma salva**: por entrada, o número, o tipo, os tamanhos, a âncora, o nome e as células em ordem x, y, z: no molde, 1 para "bloco" e 0 para "sem bloco"; na planta, o índice numa paleta das células diferentes, ou -1 para nada.
+- **Dado velho ao carregar**: um requisito guardado cujo item não existe mais é descartado (a célula fica com os outros requisitos, ou cobra o item do bloco); uma entrada ou lista de biblioteca que não se lê é descartada; uma célula da paleta que não se lê vira nada. O resto da loja carrega e o próximo salvamento o mantém.
 
 ## Os itens
 

@@ -23,6 +23,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
@@ -97,7 +98,7 @@ public final class BlueprintStore extends SavedData {
 				Codec.INT.listOf(3, 3).fieldOf("size").forGetter(SavedEntry::size),
 				Codec.INT.listOf(3, 3).fieldOf("anchor").forGetter(SavedEntry::anchor),
 				Codec.STRING.fieldOf("name").forGetter(SavedEntry::name),
-				BlueprintCell.CODEC.listOf().optionalFieldOf("palette", List.of()).forGetter(SavedEntry::palette),
+				BlueprintCell.lenientList(BlueprintCell.CODEC, BlueprintCell.of(Blocks.AIR.defaultBlockState())).optionalFieldOf("palette", List.of()).forGetter(SavedEntry::palette),
 				Codec.INT_STREAM.xmap(IntStream::toArray, IntStream::of).fieldOf("cells").forGetter(SavedEntry::cells))
 				.apply(instance, SavedEntry::new));
 
@@ -183,8 +184,8 @@ public final class BlueprintStore extends SavedData {
 	/** The saved form of the store. */
 	public static final Codec<BlueprintStore> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.INT.optionalFieldOf("last_number", 0).forGetter(store -> store.lastNumber),
-			SavedEntry.CODEC.listOf().optionalFieldOf("entries", List.of()).forGetter(BlueprintStore::savedEntries),
-			SavedLibrary.CODEC.listOf().optionalFieldOf("libraries", List.of()).forGetter(BlueprintStore::savedLibraries))
+			BlueprintCell.lenientList(SavedEntry.CODEC, null).optionalFieldOf("entries", List.of()).forGetter(BlueprintStore::savedEntries),
+			BlueprintCell.lenientList(SavedLibrary.CODEC, null).optionalFieldOf("libraries", List.of()).forGetter(BlueprintStore::savedLibraries))
 			.apply(instance, BlueprintStore::new));
 
 	/** The store's place in the overworld's saved data, {@code good-old-times:blueprints}. */

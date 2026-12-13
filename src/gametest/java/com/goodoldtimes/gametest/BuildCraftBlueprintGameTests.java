@@ -244,6 +244,42 @@ public class BuildCraftBlueprintGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A saved store holding a requirement with an unknown item id and a malformed entry still
+	 * loads: the stack and the bad entry are dropped, every other entry and the library are kept.
+	 */
+	@GameTest
+	public void storeWithAnUnknownItemKeepsTheOtherEntries(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 1, 1, 2);
+		blueprint.set(0, 0, 0, new BlueprintCell(Blocks.GRAVEL.defaultBlockState(), null, List.of(new ItemStack(Items.FLINT))));
+		blueprint.set(0, 0, 1, BlueprintCell.of(Blocks.STONE.defaultBlockState()));
+		blueprint.setName("road");
+		Blueprint<Boolean> template = Blueprint.captureTemplate(1, 1, 1, (x, y, z) -> true, false);
+		BlueprintStore store = new BlueprintStore();
+		store.store(blueprint);
+		store.store(template);
+		UUID player = UUID.fromString("00000000-0000-0000-0000-000000000043");
+		store.addToLibrary(player, 1);
+		store.addToLibrary(player, 2);
+
+		RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		CompoundTag data = (CompoundTag) BlueprintStore.CODEC.encodeStart(ops, store).getOrThrow();
+		CompoundTag gravel = data.getListOrEmpty("entries").getCompoundOrEmpty(0).getListOrEmpty("palette").getCompoundOrEmpty(0);
+		gravel.getListOrEmpty("requirements").getCompoundOrEmpty(0).putString("id", "good-old-times:no_such_item");
+		data.getListOrEmpty("entries").add(new CompoundTag());
+		BlueprintStore loaded = BlueprintStore.CODEC.parse(ops, data).getOrThrow();
+
+		Blueprint<BlueprintCell> back = loaded.get(1).orElseThrow().blueprint();
+		BlueprintCell cell = back.get(0, 0, 0);
+		check(helper, cell != null && cell.state().is(Blocks.GRAVEL) && cell.requirements().isEmpty(), "gravel cell read as " + cell);
+		check(helper, back.get(0, 0, 1) != null && back.get(0, 0, 1).state().is(Blocks.STONE), "stone cell read as " + back.get(0, 0, 1));
+		check(helper, loaded.get(2).orElseThrow().template().equals(template), "the template was lost");
+		check(helper, loaded.library(player).size() == 2, "library " + loaded.library(player).size());
+		check(helper, BlueprintStore.CODEC.encodeStart(ops, loaded).isSuccess(), "the loaded store does not save");
+		helper.succeed();
+	}
+
 	private static void check(GameTestHelper helper, boolean condition, String message) {
 		if (!condition) {
 			throw helper.assertionException(Component.literal(message));
