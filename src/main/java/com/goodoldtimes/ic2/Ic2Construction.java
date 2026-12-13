@@ -6,6 +6,9 @@ import java.util.List;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.construction.ScaffoldRule;
+
+import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DoubleHighBlockItem;
@@ -89,10 +92,35 @@ public final class Ic2Construction {
 			.sound(BlockSoundSets.WOOL), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
 	public static final BlockItem RUBBER_SHEET_ITEM = blockItem(RUBBER_SHEET, "rubber_sheet");
 
+	/** Wooden scaffold: hardness 0.5 and 1.2.5's blast resistance 0.2 (0.12 on today's scale), an axe mines it fast; it burns. */
+	public static final ScaffoldBlock SCAFFOLD = CoreBlocks.register("scaffold", properties -> new ScaffoldBlock(ScaffoldRule.Kind.WOOD, properties),
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.WOOD)
+					.instrument(NoteBlockInstrument.BASS)
+					.strength(0.5F, 0.12F)
+					.sound(BlockSoundSets.WOOD)
+					.noOcclusion()
+					.ignitedByLava(), CoreBlocks.Tool.AXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem SCAFFOLD_ITEM = blockItem(SCAFFOLD, "scaffold");
+	/** Iron scaffold: hardness 0.8 and 1.2.5's blast resistance 10 (6 on today's scale), any pickaxe. */
+	public static final ScaffoldBlock IRON_SCAFFOLD = CoreBlocks.register("iron_scaffold",
+			properties -> new ScaffoldBlock(ScaffoldRule.Kind.IRON, properties), BlockBehaviour.Properties.of()
+					.mapColor(MapColor.METAL)
+					.requiresCorrectToolForDrops()
+					.strength(0.8F, 6.0F)
+					.sound(BlockSoundSets.METAL)
+					.noOcclusion(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem IRON_SCAFFOLD_ITEM = blockItem(IRON_SCAFFOLD, "iron_scaffold");
+
+	/** Fire odds of the wooden scaffold, 1.2.5's: chance to catch fire 8, to burn away 20 (the game's planks: 5 and 20). */
+	static final int SCAFFOLD_IGNITE_ODDS = 8;
+	static final int SCAFFOLD_BURN_ODDS = 20;
+
 	private Ic2Construction() {
 	}
 
 	static void register() {
+		FlammableBlockRegistry.getDefaultInstance().add(SCAFFOLD, SCAFFOLD_IGNITE_ODDS, SCAFFOLD_BURN_ODDS);
 		CoreCreativeTab.add(ITEMS.toArray(ItemLike[]::new));
 	}
 

@@ -92,7 +92,11 @@ class Ic2ConstructionDataTest {
 				Arguments.of("iron_fence", List.of("III", "III"),
 						Map.of("I", "#c:ingots/refined_iron"), "good-old-times:iron_fence", 12),
 				Arguments.of("rubber_sheet", List.of("RRR", "RRR"),
-						Map.of("R", "good-old-times:rubber"), "good-old-times:rubber_sheet", 3));
+						Map.of("R", "good-old-times:rubber"), "good-old-times:rubber_sheet", 3),
+				Arguments.of("scaffold", List.of("PPP", " s ", "s s"),
+						Map.of("P", "#minecraft:planks", "s", "minecraft:stick"), "good-old-times:scaffold", 16),
+				Arguments.of("iron_scaffold", List.of("PPP", " s ", "s s"),
+						Map.of("P", "#c:ingots/refined_iron", "s", "good-old-times:iron_fence"), "good-old-times:iron_scaffold", 16));
 	}
 
 	@ParameterizedTest
@@ -161,6 +165,44 @@ class Ic2ConstructionDataTest {
 		assertEquals("good-old-times:block/rubber_sheet", model.getAsJsonObject("textures").get("texture").getAsString());
 	}
 
+	/** Scaffold id, reinforced strength, reinforcement item, how many. */
+	static Stream<Arguments> scaffolds() {
+		return Stream.of(
+				Arguments.of("scaffold", 5, "minecraft:stick", 2),
+				Arguments.of("iron_scaffold", 12, "good-old-times:iron_fence", 1));
+	}
+
+	/** The scaffold drops itself, plus what reinforced it when broken at the reinforced strength. */
+	@ParameterizedTest
+	@MethodSource("scaffolds")
+	void scaffoldDropsItselfAndItsReinforcement(String id, int reinforced, String reinforcement, int count) throws IOException {
+		JsonArray pools = read(MOD.resolve("loot_table/blocks/" + id + ".json")).getAsJsonArray("pools");
+		assertEquals(2, pools.size());
+		assertEquals("good-old-times:" + id, pools.get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString());
+		String extra = pools.get(1).toString();
+		assertTrue(extra.contains("\"name\":\"" + reinforcement + "\""), extra);
+		assertTrue(extra.contains("\"strength\":\"" + reinforced + "\""), extra);
+		assertTrue(extra.contains("\"count\":" + count), extra);
+	}
+
+	/** The reinforced strength shows the reinforced sides; every other strength the plain column. */
+	@ParameterizedTest
+	@MethodSource("scaffolds")
+	void scaffoldLooksReinforcedOnlyAtTheReinforcedStrength(String id, int reinforced, String reinforcement, int count) throws IOException {
+		JsonObject variants = read(ASSETS.resolve("blockstates/" + id + ".json")).getAsJsonObject("variants");
+		assertEquals(13, variants.size());
+		for (int strength = 0; strength <= 12; strength++) {
+			String model = variants.getAsJsonObject("strength=" + strength).get("model").getAsString();
+			assertEquals("good-old-times:block/" + id + (strength == reinforced ? "_reinforced" : ""), model, "strength " + strength);
+		}
+		JsonObject plain = read(ASSETS.resolve("models/block/" + id + ".json"));
+		assertEquals("minecraft:block/cube_column", plain.get("parent").getAsString());
+		assertEquals("good-old-times:block/" + id + "_top", plain.getAsJsonObject("textures").get("end").getAsString());
+		assertEquals("good-old-times:block/" + id + "_side", plain.getAsJsonObject("textures").get("side").getAsString());
+		assertEquals("good-old-times:block/" + id + "_reinforced",
+				read(ASSETS.resolve("models/block/" + id + "_reinforced.json")).getAsJsonObject("textures").get("side").getAsString());
+	}
+
 	/** One pool that survives the explosion and gives the block itself. */
 	@ParameterizedTest
 	@ValueSource(strings = {"bronze_block", "uranium_block", "reinforced_stone", "iron_fence", "rubber_sheet"})
@@ -200,7 +242,9 @@ class Ic2ConstructionDataTest {
 				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:reinforced_door"),
 				Arguments.of("minecraft/tags/block/needs_iron_tool.json", "good-old-times:reinforced_door"),
 				Arguments.of("minecraft/tags/block/doors.json", "good-old-times:reinforced_door"),
-				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:iron_fence"));
+				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:iron_fence"),
+				Arguments.of("minecraft/tags/block/mineable/axe.json", "good-old-times:scaffold"),
+				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:iron_scaffold"));
 	}
 
 	@ParameterizedTest
@@ -240,7 +284,9 @@ class Ic2ConstructionDataTest {
 				Arguments.of("block.good-old-times.reinforced_glass", "Reinforced Glass", "Vidro Reforçado"),
 				Arguments.of("block.good-old-times.reinforced_door", "Reinforced Door", "Porta Reforçada"),
 				Arguments.of("block.good-old-times.iron_fence", "Iron Fence", "Grade de Ferro"),
-				Arguments.of("block.good-old-times.rubber_sheet", "Rubber Sheet", "Folha de Borracha"));
+				Arguments.of("block.good-old-times.rubber_sheet", "Rubber Sheet", "Folha de Borracha"),
+				Arguments.of("block.good-old-times.scaffold", "Scaffold", "Andaime"),
+				Arguments.of("block.good-old-times.iron_scaffold", "Iron Scaffold", "Andaime de Ferro"));
 	}
 
 	@ParameterizedTest
@@ -253,7 +299,9 @@ class Ic2ConstructionDataTest {
 	@ParameterizedTest
 	@ValueSource(strings = {"block/bronze_block.png", "block/uranium_block_side.png", "block/uranium_block_top.png",
 			"block/reinforced_stone.png", "block/reinforced_glass.png", "block/reinforced_door_top.png", "block/reinforced_door_bottom.png",
-			"item/reinforced_door.png", "block/iron_fence.png", "block/rubber_sheet.png"})
+			"item/reinforced_door.png", "block/iron_fence.png", "block/rubber_sheet.png",
+			"block/scaffold_side.png", "block/scaffold_reinforced.png", "block/scaffold_top.png",
+			"block/iron_scaffold_side.png", "block/iron_scaffold_reinforced.png", "block/iron_scaffold_top.png"})
 	void textureIsSixteenSquare(String path) throws IOException {
 		Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve(path));
 	}

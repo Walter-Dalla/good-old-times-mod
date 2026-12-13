@@ -9,6 +9,8 @@ import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Resources;
+import com.goodoldtimes.ic2.ScaffoldBlock;
+import com.goodoldtimes.ic2.construction.ScaffoldRule;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -19,13 +21,17 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
-import net.minecraft.client.data.models.model.TexturedModel;
-import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplate;
-import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.client.data.models.model.TexturedModel;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -34,12 +40,18 @@ import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 /**
  * Data of the IndustrialCraft 2 construction blocks: tags, recipes, loot and models. Called from
@@ -126,6 +138,18 @@ final class Ic2ConstructionData {
 							.define('R', Ic2Resources.RUBBER)
 							.unlockedBy("has_rubber", has(Ic2Resources.RUBBER))
 							.save(output, key("rubber_sheet"));
+					shaped(RecipeCategory.BUILDING_BLOCKS, Ic2Construction.SCAFFOLD_ITEM, 16)
+							.pattern("PPP").pattern(" s ").pattern("s s")
+							.define('P', ItemTags.PLANKS)
+							.define('s', Items.STICK)
+							.unlockedBy("has_planks", has(ItemTags.PLANKS))
+							.save(output, key("scaffold"));
+					shaped(RecipeCategory.BUILDING_BLOCKS, Ic2Construction.IRON_SCAFFOLD_ITEM, 16)
+							.pattern("PPP").pattern(" s ").pattern("s s")
+							.define('P', Ic2MaterialsData.REFINED_IRON_INGOTS)
+							.define('s', Ic2Construction.IRON_FENCE_ITEM)
+							.unlockedBy("has_iron_fence", has(Ic2Construction.IRON_FENCE_ITEM))
+							.save(output, key("iron_scaffold"));
 				}
 
 				private void storage(ItemLike block, TagKey<Item> ingots, ItemLike ingot, String metal) {
@@ -170,6 +194,19 @@ final class Ic2ConstructionData {
 			add(Ic2Construction.REINFORCED_DOOR, createDoorTable(Ic2Construction.REINFORCED_DOOR));
 			dropSelf(Ic2Construction.IRON_FENCE);
 			dropSelf(Ic2Construction.RUBBER_SHEET);
+			scaffold(Ic2Construction.SCAFFOLD, Items.STICK);
+			scaffold(Ic2Construction.IRON_SCAFFOLD, Ic2Construction.IRON_FENCE_ITEM);
+		}
+
+		/** The scaffold itself, and what reinforced it when it is broken reinforced. */
+		private void scaffold(ScaffoldBlock block, ItemLike reinforcement) {
+			ScaffoldRule.Kind kind = block.kind();
+			add(block, createSingleItemTable(block).withPool(applyExplosionCondition(block, LootPool.lootPool()
+					.setRolls(ContextIntProviders.exactly(1))
+					.when(MatchBlock.blockMatches(blocks, block,
+							StatePropertiesPredicate.Builder.properties().hasProperty(ScaffoldBlock.STRENGTH, kind.reinforced())))
+					.add(LootItem.lootTableItem(reinforcement)
+							.apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(kind.reinforcingCost())))))));
 		}
 
 		@Override
@@ -180,7 +217,9 @@ final class Ic2ConstructionData {
 
 	/**
 	 * The bronze block, the reinforced stone and glass are one texture all round; the uranium block
-	 * has its own top and bottom; the door uses the game's door models and a flat item.
+	 * has its own top and bottom; the door uses the game's door models and a flat item; the iron
+	 * fence the game's fence models; the rubber sheet the game's two-pixel layer; the scaffolds a
+	 * column with their own sides once reinforced.
 	 */
 	static final class Models extends FabricModelProvider {
 		/** The game's two-pixel layer, {@code minecraft:block/snow_height2}, retextured: the sheet is one eighth of a block. */
@@ -204,6 +243,8 @@ final class Ic2ConstructionData {
 					.put(TextureSlot.PARTICLE, TextureMapping.getBlockTexture(Ic2Construction.RUBBER_SHEET)), generators.modelOutput);
 			generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(Ic2Construction.RUBBER_SHEET,
 					BlockModelGenerators.plainVariant(sheet)));
+			scaffold(generators, Ic2Construction.SCAFFOLD);
+			scaffold(generators, Ic2Construction.IRON_SCAFFOLD);
 		}
 
 		@Override
@@ -214,6 +255,22 @@ final class Ic2ConstructionData {
 		 * The game's fence post and rails, with the iron fence texture: the 1.2.5 pole (0.375 to
 		 * 0.625) and rails (0.375 to 0.5625 and 0.75 to 0.9375, two pixels wide) match them.
 		 */
+		/**
+		 * A scaffold: one texture on top and bottom, another on the sides, and other sides once it
+		 * is reinforced (the {@code _reinforced} model, used at the kind's reinforced strength).
+		 */
+		private static void scaffold(BlockModelGenerators generators, ScaffoldBlock block) {
+			Material top = TextureMapping.getBlockTexture(block, "_top");
+			Identifier plain = ModelTemplates.CUBE_COLUMN.create(block, new TextureMapping()
+					.put(TextureSlot.END, top).put(TextureSlot.SIDE, TextureMapping.getBlockTexture(block, "_side")), generators.modelOutput);
+			Identifier reinforced = ModelTemplates.CUBE_COLUMN.createWithSuffix(block, "_reinforced", new TextureMapping()
+					.put(TextureSlot.END, top).put(TextureSlot.SIDE, TextureMapping.getBlockTexture(block, "_reinforced")), generators.modelOutput);
+			int full = block.kind().reinforced();
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(PropertyDispatch.initial(ScaffoldBlock.STRENGTH)
+					.generate(strength -> BlockModelGenerators.plainVariant(strength == full ? reinforced : plain))));
+			generators.registerSimpleItemModel(block, plain);
+		}
+
 		private static void ironFence(BlockModelGenerators generators) {
 			TextureMapping texture = TextureMapping.defaultTexture(Ic2Construction.IRON_FENCE);
 			Identifier post = ModelTemplates.FENCE_POST.create(Ic2Construction.IRON_FENCE, texture, generators.modelOutput);

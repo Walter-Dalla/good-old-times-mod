@@ -2,12 +2,14 @@ package com.goodoldtimes.gametest;
 
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.IronFenceBlock;
+import com.goodoldtimes.ic2.ScaffoldBlock;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -106,6 +108,46 @@ public class Ic2ConstructionGameTests {
 			check(helper, helper.getBlockState(sheet).is(Ic2Construction.RUBBER_SHEET), "the sheet is gone");
 			check(helper, item.getDeltaMovement().y > 0.3, "the item did not bounce: " + item.getDeltaMovement());
 		});
+	}
+
+	/**
+	 * A wooden scaffold on a stone gets strength 2 and the one beside it 1; with the stone gone,
+	 * both fall and leave two scaffold items.
+	 */
+	@GameTest(maxTicks = 60)
+	public void scaffoldFallsWithoutSupport(GameTestHelper helper) {
+		BlockPos support = new BlockPos(2, 2, 2);
+		BlockPos base = support.above();
+		BlockPos overhang = base.east();
+		helper.setBlock(support, Blocks.STONE);
+		helper.setBlock(base, Ic2Construction.SCAFFOLD);
+		helper.setBlock(overhang, Ic2Construction.SCAFFOLD);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					check(helper, strength(helper, base) == 2, "scaffold on the stone has strength " + strength(helper, base));
+					check(helper, strength(helper, overhang) == 1, "overhang has strength " + strength(helper, overhang));
+				})
+				.thenExecute(() -> {
+					check(helper, !Ic2Construction.SCAFFOLD.defaultBlockState().canSurvive(helper.getLevel(),
+							helper.absolutePos(overhang.east().east())), "a scaffold three blocks out can stand");
+					helper.setBlock(support, Blocks.AIR);
+				})
+				.thenWaitUntil(() -> {
+					check(helper, helper.getBlockState(base).isAir(), "the base scaffold still stands");
+					check(helper, helper.getBlockState(overhang).isAir(), "the overhang still stands");
+				})
+				.thenExecute(() -> {
+					int dropped = helper.getEntities(EntityTypes.ITEM, base, 4.0).stream()
+							.filter(item -> item.getItem().is(Ic2Construction.SCAFFOLD_ITEM))
+							.mapToInt(item -> item.getItem().getCount()).sum();
+					check(helper, dropped == 2, "scaffold items dropped: " + dropped);
+				})
+				.thenSucceed();
+	}
+
+	private static int strength(GameTestHelper helper, BlockPos pos) {
+		BlockState state = helper.getBlockState(pos);
+		return state.is(Ic2Construction.SCAFFOLD) ? state.getValue(ScaffoldBlock.STRENGTH) : -1;
 	}
 
 	static void check(GameTestHelper helper, boolean condition, String message) {

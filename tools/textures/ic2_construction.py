@@ -193,7 +193,79 @@ def rubber_sheet():
     return c
 
 
+# ------------------------------------------------ scaffolds
+
+WOOD = (156, 120, 72)
+IRON = (150, 154, 162)
+
+
+def _beam(c, x0, y0, x1, y1, color, seed):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            c.set(x, y, shade(color, grain(x, y, seed) * 8))
+
+
+def _scaffold_side(color, seed, braces):
+    """An open frame: two posts at the edges, a beam top and bottom, a diagonal brace
+    (two when reinforced); the gaps stay transparent."""
+    c = Canvas()
+    _beam(c, 0, 0, 1, 15, color, seed)
+    _beam(c, 14, 0, 15, 15, color, seed)
+    _beam(c, 0, 0, 15, 1, color, seed)
+    _beam(c, 0, 14, 15, 15, color, seed)
+    for d in range(2, 14):
+        c.set(d, 15 - d, shade(color, -12))
+        c.set(d + 1, 15 - d, shade(color, -12))
+        if braces == 2:
+            c.set(d, d, shade(color, 14))
+            c.set(d + 1, d, shade(color, 14))
+    c.hline(0, 15, 1, shade(color, -30))
+    c.hline(0, 15, 14, shade(color, 24))
+    return c
+
+
+def _scaffold_top(color, seed):
+    """The deck: boards side by side with dark seams between them."""
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            c.set(x, y, shade(color, grain(x, y, seed) * 8))
+    for x in (3, 7, 11, 15):
+        c.vline(x, 0, 15, shade(color, -36))
+    return c
+
+
+def scaffold_side():
+    return _scaffold_side(WOOD, 81, 1)
+
+
+def scaffold_reinforced():
+    return _scaffold_side(WOOD, 81, 2)
+
+
+def scaffold_top():
+    return _scaffold_top(WOOD, 82)
+
+
+def iron_scaffold_side():
+    return _scaffold_side(IRON, 83, 1)
+
+
+def iron_scaffold_reinforced():
+    return _scaffold_side(IRON, 83, 2)
+
+
+def iron_scaffold_top():
+    return _scaffold_top(IRON, 84)
+
+
 TEXTURES = {
+    "block/scaffold_side.png": scaffold_side,
+    "block/scaffold_reinforced.png": scaffold_reinforced,
+    "block/scaffold_top.png": scaffold_top,
+    "block/iron_scaffold_side.png": iron_scaffold_side,
+    "block/iron_scaffold_reinforced.png": iron_scaffold_reinforced,
+    "block/iron_scaffold_top.png": iron_scaffold_top,
     "block/rubber_sheet.png": rubber_sheet,
     "block/iron_fence.png": iron_fence,
     "block/bronze_block.png": bronze_block,

@@ -1,8 +1,10 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 construction recipes
 9c8dfe37be95e678cd74c4e37986ea503c973d3a data/good-old-times/advancement/recipes/building_blocks/bronze_block.json
+ace246851b77b1216bc5309784ab236a20cec97d data/good-old-times/advancement/recipes/building_blocks/iron_scaffold.json
 158bcacb3b99db2a3f800f3a78e49b04618e8223 data/good-old-times/advancement/recipes/building_blocks/reinforced_glass.json
 323ce9685b518a0b292ecffa790540d43cc4df75 data/good-old-times/advancement/recipes/building_blocks/reinforced_glass_sideways.json
 aa30d76efba31e3544acac3d6a25dedd81917c1f data/good-old-times/advancement/recipes/building_blocks/reinforced_stone.json
+2587c286031a7d4d6063fd2108543c9a46bd2662 data/good-old-times/advancement/recipes/building_blocks/scaffold.json
 a650366cd87a56478cb252d248630eddf74ab3fb data/good-old-times/advancement/recipes/building_blocks/uranium_block.json
 bd2623bd3d59c0dff1a53a7fd757e1e534c2a560 data/good-old-times/advancement/recipes/decorations/iron_fence.json
 1ebd980ecc365a9d2da65434780f580176e79d02 data/good-old-times/advancement/recipes/decorations/rubber_sheet.json
@@ -12,10 +14,12 @@ d602eeeb0a792d5c12381542574b1164203df4a2 data/good-old-times/advancement/recipes
 2f4aa170951edd4ef5ba34a7df15422accff9cde data/good-old-times/recipe/bronze_block.json
 b63341333c698cc76896f5ff820e87d49bf20547 data/good-old-times/recipe/bronze_ingot_from_bronze_block.json
 4a82b83de280dfebcdaee329742b0caa18392921 data/good-old-times/recipe/iron_fence.json
+b20051d1a78ef21467db16c97668461ce77e230e data/good-old-times/recipe/iron_scaffold.json
 0fcbaf88e99950aaa18e53f61ad0673c139f2c57 data/good-old-times/recipe/reinforced_door.json
 689cea03248ace86e687c273c276639b57cb8b17 data/good-old-times/recipe/reinforced_glass.json
 a9d590c93b63acd04ef36e0e846171f9fe59c28d data/good-old-times/recipe/reinforced_glass_sideways.json
 2d7f04d350f078d539494b6dc0d8817edfabef24 data/good-old-times/recipe/reinforced_stone.json
 6cf834d30ec17641eb880f505a79e752af43ad32 data/good-old-times/recipe/rubber_sheet.json
+4d3f5d76ac9e820011fe2cff79f1a40566016327 data/good-old-times/recipe/scaffold.json
 02dceda85d74a6ff0e26536ba43502331669cf48 data/good-old-times/recipe/uranium_block.json
 7e714a8ebd0185e9fc926bf14dd628fdc894ba92 data/good-old-times/recipe/uranium_ingot_from_uranium_block.json

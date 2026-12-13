@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "P": "#c:ingots/refined_iron",
+    "s": "good-old-times:iron_fence"
+  },
+  "pattern": [
+    "PPP",
+    " s ",
+    "s s"
+  ],
+  "result": {
+    "count": 16,
+    "id": "good-old-times:iron_scaffold"
+  }
+}

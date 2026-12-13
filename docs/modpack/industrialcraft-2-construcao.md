@@ -81,3 +81,49 @@ A cada tick em que uma entidade ocupa a célula da folha:
 A folha da 1.2.5 guardava num dado do bloco que já tinha passado na conta de peso, até um vizinho mudar; aqui a conta é feita de novo a cada vez, sem estado (o resultado só difere se uma folha distante da fileira mudar sem tocar nesta).
 
 Receita (bancada): 3 folhas de seis borrachas em duas fileiras de três (`RRR` / `RRR`).
+
+## Andaimes
+
+Dois blocos com a mesma regra: `scaffold` (madeira) e `iron_scaffold` (ferro).
+
+| | Andaime de madeira | Andaime de ferro |
+|---|---|---|
+| Dureza | 0,5 | 0,8 |
+| Resistência | 0,12 (o 0,2 da 1.2.5 × 3 ÷ 5) | 6 (o 10 × 3 ÷ 5) |
+| Som | madeira | metal |
+| Ferramenta | machado (rápido), nenhuma exigida | picareta de qualquer nível, exigida |
+| Força padrão | 2 | 5 |
+| Força reforçada | 5 | 12 |
+| Reforço | 2 gravetos | 1 grade de ferro |
+
+**Força.** Cada andaime guarda uma força (o estado `strength`, de 0 até a força reforçada do seu tipo): quantos blocos ele ainda pode avançar de lado a partir do apoio. Um andaime só conta andaimes do mesmo tipo; madeira e ferro não se apoiam um no outro.
+
+**Pilar.** Um bloco é pilar quando, descendo a partir dele por andaimes do mesmo tipo, chega-se a um bloco sólido inteiro (o critério do jogo para conduzir redstone); um bloco sólido sozinho também é pilar.
+
+**Conta da força.** A força que um andaime recebe do que está em volta é: começa em 0, ou na força padrão + 1 se o bloco de baixo é pilar; sobe para a maior força entre os andaimes do mesmo tipo embaixo e nos quatro lados (cada um contado no máximo pela força reforçada); e tira 1. Abaixo de 0, o andaime não fica de pé.
+
+**Colocar.** Só se coloca um andaime onde a conta dá 0 ou mais; ele nasce com essa força.
+
+**Quando um vizinho muda.** O andaime confere o apoio um tick depois:
+
+- Um andaime reforçado (força igual à reforçada) que ainda é pilar fica como está. Se deixou de ser pilar, perde o reforço: solta os gravetos (2) ou a grade (1) e passa a ter a força da conta.
+- Os outros passam a ter a força da conta.
+- Com força abaixo de 0, o andaime cai: some e solta o próprio item.
+- Se a força mudou, os vizinhos conferem o apoio de novo, e a mudança corre pela estrutura.
+
+**Exemplo: torre e balanço.** Quatro andaimes de madeira empilhados no chão: cada um está sobre um pilar, então cada um recebe 2 + 1 − 1 = 2 (o de baixo da pilha, com força 2, não passa disso). Do andaime do topo sai um balanço para o lado: o primeiro, sem pilar embaixo (embaixo é ar), recebe 2 − 1 = 1; o segundo, 1 − 1 = 0; um terceiro daria −1 e não pode ser posto. O balanço de madeira vai até 2 blocos; o de ferro, com força padrão 5, até 5 (4, 3, 2, 1, 0). Se a torre perde a base, o andaime de baixo deixa de ter pilar e sua força passa a ser a do vizinho mais forte menos 1; a mudança sobe pela torre e corre pelo balanço, e o que fica abaixo de 0 cai.
+
+**Reforçar.** Clicar com o botão direito, sem estar agachado, num andaime que é pilar e ainda não está reforçado, com 2 gravetos ou mais na mão (madeira) ou uma grade de ferro (ferro): gasta 2 gravetos ou 1 grade (nada no modo criativo) e o andaime passa para a força reforçada, com outra textura nas laterais. Um balanço que sai de um andaime de madeira reforçado vai até 5 blocos (4, 3, 2, 1, 0); de um de ferro reforçado, até 12. Um andaime comum posto sobre um reforçado recebe 5 − 1 = 4.
+
+**Empilhar.** Bater (botão esquerdo) num andaime com um andaime do mesmo tipo na mão põe um novo no topo da sua coluna, se a conta deixar e o lugar estiver livre, e gasta um item (nada no modo criativo).
+
+**Quebrar.** Solta o próprio andaime; se estava reforçado, também os 2 gravetos ou a grade.
+
+**Subir.** Um jogador dentro da célula de um andaime não acumula distância de queda; cai no máximo a 0,15 por tick, e, segurando a tecla de andar para a frente, sobe a pelo menos 0,2 por tick. A caixa de colisão é a célula menos um pixel de cada lado, para que o jogador encostado nela esteja dentro da célula; o topo e o fundo contam como faces sólidas (uma tocha fica em cima), os lados não.
+
+**Fogo.** O andaime de madeira pega fogo com as chances da 1.2.5 (8 para acender, 20 para queimar; as tábuas do jogo têm 5 e 20). A 1.2.5 não o registrava como combustível de fornalha, então ele não queima na fornalha.
+
+Receitas (bancada):
+
+- 16 andaimes de madeira: `PPP` / ` s ` / `s s` (P tábuas de qualquer madeira, s graveto).
+- 16 andaimes de ferro: `PPP` / ` s ` / `s s` (P lingote de ferro refinado, s grade de ferro).
