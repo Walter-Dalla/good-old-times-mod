@@ -9,6 +9,7 @@ import com.goodoldtimes.ic2.construction.FoamRule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -63,9 +64,10 @@ public class SprayerItem extends Item {
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
-	/** Whether a worn CF pack gives this spray its foam; none here yet. */
+	/** Whether a CF pack worn on the chest gives this spray its foam (taking one pellet from it). */
 	private static boolean payFromPack(Player player) {
-		return false;
+		ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+		return chest.getItem() instanceof CfPackItem pack && pack.takePellet(chest);
 	}
 
 	/**

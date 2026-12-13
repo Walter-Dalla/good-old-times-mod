@@ -339,5 +339,6 @@
 	"block.good-old-times.construction_foam": "Construction Foam",
 	"block.good-old-times.construction_foam_wall": "Construction Foam Wall",
 	"item.good-old-times.cf_pellet": "Construction Foam Pellet",
-	"item.good-old-times.cf_sprayer": "CF Sprayer"
+	"item.good-old-times.cf_sprayer": "CF Sprayer",
+	"item.good-old-times.cf_pack": "CF Pack"
 }

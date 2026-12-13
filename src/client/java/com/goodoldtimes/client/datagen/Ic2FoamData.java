@@ -6,7 +6,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreTags;
+import com.goodoldtimes.ic2.CfPackItem;
 import com.goodoldtimes.ic2.FoamWallBlock;
+import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Foam;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.MachineRecipe;
@@ -16,6 +19,7 @@ import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
@@ -88,7 +92,8 @@ final class Ic2FoamData {
 
 	/**
 	 * The foam (shapeless, three from clay dust, water, redstone and coal dust), the pellet
-	 * (compressor, from foam) and the sprayer (cobblestone and a stick, born empty).
+	 * (compressor, from foam), the sprayer (cobblestone and a stick, born empty) and the CF pack
+	 * (two empty sprayers, a circuit, tin and four empty fuel cans; born half full).
 	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -108,6 +113,10 @@ final class Ic2FoamData {
 					shapedWithComponents(output, "cf_sprayer", Ic2Foam.CF_SPRAYER, damaged(SprayerItem.EMPTY), "SS /Ss /  S",
 							Map.of('S', Ingredient.of(Items.COBBLESTONE), 's', Ingredient.of(Items.STICK)), "has_cobblestone",
 							has(Items.COBBLESTONE));
+					Ingredient emptySprayer = DefaultCustomIngredients.components(Ingredient.of(Ic2Foam.CF_SPRAYER), damaged(SprayerItem.EMPTY));
+					shapedWithComponents(output, "cf_pack", Ic2Foam.CF_PACK, damaged(CfPackItem.CRAFTED), "SCS/FTF/F F",
+							Map.of('S', emptySprayer, 'C', Ingredient.of(Ic2Materials.ELECTRONIC_CIRCUIT), 'F', Ingredient.of(Ic2Armor.FUEL_CAN),
+									'T', tag(CoreTags.TIN_INGOTS)), "has_cf_sprayer", has(Ic2Foam.CF_SPRAYER));
 				}
 
 				private void foam(ItemLike water, String id) {
@@ -185,6 +194,7 @@ final class Ic2FoamData {
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.generateFlatItem(Ic2Foam.CF_PELLET, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(Ic2Foam.CF_SPRAYER, ModelTemplates.FLAT_HANDHELD_ITEM);
+			generators.generateFlatItem(Ic2Foam.CF_PACK, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override

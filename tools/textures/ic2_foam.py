@@ -94,10 +94,30 @@ def cf_sprayer():
     return c
 
 
+def cf_pack():
+    """A backpack: a grey tank body with two pale foam tanks on the sides and straps on top."""
+    body = (120, 122, 118)
+    c = Canvas()
+    for y in range(3, 15):
+        for x in range(4, 12):
+            c.set(x, y, shade(body, grain(x, y, 65) * 8))
+    for x0 in (2, 12):
+        for y in range(5, 14):
+            for x in range(x0, x0 + 2):
+                c.set(x, y, shade((214, 214, 204), grain(x, y, 66) * 8 - (y - 9)))
+    c.hline(5, 10, 2, (70, 54, 34))
+    c.vline(5, 1, 2, (70, 54, 34))
+    c.vline(10, 1, 2, (70, 54, 34))
+    c.hline(6, 9, 8, (200, 200, 192))
+    c.outline((48, 48, 46))
+    return c
+
+
 TEXTURES = {
     "block/construction_foam.png": construction_foam,
     "item/cf_pellet.png": cf_pellet,
     "item/cf_sprayer.png": cf_sprayer,
+    "item/cf_pack.png": cf_pack,
 }
 for _name, _color in WALL_COLORS.items():
     TEXTURES[f"block/construction_foam_wall_{_name}.png"] = (lambda color: lambda: _wall(color))(_color)

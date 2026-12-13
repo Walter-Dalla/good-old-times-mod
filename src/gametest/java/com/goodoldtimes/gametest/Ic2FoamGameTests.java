@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import com.goodoldtimes.ic2.CfPackItem;
 import com.goodoldtimes.ic2.FoamWallBlock;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Foam;
@@ -13,6 +14,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -124,6 +126,32 @@ public class Ic2FoamGameTests {
 		}
 		check(helper, dropped == 13, "scaffolds dropped " + dropped);
 		check(helper, sprayer.getDamageValue() == 100, "damage " + sprayer.getDamageValue());
+		helper.succeed();
+	}
+
+	/**
+	 * A worn CF pack pays the spray of an empty sprayer: the pack takes one damage and the sprayer
+	 * none. A pack at 259 has nothing left and the empty sprayer refuses.
+	 */
+	@GameTest
+	public void wornCfPackPaysTheSpray(GameTestHelper helper) {
+		helper.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setXRot(90.0F);
+		ItemStack pack = new ItemStack(Ic2Foam.CF_PACK);
+		player.setItemSlot(EquipmentSlot.CHEST, pack);
+		ItemStack sprayer = new ItemStack(Ic2Foam.CF_SPRAYER);
+		sprayer.setDamageValue(SprayerItem.EMPTY);
+		check(helper, spray(helper, player, sprayer, new BlockPos(2, 1, 2), Direction.UP).consumesAction(), "the paid spray failed");
+		check(helper, helper.getBlockState(new BlockPos(2, 2, 2)).is(Ic2Foam.CONSTRUCTION_FOAM), "no foam above the stone");
+		check(helper, pack.getDamageValue() == 1, "pack damage " + pack.getDamageValue());
+		check(helper, sprayer.getDamageValue() == SprayerItem.EMPTY, "sprayer damage " + sprayer.getDamageValue());
+
+		helper.setBlock(new BlockPos(2, 2, 2), Blocks.AIR);
+		pack.setDamageValue(CfPackItem.MAX_DAMAGE - 1);
+		check(helper, spray(helper, player, sprayer, new BlockPos(2, 1, 2), Direction.UP) == InteractionResult.FAIL, "an empty pack paid");
+		check(helper, pack.getDamageValue() == CfPackItem.MAX_DAMAGE - 1, "empty pack damage " + pack.getDamageValue());
+		check(helper, helper.getBlockState(new BlockPos(2, 2, 2)).isAir(), "foam without foam");
 		helper.succeed();
 	}
 

@@ -91,6 +91,24 @@ Item simples, pilha de 64. É a carga do pulverizador e da mochila CF. Sai do co
 
   `S` pedregulho, `g` graveto.
 
+## Mochila CF
+
+### Mochila CF (`cf_pack`)
+
+- Peça de peito sem proteção nenhuma: não conta armadura, não é encantável, não é reparável e não se gasta ao receber golpes. Vestida, tem a aparência da BatPack, como na 1.2.5 (as duas usavam o mesmo desenho no corpo).
+- 260 pontos de dano. O dano conta as pastilhas já entregues: enquanto o dano está abaixo de 259, ela entrega uma carga e o dano sobe 1. Cheia (dano 0) dá 259 jatos.
+- **Paga o pulverizador.** Antes de cada uso do pulverizador, se o jogador veste a mochila no peito e ela tem carga, ela entrega uma; aí o jato não gasta o pulverizador e acontece mesmo que ele esteja vazio. A carga é tirada antes de saber se o jato dá certo: um uso que não encontra lugar para a espuma gasta a carga da mochila assim mesmo, como na 1.2.5.
+- Na aba criativa aparece cheia. Feita na bancada, nasce pela metade (dano 129).
+- **Receita**, de bancada:
+
+  ```
+  P C P
+  L E L
+  L . L
+  ```
+
+  `P` pulverizador vazio (dano 1601; um pulverizador com espuma não serve), `C` circuito eletrônico, `E` lingote de estanho, `L` lata de combustível vazia.
+
 ## Adiado
 
 - **Recarga do pulverizador na bancada** (`mod_IC2`): oito pastilhas em volta de um pulverizador vazio o enchem (dano 1), e um pulverizador com uma pastilha, sem forma, desce 200 de dano (as quinze receitas, de 1601 → 1401 até 201 → 1). A saída depende do dano da entrada, o que pede uma classe de receita própria: fica para a pintura (`paint`, onda 4).

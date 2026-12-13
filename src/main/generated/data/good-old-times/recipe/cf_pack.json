@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "good-old-times:electronic_circuit",
+    "F": "good-old-times:fuel_can",
+    "S": {
+      "fabric:type": "fabric:components",
+      "base": "good-old-times:cf_sprayer",
+      "components": {
+        "minecraft:damage": 1601
+      }
+    },
+    "T": "#c:ingots/tin"
+  },
+  "pattern": [
+    "SCS",
+    "FTF",
+    "F F"
+  ],
+  "result": {
+    "components": {
+      "minecraft:damage": 129
+    },
+    "id": "good-old-times:cf_pack"
+  }
+}

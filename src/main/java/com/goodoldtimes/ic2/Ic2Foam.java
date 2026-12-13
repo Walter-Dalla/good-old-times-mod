@@ -6,6 +6,7 @@ import com.goodoldtimes.core.CoreItems;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -47,11 +48,17 @@ public final class Ic2Foam {
 	/** One to a stack, 1602 damage points; listed full in the creative tab, born empty from the recipe. */
 	public static final SprayerItem CF_SPRAYER = CoreItems.register("cf_sprayer", SprayerItem::new,
 			new Item.Properties().durability(SprayerItem.MAX_DAMAGE));
+	/**
+	 * Worn on the chest with the batpack's look, as 1.2.5 drew it; no protection, not enchantable,
+	 * not repairable, and taking hits does not wear it; 260 damage points, listed full.
+	 */
+	public static final CfPackItem CF_PACK = CoreItems.register("cf_pack", CfPackItem::new,
+			Ic2Armor.silent(new Item.Properties().durability(CfPackItem.MAX_DAMAGE), ArmorType.CHESTPLATE, Ic2Armor.BATPACK_ASSET, false));
 
 	private Ic2Foam() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CONSTRUCTION_FOAM_ITEM, CF_PELLET, CF_SPRAYER);
+		CoreCreativeTab.add(CONSTRUCTION_FOAM_ITEM, CF_PELLET, CF_SPRAYER, CF_PACK);
 	}
 }
