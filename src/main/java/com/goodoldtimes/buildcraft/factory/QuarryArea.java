@@ -1,5 +1,6 @@
 package com.goodoldtimes.buildcraft.factory;
 
+import com.goodoldtimes.buildcraft.builders.Box;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -16,7 +17,7 @@ public record QuarryArea(int xMin, int yMin, int zMin, int xMax, int yMax, int z
 	/** Height of the default box (the minimum height of any box). */
 	public static final int DEFAULT_SIZE_Y = 5;
 
-	/** A block position. */
+	/** A block position, shared by the quarry and the mark rules of the builders package. */
 	public record Cell(int x, int y, int z) {
 	}
 
@@ -72,6 +73,19 @@ public record QuarryArea(int xMin, int yMin, int zMin, int xMax, int yMax, int z
 		}
 		return new QuarryArea(xMin, y, zMin, xMin + DEFAULT_SIZE_XZ - 1, y + DEFAULT_SIZE_Y - 1,
 				zMin + DEFAULT_SIZE_XZ - 1);
+	}
+
+	/**
+	 * The box a quarry at {@code (x, y, z)} takes from the area of its marks (null when it has none):
+	 * the default box when the marks are missing or less than 3 wide or deep; otherwise the marks' box,
+	 * where it stands, raised to the minimum height when it is lower.
+	 */
+	public static QuarryArea fromMarks(Box marks, int x, int y, int z, Looking looking) {
+		if (marks == null || marks.sizeX() < 3 || marks.sizeZ() < 3) {
+			return defaultBox(x, y, z, looking);
+		}
+		int yMax = Math.max(marks.yMax(), marks.yMin() + DEFAULT_SIZE_Y - 1);
+		return new QuarryArea(marks.xMin(), marks.yMin(), marks.zMin(), marks.xMax(), yMax, marks.zMax());
 	}
 
 	public int sizeX() {
