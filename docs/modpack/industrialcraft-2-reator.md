@@ -48,3 +48,19 @@ Cada lugar é visitado uma vez por tique de reator, na ordem de varredura (antes
 **Repasse da placa.** A placa que recebe calor conta como recebedores os vizinhos refrigerantes e, se recebeu direto do urânio, também as placas vizinhas (dissipadores não contam). Sem recebedor, ela fica com o calor todo. Com recebedores: enquanto o calor não se divide igualmente entre eles e a placa ainda tem dano, o calor cresce 1 e o dano da placa cai 1 (a placa devolve calor guardado para fechar a conta); cada recebedor fica com a parte inteira, e o que ainda não se divide fica na placa. A parte vai para os vizinhos na ordem esquerda, direita, cima, baixo: o refrigerante a soma ao dano; uma placa vizinha (só no repasse direto do urânio) repassa de novo, agora só para os seus refrigerantes.
 
 Exemplos (um tique de reator): uma célula sozinha dá 10 EU e 10 de calor no casco; duas células lado a lado dão 40 EU (2 pulsos cada) e 40 de calor; uma célula com um refrigerante ao lado dá 10 EU e o refrigerante recebe 10 de calor.
+
+## Refrigeração e isótopos
+
+Na visita de cada lugar, antes da regra do urânio:
+
+- **Célula de refrigerante** com dano: o dano cai 1.
+- **Placa de reator** com dano: o dano cai 1 com chance de 1 em 10.
+- **Célula de urânio quase esgotado, célula de isótopo esgotado e célula de urânio reenriquecido**: cada uma soma 1 ao calor do casco.
+- **Balde de água**, com o casco acima de 4000: tira 250 do casco e vira balde vazio. Com 4000 ou menos não faz nada.
+- **Balde de lava**: soma 2000 ao casco e vira balde vazio, qualquer que seja o calor.
+- **Gelo**, com o casco acima de 300: tira 300 do casco e a pilha perde um gelo (sem gelo, o lugar fica vazio).
+- **Dissipador de calor**:
+  1. Troca com cada vizinho refrigerante ou placa, na ordem esquerda, direita, cima, baixo: metade da diferença dos danos (arredondada para zero), no máximo 6 por lado e por visita, passa do mais quente para o mais frio. O dissipador que cede tem o dano reduzido direto; o refrigerante que recebe soma pela regra de desgaste; a placa que recebe repassa o calor aos seus refrigerantes (repasse indireto, ver "Pulsos e calor"). Quando o dissipador recebe, o desgaste vale para ele e o dano do vizinho é reduzido direto.
+  2. Depois, com o casco: metade de (dano do dissipador - calor do casco + 1), arredondada para zero, no máximo 25 para um lado ou para o outro. Positiva, o casco ganha esse calor e o dissipador perde o mesmo dano; negativa ou zero, o casco perde e o dissipador ganha.
+
+**Isótopos esgotados.** Quando uma célula de urânio pulsa, cada vizinho isótopo esgotado (na ordem direita, esquerda, baixo, cima, antes das rodadas de calor) sorteia uma chance de dar um passo: 1 em 8; 1 em 4 com o casco a partir de 3000; 1 em 2 a partir de 6000; sempre a partir de 9000. O passo transforma o isótopo sem dano (0 ou menos) numa célula de urânio reenriquecido nova; com dano, tira 2 do dano (pode ficar abaixo de 0, e então o próximo passo o reenriquece). Com passo ou sem passo, cada vizinho isótopo esgotado acrescenta uma rodada de calor ao pulso. Um isótopo recém-feito (dano 9999, receita do quase esgotado com pó de carvão) precisa, portanto, de 5001 passos (5000 para chegar a -1 e mais um para reenriquecer).

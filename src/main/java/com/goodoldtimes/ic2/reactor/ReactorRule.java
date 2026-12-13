@@ -20,6 +20,18 @@ public final class ReactorRule {
 	public static final int MAX_OUTPUT = 240 * PULSE_EU;
 	/** Damage of a uranium cell on its last use: then 1 chance in 3 to turn near-depleted. */
 	private static final int LAST_USE = 9999;
+	/** A damaged plating cools itself by 1 with chance 1 in this. */
+	private static final int PLATING_COOL_CHANCE = 10;
+	/** A water bucket works only above this hull heat. */
+	private static final int WATER_ABOVE = 4000;
+	private static final int WATER_COOLING = 250;
+	private static final int LAVA_HEAT = 2000;
+	/** An ice works only above this hull heat, and takes this much. */
+	private static final int ICE_COOLING = 300;
+	private static final int DISPERSER_SIDE_STEP = 6;
+	private static final int DISPERSER_HULL_STEP = 25;
+	/** Damage a depleted isotope cell loses per enrichment step. */
+	private static final int ENRICH_STEP = 2;
 
 	private final ReactorGrid grid = new ReactorGrid();
 	private final Random random;
@@ -87,8 +99,96 @@ public final class ReactorRule {
 		if (cell == null) {
 			return;
 		}
-		if (cell.is(ReactorPart.URANIUM_CELL) && producing) {
-			pulse(x, y);
+		switch (cell.part()) {
+			case COOLANT_CELL -> {
+				if (cell.damage() > 0) {
+					grid.damage(x, y, -1);
+				}
+			}
+			case REACTOR_PLATING -> {
+				if (cell.damage() > 0 && random.nextInt(PLATING_COOL_CHANCE) == 0) {
+					grid.damage(x, y, -1);
+				}
+			}
+			case NEAR_DEPLETED_URANIUM_CELL, DEPLETED_ISOTOPE_CELL, RE_ENRICHED_URANIUM_CELL -> heat++;
+			case WATER_BUCKET -> {
+				if (heat > WATER_ABOVE) {
+					heat -= WATER_COOLING;
+					cell.setPart(ReactorPart.EMPTY_BUCKET);
+				}
+			}
+			case LAVA_BUCKET -> {
+				heat += LAVA_HEAT;
+				cell.setPart(ReactorPart.EMPTY_BUCKET);
+			}
+			case ICE -> {
+				if (heat > ICE_COOLING) {
+					heat -= ICE_COOLING;
+					cell.setCount(cell.count() - 1);
+					if (cell.count() <= 0) {
+						grid.set(x, y, null);
+					}
+				}
+			}
+			case HEAT_DISPERSER -> disperse(x, y);
+			case URANIUM_CELL -> {
+				if (producing) {
+					pulse(x, y);
+				}
+			}
+			case EMPTY_BUCKET -> {
+			}
+		}
+	}
+
+	/**
+	 * A heat disperser evens its damage with each coolant or plating neighbour, then with the
+	 * hull.
+	 */
+	private void disperse(int x, int y) {
+		exchange(x, y, x - 1, y);
+		exchange(x, y, x + 1, y);
+		exchange(x, y, x, y - 1);
+		exchange(x, y, x, y + 1);
+		int toHull = (grid.get(x, y).damage() - heat + 1) / 2;
+		if (toHull > 0) {
+			toHull = Math.min(toHull, DISPERSER_HULL_STEP);
+			heat += toHull;
+			grid.damage(x, y, -toHull);
+		} else {
+			int fromHull = Math.min(-toHull, DISPERSER_HULL_STEP);
+			heat -= fromHull;
+			grid.damage(x, y, fromHull);
+		}
+	}
+
+	/**
+	 * Half the damage difference between a disperser and a coolant or plating neighbour, at most
+	 * {@value #DISPERSER_SIDE_STEP}, moves to the cooler one. Heat that reaches a plating is
+	 * passed on to its coolant neighbours.
+	 */
+	private void exchange(int x, int y, int nx, int ny) {
+		ReactorGrid.Cell neighbour = grid.get(nx, ny);
+		if (neighbour == null
+				|| !neighbour.is(ReactorPart.COOLANT_CELL) && !neighbour.is(ReactorPart.REACTOR_PLATING)) {
+			return;
+		}
+		ReactorGrid.Cell self = grid.get(x, y);
+		int own = self.damage();
+		int theirs = neighbour.damage();
+		int moved = (own - theirs) / 2;
+		if (moved > 0) {
+			moved = Math.min(moved, DISPERSER_SIDE_STEP);
+			self.setDamage(own - moved);
+			if (neighbour.is(ReactorPart.COOLANT_CELL)) {
+				grid.damage(nx, ny, moved);
+			} else {
+				spreadHeat(nx, ny, moved, false);
+			}
+		} else {
+			moved = Math.min(-moved, DISPERSER_SIDE_STEP);
+			grid.damage(x, y, moved);
+			neighbour.setDamage(theirs - moved);
 		}
 	}
 
@@ -125,9 +225,25 @@ public final class ReactorRule {
 		}
 	}
 
-	/** Heat rounds a depleted isotope neighbour adds to a pulse. */
+	/**
+	 * A depleted isotope neighbour of a pulsing cell: on a lucky roll (likelier as the hull heats)
+	 * it takes a step, becoming re-enriched when it has no damage left, else losing 2 damage.
+	 * Either way it adds one heat round to the pulse; any other neighbour adds none.
+	 */
 	private int enrich(int x, int y) {
-		return 0;
+		if (!grid.is(x, y, ReactorPart.DEPLETED_ISOTOPE_CELL)) {
+			return 0;
+		}
+		int oneIn = heat >= 9000 ? 1 : heat >= 6000 ? 2 : heat >= 3000 ? 4 : 8;
+		if (random.nextInt(oneIn) != 0) {
+			return 1;
+		}
+		if (grid.get(x, y).damage() <= 0) {
+			grid.set(x, y, ReactorGrid.Cell.of(ReactorPart.RE_ENRICHED_URANIUM_CELL));
+		} else {
+			grid.damage(x, y, -ENRICH_STEP);
+		}
+		return 1;
 	}
 
 	/**
