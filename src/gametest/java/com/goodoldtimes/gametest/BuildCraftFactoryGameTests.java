@@ -4,9 +4,11 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
 import com.goodoldtimes.buildcraft.BuildCraftFactory;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.FactoryMachine;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.MiningWellBlockEntity;
 import com.goodoldtimes.buildcraft.energy.MjSide;
+import com.goodoldtimes.buildcraft.factory.DigKind;
 import com.goodoldtimes.buildcraft.factory.MiningWellRule;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 
@@ -17,6 +19,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** In-world checks of the mining well, the mining pipe, the frame and the quarry of BuildCraft Factory. */
 public class BuildCraftFactoryGameTests {
@@ -132,6 +137,35 @@ public class BuildCraftFactoryGameTests {
 			check(helper, well.mjReceiver().powerRequest() == 0, "the well still asks " + well.mjReceiver().powerRequest());
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * How a digging machine sorts the cases the well tests do not reach: flowing lava blocks, the
+	 * snow layer is soft, a waterlogged slab is solid, and a position that is not loaded blocks.
+	 */
+	@GameTest
+	public void digKindSortsTheEdgeCases(GameTestHelper helper) {
+		BlockPos flowingLava = new BlockPos(1, 2, 1);
+		BlockPos snow = new BlockPos(3, 2, 1);
+		BlockPos slab = new BlockPos(5, 2, 1);
+		helper.setBlock(flowingLava, Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 2));
+		helper.setBlock(snow, Blocks.SNOW);
+		helper.setBlock(slab, Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
+		checkKind(helper, flowingLava, DigKind.BLOCKING);
+		checkKind(helper, snow, DigKind.SOFT);
+		checkKind(helper, slab, DigKind.SOLID);
+		BlockPos unloaded = helper.absolutePos(BlockPos.ZERO).offset(1_000_000, 0, 1_000_000);
+		check(helper, !helper.getLevel().isLoaded(unloaded), "the far position is loaded");
+		DigKind far = FactoryMachine.digKind(helper.getLevel(), unloaded);
+		check(helper, far == DigKind.BLOCKING, "an unloaded position is " + far);
+		helper.succeed();
+	}
+
+	/** The block at the test position {@code pos} sorts as {@code expected}. */
+	private static void checkKind(GameTestHelper helper, BlockPos pos, DigKind expected) {
+		BlockState state = helper.getBlockState(pos);
+		DigKind kind = FactoryMachine.digKind(helper.getLevel(), helper.absolutePos(pos));
+		check(helper, kind == expected, state + " is " + kind + ", not " + expected);
 	}
 
 	/** Places the well at {@link #WELL} and returns its block entity. */
