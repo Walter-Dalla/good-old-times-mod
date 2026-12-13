@@ -25,6 +25,8 @@ Cada receptor declara quatro números:
 
 E, opcionalmente, a perda (padrão: 1 MJ a cada 100 tiques do mundo; passo 2 abaixo).
 
+Um receptor pode trocar os três primeiros valores enquanto funciona, sem mexer na capacidade nem no que já guarda (a pedreira faz isso ao passar da montagem da moldura para a escavação).
+
 No modpack só existe um tipo de receptor (o "pneumático"); nele não há espera entre trabalhos: o receptor pode trabalhar em todo tique.
 
 ### Tique do receptor
