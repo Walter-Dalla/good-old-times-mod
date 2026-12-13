@@ -339,3 +339,20 @@ Um cuidado recusado não custa nada. Uma volta inteira sobre uma única estaca q
 Menu `good-old-times:cropmatron`, 176 × 166, desenho novo. Três colunas de três espaços: fertilizante (os espaços 0 a 2, de cima para baixo), células de hidratação (3 a 5) e weed-ex (6 a 8); o espaço de cima de cada coluna, o que a máquina usa, mostra em cinza o item da coluna. Cada espaço aceita só o item da sua coluna (nem a farinha de osso, que a estaca aceita à mão), na mão, no clique com Shift e por funil. À esquerda, o medidor de energia sobe de baixo para cima em 14 passos (energia × 14 ÷ 1000, arredondado para baixo). Embaixo, o inventário do jogador.
 
 O clique com Shift leva o item para a coluna dele, do inventário ou da barra; no 1.95b ele ia sempre para o primeiro espaço, sem conferir o item, e a barra só trocava com o inventário.
+
+## Cropnalyzer
+
+O analisador de plantas de mão: lê o saco de sementes um nível de análise por vez, pagando com a energia de uma bateria posta nele, e diz o que há numa estaca. Código: `com.goodoldtimes.ic2.crop.ScanRule` (a regra, Java puro), `CropnalyzerItem` e `CropnalyzerMenu`.
+
+### A análise
+
+Cada nível custa EU tirados do item elétrico do espaço de energia; o nível 4 é o mais alto e não se analisa mais.
+
+| Do nível | Para | Custo (EU) |
+|---|---|---|
+| 0 | 1 | 10 |
+| 1 | 2 | 90 |
+| 2 | 3 | 900 |
+| 3 | 4 | 9000 |
+
+O que cada nível mostra: 0, "desconhecido"; 1, o nome da espécie; 2, também o nível da espécie em algarismos romanos (I a XVI; fora disso, "0") e quem a descobriu, o que a carta da espécie diz ("Mojang" nas oito espécies modernas); 3, também os atributos em duas linhas (a primeira com os dois primeiros separados por vírgula e uma vírgula no fim se houver mais; a segunda com o terceiro e o quarto); 4, também crescimento, ganho e resistência.
