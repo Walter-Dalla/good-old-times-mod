@@ -103,21 +103,9 @@
 		"sounds": ["good-old-times:ic2/recycler_op"],
 		"subtitle": "subtitles.good-old-times.ic2.recycler_op"
 	},
-	"ic2.iron_furnace_op": {
-		"sounds": ["good-old-times:ic2/iron_furnace_op"],
-		"subtitle": "subtitles.good-old-times.ic2.iron_furnace_op"
-	},
 	"ic2.interrupt_one": {
 		"sounds": ["good-old-times:ic2/interrupt_one"],
 		"subtitle": "subtitles.good-old-times.ic2.interrupt_one"
-	},
-	"ic2.machine_overload": {
-		"sounds": ["good-old-times:ic2/machine_overload"],
-		"subtitle": "subtitles.good-old-times.ic2.machine_overload"
-	},
-	"ic2.electrolyzer_loop": {
-		"sounds": ["good-old-times:ic2/electrolyzer_loop"],
-		"subtitle": "subtitles.good-old-times.ic2.electrolyzer_loop"
 	},
 	"ic2.miner_op": {
 		"sounds": ["good-old-times:ic2/miner_op"],
@@ -134,26 +122,6 @@
 	"ic2.electro_furnace_loop": {
 		"sounds": ["good-old-times:ic2/electro_furnace_loop"],
 		"subtitle": "subtitles.good-old-times.ic2.electro_furnace_loop"
-	},
-	"ic2.electro_furnace_start": {
-		"sounds": ["good-old-times:ic2/electro_furnace_start"],
-		"subtitle": "subtitles.good-old-times.ic2.electro_furnace_start"
-	},
-	"ic2.electro_furnace_stop": {
-		"sounds": ["good-old-times:ic2/electro_furnace_stop"],
-		"subtitle": "subtitles.good-old-times.ic2.electro_furnace_stop"
-	},
-	"ic2.induction_loop": {
-		"sounds": ["good-old-times:ic2/induction_loop"],
-		"subtitle": "subtitles.good-old-times.ic2.induction_loop"
-	},
-	"ic2.induction_start": {
-		"sounds": ["good-old-times:ic2/induction_start"],
-		"subtitle": "subtitles.good-old-times.ic2.induction_start"
-	},
-	"ic2.induction_stop": {
-		"sounds": ["good-old-times:ic2/induction_stop"],
-		"subtitle": "subtitles.good-old-times.ic2.induction_stop"
 	},
 	"ic2.tele_charged_loop": {
 		"sounds": ["good-old-times:ic2/tele_charged_loop"],

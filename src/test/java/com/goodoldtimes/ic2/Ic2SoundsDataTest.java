@@ -37,13 +37,12 @@ class Ic2SoundsDataTest {
 	private static final Path README = Path.of("docs/modpack/README.md");
 	private static final String FOLDER = "src/main/resources/assets/good-old-times/sounds/ic2/";
 	private static final String PREFIX = "good-old-times:ic2/";
-	/** The 25 files of the electric items and the 32 of the machines, generators and devices. */
-	private static final int FILES = 57;
+	/** The 25 files of the electric items and the 24 of the machines, generators and devices. */
+	private static final int FILES = 49;
 	/** The events of the machines, generators and devices, each with one file of the same name. */
 	private static final List<String> MACHINE_AND_DEVICE_EVENTS = List.of("macerator_op", "extractor_op", "compressor_op", "recycler_op",
-			"iron_furnace_op", "interrupt_one", "machine_overload", "electrolyzer_loop", "miner_op", "pump_op", "o_mat",
-			"electro_furnace_loop", "electro_furnace_start", "electro_furnace_stop", "induction_loop", "induction_start", "induction_stop",
-			"tele_charged_loop", "tele_use", "generator_loop", "geothermal_loop", "watermill_loop", "wind_gen_loop", "mass_fab_loop",
+			"interrupt_one", "miner_op", "pump_op", "o_mat",
+			"electro_furnace_loop", "tele_charged_loop", "tele_use", "generator_loop", "geothermal_loop", "watermill_loop", "wind_gen_loop", "mass_fab_loop",
 			"mass_fab_scrap_solo", "nuclear_reactor_loop", "geiger_low_eu", "geiger_med_eu", "geiger_high_eu", "terraformer_loop", "painter",
 			"dynamite_remote");
 	/** Events registered for blocks of later work that does not play them yet; the played check skips them. */
@@ -52,15 +51,8 @@ class Ic2SoundsDataTest {
 			"EXTRACTOR_OP",
 			"COMPRESSOR_OP",
 			"RECYCLER_OP",
-			"IRON_FURNACE_OP",
 			"INTERRUPT_ONE",
-			"ELECTROLYZER_LOOP",
 			"ELECTRO_FURNACE_LOOP",
-			"ELECTRO_FURNACE_START",
-			"ELECTRO_FURNACE_STOP",
-			"INDUCTION_LOOP",
-			"INDUCTION_START",
-			"INDUCTION_STOP",
 			"MINER_OP",
 			"PUMP_OP",
 			"O_MAT",
@@ -68,7 +60,6 @@ class Ic2SoundsDataTest {
 			"TELE_USE",
 			"MASS_FAB_LOOP",
 			"MASS_FAB_SCRAP_SOLO",
-			"MACHINE_OVERLOAD",
 			"NUCLEAR_REACTOR_LOOP",
 			"GEIGER_LOW_EU",
 			"GEIGER_MED_EU",
@@ -191,7 +182,7 @@ class Ic2SoundsDataTest {
 		JsonObject english = read(LANG.resolve("en_us.json"));
 		JsonObject portuguese = read(LANG.resolve("pt_br.json"));
 		String source = Files.readString(Path.of("src/main/java/com/goodoldtimes/ic2/Ic2Sounds.java"));
-		assertEquals(32, MACHINE_AND_DEVICE_EVENTS.size());
+		assertEquals(24, MACHINE_AND_DEVICE_EVENTS.size());
 		for (String name : MACHINE_AND_DEVICE_EVENTS) {
 			String event = "ic2." + name;
 			assertTrue(source.contains("public static final SoundEvent " + name.toUpperCase(java.util.Locale.ROOT) + " = register(\"" + name + "\")"),

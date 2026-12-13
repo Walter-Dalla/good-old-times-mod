@@ -76,21 +76,13 @@ public final class Ic2Sounds {
 	public static final SoundEvent EXTRACTOR_OP = register("extractor_op");
 	public static final SoundEvent COMPRESSOR_OP = register("compressor_op");
 	public static final SoundEvent RECYCLER_OP = register("recycler_op");
-	public static final SoundEvent IRON_FURNACE_OP = register("iron_furnace_op");
 	/** An operation was cut before it ended. */
 	public static final SoundEvent INTERRUPT_ONE = register("interrupt_one");
-	public static final SoundEvent MACHINE_OVERLOAD = register("machine_overload");
-	public static final SoundEvent ELECTROLYZER_LOOP = register("electrolyzer_loop");
 	public static final SoundEvent MINER_OP = register("miner_op");
 	public static final SoundEvent PUMP_OP = register("pump_op");
 	/** A trade done by the Trade-O-Mat. */
 	public static final SoundEvent O_MAT = register("o_mat");
 	public static final SoundEvent ELECTRO_FURNACE_LOOP = register("electro_furnace_loop");
-	public static final SoundEvent ELECTRO_FURNACE_START = register("electro_furnace_start");
-	public static final SoundEvent ELECTRO_FURNACE_STOP = register("electro_furnace_stop");
-	public static final SoundEvent INDUCTION_LOOP = register("induction_loop");
-	public static final SoundEvent INDUCTION_START = register("induction_start");
-	public static final SoundEvent INDUCTION_STOP = register("induction_stop");
 	public static final SoundEvent TELE_CHARGED_LOOP = register("tele_charged_loop");
 	public static final SoundEvent TELE_USE = register("tele_use");
 
