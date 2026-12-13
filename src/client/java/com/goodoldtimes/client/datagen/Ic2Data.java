@@ -286,8 +286,8 @@ final class Ic2Data {
 			} else if (block.paintable()) {
 				// A black painter takes the paint off, so a black cable only comes from a command: it looks uncoloured.
 				look(generators, parts, block, centre, arm, "",
-						() -> new ConditionBuilder().term(CableBlock.COLOR, CableBlock.Colour.NONE, CableBlock.Colour.BLACK));
-				for (CableBlock.Colour colour : PAINTED) {
+						() -> new ConditionBuilder().term(CableBlock.COLOR, CableBlock.Color.NONE, CableBlock.Color.BLACK));
+				for (CableBlock.Color colour : PAINTED) {
 					look(generators, parts, block, centre, arm, "_" + colour.getSerializedName(), () -> new ConditionBuilder().term(CableBlock.COLOR, colour));
 				}
 			} else {
@@ -296,21 +296,21 @@ final class Ic2Data {
 			// Under foam the cable is a cube: the foam's while soft, the wall of the foam's colour once hard.
 			parts.with(new ConditionBuilder().term(CableBlock.FOAM, CableBlock.Foam.SOFT),
 					BlockModelGenerators.plainVariant(GoodOldTimes.id("block/construction_foam")));
-			for (CableBlock.Colour colour : CableBlock.Colour.values()) {
-				if (colour == CableBlock.Colour.NONE) {
+			for (CableBlock.Color colour : CableBlock.Color.values()) {
+				if (colour == CableBlock.Color.NONE) {
 					continue;
 				}
 				ConditionBuilder hard = new ConditionBuilder().term(CableBlock.FOAM, CableBlock.Foam.HARD);
 				// Foam is never uncoloured; a state that says so looks like the wall foam hardens into.
-				hard = colour == CableBlock.FOAM_BORN ? hard.term(CableBlock.COLOR, colour, CableBlock.Colour.NONE) : hard.term(CableBlock.COLOR, colour);
+				hard = colour == CableBlock.FOAM_BORN ? hard.term(CableBlock.COLOR, colour, CableBlock.Color.NONE) : hard.term(CableBlock.COLOR, colour);
 				parts.with(hard, BlockModelGenerators.plainVariant(GoodOldTimes.id("block/construction_foam_wall_" + colour.getSerializedName())));
 			}
 			generators.blockStateOutput.accept(parts);
 		}
 
 		/** The colours a painter gives a cable: all but none and black. */
-		static final List<CableBlock.Colour> PAINTED = Arrays.stream(CableBlock.Colour.values())
-				.filter(colour -> colour != CableBlock.Colour.NONE && colour != CableBlock.Colour.BLACK).toList();
+		static final List<CableBlock.Color> PAINTED = Arrays.stream(CableBlock.Color.values())
+				.filter(colour -> colour != CableBlock.Color.NONE && colour != CableBlock.Color.BLACK).toList();
 
 		/**
 		 * Writes the centre and arm models of one look, textured by {@code block/<id><suffix>}, and

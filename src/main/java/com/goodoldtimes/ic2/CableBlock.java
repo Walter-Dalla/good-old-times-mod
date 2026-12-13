@@ -48,7 +48,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * splitter cables also have {@link #ACTIVE}: the detector while energy flows through it, the
  * splitter while it is part of the network.
  * <p>
- * Every cable has a {@link #COLOR}, {@link Colour#NONE} unless a painter coloured it. Two cables
+ * Every cable has a {@link #COLOR}, {@link Color#NONE} unless a painter coloured it. Two cables
  * link, in the model and in the EU network, only when one of them is uncoloured or both have the
  * same colour. The sprayer covers a cable with {@link #FOAM}: soft, then hard; under foam the
  * cable's paint is kept by its block entity and {@link #COLOR} is the foam's. Spec:
@@ -58,10 +58,10 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	public static final Map<Direction, BooleanProperty> CONNECTED = PipeBlock.PROPERTY_BY_DIRECTION;
 	public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 	/** The cable's paint; a cable saved before the property existed loads with the default, none. */
-	public static final EnumProperty<Colour> COLOR = EnumProperty.create("color", Colour.class);
+	public static final EnumProperty<Color> COLOR = EnumProperty.create("color", Color.class);
 
 	/** A cable's paint: none, or one of the 16 dye colours. */
-	public enum Colour implements StringRepresentable {
+	public enum Color implements StringRepresentable {
 		NONE(null),
 		WHITE(DyeColor.WHITE),
 		ORANGE(DyeColor.ORANGE),
@@ -82,7 +82,7 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 
 		private final @Nullable DyeColor dye;
 
-		Colour(@Nullable DyeColor dye) {
+		Color(@Nullable DyeColor dye) {
 			this.dye = dye;
 		}
 
@@ -91,8 +91,8 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 			return dye;
 		}
 
-		public static Colour of(DyeColor dye) {
-			for (Colour colour : values()) {
+		public static Color of(DyeColor dye) {
+			for (Color colour : values()) {
 				if (colour.dye == dye) {
 					return colour;
 				}
@@ -127,8 +127,8 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		}
 	}
 
-	/** Colour of the foam a cable gets from the sprayer. */
-	public static final Colour FOAM_BORN = Colour.of(FoamWallBlock.HARDENED);
+	/** Color of the foam a cable gets from the sprayer. */
+	public static final Color FOAM_BORN = Color.of(FoamWallBlock.HARDENED);
 	/** Hardness of a cable under hard foam (1.2.5 metadata 13); the others keep the block's 0.2. */
 	public static final float HARD_FOAM_HARDNESS = 3.0F;
 	/** Blast resistance of a cable under hard foam, on the scale the IC2 explosion reads. */
@@ -151,7 +151,7 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		if (hasActive()) {
 			initial = initial.setValue(ACTIVE, false);
 		}
-		initial = initial.setValue(COLOR, Colour.NONE).setValue(FOAM, Foam.NONE);
+		initial = initial.setValue(COLOR, Color.NONE).setValue(FOAM, Foam.NONE);
 		registerDefaultState(initial);
 		this.shapes = getShapeForEachState(state -> state.getValue(FOAM) == Foam.NONE ? shapeOf(state) : Shapes.block());
 		this.collisions = getShapeForEachState(state -> state.getValue(FOAM) == Foam.HARD ? Shapes.block() : shapeOf(state));
@@ -205,15 +205,15 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		}
 		if (state.getValue(FOAM) != Foam.NONE) {
 			// Foam takes any of the 16 colours, black too, whatever the cable under it.
-			if (state.getValue(COLOR) == Colour.of(dye)) {
+			if (state.getValue(COLOR) == Color.of(dye)) {
 				return false;
 			}
 			if (!level.isClientSide()) {
-				level.setBlock(pos, state.setValue(COLOR, Colour.of(dye)), Block.UPDATE_ALL);
+				level.setBlock(pos, state.setValue(COLOR, Color.of(dye)), Block.UPDATE_ALL);
 			}
 			return true;
 		}
-		Colour target = dye == DyeColor.BLACK ? Colour.NONE : Colour.of(dye);
+		Color target = dye == DyeColor.BLACK ? Color.NONE : Color.of(dye);
 		if (!paintable() || state.getValue(COLOR) == target) {
 			return false;
 		}
@@ -230,11 +230,11 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	 * The colour that decides the links of the cable at {@code pos} in {@code state}: its paint, or
 	 * under foam the paint its block entity keeps.
 	 */
-	public static Colour cableColour(@Nullable BlockGetter level, BlockPos pos, BlockState state) {
+	public static Color cableColor(@Nullable BlockGetter level, BlockPos pos, BlockState state) {
 		if (state.getValue(FOAM) == Foam.NONE) {
 			return state.getValue(COLOR);
 		}
-		return level != null && level.getBlockEntity(pos) instanceof CableBlockEntity cable ? cable.colourUnderFoam() : Colour.NONE;
+		return level != null && level.getBlockEntity(pos) instanceof CableBlockEntity cable ? cable.colorUnderFoam() : Color.NONE;
 	}
 
 	/**
@@ -247,7 +247,7 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 			return false;
 		}
 		if (level.getBlockEntity(pos) instanceof CableBlockEntity entity) {
-			entity.setColourUnderFoam(state.getValue(COLOR));
+			entity.setColorUnderFoam(state.getValue(COLOR));
 		}
 		level.setBlock(pos, state.setValue(FOAM, Foam.SOFT).setValue(COLOR, FOAM_BORN), Block.UPDATE_ALL);
 		cable.scheduleHardening(level, pos, level.getRandom());
@@ -319,16 +319,16 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		for (Direction direction : Direction.values()) {
 			replaced = replaced.setValue(CONNECTED.get(direction), state.getValue(CONNECTED.get(direction)));
 		}
-		Colour underFoam = level.getBlockEntity(pos) instanceof CableBlockEntity old ? old.colourUnderFoam() : Colour.NONE;
+		Color underFoam = level.getBlockEntity(pos) instanceof CableBlockEntity old ? old.colorUnderFoam() : Color.NONE;
 		level.setBlock(pos, replaced, Block.UPDATE_ALL);
 		if (level.getBlockEntity(pos) instanceof CableBlockEntity entity) {
-			entity.setColourUnderFoam(underFoam);
+			entity.setColorUnderFoam(underFoam);
 		}
 	}
 
 	/** Whether two cables of these colours link: one of them is uncoloured, or both have the same colour. */
-	public static boolean linked(Colour a, Colour b) {
-		return a == Colour.NONE || b == Colour.NONE || a == b;
+	public static boolean linked(Color a, Color b) {
+		return a == Color.NONE || b == Color.NONE || a == b;
 	}
 
 	@Override
@@ -399,7 +399,7 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		}
 		BlockState neighbour = level.getBlockState(neighbourPos);
 		if (neighbour.getBlock() instanceof CableBlock) {
-			return linked(cableColour(level, pos, state), cableColour(level, neighbourPos, neighbour));
+			return linked(cableColor(level, pos, state), cableColor(level, neighbourPos, neighbour));
 		}
 		EuNode node = Ic2Energy.EU.find(level, neighbourPos, null);
 		if (node == null) {

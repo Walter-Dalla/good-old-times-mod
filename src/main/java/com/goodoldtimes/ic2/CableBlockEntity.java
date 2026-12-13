@@ -27,10 +27,10 @@ import net.minecraft.world.level.storage.ValueOutput;
 public class CableBlockEntity extends BlockEntity implements EuConductor {
 	/** Smoke puffs over a burnt cable. */
 	private static final int SMOKE_PUFFS = 8;
-	private static final String COLOUR_UNDER_FOAM_TAG = "cable_color";
-	private static final Codec<CableBlock.Colour> COLOUR_CODEC = StringRepresentable.fromEnum(CableBlock.Colour::values);
+	private static final String COLOR_UNDER_FOAM_TAG = "cable_color";
+	private static final Codec<CableBlock.Color> COLOR_CODEC = StringRepresentable.fromEnum(CableBlock.Color::values);
 
-	private CableBlock.Colour colourUnderFoam = CableBlock.Colour.NONE;
+	private CableBlock.Color colorUnderFoam = CableBlock.Color.NONE;
 
 	public CableBlockEntity(BlockPos pos, BlockState state) {
 		this(Ic2.EU_CABLE, pos, state);
@@ -45,33 +45,33 @@ public class CableBlockEntity extends BlockEntity implements EuConductor {
 	}
 
 	/** The cable's paint while foam covers it ({@link CableBlock#COLOR} is then the foam's). */
-	public CableBlock.Colour colourUnderFoam() {
-		return colourUnderFoam;
+	public CableBlock.Color colorUnderFoam() {
+		return colorUnderFoam;
 	}
 
-	public void setColourUnderFoam(CableBlock.Colour colour) {
-		this.colourUnderFoam = colour;
+	public void setColorUnderFoam(CableBlock.Color colour) {
+		this.colorUnderFoam = colour;
 		setChanged();
 	}
 
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		colourUnderFoam = input.read(COLOUR_UNDER_FOAM_TAG, COLOUR_CODEC).orElse(CableBlock.Colour.NONE);
+		colorUnderFoam = input.read(COLOR_UNDER_FOAM_TAG, COLOR_CODEC).orElse(CableBlock.Color.NONE);
 	}
 
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
-		if (colourUnderFoam != CableBlock.Colour.NONE) {
-			output.store(COLOUR_UNDER_FOAM_TAG, COLOUR_CODEC, colourUnderFoam);
+		if (colorUnderFoam != CableBlock.Color.NONE) {
+			output.store(COLOR_UNDER_FOAM_TAG, COLOR_CODEC, colorUnderFoam);
 		}
 	}
 
-	/** The colour that decides this cable's links ({@link CableBlock#cableColour}). */
-	public CableBlock.Colour colour() {
+	/** The colour that decides this cable's links ({@link CableBlock#cableColor}). */
+	public CableBlock.Color color() {
 		BlockState state = getBlockState();
-		return state.hasProperty(CableBlock.COLOR) ? CableBlock.cableColour(level, worldPosition, state) : CableBlock.Colour.NONE;
+		return state.hasProperty(CableBlock.COLOR) ? CableBlock.cableColor(level, worldPosition, state) : CableBlock.Color.NONE;
 	}
 
 	/** Every face, except towards a cable whose colour does not link with this one's. */
@@ -87,7 +87,7 @@ public class CableBlockEntity extends BlockEntity implements EuConductor {
 	}
 
 	private boolean linksWith(EuNode node) {
-		return !(node instanceof CableBlockEntity cable) || CableBlock.linked(colour(), cable.colour());
+		return !(node instanceof CableBlockEntity cable) || CableBlock.linked(color(), cable.color());
 	}
 
 	@Override

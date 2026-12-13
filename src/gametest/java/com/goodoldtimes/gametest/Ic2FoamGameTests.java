@@ -270,7 +270,7 @@ public class Ic2FoamGameTests {
 					check(helper, helper.getBlockState(first).getValue(CableBlock.CONNECTED.get(Direction.EAST)), "two reds apart");
 					check(helper, receiver.buffer().energy() > 0, "nothing crossed two reds");
 					check(helper, copper.paint(level, helper.absolutePos(second), DyeColor.BLACK), "black refused");
-					check(helper, helper.getBlockState(second).getValue(CableBlock.COLOR) == CableBlock.Colour.NONE, "black left a colour");
+					check(helper, helper.getBlockState(second).getValue(CableBlock.COLOR) == CableBlock.Color.NONE, "black left a colour");
 					check(helper, !copper.paint(level, helper.absolutePos(second), DyeColor.BLACK), "black on an uncoloured cable");
 				})
 				.thenExecuteAfter(1, () -> check(helper, helper.getBlockState(first).getValue(CableBlock.CONNECTED.get(Direction.EAST)),
@@ -286,7 +286,7 @@ public class Ic2FoamGameTests {
 	public void savedCableWithoutColourLoadsUncoloured(GameTestHelper helper) {
 		// The game's own save form of a red cable with a north arm, with the colour taken out of it.
 		CompoundTag saved = NbtUtils.writeBlockState(Ic2.cableBlock(CableType.COPPER_CABLE).defaultBlockState()
-				.setValue(CableBlock.COLOR, CableBlock.Colour.RED).setValue(CableBlock.CONNECTED.get(Direction.NORTH), true));
+				.setValue(CableBlock.COLOR, CableBlock.Color.RED).setValue(CableBlock.CONNECTED.get(Direction.NORTH), true));
 		boolean hadColour = false;
 		for (String key : saved.keySet()) {
 			if (saved.get(key) instanceof CompoundTag properties && properties.contains(CableBlock.COLOR.getName())) {
@@ -297,7 +297,7 @@ public class Ic2FoamGameTests {
 		check(helper, hadColour, "no colour in the saved form " + saved);
 		BlockState loaded = NbtUtils.readBlockState(helper.getLevel().registryAccess().lookupOrThrow(Registries.BLOCK), saved);
 		check(helper, loaded.is(Ic2.cableBlock(CableType.COPPER_CABLE)), "loaded " + loaded);
-		check(helper, loaded.getValue(CableBlock.COLOR) == CableBlock.Colour.NONE, "colour " + loaded.getValue(CableBlock.COLOR));
+		check(helper, loaded.getValue(CableBlock.COLOR) == CableBlock.Color.NONE, "colour " + loaded.getValue(CableBlock.COLOR));
 		check(helper, loaded.getValue(CableBlock.CONNECTED.get(Direction.NORTH)), "the saved arm was lost");
 
 		ServerLevel level = helper.getLevel();
@@ -313,7 +313,7 @@ public class Ic2FoamGameTests {
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Tools.CUTTER));
 		helper.getBlockState(pos).attack(level, helper.absolutePos(pos), player);
 		helper.assertBlockPresent(Ic2.cableBlock(CableType.GOLD_CABLE), pos);
-		check(helper, helper.getBlockState(pos).getValue(CableBlock.COLOR) == CableBlock.Colour.LIME, "the cutter took the paint off");
+		check(helper, helper.getBlockState(pos).getValue(CableBlock.COLOR) == CableBlock.Color.LIME, "the cutter took the paint off");
 		helper.succeed();
 	}
 
@@ -391,8 +391,8 @@ public class Ic2FoamGameTests {
 		check(helper, spray(helper, player, sprayer, at.below(), Direction.UP).consumesAction(), "the spray failed");
 		BlockState soft = helper.getBlockState(at);
 		check(helper, soft.is(copper) && soft.getValue(CableBlock.FOAM) == CableBlock.Foam.SOFT, "not soft foam: " + soft);
-		check(helper, soft.getValue(CableBlock.COLOR) == CableBlock.Colour.LIGHT_GRAY, "foam colour " + soft.getValue(CableBlock.COLOR));
-		check(helper, CableBlock.cableColour(level, absolute, soft) == CableBlock.Colour.RED, "the red under the foam was lost");
+		check(helper, soft.getValue(CableBlock.COLOR) == CableBlock.Color.LIGHT_GRAY, "foam colour " + soft.getValue(CableBlock.COLOR));
+		check(helper, CableBlock.cableColor(level, absolute, soft) == CableBlock.Color.RED, "the red under the foam was lost");
 		check(helper, soft.getShape(level, absolute).equals(Shapes.block()), "soft outline is not a block");
 		check(helper, !soft.getCollisionShape(level, absolute).equals(Shapes.block()), "soft foam collides as a block");
 		check(helper, helper.getBlockState(at.east()).is(Ic2Foam.CONSTRUCTION_FOAM), "the spray did not spread past the cable");
@@ -410,8 +410,8 @@ public class Ic2FoamGameTests {
 		check(helper, Math.abs(plain / covered - 15.0F) < 0.01F, "dig " + plain + " against " + covered);
 
 		check(helper, spray(helper, player, new ItemStack(Ic2Foam.painter(DyeColor.BLUE)), at, Direction.UP).consumesAction(), "blue refused");
-		check(helper, helper.getBlockState(at).getValue(CableBlock.COLOR) == CableBlock.Colour.BLUE, "foam not blue");
-		check(helper, CableBlock.cableColour(level, absolute, helper.getBlockState(at)) == CableBlock.Colour.RED, "the painter reached the cable");
+		check(helper, helper.getBlockState(at).getValue(CableBlock.COLOR) == CableBlock.Color.BLUE, "foam not blue");
+		check(helper, CableBlock.cableColor(level, absolute, helper.getBlockState(at)) == CableBlock.Color.RED, "the painter reached the cable");
 		List<ItemStack> drops = Block.getDrops(helper.getBlockState(at), level, absolute, level.getBlockEntity(absolute), player, ItemStack.EMPTY);
 		check(helper, drops.size() == 1 && drops.get(0).is(Ic2.cableItem(CableType.COPPER_CABLE)) && drops.get(0).getCount() == 1, "drops " + drops);
 		helper.succeed();
@@ -446,8 +446,8 @@ public class Ic2FoamGameTests {
 					BlockState stripped = helper.getBlockState(covered);
 					check(helper, stripped.is(Ic2.cableBlock(CableType.UNINSULATED_COPPER_CABLE)), "not stripped: " + stripped);
 					check(helper, stripped.getValue(CableBlock.FOAM) == CableBlock.Foam.HARD, "the cutter took the foam");
-					check(helper, stripped.getValue(CableBlock.COLOR) == CableBlock.Colour.BLUE, "the cutter took the foam colour");
-					check(helper, CableBlock.cableColour(level, helper.absolutePos(covered), stripped) == CableBlock.Colour.RED, "the cutter lost the red");
+					check(helper, stripped.getValue(CableBlock.COLOR) == CableBlock.Color.BLUE, "the cutter took the foam colour");
+					check(helper, CableBlock.cableColor(level, helper.absolutePos(covered), stripped) == CableBlock.Color.RED, "the cutter lost the red");
 				})
 				.thenSucceed();
 	}
