@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:near_depleted_uranium_cell",
+    "#c:dusts/coal"
+  ],
+  "result": {
+    "components": {
+      "minecraft:damage": 9999
+    },
+    "id": "good-old-times:depleted_isotope_cell"
+  }
+}

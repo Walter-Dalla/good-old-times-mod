@@ -4,9 +4,12 @@ import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Reactor;
+import com.goodoldtimes.ic2.ReactorBlock;
 import com.goodoldtimes.ic2.ReactorBlockEntity;
 import com.goodoldtimes.ic2.ReactorMenu;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.reactor.ReactorGrid;
+import com.goodoldtimes.ic2.reactor.ReactorHeat;
 import com.goodoldtimes.ic2.reactor.ReactorPart;
 import com.goodoldtimes.ic2.reactor.ReactorRule;
 
@@ -18,6 +21,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -209,6 +214,134 @@ public class Ic2ReactorGameTests {
 		CompoundTag saved = reactor.saveWithoutMetadata(helper.getLevel().registryAccess());
 		check(helper, saved.getIntOr("heat", -1) == 70000 && saved.getIntOr("output", -1) == 30, "saved " + saved);
 		helper.succeed();
+	}
+
+	/**
+	 * A reactor alone (maximum heat 10000) at 7600 heat sits at a ratio near 0.76, past radiation
+	 * (0.7) and below the random fire (0.85): the pig beside it takes radiation damage.
+	 */
+	@GameTest(maxTicks = 100)
+	public void hotReactorHurtsTheMobBesideIt(GameTestHelper helper) {
+		ReactorBlockEntity reactor = reactor(helper, A);
+		reactor.setHeat(7600);
+		Pig pig = helper.spawn(EntityTypes.PIG, A.east());
+		helper.succeedWhen(() -> {
+			check(helper, pig.getHealth() < pig.getMaxHealth(), "the pig has " + pig.getHealth() + " of " + pig.getMaxHealth());
+			check(helper, pig.getLastDamageSource() != null && pig.getLastDamageSource().is(Ic2Reactor.RADIATION),
+					"the pig was hurt by " + pig.getLastDamageSource());
+		});
+	}
+
+	/**
+	 * At 6000 heat (ratio 0.6, past 0.5) every reactor tick draws a block within 2 and removes it if
+	 * it is water. Around the reactor, every other block of the 5 × 5 × 5 cube is a water source and
+	 * the rest glass, inside a glass shell: no water can flow, so a removed source stays gone.
+	 */
+	/**
+	 * The bands (0 none, 1 below 40, 2 below 80, 3 from 80), then in the world: one uranium cell
+	 * (10 EU) sets level 1, a second one beside it (40 EU) level 2, a square of four (120 EU) level
+	 * 3, and a redstone signal (no output) level 0.
+	 */
+	@GameTest(maxTicks = 300)
+	public void reactorOutputLevelFollowsTheOutputBands(GameTestHelper helper) {
+		int[][] bands = {{0, 0}, {1, 1}, {39, 1}, {40, 2}, {79, 2}, {80, 3}, {2400, 3}};
+		for (int[] band : bands) {
+			check(helper, ReactorBlock.outputLevel(band[0]) == band[1], "output " + band[0] + " has level " + ReactorBlock.outputLevel(band[0]));
+		}
+		ReactorBlockEntity reactor = reactor(helper, A);
+		reactor.setItem(0, new ItemStack(Ic2Reactor.URANIUM_CELL));
+		helper.startSequence()
+				.thenWaitUntil(() -> checkLevel(helper, reactor, 10, 1))
+				.thenExecute(() -> reactor.setItem(1, new ItemStack(Ic2Reactor.URANIUM_CELL)))
+				.thenWaitUntil(() -> checkLevel(helper, reactor, 40, 2))
+				.thenExecute(() -> {
+					reactor.setItem(9, new ItemStack(Ic2Reactor.URANIUM_CELL));
+					reactor.setItem(10, new ItemStack(Ic2Reactor.URANIUM_CELL));
+				})
+				.thenWaitUntil(() -> checkLevel(helper, reactor, 120, 3))
+				.thenExecute(() -> helper.setBlock(A.above(), Blocks.REDSTONE_BLOCK))
+				.thenWaitUntil(() -> checkLevel(helper, reactor, 0, 0))
+				.thenSucceed();
+	}
+
+	private static void checkLevel(GameTestHelper helper, ReactorBlockEntity reactor, int output, int level) {
+		int shown = helper.getBlockState(A).getValue(ReactorBlock.OUTPUT_LEVEL);
+		check(helper, reactor.output() == output && shown == level, "output " + reactor.output() + ", level " + shown);
+	}
+
+	@GameTest(maxTicks = 400)
+	public void hotReactorEvaporatesWater(GameTestHelper helper) {
+		BlockPos centre = new BlockPos(3, 3, 3);
+		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-3, -3, -3), centre.offset(3, 3, 3))) {
+			helper.setBlock(pos, Blocks.GLASS);
+		}
+		int sources = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-2, -2, -2), centre.offset(2, 2, 2))) {
+			if (Math.floorMod(pos.getX() + pos.getY() + pos.getZ() - 9, 2) == 1) {
+				helper.setBlock(pos, Blocks.WATER);
+				sources++;
+			}
+		}
+		ReactorBlockEntity reactor = reactor(helper, centre);
+		reactor.setHeat(6000);
+		int placed = sources;
+		helper.succeedWhen(() -> {
+			int left = waterSources(helper, centre);
+			check(helper, left < placed, left + " of " + placed + " water sources left");
+		});
+	}
+
+	/** Meltdown power: 10, plus 3 per uranium cell, less 1 per plating, at most 45. */
+	@GameTest
+	public void meltdownPowerFollowsTheCellsAndPlatings(GameTestHelper helper) {
+		checkPower(helper, grid(1, 0), 13.0F);
+		checkPower(helper, grid(12, 0), 45.0F);
+		checkPower(helper, grid(3, 4), 15.0F);
+		helper.succeed();
+	}
+
+	/**
+	 * A reactor with one uranium cell at its maximum heat, closed in a box of obsidian that the
+	 * power-13 explosion cannot break: after its next reactor tick the reactor block is gone and
+	 * the box still stands.
+	 */
+	@GameTest(maxTicks = 100)
+	public void reactorAtFullHeatIsReplacedByAnExplosion(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(A.offset(-1, -1, -1), A.offset(1, 1, 1))) {
+			helper.setBlock(pos, Blocks.OBSIDIAN);
+		}
+		ReactorBlockEntity reactor = reactor(helper, A);
+		reactor.setItem(0, new ItemStack(Ic2Reactor.URANIUM_CELL));
+		reactor.setHeat(ReactorHeat.maxHeat(ReactorRule.MIN_SIZE, 0) + 10);
+		helper.succeedWhen(() -> {
+			helper.assertBlockPresent(Blocks.AIR, A);
+			helper.assertBlockPresent(Blocks.OBSIDIAN, A.above());
+			helper.assertBlockPresent(Blocks.OBSIDIAN, A.east());
+		});
+	}
+
+	/** A grid with {@code cells} uranium cells and then {@code platings} platings, row by row. */
+	private static ReactorGrid grid(int cells, int platings) {
+		ReactorGrid grid = new ReactorGrid();
+		for (int n = 0; n < cells + platings; n++) {
+			grid.set(n % ReactorGrid.COLUMNS, n / ReactorGrid.COLUMNS, ReactorGrid.Cell.of(n < cells ? ReactorPart.URANIUM_CELL : ReactorPart.REACTOR_PLATING));
+		}
+		return grid;
+	}
+
+	private static void checkPower(GameTestHelper helper, ReactorGrid grid, float expected) {
+		float power = ReactorBlockEntity.meltdownPower(grid);
+		check(helper, power == expected, "power " + power + ", expected " + expected);
+	}
+
+	private static int waterSources(GameTestHelper helper, BlockPos centre) {
+		int n = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-2, -2, -2), centre.offset(2, 2, 2))) {
+			if (helper.getBlockState(pos).is(Blocks.WATER)) {
+				n++;
+			}
+		}
+		return n;
 	}
 
 	private static ReactorBlockEntity reactor(GameTestHelper helper, BlockPos pos) {

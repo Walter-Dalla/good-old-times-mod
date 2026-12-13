@@ -84,13 +84,30 @@ O reator aparece ligado com o casco a partir de 1000 de calor ou com saída acim
 
 | Razão | Efeito |
 |---|---|
-| a partir de 1,0 | **explosão**: o reator some e explode com potência 10 + 3 por célula de urânio - 1 por placa (dentro do tamanho), no máximo 45; nenhum outro efeito |
-| a partir de 0,85 | com chance 4 x (razão - 0,7): um bloco sorteado a até 2 blocos vira fogo (se for ar ou um bloco qualquer) ou lava corrente (se for pedra, ferro, lava, terra ou argila; a 1.2.5 punha lava corrente com metadado 15, e o equivalente moderno fica com o bloco do reator); rocha-mãe fica |
-| a partir de 0,7 | todo ser vivo a até 3 blocos sofre 1 de dano de radiação |
+| a partir de 1,0 | **explosão**: o reator some e explode com potência 10 + 3 por célula de urânio - 1 por placa (dentro do tamanho), no máximo 45 (o valor do modpack); nenhum outro efeito |
+| a partir de 0,85 | com chance 4 x (razão - 0,7): um bloco sorteado a até 2 blocos vira fogo (se for ar ou um bloco qualquer) ou lava corrente (se for pedra, ferro, lava, terra ou argila); rocha-mãe fica |
+| a partir de 0,7 | todo ser vivo a até 3 blocos sofre 1 de dano de radiação (tipo `good-old-times:radiation`, que a armadura não reduz) |
 | a partir de 0,5 | um bloco sorteado a até 2 blocos, se for água, some |
 | a partir de 0,4 | com chance 1,5 x (razão - 0,4): um bloco sorteado a até 2 blocos, se for madeira, folhas ou lã, vira fogo |
 
 Cada efeito sorteia o seu próprio bloco, no cubo de raio 2 em volta do reator; o sorteio que cai no próprio reator não faz nada. A chance do fogo é sorteada antes da chance da queima. `ReactorHeat.effects` decide quais efeitos ocorrem; o bloco do reator escolhe os blocos e aplica.
+
+**No mundo** (`ReactorBlockEntity`). Os efeitos se aplicam na ordem fogo, radiação, evaporação, queima. "A até 3 blocos" é a caixa do bloco do reator alargada 3 para cada lado. A 1.2.5 lia o material do bloco, que o jogo atual não tem mais; a escolha registrada aqui, na linha do raio laser:
+
+| Material da 1.2.5 | Como se lê hoje |
+|---|---|
+| madeira | o instrumento de bloco de notas é o baixo (`BASS`), que o jogo dá aos blocos de madeira |
+| folhas, lã | as tags `minecraft:leaves` e `minecraft:wool` |
+| pedra | o instrumento é o bumbo (`BASEDRUM`), que o jogo dá aos blocos de pedra (minérios, tijolos, obsidiana, netherrack) |
+| ferro | a cor de mapa de metal (bloco de ferro, porta de ferro, câmara de reator e as máquinas de metal do mod), mais os blocos de ouro e de diamante |
+| lava | o bloco tem fluido de lava |
+| terra | a tag `minecraft:dirt`, menos bloco de grama e micélio (grama na 1.2.5), mais terra arada |
+| argila | o bloco de argila |
+| água | o bloco de água (fonte ou corrente) |
+
+**Fusão** (`ReactorBlockEntity.meltdownPower`). O bloco do reator sai do mundo (o que estava na grade cai como itens, como saía o conteúdo do bloco na 1.2.5) e a explosão do IndustrialCraft 2 acontece no mesmo tique, no canto do bloco (as coordenadas inteiras dele, como no original), com o dano de bomba nuclear (`good-old-times:nuke`) e chance 0,01 de cada bloco destruído soltar os seus itens. O tique de reator para aí.
+
+A lava corrente com metadado 15 da 1.2.5 era lava caindo, sem fonte. Hoje é o bloco de lava com `level=15`, que o jogo lê como lava corrente caindo: sem fonte que a alimente, ela escorre e some. O fogo é o bloco de fogo comum, que se apaga sozinho onde não pode ficar.
 
 ## Peças como itens
 
@@ -116,3 +133,26 @@ As cinco peças que se gastam (célula de urânio, célula de refrigerante, plac
 ## Tela
 
 176 x 222. Em cima, o nome do reator centralizado; a grade de 6 linhas com as colunas do tamanho que o reator tinha quando a tela abriu, a partir de y = 18 e centrada (borda esquerda em 89 - 9 x tamanho); o rótulo do inventário e o inventário do jogador a partir de y = 140, barra rápida em y = 198. A tela não mostra calor nem saída. Um lugar da grade aceita só peças do reator, e só enquanto a sua coluna está dentro do tamanho atual.
+
+## Receitas
+
+Mesa de trabalho, como a 1.2.5 as registrava (o modpack liga o reator nuclear). Um ingrediente de metal é a tag `c:` do lingote (cobre, urânio); o pó de carvão, a tag `c:dusts/coal`. A célula de refrigerante vem da extratora (célula de água), não da mesa.
+
+| Resultado | Forma | Ingredientes |
+|---|---|---|
+| reator nuclear | `AcA` / `CGC` / `AcA` | A liga avançada, c circuito avançado, C câmara de reator, G gerador |
+| câmara de reator | `ACA` / `PMP` / `APA` | A liga avançada, C dissipador de calor, P placa de reator, M bloco de máquina |
+| placa de reator | ` C ` / `CAC` / ` C ` | C lingote de cobre, A liga avançada |
+| dissipador de calor | `ici` / `CPC` | i lingote de cobre, c circuito avançado, C célula de refrigerante, P placa de reator |
+| célula de urânio | sem forma | célula vazia, lingote de urânio |
+| 8 células de urânio quase esgotado | `CCC` / `CUC` / `CCC` | C célula vazia, U lingote de urânio |
+| célula de urânio | sem forma | célula de urânio reenriquecido, pó de carvão |
+| célula de isótopo esgotado com dano 9999 | sem forma | célula de urânio quase esgotado, pó de carvão |
+
+A célula quase esgotada serve só para isso: no reator, aquece o casco sem dar energia; com pó de carvão, vira um isótopo esgotado quase todo gasto, que se reenriquece ao lado de células de urânio (ver "Refrigeração e isótopos") e volta, com pó de carvão, a ser célula de urânio.
+
+## Sons
+
+O reator toca pela saída do último tique de reator. Com saída acima de 0, o laço do reator e, por cima dele, um laço de contador Geiger pela faixa: abaixo de 40 EU por tique o fraco, de 40 a 79 o médio, a partir de 80 o forte. Com saída 0, silêncio. A troca de faixa troca o contador; não há som de ligar nem de desligar.
+
+No código, o estado do bloco guarda a faixa em `output_level` (0 silêncio, 1 fraco, 2 médio, 3 forte), escrito pelo bloco do reator a cada tique de reator quando a faixa muda (também quando a área em volta não está carregada e a saída zera); o cliente toca os laços que `Ic2Sounds.blockLoop` responde para o estado. Os modelos não dependem da faixa.
