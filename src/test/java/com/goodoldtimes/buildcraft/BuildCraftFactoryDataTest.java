@@ -15,6 +15,7 @@ import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -74,6 +75,55 @@ class BuildCraftFactoryDataTest {
 		assertEquals("good-old-times:block/refinery",
 				read(ASSETS.resolve("items/refinery.json")).getAsJsonObject("model").get("model").getAsString());
 		assertFalse(Files.exists(ASSETS.resolve("models/block/refinery.json")), "the refinery model is not generated");
+	}
+
+	/** The model and the y turn of each variant of a block state, by its property key. */
+	private static Map<String, String> variants(String block) throws IOException {
+		JsonObject variants = read(ASSETS.resolve("blockstates/" + block + ".json")).getAsJsonObject("variants");
+		Map<String, String> map = new TreeMap<>();
+		variants.entrySet().forEach(entry -> {
+			JsonObject variant = entry.getValue().getAsJsonObject();
+			map.put(entry.getKey(), variant.get("model").getAsString() + " y=" + (variant.has("y") ? variant.get("y").getAsInt() : 0));
+		});
+		return map;
+	}
+
+	@Test
+	void orientedBlocksHaveFourFacingVariants() throws IOException {
+		for (String block : List.of("mining_well", "quarry", "refinery")) {
+			String model = "good-old-times:block/" + block;
+			assertEquals(Map.of("facing=north", model + " y=0", "facing=east", model + " y=90", "facing=south", model + " y=180",
+					"facing=west", model + " y=270"), variants(block), block);
+		}
+	}
+
+	@Test
+	void tankHasTwoVariantsOfStacked() throws IOException {
+		assertEquals(Map.of("stacked=false", "good-old-times:block/buildcraft_tank y=0",
+				"stacked=true", "good-old-times:block/buildcraft_tank_stacked y=0"), variants("buildcraft_tank"));
+	}
+
+	/** The frame: the core always, then one arm part per face, turned to it and shown when that face is connected. */
+	@Test
+	void frameHasTheCoreAndSixArms() throws IOException {
+		JsonArray parts = read(ASSETS.resolve("blockstates/buildcraft_frame.json")).getAsJsonArray("multipart");
+		assertEquals(7, parts.size());
+		JsonObject core = parts.get(0).getAsJsonObject();
+		assertFalse(core.has("when"));
+		assertEquals("good-old-times:block/buildcraft_frame_core", core.getAsJsonObject("apply").get("model").getAsString());
+		Map<String, String> arms = new TreeMap<>();
+		for (int i = 1; i < parts.size(); i++) {
+			JsonObject part = parts.get(i).getAsJsonObject();
+			JsonObject apply = part.getAsJsonObject("apply");
+			assertEquals("good-old-times:block/buildcraft_frame_arm", apply.get("model").getAsString());
+			JsonObject when = part.getAsJsonObject("when");
+			assertEquals(1, when.size());
+			String face = when.keySet().iterator().next();
+			assertEquals("true", when.get(face).getAsString(), face);
+			arms.put(face, "x=" + (apply.has("x") ? apply.get("x").getAsInt() : 0) + " y=" + (apply.has("y") ? apply.get("y").getAsInt() : 0));
+		}
+		assertEquals(Map.of("north", "x=0 y=0", "east", "x=0 y=90", "south", "x=0 y=180", "west", "x=0 y=270", "up", "x=270 y=0",
+				"down", "x=90 y=0"), arms);
 	}
 
 	/** A shaped recipe, read whole: its pattern rows, its key (item or tag by symbol), its result and count. */
