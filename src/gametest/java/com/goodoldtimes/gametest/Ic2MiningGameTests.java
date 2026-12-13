@@ -6,15 +6,21 @@ import java.util.Arrays;
 
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.ic2.GeneratorBlockEntity;
+import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Generators;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Mining;
+import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.MinerBlockEntity;
 import com.goodoldtimes.ic2.PumpBlockEntity;
 import com.goodoldtimes.ic2.PumpMenu;
+import com.goodoldtimes.ic2.device.MinerRule;
 import com.goodoldtimes.ic2.device.PumpRule;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
+import com.goodoldtimes.ic2.item.WrenchRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -55,6 +61,10 @@ public class Ic2MiningGameTests {
 	private static final int MENU_TICKS = 10;
 	/** Ticks a pump one charge short of ready needs to pump, with margin. */
 	private static final int SHORT_WAIT = 5;
+	/** The miner's spot; the floor of the structure is three blocks down. */
+	private static final BlockPos MINER = new BlockPos(3, 3, 3);
+	/** One tick to pick the target, then 50 ticks of the diamond drill (4 a tick toward 200). */
+	private static final int MINER_DIG_TICKS = 1 + MinerRule.MINE_TICKS / 4;
 
 	/** 200 EU charge the pump in 200 ticks; then the water source below becomes a water bucket, dropped beside it. */
 	@GameTest(maxTicks = AFTER_READY + 20)
@@ -254,6 +264,76 @@ public class Ic2MiningGameTests {
 			helper.assertBlockPresent(Ic2Mining.MINING_PIPE_TIP, pipe.below());
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * With a charged diamond drill, pipes and 1000 EU the miner takes a tick to pick its target, then
+	 * mines the dirt under it in 50 ticks (4 a tick toward 200): the dirt drops beside it, the tip
+	 * takes its place and one pipe leaves the slot. The wrench knows the miner.
+	 */
+	@GameTest(maxTicks = MINER_DIG_TICKS + 20)
+	public void minerDigsTheBlockBelowAndLowersThePipe(GameTestHelper helper) {
+		helper.setBlock(MINER.below(2), Blocks.STONE.defaultBlockState());
+		helper.setBlock(MINER.below(), Blocks.DIRT.defaultBlockState());
+		MinerBlockEntity miner = miner(helper);
+		miner.setItem(MinerBlockEntity.DRILL_SLOT, Ic2Electric.charged(Ic2Tools.DIAMOND_DRILL));
+		miner.setItem(MinerBlockEntity.PIPE_SLOT, new ItemStack(Ic2Mining.MINING_PIPE_ITEM, 4));
+		miner.rule().setEnergy(MinerRule.CAPACITY);
+		check(helper, Ic2Mining.MINER.wrenchTarget() == WrenchRule.Target.MINER, "wrench target " + Ic2Mining.MINER.wrenchTarget());
+		helper.startSequence()
+				.thenExecuteAfter(MINER_DIG_TICKS - 2, () -> {
+					helper.assertBlockPresent(Blocks.DIRT, MINER.below());
+					helper.assertBlockProperty(MINER, MachineBlock.ACTIVE, true);
+				})
+				.thenExecuteAfter(4, () -> {
+					helper.assertBlockPresent(Ic2Mining.MINING_PIPE_TIP, MINER.below());
+					helper.assertBlockPresent(Blocks.STONE, MINER.below(2));
+					ItemStack pipes = miner.getItem(MinerBlockEntity.PIPE_SLOT);
+					check(helper, pipes.getCount() == 3, "pipes left " + pipes);
+					helper.assertItemEntityPresent(Items.DIRT, MINER, DROP_RADIUS);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * With no drill the miner pulls its pipe up, one piece every 20 ticks: the tip first, with the
+	 * cobblestone of the pipe slot put in its place, then the piece above; both pieces go into the
+	 * chest beside the miner as mining pipes.
+	 */
+	@GameTest(maxTicks = 2 * MinerRule.WITHDRAW_TICKS + 20)
+	public void minerRetractsThePipeWithoutADrill(GameTestHelper helper) {
+		helper.setBlock(MINER.below(), Ic2Mining.MINING_PIPE.defaultBlockState());
+		helper.setBlock(MINER.below(2), Ic2Mining.MINING_PIPE_TIP.defaultBlockState());
+		helper.setBlock(MINER.west(), Blocks.CHEST.defaultBlockState());
+		ChestBlockEntity chest = helper.getBlockEntity(MINER.west(), ChestBlockEntity.class);
+		MinerBlockEntity miner = miner(helper);
+		miner.setItem(MinerBlockEntity.PIPE_SLOT, new ItemStack(Items.COBBLESTONE));
+		miner.rule().setEnergy(MinerRule.CAPACITY);
+		helper.startSequence()
+				.thenExecuteAfter(MinerRule.WITHDRAW_TICKS + 2, () -> {
+					helper.assertBlockPresent(Blocks.COBBLESTONE, MINER.below(2));
+					helper.assertBlockPresent(Ic2Mining.MINING_PIPE_TIP, MINER.below());
+					check(helper, miner.getItem(MinerBlockEntity.PIPE_SLOT).isEmpty(), "the cobblestone is still in the slot");
+				})
+				.thenExecuteAfter(MinerRule.WITHDRAW_TICKS, () -> {
+					helper.assertBlockPresent(Blocks.AIR, MINER.below());
+					int pipes = 0;
+					for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+						if (chest.getItem(slot).is(Ic2Mining.MINING_PIPE_ITEM)) {
+							pipes += chest.getItem(slot).getCount();
+						}
+					}
+					check(helper, pipes == 2, "pipes in the chest " + pipes);
+					check(helper, miner.rule().energy() == MinerRule.CAPACITY - 2 * 2 * MinerRule.WITHDRAW_TICKS,
+							"energy " + miner.rule().energy());
+				})
+				.thenSucceed();
+	}
+
+	/** Places the miner. */
+	private static MinerBlockEntity miner(GameTestHelper helper) {
+		helper.setBlock(MINER, Ic2Mining.MINER.defaultBlockState());
+		return helper.getBlockEntity(MINER, MinerBlockEntity.class);
 	}
 
 	/** Places the pump. */
