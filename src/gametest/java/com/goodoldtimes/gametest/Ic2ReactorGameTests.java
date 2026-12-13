@@ -233,11 +233,6 @@ public class Ic2ReactorGameTests {
 	}
 
 	/**
-	 * At 6000 heat (ratio 0.6, past 0.5) every reactor tick draws a block within 2 and removes it if
-	 * it is water. Around the reactor, every other block of the 5 × 5 × 5 cube is a water source and
-	 * the rest glass, inside a glass shell: no water can flow, so a removed source stays gone.
-	 */
-	/**
 	 * The bands (0 none, 1 below 40, 2 below 80, 3 from 80), then in the world: one uranium cell
 	 * (10 EU) sets level 1, a second one beside it (40 EU) level 2, a square of four (120 EU) level
 	 * 3, and a redstone signal (no output) level 0.
@@ -269,6 +264,11 @@ public class Ic2ReactorGameTests {
 		check(helper, reactor.output() == output && shown == level, "output " + reactor.output() + ", level " + shown);
 	}
 
+	/**
+	 * At 6000 heat (ratio 0.6, past 0.5) every reactor tick draws a block within 2 and removes it if
+	 * it is water. Around the reactor, every other block of the 5 × 5 × 5 cube is a water source and
+	 * the rest glass, inside a glass shell: no water can flow, so a removed source stays gone.
+	 */
 	@GameTest(maxTicks = 400)
 	public void hotReactorEvaporatesWater(GameTestHelper helper) {
 		BlockPos centre = new BlockPos(3, 3, 3);
