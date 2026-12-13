@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "good-old-times:block/auto_workbench_top",
+    "side": "good-old-times:block/auto_workbench_side"
+  }
+}

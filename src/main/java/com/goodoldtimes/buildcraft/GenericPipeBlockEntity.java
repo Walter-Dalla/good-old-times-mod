@@ -29,7 +29,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * gets the update tag when {@link #sync()} is called.
  */
 public abstract class GenericPipeBlockEntity extends BlockEntity {
-	private static final String MJ_TAG = "mj";
+	private static final String MJ_TAG = FactoryMachine.MJ_TAG;
 
 	private final PipeKind kind;
 	private final @Nullable MjBuffer buffer;

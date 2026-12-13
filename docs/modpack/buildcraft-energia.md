@@ -25,6 +25,8 @@ Cada receptor declara quatro números:
 
 E, opcionalmente, a perda (padrão: 1 MJ a cada 100 tiques do mundo; passo 2 abaixo).
 
+Um receptor pode trocar os três primeiros valores enquanto funciona, sem mexer na capacidade nem no que já guarda (a pedreira faz isso ao passar da montagem da moldura para a escavação).
+
 No modpack só existe um tipo de receptor (o "pneumático"); nele não há espera entre trabalhos: o receptor pode trabalhar em todo tique.
 
 ### Tique do receptor
@@ -252,6 +254,6 @@ O motor a combustão guarda `fuel` (o nome do tipo, ausente enquanto nenhum tipo
 O que o módulo energy do 3.1.5 tem e esta execução não fez, e a execução que o traz:
 
 - ~~Canos~~: feitos na `bc-transport` (`docs/modpack/buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`); o MJ agora corre pelos canos condutores.
-- **Refinaria e a receita do combustível** (óleo para combustível): `bc-factory`. Até lá o combustível só existe por comando ou modo criativo.
+- ~~Refinaria e a receita do combustível~~ (óleo para combustível): feitas na `bc-factory` (`docs/modpack/buildcraft-fabrica-maquinas.md`).
 - **Plantas (blueprints)** dos motores: `bc-builders-gates`.
 - **Gatilhos de calor do motor** (azul, verde, amarelo, vermelho) para os portões: `bc-builders-gates`.

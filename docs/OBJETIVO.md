@@ -21,7 +21,7 @@ As regras completas estão em `CLAUDE.md`.
 | IndustrialCraft 2 1.95b | base | recriado (6 de 6: `ic2-rest` fechou aparelhos, explosivos, construção, reator, plantações e bebidas); falta a conferência visual do dono |
 | Advanced Machines 4.1 | IndustrialCraft 2 | recriado; falta a conferência visual do dono |
 | Compact Solars 2.3.2.10 | IndustrialCraft 2 | recriado; falta a conferência visual do dono |
-| BuildCraft 3.1.5 (seis módulos) | base | partes 1 e 2 de 5 feitas (`bc-energy`: engrenagens, chave inglesa, MJ, os três motores, óleo e combustível, geração de óleo; `bc-transport`: os 17 canos de itens, líquidos, energia e estrutura e o Pipe Waterproof, sem fios nem portões); a refinaria e a receita do combustível para a `bc-factory`, as plantas (blueprints) e os gatilhos de calor do motor para a `bc-builders-gates` (`docs/modpack/buildcraft-energia.md` § Adiado) |
+| BuildCraft 3.1.5 (seis módulos) | base | partes 1 a 3 de 5 feitas (`bc-energy`: engrenagens, chave inglesa, MJ, os três motores, óleo e combustível, geração de óleo; `bc-transport`: os 17 canos de itens, líquidos, energia e estrutura e o Pipe Waterproof, sem fios nem portões; `bc-factory`: poço de mineração, pedreira com moldura e chunks carregados, bomba, tanque, refinaria, mesa de trabalho automática); os marcos da pedreira, as plantas (blueprints) e os gatilhos de calor do motor para a `bc-builders-gates` (`docs/modpack/buildcraft-energia.md` § Adiado) |
 | Logistics Pipes 0.2.5B | BuildCraft | a planejar |
 | Forestry 1.4.4.5-FTB | BuildCraft | a planejar |
 | RedPower 2 pr5b2 (sete módulos) | base | a planejar |

@@ -13,9 +13,9 @@ public final class MjBuffer implements MjReceiver {
 	/** The source mark a face gets when it delivers; it lasts that many ticks. */
 	public static final int SOURCE_MARK = 2;
 
-	private final int minReceived;
-	private final int maxReceived;
-	private final int minActivation;
+	private int minReceived;
+	private int maxReceived;
+	private int minActivation;
 	private final int capacity;
 	private final int loss;
 	private final int lossPeriod;
@@ -59,6 +59,17 @@ public final class MjBuffer implements MjReceiver {
 
 	public int capacity() {
 		return capacity;
+	}
+
+	/**
+	 * Changes the three receiving values while the store runs, for an owner whose needs change
+	 * with its phase. Capacity, loss, the stored MJ and a request fixed by {@link #withRequest}
+	 * stay as they are.
+	 */
+	public void reconfigure(int minReceived, int maxReceived, int minActivation) {
+		this.minReceived = minReceived;
+		this.maxReceived = maxReceived;
+		this.minActivation = minActivation;
 	}
 
 	/**

@@ -510,15 +510,38 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 	}
 
-	/** The wooden pipe's tick: the store pays the pull from the block at its source, in slot order. */
+	/**
+	 * The wooden pipe's tick: the store pays the pull from the block at its source, in slot order;
+	 * a {@link WoodSpecialSource} there gives its own pull instead, for no MJ.
+	 */
 	private void woodTick(ServerLevel serverLevel, MjBuffer store) {
 		Direction source = target().side() == null ? null : direction(target().side());
+		if (source != null && serverLevel.getBlockEntity(worldPosition.relative(source)) instanceof WoodSpecialSource special) {
+			ItemStack taken = specialPull(store, serverLevel.getGameTime(), special, source.getOpposite());
+			if (!taken.isEmpty()) {
+				enter(new TravelingItem<>(taken, ItemPipeRule.NORMAL_SPEED, 0), source);
+			}
+			return;
+		}
 		Storage<ItemVariant> storage = source == null ? null
 				: ItemStorage.SIDED.find(serverLevel, worldPosition.relative(source), source.getOpposite());
 		ItemStack taken = WoodExtraction.tick(store, serverLevel.getGameTime(), storage == null ? null : new StorageSource(storage));
 		if (taken != null && !taken.isEmpty()) {
 			enter(new TravelingItem<>(taken, ItemPipeRule.NORMAL_SPEED, 0), source);
 		}
+	}
+
+	/**
+	 * One tick of the wooden pipe's store with a {@link WoodSpecialSource} at its source: when the
+	 * store holds its activation minimum, the source gives its pull; no MJ is used for it.
+	 *
+	 * @param pipeSide the face of the source the pipe touches
+	 * @return what the source gave, or empty
+	 */
+	public static ItemStack specialPull(MjBuffer store, long worldTime, WoodSpecialSource source, Direction pipeSide) {
+		ItemStack[] taken = {ItemStack.EMPTY};
+		store.tick(worldTime, () -> taken[0] = source.extractForPipe(pipeSide));
+		return taken[0];
 	}
 
 	/** Whether the wooden pipe may pull from {@code side}: a drawn connection to a block that is no pipe and has items there. */
