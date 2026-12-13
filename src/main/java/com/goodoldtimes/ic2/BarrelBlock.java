@@ -87,7 +87,8 @@ public class BarrelBlock extends BaseEntityBlock {
 	/**
 	 * {@code UseBlockCallback} listener, registered by {@link Ic2Brewing#register()}: it runs before
 	 * the game skips the block for a sneaking player, so a sneaking fill reaches the barrel. The
-	 * client answers for any input (the server decides).
+	 * client tries the fill on a copy of the contents it was sent and answers a refusal when nothing
+	 * would go in; otherwise success, and the server decides.
 	 */
 	static InteractionResult onUseBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
 		BlockPos pos = hit.getBlockPos();
@@ -103,7 +104,7 @@ public class BarrelBlock extends BaseEntityBlock {
 			return InteractionResult.PASS;
 		}
 		if (level.isClientSide()) {
-			return InteractionResult.SUCCESS;
+			return clientGuess(level, pos, input, stack, player);
 		}
 		if (!(level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel)) {
 			return InteractionResult.PASS;
@@ -117,8 +118,19 @@ public class BarrelBlock extends BaseEntityBlock {
 		} else {
 			stack.shrink(taken);
 		}
-		barrel.setChanged();
+		barrel.changed();
 		return InteractionResult.SUCCESS;
+	}
+
+	/** The client's answer to a fill: the fill tried on a copy of the contents it last received. */
+	private static InteractionResult clientGuess(Level level, BlockPos pos, BarrelRule.Input input, ItemStack stack, Player player) {
+		if (!(level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel)) {
+			return InteractionResult.SUCCESS;
+		}
+		BarrelRule seen = barrel.rule();
+		BarrelRule copy = BarrelRule.restore(seen.type(), seen.amount(), seen.age(), seen.detailed(), seen.treetapSide(), seen.wheat(),
+				seen.hops(), seen.solidRatio(), seen.hopsRatio(), seen.timeRatio());
+		return copy.fill(input, stack.getCount(), player.isShiftKeyDown(), new Random(0L)) > 0 ? InteractionResult.SUCCESS : InteractionResult.FAIL;
 	}
 
 	/** An unworn treetap goes into a side face; one is used up unless the player has infinite materials. */
@@ -134,7 +146,7 @@ public class BarrelBlock extends BaseEntityBlock {
 			return InteractionResult.PASS;
 		}
 		barrel.rule().setTreetapSide(face.get3DDataValue());
-		barrel.setChanged();
+		barrel.changed();
 		level.setBlock(pos, level.getBlockState(pos).setValue(TREETAP, Tap.of(face)), Block.UPDATE_ALL);
 		if (!player.hasInfiniteMaterials()) {
 			stack.shrink(1);
@@ -175,7 +187,7 @@ public class BarrelBlock extends BaseEntityBlock {
 			popResource(level, pos, new ItemStack(Ic2Resources.TREETAP));
 			barrel.rule().setTreetapSide(0);
 			barrel.rule().drain(1);
-			barrel.setChanged();
+			barrel.changed();
 			level.setBlock(pos, state.setValue(TREETAP, Tap.NONE), Block.UPDATE_ALL);
 			return;
 		}

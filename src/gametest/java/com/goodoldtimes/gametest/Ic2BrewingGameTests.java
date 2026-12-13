@@ -307,7 +307,8 @@ public class Ic2BrewingGameTests {
 	}
 
 	/**
-	 * A barrel saved and loaded keeps every field, and the drink component survives its codec.
+	 * A barrel saved and loaded keeps every field, the client is sent the same fields, and the drink
+	 * component survives its codec.
 	 */
 	@GameTest
 	public void barrelSurvivesSaveAndLoad(GameTestHelper helper) {
@@ -323,6 +324,9 @@ public class Ic2BrewingGameTests {
 		List<Integer> actual = List.of(rule.type(), rule.amount(), rule.age(), rule.detailed() ? 1 : 0, rule.treetapSide(), rule.wheat(),
 				rule.hops(), rule.solidRatio(), rule.hopsRatio(), rule.timeRatio());
 		check(helper, expected.equals(actual), "loaded fields " + actual + " from " + tag);
+		CompoundTag update = barrel.getUpdateTag(helper.getLevel().registryAccess());
+		check(helper, update.getIntOr("type", -1) == BarrelRule.BEER && update.getIntOr("amount", -1) == 7
+				&& update.getBooleanOr("detailed", false) && update.getIntOr("wheat", -1) == 11, "the client is sent " + update);
 
 		Booze booze = new Booze(BarrelRule.RUM, 12, 0, 0, 0, 77);
 		Booze back = Ic2Brewing.BOOZE_CODEC.parse(NbtOps.INSTANCE, Ic2Brewing.BOOZE_CODEC.encodeStart(NbtOps.INSTANCE, booze).getOrThrow())

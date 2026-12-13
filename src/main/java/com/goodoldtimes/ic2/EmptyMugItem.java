@@ -35,7 +35,9 @@ public class EmptyMugItem extends Item {
 			return InteractionResult.PASS;
 		}
 		if (level.isClientSide()) {
-			return InteractionResult.SUCCESS;
+			// the client was sent the contents: an empty barrel refuses the draw
+			return level.getBlockEntity(pos) instanceof BarrelBlockEntity seen && seen.rule().isEmpty()
+					? InteractionResult.FAIL : InteractionResult.SUCCESS;
 		}
 		if (!(level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel) || barrel.rule().treetapSide() != face.get3DDataValue()) {
 			return InteractionResult.PASS;
@@ -44,7 +46,7 @@ public class EmptyMugItem extends Item {
 		if (drawn == null) {
 			return InteractionResult.PASS;
 		}
-		barrel.setChanged();
+		barrel.changed();
 		ItemStack full = BoozeMugItem.of(drawn);
 		ItemStack held = context.getItemInHand();
 		if (held.getCount() > 1) {
