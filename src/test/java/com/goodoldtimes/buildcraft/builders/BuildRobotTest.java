@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.goodoldtimes.buildcraft.builders.Blueprint.Kind;
 import com.goodoldtimes.buildcraft.builders.BlueprintBuild.Mode;
 import com.goodoldtimes.buildcraft.builders.BlueprintBuild.Slot;
-import com.goodoldtimes.buildcraft.builders.BlueprintBuild.Stack;
+import com.goodoldtimes.buildcraft.builders.BlueprintBuild.ItemCount;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -79,7 +79,7 @@ class BuildRobotTest {
 					}
 
 					@Override
-					public List<Stack> requirements(String cell) {
+					public List<ItemCount> requirements(String cell) {
 						return List.of();
 					}
 				});
@@ -144,7 +144,7 @@ class BuildRobotTest {
 		log.valid.add("right");
 		robot.schedule(new Slot<>("wrong", 0, 0, 0, Mode.CLEAR_IF_INVALID, null));
 		robot.schedule(new Slot<>("right", 0, 0, 0, Mode.CLEAR_IF_INVALID, null));
-		robot.schedule(new Slot<>("mark", 0, 0, 0, Mode.BUILD, new Stack(1, 1)));
+		robot.schedule(new Slot<>("mark", 0, 0, 0, Mode.BUILD, new ItemCount(1, 1)));
 		robot.schedule(build("stone"));
 		robot.schedule(null);
 		assertEquals(4, robot.queued());

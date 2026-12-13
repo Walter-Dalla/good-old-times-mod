@@ -38,8 +38,8 @@ public final class BlueprintBuild<C> {
 	 * One cell of the build in world coordinates. A null cell is nothing (air). In template mode
 	 * a build slot carries the item taken from the inventory.
 	 */
-	public record Slot<C>(C cell, int x, int y, int z, Mode mode, Stack stackToUse) {
-		Slot<C> withStack(Stack stack) {
+	public record Slot<C>(C cell, int x, int y, int z, Mode mode, ItemCount stackToUse) {
+		Slot<C> withStack(ItemCount stack) {
 			return new Slot<>(cell, x, y, z, mode, stack);
 		}
 	}
@@ -64,12 +64,12 @@ public final class BlueprintBuild<C> {
 		boolean isBuildingMaterial(int slot);
 
 		/** The stack in the slot, or null. Changes to it are written back through {@link #set}. */
-		Stack get(int slot);
+		ItemCount get(int slot);
 
-		void set(int slot, Stack stack);
+		void set(int slot, ItemCount stack);
 
 		/** Takes up to {@code count} items out of the slot; null or an empty stack when there are none. */
-		Stack remove(int slot, int count);
+		ItemCount remove(int slot, int count);
 	}
 
 	/** What the game says about a blueprint cell that is not null. */
@@ -84,7 +84,7 @@ public final class BlueprintBuild<C> {
 		boolean ignored(C cell);
 
 		/** The items building the cell costs; see {@link #defaultRequirements}. */
-		List<Stack> requirements(C cell);
+		List<ItemCount> requirements(C cell);
 	}
 
 	private final Blueprint<C> blueprint;
@@ -95,7 +95,7 @@ public final class BlueprintBuild<C> {
 	private final Deque<Slot<C>> primaryList = new ArrayDeque<>();
 	private final Deque<Slot<C>> secondaryList = new ArrayDeque<>();
 	private final List<Slot<C>> postProcessingList = new ArrayList<>();
-	private List<Stack> neededItems = List.of();
+	private List<ItemCount> neededItems = List.of();
 	private boolean done;
 
 	private BlueprintBuild(Blueprint<C> blueprint, int x, int y, int z, Cells<C> cells) {
@@ -275,9 +275,9 @@ public final class BlueprintBuild<C> {
 		return !air(cell) && cells.ignored(cell);
 	}
 
-	private List<Stack> requirementCopies(C cell) {
-		List<Stack> result = new ArrayList<>();
-		for (Stack stack : cells.requirements(cell)) {
+	private List<ItemCount> requirementCopies(C cell) {
+		List<ItemCount> result = new ArrayList<>();
+		for (ItemCount stack : cells.requirements(cell)) {
 			if (stack != null) {
 				result.add(stack.copy());
 			}
@@ -290,15 +290,15 @@ public final class BlueprintBuild<C> {
 		if (air(slot.cell())) {
 			return true;
 		}
-		List<Stack> held = new ArrayList<>();
+		List<ItemCount> held = new ArrayList<>();
 		for (int i = 0; i < inventory.size(); i++) {
-			Stack stack = inventory.get(i);
+			ItemCount stack = inventory.get(i);
 			if (inventory.isBuildingMaterial(i) && stack != null) {
 				held.add(stack.copy());
 			}
 		}
-		for (Stack required : requirementCopies(slot.cell())) {
-			for (Stack stack : held) {
+		for (ItemCount required : requirementCopies(slot.cell())) {
+			for (ItemCount stack : held) {
 				if (matches(required, stack)) {
 					useItem(required, stack);
 					if (required.count() == 0) {
@@ -322,9 +322,9 @@ public final class BlueprintBuild<C> {
 		if (air(slot.cell())) {
 			return;
 		}
-		for (Stack required : requirementCopies(slot.cell())) {
+		for (ItemCount required : requirementCopies(slot.cell())) {
 			for (int i = 0; i < inventory.size(); i++) {
-				Stack stack = inventory.get(i);
+				ItemCount stack = inventory.get(i);
 				if (stack != null && matches(required, stack)) {
 					useItem(required, stack);
 					inventory.set(i, stack.count() == 0 ? null : stack);
@@ -343,7 +343,7 @@ public final class BlueprintBuild<C> {
 	 * Whether {@code stack} can pay {@code required}: the same item, not empty, and the same
 	 * damage unless the stack is damageable.
 	 */
-	public static boolean matches(Stack required, Stack stack) {
+	public static boolean matches(ItemCount required, ItemCount stack) {
 		return required.item() == stack.item() && stack.count() > 0
 				&& (stack.damageable() || required.damage() == stack.damage());
 	}
@@ -354,7 +354,7 @@ public final class BlueprintBuild<C> {
 	 * and is used up at its maximum damage. Any other stack pays with items, as many as it has.
 	 * A stack used up whose item has a container turns into one container.
 	 */
-	public static void useItem(Stack required, Stack stack) {
+	public static void useItem(ItemCount required, ItemCount stack) {
 		if (stack.damageable()) {
 			if (required.damage() + stack.damage() <= stack.maxDamage()) {
 				stack.setDamage(required.damage() + stack.damage());
@@ -379,7 +379,7 @@ public final class BlueprintBuild<C> {
 	 * The default requirements of a block: what was stored when it was captured (its drops), or,
 	 * when nothing was stored, one of the block's own item.
 	 */
-	public static List<Stack> defaultRequirements(List<Stack> stored, Stack blockItem) {
+	public static List<ItemCount> defaultRequirements(List<ItemCount> stored, ItemCount blockItem) {
 		return stored.isEmpty() ? List.of(blockItem) : stored;
 	}
 
@@ -389,8 +389,8 @@ public final class BlueprintBuild<C> {
 	 * as one undamaged item. Most items first, then the higher item number, then the higher
 	 * damage.
 	 */
-	public List<Stack> neededItems() {
-		return neededItems.stream().map(Stack::copy).toList();
+	public List<ItemCount> neededItems() {
+		return neededItems.stream().map(ItemCount::copy).toList();
 	}
 
 	/** The cells to post-process once the build is over: every cell that is not air, bottom up. */
@@ -402,13 +402,13 @@ public final class BlueprintBuild<C> {
 	}
 
 	private void recomputeNeededItems() {
-		Map<ItemKey, Stack> sums = new TreeMap<>(Comparator.comparingInt(ItemKey::item).thenComparingInt(ItemKey::damage));
+		Map<ItemKey, ItemCount> sums = new TreeMap<>(Comparator.comparingInt(ItemKey::item).thenComparingInt(ItemKey::damage));
 		addNeeds(sums, primaryList, true);
 		addNeeds(sums, secondaryList, false);
-		TreeSet<Stack> needed = new TreeSet<>(NEEDED_ORDER);
-		for (Stack sum : sums.values()) {
+		TreeSet<ItemCount> needed = new TreeSet<>(NEEDED_ORDER);
+		for (ItemCount sum : sums.values()) {
 			if (sum.damageable()) {
-				needed.add(new Stack(sum.item(), 1, 0, sum.maxDamage(), sum.container()));
+				needed.add(new ItemCount(sum.item(), 1, 0, sum.maxDamage(), sum.container()));
 			} else {
 				needed.add(sum);
 			}
@@ -417,16 +417,16 @@ public final class BlueprintBuild<C> {
 	}
 
 	/** Primary cells count a requirement of no items too (it lists the item); secondary ones do not. */
-	private void addNeeds(Map<ItemKey, Stack> sums, Deque<Slot<C>> list, boolean keepEmpty) {
+	private void addNeeds(Map<ItemKey, ItemCount> sums, Deque<Slot<C>> list, boolean keepEmpty) {
 		for (Slot<C> slot : list) {
 			if (air(slot.cell())) {
 				continue;
 			}
-			for (Stack stack : cells.requirements(slot.cell())) {
+			for (ItemCount stack : cells.requirements(slot.cell())) {
 				if (stack == null || (!keepEmpty && stack.count() == 0)) {
 					continue;
 				}
-				Stack sum = sums.get(new ItemKey(stack.item(), stack.damage()));
+				ItemCount sum = sums.get(new ItemKey(stack.item(), stack.damage()));
 				if (sum == null) {
 					sums.put(new ItemKey(stack.item(), stack.damage()), stack.copy());
 				} else {
@@ -436,9 +436,9 @@ public final class BlueprintBuild<C> {
 		}
 	}
 
-	private static final Comparator<Stack> NEEDED_ORDER = Comparator.comparingInt(Stack::count).reversed()
-			.thenComparing(Comparator.comparingInt(Stack::item).reversed())
-			.thenComparing(Comparator.comparingInt(Stack::damage).reversed());
+	private static final Comparator<ItemCount> NEEDED_ORDER = Comparator.comparingInt(ItemCount::count).reversed()
+			.thenComparing(Comparator.comparingInt(ItemCount::item).reversed())
+			.thenComparing(Comparator.comparingInt(ItemCount::damage).reversed());
 
 	private Slot<C> nextTemplate(Site<C> site, Inventory inventory, Deque<Slot<C>> list) {
 		while (!list.isEmpty()) {
@@ -451,7 +451,7 @@ public final class BlueprintBuild<C> {
 				}
 				for (int i = 0; i < inventory.size(); i++) {
 					if (inventory.isBuildingMaterial(i)) {
-						Stack taken = inventory.remove(i, 1);
+						ItemCount taken = inventory.remove(i, 1);
 						if (taken != null && taken.count() > 0) {
 							list.removeFirst();
 							return slot.withStack(taken);
@@ -466,23 +466,24 @@ public final class BlueprintBuild<C> {
 	}
 
 	/**
-	 * A stack of items, free of any game class. The item is the game's number for it (equality
-	 * and the order of the needed list); a stack is damageable when its maximum damage is above 0;
-	 * the container is the stack an emptied one turns into (a bucket's), or null.
+	 * An amount of one item (what an inventory slot holds, or what a cell requires), free of any
+	 * game class. The item is the game's number for it (equality and the order of the needed
+	 * list); it is damageable when its maximum damage is above 0; the container is what an
+	 * emptied one turns into (a bucket's), or null.
 	 */
-	public static final class Stack {
+	public static final class ItemCount {
 		private int item;
 		private int count;
 		private int damage;
 		private int maxDamage;
-		private Stack container;
+		private ItemCount container;
 
 		/** A stack of a plain item: no damage, no container. */
-		public Stack(int item, int count) {
+		public ItemCount(int item, int count) {
 			this(item, count, 0, 0, null);
 		}
 
-		public Stack(int item, int count, int damage, int maxDamage, Stack container) {
+		public ItemCount(int item, int count, int damage, int maxDamage, ItemCount container) {
 			this.item = item;
 			this.count = count;
 			this.damage = damage;
@@ -507,7 +508,7 @@ public final class BlueprintBuild<C> {
 		}
 
 		/** The stack an emptied one turns into, or null. */
-		public Stack container() {
+		public ItemCount container() {
 			return container;
 		}
 
@@ -524,7 +525,7 @@ public final class BlueprintBuild<C> {
 		}
 
 		/** Turns this stack into one undamaged item of {@code other}'s kind. */
-		void becomeOneOf(Stack other) {
+		void becomeOneOf(ItemCount other) {
 			item = other.item;
 			maxDamage = other.maxDamage;
 			container = other.container;
@@ -533,8 +534,8 @@ public final class BlueprintBuild<C> {
 		}
 
 		/** A copy (the container prototype is shared). */
-		public Stack copy() {
-			return new Stack(item, count, damage, maxDamage, container);
+		public ItemCount copy() {
+			return new ItemCount(item, count, damage, maxDamage, container);
 		}
 
 		@Override

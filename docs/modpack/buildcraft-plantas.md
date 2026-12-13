@@ -95,6 +95,8 @@ As células postas de lado voltam para o **fim** da lista, na ordem em que saír
 
 ### Requisitos e pagamento
 
+No código, uma quantidade de um item (o conteúdo de um espaço do inventário ou um requisito) é um `BlueprintBuild.ItemCount`: o número do item, a quantidade, o dano, o dano máximo e o recipiente.
+
 - **Requisitos de uma célula** (regra padrão): o que foi guardado na captura (o que o bloco solta ao ser quebrado); se nada foi guardado, um item do próprio bloco. As regras por categoria mudam isso (ver a lane do jogo).
 - **Um item paga um requisito** quando é o mesmo item, a pilha não está vazia e o dano é o mesmo, a não ser que o item tenha durabilidade (aí qualquer dano serve).
 - **Pagar com durabilidade**: um item com durabilidade paga o requisito inteiro recebendo o dano pedido, se ainda tem esse tanto; quando chega ao dano máximo, some. Ex.: picareta com dano 10 de 100, requisito de dano 30: fica com 40. Requisito de 61 sobre 40: não paga. Requisito de 60: paga e a picareta some.

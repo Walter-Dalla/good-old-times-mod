@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.goodoldtimes.buildcraft.builders.Blueprint.Kind;
 import com.goodoldtimes.buildcraft.builders.BlueprintBuild.Mode;
 import com.goodoldtimes.buildcraft.builders.BlueprintBuild.Slot;
-import com.goodoldtimes.buildcraft.builders.BlueprintBuild.Stack;
+import com.goodoldtimes.buildcraft.builders.BlueprintBuild.ItemCount;
 import com.goodoldtimes.buildcraft.builders.BlueprintBuildTemplateTest.Slots;
 import java.util.HashMap;
 import java.util.List;
@@ -26,12 +26,12 @@ class BlueprintBuildTest {
 	private static final int WATER_BUCKET = 326;
 
 	/** A blueprint cell: a block name and what the game would say about it. */
-	private record Block(String name, boolean solid, boolean ignored, List<Stack> requirements) {
-		static Block solid(String name, Stack... requirements) {
+	private record Block(String name, boolean solid, boolean ignored, List<ItemCount> requirements) {
+		static Block solid(String name, ItemCount... requirements) {
 			return new Block(name, true, false, List.of(requirements));
 		}
 
-		static Block other(String name, Stack... requirements) {
+		static Block other(String name, ItemCount... requirements) {
 			return new Block(name, false, false, List.of(requirements));
 		}
 	}
@@ -55,7 +55,7 @@ class BlueprintBuildTest {
 		}
 
 		@Override
-		public List<Stack> requirements(Block cell) {
+		public List<ItemCount> requirements(Block cell) {
 			return cell.requirements();
 		}
 	};
@@ -177,9 +177,9 @@ class BlueprintBuildTest {
 
 	@Test
 	void aBuildPaysItsRequirementsFromTheInventory() {
-		Blueprint<Block> bpt = row(Block.solid("stone", new Stack(STONE, 1)));
+		Blueprint<Block> bpt = row(Block.solid("stone", new ItemCount(STONE, 1)));
 		World world = new World();
-		Slots inventory = new Slots(null, new Stack(STONE, 2));
+		Slots inventory = new Slots(null, new ItemCount(STONE, 2));
 		BlueprintBuild<Block> build = pastClearing(bpt, world, inventory);
 		Slot<Block> slot = build.next(world, inventory);
 		assertEquals("0,0,0", where(slot));
@@ -190,11 +190,11 @@ class BlueprintBuildTest {
 
 	@Test
 	void aCellThatCannotBePaidGoesToTheBackOfItsList() {
-		Blueprint<Block> bpt = row(Block.solid("stone", new Stack(STONE, 1)),
-				Block.solid("planks", new Stack(PLANKS, 1)),
-				Block.solid("cobblestone", new Stack(4, 1)));
+		Blueprint<Block> bpt = row(Block.solid("stone", new ItemCount(STONE, 1)),
+				Block.solid("planks", new ItemCount(PLANKS, 1)),
+				Block.solid("cobblestone", new ItemCount(4, 1)));
 		World world = new World();
-		Slots inventory = new Slots(null, new Stack(PLANKS, 1));
+		Slots inventory = new Slots(null, new ItemCount(PLANKS, 1));
 		BlueprintBuild<Block> build = pastClearing(bpt, world, inventory);
 		Slot<Block> slot = build.next(world, inventory);
 		assertEquals("planks", slot.cell().name());
@@ -207,23 +207,23 @@ class BlueprintBuildTest {
 
 	@Test
 	void theSecondaryListWaitsForThePrimaryOne() {
-		Blueprint<Block> bpt = row(Block.other("torch", new Stack(TORCH, 1)), Block.solid("stone", new Stack(STONE, 1)));
+		Blueprint<Block> bpt = row(Block.other("torch", new ItemCount(TORCH, 1)), Block.solid("stone", new ItemCount(STONE, 1)));
 		World world = new World();
-		Slots inventory = new Slots(null, new Stack(TORCH, 1), null);
+		Slots inventory = new Slots(null, new ItemCount(TORCH, 1), null);
 		BlueprintBuild<Block> build = pastClearing(bpt, world, inventory);
 		assertNull(build.next(world, inventory));
 		assertEquals(1, inventory.get(1).count(), "the torch is not built while the stone waits");
-		inventory.set(2, new Stack(STONE, 1));
+		inventory.set(2, new ItemCount(STONE, 1));
 		assertEquals("stone", build.next(world, inventory).cell().name());
 		assertEquals("torch", build.next(world, inventory).cell().name());
 	}
 
 	@Test
 	void aCreativeWorldPaysNothing() {
-		Blueprint<Block> bpt = row(Block.solid("stone", new Stack(STONE, 1)));
+		Blueprint<Block> bpt = row(Block.solid("stone", new ItemCount(STONE, 1)));
 		World world = new World();
 		world.creative = true;
-		Slots inventory = new Slots(null, new Stack(STONE, 1));
+		Slots inventory = new Slots(null, new ItemCount(STONE, 1));
 		BlueprintBuild<Block> build = pastClearing(bpt, world, inventory);
 		assertEquals("stone", build.next(world, inventory).cell().name());
 		assertEquals(1, inventory.get(1).count());
@@ -231,13 +231,13 @@ class BlueprintBuildTest {
 
 	@Test
 	void validAndIgnoredCellsAreDropped() {
-		Block snow = new Block("snow_layer", false, true, List.of(new Stack(80, 1)));
-		Blueprint<Block> bpt = row(Block.solid("stone", new Stack(STONE, 1)), snow);
+		Block snow = new Block("snow_layer", false, true, List.of(new ItemCount(80, 1)));
+		Blueprint<Block> bpt = row(Block.solid("stone", new ItemCount(STONE, 1)), snow);
 		World world = new World().put(0, 0, 0, "stone");
 		Slots inventory = new Slots();
 		BlueprintBuild<Block> build = BlueprintBuild.blueprint(bpt, 0, 0, 0, CELLS);
 		// An ignored cell still counts in the needed list while it waits, as in the original.
-		assertEquals(List.of("1x80", "1x1"), build.neededItems().stream().map(Stack::toString).toList());
+		assertEquals(List.of("1x80", "1x1"), build.neededItems().stream().map(ItemCount::toString).toList());
 		assertNull(build.next(world, inventory));
 		assertNull(build.next(world, inventory));
 		assertFalse(build.done());
@@ -249,13 +249,13 @@ class BlueprintBuildTest {
 	@Test
 	void requirementsAreCheckedTogether() {
 		// Two requirements of one stone each against one stone: not enough.
-		Blueprint<Block> bpt = row(Block.solid("double", new Stack(STONE, 1), new Stack(STONE, 1)));
+		Blueprint<Block> bpt = row(Block.solid("double", new ItemCount(STONE, 1), new ItemCount(STONE, 1)));
 		World world = new World();
-		Slots inventory = new Slots(null, new Stack(STONE, 1), null);
+		Slots inventory = new Slots(null, new ItemCount(STONE, 1), null);
 		BlueprintBuild<Block> build = pastClearing(bpt, world, inventory);
 		assertNull(build.next(world, inventory));
 		assertEquals(1, inventory.get(1).count());
-		inventory.set(2, new Stack(STONE, 1));
+		inventory.set(2, new ItemCount(STONE, 1));
 		assertEquals("double", build.next(world, inventory).cell().name());
 		assertNull(inventory.get(1));
 		assertNull(inventory.get(2));
@@ -264,9 +264,9 @@ class BlueprintBuildTest {
 	@Test
 	void paymentLooksAtEverySlotAsTheOriginalDid() {
 		// The check counts only building slots; the payment takes from the first slot that matches.
-		Blueprint<Block> bpt = row(Block.solid("stone", new Stack(STONE, 1)));
+		Blueprint<Block> bpt = row(Block.solid("stone", new ItemCount(STONE, 1)));
 		World world = new World();
-		Slots inventory = new Slots(new Stack(STONE, 5), new Stack(STONE, 1));
+		Slots inventory = new Slots(new ItemCount(STONE, 5), new ItemCount(STONE, 1));
 		BlueprintBuild<Block> build = pastClearing(bpt, world, inventory);
 		build.next(world, inventory);
 		assertEquals(4, inventory.get(0).count());
@@ -275,19 +275,19 @@ class BlueprintBuildTest {
 
 	@Test
 	void aDamageableItemPaysWithDurability() {
-		Stack pickaxe = new Stack(PICKAXE, 1, 10, 100, null);
-		Stack required = new Stack(PICKAXE, 1, 30, 100, null);
+		ItemCount pickaxe = new ItemCount(PICKAXE, 1, 10, 100, null);
+		ItemCount required = new ItemCount(PICKAXE, 1, 30, 100, null);
 		BlueprintBuild.useItem(required, pickaxe);
 		assertEquals(40, pickaxe.damage());
 		assertEquals(1, pickaxe.count());
 		assertEquals(0, required.count());
 
-		Stack tooMuch = new Stack(PICKAXE, 1, 61, 100, null);
+		ItemCount tooMuch = new ItemCount(PICKAXE, 1, 61, 100, null);
 		BlueprintBuild.useItem(tooMuch, pickaxe);
 		assertEquals(40, pickaxe.damage());
 		assertEquals(1, tooMuch.count());
 
-		Stack last = new Stack(PICKAXE, 1, 60, 100, null);
+		ItemCount last = new ItemCount(PICKAXE, 1, 60, 100, null);
 		BlueprintBuild.useItem(last, pickaxe);
 		assertEquals(0, last.count());
 		assertEquals(0, pickaxe.count(), "used up at its maximum damage");
@@ -295,12 +295,12 @@ class BlueprintBuildTest {
 
 	@Test
 	void aPlainItemPaysWithItems() {
-		Stack stack = new Stack(STONE, 3);
-		Stack required = new Stack(STONE, 5);
+		ItemCount stack = new ItemCount(STONE, 3);
+		ItemCount required = new ItemCount(STONE, 5);
 		BlueprintBuild.useItem(required, stack);
 		assertEquals(2, required.count());
 		assertEquals(0, stack.count());
-		Stack more = new Stack(STONE, 4);
+		ItemCount more = new ItemCount(STONE, 4);
 		BlueprintBuild.useItem(required, more);
 		assertEquals(0, required.count());
 		assertEquals(2, more.count());
@@ -308,16 +308,16 @@ class BlueprintBuildTest {
 
 	@Test
 	void anEmptiedItemLeavesItsContainer() {
-		Stack bucket = new Stack(BUCKET, 1);
-		Stack water = new Stack(WATER_BUCKET, 1, 0, 0, bucket);
-		BlueprintBuild.useItem(new Stack(WATER_BUCKET, 1), water);
+		ItemCount bucket = new ItemCount(BUCKET, 1);
+		ItemCount water = new ItemCount(WATER_BUCKET, 1, 0, 0, bucket);
+		BlueprintBuild.useItem(new ItemCount(WATER_BUCKET, 1), water);
 		assertEquals(BUCKET, water.item());
 		assertEquals(1, water.count());
 		assertNull(water.container());
 
-		Blueprint<Block> bpt = row(Block.solid("water", new Stack(WATER_BUCKET, 1)));
+		Blueprint<Block> bpt = row(Block.solid("water", new ItemCount(WATER_BUCKET, 1)));
 		World world = new World();
-		Slots inventory = new Slots(null, new Stack(WATER_BUCKET, 1, 0, 0, bucket));
+		Slots inventory = new Slots(null, new ItemCount(WATER_BUCKET, 1, 0, 0, bucket));
 		BlueprintBuild<Block> build = pastClearing(bpt, world, inventory);
 		build.next(world, inventory);
 		assertEquals(BUCKET, inventory.get(1).item());
@@ -326,49 +326,49 @@ class BlueprintBuildTest {
 
 	@Test
 	void aStackMatchesOnItemAndDamageUnlessDamageable() {
-		assertTrue(BlueprintBuild.matches(new Stack(STONE, 1), new Stack(STONE, 3)));
-		assertFalse(BlueprintBuild.matches(new Stack(STONE, 1), new Stack(PLANKS, 3)));
-		assertFalse(BlueprintBuild.matches(new Stack(STONE, 1), new Stack(STONE, 0)));
-		assertFalse(BlueprintBuild.matches(new Stack(STONE, 1, 2, 0, null), new Stack(STONE, 3)));
-		assertTrue(BlueprintBuild.matches(new Stack(PICKAXE, 1, 2, 100, null), new Stack(PICKAXE, 1, 50, 100, null)));
+		assertTrue(BlueprintBuild.matches(new ItemCount(STONE, 1), new ItemCount(STONE, 3)));
+		assertFalse(BlueprintBuild.matches(new ItemCount(STONE, 1), new ItemCount(PLANKS, 3)));
+		assertFalse(BlueprintBuild.matches(new ItemCount(STONE, 1), new ItemCount(STONE, 0)));
+		assertFalse(BlueprintBuild.matches(new ItemCount(STONE, 1, 2, 0, null), new ItemCount(STONE, 3)));
+		assertTrue(BlueprintBuild.matches(new ItemCount(PICKAXE, 1, 2, 100, null), new ItemCount(PICKAXE, 1, 50, 100, null)));
 	}
 
 	@Test
 	void defaultRequirementsAreTheStoredOnesOrTheBlockItself() {
-		Stack own = new Stack(STONE, 1);
+		ItemCount own = new ItemCount(STONE, 1);
 		assertEquals(List.of(own), BlueprintBuild.defaultRequirements(List.of(), own));
-		List<Stack> stored = List.of(new Stack(4, 1));
+		List<ItemCount> stored = List.of(new ItemCount(4, 1));
 		assertSame(stored, BlueprintBuild.defaultRequirements(stored, own));
 	}
 
 	@Test
 	void neededItemsAreSummedAndOrdered() {
-		Blueprint<Block> bpt = row(Block.solid("stone", new Stack(STONE, 1)),
-				Block.solid("stone", new Stack(STONE, 1)),
-				Block.other("torch", new Stack(TORCH, 1)),
-				Block.other("rail", new Stack(PICKAXE, 1, 5, 100, null)),
-				Block.other("rail", new Stack(PICKAXE, 1, 7, 100, null)),
+		Blueprint<Block> bpt = row(Block.solid("stone", new ItemCount(STONE, 1)),
+				Block.solid("stone", new ItemCount(STONE, 1)),
+				Block.other("torch", new ItemCount(TORCH, 1)),
+				Block.other("rail", new ItemCount(PICKAXE, 1, 5, 100, null)),
+				Block.other("rail", new ItemCount(PICKAXE, 1, 7, 100, null)),
 				Block.solid("glass"),
 				AIR);
 		BlueprintBuild<Block> build = BlueprintBuild.blueprint(bpt, 0, 0, 0, CELLS);
 		// Most first, then the higher item number; a damageable item once, undamaged.
-		assertEquals(List.of("2x1", "1x257", "1x50"), build.neededItems().stream().map(Stack::toString).toList());
+		assertEquals(List.of("2x1", "1x257", "1x50"), build.neededItems().stream().map(ItemCount::toString).toList());
 		World world = new World();
-		Slots inventory = new Slots(null, new Stack(STONE, 1));
+		Slots inventory = new Slots(null, new ItemCount(STONE, 1));
 		build.next(world, inventory);
 		build.next(world, inventory);
-		assertEquals(List.of("1x257", "1x50", "1x1"), build.neededItems().stream().map(Stack::toString).toList());
+		assertEquals(List.of("1x257", "1x50", "1x1"), build.neededItems().stream().map(ItemCount::toString).toList());
 	}
 
 	@Test
 	void aWholeBuildEndsWithTheWorldAsPlanned() {
 		Blueprint<Block> bpt = new Blueprint<>(Kind.BLUEPRINT, 2, 2, 1);
-		bpt.set(0, 0, 0, Block.solid("stone", new Stack(STONE, 1)));
-		bpt.set(1, 0, 0, Block.other("torch", new Stack(TORCH, 1)));
-		bpt.set(0, 1, 0, Block.solid("stone", new Stack(STONE, 1)));
+		bpt.set(0, 0, 0, Block.solid("stone", new ItemCount(STONE, 1)));
+		bpt.set(1, 0, 0, Block.other("torch", new ItemCount(TORCH, 1)));
+		bpt.set(0, 1, 0, Block.solid("stone", new ItemCount(STONE, 1)));
 		bpt.set(1, 1, 0, AIR);
 		World world = new World().put(1, 1, 0, "dirt").put(0, 0, 0, "water");
-		Slots inventory = new Slots(null, new Stack(STONE, 64), new Stack(TORCH, 64));
+		Slots inventory = new Slots(null, new ItemCount(STONE, 64), new ItemCount(TORCH, 64));
 		BlueprintBuild<Block> build = BlueprintBuild.blueprint(bpt, 0, 0, 0, CELLS);
 		int calls = 0;
 		while (!build.done() && calls < 50) {
