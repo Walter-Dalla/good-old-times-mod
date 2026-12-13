@@ -33,3 +33,18 @@ Valores de configuração do modpack, comportamento fixo aqui: **10 EU por pulso
 Qualquer outro item é jogado para fora da grade.
 
 **Desgaste.** Somar dano a uma peça que se gasta (as cinco primeiras): o dano cresce (um valor negativo reduz o dano, e o dano pode ficar abaixo de 0); quando passa do máximo (fica acima de 10000), a pilha perde um item (nunca abaixo de 0) e o dano volta a 0. A peça com quantidade 0 continua na grade até o começo do próximo tique de reator. Peças que não se gastam ignoram dano.
+
+## Pulsos e calor
+
+Cada lugar é visitado uma vez por tique de reator, na ordem de varredura (antes da regra do urânio, a visita aplica as regras de "Refrigeração e isótopos"). Uma célula de urânio só pulsa quando o reator produz, isto é, quando não recebe sinal de redstone. Ao pulsar:
+
+1. **Pulsos** = 1 + o número de células de urânio entre os quatro vizinhos. O reator soma pulsos x 10 EU à saída deste tique de reator (a saída é zerada antes da varredura).
+2. **Rodadas de calor** = pulsos + uma por vizinho isótopo esgotado (ver "Refrigeração e isótopos"). Em cada rodada:
+   - **Recebedores** são os vizinhos que são célula de refrigerante, placa de reator ou dissipador de calor.
+   - Calor da rodada: 10 com 0 ou 1 recebedor, 4 com 2, 2 com 3, 1 com 4.
+   - Sem recebedor, o calor vai para o casco. Com recebedores, cada um recebe o calor da rodada (na ordem direita, esquerda, baixo, cima): refrigerante e dissipador o somam ao próprio dano; a placa o **repassa**.
+3. Depois das rodadas, a célula se gasta em 1 uso. Uma célula no último uso (dano 9999) tem 1 chance em 3 de virar uma célula de urânio quase esgotado (nova, dano 0); senão se gasta normalmente (dano 10000, e só se perde no uso seguinte).
+
+**Repasse da placa.** A placa que recebe calor conta como recebedores os vizinhos refrigerantes e, se recebeu direto do urânio, também as placas vizinhas (dissipadores não contam). Sem recebedor, ela fica com o calor todo. Com recebedores: enquanto o calor não se divide igualmente entre eles e a placa ainda tem dano, o calor cresce 1 e o dano da placa cai 1 (a placa devolve calor guardado para fechar a conta); cada recebedor fica com a parte inteira, e o que ainda não se divide fica na placa. A parte vai para os vizinhos na ordem esquerda, direita, cima, baixo: o refrigerante a soma ao dano; uma placa vizinha (só no repasse direto do urânio) repassa de novo, agora só para os seus refrigerantes.
+
+Exemplos (um tique de reator): uma célula sozinha dá 10 EU e 10 de calor no casco; duas células lado a lado dão 40 EU (2 pulsos cada) e 40 de calor; uma célula com um refrigerante ao lado dá 10 EU e o refrigerante recebe 10 de calor.
