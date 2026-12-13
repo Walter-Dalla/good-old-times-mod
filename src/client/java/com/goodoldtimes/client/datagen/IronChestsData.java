@@ -40,6 +40,8 @@ import net.minecraft.world.level.block.Blocks;
  */
 final class IronChestsData {
 	private static final TagKey<Item> IRON = tag("c", "ingots/iron");
+	/** Refined iron, made by the IndustrialCraft 2 recreation; the recipes below work when it exists. */
+	private static final TagKey<Item> REFINED_IRON = tag("c", "ingots/refined_iron");
 	private static final TagKey<Item> GOLD = tag("c", "ingots/gold");
 	private static final TagKey<Item> DIAMOND = tag("c", "gems/diamond");
 	private static final TagKey<Item> COPPER = tag("c", "ingots/copper");
@@ -103,6 +105,17 @@ final class IronChestsData {
 							.unlockedBy("has_copper_chest", has(COPPER_CHESTS)), "silver_chest_from_copper_chest");
 					save(shaped(crystal, "GGG", "GdG", "GGG").define('G', Items.GLASS).define('d', diamond)
 							.unlockedBy("has_diamond_chest", has(diamond)), "crystal_chest");
+
+					// The refined iron versions of the four iron recipes (the original added them when
+					// IndustrialCraft 2 was present); a craft never mixes the two irons.
+					save(shaped(iron, "RRR", "RWR", "RRR").define('R', REFINED_IRON).define('W', Items.CHEST)
+							.unlockedBy("has_refined_iron_ingot", has(REFINED_IRON)), "iron_chest_from_refined_iron");
+					save(shaped(iron, "RGR", "GKG", "RGR").define('R', REFINED_IRON).define('G', Items.GLASS).define('K', COPPER_CHESTS)
+							.unlockedBy("has_copper_chest", has(COPPER_CHESTS)), "iron_chest_from_copper_chest_and_refined_iron");
+					save(shaped(upgrade(ChestUpgrade.IRON_TO_GOLD), "OOO", "ORO", "OOO").define('O', GOLD).define('R', REFINED_IRON)
+							.unlockedBy("has_iron_chest", has(iron)), "iron_to_gold_chest_upgrade_from_refined_iron");
+					save(shaped(upgrade(ChestUpgrade.COPPER_TO_IRON), "RGR", "GUG", "RGR").define('R', REFINED_IRON).define('G', Items.GLASS)
+							.define('U', COPPER).unlockedBy("has_copper_chest", has(COPPER_CHESTS)), "copper_to_iron_chest_upgrade_from_refined_iron");
 
 					save(shaped(upgrade(ChestUpgrade.IRON_TO_GOLD), "OOO", "OIO", "OOO").define('O', GOLD).define('I', IRON)
 							.unlockedBy("has_iron_chest", has(iron)), ChestUpgrade.IRON_TO_GOLD.id());

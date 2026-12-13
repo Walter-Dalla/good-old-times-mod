@@ -21,7 +21,7 @@ Na tela, os espaços do baú começam em (12, 8) e ficam a 18 px um do outro; o 
 
 ## Receitas
 
-Todas em grade 3 × 3, resultado de 1 unidade. Legenda: I lingote de ferro (`#c:ingots/iron`), O lingote de ouro (`#c:ingots/gold`), D diamante (`#c:gems/diamond`), U lingote de cobre (`#c:ingots/copper`), S lingote de prata (`#c:ingots/silver`), G vidro, B obsidiana, W baú comum, K qualquer baú de cobre do jogo (`#minecraft:copper_chests`); minúsculas são os nossos baús: i ferro, o ouro, d diamante, s prata.
+Todas em grade 3 × 3, resultado de 1 unidade. Legenda: I lingote de ferro (`#c:ingots/iron`), R lingote de ferro refinado (`#c:ingots/refined_iron`), O lingote de ouro (`#c:ingots/gold`), D diamante (`#c:gems/diamond`), U lingote de cobre (`#c:ingots/copper`), S lingote de prata (`#c:ingots/silver`), G vidro, B obsidiana, W baú comum, K qualquer baú de cobre do jogo (`#minecraft:copper_chests`); minúsculas são os nossos baús: i ferro, o ouro, d diamante, s prata.
 
 | Receita | Linhas | Resultado |
 |---|---|---|
@@ -34,6 +34,8 @@ Todas em grade 3 × 3, resultado de 1 unidade. Legenda: I lingote de ferro (`#c:
 | `silver_chest` | SSS / SiS / SSS | baú de prata |
 | `silver_chest_from_copper_chest` | SGS / GKG / SGS | baú de prata |
 | `crystal_chest` | GGG / GdG / GGG | baú de cristal |
+| `iron_chest_from_refined_iron` | RRR / RWR / RRR | baú de ferro |
+| `iron_chest_from_copper_chest_and_refined_iron` | RGR / GKG / RGR | baú de ferro |
 
 Receitas das melhorias:
 
@@ -45,6 +47,10 @@ Receitas das melhorias:
 | `silver_to_gold_chest_upgrade` | OGO / GSG / OGO | melhoria prata → ouro |
 | `copper_to_iron_chest_upgrade` | IGI / GUG / IGI | melhoria cobre → ferro |
 | `diamond_to_crystal_chest_upgrade` | GGG / GBG / GGG | melhoria diamante → cristal |
+| `iron_to_gold_chest_upgrade_from_refined_iron` | OOO / ORO / OOO | melhoria ferro → ouro |
+| `copper_to_iron_chest_upgrade_from_refined_iron` | RGR / GUG / RGR | melhoria cobre → ferro |
+
+As quatro receitas com ferro refinado têm as mesmas formas das de ferro; uma receita nunca mistura os dois ferros, como no original (que as acrescentava quando o IndustrialCraft 2 estava presente).
 
 A receita do baú de cobre do jogo não muda: o mod não grava receita no espaço `minecraft`.
 
@@ -89,5 +95,5 @@ O baú de cristal é transparente e mostra por dentro os itens que mais guarda: 
 
 - **Sem baú de cobre próprio.** No original o baú de cobre do mod tinha 45 espaços. Aqui o nível cobre é o baú de cobre do jogo (`#minecraft:copper_chests`), com 27 espaços. Decisão do dono, 2026-12-11. As receitas que partiam do baú de cobre do mod partem dos baús de cobre do jogo.
 - **Prata só como lingote.** O minério de prata vem com o RedPower World, ainda não recriado. Até lá o lingote de prata não se obtém no modo sobrevivência, e por isso o baú de prata e a melhoria cobre → prata também não.
-- **Ferro refinado e valores EMC ficam para depois.** O ferro refinado é do plano do IndustrialCraft 2 e os valores EMC do plano do Equivalent Exchange 2. Valores EMC do original, para quando o EE2 vier: ferro 2112, ouro 18496, diamante 34886, prata 4840, cristal 34894.
+- **Ferro refinado nas receitas; valores EMC ficam para depois.** As quatro receitas com ferro refinado (`#c:ingots/refined_iron`, do plano do IndustrialCraft 2) existem. Os valores EMC são do plano do Equivalent Exchange 2. Valores EMC do original, para quando o EE2 vier: ferro 2112, ouro 18496, diamante 34886, prata 4840, cristal 34894.
 - **Técnica moderna por dentro.** Um único tipo de bloco com entidade para os cinco baús, salvamento no formato de contêiner do jogo (`Items`, `CustomName`, `lock`) e o evento de uso de bloco do Fabric no lugar do gancho antigo do Forge. O jogador não percebe diferença.
