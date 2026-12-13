@@ -9,6 +9,9 @@ import com.goodoldtimes.ic2.ChainsawItem;
 import com.goodoldtimes.ic2.Ic2Advancements;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.MiningLaserEntity;
+import com.goodoldtimes.ic2.QuantumArmorItem;
+import com.goodoldtimes.ic2.TerraformerBlueprintItem;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -67,6 +70,44 @@ public class Ic2AdvancementGameTests {
 					check(helper, !player.getAdvancements().getOrStartProgress(holder).isDone(), "granted " + holder.id());
 				}
 			}
+		} finally {
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/** The name {@code Ic2Explosives} awards when a nuke kills the player who placed it. */
+	@GameTest
+	public void ownNukeNameResolves(GameTestHelper helper) {
+		awardResolves(helper, "die_from_own_nuke");
+	}
+
+	/** The name {@code TeleporterBlockEntity} awards for a far teleport. */
+	@GameTest
+	public void teleportFarAwayNameResolves(GameTestHelper helper) {
+		awardResolves(helper, "teleport_far_away");
+	}
+
+	/** The name the cultivation blueprint awards when put into a terraformer in the End. */
+	@GameTest
+	public void terraformEndCultivationNameResolves(GameTestHelper helper) {
+		awardResolves(helper, TerraformerBlueprintItem.END_CULTIVATION_ADVANCEMENT);
+	}
+
+	/** The names the mining laser and the quantum helmet award. */
+	@GameTest
+	public void laserAndHelmetNamesResolve(GameTestHelper helper) {
+		awardResolves(helper, MiningLaserEntity.DRAGON_ADVANCEMENT);
+		awardResolves(helper, QuantumArmorItem.STARVE_ADVANCEMENT);
+	}
+
+	/** {@link Ic2Advancements#award} with {@code name} on a fresh player leaves that advancement done. */
+	private static void awardResolves(GameTestHelper helper, String name) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			check(helper, !done(helper, player, name), name + " done before the award");
+			Ic2Advancements.award(player, name);
+			check(helper, done(helper, player, name), name + " not done after the award");
 		} finally {
 			leave(helper, player);
 		}
