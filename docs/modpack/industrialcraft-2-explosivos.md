@@ -25,3 +25,19 @@ Entradas: o **centro** (posição com casas decimais), a **força** e a **taxa d
 Nada é removido enquanto os raios andam: todos leem o mundo intacto, e um bloco atingido por vários raios aparece uma vez só no resultado, na ordem do primeiro raio que o atingiu.
 
 A interface `ExplosionWorld` dá: resistência do bloco numa posição (negativa = ar), se ele está na lista branca, se a posição está carregada, e a camada mais baixa e a mais alta do mundo (ambas inclusivas).
+
+## O que cai e quem se machuca
+
+**Pode cair.** Cada bloco destruído leva uma marca "pode cair". O primeiro raio que o destrói decide: pode cair se a força desse raio naquele passo era 8 ou menos. Um raio posterior com força acima de 8 apaga a marca de um bloco que podia cair; o contrário nunca acontece (um bloco que não podia cair nunca volta a poder).
+
+**Queda.** Depois dos raios, cada bloco destruído que pode cair sorteia a taxa de queda (um número de 0 a 1 menor ou igual à taxa: cai). Os itens que caem são somados por **par de colunas** (`x / 2`, `z / 2`, divisão inteira do Java, que arredonda para zero) e por item, guardando a maior altura de onde vieram. Cada soma sai em pilhas de no máximo 64, cada pilha num ponto sorteado do par de colunas (`(x2 + sorteio) × 2`, `(z2 + sorteio) × 2`), meio bloco acima da maior altura. Assim 130 itens iguais num par de colunas saem como 64 + 64 + 2. Código: `ExplosionRule.dropsItems` e `ExplosionRule.mergeDrops`.
+
+**Seres vivos.** Candidatos: os seres vivos dentro do cubo de lado `2 × força / 0,4` em volta do centro, escolhidos pela ligação com o mundo e passados à regra (posição de cada um). Só ferem os raios com `phi_n` e `theta_n` ambos múltiplos de 8. A cada passo de um desses raios (depois da leitura do bloco, se o raio não acabou ali), todo candidato ainda não atingido que está a até 5 blocos do ponto do passo (distância ao quadrado até 25) é atingido uma vez só e sai da lista:
+
+- fator = `força do raio no passo / 2 / (distância ao centro ^ 0,8 + 1)`;
+- dano = parte inteira de `(fator × 3)²`;
+- empurrão = direção do centro até ele × fator. Um candidato exatamente no centro leva o dano e nenhum empurrão (no original a direção ali é uma divisão por zero).
+
+Exemplo: força 35 a 10 blocos do centro dá fator 2,394 e dano 51. O número de "dano a entidades" que o 1.95b passa à explosão nunca é lido por ela e não existe aqui.
+
+Código: `ExplosionRule.explode(mundo, sorteio, x, y, z, força, candidatos)` devolve `hits()`: um `Hit(índice do candidato, dano, empurrão x, y, z)` por candidato atingido, na ordem dos acertos; a forma sem candidatos não fere ninguém. `ExplosionRule.damage` e `ExplosionRule.knockback` dão os dois números.
