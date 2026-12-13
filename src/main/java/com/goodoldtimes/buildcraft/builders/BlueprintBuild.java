@@ -1,12 +1,20 @@
 package com.goodoldtimes.buildcraft.builders;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * The builder's work on one template or blueprint put at a position, free of any game class: the
  * lists of cells to clear and to build, and the choice of the next cell, one call at a time.
+ * Blueprint mode is described on {@link #blueprint}; its validity, ignore and requirements of a
+ * cell come from the {@link Site} and the {@link Cells} the game gives.
  *
  * <p>In template mode the clear list holds, from the top layer down, every cell the template
  * leaves empty, and the build list (the primary list), from the bottom layer up, every "block"
@@ -64,23 +72,83 @@ public final class BlueprintBuild<C> {
 		Stack remove(int slot, int count);
 	}
 
+	/** What the game says about a blueprint cell that is not null. */
+	public interface Cells<C> {
+		/** Whether the cell is air (built by emptying the world cell, needing nothing). */
+		boolean air(C cell);
+
+		/** Whether the cell's block is a full solid one (built in the first pass). */
+		boolean solid(C cell);
+
+		/** Whether the builder never builds the cell (it always counts as done and costs nothing). */
+		boolean ignored(C cell);
+
+		/** The items building the cell costs; see {@link #defaultRequirements}. */
+		List<Stack> requirements(C cell);
+	}
+
 	private final Blueprint<C> blueprint;
 	private final Blueprint.Box box;
 	private final boolean template;
+	private final Cells<C> cells;
 	private final Deque<Slot<C>> clearList = new ArrayDeque<>();
 	private final Deque<Slot<C>> primaryList = new ArrayDeque<>();
 	private final Deque<Slot<C>> secondaryList = new ArrayDeque<>();
+	private final List<Slot<C>> postProcessingList = new ArrayList<>();
+	private List<Stack> neededItems = List.of();
 	private boolean done;
 
-	private BlueprintBuild(Blueprint<C> blueprint, int x, int y, int z, boolean template) {
+	private BlueprintBuild(Blueprint<C> blueprint, int x, int y, int z, Cells<C> cells) {
 		this.blueprint = blueprint;
 		this.box = blueprint.boxAt(x, y, z);
-		this.template = template;
+		this.template = cells == null;
+		this.cells = cells;
+	}
+
+	/**
+	 * The blueprint build of {@code blueprint} with its anchor at (x, y, z).
+	 *
+	 * <p>The clear list holds every cell, from the top layer down, to be emptied where the world
+	 * does not hold the cell's block. The build cells go from the bottom layer up: the solid ones
+	 * into the primary list, the rest (air included: an air cell is built by emptying the world
+	 * cell) into the secondary list. Every cell that is not air also goes, in that order, into the
+	 * post-processing list.
+	 */
+	public static <C> BlueprintBuild<C> blueprint(Blueprint<C> blueprint, int x, int y, int z, Cells<C> cells) {
+		BlueprintBuild<C> build = new BlueprintBuild<>(blueprint, x, y, z, Objects.requireNonNull(cells));
+		Blueprint.Box box = build.box;
+		for (int j = blueprint.sizeY() - 1; j >= 0; j--) {
+			for (int i = 0; i < blueprint.sizeX(); i++) {
+				for (int k = 0; k < blueprint.sizeZ(); k++) {
+					build.clearList.add(new Slot<>(blueprint.get(i, j, k), box.xMin() + i, box.yMin() + j, box.zMin() + k,
+							Mode.CLEAR_IF_INVALID, null));
+				}
+			}
+		}
+		for (int j = 0; j < blueprint.sizeY(); j++) {
+			for (int i = 0; i < blueprint.sizeX(); i++) {
+				for (int k = 0; k < blueprint.sizeZ(); k++) {
+					C cell = blueprint.get(i, j, k);
+					Slot<C> slot = new Slot<>(cell, box.xMin() + i, box.yMin() + j, box.zMin() + k, Mode.BUILD, null);
+					boolean air = build.air(cell);
+					if (!air && cells.solid(cell)) {
+						build.primaryList.add(slot);
+					} else {
+						build.secondaryList.add(slot);
+					}
+					if (!air) {
+						build.postProcessingList.add(slot);
+					}
+				}
+			}
+		}
+		build.recomputeNeededItems();
+		return build;
 	}
 
 	/** The template build of {@code template} with its anchor at (x, y, z); a "block" cell is true. */
 	public static BlueprintBuild<Boolean> template(Blueprint<Boolean> template, int x, int y, int z) {
-		BlueprintBuild<Boolean> build = new BlueprintBuild<>(template, x, y, z, true);
+		BlueprintBuild<Boolean> build = new BlueprintBuild<>(template, x, y, z, null);
 		Blueprint.Box box = build.box;
 		for (int j = template.sizeY() - 1; j >= 0; j--) {
 			for (int i = 0; i < template.sizeX(); i++) {
@@ -147,15 +215,230 @@ public final class BlueprintBuild<C> {
 	 * or null when nothing can be handed out in this call.
 	 */
 	public Slot<C> next(Site<C> site, Inventory inventory) {
+		Deque<Slot<C>> list = !clearList.isEmpty() ? clearList
+				: !primaryList.isEmpty() ? primaryList
+				: !secondaryList.isEmpty() ? secondaryList
+				: null;
 		Slot<C> result = null;
-		if (!clearList.isEmpty()) {
-			result = nextTemplate(site, inventory, clearList);
-		} else if (!primaryList.isEmpty()) {
-			result = nextTemplate(site, inventory, primaryList);
+		if (list != null) {
+			result = template ? nextTemplate(site, inventory, list) : nextBlueprint(site, inventory, list);
+		}
+		if (!template) {
+			recomputeNeededItems();
 		}
 		done = clearList.isEmpty() && primaryList.isEmpty() && secondaryList.isEmpty();
 		return result;
 	}
+
+	/**
+	 * Blueprint mode: the head slot is taken off; a slot already valid in the world, or ignored,
+	 * is dropped. A slot to clear is handed out when the world cell is not soft (else dropped). A
+	 * slot to build is handed out in a creative world, or when the inventory pays all its
+	 * requirements (they are consumed); else it is put aside and the next one is looked at. The
+	 * slots put aside go back at the end of the list, in their order.
+	 */
+	private Slot<C> nextBlueprint(Site<C> site, Inventory inventory, Deque<Slot<C>> list) {
+		List<Slot<C>> failed = new ArrayList<>();
+		Slot<C> result = null;
+		while (!list.isEmpty()) {
+			Slot<C> slot = list.removeFirst();
+			if (site.valid(slot.cell(), slot.x(), slot.y(), slot.z()) || ignored(slot.cell())) {
+				continue;
+			}
+			if (slot.mode() == Mode.CLEAR_IF_INVALID) {
+				if (!site.soft(slot.x(), slot.y(), slot.z())) {
+					result = slot;
+					break;
+				}
+			} else {
+				if (site.creative()) {
+					result = slot;
+					break;
+				}
+				if (canPay(inventory, slot)) {
+					pay(inventory, slot);
+					result = slot;
+					break;
+				}
+				failed.add(slot);
+			}
+		}
+		list.addAll(failed);
+		return result;
+	}
+
+	private boolean air(C cell) {
+		return cell == null || cells.air(cell);
+	}
+
+	private boolean ignored(C cell) {
+		return !air(cell) && cells.ignored(cell);
+	}
+
+	private List<Stack> requirementCopies(C cell) {
+		List<Stack> result = new ArrayList<>();
+		for (Stack stack : cells.requirements(cell)) {
+			if (stack != null) {
+				result.add(stack.copy());
+			}
+		}
+		return result;
+	}
+
+	/** Whether the building slots hold every requirement of the slot, tried on copies. */
+	private boolean canPay(Inventory inventory, Slot<C> slot) {
+		if (air(slot.cell())) {
+			return true;
+		}
+		List<Stack> held = new ArrayList<>();
+		for (int i = 0; i < inventory.size(); i++) {
+			Stack stack = inventory.get(i);
+			if (inventory.isBuildingMaterial(i) && stack != null) {
+				held.add(stack.copy());
+			}
+		}
+		for (Stack required : requirementCopies(slot.cell())) {
+			for (Stack stack : held) {
+				if (matches(required, stack)) {
+					useItem(required, stack);
+					if (required.count() == 0) {
+						break;
+					}
+				}
+			}
+			if (required.count() != 0) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Takes the requirements out of the inventory. As in the original, every slot is looked at
+	 * here, the ones that give no building material included; a requirement that cannot be paid
+	 * whole stops the payment.
+	 */
+	private void pay(Inventory inventory, Slot<C> slot) {
+		if (air(slot.cell())) {
+			return;
+		}
+		for (Stack required : requirementCopies(slot.cell())) {
+			for (int i = 0; i < inventory.size(); i++) {
+				Stack stack = inventory.get(i);
+				if (stack != null && matches(required, stack)) {
+					useItem(required, stack);
+					inventory.set(i, stack.count() == 0 ? null : stack);
+					if (required.count() == 0) {
+						break;
+					}
+				}
+			}
+			if (required.count() != 0) {
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Whether {@code stack} can pay {@code required}: the same item, not empty, and the same
+	 * damage unless the stack is damageable.
+	 */
+	public static boolean matches(Stack required, Stack stack) {
+		return required.item() == stack.item() && stack.count() > 0
+				&& (stack.damageable() || required.damage() == stack.damage());
+	}
+
+	/**
+	 * Pays {@code required} (changed in place) with {@code stack} (changed in place). A damageable
+	 * stack pays with durability: it takes the requirement's damage when it has that much left,
+	 * and is used up at its maximum damage. Any other stack pays with items, as many as it has.
+	 * A stack used up whose item has a container turns into one container.
+	 */
+	public static void useItem(Stack required, Stack stack) {
+		if (stack.damageable()) {
+			if (required.damage() + stack.damage() <= stack.maxDamage()) {
+				stack.setDamage(required.damage() + stack.damage());
+				required.setCount(0);
+			}
+			if (stack.damage() >= stack.maxDamage()) {
+				stack.setCount(0);
+			}
+		} else if (stack.count() >= required.count()) {
+			stack.setCount(stack.count() - required.count());
+			required.setCount(0);
+		} else {
+			required.setCount(required.count() - stack.count());
+			stack.setCount(0);
+		}
+		if (stack.count() == 0 && stack.container() != null) {
+			stack.becomeOneOf(stack.container());
+		}
+	}
+
+	/**
+	 * The default requirements of a block: what was stored when it was captured (its drops), or,
+	 * when nothing was stored, one of the block's own item.
+	 */
+	public static List<Stack> defaultRequirements(List<Stack> stored, Stack blockItem) {
+		return stored.isEmpty() ? List.of(blockItem) : stored;
+	}
+
+	/**
+	 * The items the build still needs, recomputed after every call: the requirements of the
+	 * cells left in the build lists, summed by item and damage; a damageable item is listed once,
+	 * as one undamaged item. Most items first, then the higher item number, then the higher
+	 * damage.
+	 */
+	public List<Stack> neededItems() {
+		return neededItems.stream().map(Stack::copy).toList();
+	}
+
+	/** The cells to post-process once the build is over: every cell that is not air, bottom up. */
+	public List<Slot<C>> postProcessingList() {
+		return List.copyOf(postProcessingList);
+	}
+
+	private record ItemKey(int item, int damage) {
+	}
+
+	private void recomputeNeededItems() {
+		Map<ItemKey, Stack> sums = new TreeMap<>(Comparator.comparingInt(ItemKey::item).thenComparingInt(ItemKey::damage));
+		addNeeds(sums, primaryList, true);
+		addNeeds(sums, secondaryList, false);
+		TreeSet<Stack> needed = new TreeSet<>(NEEDED_ORDER);
+		for (Stack sum : sums.values()) {
+			if (sum.damageable()) {
+				needed.add(new Stack(sum.item(), 1, 0, sum.maxDamage(), sum.container()));
+			} else {
+				needed.add(sum);
+			}
+		}
+		neededItems = List.copyOf(needed);
+	}
+
+	/** Primary cells count a requirement of no items too (it lists the item); secondary ones do not. */
+	private void addNeeds(Map<ItemKey, Stack> sums, Deque<Slot<C>> list, boolean keepEmpty) {
+		for (Slot<C> slot : list) {
+			if (air(slot.cell())) {
+				continue;
+			}
+			for (Stack stack : cells.requirements(slot.cell())) {
+				if (stack == null || (!keepEmpty && stack.count() == 0)) {
+					continue;
+				}
+				Stack sum = sums.get(new ItemKey(stack.item(), stack.damage()));
+				if (sum == null) {
+					sums.put(new ItemKey(stack.item(), stack.damage()), stack.copy());
+				} else {
+					sum.setCount(sum.count() + stack.count());
+				}
+			}
+		}
+	}
+
+	private static final Comparator<Stack> NEEDED_ORDER = Comparator.comparingInt(Stack::count).reversed()
+			.thenComparing(Comparator.comparingInt(Stack::item).reversed())
+			.thenComparing(Comparator.comparingInt(Stack::damage).reversed());
 
 	private Slot<C> nextTemplate(Site<C> site, Inventory inventory, Deque<Slot<C>> list) {
 		while (!list.isEmpty()) {
@@ -238,6 +521,15 @@ public final class BlueprintBuild<C> {
 
 		public void setDamage(int damage) {
 			this.damage = damage;
+		}
+
+		/** Turns this stack into one undamaged item of {@code other}'s kind. */
+		void becomeOneOf(Stack other) {
+			item = other.item;
+			maxDamage = other.maxDamage;
+			container = other.container;
+			count = 1;
+			damage = 0;
 		}
 
 		/** A copy (the container prototype is shared). */

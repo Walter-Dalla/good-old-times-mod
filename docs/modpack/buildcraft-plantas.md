@@ -67,3 +67,46 @@ Qualquer item serve de material: o robô usa o item sobre o topo do bloco de bai
 **Fim.** O construtor está pronto quando, depois de uma chamada, as duas listas estão vazias (antes da primeira chamada ele nunca está pronto).
 
 Ex.: molde 2 x 2 x 2 com "bloco" em (0, 0) e (1, 1) de cada camada (x, z), âncora na origem, mundo vazio: a primeira chamada anda a limpeza inteira (tudo ar, nada a limpar) e não entrega nada; as seguintes entregam (0,0,0), (1,0,1), (0,1,0), (1,1,1), um item cada.
+
+## Construção de uma planta
+
+Três listas de construção, mais a de pós-processamento, todas em coordenadas do mundo, x e depois z dentro de cada camada:
+
+| Lista | Ordem das camadas | Quem entra | Modo |
+|---|---|---|---|
+| Limpeza | de cima para baixo | **toda** célula da planta, ar incluído | limpar se inválida |
+| Primária | de baixo para cima | as células de bloco sólido (cubo cheio) | construir |
+| Secundária | de baixo para cima | o resto: blocos não sólidos (tocha, porta, líquido...) e as células de ar | construir |
+| Pós-processamento | de baixo para cima | toda célula que não é ar | rodada no fim |
+
+**Validade.** Uma célula é válida quando o mundo já tem ali o que ela pede (uma célula de ar é válida sobre ar). Uma célula **ignorada** pela regra do seu bloco (camada de neve, grama baixa, gelo, cabeça de pistão, líquido que não é fonte) conta sempre como feita e não custa nada. Validade, ignorar e requisitos vêm da regra do bloco, na camada do jogo.
+
+**Próxima célula.** A limpeza vem antes, depois a primária, depois a secundária: a secundária só começa quando a primária está vazia. Na lista da vez, as células são tiradas da frente uma a uma, na mesma chamada:
+
+- válida ou ignorada: descartada;
+- de limpeza: entregue ao robô se o bloco do mundo **não é macio**; senão descartada (o bloco macio é coberto depois pela construção);
+- de construção: entregue se o mundo está no modo criativo (nada é gasto), ou se o inventário paga **todos** os requisitos dela (então eles são gastos); senão ela é posta de lado e a próxima é olhada.
+
+As células postas de lado voltam para o **fim** da lista, na ordem em que saíram. Se nenhuma pode ser paga, a lista inteira é olhada nessa chamada e volta na mesma ordem.
+
+**Ar.** Uma célula de ar entra na secundária e "constrói" esvaziando o bloco do mundo; não precisa de item. Assim um bloco macio que a limpeza pulou (água) sai no fim.
+
+**Fim.** Pronto quando as três listas estão vazias depois de uma chamada.
+
+### Requisitos e pagamento
+
+- **Requisitos de uma célula** (regra padrão): o que foi guardado na captura (o que o bloco solta ao ser quebrado); se nada foi guardado, um item do próprio bloco. As regras por categoria mudam isso (ver a lane do jogo).
+- **Um item paga um requisito** quando é o mesmo item, a pilha não está vazia e o dano é o mesmo, a não ser que o item tenha durabilidade (aí qualquer dano serve).
+- **Pagar com durabilidade**: um item com durabilidade paga o requisito inteiro recebendo o dano pedido, se ainda tem esse tanto; quando chega ao dano máximo, some. Ex.: picareta com dano 10 de 100, requisito de dano 30: fica com 40. Requisito de 61 sobre 40: não paga. Requisito de 60: paga e a picareta some.
+- **Pagar com itens**: tira da pilha até o que o requisito pede; o que faltar fica para a próxima pilha.
+- **Recipiente**: uma pilha que se esvazia e cujo item tem recipiente vira **um** recipiente vazio (o balde de água vira balde).
+- **Conferência**: com cópias das pilhas dos espaços de material, os requisitos são pagos em ordem; as cópias gastas por um requisito não servem para o próximo. Se algum fica sem pagar, a célula não sai.
+- **Pagamento**: igual, mas nas pilhas de verdade. Como no original, o pagamento olha **todos** os espaços, inclusive o do molde ou planta do construtor, que a conferência não conta (sem efeito prático: um requisito nunca é um item de planta).
+
+### Itens que faltam
+
+A tela do construtor lista os itens que a construção ainda pede, recalculados depois de cada chamada: os requisitos das células que restam nas listas primária e secundária, somados por item e dano. Um item com durabilidade aparece uma vez, como um item sem dano. Ordem: maior quantidade primeiro, depois o número do item maior, depois o dano maior. Uma célula ignorada que ainda está na lista conta, como no original. Ex.: duas pedras, uma tocha e duas picaretas com danos diferentes: 2 pedras, 1 picareta, 1 tocha.
+
+### Pós-processamento
+
+Quando a planta termina, o robô roda, para cada célula da lista de pós-processamento (em ordem), o pós-processamento da regra do seu bloco (a regra padrão não faz nada).
