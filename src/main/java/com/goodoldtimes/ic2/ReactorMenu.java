@@ -18,7 +18,9 @@ import net.minecraft.world.item.ItemStack;
  * (it reaches the client with the opening data), centred, 6 rows each, then the 27 slots of the
  * player inventory and the 9 of the hotbar. A grid slot takes only reactor parts, and only while
  * its column is still within the reactor's current size. Four data slots carry the output, the
- * hull heat in two 16-bit halves and the current size.
+ * hull heat in two 16-bit halves and the current size. The screen draws neither output nor heat
+ * (nor did 1.2.5's), but the 1.2.5 container synced both to the client all the same; they stay
+ * here as the open reactor's read-out, part of the menu's contract for the heat effects to come.
  * <p>
  * The positions are those of {@code tools/textures/ic2_reactor.py} ({@code GRID_TOP},
  * {@code GRID_CENTRE}, {@code INVENTORY_TOP}), which draws the frames: change both together.
