@@ -55,3 +55,29 @@ Animação: uma velocidade (começa em 1,0) e um estágio (começa em 0), os doi
 Bloco: de metal, dureza 0,5, não é um cubo inteiro, fica de frente para o jogador ao ser posto e a chave inglesa o gira. Um balde cheio usado nela enche as entradas. A tela "Refinery Setup" define os filtros: clicar no filtro com um balde cheio no cursor escolhe aquele líquido.
 
 Diferenças do 1.2.5: as marcas de quem entregou MJ envelhecem a cada tique, como nas outras máquinas (no 1.2.5 a refinaria nunca as envelhecia).
+
+## Bomba
+
+Regra: `LiquidPumpRule`.
+
+A bomba desce um tubo até o líquido que está embaixo dela, encontra as fontes desse líquido ligadas ao ponto onde o tubo chegou e tira uma de cada vez, guardando 1000 unidades por fonte, que entrega aos vizinhos.
+
+Energia: o reservatório recebe no mínimo e no máximo 10 MJ por vez, ativa com 10 e guarda até 100, com a perda comum (`buildcraft-energia.md`). A bomba pede 10 MJ aos canos de energia sempre.
+
+Estado: a altura do tubo (fracionária; começa na altura da bomba), a altura do alvo (começa na altura da bomba), o líquido guardado e a quantidade, e a fila de fontes por camada. A fila não é gravada: volta a ser procurada no próximo múltiplo de 100 tiques.
+
+Um tique, nesta ordem (depois do tique do reservatório):
+
+1. **Tubo.** Se o tubo está mais de 0,01 bloco acima do alvo, desce 0,01 e o tique acaba ali, sem entregar nada. Descer um bloco leva 100 tiques.
+2. **Bombear**, só com a quantidade guardada em 0. Se a próxima célula da fila ainda é uma fonte, o líquido dela passa a ser o guardado e a bomba gasta 10 MJ (só se o reservatório entrega exatamente 10); então a célula sai da fila e do mundo (água também) e a bomba guarda 1000 unidades. Senão, quando o tempo do mundo é múltiplo de 100, a fila é esvaziada e procurada de novo a partir da célula na coluna da bomba, na altura do alvo; se continua vazia, a bomba olha para baixo a partir da célula sob ela: a primeira célula com líquido vira o alvo (e o tique acaba ali); qualquer outra célula que não seja ar encerra a busca.
+3. **Entregar.** O que está guardado é oferecido aos seis vizinhos na ordem baixo, cima, norte, sul, oeste, leste; cada um fica com o que pode.
+
+Procura: a partir da célula de partida, por todas as células do mesmo líquido (fontes ou não), para os quatro lados e para cima, nunca para baixo. Só as fontes entram na fila. Uma célula a mais de 64 blocos na horizontal da bomba (distância ao quadrado acima de 4096) é marcada, mas não entra na fila nem continua a procura. A camada mais alta é bombeada primeiro; dentro de uma camada, a célula encontrada por último sai primeiro. Cada rodada da procura visita as células encontradas na rodada anterior em ordem de x, depois z, depois y.
+
+Bloco: de metal, dureza 5. O tubo é desenhado pelo bloco, não é uma entidade. Canos de líquido se ligam à bomba, mas um cano de madeira não puxa nada dela (no 1.2.5 a bomba não era um recipiente de líquido).
+
+Diferenças do 1.2.5:
+
+- O 1.2.5 conferia uma ponta da fila e retirava a outra; aqui a célula conferida é a retirada.
+- O 1.2.5 acrescentava a procura nova à fila antiga, sem esvaziá-la, e uma célula que deixou de ser fonte na ponta da fila travava a bomba para sempre; aqui a fila é esvaziada antes de cada procura.
+- No 1.2.5 as células achadas para os lados podiam entrar na lista da camada de cima por engano; aqui cada célula entra na camada da própria altura.
