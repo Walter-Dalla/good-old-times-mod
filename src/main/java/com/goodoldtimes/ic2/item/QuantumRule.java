@@ -113,6 +113,17 @@ public final class QuantumRule {
 	}
 
 	/**
+	 * Whether the player starves under the helmet: after the helmet's tick it holds less than
+	 * {@link #FOOD_COST}, so it cannot feed, and the food level is 0.
+	 *
+	 * @param charge    EU left in the helmet after its tick
+	 * @param foodLevel the player's food level after the helmet's tick
+	 */
+	public static boolean starves(int charge, int foodLevel) {
+		return charge < FOOD_COST && foodLevel == 0;
+	}
+
+	/**
 	 * The leggings' speed push.
 	 *
 	 * @param charge        EU in the leggings

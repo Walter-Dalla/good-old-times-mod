@@ -5,6 +5,7 @@ import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.ChainsawItem;
 import com.goodoldtimes.ic2.Ic2Advancements;
+import com.goodoldtimes.ic2.Ic2Armor;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.MiningLaserEntity;
@@ -20,7 +21,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * In-world checks of the IndustrialCraft 2 advancement area
@@ -73,6 +79,65 @@ public class Ic2AdvancementGameTests {
 			leave(helper, player);
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * The laser's condition: a hit that leaves the ender dragon dead counts, through the dragon or
+	 * any of its parts; a live dragon or another entity does not. A dragon that is not sitting
+	 * takes the killing blow at 1 health in its dying phase.
+	 */
+	@GameTest
+	public void laserKillConditionSeesTheDragonAndItsParts(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			EnderDragon dragon = helper.spawnWithNoFreeWill(EntityTypes.ENDER_DRAGON, TARGET.above(4));
+			EnderDragonPart part = dragon.getSubEntities()[0];
+			check(helper, !MiningLaserEntity.killsDragon(dragon), "a live dragon counted");
+			check(helper, !MiningLaserEntity.killsDragon(part), "a live dragon's part counted");
+			Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, TARGET);
+			pig.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 100.0F);
+			check(helper, !MiningLaserEntity.killsDragon(pig), "a dead pig counted");
+
+			dragon.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 1000.0F);
+			check(helper, MiningLaserEntity.killsDragon(dragon), "the killed dragon did not count");
+			for (EnderDragonPart each : dragon.getSubEntities()) {
+				check(helper, MiningLaserEntity.killsDragon(each), "the killed dragon's part " + each.name + " did not count");
+			}
+		} finally {
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * The worn quantum helmet's tick: at food level 0 with less than the feeding cost the player
+	 * gets {@code starve_with_q_helmet}; with the cost in it the helmet feeds instead, and at food
+	 * level 1 nothing is granted.
+	 */
+	@GameTest
+	public void emptyQuantumHelmetAtFoodZeroGrantsTheAdvancement(GameTestHelper helper) {
+		ServerPlayer charged = helper.makeMockServerPlayerInLevel();
+		ServerPlayer fed = helper.makeMockServerPlayerInLevel();
+		ServerPlayer starving = helper.makeMockServerPlayerInLevel();
+		try {
+			check(helper, !helmetTick(helper, charged, Ic2Electric.charged(Ic2Armor.QUANTUM_HELMET), 0), "granted with a charged helmet");
+			check(helper, charged.getFoodData().getFoodLevel() > 0, "the charged helmet did not feed");
+			check(helper, !helmetTick(helper, fed, new ItemStack(Ic2Armor.QUANTUM_HELMET), 1), "granted at food level 1");
+			check(helper, helmetTick(helper, starving, new ItemStack(Ic2Armor.QUANTUM_HELMET), 0), "not granted at food 0 with no charge");
+		} finally {
+			leave(helper, charged);
+			leave(helper, fed);
+			leave(helper, starving);
+		}
+		helper.succeed();
+	}
+
+	/** One server tick of {@code helmet} worn by the player at {@code food}; whether the starve advancement is then done. */
+	private static boolean helmetTick(GameTestHelper helper, ServerPlayer player, ItemStack helmet, int food) {
+		player.setItemSlot(EquipmentSlot.HEAD, helmet);
+		player.getFoodData().setFoodLevel(food);
+		helmet.getItem().inventoryTick(helmet, helper.getLevel(), player, EquipmentSlot.HEAD);
+		return done(helper, player, QuantumArmorItem.STARVE_ADVANCEMENT);
 	}
 
 	/** The name {@code Ic2Explosives} awards when a nuke kills the player who placed it. */

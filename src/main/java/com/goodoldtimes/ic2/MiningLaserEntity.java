@@ -18,6 +18,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
+import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -175,14 +176,20 @@ public class MiningLaserEntity extends Entity {
 		DamageSource source = owner instanceof Player player ? level.damageSources().playerAttack(player)
 				: owner != null ? level.damageSources().mobAttack(owner) : level.damageSources().generic();
 		entity.igniteForSeconds(damage);
-		if (entity.hurtServer(level, source, damage) && owner instanceof ServerPlayer player && killedDragon(entity)) {
+		if (entity.hurtServer(level, source, damage) && owner instanceof ServerPlayer player && killsDragon(entity)) {
 			Ic2Advancements.award(player, DRAGON_ADVANCEMENT);
 		}
 	}
 
-	private static boolean killedDragon(Entity entity) {
+	/**
+	 * Whether {@code entity}, just hurt, is the ender dragon or a part of it and that dragon is
+	 * dead. A dragon that is not sitting takes the killing blow at 1 health in its dying phase,
+	 * so that phase counts as dead too.
+	 */
+	public static boolean killsDragon(Entity entity) {
 		EnderDragon dragon = entity instanceof EnderDragon whole ? whole : entity instanceof EnderDragonPart part ? part.parentMob : null;
-		return dragon != null && dragon.isDeadOrDying();
+		return dragon != null
+				&& (dragon.isDeadOrDying() || dragon.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.DYING);
 	}
 
 	/**

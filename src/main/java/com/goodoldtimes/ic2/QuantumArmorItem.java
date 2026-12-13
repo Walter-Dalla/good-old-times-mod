@@ -85,7 +85,7 @@ public class QuantumArmorItem extends ElectricArmorItem {
 				}
 				player.removeEffect(MobEffects.POISON);
 				spend(stack, helmet.spent());
-				if (!Ic2Electric.canUse(stack, QuantumRule.FOOD_COST) && player.getFoodData().getFoodLevel() == 0
+				if (QuantumRule.starves(Ic2Electric.charge(stack), player.getFoodData().getFoodLevel())
 						&& player instanceof ServerPlayer serverPlayer) {
 					Ic2Advancements.award(serverPlayer, STARVE_ADVANCEMENT);
 				}
