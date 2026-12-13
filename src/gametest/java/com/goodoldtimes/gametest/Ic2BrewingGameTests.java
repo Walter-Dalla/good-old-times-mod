@@ -2,10 +2,12 @@ package com.goodoldtimes.gametest;
 
 import com.goodoldtimes.ic2.BarrelBlock;
 import com.goodoldtimes.ic2.BarrelBlockEntity;
+import com.goodoldtimes.ic2.BoozeMugItem;
 import com.goodoldtimes.ic2.Ic2Brewing;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Crops;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.brew.BarrelRule;
 import com.goodoldtimes.ic2.brew.Booze;
 
@@ -13,6 +15,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -21,6 +24,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -106,6 +110,76 @@ public class Ic2BrewingGameTests {
 			helper.getLevel().getServer().getPlayerList().remove(player);
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * A treetap on the north face of a beer barrel (4 litres, 4 wheat, 2 hops) is used up and shown
+	 * on that face. An empty mug on the east face draws nothing; on the north face it becomes a mug
+	 * of the barrel's beer, named after it, and the barrel keeps 3 litres with its recipe fixed.
+	 */
+	@GameTest
+	public void mugDrawsBeerFromTheTappedBarrel(GameTestHelper helper) {
+		helper.setBlock(BARREL, Ic2Brewing.BARREL);
+		helper.getBlockEntity(BARREL, BarrelBlockEntity.class).setRule(BarrelRule.restore(BarrelRule.BEER, 4, 0, true, 0, 4, 2, 0, 0, 0));
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			ItemStack treetap = new ItemStack(Ic2Resources.TREETAP);
+			rightClick(helper, player, treetap, BARREL, Direction.NORTH);
+			check(helper, treetap.isEmpty(), "the treetap was not used up");
+			check(helper, helper.getBlockState(BARREL).getValue(BarrelBlock.TREETAP) == BarrelBlock.Tap.NORTH,
+					"treetap state " + helper.getBlockState(BARREL).getValue(BarrelBlock.TREETAP));
+			BarrelRule rule = rule(helper);
+			check(helper, rule.hasTreetap() && rule.treetapSide() == Direction.NORTH.get3DDataValue(), "treetap side " + rule.treetapSide());
+
+			ItemStack mug = new ItemStack(Ic2Brewing.EMPTY_MUG);
+			rightClick(helper, player, mug, BARREL, Direction.EAST);
+			check(helper, player.getMainHandItem().is(Ic2Brewing.EMPTY_MUG) && rule.amount() == 4, "a mug drew from a face with no treetap");
+
+			BarrelRule same = BarrelRule.restore(BarrelRule.BEER, 4, 0, true, 0, 4, 2, 0, 0, 0);
+			Booze expected = Booze.of(same);
+			rightClick(helper, player, mug, BARREL, Direction.NORTH);
+			ItemStack full = player.getMainHandItem();
+			check(helper, full.is(Ic2Brewing.BOOZE_MUG), "the mug became " + full);
+			check(helper, expected.equals(full.get(Ic2Brewing.BOOZE)), "the mug holds " + full.get(Ic2Brewing.BOOZE) + ", expected " + expected);
+			check(helper, full.getHoverName().getString().equals(expected.name()), "mug name " + full.getHoverName().getString());
+			CustomModelData look = full.get(DataComponents.CUSTOM_MODEL_DATA);
+			check(helper, look != null && BoozeMugItem.look(expected).equals(look.getString(0)), "mug look " + look);
+			check(helper, rule.amount() == 3 && !rule.detailed(), "barrel after the draw: " + rule.amount() + " L, detailed " + rule.detailed());
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Of two one-litre beer barrels, the one with a treetap does not age. Hitting it gives the
+	 * treetap back, clears the face and spills its litre (the barrel is new again).
+	 */
+	@GameTest
+	public void tappedBarrelStopsAgeing(GameTestHelper helper) {
+		BlockPos open = new BlockPos(5, 2, 5);
+		helper.setBlock(BARREL, Ic2Brewing.BARREL);
+		helper.setBlock(open, Ic2Brewing.BARREL);
+		ServerPlayer player = survivalPlayer(helper);
+		rightClick(helper, player, new ItemStack(Items.WATER_BUCKET), BARREL, Direction.SOUTH);
+		rightClick(helper, player, new ItemStack(Items.WATER_BUCKET), open, Direction.SOUTH);
+		rightClick(helper, player, new ItemStack(Ic2Resources.TREETAP), BARREL, Direction.SOUTH);
+		helper.runAfterDelay(10, () -> {
+			try {
+				BarrelRule tapped = rule(helper);
+				BarrelRule ageing = helper.getBlockEntity(open, BarrelBlockEntity.class).rule();
+				check(helper, tapped.age() == 0, "the tapped barrel aged to " + tapped.age());
+				check(helper, ageing.age() >= 10, "the open barrel only aged to " + ageing.age());
+
+				helper.getBlockState(BARREL).attack(helper.getLevel(), helper.absolutePos(BARREL), player);
+				check(helper, helper.getBlockState(BARREL).getValue(BarrelBlock.TREETAP) == BarrelBlock.Tap.NONE, "the treetap is still shown");
+				check(helper, !tapped.hasTreetap() && tapped.isEmpty() && tapped.detailed(), "the hit barrel holds " + tapped.amount() + " L");
+				helper.assertItemEntityPresent(Ic2Resources.TREETAP, BARREL, 1.5);
+			} finally {
+				helper.getLevel().getServer().getPlayerList().remove(player);
+			}
+			helper.succeed();
+		});
 	}
 
 	static ServerPlayer survivalPlayer(GameTestHelper helper) {

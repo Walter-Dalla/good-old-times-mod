@@ -1,5 +1,6 @@
 package com.goodoldtimes.ic2;
 
+import java.util.Locale;
 import java.util.Random;
 
 import org.jspecify.annotations.Nullable;
@@ -10,7 +11,9 @@ import com.goodoldtimes.ic2.brew.Booze;
 import com.goodoldtimes.ic2.construction.ScaffoldRule;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -25,6 +28,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -32,10 +37,51 @@ import net.minecraft.world.phys.BlockHitResult;
  * water bucket, a water cell, wheat, hops or sugar cane fills it (a sneaking player gives one
  * item); hitting it hands the barrel back as an item with its contents and leaves the wooden
  * scaffold it was made from. Broken any other way, it drops a scaffold and an empty barrel.
+ * An unworn treetap used on a side face goes in there ({@link #TREETAP}): ageing stops, an empty
+ * mug draws from that face, and hitting the barrel then gives the treetap back and spills a litre.
  */
 public class BarrelBlock extends BaseEntityBlock {
+	/** The side face holding a treetap, if any. */
+	public enum Tap implements StringRepresentable {
+		NONE(null), NORTH(Direction.NORTH), SOUTH(Direction.SOUTH), WEST(Direction.WEST), EAST(Direction.EAST);
+
+		private final @Nullable Direction face;
+
+		Tap(@Nullable Direction face) {
+			this.face = face;
+		}
+
+		/** The face, or {@code null} for {@link #NONE}. */
+		public @Nullable Direction face() {
+			return face;
+		}
+
+		/** The tap of a face; top and bottom have none. */
+		public static Tap of(Direction face) {
+			for (Tap tap : values()) {
+				if (tap.face == face) {
+					return tap;
+				}
+			}
+			return NONE;
+		}
+
+		@Override
+		public String getSerializedName() {
+			return name().toLowerCase(Locale.ROOT);
+		}
+	}
+
+	public static final EnumProperty<Tap> TREETAP = EnumProperty.create("treetap", Tap.class);
+
 	public BarrelBlock(Properties properties) {
 		super(properties);
+		registerDefaultState(stateDefinition.any().setValue(TREETAP, Tap.NONE));
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(TREETAP);
 	}
 
 	/**
@@ -49,6 +95,9 @@ public class BarrelBlock extends BaseEntityBlock {
 			return InteractionResult.PASS;
 		}
 		ItemStack stack = player.getItemInHand(hand);
+		if (stack.is(Ic2Resources.TREETAP)) {
+			return putTreetap(player, level, pos, hand, hit.getDirection());
+		}
 		BarrelRule.Input input = inputOf(stack);
 		if (input == null) {
 			return InteractionResult.PASS;
@@ -72,6 +121,27 @@ public class BarrelBlock extends BaseEntityBlock {
 		return InteractionResult.SUCCESS;
 	}
 
+	/** An unworn treetap goes into a side face; one is used up unless the player has infinite materials. */
+	private static InteractionResult putTreetap(Player player, Level level, BlockPos pos, InteractionHand hand, Direction face) {
+		ItemStack stack = player.getItemInHand(hand);
+		if (stack.getDamageValue() != 0 || Tap.of(face) == Tap.NONE) {
+			return InteractionResult.PASS;
+		}
+		if (level.isClientSide()) {
+			return InteractionResult.SUCCESS;
+		}
+		if (!(level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel)) {
+			return InteractionResult.PASS;
+		}
+		barrel.rule().setTreetapSide(face.get3DDataValue());
+		barrel.setChanged();
+		level.setBlock(pos, level.getBlockState(pos).setValue(TREETAP, Tap.of(face)), Block.UPDATE_ALL);
+		if (!player.hasInfiniteMaterials()) {
+			stack.shrink(1);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
 	/** The barrel input an item is, or {@code null}. */
 	static BarrelRule.@Nullable Input inputOf(ItemStack stack) {
 		if (stack.is(Items.WATER_BUCKET)) {
@@ -92,10 +162,21 @@ public class BarrelBlock extends BaseEntityBlock {
 		return null;
 	}
 
-	/** Hitting the barrel drops it as an item holding its drink and turns the block back into a wooden scaffold. */
+	/**
+	 * Hitting a tapped barrel drops the treetap, takes it out and spills one litre; hitting any
+	 * other barrel drops it as an item holding its drink and turns the block back into a wooden scaffold.
+	 */
 	@Override
 	protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
 		if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel)) {
+			return;
+		}
+		if (barrel.rule().hasTreetap()) {
+			popResource(level, pos, new ItemStack(Ic2Resources.TREETAP));
+			barrel.rule().setTreetapSide(0);
+			barrel.rule().drain(1);
+			barrel.setChanged();
+			level.setBlock(pos, state.setValue(TREETAP, Tap.NONE), Block.UPDATE_ALL);
 			return;
 		}
 		popResource(level, pos, BarrelItem.of(Booze.of(barrel.rule())));

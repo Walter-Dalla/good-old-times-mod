@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:booze_barrel"
+  ],
+  "result": {
+    "id": "good-old-times:booze_barrel"
+  }
+}

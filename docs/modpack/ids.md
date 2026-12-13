@@ -471,6 +471,8 @@ O saco de sementes guarda a planta no componente de item `good-old-times:crop_se
 | `good-old-times:booze_barrel` | bloco | `ic2` | ic2-rest |
 | `good-old-times:booze_barrel` | item | `ic2` | ic2-rest |
 | `good-old-times:booze_barrel` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:empty_mug` | item | `ic2` | ic2-rest |
+| `good-old-times:booze_mug` | item | `ic2` | ic2-rest |
 
 O barril de bebida em item e as canecas de bebida guardam a bebida no componente de item `good-old-times:booze` (tipo, litros, as três proporções da cerveja e o progresso do rum; salvo com a pilha e enviado ao cliente). O id leva o qualificativo porque o jogo já tem o seu `barrel`.
 

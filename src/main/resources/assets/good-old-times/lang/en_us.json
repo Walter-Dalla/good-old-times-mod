@@ -363,5 +363,7 @@
 	"block.good-old-times.miner": "Miner",
 	"block.good-old-times.booze_barrel": "Booze Barrel",
 	"item.good-old-times.booze_barrel": "Empty Booze Barrel",
-	"item.good-old-times.booze_barrel.filled": "%sL Booze Barrel"
+	"item.good-old-times.booze_barrel.filled": "%sL Booze Barrel",
+	"item.good-old-times.empty_mug": "Stone Mug",
+	"item.good-old-times.booze_mug": "Booze Mug"
 }

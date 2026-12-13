@@ -1,0 +1,9 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 brewing recipes
+9b168db44ce38c4d757bc2829c440cc441c8e74e data/good-old-times/advancement/recipes/misc/booze_barrel.json
+2c9297a9517304b2a77962d0bb24ed86d68b2d90 data/good-old-times/advancement/recipes/misc/booze_barrel_emptied.json
+70dfb9b015a513cb0281989de73c99acc7d80b0f data/good-old-times/advancement/recipes/misc/empty_mug.json
+77bb3574ddf3e4aaa853a69d0c85072af6aa4b59 data/good-old-times/advancement/recipes/misc/empty_mug_from_booze_mug.json
+07711eec736be4275ace6c9e5ff9836dfda4bd5c data/good-old-times/recipe/booze_barrel.json
+a24e0dff9acca61b7c50f69234758969391a0f15 data/good-old-times/recipe/booze_barrel_emptied.json
+769c0477fc3e3f39a0be5fee929050e75af22631 data/good-old-times/recipe/empty_mug.json
+0fbf8fd39575056d1067821090308ca7d88ea616 data/good-old-times/recipe/empty_mug_from_booze_mug.json

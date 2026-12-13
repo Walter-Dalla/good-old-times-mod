@@ -1,35 +1,107 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ic2.BarrelBlock;
+import com.goodoldtimes.ic2.BoozeMugItem;
 import com.goodoldtimes.ic2.Ic2Brewing;
 import com.goodoldtimes.ic2.Ic2Construction;
+import com.goodoldtimes.ic2.Ic2Resources;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 
+import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
+import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.client.renderer.item.SelectItemModel;
+import net.minecraft.client.renderer.item.properties.select.CustomModelDataProperty;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
-/** Data of the IndustrialCraft 2 brewing area: loot and models. */
+/** Data of the IndustrialCraft 2 brewing area: recipes, loot and models. */
 final class Ic2BrewingData {
 	private Ic2BrewingData() {
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
+		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
+	}
+
+	/**
+	 * The recipes of 1.95b: the barrel from planks around a rubber wood in a column, the stone mug
+	 * from seven stone in a C; a barrel or a booze mug alone in the grid comes back empty.
+	 */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					shaped(RecipeCategory.MISC, Ic2Brewing.BARREL_ITEM)
+							.pattern("P").pattern("W").pattern("P")
+							.define('P', ItemTags.PLANKS)
+							.define('W', Ic2Resources.RUBBER_WOOD_ITEM)
+							.unlockedBy("has_rubber_wood", has(Ic2Resources.RUBBER_WOOD_ITEM))
+							.save(output, key("booze_barrel"));
+					shapeless(RecipeCategory.MISC, Ic2Brewing.BARREL_ITEM)
+							.requires(Ic2Brewing.BARREL_ITEM)
+							.unlockedBy("has_booze_barrel", has(Ic2Brewing.BARREL_ITEM))
+							.save(output, key("booze_barrel_emptied"));
+					shaped(RecipeCategory.MISC, Ic2Brewing.EMPTY_MUG)
+							.pattern("SS ").pattern("SSS").pattern("SS ")
+							.define('S', Items.STONE)
+							.unlockedBy("has_stone", has(Items.STONE))
+							.save(output, key("empty_mug"));
+					shapeless(RecipeCategory.MISC, Ic2Brewing.EMPTY_MUG)
+							.requires(Ic2Brewing.BOOZE_MUG)
+							.unlockedBy("has_booze_mug", has(Ic2Brewing.BOOZE_MUG))
+							.save(output, key("empty_mug_from_booze_mug"));
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "IndustrialCraft 2 brewing recipes";
+		}
+	}
+
+	static ResourceKey<Recipe<?>> key(String id) {
+		return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));
 	}
 
 	/** A barrel broken other than by hitting it gives the wooden scaffold back and an empty barrel item. */
@@ -54,7 +126,9 @@ final class Ic2BrewingData {
 
 	/**
 	 * The barrel block: {@code block/booze_barrel_top} on top and bottom, {@code block/booze_barrel_side}
-	 * around. The barrel item is a flat item of its own.
+	 * around; with a treetap, that face shows {@code block/booze_barrel_tapped} (a north-facing model
+	 * turned). The barrel item and the empty mug are flat items; the booze mug picks
+	 * {@code item/booze_mug_<look>} by the first string of its custom model data, a brew when it has none.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -67,13 +141,37 @@ final class Ic2BrewingData {
 			Material side = TextureMapping.getBlockTexture(Ic2Brewing.BARREL, "_side");
 			Identifier plain = ModelTemplates.CUBE_COLUMN.create(Ic2Brewing.BARREL,
 					new TextureMapping().put(TextureSlot.END, top).put(TextureSlot.SIDE, side), generators.modelOutput);
-			generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(Ic2Brewing.BARREL,
-					BlockModelGenerators.plainVariant(plain)));
+			Identifier tapped = ModelTemplates.CUBE.createWithSuffix(Ic2Brewing.BARREL, "_tapped", new TextureMapping()
+					.put(TextureSlot.UP, top)
+					.put(TextureSlot.DOWN, top)
+					.put(TextureSlot.NORTH, TextureMapping.getBlockTexture(Ic2Brewing.BARREL, "_tapped"))
+					.put(TextureSlot.SOUTH, side)
+					.put(TextureSlot.EAST, side)
+					.put(TextureSlot.WEST, side)
+					.put(TextureSlot.PARTICLE, side), generators.modelOutput);
+			MultiVariant north = BlockModelGenerators.plainVariant(tapped);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(Ic2Brewing.BARREL)
+					.with(PropertyDispatch.initial(BarrelBlock.TREETAP).generate(tap -> switch (tap) {
+						case NONE -> BlockModelGenerators.plainVariant(plain);
+						case NORTH -> north;
+						case EAST -> north.with(BlockModelGenerators.Y_ROT_90);
+						case SOUTH -> north.with(BlockModelGenerators.Y_ROT_180);
+						case WEST -> north.with(BlockModelGenerators.Y_ROT_270);
+					})));
 		}
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.generateFlatItem(Ic2Brewing.BARREL_ITEM, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(Ic2Brewing.EMPTY_MUG, ModelTemplates.FLAT_ITEM);
+			List<SelectItemModel.SwitchCase<String>> looks = new ArrayList<>();
+			for (String look : BoozeMugItem.LOOKS) {
+				Identifier model = generators.createFlatItemModel(Ic2Brewing.BOOZE_MUG, "_" + look, ModelTemplates.FLAT_ITEM);
+				looks.add(ItemModelUtils.when(look, ItemModelUtils.plainModel(model)));
+			}
+			Identifier brew = ModelLocationUtils.getModelLocation(Ic2Brewing.BOOZE_MUG, "_" + BoozeMugItem.LOOKS.get(0));
+			generators.itemModelOutput.accept(Ic2Brewing.BOOZE_MUG,
+					ItemModelUtils.select(new CustomModelDataProperty(0), ItemModelUtils.plainModel(brew), looks));
 		}
 
 		@Override

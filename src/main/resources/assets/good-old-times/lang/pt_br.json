@@ -363,5 +363,7 @@
 	"block.good-old-times.miner": "Minerador",
 	"block.good-old-times.booze_barrel": "Barril de bebida",
 	"item.good-old-times.booze_barrel": "Barril de bebida vazio",
-	"item.good-old-times.booze_barrel.filled": "Barril de bebida (%s L)"
+	"item.good-old-times.booze_barrel.filled": "Barril de bebida (%s L)",
+	"item.good-old-times.empty_mug": "Caneca de pedra",
+	"item.good-old-times.booze_mug": "Caneca de bebida"
 }

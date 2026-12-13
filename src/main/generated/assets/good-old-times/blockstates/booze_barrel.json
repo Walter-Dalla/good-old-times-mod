@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
+    "treetap=east": {
+      "model": "good-old-times:block/booze_barrel_tapped",
+      "y": 90
+    },
+    "treetap=none": {
       "model": "good-old-times:block/booze_barrel"
+    },
+    "treetap=north": {
+      "model": "good-old-times:block/booze_barrel_tapped"
+    },
+    "treetap=south": {
+      "model": "good-old-times:block/booze_barrel_tapped",
+      "y": 180
+    },
+    "treetap=west": {
+      "model": "good-old-times:block/booze_barrel_tapped",
+      "y": 270
     }
   }
 }

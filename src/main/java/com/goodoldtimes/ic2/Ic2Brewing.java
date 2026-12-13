@@ -26,7 +26,8 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of the IndustrialCraft 2 brewing; called from {@link Ic2#register()}. The booze
- * barrel (block, item and block entity type) and the drink component it shares with the mugs.
+ * barrel (block, item and block entity type), the drink component it shares with the mugs, and
+ * the mugs.
  */
 public final class Ic2Brewing {
 	/** A drink as a component: type, amount, the three beer ratios and the rum progress. */
@@ -66,11 +67,17 @@ public final class Ic2Brewing {
 	public static final BlockEntityType<BarrelBlockEntity> BARREL_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("booze_barrel"), FabricBlockEntityTypeBuilder.create(BarrelBlockEntity::new, BARREL).build());
 
+	/** The stone mug: one per stack; draws from a tapped barrel. */
+	public static final EmptyMugItem EMPTY_MUG = CoreItems.register("empty_mug", EmptyMugItem::new, new Item.Properties().stacksTo(1));
+	/** A mug of booze: one per stack, not in the creative tab; empty ("Zero") unless drawn from a barrel. */
+	public static final BoozeMugItem BOOZE_MUG = CoreItems.register("booze_mug", BoozeMugItem::new,
+			new Item.Properties().stacksTo(1).component(BOOZE, Booze.EMPTY));
+
 	private Ic2Brewing() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(BARREL_ITEM);
+		CoreCreativeTab.add(BARREL_ITEM, EMPTY_MUG);
 		UseBlockCallback.EVENT.register(BarrelBlock::onUseBlock);
 	}
 }
