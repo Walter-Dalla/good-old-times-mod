@@ -1,8 +1,13 @@
 package com.goodoldtimes.buildcraft;
 
+import com.goodoldtimes.GoodOldTimes;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +34,16 @@ public class AutoWorkbenchBlock extends BaseEntityBlock {
 			return InteractionResult.PASS;
 		}
 		return InteractionResult.TRY_WITH_EMPTY_HAND;
+	}
+
+	/** A click with an empty hand, or an item that is no pipe, opens the screen. */
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+		if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof AutoWorkbenchBlockEntity table) {
+			player.openMenu(new SimpleMenuProvider((containerId, inventory, opener) -> AutoWorkbenchMenu.server(containerId, inventory, table),
+					Component.translatable("container." + GoodOldTimes.MOD_ID + "." + BuildCraftFactoryMachines.AUTO_WORKBENCH_ID)));
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override

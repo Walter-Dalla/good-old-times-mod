@@ -10,6 +10,8 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -22,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
  */
 public final class BuildCraftFactoryMachines {
 	/** Id of the automatic crafting table's block, item, block entity and menu. */
-	private static final String AUTO_WORKBENCH_ID = "auto_workbench";
+	static final String AUTO_WORKBENCH_ID = "auto_workbench";
 
 	/** The automatic crafting table: wood, strength 1.0, an axe mines it fastest. */
 	public static final AutoWorkbenchBlock AUTO_WORKBENCH = CoreBlocks.register(AUTO_WORKBENCH_ID, AutoWorkbenchBlock::new,
@@ -33,8 +35,16 @@ public final class BuildCraftFactoryMachines {
 	public static final BlockEntityType<AutoWorkbenchBlockEntity> AUTO_WORKBENCH_BLOCK_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id(AUTO_WORKBENCH_ID),
 			FabricBlockEntityTypeBuilder.create(AutoWorkbenchBlockEntity::new, AUTO_WORKBENCH).build());
+	/** The screen of the automatic crafting table, {@code good-old-times:auto_workbench}. */
+	private static final MenuType<AutoWorkbenchMenu> AUTO_WORKBENCH_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id(AUTO_WORKBENCH_ID), new MenuType<>(AutoWorkbenchMenu::client, FeatureFlags.VANILLA_SET));
 
 	private BuildCraftFactoryMachines() {
+	}
+
+	/** The menu type of the automatic crafting table. */
+	public static MenuType<AutoWorkbenchMenu> autoWorkbenchMenu() {
+		return AUTO_WORKBENCH_MENU;
 	}
 
 	static void register() {
