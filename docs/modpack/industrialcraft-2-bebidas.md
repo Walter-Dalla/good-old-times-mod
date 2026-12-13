@@ -63,3 +63,77 @@ A cerveja nasce com proporção de tempo 0 ("Brew"). Enquanto envelhece, a propo
 | 5 | (Black Stuff) | não sobe | |
 
 O rum não tem passos: a idade só cresce, e o que importa é quanto dela já se juntou (ver "Tirar a bebida").
+
+## Tirar a bebida
+
+**Caneca.** Clicar com uma caneca vazia na face do barril onde está a torneira tira 1 litro. A caneca cheia guarda o valor do barril **antes** de tirar, com a quantidade que o barril tinha (a quantidade só serve para o nome do barril em item; a caneca é uma bebida só). Se a pilha tinha mais de uma caneca vazia, uma sai da pilha e a cheia vai para o inventário (ou cai no chão).
+
+**A primeira tirada fixa a receita.** Ao tirar pela primeira vez (ou ao quebrar o barril), o barril deixa de ser detalhado: não aceita mais água nem ingredientes, e as contagens de cerveja viram proporções. Duas razões decidem:
+
+- lúpulo por trigo = lúpulo ÷ trigo (sem trigo e com lúpulo: 10; sem nenhum dos dois: 0);
+- sólidos por litro = (lúpulo + trigo) ÷ quantidade.
+
+As contas são em ponto flutuante simples, como no original.
+
+| Lúpulo por trigo | Proporção de lúpulo |
+|---|---|
+| até 0,25 | 0 |
+| acima de 0,25 até 1/3 | 1 |
+| acima de 1/3 até 0,5 | 2 |
+| acima de 0,5 e abaixo de 2 | 3 |
+| de 2 a abaixo de 3 | 4 |
+| de 3 a abaixo de 4 | 5 |
+| de 4 a abaixo de 5 | 6 |
+| 5 ou mais | não muda; a proporção de tempo vira 5 (Black Stuff) |
+
+| Sólidos por litro | Proporção de sólidos |
+|---|---|
+| até 0,5 | 0 (ver a nota) |
+| acima de 0,5 e abaixo de 1 | 2 |
+| exatamente 1 | 3 |
+| acima de 1 e abaixo de 2 | 4 |
+| de 2 a abaixo de 2,4 | 5 |
+| de 2,4 a abaixo de 4 | 6 |
+| 4 ou mais | não muda; a proporção de tempo vira 5 (Black Stuff) |
+
+Nota: o original tinha uma faixa 1 para sólidos entre 0,4167 e 0,5, mas a condição dela pede ao mesmo tempo "até 0,41666666" e "acima de 0,41666666", e nunca vale. Abaixo de 0,5 a proporção fica sempre 0. A faixa impossível foi mantida como está.
+
+**Rum.** Um rum de q litros fica pronto quando a idade chega a (inteiro de) 1200 × q × 0,95^(q − 1) ticks: 1200 para 1 litro, 2280 para 2, 7562 para 10, 9056 para 20, 7830 para 32. O progresso é idade × 100 ÷ esse tempo, em inteiros, e a bebida guarda no máximo 100.
+
+**Peculiaridade do 1.95b, mantida.** Ao tirar rum, o barril refaz a idade para a nova quantidade com contas inteiras: progresso = idade × 100 ÷ tempo(q), depois idade = (progresso ÷ 100) × tempo(q − 1). A divisão por 100 é inteira, então:
+
+- tirar de um rum ainda não pronto (progresso abaixo de 100) põe a idade em 0: o envelhecimento recomeça;
+- tirar de um rum pronto põe a idade em tempo(q − 1) vezes o número de "prontos inteiros" que ele tinha (1 se estava entre 100 e 199, 2 entre 200 e 299…).
+
+**Fim do barril.** Quando a quantidade chega a 0, o barril volta a novo: vazio, detalhado, contagens e proporções da cerveja em zero. Não se tira mais do que há.
+
+**Valor da bebida.** A caneca e o barril em item guardam a bebida num número, bit a bit a partir do mais baixo:
+
+| Bits | Campo |
+|---|---|
+| 0 e 1 | tipo (0 vazio, 1 cerveja, 2 rum) |
+| 2 a 6 | quantidade − 1 |
+| 7 a 9 | cerveja: proporção de sólidos |
+| 10 a 12 | cerveja: proporção de lúpulo |
+| 13 a 15 | cerveja: proporção de tempo |
+| 7 a 13 | rum: progresso em porcentagem |
+
+Um barril vazio vale 0. Colocar um barril em item num andaime refaz o barril pelo valor: a cerveja volta já não detalhada, com as três proporções; o rum volta detalhado, com idade = tempo(q) × progresso ÷ 100 (a multiplicação vem antes, então o progresso parcial é preservado aqui).
+
+**Nome.** O barril em item se chama "Empty Booze Barrel" ou "<q>L Booze Barrel". A caneca:
+
+- cerveja com tempo 5: "Black Stuff";
+- outra cerveja: palavra de sólidos + palavra de lúpulo + palavra de tempo;
+- rum: "Rum"; vazio: "Zero".
+
+| Proporção | Sólidos | Lúpulo | Tempo |
+|---|---|---|---|
+| 0 | Watery | Soup | Brew |
+| 1 | Clear | Alcfree | Youngster |
+| 2 | Lite | White | Beer |
+| 3 | (nada) | (nada) | Ale |
+| 4 | Strong | Dark | Dragonblood |
+| 5 | Thick | Full | — |
+| 6 | Stodge | Black | — |
+
+Exemplos: sólidos 4, lúpulo 1, tempo 0 dá "Strong Alcfree Brew"; sólidos 3, lúpulo 3, tempo 2 dá só "Beer".

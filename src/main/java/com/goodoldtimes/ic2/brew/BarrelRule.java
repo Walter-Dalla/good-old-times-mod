@@ -222,4 +222,139 @@ public final class BarrelRule {
 		int x = timeRatio == 4 ? 6 : timeRatio;
 		return BEER_STEP * Math.pow(3.0, x);
 	}
+
+	/** Ticks a rum of this many litres needs to be finished. */
+	public static int rumTimeNeeded(int amount) {
+		return (int) (1200 * amount * Math.pow(0.95, amount - 1));
+	}
+
+	/** A barrel placed from a barrel item holding this value. */
+	public static BarrelRule placed(Booze booze) {
+		BarrelRule barrel = new BarrelRule();
+		barrel.type = booze.type();
+		if (barrel.type > EMPTY) {
+			barrel.amount = booze.amount();
+		}
+		if (barrel.type == BEER) {
+			barrel.detailed = false;
+			barrel.hopsRatio = booze.hopsRatio();
+			barrel.solidRatio = booze.solidRatio();
+			barrel.timeRatio = booze.timeRatio();
+		}
+		if (barrel.type == RUM) {
+			barrel.detailed = true;
+			barrel.age = rumTimeNeeded(barrel.amount) * booze.rumProgress() / 100;
+		}
+		return barrel;
+	}
+
+	/**
+	 * Draws one mug: the value of the barrel before drawing, or {@code null} when nothing could be
+	 * drawn. The treetap face check belongs to the caller.
+	 */
+	public Booze drawMug() {
+		Booze value = Booze.of(this);
+		return drain(1) ? value : null;
+	}
+
+	/**
+	 * Takes litres out. Fails on an empty barrel or one holding less. The first draw fixes the
+	 * recipe; rum redoes its age by the integer progress; at zero the barrel is reset.
+	 */
+	public boolean drain(int litres) {
+		if (isEmpty() || litres > amount) {
+			return false;
+		}
+		enforceUndetailed();
+		if (type == RUM) {
+			int progress = age * 100 / rumTimeNeeded(amount);
+			amount -= litres;
+			age = progress / 100 * rumTimeNeeded(amount);
+		} else {
+			amount -= litres;
+		}
+		if (amount <= 0) {
+			if (type == BEER) {
+				hops = 0;
+				wheat = 0;
+				hopsRatio = 0;
+				solidRatio = 0;
+				timeRatio = 0;
+			}
+			type = EMPTY;
+			detailed = true;
+			amount = 0;
+		}
+		return true;
+	}
+
+	/** Rum progress in percent, at most 100. */
+	public int rumProgress() {
+		int progress = age * 100 / rumTimeNeeded(amount);
+		return Math.min(progress, 100);
+	}
+
+	/** Turns the counts of a detailed beer into its ratios; a barrel is detailed until then. */
+	public void enforceUndetailed() {
+		if (!detailed) {
+			return;
+		}
+		detailed = false;
+		if (type != BEER) {
+			return;
+		}
+		float hopsPerWheat = wheat > 0 ? (float) hops / wheat : 10.0f;
+		if (hops <= 0 && wheat <= 0) {
+			hopsPerWheat = 0.0f;
+		}
+		float solid = amount > 0 ? (float) (hops + wheat) / amount : 10.0f;
+
+		if (hopsPerWheat <= 0.25f) {
+			hopsRatio = 0;
+		}
+		if (hopsPerWheat > 0.25f && hopsPerWheat <= 0.33333334f) {
+			hopsRatio = 1;
+		}
+		if (hopsPerWheat > 0.33333334f && hopsPerWheat <= 0.5f) {
+			hopsRatio = 2;
+		}
+		if (hopsPerWheat > 0.5f && hopsPerWheat < 2.0f) {
+			hopsRatio = 3;
+		}
+		if (hopsPerWheat >= 2.0f && hopsPerWheat < 3.0f) {
+			hopsRatio = 4;
+		}
+		if (hopsPerWheat >= 3.0f && hopsPerWheat < 4.0f) {
+			hopsRatio = 5;
+		}
+		if (hopsPerWheat >= 4.0f && hopsPerWheat < 5.0f) {
+			hopsRatio = 6;
+		}
+		if (hopsPerWheat >= 5.0f) {
+			timeRatio = BLACK_STUFF;
+		}
+
+		// The first band can never match in 1.95b, so a beer below 0.4167 stays at ratio 0; kept.
+		if (solid <= 0.41666666f && solid > 0.41666666f && solid <= 0.5f) {
+			solidRatio = 1;
+		}
+		if (solid > 0.5f && solid < 1.0f) {
+			solidRatio = 2;
+		}
+		if (solid == 1.0f) {
+			solidRatio = 3;
+		}
+		if (solid > 1.0f && solid < 2.0f) {
+			solidRatio = 4;
+		}
+		if (solid >= 2.0f && solid < 2.4f) {
+			solidRatio = 5;
+		}
+		if (solid >= 2.4f && solid < 4.0f) {
+			solidRatio = 6;
+		}
+		if (solid >= 4.0f) {
+			timeRatio = BLACK_STUFF;
+		}
+	}
 }
