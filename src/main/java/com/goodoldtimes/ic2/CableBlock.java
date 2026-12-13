@@ -274,7 +274,10 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 		level.scheduleTick(pos, this, ticks);
 	}
 
-	/** Blast resistance of {@code state} for the IC2 explosion: {@link #HARD_FOAM_RESISTANCE} under hard foam. */
+	/**
+	 * Blast resistance of {@code state} for the IC2 explosion: {@link #HARD_FOAM_RESISTANCE} under
+	 * hard foam, the block's 6 otherwise.
+	 */
 	public float explosionResistance(BlockState state) {
 		return state.getValue(FOAM) == Foam.HARD ? HARD_FOAM_RESISTANCE : getExplosionResistance();
 	}

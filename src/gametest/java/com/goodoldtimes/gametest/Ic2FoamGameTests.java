@@ -479,6 +479,27 @@ public class Ic2FoamGameTests {
 	}
 
 	/**
+	 * 1.95b's cables resist blasts with 6 without hard foam and 90 under it; the block's own
+	 * resistance is 6 and the hardness of a plain cable stays 0.2.
+	 */
+	@GameTest
+	public void cableBlastResistanceIsSix(GameTestHelper helper) {
+		BlockPos at = new BlockPos(2, 2, 2);
+		CableBlock copper = cable(helper, at);
+		BlockState plain = copper.defaultBlockState();
+		BlockState soft = plain.setValue(CableBlock.FOAM, CableBlock.Foam.SOFT);
+		BlockState hard = plain.setValue(CableBlock.FOAM, CableBlock.Foam.HARD);
+		check(helper, plain.getBlock().getExplosionResistance() == 6.0F, "block resistance " + plain.getBlock().getExplosionResistance());
+		check(helper, soft.getBlock().getExplosionResistance() == 6.0F, "soft block resistance " + soft.getBlock().getExplosionResistance());
+		check(helper, copper.explosionResistance(plain) == 6.0F, "plain resistance " + copper.explosionResistance(plain));
+		check(helper, copper.explosionResistance(soft) == 6.0F, "soft resistance " + copper.explosionResistance(soft));
+		check(helper, copper.explosionResistance(hard) == CableBlock.HARD_FOAM_RESISTANCE, "hard resistance " + copper.explosionResistance(hard));
+		float hardness = plain.getDestroySpeed(helper.getLevel(), helper.absolutePos(at));
+		check(helper, hardness == 0.2F, "hardness " + hardness);
+		helper.succeed();
+	}
+
+	/**
 	 * A sprayer and one pellet anywhere in the grid: each damage of 1.95b's table, 1601 down to 201
 	 * by 100, comes out 200 lower; a full sprayer, one at 101 and one at 1600 are not refilled, nor a
 	 * sprayer with two pellets.
