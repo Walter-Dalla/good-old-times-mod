@@ -56,7 +56,12 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -497,6 +502,65 @@ public class Ic2FoamGameTests {
 		float hardness = plain.getDestroySpeed(helper.getLevel(), helper.absolutePos(at));
 		check(helper, hardness == 0.2F, "hardness " + hardness);
 		helper.succeed();
+	}
+
+	/**
+	 * With foam, soft or hard, a cable is a normal cube for the rules, as in 1.95b: it carries
+	 * redstone through it and a lever holds on its side. Without foam it is neither. Two rows of a
+	 * redstone block, dust, cable and lamp: the lamp behind the soft-foamed cable lights, the one
+	 * behind the bare cable does not.
+	 */
+	@GameTest
+	public void foamedCableIsANormalCube(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		CableBlock copper = Ic2.cableBlock(CableType.COPPER_CABLE);
+		CableBlock.Foam[] foams = {CableBlock.Foam.NONE, CableBlock.Foam.SOFT, CableBlock.Foam.HARD};
+		boolean[] expected = {false, true, true};
+		for (int i = 0; i < foams.length; i++) {
+			BlockPos at = new BlockPos(6, 2, 1 + 2 * i);
+			helper.setBlock(at, copper.defaultBlockState().setValue(CableBlock.FOAM, foams[i]));
+			BlockPos absolute = helper.absolutePos(at);
+			BlockState state = level.getBlockState(absolute);
+			check(helper, state.isRedstoneConductor(level, absolute) == expected[i], foams[i] + " conductor " + !expected[i]);
+			check(helper, state.isFaceSturdy(level, absolute, Direction.EAST) == expected[i], foams[i] + " sturdy side " + !expected[i]);
+			if (foams[i] == CableBlock.Foam.SOFT) {
+				check(helper, !state.isSuffocating(level, absolute), "soft foam suffocates");
+			}
+		}
+
+		BlockPos bare = row(helper, 1, copper.defaultBlockState());
+		BlockPos soft = row(helper, 4, copper.defaultBlockState().setValue(CableBlock.FOAM, CableBlock.Foam.SOFT));
+		BlockPos lever = soft.south();
+		helper.setBlock(lever, Blocks.LEVER.defaultBlockState()
+				.setValue(LeverBlock.FACE, AttachFace.WALL)
+				.setValue(LeverBlock.FACING, Direction.SOUTH));
+		// The foam changes colour: the lever beside it is asked again whether it still holds.
+		copper.paint(level, helper.absolutePos(soft), DyeColor.BLUE);
+		helper.startSequence()
+				.thenExecuteAfter(4, () -> {
+					check(helper, helper.getBlockState(lever).is(Blocks.LEVER), "the lever fell off the soft-foamed cable");
+					check(helper, helper.getBlockState(soft.east()).getValue(RedstoneLampBlock.LIT), "no power through the soft-foamed cable");
+					check(helper, !helper.getBlockState(bare.east()).getValue(RedstoneLampBlock.LIT), "power through the bare cable");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Builds along x at {@code z}, on stone: a redstone block, dust pointing east, {@code cable}
+	 * and a lamp; returns the cable's (relative) position.
+	 */
+	private static BlockPos row(GameTestHelper helper, int z, BlockState cable) {
+		for (int x = 0; x <= 4; x++) {
+			helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+		}
+		BlockPos at = new BlockPos(2, 2, z);
+		helper.setBlock(at.west(2), Blocks.REDSTONE_BLOCK);
+		helper.setBlock(at, cable);
+		helper.setBlock(at.east(), Blocks.REDSTONE_LAMP);
+		helper.setBlock(at.west(), Blocks.REDSTONE_WIRE.defaultBlockState()
+				.setValue(RedstoneWireBlock.EAST, RedstoneSide.SIDE)
+				.setValue(RedstoneWireBlock.WEST, RedstoneSide.SIDE));
+		return at;
 	}
 
 	/**

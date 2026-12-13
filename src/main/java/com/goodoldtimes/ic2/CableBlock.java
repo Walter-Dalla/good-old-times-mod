@@ -314,6 +314,15 @@ public class CableBlock extends BaseEntityBlock implements Wrenchable {
 	}
 
 	/**
+	 * With foam, soft or hard, the cable is a normal cube for what rests on it (a torch, a lever),
+	 * as in 1.95b; the soft foam's collision stays the cable's.
+	 */
+	@Override
+	protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+		return state.getValue(FOAM) == Foam.NONE ? super.getBlockSupportShape(state, level, pos) : Shapes.block();
+	}
+
+	/**
 	 * Replaces the cable at {@code pos} with {@code next}, keeping its arms, colour and foam and the
 	 * colour kept under the foam.
 	 */

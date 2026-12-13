@@ -179,14 +179,15 @@ public final class Ic2 {
 
 	/**
 	 * The cables of 1.2.5: hardness 0.2, blast resistance 6 (1.95b's answer for every cable without
-	 * hard foam), cloth sound, dropped by hand or any tool. Not a full cube, so the blocks around
-	 * them keep their faces.
+	 * hard foam), cloth sound, dropped by hand or any tool. Not a full cube for drawing, so the
+	 * blocks around them keep their faces; with foam, soft or hard, a normal cube for redstone.
 	 */
 	private static BlockBehaviour.Properties cableProperties() {
 		return BlockBehaviour.Properties.of()
 				.mapColor(MapColor.METAL)
 				.strength(0.2F, 6.0F)
 				.sound(BlockSoundSets.WOOL)
-				.noOcclusion();
+				.noOcclusion()
+				.isRedstoneConductor((state, level, pos) -> state.getValue(CableBlock.FOAM) != CableBlock.Foam.NONE);
 	}
 }
