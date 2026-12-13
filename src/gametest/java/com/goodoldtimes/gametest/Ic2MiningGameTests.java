@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
 import java.util.Arrays;
+import java.util.List;
 
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.ic2.GeneratorBlockEntity;
@@ -28,6 +29,8 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -39,6 +42,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -439,6 +443,83 @@ public class Ic2MiningGameTests {
 		client.setData(1, (short) -1);
 		check(helper, client.energy() == -40 && client.ticker() == -1 && client.energyLevel() == 0.0F,
 				"client menu " + client.energy() + "/" + client.ticker() + "/" + client.energyLevel());
+		helper.succeed();
+	}
+
+	/**
+	 * Hoppers reach the charge slot through the bottom, the pipe slot through the top, the drill slot
+	 * through the face counter-clockwise from the front seen from above (west for a miner facing
+	 * north, north for one facing east, as 1.95b) and the scanner slot through the other faces.
+	 */
+	@GameTest
+	public void minerHopperFacesReachTheirSlots(GameTestHelper helper) {
+		for (Direction front : List.of(Direction.NORTH, Direction.EAST)) {
+			helper.setBlock(MINER, Ic2Mining.MINER.defaultBlockState().setValue(MachineBlock.FACING, front));
+			MinerBlockEntity miner = helper.getBlockEntity(MINER, MinerBlockEntity.class);
+			for (Direction side : Direction.values()) {
+				int expected = side == Direction.DOWN ? MinerBlockEntity.CHARGE_SLOT
+						: side == Direction.UP ? MinerBlockEntity.PIPE_SLOT
+						: side == front.getCounterClockWise() ? MinerBlockEntity.DRILL_SLOT
+						: MinerBlockEntity.SCANNER_SLOT;
+				int[] slots = miner.getSlotsForFace(side);
+				check(helper, slots.length == 1 && slots[0] == expected, "facing " + front + ": " + side + " reaches " + Arrays.toString(slots));
+			}
+		}
+		helper.succeed();
+	}
+
+	/** A packet above 32 EU blows the miner up; 32 EU is taken. */
+	@GameTest
+	public void minerBlowsUpAbove32Eu(GameTestHelper helper) {
+		MinerBlockEntity miner = miner(helper);
+		int rest = miner.inject(EuSide.UP, MinerRule.MAX_INPUT);
+		check(helper, rest == 0 && miner.rule().energy() == MinerRule.MAX_INPUT, "32 EU: rest " + rest + ", energy " + miner.rule().energy());
+		miner.inject(EuSide.UP, MinerRule.MAX_INPUT + 1);
+		helper.runAfterDelay(1, () -> {
+			check(helper, !helper.getBlockState(MINER).is(Ic2Mining.MINER), "the miner stands: " + helper.getBlockState(MINER));
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * Energy, target, ticker and the block the miner is stuck on come back after a save and a load;
+	 * a miner saved with no target and never stuck comes back with none.
+	 */
+	@GameTest
+	public void minerSavesItsTargetTickerAndStuckBlock(GameTestHelper helper) {
+		MinerBlockEntity miner = miner(helper);
+		miner.rule().setEnergy(500);
+		miner.rule().setTarget(5, -10, 7);
+		miner.rule().setTicker(-1);
+		miner.rule().setStuckOn("block.minecraft.bedrock");
+		CompoundTag tag = miner.saveWithoutMetadata(helper.getLevel().registryAccess());
+		MinerBlockEntity loaded = new MinerBlockEntity(helper.absolutePos(MINER), helper.getBlockState(MINER));
+		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		MinerRule rule = loaded.rule();
+		check(helper, rule.energy() == 500 && rule.targetX() == 5 && rule.targetY() == -10 && rule.targetZ() == 7,
+				"energy " + rule.energy() + ", target " + rule.targetX() + " " + rule.targetY() + " " + rule.targetZ());
+		check(helper, rule.ticker() == -1 && "block.minecraft.bedrock".equals(rule.stuckOn()), "ticker " + rule.ticker() + ", stuck on " + rule.stuckOn());
+
+		tag.remove("target_y");
+		tag.remove("stuck_on");
+		MinerBlockEntity bare = new MinerBlockEntity(helper.absolutePos(MINER), helper.getBlockState(MINER));
+		bare.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		check(helper, bare.rule().targetY() == MinerRule.NO_TARGET && !bare.rule().hasTarget(), "target y " + bare.rule().targetY());
+		check(helper, bare.rule().stuckOn() == null, "stuck on " + bare.rule().stuckOn());
+		helper.succeed();
+	}
+
+	/** The wrench on the top face (a miner never faces up) takes the miner out whole, not as a machine casing. */
+	@GameTest
+	public void wrenchRemovesTheMinerWhole(GameTestHelper helper) {
+		miner(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack wrench = new ItemStack(Ic2Tools.WRENCH);
+		player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+		Ic2Tools.WRENCH.wrench(wrench, helper.getLevel(), helper.absolutePos(MINER), player, InteractionHand.MAIN_HAND, Direction.UP);
+		helper.assertBlockPresent(Blocks.AIR, MINER);
+		helper.assertItemEntityPresent(Ic2Mining.MINER_ITEM, MINER, DROP_RADIUS);
+		helper.assertItemEntityNotPresent(Ic2Materials.MACHINE_BLOCK_ITEM, MINER, DROP_RADIUS);
 		helper.succeed();
 	}
 
