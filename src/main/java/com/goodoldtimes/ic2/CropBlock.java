@@ -9,6 +9,12 @@ import com.goodoldtimes.ic2.crop.CropState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -23,6 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -116,6 +123,38 @@ public class CropBlock extends BaseEntityBlock {
 	protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
 		CropState crop = shown(state);
 		return crop.hasPlant() && crop.card().emitsRedstone(crop) ? 15 : 0;
+	}
+
+	/**
+	 * A right click, with or without an item: what the stick does with it ({@link CropBlockEntity#rightClick}).
+	 * When it does nothing, the item is used as usual (a seed bag plants itself).
+	 */
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+			InteractionHand hand, BlockHitResult hitResult) {
+		if (level.isClientSide()) {
+			return InteractionResult.SUCCESS;
+		}
+		return level.getBlockEntity(pos) instanceof CropBlockEntity stick && stick.rightClick(player, stack)
+				? InteractionResult.SUCCESS
+				: InteractionResult.PASS;
+	}
+
+	/** A left click picks the plant, or takes the second stick back from an empty double stick. */
+	@Override
+	protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CropBlockEntity stick) {
+			stick.leftClick(player);
+		}
+	}
+
+	/** Something walking through the plant may trample it. */
+	@Override
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier,
+			boolean isPrecise) {
+		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CropBlockEntity stick) {
+			stick.walkedThrough(entity);
+		}
 	}
 
 	@Override

@@ -212,3 +212,13 @@ A **estaca de plantação** (`good-old-times:crop`, bloco e item, "Crop") é o b
 - O que o jogador vê está no estado do bloco: a espécie (0 = sem planta, senão o id + 1), o tamanho (1 até o maior de todas as espécies; um tamanho acima do maior da espécie mostra o maior dela) e se a estaca vazia é dupla. Cada espécie tem uma imagem por tamanho; a estaca simples e a dupla têm a sua. O desenho é o do 1.2.5: quatro planos em forma de cerquilha, um pouco afundados.
 - A luz e o sinal de redstone vêm da espécie e do tamanho mostrados: o trigo vermelho maduro dá luz 7 e sinal 15 para todos os lados.
 - A entidade de bloco guarda todos os campos da estaca (espécie, tamanho, os três atributos, nível de análise, pontos de crescimento, as três reservas, estaca dupla, os 16 números livres). As três leituras do ambiente não são guardadas: são refeitas depois de carregar.
+
+### Mexer na estaca
+
+- **Tique:** cada estaca conta os tiques de jogo a partir de um ponto sorteado (0 a 255) e roda um tique de plantação em cada múltiplo de 256.
+- **Clique direito com uma estaca** numa estaca simples vazia: ela vira dupla e gasta a estaca da mão.
+- **Clique direito com uma semente de base** (§ Sementes de base) numa estaca simples vazia: planta a espécie com o tamanho e os atributos da tabela e nível de análise 1, gastando os itens da tabela, só se a mão tiver todos e se a espécie puder crescer ali agora. A erva daninha nunca se planta.
+- **Clique direito numa planta** (com a mão vazia ou um item que a estaca não usa): o que a espécie faz com o clique; como regra, colhe (§ Colher). Os itens caem na estaca.
+- **Clique esquerdo** (o começo da quebra): numa planta, o que a espécie faz (como regra, arrancar, § Arrancar); numa estaca dupla vazia, ela volta a ser simples e solta a segunda estaca. Segurar o botão continua a quebrar a estaca, que tem dureza 0,8.
+- **Passar por dentro:** cada tique em que um ser vivo está dentro da estaca conta como passar pela planta (§ Pisoteio); "caindo" é ter velocidade vertical para baixo, o que vale também para quem só está de pé, como no original. Pisoteada, a planta some e a terra arada vira terra, o que quebra a estaca.
+- Gastar itens respeita o modo criativo (nada é gasto), como no jogo atual; o 1.95b só poupava a estaca no criativo.
