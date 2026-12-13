@@ -188,3 +188,13 @@ As categorias do BuildCraft 3.1.5, levadas aos blocos de hoje pelo que a regra f
 | Custo do item | trilho, trilho elétrico, trilho detector, painel de vidro, tocha (de pé e na parede), tocha de redstone (de pé e na parede), escada de mão, trepadeira, alçapão de carvalho, portão de carvalho, alavanca, botão de pedra, repetidor, abóbora de halloween e toda escada (`StairBlock`) | custa o item do bloco (o painel de vidro, a trepadeira e a escada de mão não soltam nada sem ferramenta); o giro do estado faz o que as regras de giro do original faziam |
 
 **Diferenças.** A grama baixa de 1.2.5 incluía a samambaia (mesmo bloco, outro meta): as duas são ignoradas. O caule preso (hoje outro bloco) segue a regra do caule. A placa pendurada não existia; entrou na família das placas. Os trilhos não giravam no original (a regra deles não mexia na direção); hoje giram com o estado. A laje dupla de pedra (custo fixo de 2 lajes no original) é hoje uma laje com tipo duplo, e a regra padrão já cobra as 2 lajes que ela solta.
+
+## Onde as plantas ficam
+
+Código: `com.goodoldtimes.buildcraft.BlueprintStore`. No original, cada molde ou planta era um arquivo numa pasta comum do jogo, com um índice geral numerado e uma lista por jogador. Aqui (decisão do dono 2) ficam **no save do mundo**, nos dados guardados do overworld (`good-old-times:blueprints`).
+
+- **Numeração**: moldes e plantas dividem uma numeração só, a partir de 1; cada nova gravação recebe o número seguinte ao último já dado (um número nunca é reusado). Toda captura da mesa é gravada de novo, mesmo igual a uma anterior, como no pack (ver § Igualdade).
+- **Nome único**: o nome digitado; sem nome, "unnamed". Se o nome já existe na loja, recebe o primeiro sufixo livre de `_0`, `_1`… Ex.: "casa", "casa" e "casa" viram "casa", "casa_0" e "casa_1". **Diferença**: no original a dica do item mostrava o nome digitado (ou "#número" sem nome) e o sufixo só valia para o arquivo; aqui o item e a biblioteca mostram o nome único.
+- **Tamanho máximo**: 64 células em cada eixo; maior que isso, a gravação é recusada e, ao carregar o mundo, a entrada é descartada.
+- **Biblioteca de cada jogador**: os números que o bloco da biblioteca pôs na lista do jogador, mostrados em ordem de nome. Só a biblioteca escreve nessa lista; gravar uma planta não a põe em lista nenhuma. Não se guarda autor (o original não guardava).
+- **Forma salva**: por entrada, o número, o tipo, os tamanhos, a âncora, o nome e as células em ordem x, y, z: no molde, 1 para "bloco" e 0 para "sem bloco"; na planta, o índice numa paleta das células diferentes, ou -1 para nada.

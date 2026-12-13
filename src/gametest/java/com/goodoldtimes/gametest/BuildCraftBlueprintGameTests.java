@@ -1,13 +1,28 @@
 package com.goodoldtimes.gametest;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.OptionalInt;
+import java.util.UUID;
 
 import com.goodoldtimes.buildcraft.BlueprintBlockRules;
 import com.goodoldtimes.buildcraft.BlueprintCell;
+import com.goodoldtimes.buildcraft.BlueprintStore;
+import com.goodoldtimes.buildcraft.builders.Blueprint;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -133,6 +148,64 @@ public class BuildCraftBlueprintGameTests {
 		check(helper, cost.size() == 1 && ItemStack.matches(cost.get(0), new ItemStack(Items.WATER_BUCKET)), "cost " + cost);
 		BlueprintBlockRules.build(source, level, helper.absolutePos(TO));
 		check(helper, BlueprintBlockRules.valid(source, level, helper.absolutePos(TO)), "the built source is not valid");
+		helper.succeed();
+	}
+
+	/**
+	 * A template and a blueprint stored, written to disk through the store's type (null data fixer)
+	 * and read back keep their numbers, names, content and the library; the names follow the
+	 * original's rule and an oversized box is refused.
+	 */
+	@GameTest
+	public void storeKeepsABlueprintAcrossEncodeAndDecode(GameTestHelper helper) throws IOException {
+		ServerLevel level = helper.getLevel();
+		helper.setBlock(FROM, Blocks.BARREL);
+		helper.getBlockEntity(FROM, BarrelBlockEntity.class).setItem(2, new ItemStack(Items.REDSTONE, 9));
+		BlueprintCell barrel = BlueprintBlockRules.capture(level, helper.absolutePos(FROM));
+
+		Blueprint<Boolean> template = Blueprint.captureTemplate(2, 1, 3, (x, y, z) -> x == 1 || z == 0, false);
+		template.setName("walls");
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 2, 2, 1);
+		blueprint.set(0, 0, 0, barrel);
+		blueprint.set(1, 0, 0, BlueprintCell.of(Blocks.STONE.defaultBlockState()));
+		blueprint.set(1, 1, 0, BlueprintCell.of(Blocks.STONE.defaultBlockState()));
+		blueprint.setAnchor(1, 0, 0);
+		blueprint.setName("walls");
+
+		BlueprintStore store = new BlueprintStore();
+		check(helper, store.store(template).equals(OptionalInt.of(1)), "template not stored as 1");
+		check(helper, store.store(blueprint).equals(OptionalInt.of(2)), "blueprint not stored as 2");
+		check(helper, store.store(new Blueprint<Boolean>(Blueprint.Kind.TEMPLATE, 1, 1, 1)).equals(OptionalInt.of(3)), "third not stored as 3");
+		check(helper, store.store(new Blueprint<Boolean>(Blueprint.Kind.TEMPLATE, 65, 1, 1)).isEmpty(), "65 cells long was stored");
+		UUID player = UUID.fromString("00000000-0000-0000-0000-000000000042");
+		check(helper, store.addToLibrary(player, 2) && store.addToLibrary(player, 1), "library refused a stored number");
+		check(helper, !store.addToLibrary(player, 99), "library took a number the store does not have");
+
+		RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		CompoundTag file = new CompoundTag();
+		file.put("data", BlueprintStore.TYPE.codec().encodeStart(ops, store).getOrThrow());
+		NbtUtils.addCurrentDataVersion(file);
+		Path path = level.getServer().getWorldPath(LevelResource.ROOT).resolve("good-old-times-blueprint-store-test.dat");
+		NbtIo.writeCompressed(file, path);
+		CompoundTag read = level.getDataStorage().readTagFromDisk(path, BlueprintStore.TYPE.dataFixType(),
+				SharedConstants.getCurrentVersion().dataVersion().version());
+		Files.delete(path);
+		BlueprintStore loaded = BlueprintStore.TYPE.codec().parse(ops, read.get("data")).getOrThrow();
+
+		BlueprintStore.Entry first = loaded.get(1).orElseThrow();
+		check(helper, first.kind() == Blueprint.Kind.TEMPLATE && first.name().equals("walls"), "entry 1: " + first.kind() + " " + first.name());
+		check(helper, first.template().equals(template), "the template changed");
+		BlueprintStore.Entry second = loaded.get(2).orElseThrow();
+		check(helper, second.kind() == Blueprint.Kind.BLUEPRINT && second.name().equals("walls_0"), "entry 2: " + second.kind() + " " + second.name());
+		Blueprint<BlueprintCell> back = second.blueprint();
+		check(helper, back.equals(blueprint), "the blueprint changed");
+		check(helper, back.get(0, 1, 0) == null, "air came back as " + back.get(0, 1, 0));
+		check(helper, back.get(0, 0, 0).hasBlockEntityData(), "the barrel lost its data");
+		check(helper, loaded.get(3).orElseThrow().name().equals(BlueprintStore.UNNAMED), "entry 3 named " + loaded.get(3).orElseThrow().name());
+		List<String> library = loaded.library(player).stream().map(BlueprintStore.Entry::name).toList();
+		check(helper, library.equals(List.of("walls", "walls_0")), "library " + library);
+		check(helper, loaded.store(template).equals(OptionalInt.of(4)), "the numbering restarted");
+		check(helper, BlueprintStore.get(level.getServer()) != null, "no store in the overworld");
 		helper.succeed();
 	}
 
