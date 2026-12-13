@@ -12,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -22,7 +23,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BucketPickup;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -50,6 +54,12 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 	private static final int PICK_UP_DELAY = 10;
 	/** A dropped item appears within this middle part of the block, as the 1.2.5 drop. */
 	private static final double DROP_SPREAD = 0.7;
+	/** Where the pump looks for chests and geothermal generators: up, down, east, west, south, north. */
+	private static final Direction[] AROUND = {Direction.UP, Direction.DOWN, Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH};
+	/** Where what the pump makes goes first, the 1.2.5 machines' order: west, east, down, up, north, south. */
+	private static final Direction[] OUTPUT_ORDER = {Direction.WEST, Direction.EAST, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH};
+	/** The smallest inventory the output goes into; smaller ones (a furnace, a hopper) are passed by. */
+	private static final int LARGE_INVENTORY = 18;
 	private static final int[] BOTTOM = {CHARGE_SLOT};
 	private static final int[] OTHER_FACES = {CONTAINER_SLOT};
 
@@ -185,9 +195,25 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 			level.setBlock(worldPosition.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		}
 
+		/**
+		 * The game's bucket pickup of the block below, for a fluid source only (a waterlogged block
+		 * gives its water; powder snow, no fluid, is left alone). One bucket of the slot is spent.
+		 */
 		@Override
 		public boolean pickUpOtherBelow() {
-			return false;
+			BlockPos pos = worldPosition.below();
+			BlockState below = level.getBlockState(pos);
+			if (!below.getFluidState().isSource() || !(below.getBlock() instanceof BucketPickup pickup)
+					|| !items.get(CONTAINER_SLOT).is(Items.BUCKET)) {
+				return false;
+			}
+			ItemStack filled = pickup.pickupBlock(null, level, pos, below);
+			if (filled.isEmpty()) {
+				return false;
+			}
+			items.get(CONTAINER_SLOT).shrink(1);
+			sendOut(level, filled);
+			return true;
 		}
 
 		@Override
@@ -197,11 +223,43 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 
 		@Override
 		public boolean bucketInChestBeside() {
+			for (Direction side : AROUND) {
+				if (level.getBlockEntity(worldPosition.relative(side)) instanceof ChestBlockEntity chest && bucketSlot(chest) >= 0) {
+					return true;
+				}
+			}
 			return false;
 		}
 
+		/**
+		 * The first chest beside (in {@link #AROUND} order) with an empty bucket: one bucket becomes a
+		 * bucket of {@code fluid} in its place. From a stack of buckets one is taken and the filled
+		 * one goes into the same chest, or out as anything the pump makes when the chest is full.
+		 */
 		@Override
 		public boolean fillBucketInChestBeside(PumpRule.Fluid fluid) {
+			for (Direction side : AROUND) {
+				if (!(level.getBlockEntity(worldPosition.relative(side)) instanceof ChestBlockEntity chest)) {
+					continue;
+				}
+				int slot = bucketSlot(chest);
+				if (slot < 0) {
+					continue;
+				}
+				ItemStack filled = filled(PumpRule.Container.BUCKET, fluid);
+				ItemStack buckets = chest.getItem(slot);
+				if (buckets.getCount() == 1) {
+					chest.setItem(slot, filled);
+				} else {
+					buckets.shrink(1);
+					putIn(chest, filled);
+					if (!filled.isEmpty()) {
+						sendOut(level, filled);
+					}
+				}
+				chest.setChanged();
+				return true;
+			}
 			return false;
 		}
 
@@ -217,10 +275,30 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 			sendOut(level, filled(container, fluid));
 		}
 
+		/** Each geothermal generator beside, in {@link #AROUND} order, takes what it can of what is left. */
 		@Override
 		public int offerLava(int amount) {
-			return amount;
+			int left = amount;
+			for (Direction side : AROUND) {
+				if (left <= 0) {
+					break;
+				}
+				if (level.getBlockEntity(worldPosition.relative(side)) instanceof GeneratorBlockEntity generator) {
+					left = generator.offerLava(left);
+				}
+			}
+			return left;
 		}
+	}
+
+	/** The first slot of {@code chest} holding an empty bucket; -1 for none. */
+	private static int bucketSlot(Container chest) {
+		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+			if (chest.getItem(slot).is(Items.BUCKET)) {
+				return slot;
+			}
+		}
+		return -1;
 	}
 
 	/** What {@code stack} is to the pump: an empty bucket, empty cells or nothing it fills. */
@@ -243,9 +321,55 @@ public class PumpBlockEntity extends BaseContainerBlockEntity implements EuSink,
 		return new ItemStack(water ? Items.WATER_BUCKET : Items.LAVA_BUCKET);
 	}
 
-	/** What the pump makes leaves it: dropped at a random spot within the block. */
+	/**
+	 * What the pump makes leaves it, as the 1.2.5 machines' output: into the large inventories
+	 * beside it ({@link #LARGE_INVENTORY} slots or more; a chest as the whole double chest), tried in
+	 * {@link #OUTPUT_ORDER}; what is left drops at a random spot within the block.
+	 */
 	private void sendOut(ServerLevel level, ItemStack stack) {
-		drop(level, stack);
+		for (Direction side : OUTPUT_ORDER) {
+			if (stack.isEmpty()) {
+				return;
+			}
+			BlockPos pos = worldPosition.relative(side);
+			if (!(level.getBlockEntity(pos) instanceof Container target) || target.getContainerSize() < LARGE_INVENTORY) {
+				continue;
+			}
+			BlockState state = level.getBlockState(pos);
+			if (target instanceof ChestBlockEntity && state.getBlock() instanceof ChestBlock chestBlock) {
+				Container whole = ChestBlock.getContainer(chestBlock, state, level, pos, true);
+				if (whole != null) {
+					target = whole;
+				}
+			}
+			putIn(target, stack);
+		}
+		if (!stack.isEmpty()) {
+			drop(level, stack);
+		}
+	}
+
+	/** Moves what fits of {@code stack} into {@code target}: onto equal stacks first, then into empty slots. */
+	private static void putIn(Container target, ItemStack stack) {
+		int before = stack.getCount();
+		for (int slot = 0; slot < target.getContainerSize() && !stack.isEmpty(); slot++) {
+			ItemStack held = target.getItem(slot);
+			if (!held.isEmpty() && ItemStack.isSameItemSameComponents(held, stack)) {
+				int moved = Math.min(stack.getCount(), held.getMaxStackSize() - held.getCount());
+				if (moved > 0) {
+					held.grow(moved);
+					stack.shrink(moved);
+				}
+			}
+		}
+		for (int slot = 0; slot < target.getContainerSize() && !stack.isEmpty(); slot++) {
+			if (target.getItem(slot).isEmpty() && target.canPlaceItem(slot, stack)) {
+				target.setItem(slot, stack.split(Math.min(stack.getCount(), stack.getMaxStackSize())));
+			}
+		}
+		if (stack.getCount() != before) {
+			target.setChanged();
+		}
 	}
 
 	private void drop(ServerLevel level, ItemStack stack) {

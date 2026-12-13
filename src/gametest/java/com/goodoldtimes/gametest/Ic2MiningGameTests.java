@@ -2,9 +2,12 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
+import com.goodoldtimes.ic2.GeneratorBlockEntity;
+import com.goodoldtimes.ic2.Ic2Generators;
 import com.goodoldtimes.ic2.Ic2Mining;
 import com.goodoldtimes.ic2.PumpBlockEntity;
 import com.goodoldtimes.ic2.device.PumpRule;
+import com.goodoldtimes.ic2.generator.GeneratorKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -14,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 
 /**
  * In-world checks of the IndustrialCraft 2 mining area. Numbers come from {@link PumpRule} and
@@ -28,6 +32,10 @@ public class Ic2MiningGameTests {
 	private static final int AFTER_READY = PumpRule.READY + 5;
 	/** How far from the pump a dropped item is looked for. */
 	private static final double DROP_RADIUS = 2.0;
+	/** What an empty geothermal generator keeps of the {@link PumpRule#LAVA_OFFER} 3000: half. */
+	private static final int LAVA_TAKEN = 1500;
+	/** A slot of the chest away from the first one. */
+	private static final int CHEST_SLOT = 13;
 
 	/** 200 EU charge the pump in 200 ticks; then the water source below becomes a water bucket, dropped beside it. */
 	@GameTest(maxTicks = AFTER_READY + 20)
@@ -51,6 +59,48 @@ public class Ic2MiningGameTests {
 					helper.assertItemEntityPresent(Items.WATER_BUCKET, PUMP, DROP_RADIUS);
 				})
 				.thenSucceed();
+	}
+
+	/**
+	 * The lava source below goes to the geothermal generator east of the pump: 3000 offered, all
+	 * taken at half worth (1500 units); the bucket in the slot stays empty and nothing drops.
+	 */
+	@GameTest(maxTicks = AFTER_READY + 20)
+	public void pumpSendsLavaToTheGeothermalGeneratorBesideIt(GameTestHelper helper) {
+		pool(helper, Blocks.LAVA);
+		helper.setBlock(PUMP.east(), Ic2Generators.block(GeneratorKind.GEOTHERMAL).defaultBlockState());
+		GeneratorBlockEntity generator = helper.getBlockEntity(PUMP.east(), GeneratorBlockEntity.class);
+		PumpBlockEntity pump = pump(helper);
+		pump.setItem(PumpBlockEntity.CONTAINER_SLOT, new ItemStack(Items.BUCKET));
+		pump.rule().setEnergy(PumpRule.CAPACITY);
+		helper.runAfterDelay(AFTER_READY, () -> {
+			check(helper, !helper.getBlockState(BELOW).is(Blocks.LAVA), "the lava is still there");
+			check(helper, pump.getItem(PumpBlockEntity.CONTAINER_SLOT).is(Items.BUCKET), "the bucket was used");
+			// Taken on the pumping tick, then burnt one unit per tick while the generator works.
+			int fuel = generator.fuel();
+			check(helper, fuel > LAVA_TAKEN - (AFTER_READY - PumpRule.READY) - 2 && fuel <= LAVA_TAKEN, "lava in the generator " + fuel);
+			helper.assertItemEntityNotPresent(Items.LAVA_BUCKET, PUMP, DROP_RADIUS);
+			helper.succeed();
+		});
+	}
+
+	/** With nothing in its own slot, the pump fills the empty bucket of the chest west of it, in place. */
+	@GameTest(maxTicks = AFTER_READY + 20)
+	public void pumpFillsABucketInsideAChestBesideIt(GameTestHelper helper) {
+		pool(helper, Blocks.WATER);
+		helper.setBlock(PUMP.west(), Blocks.CHEST.defaultBlockState());
+		ChestBlockEntity chest = helper.getBlockEntity(PUMP.west(), ChestBlockEntity.class);
+		chest.setItem(CHEST_SLOT, new ItemStack(Items.BUCKET));
+		PumpBlockEntity pump = pump(helper);
+		pump.rule().setEnergy(PumpRule.CAPACITY);
+		helper.runAfterDelay(AFTER_READY, () -> {
+			check(helper, chest.getItem(CHEST_SLOT).is(Items.WATER_BUCKET), "chest slot " + chest.getItem(CHEST_SLOT));
+			check(helper, !helper.getBlockState(BELOW).is(Blocks.WATER) || !helper.getBlockState(BELOW).getFluidState().isSource(),
+					"the source is still there");
+			check(helper, pump.rule().charge() == 0, "charge " + pump.rule().charge());
+			helper.assertItemEntityNotPresent(Items.WATER_BUCKET, PUMP, DROP_RADIUS);
+			helper.succeed();
+		});
 	}
 
 	/** Places the pump. */

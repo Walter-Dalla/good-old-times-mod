@@ -204,6 +204,24 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 		}
 	}
 
+	/**
+	 * Lava offered from outside (a pump beside): a geothermal generator pours it into its tank as
+	 * {@link GeothermalTank#fill} says; any other kind takes none.
+	 *
+	 * @return the part of {@code amount} not taken
+	 */
+	public int offerLava(int amount) {
+		if (kind != GeneratorKind.GEOTHERMAL || !(level instanceof ServerLevel serverLevel)
+				|| !(rule(serverLevel) instanceof GeothermalTank tank)) {
+			return amount;
+		}
+		int left = tank.fill(amount);
+		if (left != amount) {
+			setChanged();
+		}
+		return left;
+	}
+
 	private GeneratorBuffer.Fuel rule(ServerLevel level) {
 		if (rule == null) {
 			RandomSource random = level.getRandom();
