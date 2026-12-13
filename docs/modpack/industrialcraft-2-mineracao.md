@@ -35,6 +35,8 @@ Pôr a ponta na altura *h* (quando *h* não é a altura do minerador): toda posi
 - **Alvo que a broca pode minerar** (ver "O que a broca minera"): o contador sobe **1** e gasta **1 EU**; com a furadeira de diamante, sobe mais **3** e gasta mais **14 EU**. Quando o contador chega a **200**, volta a 0 e o bloco é minerado. Um bloco leva **200 ticks** com a furadeira e **50** com a de diamante.
 - **Alvo que a broca não pode minerar**: se for água ou lava (parada ou correndo) e houver qualquer bomba encostada no minerador, espera. Senão, **trava**: contador -1 e guarda o nome do bloco.
 
+Diferença conhecida da 1.95b: no caminho do alvo até a coluna, o original também deixava passar por outro minerador. Aqui ele conta como bloco sólido e o alvo dá o passo em direção à coluna. Motivo: o mundo informa o tipo de cada bloco em categorias (ar, cano, ponta, fluido, minerável ou não), e um minerador cabe em "minerável" ou "não minerável" conforme a broca; uma categoria a mais só para esse caso (um segundo minerador enterrado na camada do alvo) não valeu a complexidade.
+
 ### O bloco minerado
 
 1. A broca gasta a sua carga: **50 EU** a furadeira, **80 EU** a de diamante.
