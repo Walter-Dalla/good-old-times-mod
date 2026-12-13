@@ -152,3 +152,19 @@ No original o robô é uma entidade; aqui ele é desenhado a partir do estado si
 - A força do feixe recebe a cada tique `tamanho da fila / 20 x 4`: o robô anda mais rápido e o feixe é mais forte com a fila cheia.
 - O feixe vai do robô ao centro da célula da ação da frente; sem ação na fila, ou com o fim da planta na frente, fica escondido.
 - Quando o construtor passa para outra caixa (planta ao longo de um caminho), o destino vira o centro da nova caixa.
+
+## Regras por bloco
+
+Código: `com.goodoldtimes.buildcraft.BlueprintCell` (a célula de uma planta) e `BlueprintBlockRules` (a regra de cada bloco), na camada do jogo. Uma célula guarda o **estado do bloco**, os **dados inteiros da entidade de bloco** (sem posição nem id; ou nenhum, se o bloco não tem entidade) e os **requisitos guardados** na captura. Ar vira "nada". Ao carregar, um bloco cujo id não existe mais vira ar, e a célula vira "nada".
+
+### Regra padrão
+
+Vale para todo bloco sem regra própria (decisão do dono 1: o original fazia o mesmo).
+
+- **Captura**: o estado, os dados da entidade de bloco e o que o bloco solta ao ser quebrado (sem ferramenta), guardado como requisito.
+- **Válida** onde o mundo tem o mesmo bloco (o estado pode diferir).
+- **Construção**: põe o estado e carrega os dados guardados na entidade de bloco nova, na posição nova. Um baú, barril ou outro recipiente sem regra própria é construído **com o conteúdo** que tinha na captura: o construtor duplica o conteúdo (aceito pelo dono).
+- **Giro à esquerda**: o giro do estado do bloco com `Rotation.CLOCKWISE_90` (um giro do original leva o norte ao leste; conferido com uma fornalha no gametest `oneLeftTurnTurnsAFurnaceFromNorthToEast`). **Diferença**: no original, um bloco sem regra própria não girava; hoje o estado de todo bloco gira.
+- **Requisitos**: os guardados; se nenhum, um item do próprio bloco; um bloco sem item não custa nada.
+
+Outros mods registram a regra de um bloco com `BlueprintBlockRules.register(bloco, regra)`, ou de uma família com `registerFamily`; a regra própria vence a da família.
