@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -122,6 +123,77 @@ class Ic2ReactorDataTest {
 		assertEquals("%1$s recebeu uma dose letal de radiação", name("death.attack.radiation", "pt_br"));
 		assertEquals("%1$s took a lethal dose of radiation while fighting %2$s", name("death.attack.radiation.player", "en_us"));
 		assertEquals("%1$s recebeu uma dose letal de radiação enquanto lutava contra %2$s", name("death.attack.radiation.player", "pt_br"));
+	}
+
+	/** The spec's "Receitas" table, each recipe compared whole with the file {@code runDatagen} wrote. */
+	@Test
+	void reactorRecipesAreWrittenAsTheTableSays() throws IOException {
+		String alloy = NS + "advanced_alloy";
+		String circuit = NS + "advanced_circuit";
+		String copper = "#c:ingots/copper";
+		String uranium = "#c:ingots/uranium";
+		String coal = "#c:dusts/coal";
+		String plating = NS + "reactor_plating";
+		String cell = NS + "empty_cell";
+		assertRecipe("nuclear_reactor", shaped(result("nuclear_reactor", 1), new String[] {"AcA", "CGC", "AcA"},
+				"A", alloy, "c", circuit, "C", NS + "reactor_chamber", "G", NS + "ic2_generator"));
+		assertRecipe("reactor_chamber", shaped(result("reactor_chamber", 1), new String[] {"ACA", "PMP", "APA"},
+				"A", alloy, "C", NS + "heat_disperser", "P", plating, "M", NS + "machine_block"));
+		assertRecipe("reactor_plating", shaped(result("reactor_plating", 1), new String[] {" C ", "CAC", " C "}, "C", copper, "A", alloy));
+		assertRecipe("heat_disperser", shaped(result("heat_disperser", 1), new String[] {"ici", "CPC"},
+				"i", copper, "c", circuit, "C", NS + "coolant_cell", "P", plating));
+		assertRecipe("uranium_cell", shapeless(result("uranium_cell", 1), cell, uranium));
+		assertRecipe("near_depleted_uranium_cell", shaped(result("near_depleted_uranium_cell", 8), new String[] {"CCC", "CUC", "CCC"},
+				"C", cell, "U", uranium));
+		assertRecipe("uranium_cell_from_re_enriched_uranium_cell", shapeless(result("uranium_cell", 1), NS + "re_enriched_uranium_cell", coal));
+		JsonObject isotope = result("depleted_isotope_cell", 1);
+		JsonObject components = new JsonObject();
+		components.addProperty("minecraft:damage", 9999);
+		isotope.add("components", components);
+		assertRecipe("depleted_isotope_cell", shapeless(isotope, NS + "near_depleted_uranium_cell", coal));
+	}
+
+	private static void assertRecipe(String name, JsonObject expected) throws IOException {
+		assertEquals(expected, read(DATA.resolve("recipe/" + name + ".json")), "recipe " + name);
+	}
+
+	private static JsonObject result(String id, int count) {
+		JsonObject result = new JsonObject();
+		if (count != 1) {
+			result.addProperty("count", count);
+		}
+		result.addProperty("id", NS + id);
+		return result;
+	}
+
+	/** A shaped recipe; {@code key} alternates symbol and ingredient. */
+	private static JsonObject shaped(JsonObject result, String[] pattern, String... key) {
+		JsonObject recipe = new JsonObject();
+		recipe.addProperty("type", "minecraft:crafting_shaped");
+		JsonObject keys = new JsonObject();
+		for (int i = 0; i < key.length; i += 2) {
+			keys.addProperty(key[i], key[i + 1]);
+		}
+		recipe.add("key", keys);
+		JsonArray rows = new JsonArray();
+		for (String row : pattern) {
+			rows.add(row);
+		}
+		recipe.add("pattern", rows);
+		recipe.add("result", result);
+		return recipe;
+	}
+
+	private static JsonObject shapeless(JsonObject result, String... ingredients) {
+		JsonObject recipe = new JsonObject();
+		recipe.addProperty("type", "minecraft:crafting_shapeless");
+		JsonArray list = new JsonArray();
+		for (String ingredient : ingredients) {
+			list.add(ingredient);
+		}
+		recipe.add("ingredients", list);
+		recipe.add("result", result);
+		return recipe;
 	}
 
 	@ParameterizedTest

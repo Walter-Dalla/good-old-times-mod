@@ -133,3 +133,20 @@ As cinco peças que se gastam (célula de urânio, célula de refrigerante, plac
 ## Tela
 
 176 x 222. Em cima, o nome do reator centralizado; a grade de 6 linhas com as colunas do tamanho que o reator tinha quando a tela abriu, a partir de y = 18 e centrada (borda esquerda em 89 - 9 x tamanho); o rótulo do inventário e o inventário do jogador a partir de y = 140, barra rápida em y = 198. A tela não mostra calor nem saída. Um lugar da grade aceita só peças do reator, e só enquanto a sua coluna está dentro do tamanho atual.
+
+## Receitas
+
+Mesa de trabalho, como a 1.2.5 as registrava (o modpack liga o reator nuclear). Um ingrediente de metal é a tag `c:` do lingote (cobre, urânio); o pó de carvão, a tag `c:dusts/coal`. A célula de refrigerante vem da extratora (célula de água), não da mesa.
+
+| Resultado | Forma | Ingredientes |
+|---|---|---|
+| reator nuclear | `AcA` / `CGC` / `AcA` | A liga avançada, c circuito avançado, C câmara de reator, G gerador |
+| câmara de reator | `ACA` / `PMP` / `APA` | A liga avançada, C dissipador de calor, P placa de reator, M bloco de máquina |
+| placa de reator | ` C ` / `CAC` / ` C ` | C lingote de cobre, A liga avançada |
+| dissipador de calor | `ici` / `CPC` | i lingote de cobre, c circuito avançado, C célula de refrigerante, P placa de reator |
+| célula de urânio | sem forma | célula vazia, lingote de urânio |
+| 8 células de urânio quase esgotado | `CCC` / `CUC` / `CCC` | C célula vazia, U lingote de urânio |
+| célula de urânio | sem forma | célula de urânio reenriquecido, pó de carvão |
+| célula de isótopo esgotado com dano 9999 | sem forma | célula de urânio quase esgotado, pó de carvão |
+
+A célula quase esgotada serve só para isso: no reator, aquece o casco sem dar energia; com pó de carvão, vira um isótopo esgotado quase todo gasto, que se reenriquece ao lado de células de urânio (ver "Refrigeração e isótopos") e volta, com pó de carvão, a ser célula de urânio.

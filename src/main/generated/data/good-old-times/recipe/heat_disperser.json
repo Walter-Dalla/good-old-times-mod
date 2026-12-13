@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:coolant_cell",
+    "P": "good-old-times:reactor_plating",
+    "c": "good-old-times:advanced_circuit",
+    "i": "#c:ingots/copper"
+  },
+  "pattern": [
+    "ici",
+    "CPC"
+  ],
+  "result": {
+    "id": "good-old-times:heat_disperser"
+  }
+}
