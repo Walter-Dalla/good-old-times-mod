@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:advanced_circuit",
+    "C": "good-old-times:electronic_circuit",
+    "R": "#c:dusts/redstone"
+  },
+  "pattern": [
+    " C ",
+    " A ",
+    "R R"
+  ],
+  "result": {
+    "id": "good-old-times:terraformer_blueprint"
+  }
+}

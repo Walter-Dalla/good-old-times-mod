@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_desertification_blueprint": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:desertification_blueprint"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:terraformer_blueprint_from_desertification_blueprint"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_desertification_blueprint"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:terraformer_blueprint_from_desertification_blueprint"
+    ]
+  }
+}

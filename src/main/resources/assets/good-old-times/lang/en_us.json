@@ -367,5 +367,13 @@
 	"item.good-old-times.coin": "Industrial Credit",
 	"block.good-old-times.tesla_coil": "Tesla Coil",
 	"block.good-old-times.magnetizer": "Magnetizer",
-	"block.good-old-times.luminator": "Luminator"
+	"block.good-old-times.luminator": "Luminator",
+	"block.good-old-times.terraformer": "Terraformer",
+	"item.good-old-times.terraformer_blueprint": "TFBP - Empty",
+	"item.good-old-times.cultivation_blueprint": "TFBP - Cultivation",
+	"item.good-old-times.irrigation_blueprint": "TFBP - Irrigation",
+	"item.good-old-times.chilling_blueprint": "TFBP - Chilling",
+	"item.good-old-times.desertification_blueprint": "TFBP - Desertification",
+	"item.good-old-times.flatification_blueprint": "TFBP - Flatification",
+	"item.good-old-times.mushroom_blueprint": "TFBP - Mushroom"
 }

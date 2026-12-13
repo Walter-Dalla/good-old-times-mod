@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:dirt",
+    "G": "#c:dusts/glowstone",
+    "M": "good-old-times:advanced_machine_block",
+    "T": "good-old-times:terraformer_blueprint"
+  },
+  "pattern": [
+    "GTG",
+    "DMD",
+    "GDG"
+  ],
+  "result": {
+    "id": "good-old-times:terraformer"
+  }
+}
