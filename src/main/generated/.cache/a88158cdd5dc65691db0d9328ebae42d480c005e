@@ -1,0 +1,18 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft transport loot
+863532cf7a69e5ec2e6a20b6f27d39e81b477d1b data/good-old-times/loot_table/blocks/cobblestone_structure_pipe.json
+ddf8fa5a03906b190506ee1dbf7f38778b62ff43 data/good-old-times/loot_table/blocks/cobblestone_transport_pipe.json
+a00567ff075ed8719c6bdb0c04e2f523270f9d43 data/good-old-times/loot_table/blocks/cobblestone_waterproof_pipe.json
+e3ba045f6a095d09174aeda7efc7f2d46678fb5f data/good-old-times/loot_table/blocks/diamond_transport_pipe.json
+31688620ef263c506ba5462f5f29fa4ce547b9e8 data/good-old-times/loot_table/blocks/golden_conductive_pipe.json
+0a94e4a258bac5dcc4a9c7267f5bdba348bc5bf9 data/good-old-times/loot_table/blocks/golden_transport_pipe.json
+2f1564d51381268cf38f229aa483440f740eede6 data/good-old-times/loot_table/blocks/golden_waterproof_pipe.json
+e78028da2fc10086f88a18498a7cf9bca84f88ea data/good-old-times/loot_table/blocks/iron_transport_pipe.json
+0ea4bc2d22f8e9786818680a0f34a1651af26e56 data/good-old-times/loot_table/blocks/iron_waterproof_pipe.json
+e056f2b639124c0300e7a5c567acc1b14e24157a data/good-old-times/loot_table/blocks/obsidian_transport_pipe.json
+a4c070c51a327a35704c54e1dca9a4cbc1ede464 data/good-old-times/loot_table/blocks/stone_conductive_pipe.json
+4d28c812934dc2507919d8aacc2562088491950b data/good-old-times/loot_table/blocks/stone_transport_pipe.json
+6ed26aba9030da8d2f98021c322ab756c82630c6 data/good-old-times/loot_table/blocks/stone_waterproof_pipe.json
+18dc83c99547d8d4d7caa38b17e27da4bfd60394 data/good-old-times/loot_table/blocks/stripes_transport_pipe.json
+33595d894a1d64f98fba01ac7a97696c294b0522 data/good-old-times/loot_table/blocks/wooden_conductive_pipe.json
+c80a1d5ffa911352df4f44b15f1d4e80999f02db data/good-old-times/loot_table/blocks/wooden_transport_pipe.json
+e08b6262868ada7e77a88b3b78f7dbffc07342ff data/good-old-times/loot_table/blocks/wooden_waterproof_pipe.json

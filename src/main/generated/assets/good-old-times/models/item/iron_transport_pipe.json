@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "good-old-times:block/iron_transport_pipe"
+  }
+}

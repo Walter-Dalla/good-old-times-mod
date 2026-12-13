@@ -8,6 +8,14 @@ public interface MjReceiver {
 	/** The most an engine delivers in one stroke (the engine's own limit applies too). */
 	int maxReceived();
 
+	/**
+	 * The MJ this receiver asks a power pipe for; a pipe sends only to a neighbour that asks. By
+	 * default the most it takes in one delivery.
+	 */
+	default int powerRequest() {
+		return maxReceived();
+	}
+
 	/** Takes {@code quantity} MJ coming through the face {@code from}. */
 	void receive(float quantity, MjSide from);
 }

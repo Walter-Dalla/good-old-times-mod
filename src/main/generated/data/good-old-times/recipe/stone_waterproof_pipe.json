@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "P": "good-old-times:stone_transport_pipe",
+    "W": "good-old-times:pipe_waterproof"
+  },
+  "pattern": [
+    "W",
+    "P"
+  ],
+  "result": {
+    "id": "good-old-times:stone_waterproof_pipe"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:green_dye"
+  },
+  "pattern": [
+    "D"
+  ],
+  "result": {
+    "id": "good-old-times:pipe_waterproof"
+  }
+}

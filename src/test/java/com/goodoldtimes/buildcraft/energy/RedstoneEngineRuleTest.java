@@ -81,6 +81,11 @@ class RedstoneEngineRuleTest {
 	}
 
 	@Test
+	void engineRequestsNoPower() {
+		assertEquals(0, engine(0).buffer().powerRequest());
+	}
+
+	@Test
 	void poweredGainsOneOnlyAtAMultipleOf20() {
 		RedstoneEngineRule engine = engine(10);
 		engine.tick(true, 19, null);

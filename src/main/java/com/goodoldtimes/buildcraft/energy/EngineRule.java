@@ -29,7 +29,8 @@ public abstract class EngineRule {
 	 */
 	protected EngineRule(IntConsumer explode) {
 		this.explode = explode;
-		this.buffer = new MjBuffer(1, maxReceived(), 1, maxEnergy());
+		// An engine never asks a power pipe for energy.
+		this.buffer = new MjBuffer(1, maxReceived(), 1, maxEnergy()).withRequest(0);
 	}
 
 	/** The most energy the engine holds. Returns a constant: read in the constructor. */

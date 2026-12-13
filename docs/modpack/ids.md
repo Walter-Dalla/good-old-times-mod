@@ -20,6 +20,8 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
    As texturas de um mod ficam em `tools/textures/<mod>.py` e a especificação em `docs/modpack/<mod>.md`.
 
    O IndustrialCraft 2 é dividido por área. A especificação fica em `industrialcraft-2.md` (rede de EU), `industrialcraft-2-materiais.md`, `industrialcraft-2-maquinas.md`, `industrialcraft-2-geradores.md`, `industrialcraft-2-recursos.md`, `industrialcraft-2-itens.md` (carga e baterias), `industrialcraft-2-ferramentas.md` e `industrialcraft-2-armaduras.md`. Além dos quatro pontos de entrada acima, ele tem um arquivo de registro (`Ic2Resources`, `Ic2Materials`, `Ic2Machines`, `Ic2Generators`, `Ic2ElectricItems`, `Ic2Tools`, `Ic2Armor`, `Ic2Keys`, `Ic2Laser`, chamados de `Ic2.register()`), um de datagen (`Ic2ResourcesData`, `Ic2MaterialsData`, `Ic2MachinesData`, `Ic2GeneratorsData`, mais `Ic2CraftingData` para as receitas de bancada, e `Ic2ItemsData`, `Ic2ToolsData`, `Ic2ArmorData`, `Ic2LaserData`, chamados de `Ic2Data.addProviders`), um de cliente (`Ic2MachinesClient`, `Ic2GeneratorsClient`, `Ic2ItemsClient`, chamados de `Ic2Client.register()`) e um de gametest (`Ic2ResourceGameTests`, `Ic2MaterialGameTests`, `Ic2MachineGameTests`, `Ic2GeneratorGameTests`, `Ic2ItemGameTests`, `Ic2ToolGameTests`, `Ic2ArmorGameTests`, `Ic2LaserGameTests`, listados logo depois de `Ic2GameTests`) por área. Os ids de cada área vão na tabela com o título da área, abaixo da tabela principal.
+
+   O BuildCraft também é dividido por área, como o IC2: os canos têm o arquivo de registro `BuildCraftTransport` (chamado de `BuildCraft.register()`), o de datagen `BuildCraftTransportData` (chamado de `BuildCraftData.addProviders`) e quatro de gametest (`BuildCraftTransportGameTests`, `BuildCraftItemPipeGameTests`, `BuildCraftFluidPipeGameTests`, `BuildCraftPowerPipeGameTests`, listados logo depois de `BuildCraftGameTests`); a especificação fica em `buildcraft-energia.md`, `buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`, e as texturas dos canos em `tools/textures/buildcraft_transport.py`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
 ## Parte 2: tabela
@@ -358,3 +360,42 @@ Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old
 | `good-old-times:buildcraft_engine` | entidade de bloco | `buildcraft` | bc-energy |
 | `good-old-times:steam_engine` | menu | `buildcraft` | bc-energy |
 | `good-old-times:combustion_engine` | menu | `buildcraft` | bc-energy |
+| `good-old-times:wooden_transport_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:wooden_transport_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:cobblestone_transport_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:cobblestone_transport_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:stone_transport_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:stone_transport_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:iron_transport_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:iron_transport_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:golden_transport_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:golden_transport_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:diamond_transport_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:diamond_transport_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:obsidian_transport_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:obsidian_transport_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:stripes_transport_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:stripes_transport_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:wooden_waterproof_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:wooden_waterproof_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:cobblestone_waterproof_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:cobblestone_waterproof_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:stone_waterproof_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:stone_waterproof_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:iron_waterproof_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:iron_waterproof_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:golden_waterproof_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:golden_waterproof_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:wooden_conductive_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:wooden_conductive_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:stone_conductive_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:stone_conductive_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:golden_conductive_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:golden_conductive_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:cobblestone_structure_pipe` | bloco | `buildcraft` | bc-transport |
+| `good-old-times:cobblestone_structure_pipe` | item | `buildcraft` | bc-transport |
+| `good-old-times:pipe_waterproof` | item | `buildcraft` | bc-transport |
+| `good-old-times:item_pipe` | entidade de bloco | `buildcraft` | bc-transport |
+| `good-old-times:fluid_pipe` | entidade de bloco | `buildcraft` | bc-transport |
+| `good-old-times:power_pipe` | entidade de bloco | `buildcraft` | bc-transport |
+| `good-old-times:diamond_transport_pipe` | menu | `buildcraft` | bc-transport |

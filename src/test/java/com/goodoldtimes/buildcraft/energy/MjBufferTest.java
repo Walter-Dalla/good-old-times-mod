@@ -2,6 +2,7 @@ package com.goodoldtimes.buildcraft.energy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -134,6 +135,74 @@ class MjBufferTest {
 		assertTrue(buffer.tick(2, () -> runs[0]++));
 		assertEquals(1, runs[0]);
 		assertTrue(buffer.tick(3));
+	}
+
+	@Test
+	void theFourNumberStoreKeepsTheDefaultLoss() {
+		MjBuffer buffer = buffer(0);
+		assertEquals(MjBuffer.DEFAULT_LOSS, buffer.loss());
+		assertEquals(MjBuffer.DEFAULT_LOSS_PERIOD, buffer.lossPeriod());
+	}
+
+	@Test
+	void configuredLossRunsEveryTick() {
+		MjBuffer buffer = new MjBuffer(1, 64, 1, 64, 64, 1);
+		buffer.receive(1, MjSide.WEST);
+		float[] used = new float[1];
+		assertTrue(buffer.tick(1, () -> used[0] = buffer.use(1, 64, true)));
+		assertEquals(1, used[0]);
+		assertEquals(0, buffer.stored());
+	}
+
+	@Test
+	void aLossLargerThanTheStoreStopsAtZero() {
+		MjBuffer buffer = new MjBuffer(1, 64, 1, 64, 64, 1);
+		buffer.setStored(10);
+		buffer.tick(1);
+		assertEquals(0, buffer.stored());
+	}
+
+	@Test
+	void aPeriodOfOneLosesOnlyWhenTheWorldTimeAdvanced() {
+		MjBuffer buffer = new MjBuffer(1, 64, 1, 256, 1, 1);
+		buffer.setStored(5);
+		buffer.tick(1);
+		assertEquals(4, buffer.stored());
+		buffer.tick(2);
+		assertEquals(3, buffer.stored());
+		buffer.tick(2);
+		assertEquals(3, buffer.stored());
+		buffer.tick(3);
+		assertEquals(2, buffer.stored());
+	}
+
+	@Test
+	void powerRequestDefaultsToMaxReceived() {
+		assertEquals(50, buffer(0).powerRequest());
+		MjReceiver plain = new MjReceiver() {
+			@Override
+			public int minReceived() {
+				return 1;
+			}
+
+			@Override
+			public int maxReceived() {
+				return 25;
+			}
+
+			@Override
+			public void receive(float quantity, MjSide from) {
+			}
+		};
+		assertEquals(25, plain.powerRequest());
+	}
+
+	@Test
+	void withRequestFixesTheAnswerAndReturnsTheSameStore() {
+		MjBuffer buffer = buffer(0);
+		assertSame(buffer, buffer.withRequest(7));
+		assertEquals(7, buffer.powerRequest());
+		assertEquals(0, buffer.withRequest(0).powerRequest());
 	}
 
 	@Test

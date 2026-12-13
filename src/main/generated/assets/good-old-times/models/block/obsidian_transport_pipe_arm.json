@@ -1,0 +1,6 @@
+{
+  "parent": "good-old-times:block/pipe_arm",
+  "textures": {
+    "pipe": "good-old-times:block/obsidian_transport_pipe"
+  }
+}

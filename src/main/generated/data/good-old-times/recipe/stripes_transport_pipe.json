@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "minecraft:glass",
+    "I": "minecraft:ink_sac",
+    "Y": "minecraft:yellow_dye"
+  },
+  "pattern": [
+    "IGY"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:stripes_transport_pipe"
+  }
+}

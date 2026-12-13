@@ -1,0 +1,6 @@
+{
+  "parent": "good-old-times:block/pipe_centre",
+  "textures": {
+    "pipe": "good-old-times:block/stone_transport_pipe"
+  }
+}
