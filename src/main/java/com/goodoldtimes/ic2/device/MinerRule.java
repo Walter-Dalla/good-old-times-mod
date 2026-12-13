@@ -239,7 +239,11 @@ public final class MinerRule {
 		targetY = NO_TARGET;
 	}
 
-	/** Pulls up the lowest piece; true when a block from the pipe slot went in its place. */
+	/**
+	 * Pulls up the lowest piece; true only when a block from the pipe slot went in its place. As in
+	 * 1.95b, pulling a piece with nothing put back answers false: the slot is unchanged and the
+	 * world records its own block changes.
+	 */
 	private boolean withdrawPipe(MinerSite site) {
 		int y = pipeTip(site);
 		if (site.kind(site.x(), y, site.z()) != Kind.AIR) {
