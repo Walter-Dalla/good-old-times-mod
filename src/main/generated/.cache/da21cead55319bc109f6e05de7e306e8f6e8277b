@@ -1,3 +1,7 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 devices models
+0bf63665de4d434514c74c5a61072865f3ab9b22 assets/good-old-times/blockstates/teleporter.json
 2269a75137fab20602168d08288ef2343bd05e8a assets/good-old-times/items/frequency_transmitter.json
+f329a919eaa815c29ed4d8ee39bc67710e4b9eb1 assets/good-old-times/items/teleporter.json
+bfb3a788c575aa7d04866af3814edb067d6a6e63 assets/good-old-times/models/block/teleporter.json
+8bcc1068479cc30ea0fa4b820c7d0792eb8543dd assets/good-old-times/models/block/teleporter_active.json
 8bf82a5d3bed8457bbe178f3ca535700f41e78ae assets/good-old-times/models/item/frequency_transmitter.json

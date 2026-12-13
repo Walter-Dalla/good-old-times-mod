@@ -1,10 +1,50 @@
-"""Textures of IndustrialCraft 2's devices: the frequency transmitter.
+"""Textures of IndustrialCraft 2's devices: the teleporter's faces (side and top,
+idle and active; the column models written by Ic2DevicesData read
+block/teleporter_side.png, block/teleporter_top.png and their _active pair) and
+the frequency transmitter.
 
 Original art drawn here; the file names are the ids the models of Ic2DevicesData
 reference.
 """
 
-from textures import Canvas, grain, shade
+from textures import Canvas, fill_rect, grain, shade
+from textures.ic2_machines import machine_casing, window
+
+TELEPORTER_SEED = 150
+PAD_IDLE = (40, 52, 90)
+PAD_LIT = (110, 170, 255)
+COIL = (196, 128, 60)
+
+
+def teleporter_face(top, lit):
+    """The advanced casing. The top: a round pad in a dark ring, glowing blue
+    while charged; the side: two copper coils either side of a window that shows
+    the same glow."""
+    c = machine_casing("advanced", TELEPORTER_SEED + (1 if top else 0))
+    glow = PAD_LIT if lit else PAD_IDLE
+    if top:
+        fill_rect(c, 4, 4, 8, 8, shade(glow, -30))
+        fill_rect(c, 5, 3, 6, 10, shade(glow, -30))
+        fill_rect(c, 3, 5, 10, 6, shade(glow, -30))
+        fill_rect(c, 5, 5, 6, 6, glow)
+        if lit:
+            fill_rect(c, 7, 7, 2, 2, (230, 245, 255))
+        return c
+    window(c, 6, 4, 9, 11)
+    fill_rect(c, 6, 4, 4, 8, glow)
+    for x in (3, 12):
+        for y in range(4, 12, 2):
+            c.hline(x, x + 1, y, COIL)
+            c.hline(x, x + 1, y + 1, shade(COIL, -40))
+    return c
+
+
+def teleporter_face_drawer(top, lit):
+    def draw():
+        return teleporter_face(top, lit)
+
+    draw.__name__ = f"teleporter_{'top' if top else 'side'}" + ("_active" if lit else "")
+    return draw
 
 DARK = (34, 36, 42)
 BODY = (70, 74, 84)
@@ -41,3 +81,6 @@ def frequency_transmitter():
 TEXTURES = {
     "item/frequency_transmitter.png": frequency_transmitter,
 }
+for _face in ("side", "top"):
+    TEXTURES[f"block/teleporter_{_face}.png"] = teleporter_face_drawer(_face == "top", False)
+    TEXTURES[f"block/teleporter_{_face}_active.png"] = teleporter_face_drawer(_face == "top", True)

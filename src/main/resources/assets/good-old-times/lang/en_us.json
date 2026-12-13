@@ -341,5 +341,6 @@
 	"message.good-old-times.frequency_transmitter.self": "Can't link Teleporter to itself.",
 	"message.good-old-times.frequency_transmitter.unchanged": "Teleportation link unchanged.",
 	"message.good-old-times.frequency_transmitter.established": "Teleportation link established.",
-	"message.good-old-times.frequency_transmitter.unlinked": "Frequency Transmitter unlinked"
+	"message.good-old-times.frequency_transmitter.unlinked": "Frequency Transmitter unlinked",
+	"block.good-old-times.teleporter": "Teleporter"
 }
