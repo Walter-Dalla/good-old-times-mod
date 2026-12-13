@@ -84,7 +84,7 @@ O reator aparece ligado com o casco a partir de 1000 de calor ou com saída acim
 
 | Razão | Efeito |
 |---|---|
-| a partir de 1,0 | **explosão**: o reator some e explode com potência 10 + 3 por célula de urânio - 1 por placa (dentro do tamanho), no máximo 45; nenhum outro efeito |
+| a partir de 1,0 | **explosão**: o reator some e explode com potência 10 + 3 por célula de urânio - 1 por placa (dentro do tamanho), no máximo 45 (o valor do modpack); nenhum outro efeito |
 | a partir de 0,85 | com chance 4 x (razão - 0,7): um bloco sorteado a até 2 blocos vira fogo (se for ar ou um bloco qualquer) ou lava corrente (se for pedra, ferro, lava, terra ou argila); rocha-mãe fica |
 | a partir de 0,7 | todo ser vivo a até 3 blocos sofre 1 de dano de radiação (tipo `good-old-times:radiation`, que a armadura não reduz) |
 | a partir de 0,5 | um bloco sorteado a até 2 blocos, se for água, some |
@@ -104,6 +104,8 @@ Cada efeito sorteia o seu próprio bloco, no cubo de raio 2 em volta do reator; 
 | terra | a tag `minecraft:dirt`, menos bloco de grama e micélio (grama na 1.2.5), mais terra arada |
 | argila | o bloco de argila |
 | água | o bloco de água (fonte ou corrente) |
+
+**Fusão** (`ReactorBlockEntity.meltdownPower`). O bloco do reator sai do mundo (o que estava na grade cai como itens, como saía o conteúdo do bloco na 1.2.5) e a explosão do IndustrialCraft 2 acontece no mesmo tique, no canto do bloco (as coordenadas inteiras dele, como no original), com o dano de bomba nuclear (`good-old-times:nuke`) e chance 0,01 de cada bloco destruído soltar os seus itens. O tique de reator para aí.
 
 A lava corrente com metadado 15 da 1.2.5 era lava caindo, sem fonte. Hoje é o bloco de lava com `level=15`, que o jogo lê como lava corrente caindo: sem fonte que a alimente, ela escorre e some. O fogo é o bloco de fogo comum, que se apaga sozinho onde não pode ficar.
 

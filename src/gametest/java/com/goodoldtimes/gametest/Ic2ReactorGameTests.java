@@ -7,6 +7,8 @@ import com.goodoldtimes.ic2.Ic2Reactor;
 import com.goodoldtimes.ic2.ReactorBlockEntity;
 import com.goodoldtimes.ic2.ReactorMenu;
 import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.reactor.ReactorGrid;
+import com.goodoldtimes.ic2.reactor.ReactorHeat;
 import com.goodoldtimes.ic2.reactor.ReactorPart;
 import com.goodoldtimes.ic2.reactor.ReactorRule;
 
@@ -254,6 +256,49 @@ public class Ic2ReactorGameTests {
 			int left = waterSources(helper, centre);
 			check(helper, left < placed, left + " of " + placed + " water sources left");
 		});
+	}
+
+	/** Meltdown power: 10, plus 3 per uranium cell, less 1 per plating, at most 45. */
+	@GameTest
+	public void meltdownPowerFollowsTheCellsAndPlatings(GameTestHelper helper) {
+		checkPower(helper, grid(1, 0), 13.0F);
+		checkPower(helper, grid(12, 0), 45.0F);
+		checkPower(helper, grid(3, 4), 15.0F);
+		helper.succeed();
+	}
+
+	/**
+	 * A reactor with one uranium cell at its maximum heat, closed in a box of obsidian that the
+	 * power-13 explosion cannot break: after its next reactor tick the reactor block is gone and
+	 * the box still stands.
+	 */
+	@GameTest(maxTicks = 100)
+	public void reactorAtFullHeatIsReplacedByAnExplosion(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(A.offset(-1, -1, -1), A.offset(1, 1, 1))) {
+			helper.setBlock(pos, Blocks.OBSIDIAN);
+		}
+		ReactorBlockEntity reactor = reactor(helper, A);
+		reactor.setItem(0, new ItemStack(Ic2Reactor.URANIUM_CELL));
+		reactor.setHeat(ReactorHeat.maxHeat(ReactorRule.MIN_SIZE, 0) + 10);
+		helper.succeedWhen(() -> {
+			helper.assertBlockPresent(Blocks.AIR, A);
+			helper.assertBlockPresent(Blocks.OBSIDIAN, A.above());
+			helper.assertBlockPresent(Blocks.OBSIDIAN, A.east());
+		});
+	}
+
+	/** A grid with {@code cells} uranium cells and then {@code platings} platings, row by row. */
+	private static ReactorGrid grid(int cells, int platings) {
+		ReactorGrid grid = new ReactorGrid();
+		for (int n = 0; n < cells + platings; n++) {
+			grid.set(n % ReactorGrid.COLUMNS, n / ReactorGrid.COLUMNS, ReactorGrid.Cell.of(n < cells ? ReactorPart.URANIUM_CELL : ReactorPart.REACTOR_PLATING));
+		}
+		return grid;
+	}
+
+	private static void checkPower(GameTestHelper helper, ReactorGrid grid, float expected) {
+		float power = ReactorBlockEntity.meltdownPower(grid);
+		check(helper, power == expected, "power " + power + ", expected " + expected);
 	}
 
 	private static int waterSources(GameTestHelper helper, BlockPos centre) {

@@ -85,6 +85,8 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 			Direction.NORTH};
 	/** Damage of the radiation effect to each living thing near. */
 	private static final float RADIATION_DAMAGE = 1.0F;
+	/** Share of the blocks a meltdown destroys that drop their items. */
+	private static final float MELTDOWN_DROP_RATE = 0.01F;
 	/**
 	 * What a melted block becomes: the falling lava of level 15, which 1.2.5 placed as flowing lava
 	 * with metadata 15. With no source feeding it, it runs down and dries up.
@@ -206,6 +208,10 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 			for (ReactorGrid.Cell cell : tick.thrownOut()) {
 				eject(level, stackOf(cell, origin.get(cell)));
 			}
+			if (tick.effects().contains(ReactorHeat.Effect.EXPLODE)) {
+				meltdown(level);
+				return;
+			}
 			applyHeatEffects(level, tick.effects());
 			MachineBlock.setActive(level, worldPosition, rule.active());
 			setChanged();
@@ -278,6 +284,38 @@ public class ReactorBlockEntity extends BaseContainerBlockEntity implements EuSo
 		ItemEntity entity = new ItemEntity(level, x, y, z, stack);
 		entity.setPickUpDelay(EJECT_PICKUP_DELAY);
 		level.addFreshEntity(entity);
+	}
+
+	/**
+	 * Power of the meltdown of a reactor whose grid is {@code grid}: {@link ReactorHeat#explosionPower}
+	 * of its uranium cells and platings, capped at {@link ReactorHeat#EXPLOSION_CAP}. The whole grid
+	 * counts: a reactor tick has already thrown out what lay beyond the size.
+	 */
+	public static float meltdownPower(ReactorGrid grid) {
+		int cells = 0;
+		int platings = 0;
+		for (int y = 0; y < ReactorGrid.ROWS; y++) {
+			for (int x = 0; x < ReactorGrid.COLUMNS; x++) {
+				if (grid.is(x, y, ReactorPart.URANIUM_CELL)) {
+					cells++;
+				} else if (grid.is(x, y, ReactorPart.REACTOR_PLATING)) {
+					platings++;
+				}
+			}
+		}
+		return ReactorHeat.explosionPower(cells, platings, ReactorHeat.EXPLOSION_CAP);
+	}
+
+	/**
+	 * The hull reached its maximum heat: the reactor block goes (its slots drop as items) and an
+	 * explosion of {@link #meltdownPower} with the nuke's damage takes its place, at the block's
+	 * corner as in 1.2.5.
+	 */
+	private void meltdown(ServerLevel level) {
+		float power = meltdownPower(rule.grid());
+		BlockPos at = worldPosition;
+		level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		Ic2Explosives.explode(level, at.getX(), at.getY(), at.getZ(), power, MELTDOWN_DROP_RATE, Ic2Explosives.NUKE, null);
 	}
 
 	/**
