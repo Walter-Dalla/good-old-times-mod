@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Devices;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.MachineBlock;
@@ -33,6 +34,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.block.Block;
 
 /** Data of the IndustrialCraft 2 devices area: recipes, loot and models. */
 final class Ic2DevicesData {
@@ -46,7 +48,7 @@ final class Ic2DevicesData {
 	}
 
 	/**
-	 * The teleporter and the frequency transmitter as 1.95b made them. Its second teleporter shape,
+	 * The teleporter, the frequency transmitter and the small devices as 1.95b made them. Its second teleporter shape,
 	 * with the industrial diamond, is not written: the item does not exist.
 	 */
 	static final class Recipes extends FabricRecipeProvider {
@@ -83,6 +85,13 @@ final class Ic2DevicesData {
 							.define('C', Ic2Materials.ELECTRONIC_CIRCUIT)
 							.unlockedBy("has_electronic_circuit", has(Ic2Materials.ELECTRONIC_CIRCUIT))
 							.save(output, key("tesla_coil"));
+					shaped(RecipeCategory.REDSTONE, Ic2Devices.MAGNETIZER_ITEM)
+							.pattern("RFR").pattern("RMR").pattern("RFR")
+							.define('R', Items.REDSTONE)
+							.define('F', Ic2Construction.IRON_FENCE_ITEM)
+							.define('M', Ic2Materials.MACHINE_BLOCK_ITEM)
+							.unlockedBy("has_iron_fence", has(Ic2Construction.IRON_FENCE_ITEM))
+							.save(output, key("magnetizer"));
 				}
 			};
 		}
@@ -99,7 +108,7 @@ final class Ic2DevicesData {
 
 	/**
 	 * As in 1.2.5 the teleporter drops an advanced machine casing and the Tesla coil a machine casing
-	 * (the wrench saves the block itself).
+	 * (the wrench saves the block itself); the magnetizer drops itself.
 	 */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -110,6 +119,7 @@ final class Ic2DevicesData {
 		public void generate() {
 			dropOther(Ic2Devices.TELEPORTER, Ic2Materials.ADVANCED_MACHINE_BLOCK_ITEM);
 			dropOther(Ic2Devices.TESLA_COIL, Ic2Materials.MACHINE_BLOCK_ITEM);
+			dropSelf(Ic2Devices.MAGNETIZER);
 		}
 
 		@Override
@@ -120,7 +130,8 @@ final class Ic2DevicesData {
 
 	/**
 	 * The teleporter as a column, {@code block/teleporter_side} around and {@code block/teleporter_top}
-	 * on top and bottom, idle and active (it does not turn); the frequency transmitter as a flat item.
+	 * on top and bottom, idle and active (it does not turn); the Tesla coil and the magnetizer as one
+	 * column each (they neither turn nor change look); the frequency transmitter as a flat item.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -137,12 +148,17 @@ final class Ic2DevicesData {
 							.select(false, BlockModelGenerators.plainVariant(idle))
 							.select(true, BlockModelGenerators.plainVariant(active))));
 			generators.registerSimpleItemModel(Ic2Devices.TELEPORTER, idle);
-			Identifier tesla = ModelTemplates.CUBE_COLUMN.create(Ic2Devices.TESLA_COIL,
-					TextureMapping.column(TextureMapping.getBlockTexture(Ic2Devices.TESLA_COIL, "_side"),
-							TextureMapping.getBlockTexture(Ic2Devices.TESLA_COIL, "_top")), generators.modelOutput);
-			generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(Ic2Devices.TESLA_COIL,
-					BlockModelGenerators.plainVariant(tesla)));
-			generators.registerSimpleItemModel(Ic2Devices.TESLA_COIL, tesla);
+			simpleColumn(generators, Ic2Devices.TESLA_COIL);
+			simpleColumn(generators, Ic2Devices.MAGNETIZER);
+		}
+
+		/** One column model, {@code block/<id>_side} around and {@code block/<id>_top} on top and bottom, for every state and the item. */
+		private static void simpleColumn(BlockModelGenerators generators, Block block) {
+			Identifier model = ModelTemplates.CUBE_COLUMN.create(block,
+					TextureMapping.column(TextureMapping.getBlockTexture(block, "_side"), TextureMapping.getBlockTexture(block, "_top")),
+					generators.modelOutput);
+			generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(model)));
+			generators.registerSimpleItemModel(block, model);
 		}
 
 		private static TextureMapping column(String look) {

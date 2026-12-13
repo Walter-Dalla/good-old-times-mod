@@ -150,7 +150,7 @@ O sinal forte é o de uma alavanca presa no próprio bloco ou de um pó de redst
 | O quê | Execução |
 |---|---|
 | Cor do cabo (cabos de cores diferentes não se ligam), espuma, ligação com o luminador | ic2-devices |
-| Receitas que levam ou fazem grade de ferro, magnetizador, moeda, espuma de construção, andaime e os blocos de metal (cobre, estanho, bronze, urânio), e as dos aparelhos de mundo, explosivos e blocos de construção | ic2-devices |
+| Receitas que levam ou fazem grade de ferro, moeda, espuma de construção, andaime e os blocos de metal (cobre, estanho, bronze, urânio), e as dos aparelhos de mundo, explosivos e blocos de construção | ic2-devices |
 | Receita do capacete quântico (pede vidro reforçado), mochila CF (pacote de espuma) e o modo de espuma da enlatadora | ic2-devices |
 | As quatro conquistas dos itens elétricos (montar o peitoral quântico, passar fome com o capacete quântico descarregado, matar o dragão com o laser de mineração, matar um creeper com a motosserra), com as outras conquistas do IC2 (ver `industrialcraft-2-armaduras.md` e `industrialcraft-2-ferramentas.md` § Adiado) | ic2-devices |
 | Célula de hidratação e bola de planta feita dos itens das plantações, e as receitas das plantações | ic2-reactor-crops |

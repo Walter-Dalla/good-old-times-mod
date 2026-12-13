@@ -4,10 +4,13 @@ import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Devices;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.IronFenceBlock;
 import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.MagnetizerBlockEntity;
 import com.goodoldtimes.ic2.TeleporterBlockEntity;
 import com.goodoldtimes.ic2.TeslaBlockEntity;
 import com.goodoldtimes.ic2.device.SmallDeviceRules;
@@ -35,8 +38,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * In-world checks of the IndustrialCraft 2 device area. Numbers come from {@link TeleporterRule}
- * and {@code docs/modpack/industrialcraft-2-aparelhos.md}.
+ * In-world checks of the IndustrialCraft 2 device area. Numbers come from {@link TeleporterRule},
+ * {@link SmallDeviceRules} and {@code docs/modpack/industrialcraft-2-aparelhos.md}.
  */
 public class Ic2DeviceGameTests {
 	/** The sending teleporter: a BatBox below it, a redstone block west of it. */
@@ -204,6 +207,35 @@ public class Ic2DeviceGameTests {
 			check(helper, coil.rule().energy() == 0, "the coil kept " + coil.rule().energy());
 			check(helper, unpowered.rule().energy() == SmallDeviceRules.Tesla.MAX_ENERGY,
 					"the coil without signal spent energy: " + unpowered.rule().energy());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A full magnetizer fills the three iron fences in a row above it to 15 and pays 15 EU for each;
+	 * a fence past a gap in the column stays empty.
+	 */
+	@GameTest
+	public void magnetizerChargesTheFenceColumnAboveIt(GameTestHelper helper) {
+		BlockPos magnetizer = new BlockPos(1, 1, 1);
+		helper.setBlock(magnetizer, Ic2Devices.MAGNETIZER);
+		for (int up = 1; up <= 3; up++) {
+			helper.setBlock(magnetizer.above(up), Ic2Construction.IRON_FENCE);
+		}
+		BlockPos pastTheGap = magnetizer.above(5);
+		helper.setBlock(pastTheGap, Ic2Construction.IRON_FENCE);
+		MagnetizerBlockEntity entity = helper.getBlockEntity(magnetizer, MagnetizerBlockEntity.class);
+		entity.rule().setEnergy(SmallDeviceRules.Magnetizer.MAX_ENERGY);
+		helper.runAfterDelay(WAIT, () -> {
+			for (int up = 1; up <= 3; up++) {
+				int power = helper.getBlockState(magnetizer.above(up)).getValue(IronFenceBlock.POWER);
+				check(helper, power == SmallDeviceRules.Magnetizer.FULL, "fence " + up + " up holds " + power);
+			}
+			int past = helper.getBlockState(pastTheGap).getValue(IronFenceBlock.POWER);
+			check(helper, past == 0, "the fence past the gap holds " + past);
+			int energy = entity.rule().energy();
+			check(helper, energy == SmallDeviceRules.Magnetizer.MAX_ENERGY - 3 * SmallDeviceRules.Magnetizer.FULL,
+					"the magnetizer kept " + energy);
 			helper.succeed();
 		});
 	}

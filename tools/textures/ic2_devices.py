@@ -116,3 +116,35 @@ def tesla_coil_top():
 
 TEXTURES["block/tesla_coil_side.png"] = tesla_coil_side
 TEXTURES["block/tesla_coil_top.png"] = tesla_coil_top
+
+MAGNETIZER_SEED = 170
+FENCE_IRON = (120, 124, 132)
+
+
+def magnetizer_face(top):
+    """The plain casing. The top: the square end of an iron pole held in a
+    copper ring; the side: a red and blue horseshoe magnet over the casing."""
+    c = machine_casing("steel", MAGNETIZER_SEED + (1 if top else 0))
+    if top:
+        fill_rect(c, 4, 4, 8, 8, COIL)
+        fill_rect(c, 5, 5, 6, 6, shade(COIL, -50))
+        fill_rect(c, 6, 6, 4, 4, FENCE_IRON)
+        return c
+    fill_rect(c, 4, 4, 2, 7, REDSTONE)
+    fill_rect(c, 10, 4, 2, 7, (40, 70, 190))
+    fill_rect(c, 4, 10, 8, 2, FENCE_IRON)
+    fill_rect(c, 4, 3, 2, 1, (230, 230, 230))
+    fill_rect(c, 10, 3, 2, 1, (230, 230, 230))
+    return c
+
+
+def magnetizer_side():
+    return magnetizer_face(False)
+
+
+def magnetizer_top():
+    return magnetizer_face(True)
+
+
+TEXTURES["block/magnetizer_side.png"] = magnetizer_side
+TEXTURES["block/magnetizer_top.png"] = magnetizer_top
