@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:advanced_machine_block",
+    "M": "good-old-times:extractor",
+    "R": "good-old-times:electrolyzed_water_cell"
+  },
+  "pattern": [
+    "RRR",
+    "RMR",
+    "RAR"
+  ],
+  "result": {
+    "id": "good-old-times:centrifuge_extractor"
+  }
+}
