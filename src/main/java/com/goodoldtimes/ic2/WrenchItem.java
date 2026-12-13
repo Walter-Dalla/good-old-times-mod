@@ -101,6 +101,9 @@ public class WrenchItem extends Item implements Wrenchable.UsedFirst {
 				Ic2Sounds.play(level, player, Ic2Sounds.WRENCH);
 			}
 			case REMOVE -> {
+				if (!((Wrenchable) state.getBlock()).wrenchCanRemove(level, pos, player)) {
+					return InteractionResult.PASS;
+				}
 				remove(serverLevel, pos, state, click.wholeBlock(), player);
 				pay(stack, click.cost(), player, hand);
 				Ic2Sounds.play(level, player, Ic2Sounds.WRENCH);

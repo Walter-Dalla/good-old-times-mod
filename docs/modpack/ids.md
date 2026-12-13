@@ -389,6 +389,10 @@ Componente de dados da área: `good-old-times:teleporter_target` (o teletranspor
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:personal_safe` | bloco | `ic2` | ic2-rest |
+| `good-old-times:personal_safe` | item | `ic2` | ic2-rest |
+| `good-old-times:personal_safe` | entidade de bloco | `ic2` | ic2-rest |
+| `good-old-times:coin` | item | `ic2` | ic2-rest |
 
 ### IC2: construção
 
