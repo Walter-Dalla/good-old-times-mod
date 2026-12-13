@@ -69,6 +69,19 @@ public final class Ic2Construction {
 	public static final DoubleHighBlockItem REINFORCED_DOOR_ITEM = item(CoreItems.register("reinforced_door",
 			properties -> new DoubleHighBlockItem(REINFORCED_DOOR, properties), new Item.Properties().useBlockDescriptionPrefix()));
 
+	/**
+	 * Hardness 1.5 and 1.2.5's blast resistance 5 (3 on today's scale), metal, any pickaxe. Its shape
+	 * depends on the neighbours (pole or joined), hence the dynamic shape.
+	 */
+	public static final IronFenceBlock IRON_FENCE = CoreBlocks.register("iron_fence", IronFenceBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.requiresCorrectToolForDrops()
+			.strength(1.5F, 3.0F)
+			.sound(BlockSoundSets.METAL)
+			.noOcclusion()
+			.dynamicShape(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem IRON_FENCE_ITEM = blockItem(IRON_FENCE, "iron_fence");
+
 	private Ic2Construction() {
 	}
 

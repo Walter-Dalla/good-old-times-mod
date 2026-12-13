@@ -20,6 +20,8 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.TexturedModel;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -110,6 +112,11 @@ final class Ic2ConstructionData {
 							.define('S', Ic2Construction.REINFORCED_STONE_ITEM)
 							.unlockedBy("has_reinforced_stone", has(Ic2Construction.REINFORCED_STONE_ITEM))
 							.save(output, key("reinforced_door"));
+					shaped(RecipeCategory.DECORATIONS, Ic2Construction.IRON_FENCE_ITEM, 12)
+							.pattern("III").pattern("III")
+							.define('I', Ic2MaterialsData.REFINED_IRON_INGOTS)
+							.unlockedBy("has_refined_iron_ingot", has(Ic2MaterialsData.REFINED_IRON_INGOTS))
+							.save(output, key("iron_fence"));
 				}
 
 				private void storage(ItemLike block, TagKey<Item> ingots, ItemLike ingot, String metal) {
@@ -152,6 +159,7 @@ final class Ic2ConstructionData {
 			dropSelf(Ic2Construction.REINFORCED_STONE);
 			dropWhenSilkTouch(Ic2Construction.REINFORCED_GLASS);
 			add(Ic2Construction.REINFORCED_DOOR, createDoorTable(Ic2Construction.REINFORCED_DOOR));
+			dropSelf(Ic2Construction.IRON_FENCE);
 		}
 
 		@Override
@@ -176,10 +184,25 @@ final class Ic2ConstructionData {
 			generators.createTrivialCube(Ic2Construction.REINFORCED_STONE);
 			generators.createTrivialCube(Ic2Construction.REINFORCED_GLASS);
 			generators.createDoor(Ic2Construction.REINFORCED_DOOR);
+			ironFence(generators);
 		}
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
+		}
+
+		/**
+		 * The game's fence post and rails, with the iron fence texture: the 1.2.5 pole (0.375 to
+		 * 0.625) and rails (0.375 to 0.5625 and 0.75 to 0.9375, two pixels wide) match them.
+		 */
+		private static void ironFence(BlockModelGenerators generators) {
+			TextureMapping texture = TextureMapping.defaultTexture(Ic2Construction.IRON_FENCE);
+			Identifier post = ModelTemplates.FENCE_POST.create(Ic2Construction.IRON_FENCE, texture, generators.modelOutput);
+			Identifier side = ModelTemplates.FENCE_SIDE.create(Ic2Construction.IRON_FENCE, texture, generators.modelOutput);
+			generators.blockStateOutput.accept(BlockModelGenerators.createFence(Ic2Construction.IRON_FENCE,
+					BlockModelGenerators.plainVariant(post), BlockModelGenerators.plainVariant(side)));
+			generators.registerSimpleItemModel(Ic2Construction.IRON_FENCE,
+					ModelTemplates.FENCE_INVENTORY.create(Ic2Construction.IRON_FENCE, texture, generators.modelOutput));
 		}
 
 		@Override

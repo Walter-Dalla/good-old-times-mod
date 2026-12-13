@@ -4,11 +4,13 @@
 323ce9685b518a0b292ecffa790540d43cc4df75 data/good-old-times/advancement/recipes/building_blocks/reinforced_glass_sideways.json
 aa30d76efba31e3544acac3d6a25dedd81917c1f data/good-old-times/advancement/recipes/building_blocks/reinforced_stone.json
 a650366cd87a56478cb252d248630eddf74ab3fb data/good-old-times/advancement/recipes/building_blocks/uranium_block.json
+bd2623bd3d59c0dff1a53a7fd757e1e534c2a560 data/good-old-times/advancement/recipes/decorations/iron_fence.json
 79a3d34a8983e041a24e2d22bbd3bf6bf0eec857 data/good-old-times/advancement/recipes/misc/bronze_ingot_from_bronze_block.json
 1c6be427156e1f0da524b5b4132d71561c737fea data/good-old-times/advancement/recipes/misc/uranium_ingot_from_uranium_block.json
 d602eeeb0a792d5c12381542574b1164203df4a2 data/good-old-times/advancement/recipes/redstone/reinforced_door.json
 2f4aa170951edd4ef5ba34a7df15422accff9cde data/good-old-times/recipe/bronze_block.json
 b63341333c698cc76896f5ff820e87d49bf20547 data/good-old-times/recipe/bronze_ingot_from_bronze_block.json
+4a82b83de280dfebcdaee329742b0caa18392921 data/good-old-times/recipe/iron_fence.json
 0fcbaf88e99950aaa18e53f61ad0673c139f2c57 data/good-old-times/recipe/reinforced_door.json
 689cea03248ace86e687c273c276639b57cb8b17 data/good-old-times/recipe/reinforced_glass.json
 a9d590c93b63acd04ef36e0e846171f9fe59c28d data/good-old-times/recipe/reinforced_glass_sideways.json

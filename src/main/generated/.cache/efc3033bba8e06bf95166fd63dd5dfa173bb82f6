@@ -1,5 +1,6 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IndustrialCraft 2 construction loot
 16f75a6d3bdec914be92174da7f015b1e7ed5fc2 data/good-old-times/loot_table/blocks/bronze_block.json
+2432be6082f84419ebeeba2def645c4e4a160c64 data/good-old-times/loot_table/blocks/iron_fence.json
 1495d0dd709e79e48731209cb420cb0e9ffa036e data/good-old-times/loot_table/blocks/reinforced_door.json
 a738c91f655827b8e0ef51752c04d07ed30b6108 data/good-old-times/loot_table/blocks/reinforced_glass.json
 a4bfa54f5f0aa9a4a2ab33d845ffbc92293b91ea data/good-old-times/loot_table/blocks/reinforced_stone.json

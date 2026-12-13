@@ -43,3 +43,24 @@ Receitas (bancada):
 - 1 porta reforçada: seis pedras reforçadas em duas colunas de três (`SS` / `SS` / `SS`).
 
 A porta entra na etiqueta de bloco `minecraft:doors`, como a porta de ferro (a 26.4 não tem mais a etiqueta de item).
+
+## Grade de ferro
+
+Bloco `iron_fence`: dureza 1,5, resistência 3 (o 5 da 1.2.5 lido como 5 × 3 ÷ 5), som de metal, picareta de qualquer nível; quebrada, cai ela mesma.
+
+**Ligações.** Liga-se a outra grade de ferro como uma cerca e, só no desenho, estende um trilho até uma cerca de madeira encostada (a cerca de madeira não se liga de volta). O desenho é o da cerca do jogo: poste de 0,375 a 0,625 e dois trilhos de dois pixels de largura, de 0,375 a 0,5625 e de 0,75 a 0,9375 de altura; os números da 1.2.5 coincidem com os do modelo do jogo.
+
+**Poste.** Uma grade sem outra grade de ferro em nenhum dos quatro lados (cerca de madeira não conta) é um poste: a caixa de colisão e a de seleção são só o poste, de 0,375 a 0,625 e um bloco de altura. Uma grade com pelo menos uma grade de ferro ao lado colide como a célula inteira, com um bloco e meio de altura, e a seleção é o bloco inteiro.
+
+**Carga.** O estado `power` (0 a 15) é a carga do poste; o magnetizador (aparelhos) a enche. Sem carga, ela fica em 0.
+
+**Jogador no poste.** A cada tick em que um jogador ocupa a célula de um poste:
+
+1. Com carga acima de 0 e botas de metal nos pés, o poste perde 1 de carga e o jogador sobe: a velocidade vertical ganha 0,075; se ficou positiva, é multiplicada por 1,03 e a distância de queda volta a 0; depois ela é limitada a 0,3 se o jogador está agachado, ou a 1,5 se não está.
+2. Senão, se o jogador está agachado: caindo mais rápido que 0,25 por tick, a velocidade vertical é multiplicada por 0,9 (ele desliza devagar); caso contrário, a distância de queda volta a 0.
+
+Contam como botas de metal: as de ferro, de ouro e de malha do jogo, e as do IC2 que se declaram de metal, isto é, as de bronze, as nano, as quânticas e as estáticas. As botas de borracha não contam.
+
+A carga só é gasta no servidor; o movimento vale dos dois lados, como o jogador do cliente se move por conta própria.
+
+Receita (bancada): 12 grades de seis lingotes de ferro refinado em duas fileiras de três (`III` / `III`).

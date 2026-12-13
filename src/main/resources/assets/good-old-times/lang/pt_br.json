@@ -280,5 +280,6 @@
 	"tag.block.c.storage_blocks.uranium": "Blocos de Urânio",
 	"block.good-old-times.reinforced_stone": "Pedra Reforçada",
 	"block.good-old-times.reinforced_glass": "Vidro Reforçado",
-	"block.good-old-times.reinforced_door": "Porta Reforçada"
+	"block.good-old-times.reinforced_door": "Porta Reforçada",
+	"block.good-old-times.iron_fence": "Grade de Ferro"
 }

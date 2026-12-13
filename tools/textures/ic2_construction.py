@@ -159,7 +159,24 @@ def reinforced_door_item():
     return c
 
 
+# ------------------------------------------------ iron fence
+
+def iron_fence():
+    """Dark wrought iron with vertical streaks: the fence models cut the post and the
+    rails out of it."""
+    base = (104, 106, 112)
+    c = Canvas()
+    for y in range(16):
+        for x in range(16):
+            streak = 10 if x % 4 == 1 else (-12 if x % 4 == 3 else 0)
+            c.set(x, y, shade(base, streak + grain(x, y, 61) * 6))
+    for y in (0, 15):
+        c.hline(0, 15, y, shade(base, -30))
+    return c
+
+
 TEXTURES = {
+    "block/iron_fence.png": iron_fence,
     "block/bronze_block.png": bronze_block,
     "block/uranium_block_side.png": uranium_block_side,
     "block/uranium_block_top.png": uranium_block_top,

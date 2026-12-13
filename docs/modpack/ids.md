@@ -372,6 +372,8 @@ Eventos de som dos itens elétricos, fora da tabela pelo mesmo motivo: `good-old
 | `good-old-times:reinforced_glass` | item | `ic2` | ic2-rest |
 | `good-old-times:reinforced_door` | bloco | `ic2` | ic2-rest |
 | `good-old-times:reinforced_door` | item | `ic2` | ic2-rest |
+| `good-old-times:iron_fence` | bloco | `ic2` | ic2-rest |
+| `good-old-times:iron_fence` | item | `ic2` | ic2-rest |
 
 ### IC2: espuma e pintura
 

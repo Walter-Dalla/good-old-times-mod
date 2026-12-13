@@ -88,7 +88,9 @@ class Ic2ConstructionDataTest {
 				Arguments.of("reinforced_glass_sideways", List.of("GGG", "AGA", "GGG"),
 						Map.of("G", "minecraft:glass", "A", "good-old-times:advanced_alloy"), "good-old-times:reinforced_glass", 7),
 				Arguments.of("reinforced_door", List.of("SS", "SS", "SS"),
-						Map.of("S", "good-old-times:reinforced_stone"), "good-old-times:reinforced_door", 1));
+						Map.of("S", "good-old-times:reinforced_stone"), "good-old-times:reinforced_door", 1),
+				Arguments.of("iron_fence", List.of("III", "III"),
+						Map.of("I", "#c:ingots/refined_iron"), "good-old-times:iron_fence", 12));
 	}
 
 	@ParameterizedTest
@@ -131,9 +133,27 @@ class Ic2ConstructionDataTest {
 		assertEquals("good-old-times:item/reinforced_door", item.getAsJsonObject("textures").get("layer0").getAsString());
 	}
 
+	/** The iron fence: the game's post always, a rail on each joined side, the game's fence item model. */
+	@Test
+	void ironFenceUsesTheGameFenceModels() throws IOException {
+		JsonArray multipart = read(ASSETS.resolve("blockstates/iron_fence.json")).getAsJsonArray("multipart");
+		assertEquals(5, multipart.size());
+		assertEquals("good-old-times:block/iron_fence_post",
+				multipart.get(0).getAsJsonObject().getAsJsonObject("apply").get("model").getAsString());
+		String parts = multipart.toString();
+		for (String side : List.of("north", "east", "south", "west")) {
+			assertTrue(parts.contains("{\"" + side + "\":\"true\"}"), "no rail for " + side + ": " + parts);
+		}
+		assertEquals("minecraft:block/fence_post", read(ASSETS.resolve("models/block/iron_fence_post.json")).get("parent").getAsString());
+		assertEquals("minecraft:block/fence_side", read(ASSETS.resolve("models/block/iron_fence_side.json")).get("parent").getAsString());
+		JsonObject inventory = read(ASSETS.resolve("models/block/iron_fence_inventory.json"));
+		assertEquals("minecraft:block/fence_inventory", inventory.get("parent").getAsString());
+		assertEquals("good-old-times:block/iron_fence", inventory.getAsJsonObject("textures").get("texture").getAsString());
+	}
+
 	/** One pool that survives the explosion and gives the block itself. */
 	@ParameterizedTest
-	@ValueSource(strings = {"bronze_block", "uranium_block", "reinforced_stone"})
+	@ValueSource(strings = {"bronze_block", "uranium_block", "reinforced_stone", "iron_fence"})
 	void blockDropsItself(String id) throws IOException {
 		JsonObject json = read(MOD.resolve("loot_table/blocks/" + id + ".json"));
 		JsonArray pools = json.getAsJsonArray("pools");
@@ -169,7 +189,8 @@ class Ic2ConstructionDataTest {
 				Arguments.of("minecraft/tags/block/needs_iron_tool.json", "good-old-times:reinforced_stone"),
 				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:reinforced_door"),
 				Arguments.of("minecraft/tags/block/needs_iron_tool.json", "good-old-times:reinforced_door"),
-				Arguments.of("minecraft/tags/block/doors.json", "good-old-times:reinforced_door"));
+				Arguments.of("minecraft/tags/block/doors.json", "good-old-times:reinforced_door"),
+				Arguments.of("minecraft/tags/block/mineable/pickaxe.json", "good-old-times:iron_fence"));
 	}
 
 	@ParameterizedTest
@@ -207,7 +228,8 @@ class Ic2ConstructionDataTest {
 				Arguments.of("tag.block.c.storage_blocks.uranium", "Uranium Storage Blocks", "Blocos de Urânio"),
 				Arguments.of("block.good-old-times.reinforced_stone", "Reinforced Stone", "Pedra Reforçada"),
 				Arguments.of("block.good-old-times.reinforced_glass", "Reinforced Glass", "Vidro Reforçado"),
-				Arguments.of("block.good-old-times.reinforced_door", "Reinforced Door", "Porta Reforçada"));
+				Arguments.of("block.good-old-times.reinforced_door", "Reinforced Door", "Porta Reforçada"),
+				Arguments.of("block.good-old-times.iron_fence", "Iron Fence", "Grade de Ferro"));
 	}
 
 	@ParameterizedTest
@@ -220,7 +242,7 @@ class Ic2ConstructionDataTest {
 	@ParameterizedTest
 	@ValueSource(strings = {"block/bronze_block.png", "block/uranium_block_side.png", "block/uranium_block_top.png",
 			"block/reinforced_stone.png", "block/reinforced_glass.png", "block/reinforced_door_top.png", "block/reinforced_door_bottom.png",
-			"item/reinforced_door.png"})
+			"item/reinforced_door.png", "block/iron_fence.png"})
 	void textureIsSixteenSquare(String path) throws IOException {
 		Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve(path));
 	}
