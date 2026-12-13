@@ -8,6 +8,7 @@ import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.Ic2Energy;
+import com.goodoldtimes.ic2.Ic2Sounds;
 import com.goodoldtimes.ic2.MachineBlock;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -27,7 +28,8 @@ import net.minecraft.world.level.material.MapColor;
 /**
  * Registration of Advanced Machines 4.1: the three machines ({@link AdvancedKind}, ids from
  * {@link AdvancedKind#id()}), their items, one menu type each under the machine's id, the block
- * entity type they share and the refined iron dust.
+ * entity type they share and the refined iron dust; each machine plays the operation sound of the
+ * IC2 machine it is the fast version of.
  */
 public final class AdvancedMachines {
 	private static final Map<AdvancedKind, AdvancedMachineBlock> BLOCKS = new EnumMap<>(AdvancedKind.class);
@@ -66,6 +68,9 @@ public final class AdvancedMachines {
 		}
 		CoreCreativeTab.add(REFINED_IRON_DUST);
 		Ic2Energy.EU.registerSelf(ADVANCED_MACHINE);
+		Ic2Sounds.blockOperation(block(AdvancedKind.ROTARY_MACERATOR), Ic2Sounds.MACERATOR_OP, Ic2Sounds.INTERRUPT_ONE);
+		Ic2Sounds.blockOperation(block(AdvancedKind.SINGULARITY_COMPRESSOR), Ic2Sounds.COMPRESSOR_OP, Ic2Sounds.INTERRUPT_ONE);
+		Ic2Sounds.blockOperation(block(AdvancedKind.CENTRIFUGE_EXTRACTOR), Ic2Sounds.EXTRACTOR_OP, Ic2Sounds.INTERRUPT_ONE);
 	}
 
 	public static AdvancedMachineBlock block(AdvancedKind kind) {
