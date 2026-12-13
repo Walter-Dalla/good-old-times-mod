@@ -61,10 +61,6 @@ class Ic2SoundsDataTest {
 			"INDUCTION_LOOP",
 			"INDUCTION_START",
 			"INDUCTION_STOP",
-			"GENERATOR_LOOP",
-			"GEOTHERMAL_LOOP",
-			"WATERMILL_LOOP",
-			"WIND_GEN_LOOP",
 			"MINER_OP",
 			"PUMP_OP",
 			"O_MAT",
@@ -213,7 +209,7 @@ class Ic2SoundsDataTest {
 	private static List<String> loopedBlocks() throws IOException {
 		String source = Files.readString(Path.of("src/main/java/com/goodoldtimes/ic2/Ic2Sounds.java"));
 		List<String> blocks = new java.util.ArrayList<>();
-		Matcher matcher = Pattern.compile("(?m)^\\s*blockLoop\\(([A-Za-z0-9_.]+),").matcher(source);
+		Matcher matcher = Pattern.compile("(?m)^\\s*blockLoop\\(((?:[^,()]|\\([^()]*\\))+),").matcher(source);
 		while (matcher.find()) {
 			blocks.add(matcher.group(1));
 		}
@@ -232,6 +228,29 @@ class Ic2SoundsDataTest {
 
 		List<String> blocks = loopedBlocks();
 		assertEquals(new TreeSet<>(blocks).size(), blocks.size(), "a block has two blockLoop lines: " + blocks);
+	}
+
+	/** The {@code blockLoop(...)} lines of Ic2Sounds, whitespace collapsed. */
+	private static List<String> blockLoopLines() throws IOException {
+		List<String> lines = new java.util.ArrayList<>();
+		for (String line : Files.readString(Path.of("src/main/java/com/goodoldtimes/ic2/Ic2Sounds.java")).split("\n")) {
+			if (line.strip().startsWith("blockLoop(")) {
+				lines.add(line.strip().replaceAll("\\s+", " "));
+			}
+		}
+		return lines;
+	}
+
+	@Test
+	void everyGeneratorWithASoundHasItsLoop() throws IOException {
+		List<String> lines = blockLoopLines();
+		Map<String, String> expected = Map.of("GENERATOR", "GENERATOR_LOOP", "GEOTHERMAL", "GEOTHERMAL_LOOP", "WATER_MILL", "WATERMILL_LOOP",
+				"WIND_MILL", "WIND_GEN_LOOP");
+		for (Map.Entry<String, String> generator : expected.entrySet()) {
+			String line = "blockLoop(Ic2Generators.block(GeneratorKind." + generator.getKey() + "), Ic2Sounds." + generator.getValue() + ");";
+			assertTrue(lines.contains(line), "Ic2Sounds lacks " + line);
+		}
+		assertTrue(lines.stream().noneMatch(line -> line.contains("GeneratorKind.SOLAR_PANEL")), "the solar panel is silent");
 	}
 
 	@Test

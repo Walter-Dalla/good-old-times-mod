@@ -8,6 +8,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ic2.generator.GeneratorKind;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -186,8 +187,17 @@ public final class Ic2Sounds {
 				SoundEvent.createVariableRangeEvent(GoodOldTimes.id("ic2." + name)));
 	}
 
-	/** Called once from {@link Ic2#register()}: loads the class, which registers the events. */
+	/**
+	 * Called once from {@link Ic2#register()}, after the areas: loads the class, which registers the
+	 * events, and records the loops of the machines and generators
+	 * ({@code docs/modpack/industrialcraft-2-maquinas.md} and {@code industrialcraft-2-geradores.md}, § Sons).
+	 */
 	public static void register() {
+		// Generators: one loop while lit; the solar panel is silent.
+		blockLoop(Ic2Generators.block(GeneratorKind.GENERATOR), Ic2Sounds.GENERATOR_LOOP);
+		blockLoop(Ic2Generators.block(GeneratorKind.GEOTHERMAL), Ic2Sounds.GEOTHERMAL_LOOP);
+		blockLoop(Ic2Generators.block(GeneratorKind.WATER_MILL), Ic2Sounds.WATERMILL_LOOP);
+		blockLoop(Ic2Generators.block(GeneratorKind.WIND_MILL), Ic2Sounds.WIND_GEN_LOOP);
 	}
 
 	/** Plays {@code sound} once at {@code at}, from the server so every player near hears it; nothing on a client. */
