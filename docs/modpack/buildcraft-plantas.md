@@ -1,0 +1,154 @@
+# BuildCraft: moldes, plantas e o construtor
+
+Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-A-core-3.1.5/` (o modelo da planta, as listas de construção, o robô) e `buildcraft-client-B-builders-3.1.5/` (a mesa do arquiteto e o construtor). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+
+Código: pacote `com.goodoldtimes.buildcraft.builders`, em Java puro (sem classe do jogo), testado sem abrir o jogo: `Blueprint` (o modelo: caixa, células, âncora, giro), `BlueprintBuild` (as listas do construtor, nos modos molde e planta) e `BuildRobot` (a fila e o ritmo do robô). O tipo da célula é genérico: a camada pura nunca vê um bloco; a camada do jogo fornece células que levam o estado do bloco, os dados inteiros da entidade de bloco e os requisitos guardados.
+
+Termos: **molde** (template) guarda só "bloco" ou "sem bloco" por célula; **planta** (blueprint) guarda cada bloco.
+
+## Modelo
+
+Um molde ou uma planta é uma **caixa** de células (tamanhos em x, y e z), uma **âncora** dentro dela, um **nome** (opcional, digitado na tela da mesa) e o **tipo** (molde ou planta). Uma célula pode ser "nada": sem bloco no molde, ar na planta.
+
+### Captura
+
+- **Molde**: cada célula da caixa vira "bloco" se o mundo tem ali um bloco que não é ar, e "sem bloco" se tem ar. Com a mesa do arquiteto **energizada por redstone**, as duas marcas se invertem (o ar vira "bloco" e o resto "sem bloco"). Toda célula recebe uma marca.
+- **Planta**: cada célula guarda o que o mundo tem ali, o ar incluído.
+- **Âncora** = posição da mesa menos o canto mínimo da caixa. Ex.: mesa em (10, 64, 5), caixa a partir de (8, 63, 3): âncora (2, 1, 2).
+
+### Giro à esquerda
+
+Um giro troca os tamanhos x e z; a célula que estava em (x, z) vai para (tamanho z antigo - 1 - z, x); a âncora segue a mesma regra, então a célula sob a âncora continua sob ela. Visto de cima, o conteúdo gira do +x para o +z (no Minecraft atual, isso é a rotação de 90 graus no sentido horário, `Rotation.CLOCKWISE_90`). Cada célula que não é nada recebe também o seu próprio giro (uma direção, um eixo), dado por quem chama.
+
+Ex.: caixa 2 x 1 x 3 com âncora (1, 0, 2); depois de um giro: caixa 3 x 1 x 2, âncora (0, 0, 1); a célula (0, 2) vai para (0, 0), a (1, 0) vai para (2, 1).
+
+### Giros pela direção da mesa e do construtor
+
+A frente da mesa e a do construtor olham para o jogador que os colocou.
+
+| Frente olhando para | Giros na captura (mesa) | Giros antes de construir (construtor) |
+|---|---|---|
+| oeste (-x) | 0 | 0 |
+| norte (-z) | 3 | 1 |
+| leste (+x) | 2 | 2 |
+| sul (+z) | 1 | 3 |
+
+Os dois são inversos: capturar e construir com a mesma direção somam 4 giros (ou 0) e devolvem o conteúdo, a âncora e o giro de cada célula como estavam. Ou seja, a planta é guardada "como se a mesa olhasse para oeste" e o construtor a recoloca na sua própria direção.
+
+### Caixa numa posição
+
+Com a âncora posta em (x, y, z), a planta cobre de (x - âncora) até (x + tamanho - âncora - 1) em cada eixo. Ex.: caixa 2 x 1 x 3, âncora (1, 0, 2), em (10, 64, 10): de (9, 64, 8) a (10, 64, 10).
+
+### Igualdade
+
+Duas plantas são iguais quando têm o mesmo tipo, os mesmos tamanhos, a mesma âncora e células iguais em todas as posições ("nada" só é igual a "nada"). O nome não conta. A mesa usa isso para não guardar de novo uma captura igual à última que gravou e reusar o número dela.
+
+**Diferença.** No original a comparação tem a verificação de classe invertida (só compara plantas de classes diferentes), então na prática nunca acha duas iguais e toda captura ganha um número novo. Aqui vale a intenção: igualdade por conteúdo. Quem liga a mesa ao armazenamento decide se reusa o número (lane do jogo).
+
+## Construção de um molde
+
+O construtor põe a âncora do molde (já girado para a sua direção) na sua própria posição e anda duas listas, cada célula em coordenadas do mundo. Dentro de uma camada a ordem é x, depois z.
+
+| Lista | Ordem das camadas | Quem entra | Maciez esperada |
+|---|---|---|---|
+| Limpeza | de cima para baixo | toda célula "sem bloco" (ou nada) | macia |
+| Montagem | de baixo para cima | toda célula "bloco" | sólida |
+
+"Macio" é o ar e os blocos que o construtor pode cobrir (água, por exemplo); a camada do jogo diz quais são.
+
+**Próxima célula.** A limpeza vem antes, enquanto tiver células; depois a montagem. Na lista da vez, a célula da frente:
+
+- se a maciez do mundo ali **já é** a esperada (limpeza sobre um bloco macio, montagem sobre um bloco sólido), ela sai da lista e a próxima é olhada, na mesma chamada;
+- senão, uma célula de limpeza sai da lista e vai para o robô como "limpar";
+- uma célula de montagem tira **um** item do primeiro espaço de material do inventário que der um (o espaço do molde não é material; depois vêm os inventários vizinhos) e vai para o robô com esse item. Se nenhum espaço dá item, nada sai e a célula **fica na frente** da lista: o construtor espera material.
+
+Qualquer item serve de material: o robô usa o item sobre o topo do bloco de baixo, como um jogador.
+
+**Fim.** O construtor está pronto quando, depois de uma chamada, as duas listas estão vazias (antes da primeira chamada ele nunca está pronto).
+
+Ex.: molde 2 x 2 x 2 com "bloco" em (0, 0) e (1, 1) de cada camada (x, z), âncora na origem, mundo vazio: a primeira chamada anda a limpeza inteira (tudo ar, nada a limpar) e não entrega nada; as seguintes entregam (0,0,0), (1,0,1), (0,1,0), (1,1,1), um item cada.
+
+## Construção de uma planta
+
+Três listas de construção, mais a de pós-processamento, todas em coordenadas do mundo, x e depois z dentro de cada camada:
+
+| Lista | Ordem das camadas | Quem entra | Modo |
+|---|---|---|---|
+| Limpeza | de cima para baixo | **toda** célula da planta, ar incluído | limpar se inválida |
+| Primária | de baixo para cima | as células de bloco sólido (cubo cheio) | construir |
+| Secundária | de baixo para cima | o resto: blocos não sólidos (tocha, porta, líquido...) e as células de ar | construir |
+| Pós-processamento | de baixo para cima | toda célula que não é ar | rodada no fim |
+
+**Validade.** Uma célula é válida quando o mundo já tem ali o que ela pede (uma célula de ar é válida sobre ar). Uma célula **ignorada** pela regra do seu bloco (camada de neve, grama baixa, gelo, cabeça de pistão, líquido que não é fonte) conta sempre como feita e não custa nada. Validade, ignorar e requisitos vêm da regra do bloco, na camada do jogo.
+
+**Próxima célula.** A limpeza vem antes, depois a primária, depois a secundária: a secundária só começa quando a primária está vazia. Na lista da vez, as células são tiradas da frente uma a uma, na mesma chamada:
+
+- válida ou ignorada: descartada;
+- de limpeza: entregue ao robô se o bloco do mundo **não é macio**; senão descartada (o bloco macio é coberto depois pela construção);
+- de construção: entregue se o mundo está no modo criativo (nada é gasto), ou se o inventário paga **todos** os requisitos dela (então eles são gastos); senão ela é posta de lado e a próxima é olhada.
+
+As células postas de lado voltam para o **fim** da lista, na ordem em que saíram. Se nenhuma pode ser paga, a lista inteira é olhada nessa chamada e volta na mesma ordem.
+
+**Ar.** Uma célula de ar entra na secundária e "constrói" esvaziando o bloco do mundo; não precisa de item. Assim um bloco macio que a limpeza pulou (água) sai no fim.
+
+**Fim.** Pronto quando as três listas estão vazias depois de uma chamada.
+
+### Requisitos e pagamento
+
+No código, uma quantidade de um item (o conteúdo de um espaço do inventário ou um requisito) é um `BlueprintBuild.ItemCount`: o número do item, a quantidade, o dano, o dano máximo e o recipiente.
+
+- **Requisitos de uma célula** (regra padrão): o que foi guardado na captura (o que o bloco solta ao ser quebrado); se nada foi guardado, um item do próprio bloco. As regras por categoria mudam isso (ver a lane do jogo).
+- **Um item paga um requisito** quando é o mesmo item, a pilha não está vazia e o dano é o mesmo, a não ser que o item tenha durabilidade (aí qualquer dano serve).
+- **Pagar com durabilidade**: um item com durabilidade paga o requisito inteiro recebendo o dano pedido, se ainda tem esse tanto; quando chega ao dano máximo, some. Ex.: picareta com dano 10 de 100, requisito de dano 30: fica com 40. Requisito de 61 sobre 40: não paga. Requisito de 60: paga e a picareta some.
+- **Pagar com itens**: tira da pilha até o que o requisito pede; o que faltar fica para a próxima pilha.
+- **Recipiente**: uma pilha que se esvazia e cujo item tem recipiente vira **um** recipiente vazio (o balde de água vira balde).
+- **Conferência**: com cópias das pilhas dos espaços de material, os requisitos são pagos em ordem; as cópias gastas por um requisito não servem para o próximo. Se algum fica sem pagar, a célula não sai.
+- **Pagamento**: igual, mas nas pilhas de verdade. Como no original, o pagamento olha **todos** os espaços, inclusive o do molde ou planta do construtor, que a conferência não conta (sem efeito prático: um requisito nunca é um item de planta).
+
+### Itens que faltam
+
+A tela do construtor lista os itens que a construção ainda pede, recalculados depois de cada chamada: os requisitos das células que restam nas listas primária e secundária, somados por item e dano. Um item com durabilidade aparece uma vez, como um item sem dano. Ordem: maior quantidade primeiro, depois o número do item maior, depois o dano maior. Uma célula ignorada que ainda está na lista conta, como no original. Ex.: duas pedras, uma tocha e duas picaretas com danos diferentes: 2 pedras, 1 picareta, 1 tocha.
+
+### Pós-processamento
+
+Quando a planta termina, o robô roda, para cada célula da lista de pós-processamento (em ordem), o pós-processamento da regra do seu bloco (a regra padrão não faz nada).
+
+## O robô
+
+O construtor não põe blocos direto: entrega cada célula a um **robô**, que tem uma fila de ações.
+
+**Ações.**
+
+| Ação | Quando | O que faz no mundo |
+|---|---|---|
+| Limpar | célula de limpeza | esvazia a célula, **se** ela ainda não é válida na hora (alguém pode já tê-la acertado) |
+| Usar item | célula de molde com o item tirado do inventário | esvazia a célula e usa o item sobre o topo do bloco de baixo, como um jogador |
+| Construir | célula de planta | constrói a célula pela regra do seu bloco (uma célula de ar esvazia o mundo ali) |
+| Fim da planta | o construtor terminou uma planta | roda o pós-processamento dela |
+
+O que cada ação faz no mundo é da camada do jogo; a fila e o ritmo são regras puras.
+
+**Fila.** O construtor só entrega uma nova célula enquanto a fila tem **menos de 20** ações (e uma chamada que não entrega nada não acrescenta nada). O robô está "pronto" quando a fila está vazia.
+
+**Ritmo.** Em todo tique em que a fila não está vazia, a espera anda: se está em 0, passa a valer `20 - tamanho da fila + 2`; senão, desce 1. Depois, se a espera está em 0, a ação da frente é feita e sai da fila. O fim da planta não espera: é feito assim que chega à frente, e deixa a espera carregada para a próxima ação.
+
+Passos contados a partir das instruções do original (jshell), com a fila parada:
+
+| Fila no começo | Tiques em que as ações saem |
+|---|---|
+| 1 ação | 22 (a espera carrega 21 no tique 1) |
+| 3 ações | 20, 41, 63 |
+| 20 ações (cheia), sem reposição | 3, 7, 12, ... (a espera cresce de 1 a cada ação) |
+| 1 ação e o fim da planta | ação no 21, fim no 22; a espera fica em 21 |
+
+É o mesmo ritmo do robô da moldura da pedreira (`docs/modpack/buildcraft-pedreira.md`).
+
+### Desenho (para a lane do renderizador)
+
+No original o robô é uma entidade; aqui ele é desenhado a partir do estado sincronizado do construtor (sem entidade, como a pedreira). O que o jogador vê:
+
+- O robô começa no centro da caixa da construção (célula central, mais meio bloco). Quando chega (a menos de 0,1 bloco em cada eixo) ao destino, escolhe ao acaso um novo destino entre as 27 células em volta do destino atual (ele incluso) que estão dentro da caixa alargada de 1 bloco para cada lado e são macias (ar, água...). Se nenhuma serve, fica parado.
+- Ele anda em linha reta para o destino a 1/50 de bloco por tique, vezes (1 + a força média do feixe).
+- A força do feixe recebe a cada tique `tamanho da fila / 20 x 4`: o robô anda mais rápido e o feixe é mais forte com a fila cheia.
+- O feixe vai do robô ao centro da célula da ação da frente; sem ação na fila, ou com o fim da planta na frente, fica escondido.
+- Quando o construtor passa para outra caixa (planta ao longo de um caminho), o destino vira o centro da nova caixa.
