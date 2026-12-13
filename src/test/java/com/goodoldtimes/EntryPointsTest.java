@@ -98,8 +98,8 @@ class EntryPointsTest {
 	private static final List<String> BUILDCRAFT_AREA_GAMETESTS = List.of(
 			"BuildCraftTransportGameTests", "BuildCraftItemPipeGameTests", "BuildCraftFluidPipeGameTests", "BuildCraftPowerPipeGameTests",
 			"BuildCraftFactoryGameTests", "BuildCraftFactoryMachineGameTests",
-				"BuildCraftMarkGameTests", "BuildCraftFillerGameTests", "BuildCraftBlueprintGameTests", "BuildCraftBuilderGameTests",
-				"BuildCraftSiliconGameTests", "BuildCraftGateGameTests");
+			"BuildCraftMarkGameTests", "BuildCraftFillerGameTests", "BuildCraftBlueprintGameTests", "BuildCraftBuilderGameTests",
+			"BuildCraftSiliconGameTests", "BuildCraftGateGameTests");
 
 	@Test
 	void gametestModListsItsClassesInOrder() throws IOException {
