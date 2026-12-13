@@ -44,7 +44,7 @@ Regra em `SolarArrayRule`.
 - A marca do sol em (80, 45), 14 × 14, acesa enquanto o sol foi visto na última olhada.
 - O nome do painel em (8, 6) e a palavra "Inventário" no lugar de costume, acima do inventário do jogador.
 - Inventário do jogador a partir de (8, 84), barra de atalhos em (8, 142).
-- Shift-clique: do espaço do painel vai para o inventário do jogador, a partir do último espaço da barra de atalhos para trás; do inventário principal vai para a barra de atalhos, e da barra para o inventário principal. Um shift-clique no inventário nunca põe o item no espaço do painel: ele entra só arrastado.
+- Shift-clique: do espaço do painel vai para o inventário do jogador, a partir do último espaço da barra de atalhos para trás; do inventário principal vai para a barra de atalhos, e da barra para o inventário principal, menos o último espaço dele (o canto inferior direito): no original a faixa de destino terminava um espaço antes, e isso foi mantido. Um shift-clique no inventário nunca põe o item no espaço do painel: ele entra só arrastado.
 
 ## Receitas
 
@@ -60,5 +60,5 @@ Em grade 3 × 3, formato `SSS / SXS / SSS`, resultado de 1 unidade. Cada nível 
 
 - **Três blocos em vez de um com metadados.** O original tinha um só bloco cujo tipo vinha dos metadados (e um modo de compatibilidade para mundos de versões anteriores). Aqui são três blocos, cada um com o seu id; o jogador não percebe diferença.
 - **Fator de escala fixo em 1.** O original lia da configuração quantos tiques, em média, levava cada pacote; o valor do modpack é 1 (um pacote por tique), e é o único implementado.
-- **O espaço só aceita item elétrico, e funis o alcançam**, como o espaço de carga do painel solar do IC2 recriado. No original o espaço aceitava qualquer item (pilha até 64) e só carregava os elétricos; um item que não carrega ficaria parado ali sem efeito.
+- **O espaço só aceita item elétrico, e funis o alcançam**, como o espaço de carga do painel solar do IC2 recriado. No original o espaço aceitava qualquer item (pilha até 64) e só carregava os elétricos; um item que não carrega ficaria parado ali sem efeito. Aqui o espaço aceita item elétrico de qualquer nível, por todas as faces (pilha até 64, como no original); um de nível acima do painel fica ali sem carregar.
 - **Técnica moderna por dentro.** Rede de EU, carga de itens elétricos e chave inglesa são as do IC2 recriado (`docs/design/energia.md`); a regra pura não usa nenhuma classe do jogo. Texturas e nomes são nossos.

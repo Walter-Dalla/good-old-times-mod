@@ -479,5 +479,8 @@
 	"container.good-old-times.trade_o_mat.offer": "Dou:",
 	"container.good-old-times.trade_o_mat.stock": "Estoque:",
 	"block.good-old-times.trade_o_mat": "Máquina de troca",
-	"item.good-old-times.toolbox": "Caixa de ferramentas"
+	"item.good-old-times.toolbox": "Caixa de ferramentas",
+	"block.good-old-times.lv_solar_array": "Painel Solar Compacto de Baixa Tensão",
+	"block.good-old-times.mv_solar_array": "Painel Solar Compacto de Média Tensão",
+	"block.good-old-times.hv_solar_array": "Painel Solar Compacto de Alta Tensão"
 }
