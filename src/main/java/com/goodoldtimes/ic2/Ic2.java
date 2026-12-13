@@ -126,6 +126,17 @@ public final class Ic2 {
 		Ic2Armor.register();
 		Ic2Keys.register();
 		Ic2Laser.register();
+		Ic2Explosives.register();
+		Ic2Mining.register();
+		Ic2Devices.register();
+		Ic2Terraformer.register();
+		Ic2Personal.register();
+		Ic2Construction.register();
+		Ic2Foam.register();
+		Ic2Reactor.register();
+		Ic2Crops.register();
+		Ic2Brewing.register();
+		Ic2Advancements.register();
 		Ic2Sounds.register();
 		Ic2Energy.EU.registerSelf(EU_STORAGE, EU_TRANSFORMER, EU_CABLE, EU_DETECTOR_CABLE);
 		// A splitter cut by redstone is no node at all, so no path is found through it.

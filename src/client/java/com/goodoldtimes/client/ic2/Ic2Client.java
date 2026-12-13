@@ -20,5 +20,10 @@ public final class Ic2Client {
 		Ic2MachinesClient.register();
 		Ic2GeneratorsClient.register();
 		Ic2ItemsClient.register();
+		Ic2ExplosivesClient.register();
+		Ic2MiningClient.register();
+		Ic2PersonalClient.register();
+		Ic2ReactorClient.register();
+		Ic2CropsClient.register();
 	}
 }

@@ -154,6 +154,9 @@ A chave comum **sempre** paga: com menos de 10 usos ela ainda tira o bloco e se 
 | `induction_furnace` | não | sim | 0,8 |
 | `mass_fabricator` | não | sim | 0,7 |
 | `iron_furnace`, `electric_furnace`, `electrolyzer` | não | sim | 1,0 |
+| `pump`, `miner`, `teleporter`, `tesla_coil`, `magnetizer`, `terraformer`, `cropmatron` | não | sim | 1,0 |
+| `personal_safe`, `trade_o_mat` | não | sim (o lado do mundo só deixa quem tem acesso; o cofre, só vazio) | 1,0 |
+| `nuclear_reactor`, `reactor_chamber` | não | sim | 0,8 |
 | todos os cabos | não | não | — |
 
 Como nenhuma máquina nem gerador gira, a chave num deles sempre tenta tirar. Num armazenamento ou transformador, clicar na face atual (a de saída) tira o bloco.
