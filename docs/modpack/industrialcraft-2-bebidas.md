@@ -182,3 +182,35 @@ Rum não pronto (progresso abaixo de 100) é bebido como o Black Stuff.
 | 5 | dano instantâneo por 1 tick, amplificador sorteado de 0 a 3 |
 
 **Caneca vazia ou valor 0:** só devolve a caneca vazia.
+
+## Café
+
+Três cafés, todos numa caneca (um por pilha), bebidos em 32 ticks e devolvendo a caneca vazia:
+
+| Tipo | Nome | Como se faz | Teto de amplificador | Duração somada |
+|---|---|---|---|---|
+| 0 | Cold Coffee | caneca vazia + pó de café + água (célula de água ou balde de água), sem forma | 1 | 600 |
+| 1 | Dark Coffee | qualquer caneca de café na fornalha | 5 | 1200 |
+| 2 | Coffee | Dark Coffee + açúcar + balde de leite, sem forma | 6 | 1200 |
+
+**Beber.** Para velocidade e depois para pressa:
+
+- se o jogador não tem o efeito, ganha 300 ticks com amplificador 0, e esse efeito conta 1;
+- se já tem, o amplificador sobe 1 se está abaixo do teto do tipo, a duração cresce a "duração somada" da tabela, e conta o novo amplificador.
+
+O maior dos dois valores é o "pico"; no Coffee (tipo 2), o pico perde 2. Pico 3 ou mais dá náusea por (pico − 2) × 200 ticks; pico 4 ou mais dá também dano instantâneo por 1 tick com amplificador pico − 3. Ou seja, o Cold Coffee nunca faz mal, o Dark Coffee faz a partir do terceiro reforço seguido e o Coffee aguenta dois níveis a mais.
+
+## Receitas
+
+| Resultado | Receita |
+|---|---|
+| Barril de bebida (vazio) | em coluna: tábuas, madeira de seringueira, tábuas |
+| Barril de bebida (vazio) | qualquer barril sozinho na grade (esvazia) |
+| Caneca vazia | pedra em forma de C: duas na linha de cima, três na do meio, duas na de baixo, a coluna da direita aberta em cima e embaixo |
+| Caneca vazia | qualquer caneca de bebida sozinha na grade (esvazia) |
+| Pó de café | 1 grão de café, sem forma (1 pó); no macerador, 1 grão dá 3 pós |
+| Cold Coffee | caneca vazia + pó de café + célula de água, ou + balde de água |
+| Dark Coffee | fornalha, a partir de qualquer café |
+| Coffee | Dark Coffee + açúcar + balde de leite |
+
+Os grãos de café vêm da planta de café das plantações do IC2. O lúpulo (item próprio do IC2) vem da planta de lúpulo; o trigo e a cana-de-açúcar são os do jogo.
