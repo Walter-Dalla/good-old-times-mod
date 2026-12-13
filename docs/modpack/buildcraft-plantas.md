@@ -110,3 +110,43 @@ A tela do construtor lista os itens que a construção ainda pede, recalculados 
 ### Pós-processamento
 
 Quando a planta termina, o robô roda, para cada célula da lista de pós-processamento (em ordem), o pós-processamento da regra do seu bloco (a regra padrão não faz nada).
+
+## O robô
+
+O construtor não põe blocos direto: entrega cada célula a um **robô**, que tem uma fila de ações.
+
+**Ações.**
+
+| Ação | Quando | O que faz no mundo |
+|---|---|---|
+| Limpar | célula de limpeza | esvazia a célula, **se** ela ainda não é válida na hora (alguém pode já tê-la acertado) |
+| Usar item | célula de molde com o item tirado do inventário | esvazia a célula e usa o item sobre o topo do bloco de baixo, como um jogador |
+| Construir | célula de planta | constrói a célula pela regra do seu bloco (uma célula de ar esvazia o mundo ali) |
+| Fim da planta | o construtor terminou uma planta | roda o pós-processamento dela |
+
+O que cada ação faz no mundo é da camada do jogo; a fila e o ritmo são regras puras.
+
+**Fila.** O construtor só entrega uma nova célula enquanto a fila tem **menos de 20** ações (e uma chamada que não entrega nada não acrescenta nada). O robô está "pronto" quando a fila está vazia.
+
+**Ritmo.** Em todo tique em que a fila não está vazia, a espera anda: se está em 0, passa a valer `20 - tamanho da fila + 2`; senão, desce 1. Depois, se a espera está em 0, a ação da frente é feita e sai da fila. O fim da planta não espera: é feito assim que chega à frente, e deixa a espera carregada para a próxima ação.
+
+Passos contados a partir das instruções do original (jshell), com a fila parada:
+
+| Fila no começo | Tiques em que as ações saem |
+|---|---|
+| 1 ação | 22 (a espera carrega 21 no tique 1) |
+| 3 ações | 20, 41, 63 |
+| 20 ações (cheia), sem reposição | 3, 7, 12, ... (a espera cresce de 1 a cada ação) |
+| 1 ação e o fim da planta | ação no 21, fim no 22; a espera fica em 21 |
+
+É o mesmo ritmo do robô da moldura da pedreira (`docs/modpack/buildcraft-pedreira.md`).
+
+### Desenho (para a lane do renderizador)
+
+No original o robô é uma entidade; aqui ele é desenhado a partir do estado sincronizado do construtor (sem entidade, como a pedreira). O que o jogador vê:
+
+- O robô começa no centro da caixa da construção (célula central, mais meio bloco). Quando chega (a menos de 0,1 bloco em cada eixo) ao destino, escolhe ao acaso um novo destino entre as 27 células em volta do destino atual (ele incluso) que estão dentro da caixa alargada de 1 bloco para cada lado e são macias (ar, água...). Se nenhuma serve, fica parado.
+- Ele anda em linha reta para o destino a 1/50 de bloco por tique, vezes (1 + a força média do feixe).
+- A força do feixe recebe a cada tique `tamanho da fila / 20 x 4`: o robô anda mais rápido e o feixe é mais forte com a fila cheia.
+- O feixe vai do robô ao centro da célula da ação da frente; sem ação na fila, ou com o fim da planta na frente, fica escondido.
+- Quando o construtor passa para outra caixa (planta ao longo de um caminho), o destino vira o centro da nova caixa.
