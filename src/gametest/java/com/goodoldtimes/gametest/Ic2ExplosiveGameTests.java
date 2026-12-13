@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -222,6 +223,56 @@ public class Ic2ExplosiveGameTests {
 		check(helper, !level.getEntitiesOfClass(ItemEntity.class, new AABB(centre).inflate(2.0), item -> item.getItem().is(Items.DIRT)).isEmpty(),
 				"no dirt dropped");
 		helper.succeed();
+	}
+
+	/**
+	 * The point explosion in an open room (world coordinates, see the test above): a stick of
+	 * dynamite on obsidian beside the centre is lit with the 5-tick fuse, and a cow a block and a
+	 * half east of the centre is hurt with the game's explosion damage and pushed east.
+	 */
+	@GameTest
+	public void pointExplosionLightsDynamiteAndHurtsACow(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos raw = helper.absolutePos(CENTRE);
+		BlockPos centre = new BlockPos(PointExplosionRule.centre(raw.getX()), raw.getY(), PointExplosionRule.centre(raw.getZ()));
+		BlockPos stick = centre.west();
+		level.setBlockAndUpdate(stick.below(), Blocks.OBSIDIAN.defaultBlockState());
+		level.setBlockAndUpdate(stick, Ic2Explosives.DYNAMITE_BLOCK.defaultBlockState());
+		level.setBlockAndUpdate(centre.east().below(), Blocks.OBSIDIAN.defaultBlockState());
+		Cow cow = EntityTypes.COW.create(level, EntitySpawnReason.MOB_SUMMONED);
+		check(helper, cow != null, "no cow");
+		cow.setNoAi(true);
+		cow.snapTo(centre.getX() + 1.5, centre.getY(), centre.getZ() + 0.5, 0.0F, 0.0F);
+		level.addFreshEntity(cow);
+		Ic2Explosives.explodePoint(level, raw, 1.0F, 1.0F, 0.8F);
+		check(helper, level.getBlockState(stick).isAir(), "stick still a block");
+		List<DynamiteEntity> lit = level.getEntitiesOfClass(DynamiteEntity.class, new AABB(stick).inflate(1.0));
+		check(helper, lit.size() == 1 && lit.get(0).getFuse() == DynamiteBlock.BLAST_FUSE, "lit " + lit);
+		check(helper, cow.getHealth() < cow.getMaxHealth(), "not hurt: " + cow.getHealth());
+		check(helper, cow.getLastDamageSource() != null && cow.getLastDamageSource().is(DamageTypes.EXPLOSION),
+				"damage " + cow.getLastDamageSource());
+		check(helper, cow.getDeltaMovement().x > 0.1, "not pushed east: " + cow.getDeltaMovement());
+		lit.forEach(DynamiteEntity::discard);
+		cow.discard();
+		helper.succeed();
+	}
+
+	/** A lit stick whose fuse runs out explodes: it is gone and the dirt beside it is removed. */
+	@GameTest
+	public void litStickExplodesWhenItsFuseRunsOut(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(SPOT);
+		level.setBlockAndUpdate(at.below(), Blocks.OBSIDIAN.defaultBlockState());
+		level.setBlockAndUpdate(at.north(), Blocks.DIRT.defaultBlockState());
+		level.setBlockAndUpdate(at.south(), Blocks.DIRT.defaultBlockState());
+		DynamiteEntity stick = DynamiteEntity.standing(level, at, 2);
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					check(helper, stick.isRemoved(), "still there, fuse " + stick.getFuse());
+					check(helper, level.getBlockState(at.north()).isAir() && level.getBlockState(at.south()).isAir(), "dirt left");
+					check(helper, level.getBlockState(at.below()).is(Blocks.OBSIDIAN), "obsidian gone");
+				})
+				.thenSucceed();
 	}
 
 	/**
