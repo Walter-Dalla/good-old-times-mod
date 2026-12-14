@@ -5,12 +5,17 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.AssemblyTableBlockEntity;
 import com.goodoldtimes.buildcraft.BuildCraftSilicon;
+import com.goodoldtimes.buildcraft.LaserBlock;
+import com.goodoldtimes.buildcraft.LaserBlockEntity;
+import com.goodoldtimes.buildcraft.energy.MjSide;
+import com.goodoldtimes.buildcraft.silicon.LaserRule;
 
 import java.util.List;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +31,17 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 public class BuildCraftSiliconGameTests {
 	private static final BlockPos TABLE = new BlockPos(2, 2, 2);
 	private static final String CHIPSET_RECIPE = GoodOldTimes.id("assembly/redstone_chipset").toString();
+	/** MJ put into a laser on each tick of the laser tests. */
+	private static final int LASER_FEED = 25;
+	/**
+	 * Ticks by which a search surely ran after the plan: the first waits for world time 200; on an
+	 * older world it runs at once, before the plan, and the next comes at most 209 ticks later.
+	 */
+	private static final int LASER_SEARCH_TICKS = LaserRule.SEARCH_DELAY + LaserRule.SEARCH_SPREAD > LaserRule.FIRST_SEARCH_DELAY
+			? LaserRule.SEARCH_DELAY + LaserRule.SEARCH_SPREAD + 30
+			: LaserRule.FIRST_SEARCH_DELAY + 30;
+	/** The first search, then the redstone chipset's 10000 MJ at 4 a tick, plus a margin. */
+	private static final int LASER_CHIPSET_TICKS = LASER_SEARCH_TICKS + 10000 / 4 + 100;
 
 	private static AssemblyTableBlockEntity table(GameTestHelper helper) {
 		helper.setBlock(TABLE, BuildCraftSilicon.ASSEMBLY_TABLE);
@@ -141,6 +157,95 @@ public class BuildCraftSiliconGameTests {
 					"current " + copy.currentRecipe() + " instead of " + table.currentRecipe());
 			check(helper, copy.energyStored() == 1234.5F, "energy " + copy.energyStored());
 			check(helper, copy.getItem(1).is(Items.IRON_INGOT), "slot 1 holds " + copy.getItem(1));
+			helper.succeed();
+		});
+	}
+
+	/** A laser at {@code pos} pointing {@code facing}, fed {@link #LASER_FEED} MJ every tick. */
+	private static LaserBlockEntity feedingLaser(GameTestHelper helper, BlockPos pos, Direction facing) {
+		helper.setBlock(pos, BuildCraftSilicon.LASER.defaultBlockState().setValue(LaserBlock.FACING, facing));
+		LaserBlockEntity laser = helper.getBlockEntity(pos, LaserBlockEntity.class);
+		helper.onEachTick(() -> laser.mjReceiver().receive(LASER_FEED, MjSide.UP));
+		return laser;
+	}
+
+	/** Redstone in the table and the redstone chipset planned two ticks later. */
+	private static AssemblyTableBlockEntity plannedTable(GameTestHelper helper) {
+		AssemblyTableBlockEntity table = table(helper);
+		table.setItem(0, new ItemStack(Items.REDSTONE));
+		helper.runAfterDelay(2, () -> {
+			int index = chipsetIndex(table);
+			check(helper, index >= 0 && table.toggle(index), "the chipset could not be planned: " + table.potentialOutputs());
+		});
+		return table;
+	}
+
+	/**
+	 * A laser two blocks west of a table with the redstone chipset planned, pointing east and fed
+	 * 25 MJ a tick: the table's energy never grows by more than 4 MJ a tick, the beam's end sits on
+	 * the table, and a chipset comes out into the chest beside the table. Up to 200 ticks pass
+	 * before the first search, then 10000 MJ at 4 a tick.
+	 */
+	@GameTest(maxTicks = LASER_CHIPSET_TICKS)
+	public void laserFeedsTheTableInFrontOfIt(GameTestHelper helper) {
+		AssemblyTableBlockEntity table = plannedTable(helper);
+		helper.setBlock(TABLE.east(), Blocks.CHEST);
+		LaserBlockEntity laser = feedingLaser(helper, TABLE.west(2), Direction.EAST);
+		BlockPos at = helper.absolutePos(TABLE);
+		float[] last = { 0 };
+		helper.onEachTick(() -> {
+			float energy = table.energyStored();
+			check(helper, energy - last[0] <= LaserRule.MAX_POWER, "the table got " + (energy - last[0]) + " MJ in one tick");
+			last[0] = energy;
+			if (laser.target() != null) {
+				check(helper, laser.target().equals(at), "aiming at " + laser.target() + ", table at " + at);
+				check(helper, Math.abs(laser.beamX() - (at.getX() + 0.5)) <= LaserBlockEntity.BEAM_WANDER
+						&& Math.abs(laser.beamZ() - (at.getZ() + 0.5)) <= LaserBlockEntity.BEAM_WANDER
+						&& laser.beamY() == at.getY() + LaserBlockEntity.BEAM_HEIGHT,
+						"beam end " + laser.beamX() + " " + laser.beamY() + " " + laser.beamZ() + ", table at " + at);
+			}
+		});
+		helper.succeedWhen(() -> {
+			int made = BuildCraftItemPipeGameTests.chest(helper, TABLE.east()).countItem(BuildCraftSilicon.REDSTONE_CHIPSET);
+			check(helper, made == 1, "the chest holds " + made + " chipsets");
+		});
+	}
+
+	/** A table behind the laser (two blocks west of a laser pointing east) is never aimed at and gets nothing. */
+	@GameTest(maxTicks = LASER_SEARCH_TICKS + 20)
+	public void laserIgnoresATableBehindIt(GameTestHelper helper) {
+		AssemblyTableBlockEntity table = plannedTable(helper);
+		LaserBlockEntity laser = feedingLaser(helper, TABLE.east(2), Direction.EAST);
+		helper.onEachTick(() -> check(helper, laser.target() == null, "the laser aims at " + laser.target()));
+		helper.runAfterDelay(LASER_SEARCH_TICKS, () -> {
+			check(helper, table.hasCurrentRecipe(), "the table has no current recipe");
+			check(helper, table.energyStored() == 0, "the table got " + table.energyStored() + " MJ");
+			check(helper, laser.rule().store().stored() > 0, "the laser holds nothing");
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A laser aiming at a table whose redstone is then taken away: the table loses its recipe, the
+	 * beam goes off and the table's energy stops growing.
+	 */
+	@GameTest(maxTicks = LASER_SEARCH_TICKS + 40)
+	public void laserStopsWhenTheTableHasNoRecipe(GameTestHelper helper) {
+		AssemblyTableBlockEntity table = plannedTable(helper);
+		LaserBlockEntity laser = feedingLaser(helper, TABLE.west(2), Direction.EAST);
+		float[] energy = { 0 };
+		helper.runAfterDelay(LASER_SEARCH_TICKS, () -> {
+			check(helper, helper.absolutePos(TABLE).equals(laser.target()), "the laser aims at " + laser.target());
+			check(helper, table.energyStored() > 0, "the table got nothing");
+			table.setItem(0, ItemStack.EMPTY);
+		});
+		helper.runAfterDelay(LASER_SEARCH_TICKS + 5, () -> {
+			check(helper, !table.hasCurrentRecipe(), "the table still has a recipe");
+			check(helper, laser.target() == null, "the laser still aims at " + laser.target());
+			energy[0] = table.energyStored();
+		});
+		helper.runAfterDelay(LASER_SEARCH_TICKS + 15, () -> {
+			check(helper, table.energyStored() == energy[0], "the energy moved from " + energy[0] + " to " + table.energyStored());
 			helper.succeed();
 		});
 	}
