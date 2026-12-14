@@ -1,10 +1,18 @@
 package com.goodoldtimes.portalgun;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,6 +40,34 @@ public class PortalGunItem extends Item {
 	/** The colour the stack fired last; blue when it has none. */
 	public static PortalColour last(ItemStack stack) {
 		return stack.getOrDefault(PortalGun.LAST, PortalColour.BLUE);
+	}
+
+	/**
+	 * On the server, for a player: the first single blue gun and the first single orange gun of
+	 * the main inventory merge into a plain gun in the lower of the two slots, the other slot
+	 * emptied ({@link GunRule#merge}). It runs whatever item the player holds.
+	 */
+	@Override
+	public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
+		if (owner instanceof Player player) {
+			mergeSingles(player.getInventory().getNonEquipmentItems());
+		}
+	}
+
+	/** The merge of {@link GunRule#merge} over {@code items}, in place. */
+	static void mergeSingles(List<ItemStack> items) {
+		List<GunRule.Single> kinds = new ArrayList<>(items.size());
+		for (ItemStack item : items) {
+			kinds.add(item.getItem() instanceof PortalGunItem ? single(item) : null);
+		}
+		GunRule.merge(kinds).ifPresent(merge -> {
+			ItemStack merged = new ItemStack(PortalGun.PORTAL_GUN);
+			merged.set(PortalGun.CHANNEL, GunRule.MERGED_CHANNEL);
+			merged.set(PortalGun.SINGLE, GunRule.Single.NONE);
+			merged.set(PortalGun.LAST, GunRule.MERGED_LAST);
+			items.set(merge.keep(), merged);
+			items.set(merge.empty(), ItemStack.EMPTY);
+		});
 	}
 
 	/** A change of the gun's components never replays the equip animation, as in the original. */
