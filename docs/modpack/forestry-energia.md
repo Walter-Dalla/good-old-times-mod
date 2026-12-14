@@ -74,3 +74,28 @@ Código: `ForestryEngineRule.tick(powered, worldTime, front)` devolve se um golp
 | `good-old-times:biomass` (biomassa) | 5 | 10000 | 1 |
 
 Fluido de aquecimento do motor a biogás: `minecraft:lava`, 8 de calor por unidade. 1000 unidades são um balde.
+
+## Motor a turfa
+
+Queima um item de combustível por vez (tabela acima), tirado do compartimento de combustível; tem quatro compartimentos de resíduo, onde cai a cinza. Código: `PeatEngineRule`, com as funções de retorno de `PeatEngineRule.Inventory` (item do compartimento de combustível, tirar um, há resíduo livre, oferecer uma cinza, despejar nos canos).
+
+- **Atualização:** nenhuma.
+- **Queima** (último passo do tique):
+  - Com tempo de queima restante: gasta 1 tique, conta 1 para a cinza e soma o MJ por tique do item que está queimando. Isso continua **mesmo sem redstone**.
+  - Sem tempo restante e **com redstone**: se o compartimento de combustível tem um item da tabela **e** há um compartimento de resíduo livre (vazio, ou com cinza abaixo de 64), tira um item e começa a queimá-lo (tempo de queima e tempo total vêm da tabela). Nesse tique não há MJ. Sem resíduo livre, o motor não pega combustível.
+- **Cinza:** a cada 7500 tiques de queima, uma cinza é oferecida aos compartimentos de resíduo; o contador volta a 0 **mesmo que nenhum compartimento a aceite** (a cinza se perde). Em seguida o resíduo é oferecido aos canos de itens vizinhos, menos o da frente.
+- **Perda de calor:** 1 quando superaquecido, ou quando não está queimando nem tem redstone; senão 0. **Sem piso:** parado e sem redstone, o calor desce abaixo de 0 sem limite.
+- **Ganho de calor:** 1 enquanto queima, exceto no estágio em operação; cortado no calor máximo. Por isso o calor sobe até 1500 e para lá (em operação, pistão a 0,05); o superaquecimento só aparece com um valor carregado.
+
+Passo a passo, com turfa, redstone sempre ligado e combustível à vontade: tique 0 pega a primeira turfa; tiques 1 a 5000 queimam (energia 5000, calor 1500); o tique 5001 pega a segunda, sem MJ; a primeira cinza sai no tique 7501 (7500 tiques de queima), com energia 7500.
+
+Salvo: tempo de queima (`burnTime`), tempo total (`totalBurnTime`), id do item que queima (`fuelItem`), contador da cinza (`ash`), além de energia, calor e progresso comuns.
+
+## Diferenças e manias
+
+Manias do original mantidas, porque o jogador as via:
+
+- **Calor negativo do motor a turfa.** Parado e sem redstone, o motor perde 1 de calor por tique sem piso, e o valor negativo é salvo. Efeito: um motor que ficou muito tempo parado continua frio (pistão a 0,03) por tantos tiques de queima a mais quantos foram os de calor negativo, antes de começar a aquecer.
+- **Cinza perdida.** Com os quatro compartimentos de resíduo cheios, a cinza dos 7500 tiques se perde (o motor só deixa de pegar combustível novo).
+
+Diferença: o original esquecia, ao carregar o mundo, a energia e o progresso do pistão (escrevia com um nome e lia com outro); aqui os dois são salvos e restaurados (decisão do dono do projeto, 2026-12-13).
