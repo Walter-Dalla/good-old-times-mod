@@ -108,6 +108,19 @@ Um motor novo tem calor 0: no primeiro tique com redstone e combustível, deslig
 
 Salvo: tempo de queima (`burnTime`), tempo total (`totalBurnTime`), fluido e quantidade do tanque de combustível (`fuel`, `fuelQty`), quantidade do tanque de aquecimento (`heatingQty`), desligado (`shutdown`).
 
+## Motor elétrico
+
+Transforma EU (IndustrialCraft 2) em MJ. Tem um reservatório de EU e não tem tela. Código: `ElectricalEngineRule`.
+
+- **Da rede:** sem redstone, devolve todo EU oferecido. Com redstone, enche o reservatório só até 12 e devolve o resto; aceita pacote de qualquer tamanho (não explode). Pede EU à rede só com redstone e reservatório abaixo de 11. Se o reservatório já está acima de 12 (depois de uma bateria) e chega um pacote com redstone, o reservatório cai para 12 e o motor devolve o pacote mais o excesso, como no original; a rede não chega a fazer isso, porque com 11 ou mais o motor não pede.
+- **Da bateria:** um clique com bateria RE, cristal de energia ou cristal lapotron na mão, com o reservatório abaixo de 60000, pede à bateria até o espaço que falta para 60000 (nível 2, sem o limite de transferência) e soma o que ela deu (a chamada à bateria é do bloco, outra execução).
+- **Queima**, todo tique, **com ou sem redstone**: com 6 EU ou mais, 6 saem e 2 MJ entram. Está "queimando" enquanto tem 6 ou mais.
+- **Calor:** nenhum. Não perde nem ganha: o calor fica 0, o estágio é sempre frio e o pistão anda a 0,03. O original calculava um ganho de 1 enquanto frio mas nunca o aplicava.
+
+Passo a passo: 600 EU em 150 tiques dão 100 queimas, 200 MJ, e o reservatório zera; o calor continua 0.
+
+Salvo: o reservatório de EU (`eu`).
+
 ## Diferenças e manias
 
 Manias do original mantidas, porque o jogador as via:
@@ -116,5 +129,10 @@ Manias do original mantidas, porque o jogador as via:
 - **Cinza perdida.** Com os quatro compartimentos de resíduo cheios, a cinza dos 7500 tiques se perde (o motor só deixa de pegar combustível novo).
 - **Calor acima do máximo no motor a biogás.** O ganho de calor não é cortado: com biomassa acima de 2250, o motor ganha 3 e perde 1 (queimando) ou 2 (parado) por tique, passa de 3000 e não volta a esfriar; acima do máximo o pistão para (velocidade 0). Não explode. Na prática a lava só aquece até pouco acima de 1500 e a queima de biomassa entre 600 e 2250 empata ganho e perda, então esse calor só aparece com um valor carregado.
 - **Ciclo com menos de 1000 unidades.** O motor a biogás começa um ciclo inteiro mesmo com o tanque quase vazio.
+- **Motor elétrico sempre frio.** O ganho de calor do original nunca era aplicado: o calor fica 0 e o pistão sempre na velocidade mais lenta.
+- **Motor elétrico queima sem redstone.** O EU já guardado (de uma bateria, até 60000) continua virando MJ sem sinal; só a entrega pelo pistão precisa de redstone.
+- **Reservatório do motor elétrico acima de 12.** Um pacote da rede com redstone derruba um reservatório cheio por bateria para 12 (a rede não chega a isso, ver a seção do motor).
+
+Diferença: o tanque a biogás do original marcava o fluido de um tanque vazio até numa consulta sem encher; aqui só o enchimento real marca o fluido (só afeta o multiplicador de perda de um tanque vazio).
 
 Diferença: o original esquecia, ao carregar o mundo, a energia e o progresso do pistão (escrevia com um nome e lia com outro); aqui os dois são salvos e restaurados (decisão do dono do projeto, 2026-12-13).
