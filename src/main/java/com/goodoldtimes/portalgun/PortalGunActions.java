@@ -4,6 +4,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.GunRule;
@@ -34,11 +36,16 @@ import net.minecraft.world.level.Level;
  * original read the keys and fired in the client tick. Called from {@link PortalGun#register()}.
  */
 public final class PortalGunActions {
-	/** Fire a shot of {@code colour}; id {@code good-old-times:portal_fire}, client to server. */
-	public record FirePayload(PortalColour colour) implements CustomPacketPayload {
+	/**
+	 * Fire a shot of {@code colour}; id {@code good-old-times:portal_fire}, client to server, the
+	 * colour's index. An index that names no colour decodes to a null colour, which the receiver
+	 * ignores: a bad byte from a client drops the shot, not the connection.
+	 */
+	public record FirePayload(@Nullable PortalColour colour) implements CustomPacketPayload {
 		public static final Type<FirePayload> TYPE = new Type<>(GoodOldTimes.id("portal_fire"));
-		public static final StreamCodec<ByteBuf, FirePayload> CODEC = ByteBufCodecs.idMapper(index -> PortalColour.values()[index], PortalColour::ordinal)
-				.map(FirePayload::new, FirePayload::colour);
+		public static final StreamCodec<ByteBuf, FirePayload> CODEC = ByteBufCodecs.VAR_INT.map(
+				index -> new FirePayload(index >= 0 && index < PortalColour.values().length ? PortalColour.values()[index] : null),
+				payload -> payload.colour() == null ? -1 : payload.colour().ordinal());
 
 		@Override
 		public Type<FirePayload> type() {
@@ -92,12 +99,14 @@ public final class PortalGunActions {
 
 	/**
 	 * The receiver of {@link FirePayload}: a gun in the main hand that may fire the colour shoots
-	 * it, remembers it as its last colour and plays the shot's sound at the player.
+	 * it, remembers it as its last colour and plays the shot's sound at the player. A payload with
+	 * no colour is ignored.
 	 */
 	public static void fire(FirePayload payload, ServerPlayNetworking.Context context) {
 		ServerPlayer player = context.player();
 		ItemStack stack = player.getMainHandItem();
-		if (!(stack.getItem() instanceof PortalGunItem) || !GunRule.canFire(PortalGunItem.single(stack), payload.colour())) {
+		if (payload.colour() == null || !(stack.getItem() instanceof PortalGunItem)
+				|| !GunRule.canFire(PortalGunItem.single(stack), payload.colour())) {
 			return;
 		}
 		ServerLevel level = player.level();

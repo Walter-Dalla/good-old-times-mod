@@ -17,6 +17,9 @@ import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.PortalPlane;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -30,6 +33,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
@@ -461,6 +465,28 @@ public class PortalGunGameTests {
 				check(helper, level.getBlockState(cell).isAir(), "cell " + cell + " stayed");
 			}
 		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** A fire payload whose colour index names no colour decodes without error and fires nothing. */
+	@GameTest
+	public void fireWithAnUnknownColourIsIgnored(GameTestHelper helper) {
+		ByteBuf buffer = Unpooled.buffer();
+		ByteBufCodecs.VAR_INT.encode(buffer, 7);
+		PortalGunActions.FirePayload payload = PortalGunActions.FirePayload.CODEC.decode(buffer);
+		check(helper, payload.colour() == null, "index 7 decoded to " + payload.colour());
+		ByteBuf orange = Unpooled.buffer();
+		PortalGunActions.FirePayload.CODEC.encode(orange, new PortalGunActions.FirePayload(PortalColour.ORANGE));
+		check(helper, PortalGunActions.FirePayload.CODEC.decode(orange).colour() == PortalColour.ORANGE, "orange does not go through the codec");
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PortalGun.PORTAL_GUN));
+			PortalGunActions.fire(payload, context(helper, player));
+			check(helper, shotsNear(helper, player).isEmpty(), "a payload with no colour fired");
+		} finally {
+			shotsNear(helper, player).forEach(PortalProjectileEntity::discard);
 			helper.getLevel().getServer().getPlayerList().remove(player);
 		}
 		helper.succeed();
