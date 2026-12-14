@@ -53,7 +53,7 @@ Fornalha: arma comum do canal `def` → arma única da última cor disparada (§
 |---|---|---|
 | Disparar azul | ataque (botão esquerdo) | lança o projétil azul |
 | Disparar laranja | usar (botão direito) | lança o projétil laranja |
-| Zoom | escolher bloco (botão do meio) | liga ou desliga o zoom (§ Zoom) |
+| Zoom | tecla própria, padrão Z | liga ou desliga o zoom (§ Zoom) |
 | Reiniciar | tecla própria, padrão R | fecha os dois portais do canal da arma; não vale para a arma única |
 
 - Tudo só com a arma na mão e nenhuma tela aberta, e só na borda do botão: segurar não repete o disparo.
@@ -106,8 +106,13 @@ Os arquivos originais, em `assets/good-old-times/sounds/portalgun/`, com legenda
 
 ## Zoom
 
-- O botão do zoom liga e desliga. Ligado, a ampliação sobe de 1,0 a 5,0 em passos de 0,4 por tique; desligado, desce de volta a 1,0 no mesmo ritmo. Entre um tique e outro a ampliação é interpolada pelo tempo do quadro.
-- O zoom se desliga sozinho quando a arma sai da mão ou quando uma tela se abre, e volta a 1,0 ao trocar de mundo ou de dimensão.
+Regra em `ZoomRule` (estado do cliente); o cliente a liga em `PortalGunZoom`.
+
+- A tecla do zoom (padrão Z) liga e desliga, só com a arma na mão principal e nenhuma tela aberta; um aperto sem a arma ou com tela aberta é descartado. Ligado, a ampliação sobe de 1,0 a 5,0 em passos de 0,4 por tique (dez tiques do começo ao fim); desligado, desce de volta a 1,0 no mesmo ritmo. Cada aperto liga um relógio de 11 tiques.
+- Entre um tique e outro, enquanto o relógio corre ou o zoom está ligado, cada quadro põe a ampliação de volta no último passo inteiro e a move 0,4 vezes a fração do tique para o seu lado: na subida ela anda do passo anterior ao atual, na descida também. Na descida, um quadro abaixo de 1,4 já mostra 1,0. O quadro grava o valor que mostrou, como no original.
+- A ampliação vira campo de visão: o original escalava a projeção pela ampliação, o que dá o ângulo `2 atan(tan(fov / 2) / ampliação)`; com 70° e ampliação 5, cerca de 15,9°. Com 1,0 o campo de visão do jogo fica intacto.
+- Se a arma sai da mão com o zoom ligado, ele se desliga e começa a descida forçada (o relógio volta a 11); a descida forçada termina quando o relógio zera ou quando o quadro chega a 1,0. Com uma tela aberta nada disso é lido.
+- Volta a 1,0, desligado, ao trocar de mundo ou de dimensão.
 
 ## Mira
 
@@ -118,7 +123,8 @@ Os arquivos originais, em `assets/good-old-times/sounds/portalgun/`, com legenda
 ## Desvios
 
 - **Um item com três componentes** (canal, cor única, última cor) no lugar de dois ids (arma azul e arma laranja) com cinco valores de dano cada. No original, os dois ids só guardavam a última cor disparada.
-- **Teclas.** Disparar azul, disparar laranja e zoom leem as teclas de ataque, usar e escolher bloco do jogo (os padrões do original eram esses três botões do mouse); reiniciar é uma tecla própria, padrão R. Os três não podem ser trocados separados das ações do jogo.
+- **Teclas.** Disparar azul e disparar laranja leem as teclas de ataque e usar do jogo (os padrões do original eram esses botões do mouse) e não podem ser trocados separados das ações do jogo; reiniciar é uma tecla própria, padrão R.
+- **Zoom numa tecla própria**, padrão Z, no lugar do botão do meio do mouse (decisão do dono, 2026-12-14): o botão do meio continua escolhendo bloco como no jogo, o que hoje também troca o espaço da barra no modo sobrevivência e tiraria a arma da mão.
 - **Multijogador**, que o original não tinha: `def`, `coop_a` e `coop_b` são um par por dimensão, comum a todos os jogadores; `self` é um par por jogador, com as cores derivadas do nome dele. Em um jogador é igual ao original.
 - **Configuração do modpack como comportamento fixo**, sem tela de opções: tiro através de vidro desligado (`canShootPortalsThroughGlass = 0`), lista de blocos de portal desligada (`portalWhitelist = 0`), fusão automática de armas ligada (`autoMergeGuns = 1`), som de equipar ligado (`equipPortalGunSound = 1`), arma em baús de masmorra desligada (`dungeonLoot = 0`) e cores próprias da arma `self` desligadas (`customBaconGunColour = 0`).
 - As regras rodam no servidor; no original tudo rodava no cliente do único jogador.
