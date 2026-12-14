@@ -509,5 +509,6 @@
 	"subtitles.good-old-times.portalgun.exit": "Something leaves a portal",
 	"subtitles.good-old-times.portalgun.equip": "Portal Gun powers up",
 	"subtitles.good-old-times.portalgun.reset": "Portals reset",
-	"item.good-old-times.portal_gun": "Portal Gun"
+	"item.good-old-times.portal_gun": "Portal Gun",
+	"key.good-old-times.portal_zoom": "Portal Gun Zoom"
 }

@@ -1,9 +1,14 @@
 package com.goodoldtimes.client.portalgun;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.rule.ZoomRule;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -14,6 +19,12 @@ import net.minecraft.world.item.ItemStack;
  * {@link ZoomRule} state of the client, moved each tick and read each frame by the camera.
  */
 public final class PortalGunZoom {
+	/**
+	 * The zoom key, default Z, in the mod's controls category ({@code key.category.good-old-times.main},
+	 * registered by the IndustrialCraft 2 keys; a category is a record, so an equal one is the same).
+	 */
+	private static final KeyMapping KEY = new KeyMapping("key." + GoodOldTimes.MOD_ID + ".portal_zoom",
+			InputConstants.Type.KEYBOARD, InputConstants.KEY_Z, new KeyMapping.Category(GoodOldTimes.id("main")));
 	private static final ZoomRule RULE = new ZoomRule();
 	/** The level of the last tick; another one starts the zoom over. */
 	private static ClientLevel level;
@@ -24,21 +35,8 @@ public final class PortalGunZoom {
 	}
 
 	static void register() {
-		ClientTickEvents.START_CLIENT_TICK.register(PortalGunZoom::readKey);
+		KeyMappingHelper.registerKeyMapping(KEY, KeyMappingContext.IN_GAME);
 		ClientTickEvents.END_CLIENT_TICK.register(PortalGunZoom::tick);
-	}
-
-	/**
-	 * Before the game handles its keys: with a gun held and no screen open, every click of the
-	 * pick-block key toggles the zoom and the game does not see it, so nothing is picked.
-	 */
-	private static void readKey(Minecraft minecraft) {
-		if (minecraft.level == null || minecraft.gui.screen() != null || !PortalGunHeld.holdsGun(minecraft)) {
-			return;
-		}
-		while (minecraft.options.keyPickItem.consumeClick()) {
-			RULE.toggle();
-		}
 	}
 
 	private static void tick(Minecraft minecraft) {
@@ -49,19 +47,34 @@ public final class PortalGunZoom {
 		LocalPlayer player = minecraft.player;
 		if (player == null || minecraft.level == null) {
 			hadGun = false;
+			drainKey();
 			return;
 		}
 		if (!minecraft.isPaused()) {
 			RULE.tick();
 		}
-		if (minecraft.gui.screen() == null) {
-			ItemStack held = player.getMainHandItem();
-			boolean gun = PortalGunHeld.isGun(held);
-			if (!gun) {
-				// An empty hand counts as having left a gun, as in the original.
-				RULE.leftHand(hadGun || held.isEmpty());
+		if (minecraft.gui.screen() != null) {
+			drainKey();
+			return;
+		}
+		ItemStack held = player.getMainHandItem();
+		boolean gun = PortalGunHeld.isGun(held);
+		if (gun) {
+			while (KEY.consumeClick()) {
+				RULE.toggle();
 			}
-			hadGun = gun;
+		} else {
+			drainKey();
+			// An empty hand counts as having left a gun, as in the original.
+			RULE.leftHand(hadGun || held.isEmpty());
+		}
+		hadGun = gun;
+	}
+
+	/** A click made with no gun in hand or a screen open does nothing, now or later. */
+	private static void drainKey() {
+		while (KEY.consumeClick()) {
+			// discarded
 		}
 	}
 
