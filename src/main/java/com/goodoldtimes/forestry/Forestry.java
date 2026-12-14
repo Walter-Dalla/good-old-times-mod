@@ -8,5 +8,7 @@ public final class Forestry {
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
 		ForestryResources.register();
+		ForestryItems.register();
+		ForestryFluids.register();
 	}
 }

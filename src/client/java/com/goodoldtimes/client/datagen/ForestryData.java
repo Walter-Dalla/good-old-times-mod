@@ -4,6 +4,8 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.forestry.BogEarthBlock;
 import com.goodoldtimes.forestry.BogEarthRule;
+import com.goodoldtimes.forestry.ForestryFluids;
+import com.goodoldtimes.forestry.ForestryItems;
 import com.goodoldtimes.forestry.ForestryResources;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -19,10 +21,13 @@ import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -35,10 +40,29 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntPr
  * fluid buckets. Called from {@code GoodOldTimesDataGenerator}.
  */
 final class ForestryData {
+	static final TagKey<Item> BRONZE_GEARS = itemTag("gears/bronze");
+	static final TagKey<Item> COPPER_GEARS = itemTag("gears/copper");
+	static final TagKey<Item> TIN_GEARS = itemTag("gears/tin");
+	static final TagKey<Item> APATITE_GEMS = itemTag("gems/apatite");
+	static final TagKey<Item> ASH_DUSTS = itemTag("dusts/ash");
+	static final TagKey<Item> APATITE_ORE_ITEMS = itemTag("ores/apatite");
+	static final TagKey<Block> APATITE_ORES = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores/apatite"));
+
 	private ForestryData() {
 	}
 
+	private static TagKey<Item> itemTag(String path) {
+		return TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", path));
+	}
+
 	static void addProviders(FabricDataGenerator.Pack pack) {
+		CoreData.itemTag(BRONZE_GEARS, ForestryItems.BRONZE_GEAR);
+		CoreData.itemTag(COPPER_GEARS, ForestryItems.COPPER_GEAR);
+		CoreData.itemTag(TIN_GEARS, ForestryItems.TIN_GEAR);
+		CoreData.itemTag(APATITE_GEMS, ForestryResources.APATITE);
+		CoreData.itemTag(ASH_DUSTS, ForestryResources.ASH);
+		CoreData.itemTag(APATITE_ORE_ITEMS, ForestryResources.APATITE_ORE_ITEM);
+		CoreData.blockTag(APATITE_ORES, ForestryResources.APATITE_ORE);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
 	}
@@ -105,7 +129,9 @@ final class ForestryData {
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
 			for (Item item : new Item[] {ForestryResources.APATITE, ForestryResources.PEAT, ForestryResources.BITUMINOUS_PEAT,
-					ForestryResources.ASH, ForestryResources.FORESTRY_FERTILIZER, ForestryResources.COMPOST}) {
+					ForestryResources.ASH, ForestryResources.FORESTRY_FERTILIZER, ForestryResources.COMPOST, ForestryItems.BRONZE_GEAR,
+					ForestryItems.COPPER_GEAR, ForestryItems.TIN_GEAR, ForestryItems.STURDY_MACHINE, ForestryItems.WRENCH,
+					ForestryFluids.BIOMASS_BUCKET, ForestryFluids.BIOFUEL_BUCKET}) {
 				generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
 			}
 		}

@@ -159,8 +159,52 @@ class ForestryDataTest {
 		assertEquals(NS + "item/" + id, model.getAsJsonObject("textures").get("layer0").getAsString());
 	}
 
+	private static void assertFlat(String id) throws IOException {
+		JsonObject model = read(ASSETS.resolve("models/item/" + id + ".json"));
+		assertEquals("minecraft:item/generated", model.get("parent").getAsString(), id);
+		assertEquals(NS + "item/" + id, model.getAsJsonObject("textures").get("layer0").getAsString(), id);
+		assertEquals(NS + "item/" + id, read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model").get("model").getAsString(), id);
+	}
+
+	private static List<String> conventionalTag(String kind, String path) throws IOException {
+		return tagValues(DATA.resolve("c/tags/" + kind + "/" + path + ".json"));
+	}
+
+	@Test
+	void gearsAndPartsHaveModelsAndTags() throws IOException {
+		for (String id : List.of("bronze_gear", "copper_gear", "tin_gear", "sturdy_machine", "forestry_wrench")) {
+			assertFlat(id);
+		}
+		assertEquals(List.of(NS + "bronze_gear"), conventionalTag("item", "gears/bronze"));
+		assertEquals(List.of(NS + "copper_gear"), conventionalTag("item", "gears/copper"));
+		assertEquals(List.of(NS + "tin_gear"), conventionalTag("item", "gears/tin"));
+	}
+
+	@Test
+	void apatiteAndAshHaveTheirTags() throws IOException {
+		assertEquals(List.of(NS + "apatite"), conventionalTag("item", "gems/apatite"));
+		assertEquals(List.of(NS + "ash"), conventionalTag("item", "dusts/ash"));
+		assertEquals(List.of(NS + "apatite_ore"), conventionalTag("item", "ores/apatite"));
+		assertEquals(List.of(NS + "apatite_ore"), conventionalTag("block", "ores/apatite"));
+	}
+
+	@Test
+	void fluidBucketsHaveModels() throws IOException {
+		assertFlat("biomass_bucket");
+		assertFlat("biofuel_bucket");
+	}
+
 	static Stream<Arguments> names() {
 		return Stream.of(
+				Arguments.of("item.good-old-times.bronze_gear", "Bronze Gear", "Engrenagem de Bronze"),
+				Arguments.of("item.good-old-times.copper_gear", "Copper Gear", "Engrenagem de Cobre"),
+				Arguments.of("item.good-old-times.tin_gear", "Tin Gear", "Engrenagem de Estanho"),
+				Arguments.of("item.good-old-times.sturdy_machine", "Sturdy Machine", "Máquina Robusta"),
+				Arguments.of("item.good-old-times.forestry_wrench", "Wrench", "Chave Inglesa"),
+				Arguments.of("item.good-old-times.biomass_bucket", "Biomass Bucket", "Balde de Biomassa"),
+				Arguments.of("item.good-old-times.biofuel_bucket", "Biofuel Bucket", "Balde de Biocombustível"),
+				Arguments.of("fluid.good-old-times.biomass", "Biomass", "Biomassa"),
+				Arguments.of("fluid.good-old-times.biofuel", "Biofuel", "Biocombustível"),
 				Arguments.of("block.good-old-times.apatite_ore", "Apatite Ore", "Minério de Apatita"),
 				Arguments.of("block.good-old-times.bog_earth", "Bog Earth", "Solo de Pântano"),
 				Arguments.of("item.good-old-times.apatite", "Apatite", "Apatita"),

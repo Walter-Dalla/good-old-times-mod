@@ -745,3 +745,12 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:ash` | item | `forestry` | forestry-core |
 | `good-old-times:forestry_fertilizer` | item | `forestry` | forestry-core |
 | `good-old-times:compost` | item | `forestry` | forestry-core |
+| `good-old-times:bronze_gear` | item | `forestry` | forestry-core |
+| `good-old-times:copper_gear` | item | `forestry` | forestry-core |
+| `good-old-times:tin_gear` | item | `forestry` | forestry-core |
+| `good-old-times:sturdy_machine` | item | `forestry` | forestry-core |
+| `good-old-times:forestry_wrench` | item | `forestry` | forestry-core |
+| `good-old-times:biomass` | fluido | `forestry` | forestry-core |
+| `good-old-times:biofuel` | fluido | `forestry` | forestry-core |
+| `good-old-times:biomass_bucket` | item | `forestry` | forestry-core |
+| `good-old-times:biofuel_bucket` | item | `forestry` | forestry-core |

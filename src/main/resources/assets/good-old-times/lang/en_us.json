@@ -595,5 +595,21 @@
 	"item.good-old-times.bituminous_peat": "Bituminous Peat",
 	"item.good-old-times.ash": "Ash",
 	"item.good-old-times.forestry_fertilizer": "Fertilizer",
-	"item.good-old-times.compost": "Compost"
+	"item.good-old-times.compost": "Compost",
+	"item.good-old-times.bronze_gear": "Bronze Gear",
+	"item.good-old-times.copper_gear": "Copper Gear",
+	"item.good-old-times.tin_gear": "Tin Gear",
+	"item.good-old-times.sturdy_machine": "Sturdy Machine",
+	"item.good-old-times.forestry_wrench": "Wrench",
+	"item.good-old-times.biomass_bucket": "Biomass Bucket",
+	"item.good-old-times.biofuel_bucket": "Biofuel Bucket",
+	"fluid.good-old-times.biomass": "Biomass",
+	"fluid.good-old-times.biofuel": "Biofuel",
+	"tag.item.c.gears.bronze": "Bronze Gears",
+	"tag.item.c.gears.copper": "Copper Gears",
+	"tag.item.c.gears.tin": "Tin Gears",
+	"tag.item.c.gems.apatite": "Apatite Gems",
+	"tag.item.c.dusts.ash": "Ash Dusts",
+	"tag.item.c.ores.apatite": "Apatite Ores",
+	"tag.block.c.ores.apatite": "Apatite Ores"
 }
