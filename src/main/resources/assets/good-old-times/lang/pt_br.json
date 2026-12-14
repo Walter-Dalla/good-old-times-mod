@@ -510,5 +510,6 @@
 	"subtitles.good-old-times.portalgun.equip": "Arma de Portais liga",
 	"subtitles.good-old-times.portalgun.reset": "Portais são apagados",
 	"item.good-old-times.portal_gun": "Arma de Portais",
-	"key.good-old-times.portal_zoom": "Zoom da Arma de Portais"
+	"key.good-old-times.portal_zoom": "Zoom da Arma de Portais",
+	"key.good-old-times.portal_reset": "Apagar Portais"
 }

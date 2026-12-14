@@ -7,6 +7,8 @@ public final class PortalGunClient {
 
 	/** Called once from {@code GoodOldTimesClient.onInitializeClient}. */
 	public static void register() {
+		// Before PortalGunHeld: its attack listener stops the event for a gun held.
+		PortalGunInput.register();
 		PortalGunHeld.register();
 		PortalGunZoom.register();
 	}
