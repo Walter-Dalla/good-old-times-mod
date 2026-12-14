@@ -4,12 +4,14 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
 import java.util.List;
 
+import com.goodoldtimes.buildcraft.AreaProvider;
 import com.goodoldtimes.buildcraft.BlueprintBlockRules;
 import com.goodoldtimes.buildcraft.BlueprintCell;
 import com.goodoldtimes.buildcraft.BlueprintItem;
 import com.goodoldtimes.buildcraft.BlueprintStore;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
+import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuilderBlock;
 import com.goodoldtimes.buildcraft.BuilderBlockEntity;
 import com.goodoldtimes.buildcraft.LandMarkBlock;
@@ -22,6 +24,9 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
@@ -32,6 +37,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * In-world checks of the builder of BuildCraft Builders. The 8 x 8 x 8 test area gets a stone floor at
@@ -76,6 +82,9 @@ public class BuildCraftBuilderGameTests {
 					check(helper, marks == 2, marks + " path marks dropped, not 2");
 					builder[0].setItem(1, new ItemStack(Items.COBBLESTONE, 10));
 					builder[0].setItem(BuilderBlockEntity.TEMPLATE_SLOT, template);
+					builder[0].buffer().setStored(12);
+					check(helper, builder[0].box() != null && !builder[0].done(), "the builder set up no build along the path");
+					checkRoundTrip(helper, builder[0]);
 					helper.onEachTick(() -> builder[0].buffer().setStored(BuilderBlockEntity.MJ_PER_STEP));
 				})
 				.thenWaitUntil(() -> check(helper, builder[0].done() && builder[0].queued() == 0, "the builder is not done"))
@@ -241,7 +250,68 @@ public class BuildCraftBuilderGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * A builder placed facing west and turned once with the wrench faces south (a quarter to the
+	 * left). A 2 x 1 x 1 template, a line from one block south of its anchor going east, is then
+	 * built turned three times left (§ Giros: front south): the line lands one block east of the
+	 * builder, from its row going north.
+	 */
+	@GameTest(maxTicks = 600)
+	public void builderTurnsTheBuildByItsFacing(GameTestHelper helper) {
+		floor(helper);
+		BlockPos pos = new BlockPos(3, 2, 3);
+		BuilderBlockEntity builder = placeBuilder(helper, pos);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftItems.WRENCH));
+		helper.useBlock(pos, player);
+		check(helper, helper.getBlockState(pos).getValue(BuilderBlock.FACING) == Direction.SOUTH,
+				"the wrench turned the builder to " + helper.getBlockState(pos).getValue(BuilderBlock.FACING));
+		builder.setItem(1, new ItemStack(Items.COBBLESTONE, 2));
+		builder.setItem(BuilderBlockEntity.TEMPLATE_SLOT, template(helper, filled(2, 1, 1), "line"));
+		countWorks(helper, builder);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, builder.done() && builder.queued() == 0, "the builder is not done"))
+				.thenExecute(() -> {
+					check(helper, helper.getBlockState(new BlockPos(4, 2, 3)).is(Blocks.COBBLESTONE), "no cobblestone east of the builder");
+					check(helper, helper.getBlockState(new BlockPos(4, 2, 2)).is(Blocks.COBBLESTONE), "no cobblestone north-east of the builder");
+					check(helper, count(helper, Blocks.COBBLESTONE) == 2, count(helper, Blocks.COBBLESTONE) + " cobblestone placed, not 2");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Asking for an area beside a position whose neighbours' chunks are not loaded finds none and
+	 * loads no chunk (without the guard, reading a neighbour's block entity would load it).
+	 */
+	@GameTest
+	public void areaProviderNearbyLoadsNoChunk(GameTestHelper helper) {
+		BlockPos far = helper.absolutePos(new BlockPos(1, 2, 1)).offset(100_000, 0, 100_000);
+		check(helper, !helper.getLevel().isLoaded(far.east()), "the far chunk is already loaded");
+		check(helper, AreaProvider.nearby(helper.getLevel(), far) == null, "an area was found in unloaded chunks");
+		for (Direction direction : AreaProvider.NEIGHBOURS) {
+			check(helper, !helper.getLevel().isLoaded(far.relative(direction)), "asking loaded the chunk " + direction);
+		}
+		helper.succeed();
+	}
+
 	// helpers
+
+	/**
+	 * Saves the builder and reads the tag into a fresh one: the items, box, done, MJ and path come
+	 * back as they were.
+	 */
+	private static void checkRoundTrip(GameTestHelper helper, BuilderBlockEntity builder) {
+		CompoundTag tag = builder.saveWithoutMetadata(helper.getLevel().registryAccess());
+		BuilderBlockEntity fresh = new BuilderBlockEntity(builder.getBlockPos(), builder.getBlockState());
+		fresh.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		for (int slot = 0; slot < BuilderBlockEntity.SLOTS; slot++) {
+			check(helper, ItemStack.matches(fresh.getItem(slot), builder.getItem(slot)), "slot " + slot + " read back as " + fresh.getItem(slot));
+		}
+		check(helper, java.util.Objects.equals(fresh.box(), builder.box()), "the box read back as " + fresh.box() + ", not " + builder.box());
+		check(helper, fresh.done() == builder.done(), "done read back as " + fresh.done());
+		check(helper, fresh.buffer().stored() == builder.buffer().stored(), "the MJ read back as " + fresh.buffer().stored());
+		check(helper, fresh.path().equals(builder.path()), "the path read back as " + fresh.path() + ", not " + builder.path());
+	}
 
 	/** The builder's spot in the tests that place a build south of it. */
 	private static final BlockPos BUILDER = new BlockPos(1, 2, 1);
