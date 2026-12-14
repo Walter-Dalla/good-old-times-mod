@@ -15,6 +15,10 @@ public final class TravelRule {
 	private static final double EDGE = 0.15;
 	/** Blocks in front of the portal watched besides the cell itself. */
 	private static final int REACH = 4;
+	/** From a wall toward a floor or ceiling, a living entity's horizontal speed is multiplied by this. */
+	private static final double LIVING_SCALE = 4.0;
+	/** And by this as well when it is not on the ground. */
+	private static final double AIR_SCALE = 0.587167162;
 
 	private TravelRule() {
 	}
@@ -126,9 +130,87 @@ public final class TravelRule {
 	 */
 	public static Exit exit(Entry entry) {
 		if (entry.plane().set() == PortalPlane.WALL) {
-			throw new UnsupportedOperationException("wall entry");
+			return fromWall(entry);
 		}
 		return fromFloorOrCeiling(entry);
+	}
+
+	private static Exit fromWall(Entry entry) {
+		PortalPlane in = entry.plane();
+		PortalPlane out = entry.exitPlane();
+		Body body = entry.body();
+		float offset = entry.legacyOffset();
+		double y = entry.feetY() + offset;
+		int typeDiff = out.type() - in.type();
+		Cell target = in.top() ? entry.exitTopCell() : entry.exitCell();
+		double moX = body.vx();
+		double moZ = body.vz();
+		double vx = body.vx();
+		double vy = body.vy();
+		double vz = body.vz();
+		float yaw = entry.yaw();
+		double placedY;
+		boolean jump = false;
+		if (out.set() == PortalPlane.CEILING || out.set() == PortalPlane.FLOOR) {
+			if (entry.living()) {
+				if (!entry.onGround()) {
+					moX *= AIR_SCALE;
+					moZ *= AIR_SCALE;
+				}
+				moX *= LIVING_SCALE;
+				moZ *= LIVING_SCALE;
+			}
+			float rotYaw = 0.0F;
+			rotYaw += typeDiff * 90.0F;
+			yaw = (yaw + rotYaw) % 360.0F;
+			if (out.set() == PortalPlane.CEILING) {
+				placedY = in.top()
+						? target.y() + (y - entry.cell().y())
+						: target.y() + (y - entry.cell().y() - offset);
+				vy = switch (in.type()) {
+					case 1 -> moZ;
+					case 2 -> -moX;
+					case 3 -> -moZ;
+					case 4 -> moX;
+					default -> vy;
+				};
+			} else {
+				placedY = target.y() + (0.1 + offset);
+				vy = switch (in.type()) {
+					case 1 -> -moZ;
+					case 2 -> moX;
+					case 3 -> moZ;
+					case 4 -> -moX;
+					default -> vy;
+				};
+				if (vy <= 0.2) {
+					if (entry.living()) {
+						jump = true;
+					} else {
+						vy += 0.1;
+					}
+				}
+			}
+			vx = 0.0;
+			vz = 0.0;
+		} else {
+			float rotYaw = -180.0F;
+			rotYaw += typeDiff * 90.0F;
+			yaw = (yaw + rotYaw) % 360.0F;
+			placedY = target.y() + (y - entry.cell().y() + 0.01);
+			if (typeDiff == -3 || typeDiff == 1) {
+				vx = moZ;
+				vz = -moX;
+			} else if (typeDiff == -1 || typeDiff == 3) {
+				vx = -moZ;
+				vz = moX;
+			} else if (typeDiff == 0) {
+				vx = -moX;
+				vz = -moZ;
+			}
+		}
+		return new Exit(target.x() + 0.5, placedY - offset, target.z() + 0.5, vx, vy, vz, yaw, jump, false,
+				jump || vy >= 0.0);
 	}
 
 	private static Exit fromFloorOrCeiling(Entry entry) {

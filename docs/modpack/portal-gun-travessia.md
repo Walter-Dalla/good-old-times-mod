@@ -36,7 +36,30 @@ As comparações de "exatamente" são de igualdade em ponto flutuante, como no o
 
 ## Saída
 
-Em todos os casos o corpo sai no centro (em x e z) da célula de destino. As velocidades usadas são as de antes da travessia; o giro de ângulo soma ao ângulo atual e o resultado é o resto da divisão por 360 (pode ser negativo, como no original).
+Em todos os casos o corpo sai no centro (em x e z) da célula de destino. As velocidades usadas são as de antes da travessia; o giro de ângulo soma ao ângulo atual e o resultado é o resto da divisão por 360 (pode ser negativo, como no original). "Diferença de tipo" é o tipo do portal de saída menos o do de entrada. "Pular" é o pulo normal de uma criatura viva, feito logo depois de posta na saída; as outras entidades (itens, carrinhos, flechas) recebem um empurrão fixo para cima no lugar.
+
+Altura de saída: as fórmulas do original partem do `y` antigo (pés mais o deslocamento de 1,62 do jogador). Onde o deslocamento se cancela, jogador e item saem na mesma altura relativa; onde não se cancela, o jogador sai mais baixo ou mais alto que um item na mesma situação, e isso é mantido.
+
+**Entre chão e teto**, o ângulo do corpo gira 90 graus por unidade de diferença de tipo, e a velocidade horizontal gira junto (um quarto de volta por unidade; diferença de dois inverte as duas componentes).
+
+1. **Teto para teto.** A velocidade vertical é invertida (quem subia sai descendo). A altura dentro da célula se conserva, menos 0,2.
+2. **Teto para chão.** A altura dentro da célula se conserva, mais 0,1. Se a velocidade vertical for no máximo 0,1, a criatura pula; outras entidades ganham 0,11 para cima.
+3. **Chão para teto.** O topo do corpo fica 0,1 abaixo do topo da célula de saída (o corpo sai pendurado sob o teto), e a velocidade vertical se mantém (continua descendo).
+4. **Chão para chão.** A altura dentro da célula se conserva, mais 0,1. A velocidade vertical é invertida e ajustada: numa criatura, perde um vigésimo se ficar abaixo de 0,7 e ganha um doze avos a partir de 0,7; nas outras entidades ganha um terço. Se o resultado for no máximo 0,1, ou se o corpo estava no chão, a criatura pula e as outras ganham 0,2. É o "lançador" clássico: cair entre dois portais no chão acelera até um pouco acima da velocidade de entrada.
+
+**Do chão ou do teto para uma parede**, o corpo sai sempre pela célula de baixo da parede, sai virado para fora da parede (ângulo fixo conforme o lado), a velocidade vertical vira a velocidade horizontal para fora da parede e a vertical fica zero. A distância de queda é zerada.
+
+5. **Teto para parede.** Os pés saem 0,1 acima do piso da célula. A velocidade para fora é a velocidade de subida, no mínimo 0,17.
+6. **Chão para parede.** Os pés saem 0,05 acima do piso da célula. A velocidade para fora é a de queda, no mínimo 0,17, e multiplicada por 1,2.
+
+**Da parede para o chão ou o teto**, numa criatura viva a velocidade horizontal é antes multiplicada por 4, e por 0,587167162 a mais se ela não está no chão (compensa o atrito que o jogo aplica a quem anda). O ângulo gira 90 graus por unidade de diferença de tipo. A velocidade com que o corpo entrava na parede vira a velocidade vertical e a horizontal fica zero.
+
+7. **Parede para teto.** O corpo sai descendo, com a velocidade de entrada. Pela célula de cima, a altura dentro da célula se conserva; pela de baixo, ela cai ainda o deslocamento de 1,62 (só o jogador sai mais baixo).
+8. **Parede para chão.** O corpo sai subindo, com os pés 0,1 acima do piso da célula. Se a velocidade de saída for no máximo 0,2, a criatura pula e as outras ganham 0,1.
+
+**Entre paredes:**
+
+9. **Parede para parede.** O ângulo gira meia volta mais 90 graus por unidade de diferença de tipo (o corpo sai de costas para a parede de saída). A altura dentro da célula se conserva, mais 0,01, e a velocidade vertical também. A velocidade horizontal gira um quarto de volta por unidade de diferença e, com os dois portais virados para o mesmo lado, inverte as duas componentes; com os portais um de frente para o outro (diferença de dois), fica como está.
 
 ## Queda
 

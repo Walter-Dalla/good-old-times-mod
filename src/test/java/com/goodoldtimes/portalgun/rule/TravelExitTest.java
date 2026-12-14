@@ -120,4 +120,52 @@ class TravelExitTest {
 				travel(plane(PortalPlane.FLOOR, 1, false), new Cell(10, 60, 20), out,
 						60.3, ITEM, ITEM_HEIGHT, 0.1, -0.1, 0.2, 10F, false, false));
 	}
+
+	@Test
+	void wallToCeiling() {
+		PortalPlane out = plane(PortalPlane.CEILING, 3, false);
+		assertExit(new Exit(30.5, 62.37999999523163, 40.5, 0.0, -0.587167162, 0.0, 0.0F, false, false, false),
+				travel(plane(PortalPlane.WALL, 1, false), new Cell(10, 60, 20), out,
+						60.0, PLAYER, PLAYER_HEIGHT, 0.05, 0.0, -0.25, 180F, true, false));
+		assertExit(new Exit(31.5, 63.0, 40.5, 0.0, -1.0, 0.0, 0.0F, false, false, false),
+				travel(plane(PortalPlane.WALL, 1, true), new Cell(10, 61, 20), out,
+						60.0, PLAYER, PLAYER_HEIGHT, 0.05, 0.0, -0.25, 180F, true, true));
+		assertExit(new Exit(30.5, 64.2, 40.5, 0.0, -0.25, 0.0, 0.0F, false, false, false),
+				travel(plane(PortalPlane.WALL, 1, false), new Cell(10, 60, 20), out,
+						60.2, ITEM, ITEM_HEIGHT, 0.05, 0.0, -0.25, 180F, false, false));
+	}
+
+	@Test
+	void wallToFloor() {
+		PortalPlane in = plane(PortalPlane.WALL, 2, false);
+		PortalPlane out = plane(PortalPlane.FLOOR, 1, false);
+		Cell cell = new Cell(10, 60, 20);
+		assertExit(new Exit(30.5, 64.1, 40.5, 0.0, 0.8, 0.0, 180.0F, false, false, true),
+				travel(in, cell, out, 60.0, PLAYER, PLAYER_HEIGHT, 0.2, 0.0, 0.03, 270F, true, true));
+		assertExit(new Exit(30.5, 64.1, 40.5, 0.0, 0.30000000000000004, 0.0, 180.0F, false, false, true),
+				travel(in, cell, out, 60.2, ITEM, ITEM_HEIGHT, 0.2, 0.0, 0.03, 270F, false, false));
+		assertExit(new Exit(30.5, 64.1, 40.5, 0.0, 0.16, 0.0, 180.0F, true, false, true),
+				travel(in, cell, out, 60.0, PLAYER, PLAYER_HEIGHT, 0.04, 0.0, 0.0, 270F, true, true));
+	}
+
+	@Test
+	void wallToWall() {
+		PortalPlane low = plane(PortalPlane.WALL, 1, false);
+		Cell cell = new Cell(10, 60, 20);
+		assertExit(new Exit(30.5, 64.01, 40.5, -0.25, -0.08, -0.05, 90.0F, false, false, false),
+				travel(low, cell, plane(PortalPlane.WALL, 2, false),
+						60.0, PLAYER, PLAYER_HEIGHT, 0.05, -0.08, -0.25, 180F, true, true));
+		assertExit(new Exit(30.5, 65.21000000000001, 40.5, -0.25, -0.08, -0.05, 90.0F, false, false, false),
+				travel(plane(PortalPlane.WALL, 1, true), new Cell(10, 61, 20), plane(PortalPlane.WALL, 2, false),
+						61.2, ITEM, ITEM_HEIGHT, 0.05, -0.08, -0.25, 180F, false, false));
+		assertExit(new Exit(30.5, 64.01, 40.5, 0.05, 0.0, -0.25, 180.0F, false, false, true),
+				travel(low, cell, plane(PortalPlane.WALL, 3, false),
+						60.0, PLAYER, PLAYER_HEIGHT, 0.05, 0.0, -0.25, 180F, true, true));
+		assertExit(new Exit(30.5, 64.01, 40.5, -0.05, 0.0, 0.25, 0.0F, false, false, true),
+				travel(low, cell, plane(PortalPlane.WALL, 1, false),
+						60.0, ITEM, ITEM_HEIGHT, 0.05, 0.0, -0.25, 180F, false, true));
+		assertExit(new Exit(30.5, 64.01, 40.5, 0.05, 0.0, 0.3, -0.0F, false, false, true),
+				travel(plane(PortalPlane.WALL, 4, false), cell, plane(PortalPlane.WALL, 1, false),
+						60.0, PLAYER, PLAYER_HEIGHT, -0.3, 0.0, 0.05, 90F, true, true));
+	}
 }
