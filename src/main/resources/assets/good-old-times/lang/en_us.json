@@ -614,5 +614,6 @@
 	"tag.block.c.ores.apatite": "Apatite Ores",
 	"block.good-old-times.peat_fired_engine": "Peat-Fired Engine",
 	"block.good-old-times.biogas_engine": "Biogas Engine",
-	"block.good-old-times.electrical_engine": "Electrical Engine"
+	"block.good-old-times.electrical_engine": "Electrical Engine",
+	"container.good-old-times.peat_fired_engine": "Peat-Fired Engine"
 }

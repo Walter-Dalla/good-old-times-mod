@@ -13,6 +13,8 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -21,9 +23,10 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * The engines of Forestry in the world: one block and item per {@link ForestryEngineKind}, the
- * block entity type of the peat-fired and the biogas engine ({@code good-old-times:forestry_engine})
- * and the MJ lookup, which answers every face of an engine with the engine's own store. Called from
- * {@link Forestry#register()} after the parts and the fluids.
+ * block entity type of the peat-fired and the biogas engine ({@code good-old-times:forestry_engine}),
+ * the menu types of the two (under the kind's id) and the MJ lookup, which answers every face of an
+ * engine with the engine's own store. Called from {@link Forestry#register()} after the parts and
+ * the fluids.
  */
 public final class ForestryEnergy {
 	private static final Map<ForestryEngineKind, ForestryEngineBlock> BLOCKS = new EnumMap<>(ForestryEngineKind.class);
@@ -44,6 +47,10 @@ public final class ForestryEnergy {
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("forestry_engine"),
 			FabricBlockEntityTypeBuilder.create(ForestryEngineBlockEntity::new, BLOCKS.get(ForestryEngineKind.PEAT_FIRED),
 					BLOCKS.get(ForestryEngineKind.BIOGAS), BLOCKS.get(ForestryEngineKind.ELECTRICAL)).build());
+
+	/** The peat-fired engine's screen, id {@code good-old-times:peat_fired_engine}. */
+	public static final MenuType<PeatEngineMenu> PEAT_ENGINE_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id(ForestryEngineKind.PEAT_FIRED.id()), new MenuType<>(PeatEngineMenu::client, FeatureFlags.VANILLA_SET));
 
 	private ForestryEnergy() {
 	}

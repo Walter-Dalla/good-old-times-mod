@@ -765,3 +765,4 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:electrical_engine` | bloco | `forestry` | forestry-core |
 | `good-old-times:electrical_engine` | item | `forestry` | forestry-core |
 | `good-old-times:forestry_engine` | entidade de bloco | `forestry` | forestry-core |
+| `good-old-times:peat_fired_engine` | menu | `forestry` | forestry-core |

@@ -38,6 +38,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -63,12 +64,19 @@ import net.minecraft.world.level.storage.ValueOutput;
  * {@code shutdown}. The client gets the heat, the stage, the stroke, the piston speed and the
  * burning look in the update tag when a stroke starts and every {@link #SYNC_PERIOD} ticks; between
  * two, it moves the stroke on by itself.
+ * <p>
+ * Automation reaches the slots on every face but the front: the peat-fired engine takes only its
+ * fuels into the fuel slot and gives only ash from the waste slots. The slots spill when the block
+ * goes.
  */
-public class ForestryEngineBlockEntity extends BaseContainerBlockEntity {
+public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
 	/** The peat-fired engine's fuel slot and the biogas engine's container slot. */
 	public static final int FUEL_SLOT = 0;
 	/** The peat-fired engine's first waste slot. */
 	public static final int FIRST_WASTE_SLOT = 1;
+	/** The peat-fired engine's slots, all open to automation. */
+	private static final int[] PEAT_SLOTS = {0, 1, 2, 3, 4};
+	private static final int[] NO_SLOTS = {};
 	/** World ticks between two syncs when no stroke starts. */
 	static final int SYNC_PERIOD = 20;
 	/** Droplets in one unit of the biogas engine's tanks (1000 units to the bucket). */
@@ -417,6 +425,31 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity {
 		}
 	}
 
+	/** Whether {@code side} is the face the engine points to (null, no particular face, is not). */
+	private boolean front(@Nullable Direction side) {
+		return side == getBlockState().getValue(ForestryEngineBlock.FACING);
+	}
+
+	@Override
+	public int[] getSlotsForFace(Direction side) {
+		if (front(side)) {
+			return NO_SLOTS;
+		}
+		return kind == ForestryEngineKind.PEAT_FIRED ? PEAT_SLOTS : NO_SLOTS;
+	}
+
+	/** Only a fuel of the peat-fired engine, only into its fuel slot. */
+	@Override
+	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+		return kind == ForestryEngineKind.PEAT_FIRED && !front(side) && slot == FUEL_SLOT && EngineFuels.item(itemId(stack)) != null;
+	}
+
+	/** Only ash, only from the peat-fired engine's waste slots. */
+	@Override
+	public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+		return kind == ForestryEngineKind.PEAT_FIRED && !front(side) && slot >= FIRST_WASTE_SLOT && stack.is(ForestryResources.ASH);
+	}
+
 	@Override
 	public int getContainerSize() {
 		return items.size();
@@ -440,7 +473,10 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity {
 
 	@Override
 	protected @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-		return null;
+		return switch (kind) {
+			case PEAT_FIRED -> PeatEngineMenu.server(containerId, inventory, this);
+			default -> null;
+		};
 	}
 
 	@Override
