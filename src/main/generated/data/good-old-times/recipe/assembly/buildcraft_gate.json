@@ -1,0 +1,10 @@
+{
+  "type": "good-old-times:assembly",
+  "energy": 20000,
+  "ingredients": [
+    "good-old-times:redstone_chipset"
+  ],
+  "result": {
+    "id": "good-old-times:buildcraft_gate"
+  }
+}

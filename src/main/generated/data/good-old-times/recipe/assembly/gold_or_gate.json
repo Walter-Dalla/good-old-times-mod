@@ -1,0 +1,12 @@
+{
+  "type": "good-old-times:assembly",
+  "energy": 80000,
+  "ingredients": [
+    "good-old-times:redstone_golden_chipset",
+    "good-old-times:red_pipe_wire",
+    "good-old-times:blue_pipe_wire"
+  ],
+  "result": {
+    "id": "good-old-times:gold_or_gate"
+  }
+}

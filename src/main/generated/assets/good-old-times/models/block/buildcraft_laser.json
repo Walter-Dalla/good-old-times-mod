@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "good-old-times:block/buildcraft_laser_bottom",
+    "side": "good-old-times:block/buildcraft_laser_side",
+    "top": "good-old-times:block/buildcraft_laser_top"
+  }
+}
