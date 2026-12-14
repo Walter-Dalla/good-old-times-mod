@@ -652,6 +652,16 @@ Marcos e preenchedor.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:land_mark` | bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:land_mark` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:land_mark` | entidade de bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:path_mark` | bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:path_mark` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:path_mark` | entidade de bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:filler` | bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:filler` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:filler` | entidade de bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:filler` | menu | `buildcraft` | bc-builders-gates |
 
 ### BuildCraft: plantas
 

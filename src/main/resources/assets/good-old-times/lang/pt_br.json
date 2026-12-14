@@ -498,5 +498,10 @@
 	"block.good-old-times.centrifuge_extractor": "Extrator Centrífugo",
 	"item.good-old-times.refined_iron_dust": "Pó de Ferro Refinado",
 	"container.good-old-times.advanced_machine.speed": "Velocidade:",
-	"container.good-old-times.advanced_machine.pressure": "Pressão:"
+	"container.good-old-times.advanced_machine.pressure": "Pressão:",
+	"block.good-old-times.land_mark": "Marco",
+	"block.good-old-times.path_mark": "Marco de Caminho",
+	"block.good-old-times.filler": "Preenchedor",
+	"container.good-old-times.filler": "Preenchedor",
+	"container.good-old-times.filler.resources": "Materiais para preencher"
 }

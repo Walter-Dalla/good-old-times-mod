@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -126,6 +127,44 @@ class BuildCraftBuildersDataTest {
 		assertShaped("path_mark", List.of("g", "r"), Map.of("g", "minecraft:green_dye", "r", "minecraft:redstone_torch"));
 		assertShaped("filler", List.of("btb", "ycy", "gCg"), Map.of("b", "minecraft:ink_sac", "t", "good-old-times:land_mark",
 				"y", "minecraft:yellow_dye", "c", "minecraft:crafting_table", "g", "good-old-times:gold_gear", "C", "minecraft:chest"));
+	}
+
+	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
+
+	private static final List<String> KEYS = List.of("block.good-old-times.land_mark", "block.good-old-times.path_mark",
+			"block.good-old-times.filler", "container.good-old-times.filler", "container.good-old-times.filler.resources");
+
+	private static final List<String> ENGLISH = List.of("Land Mark", "Path Mark", "Filler", "Filler", "Filling materials");
+
+	private static final List<String> PORTUGUESE = List.of("Marco", "Marco de Caminho", "Preenchedor", "Preenchedor",
+			"Materiais para preencher");
+
+	@Test
+	void namesInEnglish() throws IOException {
+		assertEquals(expected(ENGLISH), names("en_us.json"));
+	}
+
+	@Test
+	void namesInPortuguese() throws IOException {
+		assertEquals(expected(PORTUGUESE), names("pt_br.json"));
+	}
+
+	private static Map<String, String> expected(List<String> names) {
+		Map<String, String> map = new LinkedHashMap<>();
+		for (int i = 0; i < KEYS.size(); i++) {
+			map.put(KEYS.get(i), names.get(i));
+		}
+		return map;
+	}
+
+	/** What the language file holds under the keys; a missing key reads null. */
+	private static Map<String, String> names(String file) throws IOException {
+		JsonObject json = read(LANG.resolve(file));
+		Map<String, String> map = new LinkedHashMap<>();
+		for (String key : KEYS) {
+			map.put(key, json.has(key) ? json.get(key).getAsString() : null);
+		}
+		return map;
 	}
 
 	/** Each block drops its own id. */
