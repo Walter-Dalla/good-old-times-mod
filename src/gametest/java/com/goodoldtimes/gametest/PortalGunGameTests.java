@@ -509,6 +509,31 @@ public class PortalGunGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * The open-portals mask goes to a player the first time, not again while nothing changes, again
+	 * when the mask, the pair or the dimension changes, and again after the player leaves.
+	 */
+	@GameTest
+	public void openPortalsMaskIsSentOnChange(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			ChannelKey key = new ChannelKey(PortalChannel.SELF, "openPortalsMaskIsSentOnChange");
+			ChannelKey other = new ChannelKey(PortalChannel.COOP_A, "");
+			check(helper, PortalGunActions.markSent(player.getUUID(), Level.OVERWORLD, key, 0), "nothing sent the first time");
+			check(helper, !PortalGunActions.markSent(player.getUUID(), Level.OVERWORLD, key, 0), "sent again with nothing changed");
+			check(helper, PortalGunActions.markSent(player.getUUID(), Level.OVERWORLD, key, 1), "not sent when the mask changed");
+			check(helper, PortalGunActions.markSent(player.getUUID(), Level.OVERWORLD, other, 1), "not sent when the pair changed");
+			check(helper, PortalGunActions.markSent(player.getUUID(), Level.NETHER, other, 1), "not sent when the dimension changed");
+			check(helper, !PortalGunActions.markSent(player.getUUID(), Level.NETHER, other, 1), "sent again in the nether");
+			PortalGunActions.onDisconnect(player.connection, helper.getLevel().getServer());
+			check(helper, PortalGunActions.markSent(player.getUUID(), Level.NETHER, other, 1), "not sent again after leaving");
+		} finally {
+			PortalGunActions.onDisconnect(player.connection, helper.getLevel().getServer());
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
 	/** A fire payload whose colour index names no colour decodes without error and fires nothing. */
 	@GameTest
 	public void fireWithAnUnknownColourIsIgnored(GameTestHelper helper) {

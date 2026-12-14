@@ -160,16 +160,24 @@ public final class PortalGunActions {
 			}
 			ServerLevel level = player.level();
 			ChannelKey key = PortalGunItem.key(stack, player);
-			Sent now = new Sent(level.dimension(), key, PortalNetwork.of(level).mask(key));
-			if (!now.equals(SENT.get(player.getUUID()))) {
-				SENT.put(player.getUUID(), now);
-				ServerPlayNetworking.send(player, new OpenPortalsPayload((byte) now.mask()));
+			int mask = PortalNetwork.of(level).mask(key);
+			if (markSent(player.getUUID(), level.dimension(), key, mask)) {
+				ServerPlayNetworking.send(player, new OpenPortalsPayload((byte) mask));
 			}
 		}
 	}
 
+	/**
+	 * Whether the mask has to be sent to {@code player}: the dimension, the pair or the mask differs
+	 * from what was sent last (or nothing was). When it does, this is recorded as sent.
+	 */
+	public static boolean markSent(UUID player, ResourceKey<Level> level, ChannelKey key, int mask) {
+		Sent now = new Sent(level, key, mask);
+		return !now.equals(SENT.put(player, now));
+	}
+
 	/** A player who leaves is sent the mask again when back. */
-	private static void onDisconnect(ServerGamePacketListenerImpl handler, MinecraftServer server) {
+	public static void onDisconnect(ServerGamePacketListenerImpl handler, MinecraftServer server) {
 		SENT.remove(handler.getPlayer().getUUID());
 		LAST_SHOT.remove(handler.getPlayer().getUUID());
 	}
