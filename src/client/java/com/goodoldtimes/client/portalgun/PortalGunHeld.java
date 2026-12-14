@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
 
 /**
- * How the local player's held Portal Gun behaves ({@code docs/modpack/portal-gun.md} § Arma): it
+ * How the local player's held Portal Gun behaves ({@code docs/modpack/portal-gun.md}, section Arma): it
  * mines nothing and does not swing, except on a click that hits an entity, and selecting it plays
  * the equip sound.
  */

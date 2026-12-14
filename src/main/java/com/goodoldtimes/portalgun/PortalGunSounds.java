@@ -8,7 +8,7 @@ import net.minecraft.sounds.SoundEvent;
 
 /**
  * The sound events of Portal Gun, ids {@code good-old-times:portalgun.<name>}, each with the
- * volume the original plays it at ({@code docs/modpack/portal-gun.md} § Sons). Each one names its
+ * volume the original plays it at ({@code docs/modpack/portal-gun.md}, section Sons). Each one names its
  * files in {@code assets/good-old-times/sounds.json}; the files are under {@code sounds/portalgun/}.
  */
 public final class PortalGunSounds {

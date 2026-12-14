@@ -15,7 +15,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The local player's Portal Gun zoom ({@code docs/modpack/portal-gun.md} § Zoom): the one
+ * The local player's Portal Gun zoom ({@code docs/modpack/portal-gun.md}, section Zoom): the one
  * {@link ZoomRule} state of the client, moved each tick and read each frame by the camera.
  */
 public final class PortalGunZoom {

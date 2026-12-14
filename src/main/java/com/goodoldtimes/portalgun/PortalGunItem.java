@@ -19,7 +19,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The portal gun ({@code docs/modpack/portal-gun.md} § Arma). What kind of gun it is lives in the
+ * The portal gun ({@code docs/modpack/portal-gun.md}, section Arma). What kind of gun it is lives in the
  * three components of {@link PortalGun}: its channel, whether it is single and the colour it fired
  * last.
  */
