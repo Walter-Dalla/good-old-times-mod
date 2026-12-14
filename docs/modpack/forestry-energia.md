@@ -140,6 +140,25 @@ Passo a passo: 600 EU em 150 tiques dão 100 queimas, 200 MJ, e o reservatório 
 
 Salvo: o reservatório de EU (`eu`).
 
+## Gerador
+
+O gerador biológico (`bio_generator`, original `MachineGenerator`) transforma biomassa ou biocombustível em EU para a rede do IndustrialCraft 2. Tem um tanque de 10000 unidades de um só fluido, um reservatório de EU de máximo 30000 e um compartimento para recipientes. Código: `BioGeneratorRule`, com o mesmo `BiogasEngineRule.ContainerSlot` e o mesmo `BiogasEngineRule.Tank` do motor a biogás.
+
+- **Tanque:** aceita só biomassa e biocombustível, um de cada vez (com a mesma regra dos tanques do motor a biogás: vazio ou o mesmo fluido, até a capacidade).
+- **Tique**, nesta ordem:
+  1. Com fluido no tanque e o reservatório em no máximo 29990 (o máximo menos 10): biocombustível manda um pacote de **32** EU e gasta 1 unidade **a cada dois tiques** (uma marca alterna a cada tique; a unidade sai quando ela já estava ligada); biomassa manda um pacote de **8** EU e gasta 1 unidade **por tique**. O que a rede não pegou entra no reservatório.
+  2. Senão, com o reservatório acima de 0: tira até **20** dele, manda esse pacote e põe de volta o que a rede não pegou.
+  3. Depois, como no motor a biogás: um recipiente cheio de biomassa ou biocombustível no compartimento despeja as 1000 unidades se elas cabem inteiras no tanque (o balde vira balde vazio); outro fluido fica no compartimento.
+- **Sem consumidor:** todo pacote volta, o reservatório sobe 32 (ou 8) por tique e o combustível para de ser gasto quando ele passa de 29990. Passo a passo com 10000 de biocombustível e nenhum consumidor: depois de 938 tiques o reservatório tem 30016 e o tanque 9531; daí em diante os pacotes de 20 voltam inteiros e nada muda. Com biomassa: 3749 tiques, 29992 no reservatório, 6251 no tanque.
+- **Escoamento:** sem combustível (ou com o reservatório cheio), 50 EU guardados saem em pacotes de 20, 20 e 10, se a rede pega tudo. Com o reservatório cheio e combustível, o gerador escoa 20 num tique e no tique seguinte, já abaixo de 29990, volta a queimar.
+- **Nível do tanque** (visto de fora): vazio abaixo de 5 % do tanque, baixo abaixo de 30 %, médio abaixo de 60 %, alto abaixo de 90 %, máximo a partir daí (porcentagem inteira, arredondada para baixo).
+
+- **No mundo:** dureza 1,5, quebrado com qualquer picareta, deixa cair a si mesmo e espalha o conteúdo do compartimento. É uma fonte da rede de EU: envia por todas as faces, não recebe por nenhuma; declara à rede pacote máximo 20 (ver § Diferenças e manias). O tanque recebe biomassa e biocombustível por qualquer face (só entrada, unidades de 81 gotas); o compartimento aceita da automação de itens, por qualquer face, só recipientes cheios desses dois fluidos, e nada sai por ela. Motores podem apontar para ele: o gerador se apresenta como receptor de MJ que não aceita nada (mínimo 0, máximo 0, pedido 0), então o motor nunca começa um golpe (o original o configurava assim). Está virado para um lado (`facing`, horizontal): colocado por um jogador, aponta de volta para ele; o lado só muda o desenho.
+- **Tela** (`bio_generator`): o compartimento na posição do original, o inventário, as unidades e o fluido do tanque, o reservatório e o seu máximo. O título é o nome do gerador.
+- **Receita:** lingotes de ouro nas colunas da esquerda e da direita, vidro no centro de cima e de baixo, máquina robusta no meio.
+
+Salvo: o reservatório (`eu`), fluido e quantidade do tanque (`fuel`, `fuelQty`) e a marca do meio tique (`halfTick`).
+
 ## Diferenças e manias
 
 Manias do original mantidas, porque o jogador as via:
@@ -151,12 +170,16 @@ Manias do original mantidas, porque o jogador as via:
 - **Motor elétrico sempre frio.** O ganho de calor do original nunca era aplicado: o calor fica 0 e o pistão sempre na velocidade mais lenta.
 - **Motor elétrico queima sem redstone.** O EU já guardado (de uma bateria, até 60000) continua virando MJ sem sinal; só a entrega pelo pistão precisa de redstone.
 - **Reservatório do motor elétrico acima de 12.** Um pacote da rede com redstone derruba um reservatório cheio por bateria para 12 (a rede não chega a isso, ver a seção do motor).
+- **Pacote do gerador maior que o declarado.** O gerador biológico declara à rede um pacote máximo de 20 EU, mas com biocombustível manda pacotes de 32 (e com biomassa, de 8). O 20 declarado só limita a busca de caminhos da rede (um caminho com perda que chegaria a 20 não é seguido); os pacotes de 32 saem assim mesmo.
+- **Reservatório do gerador acima do máximo.** O teste do reservatório é feito antes do pacote: com 29990 guardados e nenhum consumidor, um pacote de 32 volta inteiro e o reservatório chega a 30022.
 
 Diferença: o tanque a biogás do original marcava o fluido de um tanque vazio até numa consulta sem encher; aqui só o enchimento real marca o fluido (só afeta o multiplicador de perda de um tanque vazio).
 
 Diferença: a automação do original seguia a regra dos canos (combustível entra, cinza sai, por qualquer face menos a frente); aqui a mesma regra vale para qualquer bloco que use a busca de itens do Fabric, funis incluídos (funis não existiam).
 
 Diferença: o original deixava canos porem recipientes cheios no compartimento do motor a biogás; aqui esse compartimento fica fechado à automação de itens (os tanques continuam abertos a fluidos).
+
+Diferença: um gerador biológico colocado sem jogador (por exemplo, por um construtor) fica virado para oeste; o original escolhia o lado pelos blocos sólidos vizinhos.
 
 Diferença: o item mostra o motor inteiro parado (pistão encostado na caldeira); o original o desenhava com o pistão um quarto do caminho.
 
