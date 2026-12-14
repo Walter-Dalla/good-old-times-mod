@@ -39,7 +39,6 @@ import org.jspecify.annotations.Nullable;
 public class BioGeneratorRenderer implements BlockEntityRenderer<BioGeneratorBlockEntity, BioGeneratorRenderer.State> {
 	private static final int SHEET_WIDTH = 64;
 	private static final int SHEET_HEIGHT = 32;
-	private static final int TANK_LEVELS = 5;
 
 	private static final ModelPart LOWER_PLATE = part(BioGeneratorGeometry.LOWER_PLATE);
 	private static final ModelPart UPPER_PLATE = part(BioGeneratorGeometry.UPPER_PLATE);
@@ -47,10 +46,10 @@ public class BioGeneratorRenderer implements BlockEntityRenderer<BioGeneratorBlo
 	private static final ModelPart PRODUCT_TANK = part(BioGeneratorGeometry.PRODUCT_TANK);
 	private static final Identifier BASE_SHEET = sheet("bio_generator_base");
 	private static final Identifier PRODUCT_SHEET = sheet("bio_generator_tank_product_empty");
-	private static final Identifier[] RESOURCE_SHEETS = new Identifier[TANK_LEVELS];
+	private static final Identifier[] RESOURCE_SHEETS = new Identifier[BioGeneratorGeometry.TANK_LEVELS];
 
 	static {
-		for (int level = 0; level < TANK_LEVELS; level++) {
+		for (int level = 0; level < BioGeneratorGeometry.TANK_LEVELS; level++) {
 			RESOURCE_SHEETS[level] = sheet(BioGeneratorGeometry.tankSheet(level));
 		}
 	}
@@ -70,16 +69,6 @@ public class BioGeneratorRenderer implements BlockEntityRenderer<BioGeneratorBlo
 		return LayerDefinition.create(mesh, SHEET_WIDTH, SHEET_HEIGHT).bakeRoot();
 	}
 
-	/** The geometry's facing of a horizontal direction; west for any other. */
-	private static Facing facing(Direction direction) {
-		return switch (direction) {
-			case NORTH -> Facing.NORTH;
-			case EAST -> Facing.EAST;
-			case SOUTH -> Facing.SOUTH;
-			default -> Facing.WEST;
-		};
-	}
-
 	@Override
 	public State createRenderState() {
 		return new State();
@@ -89,8 +78,8 @@ public class BioGeneratorRenderer implements BlockEntityRenderer<BioGeneratorBlo
 	public void extractRenderState(BioGeneratorBlockEntity generator, State state, float partialTicks, Vec3 cameraPosition,
 			@Nullable CrumblingOverlay breakProgress) {
 		BlockEntityRenderer.super.extractRenderState(generator, state, partialTicks, cameraPosition, breakProgress);
-		state.facing = facing(generator.getBlockState().getValueOrElse(BioGeneratorBlock.FACING, Direction.WEST));
-		state.tankLevel = Math.clamp(generator.tankLevel(), 0, TANK_LEVELS - 1);
+		state.facing = BioGeneratorGeometry.facing(generator.getBlockState().getValueOrElse(BioGeneratorBlock.FACING, Direction.WEST).name());
+		state.tankLevel = BioGeneratorGeometry.tankLevel(generator.tankLevel());
 	}
 
 	@Override

@@ -63,6 +63,27 @@ final class BioGeneratorGeometry {
 		return out;
 	}
 
+	/** Number of looks of the resource tank, empty to maximum. */
+	static final int TANK_LEVELS = 5;
+
+	/**
+	 * The facing named {@code direction} (the name of the game's direction); any name other than
+	 * north, east or south, a vertical one included, gives west, the block's default.
+	 */
+	static Facing facing(String direction) {
+		return switch (direction) {
+			case "NORTH" -> Facing.NORTH;
+			case "EAST" -> Facing.EAST;
+			case "SOUTH" -> Facing.SOUTH;
+			default -> Facing.WEST;
+		};
+	}
+
+	/** {@code level} kept within the tank's looks, 0 to 4. */
+	static int tankLevel(int level) {
+		return Math.clamp(level, 0, TANK_LEVELS - 1);
+	}
+
 	/** The sheet of the resource tank at {@code level} (0 to 4, from the block entity's tank level). */
 	static String tankSheet(int level) {
 		return switch (level) {

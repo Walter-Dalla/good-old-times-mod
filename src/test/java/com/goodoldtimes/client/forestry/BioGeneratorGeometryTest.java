@@ -66,6 +66,25 @@ class BioGeneratorGeometryTest {
 	}
 
 	@Test
+	void facingByDirectionNameFallsBackToWest() {
+		assertEquals(Facing.WEST, BioGeneratorGeometry.facing("WEST"));
+		assertEquals(Facing.NORTH, BioGeneratorGeometry.facing("NORTH"));
+		assertEquals(Facing.EAST, BioGeneratorGeometry.facing("EAST"));
+		assertEquals(Facing.SOUTH, BioGeneratorGeometry.facing("SOUTH"));
+		assertEquals(Facing.WEST, BioGeneratorGeometry.facing("UP"));
+		assertEquals(Facing.WEST, BioGeneratorGeometry.facing("DOWN"));
+	}
+
+	@Test
+	void tankLevelIsKeptWithinTheFiveLooks() {
+		assertEquals(0, BioGeneratorGeometry.tankLevel(-1));
+		assertEquals(0, BioGeneratorGeometry.tankLevel(0));
+		assertEquals(3, BioGeneratorGeometry.tankLevel(3));
+		assertEquals(4, BioGeneratorGeometry.tankLevel(4));
+		assertEquals(4, BioGeneratorGeometry.tankLevel(7));
+	}
+
+	@Test
 	void resourceTankSheetPerLevel() {
 		assertEquals("bio_generator_tank_empty", BioGeneratorGeometry.tankSheet(0));
 		assertEquals("bio_generator_tank_low", BioGeneratorGeometry.tankSheet(1));
