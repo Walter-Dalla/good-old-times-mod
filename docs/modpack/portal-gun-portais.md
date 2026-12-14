@@ -1,0 +1,51 @@
+# Portal Gun: onde e como os portais abrem
+
+Fonte: **Portal Gun 1.2.5v1** (iChun), do modpack FTB Retro SSP, lido como especificação em `.reference/ftb-retro/decompiled-named/portalgun/` (o projétil, o bloco do portal e a sua entidade de bloco). Este documento descreve as regras com as nossas palavras; nada do código original foi copiado. A arma, o projétil e as cores estão em `docs/modpack/portal-gun.md`.
+
+Código: as regras sem classes do jogo ficam em `com.goodoldtimes.portalgun.rule`: onde o portal abre, se a superfície serve e se ele continua de pé (`PlacementRule`), a chave do par (`ChannelKey`) e a ligação entre o azul e o laranja (`LinkRule`).
+
+Fica de fora aqui tudo o que no original dependia de outro mod ou de peças de outras execuções: o gel de conversão (mod das gels), o criador de portais, o pedestal da arma, a placa de salto e o portal lunar.
+
+Faces numeradas como na 1.2.5 e como `Direction.get3DDataValue()` hoje: 0 baixo, 1 cima, 2 norte (−z), 3 sul (+z), 4 oeste (−x), 5 leste (+x).
+
+## Onde abre
+
+Regra em `PlacementRule.yawDir` e `PlacementRule.attempts`.
+
+Um portal ocupa duas células vizinhas, cada uma com o seu plano (`PortalPlane`: conjunto, tipo, topo). A **primeira célula** é sempre a que fica na frente da face atingida pelo projétil.
+
+- **Altura.** Um acerto abaixo da altura 0, ou na face de baixo de um bloco da altura 0, não tenta nada.
+- **Conjunto.** Face de baixo atingida = portal no teto (conjunto 0); face de cima = portal no chão (conjunto 1); qualquer face lateral = portal na parede (conjunto 2).
+- **Tipo na parede**, pela face atingida: face sul (3) dá o tipo 1 (virado para +z), oeste (4) o tipo 2 (−x), norte (2) o tipo 3 (−z), leste (5) o tipo 4 (+x).
+- **Direção do voo** (só para chão e teto). A rotação horizontal do projétil (convenção da 1.2.5: voo para +z = 0°, para +x = 90°) somada a 180, vezes 4, dividida por 360, menos meio, arredondada para baixo, e os dois bits de baixo: dá 1 para um voo rumo a +z, 2 rumo a +x, 3 rumo a −z e 0 rumo a −x. As divisas caem nas diagonais: a 45° exatos já é 2, a 44,9° ainda é 1; a −45° é 1, a −45,1° já é 0.
+- **Tipo no chão e no teto**, pela direção do voo: 0 dá o tipo 4, 1 o tipo 3, 2 o tipo 2, 3 o tipo 1 (o eixo comprido do portal segue o voo).
+- **Duas tentativas**, nesta ordem:
+  - **Parede.** A: a primeira célula é a de cima (topo) e a de baixo dela completa o portal. B: a primeira célula é a de baixo e a de cima dela é o topo.
+  - **Chão ou teto.** A segunda célula fica um passo à frente no sentido do voo (direção 0: x − 1; 1: z + 1; 2: x + 1; 3: z − 1). A: a primeira célula não é o topo e a da frente é. B: a célula um passo atrás da primeira, sem topo, e a primeira como topo.
+- **Exemplo.** Um voo rumo a +z que acerta a face de cima do bloco (10, 64, 10) tenta (10, 65, 10) com (10, 65, 11) e depois (10, 65, 10) com (10, 65, 9), ambas do tipo 3. A face norte do mesmo bloco tenta (10, 64, 9) como topo com (10, 63, 9) e depois (10, 64, 9) com (10, 65, 9) como topo, ambas do tipo 3.
+
+## Superfície válida
+
+Regra em `PlacementRule.valid`, `PlacementRule.place` e `PlacementRule.stays`.
+
+## Ligação
+
+Regra em `LinkRule`, com a chave `ChannelKey`.
+
+## Quando fecha
+
+Um portal aberto fecha inteiro (as duas células) quando:
+
+- **A outra célula some** ou deixa de ser a sua par.
+- **O apoio falha**, conferido quando um bloco vizinho muda: no teto, o bloco de cima deixa de ser um cubo sólido; no chão, o bloco de baixo deixa de ser um cubo opaco; na parede, a célula deixa de ser válida para a sua face (§ Superfície válida, sem exigir célula livre).
+- **Um portal novo da mesma chave e da mesma cor abre** em outro lugar: o antigo é trocado (§ Ligação).
+- **Um projétil o atinge** ao abrir outro portal por cima dele, se é da mesma cor que o projétil ou de outra chave (§ Superfície válida).
+- **A arma reinicia** a sua chave: os dois portais da chave fecham.
+
+Ao fechar, toca o som de portal se desfazendo no centro da célula (volume 0,15) e o portal ligado a ele fica sem ligação.
+
+## Bloco do portal
+
+- Não tem forma de colisão, não é um cubo, não dá item ao ser quebrado e é desenhado por um desenhista próprio (não pelo modelo de bloco).
+- Brilha com luz 11 (três quartos de 15, arredondado para baixo).
+- Areia ou cascalho logo acima de um portal que abre, ou de um portal cujo vizinho muda, começam a cair.
