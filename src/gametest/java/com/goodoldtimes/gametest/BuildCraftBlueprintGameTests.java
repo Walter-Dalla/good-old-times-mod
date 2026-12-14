@@ -640,6 +640,73 @@ public class BuildCraftBlueprintGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * The lock button: unlocked, anyone opens the library; locked, only the owner, and a click by
+	 * someone else neither opens it nor makes them its user. Clicked again, it unlocks.
+	 */
+	@GameTest
+	public void lockedLibraryOpensOnlyForItsOwner(GameTestHelper helper) {
+		helper.setBlock(LIBRARY, BuildCraftBlueprints.BLUEPRINT_LIBRARY);
+		BlueprintLibraryBlockEntity library = helper.getBlockEntity(LIBRARY, BlueprintLibraryBlockEntity.class);
+		ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+		library.setOwner(owner.getUUID());
+		var stranger = helper.makeMockPlayer(GameType.SURVIVAL);
+		check(helper, library.mayOpen(owner.getUUID()) && library.mayOpen(stranger.getUUID()), "an unlocked library refused a player");
+		BlueprintLibraryMenu menu = BlueprintLibraryMenu.server(3, owner.getInventory(), library);
+		check(helper, menu.clickMenuButton(owner, BlueprintLibraryMenu.BUTTON_LOCK), "lock refused");
+		check(helper, library.locked() && menu.locked(), "the library did not lock");
+		check(helper, library.mayOpen(owner.getUUID()) && !library.mayOpen(stranger.getUUID()), "the lock lets the wrong player in");
+		helper.useBlock(LIBRARY, stranger);
+		check(helper, owner.getUUID().equals(library.user()), "a refused player became the user: " + library.user());
+		check(helper, menu.clickMenuButton(owner, BlueprintLibraryMenu.BUTTON_LOCK) && !library.locked(), "the library did not unlock");
+		helper.succeed();
+	}
+
+	/**
+	 * Pages of 12: next moves 12 on and stops at the last page, previous moves 12 back and stops at
+	 * the first; a row past the end of a short page selects nothing; delete with nothing selected
+	 * changes nothing.
+	 */
+	@GameTest
+	public void libraryPagesTheListByTwelve(GameTestHelper helper) {
+		helper.setBlock(LIBRARY, BuildCraftBlueprints.BLUEPRINT_LIBRARY);
+		BlueprintLibraryBlockEntity library = helper.getBlockEntity(LIBRARY, BlueprintLibraryBlockEntity.class);
+		BlueprintStore store = BlueprintStore.get(helper.getLevel().getServer());
+		for (int i = 0; i < 13; i++) {
+			store.store(Blueprint.captureTemplate(1, 1, 1, (x, y, z) -> true, false));
+		}
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlueprintLibraryMenu menu = BlueprintLibraryMenu.server(4, player.getInventory(), library);
+		BlueprintLibraryMenu.PagePayload page = menu.page();
+		int total = page.total();
+		check(helper, total >= 13 && page.first() == 0 && page.lines().size() == BlueprintLibraryMenu.PAGE_SIZE, "first page " + page.first()
+				+ " of " + total + " with " + page.lines().size() + " lines");
+		int lastFirst = (total - 1) / BlueprintLibraryMenu.PAGE_SIZE * BlueprintLibraryMenu.PAGE_SIZE;
+		menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_NEXT);
+		check(helper, menu.page().first() == 12, "next went to " + menu.page().first());
+		while (menu.page().first() < lastFirst) {
+			menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_NEXT);
+		}
+		menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_NEXT);
+		check(helper, menu.page().first() == lastFirst, "next passed the last page to " + menu.page().first());
+		int lastLines = menu.page().lines().size();
+		check(helper, lastLines == total - lastFirst, "last page holds " + lastLines);
+		if (lastLines < BlueprintLibraryMenu.PAGE_SIZE) {
+			check(helper, !menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_SELECT_FIRST + lastLines), "an empty row was selected");
+		}
+		menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_PREVIOUS);
+		check(helper, menu.page().first() == lastFirst - 12, "previous went to " + menu.page().first());
+		while (menu.page().first() > 0) {
+			menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_PREVIOUS);
+		}
+		menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_PREVIOUS);
+		check(helper, menu.page().first() == 0, "previous passed the first page to " + menu.page().first());
+		check(helper, library.selected() == 0, "something is selected: " + library.selected());
+		menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_DELETE);
+		check(helper, menu.page().total() == total, "delete with nothing selected changed the list to " + menu.page().total());
+		helper.succeed();
+	}
+
 	/** A library broken with items in its four slots drops none of them, as the original's. */
 	@GameTest(maxTicks = 40)
 	public void brokenLibraryDropsNoItem(GameTestHelper helper) {
