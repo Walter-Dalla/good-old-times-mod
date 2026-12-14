@@ -1,0 +1,10 @@
+ROOT=/home/walter/good-old-times
+SLUG=forestry-core
+MAIN=master
+REMOTE=origin
+BASE=f6c9341112287f555abb751360d7cbdee8b1be01
+GIT=/usr/bin/git
+PR_MODE=github
+IMPL=/home/walter/good-old-times/.impl/forestry-core
+BOARD=/home/walter/good-old-times/.impl/forestry-core/BOARD.md
+INTWT=/home/walter/good-old-times/.claude/worktrees/impl-forestry-core
