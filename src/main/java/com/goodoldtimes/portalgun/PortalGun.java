@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.function.Function;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.portalgun.rule.GunRule;
@@ -11,15 +12,27 @@ import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.mojang.serialization.Codec;
 
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
+
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 
 /**
- * Registration of Portal Gun ({@code docs/modpack/portal-gun.md}): the gun, its three components
- * and its sounds.
+ * Registration of Portal Gun ({@code docs/modpack/portal-gun.md}): the gun, its three components,
+ * its sounds, the portal block, the shot and its sparks.
  */
 public final class PortalGun {
 	/** The pair of portals the gun opens, by {@link PortalChannel#serialName()}. Saved with the stack and sent to the client. */
@@ -39,12 +52,44 @@ public final class PortalGun {
 			.component(SINGLE, GunRule.Single.NONE)
 			.component(LAST, PortalColour.BLUE));
 
+	/**
+	 * One cell of an open portal, id {@code good-old-times:portal}, with no item: no collision, light
+	 * 11 (the original's three quarters of 15), hardness 0.5, no drop, popped by a piston.
+	 */
+	public static final PortalBlock PORTAL = CoreBlocks.register("portal", PortalBlock::new, BlockBehaviour.Properties.of()
+			.noCollision()
+			.noOcclusion()
+			.lightLevel(state -> 11)
+			.strength(0.5F)
+			.noLootTable()
+			.pushReaction(PushReaction.POPPED), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	/** The data of a portal cell, id {@code good-old-times:portal}; saved and sent to the client. */
+	public static final BlockEntityType<PortalBlockEntity> PORTAL_BLOCK_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("portal"),
+			FabricBlockEntityTypeBuilder.create(PortalBlockEntity::new, PORTAL).build());
+
+	private static final ResourceKey<EntityType<?>> PROJECTILE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("portal_projectile"));
+	/** The shot, id {@code good-old-times:portal_projectile}; never saved with the world, sent every tick. */
+	public static final EntityType<PortalProjectileEntity> PORTAL_PROJECTILE = Registry.register(BuiltInRegistries.ENTITY_TYPE, PROJECTILE_KEY,
+			EntityType.Builder.<PortalProjectileEntity>of(PortalProjectileEntity::new, MobCategory.MISC)
+					.sized(0.5f, 0.5f)
+					.eyeHeight(0.0f)
+					.noSave()
+					.noLootTable()
+					.clientTrackingRange(10)
+					.updateInterval(1)
+					.build(PROJECTILE_KEY));
+	/** The sparks of a shot that opens no portal, id {@code good-old-times:portal_spark}, tinted with the shot's colour. */
+	public static final ParticleType<ColorParticleOption> PORTAL_SPARK = Registry.register(BuiltInRegistries.PARTICLE_TYPE,
+			GoodOldTimes.id("portal_spark"), FabricParticleTypes.complex(ColorParticleOption::codec, ColorParticleOption::streamCodec));
+
 	private PortalGun() {
 	}
 
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
 		PortalGunSounds.register();
+		PortalGunActions.register();
 		CoreCreativeTab.add(PORTAL_GUN);
 	}
 

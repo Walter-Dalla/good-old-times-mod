@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
@@ -40,6 +41,11 @@ public class PortalGunItem extends Item {
 	/** The colour the stack fired last; blue when it has none. */
 	public static PortalColour last(ItemStack stack) {
 		return stack.getOrDefault(PortalGun.LAST, PortalColour.BLUE);
+	}
+
+	/** The pair the stack's shots belong to when {@code player} fires it: the name counts only for {@link PortalChannel#SELF}. */
+	public static ChannelKey key(ItemStack stack, Player player) {
+		return ChannelKey.of(channel(stack), player.getName().getString());
 	}
 
 	/**
