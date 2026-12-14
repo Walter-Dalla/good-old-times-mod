@@ -9,7 +9,6 @@ Cópia commitada dos planos feitos por `/wh:plan` (formato do harness `wh` 0.15.
 | Execução | Itens / raias / ondas | Antes dela |
 |---|---|---|
 | `storage-music` | 26 / 7 / 4 | — |
-| `forestry-core` | 27 / 7 / 4 | `bc-builders-gates` integrada (`tools/cut-sprites.py`) |
 | `redpower-world` | 55 / 16 / 3 | `bc-builders-gates` integrada (`tools/cut-sprites.py`) |
 
 `storage-music` mexe no `Ic2SoundsDataTest`, que a `portalgun-core` já alterou (só checa eventos `ic2.`): o plano passa por REFRESH.
