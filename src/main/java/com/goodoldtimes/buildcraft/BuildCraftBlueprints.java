@@ -130,6 +130,7 @@ public final class BuildCraftBlueprints {
 	/** Called once from {@link BuildCraft#register()}. */
 	static void register() {
 		BlueprintBlockRules.registerVanillaRules();
+		BuildCraftBlueprintRules.register();
 		CoreCreativeTab.add(TEMPLATE, BLUEPRINT);
 		CoreCreativeTab.add(ARCHITECT_TABLE_ITEM);
 		CoreCreativeTab.add(BUILDER_ITEM);

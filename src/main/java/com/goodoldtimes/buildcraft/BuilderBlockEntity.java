@@ -572,9 +572,14 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 			}
 		}
 
-		/** No block rule of this mod has a post-processing; the default one does nothing. */
+		/** Each built cell of the finished blueprint, in list order, gets its block rule's post-processing. */
 		@Override
 		public void postProcess(BlueprintBuild<Object> finished) {
+			for (Slot<Object> slot : finished.postProcessingList()) {
+				if (slot.cell() instanceof BlueprintCell cell) {
+					BlueprintBlockRules.postProcess(cell, level, pos(slot));
+				}
+			}
 		}
 
 		private static BlockPos pos(Slot<Object> slot) {

@@ -1,5 +1,7 @@
 package com.goodoldtimes.gametest;
 
+import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.chest;
+import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.pipe;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
 import java.util.List;
@@ -11,15 +13,32 @@ import com.goodoldtimes.buildcraft.BlueprintItem;
 import com.goodoldtimes.buildcraft.BlueprintStore;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
+import com.goodoldtimes.buildcraft.BuildCraftEnergy;
+import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
+import com.goodoldtimes.buildcraft.BuildCraftGates;
 import com.goodoldtimes.buildcraft.BuildCraftItems;
+import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.BuilderBlock;
 import com.goodoldtimes.buildcraft.BuilderBlockEntity;
+import com.goodoldtimes.buildcraft.DiamondPipeMenu;
+import com.goodoldtimes.buildcraft.EngineBlock;
+import com.goodoldtimes.buildcraft.EngineKind;
+import com.goodoldtimes.buildcraft.FluidPipeBlockEntity;
+import com.goodoldtimes.buildcraft.GenericPipeBlock;
+import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.LandMarkBlock;
 import com.goodoldtimes.buildcraft.PathMarkBlockEntity;
+import com.goodoldtimes.buildcraft.TankBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
+import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
+import com.goodoldtimes.buildcraft.gate.WireColor;
+import com.goodoldtimes.buildcraft.transport.DiamondFilter;
+import com.goodoldtimes.buildcraft.transport.PipeKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,6 +49,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -37,6 +57,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /**
@@ -294,7 +315,113 @@ public class BuildCraftBuilderGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A 3 x 1 x 3 piece captured cell by cell and built by a builder facing north (one left turn):
+	 * a steam engine facing north, a tank holding 1000 units of water, a wooden pipe with a red wire
+	 * pulling from the chest north of it (a second chest east of it), and a diamond pipe with an iron
+	 * ingot in the first slot of its north row. The engine and the tank keep no block entity data;
+	 * the wooden pipe costs the pipe and the wire. Rebuilt turned: the engine faces east, the tank is
+	 * empty, the wooden pipe keeps its wire and pulls from the chest now east of it (put back by the
+	 * post-processing over the chest south of it, the one it would pick by itself), and the iron
+	 * ingot sits in the first slot of the east row.
+	 */
+	@GameTest(maxTicks = 900)
+	public void enginePipeAndTankAreRebuiltTurned(GameTestHelper helper) {
+		floor(helper);
+		BlockPos origin = new BlockPos(4, 2, 4);
+		helper.setBlock(origin, Blocks.CHEST);
+		helper.setBlock(origin.offset(1, 0, 1), Blocks.CHEST);
+		BlockPos woodSource = origin.offset(0, 0, 1);
+		helper.setBlock(woodSource, BuildCraftTransport.block(PipeKind.WOODEN_TRANSPORT_PIPE).defaultBlockState()
+				.setValue(GenericPipeBlock.TARGET, GenericPipeBlock.Target.NORTH));
+		pipe(helper, woodSource).gate().addWire(WireColor.RED);
+		BlockPos diamondSource = origin.offset(0, 0, 2);
+		helper.setBlock(diamondSource, BuildCraftTransport.block(PipeKind.DIAMOND_TRANSPORT_PIPE));
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		DiamondPipeMenu menu = pipe(helper, diamondSource).filterMenu(1, player.getInventory());
+		menu.setCarried(new ItemStack(Items.IRON_INGOT));
+		menu.clicked(DiamondFilter.index(MjSide.NORTH, 0), 0, ContainerInput.PICKUP, player);
+		menu.setCarried(ItemStack.EMPTY);
+		BlockPos engineSource = origin.offset(2, 0, 2);
+		helper.setBlock(engineSource, BuildCraftEnergy.block(EngineKind.STEAM).defaultBlockState().setValue(EngineBlock.FACING, Direction.NORTH));
+		BlockPos tankSource = origin.offset(2, 0, 0);
+		helper.setBlock(tankSource, BuildCraftFactoryMachines.TANK);
+		try (Transaction transaction = Transaction.openOuter()) {
+			helper.getBlockEntity(tankSource, TankBlockEntity.class).fluidStorage(null)
+					.insert(FluidVariant.of(Fluids.WATER), 1000 * FluidPipeBlockEntity.DROPLETS_PER_UNIT, transaction);
+			transaction.commit();
+		}
+		BuilderBlockEntity[] builder = new BuilderBlockEntity[1];
+		BlockPos diamond = new BlockPos(0, 2, 1);
+		BlockPos wood = new BlockPos(1, 2, 1);
+		BlockPos eastChest = new BlockPos(2, 2, 1);
+		BlockPos southChest = new BlockPos(1, 2, 2);
+		BlockPos engine = new BlockPos(0, 2, 3);
+		BlockPos tank = new BlockPos(2, 2, 3);
+		helper.startSequence()
+				.thenIdle(2)
+				.thenExecute(() -> {
+					check(helper, helper.getBlockState(woodSource).getValue(GenericPipeBlock.TARGET) == GenericPipeBlock.Target.NORTH,
+							"the source wooden pipe pulls from " + helper.getBlockState(woodSource).getValue(GenericPipeBlock.TARGET));
+					check(helper, helper.getBlockEntity(tankSource, TankBlockEntity.class).amount() == 1000, "the source tank is not full");
+					BlueprintCell engineCell = BlueprintBlockRules.capture(helper.getLevel(), helper.absolutePos(engineSource));
+					BlueprintCell tankCell = BlueprintBlockRules.capture(helper.getLevel(), helper.absolutePos(tankSource));
+					check(helper, !engineCell.hasBlockEntityData() && !tankCell.hasBlockEntityData(), "the engine or the tank kept its data");
+					List<ItemStack> woodCost = BlueprintBlockRules.requirements(
+							BlueprintBlockRules.capture(helper.getLevel(), helper.absolutePos(woodSource)));
+					check(helper, woodCost.size() == 2 && woodCost.get(0).is(BuildCraftTransport.item(PipeKind.WOODEN_TRANSPORT_PIPE))
+							&& woodCost.get(1).is(BuildCraftGates.RED_PIPE_WIRE), "the wooden pipe costs " + woodCost);
+					Blueprint<BlueprintCell> blueprint = captured(helper, origin, 3, 1, 3);
+					blueprint.setAnchor(0, 0, -2);
+					blueprint.setName("machines");
+					builder[0] = placeBuilder(helper, new BlockPos(4, 2, 1), Direction.NORTH);
+					builder[0].setItem(BuilderBlockEntity.TEMPLATE_SLOT, written(helper, blueprint, new ItemStack(BuildCraftBlueprints.BLUEPRINT)));
+					countWorks(helper, builder[0]);
+				})
+				.thenWaitUntil(() -> check(helper, builder[0].done() && builder[0].queued() == 0, "the builder is not done"))
+				.thenIdle(2)
+				.thenExecute(() -> {
+					check(helper, helper.getBlockState(engine).is(BuildCraftEnergy.block(EngineKind.STEAM))
+							&& helper.getBlockState(engine).getValue(EngineBlock.FACING) == Direction.EAST, "the engine was rebuilt as " + helper.getBlockState(engine));
+					check(helper, helper.getBlockState(tank).is(BuildCraftFactoryMachines.TANK)
+							&& helper.getBlockEntity(tank, TankBlockEntity.class).amount() == 0, "the tank was rebuilt as " + helper.getBlockState(tank));
+					check(helper, helper.getBlockState(eastChest).is(Blocks.CHEST) && helper.getBlockState(southChest).is(Blocks.CHEST),
+							"the chests were not rebuilt");
+					check(helper, helper.getBlockState(wood).getValue(GenericPipeBlock.TARGET) == GenericPipeBlock.Target.EAST,
+							"the rebuilt wooden pipe pulls from " + helper.getBlockState(wood).getValue(GenericPipeBlock.TARGET));
+					check(helper, pipe(helper, wood).gate().wired(WireColor.RED), "the rebuilt wooden pipe lost its wire");
+					ItemPipeBlockEntity filter = pipe(helper, diamond);
+					check(helper, filter.filterSlot(DiamondFilter.index(MjSide.EAST, 0)).is(Items.IRON_INGOT)
+							&& filter.filterSlot(DiamondFilter.index(MjSide.NORTH, 0)).isEmpty(), "the diamond pipe's filter did not turn");
+					chest(helper, eastChest).setItem(0, new ItemStack(Items.COBBLESTONE));
+					chest(helper, southChest).setItem(0, new ItemStack(Items.DIRT));
+					helper.onEachTick(() -> pipe(helper, wood).buffer().setStored(64));
+				})
+				.thenWaitUntil(() -> check(helper, chest(helper, eastChest).countItem(Items.COBBLESTONE) == 0, "the wooden pipe pulls nothing from the east"))
+				.thenExecute(() -> check(helper, chest(helper, southChest).countItem(Items.DIRT) == 1, "the wooden pipe pulled from the south"))
+				.thenSucceed();
+	}
+
 	// helpers
+
+	/**
+	 * A blueprint of the world cells from {@code origin} (test coordinates) over the given size, each
+	 * captured by its block rule; air stays nothing. Anchored at its minimum corner, unnamed.
+	 */
+	private static Blueprint<BlueprintCell> captured(GameTestHelper helper, BlockPos origin, int sizeX, int sizeY, int sizeZ) {
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, sizeX, sizeY, sizeZ);
+		for (int x = 0; x < sizeX; x++) {
+			for (int y = 0; y < sizeY; y++) {
+				for (int z = 0; z < sizeZ; z++) {
+					BlueprintCell cell = BlueprintBlockRules.capture(helper.getLevel(), helper.absolutePos(origin.offset(x, y, z)));
+					if (cell != null) {
+						blueprint.set(x, y, z, cell);
+					}
+				}
+			}
+		}
+		return blueprint;
+	}
 
 	/**
 	 * Saves the builder and reads the tag into a fresh one: the items, box, done, MJ and path come
@@ -360,7 +487,12 @@ public class BuildCraftBuilderGameTests {
 
 	/** A builder whose front looks west (no turn), with an empty store. */
 	private static BuilderBlockEntity placeBuilder(GameTestHelper helper, BlockPos pos) {
-		helper.setBlock(pos, BuildCraftBlueprints.BUILDER.defaultBlockState().setValue(BuilderBlock.FACING, Direction.WEST));
+		return placeBuilder(helper, pos, Direction.WEST);
+	}
+
+	/** A builder whose front looks {@code front}, with an empty store. */
+	private static BuilderBlockEntity placeBuilder(GameTestHelper helper, BlockPos pos, Direction front) {
+		helper.setBlock(pos, BuildCraftBlueprints.BUILDER.defaultBlockState().setValue(BuilderBlock.FACING, front));
 		return helper.getBlockEntity(pos, BuilderBlockEntity.class);
 	}
 
