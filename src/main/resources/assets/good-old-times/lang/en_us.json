@@ -611,5 +611,8 @@
 	"tag.item.c.gems.apatite": "Apatite Gems",
 	"tag.item.c.dusts.ash": "Ash Dusts",
 	"tag.item.c.ores.apatite": "Apatite Ores",
-	"tag.block.c.ores.apatite": "Apatite Ores"
+	"tag.block.c.ores.apatite": "Apatite Ores",
+	"block.good-old-times.peat_fired_engine": "Peat-Fired Engine",
+	"block.good-old-times.biogas_engine": "Biogas Engine",
+	"block.good-old-times.electrical_engine": "Electrical Engine"
 }
