@@ -362,5 +362,11 @@ class PlacementRuleTest {
 		grid.stone.add(new Pos(4, 0, 0));
 		assertTrue(PlacementRule.stays(grid, east, new Pos(5, 0, 0)));
 		assertFalse(PlacementRule.stays(grid, east, new Pos(3, 0, 0)));
+		PortalPlane south = new PortalPlane(PortalPlane.WALL, 1, false);
+		assertTrue(PlacementRule.stays(grid, south, new Pos(0, 0, 1)));
+		assertFalse(PlacementRule.stays(grid, south, new Pos(0, 0, 2)));
+		PortalPlane west = new PortalPlane(PortalPlane.WALL, 2, false);
+		assertTrue(PlacementRule.stays(grid, west, new Pos(3, 0, 0)));
+		assertFalse(PlacementRule.stays(grid, west, new Pos(5, 0, 0)));
 	}
 }
