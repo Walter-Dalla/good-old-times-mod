@@ -44,6 +44,7 @@ No contract fixture yet: `—`
 `CLAUDE.md`, `.claude/`, `docs/fabric-delta/`, `docs/design/`, `docs/modpack/README.md`, `docs/GLOSSARIO.md`, `gradle.properties`, `scripts/` [owner]
 
 ## Enricher reading
+Prebuilt plan: `docs/plans/<slug>/` is the committed copy of a plan made by `/wh:plan` (analysis, plan, lane files, `api.md`, marker `consolidated`). When `.impl/<slug>/` is missing (other machine, cleaned folder), restore it before `intake.sh`: `mkdir -p .impl && cp -r docs/plans/<slug> .impl/<slug>`; `plan_state.sh check` then says FRESH or STALE against the marker's BASE and a STALE plan goes through the REFRESH of `PLANNED.md`. Its Decisions were the owner's answers: no question is asked again. The run's closing-docs commit deletes `docs/plans/<slug>/` [owner 2026-12-13]
 Always: `CLAUDE.md`, `docs/OBJETIVO.md`, `docs/fabric-delta/README.md`, `docs/design/energia.md`, `docs/modpack/ids.md` (id table and the rules for each new run) [CLAUDE.md; retro core-foundation]
 New ids: each new id of the plan is checked against `docs/modpack/ids.md` Parte 1 rule 2 (a generic noun takes the mod prefix) and `grep`ed in `src/test` for file filters by suffix [retro ic2-rest miner]
 Task touches an API area: the version file of that area in `docs/fabric-delta/`, then `scripts/mc-api.sh` [CLAUDE.md]

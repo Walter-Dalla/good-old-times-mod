@@ -16,7 +16,7 @@ Os tamanhos são estimativas (`~`). A primeira conta veio do número de linhas d
 
 ## Execuções
 
-Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta), `planejada` (plano em `.impl/<slug>/`), `a fazer`.
+Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta), `planejada` (plano em `.impl/<slug>/`, cópia commitada em `docs/plans/<slug>/`), `a fazer`.
 
 | # | Execução | Mod | Pendência | Depois de | Tamanho | Situação |
 |---|---|---|---|---|---|---|
@@ -25,7 +25,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 2 | `ic2-energy` | IndustrialCraft 2 (1/6) | P-002 | 1 | 4 raias / 16 itens | feita (PR #7) |
 | 3 | `ic2-machines` | IndustrialCraft 2 (2/6) | P-017 | 2 | 8 raias / 41 itens | feita (PR #8, sobre o #7) |
 | 4 | `addons-chests` | Advanced Machines + Compact Solars (+ cabos P-052, receitas de ferro refinado do Iron Chests) | P-003, P-004, P-052, P-010 | 3 | 7 raias / 23 itens | feita (execução `addons-chests`) |
-| 30 | `storage-music` | EnderStorage + MusicBox | P-011, P-014 | 1 | ~4 raias / ~20 | a fazer |
+| 30 | `storage-music` | EnderStorage + MusicBox | P-011, P-014 | 1 | ~4 raias / ~20 | planejada (`docs/plans/storage-music/`) |
 | 5 | `ic2-electric-items` | IndustrialCraft 2 (3/6) | P-018 | 3 | 11 raias / 51 itens | feita (PR #11) |
 | 6 | `ic2-devices` | IndustrialCraft 2 (4/6) | P-019 | 5 | 29 raias / 123 itens em 5 ondas (as duas linhas juntas) | feita (execução `ic2-rest`, um PR) |
 | 7+8 | `ic2-reactor-crops` | IndustrialCraft 2 (5 e 6/6) | P-020, P-021 | 3 | ver 6 | feita (execução `ic2-rest`, um PR) |
@@ -34,12 +34,12 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 11 | `bc-factory` | BuildCraft (3/5) | P-023 | 10 | 12 raias / 41 itens em 5 ondas | feita (PR, ver `docs/reports/2026-12-13-bc-factory.md`) |
 | 12+13 | `bc-builders-gates` | BuildCraft (4 e 5/5) | P-024, P-025 | 10 | ~11 raias / ~52 (plano: ~21) | a fazer |
 | 14+15 | `logistics` | Logistics Pipes (inteiro) | P-006, P-026 | 10 | ~12 raias / ~60 (plano: ~24) | a fazer |
-| 16 | `forestry-core` | Forestry (1/5) | P-007 | 2, 9 | ~5 raias / ~25 (plano: ~10) | a fazer |
+| 16 | `forestry-core` | Forestry (1/5) | P-007 | 2, 9, 12+13 | ~5 raias / ~25 (plano: ~10) | planejada (`docs/plans/forestry-core/`) |
 | 17 | `forestry-factory` | Forestry (2/5) | P-027 | 16 | ~7 raias / ~35 (plano: ~14) | a fazer |
 | 18 | `forestry-cultivation` | Forestry (3/5) | P-028 | 16 | ~8 raias / ~38 (plano: ~15) | a fazer |
 | 19 | `forestry-apiculture` | Forestry (4/5) | P-029 | 17 | ~9 raias / ~45 (plano: ~18) | a fazer |
 | 20 | `forestry-storage` | Forestry (5/5) | P-030 | 19, 18, 12+13, 3 | ~5 raias / ~22 (plano: ~9) | a fazer |
-| 21 | `redpower-world` | RedPower 2 (1/7) | P-008 | 1 | ~6 raias / ~28 (plano: ~11) | a fazer |
+| 21 | `redpower-world` | RedPower 2 (1/7) | P-008 | 1, 12+13 | ~6 raias / ~28 (plano: ~11) | planejada (`docs/plans/redpower-world/`) |
 | 22 | `redpower-microblocks` | RedPower 2 (2/7) | P-031 | 21 | ~7 raias / ~35 (plano: ~14) | a fazer |
 | 23 | `redpower-wiring` | RedPower 2 (3/7) | P-032 | 22 | ~5 raias / ~22 (plano: ~9) | a fazer |
 | 24 | `redpower-logic` | RedPower 2 (4/7) | P-033 | 23 | ~6 raias / ~28 (plano: ~11) | a fazer |
@@ -48,7 +48,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 27 | `redpower-control` | RedPower 2 (7/7) | P-036 | 26 | ~5 raias / ~25 (plano: ~10) | a fazer |
 | 28 | `wireless-core` | Wireless Redstone (1/2) | P-012 | 22 | ~5 raias / ~25 (plano: ~10) | a fazer |
 | 29 | `wireless-addons` | Wireless Redstone (2/2) | P-037 | 28, 27 | ~5 raias / ~25 (plano: ~10) | a fazer |
-| 31 | `portalgun-core` | Portal Gun (1/3) | P-013 | 1 | ~5 raias / ~25 (plano: ~10) | a fazer |
+| 31 | `portalgun-core` | Portal Gun (1/3) | P-013 | 1 | ~5 raias / ~25 (plano: ~10) | planejada (`docs/plans/portalgun-core/`) |
 | 32 | `portalgun-devices` | Portal Gun (2/3) | P-038 | 31 | ~7 raias / ~35 (plano: ~14) | a fazer |
 | 33 | `portalgun-view` | Portal Gun (3/3) | P-039 | 31 | ~3 raias / ~12 (plano: ~5) | a fazer |
 | 34 | `ee2-transmutation` | Equivalent Exchange 2 (1/3) | P-009 | 1, 3, 9, 16, 21 | ~6 raias / ~28 (plano: ~11) | a fazer |
