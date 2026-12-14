@@ -32,7 +32,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 9 | `bc-energy` | BuildCraft (1/5) | P-005 | 1 | 4 raias / 14 itens | feita (PR #10) |
 | 10 | `bc-transport` | BuildCraft (2/5) | P-022 | 9 | 8 raias / 36 itens | feita (PR #12) |
 | 11 | `bc-factory` | BuildCraft (3/5) | P-023 | 10 | 12 raias / 41 itens em 5 ondas | feita (PR, ver `docs/reports/2026-12-13-bc-factory.md`) |
-| 12+13 | `bc-builders-gates` | BuildCraft (4 e 5/5) | P-024, P-025 | 10 | ~11 raias / ~52 (plano: ~21) | a fazer |
+| 12+13 | `bc-builders-gates` | BuildCraft (4 e 5/5) | P-024, P-025 | 10 | 25 raias / 81 itens em 5 ondas | feita (PR, ver `docs/reports/2026-12-14-bc-builders-gates.md`) |
 | 14+15 | `logistics` | Logistics Pipes (inteiro) | P-006, P-026 | 10 | ~12 raias / ~60 (plano: ~24) | a fazer |
 | 16 | `forestry-core` | Forestry (1/5) | P-007 | 2, 9, 12+13 | ~5 raias / ~25 (plano: ~10) | planejada (`docs/plans/forestry-core/`) |
 | 17 | `forestry-factory` | Forestry (2/5) | P-027 | 16 | ~7 raias / ~35 (plano: ~14) | a fazer |

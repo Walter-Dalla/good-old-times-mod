@@ -17,6 +17,7 @@ import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
 import com.goodoldtimes.buildcraft.factory.QuarryArm;
 import com.goodoldtimes.buildcraft.factory.QuarryFrameBuild;
 import com.goodoldtimes.buildcraft.factory.QuarryScan;
+import com.goodoldtimes.buildcraft.gate.GateMachine;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
@@ -49,7 +50,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * <p>The client gets the phase, the box, the head, the target and the cell at the head of the
  * frame queue, for drawing.
  */
-public class QuarryBlockEntity extends BlockEntity {
+public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 	/**
 	 * The radius of the chunk tickets: level 31, entity ticking, the level of the game's own forced
 	 * chunks; the rings around come loaded too.
@@ -172,6 +173,12 @@ public class QuarryBlockEntity extends BlockEntity {
 		return phase == Phase.FRAME || (arm != null && arm.digging());
 	}
 
+	/** The machine triggers read {@link #working()}: the frame phase counts, as in the original. */
+	@Override
+	public boolean gateActive() {
+		return working();
+	}
+
 	/** The store's maximum while working, nothing once the quarry is done. */
 	private int powerRequest() {
 		return working() ? buffer.maxReceived() : 0;
@@ -185,9 +192,15 @@ public class QuarryBlockEntity extends BlockEntity {
 
 	private void tick(ServerLevel level, BlockState state) {
 		if (box == null) {
+			// the marks beside the quarry give the box; they leave the world even when too small for it
 			Direction looking = state.getValue(QuarryBlock.FACING).getOpposite();
-			box = QuarryArea.defaultBox(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-					QuarryArea.Looking.of(looking.getStepX(), looking.getStepZ()));
+			// a quarry outside a loaded chunk asks no neighbour: reading one would load its chunk
+			AreaProvider marks = level.isLoaded(worldPosition) ? AreaProvider.nearby(level, worldPosition) : null;
+			box = QuarryArea.fromMarks(marks == null ? null : marks.box(), worldPosition.getX(), worldPosition.getY(),
+					worldPosition.getZ(), QuarryArea.Looking.of(looking.getStepX(), looking.getStepZ()));
+			if (marks != null) {
+				marks.removeFromWorld();
+			}
 			phase = Phase.FRAME;
 			frame = new QuarryFrameBuild(box);
 			setChanged();

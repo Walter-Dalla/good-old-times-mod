@@ -9,6 +9,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.factory.RefineryRecipe;
 import com.goodoldtimes.buildcraft.factory.RefineryRule;
+import com.goodoldtimes.buildcraft.gate.GateMachine;
 
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
@@ -45,7 +46,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * the animation speed when they changed, at most every {@link #SYNC_PERIOD} ticks; on the client the
  * tick only steps the animation.
  */
-public class RefineryBlockEntity extends BlockEntity {
+public class RefineryBlockEntity extends BlockEntity implements GateMachine {
 	/** Least world ticks between two syncs of a changed refinery. */
 	static final int SYNC_PERIOD = 20;
 	/** The refinery's recipes: 1 unit of oil and 10 MJ make 1 unit of fuel, one batch a tick. */
@@ -54,7 +55,7 @@ public class RefineryBlockEntity extends BlockEntity {
 	/** Index of the result slot for {@link #fluid(int)} and {@link #amount(int)}; the inputs are 0 and 1. */
 	public static final int RESULT = 2;
 	private static final String[] SLOT_TAGS = {"slot1", "slot2", "result"};
-	private static final String[] FILTER_TAGS = {"filter1", "filter2"};
+	static final String[] FILTER_TAGS = {"filter1", "filter2"};
 	private static final String FLUID_TAG = "fluid";
 	private static final String AMOUNT_TAG = "amount";
 	private static final String SPEED_TAG = "animationSpeed";
@@ -80,6 +81,12 @@ public class RefineryBlockEntity extends BlockEntity {
 	/** The rule (the menu and the gametests read it). */
 	public RefineryRule<FluidVariant> rule() {
 		return rule;
+	}
+
+	/** The machine triggers: a recipe matched last tick ({@link RefineryRule#active()}). */
+	@Override
+	public boolean gateActive() {
+		return rule.active();
 	}
 
 	/** What the MJ lookup finds on every face: the rule's store, asking what the rule asks. */

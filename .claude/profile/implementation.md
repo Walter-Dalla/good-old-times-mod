@@ -20,6 +20,10 @@ Counts: the quiet run prints none; read the `tests`/`failures`/`errors` attribut
 Closed tables: `Ic2MachineRecipeDataTest.table()` lists every macerating/extracting/compressing recipe file and `Ic2MaterialCraftingDataTest` every crafting recipe that makes a material; an item adding one of those recipes also adds its row (plan it under May touch) [retro ic2-rest crop-block]
 Expected numbers of a ported rule: step the reference statements in `$HOME/.jdks/jdk-25.0.5.1+2/bin/jshell -q <file.jsh>` from the scratchpad, never rate × ticks [retro bc-energy]
 In-world: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runGameTest -q`, tests in `src/gametest/java/com/goodoldtimes/gametest/` [build.gradle]
+Gametests run near world x 12 000 000: floats in world coordinates lose precision there (an original float walk looped forever); a hung `runGameTest` = `jstack <pid of net.fabricmc.devlaunchinjector.Main>` [retro bc-builders-gates builder]
+A gametest whose waits sum above 20 ticks sets `@GameTest(maxTicks = …)`, a compile-time constant (no `Math.max`) [retro bc-builders-gates gates, laser]
+The gametest world is creative: a rule that reads `MinecraftServer.getDefaultGameType()` builds for free there; never flip the default (global, mock players follow it), use a non-saved per-block-entity test override [retro bc-builders-gates builder, agent_chat 09]
+A red test run: the quiet Gradle log shows only the count; `grep -B2 -A6 '<failure' build/test-results/test/TEST-<class>.xml` gives the test and assertion [retro bc-builders-gates rmarks, rbpt]
 
 ## Checks
 The `typecheck` key — per item [build.gradle]
@@ -28,6 +32,9 @@ In final QA `build` already covers `suite` and `typecheck` (it compiles both sou
 `scripts/mc-api.sh show <Class>` — before using any Minecraft or Fabric API not already used in `src/` [CLAUDE.md]
 `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runDatagen -q >/dev/null && test -z "$(git status --porcelain src/main/generated)"` — one command, run after committing the generated files (staged files read as a diff), verdict = exit (0 = generated data matches the code); any item touching `src/client/` or datagen (it boots the client entrypoint) and final QA [session, retro ic2-machines]
 `python3 -I tools/gen-textures.py --check` — any item touching textures, and final QA; pass = `textures OK: <n>` [retro ic2-energy]
+`python3 -I tools/cut-sprites.py --reference /home/walter/good-old-times/.reference/ftb-retro --check` — any item touching copied original sprites, and final QA; pass = `sprites OK: <n>` (local only: `.reference/` is not in git, CI cannot run it) [retro bc-builders-gates assets]
+A lane that registers a block or item runs the datagen check above before its end and commits `src/main/generated` (declare `src/main/generated/**` in its Owns); the orchestrator reruns it at the integration tip before each wave [retro bc-builders-gates clienta, laser, orchestrator]
+Final QA after hand-resolved lang merges: both lang files parse, no duplicate key, en_us and pt_br have the same keys, no key of `<main>` or of a lane commit lost [retro bc-builders-gates qa-final]
 
 ## Disposable service
 —
@@ -54,7 +61,10 @@ Rendering in the world: `.reference/primers/26.4.md` first [docs/fabric-delta/26
 Lane size here: ≤ 5 items and ≤ 12 files per lane, and no `Exception:` for size alone; split instead (a dev's context grows to a median 180k over ~114 turns, and each turn re-reads it: cost grows with the square of the lane) [token review 2026-12-12]
 Each lane header says `Kind: mechanical` (only data JSON, lang, textures, models, `ids.md` rows, recipes as data, registration lists copied from the plan) or `Kind: structural` (rules, block entities, menus, renderers, mixins, anything with a design choice); the kind picks the model in § Models [token review 2026-12-12]
 API sheet: while planning, run `scripts/mc-api.sh show <Class> <regex>` once for every Minecraft/Fabric class the lanes will call and not yet used in `src/`, and write the signatures (filtered to the members needed) to `.impl/<slug>/api.md`, one `## <Class>` section each; lane files point to it. Devs read `api.md` first and call `mc-api.sh` only for what it lacks [token review 2026-12-12: 389 mc-api calls in 4 runs, many repeated across lanes]
-Ported block entity: list each field the original initializes at construction (and each state a tick reads through a getter, with who writes it) and whether the pure rule keeps that initial value [retro addons-chests am-block, am-rule]
+Ported block entity: list each field the original initializes at construction (and each state a tick reads through a getter, with who writes it) and whether the pure rule keeps that initial value; also whether it drops its inventory on break and the saved keys as the original writes them (an overwrite or a key never read back is flagged) [retro addons-chests am-block, am-rule; bc-builders-gates table, rmarks]
+Ported class: list its superclass chain and every method it inherits or overrides, and grep each hook name of the API base class (e.g. every public method of `BptBlock`) across all mods of the pack before sizing the rules [retro bc-builders-gates enricher]
+Ported screen: list every string the original draws and give each a lang key in a data lane of the same or an earlier wave; a value that depends on server-only state (neighbour inventories, recipes, machine state) reaches the screen through the menu's synced data or the update tag, never computed on the client [retro bc-builders-gates clientb, clientc, table, orchestrator]
+Names and descriptions in the plan are written by the enricher in our own words, both languages; never "take it from the original" (original texts are never copied) [retro bc-builders-gates enricher, QA-datasil-01]
 Mixin item: paste into `api.md` the `javap -c` lines of the target call (owner class of the INVOKE), beside its signature [retro addons-chests cables]
 
 ## Visual or e2e QA

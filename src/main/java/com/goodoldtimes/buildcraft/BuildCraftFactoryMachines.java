@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
  * The other machines of BuildCraft Factory 3.1.5 in the world: the automatic crafting table, the
- * tank, the pump and the refinery. Called last from {@link BuildCraft#register()}.
+ * tank, the pump and the refinery. Called from {@link BuildCraft#register()}.
  */
 public final class BuildCraftFactoryMachines {
 	/** Id of the automatic crafting table's block, item, block entity and menu. */

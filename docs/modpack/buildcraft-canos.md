@@ -8,7 +8,7 @@ Código das regras: pacote `com.goodoldtimes.buildcraft.transport`, em Java puro
 
 Os 17 canos do módulo de transporte do 3.1.5: oito de itens, cinco de líquidos, três de energia (MJ) e um de estrutura. Um cano é um bloco que liga a outros canos e a blocos vizinhos e leva por dentro o que o tipo dele carrega: itens, líquidos ou MJ. O cano de estrutura não leva nada.
 
-Fica de fora desta execução o que pertence aos portões: fios coloridos, portões e os gatilhos e ações deles (seção "Diferenças do 1.2.5").
+Os fios coloridos, os portões e os gatilhos e ações deles vieram na execução `bc-builders-gates`: estão em `buildcraft-portoes.md`.
 
 ## Os 17 canos
 
@@ -174,6 +174,7 @@ A tela do cano de diamante tem seis fileiras de nove espaços de filtro, uma fil
 - **Mesmo item.** A comparação é só pelo item, sem olhar o dano de um item que se gasta. Na 1.2.5 o filtro comparava também o "valor de dano" dos itens que não se gastam, porque ali ficavam as variantes (as cores da lã, por exemplo); hoje cada variante é um item separado, então comparar o item basta e dá o mesmo resultado.
 - **Espaços fantasmas.** Mostrar um item num espaço guarda uma cópia de um item só; nada sai do inventário do jogador. Clicar com a mão vazia limpa o espaço. Quando o cano quebra, os filtros não caem no chão.
 - **Velocidade.** O cano de diamante muda a velocidade do item como um cano comum (perde 0,01).
+- **Com portão.** A tela do filtro abre com a mão vazia ou com a chave inglesa. Num cano de diamante que tem portão, o clique com a mão vazia ou com qualquer outro item vai para o portão; o filtro passa a abrir só com a chave inglesa, como no original.
 
 Código: `DiamondFilter` (os 54 espaços e `narrow`, que estreita as saídas; quem chama diz o que é "mesmo item").
 
@@ -238,7 +239,7 @@ Todas na bancada.
 
 Decisões do dono do projeto para esta execução:
 
-1. **Sem fios nem portões.** Os fios coloridos (vermelho, azul, verde, amarelo), os portões e as ações e gatilhos que eles usam vêm com a execução `bc-builders-gates`. Até lá um cano não tem onde encaixar fio ou portão.
+1. ~~**Sem fios nem portões.**~~ Feitos na execução `bc-builders-gates`: os fios coloridos (vermelho, azul, verde, amarelo), os portões e as ações e gatilhos que eles usam estão em `buildcraft-portoes.md`.
 2. **O cano enche um bloco pelas faces que o bloco tem hoje.** Um cano entrega itens a um inventário pela API de transferência do Fabric, como um funil: cada bloco decide o que aceita em cada face. Na 1.2.5 o BuildCraft decidia por conta própria; na fornalha, por exemplo, a face de cima era a entrada, a de baixo o combustível e as laterais nada. Hoje a fornalha recebe combustível pelas laterais e não por baixo, então **um cano embaixo da fornalha não a alimenta mais**.
 3. **O cano listrado não quebra rocha-mãe nem apaga líquido.** Na 1.2.5 ele quebrava qualquer bloco à frente: a rocha-mãe e os outros blocos inquebráveis sumiam, e um bloco de água ou de lava era apagado sem soltar nada. Aqui ele deixa em paz o ar, os líquidos e os blocos inquebráveis.
 4. **Só os canos de itens trocam o cano listrado.** Na 1.2.5 um item de cano de líquido, de energia ou de estrutura que chegava ao centro do cano listrado derrubava o jogo (a troca supunha um cano de itens). Aqui só os sete outros canos de itens trocam; os outros itens de cano são usados no mundo como um item qualquer.

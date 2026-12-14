@@ -1,0 +1,4 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft Blueprints loot
+374b63fecbb98363cf5591236d678a767b8f7804 data/good-old-times/loot_table/blocks/architect_table.json
+e90707e305d8cb33ffb92d20e35f98fa799b7a9c data/good-old-times/loot_table/blocks/blueprint_library.json
+4810813534ac743d720df41d4504934b3fc835d5 data/good-old-times/loot_table/blocks/builder.json

@@ -28,6 +28,8 @@ import org.jspecify.annotations.Nullable;
  * display stage is 0 or more, a square bar from that face to just past the centre, textured by
  * {@code block/pipe_power}. The bar's side grows with the stage, from 0.005 block at stage 0 by
  * equal steps to just under 0.5 block, the pipe's core, at the last stage.
+ * <p>
+ * The pipe's wires and gate are drawn too ({@link PipeOverlayRenderer}).
  */
 public class PowerPipeRenderer implements BlockEntityRenderer<PowerPipeBlockEntity, PowerPipeRenderer.State> {
 	private static final MjSide[] SIDES = MjSide.values();
@@ -48,6 +50,7 @@ public class PowerPipeRenderer implements BlockEntityRenderer<PowerPipeBlockEnti
 	public void extractRenderState(PowerPipeBlockEntity pipe, State state, float partialTicks, Vec3 cameraPosition,
 			@Nullable CrumblingOverlay breakProgress) {
 		BlockEntityRenderer.super.extractRenderState(pipe, state, partialTicks, cameraPosition, breakProgress);
+		state.overlay = PipeOverlayRenderer.extract(pipe);
 		state.bars = new ArrayList<>();
 		for (Direction face : Direction.values()) {
 			int stage = pipe.displayStage(face);
@@ -59,6 +62,7 @@ public class PowerPipeRenderer implements BlockEntityRenderer<PowerPipeBlockEnti
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+		PipeOverlayRenderer.submit(state.overlay, poseStack, collector, state.lightCoords);
 		if (state.bars.isEmpty()) {
 			return;
 		}
@@ -75,5 +79,6 @@ public class PowerPipeRenderer implements BlockEntityRenderer<PowerPipeBlockEnti
 
 	public static final class State extends BlockEntityRenderState {
 		public List<float[]> bars = List.of();
+		public List<PipeOverlayRenderer.Part> overlay = List.of();
 	}
 }

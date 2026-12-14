@@ -7,6 +7,7 @@ import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.factory.DigKind;
 import com.goodoldtimes.buildcraft.factory.MachineOutput;
 import com.goodoldtimes.buildcraft.factory.MiningWellRule;
+import com.goodoldtimes.buildcraft.gate.GateMachine;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -23,7 +24,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * {@link MiningWellRule} the store runs each server tick over the column below the well. Only
  * the stored MJ is saved; the stop mark starts over on load.
  */
-public class MiningWellBlockEntity extends BlockEntity {
+public class MiningWellBlockEntity extends BlockEntity implements GateMachine {
 	private final MjBuffer buffer = MiningWellRule.newBuffer();
 	private final MiningWellRule rule = new MiningWellRule();
 	private final MjReceiver receiver = FactoryMachine.receiver(buffer, rule::powerRequest);
@@ -39,6 +40,12 @@ public class MiningWellBlockEntity extends BlockEntity {
 
 	public MiningWellRule rule() {
 		return rule;
+	}
+
+	/** The machine triggers: active until the well meets its stop ({@link MiningWellRule#digging()}). */
+	@Override
+	public boolean gateActive() {
+		return rule.digging();
 	}
 
 	public MjBuffer buffer() {

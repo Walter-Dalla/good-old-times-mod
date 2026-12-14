@@ -63,4 +63,4 @@ Diferença do 1.2.5: no original, quando o inventário sorteado não levava tudo
 
 ## Adiado
 
-As classes de plantas (blueprints) e a mesa de montagem ficam para execuções seguintes.
+As plantas (blueprints) foram feitas na `bc-builders-gates`: estão em `buildcraft-plantas.md`; a armação não custa nada numa planta (§ Regras dos blocos do BuildCraft). A mesa de montagem está em `buildcraft-silicio.md`.
