@@ -21,6 +21,10 @@ import com.goodoldtimes.buildcraft.BlueprintItem;
 import com.goodoldtimes.buildcraft.BlueprintStore;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
+import com.goodoldtimes.buildcraft.builders.BlueprintName;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -559,6 +563,19 @@ public class BuildCraftBlueprintGameTests {
 		BuildCraftBlueprints.applyName(player, "x".repeat(100));
 		check(helper, table.name().equals("x".repeat(88)), "the table kept " + table.name().length() + " characters");
 		player.containerMenu = player.inventoryMenu;
+
+		int limit = BuildCraftBlueprints.BlueprintNamePayload.MAX_SENT_LENGTH;
+		ByteBuf buffer = Unpooled.buffer();
+		BuildCraftBlueprints.BlueprintNamePayload.CODEC.encode(buffer, new BuildCraftBlueprints.BlueprintNamePayload("n".repeat(limit)));
+		check(helper, BuildCraftBlueprints.BlueprintNamePayload.CODEC.decode(buffer).name().length() == limit, "a name at the limit did not pass");
+		boolean refused = false;
+		try {
+			BuildCraftBlueprints.BlueprintNamePayload.CODEC.encode(Unpooled.buffer(),
+					new BuildCraftBlueprints.BlueprintNamePayload("n".repeat(limit + 1)));
+		} catch (RuntimeException expected) {
+			refused = true;
+		}
+		check(helper, refused && limit >= 2 * BlueprintName.MAX_LENGTH, "a name above " + limit + " characters was carried");
 		helper.succeed();
 	}
 

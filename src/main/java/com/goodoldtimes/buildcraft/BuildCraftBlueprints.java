@@ -77,8 +77,11 @@ public final class BuildCraftBlueprints {
 	 */
 	public record BlueprintNamePayload(String name) implements CustomPacketPayload {
 		public static final Type<BlueprintNamePayload> TYPE = new Type<>(GoodOldTimes.id("blueprint_name"));
-		public static final StreamCodec<ByteBuf, BlueprintNamePayload> CODEC = ByteBufCodecs.STRING_UTF8.map(BlueprintNamePayload::new,
-				BlueprintNamePayload::name);
+		/** The longest text the payload carries: room for a kept name with control characters and spaces around it. */
+		public static final int MAX_SENT_LENGTH = 4 * BlueprintName.MAX_LENGTH;
+		/** A longer text is refused when the packet is read. */
+		public static final StreamCodec<ByteBuf, BlueprintNamePayload> CODEC = ByteBufCodecs.stringUtf8(MAX_SENT_LENGTH)
+				.map(BlueprintNamePayload::new, BlueprintNamePayload::name);
 
 		public BlueprintNamePayload {
 			Objects.requireNonNull(name);
