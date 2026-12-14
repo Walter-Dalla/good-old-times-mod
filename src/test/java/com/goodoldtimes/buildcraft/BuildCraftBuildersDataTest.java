@@ -13,6 +13,7 @@ import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -104,6 +105,27 @@ class BuildCraftBuildersDataTest {
 		assertEquals("good-old-times:block/filler_bottom_active", working.get("bottom").getAsString());
 		assertEquals(idle.get("side").getAsString(), working.get("side").getAsString());
 		assertEquals("good-old-times:block/filler_side", idle.get("side").getAsString());
+	}
+
+	/** A shaped recipe, read whole: its pattern rows, its key and its result (one item). */
+	private static void assertShaped(String id, List<String> pattern, Map<String, String> key) throws IOException {
+		JsonObject json = read(DATA.resolve("recipe/" + id + ".json"));
+		assertEquals("minecraft:crafting_shaped", json.get("type").getAsString(), id);
+		assertEquals(pattern, json.getAsJsonArray("pattern").asList().stream().map(JsonElement::getAsString).toList(), id);
+		Map<String, String> keys = new TreeMap<>();
+		json.getAsJsonObject("key").entrySet().forEach(entry -> keys.put(entry.getKey(), entry.getValue().getAsString()));
+		assertEquals(new TreeMap<>(key), keys, id);
+		JsonObject result = json.getAsJsonObject("result");
+		assertEquals("good-old-times:" + id, result.get("id").getAsString(), id);
+		assertEquals(1, result.has("count") ? result.get("count").getAsInt() : 1, id + " count");
+	}
+
+	@Test
+	void recipes() throws IOException {
+		assertShaped("land_mark", List.of("l", "r"), Map.of("l", "minecraft:lapis_lazuli", "r", "minecraft:redstone_torch"));
+		assertShaped("path_mark", List.of("g", "r"), Map.of("g", "minecraft:green_dye", "r", "minecraft:redstone_torch"));
+		assertShaped("filler", List.of("btb", "ycy", "gCg"), Map.of("b", "minecraft:ink_sac", "t", "good-old-times:land_mark",
+				"y", "minecraft:yellow_dye", "c", "minecraft:crafting_table", "g", "good-old-times:gold_gear", "C", "minecraft:chest"));
 	}
 
 	/** Each block drops its own id. */

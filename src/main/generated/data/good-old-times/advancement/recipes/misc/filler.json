@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_land_mark": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:land_mark"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:filler"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_land_mark"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:filler"
+    ]
+  }
+}

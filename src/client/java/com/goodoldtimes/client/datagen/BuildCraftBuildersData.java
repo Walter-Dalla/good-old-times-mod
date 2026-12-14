@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
+import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.FillerBlock;
 import com.goodoldtimes.buildcraft.LandMarkBlock;
 import com.goodoldtimes.buildcraft.PathMarkBlock;
@@ -14,7 +15,9 @@ import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 
+import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
@@ -25,12 +28,19 @@ import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Data of BuildCraft Builders: the models, block states, and loot of the two marks and the
+ * Data of BuildCraft Builders: the models, block states, loot and recipes of the two marks and the
  * filler. Called from {@link BuildCraftData#addProviders}.
  */
 final class BuildCraftBuildersData {
@@ -39,6 +49,7 @@ final class BuildCraftBuildersData {
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Models::new);
+		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 	}
 
@@ -58,6 +69,42 @@ final class BuildCraftBuildersData {
 		@Override
 		public String getName() {
 			return "BuildCraft Builders loot";
+		}
+	}
+
+	/** The three crafting-table recipes of 3.1.5: the two marks and the filler. */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					shaped(RecipeCategory.MISC, BuildCraftBuilders.LAND_MARK_ITEM).pattern("l").pattern("r")
+							.define('l', Items.LAPIS_LAZULI).define('r', Items.REDSTONE_TORCH)
+							.unlockedBy("has_lapis_lazuli", has(Items.LAPIS_LAZULI)).save(output, key("land_mark"));
+					shaped(RecipeCategory.MISC, BuildCraftBuilders.PATH_MARK_ITEM).pattern("g").pattern("r")
+							.define('g', Items.DYE.green()).define('r', Items.REDSTONE_TORCH)
+							.unlockedBy("has_green_dye", has(Items.DYE.green())).save(output, key("path_mark"));
+					shaped(RecipeCategory.MISC, BuildCraftBuilders.FILLER_ITEM).pattern("btb").pattern("ycy").pattern("gCg")
+							.define('b', Items.INK_SAC).define('t', BuildCraftBuilders.LAND_MARK_ITEM).define('y', Items.DYE.yellow())
+							.define('c', Items.CRAFTING_TABLE).define('g', BuildCraftItems.GOLD_GEAR).define('C', Items.CHEST)
+							.unlockedBy("has_land_mark", has(BuildCraftBuilders.LAND_MARK_ITEM)).save(output, key("filler"));
+				}
+
+				private ResourceKey<Recipe<?>> key(String id) {
+					return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "BuildCraft Builders recipes";
 		}
 	}
 
