@@ -6,7 +6,9 @@ import com.goodoldtimes.portalgun.rule.PortalPlane;
 import com.goodoldtimes.portalgun.rule.TravelRule;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +23,9 @@ import net.minecraft.world.phys.Vec3;
  * the speed the rule gives.
  */
 public final class PortalTravel {
+	/** The original's height of a player's {@code y} above its feet ({@link TravelRule.Entry#legacyOffset}). */
+	private static final float PLAYER_OFFSET = 1.62F;
+
 	private PortalTravel() {
 	}
 
@@ -38,25 +43,42 @@ public final class PortalTravel {
 		}
 	}
 
-	/** Whether {@code entity} may go through a portal at all. */
+	/** Whether {@code entity} may go through a portal at all; a spectator does not, as with the game's own portals. */
 	static boolean travels(Entity entity) {
-		return !(entity instanceof Player) && !entity.isRemoved();
+		return !entity.isRemoved() && !entity.isSpectator();
+	}
+
+	/**
+	 * The speed per tick the rule reads: the server does not simulate a player's movement, so for a
+	 * player it is the movement its client last reported.
+	 */
+	static Vec3 movement(Entity entity) {
+		return entity instanceof ServerPlayer player ? player.getKnownMovement() : entity.getDeltaMovement();
 	}
 
 	private static void travel(ServerLevel level, BlockPos pos, PortalPlane plane, PortalNetwork.Target target, Entity entity) {
-		Vec3 speed = entity.getDeltaMovement();
+		Vec3 speed = movement(entity);
 		AABB box = entity.getBoundingBox();
 		TravelRule.Body body = new TravelRule.Body(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, speed.x, speed.y, speed.z);
 		if (!TravelRule.passes(plane, pos.getX(), pos.getY(), pos.getZ(), body)) {
 			return;
 		}
+		float legacyOffset = entity instanceof Player ? PLAYER_OFFSET : 0.0F;
 		TravelRule.Exit exit = TravelRule.exit(new TravelRule.Entry(plane, cell(pos), new PortalPlane(target.set(), target.type(), false),
-				cell(target.cell()), cell(target.topCell()), body, entity.getY(), entity.getYRot(), 0.0F, entity instanceof LivingEntity,
-				entity.onGround()));
+				cell(target.cell()), cell(target.topCell()), body, entity.getY(), entity.getYRot(), legacyOffset,
+				entity instanceof LivingEntity, entity.onGround()));
 		Entity moved = entity.teleport(new TeleportTransition(level, new Vec3(exit.x(), exit.feetY(), exit.z()),
 				new Vec3(exit.vx(), exit.vy(), exit.vz()), exit.yaw(), entity.getXRot(), TeleportTransition.DO_NOTHING));
 		if (exit.jump() && moved instanceof LivingEntity living) {
 			living.jumpFromGround();
+		}
+		if (moved instanceof ServerPlayer player) {
+			// The teleport already told the client its new speed; a jump changed it after that, so it goes again.
+			if (exit.jump()) {
+				player.connection.send(new ClientboundSetEntityMotionPacket(player));
+			}
+			// Until the client reports again, the server reads the speed the player leaves with, not the one it entered with.
+			player.setKnownMovement(player.getDeltaMovement());
 		}
 	}
 

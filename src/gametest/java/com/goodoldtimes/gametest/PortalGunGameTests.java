@@ -628,6 +628,46 @@ public class PortalGunGameTests {
 		});
 	}
 
+	/**
+	 * A player whose client reports a fall of half a block a tick just above a floor portal stands at
+	 * the linked floor portal after the portal's tick, and both its speed on the server and the
+	 * movement the server reads for it are the travel rule's exit.
+	 */
+	@GameTest
+	public void mockPlayerKeepsItsSpeed(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "mockPlayerKeepsItsSpeed");
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TravelRule.Exit expected;
+		try {
+			floorPad(helper, 2, 2);
+			floorPad(helper, 5, 5);
+			BlockPos cell = linkCell(open(helper, key, PortalColour.BLUE, new BlockPos(2, 1, 2), Direction.UP).orElseThrow());
+			open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 5), Direction.UP).orElseThrow();
+			player.setPos(cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 0.5);
+			player.setOnGround(false);
+			player.setKnownMovement(new Vec3(0.0, -0.5, 0.0));
+			expected = expectedExit(helper, cell, player, player.getKnownMovement(), 1.62F);
+			check(helper, !expected.jump(), "the rule makes the player jump: " + expected);
+		} catch (RuntimeException e) {
+			level.getServer().getPlayerList().remove(player);
+			throw e;
+		}
+		Vec3 speed = new Vec3(expected.vx(), expected.vy(), expected.vz());
+		helper.runAfterDelay(2, () -> {
+			try {
+				check(helper, player.position().distanceTo(new Vec3(expected.x(), expected.feetY(), expected.z())) < 1.0E-9,
+						"the player is at " + player.position() + ", not at " + expected);
+				check(helper, player.getDeltaMovement().equals(speed), "the player moves " + player.getDeltaMovement() + ", not " + speed);
+				check(helper, player.getKnownMovement().equals(speed), "the server reads " + player.getKnownMovement() + ", not " + speed);
+			} finally {
+				PortalNetwork.of(level).closeKey(level, key);
+				level.getServer().getPlayerList().remove(player);
+			}
+			helper.succeed();
+		});
+	}
+
 	/** Stone under {@code (x, 1, z)} and its eight neighbours, for a floor portal. */
 	private static void floorPad(GameTestHelper helper, int x, int z) {
 		for (int dx = -1; dx <= 1; dx++) {
