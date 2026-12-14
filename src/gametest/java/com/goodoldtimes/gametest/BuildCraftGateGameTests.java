@@ -1001,6 +1001,60 @@ public class BuildCraftGateGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * The charge slot of a generator and the discharge slot of a macerator, each beside its own
+	 * gated pipe. Generator: an empty RE battery reads charge empty, a half one partial, a full one
+	 * full; its discharge triggers read false (it has no such slot); beside it, a block that is not
+	 * a detector cable, energy not flowing holds and flowing does not. Macerator: a full battery in
+	 * its lower slot reads discharge full, a half one partial; its charge triggers read false.
+	 */
+	@GameTest
+	public void ic2ChargeAndDischargeSlotsOfAGeneratorAndAMacerator(GameTestHelper helper) {
+		BlockPos generatorPipeAt = new BlockPos(1, 2, 3);
+		helper.setBlock(generatorPipeAt, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(generatorPipeAt.north(),
+				Ic2Generators.block(GeneratorKind.GENERATOR).defaultBlockState().setValue(GeneratorBlock.FACING, Direction.NORTH));
+		GenericPipeBlockEntity generatorPipe = pipe(helper, generatorPipeAt);
+		generatorPipe.gate().setKind(GateKind.SINGLE);
+		GeneratorBlockEntity generator = helper.getBlockEntity(generatorPipeAt.north(), GeneratorBlockEntity.class);
+		int max = Ic2ElectricItems.RE_BATTERY.spec().maxCharge();
+		ItemStack none = ItemStack.EMPTY;
+
+		generator.setItem(GeneratorBlockEntity.CHARGE_SLOT, battery(0));
+		reads(helper, generatorPipe, Ic2Statements.CHARGE_EMPTY, none, true);
+		reads(helper, generatorPipe, Ic2Statements.CHARGE_PARTIAL, none, false);
+		reads(helper, generatorPipe, Ic2Statements.CHARGE_FULL, none, false);
+		generator.setItem(GeneratorBlockEntity.CHARGE_SLOT, battery(max / 2));
+		reads(helper, generatorPipe, Ic2Statements.CHARGE_PARTIAL, none, true);
+		reads(helper, generatorPipe, Ic2Statements.CHARGE_EMPTY, none, false);
+		generator.setItem(GeneratorBlockEntity.CHARGE_SLOT, battery(max));
+		reads(helper, generatorPipe, Ic2Statements.CHARGE_FULL, none, true);
+		reads(helper, generatorPipe, Ic2Statements.CHARGE_PARTIAL, none, false);
+		for (Statements.Trigger discharge : Ic2Statements.DISCHARGE) {
+			reads(helper, generatorPipe, discharge, none, false);
+		}
+		reads(helper, generatorPipe, Ic2Statements.ENERGY_NOT_FLOWING, none, true);
+		reads(helper, generatorPipe, Ic2Statements.ENERGY_FLOWING, none, false);
+
+		BlockPos maceratorPipeAt = new BlockPos(5, 2, 3);
+		helper.setBlock(maceratorPipeAt, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(maceratorPipeAt.north(), Ic2Machines.electricBlock(MachineKind.MACERATOR));
+		GenericPipeBlockEntity maceratorPipe = pipe(helper, maceratorPipeAt);
+		maceratorPipe.gate().setKind(GateKind.SINGLE);
+		ElectricMachineBlockEntity macerator = helper.getBlockEntity(maceratorPipeAt.north(), ElectricMachineBlockEntity.class);
+		macerator.setItem(ElectricMachineBlockEntity.LOWER_SLOT, battery(max));
+		reads(helper, maceratorPipe, Ic2Statements.DISCHARGE_FULL, none, true);
+		reads(helper, maceratorPipe, Ic2Statements.DISCHARGE_PARTIAL, none, false);
+		reads(helper, maceratorPipe, Ic2Statements.DISCHARGE_EMPTY, none, false);
+		macerator.setItem(ElectricMachineBlockEntity.LOWER_SLOT, battery(max / 2));
+		reads(helper, maceratorPipe, Ic2Statements.DISCHARGE_PARTIAL, none, true);
+		reads(helper, maceratorPipe, Ic2Statements.DISCHARGE_FULL, none, false);
+		for (Statements.Trigger charge : Ic2Statements.CHARGE) {
+			reads(helper, maceratorPipe, charge, none, false);
+		}
+		helper.succeed();
+	}
+
 	/** An RE battery holding {@code charge} EU. */
 	private static ItemStack battery(int charge) {
 		ItemStack stack = new ItemStack(Ic2ElectricItems.RE_BATTERY);
