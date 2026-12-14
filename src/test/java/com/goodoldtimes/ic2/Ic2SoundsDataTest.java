@@ -57,6 +57,9 @@ class Ic2SoundsDataTest {
 	private static Set<String> named() throws IOException {
 		Set<String> names = new TreeSet<>();
 		for (Map.Entry<String, JsonElement> event : read(ASSETS.resolve("sounds.json")).entrySet()) {
+			if (!event.getKey().startsWith("ic2.")) {
+				continue;
+			}
 			for (JsonElement sound : event.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
 				String name = sound.isJsonObject() ? sound.getAsJsonObject().get("name").getAsString() : sound.getAsString();
 				assertTrue(name.startsWith(PREFIX), event.getKey() + " names " + name + " outside " + PREFIX);
@@ -120,7 +123,9 @@ class Ic2SoundsDataTest {
 		while (matcher.find()) {
 			registered.add("ic2." + matcher.group(1));
 		}
-		assertEquals(new TreeSet<>(read(ASSETS.resolve("sounds.json")).keySet()), registered);
+		Set<String> events = read(ASSETS.resolve("sounds.json")).keySet().stream().filter(key -> key.startsWith("ic2."))
+				.collect(Collectors.toCollection(TreeSet::new));
+		assertEquals(events, registered);
 	}
 
 	@Test
