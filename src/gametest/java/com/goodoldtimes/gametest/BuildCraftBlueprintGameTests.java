@@ -20,6 +20,8 @@ import com.goodoldtimes.buildcraft.BlueprintCell;
 import com.goodoldtimes.buildcraft.BlueprintItem;
 import com.goodoldtimes.buildcraft.BlueprintStore;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
+import com.goodoldtimes.buildcraft.BuilderBlock;
+import com.goodoldtimes.buildcraft.BuilderBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
 import com.goodoldtimes.buildcraft.builders.BlueprintName;
 import com.goodoldtimes.advancedmachines.AdvancedKind;
@@ -917,6 +919,45 @@ public class BuildCraftBlueprintGameTests {
 			check(helper, BlueprintBlockRules.rule(block) == BlueprintBlockRules.DEFAULT, block + " does not keep the default rule");
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * A builder in survival builds a blueprint of a luminator hanging under an oak fence. Neither is
+	 * a full solid block, so both go to the second pass, bottom layer first: the lamp is placed
+	 * while the cell above it is still air, and the fence after it. Once the builder is done the
+	 * lamp is still there, hanging from the fence, and both materials were spent. No step after the
+	 * build is needed for it (buildcraft-ic2.md § Plantas).
+	 */
+	@GameTest(maxTicks = 600)
+	public void builderKeepsALuminatorBuiltBeforeItsSupport(GameTestHelper helper) {
+		BlockState lampState = Ic2Devices.LUMINATOR.defaultBlockState().setValue(LuminatorBlock.FACING, Direction.DOWN);
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 1, 2, 1);
+		blueprint.set(0, 0, 0, BlueprintCell.of(lampState));
+		blueprint.set(0, 1, 0, BlueprintCell.of(Blocks.OAK_FENCE.defaultBlockState()));
+		blueprint.setAnchor(0, 0, -1);
+		blueprint.setName("lamp");
+		BlockPos builderAt = new BlockPos(1, 2, 1);
+		helper.setBlock(builderAt, BuildCraftBlueprints.BUILDER.defaultBlockState().setValue(BuilderBlock.FACING, Direction.WEST));
+		BuilderBlockEntity builder = helper.getBlockEntity(builderAt, BuilderBlockEntity.class);
+		builder.setCreativeOverride(false);
+		builder.setItem(1, new ItemStack(Ic2Devices.LUMINATOR_ITEM));
+		builder.setItem(2, new ItemStack(Items.OAK_FENCE));
+		BlueprintStore store = BlueprintStore.get(helper.getLevel().getServer());
+		int number = store.store(blueprint).orElseThrow();
+		ItemStack written = new ItemStack(BuildCraftBlueprints.BLUEPRINT);
+		BlueprintItem.write(written, number, store.get(number).orElseThrow().name());
+		builder.setItem(BuilderBlockEntity.TEMPLATE_SLOT, written);
+		helper.onEachTick(() -> builder.buffer().setStored(BuilderBlockEntity.MJ_PER_STEP));
+		BlockPos lamp = new BlockPos(1, 2, 2);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, builder.done() && builder.queued() == 0, "the builder is not done"))
+				.thenExecute(() -> {
+					check(helper, helper.getBlockState(lamp).is(Ic2Devices.LUMINATOR), "the lamp cell holds " + helper.getBlockState(lamp));
+					check(helper, helper.getBlockState(lamp.above()).is(Blocks.OAK_FENCE), "the fence cell holds " + helper.getBlockState(lamp.above()));
+					check(helper, builder.getItem(1).isEmpty() && builder.getItem(2).isEmpty(),
+							"materials left: " + builder.getItem(1) + ", " + builder.getItem(2));
+				})
+				.thenSucceed();
 	}
 
 	/** Checks that building {@code cell} costs exactly {@code expected}, in that order. */
