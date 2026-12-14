@@ -10,8 +10,10 @@ import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.buildcraft.BuildCraftGates;
+import com.goodoldtimes.buildcraft.FactoryPumpBlockEntity;
 import com.goodoldtimes.buildcraft.FillerBlockEntity;
 import com.goodoldtimes.buildcraft.GateNeighbourStatements;
+import com.goodoldtimes.buildcraft.MiningWellBlockEntity;
 import com.goodoldtimes.buildcraft.QuarryBlockEntity;
 import com.goodoldtimes.buildcraft.builders.FillerRule;
 import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
@@ -737,6 +739,35 @@ public class BuildCraftGateGameTests {
 		reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, true);
 		reads(helper, pipe, Statements.MACHINE_INACTIVE, ItemStack.EMPTY, false);
 		helper.succeed();
+	}
+
+	/**
+	 * A mining well over bedrock reads active until, fed MJ, it meets the bedrock and stops; then
+	 * it reads inactive. A pump on the other side changes nothing: the machine trigger holds for
+	 * any neighbour, and a pump always reads active.
+	 */
+	@GameTest(maxTicks = 100)
+	public void machineTriggerFollowsTheWellAndThePump(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north().below(), Blocks.BEDROCK);
+		helper.setBlock(pos.north(), BuildCraftFactory.MINING_WELL);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		MiningWellBlockEntity well = helper.getBlockEntity(pos.north(), MiningWellBlockEntity.class);
+		check(helper, well.gateActive(), "a new well reads inactive");
+		reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, true);
+		helper.onEachTick(() -> well.mjReceiver().receive(25, MjSide.WEST));
+		helper.runAfterDelay(60, () -> {
+			check(helper, !well.rule().digging(), "the well did not stop at the bedrock");
+			reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, false);
+			reads(helper, pipe, Statements.MACHINE_INACTIVE, ItemStack.EMPTY, true);
+			helper.setBlock(pos.south(), BuildCraftFactoryMachines.PUMP);
+			FactoryPumpBlockEntity pump = helper.getBlockEntity(pos.south(), FactoryPumpBlockEntity.class);
+			check(helper, pump.gateActive(), "the pump reads inactive");
+			reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, true);
+			helper.succeed();
+		});
 	}
 
 	/**
