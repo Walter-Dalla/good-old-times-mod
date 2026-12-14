@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "ingredient": {
+    "fabric:type": "fabric:components",
+    "base": "good-old-times:portal_gun",
+    "components": {
+      "good-old-times:portal_gun_channel": "def",
+      "good-old-times:portal_gun_last": "orange",
+      "good-old-times:portal_gun_single": "none"
+    }
+  },
+  "result": {
+    "components": {
+      "good-old-times:portal_gun_channel": "def",
+      "good-old-times:portal_gun_last": "orange",
+      "good-old-times:portal_gun_single": "orange"
+    },
+    "id": "good-old-times:portal_gun"
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:select",
+          "cases": [
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/portal_gun_def_blue"
+              },
+              "when": "blue"
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/portal_gun_def_orange"
+              },
+              "when": "orange"
+            }
+          ],
+          "component": "good-old-times:portal_gun_last",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/portal_gun_def_blue"
+          },
+          "property": "minecraft:component"
+        },
+        "when": "def"
+      },
+      {
+        "model": {
+          "type": "minecraft:select",
+          "cases": [
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/portal_gun_coop_a_blue"
+              },
+              "when": "blue"
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/portal_gun_coop_a_orange"
+              },
+              "when": "orange"
+            }
+          ],
+          "component": "good-old-times:portal_gun_last",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/portal_gun_coop_a_blue"
+          },
+          "property": "minecraft:component"
+        },
+        "when": "coop_a"
+      },
+      {
+        "model": {
+          "type": "minecraft:select",
+          "cases": [
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/portal_gun_coop_b_blue"
+              },
+              "when": "blue"
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/portal_gun_coop_b_orange"
+              },
+              "when": "orange"
+            }
+          ],
+          "component": "good-old-times:portal_gun_last",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/portal_gun_coop_b_blue"
+          },
+          "property": "minecraft:component"
+        },
+        "when": "coop_b"
+      },
+      {
+        "model": {
+          "type": "minecraft:select",
+          "cases": [
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/portal_gun_self_blue"
+              },
+              "when": "blue"
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/portal_gun_self_orange"
+              },
+              "when": "orange"
+            }
+          ],
+          "component": "good-old-times:portal_gun_last",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/portal_gun_self_blue"
+          },
+          "property": "minecraft:component"
+        },
+        "when": "self"
+      }
+    ],
+    "component": "good-old-times:portal_gun_channel",
+    "fallback": {
+      "type": "minecraft:select",
+      "cases": [
+        {
+          "model": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/portal_gun_def_blue"
+          },
+          "when": "blue"
+        },
+        {
+          "model": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/portal_gun_def_orange"
+          },
+          "when": "orange"
+        }
+      ],
+      "component": "good-old-times:portal_gun_last",
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "good-old-times:item/portal_gun_def_blue"
+      },
+      "property": "minecraft:component"
+    },
+    "property": "minecraft:component"
+  }
+}

@@ -1,0 +1,10 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Portal Gun models
+884548ca100d92e28b3ca99485e079bbf25dacee assets/good-old-times/items/portal_gun.json
+d28f926acde06aa6a25398f80147feefed669c44 assets/good-old-times/models/item/portal_gun_coop_a_blue.json
+af98a66f0030ccc4dd1191f277154278cbde9ce3 assets/good-old-times/models/item/portal_gun_coop_a_orange.json
+259717befda76fa63e15dd9faf1e26baa5ae4955 assets/good-old-times/models/item/portal_gun_coop_b_blue.json
+fb40628318ba2ce8acb20395f6db30d5584f21de assets/good-old-times/models/item/portal_gun_coop_b_orange.json
+8825241e6f279722b58a446b908f019de1474aa9 assets/good-old-times/models/item/portal_gun_def_blue.json
+77145068fe2c4450b2d93742c24903a1e213457f assets/good-old-times/models/item/portal_gun_def_orange.json
+ead9caec1737e917f2b2fc407ba24e4110edbc6d assets/good-old-times/models/item/portal_gun_self_blue.json
+a566486bf96a5b55bd58db70fb37d6fd752ce0b9 assets/good-old-times/models/item/portal_gun_self_orange.json

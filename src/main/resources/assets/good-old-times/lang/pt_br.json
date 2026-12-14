@@ -508,5 +508,6 @@
 	"subtitles.good-old-times.portalgun.enter": "Algo entra em um portal",
 	"subtitles.good-old-times.portalgun.exit": "Algo sai de um portal",
 	"subtitles.good-old-times.portalgun.equip": "Arma de Portais liga",
-	"subtitles.good-old-times.portalgun.reset": "Portais são apagados"
+	"subtitles.good-old-times.portalgun.reset": "Portais são apagados",
+	"item.good-old-times.portal_gun": "Arma de Portais"
 }
