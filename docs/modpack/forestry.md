@@ -1,0 +1,96 @@
+# Forestry: base, recursos e peças
+
+Fonte: **Forestry 1.4.4.5-FTB**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/forestry-client-A-1.4.4.5-FTB/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado.
+
+Esta é a parte 1 de 5 do Forestry: o minério de apatita e a sua geração, o solo de pântano e a turfa, as cinzas, o fertilizante e o composto, as três engrenagens, a máquina robusta, a chave inglesa e os dois fluidos (biomassa e biocombustível) com os seus baldes. Os motores e o gerador biológico ficam em `forestry-energia.md`.
+
+Código: registro em `com.goodoldtimes.forestry.ForestryResources` (blocos e recursos), `ForestryItems` (peças), `ForestryFluids` (fluidos e baldes), chamados de `Forestry.register()`; a regra pura do solo de pântano em `BogEarthRule` e o bloco em `BogEarthBlock`; dados (modelos, loot, etiquetas, receitas, geração) em `ForestryData`, no datagen do cliente; texturas recortadas das folhas originais por `tools/cut-sprites.py`. Os ids ficam na tabela `### Forestry` de `ids.md`.
+
+## Configuração do pacote: comportamento fixo
+
+O arquivo de configuração do Forestry no modpack liga e desliga partes do mod. Aqui esses valores são o comportamento, sem chave de configuração:
+
+- **Apatita gerada no mundo:** sim.
+- **Cobre e estanho do Forestry** (minérios, lingotes, bloco de estanho): não existem. O cobre é o do jogo e o estanho é o do núcleo (`good-old-times:tin_ingot`).
+- **Receita de bronze do Forestry** (cobre e estanho na bancada): desligada. O bronze continua vindo só do pó de bronze e do bloco de bronze.
+- **Solo de pântano gerado no mundo:** não existe. O mod original nem tinha a opção; o solo de pântano só nasce da bancada.
+
+## Minério de apatita
+
+`good-old-times:apatite_ore`: pedra, dureza 3, resistência a explosões 3. A 1.2.5 definia 5, guardava × 3 e lia ÷ 5 na explosão, a mesma conta que fez a resistência 5 do minério de estanho virar 3. Só sai com picareta de pedra ou melhor (`#minecraft:needs_stone_tool`, `#minecraft:mineable/pickaxe`); sem a ferramenta certa não solta nada, como todo bloco de pedra da 1.2.5.
+
+**Drop.** Minerado, dá uma `good-old-times:apatite`. Fortuna não aumenta o drop (a 1.2.5 não tinha esse bônus para ele). Explosões destroem parte dos drops, como nos minérios do jogo.
+
+**Etiquetas.** O bloco e o seu item: `c:ores/apatite`. A apatita: `c:gems/apatite`.
+
+## Solo de pântano
+
+`good-old-times:bog_earth`: dureza 0,5, pá (qualquer nível, e a mão também colhe), som de grama, como o original. Propriedade `maturity` de 0 a 3, que nasce 0.
+
+**Amadurecimento.** O bloco recebe ticks aleatórios. Em cada um, ele olha os nove blocos da sua própria camada (o quadrado 3 × 3 centrado nele, ele incluído). Se algum for água, parada ou corrente, sorteia-se uma chance em 13; se sair, a maturidade sobe 1, até 3. Sem água na camada, nada acontece. Água acima ou abaixo não conta.
+
+**Aparência.** Abaixo de 3, a textura de solo de pântano; em 3, a de turfa.
+
+**Drop.** Maduro (3): uma `good-old-times:peat` e uma terra (`minecraft:dirt`). Antes disso: um solo de pântano novo, com maturidade 0; o progresso se perde.
+
+A regra é pura em `BogEarthRule`: `MAX_MATURITY` = 3; `moistened` diz se há água no 3 × 3; `mature` sobe a maturidade quando o sorteio de 1 em 13 dá 0 e ela está abaixo de 3; `drops` diz o que sai em cada maturidade.
+
+## Itens
+
+| Id | Nome | O que é |
+|---|---|---|
+| `good-old-times:apatite` | Apatite (Apatita) | drop do minério; `c:gems/apatite` |
+| `good-old-times:peat` | Peat (Turfa) | do solo de pântano maduro; queima 1600 ticks na fornalha (oito itens) |
+| `good-old-times:bituminous_peat` | Bituminous Peat (Turfa Betuminosa) | combustível de motor; sem receita nesta parte |
+| `good-old-times:ash` | Ash (Cinzas) | da turfa na fornalha e dos motores; `c:dusts/ash` |
+| `good-old-times:forestry_fertilizer` | Fertilizer (Fertilizante) | o fertilizante do Forestry; o `fertilizer` do IC2 é outro item |
+| `good-old-times:compost` | Compost (Composto) | |
+| `good-old-times:bronze_gear` | Bronze Gear (Engrenagem de Bronze) | `c:gears/bronze` |
+| `good-old-times:copper_gear` | Copper Gear (Engrenagem de Cobre) | `c:gears/copper` |
+| `good-old-times:tin_gear` | Tin Gear (Engrenagem de Estanho) | `c:gears/tin` |
+| `good-old-times:sturdy_machine` | Sturdy Machine (Máquina Robusta) | |
+| `good-old-times:forestry_wrench` | Wrench (Chave Inglesa) | pilha de 64, como o original, que não mudava o tamanho da pilha |
+
+Todos são itens simples, 64 por pilha, e entram na aba criativa.
+
+## Fluidos
+
+`good-old-times:biomass` (Biomassa) e `good-old-times:biofuel` (Biocombustível), como o combustível do BuildCraft: nunca ficam no mundo como bloco, só em baldes e, nas próximas partes, em tanques. Os baldes `good-old-times:biomass_bucket` e `good-old-times:biofuel_bucket` empilham 1 e devolvem o balde vazio quando usados na bancada. Para os tanques e canos de fluido, um balde cheio guarda um balde (81000 gotas) do seu fluido e um balde vazio aceita um balde de cada um. Como são produzidos fica para a parte 2 (fermentador e destilaria).
+
+## Receitas
+
+Todas na bancada, em forma (posição importa), com ids `good-old-times:<resultado>` ou `<resultado>_from_<o que entra>`. Metais por etiqueta: `#c:ingots/bronze`, `#c:ingots/copper`, `#c:ingots/tin`.
+
+| Id | Resultado | Forma |
+|---|---|---|
+| `bog_earth` | 6 solos de pântano | terra nos quatro cantos, areia nos quatro lados, balde de água no meio |
+| `forestry_fertilizer` | 8 fertilizantes | coluna do meio: areia, apatita, areia |
+| `forestry_fertilizer_from_ash` | 2 fertilizantes | 8 cinzas em volta de uma areia |
+| `compost` | 4 compostos | trigo acima, abaixo, à esquerda e à direita de uma terra |
+| `compost_from_ash` | 1 composto | cinzas no mesmo desenho, em volta de uma terra |
+| `sturdy_machine` | 1 máquina robusta | 8 bronzes em anel |
+| `bronze_gear`, `copper_gear`, `tin_gear` | 1 engrenagem | 4 do metal em cruz em volta de uma engrenagem de pedra do BuildCraft |
+| `forestry_wrench` | 1 chave inglesa | bronze no canto de cima à esquerda, no de cima à direita, no centro e no meio de baixo |
+
+Na fornalha (só fornalha, 200 ticks, sem experiência, como o original): turfa vira cinzas (`ash_from_smelting_peat`).
+
+O balde de água volta vazio na bancada, como na 1.2.5.
+
+## Geração da apatita
+
+Na 1.2.5: em cada chunk, 8 veios de 8 blocos, cada um numa coluna sorteada do chunk e numa altura uniforme de 16 a 91, substituindo só pedra.
+
+Hoje: feature `good-old-times:ore_apatite` (veio do jogo, 8 blocos, só em `#minecraft:stone_ore_replaceables`), placed feature `good-old-times:ore_apatite` (contagem 8, espalhamento no chunk, altura uniforme absoluta 16…91, filtro de bioma) e o modificador `good-old-times:add_apatite_ore` em `#minecraft:is_overworld`, na etapa dos minérios subterrâneos.
+
+## Diferenças
+
+- **Veio.** Usa o veio do jogo, como o estanho. O veio original andava um passo a mais que o seu tamanho; aqui anda o tamanho. A diferença é um passo por veio, que o jogador não mede.
+- **Alturas absolutas.** As alturas são as da 1.2.5 (16 a 91), num mundo que hoje desce abaixo de 0 e sobe mais: a apatita fica na mesma faixa de antes, não na mesma proporção do mundo.
+- **Só pedra.** O deepslate não está em `#minecraft:stone_ore_replaceables` e não há variante de deepslate: não há apatita em deepslate. Granito, diorito e andesito, que hoje são pedra comum, também recebem.
+- **Toque Suave.** Com Toque Suave o minério sai inteiro, a regra de hoje para todos os minérios.
+
+## Adiado
+
+- **Receita da turfa betuminosa** (cinzas, turfa e própolis): espera a própolis, que vem com as abelhas (parte 4).
+- **Receitas do solo de pântano × 8** (com lata, cápsula de cera ou cápsula refratária de água): esperam esses recipientes (parte 2).
+- **Húmus** (o outro solo do mesmo bloco original): parte 3, como bloco próprio.

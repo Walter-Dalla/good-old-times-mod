@@ -1,0 +1,6 @@
+{
+  "type": "fabric:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "good-old-times:ore_apatite",
+  "step": "underground_ores"
+}

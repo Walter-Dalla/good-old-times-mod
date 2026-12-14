@@ -730,3 +730,30 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:hv_solar_array` | item | `compactsolars` | addons-chests |
 | `good-old-times:solar_array` | entidade de bloco | `compactsolars` | addons-chests |
 | `good-old-times:solar_array` | menu | `compactsolars` | addons-chests |
+
+### Forestry
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:apatite_ore` | bloco | `forestry` | forestry-core |
+| `good-old-times:apatite_ore` | item | `forestry` | forestry-core |
+| `good-old-times:bog_earth` | bloco | `forestry` | forestry-core |
+| `good-old-times:bog_earth` | item | `forestry` | forestry-core |
+| `good-old-times:apatite` | item | `forestry` | forestry-core |
+| `good-old-times:peat` | item | `forestry` | forestry-core |
+| `good-old-times:bituminous_peat` | item | `forestry` | forestry-core |
+| `good-old-times:ash` | item | `forestry` | forestry-core |
+| `good-old-times:forestry_fertilizer` | item | `forestry` | forestry-core |
+| `good-old-times:compost` | item | `forestry` | forestry-core |
+| `good-old-times:bronze_gear` | item | `forestry` | forestry-core |
+| `good-old-times:copper_gear` | item | `forestry` | forestry-core |
+| `good-old-times:tin_gear` | item | `forestry` | forestry-core |
+| `good-old-times:sturdy_machine` | item | `forestry` | forestry-core |
+| `good-old-times:forestry_wrench` | item | `forestry` | forestry-core |
+| `good-old-times:biomass` | fluido | `forestry` | forestry-core |
+| `good-old-times:biofuel` | fluido | `forestry` | forestry-core |
+| `good-old-times:biomass_bucket` | item | `forestry` | forestry-core |
+| `good-old-times:biofuel_bucket` | item | `forestry` | forestry-core |
+| `good-old-times:ore_apatite` | feature | `forestry` | forestry-core |
+| `good-old-times:ore_apatite` | placed feature | `forestry` | forestry-core |
+| `good-old-times:add_apatite_ore` | modificador de bioma | `forestry` | forestry-core |

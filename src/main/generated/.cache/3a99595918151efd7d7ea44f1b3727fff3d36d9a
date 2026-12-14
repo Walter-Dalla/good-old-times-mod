@@ -1,0 +1,23 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry recipes
+e57eebeda76243663b25fe87e6294796467b33d9 data/good-old-times/advancement/recipes/misc/ash_from_smelting_peat.json
+b14fc6b168fb12aaaabdab2eadc4592c2dc9a04b data/good-old-times/advancement/recipes/misc/bog_earth.json
+c19466f836788810580ef801289f0ad87e481457 data/good-old-times/advancement/recipes/misc/bronze_gear.json
+818e8428397b64d609dd497154a52aaede314abc data/good-old-times/advancement/recipes/misc/compost.json
+fa0513b415c9d2859a8da8c8bb973ba9b4a27388 data/good-old-times/advancement/recipes/misc/compost_from_ash.json
+12eef2bd80254a72894d06bfcfa541a34a174602 data/good-old-times/advancement/recipes/misc/copper_gear.json
+a58057ed6214af7f4cf1daf0d88151819a90337b data/good-old-times/advancement/recipes/misc/forestry_fertilizer.json
+2da82ae5196aed05eeb41599ea8ad8eb7802a93b data/good-old-times/advancement/recipes/misc/forestry_fertilizer_from_ash.json
+8f21fb68c78770f5127dede57d3591f9f20655d2 data/good-old-times/advancement/recipes/misc/forestry_wrench.json
+46d267b6278cb89571b608d43bbbf8af59d1644c data/good-old-times/advancement/recipes/misc/sturdy_machine.json
+35829cdd950dbdfa6e858609b2f2b02b5941e3a2 data/good-old-times/advancement/recipes/misc/tin_gear.json
+6f08a26b48c622abe5ee11af3df7aeaa8ef1b091 data/good-old-times/recipe/ash_from_smelting_peat.json
+33c16d7b7469d7bd0411a789d742bc411f8e090d data/good-old-times/recipe/bog_earth.json
+ade7847971d45526f5cae355bcb14a74e60ff28c data/good-old-times/recipe/bronze_gear.json
+4f1143c1807524bedff932bbf3922139136f3dba data/good-old-times/recipe/compost.json
+b15baff94a196ce3000f1869674d499ac61a675d data/good-old-times/recipe/compost_from_ash.json
+a4c2b882183672438f01d8ea0a99ba65b59bae45 data/good-old-times/recipe/copper_gear.json
+34af39ed8281c2627f1137a27dbeea50d2737a27 data/good-old-times/recipe/forestry_fertilizer.json
+466dd009fd529c701dc5daac0c93fda34d1250c9 data/good-old-times/recipe/forestry_fertilizer_from_ash.json
+f454d8050f80ca4c872c4f4d31ce97ded377f4ef data/good-old-times/recipe/forestry_wrench.json
+a3d26ff507c4b70d39db2baa33d8da695dc4f2ae data/good-old-times/recipe/sturdy_machine.json
+cc0a2102a03ee9f2be604ed013e02907b3723b67 data/good-old-times/recipe/tin_gear.json
