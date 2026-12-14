@@ -153,6 +153,8 @@ O gerador biológico (`bio_generator`, original `MachineGenerator`) transforma b
 - **Escoamento:** sem combustível (ou com o reservatório cheio), 50 EU guardados saem em pacotes de 20, 20 e 10, se a rede pega tudo. Com o reservatório cheio e combustível, o gerador escoa 20 num tique e no tique seguinte, já abaixo de 29990, volta a queimar.
 - **Nível do tanque** (visto de fora): vazio abaixo de 5 % do tanque, baixo abaixo de 30 %, médio abaixo de 60 %, alto abaixo de 90 %, máximo a partir daí (porcentagem inteira, arredondada para baixo).
 
+- **No mundo:** dureza 1,5, quebrado com qualquer picareta, deixa cair a si mesmo e espalha o conteúdo do compartimento. É uma fonte da rede de EU: envia por todas as faces, não recebe por nenhuma; declara à rede pacote máximo 20 (ver § Diferenças e manias). O tanque recebe biomassa e biocombustível por qualquer face (só entrada, unidades de 81 gotas); o compartimento aceita da automação de itens, por qualquer face, só recipientes cheios desses dois fluidos, e nada sai por ela. Motores podem apontar para ele: o gerador se apresenta como receptor de MJ que não aceita nada (mínimo 0, máximo 0, pedido 0), então o motor nunca começa um golpe (o original o configurava assim). Está virado para um lado (`facing`, horizontal): colocado por um jogador, aponta de volta para ele; o lado só muda o desenho.
+
 Salvo: o reservatório (`eu`), fluido e quantidade do tanque (`fuel`, `fuelQty`) e a marca do meio tique (`halfTick`).
 
 ## Diferenças e manias
@@ -174,6 +176,8 @@ Diferença: o tanque a biogás do original marcava o fluido de um tanque vazio a
 Diferença: a automação do original seguia a regra dos canos (combustível entra, cinza sai, por qualquer face menos a frente); aqui a mesma regra vale para qualquer bloco que use a busca de itens do Fabric, funis incluídos (funis não existiam).
 
 Diferença: o original deixava canos porem recipientes cheios no compartimento do motor a biogás; aqui esse compartimento fica fechado à automação de itens (os tanques continuam abertos a fluidos).
+
+Diferença: um gerador biológico colocado sem jogador (por exemplo, por um construtor) fica virado para oeste; o original escolhia o lado pelos blocos sólidos vizinhos.
 
 Diferença: o item mostra o motor inteiro parado (pistão encostado na caldeira); o original o desenhava com o pistão um quarto do caminho.
 
