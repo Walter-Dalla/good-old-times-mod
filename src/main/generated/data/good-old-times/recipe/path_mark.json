@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "g": "minecraft:green_dye",
+    "r": "minecraft:redstone_torch"
+  },
+  "pattern": [
+    "g",
+    "r"
+  ],
+  "result": {
+    "id": "good-old-times:path_mark"
+  }
+}

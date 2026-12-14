@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "l": "minecraft:lapis_lazuli",
+    "r": "minecraft:redstone_torch"
+  },
+  "pattern": [
+    "l",
+    "r"
+  ],
+  "result": {
+    "id": "good-old-times:land_mark"
+  }
+}
