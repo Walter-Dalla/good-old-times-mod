@@ -657,3 +657,13 @@ Conquistas (avanços) não são um tipo desta tabela. A aba "IndustrialCraft 2" 
 | `good-old-times:hv_solar_array` | item | `compactsolars` | addons-chests |
 | `good-old-times:solar_array` | entidade de bloco | `compactsolars` | addons-chests |
 | `good-old-times:solar_array` | menu | `compactsolars` | addons-chests |
+
+### Portal Gun
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:portal_gun` | item | `portalgun` | portalgun-core |
+
+Componentes de dados da arma, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:portal_gun_channel` (o par de portais da arma, `def`, `coop_a`, `coop_b` ou `self`; `PortalGun.CHANNEL`), `good-old-times:portal_gun_single` (se a arma dispara uma cor só, `none`, `blue` ou `orange`; `PortalGun.SINGLE`) e `good-old-times:portal_gun_last` (a última cor disparada, `blue` ou `orange`; `PortalGun.LAST`); pacote `portalgun`, execução portalgun-core.
+
+Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portalgun.fire_blue`, `portalgun.fire_orange`, `portalgun.open_blue`, `portalgun.open_orange`, `portalgun.invalid_surface`, `portalgun.close`, `portalgun.enter`, `portalgun.exit`, `portalgun.equip` e `portalgun.reset`, todos no espaço `good-old-times` (`PortalGunSounds`, arquivos em `sounds.json`, pacote `portalgun`, execução portalgun-core).
