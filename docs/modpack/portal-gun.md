@@ -8,6 +8,8 @@ Esta é a parte 1 de 3 (execução 31 do plano mestre): a arma, o projétil, os 
 
 ## Arma
 
+Regra em `GunRule`: que cor a arma pode disparar, se ela reinicia, o que a fornalha faz dela e qual par de espaços se funde; as opções do modpack que tocam a arma são constantes com o nome da opção (`SHOOT_THROUGH_GLASS`, `AUTO_MERGE`, `EQUIP_SOUND`).
+
 Um único item, **Portal Gun** / **Arma de Portais** (`good-old-times:portal_gun`), pilha de 1, sem durabilidade. O estado fica em três componentes do item:
 
 | Estado | Valores | No original |
