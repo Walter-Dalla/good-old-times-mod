@@ -10,6 +10,8 @@ Os padrões perguntam três coisas de cada célula:
 
 - **Macia**: conta como vazia. Ar e os blocos que a entidade de bloco declara macios; na 3.1.5, grama alta, camada de neve e água (parada ou correndo).
 - **Inquebrável**: nunca quebrada por um padrão. Rocha-mãe e lava (parada ou correndo).
+
+No jogo atual (`FillerBlockEntity`), macios são: ar, grama baixa, samambaia, grama alta, samambaia alta (a grama alta da 1.2.5 era um bloco só, com grama, samambaia e arbusto seco; as formas altas de hoje entram com elas, o arbusto seco não), camada de neve e água. Inquebráveis: rocha-mãe, lava e todo bloco que não se quebra (barreira, bloco de comando: blocos que a 1.2.5 não tinha). Uma célula num chunk que não está carregado não é macia nem quebrável.
 - O resto é um bloco comum.
 
 **Colocar** o material põe um bloco na célula do jeito que um jogador poria: o original usa o item na face de cima da célula de baixo. **Quebrar** solta os itens que o bloco solta e deixa ar.
@@ -121,9 +123,19 @@ Os 25 MJ são tirados mesmo sem caixa, sem padrão ou já terminado: o que sobra
 
 **Ativo** é não terminado e fora do modo Desligado. Ativo, o preenchedor pede **100 MJ** (o máximo recebido) aos canos de energia; senão, nenhum.
 
+## O bloco
+
+Bloco `good-old-times:filler` (`FillerBlock`, `FillerBlockEntity`, tela `FillerMenu`): metal, dureza 0,5. O clique abre a tela: a grade de padrão 3 x 3 em cima, os 27 espaços de material embaixo e o inventário do jogador, nas posições da tela da 3.1.5. Canos e funis só alcançam os espaços de material (9 a 35), para pôr e para tirar. Quebrado, solta o que guarda.
+
+No primeiro tique (também depois de carregar, como no original), o preenchedor pergunta aos seis vizinhos por uma área (`buildcraft-marcos.md` § A área para as máquinas), toma a caixa do primeiro e tira os marcos do mundo; sem caixa, os passos de trabalho só gastam MJ. A grade é lida a cada tique; depois o reservatório se atualiza (e chama o trabalho de 10 em 10 tiques, se guarda 25 MJ ou mais) e então vem o tique do preenchedor (§ Trabalho).
+
+Colocar: o material segurado é usado por um jogador falso na face de cima do bloco abaixo da célula; quando esse bloco também é substituível (ar, grama), na própria célula, para que o bloco caia nela como na 1.2.5. Quebrar: solta o que o bloco solta, sem ferramenta, e deixa ar.
+
+O estado `active` do bloco acompanha **ativo** (§ Trabalho): a textura do topo e da base mostra se o preenchedor trabalha. Um portão vizinho vê o preenchedor como máquina (ativo) e as ações Ligado, Desligado e Laço mudam o modo.
+
 ## O que é salvo
 
-Além dos itens e da caixa: se está **terminado** e o **modo** (na ordem Desconhecido, Ligado, Desligado, Laço). Um preenchedor salvo terminado continua terminado quando, ao carregar, reencontra o padrão da grade (só nesse primeiro recálculo; no modo Laço ele recomeça).
+Além dos itens (`Items`), da caixa (`box`, seis inteiros) e do MJ guardado (`mj`): se está **terminado** (`done`) e o **modo** (`mode`, pelo nome: `UNKNOWN`, `ON`, `OFF`, `LOOP`). O cliente recebe a caixa, o número do padrão (`pattern`, 0 sem padrão) e `done`. Um preenchedor salvo terminado continua terminado quando, ao carregar, reencontra o padrão da grade (só nesse primeiro recálculo; no modo Laço ele recomeça).
 
 ## Diferenças
 
