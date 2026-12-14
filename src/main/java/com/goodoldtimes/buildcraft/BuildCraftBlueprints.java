@@ -14,6 +14,8 @@ import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -53,6 +55,20 @@ public final class BuildCraftBlueprints {
 	/** The screen of the architect table, {@code good-old-times:architect_table}; the opening data is the table's position. */
 	private static final ExtendedMenuType<ArchitectMenu, BlockPos> ARCHITECT_TABLE_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id(ARCHITECT_TABLE_ID), new ExtendedMenuType<>(ArchitectMenu::client, BlockPos.STREAM_CODEC));
+
+	/** Id of the builder's block, item, block entity and menu. */
+	public static final String BUILDER_ID = "builder";
+	/** The builder: metal, strength 0.7, a pickaxe mines it fastest. */
+	public static final BuilderBlock BUILDER = CoreBlocks.register(BUILDER_ID, BuilderBlock::new,
+			BlockBehaviour.Properties.of().strength(0.7F).sound(BlockSoundSets.METAL), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem BUILDER_ITEM = CoreItems.register(BUILDER_ID, properties -> new BlockItem(BUILDER, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The builder's block entity, {@code good-old-times:builder}. */
+	public static final BlockEntityType<BuilderBlockEntity> BUILDER_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id(BUILDER_ID), FabricBlockEntityTypeBuilder.create(BuilderBlockEntity::new, BUILDER).build());
+	/** The screen of the builder, {@code good-old-times:builder}; the opening data is the builder's position. */
+	private static final ExtendedMenuType<BuilderMenu, BlockPos> BUILDER_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id(BUILDER_ID), new ExtendedMenuType<>(BuilderMenu::client, BlockPos.STREAM_CODEC));
 
 	/** Id of the blueprint library's block, item, block entity and menu. */
 	public static final String BLUEPRINT_LIBRARY_ID = "blueprint_library";
@@ -101,6 +117,11 @@ public final class BuildCraftBlueprints {
 		return ARCHITECT_TABLE_MENU;
 	}
 
+	/** The menu type of the builder. */
+	public static ExtendedMenuType<BuilderMenu, BlockPos> builderMenu() {
+		return BUILDER_MENU;
+	}
+
 	/** The menu type of the blueprint library. */
 	public static ExtendedMenuType<BlueprintLibraryMenu, BlockPos> blueprintLibraryMenu() {
 		return BLUEPRINT_LIBRARY_MENU;
@@ -111,7 +132,11 @@ public final class BuildCraftBlueprints {
 		BlueprintBlockRules.registerVanillaRules();
 		CoreCreativeTab.add(TEMPLATE, BLUEPRINT);
 		CoreCreativeTab.add(ARCHITECT_TABLE_ITEM);
+		CoreCreativeTab.add(BUILDER_ITEM);
 		CoreCreativeTab.add(BLUEPRINT_LIBRARY_ITEM);
+		BuildCraftEnergy.MJ.registerForBlockEntity((builder, context) -> builder.mjReceiver(), BUILDER_BLOCK_ENTITY);
+		// pipes and hoppers reach the material slots only (the builder's sided slots)
+		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, BUILDER_BLOCK_ENTITY);
 		PayloadTypeRegistry.clientboundPlay().register(BlueprintLibraryMenu.PagePayload.TYPE, BlueprintLibraryMenu.PagePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(BlueprintNamePayload.TYPE, BlueprintNamePayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(BlueprintNamePayload.TYPE,
