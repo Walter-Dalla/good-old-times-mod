@@ -103,6 +103,8 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	/** The path the build is repeated along, its first point the builder; null without one. */
 	private @Nullable List<Cell> path;
 	private @Nullable PathIterator pathIterator;
+	/** Whether the world counts as creative for this builder; null = ask the server. Never saved nor synced. */
+	private @Nullable Boolean creativeOverride;
 	/** The world time of the last work the store itself started, as the original's latency tracker. */
 	private long workMark;
 	/** The real stacks the template mode took out of the inventories, by the count handed to the robot. */
@@ -183,6 +185,20 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	/** The power pipes are asked for 25 MJ while there is a build or a path under way and the builder is not done. */
 	int powerRequest() {
 		return (build != null || pathIterator != null) && !done ? MJ_PER_STEP : 0;
+	}
+
+	/**
+	 * Only the gametests use this: their world is creative, where a blueprint is built without
+	 * paying. {@code true} or {@code false} decides for this builder; {@code null} (the default)
+	 * asks the server's default game mode. Never saved nor synced.
+	 */
+	public void setCreativeOverride(@Nullable Boolean creative) {
+		this.creativeOverride = creative;
+	}
+
+	/** Whether the builder builds as in a creative world: the override, else the server's default game mode. */
+	private boolean creative(ServerLevel level) {
+		return creativeOverride != null ? creativeOverride : level.getServer().getDefaultGameType().isCreative();
 	}
 
 	/** Active while it is not done. */
@@ -299,7 +315,7 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		if (robot == null) {
 			robot = new BuildRobot<>();
 		}
-		robot.schedule(build.next(new Site(level), new BuilderInventory(this, level, worldPosition, taken)));
+		robot.schedule(build.next(new Site(level, creative(level)), new BuilderInventory(this, level, worldPosition, taken)));
 	}
 
 	/**
@@ -475,12 +491,14 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		}
 	};
 
-	/** What the world says to the build. Creative: the server's default game mode is creative. */
+	/** What the world says to the build. Creative: as the builder decides ({@link #creative(ServerLevel)}). */
 	private static final class Site implements BlueprintBuild.Site<Object> {
 		private final ServerLevel level;
+		private final boolean creative;
 
-		Site(ServerLevel level) {
+		Site(ServerLevel level, boolean creative) {
 			this.level = level;
+			this.creative = creative;
 		}
 
 		@Override
@@ -495,7 +513,7 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 
 		@Override
 		public boolean creative() {
-			return level.getServer().getDefaultGameType().isCreative();
+			return creative;
 		}
 	}
 
