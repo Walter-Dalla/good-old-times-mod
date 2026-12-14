@@ -55,6 +55,26 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | traje quântico | `QuantumRule`, `QuantumArmorItem` | Efeitos de cada peça por tick, cada uma paga com a própria carga |
 | combustível juntado | `CannerRule.fuelGathered()`, `CannerRule.Fuel` | Modo de combustível da enlatadora; salvo como `fuel_quality` |
 
+## Forestry
+
+| Negócio | Código | Evite / nota |
+|---|---|---|
+| apatita | `apatite`, `apatite_ore` (`ForestryResources`) | Gema do minério de apatita; o minério usa o veio de minério do jogo |
+| solo de pântano | `bog_earth` (`BogEarthBlock`, `BogEarthRule`) | "bog earth". Com água ao redor amadurece e vira turfa; nunca é gerado no mundo |
+| turfa | `peat` | Sai do solo de pântano maduro; combustível do motor a turfa e da fornalha |
+| turfa betuminosa | `bituminous_peat` | Combustível mais forte do motor a turfa |
+| cinzas | `ash` | Resto do motor a turfa; vira composto. "pó de cinza" |
+| composto | `compost` | Feito de trigo ou de cinzas com terra. O fertilizante do Forestry é `forestry_fertilizer`, não o `fertilizer` do IC2 |
+| máquina robusta | `sturdy_machine` (`ForestryItems.STURDY_MACHINE`) | "sturdy machine", "casco". Peça das máquinas do Forestry; a versão endurecida fica para depois |
+| motor do Forestry | `ForestryEngineKind`, `ForestryEngineRule` | Os três motores; energia e calor numa regra pura, nunca explodem. Não confundir com o `EngineRule` do BuildCraft |
+| estágio de calor do Forestry | `HeatStage` | Sai do calor contra o máximo do tipo; dá a velocidade do pistão e a cor do tronco. Não é o `EnergyStage` do BuildCraft |
+| motor a turfa | `peat_fired_engine` (`PeatEngineRule`) | Queima turfa ou turfa betuminosa e deixa cinzas |
+| motor a biogás | `biogas_engine` (`BiogasEngineRule`) | Queima água ou biomassa do tanque de combustível; a lava do tanque de aquecimento o esquenta |
+| motor elétrico | `electrical_engine` (`ElectricalEngineRule`) | Recebe EU e entrega MJ; não confundir com as máquinas elétricas do IC2 |
+| gerador biológico | `bio_generator` (`BioGeneratorRule`, `ForestryGenerator`) | "bio generator". Queima biomassa ou biocombustível e entrega EU |
+| biomassa | `biomass` (`ForestryFluids.BIOMASS`) | Líquido sem bloco no mundo, só em balde e tanque |
+| biocombustível | `biofuel` (`ForestryFluids.BIOFUEL`) | Líquido sem bloco no mundo. A `biofuel_cell` é do IC2, outro item |
+
 ## Minecraft 26.4
 
 | Negócio | Código | Evite / nota |

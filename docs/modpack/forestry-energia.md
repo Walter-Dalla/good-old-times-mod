@@ -154,7 +154,8 @@ O gerador biológico (`bio_generator`, original `MachineGenerator`) transforma b
 - **Nível do tanque** (visto de fora): vazio abaixo de 5 % do tanque, baixo abaixo de 30 %, médio abaixo de 60 %, alto abaixo de 90 %, máximo a partir daí (porcentagem inteira, arredondada para baixo).
 
 - **No mundo:** dureza 1,5, quebrado com qualquer picareta, deixa cair a si mesmo e espalha o conteúdo do compartimento. É uma fonte da rede de EU: envia por todas as faces, não recebe por nenhuma; declara à rede pacote máximo 20 (ver § Diferenças e manias). O tanque recebe biomassa e biocombustível por qualquer face (só entrada, unidades de 81 gotas); o compartimento aceita da automação de itens, por qualquer face, só recipientes cheios desses dois fluidos, e nada sai por ela. Motores podem apontar para ele: o gerador se apresenta como receptor de MJ que não aceita nada (mínimo 0, máximo 0, pedido 0), então o motor nunca começa um golpe (o original o configurava assim). Está virado para um lado (`facing`, horizontal): colocado por um jogador, aponta de volta para ele; o lado só muda o desenho.
-- **Tela** (`bio_generator`): o compartimento na posição do original, o inventário, as unidades e o fluido do tanque, o reservatório e o seu máximo. O título é o nome do gerador.
+- **Tela** (`bio_generator`): o compartimento na posição do original, o inventário, as unidades e o fluido do tanque, o reservatório e o seu máximo. O título é o nome do gerador e é o único texto (sem o rótulo do inventário). A barra de energia, de 18 de altura, cresce para a direita com o reservatório em escala de 49; o medidor do tanque (16 × 58) enche de baixo com o desenho do líquido e leva a escala por cima, só enquanto há líquido no tanque.
+- **Desenho no mundo:** a máquina inteira é desenhada pelo renderizador: duas placas de 16 × 4 × 16 e dois tanques de 12 × 16 × 6 lado a lado entre elas (o de recurso no desenho do seu nível, o de produto sempre vazio). Em pé (como no item), as placas ficam embaixo e em cima; no mundo a máquina está deitada: virada para oeste, as placas são as paredes leste e oeste, e para as outras direções esse desenho gira em torno do eixo vertical, um quarto de volta no sentido horário (visto de cima) para norte, meia volta para leste, três quartos para sul.
 - **Receita:** lingotes de ouro nas colunas da esquerda e da direita, vidro no centro de cima e de baixo, máquina robusta no meio.
 
 Salvo: o reservatório (`eu`), fluido e quantidade do tanque (`fuel`, `fuelQty`) e a marca do meio tique (`halfTick`).
@@ -186,3 +187,14 @@ Diferença: o item mostra o motor inteiro parado (pistão encostado na caldeira)
 Plantas: os motores não têm regra de planta própria; o construtor do BuildCraft os copia pela regra padrão (estado girado com a planta, dados salvos incluídos; `buildcraft-plantas.md` § Regra padrão).
 
 Diferença: o original esquecia, ao carregar o mundo, a energia e o progresso do pistão (escrevia com um nome e lia com outro); aqui os dois são salvos e restaurados (decisão do dono do projeto, 2026-12-13).
+
+## Adiado
+
+- **Leite, óleo de sementes e mel como combustível do motor a biogás:** parte 2, execução `forestry-factory`.
+- **Outros líquidos e recipientes** (lata vazia, cápsulas; a lata e as cápsulas cheias no compartimento do motor a biogás e do gerador): parte 2, execução `forestry-factory`.
+- **Biocombustível no motor a combustão e na refinaria do BuildCraft:** parte 2, execução `forestry-factory`.
+- **Máquina endurecida:** parte 2, execução `forestry-factory`.
+- **Receitas do solo de pântano × 8:** parte 2, execução `forestry-factory`.
+- **Húmus e fazenda de turfa:** parte 3, execução `forestry-cultivation`.
+- **Receita da turfa betuminosa (com própolis) e cinzas vindas das abelhas:** parte 4, execução `forestry-apiculture`.
+- **Gatilho de combustível baixo (25 %) dos motores para as portas lógicas do BuildCraft, caixotes, listas das mochilas, conquistas e descrições dos itens:** parte 5, execução `forestry-storage`.
