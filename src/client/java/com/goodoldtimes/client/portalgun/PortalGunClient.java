@@ -2,6 +2,8 @@ package com.goodoldtimes.client.portalgun;
 
 import com.goodoldtimes.portalgun.PortalGun;
 
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -26,5 +28,6 @@ public final class PortalGunClient {
 				(WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
 				PortalGun.PORTAL_BLOCK_ENTITY, PortalRenderer::new);
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PortalGun.PORTAL_PROJECTILE, PortalProjectileRenderer::new);
+		ParticleProviderRegistry.getInstance().register(PortalGun.PORTAL_SPARK, PortalSparkParticle.Provider::new);
 	}
 }
