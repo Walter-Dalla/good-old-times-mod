@@ -43,6 +43,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
@@ -637,6 +638,25 @@ public class BuildCraftBlueprintGameTests {
 					check(helper, store.get(template).isPresent(), "delete took the entry out of the store");
 				})
 				.thenSucceed();
+	}
+
+	/** A library broken with items in its four slots drops none of them, as the original's. */
+	@GameTest(maxTicks = 40)
+	public void brokenLibraryDropsNoItem(GameTestHelper helper) {
+		helper.setBlock(LIBRARY, BuildCraftBlueprints.BLUEPRINT_LIBRARY);
+		BlueprintLibraryBlockEntity library = helper.getBlockEntity(LIBRARY, BlueprintLibraryBlockEntity.class);
+		library.setItem(BlueprintLibraryBlockEntity.IN_SLOT, new ItemStack(BuildCraftBlueprints.BLUEPRINT));
+		library.setItem(BlueprintLibraryBlockEntity.STORED_SLOT, new ItemStack(BuildCraftBlueprints.TEMPLATE));
+		library.setItem(BlueprintLibraryBlockEntity.BLANK_SLOT, new ItemStack(BuildCraftBlueprints.TEMPLATE));
+		library.setItem(BlueprintLibraryBlockEntity.OUT_SLOT, new ItemStack(Items.PAPER, 5));
+		helper.destroyBlock(LIBRARY);
+		helper.runAfterDelay(2, () -> {
+			helper.assertBlockPresent(Blocks.AIR, LIBRARY);
+			long dropped = helper.getEntities(EntityTypes.ITEM, LIBRARY, 3).stream()
+					.filter(item -> item.getItem().getItem() instanceof BlueprintItem || item.getItem().is(Items.PAPER)).count();
+			check(helper, dropped == 0, dropped + " slot items dropped");
+			helper.succeed();
+		});
 	}
 
 	/** Pages through the menu until the entry shows, then clicks its row. */
