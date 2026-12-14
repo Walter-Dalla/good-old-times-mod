@@ -28,6 +28,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
@@ -46,6 +47,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.decoration.painting.Painting;
+import net.minecraft.world.entity.decoration.painting.PaintingVariants;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -666,6 +669,80 @@ public class PortalGunGameTests {
 			}
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A painting hung in a linked wall portal's lower cell and a resting portal gun shot in its
+	 * upper cell both touch the portal and would pass by the rule, and both stay where they are.
+	 */
+	@GameTest
+	public void paintingAndProjectileStay(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "paintingAndProjectileStay");
+		ServerLevel level = helper.getLevel();
+		wall(helper, 1, 4, Blocks.STONE);
+		wall(helper, 5, 4, Blocks.STONE);
+		PortalNetwork.Opened blue = open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 4), Direction.NORTH).orElseThrow();
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 4), Direction.NORTH).orElseThrow();
+		BlockPos lower = linkCell(blue);
+		BlockPos upper = lower.above();
+		Painting painting = new Painting(level, lower, Direction.NORTH,
+				level.registryAccess().lookupOrThrow(Registries.PAINTING_VARIANT).getOrThrow(PaintingVariants.KEBAB));
+		level.addFreshEntity(painting);
+		PortalProjectileEntity shot = PortalProjectileEntity.launch(level, Vec3.atCenterOf(upper), Vec3.ZERO, key, PortalColour.BLUE);
+		AABB size = shot.getBoundingBox();
+		shot.setPos(upper.getX() + 0.5, upper.getY() + 0.5, upper.getZ() + 1.0 - size.getZsize() / 2.0);
+		Vec3 paintingAt = painting.position();
+		Vec3 shotAt = shot.position();
+		expectedExit(helper, lower, painting, painting.getDeltaMovement(), 0.0F);
+		expectedExit(helper, upper, shot, shot.getDeltaMovement(), 0.0F);
+		helper.runAfterDelay(3, () -> {
+			check(helper, !painting.isRemoved() && painting.position().equals(paintingAt), "the painting went to " + painting.position());
+			check(helper, !shot.isRemoved() && shot.position().equals(shotAt), "the shot went to " + shot.position());
+			painting.discard();
+			shot.discard();
+			PortalNetwork.of(level).closeKey(level, key);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * An item thrown up out of a floor portal keeps its fall distance while it rises, is remembered
+	 * by the cell it came out of, and has its fall distance cleared on that cell's tick once it no
+	 * longer rises; after that the cell forgets it.
+	 */
+	@GameTest
+	public void fallDistanceIsClearedAfterRising(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "fallDistanceIsClearedAfterRising");
+		ServerLevel level = helper.getLevel();
+		floorPad(helper, 2, 2);
+		floorPad(helper, 5, 5);
+		BlockPos cell = linkCell(open(helper, key, PortalColour.BLUE, new BlockPos(2, 1, 2), Direction.UP).orElseThrow());
+		BlockPos exitCell = linkCell(open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 5), Direction.UP).orElseThrow());
+		ItemEntity item = new ItemEntity(level, cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 0.5, new ItemStack(Items.STONE));
+		item.setDeltaMovement(0.0, -0.5, 0.0);
+		level.addFreshEntity(item);
+		TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.0F);
+		check(helper, expected.rising() && !expected.clearFall(), "the rule does not throw the item up: " + expected);
+		PortalBlockEntity in = (PortalBlockEntity) level.getBlockEntity(cell);
+		PortalBlockEntity out = (PortalBlockEntity) level.getBlockEntity(exitCell);
+		PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), in);
+		check(helper, out.remembers(item), "the exit cell does not remember the item");
+
+		item.fallDistance = 10.0;
+		PortalBlockEntity.serverTick(level, exitCell, level.getBlockState(exitCell), out);
+		check(helper, item.fallDistance == 10.0 && out.remembers(item), "cleared while rising: fall " + item.fallDistance);
+
+		item.setDeltaMovement(0.0, 0.0, 0.0);
+		PortalBlockEntity.serverTick(level, exitCell, level.getBlockState(exitCell), out);
+		check(helper, item.fallDistance == 0.0, "not cleared once it stopped rising: fall " + item.fallDistance);
+		check(helper, !out.remembers(item), "the exit cell still remembers the item");
+
+		item.fallDistance = 10.0;
+		PortalBlockEntity.serverTick(level, exitCell, level.getBlockState(exitCell), out);
+		check(helper, item.fallDistance == 10.0, "cleared after it was forgotten: fall " + item.fallDistance);
+		item.discard();
+		PortalNetwork.of(level).closeKey(level, key);
+		helper.succeed();
 	}
 
 	/** Stone under {@code (x, 1, z)} and its eight neighbours, for a floor portal. */

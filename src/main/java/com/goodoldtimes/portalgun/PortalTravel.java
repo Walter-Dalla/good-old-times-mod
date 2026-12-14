@@ -1,5 +1,6 @@
 package com.goodoldtimes.portalgun;
 
+import java.util.Iterator;
 import java.util.Optional;
 
 import com.goodoldtimes.portalgun.rule.PortalPlane;
@@ -9,8 +10,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
@@ -43,9 +46,14 @@ public final class PortalTravel {
 		}
 	}
 
-	/** Whether {@code entity} may go through a portal at all; a spectator does not, as with the game's own portals. */
+	/**
+	 * Whether {@code entity} may go through a portal at all: never the gun's shot, a painting or
+	 * another hanging entity, nor a passenger (its vehicle carries it); a spectator does not either,
+	 * as with the game's own portals.
+	 */
 	static boolean travels(Entity entity) {
-		return !entity.isRemoved() && !entity.isSpectator();
+		return !(entity instanceof PortalProjectileEntity) && !(entity instanceof HangingEntity) && !entity.isPassenger()
+				&& !entity.isRemoved() && !entity.isSpectator();
 	}
 
 	/**
@@ -67,8 +75,12 @@ public final class PortalTravel {
 		TravelRule.Exit exit = TravelRule.exit(new TravelRule.Entry(plane, cell(pos), new PortalPlane(target.set(), target.type(), false),
 				cell(target.cell()), cell(target.topCell()), body, entity.getY(), entity.getYRot(), legacyOffset,
 				entity instanceof LivingEntity, entity.onGround()));
+		sound(level, entity, PortalGunSounds.ENTER, PortalGunSounds.VOLUME_ENTER);
 		Entity moved = entity.teleport(new TeleportTransition(level, new Vec3(exit.x(), exit.feetY(), exit.z()),
 				new Vec3(exit.vx(), exit.vy(), exit.vz()), exit.yaw(), entity.getXRot(), TeleportTransition.DO_NOTHING));
+		if (moved == null) {
+			return;
+		}
 		if (exit.jump() && moved instanceof LivingEntity living) {
 			living.jumpFromGround();
 		}
@@ -80,6 +92,44 @@ public final class PortalTravel {
 			// Until the client reports again, the server reads the speed the player leaves with, not the one it entered with.
 			player.setKnownMovement(player.getDeltaMovement());
 		}
+		if (exit.clearFall()) {
+			moved.resetFallDistance();
+		}
+		if (exit.rising() && level.getBlockEntity(exitCell(plane, target)) instanceof PortalBlockEntity out) {
+			out.remember(moved);
+		}
+		sound(level, moved, PortalGunSounds.EXIT, PortalGunSounds.VOLUME_EXIT);
+	}
+
+	/**
+	 * Every entity {@code portal} remembers as rising out of it that no longer rises, or is gone,
+	 * has its fall distance cleared and is forgotten.
+	 */
+	static void settle(PortalBlockEntity portal) {
+		Iterator<Entity> rising = portal.rising().iterator();
+		while (rising.hasNext()) {
+			Entity entity = rising.next();
+			if (entity.isRemoved() || movement(entity).y <= 0.0) {
+				entity.resetFallDistance();
+				rising.remove();
+			}
+		}
+	}
+
+	/**
+	 * The linked cell a body comes out of, as {@link TravelRule#exit} picks it: the cell of the same
+	 * kind (top for top), except from a floor or a ceiling into a wall, always the wall's link cell.
+	 */
+	private static BlockPos exitCell(PortalPlane plane, PortalNetwork.Target target) {
+		if (plane.set() != PortalPlane.WALL && target.set() == PortalPlane.WALL) {
+			return target.cell();
+		}
+		return plane.top() ? target.topCell() : target.cell();
+	}
+
+	/** {@code sound} at the entity, as the original played it on the entity, at normal pitch. */
+	private static void sound(ServerLevel level, Entity entity, SoundEvent sound, float volume) {
+		level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), sound, entity.getSoundSource(), volume, 1.0F);
 	}
 
 	private static TravelRule.Cell cell(BlockPos pos) {
