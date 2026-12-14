@@ -3,6 +3,7 @@ package com.goodoldtimes.client.forestry;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryFluids;
+import com.goodoldtimes.forestry.ForestryGenerator;
 
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 
@@ -16,8 +17,9 @@ import net.minecraft.core.WritableRegistry;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Client registration of Forestry: the models of the biomass and the biofuel, the engines'
- * renderer and the screens of the peat-fired and the biogas engine.
+ * Client registration of Forestry: the models of the biomass and the biofuel, the engines' and
+ * the bio generator's renderers and the screens of the peat-fired engine, the biogas engine and
+ * the bio generator.
  */
 public final class ForestryClient {
 	private ForestryClient() {
@@ -32,9 +34,11 @@ public final class ForestryClient {
 		// Two method references, two providers: a registry refuses the same value twice.
 		BlockEntityRenderers.register(renderers, ForestryEnergy.ENGINE_BLOCK_ENTITY, ForestryEngineRenderer::new);
 		BlockEntityRenderers.register(renderers, ForestryEnergy.ELECTRICAL_ENGINE_BLOCK_ENTITY, ForestryEngineRenderer::new);
+		BlockEntityRenderers.register(renderers, ForestryGenerator.BLOCK_ENTITY, BioGeneratorRenderer::new);
 		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens = screens();
 		MenuScreens.register(screens, ForestryEnergy.PEAT_ENGINE_MENU, PeatEngineScreen::new);
 		MenuScreens.register(screens, ForestryEnergy.BIOGAS_ENGINE_MENU, BiogasEngineScreen::new);
+		MenuScreens.register(screens, ForestryGenerator.MENU, BioGeneratorScreen::new);
 	}
 
 	/** The vanilla helper takes a WritableRegistry; the client registry is declared as Registry. */

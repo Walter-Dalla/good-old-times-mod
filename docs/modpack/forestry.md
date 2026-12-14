@@ -91,6 +91,11 @@ Hoje: feature `good-old-times:ore_apatite` (veio do jogo, 8 blocos, só em `#min
 
 ## Adiado
 
-- **Receita da turfa betuminosa** (cinzas, turfa e própolis): espera a própolis, que vem com as abelhas (parte 4).
-- **Receitas do solo de pântano × 8** (com lata, cápsula de cera ou cápsula refratária de água): esperam esses recipientes (parte 2).
-- **Húmus** (o outro solo do mesmo bloco original): parte 3, como bloco próprio.
+- **Receita da turfa betuminosa** (cinzas, turfa e própolis): espera a própolis, que vem com as abelhas (parte 4, execução `forestry-apiculture`).
+- **Cinzas vindas das abelhas:** parte 4, execução `forestry-apiculture`.
+- **Receitas do solo de pântano × 8** (com lata, cápsula de cera ou cápsula refratária de água): esperam esses recipientes (parte 2, execução `forestry-factory`).
+- **Outros líquidos e recipientes** (lata vazia, cápsulas e os líquidos que eles levam): parte 2, execução `forestry-factory`.
+- **Máquina endurecida** (a versão reforçada da máquina robusta): parte 2, execução `forestry-factory`.
+- **Húmus** (o outro solo do mesmo bloco original): parte 3, como bloco próprio (execução `forestry-cultivation`).
+- **Fazenda de turfa** (a máquina que cuida do solo de pântano): parte 3, execução `forestry-cultivation`.
+- **Caixotes, listas das mochilas, conquistas e as descrições dos itens:** parte 5, execução `forestry-storage`.
