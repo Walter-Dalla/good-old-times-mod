@@ -10,6 +10,7 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -52,6 +53,10 @@ public final class ForestryEnergy {
 	public static final MenuType<PeatEngineMenu> PEAT_ENGINE_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id(ForestryEngineKind.PEAT_FIRED.id()), new MenuType<>(PeatEngineMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** The biogas engine's screen, id {@code good-old-times:biogas_engine}. */
+	public static final MenuType<BiogasEngineMenu> BIOGAS_ENGINE_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id(ForestryEngineKind.BIOGAS.id()), new MenuType<>(BiogasEngineMenu::client, FeatureFlags.VANILLA_SET));
+
 	private ForestryEnergy() {
 	}
 
@@ -61,6 +66,8 @@ public final class ForestryEnergy {
 		}
 		// Every face of an engine takes MJ from another engine into the engine's own store.
 		BuildCraftEnergy.MJ.registerForBlockEntity((engine, context) -> engine.rule().buffer(), ENGINE_BLOCK_ENTITY);
+		// The biogas engine's tanks take fluids on every face but its front.
+		FluidStorage.SIDED.registerForBlockEntity(ForestryEngineBlockEntity::fluidStorage, ENGINE_BLOCK_ENTITY);
 	}
 
 	public static ForestryEngineBlock block(ForestryEngineKind kind) {

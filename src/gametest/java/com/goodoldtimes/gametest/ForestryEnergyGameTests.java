@@ -9,14 +9,20 @@ import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryEngineBlock;
 import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
 import com.goodoldtimes.forestry.ForestryEngineKind;
+import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.ForestryResources;
+import com.goodoldtimes.forestry.energy.BiogasEngineRule;
 import com.goodoldtimes.forestry.energy.PeatEngineRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
 
 /** In-world checks of Forestry's engines: facing, wrenches, delivery. */
 public class ForestryEnergyGameTests {
@@ -193,6 +200,94 @@ public class ForestryEnergyGameTests {
 		check(helper, front == null || StorageUtil.simulateExtract(front, ItemVariant.of(ForestryResources.ASH), 1, null) == 0,
 				"the front gives ash");
 		helper.succeed();
+	}
+
+	/**
+	 * A lava bucket, then a water bucket, in the biogas engine's slot: the lava goes to the heating
+	 * tank, the water to the fuel tank, a bucket each, and the empty bucket stays in the slot.
+	 */
+	@GameTest
+	public void bucketsFillTheTwoTanks(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(Items.LAVA_BUCKET));
+		helper.runAfterDelay(2, () -> {
+			check(helper, rule.heatingTank().amount() == 1000 && rule.fuelTank().amount() == 0,
+					"heating " + rule.heatingTank().amount() + ", fuel " + rule.fuelTank().amount());
+			checkEmptyBucket(helper, engine);
+			engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(Items.WATER_BUCKET));
+			helper.runAfterDelay(2, () -> {
+				check(helper, rule.fuelTank().amount() == 1000 && "minecraft:water".equals(rule.fuelTank().fluid()),
+						"fuel " + rule.fuelTank().amount() + " of " + rule.fuelTank().fluid());
+				check(helper, rule.heatingTank().amount() == 1000, "heating " + rule.heatingTank().amount());
+				checkEmptyBucket(helper, engine);
+				helper.succeed();
+			});
+		});
+	}
+
+	/**
+	 * Lava and biomass in the tanks, the heat just short of 1000 and redstone: the lava heats the
+	 * engine past 1000, a cycle of biomass starts and the energy then rises by 5 each tick.
+	 */
+	@GameTest
+	public void biomassBurnsOnceHeated(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		rule.heatingTank().fill("minecraft:lava", 1000, true);
+		rule.fuelTank().fill("good-old-times:biomass", 5000, true);
+		rule.setHeat(BiogasEngineRule.BURN_HEAT - 10);
+		rule.setShutdown(true);
+		helper.setBlock(ENGINE.east(), Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(WARM_UP, () -> {
+			check(helper, rule.heat() > BiogasEngineRule.BURN_HEAT, "heat " + rule.heat());
+			check(helper, rule.burnTime() > 0 && engine.burning(), "no cycle runs");
+			check(helper, rule.fuelTank().amount() == 4000, "fuel " + rule.fuelTank().amount());
+			int before = rule.energy();
+			helper.runAfterDelay(MEASURED, () -> {
+				check(helper, rule.energy() == before + 5 * MEASURED,
+						"energy " + before + " then " + rule.energy() + " after " + MEASURED + " ticks");
+				helper.succeed();
+			});
+		});
+	}
+
+	/**
+	 * The fluid lookup finds the biogas engine's tanks on a side, not on the front: water goes to
+	 * the fuel tank, lava to the heating tank, and the fuel tank holding water refuses biomass.
+	 */
+	@GameTest
+	public void tanksTakeFluidsOnTheSidesOnly(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		check(helper, FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), Direction.WEST) == null,
+				"a fluid storage on the front");
+		Storage<FluidVariant> side = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), Direction.UP);
+		check(helper, side != null, "no fluid storage on the top");
+		check(helper, insert(side, FluidVariant.of(Fluids.WATER)) == FluidConstants.BUCKET,
+				"the top refuses water");
+		check(helper, insert(side, FluidVariant.of(Fluids.LAVA)) == FluidConstants.BUCKET,
+				"the top refuses lava");
+		check(helper, insert(side, FluidVariant.of(ForestryFluids.BIOMASS)) == 0, "the water tank takes biomass");
+		check(helper, rule.fuelTank().amount() == 1000 && rule.heatingTank().amount() == 1000,
+				"fuel " + rule.fuelTank().amount() + ", heating " + rule.heatingTank().amount());
+		helper.succeed();
+	}
+
+	private static long insert(Storage<FluidVariant> storage, FluidVariant fluid) {
+		try (Transaction transaction = Transaction.openOuter()) {
+			long inserted = storage.insert(fluid, FluidConstants.BUCKET, transaction);
+			transaction.commit();
+			return inserted;
+		}
+	}
+
+	private static void checkEmptyBucket(GameTestHelper helper, ForestryEngineBlockEntity engine) {
+		ItemStack slot = engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
+		check(helper, slot.is(Items.BUCKET) && slot.getCount() == 1, "the slot holds " + slot);
 	}
 
 	/** Sets the peat-fired engine burning peat, its ash counter one tick short of an ash. */

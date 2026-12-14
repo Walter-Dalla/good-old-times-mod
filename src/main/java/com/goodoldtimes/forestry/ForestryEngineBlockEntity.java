@@ -23,9 +23,13 @@ import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.InsertionOnlyStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.ResourceAmount;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,8 +70,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * two, it moves the stroke on by itself.
  * <p>
  * Automation reaches the slots on every face but the front: the peat-fired engine takes only its
- * fuels into the fuel slot and gives only ash from the waste slots. The slots spill when the block
- * goes.
+ * fuels into the fuel slot and gives only ash from the waste slots; the biogas engine's tanks take
+ * fluids ({@link #fluidStorage}). The slots spill when the block goes.
  */
 public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
 	/** The peat-fired engine's fuel slot and the biogas engine's container slot. */
@@ -101,6 +105,8 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 	private final ForestryEngineKind kind;
 	private final ForestryEngineRule rule;
 	private NonNullList<ItemStack> items;
+	/** The biogas engine's tanks as a fluid storage; null for the other kinds. */
+	private final @Nullable Tanks tanks;
 	/** Client side: what the last sync said. */
 	private HeatStage syncedStage = HeatStage.COOL;
 	private float syncedSpeed;
@@ -116,6 +122,7 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 		this.items = NonNullList.withSize(kind.slots(), ItemStack.EMPTY);
 		this.rule = kind.createRule(this);
 		rule.setFacing(side(state.getValue(ForestryEngineBlock.FACING)));
+		this.tanks = rule instanceof BiogasEngineRule biogas ? new Tanks(biogas) : null;
 	}
 
 	public ForestryEngineKind kind() {
@@ -338,6 +345,69 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 		}
 	}
 
+	/**
+	 * The fluid storage of the face {@code side} (null = no particular face): the biogas engine's
+	 * tanks on every face but the one it points to; nothing for the other kinds.
+	 */
+	public @Nullable Storage<FluidVariant> fluidStorage(@Nullable Direction side) {
+		if (tanks == null || front(side)) {
+			return null;
+		}
+		return tanks;
+	}
+
+	/** What the biogas engine's tanks held, for a transaction to roll back to. */
+	private record TankSnapshot(@Nullable String fuel, int fuelQty, @Nullable String heating, int heatingQty) {
+	}
+
+	/**
+	 * The biogas engine's two tanks seen from outside: insert only. Its fuels go to the fuel tank,
+	 * the heating fluid to the heating tank, each refused by a tank that holds another fluid.
+	 * Inserts are counted in whole units, rounded down.
+	 */
+	private final class Tanks extends SnapshotParticipant<TankSnapshot> implements InsertionOnlyStorage<FluidVariant> {
+		private final BiogasEngineRule biogas;
+
+		Tanks(BiogasEngineRule biogas) {
+			this.biogas = biogas;
+		}
+
+		@Override
+		public long insert(FluidVariant resource, long maxAmount, TransactionContext transaction) {
+			StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+			int units = (int) Math.min(maxAmount / DROPLETS_PER_UNIT, BiogasEngineRule.TANK_CAPACITY);
+			if (units <= 0) {
+				return 0;
+			}
+			String id = fluidId(resource);
+			int accepted = biogas.fill(id, units, false);
+			if (accepted > 0) {
+				updateSnapshots(transaction);
+				biogas.fill(id, accepted, true);
+			}
+			return accepted * DROPLETS_PER_UNIT;
+		}
+
+		@Override
+		protected TankSnapshot createSnapshot() {
+			return new TankSnapshot(biogas.fuelTank().fluid(), biogas.fuelTank().amount(), biogas.heatingTank().fluid(),
+					biogas.heatingTank().amount());
+		}
+
+		@Override
+		protected void readSnapshot(TankSnapshot snapshot) {
+			biogas.fuelTank().setFluid(snapshot.fuel());
+			biogas.fuelTank().setAmount(snapshot.fuelQty());
+			biogas.heatingTank().setFluid(snapshot.heating());
+			biogas.heatingTank().setAmount(snapshot.heatingQty());
+		}
+
+		@Override
+		protected void onFinalCommit() {
+			setChanged();
+		}
+	}
+
 	/** The facing is a block state property: every change reaches the rule. */
 	@Override
 	@SuppressWarnings("deprecation")
@@ -475,6 +545,7 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 	protected @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
 		return switch (kind) {
 			case PEAT_FIRED -> PeatEngineMenu.server(containerId, inventory, this);
+			case BIOGAS -> BiogasEngineMenu.server(containerId, inventory, this);
 			default -> null;
 		};
 	}
