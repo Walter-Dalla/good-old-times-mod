@@ -1,5 +1,995 @@
 package com.goodoldtimes.gametest;
 
-/** In-world checks of Portal Gun; none until the mod is recreated. */
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import com.goodoldtimes.portalgun.PortalBlockEntity;
+import com.goodoldtimes.portalgun.PortalGunActions;
+import com.goodoldtimes.portalgun.PortalGun;
+import com.goodoldtimes.portalgun.PortalGunItem;
+import com.goodoldtimes.portalgun.PortalGunSounds;
+import com.goodoldtimes.portalgun.PortalNetwork;
+import com.goodoldtimes.portalgun.PortalProjectileEntity;
+import com.goodoldtimes.portalgun.PortalTravel;
+import com.goodoldtimes.portalgun.rule.ChannelKey;
+import com.goodoldtimes.portalgun.rule.GunRule;
+import com.goodoldtimes.portalgun.rule.PortalChannel;
+import com.goodoldtimes.portalgun.rule.PortalColour;
+import com.goodoldtimes.portalgun.rule.PortalPlane;
+import com.goodoldtimes.portalgun.rule.TravelRule;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.chicken.Chicken;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.decoration.painting.Painting;
+import net.minecraft.world.entity.decoration.painting.PaintingVariants;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/** In-world checks of Portal Gun. */
 public class PortalGunGameTests {
+	/**
+	 * A single blue gun in slot 5 and a single orange gun in slot 2: one inventory tick leaves a
+	 * plain gun of the default channel that last fired blue in slot 2, and slot 5 empty.
+	 */
+	@GameTest
+	public void singleGunsMergeInTheInventory(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.getInventory().setItem(5, single(PortalColour.BLUE));
+		player.getInventory().setItem(2, single(PortalColour.ORANGE));
+		player.getInventory().tick();
+		ItemStack merged = player.getInventory().getItem(2);
+		check(helper, merged.is(PortalGun.PORTAL_GUN), "slot 2 holds " + merged);
+		check(helper, PortalGunItem.channel(merged) == PortalChannel.DEF, "merged channel " + PortalGunItem.channel(merged));
+		check(helper, PortalGunItem.single(merged) == GunRule.Single.NONE, "merged gun is single " + PortalGunItem.single(merged));
+		check(helper, PortalGunItem.last(merged) == PortalColour.BLUE, "merged last colour " + PortalGunItem.last(merged));
+		check(helper, player.getInventory().getItem(5).isEmpty(), "slot 5 holds " + player.getInventory().getItem(5));
+		helper.succeed();
+	}
+
+	/** A single blue gun with no orange one beside it stays as it is. */
+	@GameTest
+	public void oneSingleGunStaysAsItIs(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.getInventory().setItem(3, single(PortalColour.BLUE));
+		player.getInventory().tick();
+		ItemStack gun = player.getInventory().getItem(3);
+		check(helper, gun.is(PortalGun.PORTAL_GUN), "slot 3 holds " + gun);
+		check(helper, PortalGunItem.single(gun) == GunRule.Single.BLUE, "the gun became single " + PortalGunItem.single(gun));
+		check(helper, PortalGunItem.last(gun) == PortalColour.BLUE, "last colour " + PortalGunItem.last(gun));
+		helper.succeed();
+	}
+
+	/**
+	 * The recipes match a gun that only has its item defaults (no component patch): a fresh gun and
+	 * light blue dye give the {@code coop_a} gun that last fired blue; a fresh gun with orange as its
+	 * last colour and a porkchop give the orange {@code self} gun; the furnace turns a fresh gun into
+	 * the single blue gun. A dyed gun is no input of a second dye.
+	 */
+	@GameTest
+	public void recipesMatchAGunWithItsDefaults(GameTestHelper helper) {
+		ItemStack fresh = new ItemStack(PortalGun.PORTAL_GUN);
+		check(helper, fresh.getComponentsPatch().isEmpty(), "a fresh gun has a patch " + fresh.getComponentsPatch());
+		ItemStack coopA = craft(helper, fresh, new ItemStack(Items.DYE.pick(DyeColor.LIGHT_BLUE)));
+		checkGun(helper, coopA, PortalChannel.COOP_A, GunRule.Single.NONE, PortalColour.BLUE, "fresh gun + light blue dye");
+		ItemStack orange = new ItemStack(PortalGun.PORTAL_GUN);
+		orange.set(PortalGun.LAST, PortalColour.ORANGE);
+		checkGun(helper, craft(helper, orange, new ItemStack(Items.PORKCHOP)), PortalChannel.SELF, GunRule.Single.NONE, PortalColour.ORANGE,
+				"orange gun + porkchop");
+		check(helper, craft(helper, coopA, new ItemStack(Items.DYE.pick(DyeColor.YELLOW))).isEmpty(), "a dyed gun took a second dye");
+		SingleRecipeInput input = new SingleRecipeInput(new ItemStack(PortalGun.PORTAL_GUN));
+		ItemStack smelted = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.SMELTING, input, helper.getLevel())
+				.map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
+		checkGun(helper, smelted, PortalChannel.DEF, GunRule.Single.BLUE, PortalColour.BLUE, "fresh gun in the furnace");
+		helper.succeed();
+	}
+
+	/** The merge runs while the player holds something that is not a gun. */
+	@GameTest
+	public void singleGunsMergeWhileAnotherItemIsHeld(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.getInventory().setSelectedSlot(0);
+		player.getInventory().setItem(0, new ItemStack(Items.STICK));
+		player.getInventory().setItem(20, single(PortalColour.ORANGE));
+		player.getInventory().setItem(12, single(PortalColour.BLUE));
+		player.getInventory().tick();
+		check(helper, player.getMainHandItem().is(Items.STICK), "held item " + player.getMainHandItem());
+		checkGun(helper, player.getInventory().getItem(12), PortalChannel.DEF, GunRule.Single.NONE, PortalColour.BLUE, "slot 12");
+		check(helper, player.getInventory().getItem(20).isEmpty(), "slot 20 holds " + player.getInventory().getItem(20));
+		helper.succeed();
+	}
+
+	/** A change of the held gun's components never asks for the equip animation again. */
+	@GameTest
+	public void aComponentChangeDoesNotReplayTheEquipAnimation(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack before = new ItemStack(PortalGun.PORTAL_GUN);
+		ItemStack after = before.copy();
+		after.set(PortalGun.LAST, PortalColour.ORANGE);
+		check(helper, !PortalGun.PORTAL_GUN.allowComponentsUpdateAnimation(player, InteractionHand.MAIN_HAND, before, after),
+				"the gun asked for the equip animation");
+		helper.succeed();
+	}
+
+	/**
+	 * A portal cell keeps every field the renderer needs: written on the server, the update tag
+	 * loaded into a fresh entity gives them back. A portal block with no data goes away on its
+	 * first server tick.
+	 */
+	@GameTest
+	public void portalBlockKeepsItsData(GameTestHelper helper) {
+		BlockPos cell = new BlockPos(1, 2, 1);
+		BlockPos bare = new BlockPos(4, 2, 4);
+		helper.setBlock(cell, PortalGun.PORTAL);
+		helper.setBlock(bare, PortalGun.PORTAL);
+		PortalBlockEntity server = helper.getBlockEntity(cell, PortalBlockEntity.class);
+		BlockPos pair = helper.absolutePos(cell.above());
+		server.setup(new ChannelKey(PortalChannel.SELF, "Steve"), PortalColour.ORANGE, new PortalPlane(PortalPlane.WALL, 3, false), pair, true);
+		CompoundTag tag = server.getUpdateTag(helper.getLevel().registryAccess());
+		PortalBlockEntity client = new PortalBlockEntity(server.getBlockPos(), server.getBlockState());
+		client.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		check(helper, client.hasData(), "no data from " + tag);
+		check(helper, client.key().equals(new ChannelKey(PortalChannel.SELF, "Steve")), "key " + client.key());
+		check(helper, client.colour() == PortalColour.ORANGE, "colour " + client.colour());
+		check(helper, client.plane().equals(new PortalPlane(PortalPlane.WALL, 3, false)), "plane " + client.plane());
+		check(helper, pair.equals(client.pair()), "pair " + client.pair());
+		check(helper, client.linked(), "not linked");
+		helper.runAfterDelay(2, () -> {
+			helper.assertBlockPresent(Blocks.AIR, bare);
+			helper.assertBlockPresent(PortalGun.PORTAL, cell);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A blue and an orange portal of one key link to each other: each cell answers the other
+	 * portal's cells and plane, the mask has both bits and every cell is marked linked.
+	 */
+	@GameTest
+	public void twoColoursLink(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "twoColoursLink");
+		wall(helper, 1, 3, Blocks.STONE);
+		wall(helper, 5, 3, Blocks.STONE);
+		PortalNetwork.Opened blue = open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 3), Direction.NORTH).orElseThrow();
+		PortalNetwork.Opened orange = open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 3), Direction.NORTH).orElseThrow();
+		check(helper, blue.first().equals(helper.absolutePos(new BlockPos(1, 2, 2))) && blue.firstPlane().top(), "blue opened at " + blue);
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		PortalNetwork.Target fromBlue = network.linkOf(blue.first()).orElseThrow(() -> helper.assertionException(Component.literal("blue unlinked")));
+		check(helper, fromBlue.cell().equals(helper.absolutePos(new BlockPos(5, 1, 2))) && fromBlue.topCell().equals(orange.first()),
+				"blue links to " + fromBlue);
+		check(helper, fromBlue.set() == PortalPlane.WALL && fromBlue.type() == 3, "orange plane " + fromBlue);
+		PortalNetwork.Target fromOrange = network.linkOf(orange.second()).orElseThrow(() -> helper.assertionException(Component.literal("orange unlinked")));
+		check(helper, fromOrange.cell().equals(blue.second()) && fromOrange.topCell().equals(blue.first()), "orange links to " + fromOrange);
+		check(helper, network.mask(key) == 3, "mask " + network.mask(key));
+		for (BlockPos cell : List.of(blue.first(), blue.second(), orange.first(), orange.second())) {
+			PortalBlockEntity entity = (PortalBlockEntity) helper.getLevel().getBlockEntity(cell);
+			check(helper, entity != null && entity.linked(), "cell " + cell + " not linked");
+		}
+		network.closeKey(helper.getLevel(), key);
+		helper.succeed();
+	}
+
+	/** A second blue portal of the same key closes the first one: its two cells become air. */
+	@GameTest
+	public void sameColourMovesThePortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "sameColourMovesThePortal");
+		wall(helper, 1, 3, Blocks.STONE);
+		wall(helper, 5, 3, Blocks.STONE);
+		PortalNetwork.Opened first = open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 3), Direction.NORTH).orElseThrow();
+		PortalNetwork.Opened second = open(helper, key, PortalColour.BLUE, new BlockPos(5, 2, 3), Direction.NORTH).orElseThrow();
+		ServerLevel level = helper.getLevel();
+		check(helper, level.getBlockState(first.first()).isAir() && level.getBlockState(first.second()).isAir(), "the first portal stayed");
+		check(helper, level.getBlockState(second.first()).is(PortalGun.PORTAL) && level.getBlockState(second.second()).is(PortalGun.PORTAL),
+				"the second portal is missing");
+		check(helper, PortalNetwork.of(level).mask(key) == 1, "mask " + PortalNetwork.of(level).mask(key));
+		PortalNetwork.of(level).closeKey(level, key);
+		helper.succeed();
+	}
+
+	/** A shot of another key on an open portal closes it and opens its own portal there. */
+	@GameTest
+	public void otherChannelShotClosesThePortal(GameTestHelper helper) {
+		ChannelKey mine = new ChannelKey(PortalChannel.SELF, "otherChannelShotClosesThePortal");
+		ChannelKey other = new ChannelKey(PortalChannel.COOP_B, "");
+		wall(helper, 2, 3, Blocks.STONE);
+		PortalNetwork.Opened blue = open(helper, mine, PortalColour.BLUE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+		PortalNetwork.Opened orange = open(helper, other, PortalColour.ORANGE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		check(helper, network.mask(mine) == 0, "the first portal is still open: mask " + network.mask(mine));
+		check(helper, network.mask(other) == 2, "the new portal: mask " + network.mask(other));
+		check(helper, orange.first().equals(blue.first()), "the new portal opened at " + orange.first() + ", not " + blue.first());
+		PortalBlockEntity entity = (PortalBlockEntity) helper.getLevel().getBlockEntity(orange.first());
+		check(helper, entity != null && entity.key().equals(other) && entity.colour() == PortalColour.ORANGE, "the cell holds " + entity);
+		network.closeKey(helper.getLevel(), other);
+		helper.succeed();
+	}
+
+	/**
+	 * Stone and glowstone take a portal; glass and leaves do not, nor a cell holding water; the top
+	 * of an upper slab takes a floor portal.
+	 */
+	@GameTest
+	public void portalNeedsASolidSupport(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "portalNeedsASolidSupport");
+		wall(helper, 0, 3, Blocks.STONE);
+		wall(helper, 1, 3, Blocks.GLASS);
+		helper.setBlock(new BlockPos(2, 1, 3), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+		helper.setBlock(new BlockPos(2, 2, 3), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+		wall(helper, 3, 3, Blocks.GLOWSTONE);
+		wall(helper, 4, 3, Blocks.STONE);
+		helper.setBlock(new BlockPos(4, 2, 2), Blocks.WATER);
+		helper.setBlock(new BlockPos(6, 1, 1), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+		helper.setBlock(new BlockPos(6, 1, 2), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+		check(helper, open(helper, key, PortalColour.BLUE, new BlockPos(0, 2, 3), Direction.NORTH).isPresent(), "stone took no portal");
+		check(helper, open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 3), Direction.NORTH).isEmpty(), "glass took a portal");
+		check(helper, open(helper, key, PortalColour.BLUE, new BlockPos(2, 2, 3), Direction.NORTH).isEmpty(), "leaves took a portal");
+		check(helper, open(helper, key, PortalColour.BLUE, new BlockPos(3, 2, 3), Direction.NORTH).isPresent(), "glowstone took no portal");
+		check(helper, open(helper, key, PortalColour.BLUE, new BlockPos(4, 2, 3), Direction.NORTH).isEmpty(), "a cell of water took a portal");
+		// A flight toward +z: the floor portal takes the cell above the slab and the one ahead of it.
+		Optional<PortalNetwork.Opened> slab = open(helper, key, PortalColour.ORANGE, new BlockPos(6, 1, 1), Direction.UP, 0.0F);
+		check(helper, slab.isPresent() && slab.get().second().equals(helper.absolutePos(new BlockPos(6, 2, 2))), "upper slab gave " + slab);
+		PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+		helper.setBlock(new BlockPos(4, 2, 2), Blocks.AIR);
+		helper.succeed();
+	}
+
+	/**
+	 * The network goes through its codec unchanged, also when read back from a file with the saved
+	 * type's data fixer (none); each dimension has its own network.
+	 */
+	@GameTest
+	public void networkSurvivesItsCodec(GameTestHelper helper) throws Exception {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "networkSurvivesItsCodec");
+		wall(helper, 1, 3, Blocks.STONE);
+		wall(helper, 5, 3, Blocks.STONE);
+		open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 3), Direction.NORTH).orElseThrow();
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 3), Direction.NORTH).orElseThrow();
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		check(helper, PortalNetwork.of(level) == network, "a second network in one dimension");
+		ServerLevel nether = level.getServer().getLevel(Level.NETHER);
+		check(helper, nether == null || PortalNetwork.of(nether) != network, "the nether shares the overworld's network");
+		RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, level.registryAccess());
+		Tag saved = PortalNetwork.TYPE.codec().encodeStart(ops, network).getOrThrow();
+		check(helper, saved.toString().contains("networkSurvivesItsCodec"), "the key is not saved: " + saved);
+		PortalNetwork back = PortalNetwork.TYPE.codec().parse(ops, saved).getOrThrow();
+		check(helper, PortalNetwork.TYPE.codec().encodeStart(ops, back).getOrThrow().equals(saved), "the codec changed the network");
+		Path file = Files.createTempFile("portals", ".dat");
+		try {
+			CompoundTag root = new CompoundTag();
+			root.put("data", saved);
+			NbtIo.write(NbtUtils.addCurrentDataVersion(root), file);
+			CompoundTag read = level.getDataStorage().readTagFromDisk(file, PortalNetwork.TYPE.dataFixType(),
+					SharedConstants.getCurrentVersion().dataVersion().version());
+			PortalNetwork fromDisk = PortalNetwork.TYPE.codec().parse(ops, read.get("data")).getOrThrow();
+			check(helper, PortalNetwork.TYPE.codec().encodeStart(ops, fromDisk).getOrThrow().equals(saved), "the file changed the network");
+		} finally {
+			Files.deleteIfExists(file);
+		}
+		network.closeKey(level, key);
+		helper.succeed();
+	}
+
+	/** The stone behind the top cell of a wall portal goes away: both cells close. */
+	@GameTest
+	public void breakingTheSupportClosesBothCells(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "breakingTheSupportClosesBothCells");
+		wall(helper, 2, 3, Blocks.STONE);
+		PortalNetwork.Opened portal = open(helper, key, PortalColour.BLUE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+		helper.setBlock(new BlockPos(2, 2, 3), Blocks.AIR);
+		ServerLevel level = helper.getLevel();
+		check(helper, level.getBlockState(portal.first()).isAir() && level.getBlockState(portal.second()).isAir(), "a cell stayed");
+		check(helper, PortalNetwork.of(level).mask(key) == 0, "mask " + PortalNetwork.of(level).mask(key));
+		helper.succeed();
+	}
+
+	/** One cell of a portal removed by a command: the other one closes too. */
+	@GameTest
+	public void removingOneCellClosesTheOther(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "removingOneCellClosesTheOther");
+		wall(helper, 2, 3, Blocks.STONE);
+		PortalNetwork.Opened portal = open(helper, key, PortalColour.ORANGE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+		ServerLevel level = helper.getLevel();
+		level.setBlock(portal.second(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		check(helper, level.getBlockState(portal.first()).isAir(), "the other cell stayed");
+		check(helper, PortalNetwork.of(level).mask(key) == 0, "mask " + PortalNetwork.of(level).mask(key));
+		helper.succeed();
+	}
+
+	/**
+	 * Sand above the place a portal opens falls when it opens; gravel set above an open portal
+	 * falls at once, although the portal would hold up a block that only checks the cell below.
+	 */
+	@GameTest
+	public void sandAboveAPortalFalls(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "sandAboveAPortalFalls");
+		ServerLevel level = helper.getLevel();
+		wall(helper, 1, 3, Blocks.STONE);
+		wall(helper, 5, 3, Blocks.STONE);
+		helper.setBlock(new BlockPos(1, 3, 2), Blocks.SAND);
+		PortalNetwork.Opened first = open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 3), Direction.NORTH).orElseThrow();
+		check(helper, first.first().equals(helper.absolutePos(new BlockPos(1, 2, 2))), "the portal opened at " + first);
+		check(helper, level.getBlockState(helper.absolutePos(new BlockPos(1, 3, 2))).isAir(), "the sand did not fall when the portal opened");
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 3), Direction.NORTH).orElseThrow();
+		helper.setBlock(new BlockPos(5, 3, 2), Blocks.GRAVEL);
+		check(helper, level.getBlockState(helper.absolutePos(new BlockPos(5, 3, 2))).isAir(), "the gravel did not fall");
+		check(helper, helper.getEntities(EntityTypes.FALLING_BLOCK).size() >= 2, "falling blocks " + helper.getEntities(EntityTypes.FALLING_BLOCK));
+		helper.killAllEntitiesOfClass(FallingBlockEntity.class);
+		PortalNetwork.of(level).closeKey(level, key);
+		helper.succeed();
+	}
+
+	/** A shot at a stone wall opens a wall portal of two cells in front of the face it hits, and ends. */
+	@GameTest
+	public void projectileOpensTwoCells(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "projectileOpensTwoCells");
+		wall(helper, 3, 5, Blocks.STONE);
+		shoot(helper, key, PortalColour.BLUE);
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 4));
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 1, 4));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 1, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			check(helper, helper.getEntities(PortalGun.PORTAL_PROJECTILE).isEmpty(), "the shot did not end");
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** Iron bars on the way do not stop the shot: the portal opens on the wall behind them. */
+	@GameTest
+	public void ironBarsLetTheProjectilePass(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "ironBarsLetTheProjectilePass");
+		wall(helper, 3, 5, Blocks.STONE);
+		helper.setBlock(new BlockPos(3, 2, 2), Blocks.IRON_BARS);
+		shoot(helper, key, PortalColour.ORANGE);
+		helper.runAfterDelay(4, () -> {
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 4));
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 1, 4));
+			helper.assertBlockPresent(Blocks.IRON_BARS, new BlockPos(3, 2, 2));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 2, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** A shot at glass opens nothing and ends there. */
+	@GameTest
+	public void glassGetsNoPortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "glassGetsNoPortal");
+		wall(helper, 3, 5, Blocks.GLASS);
+		shoot(helper, key, PortalColour.BLUE);
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 4));
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 1, 4));
+			helper.assertBlockPresent(Blocks.GLASS, new BlockPos(3, 2, 5));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 0, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			check(helper, helper.getEntities(PortalGun.PORTAL_PROJECTILE).isEmpty(), "the shot did not end");
+			helper.succeed();
+		});
+	}
+
+	/** A shot from {@code (3.5, 2.5, 0.5)} toward +z at the gun's speed. */
+	private static void shoot(GameTestHelper helper, ChannelKey key, PortalColour colour) {
+		PortalProjectileEntity.launch(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 2.5, 0.5)), new Vec3(0.0, 0.0, 5.0), key, colour);
+	}
+
+	/** The fire payload with a gun in the main hand shoots a shot of that colour, and the gun remembers the colour. */
+	@GameTest
+	public void firePayloadShootsTheColour(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
+			gun.set(PortalGun.CHANNEL, PortalChannel.SELF);
+			player.setItemInHand(InteractionHand.MAIN_HAND, gun);
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.ORANGE), context(helper, player));
+			List<PortalProjectileEntity> shots = shotsNear(helper, player);
+			check(helper, shots.size() == 1 && shots.get(0).colour() == PortalColour.ORANGE, "shots " + shots);
+			check(helper, PortalGunItem.last(player.getMainHandItem()) == PortalColour.ORANGE, "last colour " + PortalGunItem.last(player.getMainHandItem()));
+		} finally {
+			shotsNear(helper, player).forEach(PortalProjectileEntity::discard);
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** A single blue gun does not fire orange: no shot, and its last colour stays blue; it fires blue. */
+	@GameTest
+	public void singleGunRefusesTheOtherColour(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemInHand(InteractionHand.MAIN_HAND, single(PortalColour.BLUE));
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.ORANGE), context(helper, player));
+			check(helper, shotsNear(helper, player).isEmpty(), "the single blue gun fired orange");
+			check(helper, PortalGunItem.last(player.getMainHandItem()) == PortalColour.BLUE, "last colour " + PortalGunItem.last(player.getMainHandItem()));
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.BLUE), context(helper, player));
+			check(helper, shotsNear(helper, player).size() == 1, "the single blue gun did not fire blue");
+		} finally {
+			shotsNear(helper, player).forEach(PortalProjectileEntity::discard);
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** The reset payload closes both portals of the pair of the gun in the main hand. */
+	@GameTest
+	public void resetPayloadClosesTheChannel(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
+			gun.set(PortalGun.CHANNEL, PortalChannel.SELF);
+			player.setItemInHand(InteractionHand.MAIN_HAND, gun);
+			ChannelKey key = PortalGunItem.key(gun, player);
+			check(helper, key.equals(new ChannelKey(PortalChannel.SELF, player.getName().getString())), "key " + key);
+			wall(helper, 1, 3, Blocks.STONE);
+			wall(helper, 5, 3, Blocks.STONE);
+			PortalNetwork.Opened blue = open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 3), Direction.NORTH).orElseThrow();
+			PortalNetwork.Opened orange = open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 3), Direction.NORTH).orElseThrow();
+			PortalGunActions.reset(new PortalGunActions.ResetPayload(), context(helper, player));
+			ServerLevel level = helper.getLevel();
+			check(helper, PortalNetwork.of(level).mask(key) == 0, "mask " + PortalNetwork.of(level).mask(key));
+			for (BlockPos cell : List.of(blue.first(), blue.second(), orange.first(), orange.second())) {
+				check(helper, level.getBlockState(cell).isAir(), "cell " + cell + " stayed");
+			}
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A dead player neither fires nor resets and a spectator may not use the gun; a living player
+	 * fires once per server tick, however many payloads come.
+	 */
+	@GameTest
+	public void deadOrSpectatingPlayerCannotFire(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
+			gun.set(PortalGun.CHANNEL, PortalChannel.SELF);
+			player.setItemInHand(InteractionHand.MAIN_HAND, gun);
+			ChannelKey key = PortalGunItem.key(gun, player);
+			wall(helper, 2, 3, Blocks.STONE);
+			open(helper, key, PortalColour.BLUE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+			ServerLevel level = helper.getLevel();
+
+			// The mock server player is pinned to creative: the spectator test goes through the guard itself.
+			check(helper, !PortalGunActions.canAct(helper.makeMockPlayer(GameType.SPECTATOR)), "a spectator may use the gun");
+			check(helper, PortalGunActions.canAct(helper.makeMockPlayer(GameType.SURVIVAL)), "a survival player may not use the gun");
+
+			player.setHealth(0.0F);
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.ORANGE), context(helper, player));
+			PortalGunActions.reset(new PortalGunActions.ResetPayload(), context(helper, player));
+			check(helper, shotsNear(helper, player).isEmpty(), "a dead player fired");
+			check(helper, PortalNetwork.of(level).mask(key) == 1, "a dead player reset: mask " + PortalNetwork.of(level).mask(key));
+
+			player.setHealth(20.0F);
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.ORANGE), context(helper, player));
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.BLUE), context(helper, player));
+			check(helper, shotsNear(helper, player).size() == 1, "shots in one tick " + shotsNear(helper, player).size());
+			check(helper, PortalGunItem.last(player.getMainHandItem()) == PortalColour.ORANGE, "the second shot of the tick changed the gun");
+			PortalNetwork.of(level).closeKey(level, key);
+		} finally {
+			shotsNear(helper, player).forEach(PortalProjectileEntity::discard);
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * The open-portals mask goes to a player the first time, not again while nothing changes, again
+	 * when the mask, the pair or the dimension changes, and again after the player leaves.
+	 */
+	@GameTest
+	public void openPortalsMaskIsSentOnChange(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			ChannelKey key = new ChannelKey(PortalChannel.SELF, "openPortalsMaskIsSentOnChange");
+			ChannelKey other = new ChannelKey(PortalChannel.COOP_A, "");
+			check(helper, PortalGunActions.markSent(player.getUUID(), Level.OVERWORLD, key, 0), "nothing sent the first time");
+			check(helper, !PortalGunActions.markSent(player.getUUID(), Level.OVERWORLD, key, 0), "sent again with nothing changed");
+			check(helper, PortalGunActions.markSent(player.getUUID(), Level.OVERWORLD, key, 1), "not sent when the mask changed");
+			check(helper, PortalGunActions.markSent(player.getUUID(), Level.OVERWORLD, other, 1), "not sent when the pair changed");
+			check(helper, PortalGunActions.markSent(player.getUUID(), Level.NETHER, other, 1), "not sent when the dimension changed");
+			check(helper, !PortalGunActions.markSent(player.getUUID(), Level.NETHER, other, 1), "sent again in the nether");
+			PortalGunActions.onDisconnect(player.connection, helper.getLevel().getServer());
+			check(helper, PortalGunActions.markSent(player.getUUID(), Level.NETHER, other, 1), "not sent again after leaving");
+		} finally {
+			PortalGunActions.onDisconnect(player.connection, helper.getLevel().getServer());
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** A fire payload whose colour index names no colour decodes without error and fires nothing. */
+	@GameTest
+	public void fireWithAnUnknownColourIsIgnored(GameTestHelper helper) {
+		ByteBuf buffer = Unpooled.buffer();
+		ByteBufCodecs.VAR_INT.encode(buffer, 7);
+		PortalGunActions.FirePayload payload = PortalGunActions.FirePayload.CODEC.decode(buffer);
+		check(helper, payload.colour() == null, "index 7 decoded to " + payload.colour());
+		ByteBuf orange = Unpooled.buffer();
+		PortalGunActions.FirePayload.CODEC.encode(orange, new PortalGunActions.FirePayload(PortalColour.ORANGE));
+		check(helper, PortalGunActions.FirePayload.CODEC.decode(orange).colour() == PortalColour.ORANGE, "orange does not go through the codec");
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PortalGun.PORTAL_GUN));
+			PortalGunActions.fire(payload, context(helper, player));
+			check(helper, shotsNear(helper, player).isEmpty(), "a payload with no colour fired");
+		} finally {
+			shotsNear(helper, player).forEach(PortalProjectileEntity::discard);
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Two floor portals: an item falling half a block a tick just above the blue one leaves the
+	 * orange one going up, at the height and the speed the travel rule gives; an item dropped from
+	 * higher up comes out of the orange one moving up on its own ticks.
+	 */
+	@GameTest
+	public void itemFallsThroughFloorPortals(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "itemFallsThroughFloorPortals");
+		ServerLevel level = helper.getLevel();
+		floorPad(helper, 2, 2);
+		floorPad(helper, 5, 5);
+		PortalNetwork.Opened blue = open(helper, key, PortalColour.BLUE, new BlockPos(2, 1, 2), Direction.UP).orElseThrow();
+		PortalNetwork.Opened orange = open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 5), Direction.UP).orElseThrow();
+		BlockPos cell = linkCell(blue);
+		BlockPos exitCell = linkCell(orange);
+
+		ItemEntity item = new ItemEntity(level, cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 0.5, new ItemStack(Items.STONE));
+		item.setDeltaMovement(0.0, -0.5, 0.0);
+		level.addFreshEntity(item);
+		TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.0F);
+		PortalBlockEntity portal = (PortalBlockEntity) level.getBlockEntity(cell);
+		PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), portal);
+		check(helper, item.position().distanceTo(new Vec3(expected.x(), expected.feetY(), expected.z())) < 1.0E-9,
+				"the item is at " + item.position() + ", not at " + expected);
+		check(helper, item.getDeltaMovement().equals(new Vec3(expected.vx(), expected.vy(), expected.vz())),
+				"the item moves " + item.getDeltaMovement() + ", not as " + expected);
+		check(helper, expected.vy() > 0.0 && Math.floor(expected.x()) == exitCell.getX() && Math.floor(expected.z()) == exitCell.getZ(),
+				"the rule sends the item to " + expected + ", not up out of " + exitCell);
+		item.discard();
+
+		ItemEntity dropped = new ItemEntity(level, cell.getX() + 0.5, cell.getY() + 2.0, cell.getZ() + 0.5, new ItemStack(Items.DIRT), 0.0, 0.0,
+				0.0);
+		level.addFreshEntity(dropped);
+		helper.succeedWhen(() -> {
+			check(helper, Math.floor(dropped.getX()) == exitCell.getX() && Math.floor(dropped.getZ()) == exitCell.getZ()
+					&& dropped.getDeltaMovement().y > 0.0, "the dropped item is at " + dropped.position() + " moving " + dropped.getDeltaMovement());
+			dropped.discard();
+			PortalNetwork.of(level).closeKey(level, key);
+		});
+	}
+
+	/** Two wall portals facing the same way: a pig pushed into the blue one stands in front of the orange one. */
+	@GameTest
+	public void mobCrossesWallPortals(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "mobCrossesWallPortals");
+		ServerLevel level = helper.getLevel();
+		for (int x = 0; x < 7; x++) {
+			for (int z = 0; z < 4; z++) {
+				helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+			}
+		}
+		wall(helper, 1, 4, Blocks.STONE);
+		wall(helper, 5, 4, Blocks.STONE);
+		open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 4), Direction.NORTH).orElseThrow();
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 4), Direction.NORTH).orElseThrow();
+		Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(1.5, 1.0, 2.5));
+		pig.setDeltaMovement(0.0, 0.0, 1.0);
+		Vec3 front = helper.absoluteVec(new Vec3(5.5, 1.0, 3.0));
+		helper.succeedWhen(() -> {
+			check(helper, Math.abs(pig.getX() - front.x) < 0.1 && pig.getZ() < front.z + 1.0 && pig.getZ() > front.z - 2.0
+					&& Math.abs(pig.getY() - front.y) < 0.1, "the pig is at " + pig.position());
+			pig.discard();
+			PortalNetwork.of(level).closeKey(level, key);
+		});
+	}
+
+	/**
+	 * A player whose client reports a fall of half a block a tick just above a floor portal stands at
+	 * the linked floor portal after the portal's tick, and both its speed on the server and the
+	 * movement the server reads for it are the travel rule's exit.
+	 */
+	@GameTest
+	public void mockPlayerKeepsItsSpeed(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "mockPlayerKeepsItsSpeed");
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TravelRule.Exit expected;
+		try {
+			floorPad(helper, 2, 2);
+			floorPad(helper, 5, 5);
+			BlockPos cell = linkCell(open(helper, key, PortalColour.BLUE, new BlockPos(2, 1, 2), Direction.UP).orElseThrow());
+			open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 5), Direction.UP).orElseThrow();
+			player.setPos(cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 0.5);
+			player.setOnGround(false);
+			player.setKnownMovement(new Vec3(0.0, -0.5, 0.0));
+			expected = expectedExit(helper, cell, player, player.getKnownMovement(), 1.62F);
+			check(helper, !expected.jump(), "the rule makes the player jump: " + expected);
+		} catch (RuntimeException e) {
+			level.getServer().getPlayerList().remove(player);
+			throw e;
+		}
+		Vec3 speed = new Vec3(expected.vx(), expected.vy(), expected.vz());
+		helper.runAfterDelay(2, () -> {
+			try {
+				check(helper, player.position().distanceTo(new Vec3(expected.x(), expected.feetY(), expected.z())) < 1.0E-9,
+						"the player is at " + player.position() + ", not at " + expected);
+				check(helper, player.getDeltaMovement().equals(speed), "the player moves " + player.getDeltaMovement() + ", not " + speed);
+				check(helper, player.getKnownMovement().equals(speed), "the server reads " + player.getKnownMovement() + ", not " + speed);
+			} finally {
+				PortalNetwork.of(level).closeKey(level, key);
+				level.getServer().getPlayerList().remove(player);
+			}
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A painting hung in a linked wall portal's lower cell and a resting portal gun shot in its
+	 * upper cell both touch the portal and would pass by the rule, and both stay where they are.
+	 */
+	@GameTest
+	public void paintingAndProjectileStay(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "paintingAndProjectileStay");
+		ServerLevel level = helper.getLevel();
+		wall(helper, 1, 4, Blocks.STONE);
+		wall(helper, 5, 4, Blocks.STONE);
+		PortalNetwork.Opened blue = open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 4), Direction.NORTH).orElseThrow();
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 4), Direction.NORTH).orElseThrow();
+		BlockPos lower = linkCell(blue);
+		BlockPos upper = lower.above();
+		Painting painting = new Painting(level, lower, Direction.NORTH,
+				level.registryAccess().lookupOrThrow(Registries.PAINTING_VARIANT).getOrThrow(PaintingVariants.KEBAB));
+		level.addFreshEntity(painting);
+		PortalProjectileEntity shot = PortalProjectileEntity.launch(level, Vec3.atCenterOf(upper), Vec3.ZERO, key, PortalColour.BLUE);
+		AABB size = shot.getBoundingBox();
+		shot.setPos(upper.getX() + 0.5, upper.getY() + 0.5, upper.getZ() + 1.0 - size.getZsize() / 2.0);
+		Vec3 paintingAt = painting.position();
+		Vec3 shotAt = shot.position();
+		expectedExit(helper, lower, painting, painting.getDeltaMovement(), 0.0F);
+		expectedExit(helper, upper, shot, shot.getDeltaMovement(), 0.0F);
+		helper.runAfterDelay(3, () -> {
+			check(helper, !painting.isRemoved() && painting.position().equals(paintingAt), "the painting went to " + painting.position());
+			check(helper, !shot.isRemoved() && shot.position().equals(shotAt), "the shot went to " + shot.position());
+			painting.discard();
+			shot.discard();
+			PortalNetwork.of(level).closeKey(level, key);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * An item thrown up out of a floor portal keeps its fall distance while it rises, is remembered
+	 * by the cell it came out of, and has its fall distance cleared on that cell's tick once it no
+	 * longer rises; after that the cell forgets it.
+	 */
+	@GameTest
+	public void fallDistanceIsClearedAfterRising(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "fallDistanceIsClearedAfterRising");
+		ServerLevel level = helper.getLevel();
+		floorPad(helper, 2, 2);
+		floorPad(helper, 5, 5);
+		BlockPos cell = linkCell(open(helper, key, PortalColour.BLUE, new BlockPos(2, 1, 2), Direction.UP).orElseThrow());
+		BlockPos exitCell = linkCell(open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 5), Direction.UP).orElseThrow());
+		ItemEntity item = new ItemEntity(level, cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 0.5, new ItemStack(Items.STONE));
+		item.setDeltaMovement(0.0, -0.5, 0.0);
+		level.addFreshEntity(item);
+		TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.0F);
+		check(helper, expected.rising() && !expected.clearFall(), "the rule does not throw the item up: " + expected);
+		PortalBlockEntity in = (PortalBlockEntity) level.getBlockEntity(cell);
+		PortalBlockEntity out = (PortalBlockEntity) level.getBlockEntity(exitCell);
+		PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), in);
+		check(helper, out.remembers(item), "the exit cell does not remember the item");
+
+		item.fallDistance = 10.0;
+		PortalBlockEntity.serverTick(level, exitCell, level.getBlockState(exitCell), out);
+		check(helper, item.fallDistance == 10.0 && out.remembers(item), "cleared while rising: fall " + item.fallDistance);
+
+		item.setDeltaMovement(0.0, 0.0, 0.0);
+		PortalBlockEntity.serverTick(level, exitCell, level.getBlockState(exitCell), out);
+		check(helper, item.fallDistance == 0.0, "not cleared once it stopped rising: fall " + item.fallDistance);
+		check(helper, !out.remembers(item), "the exit cell still remembers the item");
+
+		item.fallDistance = 10.0;
+		PortalBlockEntity.serverTick(level, exitCell, level.getBlockState(exitCell), out);
+		check(helper, item.fallDistance == 10.0, "cleared after it was forgotten: fall " + item.fallDistance);
+		item.discard();
+		PortalNetwork.of(level).closeKey(level, key);
+		helper.succeed();
+	}
+
+	/**
+	 * A wall portal linked to a floor portal: a pig and a player stepping slowly into the wall come
+	 * out of the floor at the rule's place and, since the rule says jump, with a jump's upward speed
+	 * above the rule's own; for the player that jumped speed is also what the server reads for it.
+	 */
+	@GameTest
+	public void livingJumpsOutOfAFloorPortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "livingJumpsOutOfAFloorPortal");
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			helper.setBlock(new BlockPos(1, 0, 3), Blocks.STONE);
+			wall(helper, 1, 4, Blocks.STONE);
+			floorPad(helper, 5, 1);
+			BlockPos cell = linkCell(open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 4), Direction.NORTH).orElseThrow());
+			open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 1), Direction.UP).orElseThrow();
+			PortalBlockEntity portal = (PortalBlockEntity) level.getBlockEntity(cell);
+
+			Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(1.5, 1.0, 2.5));
+			pig.setPos(cell.getX() + 0.5, cell.getY(), cell.getZ() + 1.0 - pig.getBbWidth() / 2.0);
+			pig.setDeltaMovement(0.0, 0.0, 0.02);
+			pig.setOnGround(true);
+			TravelRule.Exit pigExit = expectedExit(helper, cell, pig, pig.getDeltaMovement(), 0.0F);
+			check(helper, pigExit.jump(), "the rule does not make the pig jump: " + pigExit);
+			PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), portal);
+			check(helper, pig.position().distanceTo(new Vec3(pigExit.x(), pigExit.feetY(), pigExit.z())) < 1.0E-9,
+					"the pig is at " + pig.position() + ", not at " + pigExit);
+			check(helper, pig.getDeltaMovement().y > pigExit.vy() + 0.3, "the pig did not jump: " + pig.getDeltaMovement() + " after " + pigExit);
+			pig.discard();
+
+			player.setPos(cell.getX() + 0.5, cell.getY(), cell.getZ() + 1.0 - player.getBbWidth() / 2.0);
+			player.setOnGround(true);
+			player.setKnownMovement(new Vec3(0.0, 0.0, 0.02));
+			TravelRule.Exit playerExit = expectedExit(helper, cell, player, player.getKnownMovement(), 1.62F);
+			check(helper, playerExit.jump(), "the rule does not make the player jump: " + playerExit);
+			PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), portal);
+			check(helper, player.position().distanceTo(new Vec3(playerExit.x(), playerExit.feetY(), playerExit.z())) < 1.0E-9,
+					"the player is at " + player.position() + ", not at " + playerExit);
+			check(helper, player.getDeltaMovement().y > playerExit.vy() + 0.3,
+					"the player did not jump: " + player.getDeltaMovement() + " after " + playerExit);
+			check(helper, player.getKnownMovement().equals(player.getDeltaMovement()),
+					"the server reads " + player.getKnownMovement() + ", not the jumped " + player.getDeltaMovement());
+		} finally {
+			PortalNetwork.of(level).closeKey(level, key);
+			level.getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A chicken riding a pig, resting centred on a floor portal while the pig stands beside it,
+	 * would pass by the rule and stays where it is: its vehicle carries it. A spectator never
+	 * travels, a survival player and the pig may.
+	 */
+	@GameTest
+	public void passengerAndSpectatorStay(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "passengerAndSpectatorStay");
+		ServerLevel level = helper.getLevel();
+		floorPad(helper, 2, 2);
+		floorPad(helper, 5, 5);
+		PortalNetwork.Opened blue = open(helper, key, PortalColour.BLUE, new BlockPos(2, 1, 2), Direction.UP).orElseThrow();
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 5), Direction.UP).orElseThrow();
+		BlockPos cell = linkCell(blue);
+		BlockPos other = cell.equals(blue.first()) ? blue.second() : blue.first();
+		BlockPos beside = cell.offset(cell.subtract(other));
+		Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, Vec3.ZERO);
+		pig.setPos(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5);
+		Chicken chicken = helper.spawnWithNoFreeWill(EntityTypes.CHICKEN, Vec3.ZERO);
+		check(helper, chicken.startRiding(pig, true, false), "the chicken does not ride the pig");
+		chicken.setPos(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5);
+		chicken.setDeltaMovement(Vec3.ZERO);
+		expectedExit(helper, cell, chicken, chicken.getDeltaMovement(), 0.0F);
+		Vec3 chickenAt = chicken.position();
+		PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), (PortalBlockEntity) level.getBlockEntity(cell));
+		check(helper, chicken.position().equals(chickenAt) && chicken.getVehicle() == pig, "the chicken went to " + chicken.position());
+		check(helper, !PortalTravel.travels(chicken) && PortalTravel.travels(pig), "a passenger travels, or its vehicle does not");
+		check(helper, !PortalTravel.travels(helper.makeMockPlayer(GameType.SPECTATOR)), "a spectator travels");
+		check(helper, PortalTravel.travels(helper.makeMockPlayer(GameType.SURVIVAL)), "a survival player does not travel");
+		chicken.discard();
+		pig.discard();
+		PortalNetwork.of(level).closeKey(level, key);
+		helper.succeed();
+	}
+
+	/**
+	 * An item crossing floor portals plays the enter sound where it enters and then the exit sound
+	 * where it leaves, both at volume 0.1 and normal pitch, as a player nearby hears them.
+	 */
+	@GameTest
+	public void enterAndExitSoundsPlay(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "enterAndExitSoundsPlay");
+		ServerLevel level = helper.getLevel();
+		ServerPlayer listener = helper.makeMockServerPlayerInLevel();
+		ServerGamePacketListenerImpl connection = listener.connection;
+		List<Packet<?>> sent = new ArrayList<>();
+		try {
+			BlockPos listenerAt = helper.absolutePos(new BlockPos(0, 2, 7));
+			listener.setPos(listenerAt.getX() + 0.5, listenerAt.getY(), listenerAt.getZ() + 0.5);
+			new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), listener,
+					CommonListenerCookie.createInitial(listener.getGameProfile(), false)) {
+				@Override
+				public void send(Packet<?> packet) {
+					sent.add(packet);
+				}
+			};
+			floorPad(helper, 2, 2);
+			floorPad(helper, 5, 5);
+			BlockPos cell = linkCell(open(helper, key, PortalColour.BLUE, new BlockPos(2, 1, 2), Direction.UP).orElseThrow());
+			open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 5), Direction.UP).orElseThrow();
+			ItemEntity item = new ItemEntity(level, cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 0.5, new ItemStack(Items.STONE));
+			item.setDeltaMovement(0.0, -0.5, 0.0);
+			level.addFreshEntity(item);
+			Vec3 entered = item.position();
+			TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.0F);
+			sent.clear();
+			PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), (PortalBlockEntity) level.getBlockEntity(cell));
+			item.discard();
+			List<ClientboundSoundPacket> sounds = sent.stream().filter(ClientboundSoundPacket.class::isInstance)
+					.map(ClientboundSoundPacket.class::cast).toList();
+			check(helper, sounds.size() == 2, "sounds heard: " + sounds.size());
+			checkSound(helper, sounds.get(0), PortalGunSounds.ENTER, PortalGunSounds.VOLUME_ENTER, entered);
+			checkSound(helper, sounds.get(1), PortalGunSounds.EXIT, PortalGunSounds.VOLUME_EXIT, new Vec3(expected.x(), expected.feetY(), expected.z()));
+		} finally {
+			listener.connection = connection;
+			PortalNetwork.of(level).closeKey(level, key);
+			level.getServer().getPlayerList().remove(listener);
+		}
+		helper.succeed();
+	}
+
+	private static void checkSound(GameTestHelper helper, ClientboundSoundPacket packet, SoundEvent sound, float volume, Vec3 at) {
+		check(helper, packet.getSound().value() == sound, "sound " + packet.getSound() + ", not " + sound);
+		check(helper, packet.getVolume() == volume && packet.getPitch() == 1.0F, "volume " + packet.getVolume() + ", pitch " + packet.getPitch());
+		// Within a block: the packet loses the half block near world x 12 000 000, where gametests run; the portals are three blocks apart.
+		check(helper, new Vec3(packet.getX(), packet.getY(), packet.getZ()).distanceTo(at) < 1.0,
+				"played at " + packet.getX() + " " + packet.getY() + " " + packet.getZ() + ", not at " + at);
+	}
+
+	/** Stone under {@code (x, 1, z)} and its eight neighbours, for a floor portal. */
+	private static void floorPad(GameTestHelper helper, int x, int z) {
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				helper.setBlock(new BlockPos(x + dx, 1, z + dz), Blocks.STONE);
+			}
+		}
+	}
+
+	/** The cell of an opened portal that owns its link (the one that is not the top cell). */
+	private static BlockPos linkCell(PortalNetwork.Opened opened) {
+		return opened.firstPlane().top() ? opened.second() : opened.first();
+	}
+
+	/** What the travel rule gives for {@code entity} entering {@code cell} with {@code speed}. */
+	private static TravelRule.Exit expectedExit(GameTestHelper helper, BlockPos cell, Entity entity, Vec3 speed, float legacyOffset) {
+		PortalBlockEntity portal = (PortalBlockEntity) helper.getLevel().getBlockEntity(cell);
+		PortalNetwork.Target target = PortalNetwork.of(helper.getLevel()).linkOf(cell)
+				.orElseThrow(() -> helper.assertionException(Component.literal(cell + " is not linked")));
+		AABB box = entity.getBoundingBox();
+		TravelRule.Body body = new TravelRule.Body(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, speed.x, speed.y, speed.z);
+		check(helper, TravelRule.passes(portal.plane(), cell.getX(), cell.getY(), cell.getZ(), body), entity + " does not pass " + cell);
+		return TravelRule.exit(new TravelRule.Entry(portal.plane(), travelCell(cell), new PortalPlane(target.set(), target.type(), false),
+				travelCell(target.cell()), travelCell(target.topCell()), body, entity.getY(), entity.getYRot(), legacyOffset,
+				entity instanceof LivingEntity, entity.onGround()));
+	}
+
+	private static TravelRule.Cell travelCell(BlockPos pos) {
+		return new TravelRule.Cell(pos.getX(), pos.getY(), pos.getZ());
+	}
+
+	private static List<PortalProjectileEntity> shotsNear(GameTestHelper helper, ServerPlayer player) {
+		return helper.getLevel().getEntitiesOfClass(PortalProjectileEntity.class, player.getBoundingBox().inflate(4.0));
+	}
+
+	/** What the receiver gets from a connection, without one. */
+	private static ServerPlayNetworking.Context context(GameTestHelper helper, ServerPlayer player) {
+		return new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return helper.getLevel().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receivers answer nothing
+				return null;
+			}
+		};
+	}
+
+	/** A column of {@code block} at {@code (x, 1, z)} and {@code (x, 2, z)}. */
+	private static void wall(GameTestHelper helper, int x, int z, Block block) {
+		helper.setBlock(new BlockPos(x, 1, z), block);
+		helper.setBlock(new BlockPos(x, 2, z), block);
+	}
+
+	private static Optional<PortalNetwork.Opened> open(GameTestHelper helper, ChannelKey key, PortalColour colour, BlockPos hit, Direction face) {
+		return open(helper, key, colour, hit, face, 0.0F);
+	}
+
+	private static Optional<PortalNetwork.Opened> open(GameTestHelper helper, ChannelKey key, PortalColour colour, BlockPos hit, Direction face,
+			float yaw) {
+		return PortalNetwork.of(helper.getLevel()).open(helper.getLevel(), key, colour, helper.absolutePos(hit), face, yaw);
+	}
+
+	private static ItemStack craft(GameTestHelper helper, ItemStack gun, ItemStack extra) {
+		CraftingInput input = CraftingInput.of(2, 1, List.of(gun, extra));
+		return helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+				.map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
+	}
+
+	private static void checkGun(GameTestHelper helper, ItemStack stack, PortalChannel channel, GunRule.Single single, PortalColour last,
+			String what) {
+		check(helper, stack.is(PortalGun.PORTAL_GUN), what + " gave " + stack);
+		check(helper, PortalGunItem.channel(stack) == channel, what + ": channel " + PortalGunItem.channel(stack));
+		check(helper, PortalGunItem.single(stack) == single, what + ": single " + PortalGunItem.single(stack));
+		check(helper, PortalGunItem.last(stack) == last, what + ": last colour " + PortalGunItem.last(stack));
+	}
+
+	/** The single gun of {@code colour}, as the furnace makes it. */
+	private static ItemStack single(PortalColour colour) {
+		ItemStack stack = new ItemStack(PortalGun.PORTAL_GUN);
+		stack.set(PortalGun.SINGLE, GunRule.Single.of(colour));
+		stack.set(PortalGun.LAST, colour);
+		return stack;
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
+	}
 }

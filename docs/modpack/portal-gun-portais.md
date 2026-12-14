@@ -1,0 +1,72 @@
+# Portal Gun: onde e como os portais abrem
+
+Fonte: **Portal Gun 1.2.5v1** (iChun), do modpack FTB Retro SSP, lido como especificação em `.reference/ftb-retro/decompiled-named/portalgun/` (o projétil, o bloco do portal e a sua entidade de bloco). Este documento descreve as regras com as nossas palavras; nada do código original foi copiado. A arma, o projétil e as cores estão em `docs/modpack/portal-gun.md`.
+
+Código: as regras sem classes do jogo ficam em `com.goodoldtimes.portalgun.rule`: onde o portal abre, se a superfície serve e se ele continua de pé (`PlacementRule`), a chave do par (`ChannelKey`) e a ligação entre o azul e o laranja (`LinkRule`).
+
+Fica de fora aqui tudo o que no original dependia de outro mod ou de peças de outras execuções: o gel de conversão (mod das gels), o criador de portais, o pedestal da arma, a placa de salto e o portal lunar.
+
+Faces numeradas como na 1.2.5 e como `Direction.get3DDataValue()` hoje: 0 baixo, 1 cima, 2 norte (−z), 3 sul (+z), 4 oeste (−x), 5 leste (+x).
+
+## Onde abre
+
+Regra em `PlacementRule.yawDir` e `PlacementRule.attempts`.
+
+Um portal ocupa duas células vizinhas, cada uma com o seu plano (`PortalPlane`: conjunto, tipo, topo). A **primeira célula** é sempre a que fica na frente da face atingida pelo projétil.
+
+- **Altura.** Um acerto abaixo da altura 0, ou na face de baixo de um bloco da altura 0, não tenta nada.
+- **Conjunto.** Face de baixo atingida = portal no teto (conjunto 0); face de cima = portal no chão (conjunto 1); qualquer face lateral = portal na parede (conjunto 2).
+- **Tipo na parede**, pela face atingida: face sul (3) dá o tipo 1 (virado para +z), oeste (4) o tipo 2 (−x), norte (2) o tipo 3 (−z), leste (5) o tipo 4 (+x).
+- **Direção do voo** (só para chão e teto). A rotação horizontal do projétil (convenção da 1.2.5: voo para +z = 0°, para +x = 90°) somada a 180, vezes 4, dividida por 360, menos meio, arredondada para baixo, e os dois bits de baixo: dá 1 para um voo rumo a +z, 2 rumo a +x, 3 rumo a −z e 0 rumo a −x. As divisas caem nas diagonais: a 45° exatos já é 2, a 44,9° ainda é 1; a −45° é 1, a −45,1° já é 0.
+- **Tipo no chão e no teto**, pela direção do voo: 0 dá o tipo 4, 1 o tipo 3, 2 o tipo 2, 3 o tipo 1 (o eixo comprido do portal segue o voo).
+- **Duas tentativas**, nesta ordem:
+  - **Parede.** A: a primeira célula é a de cima (topo) e a de baixo dela completa o portal. B: a primeira célula é a de baixo e a de cima dela é o topo.
+  - **Chão ou teto.** A segunda célula fica um passo à frente no sentido do voo (direção 0: x − 1; 1: z + 1; 2: x + 1; 3: z − 1). A: a primeira célula não é o topo e a da frente é. B: a célula um passo atrás da primeira, sem topo, e a primeira como topo.
+- **Exemplo.** Um voo rumo a +z que acerta a face de cima do bloco (10, 64, 10) tenta (10, 65, 10) com (10, 65, 11) e depois (10, 65, 10) com (10, 65, 9), ambas do tipo 3. A face norte do mesmo bloco tenta (10, 64, 9) como topo com (10, 63, 9) e depois (10, 64, 9) com (10, 65, 9) como topo, ambas do tipo 3.
+
+## Superfície válida
+
+Regra em `PlacementRule.valid`, `PlacementRule.place` e `PlacementRule.stays`; o jogo responde às perguntas da regra pela interface `PlacementRule.Cells`.
+
+- **Célula válida** para a face atingida: a célula está livre (ar, fogo ou um bloco que se substitui ao colocar outro), não tem água nem lava, e o bloco atrás dela (o vizinho do lado do bloco atingido) é sólido naquela face ou é pedra luminosa; folhas nunca servem, mesmo quando sólidas.
+- **Sólido numa face**, como a 1.2.5 entendia: qualquer cubo inteiro opaco, em todas as faces; a laje de cima só na face de cima e a laje dupla em todas; o solo arado nas quatro faces laterais (não em cima nem em baixo); a escada na face das costas, e a escada de ponta-cabeça também na face de cima. Vidro não é opaco e não serve; a pedra luminosa (que também não é opaca) é a exceção explícita.
+- **Ordem ao abrir.** A regra confere a primeira célula, depois a segunda da tentativa A e, se esta falha, a segunda da tentativa B. Se a primeira célula falha, nada mais é conferido e nada abre.
+- **Portal já aberto numa célula conferida.** Se é da mesma cor do projétil ou de outra chave (outro canal, ou o `self` de outro jogador), ele fecha e a célula conta como livre. Se é da mesma chave e da outra cor, ele fica e a célula não serve. Um portal fechado assim continua fechado mesmo quando o novo não consegue abrir; um portal que ocupa duas células conferidas fecha uma vez só.
+- **Continua de pé** (conferido quando um vizinho muda, § Quando fecha): no teto, o bloco de cima é um cubo sólido; no chão, o bloco de baixo é um cubo opaco; na parede, as mesmas condições da célula válida para a sua face, sem exigir a célula livre (ela é o próprio portal).
+- A lista de blocos permitidos ou proibidos para portais está desligada no modpack (`portalWhitelist = 0`, lista vazia) e não foi recriada.
+
+## Ligação
+
+Regra em `LinkRule`, com a chave `ChannelKey`.
+
+- **Chave do par.** Cada portal pertence a uma chave: o canal da arma e, só no canal `self`, o nome do jogador. Os canais `def`, `coop_a` e `coop_b` têm um par por dimensão, comum a todos os jogadores; `self` tem um par por jogador. No original a chave era o "dono" gravado no portal, comparado sem diferenciar maiúsculas; hoje dois jogadores não podem ter nomes que só diferem nisso, então a comparação exata dá o mesmo resultado.
+- **Um portal por chave e cor.** Quando um portal abre, o anterior da mesma chave e da mesma cor (se houver, e se for outro) fecha.
+- **Ligação.** O portal novo fica ligado ao da outra cor da mesma chave, se ele estiver aberto; os dois passam a se apontar. Só a célula que não é o topo guarda a ligação; a de topo a consulta pela sua par.
+- **Fechar** um portal desfaz a ligação: o da outra cor fica aberto, sem par, até outro abrir.
+- **Reinício** da arma fecha os dois portais da chave dela.
+- **Máscara** de uma chave: 1 quando o azul está aberto, 2 quando o laranja está (3 com os dois). Diz, num número só, quais portais da chave existem.
+- O estado (cada portal aberto com a sua chave e cor) é gravado com o mundo, para reabrir as ligações ao carregar.
+
+## Quando fecha
+
+Um portal aberto fecha inteiro (as duas células) quando:
+
+- **A outra célula some** ou deixa de ser a sua par.
+- **O apoio falha**, conferido quando um bloco vizinho muda: no teto, o bloco de cima deixa de ser um cubo sólido; no chão, o bloco de baixo deixa de ser um cubo opaco; na parede, a célula deixa de ser válida para a sua face (§ Superfície válida, sem exigir célula livre).
+- **Um portal novo da mesma chave e da mesma cor abre** em outro lugar: o antigo é trocado (§ Ligação).
+- **Um projétil o atinge** ao abrir outro portal por cima dele, se é da mesma cor que o projétil ou de outra chave (§ Superfície válida).
+- **A arma reinicia** a sua chave: os dois portais da chave fecham.
+
+Ao fechar, toca o som de portal se desfazendo no centro da célula (volume 0,15) e o portal ligado a ele fica sem ligação.
+
+Diferenças em relação ao original:
+
+- **Célula removida por qualquer meio** (explosão, água que entra, pistão, comando) fecha o portal na hora, pelo gancho de remoção do bloco. No original a célula removida desfazia a ligação e a outra fechava só quando notava o vizinho sumir; o resultado para o jogador é o mesmo.
+- **Bloco de portal sem dados** (posto por comando) some no primeiro tique do servidor, como no original.
+- **Areia vermelha** também cai, além da areia e do cascalho: na 1.2.5 ela não existia, e hoje é areia. No original a queda só acontecia no jogo de um jogador; aqui ela acontece no servidor, para todos.
+
+## Bloco do portal
+
+- Não tem forma de colisão, não é um cubo, não dá item ao ser quebrado e é desenhado por um desenhista próprio (não pelo modelo de bloco).
+- Brilha com luz 11 (três quartos de 15, arredondado para baixo).
+- Areia ou cascalho logo acima de um portal que abre, ou de um portal cujo vizinho muda, começam a cair.
