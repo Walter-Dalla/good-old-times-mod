@@ -17,6 +17,7 @@ import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
 import com.goodoldtimes.buildcraft.factory.QuarryArm;
 import com.goodoldtimes.buildcraft.factory.QuarryFrameBuild;
 import com.goodoldtimes.buildcraft.factory.QuarryScan;
+import com.goodoldtimes.buildcraft.gate.GateMachine;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
@@ -49,7 +50,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * <p>The client gets the phase, the box, the head, the target and the cell at the head of the
  * frame queue, for drawing.
  */
-public class QuarryBlockEntity extends BlockEntity {
+public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 	/**
 	 * The radius of the chunk tickets: level 31, entity ticking, the level of the game's own forced
 	 * chunks; the rings around come loaded too.
@@ -170,6 +171,12 @@ public class QuarryBlockEntity extends BlockEntity {
 	/** Whether the quarry has work left: the frame phase, or digging with blocks left to find. */
 	public boolean working() {
 		return phase == Phase.FRAME || (arm != null && arm.digging());
+	}
+
+	/** The machine triggers read {@link #working()}: the frame phase counts, as in the original. */
+	@Override
+	public boolean gateActive() {
+		return working();
 	}
 
 	/** The store's maximum while working, nothing once the quarry is done. */

@@ -295,7 +295,7 @@ public final class GateStatements {
 	}
 
 	/** The liquid a container item holds, or null (empty stack, no container, or an empty one). */
-	private static @Nullable FluidVariant heldFluid(ItemStack stack) {
+	static @Nullable FluidVariant heldFluid(ItemStack stack) {
 		if (stack.isEmpty()) {
 			return null;
 		}

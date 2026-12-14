@@ -111,6 +111,46 @@ Quem oferece: o próprio cano dá os seus gatilhos e ações (ver "O que a tela 
 
 Código: `GateStatements` (as leituras, os provedores, as listas oferecidas); `PipeGate.triggerValue` pergunta a ele.
 
+## Gatilhos dos vizinhos
+
+O provedor padrão (o do original, que valia para qualquer bloco) olha cada vizinho pela face que encosta no cano e oferece, nesta ordem:
+
+- os quatro de inventário, quando o vizinho tem armazenamento de itens nessa face com pelo menos uma casa;
+- os quatro de líquido, quando tem armazenamento de líquido nessa face com pelo menos um tanque;
+- o par de máquina (`machine_active`/`machine_inactive`), quando o vizinho é uma máquina que o portão vê;
+- o par de redstone, quando o bloco é uma fonte de sinal (alavanca, botão, tocha, bloco de redstone).
+
+Inventário, sobre as casas vistas dessa face (o original olhava o inventário inteiro; aqui vale o que a face mostra, como os canos):
+
+- "tem itens": alguma casa tem algo; com parâmetro, alguma casa tem o item do parâmetro (o item basta);
+- "tem lugar": alguma casa está vazia; com parâmetro, também conta uma casa com o item do parâmetro abaixo da pilha cheia (uma pilha incompleta de outro item não conta);
+- `inventory_empty` é "não tem itens"; `inventory_full` é "não tem lugar" (sem parâmetro: nenhuma casa vazia, mesmo que as pilhas não estejam cheias, como no original);
+- sem casa nenhuma, os quatro são falsos.
+
+Líquido, sobre os tanques vistos dessa face; o parâmetro é um recipiente, e o líquido dele é o procurado (recipiente vazio ou sem líquido: qualquer líquido):
+
+- `liquid_empty`: nenhum tanque tem líquido;
+- `liquid_contains`: algum tanque tem o líquido procurado;
+- `liquid_space`: algum tanque está vazio, ou tem o líquido procurado abaixo da capacidade;
+- `liquid_full`: todos os tanques estão na capacidade;
+- sem tanque, os quatro são falsos.
+
+O par de redstone oferecido por um vizinho é o mesmo gatilho do cano (lê a redstone que chega ao cano); a tela não o repete.
+
+Máquinas que o portão vê, e quando cada uma está "trabalhando":
+
+- pedreira: enquanto constrói a moldura e enquanto ainda acha bloco para cavar. No original a mesma marca ("cavando") era ligada já na fase da moldura e só desligava quando não restava alvo; a moldura conta;
+- poço de mineração: até encontrar o que o faz parar (rocha-mãe, lava, fundo do mundo); não volta a ser ativo;
+- bomba: sempre;
+- refinaria: quando uma receita casou no último tique (com o líquido de entrada, mesmo sem MJ);
+- preenchedor (e qualquer outra máquina que exponha `GateMachine`): a regra dela.
+
+Ações `on`, `off`, `loop`: oferecidas quando um vizinho aceita ações (no original, só o preenchedor). Cada vez que o portão resolve uma delas como verdadeira, ela vai para todas as máquinas vizinhas; a que não aceita ações ignora.
+
+Motores: um motor vizinho troca a lista padrão pela sua, como no original: os quatro gatilhos de calor (`engine_blue`, `engine_green`, `engine_yellow`, `engine_red`, cada um verdadeiro quando o estágio do motor é dessa cor; no estágio de explosão nenhum vale), mais os quatro de líquido no motor a combustão ou os quatro de inventário no motor a vapor; o motor de redstone só tem os de calor. Os tanques do motor a combustão (combustível, depois arrefecimento, com a capacidade de cada um) são lidos direto do motor, de qualquer lado: a face dele só recebe líquido e não deixa ver o que tem dentro.
+
+Código: `GateNeighbourStatements` (registrado em `BuildCraftGates.register`).
+
 ## A tela do portão: escolhas
 
 O clique que abre o portão abre o menu `good-old-times:buildcraft_gate`, com o nome do portão como título. O menu não tem casa própria de inventário, só as do jogador (inventário em 8,123 e barra em 8,181, como no painel original); shift-clique não move nada.

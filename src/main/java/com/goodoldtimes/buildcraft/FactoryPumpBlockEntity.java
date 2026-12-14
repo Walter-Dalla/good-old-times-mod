@@ -8,6 +8,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.factory.LiquidPumpRule;
+import com.goodoldtimes.buildcraft.gate.GateMachine;
 
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
@@ -46,7 +47,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * {@code aimY} and {@code tubeY}. The client gets the tube's height when it moved by
  * {@link #TUBE_SYNC_STEP} since the last sync or reached its aim.
  */
-public class FactoryPumpBlockEntity extends BlockEntity {
+public class FactoryPumpBlockEntity extends BlockEntity implements GateMachine {
 	/** Blocks the tube moves between two syncs on its way down. */
 	static final double TUBE_SYNC_STEP = 0.1;
 	private static final String INTERNAL_TAG = "internal";
@@ -75,6 +76,12 @@ public class FactoryPumpBlockEntity extends BlockEntity {
 	/** The rule (gametests read it). */
 	public LiquidPumpRule<Fluid> rule() {
 		return rule;
+	}
+
+	/** The machine triggers: the pump always reads active, as in the original. */
+	@Override
+	public boolean gateActive() {
+		return true;
 	}
 
 	/** The height of the tube's lower end, for the renderer. */

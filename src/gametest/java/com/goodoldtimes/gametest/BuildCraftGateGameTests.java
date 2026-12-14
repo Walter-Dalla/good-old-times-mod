@@ -2,7 +2,21 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.buildcraft.BuildCraftBuilders;
+import com.goodoldtimes.buildcraft.BuildCraftEnergy;
+import com.goodoldtimes.buildcraft.BuildCraftFactory;
+import com.goodoldtimes.buildcraft.EngineBlockEntity;
+import com.goodoldtimes.buildcraft.EngineKind;
+import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
+import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.buildcraft.BuildCraftGates;
+import com.goodoldtimes.buildcraft.FactoryPumpBlockEntity;
+import com.goodoldtimes.buildcraft.FillerBlockEntity;
+import com.goodoldtimes.buildcraft.GateNeighbourStatements;
+import com.goodoldtimes.buildcraft.MiningWellBlockEntity;
+import com.goodoldtimes.buildcraft.QuarryBlockEntity;
+import com.goodoldtimes.buildcraft.builders.FillerRule;
+import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.GateMenu;
 import com.goodoldtimes.buildcraft.GateStatements;
@@ -20,6 +34,7 @@ import com.goodoldtimes.buildcraft.gate.WireColor;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
@@ -41,6 +56,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -596,6 +612,252 @@ public class BuildCraftGateGameTests {
 	/** Presses the menu button {@code id} as a mock player. */
 	private static boolean click(GameTestHelper helper, GateMenu menu, int id) {
 		return menu.clickMenuButton(helper.makeMockPlayer(GameType.SURVIVAL), id);
+	}
+
+	/**
+	 * A chest beside a gated pipe offers the four inventory triggers. Empty: empty and space hold,
+	 * contains and full do not; one cobblestone: contains holds, and with a dirt parameter it does
+	 * not. Every slot with 63 cobblestone: full holds; space holds for a cobblestone parameter (a
+	 * stack not full) and not for dirt.
+	 */
+	@GameTest
+	public void inventoryTriggersFollowAChest(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), Blocks.CHEST);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(pos));
+		check(helper, offered.containsAll(GateNeighbourStatements.INVENTORY), "a chest does not offer the inventory triggers: " + offered);
+		check(helper, !offered.contains(Statements.LIQUID_EMPTY), "a chest offers the liquid triggers: " + offered);
+
+		ItemStack none = ItemStack.EMPTY;
+		ItemStack dirt = new ItemStack(Items.DIRT);
+		ItemStack cobblestone = new ItemStack(Items.COBBLESTONE);
+		reads(helper, pipe, Statements.INVENTORY_EMPTY, none, true);
+		reads(helper, pipe, Statements.INVENTORY_SPACE, none, true);
+		reads(helper, pipe, Statements.INVENTORY_CONTAINS, none, false);
+		reads(helper, pipe, Statements.INVENTORY_FULL, none, false);
+
+		ChestBlockEntity chest = helper.getBlockEntity(pos.north(), ChestBlockEntity.class);
+		chest.setItem(0, new ItemStack(Items.COBBLESTONE));
+		reads(helper, pipe, Statements.INVENTORY_CONTAINS, none, true);
+		reads(helper, pipe, Statements.INVENTORY_EMPTY, none, false);
+		reads(helper, pipe, Statements.INVENTORY_CONTAINS, cobblestone, true);
+		reads(helper, pipe, Statements.INVENTORY_CONTAINS, dirt, false);
+
+		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+			chest.setItem(slot, new ItemStack(Items.COBBLESTONE, 63));
+		}
+		reads(helper, pipe, Statements.INVENTORY_FULL, none, true);
+		reads(helper, pipe, Statements.INVENTORY_SPACE, none, false);
+		reads(helper, pipe, Statements.INVENTORY_SPACE, cobblestone, true);
+		reads(helper, pipe, Statements.INVENTORY_SPACE, dirt, false);
+		helper.succeed();
+	}
+
+	/**
+	 * A tank beside a gated pipe offers the four liquid triggers. Empty: empty and space hold. One
+	 * bucket of water: contains holds, also for a water bucket parameter, not for a lava bucket;
+	 * space holds for water and not for lava. Filled to the top: full holds and space does not.
+	 */
+	@GameTest
+	public void liquidTriggersFollowATank(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), BuildCraftFactoryMachines.TANK);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(pos));
+		check(helper, offered.containsAll(GateNeighbourStatements.LIQUID), "a tank does not offer the liquid triggers: " + offered);
+		check(helper, !offered.contains(Statements.INVENTORY_EMPTY), "a tank offers the inventory triggers: " + offered);
+
+		ItemStack none = ItemStack.EMPTY;
+		ItemStack water = new ItemStack(Items.WATER_BUCKET);
+		ItemStack lava = new ItemStack(Items.LAVA_BUCKET);
+		reads(helper, pipe, Statements.LIQUID_EMPTY, none, true);
+		reads(helper, pipe, Statements.LIQUID_SPACE, none, true);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, none, false);
+		reads(helper, pipe, Statements.LIQUID_FULL, none, false);
+
+		fillTank(helper, pos.north(), FluidConstants.BUCKET);
+		reads(helper, pipe, Statements.LIQUID_EMPTY, none, false);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, none, true);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, water, true);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, lava, false);
+		reads(helper, pipe, Statements.LIQUID_SPACE, water, true);
+		reads(helper, pipe, Statements.LIQUID_SPACE, lava, false);
+		reads(helper, pipe, Statements.LIQUID_FULL, none, false);
+
+		fillTank(helper, pos.north(), 100 * FluidConstants.BUCKET);
+		reads(helper, pipe, Statements.LIQUID_FULL, none, true);
+		reads(helper, pipe, Statements.LIQUID_SPACE, none, false);
+		helper.succeed();
+	}
+
+	/**
+	 * A refinery beside a gated pipe offers the machine triggers and no machine action. Empty, it
+	 * reads inactive; with a bucket of oil its recipe matches and it reads active.
+	 */
+	@GameTest(maxTicks = 100)
+	public void machineTriggerFollowsTheRefinery(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), BuildCraftFactoryMachines.REFINERY);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		BlockPos at = helper.absolutePos(pos);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), at);
+		check(helper, offered.containsAll(GateNeighbourStatements.MACHINE), "a refinery does not offer the machine triggers: " + offered);
+		List<Statements.Action> actions = GateStatements.offeredActions(helper.getLevel(), at);
+		check(helper, !actions.contains(Statements.ON), "a refinery offers the machine actions: " + actions);
+		reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, false);
+		reads(helper, pipe, Statements.MACHINE_INACTIVE, ItemStack.EMPTY, true);
+
+		Storage<FluidVariant> storage = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos.north()), Direction.UP);
+		check(helper, storage != null, "no fluid storage on the refinery");
+		try (Transaction transaction = Transaction.openOuter()) {
+			storage.insert(FluidVariant.of(BuildCraftFluids.OIL), FluidConstants.BUCKET, transaction);
+			transaction.commit();
+		}
+		helper.succeedWhen(() -> {
+			reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, true);
+			reads(helper, pipe, Statements.MACHINE_INACTIVE, ItemStack.EMPTY, false);
+		});
+	}
+
+	/** A quarry reads active while it builds its frame, as in the original (it has not dug a block yet). */
+	@GameTest
+	public void machineTriggerHoldsWhileTheQuarryBuildsItsFrame(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), BuildCraftFactory.QUARRY);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		QuarryBlockEntity quarry = helper.getBlockEntity(pos.north(), QuarryBlockEntity.class);
+		check(helper, quarry.phase() == QuarryBlockEntity.Phase.FRAME, "the quarry is in phase " + quarry.phase());
+		reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, true);
+		reads(helper, pipe, Statements.MACHINE_INACTIVE, ItemStack.EMPTY, false);
+		helper.succeed();
+	}
+
+	/**
+	 * A mining well over bedrock reads active until, fed MJ, it meets the bedrock and stops; then
+	 * it reads inactive. A pump on the other side changes nothing: the machine trigger holds for
+	 * any neighbour, and a pump always reads active.
+	 */
+	@GameTest(maxTicks = 100)
+	public void machineTriggerFollowsTheWellAndThePump(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north().below(), Blocks.BEDROCK);
+		helper.setBlock(pos.north(), BuildCraftFactory.MINING_WELL);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		MiningWellBlockEntity well = helper.getBlockEntity(pos.north(), MiningWellBlockEntity.class);
+		check(helper, well.gateActive(), "a new well reads inactive");
+		reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, true);
+		helper.onEachTick(() -> well.mjReceiver().receive(25, MjSide.WEST));
+		helper.runAfterDelay(60, () -> {
+			check(helper, !well.rule().digging(), "the well did not stop at the bedrock");
+			reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, false);
+			reads(helper, pipe, Statements.MACHINE_INACTIVE, ItemStack.EMPTY, true);
+			helper.setBlock(pos.south(), BuildCraftFactoryMachines.PUMP);
+			FactoryPumpBlockEntity pump = helper.getBlockEntity(pos.south(), FactoryPumpBlockEntity.class);
+			check(helper, pump.gateActive(), "the pump reads inactive");
+			reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, true);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A filler beside a gated pipe offers on, off and loop. A gate whose trigger holds (no redstone
+	 * reaches the pipe) with the off action sets the filler to off at its next resolution.
+	 */
+	@GameTest(maxTicks = 100)
+	public void gateActionOffStopsTheFiller(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), BuildCraftBuilders.FILLER);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		List<Statements.Action> actions = GateStatements.offeredActions(helper.getLevel(), helper.absolutePos(pos));
+		check(helper, actions.containsAll(GateNeighbourStatements.MACHINE_ACTIONS), "a filler does not offer on, off and loop: " + actions);
+		FillerBlockEntity filler = helper.getBlockEntity(pos.north(), FillerBlockEntity.class);
+		check(helper, filler.mode() != FillerRule.Mode.OFF, "the filler starts off");
+		choose(helper, menu(helper, pipe), 0, Statements.REDSTONE_INACTIVE, Statements.OFF);
+		helper.runAfterDelay(GateLogic.PERIOD + 5, () -> {
+			check(helper, filler.mode() == FillerRule.Mode.OFF, "the filler is " + filler.mode());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A redstone engine beside a gated pipe offers only the four heat triggers, and the one of its
+	 * stage holds as its energy rises (a tenth, two fifths, three fifths, nine tenths of the
+	 * maximum). A steam engine adds the inventory four, a combustion engine the liquid four, read on
+	 * its tanks: empty, then holding water once it has coolant.
+	 */
+	@GameTest
+	public void engineHeatTriggerFollowsTheStage(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), BuildCraftEnergy.block(EngineKind.REDSTONE));
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		BlockPos at = helper.absolutePos(pos);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), at);
+		List<Statements.Trigger> neighbours = offered.subList(GateStatements.pipeTriggers(pipe).size(), offered.size());
+		check(helper, neighbours.equals(GateNeighbourStatements.ENGINE_HEAT), "a redstone engine offers " + neighbours);
+
+		EngineBlockEntity engine = helper.getBlockEntity(pos.north(), EngineBlockEntity.class);
+		int max = engine.rule().maxEnergy();
+		float[] shares = {0.1F, 0.4F, 0.6F, 0.9F};
+		for (int i = 0; i < shares.length; i++) {
+			engine.rule().setEnergy((int) (max * shares[i]));
+			for (int j = 0; j < GateNeighbourStatements.ENGINE_HEAT.size(); j++) {
+				reads(helper, pipe, GateNeighbourStatements.ENGINE_HEAT.get(j), ItemStack.EMPTY, i == j);
+			}
+		}
+
+		helper.setBlock(pos.north(), BuildCraftEnergy.block(EngineKind.STEAM));
+		List<Statements.Trigger> steam = GateStatements.neighbourTriggers(helper.getLevel(), at);
+		check(helper, steam.equals(concat(GateNeighbourStatements.ENGINE_HEAT, GateNeighbourStatements.INVENTORY)), "a steam engine offers " + steam);
+		reads(helper, pipe, Statements.INVENTORY_EMPTY, ItemStack.EMPTY, true);
+
+		helper.setBlock(pos.north(), BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		List<Statements.Trigger> combustion = GateStatements.neighbourTriggers(helper.getLevel(), at);
+		check(helper, combustion.equals(concat(GateNeighbourStatements.ENGINE_HEAT, GateNeighbourStatements.LIQUID)),
+				"a combustion engine offers " + combustion);
+		reads(helper, pipe, Statements.LIQUID_EMPTY, ItemStack.EMPTY, true);
+		EngineBlockEntity combustionEngine = helper.getBlockEntity(pos.north(), EngineBlockEntity.class);
+		((CombustionEngineRule) combustionEngine.rule()).fillCoolant(CombustionEngineRule.BUCKET, true);
+		reads(helper, pipe, Statements.LIQUID_EMPTY, ItemStack.EMPTY, false);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, new ItemStack(Items.WATER_BUCKET), true);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, new ItemStack(Items.LAVA_BUCKET), false);
+		helper.succeed();
+	}
+
+	private static <T> List<T> concat(List<T> first, List<T> second) {
+		List<T> both = new java.util.ArrayList<>(first);
+		both.addAll(second);
+		return both;
+	}
+
+	/** Pours up to {@code droplets} of water into the tank at {@code pos}. */
+	private static void fillTank(GameTestHelper helper, BlockPos pos, long droplets) {
+		Storage<FluidVariant> storage = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), Direction.UP);
+		check(helper, storage != null, "no fluid storage at " + pos);
+		try (Transaction transaction = Transaction.openOuter()) {
+			storage.insert(FluidVariant.of(Fluids.WATER), droplets, transaction);
+			transaction.commit();
+		}
+	}
+
+	/** Checks that {@code trigger} with {@code parameter} reads {@code expected} for the gate on {@code pipe}. */
+	private static void reads(GameTestHelper helper, GenericPipeBlockEntity pipe, Statements.Trigger trigger, ItemStack parameter, boolean expected) {
+		boolean value = GateStatements.active(pipe, trigger, parameter);
+		check(helper, value == expected, trigger.id() + " with " + parameter + " reads " + value + ", not " + expected);
 	}
 
 	/** The server menu over the gate of {@code pipe}, opened by a mock player. */
