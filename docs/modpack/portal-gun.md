@@ -1,0 +1,127 @@
+# Portal Gun: comportamento recriado
+
+Fonte: **Portal Gun 1.2.5v1** (iChun), do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/portalgun/`, com a configuração do modpack em `.reference/ftb-retro/original/mods/portalgun/mod_PortalGun.properties`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado. Os sons são os arquivos originais (decisão do dono, 2026-12-13); o nome, as texturas e o visual são próprios do projeto, desenhados por código.
+
+Código: pacote `com.goodoldtimes.portalgun`. As regras sem classes do jogo ficam em `com.goodoldtimes.portalgun.rule`: o vocabulário (`PortalChannel`, `PortalColour`, `PortalPlane`), as cores (`ColourRule`), a arma (`GunRule`), o projétil (`ProjectileRule`) e as faíscas (`SparkRule`).
+
+Esta é a parte 1 de 3 (execução 31 do plano mestre): a arma, o projétil, os dois portais ligados, a travessia e a superfície do portal como plano animado. O resto está em § Adiado.
+
+## Arma
+
+Um único item, **Portal Gun** / **Arma de Portais** (`good-old-times:portal_gun`), pilha de 1, sem durabilidade. O estado fica em três componentes do item:
+
+| Estado | Valores | No original |
+|---|---|---|
+| Canal | `def`, `coop_a`, `coop_b`, `self` | o dano 0, 1, 2, 3 do item |
+| Cor única | nenhuma, azul, laranja | o dano 4 (azul ou laranja conforme o item) |
+| Última cor disparada | azul, laranja | qual dos dois itens (azul ou laranja) o jogador segura |
+
+- **Canal.** Cada canal tem um par de portais, um azul e um laranja. A arma comum usa `def`; com corante azul-claro vira `coop_a`, com corante amarelo `coop_b`, com costeleta de porco crua `self`. Uma arma de cor única sempre usa `def`.
+- **Arma de cor única.** Dispara só a sua cor e não fecha portais com a tecla de reinício. Nasce na fornalha: uma arma comum (canal `def`, não única) derretida vira a arma única da última cor que disparou. Arma tingida ou já única não vai à fornalha.
+- **Fusão.** Uma arma única azul e uma laranja se juntam de volta numa arma comum (canal `def`, última cor azul), de dois modos: pela receita sem forma (§ Receitas) e sozinhas no inventário (opção do modpack ligada). No inventário, a cada tique, a primeira arma única azul e a primeira laranja achadas, contando os espaços em ordem, se juntam: o espaço de número menor recebe a arma comum e o outro fica vazio. Com só uma das duas, nada acontece.
+- **Ao disparar** a outra cor, a arma passa a lembrar dela (no original o item era trocado pelo outro dos dois itens).
+- Segurar a arma não quebra blocos: o golpe de mineração e o balanço do braço são suprimidos enquanto ela está na mão. Bater numa criatura continua normal.
+- Ao selecionar a arma (vinda de um espaço sem arma) toca o som de equipar (opção do modpack ligada).
+- No modo criativo aparecem as quatro armas comuns (uma por canal), nenhuma única.
+
+## Receitas
+
+Em grade 3 × 3, resultado de 1 unidade:
+
+| Resultado | Forma | Ingredientes |
+|---|---|---|
+| Arma comum (`def`) | `OFF / DPF / FOF` | O obsidiana, F lingote de ferro, D diamante, P pérola do Ender |
+
+Sem forma:
+
+| Resultado | Ingredientes |
+|---|---|
+| Arma comum (`def`, última cor azul) | arma única azul + arma única laranja |
+| Arma `coop_a` | arma comum + corante azul-claro |
+| Arma `coop_b` | arma comum + corante amarelo |
+| Arma `self` | arma comum + costeleta de porco crua |
+
+O corante e a costeleta só aceitam a arma comum do canal `def`, não única; a última cor disparada passa para o resultado.
+
+Fornalha: arma comum do canal `def` → arma única da última cor disparada (§ Arma).
+
+## Controles
+
+| Ação | Tecla | Efeito |
+|---|---|---|
+| Disparar azul | ataque (botão esquerdo) | lança o projétil azul |
+| Disparar laranja | usar (botão direito) | lança o projétil laranja |
+| Zoom | escolher bloco (botão do meio) | liga ou desliga o zoom (§ Zoom) |
+| Reiniciar | tecla própria, padrão R | fecha os dois portais do canal da arma; não vale para a arma única |
+
+- Tudo só com a arma na mão e nenhuma tela aberta, e só na borda do botão: segurar não repete o disparo.
+- Disparar dá um tranco no braço para cima; reiniciar dá meio tranco.
+- Reiniciar toca o som de reinício.
+
+## Projétil
+
+Regra em `ProjectileRule`.
+
+- Caixa de 0,5 × 0,5, sem gravidade, nunca gravado com o mundo, sem item.
+- **Saída.** Parte dos olhos do jogador, 0,11 mais abaixo e 0,16 para o lado (para a direita do olhar, pela rotação horizontal); a direção é a do olhar, normalizada. O original faz essas contas com a tabela de senos do jogo de 2012, em `float`, e a regra repete isso.
+- **Velocidade.** 5 blocos por tique, andados como 5 passos de 1 bloco.
+- **Cada passo**, nesta ordem: primeiro o raio contra os blocos que têm forma de colisão (líquidos não contam), do ponto atual até o fim do passo; se acertou um bloco, o passo termina ali; senão o projétil anda o passo inteiro e então: na água solta quatro bolhas, faz o som de respingo e acaba; na lava acaba sem nada.
+- **Grade de ferro** é sempre atravessada: o projétil vai para o ponto do acerto mais um quarto do passo e o tique termina ali (os passos que faltavam do tique não são andados). **Vidro e painel de vidro** param o projétil como qualquer bloco (opção do modpack desligada).
+- **Bloco atingido:** o portal tenta abrir na face atingida; se abre, toca o som de abrir da cor; se não abre, saem 35 faíscas no ponto do acerto e toca o som de superfície inválida.
+- **Rotação do projétil** (para desenhar e para escolher o eixo do portal no chão e no teto): a horizontal é o ângulo de (velocidade x, velocidade z) e a vertical o ângulo da velocidade y sobre o módulo horizontal, nas convenções da 1.2.5 (um disparo com o olhar a 90° sai com rotação horizontal −90°; olhando 45° para cima, sai com rotação vertical +45°).
+- **Faíscas** (regra em `SparkRule`). Cada uma sai com velocidade horizontal aleatória de −0,1 a 0,1 em x e em z e vertical de −0,65 a 0,85 (diferenças de dois sorteios), um de quatro desenhos, tamanho 1,2 vez o comum e vida de 12 a 60 tiques (12 dividido por um sorteio entre 0,2 e 1,0). A cada tique: a gravidade tira 0,06 da velocidade vertical, a faísca anda, as três velocidades são multiplicadas por 0,98; morre quando a vida acaba (a vida conta para baixo e a faísca morre no tique depois de chegar a zero); no chão morre com chance de uma em duas e as velocidades horizontais caem a 0,7; dentro de um bloco sólido ou de um líquido, morre. O brilho mistura o brilho do lugar com o pleno pela quarta potência de idade / vida; no original a idade nunca avança (o tique próprio da faísca não a conta), e o brilho fica o do lugar.
+
+## Cores
+
+Regra em `ColourRule`. Cada canal tem uma cor para o portal azul e outra para o laranja; o projétil, as faíscas e o portal usam a cor do seu canal e da sua cor:
+
+| Canal | Azul | Laranja |
+|---|---|---|
+| `def` | `#0582FF` | `#FFB006` |
+| `coop_a` | `#53A6D0` | `#3E03D1` |
+| `coop_b` | `#F9D660` | `#801614` |
+| `self` | derivada do nome | derivada do nome |
+
+- **Canal `self`.** A primeira cor sai do código de dispersão (o `hashCode` do Java) do nome do jogador: os seis primeiros dígitos hexadecimais dele (completados com zeros à direita quando são menos de seis) são subtraídos do branco. A segunda cor inverte cada byte da primeira, escreve os três em hexadecimal um depois do outro sem zero à esquerda e lê o texto de volta como um número; um byte abaixo de `0x10` vira um só dígito, e a cor encolhe (o nome `P0` dá `#61FFFF` e `#009E00`). Exemplos: `Steve` → `#B381C4` / `#4C7E3B`; `Bob` (código de cinco dígitos) → `#EFA6AF` / `#105950`. No original o nome era o da sessão de quem joga; aqui é o do dono da arma.
+- **Tom de desenho.** O original desenha cada cor com cada componente pela metade, vezes um ganho, truncado a inteiro e limitado a 255: ganho 1,7 para o portal e as faíscas, 1,8 para o projétil e os indicadores da mira. Com esses ganhos o limite nunca é alcançado.
+
+## Sons
+
+Os arquivos originais, em `assets/good-old-times/sounds/portalgun/`, com legendas nas duas línguas:
+
+| Evento | Quando toca | Volume |
+|---|---|---|
+| `portalgun.fire_blue` | a cada disparo azul | 0,3 |
+| `portalgun.fire_orange` | a cada disparo laranja | 0,3 |
+| `portalgun.open_blue` | um portal azul abre | 0,3 |
+| `portalgun.open_orange` | um portal laranja abre | 0,3 |
+| `portalgun.invalid_surface` | o portal não pode abrir onde o projétil bateu | 0,4 |
+| `portalgun.close` | um portal fecha | 0,15 |
+| `portalgun.enter` | uma criatura entra num portal | 0,1 |
+| `portalgun.exit` | ela sai pelo outro | 0,1 |
+| `portalgun.equip` | a arma é selecionada | 0,3 |
+| `portalgun.reset` | a tecla de reinício | 0,3 |
+
+## Zoom
+
+- O botão do zoom liga e desliga. Ligado, a ampliação sobe de 1,0 a 5,0 em passos de 0,4 por tique; desligado, desce de volta a 1,0 no mesmo ritmo. Entre um tique e outro a ampliação é interpolada pelo tempo do quadro.
+- O zoom se desliga sozinho quando a arma sai da mão ou quando uma tela se abre, e volta a 1,0 ao trocar de mundo ou de dimensão.
+
+## Mira
+
+- Com a arma na mão, dois indicadores ao lado da mira: o da esquerda para o portal azul, o da direita para o laranja. Cada um aparece vazio ou cheio; cheio quando o portal daquela cor do canal da arma está aberto.
+- Arma única: os dois indicadores mostram o estado do portal da sua cor (os dois cheios ou os dois vazios).
+- Cores: arma comum do canal `def`, `#65B7FF` à esquerda e `#F9BB54` à direita; arma única azul, `#65B7FF` nos dois; única laranja, `#F9BB54` nos dois; nos outros canais, as cores do canal (§ Cores). Desenhados com o ganho 1,8 e opacidade 0,8, num quadro de 102 pixels da tela escalada centrado na mira.
+
+## Desvios
+
+- **Um item com três componentes** (canal, cor única, última cor) no lugar de dois ids (arma azul e arma laranja) com cinco valores de dano cada. No original, os dois ids só guardavam a última cor disparada.
+- **Teclas.** Disparar azul, disparar laranja e zoom leem as teclas de ataque, usar e escolher bloco do jogo (os padrões do original eram esses três botões do mouse); reiniciar é uma tecla própria, padrão R. Os três não podem ser trocados separados das ações do jogo.
+- **Multijogador**, que o original não tinha: `def`, `coop_a` e `coop_b` são um par por dimensão, comum a todos os jogadores; `self` é um par por jogador, com as cores derivadas do nome dele. Em um jogador é igual ao original.
+- **Configuração do modpack como comportamento fixo**, sem tela de opções: tiro através de vidro desligado (`canShootPortalsThroughGlass = 0`), lista de blocos de portal desligada (`portalWhitelist = 0`), fusão automática de armas ligada (`autoMergeGuns = 1`), som de equipar ligado (`equipPortalGunSound = 1`), arma em baús de masmorra desligada (`dungeonLoot = 0`) e cores próprias da arma `self` desligadas (`customBaconGunColour = 0`).
+- As regras rodam no servidor; no original tudo rodava no cliente do único jogador.
+
+## Adiado
+
+- **Execução 32** (`portalgun-devices`): a tecla de agarrar e o bloco agarrado, o pedestal da arma (e a regra de não disparar olhando para ele), o criador de portais, as botas de queda longa, o campo de desintegração (fizzler) e o portal lunar (o disparo na lua, cujo par suga blocos e criaturas).
+- **Execução 33** (`portalgun-view`): ver o outro lado através do portal. Até lá o portal é um plano animado.
