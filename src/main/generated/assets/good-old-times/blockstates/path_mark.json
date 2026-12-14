@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "active=false,facing=down": {
+      "model": "good-old-times:block/path_mark",
+      "x": 180
+    },
+    "active=false,facing=east": {
+      "model": "good-old-times:block/path_mark",
+      "x": 90,
+      "y": 90
+    },
+    "active=false,facing=north": {
+      "model": "good-old-times:block/path_mark",
+      "x": 90
+    },
+    "active=false,facing=south": {
+      "model": "good-old-times:block/path_mark",
+      "x": 90,
+      "y": 180
+    },
+    "active=false,facing=up": {
+      "model": "good-old-times:block/path_mark"
+    },
+    "active=false,facing=west": {
+      "model": "good-old-times:block/path_mark",
+      "x": 90,
+      "y": 270
+    },
+    "active=true,facing=down": {
+      "model": "good-old-times:block/path_mark_active",
+      "x": 180
+    },
+    "active=true,facing=east": {
+      "model": "good-old-times:block/path_mark_active",
+      "x": 90,
+      "y": 90
+    },
+    "active=true,facing=north": {
+      "model": "good-old-times:block/path_mark_active",
+      "x": 90
+    },
+    "active=true,facing=south": {
+      "model": "good-old-times:block/path_mark_active",
+      "x": 90,
+      "y": 180
+    },
+    "active=true,facing=up": {
+      "model": "good-old-times:block/path_mark_active"
+    },
+    "active=true,facing=west": {
+      "model": "good-old-times:block/path_mark_active",
+      "x": 90,
+      "y": 270
+    }
+  }
+}
