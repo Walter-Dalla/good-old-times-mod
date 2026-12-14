@@ -1,0 +1,11 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft Blueprints recipes
+6c6d168eed180b7b0d1441eb7abd652577eb0885 data/good-old-times/advancement/recipes/misc/architect_table.json
+e9206a6d2bead80e51b1dc637b97f28c25539f81 data/good-old-times/advancement/recipes/misc/blueprint.json
+32a097da1e1d1fdcaa93ba362769107fee04191b data/good-old-times/advancement/recipes/misc/blueprint_library.json
+1a2c72a05f9a212a521d86d0e6fd404c3ce0cc19 data/good-old-times/advancement/recipes/misc/builder.json
+0a5ff58f746e5667137bce421bade478679a821c data/good-old-times/advancement/recipes/misc/template.json
+40f6884f234c91820a94c07be24bc9d7f3d9f22a data/good-old-times/recipe/architect_table.json
+3323f537426428e0cc4d4d0f1ae0ccc7b2c5be4d data/good-old-times/recipe/blueprint.json
+e48446969bfd27f4b693af67eba487cf06f2712a data/good-old-times/recipe/blueprint_library.json
+86fd9a926ce63a775697f9d189caee5259663275 data/good-old-times/recipe/builder.json
+8be37464cbdf5b73cd8d57ef1e3a2d03fcd7b2ee data/good-old-times/recipe/template.json

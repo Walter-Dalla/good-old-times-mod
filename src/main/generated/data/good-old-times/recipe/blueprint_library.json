@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:bookshelf",
+    "b": "good-old-times:blueprint"
+  },
+  "pattern": [
+    "bbb",
+    "bBb",
+    "bbb"
+  ],
+  "result": {
+    "id": "good-old-times:blueprint_library"
+  }
+}
