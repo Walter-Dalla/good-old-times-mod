@@ -558,5 +558,18 @@
 	"gate.good-old-times.action.yellow_signal": "Sinal do Cano Amarelo",
 	"gate.good-old-times.action.on": "Ligado",
 	"gate.good-old-times.action.off": "Desligado",
-	"gate.good-old-times.action.loop": "Ciclo"
+	"gate.good-old-times.action.loop": "Ciclo",
+	"item.good-old-times.template": "Molde",
+	"item.good-old-times.blueprint": "Planta",
+	"block.good-old-times.architect_table": "Mesa do Arquiteto",
+	"block.good-old-times.builder": "Construtor",
+	"block.good-old-times.blueprint_library": "Biblioteca de Plantas",
+	"container.good-old-times.architect_table": "Mesa do Arquiteto",
+	"container.good-old-times.builder": "Construtor",
+	"container.good-old-times.blueprint_library": "Biblioteca de Plantas",
+	"container.good-old-times.builder.resources": "Materiais para construir",
+	"container.good-old-times.builder.needed": "Faltando",
+	"container.good-old-times.blueprint_library.delete": "Apagar",
+	"container.good-old-times.blueprint_library.lock": "Travar",
+	"container.good-old-times.blueprint_library.unlock": "Destravar"
 }

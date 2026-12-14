@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:template",
+    "b": "minecraft:ink_sac",
+    "c": "minecraft:crafting_table",
+    "g": "good-old-times:diamond_gear",
+    "t": "good-old-times:land_mark",
+    "y": "minecraft:yellow_dye"
+  },
+  "pattern": [
+    "btb",
+    "ycy",
+    "gCg"
+  ],
+  "result": {
+    "id": "good-old-times:architect_table"
+  }
+}
