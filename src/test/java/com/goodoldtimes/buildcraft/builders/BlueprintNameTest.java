@@ -18,6 +18,13 @@ class BlueprintNameTest {
 	}
 
 	@Test
+	void removesTheFormattingSign() {
+		assertEquals("cred", BlueprintName.clean("§cred"));
+		assertEquals("ab", BlueprintName.clean("a§§b"));
+		assertEquals("", BlueprintName.clean(" § "));
+	}
+
+	@Test
 	void trimsBothEnds() {
 		assertEquals("torre", BlueprintName.clean("  torre \t"));
 	}
