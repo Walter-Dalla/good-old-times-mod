@@ -14,6 +14,8 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -21,8 +23,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
 /**
- * Forestry's bio generator in the world: its block and item, its block entity type (all three
- * {@code good-old-times:bio_generator}) and its lookups: a source of the EU network, a tank for
+ * Forestry's bio generator in the world: its block and item, its block entity type and its menu type
+ * (all {@code good-old-times:bio_generator}) and its lookups: a source of the EU network, a tank for
  * biomass and biofuel on every face, its container slot open to automation, and an MJ receiver
  * that takes nothing. Called from {@link Forestry#register()} after the engines.
  */
@@ -38,6 +40,10 @@ public final class ForestryGenerator {
 
 	public static final BlockEntityType<BioGeneratorBlockEntity> BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id(ID), FabricBlockEntityTypeBuilder.create(BioGeneratorBlockEntity::new, BLOCK).build());
+
+	/** The generator's screen. */
+	public static final MenuType<BioGeneratorMenu> MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(ID),
+			new MenuType<>(BioGeneratorMenu::client, FeatureFlags.VANILLA_SET));
 
 	private ForestryGenerator() {
 	}

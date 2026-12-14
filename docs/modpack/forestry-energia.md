@@ -154,6 +154,8 @@ O gerador biológico (`bio_generator`, original `MachineGenerator`) transforma b
 - **Nível do tanque** (visto de fora): vazio abaixo de 5 % do tanque, baixo abaixo de 30 %, médio abaixo de 60 %, alto abaixo de 90 %, máximo a partir daí (porcentagem inteira, arredondada para baixo).
 
 - **No mundo:** dureza 1,5, quebrado com qualquer picareta, deixa cair a si mesmo e espalha o conteúdo do compartimento. É uma fonte da rede de EU: envia por todas as faces, não recebe por nenhuma; declara à rede pacote máximo 20 (ver § Diferenças e manias). O tanque recebe biomassa e biocombustível por qualquer face (só entrada, unidades de 81 gotas); o compartimento aceita da automação de itens, por qualquer face, só recipientes cheios desses dois fluidos, e nada sai por ela. Motores podem apontar para ele: o gerador se apresenta como receptor de MJ que não aceita nada (mínimo 0, máximo 0, pedido 0), então o motor nunca começa um golpe (o original o configurava assim). Está virado para um lado (`facing`, horizontal): colocado por um jogador, aponta de volta para ele; o lado só muda o desenho.
+- **Tela** (`bio_generator`): o compartimento na posição do original, o inventário, as unidades e o fluido do tanque, o reservatório e o seu máximo. O título é o nome do gerador.
+- **Receita:** lingotes de ouro nas colunas da esquerda e da direita, vidro no centro de cima e de baixo, máquina robusta no meio.
 
 Salvo: o reservatório (`eu`), fluido e quantidade do tanque (`fuel`, `fuelQty`) e a marca do meio tique (`halfTick`).
 

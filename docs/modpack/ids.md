@@ -771,3 +771,4 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:bio_generator` | bloco | `forestry` | forestry-core |
 | `good-old-times:bio_generator` | item | `forestry` | forestry-core |
 | `good-old-times:bio_generator` | entidade de bloco | `forestry` | forestry-core |
+| `good-old-times:bio_generator` | menu | `forestry` | forestry-core |

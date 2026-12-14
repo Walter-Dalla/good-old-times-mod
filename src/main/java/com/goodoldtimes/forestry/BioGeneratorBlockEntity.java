@@ -345,8 +345,8 @@ public class BioGeneratorBlockEntity extends BaseContainerBlockEntity implements
 	}
 
 	@Override
-	protected @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-		return null;
+	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
+		return BioGeneratorMenu.server(containerId, inventory, this);
 	}
 
 	@Override

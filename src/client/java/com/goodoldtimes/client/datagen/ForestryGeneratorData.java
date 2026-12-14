@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.forestry.ForestryGenerator;
+import com.goodoldtimes.forestry.ForestryItems;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
@@ -11,16 +12,26 @@ import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+
+import net.minecraft.advancements.Advancement;
 
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 
 /**
- * Data of Forestry's bio generator: its models and loot. Called from {@link ForestryData#addProviders}.
+ * Data of Forestry's bio generator: its models, loot and recipe. Called from {@link ForestryData#addProviders}.
  */
 final class ForestryGeneratorData {
 	private ForestryGeneratorData() {
@@ -29,6 +40,36 @@ final class ForestryGeneratorData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
+		pack.addProvider(Recipes::new);
+	}
+
+	/**
+	 * The generator, shaped 3 x 3 on the crafting table: gold ingots down the left and right
+	 * columns, glass at the top and bottom centre, a sturdy machine in the middle.
+	 */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					shaped(RecipeCategory.MISC, ForestryGenerator.ITEM).pattern("X#X").pattern("XYX").pattern("X#X")
+							.define('#', Items.GLASS).define('X', Items.GOLD_INGOT).define('Y', ForestryItems.STURDY_MACHINE)
+							.unlockedBy("has_sturdy_machine", has(ForestryItems.STURDY_MACHINE))
+							.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(ForestryGenerator.ID)));
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "Forestry generator recipes";
+		}
 	}
 
 	/** The generator drops itself. */
