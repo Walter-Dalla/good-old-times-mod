@@ -498,5 +498,15 @@
 	"block.good-old-times.centrifuge_extractor": "Centrifuge Extractor",
 	"item.good-old-times.refined_iron_dust": "Refined Iron Dust",
 	"container.good-old-times.advanced_machine.speed": "Speed:",
-	"container.good-old-times.advanced_machine.pressure": "Pressure:"
+	"container.good-old-times.advanced_machine.pressure": "Pressure:",
+	"subtitles.good-old-times.portalgun.fire_blue": "Portal Gun fires",
+	"subtitles.good-old-times.portalgun.fire_orange": "Portal Gun fires",
+	"subtitles.good-old-times.portalgun.open_blue": "Portal opens",
+	"subtitles.good-old-times.portalgun.open_orange": "Portal opens",
+	"subtitles.good-old-times.portalgun.invalid_surface": "Portal shot fizzles",
+	"subtitles.good-old-times.portalgun.close": "Portal closes",
+	"subtitles.good-old-times.portalgun.enter": "Something enters a portal",
+	"subtitles.good-old-times.portalgun.exit": "Something leaves a portal",
+	"subtitles.good-old-times.portalgun.equip": "Portal Gun powers up",
+	"subtitles.good-old-times.portalgun.reset": "Portals reset"
 }
