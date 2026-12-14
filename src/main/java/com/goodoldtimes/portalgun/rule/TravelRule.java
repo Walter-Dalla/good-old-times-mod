@@ -124,15 +124,25 @@ public final class TravelRule {
 	}
 
 	/**
-	 * Where, how fast and facing where the body leaves the linked portal. It leaves at the centre of
-	 * the target cell: the linked cell of the same kind (top for top), except a floor or ceiling
-	 * entry toward a wall, which always targets the wall's cell that owns the link.
+	 * Where, how fast and facing where the body leaves the linked portal: at the centre of the cell
+	 * {@link #exitCell} picks.
 	 */
 	public static Exit exit(Entry entry) {
 		if (entry.plane().set() == PortalPlane.WALL) {
 			return fromWall(entry);
 		}
 		return fromFloorOrCeiling(entry);
+	}
+
+	/**
+	 * The linked cell the body leaves from: the cell of the same kind (top for top), except a floor
+	 * or ceiling entry toward a wall, which always leaves from the wall's cell that owns the link.
+	 */
+	public static Cell exitCell(Entry entry) {
+		if (entry.plane().set() != PortalPlane.WALL && entry.exitPlane().set() == PortalPlane.WALL) {
+			return entry.exitCell();
+		}
+		return entry.plane().top() ? entry.exitTopCell() : entry.exitCell();
 	}
 
 	private static Exit fromWall(Entry entry) {
@@ -142,7 +152,7 @@ public final class TravelRule {
 		float offset = entry.legacyOffset();
 		double y = entry.feetY() + offset;
 		int typeDiff = out.type() - in.type();
-		Cell target = in.top() ? entry.exitTopCell() : entry.exitCell();
+		Cell target = exitCell(entry);
 		double moX = body.vx();
 		double moZ = body.vz();
 		double vx = body.vx();
@@ -220,7 +230,7 @@ public final class TravelRule {
 		float offset = entry.legacyOffset();
 		double y = entry.feetY() + offset;
 		int typeDiff = out.type() - in.type();
-		Cell target = in.top() ? entry.exitTopCell() : entry.exitCell();
+		Cell target = exitCell(entry);
 		float yaw = entry.yaw();
 		double vy = body.vy();
 		Horizontal turned = turnFlat(typeDiff, body.vx(), body.vz());
@@ -264,7 +274,6 @@ public final class TravelRule {
 				}
 			}
 		} else {
-			target = entry.exitCell();
 			boolean fromCeiling = in.set() == PortalPlane.CEILING;
 			if (fromCeiling) {
 				placedY = target.y() + (0.1 + offset);

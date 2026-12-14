@@ -192,4 +192,28 @@ class TravelExitTest {
 				travel(plane(PortalPlane.WALL, 1, false), cell, plane(PortalPlane.WALL, 4, false),
 						60.0, ITEM, ITEM_HEIGHT, 0.05, 0.0, -0.25, 180F, false, true));
 	}
+
+	/** The cell a body leaves from, and that {@link TravelRule#exit} leaves at its centre. */
+	@Test
+	void exitCellIsTheCellOfTheSameKindExceptIntoAWallFromAFloorOrCeiling() {
+		assertExitCell(LINK, plane(PortalPlane.FLOOR, 1, false), plane(PortalPlane.FLOOR, 2, false));
+		assertExitCell(FLAT_TOP, plane(PortalPlane.FLOOR, 1, true), plane(PortalPlane.FLOOR, 2, false));
+		assertExitCell(FLAT_TOP, plane(PortalPlane.CEILING, 1, true), plane(PortalPlane.CEILING, 2, false));
+		assertExitCell(LINK, plane(PortalPlane.FLOOR, 1, true), plane(PortalPlane.WALL, 3, false));
+		assertExitCell(LINK, plane(PortalPlane.CEILING, 1, true), plane(PortalPlane.WALL, 3, false));
+		assertExitCell(WALL_TOP, plane(PortalPlane.WALL, 1, true), plane(PortalPlane.WALL, 3, false));
+		assertExitCell(LINK, plane(PortalPlane.WALL, 1, false), plane(PortalPlane.WALL, 3, false));
+		assertExitCell(FLAT_TOP, plane(PortalPlane.WALL, 1, true), plane(PortalPlane.FLOOR, 2, false));
+	}
+
+	private static void assertExitCell(Cell expected, PortalPlane in, PortalPlane out) {
+		Cell cell = new Cell(10, 70, 20);
+		Body body = new Body(10.2, 70.0, 20.2, 10.8, 70.25, 20.8, 0.0, -0.3, 0.0);
+		Cell top = out.set() == PortalPlane.WALL ? WALL_TOP : FLAT_TOP;
+		Entry entry = new Entry(in, cell, out, LINK, top, body, 70.0, 0F, ITEM, false, false);
+		assertEquals(expected, TravelRule.exitCell(entry), in + " into " + out);
+		Exit exit = TravelRule.exit(entry);
+		assertEquals(expected.x() + 0.5, exit.x(), "exit x");
+		assertEquals(expected.z() + 0.5, exit.z(), "exit z");
+	}
 }

@@ -1,5 +1,8 @@
 package com.goodoldtimes.portalgun;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.portalgun.rule.ChannelKey;
@@ -12,6 +15,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -43,6 +47,8 @@ public class PortalBlockEntity extends BlockEntity {
 	private boolean top;
 	private @Nullable BlockPos pair;
 	private boolean linked;
+	/** Entities that came out of this cell still rising; not saved, not sent to the client. */
+	private final List<Entity> rising = new ArrayList<>();
 
 	public PortalBlockEntity(BlockPos pos, BlockState state) {
 		super(PortalGun.PORTAL_BLOCK_ENTITY, pos, state);
@@ -97,11 +103,38 @@ public class PortalBlockEntity extends BlockEntity {
 		}
 	}
 
-	/** Server ticker: a portal block that never got its data (placed by a command) goes away. */
+	/**
+	 * Server ticker: a portal block that never got its data (placed by a command) goes away; a cell
+	 * with data sends on the entities that pass through it ({@link PortalTravel#tick}), then clears
+	 * the fall of those that came out of it and stopped rising ({@link PortalTravel#settle}).
+	 */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, PortalBlockEntity portal) {
-		if (!portal.hasData() && level instanceof ServerLevel) {
-			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		if (!(level instanceof ServerLevel server)) {
+			return;
 		}
+		if (!portal.hasData()) {
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			return;
+		}
+		PortalTravel.tick(server, pos, portal);
+		PortalTravel.settle(portal);
+	}
+
+	/** Remembers an entity that came out of this cell rising, until it stops rising. */
+	void remember(Entity entity) {
+		if (!rising.contains(entity)) {
+			rising.add(entity);
+		}
+	}
+
+	/** The entities that came out of this cell and still rise, for {@link PortalTravel#settle}. */
+	List<Entity> rising() {
+		return rising;
+	}
+
+	/** Whether {@code entity} came out of this cell and is still remembered as rising. */
+	public boolean remembers(Entity entity) {
+		return rising.contains(entity);
 	}
 
 	private void changed() {

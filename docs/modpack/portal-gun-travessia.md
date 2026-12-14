@@ -16,6 +16,10 @@ Cada portal ocupa duas células (dois blocos vizinhos); a célula que não é a 
 - A célula de baixo manda para a célula de baixo do portal ligado; a de cima, para a de cima. A exceção é a saída por uma parede vindo do chão ou do teto: as duas células mandam para a célula de baixo da parede de saída, e a altura de saída é fixa.
 - Enquanto uma das duas células do portal está mandando alguém, a outra não manda ninguém (evita a mesma entidade passar duas vezes no mesmo tique).
 - Se o portal de destino não está mais montado ou é de outro dono, a célula procura de novo o seu par e, achando um portal novo, tenta outra vez.
+- Aqui a travessia é decidida no servidor, para todas as entidades. No original o jogador era movido pelo próprio cliente; agora o servidor lê o movimento que o cliente do jogador relatou por último, move o jogador e manda ao cliente a posição e a velocidade de saída juntas. Quando a saída pede pulo, o pulo é feito no servidor e a velocidade resultante vai ao cliente logo depois. Até o cliente relatar de novo, o servidor conta com a velocidade de saída.
+- Espectadores não atravessam, como nos portais do próprio jogo. As molduras de item (parentes de hoje da pintura, também penduradas num bloco) ficam como as pinturas, e quem está montado não atravessa sozinho: o veículo o leva.
+
+**A conferir pelo dono** (nenhum gametest vê o cliente de verdade): se o jogador local continua de fato com a velocidade de saída. Casos para olhar no jogo: cair de alto num portal no chão ligado a outro portal no chão (deve sair lançado para cima, um pouco mais rápido do que entrou); andar para dentro de uma parede ligada a um portal no chão (deve sair pulando); cair num portal no chão ligado a uma parede (deve sair empurrado para fora da parede). Se a velocidade se perder no cliente, a saída prevista é um payload do servidor que põe a velocidade no jogador local.
 
 ## Quando passa
 
