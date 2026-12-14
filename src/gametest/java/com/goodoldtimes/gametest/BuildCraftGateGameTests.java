@@ -491,6 +491,34 @@ public class BuildCraftGateGameTests {
 	}
 
 	/**
+	 * A gold gate beside a chest holding cobblestone, its menu opened by a mock player: one tick
+	 * later the menu's synced mask lights {@code inventory_contains} (slot 0), not
+	 * {@code inventory_empty} (slot 1), as the server reads the chest; the client screen draws
+	 * from that mask.
+	 */
+	@GameTest(maxTicks = 20)
+	public void gateMenuSyncsWhichTriggersHold(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(1, 2, 1);
+		helper.setBlock(pos.north(), Blocks.CHEST);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		BlockEntity chest = helper.getLevel().getBlockEntity(helper.absolutePos(pos.north()));
+		check(helper, chest instanceof ChestBlockEntity, "no chest: " + chest);
+		((ChestBlockEntity) chest).setItem(0, new ItemStack(Items.COBBLESTONE));
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		PipeGate gate = pipe.gate();
+		gate.setKind(GateKind.AND_3);
+		gate.setTrigger(0, Statements.INVENTORY_CONTAINS);
+		gate.setTrigger(1, Statements.INVENTORY_EMPTY);
+		GateMenu menu = menu(helper, pipe);
+		helper.runAfterDelay(1, () -> {
+			check(helper, menu.lit(0), "inventory_contains is not lit beside a chest with cobblestone");
+			check(helper, !menu.lit(1), "inventory_empty is lit beside a chest with cobblestone");
+			check(helper, !menu.lit(2) && !menu.lit(3), "an empty trigger slot is lit");
+			helper.succeed();
+		});
+	}
+
+	/**
 	 * An iron AND gate with {@code redstone_active} and {@code pipe_empty} on the redstone action:
 	 * the empty pipe alone leaves the output off; with the lever on too, it goes on.
 	 */

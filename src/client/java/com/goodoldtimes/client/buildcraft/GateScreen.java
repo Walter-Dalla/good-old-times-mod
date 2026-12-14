@@ -33,8 +33,8 @@ import org.jspecify.annotations.Nullable;
  * is a menu button ({@link GateMenu#triggerButton}, {@link GateMenu#actionButton},
  * {@link GateMenu#parameterButton}); the server applies it and the pipe's update shows it.
  * <p>
- * Whether a trigger holds is read on the client ({@link PipeGate#triggerValue}) from what the
- * client level knows of the pipe and its neighbours.
+ * Whether a trigger holds is read on the server and synced by the menu ({@link GateMenu#lit}): the
+ * client level does not know the neighbours' inventories, tanks or machine states.
  */
 public class GateScreen extends AbstractContainerScreen<GateMenu> {
 	private static final int TEXTURE_SIZE = 256;
@@ -158,7 +158,7 @@ public class GateScreen extends AbstractContainerScreen<GateMenu> {
 			int[] at = triggerAt(kind, slot);
 			Statements.Trigger trigger = gate.trigger(slot);
 			int litOffset = parameters ? ICON + 1 + ROW_PITCH : ICON + 1;
-			if (gate.triggerValue(slot)) {
+			if (menu.lit(slot)) {
 				graphics.blit(GuiPipeline.TEXTURED, background, leftPos + at[0] + litOffset, topPos + at[1] + 6, LIT_U, LIT_V, LIT_WIDTH, LIT_HEIGHT,
 						TEXTURE_SIZE, TEXTURE_SIZE);
 			}

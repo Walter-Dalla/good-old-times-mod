@@ -12,6 +12,8 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -24,8 +26,10 @@ import net.minecraft.world.level.Level;
  * ({@link GateStatements#offeredTriggers}, {@link GateStatements#offeredActions}). A choice is a
  * menu button: {@link #triggerButton}, {@link #actionButton} and {@link #parameterButton} encode it
  * in one int (slot kind, slot index, index in the offered list or {@link #CLEAR}). The chosen
- * statements reach the client in the pipe's update tag. The menu closes when the pipe or its gate
- * is gone.
+ * statements reach the client in the pipe's update tag. Which triggers hold is read on the server
+ * ({@link PipeGate#triggerValue}) and reaches the client as one data slot, a bit per trigger slot
+ * ({@link #lit}): the client level does not know the neighbours' contents. The menu closes when
+ * the pipe or its gate is gone.
  */
 public class GateMenu extends AbstractContainerMenu {
 	public static final int INVENTORY_X = 8;
@@ -47,6 +51,8 @@ public class GateMenu extends AbstractContainerMenu {
 	/** On the server, the pipe opened; null on the client, which looks the pipe up at {@link #pos}. */
 	private final @Nullable GenericPipeBlockEntity opened;
 	private final boolean server;
+	/** One value: bit {@code slot} set while the trigger of that slot holds. */
+	private final ContainerData lit;
 
 	private GateMenu(int containerId, Inventory inventory, BlockPos pos, @Nullable GenericPipeBlockEntity opened) {
 		super(BuildCraftGates.gateMenu(), containerId);
@@ -54,8 +60,34 @@ public class GateMenu extends AbstractContainerMenu {
 		this.pos = pos.immutable();
 		this.opened = opened;
 		this.server = opened != null;
+		this.lit = opened != null ? new LitTriggers(opened) : new SimpleContainerData(1);
 		addInventoryExtendedSlots(inventory, INVENTORY_X, INVENTORY_Y);
 		addInventoryHotbarSlots(inventory, INVENTORY_X, HOTBAR_Y);
+		addDataSlots(lit);
+	}
+
+	/** Server side: the mask of the triggers that hold now, read each time the menu syncs. */
+	private record LitTriggers(GenericPipeBlockEntity pipe) implements ContainerData {
+		@Override
+		public int get(int index) {
+			PipeGate gate = pipe.gate();
+			int mask = 0;
+			for (int slot = 0; slot < gate.kind().slots(); slot++) {
+				if (gate.triggerValue(slot)) {
+					mask |= 1 << slot;
+				}
+			}
+			return mask;
+		}
+
+		@Override
+		public void set(int index, int value) {
+		}
+
+		@Override
+		public int getCount() {
+			return 1;
+		}
 	}
 
 	/** Server side: the menu over the gate of {@code pipe}. */
@@ -107,6 +139,11 @@ public class GateMenu extends AbstractContainerMenu {
 	public GateKind kind() {
 		GenericPipeBlockEntity pipe = pipe();
 		return pipe == null ? GateKind.NONE : pipe.gate().kind();
+	}
+
+	/** Whether the trigger of {@code slot} holds: on the server read now, on the client as last synced. */
+	public boolean lit(int slot) {
+		return slot >= 0 && slot < GateKind.MAX_SLOTS && (lit.get(0) & 1 << slot) != 0;
 	}
 
 	/** The triggers the gate offers: the pipe's, then the neighbours'. */
