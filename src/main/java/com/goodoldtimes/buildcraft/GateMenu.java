@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * The gate screen's menu, type {@code good-old-times:buildcraft_gate}: no slot of its own, only the
+ * The gate screen's menu, of the type {@link BuildCraftGates#gateMenu()}: no slot of its own, only the
  * 27 slots of the player inventory at (8, 123) and the 9 of the hotbar at (8, 181), the places of
  * the 3.1.5 panel. The opening data is the pipe's position.
  * <p>

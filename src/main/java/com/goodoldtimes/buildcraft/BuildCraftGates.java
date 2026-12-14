@@ -44,7 +44,7 @@ public final class BuildCraftGates {
 	public static final Item DIAMOND_AND_GATE = plain("diamond_and_gate");
 	public static final Item DIAMOND_OR_GATE = plain("diamond_or_gate");
 
-	/** The gate screen, {@code good-old-times:buildcraft_gate}; the opening data is the pipe's position. */
+	/** The gate screen's menu type, under {@link #GATE_ID}; the opening data is the pipe's position. */
 	private static final ExtendedMenuType<GateMenu, BlockPos> GATE_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(GATE_ID),
 			new ExtendedMenuType<>(GateMenu::client, BlockPos.STREAM_CODEC));
 
