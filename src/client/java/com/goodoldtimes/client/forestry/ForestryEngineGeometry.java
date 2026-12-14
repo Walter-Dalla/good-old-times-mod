@@ -100,6 +100,29 @@ final class ForestryEngineGeometry {
 		return box(piston(progress), facing);
 	}
 
+	/** Rows of a screen's flame that follow the burn time; two more are always drawn under them. */
+	static final int FLAME_ROWS = 12;
+	/** Height of a biogas engine gauge, in pixels. */
+	static final int GAUGE_HEIGHT = 58;
+
+	/** {@code size} x value / full, rounded down; 0 with no full mark. */
+	static int scaled(int value, int full, int size) {
+		if (full == 0) {
+			return 0;
+		}
+		return (int) ((long) value * size / full);
+	}
+
+	/** Rows of the flame's burn-time part, 0 to 12: the burn time left scaled to 12. */
+	static int flameRows(int burnTime, int totalBurnTime) {
+		return scaled(burnTime, totalBurnTime, FLAME_ROWS);
+	}
+
+	/** Rows of a gauge filled by {@code units} of a tank of {@code capacity}, 0 to 58. */
+	static int gaugeRows(int units, int capacity) {
+		return scaled(units, capacity, GAUGE_HEIGHT);
+	}
+
 	/** The trunk's sheet by stage: low when cool (and past the maximum heat), medium, high, highest. */
 	static String trunkSheet(HeatStage stage) {
 		return switch (stage) {

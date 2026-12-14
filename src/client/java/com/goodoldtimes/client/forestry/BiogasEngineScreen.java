@@ -33,7 +33,7 @@ public class BiogasEngineScreen extends AbstractContainerScreen<BiogasEngineMenu
 	static final int HEATING_GAUGE_X = 96;
 	static final int GAUGE_Y = 19;
 	static final int GAUGE_WIDTH = 16;
-	static final int GAUGE_HEIGHT = 58;
+	static final int GAUGE_HEIGHT = ForestryEngineGeometry.GAUGE_HEIGHT;
 	/** The liquid sprites are drawn in tiles of this height, from the bottom of the gauge. */
 	private static final int TILE = 16;
 	/** The scale drawn over a gauge: (176, 0) on the sheet, 16 x 60. */
@@ -65,7 +65,7 @@ public class BiogasEngineScreen extends AbstractContainerScreen<BiogasEngineMenu
 	 * cuts the top tile), then the scale over it.
 	 */
 	private void gauge(GuiGraphicsExtractor graphics, int gaugeX, @Nullable Fluid fluid, int units) {
-		int rows = PeatEngineScreen.scaled(units, BiogasEngineRule.TANK_CAPACITY, GAUGE_HEIGHT);
+		int rows = ForestryEngineGeometry.gaugeRows(units, BiogasEngineRule.TANK_CAPACITY);
 		if (rows <= 0) {
 			return;
 		}

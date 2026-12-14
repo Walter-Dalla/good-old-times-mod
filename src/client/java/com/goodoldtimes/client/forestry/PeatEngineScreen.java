@@ -27,7 +27,7 @@ public class PeatEngineScreen extends AbstractContainerScreen<PeatEngineMenu> {
 	/** The inventory label, 94 pixels above the bottom of the panel. */
 	static final int INVENTORY_LABEL_Y = HEIGHT - 94;
 	/** Rows of the flame that follow the burn time; two more are always drawn under them. */
-	static final int FLAME_ROWS = 12;
+	static final int FLAME_ROWS = ForestryEngineGeometry.FLAME_ROWS;
 	static final int FLAME_WIDTH = 14;
 	/** The flame on the sheet: its column, and the row where its burn-time part starts. */
 	static final int FLAME_U = 176;
@@ -41,14 +41,6 @@ public class PeatEngineScreen extends AbstractContainerScreen<PeatEngineMenu> {
 		super(menu, inventory, title, WIDTH, HEIGHT);
 	}
 
-	/** {@code size} x value / full, rounded down; 0 with no full mark. */
-	static int scaled(int value, int full, int size) {
-		if (full == 0) {
-			return 0;
-		}
-		return (int) ((long) value * size / full);
-	}
-
 	/**
 	 * The flame of a screen drawn on {@code background}: with burn time left, the rows of the burn
 	 * time scaled to 12 plus two, the bottom of the sprite at {@code (u, v + 14)} placed at
@@ -58,7 +50,7 @@ public class PeatEngineScreen extends AbstractContainerScreen<PeatEngineMenu> {
 		if (burnTime <= 0) {
 			return;
 		}
-		int rows = scaled(burnTime, totalBurnTime, FLAME_ROWS);
+		int rows = ForestryEngineGeometry.flameRows(burnTime, totalBurnTime);
 		graphics.blit(GuiPipeline.TEXTURED, background, x, y + FLAME_ROWS - rows, FLAME_U, v + FLAME_ROWS - rows, FLAME_WIDTH, rows + 2,
 				TEXTURE_SIZE, TEXTURE_SIZE);
 	}
