@@ -745,6 +745,55 @@ public class PortalGunGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A wall portal linked to a floor portal: a pig and a player stepping slowly into the wall come
+	 * out of the floor at the rule's place and, since the rule says jump, with a jump's upward speed
+	 * above the rule's own; for the player that jumped speed is also what the server reads for it.
+	 */
+	@GameTest
+	public void livingJumpsOutOfAFloorPortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "livingJumpsOutOfAFloorPortal");
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			helper.setBlock(new BlockPos(1, 0, 3), Blocks.STONE);
+			wall(helper, 1, 4, Blocks.STONE);
+			floorPad(helper, 5, 1);
+			BlockPos cell = linkCell(open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 4), Direction.NORTH).orElseThrow());
+			open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 1), Direction.UP).orElseThrow();
+			PortalBlockEntity portal = (PortalBlockEntity) level.getBlockEntity(cell);
+
+			Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(1.5, 1.0, 2.5));
+			pig.setPos(cell.getX() + 0.5, cell.getY(), cell.getZ() + 1.0 - pig.getBbWidth() / 2.0);
+			pig.setDeltaMovement(0.0, 0.0, 0.02);
+			pig.setOnGround(true);
+			TravelRule.Exit pigExit = expectedExit(helper, cell, pig, pig.getDeltaMovement(), 0.0F);
+			check(helper, pigExit.jump(), "the rule does not make the pig jump: " + pigExit);
+			PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), portal);
+			check(helper, pig.position().distanceTo(new Vec3(pigExit.x(), pigExit.feetY(), pigExit.z())) < 1.0E-9,
+					"the pig is at " + pig.position() + ", not at " + pigExit);
+			check(helper, pig.getDeltaMovement().y > pigExit.vy() + 0.3, "the pig did not jump: " + pig.getDeltaMovement() + " after " + pigExit);
+			pig.discard();
+
+			player.setPos(cell.getX() + 0.5, cell.getY(), cell.getZ() + 1.0 - player.getBbWidth() / 2.0);
+			player.setOnGround(true);
+			player.setKnownMovement(new Vec3(0.0, 0.0, 0.02));
+			TravelRule.Exit playerExit = expectedExit(helper, cell, player, player.getKnownMovement(), 1.62F);
+			check(helper, playerExit.jump(), "the rule does not make the player jump: " + playerExit);
+			PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), portal);
+			check(helper, player.position().distanceTo(new Vec3(playerExit.x(), playerExit.feetY(), playerExit.z())) < 1.0E-9,
+					"the player is at " + player.position() + ", not at " + playerExit);
+			check(helper, player.getDeltaMovement().y > playerExit.vy() + 0.3,
+					"the player did not jump: " + player.getDeltaMovement() + " after " + playerExit);
+			check(helper, player.getKnownMovement().equals(player.getDeltaMovement()),
+					"the server reads " + player.getKnownMovement() + ", not the jumped " + player.getDeltaMovement());
+		} finally {
+			PortalNetwork.of(level).closeKey(level, key);
+			level.getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
 	/** Stone under {@code (x, 1, z)} and its eight neighbours, for a floor portal. */
 	private static void floorPad(GameTestHelper helper, int x, int z) {
 		for (int dx = -1; dx <= 1; dx++) {
