@@ -558,5 +558,21 @@
 	"gate.good-old-times.action.yellow_signal": "Power yellow wire",
 	"gate.good-old-times.action.on": "On",
 	"gate.good-old-times.action.off": "Off",
-	"gate.good-old-times.action.loop": "Loop"
+	"gate.good-old-times.action.loop": "Loop",
+	"gate.good-old-times.trigger.ic2_capacitor_empty": "Energy buffer empty",
+	"gate.good-old-times.trigger.ic2_capacitor_has_energy": "Energy buffer has energy",
+	"gate.good-old-times.trigger.ic2_capacitor_has_room": "Energy buffer has room",
+	"gate.good-old-times.trigger.ic2_capacitor_full": "Energy buffer full",
+	"gate.good-old-times.trigger.ic2_charge_empty": "Item to charge is empty",
+	"gate.good-old-times.trigger.ic2_charge_partial": "Item to charge is part full",
+	"gate.good-old-times.trigger.ic2_charge_full": "Item to charge is full",
+	"gate.good-old-times.trigger.ic2_discharge_empty": "Item to drain is empty",
+	"gate.good-old-times.trigger.ic2_discharge_partial": "Item to drain is part full",
+	"gate.good-old-times.trigger.ic2_discharge_full": "Item to drain is full",
+	"gate.good-old-times.trigger.ic2_working": "Machine running",
+	"gate.good-old-times.trigger.ic2_not_working": "Machine stopped",
+	"gate.good-old-times.trigger.ic2_energy_flowing": "EU passing through cable",
+	"gate.good-old-times.trigger.ic2_energy_not_flowing": "No EU through cable",
+	"gate.good-old-times.trigger.ic2_has_fuel": "Generator has fuel",
+	"gate.good-old-times.trigger.ic2_no_fuel": "Generator out of fuel"
 }

@@ -13,7 +13,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
  * Transport ({@link BuildCraftTransport}) and the machines of BuildCraft Factory: the mining
  * machines ({@link BuildCraftFactory}) and the others ({@link BuildCraftFactoryMachines}), and the
  * areas of the builders, the blueprints, the silicon and the gates ({@link BuildCraftBuilders},
- * {@link BuildCraftBlueprints}, {@link BuildCraftSilicon}, {@link BuildCraftGates}).
+ * {@link BuildCraftBlueprints}, {@link BuildCraftSilicon}, {@link BuildCraftGates}), then its
+ * integration with IndustrialCraft 2 ({@link BuildCraftIc2}).
  */
 public final class BuildCraft {
 	/** The feature type of {@link OilDepositFeature}, {@code good-old-times:oil_deposit}. */
@@ -35,5 +36,6 @@ public final class BuildCraft {
 		BuildCraftBlueprints.register();
 		BuildCraftSilicon.register();
 		BuildCraftGates.register();
+		BuildCraftIc2.register();
 	}
 }
