@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -9,8 +10,10 @@ import com.goodoldtimes.portalgun.PortalBlockEntity;
 import com.goodoldtimes.portalgun.PortalGunActions;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunItem;
+import com.goodoldtimes.portalgun.PortalGunSounds;
 import com.goodoldtimes.portalgun.PortalNetwork;
 import com.goodoldtimes.portalgun.PortalProjectileEntity;
+import com.goodoldtimes.portalgun.PortalTravel;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
@@ -35,17 +38,25 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.decoration.painting.Painting;
 import net.minecraft.world.entity.decoration.painting.PaintingVariants;
@@ -792,6 +803,95 @@ public class PortalGunGameTests {
 			level.getServer().getPlayerList().remove(player);
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * A chicken riding a pig, resting centred on a floor portal while the pig stands beside it,
+	 * would pass by the rule and stays where it is: its vehicle carries it. A spectator never
+	 * travels, a survival player and the pig may.
+	 */
+	@GameTest
+	public void passengerAndSpectatorStay(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "passengerAndSpectatorStay");
+		ServerLevel level = helper.getLevel();
+		floorPad(helper, 2, 2);
+		floorPad(helper, 5, 5);
+		PortalNetwork.Opened blue = open(helper, key, PortalColour.BLUE, new BlockPos(2, 1, 2), Direction.UP).orElseThrow();
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 5), Direction.UP).orElseThrow();
+		BlockPos cell = linkCell(blue);
+		BlockPos other = cell.equals(blue.first()) ? blue.second() : blue.first();
+		BlockPos beside = cell.offset(cell.subtract(other));
+		Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, Vec3.ZERO);
+		pig.setPos(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5);
+		Chicken chicken = helper.spawnWithNoFreeWill(EntityTypes.CHICKEN, Vec3.ZERO);
+		check(helper, chicken.startRiding(pig, true, false), "the chicken does not ride the pig");
+		chicken.setPos(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5);
+		chicken.setDeltaMovement(Vec3.ZERO);
+		expectedExit(helper, cell, chicken, chicken.getDeltaMovement(), 0.0F);
+		Vec3 chickenAt = chicken.position();
+		PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), (PortalBlockEntity) level.getBlockEntity(cell));
+		check(helper, chicken.position().equals(chickenAt) && chicken.getVehicle() == pig, "the chicken went to " + chicken.position());
+		check(helper, !PortalTravel.travels(chicken) && PortalTravel.travels(pig), "a passenger travels, or its vehicle does not");
+		check(helper, !PortalTravel.travels(helper.makeMockPlayer(GameType.SPECTATOR)), "a spectator travels");
+		check(helper, PortalTravel.travels(helper.makeMockPlayer(GameType.SURVIVAL)), "a survival player does not travel");
+		chicken.discard();
+		pig.discard();
+		PortalNetwork.of(level).closeKey(level, key);
+		helper.succeed();
+	}
+
+	/**
+	 * An item crossing floor portals plays the enter sound where it enters and then the exit sound
+	 * where it leaves, both at volume 0.1 and normal pitch, as a player nearby hears them.
+	 */
+	@GameTest
+	public void enterAndExitSoundsPlay(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "enterAndExitSoundsPlay");
+		ServerLevel level = helper.getLevel();
+		ServerPlayer listener = helper.makeMockServerPlayerInLevel();
+		ServerGamePacketListenerImpl connection = listener.connection;
+		List<Packet<?>> sent = new ArrayList<>();
+		try {
+			BlockPos listenerAt = helper.absolutePos(new BlockPos(0, 2, 7));
+			listener.setPos(listenerAt.getX() + 0.5, listenerAt.getY(), listenerAt.getZ() + 0.5);
+			new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), listener,
+					CommonListenerCookie.createInitial(listener.getGameProfile(), false)) {
+				@Override
+				public void send(Packet<?> packet) {
+					sent.add(packet);
+				}
+			};
+			floorPad(helper, 2, 2);
+			floorPad(helper, 5, 5);
+			BlockPos cell = linkCell(open(helper, key, PortalColour.BLUE, new BlockPos(2, 1, 2), Direction.UP).orElseThrow());
+			open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 5), Direction.UP).orElseThrow();
+			ItemEntity item = new ItemEntity(level, cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 0.5, new ItemStack(Items.STONE));
+			item.setDeltaMovement(0.0, -0.5, 0.0);
+			level.addFreshEntity(item);
+			Vec3 entered = item.position();
+			TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.0F);
+			sent.clear();
+			PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), (PortalBlockEntity) level.getBlockEntity(cell));
+			item.discard();
+			List<ClientboundSoundPacket> sounds = sent.stream().filter(ClientboundSoundPacket.class::isInstance)
+					.map(ClientboundSoundPacket.class::cast).toList();
+			check(helper, sounds.size() == 2, "sounds heard: " + sounds.size());
+			checkSound(helper, sounds.get(0), PortalGunSounds.ENTER, PortalGunSounds.VOLUME_ENTER, entered);
+			checkSound(helper, sounds.get(1), PortalGunSounds.EXIT, PortalGunSounds.VOLUME_EXIT, new Vec3(expected.x(), expected.feetY(), expected.z()));
+		} finally {
+			listener.connection = connection;
+			PortalNetwork.of(level).closeKey(level, key);
+			level.getServer().getPlayerList().remove(listener);
+		}
+		helper.succeed();
+	}
+
+	private static void checkSound(GameTestHelper helper, ClientboundSoundPacket packet, SoundEvent sound, float volume, Vec3 at) {
+		check(helper, packet.getSound().value() == sound, "sound " + packet.getSound() + ", not " + sound);
+		check(helper, packet.getVolume() == volume && packet.getPitch() == 1.0F, "volume " + packet.getVolume() + ", pitch " + packet.getPitch());
+		// Within a block: the packet loses the half block near world x 12 000 000, where gametests run; the portals are three blocks apart.
+		check(helper, new Vec3(packet.getX(), packet.getY(), packet.getZ()).distanceTo(at) < 1.0,
+				"played at " + packet.getX() + " " + packet.getY() + " " + packet.getZ() + ", not at " + at);
 	}
 
 	/** Stone under {@code (x, 1, z)} and its eight neighbours, for a floor portal. */

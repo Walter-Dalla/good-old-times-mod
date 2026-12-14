@@ -51,7 +51,7 @@ public final class PortalTravel {
 	 * another hanging entity, nor a passenger (its vehicle carries it); a spectator does not either,
 	 * as with the game's own portals.
 	 */
-	static boolean travels(Entity entity) {
+	public static boolean travels(Entity entity) {
 		return !(entity instanceof PortalProjectileEntity) && !(entity instanceof HangingEntity) && !entity.isPassenger()
 				&& !entity.isRemoved() && !entity.isSpectator();
 	}
