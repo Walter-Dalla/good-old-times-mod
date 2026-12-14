@@ -7,12 +7,15 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 
+import com.goodoldtimes.buildcraft.gate.Statements;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -23,6 +26,8 @@ import com.google.gson.JsonParser;
 class BuildCraftSiliconDataTest {
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
 	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
+	private static final Path RESOURCES = Path.of("src/main/resources/assets/good-old-times");
+	private static final Path LANG = RESOURCES.resolve("lang");
 
 	/** The laser and the assembly table. */
 	private static final List<String> BLOCKS = List.of("buildcraft_laser", "assembly_table");
@@ -170,6 +175,81 @@ class BuildCraftSiliconDataTest {
 				Map.of("O", "minecraft:obsidian", "R", REDSTONE, "D", "minecraft:diamond"));
 		assertShaped("assembly_table", List.of("ORO", "ODO", "OGO"),
 				Map.of("O", "minecraft:obsidian", "R", REDSTONE, "D", "minecraft:diamond", "G", mod("diamond_gear")));
+	}
+
+	/** The 2 blocks, the 15 items and the 2 menu titles: key, English, Portuguese. */
+	private static final List<String[]> NAMES = List.of(
+			new String[] {"block.good-old-times.buildcraft_laser", "Laser", "Laser"},
+			new String[] {"block.good-old-times.assembly_table", "Assembly Table", "Mesa de Montagem"},
+			new String[] {"item.good-old-times.redstone_chipset", "Redstone Chipset", "Chip de Redstone"},
+			new String[] {"item.good-old-times.redstone_iron_chipset", "Redstone Iron Chipset", "Chip de Redstone de Ferro"},
+			new String[] {"item.good-old-times.redstone_golden_chipset", "Redstone Golden Chipset", "Chip de Redstone de Ouro"},
+			new String[] {"item.good-old-times.redstone_diamond_chipset", "Redstone Diamond Chipset", "Chip de Redstone de Diamante"},
+			new String[] {"item.good-old-times.red_pipe_wire", "Red Pipe Wire", "Fio de Cano Vermelho"},
+			new String[] {"item.good-old-times.blue_pipe_wire", "Blue Pipe Wire", "Fio de Cano Azul"},
+			new String[] {"item.good-old-times.green_pipe_wire", "Green Pipe Wire", "Fio de Cano Verde"},
+			new String[] {"item.good-old-times.yellow_pipe_wire", "Yellow Pipe Wire", "Fio de Cano Amarelo"},
+			new String[] {"item.good-old-times.buildcraft_gate", "Gate", "Portão"},
+			new String[] {"item.good-old-times.iron_and_gate", "Iron AND Gate", "Portão E de Ferro"},
+			new String[] {"item.good-old-times.iron_or_gate", "Iron OR Gate", "Portão OU de Ferro"},
+			new String[] {"item.good-old-times.gold_and_gate", "Gold AND Gate", "Portão E de Ouro"},
+			new String[] {"item.good-old-times.gold_or_gate", "Gold OR Gate", "Portão OU de Ouro"},
+			new String[] {"item.good-old-times.diamond_and_gate", "Diamond AND Gate", "Portão E de Diamante"},
+			new String[] {"item.good-old-times.diamond_or_gate", "Diamond OR Gate", "Portão OU de Diamante"},
+			new String[] {"container.good-old-times.assembly_table", "Assembly Table", "Mesa de Montagem"},
+			new String[] {"container.good-old-times.buildcraft_gate", "Gate", "Portão"});
+
+	private static Map<String, String> expected(int column) {
+		Map<String, String> map = new LinkedHashMap<>();
+		for (String[] row : NAMES) {
+			map.put(row[0], row[column]);
+		}
+		return map;
+	}
+
+	/** What the language file holds under the keys of {@code expected}; a missing key reads null. */
+	private static Map<String, String> names(String file) throws IOException {
+		JsonObject json = read(LANG.resolve(file));
+		Map<String, String> map = new LinkedHashMap<>();
+		for (String[] row : NAMES) {
+			map.put(row[0], json.has(row[0]) ? json.get(row[0]).getAsString() : null);
+		}
+		return map;
+	}
+
+	@Test
+	void namesInEnglish() throws IOException {
+		assertEquals(expected(1), names("en_us.json"));
+	}
+
+	@Test
+	void namesInPortuguese() throws IOException {
+		assertEquals(expected(2), names("pt_br.json"));
+	}
+
+	/** Every BuildCraft trigger and action has a name in both languages, under {@code gate.good-old-times.<kind>.<id>}. */
+	@Test
+	void everyStatementHasAName() throws IOException {
+		List<String> keys = new ArrayList<>();
+		Statements.BUILDCRAFT_TRIGGERS.forEach(trigger -> keys.add("gate.good-old-times.trigger." + trigger.id()));
+		Statements.BUILDCRAFT_ACTIONS.forEach(action -> keys.add("gate.good-old-times.action." + action.id()));
+		assertEquals(36, keys.size());
+		for (String file : List.of("en_us.json", "pt_br.json")) {
+			JsonObject json = read(LANG.resolve(file));
+			for (String key : keys) {
+				assertTrue(json.has(key) && !json.get(key).getAsString().isBlank(), file + " lacks " + key);
+			}
+		}
+	}
+
+	/** Every BuildCraft trigger has {@code trigger_<id>.png} and every action {@code action_<id>.png} in the gate gui sprites. */
+	@Test
+	void everyStatementHasAnIcon() {
+		Path folder = RESOURCES.resolve("textures/gui/gate");
+		Statements.BUILDCRAFT_TRIGGERS.forEach(trigger -> assertTrue(Files.isRegularFile(folder.resolve("trigger_" + trigger.id() + ".png")),
+				"no icon for trigger " + trigger.id()));
+		Statements.BUILDCRAFT_ACTIONS.forEach(action -> assertTrue(Files.isRegularFile(folder.resolve("action_" + action.id() + ".png")),
+				"no icon for action " + action.id()));
 	}
 
 	/** Both blocks drop themselves, one pool, one entry. */
