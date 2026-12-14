@@ -1,5 +1,6 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -11,6 +12,8 @@ import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.ForestryItems;
 import com.goodoldtimes.forestry.ForestryResources;
 
+import net.fabricmc.fabric.api.biome.v1.data.BiomeModifier;
+import net.fabricmc.fabric.api.biome.v1.data.BiomeModifiers;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -27,6 +30,7 @@ import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
@@ -35,6 +39,8 @@ import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -43,6 +49,16 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.OreFeature;
+import net.minecraft.world.level.levelgen.placement.BiomeFilter;
+import net.minecraft.world.level.levelgen.placement.CountPlacement;
+import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
+import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -52,7 +68,8 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntPr
 
 /**
  * Data of Forestry: the models, loot, tags and recipes of the world resources, the parts and the
- * fluid buckets. Called from {@code GoodOldTimesDataGenerator}.
+ * fluid buckets, and the apatite generation. Called from {@code GoodOldTimesDataGenerator}; the
+ * worldgen from {@link CoreData}'s static initializer.
  */
 final class ForestryData {
 	static final TagKey<Item> BRONZE_GEARS = itemTag("gears/bronze");
@@ -63,7 +80,52 @@ final class ForestryData {
 	static final TagKey<Item> APATITE_ORE_ITEMS = itemTag("ores/apatite");
 	static final TagKey<Block> APATITE_ORES = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores/apatite"));
 
+	/** Apatite veins tried per chunk. */
+	static final int APATITE_VEINS = 8;
+	/** Blocks per apatite vein. */
+	static final int APATITE_VEIN_SIZE = 8;
+	/** Lowest and highest origin height of an apatite vein, absolute, as in 1.2.5. */
+	static final int APATITE_MIN_Y = 16;
+	static final int APATITE_MAX_Y = 91;
+
+	static final ResourceKey<Feature> ORE_APATITE = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("ore_apatite"));
+	static final ResourceKey<PlacedFeature> PLACED_ORE_APATITE = ResourceKey.create(Registries.PLACED_FEATURE, GoodOldTimes.id("ore_apatite"));
+	static final ResourceKey<BiomeModifier> ADD_APATITE_ORE = ResourceKey.create(BiomeModifiers.REGISTRY_KEY, GoodOldTimes.id("add_apatite_ore"));
+
 	private ForestryData() {
+	}
+
+	/**
+	 * Queues the apatite generation through {@link CoreData#features}, {@link CoreData#placedFeatures}
+	 * and {@link CoreData#biomeModifiers}; called only from the static initializer of {@link CoreData}.
+	 */
+	static void worldgen() {
+		CoreData.features(ForestryData::features);
+		CoreData.placedFeatures(ForestryData::placedFeatures);
+		CoreData.biomeModifiers(ForestryData::biomeModifiers);
+	}
+
+	/** Apatite veins of 8 with the game's vein, in common stone only. */
+	private static void features(BootstrapContext<Feature> context) {
+		context.register(ORE_APATITE, new OreFeature(new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES),
+				ForestryResources.APATITE_ORE.defaultBlockState(), APATITE_VEIN_SIZE));
+	}
+
+	/** Eight veins per chunk, each on a random column of the chunk, origin uniform from Y 16 to 91. */
+	private static void placedFeatures(BootstrapContext<PlacedFeature> context) {
+		context.register(PLACED_ORE_APATITE, new PlacedFeature(context.lookup(Registries.FEATURE).getOrThrow(ORE_APATITE), List.of(
+				CountPlacement.of(APATITE_VEINS),
+				InSquarePlacement.spread(),
+				HeightRangePlacement.uniform(VerticalAnchor.absolute(APATITE_MIN_Y), VerticalAnchor.absolute(APATITE_MAX_Y)),
+				BiomeFilter.biome())));
+	}
+
+	/** The apatite veins in every Overworld biome, among the underground ores. */
+	private static void biomeModifiers(BootstrapContext<BiomeModifier> context) {
+		context.register(ADD_APATITE_ORE, BiomeModifiers.addFeatures(
+				context.lookup(Registries.BIOME).getOrThrow(BiomeTags.IS_OVERWORLD),
+				HolderSet.direct(context.lookup(Registries.PLACED_FEATURE).getOrThrow(PLACED_ORE_APATITE)),
+				GenerationStep.Decoration.UNDERGROUND_ORES));
 	}
 
 	private static TagKey<Item> itemTag(String path) {

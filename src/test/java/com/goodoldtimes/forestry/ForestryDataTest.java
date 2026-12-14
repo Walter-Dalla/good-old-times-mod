@@ -282,6 +282,37 @@ class ForestryDataTest {
 		return files;
 	}
 
+	@Test
+	void apatiteGeneratesEightVeinsBetween16And91() throws IOException {
+		JsonObject feature = read(DATA.resolve("good-old-times/worldgen/feature/ore_apatite.json"));
+		assertEquals("minecraft:ore", feature.get("type").getAsString());
+		assertEquals(8, feature.get("size").getAsInt());
+		assertEquals(0.0, feature.get("discard_chance_on_air_exposure").getAsDouble());
+		JsonArray targets = feature.getAsJsonArray("targets");
+		assertEquals(1, targets.size());
+		JsonObject target = targets.get(0).getAsJsonObject();
+		assertEquals(NS + "apatite_ore", target.get("state").getAsString());
+		assertEquals("minecraft:tag_match", target.getAsJsonObject("target").get("predicate_type").getAsString());
+		assertEquals("minecraft:stone_ore_replaceables", target.getAsJsonObject("target").get("tag").getAsString());
+
+		JsonObject placed = read(DATA.resolve("good-old-times/worldgen/placed_feature/ore_apatite.json"));
+		assertEquals(NS + "ore_apatite", placed.get("feature").getAsString());
+		JsonArray placement = placed.getAsJsonArray("placement");
+		assertEquals(List.of("minecraft:count", "minecraft:in_square", "minecraft:height_range", "minecraft:biome"),
+				placement.asList().stream().map(step -> step.getAsJsonObject().get("type").getAsString()).toList());
+		assertEquals(8, placement.get(0).getAsJsonObject().get("count").getAsInt());
+		JsonObject height = placement.get(2).getAsJsonObject().getAsJsonObject("height");
+		assertEquals("minecraft:uniform", height.get("type").getAsString());
+		assertEquals(16, height.getAsJsonObject("min_inclusive").get("absolute").getAsInt());
+		assertEquals(91, height.getAsJsonObject("max_inclusive").get("absolute").getAsInt());
+
+		JsonObject modifier = read(DATA.resolve("good-old-times/fabric/biome_modifier/add_apatite_ore.json"));
+		assertEquals("fabric:add_features", modifier.get("type").getAsString());
+		assertEquals("#minecraft:is_overworld", modifier.get("biomes").getAsString());
+		assertEquals(NS + "ore_apatite", modifier.get("features").getAsString());
+		assertEquals("underground_ores", modifier.get("step").getAsString());
+	}
+
 	static Stream<Arguments> names() {
 		return Stream.of(
 				Arguments.of("item.good-old-times.bronze_gear", "Bronze Gear", "Engrenagem de Bronze"),

@@ -754,3 +754,6 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:biofuel` | fluido | `forestry` | forestry-core |
 | `good-old-times:biomass_bucket` | item | `forestry` | forestry-core |
 | `good-old-times:biofuel_bucket` | item | `forestry` | forestry-core |
+| `good-old-times:ore_apatite` | feature | `forestry` | forestry-core |
+| `good-old-times:ore_apatite` | placed feature | `forestry` | forestry-core |
+| `good-old-times:add_apatite_ore` | modificador de bioma | `forestry` | forestry-core |

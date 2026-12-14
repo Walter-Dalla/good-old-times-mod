@@ -101,6 +101,7 @@ final class CoreData {
 		biomeModifiers(CoreData::tinBiomeModifiers);
 		Ic2ResourcesData.worldgen();
 		BuildCraftData.worldgen();
+		ForestryData.worldgen();
 	}
 
 	private CoreData() {
