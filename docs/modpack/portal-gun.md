@@ -124,6 +124,7 @@ Regra em `ZoomRule` (estado do cliente); o cliente a liga em `PortalGunZoom`.
 
 - **Um item com três componentes** (canal, cor única, última cor) no lugar de dois ids (arma azul e arma laranja) com cinco valores de dano cada. No original, os dois ids só guardavam a última cor disparada.
 - **Teclas.** Disparar azul, disparar laranja e zoom leem as teclas de ataque, usar e escolher bloco do jogo (os padrões do original eram esses três botões do mouse); reiniciar é uma tecla própria, padrão R. Os três não podem ser trocados separados das ações do jogo.
+- **Escolher bloco com a arma na mão** só liga e desliga o zoom e não escolhe bloco nenhum. O original lia o botão do meio direto e deixava a escolha do jogo agir; hoje ela também troca o espaço da barra no modo sobrevivência e tiraria a arma da mão.
 - **Multijogador**, que o original não tinha: `def`, `coop_a` e `coop_b` são um par por dimensão, comum a todos os jogadores; `self` é um par por jogador, com as cores derivadas do nome dele. Em um jogador é igual ao original.
 - **Configuração do modpack como comportamento fixo**, sem tela de opções: tiro através de vidro desligado (`canShootPortalsThroughGlass = 0`), lista de blocos de portal desligada (`portalWhitelist = 0`), fusão automática de armas ligada (`autoMergeGuns = 1`), som de equipar ligado (`equipPortalGunSound = 1`), arma em baús de masmorra desligada (`dungeonLoot = 0`) e cores próprias da arma `self` desligadas (`customBaconGunColour = 0`).
 - As regras rodam no servidor; no original tudo rodava no cliente do único jogador.

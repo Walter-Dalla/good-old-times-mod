@@ -25,7 +25,11 @@
 		]
 	},
 	"mixins": [
-		"good-old-times.mixins.json"
+		"good-old-times.mixins.json",
+		{
+			"config": "good-old-times.client.mixins.json",
+			"environment": "client"
+		}
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
