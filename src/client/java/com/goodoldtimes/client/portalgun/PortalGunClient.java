@@ -7,6 +7,7 @@ public final class PortalGunClient {
 
 	/** Called once from {@code GoodOldTimesClient.onInitializeClient}. */
 	public static void register() {
+		PortalGunHeld.register();
 		PortalGunZoom.register();
 	}
 }

@@ -1,6 +1,5 @@
 package com.goodoldtimes.client.portalgun;
 
-import com.goodoldtimes.portalgun.PortalGunItem;
 import com.goodoldtimes.portalgun.rule.ZoomRule;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -34,8 +33,7 @@ public final class PortalGunZoom {
 	 * pick-block key toggles the zoom and the game does not see it, so nothing is picked.
 	 */
 	private static void readKey(Minecraft minecraft) {
-		if (minecraft.player == null || minecraft.level == null || minecraft.gui.screen() != null
-				|| !isGun(minecraft.player.getMainHandItem())) {
+		if (minecraft.level == null || minecraft.gui.screen() != null || !PortalGunHeld.holdsGun(minecraft)) {
 			return;
 		}
 		while (minecraft.options.keyPickItem.consumeClick()) {
@@ -58,17 +56,13 @@ public final class PortalGunZoom {
 		}
 		if (minecraft.gui.screen() == null) {
 			ItemStack held = player.getMainHandItem();
-			boolean gun = isGun(held);
+			boolean gun = PortalGunHeld.isGun(held);
 			if (!gun) {
 				// An empty hand counts as having left a gun, as in the original.
 				RULE.leftHand(hadGun || held.isEmpty());
 			}
 			hadGun = gun;
 		}
-	}
-
-	private static boolean isGun(ItemStack stack) {
-		return stack.getItem() instanceof PortalGunItem;
 	}
 
 	/**
