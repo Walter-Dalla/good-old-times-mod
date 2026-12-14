@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#bottom"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "west": {
+          "texture": "#side"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        9,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "bottom": "good-old-times:block/assembly_table_bottom",
+    "particle": "good-old-times:block/assembly_table_side",
+    "side": "good-old-times:block/assembly_table_side",
+    "top": "good-old-times:block/assembly_table_top"
+  }
+}

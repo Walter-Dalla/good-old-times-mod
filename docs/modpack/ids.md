@@ -666,6 +666,31 @@ Laser, mesa de montagem, chips, fios e portões.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:buildcraft_laser` | bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:buildcraft_laser` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:buildcraft_laser` | entidade de bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:assembly_table` | bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:assembly_table` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:assembly_table` | entidade de bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:assembly_table` | menu | `buildcraft` | bc-builders-gates |
+| `good-old-times:assembly` | tipo de receita | `buildcraft` | bc-builders-gates |
+| `good-old-times:redstone_chipset` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:redstone_iron_chipset` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:redstone_golden_chipset` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:redstone_diamond_chipset` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:red_pipe_wire` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:blue_pipe_wire` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:green_pipe_wire` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:yellow_pipe_wire` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:buildcraft_gate` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:iron_and_gate` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:iron_or_gate` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:gold_and_gate` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:gold_or_gate` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:diamond_and_gate` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:diamond_or_gate` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:buildcraft_gate` | menu | `buildcraft` | bc-builders-gates |
+| `good-old-times:structure_pipe` | entidade de bloco | `buildcraft` | bc-builders-gates |
 
 ### Compact Solars
 
