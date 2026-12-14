@@ -82,8 +82,8 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	private static final String EXIT_TAG = "exit";
 	private static final String PROGRESS_TAG = "progress";
 	private static final String SPEED_TAG = "speed";
-	private static final String FILTERS_TAG = "filters";
-	private static final String SLOT_TAG = "slot";
+	static final String FILTERS_TAG = "filters";
+	static final String SLOT_TAG = "slot";
 	private static final String ITEM_TAG = "item";
 	/** Radius of the explosion of an overflowing pipe. */
 	private static final float OVERFLOW_POWER = 1.0F;

@@ -34,12 +34,6 @@ import net.minecraft.world.level.storage.TagValueOutput;
  * Registered once from {@link BuildCraftBlueprints#register()}.
  */
 public final class BuildCraftBlueprintRules {
-	/** The refinery's saved fluid filters ({@link RefineryBlockEntity}). */
-	private static final String[] REFINERY_FILTER_TAGS = {"filter1", "filter2"};
-	/** The diamond pipe's saved filter list ({@link ItemPipeBlockEntity}): entries of a slot and a ghost item. */
-	private static final String DIAMOND_FILTER_TAG = "filters";
-	private static final String DIAMOND_SLOT_TAG = "slot";
-
 	private BuildCraftBlueprintRules() {
 	}
 
@@ -167,7 +161,7 @@ public final class BuildCraftBlueprintRules {
 	public static final BlueprintBlockRules.Rule REFINERY = new BlueprintBlockRules.Rule() {
 		@Override
 		public BlueprintCell capture(ServerLevel level, BlockPos pos, BlockState state) {
-			return new BlueprintCell(state, kept(savedData(level, pos), REFINERY_FILTER_TAGS), List.of());
+			return new BlueprintCell(state, kept(savedData(level, pos), RefineryBlockEntity.FILTER_TAGS), List.of());
 		}
 	};
 
@@ -212,7 +206,7 @@ public final class BuildCraftBlueprintRules {
 					cost.add(new ItemStack(gate));
 				}
 				data = pipe.kind().material() == PipeMaterial.DIAMOND
-						? kept(savedData(level, pos), PipeGate.WIRES_TAG, PipeGate.GATE_TAG, DIAMOND_FILTER_TAG)
+						? kept(savedData(level, pos), PipeGate.WIRES_TAG, PipeGate.GATE_TAG, ItemPipeBlockEntity.FILTERS_TAG)
 						: kept(savedData(level, pos), PipeGate.WIRES_TAG, PipeGate.GATE_TAG);
 			}
 			return new BlueprintCell(state, data, cost);
@@ -235,8 +229,8 @@ public final class BuildCraftBlueprintRules {
 				}
 			}
 			CompoundTag data = cell.blockEntityData();
-			if (data != null && data.contains(DIAMOND_FILTER_TAG)) {
-				data.put(DIAMOND_FILTER_TAG, turnedFilter(data.getListOrEmpty(DIAMOND_FILTER_TAG)));
+			if (data != null && data.contains(ItemPipeBlockEntity.FILTERS_TAG)) {
+				data.put(ItemPipeBlockEntity.FILTERS_TAG, turnedFilter(data.getListOrEmpty(ItemPipeBlockEntity.FILTERS_TAG)));
 			}
 			return new BlueprintCell(turned, data, cell.requirements());
 		}
@@ -258,11 +252,11 @@ public final class BuildCraftBlueprintRules {
 		ListTag turned = new ListTag();
 		for (int i = 0; i < entries.size(); i++) {
 			CompoundTag entry = entries.getCompoundOrEmpty(i).copy();
-			int slot = entry.getIntOr(DIAMOND_SLOT_TAG, -1);
+			int slot = entry.getIntOr(ItemPipeBlockEntity.SLOT_TAG, -1);
 			if (slot >= 0 && slot < DiamondFilter.SIZE) {
 				Direction face = ItemPipeBlockEntity.direction(MjSide.values()[slot / DiamondFilter.ROW]);
 				Direction newFace = face.getAxis().isHorizontal() ? BlueprintBlockRules.LEFT_TURN.rotate(face) : face;
-				entry.putInt(DIAMOND_SLOT_TAG, DiamondFilter.index(ItemPipeBlockEntity.side(newFace), slot % DiamondFilter.ROW));
+				entry.putInt(ItemPipeBlockEntity.SLOT_TAG, DiamondFilter.index(ItemPipeBlockEntity.side(newFace), slot % DiamondFilter.ROW));
 			}
 			turned.add(entry);
 		}
