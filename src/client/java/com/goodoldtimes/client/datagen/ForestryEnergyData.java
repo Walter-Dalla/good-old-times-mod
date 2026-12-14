@@ -3,8 +3,10 @@ package com.goodoldtimes.client.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryEngineKind;
+import com.goodoldtimes.forestry.ForestryItems;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
@@ -12,16 +14,29 @@ import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+
+import net.minecraft.advancements.Advancement;
 
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 
 /**
- * Data of Forestry's engines: their models and loot. Called from {@link ForestryData#addProviders}.
+ * Data of Forestry's engines: their models, loot and recipes. Called from {@link ForestryData#addProviders}.
  */
 final class ForestryEnergyData {
 	private ForestryEnergyData() {
@@ -30,6 +45,43 @@ final class ForestryEnergyData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
+		pack.addProvider(Recipes::new);
+	}
+
+	/**
+	 * Each engine, shaped 3 x 3 on the crafting table: three of its metal (by tag) on top, glass in
+	 * the middle, a piston between two of its gears below. Bronze makes the biogas engine, copper
+	 * the peat-fired one, tin the electrical one.
+	 */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					engine(ForestryEngineKind.BIOGAS, CoreTags.BRONZE_INGOTS, ForestryItems.BRONZE_GEAR);
+					engine(ForestryEngineKind.PEAT_FIRED, ConventionalItemTags.COPPER_INGOTS, ForestryItems.COPPER_GEAR);
+					engine(ForestryEngineKind.ELECTRICAL, CoreTags.TIN_INGOTS, ForestryItems.TIN_GEAR);
+				}
+
+				private void engine(ForestryEngineKind kind, TagKey<Item> metal, Item gear) {
+					shaped(RecipeCategory.MISC, ForestryEnergy.item(kind)).pattern("###").pattern(" X ").pattern("YVY")
+							.define('#', metal).define('X', Items.GLASS).define('Y', gear).define('V', Items.PISTON)
+							.unlockedBy("has_gear", has(gear))
+							.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(kind.id())));
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "Forestry energy recipes";
+		}
 	}
 
 	/** Each engine drops itself. */

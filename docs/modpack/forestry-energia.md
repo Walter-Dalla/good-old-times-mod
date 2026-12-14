@@ -55,7 +55,18 @@ A cada tique do servidor, nesta ordem:
 
 Passo a passo (contas em número fracionário, como no original): frio, a 0,03 por tique, a entrega acontece na 17ª soma depois do tique do começo e o golpe termina na 34ª; superaquecido, a 0,06, na 9ª e na 17ª. No tique seguinte ao fim pode começar outro.
 
-Um motor novo aponta para oeste; a chave o gira (lado do bloco, outra execução).
+### O bloco no mundo
+
+Os três motores são um bloco cada (`peat_fired_engine`, `biogas_engine`, `electrical_engine`), da classe `ForestryEngineBlock`; o motor a turfa e o a biogás usam a entidade de bloco `forestry_engine` (`ForestryEngineBlockEntity`) e o elétrico a sua, `electrical_engine` (`ElectricalEngineBlockEntity`, ver a seção dele). Dureza 3,5, de pedra: quebrado com qualquer picareta, cai ele mesmo.
+
+- **Direção.** A direção do motor é uma propriedade do bloco (`facing`, seis valores). Um motor novo aponta para **oeste**. Ao ser colocado, e a cada clique com uma chave, ele gira para a primeira face, depois da atual, cujo vizinho recebe MJ, na ordem cíclica baixo, cima, norte, sul, oeste, leste (de oeste: leste, baixo, cima, norte, sul e por fim oeste). Sem receptor em volta, fica onde está.
+- **Chaves.** A do Forestry (`forestry_wrench`), a do BuildCraft (`buildcraft_wrench`) e a do IndustrialCraft 2 (`ic2_wrench`, que passa o clique adiante porque o motor não é um bloco que ela gira por conta própria).
+- **Cliques.** Agachado, nenhum clique faz nada. Com uma chave, gira. Com outra coisa ou de mão vazia, abre a tela do motor a turfa ou do a biogás; o elétrico não tem tela (com bateria, ver a seção dele).
+- **Pó verde.** Enquanto o bloco recebe sinal de redstone, sobe pó verde nos quatro lados, baixo em cada face.
+- **Canos.** Um cano desenha a ligação com todas as faces do motor, menos a da frente.
+- **Tique.** O servidor roda um tique da regra por tique, com o sinal de redstone do bloco, o tempo do mundo e o receptor de MJ do bloco da frente. O cliente recebe calor, estágio, golpe, velocidade do pistão e aparência de queima quando um golpe começa e a cada 20 tiques; entre duas sincronizações, move o pistão sozinho.
+- **Receptor.** Toda face de um motor responde à busca de MJ com o reservatório dele (o motor como receptor, acima).
+- **Salvo**, para os três: energia (`energy`), calor (`heat`, com sinal), progresso do pistão (`progress`), o reservatório de MJ (`mj`) e os compartimentos (`Items`), além das chaves de cada tipo.
 
 Código: `ForestryEngineRule.tick(powered, worldTime, front)` devolve se um golpe começou; `energy`, `heat`, `progress`, `strokePart` (0 parado, 1 ida, 2 volta) e `facing` têm leitura e escrita (para salvar e carregar); `stage()`, `pistonSpeed()`, `burning()` e `buffer()` são lidos pelo bloco.
 
@@ -89,6 +100,9 @@ Queima um item de combustível por vez (tabela acima), tirado do compartimento d
 
 Passo a passo, com turfa, redstone sempre ligado e combustível à vontade: tique 0 pega a primeira turfa; tiques 1 a 5000 queimam (energia 5000, calor 1500); o tique 5001 pega a segunda, sem MJ; a primeira cinza sai no tique 7501 (7500 tiques de queima), com energia 7500.
 
+- **No mundo:** compartimento 0 de combustível e 1 a 4 de resíduo. A cinza nova é posta no primeiro compartimento de resíduo vazio ou com cinza abaixo de 64. Ao despejar, cada pilha de resíduo entra, até onde couber, nos canos de itens vizinhos (só canos) de todas as faces menos a da frente. Automação (funis, canos, qualquer bloco que use a busca de itens), em todas as faces menos a da frente: entra só combustível da tabela, só no compartimento de combustível; sai só cinza, dos compartimentos de resíduo. Quebrado, o motor derruba o que guarda.
+- **Tela** (`peat_fired_engine`): os cinco compartimentos nas posições do original, o inventário do jogador e o tempo de queima restante e total (para a chama). O título é o nome do motor.
+
 Salvo: tempo de queima (`burnTime`), tempo total (`totalBurnTime`), id do item que queima (`fuelItem`), contador da cinza (`ash`), além de energia, calor e progresso comuns.
 
 ## Motor a biogás
@@ -106,6 +120,9 @@ Queima fluido em ciclos de 1000 unidades, só quando está quente; tem um tanque
 
 Um motor novo tem calor 0: no primeiro tique com redstone e combustível, desliga; só a lava o aquece (o calor 0 não perde nem ganha). Passo a passo com água, calor inicial 2000 e 10000 unidades, redstone ligado: o motor desliga depois de 998 tiques, com calor 1000, energia 996 e 9000 unidades; com 1000 de lava, o desligamento acaba depois de mais 73 tiques, com calor 1501, 928 de lava, energia 1068 (acima de 1000 de calor ele queima mesmo desligado) e um novo ciclo já tirou outras 1000 unidades.
 
+- **No mundo:** os dois tanques recebem fluido (canos de fluido, qualquer bloco que use a busca de fluidos) em todas as faces menos a da frente, só entrada, contados em unidades de 81 gotas (1000 por balde). O recipiente do compartimento é consultado pelo armazenamento de fluido do próprio item, preso ao compartimento: o balde (ou outro recipiente que entregue um balde inteiro de um fluido que os tanques aceitam) é esvaziado e o recipiente vazio fica no compartimento. Por isso os latões e cápsulas de execuções futuras funcionam sem mudar o motor. O compartimento não é aberto à automação de itens.
+- **Tela** (`biogas_engine`): o compartimento na posição do original, o inventário, o tempo de queima restante e total, as unidades e o fluido do tanque de combustível e as unidades do de aquecimento. O título é o nome do motor.
+
 Salvo: tempo de queima (`burnTime`), tempo total (`totalBurnTime`), fluido e quantidade do tanque de combustível (`fuel`, `fuelQty`), quantidade do tanque de aquecimento (`heatingQty`), desligado (`shutdown`).
 
 ## Motor elétrico
@@ -113,11 +130,13 @@ Salvo: tempo de queima (`burnTime`), tempo total (`totalBurnTime`), fluido e qua
 Transforma EU (IndustrialCraft 2) em MJ. Tem um reservatório de EU e não tem tela. Código: `ElectricalEngineRule`.
 
 - **Da rede:** sem redstone, devolve todo EU oferecido. Com redstone, enche o reservatório só até 12 e devolve o resto; aceita pacote de qualquer tamanho (não explode). Pede EU à rede só com redstone e reservatório abaixo de 11. Se o reservatório já está acima de 12 (depois de uma bateria) e chega um pacote com redstone, o reservatório cai para 12 e o motor devolve o pacote mais o excesso, como no original; a rede não chega a fazer isso, porque com 11 ou mais o motor não pede.
-- **Da bateria:** um clique com bateria RE, cristal de energia ou cristal lapotron na mão, com o reservatório abaixo de 60000, pede à bateria até o espaço que falta para 60000 (nível 2, sem o limite de transferência) e soma o que ela deu (a chamada à bateria é do bloco, outra execução).
+- **Da bateria:** um clique com bateria RE, cristal de energia ou cristal lapotron na mão, com o reservatório abaixo de 60000, pede à bateria até o espaço que falta para 60000 (nível 2, sem o limite de transferência) e soma o que ela deu. É um clique sem estar agachado, sem ser com chave.
 - **Queima**, todo tique, **com ou sem redstone**: com 6 EU ou mais, 6 saem e 2 MJ entram. Está "queimando" enquanto tem 6 ou mais.
 - **Calor:** nenhum. Não perde nem ganha: o calor fica 0, o estágio é sempre frio e o pistão anda a 0,03. O original calculava um ganho de 1 enquanto frio mas nunca o aplicava.
 
 Passo a passo: 600 EU em 150 tiques dão 100 queimas, 200 MJ, e o reservatório zera; o calor continua 0.
+
+- **No mundo:** é um nó da rede de EU (por isso tem entidade de bloco própria, `electrical_engine`: a rede reconhece um nó pela classe). Aceita EU por todas as faces, não envia por nenhuma, nunca explode.
 
 Salvo: o reservatório de EU (`eu`).
 
@@ -134,5 +153,13 @@ Manias do original mantidas, porque o jogador as via:
 - **Reservatório do motor elétrico acima de 12.** Um pacote da rede com redstone derruba um reservatório cheio por bateria para 12 (a rede não chega a isso, ver a seção do motor).
 
 Diferença: o tanque a biogás do original marcava o fluido de um tanque vazio até numa consulta sem encher; aqui só o enchimento real marca o fluido (só afeta o multiplicador de perda de um tanque vazio).
+
+Diferença: a automação do original seguia a regra dos canos (combustível entra, cinza sai, por qualquer face menos a frente); aqui a mesma regra vale para qualquer bloco que use a busca de itens do Fabric, funis incluídos (funis não existiam).
+
+Diferença: o original deixava canos porem recipientes cheios no compartimento do motor a biogás; aqui esse compartimento fica fechado à automação de itens (os tanques continuam abertos a fluidos).
+
+Diferença: o item mostra o motor inteiro parado (pistão encostado na caldeira); o original o desenhava com o pistão um quarto do caminho.
+
+Plantas: os motores não têm regra de planta própria; o construtor do BuildCraft os copia pela regra padrão (estado girado com a planta, dados salvos incluídos; `buildcraft-plantas.md` § Regra padrão).
 
 Diferença: o original esquecia, ao carregar o mundo, a energia e o progresso do pistão (escrevia com um nome e lia com outro); aqui os dois são salvos e restaurados (decisão do dono do projeto, 2026-12-13).

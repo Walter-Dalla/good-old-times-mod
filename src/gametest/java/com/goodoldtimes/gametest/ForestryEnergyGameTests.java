@@ -36,6 +36,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -43,6 +44,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 
 /** In-world checks of Forestry's engines: facing, wrenches, delivery. */
@@ -364,6 +366,97 @@ public class ForestryEnergyGameTests {
 		helper.setBlock(box, Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.WEST));
 		helper.getBlockEntity(box, EuStorageBlockEntity.class).buffer().setEnergy(10000);
 		return helper.getBlockEntity(pos, ElectricalEngineBlockEntity.class);
+	}
+
+	/**
+	 * Each kind saved and loaded into a new block entity, before any tick: energy, heat (negative
+	 * for the peat-fired one, as an idle one gets), piston progress and the MJ store come back, with
+	 * the burn times, fuel and ash counter of the peat-fired engine, the tanks and shutdown of the
+	 * biogas engine, the EU store of the electrical engine and the slots. The original lost energy
+	 * and progress on load; here they are kept.
+	 */
+	@GameTest
+	public void engineKeepsEnergyAndProgressThroughSave(GameTestHelper helper) {
+		BlockPos peatPos = new BlockPos(1, 2, 1);
+		BlockPos biogasPos = new BlockPos(3, 2, 3);
+		BlockPos electricalPos = new BlockPos(5, 2, 5);
+		helper.setBlock(peatPos, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		helper.setBlock(biogasPos, ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		helper.setBlock(electricalPos, ForestryEnergy.block(ForestryEngineKind.ELECTRICAL));
+
+		ForestryEngineBlockEntity peat = engineAt(helper, peatPos);
+		fillCommon(peat, 1234, -56);
+		PeatEngineRule peatRule = (PeatEngineRule) peat.rule();
+		peatRule.setBurnTime(300);
+		peatRule.setTotalBurnTime(5000);
+		peatRule.setFuelItem("good-old-times:peat");
+		peatRule.setAshProgress(4321);
+		peat.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(ForestryResources.PEAT, 7));
+		peat.setItem(ForestryEngineBlockEntity.FIRST_WASTE_SLOT + 1, new ItemStack(ForestryResources.ASH, 9));
+		ForestryEngineBlockEntity peatLoaded = reload(helper, peat);
+		checkCommon(helper, peatLoaded, 1234, -56);
+		PeatEngineRule peatBack = (PeatEngineRule) peatLoaded.rule();
+		check(helper, peatBack.burnTime() == 300 && peatBack.totalBurnTime() == 5000,
+				"peat burn times " + peatBack.burnTime() + " / " + peatBack.totalBurnTime());
+		check(helper, "good-old-times:peat".equals(peatBack.fuelItem()), "peat fuel " + peatBack.fuelItem());
+		check(helper, peatBack.ashProgress() == 4321, "peat ash counter " + peatBack.ashProgress());
+		ItemStack fuel = peatLoaded.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
+		ItemStack waste = peatLoaded.getItem(ForestryEngineBlockEntity.FIRST_WASTE_SLOT + 1);
+		check(helper, fuel.is(ForestryResources.PEAT) && fuel.getCount() == 7, "peat fuel slot " + fuel);
+		check(helper, waste.is(ForestryResources.ASH) && waste.getCount() == 9, "peat waste slot " + waste);
+
+		ForestryEngineBlockEntity biogas = engineAt(helper, biogasPos);
+		fillCommon(biogas, 45678, 1700);
+		BiogasEngineRule biogasRule = (BiogasEngineRule) biogas.rule();
+		biogasRule.fuelTank().fill("good-old-times:biomass", 2500, true);
+		biogasRule.heatingTank().fill("minecraft:lava", 3000, true);
+		biogasRule.setBurnTime(50);
+		biogasRule.setTotalBurnTime(10000);
+		biogasRule.setShutdown(true);
+		biogas.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(Items.BUCKET));
+		ForestryEngineBlockEntity biogasLoaded = reload(helper, biogas);
+		checkCommon(helper, biogasLoaded, 45678, 1700);
+		BiogasEngineRule biogasBack = (BiogasEngineRule) biogasLoaded.rule();
+		check(helper, "good-old-times:biomass".equals(biogasBack.fuelTank().fluid()) && biogasBack.fuelTank().amount() == 2500,
+				"fuel tank " + biogasBack.fuelTank().amount() + " of " + biogasBack.fuelTank().fluid());
+		check(helper, biogasBack.heatingTank().amount() == 3000, "heating tank " + biogasBack.heatingTank().amount());
+		check(helper, biogasBack.heatingTank().fill("minecraft:lava", 1, false) == 1, "the loaded heating tank refuses lava");
+		check(helper, biogasBack.burnTime() == 50 && biogasBack.totalBurnTime() == 10000 && biogasBack.shutdown(),
+				"biogas burn " + biogasBack.burnTime() + " / " + biogasBack.totalBurnTime() + ", shutdown " + biogasBack.shutdown());
+		check(helper, biogasLoaded.getItem(ForestryEngineBlockEntity.FUEL_SLOT).is(Items.BUCKET),
+				"biogas slot " + biogasLoaded.getItem(ForestryEngineBlockEntity.FUEL_SLOT));
+
+		ForestryEngineBlockEntity electrical = engineAt(helper, electricalPos);
+		fillCommon(electrical, 900, 0);
+		((ElectricalEngineRule) electrical.rule()).setEu(4000);
+		ForestryEngineBlockEntity electricalLoaded = reload(helper, electrical);
+		checkCommon(helper, electricalLoaded, 900, 0);
+		check(helper, electricalLoaded instanceof ElectricalEngineBlockEntity, "loaded " + electricalLoaded);
+		check(helper, ((ElectricalEngineRule) electricalLoaded.rule()).eu() == 4000,
+				"electrical store " + ((ElectricalEngineRule) electricalLoaded.rule()).eu());
+		helper.succeed();
+	}
+
+	private static void fillCommon(ForestryEngineBlockEntity engine, int energy, int heat) {
+		engine.rule().setEnergy(energy);
+		engine.rule().setHeat(heat);
+		engine.rule().setProgress(0.25F);
+		engine.rule().buffer().setStored(7.5F);
+	}
+
+	private static void checkCommon(GameTestHelper helper, ForestryEngineBlockEntity engine, int energy, int heat) {
+		check(helper, engine.rule().energy() == energy, engine.kind() + " energy " + engine.rule().energy());
+		check(helper, engine.rule().heat() == heat, engine.kind() + " heat " + engine.rule().heat());
+		check(helper, engine.rule().progress() == 0.25F, engine.kind() + " progress " + engine.rule().progress());
+		check(helper, engine.rule().buffer().stored() == 7.5F, engine.kind() + " mj " + engine.rule().buffer().stored());
+	}
+
+	/** Saves {@code engine} and loads the tag into a new block entity of the same block. */
+	private static ForestryEngineBlockEntity reload(GameTestHelper helper, ForestryEngineBlockEntity engine) {
+		CompoundTag tag = engine.saveWithFullMetadata(helper.getLevel().registryAccess());
+		BlockEntity loaded = BlockEntity.loadStatic(engine.getBlockPos(), engine.getBlockState(), tag, helper.getLevel().registryAccess());
+		check(helper, loaded instanceof ForestryEngineBlockEntity, "loaded " + loaded);
+		return (ForestryEngineBlockEntity) loaded;
 	}
 
 	/** Sets the peat-fired engine burning peat, its ash counter one tick short of an ash. */
