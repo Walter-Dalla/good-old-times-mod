@@ -16,6 +16,7 @@ import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.PortalPlane;
+import com.goodoldtimes.portalgun.rule.TravelRule;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -41,8 +42,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -58,6 +63,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of Portal Gun. */
@@ -554,6 +560,103 @@ public class PortalGunGameTests {
 			helper.getLevel().getServer().getPlayerList().remove(player);
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * Two floor portals: an item falling half a block a tick just above the blue one leaves the
+	 * orange one going up, at the height and the speed the travel rule gives; an item dropped from
+	 * higher up comes out of the orange one moving up on its own ticks.
+	 */
+	@GameTest
+	public void itemFallsThroughFloorPortals(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "itemFallsThroughFloorPortals");
+		ServerLevel level = helper.getLevel();
+		floorPad(helper, 2, 2);
+		floorPad(helper, 5, 5);
+		PortalNetwork.Opened blue = open(helper, key, PortalColour.BLUE, new BlockPos(2, 1, 2), Direction.UP).orElseThrow();
+		PortalNetwork.Opened orange = open(helper, key, PortalColour.ORANGE, new BlockPos(5, 1, 5), Direction.UP).orElseThrow();
+		BlockPos cell = linkCell(blue);
+		BlockPos exitCell = linkCell(orange);
+
+		ItemEntity item = new ItemEntity(level, cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 0.5, new ItemStack(Items.STONE));
+		item.setDeltaMovement(0.0, -0.5, 0.0);
+		level.addFreshEntity(item);
+		TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.0F);
+		PortalBlockEntity portal = (PortalBlockEntity) level.getBlockEntity(cell);
+		PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), portal);
+		check(helper, item.position().distanceTo(new Vec3(expected.x(), expected.feetY(), expected.z())) < 1.0E-9,
+				"the item is at " + item.position() + ", not at " + expected);
+		check(helper, item.getDeltaMovement().equals(new Vec3(expected.vx(), expected.vy(), expected.vz())),
+				"the item moves " + item.getDeltaMovement() + ", not as " + expected);
+		check(helper, expected.vy() > 0.0 && Math.floor(expected.x()) == exitCell.getX() && Math.floor(expected.z()) == exitCell.getZ(),
+				"the rule sends the item to " + expected + ", not up out of " + exitCell);
+		item.discard();
+
+		ItemEntity dropped = new ItemEntity(level, cell.getX() + 0.5, cell.getY() + 2.0, cell.getZ() + 0.5, new ItemStack(Items.DIRT), 0.0, 0.0,
+				0.0);
+		level.addFreshEntity(dropped);
+		helper.succeedWhen(() -> {
+			check(helper, Math.floor(dropped.getX()) == exitCell.getX() && Math.floor(dropped.getZ()) == exitCell.getZ()
+					&& dropped.getDeltaMovement().y > 0.0, "the dropped item is at " + dropped.position() + " moving " + dropped.getDeltaMovement());
+			dropped.discard();
+			PortalNetwork.of(level).closeKey(level, key);
+		});
+	}
+
+	/** Two wall portals facing the same way: a pig pushed into the blue one stands in front of the orange one. */
+	@GameTest
+	public void mobCrossesWallPortals(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "mobCrossesWallPortals");
+		ServerLevel level = helper.getLevel();
+		for (int x = 0; x < 7; x++) {
+			for (int z = 0; z < 4; z++) {
+				helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+			}
+		}
+		wall(helper, 1, 4, Blocks.STONE);
+		wall(helper, 5, 4, Blocks.STONE);
+		open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 4), Direction.NORTH).orElseThrow();
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 4), Direction.NORTH).orElseThrow();
+		Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(1.5, 1.0, 2.5));
+		pig.setDeltaMovement(0.0, 0.0, 1.0);
+		Vec3 front = helper.absoluteVec(new Vec3(5.5, 1.0, 3.0));
+		helper.succeedWhen(() -> {
+			check(helper, Math.abs(pig.getX() - front.x) < 0.1 && pig.getZ() < front.z + 1.0 && pig.getZ() > front.z - 2.0
+					&& Math.abs(pig.getY() - front.y) < 0.1, "the pig is at " + pig.position());
+			pig.discard();
+			PortalNetwork.of(level).closeKey(level, key);
+		});
+	}
+
+	/** Stone under {@code (x, 1, z)} and its eight neighbours, for a floor portal. */
+	private static void floorPad(GameTestHelper helper, int x, int z) {
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				helper.setBlock(new BlockPos(x + dx, 1, z + dz), Blocks.STONE);
+			}
+		}
+	}
+
+	/** The cell of an opened portal that owns its link (the one that is not the top cell). */
+	private static BlockPos linkCell(PortalNetwork.Opened opened) {
+		return opened.firstPlane().top() ? opened.second() : opened.first();
+	}
+
+	/** What the travel rule gives for {@code entity} entering {@code cell} with {@code speed}. */
+	private static TravelRule.Exit expectedExit(GameTestHelper helper, BlockPos cell, Entity entity, Vec3 speed, float legacyOffset) {
+		PortalBlockEntity portal = (PortalBlockEntity) helper.getLevel().getBlockEntity(cell);
+		PortalNetwork.Target target = PortalNetwork.of(helper.getLevel()).linkOf(cell)
+				.orElseThrow(() -> helper.assertionException(Component.literal(cell + " is not linked")));
+		AABB box = entity.getBoundingBox();
+		TravelRule.Body body = new TravelRule.Body(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, speed.x, speed.y, speed.z);
+		check(helper, TravelRule.passes(portal.plane(), cell.getX(), cell.getY(), cell.getZ(), body), entity + " does not pass " + cell);
+		return TravelRule.exit(new TravelRule.Entry(portal.plane(), travelCell(cell), new PortalPlane(target.set(), target.type(), false),
+				travelCell(target.cell()), travelCell(target.topCell()), body, entity.getY(), entity.getYRot(), legacyOffset,
+				entity instanceof LivingEntity, entity.onGround()));
+	}
+
+	private static TravelRule.Cell travelCell(BlockPos pos) {
+		return new TravelRule.Cell(pos.getX(), pos.getY(), pos.getZ());
 	}
 
 	private static List<PortalProjectileEntity> shotsNear(GameTestHelper helper, ServerPlayer player) {

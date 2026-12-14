@@ -97,11 +97,19 @@ public class PortalBlockEntity extends BlockEntity {
 		}
 	}
 
-	/** Server ticker: a portal block that never got its data (placed by a command) goes away. */
+	/**
+	 * Server ticker: a portal block that never got its data (placed by a command) goes away; a cell
+	 * with data sends on the entities that pass through it ({@link PortalTravel#tick}).
+	 */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, PortalBlockEntity portal) {
-		if (!portal.hasData() && level instanceof ServerLevel) {
-			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		if (!(level instanceof ServerLevel server)) {
+			return;
 		}
+		if (!portal.hasData()) {
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			return;
+		}
+		PortalTravel.tick(server, pos, portal);
 	}
 
 	private void changed() {
