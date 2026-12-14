@@ -1,9 +1,12 @@
 package com.goodoldtimes.portalgun.rule;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Where a portal opens, with no game class. The spec is {@code docs/modpack/portal-gun-portais.md}.
+ * Where a portal opens, which cells it may take, which portals a hit closes and whether an open
+ * portal keeps its support, with no game class. The spec is {@code docs/modpack/portal-gun-portais.md}.
  * Faces are numbered as {@code Direction.get3DDataValue()}: 0 down, 1 up, 2 north (-z), 3 south
  * (+z), 4 west (-x), 5 east (+x).
  */
@@ -74,6 +77,134 @@ public final class PlacementRule {
 		return List.of(
 				new Attempt(cell(first, set, type, false), cell(first.relative(ahead), set, type, true)),
 				new Attempt(cell(first, set, type, true), cell(first.relative(behind), set, type, false)));
+	}
+
+	/** What the rule needs to know about the blocks around a hit; the game adapter answers it. */
+	public interface Cells {
+		/** Air, fire or a block a placed block replaces. */
+		boolean free(int x, int y, int z);
+
+		/** Holds water or lava. */
+		boolean liquid(int x, int y, int z);
+
+		/** The block's given face is solid, as 1.2.5 meant it (see the spec). */
+		boolean solidOnSide(int x, int y, int z, int face);
+
+		boolean glowstone(int x, int y, int z);
+
+		boolean leaves(int x, int y, int z);
+
+		/** A solid full cube (the ceiling's support). */
+		boolean solidCube(int x, int y, int z);
+
+		/** An opaque full cube (the floor's support). */
+		boolean opaqueCube(int x, int y, int z);
+
+		/** The open portal on this cell, or null. */
+		Occupant portalAt(int x, int y, int z);
+	}
+
+	/** The portal that holds a cell. */
+	public record Occupant(ChannelKey key, PortalColour colour) {
+	}
+
+	/**
+	 * The outcome of a hit.
+	 *
+	 * @param close  the portals to close first, in the order they were met; they close even when
+	 *               nothing opens
+	 * @param portal the two cells of the new portal, or empty when no attempt fits
+	 */
+	public record Placed(List<Occupant> close, Optional<Attempt> portal) {
+	}
+
+	/**
+	 * Whether a portal cell fits on {@code cell} for the hit face: the cell is free and holds no
+	 * liquid, and the block behind it (toward the hit block) is solid on that face or is glowstone,
+	 * and is never leaves.
+	 */
+	public static boolean valid(Cells cells, Pos cell, int face) {
+		return cells.free(cell.x(), cell.y(), cell.z()) && supported(cells, cell, face);
+	}
+
+	/**
+	 * Tries to open a portal of {@code colour} and {@code key} on the hit face of block
+	 * {@code (x, y, z)}. Each cell is checked in order: the first cell, then the second of the first
+	 * attempt, then the second of the other one. A portal met on a checked cell is closed and its
+	 * cell counts as free when it has the same colour or another key; a portal of the same key and
+	 * the other colour stays and the cell does not fit. When the first cell does not fit, nothing
+	 * else is checked.
+	 */
+	public static Placed place(Cells cells, ChannelKey key, PortalColour colour, int x, int y, int z, int face,
+			int yawDir) {
+		List<Attempt> attempts = attempts(x, y, z, face, yawDir);
+		List<Occupant> close = new ArrayList<>();
+		Attempt opened = null;
+		if (!attempts.isEmpty() && fits(cells, key, colour, attempts.get(0).first().pos(), face, close)) {
+			for (Attempt attempt : attempts) {
+				if (fits(cells, key, colour, attempt.second().pos(), face, close)) {
+					opened = attempt;
+					break;
+				}
+			}
+		}
+		return new Placed(List.copyOf(close), Optional.ofNullable(opened));
+	}
+
+	/**
+	 * Whether an open portal cell keeps its support: on a ceiling the block above is a solid cube, on
+	 * a floor the block below is an opaque cube, on a wall the cell is {@link #valid} for its face
+	 * except that it need not be free.
+	 */
+	public static boolean stays(Cells cells, PortalPlane plane, Pos cell) {
+		return switch (plane.set()) {
+			case PortalPlane.CEILING -> {
+				Pos above = cell.relative(1);
+				yield cells.solidCube(above.x(), above.y(), above.z());
+			}
+			case PortalPlane.FLOOR -> {
+				Pos below = cell.relative(0);
+				yield cells.opaqueCube(below.x(), below.y(), below.z());
+			}
+			default -> supported(cells, cell, wallFace(plane.type()));
+		};
+	}
+
+	private static boolean fits(Cells cells, ChannelKey key, PortalColour colour, Pos cell, int face,
+			List<Occupant> close) {
+		Occupant occupant = cells.portalAt(cell.x(), cell.y(), cell.z());
+		if (occupant == null) {
+			return valid(cells, cell, face);
+		}
+		if (!close.contains(occupant)) {
+			if (occupant.colour() != colour && occupant.key().equals(key)) {
+				return false;
+			}
+			close.add(occupant);
+		}
+		return supported(cells, cell, face);
+	}
+
+	/** Everything {@link #valid} asks but the free cell. */
+	private static boolean supported(Cells cells, Pos cell, int face) {
+		if (cells.liquid(cell.x(), cell.y(), cell.z())) {
+			return false;
+		}
+		Pos back = cell.relative(face ^ 1);
+		if (cells.leaves(back.x(), back.y(), back.z())) {
+			return false;
+		}
+		return cells.solidOnSide(back.x(), back.y(), back.z(), face) || cells.glowstone(back.x(), back.y(), back.z());
+	}
+
+	/** The hit face of a wall type, the inverse of {@link #wallType}. */
+	private static int wallFace(int type) {
+		return switch (type) {
+			case 1 -> 3;
+			case 2 -> 4;
+			case 3 -> 2;
+			default -> 5;
+		};
 	}
 
 	private static Cell cell(Pos pos, int set, int type, boolean top) {

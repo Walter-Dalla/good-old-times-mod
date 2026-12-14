@@ -26,7 +26,14 @@ Um portal ocupa duas células vizinhas, cada uma com o seu plano (`PortalPlane`:
 
 ## Superfície válida
 
-Regra em `PlacementRule.valid`, `PlacementRule.place` e `PlacementRule.stays`.
+Regra em `PlacementRule.valid`, `PlacementRule.place` e `PlacementRule.stays`; o jogo responde às perguntas da regra pela interface `PlacementRule.Cells`.
+
+- **Célula válida** para a face atingida: a célula está livre (ar, fogo ou um bloco que se substitui ao colocar outro), não tem água nem lava, e o bloco atrás dela (o vizinho do lado do bloco atingido) é sólido naquela face ou é pedra luminosa; folhas nunca servem, mesmo quando sólidas.
+- **Sólido numa face**, como a 1.2.5 entendia: qualquer cubo inteiro opaco, em todas as faces; a laje de cima só na face de cima e a laje dupla em todas; o solo arado nas quatro faces laterais (não em cima nem em baixo); a escada na face das costas, e a escada de ponta-cabeça também na face de cima. Vidro não é opaco e não serve; a pedra luminosa (que também não é opaca) é a exceção explícita.
+- **Ordem ao abrir.** A regra confere a primeira célula, depois a segunda da tentativa A e, se esta falha, a segunda da tentativa B. Se a primeira célula falha, nada mais é conferido e nada abre.
+- **Portal já aberto numa célula conferida.** Se é da mesma cor do projétil ou de outra chave (outro canal, ou o `self` de outro jogador), ele fecha e a célula conta como livre. Se é da mesma chave e da outra cor, ele fica e a célula não serve. Um portal fechado assim continua fechado mesmo quando o novo não consegue abrir; um portal que ocupa duas células conferidas fecha uma vez só.
+- **Continua de pé** (conferido quando um vizinho muda, § Quando fecha): no teto, o bloco de cima é um cubo sólido; no chão, o bloco de baixo é um cubo opaco; na parede, as mesmas condições da célula válida para a sua face, sem exigir a célula livre (ela é o próprio portal).
+- A lista de blocos permitidos ou proibidos para portais está desligada no modpack (`portalWhitelist = 0`, lista vazia) e não foi recriada.
 
 ## Ligação
 
