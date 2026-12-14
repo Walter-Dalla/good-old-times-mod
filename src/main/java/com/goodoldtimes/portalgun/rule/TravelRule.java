@@ -28,6 +28,43 @@ public final class TravelRule {
 			double vx, double vy, double vz) {
 	}
 
+	/** A block position. */
+	public record Cell(int x, int y, int z) {
+	}
+
+	/**
+	 * A body entering a portal cell.
+	 *
+	 * @param plane        the entered cell's plane (its {@code top} says which of the two cells)
+	 * @param cell         the entered cell
+	 * @param exitPlane    the linked portal's plane; its {@code top} is not read
+	 * @param exitCell     the linked portal's cell that owns the link (not the top one)
+	 * @param exitTopCell  the linked portal's top cell
+	 * @param body         the body's box and speed before the travel
+	 * @param feetY        the height of the body's feet
+	 * @param yaw          the body's own yaw (0 = +z, 90 = -x)
+	 * @param legacyOffset the original's height of {@code y} above the feet: {@code 1.62F} for
+	 *                     players, 0 for every other entity
+	 * @param living       a living entity (it jumps where other entities are pushed up)
+	 * @param onGround     the body stands on the ground
+	 */
+	public record Entry(PortalPlane plane, Cell cell, PortalPlane exitPlane, Cell exitCell, Cell exitTopCell,
+			Body body, double feetY, float yaw, float legacyOffset, boolean living, boolean onGround) {
+	}
+
+	/**
+	 * Where and how a body leaves the linked portal.
+	 *
+	 * @param jump      a living entity jumps right after being placed (the jump's own speed is the
+	 *                  game's; {@code vy} is the speed before it)
+	 * @param clearFall the fall distance is reset now
+	 * @param rising    the body leaves going up or level (or jumps): the exit portal keeps it and
+	 *                  resets its fall distance once it stops rising
+	 */
+	public record Exit(double x, double feetY, double z, double vx, double vy, double vz, float yaw,
+			boolean jump, boolean clearFall, boolean rising) {
+	}
+
 	/** The cell plus four blocks in front of the portal. */
 	public static Column column(PortalPlane plane, int x, int y, int z) {
 		return new Column(bound(plane, x, y, z, 0, true), bound(plane, x, y, z, 1, true), bound(plane, x, y, z, 2, true),
@@ -80,6 +117,131 @@ public final class TravelRule {
 			default:
 				return false;
 		}
+	}
+
+	/**
+	 * Where, how fast and facing where the body leaves the linked portal. It leaves at the centre of
+	 * the target cell: the linked cell of the same kind (top for top), except a floor or ceiling
+	 * entry toward a wall, which always targets the wall's cell that owns the link.
+	 */
+	public static Exit exit(Entry entry) {
+		if (entry.plane().set() == PortalPlane.WALL) {
+			throw new UnsupportedOperationException("wall entry");
+		}
+		return fromFloorOrCeiling(entry);
+	}
+
+	private static Exit fromFloorOrCeiling(Entry entry) {
+		PortalPlane in = entry.plane();
+		PortalPlane out = entry.exitPlane();
+		Body body = entry.body();
+		float offset = entry.legacyOffset();
+		double y = entry.feetY() + offset;
+		int typeDiff = out.type() - in.type();
+		Cell target = in.top() ? entry.exitTopCell() : entry.exitCell();
+		float yaw = entry.yaw();
+		double vy = body.vy();
+		Horizontal turned = turnFlat(typeDiff, body.vx(), body.vz());
+		double vx = turned.vx();
+		double vz = turned.vz();
+		double placedY;
+		boolean jump = false;
+		boolean clearFall = false;
+		if (out.set() == PortalPlane.CEILING || out.set() == PortalPlane.FLOOR) {
+			float rotYaw = 0.0F;
+			rotYaw += typeDiff * 90.0F;
+			yaw = (yaw + rotYaw) % 360.0F;
+		}
+		if (in.set() == PortalPlane.CEILING && out.set() == PortalPlane.CEILING) {
+			vy *= -1.0;
+			placedY = target.y() + (y - entry.cell().y() - 0.2);
+		} else if (in.set() == PortalPlane.CEILING && out.set() == PortalPlane.FLOOR) {
+			placedY = target.y() + (y - entry.cell().y() + 0.1);
+			if (vy <= 0.1) {
+				if (entry.living()) {
+					jump = true;
+				} else {
+					vy += 0.11;
+				}
+			}
+		} else if (in.set() == PortalPlane.FLOOR && out.set() == PortalPlane.CEILING) {
+			placedY = target.y() + (1.0 - (body.maxY() - y) - 0.1);
+		} else if (in.set() == PortalPlane.FLOOR && out.set() == PortalPlane.FLOOR) {
+			placedY = target.y() + (y - entry.cell().y() + 0.1);
+			vy *= -1.0;
+			if (entry.living()) {
+				vy = vy < 0.7 ? vy - vy / 20.0 : vy + vy / 12.0;
+			} else {
+				vy = vy + vy / 3.0;
+			}
+			if (vy <= 0.1 || entry.onGround()) {
+				if (entry.living()) {
+					jump = true;
+				} else {
+					vy += 0.2;
+				}
+			}
+		} else {
+			target = entry.exitCell();
+			boolean fromCeiling = in.set() == PortalPlane.CEILING;
+			if (fromCeiling) {
+				placedY = target.y() + (0.1 + offset);
+				if (vy < 0.17) {
+					vy = 0.17;
+				}
+			} else {
+				placedY = target.y() + (offset + 0.05);
+				if (vy > -0.17) {
+					vy = -0.17;
+				}
+				vy *= 1.2;
+			}
+			double speed = fromCeiling ? vy : -vy;
+			vx = 0.0;
+			vz = 0.0;
+			switch (out.type()) {
+				case 1 -> {
+					vz = speed;
+					yaw = 0.0F;
+				}
+				case 2 -> {
+					vx = -speed;
+					yaw = 90.0F;
+				}
+				case 3 -> {
+					vz = -speed;
+					yaw = 180.0F;
+				}
+				case 4 -> {
+					vx = speed;
+					yaw = 270.0F;
+				}
+				default -> {
+				}
+			}
+			yaw %= 360.0F;
+			clearFall = true;
+			vy = 0.0;
+		}
+		return new Exit(target.x() + 0.5, placedY - offset, target.z() + 0.5, vx, vy, vz, yaw, jump, clearFall,
+				jump || vy >= 0.0);
+	}
+
+	private record Horizontal(double vx, double vz) {
+	}
+
+	/** The horizontal speed turned by a quarter turn per type step, between floors and ceilings. */
+	private static Horizontal turnFlat(int typeDiff, double vx, double vz) {
+		if (typeDiff == -3 || typeDiff == 1) {
+			return new Horizontal(-vz, vx);
+		}
+		if (typeDiff == -2 || typeDiff == 2) {
+			return new Horizontal(vx * -1.0, vz * -1.0);
+		}
+		if (typeDiff == -1 || typeDiff == 3) {
+			return new Horizontal(vz, -vx);
+		}
+		return new Horizontal(vx, vz);
 	}
 
 	/**
