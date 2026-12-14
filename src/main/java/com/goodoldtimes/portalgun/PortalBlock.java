@@ -23,13 +23,13 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * One cell of an open portal ({@code docs/modpack/portal-gun-portais.md} § Bloco do portal): no
+ * One cell of an open portal ({@code docs/modpack/portal-gun-portais.md}, section "Bloco do portal"): no
  * collision, nothing to aim at, drawn by its own renderer, light 11. Its data lives in
  * {@link PortalBlockEntity}; portals open and close only through {@link PortalNetwork}.
  *
  * <p>The portal closes when the other cell is no longer its pair, when its support fails
  * ({@link PlacementRule#stays}) and when either cell is removed by anything; sand, red sand or
- * gravel right above a cell falls ({@code docs/modpack/portal-gun-portais.md} § Quando fecha).
+ * gravel right above a cell falls ({@code docs/modpack/portal-gun-portais.md}, section "Quando fecha").
  */
 public class PortalBlock extends BaseEntityBlock {
 	public PortalBlock(Properties properties) {

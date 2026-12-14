@@ -28,7 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * What the gun's keys do, decided on the server ({@code docs/modpack/portal-gun.md} § Controles):
+ * What the gun's keys do, decided on the server ({@code docs/modpack/portal-gun.md}, section "Controles"):
  * the client sends {@link FirePayload} and {@link ResetPayload}; the server tells each player
  * holding a gun which portals of the gun's pair are open ({@link OpenPortalsPayload}). The
  * original read the keys and fired in the client tick. Called from {@link PortalGun#register()}.

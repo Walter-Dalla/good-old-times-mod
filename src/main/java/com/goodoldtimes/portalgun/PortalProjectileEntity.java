@@ -35,7 +35,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The shot of the portal gun ({@code docs/modpack/portal-gun.md} § Projétil). It flies
+ * The shot of the portal gun ({@code docs/modpack/portal-gun.md}, section "Projétil"). It flies
  * {@link ProjectileRule#SPEED} blocks a tick in {@link ProjectileRule#STEPS} steps; the first
  * block it hits gets a portal of its key and colour, or the sparks of a refused shot. The server
  * decides every hit, the client only moves it for the renderer. Not saved with the world.
