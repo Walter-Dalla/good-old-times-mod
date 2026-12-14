@@ -15,5 +15,6 @@ public final class BuildCraftIc2 {
 	public static void register() {
 		Ic2Statements.register();
 		Ic2GateStatements.register();
+		Ic2BlueprintRules.register();
 	}
 }

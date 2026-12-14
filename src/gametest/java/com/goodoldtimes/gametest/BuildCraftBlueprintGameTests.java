@@ -22,6 +22,24 @@ import com.goodoldtimes.buildcraft.BlueprintStore;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
 import com.goodoldtimes.buildcraft.builders.BlueprintName;
+import com.goodoldtimes.ic2.CableBlock;
+import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
+import com.goodoldtimes.ic2.EuStorageBlock;
+import com.goodoldtimes.ic2.FoamWallBlock;
+import com.goodoldtimes.ic2.GeneratorBlock;
+import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Construction;
+import com.goodoldtimes.ic2.Ic2Devices;
+import com.goodoldtimes.ic2.Ic2Foam;
+import com.goodoldtimes.ic2.Ic2Generators;
+import com.goodoldtimes.ic2.Ic2Machines;
+import com.goodoldtimes.ic2.LuminatorBlock;
+import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.ScaffoldBlock;
+import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.generator.GeneratorKind;
+import com.goodoldtimes.ic2.machine.MachineKind;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -42,6 +60,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -763,6 +782,99 @@ public class BuildCraftBlueprintGameTests {
 			}
 		}
 		throw helper.assertionException(Component.literal("entry " + number + " is not in the list"));
+	}
+
+	/**
+	 * The IC2 blueprint rules (buildcraft-ic2.md § Plantas), captured, turned once and built
+	 * through {@link BlueprintBlockRules}. A macerator with energy and an input is captured with
+	 * its facing only: turned from north to east, built empty and without energy, for one
+	 * macerator. A generator turns the same way; a BatBox facing up stays up. A cable painted red
+	 * costs the cable and one use of the red painter and is built red; under blue foam it also
+	 * costs one construction foam and one use of the blue painter. A grey foam wall costs one
+	 * foam, a red one also the red painter; a reinforced wooden scaffold costs two sticks more;
+	 * the reinforced door costs one door from its lower half; a luminator turns the side it hangs
+	 * from.
+	 */
+	@GameTest
+	public void ic2BlocksKeepFacingAndCostTheirItem(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		MachineBlock maceratorBlock = Ic2Machines.electricBlock(MachineKind.MACERATOR);
+		helper.setBlock(FROM, maceratorBlock.defaultBlockState().setValue(MachineBlock.FACING, Direction.NORTH));
+		ElectricMachineBlockEntity macerator = helper.getBlockEntity(FROM, ElectricMachineBlockEntity.class);
+		macerator.buffer().setEnergy(500);
+		macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.COBBLESTONE, 3));
+		BlueprintCell cell = BlueprintBlockRules.capture(level, helper.absolutePos(FROM));
+		check(helper, cell != null && !cell.hasBlockEntityData(), "the macerator kept its data: " + cell);
+		BlueprintCell turned = BlueprintBlockRules.rotateLeft(cell);
+		check(helper, turned.state().getValue(MachineBlock.FACING) == Direction.EAST, "turned macerator " + turned.state());
+		costs(helper, turned, new ItemStack(maceratorBlock));
+		BlueprintBlockRules.build(turned, level, helper.absolutePos(TO));
+		helper.assertBlockProperty(TO, MachineBlock.FACING, Direction.EAST);
+		ElectricMachineBlockEntity built = helper.getBlockEntity(TO, ElectricMachineBlockEntity.class);
+		check(helper, built.buffer().energy() == 0 && built.isEmpty(), "the built macerator has " + built.buffer().energy() + " EU or items");
+
+		BlockPos generatorAt = FROM.south(2);
+		GeneratorBlock generatorBlock = Ic2Generators.block(GeneratorKind.GENERATOR);
+		helper.setBlock(generatorAt, generatorBlock.defaultBlockState().setValue(GeneratorBlock.FACING, Direction.NORTH));
+		BlueprintCell generator = BlueprintBlockRules.rotateLeft(BlueprintBlockRules.capture(level, helper.absolutePos(generatorAt)));
+		check(helper, generator.state().getValue(GeneratorBlock.FACING) == Direction.EAST, "turned generator " + generator.state());
+		costs(helper, generator, new ItemStack(generatorBlock));
+
+		BlockPos batBoxAt = FROM.south(4);
+		EuStorageBlock batBoxBlock = Ic2.storageBlock(StorageTier.BATBOX);
+		helper.setBlock(batBoxAt, batBoxBlock.defaultBlockState().setValue(EuStorageBlock.FACING, Direction.UP));
+		BlueprintCell batBox = BlueprintBlockRules.rotateLeft(BlueprintBlockRules.capture(level, helper.absolutePos(batBoxAt)));
+		check(helper, batBox.state().getValue(EuStorageBlock.FACING) == Direction.UP, "turned BatBox " + batBox.state());
+		costs(helper, batBox, new ItemStack(batBoxBlock));
+
+		BlockPos cableAt = TO.south(2);
+		CableBlock cableBlock = Ic2.cableBlock(CableType.COPPER_CABLE);
+		helper.setBlock(cableAt, cableBlock);
+		check(helper, cableBlock.paint(level, helper.absolutePos(cableAt), DyeColor.RED), "the cable took no paint");
+		BlueprintCell cable = BlueprintBlockRules.rotateLeft(BlueprintBlockRules.capture(level, helper.absolutePos(cableAt)));
+		costs(helper, cable, new ItemStack(Ic2.cableItem(CableType.COPPER_CABLE)), painterUse(DyeColor.RED));
+		BlockPos cableTo = TO.south(4);
+		BlueprintBlockRules.build(cable, level, helper.absolutePos(cableTo));
+		helper.assertBlockProperty(cableTo, CableBlock.COLOR, CableBlock.Color.RED);
+		check(helper, CableBlock.foam(level, helper.absolutePos(cableAt)), "the cable took no foam");
+		check(helper, cableBlock.paint(level, helper.absolutePos(cableAt), DyeColor.BLUE), "the foam took no paint");
+		BlueprintCell foamed = BlueprintBlockRules.capture(level, helper.absolutePos(cableAt));
+		costs(helper, foamed, new ItemStack(Ic2.cableItem(CableType.COPPER_CABLE)), painterUse(DyeColor.RED),
+				new ItemStack(Ic2Foam.CONSTRUCTION_FOAM_ITEM), painterUse(DyeColor.BLUE));
+
+		BlockState greyWall = Ic2Foam.CONSTRUCTION_FOAM_WALL.defaultBlockState();
+		costs(helper, BlueprintCell.of(greyWall), new ItemStack(Ic2Foam.CONSTRUCTION_FOAM_ITEM));
+		costs(helper, BlueprintCell.of(greyWall.setValue(FoamWallBlock.COLOR, DyeColor.RED)), new ItemStack(Ic2Foam.CONSTRUCTION_FOAM_ITEM),
+				painterUse(DyeColor.RED));
+		BlockState scaffold = Ic2Construction.SCAFFOLD.defaultBlockState();
+		costs(helper, BlueprintCell.of(scaffold.setValue(ScaffoldBlock.STRENGTH, 2)), new ItemStack(Ic2Construction.SCAFFOLD));
+		costs(helper, BlueprintCell.of(scaffold.setValue(ScaffoldBlock.STRENGTH, 5)), new ItemStack(Ic2Construction.SCAFFOLD),
+				new ItemStack(Items.STICK, 2));
+		BlockState door = Ic2Construction.REINFORCED_DOOR.defaultBlockState();
+		costs(helper, BlueprintCell.of(door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER)), new ItemStack(Ic2Construction.REINFORCED_DOOR_ITEM));
+		costs(helper, BlueprintCell.of(door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER)));
+		BlueprintCell lamp = BlueprintBlockRules.rotateLeft(
+				BlueprintCell.of(Ic2Devices.LUMINATOR.defaultBlockState().setValue(LuminatorBlock.FACING, Direction.NORTH)));
+		check(helper, lamp.state().getValue(LuminatorBlock.FACING) == Direction.EAST, "turned luminator " + lamp.state());
+		costs(helper, lamp, new ItemStack(Ic2Devices.LUMINATOR));
+		helper.succeed();
+	}
+
+	/** Checks that building {@code cell} costs exactly {@code expected}, in that order. */
+	private static void costs(GameTestHelper helper, BlueprintCell cell, ItemStack... expected) {
+		List<ItemStack> cost = BlueprintBlockRules.requirements(cell);
+		boolean same = cost.size() == expected.length;
+		for (int i = 0; same && i < expected.length; i++) {
+			same = ItemStack.matches(cost.get(i), expected[i]);
+		}
+		check(helper, same, cell.state() + " costs " + cost + ", not " + List.of(expected));
+	}
+
+	/** One use of the painter of {@code colour}, as a requirement. */
+	private static ItemStack painterUse(DyeColor colour) {
+		ItemStack painter = new ItemStack(Ic2Foam.painter(colour));
+		painter.setDamageValue(1);
+		return painter;
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {

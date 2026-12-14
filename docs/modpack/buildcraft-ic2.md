@@ -70,3 +70,25 @@ Trabalhando / parada: `ic2_working` vale para uma máquina elétrica acesa (o es
 Com / sem combustível: `ic2_has_fuel` vale para um gerador com combustível restante (`GeneratorBlockEntity.fuel()` > 0: ticks de queima no gerador comum, lava no geotérmico, água no moinho de água, as contagens de sol e de vento nos outros). `ic2_no_fuel` vale para qualquer outro vizinho com entidade.
 
 EU passando / nenhum EU: `ic2_energy_flowing` vale para um cabo detector aceso (o estado `active`, posto a cada 20 ticks quando a rede passou energia por ele). `ic2_energy_not_flowing` vale para qualquer outro vizinho com entidade.
+
+## Plantas
+
+O IC2 dava regras de planta (`BlueprintBlockRules.Rule`, ver `buildcraft-plantas.md` § Regras por bloco) a alguns dos seus blocos. Um bloco do IC2 fora desta tabela segue a regra padrão (estado, dados inteiros da entidade, custo = o que ele solta), como no original.
+
+| Blocos | Regra (`Ic2BlueprintRules`) | Guarda | Constrói | Custo |
+|---|---|---|---|---|
+| máquinas do primeiro bloco de máquinas do original: macerador, extrator, compressor, fornalha elétrica, reciclador, fornalha de ferro, fornalha de indução, enlatadora, eletrolisador, fabricador de massa, minerador, bomba, magnetizador, terraformador; os cinco geradores e o reator nuclear; BatBox, MFE, MFSU e os três transformadores; cofre pessoal e trade-o-mat | `FACING_ONLY` | só o estado (a direção) | o bloco virado para o mesmo lado, vazio e sem energia | um do item do bloco |
+| os cabos (todos os tipos) | `CABLE` | estado (tipo, tinta, espuma) e a tinta guardada sob a espuma | como a regra padrão | o item do cabo; um uso do pincel da cor da tinta, se pintado; sob espuma, uma espuma de construção e um uso do pincel da cor da espuma (nenhum para o cinza claro com que a espuma nasce) |
+| parede de espuma de construção | `FOAM_WALL` | como a regra padrão (a cor é estado) | como a regra padrão | uma espuma de construção e um uso do pincel da cor (nenhum para o cinza claro) |
+| andaime de madeira | `SCAFFOLD` | como a regra padrão (a força é estado) | como a regra padrão | um andaime, mais dois gravetos se ele estava reforçado (força 5) |
+| luminária | `LUMINATOR` | como a regra padrão | como a regra padrão | uma luminária |
+| porta reforçada | a da família das portas (`BlueprintBlockRules.DOOR`) | | as duas metades a partir da de baixo | uma porta reforçada |
+
+Um "uso do pincel" é um ponto de dano: o construtor paga com o pincel da cor certa que tiver, gastando um dos seus 32 usos (`BlueprintBuild.useItem` já paga itens com durabilidade assim, como o original).
+
+Direção ao girar a planta (o original guardava a direção da entidade e a girava à parte): hoje a direção é estado em todos esses blocos, e cada um gira o próprio estado (`rotate` de `MachineBlock`, `GeneratorBlock`, `EuStorageBlock`, `TransformerBlock`; o cofre e o trade-o-mat são `MachineBlock`). Um giro leva norte a leste, leste a sul, sul a oeste, oeste a norte; para cima e para baixo (armazenamento e transformadores) não mudam, como no original. O reator não tem direção. Por isso `FACING_ONLY` usa o giro padrão.
+
+Diferenças do original:
+- Cabo sem tinta: o original pedia um pincel de cor inexistente para um cabo sem tinta, e um construtor em modo sobrevivência nunca o encontrava; aqui um cabo sem tinta custa só o cabo.
+- Luminária girada: o original não girava o lado em que ela se prende (a planta girada a construía presa ao lado errado). A luminária de hoje não gira a direção sozinha, então a regra gira.
+- Luminária e o passo depois da construção: o original construía a luminária com a verificação de apoio desligada e a religava num passo depois de toda a planta pronta, para ela não cair antes de o seu apoio ser construído. Hoje a luminária só confere o apoio quando o bloco do lado do apoio muda (`LuminatorBlock.updateShape`), e colocar o bloco não confere nada; ela fica no lugar até o apoio chegar, e cai se o bloco posto no apoio não a segura. Não sobra nada para o passo depois da construção (`Rule.postProcess`, da faixa bptmods); a QA final confere com o construtor que uma luminária construída antes do seu apoio continua lá.
