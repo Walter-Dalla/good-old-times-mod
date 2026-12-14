@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#tip"
+        },
+        "west": {
+          "texture": "#side"
+        }
+      },
+      "from": [
+        5.6,
+        0.0,
+        5.6
+      ],
+      "to": [
+        10.4,
+        10.4,
+        10.4
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "good-old-times:block/path_mark_active",
+    "side": "good-old-times:block/path_mark_active",
+    "tip": "good-old-times:block/path_mark"
+  }
+}

@@ -255,5 +255,5 @@ O que o módulo energy do 3.1.5 tem e esta execução não fez, e a execução q
 
 - ~~Canos~~: feitos na `bc-transport` (`docs/modpack/buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`); o MJ agora corre pelos canos condutores.
 - ~~Refinaria e a receita do combustível~~ (óleo para combustível): feitas na `bc-factory` (`docs/modpack/buildcraft-fabrica-maquinas.md`).
-- **Plantas (blueprints)** dos motores: `bc-builders-gates`.
-- **Gatilhos de calor do motor** (azul, verde, amarelo, vermelho) para os portões: `bc-builders-gates`.
+- ~~Plantas (blueprints) dos motores~~: feitas na `bc-builders-gates` (`docs/modpack/buildcraft-plantas.md`, seção Regras dos blocos do BuildCraft): a planta guarda só a direção do motor, que gira com ela.
+- ~~Gatilhos de calor do motor~~ (azul, verde, amarelo, vermelho) para os portões: feitos na `bc-builders-gates` (`docs/modpack/buildcraft-portoes.md`, seção Gatilhos dos vizinhos).

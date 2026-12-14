@@ -34,6 +34,8 @@ import org.jspecify.annotations.Nullable;
  * block item keeps its place. Neither spins nor bobs. A stack of more than 1, 5 or 20 items shows
  * 2, 3 or 4 copies, scattered by a random source with a fixed seed (up to 0.2 block for a block
  * item, 0.15 for a flat one), so the scatter is the same every frame.
+ * <p>
+ * The pipe's wires and gate are drawn too ({@link PipeOverlayRenderer}).
  */
 public class ItemPipeRenderer implements BlockEntityRenderer<ItemPipeBlockEntity, ItemPipeRenderer.State> {
 	/** Height of the drawn item's centre above the line the items travel on: the middle of the pipe. */
@@ -59,6 +61,7 @@ public class ItemPipeRenderer implements BlockEntityRenderer<ItemPipeBlockEntity
 			@Nullable CrumblingOverlay breakProgress) {
 		BlockEntityRenderer.super.extractRenderState(pipe, state, partialTicks, cameraPosition, breakProgress);
 		List<TravelingItem<ItemStack>> items = pipe.items();
+		state.overlay = PipeOverlayRenderer.extract(pipe);
 		state.items = new ArrayList<>(items.size());
 		int seed = (int) pipe.getBlockPos().asLong();
 		for (int i = 0; i < items.size(); i++) {
@@ -79,6 +82,7 @@ public class ItemPipeRenderer implements BlockEntityRenderer<ItemPipeBlockEntity
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+		PipeOverlayRenderer.submit(state.overlay, poseStack, collector, state.lightCoords);
 		for (Shown shown : state.items) {
 			boolean flat = !shown.render.usesBlockLight();
 			float scatter = flat ? FLAT_SCATTER : BLOCK_SCATTER;
@@ -112,5 +116,6 @@ public class ItemPipeRenderer implements BlockEntityRenderer<ItemPipeBlockEntity
 
 	public static final class State extends BlockEntityRenderState {
 		public List<Shown> items = List.of();
+		public List<PipeOverlayRenderer.Part> overlay = List.of();
 	}
 }

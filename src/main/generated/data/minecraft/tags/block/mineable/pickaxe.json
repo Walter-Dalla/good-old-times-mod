@@ -61,6 +61,11 @@
     "good-old-times:mining_well",
     "good-old-times:quarry",
     "good-old-times:buildcraft_pump",
-    "good-old-times:refinery"
+    "good-old-times:refinery",
+    "good-old-times:filler",
+    "good-old-times:architect_table",
+    "good-old-times:builder",
+    "good-old-times:assembly_table",
+    "good-old-times:buildcraft_laser"
   ]
 }

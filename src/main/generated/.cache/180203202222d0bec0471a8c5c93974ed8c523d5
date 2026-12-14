@@ -1,0 +1,4 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft Builders loot
+b349f67c3730d9bc2972b327a697e003817f52ad data/good-old-times/loot_table/blocks/filler.json
+551a46faef1d4efd3ba7c3b7df62599e50f9bf37 data/good-old-times/loot_table/blocks/land_mark.json
+00e9439c3e39ebb8e6ac868a84eb73a3f777776c data/good-old-times/loot_table/blocks/path_mark.json

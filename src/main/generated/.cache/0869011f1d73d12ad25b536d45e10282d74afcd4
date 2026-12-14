@@ -1,0 +1,16 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft Blueprints models
+f29c7a830e0a7edfb571aa31bea6e197ce43df34 assets/good-old-times/blockstates/architect_table.json
+fec19ebb53332010e0af84621c7f651fcf5bfb55 assets/good-old-times/blockstates/blueprint_library.json
+7b1ae352656d795a70699c35386b79e4b688909b assets/good-old-times/blockstates/builder.json
+e825be9e5d9712c0e109fb68b58360ea3d614716 assets/good-old-times/items/architect_table.json
+729f150a86bcc76b1c715271aee8e821a05d122c assets/good-old-times/items/blueprint.json
+0479e7e4117b497dcb96fcce31b234e7c69720cc assets/good-old-times/items/blueprint_library.json
+76fd078a938c0fd9927273bd773d4cc97a4aecc6 assets/good-old-times/items/builder.json
+3b373c198b7b836437485c10a9e5e032d35b6f9e assets/good-old-times/items/template.json
+b3b74802f31be231870682be620d71c791276c06 assets/good-old-times/models/block/architect_table.json
+49a22e912bbde4833dc5846432e99ec3ca184e14 assets/good-old-times/models/block/blueprint_library.json
+edb20850dbbf180e1b82703546b6b74be71e4e7a assets/good-old-times/models/block/builder.json
+cc6743d5204f3ff585e8b907bd9a88ef2dea1a2a assets/good-old-times/models/item/blueprint.json
+f7148d86952e69055d1e12e7b62b8b53e10f351a assets/good-old-times/models/item/blueprint_used.json
+781e867441e78f62b17ce5cc436d3bd4aea8b98d assets/good-old-times/models/item/template.json
+48c3a151747788c06694ae848770c65df5befea6 assets/good-old-times/models/item/template_used.json

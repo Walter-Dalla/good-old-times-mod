@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:diamond",
+    "O": "minecraft:obsidian",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "ORR",
+    "DDR",
+    "ORR"
+  ],
+  "result": {
+    "id": "good-old-times:buildcraft_laser"
+  }
+}

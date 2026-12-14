@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:diamond",
+    "G": "good-old-times:diamond_gear",
+    "O": "minecraft:obsidian",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "ORO",
+    "ODO",
+    "OGO"
+  ],
+  "result": {
+    "id": "good-old-times:assembly_table"
+  }
+}

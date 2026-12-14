@@ -1,0 +1,13 @@
+{
+  "type": "good-old-times:assembly",
+  "energy": 500,
+  "ingredients": [
+    "minecraft:yellow_dye",
+    "minecraft:redstone",
+    "minecraft:iron_ingot"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:yellow_pipe_wire"
+  }
+}

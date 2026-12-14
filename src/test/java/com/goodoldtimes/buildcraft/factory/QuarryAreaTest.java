@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.goodoldtimes.buildcraft.builders.Box;
 import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
 import com.goodoldtimes.buildcraft.factory.QuarryArea.Chunk;
 import com.goodoldtimes.buildcraft.factory.QuarryArea.Looking;
@@ -107,6 +108,39 @@ class QuarryAreaTest {
 		List<Chunk> chunks = four.chunks(40, 10);
 		assertEquals(5, chunks.size());
 		assertEquals(new Chunk(2, 0), chunks.get(4));
+	}
+
+	@Test
+	void fromMarksKeepsTheMarkedBoxWhereItStands() {
+		Box marks = new Box(0, 64, 0, 20, 70, 15);
+		for (Looking looking : Looking.values()) {
+			assertEquals(new QuarryArea(0, 64, 0, 20, 70, 15), QuarryArea.fromMarks(marks, 50, 64, 50, looking),
+					looking.name());
+		}
+	}
+
+	@Test
+	void fromMarksRaisesALowBoxToFiveHigh() {
+		assertEquals(new QuarryArea(0, 64, 0, 10, 68, 7), QuarryArea.fromMarks(new Box(0, 64, 0, 10, 64, 7), 5, 64, -1,
+				Looking.POSITIVE_Z));
+		assertEquals(new QuarryArea(0, 60, 0, 10, 64, 7), QuarryArea.fromMarks(new Box(0, 60, 0, 10, 63, 7), 5, 64, -1,
+				Looking.POSITIVE_Z));
+		assertEquals(5, QuarryArea.fromMarks(new Box(0, 60, 0, 10, 64, 7), 5, 64, -1, Looking.POSITIVE_Z).sizeY());
+	}
+
+	@Test
+	void fromMarksTooNarrowOrTooShallowGivesTheDefaultBox() {
+		QuarryArea fallback = QuarryArea.defaultBox(100, 64, 200, Looking.NEGATIVE_X);
+		assertEquals(fallback, QuarryArea.fromMarks(new Box(0, 64, 0, 1, 64, 10), 100, 64, 200, Looking.NEGATIVE_X));
+		assertEquals(fallback, QuarryArea.fromMarks(new Box(0, 64, 0, 10, 64, 1), 100, 64, 200, Looking.NEGATIVE_X));
+		assertEquals(fallback, QuarryArea.fromMarks(Box.of(3, 64, 3), 100, 64, 200, Looking.NEGATIVE_X));
+		assertEquals(fallback, QuarryArea.fromMarks(null, 100, 64, 200, Looking.NEGATIVE_X));
+	}
+
+	@Test
+	void fromMarksThreeByThreeIsEnough() {
+		assertEquals(new QuarryArea(0, 64, 0, 2, 68, 2), QuarryArea.fromMarks(new Box(0, 64, 0, 2, 64, 2), 9, 64, 9,
+				Looking.POSITIVE_X));
 	}
 
 	@Test
