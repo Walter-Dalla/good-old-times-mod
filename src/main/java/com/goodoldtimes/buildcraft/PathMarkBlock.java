@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.redstone.Orientation;
 
 /**
  * The path mark of BuildCraft Builders 3.1.5 ({@code docs/modpack/buildcraft-marcos.md}, section Marco de
@@ -40,15 +39,6 @@ public class PathMarkBlock extends LandMarkBlock {
 	protected void connect(ServerLevel level, BlockPos pos) {
 		if (level.getBlockEntity(pos) instanceof PathMarkBlockEntity mark) {
 			mark.tryConnection();
-		}
-	}
-
-	/** A neighbour changed: the mark re-reads the redstone power that shows its signal lines. */
-	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation,
-			boolean movedByPiston) {
-		if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof PathMarkBlockEntity mark) {
-			mark.readPower();
 		}
 	}
 

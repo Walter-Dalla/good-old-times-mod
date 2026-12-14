@@ -6,7 +6,6 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.builders.Box;
-import com.goodoldtimes.buildcraft.builders.MarkerLinks;
 import com.goodoldtimes.buildcraft.builders.PathLinks;
 import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
 
@@ -31,7 +30,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * group, it shows the signal lines of every axis while powered (the land mark's {@code signals} tag) and
  * offers its own block as an area; the block is {@link PathMarkBlock#ACTIVE} while the search runs.
  */
-public class PathMarkBlockEntity extends BlockEntity implements AreaProvider {
+public class PathMarkBlockEntity extends BlockEntity implements AreaProvider, LandMarkBlock.PoweredMark {
 	/** The first and second link, saved and sent to the client; each only when taken. */
 	static final String[] LINK_TAGS = { "link0", "link1" };
 
@@ -40,8 +39,7 @@ public class PathMarkBlockEntity extends BlockEntity implements AreaProvider {
 	private Cell @Nullable [] read;
 	private boolean restored = true;
 	private boolean initialized;
-	private boolean powered;
-	private int drawnSignals;
+	private final LandMarkBlockEntity.Signals signals = new LandMarkBlockEntity.Signals();
 
 	public PathMarkBlockEntity(BlockPos pos, BlockState state) {
 		super(BuildCraftBuilders.PATH_MARK_BLOCK_ENTITY, pos, state);
@@ -65,12 +63,12 @@ public class PathMarkBlockEntity extends BlockEntity implements AreaProvider {
 
 	/** Whether redstone powers the mark (read on the server at its first tick and on neighbour changes). */
 	public boolean powered() {
-		return powered;
+		return signals.powered();
 	}
 
 	/** Client: whether the mark shows a signal line along the axis (0 x, 1 y, 2 z). */
 	public boolean drawsSignal(int axis) {
-		return (drawnSignals & (1 << axis)) != 0;
+		return signals.draws(axis);
 	}
 
 	/** The area the mark offers: its own block, as a land mark in no group. */
@@ -94,8 +92,7 @@ public class PathMarkBlockEntity extends BlockEntity implements AreaProvider {
 		}
 		if (!mark.initialized) {
 			mark.initialized = true;
-			mark.powered = serverLevel.hasNeighborSignal(pos);
-			if (mark.powered) {
+			if (mark.signals.read(serverLevel, pos)) {
 				mark.sync();
 			}
 		}
@@ -139,14 +136,9 @@ public class PathMarkBlockEntity extends BlockEntity implements AreaProvider {
 		}
 	}
 
-	/** A neighbour changed: the power is read again; the signal lines follow it. */
-	void readPower() {
-		if (level == null) {
-			return;
-		}
-		boolean now = level.hasNeighborSignal(worldPosition);
-		if (now != powered) {
-			powered = now;
+	@Override
+	public void readPower() {
+		if (level != null && signals.read(level, worldPosition)) {
 			sync();
 		}
 	}
@@ -196,7 +188,7 @@ public class PathMarkBlockEntity extends BlockEntity implements AreaProvider {
 		}
 		read = cells;
 		restored = false;
-		drawnSignals = input.getIntOr(LandMarkBlockEntity.SIGNALS_TAG, 0);
+		signals.load(input);
 	}
 
 	@Override
@@ -226,7 +218,7 @@ public class PathMarkBlockEntity extends BlockEntity implements AreaProvider {
 			TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
 			writeLinks(output);
 			// every axis is free: a path mark never joins a land mark group
-			output.putInt(LandMarkBlockEntity.SIGNALS_TAG, powered ? (1 << MarkerLinks.AXES) - 1 : 0);
+			signals.write(output, axis -> true);
 			return output.buildResult();
 		}
 	}
