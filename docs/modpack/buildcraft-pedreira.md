@@ -96,6 +96,8 @@ Enquanto **trabalha** (fase da moldura, ou escavação com blocos ainda por acha
 
 Num tique em que algum desses chunks não está carregado (logo depois de posta ou do mundo recarregado, ou quando uma vizinha tirou um tíquete dividido), a pedreira **espera**: não anda a moldura nem a escavação, só o reservatório enche e perde, e ela põe os tíquetes de novo na hora. Assim nenhuma posição é pulada nem coluna fechada por estar fora de alcance; as listas da moldura e a busca andam uma vez só e são salvas.
 
+Uma caixa dada por marcos de terreno (`buildcraft-marcos.md` § Caixa da pedreira) chega a 64 x 64 blocos: até 25 chunks com tíquete (16 se alinhada às bordas dos chunks), mais os anéis em volta, contra no máximo 4 da caixa padrão de 11 x 11.
+
 Limite conhecido: uma pedreira apagada sem passar pela remoção do bloco (um chunk editado fora do jogo) deixa seus tíquetes para trás.
 
 ## Diferenças

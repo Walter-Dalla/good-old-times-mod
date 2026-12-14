@@ -185,9 +185,14 @@ public class QuarryBlockEntity extends BlockEntity {
 
 	private void tick(ServerLevel level, BlockState state) {
 		if (box == null) {
+			// the marks beside the quarry give the box; they leave the world even when too small for it
 			Direction looking = state.getValue(QuarryBlock.FACING).getOpposite();
-			box = QuarryArea.defaultBox(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-					QuarryArea.Looking.of(looking.getStepX(), looking.getStepZ()));
+			AreaProvider marks = AreaProvider.nearby(level, worldPosition);
+			box = QuarryArea.fromMarks(marks == null ? null : marks.box(), worldPosition.getX(), worldPosition.getY(),
+					worldPosition.getZ(), QuarryArea.Looking.of(looking.getStepX(), looking.getStepZ()));
+			if (marks != null) {
+				marks.removeFromWorld();
+			}
 			phase = Phase.FRAME;
 			frame = new QuarryFrameBuild(box);
 			setChanged();

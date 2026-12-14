@@ -4,6 +4,9 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
 import com.goodoldtimes.buildcraft.AreaProvider;
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
+import com.goodoldtimes.buildcraft.BuildCraftFactory;
+import com.goodoldtimes.buildcraft.QuarryBlock;
+import com.goodoldtimes.buildcraft.QuarryBlockEntity;
 import com.goodoldtimes.buildcraft.LandMarkBlock;
 import com.goodoldtimes.buildcraft.LandMarkBlockEntity;
 import com.goodoldtimes.buildcraft.PathMarkBlock;
@@ -45,6 +48,10 @@ public class BuildCraftMarkGameTests {
 	private static final BlockPos ON_X = new BlockPos(5, 2, 1);
 	/** The partner on the z axis, 3 blocks south. */
 	private static final BlockPos ON_Z = new BlockPos(1, 2, 4);
+	/** The air structure of the quarry's tests ({@code BuildCraftFactoryGameTests}). */
+	private static final String QUARRY_AREA = "good-old-times-gametest:quarry_area";
+	/** The quarry's spot in that structure. */
+	private static final BlockPos QUARRY = new BlockPos(1, 1, 6);
 
 	/**
 	 * Three land marks on stone; a click on the first links the other two on x and z: the box runs x
@@ -237,6 +244,67 @@ public class BuildCraftMarkGameTests {
 		helper.setBlock(held.west(), Blocks.AIR);
 		check(helper, helper.getBlockState(held).isAir(), "the mark stayed without its stone: " + helper.getBlockState(held));
 		helper.succeed();
+	}
+
+	/**
+	 * Three land marks east of a quarry linked into a 5 x 5 box, x 2 to 6 and z 6 to 10 at the
+	 * quarry's height: on its first tick the quarry takes that box, raised to a height of 5, and the
+	 * three marks leave the world, each lying as a land mark item.
+	 */
+	@GameTest(structure = QUARRY_AREA)
+	public void quarryTakesTheMarkedBox(GameTestHelper helper) {
+		BlockPos origin = new BlockPos(2, 1, 6);
+		BlockPos onX = new BlockPos(6, 1, 6);
+		BlockPos onZ = new BlockPos(2, 1, 10);
+		placeMark(helper, origin);
+		placeMark(helper, onX);
+		placeMark(helper, onZ);
+		helper.useBlock(origin, helper.makeMockPlayer(GameType.SURVIVAL));
+		QuarryBlockEntity quarry = placeQuarry(helper);
+		helper.succeedWhen(() -> {
+			QuarryArea box = quarry.box();
+			check(helper, box != null, "the quarry took no box");
+			Box marked = box(helper, 2, 1, 6, 6, 5, 10);
+			QuarryArea expected = new QuarryArea(marked.xMin(), marked.yMin(), marked.zMin(), marked.xMax(), marked.yMax(), marked.zMax());
+			check(helper, expected.equals(box), "the quarry took " + box + ", not " + expected);
+			for (BlockPos pos : new BlockPos[] { origin, onX, onZ }) {
+				check(helper, !helper.getBlockState(pos).is(BuildCraftBuilders.LAND_MARK), "the mark at " + pos + " is still there");
+				helper.assertItemEntityCountIs(BuildCraftBuilders.LAND_MARK_ITEM, pos, 1, 1);
+			}
+			helper.setBlock(QUARRY, Blocks.AIR);
+		});
+	}
+
+	/**
+	 * Two land marks east of a quarry linked on x only: the box is 1 deep, under 3, so the quarry
+	 * takes its default box; the marks leave the world all the same, each lying as an item.
+	 */
+	@GameTest(structure = QUARRY_AREA)
+	public void quarryWithTooSmallMarksFallsBackToTheDefaultBox(GameTestHelper helper) {
+		BlockPos origin = new BlockPos(2, 1, 6);
+		BlockPos onX = new BlockPos(6, 1, 6);
+		placeMark(helper, origin);
+		placeMark(helper, onX);
+		helper.useBlock(origin, helper.makeMockPlayer(GameType.SURVIVAL));
+		check(helper, mark(helper, origin).group().isSet(), "the click linked nothing");
+		QuarryBlockEntity quarry = placeQuarry(helper);
+		helper.succeedWhen(() -> {
+			QuarryArea box = quarry.box();
+			BlockPos at = helper.absolutePos(QUARRY);
+			QuarryArea expected = QuarryArea.defaultBox(at.getX(), at.getY(), at.getZ(), QuarryArea.Looking.of(1, 0));
+			check(helper, expected.equals(box), "the quarry took " + box + ", not " + expected);
+			for (BlockPos pos : new BlockPos[] { origin, onX }) {
+				check(helper, !helper.getBlockState(pos).is(BuildCraftBuilders.LAND_MARK), "the mark at " + pos + " is still there");
+				helper.assertItemEntityCountIs(BuildCraftBuilders.LAND_MARK_ITEM, pos, 1, 1);
+			}
+			helper.setBlock(QUARRY, Blocks.AIR);
+		});
+	}
+
+	/** A quarry at {@link #QUARRY} facing west, so its default box lies east of it; no MJ is given. */
+	private static QuarryBlockEntity placeQuarry(GameTestHelper helper) {
+		helper.setBlock(QUARRY, BuildCraftFactory.QUARRY.defaultBlockState().setValue(QuarryBlock.FACING, Direction.WEST));
+		return helper.getBlockEntity(QUARRY, QuarryBlockEntity.class);
 	}
 
 	/**
