@@ -115,8 +115,11 @@ public final class BuildCraftBlueprints {
 				(payload, context) -> applyName(context.player(), payload.name()));
 	}
 
-	/** The receiver of {@link BlueprintNamePayload}: the cleaned name goes to the sender's open architect table. */
-	static void applyName(ServerPlayer player, String typed) {
+	/**
+	 * The receiver of {@link BlueprintNamePayload}: the cleaned name goes to the sender's open
+	 * architect table; with any other menu open it is ignored. Public for the gametests.
+	 */
+	public static void applyName(ServerPlayer player, String typed) {
 		if (player.containerMenu instanceof ArchitectMenu menu) {
 			menu.acceptName(BlueprintName.clean(typed));
 		}

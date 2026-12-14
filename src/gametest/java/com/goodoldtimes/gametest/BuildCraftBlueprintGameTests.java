@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import com.goodoldtimes.buildcraft.ArchitectBlock;
 import com.goodoldtimes.buildcraft.ArchitectBlockEntity;
+import com.goodoldtimes.buildcraft.ArchitectMenu;
 import com.goodoldtimes.buildcraft.BlueprintBlockRules;
 import com.goodoldtimes.buildcraft.BlueprintLibraryBlockEntity;
 import com.goodoldtimes.buildcraft.BlueprintLibraryMenu;
@@ -535,6 +536,28 @@ public class BuildCraftBlueprintGameTests {
 		BlueprintStore loaded = BlueprintStore.CODEC.parse(ops, BlueprintStore.CODEC.encodeStart(ops, store).getOrThrow()).getOrThrow();
 		check(helper, loaded.library(emptied).isEmpty(), "an emptied library came back with " + loaded.library(emptied).size());
 		check(helper, loaded.library(player).size() == 3, "the library came back with " + loaded.library(player).size());
+		helper.succeed();
+	}
+
+	/**
+	 * The name payload's receiver: a player whose open menu is not an architect table's changes no
+	 * table; with the table's menu open, the typed name is cleaned and kept by the table.
+	 */
+	@GameTest
+	public void nameReachesOnlyTheOpenArchitectTable(GameTestHelper helper) {
+		helper.setBlock(ARCHITECT, BuildCraftBlueprints.ARCHITECT_TABLE);
+		ArchitectBlockEntity table = helper.getBlockEntity(ARCHITECT, ArchitectBlockEntity.class);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.containerMenu = player.inventoryMenu;
+		BuildCraftBlueprints.applyName(player, "ignored");
+		check(helper, table.name().isEmpty(), "the inventory menu named the table " + table.name());
+
+		player.containerMenu = ArchitectMenu.server(7, player.getInventory(), table);
+		BuildCraftBlueprints.applyName(player, "  torre\u0000 alta\n ");
+		check(helper, table.name().equals("torre alta"), "the table kept " + table.name());
+		BuildCraftBlueprints.applyName(player, "x".repeat(100));
+		check(helper, table.name().equals("x".repeat(88)), "the table kept " + table.name().length() + " characters");
+		player.containerMenu = player.inventoryMenu;
 		helper.succeed();
 	}
 
