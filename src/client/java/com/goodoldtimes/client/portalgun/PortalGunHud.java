@@ -17,10 +17,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /**
  * The two crosshair indicators of the held Portal Gun ({@code docs/modpack/portal-gun.md}, section
@@ -43,8 +44,12 @@ public final class PortalGunHud {
 
 	/** The last mask received: bit 1 blue open, bit 2 orange open. */
 	private static int mask;
-	/** The level the mask was received in; another level reads as no portal open. */
-	private static @Nullable ClientLevel maskLevel;
+	/**
+	 * The dimension the mask was received in; another dimension reads as no portal open. The server
+	 * resends only on a change of dimension, pair or mask, so a new level object of the same dimension
+	 * (a trip to another dimension and back) keeps the mask.
+	 */
+	private static @Nullable ResourceKey<Level> maskDimension;
 
 	private PortalGunHud() {
 	}
@@ -60,12 +65,12 @@ public final class PortalGunHud {
 
 	private static void receive(OpenPortalsPayload payload, ClientPlayNetworking.Context context) {
 		mask = payload.mask();
-		maskLevel = context.client().level;
+		maskDimension = context.client().level == null ? null : context.client().level.dimension();
 	}
 
 	/** Whether the portal of {@code colour} of the held gun's pair is open, as last told. */
 	private static boolean open(Minecraft minecraft, PortalColour colour) {
-		return minecraft.level != null && minecraft.level == maskLevel && (mask & colour.bit()) != 0;
+		return minecraft.level != null && minecraft.level.dimension().equals(maskDimension) && (mask & colour.bit()) != 0;
 	}
 
 	private static void extract(GuiGraphicsExtractor graphics) {
