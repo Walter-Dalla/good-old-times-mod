@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * original's.
  * <p>
  * The pattern is read from the grid the menu shows, by the same recipes the filler uses each tick
- * ({@link FillerRecipes}): the menu carries no position, so the screen does not reach the block
+ * ({@link FillerRecipes#select}): the menu carries no position, so the screen does not reach the block
  * entity, and the grid is what picks the pattern on the server too.
  */
 public class FillerScreen extends AbstractContainerScreen<FillerMenu> {
@@ -69,25 +69,11 @@ public class FillerScreen extends AbstractContainerScreen<FillerMenu> {
 
 	/** The pattern the grid slots of the menu select, or null. */
 	private @Nullable FillerPattern pattern() {
-		List<FillerRecipes.Ingredient> grid = new ArrayList<>(FillerRule.FIRST_MATERIAL_SLOT);
+		List<ItemStack> grid = new ArrayList<>(FillerRule.FIRST_MATERIAL_SLOT);
 		for (int slot = 0; slot < FillerRule.FIRST_MATERIAL_SLOT; slot++) {
-			grid.add(ingredient(menu.getSlot(slot).getItem()));
+			grid.add(menu.getSlot(slot).getItem());
 		}
-		return FillerRecipes.match(grid).orElse(null);
-	}
-
-	/** A grid slot as the recipes see it: brick blocks, glass, empty or anything else. */
-	static FillerRecipes.Ingredient ingredient(ItemStack stack) {
-		if (stack.isEmpty()) {
-			return FillerRecipes.Ingredient.EMPTY;
-		}
-		if (stack.is(Items.BRICKS)) {
-			return FillerRecipes.Ingredient.BRICKS;
-		}
-		if (stack.is(Items.GLASS)) {
-			return FillerRecipes.Ingredient.GLASS;
-		}
-		return FillerRecipes.Ingredient.OTHER;
+		return FillerRecipes.select(grid, ItemStack::isEmpty, stack -> stack.is(Items.BRICKS), stack -> stack.is(Items.GLASS)).orElse(null);
 	}
 
 	@Override
