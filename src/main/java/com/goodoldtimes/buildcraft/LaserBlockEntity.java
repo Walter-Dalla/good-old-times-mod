@@ -58,12 +58,13 @@ public class LaserBlockEntity extends BlockEntity {
 	private double beamY;
 	private double beamZ;
 	private float power;
-	/** Server side: a digest of what the client was last sent. */
-	private int syncedState;
+	/** Server side: the target and power the client was last sent, and whether the beam's end moved since. */
+	private @Nullable BlockPos syncedTarget;
+	private float syncedPower;
+	private boolean beamMoved;
 
 	public LaserBlockEntity(BlockPos pos, BlockState state) {
 		super(BuildCraftSilicon.LASER_BLOCK_ENTITY, pos, state);
-		this.syncedState = syncState();
 	}
 
 	/** What the MJ lookup finds on every face: the rule's store. */
@@ -114,9 +115,10 @@ public class LaserBlockEntity extends BlockEntity {
 		if (laser.rule.store().stored() != before) {
 			laser.setChanged();
 		}
-		int synced = laser.syncState();
-		if (synced != laser.syncedState) {
-			laser.syncedState = synced;
+		if (laser.beamMoved || !Objects.equals(laser.target, laser.syncedTarget) || laser.power != laser.syncedPower) {
+			laser.beamMoved = false;
+			laser.syncedTarget = laser.target;
+			laser.syncedPower = laser.power;
 			level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
 		}
 	}
@@ -127,11 +129,6 @@ public class LaserBlockEntity extends BlockEntity {
 			return table;
 		}
 		return null;
-	}
-
-	/** A digest of what the client is sent. */
-	private int syncState() {
-		return Objects.hash(target, beamX, beamY, beamZ, power);
 	}
 
 	@Override
@@ -214,6 +211,7 @@ public class LaserBlockEntity extends BlockEntity {
 			beamX = pos.getX() + 0.5 + (random.nextFloat() - 0.5) * 2 * BEAM_WANDER;
 			beamY = pos.getY() + BEAM_HEIGHT;
 			beamZ = pos.getZ() + 0.5 + (random.nextFloat() - 0.5) * 2 * BEAM_WANDER;
+			beamMoved = true;
 		}
 
 		@Override
