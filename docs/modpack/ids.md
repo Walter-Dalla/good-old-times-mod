@@ -669,6 +669,22 @@ Molde, planta, mesa do arquiteto, construtor e biblioteca.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:template` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:blueprint` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:architect_table` | bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:architect_table` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:architect_table` | entidade de bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:architect_table` | menu | `buildcraft` | bc-builders-gates |
+| `good-old-times:builder` | bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:builder` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:builder` | entidade de bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:builder` | menu | `buildcraft` | bc-builders-gates |
+| `good-old-times:blueprint_library` | bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:blueprint_library` | item | `buildcraft` | bc-builders-gates |
+| `good-old-times:blueprint_library` | entidade de bloco | `buildcraft` | bc-builders-gates |
+| `good-old-times:blueprint_library` | menu | `buildcraft` | bc-builders-gates |
+
+Componente de dados da área: `good-old-times:blueprint` (a planta escrita num molde ou numa planta, número e nome; `BlueprintItem.WRITTEN`, pacote `buildcraft`, execução bc-builders-gates). Fica fora da tabela pelo mesmo motivo de `good-old-times:charge`. Payload da área: `good-old-times:blueprint_name` (o nome digitado na mesa do arquiteto, do cliente para o servidor; `BuildCraftBlueprints.BlueprintNamePayload`, pacote `buildcraft`, execução bc-builders-gates) e `good-old-times:blueprint_library_page` (a página da lista da biblioteca, do servidor para o cliente; `BlueprintLibraryMenu.PagePayload`, pacote `buildcraft`, execução bc-builders-gates). Dados salvos do mundo da área: `good-old-times:blueprints` (as plantas de cada mundo; `BlueprintStore`, pacote `buildcraft`, execução bc-builders-gates).
 
 ### BuildCraft: silício e portões
 

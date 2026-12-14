@@ -558,5 +558,18 @@
 	"gate.good-old-times.action.yellow_signal": "Power yellow wire",
 	"gate.good-old-times.action.on": "On",
 	"gate.good-old-times.action.off": "Off",
-	"gate.good-old-times.action.loop": "Loop"
+	"gate.good-old-times.action.loop": "Loop",
+	"item.good-old-times.template": "Template",
+	"item.good-old-times.blueprint": "Blueprint",
+	"block.good-old-times.architect_table": "Architect Table",
+	"block.good-old-times.builder": "Builder",
+	"block.good-old-times.blueprint_library": "Blueprint Library",
+	"container.good-old-times.architect_table": "Architect Table",
+	"container.good-old-times.builder": "Builder",
+	"container.good-old-times.blueprint_library": "Blueprint Library",
+	"container.good-old-times.builder.resources": "Building materials",
+	"container.good-old-times.builder.needed": "Still needed",
+	"container.good-old-times.blueprint_library.delete": "Delete",
+	"container.good-old-times.blueprint_library.lock": "Lock",
+	"container.good-old-times.blueprint_library.unlock": "Unlock"
 }
