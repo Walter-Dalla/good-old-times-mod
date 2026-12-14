@@ -266,6 +266,21 @@ class PlacementRuleTest {
 	}
 
 	@Test
+	void onAWallTheOtherColourOfTheSameKeyStays() {
+		Grid grid = new Grid();
+		grid.stone.add(new Pos(10, 63, 10));
+		grid.stone.add(new Pos(10, 64, 10));
+		grid.stone.add(new Pos(10, 65, 10));
+		List<Attempt> wall = PlacementRule.attempts(10, 64, 10, NORTH, 1);
+		grid.portals.put(new Pos(10, 63, 9), DEF_ORANGE);
+		assertEquals(new Placed(List.of(), Optional.of(wall.get(1))),
+				PlacementRule.place(grid, DEF, PortalColour.BLUE, 10, 64, 10, NORTH, 1));
+		grid.portals.put(new Pos(10, 65, 9), DEF_ORANGE);
+		assertEquals(new Placed(List.of(), Optional.empty()),
+				PlacementRule.place(grid, DEF, PortalColour.BLUE, 10, 64, 10, NORTH, 1));
+	}
+
+	@Test
 	void anInvalidFirstCellChecksNothingElse() {
 		Grid grid = new Grid().floor(64, 9, 11, 9, 11);
 		grid.water.add(new Pos(10, 65, 10));
