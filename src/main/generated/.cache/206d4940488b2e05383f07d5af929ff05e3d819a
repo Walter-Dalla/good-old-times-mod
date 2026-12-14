@@ -1,0 +1,20 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry models
+646cb2ed36aa87ea9be27d1bbd593519446ede2c assets/good-old-times/blockstates/apatite_ore.json
+d3448a74aa9ee449376552d3312b63fc99c28610 assets/good-old-times/blockstates/bog_earth.json
+455dcc06b05aee3418db0d56570568bb88f60fb6 assets/good-old-times/items/apatite.json
+c93a989d173cd26b6bd402877155f93a868801e9 assets/good-old-times/items/apatite_ore.json
+2d1819cea1964e26874535fe93e61ecafcbcda70 assets/good-old-times/items/ash.json
+6b7bcf4e7194ff834ba25ddd507281dd0f937987 assets/good-old-times/items/bituminous_peat.json
+dde034e1b249cb191643ef88be35d7c90b68e2dd assets/good-old-times/items/bog_earth.json
+9525a62d811fdf5d8cc80092697ea64cfae3f81b assets/good-old-times/items/compost.json
+4f2170deb8a92b94eb90744254782457ead91042 assets/good-old-times/items/forestry_fertilizer.json
+d1b559f9792c6622b1c13678f8901da4ac63f15d assets/good-old-times/items/peat.json
+24dc4610cb74abfe06f58d310ce260fd2bcbd613 assets/good-old-times/models/block/apatite_ore.json
+7ca8f7cbcb0f8172531271459feacbae944cf690 assets/good-old-times/models/block/bog_earth.json
+064468daec61f47f66459f82304f5b97e8432081 assets/good-old-times/models/block/bog_earth_mature.json
+68c0e9ee0f69c0299251f92055452e91b36fa607 assets/good-old-times/models/item/apatite.json
+229c40160e456c6e9fd7924a4aeb24f761ecb262 assets/good-old-times/models/item/ash.json
+dc728bbaa3adff8d5a79f6126ef5882c33ee85dc assets/good-old-times/models/item/bituminous_peat.json
+9ed5f94094f20a3f39d17f8c6505c0626d4dcd7f assets/good-old-times/models/item/compost.json
+a11ff77b9cac45edcb9a7132a6af644c2e87efb8 assets/good-old-times/models/item/forestry_fertilizer.json
+a64cb56c65d57411169e81444fc5eb0fda06ddaf assets/good-old-times/models/item/peat.json

@@ -587,5 +587,13 @@
 	"gate.good-old-times.trigger.ic2_energy_flowing": "EU passing through cable",
 	"gate.good-old-times.trigger.ic2_energy_not_flowing": "No EU through cable",
 	"gate.good-old-times.trigger.ic2_has_fuel": "Generator has fuel",
-	"gate.good-old-times.trigger.ic2_no_fuel": "Generator out of fuel"
+	"gate.good-old-times.trigger.ic2_no_fuel": "Generator out of fuel",
+	"block.good-old-times.apatite_ore": "Apatite Ore",
+	"block.good-old-times.bog_earth": "Bog Earth",
+	"item.good-old-times.apatite": "Apatite",
+	"item.good-old-times.peat": "Peat",
+	"item.good-old-times.bituminous_peat": "Bituminous Peat",
+	"item.good-old-times.ash": "Ash",
+	"item.good-old-times.forestry_fertilizer": "Fertilizer",
+	"item.good-old-times.compost": "Compost"
 }

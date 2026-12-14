@@ -730,3 +730,18 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:hv_solar_array` | item | `compactsolars` | addons-chests |
 | `good-old-times:solar_array` | entidade de bloco | `compactsolars` | addons-chests |
 | `good-old-times:solar_array` | menu | `compactsolars` | addons-chests |
+
+### Forestry
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:apatite_ore` | bloco | `forestry` | forestry-core |
+| `good-old-times:apatite_ore` | item | `forestry` | forestry-core |
+| `good-old-times:bog_earth` | bloco | `forestry` | forestry-core |
+| `good-old-times:bog_earth` | item | `forestry` | forestry-core |
+| `good-old-times:apatite` | item | `forestry` | forestry-core |
+| `good-old-times:peat` | item | `forestry` | forestry-core |
+| `good-old-times:bituminous_peat` | item | `forestry` | forestry-core |
+| `good-old-times:ash` | item | `forestry` | forestry-core |
+| `good-old-times:forestry_fertilizer` | item | `forestry` | forestry-core |
+| `good-old-times:compost` | item | `forestry` | forestry-core |

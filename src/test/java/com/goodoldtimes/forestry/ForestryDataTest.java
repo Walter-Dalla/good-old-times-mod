@@ -1,0 +1,180 @@
+package com.goodoldtimes.forestry;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+/**
+ * Reads the Forestry base data written by {@code runDatagen} and the lang files as plain JSON: loot,
+ * models, mining tags and names of the world resources. No game class is loaded.
+ */
+class ForestryDataTest {
+	private static final Path DATA = Path.of("src/main/generated/data");
+	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
+	private static final Path LOOT = DATA.resolve("good-old-times/loot_table/blocks");
+	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
+	private static final String NS = "good-old-times:";
+
+	static JsonObject read(Path file) throws IOException {
+		assertTrue(Files.isRegularFile(file), "missing " + file);
+		try (Reader reader = Files.newBufferedReader(file)) {
+			return JsonParser.parseReader(reader).getAsJsonObject();
+		}
+	}
+
+	static List<String> tagValues(Path file) throws IOException {
+		List<String> values = new ArrayList<>();
+		for (JsonElement value : read(file).getAsJsonArray("values")) {
+			values.add(value.isJsonObject() ? value.getAsJsonObject().get("id").getAsString() : value.getAsString());
+		}
+		return values;
+	}
+
+	/** The condition terms of a bog earth pool, the explosion term left out. */
+	private static List<JsonObject> stateTerms(JsonObject pool) {
+		List<JsonObject> terms = new ArrayList<>();
+		for (JsonElement term : pool.getAsJsonObject("condition").getAsJsonArray("terms")) {
+			JsonObject object = term.getAsJsonObject();
+			if (!object.get("type").getAsString().equals("minecraft:survives_explosion")) {
+				terms.add(object);
+			}
+		}
+		return terms;
+	}
+
+	private static String onlyItem(JsonObject pool) {
+		JsonArray entries = pool.getAsJsonArray("entries");
+		assertEquals(1, entries.size());
+		JsonObject entry = entries.get(0).getAsJsonObject();
+		assertEquals("minecraft:item", entry.get("type").getAsString());
+		assertFalse(entry.has("functions"), "one item, no count function");
+		return entry.get("name").getAsString();
+	}
+
+	/** True when the term matches bog earth at maturity 3, false when it is the inverted match. */
+	private static boolean matchesMature(JsonObject term) {
+		boolean inverted = term.get("type").getAsString().equals("minecraft:inverted");
+		JsonObject match = inverted ? term.getAsJsonObject("term") : term;
+		assertEquals("minecraft:match_block", match.get("type").getAsString());
+		assertEquals(NS + "bog_earth", match.get("blocks").getAsString());
+		assertEquals("3", match.getAsJsonObject("state").get("maturity").getAsString());
+		return !inverted;
+	}
+
+	private static List<JsonObject> bogEarthPools() throws IOException {
+		List<JsonObject> pools = new ArrayList<>();
+		read(LOOT.resolve("bog_earth.json")).getAsJsonArray("pools").forEach(pool -> pools.add(pool.getAsJsonObject()));
+		return pools;
+	}
+
+	@Test
+	void apatiteOreDropsOneApatite() throws IOException {
+		JsonArray pools = read(LOOT.resolve("apatite_ore.json")).getAsJsonArray("pools");
+		assertEquals(1, pools.size());
+		JsonArray children = pools.get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject().getAsJsonArray("children");
+		assertEquals(2, children.size());
+		JsonObject silk = children.get(0).getAsJsonObject();
+		assertEquals("minecraft:tool/can_silk_touch", silk.get("condition").getAsString());
+		assertEquals(NS + "apatite_ore", silk.get("name").getAsString());
+		JsonObject drop = children.get(1).getAsJsonObject();
+		assertEquals(NS + "apatite", drop.get("name").getAsString());
+		assertFalse(drop.has("functions"), "one apatite, no Fortune bonus and no count");
+	}
+
+	@Test
+	void matureBogEarthDropsPeatAndDirt() throws IOException {
+		List<String> mature = new ArrayList<>();
+		for (JsonObject pool : bogEarthPools()) {
+			List<JsonObject> terms = stateTerms(pool);
+			assertEquals(1, terms.size());
+			if (matchesMature(terms.get(0))) {
+				mature.add(onlyItem(pool));
+			}
+		}
+		assertEquals(List.of(NS + "peat", "minecraft:dirt"), mature);
+	}
+
+	@Test
+	void freshBogEarthDropsOneBogEarth() throws IOException {
+		List<String> fresh = new ArrayList<>();
+		for (JsonObject pool : bogEarthPools()) {
+			if (!matchesMature(stateTerms(pool).get(0))) {
+				fresh.add(onlyItem(pool));
+			}
+		}
+		assertEquals(List.of(NS + "bog_earth"), fresh);
+	}
+
+	@Test
+	void bogEarthLooksLikePeatOnlyWhenMature() throws IOException {
+		JsonObject variants = read(ASSETS.resolve("blockstates/bog_earth.json")).getAsJsonObject("variants");
+		for (int maturity = 0; maturity <= 3; maturity++) {
+			String expected = maturity == 3 ? NS + "block/bog_earth_mature" : NS + "block/bog_earth";
+			assertEquals(expected, variants.getAsJsonObject("maturity=" + maturity).get("model").getAsString(), "maturity " + maturity);
+		}
+		assertEquals(4, variants.size());
+		assertEquals(NS + "block/bog_earth_mature",
+				read(ASSETS.resolve("models/block/bog_earth_mature.json")).getAsJsonObject("textures").get("all").getAsString());
+		assertEquals(NS + "block/bog_earth", read(ASSETS.resolve("models/block/bog_earth.json")).getAsJsonObject("textures").get("all").getAsString());
+	}
+
+	@Test
+	void apatiteOreNeedsAStonePickaxe() throws IOException {
+		assertTrue(tagValues(DATA.resolve("minecraft/tags/block/needs_stone_tool.json")).contains(NS + "apatite_ore"));
+		assertTrue(tagValues(DATA.resolve("minecraft/tags/block/mineable/pickaxe.json")).contains(NS + "apatite_ore"));
+	}
+
+	@Test
+	void bogEarthIsMinedWithAShovel() throws IOException {
+		assertTrue(tagValues(DATA.resolve("minecraft/tags/block/mineable/shovel.json")).contains(NS + "bog_earth"));
+	}
+
+	static Stream<String> resourceItems() {
+		return Stream.of("apatite", "peat", "bituminous_peat", "ash", "forestry_fertilizer", "compost");
+	}
+
+	@ParameterizedTest
+	@MethodSource("resourceItems")
+	void resourceItemIsFlat(String id) throws IOException {
+		JsonObject model = read(ASSETS.resolve("models/item/" + id + ".json"));
+		assertEquals("minecraft:item/generated", model.get("parent").getAsString());
+		assertEquals(NS + "item/" + id, model.getAsJsonObject("textures").get("layer0").getAsString());
+	}
+
+	static Stream<Arguments> names() {
+		return Stream.of(
+				Arguments.of("block.good-old-times.apatite_ore", "Apatite Ore", "Minério de Apatita"),
+				Arguments.of("block.good-old-times.bog_earth", "Bog Earth", "Solo de Pântano"),
+				Arguments.of("item.good-old-times.apatite", "Apatite", "Apatita"),
+				Arguments.of("item.good-old-times.peat", "Peat", "Turfa"),
+				Arguments.of("item.good-old-times.bituminous_peat", "Bituminous Peat", "Turfa Betuminosa"),
+				Arguments.of("item.good-old-times.ash", "Ash", "Cinzas"),
+				Arguments.of("item.good-old-times.forestry_fertilizer", "Fertilizer", "Fertilizante"),
+				Arguments.of("item.good-old-times.compost", "Compost", "Composto"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("names")
+	void nameIsInBothLangFiles(String key, String english, String portuguese) throws IOException {
+		assertEquals(english, read(LANG.resolve("en_us.json")).get(key).getAsString(), "en_us " + key);
+		assertEquals(portuguese, read(LANG.resolve("pt_br.json")).get(key).getAsString(), "pt_br " + key);
+	}
+}

@@ -587,5 +587,13 @@
 	"gate.good-old-times.trigger.ic2_energy_flowing": "EU passando no cabo",
 	"gate.good-old-times.trigger.ic2_energy_not_flowing": "Nenhum EU no cabo",
 	"gate.good-old-times.trigger.ic2_has_fuel": "Gerador com combustível",
-	"gate.good-old-times.trigger.ic2_no_fuel": "Gerador sem combustível"
+	"gate.good-old-times.trigger.ic2_no_fuel": "Gerador sem combustível",
+	"block.good-old-times.apatite_ore": "Minério de Apatita",
+	"block.good-old-times.bog_earth": "Solo de Pântano",
+	"item.good-old-times.apatite": "Apatita",
+	"item.good-old-times.peat": "Turfa",
+	"item.good-old-times.bituminous_peat": "Turfa Betuminosa",
+	"item.good-old-times.ash": "Cinzas",
+	"item.good-old-times.forestry_fertilizer": "Fertilizante",
+	"item.good-old-times.compost": "Composto"
 }
