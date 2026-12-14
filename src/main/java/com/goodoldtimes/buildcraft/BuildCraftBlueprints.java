@@ -1,18 +1,27 @@
 package com.goodoldtimes.buildcraft;
 
 import java.util.Objects;
-import java.util.function.BiConsumer;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
 import com.goodoldtimes.buildcraft.builders.BlueprintName;
+import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
 import io.netty.buffer.ByteBuf;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -29,6 +38,21 @@ public final class BuildCraftBlueprints {
 	/** The blueprint item; blank until the architect table writes it. */
 	public static final BlueprintItem BLUEPRINT = CoreItems.register("blueprint", properties -> new BlueprintItem(Blueprint.Kind.BLUEPRINT, properties),
 			new Item.Properties().stacksTo(1));
+
+	/** Id of the architect table's block, item, block entity and menu. */
+	public static final String ARCHITECT_TABLE_ID = "architect_table";
+	/** The architect table: metal, strength 0.5, a pickaxe mines it fastest. */
+	public static final ArchitectBlock ARCHITECT_TABLE = CoreBlocks.register(ARCHITECT_TABLE_ID, ArchitectBlock::new,
+			BlockBehaviour.Properties.of().strength(0.5F).sound(BlockSoundSets.METAL), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem ARCHITECT_TABLE_ITEM = CoreItems.register(ARCHITECT_TABLE_ID,
+			properties -> new BlockItem(ARCHITECT_TABLE, properties), new Item.Properties().useBlockDescriptionPrefix());
+	/** The architect table's block entity, {@code good-old-times:architect_table}. */
+	public static final BlockEntityType<ArchitectBlockEntity> ARCHITECT_TABLE_BLOCK_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id(ARCHITECT_TABLE_ID),
+			FabricBlockEntityTypeBuilder.create(ArchitectBlockEntity::new, ARCHITECT_TABLE).build());
+	/** The screen of the architect table, {@code good-old-times:architect_table}; the opening data is the table's position. */
+	private static final ExtendedMenuType<ArchitectMenu, BlockPos> ARCHITECT_TABLE_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id(ARCHITECT_TABLE_ID), new ExtendedMenuType<>(ArchitectMenu::client, BlockPos.STREAM_CODEC));
 
 	/**
 	 * The name typed on the architect table's screen, id {@code good-old-times:blueprint_name},
@@ -54,10 +78,16 @@ public final class BuildCraftBlueprints {
 	private BuildCraftBlueprints() {
 	}
 
+	/** The menu type of the architect table. */
+	public static ExtendedMenuType<ArchitectMenu, BlockPos> architectTableMenu() {
+		return ARCHITECT_TABLE_MENU;
+	}
+
 	/** Called once from {@link BuildCraft#register()}. */
 	static void register() {
 		BlueprintBlockRules.registerVanillaRules();
 		CoreCreativeTab.add(TEMPLATE, BLUEPRINT);
+		CoreCreativeTab.add(ARCHITECT_TABLE_ITEM);
 		PayloadTypeRegistry.serverboundPlay().register(BlueprintNamePayload.TYPE, BlueprintNamePayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(BlueprintNamePayload.TYPE,
 				(payload, context) -> applyName(context.player(), payload.name()));
@@ -65,10 +95,8 @@ public final class BuildCraftBlueprints {
 
 	/** The receiver of {@link BlueprintNamePayload}: the cleaned name goes to the sender's open architect table. */
 	static void applyName(ServerPlayer player, String typed) {
-		nameTarget.accept(player, BlueprintName.clean(typed));
+		if (player.containerMenu instanceof ArchitectMenu menu) {
+			menu.acceptName(BlueprintName.clean(typed));
+		}
 	}
-
-	/** Where a cleaned name goes; nowhere until the architect table's menu exists. */
-	static BiConsumer<ServerPlayer, String> nameTarget = (player, name) -> {
-	};
 }

@@ -41,9 +41,9 @@ Com a âncora posta em (x, y, z), a planta cobre de (x - âncora) até (x + tama
 
 ### Igualdade
 
-Duas plantas são iguais quando têm o mesmo tipo, os mesmos tamanhos, a mesma âncora e células iguais em todas as posições ("nada" só é igual a "nada"). O nome não conta. A mesa usa isso para não guardar de novo uma captura igual à última que gravou e reusar o número dela.
+Duas plantas são iguais quando têm o mesmo tipo, os mesmos tamanhos, a mesma âncora e células iguais em todas as posições ("nada" só é igual a "nada"). O nome não conta. A igualdade serve aos testes e a quem compara plantas; a mesa não a usa.
 
-**Diferença.** No original a comparação tem a verificação de classe invertida (só compara plantas de classes diferentes), então na prática nunca acha duas iguais e toda captura ganha um número novo. Aqui vale a intenção: igualdade por conteúdo. Quem liga a mesa ao armazenamento decide se reusa o número (lane do jogo).
+**Comportamento do original, mantido.** A mesa do original tinha um ramo para reusar o número da última captura quando a nova era igual a ela, mas a comparação de lá tinha a verificação de classe invertida e respondia "diferente" para quaisquer duas plantas do mesmo tipo: o ramo nunca rodava. No pack, então, toda captura ganhava um número novo e um nome repetido ganhava o sufixo `_0`, `_1`… A mesa daqui faz o mesmo: toda captura é gravada de novo (ver § A mesa do arquiteto).
 
 ## Construção de um molde
 
@@ -203,3 +203,16 @@ Código: `com.goodoldtimes.buildcraft.BlueprintStore`. No original, cada molde o
 ## Os itens
 
 Código: `com.goodoldtimes.buildcraft.BlueprintItem`, registrado como `template` (molde) e `blueprint` (planta). Pilha de 1, como no original. Um item **em branco** não tem o componente `good-old-times:blueprint`; um item **escrito** leva o número da sua entrada na loja e o nome dela (no original o número ia no dano do item). A dica do item mostra o nome. Na aba do modo criativo, os dois itens em branco.
+
+## A mesa do arquiteto
+
+Código: `com.goodoldtimes.buildcraft.ArchitectBlock`, `ArchitectBlockEntity` e `ArchitectMenu`, registrados como `architect_table` (bloco, item, entidade de bloco e menu). Metal, resistência 0,5. Colocada, a frente olha para o jogador; um clique com a chave inglesa gira a mesa um quarto para a esquerda (oeste vira sul, sul vira leste...), qualquer outro clique abre a tela.
+
+- **Caixa**: no primeiro tique, a mesa pega a caixa do primeiro vizinho que oferece uma área (x+1, x-1, z+1, z-1, y+1, y-1: os marcos) e tira esse vizinho do mundo (os marcos caem como itens). Sem vizinho, fica sem caixa e não trabalha. A caixa fica guardada na mesa.
+- **Dois espaços**, de um item cada: o 0 recebe o molde ou a planta em branco, o 1 devolve o item escrito.
+- **Trabalho**: com caixa, um item em branco no espaço 0 e o espaço 1 vazio, a mesa conta 200 tiques e captura. Tirar o item em branco do espaço 0 zera a contagem; ocupar o espaço 1 durante a contagem não a para, mas a captura espera o espaço 1 esvaziar. Um item já escrito no espaço 0 não começa trabalho.
+- **Captura**: molde pela regra de § Captura (invertido com a mesa energizada); planta com cada bloco pela regra do bloco (§ Regras por bloco). A captura leva o nome digitado, a âncora na mesa e os giros pela frente da mesa (§ Giros), e é **sempre gravada de novo** na loja do mundo (§ Igualdade). O item escrito, com o número e o nome único, vai para o espaço 1 e o espaço 0 esvazia. Nenhum jogador entra nisso: a planta só entra na lista de um jogador pela biblioteca.
+- **Caixa grande demais** (mais de 64 em algum eixo): a loja recusa, o item em branco fica no espaço 0 e a mesa para.
+- **Nome**: a tela manda o texto inteiro do campo a cada mudança (pacote `good-old-times:blueprint_name`, do cliente para o servidor), que só vale para quem está com a tela de uma mesa aberta. O servidor tira os caracteres de controle, apara os espaços das pontas e corta em 88 caracteres (o original limitava o campo a 88 pixels de largura, e nenhum nome de 88 pixels tem mais de 88 letras). Vazio fica vazio e a loja dá o nome "unnamed". **Diferença**: o original só aceitava letras, dígitos e espaço no campo; aqui o servidor aceita qualquer caractere visível.
+- **Salvo**: o último número gravado (`lastTemplateId`, guardado como no original, sem uso), a contagem, se está trabalhando, a caixa, os itens e o nome. O cliente recebe a caixa e o nome pela atualização do bloco e a contagem pelo menu.
+- Quebrada, a mesa solta os itens.

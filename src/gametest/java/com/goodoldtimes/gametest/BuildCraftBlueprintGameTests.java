@@ -8,7 +8,11 @@ import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
 
+import com.goodoldtimes.buildcraft.ArchitectBlock;
+import com.goodoldtimes.buildcraft.ArchitectBlockEntity;
 import com.goodoldtimes.buildcraft.BlueprintBlockRules;
+import com.goodoldtimes.buildcraft.BuildCraftBuilders;
+import com.goodoldtimes.buildcraft.LandMarkBlock;
 import com.goodoldtimes.buildcraft.BlueprintCell;
 import com.goodoldtimes.buildcraft.BlueprintItem;
 import com.goodoldtimes.buildcraft.BlueprintStore;
@@ -35,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -356,6 +361,146 @@ public class BuildCraftBlueprintGameTests {
 		check(helper, back.get(0, 0, 0) == null, "unknown block kept as " + back.get(0, 0, 0));
 		check(helper, back.get(0, 0, 1) != null && back.get(0, 0, 1).state().is(Blocks.GLASS), "glass read as " + back.get(0, 0, 1));
 		helper.succeed();
+	}
+
+	/** The architect table, west of the origin mark of a 3 x 2 x 3 box (x 1 to 3, y 2 to 3, z 1 to 3). */
+	private static final BlockPos ARCHITECT = new BlockPos(0, 2, 1);
+	/** The two blocks inside the marked box. */
+	private static final BlockPos BOXED_STONE = new BlockPos(2, 2, 2);
+	private static final BlockPos BOXED_GLASS = new BlockPos(3, 3, 3);
+
+	/**
+	 * Four land marks linked into the box x 1 to 3, y 2 to 3, z 1 to 3 (origin, x, z on stone; the
+	 * y mark on a wall west of it), a stone and a glass inside, and an architect table whose front
+	 * looks west (no turn) beside the origin. Returns the table.
+	 */
+	private static ArchitectBlockEntity markedArchitect(GameTestHelper helper) {
+		BlockPos origin = new BlockPos(1, 2, 1);
+		for (BlockPos mark : new BlockPos[] { origin, new BlockPos(3, 2, 1), new BlockPos(1, 2, 3) }) {
+			helper.setBlock(mark.below(), Blocks.STONE);
+			helper.setBlock(mark, BuildCraftBuilders.LAND_MARK.defaultBlockState().setValue(LandMarkBlock.FACING, Direction.UP));
+		}
+		BlockPos onY = origin.above();
+		helper.setBlock(onY.west(), Blocks.STONE);
+		helper.setBlock(onY, BuildCraftBuilders.LAND_MARK.defaultBlockState().setValue(LandMarkBlock.FACING, Direction.EAST));
+		helper.useBlock(origin, helper.makeMockPlayer(GameType.SURVIVAL));
+		helper.setBlock(BOXED_STONE, Blocks.STONE);
+		helper.setBlock(BOXED_GLASS, Blocks.GLASS);
+		helper.setBlock(ARCHITECT, BuildCraftBlueprints.ARCHITECT_TABLE.defaultBlockState().setValue(ArchitectBlock.FACING, Direction.WEST));
+		return helper.getBlockEntity(ARCHITECT, ArchitectBlockEntity.class);
+	}
+
+	/** The entry the written item of the table's slot 1 points to; fails while slot 1 is empty. */
+	private static BlueprintStore.Entry written(GameTestHelper helper, ArchitectBlockEntity table) {
+		ItemStack out = table.getItem(ArchitectBlockEntity.OUTPUT_SLOT);
+		BlueprintItem.Written written = BlueprintItem.written(out).orElseThrow(() -> helper.assertionException(
+				Component.literal("slot 1 holds " + out + " after " + table.computingTime() + " ticks")));
+		return BlueprintStore.get(helper.getLevel().getServer()).get(written.number()).orElseThrow();
+	}
+
+	/**
+	 * A blank blueprint in a table beside a marked box: the marks are taken out on the first tick;
+	 * not before 200 ticks of computing, slot 1 holds the written blueprint, slot 0 is empty, and
+	 * the stored cells are the stone and the glass, at their places in the box.
+	 */
+	@GameTest(maxTicks = 300)
+	public void architectWritesABlueprintOfTheMarkedBox(GameTestHelper helper) {
+		ArchitectBlockEntity table = markedArchitect(helper);
+		table.setItem(ArchitectBlockEntity.INPUT_SLOT, new ItemStack(BuildCraftBlueprints.BLUEPRINT));
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					helper.assertBlockPresent(Blocks.AIR, new BlockPos(1, 2, 1));
+					check(helper, BlueprintItem.isBlank(table.getItem(ArchitectBlockEntity.INPUT_SLOT)), "slot 0 lost its blank blueprint");
+					check(helper, table.box() != null && table.box().sizeX() == 3 && table.box().sizeY() == 2 && table.box().sizeZ() == 3,
+							"box " + table.box());
+					check(helper, table.isComputing(), "the table is not computing");
+				})
+				.thenExecuteAfter(190, () -> check(helper, table.getItem(ArchitectBlockEntity.OUTPUT_SLOT).isEmpty(), "written before 200 ticks"))
+				.thenWaitUntil(() -> written(helper, table))
+				.thenExecute(() -> {
+					BlueprintStore.Entry entry = written(helper, table);
+					check(helper, table.getItem(ArchitectBlockEntity.INPUT_SLOT).isEmpty(), "slot 0 still holds " + table.getItem(0));
+					check(helper, entry.kind() == Blueprint.Kind.BLUEPRINT, "stored a " + entry.kind());
+					Blueprint<BlueprintCell> blueprint = entry.blueprint();
+					check(helper, blueprint.sizeX() == 3 && blueprint.sizeY() == 2 && blueprint.sizeZ() == 3, "size "
+							+ blueprint.sizeX() + "x" + blueprint.sizeY() + "x" + blueprint.sizeZ());
+					int cells = 0;
+					for (int x = 0; x < 3; x++) {
+						for (int y = 0; y < 2; y++) {
+							for (int z = 0; z < 3; z++) {
+								cells += blueprint.get(x, y, z) == null ? 0 : 1;
+							}
+						}
+					}
+					check(helper, cells == 2, cells + " cells stored");
+					check(helper, blueprint.get(1, 0, 1) != null && blueprint.get(1, 0, 1).state().is(Blocks.STONE), "stone cell " + blueprint.get(1, 0, 1));
+					check(helper, blueprint.get(2, 1, 2) != null && blueprint.get(2, 1, 2).state().is(Blocks.GLASS), "glass cell " + blueprint.get(2, 1, 2));
+					check(helper, blueprint.anchorX() == -1 && blueprint.anchorY() == 0 && blueprint.anchorZ() == 0,
+							"anchor " + blueprint.anchorX() + "," + blueprint.anchorY() + "," + blueprint.anchorZ());
+					check(helper, table.lastTemplateId() == entry.number(), "lastTemplateId " + table.lastTemplateId());
+				})
+				.thenSucceed();
+	}
+
+	/** Under redstone power a blank template marks the 16 empty cells of the box and leaves the two blocks unmarked. */
+	@GameTest(maxTicks = 300)
+	public void architectUnderRedstoneWritesTheInvertedTemplate(GameTestHelper helper) {
+		ArchitectBlockEntity table = markedArchitect(helper);
+		helper.setBlock(ARCHITECT.north(), Blocks.REDSTONE_BLOCK);
+		table.setItem(ArchitectBlockEntity.INPUT_SLOT, new ItemStack(BuildCraftBlueprints.TEMPLATE));
+		helper.startSequence()
+				.thenWaitUntil(() -> written(helper, table))
+				.thenExecute(() -> {
+					BlueprintStore.Entry entry = written(helper, table);
+					check(helper, entry.kind() == Blueprint.Kind.TEMPLATE, "stored a " + entry.kind());
+					check(helper, table.getItem(ArchitectBlockEntity.OUTPUT_SLOT).is(BuildCraftBlueprints.TEMPLATE), "slot 1 holds "
+							+ table.getItem(ArchitectBlockEntity.OUTPUT_SLOT));
+					Blueprint<Boolean> template = entry.template();
+					int marked = 0;
+					for (int x = 0; x < 3; x++) {
+						for (int y = 0; y < 2; y++) {
+							for (int z = 0; z < 3; z++) {
+								marked += Boolean.TRUE.equals(template.get(x, y, z)) ? 1 : 0;
+							}
+						}
+					}
+					check(helper, marked == 16, marked + " cells marked");
+					check(helper, !template.get(1, 0, 1) && !template.get(2, 1, 2), "a block cell is marked");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Two captures of the same box with the same name are both stored: two numbers, the second
+	 * named with the suffix _0, as the pack never reused a number.
+	 */
+	@GameTest(maxTicks = 600)
+	public void architectStoresEveryCaptureAnew(GameTestHelper helper) {
+		ArchitectBlockEntity table = markedArchitect(helper);
+		String name = "anew" + UUID.randomUUID().toString().substring(0, 8);
+		table.setName(" " + name + "\n");
+		check(helper, table.name().equals(name), "name kept as " + table.name());
+		table.setItem(ArchitectBlockEntity.INPUT_SLOT, new ItemStack(BuildCraftBlueprints.TEMPLATE));
+		int[] first = new int[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> written(helper, table))
+				.thenExecute(() -> {
+					BlueprintStore.Entry entry = written(helper, table);
+					check(helper, entry.name().equals(name), "first named " + entry.name());
+					first[0] = entry.number();
+					table.removeItemNoUpdate(ArchitectBlockEntity.OUTPUT_SLOT);
+					table.setItem(ArchitectBlockEntity.INPUT_SLOT, new ItemStack(BuildCraftBlueprints.TEMPLATE));
+					check(helper, table.isComputing() && table.computingTime() == 0, "the second capture did not start");
+				})
+				.thenWaitUntil(() -> written(helper, table))
+				.thenExecute(() -> {
+					BlueprintStore.Entry second = written(helper, table);
+					check(helper, second.number() != first[0], "the number " + first[0] + " was reused");
+					check(helper, second.name().equals(name + "_0"), "second named " + second.name());
+					BlueprintStore.Entry kept = BlueprintStore.get(helper.getLevel().getServer()).get(first[0]).orElseThrow();
+					check(helper, kept.template().equals(second.template()), "the two captures differ");
+				})
+				.thenSucceed();
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {
