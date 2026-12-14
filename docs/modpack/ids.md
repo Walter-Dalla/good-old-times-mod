@@ -772,3 +772,19 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:bio_generator` | item | `forestry` | forestry-core |
 | `good-old-times:bio_generator` | entidade de bloco | `forestry` | forestry-core |
 | `good-old-times:bio_generator` | menu | `forestry` | forestry-core |
+
+### Portal Gun
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:portal_gun` | item | `portalgun` | portalgun-core |
+| `good-old-times:portal` | bloco | `portalgun` | portalgun-core |
+| `good-old-times:portal` | entidade de bloco | `portalgun` | portalgun-core |
+
+Componentes de dados da arma, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:portal_gun_channel` (o par de portais da arma, `def`, `coop_a`, `coop_b` ou `self`; `PortalGun.CHANNEL`), `good-old-times:portal_gun_single` (se a arma dispara uma cor só, `none`, `blue` ou `orange`; `PortalGun.SINGLE`) e `good-old-times:portal_gun_last` (a última cor disparada, `blue` ou `orange`; `PortalGun.LAST`); pacote `portalgun`, execução portalgun-core.
+
+Entidade da área: `good-old-times:portal_projectile` (o disparo da arma, não salvo com o mundo; `PortalGun.PORTAL_PROJECTILE`, pacote `portalgun`, execução portalgun-core). Tipo de partícula da área: `good-old-times:portal_spark` (as faíscas de um disparo que não abre portal, na cor do disparo; `PortalGun.PORTAL_SPARK`, pacote `portalgun`, execução portalgun-core).
+
+Payloads da área: `good-old-times:portal_fire` (disparar uma cor, do cliente para o servidor, um byte; `PortalGunActions.FirePayload`), `good-old-times:portal_reset` (fechar os portais do par da arma, do cliente para o servidor, vazio; `PortalGunActions.ResetPayload`) e `good-old-times:portal_open` (quais portais do par da arma na mão estão abertos, do servidor para o cliente, um byte: 1 azul, 2 laranja; `PortalGunActions.OpenPortalsPayload`); pacote `portalgun`, execução portalgun-core.
+
+Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portalgun.fire_blue`, `portalgun.fire_orange`, `portalgun.open_blue`, `portalgun.open_orange`, `portalgun.invalid_surface`, `portalgun.close`, `portalgun.enter`, `portalgun.exit`, `portalgun.equip` e `portalgun.reset`, todos no espaço `good-old-times` (`PortalGunSounds`, arquivos em `sounds.json`, pacote `portalgun`, execução portalgun-core).

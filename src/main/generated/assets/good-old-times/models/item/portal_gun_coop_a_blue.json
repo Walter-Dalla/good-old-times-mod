@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "good-old-times:item/portal_gun_coop_a_blue"
+  }
+}
