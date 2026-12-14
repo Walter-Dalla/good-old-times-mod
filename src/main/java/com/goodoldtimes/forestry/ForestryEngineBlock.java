@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.PipeConnectable;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.ic2.Ic2Tools;
 
 import net.minecraft.core.BlockPos;
@@ -38,8 +39,8 @@ import net.minecraft.world.phys.BlockHitResult;
  * the six directions, is where it delivers MJ; a new engine points west. Placed, or clicked with a
  * wrench (Forestry's, BuildCraft's or IndustrialCraft's), it turns to the next face whose neighbour
  * takes MJ. A sneaking click does nothing; another click opens the screen of the kinds that have
- * one. While the block has a redstone signal, green dust rises on its four sides. It never
- * explodes.
+ * one, or drains the battery in hand into the electrical engine. While the block has a redstone
+ * signal, green dust rises on its four sides. It never explodes.
  */
 public class ForestryEngineBlock extends BaseEntityBlock implements PipeConnectable {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
@@ -97,6 +98,11 @@ public class ForestryEngineBlock extends BaseEntityBlock implements PipeConnecta
 		return stack.is(ForestryItems.WRENCH) || stack.is(BuildCraftItems.WRENCH) || stack.is(Ic2Tools.WRENCH);
 	}
 
+	/** Whether {@code stack} is a battery the electrical engine drains when clicked with it. */
+	public static boolean isBattery(ItemStack stack) {
+		return stack.is(Ic2ElectricItems.RE_BATTERY) || stack.is(Ic2ElectricItems.ENERGY_CRYSTAL) || stack.is(Ic2ElectricItems.LAPOTRON_CRYSTAL);
+	}
+
 	/** Placed (not a change of its own state), the engine looks for a receiver from its facing onward. */
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
@@ -106,20 +112,29 @@ public class ForestryEngineBlock extends BaseEntityBlock implements PipeConnecta
 		}
 	}
 
-	/** A wrench turns the engine; any other item goes on to the click without item. A sneaking click does nothing. */
+	/**
+	 * A wrench turns the engine; a battery drains into the electrical engine; any other item goes on
+	 * to the click without item. A sneaking click does nothing.
+	 */
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
 			BlockHitResult hitResult) {
 		if (player.isSecondaryUseActive()) {
 			return InteractionResult.PASS;
 		}
-		if (!isWrench(stack)) {
-			return InteractionResult.TRY_WITH_EMPTY_HAND;
+		if (isWrench(stack)) {
+			if (level instanceof ServerLevel) {
+				turn(level, pos, state);
+			}
+			return InteractionResult.SUCCESS;
 		}
-		if (level instanceof ServerLevel) {
-			turn(level, pos, state);
+		if (kind == ForestryEngineKind.ELECTRICAL && isBattery(stack)) {
+			if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof ElectricalEngineBlockEntity engine) {
+				engine.drainBattery(stack);
+			}
+			return InteractionResult.SUCCESS;
 		}
-		return InteractionResult.SUCCESS;
+		return InteractionResult.TRY_WITH_EMPTY_HAND;
 	}
 
 	/** A click without a wrench opens the screen of the kinds that have one. A sneaking click does nothing. */
@@ -162,13 +177,14 @@ public class ForestryEngineBlock extends BaseEntityBlock implements PipeConnecta
 
 	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-		return new ForestryEngineBlockEntity(pos, state);
+		return kind == ForestryEngineKind.ELECTRICAL ? new ElectricalEngineBlockEntity(pos, state)
+				: new ForestryEngineBlockEntity(pos, state);
 	}
 
 	@Override
 	@SuppressWarnings("unchecked")
 	public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		if (type != ForestryEnergy.ENGINE_BLOCK_ENTITY) {
+		if (type != ForestryEnergy.ENGINE_BLOCK_ENTITY && type != ForestryEnergy.ELECTRICAL_ENGINE_BLOCK_ENTITY) {
 			return null;
 		}
 		BlockEntityTicker<ForestryEngineBlockEntity> ticker = level.isClientSide() ? ForestryEngineBlockEntity::clientTick

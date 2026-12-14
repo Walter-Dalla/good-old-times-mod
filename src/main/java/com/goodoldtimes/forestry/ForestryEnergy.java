@@ -8,6 +8,7 @@ import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ic2.Ic2Energy;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -25,8 +26,9 @@ import net.minecraft.world.level.material.MapColor;
 /**
  * The engines of Forestry in the world: one block and item per {@link ForestryEngineKind}, the
  * block entity type of the peat-fired and the biogas engine ({@code good-old-times:forestry_engine}),
- * the menu types of the two (under the kind's id) and the MJ lookup, which answers every face of an
- * engine with the engine's own store. Called from {@link Forestry#register()} after the parts and
+ * the electrical engine's own ({@code good-old-times:electrical_engine}, a node of the EU network),
+ * the menu types of the two with a screen (under the kind's id) and the MJ lookup, which answers
+ * every face of an engine with the engine's own store. Called from {@link Forestry#register()} after the parts and
  * the fluids.
  */
 public final class ForestryEnergy {
@@ -47,7 +49,12 @@ public final class ForestryEnergy {
 	public static final BlockEntityType<ForestryEngineBlockEntity> ENGINE_BLOCK_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("forestry_engine"),
 			FabricBlockEntityTypeBuilder.create(ForestryEngineBlockEntity::new, BLOCKS.get(ForestryEngineKind.PEAT_FIRED),
-					BLOCKS.get(ForestryEngineKind.BIOGAS), BLOCKS.get(ForestryEngineKind.ELECTRICAL)).build());
+					BLOCKS.get(ForestryEngineKind.BIOGAS)).build());
+
+	/** The electrical engine, id {@code good-old-times:electrical_engine}. */
+	public static final BlockEntityType<ElectricalEngineBlockEntity> ELECTRICAL_ENGINE_BLOCK_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id(ForestryEngineKind.ELECTRICAL.id()),
+			FabricBlockEntityTypeBuilder.create(ElectricalEngineBlockEntity::new, BLOCKS.get(ForestryEngineKind.ELECTRICAL)).build());
 
 	/** The peat-fired engine's screen, id {@code good-old-times:peat_fired_engine}. */
 	public static final MenuType<PeatEngineMenu> PEAT_ENGINE_MENU = Registry.register(BuiltInRegistries.MENU,
@@ -66,6 +73,9 @@ public final class ForestryEnergy {
 		}
 		// Every face of an engine takes MJ from another engine into the engine's own store.
 		BuildCraftEnergy.MJ.registerForBlockEntity((engine, context) -> engine.rule().buffer(), ENGINE_BLOCK_ENTITY);
+		BuildCraftEnergy.MJ.registerForBlockEntity((engine, context) -> engine.rule().buffer(), ELECTRICAL_ENGINE_BLOCK_ENTITY);
+		// The electrical engine takes EU on every face.
+		Ic2Energy.EU.registerSelf(ELECTRICAL_ENGINE_BLOCK_ENTITY);
 		// The biogas engine's tanks take fluids on every face but its front.
 		FluidStorage.SIDED.registerForBlockEntity(ForestryEngineBlockEntity::fluidStorage, ENGINE_BLOCK_ENTITY);
 	}

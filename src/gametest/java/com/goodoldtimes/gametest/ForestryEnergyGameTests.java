@@ -5,6 +5,7 @@ import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
+import com.goodoldtimes.forestry.ElectricalEngineBlockEntity;
 import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryEngineBlock;
 import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
@@ -12,7 +13,15 @@ import com.goodoldtimes.forestry.ForestryEngineKind;
 import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.ForestryResources;
 import com.goodoldtimes.forestry.energy.BiogasEngineRule;
+import com.goodoldtimes.forestry.energy.ElectricalEngineRule;
 import com.goodoldtimes.forestry.energy.PeatEngineRule;
+import com.goodoldtimes.ic2.EuStorageBlock;
+import com.goodoldtimes.ic2.EuStorageBlockEntity;
+import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.energy.EuSide;
+import com.goodoldtimes.ic2.energy.StorageTier;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
@@ -288,6 +297,73 @@ public class ForestryEnergyGameTests {
 	private static void checkEmptyBucket(GameTestHelper helper, ForestryEngineBlockEntity engine) {
 		ItemStack slot = engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
 		check(helper, slot.is(Items.BUCKET) && slot.getCount() == 1, "the slot holds " + slot);
+	}
+
+	/**
+	 * A BatBox facing a powered electrical engine: the engine takes EU and its energy then rises by
+	 * 2 each tick. Its unpowered twin, fed the same way, takes no EU and gains nothing.
+	 */
+	@GameTest
+	public void euBecomesMjUnderRedstone(GameTestHelper helper) {
+		BlockPos powered = new BlockPos(2, 2, 2);
+		BlockPos twin = new BlockPos(2, 2, 5);
+		ElectricalEngineBlockEntity engine = electricalFedFromTheEast(helper, powered);
+		ElectricalEngineBlockEntity unpowered = electricalFedFromTheEast(helper, twin);
+		helper.setBlock(powered.north(), Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(WARM_UP, () -> {
+			check(helper, engine.burning(), "the powered engine holds " + ((ElectricalEngineRule) engine.rule()).eu() + " EU");
+			int before = engine.rule().energy();
+			helper.runAfterDelay(MEASURED, () -> {
+				check(helper, engine.rule().energy() == before + 2 * MEASURED,
+						"energy " + before + " then " + engine.rule().energy() + " after " + MEASURED + " ticks");
+				check(helper, ((ElectricalEngineRule) unpowered.rule()).eu() == 0 && unpowered.rule().energy() == 0,
+						"the unpowered engine holds " + ((ElectricalEngineRule) unpowered.rule()).eu() + " EU, "
+								+ unpowered.rule().energy() + " MJ");
+				helper.succeed();
+			});
+		});
+	}
+
+	/** A packet of 2048 EU into a powered electrical engine: it keeps 12, gives back the rest and stays. */
+	@GameTest
+	public void hugePacketDoesNotExplode(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.ELECTRICAL));
+		helper.setBlock(ENGINE.north(), Blocks.REDSTONE_BLOCK);
+		ElectricalEngineBlockEntity engine = helper.getBlockEntity(ENGINE, ElectricalEngineBlockEntity.class);
+		int rest = engine.inject(EuSide.EAST, 2048);
+		check(helper, rest == 2048 - ElectricalEngineRule.NET_LIMIT, "gave back " + rest);
+		check(helper, ((ElectricalEngineRule) engine.rule()).eu() == ElectricalEngineRule.NET_LIMIT,
+				"holds " + ((ElectricalEngineRule) engine.rule()).eu() + " EU");
+		helper.runAfterDelay(1, () -> {
+			helper.assertBlockPresent(ForestryEnergy.block(ForestryEngineKind.ELECTRICAL), ENGINE);
+			helper.succeed();
+		});
+	}
+
+	/** A click with a charged RE battery: the battery gives all it holds and the engine's store takes exactly that. */
+	@GameTest
+	public void batteryClickFillsTheStore(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.ELECTRICAL));
+		ElectricalEngineBlockEntity engine = helper.getBlockEntity(ENGINE, ElectricalEngineBlockEntity.class);
+		ItemStack battery = Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY);
+		int charge = Ic2Electric.charge(battery);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, battery);
+		helper.useBlock(ENGINE, player);
+		ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
+		int eu = ((ElectricalEngineRule) engine.rule()).eu();
+		check(helper, charge > 0 && eu == charge, "the store took " + eu + " of a battery holding " + charge);
+		check(helper, Ic2Electric.charge(held) == charge - eu, "the battery still holds " + Ic2Electric.charge(held));
+		helper.succeed();
+	}
+
+	/** An electrical engine at {@code pos} fed by a charged BatBox on its east side, facing it. */
+	private static ElectricalEngineBlockEntity electricalFedFromTheEast(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, ForestryEnergy.block(ForestryEngineKind.ELECTRICAL));
+		BlockPos box = pos.east();
+		helper.setBlock(box, Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.WEST));
+		helper.getBlockEntity(box, EuStorageBlockEntity.class).buffer().setEnergy(10000);
+		return helper.getBlockEntity(pos, ElectricalEngineBlockEntity.class);
 	}
 
 	/** Sets the peat-fired engine burning peat, its ash counter one tick short of an ash. */
