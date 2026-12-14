@@ -1,5 +1,6 @@
 package com.goodoldtimes.buildcraft;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.IntStream;
 
@@ -205,8 +206,15 @@ public class FillerBlockEntity extends BaseContainerBlockEntity implements World
 
 	/** The pattern the grid selects now, or null. */
 	private @Nullable FillerPattern selectedPattern() {
-		return FillerRecipes.select(items.subList(0, FillerRule.FIRST_MATERIAL_SLOT), ItemStack::isEmpty,
-				stack -> stack.is(Items.BRICKS), stack -> stack.is(Items.GLASS)).orElse(null);
+		return patternOf(items.subList(0, FillerRule.FIRST_MATERIAL_SLOT));
+	}
+
+	/**
+	 * The pattern a 3 x 3 grid of stacks selects, or null: the one reading of bricks and glass, shared
+	 * by the block and its screen.
+	 */
+	public static @Nullable FillerPattern patternOf(List<ItemStack> grid) {
+		return FillerRecipes.select(grid, ItemStack::isEmpty, stack -> stack.is(Items.BRICKS), stack -> stack.is(Items.GLASS)).orElse(null);
 	}
 
 	/** Sends the box, pattern and done to the client and sets the block's active state when they changed. */

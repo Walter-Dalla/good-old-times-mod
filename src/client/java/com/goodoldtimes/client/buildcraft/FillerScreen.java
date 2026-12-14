@@ -7,9 +7,9 @@ import java.util.Locale;
 import java.util.Map;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.buildcraft.FillerBlockEntity;
 import com.goodoldtimes.buildcraft.FillerMenu;
 import com.goodoldtimes.buildcraft.builders.FillerPattern;
-import com.goodoldtimes.buildcraft.builders.FillerRecipes;
 import com.goodoldtimes.buildcraft.builders.FillerRule;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,7 +19,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -29,7 +28,7 @@ import org.jspecify.annotations.Nullable;
  * original's.
  * <p>
  * The pattern is read from the grid the menu shows, by the same recipes the filler uses each tick
- * ({@link FillerRecipes#select}): the menu carries no position, so the screen does not reach the block
+ * ({@link FillerBlockEntity#patternOf}): the menu carries no position, so the screen does not reach the block
  * entity, and the grid is what picks the pattern on the server too.
  */
 public class FillerScreen extends AbstractContainerScreen<FillerMenu> {
@@ -73,7 +72,7 @@ public class FillerScreen extends AbstractContainerScreen<FillerMenu> {
 		for (int slot = 0; slot < FillerRule.FIRST_MATERIAL_SLOT; slot++) {
 			grid.add(menu.getSlot(slot).getItem());
 		}
-		return FillerRecipes.select(grid, ItemStack::isEmpty, stack -> stack.is(Items.BRICKS), stack -> stack.is(Items.GLASS)).orElse(null);
+		return FillerBlockEntity.patternOf(grid);
 	}
 
 	@Override
