@@ -10,6 +10,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -24,12 +27,13 @@ import com.google.gson.JsonParser;
 
 /**
  * Reads the Forestry base data written by {@code runDatagen} and the lang files as plain JSON: loot,
- * models, mining tags and names of the world resources. No game class is loaded.
+ * models, tags, recipes and names of the resources, parts and fluid buckets. No game class is loaded.
  */
 class ForestryDataTest {
 	private static final Path DATA = Path.of("src/main/generated/data");
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
 	private static final Path LOOT = DATA.resolve("good-old-times/loot_table/blocks");
+	private static final Path RECIPES = DATA.resolve("good-old-times/recipe");
 	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
 	private static final String NS = "good-old-times:";
 
@@ -192,6 +196,90 @@ class ForestryDataTest {
 	void fluidBucketsHaveModels() throws IOException {
 		assertFlat("biomass_bucket");
 		assertFlat("biofuel_bucket");
+	}
+
+	/** One shaped recipe: file under {@code recipe/}, pattern rows, key as symbol and ingredient pairs, result and count. */
+	private record Shaped(String file, List<String> pattern, Map<String, String> key, String result, int count) {
+	}
+
+	private static Shaped shaped(String file, String rows, String result, int count, String... key) {
+		Map<String, String> map = new TreeMap<>();
+		for (int i = 0; i < key.length; i += 2) {
+			map.put(key[i], key[i + 1]);
+		}
+		return new Shaped(file, List.of(rows.split("/")), map, result, count);
+	}
+
+	private static final String BRONZE = "#c:ingots/bronze";
+
+	static Stream<Shaped> baseRecipes() {
+		return Stream.of(
+				shaped("bog_earth", "DSD/SWS/DSD", NS + "bog_earth", 6, "D", "minecraft:dirt", "S", "minecraft:sand", "W", "minecraft:water_bucket"),
+				shaped("forestry_fertilizer", " S / A / S ", NS + "forestry_fertilizer", 8, "S", "minecraft:sand", "A", NS + "apatite"),
+				shaped("forestry_fertilizer_from_ash", "AAA/ASA/AAA", NS + "forestry_fertilizer", 2, "A", NS + "ash", "S", "minecraft:sand"),
+				shaped("compost", " W /WDW/ W ", NS + "compost", 4, "W", "minecraft:wheat", "D", "minecraft:dirt"),
+				shaped("compost_from_ash", " A /ADA/ A ", NS + "compost", 1, "A", NS + "ash", "D", "minecraft:dirt"),
+				shaped("sturdy_machine", "BBB/B B/BBB", NS + "sturdy_machine", 1, "B", BRONZE),
+				shaped("bronze_gear", " I /IGI/ I ", NS + "bronze_gear", 1, "I", BRONZE, "G", NS + "stone_gear"),
+				shaped("copper_gear", " I /IGI/ I ", NS + "copper_gear", 1, "I", "#c:ingots/copper", "G", NS + "stone_gear"),
+				shaped("tin_gear", " I /IGI/ I ", NS + "tin_gear", 1, "I", "#c:ingots/tin", "G", NS + "stone_gear"),
+				shaped("forestry_wrench", "B B/ B / B ", NS + "forestry_wrench", 1, "B", BRONZE));
+	}
+
+	@Test
+	void recipesOfTheBase() throws IOException {
+		for (Shaped expected : baseRecipes().toList()) {
+			JsonObject json = read(RECIPES.resolve(expected.file() + ".json"));
+			Map<String, String> key = new TreeMap<>();
+			json.getAsJsonObject("key").entrySet().forEach(entry -> key.put(entry.getKey(), entry.getValue().getAsString()));
+			JsonObject result = json.getAsJsonObject("result");
+			Shaped written = new Shaped(expected.file(),
+					json.getAsJsonArray("pattern").asList().stream().map(JsonElement::getAsString).toList(), key,
+					result.get("id").getAsString(), result.has("count") ? result.get("count").getAsInt() : 1);
+			assertEquals("minecraft:crafting_shaped", json.get("type").getAsString(), expected.file());
+			assertEquals(expected, written);
+		}
+	}
+
+	@Test
+	void peatSmeltsToAshInTheFurnaceOnly() throws IOException {
+		JsonObject json = read(RECIPES.resolve("ash_from_smelting_peat.json"));
+		assertEquals("minecraft:smelting", json.get("type").getAsString());
+		assertEquals(NS + "peat", json.get("ingredient").getAsString());
+		assertEquals(NS + "ash", json.getAsJsonObject("result").get("id").getAsString());
+		assertFalse(json.getAsJsonObject("result").has("count"), "one ash");
+		assertEquals(200, json.get("cookingtime").getAsInt());
+		assertEquals(0.0, json.has("experience") ? json.get("experience").getAsDouble() : 0.0);
+		assertEquals(List.of("ash_from_smelting_peat"), recipesMaking(NS + "ash", type -> !type.startsWith("minecraft:crafting_")));
+	}
+
+	@Test
+	void noBronzeIngotRecipeFromForestry() throws IOException {
+		for (String file : recipesMaking(NS + "bronze_ingot", type -> true)) {
+			String text = Files.readString(RECIPES.resolve(file + ".json"));
+			assertFalse(text.contains("copper") || text.contains("tin_ingot") || text.contains("ingots/tin"), file + " makes bronze from copper and tin");
+		}
+	}
+
+	@Test
+	void bituminousPeatHasNoRecipeYet() throws IOException {
+		assertEquals(List.of(), recipesMaking(NS + "bituminous_peat", type -> true));
+	}
+
+	/** The files under this mod's {@code recipe/} whose result is {@code id} and whose type passes {@code type}. */
+	private static List<String> recipesMaking(String id, Predicate<String> type) throws IOException {
+		List<String> files = new ArrayList<>();
+		try (Stream<Path> all = Files.list(RECIPES)) {
+			for (Path file : all.filter(path -> path.toString().endsWith(".json")).sorted().toList()) {
+				JsonObject json = read(file);
+				JsonObject result = json.getAsJsonObject("result");
+				if (result != null && result.has("id") && id.equals(result.get("id").getAsString()) && type.test(json.get("type").getAsString())) {
+					String name = file.getFileName().toString();
+					files.add(name.substring(0, name.length() - ".json".length()));
+				}
+			}
+		}
+		return files;
 	}
 
 	static Stream<Arguments> names() {
