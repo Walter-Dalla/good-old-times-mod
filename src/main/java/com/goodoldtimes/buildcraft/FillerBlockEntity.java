@@ -112,6 +112,14 @@ public class FillerBlockEntity extends BaseContainerBlockEntity implements World
 		return level != null && level.isClientSide() ? syncedPattern : rule.patternId();
 	}
 
+	/** The world as the patterns see it now (server only): soft, unbreakable, place and break. */
+	public FillerCells cells() {
+		if (!(level instanceof ServerLevel serverLevel)) {
+			throw new IllegalStateException("the filler's cells are read on the server");
+		}
+		return new WorldCells(serverLevel);
+	}
+
 	/** The gate mode (server). */
 	public FillerRule.Mode mode() {
 		return rule.mode();

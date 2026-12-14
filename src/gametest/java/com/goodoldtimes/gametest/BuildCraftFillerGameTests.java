@@ -136,8 +136,10 @@ public class BuildCraftFillerGameTests {
 	/**
 	 * The stairs pattern from a filler inside the box with its x strictly between the box's: the
 	 * pure rule puts those stairs around world x 0, outside the box; the filler answers every cell
-	 * outside the box as not soft, so it is done at once with nothing placed, and the air beside the
-	 * box stays empty.
+	 * outside the box as not soft, so it is done at once with nothing placed. The refusal is read
+	 * straight from the filler's cells: an air cell beside the box (absolute coordinates) is not soft
+	 * while the stairs run, the air inside the box is, and once the grid selects the fill pattern the
+	 * same cell beside the box is soft again (the world's truth).
 	 */
 	@GameTest(maxTicks = 200)
 	public void fillerStairsNeverPlaceOutsideTheBox(GameTestHelper helper) {
@@ -160,6 +162,17 @@ public class BuildCraftFillerGameTests {
 				.thenExecute(() -> {
 					check(helper, helper.getBlockState(beside).isAir(), "the cell beside the box holds " + helper.getBlockState(beside));
 					check(helper, filler.getItem(FillerRule.FIRST_MATERIAL_SLOT).getCount() == CELLS, "the stairs used material");
+					BlockPos out = helper.absolutePos(beside);
+					BlockPos in = helper.absolutePos(new BlockPos(3, 3, 3));
+					check(helper, helper.getLevel().getBlockState(in).isAir(), "the box cell holds " + helper.getLevel().getBlockState(in));
+					check(helper, !filler.cells().soft(out.getX(), out.getY(), out.getZ()), "with the stairs the air beside the box is soft");
+					check(helper, filler.cells().soft(in.getX(), in.getY(), in.getZ()), "with the stairs the air inside the box is not soft");
+					grid(filler, Items.BRICKS);
+				})
+				.thenWaitUntil(() -> check(helper, filler.patternId() == 1, "the grid does not select the fill pattern"))
+				.thenExecute(() -> {
+					BlockPos out = helper.absolutePos(beside);
+					check(helper, filler.cells().soft(out.getX(), out.getY(), out.getZ()), "with the fill pattern the air beside the box is not soft");
 				})
 				.thenSucceed();
 	}
