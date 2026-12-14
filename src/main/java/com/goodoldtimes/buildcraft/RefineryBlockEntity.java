@@ -55,7 +55,7 @@ public class RefineryBlockEntity extends BlockEntity implements GateMachine {
 	/** Index of the result slot for {@link #fluid(int)} and {@link #amount(int)}; the inputs are 0 and 1. */
 	public static final int RESULT = 2;
 	private static final String[] SLOT_TAGS = {"slot1", "slot2", "result"};
-	private static final String[] FILTER_TAGS = {"filter1", "filter2"};
+	static final String[] FILTER_TAGS = {"filter1", "filter2"};
 	private static final String FLUID_TAG = "fluid";
 	private static final String AMOUNT_TAG = "amount";
 	private static final String SPEED_TAG = "animationSpeed";

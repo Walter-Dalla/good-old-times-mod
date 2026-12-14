@@ -111,7 +111,7 @@ A tela do construtor lista os itens que a construção ainda pede, recalculados 
 
 ### Pós-processamento
 
-Quando a planta termina, o robô roda, para cada célula da lista de pós-processamento (em ordem), o pós-processamento da regra do seu bloco (a regra padrão não faz nada).
+Quando a planta termina, o robô roda, para cada célula da lista de pós-processamento (em ordem), o pós-processamento da regra do seu bloco (a regra padrão não faz nada; o cano de madeira e o de ferro o usam, ver § Regras dos blocos do BuildCraft).
 
 ## O robô
 
@@ -188,6 +188,35 @@ As categorias do BuildCraft 3.1.5, levadas aos blocos de hoje pelo que a regra f
 | Custo do item | trilho, trilho elétrico, trilho detector, painel de vidro, tocha (de pé e na parede), tocha de redstone (de pé e na parede), escada de mão, trepadeira, alçapão de carvalho, portão de carvalho, alavanca, botão de pedra, repetidor, abóbora de halloween e toda escada (`StairBlock`) | custa o item do bloco (o painel de vidro, a trepadeira e a escada de mão não soltam nada sem ferramenta); o giro do estado faz o que as regras de giro do original faziam |
 
 **Diferenças.** A grama baixa de 1.2.5 incluía a samambaia (mesmo bloco, outro meta): as duas são ignoradas. O caule preso (hoje outro bloco) segue a regra do caule. A placa pendurada não existia; entrou na família das placas. Os trilhos não giravam no original (a regra deles não mexia na direção); hoje giram com o estado. A laje dupla de pedra (custo fixo de 2 lajes no original) é hoje uma laje com tipo duplo, e a regra padrão já cobra as 2 lajes que ela solta.
+
+### Regras dos blocos do BuildCraft
+
+Código: `com.goodoldtimes.buildcraft.BuildCraftBlueprintRules`, registrado junto com as regras do Minecraft. Lidas de `BptBlockEngine`, `BptBlockPipe` (com `BptItemPipeWodden`, `BptItemPipeIron` e `BptItemPipeDiamond`), `BptBlockAutoWorkbench`, `BptBlockFrame`, `BptBlockRefinery` e `BptBlockTank` do 3.1.5. Onde o bloco de hoje guarda no estado o que o original guardava na entidade de bloco (a direção do motor, da refinaria; o alvo do cano de madeira e de ferro), o giro vem do estado; a tabela diz, bloco a bloco, como ficou.
+
+| Bloco | O que a planta guarda | Giro | Custo |
+|---|---|---|---|
+| Motor (os três, família `EngineBlock`) | só o estado: a direção; nem combustível (nem o do espaço do motor a vapor), calor ou energia | a direção (`FACING`, no estado) gira | o motor |
+| Cano (toda a família `GenericPipeBlock`) | o estado, os fios, o portão com seus gatilhos, parâmetros e ações; no cano de diamante, o filtro. Nunca o que viaja dentro dele, os líquidos nem a energia | os braços e o alvo do cano de madeira e de ferro (`TARGET`, no estado; o bloco não gira o estado sozinho, a regra gira); no cano de diamante, as linhas do filtro dos quatro lados trocam de lado (baixo e cima ficam) | o cano, cada fio e o portão; o filtro não custa nada |
+| Mesa de trabalho automática | o conteúdo da grade (os dados inteiros, que são só a grade) | nenhum (não tem direção) | a mesa e cada pilha da grade, com que ela é construída |
+| Armação | o estado | — | nada |
+| Refinaria | a direção (no estado) e os dois filtros de líquido; não os líquidos nem a energia | a direção (`FACING`, no estado) gira | a refinaria |
+| Tanque | só o estado; o líquido não vem | — | o tanque |
+
+Os blocos desta execução, lidos do registro do `BuildCraftBuilders` e do `BuildCraftSilicon` do 3.1.5 e de `BptBlockFiller`:
+
+| Bloco | Regra | Giro | Custo |
+|---|---|---|---|
+| Mesa do arquiteto, construtor | recipiente esvaziado: a regra padrão, depois todo espaço vazio | a direção (`FACING`, no estado) gira | o item do bloco |
+| Biblioteca de plantas, mesa de montagem | recipiente esvaziado | — | o guardado (como a regra padrão) |
+| Marco, marco de caminho | regra padrão (são blocos de parede) | a direção (`FACING`, no estado) gira | o item do bloco |
+| Laser | regra padrão | a direção (`FACING`, no estado) gira | o item do bloco |
+| Preenchedor | guarda a caixa, como distância ao preenchedor, e a grade do padrão (os 9 primeiros espaços); nem os materiais, nem o modo, nem a energia. Construído parado, com a caixa recolocada em volta do lugar novo e a grade preenchida | a caixa gira em volta do preenchedor | o preenchedor e cada pilha da grade |
+
+Conferido no gametest `fillerIsRebuiltWithItsPatternGrid`: o preenchedor volta com a grade, sem materiais e com a caixa girada; o laser vira de norte para leste; a biblioteca volta vazia. **Diferença**: o original guardava a caixa em relação ao canto da planta e a girava em volta dela; aqui a distância é ao próprio preenchedor, que gira junto, e o resultado é o mesmo.
+
+**Pós-processamento do cano.** Quando a planta termina, o cano de madeira e o de ferro recebem de volta o alvo guardado, sem avisar os vizinhos (como o original): enquanto o baú ao lado ainda não existia, o cano pode ter escolhido outro lado. Conferido no gametest `enginePipeAndTankAreRebuiltTurned`: o cano de madeira volta a puxar do baú que ficou a leste depois do giro, e não do baú ao sul.
+
+**Motor.** O motor, ao ser posto, procura um receptor de MJ e vira para ele; a construção põe a direção guardada por cima, como o original fazia ao gravar a orientação depois de pôr o bloco.
 
 ## Onde as plantas ficam
 

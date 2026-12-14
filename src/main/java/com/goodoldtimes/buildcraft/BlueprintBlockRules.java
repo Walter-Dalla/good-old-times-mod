@@ -74,6 +74,13 @@ public final class BlueprintBlockRules {
 		default List<ItemStack> requirements(BlueprintCell cell) {
 			return storedOrBlockItem(cell);
 		}
+
+		/**
+		 * Called for the cell built at {@code pos} once the whole blueprint is built, so that a block
+		 * whose state depends on its neighbours gets it back once they exist. Nothing by default.
+		 */
+		default void postProcess(BlueprintCell cell, ServerLevel level, BlockPos pos) {
+		}
 	}
 
 	/** The rule of every block without one of its own. */
@@ -148,6 +155,10 @@ public final class BlueprintBlockRules {
 
 	public static List<ItemStack> requirements(BlueprintCell cell) {
 		return rule(cell).requirements(cell);
+	}
+
+	public static void postProcess(BlueprintCell cell, ServerLevel level, BlockPos pos) {
+		rule(cell).postProcess(cell, level, pos);
 	}
 
 	/** The default capture: the state, the block entity data without position or id, the drops. */
