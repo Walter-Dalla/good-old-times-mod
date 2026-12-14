@@ -1,0 +1,202 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#base",
+          "uv": [
+            4.0,
+            0.0,
+            8.0,
+            8.0
+          ]
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#base",
+          "uv": [
+            8.0,
+            8.0,
+            12.0,
+            11.0
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#base",
+          "uv": [
+            4.0,
+            8.0,
+            8.0,
+            11.0
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#base",
+          "uv": [
+            12.0,
+            8.0,
+            16.0,
+            11.0
+          ]
+        },
+        "up": {
+          "texture": "#base",
+          "uv": [
+            8.0,
+            0.0,
+            12.0,
+            8.0
+          ]
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#base",
+          "uv": [
+            0.0,
+            8.0,
+            4.0,
+            11.0
+          ]
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        6,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#trunk",
+          "uv": [
+            4.0,
+            4.0,
+            6.0,
+            10.0
+          ]
+        },
+        "north": {
+          "texture": "#trunk",
+          "uv": [
+            2.0,
+            4.0,
+            4.0,
+            10.0
+          ]
+        },
+        "south": {
+          "texture": "#trunk",
+          "uv": [
+            6.0,
+            4.0,
+            8.0,
+            10.0
+          ]
+        },
+        "up": {
+          "texture": "#trunk",
+          "uv": [
+            4.0,
+            0.0,
+            6.0,
+            4.0
+          ]
+        },
+        "west": {
+          "texture": "#trunk",
+          "uv": [
+            0.0,
+            4.0,
+            2.0,
+            10.0
+          ]
+        }
+      },
+      "from": [
+        4,
+        4,
+        4
+      ],
+      "to": [
+        12,
+        16,
+        12
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#piston",
+          "uv": [
+            6.0,
+            6.0,
+            9.0,
+            8.0
+          ]
+        },
+        "north": {
+          "texture": "#piston",
+          "uv": [
+            3.0,
+            6.0,
+            6.0,
+            8.0
+          ]
+        },
+        "south": {
+          "texture": "#piston",
+          "uv": [
+            9.0,
+            6.0,
+            12.0,
+            8.0
+          ]
+        },
+        "up": {
+          "texture": "#piston",
+          "uv": [
+            6.0,
+            0.0,
+            9.0,
+            6.0
+          ]
+        },
+        "west": {
+          "texture": "#piston",
+          "uv": [
+            0.0,
+            6.0,
+            3.0,
+            8.0
+          ]
+        }
+      },
+      "from": [
+        2,
+        6,
+        2
+      ],
+      "to": [
+        14,
+        10,
+        14
+      ]
+    }
+  ],
+  "textures": {
+    "base": "good-old-times:block/peat_fired_engine_base",
+    "particle": "good-old-times:block/peat_fired_engine_base",
+    "piston": "good-old-times:block/peat_fired_engine_piston",
+    "trunk": "good-old-times:block/forestry_engine_trunk_low"
+  }
+}

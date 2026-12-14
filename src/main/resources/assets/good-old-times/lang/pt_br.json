@@ -611,5 +611,10 @@
 	"tag.item.c.gems.apatite": "Gemas de Apatita",
 	"tag.item.c.dusts.ash": "Pós de Cinzas",
 	"tag.item.c.ores.apatite": "Minérios de Apatita",
-	"tag.block.c.ores.apatite": "Minérios de Apatita"
+	"tag.block.c.ores.apatite": "Minérios de Apatita",
+	"block.good-old-times.peat_fired_engine": "Motor a Turfa",
+	"block.good-old-times.biogas_engine": "Motor a Biogás",
+	"block.good-old-times.electrical_engine": "Motor Elétrico",
+	"container.good-old-times.peat_fired_engine": "Motor a Turfa",
+	"container.good-old-times.biogas_engine": "Motor a Biogás"
 }

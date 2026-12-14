@@ -101,12 +101,16 @@ class EntryPointsTest {
 			"BuildCraftMarkGameTests", "BuildCraftFillerGameTests", "BuildCraftBlueprintGameTests", "BuildCraftBuilderGameTests",
 			"BuildCraftSiliconGameTests", "BuildCraftGateGameTests");
 
+	/** Forestry's gametests split by area, listed right after {@code ForestryGameTests}. */
+	private static final List<String> FORESTRY_AREA_GAMETESTS = List.of("ForestryEnergyGameTests");
+
 	@Test
 	void gametestModListsItsClassesInOrder() throws IOException {
 		List<String> expected = new ArrayList<>(List.of("CoreGameTests", "IronChestGameTests"));
 		MODS.forEach(mod -> expected.add(mod[1] + "GameTests"));
 		expected.addAll(expected.indexOf("Ic2GameTests") + 1, IC2_AREA_GAMETESTS);
 		expected.addAll(expected.indexOf("BuildCraftGameTests") + 1, BUILDCRAFT_AREA_GAMETESTS);
+		expected.addAll(expected.indexOf("ForestryGameTests") + 1, FORESTRY_AREA_GAMETESTS);
 		JsonObject json;
 		try (Reader reader = Files.newBufferedReader(Path.of("src/gametest/resources/fabric.mod.json"))) {
 			json = JsonParser.parseReader(reader).getAsJsonObject();

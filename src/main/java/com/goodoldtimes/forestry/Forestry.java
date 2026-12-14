@@ -1,6 +1,6 @@
 package com.goodoldtimes.forestry;
 
-/** Registration of Forestry: the world resources, the parts and the fluids. */
+/** Registration of Forestry: the world resources, the parts, the fluids and the engines. */
 public final class Forestry {
 	private Forestry() {
 	}
@@ -10,5 +10,6 @@ public final class Forestry {
 		ForestryResources.register();
 		ForestryItems.register();
 		ForestryFluids.register();
+		ForestryEnergy.register();
 	}
 }

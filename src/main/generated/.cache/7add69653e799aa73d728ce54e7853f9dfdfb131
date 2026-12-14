@@ -1,0 +1,4 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry energy loot
+c147519f4324c87aa6ad74b57d3c48ac6ce5eb9b data/good-old-times/loot_table/blocks/biogas_engine.json
+1455bdc2d6d847b355634b33ea388bf80a003e28 data/good-old-times/loot_table/blocks/electrical_engine.json
+7a727f595a59162bc7eb86124370f321d372264e data/good-old-times/loot_table/blocks/peat_fired_engine.json

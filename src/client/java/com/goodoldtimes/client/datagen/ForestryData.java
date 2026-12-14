@@ -143,6 +143,7 @@ final class ForestryData {
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
 		pack.addProvider(Recipes::new);
+		ForestryEnergyData.addProviders(pack);
 	}
 
 	/**
