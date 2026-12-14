@@ -55,6 +55,19 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | traje quântico | `QuantumRule`, `QuantumArmorItem` | Efeitos de cada peça por tick, cada uma paga com a própria carga |
 | combustível juntado | `CannerRule.fuelGathered()`, `CannerRule.Fuel` | Modo de combustível da enlatadora; salvo como `fuel_quality` |
 
+## Portal Gun
+
+| Negócio | Código | Evite / nota |
+|---|---|---|
+| canal | `PortalChannel` | Padrão, dois tingidos (cooperativo A e B) e o do porco (por jogador); cada canal tem um par de portais |
+| chave do canal | `ChannelKey` | Canal mais o nome do jogador (só no canal do porco) |
+| cor do portal | `PortalColour` | Azul ou laranja; "cor" sozinha é ambígua com o tingimento da arma |
+| arma de cor única | `GunRule.Single` | Arma que só atira uma cor; duas no inventário viram uma arma comum |
+| rede de portais | `PortalNetwork` | Dado salvo por dimensão; único lugar que abre, fecha e liga portais |
+| célula do portal | `PortalBlock`, `PortalBlockEntity` | Um portal tem duas células (de cima e de baixo); "bloco do portal" sozinho pode ser uma só |
+| travessia | `TravelRule`, `PortalTravel` | Passar de um portal ao par, com posição, ângulo e velocidade do original. "teleporte" |
+| faísca | `SparkRule`, `PortalSparkParticle` | Partícula do tiro que acerta |
+
 ## Minecraft 26.4
 
 | Negócio | Código | Evite / nota |
