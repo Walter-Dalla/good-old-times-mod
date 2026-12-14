@@ -72,9 +72,11 @@ public final class PortalTravel {
 			return;
 		}
 		float legacyOffset = entity instanceof Player ? PLAYER_OFFSET : 0.0F;
-		TravelRule.Exit exit = TravelRule.exit(new TravelRule.Entry(plane, cell(pos), new PortalPlane(target.set(), target.type(), false),
+		TravelRule.Entry entry = new TravelRule.Entry(plane, cell(pos), new PortalPlane(target.set(), target.type(), false),
 				cell(target.cell()), cell(target.topCell()), body, entity.getY(), entity.getYRot(), legacyOffset,
-				entity instanceof LivingEntity, entity.onGround()));
+				entity instanceof LivingEntity, entity.onGround());
+		TravelRule.Exit exit = TravelRule.exit(entry);
+		TravelRule.Cell exitCell = TravelRule.exitCell(entry);
 		sound(level, entity, PortalGunSounds.ENTER, PortalGunSounds.VOLUME_ENTER);
 		Entity moved = entity.teleport(new TeleportTransition(level, new Vec3(exit.x(), exit.feetY(), exit.z()),
 				new Vec3(exit.vx(), exit.vy(), exit.vz()), exit.yaw(), entity.getXRot(), TeleportTransition.DO_NOTHING));
@@ -95,7 +97,7 @@ public final class PortalTravel {
 		if (exit.clearFall()) {
 			moved.resetFallDistance();
 		}
-		if (exit.rising() && level.getBlockEntity(exitCell(plane, target)) instanceof PortalBlockEntity out) {
+		if (exit.rising() && level.getBlockEntity(new BlockPos(exitCell.x(), exitCell.y(), exitCell.z())) instanceof PortalBlockEntity out) {
 			out.remember(moved);
 		}
 		sound(level, moved, PortalGunSounds.EXIT, PortalGunSounds.VOLUME_EXIT);
@@ -114,17 +116,6 @@ public final class PortalTravel {
 				rising.remove();
 			}
 		}
-	}
-
-	/**
-	 * The linked cell a body comes out of, as {@link TravelRule#exit} picks it: the cell of the same
-	 * kind (top for top), except from a floor or a ceiling into a wall, always the wall's link cell.
-	 */
-	private static BlockPos exitCell(PortalPlane plane, PortalNetwork.Target target) {
-		if (plane.set() != PortalPlane.WALL && target.set() == PortalPlane.WALL) {
-			return target.cell();
-		}
-		return plane.top() ? target.topCell() : target.cell();
 	}
 
 	/** {@code sound} at the entity, as the original played it on the entity, at normal pitch. */
