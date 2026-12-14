@@ -5,6 +5,7 @@ import com.goodoldtimes.portalgun.PortalGun;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.core.WritableRegistry;
 
 /** Client registration of Portal Gun. */
@@ -24,5 +25,6 @@ public final class PortalGunClient {
 		BlockEntityRenderers.register(
 				(WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
 				PortalGun.PORTAL_BLOCK_ENTITY, PortalRenderer::new);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PortalGun.PORTAL_PROJECTILE, PortalProjectileRenderer::new);
 	}
 }
