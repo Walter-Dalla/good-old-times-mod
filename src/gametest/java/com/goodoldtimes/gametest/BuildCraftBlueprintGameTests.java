@@ -8,12 +8,23 @@ import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
 
+import com.goodoldtimes.buildcraft.ArchitectBlock;
+import com.goodoldtimes.buildcraft.ArchitectBlockEntity;
+import com.goodoldtimes.buildcraft.ArchitectMenu;
 import com.goodoldtimes.buildcraft.BlueprintBlockRules;
+import com.goodoldtimes.buildcraft.BlueprintLibraryBlockEntity;
+import com.goodoldtimes.buildcraft.BlueprintLibraryMenu;
+import com.goodoldtimes.buildcraft.BuildCraftBuilders;
+import com.goodoldtimes.buildcraft.LandMarkBlock;
 import com.goodoldtimes.buildcraft.BlueprintCell;
 import com.goodoldtimes.buildcraft.BlueprintItem;
 import com.goodoldtimes.buildcraft.BlueprintStore;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
+import com.goodoldtimes.buildcraft.builders.BlueprintName;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -30,11 +41,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -182,11 +196,13 @@ public class BuildCraftBlueprintGameTests {
 		blueprint.setName("walls");
 
 		BlueprintStore store = new BlueprintStore();
+		UUID player = UUID.fromString("00000000-0000-0000-0000-000000000042");
+		// The player's list is created before anything is stored, so it starts empty.
+		check(helper, store.library(player).isEmpty(), "a new library in an empty store is not empty");
 		check(helper, store.store(template).equals(OptionalInt.of(1)), "template not stored as 1");
 		check(helper, store.store(blueprint).equals(OptionalInt.of(2)), "blueprint not stored as 2");
 		check(helper, store.store(new Blueprint<Boolean>(Blueprint.Kind.TEMPLATE, 1, 1, 1)).equals(OptionalInt.of(3)), "third not stored as 3");
 		check(helper, store.store(new Blueprint<Boolean>(Blueprint.Kind.TEMPLATE, 65, 1, 1)).isEmpty(), "65 cells long was stored");
-		UUID player = UUID.fromString("00000000-0000-0000-0000-000000000042");
 		check(helper, store.addToLibrary(player, 2) && store.addToLibrary(player, 1), "library refused a stored number");
 		check(helper, !store.addToLibrary(player, 99), "library took a number the store does not have");
 
@@ -356,6 +372,397 @@ public class BuildCraftBlueprintGameTests {
 		check(helper, back.get(0, 0, 0) == null, "unknown block kept as " + back.get(0, 0, 0));
 		check(helper, back.get(0, 0, 1) != null && back.get(0, 0, 1).state().is(Blocks.GLASS), "glass read as " + back.get(0, 0, 1));
 		helper.succeed();
+	}
+
+	/** The architect table, west of the origin mark of a 3 x 2 x 3 box (x 1 to 3, y 2 to 3, z 1 to 3). */
+	private static final BlockPos ARCHITECT = new BlockPos(0, 2, 1);
+	/** The two blocks inside the marked box. */
+	private static final BlockPos BOXED_STONE = new BlockPos(2, 2, 2);
+	private static final BlockPos BOXED_GLASS = new BlockPos(3, 3, 3);
+
+	/**
+	 * Four land marks linked into the box x 1 to 3, y 2 to 3, z 1 to 3 (origin, x, z on stone; the
+	 * y mark on a wall west of it), a stone and a glass inside, and an architect table whose front
+	 * looks west (no turn) beside the origin. Returns the table.
+	 */
+	private static ArchitectBlockEntity markedArchitect(GameTestHelper helper) {
+		BlockPos origin = new BlockPos(1, 2, 1);
+		for (BlockPos mark : new BlockPos[] { origin, new BlockPos(3, 2, 1), new BlockPos(1, 2, 3) }) {
+			helper.setBlock(mark.below(), Blocks.STONE);
+			helper.setBlock(mark, BuildCraftBuilders.LAND_MARK.defaultBlockState().setValue(LandMarkBlock.FACING, Direction.UP));
+		}
+		BlockPos onY = origin.above();
+		helper.setBlock(onY.west(), Blocks.STONE);
+		helper.setBlock(onY, BuildCraftBuilders.LAND_MARK.defaultBlockState().setValue(LandMarkBlock.FACING, Direction.EAST));
+		helper.useBlock(origin, helper.makeMockPlayer(GameType.SURVIVAL));
+		helper.setBlock(BOXED_STONE, Blocks.STONE);
+		helper.setBlock(BOXED_GLASS, Blocks.GLASS);
+		helper.setBlock(ARCHITECT, BuildCraftBlueprints.ARCHITECT_TABLE.defaultBlockState().setValue(ArchitectBlock.FACING, Direction.WEST));
+		return helper.getBlockEntity(ARCHITECT, ArchitectBlockEntity.class);
+	}
+
+	/** The entry the written item of the table's slot 1 points to; fails while slot 1 is empty. */
+	private static BlueprintStore.Entry written(GameTestHelper helper, ArchitectBlockEntity table) {
+		ItemStack out = table.getItem(ArchitectBlockEntity.OUTPUT_SLOT);
+		BlueprintItem.Written written = BlueprintItem.written(out).orElseThrow(() -> helper.assertionException(
+				Component.literal("slot 1 holds " + out + " after " + table.computingTime() + " ticks")));
+		return BlueprintStore.get(helper.getLevel().getServer()).get(written.number()).orElseThrow();
+	}
+
+	/**
+	 * A blank blueprint in a table beside a marked box: the marks are taken out on the first tick;
+	 * not before 200 ticks of computing, slot 1 holds the written blueprint, slot 0 is empty, and
+	 * the stored cells are the stone and the glass, at their places in the box.
+	 */
+	@GameTest(maxTicks = 300)
+	public void architectWritesABlueprintOfTheMarkedBox(GameTestHelper helper) {
+		ArchitectBlockEntity table = markedArchitect(helper);
+		table.setItem(ArchitectBlockEntity.INPUT_SLOT, new ItemStack(BuildCraftBlueprints.BLUEPRINT));
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					helper.assertBlockPresent(Blocks.AIR, new BlockPos(1, 2, 1));
+					check(helper, BlueprintItem.isBlank(table.getItem(ArchitectBlockEntity.INPUT_SLOT)), "slot 0 lost its blank blueprint");
+					check(helper, table.box() != null && table.box().sizeX() == 3 && table.box().sizeY() == 2 && table.box().sizeZ() == 3,
+							"box " + table.box());
+					check(helper, table.isComputing(), "the table is not computing");
+				})
+				.thenExecuteAfter(190, () -> check(helper, table.getItem(ArchitectBlockEntity.OUTPUT_SLOT).isEmpty(), "written before 200 ticks"))
+				.thenWaitUntil(() -> written(helper, table))
+				.thenExecute(() -> {
+					BlueprintStore.Entry entry = written(helper, table);
+					check(helper, table.getItem(ArchitectBlockEntity.INPUT_SLOT).isEmpty(), "slot 0 still holds " + table.getItem(0));
+					check(helper, entry.kind() == Blueprint.Kind.BLUEPRINT, "stored a " + entry.kind());
+					Blueprint<BlueprintCell> blueprint = entry.blueprint();
+					check(helper, blueprint.sizeX() == 3 && blueprint.sizeY() == 2 && blueprint.sizeZ() == 3, "size "
+							+ blueprint.sizeX() + "x" + blueprint.sizeY() + "x" + blueprint.sizeZ());
+					int cells = 0;
+					for (int x = 0; x < 3; x++) {
+						for (int y = 0; y < 2; y++) {
+							for (int z = 0; z < 3; z++) {
+								cells += blueprint.get(x, y, z) == null ? 0 : 1;
+							}
+						}
+					}
+					check(helper, cells == 2, cells + " cells stored");
+					check(helper, blueprint.get(1, 0, 1) != null && blueprint.get(1, 0, 1).state().is(Blocks.STONE), "stone cell " + blueprint.get(1, 0, 1));
+					check(helper, blueprint.get(2, 1, 2) != null && blueprint.get(2, 1, 2).state().is(Blocks.GLASS), "glass cell " + blueprint.get(2, 1, 2));
+					check(helper, blueprint.anchorX() == -1 && blueprint.anchorY() == 0 && blueprint.anchorZ() == 0,
+							"anchor " + blueprint.anchorX() + "," + blueprint.anchorY() + "," + blueprint.anchorZ());
+					check(helper, table.lastTemplateId() == entry.number(), "lastTemplateId " + table.lastTemplateId());
+				})
+				.thenSucceed();
+	}
+
+	/** Under redstone power a blank template marks the 16 empty cells of the box and leaves the two blocks unmarked. */
+	@GameTest(maxTicks = 300)
+	public void architectUnderRedstoneWritesTheInvertedTemplate(GameTestHelper helper) {
+		ArchitectBlockEntity table = markedArchitect(helper);
+		helper.setBlock(ARCHITECT.north(), Blocks.REDSTONE_BLOCK);
+		table.setItem(ArchitectBlockEntity.INPUT_SLOT, new ItemStack(BuildCraftBlueprints.TEMPLATE));
+		helper.startSequence()
+				.thenWaitUntil(() -> written(helper, table))
+				.thenExecute(() -> {
+					BlueprintStore.Entry entry = written(helper, table);
+					check(helper, entry.kind() == Blueprint.Kind.TEMPLATE, "stored a " + entry.kind());
+					check(helper, table.getItem(ArchitectBlockEntity.OUTPUT_SLOT).is(BuildCraftBlueprints.TEMPLATE), "slot 1 holds "
+							+ table.getItem(ArchitectBlockEntity.OUTPUT_SLOT));
+					Blueprint<Boolean> template = entry.template();
+					int marked = 0;
+					for (int x = 0; x < 3; x++) {
+						for (int y = 0; y < 2; y++) {
+							for (int z = 0; z < 3; z++) {
+								marked += Boolean.TRUE.equals(template.get(x, y, z)) ? 1 : 0;
+							}
+						}
+					}
+					check(helper, marked == 16, marked + " cells marked");
+					check(helper, !template.get(1, 0, 1) && !template.get(2, 1, 2), "a block cell is marked");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Two captures of the same box with the same name are both stored: two numbers, the second
+	 * named with the suffix _0, as the pack never reused a number.
+	 */
+	@GameTest(maxTicks = 600)
+	public void architectStoresEveryCaptureAnew(GameTestHelper helper) {
+		ArchitectBlockEntity table = markedArchitect(helper);
+		String name = "anew" + UUID.randomUUID().toString().substring(0, 8);
+		table.setName(" " + name + "\n");
+		check(helper, table.name().equals(name), "name kept as " + table.name());
+		table.setItem(ArchitectBlockEntity.INPUT_SLOT, new ItemStack(BuildCraftBlueprints.TEMPLATE));
+		int[] first = new int[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> written(helper, table))
+				.thenExecute(() -> {
+					BlueprintStore.Entry entry = written(helper, table);
+					check(helper, entry.name().equals(name), "first named " + entry.name());
+					first[0] = entry.number();
+					table.removeItemNoUpdate(ArchitectBlockEntity.OUTPUT_SLOT);
+					table.setItem(ArchitectBlockEntity.INPUT_SLOT, new ItemStack(BuildCraftBlueprints.TEMPLATE));
+					check(helper, table.isComputing() && table.computingTime() == 0, "the second capture did not start");
+				})
+				.thenWaitUntil(() -> written(helper, table))
+				.thenExecute(() -> {
+					BlueprintStore.Entry second = written(helper, table);
+					check(helper, second.number() != first[0], "the number " + first[0] + " was reused");
+					check(helper, second.name().equals(name + "_0"), "second named " + second.name());
+					BlueprintStore.Entry kept = BlueprintStore.get(helper.getLevel().getServer()).get(first[0]).orElseThrow();
+					check(helper, kept.template().equals(second.template()), "the two captures differ");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A player's list, created the first time it is asked for, holds every entry stored so far; an
+	 * entry stored afterwards is not in it. A list the player emptied stays empty across a save.
+	 */
+	@GameTest
+	public void firstLibraryOfAPlayerListsEveryStoredBlueprint(GameTestHelper helper) {
+		BlueprintStore store = new BlueprintStore();
+		int first = store.store(Blueprint.captureTemplate(1, 1, 1, (x, y, z) -> true, false)).orElseThrow();
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 1, 1, 1);
+		blueprint.set(0, 0, 0, BlueprintCell.of(Blocks.STONE.defaultBlockState()));
+		blueprint.setName("pedra");
+		int second = store.store(blueprint).orElseThrow();
+		UUID player = UUID.fromString("00000000-0000-0000-0000-000000000044");
+		List<Integer> listed = store.library(player).stream().map(BlueprintStore.Entry::number).sorted().toList();
+		check(helper, listed.equals(List.of(first, second)), "first library " + listed);
+		int third = store.store(Blueprint.captureTemplate(1, 1, 1, (x, y, z) -> false, false)).orElseThrow();
+		check(helper, store.library(player).stream().noneMatch(entry -> entry.number() == third), "a later entry joined the library");
+		check(helper, store.addToLibrary(player, third) && store.library(player).size() == 3, "the library block could not add the later entry");
+
+		UUID emptied = UUID.fromString("00000000-0000-0000-0000-000000000045");
+		for (int number : new int[] { first, second, third }) {
+			check(helper, store.removeFromLibrary(emptied, number), "entry " + number + " was not in a new library");
+		}
+		RegistryOps<Tag> ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		BlueprintStore loaded = BlueprintStore.CODEC.parse(ops, BlueprintStore.CODEC.encodeStart(ops, store).getOrThrow()).getOrThrow();
+		check(helper, loaded.library(emptied).isEmpty(), "an emptied library came back with " + loaded.library(emptied).size());
+		check(helper, loaded.library(player).size() == 3, "the library came back with " + loaded.library(player).size());
+		helper.succeed();
+	}
+
+	/**
+	 * The name payload's receiver: a player whose open menu is not an architect table's changes no
+	 * table; with the table's menu open, the typed name is cleaned and kept by the table.
+	 */
+	@GameTest
+	public void nameReachesOnlyTheOpenArchitectTable(GameTestHelper helper) {
+		helper.setBlock(ARCHITECT, BuildCraftBlueprints.ARCHITECT_TABLE);
+		ArchitectBlockEntity table = helper.getBlockEntity(ARCHITECT, ArchitectBlockEntity.class);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.containerMenu = player.inventoryMenu;
+		BuildCraftBlueprints.applyName(player, "ignored");
+		check(helper, table.name().isEmpty(), "the inventory menu named the table " + table.name());
+
+		player.containerMenu = ArchitectMenu.server(7, player.getInventory(), table);
+		BuildCraftBlueprints.applyName(player, "  torre\u0000 alta\n ");
+		check(helper, table.name().equals("torre alta"), "the table kept " + table.name());
+		BuildCraftBlueprints.applyName(player, "x".repeat(100));
+		check(helper, table.name().equals("x".repeat(88)), "the table kept " + table.name().length() + " characters");
+		player.containerMenu = player.inventoryMenu;
+
+		int limit = BuildCraftBlueprints.BlueprintNamePayload.MAX_SENT_LENGTH;
+		ByteBuf buffer = Unpooled.buffer();
+		BuildCraftBlueprints.BlueprintNamePayload.CODEC.encode(buffer, new BuildCraftBlueprints.BlueprintNamePayload("n".repeat(limit)));
+		check(helper, BuildCraftBlueprints.BlueprintNamePayload.CODEC.decode(buffer).name().length() == limit, "a name at the limit did not pass");
+		boolean refused = false;
+		try {
+			BuildCraftBlueprints.BlueprintNamePayload.CODEC.encode(Unpooled.buffer(),
+					new BuildCraftBlueprints.BlueprintNamePayload("n".repeat(limit + 1)));
+		} catch (RuntimeException expected) {
+			refused = true;
+		}
+		check(helper, refused && limit >= 2 * BlueprintName.MAX_LENGTH, "a name above " + limit + " characters was carried");
+		helper.succeed();
+	}
+
+	private static final BlockPos LIBRARY = new BlockPos(1, 1, 1);
+
+	/**
+	 * A written blueprint put in slot 0 of a library opened by a player waits 100 ticks, moves to
+	 * slot 1 and its entry joins that player's list.
+	 */
+	@GameTest(maxTicks = 200)
+	public void libraryTakesABlueprintIntoThePlayersList(GameTestHelper helper) {
+		helper.setBlock(LIBRARY, BuildCraftBlueprints.BLUEPRINT_LIBRARY);
+		BlueprintLibraryBlockEntity library = helper.getBlockEntity(LIBRARY, BlueprintLibraryBlockEntity.class);
+		var player = helper.makeMockPlayer(GameType.SURVIVAL);
+		helper.useBlock(LIBRARY, player);
+		check(helper, player.getUUID().equals(library.user()), "the user is " + library.user());
+
+		BlueprintStore store = BlueprintStore.get(helper.getLevel().getServer());
+		store.library(player.getUUID());
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 1, 1, 1);
+		blueprint.set(0, 0, 0, BlueprintCell.of(Blocks.GLASS.defaultBlockState()));
+		int number = store.store(blueprint).orElseThrow();
+		check(helper, store.library(player.getUUID()).stream().noneMatch(entry -> entry.number() == number), "listed before the library took it");
+		ItemStack written = new ItemStack(BuildCraftBlueprints.BLUEPRINT);
+		BlueprintItem.write(written, number, store.get(number).orElseThrow().name());
+		library.setItem(BlueprintLibraryBlockEntity.IN_SLOT, written);
+		helper.startSequence()
+				.thenExecuteAfter(90, () -> check(helper, library.getItem(BlueprintLibraryBlockEntity.STORED_SLOT).isEmpty(), "moved before 100 ticks"))
+				.thenWaitUntil(() -> check(helper, !library.getItem(BlueprintLibraryBlockEntity.STORED_SLOT).isEmpty(), "slot 1 is still empty"))
+				.thenExecute(() -> {
+					check(helper, library.getItem(BlueprintLibraryBlockEntity.IN_SLOT).isEmpty(), "slot 0 still holds an item");
+					check(helper, BlueprintItem.written(library.getItem(BlueprintLibraryBlockEntity.STORED_SLOT)).orElseThrow().number() == number,
+							"slot 1 holds " + library.getItem(BlueprintLibraryBlockEntity.STORED_SLOT));
+					check(helper, store.library(player.getUUID()).stream().anyMatch(entry -> entry.number() == number), "the entry did not join the list");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * The screen's select button picks an entry of the player's list; a blank blueprint in slot 2
+	 * comes out in slot 3 written with it after 100 ticks. With a template selected a blank blueprint
+	 * comes out blank (the kinds must match). Delete takes the selected entry out of the list.
+	 */
+	@GameTest(maxTicks = 400)
+	public void libraryWritesTheSelectedBlueprintOntoABlankItem(GameTestHelper helper) {
+		helper.setBlock(LIBRARY, BuildCraftBlueprints.BLUEPRINT_LIBRARY);
+		BlueprintLibraryBlockEntity library = helper.getBlockEntity(LIBRARY, BlueprintLibraryBlockEntity.class);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlueprintStore store = BlueprintStore.get(helper.getLevel().getServer());
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 1, 1, 1);
+		blueprint.set(0, 0, 0, BlueprintCell.of(Blocks.STONE.defaultBlockState()));
+		int number = store.store(blueprint).orElseThrow();
+		int template = store.store(Blueprint.captureTemplate(1, 1, 1, (x, y, z) -> true, false)).orElseThrow();
+		BlueprintLibraryMenu menu = BlueprintLibraryMenu.server(1, player.getInventory(), library);
+		select(helper, menu, player, number);
+		check(helper, library.selected() == number, "selected " + library.selected());
+		library.setItem(BlueprintLibraryBlockEntity.BLANK_SLOT, new ItemStack(BuildCraftBlueprints.BLUEPRINT));
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, !library.getItem(BlueprintLibraryBlockEntity.OUT_SLOT).isEmpty(), "slot 3 is still empty"))
+				.thenExecute(() -> {
+					ItemStack out = library.getItem(BlueprintLibraryBlockEntity.OUT_SLOT);
+					BlueprintItem.Written written = BlueprintItem.written(out).orElseThrow(() -> helper.assertionException(Component.literal("out " + out)));
+					check(helper, out.is(BuildCraftBlueprints.BLUEPRINT) && written.number() == number
+							&& written.name().equals(store.get(number).orElseThrow().name()), "written " + written);
+					check(helper, library.getItem(BlueprintLibraryBlockEntity.BLANK_SLOT).isEmpty(), "slot 2 still holds an item");
+					library.removeItemNoUpdate(BlueprintLibraryBlockEntity.OUT_SLOT);
+					select(helper, menu, player, template);
+					library.setItem(BlueprintLibraryBlockEntity.BLANK_SLOT, new ItemStack(BuildCraftBlueprints.BLUEPRINT));
+				})
+				.thenWaitUntil(() -> check(helper, !library.getItem(BlueprintLibraryBlockEntity.OUT_SLOT).isEmpty(), "slot 3 is still empty"))
+				.thenExecute(() -> {
+					ItemStack out = library.getItem(BlueprintLibraryBlockEntity.OUT_SLOT);
+					check(helper, BlueprintItem.isBlank(out) && out.is(BuildCraftBlueprints.BLUEPRINT), "a template was written on a blueprint: " + out);
+					check(helper, menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_DELETE), "delete refused");
+					check(helper, library.selected() == 0, "still selected " + library.selected());
+					check(helper, store.library(player.getUUID()).stream().noneMatch(entry -> entry.number() == template), "the template was not deleted");
+					check(helper, store.get(template).isPresent(), "delete took the entry out of the store");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * The lock button: unlocked, anyone opens the library; locked, only the owner, and a click by
+	 * someone else neither opens it nor makes them its user. Clicked again, it unlocks.
+	 */
+	@GameTest
+	public void lockedLibraryOpensOnlyForItsOwner(GameTestHelper helper) {
+		helper.setBlock(LIBRARY, BuildCraftBlueprints.BLUEPRINT_LIBRARY);
+		BlueprintLibraryBlockEntity library = helper.getBlockEntity(LIBRARY, BlueprintLibraryBlockEntity.class);
+		ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+		library.setOwner(owner.getUUID());
+		var stranger = helper.makeMockPlayer(GameType.SURVIVAL);
+		check(helper, library.mayOpen(owner.getUUID()) && library.mayOpen(stranger.getUUID()), "an unlocked library refused a player");
+		BlueprintLibraryMenu menu = BlueprintLibraryMenu.server(3, owner.getInventory(), library);
+		check(helper, menu.clickMenuButton(owner, BlueprintLibraryMenu.BUTTON_LOCK), "lock refused");
+		check(helper, library.locked() && menu.locked(), "the library did not lock");
+		check(helper, library.mayOpen(owner.getUUID()) && !library.mayOpen(stranger.getUUID()), "the lock lets the wrong player in");
+		helper.useBlock(LIBRARY, stranger);
+		check(helper, owner.getUUID().equals(library.user()), "a refused player became the user: " + library.user());
+		check(helper, menu.clickMenuButton(owner, BlueprintLibraryMenu.BUTTON_LOCK) && !library.locked(), "the library did not unlock");
+		helper.succeed();
+	}
+
+	/**
+	 * Pages of 12: next moves 12 on and stops at the last page, previous moves 12 back and stops at
+	 * the first; a row past the end of a short page selects nothing; delete with nothing selected
+	 * changes nothing.
+	 */
+	@GameTest
+	public void libraryPagesTheListByTwelve(GameTestHelper helper) {
+		helper.setBlock(LIBRARY, BuildCraftBlueprints.BLUEPRINT_LIBRARY);
+		BlueprintLibraryBlockEntity library = helper.getBlockEntity(LIBRARY, BlueprintLibraryBlockEntity.class);
+		BlueprintStore store = BlueprintStore.get(helper.getLevel().getServer());
+		for (int i = 0; i < 13; i++) {
+			store.store(Blueprint.captureTemplate(1, 1, 1, (x, y, z) -> true, false));
+		}
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlueprintLibraryMenu menu = BlueprintLibraryMenu.server(4, player.getInventory(), library);
+		BlueprintLibraryMenu.PagePayload page = menu.page();
+		int total = page.total();
+		check(helper, total >= 13 && page.first() == 0 && page.lines().size() == BlueprintLibraryMenu.PAGE_SIZE, "first page " + page.first()
+				+ " of " + total + " with " + page.lines().size() + " lines");
+		int lastFirst = (total - 1) / BlueprintLibraryMenu.PAGE_SIZE * BlueprintLibraryMenu.PAGE_SIZE;
+		menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_NEXT);
+		check(helper, menu.page().first() == 12, "next went to " + menu.page().first());
+		while (menu.page().first() < lastFirst) {
+			menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_NEXT);
+		}
+		menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_NEXT);
+		check(helper, menu.page().first() == lastFirst, "next passed the last page to " + menu.page().first());
+		int lastLines = menu.page().lines().size();
+		check(helper, lastLines == total - lastFirst, "last page holds " + lastLines);
+		if (lastLines < BlueprintLibraryMenu.PAGE_SIZE) {
+			check(helper, !menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_SELECT_FIRST + lastLines), "an empty row was selected");
+		}
+		menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_PREVIOUS);
+		check(helper, menu.page().first() == lastFirst - 12, "previous went to " + menu.page().first());
+		while (menu.page().first() > 0) {
+			menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_PREVIOUS);
+		}
+		menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_PREVIOUS);
+		check(helper, menu.page().first() == 0, "previous passed the first page to " + menu.page().first());
+		check(helper, library.selected() == 0, "something is selected: " + library.selected());
+		menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_DELETE);
+		check(helper, menu.page().total() == total, "delete with nothing selected changed the list to " + menu.page().total());
+		helper.succeed();
+	}
+
+	/** A library broken with items in its four slots drops none of them, as the original's. */
+	@GameTest(maxTicks = 40)
+	public void brokenLibraryDropsNoItem(GameTestHelper helper) {
+		helper.setBlock(LIBRARY, BuildCraftBlueprints.BLUEPRINT_LIBRARY);
+		BlueprintLibraryBlockEntity library = helper.getBlockEntity(LIBRARY, BlueprintLibraryBlockEntity.class);
+		library.setItem(BlueprintLibraryBlockEntity.IN_SLOT, new ItemStack(BuildCraftBlueprints.BLUEPRINT));
+		library.setItem(BlueprintLibraryBlockEntity.STORED_SLOT, new ItemStack(BuildCraftBlueprints.TEMPLATE));
+		library.setItem(BlueprintLibraryBlockEntity.BLANK_SLOT, new ItemStack(BuildCraftBlueprints.TEMPLATE));
+		library.setItem(BlueprintLibraryBlockEntity.OUT_SLOT, new ItemStack(Items.PAPER, 5));
+		helper.destroyBlock(LIBRARY);
+		helper.runAfterDelay(2, () -> {
+			helper.assertBlockPresent(Blocks.AIR, LIBRARY);
+			long dropped = helper.getEntities(EntityTypes.ITEM, LIBRARY, 3).stream()
+					.filter(item -> item.getItem().getItem() instanceof BlueprintItem || item.getItem().is(Items.PAPER)).count();
+			check(helper, dropped == 0, dropped + " slot items dropped");
+			helper.succeed();
+		});
+	}
+
+	/** Pages through the menu until the entry shows, then clicks its row. */
+	private static void select(GameTestHelper helper, BlueprintLibraryMenu menu, ServerPlayer player, int number) {
+		while (menu.page().first() > 0) {
+			menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_PREVIOUS);
+		}
+		for (int pages = 0; pages < 1000; pages++) {
+			List<BlueprintLibraryMenu.Line> lines = menu.page().lines();
+			for (int row = 0; row < lines.size(); row++) {
+				if (lines.get(row).number() == number) {
+					check(helper, menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_SELECT_FIRST + row), "select refused");
+					return;
+				}
+			}
+			int before = menu.page().first();
+			menu.clickMenuButton(player, BlueprintLibraryMenu.BUTTON_NEXT);
+			if (menu.page().first() == before) {
+				break;
+			}
+		}
+		throw helper.assertionException(Component.literal("entry " + number + " is not in the list"));
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {

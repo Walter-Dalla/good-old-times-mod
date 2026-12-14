@@ -41,9 +41,9 @@ Com a âncora posta em (x, y, z), a planta cobre de (x - âncora) até (x + tama
 
 ### Igualdade
 
-Duas plantas são iguais quando têm o mesmo tipo, os mesmos tamanhos, a mesma âncora e células iguais em todas as posições ("nada" só é igual a "nada"). O nome não conta. A mesa usa isso para não guardar de novo uma captura igual à última que gravou e reusar o número dela.
+Duas plantas são iguais quando têm o mesmo tipo, os mesmos tamanhos, a mesma âncora e células iguais em todas as posições ("nada" só é igual a "nada"). O nome não conta. A igualdade serve aos testes e a quem compara plantas; a mesa não a usa.
 
-**Diferença.** No original a comparação tem a verificação de classe invertida (só compara plantas de classes diferentes), então na prática nunca acha duas iguais e toda captura ganha um número novo. Aqui vale a intenção: igualdade por conteúdo. Quem liga a mesa ao armazenamento decide se reusa o número (lane do jogo).
+**Comportamento do original, mantido.** A mesa do original tinha um ramo para reusar o número da última captura quando a nova era igual a ela, mas a comparação de lá tinha a verificação de classe invertida e respondia "diferente" para quaisquer duas plantas do mesmo tipo: o ramo nunca rodava. No pack, então, toda captura ganhava um número novo e um nome repetido ganhava o sufixo `_0`, `_1`… A mesa daqui faz o mesmo: toda captura é gravada de novo (ver § A mesa do arquiteto).
 
 ## Construção de um molde
 
@@ -196,10 +196,35 @@ Código: `com.goodoldtimes.buildcraft.BlueprintStore`. No original, cada molde o
 - **Numeração**: moldes e plantas dividem uma numeração só, a partir de 1; cada nova gravação recebe o número seguinte ao último já dado (um número nunca é reusado). Toda captura da mesa é gravada de novo, mesmo igual a uma anterior, como no pack (ver § Igualdade).
 - **Nome único**: o nome digitado; sem nome, "unnamed". Se o nome já existe na loja, recebe o primeiro sufixo livre de `_0`, `_1`… Ex.: "casa", "casa" e "casa" viram "casa", "casa_0" e "casa_1". **Diferença**: no original a dica do item mostrava o nome digitado (ou "#número" sem nome) e o sufixo só valia para o arquivo; aqui o item e a biblioteca mostram o nome único.
 - **Tamanho máximo**: 64 células em cada eixo; maior que isso, a gravação é recusada e, ao carregar o mundo, a entrada é descartada.
-- **Biblioteca de cada jogador**: os números que o bloco da biblioteca pôs na lista do jogador, mostrados em ordem de nome. Só a biblioteca escreve nessa lista; gravar uma planta não a põe em lista nenhuma. Não se guarda autor (o original não guardava).
+- **Biblioteca de cada jogador**: mostrada em ordem de nome. Na primeira vez que a lista de um jogador é pedida, ela nasce com **todos** os números já gravados na loja, como a lista do original ao ser criada; depois disso, só o bloco da biblioteca põe números nela; gravar uma planta não a põe em lista nenhuma. Uma lista esvaziada continua salva (vazia), para não renascer cheia. Não se guarda autor (o original não guardava).
 - **Forma salva**: por entrada, o número, o tipo, os tamanhos, a âncora, o nome e as células em ordem x, y, z: no molde, 1 para "bloco" e 0 para "sem bloco"; na planta, o índice numa paleta das células diferentes, ou -1 para nada.
 - **Dado velho ao carregar**: um requisito guardado cujo item não existe mais é descartado (a célula fica com os outros requisitos, ou cobra o item do bloco); uma entrada ou lista de biblioteca que não se lê é descartada; uma célula da paleta que não se lê vira nada. O resto da loja carrega e o próximo salvamento o mantém.
 
 ## Os itens
 
 Código: `com.goodoldtimes.buildcraft.BlueprintItem`, registrado como `template` (molde) e `blueprint` (planta). Pilha de 1, como no original. Um item **em branco** não tem o componente `good-old-times:blueprint`; um item **escrito** leva o número da sua entrada na loja e o nome dela (no original o número ia no dano do item). A dica do item mostra o nome. Na aba do modo criativo, os dois itens em branco.
+
+## A mesa do arquiteto
+
+Código: `com.goodoldtimes.buildcraft.ArchitectBlock`, `ArchitectBlockEntity` e `ArchitectMenu`, registrados como `architect_table` (bloco, item, entidade de bloco e menu). Metal, resistência 0,5. Colocada, a frente olha para o jogador; um clique com a chave inglesa gira a mesa um quarto para a esquerda (oeste vira sul, sul vira leste...), qualquer outro clique abre a tela.
+
+- **Caixa**: no primeiro tique, a mesa pega a caixa do primeiro vizinho que oferece uma área (x+1, x-1, z+1, z-1, y+1, y-1: os marcos) e tira esse vizinho do mundo (os marcos caem como itens). Sem vizinho, fica sem caixa e não trabalha. A caixa fica guardada na mesa.
+- **Dois espaços**, de um item cada: o 0 recebe o molde ou a planta em branco, o 1 devolve o item escrito.
+- **Trabalho**: com caixa, um item em branco no espaço 0 e o espaço 1 vazio, a mesa conta 200 tiques e captura. Tirar o item em branco do espaço 0 zera a contagem; ocupar o espaço 1 durante a contagem não a para, mas a captura espera o espaço 1 esvaziar. Um item já escrito no espaço 0 não começa trabalho.
+- **Captura**: molde pela regra de § Captura (invertido com a mesa energizada); planta com cada bloco pela regra do bloco (§ Regras por bloco). A captura leva o nome digitado, a âncora na mesa e os giros pela frente da mesa (§ Giros), e é **sempre gravada de novo** na loja do mundo (§ Igualdade). O item escrito, com o número e o nome único, vai para o espaço 1 e o espaço 0 esvazia. Nenhum jogador entra nisso: a planta só entra na lista de um jogador pela biblioteca.
+- **Caixa grande demais** (mais de 64 em algum eixo): a loja recusa, o item em branco fica no espaço 0 e a mesa para.
+- **Nome**: a tela manda o texto inteiro do campo a cada mudança (pacote `good-old-times:blueprint_name`, do cliente para o servidor), que só vale para quem está com a tela de uma mesa aberta. O servidor tira os caracteres de controle e o sinal de formatação do jogo (§), apara os espaços das pontas e corta em 88 caracteres (o original limitava o campo a 88 pixels de largura, e nenhum nome de 88 pixels tem mais de 88 letras). Vazio fica vazio e a loja dá o nome "unnamed". **Diferença**: o original só aceitava letras, dígitos e espaço no campo; aqui o servidor aceita qualquer caractere visível.
+- **Salvo**: o último número gravado (`lastTemplateId`, guardado como no original, sem uso), a contagem, se está trabalhando, a caixa, os itens e o nome. O cliente recebe a caixa e o nome pela atualização do bloco e a contagem pelo menu.
+- Quebrada, a mesa solta os itens.
+
+## A biblioteca de plantas
+
+Código: `com.goodoldtimes.buildcraft.BlueprintLibraryBlock`, `BlueprintLibraryBlockEntity` e `BlueprintLibraryMenu`, registrados como `blueprint_library` (bloco, item, entidade de bloco e menu). Madeira, resistência 0,7. Quem coloca a biblioteca é o **dono**; trancada, só o dono abre a tela; destrancada, qualquer um. Quem abre a tela é o **usuário**: é a lista dele que a tela mostra e que a biblioteca preenche (sem ninguém ter aberto desde que o bloco carregou, vale o dono).
+
+- **Quatro espaços**: 0 (entrada), 1 (guardado), 2 (em branco), 3 (saída).
+- **Entrada**: um molde ou uma planta posta no espaço 0 conta 100 tiques; então, com o espaço 1 livre, passa para ele, e o número escrito no item entra na lista do usuário (um item em branco só passa, sem mexer na lista).
+- **Saída**: um molde ou uma planta posta no espaço 2 conta 100 tiques; então, com o espaço 3 livre, sai no espaço 3 um item do mesmo tipo escrito com a entrada selecionada, ou em branco sem seleção. O item do espaço 2 é consumido (mesmo um já escrito, como no original). **Diferença**: a entrada selecionada precisa ser do tipo do item (molde num molde, planta numa planta); senão o item sai em branco. O original escrevia qualquer entrada em qualquer item e o construtor depois falhava nele.
+- **Lista**: a do usuário (§ Onde as plantas ficam), em páginas de 12 nomes. Botões da tela, pelo clique de botão do menu: página anterior, próxima página (não passa da última; o original mostrava uma página vazia depois da última e voltava ao começo), selecionar uma linha, apagar a selecionada da lista do jogador (a entrada continua na loja) e trancar/destrancar. A seleção é da biblioteca, não do jogador, como no original.
+- **Como a página chega ao cliente**: o servidor manda a página mostrada num pacote próprio (`good-old-times:blueprint_library_page`, do servidor para o cliente: o menu, o índice da primeira linha, o tamanho da lista, a seleção e até 12 linhas com número, nome e tipo) sempre que ela muda. As duas contagens e a tranca vão como dados do menu.
+- **Salvo**: os itens, o dono e a tranca, como no original. A seleção, as contagens e o usuário não são salvos; ao carregar, um item já posto no espaço 0 ou 2 recomeça a contagem (no original ficava parado até alguém mexer no espaço).
+- Quebrada, a biblioteca some com os itens dos quatro espaços, como no original (o bloco não tinha gancho de remoção).
