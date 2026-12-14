@@ -1,7 +1,9 @@
 package com.goodoldtimes.buildcraft.builders;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * The pattern grid of the BuildCraft 3.1.5 filler, free of any game class: the nine top slots
@@ -46,6 +48,26 @@ public final class FillerRecipes {
 			}
 		}
 		return Optional.empty();
+	}
+
+	/**
+	 * The pattern nine grid slots select, each slot read through the three tests in this order:
+	 * empty, brick block, glass, else anything else. The filler and its screen both read their
+	 * grid through this, so the two never disagree.
+	 *
+	 * @param slots  the nine slots, row by row from the top, left to right in each row
+	 * @param empty  whether a slot holds nothing
+	 * @param bricks whether a slot holds brick blocks
+	 * @param glass  whether a slot holds glass
+	 */
+	public static <T> Optional<FillerPattern> select(List<T> slots, Predicate<? super T> empty, Predicate<? super T> bricks,
+			Predicate<? super T> glass) {
+		List<Ingredient> grid = new ArrayList<>(slots.size());
+		for (T slot : slots) {
+			grid.add(empty.test(slot) ? Ingredient.EMPTY : bricks.test(slot) ? Ingredient.BRICKS
+					: glass.test(slot) ? Ingredient.GLASS : Ingredient.OTHER);
+		}
+		return match(grid);
 	}
 
 	private static boolean matches(String rows, List<Ingredient> grid, boolean mirrored) {

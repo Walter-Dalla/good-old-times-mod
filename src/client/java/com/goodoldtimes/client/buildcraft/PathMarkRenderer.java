@@ -6,6 +6,7 @@ import java.util.List;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.PathMarkBlockEntity;
 import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
+import com.goodoldtimes.client.buildcraft.RenderBoxes.Piece;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -36,11 +37,16 @@ import org.jspecify.annotations.Nullable;
  * layout of the original laser model, unlit. Both marks of a pair hold the link; only the one
  * lower in (x, y, z) order draws it ({@link #drawnTargets}).
  * <p>
- * The line reaches far from the mark: the renderer draws off screen, in view while the camera is
- * within {@link QuarryRenderer#VIEW_DISTANCE} of the line's box.
+ * A path mark powered by redstone also draws the land mark's blue signal lines
+ * ({@link MarkRenderer#signalLines}) along each axis the synced state names.
+ * <p>
+ * The lines reach far from the mark: the renderer draws off screen, in view while the camera is
+ * within {@link QuarryRenderer#VIEW_DISTANCE} of the box holding them.
  */
 public class PathMarkRenderer implements BlockEntityRenderer<PathMarkBlockEntity, PathMarkRenderer.State> {
 	private static final Identifier TEXTURE = GoodOldTimes.id("textures/entity/silicon/energy_laser_1.png");
+	/** The land mark's signal laser. */
+	private static final Identifier SIGNAL_TEXTURE = GoodOldTimes.id("textures/entity/builders/laser_blue.png");
 	/** Size of the texture, in pixels. */
 	private static final int SHEET_WIDTH = 64;
 	private static final int SHEET_HEIGHT = 32;
@@ -70,6 +76,23 @@ public class PathMarkRenderer implements BlockEntityRenderer<PathMarkBlockEntity
 		for (Cell target : drawnTargets(cell(pos), mark.drawnLink(0), mark.drawnLink(1))) {
 			state.targets.add(new Vec3(target.x() - pos.getX(), target.y() - pos.getY(), target.z() - pos.getZ()));
 		}
+		state.signals = new ArrayList<>();
+		for (double[] line : MarkRenderer.signalLines(pos.getX(), pos.getY(), pos.getZ(), signals(mark))) {
+			for (double[] piece : QuarryRenderGeometry.pieces(line)) {
+				state.signals.add(new Piece(new float[] {(float) (piece[0] - pos.getX()), (float) (piece[1] - pos.getY()), (float) (piece[2] - pos.getZ()),
+						(float) (piece[3] - pos.getX()), (float) (piece[4] - pos.getY()), (float) (piece[5] - pos.getZ())},
+						LightCoordsUtil.FULL_BRIGHT));
+			}
+		}
+	}
+
+	/** The axes (0 x, 1 y, 2 z) along which the mark shows a signal line. */
+	private static boolean[] signals(PathMarkBlockEntity mark) {
+		boolean[] signals = new boolean[3];
+		for (int axis = 0; axis < 3; axis++) {
+			signals[axis] = mark.drawsSignal(axis);
+		}
+		return signals;
 	}
 
 	/**
@@ -102,6 +125,14 @@ public class PathMarkRenderer implements BlockEntityRenderer<PathMarkBlockEntity
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+		List<Piece> signals = state.signals;
+		if (!signals.isEmpty()) {
+			collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(SIGNAL_TEXTURE), (pose, out) -> {
+				for (Piece piece : signals) {
+					RenderBoxes.box(pose, out, -1, piece.light(), piece.bounds());
+				}
+			});
+		}
 		RenderType renderType = RenderTypes.entitySolid(TEXTURE);
 		for (Vec3 target : state.targets) {
 			double length = target.length();
@@ -139,7 +170,7 @@ public class PathMarkRenderer implements BlockEntityRenderer<PathMarkBlockEntity
 		return QuarryRenderer.VIEW_DISTANCE;
 	}
 
-	/** In view while the camera is near the box holding the mark's block and the marks it draws a line to. */
+	/** In view while the camera is near the box holding the mark's block, the marks it draws a line to and its signal lines. */
 	@Override
 	public boolean shouldRender(PathMarkBlockEntity mark, Vec3 cameraPosition) {
 		BlockPos pos = mark.getBlockPos();
@@ -157,6 +188,18 @@ public class PathMarkRenderer implements BlockEntityRenderer<PathMarkBlockEntity
 			maxY = Math.max(maxY, target.y() + 1.0);
 			maxZ = Math.max(maxZ, target.z() + 1.0);
 		}
+		if (mark.drawsSignal(0)) {
+			minX = Math.min(minX, pos.getX() - MarkRenderer.SIGNAL_REACH);
+			maxX = Math.max(maxX, pos.getX() + MarkRenderer.SIGNAL_REACH + 1.0);
+		}
+		if (mark.drawsSignal(1)) {
+			minY = Math.min(minY, pos.getY() - MarkRenderer.SIGNAL_REACH);
+			maxY = Math.max(maxY, pos.getY() + MarkRenderer.SIGNAL_REACH + 1.0);
+		}
+		if (mark.drawsSignal(2)) {
+			minZ = Math.min(minZ, pos.getZ() - MarkRenderer.SIGNAL_REACH);
+			maxZ = Math.max(maxZ, pos.getZ() + MarkRenderer.SIGNAL_REACH + 1.0);
+		}
 		Vec3 nearest = new Vec3(Math.clamp(cameraPosition.x, minX, maxX), Math.clamp(cameraPosition.y, minY, maxY),
 				Math.clamp(cameraPosition.z, minZ, maxZ));
 		return nearest.closerThan(cameraPosition, getViewDistance());
@@ -165,5 +208,7 @@ public class PathMarkRenderer implements BlockEntityRenderer<PathMarkBlockEntity
 	public static final class State extends BlockEntityRenderState {
 		/** Offset from the mark's block to each linked mark whose line this mark draws. */
 		public List<Vec3> targets = List.of();
+		/** Pieces of the blue signal lasers, relative to the mark. */
+		public List<Piece> signals = List.of();
 	}
 }

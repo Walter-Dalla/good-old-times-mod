@@ -2,11 +2,12 @@ package com.goodoldtimes.client.buildcraft;
 
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
 
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 
 /**
  * Client registration of the Builders area of BuildCraft: the renderers of the land mark's and the
- * path mark's lines. Called from {@link BuildCraftClient#register()}.
+ * path mark's lines, and the filler's box and screen. Called from {@link BuildCraftClient#register()}.
  */
 final class BuildCraftBuildersClient {
 	private BuildCraftBuildersClient() {
@@ -15,5 +16,7 @@ final class BuildCraftBuildersClient {
 	static void register() {
 		BlockEntityRenderers.register(BuildCraftClient.renderers(), BuildCraftBuilders.LAND_MARK_BLOCK_ENTITY, MarkRenderer::new);
 		BlockEntityRenderers.register(BuildCraftClient.renderers(), BuildCraftBuilders.PATH_MARK_BLOCK_ENTITY, PathMarkRenderer::new);
+		BlockEntityRenderers.register(BuildCraftClient.renderers(), BuildCraftBuilders.FILLER_BLOCK_ENTITY, FillerRenderer::new);
+		MenuScreens.register(BuildCraftClient.screens(), BuildCraftBuilders.fillerMenu(), FillerScreen::new);
 	}
 }
