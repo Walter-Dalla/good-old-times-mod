@@ -117,6 +117,7 @@ O provedor padrão (o do original, que valia para qualquer bloco) olha cada vizi
 
 - os quatro de inventário, quando o vizinho tem armazenamento de itens nessa face com pelo menos uma casa;
 - os quatro de líquido, quando tem armazenamento de líquido nessa face com pelo menos um tanque;
+- o par de máquina (`machine_active`/`machine_inactive`), quando o vizinho é uma máquina que o portão vê;
 - o par de redstone, quando o bloco é uma fonte de sinal (alavanca, botão, tocha, bloco de redstone).
 
 Inventário, sobre as casas vistas dessa face (o original olhava o inventário inteiro; aqui vale o que a face mostra, como os canos):
@@ -135,6 +136,16 @@ Líquido, sobre os tanques vistos dessa face; o parâmetro é um recipiente, e o
 - sem tanque, os quatro são falsos.
 
 O par de redstone oferecido por um vizinho é o mesmo gatilho do cano (lê a redstone que chega ao cano); a tela não o repete.
+
+Máquinas que o portão vê, e quando cada uma está "trabalhando":
+
+- pedreira: enquanto constrói a moldura e enquanto ainda acha bloco para cavar. No original a mesma marca ("cavando") era ligada já na fase da moldura e só desligava quando não restava alvo; a moldura conta;
+- poço de mineração: até encontrar o que o faz parar (rocha-mãe, lava, fundo do mundo); não volta a ser ativo;
+- bomba: sempre;
+- refinaria: quando uma receita casou no último tique (com o líquido de entrada, mesmo sem MJ);
+- preenchedor (e qualquer outra máquina que exponha `GateMachine`): a regra dela.
+
+Ações `on`, `off`, `loop`: oferecidas quando um vizinho aceita ações (no original, só o preenchedor). Cada vez que o portão resolve uma delas como verdadeira, ela vai para todas as máquinas vizinhas; a que não aceita ações ignora.
 
 Código: `GateNeighbourStatements` (registrado em `BuildCraftGates.register`).
 

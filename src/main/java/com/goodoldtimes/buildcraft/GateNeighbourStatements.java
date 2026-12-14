@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.buildcraft.gate.GateMachine;
 import com.goodoldtimes.buildcraft.gate.Statements;
 
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -31,6 +32,10 @@ public final class GateNeighbourStatements {
 	/** The liquid triggers, in the order the gate screen lists them. */
 	public static final List<Statements.Trigger> LIQUID = List.of(Statements.LIQUID_EMPTY, Statements.LIQUID_CONTAINS,
 			Statements.LIQUID_SPACE, Statements.LIQUID_FULL);
+	/** The machine triggers, offered beside a {@link GateMachine}. */
+	public static final List<Statements.Trigger> MACHINE = List.of(Statements.MACHINE_ACTIVE, Statements.MACHINE_INACTIVE);
+	/** The machine actions, offered beside a machine that accepts them. */
+	public static final List<Statements.Action> MACHINE_ACTIONS = List.of(Statements.ON, Statements.OFF, Statements.LOOP);
 	/** The redstone triggers (read on the pipe itself), offered beside a signal source. */
 	public static final List<Statements.Trigger> REDSTONE = List.of(Statements.REDSTONE_ACTIVE, Statements.REDSTONE_INACTIVE);
 
@@ -50,6 +55,11 @@ public final class GateNeighbourStatements {
 		@Override
 		public List<Statements.Trigger> triggers(GateStatements.Neighbour neighbour) {
 			return defaultTriggers(neighbour);
+		}
+
+		@Override
+		public List<Statements.Action> actions(GateStatements.Neighbour neighbour) {
+			return neighbour.entity() instanceof GateMachine machine && machine.allowsGateActions() ? MACHINE_ACTIONS : List.of();
 		}
 	};
 
@@ -72,6 +82,10 @@ public final class GateNeighbourStatements {
 		GateStatements.registerNeighbourTrigger(Statements.LIQUID_CONTAINS, (neighbour, parameter) -> liquid(neighbour, parameter, Fill.CONTAINS));
 		GateStatements.registerNeighbourTrigger(Statements.LIQUID_SPACE, (neighbour, parameter) -> liquid(neighbour, parameter, Fill.SPACE));
 		GateStatements.registerNeighbourTrigger(Statements.LIQUID_FULL, (neighbour, parameter) -> liquid(neighbour, parameter, Fill.FULL));
+		GateStatements.registerNeighbourTrigger(Statements.MACHINE_ACTIVE,
+				(neighbour, parameter) -> neighbour.entity() instanceof GateMachine machine && machine.gateActive());
+		GateStatements.registerNeighbourTrigger(Statements.MACHINE_INACTIVE,
+				(neighbour, parameter) -> neighbour.entity() instanceof GateMachine machine && !machine.gateActive());
 		GateStatements.registerNeighbourProvider(PROVIDER);
 	}
 
@@ -83,6 +97,9 @@ public final class GateNeighbourStatements {
 		}
 		if (!tanks(neighbour).isEmpty()) {
 			offered.addAll(LIQUID);
+		}
+		if (neighbour.entity() instanceof GateMachine) {
+			offered.addAll(MACHINE);
 		}
 		if (neighbour.state().isSignalSource()) {
 			offered.addAll(REDSTONE);

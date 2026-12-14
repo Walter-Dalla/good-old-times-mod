@@ -2,9 +2,15 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.buildcraft.BuildCraftBuilders;
+import com.goodoldtimes.buildcraft.BuildCraftFactory;
 import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
+import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.buildcraft.BuildCraftGates;
+import com.goodoldtimes.buildcraft.FillerBlockEntity;
 import com.goodoldtimes.buildcraft.GateNeighbourStatements;
+import com.goodoldtimes.buildcraft.QuarryBlockEntity;
+import com.goodoldtimes.buildcraft.builders.FillerRule;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.GateMenu;
 import com.goodoldtimes.buildcraft.GateStatements;
@@ -681,6 +687,74 @@ public class BuildCraftGateGameTests {
 		reads(helper, pipe, Statements.LIQUID_FULL, none, true);
 		reads(helper, pipe, Statements.LIQUID_SPACE, none, false);
 		helper.succeed();
+	}
+
+	/**
+	 * A refinery beside a gated pipe offers the machine triggers and no machine action. Empty, it
+	 * reads inactive; with a bucket of oil its recipe matches and it reads active.
+	 */
+	@GameTest(maxTicks = 100)
+	public void machineTriggerFollowsTheRefinery(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), BuildCraftFactoryMachines.REFINERY);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		BlockPos at = helper.absolutePos(pos);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), at);
+		check(helper, offered.containsAll(GateNeighbourStatements.MACHINE), "a refinery does not offer the machine triggers: " + offered);
+		List<Statements.Action> actions = GateStatements.offeredActions(helper.getLevel(), at);
+		check(helper, !actions.contains(Statements.ON), "a refinery offers the machine actions: " + actions);
+		reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, false);
+		reads(helper, pipe, Statements.MACHINE_INACTIVE, ItemStack.EMPTY, true);
+
+		Storage<FluidVariant> storage = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos.north()), Direction.UP);
+		check(helper, storage != null, "no fluid storage on the refinery");
+		try (Transaction transaction = Transaction.openOuter()) {
+			storage.insert(FluidVariant.of(BuildCraftFluids.OIL), FluidConstants.BUCKET, transaction);
+			transaction.commit();
+		}
+		helper.succeedWhen(() -> {
+			reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, true);
+			reads(helper, pipe, Statements.MACHINE_INACTIVE, ItemStack.EMPTY, false);
+		});
+	}
+
+	/** A quarry reads active while it builds its frame, as in the original (it has not dug a block yet). */
+	@GameTest
+	public void machineTriggerHoldsWhileTheQuarryBuildsItsFrame(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), BuildCraftFactory.QUARRY);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		QuarryBlockEntity quarry = helper.getBlockEntity(pos.north(), QuarryBlockEntity.class);
+		check(helper, quarry.phase() == QuarryBlockEntity.Phase.FRAME, "the quarry is in phase " + quarry.phase());
+		reads(helper, pipe, Statements.MACHINE_ACTIVE, ItemStack.EMPTY, true);
+		reads(helper, pipe, Statements.MACHINE_INACTIVE, ItemStack.EMPTY, false);
+		helper.succeed();
+	}
+
+	/**
+	 * A filler beside a gated pipe offers on, off and loop. A gate whose trigger holds (no redstone
+	 * reaches the pipe) with the off action sets the filler to off at its next resolution.
+	 */
+	@GameTest(maxTicks = 100)
+	public void gateActionOffStopsTheFiller(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), BuildCraftBuilders.FILLER);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		List<Statements.Action> actions = GateStatements.offeredActions(helper.getLevel(), helper.absolutePos(pos));
+		check(helper, actions.containsAll(GateNeighbourStatements.MACHINE_ACTIONS), "a filler does not offer on, off and loop: " + actions);
+		FillerBlockEntity filler = helper.getBlockEntity(pos.north(), FillerBlockEntity.class);
+		check(helper, filler.mode() != FillerRule.Mode.OFF, "the filler starts off");
+		choose(helper, menu(helper, pipe), 0, Statements.REDSTONE_INACTIVE, Statements.OFF);
+		helper.runAfterDelay(GateLogic.PERIOD + 5, () -> {
+			check(helper, filler.mode() == FillerRule.Mode.OFF, "the filler is " + filler.mode());
+			helper.succeed();
+		});
 	}
 
 	/** Pours up to {@code droplets} of water into the tank at {@code pos}. */
