@@ -92,6 +92,25 @@ No original o par de redstone vinha dos vizinhos: de um cano vizinho que tivesse
 
 Código: `GateLogic` (`resolve`, `PERIOD`, `offeredActions`, `pipeTriggers`); o valor de cada gatilho vem de quem chama (`GateLogic.TriggerValue`, com a casa, para achar o parâmetro).
 
+## Como cada gatilho é lido
+
+Há dois tipos de gatilho, como no original. O **gatilho do cano** lê o próprio cano do portão. O **gatilho de vizinho** lê os blocos em volta: vale quando vale para qualquer um dos seis vizinhos que não seja um cano (um cano vizinho nunca conta). Um gatilho sem leitura registrada nunca é verdadeiro.
+
+Gatilhos do cano:
+
+- `redstone_active` / `redstone_inactive`: chega / não chega redstone ao cano, de qualquer lado;
+- os oito de sinal: a força do fio da cor no cano é maior que 0 / é 0;
+- `pipe_empty`: no cano de itens, nenhum item viajando; no de líquido, nenhuma das seis seções das faces mostra líquido (a média dos últimos ticks, a mesma que o desenho usa; o centro não conta); no de energia, nenhuma face mostra energia (o mesmo valor que o desenho usa); no de estrutura, nunca;
+- `pipe_items`: há item viajando; com parâmetro, um deles é do mesmo item (o item basta, sem olhar componentes);
+- `pipe_liquids`: alguma seção de face mostra líquido; com parâmetro que contém líquido (um balde cheio, por exemplo), esse líquido; um parâmetro que não contém líquido aceita qualquer um, como no original;
+- `pipe_energy`: alguma face mostra energia.
+
+Um gatilho de conteúdo lido num cano de outro transporte é falso.
+
+Quem oferece: o próprio cano dá os seus gatilhos e ações (ver "O que a tela do portão oferece"); os vizinhos dão os seus por provedores que cada parte do mod registra (`GateStatements.registerNeighbourProvider`), consultados para cada vizinho que não é cano, na ordem das direções, sem repetir. A tela lista os do cano primeiro e os dos vizinhos depois.
+
+Código: `GateStatements` (as leituras, os provedores, as listas oferecidas); `PipeGate.triggerValue` pergunta a ele.
+
 ## Fios e portão no cano
 
 Todo cano guarda os seus fios e o seu portão, o de estrutura inclusive (que ganhou uma entidade de bloco só para isso). O cano salva quais dos quatro fios tem, o tipo do portão e, por casa, o gatilho, o item do parâmetro e a ação; um cano salvo antes desta execução carrega sem fio nem portão, e um id de gatilho ou ação que ninguém conhece carrega como casa vazia. As forças dos fios, o que o portão transmite e a saída de redstone não são salvos: voltam no primeiro tick e na primeira decisão do portão.

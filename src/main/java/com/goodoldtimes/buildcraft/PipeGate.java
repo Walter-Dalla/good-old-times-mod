@@ -236,9 +236,13 @@ public final class PipeGate implements WireSignal.Host {
 		return level.getBlockEntity(at) instanceof GenericPipeBlockEntity other ? other : null;
 	}
 
-	/** Whether the redstone trigger and the others of {@code slot} hold; every trigger answers false for now. */
+	/**
+	 * Whether the trigger of {@code slot}, with its parameter, holds ({@link GateStatements#active});
+	 * false for an empty slot.
+	 */
 	public boolean triggerValue(int slot) {
-		return false;
+		Statements.Trigger trigger = triggers[slot];
+		return trigger != null && GateStatements.active(pipe, trigger, parameters[slot]);
 	}
 
 	/**

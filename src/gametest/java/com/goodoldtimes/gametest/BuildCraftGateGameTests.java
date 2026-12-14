@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import com.goodoldtimes.buildcraft.BuildCraftGates;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.GateStatements;
 import com.goodoldtimes.buildcraft.GenericPipeBlockEntity;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.PipeGate;
@@ -254,6 +255,69 @@ public class BuildCraftGateGameTests {
 					kind + ": a bare pipe sends " + plain);
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * A cobblestone item put in a gated pipe: the items trigger holds, with no parameter and with
+	 * cobblestone, not with diamond, and the pipe is no longer empty; a bare pipe beside reads empty.
+	 */
+	@GameTest
+	public void pipeItemsTriggerSeesATravellingItem(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(1, 2, 1);
+		BlockPos other = new BlockPos(4, 2, 1);
+		helper.setBlock(pos.north(), Blocks.CHEST);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(other, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		PipeGate gate = pipe.gate();
+		gate.setKind(GateKind.AND_3);
+		gate.setTrigger(0, Statements.PIPE_ITEMS);
+		gate.setTrigger(1, Statements.PIPE_ITEMS);
+		gate.setParameter(1, new ItemStack(Items.COBBLESTONE));
+		gate.setTrigger(2, Statements.PIPE_ITEMS);
+		gate.setParameter(2, new ItemStack(Items.DIAMOND));
+		gate.setTrigger(3, Statements.PIPE_EMPTY);
+		check(helper, !gate.triggerValue(0) && gate.triggerValue(3), "before any item: items " + gate.triggerValue(0) + ", empty " + gate.triggerValue(3));
+
+		check(helper, BuildCraftItemPipeGameTests.insert(helper, pos, Direction.NORTH, new ItemStack(Items.COBBLESTONE)) == 1, "the pipe did not take the item");
+		check(helper, gate.triggerValue(0), "the items trigger without parameter does not see the item");
+		check(helper, gate.triggerValue(1), "the items trigger with cobblestone does not see the item");
+		check(helper, !gate.triggerValue(2), "the items trigger with diamond sees the cobblestone");
+		check(helper, !gate.triggerValue(3), "the pipe reads empty with an item in it");
+		GenericPipeBlockEntity bare = pipe(helper, other);
+		check(helper, GateStatements.active(bare, Statements.PIPE_EMPTY, ItemStack.EMPTY), "the bare pipe is not empty");
+		check(helper, !GateStatements.active(bare, Statements.PIPE_ITEMS, ItemStack.EMPTY), "the bare pipe has items");
+		check(helper, !GateStatements.active(pipe, Statements.PIPE_LIQUIDS, ItemStack.EMPTY), "the item pipe carries liquid");
+		helper.succeed();
+	}
+
+	/**
+	 * A red wire along two pipes, the second with an iron gate: its red signal trigger holds while
+	 * the first pipe broadcasts and drops when it stops; the inactive trigger the other way round.
+	 */
+	@GameTest
+	public void signalTriggerFollowsTheWire(GameTestHelper helper) {
+		BlockPos first = new BlockPos(1, 2, 1);
+		BlockPos second = first.east();
+		for (BlockPos pos : new BlockPos[] {first, second}) {
+			helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+			pipe(helper, pos).gate().addWire(WireColor.RED);
+		}
+		PipeGate gate = pipe(helper, second).gate();
+		gate.setKind(GateKind.AND_2);
+		gate.setTrigger(0, Statements.RED_SIGNAL_ACTIVE);
+		gate.setTrigger(1, Statements.RED_SIGNAL_INACTIVE);
+		check(helper, GateStatements.pipeTriggers(pipe(helper, second)).contains(Statements.RED_SIGNAL_ACTIVE), "the iron gate does not offer the red signal");
+		check(helper, !gate.triggerValue(0) && gate.triggerValue(1), "with no signal: active " + gate.triggerValue(0) + ", inactive " + gate.triggerValue(1));
+		pipe(helper, first).gate().setBroadcast(WireColor.RED, true);
+		helper.runAfterDelay(5, () -> {
+			check(helper, gate.triggerValue(0) && !gate.triggerValue(1), "while broadcasting: active " + gate.triggerValue(0) + ", inactive " + gate.triggerValue(1));
+			pipe(helper, first).gate().setBroadcast(WireColor.RED, false);
+			helper.runAfterDelay(5, () -> {
+				check(helper, !gate.triggerValue(0) && gate.triggerValue(1), "after the broadcast: active " + gate.triggerValue(0) + ", inactive " + gate.triggerValue(1));
+				helper.succeed();
+			});
+		});
 	}
 
 	/** The redstone the pipe at {@code pos} gives to its neighbour on {@code side}. */
