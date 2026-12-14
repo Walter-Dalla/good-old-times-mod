@@ -668,4 +668,6 @@ Conquistas (avanços) não são um tipo desta tabela. A aba "IndustrialCraft 2" 
 
 Componentes de dados da arma, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:portal_gun_channel` (o par de portais da arma, `def`, `coop_a`, `coop_b` ou `self`; `PortalGun.CHANNEL`), `good-old-times:portal_gun_single` (se a arma dispara uma cor só, `none`, `blue` ou `orange`; `PortalGun.SINGLE`) e `good-old-times:portal_gun_last` (a última cor disparada, `blue` ou `orange`; `PortalGun.LAST`); pacote `portalgun`, execução portalgun-core.
 
+Entidade da área: `good-old-times:portal_projectile` (o disparo da arma, não salvo com o mundo; `PortalGun.PORTAL_PROJECTILE`, pacote `portalgun`, execução portalgun-core). Tipo de partícula da área: `good-old-times:portal_spark` (as faíscas de um disparo que não abre portal, na cor do disparo; `PortalGun.PORTAL_SPARK`, pacote `portalgun`, execução portalgun-core).
+
 Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portalgun.fire_blue`, `portalgun.fire_orange`, `portalgun.open_blue`, `portalgun.open_orange`, `portalgun.invalid_surface`, `portalgun.close`, `portalgun.enter`, `portalgun.exit`, `portalgun.equip` e `portalgun.reset`, todos no espaço `good-old-times` (`PortalGunSounds`, arquivos em `sounds.json`, pacote `portalgun`, execução portalgun-core).

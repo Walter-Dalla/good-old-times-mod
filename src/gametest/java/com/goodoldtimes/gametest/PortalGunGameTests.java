@@ -9,6 +9,7 @@ import com.goodoldtimes.portalgun.PortalBlockEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunItem;
 import com.goodoldtimes.portalgun.PortalNetwork;
+import com.goodoldtimes.portalgun.PortalProjectileEntity;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
@@ -48,6 +49,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of Portal Gun. */
 public class PortalGunGameTests {
@@ -340,6 +342,60 @@ public class PortalGunGameTests {
 		helper.killAllEntitiesOfClass(FallingBlockEntity.class);
 		PortalNetwork.of(level).closeKey(level, key);
 		helper.succeed();
+	}
+
+	/** A shot at a stone wall opens a wall portal of two cells in front of the face it hits, and ends. */
+	@GameTest
+	public void projectileOpensTwoCells(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "projectileOpensTwoCells");
+		wall(helper, 3, 5, Blocks.STONE);
+		shoot(helper, key, PortalColour.BLUE);
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 4));
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 1, 4));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 1, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			check(helper, helper.getEntities(PortalGun.PORTAL_PROJECTILE).isEmpty(), "the shot did not end");
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** Iron bars on the way do not stop the shot: the portal opens on the wall behind them. */
+	@GameTest
+	public void ironBarsLetTheProjectilePass(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "ironBarsLetTheProjectilePass");
+		wall(helper, 3, 5, Blocks.STONE);
+		helper.setBlock(new BlockPos(3, 2, 2), Blocks.IRON_BARS);
+		shoot(helper, key, PortalColour.ORANGE);
+		helper.runAfterDelay(4, () -> {
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 4));
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 1, 4));
+			helper.assertBlockPresent(Blocks.IRON_BARS, new BlockPos(3, 2, 2));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 2, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** A shot at glass opens nothing and ends there. */
+	@GameTest
+	public void glassGetsNoPortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "glassGetsNoPortal");
+		wall(helper, 3, 5, Blocks.GLASS);
+		shoot(helper, key, PortalColour.BLUE);
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 4));
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 1, 4));
+			helper.assertBlockPresent(Blocks.GLASS, new BlockPos(3, 2, 5));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 0, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			check(helper, helper.getEntities(PortalGun.PORTAL_PROJECTILE).isEmpty(), "the shot did not end");
+			helper.succeed();
+		});
+	}
+
+	/** A shot from {@code (3.5, 2.5, 0.5)} toward +z at the gun's speed. */
+	private static void shoot(GameTestHelper helper, ChannelKey key, PortalColour colour) {
+		PortalProjectileEntity.launch(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 2.5, 0.5)), new Vec3(0.0, 0.0, 5.0), key, colour);
 	}
 
 	/** A column of {@code block} at {@code (x, 1, z)} and {@code (x, 2, z)}. */

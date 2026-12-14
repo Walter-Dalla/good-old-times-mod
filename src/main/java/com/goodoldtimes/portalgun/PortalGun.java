@@ -17,7 +17,14 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -25,7 +32,7 @@ import net.minecraft.world.level.material.PushReaction;
 
 /**
  * Registration of Portal Gun ({@code docs/modpack/portal-gun.md}): the gun, its three components,
- * its sounds and the portal block.
+ * its sounds, the portal block, the shot and its sparks.
  */
 public final class PortalGun {
 	/** The pair of portals the gun opens, by {@link PortalChannel#serialName()}. Saved with the stack and sent to the client. */
@@ -60,6 +67,21 @@ public final class PortalGun {
 	public static final BlockEntityType<PortalBlockEntity> PORTAL_BLOCK_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("portal"),
 			FabricBlockEntityTypeBuilder.create(PortalBlockEntity::new, PORTAL).build());
+
+	private static final ResourceKey<EntityType<?>> PROJECTILE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("portal_projectile"));
+	/** The shot, id {@code good-old-times:portal_projectile}; never saved with the world, sent every tick. */
+	public static final EntityType<PortalProjectileEntity> PORTAL_PROJECTILE = Registry.register(BuiltInRegistries.ENTITY_TYPE, PROJECTILE_KEY,
+			EntityType.Builder.<PortalProjectileEntity>of(PortalProjectileEntity::new, MobCategory.MISC)
+					.sized(0.5f, 0.5f)
+					.eyeHeight(0.0f)
+					.noSave()
+					.noLootTable()
+					.clientTrackingRange(10)
+					.updateInterval(1)
+					.build(PROJECTILE_KEY));
+	/** The sparks of a shot that opens no portal, id {@code good-old-times:portal_spark}, tinted with the shot's colour. */
+	public static final ParticleType<ColorParticleOption> PORTAL_SPARK = Registry.register(BuiltInRegistries.PARTICLE_TYPE,
+			GoodOldTimes.id("portal_spark"), FabricParticleTypes.complex(ColorParticleOption::codec, ColorParticleOption::streamCodec));
 
 	private PortalGun() {
 	}
