@@ -147,6 +147,8 @@ Máquinas que o portão vê, e quando cada uma está "trabalhando":
 
 Ações `on`, `off`, `loop`: oferecidas quando um vizinho aceita ações (no original, só o preenchedor). Cada vez que o portão resolve uma delas como verdadeira, ela vai para todas as máquinas vizinhas; a que não aceita ações ignora.
 
+Motores: um motor vizinho troca a lista padrão pela sua, como no original: os quatro gatilhos de calor (`engine_blue`, `engine_green`, `engine_yellow`, `engine_red`, cada um verdadeiro quando o estágio do motor é dessa cor; no estágio de explosão nenhum vale), mais os quatro de líquido no motor a combustão ou os quatro de inventário no motor a vapor; o motor de redstone só tem os de calor. Os tanques do motor a combustão (combustível, depois arrefecimento, com a capacidade de cada um) são lidos direto do motor, de qualquer lado: a face dele só recebe líquido e não deixa ver o que tem dentro.
+
 Código: `GateNeighbourStatements` (registrado em `BuildCraftGates.register`).
 
 ## A tela do portão: escolhas

@@ -3,7 +3,10 @@ package com.goodoldtimes.gametest;
 import java.util.List;
 
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
+import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftFactory;
+import com.goodoldtimes.buildcraft.EngineBlockEntity;
+import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.buildcraft.BuildCraftGates;
@@ -11,6 +14,7 @@ import com.goodoldtimes.buildcraft.FillerBlockEntity;
 import com.goodoldtimes.buildcraft.GateNeighbourStatements;
 import com.goodoldtimes.buildcraft.QuarryBlockEntity;
 import com.goodoldtimes.buildcraft.builders.FillerRule;
+import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.GateMenu;
 import com.goodoldtimes.buildcraft.GateStatements;
@@ -755,6 +759,58 @@ public class BuildCraftGateGameTests {
 			check(helper, filler.mode() == FillerRule.Mode.OFF, "the filler is " + filler.mode());
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A redstone engine beside a gated pipe offers only the four heat triggers, and the one of its
+	 * stage holds as its energy rises (a tenth, two fifths, three fifths, nine tenths of the
+	 * maximum). A steam engine adds the inventory four, a combustion engine the liquid four, read on
+	 * its tanks: empty, then holding water once it has coolant.
+	 */
+	@GameTest
+	public void engineHeatTriggerFollowsTheStage(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), BuildCraftEnergy.block(EngineKind.REDSTONE));
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		BlockPos at = helper.absolutePos(pos);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), at);
+		List<Statements.Trigger> neighbours = offered.subList(GateStatements.pipeTriggers(pipe).size(), offered.size());
+		check(helper, neighbours.equals(GateNeighbourStatements.ENGINE_HEAT), "a redstone engine offers " + neighbours);
+
+		EngineBlockEntity engine = helper.getBlockEntity(pos.north(), EngineBlockEntity.class);
+		int max = engine.rule().maxEnergy();
+		float[] shares = {0.1F, 0.4F, 0.6F, 0.9F};
+		for (int i = 0; i < shares.length; i++) {
+			engine.rule().setEnergy((int) (max * shares[i]));
+			for (int j = 0; j < GateNeighbourStatements.ENGINE_HEAT.size(); j++) {
+				reads(helper, pipe, GateNeighbourStatements.ENGINE_HEAT.get(j), ItemStack.EMPTY, i == j);
+			}
+		}
+
+		helper.setBlock(pos.north(), BuildCraftEnergy.block(EngineKind.STEAM));
+		List<Statements.Trigger> steam = GateStatements.neighbourTriggers(helper.getLevel(), at);
+		check(helper, steam.equals(concat(GateNeighbourStatements.ENGINE_HEAT, GateNeighbourStatements.INVENTORY)), "a steam engine offers " + steam);
+		reads(helper, pipe, Statements.INVENTORY_EMPTY, ItemStack.EMPTY, true);
+
+		helper.setBlock(pos.north(), BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		List<Statements.Trigger> combustion = GateStatements.neighbourTriggers(helper.getLevel(), at);
+		check(helper, combustion.equals(concat(GateNeighbourStatements.ENGINE_HEAT, GateNeighbourStatements.LIQUID)),
+				"a combustion engine offers " + combustion);
+		reads(helper, pipe, Statements.LIQUID_EMPTY, ItemStack.EMPTY, true);
+		EngineBlockEntity iron = helper.getBlockEntity(pos.north(), EngineBlockEntity.class);
+		((CombustionEngineRule) iron.rule()).fillCoolant(CombustionEngineRule.BUCKET, true);
+		reads(helper, pipe, Statements.LIQUID_EMPTY, ItemStack.EMPTY, false);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, new ItemStack(Items.WATER_BUCKET), true);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, new ItemStack(Items.LAVA_BUCKET), false);
+		helper.succeed();
+	}
+
+	private static <T> List<T> concat(List<T> first, List<T> second) {
+		List<T> both = new java.util.ArrayList<>(first);
+		both.addAll(second);
+		return both;
 	}
 
 	/** Pours up to {@code droplets} of water into the tank at {@code pos}. */

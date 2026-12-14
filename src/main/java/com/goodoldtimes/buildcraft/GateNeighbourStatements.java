@@ -5,6 +5,9 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
+import com.goodoldtimes.buildcraft.energy.EnergyStage;
+import com.goodoldtimes.buildcraft.energy.EngineFuel;
 import com.goodoldtimes.buildcraft.gate.GateMachine;
 import com.goodoldtimes.buildcraft.gate.Statements;
 
@@ -17,12 +20,15 @@ import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 /**
  * The gate triggers read on the blocks beside a gated pipe, and the provider that offers them, as
  * BuildCraft 3.1.5's default trigger provider did: the four inventory triggers for a block with
  * item storage on the face toward the pipe, the four liquid triggers for a block with fluid
- * storage there, the two redstone triggers for a block that is a signal source. Registered once
+ * storage there, the machine pair for a {@link GateMachine}, the two redstone triggers for a block
+ * that is a signal source, and on, off, loop beside a machine that accepts actions. An engine
+ * replaces that list with its heat triggers (and its tanks or its slot). Registered once
  * from {@link BuildCraftGates#register()}.
  */
 public final class GateNeighbourStatements {
@@ -36,6 +42,9 @@ public final class GateNeighbourStatements {
 	public static final List<Statements.Trigger> MACHINE = List.of(Statements.MACHINE_ACTIVE, Statements.MACHINE_INACTIVE);
 	/** The machine actions, offered beside a machine that accepts them. */
 	public static final List<Statements.Action> MACHINE_ACTIONS = List.of(Statements.ON, Statements.OFF, Statements.LOOP);
+	/** The engine heat triggers, one per stage colour, offered beside an engine. */
+	public static final List<Statements.Trigger> ENGINE_HEAT = List.of(Statements.ENGINE_BLUE, Statements.ENGINE_GREEN,
+			Statements.ENGINE_YELLOW, Statements.ENGINE_RED);
 	/** The redstone triggers (read on the pipe itself), offered beside a signal source. */
 	public static final List<Statements.Trigger> REDSTONE = List.of(Statements.REDSTONE_ACTIVE, Statements.REDSTONE_INACTIVE);
 
@@ -54,7 +63,7 @@ public final class GateNeighbourStatements {
 	private static final GateStatements.NeighbourProvider PROVIDER = new GateStatements.NeighbourProvider() {
 		@Override
 		public List<Statements.Trigger> triggers(GateStatements.Neighbour neighbour) {
-			return defaultTriggers(neighbour);
+			return neighbour.entity() instanceof EngineBlockEntity engine ? engineTriggers(engine) : defaultTriggers(neighbour);
 		}
 
 		@Override
@@ -86,7 +95,33 @@ public final class GateNeighbourStatements {
 				(neighbour, parameter) -> neighbour.entity() instanceof GateMachine machine && machine.gateActive());
 		GateStatements.registerNeighbourTrigger(Statements.MACHINE_INACTIVE,
 				(neighbour, parameter) -> neighbour.entity() instanceof GateMachine machine && !machine.gateActive());
+		registerHeat(Statements.ENGINE_BLUE, EnergyStage.BLUE);
+		registerHeat(Statements.ENGINE_GREEN, EnergyStage.GREEN);
+		registerHeat(Statements.ENGINE_YELLOW, EnergyStage.YELLOW);
+		registerHeat(Statements.ENGINE_RED, EnergyStage.RED);
 		GateStatements.registerNeighbourProvider(PROVIDER);
+	}
+
+	/** The heat trigger of {@code stage}: true while the neighbouring engine's stage is that colour. */
+	private static void registerHeat(Statements.Trigger trigger, EnergyStage stage) {
+		GateStatements.registerNeighbourTrigger(trigger,
+				(neighbour, parameter) -> neighbour.entity() instanceof EngineBlockEntity engine && engine.stage() == stage);
+	}
+
+	/**
+	 * An engine replaces the default list: the four heat triggers, then the liquid four for the
+	 * combustion engine or the inventory four for the steam engine; nothing more for the redstone
+	 * engine.
+	 */
+	private static List<Statements.Trigger> engineTriggers(EngineBlockEntity engine) {
+		List<Statements.Trigger> offered = new ArrayList<>(ENGINE_HEAT);
+		switch (engine.kind()) {
+			case COMBUSTION -> offered.addAll(LIQUID);
+			case STEAM -> offered.addAll(INVENTORY);
+			case REDSTONE -> {
+			}
+		}
+		return offered;
 	}
 
 	/** The default list: inventory, liquid, then redstone, each when the neighbour has what it reads. */
@@ -142,8 +177,15 @@ public final class GateNeighbourStatements {
 		};
 	}
 
-	/** The tanks seen from the pipe's side: every view of the neighbour's fluid storage on that face. */
+	/**
+	 * The tanks seen from the pipe's side: every view of the neighbour's fluid storage on that face.
+	 * The combustion engine's storage only takes liquid in, so its two tanks (fuel, then coolant)
+	 * are read from its rule, from any side, as the original listed them.
+	 */
 	static List<Tank> tanks(GateStatements.Neighbour neighbour) {
+		if (neighbour.entity() instanceof EngineBlockEntity engine) {
+			return engine.rule() instanceof CombustionEngineRule combustion ? engineTanks(combustion) : List.of();
+		}
 		Storage<FluidVariant> storage = FluidStorage.SIDED.find(neighbour.level(), neighbour.pos(), neighbour.state(), neighbour.entity(),
 				neighbour.face());
 		if (storage == null) {
@@ -176,6 +218,19 @@ public final class GateNeighbourStatements {
 			case SPACE -> tanks.stream().anyMatch(tank -> tank.amount() == 0 || tank.amount() < tank.capacity() && matches(tank, searched));
 			case FULL -> tanks.stream().allMatch(tank -> tank.amount() >= tank.capacity());
 		};
+	}
+
+	private static List<Tank> engineTanks(CombustionEngineRule combustion) {
+		EngineFuel fuel = combustion.fuel();
+		Fluid fuelFluid = fuel == null ? null : switch (fuel) {
+			case LAVA -> Fluids.LAVA;
+			case OIL -> BuildCraftFluids.OIL;
+			case FUEL -> BuildCraftFluids.FUEL;
+		};
+		int fuelQty = combustion.fuelQty();
+		int coolantQty = combustion.coolantQty();
+		return List.of(new Tank(fuelQty == 0 ? null : fuelFluid, fuelQty, CombustionEngineRule.TANK),
+				new Tank(coolantQty == 0 ? null : Fluids.WATER, coolantQty, CombustionEngineRule.TANK));
 	}
 
 	private static boolean matches(Tank tank, @Nullable Fluid searched) {
