@@ -2,7 +2,9 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
 import com.goodoldtimes.buildcraft.BuildCraftGates;
+import com.goodoldtimes.buildcraft.GateNeighbourStatements;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.GateMenu;
 import com.goodoldtimes.buildcraft.GateStatements;
@@ -20,6 +22,7 @@ import com.goodoldtimes.buildcraft.gate.WireColor;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
@@ -41,6 +44,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -596,6 +600,103 @@ public class BuildCraftGateGameTests {
 	/** Presses the menu button {@code id} as a mock player. */
 	private static boolean click(GameTestHelper helper, GateMenu menu, int id) {
 		return menu.clickMenuButton(helper.makeMockPlayer(GameType.SURVIVAL), id);
+	}
+
+	/**
+	 * A chest beside a gated pipe offers the four inventory triggers. Empty: empty and space hold,
+	 * contains and full do not; one cobblestone: contains holds, and with a dirt parameter it does
+	 * not. Every slot with 63 cobblestone: full holds; space holds for a cobblestone parameter (a
+	 * stack not full) and not for dirt.
+	 */
+	@GameTest
+	public void inventoryTriggersFollowAChest(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), Blocks.CHEST);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(pos));
+		check(helper, offered.containsAll(GateNeighbourStatements.INVENTORY), "a chest does not offer the inventory triggers: " + offered);
+		check(helper, !offered.contains(Statements.LIQUID_EMPTY), "a chest offers the liquid triggers: " + offered);
+
+		ItemStack none = ItemStack.EMPTY;
+		ItemStack dirt = new ItemStack(Items.DIRT);
+		ItemStack cobblestone = new ItemStack(Items.COBBLESTONE);
+		reads(helper, pipe, Statements.INVENTORY_EMPTY, none, true);
+		reads(helper, pipe, Statements.INVENTORY_SPACE, none, true);
+		reads(helper, pipe, Statements.INVENTORY_CONTAINS, none, false);
+		reads(helper, pipe, Statements.INVENTORY_FULL, none, false);
+
+		ChestBlockEntity chest = helper.getBlockEntity(pos.north(), ChestBlockEntity.class);
+		chest.setItem(0, new ItemStack(Items.COBBLESTONE));
+		reads(helper, pipe, Statements.INVENTORY_CONTAINS, none, true);
+		reads(helper, pipe, Statements.INVENTORY_EMPTY, none, false);
+		reads(helper, pipe, Statements.INVENTORY_CONTAINS, cobblestone, true);
+		reads(helper, pipe, Statements.INVENTORY_CONTAINS, dirt, false);
+
+		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+			chest.setItem(slot, new ItemStack(Items.COBBLESTONE, 63));
+		}
+		reads(helper, pipe, Statements.INVENTORY_FULL, none, true);
+		reads(helper, pipe, Statements.INVENTORY_SPACE, none, false);
+		reads(helper, pipe, Statements.INVENTORY_SPACE, cobblestone, true);
+		reads(helper, pipe, Statements.INVENTORY_SPACE, dirt, false);
+		helper.succeed();
+	}
+
+	/**
+	 * A tank beside a gated pipe offers the four liquid triggers. Empty: empty and space hold. One
+	 * bucket of water: contains holds, also for a water bucket parameter, not for a lava bucket;
+	 * space holds for water and not for lava. Filled to the top: full holds and space does not.
+	 */
+	@GameTest
+	public void liquidTriggersFollowATank(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), BuildCraftFactoryMachines.TANK);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(pos));
+		check(helper, offered.containsAll(GateNeighbourStatements.LIQUID), "a tank does not offer the liquid triggers: " + offered);
+		check(helper, !offered.contains(Statements.INVENTORY_EMPTY), "a tank offers the inventory triggers: " + offered);
+
+		ItemStack none = ItemStack.EMPTY;
+		ItemStack water = new ItemStack(Items.WATER_BUCKET);
+		ItemStack lava = new ItemStack(Items.LAVA_BUCKET);
+		reads(helper, pipe, Statements.LIQUID_EMPTY, none, true);
+		reads(helper, pipe, Statements.LIQUID_SPACE, none, true);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, none, false);
+		reads(helper, pipe, Statements.LIQUID_FULL, none, false);
+
+		fillTank(helper, pos.north(), FluidConstants.BUCKET);
+		reads(helper, pipe, Statements.LIQUID_EMPTY, none, false);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, none, true);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, water, true);
+		reads(helper, pipe, Statements.LIQUID_CONTAINS, lava, false);
+		reads(helper, pipe, Statements.LIQUID_SPACE, water, true);
+		reads(helper, pipe, Statements.LIQUID_SPACE, lava, false);
+		reads(helper, pipe, Statements.LIQUID_FULL, none, false);
+
+		fillTank(helper, pos.north(), 100 * FluidConstants.BUCKET);
+		reads(helper, pipe, Statements.LIQUID_FULL, none, true);
+		reads(helper, pipe, Statements.LIQUID_SPACE, none, false);
+		helper.succeed();
+	}
+
+	/** Pours up to {@code droplets} of water into the tank at {@code pos}. */
+	private static void fillTank(GameTestHelper helper, BlockPos pos, long droplets) {
+		Storage<FluidVariant> storage = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), Direction.UP);
+		check(helper, storage != null, "no fluid storage at " + pos);
+		try (Transaction transaction = Transaction.openOuter()) {
+			storage.insert(FluidVariant.of(Fluids.WATER), droplets, transaction);
+			transaction.commit();
+		}
+	}
+
+	/** Checks that {@code trigger} with {@code parameter} reads {@code expected} for the gate on {@code pipe}. */
+	private static void reads(GameTestHelper helper, GenericPipeBlockEntity pipe, Statements.Trigger trigger, ItemStack parameter, boolean expected) {
+		boolean value = GateStatements.active(pipe, trigger, parameter);
+		check(helper, value == expected, trigger.id() + " with " + parameter + " reads " + value + ", not " + expected);
 	}
 
 	/** The server menu over the gate of {@code pipe}, opened by a mock player. */
