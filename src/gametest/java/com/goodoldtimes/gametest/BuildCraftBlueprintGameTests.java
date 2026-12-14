@@ -20,8 +20,37 @@ import com.goodoldtimes.buildcraft.BlueprintCell;
 import com.goodoldtimes.buildcraft.BlueprintItem;
 import com.goodoldtimes.buildcraft.BlueprintStore;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
+import com.goodoldtimes.buildcraft.BuilderBlock;
+import com.goodoldtimes.buildcraft.BuilderBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
 import com.goodoldtimes.buildcraft.builders.BlueprintName;
+import com.goodoldtimes.advancedmachines.AdvancedKind;
+import com.goodoldtimes.advancedmachines.AdvancedMachines;
+import com.goodoldtimes.buildcraft.Ic2BlueprintRules;
+import com.goodoldtimes.ic2.CableBlock;
+import com.goodoldtimes.ic2.Ic2Crops;
+import com.goodoldtimes.ic2.Ic2Mining;
+import com.goodoldtimes.ic2.Ic2Personal;
+import com.goodoldtimes.ic2.Ic2Reactor;
+import com.goodoldtimes.ic2.Ic2Terraformer;
+import com.goodoldtimes.ic2.energy.TransformerTier;
+import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
+import com.goodoldtimes.ic2.EuStorageBlock;
+import com.goodoldtimes.ic2.FoamWallBlock;
+import com.goodoldtimes.ic2.GeneratorBlock;
+import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Construction;
+import com.goodoldtimes.ic2.Ic2Devices;
+import com.goodoldtimes.ic2.Ic2Foam;
+import com.goodoldtimes.ic2.Ic2Generators;
+import com.goodoldtimes.ic2.Ic2Machines;
+import com.goodoldtimes.ic2.LuminatorBlock;
+import com.goodoldtimes.ic2.MachineBlock;
+import com.goodoldtimes.ic2.ScaffoldBlock;
+import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.generator.GeneratorKind;
+import com.goodoldtimes.ic2.machine.MachineKind;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -42,6 +71,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -51,6 +81,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -62,6 +93,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 /** In-world checks of the blueprints, the architect and the library of BuildCraft Builders. */
 public class BuildCraftBlueprintGameTests {
@@ -763,6 +795,186 @@ public class BuildCraftBlueprintGameTests {
 			}
 		}
 		throw helper.assertionException(Component.literal("entry " + number + " is not in the list"));
+	}
+
+	/**
+	 * The IC2 blueprint rules (buildcraft-ic2.md § Plantas), captured, turned once and built
+	 * through {@link BlueprintBlockRules}. A macerator with energy and an input is captured with
+	 * its facing only: turned from north to east, built empty and without energy, for one
+	 * macerator. A generator turns the same way; a BatBox facing up stays up. A cable painted red
+	 * costs the cable and one use of the red painter and is built red; under blue foam it also
+	 * costs one construction foam and one use of the blue painter. A grey foam wall costs one
+	 * foam, a red one also the red painter; a reinforced wooden scaffold costs two sticks more;
+	 * the reinforced door costs one door from its lower half; a luminator turns the side it hangs
+	 * from.
+	 */
+	@GameTest
+	public void ic2BlocksKeepFacingAndCostTheirItem(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		MachineBlock maceratorBlock = Ic2Machines.electricBlock(MachineKind.MACERATOR);
+		helper.setBlock(FROM, maceratorBlock.defaultBlockState().setValue(MachineBlock.FACING, Direction.NORTH));
+		ElectricMachineBlockEntity macerator = helper.getBlockEntity(FROM, ElectricMachineBlockEntity.class);
+		macerator.buffer().setEnergy(500);
+		macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.COBBLESTONE, 3));
+		BlueprintCell cell = BlueprintBlockRules.capture(level, helper.absolutePos(FROM));
+		check(helper, cell != null && !cell.hasBlockEntityData(), "the macerator kept its data: " + cell);
+		BlueprintCell turned = BlueprintBlockRules.rotateLeft(cell);
+		check(helper, turned.state().getValue(MachineBlock.FACING) == Direction.EAST, "turned macerator " + turned.state());
+		costs(helper, turned, new ItemStack(maceratorBlock));
+		BlueprintBlockRules.build(turned, level, helper.absolutePos(TO));
+		helper.assertBlockProperty(TO, MachineBlock.FACING, Direction.EAST);
+		ElectricMachineBlockEntity built = helper.getBlockEntity(TO, ElectricMachineBlockEntity.class);
+		check(helper, built.buffer().energy() == 0 && built.isEmpty(), "the built macerator has " + built.buffer().energy() + " EU or items");
+
+		BlockPos generatorAt = FROM.south(2);
+		GeneratorBlock generatorBlock = Ic2Generators.block(GeneratorKind.GENERATOR);
+		helper.setBlock(generatorAt, generatorBlock.defaultBlockState().setValue(GeneratorBlock.FACING, Direction.NORTH));
+		BlueprintCell generator = BlueprintBlockRules.rotateLeft(BlueprintBlockRules.capture(level, helper.absolutePos(generatorAt)));
+		check(helper, generator.state().getValue(GeneratorBlock.FACING) == Direction.EAST, "turned generator " + generator.state());
+		costs(helper, generator, new ItemStack(generatorBlock));
+
+		BlockPos batBoxAt = FROM.south(4);
+		EuStorageBlock batBoxBlock = Ic2.storageBlock(StorageTier.BATBOX);
+		helper.setBlock(batBoxAt, batBoxBlock.defaultBlockState().setValue(EuStorageBlock.FACING, Direction.UP));
+		BlueprintCell batBox = BlueprintBlockRules.rotateLeft(BlueprintBlockRules.capture(level, helper.absolutePos(batBoxAt)));
+		check(helper, batBox.state().getValue(EuStorageBlock.FACING) == Direction.UP, "turned BatBox " + batBox.state());
+		costs(helper, batBox, new ItemStack(batBoxBlock));
+
+		BlockPos cableAt = TO.south(2);
+		CableBlock cableBlock = Ic2.cableBlock(CableType.COPPER_CABLE);
+		helper.setBlock(cableAt, cableBlock);
+		check(helper, cableBlock.paint(level, helper.absolutePos(cableAt), DyeColor.RED), "the cable took no paint");
+		BlueprintCell cable = BlueprintBlockRules.rotateLeft(BlueprintBlockRules.capture(level, helper.absolutePos(cableAt)));
+		costs(helper, cable, new ItemStack(Ic2.cableItem(CableType.COPPER_CABLE)), painterUse(DyeColor.RED));
+		BlockPos cableTo = TO.south(4);
+		BlueprintBlockRules.build(cable, level, helper.absolutePos(cableTo));
+		helper.assertBlockProperty(cableTo, CableBlock.COLOR, CableBlock.Color.RED);
+		check(helper, CableBlock.foam(level, helper.absolutePos(cableAt)), "the cable took no foam");
+		check(helper, cableBlock.paint(level, helper.absolutePos(cableAt), DyeColor.BLUE), "the foam took no paint");
+		BlueprintCell foamed = BlueprintBlockRules.capture(level, helper.absolutePos(cableAt));
+		costs(helper, foamed, new ItemStack(Ic2.cableItem(CableType.COPPER_CABLE)), painterUse(DyeColor.RED),
+				new ItemStack(Ic2Foam.CONSTRUCTION_FOAM_ITEM), painterUse(DyeColor.BLUE));
+
+		BlockState greyWall = Ic2Foam.CONSTRUCTION_FOAM_WALL.defaultBlockState();
+		costs(helper, BlueprintCell.of(greyWall), new ItemStack(Ic2Foam.CONSTRUCTION_FOAM_ITEM));
+		costs(helper, BlueprintCell.of(greyWall.setValue(FoamWallBlock.COLOR, DyeColor.RED)), new ItemStack(Ic2Foam.CONSTRUCTION_FOAM_ITEM),
+				painterUse(DyeColor.RED));
+		BlockState scaffold = Ic2Construction.SCAFFOLD.defaultBlockState();
+		costs(helper, BlueprintCell.of(scaffold.setValue(ScaffoldBlock.STRENGTH, 2)), new ItemStack(Ic2Construction.SCAFFOLD));
+		costs(helper, BlueprintCell.of(scaffold.setValue(ScaffoldBlock.STRENGTH, 5)), new ItemStack(Ic2Construction.SCAFFOLD),
+				new ItemStack(Items.STICK, 2));
+		BlockState door = Ic2Construction.REINFORCED_DOOR.defaultBlockState();
+		costs(helper, BlueprintCell.of(door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER)), new ItemStack(Ic2Construction.REINFORCED_DOOR_ITEM));
+		costs(helper, BlueprintCell.of(door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER)));
+		BlueprintCell lamp = BlueprintBlockRules.rotateLeft(
+				BlueprintCell.of(Ic2Devices.LUMINATOR.defaultBlockState().setValue(LuminatorBlock.FACING, Direction.NORTH)));
+		check(helper, lamp.state().getValue(LuminatorBlock.FACING) == Direction.EAST, "turned luminator " + lamp.state());
+		costs(helper, lamp, new ItemStack(Ic2Devices.LUMINATOR));
+		helper.succeed();
+	}
+
+	/**
+	 * The facing-only rule covers the blocks of the original's machine, generator, storage and
+	 * personal block ids (the reactor, trade-o-mat, personal safe, the three transformers, pump and
+	 * miner among them) and no other: the teleporter, the tesla coil and the cropmatron (another
+	 * block in the original) and the Advanced Machines keep the default rule. Each covered block
+	 * that has a facing turns it from north to east and costs one of its item.
+	 */
+	@GameTest
+	public void ic2FacingOnlyRuleCoversTheOriginalBlocks(GameTestHelper helper) {
+		List<Block> covered = Ic2BlueprintRules.facingOnlyBlocks();
+		List<Block> named = new ArrayList<>(List.of(Ic2Reactor.NUCLEAR_REACTOR, Ic2Personal.TRADE_O_MAT, Ic2Personal.PERSONAL_SAFE,
+				Ic2Mining.PUMP, Ic2Mining.MINER, Ic2Machines.IRON_FURNACE, Ic2Machines.INDUCTION_FURNACE, Ic2Machines.CANNING_MACHINE,
+				Ic2Machines.ELECTROLYZER, Ic2Machines.MASS_FABRICATOR, Ic2Devices.MAGNETIZER, Ic2Terraformer.TERRAFORMER));
+		for (TransformerTier tier : TransformerTier.values()) {
+			named.add(Ic2.transformerBlock(tier));
+		}
+		for (StorageTier tier : StorageTier.values()) {
+			named.add(Ic2.storageBlock(tier));
+		}
+		for (GeneratorKind kind : GeneratorKind.values()) {
+			named.add(Ic2Generators.block(kind));
+		}
+		for (MachineKind kind : Ic2Machines.electricKinds()) {
+			named.add(Ic2Machines.electricBlock(kind));
+		}
+		check(helper, covered.size() == named.size() && covered.containsAll(named), "facing-only blocks " + covered + ", not " + named);
+		for (Block block : covered) {
+			check(helper, BlueprintBlockRules.rule(block) == Ic2BlueprintRules.FACING_ONLY, block + " has another rule");
+			BlockState state = block.defaultBlockState();
+			EnumProperty<Direction> facing = state.hasProperty(BlockStateProperties.HORIZONTAL_FACING) ? BlockStateProperties.HORIZONTAL_FACING
+					: state.hasProperty(BlockStateProperties.FACING) ? BlockStateProperties.FACING : null;
+			BlueprintCell cell = BlueprintCell.of(facing == null ? state : state.setValue(facing, Direction.NORTH));
+			BlueprintCell turned = BlueprintBlockRules.rotateLeft(cell);
+			check(helper, facing == null || turned.state().getValue(facing) == Direction.EAST, block + " turned to " + turned.state());
+			costs(helper, turned, new ItemStack(block));
+		}
+		check(helper, !BlueprintBlockRules.rule(Ic2Reactor.NUCLEAR_REACTOR).capture(helper.getLevel(), helper.absolutePos(FROM),
+				Ic2Reactor.NUCLEAR_REACTOR.defaultBlockState()).hasBlockEntityData(), "the reactor cell keeps block entity data");
+		List<Block> others = new ArrayList<>(List.of(Ic2Devices.TELEPORTER, Ic2Devices.TESLA_COIL, Ic2Crops.CROPMATRON));
+		for (AdvancedKind kind : AdvancedKind.values()) {
+			others.add(AdvancedMachines.block(kind));
+		}
+		for (Block block : others) {
+			check(helper, BlueprintBlockRules.rule(block) == BlueprintBlockRules.DEFAULT, block + " does not keep the default rule");
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A builder in survival builds a blueprint of a luminator hanging under an oak fence. Neither is
+	 * a full solid block, so both go to the second pass, bottom layer first: the lamp is placed
+	 * while the cell above it is still air, and the fence after it. Once the builder is done the
+	 * lamp is still there, hanging from the fence, and both materials were spent. No step after the
+	 * build is needed for it (buildcraft-ic2.md § Plantas).
+	 */
+	@GameTest(maxTicks = 600)
+	public void builderKeepsALuminatorBuiltBeforeItsSupport(GameTestHelper helper) {
+		BlockState lampState = Ic2Devices.LUMINATOR.defaultBlockState().setValue(LuminatorBlock.FACING, Direction.DOWN);
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 1, 2, 1);
+		blueprint.set(0, 0, 0, BlueprintCell.of(lampState));
+		blueprint.set(0, 1, 0, BlueprintCell.of(Blocks.OAK_FENCE.defaultBlockState()));
+		blueprint.setAnchor(0, 0, -1);
+		blueprint.setName("lamp");
+		BlockPos builderAt = new BlockPos(1, 2, 1);
+		helper.setBlock(builderAt, BuildCraftBlueprints.BUILDER.defaultBlockState().setValue(BuilderBlock.FACING, Direction.WEST));
+		BuilderBlockEntity builder = helper.getBlockEntity(builderAt, BuilderBlockEntity.class);
+		builder.setCreativeOverride(false);
+		builder.setItem(1, new ItemStack(Ic2Devices.LUMINATOR_ITEM));
+		builder.setItem(2, new ItemStack(Items.OAK_FENCE));
+		BlueprintStore store = BlueprintStore.get(helper.getLevel().getServer());
+		int number = store.store(blueprint).orElseThrow();
+		ItemStack written = new ItemStack(BuildCraftBlueprints.BLUEPRINT);
+		BlueprintItem.write(written, number, store.get(number).orElseThrow().name());
+		builder.setItem(BuilderBlockEntity.TEMPLATE_SLOT, written);
+		helper.onEachTick(() -> builder.buffer().setStored(BuilderBlockEntity.MJ_PER_STEP));
+		BlockPos lamp = new BlockPos(1, 2, 2);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, builder.done() && builder.queued() == 0, "the builder is not done"))
+				.thenExecute(() -> {
+					check(helper, helper.getBlockState(lamp).is(Ic2Devices.LUMINATOR), "the lamp cell holds " + helper.getBlockState(lamp));
+					check(helper, helper.getBlockState(lamp.above()).is(Blocks.OAK_FENCE), "the fence cell holds " + helper.getBlockState(lamp.above()));
+					check(helper, builder.getItem(1).isEmpty() && builder.getItem(2).isEmpty(),
+							"materials left: " + builder.getItem(1) + ", " + builder.getItem(2));
+				})
+				.thenSucceed();
+	}
+
+	/** Checks that building {@code cell} costs exactly {@code expected}, in that order. */
+	private static void costs(GameTestHelper helper, BlueprintCell cell, ItemStack... expected) {
+		List<ItemStack> cost = BlueprintBlockRules.requirements(cell);
+		boolean same = cost.size() == expected.length;
+		for (int i = 0; same && i < expected.length; i++) {
+			same = ItemStack.matches(cost.get(i), expected[i]);
+		}
+		check(helper, same, cell.state() + " costs " + cost + ", not " + List.of(expected));
+	}
+
+	/** One use of the painter of {@code colour}, as a requirement. */
+	private static ItemStack painterUse(DyeColor colour) {
+		ItemStack painter = new ItemStack(Ic2Foam.painter(colour));
+		painter.setDamageValue(1);
+		return painter;
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {

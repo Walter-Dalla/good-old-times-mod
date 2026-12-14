@@ -571,5 +571,21 @@
 	"container.good-old-times.builder.needed": "Faltando",
 	"container.good-old-times.blueprint_library.delete": "Apagar",
 	"container.good-old-times.blueprint_library.lock": "Travar",
-	"container.good-old-times.blueprint_library.unlock": "Destravar"
+	"container.good-old-times.blueprint_library.unlock": "Destravar",
+	"gate.good-old-times.trigger.ic2_capacitor_empty": "Energia interna vazia",
+	"gate.good-old-times.trigger.ic2_capacitor_has_energy": "Tem energia interna",
+	"gate.good-old-times.trigger.ic2_capacitor_has_room": "Cabe mais energia",
+	"gate.good-old-times.trigger.ic2_capacitor_full": "Energia interna cheia",
+	"gate.good-old-times.trigger.ic2_charge_empty": "Item a carregar sem carga",
+	"gate.good-old-times.trigger.ic2_charge_partial": "Item a carregar com parte da carga",
+	"gate.good-old-times.trigger.ic2_charge_full": "Item a carregar cheio",
+	"gate.good-old-times.trigger.ic2_discharge_empty": "Item a descarregar sem carga",
+	"gate.good-old-times.trigger.ic2_discharge_partial": "Item a descarregar com parte da carga",
+	"gate.good-old-times.trigger.ic2_discharge_full": "Item a descarregar cheio",
+	"gate.good-old-times.trigger.ic2_working": "Máquina trabalhando",
+	"gate.good-old-times.trigger.ic2_not_working": "Máquina parada",
+	"gate.good-old-times.trigger.ic2_energy_flowing": "EU passando no cabo",
+	"gate.good-old-times.trigger.ic2_energy_not_flowing": "Nenhum EU no cabo",
+	"gate.good-old-times.trigger.ic2_has_fuel": "Gerador com combustível",
+	"gate.good-old-times.trigger.ic2_no_fuel": "Gerador sem combustível"
 }
