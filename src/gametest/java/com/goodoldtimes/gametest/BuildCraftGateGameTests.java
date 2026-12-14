@@ -1,13 +1,18 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
+
 import com.goodoldtimes.buildcraft.BuildCraftGates;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.GateMenu;
 import com.goodoldtimes.buildcraft.GateStatements;
+import com.goodoldtimes.buildcraft.FluidPipeBlockEntity;
 import com.goodoldtimes.buildcraft.GenericPipeBlockEntity;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.PipeGate;
+import com.goodoldtimes.buildcraft.PowerPipeBlockEntity;
 import com.goodoldtimes.buildcraft.StructurePipeBlockEntity;
+import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.gate.GateKind;
 import com.goodoldtimes.buildcraft.gate.GateLogic;
 import com.goodoldtimes.buildcraft.gate.Statements;
@@ -15,6 +20,10 @@ import com.goodoldtimes.buildcraft.gate.WireColor;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,6 +42,7 @@ import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /** In-world checks of the wires and gates on pipes: their state, their clicks, their signal. */
@@ -292,6 +302,122 @@ public class BuildCraftGateGameTests {
 		check(helper, !GateStatements.active(bare, Statements.PIPE_ITEMS, ItemStack.EMPTY), "the bare pipe has items");
 		check(helper, !GateStatements.active(pipe, Statements.PIPE_LIQUIDS, ItemStack.EMPTY), "the item pipe carries liquid");
 		helper.succeed();
+	}
+
+	/**
+	 * A waterproof pipe between a tank that refuses everything: empty at first (pipe_empty holds,
+	 * pipe_liquids does not); once water shows in a face section, pipe_liquids holds with no
+	 * parameter, with a water bucket and with an item holding no liquid, not with a lava bucket, and
+	 * pipe_empty no longer holds.
+	 */
+	@GameTest(maxTicks = 100)
+	public void pipeLiquidsTriggerSeesTheLiquid(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		BuildCraftFluidPipeGameTests.tank(helper, pos.west(), 0);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.STONE_WATERPROOF_PIPE));
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		check(helper, GateStatements.active(pipe, Statements.PIPE_EMPTY, ItemStack.EMPTY), "the new pipe is not empty");
+		check(helper, !GateStatements.active(pipe, Statements.PIPE_LIQUIDS, ItemStack.EMPTY), "the new pipe carries liquid");
+		Storage<FluidVariant> inlet = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), Direction.WEST);
+		check(helper, inlet != null, "no fluid storage on the face on the tank");
+		try (Transaction transaction = Transaction.openOuter()) {
+			check(helper, inlet.insert(FluidVariant.of(Fluids.WATER), 100 * FluidPipeBlockEntity.DROPLETS_PER_UNIT, transaction) > 0, "the pipe took no water");
+			transaction.commit();
+		}
+		helper.succeedWhen(() -> {
+			check(helper, GateStatements.active(pipe, Statements.PIPE_LIQUIDS, ItemStack.EMPTY), "no water seen yet");
+			check(helper, GateStatements.active(pipe, Statements.PIPE_LIQUIDS, new ItemStack(Items.WATER_BUCKET)), "the water bucket does not match");
+			check(helper, GateStatements.active(pipe, Statements.PIPE_LIQUIDS, new ItemStack(Items.COBBLESTONE)), "an item with no liquid does not match any");
+			check(helper, !GateStatements.active(pipe, Statements.PIPE_LIQUIDS, new ItemStack(Items.LAVA_BUCKET)), "the lava bucket matches water");
+			check(helper, !GateStatements.active(pipe, Statements.PIPE_EMPTY, ItemStack.EMPTY), "the pipe with water reads empty");
+			check(helper, !GateStatements.active(pipe, Statements.PIPE_ENERGY, ItemStack.EMPTY), "the liquid pipe carries energy");
+		});
+	}
+
+	/**
+	 * A conductive pipe before a test receiver: empty at first (pipe_empty holds, pipe_energy does
+	 * not); while MJ goes through it, pipe_energy holds and pipe_empty does not.
+	 */
+	@GameTest(maxTicks = 100)
+	public void pipeEnergyTriggerSeesThePower(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.STONE_CONDUCTIVE_PIPE));
+		BuildCraftPowerPipeGameTests.receiver(helper, pos.east(), new BuildCraftPowerPipeGameTests.TestReceiver(100));
+		PowerPipeBlockEntity pipe = BuildCraftPowerPipeGameTests.pipeAt(helper, pos);
+		check(helper, GateStatements.active(pipe, Statements.PIPE_EMPTY, ItemStack.EMPTY), "the new pipe is not empty");
+		check(helper, !GateStatements.active(pipe, Statements.PIPE_ENERGY, ItemStack.EMPTY), "the new pipe carries energy");
+		helper.onEachTick(() -> pipe.rule().receive(MjSide.WEST, 10.0, helper.getLevel().getGameTime()));
+		helper.succeedWhen(() -> {
+			check(helper, GateStatements.active(pipe, Statements.PIPE_ENERGY, ItemStack.EMPTY), "no power seen yet");
+			check(helper, !GateStatements.active(pipe, Statements.PIPE_EMPTY, ItemStack.EMPTY), "the pipe with power reads empty");
+			check(helper, !GateStatements.active(pipe, Statements.PIPE_ITEMS, ItemStack.EMPTY), "the power pipe carries items");
+		});
+	}
+
+	/**
+	 * The neighbour path, with a test trigger and action offered by a test provider for sponges: a
+	 * gated pipe with a dry sponge on two sides and a pipe on a third lists its own statements first
+	 * and the test ones once, after them; the test trigger (true for a wet sponge or any block entity)
+	 * ignores the neighbouring pipe and holds once one sponge is wet. A pipe without a gate offers
+	 * nothing.
+	 */
+	@GameTest
+	public void neighbourTriggerReadsTheBlocksBesideThePipe(GameTestHelper helper) {
+		TestNeighbour.register();
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.east(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), Blocks.SPONGE);
+		helper.setBlock(pos.south(), Blocks.SPONGE);
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		BlockPos at = helper.absolutePos(pos);
+		check(helper, GateStatements.offeredTriggers(helper.getLevel(), at).isEmpty(), "a pipe without a gate offers triggers");
+		pipe.gate().setKind(GateKind.SINGLE);
+
+		List<Statements.Trigger> triggers = GateStatements.offeredTriggers(helper.getLevel(), at);
+		List<Statements.Trigger> own = GateStatements.pipeTriggers(pipe);
+		check(helper, triggers.subList(0, own.size()).equals(own), "the pipe's triggers do not come first: " + triggers);
+		check(helper, triggers.size() == own.size() + 1 && triggers.getLast().equals(TestNeighbour.TRIGGER), "offered triggers " + triggers);
+		List<Statements.Action> actions = GateStatements.offeredActions(helper.getLevel(), at);
+		List<Statements.Action> ownActions = GateStatements.pipeActions(pipe);
+		check(helper, actions.subList(0, ownActions.size()).equals(ownActions), "the pipe's actions do not come first: " + actions);
+		check(helper, actions.size() == ownActions.size() + 1 && actions.getLast().equals(TestNeighbour.ACTION), "offered actions " + actions);
+
+		pipe.gate().setTrigger(0, TestNeighbour.TRIGGER);
+		check(helper, !GateStatements.isPipeTrigger(TestNeighbour.TRIGGER), "the test trigger reads the pipe");
+		check(helper, !pipe.gate().triggerValue(0), "the neighbouring pipe or a dry sponge made the trigger hold");
+		helper.setBlock(pos.south(), Blocks.WET_SPONGE);
+		check(helper, pipe.gate().triggerValue(0), "the wet sponge does not make the trigger hold");
+		helper.succeed();
+	}
+
+	/** A test-only trigger and action, read and offered for sponges; registered once, outside the statement registries. */
+	private static final class TestNeighbour {
+		static final Statements.Trigger TRIGGER = new Statements.Trigger("gametest_wet_neighbour", false);
+		static final Statements.Action ACTION = new Statements.Action("gametest_neighbour_action");
+
+		static {
+			GateStatements.registerNeighbourTrigger(TRIGGER, (neighbour, parameter) -> neighbour.state().is(Blocks.WET_SPONGE) || neighbour.entity() != null);
+			GateStatements.registerNeighbourProvider(new GateStatements.NeighbourProvider() {
+				@Override
+				public List<Statements.Trigger> triggers(GateStatements.Neighbour neighbour) {
+					return sponge(neighbour) ? List.of(TRIGGER) : List.of();
+				}
+
+				@Override
+				public List<Statements.Action> actions(GateStatements.Neighbour neighbour) {
+					return sponge(neighbour) ? List.of(ACTION) : List.of();
+				}
+			});
+		}
+
+		/** Runs the class's registration (once, on first use). */
+		static void register() {
+		}
+
+		private static boolean sponge(GateStatements.Neighbour neighbour) {
+			return neighbour.state().is(Blocks.SPONGE) || neighbour.state().is(Blocks.WET_SPONGE);
+		}
 	}
 
 	/**
