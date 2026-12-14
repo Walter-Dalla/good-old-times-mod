@@ -23,10 +23,15 @@ public interface AreaProvider {
 	/** Takes the provider out of the world (for marks: every mark of the group, each dropped as an item). */
 	void removeFromWorld();
 
-	/** The first of the six neighbours of {@code pos} that is an area provider, in {@link #NEIGHBOURS} order; null when none is. */
+	/**
+	 * The first of the six neighbours of {@code pos} that is an area provider, in {@link #NEIGHBOURS}
+	 * order; null when none is. A neighbour whose chunk is not loaded is passed over, so asking never
+	 * loads a chunk.
+	 */
 	static @Nullable AreaProvider nearby(Level level, BlockPos pos) {
 		for (Direction direction : NEIGHBOURS) {
-			if (level.getBlockEntity(pos.relative(direction)) instanceof AreaProvider provider) {
+			BlockPos at = pos.relative(direction);
+			if (level.isLoaded(at) && level.getBlockEntity(at) instanceof AreaProvider provider) {
 				return provider;
 			}
 		}

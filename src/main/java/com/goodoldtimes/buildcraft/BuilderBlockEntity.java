@@ -65,6 +65,10 @@ import net.minecraft.world.phys.Vec3;
  * slot 0 clears {@code done}; the build of the written item is placed with its anchor on the builder,
  * turned for the builder's facing. A blueprint number the store lacks, or a template where the store
  * holds a blueprint (or the reverse), leaves the builder idle and done.
+ *
+ * <p>On its first tick the builder looks for a path mark in the 3 x 3 x 3 around it; it takes that
+ * mark's path, its first point moved to the builder, and the marks leave the world as items. With a
+ * path, the build is repeated along it ({@link PathIterator}).
  */
 public class BuilderBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, GateMachine, ExtendedMenuProvider<BlockPos> {
 	/** The slot of the template or blueprint. */
@@ -83,6 +87,8 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	static final String QUEUED_TAG = "queued";
 	/** Client: the items the build still needs. */
 	static final String NEEDED_TAG = "needed";
+	/** The path, x y z of each point in a row; absent without one. Saved and sent to the client. */
+	static final String PATH_TAG = "path";
 	private static final int[] MATERIAL_SLOTS = IntStream.range(TEMPLATE_SLOT + 1, SLOTS).toArray();
 
 	private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
@@ -94,6 +100,9 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	private @Nullable Box box;
 	private boolean done = true;
 	private boolean initialized;
+	/** The path the build is repeated along, its first point the builder; null without one. */
+	private @Nullable List<Cell> path;
+	private @Nullable PathIterator pathIterator;
 	/** The world time of the last work the store itself started, as the original's latency tracker. */
 	private long workMark;
 	/** The real stacks the template mode took out of the inventories, by the count handed to the robot. */
@@ -104,6 +113,7 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	private int syncedQueued;
 	private List<ItemStack> syncedNeeded = List.of();
 	private List<String> syncedNeededKey = List.of();
+	private List<Cell> syncedPath = List.of();
 
 	public BuilderBlockEntity(BlockPos pos, BlockState state) {
 		super(BuildCraftBlueprints.BUILDER_BLOCK_ENTITY, pos, state);
@@ -162,9 +172,17 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		return build == null ? List.of() : build.neededItems().stream().map(BuilderInventory::stack).toList();
 	}
 
-	/** The power pipes are asked for 25 MJ while there is a build and the builder is not done. */
+	/** The path, first point the builder; empty without one. On the client, the one it was sent. */
+	public List<Cell> path() {
+		if (level != null && level.isClientSide()) {
+			return syncedPath;
+		}
+		return path == null ? List.of() : List.copyOf(path);
+	}
+
+	/** The power pipes are asked for 25 MJ while there is a build or a path under way and the builder is not done. */
 	int powerRequest() {
-		return build != null && !done ? MJ_PER_STEP : 0;
+		return (build != null || pathIterator != null) && !done ? MJ_PER_STEP : 0;
 	}
 
 	/** Active while it is not done. */
@@ -180,13 +198,14 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	}
 
 	/**
-	 * First tick: the build of slot 0 is set up. Every tick: the store updates (and starts a work
+	 * First tick: the path of a path mark nearby is taken, then the build of slot 0 is set up. Every tick: the store updates (and starts a work
 	 * every {@link #LATENCY} ticks while it holds its activation), then the robot's tick; once the
 	 * build is over and the robot idle, the box is let go.
 	 */
 	private void tick(ServerLevel level) {
 		if (!initialized) {
 			initialized = true;
+			takePath(level);
 			iterateBuild(level);
 		}
 		float storedBefore = buffer.stored();
@@ -227,6 +246,41 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		return false;
 	}
 
+	/**
+	 * Looks at the 3 x 3 x 3 around the builder, x then y then z, for a path mark; the path of each
+	 * one found is taken and its marks are removed and dropped as items. As in the original, only
+	 * the innermost loop stops at a mark, so a later mark of another path would replace the path.
+	 * A path of a single point is no path. Positions whose chunk is not loaded are passed over.
+	 */
+	private void takePath(ServerLevel level) {
+		for (int x = -1; x <= 1; x++) {
+			for (int y = -1; y <= 1; y++) {
+				for (int z = -1; z <= 1; z++) {
+					BlockPos at = worldPosition.offset(x, y, z);
+					if (level.isLoaded(at) && level.getBlockEntity(at) instanceof PathMarkBlockEntity mark) {
+						List<Cell> found = mark.path();
+						for (Cell cell : found) {
+							BlockPos markPos = LandMarkBlockEntity.pos(cell);
+							if (level.getBlockState(markPos).is(BuildCraftBuilders.PATH_MARK)) {
+								level.removeBlock(markPos, false);
+								Block.popResource(level, markPos, new ItemStack(BuildCraftBuilders.PATH_MARK_ITEM));
+							}
+						}
+						path = new ArrayList<>(found);
+						setChanged();
+						break;
+					}
+				}
+			}
+		}
+		if (path != null && path.size() < 2) {
+			path = null;
+		}
+		if (path != null) {
+			path.set(0, new Cell(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()));
+		}
+	}
+
 	/** One work: with room in the robot's queue, 25 MJ pay for the next cell of the build. */
 	private void work(ServerLevel level) {
 		if (done || (robot != null && !robot.readyToBuild())) {
@@ -250,17 +304,47 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 
 	/**
 	 * Sets up the next build: with a written template or blueprint in slot 0 and no build under way
-	 * (or the last one done), the build of slot 0 at the builder, or the end of the last one; with
-	 * anything else in slot 0, the build, the robot and the box are let go.
+	 * (or the last one done), along a path the next copy (the builder is done when the path is over);
+	 * else the build of slot 0 at the builder, or the end of the last one. With anything else in slot
+	 * 0, the build, the robot, the box and the walk along the path are let go.
 	 */
 	private void iterateBuild(ServerLevel level) {
 		if (!(items.get(TEMPLATE_SLOT).getItem() instanceof BlueprintItem)) {
 			build = null;
 			robot = null;
 			box = null;
+			pathIterator = null;
 			return;
 		}
 		if (build != null && !build.done()) {
+			return;
+		}
+		if (path != null) {
+			if (pathIterator == null) {
+				pathIterator = new PathIterator(path, 1);
+			}
+			if (build != null && robot != null) {
+				robot.markEndOfBlueprint(build);
+			}
+			build = pathIterator.next(new PathIterator.Placer() {
+				@Override
+				public @Nullable Blueprint<?> blueprint(int turns) {
+					return rotated(level, turns);
+				}
+
+				@Override
+				public BlueprintBuild<Object> build(Blueprint<?> blueprint, int x, int y, int z) {
+					return buildOf(blueprint, x, y, z);
+				}
+			});
+			if (build != null) {
+				box = boxOf(build);
+			} else {
+				pathIterator = pathIterator.iterate();
+			}
+			if (pathIterator == null) {
+				done = true;
+			}
 			return;
 		}
 		if (build != null) {
@@ -286,8 +370,13 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	 * The build of the item in slot 0 with its anchor at (x, y, z), turned left {@code turns} times;
 	 * null when the item is blank, its number is not in the store, or the stored kind is not the item's.
 	 */
-	@SuppressWarnings("unchecked")
 	private @Nullable BlueprintBuild<Object> instantiate(ServerLevel level, int x, int y, int z, int turns) {
+		Blueprint<?> blueprint = rotated(level, turns);
+		return blueprint == null ? null : buildOf(blueprint, x, y, z);
+	}
+
+	/** A copy of the stored template or blueprint of slot 0, turned left {@code turns} times; null as {@link #instantiate}. */
+	private @Nullable Blueprint<?> rotated(ServerLevel level, int turns) {
 		ItemStack stack = items.get(TEMPLATE_SLOT);
 		if (!(stack.getItem() instanceof BlueprintItem item)) {
 			return null;
@@ -300,11 +389,20 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		if (item.kind() == Blueprint.Kind.TEMPLATE) {
 			Blueprint<Boolean> template = entry.get().template();
 			template.rotateLeft(turns, mark -> mark);
-			return (BlueprintBuild<Object>) (BlueprintBuild<?>) BlueprintBuild.template(template, x, y, z);
+			return template;
 		}
 		Blueprint<BlueprintCell> blueprint = entry.get().blueprint();
 		blueprint.rotateLeft(turns, BlueprintBlockRules::rotateLeft);
-		return (BlueprintBuild<Object>) (BlueprintBuild<?>) BlueprintBuild.blueprint(blueprint, x, y, z, CELLS);
+		return blueprint;
+	}
+
+	/** The build of a turned template or blueprint with its anchor at (x, y, z). */
+	@SuppressWarnings("unchecked")
+	private static BlueprintBuild<Object> buildOf(Blueprint<?> blueprint, int x, int y, int z) {
+		if (blueprint.kind() == Blueprint.Kind.TEMPLATE) {
+			return (BlueprintBuild<Object>) (BlueprintBuild<?>) BlueprintBuild.template((Blueprint<Boolean>) blueprint, x, y, z);
+		}
+		return (BlueprintBuild<Object>) (BlueprintBuild<?>) BlueprintBuild.blueprint((Blueprint<BlueprintCell>) blueprint, x, y, z, CELLS);
 	}
 
 	private static Box boxOf(BlueprintBuild<?> build) {
@@ -312,14 +410,16 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		return new Box(b.xMin(), b.yMin(), b.zMin(), b.xMax(), b.yMax(), b.zMax());
 	}
 
-	/** Sends the box, the robot's target and queue and the needed items to the client when they changed. */
+	/** Sends the box, the robot's target and queue, the needed items and the path to the client when they changed. */
 	private void syncIfChanged(ServerLevel level) {
 		Cell target = target();
 		int queued = queued();
 		List<ItemStack> needed = neededItems();
 		List<String> neededKey = needed.stream().map(stack -> stack.getCount() + "x" + stack.getItem() + "@" + stack.getDamageValue()).toList();
+		List<Cell> pathNow = path();
 		if (!Objects.equals(box, syncedBox) || !Objects.equals(target, syncedTarget) || queued != syncedQueued
-				|| !neededKey.equals(syncedNeededKey)) {
+				|| !neededKey.equals(syncedNeededKey) || !pathNow.equals(syncedPath)) {
+			syncedPath = pathNow;
 			syncedBox = box;
 			syncedTarget = target;
 			syncedQueued = queued;
@@ -551,6 +651,34 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		syncedTarget = LandMarkBlockEntity.cell(input.getIntArray(TARGET_TAG).filter(v -> v.length == 3).orElse(null));
 		syncedQueued = input.getIntOr(QUEUED_TAG, 0);
 		syncedNeeded = input.read(NEEDED_TAG, ItemStack.CODEC.listOf()).orElse(List.of());
+		path = input.getIntArray(PATH_TAG).map(BuilderBlockEntity::cells).orElse(null);
+		syncedPath = path == null ? List.of() : List.copyOf(path);
+	}
+
+	/** The cells of a row of x y z values; null when the row is not a whole number of cells. */
+	private static @Nullable List<Cell> cells(int[] values) {
+		if (values.length == 0 || values.length % 3 != 0) {
+			return null;
+		}
+		List<Cell> result = new ArrayList<>();
+		for (int i = 0; i < values.length; i += 3) {
+			result.add(new Cell(values[i], values[i + 1], values[i + 2]));
+		}
+		return result;
+	}
+
+	private void writePath(ValueOutput output) {
+		List<Cell> cells = path();
+		if (cells.isEmpty()) {
+			return;
+		}
+		int[] values = new int[cells.size() * 3];
+		for (int i = 0; i < cells.size(); i++) {
+			values[i * 3] = cells.get(i).x();
+			values[i * 3 + 1] = cells.get(i).y();
+			values[i * 3 + 2] = cells.get(i).z();
+		}
+		output.putIntArray(PATH_TAG, values);
 	}
 
 	@Override
@@ -559,6 +687,7 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		ContainerHelper.saveAllItems(output, items);
 		writeBox(output);
 		output.putBoolean(DONE_TAG, done);
+		writePath(output);
 		FactoryMachine.saveMj(output, buffer);
 	}
 
@@ -573,7 +702,7 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
-	/** The client gets the box, done, the robot's target and queue, and the needed items. */
+	/** The client gets the box, done, the robot's target and queue, the needed items and the path. */
 	@Override
 	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
 		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), GoodOldTimes.LOGGER)) {
@@ -589,7 +718,133 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 			if (!needed.isEmpty()) {
 				output.store(NEEDED_TAG, ItemStack.CODEC.listOf(), needed);
 			}
+			writePath(output);
 			return output.buildResult();
+		}
+	}
+
+	/**
+	 * The walk of a build along one stretch of a path, free of any game class: from one point toward
+	 * the next in steps of a tenth of a block (the walked distance kept as floats and rounded, as the
+	 * original; kept from the stretch's start rather than in world coordinates, so a walk far from
+	 * the world's centre does not lose its steps to float precision),
+	 * the template or blueprint is put at each rounded position whose box does not touch the box of
+	 * the last copy put; the stretch ends when a step takes the walk farther from the next point. The
+	 * copies are turned by the stretch's main direction: none toward +x, one toward +z, two toward -x,
+	 * three toward -z (the side with the larger step wins; x only when strictly larger).
+	 */
+	static final class PathIterator {
+		/** What the walk puts down. */
+		interface Placer {
+			/** The template or blueprint turned left {@code turns} times, or null when there is none. */
+			@Nullable Blueprint<?> blueprint(int turns);
+
+			/** The build of a turned blueprint with its anchor at (x, y, z). */
+			BlueprintBuild<Object> build(Blueprint<?> blueprint, int x, int y, int z);
+		}
+
+		private final List<Cell> path;
+		private final int toIndex;
+		private final Cell from;
+		private final int toX;
+		private final int toY;
+		private final int toZ;
+		private final double cx;
+		private final double cy;
+		private final double cz;
+		private final int turns;
+		/** The walked distance from the stretch's start. */
+		private float ix;
+		private float iy;
+		private float iz;
+		private double lastDistance;
+		private Blueprint.@Nullable Box lastBox;
+
+		/** The stretch from point {@code toIndex - 1} of the path to point {@code toIndex}. */
+		PathIterator(List<Cell> path, int toIndex) {
+			this.path = path;
+			this.toIndex = toIndex;
+			this.from = path.get(toIndex - 1);
+			Cell to = path.get(toIndex);
+			this.toX = to.x() - from.x();
+			this.toY = to.y() - from.y();
+			this.toZ = to.z() - from.z();
+			double dx = toX;
+			double dy = toY;
+			double dz = toZ;
+			double size = Math.sqrt(dx * dx + dy * dy + dz * dz);
+			this.cx = dx / size / 10.0;
+			this.cy = dy / size / 10.0;
+			this.cz = dz / size / 10.0;
+			this.lastDistance = distance();
+			if (Math.abs(dx) > Math.abs(dz)) {
+				this.turns = dx > 0 ? 0 : 2;
+			} else {
+				this.turns = dz > 0 ? 1 : 3;
+			}
+		}
+
+		/** Left turns of the copies of this stretch. */
+		int turns() {
+			return turns;
+		}
+
+		/** Squared distance to the next point, in float steps as the original. */
+		private double distance() {
+			float ddx = ix - toX;
+			float ddy = iy - toY;
+			float ddz = iz - toZ;
+			return ddx * ddx + ddy * ddy + ddz * ddz;
+		}
+
+		/** The next copy of the stretch, or null when the stretch is over (or there is nothing to build). */
+		@Nullable BlueprintBuild<Object> next(Placer placer) {
+			Blueprint<?> blueprint = placer.blueprint(turns);
+			if (blueprint == null) {
+				return null;
+			}
+			while (true) {
+				int x = from.x() + Math.round(ix);
+				int y = from.y() + Math.round(iy);
+				int z = from.z() + Math.round(iz);
+				Blueprint.Box box = blueprint.boxAt(x, y, z);
+				if (lastBox == null || !touches(lastBox, box)) {
+					lastBox = box;
+					return placer.build(blueprint, x, y, z);
+				}
+				float nextX = (float) (ix + cx);
+				float nextY = (float) (iy + cy);
+				float nextZ = (float) (iz + cz);
+				// a step that does not move would never end the walk: the stretch is over
+				if (nextX == ix && nextY == iy && nextZ == iz) {
+					return null;
+				}
+				ix = nextX;
+				iy = nextY;
+				iz = nextZ;
+				double distance = distance();
+				// a step that takes the walk farther (or a stretch of no length) ends it
+				if (!(distance <= lastDistance)) {
+					return null;
+				}
+				lastDistance = distance;
+			}
+		}
+
+		/** The next stretch of the path, keeping the last box; null after the last point. */
+		@Nullable PathIterator iterate() {
+			if (toIndex + 1 >= path.size()) {
+				return null;
+			}
+			PathIterator next = new PathIterator(path, toIndex + 1);
+			next.lastBox = lastBox;
+			return next;
+		}
+
+		/** Whether two boxes share a cell (both corners inclusive). */
+		static boolean touches(Blueprint.Box a, Blueprint.Box b) {
+			return a.xMax() >= b.xMin() && a.xMin() <= b.xMax() && a.yMax() >= b.yMin() && a.yMin() <= b.yMax()
+					&& a.zMax() >= b.zMin() && a.zMin() <= b.zMax();
 		}
 	}
 }
