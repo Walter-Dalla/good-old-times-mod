@@ -799,8 +799,8 @@ public class BuildCraftGateGameTests {
 		check(helper, combustion.equals(concat(GateNeighbourStatements.ENGINE_HEAT, GateNeighbourStatements.LIQUID)),
 				"a combustion engine offers " + combustion);
 		reads(helper, pipe, Statements.LIQUID_EMPTY, ItemStack.EMPTY, true);
-		EngineBlockEntity iron = helper.getBlockEntity(pos.north(), EngineBlockEntity.class);
-		((CombustionEngineRule) iron.rule()).fillCoolant(CombustionEngineRule.BUCKET, true);
+		EngineBlockEntity combustionEngine = helper.getBlockEntity(pos.north(), EngineBlockEntity.class);
+		((CombustionEngineRule) combustionEngine.rule()).fillCoolant(CombustionEngineRule.BUCKET, true);
 		reads(helper, pipe, Statements.LIQUID_EMPTY, ItemStack.EMPTY, false);
 		reads(helper, pipe, Statements.LIQUID_CONTAINS, new ItemStack(Items.WATER_BUCKET), true);
 		reads(helper, pipe, Statements.LIQUID_CONTAINS, new ItemStack(Items.LAVA_BUCKET), false);
