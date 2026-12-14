@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import com.goodoldtimes.buildcraft.BuildCraftGates;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.GateMenu;
 import com.goodoldtimes.buildcraft.GateStatements;
 import com.goodoldtimes.buildcraft.GenericPipeBlockEntity;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
@@ -28,8 +29,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /** In-world checks of the wires and gates on pipes: their state, their clicks, their signal. */
@@ -318,6 +321,167 @@ public class BuildCraftGateGameTests {
 				helper.succeed();
 			});
 		});
+	}
+
+	/**
+	 * A simple gate set through its menu to trigger {@code redstone_active} and action
+	 * {@code redstone}: with the lever beside the pipe off, the lamp on the other side stays dark;
+	 * within 10 ticks of pulling the lever, it lights.
+	 */
+	@GameTest(maxTicks = 100)
+	public void gateTurnsRedstoneInputIntoRedstoneOutput(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 3, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.east(), Blocks.REDSTONE_LAMP);
+		lever(helper, pos.west());
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		GateMenu menu = menu(helper, pipe);
+		choose(helper, menu, 0, Statements.REDSTONE_ACTIVE, Statements.REDSTONE);
+		helper.runAfterDelay(GateLogic.PERIOD + 1, () -> {
+			check(helper, !helper.getBlockState(pos.east()).getValue(RedstoneLampBlock.LIT), "the lamp is lit with the lever off");
+			helper.pullLever(pos.west());
+			helper.runAfterDelay(GateLogic.PERIOD, () -> {
+				check(helper, helper.getBlockState(pos.east()).getValue(RedstoneLampBlock.LIT), "the lamp is not lit 10 ticks after the lever");
+				helper.succeed();
+			});
+		});
+	}
+
+	/**
+	 * An iron AND gate with {@code redstone_active} and {@code pipe_empty} on the redstone action:
+	 * the empty pipe alone leaves the output off; with the lever on too, it goes on.
+	 */
+	@GameTest(maxTicks = 100)
+	public void andGateNeedsBothTriggers(GameTestHelper helper) {
+		twoTriggers(helper, GateKind.AND_2, Statements.PIPE_EMPTY, false, true);
+	}
+
+	/**
+	 * An iron OR gate with {@code redstone_active} and {@code pipe_items} on the redstone action:
+	 * neither holds and the output is off; the lever alone turns it on.
+	 */
+	@GameTest(maxTicks = 100)
+	public void orGateNeedsOne(GameTestHelper helper) {
+		twoTriggers(helper, GateKind.OR_2, Statements.PIPE_ITEMS, false, true);
+	}
+
+	/**
+	 * A gated pipe with {@code redstone_active} and {@code other} (always the same value in the test)
+	 * on the redstone action, read before and after pulling the lever beside it.
+	 */
+	private static void twoTriggers(GameTestHelper helper, GateKind kind, Statements.Trigger other, boolean before, boolean after) {
+		BlockPos pos = new BlockPos(3, 3, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		lever(helper, pos.west());
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(kind);
+		GateMenu menu = menu(helper, pipe);
+		choose(helper, menu, 0, Statements.REDSTONE_ACTIVE, Statements.REDSTONE);
+		choose(helper, menu, 1, other, Statements.REDSTONE);
+		helper.runAfterDelay(GateLogic.PERIOD + 1, () -> {
+			check(helper, pipe.gate().redstoneOutput() == before, kind + " with the lever off gives " + pipe.gate().redstoneOutput());
+			helper.pullLever(pos.west());
+			helper.runAfterDelay(GateLogic.PERIOD + 1, () -> {
+				check(helper, pipe.gate().redstoneOutput() == after, kind + " with the lever on gives " + pipe.gate().redstoneOutput());
+				helper.succeed();
+			});
+		});
+	}
+
+	/**
+	 * An iron gate on a pipe with a red wire, action {@code red_signal} on {@code redstone_inactive}
+	 * (no redstone around): the next pipe with a red wire reads 254.
+	 */
+	@GameTest
+	public void gateActionLightsTheWire(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(1, 3, 3);
+		BlockPos next = pos.east();
+		for (BlockPos at : new BlockPos[] {pos, next}) {
+			helper.setBlock(at, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+			pipe(helper, at).gate().addWire(WireColor.RED);
+		}
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.AND_2);
+		GateMenu menu = menu(helper, pipe);
+		choose(helper, menu, 0, Statements.REDSTONE_INACTIVE, Statements.RED_SIGNAL);
+		helper.runAfterDelay(GateLogic.PERIOD + 5, () -> {
+			checkStrengths(helper, new BlockPos[] {pos, next}, WireColor.RED, 255, 254);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * The menu refuses a slot beyond the gate's count, an index outside the offered list, a
+	 * parameter on a gate without parameter slots or for a trigger without parameter; it takes a
+	 * parameter as one item of the cursor's kind without using it, and a new trigger empties it.
+	 */
+	@GameTest
+	public void menuRefusesASlotBeyondTheKind(GameTestHelper helper) {
+		BlockPos single = new BlockPos(1, 3, 1);
+		helper.setBlock(single, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		GenericPipeBlockEntity singlePipe = pipe(helper, single);
+		singlePipe.gate().setKind(GateKind.SINGLE);
+		GateMenu menu = menu(helper, singlePipe);
+		int redstone = menu.offeredTriggers().indexOf(Statements.REDSTONE_ACTIVE);
+		int items = menu.offeredTriggers().indexOf(Statements.PIPE_ITEMS);
+		check(helper, redstone >= 0 && items >= 0, "the simple gate offers " + menu.offeredTriggers());
+		check(helper, !click(helper, menu, GateMenu.triggerButton(1, redstone)), "slot 1 of a simple gate took a trigger");
+		check(helper, !click(helper, menu, GateMenu.actionButton(1, 0)), "slot 1 of a simple gate took an action");
+		check(helper, singlePipe.gate().trigger(1) == null && singlePipe.gate().action(1) == null, "slot 1 was set");
+		check(helper, !click(helper, menu, GateMenu.triggerButton(0, menu.offeredTriggers().size())), "an index past the list was taken");
+		check(helper, click(helper, menu, GateMenu.triggerButton(0, items)), "slot 0 refused the items trigger");
+		menu.setCarried(new ItemStack(Items.COBBLESTONE, 5));
+		check(helper, !click(helper, menu, GateMenu.parameterButton(0)), "a simple gate took a parameter");
+
+		BlockPos gold = new BlockPos(4, 3, 1);
+		helper.setBlock(gold, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		GenericPipeBlockEntity goldPipe = pipe(helper, gold);
+		goldPipe.gate().setKind(GateKind.AND_3);
+		GateMenu goldMenu = menu(helper, goldPipe);
+		goldMenu.setCarried(new ItemStack(Items.COBBLESTONE, 5));
+		check(helper, click(helper, goldMenu, GateMenu.triggerButton(3, goldMenu.offeredTriggers().indexOf(Statements.PIPE_EMPTY))),
+				"slot 3 of a gold gate refused a trigger");
+		check(helper, !click(helper, goldMenu, GateMenu.parameterButton(3)), "pipe_empty took a parameter");
+		check(helper, !click(helper, goldMenu, GateMenu.triggerButton(4, 0)), "slot 4 of a gold gate took a trigger");
+		check(helper, click(helper, goldMenu, GateMenu.triggerButton(0, goldMenu.offeredTriggers().indexOf(Statements.PIPE_ITEMS))),
+				"slot 0 of a gold gate refused the items trigger");
+		check(helper, click(helper, goldMenu, GateMenu.parameterButton(0)), "the items trigger refused a parameter");
+		ItemStack parameter = goldPipe.gate().parameter(0);
+		check(helper, parameter.is(Items.COBBLESTONE) && parameter.getCount() == 1, "parameter " + parameter);
+		check(helper, goldMenu.getCarried().getCount() == 5, "the cursor holds " + goldMenu.getCarried());
+		click(helper, goldMenu, GateMenu.triggerButton(0, goldMenu.offeredTriggers().indexOf(Statements.PIPE_EMPTY)));
+		check(helper, goldPipe.gate().trigger(0) == Statements.PIPE_EMPTY && goldPipe.gate().parameter(0).isEmpty(),
+				"a new trigger kept the parameter " + goldPipe.gate().parameter(0));
+		check(helper, click(helper, goldMenu, GateMenu.triggerButton(0, GateMenu.CLEAR)) && goldPipe.gate().trigger(0) == null,
+				"clear left " + goldPipe.gate().trigger(0));
+		helper.succeed();
+	}
+
+	/** Puts the offered {@code trigger} and {@code action} in {@code slot} through the menu's buttons. */
+	private static void choose(GameTestHelper helper, GateMenu menu, int slot, Statements.Trigger trigger, Statements.Action action) {
+		int t = menu.offeredTriggers().indexOf(trigger);
+		int a = menu.offeredActions().indexOf(action);
+		check(helper, t >= 0 && a >= 0, trigger.id() + " or " + action.id() + " is not offered: " + menu.offeredTriggers() + " " + menu.offeredActions());
+		check(helper, click(helper, menu, GateMenu.triggerButton(slot, t)), "the menu refused " + trigger.id());
+		check(helper, click(helper, menu, GateMenu.actionButton(slot, a)), "the menu refused " + action.id());
+	}
+
+	/** Presses the menu button {@code id} as a mock player. */
+	private static boolean click(GameTestHelper helper, GateMenu menu, int id) {
+		return menu.clickMenuButton(helper.makeMockPlayer(GameType.SURVIVAL), id);
+	}
+
+	/** The server menu over the gate of {@code pipe}, opened by a mock player. */
+	private static GateMenu menu(GameTestHelper helper, GenericPipeBlockEntity pipe) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		return GateMenu.server(1, player.getInventory(), pipe);
+	}
+
+	/** An unpowered lever on a stone floor at {@code pos} (the stone below, out of the pipe's reach). */
+	private static void lever(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos.below(), Blocks.STONE);
+		helper.setBlock(pos, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
 	}
 
 	/** The redstone the pipe at {@code pos} gives to its neighbour on {@code side}. */
