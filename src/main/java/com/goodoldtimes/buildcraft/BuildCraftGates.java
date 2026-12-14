@@ -6,18 +6,25 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.gate.GateKind;
 import com.goodoldtimes.buildcraft.gate.WireColor;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 
 /**
  * Registration of BuildCraft Gates: the four pipe wires and the seven gates, plain items of 64 to
  * the stack, one id per colour and one per gate kind (the original kept the gates as damage values
  * of one item, from the simple gate to the diamond OR gate). A wire or a gate is used on a pipe,
- * which keeps it. Called from {@link BuildCraft#register()}.
+ * which keeps it; a click on a pipe with a gate opens the gate menu, of the same id as the simple
+ * gate. Called from {@link BuildCraft#register()}.
  */
 public final class BuildCraftGates {
 	public static final Item RED_PIPE_WIRE = plain("red_pipe_wire");
@@ -25,14 +32,21 @@ public final class BuildCraftGates {
 	public static final Item GREEN_PIPE_WIRE = plain("green_pipe_wire");
 	public static final Item YELLOW_PIPE_WIRE = plain("yellow_pipe_wire");
 
+	/** Id of the simple gate's item and of the gate menu. */
+	public static final String GATE_ID = "buildcraft_gate";
+
 	/** The simple gate, {@code buildcraft_gate}: the mod word in front, as a generic noun. */
-	public static final Item GATE = plain("buildcraft_gate");
+	public static final Item GATE = plain(GATE_ID);
 	public static final Item IRON_AND_GATE = plain("iron_and_gate");
 	public static final Item IRON_OR_GATE = plain("iron_or_gate");
 	public static final Item GOLD_AND_GATE = plain("gold_and_gate");
 	public static final Item GOLD_OR_GATE = plain("gold_or_gate");
 	public static final Item DIAMOND_AND_GATE = plain("diamond_and_gate");
 	public static final Item DIAMOND_OR_GATE = plain("diamond_or_gate");
+
+	/** The gate screen, {@code good-old-times:buildcraft_gate}; the opening data is the pipe's position. */
+	private static final ExtendedMenuType<GateMenu, BlockPos> GATE_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(GATE_ID),
+			new ExtendedMenuType<>(GateMenu::client, BlockPos.STREAM_CODEC));
 
 	private static final Map<WireColor, Item> WIRES = new EnumMap<>(WireColor.class);
 	private static final Map<GateKind, Item> GATES = new EnumMap<>(GateKind.class);
@@ -60,6 +74,11 @@ public final class BuildCraftGates {
 
 	private static Item plain(String path) {
 		return CoreItems.register(path, Item::new, new Item.Properties());
+	}
+
+	/** The menu type of the gate screen. */
+	public static ExtendedMenuType<GateMenu, BlockPos> gateMenu() {
+		return GATE_MENU;
 	}
 
 	/** The wire item of {@code color}. */

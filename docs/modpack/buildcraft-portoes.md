@@ -111,6 +111,20 @@ Quem oferece: o próprio cano dá os seus gatilhos e ações (ver "O que a tela 
 
 Código: `GateStatements` (as leituras, os provedores, as listas oferecidas); `PipeGate.triggerValue` pergunta a ele.
 
+## A tela do portão: escolhas
+
+O clique que abre o portão abre o menu `good-old-times:buildcraft_gate`, com o nome do portão como título. O menu não tem casa própria de inventário, só as do jogador (inventário em 8,123 e barra em 8,181, como no painel original); shift-clique não move nada.
+
+Os dois lados calculam o que o portão oferece a partir do mundo na posição do cano (gatilhos do cano, depois dos vizinhos; ações do cano, depois dos vizinhos). Cada escolha é um botão do menu, um número que diz o tipo de casa (gatilho, ação, parâmetro), a casa (0 a 7) e a posição na lista oferecida, ou "limpar":
+
+- gatilho ou ação: a casa recebe o item da lista, ou fica vazia; trocar o gatilho de uma casa apaga o seu parâmetro;
+- parâmetro: a casa guarda uma cópia de tamanho 1 do que está no cursor, sem gastar nada; com o cursor vazio, o parâmetro é apagado (no original, a mesma coisa). Recusado quando o portão não tem casas de parâmetro (só os de ouro e diamante têm) ou quando o gatilho da casa não usa parâmetro;
+- uma casa além do número de casas do portão, ou uma posição fora da lista, é recusada.
+
+As escolhas chegam ao cliente pelo pacote de atualização do cano. O menu fecha quando o cano é quebrado ou perde o portão, ou quando o jogador se afasta.
+
+Código: `GateMenu` (botões, `clickMenuButton`), `BuildCraftGates.gateMenu()`, `PipeGate.open`.
+
 ## Fios e portão no cano
 
 Todo cano guarda os seus fios e o seu portão, o de estrutura inclusive (que ganhou uma entidade de bloco só para isso). O cano salva quais dos quatro fios tem, o tipo do portão e, por casa, o gatilho, o item do parâmetro e a ação; um cano salvo antes desta execução carrega sem fio nem portão, e um id de gatilho ou ação que ninguém conhece carrega como casa vazia. As forças dos fios, o que o portão transmite e a saída de redstone não são salvos: voltam no primeiro tick e na primeira decisão do portão.
