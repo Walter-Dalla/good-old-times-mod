@@ -22,7 +22,16 @@ import com.goodoldtimes.buildcraft.BlueprintStore;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
 import com.goodoldtimes.buildcraft.builders.BlueprintName;
+import com.goodoldtimes.advancedmachines.AdvancedKind;
+import com.goodoldtimes.advancedmachines.AdvancedMachines;
+import com.goodoldtimes.buildcraft.Ic2BlueprintRules;
 import com.goodoldtimes.ic2.CableBlock;
+import com.goodoldtimes.ic2.Ic2Crops;
+import com.goodoldtimes.ic2.Ic2Mining;
+import com.goodoldtimes.ic2.Ic2Personal;
+import com.goodoldtimes.ic2.Ic2Reactor;
+import com.goodoldtimes.ic2.Ic2Terraformer;
+import com.goodoldtimes.ic2.energy.TransformerTier;
 import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.FoamWallBlock;
@@ -70,6 +79,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -81,6 +91,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 /** In-world checks of the blueprints, the architect and the library of BuildCraft Builders. */
 public class BuildCraftBlueprintGameTests {
@@ -857,6 +868,54 @@ public class BuildCraftBlueprintGameTests {
 				BlueprintCell.of(Ic2Devices.LUMINATOR.defaultBlockState().setValue(LuminatorBlock.FACING, Direction.NORTH)));
 		check(helper, lamp.state().getValue(LuminatorBlock.FACING) == Direction.EAST, "turned luminator " + lamp.state());
 		costs(helper, lamp, new ItemStack(Ic2Devices.LUMINATOR));
+		helper.succeed();
+	}
+
+	/**
+	 * The facing-only rule covers the blocks of the original's machine, generator, storage and
+	 * personal block ids (the reactor, trade-o-mat, personal safe, the three transformers, pump and
+	 * miner among them) and no other: the teleporter, the tesla coil and the cropmatron (another
+	 * block in the original) and the Advanced Machines keep the default rule. Each covered block
+	 * that has a facing turns it from north to east and costs one of its item.
+	 */
+	@GameTest
+	public void ic2FacingOnlyRuleCoversTheOriginalBlocks(GameTestHelper helper) {
+		List<Block> covered = Ic2BlueprintRules.facingOnlyBlocks();
+		List<Block> named = new ArrayList<>(List.of(Ic2Reactor.NUCLEAR_REACTOR, Ic2Personal.TRADE_O_MAT, Ic2Personal.PERSONAL_SAFE,
+				Ic2Mining.PUMP, Ic2Mining.MINER, Ic2Machines.IRON_FURNACE, Ic2Machines.INDUCTION_FURNACE, Ic2Machines.CANNING_MACHINE,
+				Ic2Machines.ELECTROLYZER, Ic2Machines.MASS_FABRICATOR, Ic2Devices.MAGNETIZER, Ic2Terraformer.TERRAFORMER));
+		for (TransformerTier tier : TransformerTier.values()) {
+			named.add(Ic2.transformerBlock(tier));
+		}
+		for (StorageTier tier : StorageTier.values()) {
+			named.add(Ic2.storageBlock(tier));
+		}
+		for (GeneratorKind kind : GeneratorKind.values()) {
+			named.add(Ic2Generators.block(kind));
+		}
+		for (MachineKind kind : Ic2Machines.electricKinds()) {
+			named.add(Ic2Machines.electricBlock(kind));
+		}
+		check(helper, covered.size() == named.size() && covered.containsAll(named), "facing-only blocks " + covered + ", not " + named);
+		for (Block block : covered) {
+			check(helper, BlueprintBlockRules.rule(block) == Ic2BlueprintRules.FACING_ONLY, block + " has another rule");
+			BlockState state = block.defaultBlockState();
+			EnumProperty<Direction> facing = state.hasProperty(BlockStateProperties.HORIZONTAL_FACING) ? BlockStateProperties.HORIZONTAL_FACING
+					: state.hasProperty(BlockStateProperties.FACING) ? BlockStateProperties.FACING : null;
+			BlueprintCell cell = BlueprintCell.of(facing == null ? state : state.setValue(facing, Direction.NORTH));
+			BlueprintCell turned = BlueprintBlockRules.rotateLeft(cell);
+			check(helper, facing == null || turned.state().getValue(facing) == Direction.EAST, block + " turned to " + turned.state());
+			costs(helper, turned, new ItemStack(block));
+		}
+		check(helper, !BlueprintBlockRules.rule(Ic2Reactor.NUCLEAR_REACTOR).capture(helper.getLevel(), helper.absolutePos(FROM),
+				Ic2Reactor.NUCLEAR_REACTOR.defaultBlockState()).hasBlockEntityData(), "the reactor cell keeps block entity data");
+		List<Block> others = new ArrayList<>(List.of(Ic2Devices.TELEPORTER, Ic2Devices.TESLA_COIL, Ic2Crops.CROPMATRON));
+		for (AdvancedKind kind : AdvancedKind.values()) {
+			others.add(AdvancedMachines.block(kind));
+		}
+		for (Block block : others) {
+			check(helper, BlueprintBlockRules.rule(block) == BlueprintBlockRules.DEFAULT, block + " does not keep the default rule");
+		}
 		helper.succeed();
 	}
 

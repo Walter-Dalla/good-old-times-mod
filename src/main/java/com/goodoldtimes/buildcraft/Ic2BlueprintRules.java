@@ -154,7 +154,7 @@ public final class Ic2BlueprintRules {
 	 * reactor, the three storage blocks and the three transformers, the personal safe and the
 	 * trade-o-mat.
 	 */
-	static List<Block> facingOnlyBlocks() {
+	public static List<Block> facingOnlyBlocks() {
 		List<Block> blocks = new ArrayList<>();
 		for (MachineKind kind : Ic2Machines.electricKinds()) {
 			blocks.add(Ic2Machines.electricBlock(kind));
