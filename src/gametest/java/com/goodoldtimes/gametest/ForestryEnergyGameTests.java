@@ -41,6 +41,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -482,6 +484,27 @@ public class ForestryEnergyGameTests {
 		BlockEntity loaded = BlockEntity.loadStatic(engine.getBlockPos(), engine.getBlockState(), tag, helper.getLevel().registryAccess());
 		check(helper, loaded instanceof ForestryEngineBlockEntity, "loaded " + loaded);
 		return (ForestryEngineBlockEntity) loaded;
+	}
+
+	/** A peat-fired engine broken with fuel and ash in its slots spills them as items on the ground. */
+	@GameTest
+	public void brokenEngineDropsItsSlots(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(ForestryResources.PEAT, 7));
+		engine.setItem(ForestryEngineBlockEntity.FIRST_WASTE_SLOT + 3, new ItemStack(ForestryResources.ASH, 9));
+		helper.destroyBlock(ENGINE);
+		int peat = 0;
+		int ash = 0;
+		for (ItemEntity entity : helper.getEntities(EntityTypes.ITEM)) {
+			if (entity.getItem().is(ForestryResources.PEAT)) {
+				peat += entity.getItem().getCount();
+			} else if (entity.getItem().is(ForestryResources.ASH)) {
+				ash += entity.getItem().getCount();
+			}
+		}
+		check(helper, peat == 7 && ash == 9, "on the ground: " + peat + " peat, " + ash + " ash");
+		helper.succeed();
 	}
 
 	/** Sets the peat-fired engine burning peat, its ash counter one tick short of an ash. */
