@@ -105,6 +105,16 @@ final class PipeWireGeometry {
 		return boxes;
 	}
 
+	/**
+	 * Whether a pipe's wire goes on into the neighbour pipe on one side: the neighbour carries the
+	 * same wire, and either of the two is a structure pipe or each pipe is connected towards the
+	 * other on the shared side.
+	 */
+	static boolean joins(boolean neighbourWired, boolean structureHere, boolean structureThere, boolean connectedHere,
+			boolean connectedThere) {
+		return neighbourWired && (structureHere || structureThere || connectedHere && connectedThere);
+	}
+
 	/** Stretches the bar of {@code axis} to the face of each side joined. */
 	private static void reach(Set<MjSide> joined, MjSide lowSide, MjSide highSide, int axis, float[] min, float[] max, boolean[] found) {
 		if (joined.contains(lowSide)) {

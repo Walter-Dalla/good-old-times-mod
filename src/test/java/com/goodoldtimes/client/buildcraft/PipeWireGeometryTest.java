@@ -2,6 +2,8 @@ package com.goodoldtimes.client.buildcraft;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -71,6 +73,16 @@ class PipeWireGeometryTest {
 				new float[] {0.0F, 0.75F, 0.75F, 0.75F, 0.8F, 0.8F},
 				new float[] {0.75F, 0.75F, 0.75F, 0.8F, 1.0F, 0.8F},
 				new float[] {0.75F, 0.75F, 0.75F, 0.8F, 0.8F, 0.8F});
+	}
+
+	@Test
+	void aWireJoinsOnlyWhenBothPipesAreConnectedOrOneIsAStructurePipe() {
+		assertTrue(PipeWireGeometry.joins(true, false, false, true, true));
+		assertFalse(PipeWireGeometry.joins(true, false, false, true, false));
+		assertFalse(PipeWireGeometry.joins(true, false, false, false, true));
+		assertTrue(PipeWireGeometry.joins(true, true, false, false, false));
+		assertTrue(PipeWireGeometry.joins(true, false, true, false, false));
+		assertFalse(PipeWireGeometry.joins(false, true, true, true, true));
 	}
 
 	@Test

@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  * Draws the wires and the gate a pipe carries, from its synced {@link PipeGate} state; each pipe
  * renderer extracts the overlay beside its own state and submits it. As the 1.2.5 pipe renderer:
  * each wire runs along its own edge of the core and reaches every neighbour pipe whose wire of the
- * same colour it joins (the two pipes connect, or either is a structure pipe), in its lit tile
+ * same colour it joins (each pipe is connected to the other, or either is a structure pipe), in its lit tile
  * while it carries a signal; the gate shows a plate on each face without a connection, in its
  * kind's tile, lit while it emits redstone or drives a wire. Boxes from {@link PipeWireGeometry};
  * each face takes the part of the tile its place in the block covers, as a block's faces do; lit
@@ -94,8 +94,9 @@ final class PipeOverlayRenderer {
 		boolean structure = pipe.kind().transport() == PipeTransport.STRUCTURE;
 		for (Direction side : Direction.values()) {
 			MjSide face = SIDES[side.ordinal()];
-			if (level.getBlockEntity(pos.relative(side)) instanceof GenericPipeBlockEntity other && other.gate().wired(color)
-					&& (structure || other.kind().transport() == PipeTransport.STRUCTURE || connected.contains(face))) {
+			if (level.getBlockEntity(pos.relative(side)) instanceof GenericPipeBlockEntity other
+					&& PipeWireGeometry.joins(other.gate().wired(color), structure, other.kind().transport() == PipeTransport.STRUCTURE,
+							connected.contains(face), connected(other.getBlockState()).contains(SIDES[side.getOpposite().ordinal()]))) {
 				joined.add(face);
 			}
 		}
