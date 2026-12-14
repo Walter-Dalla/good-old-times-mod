@@ -10,6 +10,7 @@ import com.goodoldtimes.buildcraft.LaserBlockEntity;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.silicon.LaserRule;
 
+import java.util.Arrays;
 import java.util.List;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -19,7 +20,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -237,17 +246,63 @@ public class BuildCraftSiliconGameTests {
 		helper.runAfterDelay(LASER_SEARCH_TICKS, () -> {
 			check(helper, helper.absolutePos(TABLE).equals(laser.target()), "the laser aims at " + laser.target());
 			check(helper, table.energyStored() > 0, "the table got nothing");
+			BlockPos at = helper.absolutePos(TABLE);
+			CompoundTag update = laser.getUpdateTag(helper.getLevel().registryAccess());
+			check(helper, Arrays.equals(update.getIntArray("target").orElse(null), new int[] { at.getX(), at.getY(), at.getZ() })
+					&& update.getDouble("beam_x").isPresent() && update.getDoubleOr("beam_y", 0) == at.getY() + LaserBlockEntity.BEAM_HEIGHT
+					&& update.getDouble("beam_z").isPresent() && update.getFloat("power").isPresent() && !update.contains("mj"),
+					"update tag while aiming: " + update);
 			table.setItem(0, ItemStack.EMPTY);
 		});
 		helper.runAfterDelay(LASER_SEARCH_TICKS + 5, () -> {
 			check(helper, !table.hasCurrentRecipe(), "the table still has a recipe");
 			check(helper, laser.target() == null, "the laser still aims at " + laser.target());
+			CompoundTag update = laser.getUpdateTag(helper.getLevel().registryAccess());
+			check(helper, !update.contains("target") && !update.contains("beam_x") && update.getFloatOr("power", -1) == 0,
+					"update tag with the beam off: " + update);
 			energy[0] = table.energyStored();
 		});
 		helper.runAfterDelay(LASER_SEARCH_TICKS + 15, () -> {
 			check(helper, table.energyStored() == energy[0], "the energy moved from " + energy[0] + " to " + table.energyStored());
 			helper.succeed();
 		});
+	}
+
+	/** A laser saves only its stored MJ, under {@code mj}, and comes back with it; the aim is not saved. */
+	@GameTest(maxTicks = 20)
+	public void laserKeepsItsEnergyThroughSaveAndLoad(GameTestHelper helper) {
+		helper.setBlock(TABLE, BuildCraftSilicon.LASER.defaultBlockState().setValue(LaserBlock.FACING, Direction.NORTH));
+		LaserBlockEntity laser = helper.getBlockEntity(TABLE, LaserBlockEntity.class);
+		laser.rule().store().setStored(123.5F);
+		HolderLookup.Provider registries = helper.getLevel().registryAccess();
+		CompoundTag saved = laser.saveWithFullMetadata(registries);
+		check(helper, saved.getFloatOr("mj", -1) == 123.5F && !saved.contains("target") && !saved.contains("power"), "saved " + saved);
+		BlockEntity loaded = BlockEntity.loadStatic(helper.absolutePos(TABLE), laser.getBlockState(), saved, registries);
+		check(helper, loaded instanceof LaserBlockEntity, "loaded " + loaded);
+		LaserBlockEntity copy = (LaserBlockEntity) loaded;
+		check(helper, copy.rule().store().stored() == 123.5F, "stored " + copy.rule().store().stored());
+		check(helper, copy.target() == null, "the copy aims at " + copy.target());
+		helper.succeed();
+	}
+
+	/** A laser placed against each face of a stone block points away from that face. */
+	@GameTest(maxTicks = 20)
+	public void laserPointsAwayFromTheClickedFace(GameTestHelper helper) {
+		helper.setBlock(TABLE, Blocks.STONE);
+		BlockPos support = helper.absolutePos(TABLE);
+		Player player = helper.makeMockPlayer(GameType.CREATIVE);
+		for (Direction face : Direction.values()) {
+			ItemStack held = new ItemStack(BuildCraftSilicon.LASER_ITEM);
+			player.setItemInHand(InteractionHand.MAIN_HAND, held);
+			Vec3 hit = Vec3.atCenterOf(support).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+			InteractionResult result = held.useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, held,
+					new BlockHitResult(hit, face, support, false)));
+			check(helper, result.consumesAction(), "placing on " + face + ": " + result);
+			BlockState placed = helper.getLevel().getBlockState(support.relative(face));
+			check(helper, placed.is(BuildCraftSilicon.LASER) && placed.getValue(LaserBlock.FACING) == face,
+					"placed on " + face + ": " + placed);
+		}
+		helper.succeed();
 	}
 
 	/** A table broken with items in it drops none of them, as in 3.1.5 (owner's choice). */
