@@ -9,6 +9,12 @@ import java.util.List;
 import com.goodoldtimes.buildcraft.ArchitectBlock;
 import com.goodoldtimes.buildcraft.ArchitectBlockEntity;
 import com.goodoldtimes.buildcraft.AreaProvider;
+import com.goodoldtimes.buildcraft.AssemblyTableBlockEntity;
+import com.goodoldtimes.buildcraft.AutoWorkbenchBlockEntity;
+import com.goodoldtimes.buildcraft.BuildCraftFactory;
+import com.goodoldtimes.buildcraft.BuildCraftFluids;
+import com.goodoldtimes.buildcraft.RefineryBlock;
+import com.goodoldtimes.buildcraft.RefineryBlockEntity;
 import com.goodoldtimes.buildcraft.BlueprintBlockRules;
 import com.goodoldtimes.buildcraft.BlueprintCell;
 import com.goodoldtimes.buildcraft.BlueprintItem;
@@ -531,7 +537,89 @@ public class BuildCraftBuilderGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * Six blocks at z 5, each captured, turned once left and built straight by its rule two rows
+	 * north (z 3): a refinery facing north with an oil filter in each slot and 100 units of oil; an
+	 * automatic crafting table with planks in its grid; a frame; an architect table facing north and
+	 * a builder facing north, each holding an item; an assembly table holding a redstone. The refinery
+	 * faces east with its two filters and no oil; the crafting table costs itself and the planks and
+	 * is built with them; the frame costs nothing; the architect table and the builder face east,
+	 * empty, and cost their item; the assembly table is built empty and costs its item.
+	 */
+	@GameTest
+	public void factoryAndOwnBlocksKeepWhatTheirRulesSay(GameTestHelper helper) {
+		floor(helper);
+		FluidVariant oil = FluidVariant.of(BuildCraftFluids.OIL);
+		BlockPos refinery = new BlockPos(1, 2, 5);
+		helper.setBlock(refinery, BuildCraftFactoryMachines.REFINERY.defaultBlockState().setValue(RefineryBlock.FACING, Direction.NORTH));
+		RefineryBlockEntity sourceRefinery = helper.getBlockEntity(refinery, RefineryBlockEntity.class);
+		sourceRefinery.setFilter(0, oil);
+		sourceRefinery.setFilter(1, oil);
+		try (Transaction transaction = Transaction.openOuter()) {
+			long poured = sourceRefinery.fluidStorage(null).insert(oil, 100 * FluidPipeBlockEntity.DROPLETS_PER_UNIT, transaction);
+			transaction.commit();
+			check(helper, poured > 0, "the source refinery took no oil");
+		}
+		BlockPos workbench = new BlockPos(2, 2, 5);
+		helper.setBlock(workbench, BuildCraftFactoryMachines.AUTO_WORKBENCH);
+		helper.getBlockEntity(workbench, AutoWorkbenchBlockEntity.class).grid().setItem(0, new ItemStack(Items.OAK_PLANKS, 2));
+		BlockPos frame = new BlockPos(3, 2, 5);
+		helper.setBlock(frame, BuildCraftFactory.FRAME);
+		BlockPos architect = new BlockPos(4, 2, 5);
+		helper.setBlock(architect, BuildCraftBlueprints.ARCHITECT_TABLE.defaultBlockState().setValue(ArchitectBlock.FACING, Direction.NORTH));
+		helper.getBlockEntity(architect, ArchitectBlockEntity.class).setItem(ArchitectBlockEntity.INPUT_SLOT, new ItemStack(BuildCraftBlueprints.TEMPLATE));
+		BlockPos builderPos = new BlockPos(5, 2, 5);
+		placeBuilder(helper, builderPos, Direction.NORTH).setItem(1, new ItemStack(Items.COBBLESTONE, 3));
+		BlockPos assembly = new BlockPos(6, 2, 5);
+		helper.setBlock(assembly, BuildCraftSilicon.ASSEMBLY_TABLE);
+		helper.getBlockEntity(assembly, AssemblyTableBlockEntity.class).setItem(0, new ItemStack(Items.REDSTONE));
+
+		List<ItemStack> refineryCost = rebuildTurned(helper, refinery);
+		BlockPos refineryCopy = refinery.north(2);
+		RefineryBlockEntity copy = helper.getBlockEntity(refineryCopy, RefineryBlockEntity.class);
+		check(helper, helper.getBlockState(refineryCopy).getValue(RefineryBlock.FACING) == Direction.EAST, "the refinery faces "
+				+ helper.getBlockState(refineryCopy).getValue(RefineryBlock.FACING));
+		check(helper, oil.equals(copy.rule().filter(0)) && oil.equals(copy.rule().filter(1)), "the refinery lost its filters");
+		check(helper, copy.amount(0) == 0 && copy.amount(1) == 0, "the refinery kept its oil");
+		check(helper, refineryCost.size() == 1 && refineryCost.get(0).is(BuildCraftFactoryMachines.REFINERY.asItem()), "the refinery costs " + refineryCost);
+
+		List<ItemStack> workbenchCost = rebuildTurned(helper, workbench);
+		ItemStack grid = helper.getBlockEntity(workbench.north(2), AutoWorkbenchBlockEntity.class).grid().getItem(0);
+		check(helper, grid.is(Items.OAK_PLANKS) && grid.getCount() == 2, "the crafting table's grid holds " + grid);
+		check(helper, workbenchCost.size() == 2 && workbenchCost.get(0).is(BuildCraftFactoryMachines.AUTO_WORKBENCH.asItem())
+				&& workbenchCost.get(1).is(Items.OAK_PLANKS) && workbenchCost.get(1).getCount() == 2, "the crafting table costs " + workbenchCost);
+
+		List<ItemStack> frameCost = rebuildTurned(helper, frame);
+		check(helper, helper.getBlockState(frame.north(2)).is(BuildCraftFactory.FRAME), "no frame rebuilt");
+		check(helper, frameCost.isEmpty(), "the frame costs " + frameCost);
+
+		List<ItemStack> architectCost = rebuildTurned(helper, architect);
+		check(helper, helper.getBlockState(architect.north(2)).getValue(ArchitectBlock.FACING) == Direction.EAST, "the architect table did not turn");
+		check(helper, helper.getBlockEntity(architect.north(2), ArchitectBlockEntity.class).isEmpty(), "the architect table was not built empty");
+		check(helper, architectCost.size() == 1 && architectCost.get(0).is(BuildCraftBlueprints.ARCHITECT_TABLE_ITEM), "the architect table costs " + architectCost);
+
+		List<ItemStack> builderCost = rebuildTurned(helper, builderPos);
+		check(helper, helper.getBlockState(builderPos.north(2)).getValue(BuilderBlock.FACING) == Direction.EAST, "the builder did not turn");
+		check(helper, helper.getBlockEntity(builderPos.north(2), BuilderBlockEntity.class).isEmpty(), "the builder was not built empty");
+		check(helper, builderCost.size() == 1 && builderCost.get(0).is(BuildCraftBlueprints.BUILDER_ITEM), "the builder costs " + builderCost);
+
+		List<ItemStack> assemblyCost = rebuildTurned(helper, assembly);
+		check(helper, helper.getBlockEntity(assembly.north(2), AssemblyTableBlockEntity.class).isEmpty(), "the assembly table was not built empty");
+		check(helper, assemblyCost.size() == 1 && assemblyCost.get(0).is(BuildCraftSilicon.ASSEMBLY_TABLE_ITEM), "the assembly table costs " + assemblyCost);
+		helper.succeed();
+	}
+
 	// helpers
+
+	/**
+	 * Captures the block at {@code source}, turns its cell once left and builds it by its rule two
+	 * blocks north; returns what the turned cell costs.
+	 */
+	private static List<ItemStack> rebuildTurned(GameTestHelper helper, BlockPos source) {
+		BlueprintCell cell = BlueprintBlockRules.rotateLeft(BlueprintBlockRules.capture(helper.getLevel(), helper.absolutePos(source)));
+		BlueprintBlockRules.build(cell, helper.getLevel(), helper.absolutePos(source.north(2)));
+		return BlueprintBlockRules.requirements(cell);
+	}
 
 	/**
 	 * A blueprint of the world cells from {@code origin} (test coordinates) over the given size, each
