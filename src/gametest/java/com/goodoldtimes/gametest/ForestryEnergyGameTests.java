@@ -11,6 +11,7 @@ import com.goodoldtimes.forestry.ForestryEngineBlock;
 import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
 import com.goodoldtimes.forestry.ForestryEngineKind;
 import com.goodoldtimes.forestry.ForestryFluids;
+import com.goodoldtimes.forestry.ForestryItems;
 import com.goodoldtimes.forestry.ForestryResources;
 import com.goodoldtimes.forestry.energy.BiogasEngineRule;
 import com.goodoldtimes.forestry.energy.ElectricalEngineRule;
@@ -20,6 +21,7 @@ import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
 
@@ -100,6 +102,29 @@ public class ForestryEnergyGameTests {
 			check(helper, engine.rule().facing().name().equals(Direction.NORTH.name()), "the rule faces " + engine.rule().facing());
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Receivers on all six sides: the placed engine turns from west to east; then each click goes
+	 * to the next face in the order down, up, north, south, west and wraps back to east. Forestry's
+	 * wrench and IndustrialCraft's turn it as BuildCraft's does.
+	 */
+	@GameTest
+	public void wrenchFollowsTheTurnOrderAndWraps(GameTestHelper helper) {
+		for (Direction direction : Direction.values()) {
+			helper.setBlock(ENGINE.relative(direction), ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		}
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		checkFacing(helper, ENGINE, Direction.EAST);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		Direction[] order = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
+		for (int i = 0; i < order.length; i++) {
+			ItemStack wrench = new ItemStack(i % 2 == 0 ? ForestryItems.WRENCH : Ic2Tools.WRENCH);
+			player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+			helper.useBlock(ENGINE, player);
+			checkFacing(helper, ENGINE, order[i]);
+		}
+		helper.succeed();
 	}
 
 	/**
