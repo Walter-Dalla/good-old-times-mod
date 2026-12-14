@@ -102,7 +102,7 @@ class EntryPointsTest {
 			"BuildCraftSiliconGameTests", "BuildCraftGateGameTests");
 
 	/** Forestry's gametests split by area, listed right after {@code ForestryGameTests}. */
-	private static final List<String> FORESTRY_AREA_GAMETESTS = List.of("ForestryEnergyGameTests");
+	private static final List<String> FORESTRY_AREA_GAMETESTS = List.of("ForestryEnergyGameTests", "ForestryGeneratorGameTests");
 
 	@Test
 	void gametestModListsItsClassesInOrder() throws IOException {
