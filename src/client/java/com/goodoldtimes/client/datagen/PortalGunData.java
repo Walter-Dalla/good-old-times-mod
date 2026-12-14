@@ -25,9 +25,11 @@ import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.SelectItemModel;
 import net.minecraft.client.renderer.item.properties.select.ComponentContents;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
@@ -55,7 +57,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 
-/** Data of Portal Gun: the gun's recipes and model. */
+/** Data of Portal Gun: the gun's recipes and model, and the portal block's blockstate. */
 final class PortalGunData {
 	private PortalGunData() {
 	}
@@ -191,7 +193,8 @@ final class PortalGunData {
 
 	/**
 	 * The gun is flat, {@code item/portal_gun_<channel>_<colour>}: picked by its channel, then by the
-	 * colour it fired last.
+	 * colour it fired last. The portal block has a blockstate over a model with only a particle
+	 * (white stained glass): its renderer draws it.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -200,6 +203,9 @@ final class PortalGunData {
 
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
+			TextureMapping particle = TextureMapping.particle(new Material(Identifier.withDefaultNamespace("block/white_stained_glass")));
+			generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(PortalGun.PORTAL,
+					BlockModelGenerators.plainVariant(ModelTemplates.PARTICLE_ONLY.create(PortalGun.PORTAL, particle, generators.modelOutput))));
 		}
 
 		@Override

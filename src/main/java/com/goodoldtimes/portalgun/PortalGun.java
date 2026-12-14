@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.function.Function;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.portalgun.rule.GunRule;
@@ -15,11 +16,16 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 
 /**
- * Registration of Portal Gun ({@code docs/modpack/portal-gun.md}): the gun, its three components
- * and its sounds.
+ * Registration of Portal Gun ({@code docs/modpack/portal-gun.md}): the gun, its three components,
+ * its sounds and the portal block.
  */
 public final class PortalGun {
 	/** The pair of portals the gun opens, by {@link PortalChannel#serialName()}. Saved with the stack and sent to the client. */
@@ -38,6 +44,22 @@ public final class PortalGun {
 			.component(CHANNEL, PortalChannel.DEF)
 			.component(SINGLE, GunRule.Single.NONE)
 			.component(LAST, PortalColour.BLUE));
+
+	/**
+	 * One cell of an open portal, id {@code good-old-times:portal}, with no item: no collision, light
+	 * 11 (the original's three quarters of 15), hardness 0.5, no drop, popped by a piston.
+	 */
+	public static final PortalBlock PORTAL = CoreBlocks.register("portal", PortalBlock::new, BlockBehaviour.Properties.of()
+			.noCollision()
+			.noOcclusion()
+			.lightLevel(state -> 11)
+			.strength(0.5F)
+			.noLootTable()
+			.pushReaction(PushReaction.POPPED), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	/** The data of a portal cell, id {@code good-old-times:portal}; saved and sent to the client. */
+	public static final BlockEntityType<PortalBlockEntity> PORTAL_BLOCK_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("portal"),
+			FabricBlockEntityTypeBuilder.create(PortalBlockEntity::new, PORTAL).build());
 
 	private PortalGun() {
 	}

@@ -663,6 +663,8 @@ Conquistas (avanços) não são um tipo desta tabela. A aba "IndustrialCraft 2" 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
 | `good-old-times:portal_gun` | item | `portalgun` | portalgun-core |
+| `good-old-times:portal` | bloco | `portalgun` | portalgun-core |
+| `good-old-times:portal` | entidade de bloco | `portalgun` | portalgun-core |
 
 Componentes de dados da arma, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:portal_gun_channel` (o par de portais da arma, `def`, `coop_a`, `coop_b` ou `self`; `PortalGun.CHANNEL`), `good-old-times:portal_gun_single` (se a arma dispara uma cor só, `none`, `blue` ou `orange`; `PortalGun.SINGLE`) e `good-old-times:portal_gun_last` (a última cor disparada, `blue` ou `orange`; `PortalGun.LAST`); pacote `portalgun`, execução portalgun-core.
 

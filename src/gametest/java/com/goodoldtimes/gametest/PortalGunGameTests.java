@@ -2,16 +2,22 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.portalgun.PortalBlockEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunItem;
+import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
+import com.goodoldtimes.portalgun.rule.PortalPlane;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -21,6 +27,8 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /** In-world checks of Portal Gun. */
 public class PortalGunGameTests {
@@ -105,6 +113,36 @@ public class PortalGunGameTests {
 		check(helper, !PortalGun.PORTAL_GUN.allowComponentsUpdateAnimation(player, InteractionHand.MAIN_HAND, before, after),
 				"the gun asked for the equip animation");
 		helper.succeed();
+	}
+
+	/**
+	 * A portal cell keeps every field the renderer needs: written on the server, the update tag
+	 * loaded into a fresh entity gives them back. A portal block with no data goes away on its
+	 * first server tick.
+	 */
+	@GameTest
+	public void portalBlockKeepsItsData(GameTestHelper helper) {
+		BlockPos cell = new BlockPos(1, 2, 1);
+		BlockPos bare = new BlockPos(4, 2, 4);
+		helper.setBlock(cell, PortalGun.PORTAL);
+		helper.setBlock(bare, PortalGun.PORTAL);
+		PortalBlockEntity server = helper.getBlockEntity(cell, PortalBlockEntity.class);
+		BlockPos pair = helper.absolutePos(cell.above());
+		server.setup(new ChannelKey(PortalChannel.SELF, "Steve"), PortalColour.ORANGE, new PortalPlane(PortalPlane.WALL, 3, false), pair, true);
+		CompoundTag tag = server.getUpdateTag(helper.getLevel().registryAccess());
+		PortalBlockEntity client = new PortalBlockEntity(server.getBlockPos(), server.getBlockState());
+		client.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		check(helper, client.hasData(), "no data from " + tag);
+		check(helper, client.key().equals(new ChannelKey(PortalChannel.SELF, "Steve")), "key " + client.key());
+		check(helper, client.colour() == PortalColour.ORANGE, "colour " + client.colour());
+		check(helper, client.plane().equals(new PortalPlane(PortalPlane.WALL, 3, false)), "plane " + client.plane());
+		check(helper, pair.equals(client.pair()), "pair " + client.pair());
+		check(helper, client.linked(), "not linked");
+		helper.runAfterDelay(2, () -> {
+			helper.assertBlockPresent(Blocks.AIR, bare);
+			helper.assertBlockPresent(PortalGun.PORTAL, cell);
+			helper.succeed();
+		});
 	}
 
 	private static ItemStack craft(GameTestHelper helper, ItemStack gun, ItemStack extra) {
