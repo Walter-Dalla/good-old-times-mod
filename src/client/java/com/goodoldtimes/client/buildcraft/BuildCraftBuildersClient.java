@@ -1,10 +1,19 @@
 package com.goodoldtimes.client.buildcraft;
 
-/** Client registration of the Builders area of BuildCraft. Called from {@link BuildCraftClient#register()}. */
+import com.goodoldtimes.buildcraft.BuildCraftBuilders;
+
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+
+/**
+ * Client registration of the Builders area of BuildCraft: the renderers of the land mark's and the
+ * path mark's lines. Called from {@link BuildCraftClient#register()}.
+ */
 final class BuildCraftBuildersClient {
 	private BuildCraftBuildersClient() {
 	}
 
 	static void register() {
+		BlockEntityRenderers.register(BuildCraftClient.renderers(), BuildCraftBuilders.LAND_MARK_BLOCK_ENTITY, MarkRenderer::new);
+		BlockEntityRenderers.register(BuildCraftClient.renderers(), BuildCraftBuilders.PATH_MARK_BLOCK_ENTITY, PathMarkRenderer::new);
 	}
 }
