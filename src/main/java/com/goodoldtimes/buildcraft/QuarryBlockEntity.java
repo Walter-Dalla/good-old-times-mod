@@ -187,7 +187,8 @@ public class QuarryBlockEntity extends BlockEntity {
 		if (box == null) {
 			// the marks beside the quarry give the box; they leave the world even when too small for it
 			Direction looking = state.getValue(QuarryBlock.FACING).getOpposite();
-			AreaProvider marks = AreaProvider.nearby(level, worldPosition);
+			// a quarry outside a loaded chunk asks no neighbour: reading one would load its chunk
+			AreaProvider marks = level.isLoaded(worldPosition) ? AreaProvider.nearby(level, worldPosition) : null;
 			box = QuarryArea.fromMarks(marks == null ? null : marks.box(), worldPosition.getX(), worldPosition.getY(),
 					worldPosition.getZ(), QuarryArea.Looking.of(looking.getStepX(), looking.getStepZ()));
 			if (marks != null) {
