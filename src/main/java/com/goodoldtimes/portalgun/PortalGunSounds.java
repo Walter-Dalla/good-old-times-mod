@@ -37,11 +37,17 @@ public final class PortalGunSounds {
 	public static final float VOLUME_FIRE = 0.3F;
 	/** Volume of both portal openings. */
 	public static final float VOLUME_OPEN = 0.3F;
+	/** Volume of the equip sound. */
 	public static final float VOLUME_EQUIP = 0.3F;
+	/** Volume of the reset sound. */
 	public static final float VOLUME_RESET = 0.3F;
+	/** Volume of a shot that hit a surface taking no portal. */
 	public static final float VOLUME_INVALID_SURFACE = 0.4F;
+	/** Volume of a portal closing. */
 	public static final float VOLUME_CLOSE = 0.15F;
+	/** Volume of something going into a portal. */
 	public static final float VOLUME_ENTER = 0.1F;
+	/** Volume of something coming out of a portal. */
 	public static final float VOLUME_EXIT = 0.1F;
 
 	private PortalGunSounds() {
