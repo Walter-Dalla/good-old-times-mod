@@ -91,11 +91,30 @@ Passo a passo, com turfa, redstone sempre ligado e combustível à vontade: tiqu
 
 Salvo: tempo de queima (`burnTime`), tempo total (`totalBurnTime`), id do item que queima (`fuelItem`), contador da cinza (`ash`), além de energia, calor e progresso comuns.
 
+## Motor a biogás
+
+Queima fluido em ciclos de 1000 unidades, só quando está quente; tem um tanque de combustível e um tanque de aquecimento, de 10000 unidades cada, e um compartimento para recipientes (balde). Código: `BiogasEngineRule`, com a função de retorno de `BiogasEngineRule.ContainerSlot` (fluido do recipiente no compartimento, esvaziar o recipiente) e os tanques em `BiogasEngineRule.Tank`.
+
+- **Tanques:** cada tanque guarda um só fluido; aceita um fluido quando está vazio ou já guarda o mesmo, até a capacidade (devolve quanto pegou: tudo, ou o espaço que sobrava). Os combustíveis da tabela vão para o tanque de combustível, a lava para o de aquecimento; outro fluido é recusado. Um tanque que esvazia continua marcado com o último fluido (vale para o multiplicador de perda) até outro fluido entrar.
+- **Atualização:** se o compartimento tem um recipiente cheio de combustível ou de lava e o tanque certo tem espaço para as 1000 unidades inteiras, o tanque as recebe e o recipiente é esvaziado (o balde vira balde vazio).
+- **Queima**, só **com redstone** e com combustível no tanque ou tempo de queima restante:
+  1. Calor acima de 1500 com o motor desligado: o desligamento acaba. Senão, desligado e com lava: soma 8 de calor (cortado no máximo) e gasta 1 unidade de lava.
+  2. Calor acima de 1000: com tempo de queima, gasta 1 tique e soma o MJ por tique do combustível; sem tempo, começa um ciclo: tempo de queima da tabela e 1000 unidades saem do tanque (nunca abaixo de 0; um ciclo começa mesmo com menos de 1000). O tique que começa um ciclo não dá MJ.
+  3. Calor 1000 ou menos: o motor desliga.
+- **Perda de calor**, só com calor acima de 0: 1 queimando, 2 sem queimar, vezes o multiplicador do combustível do tanque (água 2, biomassa 1).
+- **Ganho de calor**, só com calor acima de 0: 3 acima de 75 % do máximo (2250), 1 acima de um quinto (600), sem corte no máximo.
+
+Um motor novo tem calor 0: no primeiro tique com redstone e combustível, desliga; só a lava o aquece (o calor 0 não perde nem ganha). Passo a passo com água, calor inicial 2000 e 10000 unidades, redstone ligado: o motor desliga depois de 998 tiques, com calor 1000, energia 996 e 9000 unidades; com 1000 de lava, o desligamento acaba depois de mais 73 tiques, com calor 1501, 928 de lava, energia 1068 (acima de 1000 de calor ele queima mesmo desligado) e um novo ciclo já tirou outras 1000 unidades.
+
+Salvo: tempo de queima (`burnTime`), tempo total (`totalBurnTime`), fluido e quantidade do tanque de combustível (`fuel`, `fuelQty`), quantidade do tanque de aquecimento (`heatingQty`), desligado (`shutdown`).
+
 ## Diferenças e manias
 
 Manias do original mantidas, porque o jogador as via:
 
 - **Calor negativo do motor a turfa.** Parado e sem redstone, o motor perde 1 de calor por tique sem piso, e o valor negativo é salvo. Efeito: um motor que ficou muito tempo parado continua frio (pistão a 0,03) por tantos tiques de queima a mais quantos foram os de calor negativo, antes de começar a aquecer.
 - **Cinza perdida.** Com os quatro compartimentos de resíduo cheios, a cinza dos 7500 tiques se perde (o motor só deixa de pegar combustível novo).
+- **Calor acima do máximo no motor a biogás.** O ganho de calor não é cortado: com biomassa acima de 2250, o motor ganha 3 e perde 1 (queimando) ou 2 (parado) por tique, passa de 3000 e não volta a esfriar; acima do máximo o pistão para (velocidade 0). Não explode. Na prática a lava só aquece até pouco acima de 1500 e a queima de biomassa entre 600 e 2250 empata ganho e perda, então esse calor só aparece com um valor carregado.
+- **Ciclo com menos de 1000 unidades.** O motor a biogás começa um ciclo inteiro mesmo com o tanque quase vazio.
 
 Diferença: o original esquecia, ao carregar o mundo, a energia e o progresso do pistão (escrevia com um nome e lia com outro); aqui os dois são salvos e restaurados (decisão do dono do projeto, 2026-12-13).
