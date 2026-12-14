@@ -38,3 +38,27 @@ Diferenças do 1.2.5:
 
 - No 1.2.5, quando o inventário vizinho aceitava só parte do resultado e nenhum cano aceitava o resto, o resultado inteiro ainda caía no mundo (duplicando a parte guardada); aqui cai só o que sobrou.
 - A ordem das saídas possíveis no 1.2.5 era a do registro das receitas no código; aqui é a do id da receita.
+
+## Laser
+
+Regra: `com.goodoldtimes.buildcraft.silicon.LaserRule`, em Java puro, testada sem abrir o jogo. Fonte: `TileLaser` e `BlockLaser` do módulo do silício.
+
+O laser é quem alimenta a mesa de montagem: guarda MJ vindo de motores ou canos e o repassa, aos poucos, a uma mesa à sua frente.
+
+- **Reservatório.** Recebe no mínimo 25 e no máximo 25 MJ por entrega, ativa com 25 e guarda até 1000. Não perde energia com o tempo e não tem trabalho periódico: no 3.1.5 o laser não passava pela rotina comum das máquinas, que é quem aplicava a perda.
+- **Pedido aos canos.** Pede 25 MJ, a não ser que já tenha 200 ou mais guardados e não esteja mirando nenhuma mesa; aí não pede nada.
+- **Volume de busca.** Um cubo de 5 blocos para cada lado do laser, cortado na metade para onde ele aponta: no eixo da frente, vai da camada do próprio laser até 5 blocos adiante (a camada do laser entra).
+- **A cada tique**, nesta ordem:
+  - Sem nada guardado, o laser apaga o feixe e esquece a mesa; não faz mais nada.
+  - Se passaram tiques suficientes desde a última busca (200 para a primeira, contando do tempo 0 do mundo; depois 190 mais um sorteio de 0 a 19), procura no volume as mesas que têm receita atual e escolhe uma ao acaso; achando, mira nela e reposiciona a ponta do feixe. Não achando nenhuma, fica com a mira que já tinha.
+  - Se a mesa mirada sumiu ou não tem mais receita atual, o feixe apaga.
+  - Com o feixe aceso, a ponta muda de lugar de tempos em tempos (a primeira vez depois de 10 tiques; depois a cada 5 mais um sorteio de 0 a 9).
+  - Com o feixe aceso, tira até 4 MJ do reservatório (tudo o que houver, se for menos) e entrega à mesa.
+- **Ponta do feixe.** No centro da mesa, a 9/16 da altura do bloco, deslocada ao acaso até 0,1 bloco em x e em z. O feixe sai do laser 0,3 bloco à frente do centro do bloco.
+
+O bloco `buildcraft_laser`: de metal, dureza 0,5, um cubo que não esconde os vizinhos. Aponta para longe da face em que foi colocado (seis direções); recebe MJ por todas as faces. Grava só a energia guardada (`mj`); a mira e o feixe não são gravados e voltam com a busca seguinte. O cliente recebe a mesa mirada, a ponta do feixe e a energia entregue no último tique, para desenhar o feixe sem entidade.
+
+Diferenças do 1.2.5:
+
+- No 1.2.5 o feixe era uma entidade; aqui é desenhado a partir do estado sincronizado do bloco.
+- No 1.2.5 a ponta do feixe ficava 0,025 bloco antes do centro da mesa em x e z; aqui fica no centro.

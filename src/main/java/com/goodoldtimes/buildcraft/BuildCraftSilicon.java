@@ -47,6 +47,19 @@ public final class BuildCraftSilicon {
 	private static final ExtendedMenuType<AssemblyTableMenu, BlockPos> ASSEMBLY_TABLE_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id(ASSEMBLY_TABLE_ID), new ExtendedMenuType<>(AssemblyTableMenu::client, BlockPos.STREAM_CODEC));
 
+	/** Id of the laser's block, item and block entity. */
+	public static final String LASER_ID = "buildcraft_laser";
+
+	/** The laser: metal, strength 0.5, a pickaxe mines it fastest; a full block that does not hide its neighbours. */
+	public static final LaserBlock LASER = CoreBlocks.register(LASER_ID, LaserBlock::new,
+			BlockBehaviour.Properties.of().strength(0.5F).sound(BlockSoundSets.METAL).noOcclusion(), CoreBlocks.Tool.PICKAXE,
+			CoreBlocks.Tier.ANY);
+	public static final BlockItem LASER_ITEM = CoreItems.register(LASER_ID, properties -> new BlockItem(LASER, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The laser's block entity, {@code good-old-times:buildcraft_laser}. */
+	public static final BlockEntityType<LaserBlockEntity> LASER_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id(LASER_ID), FabricBlockEntityTypeBuilder.create(LaserBlockEntity::new, LASER).build());
+
 	private BuildCraftSilicon() {
 	}
 
@@ -63,6 +76,9 @@ public final class BuildCraftSilicon {
 	static void register() {
 		Registry.register(BuiltInRegistries.RECIPE_TYPE, AssemblyRecipe.ID, AssemblyRecipe.TYPE);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, AssemblyRecipe.ID, AssemblyRecipe.SERIALIZER);
+		CoreCreativeTab.add(LASER_ITEM);
+		// Engines and power pipes fill the laser through every face.
+		BuildCraftEnergy.MJ.registerForBlockEntity((laser, context) -> laser.mjReceiver(), LASER_BLOCK_ENTITY);
 		CoreCreativeTab.add(ASSEMBLY_TABLE_ITEM);
 		// Pipes reach the 12 slots from every face.
 		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, ASSEMBLY_TABLE_BLOCK_ENTITY);
