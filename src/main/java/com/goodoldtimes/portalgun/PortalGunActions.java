@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -83,6 +84,8 @@ public final class PortalGunActions {
 	}
 
 	private static final Map<UUID, Sent> SENT = new ConcurrentHashMap<>();
+	/** The server tick of each player's last shot: one shot a tick at most, as the original's key edge allowed. */
+	private static final Map<UUID, Integer> LAST_SHOT = new ConcurrentHashMap<>();
 
 	private PortalGunActions() {
 	}
@@ -100,13 +103,18 @@ public final class PortalGunActions {
 	/**
 	 * The receiver of {@link FirePayload}: a gun in the main hand that may fire the colour shoots
 	 * it, remembers it as its last colour and plays the shot's sound at the player. A payload with
-	 * no colour is ignored.
+	 * no colour, a dead or spectating player and a second shot in the same server tick are ignored.
 	 */
 	public static void fire(FirePayload payload, ServerPlayNetworking.Context context) {
 		ServerPlayer player = context.player();
 		ItemStack stack = player.getMainHandItem();
-		if (payload.colour() == null || !(stack.getItem() instanceof PortalGunItem)
+		if (payload.colour() == null || !canAct(player) || !(stack.getItem() instanceof PortalGunItem)
 				|| !GunRule.canFire(PortalGunItem.single(stack), payload.colour())) {
+			return;
+		}
+		int tick = context.server().getTickCount();
+		Integer last = LAST_SHOT.put(player.getUUID(), tick);
+		if (last != null && last == tick) {
 			return;
 		}
 		ServerLevel level = player.level();
@@ -119,18 +127,24 @@ public final class PortalGunActions {
 
 	/**
 	 * The receiver of {@link ResetPayload}: a gun in the main hand that may reset closes both
-	 * portals of its pair and plays the reset sound at the player, even with no portal open.
+	 * portals of its pair and plays the reset sound at the player, even with no portal open. A
+	 * dead or spectating player is ignored.
 	 */
 	public static void reset(ResetPayload payload, ServerPlayNetworking.Context context) {
 		ServerPlayer player = context.player();
 		ItemStack stack = player.getMainHandItem();
-		if (!(stack.getItem() instanceof PortalGunItem) || !GunRule.canReset(PortalGunItem.single(stack))) {
+		if (!canAct(player) || !(stack.getItem() instanceof PortalGunItem) || !GunRule.canReset(PortalGunItem.single(stack))) {
 			return;
 		}
 		ServerLevel level = player.level();
 		PortalNetwork.of(level).closeKey(level, PortalGunItem.key(stack, player));
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), PortalGunSounds.RESET, SoundSource.PLAYERS,
 				PortalGunSounds.VOLUME_RESET, 1.0F);
+	}
+
+	/** Whether the player may use the gun's keys: alive and not a spectator. */
+	public static boolean canAct(Player player) {
+		return player.isAlive() && !player.isSpectator();
 	}
 
 	/**
@@ -157,5 +171,6 @@ public final class PortalGunActions {
 	/** A player who leaves is sent the mask again when back. */
 	private static void onDisconnect(ServerGamePacketListenerImpl handler, MinecraftServer server) {
 		SENT.remove(handler.getPlayer().getUUID());
+		LAST_SHOT.remove(handler.getPlayer().getUUID());
 	}
 }

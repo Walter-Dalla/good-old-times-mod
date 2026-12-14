@@ -470,6 +470,45 @@ public class PortalGunGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A dead player neither fires nor resets and a spectator may not use the gun; a living player
+	 * fires once per server tick, however many payloads come.
+	 */
+	@GameTest
+	public void deadOrSpectatingPlayerCannotFire(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
+			gun.set(PortalGun.CHANNEL, PortalChannel.SELF);
+			player.setItemInHand(InteractionHand.MAIN_HAND, gun);
+			ChannelKey key = PortalGunItem.key(gun, player);
+			wall(helper, 2, 3, Blocks.STONE);
+			open(helper, key, PortalColour.BLUE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+			ServerLevel level = helper.getLevel();
+
+			// The mock server player is pinned to creative: the spectator test goes through the guard itself.
+			check(helper, !PortalGunActions.canAct(helper.makeMockPlayer(GameType.SPECTATOR)), "a spectator may use the gun");
+			check(helper, PortalGunActions.canAct(helper.makeMockPlayer(GameType.SURVIVAL)), "a survival player may not use the gun");
+
+			player.setHealth(0.0F);
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.ORANGE), context(helper, player));
+			PortalGunActions.reset(new PortalGunActions.ResetPayload(), context(helper, player));
+			check(helper, shotsNear(helper, player).isEmpty(), "a dead player fired");
+			check(helper, PortalNetwork.of(level).mask(key) == 1, "a dead player reset: mask " + PortalNetwork.of(level).mask(key));
+
+			player.setHealth(20.0F);
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.ORANGE), context(helper, player));
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.BLUE), context(helper, player));
+			check(helper, shotsNear(helper, player).size() == 1, "shots in one tick " + shotsNear(helper, player).size());
+			check(helper, PortalGunItem.last(player.getMainHandItem()) == PortalColour.ORANGE, "the second shot of the tick changed the gun");
+			PortalNetwork.of(level).closeKey(level, key);
+		} finally {
+			shotsNear(helper, player).forEach(PortalProjectileEntity::discard);
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
 	/** A fire payload whose colour index names no colour decodes without error and fires nothing. */
 	@GameTest
 	public void fireWithAnUnknownColourIsIgnored(GameTestHelper helper) {
