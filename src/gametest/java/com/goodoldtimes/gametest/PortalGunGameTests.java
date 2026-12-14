@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -76,6 +77,33 @@ public class PortalGunGameTests {
 		ItemStack smelted = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.SMELTING, input, helper.getLevel())
 				.map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
 		checkGun(helper, smelted, PortalChannel.DEF, GunRule.Single.BLUE, PortalColour.BLUE, "fresh gun in the furnace");
+		helper.succeed();
+	}
+
+	/** The merge runs while the player holds something that is not a gun. */
+	@GameTest
+	public void singleGunsMergeWhileAnotherItemIsHeld(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.getInventory().setSelectedSlot(0);
+		player.getInventory().setItem(0, new ItemStack(Items.STICK));
+		player.getInventory().setItem(20, single(PortalColour.ORANGE));
+		player.getInventory().setItem(12, single(PortalColour.BLUE));
+		player.getInventory().tick();
+		check(helper, player.getMainHandItem().is(Items.STICK), "held item " + player.getMainHandItem());
+		checkGun(helper, player.getInventory().getItem(12), PortalChannel.DEF, GunRule.Single.NONE, PortalColour.BLUE, "slot 12");
+		check(helper, player.getInventory().getItem(20).isEmpty(), "slot 20 holds " + player.getInventory().getItem(20));
+		helper.succeed();
+	}
+
+	/** A change of the held gun's components never asks for the equip animation again. */
+	@GameTest
+	public void aComponentChangeDoesNotReplayTheEquipAnimation(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack before = new ItemStack(PortalGun.PORTAL_GUN);
+		ItemStack after = before.copy();
+		after.set(PortalGun.LAST, PortalColour.ORANGE);
+		check(helper, !PortalGun.PORTAL_GUN.allowComponentsUpdateAnimation(player, InteractionHand.MAIN_HAND, before, after),
+				"the gun asked for the equip animation");
 		helper.succeed();
 	}
 
