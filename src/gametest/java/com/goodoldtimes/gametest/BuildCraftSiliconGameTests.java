@@ -35,11 +35,11 @@ public class BuildCraftSiliconGameTests {
 	private static final int LASER_FEED = 25;
 	/**
 	 * Ticks by which a search surely ran after the plan: the first waits for world time 200; on an
-	 * older world it runs at once, before the plan, and the next comes at most 209 ticks later.
+	 * older world it runs at once, before the plan, and the next comes at most 209 ticks later. The
+	 * longer of the two (210 against 200) plus a margin: 240. Written without Math.max because
+	 * {@code maxTicks} needs a constant expression.
 	 */
-	private static final int LASER_SEARCH_TICKS = LaserRule.SEARCH_DELAY + LaserRule.SEARCH_SPREAD > LaserRule.FIRST_SEARCH_DELAY
-			? LaserRule.SEARCH_DELAY + LaserRule.SEARCH_SPREAD + 30
-			: LaserRule.FIRST_SEARCH_DELAY + 30;
+	private static final int LASER_SEARCH_TICKS = LaserRule.SEARCH_DELAY + LaserRule.SEARCH_SPREAD + 30;
 	/** The first search, then the redstone chipset's 10000 MJ at 4 a tick, plus a margin. */
 	private static final int LASER_CHIPSET_TICKS = LASER_SEARCH_TICKS + 10000 / 4 + 100;
 
