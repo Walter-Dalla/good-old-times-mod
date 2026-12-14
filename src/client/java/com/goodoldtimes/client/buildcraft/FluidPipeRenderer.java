@@ -33,6 +33,8 @@ import org.jspecify.annotations.Nullable;
  * fill in 40 steps ({@link PipeRenderGeometry}). A horizontal arm and the centre fill from the bottom up; a vertical arm, and
  * the centre when liquid stands above it, grow in width. Each box carries the still sprite of its
  * liquid and the liquid's tint at the pipe (water takes the biome's colour).
+ * <p>
+ * The pipe's wires and gate are drawn too ({@link PipeOverlayRenderer}).
  */
 public class FluidPipeRenderer implements BlockEntityRenderer<FluidPipeBlockEntity, FluidPipeRenderer.State> {
 	private static final MjSide[] SIDES = MjSide.values();
@@ -49,6 +51,7 @@ public class FluidPipeRenderer implements BlockEntityRenderer<FluidPipeBlockEnti
 	public void extractRenderState(FluidPipeBlockEntity pipe, State state, float partialTicks, Vec3 cameraPosition,
 			@Nullable CrumblingOverlay breakProgress) {
 		BlockEntityRenderer.super.extractRenderState(pipe, state, partialTicks, cameraPosition, breakProgress);
+		state.overlay = PipeOverlayRenderer.extract(pipe);
 		state.boxes = new ArrayList<>();
 		FluidPipeBlockEntity.Contents contents = pipe.contents();
 		boolean above = false;
@@ -88,6 +91,7 @@ public class FluidPipeRenderer implements BlockEntityRenderer<FluidPipeBlockEnti
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+		PipeOverlayRenderer.submit(state.overlay, poseStack, collector, state.lightCoords);
 		if (state.boxes.isEmpty()) {
 			return;
 		}
@@ -105,9 +109,9 @@ public class FluidPipeRenderer implements BlockEntityRenderer<FluidPipeBlockEnti
 	/**
 	 * The six faces of a box in block units, {x0, y0, z0, x1, y1, z1}, each face mapped onto the
 	 * sprite by its own coordinates in the block (as a block's faces are), so a small box shows the
-	 * part of the sprite it covers.
+	 * part of the sprite it covers. With no sprite, the same mapping on a whole texture of its own.
 	 */
-	static void box(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, int colour, int light, float[] b) {
+	static void box(PoseStack.Pose pose, VertexConsumer out, @Nullable TextureAtlasSprite sprite, int colour, int light, float[] b) {
 		float x0 = b[0];
 		float y0 = b[1];
 		float z0 = b[2];
@@ -146,11 +150,11 @@ public class FluidPipeRenderer implements BlockEntityRenderer<FluidPipeBlockEnti
 		vertex(pose, out, sprite, colour, light, x1, y1, z0, 1 - z0, 1 - y1, 1, 0, 0);
 	}
 
-	private static void vertex(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, int colour, int light,
+	private static void vertex(PoseStack.Pose pose, VertexConsumer out, @Nullable TextureAtlasSprite sprite, int colour, int light,
 			float x, float y, float z, float u, float v, float nx, float ny, float nz) {
 		out.addVertex(pose, x, y, z)
 				.setColor(colour)
-				.setUv(sprite.getU(u), sprite.getV(v))
+				.setUv(sprite == null ? u : sprite.getU(u), sprite == null ? v : sprite.getV(v))
 				.setOverlay(OverlayTexture.NO_OVERLAY)
 				.setLight(light)
 				.setNormal(pose, nx, ny, nz);
@@ -162,5 +166,6 @@ public class FluidPipeRenderer implements BlockEntityRenderer<FluidPipeBlockEnti
 
 	public static final class State extends BlockEntityRenderState {
 		public List<Box> boxes = List.of();
+		public List<PipeOverlayRenderer.Part> overlay = List.of();
 	}
 }
