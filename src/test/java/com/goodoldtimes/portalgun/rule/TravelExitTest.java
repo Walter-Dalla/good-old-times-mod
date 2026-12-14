@@ -168,4 +168,15 @@ class TravelExitTest {
 				travel(plane(PortalPlane.WALL, 4, false), cell, plane(PortalPlane.WALL, 1, false),
 						60.0, PLAYER, PLAYER_HEIGHT, -0.3, 0.0, 0.05, 90F, true, true));
 	}
+
+	@Test
+	void wallToWallTurningTheOtherWay() {
+		Cell cell = new Cell(10, 60, 20);
+		assertExit(new Exit(30.5, 64.01, 40.5, -0.25, 0.0, 0.05, -270.0F, false, false, true),
+				travel(plane(PortalPlane.WALL, 3, false), cell, plane(PortalPlane.WALL, 2, false),
+						60.0, PLAYER, PLAYER_HEIGHT, 0.05, 0.0, 0.25, 0F, true, true));
+		assertExit(new Exit(30.5, 64.01, 40.5, 0.25, 0.0, 0.05, 270.0F, false, false, true),
+				travel(plane(PortalPlane.WALL, 1, false), cell, plane(PortalPlane.WALL, 4, false),
+						60.0, ITEM, ITEM_HEIGHT, 0.05, 0.0, -0.25, 180F, false, true));
+	}
 }
