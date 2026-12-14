@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntPredicate;
 
 import org.jspecify.annotations.Nullable;
 
@@ -33,7 +34,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * again on its first tick after loading. The client gets the box (from the origin) and the axes that
  * show a signal line.
  */
-public class LandMarkBlockEntity extends BlockEntity implements AreaProvider {
+public class LandMarkBlockEntity extends BlockEntity implements AreaProvider, LandMarkBlock.PoweredMark {
 	/** The origin's own position: present only in the tag of a group's origin. */
 	static final String ORIGIN_TAG = "origin";
 	/** The axis marks of the origin's group, x, y and z; each only when the axis has a mark. */
@@ -44,12 +45,11 @@ public class LandMarkBlockEntity extends BlockEntity implements AreaProvider {
 	static final String SIGNALS_TAG = "signals";
 
 	private MarkerLinks group = new MarkerLinks();
-	private boolean powered;
+	private final Signals signals = new Signals();
 	/** Set after loading an origin: its saved axis marks (null where none), linked on the first tick. */
 	private Cell @Nullable [] savedAxes;
 	private boolean initialized;
 	private @Nullable Box drawnBox;
-	private int drawnSignals;
 
 	public LandMarkBlockEntity(BlockPos pos, BlockState state) {
 		super(BuildCraftBuilders.LAND_MARK_BLOCK_ENTITY, pos, state);
@@ -67,7 +67,7 @@ public class LandMarkBlockEntity extends BlockEntity implements AreaProvider {
 
 	/** Whether redstone powers the mark (read on the server at its first tick and on neighbour changes). */
 	public boolean powered() {
-		return powered;
+		return signals.powered();
 	}
 
 	/** The area the mark offers: its group's box, or its own block when it is in no group. */
@@ -108,7 +108,7 @@ public class LandMarkBlockEntity extends BlockEntity implements AreaProvider {
 
 	/** Client: whether the mark shows a signal line along the axis (0 x, 1 y, 2 z). */
 	public boolean drawsSignal(int axis) {
-		return (drawnSignals & (1 << axis)) != 0;
+		return signals.draws(axis);
 	}
 
 	/** First tick: reads the power and, for a loaded origin, links its saved axis marks again. */
@@ -117,7 +117,7 @@ public class LandMarkBlockEntity extends BlockEntity implements AreaProvider {
 			return;
 		}
 		mark.initialized = true;
-		mark.powered = serverLevel.hasNeighborSignal(pos);
+		mark.signals.read(serverLevel, pos);
 		WorldMarks marks = new WorldMarks(serverLevel);
 		if (mark.savedAxes != null) {
 			Cell[] axes = mark.savedAxes;
@@ -140,13 +140,9 @@ public class LandMarkBlockEntity extends BlockEntity implements AreaProvider {
 	}
 
 	/** A neighbour changed: the power is read again; the signal lines follow it. */
-	void readPower() {
-		if (level == null) {
-			return;
-		}
-		boolean now = level.hasNeighborSignal(worldPosition);
-		if (now != powered) {
-			powered = now;
+	@Override
+	public void readPower() {
+		if (level != null && signals.read(level, worldPosition)) {
 			sync();
 		}
 	}
@@ -190,7 +186,7 @@ public class LandMarkBlockEntity extends BlockEntity implements AreaProvider {
 		}
 		drawnBox = input.getIntArray(BOX_TAG).filter(v -> v.length == 6).map(v -> new Box(v[0], v[1], v[2], v[3], v[4], v[5]))
 				.orElse(null);
-		drawnSignals = input.getIntOr(SIGNALS_TAG, 0);
+		signals.load(input);
 	}
 
 	/** Only the origin saves: its position and each axis mark its group has. */
@@ -229,14 +225,53 @@ public class LandMarkBlockEntity extends BlockEntity implements AreaProvider {
 				Box box = group.box();
 				output.putIntArray(BOX_TAG, new int[] { box.xMin(), box.yMin(), box.zMin(), box.xMax(), box.yMax(), box.zMax() });
 			}
-			int signals = 0;
+			signals.write(output, group::showsSignal);
+			return output.buildResult();
+		}
+	}
+
+	/**
+	 * The redstone power of a mark and the signal lines it shows, shared by the land mark and the path
+	 * mark: the server reads the power, and the update tag carries one bit per axis (1 x, 2 y, 4 z)
+	 * that shows a line, set while powered on each axis the mark leaves free.
+	 */
+	static final class Signals {
+		private boolean powered;
+		/** Client: the bits read from the update tag. */
+		private int drawn;
+
+		boolean powered() {
+			return powered;
+		}
+
+		/** Reads the power at {@code pos}; whether it changed. */
+		boolean read(Level level, BlockPos pos) {
+			boolean now = level.hasNeighborSignal(pos);
+			if (now == powered) {
+				return false;
+			}
+			powered = now;
+			return true;
+		}
+
+		/** Client: whether a line shows along the axis (0 x, 1 y, 2 z). */
+		boolean draws(int axis) {
+			return (drawn & (1 << axis)) != 0;
+		}
+
+		void load(ValueInput input) {
+			drawn = input.getIntOr(SIGNALS_TAG, 0);
+		}
+
+		/** Writes the axes that show a line: powered, and free for the mark. */
+		void write(ValueOutput output, IntPredicate free) {
+			int bits = 0;
 			for (int n = 0; n < MarkerLinks.AXES; n++) {
-				if (powered && group.showsSignal(n)) {
-					signals |= 1 << n;
+				if (powered && free.test(n)) {
+					bits |= 1 << n;
 				}
 			}
-			output.putInt(SIGNALS_TAG, signals);
-			return output.buildResult();
+			output.putInt(SIGNALS_TAG, bits);
 		}
 	}
 

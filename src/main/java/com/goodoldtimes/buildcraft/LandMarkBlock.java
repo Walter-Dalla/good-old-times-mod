@@ -57,6 +57,12 @@ public class LandMarkBlock extends BaseEntityBlock {
 			Direction.UP, Direction.DOWN);
 	private static final Map<Direction, VoxelShape> SHAPES = shapes();
 
+	/** A mark whose signal lines follow the redstone power: the land mark and the path mark. */
+	interface PoweredMark {
+		/** A neighbour changed: the power is read again; the signal lines follow it. */
+		void readPower();
+	}
+
 	public LandMarkBlock(Properties properties) {
 		super(properties);
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP));
@@ -129,7 +135,7 @@ public class LandMarkBlock extends BaseEntityBlock {
 	@Override
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation,
 			boolean movedByPiston) {
-		if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof LandMarkBlockEntity mark) {
+		if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof PoweredMark mark) {
 			mark.readPower();
 		}
 	}

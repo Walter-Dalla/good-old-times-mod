@@ -65,7 +65,11 @@ Um marco de caminho tem no máximo **duas ligações**, a primeira e a segunda; 
 
 A mesma haste do marco de terreno (§ Marco de terreno, O bloco): mesmas faces, mesma ordem de apoio, mesma queda sem apoio, mesma luz, sem colisão. O clique começa a busca (abaixo); a busca avança no servidor, um passo de 1000 posições por tique.
 
-Código: `PathMarkBlock` (estende `LandMarkBlock`) e `PathMarkBlockEntity`, id `good-old-times:path_mark`. Cada marco salva as suas duas ligações (`link0`, `link1`) e as refaz no primeiro tique depois de carregar; o cliente recebe as mesmas duas posições para desenhar as linhas. A busca em andamento não é salva (no original também não).
+Enquanto a busca corre, o bloco mostra outra textura em todas as faces menos a de cima (que mostra sempre a de busca, como no original); no estado do bloco é `active`, ligado quando a busca começa e desligado quando ela acaba, ou no primeiro tique de um marco carregado (a busca não é salva).
+
+O marco de caminho herda do marco de terreno as linhas de sinal e a área, mas nunca entra num grupo de marcos de terreno (a ligação de eixo só aceita marcos de terreno): com sinal de redstone mostra a linha azul nos três eixos (§ Linhas de sinal), e oferece às máquinas o próprio bloco (§ A área para as máquinas).
+
+Código: `PathMarkBlock` (estende `LandMarkBlock`) e `PathMarkBlockEntity`, id `good-old-times:path_mark`. Cada marco salva as suas duas ligações (`link0`, `link1`) e as refaz no primeiro tique depois de carregar; o cliente recebe as mesmas duas posições para desenhar as linhas, e os eixos com linha de sinal no mesmo `signals` do marco de terreno. A busca em andamento não é salva (no original também não).
 
 ### Ligar
 
@@ -93,7 +97,9 @@ Uma máquina que usa uma área (a pedreira, o preenchedor, a mesa do arquiteto) 
 
 Depois de tomar a área, a máquina tira o marco do mundo: todos os marcos do grupo (os de eixo e depois a origem) somem e cada um cai como um item de marco de terreno, uma vez só. Um marco sem grupo não sai do mundo (assim no original).
 
-Código: a interface `AreaProvider` (`box()`, `removeFromWorld()` e `AreaProvider.nearby`), implementada por `LandMarkBlockEntity`.
+Um marco de caminho também oferece área: o próprio bloco, como um marco de terreno sem grupo, e também não sai do mundo (no original ele nunca tem grupo, e a remoção só age sobre um grupo). Uma pedreira ao lado dele recebe uma área de um bloco e fica com a caixa padrão (§ Caixa da pedreira, regra 1).
+
+Código: a interface `AreaProvider` (`box()`, `removeFromWorld()` e `AreaProvider.nearby`), implementada por `LandMarkBlockEntity` e `PathMarkBlockEntity`.
 
 ## Caixa da pedreira
 

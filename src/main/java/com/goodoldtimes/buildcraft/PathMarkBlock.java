@@ -3,20 +3,35 @@ package com.goodoldtimes.buildcraft;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
  * The path mark of BuildCraft Builders 3.1.5 ({@code docs/modpack/buildcraft-marcos.md}, section Marco de
- * caminho): the land mark's post, whose click starts a search for another path mark to link with.
+ * caminho): the land mark's post, whose click starts a search for another path mark to link with. The
+ * block is {@link #ACTIVE} while its search runs.
  */
 public class PathMarkBlock extends LandMarkBlock {
+	/** Whether the mark's search runs: the block then shows its searching texture. */
+	public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+
 	public PathMarkBlock(Properties properties) {
 		super(properties);
+		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(ACTIVE, false));
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		super.createBlockStateDefinition(builder);
+		builder.add(ACTIVE);
 	}
 
 	/** A click starts the search. */

@@ -6,12 +6,17 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -44,7 +49,27 @@ public final class BuildCraftBuilders {
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("path_mark"),
 			FabricBlockEntityTypeBuilder.create(PathMarkBlockEntity::new, PATH_MARK).build());
 
+	/** Id of the filler's block, item, block entity and menu. */
+	static final String FILLER_ID = "filler";
+
+	/** The filler: metal, strength 0.5, a pickaxe mines it fastest. */
+	public static final FillerBlock FILLER = CoreBlocks.register(FILLER_ID, FillerBlock::new,
+			BlockBehaviour.Properties.of().strength(0.5F).sound(BlockSoundSets.METAL), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem FILLER_ITEM = CoreItems.register(FILLER_ID, properties -> new BlockItem(FILLER, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	/** The filler's block entity, {@code good-old-times:filler}. */
+	public static final BlockEntityType<FillerBlockEntity> FILLER_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id(FILLER_ID), FabricBlockEntityTypeBuilder.create(FillerBlockEntity::new, FILLER).build());
+	/** The screen of the filler, {@code good-old-times:filler}. */
+	private static final MenuType<FillerMenu> FILLER_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(FILLER_ID),
+			new MenuType<>(FillerMenu::client, FeatureFlags.VANILLA_SET));
+
 	private BuildCraftBuilders() {
+	}
+
+	/** The menu type of the filler. */
+	public static MenuType<FillerMenu> fillerMenu() {
+		return FILLER_MENU;
 	}
 
 	/** The properties both marks share. */
@@ -61,5 +86,9 @@ public final class BuildCraftBuilders {
 	static void register() {
 		CoreCreativeTab.add(LAND_MARK_ITEM);
 		CoreCreativeTab.add(PATH_MARK_ITEM);
+		CoreCreativeTab.add(FILLER_ITEM);
+		BuildCraftEnergy.MJ.registerForBlockEntity((filler, context) -> filler.mjReceiver(), FILLER_BLOCK_ENTITY);
+		// pipes and hoppers reach the material slots only (the filler's sided slots)
+		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, FILLER_BLOCK_ENTITY);
 	}
 }
