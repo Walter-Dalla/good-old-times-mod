@@ -11,5 +11,6 @@ public final class PortalGunClient {
 		PortalGunInput.register();
 		PortalGunHeld.register();
 		PortalGunZoom.register();
+		PortalGunHud.register();
 	}
 }

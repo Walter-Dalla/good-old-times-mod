@@ -118,7 +118,7 @@ Regra em `ZoomRule` (estado do cliente); o cliente a liga em `PortalGunZoom`.
 
 - Com a arma na mão, dois indicadores ao lado da mira: o da esquerda para o portal azul, o da direita para o laranja. Cada um aparece vazio ou cheio; cheio quando o portal daquela cor do canal da arma está aberto.
 - Arma única: os dois indicadores mostram o estado do portal da sua cor (os dois cheios ou os dois vazios).
-- Cores: arma comum do canal `def`, `#65B7FF` à esquerda e `#F9BB54` à direita; arma única azul, `#65B7FF` nos dois; única laranja, `#F9BB54` nos dois; nos outros canais, as cores do canal (§ Cores). Desenhados com o ganho 1,8 e opacidade 0,8, num quadro de 102 pixels da tela escalada centrado na mira.
+- Cores: arma comum do canal `def`, `#65B7FF` à esquerda e `#F9BB54` à direita; arma única azul, `#65B7FF` nos dois; única laranja, `#F9BB54` nos dois; nos outros canais, as cores do canal (§ Cores). Desenhados com o ganho 1,8, opacos onde há desenho (o original pedia opacidade 0,8, mas a cor por vértice que vinha depois a substituía), num quadro de 102 pixels da tela escalada centrado na mira.
 
 ## Desvios
 
