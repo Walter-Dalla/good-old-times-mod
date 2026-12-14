@@ -7,6 +7,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.AssemblyRecipe;
 import com.goodoldtimes.buildcraft.AssemblyTableBlock;
 import com.goodoldtimes.buildcraft.BuildCraftGates;
+import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftSilicon;
 import com.goodoldtimes.buildcraft.LaserBlock;
 import com.google.gson.JsonArray;
@@ -30,6 +31,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.worldgen.BootstrapContext;
@@ -181,7 +183,7 @@ final class BuildCraftSiliconData {
 		output.accept(key, new AssemblyRecipe(ingredients, energy, new ItemStackTemplate(result, count)), null);
 	}
 
-	/** The assembly table's recipes of BuildCraft 3.1.5. */
+	/** The assembly table's recipes of BuildCraft 3.1.5, and the two crafting recipes of the laser and the table. */
 	static final class AssemblyRecipes extends FabricRecipeProvider {
 		AssemblyRecipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -197,6 +199,33 @@ final class BuildCraftSiliconData {
 					assembly(output, List.of(Items.REDSTONE, Items.IRON_INGOT), 20000, BuildCraftSilicon.REDSTONE_IRON_CHIPSET, 1);
 					assembly(output, List.of(Items.REDSTONE, Items.GOLD_INGOT), 40000, BuildCraftSilicon.REDSTONE_GOLDEN_CHIPSET, 1);
 					assembly(output, List.of(Items.REDSTONE, Items.DIAMOND), 80000, BuildCraftSilicon.REDSTONE_DIAMOND_CHIPSET, 1);
+					// Eight wires per recipe: a dye, redstone and an iron ingot.
+					assembly(output, List.of(Items.DYE.red(), Items.REDSTONE, Items.IRON_INGOT), 500, BuildCraftGates.RED_PIPE_WIRE, 8);
+					assembly(output, List.of(Items.LAPIS_LAZULI, Items.REDSTONE, Items.IRON_INGOT), 500, BuildCraftGates.BLUE_PIPE_WIRE, 8);
+					assembly(output, List.of(Items.DYE.green(), Items.REDSTONE, Items.IRON_INGOT), 500, BuildCraftGates.GREEN_PIPE_WIRE, 8);
+					assembly(output, List.of(Items.DYE.yellow(), Items.REDSTONE, Items.IRON_INGOT), 500, BuildCraftGates.YELLOW_PIPE_WIRE, 8);
+					assembly(output, List.of(BuildCraftSilicon.REDSTONE_CHIPSET), 20000, BuildCraftGates.GATE, 1);
+					List<Item> iron = List.of(BuildCraftSilicon.REDSTONE_IRON_CHIPSET, BuildCraftGates.RED_PIPE_WIRE);
+					assembly(output, iron, 40000, BuildCraftGates.IRON_AND_GATE, 1);
+					assembly(output, iron, 40000, BuildCraftGates.IRON_OR_GATE, 1);
+					List<Item> gold = List.of(BuildCraftSilicon.REDSTONE_GOLDEN_CHIPSET, BuildCraftGates.RED_PIPE_WIRE, BuildCraftGates.BLUE_PIPE_WIRE);
+					assembly(output, gold, 80000, BuildCraftGates.GOLD_AND_GATE, 1);
+					assembly(output, gold, 80000, BuildCraftGates.GOLD_OR_GATE, 1);
+					List<Item> diamond = List.of(BuildCraftSilicon.REDSTONE_DIAMOND_CHIPSET, BuildCraftGates.RED_PIPE_WIRE,
+							BuildCraftGates.BLUE_PIPE_WIRE, BuildCraftGates.GREEN_PIPE_WIRE, BuildCraftGates.YELLOW_PIPE_WIRE);
+					assembly(output, diamond, 160000, BuildCraftGates.DIAMOND_AND_GATE, 1);
+					assembly(output, diamond, 160000, BuildCraftGates.DIAMOND_OR_GATE, 1);
+					shaped(RecipeCategory.MISC, BuildCraftSilicon.LASER_ITEM).pattern("ORR").pattern("DDR").pattern("ORR")
+							.define('O', Items.OBSIDIAN).define('R', Items.REDSTONE).define('D', Items.DIAMOND)
+							.unlockedBy("has_diamond", has(Items.DIAMOND)).save(output, key(BuildCraftSilicon.LASER_ID));
+					shaped(RecipeCategory.MISC, BuildCraftSilicon.ASSEMBLY_TABLE_ITEM).pattern("ORO").pattern("ODO").pattern("OGO")
+							.define('O', Items.OBSIDIAN).define('R', Items.REDSTONE).define('D', Items.DIAMOND)
+							.define('G', BuildCraftItems.DIAMOND_GEAR).unlockedBy("has_diamond_gear", has(BuildCraftItems.DIAMOND_GEAR))
+							.save(output, key(BuildCraftSilicon.ASSEMBLY_TABLE_ID));
+					}
+
+				private ResourceKey<Recipe<?>> key(String id) {
+					return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));
 				}
 			};
 		}

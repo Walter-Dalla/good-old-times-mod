@@ -62,3 +62,29 @@ Diferenças do 1.2.5:
 
 - No 1.2.5 o feixe era uma entidade; aqui é desenhado a partir do estado sincronizado do bloco.
 - No 1.2.5 a ponta do feixe ficava 0,025 bloco antes do centro da mesa em x e z; aqui fica no centro.
+
+## Receitas
+
+Duas receitas de bancada e quinze da mesa de montagem (tipo `good-old-times:assembly`, arquivo `assembly/<resultado>`). Fonte: os registros de receitas de `BuildCraftSilicon` e `BuildCraftTransport` do 3.1.5; o teste `BuildCraftSiliconDataTest` fixa cada linha.
+
+Bancada (as duas na mesa de trabalho comum, sem sobras):
+
+- `buildcraft_laser`: `ORR` / `DDR` / `ORR`, com O obsidiana, R redstone e D diamante.
+- `assembly_table`: `ORO` / `ODO` / `OGO`, com O obsidiana, R redstone, D diamante e G engrenagem de diamante.
+
+Mesa de montagem (uma unidade de cada entrada; o jogo antigo gravava chips e portões como valores de dano de um item só, aqui cada um tem seu id):
+
+| Resultado | Entradas | Energia (MJ) |
+|---|---|---|
+| `redstone_chipset` | redstone | 10000 |
+| `redstone_iron_chipset` | redstone, lingote de ferro | 20000 |
+| `redstone_golden_chipset` | redstone, lingote de ouro | 40000 |
+| `redstone_diamond_chipset` | redstone, diamante | 80000 |
+| `red_pipe_wire` (8) | corante vermelho, redstone, lingote de ferro | 500 |
+| `blue_pipe_wire` (8) | lápis-lazúli, redstone, lingote de ferro | 500 |
+| `green_pipe_wire` (8) | corante verde, redstone, lingote de ferro | 500 |
+| `yellow_pipe_wire` (8) | corante amarelo, redstone, lingote de ferro | 500 |
+| `buildcraft_gate` | chip de redstone | 20000 |
+| `iron_and_gate`, `iron_or_gate` | chip de ferro, fio vermelho | 40000 cada |
+| `gold_and_gate`, `gold_or_gate` | chip de ouro, fio vermelho, fio azul | 80000 cada |
+| `diamond_and_gate`, `diamond_or_gate` | chip de diamante, os quatro fios | 160000 cada |

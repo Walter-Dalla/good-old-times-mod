@@ -101,6 +101,77 @@ class BuildCraftSiliconDataTest {
 		assertEquals("good-old-times:block/assembly_table_side", textures.get("side").getAsString());
 	}
 
+	/** One row of the assembly table: the recipe file (and the result), what it takes, its energy and the count it makes. */
+	private record Assembly(String result, List<String> ingredients, int energy, int count) {
+	}
+
+	private static final String REDSTONE = "minecraft:redstone";
+	private static final String IRON = "minecraft:iron_ingot";
+
+	private static String mod(String path) {
+		return "good-old-times:" + path;
+	}
+
+	/** The 15 assembly recipes of the silicon and gate areas, the 4 chipset ones included. */
+	private static final List<Assembly> ASSEMBLY = List.of(
+			new Assembly("redstone_chipset", List.of(REDSTONE), 10000, 1),
+			new Assembly("redstone_iron_chipset", List.of(REDSTONE, IRON), 20000, 1),
+			new Assembly("redstone_golden_chipset", List.of(REDSTONE, "minecraft:gold_ingot"), 40000, 1),
+			new Assembly("redstone_diamond_chipset", List.of(REDSTONE, "minecraft:diamond"), 80000, 1),
+			new Assembly("red_pipe_wire", List.of("minecraft:red_dye", REDSTONE, IRON), 500, 8),
+			new Assembly("blue_pipe_wire", List.of("minecraft:lapis_lazuli", REDSTONE, IRON), 500, 8),
+			new Assembly("green_pipe_wire", List.of("minecraft:green_dye", REDSTONE, IRON), 500, 8),
+			new Assembly("yellow_pipe_wire", List.of("minecraft:yellow_dye", REDSTONE, IRON), 500, 8),
+			new Assembly("buildcraft_gate", List.of(mod("redstone_chipset")), 20000, 1),
+			new Assembly("iron_and_gate", List.of(mod("redstone_iron_chipset"), mod("red_pipe_wire")), 40000, 1),
+			new Assembly("iron_or_gate", List.of(mod("redstone_iron_chipset"), mod("red_pipe_wire")), 40000, 1),
+			new Assembly("gold_and_gate", List.of(mod("redstone_golden_chipset"), mod("red_pipe_wire"), mod("blue_pipe_wire")), 80000, 1),
+			new Assembly("gold_or_gate", List.of(mod("redstone_golden_chipset"), mod("red_pipe_wire"), mod("blue_pipe_wire")), 80000, 1),
+			new Assembly("diamond_and_gate", List.of(mod("redstone_diamond_chipset"), mod("red_pipe_wire"), mod("blue_pipe_wire"),
+					mod("green_pipe_wire"), mod("yellow_pipe_wire")), 160000, 1),
+			new Assembly("diamond_or_gate", List.of(mod("redstone_diamond_chipset"), mod("red_pipe_wire"), mod("blue_pipe_wire"),
+					mod("green_pipe_wire"), mod("yellow_pipe_wire")), 160000, 1));
+
+	/** The closed list of files under {@code recipe/assembly}, and each one's ingredients, energy and result. */
+	@Test
+	void assemblyRecipes() throws IOException {
+		try (var files = Files.list(DATA.resolve("recipe/assembly"))) {
+			assertEquals(ASSEMBLY.stream().map(row -> row.result() + ".json").sorted().toList(),
+					files.map(file -> file.getFileName().toString()).sorted().toList());
+		}
+		for (Assembly row : ASSEMBLY) {
+			JsonObject json = read(DATA.resolve("recipe/assembly/" + row.result() + ".json"));
+			assertEquals("good-old-times:assembly", json.get("type").getAsString(), row.result());
+			assertEquals(row.ingredients(), json.getAsJsonArray("ingredients").asList().stream().map(e -> e.getAsString()).toList(),
+					row.result());
+			assertEquals(row.energy(), json.get("energy").getAsInt(), row.result());
+			JsonObject result = json.getAsJsonObject("result");
+			assertEquals(mod(row.result()), result.get("id").getAsString(), row.result());
+			assertEquals(row.count(), result.has("count") ? result.get("count").getAsInt() : 1, row.result() + " count");
+		}
+	}
+
+	/** A shaped recipe, read whole: its pattern rows, its key by symbol, its result and count. */
+	private static void assertShaped(String id, List<String> pattern, Map<String, String> key) throws IOException {
+		JsonObject json = read(DATA.resolve("recipe/" + id + ".json"));
+		assertEquals("minecraft:crafting_shaped", json.get("type").getAsString(), id);
+		assertEquals(pattern, json.getAsJsonArray("pattern").asList().stream().map(e -> e.getAsString()).toList(), id);
+		Map<String, String> keys = new TreeMap<>();
+		json.getAsJsonObject("key").entrySet().forEach(entry -> keys.put(entry.getKey(), entry.getValue().getAsString()));
+		assertEquals(new TreeMap<>(key), keys, id);
+		JsonObject result = json.getAsJsonObject("result");
+		assertEquals(mod(id), result.get("id").getAsString(), id);
+		assertEquals(1, result.has("count") ? result.get("count").getAsInt() : 1, id + " count");
+	}
+
+	@Test
+	void craftingRecipes() throws IOException {
+		assertShaped("buildcraft_laser", List.of("ORR", "DDR", "ORR"),
+				Map.of("O", "minecraft:obsidian", "R", REDSTONE, "D", "minecraft:diamond"));
+		assertShaped("assembly_table", List.of("ORO", "ODO", "OGO"),
+				Map.of("O", "minecraft:obsidian", "R", REDSTONE, "D", "minecraft:diamond", "G", mod("diamond_gear")));
+	}
+
 	/** Both blocks drop themselves, one pool, one entry. */
 	@Test
 	void loot() throws IOException {

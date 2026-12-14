@@ -1,5 +1,20 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/BuildCraft Silicon assembly recipes
+dbc33686082e6a8f92255476de14c86f719ea5c0 data/good-old-times/advancement/recipes/misc/assembly_table.json
+5e9e128cbe913e0221a079c304646e8fb6e98d94 data/good-old-times/advancement/recipes/misc/buildcraft_laser.json
+9a97d85fbbf0cd2ccd3aefd298522a1c09cf74ac data/good-old-times/recipe/assembly/blue_pipe_wire.json
+4825f0f3bbf0e784a6264394496cc59be59259a8 data/good-old-times/recipe/assembly/buildcraft_gate.json
+ca083d6eeb5e40649296ee4c8845d1452835c88b data/good-old-times/recipe/assembly/diamond_and_gate.json
+3502258d25563e17fc90a6b440b185d855e4aa6d data/good-old-times/recipe/assembly/diamond_or_gate.json
+230d52f59bb6658361d0c4263bed90147b4d9323 data/good-old-times/recipe/assembly/gold_and_gate.json
+0a359c38f991c9d2fd7d3b0f50aa41be03b9e417 data/good-old-times/recipe/assembly/gold_or_gate.json
+f9b26a3161ff42afaa024fa8da843b5d6e51e5f6 data/good-old-times/recipe/assembly/green_pipe_wire.json
+34864a3ebf14bbaa0817ba99bbbfe5158576a1e1 data/good-old-times/recipe/assembly/iron_and_gate.json
+78c003fa2edf6c530ca5d4c8c67f8dce15028909 data/good-old-times/recipe/assembly/iron_or_gate.json
+3bb07c12b3d4c4131e5e54e9a0f3a4e6c633ebf8 data/good-old-times/recipe/assembly/red_pipe_wire.json
 6977d6bd7d792026c44e47d196ae834514cc43de data/good-old-times/recipe/assembly/redstone_chipset.json
 f13ef99bc4e9a8eea41e4ba332c4755f512ec133 data/good-old-times/recipe/assembly/redstone_diamond_chipset.json
 74f46068a2191678a162eebc5889b8588ab9d948 data/good-old-times/recipe/assembly/redstone_golden_chipset.json
 b5ad073407c8777385f960ca8390112168500e14 data/good-old-times/recipe/assembly/redstone_iron_chipset.json
+0570970d7c483720f7788aa6495ce21c5f7624b1 data/good-old-times/recipe/assembly/yellow_pipe_wire.json
+454ff03d207bb1e6cfaedba60ad897719d795931 data/good-old-times/recipe/assembly_table.json
+cb40127705a25280b26c18fb0da3ed5c0e82b2e9 data/good-old-times/recipe/buildcraft_laser.json
