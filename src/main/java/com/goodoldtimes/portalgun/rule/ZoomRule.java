@@ -89,7 +89,7 @@ public final class ZoomRule {
 		return value;
 	}
 
-	/** How far the stored value is above its last whole step, in (0, {@link #STEP}]. */
+	/** How far the stored value is above its last whole step, in [0, {@link #STEP}]: 0 only at {@link #MIN}. */
 	private double offStep() {
 		double off = value - MIN;
 		while (off > STEP) {
