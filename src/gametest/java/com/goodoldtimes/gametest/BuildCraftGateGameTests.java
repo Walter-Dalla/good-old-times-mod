@@ -29,9 +29,24 @@ import com.goodoldtimes.buildcraft.StructurePipeBlockEntity;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.gate.GateKind;
 import com.goodoldtimes.buildcraft.gate.GateLogic;
+import com.goodoldtimes.buildcraft.gate.Ic2Statements;
 import com.goodoldtimes.buildcraft.gate.Statements;
 import com.goodoldtimes.buildcraft.gate.WireColor;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
+import com.goodoldtimes.ic2.ElectricMachineBlockEntity;
+import com.goodoldtimes.ic2.EuStorageBlock;
+import com.goodoldtimes.ic2.EuStorageBlockEntity;
+import com.goodoldtimes.ic2.GeneratorBlock;
+import com.goodoldtimes.ic2.GeneratorBlockEntity;
+import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Generators;
+import com.goodoldtimes.ic2.Ic2Machines;
+import com.goodoldtimes.ic2.energy.CableType;
+import com.goodoldtimes.ic2.energy.StorageTier;
+import com.goodoldtimes.ic2.generator.GeneratorKind;
+import com.goodoldtimes.ic2.machine.MachineKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
@@ -836,6 +851,161 @@ public class BuildCraftGateGameTests {
 		reads(helper, pipe, Statements.LIQUID_CONTAINS, new ItemStack(Items.WATER_BUCKET), true);
 		reads(helper, pipe, Statements.LIQUID_CONTAINS, new ItemStack(Items.LAVA_BUCKET), false);
 		helper.succeed();
+	}
+
+	/**
+	 * A BatBox beside a gated pipe offers the energy buffer, charge and discharge triggers, and not
+	 * the work or fuel ones. Empty: empty and has room hold. Filled to its capacity: full and has
+	 * energy hold. The charge and discharge slots are read by their role from the pipe's side (the
+	 * north face, which only shows the charge slot to a hopper): nothing in them reads false for all
+	 * six; an RE battery reads empty at 0, partial at half and full at its maximum.
+	 */
+	@GameTest
+	public void ic2CapacitorTriggersFollowABatBox(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.UP));
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(pos));
+		check(helper, offered.containsAll(Ic2Statements.CAPACITOR) && offered.containsAll(Ic2Statements.CHARGE)
+				&& offered.containsAll(Ic2Statements.DISCHARGE), "a BatBox does not offer its triggers: " + offered);
+		check(helper, !offered.contains(Ic2Statements.WORKING) && !offered.contains(Ic2Statements.HAS_FUEL),
+				"a BatBox offers the work or fuel triggers: " + offered);
+
+		ItemStack none = ItemStack.EMPTY;
+		reads(helper, pipe, Ic2Statements.CAPACITOR_EMPTY, none, true);
+		reads(helper, pipe, Ic2Statements.CAPACITOR_HAS_ROOM, none, true);
+		reads(helper, pipe, Ic2Statements.CAPACITOR_HAS_ENERGY, none, false);
+		reads(helper, pipe, Ic2Statements.CAPACITOR_FULL, none, false);
+		for (Statements.Trigger slotTrigger : concat(Ic2Statements.CHARGE, Ic2Statements.DISCHARGE)) {
+			reads(helper, pipe, slotTrigger, none, false);
+		}
+
+		EuStorageBlockEntity batBox = helper.getBlockEntity(pos.north(), EuStorageBlockEntity.class);
+		batBox.buffer().setEnergy(StorageTier.BATBOX.capacity());
+		reads(helper, pipe, Ic2Statements.CAPACITOR_FULL, none, true);
+		reads(helper, pipe, Ic2Statements.CAPACITOR_HAS_ENERGY, none, true);
+		reads(helper, pipe, Ic2Statements.CAPACITOR_EMPTY, none, false);
+		reads(helper, pipe, Ic2Statements.CAPACITOR_HAS_ROOM, none, false);
+
+		int max = Ic2ElectricItems.RE_BATTERY.spec().maxCharge();
+		batBox.setItem(EuStorageBlockEntity.CHARGE_SLOT, battery(0));
+		batBox.setItem(EuStorageBlockEntity.DISCHARGE_SLOT, battery(max / 2));
+		reads(helper, pipe, Ic2Statements.CHARGE_EMPTY, none, true);
+		reads(helper, pipe, Ic2Statements.CHARGE_PARTIAL, none, false);
+		reads(helper, pipe, Ic2Statements.CHARGE_FULL, none, false);
+		reads(helper, pipe, Ic2Statements.DISCHARGE_PARTIAL, none, true);
+		reads(helper, pipe, Ic2Statements.DISCHARGE_EMPTY, none, false);
+		reads(helper, pipe, Ic2Statements.DISCHARGE_FULL, none, false);
+		batBox.setItem(EuStorageBlockEntity.CHARGE_SLOT, battery(max));
+		reads(helper, pipe, Ic2Statements.CHARGE_FULL, none, true);
+		reads(helper, pipe, Ic2Statements.CHARGE_EMPTY, none, false);
+		batBox.setItem(EuStorageBlockEntity.DISCHARGE_SLOT, new ItemStack(Items.REDSTONE));
+		reads(helper, pipe, Ic2Statements.DISCHARGE_EMPTY, none, false);
+		reads(helper, pipe, Ic2Statements.DISCHARGE_PARTIAL, none, false);
+		reads(helper, pipe, Ic2Statements.DISCHARGE_FULL, none, false);
+		helper.succeed();
+	}
+
+	/**
+	 * A generator offers the energy buffer, charge, work and fuel triggers, not the discharge ones.
+	 * Without fuel: no fuel holds. A coal in its fuel slot is burned on its next tick: has fuel
+	 * holds and no fuel does not. A generator never reads as working, as in the original.
+	 */
+	@GameTest(maxTicks = 100)
+	public void ic2FuelTriggerFollowsAGenerator(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), Ic2Generators.block(GeneratorKind.GENERATOR).defaultBlockState().setValue(GeneratorBlock.FACING, Direction.NORTH));
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(pos));
+		check(helper, offered.containsAll(Ic2Statements.CAPACITOR) && offered.containsAll(Ic2Statements.CHARGE)
+				&& offered.containsAll(Ic2Statements.WORK) && offered.containsAll(Ic2Statements.FUEL),
+				"a generator does not offer its triggers: " + offered);
+		check(helper, !offered.contains(Ic2Statements.DISCHARGE_EMPTY), "a generator offers the discharge triggers: " + offered);
+		reads(helper, pipe, Ic2Statements.NO_FUEL, ItemStack.EMPTY, true);
+		reads(helper, pipe, Ic2Statements.HAS_FUEL, ItemStack.EMPTY, false);
+		reads(helper, pipe, Ic2Statements.CAPACITOR_EMPTY, ItemStack.EMPTY, true);
+
+		helper.getBlockEntity(pos.north(), GeneratorBlockEntity.class).setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+		helper.succeedWhen(() -> {
+			reads(helper, pipe, Ic2Statements.HAS_FUEL, ItemStack.EMPTY, true);
+			reads(helper, pipe, Ic2Statements.NO_FUEL, ItemStack.EMPTY, false);
+			reads(helper, pipe, Ic2Statements.WORKING, ItemStack.EMPTY, false);
+			reads(helper, pipe, Ic2Statements.NOT_WORKING, ItemStack.EMPTY, true);
+		});
+	}
+
+	/**
+	 * A macerator offers the energy buffer, discharge and work triggers, not the charge or fuel
+	 * ones. Idle: not working holds. Given energy and a cobblestone it lights: working holds and not
+	 * working does not.
+	 */
+	@GameTest(maxTicks = 100)
+	public void ic2WorkingTriggerFollowsAMacerator(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.north(), Ic2Machines.electricBlock(MachineKind.MACERATOR));
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(pos));
+		check(helper, offered.containsAll(Ic2Statements.CAPACITOR) && offered.containsAll(Ic2Statements.DISCHARGE)
+				&& offered.containsAll(Ic2Statements.WORK), "a macerator does not offer its triggers: " + offered);
+		check(helper, !offered.contains(Ic2Statements.CHARGE_EMPTY) && !offered.contains(Ic2Statements.HAS_FUEL),
+				"a macerator offers the charge or fuel triggers: " + offered);
+		reads(helper, pipe, Ic2Statements.WORKING, ItemStack.EMPTY, false);
+		reads(helper, pipe, Ic2Statements.NOT_WORKING, ItemStack.EMPTY, true);
+
+		ElectricMachineBlockEntity macerator = helper.getBlockEntity(pos.north(), ElectricMachineBlockEntity.class);
+		macerator.buffer().setEnergy(macerator.buffer().ceiling());
+		macerator.setItem(ElectricMachineBlockEntity.INPUT_SLOT, new ItemStack(Items.COBBLESTONE));
+		reads(helper, pipe, Ic2Statements.CAPACITOR_HAS_ENERGY, ItemStack.EMPTY, true);
+		helper.succeedWhen(() -> {
+			reads(helper, pipe, Ic2Statements.WORKING, ItemStack.EMPTY, true);
+			reads(helper, pipe, Ic2Statements.NOT_WORKING, ItemStack.EMPTY, false);
+		});
+	}
+
+	/**
+	 * A detector cable between a charged BatBox and an empty one, beside a gated pipe, offers the
+	 * flow pair. Before its second reading nothing has flowed: not flowing holds. Once energy has
+	 * passed: flowing holds. With the source emptied: not flowing again.
+	 */
+	@GameTest(maxTicks = 160)
+	public void ic2FlowTriggerFollowsTheDetectorCable(GameTestHelper helper) {
+		BlockPos detector = new BlockPos(3, 1, 3);
+		helper.setBlock(detector.west(), Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.EAST));
+		helper.getBlockEntity(detector.west(), EuStorageBlockEntity.class).buffer().setEnergy(3200);
+		helper.setBlock(detector, Ic2.cableBlock(CableType.EU_DETECTOR_CABLE));
+		helper.setBlock(detector.east(), Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.UP));
+		BlockPos pos = detector.north();
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		List<Statements.Trigger> offered = GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(pos));
+		check(helper, offered.containsAll(Ic2Statements.FLOW), "a detector cable does not offer the flow triggers: " + offered);
+		reads(helper, pipe, Ic2Statements.ENERGY_NOT_FLOWING, ItemStack.EMPTY, true);
+		reads(helper, pipe, Ic2Statements.ENERGY_FLOWING, ItemStack.EMPTY, false);
+		helper.startSequence()
+				.thenExecuteAfter(60, () -> {
+					reads(helper, pipe, Ic2Statements.ENERGY_FLOWING, ItemStack.EMPTY, true);
+					reads(helper, pipe, Ic2Statements.ENERGY_NOT_FLOWING, ItemStack.EMPTY, false);
+					helper.getBlockEntity(detector.west(), EuStorageBlockEntity.class).buffer().setEnergy(0);
+				})
+				.thenExecuteAfter(60, () -> {
+					reads(helper, pipe, Ic2Statements.ENERGY_FLOWING, ItemStack.EMPTY, false);
+					reads(helper, pipe, Ic2Statements.ENERGY_NOT_FLOWING, ItemStack.EMPTY, true);
+				})
+				.thenSucceed();
+	}
+
+	/** An RE battery holding {@code charge} EU. */
+	private static ItemStack battery(int charge) {
+		ItemStack stack = new ItemStack(Ic2ElectricItems.RE_BATTERY);
+		stack.set(Ic2Electric.CHARGE, charge);
+		return stack;
 	}
 
 	private static <T> List<T> concat(List<T> first, List<T> second) {
