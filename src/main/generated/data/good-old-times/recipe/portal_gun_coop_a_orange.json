@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "fabric:type": "fabric:components",
+      "base": "good-old-times:portal_gun",
+      "components": {
+        "good-old-times:portal_gun_channel": "def",
+        "good-old-times:portal_gun_last": "orange",
+        "good-old-times:portal_gun_single": "none"
+      }
+    },
+    "minecraft:light_blue_dye"
+  ],
+  "result": {
+    "components": {
+      "good-old-times:portal_gun_channel": "coop_a",
+      "good-old-times:portal_gun_last": "orange",
+      "good-old-times:portal_gun_single": "none"
+    },
+    "id": "good-old-times:portal_gun"
+  }
+}
