@@ -39,6 +39,14 @@ Regra em `PlacementRule.valid`, `PlacementRule.place` e `PlacementRule.stays`; o
 
 Regra em `LinkRule`, com a chave `ChannelKey`.
 
+- **Chave do par.** Cada portal pertence a uma chave: o canal da arma e, só no canal `self`, o nome do jogador. Os canais `def`, `coop_a` e `coop_b` têm um par por dimensão, comum a todos os jogadores; `self` tem um par por jogador. No original a chave era o "dono" gravado no portal, comparado sem diferenciar maiúsculas; hoje dois jogadores não podem ter nomes que só diferem nisso, então a comparação exata dá o mesmo resultado.
+- **Um portal por chave e cor.** Quando um portal abre, o anterior da mesma chave e da mesma cor (se houver, e se for outro) fecha.
+- **Ligação.** O portal novo fica ligado ao da outra cor da mesma chave, se ele estiver aberto; os dois passam a se apontar. Só a célula que não é o topo guarda a ligação; a de topo a consulta pela sua par.
+- **Fechar** um portal desfaz a ligação: o da outra cor fica aberto, sem par, até outro abrir.
+- **Reinício** da arma fecha os dois portais da chave dela.
+- **Máscara** de uma chave: 1 quando o azul está aberto, 2 quando o laranja está (3 com os dois). Diz, num número só, quais portais da chave existem.
+- O estado (cada portal aberto com a sua chave e cor) é gravado com o mundo, para reabrir as ligações ao carregar.
+
 ## Quando fecha
 
 Um portal aberto fecha inteiro (as duas células) quando:
