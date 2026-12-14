@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import com.goodoldtimes.forestry.BioGeneratorBlock;
 import com.goodoldtimes.forestry.BioGeneratorBlockEntity;
+import com.goodoldtimes.forestry.BioGeneratorMenu;
 import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryEngineBlock;
 import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
@@ -19,15 +20,19 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.Fluid;
 
 /** In-world checks of Forestry's bio generator: its slot, the EU it sends, its store, engines facing it, the save. */
 public class ForestryGeneratorGameTests {
@@ -147,6 +152,31 @@ public class ForestryGeneratorGameTests {
 		check(helper, backRule.halfTick(), "half-tick mark lost");
 		ItemStack slot = back.getItem(BioGeneratorBlockEntity.CONTAINER_SLOT);
 		check(helper, slot.is(ForestryFluids.BIOMASS_BUCKET) && slot.getCount() == 1, "slot " + slot);
+		helper.succeed();
+	}
+
+	/**
+	 * The screen's menu over a placed generator reads back what it holds: the tank's units and
+	 * fluid (sent as raw id + 1), the capacity, and the store put back together from its two 16-bit
+	 * halves, for a store of 30022 and one above 65535.
+	 */
+	@GameTest
+	public void menuReadsBackTheGenerator(GameTestHelper helper) {
+		BioGeneratorBlockEntity generator = generatorAt(helper);
+		BioGeneratorRule rule = generator.rule();
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BioGeneratorMenu menu = BioGeneratorMenu.server(0, player.getInventory(), generator);
+		check(helper, menu.fuelFluid() == null, "a tank that never held fluid reads " + menu.fuelFluid());
+		rule.fill(BioGeneratorRule.BIOFUEL, 4321, true);
+		for (int stored : new int[] {30022, 70000}) {
+			rule.setStored(stored);
+			check(helper, menu.stored() == stored, "store " + stored + " read as " + menu.stored());
+		}
+		check(helper, menu.fuelQty() == 4321, "units " + menu.fuelQty());
+		Fluid fluid = menu.fuelFluid();
+		String id = fluid == null ? null : BuiltInRegistries.FLUID.getKey(fluid).toString();
+		check(helper, BioGeneratorRule.BIOFUEL.equals(id), "fluid " + id);
+		check(helper, menu.capacity() == BioGeneratorRule.MAX_STORED, "capacity " + menu.capacity());
 		helper.succeed();
 	}
 
