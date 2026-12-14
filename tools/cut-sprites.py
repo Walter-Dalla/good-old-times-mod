@@ -37,6 +37,7 @@ WHOLE = "whole"
 # Archives, relative to <reference>/original/mods/.
 BC_CORE = "buildcraft-client-A-core-3.1.5.zip"
 IC2 = "industrialcraft-2-client_1.95b.jar"
+FORESTRY = "forestry-client-A-1.4.4.5-FTB.jar"
 
 # Entries inside the archives.
 _BC = "net/minecraft/src/buildcraft/"
@@ -46,6 +47,8 @@ BC_TRIGGERS = (BC_CORE, _BC + "core/gui/trigger_textures.png")
 IC2_TRIGGERS = (IC2, "ic2/sprites/bctriggers.png")
 IC2_CABLES = (IC2, "ic2/sprites/block_cable.png")
 IC2_ITEMS = (IC2, "ic2/sprites/item_0.png")
+FORESTRY_ITEMS = (FORESTRY, "gfx/items/items.png")
+FORESTRY_BLOCKS = (FORESTRY, "gfx/blocks/blocks.png")
 
 
 def _whole(archive, entry):
@@ -218,6 +221,56 @@ SPRITES = {
     # Fuel: the filled and the empty fuel can's icons in IC2's first item atlas.
     "gui/gate/trigger_ic2_has_fuel.png": _tile(IC2_ITEMS, 52),
     "gui/gate/trigger_ic2_no_fuel.png": _tile(IC2_ITEMS, 51),
+    # Forestry blocks: apatite ore (BlockResource), bog earth and its mature form (BlockSoil).
+    "block/apatite_ore.png": _tile(FORESTRY_BLOCKS, 0),
+    "block/bog_earth.png": _tile(FORESTRY_BLOCKS, 13),
+    "block/bog_earth_mature.png": _tile(FORESTRY_BLOCKS, 15),
+    # Forestry items: the tile each item's setSprite names in ConfigureItems.
+    "item/apatite.png": _tile(FORESTRY_ITEMS, 0),
+    "item/forestry_fertilizer.png": _tile(FORESTRY_ITEMS, 1),
+    "item/forestry_wrench.png": _tile(FORESTRY_ITEMS, 6),
+    "item/bronze_gear.png": _tile(FORESTRY_ITEMS, 7),
+    "item/biomass_bucket.png": _tile(FORESTRY_ITEMS, 8),
+    "item/sturdy_machine.png": _tile(FORESTRY_ITEMS, 9),
+    "item/biofuel_bucket.png": _tile(FORESTRY_ITEMS, 14),
+    "item/peat.png": _tile(FORESTRY_ITEMS, 16),
+    "item/ash.png": _tile(FORESTRY_ITEMS, 17),
+    "item/copper_gear.png": _tile(FORESTRY_ITEMS, 18),
+    "item/compost.png": _tile(FORESTRY_ITEMS, 19),
+    "item/tin_gear.png": _tile(FORESTRY_ITEMS, 38),
+    "item/bituminous_peat.png": _tile(FORESTRY_ITEMS, 59),
+    # Forestry fluids: the item-atlas tiles the biofuel and biomass liquids name.
+    "block/biofuel_still.png": _tile(FORESTRY_ITEMS, 12),
+    "block/biofuel_flow.png": _tile(FORESTRY_ITEMS, 12),
+    "block/biomass_still.png": _tile(FORESTRY_ITEMS, 13),
+    "block/biomass_flow.png": _tile(FORESTRY_ITEMS, 13),
+    # Forestry engines (TileEngine renderers): base, piston and extension per kind; bronze burns biofuel, copper peat, tin is electrical.
+    "block/biogas_engine_base.png": _whole(FORESTRY, "gfx/blocks/engine_bronze_base.png"),
+    "block/biogas_engine_piston.png": _whole(FORESTRY, "gfx/blocks/engine_bronze_piston.png"),
+    "block/biogas_engine_extension.png": _whole(FORESTRY, "gfx/blocks/engine_bronze_extension.png"),
+    "block/peat_fired_engine_base.png": _whole(FORESTRY, "gfx/blocks/engine_copper_base.png"),
+    "block/peat_fired_engine_piston.png": _whole(FORESTRY, "gfx/blocks/engine_copper_piston.png"),
+    "block/peat_fired_engine_extension.png": _whole(FORESTRY, "gfx/blocks/engine_copper_extension.png"),
+    "block/electrical_engine_base.png": _whole(FORESTRY, "gfx/blocks/engine_tin_base.png"),
+    "block/electrical_engine_piston.png": _whole(FORESTRY, "gfx/blocks/engine_tin_piston.png"),
+    "block/electrical_engine_extension.png": _whole(FORESTRY, "gfx/blocks/engine_tin_extension.png"),
+    # Engine trunk by heat stage.
+    "block/forestry_engine_trunk_low.png": _whole(FORESTRY, "gfx/blocks/engine_trunk_low.png"),
+    "block/forestry_engine_trunk_medium.png": _whole(FORESTRY, "gfx/blocks/engine_trunk_medium.png"),
+    "block/forestry_engine_trunk_high.png": _whole(FORESTRY, "gfx/blocks/engine_trunk_high.png"),
+    "block/forestry_engine_trunk_highest.png": _whole(FORESTRY, "gfx/blocks/engine_trunk_highest.png"),
+    # Bio generator: base, resource tank by fill level, product tank.
+    "block/bio_generator_base.png": _whole(FORESTRY, "gfx/blocks/generator_base.png"),
+    "block/bio_generator_tank_empty.png": _whole(FORESTRY, "gfx/blocks/generator_tank_resource_empty.png"),
+    "block/bio_generator_tank_low.png": _whole(FORESTRY, "gfx/blocks/generator_tank_resource_low.png"),
+    "block/bio_generator_tank_medium.png": _whole(FORESTRY, "gfx/blocks/generator_tank_resource_medium.png"),
+    "block/bio_generator_tank_high.png": _whole(FORESTRY, "gfx/blocks/generator_tank_resource_high.png"),
+    "block/bio_generator_tank_maximum.png": _whole(FORESTRY, "gfx/blocks/generator_tank_resource_maximum.png"),
+    "block/bio_generator_tank_product_empty.png": _whole(FORESTRY, "gfx/blocks/generator_tank_product_empty.png"),
+    # Forestry screens.
+    "gui/container/peat_fired_engine.png": _whole(FORESTRY, "gfx/gui/peatengine.png"),
+    "gui/container/biogas_engine.png": _whole(FORESTRY, "gfx/gui/bioengine.png"),
+    "gui/container/bio_generator.png": _whole(FORESTRY, "gfx/gui/generator.png"),
 }
 
 

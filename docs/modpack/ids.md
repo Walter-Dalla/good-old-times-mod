@@ -23,6 +23,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
 
    O BuildCraft também é dividido por área, como o IC2: os canos têm o arquivo de registro `BuildCraftTransport` (chamado de `BuildCraft.register()`), o de datagen `BuildCraftTransportData` (chamado de `BuildCraftData.addProviders`) e quatro de gametest (`BuildCraftTransportGameTests`, `BuildCraftItemPipeGameTests`, `BuildCraftFluidPipeGameTests`, `BuildCraftPowerPipeGameTests`, listados logo depois de `BuildCraftGameTests`); a especificação fica em `buildcraft-energia.md`, `buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`, e as texturas dos canos em `tools/textures/buildcraft_transport.py`. A área de fábrica tem os arquivos de registro `BuildCraftFactory` e `BuildCraftFactoryMachines`, o de datagen `BuildCraftFactoryData`, dois de gametest (`BuildCraftFactoryGameTests` e `BuildCraftFactoryMachineGameTests`), a especificação em `buildcraft-fabrica.md`, `buildcraft-pedreira.md` e `buildcraft-fabrica-maquinas.md`, e as texturas em `tools/textures/buildcraft_factory.py`.
    As áreas de construtores e portões seguem o mesmo molde. A de construtores tem o arquivo de registro `BuildCraftBuilders` (marcos e preenchedor), o de cliente `BuildCraftBuildersClient`, o de datagen `BuildCraftBuildersData`, dois de gametest (`BuildCraftMarkGameTests` e `BuildCraftFillerGameTests`), a especificação em `buildcraft-marcos.md` e `buildcraft-preenchedor.md`, e as texturas em `tools/textures/buildcraft_builders.py`. A de plantas tem `BuildCraftBlueprints` (molde, planta, mesa do arquiteto, construtor, biblioteca e armazém), `BuildCraftBlueprintsClient`, `BuildCraftBlueprintsData`, dois de gametest (`BuildCraftBlueprintGameTests` e `BuildCraftBuilderGameTests`) e a especificação em `buildcraft-plantas.md`. A de silício tem `BuildCraftSilicon` (laser, mesa de montagem, chips e tipo de receita), `BuildCraftSiliconClient`, `BuildCraftSiliconData`, o gametest `BuildCraftSiliconGameTests`, a especificação em `buildcraft-silicio.md` e as texturas em `tools/textures/buildcraft_silicon.py`. A de portões tem `BuildCraftGates` (fios de cano, portões e menu do portão), `BuildCraftGatesClient`, os dados em `BuildCraftSiliconData`, o gametest `BuildCraftGateGameTests`, a especificação em `buildcraft-portoes.md` e as texturas em `tools/textures/buildcraft_gates.py`.
+   O Forestry também é dividido por área: os arquivos de registro `ForestryResources`, `ForestryItems`, `ForestryFluids`, `ForestryEnergy` e `ForestryGenerator` (chamados de `Forestry.register()`), os de datagen `ForestryEnergyData` e `ForestryGeneratorData` (chamados de `ForestryData.addProviders`), os gametests `ForestryEnergyGameTests` (listado logo depois de `ForestryGameTests`) e `ForestryGeneratorGameTests` (logo depois de `ForestryEnergyGameTests`) e a especificação em `forestry.md` e `forestry-energia.md`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
 ## Parte 2: tabela
@@ -730,6 +731,47 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:hv_solar_array` | item | `compactsolars` | addons-chests |
 | `good-old-times:solar_array` | entidade de bloco | `compactsolars` | addons-chests |
 | `good-old-times:solar_array` | menu | `compactsolars` | addons-chests |
+
+### Forestry
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:apatite_ore` | bloco | `forestry` | forestry-core |
+| `good-old-times:apatite_ore` | item | `forestry` | forestry-core |
+| `good-old-times:bog_earth` | bloco | `forestry` | forestry-core |
+| `good-old-times:bog_earth` | item | `forestry` | forestry-core |
+| `good-old-times:apatite` | item | `forestry` | forestry-core |
+| `good-old-times:peat` | item | `forestry` | forestry-core |
+| `good-old-times:bituminous_peat` | item | `forestry` | forestry-core |
+| `good-old-times:ash` | item | `forestry` | forestry-core |
+| `good-old-times:forestry_fertilizer` | item | `forestry` | forestry-core |
+| `good-old-times:compost` | item | `forestry` | forestry-core |
+| `good-old-times:bronze_gear` | item | `forestry` | forestry-core |
+| `good-old-times:copper_gear` | item | `forestry` | forestry-core |
+| `good-old-times:tin_gear` | item | `forestry` | forestry-core |
+| `good-old-times:sturdy_machine` | item | `forestry` | forestry-core |
+| `good-old-times:forestry_wrench` | item | `forestry` | forestry-core |
+| `good-old-times:biomass` | fluido | `forestry` | forestry-core |
+| `good-old-times:biofuel` | fluido | `forestry` | forestry-core |
+| `good-old-times:biomass_bucket` | item | `forestry` | forestry-core |
+| `good-old-times:biofuel_bucket` | item | `forestry` | forestry-core |
+| `good-old-times:ore_apatite` | feature | `forestry` | forestry-core |
+| `good-old-times:ore_apatite` | placed feature | `forestry` | forestry-core |
+| `good-old-times:add_apatite_ore` | modificador de bioma | `forestry` | forestry-core |
+| `good-old-times:peat_fired_engine` | bloco | `forestry` | forestry-core |
+| `good-old-times:peat_fired_engine` | item | `forestry` | forestry-core |
+| `good-old-times:biogas_engine` | bloco | `forestry` | forestry-core |
+| `good-old-times:biogas_engine` | item | `forestry` | forestry-core |
+| `good-old-times:electrical_engine` | bloco | `forestry` | forestry-core |
+| `good-old-times:electrical_engine` | item | `forestry` | forestry-core |
+| `good-old-times:forestry_engine` | entidade de bloco | `forestry` | forestry-core |
+| `good-old-times:peat_fired_engine` | menu | `forestry` | forestry-core |
+| `good-old-times:biogas_engine` | menu | `forestry` | forestry-core |
+| `good-old-times:electrical_engine` | entidade de bloco | `forestry` | forestry-core |
+| `good-old-times:bio_generator` | bloco | `forestry` | forestry-core |
+| `good-old-times:bio_generator` | item | `forestry` | forestry-core |
+| `good-old-times:bio_generator` | entidade de bloco | `forestry` | forestry-core |
+| `good-old-times:bio_generator` | menu | `forestry` | forestry-core |
 
 ### Portal Gun
 

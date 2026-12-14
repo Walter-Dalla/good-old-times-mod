@@ -47,6 +47,8 @@
 			"com.goodoldtimes.gametest.BuildCraftGateGameTests",
 			"com.goodoldtimes.gametest.LogisticsPipesGameTests",
 			"com.goodoldtimes.gametest.ForestryGameTests",
+			"com.goodoldtimes.gametest.ForestryEnergyGameTests",
+			"com.goodoldtimes.gametest.ForestryGeneratorGameTests",
 			"com.goodoldtimes.gametest.RedPowerGameTests",
 			"com.goodoldtimes.gametest.WirelessRedstoneGameTests",
 			"com.goodoldtimes.gametest.EnderStorageGameTests",

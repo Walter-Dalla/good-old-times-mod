@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "#c:ingots/bronze",
+    "V": "minecraft:piston",
+    "X": "minecraft:glass",
+    "Y": "good-old-times:bronze_gear"
+  },
+  "pattern": [
+    "###",
+    " X ",
+    "YVY"
+  ],
+  "result": {
+    "id": "good-old-times:biogas_engine"
+  }
+}

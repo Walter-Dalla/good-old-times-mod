@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry energy recipes
+fe2a2d367c689d417b4c991a91b686a6c0b163dd data/good-old-times/advancement/recipes/misc/biogas_engine.json
+bf417f0e4a6ed98986c042eb03d2204bb6483658 data/good-old-times/advancement/recipes/misc/electrical_engine.json
+a368abc301498e49ae4f6c76a0c7f6bf66657d43 data/good-old-times/advancement/recipes/misc/peat_fired_engine.json
+6967f6667b7723effd70fda90426fa4112819da5 data/good-old-times/recipe/biogas_engine.json
+361fe2c919f674c2b1cfb24ab1294a4341d09165 data/good-old-times/recipe/electrical_engine.json
+f85e5fbfac9c365edcb6c401912b8e55b612fd76 data/good-old-times/recipe/peat_fired_engine.json

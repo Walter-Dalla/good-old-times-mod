@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_apatite": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:apatite"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:forestry_fertilizer"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_apatite"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:forestry_fertilizer"
+    ]
+  }
+}

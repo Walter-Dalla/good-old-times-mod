@@ -1,0 +1,533 @@
+package com.goodoldtimes.gametest;
+
+import com.goodoldtimes.buildcraft.BuildCraftItems;
+import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
+import com.goodoldtimes.buildcraft.transport.PipeKind;
+import com.goodoldtimes.buildcraft.transport.TravelingItem;
+import com.goodoldtimes.forestry.ElectricalEngineBlockEntity;
+import com.goodoldtimes.forestry.ForestryEnergy;
+import com.goodoldtimes.forestry.ForestryEngineBlock;
+import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
+import com.goodoldtimes.forestry.ForestryEngineKind;
+import com.goodoldtimes.forestry.ForestryFluids;
+import com.goodoldtimes.forestry.ForestryItems;
+import com.goodoldtimes.forestry.ForestryResources;
+import com.goodoldtimes.forestry.energy.BiogasEngineRule;
+import com.goodoldtimes.forestry.energy.ElectricalEngineRule;
+import com.goodoldtimes.forestry.energy.PeatEngineRule;
+import com.goodoldtimes.ic2.EuStorageBlock;
+import com.goodoldtimes.ic2.EuStorageBlockEntity;
+import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Electric;
+import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.energy.EuSide;
+import com.goodoldtimes.ic2.energy.StorageTier;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.Fluids;
+
+/** In-world checks of Forestry's engines: facing, wrenches, delivery. */
+public class ForestryEnergyGameTests {
+	/** The engine under test. */
+	private static final BlockPos ENGINE = new BlockPos(3, 2, 3);
+	/** Ticks a cool engine needs to start a stroke and pass its middle (0.03 a tick), with room to spare. */
+	private static final int DELIVERY_TICKS = 40;
+	/** Ticks before the first energy reading of a burning engine. */
+	private static final int WARM_UP = 5;
+	/** Ticks between the two energy readings. */
+	private static final int MEASURED = 10;
+
+	/** An engine placed with no receiver around points west, and so does its rule. */
+	@GameTest
+	public void newEngineFacesWest(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		checkFacing(helper, ENGINE, Direction.WEST);
+		check(helper, engineAt(helper, ENGINE).rule().facing().name().equals(Direction.WEST.name()),
+				"the rule faces " + engineAt(helper, ENGINE).rule().facing());
+		helper.succeed();
+	}
+
+	/** With a receiver (another engine) above, a placed engine turns up: east and down come before it. */
+	@GameTest
+	public void engineTurnsUpToAReceiverAbove(GameTestHelper helper) {
+		helper.setBlock(ENGINE.above(), ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		checkFacing(helper, ENGINE, Direction.UP);
+		helper.succeed();
+	}
+
+	/**
+	 * Receivers above and north: the placed engine faces up. A sneaking click with BuildCraft's
+	 * wrench does nothing; a plain click turns it to the next receiver, north.
+	 */
+	@GameTest
+	public void wrenchTurnsToNextReceiver(GameTestHelper helper) {
+		helper.setBlock(ENGINE.above(), ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		helper.setBlock(ENGINE.north(), ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.ELECTRICAL));
+		checkFacing(helper, ENGINE, Direction.UP);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftItems.WRENCH));
+		player.setShiftKeyDown(true);
+		helper.useBlock(ENGINE, player);
+		checkFacing(helper, ENGINE, Direction.UP);
+		player.setShiftKeyDown(false);
+		helper.useBlock(ENGINE, player);
+		checkFacing(helper, ENGINE, Direction.NORTH);
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		helper.runAfterDelay(1, () -> {
+			check(helper, engine.rule().facing().name().equals(Direction.NORTH.name()), "the rule faces " + engine.rule().facing());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * Receivers on all six sides: the placed engine turns from west to east; then each click goes
+	 * to the next face in the order down, up, north, south, west and wraps back to east. Forestry's
+	 * wrench and IndustrialCraft's turn it as BuildCraft's does.
+	 */
+	@GameTest
+	public void wrenchFollowsTheTurnOrderAndWraps(GameTestHelper helper) {
+		for (Direction direction : Direction.values()) {
+			helper.setBlock(ENGINE.relative(direction), ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		}
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		checkFacing(helper, ENGINE, Direction.EAST);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		Direction[] order = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
+		for (int i = 0; i < order.length; i++) {
+			ItemStack wrench = new ItemStack(i % 2 == 0 ? ForestryItems.WRENCH : Ic2Tools.WRENCH);
+			player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+			helper.useBlock(ENGINE, player);
+			checkFacing(helper, ENGINE, order[i]);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A powered engine holding energy, with another engine to its west (where it points), delivers
+	 * a stroke: the receiver's store fills and turns into its energy.
+	 */
+	@GameTest(maxTicks = DELIVERY_TICKS)
+	public void poweredEngineDeliversToTheReceiverInFront(GameTestHelper helper) {
+		BlockPos receiverPos = ENGINE.west();
+		helper.setBlock(receiverPos, ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		checkFacing(helper, ENGINE, Direction.WEST);
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.rule().setEnergy(1000);
+		helper.setBlock(ENGINE.east(), Blocks.REDSTONE_BLOCK);
+		ForestryEngineBlockEntity receiver = engineAt(helper, receiverPos);
+		helper.succeedWhen(() -> {
+			check(helper, receiver.rule().energy() > 0, "the receiver holds no energy");
+			check(helper, engine.rule().energy() < 1000, "the engine still holds " + engine.rule().energy());
+		});
+	}
+
+	/**
+	 * Peat in the fuel slot of a powered peat-fired engine: one peat leaves the slot and the energy
+	 * then rises by 1 each tick. Its unpowered twin takes nothing and does not burn.
+	 */
+	@GameTest
+	public void peatBurnsOnlyUnderRedstone(GameTestHelper helper) {
+		BlockPos powered = new BlockPos(2, 2, 2);
+		BlockPos twin = new BlockPos(5, 2, 5);
+		helper.setBlock(powered, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		helper.setBlock(twin, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		ForestryEngineBlockEntity engine = engineAt(helper, powered);
+		ForestryEngineBlockEntity unpowered = engineAt(helper, twin);
+		engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(ForestryResources.PEAT, 2));
+		unpowered.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(ForestryResources.PEAT, 2));
+		helper.setBlock(powered.west(), Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(WARM_UP, () -> {
+			PeatEngineRule rule = (PeatEngineRule) engine.rule();
+			check(helper, rule.burnTime() > 0 && engine.burning(), "the powered engine does not burn");
+			check(helper, engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT).getCount() == 1,
+					"the fuel slot holds " + engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT));
+			int before = engine.rule().energy();
+			helper.runAfterDelay(MEASURED, () -> {
+				check(helper, engine.rule().energy() == before + MEASURED,
+						"energy " + before + " then " + engine.rule().energy() + " after " + MEASURED + " ticks");
+				check(helper, unpowered.getItem(ForestryEngineBlockEntity.FUEL_SLOT).getCount() == 2,
+						"the unpowered engine took fuel: " + unpowered.getItem(ForestryEngineBlockEntity.FUEL_SLOT));
+				check(helper, !unpowered.burning() && unpowered.rule().energy() == 0, "the unpowered engine burns");
+				helper.succeed();
+			});
+		});
+	}
+
+	/** A burning engine one burn tick short of an ash puts that ash into the first waste slot and starts counting again. */
+	@GameTest
+	public void ashGoesToTheWasteSlots(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		burningOneTickShortOfAsh(engine);
+		helper.succeedWhen(() -> {
+			ItemStack waste = engine.getItem(ForestryEngineBlockEntity.FIRST_WASTE_SLOT);
+			check(helper, waste.is(ForestryResources.ASH) && waste.getCount() == 1, "the first waste slot holds " + waste);
+			int counter = ((PeatEngineRule) engine.rule()).ashProgress();
+			check(helper, counter < PeatEngineRule.BURN_TICKS_PER_ASH - 1, "ash counter " + counter);
+		});
+	}
+
+	/** With an item pipe on its east side, the new ash and the ash already in the waste slots leave into the pipe. */
+	@GameTest
+	public void ashLeavesIntoAPipe(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		BlockPos pipe = ENGINE.east();
+		helper.setBlock(pipe, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.setItem(ForestryEngineBlockEntity.FIRST_WASTE_SLOT, new ItemStack(ForestryResources.ASH, 3));
+		burningOneTickShortOfAsh(engine);
+		ItemPipeBlockEntity pipeEntity = helper.getBlockEntity(pipe, ItemPipeBlockEntity.class);
+		helper.succeedWhen(() -> {
+			check(helper, engine.getItem(ForestryEngineBlockEntity.FIRST_WASTE_SLOT).isEmpty(),
+					"the waste slot holds " + engine.getItem(ForestryEngineBlockEntity.FIRST_WASTE_SLOT));
+			int inPipe = 0;
+			for (TravelingItem<ItemStack> item : pipeEntity.items()) {
+				if (item.stack().is(ForestryResources.ASH)) {
+					inPipe += item.stack().getCount();
+				}
+			}
+			check(helper, inPipe == 4, "the pipe carries " + inPipe + " ash");
+		});
+	}
+
+	/**
+	 * The item lookup on a side of the peat-fired engine takes peat (into the fuel slot) but no
+	 * stone, and gives ash; on the front it reaches nothing.
+	 */
+	@GameTest
+	public void peatEngineSlotsOpenToAutomationButOnTheFront(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.setItem(ForestryEngineBlockEntity.FIRST_WASTE_SLOT + 2, new ItemStack(ForestryResources.ASH, 5));
+		Storage<ItemVariant> side = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), Direction.UP);
+		check(helper, side != null, "no item storage on the top");
+		check(helper, StorageUtil.simulateInsert(side, ItemVariant.of(ForestryResources.PEAT), 1, null) == 1, "the top refuses peat");
+		check(helper, StorageUtil.simulateInsert(side, ItemVariant.of(Items.STONE), 1, null) == 0, "the top takes stone");
+		check(helper, StorageUtil.simulateExtract(side, ItemVariant.of(ForestryResources.ASH), 5, null) == 5, "the top gives no ash");
+		Storage<ItemVariant> front = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), Direction.WEST);
+		check(helper, front == null || StorageUtil.simulateInsert(front, ItemVariant.of(ForestryResources.PEAT), 1, null) == 0,
+				"the front takes peat");
+		check(helper, front == null || StorageUtil.simulateExtract(front, ItemVariant.of(ForestryResources.ASH), 1, null) == 0,
+				"the front gives ash");
+		helper.succeed();
+	}
+
+	/**
+	 * A lava bucket, then a water bucket, in the biogas engine's slot: the lava goes to the heating
+	 * tank, the water to the fuel tank, a bucket each, and the empty bucket stays in the slot.
+	 */
+	@GameTest
+	public void bucketsFillTheTwoTanks(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(Items.LAVA_BUCKET));
+		helper.runAfterDelay(2, () -> {
+			check(helper, rule.heatingTank().amount() == 1000 && rule.fuelTank().amount() == 0,
+					"heating " + rule.heatingTank().amount() + ", fuel " + rule.fuelTank().amount());
+			checkEmptyBucket(helper, engine);
+			engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(Items.WATER_BUCKET));
+			helper.runAfterDelay(2, () -> {
+				check(helper, rule.fuelTank().amount() == 1000 && "minecraft:water".equals(rule.fuelTank().fluid()),
+						"fuel " + rule.fuelTank().amount() + " of " + rule.fuelTank().fluid());
+				check(helper, rule.heatingTank().amount() == 1000, "heating " + rule.heatingTank().amount());
+				checkEmptyBucket(helper, engine);
+				helper.succeed();
+			});
+		});
+	}
+
+	/**
+	 * Lava and biomass in the tanks, the heat just short of 1000 and redstone: the lava heats the
+	 * engine past 1000, a cycle of biomass starts and the energy then rises by 5 each tick.
+	 */
+	@GameTest
+	public void biomassBurnsOnceHeated(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		rule.heatingTank().fill("minecraft:lava", 1000, true);
+		rule.fuelTank().fill("good-old-times:biomass", 5000, true);
+		rule.setHeat(BiogasEngineRule.BURN_HEAT - 10);
+		rule.setShutdown(true);
+		helper.setBlock(ENGINE.east(), Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(WARM_UP, () -> {
+			check(helper, rule.heat() > BiogasEngineRule.BURN_HEAT, "heat " + rule.heat());
+			check(helper, rule.burnTime() > 0 && engine.burning(), "no cycle runs");
+			check(helper, rule.fuelTank().amount() == 4000, "fuel " + rule.fuelTank().amount());
+			int before = rule.energy();
+			helper.runAfterDelay(MEASURED, () -> {
+				check(helper, rule.energy() == before + 5 * MEASURED,
+						"energy " + before + " then " + rule.energy() + " after " + MEASURED + " ticks");
+				helper.succeed();
+			});
+		});
+	}
+
+	/**
+	 * The fluid lookup finds the biogas engine's tanks on a side, not on the front: water goes to
+	 * the fuel tank, lava to the heating tank, and the fuel tank holding water refuses biomass.
+	 */
+	@GameTest
+	public void tanksTakeFluidsOnTheSidesOnly(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		check(helper, FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), Direction.WEST) == null,
+				"a fluid storage on the front");
+		Storage<FluidVariant> side = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), Direction.UP);
+		check(helper, side != null, "no fluid storage on the top");
+		check(helper, insert(side, FluidVariant.of(Fluids.WATER)) == FluidConstants.BUCKET,
+				"the top refuses water");
+		check(helper, insert(side, FluidVariant.of(Fluids.LAVA)) == FluidConstants.BUCKET,
+				"the top refuses lava");
+		check(helper, insert(side, FluidVariant.of(ForestryFluids.BIOMASS)) == 0, "the water tank takes biomass");
+		check(helper, rule.fuelTank().amount() == 1000 && rule.heatingTank().amount() == 1000,
+				"fuel " + rule.fuelTank().amount() + ", heating " + rule.heatingTank().amount());
+		helper.succeed();
+	}
+
+	private static long insert(Storage<FluidVariant> storage, FluidVariant fluid) {
+		try (Transaction transaction = Transaction.openOuter()) {
+			long inserted = storage.insert(fluid, FluidConstants.BUCKET, transaction);
+			transaction.commit();
+			return inserted;
+		}
+	}
+
+	private static void checkEmptyBucket(GameTestHelper helper, ForestryEngineBlockEntity engine) {
+		ItemStack slot = engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
+		check(helper, slot.is(Items.BUCKET) && slot.getCount() == 1, "the slot holds " + slot);
+	}
+
+	/**
+	 * A BatBox facing a powered electrical engine: the engine takes EU and its energy then rises by
+	 * 2 each tick. Its unpowered twin, fed the same way, takes no EU and gains nothing.
+	 */
+	@GameTest
+	public void euBecomesMjUnderRedstone(GameTestHelper helper) {
+		BlockPos powered = new BlockPos(2, 2, 2);
+		BlockPos twin = new BlockPos(2, 2, 5);
+		ElectricalEngineBlockEntity engine = electricalFedFromTheEast(helper, powered);
+		ElectricalEngineBlockEntity unpowered = electricalFedFromTheEast(helper, twin);
+		helper.setBlock(powered.north(), Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(WARM_UP, () -> {
+			check(helper, engine.burning(), "the powered engine holds " + ((ElectricalEngineRule) engine.rule()).eu() + " EU");
+			int before = engine.rule().energy();
+			helper.runAfterDelay(MEASURED, () -> {
+				check(helper, engine.rule().energy() == before + 2 * MEASURED,
+						"energy " + before + " then " + engine.rule().energy() + " after " + MEASURED + " ticks");
+				check(helper, ((ElectricalEngineRule) unpowered.rule()).eu() == 0 && unpowered.rule().energy() == 0,
+						"the unpowered engine holds " + ((ElectricalEngineRule) unpowered.rule()).eu() + " EU, "
+								+ unpowered.rule().energy() + " MJ");
+				helper.succeed();
+			});
+		});
+	}
+
+	/** A packet of 2048 EU into a powered electrical engine: it keeps 12, gives back the rest and stays. */
+	@GameTest
+	public void hugePacketDoesNotExplode(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.ELECTRICAL));
+		helper.setBlock(ENGINE.north(), Blocks.REDSTONE_BLOCK);
+		ElectricalEngineBlockEntity engine = helper.getBlockEntity(ENGINE, ElectricalEngineBlockEntity.class);
+		int rest = engine.inject(EuSide.EAST, 2048);
+		check(helper, rest == 2048 - ElectricalEngineRule.NET_LIMIT, "gave back " + rest);
+		check(helper, ((ElectricalEngineRule) engine.rule()).eu() == ElectricalEngineRule.NET_LIMIT,
+				"holds " + ((ElectricalEngineRule) engine.rule()).eu() + " EU");
+		helper.runAfterDelay(1, () -> {
+			helper.assertBlockPresent(ForestryEnergy.block(ForestryEngineKind.ELECTRICAL), ENGINE);
+			helper.succeed();
+		});
+	}
+
+	/** A click with a charged RE battery: the battery gives all it holds and the engine's store takes exactly that. */
+	@GameTest
+	public void batteryClickFillsTheStore(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.ELECTRICAL));
+		ElectricalEngineBlockEntity engine = helper.getBlockEntity(ENGINE, ElectricalEngineBlockEntity.class);
+		ItemStack battery = Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY);
+		int charge = Ic2Electric.charge(battery);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, battery);
+		helper.useBlock(ENGINE, player);
+		ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
+		int eu = ((ElectricalEngineRule) engine.rule()).eu();
+		check(helper, charge > 0 && eu == charge, "the store took " + eu + " of a battery holding " + charge);
+		check(helper, Ic2Electric.charge(held) == charge - eu, "the battery still holds " + Ic2Electric.charge(held));
+		helper.succeed();
+	}
+
+	/** An electrical engine at {@code pos} fed by a charged BatBox on its east side, facing it. */
+	private static ElectricalEngineBlockEntity electricalFedFromTheEast(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, ForestryEnergy.block(ForestryEngineKind.ELECTRICAL));
+		BlockPos box = pos.east();
+		helper.setBlock(box, Ic2.storageBlock(StorageTier.BATBOX).defaultBlockState().setValue(EuStorageBlock.FACING, Direction.WEST));
+		helper.getBlockEntity(box, EuStorageBlockEntity.class).buffer().setEnergy(10000);
+		return helper.getBlockEntity(pos, ElectricalEngineBlockEntity.class);
+	}
+
+	/**
+	 * Each kind saved and loaded into a new block entity, before any tick: energy, heat (negative
+	 * for the peat-fired one, as an idle one gets), piston progress and the MJ store come back, with
+	 * the burn times, fuel and ash counter of the peat-fired engine, the tanks and shutdown of the
+	 * biogas engine, the EU store of the electrical engine and the slots. The original lost energy
+	 * and progress on load; here they are kept.
+	 */
+	@GameTest
+	public void engineKeepsEnergyAndProgressThroughSave(GameTestHelper helper) {
+		BlockPos peatPos = new BlockPos(1, 2, 1);
+		BlockPos biogasPos = new BlockPos(3, 2, 3);
+		BlockPos electricalPos = new BlockPos(5, 2, 5);
+		helper.setBlock(peatPos, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		helper.setBlock(biogasPos, ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		helper.setBlock(electricalPos, ForestryEnergy.block(ForestryEngineKind.ELECTRICAL));
+
+		ForestryEngineBlockEntity peat = engineAt(helper, peatPos);
+		fillCommon(peat, 1234, -56);
+		PeatEngineRule peatRule = (PeatEngineRule) peat.rule();
+		peatRule.setBurnTime(300);
+		peatRule.setTotalBurnTime(5000);
+		peatRule.setFuelItem("good-old-times:peat");
+		peatRule.setAshProgress(4321);
+		peat.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(ForestryResources.PEAT, 7));
+		peat.setItem(ForestryEngineBlockEntity.FIRST_WASTE_SLOT + 1, new ItemStack(ForestryResources.ASH, 9));
+		ForestryEngineBlockEntity peatLoaded = reload(helper, peat);
+		checkCommon(helper, peatLoaded, 1234, -56);
+		PeatEngineRule peatBack = (PeatEngineRule) peatLoaded.rule();
+		check(helper, peatBack.burnTime() == 300 && peatBack.totalBurnTime() == 5000,
+				"peat burn times " + peatBack.burnTime() + " / " + peatBack.totalBurnTime());
+		check(helper, "good-old-times:peat".equals(peatBack.fuelItem()), "peat fuel " + peatBack.fuelItem());
+		check(helper, peatBack.ashProgress() == 4321, "peat ash counter " + peatBack.ashProgress());
+		ItemStack fuel = peatLoaded.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
+		ItemStack waste = peatLoaded.getItem(ForestryEngineBlockEntity.FIRST_WASTE_SLOT + 1);
+		check(helper, fuel.is(ForestryResources.PEAT) && fuel.getCount() == 7, "peat fuel slot " + fuel);
+		check(helper, waste.is(ForestryResources.ASH) && waste.getCount() == 9, "peat waste slot " + waste);
+
+		ForestryEngineBlockEntity biogas = engineAt(helper, biogasPos);
+		fillCommon(biogas, 45678, 1700);
+		BiogasEngineRule biogasRule = (BiogasEngineRule) biogas.rule();
+		biogasRule.fuelTank().fill("good-old-times:biomass", 2500, true);
+		biogasRule.heatingTank().fill("minecraft:lava", 3000, true);
+		biogasRule.setBurnTime(50);
+		biogasRule.setTotalBurnTime(10000);
+		biogasRule.setShutdown(true);
+		biogas.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(Items.BUCKET));
+		ForestryEngineBlockEntity biogasLoaded = reload(helper, biogas);
+		checkCommon(helper, biogasLoaded, 45678, 1700);
+		BiogasEngineRule biogasBack = (BiogasEngineRule) biogasLoaded.rule();
+		check(helper, "good-old-times:biomass".equals(biogasBack.fuelTank().fluid()) && biogasBack.fuelTank().amount() == 2500,
+				"fuel tank " + biogasBack.fuelTank().amount() + " of " + biogasBack.fuelTank().fluid());
+		check(helper, biogasBack.heatingTank().amount() == 3000, "heating tank " + biogasBack.heatingTank().amount());
+		check(helper, biogasBack.heatingTank().fill("minecraft:lava", 1, false) == 1, "the loaded heating tank refuses lava");
+		check(helper, biogasBack.burnTime() == 50 && biogasBack.totalBurnTime() == 10000 && biogasBack.shutdown(),
+				"biogas burn " + biogasBack.burnTime() + " / " + biogasBack.totalBurnTime() + ", shutdown " + biogasBack.shutdown());
+		check(helper, biogasLoaded.getItem(ForestryEngineBlockEntity.FUEL_SLOT).is(Items.BUCKET),
+				"biogas slot " + biogasLoaded.getItem(ForestryEngineBlockEntity.FUEL_SLOT));
+
+		ForestryEngineBlockEntity electrical = engineAt(helper, electricalPos);
+		fillCommon(electrical, 900, 0);
+		((ElectricalEngineRule) electrical.rule()).setEu(4000);
+		ForestryEngineBlockEntity electricalLoaded = reload(helper, electrical);
+		checkCommon(helper, electricalLoaded, 900, 0);
+		check(helper, electricalLoaded instanceof ElectricalEngineBlockEntity, "loaded " + electricalLoaded);
+		check(helper, ((ElectricalEngineRule) electricalLoaded.rule()).eu() == 4000,
+				"electrical store " + ((ElectricalEngineRule) electricalLoaded.rule()).eu());
+		helper.succeed();
+	}
+
+	private static void fillCommon(ForestryEngineBlockEntity engine, int energy, int heat) {
+		engine.rule().setEnergy(energy);
+		engine.rule().setHeat(heat);
+		engine.rule().setProgress(0.25F);
+		engine.rule().buffer().setStored(7.5F);
+	}
+
+	private static void checkCommon(GameTestHelper helper, ForestryEngineBlockEntity engine, int energy, int heat) {
+		check(helper, engine.rule().energy() == energy, engine.kind() + " energy " + engine.rule().energy());
+		check(helper, engine.rule().heat() == heat, engine.kind() + " heat " + engine.rule().heat());
+		check(helper, engine.rule().progress() == 0.25F, engine.kind() + " progress " + engine.rule().progress());
+		check(helper, engine.rule().buffer().stored() == 7.5F, engine.kind() + " mj " + engine.rule().buffer().stored());
+	}
+
+	/** Saves {@code engine} and loads the tag into a new block entity of the same block. */
+	private static ForestryEngineBlockEntity reload(GameTestHelper helper, ForestryEngineBlockEntity engine) {
+		CompoundTag tag = engine.saveWithFullMetadata(helper.getLevel().registryAccess());
+		BlockEntity loaded = BlockEntity.loadStatic(engine.getBlockPos(), engine.getBlockState(), tag, helper.getLevel().registryAccess());
+		check(helper, loaded instanceof ForestryEngineBlockEntity, "loaded " + loaded);
+		return (ForestryEngineBlockEntity) loaded;
+	}
+
+	/** A peat-fired engine broken with fuel and ash in its slots spills them as items on the ground. */
+	@GameTest
+	public void brokenEngineDropsItsSlots(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(ForestryResources.PEAT, 7));
+		engine.setItem(ForestryEngineBlockEntity.FIRST_WASTE_SLOT + 3, new ItemStack(ForestryResources.ASH, 9));
+		helper.destroyBlock(ENGINE);
+		int peat = 0;
+		int ash = 0;
+		for (ItemEntity entity : helper.getEntities(EntityTypes.ITEM)) {
+			if (entity.getItem().is(ForestryResources.PEAT)) {
+				peat += entity.getItem().getCount();
+			} else if (entity.getItem().is(ForestryResources.ASH)) {
+				ash += entity.getItem().getCount();
+			}
+		}
+		check(helper, peat == 7 && ash == 9, "on the ground: " + peat + " peat, " + ash + " ash");
+		helper.succeed();
+	}
+
+	/** Sets the peat-fired engine burning peat, its ash counter one tick short of an ash. */
+	private static void burningOneTickShortOfAsh(ForestryEngineBlockEntity engine) {
+		PeatEngineRule rule = (PeatEngineRule) engine.rule();
+		rule.setFuelItem("good-old-times:peat");
+		rule.setBurnTime(100);
+		rule.setTotalBurnTime(5000);
+		rule.setAshProgress(PeatEngineRule.BURN_TICKS_PER_ASH - 1);
+	}
+
+	private static ForestryEngineBlockEntity engineAt(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, ForestryEngineBlockEntity.class);
+	}
+
+	private static void checkFacing(GameTestHelper helper, BlockPos pos, Direction expected) {
+		Direction facing = helper.getBlockState(pos).getValue(ForestryEngineBlock.FACING);
+		check(helper, facing == expected, "the engine at " + pos + " faces " + facing + ", not " + expected);
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
+	}
+}

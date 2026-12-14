@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:dirt",
+    "W": "minecraft:wheat"
+  },
+  "pattern": [
+    " W ",
+    "WDW",
+    " W "
+  ],
+  "result": {
+    "count": 4,
+    "id": "good-old-times:compost"
+  }
+}

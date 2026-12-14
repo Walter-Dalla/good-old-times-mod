@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:dirt",
+    "S": "minecraft:sand",
+    "W": "minecraft:water_bucket"
+  },
+  "pattern": [
+    "DSD",
+    "SWS",
+    "DSD"
+  ],
+  "result": {
+    "count": 6,
+    "id": "good-old-times:bog_earth"
+  }
+}
