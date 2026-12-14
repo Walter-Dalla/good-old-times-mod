@@ -7,6 +7,7 @@ import com.goodoldtimes.forestry.ForestryFluids;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -15,8 +16,8 @@ import net.minecraft.core.WritableRegistry;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Client registration of Forestry: the models of the biomass and the biofuel and the engines'
- * renderer.
+ * Client registration of Forestry: the models of the biomass and the biofuel, the engines'
+ * renderer and the screens of the peat-fired and the biogas engine.
  */
 public final class ForestryClient {
 	private ForestryClient() {
@@ -31,12 +32,21 @@ public final class ForestryClient {
 		// Two method references, two providers: a registry refuses the same value twice.
 		BlockEntityRenderers.register(renderers, ForestryEnergy.ENGINE_BLOCK_ENTITY, ForestryEngineRenderer::new);
 		BlockEntityRenderers.register(renderers, ForestryEnergy.ELECTRICAL_ENGINE_BLOCK_ENTITY, ForestryEngineRenderer::new);
+		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens = screens();
+		MenuScreens.register(screens, ForestryEnergy.PEAT_ENGINE_MENU, PeatEngineScreen::new);
+		MenuScreens.register(screens, ForestryEnergy.BIOGAS_ENGINE_MENU, BiogasEngineScreen::new);
 	}
 
 	/** The vanilla helper takes a WritableRegistry; the client registry is declared as Registry. */
 	@SuppressWarnings("unchecked")
 	private static WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers() {
 		return (WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER;
+	}
+
+	/** Same cast for the screen registry. */
+	@SuppressWarnings("unchecked")
+	private static WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens() {
+		return (WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
 	}
 
 	/** {@code block/<name>_still} and {@code block/<name>_flow}, no overlay and no tint. */
