@@ -6,6 +6,8 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
 import java.util.List;
 
+import com.goodoldtimes.buildcraft.ArchitectBlock;
+import com.goodoldtimes.buildcraft.ArchitectBlockEntity;
 import com.goodoldtimes.buildcraft.AreaProvider;
 import com.goodoldtimes.buildcraft.BlueprintBlockRules;
 import com.goodoldtimes.buildcraft.BlueprintCell;
@@ -461,6 +463,70 @@ public class BuildCraftBuilderGameTests {
 					BlockPos library = new BlockPos(2, 2, 3);
 					check(helper, helper.getBlockState(library).is(BuildCraftBlueprints.BLUEPRINT_LIBRARY)
 							&& helper.getBlockEntity(library, BlueprintLibraryBlockEntity.class).isEmpty(), "the library was not rebuilt empty");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * The chain of the run: four land marks give the box x 1 to 3, y 2 to 3, z 1 to 3 to an architect
+	 * table west of the origin mark (front west, no turn); inside, a stone, a barrel holding 5
+	 * diamonds and a glass. The blank blueprint the table writes goes into a builder at 0, 2, 5,
+	 * front west, not creative, fed with MJ and with one stone, one barrel and one glass: the copy
+	 * lands two blocks south of the box (z 5 to 7) and matches it block by block, the barrel holding
+	 * its 5 diamonds (owner decision 1), and every material is used.
+	 */
+	@GameTest(maxTicks = 1500)
+	public void markedBoxIsCopiedAndRebuilt(GameTestHelper helper) {
+		floor(helper);
+		BlockPos origin = new BlockPos(1, 2, 1);
+		for (BlockPos mark : new BlockPos[] { origin, new BlockPos(3, 2, 1), new BlockPos(1, 2, 3) }) {
+			helper.setBlock(mark, BuildCraftBuilders.LAND_MARK.defaultBlockState().setValue(LandMarkBlock.FACING, Direction.UP));
+		}
+		BlockPos onY = origin.above();
+		helper.setBlock(onY.west(), Blocks.STONE);
+		helper.setBlock(onY, BuildCraftBuilders.LAND_MARK.defaultBlockState().setValue(LandMarkBlock.FACING, Direction.EAST));
+		helper.useBlock(origin, helper.makeMockPlayer(GameType.SURVIVAL));
+		helper.setBlock(new BlockPos(2, 2, 2), Blocks.STONE);
+		BlockPos barrel = new BlockPos(3, 2, 2);
+		helper.setBlock(barrel, Blocks.BARREL);
+		helper.getBlockEntity(barrel, BarrelBlockEntity.class).setItem(0, new ItemStack(Items.DIAMOND, 5));
+		helper.setBlock(new BlockPos(3, 3, 3), Blocks.GLASS);
+		BlockPos tablePos = new BlockPos(0, 2, 1);
+		helper.setBlock(tablePos, BuildCraftBlueprints.ARCHITECT_TABLE.defaultBlockState().setValue(ArchitectBlock.FACING, Direction.WEST));
+		ArchitectBlockEntity table = helper.getBlockEntity(tablePos, ArchitectBlockEntity.class);
+		table.setItem(ArchitectBlockEntity.INPUT_SLOT, new ItemStack(BuildCraftBlueprints.BLUEPRINT));
+		BuilderBlockEntity[] builder = new BuilderBlockEntity[1];
+		int copyOffset = 4;
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, BlueprintItem.written(table.getItem(ArchitectBlockEntity.OUTPUT_SLOT)).isPresent(),
+						"the architect table wrote nothing yet"))
+				.thenExecute(() -> {
+					check(helper, helper.getBlockState(origin).isAir(), "the origin mark stayed");
+					builder[0] = placeBuilder(helper, new BlockPos(0, 2, 5));
+					builder[0].setCreativeOverride(false);
+					builder[0].setItem(1, new ItemStack(Items.STONE));
+					builder[0].setItem(2, new ItemStack(Items.BARREL));
+					builder[0].setItem(3, new ItemStack(Items.GLASS));
+					builder[0].setItem(BuilderBlockEntity.TEMPLATE_SLOT, table.removeItemNoUpdate(ArchitectBlockEntity.OUTPUT_SLOT));
+					countWorks(helper, builder[0]);
+				})
+				.thenWaitUntil(() -> check(helper, builder[0].done() && builder[0].queued() == 0, "the builder is not done"))
+				.thenExecute(() -> {
+					for (int x = 1; x <= 3; x++) {
+						for (int y = 2; y <= 3; y++) {
+							for (int z = 1; z <= 3; z++) {
+								BlockPos source = new BlockPos(x, y, z);
+								BlockPos copy = source.south(copyOffset);
+								check(helper, helper.getBlockState(copy) == helper.getBlockState(source),
+										"the copy at " + copy + " holds " + helper.getBlockState(copy) + ", not " + helper.getBlockState(source));
+							}
+						}
+					}
+					ItemStack inside = helper.getBlockEntity(barrel.south(copyOffset), BarrelBlockEntity.class).getItem(0);
+					check(helper, inside.is(Items.DIAMOND) && inside.getCount() == 5, "the copied barrel holds " + inside);
+					for (int slot = 1; slot <= 3; slot++) {
+						check(helper, builder[0].getItem(slot).isEmpty(), "material slot " + slot + " holds " + builder[0].getItem(slot));
+					}
 				})
 				.thenSucceed();
 	}
