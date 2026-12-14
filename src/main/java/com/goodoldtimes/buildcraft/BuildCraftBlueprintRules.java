@@ -3,6 +3,9 @@ package com.goodoldtimes.buildcraft;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.buildcraft.builders.Box;
+import com.goodoldtimes.buildcraft.builders.FillerRule;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.gate.WireColor;
 import com.goodoldtimes.buildcraft.transport.DiamondFilter;
@@ -10,16 +13,20 @@ import com.goodoldtimes.buildcraft.transport.PipeMaterial;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.storage.TagValueOutput;
 
 /**
  * The blueprint rules of BuildCraft's own blocks ({@code docs/modpack/buildcraft-plantas.md}, § Regras
@@ -44,6 +51,81 @@ public final class BuildCraftBlueprintRules {
 		BlueprintBlockRules.register(BuildCraftFactory.FRAME, FREE);
 		BlueprintBlockRules.register(BuildCraftFactoryMachines.REFINERY, REFINERY);
 		BlueprintBlockRules.register(BuildCraftFactoryMachines.TANK, STATE_ONLY);
+		BlueprintBlockRules.register(BuildCraftBlueprints.ARCHITECT_TABLE, new BlueprintBlockRules.EmptiedContainer(true));
+		BlueprintBlockRules.register(BuildCraftBlueprints.BUILDER, new BlueprintBlockRules.EmptiedContainer(true));
+		BlueprintBlockRules.register(BuildCraftBlueprints.BLUEPRINT_LIBRARY, new BlueprintBlockRules.EmptiedContainer(false));
+		BlueprintBlockRules.register(BuildCraftSilicon.ASSEMBLY_TABLE, new BlueprintBlockRules.EmptiedContainer(false));
+		BlueprintBlockRules.register(BuildCraftBuilders.LAND_MARK, BlueprintBlockRules.BLOCK_ITEM_COST);
+		BlueprintBlockRules.register(BuildCraftBuilders.PATH_MARK, BlueprintBlockRules.BLOCK_ITEM_COST);
+		BlueprintBlockRules.register(BuildCraftSilicon.LASER, BlueprintBlockRules.BLOCK_ITEM_COST);
+		BlueprintBlockRules.register(BuildCraftBuilders.FILLER, FILLER);
+	}
+
+	/**
+	 * The filler keeps its box, as offsets from the filler, and its pattern grid; not its materials,
+	 * its mode or its energy. It costs the filler and every stack of the grid. A turn turns the box
+	 * around the filler. Built idle, with the box put back around its new place and the grid filled.
+	 */
+	public static final BlueprintBlockRules.Rule FILLER = new BlueprintBlockRules.Rule() {
+		@Override
+		public BlueprintCell capture(ServerLevel level, BlockPos pos, BlockState state) {
+			BlockState idle = state.hasProperty(FillerBlock.ACTIVE) ? state.setValue(FillerBlock.ACTIVE, false) : state;
+			List<ItemStack> cost = new ArrayList<>(BlueprintBlockRules.one(state.getBlock().asItem()));
+			if (!(level.getBlockEntity(pos) instanceof FillerBlockEntity filler)) {
+				return new BlueprintCell(idle, null, cost);
+			}
+			NonNullList<ItemStack> grid = NonNullList.withSize(FillerRule.SLOTS, ItemStack.EMPTY);
+			for (int slot = 0; slot < FillerRule.FIRST_MATERIAL_SLOT; slot++) {
+				ItemStack stack = filler.getItem(slot);
+				if (!stack.isEmpty()) {
+					grid.set(slot, stack.copy());
+					cost.add(stack.copy());
+				}
+			}
+			try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(filler.problemPath(), GoodOldTimes.LOGGER)) {
+				TagValueOutput output = TagValueOutput.createWithContext(reporter, level.registryAccess());
+				ContainerHelper.saveAllItems(output, grid);
+				Box box = filler.box();
+				if (box != null) {
+					output.putIntArray(FillerBlockEntity.BOX_TAG, new int[] { box.xMin() - pos.getX(), box.yMin() - pos.getY(), box.zMin() - pos.getZ(),
+							box.xMax() - pos.getX(), box.yMax() - pos.getY(), box.zMax() - pos.getZ() });
+				}
+				return new BlueprintCell(idle, output.buildResult(), cost);
+			}
+		}
+
+		@Override
+		public BlueprintCell rotateLeft(BlueprintCell cell) {
+			CompoundTag data = cell.blockEntityData();
+			if (data != null) {
+				data.getIntArray(FillerBlockEntity.BOX_TAG).filter(box -> box.length == 6)
+						.ifPresent(box -> data.putIntArray(FillerBlockEntity.BOX_TAG, turnedBox(box)));
+			}
+			return new BlueprintCell(cell.state().rotate(BlueprintBlockRules.LEFT_TURN), data, cell.requirements());
+		}
+
+		@Override
+		public void build(BlueprintCell cell, ServerLevel level, BlockPos pos) {
+			level.setBlock(pos, cell.state(), Block.UPDATE_ALL);
+			CompoundTag data = cell.blockEntityData();
+			if (data == null) {
+				return;
+			}
+			data.getIntArray(FillerBlockEntity.BOX_TAG).filter(box -> box.length == 6)
+					.ifPresent(box -> data.putIntArray(FillerBlockEntity.BOX_TAG, new int[] { box[0] + pos.getX(), box[1] + pos.getY(),
+							box[2] + pos.getZ(), box[3] + pos.getX(), box[4] + pos.getY(), box[5] + pos.getZ() }));
+			BlueprintBlockRules.loadBlockEntityData(new BlueprintCell(cell.state(), data, List.of()), level, pos);
+			// the client draws the box from the update tag
+			level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), Block.UPDATE_CLIENTS);
+		}
+	};
+
+	/** A box given as offsets {xMin, yMin, zMin, xMax, yMax, zMax}, turned left around offset zero. */
+	static int[] turnedBox(int[] box) {
+		BlockPos a = new BlockPos(box[0], box[1], box[2]).rotate(BlueprintBlockRules.LEFT_TURN);
+		BlockPos b = new BlockPos(box[3], box[4], box[5]).rotate(BlueprintBlockRules.LEFT_TURN);
+		return new int[] { Math.min(a.getX(), b.getX()), Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ()),
+				Math.max(a.getX(), b.getX()), Math.max(a.getY(), b.getY()), Math.max(a.getZ(), b.getZ()) };
 	}
 
 	/** Keeps the state alone (no block entity data, nothing stored), so it costs the block's item. */

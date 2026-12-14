@@ -16,6 +16,10 @@ import com.goodoldtimes.buildcraft.BuildCraftBuilders;
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
 import com.goodoldtimes.buildcraft.BuildCraftGates;
+import com.goodoldtimes.buildcraft.BuildCraftSilicon;
+import com.goodoldtimes.buildcraft.BlueprintLibraryBlockEntity;
+import com.goodoldtimes.buildcraft.FillerBlockEntity;
+import com.goodoldtimes.buildcraft.LaserBlock;
 import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.BuilderBlock;
@@ -30,6 +34,7 @@ import com.goodoldtimes.buildcraft.LandMarkBlock;
 import com.goodoldtimes.buildcraft.PathMarkBlockEntity;
 import com.goodoldtimes.buildcraft.TankBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
+import com.goodoldtimes.buildcraft.builders.Box;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
 import com.goodoldtimes.buildcraft.gate.WireColor;
@@ -399,6 +404,64 @@ public class BuildCraftBuilderGameTests {
 				})
 				.thenWaitUntil(() -> check(helper, chest(helper, eastChest).countItem(Items.COBBLESTONE) == 0, "the wooden pipe pulls nothing from the east"))
 				.thenExecute(() -> check(helper, chest(helper, southChest).countItem(Items.DIRT) == 1, "the wooden pipe pulled from the south"))
+				.thenSucceed();
+	}
+
+	/**
+	 * A row of a filler, a laser facing north and a blueprint library, captured and built by a builder
+	 * facing north (one left turn). The filler holds a brick and a glass in its pattern grid, 64
+	 * cobblestone as material and a box from 1, 0, 0 to 2, 1, 1 away from it; the library holds a
+	 * paper. The filler's cell costs the filler, the brick and the glass. Rebuilt: the filler has the
+	 * same grid, no material, and the box turned around it (stepped in jshell: from 1, 2, 2 to 2, 3, 3
+	 * with the filler at 2, 2, 1); the laser faces east; the library is empty.
+	 */
+	@GameTest(maxTicks = 600)
+	public void fillerIsRebuiltWithItsPatternGrid(GameTestHelper helper) {
+		floor(helper);
+		BlockPos fillerSource = new BlockPos(5, 2, 5);
+		helper.setBlock(fillerSource, BuildCraftBuilders.FILLER);
+		FillerBlockEntity source = helper.getBlockEntity(fillerSource, FillerBlockEntity.class);
+		BlockPos at = helper.absolutePos(fillerSource);
+		CompoundTag boxTag = new CompoundTag();
+		boxTag.putIntArray("box", new int[] { at.getX() + 1, at.getY(), at.getZ(), at.getX() + 2, at.getY() + 1, at.getZ() + 1 });
+		source.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), boxTag));
+		source.setItem(0, new ItemStack(Items.BRICKS));
+		source.setItem(4, new ItemStack(Items.GLASS));
+		source.setItem(9, new ItemStack(Items.COBBLESTONE, 64));
+		helper.setBlock(fillerSource.east(), BuildCraftSilicon.LASER.defaultBlockState().setValue(LaserBlock.FACING, Direction.NORTH));
+		helper.setBlock(fillerSource.east(2), BuildCraftBlueprints.BLUEPRINT_LIBRARY);
+		helper.getBlockEntity(fillerSource.east(2), BlueprintLibraryBlockEntity.class).setItem(0, new ItemStack(Items.PAPER));
+		List<ItemStack> cost = BlueprintBlockRules.requirements(BlueprintBlockRules.capture(helper.getLevel(), at));
+		check(helper, cost.size() == 3 && cost.get(0).is(BuildCraftBuilders.FILLER_ITEM) && cost.get(1).is(Items.BRICKS) && cost.get(2).is(Items.GLASS),
+				"the filler costs " + cost);
+		Blueprint<BlueprintCell> blueprint = captured(helper, fillerSource, 3, 1, 1);
+		blueprint.setAnchor(0, 0, -2);
+		blueprint.setName("filler");
+		BuilderBlockEntity builder = placeBuilder(helper, new BlockPos(4, 2, 1), Direction.NORTH);
+		builder.setItem(BuilderBlockEntity.TEMPLATE_SLOT, written(helper, blueprint, new ItemStack(BuildCraftBlueprints.BLUEPRINT)));
+		countWorks(helper, builder);
+		BlockPos filler = new BlockPos(2, 2, 1);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, builder.done() && builder.queued() == 0, "the builder is not done"))
+				.thenExecute(() -> {
+					check(helper, helper.getBlockState(filler).is(BuildCraftBuilders.FILLER), "the cell holds " + helper.getBlockState(filler));
+					FillerBlockEntity rebuilt = helper.getBlockEntity(filler, FillerBlockEntity.class);
+					check(helper, rebuilt.getItem(0).is(Items.BRICKS) && rebuilt.getItem(4).is(Items.GLASS), "the grid was not rebuilt");
+					for (int slot = 9; slot < rebuilt.getContainerSize(); slot++) {
+						check(helper, rebuilt.getItem(slot).isEmpty(), "material slot " + slot + " holds " + rebuilt.getItem(slot));
+					}
+					BlockPos min = helper.absolutePos(new BlockPos(1, 2, 2));
+					BlockPos max = helper.absolutePos(new BlockPos(2, 3, 3));
+					Box expected = new Box(Math.min(min.getX(), max.getX()), min.getY(), Math.min(min.getZ(), max.getZ()),
+							Math.max(min.getX(), max.getX()), max.getY(), Math.max(min.getZ(), max.getZ()));
+					check(helper, expected.equals(rebuilt.box()), "the rebuilt box is " + rebuilt.box() + ", not " + expected);
+					BlockPos laser = new BlockPos(2, 2, 2);
+					check(helper, helper.getBlockState(laser).is(BuildCraftSilicon.LASER)
+							&& helper.getBlockState(laser).getValue(LaserBlock.FACING) == Direction.EAST, "the laser was rebuilt as " + helper.getBlockState(laser));
+					BlockPos library = new BlockPos(2, 2, 3);
+					check(helper, helper.getBlockState(library).is(BuildCraftBlueprints.BLUEPRINT_LIBRARY)
+							&& helper.getBlockEntity(library, BlueprintLibraryBlockEntity.class).isEmpty(), "the library was not rebuilt empty");
+				})
 				.thenSucceed();
 	}
 

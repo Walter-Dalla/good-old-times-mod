@@ -202,6 +202,18 @@ Código: `com.goodoldtimes.buildcraft.BuildCraftBlueprintRules`, registrado junt
 | Refinaria | a direção (no estado) e os dois filtros de líquido; não os líquidos nem a energia | a direção (`FACING`, no estado) gira | a refinaria |
 | Tanque | só o estado; o líquido não vem | — | o tanque |
 
+Os blocos desta execução, lidos do registro do `BuildCraftBuilders` e do `BuildCraftSilicon` do 3.1.5 e de `BptBlockFiller`:
+
+| Bloco | Regra | Giro | Custo |
+|---|---|---|---|
+| Mesa do arquiteto, construtor | recipiente esvaziado: a regra padrão, depois todo espaço vazio | a direção (`FACING`, no estado) gira | o item do bloco |
+| Biblioteca de plantas, mesa de montagem | recipiente esvaziado | — | o guardado (como a regra padrão) |
+| Marco, marco de caminho | regra padrão (são blocos de parede) | a direção (`FACING`, no estado) gira | o item do bloco |
+| Laser | regra padrão | a direção (`FACING`, no estado) gira | o item do bloco |
+| Preenchedor | guarda a caixa, como distância ao preenchedor, e a grade do padrão (os 9 primeiros espaços); nem os materiais, nem o modo, nem a energia. Construído parado, com a caixa recolocada em volta do lugar novo e a grade preenchida | a caixa gira em volta do preenchedor | o preenchedor e cada pilha da grade |
+
+Conferido no gametest `fillerIsRebuiltWithItsPatternGrid`: o preenchedor volta com a grade, sem materiais e com a caixa girada; o laser vira de norte para leste; a biblioteca volta vazia. **Diferença**: o original guardava a caixa em relação ao canto da planta e a girava em volta dela; aqui a distância é ao próprio preenchedor, que gira junto, e o resultado é o mesmo.
+
 **Pós-processamento do cano.** Quando a planta termina, o cano de madeira e o de ferro recebem de volta o alvo guardado, sem avisar os vizinhos (como o original): enquanto o baú ao lado ainda não existia, o cano pode ter escolhido outro lado. Conferido no gametest `enginePipeAndTankAreRebuiltTurned`: o cano de madeira volta a puxar do baú que ficou a leste depois do giro, e não do baú ao sul.
 
 **Motor.** O motor, ao ser posto, procura um receptor de MJ e vira para ele; a construção põe a direção guardada por cima, como o original fazia ao gravar a orientação depois de pôr o bloco.
