@@ -111,6 +111,19 @@ class TravelExitTest {
 	}
 
 	@Test
+	void negativeTypeDifferencesBetweenFloorsAndCeilings() {
+		assertExit(new Exit(30.5, 64.39999999999999, 40.5, -0.2, 0.975, 0.1, -260.0F, false, false, true),
+				travel(plane(PortalPlane.FLOOR, 4, false), new Cell(10, 60, 20), plane(PortalPlane.FLOOR, 1, false),
+						60.3, PLAYER, PLAYER_HEIGHT, 0.1, -0.9, 0.2, 10F, true, false));
+		assertExit(new Exit(30.5, 63.39999999999999, 40.5, -0.1, -0.5, -0.2, -150.0F, false, false, false),
+				travel(plane(PortalPlane.CEILING, 3, false), new Cell(10, 70, 20), plane(PortalPlane.CEILING, 1, false),
+						69.6, ITEM, ITEM_HEIGHT, 0.1, 0.5, 0.2, 30F, false, false));
+		assertExit(new Exit(30.5, 63.10000000000001, 40.5, 0.2, -0.8, -0.1, 260.0F, false, false, false),
+				travel(plane(PortalPlane.FLOOR, 2, false), new Cell(10, 60, 20), plane(PortalPlane.CEILING, 1, false),
+						60.3, PLAYER, PLAYER_HEIGHT, 0.1, -0.8, 0.2, 350F, true, false));
+	}
+
+	@Test
 	void floorToWall() {
 		PortalPlane out = plane(PortalPlane.WALL, 4, false);
 		assertExit(new Exit(30.5, 64.05, 40.5, 0.6, 0.0, 0.0, 270.0F, false, true, true),
