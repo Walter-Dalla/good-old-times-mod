@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.goodoldtimes.portalgun.PortalBlockEntity;
+import com.goodoldtimes.portalgun.PortalGunActions;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunItem;
 import com.goodoldtimes.portalgun.PortalNetwork;
@@ -17,6 +18,8 @@ import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.PortalPlane;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -29,7 +32,9 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
@@ -396,6 +401,94 @@ public class PortalGunGameTests {
 	/** A shot from {@code (3.5, 2.5, 0.5)} toward +z at the gun's speed. */
 	private static void shoot(GameTestHelper helper, ChannelKey key, PortalColour colour) {
 		PortalProjectileEntity.launch(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 2.5, 0.5)), new Vec3(0.0, 0.0, 5.0), key, colour);
+	}
+
+	/** The fire payload with a gun in the main hand shoots a shot of that colour, and the gun remembers the colour. */
+	@GameTest
+	public void firePayloadShootsTheColour(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
+			gun.set(PortalGun.CHANNEL, PortalChannel.SELF);
+			player.setItemInHand(InteractionHand.MAIN_HAND, gun);
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.ORANGE), context(helper, player));
+			List<PortalProjectileEntity> shots = shotsNear(helper, player);
+			check(helper, shots.size() == 1 && shots.get(0).colour() == PortalColour.ORANGE, "shots " + shots);
+			check(helper, PortalGunItem.last(player.getMainHandItem()) == PortalColour.ORANGE, "last colour " + PortalGunItem.last(player.getMainHandItem()));
+		} finally {
+			shotsNear(helper, player).forEach(PortalProjectileEntity::discard);
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** A single blue gun does not fire orange: no shot, and its last colour stays blue; it fires blue. */
+	@GameTest
+	public void singleGunRefusesTheOtherColour(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemInHand(InteractionHand.MAIN_HAND, single(PortalColour.BLUE));
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.ORANGE), context(helper, player));
+			check(helper, shotsNear(helper, player).isEmpty(), "the single blue gun fired orange");
+			check(helper, PortalGunItem.last(player.getMainHandItem()) == PortalColour.BLUE, "last colour " + PortalGunItem.last(player.getMainHandItem()));
+			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.BLUE), context(helper, player));
+			check(helper, shotsNear(helper, player).size() == 1, "the single blue gun did not fire blue");
+		} finally {
+			shotsNear(helper, player).forEach(PortalProjectileEntity::discard);
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** The reset payload closes both portals of the pair of the gun in the main hand. */
+	@GameTest
+	public void resetPayloadClosesTheChannel(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
+			gun.set(PortalGun.CHANNEL, PortalChannel.SELF);
+			player.setItemInHand(InteractionHand.MAIN_HAND, gun);
+			ChannelKey key = PortalGunItem.key(gun, player);
+			check(helper, key.equals(new ChannelKey(PortalChannel.SELF, player.getName().getString())), "key " + key);
+			wall(helper, 1, 3, Blocks.STONE);
+			wall(helper, 5, 3, Blocks.STONE);
+			PortalNetwork.Opened blue = open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 3), Direction.NORTH).orElseThrow();
+			PortalNetwork.Opened orange = open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 3), Direction.NORTH).orElseThrow();
+			PortalGunActions.reset(new PortalGunActions.ResetPayload(), context(helper, player));
+			ServerLevel level = helper.getLevel();
+			check(helper, PortalNetwork.of(level).mask(key) == 0, "mask " + PortalNetwork.of(level).mask(key));
+			for (BlockPos cell : List.of(blue.first(), blue.second(), orange.first(), orange.second())) {
+				check(helper, level.getBlockState(cell).isAir(), "cell " + cell + " stayed");
+			}
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	private static List<PortalProjectileEntity> shotsNear(GameTestHelper helper, ServerPlayer player) {
+		return helper.getLevel().getEntitiesOfClass(PortalProjectileEntity.class, player.getBoundingBox().inflate(4.0));
+	}
+
+	/** What the receiver gets from a connection, without one. */
+	private static ServerPlayNetworking.Context context(GameTestHelper helper, ServerPlayer player) {
+		return new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return helper.getLevel().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receivers answer nothing
+				return null;
+			}
+		};
 	}
 
 	/** A column of {@code block} at {@code (x, 1, z)} and {@code (x, 2, z)}. */

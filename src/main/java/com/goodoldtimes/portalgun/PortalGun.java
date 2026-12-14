@@ -89,6 +89,7 @@ public final class PortalGun {
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
 		PortalGunSounds.register();
+		PortalGunActions.register();
 		CoreCreativeTab.add(PORTAL_GUN);
 	}
 
