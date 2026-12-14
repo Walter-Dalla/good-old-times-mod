@@ -54,6 +54,21 @@ public final class BuildCraftBlueprints {
 	private static final ExtendedMenuType<ArchitectMenu, BlockPos> ARCHITECT_TABLE_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id(ARCHITECT_TABLE_ID), new ExtendedMenuType<>(ArchitectMenu::client, BlockPos.STREAM_CODEC));
 
+	/** Id of the blueprint library's block, item, block entity and menu. */
+	public static final String BLUEPRINT_LIBRARY_ID = "blueprint_library";
+	/** The blueprint library: wood, strength 0.7, an axe mines it fastest. */
+	public static final BlueprintLibraryBlock BLUEPRINT_LIBRARY = CoreBlocks.register(BLUEPRINT_LIBRARY_ID, BlueprintLibraryBlock::new,
+			BlockBehaviour.Properties.of().strength(0.7F).sound(BlockSoundSets.WOOD), CoreBlocks.Tool.AXE, CoreBlocks.Tier.ANY);
+	public static final BlockItem BLUEPRINT_LIBRARY_ITEM = CoreItems.register(BLUEPRINT_LIBRARY_ID,
+			properties -> new BlockItem(BLUEPRINT_LIBRARY, properties), new Item.Properties().useBlockDescriptionPrefix());
+	/** The blueprint library's block entity, {@code good-old-times:blueprint_library}. */
+	public static final BlockEntityType<BlueprintLibraryBlockEntity> BLUEPRINT_LIBRARY_BLOCK_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id(BLUEPRINT_LIBRARY_ID),
+			FabricBlockEntityTypeBuilder.create(BlueprintLibraryBlockEntity::new, BLUEPRINT_LIBRARY).build());
+	/** The screen of the blueprint library, {@code good-old-times:blueprint_library}; the opening data is the library's position. */
+	private static final ExtendedMenuType<BlueprintLibraryMenu, BlockPos> BLUEPRINT_LIBRARY_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id(BLUEPRINT_LIBRARY_ID), new ExtendedMenuType<>(BlueprintLibraryMenu::client, BlockPos.STREAM_CODEC));
+
 	/**
 	 * The name typed on the architect table's screen, id {@code good-old-times:blueprint_name},
 	 * client to server: the whole text of the field, sent on each change. The server keeps it
@@ -83,11 +98,18 @@ public final class BuildCraftBlueprints {
 		return ARCHITECT_TABLE_MENU;
 	}
 
+	/** The menu type of the blueprint library. */
+	public static ExtendedMenuType<BlueprintLibraryMenu, BlockPos> blueprintLibraryMenu() {
+		return BLUEPRINT_LIBRARY_MENU;
+	}
+
 	/** Called once from {@link BuildCraft#register()}. */
 	static void register() {
 		BlueprintBlockRules.registerVanillaRules();
 		CoreCreativeTab.add(TEMPLATE, BLUEPRINT);
 		CoreCreativeTab.add(ARCHITECT_TABLE_ITEM);
+		CoreCreativeTab.add(BLUEPRINT_LIBRARY_ITEM);
+		PayloadTypeRegistry.clientboundPlay().register(BlueprintLibraryMenu.PagePayload.TYPE, BlueprintLibraryMenu.PagePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(BlueprintNamePayload.TYPE, BlueprintNamePayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(BlueprintNamePayload.TYPE,
 				(payload, context) -> applyName(context.player(), payload.name()));

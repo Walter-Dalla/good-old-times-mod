@@ -31,7 +31,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  * The templates and blueprints of a world, kept in the overworld's saved data
  * ({@code docs/modpack/buildcraft-plantas.md}). Templates and blueprints
  * share one numbering, from 1; each entry has a name unique in the store. Each player has a
- * library: the numbers the library block put in it, listed by name.
+ * library, listed by name: every number stored before the player's list was first asked for,
+ * then the numbers the library block put in it.
  *
  * <p>A template or blueprint above {@value #MAX_SIZE} cells on an axis is refused on store and
  * dropped on load.
@@ -269,7 +270,7 @@ public final class BlueprintStore extends SavedData {
 
 	/** The entries of a player's library that the store still has, sorted by name. */
 	public List<Entry> library(UUID player) {
-		return libraries.getOrDefault(player, Set.of()).stream()
+		return playerLibrary(player).stream()
 				.map(entries::get)
 				.filter(entry -> entry != null)
 				.sorted(Comparator.comparing(Entry::name))
@@ -281,7 +282,7 @@ public final class BlueprintStore extends SavedData {
 		if (!entries.containsKey(number)) {
 			return false;
 		}
-		if (libraries.computeIfAbsent(player, key -> new TreeSet<>()).add(number)) {
+		if (playerLibrary(player).add(number)) {
 			setDirty();
 		}
 		return true;
@@ -289,12 +290,26 @@ public final class BlueprintStore extends SavedData {
 
 	/** Takes a number out of a player's library; false when it was not there. */
 	public boolean removeFromLibrary(UUID player, int number) {
-		Set<Integer> numbers = libraries.get(player);
-		if (numbers == null || !numbers.remove(number)) {
+		if (!playerLibrary(player).remove(number)) {
 			return false;
 		}
 		setDirty();
 		return true;
+	}
+
+	/**
+	 * A player's library numbers. The first time a player is asked for, the list is created
+	 * holding every number stored so far, as the original's player list started; later entries
+	 * join only through {@link #addToLibrary}.
+	 */
+	private Set<Integer> playerLibrary(UUID player) {
+		Set<Integer> numbers = libraries.get(player);
+		if (numbers == null) {
+			numbers = new TreeSet<>(entries.keySet());
+			libraries.put(player, numbers);
+			setDirty();
+		}
+		return numbers;
 	}
 
 	private List<SavedEntry> savedEntries() {
@@ -302,8 +317,8 @@ public final class BlueprintStore extends SavedData {
 	}
 
 	private List<SavedLibrary> savedLibraries() {
+		// An empty list is saved too: a player who emptied it must not start again with every entry.
 		return libraries.entrySet().stream()
-				.filter(library -> !library.getValue().isEmpty())
 				.map(library -> new SavedLibrary(library.getKey(), library.getValue().stream().mapToInt(Integer::intValue).toArray()))
 				.toList();
 	}
