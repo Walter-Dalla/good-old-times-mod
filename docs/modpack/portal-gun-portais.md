@@ -59,6 +59,12 @@ Um portal aberto fecha inteiro (as duas células) quando:
 
 Ao fechar, toca o som de portal se desfazendo no centro da célula (volume 0,15) e o portal ligado a ele fica sem ligação.
 
+Diferenças em relação ao original:
+
+- **Célula removida por qualquer meio** (explosão, água que entra, pistão, comando) fecha o portal na hora, pelo gancho de remoção do bloco. No original a célula removida desfazia a ligação e a outra fechava só quando notava o vizinho sumir; o resultado para o jogador é o mesmo.
+- **Bloco de portal sem dados** (posto por comando) some no primeiro tique do servidor, como no original.
+- **Areia vermelha** também cai, além da areia e do cascalho: na 1.2.5 ela não existia, e hoje é areia. No original a queda só acontecia no jogo de um jogador; aqui ela acontece no servidor, para todos.
+
 ## Bloco do portal
 
 - Não tem forma de colisão, não é um cubo, não dá item ao ser quebrado e é desenhado por um desenhista próprio (não pelo modelo de bloco).

@@ -31,6 +31,8 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -288,6 +290,55 @@ public class PortalGunGameTests {
 			Files.deleteIfExists(file);
 		}
 		network.closeKey(level, key);
+		helper.succeed();
+	}
+
+	/** The stone behind the top cell of a wall portal goes away: both cells close. */
+	@GameTest
+	public void breakingTheSupportClosesBothCells(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "breakingTheSupportClosesBothCells");
+		wall(helper, 2, 3, Blocks.STONE);
+		PortalNetwork.Opened portal = open(helper, key, PortalColour.BLUE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+		helper.setBlock(new BlockPos(2, 2, 3), Blocks.AIR);
+		ServerLevel level = helper.getLevel();
+		check(helper, level.getBlockState(portal.first()).isAir() && level.getBlockState(portal.second()).isAir(), "a cell stayed");
+		check(helper, PortalNetwork.of(level).mask(key) == 0, "mask " + PortalNetwork.of(level).mask(key));
+		helper.succeed();
+	}
+
+	/** One cell of a portal removed by a command: the other one closes too. */
+	@GameTest
+	public void removingOneCellClosesTheOther(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "removingOneCellClosesTheOther");
+		wall(helper, 2, 3, Blocks.STONE);
+		PortalNetwork.Opened portal = open(helper, key, PortalColour.ORANGE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+		ServerLevel level = helper.getLevel();
+		level.setBlock(portal.second(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		check(helper, level.getBlockState(portal.first()).isAir(), "the other cell stayed");
+		check(helper, PortalNetwork.of(level).mask(key) == 0, "mask " + PortalNetwork.of(level).mask(key));
+		helper.succeed();
+	}
+
+	/**
+	 * Sand above the place a portal opens falls when it opens; gravel set above an open portal
+	 * falls at once, although the portal would hold up a block that only checks the cell below.
+	 */
+	@GameTest
+	public void sandAboveAPortalFalls(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "sandAboveAPortalFalls");
+		ServerLevel level = helper.getLevel();
+		wall(helper, 1, 3, Blocks.STONE);
+		wall(helper, 5, 3, Blocks.STONE);
+		helper.setBlock(new BlockPos(1, 3, 2), Blocks.SAND);
+		PortalNetwork.Opened first = open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 3), Direction.NORTH).orElseThrow();
+		check(helper, first.first().equals(helper.absolutePos(new BlockPos(1, 2, 2))), "the portal opened at " + first);
+		check(helper, level.getBlockState(helper.absolutePos(new BlockPos(1, 3, 2))).isAir(), "the sand did not fall when the portal opened");
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 3), Direction.NORTH).orElseThrow();
+		helper.setBlock(new BlockPos(5, 3, 2), Blocks.GRAVEL);
+		check(helper, level.getBlockState(helper.absolutePos(new BlockPos(5, 3, 2))).isAir(), "the gravel did not fall");
+		check(helper, helper.getEntities(EntityTypes.FALLING_BLOCK).size() >= 2, "falling blocks " + helper.getEntities(EntityTypes.FALLING_BLOCK));
+		helper.killAllEntitiesOfClass(FallingBlockEntity.class);
+		PortalNetwork.of(level).closeKey(level, key);
 		helper.succeed();
 	}
 
