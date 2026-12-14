@@ -443,6 +443,11 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 			return rule.centreFluid();
 		}
 
+		/** How full the section of {@code face} looks, 0 to 1: its units averaged over the last ticks. */
+		public float level(Direction face) {
+			return rule.level(side(face));
+		}
+
 		/** Units in the whole pipe. */
 		public int totalUnits() {
 			return rule.totalUnits();

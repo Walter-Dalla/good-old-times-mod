@@ -18,13 +18,20 @@ import com.goodoldtimes.buildcraft.gate.WireColor;
 import com.goodoldtimes.buildcraft.gate.WireSignal;
 import com.goodoldtimes.buildcraft.transport.PipeTransport;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -236,9 +243,13 @@ public final class PipeGate implements WireSignal.Host {
 		return level.getBlockEntity(at) instanceof GenericPipeBlockEntity other ? other : null;
 	}
 
-	/** Whether the redstone trigger and the others of {@code slot} hold; every trigger answers false for now. */
+	/**
+	 * Whether the trigger of {@code slot}, with its parameter, holds ({@link GateStatements#active});
+	 * false for an empty slot.
+	 */
 	public boolean triggerValue(int slot) {
-		return false;
+		Statements.Trigger trigger = triggers[slot];
+		return trigger != null && GateStatements.active(pipe, trigger, parameters[slot]);
 	}
 
 	/**
@@ -322,8 +333,29 @@ public final class PipeGate implements WireSignal.Host {
 		}
 	}
 
-	/** The click on a pipe with a gate; the gate screen is not there yet, so it opens nothing. */
+	/** The click on a pipe with a gate: on the server, opens the gate menu ({@link GateMenu}) titled with the gate's name. */
 	public InteractionResult open(Player player) {
+		Item gateItem = BuildCraftGates.gate(kind);
+		if (gateItem == null || !(pipe.getLevel() instanceof ServerLevel)) {
+			return InteractionResult.SUCCESS;
+		}
+		Component title = gateItem.getName(new ItemStack(gateItem));
+		player.openMenu(new ExtendedMenuProvider<BlockPos>() {
+			@Override
+			public BlockPos getScreenOpeningData(ServerPlayer opener) {
+				return pipe.getBlockPos();
+			}
+
+			@Override
+			public Component getDisplayName() {
+				return title;
+			}
+
+			@Override
+			public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player opener) {
+				return GateMenu.server(containerId, inventory, pipe);
+			}
+		});
 		return InteractionResult.SUCCESS;
 	}
 
