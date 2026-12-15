@@ -7,6 +7,7 @@ import java.util.concurrent.CompletableFuture;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.forestry.CarpenterRecipe;
+import com.goodoldtimes.forestry.ForestryBrewing;
 import com.goodoldtimes.forestry.ForestryItems;
 import com.goodoldtimes.forestry.ForestryRecipes;
 import com.goodoldtimes.forestry.ForestryResources;
@@ -97,6 +98,7 @@ final class ForestryWorkshopData {
 	/**
 	 * On the crafting table, the carpenter and the centrifuge: glass at the top and bottom centre, a
 	 * sturdy machine in the middle and ingots around, bronze for the first and copper for the other.
+	 * The moistener is made of a fermenter, with glass on its four sides and copper gears in the corners.
 	 * Then the recipes of the carpenter, all with water and none with a box, and of the moistener,
 	 * each as {@code good-old-times:<recipe type>/<path of the result>}. The centrifuge has none yet.
 	 */
@@ -113,6 +115,10 @@ final class ForestryWorkshopData {
 				public void buildRecipes() {
 					machine(ForestryWorkshop.CARPENTER_ITEM, ForestryWorkshop.CARPENTER_ID, CoreTags.BRONZE_INGOTS);
 					machine(ForestryWorkshop.CENTRIFUGE_ITEM, ForestryWorkshop.CENTRIFUGE_ID, ConventionalItemTags.COPPER_INGOTS);
+					shaped(RecipeCategory.MISC, ForestryWorkshop.MOISTENER_ITEM).pattern("X#X").pattern("#Y#").pattern("X#X")
+							.define('#', Items.GLASS).define('X', ForestryData.COPPER_GEARS).define('Y', ForestryBrewing.FERMENTER_ITEM)
+							.unlockedBy("has_fermenter", has(ForestryBrewing.FERMENTER_ITEM))
+							.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(ForestryWorkshop.MOISTENER_ID)));
 
 					Ingredient logs = tag(ItemTags.LOGS);
 					carpenter(10, 250, new ItemStackTemplate(ForestryRecipes.IMPREGNATED_STICK, 2), Map.of('#', logs), "#", "#");
