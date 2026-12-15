@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.redpower.LampBlock;
 import com.goodoldtimes.redpower.RedPowerLighting;
+import com.goodoldtimes.redpower.RedPowerMaterials;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
@@ -11,7 +12,9 @@ import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 
+import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
@@ -20,16 +23,54 @@ import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 
-/** Data of RedPower 2's lamps: loot and models of {@link RedPowerLighting}. Added from {@link RedPowerData}. */
+/** Data of RedPower 2's lamps: recipes, loot and models of {@link RedPowerLighting}. Added from {@link RedPowerData}. */
 final class RedPowerLightingData {
 	private RedPowerLightingData() {
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
+		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
+	}
+
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					RedPowerLighting.lampItems().forEach((colour, lamp) -> {
+						Item lumar = RedPowerMaterials.lumar().get(colour);
+						shaped(RecipeCategory.REDSTONE, lamp)
+								.pattern("GLG").pattern("GLG").pattern("GRG")
+								.define('G', Items.GLASS)
+								.define('L', lumar)
+								.define('R', Items.REDSTONE)
+								.unlockedBy("has_lumar", has(lumar))
+								.save(output);
+					});
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "RedPower lighting recipes";
+		}
 	}
 
 	static final class Loot extends FabricBlockLootSubProvider {
