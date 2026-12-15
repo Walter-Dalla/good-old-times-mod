@@ -34,11 +34,29 @@ public final class ForestryBrewing {
 	public static final MenuType<FermenterMenu> FERMENTER_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(FERMENTER_ID),
 			new MenuType<>(FermenterMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** The id of the still's block, item, block entity type and menu. */
+	public static final String STILL_ID = "still";
+
+	public static final FactoryMachineBlock STILL = CoreBlocks.register(STILL_ID,
+			properties -> new FactoryMachineBlock(properties, StillBlockEntity::new), FactoryMachineBlock.machineProperties(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+
+	public static final BlockItem STILL_ITEM = CoreItems.register(STILL_ID, properties -> new BlockItem(STILL, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	public static final BlockEntityType<StillBlockEntity> STILL_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id(STILL_ID), FabricBlockEntityTypeBuilder.create(StillBlockEntity::new, STILL).build());
+
+	/** The still's screen. */
+	public static final MenuType<StillMenu> STILL_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(STILL_ID),
+			new MenuType<>(StillMenu::client, FeatureFlags.VANILLA_SET));
+
 	private ForestryBrewing() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(FERMENTER_ITEM);
+		CoreCreativeTab.add(FERMENTER_ITEM, STILL_ITEM);
 		FactoryMachineBlockEntity.registerLookups(FERMENTER_ENTITY);
+		FactoryMachineBlockEntity.registerLookups(STILL_ENTITY);
 	}
 }

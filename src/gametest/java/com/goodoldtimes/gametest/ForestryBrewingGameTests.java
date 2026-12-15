@@ -15,8 +15,11 @@ import com.goodoldtimes.forestry.ForestryError;
 import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.ForestryRecipes;
 import com.goodoldtimes.forestry.ForestryResources;
+import com.goodoldtimes.forestry.StillBlockEntity;
+import com.goodoldtimes.forestry.StillMenu;
 import com.goodoldtimes.forestry.energy.BiogasEngineRule.Tank;
 import com.goodoldtimes.forestry.factory.FermenterRule;
+import com.goodoldtimes.forestry.factory.StillRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -55,6 +58,8 @@ public class ForestryBrewingGameTests {
 	private static final long UNIT = FactoryMachineBlockEntity.DROPLETS_PER_UNIT;
 	/** Work steps of a sapling with fertilizer: one takes the sapling, one the fertilizer, fifteen ferment. */
 	private static final int SAPLING_STEPS = 17;
+	/** Work steps of a batch in the still: one takes the bucket of biomass, a hundred distil it. */
+	private static final int STILL_STEPS = 101;
 
 	/** The class is registered and the game runs it. */
 	@GameTest
@@ -248,6 +253,173 @@ public class ForestryBrewingGameTests {
 		helper.succeed();
 	}
 
+	/** A bucket of biomass: 101 steps of exactly 18 MJ, the first taking it whole, give 300 biofuel, and then it rests. */
+	@GameTest
+	public void stillTurnsABucketOfBiomassIntoBiofuel(GameTestHelper helper) {
+		StillBlockEntity still = still(helper, 1000);
+		MjReceiver receiver = BuildCraftEnergy.MJ.find(helper.getLevel(), still.getBlockPos(), null);
+		check(helper, receiver != null && receiver.minReceived() == 1 && receiver.maxReceived() == 90, "the MJ receiver");
+		still.mj().setStored(17.0F);
+		run(helper, still, 3);
+		checkTank(helper, still.resourceTank(), ForestryFluids.BIOMASS, 1000);
+		checkSteps(helper, still, 1, 18.0F);
+		checkTank(helper, still.resourceTank(), ForestryFluids.BIOMASS, 0);
+		check(helper, still.productTank().amount() == 0, "biofuel in the first step");
+		checkSteps(helper, still, STILL_STEPS - 1, 18.0F);
+		checkTank(helper, still.productTank(), ForestryFluids.BIOFUEL, 300);
+		check(helper, poweredStep(helper, still) == 0.0F, "a step with nothing to do used MJ");
+		helper.succeed();
+	}
+
+	/** 999 units wait, using nothing; one more starts the batch. */
+	@GameTest
+	public void stillWaitsForAWholeBatch(GameTestHelper helper) {
+		StillBlockEntity still = still(helper, 999);
+		for (int step = 0; step < 3; step++) {
+			check(helper, poweredStep(helper, still) == 0.0F, "worked with 999 units");
+		}
+		checkTank(helper, still.resourceTank(), ForestryFluids.BIOMASS, 999);
+		still.resourceTank().setAmount(1000);
+		checkSteps(helper, still, 1, 18.0F);
+		check(helper, still.rule().distillationTime() == 1000, "units to distil " + still.rule().distillationTime());
+		helper.succeed();
+	}
+
+	/**
+	 * Without MJ a can takes 1000 units of biofuel; nothing moves with less in the tank, with another
+	 * filled can in the output, nor for a glass bottle, which holds no biofuel.
+	 */
+	@GameTest
+	public void stillBottlesBiofuelIntoACan(GameTestHelper helper) {
+		StillBlockEntity still = still(helper, 0);
+		Item biofuelCan = filledCan(ForestryFluids.BIOFUEL);
+		still.setItem(StillRule.SLOT_CAN_INPUT, new ItemStack(ForestryContainers.CAN, 3));
+		fill(still.productTank(), ForestryFluids.BIOFUEL, 999);
+		checkDoesNotBottle(helper, still, StillRule.SLOT_CAN_INPUT, ForestryContainers.CAN, 3, 999);
+		check(helper, still.getItem(StillRule.SLOT_CAN_OUTPUT).isEmpty(), "filled a can with 999 units");
+
+		still.productTank().setAmount(2500);
+		run(helper, still, 1);
+		checkSlot(helper, still, StillRule.SLOT_CAN_INPUT, ForestryContainers.CAN, 2);
+		checkSlot(helper, still, StillRule.SLOT_CAN_OUTPUT, biofuelCan, 1);
+		checkTank(helper, still.productTank(), ForestryFluids.BIOFUEL, 1500);
+		run(helper, still, 2);
+		checkSlot(helper, still, StillRule.SLOT_CAN_INPUT, ForestryContainers.CAN, 1);
+		checkSlot(helper, still, StillRule.SLOT_CAN_OUTPUT, biofuelCan, 2);
+		checkTank(helper, still.productTank(), ForestryFluids.BIOFUEL, 500);
+
+		still.productTank().setAmount(2500);
+		still.setItem(StillRule.SLOT_CAN_OUTPUT, new ItemStack(filledCan(Fluids.WATER)));
+		checkDoesNotBottle(helper, still, StillRule.SLOT_CAN_INPUT, ForestryContainers.CAN, 1, 2500);
+		checkSlot(helper, still, StillRule.SLOT_CAN_OUTPUT, filledCan(Fluids.WATER), 1);
+
+		still.setItem(StillRule.SLOT_CAN_OUTPUT, ItemStack.EMPTY);
+		still.setItem(StillRule.SLOT_CAN_INPUT, new ItemStack(Items.GLASS_BOTTLE));
+		checkDoesNotBottle(helper, still, StillRule.SLOT_CAN_INPUT, Items.GLASS_BOTTLE, 1, 2500);
+		check(helper, still.getItem(StillRule.SLOT_CAN_OUTPUT).isEmpty(), "filled a glass bottle with biofuel");
+		helper.succeed();
+	}
+
+	/** Without MJ a can of biomass is used up and a bucket leaves the empty one; a can of a liquid it does not distil stays. */
+	@GameTest
+	public void stillPoursBiomassContainers(GameTestHelper helper) {
+		StillBlockEntity still = still(helper, 0);
+		still.setItem(StillRule.SLOT_FILLED_INPUT, new ItemStack(filledCan(ForestryFluids.BIOMASS), 2));
+		run(helper, still, 1);
+		checkSlot(helper, still, StillRule.SLOT_FILLED_INPUT, filledCan(ForestryFluids.BIOMASS), 1);
+		still.setItem(StillRule.SLOT_FILLED_INPUT, new ItemStack(ForestryFluids.BIOMASS_BUCKET));
+		run(helper, still, 1);
+		checkSlot(helper, still, StillRule.SLOT_FILLED_INPUT, Items.BUCKET, 1);
+		checkTank(helper, still.resourceTank(), ForestryFluids.BIOMASS, 2000);
+		still.resourceTank().setAmount(0);
+		still.setItem(StillRule.SLOT_FILLED_INPUT, new ItemStack(filledCan(Fluids.WATER)));
+		run(helper, still, 1);
+		checkSlot(helper, still, StillRule.SLOT_FILLED_INPUT, filledCan(Fluids.WATER), 1);
+		checkTank(helper, still.resourceTank(), ForestryFluids.BIOMASS, 0);
+		helper.succeed();
+	}
+
+	/**
+	 * From every face the product drains and nothing a pipe brings reaches its tank, not even more
+	 * biofuel; only an input goes in, to the resource tank.
+	 */
+	@GameTest
+	public void stillProductTankDrainsAndTakesNothingByPipe(GameTestHelper helper) {
+		StillBlockEntity still = still(helper, 0);
+		for (Direction side : Direction.values()) {
+			fill(still.productTank(), ForestryFluids.BIOFUEL, 500);
+			still.resourceTank().setAmount(0);
+			for (Fluid liquid : new Fluid[] {ForestryFluids.BIOFUEL, Fluids.WATER, ForestryFluids.HONEY}) {
+				checkPipeFills(helper, still, side, liquid, 0);
+			}
+			checkPipeFills(helper, still, side, ForestryFluids.BIOMASS, 10000);
+			checkTank(helper, still.resourceTank(), ForestryFluids.BIOMASS, 10000);
+			checkTank(helper, still.productTank(), ForestryFluids.BIOFUEL, 500);
+			checkOnlyTheProductDrains(helper, still, side, ForestryFluids.BIOMASS, ForestryFluids.BIOFUEL);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Saved 41 steps into a batch that emptied the resource tank, a new still ends it in the 60 steps
+	 * left: the tank remembers its liquid.
+	 */
+	@GameTest
+	public void stillFieldsSurviveSaveAndLoad(GameTestHelper helper) {
+		StillBlockEntity still = still(helper, 1000);
+		checkSteps(helper, still, 41, 18.0F);
+		still.mj().setStored(17.5F);
+		StillBlockEntity back = reloaded(helper, still, StillBlockEntity.class);
+		check(helper, back.mj().stored() == 17.5F, "MJ " + back.mj().stored());
+		checkTank(helper, back.resourceTank(), ForestryFluids.BIOMASS, 0);
+		checkTank(helper, back.productTank(), ForestryFluids.BIOFUEL, 120);
+		check(helper, back.rule().distillationTime() == 600 && back.rule().distillationTotalTime() == 1000,
+				"units " + back.rule().distillationTime() + " of " + back.rule().distillationTotalTime());
+		// the first tick after the load looks the recipe up
+		run(helper, back, 1);
+		checkSteps(helper, back, 60, 18.0F);
+		checkTank(helper, back.productTank(), ForestryFluids.BIOFUEL, 300);
+		check(helper, poweredStep(helper, back) == 0.0F, "the batch goes on 60 steps after the load");
+		helper.succeed();
+	}
+
+	/** The screen's menu reads back both tanks with their fluids and both counts; the filled slot takes nothing by hand. */
+	@GameTest
+	public void stillMenuValuesAreReadBack(GameTestHelper helper) {
+		StillBlockEntity still = place(helper, ForestryBrewing.STILL, StillBlockEntity.class);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		StillMenu menu = StillMenu.server(0, player.getInventory(), still);
+		check(helper, menu.tankFluid(0) == null && menu.tankFluid(1) == null, "new tanks read " + menu.tankFluid(0) + ", " + menu.tankFluid(1));
+		fill(still.resourceTank(), ForestryFluids.BIOMASS, 10000);
+		fill(still.productTank(), ForestryFluids.BIOFUEL, 4321);
+		still.rule().restore(600, 1000);
+		checkMenuTank(helper, menu.tankAmount(0), menu.tankFluid(0), ForestryFluids.BIOMASS, 10000);
+		checkMenuTank(helper, menu.tankAmount(1), menu.tankFluid(1), ForestryFluids.BIOFUEL, 4321);
+		check(helper, menu.distillationTime() == 600, "units left " + menu.distillationTime());
+		check(helper, menu.distillationTotalTime() == 1000, "units " + menu.distillationTotalTime());
+		check(helper, menu.error() == ForestryError.OK, "error " + menu.error());
+		check(helper, StillMenu.client(0, player.getInventory()).slots.size() == menu.slots.size(), "the client has other slots");
+		for (int slot = 0; slot < StillRule.SLOTS; slot++) {
+			check(helper, menu.getSlot(slot).mayPlace(new ItemStack(Items.COBBLESTONE)) == (slot != StillRule.SLOT_CAN_OUTPUT),
+					"slot " + slot + " by hand");
+		}
+		helper.succeed();
+	}
+
+	/** From every face each container goes only to the slot it serves, and only the filled ones come out. */
+	@GameTest
+	public void stillAutomationSortsContainersToTheirSlots(GameTestHelper helper) {
+		StillBlockEntity still = place(helper, ForestryBrewing.STILL, StillBlockEntity.class);
+		for (Direction side : Direction.values()) {
+			checkGoesTo(helper, still, side, ForestryContainers.CAN, StillRule.SLOT_CAN_INPUT);
+			checkGoesTo(helper, still, side, filledCan(ForestryFluids.BIOMASS), StillRule.SLOT_FILLED_INPUT);
+			checkRefused(helper, still, side, filledCan(Fluids.WATER));
+			checkRefused(helper, still, side, Items.COBBLESTONE);
+			checkOnlyGivesFrom(helper, still, side, StillRule.SLOT_CAN_OUTPUT);
+		}
+		helper.succeed();
+	}
+
 	private static <T extends FactoryMachineBlockEntity> T place(GameTestHelper helper, Block block, Class<T> type) {
 		return placeAt(helper, MACHINE, block, type);
 	}
@@ -268,6 +440,21 @@ public class ForestryBrewingGameTests {
 		fermenter.setItem(FermenterRule.SLOT_RESOURCE, new ItemStack(resource, count));
 		fermenter.setItem(FermenterRule.SLOT_FUEL, new ItemStack(fertilizer));
 		return fermenter;
+	}
+
+	/** A new still with {@code units} of biomass, its recipe already looked up. */
+	private static StillBlockEntity still(GameTestHelper helper, int units) {
+		StillBlockEntity still = place(helper, ForestryBrewing.STILL, StillBlockEntity.class);
+		fill(still.resourceTank(), ForestryFluids.BIOMASS, units);
+		run(helper, still, 1);
+		return still;
+	}
+
+	/** Three ticks leave the empty containers of {@code slot} and the product tank as they are. */
+	private static void checkDoesNotBottle(GameTestHelper helper, FactoryMachineBlockEntity machine, int slot, Item empty, int count, int units) {
+		run(helper, machine, 3);
+		checkSlot(helper, machine, slot, empty, count);
+		check(helper, Objects.requireNonNull(machine.productTank()).amount() == units, "the product tank has " + machine.productTank().amount());
 	}
 
 	/** Runs the machine's own ticker {@code ticks} times at once. */
