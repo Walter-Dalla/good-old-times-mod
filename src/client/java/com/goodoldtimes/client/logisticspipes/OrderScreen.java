@@ -164,7 +164,7 @@ public class OrderScreen extends Screen {
 	}
 
 	private void changeAmount(int delta) {
-		amount = OrderList.step(amount, delta);
+		amount = OrderGeometry.amount(amount, delta, OrderPayloads.MAX_COUNT);
 	}
 
 	/** The entry at a point of the window, null where there is none. */
@@ -208,7 +208,6 @@ public class OrderScreen extends Screen {
 		graphics.fill(x, y, x + 1, y + 1, colour);
 	}
 
-	/** The buttons come last: a long amount goes under them. */
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		label(graphics, title, OrderGeometry.titleX(font.width(title)), OrderGeometry.HEADER_Y);

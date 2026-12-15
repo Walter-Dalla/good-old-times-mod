@@ -94,6 +94,16 @@ class OrderGeometryTest {
 	}
 
 	@Test
+	void amountStaysBetweenOneAndTheMost() {
+		assertEquals(11, OrderGeometry.amount(1, 10, 9999));
+		assertEquals(9999, OrderGeometry.amount(9998, 1, 9999));
+		assertEquals(9999, OrderGeometry.amount(9995, 10, 9999));
+		assertEquals(9999, OrderGeometry.amount(9999, Integer.MAX_VALUE, 9999));
+		assertEquals(9989, OrderGeometry.amount(9999, -10, 9999));
+		assertEquals(1, OrderGeometry.amount(5, -10, 9999));
+	}
+
+	@Test
 	void countEndsAtTheRightEdgeOfItsItem() {
 		Box cell = OrderGeometry.cell(11);
 		assertEquals(new Box(30, 38, 20, 20), cell);

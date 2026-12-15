@@ -7,7 +7,7 @@ import com.goodoldtimes.logisticspipes.logic.OrderList;
 /**
  * Where everything is on the order screen, in pixels from the panel's upper left corner: the places
  * of the 0.2.5B screen, with the buttons widened (and the page buttons moved) to hold their
- * translated labels.
+ * translated labels. Also what the buttons and the wheel do to the amount and the page.
  */
 final class OrderGeometry {
 	static final int WIDTH = 220;
@@ -80,6 +80,11 @@ final class OrderGeometry {
 			return NO_CELL;
 		}
 		return (int) (y - CELLS_Y) / CELL * OrderList.COLUMNS + (int) (x - CELLS_X) / CELL;
+	}
+
+	/** The amount after a button or the wheel changed it, from 1 to {@code most}; the original has no upper stop. */
+	static int amount(int amount, int delta, int most) {
+		return Math.min(OrderList.step(amount, delta), most);
 	}
 
 	/** Where the title starts: the original leaves half the title's width before it. */
