@@ -31,7 +31,7 @@ public class GoodOldTimesDataGenerator implements DataGeneratorEntrypoint {
 	}
 
 	/**
-	 * The worldgen registries the datagen writes (features, placed features, biome modifiers),
+	 * The worldgen registries the datagen writes (features, placed features, biome modifiers, enchantments),
 	 * all through {@link CoreData}'s queues. Fabric may call this before {@link #onInitializeDataGenerator}.
 	 */
 	@Override

@@ -24,7 +24,7 @@ Do dono do projeto (2026-12-13):
 - Não há geração extra de esmeralda: a esmeralda do jogo é a do RedPower.
 - Os blocos próprios são `basalt`, `basalt_cobblestone` e `basalt_brick`; o primeiro aparece como "Basalto".
 - O vulcão procura lava entre Y -64 e -33 e é cortado no chunk e nos oito vizinhos.
-- Os ajustes de musgo e de rachadura e a receita do tijolo entalhado 2 x 2 são recriados.
+- Os ajustes de musgo e de rachadura e a receita do tijolo cinzelado 2 x 2 são recriados.
 - A Disjunção vai em qualquer espada, com peso 10.
 
 Do planejador (o dono pode revisar):
