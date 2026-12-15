@@ -290,6 +290,11 @@ public final class LogisticsDisplay {
 		}
 	}
 
+	/** Test only: whether the server still keeps a display for a player, in the game or not. */
+	public static boolean keptForTest(UUID player) {
+		return SHOWN.containsKey(player);
+	}
+
 	/** Test only: the list that gets what this class sends to a player from now on; a mock player accepts no payload. */
 	public static List<CustomPacketPayload> recordForTest(ServerPlayer player) {
 		return RECORDED.computeIfAbsent(player.getUUID(), id -> new ArrayList<>());

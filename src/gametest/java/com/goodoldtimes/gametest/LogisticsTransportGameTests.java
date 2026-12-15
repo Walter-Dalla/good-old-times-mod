@@ -949,6 +949,25 @@ public class LogisticsTransportGameTests {
 				.thenSucceed();
 	}
 
+	/** The display of a player who leaves the game is forgotten, and nothing more is sent to them. */
+	@GameTest(maxTicks = 60)
+	public void displayEndsWhenThePlayerLeaves(GameTestHelper helper) {
+		Line line = new Line(helper);
+		List<ServerPlayer> players = new ArrayList<>();
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			ServerPlayer player = sneaking(helper);
+			players.add(player);
+			LogisticsDisplay.recordForTest(player);
+			gameClick(helper, player, FIRST);
+		}).thenExecuteAfter(3, () -> {
+			check(helper, LogisticsDisplay.keptForTest(players.getFirst().getUUID()), "the display ended by itself");
+			helper.getLevel().getServer().getPlayerList().remove(players.getFirst());
+		}).thenExecuteAfter(3, () -> {
+			check(helper, !LogisticsDisplay.keptForTest(players.getFirst().getUUID()), "the display is still kept");
+			check(helper, LogisticsDisplay.recordForTest(players.getFirst()).size() == 1, "sent " + LogisticsDisplay.recordForTest(players.getFirst()));
+		}).thenSucceed();
+	}
+
 	/** A logic a test steers and reads. */
 	private static final class Probe extends PipeLogic {
 		private int wrenches;
