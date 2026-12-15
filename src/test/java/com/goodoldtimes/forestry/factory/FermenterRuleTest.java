@@ -286,21 +286,68 @@ class FermenterRuleTest {
 		}
 	}
 
+	/** A new machine with the same slots, loaded with everything {@code saved} would save. */
+	private FermenterRule reload(FermenterRule saved) {
+		FermenterRule loaded = new FermenterRule(host);
+		FermenterRule.Recipe batch = saved.batch();
+		loaded.restore(batch == null ? null : new FermenterRule.Recipe(
+				saved.fermentationTotalTime(), batch.modifier(), batch.product()),
+				saved.fermentationTime(), saved.fermentationTotalTime(), saved.fuelBurnTime(),
+				saved.fuelTotalTime(), saved.fuelCurrentFerment());
+		loaded.resourceTank().setFluid(saved.resourceTank().fluid());
+		loaded.resourceTank().setAmount(saved.resourceTank().amount());
+		loaded.productTank().setFluid(saved.productTank().fluid());
+		loaded.productTank().setAmount(saved.productTank().amount());
+		return loaded;
+	}
+
 	@Test
-	void aLoadKeepsTheFuelAndLosesTheBatch() {
-		load(SAPLING, 2, null, 0, WATER, 10000);
-		rule.restore(688, 800, 198, 200, 56);
-		assertEquals(688, rule.fermentationTime());
-		assertEquals(800, rule.fermentationTotalTime());
-		assertEquals(198, rule.fuelBurnTime());
-		assertEquals(200, rule.fuelTotalTime());
-		assertEquals(56, rule.fuelCurrentFerment());
-		// The batch is not saved (MachineFermenter.readFromNBT): another resource starts a new one.
-		assertTrue(rule.work());
-		assertEquals(800, rule.fermentationTime());
+	void aLoadGoesOnWithTheBatch() {
+		load(SAPLING, 2, FERTILIZER, 1, JUICE, 10000);
+		for (int step = 0; step < 7; step++) {
+			assertTrue(rule.work());
+		}
+		assertEquals(520, rule.fermentationTime());
+		FermenterRule loaded = reload(rule);
+		assertEquals(rule.batch(), loaded.batch());
+		assertEquals(520, loaded.fermentationTime());
+		assertEquals(800, loaded.fermentationTotalTime());
+		assertEquals(195, loaded.fuelBurnTime());
+		assertEquals(200, loaded.fuelTotalTime());
+		assertEquals(56, loaded.fuelCurrentFerment());
+		// 17 steps in all, 7 before the load: the batch ends in the other 10, in juice as it began.
+		for (int step = 0; step < 10; step++) {
+			assertTrue(loaded.fermentationTime() > 0);
+			assertTrue(loaded.work());
+		}
+		assertNull(loaded.batch());
+		assertEquals(9160, loaded.resourceTank().amount());
+		assertEquals(1260, loaded.productTank().amount());
+		assertEquals(185, loaded.fuelBurnTime());
 		assertEquals(1, host.counts[FermenterRule.SLOT_RESOURCE]);
+	}
+
+	@Test
+	void aLoadNeedsNoResourceInTheSlot() {
+		load(SAPLING, 1, FERTILIZER, 1, WATER, 10000);
 		assertTrue(rule.work());
-		assertEquals(197, rule.fuelBurnTime());
-		assertEquals(744, rule.fermentationTime());
+		assertNull(host.items[FermenterRule.SLOT_RESOURCE]);
+		FermenterRule loaded = reload(rule);
+		for (int step = 0; step < 16; step++) {
+			assertTrue(loaded.work());
+		}
+		assertFalse(loaded.work());
+		assertEquals(840, loaded.productTank().amount());
+	}
+
+	@Test
+	void aLoadWithoutABatchStartsOne() {
+		FermenterRule loaded = reload(rule);
+		assertNull(loaded.batch());
+		assertFalse(loaded.work());
+		host.put(FermenterRule.SLOT_RESOURCE, SAPLING, 2);
+		loaded.resourceTank().fill(WATER, 1000, true);
+		assertTrue(loaded.work());
+		assertEquals(1, host.counts[FermenterRule.SLOT_RESOURCE]);
 	}
 }

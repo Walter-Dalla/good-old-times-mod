@@ -82,7 +82,7 @@ public final class FermenterRule {
 	private final Host host;
 	private final Tank resourceTank = new Tank(TANK_CAPACITY);
 	private final Tank productTank = new Tank(TANK_CAPACITY);
-	/** The batch running; never saved, as the original: a load loses the batch. */
+	/** The batch running, or null. Saved, so a load goes on with it. */
 	private Recipe recipe;
 	private int fermentationTime;
 	private int fermentationTotalTime;
@@ -180,10 +180,15 @@ public final class FermenterRule {
 		return slot == SLOT_CAN_OUTPUT;
 	}
 
-	/** For loading: the saved counters, as they are. The tanks are loaded through their setters. */
-	public void restore(int fermentationTime, int fermentationTotalTime, int fuelBurnTime,
+	/**
+	 * For loading: the saved values, as they are. The tanks are loaded through their setters.
+	 *
+	 * @param batch the recipe of the batch running ({@link #batch()}), or null for none; its resource
+	 *     is already used up
+	 */
+	public void restore(Recipe batch, int fermentationTime, int fermentationTotalTime, int fuelBurnTime,
 			int fuelTotalTime, int fuelCurrentFerment) {
-		this.recipe = null;
+		this.recipe = batch;
 		this.fermentationTime = fermentationTime;
 		this.fermentationTotalTime = fermentationTotalTime;
 		this.fuelBurnTime = fuelBurnTime;
@@ -197,6 +202,14 @@ public final class FermenterRule {
 
 	public Tank productTank() {
 		return productTank;
+	}
+
+	/**
+	 * The recipe of the batch running, or null. To save: its modifier and its product; its value is
+	 * {@link #fermentationTotalTime()}.
+	 */
+	public Recipe batch() {
+		return recipe;
 	}
 
 	/** Units left to ferment of the batch. */

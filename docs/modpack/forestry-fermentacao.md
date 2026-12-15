@@ -157,6 +157,8 @@ O que cada máquina salva e a chave do original. Além destes, a máquina salva 
 | fermentador | `fuelBurnTime` | `FuelBurnTime` |
 | fermentador | `fuelTotalTime` | `FuelTotalTime` |
 | fermentador | `fuelCurrentFerment` (unidades por passo do adubo queimando) | `FuelCurrentFerment` |
+| fermentador | `batch().modifier()` (modificador da receita do lote) | nenhuma: o original não salvava |
+| fermentador | `batch().product()` (fluido que o lote produz) | nenhuma: o original não salvava |
 | fermentador | `resourceTank` | `ResourceTank` |
 | fermentador | `productTank` | `ProductTank` |
 | alambique | `distillationTime` | `DistillationTime` |
@@ -171,14 +173,13 @@ O que cada máquina salva e a chave do original. Além destes, a máquina salva 
 
 Todos começam em 0 ou vazios. As listas de pendentes do original nunca têm mais de um elemento (um ciclo novo só termina com as duas vazias), por isso a regra guarda um de cada.
 
-A receita em andamento **não** é salva, como no original (ver as manias).
+O valor da receita do lote não tem campo próprio: é o `fermentationTotalTime`. Sem lote em andamento, o modificador e o produto não são salvos.
 
 ## Diferenças e manias
 
 Manias do original mantidas:
 
-- **O lote do fermentador se perde ao recarregar.** Como a receita em andamento não é salva, depois de carregar o mundo a máquina procura receita de novo: gasta outro recurso e recomeça o tempo. O adubo queimando e os tanques continuam.
-- **O espremedor recomeça a contagem ao recarregar** (no máximo 10 passos perdidos nas receitas atuais). O alambique continua de onde parou.
+- **O espremedor recomeça a contagem ao recarregar** (no máximo 10 passos perdidos nas receitas atuais).
 - **O último passo fermenta inteiro.** O fermentador dá o produto de um passo cheio mesmo quando o valor da receita ou o líquido do tanque já não chega a um passo: uma muda de valor 800 rende 840 com fertilizante, e 100 de água rendem 112 de biomassa.
 - **Adubo gasto à toa.** Com um lote em andamento, o fermentador pega um adubo novo mesmo com o tanque de recurso vazio ou o de produto cheio.
 - **Produto perdido no tanque cheio.** No fermentador e no alambique, o que passa de 10000 some. O alambique só confere se cabe a saída de um passo antes de pegar o lote inteiro: com 9997 de biocombustível, um lote de 1000 de biomassa rende 3.
@@ -186,6 +187,7 @@ Manias do original mantidas:
 
 Diferenças:
 
+- **O lote do fermentador continua ao recarregar.** O lote em andamento é salvo e termina nos passos que faltavam, sem gastar outro recurso. O original não o salvava: depois de carregar o mundo, gastava outro recurso e recomeçava o tempo (decisão do dono do projeto, 2026-12-15, para as oito máquinas). O alambique já continuava de onde parou no original.
 - **Ordem das receitas.** Quando mais de uma receita serve, vale a primeira pelo id; o original usava a ordem de registro. Só aparece com ingredientes misturados no espremedor.
 - **Recursos por etiqueta.** Qualquer muda (`#minecraft:saplings`) e qualquer semente (`#c:seeds`) servem; o original listava as quatro mudas e as três sementes da época (decisão do dono do projeto, 2026-12-14).
 - **Resto em pilha.** Um resto de mais de um item só entra quando cabe inteiro na pilha; o original deixava a pilha passar do limite. Os restos atuais são de 1.
