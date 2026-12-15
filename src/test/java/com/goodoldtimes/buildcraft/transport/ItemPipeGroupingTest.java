@@ -139,8 +139,37 @@ class ItemPipeGroupingTest {
 		return item;
 	}
 
+	/** A tag that joins those of the same way. */
+	private record Way(String to, String from) implements TravelingItem.JoinableTag {
+		@Override
+		public boolean joins(Object other) {
+			return other instanceof Way way && way.to.equals(to);
+		}
+	}
+
 	@Test
-	void taggedItemsNeverJoin() {
+	void itemsWhoseTagsAgreeJoinAndTheFirstKeepsItsTag() {
+		ItemPipeRule<Stack> rule = new ItemPipeRule<>(STACKS);
+		for (int i = 0; i < 33; i++) {
+			rule.enter(tagged(new Stack("cobble", 2), new Way("east", "sender" + i)), MjSide.WEST);
+		}
+		// 31 of them make 62: one more would be a full stack.
+		assertEquals(List.of(new Stack("cobble", 62), new Stack("cobble", 4)), rule.items().stream().map(TravelingItem::stack).toList());
+		assertEquals(new Way("east", "sender0"), rule.items().getFirst().tag());
+	}
+
+	@Test
+	void itemsWhoseTagsDifferDoNotJoin() {
+		ItemPipeRule<Stack> rule = new ItemPipeRule<>(STACKS);
+		for (String to : List.of("east", "west", "east")) {
+			rule.enter(tagged(new Stack("cobble", 1), new Way(to, "sender")), MjSide.WEST);
+		}
+		assertEquals(List.of(new Stack("cobble", 2), new Stack("cobble", 1)), rule.clear().stream().map(TravelingItem::stack).toList());
+	}
+
+	/** A tag that does not say whether it joins, equal to the next one or not. */
+	@Test
+	void itemsWithAnOpaqueTagNeverJoin() {
 		ItemPipeRule<Stack> rule = new ItemPipeRule<>(STACKS);
 		for (int i = 0; i < 33; i++) {
 			rule.enter(tagged(new Stack("cobble", 1), "route"), MjSide.WEST);
@@ -151,10 +180,10 @@ class ItemPipeGroupingTest {
 
 	/** Neither before nor after it in the pipe does a tagged item join the plain ones, which still join each other. */
 	@Test
-	void taggedItemDoesNotAbsorbAPlainOne() {
+	void taggedItemDoesNotJoinAPlainOne() {
 		ItemPipeRule<Stack> rule = new ItemPipeRule<>(STACKS);
-		TravelingItem<Stack> first = tagged(new Stack("cobble", 1), "route");
-		TravelingItem<Stack> last = tagged(new Stack("cobble", 1), "route");
+		TravelingItem<Stack> first = tagged(new Stack("cobble", 1), new Way("east", "sender"));
+		TravelingItem<Stack> last = tagged(new Stack("cobble", 1), new Way("west", "sender"));
 		rule.enter(first, MjSide.WEST);
 		enter(rule, new Stack("cobble", 2));
 		enter(rule, new Stack("cobble", 3));

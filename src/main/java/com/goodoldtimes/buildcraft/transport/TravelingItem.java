@@ -75,8 +75,8 @@ public final class TravelingItem<T> {
 
 	/**
 	 * Private data another mod put on the item, null for an ordinary one. It travels with the item
-	 * from pipe to pipe; the pipes never look inside it, and an item that has it is never joined
-	 * with another.
+	 * from pipe to pipe; the pipes never look inside it, and only a {@link JoinableTag} lets the item
+	 * be joined with another.
 	 */
 	public @Nullable Object tag() {
 		return tag;
@@ -84,6 +84,14 @@ public final class TravelingItem<T> {
 
 	public void setTag(@Nullable Object tag) {
 		this.tag = tag;
+	}
+
+	/** Whether the private data of the two items lets them be joined: neither has any, or the tag of this one agrees. */
+	boolean tagJoins(TravelingItem<?> other) {
+		if (tag == null || other.tag == null) {
+			return tag == other.tag;
+		}
+		return tag instanceof JoinableTag joinable && joinable.joins(other.tag);
 	}
 
 	/** Whether the item still travels towards the centre (no exit chosen yet). */
@@ -153,6 +161,15 @@ public final class TravelingItem<T> {
 
 	private static int dz(MjSide face) {
 		return face == MjSide.SOUTH ? 1 : face == MjSide.NORTH ? -1 : 0;
+	}
+
+	/** A {@link #tag} that lets a crowded pipe join its item with an equal one. */
+	public interface JoinableTag {
+		/**
+		 * Whether an equal item with the tag {@code other} may be added to the item of this one, which
+		 * keeps this tag; the other tag is forgotten. The answer is the same the other way round.
+		 */
+		boolean joins(Object other);
 	}
 
 	/** A point inside the block, in blocks from its lowest corner. */

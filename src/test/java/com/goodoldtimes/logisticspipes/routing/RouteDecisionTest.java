@@ -1,7 +1,9 @@
 package com.goodoldtimes.logisticspipes.routing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.logisticspipes.routing.SinkChooser.Assigned;
@@ -127,6 +129,31 @@ class RouteDecisionTest {
 		tag.setMode(TransportMode.UNKNOWN);
 		tag.setDoNotBuffer(false);
 		assertTag(copy, SENDER, WEST_PIPE, TransportMode.ACTIVE, true);
+	}
+
+	@Test
+	void tagsOfTheSameWayJoinWhateverTheSource() {
+		RoutedTag tag = new RoutedTag(SENDER, WEST_PIPE, TransportMode.ACTIVE, false);
+		assertTrue(tag.joins(new RoutedTag(EAST_PIPE, WEST_PIPE, TransportMode.ACTIVE, false)));
+		assertTrue(tag.joins(new RoutedTag(null, WEST_PIPE, TransportMode.ACTIVE, false)));
+		assertTrue(new RoutedTag().joins(new RoutedTag()));
+
+		assertFalse(tag.joins(new RoutedTag(SENDER, EAST_PIPE, TransportMode.ACTIVE, false)));
+		assertFalse(tag.joins(new RoutedTag(SENDER, null, TransportMode.ACTIVE, false)));
+		assertFalse(tag.joins(new RoutedTag(SENDER, WEST_PIPE, TransportMode.PASSIVE, false)));
+		assertFalse(tag.joins(new RoutedTag(SENDER, WEST_PIPE, TransportMode.ACTIVE, true)));
+		assertFalse(tag.joins("route"));
+	}
+
+	/** Past the centre of its destination, an item takes in none that has yet to be counted there. */
+	@Test
+	void deliveredItemDoesNotJoinOneStillComing() {
+		RoutedTag delivered = new RoutedTag(SENDER, HERE, TransportMode.ACTIVE, false);
+		RoutedTag coming = delivered.copy();
+		assertTrue(delivered.joins(coming));
+		decide(delivered, new FakeSinks(true, null, null));
+		assertFalse(delivered.joins(coming));
+		assertFalse(coming.joins(delivered));
 	}
 
 	private static RouteDecision<MjSide> decide(RoutedTag tag, RouteDecision.Sinks sinks) {

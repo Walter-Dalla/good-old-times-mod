@@ -72,6 +72,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
@@ -233,6 +234,58 @@ public class LogisticsSupplyGameTests {
 				.thenWaitUntil(() -> check(helper, there.getAsInt() == count, there.getAsInt() + " came, not " + count))
 				.thenExecute(() -> check(helper, count(chest(helper, STOCK)) == stock[0] - 2 * count, count(chest(helper, STOCK)) + " left in the chest"))
 				.thenSucceed();
+	}
+
+	/**
+	 * Two providers with four barrels each, under a long trunk of plain pipes, send 512 single items to
+	 * a supplier: where they have slowed down more than a pipe holds go through one pipe at a time.
+	 * The trunk stands, every item comes, and the supplier counts each of them.
+	 */
+	@GameTest(maxTicks = 1500, skyAccess = true)
+	public void twoProvidersDoNotBurstALongTrunk(GameTestHelper helper) {
+		int perBarrel = 64;
+		int wanted = 8 * perBarrel;
+		BlockPos base = new BlockPos(3, 2, 3);
+		BlockPos end = base.above(31);
+		for (BlockPos provider : List.of(base, base.below())) {
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				helper.setBlock(provider.relative(side), Blocks.BARREL);
+				barrel(helper, provider.relative(side)).setItem(0, new ItemStack(Items.IRON_INGOT, perBarrel));
+			}
+			helper.setBlock(provider, LogisticsBlocks.block(LogisticsPipeKind.PROVIDER));
+		}
+		for (BlockPos pos = base.above(); !pos.equals(end); pos = pos.above()) {
+			helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		}
+		helper.setBlock(end, LogisticsBlocks.block(LogisticsPipeKind.SUPPLIER));
+		helper.setBlock(end.east(), Blocks.BARREL);
+		SupplierLogic supplier = pipe(helper, end).logic(SupplierLogic.class);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					route(helper, end, base);
+					route(helper, end, base.below());
+				})
+				.thenExecute(() -> {
+					for (int slot = 0; slot < 8; slot++) {
+						supplier.items().set(slot, key(Items.IRON_INGOT), perBarrel);
+					}
+				})
+				.thenWaitUntil(() -> {
+					int there = barrel(helper, end.east()).countItem(Items.IRON_INGOT);
+					check(helper, there == wanted, there + " of " + wanted + " came");
+				})
+				.thenExecute(() -> {
+					onTheWay(helper, supplier, 0);
+					check(helper, pipe(helper, end).session().received() == wanted, "received " + pipe(helper, end).session());
+					for (BlockPos pos = base.below(); !pos.equals(end.above()); pos = pos.above()) {
+						helper.setBlock(pos, Blocks.AIR);
+					}
+					helper.setBlock(end.east(), Blocks.AIR);
+				}).thenSucceed();
+	}
+
+	private static Container barrel(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, BarrelBlockEntity.class);
 	}
 
 	private static int count(Container container) {
@@ -788,13 +841,18 @@ public class LogisticsSupplyGameTests {
 
 	/** Provider and supplier reach each other. */
 	private static void route(GameTestHelper helper) {
-		for (BlockPos pos : List.of(PROVIDER, SUPPLIER)) {
+		route(helper, PROVIDER, SUPPLIER);
+	}
+
+	/** The pipes at two places reach each other. */
+	private static void route(GameTestHelper helper, BlockPos a, BlockPos b) {
+		for (BlockPos pos : List.of(a, b)) {
 			check(helper, pipe(helper, pos).host().joined(), "the pipe at " + pos + " is in no network");
 		}
-		LogisticsPipeBlockEntity provider = pipe(helper, PROVIDER);
-		LogisticsPipeBlockEntity supplier = pipe(helper, SUPPLIER);
-		check(helper, provider.net().reachable(provider.routerId(), supplier.routerId())
-				&& supplier.net().reachable(supplier.routerId(), provider.routerId()), "no route");
+		LogisticsPipeBlockEntity first = pipe(helper, a);
+		LogisticsPipeBlockEntity second = pipe(helper, b);
+		check(helper, first.net().reachable(first.routerId(), second.routerId())
+				&& second.net().reachable(second.routerId(), first.routerId()), "no route between " + a + " and " + b);
 	}
 
 	private static void onTheWay(GameTestHelper helper, SupplierLogic supplier, int count) {

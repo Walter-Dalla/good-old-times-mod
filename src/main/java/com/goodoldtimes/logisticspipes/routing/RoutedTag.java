@@ -1,10 +1,12 @@
 package com.goodoldtimes.logisticspipes.routing;
 
+import com.goodoldtimes.buildcraft.transport.TravelingItem;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /** What an item in flight knows about its own way. Plain pipes carry it untouched. */
-public final class RoutedTag {
+public final class RoutedTag implements TravelingItem.JoinableTag {
 	private @Nullable UUID source;
 	private @Nullable UUID destination;
 	private TransportMode mode;
@@ -55,6 +57,16 @@ public final class RoutedTag {
 
 	public void setDoNotBuffer(boolean doNotBuffer) {
 		this.doNotBuffer = doNotBuffer;
+	}
+
+	/**
+	 * Two items that go the same way are one, whoever sent them. An item already delivered is marked
+	 * not to wait, so one the same pipe has yet to count as arrived does not join it.
+	 */
+	@Override
+	public boolean joins(Object other) {
+		return other instanceof RoutedTag tag && Objects.equals(destination, tag.destination) && mode == tag.mode
+				&& doNotBuffer == tag.doNotBuffer;
 	}
 
 	/** An independent tag with the same values. */
