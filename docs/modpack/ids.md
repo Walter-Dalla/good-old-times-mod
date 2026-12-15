@@ -24,11 +24,12 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
    O BuildCraft também é dividido por área, como o IC2: os canos têm o arquivo de registro `BuildCraftTransport` (chamado de `BuildCraft.register()`), o de datagen `BuildCraftTransportData` (chamado de `BuildCraftData.addProviders`) e quatro de gametest (`BuildCraftTransportGameTests`, `BuildCraftItemPipeGameTests`, `BuildCraftFluidPipeGameTests`, `BuildCraftPowerPipeGameTests`, listados logo depois de `BuildCraftGameTests`); a especificação fica em `buildcraft-energia.md`, `buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`, e as texturas dos canos em `tools/textures/buildcraft_transport.py`. A área de fábrica tem os arquivos de registro `BuildCraftFactory` e `BuildCraftFactoryMachines`, o de datagen `BuildCraftFactoryData`, dois de gametest (`BuildCraftFactoryGameTests` e `BuildCraftFactoryMachineGameTests`), a especificação em `buildcraft-fabrica.md`, `buildcraft-pedreira.md` e `buildcraft-fabrica-maquinas.md`, e as texturas em `tools/textures/buildcraft_factory.py`.
    As áreas de construtores e portões seguem o mesmo molde. A de construtores tem o arquivo de registro `BuildCraftBuilders` (marcos e preenchedor), o de cliente `BuildCraftBuildersClient`, o de datagen `BuildCraftBuildersData`, dois de gametest (`BuildCraftMarkGameTests` e `BuildCraftFillerGameTests`), a especificação em `buildcraft-marcos.md` e `buildcraft-preenchedor.md`, e as texturas em `tools/textures/buildcraft_builders.py`. A de plantas tem `BuildCraftBlueprints` (molde, planta, mesa do arquiteto, construtor, biblioteca e armazém), `BuildCraftBlueprintsClient`, `BuildCraftBlueprintsData`, dois de gametest (`BuildCraftBlueprintGameTests` e `BuildCraftBuilderGameTests`) e a especificação em `buildcraft-plantas.md`. A de silício tem `BuildCraftSilicon` (laser, mesa de montagem, chips e tipo de receita), `BuildCraftSiliconClient`, `BuildCraftSiliconData`, o gametest `BuildCraftSiliconGameTests`, a especificação em `buildcraft-silicio.md` e as texturas em `tools/textures/buildcraft_silicon.py`. A de portões tem `BuildCraftGates` (fios de cano, portões e menu do portão), `BuildCraftGatesClient`, os dados em `BuildCraftSiliconData`, o gametest `BuildCraftGateGameTests`, a especificação em `buildcraft-portoes.md` e as texturas em `tools/textures/buildcraft_gates.py`.
    O Forestry também é dividido por área: os arquivos de registro `ForestryResources`, `ForestryItems`, `ForestryFluids`, `ForestryEnergy` e `ForestryGenerator` (chamados de `Forestry.register()`), os de datagen `ForestryEnergyData` e `ForestryGeneratorData` (chamados de `ForestryData.addProviders`), os gametests `ForestryEnergyGameTests` (listado logo depois de `ForestryGameTests`) e `ForestryGeneratorGameTests` (logo depois de `ForestryEnergyGameTests`) e a especificação em `forestry.md` e `forestry-energia.md`.
+   O RedPower 2 é dividido por área, como o IC2: os arquivos de registro `RedPowerMaterials`, `RedPowerOres`, `RedPowerStone`, `RedPowerPlants`, `RedPowerTools`, `RedPowerPaint`, `RedPowerAlloy` e `RedPowerLighting` (chamados de `RedPower.register()`), os de datagen `RedPower<Área>Data` mais `RedPowerTweaksData` (chamados de `RedPowerData.addProviders`), os gametests `RedPower<Área>GameTests` mais `RedPowerTweaksGameTests` (nove classes, fixadas por `EntryPointsTest.REDPOWER_AREA_GAMETESTS`), a especificação em `redpower-2.md` e `redpower-2-<área>.md` e os sprites cortados por `tools/cut-sprites.py`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
 ## Parte 2: tabela
 
-Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `placed feature`, `modificador de bioma`, `tipo de dano`, `tipo de receita`, `fluido`, `tipo de ticket`. Um id que é bloco e item tem duas linhas. Pacote: o de `com.goodoldtimes` que registra o id. Execução: o plano que o criou.
+Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `placed feature`, `modificador de bioma`, `tipo de dano`, `tipo de receita`, `fluido`, `tipo de ticket`, `encantamento`. Um id que é bloco e item tem duas linhas. Pacote: o de `com.goodoldtimes` que registra o id. Execução: o plano que o criou.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
@@ -812,3 +813,48 @@ As três músicas do jar original: eventos de som `good-old-times:musicbox.still
 | `good-old-times:ender_chest_dye` | tipo de receita | `enderstorage` | storage-music |
 
 Componente de dados da área: `good-old-times:ender_frequency` (a frequência de um baú do Ender como item, um inteiro de 0 a 4095; salvo com a pilha e enviado ao cliente; `EnderStorage.FREQUENCY`). Dados salvos do mundo da área: `good-old-times:ender_storage` (os inventários de todas as frequências, guardados com o Overworld; `EnderStorageState`). Payload da área: `good-old-times:ender_open` (do servidor para o cliente, quando uma frequência passa a ter alguém com ela aberta ou deixa de ter; `EnderOpenPayload`). Pacote `enderstorage`, execução storage-music. Ficam fora da tabela pelo mesmo motivo de `good-old-times:charge`. Ids só do cliente: o renderizador de modelo especial `good-old-times:ender_chest` (o item do baú desenhado como o baú; `EnderChestItemRenderer`) e as propriedades de modelo de item `good-old-times:ender_colour` (a cor de um botão da frequência; `EnderPouchModelProperties.Colour`) e `good-old-times:ender_open` (a frequência aberta, segundo o payload `good-old-times:ender_open`; `EnderPouchModelProperties.Open`).
+
+### RedPower 2: materiais
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### RedPower 2: minérios
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### RedPower 2: pedras
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### RedPower 2: plantas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### RedPower 2: ferramentas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### RedPower 2: pintura
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### RedPower 2: fornalha de liga
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### RedPower 2: lâmpadas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### RedPower 2: ajustes
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
