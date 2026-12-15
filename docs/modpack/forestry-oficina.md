@@ -198,6 +198,10 @@ Diferença: no original a carpinteira só relia a grade com a tela aberta, e com
 
 Diferença: um cano do original entregava uma pilha inteira ou nada à grade e à caixa da carpinteira. Aqui vale a busca de itens do Fabric, item a item, e parte da pilha pode entrar.
 
+Diferença: ao puxar de um vizinho, o original somava 1 à pilha da grade sem olhar o limite, e um item que não empilha podia virar uma pilha de 2. Aqui a pilha nunca passa do limite do item.
+
+O clique com shift na carpinteira segue a ordem do original: completa a pilha da caixa e as da grade, depois o compartimento da caixa vazio, depois a grade.
+
 ## Adiado
 
 - **Todas as receitas da centrífuga, da carpinteira com itens de abelha (cápsula de iodo, malha pulsante, seda tecida, analisador de abelhas):** parte 4, execução `forestry-apiculture`.

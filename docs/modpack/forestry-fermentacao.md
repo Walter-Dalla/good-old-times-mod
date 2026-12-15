@@ -157,24 +157,26 @@ O que cada máquina salva e a chave do original. Além destes, a máquina salva 
 | fermentador | `fuelBurnTime` | `FuelBurnTime` |
 | fermentador | `fuelTotalTime` | `FuelTotalTime` |
 | fermentador | `fuelCurrentFerment` (unidades por passo do adubo queimando) | `FuelCurrentFerment` |
-| fermentador | `batch().modifier()` (modificador da receita do lote) | nenhuma: o original não salvava |
-| fermentador | `batch().product()` (fluido que o lote produz) | nenhuma: o original não salvava |
+| fermentador | `batch().modifier()` (modificador da receita do lote) | nenhuma: o original não salvava (aqui `BatchModifier`) |
+| fermentador | `batch().product()` (fluido que o lote produz) | nenhuma: o original não salvava (aqui `BatchProduct`) |
 | fermentador | `resourceTank` | `ResourceTank` |
 | fermentador | `productTank` | `ProductTank` |
 | alambique | `distillationTime` | `DistillationTime` |
 | alambique | `distillationTotalTime` | `DistillationTotalTime` |
 | alambique | `resourceTank` | `ResourceTank` |
 | alambique | `productTank` | `ProductTank` |
-| espremedor | `recipeId` (id da receita da contagem) | nenhuma: o original não salvava |
+| espremedor | `recipeId` (id da receita da contagem) | nenhuma: o original não salvava (aqui `RecipeId`) |
 | espremedor | `productionTime` | `ProductionTime` |
 | espremedor | `timePerItem` | `TimePerItem` |
-| espremedor | `pendingLiquid` | `PendingLiquids` (lista) |
-| espremedor | `pendingRemnant` | `PendingRemnants` (lista) |
+| espremedor | `pendingLiquid` | `PendingLiquids` (lista; aqui um só, `PendingLiquid`) |
+| espremedor | `pendingRemnant` | `PendingRemnants` (lista; aqui um só, `PendingRemnant`) |
 | espremedor | `productTank` | `ProductTank` |
 
 Todos começam em 0 ou vazios. As listas de pendentes do original nunca têm mais de um elemento (um ciclo novo só termina com as duas vazias), por isso a regra guarda um de cada.
 
 O valor da receita do lote não tem campo próprio: é o `fermentationTotalTime`. Sem lote em andamento, o modificador e o produto não são salvos.
+
+Depois de carregar o mundo, o alambique e o espremedor passam um tique parados, achando a receita de novo; os passos que faltam não mudam.
 
 ## Diferenças e manias
 
