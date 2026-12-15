@@ -4,11 +4,13 @@ import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.chest;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.IntSupplier;
 
 import com.goodoldtimes.buildcraft.AutoWorkbenchBlockEntity;
@@ -28,6 +30,9 @@ import com.goodoldtimes.logisticspipes.LogisticsDisplay;
 import com.goodoldtimes.logisticspipes.LogisticsLevel;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
+import com.goodoldtimes.logisticspipes.PipeHost;
+import com.goodoldtimes.logisticspipes.PipeLogic;
+import com.goodoldtimes.logisticspipes.ProviderLogic;
 import com.goodoldtimes.logisticspipes.RequestService;
 import com.goodoldtimes.logisticspipes.SatelliteLogic;
 import com.goodoldtimes.logisticspipes.SatelliteMenu;
@@ -527,6 +532,51 @@ public class LogisticsCraftGameTests {
 			check(helper, told.equals(List.of("message.good-old-times.logistics.request_loop")), "told " + told);
 			ListTag orders = saved(helper, CRAFTER).getCompoundOrEmpty("logic").getListOrEmpty("orders");
 			check(helper, orders.isEmpty(), "ordered " + orders);
+		}).thenSucceed();
+	}
+
+	/** With nothing loaded around it the crafter keeps its order; with its chest there again it serves it. */
+	@GameTest(maxTicks = 60)
+	public void crafterKeepsItsOrdersWhileItsSurroundingsAreNotLoaded(GameTestHelper helper) {
+		crafterWithChest(helper);
+		ordersOutliveUnloadedSurroundings(helper, host -> {
+			CraftingLogic crafter = new CraftingLogic(host);
+			crafter.slots().set(CraftingLogic.RESULT_SLOT, key(Items.STICK), 1);
+			crafter.orderCraft(key(Items.STICK), 1, UUID.randomUUID());
+			return crafter;
+		});
+	}
+
+	@GameTest(maxTicks = 60)
+	public void providerKeepsItsOrdersWhileItsSurroundingsAreNotLoaded(GameTestHelper helper) {
+		crafterWithChest(helper);
+		ordersOutliveUnloadedSurroundings(helper, host -> {
+			ProviderLogic provider = new ProviderLogic(host);
+			provider.order(key(Items.STICK), 1, UUID.randomUUID());
+			return provider;
+		});
+	}
+
+	/**
+	 * Runs a logic with an order of one stick, in the pipe at {@link #CRAFTER} beside a chest with
+	 * two, as if the pipe stood where no chunk is loaded, and then where it is.
+	 */
+	private static void ordersOutliveUnloadedSurroundings(GameTestHelper helper, Function<PipeHost, PipeLogic> logic) {
+		chest(helper, MACHINE).setItem(0, new ItemStack(Items.STICK, 2));
+		BlockPos here = helper.absolutePos(CRAFTER);
+		BlockPos[] pos = {here.east(100_000)};
+		check(helper, !helper.getLevel().isLoaded(pos[0]), pos[0] + " is loaded");
+		PipeHost real = pipe(helper, CRAFTER).host();
+		PipeHost moved = (PipeHost) Proxy.newProxyInstance(PipeHost.class.getClassLoader(), new Class<?>[] {PipeHost.class},
+				(proxy, method, args) -> method.getName().equals("pos") ? pos[0] : method.invoke(real, args));
+		pipe(helper, CRAFTER).setLogicForTest(logic.apply(moved));
+		helper.startSequence().thenWaitUntil(() -> joined(helper, CRAFTER)).thenIdle(14).thenExecute(() -> {
+			holds(helper, MACHINE, Items.STICK, 2);
+			check(helper, saved(helper, CRAFTER).getCompoundOrEmpty("logic").getListOrEmpty("orders").size() == 1, "the order is gone");
+			pos[0] = here;
+		}).thenIdle(14).thenExecute(() -> {
+			holds(helper, MACHINE, Items.STICK, 1);
+			check(helper, saved(helper, CRAFTER).getCompoundOrEmpty("logic").getListOrEmpty("orders").isEmpty(), "the order is still there");
 		}).thenSucceed();
 	}
 

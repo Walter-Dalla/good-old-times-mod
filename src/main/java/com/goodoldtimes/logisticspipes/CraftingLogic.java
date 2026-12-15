@@ -212,7 +212,7 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 	@Override
 	public void tick() {
 		lost.tick(host);
-		if ((!orders.isEmpty() || extras > 0) && host.level().getGameTime() % PERIOD == 0) {
+		if ((!orders.isEmpty() || extras > 0) && host.level().getGameTime() % PERIOD == 0 && ProviderLogic.surroundingsLoaded(host)) {
 			collect();
 		}
 	}

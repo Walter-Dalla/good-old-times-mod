@@ -15,6 +15,7 @@ import com.goodoldtimes.logisticspipes.routing.TransportMode;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -110,10 +111,23 @@ public class ProviderLogic extends PipeLogic implements RequestService.Provides,
 
 	@Override
 	public void tick() {
-		if (!orders.isEmpty() && host.level().getGameTime() % ProviderRule.SEND_PERIOD == 0) {
+		if (!orders.isEmpty() && host.level().getGameTime() % ProviderRule.SEND_PERIOD == 0 && surroundingsLoaded(host)) {
 			serve(orders.removeFirst());
 			host.changed();
 		}
+	}
+
+	/**
+	 * Whether the six blocks around a pipe are loaded. Until they are, an inventory may be missing
+	 * only because its chunk is not there yet, and no order is given up for it.
+	 */
+	static boolean surroundingsLoaded(PipeHost host) {
+		for (Direction face : Direction.values()) {
+			if (!host.level().isLoaded(host.pos().relative(face))) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
