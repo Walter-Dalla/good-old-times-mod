@@ -185,6 +185,9 @@ public class LiquidSupplierLogic extends LogisticsSupplying.ListedRequester {
 			return false;
 		}
 		ItemStack empty = emptied(stack.copyWithCount(1), content);
+		if (empty == null) {
+			return false;
+		}
 		while (!stack.isEmpty() && pour(content, tank)) {
 			stack.shrink(1);
 			host.send(empty, face, null, TransportMode.UNKNOWN);
@@ -205,9 +208,10 @@ public class LiquidSupplierLogic extends LogisticsSupplying.ListedRequester {
 
 	/**
 	 * What is left of a container once emptied; empty for a can or a capsule, which is used up though
-	 * its own fluid storage would hand the empty one back.
+	 * its own fluid storage would hand the empty one back. Null for one that does not give all it
+	 * shows: it is not poured, or the tank would get more than the container lost.
 	 */
-	private static ItemStack emptied(ItemStack filled, ResourceAmount<FluidVariant> content) {
+	private static @Nullable ItemStack emptied(ItemStack filled, ResourceAmount<FluidVariant> content) {
 		LiquidContainers.Row row = LiquidContainers.byFilled(BuiltInRegistries.ITEM.getKey(filled.getItem()).toString());
 		if (row != null) {
 			return row.bucket() ? new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(row.empty()))) : ItemStack.EMPTY;
@@ -215,10 +219,12 @@ public class LiquidSupplierLogic extends LogisticsSupplying.ListedRequester {
 		Slot slot = new Slot(filled);
 		Storage<FluidVariant> storage = ContainerItemContext.ofSingleSlot(slot).find(FluidStorage.ITEM);
 		if (storage == null) {
-			return ItemStack.EMPTY;
+			return null;
 		}
 		try (Transaction transaction = Transaction.openOuter()) {
-			storage.extract(content.resource(), content.amount(), transaction);
+			if (storage.extract(content.resource(), content.amount(), transaction) < content.amount()) {
+				return null;
+			}
 			transaction.commit();
 		}
 		return slot.getStack();

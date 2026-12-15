@@ -48,6 +48,12 @@ import com.goodoldtimes.logisticspipes.SupplierLogic;
 import com.goodoldtimes.logisticspipes.routing.TransportMode;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.ExtractionOnlyStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,6 +72,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
@@ -474,6 +481,50 @@ public class LogisticsSupplyGameTests {
 		LiquidSupplierLogic loaded = loaded(helper, pipe(helper, SUPPLIER).saveWithFullMetadata(helper.getLevel().registryAccess())).logic(LiquidSupplierLogic.class);
 		loaded.items().set(0, key(Items.BUCKET), 1);
 		check(helper, loaded.items().count(key(Items.WATER_BUCKET)) == 3, "the slot shows " + loaded.items().get(0));
+		helper.succeed();
+	}
+
+	/** A container that shows a bucket of water and gives half of it; only this test uses the item. */
+	private static final class ShortContainer implements ExtractionOnlyStorage<FluidVariant>, SingleSlotStorage<FluidVariant> {
+		static final Item ITEM = Items.DRAGON_BREATH;
+
+		static {
+			FluidStorage.combinedItemApiProvider(ITEM).register(context -> new ShortContainer());
+		}
+
+		@Override
+		public long extract(FluidVariant resource, long maxAmount, TransactionContext transaction) {
+			return Math.min(maxAmount, FluidConstants.BUCKET / 2);
+		}
+
+		@Override
+		public boolean isResourceBlank() {
+			return false;
+		}
+
+		@Override
+		public FluidVariant getResource() {
+			return FluidVariant.of(Fluids.WATER);
+		}
+
+		@Override
+		public long getAmount() {
+			return FluidConstants.BUCKET;
+		}
+
+		@Override
+		public long getCapacity() {
+			return FluidConstants.BUCKET;
+		}
+	}
+
+	/** What does not give all it shows is not emptied: the tank gets nothing and the item goes on. */
+	@GameTest
+	public void containerThatGivesLessThanItShowsIsNotPoured(GameTestHelper helper) {
+		MoistenerBlockEntity machine = moistener(helper, Items.WATER_BUCKET, 1);
+		TravelingItem<ItemStack> item = new TravelingItem<>(new ItemStack(ShortContainer.ITEM), 0.1F, 1);
+		check(helper, !liquid(helper).takes(item, Direction.EAST) && item.stack().getCount() == 1, "the container was taken");
+		check(helper, machine.rule().tank().amount() == 0, "the tank holds " + machine.rule().tank().amount());
 		helper.succeed();
 	}
 
