@@ -826,5 +826,11 @@
 	"item.good-old-times.emerald_sickle": "Foice de Esmeralda",
 	"item.good-old-times.sapphire_sickle": "Foice de Safira",
 	"item.good-old-times.athame": "Athame",
-	"enchantment.good-old-times.disjunction": "Disjunção"
+	"enchantment.good-old-times.disjunction": "Disjunção",
+	"item.good-old-times.mouldy_wheat": "Trigo Mofado",
+	"item.good-old-times.decaying_wheat": "Trigo em Decomposição",
+	"item.good-old-times.mulch": "Palhada",
+	"item.good-old-times.hardened_machine": "Máquina Endurecida",
+	"item.good-old-times.impregnated_stick": "Graveto Impregnado",
+	"item.good-old-times.wood_pulp": "Polpa de Madeira"
 }

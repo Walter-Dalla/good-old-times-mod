@@ -826,5 +826,11 @@
 	"item.good-old-times.emerald_sickle": "Emerald Sickle",
 	"item.good-old-times.sapphire_sickle": "Sapphire Sickle",
 	"item.good-old-times.athame": "Athame",
-	"enchantment.good-old-times.disjunction": "Disjunction"
+	"enchantment.good-old-times.disjunction": "Disjunction",
+	"item.good-old-times.mouldy_wheat": "Mouldy Wheat",
+	"item.good-old-times.decaying_wheat": "Decaying Wheat",
+	"item.good-old-times.mulch": "Mulch",
+	"item.good-old-times.hardened_machine": "Hardened Machine",
+	"item.good-old-times.impregnated_stick": "Impregnated Stick",
+	"item.good-old-times.wood_pulp": "Wood Pulp"
 }

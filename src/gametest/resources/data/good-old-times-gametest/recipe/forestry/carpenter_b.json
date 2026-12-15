@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "time": 5,
+  "pattern": ["AS", "A "],
+  "key": { "A": "minecraft:amethyst_shard", "S": "minecraft:string" },
+  "result": { "id": "minecraft:tinted_glass" }
+}

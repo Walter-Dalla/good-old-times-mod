@@ -817,6 +817,18 @@ Laser, mesa de montagem, chips, fios e portões.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:mouldy_wheat` | item | `forestry` | forestry-factory |
+| `good-old-times:decaying_wheat` | item | `forestry` | forestry-factory |
+| `good-old-times:mulch` | item | `forestry` | forestry-factory |
+| `good-old-times:hardened_machine` | item | `forestry` | forestry-factory |
+| `good-old-times:impregnated_stick` | item | `forestry` | forestry-factory |
+| `good-old-times:wood_pulp` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_squeezer` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_fermenter` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_still` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_carpenter` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_moistener` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_centrifuge` | tipo de receita | `forestry` | forestry-factory |
 
 ### Forestry: engarrafamento
 

@@ -1,0 +1,6 @@
+{
+  "type": "good-old-times:forestry_moistener",
+  "ingredient": "minecraft:amethyst_shard",
+  "result": { "id": "minecraft:flint", "count": 2 },
+  "time": 40
+}

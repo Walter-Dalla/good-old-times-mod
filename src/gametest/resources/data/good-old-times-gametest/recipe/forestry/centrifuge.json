@@ -1,0 +1,9 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "minecraft:amethyst_shard",
+  "time": 5,
+  "products": [
+    { "id": "minecraft:flint", "count": 2, "chance": 100 },
+    { "id": "minecraft:string", "chance": 25 }
+  ]
+}

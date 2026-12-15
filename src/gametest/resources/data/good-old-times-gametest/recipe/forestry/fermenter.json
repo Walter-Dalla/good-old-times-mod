@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:forestry_fermenter",
+  "ingredient": "minecraft:amethyst_shard",
+  "value": 300,
+  "fluid": "minecraft:water",
+  "modifier": 1.5,
+  "result": "minecraft:lava"
+}
