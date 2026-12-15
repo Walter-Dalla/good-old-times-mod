@@ -111,3 +111,13 @@ O cano provedor (`ProviderLogic`) grava, no filho `logic` dos dados do cano:
 - Depois de carregado, o cano espera 20 ticks antes de voltar a enviar.
 
 O cano de pedido (`RequestLogic`) não salva nada: o histórico de disponibilidade (uma amostra a cada 1200 ticks, no máximo 20) recomeça vazio, como no original.
+
+O cano satélite (`SatelliteLogic`) grava, no mesmo filho `logic`:
+
+| Chave | Conteúdo | Ausente ou ilegível |
+|---|---|---|
+| `satelliteId` | o número do satélite | 0, desligado |
+
+- Cada número tem um só dono por dimensão; os botões pulam os números em uso.
+- Se, ao carregar, outro satélite já tem aquele número, o cano continua mostrando o seu, mas não recebe nada por ele; quando o outro o larga (muda de número ou sai da rede), o cano passa a ser o dono. No original os dois ficavam com o mesmo número, e qual deles recebia era imprevisível.
+- O que se perde no caminho é pedido de novo a cada 40 ticks, um item por pilha perdida, até a rede o ter. Essa lista não é salva, como no original.
