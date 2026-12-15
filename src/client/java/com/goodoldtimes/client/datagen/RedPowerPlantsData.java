@@ -3,7 +3,9 @@ package com.goodoldtimes.client.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.redpower.FlaxBlock;
 import com.goodoldtimes.redpower.RedPowerPlants;
+import com.goodoldtimes.redpower.world.FlaxRule;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -15,13 +17,17 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
@@ -117,7 +123,7 @@ final class RedPowerPlantsData {
 		}
 	}
 
-	/** The flower is a cross, its item the flat block texture. */
+	/** The flower is a cross, its item the flat block texture; flax has the crop model, one texture per age. */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
 			super(output);
@@ -126,11 +132,24 @@ final class RedPowerPlantsData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			generators.createCrossBlockWithDefaultItem(RedPowerPlants.INDIGO_FLOWER, BlockModelGenerators.PlantType.NOT_TINTED);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(RedPowerPlants.FLAX)
+					.with(PropertyDispatch.initial(FlaxBlock.AGE).generate(age -> BlockModelGenerators.plainVariant(flax(generators, age)))));
+		}
+
+		private static Identifier flax(BlockModelGenerators generators, int age) {
+			String look = switch (age) {
+				case FlaxRule.LOWER_HALF -> "_bottom";
+				case FlaxRule.UPPER_HALF -> "_top";
+				default -> "_stage" + age;
+			};
+			return ModelTemplates.CROP.createWithSuffix(RedPowerPlants.FLAX, look,
+					TextureMapping.crop(TextureMapping.getBlockTexture(RedPowerPlants.FLAX, look)), generators.modelOutput);
 		}
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.generateFlatItem(RedPowerPlants.INDIGO_DYE, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(RedPowerPlants.FLAX_SEEDS, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override

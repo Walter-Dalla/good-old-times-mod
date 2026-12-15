@@ -48,11 +48,11 @@ Planta de seis estágios, guardados de 0 a 5: de 0 a 3 está crescendo num bloco
 Terra arada **úmida** é a que tem umidade maior que zero.
 
 - **Plantar.** A semente de linho vai na face de cima de uma terra arada úmida que tenha dois blocos de ar em cima. Gasta uma semente e nasce no estágio 0. Em qualquer outro caso nada acontece.
-- **Crescer.** Num tick aleatório, um estágio de 0 a 3 sobe um com chance de 1 em 30, se a luz logo acima da planta for 9 ou mais, a terra arada de baixo estiver úmida e houver ar em cima. Ao passar de 3 para 4, a metade de cima aparece no bloco de ar. As duas metades da planta crescida não crescem mais.
-- **Farinha de osso.** Com as mesmas condições, sem o sorteio, leva qualquer estágio de 0 a 3 direto à planta crescida, de dois blocos. Na planta crescida não faz nada.
-- **Continuar em pé.** A metade de cima precisa da metade de baixo sob ela. As outras precisam de terra arada embaixo, úmida ou seca; e, de 0 a 3, também de ar em cima: cobrir uma planta nova a quebra. A metade de baixo não exige nada do que está em cima. A luz não quebra o linho.
+- **Crescer.** Num tick aleatório, um estágio de 0 a 3 sobe um com chance de 1 em 30, se a luz logo acima da planta for 9 ou mais (lida como as plantações do jogo atual leem a delas: a noite não a diminui), a terra arada de baixo estiver úmida e houver ar em cima. Ao passar de 3 para 4, a metade de cima aparece no bloco de ar. As duas metades da planta crescida não crescem mais.
+- **Farinha de osso.** Com as mesmas condições, sem o sorteio, leva qualquer estágio de 0 a 3 direto à planta crescida, de dois blocos. Na planta crescida não faz nada. Quando não faz efeito, a farinha não é gasta.
+- **Continuar em pé.** A metade de cima precisa da metade de baixo sob ela. As outras precisam de terra arada embaixo, úmida ou seca; e, de 0 a 3, também de ar em cima: cobrir uma planta nova a quebra. A metade de baixo não exige nada do que está em cima: sem a de cima ela continua em pé, e a de cima não volta a crescer. A luz não quebra o linho. Ele não segura a terra arada: seca, sem água por perto, ela volta a ser terra, e o linho quebra.
 
-**O que cai.** Cada metade é quebrada e sorteada por si, então a planta inteira dá em dobro. Com Fortuna de nível F (0 sem o encantamento):
+**O que cai.** O bloco calcula o que solta, sem tabela de loot: mão, ferramenta, explosão e pistão dão o mesmo, salvo a Fortuna. Cada metade é quebrada e sorteada por si, então a planta inteira dá em dobro. Com Fortuna de nível F (0 sem o encantamento):
 
 - **Linha:** só nos estágios 4 e 5, 1 + (0 a 2) + (0 a F). Sem Fortuna, de 1 a 3; com Fortuna 3, de 1 a 6.
 - **Sementes:** 3 + F sorteios, cada um com a chance do estágio. Sem Fortuna, de 0 a 3.

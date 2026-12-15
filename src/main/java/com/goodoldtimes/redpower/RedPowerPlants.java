@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
-/** Registration of the RedPower 2 plants: the indigo flower and its dye. Called from {@link RedPower#register()}. */
+/** Registration of the RedPower 2 plants: the indigo flower and its dye, flax and its seeds. Called from {@link RedPower#register()}. */
 public final class RedPowerPlants {
 	/** How long the stew of the indigo flower lets one jump higher, in seconds: the cornflower's. */
 	private static final float STEW_SECONDS = 5.0F;
@@ -29,11 +29,16 @@ public final class RedPowerPlants {
 	public static final Item INDIGO_DYE = CoreItems.register("indigo_dye", Item::new,
 			new Item.Properties().component(DataComponents.DYE, DyeColor.BLUE));
 
+	/** Flax has no item of its own: {@link #FLAX_SEEDS} plants it, and its drops are computed by the block. */
+	public static final FlaxBlock FLAX = CoreBlocks.register("flax", FlaxBlock::new, plant().randomTicks().noLootTable(),
+			CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+	public static final FlaxSeedsItem FLAX_SEEDS = CoreItems.register("flax_seeds", FlaxSeedsItem::new, new Item.Properties());
+
 	private RedPowerPlants() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(INDIGO_FLOWER_ITEM, INDIGO_DYE);
+		CoreCreativeTab.add(INDIGO_FLOWER_ITEM, INDIGO_DYE, FLAX_SEEDS);
 	}
 
 	/** Broken at once, nothing collides with it, grass sound; a piston breaks it. */

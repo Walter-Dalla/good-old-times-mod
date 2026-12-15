@@ -82,11 +82,27 @@ class RedPowerPlantsDataTest {
 				read(ASSETS.resolve("models/item/indigo_flower.json")).getAsJsonObject("textures").get("layer0").getAsString());
 	}
 
+	@Test
+	void eachAgeOfFlaxHasTheCropModelOfItsTexture() throws IOException {
+		List<String> looks = List.of("flax_stage0", "flax_stage1", "flax_stage2", "flax_stage3", "flax_bottom", "flax_top");
+		JsonObject variants = read(ASSETS.resolve("blockstates/flax.json")).getAsJsonObject("variants");
+		assertEquals(looks.size(), variants.size());
+		for (int age = 0; age < looks.size(); age++) {
+			String path = NS + "block/" + looks.get(age);
+			assertEquals(path, variants.getAsJsonObject("age=" + age).get("model").getAsString(), "age " + age);
+			JsonObject model = read(ASSETS.resolve("models/block/" + looks.get(age) + ".json"));
+			assertEquals("minecraft:block/crop", model.get("parent").getAsString(), path);
+			assertEquals(path, model.getAsJsonObject("textures").get("crop").getAsString(), path);
+		}
+	}
+
 	/** Lang key, English name, Portuguese name. */
 	static Stream<Arguments> names() {
 		return Stream.of(
 				Arguments.of("block.good-old-times.indigo_flower", "Indigo Flower", "Flor Índigo"),
-				Arguments.of("item.good-old-times.indigo_dye", "Indigo Dye", "Corante Índigo"));
+				Arguments.of("item.good-old-times.indigo_dye", "Indigo Dye", "Corante Índigo"),
+				Arguments.of("block.good-old-times.flax", "Flax", "Linho"),
+				Arguments.of("item.good-old-times.flax_seeds", "Flax Seeds", "Sementes de Linho"));
 	}
 
 	@ParameterizedTest
