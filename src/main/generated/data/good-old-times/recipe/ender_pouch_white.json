@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "minecraft:white_wool",
+    "b": "minecraft:blaze_powder",
+    "l": "minecraft:leather",
+    "p": "minecraft:ender_pearl"
+  },
+  "pattern": [
+    "blb",
+    "lpl",
+    "bWb"
+  ],
+  "result": {
+    "components": {
+      "good-old-times:ender_frequency": 0
+    },
+    "id": "good-old-times:ender_pouch"
+  }
+}

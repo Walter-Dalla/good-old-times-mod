@@ -1,12 +1,15 @@
 package com.goodoldtimes.gametest;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BiConsumer;
 
 import com.goodoldtimes.enderstorage.EnderChestBlockEntity;
+import com.goodoldtimes.enderstorage.EnderChestDyeRecipe;
 import com.goodoldtimes.enderstorage.EnderFrequency;
 import com.goodoldtimes.enderstorage.EnderInventory;
+import com.goodoldtimes.enderstorage.EnderOpenPayload;
 import com.goodoldtimes.enderstorage.EnderStorage;
 import com.goodoldtimes.enderstorage.EnderStorageState;
 
@@ -37,6 +40,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -63,6 +67,10 @@ public class EnderStorageGameTests {
 	private static final int SCATTER = 0x10D;
 	private static final int CLEARED = 0x10E;
 	private static final int DIRTY = 0x10F;
+	private static final int POUCH_TAKES = 0x201;
+	private static final int POUCH_OPENS = 0x202;
+	private static final int BROADCAST = 0x203;
+	private static final int LEAVING = 0x204;
 	/** Block-local x of the centre of button 0 on a chest facing south with the lid closed. */
 	private static final double BUTTON_0_X = 0.3125;
 	private static final BlockPos CHEST = new BlockPos(2, 2, 2);
@@ -404,6 +412,210 @@ public class EnderStorageGameTests {
 		check(helper, state.isDirty(), "an item put in through the chest left the store clean");
 		chest.removeItemNoUpdate(0);
 		helper.succeed();
+	}
+
+	/**
+	 * A pouch used on a chest takes the chest's frequency, standing (the chest's own branch) and
+	 * sneaking (the pouch's {@code useOn}); no screen opens either way.
+	 */
+	@GameTest
+	public void pouchTakesTheChestsFrequency(GameTestHelper helper) {
+		chest(helper, CHEST, POUCH_TAKES);
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			for (boolean sneaking : new boolean[] {false, true}) {
+				ItemStack pouch = new ItemStack(EnderStorage.ENDER_POUCH);
+				player.setItemInHand(InteractionHand.MAIN_HAND, pouch);
+				player.setShiftKeyDown(sneaking);
+				InteractionResult result = rightClick(helper, player, pouch, CHEST, Direction.UP);
+				Integer frequency = pouch.get(EnderStorage.FREQUENCY);
+				check(helper, result.consumesAction(), "sneaking " + sneaking + ": result " + result);
+				check(helper, frequency != null && frequency == POUCH_TAKES, "sneaking " + sneaking + ": pouch frequency " + frequency);
+				check(helper, player.containerMenu == player.inventoryMenu, "sneaking " + sneaking + ": a menu opened: " + player.containerMenu);
+			}
+		} finally {
+			remove(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/** A pouch used in the air opens a three-row chest menu over its frequency's inventory. */
+	@GameTest
+	public void pouchOpensItsFrequency(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, POUCH_OPENS);
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			ItemStack pouch = pouch(POUCH_OPENS);
+			player.setItemInHand(InteractionHand.MAIN_HAND, pouch);
+			InteractionResult result = player.gameMode.useItem(player, helper.getLevel(), pouch, InteractionHand.MAIN_HAND);
+			check(helper, result.consumesAction(), "result " + result);
+			check(helper, player.containerMenu instanceof ChestMenu menu && menu.getContainer() == inventory, "menu " + player.containerMenu);
+			player.closeContainer();
+		} finally {
+			remove(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Two players open one frequency through their pouches and close it, the second inside the
+	 * first: one {@code open} message when the first opens and one {@code closed} when the last closes.
+	 */
+	@GameTest
+	public void openingBroadcastsOnceAndClosingOnce(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, BROADCAST);
+		EnderOpenPayload.SENT.removeIf(payload -> payload.frequency() == BROADCAST);
+		ServerPlayer first = survivalPlayer(helper);
+		ServerPlayer second = survivalPlayer(helper);
+		try {
+			openPouch(helper, first, BROADCAST);
+			openPouch(helper, second, BROADCAST);
+			check(helper, inventory.openCount() == 2, "open count " + inventory.openCount());
+			second.closeContainer();
+			first.closeContainer();
+			List<EnderOpenPayload> sent = sent(BROADCAST);
+			check(helper, sent.equals(List.of(new EnderOpenPayload(BROADCAST, true), new EnderOpenPayload(BROADCAST, false))), "sent " + sent);
+		} finally {
+			remove(helper, first);
+			remove(helper, second);
+		}
+		helper.succeed();
+	}
+
+	/** A player who leaves with the frequency open closes it: the open count goes back to 0. */
+	@GameTest
+	public void leavingPlayerReleasesTheFrequency(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, LEAVING);
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			openPouch(helper, player, LEAVING);
+			check(helper, inventory.openCount() == 1, "open count " + inventory.openCount());
+		} finally {
+			remove(helper, player);
+		}
+		check(helper, inventory.openCount() == 0, "open count after leaving " + inventory.openCount());
+		helper.succeed();
+	}
+
+	/**
+	 * A white chest in the top row over red, green and blue dyes gives one chest coloured red, green,
+	 * blue; the game hands the recipe a grid trimmed to 3 × 2.
+	 */
+	@GameTest
+	public void threeDyesRecolourAChest(GameTestHelper helper) {
+		CraftingInput input = grid(new ItemStack(EnderStorage.ENDER_CHEST_ITEM), Items.DYE.red(), Items.DYE.green(), Items.DYE.blue());
+		check(helper, input.width() == 3 && input.height() == 2, "grid not trimmed: " + input.width() + " × " + input.height());
+		checkRecoloured(helper, input, EnderFrequency.of(14, 13, 11));
+		helper.succeed();
+	}
+
+	/** The same with the chest in the middle row and the dyes in the bottom one: the original's second place. */
+	@GameTest
+	public void dyesRecolourAChestInTheMiddleRow(GameTestHelper helper) {
+		CraftingInput input = grid(1, new ItemStack(EnderStorage.ENDER_CHEST_ITEM), Items.DYE.yellow(), Items.DYE.black(), Items.DYE.white());
+		checkRecoloured(helper, input, EnderFrequency.of(4, 15, 0));
+		helper.succeed();
+	}
+
+	/**
+	 * Cells outside the chest and its dye row are not looked at: a stick in the top corner, with the
+	 * chest in the middle row, still recolours (the grid is then 3 × 3).
+	 */
+	@GameTest
+	public void anExtraItemDoesNotPreventTheRecolouring(GameTestHelper helper) {
+		List<ItemStack> cells = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+		cells.set(0, new ItemStack(Items.STICK));
+		cells.set(4, new ItemStack(EnderStorage.ENDER_CHEST_ITEM));
+		cells.set(6, new ItemStack(Items.DYE.red()));
+		cells.set(7, new ItemStack(Items.DYE.red()));
+		cells.set(8, new ItemStack(Items.DYE.red()));
+		CraftingInput input = trimmed(cells);
+		check(helper, input.width() == 3 && input.height() == 3, "grid " + input.width() + " × " + input.height());
+		checkRecoloured(helper, input, EnderFrequency.of(14, 14, 14));
+		helper.succeed();
+	}
+
+	/** A chest in the bottom row, with its dyes above it, is no recolouring. */
+	@GameTest
+	public void dyesAboveTheChestDoNotMatch(GameTestHelper helper) {
+		List<ItemStack> cells = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+		cells.set(3, new ItemStack(Items.DYE.red()));
+		cells.set(4, new ItemStack(Items.DYE.red()));
+		cells.set(5, new ItemStack(Items.DYE.red()));
+		cells.set(7, new ItemStack(EnderStorage.ENDER_CHEST_ITEM));
+		CraftingInput input = trimmed(cells);
+		check(helper, !EnderChestDyeRecipe.INSTANCE.matches(input, helper.getLevel()), "the recipe matches " + input.items());
+		helper.succeed();
+	}
+
+	/** A chest over two dyes and an empty cell is no recolouring. */
+	@GameTest
+	public void twoDyesDoNotMatch(GameTestHelper helper) {
+		CraftingInput input = grid(new ItemStack(EnderStorage.ENDER_CHEST_ITEM), Items.DYE.red(), Items.DYE.green(), Items.AIR);
+		check(helper, !EnderChestDyeRecipe.INSTANCE.matches(input, helper.getLevel()), "the recipe matches " + input.items());
+		helper.succeed();
+	}
+
+	/** A pouch over three dyes is not recoloured: only the chest is. */
+	@GameTest
+	public void aPouchIsNotRecoloured(GameTestHelper helper) {
+		CraftingInput input = grid(new ItemStack(EnderStorage.ENDER_POUCH), Items.DYE.red(), Items.DYE.green(), Items.DYE.blue());
+		check(helper, !EnderChestDyeRecipe.INSTANCE.matches(input, helper.getLevel()), "the recipe matches " + input.items());
+		helper.succeed();
+	}
+
+	/** {@link #grid(int, ItemStack, Item, Item, Item)} with the chest in the top row. */
+	private static CraftingInput grid(ItemStack chest, Item left, Item middle, Item right) {
+		return grid(0, chest, left, middle, right);
+	}
+
+	/**
+	 * A 3 × 3 crafting grid with {@code chest} in the middle cell of row {@code row} and three items
+	 * in the row below, handed over as the crafting menu hands it: trimmed to the occupied
+	 * rectangle ({@link CraftingInput#ofPositioned}).
+	 */
+	private static CraftingInput grid(int row, ItemStack chest, Item left, Item middle, Item right) {
+		List<ItemStack> cells = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+		cells.set(row * 3 + 1, chest);
+		cells.set(row * 3 + 3, new ItemStack(left));
+		cells.set(row * 3 + 4, new ItemStack(middle));
+		cells.set(row * 3 + 5, new ItemStack(right));
+		return trimmed(cells);
+	}
+
+	/** The 3 × 3 {@code cells} (row after row) trimmed as the crafting menu trims them. */
+	private static CraftingInput trimmed(List<ItemStack> cells) {
+		return CraftingInput.ofPositioned(3, 3, cells).input();
+	}
+
+	/** The recipe matches {@code input} and makes one chest on {@code frequency}. */
+	private static void checkRecoloured(GameTestHelper helper, CraftingInput input, int frequency) {
+		check(helper, EnderChestDyeRecipe.INSTANCE.matches(input, helper.getLevel()), "the recipe does not match " + input.items());
+		ItemStack result = EnderChestDyeRecipe.INSTANCE.assemble(input);
+		Integer made = result.get(EnderStorage.FREQUENCY);
+		check(helper, result.is(EnderStorage.ENDER_CHEST_ITEM) && result.getCount() == 1, "result " + result);
+		check(helper, made != null && made == frequency, "frequency " + made);
+	}
+
+	/** {@code player} uses a pouch on {@code frequency} in the air, which opens that frequency. */
+	private static void openPouch(GameTestHelper helper, ServerPlayer player, int frequency) {
+		ItemStack pouch = pouch(frequency);
+		player.setItemInHand(InteractionHand.MAIN_HAND, pouch);
+		player.gameMode.useItem(player, helper.getLevel(), pouch, InteractionHand.MAIN_HAND);
+	}
+
+	/** The messages broadcast for {@code frequency}, in order. */
+	private static List<EnderOpenPayload> sent(int frequency) {
+		synchronized (EnderOpenPayload.SENT) {
+			return EnderOpenPayload.SENT.stream().filter(payload -> payload.frequency() == frequency).toList();
+		}
+	}
+
+	/** A pouch on {@code frequency}. */
+	private static ItemStack pouch(int frequency) {
+		ItemStack pouch = new ItemStack(EnderStorage.ENDER_POUCH);
+		pouch.set(EnderStorage.FREQUENCY, frequency);
+		return pouch;
 	}
 
 	private static int count(Container container, Item item) {
