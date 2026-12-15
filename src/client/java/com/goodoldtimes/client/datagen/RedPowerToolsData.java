@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
@@ -68,6 +69,18 @@ final class RedPowerToolsData {
 						tool(RecipeCategory.COMBAT, tools.sword(), tools.gem(), "M", "M", "S");
 						tool(RecipeCategory.TOOLS, tools.hoe(), tools.gem(), "MM", " S", " S");
 					}
+					sickle(RedPowerTools.WOODEN_SICKLE, ItemTags.PLANKS);
+					sickle(RedPowerTools.STONE_SICKLE, ItemTags.STONE_TOOL_MATERIALS);
+					sickle(RedPowerTools.IRON_SICKLE, ConventionalItemTags.IRON_INGOTS);
+					sickle(RedPowerTools.GOLDEN_SICKLE, ConventionalItemTags.GOLD_INGOTS);
+					sickle(RedPowerTools.DIAMOND_SICKLE, ConventionalItemTags.DIAMOND_GEMS);
+					sickle(RedPowerTools.RUBY_SICKLE, RedPowerTools.RUBY.gem());
+					sickle(RedPowerTools.EMERALD_SICKLE, RedPowerTools.EMERALD.gem());
+					sickle(RedPowerTools.SAPPHIRE_SICKLE, RedPowerTools.SAPPHIRE.gem());
+				}
+
+				private void sickle(Item result, TagKey<Item> material) {
+					tool(RecipeCategory.TOOLS, result, material, " M ", "  M", "SM ");
 				}
 
 				/** The material ({@code M}) and sticks ({@code S}) in {@code rows}. */
@@ -104,6 +117,7 @@ final class RedPowerToolsData {
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
 			RedPowerTools.gemTools().forEach(tools -> tools.items().forEach(item -> handheld(generators, item)));
+			RedPowerTools.sickles().forEach(item -> handheld(generators, item));
 		}
 
 		private static void handheld(ItemModelGenerators generators, Item item) {

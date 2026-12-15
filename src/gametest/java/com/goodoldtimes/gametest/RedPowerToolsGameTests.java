@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -22,12 +23,18 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** In-world checks of the RedPower 2 gem tools, sickles and athame. */
 public class RedPowerToolsGameTests {
-	/** Where the target stands. */
+	/** Where the target stands, and the block broken with a sickle. */
 	private static final BlockPos CENTER = new BlockPos(3, 1, 3);
 
 	/** A gem pickaxe has iron's level at the diamond's speed: diamond ore drops, obsidian does not. */
@@ -65,6 +72,107 @@ public class RedPowerToolsGameTests {
 			}
 		}
 		helper.succeed();
+	}
+
+	/** A 7 by 7 of short grass: breaking the middle one cuts the 24 around it for one use, and the outer ring stays. */
+	@GameTest
+	public void sickleCutsTheFiveByFive(GameTestHelper helper) {
+		surround(helper, 3, Blocks.SHORT_GRASS);
+		helper.setBlock(CENTER, Blocks.SHORT_GRASS);
+		ItemStack sickle = breakCenter(helper, RedPowerTools.GOLDEN_SICKLE);
+		for (int dx = -3; dx <= 3; dx++) {
+			for (int dz = -3; dz <= 3; dz++) {
+				boolean ring = Math.max(Math.abs(dx), Math.abs(dz)) == 3;
+				BlockState state = helper.getBlockState(CENTER.offset(dx, 0, dz));
+				check(helper, state.is(ring ? Blocks.SHORT_GRASS : Blocks.AIR), dx + ", " + dz + " is " + state);
+			}
+		}
+		check(helper, sickle.getDamageValue() == 1, "the swing spent " + sickle.getDamageValue() + " uses");
+		helper.succeed();
+	}
+
+	/** Any block broken sets the cut off; a plant one block high and one two blocks high each drop themselves once. */
+	@GameTest
+	public void sickleDropsWhatItCuts(GameTestHelper helper) {
+		surround(helper, 2, Blocks.AIR);
+		helper.setBlock(CENTER, Blocks.STONE);
+		helper.setBlock(CENTER.east(), Blocks.DANDELION);
+		BlockState bush = Blocks.ROSE_BUSH.defaultBlockState();
+		helper.setBlock(CENTER.west().above(), bush.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+		helper.setBlock(CENTER.west(), bush);
+		check(helper, helper.getBlockState(CENTER.west()).is(Blocks.ROSE_BUSH), "the rose bush did not stand");
+		ItemStack sickle = breakCenter(helper, RedPowerTools.IRON_SICKLE);
+		check(helper, helper.getBlockState(CENTER.east()).isAir(), "the dandelion stayed");
+		check(helper, helper.getBlockState(CENTER.west()).isAir(), "the rose bush stayed");
+		check(helper, helper.getBlockState(CENTER.west().above()).isAir(), "the top of the rose bush stayed");
+		helper.assertItemEntityCountIs(Items.DANDELION, CENTER, 4.0, 1);
+		helper.assertItemEntityCountIs(Items.ROSE_BUSH, CENTER, 4.0, 1);
+		check(helper, sickle.getDamageValue() == 1, "the swing spent " + sickle.getDamageValue() + " uses");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void sickleSpendsNothingWithoutPlants(GameTestHelper helper) {
+		surround(helper, 2, Blocks.AIR);
+		helper.setBlock(CENTER, Blocks.DIRT);
+		ItemStack sickle = breakCenter(helper, RedPowerTools.WOODEN_SICKLE);
+		check(helper, helper.getBlockState(CENTER).isAir(), "the dirt stayed");
+		check(helper, sickle.getDamageValue() == 0, "the swing spent " + sickle.getDamageValue() + " uses");
+		helper.succeed();
+	}
+
+	/** Leaves are no plant to a sickle, not even when one of them is the block broken. */
+	@GameTest
+	public void sickleLeavesLeavesAlone(GameTestHelper helper) {
+		BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+		helper.setBlock(CENTER, leaves);
+		helper.setBlock(CENTER.east(), leaves);
+		helper.setBlock(CENTER.north(2), leaves);
+		ItemStack sickle = breakCenter(helper, RedPowerTools.RUBY_SICKLE);
+		check(helper, helper.getBlockState(CENTER).isAir(), "the broken leaves stayed");
+		check(helper, helper.getBlockState(CENTER.east()).is(Blocks.OAK_LEAVES), "the leaves beside were cut");
+		check(helper, helper.getBlockState(CENTER.north(2)).is(Blocks.OAK_LEAVES), "the leaves two blocks away were cut");
+		check(helper, sickle.getDamageValue() == 0, "the swing spent " + sickle.getDamageValue() + " uses");
+		helper.succeed();
+	}
+
+	/** Uses of each sickle, one to a stack, no enchanting. */
+	@GameTest
+	public void sickleUsesFollowTheMaterial(GameTestHelper helper) {
+		int[] uses = {59, 131, 250, 32, 1561, 500, 500, 500};
+		for (int i = 0; i < uses.length; i++) {
+			ItemStack sickle = new ItemStack(RedPowerTools.sickles().get(i));
+			check(helper, sickle.getMaxDamage() == uses[i], sickle + " has " + sickle.getMaxDamage() + " uses");
+			check(helper, sickle.getMaxStackSize() == 1, sickle + " stacks to " + sickle.getMaxStackSize());
+			check(helper, !sickle.isEnchantable(), sickle + " is enchantable");
+		}
+		helper.succeed();
+	}
+
+	/** Grass blocks under, and {@code block} on, every cell up to {@code reach} from {@link #CENTER} but the middle one. */
+	private static void surround(GameTestHelper helper, int reach, Block block) {
+		for (int dx = -reach; dx <= reach; dx++) {
+			for (int dz = -reach; dz <= reach; dz++) {
+				helper.setBlock(CENTER.offset(dx, -1, dz), Blocks.GRASS_BLOCK);
+				if (dx != 0 || dz != 0) {
+					helper.setBlock(CENTER.offset(dx, 0, dz), block);
+				}
+			}
+		}
+	}
+
+	/** A survival player breaks the block at {@link #CENTER} with a new {@code sickle}, which is returned. */
+	private static ItemStack breakCenter(GameTestHelper helper, Item sickle) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+			ItemStack stack = new ItemStack(sickle);
+			player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+			player.gameMode.destroyBlock(helper.absolutePos(CENTER));
+			return stack;
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
 	}
 
 	private static LivingEntity golem(GameTestHelper helper) {

@@ -934,6 +934,14 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 | `good-old-times:sapphire_shovel` | item | `redpower` | redpower-world |
 | `good-old-times:sapphire_sword` | item | `redpower` | redpower-world |
 | `good-old-times:sapphire_hoe` | item | `redpower` | redpower-world |
+| `good-old-times:wooden_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:stone_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:iron_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:golden_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:diamond_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:ruby_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_sickle` | item | `redpower` | redpower-world |
 
 ### RedPower 2: pintura
 

@@ -16,7 +16,7 @@ import net.minecraft.world.item.ToolMaterial;
 
 /**
  * Registration of RedPower 2's tools ({@code docs/modpack/redpower-2-ferramentas.md}): the ruby,
- * emerald and sapphire tools. Called from {@link RedPower#register()}.
+ * emerald and sapphire tools and the sickles. Called from {@link RedPower#register()}.
  */
 public final class RedPowerTools {
 	/** Uses of every gem tool. */
@@ -28,6 +28,15 @@ public final class RedPowerTools {
 	/** Of the game's emerald. */
 	public static final GemTools EMERALD = gemTools("emerald", ConventionalItemTags.EMERALD_GEMS);
 	public static final GemTools SAPPHIRE = gemTools("sapphire", TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "gems/sapphire")));
+
+	public static final SickleItem WOODEN_SICKLE = sickle("wooden_sickle", 59);
+	public static final SickleItem STONE_SICKLE = sickle("stone_sickle", 131);
+	public static final SickleItem IRON_SICKLE = sickle("iron_sickle", 250);
+	public static final SickleItem GOLDEN_SICKLE = sickle("golden_sickle", 32);
+	public static final SickleItem DIAMOND_SICKLE = sickle("diamond_sickle", 1561);
+	public static final SickleItem RUBY_SICKLE = sickle("ruby_sickle", GEM_USES);
+	public static final SickleItem EMERALD_SICKLE = sickle("emerald_sickle", GEM_USES);
+	public static final SickleItem SAPPHIRE_SICKLE = sickle("sapphire_sickle", GEM_USES);
 
 	private RedPowerTools() {
 	}
@@ -60,7 +69,18 @@ public final class RedPowerTools {
 		return List.of(RUBY, EMERALD, SAPPHIRE);
 	}
 
+	/** Durability gives it one to a stack; with no enchant value, the table refuses it. */
+	private static SickleItem sickle(String path, int uses) {
+		return CoreItems.register(path, SickleItem::new, new Item.Properties().durability(uses));
+	}
+
+	/** The eight sickles, in creative-tab order. */
+	public static List<Item> sickles() {
+		return List.of(WOODEN_SICKLE, STONE_SICKLE, IRON_SICKLE, GOLDEN_SICKLE, DIAMOND_SICKLE, RUBY_SICKLE, EMERALD_SICKLE, SAPPHIRE_SICKLE);
+	}
+
 	static void register() {
 		gemTools().forEach(tools -> CoreCreativeTab.add(tools.items().toArray(Item[]::new)));
+		CoreCreativeTab.add(sickles().toArray(Item[]::new));
 	}
 }

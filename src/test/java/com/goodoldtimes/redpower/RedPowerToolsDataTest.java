@@ -33,6 +33,17 @@ class RedPowerToolsDataTest {
 	private static final List<List<String>> GEMS = List.of(
 			List.of("ruby", "Ruby", "Rubi"), List.of("emerald", "Emerald", "Esmeralda"), List.of("sapphire", "Sapphire", "Safira"));
 
+	/** Sickle id, its material, English name, Portuguese name. */
+	private static final List<List<String>> SICKLES = List.of(
+			List.of("wooden_sickle", "#minecraft:planks", "Wooden Sickle", "Foice de Madeira"),
+			List.of("stone_sickle", "#minecraft:stone_tool_materials", "Stone Sickle", "Foice de Pedra"),
+			List.of("iron_sickle", "#c:ingots/iron", "Iron Sickle", "Foice de Ferro"),
+			List.of("golden_sickle", "#c:ingots/gold", "Golden Sickle", "Foice de Ouro"),
+			List.of("diamond_sickle", "#c:gems/diamond", "Diamond Sickle", "Foice de Diamante"),
+			List.of("ruby_sickle", "#c:gems/ruby", "Ruby Sickle", "Foice de Rubi"),
+			List.of("emerald_sickle", "#c:gems/emerald", "Emerald Sickle", "Foice de Esmeralda"),
+			List.of("sapphire_sickle", "#c:gems/sapphire", "Sapphire Sickle", "Foice de Safira"));
+
 	/** Tool id, what it is made of, its pattern ({@code M} the material, {@code S} a stick). */
 	static Stream<Arguments> recipes() {
 		List<Arguments> recipes = new ArrayList<>();
@@ -45,6 +56,7 @@ class RedPowerToolsDataTest {
 			recipes.add(Arguments.of(id + "_sword", tag, List.of("M", "M", "S")));
 			recipes.add(Arguments.of(id + "_hoe", tag, List.of("MM", " S", " S")));
 		}
+		SICKLES.forEach(sickle -> recipes.add(Arguments.of(sickle.get(0), sickle.get(1), List.of(" M ", "  M", "SM "))));
 		return recipes.stream();
 	}
 
@@ -94,6 +106,7 @@ class RedPowerToolsDataTest {
 						tool.get(2) + " de " + gem.get(2)));
 			}
 		}
+		SICKLES.forEach(sickle -> names.add(Arguments.of("item.good-old-times." + sickle.get(0), sickle.get(2), sickle.get(3))));
 		return names.stream();
 	}
 

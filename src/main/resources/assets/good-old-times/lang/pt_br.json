@@ -720,5 +720,13 @@
 	"item.good-old-times.sapphire_axe": "Machado de Safira",
 	"item.good-old-times.sapphire_shovel": "Pá de Safira",
 	"item.good-old-times.sapphire_sword": "Espada de Safira",
-	"item.good-old-times.sapphire_hoe": "Enxada de Safira"
+	"item.good-old-times.sapphire_hoe": "Enxada de Safira",
+	"item.good-old-times.wooden_sickle": "Foice de Madeira",
+	"item.good-old-times.stone_sickle": "Foice de Pedra",
+	"item.good-old-times.iron_sickle": "Foice de Ferro",
+	"item.good-old-times.golden_sickle": "Foice de Ouro",
+	"item.good-old-times.diamond_sickle": "Foice de Diamante",
+	"item.good-old-times.ruby_sickle": "Foice de Rubi",
+	"item.good-old-times.emerald_sickle": "Foice de Esmeralda",
+	"item.good-old-times.sapphire_sickle": "Foice de Safira"
 }
