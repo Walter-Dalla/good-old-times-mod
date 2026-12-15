@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -58,6 +59,33 @@ class RedPowerPaintDataTest {
 		assertNames(id, english, portuguese);
 	}
 
+	@Test
+	void theEmptyCanIsSevenTinplate() throws IOException {
+		assertShaped("paint_can", List.of("T T", "T T", "TTT"), Map.of("T", NS + "tinplate"));
+	}
+
+	/** Colour, English adjective, Portuguese feminine adjective. */
+	@ParameterizedTest
+	@CsvSource({"white, White, Branca", "orange, Orange, Laranja", "magenta, Magenta, Magenta", "light_blue, Light Blue, Azul-Clara",
+			"yellow, Yellow, Amarela", "lime, Lime, Verde-Limão", "pink, Pink, Rosa", "gray, Gray, Cinza",
+			"light_gray, Light Gray, Cinza-Clara", "cyan, Cyan, Ciano", "purple, Purple, Roxa", "blue, Blue, Azul",
+			"brown, Brown, Marrom", "green, Green, Verde", "red, Red, Vermelha", "black, Black, Preta"})
+	void everyColourHasItsCanAndBrush(String colour, String english, String portuguese) throws IOException {
+		assertShapeless(colour + "_paint_can", NS + colour + "_paint_can", 1, NS + "paint_can", "#c:dyes/" + colour,
+				NS + "flax_seeds", NS + "flax_seeds");
+		assertNames(colour + "_paint_can", english + " Paint", "Tinta " + portuguese);
+		assertNames(colour + "_paint_brush", english + " Paint Brush", "Pincel com Tinta " + portuguese);
+		assertModel(colour + "_paint_can", "minecraft:item/generated");
+		assertModel(colour + "_paint_brush", "minecraft:item/generated");
+	}
+
+	@ParameterizedTest
+	@CsvSource({"paint_can, Paint Can, Lata de Tinta", "paint_brush, Paint Brush, Pincel"})
+	void theEmptyCanAndTheDryBrushHaveNameAndModel(String id, String english, String portuguese) throws IOException {
+		assertNames(id, english, portuguese);
+		assertModel(id, "minecraft:item/generated");
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = {"diamond_drawplate", "wool_card"})
 	void toolsAreHeldLikeTools(String id) throws IOException {
@@ -103,7 +131,7 @@ class RedPowerPaintDataTest {
 	}
 
 	private static List<String> strings(Iterable<JsonElement> array) {
-		List<String> strings = new java.util.ArrayList<>();
+		List<String> strings = new ArrayList<>();
 		array.forEach(element -> strings.add(element.getAsString()));
 		return strings;
 	}

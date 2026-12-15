@@ -25,7 +25,7 @@ Nenhum dos que gastam pode ser consertado nem encantado.
 
 ## Usar a lata
 
-Com uma lata de cor na mão, o clique direito procura, da primeira à nona casa da barra de atalhos, a primeira que tenha **exatamente um** pincel seco. Esse pincel vira o da cor da lata, novo, na mesma casa, e a lata perde um uso. Uma pilha de dois ou mais pincéis secos é pulada, e as casas fora da barra não são olhadas. Sem um pincel que sirva, nada acontece e a lata não gasta.
+Com uma lata de cor na mão, o clique direito procura, da primeira à nona casa da barra de atalhos, a primeira que tenha **exatamente um** pincel seco. Esse pincel vira o da cor da lata, novo, na mesma casa, e a lata perde um uso. Uma pilha de dois ou mais pincéis secos é pulada, e as casas fora da barra não são olhadas. Sem um pincel que sirva, nada acontece e a lata não gasta. O braço não balança, e no modo criativo o pincel é pintado mas a lata não gasta.
 
 ## Usar o pincel
 

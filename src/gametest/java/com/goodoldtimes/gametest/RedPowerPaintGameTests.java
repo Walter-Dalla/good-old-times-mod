@@ -6,6 +6,7 @@ import com.goodoldtimes.redpower.RedPowerPaint;
 import com.goodoldtimes.redpower.world.PaintRule;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -13,6 +14,10 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -20,9 +25,15 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
 
 /** In-world checks of the RedPower 2 paint cans, paint brushes and wool card. */
 public class RedPowerPaintGameTests {
+	private static final Item RED_CAN = RedPowerPaint.paintCans().get(DyeColor.RED);
+	private static final Item RED_BRUSH = RedPowerPaint.paintBrushes().get(DyeColor.RED);
+	/** The first slot of a player's inventory that is not in the hotbar. */
+	private static final int AFTER_THE_HOTBAR = 9;
+
 	/** A new and a worn drawplate both draw wire, and each stays in its place of the grid with one use less. */
 	@GameTest
 	public void drawplateStaysWithOneUseLess(GameTestHelper helper) {
@@ -66,7 +77,87 @@ public class RedPowerPaintGameTests {
 	public void twoToolsDoNotJoinIntoOne(GameTestHelper helper) {
 		checkDoNotJoin(helper, RedPowerPaint.DIAMOND_DRAWPLATE);
 		checkDoNotJoin(helper, RedPowerPaint.WOOL_CARD);
+		checkDoNotJoin(helper, RED_CAN);
+		checkDoNotJoin(helper, RED_BRUSH);
 		helper.succeed();
+	}
+
+	/** The can in the hand paints the first dry brush, one per use, and those outside the hotbar stay dry. */
+	@GameTest
+	public void canPaintsTheFirstDryBrushOfTheHotbar(GameTestHelper helper) {
+		Player player = withCan(helper, GameType.SURVIVAL);
+		for (int slot : new int[] {3, 6, AFTER_THE_HOTBAR}) {
+			player.getInventory().setItem(slot, new ItemStack(RedPowerPaint.PAINT_BRUSH));
+		}
+		check(helper, useCan(helper, player).consumesAction(), "the can did nothing");
+		checkStack(helper, player.getInventory().getItem(3), RED_BRUSH, 1, 0);
+		checkStack(helper, player.getInventory().getItem(6), RedPowerPaint.PAINT_BRUSH, 1, 0);
+		checkStack(helper, player.getMainHandItem(), RED_CAN, 1, 1);
+		useCan(helper, player);
+		checkStack(helper, player.getInventory().getItem(6), RED_BRUSH, 1, 0);
+		checkStack(helper, player.getMainHandItem(), RED_CAN, 1, 2);
+		check(helper, !useCan(helper, player).consumesAction(), "the can painted with no dry brush in the hotbar");
+		checkStack(helper, player.getInventory().getItem(AFTER_THE_HOTBAR), RedPowerPaint.PAINT_BRUSH, 1, 0);
+		checkStack(helper, player.getMainHandItem(), RED_CAN, 1, 2);
+		helper.succeed();
+	}
+
+	/** Two dry brushes in one slot are passed over, and alone they leave the can as it was. */
+	@GameTest
+	public void canIgnoresAStackOfTwoBrushes(GameTestHelper helper) {
+		Player player = withCan(helper, GameType.SURVIVAL);
+		player.getInventory().setItem(2, new ItemStack(RedPowerPaint.PAINT_BRUSH, 2));
+		check(helper, !useCan(helper, player).consumesAction(), "the can painted a stack of two");
+		checkStack(helper, player.getMainHandItem(), RED_CAN, 1, 0);
+		player.getInventory().setItem(5, new ItemStack(RedPowerPaint.PAINT_BRUSH));
+		useCan(helper, player);
+		checkStack(helper, player.getInventory().getItem(2), RedPowerPaint.PAINT_BRUSH, 2, 0);
+		checkStack(helper, player.getInventory().getItem(5), RED_BRUSH, 1, 0);
+		helper.succeed();
+	}
+
+	/** A new can paints fifteen brushes, and the fifteenth leaves the empty can in the hand. */
+	@GameTest
+	public void canBecomesEmptyAfterFifteenUses(GameTestHelper helper) {
+		Player player = withCan(helper, GameType.SURVIVAL);
+		for (int use = 1; use <= 15; use++) {
+			checkStack(helper, player.getMainHandItem(), RED_CAN, 1, use - 1);
+			player.getInventory().setItem(4, new ItemStack(RedPowerPaint.PAINT_BRUSH));
+			useCan(helper, player);
+			checkStack(helper, player.getInventory().getItem(4), RED_BRUSH, 1, 0);
+		}
+		checkStack(helper, player.getMainHandItem(), RedPowerPaint.PAINT_CAN, 1, 0);
+		helper.succeed();
+	}
+
+	/** In creative mode the brush is painted and the can keeps its uses. */
+	@GameTest
+	public void canIsNotSpentInCreativeMode(GameTestHelper helper) {
+		Player player = withCan(helper, GameType.CREATIVE);
+		player.getInventory().setItem(4, new ItemStack(RedPowerPaint.PAINT_BRUSH));
+		useCan(helper, player);
+		checkStack(helper, player.getInventory().getItem(4), RED_BRUSH, 1, 0);
+		checkStack(helper, player.getMainHandItem(), RED_CAN, 1, 0);
+		helper.succeed();
+	}
+
+	/** A player with a new red can in the hand, in the first slot of the hotbar. */
+	private static Player withCan(GameTestHelper helper, GameType mode) {
+		Player player = helper.makeMockPlayer(mode);
+		mode.updatePlayerAbilities(player.getAbilities());
+		player.getInventory().setSelectedSlot(0);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RED_CAN));
+		return player;
+	}
+
+	/** A right click with the held item, which is then what the use made of it, as the game does. */
+	private static InteractionResult useCan(GameTestHelper helper, Player player) {
+		ItemStack held = player.getMainHandItem();
+		InteractionResult result = held.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		if (result instanceof InteractionResult.Success success) {
+			player.setItemInHand(InteractionHand.MAIN_HAND, Objects.requireNonNullElse(success.heldItemTransformedTo(), held));
+		}
+		return result;
 	}
 
 	/** What a recipe gives, and what it leaves in each place of the grid. */
