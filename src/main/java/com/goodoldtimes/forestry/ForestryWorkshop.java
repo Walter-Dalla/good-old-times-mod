@@ -39,6 +39,23 @@ public final class ForestryWorkshop {
 	public static final MenuType<CarpenterMenu> CARPENTER_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(CARPENTER_ID),
 			new MenuType<>(CarpenterMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** The id of the moistener's block, item, block entity type and menu. */
+	public static final String MOISTENER_ID = "moistener";
+
+	public static final FactoryMachineBlock MOISTENER = CoreBlocks.register(MOISTENER_ID,
+			properties -> new FactoryMachineBlock(properties, MoistenerBlockEntity::new), FactoryMachineBlock.machineProperties(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+
+	public static final BlockItem MOISTENER_ITEM = CoreItems.register(MOISTENER_ID, properties -> new BlockItem(MOISTENER, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	public static final BlockEntityType<MoistenerBlockEntity> MOISTENER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id(MOISTENER_ID), FabricBlockEntityTypeBuilder.create(MoistenerBlockEntity::new, MOISTENER).build());
+
+	/** The moistener's screen. */
+	public static final MenuType<MoistenerMenu> MOISTENER_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(MOISTENER_ID),
+			new MenuType<>(MoistenerMenu::client, FeatureFlags.VANILLA_SET));
+
 	private ForestryWorkshop() {
 	}
 
@@ -52,6 +69,8 @@ public final class ForestryWorkshop {
 
 	static void register() {
 		CoreCreativeTab.add(CARPENTER_ITEM);
+		CoreCreativeTab.add(MOISTENER_ITEM);
 		FactoryMachineBlockEntity.registerLookups(CARPENTER_ENTITY);
+		FactoryMachineBlockEntity.registerLookups(MOISTENER_ENTITY);
 	}
 }

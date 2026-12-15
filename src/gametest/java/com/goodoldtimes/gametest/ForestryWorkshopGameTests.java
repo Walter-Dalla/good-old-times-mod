@@ -1,6 +1,7 @@
 package com.goodoldtimes.gametest;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
@@ -10,9 +11,13 @@ import com.goodoldtimes.forestry.CarpenterMenu;
 import com.goodoldtimes.forestry.FactoryMachineBlockEntity;
 import com.goodoldtimes.forestry.ForestryBottling;
 import com.goodoldtimes.forestry.ForestryError;
+import com.goodoldtimes.forestry.ForestryRecipes;
 import com.goodoldtimes.forestry.ForestryWorkshop;
+import com.goodoldtimes.forestry.MoistenerBlockEntity;
+import com.goodoldtimes.forestry.MoistenerMenu;
 import com.goodoldtimes.forestry.factory.BottlerRule;
 import com.goodoldtimes.forestry.factory.CarpenterRule;
+import com.goodoldtimes.forestry.factory.MoistenerRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -29,11 +34,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -56,6 +63,12 @@ public class ForestryWorkshopGameTests {
 	/** Work steps of a craft with the box, and of one without: one starts it, the others count it. */
 	private static final int BOX_CRAFT_STEPS = 11;
 	private static final int PLAIN_CRAFT_STEPS = 6;
+	/** Ticks the light engine is given to follow the blocks placed. */
+	private static final int LIGHT_TICKS = 10;
+	/** The first slot of the moistener's stash. */
+	private static final int STASH_SLOT = 0;
+	/** The first hotbar slot of the moistener's menu: after its twelve and the 27 of the inventory. */
+	private static final int MOISTENER_HOTBAR = MoistenerRule.SLOTS + 27;
 
 	/** The class is registered and the game runs it. */
 	@GameTest
@@ -393,6 +406,360 @@ public class ForestryWorkshopGameTests {
 	private static void checkSupplies(GameTestHelper helper, ChestBlockEntity chest, int shards, int strings) {
 		check(helper, chest.countItem(Items.AMETHYST_SHARD) == shards && chest.countItem(Items.STRING) == strings,
 				"the chest at " + chest.getBlockPos() + " has " + chest.countItem(Items.AMETHYST_SHARD) + " and " + chest.countItem(Items.STRING));
+	}
+
+	/** One wheat of the stash is mulch back in the stash after exactly 455 ticks in the dark, with 450 of water. */
+	@GameTest
+	public void wheatRotsToMulchInTheDark(GameTestHelper helper) {
+		withMoistener(helper, 0, moistener -> checkRotting(helper, moistener, 455, 450));
+	}
+
+	/** At light 9, the slowest, the same takes 1805 ticks and 1800 of water. */
+	@GameTest
+	public void wheatRotsSlowestNearTheLightLimit(GameTestHelper helper) {
+		withMoistener(helper, 9, moistener -> checkRotting(helper, moistener, 1805, 1800));
+	}
+
+	private static void checkRotting(GameTestHelper helper, MoistenerBlockEntity moistener, int ticks, int water) {
+		moistener.setItem(STASH_SLOT, new ItemStack(Items.WHEAT));
+		moistener.setItem(MoistenerRule.RESOURCE_SLOT, new ItemStack(Items.WHEAT_SEEDS));
+		moistener.rule().tank().fill("minecraft:water", 3000, true);
+		run(helper, moistener, ticks - 1);
+		for (int slot = STASH_SLOT; slot < MoistenerRule.RESERVOIR_SLOT; slot++) {
+			check(helper, moistener.getItem(slot).isEmpty(), "in the stash a tick early: " + moistener.getItem(slot));
+		}
+		run(helper, moistener, 1);
+		checkSlot(helper, moistener, STASH_SLOT, ForestryRecipes.MULCH, 1);
+		checkUnits(helper, moistener, 3000 - water);
+		check(helper, moistener.countItem(Items.WHEAT) + moistener.countItem(ForestryRecipes.MOULDY_WHEAT) + moistener.countItem(ForestryRecipes.DECAYING_WHEAT) == 0,
+				"wheat left");
+	}
+
+	/** At light 12 it only empties the water bucket and says it is too bright; at 11 it works. */
+	@GameTest(maxTicks = 5 * LIGHT_TICKS)
+	public void moistenerStopsInBrightLight(GameTestHelper helper) {
+		withMoistener(helper, MoistenerRule.MAX_LIGHT + 1, moistener -> {
+			moistener.setItem(STASH_SLOT, new ItemStack(Items.WHEAT));
+			moistener.setItem(MoistenerRule.RESOURCE_SLOT, new ItemStack(Items.WHEAT_SEEDS));
+			moistener.setItem(MoistenerRule.PRODUCT_SLOT, new ItemStack(Items.WATER_BUCKET));
+			run(helper, moistener, 20);
+			check(helper, moistener.error() == ForestryError.NOT_GLOOMY, "error " + moistener.error());
+			checkSlot(helper, moistener, STASH_SLOT, Items.WHEAT, 1);
+			checkSlot(helper, moistener, MoistenerRule.PRODUCT_SLOT, Items.BUCKET, 1);
+			checkUnits(helper, moistener, 1000);
+			light(helper, MoistenerRule.MAX_LIGHT);
+			helper.runAfterDelay(LIGHT_TICKS, () -> {
+				// the machine has been ticking with the game: count from here
+				int water = moistener.rule().tank().amount();
+				int burn = moistener.rule().burnTime();
+				run(helper, moistener, 20);
+				check(helper, moistener.error() == ForestryError.OK, "error " + moistener.error());
+				check(helper, burn > 0 && moistener.rule().burnTime() == burn - 20, "time left " + moistener.rule().burnTime() + " after " + burn);
+				checkUnits(helper, moistener, water - 20);
+				helper.succeed();
+			});
+		}, false);
+	}
+
+	/**
+	 * With no recipe for its resource the wheat waits in the working slot, no water goes and it says
+	 * so; seeds put in by hand are looked up at once, and taking them out drops the work at once too.
+	 */
+	@GameTest
+	public void moistenerReportsNoRecipe(GameTestHelper helper) {
+		withMoistener(helper, 0, moistener -> {
+			moistener.setItem(STASH_SLOT, new ItemStack(Items.WHEAT, 3));
+			moistener.setItem(MoistenerRule.RESOURCE_SLOT, new ItemStack(Items.DIRT));
+			moistener.rule().tank().fill("minecraft:water", 1000, true);
+			run(helper, moistener, 30);
+			check(helper, moistener.error() == ForestryError.NO_RECIPE, "error " + moistener.error());
+			checkSlot(helper, moistener, MoistenerRule.WORKING_SLOT, Items.WHEAT, 1);
+			checkUnits(helper, moistener, 1000);
+
+			Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+			MoistenerMenu menu = MoistenerMenu.server(0, player.getInventory(), moistener);
+			menu.setCarried(new ItemStack(Items.WHEAT_SEEDS));
+			menu.clicked(MoistenerRule.RESOURCE_SLOT, 0, ContainerInput.PICKUP, player);
+			checkSlot(helper, moistener, MoistenerRule.RESOURCE_SLOT, Items.WHEAT_SEEDS, 1);
+			check(helper, moistener.rule().productionTime() == 5000, "time of the seeds " + moistener.rule().productionTime());
+			run(helper, moistener, 1);
+			check(helper, moistener.error() == ForestryError.OK, "error " + moistener.error());
+			menu.setCarried(ItemStack.EMPTY);
+			menu.clicked(MoistenerRule.RESOURCE_SLOT, 0, ContainerInput.PICKUP, player);
+			check(helper, moistener.rule().productionTime() == 0 && moistener.error() == ForestryError.NO_RECIPE, "still at work without seeds");
+		});
+	}
+
+	/** At speed 4 the first mycelium comes on tick 1268 and the second on tick 2535, 1250 of water each. */
+	@GameTest
+	public void seedsBecomeMycelium(GameTestHelper helper) {
+		withMoistener(helper, 0, moistener -> {
+			fillForMycelium(moistener);
+			run(helper, moistener, 1267);
+			check(helper, moistener.getItem(MoistenerRule.PRODUCT_SLOT).isEmpty(), "mycelium a tick early");
+			checkSlot(helper, moistener, MoistenerRule.RESOURCE_SLOT, Items.WHEAT_SEEDS, 2);
+			run(helper, moistener, 1);
+			checkSlot(helper, moistener, MoistenerRule.PRODUCT_SLOT, Items.MYCELIUM, 1);
+			checkSlot(helper, moistener, MoistenerRule.RESOURCE_SLOT, Items.WHEAT_SEEDS, 1);
+			checkUnits(helper, moistener, 10000 - 1250);
+			run(helper, moistener, 1266);
+			checkSlot(helper, moistener, MoistenerRule.PRODUCT_SLOT, Items.MYCELIUM, 1);
+			run(helper, moistener, 1);
+			checkSlot(helper, moistener, MoistenerRule.PRODUCT_SLOT, Items.MYCELIUM, 2);
+			check(helper, moistener.getItem(MoistenerRule.RESOURCE_SLOT).isEmpty(), "seeds left");
+			checkUnits(helper, moistener, 10000 - 2500);
+		});
+	}
+
+	/** Each working tick takes one unit of whatever liquid the tank holds and four of time; a dry tank stops it. */
+	@GameTest
+	public void moistenerUsesOneWaterPerTick(GameTestHelper helper) {
+		withMoistener(helper, 0, moistener -> {
+			fillForMycelium(moistener);
+			moistener.rule().tank().setFluid("minecraft:lava");
+			moistener.rule().tank().setAmount(30);
+			while (moistener.rule().burnTime() == 0) {
+				run(helper, moistener, 1);
+			}
+			checkUnits(helper, moistener, 30);
+			for (int tick = 1; tick <= 30; tick++) {
+				run(helper, moistener, 1);
+				checkUnits(helper, moistener, 30 - tick);
+				check(helper, moistener.rule().burnTime() == 300 - 4 * tick, "time left " + moistener.rule().burnTime() + " at tick " + tick);
+				check(helper, moistener.rule().productionTime() == 5000 - 4 * tick, "product in " + moistener.rule().productionTime() + " at tick " + tick);
+			}
+			run(helper, moistener, 10);
+			check(helper, moistener.rule().burnTime() == 180, "worked dry: " + moistener.rule().burnTime());
+		});
+	}
+
+	/** It takes MJ like the others and keeps all of it while it works. */
+	@GameTest
+	public void moistenerNeverUsesEnergy(GameTestHelper helper) {
+		withMoistener(helper, 0, moistener -> {
+			fillForMycelium(moistener);
+			MjReceiver receiver = BuildCraftEnergy.MJ.find(helper.getLevel(), moistener.getBlockPos(), null);
+			check(helper, receiver != null && receiver.minReceived() == 5 && receiver.maxReceived() == 25, "the MJ receiver");
+			check(helper, moistener.mj().capacity() == 500, "stores " + moistener.mj().capacity());
+			settle(helper, moistener);
+			for (int tick = 0; tick < 100; tick++) {
+				check(helper, poweredStep(helper, moistener) == 0.0F, "used MJ on tick " + tick);
+			}
+			check(helper, moistener.rule().productionTime() < 5000, "did not work");
+		});
+	}
+
+	/**
+	 * Water containers go to the product slot from any face. The rest goes to the resource from above
+	 * and below, and from the sides to the stash, tops up first and new stacks only while more than two
+	 * slots are free. The product comes out first, then what is done rotting, never wheat.
+	 */
+	@GameTest
+	public void moistenerSideAndTopAutomation(GameTestHelper helper) {
+		MoistenerBlockEntity moistener = moistenerAt(helper);
+		for (Direction side : Direction.values()) {
+			moistener.clearContent();
+			boolean vertical = side.getAxis().isVertical();
+			Storage<ItemVariant> storage = itemsFrom(helper, moistener, side);
+			insert(helper, storage, Items.WATER_BUCKET, 1, 1);
+			checkSlot(helper, moistener, MoistenerRule.PRODUCT_SLOT, Items.WATER_BUCKET, 1);
+			moistener.clearContent();
+
+			insert(helper, storage, Items.WHEAT, 1, 1);
+			checkSlot(helper, moistener, vertical ? MoistenerRule.RESOURCE_SLOT : MoistenerRule.RESERVOIR_SLOT - 1, Items.WHEAT, 1);
+			check(helper, moistener.countItem(Items.WHEAT) == 1, "wheat twice on " + side);
+			if (vertical) {
+				insert(helper, storage, Items.COBBLESTONE, 1, 0);
+			} else {
+				for (int slot = 0; slot < 3; slot++) {
+					moistener.setItem(slot, new ItemStack(Items.WHEAT, 64));
+				}
+				insert(helper, storage, Items.COBBLESTONE, 1, 0);
+				insert(helper, storage, Items.WHEAT, 1, 1);
+				checkSlot(helper, moistener, MoistenerRule.RESERVOIR_SLOT - 1, Items.WHEAT, 2);
+			}
+
+			moistener.clearContent();
+			moistener.setItem(0, new ItemStack(Items.WHEAT, 4));
+			moistener.setItem(1, new ItemStack(ForestryRecipes.MULCH, 4));
+			moistener.setItem(MoistenerRule.RESERVOIR_SLOT, new ItemStack(ForestryRecipes.MULCH));
+			moistener.setItem(MoistenerRule.WORKING_SLOT, new ItemStack(ForestryRecipes.MULCH));
+			moistener.setItem(MoistenerRule.RESOURCE_SLOT, new ItemStack(Items.WHEAT_SEEDS));
+			moistener.setItem(MoistenerRule.PRODUCT_SLOT, new ItemStack(Items.MYCELIUM));
+			extract(helper, storage, ForestryRecipes.MULCH, 1, 0);
+			extract(helper, storage, Items.MYCELIUM, 1, 1);
+			extract(helper, storage, ForestryRecipes.MULCH, 64, 4);
+			extract(helper, storage, Items.WHEAT, 1, 0);
+			extract(helper, storage, Items.WHEAT_SEEDS, 1, 0);
+		}
+		moistener.clearContent();
+		checkTakesAnyLiquid(helper, moistener);
+		moistener.rule().tank().setAmount(0);
+		moistener.setItem(MoistenerRule.PRODUCT_SLOT, new ItemStack(Items.LAVA_BUCKET));
+		run(helper, moistener, 3);
+		checkSlot(helper, moistener, MoistenerRule.PRODUCT_SLOT, Items.LAVA_BUCKET, 1);
+		checkUnits(helper, moistener, 0);
+		helper.succeed();
+	}
+
+	/**
+	 * Saved after 1000 of the 1268 ticks of a mycelium, the moistener ends it in the 268 left; a
+	 * product waiting for its slot and the light's warning come back too.
+	 */
+	@GameTest
+	public void moistenerFieldsSurviveSaveAndLoad(GameTestHelper helper) {
+		withMoistener(helper, 0, moistener -> {
+			fillForMycelium(moistener);
+			run(helper, moistener, 1000);
+			moistener.mj().setStored(55.5F);
+			MoistenerRule rule = moistener.rule();
+			MoistenerBlockEntity back = reloaded(helper, moistener);
+			check(helper, back.mj().stored() == 55.5F, "MJ " + back.mj().stored());
+			checkUnits(helper, back, rule.tank().amount());
+			check(helper, "minecraft:water".equals(back.rule().tank().fluid()), "fluid " + back.rule().tank().fluid());
+			check(helper, rule.burnTime() > 0 && back.rule().burnTime() == rule.burnTime() && back.rule().totalTime() == rule.totalTime(),
+					"wheat " + back.rule().burnTime() + " of " + back.rule().totalTime());
+			check(helper, back.rule().productionTime() == rule.productionTime() && back.rule().timePerItem() == 5000,
+					"product " + back.rule().productionTime() + " of " + back.rule().timePerItem());
+			check(helper, back.error() == ForestryError.OK, "error " + back.error());
+			run(helper, back, 267);
+			check(helper, back.getItem(MoistenerRule.PRODUCT_SLOT).isEmpty(), "mycelium a tick early after the load");
+			run(helper, back, 1);
+			checkSlot(helper, back, MoistenerRule.PRODUCT_SLOT, Items.MYCELIUM, 1);
+
+			rule.restore(0, 300, 5000, 5000, null, new MoistenerRule.Product("minecraft:mycelium", 2), MoistenerRule.Status.NOT_GLOOMY);
+			MoistenerBlockEntity waiting = reloaded(helper, moistener);
+			check(helper, waiting.error() == ForestryError.NOT_GLOOMY, "error " + waiting.error());
+			run(helper, waiting, 1);
+			checkSlot(helper, waiting, MoistenerRule.PRODUCT_SLOT, Items.MYCELIUM, 2);
+		});
+	}
+
+	/** The menu reads back the liquid (a full tank included), its fluid, the four times and each warning. */
+	@GameTest
+	public void moistenerMenuValuesAreReadBack(GameTestHelper helper) {
+		MoistenerBlockEntity moistener = moistenerAt(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		MoistenerMenu menu = MoistenerMenu.server(0, player.getInventory(), moistener);
+		check(helper, menu.tankFluid(0) == null && menu.liquid() == 0, "a new moistener reads " + menu.tankFluid(0));
+		for (int units : new int[] {300, MoistenerRule.TANK_CAPACITY}) {
+			moistener.rule().tank().setFluid("minecraft:water");
+			moistener.rule().tank().setAmount(units);
+			check(helper, menu.liquid() == units, "liquid " + units + " read as " + menu.liquid());
+		}
+		check(helper, menu.tankFluid(0) == Fluids.WATER, "fluid " + menu.tankFluid(0));
+		for (MoistenerRule.Status status : MoistenerRule.Status.values()) {
+			moistener.rule().restore(599, 600, 19999, 20000, null, null, status);
+			check(helper, menu.error() == ForestryError.of(status), "error " + menu.error() + " for " + status);
+		}
+		check(helper, menu.burnTime() == 599 && menu.totalTime() == 600, "wheat " + menu.burnTime() + " of " + menu.totalTime());
+		check(helper, menu.productionTime() == 19999 && menu.timePerItem() == 20000, "product " + menu.productionTime() + " of " + menu.timePerItem());
+		check(helper, MoistenerMenu.client(0, player.getInventory()).slots.size() == menu.slots.size(), "the client has other slots");
+		helper.succeed();
+	}
+
+	/** A shift-click fills the stash and the reservoir and then the resource, never the working slot nor the product. */
+	@GameTest
+	public void moistenerShiftClickSkipsTheWorkingSlot(GameTestHelper helper) {
+		MoistenerBlockEntity moistener = moistenerAt(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		MoistenerMenu menu = MoistenerMenu.server(0, player.getInventory(), moistener);
+		for (int slot = STASH_SLOT; slot < MoistenerRule.WORKING_SLOT; slot++) {
+			moistener.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+		}
+		moistener.setItem(3, new ItemStack(Items.COBBLESTONE, 60));
+		moistener.setItem(MoistenerRule.WORKING_SLOT, new ItemStack(Items.COBBLESTONE));
+		moistener.setItem(MoistenerRule.PRODUCT_SLOT, new ItemStack(Items.COBBLESTONE));
+		player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 10));
+		menu.quickMoveStack(player, MOISTENER_HOTBAR);
+		checkSlot(helper, moistener, 3, Items.COBBLESTONE, 64);
+		checkSlot(helper, moistener, MoistenerRule.WORKING_SLOT, Items.COBBLESTONE, 1);
+		checkSlot(helper, moistener, MoistenerRule.PRODUCT_SLOT, Items.COBBLESTONE, 1);
+		checkSlot(helper, moistener, MoistenerRule.RESOURCE_SLOT, Items.COBBLESTONE, 6);
+		check(helper, player.getInventory().getItem(0).isEmpty(), "items stayed in the hand");
+
+		check(helper, menu.quickMoveStack(player, MoistenerRule.WORKING_SLOT).isEmpty(), "the working slot gave its item");
+		check(helper, !menu.getSlot(MoistenerRule.WORKING_SLOT).mayPlace(new ItemStack(Items.WHEAT)), "the working slot takes items");
+		check(helper, !menu.getSlot(MoistenerRule.PRODUCT_SLOT).mayPlace(new ItemStack(Items.WHEAT)), "the product slot takes items");
+		checkSlot(helper, moistener, MoistenerRule.WORKING_SLOT, Items.COBBLESTONE, 1);
+		helper.succeed();
+	}
+
+	/** With every slot full of another item a shift-click moves nothing and says so. */
+	@GameTest
+	public void shiftClickWithNoRoomMovesNothing(GameTestHelper helper) {
+		MoistenerBlockEntity moistener = moistenerAt(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		MoistenerMenu menu = MoistenerMenu.server(0, player.getInventory(), moistener);
+		for (int slot = 0; slot < MoistenerRule.SLOTS; slot++) {
+			if (slot != MoistenerRule.WORKING_SLOT && slot != MoistenerRule.PRODUCT_SLOT) {
+				moistener.setItem(slot, new ItemStack(Items.COBBLESTONE));
+			}
+		}
+		player.getInventory().setItem(0, new ItemStack(Items.WHEAT, 10));
+		check(helper, menu.quickMoveStack(player, MOISTENER_HOTBAR).isEmpty(), "said it moved something");
+		check(helper, player.getInventory().getItem(0).is(Items.WHEAT) && player.getInventory().getItem(0).getCount() == 10, "the stack changed");
+		check(helper, moistener.countItem(Items.WHEAT) == 0, "wheat went in");
+		helper.succeed();
+	}
+
+	private static void insert(GameTestHelper helper, Storage<ItemVariant> storage, Item item, int count, int expected) {
+		try (Transaction transaction = Transaction.openOuter()) {
+			long moved = storage.insert(ItemVariant.of(item), count, transaction);
+			check(helper, moved == expected, "took " + moved + " of " + item);
+			transaction.commit();
+		}
+	}
+
+	private static void extract(GameTestHelper helper, Storage<ItemVariant> storage, Item item, int count, int expected) {
+		try (Transaction transaction = Transaction.openOuter()) {
+			long moved = storage.extract(ItemVariant.of(item), count, transaction);
+			check(helper, moved == expected, "gave " + moved + " of " + item);
+			transaction.commit();
+		}
+	}
+
+	private static MoistenerBlockEntity moistenerAt(GameTestHelper helper) {
+		helper.setBlock(MACHINE, ForestryWorkshop.MOISTENER);
+		return helper.getBlockEntity(MACHINE, MoistenerBlockEntity.class);
+	}
+
+	/** A stack of wheat, two seeds and a full tank of water. */
+	private static void fillForMycelium(MoistenerBlockEntity moistener) {
+		moistener.setItem(STASH_SLOT, new ItemStack(Items.WHEAT, 64));
+		moistener.setItem(MoistenerRule.RESOURCE_SLOT, new ItemStack(Items.WHEAT_SEEDS, 2));
+		moistener.rule().tank().setAmount(0);
+		moistener.rule().tank().fill("minecraft:water", MoistenerRule.TANK_CAPACITY, true);
+	}
+
+	/** Runs the checks on an empty moistener once the light above it is {@code light}, and ends the test. */
+	private static void withMoistener(GameTestHelper helper, int light, Consumer<MoistenerBlockEntity> checks) {
+		withMoistener(helper, light, checks, true);
+	}
+
+	private static void withMoistener(GameTestHelper helper, int light, Consumer<MoistenerBlockEntity> checks, boolean succeeds) {
+		MoistenerBlockEntity moistener = moistenerAt(helper);
+		// a closed box around the machine and the block above it
+		helper.setBlock(MACHINE.below(), Blocks.STONE);
+		helper.setBlock(MACHINE.above(2), Blocks.STONE);
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			helper.setBlock(MACHINE.relative(side), Blocks.STONE);
+			helper.setBlock(MACHINE.above().relative(side), Blocks.STONE);
+		}
+		light(helper, light);
+		helper.runAfterDelay(LIGHT_TICKS, () -> {
+			int measured = helper.getLevel().getMaxLocalRawBrightness(moistener.getBlockPos().above());
+			check(helper, measured == light, "light " + measured + " instead of " + light);
+			checks.accept(moistener);
+			if (succeeds) {
+				helper.succeed();
+			}
+		});
+	}
+
+	/** Sets the light of the block above the machine. */
+	private static void light(GameTestHelper helper, int light) {
+		helper.setBlock(MACHINE.above(), light == 0 ? Blocks.AIR.defaultBlockState() : Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, light));
 	}
 
 	/** Full MJ for a while, and none of it used. */

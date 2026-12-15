@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:forestry_moistener",
+  "ingredient": "minecraft:cobblestone",
+  "result": {
+    "id": "minecraft:mossy_cobblestone"
+  },
+  "time": 20000
+}
