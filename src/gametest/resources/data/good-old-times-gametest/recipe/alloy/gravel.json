@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    { "ingredient": "minecraft:cobblestone", "count": 2 },
+    { "ingredient": "minecraft:dirt" }
+  ],
+  "result": { "id": "minecraft:gravel", "count": 3 }
+}

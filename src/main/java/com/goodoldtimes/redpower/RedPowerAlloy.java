@@ -1,10 +1,15 @@
 package com.goodoldtimes.redpower;
 
-/** Registration of the RedPower 2 alloy furnace area; empty until its lane fills it. */
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+
+/** RedPower 2's alloy furnace and the recipe type it reads ({@link AlloyRecipe}). */
 public final class RedPowerAlloy {
 	private RedPowerAlloy() {
 	}
 
 	static void register() {
+		Registry.register(BuiltInRegistries.RECIPE_TYPE, AlloyRecipe.ID, AlloyRecipe.TYPE);
+		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, AlloyRecipe.ID, AlloyRecipe.SERIALIZER);
 	}
 }
