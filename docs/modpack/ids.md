@@ -792,6 +792,9 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:forestry_squeezer` | tipo de receita | `forestry` | forestry-factory |
 | `good-old-times:forestry_fermenter` | tipo de receita | `forestry` | forestry-factory |
 | `good-old-times:forestry_still` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_carpenter` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_moistener` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_centrifuge` | tipo de receita | `forestry` | forestry-factory |
 
 ### Forestry: engarrafamento
 

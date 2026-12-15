@@ -1,5 +1,6 @@
 package com.goodoldtimes.forestry;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -11,7 +12,10 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.forestry.factory.CarpenterRule;
+import com.goodoldtimes.forestry.factory.CentrifugeRule;
 import com.goodoldtimes.forestry.factory.FermenterRule;
+import com.goodoldtimes.forestry.factory.MoistenerRule;
 import com.goodoldtimes.forestry.factory.SqueezerRule;
 import com.goodoldtimes.forestry.factory.StillRule;
 import com.mojang.datafixers.util.Pair;
@@ -151,6 +155,31 @@ public final class ForestryRecipes {
 				.map(holder -> holder.value().toRule()).orElse(null);
 	}
 
+	/** The carpenter's recipe whose grid (nine stacks, row by row) and box both match. */
+	public static CarpenterRule.@Nullable Recipe carpenter(@Nullable Level level, List<ItemStack> grid, ItemStack box) {
+		List<ItemStack> stacks = new ArrayList<>(grid);
+		stacks.add(box);
+		return find(level, CarpenterRecipe.TYPE, new MachineInput(stacks, null))
+				.map(holder -> holder.value().toRule(box)).orElse(null);
+	}
+
+	/** Whether some carpenter recipe uses the liquid. */
+	public static boolean isCarpenterFluid(@Nullable Level level, String fluid) {
+		return any(level, CarpenterRecipe.TYPE, recipe -> recipe.liquid().filter(liquid -> liquid.fluidId().equals(fluid)).isPresent());
+	}
+
+	/** The moistener's recipe for its resource. */
+	public static MoistenerRule.@Nullable Recipe moistener(@Nullable Level level, ItemStack resource) {
+		return find(level, MoistenerRecipe.TYPE, new MachineInput(List.of(resource), null))
+				.map(holder -> holder.value().toRule(resource)).orElse(null);
+	}
+
+	/** The centrifuge's recipe for its input. */
+	public static CentrifugeRule.@Nullable Recipe centrifuge(@Nullable Level level, ItemStack resource) {
+		return find(level, CentrifugeRecipe.TYPE, new MachineInput(List.of(resource), null))
+				.map(holder -> holder.value().toRule(resource)).orElse(null);
+	}
+
 	private static <T extends MachineRecipe> Optional<RecipeHolder<T>> find(@Nullable Level level, RecipeType<T> type, MachineInput input) {
 		if (!(level instanceof ServerLevel server)) {
 			return Optional.empty();
@@ -196,11 +225,18 @@ public final class ForestryRecipes {
 				joined -> DataResult.success(Pair.of(joined.map(firstOf), joined.map(secondOf))));
 	}
 
-	/** The types {@code forestry_squeezer}, {@code forestry_fermenter} and {@code forestry_still}, then the items in the tab. */
+	/**
+	 * The types {@code forestry_squeezer}, {@code forestry_fermenter}, {@code forestry_still},
+	 * {@code forestry_carpenter}, {@code forestry_moistener} and {@code forestry_centrifuge}, then
+	 * the items in the tab.
+	 */
 	static void register() {
 		register(SqueezerRecipe.ID, SqueezerRecipe.TYPE, SqueezerRecipe.SERIALIZER);
 		register(FermenterRecipe.ID, FermenterRecipe.TYPE, FermenterRecipe.SERIALIZER);
 		register(StillRecipe.ID, StillRecipe.TYPE, StillRecipe.SERIALIZER);
+		register(CarpenterRecipe.ID, CarpenterRecipe.TYPE, CarpenterRecipe.SERIALIZER);
+		register(MoistenerRecipe.ID, MoistenerRecipe.TYPE, MoistenerRecipe.SERIALIZER);
+		register(CentrifugeRecipe.ID, CentrifugeRecipe.TYPE, CentrifugeRecipe.SERIALIZER);
 		CoreCreativeTab.add(MOULDY_WHEAT, DECAYING_WHEAT, MULCH, HARDENED_MACHINE, IMPREGNATED_STICK, WOOD_PULP);
 	}
 
