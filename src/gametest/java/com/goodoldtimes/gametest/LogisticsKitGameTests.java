@@ -279,6 +279,90 @@ public class LogisticsKitGameTests {
 		helper.succeed();
 	}
 
+	/** The middle button of a creative player, on a shown and on an empty ghost, with the cursor empty and full: no copy is made. */
+	@GameTest
+	public void creativeCloneLeavesGhostsAlone(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.CREATIVE);
+		player.getAbilities().instabuild = true;
+		check(helper, player.hasInfiniteMaterials(), "the player is not creative");
+		GhostContainer ghosts = guarded(player);
+		TestMenu menu = menu(helper, player, ghosts);
+		for (ItemStack carried : List.of(ItemStack.EMPTY, new ItemStack(Items.GOLD_INGOT, 5))) {
+			menu.setCarried(carried.copy());
+			menu.clicked(0, 2, ContainerInput.CLONE, player);
+			menu.clicked(1, 2, ContainerInput.CLONE, player);
+			checkUntouched(helper, menu, ghosts, player, carried);
+		}
+		helper.succeed();
+	}
+
+	/** The key of a hotbar slot and the one of the off hand, full and empty, over a shown and an empty ghost: nothing changes places. */
+	@GameTest
+	public void swapLeavesGhostsAlone(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		GhostContainer ghosts = guarded(player);
+		TestMenu menu = menu(helper, player, ghosts);
+		for (int key : new int[] {0, 1, Inventory.SLOT_OFFHAND}) {
+			menu.clicked(0, key, ContainerInput.SWAP, player);
+			menu.clicked(1, key, ContainerInput.SWAP, player);
+			checkUntouched(helper, menu, ghosts, player, ItemStack.EMPTY);
+		}
+		player.getInventory().setItem(Inventory.SLOT_OFFHAND, ItemStack.EMPTY);
+		menu.clicked(0, Inventory.SLOT_OFFHAND, ContainerInput.SWAP, player);
+		check(helper, player.getInventory().getItem(Inventory.SLOT_OFFHAND).isEmpty(), "the off hand got the ghost");
+		checkGhost(helper, ghosts, 0, Items.REDSTONE, 20);
+		helper.succeed();
+	}
+
+	/** A whole drag, start, slots and end, of each kind over one shown and two empty ghosts: nothing is spread. */
+	@GameTest
+	public void dragLeavesGhostsAlone(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.CREATIVE);
+		player.getAbilities().instabuild = true;
+		GhostContainer ghosts = guarded(player);
+		TestMenu menu = menu(helper, player, ghosts);
+		ItemStack carried = new ItemStack(Items.REDSTONE, 30);
+		menu.setCarried(carried.copy());
+		for (int type : new int[] {AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE, AbstractContainerMenu.QUICKCRAFT_TYPE_GREEDY,
+				AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE}) {
+			drag(menu, player, AbstractContainerMenu.QUICKCRAFT_HEADER_START, type, AbstractContainerMenu.SLOT_CLICKED_OUTSIDE);
+			for (int slot = 0; slot < 3; slot++) {
+				drag(menu, player, AbstractContainerMenu.QUICKCRAFT_HEADER_CONTINUE, type, slot);
+			}
+			drag(menu, player, AbstractContainerMenu.QUICKCRAFT_HEADER_END, type, AbstractContainerMenu.SLOT_CLICKED_OUTSIDE);
+			checkUntouched(helper, menu, ghosts, player, carried);
+		}
+		helper.succeed();
+	}
+
+	private static void drag(TestMenu menu, Player player, int header, int type, int slot) {
+		menu.clicked(slot, AbstractContainerMenu.getQuickcraftMask(header, type), ContainerInput.QUICK_CRAFT, player);
+	}
+
+	/** Twenty redstone in ghost slot 0 and the rest empty; the player gets diamonds in hotbar slot 0 and an apple in the off hand. */
+	private static GhostContainer guarded(Player player) {
+		GhostContainer ghosts = new GhostContainer(9, 64);
+		ghosts.set(0, keyOf(Items.REDSTONE), 20);
+		player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
+		player.getInventory().setItem(Inventory.SLOT_OFFHAND, new ItemStack(Items.APPLE, 3));
+		return ghosts;
+	}
+
+	/** The cursor as given, and the ghosts and the inventory as {@link #guarded} left them. */
+	private static void checkUntouched(GameTestHelper helper, TestMenu menu, GhostContainer ghosts, Player player, ItemStack carried) {
+		check(helper, ItemStack.matches(menu.getCarried(), carried), "the cursor holds " + menu.getCarried() + " instead of " + carried);
+		checkGhost(helper, ghosts, 0, Items.REDSTONE, 20);
+		for (int slot = 1; slot < ghosts.size(); slot++) {
+			check(helper, ghosts.get(slot) == null, "ghost slot " + slot + " shows " + ghosts.get(slot));
+		}
+		Inventory inventory = player.getInventory();
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			ItemStack expected = slot == 0 ? new ItemStack(Items.DIAMOND, 7)
+					: slot == Inventory.SLOT_OFFHAND ? new ItemStack(Items.APPLE, 3) : ItemStack.EMPTY;
+			check(helper, ItemStack.matches(inventory.getItem(slot), expected), "inventory slot " + slot + " holds " + inventory.getItem(slot));
+		}
+	}
+
 	/** A second menu, fed only by what the first one sends, shows the items with the real counts. */
 	@GameTest
 	public void ghostCountsReachTheClient(GameTestHelper helper) {
