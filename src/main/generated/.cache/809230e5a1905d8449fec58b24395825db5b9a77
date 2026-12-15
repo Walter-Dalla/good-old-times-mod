@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry brewing recipes
+51b9412271dd222fe8f0ae79fd8b139cf975394e data/good-old-times/advancement/recipes/misc/fermenter.json
+913ff257712392d961672005ace6b4568fc10727 data/good-old-times/advancement/recipes/misc/squeezer.json
+5ce56bee5cf9bffbc4070e6ee9a1c5d484bf774e data/good-old-times/advancement/recipes/misc/still.json
+e6d5090f51ddca21a4129a61a5e7479d5e35091e data/good-old-times/recipe/fermenter.json
+a8025759683efa05974ca1e490faf27da3b070d8 data/good-old-times/recipe/squeezer.json
+6741b16ec02256f4965ba0cae5c16f4a642b371e data/good-old-times/recipe/still.json

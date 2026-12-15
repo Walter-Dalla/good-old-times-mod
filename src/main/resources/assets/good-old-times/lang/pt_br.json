@@ -839,5 +839,11 @@
 	"item.good-old-times.mulch": "Palhada",
 	"item.good-old-times.hardened_machine": "Máquina Endurecida",
 	"item.good-old-times.impregnated_stick": "Graveto Impregnado",
-	"item.good-old-times.wood_pulp": "Polpa de Madeira"
+	"item.good-old-times.wood_pulp": "Polpa de Madeira",
+	"block.good-old-times.fermenter": "Fermentador",
+	"container.good-old-times.fermenter": "Fermentador",
+	"block.good-old-times.still": "Alambique",
+	"container.good-old-times.still": "Alambique",
+	"block.good-old-times.squeezer": "Espremedor",
+	"container.good-old-times.squeezer": "Espremedor"
 }

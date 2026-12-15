@@ -843,6 +843,18 @@ Laser, mesa de montagem, chips, fios e portões.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:fermenter` | bloco | `forestry` | forestry-factory |
+| `good-old-times:fermenter` | item | `forestry` | forestry-factory |
+| `good-old-times:fermenter` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:fermenter` | menu | `forestry` | forestry-factory |
+| `good-old-times:still` | bloco | `forestry` | forestry-factory |
+| `good-old-times:still` | item | `forestry` | forestry-factory |
+| `good-old-times:still` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:still` | menu | `forestry` | forestry-factory |
+| `good-old-times:squeezer` | bloco | `forestry` | forestry-factory |
+| `good-old-times:squeezer` | item | `forestry` | forestry-factory |
+| `good-old-times:squeezer` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:squeezer` | menu | `forestry` | forestry-factory |
 
 ### Forestry: oficina
 

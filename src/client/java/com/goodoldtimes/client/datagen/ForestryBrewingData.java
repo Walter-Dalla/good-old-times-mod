@@ -8,9 +8,12 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.forestry.FermenterRecipe;
+import com.goodoldtimes.forestry.ForestryBrewing;
 import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.forestry.ForestryFluids;
+import com.goodoldtimes.forestry.ForestryItems;
 import com.goodoldtimes.forestry.ForestryRecipes;
 import com.goodoldtimes.forestry.ForestryRecipes.FluidAmount;
 import com.goodoldtimes.forestry.LiquidContainerItem;
@@ -18,15 +21,20 @@ import com.goodoldtimes.forestry.SqueezerRecipe;
 import com.goodoldtimes.forestry.StillRecipe;
 import com.goodoldtimes.forestry.factory.LiquidContainers;
 
+import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
@@ -47,6 +55,87 @@ final class ForestryBrewingData {
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(MachineRecipes::new);
+		pack.addProvider(Loot::new);
+		pack.addProvider(Models::new);
+		pack.addProvider(Recipes::new);
+	}
+
+	/**
+	 * The three machines, shaped 3 x 3 on the crafting table around a sturdy machine: the fermenter
+	 * and the still with glass on the four sides and bronze gears or redstone in the corners, the
+	 * squeezer with tin ingots down the left and right columns and glass at the top and bottom centre.
+	 */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					machine(ForestryBrewing.FERMENTER_ITEM, ForestryBrewing.FERMENTER_ID, "#Y#", tag(ForestryData.BRONZE_GEARS));
+					machine(ForestryBrewing.STILL_ITEM, ForestryBrewing.STILL_ID, "#Y#", Ingredient.of(Items.REDSTONE));
+					machine(ForestryBrewing.SQUEEZER_ITEM, ForestryBrewing.SQUEEZER_ID, "XYX", tag(CoreTags.TIN_INGOTS));
+				}
+
+				private void machine(ItemLike result, String id, String middle, Ingredient corner) {
+					shaped(RecipeCategory.MISC, result).pattern("X#X").pattern(middle).pattern("X#X")
+							.define('#', Items.GLASS).define('X', corner).define('Y', ForestryItems.STURDY_MACHINE)
+							.unlockedBy("has_sturdy_machine", has(ForestryItems.STURDY_MACHINE))
+							.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id)));
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "Forestry brewing recipes";
+		}
+	}
+
+	/** Each machine drops itself. */
+	static final class Loot extends FabricBlockLootSubProvider {
+		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		public void generate() {
+			dropSelf(ForestryBrewing.FERMENTER);
+			dropSelf(ForestryBrewing.STILL);
+			dropSelf(ForestryBrewing.SQUEEZER);
+		}
+
+		@Override
+		public String getName() {
+			return "Forestry brewing loot";
+		}
+	}
+
+	/** Each machine's models, by {@link ForestryBottlingData#machineModels}. */
+	static final class Models extends FabricModelProvider {
+		Models(FabricPackOutput output) {
+			super(output);
+		}
+
+		@Override
+		public void generateBlockStateModels(BlockModelGenerators generators) {
+			ForestryBottlingData.machineModels(generators, ForestryBrewing.FERMENTER, ForestryBrewing.FERMENTER_ID);
+			ForestryBottlingData.machineModels(generators, ForestryBrewing.STILL, ForestryBrewing.STILL_ID);
+			ForestryBottlingData.machineModels(generators, ForestryBrewing.SQUEEZER, ForestryBrewing.SQUEEZER_ID);
+		}
+
+		@Override
+		public void generateItemModels(ItemModelGenerators generators) {
+		}
+
+		@Override
+		public String getName() {
+			return "Forestry brewing models";
+		}
 	}
 
 	/**
