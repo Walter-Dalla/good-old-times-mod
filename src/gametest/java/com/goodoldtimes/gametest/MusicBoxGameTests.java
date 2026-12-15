@@ -9,14 +9,17 @@ import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of MusicBox ({@code docs/modpack/musicbox.md}). */
@@ -93,6 +96,31 @@ public class MusicBoxGameTests {
 	public void selectRejectsAFarPlayer(GameTestHelper helper) {
 		MusicBoxBlockEntity box = select(helper, 20.0, "minecraft:cat");
 		check(helper, box.song().isEmpty(), "song '" + box.song() + "'");
+		helper.succeed();
+	}
+
+	/**
+	 * A click by a server player succeeds and leaves the box as it was. The mock player accepts no
+	 * channel, so the guarded {@code OpenScreen} send is skipped: this covers the path, not the packet.
+	 */
+	@GameTest
+	@SuppressWarnings("removal") // the only test player with a connection (docs/fabric-delta/26.4.md § Rede e teclas)
+	public void clickOpensTheScreenWithoutChangingTheBox(GameTestHelper helper) {
+		helper.setBlock(BOX, MusicBox.BLOCK);
+		MusicBoxBlockEntity box = helper.getBlockEntity(BOX, MusicBoxBlockEntity.class);
+		box.setSong("minecraft:cat");
+		BlockPos at = helper.absolutePos(BOX);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			Vec3 centre = Vec3.atCenterOf(at);
+			player.setPos(centre.x + 1.0, centre.y, centre.z);
+			BlockHitResult hit = new BlockHitResult(centre, Direction.EAST, at, false);
+			InteractionResult result = helper.getLevel().getBlockState(at).useWithoutItem(helper.getLevel(), player, hit);
+			check(helper, result == InteractionResult.SUCCESS, "click gave " + result);
+			check(helper, box.song().equals("minecraft:cat") && !box.powered(), "box changed: song '" + box.song() + "', powered " + box.powered());
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
 		helper.succeed();
 	}
 
