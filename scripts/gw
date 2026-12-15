@@ -31,10 +31,12 @@ if [ "$fresh" = 0 ] && [ -f "$stamps/$key" ]; then
   echo "gw: not run again, same files and arguments as the green run of $(cat "$stamps/$key") (--fresh forces it)"
   exit 0
 fi
+rm -f "$stamps/$key"  # a red after --fresh must not leave the older green behind
 status=0
 ./gradlew "$@" || status=$?
-if [ "$status" = 0 ] && [ "$(tree)" = "$before" ]; then
-  mkdir -p "$stamps"
+[ "$status" = 0 ] || exit "$status"
+mkdir -p "$stamps"
+after="$(tree)"  # outside the test below: inside a condition a failed git step would go unseen
+if [ "$after" = "$before" ]; then
   date -u +%Y-%m-%dT%H:%M:%SZ > "$stamps/$key"
 fi
-exit "$status"
