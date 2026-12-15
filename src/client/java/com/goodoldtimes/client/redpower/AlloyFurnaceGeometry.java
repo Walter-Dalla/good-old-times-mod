@@ -3,7 +3,7 @@ package com.goodoldtimes.client.redpower;
 /**
  * Where the alloy furnace's screen draws its flame and its arrow, free of any game class so plain
  * tests can check it. The positions are those of the 1.2.5 screen
- * ({@code docs/modpack/redpower-2-fornalha-de-liga.md} § Tela), relative to the window.
+ * ({@code docs/modpack/redpower-2-fornalha-de-liga.md}, section Tela), relative to the window.
  */
 final class AlloyFurnaceGeometry {
 	/** Steps of the flame and of the arrow. */

@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A sickle ({@code docs/modpack/redpower-2-ferramentas.md} § Foices): any block a player breaks
+ * A sickle ({@code docs/modpack/redpower-2-ferramentas.md}, section Foices): any block a player breaks
  * with it also cuts the plants of {@link SickleRule} around it.
  */
 public class SickleItem extends Item {

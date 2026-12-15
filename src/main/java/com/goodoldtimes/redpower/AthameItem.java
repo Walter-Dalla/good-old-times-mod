@@ -8,7 +8,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 
 /**
- * The athame ({@code docs/modpack/redpower-2-ferramentas.md} § Athame): a silver dagger that hits
+ * The athame ({@code docs/modpack/redpower-2-ferramentas.md}, section Athame): a silver dagger that hits
  * for 1, and for 25 the creatures of the End.
  */
 public class AthameItem extends Item {
