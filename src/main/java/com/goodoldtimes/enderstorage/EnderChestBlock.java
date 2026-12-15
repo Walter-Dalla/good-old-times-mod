@@ -2,19 +2,25 @@ package com.goodoldtimes.enderstorage;
 
 import org.jspecify.annotations.Nullable;
 
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ColorCollection;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
@@ -26,6 +32,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The ender chest ({@code docs/modpack/enderstorage.md} § Baú): a full block that faces the player
@@ -48,6 +55,54 @@ public class EnderChestBlock extends BaseEntityBlock {
 					Component.empty()));
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * A dye on one of the lid's buttons ({@code docs/modpack/enderstorage.md} § Botões de corante):
+	 * the server traces the player's view itself, as the original; another colour recolours the
+	 * button and uses one dye, the same colour does nothing at all. Off the buttons, or without a
+	 * dye, the click opens the chest. The client answers the same from the synced frequency.
+	 */
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+			BlockHitResult hitResult) {
+		int colour = dyeColour(stack);
+		if (colour < 0 || hitResult.getDirection() != Direction.UP || !(level.getBlockEntity(pos) instanceof EnderChestBlockEntity chest)) {
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
+		}
+		Vec3 eye = player.getEyePosition();
+		Vec3 end = eye.add(player.getLookAngle().scale(player.blockInteractionRange()));
+		int button = EnderButtons.hit(local(eye, pos), local(end, pos), quarterTurns(state.getValue(FACING)), chest.lidAngle());
+		if (button < 0) {
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
+		}
+		if (EnderFrequency.colour(chest.frequency(), button) == colour) {
+			return InteractionResult.PASS;
+		}
+		if (!level.isClientSide()) {
+			chest.setFrequency(EnderFrequency.withColour(chest.frequency(), button, colour));
+			stack.consume(1, player);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/** The colour index ({@link DyeColor#getId()}) of a stack in one of the {@code c:dyes/<colour>} tags, or −1. */
+	private static int dyeColour(ItemStack stack) {
+		for (DyeColor dye : ColorCollection.VALUES.asList()) {
+			if (stack.is(ConventionalItemTags.COLOR_DYES.pick(dye))) {
+				return dye.getId();
+			}
+		}
+		return -1;
+	}
+
+	/** Quarter turns of the chest for {@link EnderButtons}: SOUTH 0, WEST 1, NORTH 2, EAST 3. */
+	private static int quarterTurns(Direction facing) {
+		return facing.get2DDataValue();
+	}
+
+	private static double[] local(Vec3 point, BlockPos pos) {
+		return new double[] {point.x - pos.getX(), point.y - pos.getY(), point.z - pos.getZ()};
 	}
 
 	@Override

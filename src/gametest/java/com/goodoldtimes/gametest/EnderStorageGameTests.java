@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 import com.goodoldtimes.enderstorage.EnderChestBlockEntity;
+import com.goodoldtimes.enderstorage.EnderFrequency;
 import com.goodoldtimes.enderstorage.EnderInventory;
 import com.goodoldtimes.enderstorage.EnderStorage;
 import com.goodoldtimes.enderstorage.EnderStorageState;
@@ -48,6 +49,9 @@ public class EnderStorageGameTests {
 	private static final int OPENED = 0x107;
 	private static final int LIDS = 0x108;
 	private static final int UNBREAKABLE = 0x109;
+	private static final int BESIDE = 0x10A;
+	/** Block-local x of the centre of button 0 on a chest facing south with the lid closed. */
+	private static final double BUTTON_0_X = 0.3125;
 	private static final BlockPos CHEST = new BlockPos(2, 2, 2);
 
 	/** Two lookups of one frequency give the same inventory; another frequency gives another one. */
@@ -240,6 +244,72 @@ public class EnderStorageGameTests {
 					check(helper, progress > 0.0F, "progress when closed " + progress);
 				})
 				.thenSucceed();
+	}
+
+	/** Red dye on button 0 of a white chest makes it red, white, white and uses one dye. */
+	@GameTest
+	public void dyeOnAButtonRecoloursIt(GameTestHelper helper) {
+		EnderChestBlockEntity chest = chest(helper, CHEST, EnderFrequency.of(0, 0, 0));
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			ItemStack dye = new ItemStack(Items.DYE.red(), 3);
+			InteractionResult result = clickTopFrom(helper, player, dye, BUTTON_0_X);
+			check(helper, result.consumesAction(), "result " + result);
+			check(helper, chest.frequency() == EnderFrequency.of(14, 0, 0), "frequency " + Integer.toHexString(chest.frequency()));
+			check(helper, dye.getCount() == 2, "dyes left " + dye.getCount());
+		} finally {
+			remove(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/** White dye on a white button: the frequency, the dye and the screen stay as they were. */
+	@GameTest
+	public void sameColourDoesNothing(GameTestHelper helper) {
+		EnderChestBlockEntity chest = chest(helper, CHEST, EnderFrequency.of(0, 0, 0));
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			ItemStack dye = new ItemStack(Items.DYE.white(), 3);
+			clickTopFrom(helper, player, dye, BUTTON_0_X);
+			check(helper, chest.frequency() == 0, "frequency " + Integer.toHexString(chest.frequency()));
+			check(helper, dye.getCount() == 3, "dyes left " + dye.getCount());
+			check(helper, player.containerMenu == player.inventoryMenu, "a menu opened: " + player.containerMenu);
+		} finally {
+			remove(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/** A dye aimed at the lid beside the buttons opens the chest and is not used. */
+	@GameTest
+	public void dyeBesideTheButtonsOpensTheChest(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, BESIDE);
+		EnderChestBlockEntity chest = chest(helper, CHEST, BESIDE);
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			ItemStack dye = new ItemStack(Items.DYE.red(), 3);
+			clickTopFrom(helper, player, dye, 0.9);
+			check(helper, chest.frequency() == BESIDE, "frequency " + Integer.toHexString(chest.frequency()));
+			check(helper, dye.getCount() == 3, "dyes left " + dye.getCount());
+			check(helper, player.containerMenu instanceof ChestMenu menu && menu.getContainer() == inventory, "menu " + player.containerMenu);
+			player.closeContainer();
+		} finally {
+			remove(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * The server's handling of a right-click with {@code stack} on the top face of the chest at
+	 * {@link #CHEST}, by a player looking straight down at block-local {@code (x, 0.5)}.
+	 */
+	private static InteractionResult clickTopFrom(GameTestHelper helper, ServerPlayer player, ItemStack stack, double x) {
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		BlockPos absolute = helper.absolutePos(CHEST);
+		player.snapTo(absolute.getX() + x, absolute.getY() + 1.0, absolute.getZ() + 0.5, 0.0F, 90.0F);
+		Vec3 hit = new Vec3(absolute.getX() + x, absolute.getY() + 1.0, absolute.getZ() + 0.5);
+		return player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND,
+				new BlockHitResult(hit, Direction.UP, absolute, false));
 	}
 
 	/** An ender chest at {@code pos} on {@code frequency}. */
