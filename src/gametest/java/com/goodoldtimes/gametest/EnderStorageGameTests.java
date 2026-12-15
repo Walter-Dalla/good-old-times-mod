@@ -11,6 +11,10 @@ import com.goodoldtimes.enderstorage.EnderStorage;
 import com.goodoldtimes.enderstorage.EnderStorageState;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,16 +26,19 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -50,6 +57,9 @@ public class EnderStorageGameTests {
 	private static final int LIDS = 0x108;
 	private static final int UNBREAKABLE = 0x109;
 	private static final int BESIDE = 0x10A;
+	private static final int HOPPER = 0x10B;
+	private static final int PIPE = 0x10C;
+	private static final int SCATTER = 0x10D;
 	/** Block-local x of the centre of button 0 on a chest facing south with the lid closed. */
 	private static final double BUTTON_0_X = 0.3125;
 	private static final BlockPos CHEST = new BlockPos(2, 2, 2);
@@ -310,6 +320,60 @@ public class EnderStorageGameTests {
 		Vec3 hit = new Vec3(absolute.getX() + x, absolute.getY() + 1.0, absolute.getZ() + 0.5);
 		return player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND,
 				new BlockHitResult(hit, Direction.UP, absolute, false));
+	}
+
+	/** A hopper above a chest pushes its item into the frequency's inventory. */
+	@GameTest
+	public void hopperFeedsTheFrequency(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, HOPPER);
+		chest(helper, CHEST, HOPPER);
+		helper.setBlock(CHEST.above(), Blocks.HOPPER);
+		helper.getBlockEntity(CHEST.above(), HopperBlockEntity.class).setItem(0, new ItemStack(Items.FLINT));
+		helper.succeedWhen(() -> check(helper, count(inventory, Items.FLINT) == 1, "flint in the frequency " + count(inventory, Items.FLINT)));
+	}
+
+	/** The transfer API finds the chest; 5 cobblestone put in through it show up in another chest of the frequency. */
+	@GameTest
+	public void itemStorageReachesTheFrequency(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, PIPE);
+		chest(helper, CHEST, PIPE);
+		EnderChestBlockEntity other = chest(helper, CHEST.east(3), PIPE);
+		Storage<ItemVariant> storage = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(CHEST), Direction.UP);
+		check(helper, storage != null, "no item storage on the chest");
+		long inserted;
+		try (Transaction transaction = Transaction.openOuter()) {
+			inserted = storage.insert(ItemVariant.of(Items.COBBLESTONE), 5, transaction);
+			transaction.commit();
+		}
+		check(helper, inserted == 5, "inserted " + inserted);
+		check(helper, count(other, Items.COBBLESTONE) == 5, "cobblestone seen by the other chest " + count(other, Items.COBBLESTONE));
+		check(helper, count(inventory, Items.COBBLESTONE) == 5, "cobblestone in the frequency " + count(inventory, Items.COBBLESTONE));
+		helper.succeed();
+	}
+
+	/** Removing a chest whose frequency holds items leaves no item entity: the contents stay with the frequency. */
+	@GameTest
+	public void brokenContainerChestScattersNothing(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, SCATTER);
+		inventory.setItem(0, new ItemStack(Items.IRON_INGOT, 9));
+		chest(helper, CHEST, SCATTER);
+		helper.getLevel().destroyBlock(helper.absolutePos(CHEST), false);
+		helper.assertBlockPresent(Blocks.AIR, CHEST);
+		List<ItemEntity> items = helper.getEntities(EntityTypes.ITEM, CHEST, 3.0);
+		check(helper, items.isEmpty(), "item entities " + items);
+		check(helper, count(inventory, Items.IRON_INGOT) == 9, "iron left in the frequency " + count(inventory, Items.IRON_INGOT));
+		helper.succeed();
+	}
+
+	private static int count(Container container, Item item) {
+		int count = 0;
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			ItemStack stack = container.getItem(slot);
+			if (stack.is(item)) {
+				count += stack.getCount();
+			}
+		}
+		return count;
 	}
 
 	/** An ender chest at {@code pos} on {@code frequency}. */

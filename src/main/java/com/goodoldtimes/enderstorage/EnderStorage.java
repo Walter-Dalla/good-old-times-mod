@@ -7,6 +7,8 @@ import com.goodoldtimes.core.CoreItems;
 import com.mojang.serialization.Codec;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
@@ -58,5 +60,7 @@ public final class EnderStorage {
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
 		CoreCreativeTab.add(ENDER_CHEST_ITEM);
+		// Pipes find inventories through the transfer API; the chest exposes its frequency's slots.
+		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, ENDER_CHEST_BLOCK_ENTITY);
 	}
 }

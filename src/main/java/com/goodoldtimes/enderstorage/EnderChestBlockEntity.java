@@ -1,5 +1,7 @@
 package com.goodoldtimes.enderstorage;
 
+import org.jspecify.annotations.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.component.DataComponentGetter;
@@ -10,6 +12,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -22,8 +27,13 @@ import net.minecraft.world.level.storage.ValueOutput;
  * as {@link EnderStorage#FREQUENCY}, so placing the item sets it and breaking the chest keeps it.
  * The contents live in {@link EnderStorageState}, never in the chest. The lid follows the number
  * of players with the frequency open; its angle is not saved (a loaded chest starts closed).
+ *
+ * <p>For hoppers and pipes the chest is its frequency's inventory: on the server every
+ * {@link Container} method goes to {@link EnderInventory}; on the client it is an empty view of 27
+ * slots. Only menus count as opening the frequency, so {@code startOpen}/{@code stopOpen} do
+ * nothing here.
  */
-public class EnderChestBlockEntity extends BlockEntity {
+public class EnderChestBlockEntity extends BlockEntity implements Container {
 	private static final String FREQUENCY_TAG = "freq";
 	/** Block event carrying the number of players with the frequency open. */
 	private static final int EVENT_USERS = 1;
@@ -147,6 +157,76 @@ public class EnderChestBlockEntity extends BlockEntity {
 	public void removeComponentsFromTag(ValueOutput output) {
 		super.removeComponentsFromTag(output);
 		output.discard(FREQUENCY_TAG);
+	}
+
+	/** The frequency's inventory on the server; null on the client. */
+	private @Nullable EnderInventory shared() {
+		return level instanceof ServerLevel server ? EnderStorageState.get(server.getServer()).inventory(frequency) : null;
+	}
+
+	@Override
+	public int getContainerSize() {
+		return EnderInventory.SIZE;
+	}
+
+	@Override
+	public int getMaxStackSize() {
+		return 64;
+	}
+
+	@Override
+	public boolean isEmpty() {
+		EnderInventory shared = shared();
+		return shared == null || shared.isEmpty();
+	}
+
+	@Override
+	public ItemStack getItem(int slot) {
+		EnderInventory shared = shared();
+		return shared == null ? ItemStack.EMPTY : shared.getItem(slot);
+	}
+
+	@Override
+	public ItemStack removeItem(int slot, int count) {
+		EnderInventory shared = shared();
+		return shared == null ? ItemStack.EMPTY : shared.removeItem(slot, count);
+	}
+
+	@Override
+	public ItemStack removeItemNoUpdate(int slot) {
+		EnderInventory shared = shared();
+		return shared == null ? ItemStack.EMPTY : shared.removeItemNoUpdate(slot);
+	}
+
+	@Override
+	public void setItem(int slot, ItemStack stack) {
+		EnderInventory shared = shared();
+		if (shared != null) {
+			shared.setItem(slot, stack);
+		}
+	}
+
+	@Override
+	public void clearContent() {
+		EnderInventory shared = shared();
+		if (shared != null) {
+			shared.clearContent();
+		}
+	}
+
+	/** Marks the chest and the frequency's store as changed. */
+	@Override
+	public void setChanged() {
+		super.setChanged();
+		EnderInventory shared = shared();
+		if (shared != null) {
+			shared.setChanged();
+		}
+	}
+
+	@Override
+	public boolean stillValid(Player player) {
+		return true;
 	}
 
 	/**
