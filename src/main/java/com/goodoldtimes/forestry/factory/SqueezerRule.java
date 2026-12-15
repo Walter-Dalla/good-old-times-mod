@@ -2,6 +2,7 @@ package com.goodoldtimes.forestry.factory;
 
 import com.goodoldtimes.forestry.energy.BiogasEngineRule.Tank;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.IntFunction;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
@@ -105,6 +106,8 @@ public final class SqueezerRule {
 	private final Host host;
 	private final Tank productTank = new Tank(TANK_CAPACITY);
 	private Recipe recipe;
+	/** The id of the recipe the countdown belongs to, or null. Saved, so a load goes on with it. */
+	private String recipeId;
 	private int productionTime;
 	private int timePerItem;
 	private Liquid pendingLiquid;
@@ -144,22 +147,23 @@ public final class SqueezerRule {
 			pendingRemnant = recipe.remnant();
 		}
 		removeIngredients(recipe.ingredients());
-		recipe = host.findRecipe();
-		resetTimes();
+		startRecipe(host.findRecipe());
 		tryAddPending();
 		return true;
 	}
 
 	private void checkRecipe() {
 		Recipe found = host.findRecipe();
-		boolean same = found == null ? recipe == null : recipe != null && found.id().equals(recipe.id());
-		recipe = found;
-		if (!same) {
-			resetTimes();
+		if (Objects.equals(recipeId, found == null ? null : found.id())) {
+			recipe = found;
+		} else {
+			startRecipe(found);
 		}
 	}
 
-	private void resetTimes() {
+	private void startRecipe(Recipe found) {
+		recipe = found;
+		recipeId = found == null ? null : found.id();
 		productionTime = timePerItem = recipe == null ? 0 : recipe.time();
 	}
 
@@ -217,12 +221,15 @@ public final class SqueezerRule {
 	/**
 	 * For loading: the saved values, as they are. The tank is loaded through its setters.
 	 *
+	 * @param recipeId the recipe the countdown belongs to, or null for none: when the first
+	 *     {@link #update} still finds it, the countdown goes on
 	 * @param pendingLiquid null for none
 	 * @param pendingRemnant null for none
 	 */
-	public void restore(int productionTime, int timePerItem, Liquid pendingLiquid,
+	public void restore(String recipeId, int productionTime, int timePerItem, Liquid pendingLiquid,
 			Remnant pendingRemnant) {
 		this.recipe = null;
+		this.recipeId = recipeId;
 		this.productionTime = productionTime;
 		this.timePerItem = timePerItem;
 		this.pendingLiquid = pendingLiquid;
@@ -231,6 +238,11 @@ public final class SqueezerRule {
 
 	public Tank productTank() {
 		return productTank;
+	}
+
+	/** The id of the recipe the countdown belongs to, or null. */
+	public String recipeId() {
+		return recipeId;
 	}
 
 	/** Work steps left of the recipe. */

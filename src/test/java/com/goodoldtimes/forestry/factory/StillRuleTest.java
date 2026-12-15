@@ -188,12 +188,29 @@ class StillRuleTest {
 
 	@Test
 	void aLoadGoesOnWithTheBatch() {
-		rule.restore(20, 1000);
-		rule.resourceTank().setFluid(BIOMASS);
-		assertEquals(20, rule.distillationTime());
-		assertEquals(1000, rule.distillationTotalTime());
-		assertEquals(2, runUntilIdle(0, 0));
-		assertEquals(6, rule.productTank().amount());
-		assertEquals(0, rule.distillationTime());
+		rule.resourceTank().fill(BIOMASS, 1000, true);
+		rule.update();
+		for (int step = 0; step < 41; step++) {
+			assertTrue(rule.work());
+		}
+		StillRule loaded = new StillRule(host);
+		loaded.restore(rule.distillationTime(), rule.distillationTotalTime());
+		// The batch left the tank empty: its fluid id alone finds the recipe again.
+		loaded.resourceTank().setFluid(rule.resourceTank().fluid());
+		loaded.resourceTank().setAmount(rule.resourceTank().amount());
+		loaded.productTank().setFluid(rule.productTank().fluid());
+		loaded.productTank().setAmount(rule.productTank().amount());
+		assertEquals(0, loaded.resourceTank().amount());
+		assertEquals(600, loaded.distillationTime());
+		assertEquals(1000, loaded.distillationTotalTime());
+		// 101 steps in all, 41 before the load: the batch ends in the other 60.
+		loaded.update();
+		for (int step = 0; step < 60; step++) {
+			assertTrue(loaded.work());
+			loaded.update();
+		}
+		assertFalse(loaded.work());
+		assertEquals(0, loaded.distillationTime());
+		assertEquals(300, loaded.productTank().amount());
 	}
 }

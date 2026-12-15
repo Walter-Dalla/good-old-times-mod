@@ -299,22 +299,73 @@ class SqueezerRuleTest {
 		assertTrue(rule.canExtract(SqueezerRule.SLOT_CAN_OUTPUT));
 	}
 
+	/** A new machine with the same slots, loaded with everything {@code saved} would save. */
+	private SqueezerRule reload(SqueezerRule saved) {
+		SqueezerRule loaded = new SqueezerRule(host);
+		loaded.restore(saved.recipeId(), saved.productionTime(), saved.timePerItem(),
+				saved.pendingLiquid(), saved.pendingRemnant());
+		loaded.productTank().setFluid(saved.productTank().fluid());
+		loaded.productTank().setAmount(saved.productTank().amount());
+		return loaded;
+	}
+
 	@Test
-	void aLoadKeepsThePendingAndRestartsTheCountdown() {
+	void aLoadGoesOnWithTheCountdown() {
 		host.put(0, APPLE, 1);
-		rule.restore(3, 10, new Liquid(JUICE, 100), new Remnant(MULCH, 1));
-		assertEquals(3, rule.productionTime());
-		assertEquals(10, rule.timePerItem());
+		rule.update();
+		step(7);
+		SqueezerRule loaded = reload(rule);
+		loaded.update();
+		assertEquals(3, loaded.productionTime());
+		assertEquals(10, loaded.timePerItem());
+		// 10 steps in all, 7 before the load: the apple is pressed in the other 3.
+		assertTrue(loaded.work());
+		assertTrue(loaded.work());
+		assertEquals(0, loaded.productTank().amount());
+		assertTrue(loaded.work());
+		assertEquals(200, loaded.productTank().amount());
+		assertNull(host.items[0]);
+	}
+
+	@Test
+	void aLoadWithAnotherRecipeRestartsTheCountdown() {
+		host.put(0, APPLE, 1);
+		rule.update();
+		step(7);
+		host.put(0, PEARL, 2);
+		host.put(1, SAND, 1);
+		SqueezerRule loaded = reload(rule);
+		loaded.update();
+		assertEquals("b:lava", loaded.recipeId());
+		assertEquals(5, loaded.productionTime());
+		assertEquals(5, loaded.timePerItem());
+	}
+
+	@Test
+	void aLoadWithoutItsIngredientsStops() {
+		host.put(0, APPLE, 1);
+		rule.update();
+		step(7);
+		host.put(0, null, 0);
+		SqueezerRule loaded = reload(rule);
+		loaded.update();
+		assertNull(loaded.recipeId());
+		assertEquals(0, loaded.productionTime());
+		assertFalse(loaded.work());
+	}
+
+	@Test
+	void aLoadKeepsThePending() {
+		host.put(0, APPLE, 1);
+		rule.restore("a:apple", 3, 10, new Liquid(JUICE, 100), new Remnant(MULCH, 1));
 		assertEquals(new Liquid(JUICE, 100), rule.pendingLiquid());
 		assertEquals(new Remnant(MULCH, 1), rule.pendingRemnant());
-		// MachineSqueezer.readFromNBT looks the recipe up as a new one.
 		rule.update();
-		assertEquals(10, rule.productionTime());
 		// One try for the liquid, one for the remnant; the second already works.
 		assertFalse(rule.work());
 		assertEquals(100, rule.productTank().amount());
 		assertTrue(rule.work());
 		assertEquals(1, host.counts[SqueezerRule.SLOT_REMNANT]);
-		assertEquals(9, rule.productionTime());
+		assertEquals(2, rule.productionTime());
 	}
 }

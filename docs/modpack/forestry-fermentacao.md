@@ -165,6 +165,7 @@ O que cada máquina salva e a chave do original. Além destes, a máquina salva 
 | alambique | `distillationTotalTime` | `DistillationTotalTime` |
 | alambique | `resourceTank` | `ResourceTank` |
 | alambique | `productTank` | `ProductTank` |
+| espremedor | `recipeId` (id da receita da contagem) | nenhuma: o original não salvava |
 | espremedor | `productionTime` | `ProductionTime` |
 | espremedor | `timePerItem` | `TimePerItem` |
 | espremedor | `pendingLiquid` | `PendingLiquids` (lista) |
@@ -179,7 +180,6 @@ O valor da receita do lote não tem campo próprio: é o `fermentationTotalTime`
 
 Manias do original mantidas:
 
-- **O espremedor recomeça a contagem ao recarregar** (no máximo 10 passos perdidos nas receitas atuais).
 - **O último passo fermenta inteiro.** O fermentador dá o produto de um passo cheio mesmo quando o valor da receita ou o líquido do tanque já não chega a um passo: uma muda de valor 800 rende 840 com fertilizante, e 100 de água rendem 112 de biomassa.
 - **Adubo gasto à toa.** Com um lote em andamento, o fermentador pega um adubo novo mesmo com o tanque de recurso vazio ou o de produto cheio.
 - **Produto perdido no tanque cheio.** No fermentador e no alambique, o que passa de 10000 some. O alambique só confere se cabe a saída de um passo antes de pegar o lote inteiro: com 9997 de biocombustível, um lote de 1000 de biomassa rende 3.
@@ -188,6 +188,7 @@ Manias do original mantidas:
 Diferenças:
 
 - **O lote do fermentador continua ao recarregar.** O lote em andamento é salvo e termina nos passos que faltavam, sem gastar outro recurso. O original não o salvava: depois de carregar o mundo, gastava outro recurso e recomeçava o tempo (decisão do dono do projeto, 2026-12-15, para as oito máquinas). O alambique já continuava de onde parou no original.
+- **O espremedor continua a contagem ao recarregar.** O id da receita é salvo com a contagem: se a mesma receita ainda serve, ela termina nos passos que faltavam; se mudou, recomeça do tempo da nova. O original sempre recomeçava (mesma decisão).
 - **Ordem das receitas.** Quando mais de uma receita serve, vale a primeira pelo id; o original usava a ordem de registro. Só aparece com ingredientes misturados no espremedor.
 - **Recursos por etiqueta.** Qualquer muda (`#minecraft:saplings`) e qualquer semente (`#c:seeds`) servem; o original listava as quatro mudas e as três sementes da época (decisão do dono do projeto, 2026-12-14).
 - **Resto em pilha.** Um resto de mais de um item só entra quando cabe inteiro na pilha; o original deixava a pilha passar do limite. Os restos atuais são de 1.
