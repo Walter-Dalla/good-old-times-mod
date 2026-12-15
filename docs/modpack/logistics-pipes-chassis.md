@@ -25,12 +25,22 @@ Cada slot guarda um módulo, e o mesmo tipo pode se repetir. Os módulos trabalh
 - **Quando um vizinho muda**, a face só é trocada se deixou de servir.
 - **Agachar e usar a chave** no chassi passa para a próxima face que serve.
 - **Nenhuma face serve:** a face fica como está, e os módulos não têm inventário.
+- **Vizinho num chunk não carregado:** enquanto houver um, a face não é conferida; a borda de um chunk nunca gira o chassi.
 
 Apontado para um cano, o chassi não aceita nenhum item, e os seus módulos não fazem nada. Um baú colocado depois em outro lado não atrai a face, porque a atual ainda serve: o jogador precisa girá-la, agachado e com a chave.
 
 **Ao quebrar** o chassi, os módulos caem como itens, sem a configuração.
 
 Um chassi desligado por um portão não aceita itens, e os seus módulos param.
+
+## Telas do chassi
+
+A chave, sem agachar, abre a tela dos slots. Cada slot guarda um módulo só e recusa qualquer outro item. Ao lado de um módulo que tem tela, o botão `!` abre a dele.
+
+- **Fechar a tela de um módulo** aberta por esse botão devolve o jogador à tela do chassi; fechar a do chassi encerra. Quem abriu outra tela no lugar, morreu, saiu do jogo, mudou de dimensão ou se afastou não recebe nada.
+- **Tirar um módulo do slot**, ou quebrar o chassi, fecha na hora a tela dele para quem a tiver aberta.
+
+Na nossa versão o shift com clique move um módulo por vez para o primeiro slot livre e de volta; no original ele não faz nada nessa tela.
 
 ## Como o chassi aceita um item
 
@@ -87,4 +97,17 @@ Um módulo novo começa no lado padrão. Os outros módulos usam sempre a face q
 
 ## Dados salvos
 
-A preencher com os blocos dos chassis.
+A face apontada fica no estado do bloco (`target`). O resto fica no filho `logic` dos dados do cano (os outros dados do cano estão em `logistics-pipes-transporte.md`):
+
+| Chave | Conteúdo |
+|---|---|
+| `modules` | lista com `slot` (a partir de 0) e `item` (o item do módulo) de cada slot ocupado |
+| `slot<i>` | um filho por slot ocupado, com a configuração do módulo do slot `i` |
+
+Ao carregar, uma entrada de slot que o chassi não tem, ou de item que não é módulo, é ignorada. No filho `slot<i>`:
+
+| Módulo | Chaves |
+|---|---|
+| Em branco, coletor polimórfico | nenhuma |
+| Coletor de itens | `items` (lista de `slot`, `item` e `count`), `defaultRoute` |
+| Término, fornecedor passivo | `items` |
