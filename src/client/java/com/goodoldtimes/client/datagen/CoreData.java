@@ -49,6 +49,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -71,7 +72,8 @@ import net.minecraft.world.level.material.Fluid;
  * tags of {@link CoreBlocks#mined()}; any {@code <Mod>Data.addProviders} adds its own tags through
  * {@link #blockTag}, {@link #itemTag} and {@link #fluidTag}, which the providers read once every
  * {@code addProviders} has returned. It is also the single writer of the worldgen data (ore features, placed features,
- * biome modifiers), queued through {@link #features}, {@link #placedFeatures} and {@link #biomeModifiers}.
+ * biome modifiers), queued through {@link #features}, {@link #placedFeatures} and {@link #biomeModifiers},
+ * and of the enchantments, queued through {@link #enchantments}.
  */
 final class CoreData {
 	private static final Map<TagKey<Block>, List<Block>> BLOCK_TAGS = new LinkedHashMap<>();
@@ -81,6 +83,7 @@ final class CoreData {
 	private static final List<Consumer<BootstrapContext<Feature>>> FEATURES = new ArrayList<>();
 	private static final List<Consumer<BootstrapContext<PlacedFeature>>> PLACED_FEATURES = new ArrayList<>();
 	private static final List<Consumer<BootstrapContext<BiomeModifier>>> BIOME_MODIFIERS = new ArrayList<>();
+	private static final List<Consumer<BootstrapContext<Enchantment>>> ENCHANTMENTS = new ArrayList<>();
 
 	static final ResourceKey<Feature> ORE_TIN = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("ore_tin"));
 	static final ResourceKey<Feature> ORE_TIN_LARGE = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("ore_tin_large"));
@@ -110,12 +113,13 @@ final class CoreData {
 
 	/**
 	 * Called from {@code GoodOldTimesDataGenerator.buildRegistry}: adds the three worldgen
-	 * registries once each, every queued bootstrap writing into them.
+	 * registries and the enchantments once each, every queued bootstrap writing into them.
 	 */
 	static void buildRegistry(RegistrySetBuilder builder) {
 		builder.add(Registries.FEATURE, context -> FEATURES.forEach(bootstrap -> bootstrap.accept(context)));
 		builder.add(Registries.PLACED_FEATURE, context -> PLACED_FEATURES.forEach(bootstrap -> bootstrap.accept(context)));
 		builder.add(BiomeModifiers.REGISTRY_KEY, context -> BIOME_MODIFIERS.forEach(bootstrap -> bootstrap.accept(context)));
+		builder.add(Registries.ENCHANTMENT, context -> ENCHANTMENTS.forEach(bootstrap -> bootstrap.accept(context)));
 	}
 
 	/** Queues ore features (and any other feature); only from the class initializer above. */
@@ -131,6 +135,11 @@ final class CoreData {
 	/** Queues Fabric biome modifiers; only from the class initializer above. */
 	static void biomeModifiers(Consumer<BootstrapContext<BiomeModifier>> bootstrap) {
 		BIOME_MODIFIERS.add(bootstrap);
+	}
+
+	/** Queues enchantments; only from the class initializer above. */
+	static void enchantments(Consumer<BootstrapContext<Enchantment>> bootstrap) {
+		ENCHANTMENTS.add(bootstrap);
 	}
 
 	/**
@@ -343,8 +352,9 @@ final class CoreData {
 	}
 
 	/**
-	 * The single writer of the pack's features, placed features and biome modifiers: every entry
-	 * of the three registries that {@link #buildRegistry} filled (the mod's own only).
+	 * The single writer of the pack's features, placed features, biome modifiers and enchantments:
+	 * every entry that {@link #buildRegistry} filled (the mod's own only). The enchantment lookup
+	 * also holds the game's, so that registry is filtered by namespace.
 	 */
 	static final class Worldgen extends FabricDynamicRegistryProvider {
 		Worldgen(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -356,6 +366,9 @@ final class CoreData {
 			entries.addAll(registries.lookupOrThrow(Registries.FEATURE));
 			entries.addAll(registries.lookupOrThrow(Registries.PLACED_FEATURE));
 			entries.addAll(registries.lookupOrThrow(BiomeModifiers.REGISTRY_KEY));
+			registries.lookupOrThrow(Registries.ENCHANTMENT).listElements()
+					.filter(enchantment -> enchantment.key().identifier().getNamespace().equals(GoodOldTimes.MOD_ID))
+					.forEach(entries::add);
 		}
 
 		@Override
