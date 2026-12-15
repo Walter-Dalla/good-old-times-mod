@@ -27,9 +27,9 @@ As regras completas estão em `CLAUDE.md`.
 | RedPower 2 pr5b2 (sete módulos) | base | a planejar |
 | Wireless Redstone CBE 1.2.2 | RedPower 2 | a planejar |
 | Equivalent Exchange 2 1.4.6.7 | itens dos outros mods | a planejar |
-| EnderStorage 1.1.1 | base | a planejar |
+| EnderStorage 1.1.1 | base | recriado (storage-music); conferência visual do dono e escolhas de fidelidade em P-069 e P-070 |
 | Portal Gun | base | parte 1 de 3 feita (portalgun-core) |
-| MusicBox | base | a planejar |
+| MusicBox | base | recriado (storage-music); conferência visual do dono e escolhas de fidelidade em P-069 e P-070 |
 
 A ordem e o que já foi feito estão em `docs/PLANO-MESTRE.md`: 36 execuções no roteiro original (quatro pares unidos em 2026-12-12), com as dependências entre elas; o dono escolhe a próxima entre as liberadas. Atualize a coluna "Situação" ao concluir uma execução.
 

@@ -8,7 +8,7 @@ Código: pacote `com.goodoldtimes.musicbox`. A regra pura `MusicBoxRule` (borda 
 
 Um bloco só, a caixa de música (`good-old-times:music_box`), com uma entidade de bloco que guarda a música escolhida.
 
-- Material de pedra: som de pedra, quebra na hora (sem tempo de mineração), e só cai como item quando quebrado com uma picareta de qualquer nível. Fonte: `MB/mod_MusicBoxBlock.java` (material de pedra) e o registro em `MB/mod_MusicBox.java` `load`, que não dá dureza ao bloco.
+- Material de pedra: som de pedra, quebra na hora (sem tempo de mineração), e só cai como item quando quebrado com uma picareta de qualquer nível. Fonte: `mod_MusicBoxBlock.java` (material de pedra) e o registro em `mod_MusicBox.java` `load`, que não dá dureza ao bloco.
 - Aparência: a textura do bloco musical do jogo em todas as faces.
 - Só aparece na lista do modo criativo; não tem receita, como no original (que registrava o bloco sem nenhuma receita).
 - Clique com a mão sobre o bloco abre a tela de escolha da música (§ Tela).
@@ -20,7 +20,7 @@ A caixa olha, a cada tick, se recebe sinal de redstone de algum vizinho, e guard
 1. se está ligada e não há sinal, desliga;
 2. se está desligada e há sinal, toca a música escolhida e liga.
 
-Por isso só a borda de subida toca: sinal mantido não repete a música, e é preciso tirar o sinal e dá-lo de novo para tocar outra vez. A marca "ligada" e a música são salvas com o mundo, com as chaves `Powered` e `Song`. Fonte: `MB/mod_MusicBoxTile.java` `tick`, `readNbt` e `writeNbt`.
+Por isso só a borda de subida toca: sinal mantido não repete a música, e é preciso tirar o sinal e dá-lo de novo para tocar outra vez. A marca "ligada" e a música são salvas com o mundo, com as chaves `Powered` e `Song`. Fonte: `mod_MusicBoxTile.java` `tick`, `readNbt` e `writeNbt`.
 
 ## Tocar
 
@@ -29,7 +29,7 @@ Por isso só a borda de subida toca: sinal mantido não repete a música, e é p
 - Ouve-se a até 64 blocos da caixa (o original usava 16 × 4 de alcance).
 - Uma caixa sem música escolhida, ou com uma música que não existe, para a que estava tocando e não toca nada.
 
-Fonte: `SoundEngine.playRecord` (para o canal de streaming, para a música de fundo, alcance 64) e `MB/mod_MusicBox.java` `onPlayStreaming` (nome desconhecido não acha som).
+Fonte: `SoundEngine.playRecord` (para o canal de streaming, para a música de fundo, alcance 64) e `mod_MusicBox.java` `onPlayStreaming` (nome desconhecido não acha som).
 
 ## Tela
 
@@ -38,7 +38,7 @@ Fonte: `SoundEngine.playRecord` (para o canal de streaming, para a música de fu
 - O clique escolhe na hora: não há botão de confirmar.
 - Ao abrir, a tela começa na música guardada na caixa; se ela não está na lista, começa na primeira.
 
-Fonte: `MB/mod_MusicBoxGUI.java`.
+Fonte: `mod_MusicBoxGUI.java`.
 
 ## Músicas
 

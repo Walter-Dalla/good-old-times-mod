@@ -8,7 +8,6 @@ Cópia commitada dos planos feitos por `/wh:plan` ou pelo enricher do harness `w
 
 | Execução | Itens / raias / ondas | Antes dela |
 |---|---|---|
-| `storage-music` | 26 / 7 / 4 | — |
 | `redpower-world` | 55 / 16 / 3 | `bc-builders-gates` integrada (`tools/cut-sprites.py`) |
 | `logistics` | 86 / 21 / 6 | — |
 | `forestry-factory` | 70 / 18 / 4 | — (paralela à `forestry-cultivation`; a segunda a integrar faz merge do `master`) |
@@ -16,4 +15,3 @@ Cópia commitada dos planos feitos por `/wh:plan` ou pelo enricher do harness `w
 | `portalgun-devices` | 87 / 22 / 3 | — (paralela à `portalgun-view`) |
 | `portalgun-view` | 13 / 3 / 3 | — ; para após a onda 0 para a aprovação do dono no Windows |
 
-`storage-music` mexe no `Ic2SoundsDataTest`, que a `portalgun-core` já alterou (só checa eventos `ic2.`): o plano passa por REFRESH.
