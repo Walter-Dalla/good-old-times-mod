@@ -397,6 +397,23 @@ SPRITES = {
     "block/squeezer_tank_product_medium.png": _whole(FORESTRY, "gfx/blocks/squeezer_tank_product_medium.png"),
     "block/squeezer_tank_product_high.png": _whole(FORESTRY, "gfx/blocks/squeezer_tank_product_high.png"),
     "block/squeezer_tank_product_maximum.png": _whole(FORESTRY, "gfx/blocks/squeezer_tank_product_maximum.png"),
+    # Forestry machine screens and the error icons (16 x 16 tiles, the screen picks one).
+    "gui/container/forestry_factory/fermenter.png": _whole(FORESTRY, "gfx/gui/fermenter.png"),
+    "gui/container/forestry_factory/still.png": _whole(FORESTRY, "gfx/gui/still.png"),
+    "gui/container/forestry_factory/bottler.png": _whole(FORESTRY, "gfx/gui/bottler.png"),
+    "gui/container/forestry_factory/rain_tank.png": _whole(FORESTRY, "gfx/gui/raintank.png"),
+    "gui/container/forestry_factory/carpenter.png": _whole(FORESTRY, "gfx/gui/carpenter.png"),
+    "gui/container/forestry_factory/moistener.png": _whole(FORESTRY, "gfx/gui/moistener.png"),
+    "gui/container/forestry_factory/forestry_centrifuge.png": _whole(FORESTRY, "gfx/gui/centrifuge.png"),
+    "gui/container/forestry_factory/squeezer.png": _whole(FORESTRY, "gfx/gui/squeezer.png"),
+    "gui/container/forestry_factory/errors.png": _whole(FORESTRY, "gfx/gui/errors.png"),
+    # Forestry plain items: the tile each one names in ConfigureItems.
+    "item/mulch.png": _tile(FORESTRY_ITEMS, 34),
+    "item/mouldy_wheat.png": _tile(FORESTRY_ITEMS, 35),
+    "item/decaying_wheat.png": _tile(FORESTRY_ITEMS, 36),
+    "item/hardened_machine.png": _tile(FORESTRY_ITEMS, 39),
+    "item/impregnated_stick.png": _tile(FORESTRY_ITEMS, 25),
+    "item/wood_pulp.png": _tile(FORESTRY_ITEMS, 33),
     # Ender chest (TileEnderChestRenderer): the chest skin, the button colours and the pearl's map.
     "entity/ender_chest/chest.png": _whole(ENDER_STORAGE, _ES + "EnderChest.png"),
     "entity/ender_chest/buttons.png": _whole(ENDER_STORAGE, _ES + "buttons.png"),
