@@ -11,12 +11,16 @@ import com.goodoldtimes.buildcraft.BlueprintCell;
 import com.goodoldtimes.buildcraft.BlueprintItem;
 import com.goodoldtimes.buildcraft.BlueprintStore;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
+import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
+import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.BuilderBlock;
 import com.goodoldtimes.buildcraft.BuilderBlockEntity;
+import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.GateStatements;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
+import com.goodoldtimes.buildcraft.GenericPipeBlockEntity;
 import com.goodoldtimes.buildcraft.RefineryBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
 import com.goodoldtimes.buildcraft.gate.GateKind;
@@ -27,6 +31,7 @@ import com.goodoldtimes.forestry.BioGeneratorBlockEntity;
 import com.goodoldtimes.forestry.ForestryGenerator;
 import com.goodoldtimes.forestry.ForestryWorkshop;
 import com.goodoldtimes.forestry.MoistenerBlockEntity;
+import com.goodoldtimes.forestry.factory.MoistenerRule;
 import com.goodoldtimes.logisticspipes.BasicLogic;
 import com.goodoldtimes.logisticspipes.BuilderSupplierLogic;
 import com.goodoldtimes.logisticspipes.ItemKey;
@@ -35,7 +40,9 @@ import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsGates;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
+import com.goodoldtimes.logisticspipes.LogisticsSupplying;
 import com.goodoldtimes.logisticspipes.RequestService;
+import com.goodoldtimes.logisticspipes.StockMenu;
 import com.goodoldtimes.logisticspipes.SupplierLogic;
 import com.goodoldtimes.logisticspipes.routing.TransportMode;
 
@@ -46,13 +53,19 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of Logistics Pipes: the supplier pipes. */
 public class LogisticsSupplyGameTests {
@@ -93,6 +106,115 @@ public class LogisticsSupplyGameTests {
 				.thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 4))
 				.thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 5))
 				.thenSucceed();
+	}
+
+	/** Six wanted and on the way; then ten: only the four that make the difference are requested. */
+	@GameTest(maxTicks = 700)
+	public void supplierCountsWhatIsOnTheWay(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 64, 0);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> supplier.items().set(0, key(Items.IRON_INGOT), 6))
+				.thenWaitUntil(() -> onTheWay(helper, supplier, 6))
+				// A loaded pipe starts a round 20 ticks later, with the six still coming.
+				.thenExecute(() -> reload(helper).logic(SupplierLogic.class).items().set(0, key(Items.IRON_INGOT), 10))
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 10)).thenIdle(2 * ROUND)
+				.thenExecute(() -> {
+					holds(helper, TARGET, Items.IRON_INGOT, 10);
+					holds(helper, STOCK, Items.IRON_INGOT, 54);
+				}).thenSucceed();
+	}
+
+	/** Ten wanted, five in the network, only whole requests: nothing moves, and the round failed. */
+	@GameTest(maxTicks = 400)
+	public void withoutPartialNothingComesWhenStockIsShort(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 5, 0);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> supplier.items().set(0, key(Items.IRON_INGOT), 10))
+				.thenWaitUntil(() -> check(helper, supplier.failed(), "no request was refused"))
+				.thenExecuteFor(ROUND, () -> onTheWay(helper, supplier, 0))
+				.thenExecute(() -> holds(helper, STOCK, Items.IRON_INGOT, 5)).thenSucceed();
+	}
+
+	/** An engine that runs on redstone alone takes no item: nothing is requested for it, and nothing fails. */
+	@GameTest(maxTicks = 400)
+	public void redstoneEngineIsNeverSupplied(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 64, 0);
+		helper.setBlock(TARGET, BuildCraftEnergy.block(EngineKind.REDSTONE));
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> {
+					supplier.items().set(0, key(Items.IRON_INGOT), 10);
+					supplier.items().set(1, key(Items.DIAMOND), 1);
+				})
+				.thenExecuteFor(2 * ROUND, () -> {
+					onTheWay(helper, supplier, 0);
+					check(helper, !supplier.failed(), "a request was refused");
+				})
+				.thenExecute(() -> holds(helper, STOCK, Items.IRON_INGOT, 64)).thenSucceed();
+	}
+
+	/** The list, its switch and what is on the way come back; an entry on the way with no item or no count is left out. */
+	@GameTest
+	public void supplierSettingsSurviveSaveAndLoad(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 64, 0);
+		check(helper, !supplier.flag(), "a new supplier asks for parts");
+		supplier.items().set(2, key(Items.IRON_INGOT), 100);
+		supplier.setFlag(true);
+		CompoundTag saved = pipe(helper, SUPPLIER).saveWithFullMetadata(helper.getLevel().registryAccess());
+		CompoundTag logic = saved.getCompoundOrEmpty("logic");
+		check(helper, logic.getListOrEmpty("onTheWay").isEmpty(), "something is on the way: " + logic);
+		ListTag onTheWay = new ListTag();
+		onTheWay.add(onTheWay("minecraft:iron_ingot", 7));
+		onTheWay.add(onTheWay("minecraft:diamond", 0));
+		onTheWay.add(onTheWay("good-old-times:no_such_item", 3));
+		logic.put("onTheWay", onTheWay);
+
+		SupplierLogic loaded = loaded(helper, saved).logic(SupplierLogic.class);
+		check(helper, loaded.flag() && loaded.items().get(2) != null && loaded.items().get(2).count() == 100, "loaded " + loaded.flag() + ", " + loaded.items().keys());
+		onTheWay(helper, loaded, 7);
+		LogisticsPipeBlockEntity again = loaded(helper, saved);
+		CompoundTag kept = again.saveWithFullMetadata(helper.getLevel().registryAccess()).getCompoundOrEmpty("logic");
+		check(helper, kept.getListOrEmpty("onTheWay").size() == 1, "kept " + kept.getListOrEmpty("onTheWay"));
+
+		logic.remove("onTheWay");
+		logic.remove("partial");
+		SupplierLogic bare = loaded(helper, saved).logic(SupplierLogic.class);
+		onTheWay(helper, bare, 0);
+		check(helper, !bare.flag(), "with no key it asks for parts");
+		helper.succeed();
+	}
+
+	private static CompoundTag onTheWay(String item, int count) {
+		CompoundTag stack = new CompoundTag();
+		stack.putString("id", item);
+		stack.putInt("count", 1);
+		CompoundTag entry = new CompoundTag();
+		entry.put("item", stack);
+		entry.putInt("count", count);
+		return entry;
+	}
+
+	/** The wrench opens the list, whose button allows parts; nothing is requested until the player closes it. */
+	@GameTest(maxTicks = 700)
+	public void supplierAsksNothingWhileItsScreenIsOpen(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 64, 0);
+		ServerPlayer[] player = new ServerPlayer[1];
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> {
+					player[0] = helper.makeMockServerPlayerInLevel();
+					player[0].setPos(Vec3.atCenterOf(helper.absolutePos(SUPPLIER.above())));
+					player[0].setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftItems.WRENCH));
+					helper.useBlock(SUPPLIER, player[0]);
+					check(helper, player[0].containerMenu instanceof StockMenu menu && menu.variant() == StockMenu.Variant.SUPPLIER
+							&& menu.getType() == LogisticsSupplying.SUPPLIER_MENU, "the wrench opened " + player[0].containerMenu);
+					check(helper, player[0].containerMenu.clickMenuButton(player[0], StockMenu.BUTTON_FLAG) && supplier.flag(), "the button did nothing");
+					supplier.items().set(0, key(Items.IRON_INGOT), 2);
+				})
+				.thenExecuteFor(2 * ROUND, () -> {
+					check(helper, player[0].containerMenu instanceof StockMenu, "the screen closed by itself");
+					onTheWay(helper, supplier, 0);
+				})
+				.thenExecute(() -> player[0].closeContainer())
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 2)).thenSucceed();
 	}
 
 	/** Saved and loaded with the six it asked for still to come, the supplier asks for nothing else. */
@@ -221,6 +343,41 @@ public class LogisticsSupplyGameTests {
 		helper.succeed();
 	}
 
+	/** A bucket that does not fit in the full tank stays filled and goes into the machine's slot. */
+	@GameTest(maxTicks = 400)
+	public void fullTankLeavesTheBucketFilled(GameTestHelper helper) {
+		MoistenerBlockEntity machine = moistener(helper, Items.WATER_BUCKET, 1);
+		machine.rule().tank().fill("minecraft:water", MoistenerRule.TANK_CAPACITY, true);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> check(helper, request(helper, Items.WATER_BUCKET, 1), "refused"))
+				.thenWaitUntil(() -> check(helper, machine.getItem(MoistenerRule.PRODUCT_SLOT).is(Items.WATER_BUCKET), "the slot holds "
+						+ machine.getItem(MoistenerRule.PRODUCT_SLOT)))
+				.thenExecute(() -> check(helper, machine.rule().tank().amount() == MoistenerRule.TANK_CAPACITY && helper.getEntities(EntityTypes.ITEM).isEmpty(),
+						"the tank holds " + machine.rule().tank().amount()))
+				.thenSucceed();
+	}
+
+	/** Only containers of a whole bucket enter the list; a refused item leaves the slot as it was, also after a load. */
+	@GameTest
+	public void liquidSupplierRefusesAnEmptyBucketAsGhost(GameTestHelper helper) {
+		line(helper, LogisticsPipeKind.LIQUID_SUPPLIER);
+		LiquidSupplierLogic supplier = liquid(helper);
+		ItemStack bottle = PotionContents.createItemStack(Items.POTION, Potions.WATER);
+		for (ItemStack refused : List.of(new ItemStack(Items.BUCKET), new ItemStack(Items.IRON_INGOT), bottle)) {
+			supplier.items().set(0, ItemKey.of(refused), 1);
+			check(helper, supplier.items().get(0) == null, refused + " was accepted");
+		}
+		for (Item filled : List.of(Items.WATER_BUCKET, Items.LAVA_BUCKET, item("oil_bucket"), item("fuel_bucket"), item("forestry_can_water"))) {
+			supplier.items().set(0, key(filled), 3);
+			check(helper, supplier.items().count(key(filled)) == 3, filled + " was refused");
+		}
+		supplier.items().set(0, key(Items.WATER_BUCKET), 3);
+		LiquidSupplierLogic loaded = loaded(helper, pipe(helper, SUPPLIER).saveWithFullMetadata(helper.getLevel().registryAccess())).logic(LiquidSupplierLogic.class);
+		loaded.items().set(0, key(Items.BUCKET), 1);
+		check(helper, loaded.items().count(key(Items.WATER_BUCKET)) == 3, "the slot shows " + loaded.items().get(0));
+		helper.succeed();
+	}
+
 	/** An item pipe does not join BuildCraft's tank, which has no slots: the pipe has no arm to it and asks for nothing. */
 	@GameTest(maxTicks = 400)
 	public void plainTankBesideTheLiquidSupplierIsIgnored(GameTestHelper helper) {
@@ -329,6 +486,62 @@ public class LogisticsSupplyGameTests {
 		List<Statements.Action> actions = GateStatements.offeredActions(helper.getLevel(), helper.absolutePos(SUPPLIER));
 		check(helper, triggers.contains(LogisticsGates.SUPPLIER_FAILED) && actions.contains(LogisticsGates.DISABLE_PIPE), "offered " + triggers + " and " + actions);
 		helper.succeed();
+	}
+
+	/** The gate of any other logistics pipe offers the action alone, the other two suppliers included; one of BuildCraft's, neither. */
+	@GameTest
+	public void gateOnABasicPipeOffersNoFailedTrigger(GameTestHelper helper) {
+		for (LogisticsPipeKind kind : LogisticsPipeKind.values()) {
+			if (kind != LogisticsPipeKind.SUPPLIER) {
+				helper.setBlock(SUPPLIER, Blocks.AIR);
+				helper.setBlock(SUPPLIER, LogisticsBlocks.block(kind));
+				pipe(helper, SUPPLIER).gate().setKind(GateKind.SINGLE);
+				check(helper, !GateStatements.pipeTriggers(pipe(helper, SUPPLIER)).contains(LogisticsGates.SUPPLIER_FAILED), kind + " offers the trigger");
+				check(helper, GateStatements.pipeActions(pipe(helper, SUPPLIER)).contains(LogisticsGates.DISABLE_PIPE), kind + " does not offer the action");
+			}
+		}
+		helper.setBlock(SINK, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		GenericPipeBlockEntity plain = helper.getBlockEntity(SINK, GenericPipeBlockEntity.class);
+		plain.gate().setKind(GateKind.SINGLE);
+		check(helper, GateStatements.pipeActions(plain).equals(List.of(Statements.REDSTONE)), "a plain pipe offers " + GateStatements.pipeActions(plain));
+		helper.succeed();
+	}
+
+	/** Off before any refusal, on after a round with one, off again after the round that gets its items. */
+	@GameTest(maxTicks = 700)
+	public void failedTriggerFollowsTheLastRound(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 5, 0);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> {
+					failed(helper, false);
+					supplier.items().set(0, key(Items.IRON_INGOT), 10);
+				})
+				.thenWaitUntil(() -> failed(helper, true))
+				.thenExecute(() -> chest(helper, STOCK).setItem(1, new ItemStack(Items.IRON_INGOT, 5)))
+				.thenWaitUntil(() -> failed(helper, false))
+				.thenExecute(() -> onTheWay(helper, supplier, 10)).thenSucceed();
+	}
+
+	private static void failed(GameTestHelper helper, boolean expected) {
+		check(helper, GateStatements.active(pipe(helper, SUPPLIER), LogisticsGates.SUPPLIER_FAILED, ItemStack.EMPTY) == expected, "the trigger is not " + expected);
+	}
+
+	/** Without its gate the pipe is on again, and an item sent in reaches its chest. */
+	@GameTest(maxTicks = 400)
+	public void removingTheGateEnablesThePipeAgain(GameTestHelper helper) {
+		sinkWithGate(helper);
+		helper.startSequence().thenWaitUntil(() -> route(helper)).thenExecute(() -> disableByGate(helper))
+				.thenWaitUntil(() -> check(helper, !pipe(helper, SINK).host().enabled(), "the pipe is still on"))
+				.thenExecute(() -> {
+					// A gate leaves a standing pipe only with the pipe's data.
+					CompoundTag bare = pipe(helper, SINK).saveWithFullMetadata(helper.getLevel().registryAccess());
+					bare.remove("gate");
+					pipe(helper, SINK).loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), bare));
+					check(helper, !pipe(helper, SINK).gate().hasGate(), "the gate is still there");
+				})
+				.thenWaitUntil(() -> check(helper, sinks(helper), "the pipe stayed off"))
+				.thenExecute(() -> pipe(helper, PROVIDER).host().sendUnassigned(new ItemStack(Items.IRON_INGOT), Direction.UP, TransportMode.PASSIVE))
+				.thenWaitUntil(() -> holds(helper, SINK.above(), Items.IRON_INGOT, 1)).thenSucceed();
 	}
 
 	/** A pipe that takes anything, switched off by its gate: nothing has a destination any more, and an item sent in does not reach its chest. */
