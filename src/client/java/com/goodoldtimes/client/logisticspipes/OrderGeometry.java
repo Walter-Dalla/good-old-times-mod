@@ -87,6 +87,27 @@ final class OrderGeometry {
 		return Math.min(OrderList.step(amount, delta), most);
 	}
 
+	/** The page, counted from 0, after turning {@code delta} of them; it stays among the {@code pages} there are. */
+	static int page(int page, int delta, int pages) {
+		return Math.clamp((long) page + delta, 0, pages - 1);
+	}
+
+	/** What a turn of the wheel adds to the page and to the amount. */
+	record Wheel(int pages, int amount) {
+		static final Wheel STILL = new Wheel(0, 0);
+	}
+
+	/**
+	 * Up lowers the amount by one a notch; with Shift it goes back one page, however many notches.
+	 *
+	 * @param sideways notches to the right, read only without any up or down: some systems turn the
+	 *                 wheel sideways while Shift is down
+	 */
+	static Wheel wheel(int sideways, int up, boolean shift) {
+		int notches = up == 0 ? -sideways : up;
+		return shift ? new Wheel(-Integer.signum(notches), 0) : new Wheel(0, -notches);
+	}
+
 	/** Where the title starts: the original leaves half the title's width before it. */
 	static int titleX(int titleWidth) {
 		return titleWidth / 2;

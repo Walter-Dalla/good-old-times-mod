@@ -3,6 +3,7 @@ package com.goodoldtimes.client.logisticspipes;
 import java.util.List;
 
 import com.goodoldtimes.client.logisticspipes.OrderGeometry.Box;
+import com.goodoldtimes.client.logisticspipes.OrderGeometry.Wheel;
 import com.goodoldtimes.logisticspipes.ItemKey;
 import com.goodoldtimes.logisticspipes.OrderPayloads;
 import com.goodoldtimes.logisticspipes.logic.OrderList;
@@ -160,7 +161,7 @@ public class OrderScreen extends Screen {
 	}
 
 	private void turnPage(int pages) {
-		page = Math.clamp(page + pages, 0, list.pages() - 1);
+		page = OrderGeometry.page(page, pages, list.pages());
 	}
 
 	private void changeAmount(int delta) {
@@ -280,17 +281,10 @@ public class OrderScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 		Vector2i notches = wheel.onMouseScroll(scrollX, scrollY);
-		// Some systems turn the wheel sideways while Shift is down.
-		int up = notches.y == 0 ? -notches.x : notches.y;
-		if (up == 0) {
-			return false;
-		}
-		if (minecraft.hasShiftDown()) {
-			turnPage(up > 0 ? -1 : 1);
-		} else {
-			changeAmount(-up);
-		}
-		return true;
+		Wheel change = OrderGeometry.wheel(notches.x, notches.y, minecraft.hasShiftDown());
+		turnPage(change.pages());
+		changeAmount(change.amount());
+		return !change.equals(Wheel.STILL);
 	}
 
 	@Override

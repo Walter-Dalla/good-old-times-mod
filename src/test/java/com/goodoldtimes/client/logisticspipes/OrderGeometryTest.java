@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import com.goodoldtimes.client.logisticspipes.OrderGeometry.Box;
+import com.goodoldtimes.client.logisticspipes.OrderGeometry.Wheel;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -101,6 +102,31 @@ class OrderGeometryTest {
 		assertEquals(9999, OrderGeometry.amount(9999, Integer.MAX_VALUE, 9999));
 		assertEquals(9989, OrderGeometry.amount(9999, -10, 9999));
 		assertEquals(1, OrderGeometry.amount(5, -10, 9999));
+	}
+
+	@Test
+	void pageStaysAmongThoseThereAre() {
+		assertEquals(1, OrderGeometry.page(0, 1, 3));
+		assertEquals(2, OrderGeometry.page(2, 1, 3));
+		assertEquals(0, OrderGeometry.page(0, -1, 3));
+		assertEquals(1, OrderGeometry.page(4, 0, 2), "the list shrank");
+		assertEquals(0, OrderGeometry.page(4, 0, 1), "the list is empty");
+	}
+
+	@Test
+	void wheelUpLowersTheAmountByItsNotches() {
+		assertEquals(new Wheel(0, -1), OrderGeometry.wheel(0, 1, false));
+		assertEquals(new Wheel(0, 3), OrderGeometry.wheel(0, -3, false));
+		assertEquals(Wheel.STILL, OrderGeometry.wheel(0, 0, false));
+	}
+
+	@Test
+	void wheelWithShiftTurnsOnePage() {
+		assertEquals(new Wheel(-1, 0), OrderGeometry.wheel(0, 3, true));
+		assertEquals(new Wheel(1, 0), OrderGeometry.wheel(0, -1, true));
+		assertEquals(new Wheel(1, 0), OrderGeometry.wheel(2, 0, true));
+		assertEquals(new Wheel(-1, 0), OrderGeometry.wheel(-1, 0, true));
+		assertEquals(Wheel.STILL, OrderGeometry.wheel(0, 0, true));
 	}
 
 	@Test
