@@ -1,0 +1,9 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower paint recipes
+2dd3efdc4f1a0eb1e5bc76949ff0437eb259b247 data/good-old-times/advancement/recipes/misc/fine_copper_wire.json
+a3bba075ce4ccafc909fccdd125337aa8350aade data/good-old-times/advancement/recipes/misc/fine_iron_wire.json
+0f184e684ed65470ffa00d02f9055be808d88d14 data/good-old-times/advancement/recipes/misc/string_from_wool.json
+00d3c24be153d8210f77b459e23bb2308139e2cf data/good-old-times/advancement/recipes/tools/wool_card.json
+fd7ab5d7f76660cfddf460320e67047645071416 data/good-old-times/recipe/fine_copper_wire.json
+6e7951ed8890444fb0eb70ee9939251fe8b8359f data/good-old-times/recipe/fine_iron_wire.json
+8ff14518f407a7ffd03c98fc2ced1bee2016dfd4 data/good-old-times/recipe/string_from_wool.json
+53fb32a6f25238a557ab8ecb36a0e251a3e2948e data/good-old-times/recipe/wool_card.json

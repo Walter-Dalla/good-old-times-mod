@@ -705,5 +705,7 @@
 	"item.good-old-times.indigo_dye": "Corante Índigo",
 	"block.good-old-times.flax": "Linho",
 	"item.good-old-times.flax_seeds": "Sementes de Linho",
-	"block.good-old-times.alloy_furnace": "Fornalha de Liga"
+	"block.good-old-times.alloy_furnace": "Fornalha de Liga",
+	"item.good-old-times.diamond_drawplate": "Trefila de Diamante",
+	"item.good-old-times.wool_card": "Carda de Lã"
 }

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:string_from_wool"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_wool_card": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:wool_card"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_wool_card"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:string_from_wool"
+    ]
+  }
+}

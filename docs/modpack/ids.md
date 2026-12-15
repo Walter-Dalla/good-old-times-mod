@@ -924,6 +924,8 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:diamond_drawplate` | item | `redpower` | redpower-world |
+| `good-old-times:wool_card` | item | `redpower` | redpower-world |
 
 ### RedPower 2: fornalha de liga
 

@@ -705,5 +705,7 @@
 	"item.good-old-times.indigo_dye": "Indigo Dye",
 	"block.good-old-times.flax": "Flax",
 	"item.good-old-times.flax_seeds": "Flax Seeds",
-	"block.good-old-times.alloy_furnace": "Alloy Furnace"
+	"block.good-old-times.alloy_furnace": "Alloy Furnace",
+	"item.good-old-times.diamond_drawplate": "Diamond Drawplate",
+	"item.good-old-times.wool_card": "Wool Card"
 }
