@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "amount": 200,
+  "chance": 40,
+  "fluid": "good-old-times:apple_juice",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:apple"
+    }
+  ],
+  "remnant": {
+    "id": "good-old-times:mulch"
+  },
+  "time": 10
+}

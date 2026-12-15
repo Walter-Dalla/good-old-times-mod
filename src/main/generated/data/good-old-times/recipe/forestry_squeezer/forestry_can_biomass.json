@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "amount": 1000,
+  "chance": 5,
+  "fluid": "good-old-times:biomass",
+  "ingredients": [
+    {
+      "ingredient": "good-old-times:forestry_can_biomass"
+    }
+  ],
+  "remnant": {
+    "id": "good-old-times:tin_ingot"
+  },
+  "time": 10
+}

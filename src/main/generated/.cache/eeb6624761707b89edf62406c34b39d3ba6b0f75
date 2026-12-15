@@ -1,0 +1,4 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry brewing loot
+4d8a74ce46a4f56d248fa14b3f2169bca83e9673 data/good-old-times/loot_table/blocks/fermenter.json
+93129e3b56be879b8fdc535b2a23cca399b15f97 data/good-old-times/loot_table/blocks/squeezer.json
+b21af2db4a628714b703a568496798fb863b4df9 data/good-old-times/loot_table/blocks/still.json

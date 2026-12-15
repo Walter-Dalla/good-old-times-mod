@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:forestry_fermenter",
+  "fluid": "good-old-times:honey",
+  "ingredient": "#minecraft:saplings",
+  "modifier": 1.5,
+  "result": "good-old-times:biomass",
+  "value": 800
+}

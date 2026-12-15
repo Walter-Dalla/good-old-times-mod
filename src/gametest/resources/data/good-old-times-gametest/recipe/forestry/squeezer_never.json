@@ -1,0 +1,11 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "ingredients": [
+    { "ingredient": "minecraft:disc_fragment_5" }
+  ],
+  "time": 3,
+  "fluid": "minecraft:water",
+  "amount": 100,
+  "remnant": { "id": "minecraft:flint" },
+  "chance": 0
+}

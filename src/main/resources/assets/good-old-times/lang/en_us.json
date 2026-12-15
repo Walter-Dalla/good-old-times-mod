@@ -841,5 +841,11 @@
 	"item.good-old-times.mulch": "Mulch",
 	"item.good-old-times.hardened_machine": "Hardened Machine",
 	"item.good-old-times.impregnated_stick": "Impregnated Stick",
-	"item.good-old-times.wood_pulp": "Wood Pulp"
+	"item.good-old-times.wood_pulp": "Wood Pulp",
+	"block.good-old-times.fermenter": "Fermenter",
+	"container.good-old-times.fermenter": "Fermenter",
+	"block.good-old-times.still": "Still",
+	"container.good-old-times.still": "Still",
+	"block.good-old-times.squeezer": "Squeezer",
+	"container.good-old-times.squeezer": "Squeezer"
 }
