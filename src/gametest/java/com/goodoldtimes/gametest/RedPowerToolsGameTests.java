@@ -6,6 +6,8 @@ import java.util.List;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 
+import com.goodoldtimes.redpower.FlaxBlock;
+import com.goodoldtimes.redpower.RedPowerPlants;
 import com.goodoldtimes.redpower.RedPowerTools;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -38,7 +40,9 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -118,6 +122,35 @@ public class RedPowerToolsGameTests {
 		check(helper, helper.getBlockState(CENTER.west().above()).isAir(), "the top of the rose bush stayed");
 		helper.assertItemEntityCountIs(Items.DANDELION, CENTER, 4.0, 1);
 		helper.assertItemEntityCountIs(Items.ROSE_BUSH, CENTER, 4.0, 1);
+		check(helper, sickle.getDamageValue() == 1, "the swing spent " + sickle.getDamageValue() + " uses");
+		helper.succeed();
+	}
+
+	/** Crops, saplings and RedPower's own plants are plants too: ripe wheat, a sapling, the indigo flower and grown flax. */
+	@GameTest
+	public void sickleHarvestsTheField(GameTestHelper helper) {
+		surround(helper, 2, Blocks.AIR);
+		helper.setBlock(CENTER, Blocks.STONE);
+		BlockState farmland = Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE);
+		helper.setBlock(CENTER.east().below(), farmland);
+		helper.setBlock(CENTER.west().below(), farmland);
+		helper.setBlock(CENTER.north().below(), Blocks.DIRT);
+		helper.setBlock(CENTER.south().below(), Blocks.DIRT);
+		helper.setBlock(CENTER.east(), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CropBlock.MAX_AGE));
+		BlockState flax = RedPowerPlants.FLAX.defaultBlockState();
+		helper.setBlock(CENTER.west(), flax.setValue(FlaxBlock.AGE, 4));
+		helper.setBlock(CENTER.west().above(), flax.setValue(FlaxBlock.AGE, 5));
+		helper.setBlock(CENTER.north(), Blocks.OAK_SAPLING);
+		helper.setBlock(CENTER.south(), RedPowerPlants.INDIGO_FLOWER);
+		check(helper, helper.getBlockState(CENTER.west()).is(RedPowerPlants.FLAX), "the flax did not stand");
+		ItemStack sickle = breakCenter(helper, RedPowerTools.DIAMOND_SICKLE);
+		for (BlockPos plant : List.of(CENTER.east(), CENTER.west(), CENTER.west().above(), CENTER.north(), CENTER.south())) {
+			check(helper, helper.getBlockState(plant).isAir(), helper.getBlockState(plant) + " stayed");
+		}
+		helper.assertItemEntityCountIs(Items.WHEAT, CENTER, 4.0, 1);
+		helper.assertItemEntityCountIs(Items.OAK_SAPLING, CENTER, 4.0, 1);
+		helper.assertItemEntityCountIs(RedPowerPlants.INDIGO_FLOWER_ITEM, CENTER, 4.0, 1);
+		helper.assertItemEntityPresent(Items.STRING, CENTER, 4.0);
 		check(helper, sickle.getDamageValue() == 1, "the swing spent " + sickle.getDamageValue() + " uses");
 		helper.succeed();
 	}
