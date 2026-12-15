@@ -209,6 +209,23 @@ class BottlerRuleTest {
 		assertEquals(2000, rule.tank().amount());
 	}
 
+	/** A row whose liquid poured in but could not be bottled would leave the tank stuck. */
+	@Test
+	void everyLiquidPouredInCanBeBottled() {
+		for (LiquidContainers.Row row : LiquidContainers.ROWS) {
+			FakeHost slots = new FakeHost();
+			BottlerRule bottler = new BottlerRule(slots);
+			slots.put(0, row.empty(), 1);
+			slots.put(2, row.filled(), 1);
+			for (int i = 1; i <= 5; i++) {
+				bottler.update();
+				assertTrue(bottler.work(), row.filled() + " step " + i);
+			}
+			assertEquals(row.filled(), slots.items[1]);
+			assertEquals(0, bottler.tank().amount(), row.filled());
+		}
+	}
+
 	@Test
 	void theInputSlotKeepsWhatDoesNotFit() {
 		rule.fill(WATER, 9001, true);
