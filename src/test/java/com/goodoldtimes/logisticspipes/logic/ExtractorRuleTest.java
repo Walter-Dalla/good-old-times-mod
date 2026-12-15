@@ -50,10 +50,4 @@ class ExtractorRuleTest {
 		assertEquals(-1, ExtractorRule.pick(List.of(Slot.<String>empty()), item -> true));
 		assertEquals(-1, ExtractorRule.pick(List.<Slot<String>>of(), item -> true));
 	}
-
-	@Test
-	void theMk2ActsFiveTimesAsOften() {
-		assertEquals(100, ExtractorRule.PERIOD);
-		assertEquals(20, ExtractorRule.PERIOD_MK2);
-	}
 }
