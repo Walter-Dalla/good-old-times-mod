@@ -1,6 +1,7 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Core worldgen
 ec14aba52c3f63488ebdd09235a157d490630e38 data/good-old-times/fabric/biome_modifier/add_apatite_ore.json
 0ff9599cf253d10910ed2b68f6ec8c91988ec6bf data/good-old-times/fabric/biome_modifier/add_oil_deposit.json
+5b61c5314bef16257a311be800a13c16baeef84f data/good-old-times/fabric/biome_modifier/add_redpower_ores.json
 f6e4552559d8633a7a203ee600bd50e44c71c587 data/good-old-times/fabric/biome_modifier/add_rubber_tree_forest.json
 90f9785253729009ccb94b5c62adf73d05cd1830 data/good-old-times/fabric/biome_modifier/add_rubber_tree_jungle.json
 0904c8d490ea5ea6fe104e97920c2e2055baee2e data/good-old-times/fabric/biome_modifier/add_rubber_tree_swamp.json
@@ -9,14 +10,24 @@ a1581c4b8e0505d18ac9a75994b8c9ad64c9c0af data/good-old-times/fabric/biome_modifi
 537fcbf29bd97efc1e691dd403ae11bb9d41044c data/good-old-times/fabric/biome_modifier/add_uranium_ore.json
 89be885d6049120ea5ea29f92cc4c0a795169550 data/good-old-times/worldgen/feature/oil_deposit.json
 be5a7c20d810ea24466f0c1a03e9c1a115208935 data/good-old-times/worldgen/feature/ore_apatite.json
+e5567090b94fb8d2ce806b5f45ac57e300617419 data/good-old-times/worldgen/feature/ore_nikolite.json
+5688f71765a96aca1a8ea8ece1c5f81b8054c183 data/good-old-times/worldgen/feature/ore_ruby.json
+c722a85ea6ae4f49d77a254870e7b1c131a5d582 data/good-old-times/worldgen/feature/ore_sapphire.json
+54cc3157d3a8120153fa3342ea3fb6cafc2dc618 data/good-old-times/worldgen/feature/ore_silver.json
 432a420b434b8a9d2fd735ff4bf2a2d81d978b02 data/good-old-times/worldgen/feature/ore_tin.json
 b37cae81f8390eb3c58b399f7d21b8d0b1eb8c35 data/good-old-times/worldgen/feature/ore_tin_large.json
+ec3e86551431102d126765435099e6e21ff13185 data/good-old-times/worldgen/feature/ore_tungsten.json
 102826e5bfeef073ac5b485c9bee0e32fe779be1 data/good-old-times/worldgen/feature/ore_uranium.json
 559f670ce0860d8e7baa667afa6fdb6ed0aa545e data/good-old-times/worldgen/feature/rubber_tree.json
 245b41acfda08f17dcd94c7df9877bb202dceadd data/good-old-times/worldgen/placed_feature/oil_deposit.json
 88af52c7bae063b64a6c6522027444a247bbaa04 data/good-old-times/worldgen/placed_feature/ore_apatite.json
+b0007865eed48a0699977d6f0c2b6d01272b3677 data/good-old-times/worldgen/placed_feature/ore_nikolite.json
+ca91df95585beb8543927d1a49c768c96cf6a2a0 data/good-old-times/worldgen/placed_feature/ore_ruby.json
+80233c51178cb1d25c1e8bfb55dece3a0f65361d data/good-old-times/worldgen/placed_feature/ore_sapphire.json
+f7aeee2fae6ccb331052f776710a7a72fbe63de1 data/good-old-times/worldgen/placed_feature/ore_silver.json
 2cafacdb1efc56ae86add21da1c8f2696e673a6c data/good-old-times/worldgen/placed_feature/ore_tin.json
 aa405fefdfb0647da09f0b44b04721c33e6742c0 data/good-old-times/worldgen/placed_feature/ore_tin_large.json
+b6bb990f49f4df46e2aeacc8b184642aa4449bec data/good-old-times/worldgen/placed_feature/ore_tungsten.json
 4a38a9c4123bfe65e821f1d859e9ea8f19c9ee09 data/good-old-times/worldgen/placed_feature/ore_uranium.json
 8ae22a599a5da6b831c03ceaf06ef769dee85cf7 data/good-old-times/worldgen/placed_feature/rubber_tree_forest.json
 474e953b45b4cff609a824701af30f30b9e5afcb data/good-old-times/worldgen/placed_feature/rubber_tree_swamp.json

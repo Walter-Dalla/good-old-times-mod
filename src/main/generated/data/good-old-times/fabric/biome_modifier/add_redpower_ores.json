@@ -1,0 +1,12 @@
+{
+  "type": "fabric:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "good-old-times:ore_ruby",
+    "good-old-times:ore_sapphire",
+    "good-old-times:ore_silver",
+    "good-old-times:ore_tungsten",
+    "good-old-times:ore_nikolite"
+  ],
+  "step": "underground_ores"
+}

@@ -840,6 +840,17 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 | `good-old-times:ruby` | item | `redpower` | redpower-world |
 | `good-old-times:sapphire` | item | `redpower` | redpower-world |
 | `good-old-times:nikolite` | item | `redpower` | redpower-world |
+| `good-old-times:ore_ruby` | feature | `redpower` | redpower-world |
+| `good-old-times:ore_sapphire` | feature | `redpower` | redpower-world |
+| `good-old-times:ore_silver` | feature | `redpower` | redpower-world |
+| `good-old-times:ore_tungsten` | feature | `redpower` | redpower-world |
+| `good-old-times:ore_nikolite` | feature | `redpower` | redpower-world |
+| `good-old-times:ore_ruby` | placed feature | `redpower` | redpower-world |
+| `good-old-times:ore_sapphire` | placed feature | `redpower` | redpower-world |
+| `good-old-times:ore_silver` | placed feature | `redpower` | redpower-world |
+| `good-old-times:ore_tungsten` | placed feature | `redpower` | redpower-world |
+| `good-old-times:ore_nikolite` | placed feature | `redpower` | redpower-world |
+| `good-old-times:add_redpower_ores` | modificador de bioma | `redpower` | redpower-world |
 
 ### RedPower 2: pedras
 

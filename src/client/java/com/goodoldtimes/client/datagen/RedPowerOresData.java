@@ -1,11 +1,14 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.redpower.RedPowerOres;
 
+import net.fabricmc.fabric.api.biome.v1.data.BiomeModifier;
+import net.fabricmc.fabric.api.biome.v1.data.BiomeModifiers;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -18,7 +21,10 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
@@ -26,6 +32,8 @@ import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.CookingBookCategory;
@@ -34,6 +42,17 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.OreFeature;
+import net.minecraft.world.level.levelgen.placement.BiomeFilter;
+import net.minecraft.world.level.levelgen.placement.CountPlacement;
+import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
+import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
+import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
@@ -44,11 +63,66 @@ final class RedPowerOresData {
 	private static final TagKey<Item> RUBY_GEMS = itemTag("gems/ruby");
 	private static final TagKey<Item> SAPPHIRE_GEMS = itemTag("gems/sapphire");
 
+	/** Lowest vein origin: 0 in the original, whose vein code lifts a vein 2 to 4 blocks where the game's sinks it 0 to 2. */
+	private static final int MIN_Y = 4;
+	/** The original's veins, its origin heights lifted by {@link #MIN_Y}. */
+	private static final List<Vein> VEINS = List.of(
+			new Vein("ore_ruby", RedPowerOres.RUBY_ORE, 7, 2, 51),
+			new Vein("ore_sapphire", RedPowerOres.SAPPHIRE_ORE, 7, 2, 51),
+			new Vein("ore_silver", RedPowerOres.SILVER_ORE, 8, 4, 35),
+			new Vein("ore_tungsten", RedPowerOres.TUNGSTEN_ORE, 4, 1, 19),
+			new Vein("ore_nikolite", RedPowerOres.NIKOLITE_ORE, 10, 4, 19));
+	private static final ResourceKey<BiomeModifier> ADD_REDPOWER_ORES =
+			ResourceKey.create(BiomeModifiers.REGISTRY_KEY, GoodOldTimes.id("add_redpower_ores"));
+
+	/** An ore pass: {@code count} veins of {@code size} per chunk, origins at {@link #MIN_Y} to {@code maxY}. */
+	private record Vein(String id, Block ore, int size, int count, int maxY) {
+		ResourceKey<Feature> feature() {
+			return ResourceKey.create(Registries.FEATURE, GoodOldTimes.id(id));
+		}
+
+		ResourceKey<PlacedFeature> placed() {
+			return ResourceKey.create(Registries.PLACED_FEATURE, GoodOldTimes.id(id));
+		}
+	}
+
 	private RedPowerOresData() {
 	}
 
 	/** Queues into {@link CoreData}; called only from its static initializer, through {@link RedPowerData#worldgen}. */
 	static void worldgen() {
+		CoreData.features(RedPowerOresData::features);
+		CoreData.placedFeatures(RedPowerOresData::placedFeatures);
+		CoreData.biomeModifiers(RedPowerOresData::biomeModifiers);
+	}
+
+	/** The veins replace only stone, deepslate excluded. */
+	private static void features(BootstrapContext<Feature> context) {
+		RuleTest stone = new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES);
+		for (Vein vein : VEINS) {
+			context.register(vein.feature(), new OreFeature(stone, vein.ore().defaultBlockState(), vein.size()));
+		}
+	}
+
+	private static void placedFeatures(BootstrapContext<PlacedFeature> context) {
+		HolderGetter<Feature> features = context.lookup(Registries.FEATURE);
+		for (Vein vein : VEINS) {
+			context.register(vein.placed(), new PlacedFeature(features.getOrThrow(vein.feature()), List.of(
+					CountPlacement.of(vein.count()),
+					InSquarePlacement.spread(),
+					HeightRangePlacement.uniform(VerticalAnchor.absolute(MIN_Y), VerticalAnchor.absolute(vein.maxY())),
+					BiomeFilter.biome())));
+		}
+	}
+
+	/** The five passes in every Overworld biome, among the underground ores. */
+	private static void biomeModifiers(BootstrapContext<BiomeModifier> context) {
+		HolderGetter<PlacedFeature> placed = context.lookup(Registries.PLACED_FEATURE);
+		List<Holder<PlacedFeature>> passes = VEINS.stream().<Holder<PlacedFeature>>map(vein -> placed.getOrThrow(vein.placed())).toList();
+		context.register(ADD_REDPOWER_ORES, BiomeModifiers.addFeatures(
+				context.lookup(Registries.BIOME).getOrThrow(BiomeTags.IS_OVERWORLD),
+				HolderSet.direct(passes),
+				GenerationStep.Decoration.UNDERGROUND_ORES));
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
