@@ -27,7 +27,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * The order screen of a logistics pipe (220 × 200): what its network has and can make, 70 items a
  * page. A click chooses an item, the buttons or the wheel set the amount and Request orders it; with
  * Shift the wheel turns the page. The list comes from the server and only changes when asked for:
- * on opening, on a change of filter, after an order and with Refresh.
+ * on opening, on coming back from the history, on a change of filter, after an order and with Refresh.
  * <p>
  * The choice is the item clicked: it holds when the page turns or the filter hides it, until a click
  * on an empty cell or a list that no longer has it. The original keeps the place clicked instead,
@@ -87,7 +87,7 @@ public class OrderScreen extends Screen {
 	}
 
 	/** Asks the server what the network offers now. */
-	void requestList() {
+	private void requestList() {
 		send(new OrderPayloads.ListRequest(pos));
 	}
 
@@ -95,6 +95,13 @@ public class OrderScreen extends Screen {
 		if (ClientPlayNetworking.canSend(payload.type())) {
 			ClientPlayNetworking.send(payload);
 		}
+	}
+
+	/** Also when the history closes: a list that arrived behind it was not taken. */
+	@Override
+	public void added() {
+		super.added();
+		requestList();
 	}
 
 	@Override

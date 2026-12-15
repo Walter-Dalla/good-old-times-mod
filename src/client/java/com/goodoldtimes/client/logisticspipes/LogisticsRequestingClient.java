@@ -25,9 +25,7 @@ public final class LogisticsRequestingClient {
 	}
 
 	private static void open(Minecraft client, OrderPayloads.OpenOrder payload) {
-		OrderScreen screen = new OrderScreen(payload.pos(), payload.history());
-		client.gui.setScreen(screen);
-		screen.requestList();
+		client.gui.setScreen(new OrderScreen(payload.pos(), payload.history()));
 	}
 
 	private static void showList(Minecraft client, OrderPayloads.ListReply payload) {
