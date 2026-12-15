@@ -95,7 +95,7 @@ Design decision or open point: `docs/design/` [docs]
 Behaviour spec of an original mod: `docs/modpack/` [docs/modpack/README.md]
 Glossary: `docs/GLOSSARIO.md` [docs]
 Plan concluded: the "Situação" column of the rows it closes in `docs/OBJETIVO.md` [docs/OBJETIVO.md]
-Feature map: — (created with the first feature, `/wh:adopt sources`)
+Feature map: `docs/features/README.md` and the file of each mod the run touched (`/wh:feature-docs`) [docs]
 Changelog: —
 
 ## Report
