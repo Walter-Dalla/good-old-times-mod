@@ -2,26 +2,30 @@
 
 ## Commands
 build: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew build -q` [ci: build.yml]
-suite: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew test -q` [build.gradle]
-typecheck: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew compileJava compileClientJava -q` [build.gradle]
+suite: `scripts/gw test -q` [build.gradle]
+typecheck: `scripts/gw compileJava compileClientJava -q` [build.gradle]
 service: —
 health: —
 
 ## Build
 The `build` key of § Commands; it also runs `test` [ci: build.yml]
 First build in a new worktree downloads and prepares Minecraft into the worktree's `.gradle/` (about a minute) [session]
-`check` (so `build` and CI) also runs `runGameTest`, the server gametests of `src/gametest/` (about 40 s more) [build.gradle: fabricApi.configureTests]
+`check` (so `build` and CI) also runs `runGameTest`, the server gametests of `src/gametest/` (about 35 s more; where `/dev/shm` exists the test world lives in memory, one folder per checkout, removed after the run) [build.gradle: fabricApi.configureTests, loom.runs.gameTest]
 A Java stack trace with `Failed to load eula.txt` before the gametest results is the expected vanilla EULA warning, not a failure; the verdict is `All <n> required tests passed` and the exit [retro core-foundation]
 
 ## Tests
-Area: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew test --tests "<filter>" -q` [gradle: test task]
+Area: `scripts/gw test --tests "<filter>" -q` [gradle: test task]
 Suite: the `suite` key of § Commands (JUnit 5, no game bootstrap: rules under test import no Minecraft class) [build.gradle]
 Counts: the quiet run prints none; read the `tests`/`failures`/`errors` attributes of `build/test-results/test/*.xml`, e.g. `python3 -I -c "import glob,xml.etree.ElementTree as E;r=[E.parse(f).getroot() for f in glob.glob('build/test-results/test/*.xml')];print(*(sum(int(x.get(k)) for x in r) for k in ('tests','failures','errors')))"` [retro core-foundation, ic2-energy]
 Closed tables: `Ic2MachineRecipeDataTest.table()` lists every macerating/extracting/compressing recipe file and `Ic2MaterialCraftingDataTest` every crafting recipe that makes a material; an item adding one of those recipes also adds its row (plan it under May touch) [retro ic2-rest crop-block]
 Closed lists of gametest and tag ids: `EntryPointsTest` compares the gametest `fabric.mod.json` and each mod's area list (`FORESTRY_AREA_GAMETESTS` …) by equality, and `MaterialsDataTest` the generic `c:ores`, `c:ingots`, `c:storage_blocks` tags; an item adding a gametest class or a generic-tag member puts that test file under May touch [retro forestry-core enricher, base]
 Expected numbers of a ported rule: step the reference statements in `$HOME/.jdks/jdk-25.0.5.1+2/bin/jshell -q <file.jsh>` from the scratchpad, never rate × ticks [retro bc-energy]
 A rule with an alternating step (a unit every second tick) is checked in a gametest over an even window, as a delta between two readings [retro forestry-core generator]
-In-world: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runGameTest -q`, tests in `src/gametest/java/com/goodoldtimes/gametest/` [build.gradle]
+In-world, per item: `scripts/gw runGameTest -Pgametest=<GameTestClass> -q` runs only that class of `src/gametest/java/com/goodoldtimes/gametest/` (about 17 s); a value with `:` is the id glob itself, quoted (`'-Pgametest=good-old-times-gametest:forestry_*'`); a selection that matches no test fails the run [build.gradle: loom.runs.gameTest]
+In-world, whole suite: only inside the `build` key (end of lane, integration tip, final QA), never filtered and never through `scripts/gw` [owner 2026-12-15]
+`scripts/gw <gradle arguments>` is `./gradlew` with the JDK set. When the files git does not ignore and the arguments equal those of a green run in this checkout, it prints `gw: not run again, same files and arguments as the green run of <time> (--fresh forces it)` and exits 0: that line is the evidence, go on. A red is always run again [scripts/gw]
+Test counts and anything else under `build/` are read only after a real run (`scripts/gw --fresh <arguments>`); `build`, `runClient` and the start-app commands stay on `./gradlew` [scripts/gw]
+Never repeat a test or Gradle command when no file changed since its last run: its log in the scratchpad is the result [owner 2026-12-15]
 Gametests run near world x 12 000 000: floats in world coordinates lose precision there (an original float walk looped forever); a hung `runGameTest` = `jstack <pid of net.fabricmc.devlaunchinjector.Main>` [retro bc-builders-gates builder]
 A gametest whose waits sum above 20 ticks sets `@GameTest(maxTicks = …)`, a compile-time constant (no `Math.max`) [retro bc-builders-gates gates, laser]
 The gametest world is creative: a rule that reads `MinecraftServer.getDefaultGameType()` builds for free there; never flip the default (global, mock players follow it), use a non-saved per-block-entity test override [retro bc-builders-gates builder, agent_chat 09]
@@ -32,7 +36,7 @@ The `typecheck` key — per item [build.gradle]
 The `build` key — end of lane and final QA [ci: build.yml]
 In final QA `build` already covers `suite` and `typecheck` (it compiles both source sets and runs `test` and `runGameTest`): run `build` once and read the test XML counts [retro addons-chests qa-final]
 `scripts/mc-api.sh show <Class>` — before using any Minecraft or Fabric API not already used in `src/` [CLAUDE.md]
-`JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runDatagen -q >/dev/null && test -z "$(git status --porcelain src/main/generated)"` — one command, run after committing the generated files (staged files read as a diff), verdict = exit (0 = generated data matches the code); any item touching `src/client/` or datagen (it boots the client entrypoint) and final QA [session, retro ic2-machines]
+`scripts/gw runDatagen -q >/dev/null && test -z "$(git status --porcelain src/main/generated)"` — one command, run after committing the generated files (staged files read as a diff), verdict = exit (0 = generated data matches the code); any item touching `src/client/` or datagen (it boots the client entrypoint) and final QA [session, retro ic2-machines]
 `python3 -I tools/gen-textures.py --check` — any item touching textures, and final QA; pass = `textures OK: <n>` [retro ic2-energy]
 `python3 -I tools/cut-sprites.py --reference /home/walter/good-old-times/.reference/ftb-retro --check` — any item touching copied original sprites, and final QA; pass = `sprites OK: <n>` (local only: `.reference/` is not in git, CI cannot run it) [retro bc-builders-gates assets]
 A lane that registers a block or item runs the datagen check above before its end and commits `src/main/generated` (declare `src/main/generated/**` in its Owns); the orchestrator reruns it at the integration tip before each wave [retro bc-builders-gates clienta, laser, orchestrator]
@@ -72,6 +76,7 @@ Renderer or screen item: its arithmetic (stage→sheet, flame/gauge rows, clamps
 Every new `c:` tag gets a `tag.<kind>.c.<path>` name in PLAN § Names, both languages [retro forestry-core base]
 Names and descriptions in the plan are written by the enricher in our own words, both languages; never "take it from the original" (original texts are never copied) [retro bc-builders-gates enricher, QA-datasil-01]
 Mixin item: paste into `api.md` the `javap -c` lines of the target call (owner class of the INVOKE), beside its signature [retro addons-chests cables]
+Plain blocks and items (a cube block or a flat item with names, loot, one recipe, tags and id rows): the plan gives the item a table and the dev runs `python3 -I tools/gen-simple.py <table.json>`, which writes the registration class, its `*Data` class, its `*DataTest`, the lang lines and the `ids.md` rows once; the rest of the item is written by hand over those files (table format: the header of `tools/gen-simple.py`) [owner 2026-12-15]
 
 ## Visual or e2e QA
 — (`./gradlew runClient` opens a window through WSLg on software rendering; manual, the owner's) [session]
@@ -94,3 +99,4 @@ Structurer: `sonnet`. Enricher: `fable`. Mechanical lane (`Kind: mechanical`): `
 ## Worktree commands
 Commit and push of an item in one call: write the message (id first, trailers last) to a file in the scratchpad, then `/home/walter/good-old-times/scripts/commit-item.sh <message-file> <path>...` (stages only the paths named, refuses `master`, prints `<hash> <branch> pushed`); no separate `git add`/`git status`/`git log` round trips around it [token review 2026-12-12: ~30% of dev Bash calls were git/board protocol]
 Run it from the worktree (`cd <worktree> && …/commit-item.sh …`: it uses the cwd's git); multi-line Java edits go through Edit or a patch script in the scratchpad run by path, never `python3 -c` with Java quotes [retro forestry-core rules, engines]
+Index of the worktree: `scripts/worktree-index.sh`, run once in the worktree before editing, in place of the `codegraph init -y .` the dev instructions name: it copies the main checkout's index and syncs it (about 2 s against 10 s). `commit-item.sh` syncs that index after each commit: no `codegraph sync` by hand [owner 2026-12-15]
