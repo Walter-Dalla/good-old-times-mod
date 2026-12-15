@@ -3,9 +3,12 @@ package com.goodoldtimes.gametest;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.logisticspipes.GhostContainer;
+import com.goodoldtimes.logisticspipes.GhostMenu;
 import com.goodoldtimes.logisticspipes.ItemKey;
 import com.goodoldtimes.logisticspipes.LogisticsItems;
 import com.goodoldtimes.logisticspipes.logic.ModuleKind;
@@ -14,20 +17,35 @@ import io.netty.buffer.Unpooled;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.HashedStack;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ContainerSynchronizer;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.RemoteSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 
 /** In-world checks of Logistics Pipes: the pipe kit and its saved data. */
 public class LogisticsKitGameTests {
@@ -138,6 +156,229 @@ public class LogisticsKitGameTests {
 			check(helper, buffer.readableBytes() == 0, buffer.readableBytes() + " bytes left");
 		}
 		helper.succeed();
+	}
+
+	/** Ten on the cursor put ten in the slot and stay on the cursor; a slot of limit 1 takes one; another item replaces. */
+	@GameTest
+	public void ghostClickCopiesWithoutTakingTheItem(GameTestHelper helper) {
+		for (int limit : new int[] {1, 64}) {
+			GhostContainer ghosts = new GhostContainer(9, limit);
+			int[] changes = {0};
+			ghosts.addListener(() -> changes[0]++);
+			Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+			TestMenu menu = menu(helper, player, ghosts);
+			menu.setCarried(new ItemStack(Items.REDSTONE, 10));
+			menu.clicked(4, 0, ContainerInput.PICKUP, player);
+			checkGhost(helper, ghosts, 4, Items.REDSTONE, Math.min(limit, 10));
+			check(helper, menu.getCarried().is(Items.REDSTONE) && menu.getCarried().getCount() == 10, "the cursor holds " + menu.getCarried());
+			check(helper, changes[0] == 1, changes[0] + " changes told");
+			menu.setCarried(new ItemStack(Items.GOLD_INGOT, 3));
+			menu.clicked(4, 0, ContainerInput.PICKUP, player);
+			checkGhost(helper, ghosts, 4, Items.GOLD_INGOT, Math.min(limit, 3));
+			check(helper, menu.getCarried().getCount() == 3, "the cursor holds " + menu.getCarried());
+			check(helper, player.getInventory().isEmpty(), "the player got an item");
+		}
+		helper.succeed();
+	}
+
+	/** The right button starts an empty slot at one and adds one a click; the left button takes one away. */
+	@GameTest
+	public void rightClickOnTheSameItemAddsOne(GameTestHelper helper) {
+		GhostContainer ghosts = new GhostContainer(9, 64);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		TestMenu menu = menu(helper, player, ghosts);
+		menu.setCarried(new ItemStack(Items.REDSTONE, 10));
+		menu.clicked(0, 1, ContainerInput.PICKUP, player);
+		checkGhost(helper, ghosts, 0, Items.REDSTONE, 1);
+		menu.clicked(0, 1, ContainerInput.PICKUP, player);
+		menu.clicked(0, 1, ContainerInput.PICKUP, player);
+		checkGhost(helper, ghosts, 0, Items.REDSTONE, 3);
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		checkGhost(helper, ghosts, 0, Items.REDSTONE, 2);
+		check(helper, menu.getCarried().getCount() == 10, "the cursor holds " + menu.getCarried());
+		helper.succeed();
+	}
+
+	@GameTest
+	public void leftClickWithEmptyHandClears(GameTestHelper helper) {
+		GhostContainer ghosts = new GhostContainer(9, 64);
+		ghosts.set(2, ItemKey.of(new ItemStack(Items.REDSTONE)), 20);
+		ghosts.set(3, ItemKey.of(new ItemStack(Items.REDSTONE)), 5);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		TestMenu menu = menu(helper, player, ghosts);
+		menu.clicked(2, 0, ContainerInput.PICKUP, player);
+		check(helper, ghosts.get(2) == null, "the slot shows " + ghosts.get(2));
+		checkGhost(helper, ghosts, 3, Items.REDSTONE, 5);
+		check(helper, menu.getCarried().isEmpty(), "the cursor got " + menu.getCarried());
+		helper.succeed();
+	}
+
+	/** Counts above a stack, in the first and the last slot, come back; the load replaces what was there and tells nobody. */
+	@GameTest
+	public void countOfOneHundredTwentySevenSurvivesSaveAndLoad(GameTestHelper helper) {
+		RegistryAccess registries = helper.getLevel().registryAccess();
+		ItemKey redstone = ItemKey.of(new ItemStack(Items.REDSTONE));
+		ItemKey pickaxe = ItemKey.of(enchanted(helper, 2));
+		GhostContainer ghosts = new GhostContainer(9, 127);
+		ghosts.set(0, redstone, 127);
+		ghosts.set(5, pickaxe, 1);
+		ghosts.set(8, redstone, 200);
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+		ghosts.save(output, "ghosts");
+		CompoundTag tag = output.buildResult();
+		check(helper, tag.getListOrEmpty("ghosts").size() == 3, "saved " + tag);
+
+		GhostContainer loaded = new GhostContainer(9, 127);
+		loaded.set(1, redstone, 7);
+		loaded.addListener(() -> helper.fail("the load told a change"));
+		loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, registries, tag), "ghosts");
+		for (int slot = 0; slot < ghosts.size(); slot++) {
+			check(helper, Objects.equals(loaded.get(slot), ghosts.get(slot)), "slot " + slot + " loaded " + loaded.get(slot));
+		}
+		checkGhost(helper, loaded, 0, Items.REDSTONE, 127);
+		checkGhost(helper, loaded, 8, Items.REDSTONE, 127);
+		check(helper, loaded.count(redstone) == 254, "counts " + loaded.count(redstone));
+		check(helper, List.copyOf(loaded.keys()).equals(List.of(redstone, pickaxe)), "keys " + loaded.keys());
+		helper.succeed();
+	}
+
+	/** Shift-click on a player slot and on a ghost slot: no item moves; on the ghost the count goes by ten, or doubles. */
+	@GameTest
+	public void shiftClickMovesNothing(GameTestHelper helper) {
+		GhostContainer ghosts = new GhostContainer(9, 127);
+		ghosts.set(0, ItemKey.of(new ItemStack(Items.REDSTONE)), 20);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.getInventory().setItem(9, new ItemStack(Items.REDSTONE, 32));
+		TestMenu menu = menu(helper, player, ghosts);
+		check(helper, menu.getSlot(9).getItem().getCount() == 32, "slot 9 is not the first of the player");
+		menu.clicked(9, 0, ContainerInput.QUICK_MOVE, player);
+		menu.clicked(0, 1, ContainerInput.QUICK_MOVE, player);
+		checkGhost(helper, ghosts, 0, Items.REDSTONE, 40);
+		menu.setCarried(new ItemStack(Items.REDSTONE, 2));
+		menu.clicked(0, 1, ContainerInput.QUICK_MOVE, player);
+		checkGhost(helper, ghosts, 0, Items.REDSTONE, 50);
+		menu.clicked(0, 0, ContainerInput.SWAP, player);
+		menu.clicked(0, 0, ContainerInput.THROW, player);
+		menu.clicked(0, 0, ContainerInput.PICKUP_ALL, player);
+		checkGhost(helper, ghosts, 0, Items.REDSTONE, 50);
+		check(helper, ghosts.keys().size() == 1 && ghosts.get(1) == null, "another ghost appeared");
+		check(helper, player.getInventory().countItem(Items.REDSTONE) == 32, "the player has " + player.getInventory().countItem(Items.REDSTONE));
+		check(helper, menu.getCarried().getCount() == 2, "the cursor holds " + menu.getCarried());
+		helper.succeed();
+	}
+
+	/** A second menu, fed only by what the first one sends, shows the items with the real counts. */
+	@GameTest
+	public void ghostCountsReachTheClient(GameTestHelper helper) {
+		ItemKey redstone = ItemKey.of(new ItemStack(Items.REDSTONE));
+		ItemKey gold = ItemKey.of(new ItemStack(Items.GOLD_INGOT));
+		GhostContainer ghosts = new GhostContainer(9, 127);
+		ghosts.set(0, redstone, 127);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		TestMenu server = menu(helper, player, ghosts);
+		GhostContainer shown = new GhostContainer(9, 127);
+		TestMenu client = menu(helper, player, shown);
+		server.setSynchronizer(new Wire(client));
+		checkGhost(helper, shown, 0, Items.REDSTONE, 127);
+		check(helper, GhostMenu.ghostCount(client.getSlot(0)) == 127, "the screen reads " + GhostMenu.ghostCount(client.getSlot(0)));
+
+		ghosts.set(0, gold, 127);
+		ghosts.set(1, redstone, 1);
+		ghosts.set(8, redstone, 90);
+		server.broadcastChanges();
+		checkGhost(helper, shown, 0, Items.GOLD_INGOT, 127);
+		checkGhost(helper, shown, 1, Items.REDSTONE, 1);
+		checkGhost(helper, shown, 8, Items.REDSTONE, 90);
+		ghosts.set(0, null, 0);
+		ghosts.set(8, redstone, 45);
+		server.broadcastChanges();
+		check(helper, shown.get(0) == null, "the emptied slot shows " + shown.get(0));
+		checkGhost(helper, shown, 8, Items.REDSTONE, 45);
+		helper.succeed();
+	}
+
+	/** The menu holds while the player stands by the block, and ends with the distance or with the block. */
+	@GameTest
+	public void menuEndsWithItsBlock(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		TestMenu menu = menu(helper, player, new GhostContainer(9, 64));
+		BlockPos pos = helper.absolutePos(MENU_BLOCK);
+		player.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + 0.5);
+		check(helper, menu.stillValid(player), "not valid beside the block");
+		player.setPos(pos.getX() + 40.5, pos.getY(), pos.getZ() + 0.5);
+		check(helper, !menu.stillValid(player), "valid from 40 blocks away");
+		player.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + 0.5);
+		helper.setBlock(MENU_BLOCK, Blocks.AIR);
+		check(helper, !menu.stillValid(player), "valid without the block");
+		helper.succeed();
+	}
+
+	private static final BlockPos MENU_BLOCK = new BlockPos(2, 2, 2);
+
+	private static TestMenu menu(GameTestHelper helper, Player player, GhostContainer ghosts) {
+		helper.setBlock(MENU_BLOCK, Blocks.CHEST);
+		return new TestMenu(player.getInventory(), helper.absolutePos(MENU_BLOCK), ghosts);
+	}
+
+	private static void checkGhost(GameTestHelper helper, GhostContainer ghosts, int slot, Item item, int count) {
+		var ghost = ghosts.get(slot);
+		check(helper, ghost != null && ghost.item().item() == item && ghost.count() == count, "slot " + slot + " shows " + ghost);
+	}
+
+	/** Nine ghost slots in a row, then the player's inventory; no menu type of its own, it is never opened. */
+	private static final class TestMenu extends GhostMenu {
+		TestMenu(Inventory inventory, BlockPos pos, GhostContainer ghosts) {
+			super(MenuType.GENERIC_9x1, 1, inventory, pos);
+			addGhostSlots(ghosts, 8, 18, 9, 1);
+			addPlayerInventory(inventory, 8, 50);
+		}
+	}
+
+	/** Hands what a server menu sends straight to another menu, in the order of the packets. */
+	private record Wire(AbstractContainerMenu client) implements ContainerSynchronizer {
+		@Override
+		public void sendInitialData(AbstractContainerMenu menu, List<ItemStack> items, ItemStack carried, int[] data) {
+			client.initializeContents(menu.getStateId(), items, carried);
+			for (int i = 0; i < data.length; i++) {
+				client.setData(i, data[i]);
+			}
+		}
+
+		@Override
+		public void sendSlotChange(AbstractContainerMenu menu, int slot, ItemStack stack) {
+			client.setItem(slot, menu.getStateId(), stack);
+		}
+
+		@Override
+		public void sendCarriedChange(AbstractContainerMenu menu, ItemStack stack) {
+			client.setCarried(stack);
+		}
+
+		@Override
+		public void sendDataChange(AbstractContainerMenu menu, int id, int value) {
+			client.setData(id, value);
+		}
+
+		@Override
+		public RemoteSlot createSlot() {
+			return new RemoteSlot() {
+				private ItemStack sent = ItemStack.EMPTY;
+
+				@Override
+				public void force(ItemStack stack) {
+					sent = stack.copy();
+				}
+
+				@Override
+				public void receive(HashedStack stack) {
+				}
+
+				@Override
+				public boolean matches(ItemStack stack) {
+					return ItemStack.matches(sent, stack);
+				}
+			};
+		}
 	}
 
 	private static void checkOrdered(GameTestHelper helper, ItemKey a, ItemKey b) {
