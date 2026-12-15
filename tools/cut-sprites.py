@@ -317,7 +317,17 @@ SPRITES = {
     "block/flax_bottom.png": _tile(RP_WORLD_BLOCKS, 68),
     "block/flax_top.png": _tile(RP_WORLD_BLOCKS, 69),
     "block/indigo_flower.png": _tile(RP_WORLD_ITEMS, 1),
+    # RedPower athame (row 7, column 0) and the flax seeds (RedPowerWorld setSprite calls).
+    "item/athame.png": _tile(RP_WORLD_ITEMS, 7 * 16),
+    "item/flax_seeds.png": _tile(RP_WORLD_ITEMS, 3),
 }
+# Gem tools (RedPowerWorld): swords row 2, shovels 3, pickaxes 4, axes 5, hoes 6; column 0 ruby, 1 emerald, 2 sapphire.
+for _row, _tool in ((2, "sword"), (3, "shovel"), (4, "pickaxe"), (5, "axe"), (6, "hoe")):
+    for _column, _gem in enumerate(("ruby", "emerald", "sapphire")):
+        SPRITES[f"item/{_gem}_{_tool}.png"] = _tile(RP_WORLD_ITEMS, _row * 16 + _column)
+# Sickles (RedPowerWorld): row 1, columns 0 to 7.
+for _column, _material in enumerate(("wooden", "stone", "iron", "diamond", "golden", "ruby", "emerald", "sapphire")):
+    SPRITES[f"item/{_material}_sickle.png"] = _tile(RP_WORLD_ITEMS, 16 + _column)
 for _button in range(1, 4):
     for _colour, _name in enumerate(ENDER_COLOURS):
         SPRITES[f"item/ender_pouch/button_{_button}_{_name}.png"] = _tile(ENDER_POUCH, _button * 16 + _colour)
