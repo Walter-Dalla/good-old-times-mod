@@ -118,12 +118,13 @@ public class ProviderLogic extends PipeLogic implements RequestService.Provides,
 	}
 
 	/**
-	 * Whether the six blocks around a pipe are loaded. Until they are, an inventory may be missing
-	 * only because its chunk is not there yet, and no order is given up for it.
+	 * Whether the chunks of the six blocks around a pipe are loaded. Until they are, an inventory may
+	 * be missing only because its chunk is not there yet, and no order is given up for it. Above and
+	 * below the world there is never anything to wait for.
 	 */
 	static boolean surroundingsLoaded(PipeHost host) {
 		for (Direction face : Direction.values()) {
-			if (!host.level().isLoaded(host.pos().relative(face))) {
+			if (!host.level().hasChunkAt(host.pos().relative(face))) {
 				return false;
 			}
 		}

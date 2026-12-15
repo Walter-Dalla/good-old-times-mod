@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 import com.goodoldtimes.buildcraft.AutoWorkbenchBlockEntity;
 import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
@@ -544,22 +545,59 @@ public class LogisticsCraftGameTests {
 	@GameTest(maxTicks = 60)
 	public void crafterKeepsItsOrdersWhileItsSurroundingsAreNotLoaded(GameTestHelper helper) {
 		crafterWithChest(helper);
-		ordersOutliveUnloadedSurroundings(helper, host -> {
-			CraftingLogic crafter = new CraftingLogic(host);
-			crafter.slots().set(CraftingLogic.RESULT_SLOT, key(Items.STICK), 1);
-			crafter.orderCraft(key(Items.STICK), 1, UUID.randomUUID());
-			return crafter;
-		});
+		ordersOutliveUnloadedSurroundings(helper, LogisticsCraftGameTests::crafterWithAnOrder);
 	}
 
 	@GameTest(maxTicks = 60)
 	public void providerKeepsItsOrdersWhileItsSurroundingsAreNotLoaded(GameTestHelper helper) {
 		crafterWithChest(helper);
-		ordersOutliveUnloadedSurroundings(helper, host -> {
-			ProviderLogic provider = new ProviderLogic(host);
-			provider.order(key(Items.STICK), 1, UUID.randomUUID());
-			return provider;
-		});
+		ordersOutliveUnloadedSurroundings(helper, LogisticsCraftGameTests::providerWithAnOrder);
+	}
+
+	/**
+	 * In the highest and in the lowest block of the world, whose neighbour beyond it is never there,
+	 * the crafter and the provider work: with no inventory beside them they give their order up.
+	 */
+	@GameTest(maxTicks = 60)
+	public void pipesAtTheHeightLimitsWork(GameTestHelper helper) {
+		BlockPos here = helper.absolutePos(CRAFTER);
+		List<BlockPos> limits = List.of(here.atY(helper.getLevel().getMaxY()), here.atY(helper.getLevel().getMinY()));
+		List<BlockPos> pipes = List.of(CRAFTER, REQUEST, PROVIDER, SATELLITE.south());
+		for (int i = 0; i < pipes.size(); i++) {
+			helper.setBlock(pipes.get(i), LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+			LogisticsPipeBlockEntity pipe = pipe(helper, pipes.get(i));
+			BlockPos limit = limits.get(i % 2);
+			PipeHost moved = at(pipe.host(), () -> limit);
+			pipe.setLogicForTest(i < 2 ? crafterWithAnOrder(moved) : providerWithAnOrder(moved));
+		}
+		helper.startSequence().thenExecute(() -> pipes.forEach(pos -> check(helper, orders(helper, pos) == 1, "no order at " + pos)))
+				.thenWaitUntil(() -> pipes.forEach(pos -> joined(helper, pos))).thenIdle(14)
+				.thenExecute(() -> pipes.forEach(pos -> check(helper, orders(helper, pos) == 0, "the pipe at " + pos + " still waits")))
+				.thenSucceed();
+	}
+
+	private static CraftingLogic crafterWithAnOrder(PipeHost host) {
+		CraftingLogic crafter = new CraftingLogic(host);
+		crafter.slots().set(CraftingLogic.RESULT_SLOT, key(Items.STICK), 1);
+		crafter.orderCraft(key(Items.STICK), 1, UUID.randomUUID());
+		return crafter;
+	}
+
+	private static ProviderLogic providerWithAnOrder(PipeHost host) {
+		ProviderLogic provider = new ProviderLogic(host);
+		provider.order(key(Items.STICK), 1, UUID.randomUUID());
+		return provider;
+	}
+
+	/** The host of a pipe that says it stands elsewhere. */
+	private static PipeHost at(PipeHost real, Supplier<BlockPos> pos) {
+		return (PipeHost) Proxy.newProxyInstance(PipeHost.class.getClassLoader(), new Class<?>[] {PipeHost.class},
+				(proxy, method, args) -> method.getName().equals("pos") ? pos.get() : method.invoke(real, args));
+	}
+
+	/** How many orders a pipe has to send. */
+	private static int orders(GameTestHelper helper, BlockPos pos) {
+		return saved(helper, pos).getCompoundOrEmpty("logic").getListOrEmpty("orders").size();
 	}
 
 	/**
@@ -571,17 +609,14 @@ public class LogisticsCraftGameTests {
 		BlockPos here = helper.absolutePos(CRAFTER);
 		BlockPos[] pos = {here.east(100_000)};
 		check(helper, !helper.getLevel().isLoaded(pos[0]), pos[0] + " is loaded");
-		PipeHost real = pipe(helper, CRAFTER).host();
-		PipeHost moved = (PipeHost) Proxy.newProxyInstance(PipeHost.class.getClassLoader(), new Class<?>[] {PipeHost.class},
-				(proxy, method, args) -> method.getName().equals("pos") ? pos[0] : method.invoke(real, args));
-		pipe(helper, CRAFTER).setLogicForTest(logic.apply(moved));
+		pipe(helper, CRAFTER).setLogicForTest(logic.apply(at(pipe(helper, CRAFTER).host(), () -> pos[0])));
 		helper.startSequence().thenWaitUntil(() -> joined(helper, CRAFTER)).thenIdle(14).thenExecute(() -> {
 			holds(helper, MACHINE, Items.STICK, 2);
-			check(helper, saved(helper, CRAFTER).getCompoundOrEmpty("logic").getListOrEmpty("orders").size() == 1, "the order is gone");
+			check(helper, orders(helper, CRAFTER) == 1, "the order is gone");
 			pos[0] = here;
 		}).thenIdle(14).thenExecute(() -> {
 			holds(helper, MACHINE, Items.STICK, 1);
-			check(helper, saved(helper, CRAFTER).getCompoundOrEmpty("logic").getListOrEmpty("orders").isEmpty(), "the order is still there");
+			check(helper, orders(helper, CRAFTER) == 0, "the order is still there");
 		}).thenSucceed();
 	}
 
