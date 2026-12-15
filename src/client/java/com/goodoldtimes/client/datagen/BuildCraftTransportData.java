@@ -63,7 +63,7 @@ final class BuildCraftTransportData {
 
 		@Override
 		public void generate() {
-			for (PipeKind kind : PipeKind.values()) {
+			for (PipeKind kind : PipeKind.buildcraft()) {
 				dropSelf(BuildCraftTransport.block(kind));
 			}
 		}
@@ -162,14 +162,14 @@ final class BuildCraftTransportData {
 
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
-			for (PipeKind kind : PipeKind.values()) {
+			for (PipeKind kind : PipeKind.buildcraft()) {
 				pipe(generators, kind);
 			}
 		}
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
-			for (PipeKind kind : PipeKind.values()) {
+			for (PipeKind kind : PipeKind.buildcraft()) {
 				GenericPipeBlock block = BuildCraftTransport.block(kind);
 				Identifier model = ModelTemplates.FLAT_ITEM.create(BuildCraftTransport.item(kind),
 						TextureMapping.layer0(TextureMapping.getBlockTexture(block)), generators.modelOutput);

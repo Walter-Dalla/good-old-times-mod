@@ -34,14 +34,17 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  * each face takes the part of the tile its place in the block covers, as a block's faces do; lit
  * by the pipe's block.
  */
-final class PipeOverlayRenderer {
+public final class PipeOverlayRenderer {
 	private static final MjSide[] SIDES = MjSide.values();
 
 	private PipeOverlayRenderer() {
 	}
 
-	/** One box of the overlay and the texture it carries. */
-	record Part(Identifier texture, float[] bounds) {
+	/**
+	 * One box of the overlay and the texture it carries: {@code bounds} is its low x, y, z and high
+	 * x, y, z, in block units. Parts in a row with the same texture are submitted as one batch.
+	 */
+	public record Part(Identifier texture, float[] bounds) {
 	}
 
 	/** The overlay of {@code pipe}: its wires, then its gate; empty when it has neither. */

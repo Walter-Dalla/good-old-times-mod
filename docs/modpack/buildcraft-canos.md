@@ -216,6 +216,14 @@ O cano listrado trabalha pela face aberta: a oposta à sua única ligação. Com
 
 Código: o cano listrado não tem regra pura; tudo está na entidade de bloco dos canos de itens (`ItemPipeBlockEntity`).
 
+## Canos de outros mods
+
+Os canos do Logistics Pipes eram, no original, canos de itens do BuildCraft como os outros, e se ligavam a qualquer cano de itens. Para isso há um 18º tipo em `PipeKind`, `LOGISTICS_PIPE` (leva itens, material `LOGISTICS`, sem reservatório de MJ). Todos os canos do Logistics Pipes respondem esse mesmo tipo; o que diferencia um do outro é do próprio mod.
+
+- **Ligação.** Ele se liga a todos os canos de itens, a outro do mesmo tipo inclusive, e a nenhum cano de líquidos, de energia ou de estrutura. O material dele não recusa nenhum outro, então um cano do Logistics Pipes entre um de pedra e um de pedregulho se liga aos dois.
+- **Fora das listas do BuildCraft.** O BuildCraft não registra bloco nem item para esse tipo: `logistics_pipe` não é o id de nenhum bloco ou item. `PipeKind.buildcraft()` é a lista dos 17 canos da tabela, na mesma ordem, e é ela que o registro, a aba criativa e os dados gerados (modelos, saques) do BuildCraft percorrem, nunca `PipeKind.values()`. Pedir o bloco ou o item do 18º tipo a `BuildCraftTransport` é erro de programação e lança exceção.
+
+O desenho segue a mesma ideia: um cano de itens de outro mod usa o desenho dos canos de itens do BuildCraft (os itens andando por dentro, os fios e o portão) e pode acrescentar caixas com textura próprias, desenhadas depois das do portão. Os 17 canos do BuildCraft não acrescentam nenhuma. Código: `ItemPipeRenderer.extraParts`, que devolve uma lista de `PipeOverlayRenderer.Part` (a textura e os limites da caixa, em blocos).
 
 ## Valores do modpack
 
