@@ -217,11 +217,14 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 		}
 	}
 
-	/** Takes what each inventory around has made. With no inventory at all, the first order is given up. */
+	/** Takes what each inventory around has made. With no inventory at all, the first order is given up, and its destination told. */
 	private void collect() {
 		List<Inventories.Neighbour> inventories = Inventories.around(host.level(), host.pos());
 		if (inventories.isEmpty()) {
-			orders.poll();
+			Order first = orders.poll();
+			if (first != null) {
+				RequestService.giveUp(host.level(), first.destination(), first.item(), first.count());
+			}
 			host.changed();
 			return;
 		}

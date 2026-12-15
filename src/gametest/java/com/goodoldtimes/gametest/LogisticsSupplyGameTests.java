@@ -35,6 +35,7 @@ import com.goodoldtimes.forestry.MoistenerBlockEntity;
 import com.goodoldtimes.forestry.factory.MoistenerRule;
 import com.goodoldtimes.logisticspipes.BasicLogic;
 import com.goodoldtimes.logisticspipes.BuilderSupplierLogic;
+import com.goodoldtimes.logisticspipes.CraftingLogic;
 import com.goodoldtimes.logisticspipes.ItemKey;
 import com.goodoldtimes.logisticspipes.LiquidSupplierLogic;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
@@ -160,6 +161,70 @@ public class LogisticsSupplyGameTests {
 					check(helper, !supplier.failed(), "a request was refused");
 				})
 				.thenExecute(() -> holds(helper, STOCK, Items.IRON_INGOT, 64)).thenSucceed();
+	}
+
+	@GameTest(maxTicks = 700)
+	public void supplierAsksAgainForWhatTheProviderGaveUp(GameTestHelper helper) {
+		providerGivesUp(helper, false);
+	}
+
+	@GameTest(maxTicks = 700)
+	public void supplierAsksAgainForWhatTheProviderGaveUpAfterALoad(GameTestHelper helper) {
+		providerGivesUp(helper, true);
+	}
+
+	/**
+	 * The chest is emptied in the tick the twenty are ordered: the provider gives the order up, the
+	 * supplier counts nothing on the way, and asks again once the chest is full.
+	 *
+	 * @param load whether both pipes are saved and loaded before the provider looks for the items
+	 */
+	private static void providerGivesUp(GameTestHelper helper, boolean load) {
+		supplier(helper, 20, 0).items().set(0, key(Items.IRON_INGOT), 20);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					int coming = supplier(helper).onTheWay(key(Items.IRON_INGOT));
+					check(helper, coming == 20, coming + " on the way, not 20");
+				})
+				.thenExecute(() -> {
+					chest(helper, STOCK).clearContent();
+					if (load) {
+						reload(helper, PROVIDER);
+						reload(helper);
+						onTheWay(helper, supplier(helper), 20);
+					}
+				})
+				.thenWaitUntil(() -> {
+					ListTag orders = pipe(helper, PROVIDER).saveWithFullMetadata(helper.getLevel().registryAccess())
+							.getCompoundOrEmpty("logic").getListOrEmpty("orders");
+					check(helper, orders.isEmpty(), "the provider still owes " + orders);
+				})
+				.thenExecute(() -> {
+					// One may have left before the chest was emptied, and still comes.
+					int coming = supplier(helper).onTheWay(key(Items.IRON_INGOT));
+					check(helper, coming <= 1, coming + " on the way after the order was given up");
+					chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+				})
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 20)).thenIdle(2 * ROUND)
+				.thenExecute(() -> {
+					holds(helper, TARGET, Items.IRON_INGOT, 20);
+					onTheWay(helper, supplier(helper), 0);
+				}).thenSucceed();
+	}
+
+	/** A crafter with no machine beside it gives up what a supplier ordered: that is on the way no more. */
+	@GameTest(maxTicks = 300)
+	public void supplierForgetsWhatTheCrafterGaveUp(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 1, 0);
+		helper.setBlock(SINK, LogisticsBlocks.block(LogisticsPipeKind.CRAFTING));
+		CraftingLogic crafter = pipe(helper, SINK).logic(CraftingLogic.class);
+		crafter.slots().set(CraftingLogic.RESULT_SLOT, key(Items.IRON_INGOT), 1);
+		chest(helper, STOCK).clearContent();
+		helper.startSequence().thenWaitUntil(() -> route(helper, SINK, SUPPLIER))
+				.thenExecute(() -> supplier.items().set(0, key(Items.IRON_INGOT), 5))
+				.thenWaitUntil(() -> onTheWay(helper, supplier, 5))
+				.thenExecute(() -> crafter.slots().set(CraftingLogic.RESULT_SLOT, null, 0))
+				.thenWaitUntil(() -> onTheWay(helper, supplier, 0)).thenSucceed();
 	}
 
 	/** The line breaks with six on the way: a pipe that takes anything gets them, and once it is mended the supplier asks again. */
@@ -868,10 +933,18 @@ public class LogisticsSupplyGameTests {
 		return ItemKey.of(new ItemStack(item));
 	}
 
+	private static SupplierLogic supplier(GameTestHelper helper) {
+		return pipe(helper, SUPPLIER).logic(SupplierLogic.class);
+	}
+
 	/** Saves the pipe that asks and puts a loaded copy in its place, as when its chunk goes and comes back. */
 	private static LogisticsPipeBlockEntity reload(GameTestHelper helper) {
-		LogisticsPipeBlockEntity old = pipe(helper, SUPPLIER);
-		LogisticsPipeBlockEntity loaded = loaded(helper, old.saveWithFullMetadata(helper.getLevel().registryAccess()));
+		return reload(helper, SUPPLIER);
+	}
+
+	private static LogisticsPipeBlockEntity reload(GameTestHelper helper, BlockPos pos) {
+		LogisticsPipeBlockEntity old = pipe(helper, pos);
+		LogisticsPipeBlockEntity loaded = loaded(helper, pos, old.saveWithFullMetadata(helper.getLevel().registryAccess()));
 		helper.getLevel().removeBlockEntity(old.getBlockPos());
 		helper.getLevel().setBlockEntity(loaded);
 		return loaded;
@@ -879,7 +952,11 @@ public class LogisticsSupplyGameTests {
 
 	/** A pipe like the one that asks with the data of {@code saved}, out of the level. */
 	private static LogisticsPipeBlockEntity loaded(GameTestHelper helper, CompoundTag saved) {
-		LogisticsPipeBlockEntity loaded = new LogisticsPipeBlockEntity(helper.absolutePos(SUPPLIER), helper.getBlockState(SUPPLIER));
+		return loaded(helper, SUPPLIER, saved);
+	}
+
+	private static LogisticsPipeBlockEntity loaded(GameTestHelper helper, BlockPos pos, CompoundTag saved) {
+		LogisticsPipeBlockEntity loaded = new LogisticsPipeBlockEntity(helper.absolutePos(pos), helper.getBlockState(pos));
 		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
 		return loaded;
 	}

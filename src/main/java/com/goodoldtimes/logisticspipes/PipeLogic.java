@@ -19,8 +19,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * ({@link PipeLogics}). Every hook does nothing by default.
  * <p>
  * It is built with its pipe, on both sides and before the pipe is in a level. {@link #tick},
- * {@link #sinks}, {@link #stillWants}, {@link #arrived}, {@link #lost}, {@link #takes} and
- * {@link #wrenched} are called only on the server and while the pipe is in the network
+ * {@link #sinks}, {@link #stillWants}, {@link #arrived}, {@link #lost}, {@link #givenUp},
+ * {@link #takes} and {@link #wrenched} are called only on the server and while the pipe is in the network
  * ({@link PipeHost#joined()}); {@link #load}, {@link #save} and {@link #drops} also outside it, so
  * they never ask for the router, the network or the level.
  */
@@ -66,6 +66,15 @@ public abstract class PipeLogic {
 
 	/** A stack sent to this pipe will not come: it got another destination, or none. Read only. */
 	public void lost(ItemStack stack) {
+	}
+
+	/**
+	 * A pipe that had accepted to send items here gave the order up: they never left, and nobody sends
+	 * them any more. A pipe that asked once, for a player or for a craft, has nothing to do about it.
+	 *
+	 * @param count how many were still to be sent
+	 */
+	public void givenUp(ItemKey item, int count) {
 	}
 
 	/**

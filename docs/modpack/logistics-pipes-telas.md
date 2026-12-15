@@ -106,7 +106,7 @@ Tamanhos em pixels. Os fundos ficam em `assets/good-old-times/textures/gui/conta
 - **Lista de líquidos.** No original qualquer item entra na lista do fornecedor de líquido e é ignorado na conta. Aqui só entra um recipiente cheio de pelo menos um balde; outro item deixa a casa como estava.
 - **Falha do fornecedor.** No original cada inventário encostado apaga a falha do anterior, e só o último decide o gatilho. Aqui o gatilho vale quando qualquer pedido da última conta foi recusado.
 - **Fechar a tela de pedido.** Aqui só Esc e a tecla do inventário a fecham. No original qualquer tecla digitada sem Shift a fechava.
-- **A caminho.** No original, o que foi pedido e ainda não chegou era esquecido ao fechar o mundo, e o cano pedia tudo de novo. Aqui essa conta é salva e o trabalho continua de onde parou (decisão do dono em 2026-12-15).
+- **A caminho.** No original, o que foi pedido e ainda não chegou era esquecido ao fechar o mundo, e o cano pedia tudo de novo. Aqui essa conta é salva e o trabalho continua de onde parou (decisão do dono em 2026-12-15). Por isso, quando um provedor ou um cano de fabricação abandona uma ordem, ele avisa o cano de destino, e um fornecedor tira da conta o que não foi enviado e pede de novo na próxima vez. No original ninguém era avisado, e a conta só se acertava ao reabrir o mundo.
 
 ## Dados salvos
 

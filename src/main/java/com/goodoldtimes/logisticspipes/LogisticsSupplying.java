@@ -7,6 +7,8 @@ import java.util.Set;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.logisticspipes.logic.SupplierRule;
 
+import org.jspecify.annotations.Nullable;
+
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 
 import net.minecraft.core.Registry;
@@ -77,7 +79,7 @@ public final class LogisticsSupplying {
 			}
 		}
 
-		/** How many of an item were requested and have neither come nor been lost. */
+		/** How many of an item were requested and have neither come, nor been lost, nor been given up by who was to send them. */
 		public int onTheWay(ItemKey item) {
 			return onTheWay.getOrDefault(item, 0);
 		}
@@ -108,18 +110,22 @@ public final class LogisticsSupplying {
 		@Override
 		public void arrived(ItemStack stack) {
 			untilRound = SupplierRule.PERIOD;
-			notComing(stack);
+			notComing(ItemKey.of(stack), stack.getCount());
 		}
 
 		@Override
 		public void lost(ItemStack stack) {
-			notComing(stack);
+			notComing(ItemKey.of(stack), stack.getCount());
 		}
 
-		private void notComing(ItemStack stack) {
-			ItemKey item = ItemKey.of(stack);
+		@Override
+		public void givenUp(ItemKey item, int count) {
+			notComing(item, count);
+		}
+
+		private void notComing(@Nullable ItemKey item, int less) {
 			if (item != null) {
-				onTheWay.computeIfPresent(item, (key, count) -> count > stack.getCount() ? count - stack.getCount() : null);
+				onTheWay.computeIfPresent(item, (key, count) -> count > less ? count - less : null);
 				host.changed();
 			}
 		}

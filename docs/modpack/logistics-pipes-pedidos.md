@@ -58,7 +58,9 @@ O provedor guarda as ordens aceitas e ainda não enviadas. O que ele oferece é 
 
 ### Envio
 
-A cada 6 ticks (`SEND_PERIOD`) o provedor atende a **primeira** ordem da fila: tira um item de cada inventário encostado que ainda o tenha, respeitando o modo, até o que falta na ordem. Dois baús com o item enviam dois itens por vez. Se nenhum inventário tem mais o item, a ordem é abandonada e a fila segue. Enquanto algum bloco vizinho não está carregado, nada é enviado nem abandonado.
+A cada 6 ticks (`SEND_PERIOD`) o provedor atende a **primeira** ordem da fila: tira um item de cada inventário encostado que ainda o tenha, respeitando o modo, até o que falta na ordem. Dois baús com o item enviam dois itens por vez. Se nenhum inventário tem mais o item, a ordem é abandonada, o cano de destino é avisado e a fila segue. Enquanto algum bloco vizinho não está carregado, nada é enviado nem abandonado.
+
+**Ordem abandonada.** O aviso vai ao cano que receberia os itens, se ele está carregado e na rede. Só os três canos fornecedores fazem algo com ele: descontam a quantidade do que está a caminho e pedem de novo na próxima conta (`logistics-pipes-telas.md`). Um cano de pedido, de fabricação ou satélite não pede de novo, como no original, que não avisava ninguém. O módulo fornecedor passivo não tem o que descontar: ele não pede nada à rede.
 
 ## Fabricação
 
@@ -70,7 +72,7 @@ O cano de fabricação guarda uma receita de **9 entradas** (item e quantidade, 
 - **Extra guardado e extra novo.** Uma promessa feita com extras que o cano já tinha antes do pedido (`EXTRA`) baixa o contador dele. Uma promessa feita com uma sobra nascida no próprio pedido é uma promessa de fabricação comum (`CRAFT`): essa sobra nunca chegou a entrar no contador.
 - **Proteção contra ciclos.** Antes de cada fabricação, se aquele cano já prometeu **mais de 800** unidades do seu resultado neste pedido, o pedido é cancelado como ciclo. Com rendimento 1, 801 unidades passam e a 802ª cancela, mesmo que a receita não tenha ciclo nenhum.
 - **Importar.** O botão copia a grade da bancada automática encostada e a compacta: itens iguais se somam no primeiro slot em que aparecem, e os espaços vazios são fechados, mantendo a ordem.
-- **Recolher.** A cada 6 ticks, enquanto há ordem ou extra, o cano recolhe de **cada** inventário encostado: da bancada automática, uma fabricação inteira; de qualquer outro, um item do resultado. Cada item viaja sozinho, para o destino da primeira ordem. Sem ordem, sai sem destino, a 10 vezes a velocidade normal, e baixa os extras. Sem nenhum inventário encostado, a primeira ordem é abandonada, uma por vez, sem aviso. Enquanto algum bloco vizinho não está carregado, o cano não recolhe nem abandona nada.
+- **Recolher.** A cada 6 ticks, enquanto há ordem ou extra, o cano recolhe de **cada** inventário encostado: da bancada automática, uma fabricação inteira; de qualquer outro, um item do resultado. Cada item viaja sozinho, para o destino da primeira ordem. Sem ordem, sai sem destino, a 10 vezes a velocidade normal, e baixa os extras. Sem nenhum inventário encostado, a primeira ordem é abandonada, uma por vez, e o cano de destino dela é avisado. Enquanto algum bloco vizinho não está carregado, o cano não recolhe nem abandona nada.
 
 Diferenças para o original:
 
