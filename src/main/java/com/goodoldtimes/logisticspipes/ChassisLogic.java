@@ -49,6 +49,8 @@ public final class ChassisLogic extends PipeLogic implements RequestService.Prov
 	/** Followed by the number of the slot. */
 	private static final String SETTINGS_TAG = "slot";
 
+	private static final Direction[] FACES = Direction.values();
+
 	/** The menu of a module that a player opened from this chassis. */
 	private record Opened(ServerPlayer player, AbstractContainerMenu menu, int slot) {
 	}
@@ -59,8 +61,10 @@ public final class ChassisLogic extends PipeLogic implements RequestService.Prov
 
 	private final ModuleSlots slots;
 	private final @Nullable Installed[] installed;
-	/** The blocks around the pipe when its face was last checked; null before the first time. */
-	private @Nullable List<BlockState> neighbours;
+	/** The blocks around the pipe when its face was last checked, in the order of {@link #FACES}; nulls before the first time. */
+	private final @Nullable BlockState[] neighbours = new BlockState[FACES.length];
+	/** Reused by {@link #neighboursChanged}, which runs every tick. */
+	private final BlockPos.MutableBlockPos neighbour = new BlockPos.MutableBlockPos();
 	/** The module menus open now, one per player at most. */
 	private final List<Opened> opened = new ArrayList<>();
 
@@ -154,27 +158,36 @@ public final class ChassisLogic extends PipeLogic implements RequestService.Prov
 		}
 	}
 
-	/**
-	 * On the first tick, and when a block around the pipe changed, turns to the next face if the one
-	 * pointed at stopped being usable. Waits while a neighbour is not loaded.
-	 */
+	/** On the first tick, and when a block around the pipe changed, turns to the next face if the one pointed at stopped being usable. */
 	private void checkFace() {
-		ServerLevel level = host.level();
-		List<BlockState> now = new ArrayList<>();
-		for (Direction face : Direction.values()) {
-			BlockPos neighbour = host.pos().relative(face);
-			if (!level.isLoaded(neighbour)) {
-				return;
-			}
-			now.add(level.getBlockState(neighbour));
-		}
-		if (!now.equals(neighbours)) {
-			neighbours = now;
+		if (neighboursChanged()) {
 			Set<MjSide> routed = host.net().routedFaces(host.routerId());
 			if (!ChassisRule.valid(pointedSide(), side -> usable(side, routed))) {
 				turn();
 			}
 		}
+	}
+
+	/**
+	 * Whether a block around the pipe is another than at the last call that could see them all; while
+	 * the chunk of one is not loaded, the answer waits. A neighbour above or below the world is air.
+	 */
+	private boolean neighboursChanged() {
+		ServerLevel level = host.level();
+		for (Direction face : FACES) {
+			if (!level.hasChunkAt(neighbour.setWithOffset(host.pos(), face))) {
+				return false;
+			}
+		}
+		boolean changed = false;
+		for (int i = 0; i < FACES.length; i++) {
+			BlockState state = level.getBlockState(neighbour.setWithOffset(host.pos(), FACES[i]));
+			if (state != neighbours[i]) {
+				neighbours[i] = state;
+				changed = true;
+			}
+		}
+		return changed;
 	}
 
 	/** Points to the next usable face; with none, stays as it is. */

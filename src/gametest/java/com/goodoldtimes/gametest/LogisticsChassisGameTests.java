@@ -36,6 +36,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -48,6 +49,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -176,6 +178,33 @@ public class LogisticsChassisGameTests {
 		helper.setBlock(CHASSIS.east(), Blocks.AIR);
 		logic.tick();
 		pointsAt(helper, Direction.EAST);
+		helper.succeed();
+	}
+
+	/** In the lowest and in the highest block of the world, where one neighbour is outside it, the chassis still takes its face and changes it. */
+	@GameTest
+	public void chassisAtTheEdgeOfTheWorldTakesItsFace(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		int origin = helper.absolutePos(BlockPos.ZERO).getY();
+		for (int y : new int[] {level.getMinY(), level.getMaxY()}) {
+			BlockPos pos = new BlockPos(CHASSIS.getX(), y - origin, CHASSIS.getZ());
+			List<BlockPos> places = List.of(pos, pos.west(), pos.east());
+			List<BlockState> before = places.stream().map(helper::getBlockState).toList();
+			try {
+				helper.setBlock(pos.west(), Blocks.CHEST);
+				helper.setBlock(pos.east(), Blocks.CHEST);
+				chassis(helper, pos, LogisticsPipeKind.CHASSIS_MK1);
+				pipe(helper, pos).serverTick();
+				check(helper, pipe(helper, pos).host().target() == Direction.WEST, "at y " + y + " it points at " + pipe(helper, pos).host().target());
+				helper.setBlock(pos.west(), Blocks.AIR);
+				pipe(helper, pos).serverTick();
+				check(helper, pipe(helper, pos).host().target() == Direction.EAST, "at y " + y + " it then points at " + pipe(helper, pos).host().target());
+			} finally {
+				for (int i = 0; i < places.size(); i++) {
+					helper.setBlock(places.get(i), before.get(i));
+				}
+			}
+		}
 		helper.succeed();
 	}
 
