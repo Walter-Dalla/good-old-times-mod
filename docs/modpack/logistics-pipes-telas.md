@@ -1,0 +1,91 @@
+# Logistics Pipes: telas e fornecedores
+
+Fonte: **Logistics Pipes 0.2.5B**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/LogisticsPipes-BC3-0.2.5B/net/minecraft/src/` (`krapht/gui/DummyContainer.java`, `krapht/SimpleInventory.java`, `buildcraft/krapht/gui/GuiOrderer.java`, `buildcraft/logisticspipes/statistics/GuiStatistics.java`, `buildcraft/krapht/pipes/PipeItemsRequestLogistics.java`, `buildcraft/krapht/logic/LogicSupplier.java`, `LogicBuilderSupplier.java`, `LogicLiquidSupplier.java`, `BaseRoutingLogic.java`). Este documento descreve as regras com as nossas palavras; nada do código ou dos textos originais foi copiado.
+
+Código das regras: pacote `com.goodoldtimes.logisticspipes.logic`, em Java puro (sem classe do jogo), testado sem abrir o jogo: `GhostSlots` (o clique num slot fantasma), `SupplierRule` (o que um fornecedor pede), `OrderList` (a lista da tela de pedido) e `StatsHistory` (o histórico de disponibilidade).
+
+## Slots fantasma
+
+Um slot fantasma guarda só a ideia de um item e um número. Clicar nele nunca tira nem devolve itens: a pilha na mão do jogador fica como estava. Shift+clique não transfere itens em nenhuma tela com slots fantasma.
+
+| Mão | Slot | Botão | Sem shift | Com shift |
+|---|---|---|---|---|
+| vazia | vazio | qualquer | continua vazio | continua vazio |
+| vazia | com item | esquerdo | esvazia | esvazia |
+| vazia | com item | direito | metade, arredondada para baixo; de 1 fica vazio | dobro, até 127 e até o limite do slot |
+| com item | vazio | esquerdo | copia o item com a quantidade da mão, até o limite | igual |
+| com item | vazio | direito | copia o item com quantidade 1 | igual |
+| com item | mesmo item | esquerdo | menos 1; chegando a 0, esvazia | menos 10; chegando a 0 ou menos, esvazia |
+| com item | mesmo item | direito | mais 1, se couber no limite | mais 10, só se os 10 couberem no limite |
+| com item | outro item | qualquer | troca pelo item da mão, com a quantidade da mão, até o limite | igual |
+
+O acréscimo que não cabe inteiro é recusado, não cortado: com limite 64, shift+direito leva 54 a 64, mas deixa 55 em 55. Já o dobro é cortado: 64 vira 127.
+
+Limite por slot:
+
+| Limite | Onde |
+|---|---|
+| 1 | cano básico, módulos coletor de itens e término, cano e módulo provedor |
+| 64 | módulo fornecedor passivo |
+| 127 | canos fornecedor e fornecedor de líquido, cano de fabricação |
+
+## Tela de pedido
+
+Aberta pela chave no cano de pedido e pelo pedidor remoto em qualquer cano logístico. Lista o que a rede alcançada pelo cano tem guardado e o que ela sabe fabricar; um item que está nos dois grupos aparece uma vez.
+
+- **Ordem.** Pelo item. O original usa o id numérico e depois o dano; aqui vale a ordem de registro do item.
+- **Páginas.** 70 itens por página, em 10 colunas e 7 linhas. Sempre existe pelo menos uma página. Se a lista encolhe, a tela vai para a última página que existe.
+- **Quantidade sob o item.** 1 não mostra texto; 0 (só se fabrica) mostra `0`; de 2 a 999, o número; a partir de 1000, os milhares com `K`; a partir de 1000000, os milhões com `M`. A divisão é inteira, sem arredondar: 1500 é `1K` e 999999 é `999K`.
+- **Quantidade a pedir.** Começa em 1 e nunca fica abaixo de 1. Quatro botões: menos 10, menos 1, mais 1, mais 10.
+- **Roda do mouse.** Para cima diminui a quantidade, para baixo aumenta, 1 por passo da roda. Com shift, para cima volta uma página e para baixo avança uma. As duas opções do original que invertem a roda ficam desligadas no modpack.
+- **Filtros.** Um botão percorre, nesta ordem: ambos, só fabricáveis, só estoque, e volta a ambos. Em "só fabricáveis" o estoque não é consultado, então todo item aparece com `0`, mesmo o que também está guardado. Em "só estoque" só entra o que tem pelo menos 1.
+
+A lista não se atualiza sozinha: muda ao abrir, ao trocar o filtro, no botão de atualizar e depois de um pedido aceito.
+
+## Histórico
+
+Só o cano de pedido guarda histórico. A cada 1200 ticks (um minuto) ele anota quanto há disponível de cada item na rede que alcança. Ficam as 20 anotações mais novas; a 21ª apaga a mais antiga. Um item ausente de uma anotação conta como 0 nela.
+
+O histórico não é salvo: recomeça vazio quando o mundo é aberto.
+
+A tela mostra um item por vez, em linha, da anotação mais antiga (esquerda) para a mais nova. No original a escala vertical vai do menor ao maior valor anotado, não de 0 ao maior, e os dois valores e a média deles aparecem ao lado do eixo.
+
+## Fornecedor
+
+Três canos pedem itens à rede por conta própria: o fornecedor, o fornecedor de construtor e o fornecedor de líquido. A conta é refeita a cada 100 ticks, e a contagem recomeça quando chega um item pedido. Enquanto a tela do cano está aberta ele não pede nada.
+
+Para cada inventário encostado e cada item da lista:
+
+> falta = desejado − o que o inventário já tem − o que foi pedido e ainda não chegou
+
+Se a falta é menor que 1, nada é pedido. O que está a caminho é uma conta só do cano, descontada em cada inventário encostado. O item que chega, ou que se perde no caminho, sai dessa conta.
+
+- **Pedido inteiro.** Sem pedidos parciais, o cano tenta só a falta inteira; se a rede não a atende, nada é pedido nesta vez.
+- **Pedidos parciais.** A cada recusa o cano tenta a metade, em divisão inteira, até tentar 1. Para uma falta de 37: 37, 18, 9, 4, 2, 1. A primeira quantidade aceita encerra as tentativas; o resto fica para a próxima conta.
+- **Fornecedor.** A lista são os 9 slots fantasma, somados por item. Ignora outros canos e o motor de redstone. Um pedido recusado até o fim liga o gatilho de portão "pedido do fornecedor falhou".
+- **Fornecedor de construtor.** Não tem tela nem pedidos parciais. O desejado é o que o construtor encostado ainda precisa para a planta.
+- **Fornecedor de líquido.** A lista tem recipientes cheios. O desejado é a quantidade de recipientes vezes o conteúdo de um, e o que há é o líquido no tanque encostado. Só se pedem recipientes inteiros, os que cabem sem passar do desejado, menos os que estão a caminho. Com 5 baldes desejados: tanque com 1 unidade, pede 4; com 1500, pede 3; com 1500 e 2 baldes a caminho, pede 1; com 4001, não pede. Os pedidos parciais valem como no fornecedor.
+
+## Telas
+
+Tamanhos em pixels. Os fundos ficam em `assets/good-old-times/textures/gui/container/`.
+
+| Tela | Tamanho | Fundo | Classe |
+|---|---|---|---|
+| cano básico, módulos coletor de itens, término e fornecedor passivo | 175 × 142 | `logistics_item_sink.png` | `ItemSinkScreen` |
+| cano e módulo provedor, canos fornecedor e fornecedor de líquido | 194 × 186 | `logistics_stock.png` | `StockScreen` |
+| cano de fabricação | 195 × 187 | `logistics_crafting.png` | `CraftingPipeScreen` |
+| cano satélite | 116 × 70 | `logistics_satellite.png` | `SatelliteScreen` |
+| chassis Mk1 a Mk4 | 194 × 186 | `logistics_chassis_mk1.png` a `logistics_chassis_mk4.png` | `ChassisScreen` |
+| chassi Mk5 | 194 × 256 | `logistics_chassis_mk5.png` | `ChassisScreen` |
+| módulos extrator e extrator Mk2 | 160 × 200 | `logistics_extractor.png` | `ExtractorScreen` |
+| pedido | 220 × 200 | desenhado, sem imagem | `OrderScreen` |
+| histórico | 250 × 200 | desenhado, sem imagem | `StatsScreen` |
+| estatísticas do monitor de rede | 170 × 200 | desenhado, sem imagem | `RoutingStatsScreen` |
+
+## Diferenças para o original
+
+- **Limite sempre respeitado.** No original, trocar um item por outro num slot já ocupado copia a quantidade da mão sem olhar o limite, e o dobro só para em 127. Aqui nenhum clique passa do limite do slot.
+- **Metade de 1.** No original sobra no slot um item com quantidade 0, que some ao salvar. Aqui o slot fica vazio na hora.
+- **Lista vazia.** No original a tela de pedido sem nenhum item mostra "página 0 de 0". Aqui mostra a página 1 de 1.
+- **Líquidos a caminho.** No original, um recipiente a caminho desconta de todos os líquidos da lista, mesmo com outro líquido dentro. Aqui a conta recebe só os recipientes do próprio item.
