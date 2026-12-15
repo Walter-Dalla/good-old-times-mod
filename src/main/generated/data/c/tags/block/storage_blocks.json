@@ -2,6 +2,8 @@
   "values": [
     "good-old-times:tin_block",
     "good-old-times:bronze_block",
-    "good-old-times:uranium_block"
+    "good-old-times:uranium_block",
+    "good-old-times:ruby_block",
+    "good-old-times:sapphire_block"
   ]
 }

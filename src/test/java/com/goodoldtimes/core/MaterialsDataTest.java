@@ -40,6 +40,11 @@ class MaterialsDataTest {
 	private static final String TIN_INGOT = "good-old-times:tin_ingot";
 	private static final String BRONZE_INGOT = "good-old-times:bronze_ingot";
 	private static final String SILVER_INGOT = "good-old-times:silver_ingot";
+	/** Every ore of the mod that lies in stone. */
+	private static final List<String> ORES = List.of(TIN_ORE, "good-old-times:uranium_ore",
+			"good-old-times:ruby_ore", "good-old-times:sapphire_ore", "good-old-times:silver_ore", "good-old-times:tungsten_ore", "good-old-times:nikolite_ore");
+	private static final List<String> STORAGE_BLOCKS = List.of(TIN_BLOCK, "good-old-times:bronze_block", "good-old-times:uranium_block",
+			"good-old-times:ruby_block", "good-old-times:sapphire_block");
 
 	private static JsonObject read(Path file) throws IOException {
 		assertTrue(Files.isRegularFile(file), "missing " + file);
@@ -149,14 +154,14 @@ class MaterialsDataTest {
 						"good-old-times:refined_iron_ingot", "good-old-times:uranium_ingot",
 						"good-old-times:red_alloy_ingot", "good-old-times:blue_alloy_ingot", "good-old-times:brass_ingot")),
 				Arguments.of("c/tags/item/ores/tin.json", List.of(TIN_ORE)),
-				Arguments.of("c/tags/item/ores.json", List.of(TIN_ORE, "good-old-times:uranium_ore")),
+				Arguments.of("c/tags/item/ores.json", ORES),
 				Arguments.of("c/tags/item/storage_blocks/tin.json", List.of(TIN_BLOCK)),
-				Arguments.of("c/tags/item/storage_blocks.json", List.of(TIN_BLOCK, "good-old-times:bronze_block", "good-old-times:uranium_block")),
+				Arguments.of("c/tags/item/storage_blocks.json", STORAGE_BLOCKS),
 				Arguments.of("c/tags/block/ores/tin.json", List.of(TIN_ORE)),
-				Arguments.of("c/tags/block/ores.json", List.of(TIN_ORE, "good-old-times:uranium_ore")),
-				Arguments.of("c/tags/block/ores_in_ground/stone.json", List.of(TIN_ORE, "good-old-times:uranium_ore")),
+				Arguments.of("c/tags/block/ores.json", ORES),
+				Arguments.of("c/tags/block/ores_in_ground/stone.json", ORES),
 				Arguments.of("c/tags/block/storage_blocks/tin.json", List.of(TIN_BLOCK)),
-				Arguments.of("c/tags/block/storage_blocks.json", List.of(TIN_BLOCK, "good-old-times:bronze_block", "good-old-times:uranium_block")));
+				Arguments.of("c/tags/block/storage_blocks.json", STORAGE_BLOCKS));
 	}
 
 	@ParameterizedTest

@@ -2,6 +2,12 @@
   "values": [
     "good-old-times:uranium_ore",
     "good-old-times:reinforced_stone",
-    "good-old-times:reinforced_door"
+    "good-old-times:reinforced_door",
+    "good-old-times:ruby_ore",
+    "good-old-times:sapphire_ore",
+    "good-old-times:tungsten_ore",
+    "good-old-times:nikolite_ore",
+    "good-old-times:ruby_block",
+    "good-old-times:sapphire_block"
   ]
 }

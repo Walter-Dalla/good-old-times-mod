@@ -42,6 +42,10 @@ Na aba criativa, os quatro aparecem depois do lingote de prata, nesta ordem: min
 
 O lingote de bronze (`good-old-times:bronze_ingot`) sai só da fornalha e do alto-forno, a partir do pó de bronze do IndustrialCraft 2 (receitas `bronze_ingot_from_smelting_bronze_dust` e `bronze_ingot_from_blasting_bronze_dust`, em `industrialcraft-2-materiais.md`).
 
+### Prata
+
+O lingote de prata (`good-old-times:silver_ingot`) também mora no núcleo. Ele sai da fornalha e do alto-forno a partir do minério de prata do RedPower 2 (`good-old-times:silver_ore`); o minério, as receitas e a geração estão em `redpower-2-minerios.md`.
+
 ### Etiquetas comuns
 
 | Etiqueta | Itens | Blocos |
