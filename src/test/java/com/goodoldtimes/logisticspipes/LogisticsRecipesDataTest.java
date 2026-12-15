@@ -80,6 +80,24 @@ class LogisticsRecipesDataTest {
 			recipe("liquid_supplier_logistics_pipe", "liquid_supplier_logistics_pipe", 1, List.of(" B ", "lPl", " B "),
 					"B", BUCKET, "l", LAPIS, "P", PIPE));
 
+	private static List<Expected> chassisAndTools() {
+		List<Expected> table = new ArrayList<>();
+		String[] ids = { "logistics_chassis_mk1", "logistics_chassis_mk2", "logistics_chassis_mk3", "logistics_chassis_mk4" };
+		String[] materials = { REDSTONE, IRON, GOLD, DIAMOND };
+		String[] chipsets = { CHIPSET, IRON_CHIPSET, GOLD_CHIPSET, DIAMOND_CHIPSET };
+		for (int i = 0; i < ids.length; i++) {
+			table.add(recipe(ids[i], ids[i], 1, List.of("iii", "iPi", "iii"), "i", materials[i], "P", PIPE));
+			table.add(recipe(ids[i] + "_from_chipset", ids[i], 1, List.of(" i ", "iPi"), "i", chipsets[i], "P", PIPE));
+		}
+		table.add(recipe("logistics_chassis_mk5", "logistics_chassis_mk5", 1, List.of("gig", "iPi", "gig"),
+				"i", DIAMOND_BLOCK, "g", GOLD_BLOCK, "P", PIPE));
+		table.add(recipe("logistics_network_monitor", "logistics_network_monitor", 1, List.of("g g", " G ", " g "),
+				"g", GOLD, "G", GOLD_GEAR));
+		table.add(recipe("logistics_remote_orderer", "logistics_remote_orderer", 1, List.of("gg", "gg", "DD"),
+				"g", GLASS, "D", DIAMOND_GEAR));
+		return table;
+	}
+
 	private static void check(List<Expected> table) throws IOException {
 		for (Expected expected : table) {
 			Path path = RECIPES.resolve(expected.file() + ".json");
@@ -106,5 +124,12 @@ class LogisticsRecipesDataTest {
 	void pipeRecipes() throws IOException {
 		assertEquals(10, PIPES.size());
 		check(PIPES);
+	}
+
+	@Test
+	void chassisAndToolRecipes() throws IOException {
+		List<Expected> table = chassisAndTools();
+		assertEquals(11, table.size());
+		check(table);
 	}
 }

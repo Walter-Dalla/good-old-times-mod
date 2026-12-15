@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "P": "good-old-times:basic_logistics_pipe",
+    "g": "minecraft:gold_block",
+    "i": "minecraft:diamond_block"
+  },
+  "pattern": [
+    "gig",
+    "iPi",
+    "gig"
+  ],
+  "result": {
+    "id": "good-old-times:logistics_chassis_mk5"
+  }
+}

@@ -57,6 +57,7 @@ final class LogisticsItemsData {
 				@Override
 				public void buildRecipes() {
 					pipes();
+					chassisAndTools();
 				}
 
 				/** One recipe: {@code keys} are pairs of a symbol and its item; the recipe unlocks on {@code trigger}. */
@@ -95,6 +96,28 @@ final class LogisticsItemsData {
 							new String[] { "iPy" }, 'P', basic, 'i', Items.INK_SAC, 'y', Items.DYE.yellow());
 					make("liquid_supplier_logistics_pipe", LogisticsBlocks.item(LogisticsPipeKind.LIQUID_SUPPLIER), 1, basic,
 							new String[] { " B ", "lPl", " B " }, 'P', basic, 'l', Items.LAPIS_LAZULI, 'B', Items.BUCKET);
+				}
+
+				private void chassisAndTools() {
+					Item basic = LogisticsBlocks.item(LogisticsPipeKind.BASIC);
+					String[] ring = { "iii", "iPi", "iii" };
+					String[] cross = { " i ", "iPi" };
+					LogisticsPipeKind[] chassis = { LogisticsPipeKind.CHASSIS_MK1, LogisticsPipeKind.CHASSIS_MK2,
+							LogisticsPipeKind.CHASSIS_MK3, LogisticsPipeKind.CHASSIS_MK4 };
+					ItemLike[] materials = { Items.REDSTONE, Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND };
+					ItemLike[] chipsets = { BuildCraftSilicon.REDSTONE_CHIPSET, BuildCraftSilicon.REDSTONE_IRON_CHIPSET,
+							BuildCraftSilicon.REDSTONE_GOLDEN_CHIPSET, BuildCraftSilicon.REDSTONE_DIAMOND_CHIPSET };
+					for (int i = 0; i < chassis.length; i++) {
+						Item result = LogisticsBlocks.item(chassis[i]);
+						make(chassis[i].id(), result, 1, basic, ring, 'P', basic, 'i', materials[i]);
+						make(chassis[i].id() + "_from_chipset", result, 1, basic, cross, 'P', basic, 'i', chipsets[i]);
+					}
+					make(LogisticsPipeKind.CHASSIS_MK5.id(), LogisticsBlocks.item(LogisticsPipeKind.CHASSIS_MK5), 1, basic,
+							new String[] { "gig", "iPi", "gig" }, 'P', basic, 'i', Items.DIAMOND_BLOCK, 'g', Items.GOLD_BLOCK);
+					make("logistics_network_monitor", LogisticsItems.NETWORK_MONITOR, 1, BuildCraftItems.GOLD_GEAR,
+							new String[] { "g g", " G ", " g " }, 'g', Items.GOLD_INGOT, 'G', BuildCraftItems.GOLD_GEAR);
+					make("logistics_remote_orderer", LogisticsItems.REMOTE_ORDERER, 1, BuildCraftItems.DIAMOND_GEAR,
+							new String[] { "gg", "gg", "DD" }, 'g', Items.GLASS, 'D', BuildCraftItems.DIAMOND_GEAR);
 				}
 
 				private ResourceKey<Recipe<?>> key(String id) {
