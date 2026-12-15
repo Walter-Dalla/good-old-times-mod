@@ -55,6 +55,7 @@ A ordem e o que já foi feito estão em `docs/PLANO-MESTRE.md`: 36 execuções n
 | Diferenças de API entre o que o modelo conhece e a 26.4 | `docs/fabric-delta/README.md` |
 | Decisões de desenho e pontos em aberto | `docs/design/` |
 | Vocabulário | `docs/GLOSSARIO.md` |
+| Conversão do mapa Insanity para a 26.4 (rascunho; revisar com todos os mods prontos) | `docs/design/mapa-insanity.md` |
 
 ## Como avançar
 

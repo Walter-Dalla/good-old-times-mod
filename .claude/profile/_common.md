@@ -41,10 +41,13 @@ In an agent worktree RTK is typed by the agent (`rtk read`, `rtk grep`, `rtk ls`
 `docs/modpack/README.md` — source modpack inventory, extracted settings, rule for the original material [docs]
 `docs/design/energia.md` — energy decisions and open points [docs]
 `docs/GLOSSARIO.md` — glossary [docs]
-Feature map: — (no feature code yet) [session]
+`docs/features/README.md` — feature map: one file per recreated mod with code, the others only in the index [docs]
+
+## Secrets
+— (the mod has no development secret: no `.env`, no key, no token; the game runs on an offline development account) [session]
 
 ## Limits
 Original code and texts (lang files, descriptions) under `.reference/` are never committed, quoted at length or copied into `src/`; original textures (sprites) and sounds are reused, copied into `src/main/resources/assets/good-old-times/` and adapted only as the 26.4 format needs (owner, 2026-12-13) [docs/modpack/README.md]
-The Windows instances under `/mnt/c/Users/walter/curseforge/` are read-only, except the `mods/` folder of the `good-old-times` profile, where `start-app` copies the mod jar [owner]
+The Windows instances under `/mnt/c/Users/walter/curseforge/` are read-only, except the mods folder of the `good-old-times` profile, where `start-app` copies the mod jar [owner]
 The Minecraft server EULA (the eula file under `run/`) is accepted only by the owner [session]
-No file outside the repo and the scratchpad (exception: the `good-old-times` profile's `mods/` above); no secrets [template]
+No file outside the repo and the scratchpad (exception: the `good-old-times` profile's mods folder above); no secrets [template]

@@ -102,6 +102,7 @@ Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fi
 - Cada execução começa lendo as classes do original em `.reference/ftb-retro/decompiled-named/` e descrevendo o comportamento com palavras próprias em `docs/modpack/<mod>.md`; um número só vira teste a partir desse documento. Nada do original é copiado.
 - Integração entre dois mods recriados pertence à execução que vier depois.
 - Execução integrada depois da `ee2-transmutation` acrescenta o EMC dos seus próprios itens.
+- Depois da última execução: revisar `docs/design/mapa-insanity.md` (conversão do mapa padrão do modpack de origem) e só então criar a pendência e a linha dela na tabela.
 
 ## Decisões do dono (2026-12-11)
 

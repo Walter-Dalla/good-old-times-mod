@@ -50,3 +50,12 @@ remappedSrc/
 
 /retro/
 /pending/
+
+# secrets and local settings
+
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json

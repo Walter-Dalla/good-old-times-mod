@@ -1,0 +1,20 @@
+# Mapa de features
+
+Um arquivo por mod recriado que já tem código próprio; os demais ficam só no índice até ganharem arquivo. Situação de cada mod: `docs/OBJETIVO.md`. Vocabulário: `docs/GLOSSARIO.md`.
+
+| Arquivo | Feature | Procure aqui quando a tarefa falar de… |
+|---|---|---|
+| [core.md](core.md) | Base comum | core, base do mod, fundação, aba criativa, estanho, bronze |
+| [ironchests.md](ironchests.md) | Iron Chests | iron chests, baú de ferro, baús, upgrade de baú, ironchests |
+| [ic2.md](ic2.md) | IndustrialCraft 2 | ic2, industrialcraft, EU, cabo, máquina, gerador, reator, item elétrico, chave inglesa, plantações, explosivos |
+| [advancedmachines.md](advancedmachines.md) | Advanced Machines | advanced machines, máquina avançada, macerador rotativo, advancedmachines |
+| [buildcraft.md](buildcraft.md) | BuildCraft | buildcraft, MJ, motor, cano, pedreira, refinaria, portão, gate, blueprint, preenchedor, laser, mesa de montagem, óleo |
+| [forestry.md](forestry.md) | Forestry | forestry, motor a turfa, motor a biogás, motor elétrico, biogerador, turfa, terra de pântano |
+| [portalgun.md](portalgun.md) | Portal Gun | portal gun, portal, arma de portais, portalgun |
+| [enderstorage.md](enderstorage.md) | EnderStorage | enderstorage, ender chest, baú do ender, bolsa do ender, frequência |
+| — | Compact Solars | compact solars, painel solar compacto, arranjo solar, `SolarArrayBlock`, `SolarArrayRule`, `CompactSolars` |
+| — | MusicBox | musicbox, caixa de música, `MusicBoxBlock`, `MusicBoxRule`, `MusicBox` |
+| — | Logistics Pipes (a planejar) | logistics pipes, cano logístico, chassi, módulo |
+| — | RedPower 2 (parte 1 de 7 feita) | redpower, fornalha de liga, lâmpada, mármore, vulcão, linho, foice, athame, blutricity, fio, microbloco |
+| — | Wireless Redstone (a planejar) | wireless redstone, redstone sem fio, transmissor, receptor |
+| — | Equivalent Exchange 2 (a planejar) | equivalent exchange, ee2, EMC, pedra filosofal |
