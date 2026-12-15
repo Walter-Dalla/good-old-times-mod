@@ -113,7 +113,8 @@ class EntryPointsTest {
 	/** Logistics Pipes' gametests split by area, listed right after {@code LogisticsPipesGameTests}. */
 	private static final List<String> LOGISTICS_AREA_GAMETESTS = List.of(
 			"LogisticsNetworkGameTests", "LogisticsKitGameTests", "LogisticsTransportGameTests", "LogisticsRequestGameTests",
-			"LogisticsCraftGameTests", "LogisticsSupplyGameTests", "LogisticsChassisGameTests", "LogisticsModuleGameTests");
+			"LogisticsCraftGameTests", "LogisticsSupplyGameTests", "LogisticsChassisGameTests", "LogisticsModuleGameTests",
+			"LogisticsFlowGameTests");
 
 	@Test
 	void gametestModListsItsClassesInOrder() throws IOException {
