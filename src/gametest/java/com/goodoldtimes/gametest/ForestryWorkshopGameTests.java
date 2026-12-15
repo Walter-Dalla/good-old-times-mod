@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -8,6 +9,8 @@ import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.forestry.BottlerBlockEntity;
 import com.goodoldtimes.forestry.CarpenterBlockEntity;
 import com.goodoldtimes.forestry.CarpenterMenu;
+import com.goodoldtimes.forestry.CentrifugeBlockEntity;
+import com.goodoldtimes.forestry.CentrifugeMenu;
 import com.goodoldtimes.forestry.FactoryMachineBlockEntity;
 import com.goodoldtimes.forestry.ForestryBottling;
 import com.goodoldtimes.forestry.ForestryError;
@@ -17,6 +20,7 @@ import com.goodoldtimes.forestry.MoistenerBlockEntity;
 import com.goodoldtimes.forestry.MoistenerMenu;
 import com.goodoldtimes.forestry.factory.BottlerRule;
 import com.goodoldtimes.forestry.factory.CarpenterRule;
+import com.goodoldtimes.forestry.factory.CentrifugeRule;
 import com.goodoldtimes.forestry.factory.MoistenerRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -33,6 +37,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
@@ -44,6 +49,7 @@ import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -52,7 +58,8 @@ import net.minecraft.world.level.material.Fluids;
  * In-world checks of Forestry's carpenter, moistener and centrifuge. {@link #run} ticks a machine as
  * often as asked within one game tick. The test pack has two carpenter recipes of one pattern (two
  * amethyst shards in a column, string beside the upper one): with leather in the box and 250 of
- * water, 2 glass in 10 steps; else 1 tinted glass in 5 steps.
+ * water, 2 glass in 10 steps; else 1 tinted glass in 5 steps. Its centrifuge recipe splits an
+ * amethyst shard in 5 steps into 2 flint, always, and 1 string, 25 times in a hundred.
  */
 public class ForestryWorkshopGameTests {
 	private static final BlockPos MACHINE = new BlockPos(4, 2, 4);
@@ -65,6 +72,11 @@ public class ForestryWorkshopGameTests {
 	private static final int PLAIN_CRAFT_STEPS = 6;
 	/** Ticks the light engine is given to follow the blocks placed. */
 	private static final int LIGHT_TICKS = 10;
+	/** Ticks a hopper is given to pass one item. */
+	private static final int HOPPER_TICKS = 20;
+	/** Work steps and chance of the second product of the test pack's centrifuge recipe. */
+	private static final int SPLIT_STEPS = 5;
+	private static final int STRING_CHANCE = 25;
 	/** The first slot of the moistener's stash. */
 	private static final int STASH_SLOT = 0;
 	/** The first hotbar slot of the moistener's menu: after its twelve and the 27 of the inventory. */
@@ -760,6 +772,156 @@ public class ForestryWorkshopGameTests {
 	/** Sets the light of the block above the machine. */
 	private static void light(GameTestHelper helper, int light) {
 		helper.setBlock(MACHINE.above(), light == 0 ? Blocks.AIR.defaultBlockState() : Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, light));
+	}
+
+	/**
+	 * Five steps of 12 MJ split a shard: the sure product always comes, the other only when the draw is
+	 * below its chance. The last product drawn goes out first, to the first free output.
+	 */
+	@GameTest
+	public void centrifugeSplitsByChance(GameTestHelper helper) {
+		CentrifugeBlockEntity centrifuge = centrifugeWithShards(helper, 2);
+		MjReceiver receiver = BuildCraftEnergy.MJ.find(helper.getLevel(), centrifuge.getBlockPos(), null);
+		check(helper, receiver != null && receiver.minReceived() == 1 && receiver.maxReceived() == 48, "the MJ receiver");
+		check(helper, centrifuge.mj().capacity() == 100, "stores " + centrifuge.mj().capacity());
+		check(helper, FluidStorage.SIDED.find(helper.getLevel(), centrifuge.getBlockPos(), Direction.UP) == null, "has a tank");
+		for (int step = 1; step <= SPLIT_STEPS; step++) {
+			checkOutputsEmpty(helper, centrifuge);
+			if (step == SPLIT_STEPS) {
+				nextDrawIsBelow(helper, false);
+			}
+			check(helper, poweredStep(helper, centrifuge) == 12.0F, "step " + step + " did not use 12 MJ");
+		}
+		checkSlot(helper, centrifuge, CentrifugeRule.INPUT_SLOT, Items.AMETHYST_SHARD, 1);
+		checkSlot(helper, centrifuge, CentrifugeRule.FIRST_OUTPUT_SLOT, Items.FLINT, 2);
+		check(helper, centrifuge.countItem(Items.STRING) == 0, "string above its chance");
+
+		centrifuge.setItem(CentrifugeRule.FIRST_OUTPUT_SLOT, ItemStack.EMPTY);
+		steps(helper, centrifuge, SPLIT_STEPS - 1);
+		nextDrawIsBelow(helper, true);
+		steps(helper, centrifuge, 1);
+		checkSlot(helper, centrifuge, CentrifugeRule.FIRST_OUTPUT_SLOT, Items.STRING, 1);
+		checkSlot(helper, centrifuge, CentrifugeRule.FIRST_OUTPUT_SLOT + 1, Items.FLINT, 2);
+		check(helper, centrifuge.getItem(CentrifugeRule.INPUT_SLOT).isEmpty(), "shards left");
+		checkIdle(helper, centrifuge);
+		helper.succeed();
+	}
+
+	/** Reseeds the level's random so that its next draw of a hundred is below the string's chance, or is not. */
+	private static void nextDrawIsBelow(GameTestHelper helper, boolean below) {
+		RandomSource random = helper.getLevel().getRandom();
+		long seed = 0;
+		do {
+			seed++;
+			random.setSeed(seed);
+		} while (random.nextInt(100) < STRING_CHANCE != below);
+		random.setSeed(seed);
+	}
+
+	/** With every output taken the products wait, no MJ is used and no other shard goes; with room they go out in a free step. */
+	@GameTest
+	public void centrifugeWaitsWhileOutputsAreFull(GameTestHelper helper) {
+		CentrifugeBlockEntity centrifuge = centrifugeWithShards(helper, 3);
+		for (int slot = CentrifugeRule.FIRST_OUTPUT_SLOT; slot < CentrifugeRule.SLOTS; slot++) {
+			centrifuge.setItem(slot, new ItemStack(Items.COBBLESTONE));
+		}
+		steps(helper, centrifuge, SPLIT_STEPS - 1);
+		nextDrawIsBelow(helper, false);
+		steps(helper, centrifuge, 1);
+		checkIdle(helper, centrifuge);
+		checkSlot(helper, centrifuge, CentrifugeRule.INPUT_SLOT, Items.AMETHYST_SHARD, 2);
+		check(helper, centrifuge.rule().pendingProducts().equals(List.of(new CentrifugeRule.Product("minecraft:flint", 2))),
+				"pending " + centrifuge.rule().pendingProducts());
+		centrifuge.setItem(4, new ItemStack(Items.FLINT, 62));
+		check(helper, poweredStep(helper, centrifuge) == 0.0F, "delivering used MJ");
+		checkSlot(helper, centrifuge, 4, Items.FLINT, 64);
+		check(helper, poweredStep(helper, centrifuge) == 12.0F, "did not go on");
+		helper.succeed();
+	}
+
+	/** A hopper above feeds dirt, which no recipe takes and which stays; every face takes any item and gives only the outputs. */
+	@GameTest(maxTicks = 3 * HOPPER_TICKS)
+	public void centrifugeTakesAnyItemFromAHopper(GameTestHelper helper) {
+		CentrifugeBlockEntity centrifuge = centrifugeWithShards(helper, 0);
+		helper.setBlock(MACHINE.above(), Blocks.HOPPER);
+		helper.getBlockEntity(MACHINE.above(), HopperBlockEntity.class).setItem(0, new ItemStack(Items.DIRT));
+		helper.runAfterDelay(HOPPER_TICKS, () -> {
+			checkSlot(helper, centrifuge, CentrifugeRule.INPUT_SLOT, Items.DIRT, 1);
+			checkIdle(helper, centrifuge);
+			checkSlot(helper, centrifuge, CentrifugeRule.INPUT_SLOT, Items.DIRT, 1);
+			for (Direction side : Direction.values()) {
+				centrifuge.clearContent();
+				Storage<ItemVariant> storage = itemsFrom(helper, centrifuge, side);
+				insert(helper, storage, Items.COBBLESTONE, 64, 64);
+				insert(helper, storage, Items.DIRT, 1, 0);
+				extract(helper, storage, Items.COBBLESTONE, 1, 0);
+				centrifuge.setItem(CentrifugeRule.SLOTS - 1, new ItemStack(Items.FLINT, 3));
+				extract(helper, storage, Items.FLINT, 3, 3);
+			}
+			helper.succeed();
+		});
+	}
+
+	/** Saved three steps into a shard, the centrifuge ends it in the two left; products waiting for room come back in their order. */
+	@GameTest
+	public void centrifugeFieldsSurviveSaveAndLoad(GameTestHelper helper) {
+		CentrifugeBlockEntity centrifuge = centrifugeWithShards(helper, 2);
+		steps(helper, centrifuge, 3);
+		centrifuge.mj().setStored(0.0F);
+		CentrifugeBlockEntity back = reloaded(helper, centrifuge);
+		check(helper, back.rule().productionTime() == 2 && back.rule().timePerItem() == SPLIT_STEPS,
+				"steps " + back.rule().productionTime() + " of " + back.rule().timePerItem());
+		checkSlot(helper, back, CentrifugeRule.INPUT_SLOT, Items.AMETHYST_SHARD, 2);
+		settle(helper, back);
+		steps(helper, back, 1);
+		checkOutputsEmpty(helper, back);
+		steps(helper, back, 1);
+		check(helper, back.countItem(Items.FLINT) == 2, "flint " + back.countItem(Items.FLINT));
+		checkSlot(helper, back, CentrifugeRule.INPUT_SLOT, Items.AMETHYST_SHARD, 1);
+
+		List<CentrifugeRule.Product> products = List.of(new CentrifugeRule.Product("minecraft:flint", 2), new CentrifugeRule.Product("minecraft:string", 1));
+		centrifuge.rule().restore(4, SPLIT_STEPS, products);
+		centrifuge.mj().setStored(55.5F);
+		CentrifugeBlockEntity waiting = reloaded(helper, centrifuge);
+		check(helper, waiting.mj().stored() == 55.5F, "MJ " + waiting.mj().stored());
+		check(helper, waiting.rule().pendingProducts().equals(products), "pending " + waiting.rule().pendingProducts());
+		steps(helper, waiting, 2);
+		checkSlot(helper, waiting, CentrifugeRule.FIRST_OUTPUT_SLOT, Items.STRING, 1);
+		checkSlot(helper, waiting, CentrifugeRule.FIRST_OUTPUT_SLOT + 1, Items.FLINT, 2);
+		helper.succeed();
+	}
+
+	/** The menu reads back both step counts and no error; by hand only the input takes items. */
+	@GameTest
+	public void centrifugeMenuValuesAreReadBack(GameTestHelper helper) {
+		CentrifugeBlockEntity centrifuge = centrifugeWithShards(helper, 0);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		CentrifugeMenu menu = CentrifugeMenu.server(0, player.getInventory(), centrifuge);
+		check(helper, menu.productionTime() == 0 && menu.timePerItem() == 0, "a new centrifuge reads " + menu.productionTime());
+		centrifuge.rule().restore(299, 301, List.of());
+		check(helper, menu.productionTime() == 299, "steps left " + menu.productionTime());
+		check(helper, menu.timePerItem() == 301, "steps " + menu.timePerItem());
+		check(helper, menu.error() == ForestryError.OK, "error " + menu.error());
+		for (int slot = 0; slot < CentrifugeRule.SLOTS; slot++) {
+			check(helper, menu.getSlot(slot).mayPlace(new ItemStack(Items.DIRT)) == (slot == CentrifugeRule.INPUT_SLOT), "by hand into slot " + slot);
+		}
+		check(helper, CentrifugeMenu.client(0, player.getInventory()).slots.size() == menu.slots.size(), "the client has other slots");
+		helper.succeed();
+	}
+
+	/** Places a centrifuge with that many shards, its recipe looked up, ready to count MJ. */
+	private static CentrifugeBlockEntity centrifugeWithShards(GameTestHelper helper, int count) {
+		helper.setBlock(MACHINE, ForestryWorkshop.CENTRIFUGE);
+		CentrifugeBlockEntity centrifuge = helper.getBlockEntity(MACHINE, CentrifugeBlockEntity.class);
+		centrifuge.setItem(CentrifugeRule.INPUT_SLOT, new ItemStack(Items.AMETHYST_SHARD, count));
+		settle(helper, centrifuge);
+		return centrifuge;
+	}
+
+	private static void checkOutputsEmpty(GameTestHelper helper, CentrifugeBlockEntity centrifuge) {
+		for (int slot = CentrifugeRule.FIRST_OUTPUT_SLOT; slot < CentrifugeRule.SLOTS; slot++) {
+			check(helper, centrifuge.getItem(slot).isEmpty(), "output " + slot + " holds " + centrifuge.getItem(slot));
+		}
 	}
 
 	/** Full MJ for a while, and none of it used. */

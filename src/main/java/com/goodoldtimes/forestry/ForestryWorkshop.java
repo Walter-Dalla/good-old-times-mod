@@ -56,6 +56,23 @@ public final class ForestryWorkshop {
 	public static final MenuType<MoistenerMenu> MOISTENER_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(MOISTENER_ID),
 			new MenuType<>(MoistenerMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** The id of the centrifuge's block, item, block entity type and menu: with the mod's word, as IndustrialCraft 2 has a centrifuge too. */
+	public static final String CENTRIFUGE_ID = "forestry_centrifuge";
+
+	public static final FactoryMachineBlock CENTRIFUGE = CoreBlocks.register(CENTRIFUGE_ID,
+			properties -> new FactoryMachineBlock(properties, CentrifugeBlockEntity::new), FactoryMachineBlock.machineProperties(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+
+	public static final BlockItem CENTRIFUGE_ITEM = CoreItems.register(CENTRIFUGE_ID, properties -> new BlockItem(CENTRIFUGE, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	public static final BlockEntityType<CentrifugeBlockEntity> CENTRIFUGE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id(CENTRIFUGE_ID), FabricBlockEntityTypeBuilder.create(CentrifugeBlockEntity::new, CENTRIFUGE).build());
+
+	/** The centrifuge's screen. */
+	public static final MenuType<CentrifugeMenu> CENTRIFUGE_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(CENTRIFUGE_ID),
+			new MenuType<>(CentrifugeMenu::client, FeatureFlags.VANILLA_SET));
+
 	private ForestryWorkshop() {
 	}
 
@@ -70,7 +87,9 @@ public final class ForestryWorkshop {
 	static void register() {
 		CoreCreativeTab.add(CARPENTER_ITEM);
 		CoreCreativeTab.add(MOISTENER_ITEM);
+		CoreCreativeTab.add(CENTRIFUGE_ITEM);
 		FactoryMachineBlockEntity.registerLookups(CARPENTER_ENTITY);
 		FactoryMachineBlockEntity.registerLookups(MOISTENER_ENTITY);
+		FactoryMachineBlockEntity.registerLookups(CENTRIFUGE_ENTITY);
 	}
 }
