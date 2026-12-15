@@ -465,6 +465,30 @@ public class BuildCraftItemPipeGameTests {
 		});
 	}
 
+	/**
+	 * A golden pipe item, with diamonds behind it, goes through a stripes pipe that has a way out:
+	 * the pipe there becomes the very block that item places, and the diamonds are still in it.
+	 */
+	@GameTest(maxTicks = 200)
+	public void stripesPipeBecomesTheBlockOfThePipeItem(GameTestHelper helper) {
+		BlockPos stripes = new BlockPos(2, 2, 3);
+		helper.setBlock(stripes.west(), Blocks.CHEST);
+		helper.setBlock(stripes, BuildCraftTransport.block(PipeKind.STRIPES_TRANSPORT_PIPE));
+		helper.setBlock(stripes.east(), Blocks.CHEST);
+		Item golden = BuildCraftTransport.item(PipeKind.GOLDEN_TRANSPORT_PIPE);
+		insert(helper, stripes, Direction.WEST, new ItemStack(golden));
+		insert(helper, stripes, Direction.WEST, new ItemStack(Items.DIAMOND, 6));
+		pipe(helper, stripes).items().get(1).setTag("kept");
+		pipe(helper, stripes).setTagCodecForTest(STRING_TAG);
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(stripes).getBlock() == ((BlockItem) golden).getBlock(), "the pipe is " + helper.getBlockState(stripes));
+			List<TravelingItem<ItemStack>> kept = pipe(helper, stripes).items();
+			check(helper, kept.size() == 1 && kept.get(0).stack().is(Items.DIAMOND) && kept.get(0).stack().getCount() == 6,
+					"the new pipe holds " + kept.size() + " items");
+			check(helper, "kept".equals(kept.get(0).tag()), "the tag became " + kept.get(0).tag());
+		});
+	}
+
 	/** Puts a ghost of {@code shown} in filter slot {@code slot} through the menu's click. */
 	private static void ghost(DiamondPipeMenu menu, Player player, int slot, ItemStack shown) {
 		menu.setCarried(shown);

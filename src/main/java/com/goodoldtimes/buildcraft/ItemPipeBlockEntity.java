@@ -505,7 +505,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	 * it goes on that way, and a new stripes pipe is placed ahead, as at the end.
 	 */
 	private void convert(ServerLevel serverLevel, TravelingItem<ItemStack> pipeItem, @Nullable MjSide towards) {
-		PipeKind next = ((GenericPipeBlock) ((BlockItem) pipeItem.stack().getItem()).getBlock()).kind();
+		Block next = ((BlockItem) pipeItem.stack().getItem()).getBlock();
 		List<TravelingItem<ItemStack>> kept = new ArrayList<>();
 		for (TravelingItem<ItemStack> item : rule.items()) {
 			if (item != pipeItem) {
@@ -522,7 +522,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 		// The items move to the new pipe: nothing is left here to drop when this block goes.
 		rule = newRule();
-		serverLevel.setBlock(worldPosition, BuildCraftTransport.block(next).defaultBlockState(), Block.UPDATE_ALL);
+		serverLevel.setBlock(worldPosition, next.defaultBlockState(), Block.UPDATE_ALL);
 		if (serverLevel.getBlockEntity(worldPosition) instanceof ItemPipeBlockEntity pipe) {
 			pipe.adopt(kept);
 		}
