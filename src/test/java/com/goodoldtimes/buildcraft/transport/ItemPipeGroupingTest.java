@@ -2,9 +2,11 @@ package com.goodoldtimes.buildcraft.transport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.goodoldtimes.buildcraft.energy.MjSide;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ItemPipeGroupingTest {
@@ -129,5 +131,40 @@ class ItemPipeGroupingTest {
 		}
 		assertEquals(1, rule.clear().size());
 		assertTrue(rule.items().isEmpty());
+	}
+
+	private static TravelingItem<Stack> tagged(Stack stack, Object tag) {
+		TravelingItem<Stack> item = new TravelingItem<>(stack, ItemPipeRule.NORMAL_SPEED, 0);
+		item.setTag(tag);
+		return item;
+	}
+
+	@Test
+	void taggedItemsNeverJoin() {
+		ItemPipeRule<Stack> rule = new ItemPipeRule<>(STACKS);
+		for (int i = 0; i < 33; i++) {
+			rule.enter(tagged(new Stack("cobble", 1), "route"), MjSide.WEST);
+		}
+		assertEquals(33, rule.items().size());
+		assertEquals(33, rule.clear().size());
+	}
+
+	/** Neither before nor after it in the pipe does a tagged item join the plain ones, which still join each other. */
+	@Test
+	void taggedItemDoesNotAbsorbAPlainOne() {
+		ItemPipeRule<Stack> rule = new ItemPipeRule<>(STACKS);
+		TravelingItem<Stack> first = tagged(new Stack("cobble", 1), "route");
+		TravelingItem<Stack> last = tagged(new Stack("cobble", 1), "route");
+		rule.enter(first, MjSide.WEST);
+		enter(rule, new Stack("cobble", 2));
+		enter(rule, new Stack("cobble", 3));
+		rule.enter(last, MjSide.WEST);
+
+		List<TravelingItem<Stack>> out = rule.clear();
+
+		assertEquals(List.of(new Stack("cobble", 1), new Stack("cobble", 5), new Stack("cobble", 1)),
+				out.stream().map(TravelingItem::stack).toList());
+		assertSame(first, out.get(0));
+		assertSame(last, out.get(2));
 	}
 }

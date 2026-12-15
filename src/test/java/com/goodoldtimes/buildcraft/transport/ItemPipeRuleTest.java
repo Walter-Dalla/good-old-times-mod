@@ -219,4 +219,21 @@ class ItemPipeRuleTest {
 		assertNull(item.entry());
 		assertTrue(item.toCentre());
 	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void tagStaysOnTheItemThroughThePipe() {
+		ItemPipeRule<String> rule = new ItemPipeRule<>(ONE_EACH);
+		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
+		assertNull(item.tag());
+		Object tag = new Object();
+		item.setTag(tag);
+		rule.enter(item, MjSide.WEST);
+		List<ItemPipeRule.Event<String>>[] out = new List[1];
+
+		ticksUntilEvent(rule, openOn(EnumSet.of(MjSide.EAST)), FIRST, out);
+
+		assertSame(tag, out[0].get(0).item().tag());
+		assertNull(new TravelingItem<>("cobble", MjSide.WEST, null, 0, 0.01F).tag());
+	}
 }

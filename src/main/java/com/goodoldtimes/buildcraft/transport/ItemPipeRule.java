@@ -78,18 +78,19 @@ public final class ItemPipeRule<T> {
 
 	/**
 	 * Joins equal items: each item, in entry order, takes in every later equal item as long as
-	 * the sum stays below the full stack (a sum equal to the full stack does not join).
+	 * the sum stays below the full stack (a sum equal to the full stack does not join). An item
+	 * with a {@link TravelingItem#tag} takes in none and is taken in by none.
 	 */
 	void group() {
 		List<TravelingItem<T>> joined = new ArrayList<>();
 		for (int i = 0; i < items.size(); i++) {
 			TravelingItem<T> first = items.get(i);
-			if (joined.contains(first)) {
+			if (first.tag() != null || joined.contains(first)) {
 				continue;
 			}
 			for (int j = i + 1; j < items.size(); j++) {
 				TravelingItem<T> second = items.get(j);
-				if (joined.contains(second) || !stacks.same(first.stack(), second.stack())) {
+				if (second.tag() != null || joined.contains(second) || !stacks.same(first.stack(), second.stack())) {
 					continue;
 				}
 				int sum = stacks.count(first.stack()) + stacks.count(second.stack());
