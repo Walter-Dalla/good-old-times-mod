@@ -763,6 +763,7 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:logistics_chassis_mk5` | bloco | `logisticspipes` | logistics |
 | `good-old-times:logistics_chassis_mk5` | item | `logisticspipes` | logistics |
 | `good-old-times:logistics_pipe` | entidade de bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_item_sink` | menu | `logisticspipes` | logistics |
 
 ### Compact Solars
 

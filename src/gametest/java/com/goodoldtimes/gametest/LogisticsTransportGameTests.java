@@ -6,8 +6,10 @@ import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.insert;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import com.goodoldtimes.buildcraft.BuildCraftItems;
@@ -20,7 +22,9 @@ import com.goodoldtimes.buildcraft.gate.GateKind;
 import com.goodoldtimes.buildcraft.gate.Statements;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
+import com.goodoldtimes.logisticspipes.BasicLogic;
 import com.goodoldtimes.logisticspipes.ItemKey;
+import com.goodoldtimes.logisticspipes.ItemSinkMenu;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsClicks;
 import com.goodoldtimes.logisticspipes.LogisticsItems;
@@ -47,6 +51,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -685,6 +690,110 @@ public class LogisticsTransportGameTests {
 		}).thenSucceed();
 	}
 
+	/** A basic pipe takes the items of its list, whatever their wear, and leaves the others in the network. */
+	@GameTest(maxTicks = 200)
+	public void basicPipeTakesWhatItsFilterLists(GameTestHelper helper) {
+		Line line = new Line(helper);
+		BasicLogic sink = basic(helper, LAST);
+		list(sink, 4, Items.DIAMOND_PICKAXE);
+		ItemStack worn = new ItemStack(Items.DIAMOND_PICKAXE);
+		worn.setDamageValue(100);
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.EMERALD, 3));
+			insert(helper, FIRST, Direction.WEST, worn);
+		}).thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND_PICKAXE, 1)).thenExecute(() -> {
+			inChest(helper, LAST.east(), Items.EMERALD, 0);
+			check(helper, pipe(helper, FIRST).waiting().stream().map(LogisticsTransportGameTests::text).toList().equals(List.of("3 emerald")),
+					"waiting at the first pipe: " + pipe(helper, FIRST).waiting());
+		}).thenSucceed();
+	}
+
+	/** A basic pipe with an empty list takes nothing, and everything once it is a default route. */
+	@GameTest(maxTicks = 200)
+	public void defaultRouteTakesTheRest(GameTestHelper helper) {
+		Line line = new Line(helper);
+		BasicLogic sink = basic(helper, LAST);
+		ItemKey emerald = ItemKey.of(new ItemStack(Items.EMERALD));
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			check(helper, !line.source.host().hasDestination(emerald, true, true), "an empty list takes emeralds");
+			sink.setDefaultRoute(true);
+			check(helper, line.source.host().hasDestination(emerald, true, true) && !line.source.host().hasDestination(emerald, false, true),
+					"the default route does not answer as one");
+			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.EMERALD, 3));
+		}).thenWaitUntil(() -> inChest(helper, LAST.east(), Items.EMERALD, 3)).thenSucceed();
+	}
+
+	/** A listed item passes the nearer pipe, a default route, on its way to the one that lists it; any other item stops there. */
+	@GameTest(maxTicks = 200)
+	public void filteredSinkBeatsADefaultRoute(GameTestHelper helper) {
+		Line line = new Line(helper);
+		line.nearSink();
+		basic(helper, NEAR).setDefaultRoute(true);
+		list(basic(helper, LAST), 0, Items.DIAMOND);
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.DIAMOND, 5));
+			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.EMERALD, 3));
+		}).thenWaitUntil(() -> {
+			inChest(helper, LAST.east(), Items.DIAMOND, 5);
+			inChest(helper, NEAR.above(), Items.EMERALD, 3);
+		}).thenSucceed();
+	}
+
+	/** The list, slot by slot, and the default route come back with a saved pipe; a change of either marks it to be saved. */
+	@GameTest
+	public void basicPipeSettingsSurviveSaveAndLoad(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		BasicLogic placed = basic(helper, pos);
+		list(placed, 0, Items.DIAMOND);
+		list(placed, 8, Items.EMERALD);
+		placed.setDefaultRoute(true);
+		BasicLogic loaded = ((LogisticsPipeBlockEntity) reloaded(helper, pipe(helper, pos))).logic(BasicLogic.class);
+		check(helper, loaded != null && loaded != placed, "the loaded pipe has no logic of its own");
+		check(helper, loaded.defaultRoute(), "the default route was lost");
+		for (int slot = 0; slot < ItemSinkMenu.SLOTS; slot++) {
+			check(helper, Objects.equals(loaded.items().get(slot), placed.items().get(slot)), "slot " + slot + " loaded as " + loaded.items().get(slot));
+		}
+		int[] changes = new int[1];
+		BasicLogic counted = new BasicLogic(counting(pipe(helper, pos).host(), changes));
+		list(counted, 1, Items.DIAMOND);
+		counted.setDefaultRoute(true);
+		counted.setDefaultRoute(true);
+		check(helper, changes[0] == 2, "two changes were told " + changes[0] + " times");
+		helper.succeed();
+	}
+
+	/**
+	 * The wrench opens the list of a basic pipe, and the first menu button flips its default route
+	 * there and back; another button, or the same one over the list of a terminus, does nothing.
+	 */
+	@GameTest
+	public void menuButtonFlipsTheDefaultRoute(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		BasicLogic logic = basic(helper, pos);
+		pipe(helper, pos).serverTick();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftItems.WRENCH));
+		helper.useBlock(pos, player);
+		check(helper, player.containerMenu instanceof ItemSinkMenu, "the wrench opened " + player.containerMenu);
+		ItemSinkMenu menu = (ItemSinkMenu) player.containerMenu;
+		check(helper, menu.variant() == ItemSinkMenu.Variant.WANTED && menu.module() == ItemSinkMenu.NO_MODULE, "opened as " + menu.variant() + " of " + menu.module());
+		check(helper, !menu.clickMenuButton(player, 1) && !logic.defaultRoute(), "another button changed it");
+		check(helper, menu.clickMenuButton(player, 0) && logic.defaultRoute() && menu.defaultRoute(), "the button did not turn it on");
+		check(helper, menu.clickMenuButton(player, 0) && !logic.defaultRoute() && !menu.defaultRoute(), "the button did not turn it off");
+
+		menu.setCarried(new ItemStack(Items.DIAMOND, 5));
+		menu.clicked(3, 0, ContainerInput.PICKUP, player);
+		check(helper, logic.items().get(3) != null && logic.items().get(3).count() == 1 && menu.getCarried().getCount() == 5,
+				"a click with diamonds left " + logic.items().get(3));
+		menu.setCarried(ItemStack.EMPTY);
+
+		ItemSinkMenu.open(player, new ItemSinkMenu.Opening(helper.absolutePos(pos), 2, ItemSinkMenu.Variant.TERMINATED), logic);
+		ItemSinkMenu terminus = (ItemSinkMenu) player.containerMenu;
+		check(helper, terminus.module() == 2 && !terminus.clickMenuButton(player, 0) && !logic.defaultRoute(), "the list of a terminus has a default route");
+		player.closeContainer();
+		helper.succeed();
+	}
+
 	/** A logic a test steers and reads. */
 	private static final class Probe extends PipeLogic {
 		private int wrenches;
@@ -927,5 +1036,28 @@ public class LogisticsTransportGameTests {
 		BlockPos at = helper.absolutePos(pos);
 		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false);
 		return UseBlockCallback.EVENT.invoker().interact(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit);
+	}
+
+	/** Places a basic logistics pipe with the logic the game gives it. */
+	private static BasicLogic basic(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, Blocks.AIR);
+		helper.setBlock(pos, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		BasicLogic logic = pipe(helper, pos).logic(BasicLogic.class);
+		check(helper, logic != null, "the basic pipe has the logic " + pipe(helper, pos).logic());
+		return logic;
+	}
+
+	private static void list(BasicLogic logic, int slot, Item item) {
+		logic.items().set(slot, ItemKey.of(new ItemStack(item)), 1);
+	}
+
+	/** A host that only counts what is told to {@link PipeHost#changed()}. */
+	private static PipeHost counting(PipeHost host, int[] changes) {
+		return (PipeHost) Proxy.newProxyInstance(PipeHost.class.getClassLoader(), new Class<?>[] {PipeHost.class}, (proxy, method, args) -> {
+			if (method.getName().equals("changed")) {
+				changes[0]++;
+			}
+			return method.invoke(host, args);
+		});
 	}
 }
