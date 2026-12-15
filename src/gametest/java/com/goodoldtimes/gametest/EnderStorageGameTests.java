@@ -46,6 +46,8 @@ public class EnderStorageGameTests {
 	private static final int PLACED = 0x123;
 	private static final int BROKEN = 0x106;
 	private static final int OPENED = 0x107;
+	private static final int LIDS = 0x108;
+	private static final int UNBREAKABLE = 0x109;
 	private static final BlockPos CHEST = new BlockPos(2, 2, 2);
 
 	/** Two lookups of one frequency give the same inventory; another frequency gives another one. */
@@ -196,6 +198,48 @@ public class EnderStorageGameTests {
 			remove(helper, player);
 		}
 		helper.succeed();
+	}
+
+	/** Opening the frequency opens the lids of both its chests in 10 ticks; closing it closes both. */
+	@GameTest(maxTicks = 40)
+	public void everyChestOfTheFrequencyOpens(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, LIDS);
+		EnderChestBlockEntity first = chest(helper, CHEST, LIDS);
+		EnderChestBlockEntity second = chest(helper, CHEST.east(3), LIDS);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		inventory.startOpen(player);
+		helper.startSequence()
+				.thenExecuteAfter(12, () -> {
+					check(helper, first.lidAngle() == 1.0F && second.lidAngle() == 1.0F,
+							"open lids " + first.lidAngle() + ", " + second.lidAngle());
+					inventory.stopOpen(player);
+				})
+				.thenExecuteAfter(12, () -> check(helper, first.lidAngle() == 0.0F && second.lidAngle() == 0.0F,
+						"closed lids " + first.lidAngle() + ", " + second.lidAngle()))
+				.thenSucceed();
+	}
+
+	/** With a diamond pickaxe the chest makes no breaking progress while its lid is open, and some when closed. */
+	@GameTest(maxTicks = 40)
+	public void openChestCannotBeBroken(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, UNBREAKABLE);
+		chest(helper, CHEST, UNBREAKABLE);
+		Player opener = helper.makeMockPlayer(GameType.SURVIVAL);
+		Player miner = helper.makeMockPlayer(GameType.SURVIVAL);
+		miner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+		BlockPos absolute = helper.absolutePos(CHEST);
+		inventory.startOpen(opener);
+		helper.startSequence()
+				.thenExecuteAfter(12, () -> {
+					float progress = helper.getLevel().getBlockState(absolute).getDestroyProgress(miner, helper.getLevel(), absolute);
+					check(helper, progress == 0.0F, "progress while open " + progress);
+					inventory.stopOpen(opener);
+				})
+				.thenExecuteAfter(12, () -> {
+					float progress = helper.getLevel().getBlockState(absolute).getDestroyProgress(miner, helper.getLevel(), absolute);
+					check(helper, progress > 0.0F, "progress when closed " + progress);
+				})
+				.thenSucceed();
 	}
 
 	/** An ender chest at {@code pos} on {@code frequency}. */

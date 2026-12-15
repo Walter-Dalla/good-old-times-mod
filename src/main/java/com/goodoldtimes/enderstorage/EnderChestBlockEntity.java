@@ -6,6 +6,11 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -15,12 +20,22 @@ import net.minecraft.world.level.storage.ValueOutput;
 /**
  * The frequency of one ender chest, saved as {@code freq} and sent to clients; the item carries it
  * as {@link EnderStorage#FREQUENCY}, so placing the item sets it and breaking the chest keeps it.
- * The contents live in {@link EnderStorageState}, never in the chest.
+ * The contents live in {@link EnderStorageState}, never in the chest. The lid follows the number
+ * of players with the frequency open; its angle is not saved (a loaded chest starts closed).
  */
 public class EnderChestBlockEntity extends BlockEntity {
 	private static final String FREQUENCY_TAG = "freq";
+	/** Block event carrying the number of players with the frequency open. */
+	private static final int EVENT_USERS = 1;
 
 	private int frequency;
+	private float lidAngle;
+	private float previousLidAngle;
+	/** Client: the count the server last sent. */
+	private int receivedUsers;
+	/** Server: ticks counted towards the periodic sync, and the count last sent. */
+	private int ticksSinceSync;
+	private int sentUsers;
 
 	public EnderChestBlockEntity(BlockPos pos, BlockState state) {
 		super(EnderStorage.ENDER_CHEST_BLOCK_ENTITY, pos, state);
@@ -38,6 +53,60 @@ public class EnderChestBlockEntity extends BlockEntity {
 		if (level != null) {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
 		}
+	}
+
+	/** Lid angle of this tick, 0 closed to 1 open ({@link EnderLid}). */
+	public float lidAngle() {
+		return lidAngle;
+	}
+
+	/** Lid angle of the previous tick, for drawing between ticks. */
+	public float previousLidAngle() {
+		return previousLidAngle;
+	}
+
+	/**
+	 * One tick on either side: the server reads how many players have the frequency open, sends it to
+	 * clients when it changed or every 20 ticks, and plays the lid sounds; both sides move the lid
+	 * by {@link EnderLid#step}, so every chest of a frequency opens together.
+	 */
+	public static void tick(Level level, BlockPos pos, BlockState state, EnderChestBlockEntity chest) {
+		int users;
+		if (level instanceof ServerLevel server) {
+			users = EnderStorageState.get(server.getServer()).inventory(chest.frequency).openCount();
+			chest.ticksSinceSync++;
+			if (EnderLid.syncDue(chest.ticksSinceSync, chest.sentUsers, users)) {
+				level.blockEvent(pos, state.getBlock(), EVENT_USERS, users);
+				chest.sentUsers = users;
+			}
+		} else {
+			users = chest.receivedUsers;
+		}
+		chest.previousLidAngle = chest.lidAngle;
+		EnderLid.Step step = EnderLid.step(chest.lidAngle, users);
+		chest.lidAngle = step.angle();
+		if (level instanceof ServerLevel) {
+			if (step.openSound()) {
+				playLidSound(level, pos, SoundEvents.CHEST_OPEN);
+			}
+			if (step.closeSound()) {
+				playLidSound(level, pos, SoundEvents.CHEST_CLOSE);
+			}
+		}
+	}
+
+	private static void playLidSound(Level level, BlockPos pos, SoundEvent sound) {
+		level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound, SoundSource.BLOCKS, EnderLid.SOUND_VOLUME,
+				0.9F + level.getRandom().nextFloat() * 0.1F);
+	}
+
+	@Override
+	public boolean triggerEvent(int id, int value) {
+		if (id == EVENT_USERS) {
+			receivedUsers = value;
+			return true;
+		}
+		return super.triggerEvent(id, value);
 	}
 
 	@Override
