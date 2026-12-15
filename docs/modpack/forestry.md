@@ -93,9 +93,6 @@ Hoje: feature `good-old-times:ore_apatite` (veio do jogo, 8 blocos, só em `#min
 
 - **Receita da turfa betuminosa** (cinzas, turfa e própolis): espera a própolis, que vem com as abelhas (parte 4, execução `forestry-apiculture`).
 - **Cinzas vindas das abelhas:** parte 4, execução `forestry-apiculture`.
-- **Receitas do solo de pântano × 8** (com lata, cápsula de cera ou cápsula refratária de água): esperam esses recipientes (parte 2, execução `forestry-factory`).
-- **Outros líquidos e recipientes** (lata vazia, cápsulas e os líquidos que eles levam): parte 2, execução `forestry-factory`.
-- **Máquina endurecida** (a versão reforçada da máquina robusta): parte 2, execução `forestry-factory`.
 - **Húmus** (o outro solo do mesmo bloco original): parte 3, como bloco próprio (execução `forestry-cultivation`).
 - **Fazenda de turfa** (a máquina que cuida do solo de pântano): parte 3, execução `forestry-cultivation`.
 - **Caixotes, listas das mochilas, conquistas e as descrições dos itens:** parte 5, execução `forestry-storage`.
@@ -104,7 +101,7 @@ Hoje: feature `good-old-times:ore_apatite` (veio do jogo, 8 blocos, só em `#min
 
 A parte 2 traz as oito máquinas de processamento, cinco líquidos novos e os recipientes que os levam. Todas as máquinas são de pedra, dureza 1,5, quebram com qualquer picareta e soltam o conteúdo dos espaços ao quebrar (o líquido dos tanques se perde). Todas, menos o umidificador, usam o MJ que chega dos motores e dos canos.
 
-- **Máquinas (oito):** fermentador (resíduo e líquido viram biomassa ou suco fermentado, com combustível de fermentação), alambique (biomassa vira biocombustível), engarrafadora (enche e esvazia latas e cápsulas), tanque de chuva (junta água enquanto chove, no clima de hoje do bloco), carpinteira (receita em grade, com líquido e caixa opcionais), umidificador (apodrece o trigo até a palhada, sem gastar MJ), centrífuga (separa um item em produtos por chance; sem receita até a parte 4) e espremedor (sementes, maçã e latas cheias viram líquido).
+- **Máquinas (oito):** fermentador (resíduo e líquido viram biomassa, com combustível de fermentação), alambique (biomassa vira biocombustível), engarrafadora (enche e esvazia latas e cápsulas), tanque de chuva (junta água enquanto chove, no clima de hoje do bloco), carpinteira (receita em grade, com líquido e caixa opcionais), umidificador (apodrece o trigo até a palhada, sem gastar MJ), centrífuga (separa um item em produtos por chance; sem receita até a parte 4) e espremedor (sementes, maçã e latas cheias viram líquido).
 - **Líquidos (cinco):** óleo de sementes, suco de maçã, mel, hidromel e leite. Nenhum vira bloco no mundo, como a biomassa. O hidromel não tem recipiente nem receita nesta execução; o recipiente do leite é o balde de leite do jogo.
 - **Recipientes:** a lata, a cápsula de cera e a cápsula refratária, vazias e cheias de cada líquido que a versão original aceita. Também entram o trigo mofado, o trigo em decomposição, a palhada, a máquina endurecida, o graveto impregnado e a polpa de madeira.
 - **Receitas:** vão em arquivos de dados, com os recursos por etiqueta (`#minecraft:saplings`, `#minecraft:logs`, `#c:seeds`). As receitas da engarrafadora saem da tabela de recipientes, não de arquivos.
