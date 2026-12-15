@@ -90,6 +90,9 @@ dependencies {
 
 test {
 	useJUnitPlatform()
+	// The data tests read these files by path, outside the classpath: without them a change passes unseen.
+	inputs.dir('src')
+	inputs.file('docs/modpack/ids.md')
 }
 
 processResources {
