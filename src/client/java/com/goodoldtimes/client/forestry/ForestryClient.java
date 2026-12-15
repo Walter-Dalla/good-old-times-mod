@@ -39,22 +39,25 @@ public final class ForestryClient {
 		MenuScreens.register(screens, ForestryEnergy.PEAT_ENGINE_MENU, PeatEngineScreen::new);
 		MenuScreens.register(screens, ForestryEnergy.BIOGAS_ENGINE_MENU, BiogasEngineScreen::new);
 		MenuScreens.register(screens, ForestryGenerator.MENU, BioGeneratorScreen::new);
+		ForestryBottlingClient.register();
+		ForestryBrewingClient.register();
+		ForestryWorkshopClient.register();
 	}
 
 	/** The vanilla helper takes a WritableRegistry; the client registry is declared as Registry. */
 	@SuppressWarnings("unchecked")
-	private static WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers() {
+	static WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers() {
 		return (WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER;
 	}
 
 	/** Same cast for the screen registry. */
 	@SuppressWarnings("unchecked")
-	private static WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens() {
+	static WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens() {
 		return (WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
 	}
 
 	/** {@code block/<name>_still} and {@code block/<name>_flow}, no overlay and no tint. */
-	private static void fluid(Fluid fluid, String name) {
+	static void fluid(Fluid fluid, String name) {
 		FluidRenderingRegistry.register(fluid, new FluidModel.Unbaked(
 				new Material(GoodOldTimes.id("block/" + name + "_still")),
 				new Material(GoodOldTimes.id("block/" + name + "_flow")),
