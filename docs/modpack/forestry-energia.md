@@ -195,9 +195,7 @@ Diferença: o original esquecia, ao carregar o mundo, a energia e o progresso do
 
 ## Adiado
 
-- **Biocombustível no motor a combustão e na refinaria do BuildCraft:** parte 2, execução `forestry-factory`.
-- **Máquina endurecida:** parte 2, execução `forestry-factory`.
-- **Receitas do solo de pântano × 8:** parte 2, execução `forestry-factory`.
+- **Solo de pântano × 8 com a célula de água do IndustrialCraft 2:** parte 5, execução `forestry-storage` (integrações).
 - **Húmus e fazenda de turfa:** parte 3, execução `forestry-cultivation`.
 - **Receita da turfa betuminosa (com própolis) e cinzas vindas das abelhas:** parte 4, execução `forestry-apiculture`.
 - **Gatilho de combustível baixo (25 %) dos motores para as portas lógicas do BuildCraft, caixotes, listas das mochilas, conquistas e descrições dos itens:** parte 5, execução `forestry-storage`.

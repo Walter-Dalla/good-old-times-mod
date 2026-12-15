@@ -65,7 +65,7 @@ Compartimentos: 0 recipientes vazios, 1 produto, 2 recipientes cheios que abaste
   3. Desconta um passo. Se ainda faltam passos: "sim".
   4. No último passo: o recipiente cheio fica pendente, sai um vazio do compartimento 0 e 1000 unidades do tanque, a contagem recomeça para o próximo e o pendente é tentado na hora no compartimento 1. "Sim".
 - **Saída cheia:** a máquina só descobre que o compartimento 1 está ocupado depois de encher. O recipiente fica pendente e nada mais anda até ele sair.
-- **Automação**, por qualquer face: entra no compartimento 0 só um recipiente vazio da tabela; sai do compartimento 1, um por vez. O compartimento 2 é só da mão do jogador, que pode pôr qualquer item nos três (no 2, um item que não é recipiente cheio fica parado).
+- **Automação**, por qualquer face: entra no compartimento 0 só um recipiente vazio da tabela; sai do compartimento 1, um por vez. O compartimento 2 é só da mão do jogador, que pode pôr qualquer item no 0 e no 2 (no 2, um item que não é recipiente cheio fica parado); o 1 não recebe nada à mão.
 
 Passo a passo, com 2500 unidades e 3 latas: o 5º passo entrega a primeira lata (1500 no tanque), o 10º a segunda (500), e o 11º responde "não". Com a saída cheia e 3000 unidades: o 5º passo deixa a lata pendente, os seguintes respondem "não"; liberada a saída, um passo sem gasto a entrega e a próxima lata sai 5 passos depois.
 
@@ -116,7 +116,7 @@ O que cada máquina salva, com o nome que o original usava. Os compartimentos (`
 | passos que faltam | `fillingTime` | `FillingTime` |
 | passos do recipiente atual | `fillingTotalTime` | `FillingTotalTime` |
 | o que está enchendo (id do recipiente cheio) | `filling` | nenhuma: o original procurava de novo ao carregar (ver § Diferenças e manias) |
-| recipiente cheio pendente | `pendingProduct` | `PendingProducts` (lista, que nunca passava de um) |
+| recipiente cheio pendente | `pendingProduct` | `PendingProducts` (lista, que nunca passava de um; aqui um id só, em `PendingProduct`) |
 | — | não existe aqui | `ProductPending` (o original salvava, mas nunca ligava) |
 
 **Tanque de chuva**
@@ -148,7 +148,7 @@ Diferença: no original, a engarrafadora recomeçava ao carregar o mundo: a cont
 
 Diferença: o recipiente pendente do tanque de chuva não era salvo no original, e sair do mundo nessa hora o perdia. Aqui ele é salvo e restaurado (mesma decisão).
 
-Diferença: no original, o compartimento de produto do tanque de chuva aceitava qualquer item posto à mão. Aqui ele só entrega.
+Diferença: no original, o compartimento de produto do tanque de chuva e o da engarrafadora aceitavam qualquer item posto à mão. Aqui eles só entregam.
 
 Diferença: a automação do original seguia a regra dos canos do BuildCraft, que alcançavam qualquer face; aqui a mesma regra vale, em qualquer face, para todo bloco que use a busca de itens e de fluidos do Fabric, funis incluídos.
 
