@@ -33,6 +33,8 @@ final class FactoryScreenGeometry {
 	static final int TITLE_Y = 6;
 	static final int RAIN_TANK_TITLE_X = 55;
 	static final int CARPENTER_TITLE_X = 66;
+	static final int MOISTENER_TITLE_X = 65;
+	static final int SQUEEZER_TITLE_X = 65;
 
 	static final int GAUGE_WIDTH = 16;
 	static final int GAUGE_HEIGHT = ForestryEngineGeometry.GAUGE_HEIGHT;
@@ -43,9 +45,18 @@ final class FactoryScreenGeometry {
 	static final Gauge BOTTLER_GAUGE = new Gauge(53, 17);
 	static final Gauge RAIN_TANK_GAUGE = new Gauge(53, 17);
 	static final Gauge CARPENTER_GAUGE = new Gauge(16, 14);
+	static final Gauge FERMENTER_RESOURCE_GAUGE = new Gauge(35, 19);
+	static final Gauge FERMENTER_PRODUCT_GAUGE = new Gauge(125, 19);
+	static final Gauge STILL_RESOURCE_GAUGE = new Gauge(35, 15);
+	static final Gauge STILL_PRODUCT_GAUGE = new Gauge(125, 15);
+	static final Gauge MOISTENER_GAUGE = new Gauge(16, 16);
+	static final Gauge SQUEEZER_GAUGE = new Gauge(85, 15);
 
 	private static final int FILLING_WIDTH = 24;
 	private static final int CARPENTER_WIDTH = 45;
+	private static final int MOISTENER_ARROW_WIDTH = 16;
+	private static final int MOISTENER_STRIP_HEIGHT = 54;
+	private static final int SQUEEZER_WIDTH = 43;
 	/** Width and full height of the upright bars. */
 	private static final int BAR_WIDTH = 4;
 	private static final int BAR_HEIGHT = 16;
@@ -118,6 +129,48 @@ final class FactoryScreenGeometry {
 	/** The bar of the centrifuge, growing upwards; with no work (no total time) there is none. */
 	static Part centrifugeProgress(int productionTime, int timePerItem) {
 		return bar(62, 36, 0, BAR_HEIGHT - scaled(productionTime, timePerItem, BAR_HEIGHT, BAR_HEIGHT));
+	}
+
+	/** The fuel bar of the fermenter, sinking as the fuel burns. */
+	static Part fermenterFuel(int fuelBurnTime, int fuelTotalTime) {
+		return bar(98, 46, 78, scaled(fuelBurnTime, fuelTotalTime, BAR_HEIGHT, 0));
+	}
+
+	/** The fermentation bar of the fermenter, sinking as the batch goes on. */
+	static Part fermenterProgress(int fermentationTime, int fermentationTotalTime) {
+		return bar(74, 32, 60, scaled(fermentationTime, fermentationTotalTime, BAR_HEIGHT, 0));
+	}
+
+	/** The flame of the still, whole while it distils. */
+	static Part stillFlame(int distillationTime) {
+		return distillationTime > 0 ? new Part(81, 57, PIECES_U, 60, 14, 14) : Part.NOTHING;
+	}
+
+	/** The bar of the still, sinking as it distils; before the first batch (no total time) it is full. */
+	static Part stillProgress(int distillationTime, int distillationTotalTime) {
+		return bar(84, 17, 74, scaled(distillationTime, distillationTotalTime, BAR_HEIGHT, BAR_HEIGHT));
+	}
+
+	/** The arrow of the moistener, growing rightwards while it makes a product. */
+	static Part moistenerProduction(int productionTime, int timePerItem) {
+		if (productionTime <= 0) {
+			return Part.NOTHING;
+		}
+		return new Part(124, 36, PIECES_U, 74, MOISTENER_ARROW_WIDTH - scaled(productionTime, timePerItem, MOISTENER_ARROW_WIDTH, 0), 16);
+	}
+
+	/** The strip of the moistener, growing upwards as the wheat is used up; only with liquid in the tank. */
+	static Part moistenerConsumption(int burnTime, int totalTime, int tankAmount) {
+		if (burnTime <= 0 || tankAmount <= 0) {
+			return Part.NOTHING;
+		}
+		int left = scaled(burnTime, totalTime, MOISTENER_STRIP_HEIGHT, 0);
+		return new Part(93, 18 + left, PIECES_U, 92 + left, 29, MOISTENER_STRIP_HEIGHT - left);
+	}
+
+	/** The arrow of the squeezer, growing rightwards; with no work (no total time) it has no width. */
+	static Part squeezerProgress(int productionTime, int timePerItem) {
+		return new Part(75, 20, PIECES_U, 60, SQUEEZER_WIDTH - scaled(productionTime, timePerItem, SQUEEZER_WIDTH, SQUEEZER_WIDTH), 18);
 	}
 
 	/**

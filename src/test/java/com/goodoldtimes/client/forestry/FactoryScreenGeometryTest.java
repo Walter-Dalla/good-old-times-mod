@@ -34,6 +34,8 @@ class FactoryScreenGeometryTest {
 		assertEquals(0, FactoryScreenGeometry.centredTitleX(176));
 		assertEquals(66, FactoryScreenGeometry.CARPENTER_TITLE_X);
 		assertEquals(55, FactoryScreenGeometry.RAIN_TANK_TITLE_X);
+		assertEquals(65, FactoryScreenGeometry.MOISTENER_TITLE_X);
+		assertEquals(65, FactoryScreenGeometry.SQUEEZER_TITLE_X);
 	}
 
 	@Test
@@ -41,6 +43,12 @@ class FactoryScreenGeometryTest {
 		assertEquals(new Gauge(53, 17), FactoryScreenGeometry.BOTTLER_GAUGE);
 		assertEquals(new Gauge(53, 17), FactoryScreenGeometry.RAIN_TANK_GAUGE);
 		assertEquals(new Gauge(16, 14), FactoryScreenGeometry.CARPENTER_GAUGE);
+		assertEquals(new Gauge(35, 19), FactoryScreenGeometry.FERMENTER_RESOURCE_GAUGE);
+		assertEquals(new Gauge(125, 19), FactoryScreenGeometry.FERMENTER_PRODUCT_GAUGE);
+		assertEquals(new Gauge(35, 15), FactoryScreenGeometry.STILL_RESOURCE_GAUGE);
+		assertEquals(new Gauge(125, 15), FactoryScreenGeometry.STILL_PRODUCT_GAUGE);
+		assertEquals(new Gauge(16, 16), FactoryScreenGeometry.MOISTENER_GAUGE);
+		assertEquals(new Gauge(85, 15), FactoryScreenGeometry.SQUEEZER_GAUGE);
 	}
 
 	@Test
@@ -122,6 +130,77 @@ class FactoryScreenGeometryTest {
 		assertEquals(new Part(62, 37, 176, 1, 4, 16), FactoryScreenGeometry.centrifugeProgress(0, 10));
 		assertEquals(new Part(62, 52, 176, 16, 4, 1), FactoryScreenGeometry.centrifugeProgress(EDGE - 1, EDGE));
 		assertEquals(new Part(62, 37, 176, 1, 4, 16), FactoryScreenGeometry.centrifugeProgress(1, EDGE));
+	}
+
+	@Test
+	void fermenterFuelBarSinks() {
+		assertEquals(Part.NOTHING, FactoryScreenGeometry.fermenterFuel(0, 0));
+		assertEquals(Part.NOTHING, FactoryScreenGeometry.fermenterFuel(0, 10));
+		assertEquals(new Part(98, 62, 176, 94, 4, 1), FactoryScreenGeometry.fermenterFuel(1, 10));
+		assertEquals(new Part(98, 55, 176, 87, 4, 8), FactoryScreenGeometry.fermenterFuel(5, 10));
+		assertEquals(new Part(98, 47, 176, 79, 4, 16), FactoryScreenGeometry.fermenterFuel(10, 10));
+		assertEquals(Part.NOTHING, FactoryScreenGeometry.fermenterFuel(1, EDGE));
+		assertEquals(new Part(98, 48, 176, 80, 4, 15), FactoryScreenGeometry.fermenterFuel(EDGE - 1, EDGE));
+		assertEquals(new Part(98, 47, 176, 79, 4, 16), FactoryScreenGeometry.fermenterFuel(EDGE, EDGE));
+	}
+
+	@Test
+	void fermenterProgressBarSinks() {
+		assertEquals(Part.NOTHING, FactoryScreenGeometry.fermenterProgress(0, 0));
+		assertEquals(Part.NOTHING, FactoryScreenGeometry.fermenterProgress(0, 10));
+		assertEquals(new Part(74, 41, 176, 69, 4, 8), FactoryScreenGeometry.fermenterProgress(5, 10));
+		assertEquals(new Part(74, 33, 176, 61, 4, 16), FactoryScreenGeometry.fermenterProgress(10, 10));
+		assertEquals(new Part(74, 34, 176, 62, 4, 15), FactoryScreenGeometry.fermenterProgress(EDGE - 1, EDGE));
+		assertEquals(new Part(74, 33, 176, 61, 4, 16), FactoryScreenGeometry.fermenterProgress(EDGE, EDGE));
+	}
+
+	@Test
+	void stillFlameOnlyWhileDistilling() {
+		assertEquals(Part.NOTHING, FactoryScreenGeometry.stillFlame(0));
+		assertEquals(new Part(81, 57, 176, 60, 14, 14), FactoryScreenGeometry.stillFlame(1));
+		assertEquals(new Part(81, 57, 176, 60, 14, 14), FactoryScreenGeometry.stillFlame(EDGE));
+	}
+
+	@Test
+	void stillBarIsFullBeforeTheFirstBatchAndSinks() {
+		assertEquals(new Part(84, 18, 176, 75, 4, 16), FactoryScreenGeometry.stillProgress(0, 0));
+		assertEquals(Part.NOTHING, FactoryScreenGeometry.stillProgress(0, 10));
+		assertEquals(new Part(84, 26, 176, 83, 4, 8), FactoryScreenGeometry.stillProgress(5, 10));
+		assertEquals(new Part(84, 18, 176, 75, 4, 16), FactoryScreenGeometry.stillProgress(10, 10));
+		assertEquals(new Part(84, 19, 176, 76, 4, 15), FactoryScreenGeometry.stillProgress(EDGE - 1, EDGE));
+		assertEquals(new Part(84, 18, 176, 75, 4, 16), FactoryScreenGeometry.stillProgress(EDGE, EDGE));
+	}
+
+	@Test
+	void moistenerProductionGrowsWhileProducing() {
+		assertEquals(Part.NOTHING, FactoryScreenGeometry.moistenerProduction(0, 0));
+		assertEquals(Part.NOTHING, FactoryScreenGeometry.moistenerProduction(0, 10));
+		assertEquals(new Part(124, 36, 176, 74, 0, 16), FactoryScreenGeometry.moistenerProduction(10, 10));
+		assertEquals(new Part(124, 36, 176, 74, 8, 16), FactoryScreenGeometry.moistenerProduction(5, 10));
+		assertEquals(new Part(124, 36, 176, 74, 15, 16), FactoryScreenGeometry.moistenerProduction(1, 10));
+		assertEquals(new Part(124, 36, 176, 74, 1, 16), FactoryScreenGeometry.moistenerProduction(EDGE - 1, EDGE));
+		assertEquals(new Part(124, 36, 176, 74, 16, 16), FactoryScreenGeometry.moistenerProduction(1, EDGE));
+	}
+
+	@Test
+	void moistenerStripGrowsUpwardsWithLiquid() {
+		assertEquals(Part.NOTHING, FactoryScreenGeometry.moistenerConsumption(0, 10, 1));
+		assertEquals(Part.NOTHING, FactoryScreenGeometry.moistenerConsumption(5, 10, 0));
+		assertEquals(new Part(93, 72, 176, 146, 29, 0), FactoryScreenGeometry.moistenerConsumption(10, 10, 1));
+		assertEquals(new Part(93, 45, 176, 119, 29, 27), FactoryScreenGeometry.moistenerConsumption(5, 10, 1));
+		assertEquals(new Part(93, 23, 176, 97, 29, 49), FactoryScreenGeometry.moistenerConsumption(1, 10, 10000));
+		assertEquals(new Part(93, 71, 176, 145, 29, 1), FactoryScreenGeometry.moistenerConsumption(EDGE - 1, EDGE, 1));
+		assertEquals(new Part(93, 18, 176, 92, 29, 54), FactoryScreenGeometry.moistenerConsumption(1, EDGE, 1));
+	}
+
+	@Test
+	void squeezerProgressGrows() {
+		assertEquals(new Part(75, 20, 176, 60, 0, 18), FactoryScreenGeometry.squeezerProgress(0, 0));
+		assertEquals(new Part(75, 20, 176, 60, 0, 18), FactoryScreenGeometry.squeezerProgress(10, 10));
+		assertEquals(new Part(75, 20, 176, 60, 22, 18), FactoryScreenGeometry.squeezerProgress(5, 10));
+		assertEquals(new Part(75, 20, 176, 60, 43, 18), FactoryScreenGeometry.squeezerProgress(0, 10));
+		assertEquals(new Part(75, 20, 176, 60, 1, 18), FactoryScreenGeometry.squeezerProgress(EDGE - 1, EDGE));
+		assertEquals(new Part(75, 20, 176, 60, 43, 18), FactoryScreenGeometry.squeezerProgress(1, EDGE));
 	}
 
 	@Test
