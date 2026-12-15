@@ -7,17 +7,24 @@ import java.util.Objects;
 import java.util.Set;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.logisticspipes.GhostContainer;
 import com.goodoldtimes.logisticspipes.GhostMenu;
+import com.goodoldtimes.logisticspipes.Inventories;
 import com.goodoldtimes.logisticspipes.ItemKey;
 import com.goodoldtimes.logisticspipes.LogisticsItems;
 import com.goodoldtimes.logisticspipes.logic.ModuleKind;
+import com.goodoldtimes.logisticspipes.request.ProviderRule;
 
 import io.netty.buffer.Unpooled;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -43,7 +50,12 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 
@@ -311,6 +323,160 @@ public class LogisticsKitGameTests {
 		helper.setBlock(MENU_BLOCK, Blocks.AIR);
 		check(helper, !menu.stillValid(player), "valid without the block");
 		helper.succeed();
+	}
+
+	/** Items in slots 0, 13 and 26 of a chest are listed at those places. */
+	@GameTest
+	public void chestSlotsComeInOrder(GameTestHelper helper) {
+		ChestBlockEntity chest = chest(helper, PIPE.east());
+		chest.setItem(26, new ItemStack(Items.DIAMOND, 2));
+		chest.setItem(0, new ItemStack(Items.REDSTONE, 64));
+		chest.setItem(13, new ItemStack(Items.GOLD_INGOT, 5));
+		List<ProviderRule.Slot<ItemKey>> slots = Inventories.slots(beside(helper, Direction.EAST));
+		checkSlot(helper, slots, 0, Items.REDSTONE, 64);
+		checkSlot(helper, slots, 13, Items.GOLD_INGOT, 5);
+		checkSlot(helper, slots, 26, Items.DIAMOND, 2);
+		helper.succeed();
+	}
+
+	/** 27 entries for a chest with one item, 26 of them empty; a double chest has 54, the same from either half. */
+	@GameTest
+	public void emptySlotsAreListed(GameTestHelper helper) {
+		chest(helper, PIPE.east()).setItem(3, new ItemStack(Items.REDSTONE));
+		Storage<ItemVariant> single = beside(helper, Direction.EAST);
+		List<ProviderRule.Slot<ItemKey>> slots = Inventories.slots(single);
+		check(helper, slots.size() == 27 && Inventories.slotCount(single) == 27, slots.size() + " slots");
+		for (int slot = 0; slot < 27; slot++) {
+			check(helper, slot == 3 || slots.get(slot).equals(ProviderRule.Slot.empty()), "slot " + slot + " is " + slots.get(slot));
+		}
+
+		BlockPos half = PIPE.west();
+		BlockPos otherHalf = half.north();
+		var state = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.WEST);
+		helper.setBlock(half, state.setValue(ChestBlock.TYPE, ChestType.LEFT));
+		helper.setBlock(otherHalf, state.setValue(ChestBlock.TYPE, ChestType.RIGHT));
+		helper.getBlockEntity(half, ChestBlockEntity.class).setItem(0, new ItemStack(Items.DIAMOND));
+		helper.getBlockEntity(otherHalf, ChestBlockEntity.class).setItem(26, new ItemStack(Items.GOLD_INGOT));
+		Storage<ItemVariant> whole = beside(helper, Direction.WEST);
+		check(helper, Inventories.slotCount(whole) == 54, "a double chest of " + Inventories.slotCount(whole) + " slots");
+		check(helper, Inventories.count(whole, keyOf(Items.DIAMOND)) == 1 && Inventories.count(whole, keyOf(Items.GOLD_INGOT)) == 1,
+				"a half is missing: " + Inventories.slots(whole));
+		Storage<ItemVariant> fromTheOther = Inventories.at(helper.getLevel(), helper.absolutePos(PIPE.north()), facing(helper, Direction.WEST), null);
+		check(helper, Inventories.slots(fromTheOther).equals(Inventories.slots(whole)), "the halves list the slots in two orders");
+		helper.succeed();
+	}
+
+	/** Three pickaxes of different wear count as three; taking two of them gives one, with the wear it had. */
+	@GameTest
+	public void countIgnoresWear(GameTestHelper helper) {
+		ChestBlockEntity chest = chest(helper, PIPE.east());
+		chest.setItem(1, worn(Items.IRON_PICKAXE, 30));
+		chest.setItem(2, new ItemStack(Items.IRON_PICKAXE));
+		chest.setItem(3, worn(Items.IRON_PICKAXE, 99));
+		chest.setItem(4, enchanted(helper, 1));
+		Storage<ItemVariant> storage = beside(helper, Direction.EAST);
+		ItemKey pickaxe = keyOf(Items.IRON_PICKAXE);
+		check(helper, Inventories.count(storage, pickaxe) == 3, "counts " + Inventories.count(storage, pickaxe));
+		ItemStack taken = Inventories.take(storage, pickaxe, 2);
+		check(helper, taken.is(Items.IRON_PICKAXE) && taken.getCount() == 1 && taken.getDamageValue() == 30, "took " + taken);
+		check(helper, chest.getItem(1).isEmpty() && Inventories.count(storage, pickaxe) == 2, "left " + Inventories.slots(storage));
+		helper.succeed();
+	}
+
+	/** A full chest has room for none, one slot with 60 for four, and an empty slot for a stack; what does not fit comes back. */
+	@GameTest
+	public void roomOfAFullChestIsZero(GameTestHelper helper) {
+		ChestBlockEntity chest = chest(helper, PIPE.east());
+		for (int slot = 0; slot < 27; slot++) {
+			chest.setItem(slot, new ItemStack(Items.REDSTONE, 64));
+		}
+		Storage<ItemVariant> storage = beside(helper, Direction.EAST);
+		ItemKey redstone = keyOf(Items.REDSTONE);
+		check(helper, Inventories.room(storage, redstone) == 0, "room " + Inventories.room(storage, redstone));
+		chest.setItem(5, new ItemStack(Items.REDSTONE, 60));
+		check(helper, Inventories.room(storage, redstone) == 4, "room " + Inventories.room(storage, redstone));
+		check(helper, Inventories.room(storage, keyOf(Items.DIAMOND)) == 0, "room for a diamond");
+		ItemStack given = new ItemStack(Items.REDSTONE, 10);
+		ItemStack rest = Inventories.insert(storage, given);
+		check(helper, rest.is(Items.REDSTONE) && rest.getCount() == 6 && given.getCount() == 10, "left over " + rest + " of " + given);
+		check(helper, chest.getItem(5).getCount() == 64, "slot 5 holds " + chest.getItem(5));
+		chest.setItem(5, ItemStack.EMPTY);
+		check(helper, Inventories.room(storage, keyOf(Items.DIAMOND)) == 64, "room " + Inventories.room(storage, keyOf(Items.DIAMOND)));
+		check(helper, chest.getItem(5).isEmpty(), "asking for room put something in");
+		helper.succeed();
+	}
+
+	/** Four out of slot 7 leave slot 2 alone; by item, the slots are emptied from the first on. */
+	@GameTest
+	public void takeFromASlotRemovesOnlyThere(GameTestHelper helper) {
+		ChestBlockEntity chest = chest(helper, PIPE.east());
+		chest.setItem(2, new ItemStack(Items.REDSTONE, 10));
+		chest.setItem(7, new ItemStack(Items.REDSTONE, 10));
+		Storage<ItemVariant> storage = beside(helper, Direction.EAST);
+		ItemStack taken = Inventories.take(storage, 7, 4);
+		check(helper, taken.is(Items.REDSTONE) && taken.getCount() == 4, "took " + taken);
+		check(helper, chest.getItem(2).getCount() == 10 && chest.getItem(7).getCount() == 6, "left " + Inventories.slots(storage));
+		check(helper, Inventories.take(storage, 0, 4).isEmpty(), "an empty slot gave something");
+		check(helper, Inventories.take(storage, 27, 4).isEmpty(), "a slot past the end gave something");
+		taken = Inventories.take(storage, keyOf(Items.REDSTONE), 12);
+		check(helper, taken.getCount() == 12, "took " + taken);
+		check(helper, chest.getItem(2).isEmpty() && chest.getItem(7).getCount() == 4, "left " + Inventories.slots(storage));
+		check(helper, Inventories.take(storage, keyOf(Items.REDSTONE), 12).getCount() == 4, "the last four did not come");
+		helper.succeed();
+	}
+
+	/** A chest, a furnace and an item pipe around: two inventories, in face order; the furnace shows other slots from above. */
+	@GameTest
+	public void pipesAreNotInventories(GameTestHelper helper) {
+		helper.setBlock(PIPE, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(PIPE.above(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(PIPE.below(), Blocks.CHEST);
+		helper.setBlock(PIPE.east(), Blocks.FURNACE);
+		Level level = helper.getLevel();
+		BlockPos pipe = helper.absolutePos(PIPE);
+		Direction east = facing(helper, Direction.EAST);
+		List<Direction> faces = Inventories.around(level, pipe).stream().map(Inventories.Neighbour::face).toList();
+		check(helper, faces.equals(List.of(Direction.DOWN, east)), "inventories at " + faces);
+		check(helper, Inventories.at(level, pipe, Direction.UP, null) == null, "the pipe above is an inventory");
+
+		AbstractFurnaceBlockEntity furnace = helper.getBlockEntity(PIPE.east(), AbstractFurnaceBlockEntity.class);
+		furnace.setItem(0, new ItemStack(Items.RAW_IRON, 3));
+		furnace.setItem(1, new ItemStack(Items.COAL, 2));
+		Storage<ItemVariant> touching = Inventories.at(level, pipe, east, null);
+		Storage<ItemVariant> top = Inventories.at(level, pipe, east, Direction.UP);
+		check(helper, Inventories.count(touching, keyOf(Items.COAL)) == 2 && Inventories.count(touching, keyOf(Items.RAW_IRON)) == 0,
+				"the side shows " + Inventories.slots(touching));
+		check(helper, Inventories.count(top, keyOf(Items.RAW_IRON)) == 3 && Inventories.count(top, keyOf(Items.COAL)) == 0,
+				"the top shows " + Inventories.slots(top));
+		helper.succeed();
+	}
+
+	/** Where the tests of the neighbours suppose a pipe. */
+	private static final BlockPos PIPE = new BlockPos(4, 3, 4);
+
+	private static ChestBlockEntity chest(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, Blocks.CHEST);
+		return helper.getBlockEntity(pos, ChestBlockEntity.class);
+	}
+
+	/** The world's direction of a direction of the test's structure. */
+	private static Direction facing(GameTestHelper helper, Direction side) {
+		BlockPos step = helper.absolutePos(PIPE.relative(side)).subtract(helper.absolutePos(PIPE));
+		return Direction.getNearest(step.getX(), step.getY(), step.getZ(), side);
+	}
+
+	private static Storage<ItemVariant> beside(GameTestHelper helper, Direction side) {
+		Storage<ItemVariant> storage = Inventories.at(helper.getLevel(), helper.absolutePos(PIPE), facing(helper, side), null);
+		check(helper, storage != null, "no inventory " + side);
+		return storage;
+	}
+
+	private static ItemKey keyOf(Item item) {
+		return ItemKey.of(new ItemStack(item));
+	}
+
+	private static void checkSlot(GameTestHelper helper, List<ProviderRule.Slot<ItemKey>> slots, int slot, Item item, int count) {
+		check(helper, slots.get(slot).equals(new ProviderRule.Slot<>(keyOf(item), count)), "slot " + slot + " is " + slots.get(slot));
 	}
 
 	private static final BlockPos MENU_BLOCK = new BlockPos(2, 2, 2);
