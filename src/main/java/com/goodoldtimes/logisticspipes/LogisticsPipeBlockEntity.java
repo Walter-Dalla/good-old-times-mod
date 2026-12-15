@@ -29,7 +29,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 /**
  * The block entity of the 13 logistics pipes, {@code good-old-times:logistics_pipe}: a router of
  * its dimension's {@link RouterNet}. It joins on its first server tick, or before it when another
- * pipe's search finds it, and leaves when the block goes or its chunk unloads. On that first tick,
+ * pipe's search finds it, and leaves when the block goes or its chunk unloads; once it left, only a
+ * tick of its own brings it back, never another pipe's search. On its first tick in the network,
  * and then every {@link PathSearch#DETECTION_FREQUENCY} ticks, it searches the pipes around it and
  * publishes what it found.
  * <p>
@@ -44,6 +45,8 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	private @Nullable UUID routerId;
 	/** The network this router is in; null before it joins and after it leaves. */
 	private @Nullable RouterNet net;
+	/** Left by unloading or removal and has not ticked since: it may never tick again, nor leave. */
+	private boolean left;
 	/** Whether it searched since it joined. */
 	private boolean searched;
 	private Map<UUID, PathSearch.Found<BlockPos>> found = Map.of();
@@ -117,6 +120,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		}
 		joining.join(id);
 		net = joining;
+		left = false;
 		return id;
 	}
 
@@ -126,6 +130,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 			net.leave(routerId);
 		}
 		net = null;
+		left = true;
 		searched = false;
 		found = Map.of();
 	}
@@ -134,7 +139,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		Map<UUID, PathSearch.Found<BlockPos>> routers = new LinkedHashMap<>();
 		Map<UUID, RouteTable.Link> links = new HashMap<>();
 		LogisticsLevel.search(serverLevel, worldPosition).forEach((pos, way) -> {
-			if (serverLevel.getBlockEntity(pos) instanceof LogisticsPipeBlockEntity pipe) {
+			if (serverLevel.getBlockEntity(pos) instanceof LogisticsPipeBlockEntity pipe && !pipe.left) {
 				UUID other = pipe.joinNet(serverLevel);
 				routers.put(other, way);
 				links.put(other, new RouteTable.Link(way.firstHop(), way.metric()));

@@ -257,12 +257,51 @@ public class LogisticsNetworkGameTests {
 					LogisticsPipeBlockEntity pipe = pipe(helper, unloaded);
 					RouterNet net = pipe.net();
 					id[0] = pipe.routerId();
-					ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.invoker().onUnload(pipe, helper.getLevel());
+					unload(helper, pipe);
 					check(helper, pipe.net() == null && !net.reachable(id[0], id[0]), "the unloaded pipe is still in the network");
 					pipe.serverTick();
 					check(helper, pipe.net() == net && id[0].equals(pipe.routerId()), "it came back as " + pipe.routerId());
 					check(helper, net.reachable(id[0], pipe(helper, other).routerId()), "it did not search on its first tick back");
 				})
+				.thenSucceed();
+	}
+
+	/** A pipe that left the network by unloading is not brought back by a neighbour's search. */
+	@GameTest(maxTicks = 100)
+	public void neighbourSearchLeavesAnUnloadedPipeOut(GameTestHelper helper) {
+		BlockPos unloaded = new BlockPos(3, 2, 3);
+		BlockPos neighbour = unloaded.east();
+		helper.setBlock(unloaded, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		helper.setBlock(neighbour, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		helper.startSequence().thenWaitUntil(() -> seeEachOther(helper, unloaded, Direction.EAST, neighbour, 1))
+				.thenExecute(() -> {
+					LogisticsPipeBlockEntity pipe = pipe(helper, unloaded);
+					RouterNet net = pipe.net();
+					unload(helper, pipe);
+					searchNow(helper, neighbour);
+					check(helper, pipe.net() == null, "the search brought the unloaded pipe back");
+					check(helper, !net.reachable(pipe.routerId(), pipe.routerId()), "the unloaded pipe is in the network");
+					check(helper, pipe(helper, neighbour).found().isEmpty(), "the search found " + pipe(helper, neighbour).found());
+				})
+				.thenSucceed();
+	}
+
+	/** The very block entity that was removed, put back in its place, joins again under its id. */
+	@GameTest(maxTicks = 100)
+	public void blockEntityPutBackJoinsAgain(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		LogisticsPipeBlockEntity pipe = pipe(helper, pos);
+		UUID[] id = new UUID[1];
+		helper.startSequence().thenWaitUntil(() -> check(helper, pipe.net() != null, "the pipe is in no network"))
+				.thenExecute(() -> {
+					id[0] = pipe.routerId();
+					helper.getLevel().removeBlockEntity(helper.absolutePos(pos));
+					check(helper, pipe.isRemoved() && pipe.net() == null, "the removed pipe is still in the network");
+					helper.getLevel().setBlockEntity(pipe);
+				})
+				.thenWaitUntil(() -> check(helper, pipe.net() != null, "the pipe put back is in no network"))
+				.thenExecute(() -> check(helper, pipe(helper, pos) == pipe && id[0].equals(pipe.routerId()), "it came back as " + pipe.routerId()))
 				.thenSucceed();
 	}
 
@@ -313,6 +352,17 @@ public class LogisticsNetworkGameTests {
 		check(helper, way.firstHop().name().equals(side.name()), "the route leaves by " + way.firstHop() + ", not " + side);
 		check(helper, way.path().size() == metric + 1 && way.path().getFirst().equals(helper.absolutePos(from))
 				&& way.path().getLast().equals(helper.absolutePos(to)), "the path is " + way.path());
+	}
+
+	/** Tells the pipe its block entity unloads, as the game does when its chunk goes. */
+	private static void unload(GameTestHelper helper, LogisticsPipeBlockEntity pipe) {
+		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.invoker().onUnload(pipe, helper.getLevel());
+	}
+
+	/** Makes the pipe search in this very tick: one that joins again searches at once. */
+	private static void searchNow(GameTestHelper helper, BlockPos pos) {
+		unload(helper, pipe(helper, pos));
+		pipe(helper, pos).serverTick();
 	}
 
 	/** The pipe is in the network and its searches found no other pipe. */
