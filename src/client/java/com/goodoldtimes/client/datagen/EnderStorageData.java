@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.enderstorage.EnderChestItemRenderer;
 import com.goodoldtimes.enderstorage.EnderChestDyeRecipe;
 import com.goodoldtimes.enderstorage.EnderFrequency;
 import com.goodoldtimes.enderstorage.EnderStorage;
@@ -17,7 +18,9 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
-import net.minecraft.client.data.models.model.ModelLocationUtils;
+import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.Registries;
@@ -38,7 +41,7 @@ import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
-/** Data of EnderStorage: the ender chest's loot table, the recipes and the interim models of the chest and the pouch. */
+/** Data of EnderStorage: the ender chest's loot table, the recipes and the models of the chest and the pouch. */
 final class EnderStorageData {
 	private EnderStorageData() {
 	}
@@ -114,8 +117,8 @@ final class EnderStorageData {
 
 	/**
 	 * Blockstate and a particle-only block model (obsidian breaking particles; a block entity
-	 * renderer draws the chest), and an interim item model showing that block model; the pouch
-	 * shows the game's bundle for now.
+	 * renderer draws the chest); the chest item drawn as the chest by its special model
+	 * ({@code good-old-times:ender_chest}); the pouch shows the game's bundle for now.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -125,7 +128,11 @@ final class EnderStorageData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			generators.createParticleOnlyBlock(EnderStorage.ENDER_CHEST, Blocks.OBSIDIAN);
-			generators.registerSimpleItemModel(EnderStorage.ENDER_CHEST_ITEM, ModelLocationUtils.getModelLocation(EnderStorage.ENDER_CHEST));
+			// As the game's chests: a base model with the block display transforms and the obsidian particle.
+			Identifier chestBase = ModelTemplates.CHEST_INVENTORY.create(EnderStorage.ENDER_CHEST_ITEM, TextureMapping.particle(Blocks.OBSIDIAN),
+					generators.modelOutput);
+			generators.itemModelOutput.accept(EnderStorage.ENDER_CHEST_ITEM,
+					ItemModelUtils.specialModel(chestBase, new EnderChestItemRenderer.Unbaked()));
 			generators.registerSimpleItemModel(EnderStorage.ENDER_POUCH, Identifier.withDefaultNamespace("item/bundle"));
 		}
 
