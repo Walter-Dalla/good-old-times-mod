@@ -57,6 +57,7 @@ public final class LogisticsBlocks {
 		ITEMS.values().forEach(CoreCreativeTab::add);
 		ItemStorage.SIDED.registerForBlockEntity(ItemPipeBlockEntity::itemStorage, PIPE);
 		LogisticsLevel.register();
+		LogisticsDisplay.register();
 		PipeLogics.register(LogisticsPipeKind.BASIC, BasicLogic::new);
 	}
 

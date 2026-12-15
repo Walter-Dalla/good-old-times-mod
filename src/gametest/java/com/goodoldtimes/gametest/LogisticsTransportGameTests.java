@@ -10,7 +10,9 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
@@ -27,6 +29,7 @@ import com.goodoldtimes.logisticspipes.ItemKey;
 import com.goodoldtimes.logisticspipes.ItemSinkMenu;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsClicks;
+import com.goodoldtimes.logisticspipes.LogisticsDisplay;
 import com.goodoldtimes.logisticspipes.LogisticsItems;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
@@ -45,6 +48,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -55,6 +59,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
@@ -794,6 +799,91 @@ public class LogisticsTransportGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * Sneaking with an empty hand on the first of three pipes in a line sends the player every hop of
+	 * the network, the one beyond the middle pipe included. Asked only for the way to a pipe, the
+	 * display has the hops up to it, marked as a satellite's.
+	 */
+	@GameTest(maxTicks = 60)
+	public void sneakClickSendsTheRoutesToThePlayer(GameTestHelper helper) {
+		Line line = new Line(helper);
+		line.nearSink();
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			ServerPlayer player = sneaking(helper);
+			List<CustomPacketPayload> sent = LogisticsDisplay.recordForTest(player);
+			check(helper, gameClick(helper, player, FIRST) == InteractionResult.SUCCESS, "the click was not used");
+			check(helper, sent.equals(List.of(routes(helper, FIRST, hop(helper, 0, false), hop(helper, 2, false)))), "the click sent " + sent);
+
+			LogisticsPipeBlockEntity pipe = pipe(helper, FIRST);
+			UUID near = pipe(helper, NEAR).routerId();
+			UUID last = pipe(helper, LAST).routerId();
+			sent.clear();
+			LogisticsDisplay.show(player, pipe, last::equals);
+			LogisticsDisplay.show(player, pipe, last::equals);
+			check(helper, sent.equals(List.of(routes(helper, FIRST), routes(helper, FIRST, hop(helper, 0, true), hop(helper, 2, true)))),
+					"the way to the last pipe was sent as " + sent);
+			sent.clear();
+			LogisticsDisplay.show(player, pipe, last::equals);
+			LogisticsDisplay.show(player, pipe, near::equals);
+			check(helper, sent.equals(List.of(routes(helper, FIRST), routes(helper, FIRST, hop(helper, 0, true)))), "the way to the middle pipe was sent as " + sent);
+			LogisticsDisplay.show(player, pipe, near::equals);
+		}).thenSucceed();
+	}
+
+	/** The second click on the same pipe sends an empty list, the third the routes again; a click on another pipe replaces them. */
+	@GameTest(maxTicks = 60)
+	public void secondSneakClickSendsAnEmptyList(GameTestHelper helper) {
+		Line line = new Line(helper);
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			ServerPlayer player = sneaking(helper);
+			List<CustomPacketPayload> sent = LogisticsDisplay.recordForTest(player);
+			LogisticsDisplay.Route there = new LogisticsDisplay.Route(path(helper, FIRST, Direction.EAST, 5), false);
+			LogisticsDisplay.Route back = new LogisticsDisplay.Route(path(helper, LAST, Direction.WEST, 5), false);
+			for (BlockPos pos : List.of(FIRST, FIRST, FIRST, LAST, LAST)) {
+				gameClick(helper, player, pos);
+			}
+			check(helper, sent.equals(List.of(routes(helper, FIRST, there), routes(helper, FIRST), routes(helper, FIRST, there),
+					routes(helper, LAST, back), routes(helper, LAST))), "the clicks sent " + sent);
+		}).thenSucceed();
+	}
+
+	/**
+	 * With nothing new nothing is sent again. Once a plain pipe of the way goes, the routes are sent
+	 * without it; when the pipe itself goes, an empty list, once.
+	 */
+	@GameTest(maxTicks = 200)
+	public void displayedRoutesFollowTheNetwork(GameTestHelper helper) {
+		Line line = new Line(helper);
+		line.nearSink();
+		List<List<CustomPacketPayload>> recorded = new ArrayList<>();
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			ServerPlayer player = sneaking(helper);
+			recorded.add(LogisticsDisplay.recordForTest(player));
+			gameClick(helper, player, FIRST);
+		}).thenExecuteAfter(45, () -> {
+			check(helper, recorded.getFirst().size() == 1, "sent with nothing new: " + recorded.getFirst());
+			helper.setBlock(LAST.west(), Blocks.AIR);
+		}).thenWaitUntil(() -> check(helper, recorded.getFirst().size() == 2, "nothing sent yet")).thenExecute(() -> {
+			check(helper, recorded.getFirst().getLast().equals(routes(helper, FIRST, hop(helper, 0, false))), "then sent " + recorded.getFirst().getLast());
+			helper.setBlock(FIRST, Blocks.AIR);
+		}).thenExecuteAfter(5, () -> check(helper, recorded.getFirst().size() == 3 && recorded.getFirst().getLast().equals(routes(helper, FIRST)),
+				"without the pipe sent " + recorded.getFirst())).thenSucceed();
+	}
+
+	/** A player who goes to another dimension is sent an empty list, once. */
+	@GameTest(maxTicks = 60)
+	public void displayEndsInAnotherDimension(GameTestHelper helper) {
+		Line line = new Line(helper);
+		List<List<CustomPacketPayload>> recorded = new ArrayList<>();
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			ServerPlayer player = sneaking(helper);
+			recorded.add(LogisticsDisplay.recordForTest(player));
+			gameClick(helper, player, FIRST);
+			player.teleportTo(helper.getLevel().getServer().getLevel(Level.NETHER), 0.5, 100, 0.5, Set.of(), 0, 0, false);
+		}).thenExecuteAfter(5, () -> check(helper, recorded.getFirst().size() == 2 && recorded.getFirst().getLast().equals(routes(helper, FIRST)),
+				"in the other dimension sent " + recorded.getFirst())).thenSucceed();
+	}
+
 	/** A logic a test steers and reads. */
 	private static final class Probe extends PipeLogic {
 		private int wrenches;
@@ -1059,5 +1149,24 @@ public class LogisticsTransportGameTests {
 			}
 			return method.invoke(host, args);
 		});
+	}
+
+	private static ServerPlayer sneaking(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setShiftKeyDown(true);
+		return player;
+	}
+
+	private static LogisticsDisplay.RoutesPayload routes(GameTestHelper helper, BlockPos pipe, LogisticsDisplay.Route... routes) {
+		return new LogisticsDisplay.RoutesPayload(helper.absolutePos(pipe), List.of(routes));
+	}
+
+	/** The hop between two pipes of a {@link Line} with its middle one, starting {@code east} of the first. */
+	private static LogisticsDisplay.Route hop(GameTestHelper helper, int east, boolean satellite) {
+		return new LogisticsDisplay.Route(path(helper, FIRST.east(east), Direction.EAST, 3), satellite);
+	}
+
+	private static List<BlockPos> path(GameTestHelper helper, BlockPos from, Direction side, int pipes) {
+		return IntStream.range(0, pipes).mapToObj(i -> helper.absolutePos(from.relative(side, i))).toList();
 	}
 }

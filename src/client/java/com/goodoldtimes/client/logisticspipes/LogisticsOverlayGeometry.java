@@ -13,6 +13,9 @@ final class LogisticsOverlayGeometry {
 	/** What keeps two faces from being drawn in the same plane, where they would flicker. */
 	private static final float GAP = 1.0F / 512.0F;
 
+	/** Half the thickness of a beam: the original's lasers are a tenth of a block thick. */
+	private static final float BEAM_HALF = 0.05F;
+
 	private LogisticsOverlayGeometry() {
 	}
 
@@ -33,5 +36,20 @@ final class LogisticsOverlayGeometry {
 			case WEST -> new float[] {near, min, min, min, max, max};
 			case EAST -> new float[] {max, min, min, far, max, max};
 		};
+	}
+
+	/**
+	 * The beam from the centre of one block to the centre of another on the same axis.
+	 *
+	 * @param from the x, y and z of the block, counted from the pipe's
+	 */
+	static float[] segment(int[] from, int[] to) {
+		float[] box = new float[6];
+		for (int axis = 0; axis < 3; axis++) {
+			float half = from[axis] == to[axis] ? BEAM_HALF : 0.0F;
+			box[axis] = Math.min(from[axis], to[axis]) + 0.5F - half;
+			box[axis + 3] = Math.max(from[axis], to[axis]) + 0.5F + half;
+		}
+		return box;
 	}
 }

@@ -15,6 +15,7 @@ public final class LogisticsCoreClient {
 
 	/** Called from {@code LogisticsPipesClient.register()}. */
 	public static void register() {
+		RouteDisplayClient.register();
 		BlockEntityRenderers.register(renderers(), LogisticsBlocks.PIPE, LogisticsPipeRenderer::new);
 		MenuScreens.register(screens(), LogisticsBlocks.ITEM_SINK_MENU, ItemSinkScreen::new);
 	}
