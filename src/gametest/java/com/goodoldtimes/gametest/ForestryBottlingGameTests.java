@@ -20,6 +20,7 @@ import com.goodoldtimes.forestry.RainTankBlockEntity;
 import com.goodoldtimes.forestry.RainTankMenu;
 import com.goodoldtimes.forestry.energy.BiogasEngineRule.Tank;
 import com.goodoldtimes.forestry.factory.BottlerRule;
+import com.goodoldtimes.forestry.factory.LiquidContainers;
 import com.goodoldtimes.forestry.factory.RainTankRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -33,9 +34,11 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityTypes;
@@ -53,6 +56,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -713,6 +717,132 @@ public class ForestryBottlingGameTests {
 		checkSlot(helper, machine, 0, WATER_CAN, 1);
 		checkSlot(helper, machine, 1, Items.BUCKET, 1);
 		checkSlot(helper, machine, 2, Items.COBBLESTONE, 2);
+		helper.succeed();
+	}
+
+	/** A hopper above and one at a side both feed the empties; through every face the storage takes any empty container and no filled one. */
+	@GameTest(maxTicks = 3 * HOPPER_TICKS)
+	public void bottlerTakesEmptyContainersFromAnyFace(GameTestHelper helper) {
+		BottlerBlockEntity bottler = bottlerWith(helper, null, 0);
+		helper.setBlock(MACHINE.above(), Blocks.HOPPER);
+		helper.setBlock(MACHINE.east(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.WEST));
+		for (BlockPos hopper : List.of(MACHINE.above(), MACHINE.east())) {
+			helper.getBlockEntity(hopper, HopperBlockEntity.class).setItem(0, new ItemStack(ForestryContainers.CAN));
+		}
+		helper.runAfterDelay(HOPPER_TICKS, () -> {
+			checkSlot(helper, bottler, BottlerRule.EMPTY_SLOT, ForestryContainers.CAN, 2);
+			check(helper, bottler.getItem(BottlerRule.INPUT_SLOT).isEmpty(), "a can went to the input slot");
+			bottler.clearContent();
+			for (Direction side : Direction.values()) {
+				Storage<ItemVariant> storage = Objects.requireNonNull(ItemStorage.SIDED.find(helper.getLevel(), bottler.getBlockPos(), side));
+				for (Item empty : List.of(Items.BUCKET, Items.GLASS_BOTTLE, ForestryContainers.CAN, ForestryContainers.WAX_CAPSULE, ForestryContainers.REFRACTORY_CAPSULE)) {
+					try (Transaction transaction = Transaction.openOuter()) {
+						check(helper, storage.insert(ItemVariant.of(empty), 1, transaction) == 1, "refused " + empty + " on " + side);
+						check(helper, storage.extract(ItemVariant.of(empty), 1, transaction) == 0, "gave " + empty + " back on " + side);
+					}
+				}
+				for (Item other : List.of(Items.WATER_BUCKET, WATER_CAN, Items.COBBLESTONE)) {
+					try (Transaction transaction = Transaction.openOuter()) {
+						check(helper, storage.insert(ItemVariant.of(other), 1, transaction) == 0, "took " + other + " on " + side);
+					}
+				}
+			}
+			helper.succeed();
+		});
+	}
+
+	/** What is no empty container stays in the hopper, the filled containers of the input slot included; the can behind them goes. */
+	@GameTest(maxTicks = 3 * HOPPER_TICKS)
+	public void bottlerRefusesOtherItemsFromAHopper(GameTestHelper helper) {
+		BottlerBlockEntity bottler = bottlerWith(helper, null, 0);
+		helper.setBlock(MACHINE.above(), Blocks.HOPPER);
+		HopperBlockEntity above = helper.getBlockEntity(MACHINE.above(), HopperBlockEntity.class);
+		List<Item> refused = List.of(Items.COBBLESTONE, Items.WATER_BUCKET, WATER_CAN);
+		for (int slot = 0; slot < refused.size(); slot++) {
+			above.setItem(slot, new ItemStack(refused.get(slot)));
+		}
+		above.setItem(refused.size(), new ItemStack(ForestryContainers.CAN));
+		helper.runAfterDelay(HOPPER_TICKS, () -> {
+			for (int slot = 0; slot < refused.size(); slot++) {
+				check(helper, above.getItem(slot).is(refused.get(slot)), "the hopper passed " + refused.get(slot));
+			}
+			checkSlot(helper, bottler, BottlerRule.EMPTY_SLOT, ForestryContainers.CAN, 1);
+			check(helper, bottler.getItem(BottlerRule.INPUT_SLOT).isEmpty(), "the input slot took something");
+			checkUnits(helper, bottler, 0);
+			helper.succeed();
+		});
+	}
+
+	/** A hopper below takes the filled can, and neither the empty ones nor what waits in the input slot. */
+	@GameTest(maxTicks = 3 * HOPPER_TICKS)
+	public void hopperBelowTakesTheFilledCan(GameTestHelper helper) {
+		BottlerBlockEntity bottler = bottlerWith(helper, "minecraft:water", 1500);
+		helper.setBlock(MACHINE.below(), Blocks.HOPPER);
+		HopperBlockEntity below = helper.getBlockEntity(MACHINE.below(), HopperBlockEntity.class);
+		bottler.setItem(BottlerRule.EMPTY_SLOT, new ItemStack(ForestryContainers.CAN, 2));
+		bottler.setItem(BottlerRule.INPUT_SLOT, new ItemStack(Items.LAVA_BUCKET));
+		helper.runAfterDelay(HOPPER_TICKS, () -> {
+			check(helper, below.isEmpty(), "the hopper took something before the can was filled");
+			settle(helper, bottler);
+			steps(helper, bottler, BottlerRule.STEPS);
+			checkSlot(helper, bottler, BottlerRule.PRODUCT_SLOT, WATER_CAN, 1);
+			helper.runAfterDelay(HOPPER_TICKS, () -> {
+				check(helper, bottler.getItem(BottlerRule.PRODUCT_SLOT).isEmpty(), "the filled can stayed");
+				check(helper, below.countItem(WATER_CAN) == 1, "the hopper has " + below.countItem(WATER_CAN) + " filled cans");
+				checkSlot(helper, bottler, BottlerRule.EMPTY_SLOT, ForestryContainers.CAN, 1);
+				checkSlot(helper, bottler, BottlerRule.INPUT_SLOT, Items.LAVA_BUCKET, 1);
+				helper.succeed();
+			});
+		});
+	}
+
+	/**
+	 * From every face: each liquid of some container goes in, up to 10000 units, mead (which none holds)
+	 * does not, nor a second liquid over the first; nothing comes out, and an abort undoes a fill.
+	 */
+	@GameTest
+	public void bottlerTankFillsFromThePipeSideAndDoesNotDrain(GameTestHelper helper) {
+		BottlerBlockEntity bottler = bottlerWith(helper, null, 0);
+		long unit = FactoryMachineBlockEntity.DROPLETS_PER_UNIT;
+		List<String> liquids = LiquidContainers.ROWS.stream().map(LiquidContainers.Row::fluid).distinct().toList();
+		check(helper, liquids.size() == 10, "liquids " + liquids);
+		for (Direction side : Direction.values()) {
+			Storage<FluidVariant> storage = FluidStorage.SIDED.find(helper.getLevel(), bottler.getBlockPos(), side);
+			check(helper, storage != null && storage.supportsInsertion() && !storage.supportsExtraction(), "storage on " + side);
+			for (String liquid : liquids) {
+				bottler.rule().restore(null, 0, null, 0, 0, null);
+				FluidVariant fluid = FluidVariant.of(BuiltInRegistries.FLUID.getValue(Identifier.parse(liquid)));
+				FluidVariant second = FluidVariant.of(liquid.equals("minecraft:water") ? Fluids.LAVA : Fluids.WATER);
+				try (Transaction transaction = Transaction.openOuter()) {
+					check(helper, storage.insert(fluid, 1000 * unit, transaction) == 1000 * unit, "refused " + liquid + " on " + side);
+				}
+				checkUnits(helper, bottler, 0);
+				try (Transaction transaction = Transaction.openOuter()) {
+					check(helper, storage.insert(FluidVariant.of(ForestryFluids.MEAD), 1000 * unit, transaction) == 0, "took mead on " + side);
+					check(helper, storage.insert(fluid, 4000 * unit, transaction) == 4000 * unit, "refused " + liquid + " on " + side);
+					check(helper, storage.insert(second, 1000 * unit, transaction) == 0, "mixed liquids on " + side);
+					check(helper, storage.insert(fluid, 40000 * unit, transaction) == 6000 * unit, "capacity on " + side);
+					check(helper, storage.extract(fluid, 1000 * unit, transaction) == 0, "drained on " + side);
+					transaction.commit();
+				}
+				checkUnits(helper, bottler, BottlerRule.TANK_CAPACITY);
+				check(helper, liquid.equals(bottler.rule().tank().fluid()), "fluid " + bottler.rule().tank().fluid());
+			}
+		}
+		helper.succeed();
+	}
+
+	/** Broken, the bottler spills its three slots. */
+	@GameTest
+	public void bottlerBreakingDropsTheContents(GameTestHelper helper) {
+		BottlerBlockEntity bottler = bottlerWith(helper, null, 0);
+		bottler.setItem(BottlerRule.EMPTY_SLOT, new ItemStack(ForestryContainers.CAN, 3));
+		bottler.setItem(BottlerRule.PRODUCT_SLOT, new ItemStack(WATER_CAN, 2));
+		bottler.setItem(BottlerRule.INPUT_SLOT, new ItemStack(Items.LAVA_BUCKET));
+		helper.destroyBlock(MACHINE);
+		check(helper, dropped(helper, ForestryContainers.CAN) == 3, "on the ground: " + dropped(helper, ForestryContainers.CAN) + " cans");
+		check(helper, dropped(helper, WATER_CAN) == 2, "on the ground: " + dropped(helper, WATER_CAN) + " water cans");
+		check(helper, dropped(helper, Items.LAVA_BUCKET) == 1, "on the ground: " + dropped(helper, Items.LAVA_BUCKET) + " lava buckets");
 		helper.succeed();
 	}
 
