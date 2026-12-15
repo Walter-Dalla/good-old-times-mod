@@ -44,6 +44,7 @@ Um item por pilha. Usos:
 
 - As 25 posições são percorridas com x de −2 a 2 e, para cada x, z de −2 a 2.
 - Planta é o que a 1.2.5 tratava como tal: flores, grama, samambaia, arbusto morto, mudas, cogumelos, trigo, hastes de abóbora e melancia, fungo do Nether, vitória-régia, e a flor de índigo e o linho do próprio RedPower. Folhas, trepadeiras e cana-de-açúcar não são.
+- O original só solta os itens quando o jogador pode colher o bloco. Para plantas isso não muda nada: nenhuma exige ferramenta.
 - O golpe que cortou alguma planta gasta **1 uso**, não importa quantas. O que não cortou nenhuma não gasta nada.
 
 **Receita** (M = o material: tábuas, pedregulho, barra de ferro, barra de ouro, diamante ou a gema; G = graveto):
