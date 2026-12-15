@@ -155,6 +155,7 @@ public class ForestryBrewingGameTests {
 		fermenter.mj().setStored(55.5F);
 		FermenterBlockEntity back = reloaded(helper, fermenter, FermenterBlockEntity.class);
 		check(helper, back.mj().stored() == 55.5F, "MJ " + back.mj().stored());
+		settle(helper, back);
 		checkTank(helper, back.resourceTank(), ForestryFluids.APPLE_JUICE, 1720);
 		checkTank(helper, back.productTank(), ForestryFluids.BIOMASS, 420);
 		FermenterRule rule = back.rule();
@@ -381,6 +382,7 @@ public class ForestryBrewingGameTests {
 		still.mj().setStored(17.5F);
 		StillBlockEntity back = reloaded(helper, still, StillBlockEntity.class);
 		check(helper, back.mj().stored() == 17.5F, "MJ " + back.mj().stored());
+		settle(helper, back);
 		checkTank(helper, back.resourceTank(), ForestryFluids.BIOMASS, 0);
 		checkTank(helper, back.productTank(), ForestryFluids.BIOFUEL, 120);
 		check(helper, back.rule().distillationTime() == 600 && back.rule().distillationTotalTime() == 1000,
@@ -535,6 +537,7 @@ public class ForestryBrewingGameTests {
 		squeezer.mj().setStored(24.5F);
 		SqueezerBlockEntity back = reloaded(helper, squeezer, SqueezerBlockEntity.class);
 		check(helper, back.mj().stored() == 24.5F, "MJ " + back.mj().stored());
+		settle(helper, back);
 		check(helper, back.rule().productionTime() == 6 && back.rule().timePerItem() == 10,
 				"steps " + back.rule().productionTime() + " of " + back.rule().timePerItem());
 		check(helper, "good-old-times:forestry_squeezer/apple".equals(back.rule().recipeId()), "recipe " + back.rule().recipeId());
@@ -552,6 +555,7 @@ public class ForestryBrewingGameTests {
 		blocked.setItem(SqueezerRule.SLOT_REMNANT, new ItemStack(Items.COBBLESTONE));
 		checkSteps(helper, blocked, 3, 25.0F);
 		SqueezerBlockEntity waiting = reloaded(helper, blocked, SqueezerBlockEntity.class);
+		settle(helper, waiting);
 		checkTank(helper, waiting.productTank(), Fluids.WATER, SqueezerRule.TANK_CAPACITY);
 		check(helper, new SqueezerRule.Liquid("minecraft:water", 60).equals(waiting.rule().pendingLiquid()), "pending " + waiting.rule().pendingLiquid());
 		check(helper, new SqueezerRule.Remnant("minecraft:flint", 1).equals(waiting.rule().pendingRemnant()), "pending " + waiting.rule().pendingRemnant());
@@ -767,6 +771,15 @@ public class ForestryBrewingGameTests {
 			float used = poweredStep(helper, machine);
 			check(helper, used == mj, "step " + step + " used " + used + " MJ");
 		}
+	}
+
+	/**
+	 * Takes the loss of a loaded machine's MJ store that is due now, without a work step, so the next
+	 * ticks of this game tick lose none. A new store has its first loss due or not by the game time.
+	 */
+	private static void settle(GameTestHelper helper, FactoryMachineBlockEntity machine) {
+		machine.mj().setStored(0.0F);
+		machine.mj().tick(helper.getLevel().getGameTime());
 	}
 
 	/** A new block entity with what {@code machine} saves. */
