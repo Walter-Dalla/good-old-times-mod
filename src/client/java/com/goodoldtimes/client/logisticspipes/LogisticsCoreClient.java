@@ -1,5 +1,7 @@
 package com.goodoldtimes.client.logisticspipes;
 
+import com.goodoldtimes.logisticspipes.LogisticsBlocks;
+
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -12,6 +14,7 @@ public final class LogisticsCoreClient {
 
 	/** Called from {@code LogisticsPipesClient.register()}. */
 	public static void register() {
+		MenuScreens.register(screens(), LogisticsBlocks.ITEM_SINK_MENU, ItemSinkScreen::new);
 	}
 
 	/** The vanilla helper takes a WritableRegistry; the client registry is declared as Registry. */
