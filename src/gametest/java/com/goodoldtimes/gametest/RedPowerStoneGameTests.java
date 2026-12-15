@@ -192,11 +192,70 @@ public class RedPowerStoneGameTests {
 			}
 			check(helper, atTheEdge > 0, "the cone never reached the edge");
 		} finally {
-			for (int x = minX; x <= maxX; x++) {
-				for (int z = minZ; z <= maxZ; z++) {
-					removeVolcano(level, x, z);
+			removeVolcano(level, minX, minZ, maxX, maxZ);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * The feature itself, with a seed whose first draw is a budget of 31: from the air cell of a box of
+	 * stone it turns that many blocks into marble, the one over the cell first.
+	 */
+	@GameTest
+	public void marbleFeaturePlacesItsDrawnBudget(GameTestHelper helper) {
+		long seed = 5136L;
+		int budget = 31;
+		check(helper, RandomSource.create(seed).nextInt(MarbleFeature.BUDGET_DRAW) == budget, "the seed draws another budget");
+		BlockPos cell = new BlockPos(3, 3, 3);
+		BlockPos low = new BlockPos(0, 0, 0);
+		BlockPos high = new BlockPos(6, 7, 6);
+		for (BlockPos pos : BlockPos.betweenClosed(low, high)) {
+			helper.setBlock(pos, pos.equals(cell) ? Blocks.AIR : Blocks.STONE);
+		}
+		ServerLevel level = helper.getLevel();
+		check(helper, new MarbleFeature().place(level, level.getChunkSource().getGenerator(), RandomSource.create(seed), helper.absolutePos(cell)), "no vein");
+		helper.assertBlockPresent(RedPowerStone.MARBLE, cell.above());
+		int marble = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(low, high)) {
+			marble += helper.getBlockState(pos).is(RedPowerStone.MARBLE) ? 1 : 0;
+		}
+		check(helper, marble == budget, marble + " marble");
+		helper.succeed();
+	}
+
+	/**
+	 * The feature itself, with a seed whose first draw is a budget of 15: over the lava source the
+	 * column is lava cased in basalt, and the cone around it has 15 blocks of basalt. The barrier
+	 * walls hold the small cone inside the structure.
+	 */
+	@GameTest(skyAccess = true)
+	public void volcanoFeaturePlacesItsDrawnBudget(GameTestHelper helper) {
+		long seed = 110348L;
+		int budget = 15;
+		check(helper, RandomSource.create(seed).nextInt(VolcanoFeature.BUDGET_DRAW) == budget, "the seed draws another budget");
+		BlockPos lava = new BlockPos(3, 1, 3);
+		helper.setBlock(lava, Blocks.LAVA);
+		helper.setBlock(lava.above(), Blocks.STONE);
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(lava);
+		try {
+			check(helper, new VolcanoFeature().place(level, level.getChunkSource().getGenerator(), RandomSource.create(seed), at), "no volcano");
+			for (BlockPos pos : List.of(lava, lava.above())) {
+				helper.assertBlockPresent(Blocks.LAVA, pos);
+				for (Direction side : Direction.Plane.HORIZONTAL) {
+					helper.assertBlockPresent(RedPowerStone.BASALT, pos.relative(side));
 				}
 			}
+			int basalt = 0;
+			for (int x = at.getX() - 3; x <= at.getX() + 4; x++) {
+				for (int z = at.getZ() - 3; z <= at.getZ() + 4; z++) {
+					basalt += basaltIn(level, x, z);
+				}
+			}
+			check(helper, basalt == 2 * 4 + budget, basalt + " basalt in the structure");
+		} finally {
+			// no lava runs off before the next run; one column past the structure on each side
+			removeVolcano(level, at.getX() - 4, at.getZ() - 4, at.getX() + 5, at.getZ() + 5);
 		}
 		helper.succeed();
 	}
@@ -209,13 +268,17 @@ public class RedPowerStoneGameTests {
 		return found;
 	}
 
-	/** Takes the basalt and the lava out of a column, with no neighbour update. */
-	private static void removeVolcano(ServerLevel level, int x, int z) {
-		for (int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1; y >= level.getMinY(); y--) {
-			BlockPos pos = new BlockPos(x, y, z);
-			BlockState state = level.getBlockState(pos);
-			if (state.is(RedPowerStone.BASALT) || state.is(Blocks.LAVA)) {
-				level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+	/** Takes the basalt and the lava out of the columns from one corner to the other, with no neighbour update. */
+	private static void removeVolcano(ServerLevel level, int minX, int minZ, int maxX, int maxZ) {
+		for (int x = minX; x <= maxX; x++) {
+			for (int z = minZ; z <= maxZ; z++) {
+				for (int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1; y >= level.getMinY(); y--) {
+					BlockPos pos = new BlockPos(x, y, z);
+					BlockState state = level.getBlockState(pos);
+					if (state.is(RedPowerStone.BASALT) || state.is(Blocks.LAVA)) {
+						level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+					}
+				}
 			}
 		}
 	}
