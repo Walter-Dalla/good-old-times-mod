@@ -10,17 +10,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
 /**
- * Reads the data of RedPower stone written by {@code runDatagen} and the lang files as plain
+ * Reads the data of RedPower 2's stones, blocks and world generation, written by {@code runDatagen} and the lang files as plain
  * files. No game class is loaded.
  */
 class RedPowerStoneDataTest {
@@ -102,6 +104,44 @@ class RedPowerStoneDataTest {
 	@MethodSource("recipes")
 	void recipeIsTheOneOfTheTable(String id, String json) throws IOException {
 		assertEquals(JsonParser.parseString(json), read(DATA.resolve("good-old-times/recipe/" + id + ".json")), id);
+	}
+
+	@Test
+	void marbleTriesFourTimesPerChunkFrom32To63() throws IOException {
+		assertEquals(NS + "marble", worldgen("feature/marble").get("type").getAsString());
+		JsonArray placement = placement("marble");
+		assertEquals(4, placement.get(0).getAsJsonObject().get("count").getAsInt());
+		assertHeight(placement, 32, 63);
+	}
+
+	@Test
+	void biomeModifierAddsTheStonesToTheOverworld() throws IOException {
+		JsonObject json = read(DATA.resolve("good-old-times/fabric/biome_modifier/add_redpower_stone.json"));
+		assertEquals("fabric:add_features", json.get("type").getAsString());
+		assertEquals("#minecraft:is_overworld", json.get("biomes").getAsString());
+		assertEquals("underground_ores", json.get("step").getAsString());
+		assertEquals(JsonParser.parseString("\"good-old-times:marble\""), json.get("features"));
+	}
+
+	private static JsonObject worldgen(String path) throws IOException {
+		return read(DATA.resolve("good-old-times/worldgen/" + path + ".json"));
+	}
+
+	/** The placement list of a placed feature of the same name: count, in_square, height_range, biome, in this order. */
+	private static JsonArray placement(String id) throws IOException {
+		JsonObject json = worldgen("placed_feature/" + id);
+		assertEquals(NS + id, json.get("feature").getAsString());
+		JsonArray placement = json.getAsJsonArray("placement");
+		assertEquals(List.of("minecraft:count", "minecraft:in_square", "minecraft:height_range", "minecraft:biome"),
+				placement.asList().stream().map(one -> one.getAsJsonObject().get("type").getAsString()).toList());
+		return placement;
+	}
+
+	private static void assertHeight(JsonArray placement, int min, int max) {
+		JsonObject height = placement.get(2).getAsJsonObject().getAsJsonObject("height");
+		assertEquals("minecraft:uniform", height.get("type").getAsString());
+		assertEquals(min, height.getAsJsonObject("min_inclusive").get("absolute").getAsInt());
+		assertEquals(max, height.getAsJsonObject("max_inclusive").get("absolute").getAsInt());
 	}
 
 	private static JsonObject read(Path file) throws IOException {

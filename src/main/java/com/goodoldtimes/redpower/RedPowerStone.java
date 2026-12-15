@@ -1,16 +1,24 @@
 package com.goodoldtimes.redpower;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.mojang.serialization.MapCodec;
 
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
-/** Registration of the plain blocks and items of RedPower stone; the creative tab lists them in this order. */
+/**
+ * Registration of RedPower 2's stones: marble, basalt, their bricks and the basalt cobblestone, in
+ * the order the creative tab lists them, and the feature type of the marble in the world
+ * ({@link MarbleFeature}).
+ */
 public final class RedPowerStone {
 	public static final Block MARBLE = CoreBlocks.register("marble", Block::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.STONE)
@@ -43,6 +51,10 @@ public final class RedPowerStone {
 			new Item.Properties().useBlockDescriptionPrefix());
 	public static final BlockItem BASALT_BRICK_ITEM = CoreItems.register("basalt_brick", properties -> new BlockItem(BASALT_BRICK, properties),
 			new Item.Properties().useBlockDescriptionPrefix());
+
+	/** The feature type of {@link MarbleFeature}, {@code good-old-times:marble}. */
+	public static final MapCodec<MarbleFeature> MARBLE_TYPE = Registry.register(BuiltInRegistries.FEATURE_TYPE,
+			GoodOldTimes.id("marble"), MarbleFeature.CODEC);
 
 	private RedPowerStone() {
 	}

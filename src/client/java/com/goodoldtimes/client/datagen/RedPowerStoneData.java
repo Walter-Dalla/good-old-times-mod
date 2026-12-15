@@ -1,10 +1,14 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.redpower.MarbleFeature;
 import com.goodoldtimes.redpower.RedPowerStone;
 
+import net.fabricmc.fabric.api.biome.v1.data.BiomeModifier;
+import net.fabricmc.fabric.api.biome.v1.data.BiomeModifiers;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -14,24 +18,68 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.placement.BiomeFilter;
+import net.minecraft.world.level.levelgen.placement.CountPlacement;
+import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
+import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
-/** Data of RedPower stone: tags, recipes, loot and models of the plain blocks and items of {@link RedPowerStone}. */
+/**
+ * Data of RedPower 2's stones: recipes, loot and models of the blocks of {@link RedPowerStone}, and
+ * the marble in the world generation. Added from {@link RedPowerData}.
+ */
 final class RedPowerStoneData {
+	static final ResourceKey<Feature> MARBLE = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("marble"));
+	static final ResourceKey<PlacedFeature> PLACED_MARBLE = ResourceKey.create(Registries.PLACED_FEATURE, GoodOldTimes.id("marble"));
+	static final ResourceKey<BiomeModifier> ADD_REDPOWER_STONE = ResourceKey.create(BiomeModifiers.REGISTRY_KEY, GoodOldTimes.id("add_redpower_stone"));
+
 	private RedPowerStoneData() {
 	}
 
 	/** Queues into {@link CoreData}; called only from its static initializer, through {@link RedPowerData#worldgen}. */
 	static void worldgen() {
+		CoreData.features(RedPowerStoneData::features);
+		CoreData.placedFeatures(RedPowerStoneData::placedFeatures);
+		CoreData.biomeModifiers(RedPowerStoneData::biomeModifiers);
+	}
+
+	private static void features(BootstrapContext<Feature> context) {
+		context.register(MARBLE, new MarbleFeature());
+	}
+
+	/** Marble: four tries per chunk, each on a random column, origin uniform from Y 32 to 63. */
+	private static void placedFeatures(BootstrapContext<PlacedFeature> context) {
+		HolderGetter<Feature> features = context.lookup(Registries.FEATURE);
+		context.register(PLACED_MARBLE, new PlacedFeature(features.getOrThrow(MARBLE), List.of(
+				CountPlacement.of(4),
+				InSquarePlacement.spread(),
+				HeightRangePlacement.uniform(VerticalAnchor.absolute(32), VerticalAnchor.absolute(63)),
+				BiomeFilter.biome())));
+	}
+
+	/** Every Overworld biome, among the underground ores. */
+	private static void biomeModifiers(BootstrapContext<BiomeModifier> context) {
+		HolderGetter<PlacedFeature> placed = context.lookup(Registries.PLACED_FEATURE);
+		context.register(ADD_REDPOWER_STONE, BiomeModifiers.addFeatures(
+				context.lookup(Registries.BIOME).getOrThrow(BiomeTags.IS_OVERWORLD),
+				HolderSet.direct(placed.getOrThrow(PLACED_MARBLE)),
+				GenerationStep.Decoration.UNDERGROUND_ORES));
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
