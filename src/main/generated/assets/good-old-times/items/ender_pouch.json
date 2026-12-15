@@ -1,6 +1,376 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "minecraft:item/bundle"
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:condition",
+        "on_false": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/ender_pouch/closed"
+        },
+        "on_true": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/ender_pouch/open"
+        },
+        "property": "good-old-times:ender_open"
+      },
+      {
+        "type": "minecraft:range_dispatch",
+        "entries": [
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_white"
+            },
+            "threshold": 0.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_orange"
+            },
+            "threshold": 1.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_magenta"
+            },
+            "threshold": 2.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_light_blue"
+            },
+            "threshold": 3.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_yellow"
+            },
+            "threshold": 4.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_lime"
+            },
+            "threshold": 5.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_pink"
+            },
+            "threshold": 6.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_gray"
+            },
+            "threshold": 7.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_light_gray"
+            },
+            "threshold": 8.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_cyan"
+            },
+            "threshold": 9.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_purple"
+            },
+            "threshold": 10.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_blue"
+            },
+            "threshold": 11.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_brown"
+            },
+            "threshold": 12.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_green"
+            },
+            "threshold": 13.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_red"
+            },
+            "threshold": 14.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_1_black"
+            },
+            "threshold": 15.0
+          }
+        ],
+        "index": 0,
+        "property": "good-old-times:ender_colour"
+      },
+      {
+        "type": "minecraft:range_dispatch",
+        "entries": [
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_white"
+            },
+            "threshold": 0.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_orange"
+            },
+            "threshold": 1.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_magenta"
+            },
+            "threshold": 2.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_light_blue"
+            },
+            "threshold": 3.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_yellow"
+            },
+            "threshold": 4.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_lime"
+            },
+            "threshold": 5.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_pink"
+            },
+            "threshold": 6.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_gray"
+            },
+            "threshold": 7.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_light_gray"
+            },
+            "threshold": 8.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_cyan"
+            },
+            "threshold": 9.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_purple"
+            },
+            "threshold": 10.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_blue"
+            },
+            "threshold": 11.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_brown"
+            },
+            "threshold": 12.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_green"
+            },
+            "threshold": 13.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_red"
+            },
+            "threshold": 14.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_2_black"
+            },
+            "threshold": 15.0
+          }
+        ],
+        "index": 1,
+        "property": "good-old-times:ender_colour"
+      },
+      {
+        "type": "minecraft:range_dispatch",
+        "entries": [
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_white"
+            },
+            "threshold": 0.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_orange"
+            },
+            "threshold": 1.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_magenta"
+            },
+            "threshold": 2.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_light_blue"
+            },
+            "threshold": 3.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_yellow"
+            },
+            "threshold": 4.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_lime"
+            },
+            "threshold": 5.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_pink"
+            },
+            "threshold": 6.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_gray"
+            },
+            "threshold": 7.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_light_gray"
+            },
+            "threshold": 8.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_cyan"
+            },
+            "threshold": 9.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_purple"
+            },
+            "threshold": 10.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_blue"
+            },
+            "threshold": 11.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_brown"
+            },
+            "threshold": 12.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_green"
+            },
+            "threshold": 13.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_red"
+            },
+            "threshold": 14.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/ender_pouch/button_3_black"
+            },
+            "threshold": 15.0
+          }
+        ],
+        "index": 2,
+        "property": "good-old-times:ender_colour"
+      }
+    ]
   }
 }

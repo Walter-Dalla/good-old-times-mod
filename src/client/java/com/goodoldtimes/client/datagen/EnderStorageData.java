@@ -1,9 +1,13 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.enderstorage.EnderChestItemRenderer;
+import com.goodoldtimes.client.enderstorage.EnderPouchModelProperties;
 import com.goodoldtimes.enderstorage.EnderChestDyeRecipe;
 import com.goodoldtimes.enderstorage.EnderFrequency;
 import com.goodoldtimes.enderstorage.EnderStorage;
@@ -17,7 +21,12 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
-import net.minecraft.client.data.models.model.ModelLocationUtils;
+import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.RangeSelectItemModel;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.Registries;
@@ -38,7 +47,7 @@ import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
-/** Data of EnderStorage: the ender chest's loot table, the recipes and the interim models of the chest and the pouch. */
+/** Data of EnderStorage: the ender chest's loot table, the recipes and the models of the chest and the pouch. */
 final class EnderStorageData {
 	private EnderStorageData() {
 	}
@@ -114,8 +123,9 @@ final class EnderStorageData {
 
 	/**
 	 * Blockstate and a particle-only block model (obsidian breaking particles; a block entity
-	 * renderer draws the chest), and an interim item model showing that block model; the pouch
-	 * shows the game's bundle for now.
+	 * renderer draws the chest); the chest item drawn as the chest by its special model
+	 * ({@code good-old-times:ender_chest}); the pouch composed of a flat model per texture of
+	 * {@code textures/item/ender_pouch/}.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -125,8 +135,38 @@ final class EnderStorageData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			generators.createParticleOnlyBlock(EnderStorage.ENDER_CHEST, Blocks.OBSIDIAN);
-			generators.registerSimpleItemModel(EnderStorage.ENDER_CHEST_ITEM, ModelLocationUtils.getModelLocation(EnderStorage.ENDER_CHEST));
-			generators.registerSimpleItemModel(EnderStorage.ENDER_POUCH, Identifier.withDefaultNamespace("item/bundle"));
+			// As the game's chests: a base model with the block display transforms and the obsidian particle.
+			Identifier chestBase = ModelTemplates.CHEST_INVENTORY.create(EnderStorage.ENDER_CHEST_ITEM, TextureMapping.particle(Blocks.OBSIDIAN),
+					generators.modelOutput);
+			generators.itemModelOutput.accept(EnderStorage.ENDER_CHEST_ITEM,
+					ItemModelUtils.specialModel(chestBase, new EnderChestItemRenderer.Unbaked()));
+			generators.itemModelOutput.accept(EnderStorage.ENDER_POUCH, pouch(generators));
+		}
+
+		/**
+		 * The pouch as the original's four sprite layers: the bag, open while its frequency is open,
+		 * then one dot per button in its colour (button index 0 uses the {@code button_1_*} textures).
+		 */
+		private static ItemModel.Unbaked pouch(BlockModelGenerators generators) {
+			List<ItemModel.Unbaked> layers = new ArrayList<>();
+			layers.add(ItemModelUtils.conditional(new EnderPouchModelProperties.Open(),
+					pouchLayer(generators, "open"), pouchLayer(generators, "closed")));
+			for (int button = 0; button < EnderFrequency.BUTTONS; button++) {
+				List<RangeSelectItemModel.Entry> entries = new ArrayList<>();
+				for (int colour = 0; colour < EnderFrequency.COLOURS; colour++) {
+					String texture = "button_" + (button + 1) + "_" + EnderFrequency.colourName(colour);
+					entries.add(ItemModelUtils.override(pouchLayer(generators, texture), colour));
+				}
+				layers.add(ItemModelUtils.rangeSelect(new EnderPouchModelProperties.Colour(button), entries));
+			}
+			return ItemModelUtils.composite(layers.toArray(ItemModel.Unbaked[]::new));
+		}
+
+		/** A flat item model {@code item/ender_pouch/<name>} on the texture of the same name. */
+		private static ItemModel.Unbaked pouchLayer(BlockModelGenerators generators, String name) {
+			Identifier path = GoodOldTimes.id("item/ender_pouch/" + name);
+			return ItemModelUtils.plainModel(ModelTemplates.FLAT_ITEM.create(path, TextureMapping.layer0(new Material(path)),
+					generators.modelOutput));
 		}
 
 		@Override
