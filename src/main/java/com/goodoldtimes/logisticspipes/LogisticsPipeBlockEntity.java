@@ -139,6 +139,14 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	private int routeWait;
 	/** The items {@link Centre#route} held in this tick only for want of a route, to go back to the centre. */
 	private final Set<TravelingItem<ItemStack>> kept = new HashSet<>();
+	/** The items tick runs: {@link #sync()} is asked for what the items did. */
+	private boolean itemsTick;
+	/** What the clients were last sent of each item, while items may be kept at the centre; null before. */
+	private @Nullable Map<TravelingItem<ItemStack>, Shown> shown;
+
+	/** What the client cannot work out by itself for an item it already has. */
+	private record Shown(@Nullable MjSide exit, int count) {
+	}
 
 	/**
 	 * What went through a pipe.
@@ -262,7 +270,12 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 			return;
 		}
 		UUID id = joinNet(serverLevel);
-		super.serverTick();
+		itemsTick = true;
+		try {
+			super.serverTick();
+		} finally {
+			itemsTick = false;
+		}
 		// The tick may have taken the pipe out of the world, and so out of the network.
 		if (net != null && RouterNet.due(serverLevel.getGameTime(), net.offset(id), !searched)) {
 			searched = true;
@@ -384,6 +397,28 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	@Override
 	protected boolean arrived(TravelingItem<ItemStack> item, Direction face) {
 		return net != null && logic.takes(item, face);
+	}
+
+	/**
+	 * An item kept at the centre leaves the pipe's items and comes back in the same tick, which the
+	 * item pipe takes for a change. Nothing is sent when that is all the items did: the client
+	 * already holds the item still at the centre.
+	 */
+	@Override
+	protected void sync() {
+		if (routeWait > 0) {
+			Map<TravelingItem<ItemStack>, Shown> now = new HashMap<>();
+			for (TravelingItem<ItemStack> item : items()) {
+				now.put(item, new Shown(item.exit(), item.stack().getCount()));
+			}
+			if (itemsTick && now.equals(shown)) {
+				return;
+			}
+			shown = now;
+		} else {
+			shown = null;
+		}
+		super.sync();
 	}
 
 	/**
