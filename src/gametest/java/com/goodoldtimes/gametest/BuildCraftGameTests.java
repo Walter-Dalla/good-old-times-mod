@@ -11,6 +11,7 @@ import com.goodoldtimes.buildcraft.OilDepositFeature;
 import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
 import com.goodoldtimes.buildcraft.energy.EngineFuel;
 import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
+import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.forestry.ForestryFluids;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -36,11 +37,14 @@ import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
@@ -407,6 +411,84 @@ public class BuildCraftGameTests {
 			check(helper, rule.fuelQty() == before + CombustionEngineRule.BUCKET, "the side left " + rule.fuelQty());
 			helper.succeed();
 		});
+	}
+
+	/** Two oil cans: both pour, one a tick, and the slot ends empty, with no empty can. */
+	@GameTest
+	public void oilCanFillsTheEngineAndIsUsedUp(GameTestHelper helper) {
+		CombustionEngineRule rule = engineWithContainers(helper, ForestryContainers.CAN, BuildCraftFluids.OIL, 2);
+		helper.runAfterDelay(5, () -> {
+			check(helper, rule.fuel() == EngineFuel.OIL && rule.fuelQty() == 2 * CombustionEngineRule.BUCKET,
+					"the tank holds " + rule.fuelQty() + " of " + rule.fuel());
+			checkSlotEmpty(helper);
+			helper.succeed();
+		});
+	}
+
+	/** A wax capsule of water goes to the coolant tank and is used up. */
+	@GameTest
+	public void waterCapsuleCoolsTheEngine(GameTestHelper helper) {
+		CombustionEngineRule rule = engineWithContainers(helper, ForestryContainers.WAX_CAPSULE, Fluids.WATER, 1);
+		helper.runAfterDelay(5, () -> {
+			check(helper, rule.coolantQty() == CombustionEngineRule.BUCKET && rule.fuelQty() == 0,
+					"coolant " + rule.coolantQty() + ", fuel " + rule.fuelQty());
+			checkSlotEmpty(helper);
+			helper.succeed();
+		});
+	}
+
+	/** A refractory capsule of lava goes to the fuel tank and is used up. */
+	@GameTest
+	public void lavaRefractoryCapsuleFillsTheEngine(GameTestHelper helper) {
+		CombustionEngineRule rule = engineWithContainers(helper, ForestryContainers.REFRACTORY_CAPSULE, Fluids.LAVA, 1);
+		helper.runAfterDelay(5, () -> {
+			check(helper, rule.fuel() == EngineFuel.LAVA && rule.fuelQty() == CombustionEngineRule.BUCKET,
+					"the tank holds " + rule.fuelQty() + " of " + rule.fuel());
+			checkSlotEmpty(helper);
+			helper.succeed();
+		});
+	}
+
+	/** What stays in the slot untouched: a can of a liquid that is no fuel, a bottle of water, and a can the tank has no room for. */
+	@GameTest
+	public void combustionEngineLeavesOtherContainers(GameTestHelper helper) {
+		CombustionEngineRule rule = engineWithContainers(helper, ForestryContainers.CAN, ForestryFluids.BIOMASS, 1);
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		ItemStack biomass = engine.getItem(EngineBlockEntity.SLOT).copy();
+		ItemStack bottle = PotionContents.createItemStack(Items.POTION, Potions.WATER);
+		ItemStack fuel = new ItemStack(ForestryContainers.filled(ForestryContainers.CAN, BuildCraftFluids.FUEL));
+		helper.runAfterDelay(3, () -> {
+			checkUntouched(helper, biomass);
+			engine.setItem(EngineBlockEntity.SLOT, bottle.copy());
+		});
+		helper.runAfterDelay(6, () -> {
+			checkUntouched(helper, bottle);
+			check(helper, rule.fuelQty() == 0 && rule.coolantQty() == 0, "fuel " + rule.fuelQty() + ", coolant " + rule.coolantQty());
+			rule.fillFuel(EngineFuel.FUEL, CombustionEngineRule.TANK - CombustionEngineRule.BUCKET + 1, true);
+			engine.setItem(EngineBlockEntity.SLOT, fuel.copy());
+		});
+		helper.runAfterDelay(9, () -> {
+			checkUntouched(helper, fuel);
+			helper.succeed();
+		});
+	}
+
+	/** An unpowered combustion engine at {@link #ENGINE} with {@code count} filled containers in its slot. */
+	private static CombustionEngineRule engineWithContainers(GameTestHelper helper, Item empty, Fluid fluid, int count) {
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.setItem(EngineBlockEntity.SLOT, new ItemStack(ForestryContainers.filled(empty, fluid), count));
+		return (CombustionEngineRule) engine.rule();
+	}
+
+	private static void checkSlotEmpty(GameTestHelper helper) {
+		ItemStack slot = engineAt(helper, ENGINE).getItem(EngineBlockEntity.SLOT);
+		check(helper, slot.isEmpty(), "the slot holds " + slot);
+	}
+
+	private static void checkUntouched(GameTestHelper helper, ItemStack expected) {
+		ItemStack slot = engineAt(helper, ENGINE).getItem(EngineBlockEntity.SLOT);
+		check(helper, ItemStack.matches(slot, expected), "the slot holds " + slot + ", not " + expected);
 	}
 
 	/**

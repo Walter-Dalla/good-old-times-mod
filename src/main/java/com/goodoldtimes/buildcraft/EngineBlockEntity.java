@@ -13,6 +13,7 @@ import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
 import com.goodoldtimes.forestry.ForestryFluids;
+import com.goodoldtimes.forestry.factory.LiquidContainers;
 
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
@@ -27,9 +28,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.ContainerHelper;
@@ -38,7 +41,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -57,7 +59,7 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableIn
  * class only feeds it and saves it.
  * <p>
  * One slot, for every kind: the fuel of the steam engine, open to automation on every face; the
- * bucket of the combustion engine, closed to it; unused by the redstone engine. Its content spills
+ * filled container of the combustion engine, closed to it; unused by the redstone engine. Its content spills
  * when the block goes.
  * <p>
  * Saves {@code energy}, {@code progress} and {@code mj} (the store that takes MJ from other
@@ -225,28 +227,41 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 	}
 
 	/**
-	 * The combustion rule's bucket step, every tick: a bucket of lava, oil, fuel or biofuel in the
-	 * slot goes to the fuel tank, a water bucket to the coolant tank, only when the tank takes the whole
-	 * bucket; the empty bucket stays in the slot.
+	 * The combustion rule's container step, every tick: a filled bucket, can or capsule of a fuel in
+	 * the slot goes to the fuel tank, one of water to the coolant tank, only when the tank takes all
+	 * of it. One item is used: a bucket leaves the empty bucket, a can or a capsule leaves nothing.
 	 */
 	void tryBucket(CombustionEngineRule combustion) {
-		ItemStack stack = items.get(SLOT);
-		if (stack.is(Items.WATER_BUCKET)) {
+		Fluid held = heldFluid(items.get(SLOT));
+		if (held == Fluids.WATER) {
 			if (combustion.fillCoolant(CombustionEngineRule.BUCKET, false) == CombustionEngineRule.BUCKET) {
 				combustion.fillCoolant(CombustionEngineRule.BUCKET, true);
 				consumeOne();
 			}
 			return;
 		}
-		EngineFuel fuel = stack.is(Items.LAVA_BUCKET) ? EngineFuel.LAVA
-				: stack.is(BuildCraftFluids.OIL_BUCKET) ? EngineFuel.OIL
-				: stack.is(BuildCraftFluids.FUEL_BUCKET) ? EngineFuel.FUEL
-				: stack.is(ForestryFluids.BIOFUEL_BUCKET) ? EngineFuel.BIOFUEL
-				: null;
+		EngineFuel fuel = fuelOf(held);
 		if (fuel != null && combustion.fillFuel(fuel, CombustionEngineRule.BUCKET, false) == CombustionEngineRule.BUCKET) {
 			combustion.fillFuel(fuel, CombustionEngineRule.BUCKET, true);
 			consumeOne();
 		}
+	}
+
+	/**
+	 * The liquid of a container the combustion engine's slot empties, or {@link Fluids#EMPTY}: the
+	 * oil and fuel buckets and the rows of {@link LiquidContainers} by item id (so not the water
+	 * bottle, whose key is no item). Never through the item's fluid storage, which would hand the
+	 * empty can back.
+	 */
+	private static Fluid heldFluid(ItemStack stack) {
+		if (stack.is(BuildCraftFluids.OIL_BUCKET)) {
+			return BuildCraftFluids.OIL;
+		}
+		if (stack.is(BuildCraftFluids.FUEL_BUCKET)) {
+			return BuildCraftFluids.FUEL;
+		}
+		LiquidContainers.Row row = LiquidContainers.byFilled(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+		return row == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getValue(Identifier.parse(row.fluid()));
 	}
 
 	/**
