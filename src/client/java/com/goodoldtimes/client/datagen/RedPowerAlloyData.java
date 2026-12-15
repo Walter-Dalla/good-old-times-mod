@@ -53,8 +53,6 @@ import net.minecraft.world.level.block.Block;
 
 /** Data of RedPower 2's alloy furnace, added from {@link RedPowerData}. */
 final class RedPowerAlloyData {
-	private static final TagKey<Item> TIN_NUGGETS = item("nuggets/tin");
-	private static final TagKey<Item> SILVER_NUGGETS = item("nuggets/silver");
 
 	private RedPowerAlloyData() {
 	}
@@ -158,9 +156,9 @@ final class RedPowerAlloyData {
 				private void nuggetsAndWires() {
 					alloy("gold_ingot_from_gold_nugget", Items.GOLD_INGOT, 1, part(ConventionalItemTags.GOLD_NUGGETS, 9));
 					alloy("iron_ingot_from_iron_nugget", Items.IRON_INGOT, 1, part(ConventionalItemTags.IRON_NUGGETS, 9));
-					alloy("silver_ingot_from_silver_nugget", CoreItems.SILVER_INGOT, 1, part(SILVER_NUGGETS, 9));
+					alloy("silver_ingot_from_silver_nugget", CoreItems.SILVER_INGOT, 1, part(RedPowerMaterialsData.SILVER_NUGGETS, 9));
 					alloy("copper_ingot_from_copper_nugget", Items.COPPER_INGOT, 1, part(ConventionalItemTags.COPPER_NUGGETS, 9));
-					alloy("tin_ingot_from_tin_nugget", CoreItems.TIN_INGOT, 1, part(TIN_NUGGETS, 9));
+					alloy("tin_ingot_from_tin_nugget", CoreItems.TIN_INGOT, 1, part(RedPowerMaterialsData.TIN_NUGGETS, 9));
 					melt(RedPowerMaterials.FINE_COPPER_WIRE, 1, Items.COPPER_INGOT, 1);
 					melt(RedPowerMaterials.FINE_IRON_WIRE, 1, Items.IRON_INGOT, 1);
 				}

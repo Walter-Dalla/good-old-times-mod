@@ -39,8 +39,8 @@ final class RedPowerMaterialsData {
 	private static final TagKey<Item> RED_ALLOY_INGOTS = item("ingots/red_alloy");
 	private static final TagKey<Item> BLUE_ALLOY_INGOTS = item("ingots/blue_alloy");
 	private static final TagKey<Item> BRASS_INGOTS = item("ingots/brass");
-	private static final TagKey<Item> SILVER_NUGGETS = item("nuggets/silver");
-	private static final TagKey<Item> TIN_NUGGETS = item("nuggets/tin");
+	static final TagKey<Item> SILVER_NUGGETS = item("nuggets/silver");
+	static final TagKey<Item> TIN_NUGGETS = item("nuggets/tin");
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		CoreData.itemTag(RED_ALLOY_INGOTS, RedPowerMaterials.RED_ALLOY_INGOT);
