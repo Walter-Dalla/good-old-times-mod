@@ -5,6 +5,9 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import java.util.Set;
 import java.util.UUID;
 
+import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.GenericPipeBlock;
+import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
@@ -19,11 +22,161 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /** In-world checks of Logistics Pipes: the routing network. */
 public class LogisticsNetworkGameTests {
+	/** Longer than two search periods: what was not found by then is not going to be. */
+	private static final int TWO_SEARCHES = 45;
+
+	/** Each of the 13, placed, has a {@code logistics_pipe} block entity that knows its kind. */
+	@GameTest
+	public void everyLogisticsPipeHasItsBlockEntity(GameTestHelper helper) {
+		for (LogisticsPipeKind kind : LogisticsPipeKind.values()) {
+			BlockPos pos = apart(kind);
+			helper.setBlock(pos, LogisticsBlocks.block(kind));
+			BlockEntity entity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+			check(helper, entity != null && entity.getType() == LogisticsBlocks.PIPE, kind + " has " + entity);
+			check(helper, pipe(helper, pos).logisticsKind() == kind, kind + " has the block entity of " + pipe(helper, pos).logisticsKind());
+			check(helper, pipe(helper, pos).kind() == PipeKind.LOGISTICS_PIPE, kind + " is a pipe of kind " + pipe(helper, pos).kind());
+		}
+		helper.succeed();
+	}
+
+	/** Only the five chassis point to a face; placed, to none. */
+	@GameTest
+	public void chassisHasTheTargetProperty(GameTestHelper helper) {
+		for (LogisticsPipeKind kind : LogisticsPipeKind.values()) {
+			BlockPos pos = apart(kind);
+			helper.setBlock(pos, LogisticsBlocks.block(kind));
+			boolean target = helper.getBlockState(pos).hasProperty(GenericPipeBlock.TARGET);
+			check(helper, target == kind.name().startsWith("CHASSIS"), kind + (target ? " has a target" : " has no target"));
+			check(helper, !target || helper.getBlockState(pos).getValue(GenericPipeBlock.TARGET) == GenericPipeBlock.Target.NONE,
+					kind + " starts with a target");
+		}
+		helper.succeed();
+	}
+
+	/** Each of the 13, broken, leaves one item of itself and nothing else. */
+	@GameTest
+	public void pipeDropsItselfWhenBroken(GameTestHelper helper) {
+		for (LogisticsPipeKind kind : LogisticsPipeKind.values()) {
+			BlockPos pos = apart(kind);
+			helper.setBlock(pos, LogisticsBlocks.block(kind));
+			helper.getLevel().destroyBlock(helper.absolutePos(pos), true);
+		}
+		for (LogisticsPipeKind kind : LogisticsPipeKind.values()) {
+			int dropped = BuildCraftItemPipeGameTests.groundCount(helper, LogisticsBlocks.item(kind));
+			check(helper, dropped == 1, kind + " left " + dropped + " of itself");
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A logistics pipe between a stone and a cobblestone pipe draws both arms, and each of the two
+	 * draws its own towards it; a stone pipe beside a cobblestone one, further off, does not.
+	 */
+	@GameTest
+	public void logisticsPipeJoinsStoneAndCobblestonePipes(GameTestHelper helper) {
+		BlockPos middle = new BlockPos(3, 2, 2);
+		helper.setBlock(middle, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		helper.setBlock(middle.west(), BuildCraftTransport.block(PipeKind.STONE_TRANSPORT_PIPE));
+		helper.setBlock(middle.east(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		BlockPos stone = new BlockPos(3, 2, 5);
+		helper.setBlock(stone, BuildCraftTransport.block(PipeKind.STONE_TRANSPORT_PIPE));
+		helper.setBlock(stone.east(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.runAfterDelay(5, () -> {
+			check(helper, arm(helper, middle, Direction.WEST) && arm(helper, middle.west(), Direction.EAST), "not joined to the stone pipe");
+			check(helper, arm(helper, middle, Direction.EAST) && arm(helper, middle.east(), Direction.WEST), "not joined to the cobblestone pipe");
+			check(helper, !arm(helper, stone, Direction.EAST), "stone joins cobblestone");
+			helper.succeed();
+		});
+	}
+
+	/** A basic logistics pipe item goes through a stripes pipe: the pipe there becomes it, and joins the network. */
+	@GameTest(maxTicks = 200)
+	public void stripesPipeTurnsIntoALogisticsPipe(GameTestHelper helper) {
+		BlockPos stripes = new BlockPos(2, 2, 3);
+		helper.setBlock(stripes.west(), Blocks.CHEST);
+		helper.setBlock(stripes, BuildCraftTransport.block(PipeKind.STRIPES_TRANSPORT_PIPE));
+		helper.setBlock(stripes.east(), Blocks.CHEST);
+		BuildCraftItemPipeGameTests.insert(helper, stripes, Direction.WEST, new ItemStack(LogisticsBlocks.item(LogisticsPipeKind.BASIC)));
+		BuildCraftItemPipeGameTests.insert(helper, stripes, Direction.WEST, new ItemStack(Items.DIAMOND, 6));
+		helper.succeedWhen(() -> {
+			check(helper, helper.getBlockState(stripes).is(LogisticsBlocks.block(LogisticsPipeKind.BASIC)),
+					"the pipe is " + helper.getBlockState(stripes));
+			check(helper, pipe(helper, stripes).net() != null, "the new pipe is in no network");
+			check(helper, pipe(helper, stripes).items().stream().anyMatch(item -> item.stack().is(Items.DIAMOND) && item.stack().getCount() == 6),
+					"the new pipe lost the diamonds");
+		});
+	}
+
+	/** Five cobblestone pipes between two logistics pipes: each finds the other, at metric 6. */
+	@GameTest(maxTicks = 100)
+	public void twoPipesSeeEachOtherThroughPlainPipes(GameTestHelper helper) {
+		BlockPos first = new BlockPos(0, 2, 3);
+		line(helper, first, Direction.EAST, 5);
+		helper.succeedWhen(() -> seeEachOther(helper, first, Direction.EAST, first.east(6), 6));
+	}
+
+	/** The longest straight line: 49 plain pipes between. It stands upright, where no other test is. */
+	@GameTest(maxTicks = 100, skyAccess = true)
+	public void fortyNinePipesBetweenIsSeen(GameTestHelper helper) {
+		BlockPos first = new BlockPos(3, 1, 3);
+		line(helper, first, Direction.UP, 49);
+		helper.startSequence().thenWaitUntil(() -> seeEachOther(helper, first, Direction.UP, first.above(50), 50))
+				.thenExecute(() -> clear(helper, first, 51))
+				.thenSucceed();
+	}
+
+	/** One plain pipe more than the longest line: joined all the way, and neither end finds the other. */
+	@GameTest(maxTicks = 100, skyAccess = true)
+	public void fiftyPipesBetweenIsTooFar(GameTestHelper helper) {
+		BlockPos first = new BlockPos(3, 1, 3);
+		line(helper, first, Direction.UP, 50);
+		helper.startSequence().thenExecuteAfter(TWO_SEARCHES, () -> {
+			for (int i = 0; i <= 50; i++) {
+				check(helper, arm(helper, first.above(i), Direction.UP) && arm(helper, first.above(i + 1), Direction.DOWN), "the line is cut above " + i);
+			}
+			findsNothing(helper, first);
+			findsNothing(helper, first.above(51));
+			clear(helper, first, 52);
+		}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = 150)
+	public void ironPipeSplitsTheNetwork(GameTestHelper helper) {
+		splitsTheNetwork(helper, PipeKind.IRON_TRANSPORT_PIPE);
+	}
+
+	@GameTest(maxTicks = 150)
+	public void obsidianPipeSplitsTheNetwork(GameTestHelper helper) {
+		splitsTheNetwork(helper, PipeKind.OBSIDIAN_TRANSPORT_PIPE);
+	}
+
+	/**
+	 * Two logistics pipes with three plain pipes between, the middle one of {@code kind}: joined on
+	 * both sides, yet neither end finds the other; with cobblestone in its place both do.
+	 */
+	private static void splitsTheNetwork(GameTestHelper helper, PipeKind kind) {
+		BlockPos first = new BlockPos(1, 2, 3);
+		BlockPos last = first.east(4);
+		BlockPos middle = first.east(2);
+		line(helper, first, Direction.EAST, 3);
+		helper.setBlock(middle, BuildCraftTransport.block(kind));
+		// The line stood whole for a moment, before any tick: no search ran over it.
+		helper.startSequence().thenExecuteAfter(TWO_SEARCHES, () -> {
+			check(helper, arm(helper, middle, Direction.WEST) && arm(helper, middle, Direction.EAST), kind + " is not joined to the line");
+			findsNothing(helper, first);
+			findsNothing(helper, last);
+			helper.setBlock(middle, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		}).thenWaitUntil(() -> seeEachOther(helper, first, Direction.EAST, last, 4)).thenSucceed();
+	}
 	/** A pipe that joined the network, saved and loaded, has the same router id. */
 	@GameTest
 	public void routerIdSurvivesSaveAndLoad(GameTestHelper helper) {
@@ -160,6 +313,37 @@ public class LogisticsNetworkGameTests {
 		check(helper, way.firstHop().name().equals(side.name()), "the route leaves by " + way.firstHop() + ", not " + side);
 		check(helper, way.path().size() == metric + 1 && way.path().getFirst().equals(helper.absolutePos(from))
 				&& way.path().getLast().equals(helper.absolutePos(to)), "the path is " + way.path());
+	}
+
+	/** The pipe is in the network and its searches found no other pipe. */
+	private static void findsNothing(GameTestHelper helper, BlockPos pos) {
+		check(helper, pipe(helper, pos).net() != null, "the pipe at " + pos + " is in no network");
+		check(helper, pipe(helper, pos).found().isEmpty(), "the pipe at " + pos + " finds " + pipe(helper, pos).found());
+	}
+
+	/** A basic logistics pipe, {@code between} cobblestone pipes towards {@code side}, and another one. */
+	private static void line(GameTestHelper helper, BlockPos first, Direction side, int between) {
+		for (int i = 0; i <= between + 1; i++) {
+			Block block = i == 0 || i == between + 1 ? LogisticsBlocks.block(LogisticsPipeKind.BASIC)
+					: BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE);
+			helper.setBlock(first.relative(side, i), block);
+		}
+	}
+
+	/** Takes away an upright line, which stands out of the test's structure. */
+	private static void clear(GameTestHelper helper, BlockPos first, int height) {
+		for (int i = 0; i < height; i++) {
+			helper.setBlock(first.above(i), Blocks.AIR);
+		}
+	}
+
+	/** A place for each kind, none beside another. */
+	private static BlockPos apart(LogisticsPipeKind kind) {
+		return new BlockPos(2 * (kind.ordinal() % 4), 2, 2 * (kind.ordinal() / 4));
+	}
+
+	private static boolean arm(GameTestHelper helper, BlockPos pos, Direction side) {
+		return helper.getBlockState(pos).getValue(GenericPipeBlock.CONNECTED.get(side));
 	}
 
 	static LogisticsPipeBlockEntity pipe(GameTestHelper helper, BlockPos pos) {
