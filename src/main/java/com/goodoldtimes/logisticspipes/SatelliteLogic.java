@@ -1,7 +1,7 @@
 package com.goodoldtimes.logisticspipes;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -108,20 +108,21 @@ public final class SatelliteLogic extends PipeLogic {
 	}
 
 	/**
-	 * What was on its way to a pipe and will not come, to be asked for again: one item for each
-	 * stack lost, whatever its size, until the network has it. Not saved.
+	 * What was on its way to a pipe and will not come, to be asked for again, one by one, until
+	 * the network has sent them all. Not saved.
 	 */
 	static final class LostItems {
 		/** Ticks between two attempts. */
 		private static final int PERIOD = 40;
 
-		private final List<ItemKey> items = new ArrayList<>();
+		/** Only counts of 1 or more. */
+		private final Map<ItemKey, Integer> items = new LinkedHashMap<>();
 		private int ticksLeft;
 
 		void add(ItemStack stack) {
 			ItemKey item = ItemKey.of(stack);
 			if (item != null) {
-				items.add(item);
+				items.merge(item, stack.getCount(), Integer::sum);
 			}
 		}
 
@@ -131,7 +132,17 @@ public final class SatelliteLogic extends PipeLogic {
 				return;
 			}
 			ticksLeft = PERIOD;
-			items.removeIf(item -> RequestService.request(host.level(), host.routerId(), item, 1, null));
+			items.replaceAll((item, count) -> ask(host, item, count));
+			items.values().removeIf(count -> count < 1);
+		}
+
+		/** Asks for single items until the first refusal; how many are still missing. */
+		private static int ask(PipeHost host, ItemKey item, int count) {
+			int left = count;
+			while (left > 0 && RequestService.request(host.level(), host.routerId(), item, 1, null)) {
+				left--;
+			}
+			return left;
 		}
 	}
 }
