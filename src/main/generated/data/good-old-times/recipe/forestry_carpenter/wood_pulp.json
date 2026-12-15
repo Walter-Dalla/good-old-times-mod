@@ -1,0 +1,16 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "amount": 250,
+  "fluid": "minecraft:water",
+  "key": {
+    "#": "#minecraft:logs"
+  },
+  "pattern": [
+    "#"
+  ],
+  "result": {
+    "count": 4,
+    "id": "good-old-times:wood_pulp"
+  },
+  "time": 5
+}

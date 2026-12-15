@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:forestry_moistener",
+  "ingredient": "minecraft:wheat_seeds",
+  "result": {
+    "id": "minecraft:mycelium"
+  },
+  "time": 5000
+}
