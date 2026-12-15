@@ -14,6 +14,7 @@ import com.goodoldtimes.forestry.CentrifugeMenu;
 import com.goodoldtimes.forestry.FactoryMachineBlockEntity;
 import com.goodoldtimes.forestry.ForestryBottling;
 import com.goodoldtimes.forestry.ForestryError;
+import com.goodoldtimes.forestry.ForestryItems;
 import com.goodoldtimes.forestry.ForestryRecipes;
 import com.goodoldtimes.forestry.ForestryWorkshop;
 import com.goodoldtimes.forestry.MoistenerBlockEntity;
@@ -38,12 +39,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -712,6 +716,127 @@ public class ForestryWorkshopGameTests {
 		check(helper, menu.quickMoveStack(player, MOISTENER_HOTBAR).isEmpty(), "said it moved something");
 		check(helper, player.getInventory().getItem(0).is(Items.WHEAT) && player.getInventory().getItem(0).getCount() == 10, "the stack changed");
 		check(helper, moistener.countItem(Items.WHEAT) == 0, "wheat went in");
+		helper.succeed();
+	}
+
+	/** Two logs, one over the other, of the same wood or of two, anywhere in the grid: 2 sticks for 250 of water in eleven steps. */
+	@GameTest
+	public void carpenterMakesImpregnatedSticksFromAnyLog(GameTestHelper helper) {
+		Item[][] pairs = {{Items.OAK_LOG, Items.OAK_LOG}, {Items.BIRCH_LOG, Items.BIRCH_LOG}, {Items.OAK_LOG, Items.BIRCH_LOG}};
+		for (int column = 0; column < pairs.length; column++) {
+			CarpenterBlockEntity carpenter = carpenterWithGrid(helper, 0);
+			carpenter.clearContent();
+			carpenter.rule().tank().setAmount(0);
+			carpenter.rule().tank().fill("minecraft:water", 250, true);
+			carpenter.setItem(column, new ItemStack(pairs[column][0], 2));
+			carpenter.setItem(column + 3, new ItemStack(pairs[column][1], 2));
+			steps(helper, carpenter, 10);
+			check(helper, carpenter.getItem(CarpenterRule.PRODUCT_SLOT).isEmpty(), "sticks a step early");
+			steps(helper, carpenter, 1);
+			checkSlot(helper, carpenter, CarpenterRule.PRODUCT_SLOT, ForestryRecipes.IMPREGNATED_STICK, 2);
+			checkUnits(helper, carpenter, 0);
+			checkSlot(helper, carpenter, column, pairs[column][0], 1);
+			checkSlot(helper, carpenter, column + 3, pairs[column][1], 1);
+		}
+		helper.succeed();
+	}
+
+	/** A log makes 4 pulp and two pulp, one over the other, 1 paper: six steps and 250 of water each. */
+	@GameTest
+	public void carpenterMakesPaperFromWoodPulp(GameTestHelper helper) {
+		CarpenterBlockEntity carpenter = carpenterWithGrid(helper, 0);
+		carpenter.rule().tank().fill("minecraft:water", 500, true);
+		carpenter.setItem(4, new ItemStack(Items.SPRUCE_LOG, 2));
+		steps(helper, carpenter, 6);
+		checkSlot(helper, carpenter, CarpenterRule.PRODUCT_SLOT, ForestryRecipes.WOOD_PULP, 4);
+		checkUnits(helper, carpenter, 250);
+		carpenter.clearContent();
+		carpenter.setItem(4, new ItemStack(ForestryRecipes.WOOD_PULP, 2));
+		carpenter.setItem(7, new ItemStack(ForestryRecipes.WOOD_PULP, 2));
+		steps(helper, carpenter, 5);
+		check(helper, carpenter.getItem(CarpenterRule.PRODUCT_SLOT).isEmpty(), "paper a step early");
+		steps(helper, carpenter, 1);
+		checkSlot(helper, carpenter, CarpenterRule.PRODUCT_SLOT, Items.PAPER, 1);
+		checkUnits(helper, carpenter, 0);
+		helper.succeed();
+	}
+
+	/** Four diamonds in the corners and a sturdy machine: nothing with 4999 of water; with 5000, 76 steps. */
+	@GameTest
+	public void carpenterHardensAMachineWithFiveBuckets(GameTestHelper helper) {
+		CarpenterBlockEntity carpenter = carpenterWithGrid(helper, 0);
+		for (int corner : new int[] {0, 2, 6, 8}) {
+			carpenter.setItem(corner, new ItemStack(Items.DIAMOND));
+		}
+		carpenter.setItem(4, new ItemStack(ForestryItems.STURDY_MACHINE));
+		carpenter.rule().tank().fill("minecraft:water", 4999, true);
+		carpenter.rule().armOneCraft();
+		checkIdle(helper, carpenter);
+		carpenter.rule().tank().fill("minecraft:water", 1, true);
+		steps(helper, carpenter, 75);
+		check(helper, carpenter.getItem(CarpenterRule.PRODUCT_SLOT).isEmpty(), "hardened a step early");
+		steps(helper, carpenter, 1);
+		checkSlot(helper, carpenter, CarpenterRule.PRODUCT_SLOT, ForestryRecipes.HARDENED_MACHINE, 1);
+		checkUnits(helper, carpenter, 0);
+		check(helper, carpenter.countItem(Items.DIAMOND) == 0 && carpenter.countItem(ForestryItems.STURDY_MACHINE) == 0, "parts left");
+		helper.succeed();
+	}
+
+	/** Cobblestone takes four times the 5000 of seeds: at speed 4, with the stops to change the wheat, mossy after some 5000 ticks. */
+	@GameTest
+	public void moistenerMossesCobblestone(GameTestHelper helper) {
+		withMoistener(helper, 0, moistener -> {
+			fillForMycelium(moistener);
+			moistener.setItem(MoistenerRule.RESOURCE_SLOT, new ItemStack(Items.COBBLESTONE));
+			run(helper, moistener, 4999);
+			check(helper, moistener.getItem(MoistenerRule.PRODUCT_SLOT).isEmpty(), "mossy before 5000 ticks");
+			int ticks = 4999;
+			while (moistener.getItem(MoistenerRule.PRODUCT_SLOT).isEmpty() && ticks < 5200) {
+				run(helper, moistener, 1);
+				ticks++;
+			}
+			checkSlot(helper, moistener, MoistenerRule.PRODUCT_SLOT, Items.MOSSY_COBBLESTONE, 1);
+			check(helper, moistener.getItem(MoistenerRule.RESOURCE_SLOT).isEmpty(), "the cobblestone stayed");
+			checkUnits(helper, moistener, 10000 - 5000);
+		});
+	}
+
+	/** Broken, each machine spills every slot: the count of a slot is its number plus one. */
+	@GameTest
+	public void workshopMachinesDropTheirContents(GameTestHelper helper) {
+		Item[] fillers = {Items.COBBLESTONE, Items.DIRT, Items.SAND};
+		Block[] machines = {ForestryWorkshop.CARPENTER, ForestryWorkshop.MOISTENER, ForestryWorkshop.CENTRIFUGE};
+		for (int machine = 0; machine < machines.length; machine++) {
+			helper.setBlock(MACHINE, machines[machine]);
+			FactoryMachineBlockEntity placed = helper.getBlockEntity(MACHINE, FactoryMachineBlockEntity.class);
+			int total = 0;
+			for (int slot = 0; slot < placed.getContainerSize(); slot++) {
+				placed.setItem(slot, new ItemStack(fillers[machine], slot + 1));
+				total += slot + 1;
+			}
+			helper.destroyBlock(MACHINE);
+			Item filler = fillers[machine];
+			int dropped = helper.getEntities(EntityTypes.ITEM).stream().map(ItemEntity::getItem).filter(stack -> stack.is(filler))
+					.mapToInt(ItemStack::getCount).sum();
+			check(helper, dropped == total, "dropped " + dropped + " of " + total + " from " + machines[machine]);
+		}
+		helper.succeed();
+	}
+
+	/** Any pickaxe is the tool, a shovel and the hand are not; the block drops one of itself, at the hardness of 1.2.5. */
+	@GameTest
+	public void workshopMachinesNeedAPickaxe(GameTestHelper helper) {
+		for (Block machine : List.of(ForestryWorkshop.CARPENTER, ForestryWorkshop.MOISTENER, ForestryWorkshop.CENTRIFUGE)) {
+			helper.setBlock(MACHINE, machine);
+			FactoryMachineBlockEntity placed = helper.getBlockEntity(MACHINE, FactoryMachineBlockEntity.class);
+			BlockState state = placed.getBlockState();
+			check(helper, state.requiresCorrectToolForDrops(), "any tool will do for " + machine);
+			check(helper, new ItemStack(Items.WOODEN_PICKAXE).isCorrectToolForDrops(state), "a wooden pickaxe is not the tool for " + machine);
+			check(helper, !new ItemStack(Items.DIAMOND_SHOVEL).isCorrectToolForDrops(state), "a shovel is the tool for " + machine);
+			check(helper, state.getDestroySpeed(helper.getLevel(), placed.getBlockPos()) == 1.5F, "hardness of " + machine);
+			List<ItemStack> drops = Block.getDrops(state, helper.getLevel(), placed.getBlockPos(), placed, null, new ItemStack(Items.WOODEN_PICKAXE));
+			check(helper, drops.size() == 1 && drops.getFirst().is(machine.asItem()) && drops.getFirst().getCount() == 1, "drops " + drops);
+		}
 		helper.succeed();
 	}
 
