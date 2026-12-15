@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:logistics_module_blank",
+    "C": "minecraft:green_dye",
+    "G": "good-old-times:redstone_iron_chipset",
+    "r": "minecraft:redstone"
+  },
+  "pattern": [
+    " G ",
+    "rBr",
+    "CrC"
+  ],
+  "result": {
+    "id": "good-old-times:logistics_module_item_sink"
+  }
+}

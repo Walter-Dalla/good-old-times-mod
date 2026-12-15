@@ -58,6 +58,7 @@ final class LogisticsItemsData {
 				public void buildRecipes() {
 					pipes();
 					chassisAndTools();
+					modules();
 				}
 
 				/** One recipe: {@code keys} are pairs of a symbol and its item; the recipe unlocks on {@code trigger}. */
@@ -118,6 +119,40 @@ final class LogisticsItemsData {
 							new String[] { "g g", " G ", " g " }, 'g', Items.GOLD_INGOT, 'G', BuildCraftItems.GOLD_GEAR);
 					make("logistics_remote_orderer", LogisticsItems.REMOTE_ORDERER, 1, BuildCraftItems.DIAMOND_GEAR,
 							new String[] { "gg", "gg", "DD" }, 'g', Items.GLASS, 'D', BuildCraftItems.DIAMOND_GEAR);
+				}
+
+				private void modules() {
+					Item blank = LogisticsItems.module(ModuleKind.BLANK);
+					make("logistics_module_blank", blank, 1, Items.PAPER, new String[] { "prp", "prp", "pgp" },
+							'p', Items.PAPER, 'r', Items.REDSTONE, 'g', Items.GOLD_NUGGET);
+					String[] gear = { "CGC", "rBr", "CrC" };
+					String[] chipset = { " G ", "rBr", "CrC" };
+					module(ModuleKind.ITEM_SINK, gear, chipset, Items.DYE.green(), BuildCraftItems.IRON_GEAR, BuildCraftSilicon.REDSTONE_IRON_CHIPSET);
+					module(ModuleKind.PASSIVE_SUPPLIER, gear, chipset, Items.DYE.red(), BuildCraftItems.IRON_GEAR, BuildCraftSilicon.REDSTONE_IRON_CHIPSET);
+					module(ModuleKind.EXTRACTOR, gear, chipset, Items.LAPIS_LAZULI, BuildCraftItems.IRON_GEAR, BuildCraftSilicon.REDSTONE_IRON_CHIPSET);
+					module(ModuleKind.POLYMORPHIC_ITEM_SINK, gear, chipset, Items.DYE.orange(), BuildCraftItems.IRON_GEAR,
+							BuildCraftSilicon.REDSTONE_IRON_CHIPSET);
+					module(ModuleKind.QUICK_SORT, gear, chipset, Items.LAPIS_LAZULI, BuildCraftItems.DIAMOND_GEAR, BuildCraftSilicon.REDSTONE_DIAMOND_CHIPSET);
+					module(ModuleKind.PROVIDER, gear, chipset, Items.LAPIS_LAZULI, BuildCraftItems.GOLD_GEAR, BuildCraftSilicon.REDSTONE_GOLDEN_CHIPSET);
+					Item terminus = LogisticsItems.module(ModuleKind.TERMINUS);
+					make("logistics_module_terminus", terminus, 1, blank, new String[] { "CGD", "rBr", "DrC" }, 'C', Items.INK_SAC,
+							'D', Items.DYE.purple(), 'G', BuildCraftItems.IRON_GEAR, 'r', Items.REDSTONE, 'B', blank);
+					make("logistics_module_terminus_from_chipset", terminus, 1, blank, new String[] { " G ", "rBr", "CrD" }, 'C', Items.INK_SAC,
+							'D', Items.DYE.purple(), 'G', BuildCraftSilicon.REDSTONE_IRON_CHIPSET, 'r', Items.REDSTONE, 'B', blank);
+					Item extractor = LogisticsItems.module(ModuleKind.EXTRACTOR);
+					Item mk2 = LogisticsItems.module(ModuleKind.EXTRACTOR_MK2);
+					make("logistics_module_extractor_mk2", mk2, 1, extractor, new String[] { "U", "B" }, 'U', BuildCraftItems.GOLD_GEAR, 'B', extractor);
+					make("logistics_module_extractor_mk2_from_chipset", mk2, 1, extractor, new String[] { "U", "B" }, 'U',
+							BuildCraftSilicon.REDSTONE_GOLDEN_CHIPSET, 'B', extractor);
+				}
+
+				/** A module made around the blank one: with a gear ({@code gear} rows) or with a chipset ({@code chipset} rows). */
+				private void module(ModuleKind kind, String[] gearRows, String[] chipsetRows, ItemLike dye, ItemLike gear, ItemLike chipset) {
+					Item blank = LogisticsItems.module(ModuleKind.BLANK);
+					Item result = LogisticsItems.module(kind);
+					String id = kind.id();
+					make(id, result, 1, blank, gearRows, 'C', dye, 'G', gear, 'r', Items.REDSTONE, 'B', blank);
+					make(id + "_from_chipset", result, 1, blank, chipsetRows, 'C', dye, 'G', chipset, 'r', Items.REDSTONE, 'B', blank);
 				}
 
 				private ResourceKey<Recipe<?>> key(String id) {

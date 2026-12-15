@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:logistics_module_blank",
+    "C": "minecraft:ink_sac",
+    "D": "minecraft:purple_dye",
+    "G": "good-old-times:iron_gear",
+    "r": "minecraft:redstone"
+  },
+  "pattern": [
+    "CGD",
+    "rBr",
+    "DrC"
+  ],
+  "result": {
+    "id": "good-old-times:logistics_module_terminus"
+  }
+}

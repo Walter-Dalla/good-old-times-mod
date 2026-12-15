@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -98,6 +99,36 @@ class LogisticsRecipesDataTest {
 		return table;
 	}
 
+	private static final List<String> GEAR_ROWS = List.of("CGC", "rBr", "CrC");
+	private static final List<String> CHIPSET_ROWS = List.of(" G ", "rBr", "CrC");
+
+	private static void module(List<Expected> table, String id, String dye, String gear, String chipset) {
+		String result = "logistics_module_" + id;
+		table.add(recipe(result, result, 1, GEAR_ROWS, "C", dye, "G", gear, "r", REDSTONE, "B", BLANK));
+		table.add(recipe(result + "_from_chipset", result, 1, CHIPSET_ROWS, "C", dye, "G", chipset, "r", REDSTONE, "B", BLANK));
+	}
+
+	private static List<Expected> modules() {
+		List<Expected> table = new ArrayList<>();
+		table.add(recipe("logistics_module_blank", "logistics_module_blank", 1, List.of("prp", "prp", "pgp"),
+				"p", PAPER, "r", REDSTONE, "g", NUGGET));
+		module(table, "item_sink", GREEN, IRON_GEAR, IRON_CHIPSET);
+		module(table, "passive_supplier", RED, IRON_GEAR, IRON_CHIPSET);
+		module(table, "extractor", LAPIS, IRON_GEAR, IRON_CHIPSET);
+		module(table, "polymorphic_item_sink", ORANGE, IRON_GEAR, IRON_CHIPSET);
+		module(table, "quick_sort", LAPIS, DIAMOND_GEAR, DIAMOND_CHIPSET);
+		module(table, "provider", LAPIS, GOLD_GEAR, GOLD_CHIPSET);
+		table.add(recipe("logistics_module_terminus", "logistics_module_terminus", 1, List.of("CGD", "rBr", "DrC"),
+				"C", INK, "D", PURPLE, "G", IRON_GEAR, "r", REDSTONE, "B", BLANK));
+		table.add(recipe("logistics_module_terminus_from_chipset", "logistics_module_terminus", 1, List.of(" G ", "rBr", "CrD"),
+				"C", INK, "D", PURPLE, "G", IRON_CHIPSET, "r", REDSTONE, "B", BLANK));
+		table.add(recipe("logistics_module_extractor_mk2", "logistics_module_extractor_mk2", 1, List.of("U", "B"),
+				"U", GOLD_GEAR, "B", EXTRACTOR));
+		table.add(recipe("logistics_module_extractor_mk2_from_chipset", "logistics_module_extractor_mk2", 1, List.of("U", "B"),
+				"U", GOLD_CHIPSET, "B", EXTRACTOR));
+		return table;
+	}
+
 	private static void check(List<Expected> table) throws IOException {
 		for (Expected expected : table) {
 			Path path = RECIPES.resolve(expected.file() + ".json");
@@ -131,5 +162,29 @@ class LogisticsRecipesDataTest {
 		List<Expected> table = chassisAndTools();
 		assertEquals(11, table.size());
 		check(table);
+	}
+
+	@Test
+	void moduleRecipes() throws IOException {
+		List<Expected> table = modules();
+		assertEquals(17, table.size());
+		check(table);
+	}
+
+	@Test
+	void exactlyTheThirtyEightRecipes() throws IOException {
+		List<String> expected = new ArrayList<>();
+		for (List<Expected> table : List.of(PIPES, chassisAndTools(), modules())) {
+			table.forEach(recipe -> expected.add(recipe.file() + ".json"));
+		}
+		assertEquals(38, expected.size());
+		assertEquals(38, expected.stream().distinct().count());
+		List<String> found = new ArrayList<>();
+		try (Stream<Path> files = Files.list(RECIPES)) {
+			files.map(path -> path.getFileName().toString()).filter(name -> name.contains("logistics")).forEach(found::add);
+		}
+		expected.sort(null);
+		found.sort(null);
+		assertEquals(expected, found);
 	}
 }
