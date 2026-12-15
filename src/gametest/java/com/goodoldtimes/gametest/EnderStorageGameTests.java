@@ -63,6 +63,8 @@ public class EnderStorageGameTests {
 	private static final int SCATTER = 0x10D;
 	private static final int CLEARED = 0x10E;
 	private static final int DIRTY = 0x10F;
+	private static final int POUCH_TAKES = 0x201;
+	private static final int POUCH_OPENS = 0x202;
 	/** Block-local x of the centre of button 0 on a chest facing south with the lid closed. */
 	private static final double BUTTON_0_X = 0.3125;
 	private static final BlockPos CHEST = new BlockPos(2, 2, 2);
@@ -404,6 +406,56 @@ public class EnderStorageGameTests {
 		check(helper, state.isDirty(), "an item put in through the chest left the store clean");
 		chest.removeItemNoUpdate(0);
 		helper.succeed();
+	}
+
+	/**
+	 * A pouch used on a chest takes the chest's frequency, standing (the chest's own branch) and
+	 * sneaking (the pouch's {@code useOn}); no screen opens either way.
+	 */
+	@GameTest
+	public void pouchTakesTheChestsFrequency(GameTestHelper helper) {
+		chest(helper, CHEST, POUCH_TAKES);
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			for (boolean sneaking : new boolean[] {false, true}) {
+				ItemStack pouch = new ItemStack(EnderStorage.ENDER_POUCH);
+				player.setItemInHand(InteractionHand.MAIN_HAND, pouch);
+				player.setShiftKeyDown(sneaking);
+				InteractionResult result = rightClick(helper, player, pouch, CHEST, Direction.UP);
+				Integer frequency = pouch.get(EnderStorage.FREQUENCY);
+				check(helper, result.consumesAction(), "sneaking " + sneaking + ": result " + result);
+				check(helper, frequency != null && frequency == POUCH_TAKES, "sneaking " + sneaking + ": pouch frequency " + frequency);
+				check(helper, player.containerMenu == player.inventoryMenu, "sneaking " + sneaking + ": a menu opened: " + player.containerMenu);
+			}
+		} finally {
+			remove(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/** A pouch used in the air opens a three-row chest menu over its frequency's inventory. */
+	@GameTest
+	public void pouchOpensItsFrequency(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, POUCH_OPENS);
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			ItemStack pouch = pouch(POUCH_OPENS);
+			player.setItemInHand(InteractionHand.MAIN_HAND, pouch);
+			InteractionResult result = player.gameMode.useItem(player, helper.getLevel(), pouch, InteractionHand.MAIN_HAND);
+			check(helper, result.consumesAction(), "result " + result);
+			check(helper, player.containerMenu instanceof ChestMenu menu && menu.getContainer() == inventory, "menu " + player.containerMenu);
+			player.closeContainer();
+		} finally {
+			remove(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/** A pouch on {@code frequency}. */
+	private static ItemStack pouch(int frequency) {
+		ItemStack pouch = new ItemStack(EnderStorage.ENDER_POUCH);
+		pouch.set(EnderStorage.FREQUENCY, frequency);
+		return pouch;
 	}
 
 	private static int count(Container container, Item item) {

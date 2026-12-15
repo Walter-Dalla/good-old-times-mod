@@ -636,5 +636,6 @@
 	"jukebox_song.good-old-times.still_alive": "Still Alive",
 	"jukebox_song.good-old-times.want_you_gone": "Want You Gone",
 	"jukebox_song.good-old-times.oot_secret": "Secret Jingle",
-	"block.good-old-times.ender_chest": "Ender Chest"
+	"block.good-old-times.ender_chest": "Ender Chest",
+	"item.good-old-times.ender_pouch": "Ender Pouch"
 }

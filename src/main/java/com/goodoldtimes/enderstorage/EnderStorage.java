@@ -23,7 +23,8 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of EnderStorage ({@code docs/modpack/enderstorage.md}): the frequency component and
- * the ender chest's block, item and block entity, all {@code good-old-times:ender_chest}.
+ * the ender chest's block, item and block entity, all {@code good-old-times:ender_chest}, and the
+ * pouch {@code good-old-times:ender_pouch}.
  */
 public final class EnderStorage {
 	private static final String ENDER_CHEST_ID = "ender_chest";
@@ -54,12 +55,16 @@ public final class EnderStorage {
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id(ENDER_CHEST_ID),
 			FabricBlockEntityTypeBuilder.create(EnderChestBlockEntity::new, ENDER_CHEST).build());
 
+	/** The pouch, one to a stack; a new one is on frequency 0 like the chest. */
+	public static final EnderPouchItem ENDER_POUCH = CoreItems.register("ender_pouch", EnderPouchItem::new,
+			new Item.Properties().stacksTo(1).component(FREQUENCY, 0));
+
 	private EnderStorage() {
 	}
 
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
-		CoreCreativeTab.add(ENDER_CHEST_ITEM);
+		CoreCreativeTab.add(ENDER_CHEST_ITEM, ENDER_POUCH);
 		// Pipes find inventories through the transfer API; the chest exposes its frequency's slots.
 		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, ENDER_CHEST_BLOCK_ENTITY);
 	}

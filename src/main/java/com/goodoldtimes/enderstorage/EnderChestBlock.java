@@ -62,10 +62,15 @@ public class EnderChestBlock extends BaseEntityBlock {
 	 * the server traces the player's view itself, as the original; another colour recolours the
 	 * button and uses one dye, the same colour does nothing at all. Off the buttons, or without a
 	 * dye, the click opens the chest. The client answers the same from the synced frequency.
+	 * An ender pouch, first of all, takes the chest's frequency and opens nothing.
 	 */
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
 			BlockHitResult hitResult) {
+		if (stack.getItem() instanceof EnderPouchItem) {
+			InteractionResult taken = EnderPouchItem.takeFrequency(stack, level, pos);
+			return taken.consumesAction() ? taken : InteractionResult.TRY_WITH_EMPTY_HAND;
+		}
 		int colour = dyeColour(stack);
 		if (colour < 0 || hitResult.getDirection() != Direction.UP || !(level.getBlockEntity(pos) instanceof EnderChestBlockEntity chest)) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;

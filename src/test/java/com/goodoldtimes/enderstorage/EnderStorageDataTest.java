@@ -23,6 +23,7 @@ class EnderStorageDataTest {
 	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
 	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
 	private static final String CHEST_KEY = "block.good-old-times.ender_chest";
+	private static final String POUCH_KEY = "item.good-old-times.ender_pouch";
 
 	private static JsonObject read(Path file) throws IOException {
 		assertTrue(Files.isRegularFile(file), "missing " + file);
@@ -55,6 +56,12 @@ class EnderStorageDataTest {
 	void chestNames() throws IOException {
 		assertEquals("Ender Chest", read(LANG.resolve("en_us.json")).get(CHEST_KEY).getAsString());
 		assertEquals("Baú do Ender", read(LANG.resolve("pt_br.json")).get(CHEST_KEY).getAsString());
+	}
+
+	@Test
+	void pouchNames() throws IOException {
+		assertEquals("Ender Pouch", read(LANG.resolve("en_us.json")).get(POUCH_KEY).getAsString());
+		assertEquals("Bolsa do Ender", read(LANG.resolve("pt_br.json")).get(POUCH_KEY).getAsString());
 	}
 
 	/** The entry's modifier of {@code type}, whether the entry has one modifier or a list. */

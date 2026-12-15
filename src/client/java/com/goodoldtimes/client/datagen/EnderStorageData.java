@@ -13,6 +13,7 @@ import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -21,7 +22,7 @@ import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
-/** Data of EnderStorage: the ender chest's loot table and its interim models. */
+/** Data of EnderStorage: the ender chest's loot table and the interim models of the chest and the pouch. */
 final class EnderStorageData {
 	private EnderStorageData() {
 	}
@@ -54,7 +55,8 @@ final class EnderStorageData {
 
 	/**
 	 * Blockstate and a particle-only block model (obsidian breaking particles; a block entity
-	 * renderer draws the chest), and an interim item model showing that block model.
+	 * renderer draws the chest), and an interim item model showing that block model; the pouch
+	 * shows the game's bundle for now.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -65,6 +67,7 @@ final class EnderStorageData {
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			generators.createParticleOnlyBlock(EnderStorage.ENDER_CHEST, Blocks.OBSIDIAN);
 			generators.registerSimpleItemModel(EnderStorage.ENDER_CHEST_ITEM, ModelLocationUtils.getModelLocation(EnderStorage.ENDER_CHEST));
+			generators.registerSimpleItemModel(EnderStorage.ENDER_POUCH, Identifier.withDefaultNamespace("item/bundle"));
 		}
 
 		@Override
