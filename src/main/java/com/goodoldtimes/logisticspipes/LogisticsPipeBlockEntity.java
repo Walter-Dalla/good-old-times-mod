@@ -1,19 +1,23 @@
 package com.goodoldtimes.logisticspipes;
 
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
+import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.logisticspipes.routing.PathSearch;
 import com.goodoldtimes.logisticspipes.routing.RouteTable;
 import com.goodoldtimes.logisticspipes.routing.RouterNet;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
@@ -29,10 +33,12 @@ import net.minecraft.world.level.storage.ValueOutput;
  * and then every {@link PathSearch#DETECTION_FREQUENCY} ticks, it searches the pipes around it and
  * publishes what it found.
  * <p>
- * Saves {@code routerId}, which the client does not get.
+ * Saves {@code routerId}, which the client does not get. The update tag, and only it, carries
+ * {@code routed}, the {@link #routedFaces()} as a byte: bit n is the face n of {@link Direction}.
  */
 public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	private static final String ROUTER_ID_TAG = "routerId";
+	private static final String ROUTED_TAG = "routed";
 
 	private final LogisticsPipeKind logisticsKind;
 	private @Nullable UUID routerId;
@@ -41,6 +47,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	/** Whether it searched since it joined. */
 	private boolean searched;
 	private Map<UUID, PathSearch.Found<BlockPos>> found = Map.of();
+	private Set<Direction> routedFaces = Set.of();
 
 	public LogisticsPipeBlockEntity(BlockPos pos, BlockState state) {
 		super(LogisticsBlocks.PIPE, pos, state);
@@ -74,6 +81,11 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	 */
 	public Map<UUID, PathSearch.Found<BlockPos>> found() {
 		return found;
+	}
+
+	/** The faces that led to another logistics pipe at the last search; on the client, as last synced. Read only. */
+	public Set<Direction> routedFaces() {
+		return routedFaces;
 	}
 
 	@Override
@@ -130,6 +142,14 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		});
 		found = Collections.unmodifiableMap(routers);
 		searching.publish(id, links);
+		Set<Direction> faces = EnumSet.noneOf(Direction.class);
+		for (MjSide side : searching.routedFaces(id)) {
+			faces.add(LogisticsLevel.direction(side));
+		}
+		if (!faces.equals(routedFaces)) {
+			routedFaces = Collections.unmodifiableSet(faces);
+			sync();
+		}
 	}
 
 	@Override
@@ -138,6 +158,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		// Data loaded over a pipe already in the network does not change who it is there.
 		if (net == null) {
 			routerId = input.read(ROUTER_ID_TAG, UUIDUtil.CODEC).orElse(null);
+			routedFaces = faces(input.getByteOr(ROUTED_TAG, (byte) 0));
 		}
 	}
 
@@ -147,11 +168,26 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		output.storeNullable(ROUTER_ID_TAG, UUIDUtil.CODEC, routerId);
 	}
 
-	/** The saved data without the router id, which stays on the server. */
+	/** The saved data without the router id, which stays on the server, and with the routed faces. */
 	@Override
 	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
 		CompoundTag tag = super.getUpdateTag(registries);
 		tag.remove(ROUTER_ID_TAG);
+		byte bits = 0;
+		for (Direction face : routedFaces) {
+			bits |= (byte) (1 << face.get3DDataValue());
+		}
+		tag.putByte(ROUTED_TAG, bits);
 		return tag;
+	}
+
+	private static Set<Direction> faces(byte bits) {
+		Set<Direction> faces = EnumSet.noneOf(Direction.class);
+		for (Direction face : Direction.values()) {
+			if ((bits & 1 << face.get3DDataValue()) != 0) {
+				faces.add(face);
+			}
+		}
+		return Collections.unmodifiableSet(faces);
 	}
 }

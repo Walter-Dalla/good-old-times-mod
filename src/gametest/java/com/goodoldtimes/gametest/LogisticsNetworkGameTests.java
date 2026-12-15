@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
+import java.util.Set;
 import java.util.UUID;
 
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
@@ -109,6 +110,38 @@ public class LogisticsNetworkGameTests {
 					check(helper, pipe.net() == net && id[0].equals(pipe.routerId()), "it came back as " + pipe.routerId());
 					check(helper, net.reachable(id[0], pipe(helper, other).routerId()), "it did not search on its first tick back");
 				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A pipe between two others, east and above: its update tag carries both faces as bits, the
+	 * saved data does not, and a pipe that loads the tag, as the client does, has the same faces.
+	 * With the two gone the faces empty out.
+	 */
+	@GameTest(maxTicks = 100)
+	public void routedArmsReachTheUpdateTag(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		helper.setBlock(pos.east(), LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		helper.setBlock(pos.above(), LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		Set<Direction> faces = Set.of(Direction.UP, Direction.EAST);
+		helper.startSequence().thenWaitUntil(() -> check(helper, pipe(helper, pos).routedFaces().equals(faces),
+				"routed faces " + pipe(helper, pos).routedFaces()))
+				.thenExecute(() -> {
+					LogisticsPipeBlockEntity pipe = pipe(helper, pos);
+					CompoundTag tag = pipe.getUpdateTag(helper.getLevel().registryAccess());
+					check(helper, tag.getByteOr("routed", (byte) 0) == 0b100010, "the update tag: " + tag);
+					check(helper, !tag.contains("routerId"), "the router id is sent to the client: " + tag);
+					CompoundTag saved = pipe.saveWithoutMetadata(helper.getLevel().registryAccess());
+					check(helper, !saved.contains("routed"), "the faces are saved: " + saved);
+					LogisticsPipeBlockEntity client = new LogisticsPipeBlockEntity(pipe.getBlockPos(), pipe.getBlockState());
+					client.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+					check(helper, client.routedFaces().equals(faces), "the client reads " + client.routedFaces());
+					helper.destroyBlock(pos.east());
+					helper.destroyBlock(pos.above());
+				})
+				.thenWaitUntil(() -> check(helper, pipe(helper, pos).routedFaces().isEmpty(),
+						"still routed: " + pipe(helper, pos).routedFaces()))
 				.thenSucceed();
 	}
 
