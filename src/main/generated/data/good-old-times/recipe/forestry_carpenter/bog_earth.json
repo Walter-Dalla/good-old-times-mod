@@ -1,0 +1,20 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "amount": 1000,
+  "fluid": "minecraft:water",
+  "key": {
+    "#": "minecraft:dirt",
+    "X": "minecraft:sand",
+    "Y": "good-old-times:mulch"
+  },
+  "pattern": [
+    "#X#",
+    "XYX",
+    "#X#"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:bog_earth"
+  },
+  "time": 5
+}

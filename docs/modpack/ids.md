@@ -852,6 +852,18 @@ Laser, mesa de montagem, chips, fios e portões.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:carpenter` | bloco | `forestry` | forestry-factory |
+| `good-old-times:carpenter` | item | `forestry` | forestry-factory |
+| `good-old-times:carpenter` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:carpenter` | menu | `forestry` | forestry-factory |
+| `good-old-times:moistener` | bloco | `forestry` | forestry-factory |
+| `good-old-times:moistener` | item | `forestry` | forestry-factory |
+| `good-old-times:moistener` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:moistener` | menu | `forestry` | forestry-factory |
+| `good-old-times:forestry_centrifuge` | bloco | `forestry` | forestry-factory |
+| `good-old-times:forestry_centrifuge` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_centrifuge` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:forestry_centrifuge` | menu | `forestry` | forestry-factory |
 
 ### Portal Gun
 
