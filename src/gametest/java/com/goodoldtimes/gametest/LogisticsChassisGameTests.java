@@ -488,6 +488,58 @@ public class LogisticsChassisGameTests {
 				}).thenSucceed();
 	}
 
+	/**
+	 * Four diamonds put in the chest while the part of 10 enters again leave room for 6: the part is
+	 * split once more, and 6 and 4 go on to the next pipe.
+	 */
+	@GameTest(maxTicks = 700)
+	public void roomThatShrinksAfterTheSplitSplitsAgain(GameTestHelper helper) {
+		Row row = new Row(helper, LogisticsPipeKind.CHASSIS_MK1, LogisticsPipeKind.BASIC);
+		put(logic(helper, row.at(1)), 0, ModuleKind.ITEM_SINK);
+		mark(logic(helper, row.at(1)), 0, 0, Items.DIAMOND, 1);
+		basic(helper, row.at(2)).setDefaultRoute(true);
+		fill(helper, row.at(1).above(), new ItemStack(Items.DIAMOND, 54));
+		helper.startSequence().thenWaitUntil(row::routed)
+				.thenExecute(() -> row.insert(new ItemStack(Items.DIAMOND, 16)))
+				.thenWaitUntil(() -> check(helper, pipe(helper, row.at(1)).items().stream()
+						.anyMatch(item -> item.stack().getCount() == 10 && item.entry() == MjSide.UP && item.toCentre()), "the part that fits did not enter again"))
+				.thenExecute(() -> chest(helper, row.at(1).above()).setItem(0, new ItemStack(Items.DIAMOND, 58)))
+				.thenWaitUntil(() -> {
+					inChest(helper, row.at(1).above(), Items.DIAMOND, 64);
+					inChest(helper, row.at(2).above(), Items.DIAMOND, 10);
+				})
+				.thenExecuteAfter(60, () -> {
+					inChest(helper, row.at(1).above(), Items.DIAMOND, 64);
+					inChest(helper, row.at(2).above(), Items.DIAMOND, 10);
+					check(helper, row.empty() && groundCount(helper, Items.DIAMOND) == 0, "diamonds are left in the pipes or dropped");
+				}).thenSucceed();
+	}
+
+	/**
+	 * Thirty-two diamonds for two chassis with room for 10 and for 5: both chests fill up, and the
+	 * 17 that fit nowhere drop, instead of going from one to the other for ever.
+	 */
+	@GameTest(maxTicks = 1500)
+	public void twoChassisShortOfRoomEndTheSplits(GameTestHelper helper) {
+		Row row = new Row(helper, LogisticsPipeKind.CHASSIS_MK1, LogisticsPipeKind.CHASSIS_MK1);
+		for (int i = 1; i <= 2; i++) {
+			put(logic(helper, row.at(i)), 0, ModuleKind.ITEM_SINK);
+			mark(logic(helper, row.at(i)), 0, 0, Items.DIAMOND, 1);
+		}
+		fill(helper, row.at(1).above(), new ItemStack(Items.DIAMOND, 54));
+		fill(helper, row.at(2).above(), new ItemStack(Items.DIAMOND, 59));
+		Runnable ended = () -> {
+			inChest(helper, row.at(1).above(), Items.DIAMOND, 64);
+			inChest(helper, row.at(2).above(), Items.DIAMOND, 64);
+			check(helper, groundCount(helper, Items.DIAMOND) == 17, groundCount(helper, Items.DIAMOND) + " diamonds dropped");
+			check(helper, row.empty(), "diamonds are left in the pipes");
+		};
+		helper.startSequence().thenWaitUntil(row::routed)
+				.thenExecute(() -> row.insert(new ItemStack(Items.DIAMOND, 32)))
+				.thenWaitUntil(ended)
+				.thenExecuteAfter(60, ended).thenSucceed();
+	}
+
 	/** A stack on its way to a chassis that a gate switched off goes to the next pipe that takes it; its chest stays empty. */
 	@GameTest(maxTicks = 400)
 	public void disabledChassisRefusesAnArrivingItem(GameTestHelper helper) {
@@ -627,6 +679,17 @@ public class LogisticsChassisGameTests {
 
 		void insert(ItemStack stack) {
 			BuildCraftItemPipeGameTests.insert(helper, at(0), Direction.WEST, stack);
+		}
+
+		/** Whether nothing moves nor waits in any pipe, the plain ones included. */
+		boolean empty() {
+			for (int i = 0; i < pipes; i++) {
+				if (!pipe(helper, at(i)).items().isEmpty() || !pipe(helper, at(i)).waiting().isEmpty()
+						|| i > 0 && !BuildCraftItemPipeGameTests.pipe(helper, at(i).west()).items().isEmpty()) {
+					return false;
+				}
+			}
+			return true;
 		}
 
 		/** Every pipe reaches every other one, and each chassis points at its chest. */
