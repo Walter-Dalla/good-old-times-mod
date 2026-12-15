@@ -17,7 +17,7 @@ import net.minecraft.core.WritableRegistry;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Client registration of Forestry: the models of the biomass and the biofuel, the engines' and
+ * Client registration of Forestry: the models of the liquids, the engines' and
  * the bio generator's renderers and the screens of the peat-fired engine, the biogas engine and
  * the bio generator.
  */
@@ -27,9 +27,14 @@ public final class ForestryClient {
 
 	/** Called once from {@code GoodOldTimesClient.onInitializeClient}. */
 	public static void register() {
-		// Neither liquid is ever in the world, but the biogas engine's gauge draws its sprite.
+		// No liquid is ever in the world, but the tank gauges of the machines draw its sprite.
 		fluid(ForestryFluids.BIOMASS, "biomass");
 		fluid(ForestryFluids.BIOFUEL, "biofuel");
+		fluid(ForestryFluids.SEED_OIL, "seed_oil");
+		fluid(ForestryFluids.APPLE_JUICE, "apple_juice");
+		fluid(ForestryFluids.HONEY, "honey");
+		fluid(ForestryFluids.MEAD, "mead");
+		fluid(ForestryFluids.MILK, "milk");
 		WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers = renderers();
 		// Two method references, two providers: a registry refuses the same value twice.
 		BlockEntityRenderers.register(renderers, ForestryEnergy.ENGINE_BLOCK_ENTITY, ForestryEngineRenderer::new);

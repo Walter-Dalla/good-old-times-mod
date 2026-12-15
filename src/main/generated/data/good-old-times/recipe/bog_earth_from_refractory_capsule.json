@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "minecraft:dirt",
+    "X": "good-old-times:refractory_capsule_water",
+    "Y": "minecraft:sand"
+  },
+  "pattern": [
+    "#Y#",
+    "YXY",
+    "#Y#"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:bog_earth"
+  }
+}
