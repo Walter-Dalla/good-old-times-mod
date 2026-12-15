@@ -36,6 +36,10 @@ public class AlloyFurnaceBlock extends BaseEntityBlock {
 
 	/** How far from the centre of the block the flames appear, towards the front. */
 	private static final double FLAME_OUT = 0.52;
+	/** Width of the strip of the front the particles rise from, centred. */
+	private static final double FLAME_SPREAD = 0.6;
+	/** Height of that strip, from the bottom of the block. */
+	private static final double FLAME_HEIGHT = 6.0 / 16.0;
 
 	public AlloyFurnaceBlock(Properties properties) {
 		super(properties);
@@ -49,9 +53,9 @@ public class AlloyFurnaceBlock extends BaseEntityBlock {
 			return;
 		}
 		Direction front = state.getValue(FACING);
-		double along = random.nextDouble() * 0.6 - 0.3;
+		double along = (random.nextDouble() - 0.5) * FLAME_SPREAD;
 		double x = pos.getX() + 0.5 + front.getStepX() * FLAME_OUT + front.getStepZ() * along;
-		double y = pos.getY() + random.nextDouble() * 6.0 / 16.0;
+		double y = pos.getY() + random.nextDouble() * FLAME_HEIGHT;
 		double z = pos.getZ() + 0.5 + front.getStepZ() * FLAME_OUT + front.getStepX() * along;
 		level.addParticle(ParticleTypes.SMOKE, x, y, z, 0.0, 0.0, 0.0);
 		level.addParticle(ParticleTypes.FLAME, x, y, z, 0.0, 0.0, 0.0);
