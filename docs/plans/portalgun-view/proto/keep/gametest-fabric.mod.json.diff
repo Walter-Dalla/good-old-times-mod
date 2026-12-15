@@ -1,0 +1,9 @@
+57a58,60
+> 		],
+> 		"fabric-client-gametest": [
+> 			"com.goodoldtimes.gametest.client.ViewSmokeClientTest"
+64c67
+< }
+---
+> }
+\ No newline at end of file
