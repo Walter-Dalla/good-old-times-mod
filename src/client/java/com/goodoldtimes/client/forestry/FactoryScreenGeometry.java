@@ -40,7 +40,7 @@ final class FactoryScreenGeometry {
 	static final int GAUGE_HEIGHT = ForestryEngineGeometry.GAUGE_HEIGHT;
 	private static final int GAUGE_SCALE_HEIGHT = 60;
 	/** Side of a tile of the liquid's sprite, and of an icon of the error sheet. */
-	private static final int TILE = 16;
+	static final int TILE = 16;
 
 	static final Gauge BOTTLER_GAUGE = new Gauge(53, 17);
 	static final Gauge RAIN_TANK_GAUGE = new Gauge(53, 17);
