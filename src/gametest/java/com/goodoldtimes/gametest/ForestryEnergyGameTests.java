@@ -6,6 +6,7 @@ import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
 import com.goodoldtimes.forestry.ElectricalEngineBlockEntity;
+import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryEngineBlock;
 import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
@@ -13,6 +14,7 @@ import com.goodoldtimes.forestry.ForestryEngineKind;
 import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.ForestryItems;
 import com.goodoldtimes.forestry.ForestryResources;
+import com.goodoldtimes.forestry.LiquidContainerItem;
 import com.goodoldtimes.forestry.energy.BiogasEngineRule;
 import com.goodoldtimes.forestry.energy.ElectricalEngineRule;
 import com.goodoldtimes.forestry.energy.PeatEngineRule;
@@ -46,9 +48,12 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /** In-world checks of Forestry's engines: facing, wrenches, delivery. */
@@ -263,6 +268,121 @@ public class ForestryEnergyGameTests {
 				helper.succeed();
 			});
 		});
+	}
+
+	/**
+	 * Two cans of biomass in the biogas engine's slot: each tick pours one and uses it up, and no
+	 * empty can stays in the slot or falls.
+	 */
+	@GameTest
+	public void stackOfTwoBiomassCansEmptiesOnePerTick(GameTestHelper helper) {
+		ForestryEngineBlockEntity engine = biogasHolding(helper, filled(ForestryContainers.CAN, ForestryFluids.BIOMASS, 2));
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		tickOnce(helper, engine);
+		ItemStack slot = engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
+		check(helper, rule.fuelTank().amount() == 1000 && "good-old-times:biomass".equals(rule.fuelTank().fluid()),
+				"after a tick: " + rule.fuelTank().amount() + " of " + rule.fuelTank().fluid());
+		check(helper, slot.is(ForestryContainers.filled(ForestryContainers.CAN, ForestryFluids.BIOMASS)) && slot.getCount() == 1,
+				"after a tick the slot holds " + slot);
+		tickOnce(helper, engine);
+		check(helper, rule.fuelTank().amount() == 2000, "after two ticks: " + rule.fuelTank().amount());
+		checkUsedUp(helper, engine);
+		helper.succeed();
+	}
+
+	/** A milk bucket in the biogas engine's slot: the fuel tank gets 1000 units of milk and the empty bucket stays. */
+	@GameTest
+	public void milkBucketFillsTheEngineAndLeavesABucket(GameTestHelper helper) {
+		ForestryEngineBlockEntity engine = biogasHolding(helper, new ItemStack(Items.MILK_BUCKET));
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		tickOnce(helper, engine);
+		check(helper, rule.fuelTank().amount() == 1000 && "good-old-times:milk".equals(rule.fuelTank().fluid()),
+				"fuel " + rule.fuelTank().amount() + " of " + rule.fuelTank().fluid());
+		checkEmptyBucket(helper, engine);
+		helper.succeed();
+	}
+
+	/** A bottle of water counts as a whole bucket and leaves the glass bottle; another potion stays. */
+	@GameTest
+	public void waterBottleFillsTheEngineAndLeavesTheGlass(GameTestHelper helper) {
+		ForestryEngineBlockEntity engine = biogasHolding(helper, PotionContents.createItemStack(Items.POTION, Potions.SWIFTNESS));
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		tickOnce(helper, engine);
+		check(helper, rule.fuelTank().amount() == 0 && engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT).is(Items.POTION),
+				"the engine took a potion of swiftness");
+		engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, PotionContents.createItemStack(Items.POTION, Potions.WATER));
+		tickOnce(helper, engine);
+		check(helper, rule.fuelTank().amount() == 1000 && "minecraft:water".equals(rule.fuelTank().fluid()),
+				"fuel " + rule.fuelTank().amount() + " of " + rule.fuelTank().fluid());
+		ItemStack slot = engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
+		check(helper, slot.is(Items.GLASS_BOTTLE) && slot.getCount() == 1, "the slot holds " + slot);
+		helper.succeed();
+	}
+
+	/** A wax capsule of seed oil in the biogas engine's slot: the fuel tank gets 1000 units and nothing is left. */
+	@GameTest
+	public void seedOilCapsuleIsUsedUp(GameTestHelper helper) {
+		ForestryEngineBlockEntity engine = biogasHolding(helper, filled(ForestryContainers.WAX_CAPSULE, ForestryFluids.SEED_OIL, 1));
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		tickOnce(helper, engine);
+		check(helper, rule.fuelTank().amount() == 1000 && "good-old-times:seed_oil".equals(rule.fuelTank().fluid()),
+				"fuel " + rule.fuelTank().amount() + " of " + rule.fuelTank().fluid());
+		checkUsedUp(helper, engine);
+		helper.succeed();
+	}
+
+	/** A lava can goes to the heating tank, and one that does not fit whole waits in the slot. */
+	@GameTest
+	public void lavaCanHeatsAndWaitsForRoom(GameTestHelper helper) {
+		ForestryEngineBlockEntity engine = biogasHolding(helper, filled(ForestryContainers.CAN, Fluids.LAVA, 2));
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		rule.heatingTank().fill("minecraft:lava", BiogasEngineRule.TANK_CAPACITY - 1999, true);
+		tickOnce(helper, engine);
+		tickOnce(helper, engine);
+		check(helper, rule.heatingTank().amount() == BiogasEngineRule.TANK_CAPACITY - 999 && rule.fuelTank().amount() == 0,
+				"heating " + rule.heatingTank().amount() + ", fuel " + rule.fuelTank().amount());
+		ItemStack slot = engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
+		check(helper, slot.is(ForestryContainers.filled(ForestryContainers.CAN, Fluids.LAVA)) && slot.getCount() == 1,
+				"the slot holds " + slot);
+		helper.succeed();
+	}
+
+	/** Apple juice is no fuel: its can stays in the biogas engine's slot and the tanks stay empty. */
+	@GameTest
+	public void juiceCanStaysInTheSlot(GameTestHelper helper) {
+		ForestryEngineBlockEntity engine = biogasHolding(helper, filled(ForestryContainers.CAN, ForestryFluids.APPLE_JUICE, 1));
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		tickOnce(helper, engine);
+		check(helper, rule.fuelTank().amount() == 0 && rule.heatingTank().amount() == 0,
+				"fuel " + rule.fuelTank().amount() + ", heating " + rule.heatingTank().amount());
+		ItemStack slot = engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
+		check(helper, slot.is(ForestryContainers.filled(ForestryContainers.CAN, ForestryFluids.APPLE_JUICE)) && slot.getCount() == 1,
+				"the slot holds " + slot);
+		helper.succeed();
+	}
+
+	/** Places a biogas engine with {@code container} in its slot. */
+	private static ForestryEngineBlockEntity biogasHolding(GameTestHelper helper, ItemStack container) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		ForestryEngineBlockEntity engine = engineAt(helper, ENGINE);
+		engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, container);
+		return engine;
+	}
+
+	/** One server tick of the engine, run here so that a check sees exactly that many. */
+	private static void tickOnce(GameTestHelper helper, ForestryEngineBlockEntity engine) {
+		ForestryEngineBlockEntity.serverTick(helper.getLevel(), engine.getBlockPos(), engine.getBlockState(), engine);
+	}
+
+	private static ItemStack filled(LiquidContainerItem empty, Fluid fluid, int count) {
+		return new ItemStack(ForestryContainers.filled(empty, fluid), count);
+	}
+
+	/** The container was used up: the slot is empty and nothing lies on the ground. */
+	private static void checkUsedUp(GameTestHelper helper, ForestryEngineBlockEntity engine) {
+		ItemStack slot = engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
+		check(helper, slot.isEmpty(), "the slot holds " + slot);
+		check(helper, helper.getEntities(EntityTypes.ITEM).isEmpty(), "an item fell");
 	}
 
 	/**

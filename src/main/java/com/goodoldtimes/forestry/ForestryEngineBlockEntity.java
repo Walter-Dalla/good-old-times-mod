@@ -14,19 +14,15 @@ import com.goodoldtimes.forestry.energy.EngineFuels;
 import com.goodoldtimes.forestry.energy.ForestryEngineRule;
 import com.goodoldtimes.forestry.energy.HeatStage;
 import com.goodoldtimes.forestry.energy.PeatEngineRule;
+import com.goodoldtimes.forestry.factory.LiquidContainers;
 
-import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.InsertionOnlyStorage;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.ResourceAmount;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
@@ -41,6 +37,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -207,7 +204,7 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 
 	/** The biogas rule's view of the container slot. */
 	BiogasEngineRule.ContainerSlot containerSlot() {
-		return new ContainerSlot();
+		return new ContainerSlot(this, FUEL_SLOT);
 	}
 
 	/** The registry id of {@code stack}'s item, or null for an empty stack. */
@@ -218,11 +215,6 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 	/** The registry id of {@code fluid}'s fluid. */
 	static String fluidId(FluidVariant fluid) {
 		return BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString();
-	}
-
-	/** Whether the biogas engine's tanks take the fluid {@code id} (a fuel or the heating fluid). */
-	static boolean tanksTake(String id) {
-		return EngineFuels.fluid(id) != null || EngineFuels.isHeating(id);
 	}
 
 	/**
@@ -304,43 +296,33 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 	}
 
 	/**
-	 * The biogas engine's container slot: the stack in it is asked, through its fluid storage
-	 * (bound to the slot, so it leaves the empty container there), for exactly one bucket of a fluid
-	 * the tanks take.
+	 * A container slot that follows the table {@link LiquidContainers}, for the biogas engine and the
+	 * bio generator: a filled container of the table offers its liquid; emptied, it leaves its empty
+	 * one when the table says so (bucket, bottle) and is used up otherwise (can, capsule). The item's
+	 * own fluid storage is not asked, since it gives the empty can back.
 	 */
-	private final class ContainerSlot implements BiogasEngineRule.ContainerSlot {
+	record ContainerSlot(Container container, int slot) implements BiogasEngineRule.ContainerSlot {
+		private LiquidContainers.@Nullable Row row() {
+			return LiquidContainers.byFilled(FactoryMachineBlockEntity.idOf(container.getItem(slot)));
+		}
+
 		@Override
 		public @Nullable String fluid() {
-			ResourceAmount<FluidVariant> content = bucket(false);
-			return content == null ? null : fluidId(content.resource());
+			LiquidContainers.Row row = row();
+			return row == null ? null : row.fluid();
 		}
 
 		@Override
 		public void empty() {
-			bucket(true);
-		}
-
-		/** The bucket of a fluid the tanks take that the container gives whole, drained when {@code drain}; else null. */
-		private @Nullable ResourceAmount<FluidVariant> bucket(boolean drain) {
-			if (items.get(FUEL_SLOT).isEmpty()) {
-				return null;
+			LiquidContainers.Row row = row();
+			if (row == null) {
+				return;
 			}
-			ContainerItemContext context = ContainerItemContext.ofSingleSlot(ContainerStorage.of(ForestryEngineBlockEntity.this, null)
-					.getSlot(FUEL_SLOT));
-			Storage<FluidVariant> storage = context.find(FluidStorage.ITEM);
-			if (storage == null) {
-				return null;
-			}
-			try (Transaction transaction = Transaction.openOuter()) {
-				ResourceAmount<FluidVariant> content = StorageUtil.findExtractableContent(storage, fluid -> tanksTake(fluidId(fluid)),
-						transaction);
-				if (content == null || storage.extract(content.resource(), FluidConstants.BUCKET, transaction) != FluidConstants.BUCKET) {
-					return null;
-				}
-				if (drain) {
-					transaction.commit();
-				}
-				return content;
+			if (row.bucket()) {
+				// the original puts one empty container in the place of the whole stack
+				container.setItem(slot, FactoryMachineBlockEntity.stackOf(row.empty(), 1));
+			} else {
+				container.removeItem(slot, 1);
 			}
 		}
 	}
