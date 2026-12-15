@@ -18,5 +18,8 @@ final class ForestryWorkshopClient {
 		BlockEntityRenderers.register(ForestryClient.renderers(), ForestryWorkshop.MOISTENER_ENTITY,
 				context -> new FactoryMachineRenderer(ForestryWorkshop.MOISTENER_ID, Tanks.RESOURCE));
 		MenuScreens.register(ForestryClient.screens(), ForestryWorkshop.MOISTENER_MENU, MoistenerScreen::new);
+		BlockEntityRenderers.register(ForestryClient.renderers(), ForestryWorkshop.CENTRIFUGE_ENTITY,
+				context -> new FactoryMachineRenderer(ForestryWorkshop.CENTRIFUGE_ID, Tanks.NONE));
+		MenuScreens.register(ForestryClient.screens(), ForestryWorkshop.CENTRIFUGE_MENU, CentrifugeScreen::new);
 	}
 }
