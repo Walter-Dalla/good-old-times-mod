@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest;
 import java.util.List;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.forestry.LiquidContainerItem;
 import com.goodoldtimes.forestry.factory.LiquidContainers;
@@ -16,20 +17,33 @@ import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of Forestry's containers and cans. */
 public class ForestryContainersGameTests {
+	/** The liquid an empty container is used on. */
+	private static final BlockPos LIQUID = new BlockPos(3, 2, 3);
+
 	/** The five liquids are in the fluid registry and no item is their bucket. */
 	@GameTest
 	public void newLiquidsAreRegistered(GameTestHelper helper) {
@@ -92,6 +106,90 @@ public class ForestryContainersGameTests {
 			transaction.commit();
 			return moved;
 		}
+	}
+
+	/** A can used on a water source takes it: the source is gone and one can of the stack is a water can. */
+	@GameTest
+	public void emptyCanTakesAWaterSource(GameTestHelper helper) {
+		checkUse(helper, ForestryContainers.CAN, Blocks.WATER.defaultBlockState(), "forestry_can_water");
+	}
+
+	/** Oil of BuildCraft is taken like the liquids of the game. */
+	@GameTest
+	public void waxCapsuleTakesAnOilSource(GameTestHelper helper) {
+		checkUse(helper, ForestryContainers.WAX_CAPSULE, BuildCraftFluids.OIL_BLOCK.defaultBlockState(), "wax_capsule_oil");
+	}
+
+	/** The refractory capsule takes a lava source. */
+	@GameTest
+	public void refractoryCapsuleTakesLava(GameTestHelper helper) {
+		checkUse(helper, ForestryContainers.REFRACTORY_CAPSULE, Blocks.LAVA.defaultBlockState(), "refractory_capsule_lava");
+	}
+
+	/** Wax holds no lava: the source stays and no capsule is used. */
+	@GameTest
+	public void waxCapsuleRefusesLava(GameTestHelper helper) {
+		checkUse(helper, ForestryContainers.WAX_CAPSULE, Blocks.LAVA.defaultBlockState(), null);
+	}
+
+	/** Flowing water is no source: it stays and no can is used. */
+	@GameTest
+	public void canIgnoresFlowingWater(GameTestHelper helper) {
+		checkUse(helper, ForestryContainers.CAN, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 2), null);
+	}
+
+	/** With every other slot full nothing happens, even when the can in the hand is the last one: nothing drops. */
+	@GameTest
+	public void canDoesNothingWithAFullInventory(GameTestHelper helper) {
+		pool(helper, Blocks.WATER.defaultBlockState());
+		Player player = playerAbove(helper, new ItemStack(ForestryContainers.CAN));
+		for (int slot = 0; slot < player.getInventory().getNonEquipmentItems().size(); slot++) {
+			if (player.getInventory().getItem(slot).isEmpty()) {
+				player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
+			}
+		}
+		ForestryContainers.CAN.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, helper.getBlockState(LIQUID).getBlock() == Blocks.WATER, "the source was taken: " + helper.getBlockState(LIQUID));
+		check(helper, player.getItemInHand(InteractionHand.MAIN_HAND).is(ForestryContainers.CAN),
+				"the hand holds " + player.getItemInHand(InteractionHand.MAIN_HAND));
+		check(helper, helper.getEntities(EntityTypes.ITEM, LIQUID, 3.0).isEmpty(), "something dropped");
+		helper.succeed();
+	}
+
+	/** Uses the first of three empty containers on the liquid below; {@code filled} is the id it must give, or null when it must do nothing. */
+	private static void checkUse(GameTestHelper helper, LiquidContainerItem empty, BlockState liquid, String filled) {
+		pool(helper, liquid);
+		Player player = playerAbove(helper, new ItemStack(empty, 3));
+		empty.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		int left = player.getInventory().countItem(empty);
+		if (filled == null) {
+			check(helper, helper.getBlockState(LIQUID).equals(liquid), "the liquid changed: " + helper.getBlockState(LIQUID));
+			check(helper, left == 3, "empty containers left: " + left);
+		} else {
+			int got = player.getInventory().countItem(BuiltInRegistries.ITEM.getValue(GoodOldTimes.id(filled)));
+			check(helper, helper.getBlockState(LIQUID).isAir(), "the source is still there: " + helper.getBlockState(LIQUID));
+			check(helper, left == 2, "empty containers left: " + left);
+			check(helper, got == 1, filled + " in the inventory: " + got);
+		}
+		helper.succeed();
+	}
+
+	/** The liquid in a pit of stone, so that it does not spread. */
+	private static void pool(GameTestHelper helper, BlockState liquid) {
+		helper.setBlock(LIQUID.below(), Blocks.STONE);
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			helper.setBlock(LIQUID.relative(side), Blocks.STONE);
+		}
+		helper.setBlock(LIQUID, liquid);
+	}
+
+	/** A survival player just above the liquid, looking straight down at it. */
+	private static Player playerAbove(GameTestHelper helper, ItemStack held) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		helper.moveTo(player, Vec3.atBottomCenterOf(LIQUID.above()));
+		player.setXRot(90.0F);
+		player.setItemInHand(InteractionHand.MAIN_HAND, held);
+		return player;
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {
