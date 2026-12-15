@@ -83,6 +83,9 @@ Código: `ForestryEngineRule.tick(powered, worldTime, front)` devolve se um golp
 |---|---|---|---|
 | `minecraft:water` (água) | 1 | 1000 | 2 |
 | `good-old-times:biomass` (biomassa) | 5 | 10000 | 1 |
+| `good-old-times:milk` (leite) | 2 | 40000 | 1 |
+| `good-old-times:seed_oil` (óleo de sementes) | 3 | 10000 | 1 |
+| `good-old-times:honey` (mel) | 1 | 10000 | 1 |
 
 Fluido de aquecimento do motor a biogás: `minecraft:lava`, 8 de calor por unidade. 1000 unidades são um balde.
 
@@ -115,7 +118,7 @@ Queima fluido em ciclos de 1000 unidades, só quando está quente; tem um tanque
   1. Calor acima de 1500 com o motor desligado: o desligamento acaba. Senão, desligado e com lava: soma 8 de calor (cortado no máximo) e gasta 1 unidade de lava.
   2. Calor acima de 1000: com tempo de queima, gasta 1 tique e soma o MJ por tique do combustível; sem tempo, começa um ciclo: tempo de queima da tabela e 1000 unidades saem do tanque (nunca abaixo de 0; um ciclo começa mesmo com menos de 1000). O tique que começa um ciclo não dá MJ.
   3. Calor 1000 ou menos: o motor desliga.
-- **Perda de calor**, só com calor acima de 0: 1 queimando, 2 sem queimar, vezes o multiplicador do combustível do tanque (água 2, biomassa 1).
+- **Perda de calor**, só com calor acima de 0: 1 queimando, 2 sem queimar, vezes o multiplicador do combustível do tanque (água 2, os outros 1).
 - **Ganho de calor**, só com calor acima de 0: 3 acima de 75 % do máximo (2250), 1 acima de um quinto (600), sem corte no máximo.
 
 Um motor novo tem calor 0: no primeiro tique com redstone e combustível, desliga; só a lava o aquece (o calor 0 não perde nem ganha). Passo a passo com água, calor inicial 2000 e 10000 unidades, redstone ligado: o motor desliga depois de 998 tiques, com calor 1000, energia 996 e 9000 unidades; com 1000 de lava, o desligamento acaba depois de mais 73 tiques, com calor 1501, 928 de lava, energia 1068 (acima de 1000 de calor ele queima mesmo desligado) e um novo ciclo já tirou outras 1000 unidades.
@@ -168,6 +171,7 @@ Manias do original mantidas, porque o jogador as via:
 - **Cinza perdida.** Com os quatro compartimentos de resíduo cheios, a cinza dos 7500 tiques se perde (o motor só deixa de pegar combustível novo).
 - **Calor acima do máximo no motor a biogás.** O ganho de calor não é cortado: com biomassa acima de 2250, o motor ganha 3 e perde 1 (queimando) ou 2 (parado) por tique, passa de 3000 e não volta a esfriar; acima do máximo o pistão para (velocidade 0). Não explode. Na prática a lava só aquece até pouco acima de 1500 e a queima de biomassa entre 600 e 2250 empata ganho e perda, então esse calor só aparece com um valor carregado.
 - **Ciclo com menos de 1000 unidades.** O motor a biogás começa um ciclo inteiro mesmo com o tanque quase vazio.
+- **Suco de maçã não queima.** O original registrava o suco como combustível do motor a biogás na chave do mel, com os mesmos números; só o mel vale e o suco é recusado.
 - **Motor elétrico sempre frio.** O ganho de calor do original nunca era aplicado: o calor fica 0 e o pistão sempre na velocidade mais lenta.
 - **Motor elétrico queima sem redstone.** O EU já guardado (de uma bateria, até 60000) continua virando MJ sem sinal; só a entrega pelo pistão precisa de redstone.
 - **Reservatório do motor elétrico acima de 12.** Um pacote da rede com redstone derruba um reservatório cheio por bateria para 12 (a rede não chega a isso, ver a seção do motor).
@@ -190,7 +194,6 @@ Diferença: o original esquecia, ao carregar o mundo, a energia e o progresso do
 
 ## Adiado
 
-- **Leite, óleo de sementes e mel como combustível do motor a biogás:** parte 2, execução `forestry-factory`.
 - **Outros líquidos e recipientes** (lata vazia, cápsulas; a lata e as cápsulas cheias no compartimento do motor a biogás e do gerador): parte 2, execução `forestry-factory`.
 - **Biocombustível no motor a combustão e na refinaria do BuildCraft:** parte 2, execução `forestry-factory`.
 - **Máquina endurecida:** parte 2, execução `forestry-factory`.
