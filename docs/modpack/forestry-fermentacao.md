@@ -183,6 +183,7 @@ Manias do original mantidas:
 - **O último passo fermenta inteiro.** O fermentador dá o produto de um passo cheio mesmo quando o valor da receita ou o líquido do tanque já não chega a um passo: uma muda de valor 800 rende 840 com fertilizante, e 100 de água rendem 112 de biomassa.
 - **Adubo gasto à toa.** Com um lote em andamento, o fermentador pega um adubo novo mesmo com o tanque de recurso vazio ou o de produto cheio.
 - **Produto perdido no tanque cheio.** No fermentador e no alambique, o que passa de 10000 some. O alambique só confere se cabe a saída de um passo antes de pegar o lote inteiro: com 9997 de biocombustível, um lote de 1000 de biomassa rende 3.
+- **Cada ingrediente em uma pilha só.** É a regra do original: o espremedor não soma pilhas, então um ingrediente dividido em pilhas menores que a quantidade pedida não serve. Nas receitas atuais, todas de 1 item, não aparece.
 - **Ingrediente gasto a mais no espremedor.** Com uma receita que pede 2 de um item, uma pilha de 1 antes de uma de 2 perde as duas (3 itens). Nenhuma receita atual pede mais de 1.
 
 Diferenças:
