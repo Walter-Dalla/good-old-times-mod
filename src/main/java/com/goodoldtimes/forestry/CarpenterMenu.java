@@ -134,10 +134,6 @@ public final class CarpenterMenu extends FactoryMenu {
 		return moved;
 	}
 
-	private boolean topUp(ItemStack stack, int slot) {
-		return !stack.isEmpty() && getSlot(slot).hasItem() && moveItemStackTo(stack, slot, slot + 1, false);
-	}
-
 	/** Never reaches the display, the last slot: the game merges into a slot without asking whether it takes items. */
 	@Override
 	protected boolean moveItemStackTo(ItemStack stack, int from, int to, boolean backwards) {

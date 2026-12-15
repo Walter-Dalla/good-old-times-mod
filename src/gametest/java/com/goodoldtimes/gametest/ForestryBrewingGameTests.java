@@ -702,6 +702,19 @@ public class ForestryBrewingGameTests {
 		helper.succeed();
 	}
 
+	/** A shift-click tops up the empty cans in their slot before it uses an empty ingredient slot. */
+	@GameTest
+	public void squeezerShiftClickTopsUpTheCansFirst(GameTestHelper helper) {
+		SqueezerBlockEntity squeezer = squeezer(helper, SqueezerRule.SLOT_CAN_INPUT, Items.COBBLESTONE, 60);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SqueezerMenu menu = SqueezerMenu.server(0, player.getInventory(), squeezer);
+		player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 10));
+		menu.quickMoveStack(player, SqueezerRule.SLOTS + 27);
+		checkSlot(helper, squeezer, SqueezerRule.SLOT_CAN_INPUT, Items.COBBLESTONE, 64);
+		checkSlot(helper, squeezer, 0, Items.COBBLESTONE, 6);
+		helper.succeed();
+	}
+
 	private static <T extends FactoryMachineBlockEntity> T place(GameTestHelper helper, Block block, Class<T> type) {
 		return placeAt(helper, MACHINE, block, type);
 	}

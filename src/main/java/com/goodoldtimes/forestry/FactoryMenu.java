@@ -217,13 +217,16 @@ public abstract class FactoryMenu extends AbstractContainerMenu {
 
 	/**
 	 * Moves a shift-clicked stack into the machine, with {@link #moveItemStackTo} over ranges of
-	 * its slots; by default each run of neighbouring slots the player may fill, in order. A range
-	 * never covers an output: the game merges into a slot without asking whether it takes items.
+	 * its slots; by default, as in the original, first onto the same item in any slot the player may
+	 * fill, then into each run of neighbouring ones, in order. A range never covers an output: the game merges into a slot without asking whether it takes items.
 	 *
 	 * @return whether anything moved
 	 */
 	protected boolean moveToMachine(ItemStack stack) {
 		boolean moved = false;
+		for (int slot = 0; slot < layout.places.size(); slot++) {
+			moved |= layout.places.get(slot).takes() && topUp(stack, slot);
+		}
 		int from = 0;
 		while (from < layout.places.size()) {
 			int to = from;
@@ -236,6 +239,11 @@ public abstract class FactoryMenu extends AbstractContainerMenu {
 			from = to + 1;
 		}
 		return moved;
+	}
+
+	/** Moves what fits of the stack onto the same item in one slot; an empty slot stays empty. */
+	protected final boolean topUp(ItemStack stack, int slot) {
+		return !stack.isEmpty() && getSlot(slot).hasItem() && moveItemStackTo(stack, slot, slot + 1, false);
 	}
 
 	@Override

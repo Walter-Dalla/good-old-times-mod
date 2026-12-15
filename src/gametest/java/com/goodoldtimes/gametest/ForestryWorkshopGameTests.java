@@ -715,6 +715,20 @@ public class ForestryWorkshopGameTests {
 		});
 	}
 
+	/** A shift-click tops up the same item in the resource slot before it uses an empty stash slot. */
+	@GameTest
+	public void moistenerShiftClickTopsUpTheResourceFirst(GameTestHelper helper) {
+		MoistenerBlockEntity moistener = moistenerAt(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		MoistenerMenu menu = MoistenerMenu.server(0, player.getInventory(), moistener);
+		moistener.setItem(MoistenerRule.RESOURCE_SLOT, new ItemStack(Items.COBBLESTONE, 60));
+		player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 10));
+		menu.quickMoveStack(player, MOISTENER_HOTBAR);
+		checkSlot(helper, moistener, MoistenerRule.RESOURCE_SLOT, Items.COBBLESTONE, 64);
+		checkSlot(helper, moistener, STASH_SLOT, Items.COBBLESTONE, 6);
+		helper.succeed();
+	}
+
 	/** With every slot full of another item a shift-click moves nothing and says so. */
 	@GameTest
 	public void shiftClickWithNoRoomMovesNothing(GameTestHelper helper) {
