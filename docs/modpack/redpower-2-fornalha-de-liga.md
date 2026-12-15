@@ -65,6 +65,15 @@ Os valores de combustível são os da fornalha do jogo. Um combustível com reci
 
 Os três contadores vão para a tela: a chama mostra o tempo de queima sobre a queima total (vazia quando a queima total é 0), e a seta o progresso sobre 200.
 
+## Tela
+
+Janela de 176 x 166, a textura original. O nome do bloco fica em (60, 6) e o rótulo do inventário em (8, 72), em cinza escuro. Posições em relação ao canto da janela:
+
+- **Chama**, só com fogo aceso: com `l` = tempo de queima x 12 / queima total (inteiro, para baixo), um recorte de 14 x (`l` + 2) em (17, 37 - `l`), tirado da textura em (176, 12 - `l`). Ela some de cima para baixo e, enquanto houver fogo, restam ao menos duas linhas.
+- **Seta**, sempre: com `c` = progresso x 24 / 200, um recorte de (`c` + 1) x 16 em (107, 34), tirado da textura em (176, 14). Parada, ela já mostra uma coluna.
+
+A conta fica em `AlloyFurnaceGeometry`, no pacote `com.goodoldtimes.client.redpower`.
+
 ## Receitas
 
 Uma receita é uma lista de ingredientes, cada um com uma quantidade, e um resultado.
