@@ -919,6 +919,31 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:ruby_pickaxe` | item | `redpower` | redpower-world |
+| `good-old-times:ruby_axe` | item | `redpower` | redpower-world |
+| `good-old-times:ruby_shovel` | item | `redpower` | redpower-world |
+| `good-old-times:ruby_sword` | item | `redpower` | redpower-world |
+| `good-old-times:ruby_hoe` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_pickaxe` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_axe` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_shovel` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_sword` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_hoe` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_pickaxe` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_axe` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_shovel` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_sword` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_hoe` | item | `redpower` | redpower-world |
+| `good-old-times:wooden_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:stone_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:iron_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:golden_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:diamond_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:ruby_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:athame` | item | `redpower` | redpower-world |
+| `good-old-times:disjunction` | encantamento | `redpower` | redpower-world |
 
 ### RedPower 2: pintura
 

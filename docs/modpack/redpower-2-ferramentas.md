@@ -44,6 +44,7 @@ Um item por pilha. Usos:
 
 - As 25 posições são percorridas com x de −2 a 2 e, para cada x, z de −2 a 2.
 - Planta é o que a 1.2.5 tratava como tal: flores, grama, samambaia, arbusto morto, mudas, cogumelos, trigo, hastes de abóbora e melancia, fungo do Nether, vitória-régia, e a flor de índigo e o linho do próprio RedPower. Folhas, trepadeiras e cana-de-açúcar não são.
+- O original só solta os itens quando o jogador pode colher o bloco. Para plantas isso não muda nada: nenhuma exige ferramenta.
 - O golpe que cortou alguma planta gasta **1 uso**, não importa quantas. O que não cortou nenhuma não gasta nada.
 
 **Receita** (M = o material: tábuas, pedregulho, barra de ferro, barra de ouro, diamante ou a gema; G = graveto):
@@ -59,6 +60,7 @@ G M .
 Uma adaga de prata com 100 usos, da família das espadas: aceita os encantamentos delas, com valor de encantamento 30.
 
 - Dano 1 em qualquer alvo, e **25** no enderman e no dragão do End.
+- No dragão, isso é o que o código do original declara, não o que se via no jogo: na 1.2.5 o jogador sempre acerta uma parte do corpo do dragão, que a comparação do mod não reconhecia, e o dano ficava em 1. O mesmo valia para a Disjunção, porque nenhum encantamento de dano agia sobre as partes. Aqui os dois valem em qualquer parte; fora da cabeça, o dragão reduz o golpe, como faz com qualquer arma.
 - Escava todo bloco na velocidade da mão, sem a vantagem da espada em teia.
 
 **Receita:** uma barra de prata em cima de um graveto.

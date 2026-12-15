@@ -69,6 +69,17 @@ class SickleRuleTest {
 		assertEquals(Set.of(), field.plants);
 	}
 
+	/** When the middle cell still holds a plant, it is cut with the others, in its turn. */
+	@Test
+	void aPlantInTheBrokenCellIsCutToo() {
+		Field field = new Field();
+		field.plants.addAll(SickleRule.cells(10, 64, -5));
+		assertTrue(SickleRule.harvest(field, 10, 64, -5));
+		assertEquals(25, field.dropped.size());
+		assertEquals(SickleRule.cells(10, 64, -5), field.dropped);
+		assertEquals(Set.of(), field.plants);
+	}
+
 	@Test
 	void otherHeightsAndCellsOutsideTheSquareStay() {
 		Field field = new Field();
