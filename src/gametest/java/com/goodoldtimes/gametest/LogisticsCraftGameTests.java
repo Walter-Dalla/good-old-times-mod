@@ -4,17 +4,27 @@ import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.chest;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
+import com.goodoldtimes.buildcraft.AutoWorkbenchBlockEntity;
+import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
 import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
+import com.goodoldtimes.logisticspipes.CraftingLogic;
+import com.goodoldtimes.logisticspipes.CraftingPipeMenu;
+import com.goodoldtimes.logisticspipes.GhostMenu;
+import com.goodoldtimes.logisticspipes.ItemKey;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsLevel;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
 import com.goodoldtimes.logisticspipes.SatelliteLogic;
 import com.goodoldtimes.logisticspipes.SatelliteMenu;
+import com.goodoldtimes.logisticspipes.logic.GhostSlots.Ghost;
 import com.goodoldtimes.logisticspipes.routing.RouterNet;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -22,8 +32,10 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +53,7 @@ public class LogisticsCraftGameTests {
 	private static final BlockPos PROVIDER = new BlockPos(1, 2, 3);
 	private static final BlockPos STOCK = PROVIDER.west();
 	private static final BlockPos CRAFTER = PROVIDER.east(3);
+	private static final BlockPos MACHINE = CRAFTER.above();
 	private static final BlockPos REQUEST = PROVIDER.east(5);
 	private static final BlockPos TARGET = REQUEST.east();
 	/** Beside the crafter, with its chest. */
@@ -142,6 +155,119 @@ public class LogisticsCraftGameTests {
 		lostStackIsAskedForOnce(helper, TARGET, REQUEST);
 	}
 
+	/** The pattern of an iron pickaxe, four ingots and two sticks in five slots: each item once, from the first slot on. */
+	@GameTest
+	public void importCopiesTheTableGridCompacted(GameTestHelper helper) {
+		Container grid = crafterWithTable(helper).grid();
+		grid.setItem(0, new ItemStack(Items.IRON_INGOT, 2));
+		grid.setItem(1, new ItemStack(Items.IRON_INGOT));
+		grid.setItem(2, new ItemStack(Items.IRON_INGOT));
+		grid.setItem(4, new ItemStack(Items.STICK));
+		grid.setItem(7, new ItemStack(Items.STICK));
+		CraftingLogic crafter = crafter(helper);
+		crafter.slots().set(5, key(Items.DIRT), 9);
+		helper.startSequence().thenWaitUntil(() -> joined(helper, CRAFTER)).thenExecute(() -> {
+			press(helper, CraftingPipeMenu.BUTTON_IMPORT);
+			shows(helper, crafter, Map.of(0, new Ghost<>(key(Items.IRON_INGOT), 4), 1, new Ghost<>(key(Items.STICK), 2),
+					CraftingLogic.RESULT_SLOT, new Ghost<>(key(Items.IRON_PICKAXE), 1)));
+			check(helper, grid.countItem(Items.IRON_INGOT) == 4 && grid.countItem(Items.STICK) == 2, "the table lost its pattern");
+
+			grid.clearContent();
+			press(helper, CraftingPipeMenu.BUTTON_IMPORT);
+			shows(helper, crafter, Map.of());
+		}).thenSucceed();
+	}
+
+	@GameTest
+	public void importWithoutATableChangesNothing(GameTestHelper helper) {
+		crafterWithChest(helper);
+		CraftingLogic crafter = crafter(helper);
+		crafter.slots().set(2, key(Items.DIRT), 9);
+		chest(helper, MACHINE).setItem(0, new ItemStack(Items.OAK_LOG));
+		helper.startSequence().thenWaitUntil(() -> joined(helper, CRAFTER)).thenExecute(() -> {
+			press(helper, CraftingPipeMenu.BUTTON_IMPORT);
+			shows(helper, crafter, Map.of(2, new Ghost<>(key(Items.DIRT), 9)));
+		}).thenSucceed();
+	}
+
+	/** Two satellites in reach: up to the last one, which stays, and down to none. Without its satellite the number stays, unlinked. */
+	@GameTest(maxTicks = 100)
+	public void satelliteButtonsStepThroughReachableIds(GameTestHelper helper) {
+		BlockPos other = CRAFTER.below();
+		for (BlockPos pos : List.of(SATELLITE, other)) {
+			helper.setBlock(pos, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+		}
+		reloadWithId(helper, SATELLITE, 7022);
+		reloadWithId(helper, other, 7021);
+		helper.setBlock(CRAFTER, LogisticsBlocks.block(LogisticsPipeKind.CRAFTING));
+		helper.startSequence().thenWaitUntil(() -> {
+			route(helper, CRAFTER, SATELLITE);
+			route(helper, CRAFTER, other);
+		}).thenExecute(() -> {
+			ServerPlayer player = wrench(helper, CRAFTER);
+			CraftingPipeMenu menu = (CraftingPipeMenu) player.containerMenu;
+			check(helper, menu.satelliteId() == 0 && !menu.satelliteLinked(), "it opens with satellite " + menu.satelliteId());
+			for (int id : new int[] {7021, 7022, 7022}) {
+				menu.clickMenuButton(player, CraftingPipeMenu.BUTTON_NEXT_SATELLITE);
+				check(helper, menu.satelliteId() == id && menu.satelliteLinked(), "up is " + menu.satelliteId() + ", not " + id);
+			}
+			for (int id : new int[] {7021, 0, 0}) {
+				menu.clickMenuButton(player, CraftingPipeMenu.BUTTON_PREVIOUS_SATELLITE);
+				check(helper, menu.satelliteId() == id && menu.satelliteLinked() == (id != 0), "down is " + menu.satelliteId() + ", not " + id);
+			}
+			menu.clickMenuButton(player, CraftingPipeMenu.BUTTON_NEXT_SATELLITE);
+			helper.setBlock(other, Blocks.AIR);
+			check(helper, menu.satelliteId() == 7021 && !menu.satelliteLinked(), "the satellite is gone, the menu has " + menu.satelliteId());
+			check(helper, !menu.clickMenuButton(player, 4), "there is a fifth button");
+			player.closeContainer();
+		}).thenSucceed();
+	}
+
+	/** The client's menu shows the satellite and the link the server sends, after the ten counts. */
+	@GameTest
+	public void clientCraftingMenuShowsWhatTheServerSends(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		CraftingPipeMenu menu = CraftingPipeMenu.client(1, player.getInventory(), helper.absolutePos(CRAFTER));
+		check(helper, menu.satelliteId() == 0 && !menu.satelliteLinked(), "it starts with satellite " + menu.satelliteId());
+		menu.setData(10, 70_000);
+		check(helper, menu.satelliteId() == 70_000 && !menu.satelliteLinked(), "70000 arrived as " + menu.satelliteId());
+		menu.setData(11, 1);
+		check(helper, menu.satelliteId() == 70_000 && menu.satelliteLinked(), "the link did not arrive");
+		menu.getSlot(CraftingLogic.RESULT_SLOT).set(new ItemStack(Items.STICK));
+		menu.setData(9, 127);
+		check(helper, GhostMenu.ghostCount(menu.getSlot(CraftingLogic.RESULT_SLOT)) == 127, "the result shows "
+				+ GhostMenu.ghostCount(menu.getSlot(CraftingLogic.RESULT_SLOT)));
+		helper.succeed();
+	}
+
+	/** Two ordered and one extra, loaded again: two arrive and one leaves. Orders that cannot be read are left out. */
+	@GameTest(maxTicks = 300)
+	public void craftOrdersAndExtrasSurviveSaveAndLoad(GameTestHelper helper) {
+		line(helper, LogisticsPipeKind.REQUEST);
+		crafterWithChest(helper);
+		crafter(helper).slots().set(CraftingLogic.RESULT_SLOT, key(Items.DIAMOND), 1);
+		helper.startSequence().thenWaitUntil(() -> route(helper, CRAFTER, REQUEST)).thenExecute(() -> {
+			crafter(helper).orderCraft(key(Items.DIAMOND), 2, pipe(helper, REQUEST).routerId());
+			crafter(helper).addExtras(key(Items.DIAMOND), 1);
+			CompoundTag saved = saved(helper, CRAFTER);
+			CompoundTag logic = saved.getCompoundOrEmpty("logic").copy();
+			ListTag orders = saved.getCompoundOrEmpty("logic").getListOrEmpty("orders");
+			CompoundTag whole = orders.getCompoundOrEmpty(0);
+			for (String key : List.of("item", "count", "destination")) {
+				CompoundTag broken = whole.copy();
+				broken.remove(key);
+				orders.add(broken);
+			}
+			reload(helper, CRAFTER, saved);
+			CompoundTag loaded = saved(helper, CRAFTER).getCompoundOrEmpty("logic");
+			check(helper, loaded.equals(logic), "saved " + logic + ", loaded " + loaded);
+			chest(helper, MACHINE).setItem(0, new ItemStack(Items.DIAMOND, 5));
+		}).thenWaitUntil(() -> holds(helper, TARGET, Items.DIAMOND, 2)).thenIdle(20).thenExecute(() -> {
+			holds(helper, MACHINE, Items.DIAMOND, 2);
+			check(helper, crafter(helper).extras(key(Items.DIAMOND)) == 0, "extras left: " + crafter(helper).extras(key(Items.DIAMOND)));
+		}).thenSucceed();
+	}
+
 	/** A stack of three iron ingots sent to the pipe at {@code to} is lost: its chest gets one. */
 	private static void lostStackIsAskedForOnce(GameTestHelper helper, BlockPos chest, BlockPos to) {
 		helper.startSequence().thenWaitUntil(() -> {
@@ -170,6 +296,41 @@ public class LogisticsCraftGameTests {
 			joined(helper, PROVIDER);
 			joined(helper, REQUEST);
 		}).thenExecute(() -> test.run(satellite(helper, PROVIDER), satellite(helper, REQUEST))).thenSucceed();
+	}
+
+	/** A crafting pipe at {@link #CRAFTER} with an automatic crafting table above it. */
+	private static AutoWorkbenchBlockEntity crafterWithTable(GameTestHelper helper) {
+		helper.setBlock(MACHINE, BuildCraftFactoryMachines.AUTO_WORKBENCH);
+		helper.setBlock(CRAFTER, LogisticsBlocks.block(LogisticsPipeKind.CRAFTING));
+		return helper.getBlockEntity(MACHINE, AutoWorkbenchBlockEntity.class);
+	}
+
+	/** A crafting pipe at {@link #CRAFTER} with a chest above it, in the place of a machine. */
+	private static void crafterWithChest(GameTestHelper helper) {
+		helper.setBlock(MACHINE, Blocks.CHEST);
+		helper.setBlock(CRAFTER, LogisticsBlocks.block(LogisticsPipeKind.CRAFTING));
+	}
+
+	private static CraftingLogic crafter(GameTestHelper helper) {
+		return pipe(helper, CRAFTER).logic(CraftingLogic.class);
+	}
+
+	private static ItemKey key(Item item) {
+		return ItemKey.of(new ItemStack(item));
+	}
+
+	/** Opens the menu of the crafting pipe and presses one of its buttons. */
+	private static void press(GameTestHelper helper, int button) {
+		ServerPlayer player = wrench(helper, CRAFTER);
+		check(helper, ((CraftingPipeMenu) player.containerMenu).clickMenuButton(player, button), "button " + button + " did nothing");
+		player.closeContainer();
+	}
+
+	/** The template has these slots and no other. */
+	private static void shows(GameTestHelper helper, CraftingLogic crafter, Map<Integer, Ghost<ItemKey>> expected) {
+		for (int slot = 0; slot < crafter.slots().size(); slot++) {
+			check(helper, Objects.equals(crafter.slots().get(slot), expected.get(slot)), "slot " + slot + " shows " + crafter.slots().get(slot));
+		}
 	}
 
 	private static SatelliteLogic satellite(GameTestHelper helper, BlockPos pos) {

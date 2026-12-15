@@ -26,11 +26,16 @@ public final class LogisticsCrafting {
 	public static final ExtendedMenuType<SatelliteMenu, BlockPos> SATELLITE_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("logistics_satellite"), new ExtendedMenuType<>(SatelliteMenu::client, BlockPos.STREAM_CODEC));
 
+	/** The screen of a crafting pipe, {@code good-old-times:logistics_crafting}; it opens with the pipe's position. */
+	public static final ExtendedMenuType<CraftingPipeMenu, BlockPos> CRAFTING_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("logistics_crafting"), new ExtendedMenuType<>(CraftingPipeMenu::client, BlockPos.STREAM_CODEC));
+
 	private LogisticsCrafting() {
 	}
 
 	/** Called from {@code LogisticsPipes.register()}. */
 	public static void register() {
+		PipeLogics.register(LogisticsPipeKind.CRAFTING, CraftingLogic::new);
 		PipeLogics.register(LogisticsPipeKind.SATELLITE, SatelliteLogic::new);
 	}
 
