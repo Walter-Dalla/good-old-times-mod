@@ -8,21 +8,27 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * Reads the alloy furnace's recipes written by {@code runDatagen} as plain files, against the table
+ * Reads the alloy furnace's recipes and advancements written by {@code runDatagen} as plain files, against the table
  * of {@code docs/modpack/redpower-2-fornalha-de-liga.md}. No game class is loaded.
  */
 class RedPowerAlloyRecipeDataTest {
 	private static final Path RECIPES = Path.of("src/main/generated/data/good-old-times/recipe/alloy_smelting");
+	private static final Path ADVANCEMENTS = Path.of("src/main/generated/data/good-old-times/advancement/redpower");
+	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
 	private static final String NS = "good-old-times:";
 	private static final String IRON = "minecraft:iron_ingot";
 	private static final String GOLD = "minecraft:gold_ingot";
@@ -110,6 +116,37 @@ class RedPowerAlloyRecipeDataTest {
 	void theIronRecipeOfTheRedAlloySortsBeforeTheCopperOne() {
 		List<String> redAlloy = table().keySet().stream().filter(id -> id.startsWith("red_alloy_ingot")).sorted().toList();
 		assertEquals(List.of("red_alloy_ingot_from_iron_ingot", "red_alloy_ingot_with_copper_ingot"), redAlloy);
+	}
+
+	/** Name, parent, icon and the item that earns it, of every advancement of the furnace. */
+	static Stream<Arguments> advancements() {
+		return Stream.of(
+				Arguments.of("root", null, "alloy_furnace", "minecraft:bricks"),
+				Arguments.of("alloy_furnace", "root", "alloy_furnace", NS + "alloy_furnace"),
+				Arguments.of("red_alloy", "alloy_furnace", "red_alloy_ingot", NS + "red_alloy_ingot"),
+				Arguments.of("blue_alloy", "alloy_furnace", "blue_alloy_ingot", NS + "blue_alloy_ingot"),
+				Arguments.of("brass", "alloy_furnace", "brass_ingot", NS + "brass_ingot"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("advancements")
+	void advancementHasItsParentIconItemAndNames(String name, String parent, String icon, String item) throws IOException {
+		JsonObject advancement = read(ADVANCEMENTS.resolve(name + ".json"));
+		assertEquals(parent == null ? null : NS + "redpower/" + parent,
+				advancement.has("parent") ? advancement.get("parent").getAsString() : null, name);
+		JsonObject display = advancement.getAsJsonObject("display");
+		assertEquals(NS + icon, display.getAsJsonObject("icon").get("id").getAsString(), name);
+		JsonObject criteria = advancement.getAsJsonObject("criteria");
+		assertEquals(Set.of("has"), criteria.keySet(), name);
+		JsonObject has = criteria.getAsJsonObject("has");
+		assertEquals("minecraft:inventory_changed", has.get("trigger").getAsString(), name);
+		assertEquals(item, has.getAsJsonObject("conditions").getAsJsonArray("items").get(0).getAsJsonObject().get("items").getAsString(), name);
+		for (String part : List.of("title", "description")) {
+			String key = "advancements.good-old-times.redpower." + name + "." + part;
+			assertEquals(key, display.getAsJsonObject(part).get("translate").getAsString(), name);
+			assertTrue(read(LANG.resolve("en_us.json")).has(key), key);
+			assertTrue(read(LANG.resolve("pt_br.json")).has(key), key);
+		}
 	}
 
 	/** A count left out is 1. */

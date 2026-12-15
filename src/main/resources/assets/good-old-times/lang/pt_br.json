@@ -721,5 +721,15 @@
 	"block.good-old-times.brown_lamp": "Lâmpada Marrom",
 	"block.good-old-times.green_lamp": "Lâmpada Verde",
 	"block.good-old-times.red_lamp": "Lâmpada Vermelha",
-	"block.good-old-times.black_lamp": "Lâmpada Preta"
+	"block.good-old-times.black_lamp": "Lâmpada Preta",
+	"advancements.good-old-times.redpower.root.title": "RedPower 2",
+	"advancements.good-old-times.redpower.root.description": "Ligas, gemas e lâmpadas coloridas",
+	"advancements.good-old-times.redpower.alloy_furnace.title": "Fornalha de Liga",
+	"advancements.good-old-times.redpower.alloy_furnace.description": "Monte uma fornalha de liga com oito blocos de tijolos",
+	"advancements.good-old-times.redpower.red_alloy.title": "Liga Vermelha",
+	"advancements.good-old-times.redpower.red_alloy.description": "Funda redstone com ferro ou cobre num lingote de liga vermelha",
+	"advancements.good-old-times.redpower.blue_alloy.title": "Liga Azul",
+	"advancements.good-old-times.redpower.blue_alloy.description": "Funda prata e nikolita num lingote de liga azul",
+	"advancements.good-old-times.redpower.brass.title": "Latão",
+	"advancements.good-old-times.redpower.brass.description": "Funda estanho e cobre em lingotes de latão"
 }

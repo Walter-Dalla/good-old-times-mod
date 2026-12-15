@@ -2,6 +2,7 @@ package com.goodoldtimes.client.datagen;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreItems;
@@ -15,11 +16,16 @@ import com.goodoldtimes.redpower.RedPowerOres;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricAdvancementProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.AdvancementType;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
@@ -27,12 +33,14 @@ import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -56,6 +64,7 @@ final class RedPowerAlloyData {
 		pack.addProvider(AlloyRecipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
+		pack.addProvider(Advancements::new);
 	}
 
 	private static TagKey<Item> item(String path) {
@@ -207,6 +216,50 @@ final class RedPowerAlloyData {
 		@Override
 		public String getName() {
 			return "RedPower alloy loot";
+		}
+	}
+
+	/** The "RedPower 2" tab, under {@code advancement/redpower/}: each one is earned by having an item. */
+	static final class Advancements extends FabricAdvancementProvider {
+		Advancements(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		public void generateAdvancement(HolderLookup.Provider registries, Consumer<AdvancementHolder> writer) {
+			HolderGetter<Item> items = registries.lookupOrThrow(Registries.ITEM);
+			AdvancementHolder root = save(writer, "root", Advancement.Builder.advancement()
+					.rootDisplay(RedPowerAlloy.ALLOY_FURNACE_ITEM, text("root", "title"), text("root", "description"),
+							GoodOldTimes.id("block/alloy_furnace_side"), AdvancementType.TASK, false, false, false), items, Items.BRICKS);
+			AdvancementHolder furnace = task(writer, "alloy_furnace", root, items, RedPowerAlloy.ALLOY_FURNACE_ITEM);
+			task(writer, "red_alloy", furnace, items, RedPowerMaterials.RED_ALLOY_INGOT);
+			task(writer, "blue_alloy", furnace, items, RedPowerMaterials.BLUE_ALLOY_INGOT);
+			task(writer, "brass", furnace, items, RedPowerMaterials.BRASS_INGOT);
+		}
+
+		/** An advancement with the wanted item as its icon. */
+		private static AdvancementHolder task(Consumer<AdvancementHolder> writer, String name, AdvancementHolder parent, HolderGetter<Item> items,
+				Item wanted) {
+			return save(writer, name, Advancement.Builder.advancement().parent(parent)
+					.display(wanted, text(name, "title"), text(name, "description"), AdvancementType.TASK, true, true, false), items, wanted);
+		}
+
+		private static AdvancementHolder save(Consumer<AdvancementHolder> writer, String name, Advancement.Builder builder, HolderGetter<Item> items,
+				Item wanted) {
+			AdvancementHolder holder = builder
+					.addCriterion("has", InventoryChangeTrigger.TriggerInstance.hasItems(ItemPredicate.Builder.item().of(items, wanted)))
+					.build(GoodOldTimes.id("redpower/" + name));
+			writer.accept(holder);
+			return holder;
+		}
+
+		private static Component text(String name, String part) {
+			return Component.translatable("advancements.good-old-times.redpower." + name + "." + part);
+		}
+
+		@Override
+		public String getName() {
+			return "RedPower alloy advancements";
 		}
 	}
 
