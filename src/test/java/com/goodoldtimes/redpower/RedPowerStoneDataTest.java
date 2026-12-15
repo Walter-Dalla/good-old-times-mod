@@ -115,12 +115,23 @@ class RedPowerStoneDataTest {
 	}
 
 	@Test
+	void volcanoTriesOneFourOrNineTimesPerChunkAtTheBottomOfTheWorld() throws IOException {
+		assertEquals(NS + "volcano", worldgen("feature/volcano").get("type").getAsString());
+		JsonArray placement = placement("volcano");
+		JsonObject count = placement.get(0).getAsJsonObject().getAsJsonObject("count");
+		assertEquals("minecraft:weighted_list", count.get("type").getAsString());
+		assertEquals(JsonParser.parseString("[{\"data\": 1, \"weight\": 8}, {\"data\": 4, \"weight\": 1}, {\"data\": 9, \"weight\": 1}]"),
+				count.get("distribution"));
+		assertHeight(placement, -64, -33);
+	}
+
+	@Test
 	void biomeModifierAddsTheStonesToTheOverworld() throws IOException {
 		JsonObject json = read(DATA.resolve("good-old-times/fabric/biome_modifier/add_redpower_stone.json"));
 		assertEquals("fabric:add_features", json.get("type").getAsString());
 		assertEquals("#minecraft:is_overworld", json.get("biomes").getAsString());
 		assertEquals("underground_ores", json.get("step").getAsString());
-		assertEquals(JsonParser.parseString("\"good-old-times:marble\""), json.get("features"));
+		assertEquals(JsonParser.parseString("[\"good-old-times:marble\", \"good-old-times:volcano\"]"), json.get("features"));
 	}
 
 	private static JsonObject worldgen(String path) throws IOException {

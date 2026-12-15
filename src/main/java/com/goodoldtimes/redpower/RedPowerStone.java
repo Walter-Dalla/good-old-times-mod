@@ -16,8 +16,8 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * Registration of RedPower 2's stones: marble, basalt, their bricks and the basalt cobblestone, in
- * the order the creative tab lists them, and the feature type of the marble in the world
- * ({@link MarbleFeature}).
+ * the order the creative tab lists them, and the feature types of the marble and the
+ * volcano in the world ({@link MarbleFeature}, {@link VolcanoFeature}).
  */
 public final class RedPowerStone {
 	public static final Block MARBLE = CoreBlocks.register("marble", Block::new, BlockBehaviour.Properties.of()
@@ -55,6 +55,9 @@ public final class RedPowerStone {
 	/** The feature type of {@link MarbleFeature}, {@code good-old-times:marble}. */
 	public static final MapCodec<MarbleFeature> MARBLE_TYPE = Registry.register(BuiltInRegistries.FEATURE_TYPE,
 			GoodOldTimes.id("marble"), MarbleFeature.CODEC);
+	/** The feature type of {@link VolcanoFeature}, {@code good-old-times:volcano}. */
+	public static final MapCodec<VolcanoFeature> VOLCANO_TYPE = Registry.register(BuiltInRegistries.FEATURE_TYPE,
+			GoodOldTimes.id("volcano"), VolcanoFeature.CODEC);
 
 	private RedPowerStone() {
 	}

@@ -1,6 +1,9 @@
 {
   "type": "fabric:add_features",
   "biomes": "#minecraft:is_overworld",
-  "features": "good-old-times:marble",
+  "features": [
+    "good-old-times:marble",
+    "good-old-times:volcano"
+  ],
   "step": "underground_ores"
 }

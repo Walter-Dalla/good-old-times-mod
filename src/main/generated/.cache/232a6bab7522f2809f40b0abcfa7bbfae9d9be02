@@ -1,7 +1,7 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Core worldgen
 ec14aba52c3f63488ebdd09235a157d490630e38 data/good-old-times/fabric/biome_modifier/add_apatite_ore.json
 0ff9599cf253d10910ed2b68f6ec8c91988ec6bf data/good-old-times/fabric/biome_modifier/add_oil_deposit.json
-23c95d873f60fb8a36c7d3fd24a78414e1af89ae data/good-old-times/fabric/biome_modifier/add_redpower_stone.json
+0e24493fac634d2826d3ea543f182410895733cd data/good-old-times/fabric/biome_modifier/add_redpower_stone.json
 f6e4552559d8633a7a203ee600bd50e44c71c587 data/good-old-times/fabric/biome_modifier/add_rubber_tree_forest.json
 90f9785253729009ccb94b5c62adf73d05cd1830 data/good-old-times/fabric/biome_modifier/add_rubber_tree_jungle.json
 0904c8d490ea5ea6fe104e97920c2e2055baee2e data/good-old-times/fabric/biome_modifier/add_rubber_tree_swamp.json
@@ -15,6 +15,7 @@ be5a7c20d810ea24466f0c1a03e9c1a115208935 data/good-old-times/worldgen/feature/or
 b37cae81f8390eb3c58b399f7d21b8d0b1eb8c35 data/good-old-times/worldgen/feature/ore_tin_large.json
 102826e5bfeef073ac5b485c9bee0e32fe779be1 data/good-old-times/worldgen/feature/ore_uranium.json
 559f670ce0860d8e7baa667afa6fdb6ed0aa545e data/good-old-times/worldgen/feature/rubber_tree.json
+54920b59f34005fa0c8a35af2c1c2c6b39bca06a data/good-old-times/worldgen/feature/volcano.json
 b222fb2ef334efcc4bb2501f76cc830cf96b2946 data/good-old-times/worldgen/placed_feature/marble.json
 245b41acfda08f17dcd94c7df9877bb202dceadd data/good-old-times/worldgen/placed_feature/oil_deposit.json
 88af52c7bae063b64a6c6522027444a247bbaa04 data/good-old-times/worldgen/placed_feature/ore_apatite.json
@@ -24,3 +25,4 @@ aa405fefdfb0647da09f0b44b04721c33e6742c0 data/good-old-times/worldgen/placed_fea
 8ae22a599a5da6b831c03ceaf06ef769dee85cf7 data/good-old-times/worldgen/placed_feature/rubber_tree_forest.json
 474e953b45b4cff609a824701af30f30b9e5afcb data/good-old-times/worldgen/placed_feature/rubber_tree_swamp.json
 1c73033fb4935fe13c7905750b5b94edc513a77f data/good-old-times/worldgen/placed_feature/rubber_tree_taiga.json
+3a5d89842c588f93a6a59b247c8f5eb0a95a67ae data/good-old-times/worldgen/placed_feature/volcano.json

@@ -6,6 +6,7 @@ import java.util.concurrent.CompletableFuture;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.MarbleFeature;
 import com.goodoldtimes.redpower.RedPowerStone;
+import com.goodoldtimes.redpower.VolcanoFeature;
 
 import net.fabricmc.fabric.api.biome.v1.data.BiomeModifier;
 import net.fabricmc.fabric.api.biome.v1.data.BiomeModifiers;
@@ -28,6 +29,10 @@ import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.util.valueproviders.WeightedListInt;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -42,11 +47,13 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 /**
  * Data of RedPower 2's stones: recipes, loot and models of the blocks of {@link RedPowerStone}, and
- * the marble in the world generation. Added from {@link RedPowerData}.
+ * the marble and the volcano in the world generation. Added from {@link RedPowerData}.
  */
 final class RedPowerStoneData {
 	static final ResourceKey<Feature> MARBLE = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("marble"));
 	static final ResourceKey<PlacedFeature> PLACED_MARBLE = ResourceKey.create(Registries.PLACED_FEATURE, GoodOldTimes.id("marble"));
+	static final ResourceKey<Feature> VOLCANO = ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("volcano"));
+	static final ResourceKey<PlacedFeature> PLACED_VOLCANO = ResourceKey.create(Registries.PLACED_FEATURE, GoodOldTimes.id("volcano"));
 	static final ResourceKey<BiomeModifier> ADD_REDPOWER_STONE = ResourceKey.create(BiomeModifiers.REGISTRY_KEY, GoodOldTimes.id("add_redpower_stone"));
 
 	private RedPowerStoneData() {
@@ -61,15 +68,27 @@ final class RedPowerStoneData {
 
 	private static void features(BootstrapContext<Feature> context) {
 		context.register(MARBLE, new MarbleFeature());
+		context.register(VOLCANO, new VolcanoFeature());
 	}
 
-	/** Marble: four tries per chunk, each on a random column, origin uniform from Y 32 to 63. */
+	/**
+	 * Both on random columns of the chunk. Marble: four tries, origin uniform from Y 32 to 63.
+	 * Volcano: one try in 8 of 10 chunks, four in 1 and nine in 1; origin uniform from Y -64 to -33,
+	 * the lowest 32 blocks of today's world as 1.2.5's Y 0 to 31 were of its own.
+	 */
 	private static void placedFeatures(BootstrapContext<PlacedFeature> context) {
 		HolderGetter<Feature> features = context.lookup(Registries.FEATURE);
 		context.register(PLACED_MARBLE, new PlacedFeature(features.getOrThrow(MARBLE), List.of(
 				CountPlacement.of(4),
 				InSquarePlacement.spread(),
 				HeightRangePlacement.uniform(VerticalAnchor.absolute(32), VerticalAnchor.absolute(63)),
+				BiomeFilter.biome())));
+		WeightedList<IntProvider> tries = WeightedList.<IntProvider>builder()
+				.add(ConstantInt.of(1), 8).add(ConstantInt.of(4), 1).add(ConstantInt.of(9), 1).build();
+		context.register(PLACED_VOLCANO, new PlacedFeature(features.getOrThrow(VOLCANO), List.of(
+				CountPlacement.of(new WeightedListInt(tries)),
+				InSquarePlacement.spread(),
+				HeightRangePlacement.uniform(VerticalAnchor.absolute(-64), VerticalAnchor.absolute(-33)),
 				BiomeFilter.biome())));
 	}
 
@@ -78,7 +97,7 @@ final class RedPowerStoneData {
 		HolderGetter<PlacedFeature> placed = context.lookup(Registries.PLACED_FEATURE);
 		context.register(ADD_REDPOWER_STONE, BiomeModifiers.addFeatures(
 				context.lookup(Registries.BIOME).getOrThrow(BiomeTags.IS_OVERWORLD),
-				HolderSet.direct(placed.getOrThrow(PLACED_MARBLE)),
+				HolderSet.direct(placed.getOrThrow(PLACED_MARBLE), placed.getOrThrow(PLACED_VOLCANO)),
 				GenerationStep.Decoration.UNDERGROUND_ORES));
 	}
 

@@ -840,6 +840,8 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 | `good-old-times:basalt_brick` | item | `redpower` | redpower-world |
 | `good-old-times:marble` | feature | `redpower` | redpower-world |
 | `good-old-times:marble` | placed feature | `redpower` | redpower-world |
+| `good-old-times:volcano` | feature | `redpower` | redpower-world |
+| `good-old-times:volcano` | placed feature | `redpower` | redpower-world |
 | `good-old-times:add_redpower_stone` | modificador de bioma | `redpower` | redpower-world |
 
 ### RedPower 2: plantas
