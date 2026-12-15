@@ -183,6 +183,21 @@ public class LogisticsSupplyGameTests {
 		helper.succeed();
 	}
 
+	/** Taken off the list, an item keeps its count while the world runs; a load forgets it, and the item listed again is requested whole. */
+	@GameTest(maxTicks = 300)
+	public void loadForgetsWhatIsOnTheWayOfAnUnlistedItem(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 64, 0);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> supplier.items().set(0, key(Items.IRON_INGOT), 6))
+				.thenWaitUntil(() -> onTheWay(helper, supplier, 6))
+				.thenExecute(() -> {
+					supplier.items().set(0, key(Items.DIAMOND), 1);
+					onTheWay(helper, supplier, 6);
+					CompoundTag saved = pipe(helper, SUPPLIER).saveWithFullMetadata(helper.getLevel().registryAccess());
+					onTheWay(helper, loaded(helper, saved).logic(SupplierLogic.class), 0);
+				}).thenSucceed();
+	}
+
 	private static CompoundTag onTheWay(String item, int count) {
 		CompoundTag stack = new CompoundTag();
 		stack.putString("id", item);

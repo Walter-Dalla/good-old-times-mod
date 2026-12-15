@@ -106,5 +106,6 @@ Os três canos fornecedores gravam, no filho `logic` dos dados do cano:
 | `onTheWay` | os três | o que foi pedido e ainda não chegou: lista de `item` (pilha de 1) e `count` | nada a caminho |
 
 - Uma entrada de `onTheWay` sem item legível ou com `count` menor que 1 é ignorada; as outras carregam.
+- No fornecedor e no fornecedor de líquido, a conta de um item que saiu da lista continua enquanto o mundo está aberto, como no original, e é esquecida ao carregar.
 - A conta não diz de que cano os itens vêm. Se quem os devia não existe mais, nada acontece ao carregar: ela só diminui quando um item chega ou se perde no caminho.
 - A falha do último pedido não é salva. Depois de carregado, o cano espera 20 ticks e refaz a conta.

@@ -2,6 +2,7 @@ package com.goodoldtimes.logisticspipes;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.logisticspipes.logic.SupplierRule;
@@ -79,6 +80,11 @@ public final class LogisticsSupplying {
 		/** How many of an item were requested and have neither come nor been lost. */
 		public int onTheWay(ItemKey item) {
 			return onTheWay.getOrDefault(item, 0);
+		}
+
+		/** Forgets what is on the way of every item but these. */
+		void forgetOthers(Set<ItemKey> items) {
+			onTheWay.keySet().retainAll(items);
 		}
 
 		/**
@@ -200,10 +206,15 @@ public final class LogisticsSupplying {
 			output.putBoolean(PARTIAL_TAG, partial);
 		}
 
+		/**
+		 * What is on the way of an item no longer listed is forgotten here, and only here: while the
+		 * world runs the count stays, as in the original, which lost every count with the world.
+		 */
 		@Override
 		public void load(ValueInput input) {
 			super.load(input);
 			items.load(input, ITEMS_TAG);
+			forgetOthers(items.keys());
 			partial = input.getBooleanOr(PARTIAL_TAG, false);
 		}
 	}
