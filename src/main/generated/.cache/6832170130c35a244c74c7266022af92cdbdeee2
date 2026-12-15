@@ -1,0 +1,14 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Logistics Pipes loot
+3d8ed817cfe16fe47e926f257231ee716e999f1c data/good-old-times/loot_table/blocks/basic_logistics_pipe.json
+245fe77d4df3db6c8e383d9813e3f3c30510dfd4 data/good-old-times/loot_table/blocks/builder_supplier_logistics_pipe.json
+e1876bc702728010ea8c7b801fe8f0ebe11f7761 data/good-old-times/loot_table/blocks/crafting_logistics_pipe.json
+1d441b99e51bb8bdb068706ddae43320167f59e8 data/good-old-times/loot_table/blocks/liquid_supplier_logistics_pipe.json
+7699b1486b625e2f83b9ed2f156910f3a70f3abb data/good-old-times/loot_table/blocks/logistics_chassis_mk1.json
+019df93fe4961c490cb4694cf8b84de88a880e15 data/good-old-times/loot_table/blocks/logistics_chassis_mk2.json
+eaf87aa1d8c1410fec5eb9fd442a2c81fd456ff7 data/good-old-times/loot_table/blocks/logistics_chassis_mk3.json
+49757b95cc515a1df8ea2c38f03bc79709137e4a data/good-old-times/loot_table/blocks/logistics_chassis_mk4.json
+0cf89d0b577c7fb519c41d17670a2510e9a11ca5 data/good-old-times/loot_table/blocks/logistics_chassis_mk5.json
+5da3aabc8aca54caec6888cfc7ea432b7da1cb97 data/good-old-times/loot_table/blocks/provider_logistics_pipe.json
+37a496d6c98902db6eee6851a5f28c64c2402c0b data/good-old-times/loot_table/blocks/request_logistics_pipe.json
+17cf7d43005c8fbcaf27d5ec9c391c12820ad4f4 data/good-old-times/loot_table/blocks/satellite_logistics_pipe.json
+d0d743acf4ad3ee1494f38501b61ad0bd91f2b14 data/good-old-times/loot_table/blocks/supplier_logistics_pipe.json
