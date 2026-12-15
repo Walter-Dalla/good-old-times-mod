@@ -73,7 +73,7 @@ Os nove ids de `ModuleKind`, na ordem do enum.
 |---|---|
 | DEFAULT | o lado onde o módulo está ligado |
 | TOP | só o lado de cima |
-| SIDE | só os lados horizontais |
+| SIDE | uma face horizontal fixa (a sul): não são aceitos todos os lados horizontais |
 | BOTTOM | só o lado de baixo |
 
 ## Constantes
