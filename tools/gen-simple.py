@@ -11,8 +11,7 @@ From the table (example: tools/gen-simple.example.json) it writes, in the patter
     lang/en_us.json and lang/pt_br.json                               names, appended
     docs/modpack/ids.md                                               id rows of the section
 
-It is a scaffold: the result is ordinary code to go on editing by hand. An empty class that an
-earlier lane left (only a private constructor and empty static methods) is filled in, keeping its
+It is a scaffold: the result is ordinary code to go on editing by hand. An empty class that earlier lane left (only a private constructor and empty static methods) (only a private constructor and empty static methods) is filled in, keeping its
 other empty methods (its comments and imports are replaced); a Java file with any other content is
 refused, and so is a name or an id row that says something else. With any error nothing is written. Running it again on an untouched
 result changes nothing.
@@ -511,13 +510,19 @@ def data_test(table):
     return "\n".join(head + out + ["}", ""])
 
 
-EMPTY_METHOD = re.compile(r"^\t(?:public )?static void (\w+)\([^()]*\) \{\n\t\}\n", re.M)
+EMPTY_METHOD = re.compile(r"^\t(?:public )?static void (\w+)\(([^()]*)\) \{\n\t\}\n", re.M)
 
 
 def over_existing(path, text, old):
     """What to write where `old` is: `text` with the other empty static methods of `old` kept."""
     entry = "register" if "\tstatic void register(" in text else "addProviders"
-    kept = [match.group(0) for match in EMPTY_METHOD.finditer(old) if match.group(1) not in ("register", "addProviders")]
+    kept = []
+    for match in EMPTY_METHOD.finditer(old):
+        if match.group(1) in ("register", "addProviders"):
+            continue
+        if match.group(2):
+            fail(path, "the empty method %s has parameters: their imports would be lost" % match.group(1))
+        kept.append(match.group(0))
     merged = text.replace("\tstatic void %s(" % entry, "".join(one + "\n" for one in kept) + "\tstatic void %s(" % entry, 1)
     if merged == old:
         return merged
