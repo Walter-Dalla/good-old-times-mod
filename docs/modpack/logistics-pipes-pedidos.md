@@ -94,3 +94,20 @@ Quem pede pela tela recebe no chat uma destas mensagens:
 ## Trabalho em andamento
 
 O pedido em si é decidido de uma vez e não guarda estado. O que ele deixa nos canos são as ordens ainda por enviar e os extras dos canos de fabricação. Os dois **sobrevivem** a fechar e reabrir o mundo: o trabalho continua de onde parou (decisão do dono em 2026-12-15). É uma diferença: o original os perdia. As chaves salvas são descritas junto de cada cano.
+
+## Dados salvos
+
+O cano provedor (`ProviderLogic`) grava, no filho `logic` dos dados do cano:
+
+| Chave | Conteúdo | Ausente ou ilegível |
+|---|---|---|
+| `items` | o filtro: lista de `slot`, `item` (pilha de 1) e `count` | filtro vazio |
+| `exclude` | `true` = excluir os marcados | incluir |
+| `mode` | nome do modo de extração (`NORMAL`, `LEAVE_FIRST`...) | `NORMAL` |
+| `orders` | as ordens por enviar, na ordem da fila: `item` (pilha de 1), `count` (o que ainda falta enviar) e `destination` (id do roteador que recebe) | nenhuma ordem |
+
+- Uma ordem sem item legível, sem destino ou com `count` menor que 1 é ignorada; as outras carregam.
+- O destino não é conferido ao carregar, porque o cano dele pode estar num chunk que ainda não carregou. Se ele não existe mais, os itens saem assim mesmo e ganham outro destino no centro do primeiro cano logístico, como quando o cano de destino é quebrado.
+- Depois de carregado, o cano espera 20 ticks antes de voltar a enviar.
+
+O cano de pedido (`RequestLogic`) não salva nada: o histórico de disponibilidade (uma amostra a cada 1200 ticks, no máximo 20) recomeça vazio, como no original.
