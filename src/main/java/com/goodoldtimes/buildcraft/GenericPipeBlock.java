@@ -305,12 +305,12 @@ public class GenericPipeBlock extends BaseEntityBlock {
 	}
 
 	/**
-	 * A click with an item, in the original's order: a pipe in hand is placed against this one; then
-	 * {@link #usedFirst} may answer, which BuildCraft's own pipes never do; the
+	 * A click with an item, in the original's order: a pipe in hand is placed against this one; the
 	 * wrench goes to the block entity, and when it does nothing there to the pipe's own click (the
 	 * diamond pipe's filter); a wire the pipe lacks, or a gate on a pipe without one, is used up and
 	 * set; otherwise a pipe with a gate opens it, and a pipe without one goes on to the click without
-	 * item.
+	 * item. Right after the pipe in hand, before the wrench, {@link #usedFirst} may answer the click;
+	 * BuildCraft's own pipes never do.
 	 */
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
