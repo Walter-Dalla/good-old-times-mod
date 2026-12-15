@@ -11,6 +11,7 @@ public final class LogisticsCraftingClient {
 
 	/** Called from {@code LogisticsPipesClient.register()}. */
 	public static void register() {
+		MenuScreens.register(LogisticsCoreClient.screens(), LogisticsCrafting.CRAFTING_MENU, CraftingPipeScreen::new);
 		MenuScreens.register(LogisticsCoreClient.screens(), LogisticsCrafting.SATELLITE_MENU, SatelliteScreen::new);
 	}
 }
