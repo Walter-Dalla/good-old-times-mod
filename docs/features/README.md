@@ -9,7 +9,7 @@ Um arquivo por mod recriado que já tem código próprio; os demais ficam só no
 | [ic2.md](ic2.md) | IndustrialCraft 2 | ic2, industrialcraft, EU, cabo, máquina, gerador, reator, item elétrico, chave inglesa, plantações, explosivos |
 | [advancedmachines.md](advancedmachines.md) | Advanced Machines | advanced machines, máquina avançada, macerador rotativo, advancedmachines |
 | [buildcraft.md](buildcraft.md) | BuildCraft | buildcraft, MJ, motor, cano, pedreira, refinaria, portão, gate, blueprint, preenchedor, laser, mesa de montagem, óleo |
-| [forestry.md](forestry.md) | Forestry | forestry, motor a turfa, motor a biogás, motor elétrico, biogerador, turfa, terra de pântano |
+| [forestry.md](forestry.md) | Forestry | forestry, motor a turfa, motor a biogás, motor elétrico, biogerador, turfa, terra de pântano, fermentador, alambique, engarrafadora, tanque de chuva, carpinteira, umidificador, centrífuga, espremedor, lata, cápsula |
 | [portalgun.md](portalgun.md) | Portal Gun | portal gun, portal, arma de portais, portalgun |
 | [enderstorage.md](enderstorage.md) | EnderStorage | enderstorage, ender chest, baú do ender, bolsa do ender, frequência |
 | — | Compact Solars | compact solars, painel solar compacto, arranjo solar, `SolarArrayBlock`, `SolarArrayRule`, `CompactSolars` |
