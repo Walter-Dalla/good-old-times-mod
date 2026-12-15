@@ -33,10 +33,10 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 10 | `bc-transport` | BuildCraft (2/5) | P-022 | 9 | 8 raias / 36 itens | feita (PR #12) |
 | 11 | `bc-factory` | BuildCraft (3/5) | P-023 | 10 | 12 raias / 41 itens em 5 ondas | feita (PR, ver `docs/reports/2026-12-13-bc-factory.md`) |
 | 12+13 | `bc-builders-gates` | BuildCraft (4 e 5/5) | P-024, P-025 | 10 | 25 raias / 81 itens em 5 ondas | feita (PR, ver `docs/reports/2026-12-14-bc-builders-gates.md`) |
-| 14+15 | `logistics` | Logistics Pipes (inteiro) | P-006, P-026 | 10 | ~12 raias / ~60 (plano: ~24) | a fazer |
+| 14+15 | `logistics` | Logistics Pipes (inteiro) | P-006, P-026 | 10 | 21 raias / 86 itens em 6 ondas | planejada (`docs/plans/logistics/`) |
 | 16 | `forestry-core` | Forestry (1/5) | P-007 | 2, 9, 12+13 | 7 raias / 27 itens em 4 ondas | feita (PR, ver `docs/reports/2026-12-14-forestry-core.md`) |
-| 17 | `forestry-factory` | Forestry (2/5) | P-027 | 16 | ~7 raias / ~35 (plano: ~14) | a fazer |
-| 18 | `forestry-cultivation` | Forestry (3/5) | P-028 | 16 | ~8 raias / ~38 (plano: ~15) | a fazer |
+| 17 | `forestry-factory` | Forestry (2/5) | P-027 | 16 | 18 raias / 70 itens em 4 ondas | planejada (`docs/plans/forestry-factory/`) |
+| 18 | `forestry-cultivation` | Forestry (3/5) | P-028 | 16 | 13 raias / 56 itens em 4 ondas | planejada (`docs/plans/forestry-cultivation/`) |
 | 19 | `forestry-apiculture` | Forestry (4/5) | P-029 | 17 | ~9 raias / ~45 (plano: ~18) | a fazer |
 | 20 | `forestry-storage` | Forestry (5/5) | P-030 | 19, 18, 12+13, 3 | ~5 raias / ~22 (plano: ~9) | a fazer |
 | 21 | `redpower-world` | RedPower 2 (1/7) | P-008 | 1, 12+13 | ~6 raias / ~28 (plano: ~11) | planejada (`docs/plans/redpower-world/`) |
@@ -49,13 +49,13 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 28 | `wireless-core` | Wireless Redstone (1/2) | P-012 | 22 | ~5 raias / ~25 (plano: ~10) | a fazer |
 | 29 | `wireless-addons` | Wireless Redstone (2/2) | P-037 | 28, 27 | ~5 raias / ~25 (plano: ~10) | a fazer |
 | 31 | `portalgun-core` | Portal Gun (1/3) | P-013 | 1 | ~5 raias / ~25 (plano: ~10) | feita (PR #21) |
-| 32 | `portalgun-devices` | Portal Gun (2/3) | P-038 | 31 | ~7 raias / ~35 (plano: ~14) | a fazer |
-| 33 | `portalgun-view` | Portal Gun (3/3) | P-039 | 31 | ~3 raias / ~12 (plano: ~5) | a fazer |
+| 32 | `portalgun-devices` | Portal Gun (2/3) | P-038 | 31 | 22 raias / 87 itens em 3 ondas | planejada (`docs/plans/portalgun-devices/`) |
+| 33 | `portalgun-view` | Portal Gun (3/3) | P-039 | 31 | 3 raias / 13 itens em 3 ondas, com parada do dono após o protótipo | planejada (`docs/plans/portalgun-view/`) |
 | 34 | `ee2-transmutation` | Equivalent Exchange 2 (1/3) | P-009 | 1, 3, 9, 16, 21 | ~6 raias / ~28 (plano: ~11) | a fazer |
 | 35 | `ee2-machines` | Equivalent Exchange 2 (2/3) | P-040 | 34 | ~6 raias / ~28 (plano: ~11) | a fazer |
 | 36 | `ee2-power-items` | Equivalent Exchange 2 (3/3) | P-041 | 35 | ~8 raias / ~40 (plano: ~16) | a fazer |
 
-Total restante: 24 execuções, ~162 raias, ~780 itens (plano original: ~349). Liberadas agora (com os PRs #7, #8, #10, #11 e #12 integrados): 30, 11, 12+13, 14+15, 16, 21 e 31.
+Total restante: 20 execuções (2026-12-15). Já planejadas: 30, 21, 14+15, 17, 18, 32 e 33 (cópias em `docs/plans/`; essas cinco últimas somam 77 raias / 312 itens). Liberadas agora: 30, 21, 14+15, 17, 18, 32 e 33. As demais esperam: 19 (17), 20 (19, 18), 22–27 (21), 28 (22), 29 (28, 27), 34–36 (21).
 
 Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fixa (análise, QA, PR) mais ~2,4 min por item de tempo ativo, e ~6 M tokens lidos do cache e ~32 k de saída por item; 87% dos tokens são das raias. Por isso as execuções pequenas foram unidas em pares (4+30, 7+8, 12+13, 14+15) e as raias ficam com até 5 itens.
 
@@ -160,3 +160,4 @@ Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conv
 | 2026-12-13 | roteiro | Plano da `portalgun-core` (execução 31): o portal lunar sai dela e vai para a `portalgun-devices` (execução 32), porque o par do portal lunar suga blocos e precisa do bloco agarrado, que é da 32 (decisão do dono). |
 | 2026-12-14 | `portalgun-core` | Portal Gun, parte 1 de 3 (PR #21): arma `good-old-times:portal_gun` com componentes de canal e cor e dez receitas; projétil; dois portais ligados por cor numa `PortalNetwork` salva por dimensão (onde abrem, quando fecham); travessia de criaturas, itens e jogadores com as fórmulas do original; no cliente tiro, reset (R), zoom (tecla Z, decisão do dono), indicadores da mira, superfície animada, projétil e faíscas; os 22 sons originais. Regras em Java puro em `com.goodoldtimes.portalgun.rule`. Falta a conferência visual do dono (P-063) e a revisão das decisões sem o dono (P-064). |
 | 2026-12-14 | `forestry-core` | Forestry, parte 1 de 5: minério de apatita com geração (veios entre Y 16 e 91), solo de pântano que amadurece em turfa, turfa, turfa betuminosa, cinzas, fertilizante, composto, engrenagens de bronze, cobre e estanho, máquina robusta, chave; biomassa e biocombustível com baldes; motores a turfa, a biogás e elétrico (EU para MJ) com regra comum em Java puro (`ForestryEngineRule`), telas e renderizador; gerador biológico (biocombustível para EU) com tela e renderizador; sprites originais. Energia e progresso do pistão sobrevivem ao recarregar (decisão do dono). Falta a conferência visual do dono (P-068) e a revisão das decisões sem o dono (P-067). |
+| 2026-12-15 | planos | Planos das execuções 14+15 (`logistics`, 21 raias / 86 itens), 17 (`forestry-factory`, 18 / 70), 18 (`forestry-cultivation`, 13 / 56), 32 (`portalgun-devices`, 22 / 87) e 33 (`portalgun-view`, 3 / 13, parada do dono após o protótipo), com as decisões do dono em cada `ANALYSIS.md`. Todas saíram maiores que a estimativa. Receitas do Forestry que cruzam partes ficam na `forestry-storage` (20). Portal Gun: áudio do jogo original copiado inteiro, vozes e músicas incluídas (decisão do dono). |

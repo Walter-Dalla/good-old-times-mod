@@ -1,0 +1,10 @@
+ROOT=/home/walter/good-old-times
+SLUG=portalgun-devices
+MAIN=master
+REMOTE=origin
+BASE=19659eb75d2a29b27d04d710589ddf25a5e1b6d6
+GIT=/usr/bin/git
+PR_MODE=github
+IMPL=/home/walter/good-old-times/.impl/portalgun-devices
+BOARD=/home/walter/good-old-times/.impl/portalgun-devices/BOARD.md
+INTWT=/home/walter/good-old-times/.claude/worktrees/impl-portalgun-devices
