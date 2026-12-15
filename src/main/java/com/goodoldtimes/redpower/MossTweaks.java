@@ -28,6 +28,9 @@ public final class MossTweaks {
 		Block block = state.getBlock();
 		if (block == Blocks.MOSSY_COBBLESTONE || block == Blocks.MOSSY_STONE_BRICKS) {
 			MossRule.spread(new LevelWorld(level), random::nextInt, pos.getX(), pos.getY(), pos.getZ());
+		} else if (block == Blocks.STONE_BRICKS
+				&& MossRule.cracks(new LevelWorld(level), random::nextInt, pos.getX(), pos.getY(), pos.getZ())) {
+			level.setBlockAndUpdate(pos, Blocks.CRACKED_STONE_BRICKS.defaultBlockState());
 		}
 	}
 

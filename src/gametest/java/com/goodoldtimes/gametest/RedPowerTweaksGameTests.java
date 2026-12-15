@@ -45,6 +45,21 @@ public class RedPowerTweaksGameTests {
 	}
 
 	@GameTest
+	public void stoneBrickCracksBetweenLavaAndWater(GameTestHelper helper) {
+		crack(helper, Blocks.LAVA, Blocks.WATER, Blocks.CRACKED_STONE_BRICKS);
+	}
+
+	@GameTest
+	public void stoneBrickDoesNotCrackWithWaterOnly(GameTestHelper helper) {
+		crack(helper, Blocks.WATER, Blocks.WATER, Blocks.STONE_BRICKS);
+	}
+
+	@GameTest
+	public void stoneBrickDoesNotCrackWithLavaOnly(GameTestHelper helper) {
+		crack(helper, Blocks.LAVA, Blocks.LAVA, Blocks.STONE_BRICKS);
+	}
+
+	@GameTest
 	public void mossyBlocksTickRandomly(GameTestHelper helper) {
 		for (Block block : List.of(Blocks.MOSSY_COBBLESTONE, Blocks.MOSSY_STONE_BRICKS, Blocks.STONE_BRICKS)) {
 			check(helper, block.defaultBlockState().isRandomlyTicking(), block + " does not tick");
@@ -75,14 +90,23 @@ public class RedPowerTweaksGameTests {
 		return new LevelChunkSection(states, factory.createForBiomes());
 	}
 
+	/** Ticks a stone brick with one liquid at its west and one at its east and expects {@code expected} in its place. */
+	private static void crack(GameTestHelper helper, Block west, Block east, Block expected) {
+		sinkInStone(helper);
+		helper.setBlock(SOURCE, Blocks.STONE_BRICKS);
+		helper.setBlock(SOURCE.west(), west);
+		helper.setBlock(SOURCE.east(), east);
+		tick(helper, SOURCE);
+		helper.assertBlockPresent(expected, SOURCE);
+		helper.succeed();
+	}
+
 	/**
 	 * Ticks {@code source} with {@code neighbour} at its north, the latter wet or dry, both with air
 	 * above and under a roof or the open sky, and expects {@code expected} in the neighbour's place.
 	 */
 	private static void spread(GameTestHelper helper, Block source, Block neighbour, boolean wet, boolean roofed, Block expected) {
-		for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 0, 0), new BlockPos(6, 1, 6))) {
-			helper.setBlock(pos, Blocks.STONE);
-		}
+		sinkInStone(helper);
 		if (roofed) {
 			for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 4, 0), new BlockPos(6, 4, 6))) {
 				helper.setBlock(pos, Blocks.STONE);
@@ -107,6 +131,12 @@ public class RedPowerTweaksGameTests {
 					helper.assertBlockPresent(source, SOURCE);
 				})
 				.thenSucceed();
+	}
+
+	private static void sinkInStone(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 0, 0), new BlockPos(6, 1, 6))) {
+			helper.setBlock(pos, Blocks.STONE);
+		}
 	}
 
 	/** Gives the block at {@code pos} its random ticks, on the state the level holds at each one. */
