@@ -1,6 +1,7 @@
 package com.goodoldtimes.redpower;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -8,11 +9,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -98,6 +102,45 @@ class RedPowerToolsDataTest {
 		assertTrue(values.contains(NS + id), tag + " " + values);
 	}
 
+	@Test
+	void disjunctionHasItsCostsAndHurtsOnlyTheCreaturesOfTheEnd() throws IOException {
+		JsonObject disjunction = read(DATA.resolve("good-old-times/enchantment/disjunction.json"));
+		assertEquals("enchantment.good-old-times.disjunction", disjunction.getAsJsonObject("description").get("translate").getAsString());
+		assertEquals("#minecraft:swords", disjunction.get("supported_items").getAsString());
+		assertEquals("#minecraft:exclusive_set/damage", disjunction.get("exclusive_set").getAsString());
+		assertEquals(List.of("mainhand"), strings(disjunction.getAsJsonArray("slots")));
+		assertEquals(10, disjunction.get("weight").getAsInt());
+		assertEquals(5, disjunction.get("max_level").getAsInt());
+		assertEquals(2, disjunction.get("anvil_cost").getAsInt());
+		assertPerLevel(13, 8, disjunction.getAsJsonObject("min_cost"));
+		assertPerLevel(33, 8, disjunction.getAsJsonObject("max_cost"));
+
+		JsonObject effects = disjunction.getAsJsonObject("effects");
+		assertEquals(Set.of("minecraft:damage"), effects.keySet());
+		JsonArray damage = effects.getAsJsonArray("minecraft:damage");
+		assertEquals(1, damage.size());
+		JsonObject effect = damage.get(0).getAsJsonObject().getAsJsonObject("effect");
+		assertEquals("minecraft:add", effect.get("type").getAsString());
+		assertPerLevel(6, 6, effect.getAsJsonObject("value"));
+		JsonObject requirements = damage.get(0).getAsJsonObject().getAsJsonObject("requirements");
+		assertEquals("this", requirements.get("entity").getAsString());
+		assertEquals(List.of("minecraft:enderman", "minecraft:ender_dragon"),
+				strings(requirements.getAsJsonObject("predicate").getAsJsonArray("minecraft:entity_type")));
+	}
+
+	private static void assertPerLevel(int first, int more, JsonObject value) {
+		assertEquals(first, value.get("base").getAsInt());
+		assertEquals(more, value.get("per_level_above_first").getAsInt());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"exclusive_set/damage", "non_treasure", "in_enchanting_table"})
+	void enchantmentTagAddsDisjunctionToTheGames(String tag) throws IOException {
+		JsonObject file = read(DATA.resolve("minecraft/tags/enchantment/" + tag + ".json"));
+		assertEquals(List.of(NS + "disjunction"), strings(file.getAsJsonArray("values")), tag);
+		assertFalse(file.has("replace") && file.get("replace").getAsBoolean(), tag);
+	}
+
 	/** Lang key, English name, Portuguese name. */
 	static Stream<Arguments> names() {
 		List<Arguments> names = new ArrayList<>();
@@ -110,6 +153,7 @@ class RedPowerToolsDataTest {
 		}
 		SICKLES.forEach(sickle -> names.add(Arguments.of("item.good-old-times." + sickle.get(0), sickle.get(2), sickle.get(3))));
 		names.add(Arguments.of("item.good-old-times.athame", "Athame", "Athame"));
+		names.add(Arguments.of("enchantment.good-old-times.disjunction", "Disjunction", "Disjunção"));
 		return names.stream();
 	}
 

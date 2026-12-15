@@ -1,5 +1,6 @@
 package com.goodoldtimes.redpower;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
@@ -12,6 +13,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.references.BlockItemIds;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -22,6 +24,7 @@ import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.item.component.Weapon;
+import net.minecraft.world.item.enchantment.Enchantment;
 
 /**
  * Registration of RedPower 2's tools ({@code docs/modpack/redpower-2-ferramentas.md}): the ruby,
@@ -48,6 +51,9 @@ public final class RedPowerTools {
 	public static final SickleItem SAPPHIRE_SICKLE = sickle("sapphire_sickle", GEM_USES);
 
 	public static final AthameItem ATHAME = CoreItems.register("athame", AthameItem::new, athame());
+
+	/** The enchantment Disjunction, which is data only: more damage to the creatures the athame is made for. */
+	public static final ResourceKey<Enchantment> DISJUNCTION = ResourceKey.create(Registries.ENCHANTMENT, GoodOldTimes.id("disjunction"));
 
 	private RedPowerTools() {
 	}

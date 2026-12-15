@@ -10,13 +10,18 @@ import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.predicates.entity.EntityPredicate;
+import net.minecraft.advancements.predicates.entity.EntityTypePredicate;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -24,11 +29,21 @@ import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypeIds;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.LevelBasedValue;
+import net.minecraft.world.item.enchantment.effects.AddValue;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition;
 
 /** Data of RedPower 2's tools and enchantment, added from {@link RedPowerData}. */
 final class RedPowerToolsData {
@@ -37,6 +52,26 @@ final class RedPowerToolsData {
 
 	/** Queues into {@link CoreData}; called only from its static initializer, through {@link RedPowerData#worldgen}. */
 	static void worldgen() {
+		CoreData.enchantments(RedPowerToolsData::disjunction);
+	}
+
+	/**
+	 * Disjunction: any sword, weight 10, levels 1 to 5, from 5 + 8 a level to 20 more, 6 of damage a
+	 * level to an enderman and to the ender dragon (whose parts are of its type), alone among the damage enchantments.
+	 */
+	private static void disjunction(BootstrapContext<Enchantment> context) {
+		HolderGetter<EntityType<?>> entities = context.lookup(Registries.ENTITY_TYPE);
+		HolderSet<EntityType<?>> targets = HolderSet.direct(
+				entities.getOrThrow(EntityTypeIds.ENDERMAN),
+				entities.getOrThrow(EntityTypeIds.ENDER_DRAGON));
+		context.register(RedPowerTools.DISJUNCTION, Enchantment.enchantment(Enchantment.definition(
+						context.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS), 10, 5,
+						Enchantment.dynamicCost(13, 8), Enchantment.dynamicCost(33, 8), 2, EquipmentSlotGroup.MAINHAND))
+				.exclusiveWith(context.lookup(Registries.ENCHANTMENT).getOrThrow(EnchantmentTags.DAMAGE_EXCLUSIVE))
+				.withEffect(EnchantmentEffectComponents.DAMAGE, new AddValue(LevelBasedValue.perLevel(6.0F)),
+						LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.THIS,
+								EntityPredicate.Builder.entity().entityType(new EntityTypePredicate(targets))))
+				.build(RedPowerTools.DISJUNCTION.identifier()));
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
@@ -50,6 +85,26 @@ final class RedPowerToolsData {
 		CoreData.itemTag(ItemTags.SWORDS, RedPowerTools.ATHAME);
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Models::new);
+		pack.addProvider(EnchantmentTagsData::new);
+	}
+
+	/** The only writer of enchantment tags of the pack: Disjunction as the game's own sword enchantments of the table. */
+	static final class EnchantmentTagsData extends FabricTagsProvider<Enchantment> {
+		EnchantmentTagsData(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, Registries.ENCHANTMENT, registries);
+		}
+
+		@Override
+		protected void addTags(HolderLookup.Provider registries) {
+			builder(EnchantmentTags.DAMAGE_EXCLUSIVE).add(RedPowerTools.DISJUNCTION);
+			builder(EnchantmentTags.NON_TREASURE).add(RedPowerTools.DISJUNCTION);
+			builder(EnchantmentTags.IN_ENCHANTING_TABLE).add(RedPowerTools.DISJUNCTION);
+		}
+
+		@Override
+		public String getName() {
+			return "RedPower enchantment tags";
+		}
 	}
 
 	/** Each recipe is saved under its result's id and unlocked by its material. */

@@ -1,6 +1,7 @@
 package com.goodoldtimes.gametest;
 
 import java.lang.reflect.Field;
+import java.util.List;
 
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
@@ -11,9 +12,12 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -29,6 +33,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -37,7 +43,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
-/** In-world checks of the RedPower 2 gem tools, sickles and athame. */
+/** In-world checks of the RedPower 2 gem tools, sickles, athame and Disjunction. */
 public class RedPowerToolsGameTests {
 	/** Where the target stands, and the block broken with a sickle. */
 	private static final BlockPos CENTER = new BlockPos(3, 1, 3);
@@ -225,6 +231,56 @@ public class RedPowerToolsGameTests {
 		helper.succeed();
 	}
 
+	/** Level 5 on a ruby sword: its 7 and 30 more, on an enderman and on the head of the dragon. */
+	@GameTest
+	public void disjunctionAddsSixPerLevelOnAnEnderman(GameTestHelper helper) {
+		assertHit(helper, disjunctionSword(helper, 1), enderman(helper), 13.0F);
+		assertHit(helper, disjunctionSword(helper, 5), enderman(helper), 37.0F);
+		EnderDragon dragon = helper.spawnWithNoFreeWill(EntityTypes.ENDER_DRAGON, CENTER.above(4));
+		assertHit(helper, helper.makeMockServerPlayer(GameType.SURVIVAL), disjunctionSword(helper, 5), dragon.head, dragon, 37.0F);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void disjunctionAddsNothingOnAZombie(GameTestHelper helper) {
+		assertHit(helper, disjunctionSword(helper, 5), zombie(helper), 7.0F);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void disjunctionRefusesSharpness(GameTestHelper helper) {
+		Holder<Enchantment> disjunction = enchantment(helper, RedPowerTools.DISJUNCTION);
+		for (ResourceKey<Enchantment> damage : List.of(Enchantments.SHARPNESS, Enchantments.SMITE, Enchantments.BANE_OF_ARTHROPODS)) {
+			check(helper, !Enchantment.areCompatible(disjunction, enchantment(helper, damage)), "Disjunction goes with " + damage);
+		}
+		check(helper, Enchantment.areCompatible(disjunction, enchantment(helper, Enchantments.LOOTING)), "Disjunction refuses Looting");
+		helper.succeed();
+	}
+
+	/** Any sword takes it, from the table too; no other tool does. */
+	@GameTest
+	public void disjunctionGoesOnAnySword(GameTestHelper helper) {
+		Holder<Enchantment> disjunction = enchantment(helper, RedPowerTools.DISJUNCTION);
+		check(helper, disjunction.is(EnchantmentTags.IN_ENCHANTING_TABLE), "the table does not offer Disjunction");
+		for (Item sword : List.of(Items.IRON_SWORD, RedPowerTools.EMERALD.sword(), RedPowerTools.ATHAME)) {
+			check(helper, disjunction.value().isPrimaryItem(new ItemStack(sword)), sword + " refuses Disjunction");
+		}
+		for (Item other : List.of(Items.IRON_AXE, RedPowerTools.EMERALD.pickaxe(), RedPowerTools.IRON_SICKLE)) {
+			check(helper, !disjunction.value().canEnchant(new ItemStack(other)), other + " takes Disjunction");
+		}
+		helper.succeed();
+	}
+
+	private static ItemStack disjunctionSword(GameTestHelper helper, int level) {
+		ItemStack sword = new ItemStack(RedPowerTools.RUBY.sword());
+		sword.enchant(enchantment(helper, RedPowerTools.DISJUNCTION), level);
+		return sword;
+	}
+
+	private static Holder<Enchantment> enchantment(GameTestHelper helper, ResourceKey<Enchantment> key) {
+		return helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key);
+	}
+
 	/** Without the zombie's natural armour, which would take part of the hit. */
 	private static LivingEntity zombie(GameTestHelper helper) {
 		LivingEntity zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, CENTER);
@@ -240,8 +296,9 @@ public class RedPowerToolsGameTests {
 		return helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, CENTER);
 	}
 
+	/** By a server player: the damage of an enchantment is added only for one. */
 	private static void assertHit(GameTestHelper helper, ItemStack weapon, LivingEntity target, float expected) {
-		assertHit(helper, helper.makeMockPlayer(GameType.SURVIVAL), weapon, target, target, expected);
+		assertHit(helper, helper.makeMockServerPlayer(GameType.SURVIVAL), weapon, target, target, expected);
 	}
 
 	/**
