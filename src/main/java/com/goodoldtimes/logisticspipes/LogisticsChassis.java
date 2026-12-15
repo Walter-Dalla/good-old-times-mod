@@ -7,5 +7,10 @@ public final class LogisticsChassis {
 
 	/** Called from {@code LogisticsPipes.register()}. */
 	public static void register() {
+		for (LogisticsPipeKind kind : LogisticsPipeKind.values()) {
+			if (kind.chassis()) {
+				PipeLogics.register(kind, ChassisLogic::new);
+			}
+		}
 	}
 }
