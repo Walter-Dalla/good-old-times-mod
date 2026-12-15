@@ -51,12 +51,30 @@ public final class ForestryBrewing {
 	public static final MenuType<StillMenu> STILL_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(STILL_ID),
 			new MenuType<>(StillMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** The id of the squeezer's block, item, block entity type and menu. */
+	public static final String SQUEEZER_ID = "squeezer";
+
+	public static final FactoryMachineBlock SQUEEZER = CoreBlocks.register(SQUEEZER_ID,
+			properties -> new FactoryMachineBlock(properties, SqueezerBlockEntity::new), FactoryMachineBlock.machineProperties(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+
+	public static final BlockItem SQUEEZER_ITEM = CoreItems.register(SQUEEZER_ID, properties -> new BlockItem(SQUEEZER, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	public static final BlockEntityType<SqueezerBlockEntity> SQUEEZER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id(SQUEEZER_ID), FabricBlockEntityTypeBuilder.create(SqueezerBlockEntity::new, SQUEEZER).build());
+
+	/** The squeezer's screen. */
+	public static final MenuType<SqueezerMenu> SQUEEZER_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(SQUEEZER_ID),
+			new MenuType<>(SqueezerMenu::client, FeatureFlags.VANILLA_SET));
+
 	private ForestryBrewing() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(FERMENTER_ITEM, STILL_ITEM);
+		CoreCreativeTab.add(FERMENTER_ITEM, STILL_ITEM, SQUEEZER_ITEM);
 		FactoryMachineBlockEntity.registerLookups(FERMENTER_ENTITY);
 		FactoryMachineBlockEntity.registerLookups(STILL_ENTITY);
+		FactoryMachineBlockEntity.registerLookups(SQUEEZER_ENTITY);
 	}
 }

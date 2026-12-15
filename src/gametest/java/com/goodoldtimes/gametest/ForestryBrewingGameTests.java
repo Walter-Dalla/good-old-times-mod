@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
+import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.forestry.FactoryMachineBlockEntity;
 import com.goodoldtimes.forestry.FermenterBlockEntity;
 import com.goodoldtimes.forestry.FermenterMenu;
@@ -15,10 +16,13 @@ import com.goodoldtimes.forestry.ForestryError;
 import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.ForestryRecipes;
 import com.goodoldtimes.forestry.ForestryResources;
+import com.goodoldtimes.forestry.SqueezerBlockEntity;
+import com.goodoldtimes.forestry.SqueezerMenu;
 import com.goodoldtimes.forestry.StillBlockEntity;
 import com.goodoldtimes.forestry.StillMenu;
 import com.goodoldtimes.forestry.energy.BiogasEngineRule.Tank;
 import com.goodoldtimes.forestry.factory.FermenterRule;
+import com.goodoldtimes.forestry.factory.SqueezerRule;
 import com.goodoldtimes.forestry.factory.StillRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -60,6 +64,8 @@ public class ForestryBrewingGameTests {
 	private static final int SAPLING_STEPS = 17;
 	/** Work steps of a batch in the still: one takes the bucket of biomass, a hundred distil it. */
 	private static final int STILL_STEPS = 101;
+	/** Work steps of every squeezer recipe the mod ships. */
+	private static final int SQUEEZER_STEPS = 10;
 
 	/** The class is registered and the game runs it. */
 	@GameTest
@@ -420,6 +426,201 @@ public class ForestryBrewingGameTests {
 		helper.succeed();
 	}
 
+	/** Two apples, in any slot: ten steps of exactly 25 MJ each give 200 juice, and then it rests. */
+	@GameTest
+	public void squeezerMakesJuiceFromAnApple(GameTestHelper helper) {
+		SqueezerBlockEntity squeezer = squeezer(helper, 8, Items.APPLE, 2);
+		MjReceiver receiver = BuildCraftEnergy.MJ.find(helper.getLevel(), squeezer.getBlockPos(), null);
+		check(helper, receiver != null && receiver.minReceived() == 5 && receiver.maxReceived() == 25, "the MJ receiver");
+		squeezer.mj().setStored(24.0F);
+		run(helper, squeezer, 3);
+		check(helper, squeezer.rule().productionTime() == SQUEEZER_STEPS, "worked on 24 MJ");
+		checkSteps(helper, squeezer, SQUEEZER_STEPS - 1, 25.0F);
+		checkSlot(helper, squeezer, 8, Items.APPLE, 2);
+		check(helper, squeezer.productTank().amount() == 0, "juice before the tenth step");
+		checkSteps(helper, squeezer, 1, 25.0F);
+		checkSlot(helper, squeezer, 8, Items.APPLE, 1);
+		checkTank(helper, squeezer.productTank(), ForestryFluids.APPLE_JUICE, 200);
+		checkSteps(helper, squeezer, SQUEEZER_STEPS, 25.0F);
+		checkTank(helper, squeezer.productTank(), ForestryFluids.APPLE_JUICE, 400);
+		check(helper, poweredStep(helper, squeezer) == 0.0F, "a step with nothing to do used MJ");
+		check(helper, squeezer.getItem(8).isEmpty(), "an apple stayed");
+		helper.succeed();
+	}
+
+	/**
+	 * The test pack's recipes of chance 100 and 0 always and never leave their flint; thirty apples
+	 * leave some mulch, but not thirty (either end is a chance below one in a million).
+	 */
+	@GameTest
+	public void squeezerRemnantFollowsTheChance(GameTestHelper helper) {
+		SqueezerBlockEntity always = squeezer(helper, 0, Items.ECHO_SHARD, 5);
+		checkSteps(helper, always, 5 * 3, 25.0F);
+		poweredStep(helper, always);
+		checkSlot(helper, always, SqueezerRule.SLOT_REMNANT, Items.FLINT, 5);
+		SqueezerBlockEntity never = squeezer(helper, 0, Items.DISC_FRAGMENT_5, 5);
+		checkSteps(helper, never, 5 * 3, 25.0F);
+		poweredStep(helper, never);
+		checkTank(helper, never.productTank(), Fluids.WATER, 500);
+		check(helper, never.getItem(SqueezerRule.SLOT_REMNANT).isEmpty(), "a remnant of chance 0");
+
+		SqueezerBlockEntity apples = squeezer(helper, 0, Items.APPLE, 30);
+		checkSteps(helper, apples, 30 * SQUEEZER_STEPS, 25.0F);
+		poweredStep(helper, apples);
+		checkTank(helper, apples.productTank(), ForestryFluids.APPLE_JUICE, 6000);
+		ItemStack mulch = apples.getItem(SqueezerRule.SLOT_REMNANT);
+		check(helper, mulch.is(ForestryRecipes.MULCH) && mulch.getCount() < 30, "thirty apples left " + mulch);
+		helper.succeed();
+	}
+
+	/** Each can the mod fills is pressed into the 1000 units it holds and is used up: at most a tin ingot is left. */
+	@GameTest
+	public void squeezerEmptiesAFilledCan(GameTestHelper helper) {
+		for (Fluid liquid : new Fluid[] {Fluids.LAVA, ForestryFluids.BIOMASS, ForestryFluids.SEED_OIL}) {
+			SqueezerBlockEntity squeezer = squeezer(helper, 4, filledCan(liquid), 1);
+			checkSteps(helper, squeezer, SQUEEZER_STEPS, 25.0F);
+			poweredStep(helper, squeezer);
+			checkTank(helper, squeezer.productTank(), liquid, 1000);
+			ItemStack left = squeezer.getItem(SqueezerRule.SLOT_REMNANT);
+			check(helper, left.isEmpty() || left.is(CoreItems.TIN_INGOT) && left.getCount() == 1, "left " + left);
+			squeezer.setItem(SqueezerRule.SLOT_REMNANT, ItemStack.EMPTY);
+			check(helper, squeezer.isEmpty(), "a container stayed");
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Without MJ a can takes 1000 units of juice; nothing moves with less in the tank, with another
+	 * filled can in the output, nor for a glass bottle, which holds no juice.
+	 */
+	@GameTest
+	public void squeezerBottlesIntoACan(GameTestHelper helper) {
+		SqueezerBlockEntity squeezer = place(helper, ForestryBrewing.SQUEEZER, SqueezerBlockEntity.class);
+		Item juiceCan = filledCan(ForestryFluids.APPLE_JUICE);
+		squeezer.setItem(SqueezerRule.SLOT_CAN_INPUT, new ItemStack(ForestryContainers.CAN, 2));
+		fill(squeezer.productTank(), ForestryFluids.APPLE_JUICE, 999);
+		checkDoesNotBottle(helper, squeezer, SqueezerRule.SLOT_CAN_INPUT, ForestryContainers.CAN, 2, 999);
+		check(helper, squeezer.getItem(SqueezerRule.SLOT_CAN_OUTPUT).isEmpty(), "filled a can with 999 units");
+
+		squeezer.productTank().setAmount(1200);
+		run(helper, squeezer, 1);
+		checkSlot(helper, squeezer, SqueezerRule.SLOT_CAN_INPUT, ForestryContainers.CAN, 1);
+		checkSlot(helper, squeezer, SqueezerRule.SLOT_CAN_OUTPUT, juiceCan, 1);
+		checkTank(helper, squeezer.productTank(), ForestryFluids.APPLE_JUICE, 200);
+
+		squeezer.productTank().setAmount(2000);
+		squeezer.setItem(SqueezerRule.SLOT_CAN_OUTPUT, new ItemStack(filledCan(Fluids.WATER)));
+		checkDoesNotBottle(helper, squeezer, SqueezerRule.SLOT_CAN_INPUT, ForestryContainers.CAN, 1, 2000);
+		checkSlot(helper, squeezer, SqueezerRule.SLOT_CAN_OUTPUT, filledCan(Fluids.WATER), 1);
+
+		squeezer.setItem(SqueezerRule.SLOT_CAN_OUTPUT, ItemStack.EMPTY);
+		squeezer.setItem(SqueezerRule.SLOT_CAN_INPUT, new ItemStack(Items.GLASS_BOTTLE));
+		checkDoesNotBottle(helper, squeezer, SqueezerRule.SLOT_CAN_INPUT, Items.GLASS_BOTTLE, 1, 2000);
+		check(helper, squeezer.getItem(SqueezerRule.SLOT_CAN_OUTPUT).isEmpty(), "filled a glass bottle with juice");
+		helper.succeed();
+	}
+
+	/**
+	 * Saved four steps into an apple, a new squeezer presses it in the six steps left. Saved with
+	 * liquid and remnant waiting for room, it waits on, using nothing, and delivers both once there is.
+	 */
+	@GameTest
+	public void squeezerFieldsSurviveSaveAndLoad(GameTestHelper helper) {
+		SqueezerBlockEntity squeezer = squeezer(helper, 0, Items.APPLE, 1);
+		checkSteps(helper, squeezer, 4, 25.0F);
+		squeezer.mj().setStored(24.5F);
+		SqueezerBlockEntity back = reloaded(helper, squeezer, SqueezerBlockEntity.class);
+		check(helper, back.mj().stored() == 24.5F, "MJ " + back.mj().stored());
+		check(helper, back.rule().productionTime() == 6 && back.rule().timePerItem() == 10,
+				"steps " + back.rule().productionTime() + " of " + back.rule().timePerItem());
+		check(helper, "good-old-times:forestry_squeezer/apple".equals(back.rule().recipeId()), "recipe " + back.rule().recipeId());
+		check(helper, back.rule().pendingLiquid() == null && back.rule().pendingRemnant() == null, "a product out of nothing");
+		// the first tick after the load looks the recipe up
+		run(helper, back, 1);
+		checkSteps(helper, back, 5, 25.0F);
+		checkSlot(helper, back, 0, Items.APPLE, 1);
+		checkSteps(helper, back, 1, 25.0F);
+		check(helper, back.getItem(0).isEmpty(), "the apple stayed");
+		checkTank(helper, back.productTank(), ForestryFluids.APPLE_JUICE, 200);
+
+		SqueezerBlockEntity blocked = squeezer(helper, 0, Items.ECHO_SHARD, 1);
+		fill(blocked.productTank(), Fluids.WATER, SqueezerRule.TANK_CAPACITY - 40);
+		blocked.setItem(SqueezerRule.SLOT_REMNANT, new ItemStack(Items.COBBLESTONE));
+		checkSteps(helper, blocked, 3, 25.0F);
+		SqueezerBlockEntity waiting = reloaded(helper, blocked, SqueezerBlockEntity.class);
+		checkTank(helper, waiting.productTank(), Fluids.WATER, SqueezerRule.TANK_CAPACITY);
+		check(helper, new SqueezerRule.Liquid("minecraft:water", 60).equals(waiting.rule().pendingLiquid()), "pending " + waiting.rule().pendingLiquid());
+		check(helper, new SqueezerRule.Remnant("minecraft:flint", 1).equals(waiting.rule().pendingRemnant()), "pending " + waiting.rule().pendingRemnant());
+		check(helper, poweredStep(helper, waiting) == 0.0F, "worked with a product waiting");
+		waiting.productTank().setAmount(0);
+		waiting.setItem(SqueezerRule.SLOT_REMNANT, ItemStack.EMPTY);
+		poweredStep(helper, waiting);
+		poweredStep(helper, waiting);
+		checkTank(helper, waiting.productTank(), Fluids.WATER, 60);
+		checkSlot(helper, waiting, SqueezerRule.SLOT_REMNANT, Items.FLINT, 1);
+		helper.succeed();
+	}
+
+	/** The screen's menu reads back the tank with its fluid and both counts; the remnant and the filled slot take nothing by hand. */
+	@GameTest
+	public void squeezerMenuValuesAreReadBack(GameTestHelper helper) {
+		SqueezerBlockEntity squeezer = place(helper, ForestryBrewing.SQUEEZER, SqueezerBlockEntity.class);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SqueezerMenu menu = SqueezerMenu.server(0, player.getInventory(), squeezer);
+		check(helper, menu.tankFluid(0) == null, "a new tank reads " + menu.tankFluid(0));
+		fill(squeezer.productTank(), ForestryFluids.SEED_OIL, 10000);
+		squeezer.rule().restore(null, 300, 400, null, null);
+		checkMenuTank(helper, menu.tankAmount(0), menu.tankFluid(0), ForestryFluids.SEED_OIL, 10000);
+		check(helper, menu.productionTime() == 300, "steps left " + menu.productionTime());
+		check(helper, menu.timePerItem() == 400, "steps " + menu.timePerItem());
+		check(helper, menu.error() == ForestryError.OK, "error " + menu.error());
+		check(helper, SqueezerMenu.client(0, player.getInventory()).slots.size() == menu.slots.size(), "the client has other slots");
+		for (int slot = 0; slot < SqueezerRule.SLOTS; slot++) {
+			boolean output = slot == SqueezerRule.SLOT_REMNANT || slot == SqueezerRule.SLOT_CAN_OUTPUT;
+			check(helper, menu.getSlot(slot).mayPlace(new ItemStack(Items.COBBLESTONE)) != output, "slot " + slot + " by hand");
+		}
+		check(helper, menu.getSlot(5).x == 55 && menu.getSlot(5).y == 36, "slot 5 at " + menu.getSlot(5).x + ", " + menu.getSlot(5).y);
+		helper.succeed();
+	}
+
+	/**
+	 * From every face an empty can goes to its slot and anything else, a filled can too, to the
+	 * inputs; the filled containers come out, and the remnant only while there is none.
+	 */
+	@GameTest
+	public void squeezerAutomationSendsCansToTheCanSlot(GameTestHelper helper) {
+		SqueezerBlockEntity squeezer = place(helper, ForestryBrewing.SQUEEZER, SqueezerBlockEntity.class);
+		for (Direction side : Direction.values()) {
+			checkGoesTo(helper, squeezer, side, ForestryContainers.CAN, SqueezerRule.SLOT_CAN_INPUT);
+			checkGoesTo(helper, squeezer, side, filledCan(Fluids.LAVA), 0);
+			checkGoesTo(helper, squeezer, side, Items.APPLE, 0);
+			checkGoesTo(helper, squeezer, side, Items.COBBLESTONE, 0);
+			checkOnlyGivesFrom(helper, squeezer, side, SqueezerRule.SLOT_CAN_OUTPUT);
+			squeezer.setItem(0, new ItemStack(Items.APPLE));
+			squeezer.setItem(SqueezerRule.SLOT_REMNANT, new ItemStack(ForestryRecipes.MULCH));
+			try (Transaction transaction = Transaction.openOuter()) {
+				check(helper, items(helper, squeezer, side).extract(ItemVariant.of(Items.APPLE), 1, transaction) == 0, "gave an input on " + side);
+				check(helper, items(helper, squeezer, side).extract(ItemVariant.of(ForestryRecipes.MULCH), 1, transaction) == 1,
+						"kept the remnant on " + side);
+			}
+			squeezer.clearContent();
+		}
+		helper.succeed();
+	}
+
+	/** From every face the product drains and no liquid goes in, not even the one the tank holds. */
+	@GameTest
+	public void squeezerTankOnlyDrainsByPipe(GameTestHelper helper) {
+		SqueezerBlockEntity squeezer = place(helper, ForestryBrewing.SQUEEZER, SqueezerBlockEntity.class);
+		for (Direction side : Direction.values()) {
+			fill(squeezer.productTank(), ForestryFluids.APPLE_JUICE, 500);
+			checkPipeFills(helper, squeezer, side, ForestryFluids.APPLE_JUICE, 0);
+			checkPipeFills(helper, squeezer, side, Fluids.WATER, 0);
+			checkOnlyTheProductDrains(helper, squeezer, side, Fluids.WATER, ForestryFluids.APPLE_JUICE);
+		}
+		helper.succeed();
+	}
+
 	private static <T extends FactoryMachineBlockEntity> T place(GameTestHelper helper, Block block, Class<T> type) {
 		return placeAt(helper, MACHINE, block, type);
 	}
@@ -448,6 +649,14 @@ public class ForestryBrewingGameTests {
 		fill(still.resourceTank(), ForestryFluids.BIOMASS, units);
 		run(helper, still, 1);
 		return still;
+	}
+
+	/** A new squeezer with the items in one input slot, its recipe already looked up. */
+	private static SqueezerBlockEntity squeezer(GameTestHelper helper, int slot, Item item, int count) {
+		SqueezerBlockEntity squeezer = place(helper, ForestryBrewing.SQUEEZER, SqueezerBlockEntity.class);
+		squeezer.setItem(slot, new ItemStack(item, count));
+		run(helper, squeezer, 1);
+		return squeezer;
 	}
 
 	/** Three ticks leave the empty containers of {@code slot} and the product tank as they are. */
