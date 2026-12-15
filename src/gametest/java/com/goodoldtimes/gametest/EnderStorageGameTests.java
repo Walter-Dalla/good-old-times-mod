@@ -62,6 +62,7 @@ public class EnderStorageGameTests {
 	private static final int PIPE = 0x10C;
 	private static final int SCATTER = 0x10D;
 	private static final int CLEARED = 0x10E;
+	private static final int DIRTY = 0x10F;
 	/** Block-local x of the centre of button 0 on a chest facing south with the lid closed. */
 	private static final double BUTTON_0_X = 0.3125;
 	private static final BlockPos CHEST = new BlockPos(2, 2, 2);
@@ -386,6 +387,22 @@ public class EnderStorageGameTests {
 		helper.setBlock(CHEST, Blocks.STONE);
 		check(helper, count(inventory, Items.GOLD_INGOT) == 6, "gold left after replacing the chest " + count(inventory, Items.GOLD_INGOT));
 		check(helper, helper.getEntities(EntityTypes.ITEM, CHEST, 3.0).isEmpty(), "replacing the chest dropped items");
+		helper.succeed();
+	}
+
+	/** A new frequency on a chest does not mark the shared store dirty; an item put in through the chest does. */
+	@GameTest
+	public void onlyContentChangesDirtyTheStore(GameTestHelper helper) {
+		cleared(helper, DIRTY);
+		EnderStorageState state = EnderStorageState.get(helper.getLevel().getServer());
+		EnderChestBlockEntity chest = chest(helper, CHEST, DIRTY);
+		state.setDirty(false);
+		chest.setFrequency(DIRTY + 1);
+		chest.setFrequency(DIRTY);
+		check(helper, !state.isDirty(), "recolouring the chest marked the store dirty");
+		chest.setItem(0, new ItemStack(Items.APPLE));
+		check(helper, state.isDirty(), "an item put in through the chest left the store clean");
+		chest.removeItemNoUpdate(0);
 		helper.succeed();
 	}
 

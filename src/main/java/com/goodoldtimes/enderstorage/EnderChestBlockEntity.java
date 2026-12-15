@@ -195,7 +195,14 @@ public class EnderChestBlockEntity extends BlockEntity implements Container {
 	@Override
 	public ItemStack removeItemNoUpdate(int slot) {
 		EnderInventory shared = shared();
-		return shared == null ? ItemStack.EMPTY : shared.removeItemNoUpdate(slot);
+		if (shared == null) {
+			return ItemStack.EMPTY;
+		}
+		ItemStack removed = shared.removeItemNoUpdate(slot);
+		if (!removed.isEmpty()) {
+			shared.setChanged();
+		}
+		return removed;
 	}
 
 	@Override
@@ -207,21 +214,11 @@ public class EnderChestBlockEntity extends BlockEntity implements Container {
 	}
 
 	/**
-	 * Nothing: the chest owns no contents. Commands and structures that replace a block clear its
-	 * block entity first ({@code Clearable.tryClear}); that must not empty the frequency.
+	 * Nothing: the chest owns no contents, so clearing it (as {@code Clearable}) must not empty the
+	 * frequency.
 	 */
 	@Override
 	public void clearContent() {
-	}
-
-	/** Marks the chest and the frequency's store as changed. */
-	@Override
-	public void setChanged() {
-		super.setChanged();
-		EnderInventory shared = shared();
-		if (shared != null) {
-			shared.setChanged();
-		}
 	}
 
 	@Override
