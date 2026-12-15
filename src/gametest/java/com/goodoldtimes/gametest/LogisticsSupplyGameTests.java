@@ -15,9 +15,12 @@ import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.BuilderBlock;
 import com.goodoldtimes.buildcraft.BuilderBlockEntity;
+import com.goodoldtimes.buildcraft.GateStatements;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.RefineryBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
+import com.goodoldtimes.buildcraft.gate.GateKind;
+import com.goodoldtimes.buildcraft.gate.Statements;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
 import com.goodoldtimes.forestry.BioGeneratorBlockEntity;
@@ -29,9 +32,12 @@ import com.goodoldtimes.logisticspipes.BuilderSupplierLogic;
 import com.goodoldtimes.logisticspipes.ItemKey;
 import com.goodoldtimes.logisticspipes.LiquidSupplierLogic;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
+import com.goodoldtimes.logisticspipes.LogisticsGates;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
+import com.goodoldtimes.logisticspipes.RequestService;
 import com.goodoldtimes.logisticspipes.SupplierLogic;
+import com.goodoldtimes.logisticspipes.routing.TransportMode;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -311,6 +317,91 @@ public class LogisticsSupplyGameTests {
 
 	private static Item item(String path) {
 		return BuiltInRegistries.ITEM.getValue(GoodOldTimes.id(path));
+	}
+
+	/** The gate of a supplier offers the failed trigger and the action that switches the pipe off. */
+	@GameTest
+	public void gateOnASupplierOffersTheFailedTrigger(GameTestHelper helper) {
+		helper.setBlock(SUPPLIER, LogisticsBlocks.block(LogisticsPipeKind.SUPPLIER));
+		check(helper, GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(SUPPLIER)).isEmpty(), "a pipe with no gate offers triggers");
+		pipe(helper, SUPPLIER).gate().setKind(GateKind.SINGLE);
+		List<Statements.Trigger> triggers = GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(SUPPLIER));
+		List<Statements.Action> actions = GateStatements.offeredActions(helper.getLevel(), helper.absolutePos(SUPPLIER));
+		check(helper, triggers.contains(LogisticsGates.SUPPLIER_FAILED) && actions.contains(LogisticsGates.DISABLE_PIPE), "offered " + triggers + " and " + actions);
+		helper.succeed();
+	}
+
+	/** A pipe that takes anything, switched off by its gate: nothing has a destination any more, and an item sent in does not reach its chest. */
+	@GameTest(maxTicks = 300)
+	public void disableActionStopsThePipeFromSinking(GameTestHelper helper) {
+		sinkWithGate(helper);
+		helper.startSequence().thenWaitUntil(() -> route(helper)).thenWaitUntil(() -> check(helper, sinks(helper), "no destination"))
+				.thenExecute(() -> disableByGate(helper))
+				.thenWaitUntil(() -> check(helper, !pipe(helper, SINK).host().enabled(), "the pipe is still on"))
+				.thenExecute(() -> {
+					check(helper, !sinks(helper), "the disabled pipe is a destination");
+					pipe(helper, PROVIDER).host().sendUnassigned(new ItemStack(Items.IRON_INGOT), Direction.UP, TransportMode.PASSIVE);
+				})
+				.thenExecuteFor(100, () -> holds(helper, SINK.above(), Items.IRON_INGOT, 0))
+				.thenSucceed();
+	}
+
+	/** Switched off with one of three sent, the provider offers nothing new but sends the other two. */
+	@GameTest(maxTicks = 400)
+	public void disabledProviderStillSendsItsOrders(GameTestHelper helper) {
+		supplier(helper, 64, 0);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> check(helper, request(helper, Items.IRON_INGOT, 3), "refused"))
+				.thenWaitUntil(() -> holds(helper, STOCK, Items.IRON_INGOT, 63))
+				.thenExecute(() -> {
+					pipe(helper, PROVIDER).gateActions(List.of(LogisticsGates.DISABLE_PIPE));
+					check(helper, !request(helper, Items.IRON_INGOT, 1), "the disabled provider took an order");
+				})
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 3))
+				.thenExecute(() -> check(helper, !pipe(helper, PROVIDER).host().enabled(), "the provider is on again"))
+				.thenSucceed();
+	}
+
+	/** A supplier that is off lets its rounds pass; on again, it asks. */
+	@GameTest(maxTicks = 700)
+	public void disabledSupplierAsksNothing(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 64, 0);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> {
+					pipe(helper, SUPPLIER).gateActions(List.of(LogisticsGates.DISABLE_PIPE));
+					supplier.items().set(0, key(Items.IRON_INGOT), 2);
+				})
+				.thenExecuteFor(2 * ROUND, () -> onTheWay(helper, supplier, 0))
+				.thenExecute(() -> {
+					holds(helper, TARGET, Items.IRON_INGOT, 0);
+					pipe(helper, SUPPLIER).gateActions(List.of());
+				})
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 2)).thenSucceed();
+	}
+
+	/** A supplier's line where {@link #SINK} takes anything into the chest above it, and has a gate. */
+	private static void sinkWithGate(GameTestHelper helper) {
+		line(helper, LogisticsPipeKind.SUPPLIER);
+		helper.setBlock(SINK.above(), Blocks.CHEST);
+		helper.setBlock(SINK, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		pipe(helper, SINK).logic(BasicLogic.class).setDefaultRoute(true);
+		pipe(helper, SINK).gate().setKind(GateKind.SINGLE);
+	}
+
+	/** Sets the gate at {@link #SINK} to switch its pipe off while there is no redstone, which is now. */
+	private static void disableByGate(GameTestHelper helper) {
+		pipe(helper, SINK).gate().setTrigger(0, Statements.REDSTONE_INACTIVE);
+		pipe(helper, SINK).gate().setAction(0, LogisticsGates.DISABLE_PIPE);
+	}
+
+	/** Whether the provider finds a pipe that takes an ingot. */
+	private static boolean sinks(GameTestHelper helper) {
+		return pipe(helper, PROVIDER).host().hasDestination(key(Items.IRON_INGOT), true, true);
+	}
+
+	/** The pipe at the end of the line asks for an item, apart from its own rounds. */
+	private static boolean request(GameTestHelper helper, Item item, int count) {
+		return RequestService.request(helper.getLevel(), pipe(helper, SUPPLIER).routerId(), key(item), count, null);
 	}
 
 	/** A supplier between {@code there} iron ingots in its chest and {@code stock} in the provider's. */

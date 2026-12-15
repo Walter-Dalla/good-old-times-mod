@@ -31,7 +31,10 @@ public abstract class PipeLogic {
 		this.host = host;
 	}
 
-	/** Every server tick while the pipe is enabled, after its items, its search and its queue. */
+	/**
+	 * Every server tick, after the pipe's items, its search and its queue; also while a gate has the
+	 * pipe switched off: a logic that then stops asks {@link PipeHost#enabled()} itself.
+	 */
 	public void tick() {
 	}
 
