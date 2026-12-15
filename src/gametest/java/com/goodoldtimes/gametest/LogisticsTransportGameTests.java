@@ -888,8 +888,8 @@ public class LogisticsTransportGameTests {
 
 	/**
 	 * The network monitor sends the pipe's name, its counters since it was loaded and since it was
-	 * placed, the one logistics pipe it found and the two stacks it has yet to send. What the server
-	 * sends of both displays reads back as it was written.
+	 * placed, and the two stacks it sent that are still in flight, not the two it has yet to send. What
+	 * the server sends of both displays reads back as it was written.
 	 */
 	@GameTest(maxTicks = 100)
 	public void monitorClickSendsTheCounters(GameTestHelper helper) {
@@ -913,7 +913,7 @@ public class LogisticsTransportGameTests {
 			List<CustomPacketPayload> sent = LogisticsDisplay.recordForTest(player);
 			helper.useBlock(FIRST, player);
 			LogisticsDisplay.StatsPayload stats = new LogisticsDisplay.StatsPayload("block.good-old-times.basic_logistics_pipe",
-					new LogisticsPipeBlockEntity.Counters(0, 4, 0), new LogisticsPipeBlockEntity.Counters(2, 7, 1), 1, 2);
+					new LogisticsPipeBlockEntity.Counters(0, 4, 0), new LogisticsPipeBlockEntity.Counters(2, 7, 1), 2);
 			check(helper, sent.equals(List.of(stats)), "the monitor sent " + sent);
 
 			ByteBuf buffer = Unpooled.buffer();
@@ -923,6 +923,30 @@ public class LogisticsTransportGameTests {
 			check(helper, LogisticsDisplay.StatsPayload.CODEC.decode(buffer).equals(stats) && LogisticsDisplay.RoutesPayload.CODEC.decode(buffer).equals(routes)
 					&& !buffer.isReadable(), "a payload read back as another");
 		}).thenSucceed();
+	}
+
+	/**
+	 * A stack the first pipe sent counts as its outbound one, not as the last pipe's, while it is in
+	 * the first pipe, in the plain pipe in the middle and in the last pipe, and no more once it is in
+	 * the chest.
+	 */
+	@GameTest(maxTicks = 200)
+	public void outboundCountsTheStacksInFlight(GameTestHelper helper) {
+		Line line = new Line(helper);
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			check(helper, outbound(helper, FIRST) == 0, "with nothing sent " + outbound(helper, FIRST));
+			LogisticsPipeBlockEntity pipe = pipe(helper, FIRST);
+			pipe.host().send(new ItemStack(Items.DIAMOND, 5), Direction.UP, pipe(helper, LAST).routerId(), TransportMode.PASSIVE);
+			ticks(pipe, 1);
+			check(helper, outbound(helper, FIRST) == 1 && outbound(helper, LAST) == 0,
+					"in the first pipe " + outbound(helper, FIRST) + ", at the last " + outbound(helper, LAST));
+		}).thenWaitUntil(() -> check(helper, !plain(helper, NEAR).items().isEmpty(), "nothing in the middle pipe"))
+				.thenExecute(() -> check(helper, outbound(helper, FIRST) == 1, "in a plain pipe " + outbound(helper, FIRST)))
+				.thenWaitUntil(() -> check(helper, !plain(helper, LAST).items().isEmpty(), "nothing in the last pipe"))
+				.thenExecute(() -> check(helper, outbound(helper, FIRST) == 1, "in the last pipe " + outbound(helper, FIRST)))
+				.thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 5))
+				.thenExecute(() -> check(helper, outbound(helper, FIRST) == 0, "after the delivery " + outbound(helper, FIRST)))
+				.thenSucceed();
 	}
 
 	/** A logic a test steers and reads. */
@@ -1190,6 +1214,16 @@ public class LogisticsTransportGameTests {
 			}
 			return method.invoke(host, args);
 		});
+	}
+
+	/** The outbound stacks the network monitor shows for a pipe. */
+	private static int outbound(GameTestHelper helper, BlockPos pos) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LogisticsItems.NETWORK_MONITOR));
+		List<CustomPacketPayload> sent = LogisticsDisplay.recordForTest(player);
+		helper.useBlock(pos, player);
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		return ((LogisticsDisplay.StatsPayload) sent.getFirst()).outbound();
 	}
 
 	private static ServerPlayer sneaking(GameTestHelper helper) {

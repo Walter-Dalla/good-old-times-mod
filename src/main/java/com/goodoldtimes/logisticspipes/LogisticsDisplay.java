@@ -10,8 +10,11 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
+import com.goodoldtimes.buildcraft.transport.TravelingItem;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity.Counters;
 import com.goodoldtimes.logisticspipes.routing.PathSearch;
+import com.goodoldtimes.logisticspipes.routing.RoutedTag;
 
 import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -29,6 +32,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * What a player sees of a pipe without opening it: its counters, with the network monitor, and the
@@ -82,11 +86,10 @@ public final class LogisticsDisplay {
 	 * What went through a pipe, read when the network monitor was used on it. Id
 	 * {@code good-old-times:logistics_stats}, server to client.
 	 *
-	 * @param name    the translation key of the pipe's name
-	 * @param reached how many logistics pipes its last search found
-	 * @param queued  how many stacks wait to enter it
+	 * @param name     the translation key of the pipe's name
+	 * @param outbound how many stacks that started at this pipe are in flight ({@link #outbound})
 	 */
-	public record StatsPayload(String name, Counters session, Counters lifetime, int reached, int queued) implements CustomPacketPayload {
+	public record StatsPayload(String name, Counters session, Counters lifetime, int outbound) implements CustomPacketPayload {
 		public static final Type<StatsPayload> TYPE = new Type<>(GoodOldTimes.id("logistics_stats"));
 		private static final StreamCodec<ByteBuf, Counters> COUNTERS_CODEC = StreamCodec.composite(
 				ByteBufCodecs.VAR_LONG, Counters::sent,
@@ -97,8 +100,7 @@ public final class LogisticsDisplay {
 				ByteBufCodecs.STRING_UTF8, StatsPayload::name,
 				COUNTERS_CODEC, StatsPayload::session,
 				COUNTERS_CODEC, StatsPayload::lifetime,
-				ByteBufCodecs.VAR_INT, StatsPayload::reached,
-				ByteBufCodecs.VAR_INT, StatsPayload::queued,
+				ByteBufCodecs.VAR_INT, StatsPayload::outbound,
 				StatsPayload::new);
 
 		@Override
@@ -140,7 +142,7 @@ public final class LogisticsDisplay {
 		PayloadTypeRegistry.clientboundPlay().register(StatsPayload.TYPE, StatsPayload.CODEC);
 		LogisticsClicks.MONITOR.set((player, pipe) -> {
 			send(player, new StatsPayload(pipe.getBlockState().getBlock().getDescriptionId(), pipe.session(), pipe.lifetime(),
-					pipe.found().size(), pipe.queued()));
+					outbound(pipe)));
 			return InteractionResult.SUCCESS;
 		});
 		LogisticsClicks.DISPLAY.set((player, pipe) -> {
@@ -246,6 +248,36 @@ public final class LogisticsDisplay {
 			}
 		}
 		return routes;
+	}
+
+	/**
+	 * The stacks in flight whose source is {@code pipe}: in the loaded logistics pipes it reaches and
+	 * in the plain pipes on the ways between them, each pipe looked at once. One whose destination was
+	 * chosen here counts too, whatever brought it; one that another pipe sent elsewhere is of that one.
+	 */
+	private static int outbound(LogisticsPipeBlockEntity pipe) {
+		PipeHost host = pipe.host();
+		ServerLevel level = host.level();
+		UUID source = host.routerId();
+		Set<BlockPos> network = new HashSet<>();
+		for (UUID router : host.net().byCost(source)) {
+			LogisticsPipeBlockEntity reached = LogisticsLevel.pipe(level, router);
+			if (reached != null) {
+				network.add(reached.getBlockPos());
+				reached.found().values().forEach(way -> network.addAll(way.path()));
+			}
+		}
+		int stacks = 0;
+		for (BlockPos pos : network) {
+			if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof ItemPipeBlockEntity carrying) {
+				for (TravelingItem<ItemStack> item : carrying.items()) {
+					if (item.tag() instanceof RoutedTag tag && source.equals(tag.source())) {
+						stacks++;
+					}
+				}
+			}
+		}
+		return stacks;
 	}
 
 	private static void send(ServerPlayer player, CustomPacketPayload payload) {

@@ -15,9 +15,8 @@ import net.minecraft.network.chat.Component;
  * received and the stacks it relayed, since it was loaded and since it was placed. It is a snapshot
  * of the moment of the click. Esc, the inventory key or a click closes it; the game goes on behind.
  * <p>
- * Unlike the original, the inbound line shows how many logistics pipes this one reaches, and the
- * outbound line how many stacks wait to enter it: the original counted there the items in flight to
- * and from the pipe, which the network does not count here.
+ * The outbound line is the number of stacks in flight that started at the pipe. The inbound line is
+ * always 0, as in the original, which never counts a stack there.
  */
 public class RoutingStatsScreen extends Screen {
 	private static final int WIDTH = 170;
@@ -42,6 +41,9 @@ public class RoutingStatsScreen extends Screen {
 	private static final int RECEIVED_Y = 80;
 	private static final int RELAYED_Y = 95;
 	private static final int CLOSE_Y = HEIGHT - 20;
+
+	/** What the inbound line shows, whatever is on its way to the pipe. */
+	private static final int INBOUND = 0;
 
 	private final StatsPayload stats;
 	private int left;
@@ -99,9 +101,9 @@ public class RoutingStatsScreen extends Screen {
 		super.extractRenderState(graphics);
 		centred(graphics, title, WIDTH / 2, NAME_Y, NAME_COLOUR);
 		label(graphics, "inbound", INBOUND_Y);
-		number(graphics, stats.reached(), TRAFFIC_X, INBOUND_Y);
+		number(graphics, INBOUND, TRAFFIC_X, INBOUND_Y);
 		label(graphics, "outbound", OUTBOUND_Y);
-		number(graphics, stats.queued(), TRAFFIC_X, OUTBOUND_Y);
+		number(graphics, stats.outbound(), TRAFFIC_X, OUTBOUND_Y);
 		centred(graphics, text("session"), SESSION_X, HEADER_Y, TEXT_COLOUR);
 		centred(graphics, text("lifetime"), LIFETIME_X, HEADER_Y, TEXT_COLOUR);
 		row(graphics, "sent", stats.session().sent(), stats.lifetime().sent(), SENT_Y);
