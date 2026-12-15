@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
 import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
@@ -31,6 +32,7 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
@@ -40,6 +42,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -621,6 +625,79 @@ public class ForestryBrewingGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * From apples to a can of biofuel, the test moving the liquids between the sides of the three
+	 * machines: 17 apples give 3400 juice, 4 saplings turn 3360 of it into 5040 biomass on one
+	 * fertilizer, five batches of 1000 give 1500 biofuel, and a can takes 1000 of them.
+	 */
+	@GameTest
+	public void appleToBiofuelChain(GameTestHelper helper) {
+		SqueezerBlockEntity squeezer = placeAt(helper, MACHINE.west(), ForestryBrewing.SQUEEZER, SqueezerBlockEntity.class);
+		FermenterBlockEntity fermenter = placeAt(helper, MACHINE, ForestryBrewing.FERMENTER, FermenterBlockEntity.class);
+		StillBlockEntity still = placeAt(helper, MACHINE.east(), ForestryBrewing.STILL, StillBlockEntity.class);
+		squeezer.setItem(0, new ItemStack(Items.APPLE, 17));
+		run(helper, squeezer, 1);
+		checkSteps(helper, squeezer, 17 * SQUEEZER_STEPS, 25.0F);
+		checkTank(helper, squeezer.productTank(), ForestryFluids.APPLE_JUICE, 3400);
+
+		checkMoves(helper, squeezer, fermenter, 3400);
+		fermenter.setItem(FermenterRule.SLOT_RESOURCE, new ItemStack(Items.OAK_SAPLING, 4));
+		fermenter.setItem(FermenterRule.SLOT_FUEL, new ItemStack(ForestryResources.FORESTRY_FERTILIZER));
+		// only the first sapling has the step that takes the fertilizer
+		checkSteps(helper, fermenter, 4 * (SAPLING_STEPS - 1) + 1, 80.0F);
+		checkTank(helper, fermenter.resourceTank(), ForestryFluids.APPLE_JUICE, 40);
+		checkTank(helper, fermenter.productTank(), ForestryFluids.BIOMASS, 5040);
+		check(helper, fermenter.isEmpty(), "a sapling or the fertilizer stayed");
+
+		checkMoves(helper, fermenter, still, 5040);
+		run(helper, still, 1);
+		checkSteps(helper, still, 5 * STILL_STEPS, 18.0F);
+		checkTank(helper, still.resourceTank(), ForestryFluids.BIOMASS, 40);
+		checkTank(helper, still.productTank(), ForestryFluids.BIOFUEL, 1500);
+		still.setItem(StillRule.SLOT_CAN_INPUT, new ItemStack(ForestryContainers.CAN));
+		run(helper, still, 1);
+		checkSlot(helper, still, StillRule.SLOT_CAN_OUTPUT, filledCan(ForestryFluids.BIOFUEL), 1);
+		checkTank(helper, still.productTank(), ForestryFluids.BIOFUEL, 500);
+		helper.succeed();
+	}
+
+	/** Wheat, melon and pumpkin seeds are all pressed into 100 units of seed oil, with nothing left. */
+	@GameTest
+	public void shippedSeedRecipeTakesAnyTaggedSeed(GameTestHelper helper) {
+		for (Item seeds : List.of(Items.WHEAT_SEEDS, Items.MELON_SEEDS, Items.PUMPKIN_SEEDS)) {
+			SqueezerBlockEntity squeezer = squeezer(helper, 0, seeds, 1);
+			checkSteps(helper, squeezer, SQUEEZER_STEPS, 25.0F);
+			check(helper, poweredStep(helper, squeezer) == 0.0F, "a step with nothing to do used MJ");
+			checkTank(helper, squeezer.productTank(), ForestryFluids.SEED_OIL, 100);
+			check(helper, squeezer.isEmpty(), seeds + " left something");
+		}
+		helper.succeed();
+	}
+
+	/** Broken, each machine spills every one of its slots. */
+	@GameTest
+	public void brewingMachinesDropTheirContents(GameTestHelper helper) {
+		checkSpills(helper, ForestryBrewing.FERMENTER, Items.DIAMOND);
+		checkSpills(helper, ForestryBrewing.STILL, Items.EMERALD);
+		checkSpills(helper, ForestryBrewing.SQUEEZER, Items.LAPIS_LAZULI);
+		helper.succeed();
+	}
+
+	/** Any pickaxe is the tool of each machine, a shovel is not, and it drops itself. */
+	@GameTest
+	public void brewingMachinesNeedAPickaxe(GameTestHelper helper) {
+		for (Block block : List.of(ForestryBrewing.FERMENTER, ForestryBrewing.STILL, ForestryBrewing.SQUEEZER)) {
+			FactoryMachineBlockEntity machine = place(helper, block, FactoryMachineBlockEntity.class);
+			BlockState state = machine.getBlockState();
+			check(helper, state.requiresCorrectToolForDrops(), "any tool will do for " + block);
+			check(helper, new ItemStack(Items.WOODEN_PICKAXE).isCorrectToolForDrops(state), "a wooden pickaxe is not the tool of " + block);
+			check(helper, !new ItemStack(Items.DIAMOND_SHOVEL).isCorrectToolForDrops(state), "a shovel is the tool of " + block);
+			List<ItemStack> drops = Block.getDrops(state, helper.getLevel(), machine.getBlockPos(), machine, null, new ItemStack(Items.WOODEN_PICKAXE));
+			check(helper, drops.size() == 1 && drops.getFirst().is(block.asItem()) && drops.getFirst().getCount() == 1, "drops " + drops);
+		}
+		helper.succeed();
+	}
+
 	private static <T extends FactoryMachineBlockEntity> T place(GameTestHelper helper, Block block, Class<T> type) {
 		return placeAt(helper, MACHINE, block, type);
 	}
@@ -771,6 +848,25 @@ public class ForestryBrewingGameTests {
 			transaction.commit();
 		}
 		checkTank(helper, machine.productTank(), product, before - 400);
+	}
+
+	/** Moves all the product of one machine into the next through their sides; {@code units} must go. */
+	private static void checkMoves(GameTestHelper helper, FactoryMachineBlockEntity from, FactoryMachineBlockEntity to, int units) {
+		long moved = StorageUtil.move(fluids(helper, from, Direction.EAST), fluids(helper, to, Direction.WEST), fluid -> true, Long.MAX_VALUE, null);
+		check(helper, moved == units * UNIT, "moved " + moved / UNIT + " units instead of " + units);
+	}
+
+	/** A machine of this block with one {@code item} in every slot, broken, leaves them all on the ground. */
+	private static void checkSpills(GameTestHelper helper, Block block, Item item) {
+		FactoryMachineBlockEntity machine = place(helper, block, FactoryMachineBlockEntity.class);
+		int slots = machine.getContainerSize();
+		for (int slot = 0; slot < slots; slot++) {
+			machine.setItem(slot, new ItemStack(item));
+		}
+		helper.destroyBlock(MACHINE);
+		int dropped = helper.getEntities(EntityTypes.ITEM).stream().map(ItemEntity::getItem).filter(stack -> stack.is(item))
+				.mapToInt(ItemStack::getCount).sum();
+		check(helper, dropped == slots, block + " dropped " + dropped + " of " + slots);
 	}
 
 	private static void checkTank(GameTestHelper helper, Tank tank, Fluid fluid, int units) {
