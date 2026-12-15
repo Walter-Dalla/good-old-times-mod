@@ -15,8 +15,8 @@ git add -- "$@"
 git diff --cached --quiet && { echo "commit-item: nothing staged" >&2; exit 4; }
 git commit -q -F "$msg"
 top="$(git rev-parse --show-toplevel)"
-if [ -d "$top/.codegraph" ] && command -v codegraph >/dev/null 2>&1; then
-  codegraph sync -q "$top" >/dev/null 2>&1 || true
+if [ -f "$top/.codegraph/codegraph.db" ] && command -v codegraph >/dev/null 2>&1; then
+  timeout 30 codegraph sync -q "$top" >/dev/null 2>&1 || true
 fi
 if ! out="$(git push -q -u origin "$branch" 2>&1)"; then
   echo "commit-item: committed $(git rev-parse --short HEAD) but push failed:" >&2; echo "$out" >&2; exit 5
