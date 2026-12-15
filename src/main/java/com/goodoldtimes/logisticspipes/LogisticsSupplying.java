@@ -23,6 +23,10 @@ public final class LogisticsSupplying {
 	public static final ExtendedMenuType<StockMenu, StockMenu.Opening> SUPPLIER_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("logistics_supplier"), new ExtendedMenuType<>(LogisticsSupplying::supplierMenu, StockMenu.Opening.STREAM_CODEC));
 
+	/** The screen of a liquid supplier pipe, {@code good-old-times:logistics_liquid_supplier}. */
+	public static final ExtendedMenuType<StockMenu, StockMenu.Opening> LIQUID_SUPPLIER_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("logistics_liquid_supplier"), new ExtendedMenuType<>(LogisticsSupplying::liquidSupplierMenu, StockMenu.Opening.STREAM_CODEC));
+
 	private LogisticsSupplying() {
 	}
 
@@ -30,10 +34,15 @@ public final class LogisticsSupplying {
 		return StockMenu.client(SUPPLIER_MENU, containerId, inventory, opening);
 	}
 
+	private static StockMenu liquidSupplierMenu(int containerId, Inventory inventory, StockMenu.Opening opening) {
+		return StockMenu.client(LIQUID_SUPPLIER_MENU, containerId, inventory, opening);
+	}
+
 	/** Called from {@code LogisticsPipes.register()}. */
 	public static void register() {
 		PipeLogics.register(LogisticsPipeKind.SUPPLIER, SupplierLogic::new);
 		PipeLogics.register(LogisticsPipeKind.BUILDER_SUPPLIER, BuilderSupplierLogic::new);
+		PipeLogics.register(LogisticsPipeKind.LIQUID_SUPPLIER, LiquidSupplierLogic::new);
 	}
 
 	/**

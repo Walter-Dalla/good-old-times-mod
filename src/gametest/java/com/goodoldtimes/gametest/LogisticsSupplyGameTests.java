@@ -6,17 +6,28 @@ import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
 
 import java.util.List;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BlueprintCell;
 import com.goodoldtimes.buildcraft.BlueprintItem;
 import com.goodoldtimes.buildcraft.BlueprintStore;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
+import com.goodoldtimes.buildcraft.BuildCraftFactoryMachines;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.BuilderBlock;
 import com.goodoldtimes.buildcraft.BuilderBlockEntity;
+import com.goodoldtimes.buildcraft.GenericPipeBlock;
+import com.goodoldtimes.buildcraft.RefineryBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
+import com.goodoldtimes.buildcraft.transport.TravelingItem;
+import com.goodoldtimes.forestry.BioGeneratorBlockEntity;
+import com.goodoldtimes.forestry.ForestryGenerator;
+import com.goodoldtimes.forestry.ForestryWorkshop;
+import com.goodoldtimes.forestry.MoistenerBlockEntity;
+import com.goodoldtimes.logisticspipes.BasicLogic;
 import com.goodoldtimes.logisticspipes.BuilderSupplierLogic;
 import com.goodoldtimes.logisticspipes.ItemKey;
+import com.goodoldtimes.logisticspipes.LiquidSupplierLogic;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
@@ -26,9 +37,11 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -40,6 +53,8 @@ public class LogisticsSupplyGameTests {
 	/** A line of pipes: the provider at one end, the pipe that asks at the other, plain pipes between. */
 	private static final BlockPos PROVIDER = new BlockPos(1, 2, 3);
 	private static final BlockPos STOCK = PROVIDER.west();
+	/** The pipe of the line a test may turn into a basic one, with a chest above it. */
+	private static final BlockPos SINK = PROVIDER.east(2);
 	private static final BlockPos SUPPLIER = PROVIDER.east(4);
 	private static final BlockPos TARGET = SUPPLIER.east();
 
@@ -152,6 +167,150 @@ public class LogisticsSupplyGameTests {
 		BlueprintItem.write(item, number, store.get(number).orElseThrow().name());
 		builder.setItem(BuilderBlockEntity.TEMPLATE_SLOT, item);
 		return builder;
+	}
+
+	/** Two buckets of water wanted: the tank gets two, the two empty buckets go to the pipe that takes anything, and the third stays. */
+	@GameTest(maxTicks = 800)
+	public void waterBucketIsEmptiedIntoTheTankAndTheBucketLeaves(GameTestHelper helper) {
+		MoistenerBlockEntity machine = moistener(helper, Items.WATER_BUCKET, 3);
+		helper.setBlock(SINK.above(), Blocks.CHEST);
+		helper.setBlock(SINK, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		pipe(helper, SINK).logic(BasicLogic.class).setDefaultRoute(true);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> liquid(helper).items().set(0, key(Items.WATER_BUCKET), 2))
+				.thenWaitUntil(() -> holds(helper, SINK.above(), Items.BUCKET, 2)).thenIdle(2 * ROUND)
+				.thenExecute(() -> {
+					check(helper, machine.rule().tank().amount() == 2000, "the tank holds " + machine.rule().tank().amount());
+					check(helper, machine.isEmpty(), "a bucket went into the machine's slots");
+					holds(helper, STOCK, Items.WATER_BUCKET, 1);
+					holds(helper, SINK.above(), Items.BUCKET, 2);
+					check(helper, liquid(helper).onTheWay(key(Items.WATER_BUCKET)) == 0, "still on the way");
+				}).thenSucceed();
+	}
+
+	/** A can of water fills one bucket of the tank and is used up, though its fluid storage would give the empty can back. */
+	@GameTest(maxTicks = 600)
+	public void canIsEmptiedIntoTheTankAndNoContainerLeaves(GameTestHelper helper) {
+		Item can = item("forestry_can_water");
+		MoistenerBlockEntity machine = moistener(helper, can, 1);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> liquid(helper).items().set(0, key(can), 1))
+				.thenWaitUntil(() -> check(helper, machine.rule().tank().amount() == 1000, "the tank holds " + machine.rule().tank().amount()))
+				.thenExecuteFor(80, () -> {
+					check(helper, machine.isEmpty() && pipe(helper, SUPPLIER).items().isEmpty() && pipe(helper, SUPPLIER).waiting().isEmpty(), "something is left of the can");
+					check(helper, helper.getEntities(EntityTypes.ITEM).isEmpty(), "something fell: " + helper.getEntities(EntityTypes.ITEM));
+				}).thenSucceed();
+	}
+
+	/** Of three cans, the tank with room for one takes one; the stack goes on with the other two. */
+	@GameTest
+	public void onlyTheContainersThatFitWholeAreEmptied(GameTestHelper helper) {
+		Item can = item("forestry_can_water");
+		MoistenerBlockEntity machine = moistener(helper, can, 1);
+		machine.rule().tank().fill("minecraft:water", 8500, true);
+		TravelingItem<ItemStack> cans = new TravelingItem<>(new ItemStack(can, 3), 0.1F, 1);
+		check(helper, !liquid(helper).takes(cans, Direction.EAST), "the three were taken");
+		check(helper, cans.stack().getCount() == 2 && machine.rule().tank().amount() == 9500, cans.stack() + " left, the tank holds " + machine.rule().tank().amount());
+		check(helper, !liquid(helper).takes(new TravelingItem<>(new ItemStack(Items.IRON_INGOT), 0.1F, 1), Direction.EAST), "an ingot was taken");
+		helper.succeed();
+	}
+
+	/** An item pipe does not join BuildCraft's tank, which has no slots: the pipe has no arm to it and asks for nothing. */
+	@GameTest(maxTicks = 400)
+	public void plainTankBesideTheLiquidSupplierIsIgnored(GameTestHelper helper) {
+		line(helper, LogisticsPipeKind.LIQUID_SUPPLIER);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.WATER_BUCKET));
+		helper.setBlock(TARGET, BuildCraftFactoryMachines.TANK);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> {
+					check(helper, !helper.getBlockState(SUPPLIER).getValue(GenericPipeBlock.CONNECTED.get(Direction.EAST)), "the pipe has an arm to the tank");
+					liquid(helper).items().set(0, key(Items.WATER_BUCKET), 1);
+				})
+				.thenExecuteFor(ROUND, () -> check(helper, liquid(helper).onTheWay(key(Items.WATER_BUCKET)) == 0, "a bucket was requested"))
+				.thenExecute(() -> holds(helper, STOCK, Items.WATER_BUCKET, 1)).thenSucceed();
+	}
+
+	/** Three cans on the way are there after a load; each that is lost or comes lowers the count, never below 0. */
+	@GameTest(maxTicks = 700)
+	public void liquidSupplierOnTheWaySurvivesSaveAndLoad(GameTestHelper helper) {
+		Item can = item("forestry_can_water");
+		MoistenerBlockEntity machine = moistener(helper, can, 10);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> liquid(helper).items().set(0, key(can), 3))
+				.thenWaitUntil(() -> check(helper, liquid(helper).onTheWay(key(can)) == 3, "nothing was requested"))
+				.thenExecute(() -> {
+					CompoundTag saved = pipe(helper, SUPPLIER).saveWithFullMetadata(helper.getLevel().registryAccess());
+					LiquidSupplierLogic apart = loaded(helper, saved).logic(LiquidSupplierLogic.class);
+					apart.lost(new ItemStack(can, 2));
+					check(helper, apart.onTheWay(key(can)) == 1, "two lost of three leave " + apart.onTheWay(key(can)));
+					apart.lost(new ItemStack(can, 2));
+					check(helper, apart.onTheWay(key(can)) == 0, "the count is " + apart.onTheWay(key(can)));
+					LiquidSupplierLogic loaded = reload(helper).logic(LiquidSupplierLogic.class);
+					check(helper, loaded.onTheWay(key(can)) == 3 && loaded.items().count(key(can)) == 3, "loaded with " + loaded.onTheWay(key(can)));
+				})
+				.thenWaitUntil(() -> check(helper, machine.rule().tank().amount() == 3000, "the tank holds " + machine.rule().tank().amount()))
+				.thenIdle(2 * ROUND).thenExecute(() -> {
+					check(helper, machine.rule().tank().amount() == 3000 && liquid(helper).onTheWay(key(can)) == 0, "more came: " + machine.rule().tank().amount());
+					holds(helper, STOCK, can, 7);
+				}).thenSucceed();
+	}
+
+	/**
+	 * The bio generator shows nothing of its tank from outside: the pipe still stops at the three cans
+	 * the player wants. The generator burns half a unit a tick, far from the bucket that would be missing.
+	 */
+	@GameTest(maxTicks = 700)
+	public void bioGeneratorIsFilledUpToWhatIsWanted(GameTestHelper helper) {
+		Item can = item("forestry_can_biofuel");
+		line(helper, LogisticsPipeKind.LIQUID_SUPPLIER);
+		chest(helper, STOCK).setItem(0, new ItemStack(can, 10));
+		helper.setBlock(TARGET, ForestryGenerator.BLOCK);
+		BioGeneratorBlockEntity generator = helper.getBlockEntity(TARGET, BioGeneratorBlockEntity.class);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> liquid(helper).items().set(0, key(can), 3))
+				.thenWaitUntil(() -> check(helper, liquid(helper).onTheWay(key(can)) == 3, "nothing was requested"))
+				.thenWaitUntil(() -> check(helper, liquid(helper).onTheWay(key(can)) == 0, "still on the way"))
+				.thenIdle(3 * ROUND).thenExecute(() -> {
+					holds(helper, STOCK, can, 7);
+					int units = generator.rule().tank().amount();
+					check(helper, units > 2000 && units < 3000, "the tank holds " + units);
+				}).thenSucceed();
+	}
+
+	/** The refinery shows its result alone: the oil in its inputs is counted all the same. */
+	@GameTest(maxTicks = 700)
+	public void refineryInputsAreCounted(GameTestHelper helper) {
+		Item can = item("forestry_can_oil");
+		line(helper, LogisticsPipeKind.LIQUID_SUPPLIER);
+		chest(helper, STOCK).setItem(0, new ItemStack(can, 10));
+		helper.setBlock(TARGET, BuildCraftFactoryMachines.REFINERY);
+		RefineryBlockEntity refinery = helper.getBlockEntity(TARGET, RefineryBlockEntity.class);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> liquid(helper).items().set(0, key(can), 2))
+				.thenWaitUntil(() -> check(helper, refinery.amount(0) + refinery.amount(1) == 2000, "the refinery holds " + refinery.amount(0)))
+				.thenIdle(2 * ROUND).thenExecute(() -> {
+					holds(helper, STOCK, can, 8);
+					check(helper, refinery.amount(0) + refinery.amount(1) == 2000, "the refinery holds " + refinery.amount(0));
+				}).thenSucceed();
+	}
+
+	/** A liquid supplier beside an empty moistener, whose tank takes any liquid, and {@code count} of an item in the provider's chest. */
+	private static MoistenerBlockEntity moistener(GameTestHelper helper, Item item, int count) {
+		line(helper, LogisticsPipeKind.LIQUID_SUPPLIER);
+		int perSlot = new ItemStack(item).getMaxStackSize();
+		for (int slot = 0; slot * perSlot < count; slot++) {
+			chest(helper, STOCK).setItem(slot, new ItemStack(item, Math.min(perSlot, count - slot * perSlot)));
+		}
+		helper.setBlock(TARGET, ForestryWorkshop.MOISTENER);
+		return helper.getBlockEntity(TARGET, MoistenerBlockEntity.class);
+	}
+
+	private static LiquidSupplierLogic liquid(GameTestHelper helper) {
+		return pipe(helper, SUPPLIER).logic(LiquidSupplierLogic.class);
+	}
+
+	private static Item item(String path) {
+		return BuiltInRegistries.ITEM.getValue(GoodOldTimes.id(path));
 	}
 
 	/** A supplier between {@code there} iron ingots in its chest and {@code stock} in the provider's. */

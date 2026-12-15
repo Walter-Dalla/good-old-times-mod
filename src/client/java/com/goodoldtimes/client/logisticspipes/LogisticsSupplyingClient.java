@@ -12,5 +12,6 @@ public final class LogisticsSupplyingClient {
 	/** Called from {@code LogisticsPipesClient.register()}. */
 	public static void register() {
 		MenuScreens.register(LogisticsCoreClient.screens(), LogisticsSupplying.SUPPLIER_MENU, StockScreen::new);
+		MenuScreens.register(LogisticsCoreClient.screens(), LogisticsSupplying.LIQUID_SUPPLIER_MENU, StockScreen::new);
 	}
 }
