@@ -27,6 +27,7 @@ public final class LogisticsChassis {
 		SinkModules.register();
 		Modules.register(ModuleKind.EXTRACTOR, context -> new ExtractorModule(context, ExtractorRule.PERIOD));
 		Modules.register(ModuleKind.EXTRACTOR_MK2, context -> new ExtractorModule(context, ExtractorRule.PERIOD_MK2));
+		Modules.register(ModuleKind.QUICK_SORT, QuickSortModule::new);
 		for (LogisticsPipeKind kind : LogisticsPipeKind.values()) {
 			if (kind.chassis()) {
 				PipeLogics.register(kind, ChassisLogic::new);

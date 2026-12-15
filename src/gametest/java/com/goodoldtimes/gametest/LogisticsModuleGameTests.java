@@ -38,7 +38,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /** In-world checks of Logistics Pipes: the chassis modules. */
@@ -171,6 +173,53 @@ public class LogisticsModuleGameTests {
 		logic.moduleItems().setItem(1, ItemStack.EMPTY);
 		check(helper, player.containerMenu == player.inventoryMenu, "without the module the player has " + player.containerMenu);
 		helper.succeed();
+	}
+
+	/** A hopper has too few slots, whatever it holds; a chest in its place is sorted. */
+	@GameTest(maxTicks = 500)
+	public void quickSortIgnoresASmallInventory(GameTestHelper helper) {
+		put(line(helper, LogisticsPipeKind.BASIC), 0, ModuleKind.QUICK_SORT);
+		basic(helper).items().set(0, key(Items.DIAMOND), 1);
+		// Turned away from the chassis, which it would feed by itself.
+		helper.setBlock(SOURCE, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.NORTH));
+		HopperBlockEntity hopper = helper.getBlockEntity(SOURCE, HopperBlockEntity.class);
+		hopper.setItem(0, new ItemStack(Items.DIAMOND, 8));
+		helper.startSequence().thenWaitUntil(() -> routed(helper))
+				.thenExecuteFor(120, () -> check(helper, hopper.getItem(0).getCount() == 8, "the hopper keeps " + hopper.getItem(0)))
+				.thenExecute(() -> {
+					hopper.clearContent();
+					helper.setBlock(SOURCE, Blocks.CHEST);
+					chest(helper, SOURCE).setItem(0, new ItemStack(Items.DIAMOND, 8));
+				}).thenWaitUntil(() -> holds(helper, TARGET, Items.DIAMOND, 8)).thenSucceed();
+	}
+
+	/** The first stack wanted leaves whole, the next one six ticks later, and the stone nobody wants stays. */
+	@GameTest(maxTicks = 400)
+	public void quickSortSendsAWholeStackToItsSink(GameTestHelper helper) {
+		put(line(helper, LogisticsPipeKind.BASIC), 0, ModuleKind.QUICK_SORT);
+		basic(helper).items().set(0, key(Items.DIAMOND), 1);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.STONE, 9));
+		chest(helper, SOURCE).setItem(5, new ItemStack(Items.DIAMOND, 40));
+		chest(helper, SOURCE).setItem(26, new ItemStack(Items.DIAMOND, 7));
+		List<Integer> left = new ArrayList<>(List.of(47));
+		List<Long> times = new ArrayList<>();
+		helper.startSequence().thenWaitUntil(() -> routed(helper)).thenExecuteFor(115, () -> follow(helper, Items.DIAMOND, left, times))
+				.thenExecute(() -> {
+					check(helper, left.equals(List.of(47, 7, 0)), "left " + left);
+					check(helper, times.get(1) - times.get(0) == 6, "sent at " + times);
+				}).thenWaitUntil(() -> holds(helper, TARGET, Items.DIAMOND, 47))
+				.thenExecute(() -> holds(helper, SOURCE, Items.STONE, 9)).thenSucceed();
+	}
+
+	/** A default route is no reason to sort; an item list is. */
+	@GameTest(maxTicks = 500)
+	public void quickSortIgnoresADefaultRouteOnly(GameTestHelper helper) {
+		put(line(helper, LogisticsPipeKind.BASIC), 0, ModuleKind.QUICK_SORT);
+		basic(helper).setDefaultRoute(true);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.DIAMOND, 8));
+		helper.startSequence().thenWaitUntil(() -> routed(helper)).thenExecuteFor(120, () -> holds(helper, SOURCE, Items.DIAMOND, 8))
+				.thenExecute(() -> basic(helper).items().set(0, key(Items.DIAMOND), 1))
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.DIAMOND, 8)).thenSucceed();
 	}
 
 	/** Builds the pipes of the test, with a chassis Mk2, and {@code other} at the far end. */
