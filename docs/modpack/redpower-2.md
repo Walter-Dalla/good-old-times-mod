@@ -39,7 +39,25 @@ Do planejador (o dono pode revisar):
 
 ## Materiais
 
-Preenchido pela execução dos materiais.
+Itens simples da base, sem comportamento próprio: pilha de 64, um modelo plano e uma entrada na aba criativa, na ordem da tabela.
+
+| Id | Nome | Origem |
+|---|---|---|
+| `red_alloy_ingot` | Lingote de Liga Vermelha | fornalha de liga (`redpower-2-fornalha-de-liga.md`) |
+| `blue_alloy_ingot` | Lingote de Liga Azul | fornalha de liga |
+| `brass_ingot` | Lingote de Latão | fornalha de liga |
+| `silicon_boule` | Tarugo de Silício | sem receita nesta execução |
+| `silicon_wafer` | Pastilha de Silício | só obtida a partir de `redpower-microblocks` |
+| `blue_doped_wafer` | Pastilha Dopada Azul | sem receita nesta execução |
+| `red_doped_wafer` | Pastilha Dopada Vermelha | sem receita nesta execução |
+| `tinplate` | Folha de Flandres | matéria-prima da lata de tinta (`redpower-2-pintura.md`) |
+| `fine_copper_wire` | Fio Fino de Cobre | só obtido a partir de `redpower-microblocks` |
+| `fine_iron_wire` | Fio Fino de Ferro | só obtido a partir de `redpower-microblocks` |
+| `silver_nugget` | Pepita de Prata | nove por lingote de prata; nove pepitas voltam ao lingote |
+| `tin_nugget` | Pepita de Estanho | nove por lingote de estanho; nove pepitas voltam ao lingote |
+| `<cor>_lumar` (16) | Lumar <Cor> | redstone, dois corantes da cor (`c:dyes/<cor>`, então o corante índigo vale como azul) e pó de glowstone dão dois |
+
+As etiquetas `c:ingots/red_alloy`, `c:ingots/blue_alloy`, `c:ingots/brass`, `c:nuggets/silver` e `c:nuggets/tin` (cada uma também em `c:ingots` ou `c:nuggets`) deixam as receitas aceitarem os itens de outros mods. As pepitas de ferro e de cobre do original não têm item novo: o jogo já tem as duas.
 
 ## Adiado
 
