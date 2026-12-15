@@ -5,10 +5,13 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.gate.Statements;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.logisticspipes.BasicLogic;
 import com.goodoldtimes.logisticspipes.ChassisLogic;
@@ -21,8 +24,12 @@ import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsItems;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
+import com.goodoldtimes.logisticspipes.ProviderModule;
+import com.goodoldtimes.logisticspipes.RequestService;
+import com.goodoldtimes.logisticspipes.StockMenu;
 import com.goodoldtimes.logisticspipes.logic.ModuleKind;
 import com.goodoldtimes.logisticspipes.logic.SneakySide;
+import com.goodoldtimes.logisticspipes.request.ExtractionMode;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -34,6 +41,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -50,6 +58,9 @@ public class LogisticsModuleGameTests {
 	private static final BlockPos SOURCE = CHASSIS.above();
 	private static final BlockPos OTHER = CHASSIS.east(2);
 	private static final BlockPos TARGET = OTHER.above();
+	private static final BlockPos SECOND_SOURCE = CHASSIS.west();
+	/** The gate action that switches a logistics pipe off. */
+	private static final Statements.Action DISABLE = new Statements.Action(LogisticsPipeBlockEntity.DISABLE_ACTION_ID);
 
 	@GameTest(maxTicks = 400)
 	public void extractorTakesOneItemEveryHundredTicks(GameTestHelper helper) {
@@ -222,6 +233,155 @@ public class LogisticsModuleGameTests {
 				.thenWaitUntil(() -> holds(helper, TARGET, Items.DIAMOND, 8)).thenSucceed();
 	}
 
+	/** The chassis is in the list of what can be ordered, and sends the five ingots ordered. */
+	@GameTest(maxTicks = 300)
+	public void chassisWithAProviderModuleServesARequest(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.REQUEST);
+		put(logic, 1, ModuleKind.PROVIDER);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		helper.startSequence().thenWaitUntil(() -> routed(helper)).thenExecute(() -> {
+			Map<ItemKey, Integer> stock = RequestService.available(helper.getLevel(), pipe(helper, OTHER).routerId()).stock();
+			check(helper, stock.equals(Map.of(key(Items.IRON_INGOT), 20)), "the list shows " + stock);
+			check(helper, request(helper, Items.IRON_INGOT, 5), "refused");
+			offers(helper, logic, Map.of(Items.IRON_INGOT, 15));
+		}).thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 5)).thenIdle(30).thenExecute(() -> {
+			holds(helper, TARGET, Items.IRON_INGOT, 5);
+			holds(helper, SOURCE, Items.IRON_INGOT, 15);
+		}).thenSucceed();
+	}
+
+	/** Of two chests beside the chassis only the pointed one counts; with that one gone, the chassis turns and offers the other. */
+	@GameTest(maxTicks = 100)
+	public void providerModuleOffersOnlyThePointedChest(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.REQUEST);
+		put(logic, 0, ModuleKind.PROVIDER);
+		helper.setBlock(SECOND_SOURCE, Blocks.CHEST);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+		chest(helper, SECOND_SOURCE).setItem(0, new ItemStack(Items.GOLD_INGOT, 4));
+		helper.startSequence().thenWaitUntil(() -> routed(helper)).thenExecute(() -> {
+			offers(helper, logic, Map.of(Items.IRON_INGOT, 3));
+			check(helper, !request(helper, Items.GOLD_INGOT, 1), "the other chest was promised");
+			chest(helper, SOURCE).clearContent();
+			helper.setBlock(SOURCE, Blocks.AIR);
+		}).thenWaitUntil(() -> {
+			check(helper, pipe(helper, CHASSIS).host().target() == Direction.WEST, "it did not turn");
+			offers(helper, logic, Map.of(Items.GOLD_INGOT, 4));
+		}).thenSucceed();
+	}
+
+	/** The menu of the module changes its filter, its switch and its mode, which come back from a save. */
+	@GameTest
+	public void providerModuleSettingsSurviveSaveAndLoad(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.REQUEST);
+		put(logic, 1, ModuleKind.PROVIDER);
+		ServerPlayer player = wrenchHolder(helper);
+		StockMenu menu = openModule(helper, player, 1, StockMenu.class);
+		check(helper, menu.variant() == StockMenu.Variant.PROVIDER && menu.moduleSlot() == 1, "opened as " + menu.variant() + " of the slot " + menu.moduleSlot());
+		menu.setCarried(new ItemStack(Items.IRON_INGOT, 9));
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		menu.setCarried(ItemStack.EMPTY);
+		menu.clickMenuButton(player, StockMenu.BUTTON_FLAG);
+		menu.clickMenuButton(player, StockMenu.BUTTON_MODE);
+		player.closeContainer();
+		StockMenu.Holder before = provider(logic, 1).settings();
+		check(helper, before.flag() && before.mode() == ExtractionMode.NORMAL.next() && before.items().count(key(Items.IRON_INGOT)) == 1, "the menu did not change the module");
+
+		StockMenu.Holder loaded = provider(reload(helper, saved(helper)), 1).settings();
+		check(helper, loaded != before && loaded.flag() && loaded.mode() == before.mode()
+				&& List.copyOf(loaded.items().keys()).equals(List.of(key(Items.IRON_INGOT))), "loaded " + loaded.flag() + ", " + loaded.mode() + ", " + loaded.items().keys());
+		helper.succeed();
+	}
+
+	/** Saved and loaded with two of five sent, the module sends the other three: five arrive, none twice. */
+	@GameTest(maxTicks = 400)
+	public void providerModuleOrdersSurviveSaveAndLoad(GameTestHelper helper) {
+		put(line(helper, LogisticsPipeKind.REQUEST), 0, ModuleKind.PROVIDER);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		helper.startSequence().thenWaitUntil(() -> routed(helper))
+				.thenExecute(() -> check(helper, request(helper, Items.IRON_INGOT, 5), "refused"))
+				.thenWaitUntil(() -> holds(helper, SOURCE, Items.IRON_INGOT, 18))
+				.thenExecute(() -> offers(helper, reload(helper, saved(helper)), Map.of(Items.IRON_INGOT, 15)))
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 5)).thenIdle(40)
+				.thenExecute(() -> {
+					holds(helper, TARGET, Items.IRON_INGOT, 5);
+					holds(helper, SOURCE, Items.IRON_INGOT, 15);
+				}).thenSucceed();
+	}
+
+	/**
+	 * The second provider module offers nothing and sends nothing of an order; once the first is
+	 * taken out it provides, with its own filter and without the orders of the other.
+	 */
+	@GameTest(maxTicks = 300)
+	public void secondProviderModuleDoesNothing(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.REQUEST);
+		put(logic, 0, ModuleKind.PROVIDER);
+		put(logic, 1, ModuleKind.PROVIDER);
+		provider(logic, 0).settings().items().set(0, key(Items.IRON_INGOT), 1);
+		provider(logic, 1).settings().items().set(0, key(Items.GOLD_INGOT), 1);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		chest(helper, SOURCE).setItem(1, new ItemStack(Items.GOLD_INGOT, 4));
+		helper.startSequence().thenWaitUntil(() -> routed(helper)).thenExecute(() -> {
+			offers(helper, logic, Map.of(Items.IRON_INGOT, 20));
+			check(helper, request(helper, Items.IRON_INGOT, 3), "refused");
+		}).thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 3)).thenIdle(20).thenExecute(() -> {
+			holds(helper, SOURCE, Items.IRON_INGOT, 17);
+			check(helper, request(helper, Items.IRON_INGOT, 5), "refused");
+			logic.moduleItems().setItem(0, ItemStack.EMPTY);
+			offers(helper, logic, Map.of(Items.GOLD_INGOT, 4));
+		}).thenIdle(20).thenExecute(() -> holds(helper, SOURCE, Items.IRON_INGOT, 17)).thenSucceed();
+	}
+
+	/** Out of its slot and back, the module owes nothing more. */
+	@GameTest(maxTicks = 200)
+	public void takingTheProviderModuleOutDropsItsOrders(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.REQUEST);
+		put(logic, 0, ModuleKind.PROVIDER);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		helper.startSequence().thenWaitUntil(() -> routed(helper))
+				.thenExecute(() -> check(helper, request(helper, Items.IRON_INGOT, 5), "refused"))
+				.thenWaitUntil(() -> holds(helper, SOURCE, Items.IRON_INGOT, 19)).thenExecute(() -> {
+					ItemStack module = logic.moduleItems().removeItem(0, 1);
+					offers(helper, logic, Map.of());
+					logic.moduleItems().setItem(0, module);
+					offers(helper, logic, Map.of(Items.IRON_INGOT, 19));
+				}).thenIdle(30).thenExecute(() -> holds(helper, SOURCE, Items.IRON_INGOT, 19)).thenSucceed();
+	}
+
+	/** Switched off after the first of three, the chassis sends no more, and sends the other two once on again. */
+	@GameTest(maxTicks = 300)
+	public void providerModuleKeepsItsOrdersWhileTheChassisIsDisabled(GameTestHelper helper) {
+		put(line(helper, LogisticsPipeKind.REQUEST), 0, ModuleKind.PROVIDER);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		helper.startSequence().thenWaitUntil(() -> routed(helper))
+				.thenExecute(() -> check(helper, request(helper, Items.IRON_INGOT, 3), "refused"))
+				.thenWaitUntil(() -> holds(helper, SOURCE, Items.IRON_INGOT, 19))
+				.thenExecute(() -> pipe(helper, CHASSIS).gateActions(List.of(DISABLE)))
+				.thenExecuteFor(30, () -> holds(helper, SOURCE, Items.IRON_INGOT, 19))
+				.thenExecute(() -> pipe(helper, CHASSIS).gateActions(List.of()))
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 3)).thenIdle(20)
+				.thenExecute(() -> holds(helper, SOURCE, Items.IRON_INGOT, 17)).thenSucceed();
+	}
+
+	/** With the ingots gone from the chest the order is dropped, and is not served when they come back; the next one is. */
+	@GameTest(maxTicks = 300)
+	public void providerModuleGivesUpAnOrderItsChestCannotServe(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.REQUEST);
+		put(logic, 0, ModuleKind.PROVIDER);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+		helper.startSequence().thenWaitUntil(() -> routed(helper)).thenExecute(() -> {
+			check(helper, request(helper, Items.IRON_INGOT, 5), "refused");
+			offers(helper, logic, Map.of());
+			chest(helper, SOURCE).clearContent();
+		}).thenIdle(12).thenExecute(() -> {
+			chest(helper, SOURCE).setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+			offers(helper, logic, Map.of(Items.IRON_INGOT, 5));
+		}).thenIdle(12).thenExecute(() -> {
+			holds(helper, SOURCE, Items.IRON_INGOT, 5);
+			check(helper, request(helper, Items.IRON_INGOT, 2), "refused");
+		}).thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 2)).thenSucceed();
+	}
+
 	/** Builds the pipes of the test, with a chassis Mk2, and {@code other} at the far end. */
 	private static ChassisLogic line(GameTestHelper helper, LogisticsPipeKind other) {
 		helper.setBlock(SOURCE, Blocks.CHEST);
@@ -305,5 +465,20 @@ public class LogisticsModuleGameTests {
 		check(helper, player.containerMenu instanceof ChassisMenu, "the wrench opened " + player.containerMenu);
 		check(helper, player.containerMenu.clickMenuButton(player, slot) && menu.isInstance(player.containerMenu), "the button opened " + player.containerMenu);
 		return menu.cast(player.containerMenu);
+	}
+
+	private static ProviderModule provider(ChassisLogic logic, int slot) {
+		return (ProviderModule) logic.module(slot);
+	}
+
+	/** The pipe at the far end asks for an item. */
+	private static boolean request(GameTestHelper helper, Item item, int count) {
+		return RequestService.request(helper.getLevel(), pipe(helper, OTHER).routerId(), key(item), count, null);
+	}
+
+	private static void offers(GameTestHelper helper, ChassisLogic logic, Map<Item, Integer> expected) {
+		Map<ItemKey, Integer> wanted = new HashMap<>();
+		expected.forEach((item, count) -> wanted.put(key(item), count));
+		check(helper, logic.available().equals(wanted), "offered " + logic.available() + ", not " + expected);
 	}
 }
