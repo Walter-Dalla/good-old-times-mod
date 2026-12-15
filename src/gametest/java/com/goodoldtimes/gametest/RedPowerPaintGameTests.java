@@ -130,6 +130,21 @@ public class RedPowerPaintGameTests {
 		helper.succeed();
 	}
 
+	/** A can, new or worn, paints a dry brush in the grid and stays with one use less; the last use leaves the empty can. */
+	@GameTest
+	public void canStaysInTheGridWhenABrushIsCrafted(GameTestHelper helper) {
+		for (int damage : new int[] {0, 7}) {
+			Crafted brush = craft(helper, worn(RED_CAN, damage), new ItemStack(RedPowerPaint.PAINT_BRUSH));
+			checkStack(helper, brush.result(), RED_BRUSH, 1, 0);
+			checkStack(helper, brush.left().get(0), RED_CAN, 1, damage + 1);
+			check(helper, brush.left().get(1).isEmpty(), "the dry brush left " + brush.left().get(1));
+		}
+		Crafted last = craft(helper, worn(RED_CAN, PaintRule.CAN_USES - 1), new ItemStack(RedPowerPaint.PAINT_BRUSH));
+		checkStack(helper, last.result(), RED_BRUSH, 1, 0);
+		checkStack(helper, last.left().get(0), RedPowerPaint.PAINT_CAN, 1, 0);
+		helper.succeed();
+	}
+
 	/** In creative mode the brush is painted and the can keeps its uses. */
 	@GameTest
 	public void canIsNotSpentInCreativeMode(GameTestHelper helper) {

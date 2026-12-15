@@ -29,7 +29,7 @@ Com uma lata de cor na mão, o clique direito procura, da primeira à nona casa 
 
 ## Usar o pincel
 
-O pincel pinta um bloco que aceite tinta e gasta um uso só quando a pintura muda algo. O único bloco que aceita tinta é o tubo pneumático, que ainda não existe aqui; até lá o pincel de cor é só o item. Ver `redpower-2.md` § Adiado.
+O pincel pinta um bloco que aceite tinta e gasta um uso só quando a pintura muda algo. O único bloco que aceita tinta é o tubo pneumático, que ainda não existe aqui; **adiado**: até lá o pincel de cor é só o item, com os seus 15 usos e sem ação no clique, e nada o gasta. Ver `redpower-2.md` § Adiado.
 
 ## Ferramentas que se gastam na bancada
 

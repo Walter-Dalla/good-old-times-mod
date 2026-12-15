@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -64,6 +65,19 @@ class RedPowerPaintDataTest {
 		assertShaped("paint_can", List.of("T T", "T T", "TTT"), Map.of("T", NS + "tinplate"));
 	}
 
+	@Test
+	void theDryBrushIsWoolOverAStickOnTheDiagonal() throws IOException {
+		assertShaped("paint_brush", List.of("W ", " S"), Map.of("W", "#minecraft:wool", "S", "minecraft:stick"));
+	}
+
+	@Test
+	void cansAndBrushesAreSeventeenRecipesEachAndThirtyFourItemModels() throws IOException {
+		assertEquals(17, filesEndingIn(RECIPES, "paint_can.json"));
+		assertEquals(17, filesEndingIn(RECIPES, "paint_brush.json"));
+		assertEquals(17, filesEndingIn(ASSETS.resolve("items"), "paint_can.json"));
+		assertEquals(17, filesEndingIn(ASSETS.resolve("items"), "paint_brush.json"));
+	}
+
 	/** Colour, English adjective, Portuguese feminine adjective. */
 	@ParameterizedTest
 	@CsvSource({"white, White, Branca", "orange, Orange, Laranja", "magenta, Magenta, Magenta", "light_blue, Light Blue, Azul-Clara",
@@ -73,6 +87,7 @@ class RedPowerPaintDataTest {
 	void everyColourHasItsCanAndBrush(String colour, String english, String portuguese) throws IOException {
 		assertShapeless(colour + "_paint_can", NS + colour + "_paint_can", 1, NS + "paint_can", "#c:dyes/" + colour,
 				NS + "flax_seeds", NS + "flax_seeds");
+		assertShapeless(colour + "_paint_brush", NS + colour + "_paint_brush", 1, NS + colour + "_paint_can", NS + "paint_brush");
 		assertNames(colour + "_paint_can", english + " Paint", "Tinta " + portuguese);
 		assertNames(colour + "_paint_brush", english + " Paint Brush", "Pincel com Tinta " + portuguese);
 		assertModel(colour + "_paint_can", "minecraft:item/generated");
@@ -90,6 +105,12 @@ class RedPowerPaintDataTest {
 	@ValueSource(strings = {"diamond_drawplate", "wool_card"})
 	void toolsAreHeldLikeTools(String id) throws IOException {
 		assertModel(id, "minecraft:item/handheld");
+	}
+
+	private static long filesEndingIn(Path folder, String end) throws IOException {
+		try (Stream<Path> files = Files.list(folder)) {
+			return files.filter(file -> file.getFileName().toString().endsWith(end)).count();
+		}
 	}
 
 	private static void assertNames(String id, String english, String portuguese) throws IOException {

@@ -38,7 +38,7 @@ final class RedPowerPaintData {
 		pack.addProvider(Models::new);
 	}
 
-	/** The fine wires, the wool card and its string, the paint cans. The drawplate has none yet: it takes microblocks. */
+	/** The fine wires, the wool card and its string, the paint cans and brushes. The drawplate has none yet: it takes microblocks. */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -68,6 +68,15 @@ final class RedPowerPaintData {
 							.requires(RedPowerPaint.PAINT_CAN).requires(tag(ConventionalItemTags.COLOR_DYES.pick(colour)))
 							.requires(RedPowerPlants.FLAX_SEEDS).requires(RedPowerPlants.FLAX_SEEDS)
 							.unlockedBy("has_paint_can", has(RedPowerPaint.PAINT_CAN)).save(output, key(colour.getName() + "_paint_can")));
+					shaped(RecipeCategory.TOOLS, RedPowerPaint.PAINT_BRUSH).pattern("W ").pattern(" S")
+							.define('W', ItemTags.WOOL).define('S', Items.STICK)
+							.unlockedBy("has_wool", has(ItemTags.WOOL)).save(output, key("paint_brush"));
+					RedPowerPaint.paintBrushes().forEach((colour, brush) -> {
+						Item can = RedPowerPaint.paintCans().get(colour);
+						shapeless(RecipeCategory.TOOLS, brush).requires(can).requires(RedPowerPaint.PAINT_BRUSH)
+								.unlockedBy("has_" + colour.getName() + "_paint_can", has(can))
+								.save(output, key(colour.getName() + "_paint_brush"));
+					});
 				}
 			};
 		}

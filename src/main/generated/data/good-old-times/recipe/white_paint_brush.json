@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:white_paint_can",
+    "good-old-times:paint_brush"
+  ],
+  "result": {
+    "id": "good-old-times:white_paint_brush"
+  }
+}

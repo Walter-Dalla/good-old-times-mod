@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:cyan_paint_can",
+    "good-old-times:paint_brush"
+  ],
+  "result": {
+    "id": "good-old-times:cyan_paint_brush"
+  }
+}
