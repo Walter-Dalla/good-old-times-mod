@@ -5,7 +5,8 @@ import java.util.Map;
 /**
  * What the Forestry engines burn, keyed by plain registry ids ({@code "good-old-times:peat"},
  * {@code "minecraft:water"}) so the tables stay free of any game class. Both tables are
- * immutable.
+ * immutable. Apple juice is no fuel: the original's entry for it was stored under honey's key, so
+ * the engine never burnt juice.
  */
 public final class EngineFuels {
 	/** An item the peat-fired engine burns: MJ per burn tick and burn ticks of one item. */
@@ -36,7 +37,10 @@ public final class EngineFuels {
 	/** Fluid fuels of the biogas engine. */
 	public static final Map<String, FluidFuel> FLUIDS = Map.of(
 			"minecraft:water", new FluidFuel(1, 1000, 2),
-			"good-old-times:biomass", new FluidFuel(5, 10000, 1));
+			"good-old-times:biomass", new FluidFuel(5, 10000, 1),
+			"good-old-times:milk", new FluidFuel(2, 40000, 1),
+			"good-old-times:seed_oil", new FluidFuel(3, 10000, 1),
+			"good-old-times:honey", new FluidFuel(1, 10000, 1));
 
 	private EngineFuels() {
 	}

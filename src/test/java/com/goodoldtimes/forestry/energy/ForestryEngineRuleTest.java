@@ -255,4 +255,12 @@ class ForestryEngineRuleTest {
 		assertEquals(8, EngineFuels.HEAT_PER_HEATING_UNIT);
 		assertThrows(UnsupportedOperationException.class, () -> EngineFuels.ITEMS.put("x", null));
 	}
+
+	@Test
+	void newLiquidFuels() {
+		assertEquals(new EngineFuels.FluidFuel(2, 40000, 1), EngineFuels.fluid("good-old-times:milk"));
+		assertEquals(new EngineFuels.FluidFuel(3, 10000, 1), EngineFuels.fluid("good-old-times:seed_oil"));
+		assertEquals(new EngineFuels.FluidFuel(1, 10000, 1), EngineFuels.fluid("good-old-times:honey"));
+		assertNull(EngineFuels.fluid("good-old-times:apple_juice"));
+	}
 }

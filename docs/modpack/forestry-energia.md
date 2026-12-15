@@ -83,6 +83,9 @@ Código: `ForestryEngineRule.tick(powered, worldTime, front)` devolve se um golp
 |---|---|---|---|
 | `minecraft:water` (água) | 1 | 1000 | 2 |
 | `good-old-times:biomass` (biomassa) | 5 | 10000 | 1 |
+| `good-old-times:milk` (leite) | 2 | 40000 | 1 |
+| `good-old-times:seed_oil` (óleo de sementes) | 3 | 10000 | 1 |
+| `good-old-times:honey` (mel) | 1 | 10000 | 1 |
 
 Fluido de aquecimento do motor a biogás: `minecraft:lava`, 8 de calor por unidade. 1000 unidades são um balde.
 
@@ -107,20 +110,20 @@ Salvo: tempo de queima (`burnTime`), tempo total (`totalBurnTime`), id do item q
 
 ## Motor a biogás
 
-Queima fluido em ciclos de 1000 unidades, só quando está quente; tem um tanque de combustível e um tanque de aquecimento, de 10000 unidades cada, e um compartimento para recipientes (balde). Código: `BiogasEngineRule`, com a função de retorno de `BiogasEngineRule.ContainerSlot` (fluido do recipiente no compartimento, esvaziar o recipiente) e os tanques em `BiogasEngineRule.Tank`.
+Queima fluido em ciclos de 1000 unidades, só quando está quente; tem um tanque de combustível e um tanque de aquecimento, de 10000 unidades cada, e um compartimento para recipientes. Código: `BiogasEngineRule`, com a função de retorno de `BiogasEngineRule.ContainerSlot` (fluido do recipiente no compartimento, esvaziar o recipiente) e os tanques em `BiogasEngineRule.Tank`.
 
 - **Tanques:** cada tanque guarda um só fluido; aceita um fluido quando está vazio ou já guarda o mesmo, até a capacidade (devolve quanto pegou: tudo, ou o espaço que sobrava). Os combustíveis da tabela vão para o tanque de combustível, a lava para o de aquecimento; outro fluido é recusado. Um tanque que esvazia continua marcado com o último fluido (vale para o multiplicador de perda) até outro fluido entrar.
-- **Atualização:** se o compartimento tem um recipiente cheio de combustível ou de lava e o tanque certo tem espaço para as 1000 unidades inteiras, o tanque as recebe e o recipiente é esvaziado (o balde vira balde vazio).
+- **Atualização:** se o compartimento tem um recipiente cheio de combustível ou de lava e o tanque certo tem espaço para as 1000 unidades inteiras, o tanque as recebe e o recipiente é esvaziado (o balde vira balde vazio; a lata ou cápsula some).
 - **Queima**, só **com redstone** e com combustível no tanque ou tempo de queima restante:
   1. Calor acima de 1500 com o motor desligado: o desligamento acaba. Senão, desligado e com lava: soma 8 de calor (cortado no máximo) e gasta 1 unidade de lava.
   2. Calor acima de 1000: com tempo de queima, gasta 1 tique e soma o MJ por tique do combustível; sem tempo, começa um ciclo: tempo de queima da tabela e 1000 unidades saem do tanque (nunca abaixo de 0; um ciclo começa mesmo com menos de 1000). O tique que começa um ciclo não dá MJ.
   3. Calor 1000 ou menos: o motor desliga.
-- **Perda de calor**, só com calor acima de 0: 1 queimando, 2 sem queimar, vezes o multiplicador do combustível do tanque (água 2, biomassa 1).
+- **Perda de calor**, só com calor acima de 0: 1 queimando, 2 sem queimar, vezes o multiplicador do combustível do tanque (água 2, os outros 1).
 - **Ganho de calor**, só com calor acima de 0: 3 acima de 75 % do máximo (2250), 1 acima de um quinto (600), sem corte no máximo.
 
 Um motor novo tem calor 0: no primeiro tique com redstone e combustível, desliga; só a lava o aquece (o calor 0 não perde nem ganha). Passo a passo com água, calor inicial 2000 e 10000 unidades, redstone ligado: o motor desliga depois de 998 tiques, com calor 1000, energia 996 e 9000 unidades; com 1000 de lava, o desligamento acaba depois de mais 73 tiques, com calor 1501, 928 de lava, energia 1068 (acima de 1000 de calor ele queima mesmo desligado) e um novo ciclo já tirou outras 1000 unidades.
 
-- **No mundo:** os dois tanques recebem fluido (canos de fluido, qualquer bloco que use a busca de fluidos) em todas as faces menos a da frente, só entrada, contados em unidades de 81 gotas (1000 por balde). O recipiente do compartimento é consultado pelo armazenamento de fluido do próprio item, preso ao compartimento: o balde (ou outro recipiente que entregue um balde inteiro de um fluido que os tanques aceitam) é esvaziado e o recipiente vazio fica no compartimento. Por isso os latões e cápsulas de execuções futuras funcionam sem mudar o motor. O compartimento não é aberto à automação de itens.
+- **No mundo:** os dois tanques recebem fluido (canos de fluido, qualquer bloco que use a busca de fluidos) em todas as faces menos a da frente, só entrada, contados em unidades de 81 gotas (1000 por balde). O recipiente do compartimento segue a tabela de recipientes (`LiquidContainers`; ver `forestry-liquidos.md`): balde, garrafa de água, lata ou cápsula cheios, 1000 unidades cada. Só despeja quando cabem as 1000, um recipiente por tique. O balde deixa o balde vazio e a garrafa de água o frasco de vidro; a lata e a cápsula são gastas, sem devolver a vazia. Um recipiente de líquido que o motor não usa (suco, por exemplo) fica no compartimento. O compartimento não é aberto à automação de itens.
 - **Tela** (`biogas_engine`): o compartimento na posição do original, o inventário, o tempo de queima restante e total, as unidades e o fluido do tanque de combustível e as unidades do de aquecimento. O título é o nome do motor.
 
 Salvo: tempo de queima (`burnTime`), tempo total (`totalBurnTime`), fluido e quantidade do tanque de combustível (`fuel`, `fuelQty`), quantidade do tanque de aquecimento (`heatingQty`), desligado (`shutdown`).
@@ -148,7 +151,7 @@ O gerador biológico (`bio_generator`, original `MachineGenerator`) transforma b
 - **Tique**, nesta ordem:
   1. Com fluido no tanque e o reservatório em no máximo 29990 (o máximo menos 10): biocombustível manda um pacote de **32** EU e gasta 1 unidade **a cada dois tiques** (uma marca alterna a cada tique; a unidade sai quando ela já estava ligada); biomassa manda um pacote de **8** EU e gasta 1 unidade **por tique**. O que a rede não pegou entra no reservatório.
   2. Senão, com o reservatório acima de 0: tira até **20** dele, manda esse pacote e põe de volta o que a rede não pegou.
-  3. Depois, como no motor a biogás: um recipiente cheio de biomassa ou biocombustível no compartimento despeja as 1000 unidades se elas cabem inteiras no tanque (o balde vira balde vazio); outro fluido fica no compartimento.
+  3. Depois, como no motor a biogás: um recipiente cheio de biomassa ou biocombustível no compartimento despeja as 1000 unidades se elas cabem inteiras no tanque (o balde vira balde vazio; a lata ou cápsula é gasta, uma por tique); outro fluido fica no compartimento. Leite, óleo de sementes e mel, combustíveis do motor a biogás, não servem ao gerador.
 - **Sem consumidor:** todo pacote volta, o reservatório sobe 32 (ou 8) por tique e o combustível para de ser gasto quando ele passa de 29990. Passo a passo com 10000 de biocombustível e nenhum consumidor: depois de 938 tiques o reservatório tem 30016 e o tanque 9531; daí em diante os pacotes de 20 voltam inteiros e nada muda. Com biomassa: 3749 tiques, 29992 no reservatório, 6251 no tanque.
 - **Escoamento:** sem combustível (ou com o reservatório cheio), 50 EU guardados saem em pacotes de 20, 20 e 10, se a rede pega tudo. Com o reservatório cheio e combustível, o gerador escoa 20 num tique e no tique seguinte, já abaixo de 29990, volta a queimar.
 - **Nível do tanque** (visto de fora): vazio abaixo de 5 % do tanque, baixo abaixo de 30 %, médio abaixo de 60 %, alto abaixo de 90 %, máximo a partir daí (porcentagem inteira, arredondada para baixo).
@@ -168,11 +171,13 @@ Manias do original mantidas, porque o jogador as via:
 - **Cinza perdida.** Com os quatro compartimentos de resíduo cheios, a cinza dos 7500 tiques se perde (o motor só deixa de pegar combustível novo).
 - **Calor acima do máximo no motor a biogás.** O ganho de calor não é cortado: com biomassa acima de 2250, o motor ganha 3 e perde 1 (queimando) ou 2 (parado) por tique, passa de 3000 e não volta a esfriar; acima do máximo o pistão para (velocidade 0). Não explode. Na prática a lava só aquece até pouco acima de 1500 e a queima de biomassa entre 600 e 2250 empata ganho e perda, então esse calor só aparece com um valor carregado.
 - **Ciclo com menos de 1000 unidades.** O motor a biogás começa um ciclo inteiro mesmo com o tanque quase vazio.
+- **Suco de maçã não queima.** O original registrava o suco como combustível do motor a biogás na chave do mel, com os mesmos números; só o mel vale e o suco é recusado.
 - **Motor elétrico sempre frio.** O ganho de calor do original nunca era aplicado: o calor fica 0 e o pistão sempre na velocidade mais lenta.
 - **Motor elétrico queima sem redstone.** O EU já guardado (de uma bateria, até 60000) continua virando MJ sem sinal; só a entrega pelo pistão precisa de redstone.
 - **Reservatório do motor elétrico acima de 12.** Um pacote da rede com redstone derruba um reservatório cheio por bateria para 12 (a rede não chega a isso, ver a seção do motor).
 - **Pacote do gerador maior que o declarado.** O gerador biológico declara à rede um pacote máximo de 20 EU, mas com biocombustível manda pacotes de 32 (e com biomassa, de 8). O 20 declarado só limita a busca de caminhos da rede (um caminho com perda que chegaria a 20 não é seguido); os pacotes de 32 saem assim mesmo.
 - **Reservatório do gerador acima do máximo.** O teste do reservatório é feito antes do pacote: com 29990 guardados e nenhum consumidor, um pacote de 32 volta inteiro e o reservatório chega a 30022.
+- **Lata perdida.** O motor a biogás e o gerador biológico gastam a lata ou a cápsula que esvaziam: a vazia não volta (só o balde e a garrafa deixam o recipiente). Nos tanques e canos de outros mods, a lata vazia volta.
 
 Diferença: o tanque a biogás do original marcava o fluido de um tanque vazio até numa consulta sem encher; aqui só o enchimento real marca o fluido (só afeta o multiplicador de perda de um tanque vazio).
 
@@ -190,8 +195,6 @@ Diferença: o original esquecia, ao carregar o mundo, a energia e o progresso do
 
 ## Adiado
 
-- **Leite, óleo de sementes e mel como combustível do motor a biogás:** parte 2, execução `forestry-factory`.
-- **Outros líquidos e recipientes** (lata vazia, cápsulas; a lata e as cápsulas cheias no compartimento do motor a biogás e do gerador): parte 2, execução `forestry-factory`.
 - **Biocombustível no motor a combustão e na refinaria do BuildCraft:** parte 2, execução `forestry-factory`.
 - **Máquina endurecida:** parte 2, execução `forestry-factory`.
 - **Receitas do solo de pântano × 8:** parte 2, execução `forestry-factory`.
