@@ -125,6 +125,9 @@ public final class LogisticsDisplay {
 	private record Hop(UUID from, List<BlockPos> path) {
 	}
 
+	/** The largest list of routes sent, in bytes: a big network passes the limit of a common payload. */
+	private static final int MAX_ROUTES_BYTES = 16 * 1024 * 1024;
+
 	private static final Map<UUID, Shown> SHOWN = new HashMap<>();
 	private static final Map<UUID, List<CustomPacketPayload>> RECORDED = new HashMap<>();
 
@@ -133,7 +136,7 @@ public final class LogisticsDisplay {
 
 	/** Called once from {@link LogisticsBlocks#register()}. */
 	static void register() {
-		PayloadTypeRegistry.clientboundPlay().register(RoutesPayload.TYPE, RoutesPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().registerLarge(RoutesPayload.TYPE, RoutesPayload.CODEC, MAX_ROUTES_BYTES);
 		PayloadTypeRegistry.clientboundPlay().register(StatsPayload.TYPE, StatsPayload.CODEC);
 		LogisticsClicks.MONITOR.set((player, pipe) -> {
 			send(player, new StatsPayload(pipe.getBlockState().getBlock().getDescriptionId(), pipe.session(), pipe.lifetime(),
