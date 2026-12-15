@@ -102,6 +102,7 @@ final class CoreData {
 		Ic2ResourcesData.worldgen();
 		BuildCraftData.worldgen();
 		ForestryData.worldgen();
+		RedPowerData.worldgen();
 	}
 
 	private CoreData() {
