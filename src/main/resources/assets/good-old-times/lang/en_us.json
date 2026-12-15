@@ -665,5 +665,10 @@
 	"item.good-old-times.brown_lumar": "Brown Lumar",
 	"item.good-old-times.green_lumar": "Green Lumar",
 	"item.good-old-times.red_lumar": "Red Lumar",
-	"item.good-old-times.black_lumar": "Black Lumar"
+	"item.good-old-times.black_lumar": "Black Lumar",
+	"tag.item.c.ingots.red_alloy": "Red Alloy Ingots",
+	"tag.item.c.ingots.blue_alloy": "Blue Alloy Ingots",
+	"tag.item.c.ingots.brass": "Brass Ingots",
+	"tag.item.c.nuggets.silver": "Silver Nuggets",
+	"tag.item.c.nuggets.tin": "Tin Nuggets"
 }

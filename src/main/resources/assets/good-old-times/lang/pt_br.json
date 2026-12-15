@@ -665,5 +665,10 @@
 	"item.good-old-times.brown_lumar": "Lumar Marrom",
 	"item.good-old-times.green_lumar": "Lumar Verde",
 	"item.good-old-times.red_lumar": "Lumar Vermelho",
-	"item.good-old-times.black_lumar": "Lumar Preto"
+	"item.good-old-times.black_lumar": "Lumar Preto",
+	"tag.item.c.ingots.red_alloy": "Lingotes de Liga Vermelha",
+	"tag.item.c.ingots.blue_alloy": "Lingotes de Liga Azul",
+	"tag.item.c.ingots.brass": "Lingotes de Latão",
+	"tag.item.c.nuggets.silver": "Pepitas de Prata",
+	"tag.item.c.nuggets.tin": "Pepitas de Estanho"
 }

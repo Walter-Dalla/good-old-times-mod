@@ -15,6 +15,10 @@ bf336797d4022afdfb1168be51e02853530259b3 data/good-old-times/advancement/recipes
 e5a59f6b01bd296b772fd629f338421cf5cbb92f data/good-old-times/advancement/recipes/decorations/red_lumar.json
 1ea87b3f993ce9dcacc2e4edea50b3e668bbf046 data/good-old-times/advancement/recipes/decorations/white_lumar.json
 a15241a369332fc0fd7e7a087457fb97c11c05f3 data/good-old-times/advancement/recipes/decorations/yellow_lumar.json
+fc5527ddaf2c59142ff9a3410d762d7bb3a69e86 data/good-old-times/advancement/recipes/misc/silver_ingot_from_nuggets.json
+c6b0ce8094a503fbadfaa59dddea7df95569fc0c data/good-old-times/advancement/recipes/misc/silver_nugget.json
+4972e4e883b8210717034d3729966e0c57280fa0 data/good-old-times/advancement/recipes/misc/tin_ingot_from_nuggets.json
+6b9eb6ec3334d5f9a88276180162c903b4617098 data/good-old-times/advancement/recipes/misc/tin_nugget.json
 9fae94ffa9d567fc751ad6f710c884cf2fe81822 data/good-old-times/recipe/black_lumar.json
 6cd8fe98f2e85b6cce646b448f59c21b13b3faf7 data/good-old-times/recipe/blue_lumar.json
 19123f9a867cea6137190097100d68f02b8f8016 data/good-old-times/recipe/brown_lumar.json
@@ -29,5 +33,9 @@ cf5a7ab4ddbc49616a8c6a367efcc9790983ea11 data/good-old-times/recipe/orange_lumar
 0009e57c6e5fb7d9c8127b7dbfd25e087d4e60aa data/good-old-times/recipe/pink_lumar.json
 acda6603784284257ee54aca59c476bc0f13a644 data/good-old-times/recipe/purple_lumar.json
 df7daf1a2c831f36b26a63491b4a38737ae14c99 data/good-old-times/recipe/red_lumar.json
+ca6ec029e3cf1842d8a9f54333471f7f32dcc120 data/good-old-times/recipe/silver_ingot_from_nuggets.json
+101201555d8eac94313caafaf2f97b6520cd5e80 data/good-old-times/recipe/silver_nugget.json
+93fbbb07837a4dea2246ce8cd07f322e2beb2897 data/good-old-times/recipe/tin_ingot_from_nuggets.json
+79dbcbbfec2450ff2d4866cbf27724a69615954e data/good-old-times/recipe/tin_nugget.json
 b84ad43b00ad97321a11a9abb1db28b64a1d3431 data/good-old-times/recipe/white_lumar.json
 e19b3c49b85fe6a3b86da7e3ce7339cdce224e27 data/good-old-times/recipe/yellow_lumar.json

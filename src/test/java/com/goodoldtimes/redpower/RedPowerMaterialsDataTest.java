@@ -107,6 +107,64 @@ class RedPowerMaterialsDataTest {
 		assertTrue(read(LANG.resolve("pt_br.json")).has("item.good-old-times." + id), id);
 	}
 
+	/** Tag file under {@code c/tags/item}, its values. */
+	static Stream<Arguments> tags() {
+		return Stream.of(
+				Arguments.of("ingots/red_alloy.json", List.of(NS + "red_alloy_ingot")),
+				Arguments.of("ingots/blue_alloy.json", List.of(NS + "blue_alloy_ingot")),
+				Arguments.of("ingots/brass.json", List.of(NS + "brass_ingot")),
+				Arguments.of("nuggets/silver.json", List.of(NS + "silver_nugget")),
+				Arguments.of("nuggets/tin.json", List.of(NS + "tin_nugget")),
+				Arguments.of("nuggets.json", List.of(NS + "silver_nugget", NS + "tin_nugget")));
+	}
+
+	@ParameterizedTest
+	@MethodSource("tags")
+	void tagFileListsItsItems(String file, List<String> values) throws IOException {
+		assertEquals(values, read(Path.of("src/main/generated/data/c/tags/item").resolve(file)).getAsJsonArray("values").asList().stream()
+				.map(JsonElement::getAsString).toList(), file);
+	}
+
+	@Test
+	void ingotsTagGainsTheThreeAlloyIngots() throws IOException {
+		List<String> values = read(Path.of("src/main/generated/data/c/tags/item/ingots.json")).getAsJsonArray("values").asList().stream()
+				.map(JsonElement::getAsString).toList();
+		assertTrue(values.containsAll(List.of(NS + "red_alloy_ingot", NS + "blue_alloy_ingot", NS + "brass_ingot")), values.toString());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"silver", "tin"})
+	void nuggetRecipesGoBothWays(String metal) throws IOException {
+		JsonObject split = read(DATA.resolve("recipe/" + metal + "_nugget.json"));
+		assertEquals("minecraft:crafting_shapeless", split.get("type").getAsString(), metal);
+		assertEquals(List.of("#c:ingots/" + metal),
+				split.getAsJsonArray("ingredients").asList().stream().map(JsonElement::getAsString).toList(), metal);
+		assertEquals(NS + metal + "_nugget", split.getAsJsonObject("result").get("id").getAsString(), metal);
+		assertEquals(9, split.getAsJsonObject("result").get("count").getAsInt(), metal);
+		JsonObject join = read(DATA.resolve("recipe/" + metal + "_ingot_from_nuggets.json"));
+		assertEquals("minecraft:crafting_shaped", join.get("type").getAsString(), metal);
+		assertEquals(List.of("NNN", "NNN", "NNN"),
+				join.getAsJsonArray("pattern").asList().stream().map(JsonElement::getAsString).toList(), metal);
+		assertEquals("#c:nuggets/" + metal, join.getAsJsonObject("key").get("N").getAsString(), metal);
+		assertEquals(NS + metal + "_ingot", join.getAsJsonObject("result").get("id").getAsString(), metal);
+	}
+
+	@ParameterizedTest
+	@MethodSource("tagNames")
+	void bothLanguagesHaveTheTagName(String key, String english, String portuguese) throws IOException {
+		assertEquals(english, read(LANG.resolve("en_us.json")).get(key).getAsString(), key);
+		assertEquals(portuguese, read(LANG.resolve("pt_br.json")).get(key).getAsString(), key);
+	}
+
+	static Stream<Arguments> tagNames() {
+		return Stream.of(
+				Arguments.of("tag.item.c.ingots.red_alloy", "Red Alloy Ingots", "Lingotes de Liga Vermelha"),
+				Arguments.of("tag.item.c.ingots.blue_alloy", "Blue Alloy Ingots", "Lingotes de Liga Azul"),
+				Arguments.of("tag.item.c.ingots.brass", "Brass Ingots", "Lingotes de Latão"),
+				Arguments.of("tag.item.c.nuggets.silver", "Silver Nuggets", "Pepitas de Prata"),
+				Arguments.of("tag.item.c.nuggets.tin", "Tin Nuggets", "Pepitas de Estanho"));
+	}
+
 	@Test
 	void twentyEightItemModelsOfTheLaneExist() throws IOException {
 		long count;
