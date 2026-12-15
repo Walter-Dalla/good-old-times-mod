@@ -17,9 +17,6 @@ public final class CentrifugeRule {
 	public static final int FIRST_OUTPUT_SLOT = 1;
 	public static final int SLOTS = 10;
 
-	/** Width of the progress bar of the screen. */
-	public static final int PROGRESS_WIDTH = 16;
-
 	/** Items made. */
 	public record Product(String item, int count) {
 	}
@@ -145,11 +142,6 @@ public final class CentrifugeRule {
 	/** Whether a pipe or hopper may take from the slot. */
 	public boolean canExtract(int slot) {
 		return slot >= FIRST_OUTPUT_SLOT && slot < SLOTS;
-	}
-
-	/** The time left on a bar of {@link #PROGRESS_WIDTH}: full when nothing is being made. */
-	public static int progress(int productionTime, int timePerItem) {
-		return timePerItem == 0 ? PROGRESS_WIDTH : productionTime * PROGRESS_WIDTH / timePerItem;
 	}
 
 	/**

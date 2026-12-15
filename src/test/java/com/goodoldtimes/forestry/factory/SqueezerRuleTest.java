@@ -266,16 +266,6 @@ class SqueezerRuleTest {
 	}
 
 	@Test
-	void progressIsWhatIsLeft() {
-		assertEquals(18, rule.progress(18));
-		host.put(0, APPLE, 1);
-		rule.update();
-		assertEquals(18, rule.progress(18));
-		step(5);
-		assertEquals(9, rule.progress(18));
-	}
-
-	@Test
 	void cansTakeTheProduct() {
 		host.put(SqueezerRule.SLOT_CAN_INPUT, CAN, 2);
 		rule.productTank().fill(JUICE, 1500, true);

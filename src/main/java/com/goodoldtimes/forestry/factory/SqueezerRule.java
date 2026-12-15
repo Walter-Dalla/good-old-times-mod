@@ -202,11 +202,6 @@ public final class SqueezerRule {
 		}
 	}
 
-	/** What is left of the countdown on a scale; the whole scale when there is no countdown. */
-	public int progress(int scale) {
-		return timePerItem == 0 ? scale : productionTime * scale / timePerItem;
-	}
-
 	/** Whether automation may put the item in the slot: empty containers apart from the rest. */
 	public boolean canInsert(int slot, String item) {
 		return host.isEmptyContainer(item) ? slot == SLOT_CAN_INPUT : slot >= 0 && slot < INPUT_SLOTS;

@@ -187,14 +187,6 @@ class CentrifugeRuleTest {
 	}
 
 	@Test
-	void progressOfTheScreen() {
-		assertEquals(16, CentrifugeRule.progress(20, 20));
-		assertEquals(10, CentrifugeRule.progress(13, 20));
-		assertEquals(0, CentrifugeRule.progress(1, 20));
-		assertEquals(16, CentrifugeRule.progress(0, 0));
-	}
-
-	@Test
 	void pipesPutAnythingInTheInputAndTakeFromTheOutputs() {
 		for (int slot = 0; slot < CentrifugeRule.SLOTS; slot++) {
 			assertEquals(slot == 0, rule.canInsert(slot, STONE));
