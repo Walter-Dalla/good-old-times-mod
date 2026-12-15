@@ -10,6 +10,7 @@ import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 
@@ -44,6 +45,10 @@ public final class LogisticsBlocks {
 			GoodOldTimes.id("logistics_pipe"),
 			FabricBlockEntityTypeBuilder.create(LogisticsPipeBlockEntity::new, BLOCKS.values().toArray(Block[]::new)).build());
 
+	/** The list of the basic pipe and of three modules, {@code good-old-times:logistics_item_sink}. */
+	public static final ExtendedMenuType<ItemSinkMenu, ItemSinkMenu.Opening> ITEM_SINK_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("logistics_item_sink"), new ExtendedMenuType<>(ItemSinkMenu::client, ItemSinkMenu.Opening.CODEC));
+
 	private LogisticsBlocks() {
 	}
 
@@ -52,6 +57,8 @@ public final class LogisticsBlocks {
 		ITEMS.values().forEach(CoreCreativeTab::add);
 		ItemStorage.SIDED.registerForBlockEntity(ItemPipeBlockEntity::itemStorage, PIPE);
 		LogisticsLevel.register();
+		LogisticsDisplay.register();
+		PipeLogics.register(LogisticsPipeKind.BASIC, BasicLogic::new);
 	}
 
 	public static LogisticsPipeBlock block(LogisticsPipeKind kind) {
