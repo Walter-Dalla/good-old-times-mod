@@ -55,7 +55,7 @@ Todos são itens simples, 64 por pilha, e entram na aba criativa.
 
 ## Fluidos
 
-`good-old-times:biomass` (Biomassa) e `good-old-times:biofuel` (Biocombustível), como o combustível do BuildCraft: nunca ficam no mundo como bloco, só em baldes e, nas próximas partes, em tanques. Os baldes `good-old-times:biomass_bucket` e `good-old-times:biofuel_bucket` empilham 1 e devolvem o balde vazio quando usados na bancada. Para os tanques e canos de fluido, um balde cheio guarda um balde (81000 gotas) do seu fluido e um balde vazio aceita um balde de cada um. Como são produzidos fica para a parte 2 (fermentador e destilaria).
+`good-old-times:biomass` (Biomassa) e `good-old-times:biofuel` (Biocombustível), como o combustível do BuildCraft: nunca ficam no mundo como bloco, só em baldes, recipientes e tanques. Os baldes `good-old-times:biomass_bucket` e `good-old-times:biofuel_bucket` empilham 1 e devolvem o balde vazio quando usados na bancada. Para os tanques e canos de fluido, um balde cheio guarda um balde (81000 gotas) do seu fluido e um balde vazio aceita um balde de cada um. O fermentador faz a biomassa e o alambique, o biocombustível (`forestry-fermentacao.md`).
 
 ## Receitas
 
@@ -129,7 +129,7 @@ Diferenças do original:
 - **Tanque de chuva pelo tempo de hoje:** recusado onde o bioma não tem precipitação ou onde cai neve (`forestry-liquidos.md`).
 - **Canos em todas as faces:** a regra dos canos do original vale para qualquer bloco que use a busca de itens e de fluidos do Fabric, funis incluídos (`forestry-liquidos.md`).
 - **Máquinas continuam ao recarregar o mundo:** o que estava em andamento segue de onde parou, também nas que recomeçavam no original (`forestry-liquidos.md`, `forestry-fermentacao.md` e `forestry-oficina.md`).
-- **Compartimento de produto só entrega:** nada entra nele à mão; o original aceitava qualquer item (`forestry-liquidos.md`, para a engarrafadora e o tanque de chuva).
+- **Compartimento de produto só entrega:** nada entra nele à mão; o original aceitava qualquer item (`forestry-liquidos.md`, `forestry-fermentacao.md` e `forestry-oficina.md`). Exceção: o do umidificador, que também recebe a água (`forestry-oficina.md`).
 - **A carpinteira não passa do limite da pilha** ao puxar de um vizinho; o original passava (`forestry-oficina.md`). Ela puxa só dos quatro lados, como no original (`forestry-oficina.md` § Carpinteira).
 - **Só os recipientes da tabela abastecem o motor a biogás e o gerador biológico:** os de outros mods não servem (`forestry-energia.md` § Motor a biogás; a tabela em `forestry-liquidos.md` § Recipientes).
 - **Dica do medidor:** com o mouse sobre o tanque, a tela mostra o líquido e a quantidade; as telas da 1.2.5 não mostravam (detalhe de tela, descrito só aqui).

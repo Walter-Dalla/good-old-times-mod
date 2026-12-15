@@ -200,6 +200,8 @@ Diferença: um cano do original entregava uma pilha inteira ou nada à grade e �
 
 Diferença: ao puxar de um vizinho, o original somava 1 à pilha da grade sem olhar o limite, e um item que não empilha podia virar uma pilha de 2. Aqui a pilha nunca passa do limite do item.
 
+Diferença: o compartimento do produto da carpinteira e os nove de saída da centrífuga não aceitam nada à mão; os do original aceitavam qualquer item.
+
 O clique com shift na carpinteira segue a ordem do original: completa a pilha da caixa e as da grade, depois o compartimento da caixa vazio, depois a grade.
 
 ## Adiado

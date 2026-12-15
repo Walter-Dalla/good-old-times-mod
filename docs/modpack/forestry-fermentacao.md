@@ -110,7 +110,7 @@ Por tentativa, se o líquido terminou de entrar, o item espera a tentativa segui
 
 Passo a passo: duas maçãs são 20 passos. Com 9900 no tanque, a primeira maçã enche o tanque, deixa 100 unidades pendentes e a máquina para depois de 10 passos, até alguém tirar líquido.
 
-**Tela:** a barra de progresso mostra o que falta da contagem na proporção do tempo da receita; sem receita (tempo 0), nada é desenhado.
+**Tela:** a barra de progresso mostra o que já passou da contagem na proporção do tempo da receita; sem receita (tempo 0), nada é desenhado.
 
 **Canos e automação:** recipiente vazio vai para o 10; qualquer outro item, para os compartimentos 0 a 8. Sai primeiro do 11 e, com ele vazio, do 9. Canos de líquido só esvaziam o tanque.
 
@@ -192,6 +192,7 @@ Diferenças:
 
 - **O lote do fermentador continua ao recarregar.** O lote em andamento é salvo e termina nos passos que faltavam, sem gastar outro recurso. O original não o salvava: depois de carregar o mundo, gastava outro recurso e recomeçava o tempo (decisão do dono do projeto, 2026-12-15, para as oito máquinas). O alambique já continuava de onde parou no original.
 - **O espremedor continua a contagem ao recarregar.** O id da receita é salvo com a contagem: se a mesma receita ainda serve, ela termina nos passos que faltavam; se mudou, recomeça do tempo da nova. O original sempre recomeçava (mesma decisão).
+- **Compartimentos de saída só entregam.** O produto do fermentador, o do alambique e os dois do espremedor não aceitam nada à mão; os do original aceitavam qualquer item.
 - **Ordem das receitas.** Quando mais de uma receita serve, vale a primeira pelo id; o original usava a ordem de registro. Só aparece com ingredientes misturados no espremedor.
 - **Recursos por etiqueta.** Qualquer muda (`#minecraft:saplings`) e qualquer semente (`#c:seeds`) servem; o original listava as quatro mudas e as três sementes da época (decisão do dono do projeto, 2026-12-14).
 - **Resto em pilha.** Um resto de mais de um item só entra quando cabe inteiro na pilha; o original deixava a pilha passar do limite. Os restos atuais são de 1.

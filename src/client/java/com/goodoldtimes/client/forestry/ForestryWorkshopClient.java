@@ -6,7 +6,7 @@ import com.goodoldtimes.forestry.ForestryWorkshop;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 
-/** Client registration of the Forestry workshop area: carpenter, moistener, centrifuge and squeezer. */
+/** Client registration of the Forestry workshop area: carpenter, moistener and centrifuge. */
 final class ForestryWorkshopClient {
 	private ForestryWorkshopClient() {
 	}
