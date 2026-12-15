@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:forestry_fermenter",
+  "fluid": "good-old-times:apple_juice",
+  "ingredient": "minecraft:red_mushroom",
+  "modifier": 1.5,
+  "result": "good-old-times:biomass",
+  "value": 200
+}

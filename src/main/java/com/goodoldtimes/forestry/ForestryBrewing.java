@@ -1,10 +1,44 @@
 package com.goodoldtimes.forestry;
 
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.core.CoreCreativeTab;
+import com.goodoldtimes.core.CoreItems;
+
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+
 /** Forestry's fermenter, still and squeezer: blocks, block entities and menus. Called from {@link Forestry#register()}. */
-final class ForestryBrewing {
+public final class ForestryBrewing {
+	/** The id of the fermenter's block, item, block entity type and menu. */
+	public static final String FERMENTER_ID = "fermenter";
+
+	public static final FactoryMachineBlock FERMENTER = CoreBlocks.register(FERMENTER_ID,
+			properties -> new FactoryMachineBlock(properties, FermenterBlockEntity::new), FactoryMachineBlock.machineProperties(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+
+	public static final BlockItem FERMENTER_ITEM = CoreItems.register(FERMENTER_ID, properties -> new BlockItem(FERMENTER, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	public static final BlockEntityType<FermenterBlockEntity> FERMENTER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id(FERMENTER_ID), FabricBlockEntityTypeBuilder.create(FermenterBlockEntity::new, FERMENTER).build());
+
+	/** The fermenter's screen. */
+	public static final MenuType<FermenterMenu> FERMENTER_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(FERMENTER_ID),
+			new MenuType<>(FermenterMenu::client, FeatureFlags.VANILLA_SET));
+
 	private ForestryBrewing() {
 	}
 
 	static void register() {
+		CoreCreativeTab.add(FERMENTER_ITEM);
+		FactoryMachineBlockEntity.registerLookups(FERMENTER_ENTITY);
 	}
 }

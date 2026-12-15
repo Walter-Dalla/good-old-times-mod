@@ -1,0 +1,12 @@
+{
+  "type": "good-old-times:forestry_still",
+  "input": {
+    "amount": 10,
+    "fluid": "good-old-times:biomass"
+  },
+  "output": {
+    "amount": 3,
+    "fluid": "good-old-times:biofuel"
+  },
+  "time": 100
+}

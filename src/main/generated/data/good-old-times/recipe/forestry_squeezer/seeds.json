@@ -1,0 +1,11 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "amount": 100,
+  "fluid": "good-old-times:seed_oil",
+  "ingredients": [
+    {
+      "ingredient": "#c:seeds"
+    }
+  ],
+  "time": 10
+}
