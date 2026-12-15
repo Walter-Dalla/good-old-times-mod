@@ -757,5 +757,15 @@
 	"item.good-old-times.brown_paint_brush": "Pincel com Tinta Marrom",
 	"item.good-old-times.green_paint_brush": "Pincel com Tinta Verde",
 	"item.good-old-times.red_paint_brush": "Pincel com Tinta Vermelha",
-	"item.good-old-times.black_paint_brush": "Pincel com Tinta Preta"
+	"item.good-old-times.black_paint_brush": "Pincel com Tinta Preta",
+	"advancements.good-old-times.redpower.root.title": "RedPower 2",
+	"advancements.good-old-times.redpower.root.description": "Ligas, gemas e lâmpadas coloridas",
+	"advancements.good-old-times.redpower.alloy_furnace.title": "Fornalha de Liga",
+	"advancements.good-old-times.redpower.alloy_furnace.description": "Monte uma fornalha de liga com oito blocos de tijolos",
+	"advancements.good-old-times.redpower.red_alloy.title": "Liga Vermelha",
+	"advancements.good-old-times.redpower.red_alloy.description": "Funda redstone com ferro ou cobre num lingote de liga vermelha",
+	"advancements.good-old-times.redpower.blue_alloy.title": "Liga Azul",
+	"advancements.good-old-times.redpower.blue_alloy.description": "Funda prata e nikolita num lingote de liga azul",
+	"advancements.good-old-times.redpower.brass.title": "Latão",
+	"advancements.good-old-times.redpower.brass.description": "Funda estanho e cobre em lingotes de latão"
 }

@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "ingredient": "good-old-times:silicon_wafer"
+    },
+    {
+      "count": 4,
+      "ingredient": "minecraft:redstone"
+    }
+  ],
+  "result": {
+    "id": "good-old-times:red_doped_wafer"
+  }
+}

@@ -65,6 +65,15 @@ Os valores de combustível são os da fornalha do jogo. Um combustível com reci
 
 Os três contadores vão para a tela: a chama mostra o tempo de queima sobre a queima total (vazia quando a queima total é 0), e a seta o progresso sobre 200.
 
+## Tela
+
+Janela de 176 x 166, a textura original. O nome do bloco fica em (60, 6) e o rótulo do inventário em (8, 72), em cinza escuro. Posições em relação ao canto da janela:
+
+- **Chama**, só com fogo aceso: com `l` = tempo de queima x 12 / queima total (inteiro, para baixo), um recorte de 14 x (`l` + 2) em (17, 37 - `l`), tirado da textura em (176, 12 - `l`). Ela some de cima para baixo e, enquanto houver fogo, restam ao menos duas linhas.
+- **Seta**, sempre: com `c` = progresso x 24 / 200, um recorte de (`c` + 1) x 16 em (107, 34), tirado da textura em (176, 14). Parada, ela já mostra uma coluna.
+
+A conta fica em `AlloyFurnaceGeometry`, no pacote `com.goodoldtimes.client.redpower`.
+
 ## Receitas
 
 Uma receita é uma lista de ingredientes, cada um com uma quantidade, e um resultado.
@@ -118,7 +127,24 @@ As 39 receitas:
 | 38 | 1 pastilha de silício + 4 nikolita | 1 pastilha dopada azul (`blue_doped_wafer`) |
 | 39 | 1 pastilha de silício + 4 redstone | 1 pastilha dopada vermelha (`red_doped_wafer`) |
 
+São dados em `recipe/alloy_smelting/`, escritos pelo datagen (`RedPowerAlloyData`): `<resultado>_from_<ingrediente principal>`, ou só `<resultado>` quando há uma única receita para ele. Cobre, estanho, prata e as pepitas entram pelas tags `c:ingots/<metal>` e `c:nuggets/<metal>`; o resto, pelo item. Com ferro e cobre juntos, a liga vermelha gasta o ferro, como no original: por isso a receita de cobre se chama `red_alloy_ingot_with_copper_ingot`, que fica depois de `red_alloy_ingot_from_iron_ingot`.
+
+## Conquistas
+
+O original tem uma página "RedPower" com a fornalha de liga e, depois dela, os lingotes de liga vermelha, liga azul e latão (a serra de diamante e a bancada avançada, da mesma página, vêm com esses itens). Ele concede a da fornalha ao fabricá-la e as dos lingotes ao retirá-los do espaço de saída.
+
+Aqui é a aba "RedPower 2", em `good-old-times:redpower/`, com títulos e descrições nossos:
+
+| Id | Vem depois de | Concedida ao ter |
+|---|---|---|
+| `root` | — | um bloco de tijolos, o único ingrediente da fornalha |
+| `alloy_furnace` | `root` | a fornalha de liga |
+| `red_alloy` | `alloy_furnace` | o lingote de liga vermelha |
+| `blue_alloy` | `alloy_furnace` | o lingote de liga azul |
+| `brass` | `alloy_furnace` | o lingote de latão |
+
 ## Diferenças
 
+- **Conquista por ter o item.** O original olhava a fabricação e a retirada da saída; aqui basta ter o item no inventário, venha de onde vier. No original a da fornalha vinha depois da conquista da fornalha comum do jogo; aqui, depois da raiz da aba.
 - **Ordem das receitas pelo id.** O original usava a primeira receita registrada; aqui as receitas são dados, sem ordem de registro, e vale o menor id em ordem natural de texto. Só importa quando as entradas servem a mais de uma receita.
 - **Um bloco com direção e estado aceso.** O original guardava a rotação e o fogo na entidade de um bloco dividido com outros aparelhos; aqui são estados do próprio bloco. O jogador não percebe diferença.

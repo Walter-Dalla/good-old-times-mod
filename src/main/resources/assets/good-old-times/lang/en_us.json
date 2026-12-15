@@ -757,5 +757,15 @@
 	"item.good-old-times.brown_paint_brush": "Brown Paint Brush",
 	"item.good-old-times.green_paint_brush": "Green Paint Brush",
 	"item.good-old-times.red_paint_brush": "Red Paint Brush",
-	"item.good-old-times.black_paint_brush": "Black Paint Brush"
+	"item.good-old-times.black_paint_brush": "Black Paint Brush",
+	"advancements.good-old-times.redpower.root.title": "RedPower 2",
+	"advancements.good-old-times.redpower.root.description": "Alloys, gems and coloured lamps",
+	"advancements.good-old-times.redpower.alloy_furnace.title": "Alloy Furnace",
+	"advancements.good-old-times.redpower.alloy_furnace.description": "Build an alloy furnace from eight blocks of bricks",
+	"advancements.good-old-times.redpower.red_alloy.title": "Red Alloy",
+	"advancements.good-old-times.redpower.red_alloy.description": "Melt redstone with iron or copper into a red alloy ingot",
+	"advancements.good-old-times.redpower.blue_alloy.title": "Blue Alloy",
+	"advancements.good-old-times.redpower.blue_alloy.description": "Melt silver and nikolite into a blue alloy ingot",
+	"advancements.good-old-times.redpower.brass.title": "Brass",
+	"advancements.good-old-times.redpower.brass.description": "Melt tin and copper into brass ingots"
 }

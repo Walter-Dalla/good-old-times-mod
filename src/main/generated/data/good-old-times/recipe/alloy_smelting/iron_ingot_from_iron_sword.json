@@ -1,0 +1,12 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:iron_sword"
+    }
+  ],
+  "result": {
+    "count": 2,
+    "id": "minecraft:iron_ingot"
+  }
+}

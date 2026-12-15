@@ -971,6 +971,8 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 | `good-old-times:alloy_furnace` | entidade de bloco | `redpower` | redpower-world |
 | `good-old-times:alloy_furnace` | menu | `redpower` | redpower-world |
 
+Conquistas (avanços) não são um tipo desta tabela. A aba "RedPower 2" (redpower-world) escreve, pelo datagen, `good-old-times:redpower/` + `root`, `alloy_furnace`, `red_alloy`, `blue_alloy`, `brass`. Como os ids de registro, esses ids não mudam depois do merge: o progresso salvo do jogador os guarda.
+
 ### RedPower 2: lâmpadas
 
 | Id | Tipo | Pacote | Execução |

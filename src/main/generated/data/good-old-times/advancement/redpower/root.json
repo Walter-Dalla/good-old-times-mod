@@ -1,0 +1,34 @@
+{
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:bricks"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "background": "good-old-times:block/alloy_furnace_side",
+    "description": {
+      "translate": "advancements.good-old-times.redpower.root.description"
+    },
+    "icon": {
+      "id": "good-old-times:alloy_furnace"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "advancements.good-old-times.redpower.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

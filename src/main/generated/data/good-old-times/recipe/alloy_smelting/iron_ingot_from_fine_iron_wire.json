@@ -1,0 +1,11 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "ingredient": "good-old-times:fine_iron_wire"
+    }
+  ],
+  "result": {
+    "id": "minecraft:iron_ingot"
+  }
+}

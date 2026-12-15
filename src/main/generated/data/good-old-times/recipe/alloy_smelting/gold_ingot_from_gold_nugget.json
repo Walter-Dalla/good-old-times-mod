@@ -1,0 +1,12 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "count": 9,
+      "ingredient": "#c:nuggets/gold"
+    }
+  ],
+  "result": {
+    "id": "minecraft:gold_ingot"
+  }
+}
