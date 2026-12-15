@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "P": "good-old-times:basic_logistics_pipe",
+    "l": "minecraft:lapis_lazuli"
+  },
+  "pattern": [
+    "lPl"
+  ],
+  "result": {
+    "id": "good-old-times:supplier_logistics_pipe"
+  }
+}

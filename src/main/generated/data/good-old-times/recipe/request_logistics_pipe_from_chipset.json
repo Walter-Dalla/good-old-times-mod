@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "P": "good-old-times:basic_logistics_pipe",
+    "g": "good-old-times:redstone_golden_chipset"
+  },
+  "pattern": [
+    "gPg"
+  ],
+  "result": {
+    "id": "good-old-times:request_logistics_pipe"
+  }
+}

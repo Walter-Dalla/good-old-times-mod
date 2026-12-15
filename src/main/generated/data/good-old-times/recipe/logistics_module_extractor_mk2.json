@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:logistics_module_extractor",
+    "U": "good-old-times:gold_gear"
+  },
+  "pattern": [
+    "U",
+    "B"
+  ],
+  "result": {
+    "id": "good-old-times:logistics_module_extractor_mk2"
+  }
+}

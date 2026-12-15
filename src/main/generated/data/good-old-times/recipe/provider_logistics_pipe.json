@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "P": "good-old-times:basic_logistics_pipe",
+    "d": "minecraft:glowstone_dust"
+  },
+  "pattern": [
+    "d",
+    "P"
+  ],
+  "result": {
+    "id": "good-old-times:provider_logistics_pipe"
+  }
+}

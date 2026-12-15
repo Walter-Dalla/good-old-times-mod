@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "g": "minecraft:gold_nugget",
+    "p": "minecraft:paper",
+    "r": "minecraft:redstone"
+  },
+  "pattern": [
+    "prp",
+    "prp",
+    "pgp"
+  ],
+  "result": {
+    "id": "good-old-times:logistics_module_blank"
+  }
+}
