@@ -33,6 +33,9 @@ A gametest whose waits sum above 20 ticks sets `@GameTest(maxTicks = …)`, a co
 The gametest world is creative: a rule that reads `MinecraftServer.getDefaultGameType()` builds for free there; never flip the default (global, mock players follow it), use a non-saved per-block-entity test override [retro bc-builders-gates builder, agent_chat 09]
 A gametest that measures MJ exactly settles the store first (one tick at 0 MJ), also after a reload: a stored MJ may be lost on the first tick [retro forestry-factory brewing]
 A red test run: the quiet Gradle log shows only the count; `grep -B2 -A6 '<failure' build/test-results/test/TEST-<class>.xml` gives the test and assertion [retro bc-builders-gates rmarks, rbpt]
+In `succeedWhen`/`thenWaitUntil`, check for null before using a value that is not ready yet: any exception other than a gametest assertion stops the server [retro logistics core]
+A gametest that writes a process-wide registration uses a value that changes no other test: a filtered green does not prove order independence [retro logistics bcitems]
+A mod with several gametest lanes gets one package-private test kit class in the first of them; later lanes extend it instead of copying helpers [retro logistics modules]
 
 ## Checks
 The `typecheck` key — per item [build.gradle]
@@ -92,6 +95,13 @@ A blanket slot rule ("outputs take nothing by hand") is checked slot by slot aga
 Ported tick: the plan quotes the order of the whole tick chain from the reference, superclass first, and the return of each branch of the work step, the starting and the last one included [retro forestry-factory machine, rcraft, rliquid, enricher]
 A helper the ported class calls (neighbour search, recipe match) is opened, and its faces, order, filters and inputs are cited, never inferred from its name [retro forestry-factory workshop, rcraft, rbrew]
 A new recipe format lists under May touch the tests that walk every recipe file (`grep -rln 'getAsJsonObject("result")' src/test`) [retro forestry-factory brewing]
+Ported rule, reach: cite EVERY caller, in the reference, of the state or method the rule stands for (grep the symbol), and compare its reach (neighbours or whole network) with the planned accessor [retro logistics enricher, basic, rrequest]
+A ported rule that receives a predicate, returns a sentinel (null, false, unknown) or names an entry face says what the reference method behind it checks, what each caller does with the sentinel, and which callee interprets the face [retro logistics rchassis, rroute, transport]
+Ported screen: list its widgets with positions, what its close key does, which screen it returns to, and the scale of each graph (low end, high end, labels) [retro logistics enricher, chassis, rlogic]
+An action planned "on load", "on join" or on an event names the hook that runs it and who owns that file [retro logistics craft, chassis]
+A contract that later lanes consume is planned as an interface sketch in the lane that makes it: who owns an argument after the call, nullability, when each hook runs [retro logistics enricher]
+An item's Acceptance names only tests that compile with that item and the ones before it; the lane header names the sections of `api.md` and `26.4.md` it needs [retro logistics request, core]
+A plan that reads what a neighbour holds checks, per block named, whether its storage shows it (`InsertionOnlyStorage`, `SingleSlotStorage`); "is the neighbour loaded" is `hasChunkAt`, never `isLoaded` [retro logistics supply, enricher]
 
 ## Visual or e2e QA
 — (`./gradlew runClient` opens a window through WSLg on software rendering; manual, the owner's) [session]

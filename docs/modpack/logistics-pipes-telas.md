@@ -36,11 +36,14 @@ Aberta pela chave no cano de pedido e pelo pedidor remoto em qualquer cano logí
 - **Ordem.** Pelo item. O original usa o id numérico e depois o dano; aqui vale a ordem de registro do item.
 - **Páginas.** 70 itens por página, em 10 colunas e 7 linhas. Sempre existe pelo menos uma página. Se a lista encolhe, a tela vai para a última página que existe.
 - **Quantidade sob o item.** 1 não mostra texto; 0 (só se fabrica) mostra `0`; de 2 a 999, o número; a partir de 1000, os milhares com `K`; a partir de 1000000, os milhões com `M`. A divisão é inteira, sem arredondar: 1500 é `1K` e 999999 é `999K`.
-- **Quantidade a pedir.** Começa em 1 e nunca fica abaixo de 1. Quatro botões: menos 10, menos 1, mais 1, mais 10.
+- **Quantidade a pedir.** Começa em 1 e fica entre 1 e 9999. Quatro botões: menos 10, menos 1, mais 1, mais 10.
 - **Roda do mouse.** Para cima diminui a quantidade, para baixo aumenta, 1 por passo da roda. Com shift, para cima volta uma página e para baixo avança uma. As duas opções do original que invertem a roda ficam desligadas no modpack.
 - **Filtros.** Um botão percorre, nesta ordem: ambos, só fabricáveis, só estoque, e volta a ambos. Em "só fabricáveis" o estoque não é consultado, então todo item aparece com `0`, mesmo o que também está guardado. Em "só estoque" só entra o que tem pelo menos 1.
 
-A lista não se atualiza sozinha: muda ao abrir, ao trocar o filtro, no botão de atualizar e depois de um pedido aceito.
+A lista não se atualiza sozinha: muda ao abrir, ao trocar o filtro, no botão de atualizar depois de um pedido, aceito ou não, e ao voltar do histórico.
+
+- **Item escolhido.** Fica escolhido ao trocar de página ou de filtro; um clique numa casa vazia, ou uma lista nova sem ele, desfaz a escolha. Sem item escolhido, os botões de pedir e de histórico não fazem nada.
+- **Botão de histórico.** Só aparece no cano de pedido, aberto pela chave ou pelo pedidor remoto.
 
 ## Histórico
 
@@ -48,7 +51,13 @@ Só o cano de pedido guarda histórico. A cada 1200 ticks (um minuto) ele anota 
 
 O histórico não é salvo: recomeça vazio quando o mundo é aberto.
 
-A tela mostra um item por vez, em linha, da anotação mais antiga (esquerda) para a mais nova. No original a escala vertical vai do menor ao maior valor anotado, não de 0 ao maior, e os dois valores e a média deles aparecem ao lado do eixo.
+A tela mostra um item por vez, em linha, da anotação mais antiga (esquerda) para a mais nova. No original a escala vertical vai do menor ao maior valor anotado, não de 0 ao maior, e os dois valores e a média deles aparecem ao lado do eixo. Cada anotação fica a um passo fixo da anterior (a largura dividida por 19), então poucas anotações ocupam só a esquerda.
+
+## Monitor de rede e rotas
+
+Um clique com o monitor de rede num cano logístico mostra os contadores dele, como estavam na hora do clique: enviados, recebidos e repassados, da sessão e de sempre. "Saindo" é o número de pilhas em viagem que partiram do cano. "Chegando" é sempre 0, como no original, que tem esse contador e nunca o alimenta. Num chassi, "recebidos" também é sempre 0.
+
+Agachar e clicar com a mão vazia desenha, só para aquele jogador, os caminhos do cano até todos os canos logísticos que ele alcança. O botão do cano de fabricação desenha, em vermelho, só o caminho até o satélite. Há um desenho por jogador: outro cano o substitui, e pedir o mesmo cano de novo o apaga. As rotas são conferidas a cada 20 ticks e aparecem a até 64 blocos.
 
 ## Fornecedor
 
@@ -85,6 +94,10 @@ Tamanhos em pixels. Os fundos ficam em `assets/good-old-times/textures/gui/conta
 
 ## Diferenças para o original
 
+- **Item escolhido no pedido.** No original a escolha é da casa da grade: ao trocar de página ou de filtro, o item que cai ali passa a ser o escolhido. Aqui a escolha é do item.
+- **Teto do pedido.** O original não tem limite; aqui a tela e o servidor param em 9999.
+- **Saindo.** No original só contam as pilhas que saíram da fila do próprio cano. Aqui contam também as que só ganharam destino nele, como as trazidas por um cano comum.
+- **Desenho das rotas.** No original há um só para o jogo inteiro; aqui, um por jogador.
 - **Limite sempre respeitado.** No original, trocar um item por outro num slot já ocupado copia a quantidade da mão sem olhar o limite, e o dobro só para em 127. Aqui nenhum clique passa do limite do slot.
 - **Metade de 1.** No original sobra no slot um item com quantidade 0, que some ao salvar. Aqui o slot fica vazio na hora.
 - **Lista vazia.** No original a tela de pedido sem nenhum item mostra "página 0 de 0". Aqui mostra a página 1 de 1.

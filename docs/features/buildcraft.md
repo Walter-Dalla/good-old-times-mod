@@ -17,3 +17,4 @@ Subpacotes: `energy`, `transport`, `factory`, `builders`, `silicon`, `gate`, `wo
 - [Base comum](core.md)
 - [IndustrialCraft 2](ic2.md)
 - [Forestry](forestry.md)
+- [Logistics Pipes](logisticspipes.md)

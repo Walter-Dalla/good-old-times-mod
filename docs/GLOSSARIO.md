@@ -82,6 +82,21 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | umidificador | `moistener` (`MoistenerRule`) | Apodrece o trigo no escuro; não gasta MJ |
 | centrífuga do Forestry | `forestry_centrifuge` (`CentrifugeRule`) | Separa por chance; não é o extrator centrífugo do Advanced Machines |
 
+## Logistics Pipes
+
+| Negócio | Código | Evite / nota |
+|---|---|---|
+| cano logístico | `LogisticsPipeBlockEntity`, `LogisticsPipeKind` | Treze tipos num só block entity. "tubo" |
+| lógica do cano | `PipeLogic` | O que muda de um cano para outro; o que o cano oferece a ela é o `PipeHost` |
+| rede, roteador | `RouterNet` | Cada cano logístico é um roteador, com id próprio salvo |
+| destino do item | `RoutedTag` | Dado de rota que o item leva em viagem, também nos canos do BuildCraft |
+| sumidouro | `SinkChooser`, `SinkPriority` | Quem aceita um item sem destino; a maior prioridade ganha |
+| rota padrão | `DEFAULT_ROUTE` | O sumidouro de prioridade mais baixa: recebe o que ninguém quis |
+| modo de extração | `ExtractionMode` | O que um provedor deixa no inventário |
+| slot fantasma | `GhostSlots`, `GhostMenu` | Mostra um item sem gastar nenhum |
+| módulo | `ModuleKind`, `PipeModule` | Encaixa num chassi e dá a ele uma função |
+| lado do extrator | `SneakySide` | Face do inventário por onde o módulo tira |
+
 ## Portal Gun
 
 | Negócio | Código | Evite / nota |
