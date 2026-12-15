@@ -523,6 +523,69 @@ public class LogisticsCraftGameTests {
 	}
 
 	/**
+	 * The only ingot of an accepted craft falls on its way to the crafter, and nobody has another when
+	 * the pipes are saved and loaded: with ingots in stock again the craft goes on to its end.
+	 */
+	@GameTest(maxTicks = 1200)
+	public void craftWithALostInputGoesOnAfterALoad(GameTestHelper helper) {
+		BlockPos cut = CRAFTER.west();
+		line(helper, LogisticsPipeKind.REQUEST);
+		helper.setBlock(PROVIDER.east(), LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		crafterWithChest(helper);
+		recipe(helper, CRAFTER, Map.of(0, Items.IRON_INGOT), 1, Items.EMERALD, 1);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT));
+		helper.startSequence().thenWaitUntil(() -> allRouted(helper, CRAFTER))
+				.thenExecute(() -> check(helper, request(helper, Items.EMERALD, 1, null), "refused"))
+				.thenWaitUntil(() -> holds(helper, STOCK, Items.IRON_INGOT, 0))
+				.thenExecute(() -> helper.setBlock(cut, Blocks.AIR))
+				.thenWaitUntil(() -> check(helper, BuildCraftItemPipeGameTests.groundCount(helper, Items.IRON_INGOT) == 1, "the ingot did not fall"))
+				.thenExecute(() -> helper.setBlock(cut, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE)))
+				.thenIdle(45)
+				.thenExecute(() -> {
+					for (BlockPos pos : List.of(PROVIDER, PROVIDER.east(), CRAFTER, REQUEST)) {
+						reload(helper, pos, saved(helper, pos));
+					}
+					chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 10));
+				})
+				.thenWaitUntil(() -> holds(helper, MACHINE, Items.IRON_INGOT, 1))
+				// Stands for the machine.
+				.thenExecute(() -> chest(helper, MACHINE).setItem(0, new ItemStack(Items.EMERALD)))
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.EMERALD, 1))
+				.thenExecute(() -> holds(helper, STOCK, Items.IRON_INGOT, 9)).thenSucceed();
+	}
+
+	/** What a satellite and a crafter have to ask for again is saved with its count; an entry with no item or no count is left out. */
+	@GameTest
+	public void lostItemsSurviveSaveAndLoad(GameTestHelper helper) {
+		helper.setBlock(SATELLITE, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+		crafterWithChest(helper);
+		for (BlockPos pos : List.of(SATELLITE, CRAFTER)) {
+			pipe(helper, pos).logic().lost(new ItemStack(Items.IRON_INGOT, 3));
+			pipe(helper, pos).logic().lost(new ItemStack(Items.DIRT, 2));
+			pipe(helper, pos).logic().lost(new ItemStack(Items.IRON_INGOT, 40));
+			CompoundTag saved = saved(helper, pos);
+			ListTag before = saved.getCompoundOrEmpty("logic").getListOrEmpty("lost");
+			check(helper, before.size() == 2 && before.getCompoundOrEmpty(0).getIntOr("count", 0) == 43
+					&& before.getCompoundOrEmpty(1).getIntOr("count", 0) == 2, "saved " + before);
+			ListTag expected = before.copy();
+			CompoundTag none = before.getCompoundOrEmpty(0).copy();
+			none.putInt("count", 0);
+			before.add(none);
+			CompoundTag unknown = new CompoundTag();
+			unknown.putInt("count", 5);
+			before.add(unknown);
+			reload(helper, pos, saved);
+			ListTag after = saved(helper, pos).getCompoundOrEmpty("logic").getListOrEmpty("lost");
+			check(helper, after.equals(expected), "loaded " + after);
+			saved.getCompoundOrEmpty("logic").remove("lost");
+			reload(helper, pos, saved);
+			after = saved(helper, pos).getCompoundOrEmpty("logic").getListOrEmpty("lost");
+			check(helper, after.isEmpty(), "with no key it loaded " + after);
+		}
+		helper.succeed();
+	}
+
+	/**
 	 * A stack of forty, as a crowded pipe makes of single items, is on its way to the crafter when the
 	 * line breaks, and falls: once the line is mended the crafter gets forty others.
 	 */

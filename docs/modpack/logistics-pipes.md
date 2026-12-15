@@ -88,7 +88,7 @@ Duas pilhas são o mesmo item quando o item e todos os componentes são iguais, 
 ## Dados salvos
 
 - O destino de um item em voo é salvo dentro do item do cano, como subetiqueta opcional `routing`, também nos canos comuns do BuildCraft.
-- O trabalho em andamento também é salvo, uma diferença em relação ao original (decisão do dono em 2026-12-15): as pilhas na fila para entrar em um cano, os pedidos que um provedor, um módulo provedor ou um cano de fabricação ainda deve, os extras de um fabricante e o que um fornecedor pediu e ainda não recebeu.
+- O trabalho em andamento também é salvo, uma diferença em relação ao original (decisão do dono em 2026-12-15): as pilhas na fila para entrar em um cano, os pedidos que um provedor, um módulo provedor ou um cano de fabricação ainda deve, os extras de um fabricante, o que se perdeu no caminho e um cano de fabricação ou satélite ainda vai pedir de novo, e o que um fornecedor pediu e ainda não recebeu.
 - Não são salvos o histórico de disponibilidade e os contadores da sessão.
 - Cada documento de área lista as suas chaves.
 
