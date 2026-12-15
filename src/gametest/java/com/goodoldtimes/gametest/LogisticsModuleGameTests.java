@@ -38,6 +38,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -184,6 +185,52 @@ public class LogisticsModuleGameTests {
 		openModule(helper, player, 1, ExtractorMenu.class);
 		logic.moduleItems().setItem(1, ItemStack.EMPTY);
 		check(helper, player.containerMenu == player.inventoryMenu, "without the module the player has " + player.containerMenu);
+		helper.succeed();
+	}
+
+	/** The Mk2 in place of the extractor starts with the default side, and so does the extractor in place of the Mk2. */
+	@GameTest
+	public void extractorSideIsLostWhenSwappedForTheMkTwo(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.BASIC);
+		put(logic, 0, ModuleKind.EXTRACTOR);
+		for (ModuleKind next : new ModuleKind[] {ModuleKind.EXTRACTOR_MK2, ModuleKind.EXTRACTOR}) {
+			extractor(logic).setSide(SneakySide.TOP);
+			put(logic, 0, next);
+			check(helper, extractor(logic).side() == SneakySide.DEFAULT, next + " started with the side " + extractor(logic).side());
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A button does nothing before the chassis is in the network, nor for a player who went away; and
+	 * the menu closes, changing neither module, when one of another kind takes the slot.
+	 */
+	@GameTest
+	public void extractorMenuIsRefusedOutOfTheNetworkOutOfReachAndWithoutItsModule(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.BASIC);
+		put(logic, 0, ModuleKind.EXTRACTOR);
+		ServerPlayer player = wrenchHolder(helper);
+		check(helper, !pipe(helper, CHASSIS).host().joined(), "the chassis joined as it was placed");
+		extractor(logic).open(player);
+		check(helper, player.containerMenu instanceof ExtractorMenu && !player.containerMenu.clickMenuButton(player, 1)
+				&& extractor(logic).side() == SneakySide.DEFAULT, "out of the network the button picked " + extractor(logic).side());
+		player.closeContainer();
+
+		openModule(helper, player, 0, ExtractorMenu.class);
+		press(player, 1);
+		check(helper, extractor(logic).side() == SneakySide.TOP, "beside the chassis the button picked " + extractor(logic).side());
+		player.snapTo(player.getX(), player.getY() + 100, player.getZ());
+		press(player, 2);
+		check(helper, extractor(logic).side() == SneakySide.TOP, "from far away the button picked " + extractor(logic).side());
+		player.snapTo(player.getX(), player.getY() - 100, player.getZ());
+
+		ExtractorModule replaced = extractor(logic);
+		int containerId = player.containerMenu.containerId;
+		put(logic, 0, ModuleKind.EXTRACTOR_MK2);
+		check(helper, player.containerMenu == player.inventoryMenu, "with another kind in the slot the player has " + player.containerMenu);
+		player.connection.handleContainerButtonClick(new ServerboundContainerButtonClickPacket(containerId, 3));
+		check(helper, replaced.side() == SneakySide.TOP && extractor(logic).side() == SneakySide.DEFAULT,
+				"the closed menu picked " + replaced.side() + " and " + extractor(logic).side());
 		helper.succeed();
 	}
 
@@ -383,6 +430,44 @@ public class LogisticsModuleGameTests {
 		}).thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 2)).thenSucceed();
 	}
 
+	/** Turned to another chest after the first of five, the module sends the other four from there, and no more from the first. */
+	@GameTest(maxTicks = 300)
+	public void providerModuleServesItsOrdersFromTheChestTurnedTo(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.REQUEST);
+		put(logic, 0, ModuleKind.PROVIDER);
+		helper.setBlock(SECOND_SOURCE, Blocks.CHEST);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		chest(helper, SECOND_SOURCE).setItem(0, new ItemStack(Items.IRON_INGOT, 10));
+		helper.startSequence().thenWaitUntil(() -> routed(helper))
+				.thenExecute(() -> check(helper, request(helper, Items.IRON_INGOT, 5), "refused"))
+				.thenWaitUntil(() -> holds(helper, SOURCE, Items.IRON_INGOT, 19)).thenExecute(() -> {
+					turn(helper, logic, Direction.WEST);
+					offers(helper, logic, Map.of(Items.IRON_INGOT, 6));
+				}).thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 5)).thenIdle(20).thenExecute(() -> {
+					holds(helper, TARGET, Items.IRON_INGOT, 5);
+					holds(helper, SOURCE, Items.IRON_INGOT, 19);
+					holds(helper, SECOND_SOURCE, Items.IRON_INGOT, 6);
+				}).thenSucceed();
+	}
+
+	/** Turned to a plain pipe, where there is no inventory, the module gives its order up: turned back, it owes nothing. */
+	@GameTest(maxTicks = 200)
+	public void providerModuleGivesUpItsOrdersWhenTurnedToNoInventory(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.REQUEST);
+		put(logic, 0, ModuleKind.PROVIDER);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		helper.startSequence().thenWaitUntil(() -> routed(helper)).thenExecute(() -> {
+			helper.setBlock(SECOND_SOURCE, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+			check(helper, request(helper, Items.IRON_INGOT, 5), "refused");
+		}).thenWaitUntil(() -> holds(helper, SOURCE, Items.IRON_INGOT, 19)).thenExecute(() -> {
+			turn(helper, logic, Direction.WEST);
+			offers(helper, logic, Map.of());
+		}).thenIdle(12).thenExecute(() -> {
+			turn(helper, logic, Direction.UP);
+			offers(helper, logic, Map.of(Items.IRON_INGOT, 19));
+		}).thenIdle(20).thenExecute(() -> holds(helper, SOURCE, Items.IRON_INGOT, 19)).thenSucceed();
+	}
+
 	/** Switched off, the chassis takes nothing out; on again, it does. */
 	@GameTest(maxTicks = 200)
 	public void extractorDoesNothingWhileTheChassisIsDisabled(GameTestHelper helper) {
@@ -496,6 +581,11 @@ public class LogisticsModuleGameTests {
 		}
 	}
 
+	/** Presses a button of the open menu as the player's client does. */
+	private static void press(ServerPlayer player, int button) {
+		player.connection.handleContainerButtonClick(new ServerboundContainerButtonClickPacket(player.containerMenu.containerId, button));
+	}
+
 	private static CompoundTag saved(GameTestHelper helper) {
 		return pipe(helper, CHASSIS).saveWithFullMetadata(helper.getLevel().registryAccess());
 	}
@@ -525,6 +615,14 @@ public class LogisticsModuleGameTests {
 		check(helper, player.containerMenu instanceof ChassisMenu, "the wrench opened " + player.containerMenu);
 		check(helper, player.containerMenu.clickMenuButton(player, slot) && menu.isInstance(player.containerMenu), "the button opened " + player.containerMenu);
 		return menu.cast(player.containerMenu);
+	}
+
+	/** Turns the chassis with a sneaking click of the wrench, and checks where it points then. */
+	private static void turn(GameTestHelper helper, ChassisLogic logic, Direction expected) {
+		ServerPlayer player = wrenchHolder(helper);
+		player.setShiftKeyDown(true);
+		logic.wrenched(player);
+		check(helper, pipe(helper, CHASSIS).host().target() == expected, "the chassis points at " + pipe(helper, CHASSIS).host().target());
 	}
 
 	private static ProviderModule provider(ChassisLogic logic, int slot) {
