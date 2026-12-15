@@ -97,5 +97,5 @@ Duas pilhas são o mesmo item quando o item e todos os componentes são iguais, 
 - O módulo fornecedor de líquidos: no original não existe item para ele, só o tubo.
 - As receitas de depuração: servem à depuração, não à progressão do jogador.
 - As classes mortas `LogicBasic`, `GuiFilter` e `GuiLogisticsPipe`: código morto, sem uso no jogo.
-- Os tubos de teletransporte: ficam fora do conjunto de tubos deste mod.
+- Os tubos de teletransporte: são de outro mod (AdditionalPipes), que não está no modpack; o original só os reconhecia por reflexão.
 - A dica extra do pedido remoto, mostrada com shift: cita um terceiro; o texto novo é escrito do zero.
