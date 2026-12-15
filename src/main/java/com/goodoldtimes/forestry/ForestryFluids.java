@@ -32,9 +32,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The two liquids of this part of Forestry, biomass and biofuel: never a block in the world, they
- * live in their buckets and in tanks. Their buckets are plain items that cannot be poured, one per
- * stack, leaving the empty bucket in the crafting grid. Called from {@link Forestry#register()}.
+ * The liquids of Forestry, never a block in the world. Biomass and biofuel live in their buckets
+ * and in tanks; their buckets are plain items that cannot be poured, one per stack, leaving the
+ * empty bucket in the crafting grid. Seed oil, apple juice, honey, mead and milk have no bucket of
+ * their own: they live in tanks, pipes and containers. Called from {@link Forestry#register()}.
  */
 public final class ForestryFluids {
 	/** Translation key of the biomass name in a tank or a tooltip (its legacy block is air). */
@@ -52,10 +53,25 @@ public final class ForestryFluids {
 	public static final BioFluid BIOFUEL = Registry.register(BuiltInRegistries.FLUID, GoodOldTimes.id("biofuel"),
 			new BioFluid(Fluid.Properties.of().bucketItem(BIOFUEL_BUCKET_KEY)));
 
+	/** Seed oil, {@code good-old-times:seed_oil}. */
+	public static final BioFluid SEED_OIL = withoutBucket("seed_oil");
+	/** Apple juice, {@code good-old-times:apple_juice}. */
+	public static final BioFluid APPLE_JUICE = withoutBucket("apple_juice");
+	/** Honey, {@code good-old-times:honey}. */
+	public static final BioFluid HONEY = withoutBucket("honey");
+	/** Mead, {@code good-old-times:mead}: no container yet. */
+	public static final BioFluid MEAD = withoutBucket("mead");
+	/** Milk, {@code good-old-times:milk}: its container is the game's milk bucket. */
+	public static final BioFluid MILK = withoutBucket("milk");
+
 	public static final Item BIOMASS_BUCKET = bucket("biomass_bucket");
 	public static final Item BIOFUEL_BUCKET = bucket("biofuel_bucket");
 
 	private ForestryFluids() {
+	}
+
+	private static BioFluid withoutBucket(String path) {
+		return Registry.register(BuiltInRegistries.FLUID, GoodOldTimes.id(path), new BioFluid(Fluid.Properties.of()));
 	}
 
 	private static Item bucket(String path) {
@@ -67,6 +83,11 @@ public final class ForestryFluids {
 		// liquid inside, and the empty bucket takes one bucket of either.
 		storages(BIOMASS_BUCKET, BIOMASS, BIOMASS_NAME_KEY);
 		storages(BIOFUEL_BUCKET, BIOFUEL, BIOFUEL_NAME_KEY);
+		name(SEED_OIL, "fluid.good-old-times.seed_oil");
+		name(APPLE_JUICE, "fluid.good-old-times.apple_juice");
+		name(HONEY, "fluid.good-old-times.honey");
+		name(MEAD, "fluid.good-old-times.mead");
+		name(MILK, "fluid.good-old-times.milk");
 		CoreCreativeTab.add(BIOMASS_BUCKET, BIOFUEL_BUCKET);
 	}
 
@@ -75,6 +96,11 @@ public final class ForestryFluids {
 				new FullItemFluidStorage(context, Items.BUCKET, FluidVariant.of(fluid), FluidConstants.BUCKET));
 		FluidStorage.combinedItemApiProvider(Items.BUCKET).register(context ->
 				new EmptyItemFluidStorage(context, bucket, fluid, FluidConstants.BUCKET));
+		name(fluid, nameKey);
+	}
+
+	/** The name in a tank or a tooltip: the legacy block, which would give it, is air. */
+	private static void name(Fluid fluid, String nameKey) {
 		FluidVariantAttributes.register(fluid, new FluidVariantAttributeHandler() {
 			@Override
 			public Component getName(FluidVariant variant) {

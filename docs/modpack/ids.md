@@ -778,6 +778,11 @@ Laser, mesa de montagem, chips, fios e portões.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:seed_oil` | fluido | `forestry` | forestry-factory |
+| `good-old-times:apple_juice` | fluido | `forestry` | forestry-factory |
+| `good-old-times:honey` | fluido | `forestry` | forestry-factory |
+| `good-old-times:mead` | fluido | `forestry` | forestry-factory |
+| `good-old-times:milk` | fluido | `forestry` | forestry-factory |
 
 ### Forestry: receitas
 
