@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.energy.MjSide;
+import com.goodoldtimes.buildcraft.gate.Statements;
 import com.goodoldtimes.buildcraft.transport.ItemPipeRule;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
 import com.goodoldtimes.logisticspipes.routing.PathSearch;
@@ -51,17 +52,33 @@ import net.minecraft.world.level.storage.ValueOutput;
  * <p>
  * What it does besides relaying items is its {@link PipeLogic}, which sees it as a {@link PipeHost}.
  * <p>
- * Saves {@code routerId} and {@code logic}, a child with the logic's own keys; the client gets none
- * of them. The update tag, and only it, carries {@code routed}, the {@link #routedFaces()} as a byte: bit n is the face n of {@link Direction}.
+ * Saves {@code routerId}; {@code buffer}, the stacks that wait for an exit; {@code queue}, the ones
+ * about to be sent; {@code sent}, {@code received} and {@code relayed}, the {@link #lifetime()}
+ * counters; and {@code logic}, a child with the logic's own keys. The client gets none of them. The
+ * update tag, and only it, carries {@code routed}, the {@link #routedFaces()} as a byte: bit n is the face n of {@link Direction}.
  */
 public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
+	/** The id of the gate action that switches the pipe off while it holds. */
+	public static final String DISABLE_ACTION_ID = "logistics_disable_pipe";
+
 	private static final String ROUTER_ID_TAG = "routerId";
 	private static final String ROUTED_TAG = "routed";
 	private static final String LOGIC_TAG = "logic";
+	private static final String BUFFER_TAG = "buffer";
+	private static final String QUEUE_TAG = "queue";
+	private static final String SENT_TAG = "sent";
+	private static final String RECEIVED_TAG = "received";
+	private static final String RELAYED_TAG = "relayed";
+	private static final String STACK_TAG = "stack";
+	private static final String FROM_TAG = "from";
+	private static final String UNASSIGNED_TAG = "unassigned";
 	private static final String SOURCE_TAG = "source";
 	private static final String DESTINATION_TAG = "destination";
 	private static final String MODE_TAG = "mode";
 	private static final String DO_NOT_BUFFER_TAG = "doNotBuffer";
+
+	/** How far below the centre a stack that waited enters again, moving up. */
+	private static final double RELEASED_BELOW_CENTRE = 0.1;
 
 	/** Saves the {@link RoutedTag} of an item in any pipe, BuildCraft's own included; one of unknown mode is no tag. */
 	private static final TagCodec TAG_CODEC = new TagCodec() {
@@ -102,6 +119,15 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	private PipeLogic logic;
 	/** The stacks of {@link PipeHost#send} and {@link PipeHost#sendUnassigned}, the next to enter first. */
 	private final Deque<Queued> queue = new ArrayDeque<>();
+	/** The stacks that found no exit. */
+	private TransitRule.Buffer<ItemStack> buffer = new TransitRule.Buffer<>();
+	/** Whether no gate action switches it off; not saved, a gate says it again. */
+	private boolean enabled = true;
+	/**
+	 * Ticks left before a pipe loaded from a save sends its queue and ticks its logic: one search
+	 * period, in which every pipe loaded with it publishes its links.
+	 */
+	private int settling;
 
 	/**
 	 * What went through a pipe.
@@ -234,8 +260,18 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		if (net == null) {
 			return;
 		}
+		for (ItemStack stack : buffer.tick()) {
+			enter(stack, Direction.DOWN, TravelingItem.toCentre(MjSide.DOWN) - RELEASED_BELOW_CENTRE, TransitRule.NORMAL_SPEED,
+					new RoutedTag(null, null, TransportMode.UNKNOWN, true));
+		}
+		if (settling > 0) {
+			settling--;
+			return;
+		}
 		sendNext(id);
-		logic.tick();
+		if (enabled) {
+			logic.tick();
+		}
 	}
 
 	/** Joins the network if it is not in it yet; returns its id there. */
@@ -300,7 +336,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		if (next != null) {
 			RoutedTag tag = new RoutedTag(next.unassigned() ? null : here, next.destination(), next.mode(), false);
 			count(1, 0, 0);
-			enter(next.stack(), next.from(), 0, ItemPipeRule.NORMAL_SPEED, tag);
+			enter(next.stack(), next.from(), 0, TransitRule.NORMAL_SPEED, tag);
 		}
 	}
 
@@ -334,6 +370,24 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	@Override
 	protected boolean arrived(TravelingItem<ItemStack> item, Direction face) {
 		return net != null && logic.takes(item, face);
+	}
+
+	/** An item with no exit waits: only its stack is kept. */
+	@Override
+	protected void held(TravelingItem<ItemStack> item) {
+		buffer.add(item.stack());
+		setChanged();
+	}
+
+	/** The stacks waiting in this pipe for want of an exit, the first to come first. Read only. */
+	public List<ItemStack> waiting() {
+		return buffer.contents();
+	}
+
+	/** The pipe is off while its gate holds the action {@link #DISABLE_ACTION_ID}. */
+	@Override
+	public void gateActions(List<Statements.Action> active) {
+		enabled = active.stream().noneMatch(action -> action.id().equals(DISABLE_ACTION_ID));
 	}
 
 	/** The tag of an item; one that has none, new to the network, gets it here. */
@@ -453,11 +507,15 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		}
 	}
 
-	/** Besides the items in flight, what the logic holds. */
+	/** Besides the items in flight, the stacks that wait, the queued ones and what the logic holds. */
 	@Override
 	public void dropContents() {
 		super.dropContents();
 		if (level instanceof ServerLevel) {
+			buffer.contents().forEach(this::drop);
+			buffer = new TransitRule.Buffer<>();
+			queue.forEach(queued -> drop(queued.stack()));
+			queue.clear();
 			logic.drops().forEach(this::drop);
 		}
 	}
@@ -474,13 +532,45 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 			routerId = input.read(ROUTER_ID_TAG, UUIDUtil.CODEC).orElse(null);
 			routedFaces = faces(input.getByteOr(ROUTED_TAG, (byte) 0));
 		}
+		settling = PathSearch.DETECTION_FREQUENCY;
+		lifetime = new Counters(input.getLongOr(SENT_TAG, 0), input.getLongOr(RECEIVED_TAG, 0), input.getLongOr(RELAYED_TAG, 0));
+		TransitRule.Buffer<ItemStack> waiting = new TransitRule.Buffer<>();
+		input.listOrEmpty(BUFFER_TAG, ItemStack.CODEC).forEach(waiting::load);
+		buffer = waiting;
+		queue.clear();
+		for (ValueInput entry : input.childrenListOrEmpty(QUEUE_TAG)) {
+			entry.read(STACK_TAG, ItemStack.CODEC).ifPresent(stack -> queue.add(queued(entry, stack)));
+		}
 		logic.load(input.childOrEmpty(LOGIC_TAG));
+	}
+
+	private static Queued queued(ValueInput entry, ItemStack stack) {
+		TransportMode mode = mode(entry);
+		return new Queued(stack, entry.read(FROM_TAG, Direction.CODEC).orElse(Direction.UP),
+				entry.read(DESTINATION_TAG, UUIDUtil.CODEC).orElse(null), mode == null ? TransportMode.UNKNOWN : mode,
+				entry.getBooleanOr(UNASSIGNED_TAG, false));
 	}
 
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		output.storeNullable(ROUTER_ID_TAG, UUIDUtil.CODEC, routerId);
+		output.putLong(SENT_TAG, lifetime.sent());
+		output.putLong(RECEIVED_TAG, lifetime.received());
+		output.putLong(RELAYED_TAG, lifetime.relayed());
+		ValueOutput.TypedOutputList<ItemStack> waiting = output.list(BUFFER_TAG, ItemStack.CODEC);
+		buffer.contents().forEach(waiting::add);
+		ValueOutput.ValueOutputList entries = output.childrenList(QUEUE_TAG);
+		for (Queued queued : queue) {
+			ValueOutput entry = entries.addChild();
+			entry.store(STACK_TAG, ItemStack.CODEC, queued.stack());
+			entry.store(FROM_TAG, Direction.CODEC, queued.from());
+			entry.storeNullable(DESTINATION_TAG, UUIDUtil.CODEC, queued.destination());
+			entry.putString(MODE_TAG, queued.mode().name());
+			if (queued.unassigned()) {
+				entry.putBoolean(UNASSIGNED_TAG, true);
+			}
+		}
 		logic.save(output.child(LOGIC_TAG));
 	}
 
@@ -489,7 +579,9 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
 		CompoundTag tag = super.getUpdateTag(registries);
 		tag.remove(ROUTER_ID_TAG);
-		tag.remove(LOGIC_TAG);
+		for (String key : List.of(BUFFER_TAG, QUEUE_TAG, SENT_TAG, RECEIVED_TAG, RELAYED_TAG, LOGIC_TAG)) {
+			tag.remove(key);
+		}
 		byte bits = 0;
 		for (Direction face : routedFaces) {
 			bits |= (byte) (1 << face.get3DDataValue());
@@ -555,7 +647,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 
 		@Override
 		public boolean enabled() {
-			return true;
+			return enabled;
 		}
 
 		@Override

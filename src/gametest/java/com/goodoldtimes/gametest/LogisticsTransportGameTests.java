@@ -1,6 +1,7 @@
 package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.chest;
+import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.groundCount;
 import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.insert;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
@@ -13,7 +14,9 @@ import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.GateMenu;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
+import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.gate.GateKind;
+import com.goodoldtimes.buildcraft.gate.Statements;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
 import com.goodoldtimes.logisticspipes.ItemKey;
@@ -41,6 +44,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -206,17 +210,208 @@ public class LogisticsTransportGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * Five diamonds nobody wants disappear into the pipe for 40 ticks, come back just below the
+	 * centre, going up, and drop there. The pipe is ticked by hand, so the count is exact.
+	 */
+	@GameTest
+	public void itemWithoutADestinationWaitsFortyTicksThenDrops(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		waitingDiamonds(helper, pos, 5);
+		LogisticsPipeBlockEntity pipe = pipe(helper, pos);
+		check(helper, groundCount(helper, Items.DIAMOND) == 0, "the diamonds dropped without waiting");
+		check(helper, waitsFor(pipe) == 40, "another wait than 40 ticks");
+		check(helper, pipe.items().size() == 1 && text(pipe.items().getFirst().stack()).equals("5 diamond"), "released " + pipe.items());
+		TravelingItem<ItemStack> item = pipe.items().getFirst();
+		check(helper, item.entry() == MjSide.DOWN && Math.abs(item.progress() - 0.15) < 1.0E-9, "released at " + item.progress() + " from " + item.entry());
+		int ticks = 0;
+		while (!pipe.items().isEmpty() && ticks < 20) {
+			pipe.serverTick();
+			ticks++;
+		}
+		check(helper, ticks == 9 || ticks == 10, "at the centre after " + ticks + " ticks");
+		check(helper, pipe.waiting().isEmpty() && groundCount(helper, Items.DIAMOND) == 5, groundCount(helper, Items.DIAMOND) + " diamonds dropped");
+		check(helper, helper.getEntities(EntityTypes.ITEM).getFirst().getDeltaMovement().y > 0, "they were not thrown up");
+		helper.succeed();
+	}
+
+	/** Stacks waiting in a pipe come back after a save and a load, and wait the 40 ticks whole again. */
+	@GameTest
+	public void bufferSurvivesSaveAndLoad(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		waitingDiamonds(helper, pos, 5);
+		ticks(pipe(helper, pos), 15);
+		LogisticsPipeBlockEntity loaded = (LogisticsPipeBlockEntity) reloaded(helper, pipe(helper, pos));
+		check(helper, loaded.waiting().size() == 1 && text(loaded.waiting().getFirst()).equals("5 diamond"), "loaded " + loaded.waiting());
+		// One tick more than a pipe that just took the stack: that one counted the tick it took it in.
+		int waited = waitsFor(loaded);
+		check(helper, waited == 41, "after the load it waited " + waited + " ticks");
+		helper.succeed();
+	}
+
+	/** Broken, a pipe drops what waits in it, what it was about to send and what its logic holds, once each. */
+	@GameTest
+	public void brokenPipeDropsItsBuffer(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		Probe logic = waitingDiamonds(helper, pos, 5);
+		logic.drops = List.of(new ItemStack(Items.BOOK, 2));
+		logic.host().send(new ItemStack(Items.EMERALD, 3), Direction.WEST, null, TransportMode.UNKNOWN);
+		logic.host().sendUnassigned(new ItemStack(Items.EMERALD, 4), Direction.WEST, TransportMode.PASSIVE);
+		helper.destroyBlock(pos);
+		check(helper, groundCount(helper, Items.DIAMOND) == 5, groundCount(helper, Items.DIAMOND) + " diamonds dropped");
+		check(helper, groundCount(helper, Items.EMERALD) == 7, groundCount(helper, Items.EMERALD) + " emeralds dropped");
+		check(helper, groundCount(helper, Items.BOOK) == 2, groundCount(helper, Items.BOOK) + " books dropped");
+		helper.succeed();
+	}
+
+	/**
+	 * A pipe that sent two stacks, received three items and passed one stack on keeps the three
+	 * lifetime counters through a save and a load; the session's start again. The client gets none.
+	 */
+	@GameTest(maxTicks = 100)
+	public void countersSurviveSaveAndLoad(GameTestHelper helper) {
+		Line line = new Line(helper);
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			LogisticsPipeBlockEntity pipe = pipe(helper, FIRST);
+			put(helper, FIRST, new ItemStack(Items.DIAMOND, 3), pipe.routerId());
+			put(helper, FIRST, new ItemStack(Items.DIAMOND, 8), pipe(helper, LAST).routerId());
+			pipe.host().send(new ItemStack(Items.EMERALD, 2), Direction.UP, pipe(helper, LAST).routerId(), TransportMode.ACTIVE);
+			pipe.host().sendUnassigned(new ItemStack(Items.EMERALD, 2), Direction.UP, TransportMode.PASSIVE);
+			ticks(pipe, 60);
+			LogisticsPipeBlockEntity.Counters counted = new LogisticsPipeBlockEntity.Counters(2, 3, 1);
+			check(helper, pipe.session().equals(counted) && pipe.lifetime().equals(counted), "counted " + pipe.session() + ", in all " + pipe.lifetime());
+			CompoundTag update = pipe.getUpdateTag(helper.getLevel().registryAccess());
+			for (String key : List.of("buffer", "queue", "sent", "received", "relayed", "logic")) {
+				check(helper, !update.contains(key), key + " is sent to the client");
+			}
+			LogisticsPipeBlockEntity loaded = (LogisticsPipeBlockEntity) reloaded(helper, pipe);
+			check(helper, loaded.lifetime().equals(counted), "loaded " + loaded.lifetime());
+			check(helper, loaded.session().equals(new LogisticsPipeBlockEntity.Counters(0, 0, 0)), "the session loaded as " + loaded.session());
+		}).thenSucceed();
+	}
+
+	/**
+	 * Three queued stacks come back in order, each with its face, destination, mode and whether it
+	 * has a source, and enter so. An entry with no readable stack is skipped; a face and a mode that
+	 * cannot be read become up and unknown.
+	 */
+	@GameTest(maxTicks = 100)
+	public void queuedStacksSurviveSaveAndLoad(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		PipeHost host = logistics(helper, pos).host();
+		UUID gone = UUID.randomUUID();
+		host.send(new ItemStack(Items.DIAMOND, 2), Direction.EAST, gone, TransportMode.ACTIVE);
+		host.sendUnassigned(new ItemStack(Items.EMERALD, 3), Direction.DOWN, TransportMode.PASSIVE);
+		host.send(new ItemStack(Items.BUCKET), Direction.NORTH, null, TransportMode.DEFAULT);
+		LogisticsPipeBlockEntity pipe = pipe(helper, pos);
+		CompoundTag saved = pipe.saveWithFullMetadata(helper.getLevel().registryAccess());
+		check(helper, saved.getListOrEmpty("queue").size() == 3, "saved " + saved.get("queue"));
+		CompoundTag again = loaded(helper, pipe, saved).saveWithFullMetadata(helper.getLevel().registryAccess());
+		check(helper, saved.get("queue").equals(again.get("queue")), "saved " + saved.get("queue") + ", then " + again.get("queue"));
+
+		saved.getListOrEmpty("queue").getCompoundOrEmpty(1).remove("stack");
+		saved.getListOrEmpty("queue").getCompoundOrEmpty(2).putString("from", "sideways");
+		saved.getListOrEmpty("queue").getCompoundOrEmpty(2).putString("mode", "TELEPORT");
+		CompoundTag mended = loaded(helper, pipe, saved).saveWithFullMetadata(helper.getLevel().registryAccess());
+		check(helper, mended.getListOrEmpty("queue").size() == 2, "a stack that cannot be read stayed: " + mended.get("queue"));
+		CompoundTag last = mended.getListOrEmpty("queue").getCompoundOrEmpty(1);
+		check(helper, last.getStringOr("from", "").equals("up") && last.getStringOr("mode", "").equals("UNKNOWN"), "mended to " + last);
+
+		LogisticsPipeBlockEntity loaded = (LogisticsPipeBlockEntity) reloaded(helper, pipe);
+		List<String> entered = new ArrayList<>();
+		for (int i = 0; i < 30 && entered.size() < 3; i++) {
+			long before = loaded.session().sent();
+			loaded.serverTick();
+			if (loaded.session().sent() > before) {
+				TravelingItem<ItemStack> item = loaded.items().getLast();
+				RoutedTag tag = (RoutedTag) item.tag();
+				entered.add(text(item.stack()) + " " + item.entry() + " " + (loaded.routerId().equals(tag.source()) ? "sent " : "unassigned ")
+						+ (gone.equals(tag.destination()) ? "away" : tag.destination()) + " " + tag.mode());
+			}
+		}
+		check(helper, entered.equals(List.of("2 diamond EAST sent away ACTIVE", "3 emerald DOWN unassigned null PASSIVE", "1 bucket NORTH sent null DEFAULT")),
+				"entered: " + entered);
+		helper.succeed();
+	}
+
+	/** A loaded pipe neither sends its queue nor ticks its logic in its first 20 ticks; a placed one does both at once. */
+	@GameTest
+	public void loadedPipeWaitsTwentyTicksBeforeSending(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		Probe placed = logistics(helper, pos);
+		for (int i = 0; i < 2; i++) {
+			placed.host().send(new ItemStack(Items.DIAMOND), Direction.UP, null, TransportMode.UNKNOWN);
+		}
+		pipe(helper, pos).serverTick();
+		check(helper, placed.ticks == 1 && pipe(helper, pos).session().sent() == 1, "the placed pipe waited");
+		LogisticsPipeBlockEntity loaded = (LogisticsPipeBlockEntity) reloaded(helper, pipe(helper, pos));
+		Probe logic = new Probe(loaded.host());
+		loaded.setLogicForTest(logic);
+		ticks(loaded, 20);
+		check(helper, logic.ticks == 0 && loaded.session().sent() == 0, "in 20 ticks it ticked " + logic.ticks + " times and sent " + loaded.session().sent());
+		ticks(loaded, 1);
+		check(helper, logic.ticks == 1 && loaded.session().sent() == 1, "on tick 21 it ticked " + logic.ticks + " times and sent " + loaded.session().sent());
+		helper.succeed();
+	}
+
+	/**
+	 * The pipe where an item enters and the nearest one that wants it are both off: the first still
+	 * chooses for the item and sends its queue, the second is passed over, and neither logic ticks.
+	 */
+	@GameTest(maxTicks = 300)
+	public void disabledPipeIsNotChosenAsSink(GameTestHelper helper) {
+		Line line = new Line(helper);
+		Probe near = line.nearSink();
+		near.reply = wants(SinkPriority.PASSIVE_SUPPLIER);
+		line.sink.reply = wants(SinkPriority.ITEM_SINK);
+		int[] ticks = new int[2];
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			List<Statements.Action> disable = List.of(Statements.REDSTONE, new Statements.Action(LogisticsPipeBlockEntity.DISABLE_ACTION_ID));
+			pipe(helper, FIRST).gateActions(disable);
+			pipe(helper, NEAR).gateActions(disable);
+			check(helper, !line.source.host().enabled() && !near.host().enabled(), "the pipes are still on");
+			ticks[0] = line.source.ticks;
+			ticks[1] = near.ticks;
+			check(helper, line.source.host().hasDestination(ItemKey.of(new ItemStack(Items.DIAMOND)), false, true), "a disabled pipe finds no destination");
+			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.DIAMOND, 5));
+			line.source.host().sendUnassigned(new ItemStack(Items.DIAMOND, 2), Direction.WEST, TransportMode.PASSIVE);
+		}).thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 7)).thenExecute(() -> {
+			check(helper, near.arrived.isEmpty(), "arrived at the disabled pipe: " + near.arrived);
+			check(helper, line.source.ticks == ticks[0] && near.ticks == ticks[1], "a disabled logic ticked");
+			pipe(helper, NEAR).gateActions(List.of(Statements.REDSTONE));
+			check(helper, near.host().enabled(), "the pipe stayed off");
+			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.EMERALD, 3));
+		}).thenWaitUntil(() -> inChest(helper, NEAR.above(), Items.EMERALD, 3)).thenSucceed();
+	}
+
 	/** A logic a test steers and reads. */
 	private static final class Probe extends PipeLogic {
 		private int wrenches;
+		private int ticks;
 		/** What it answers for any item; null = it wants none. */
 		private SinkReply reply;
 		private boolean stillWants = true;
 		private final List<String> arrived = new ArrayList<>();
 		private final List<String> lost = new ArrayList<>();
 
+		private List<ItemStack> drops = List.of();
+
 		Probe(PipeHost host) {
 			super(host);
+		}
+
+		PipeHost host() {
+			return host;
+		}
+
+		@Override
+		public void tick() {
+			ticks++;
+		}
+
+		@Override
+		public List<ItemStack> drops() {
+			return drops;
 		}
 
 		@Override
@@ -249,12 +444,15 @@ public class LogisticsTransportGameTests {
 	/** Where the first pipe of a {@link Line} stands, with a chest to its west, and where the last one does, with a chest to its east. */
 	private static final BlockPos FIRST = new BlockPos(1, 2, 3);
 	private static final BlockPos LAST = FIRST.east(4);
+	/** Where {@link Line#nearSink} stands. */
+	private static final BlockPos NEAR = FIRST.east(2);
 
 	/** Two logistics pipes with three cobblestone pipes between, and a chest at each end. */
 	private static final class Line {
 		private final GameTestHelper helper;
 		private final Probe source;
 		private final Probe sink;
+		private BlockPos middle;
 
 		Line(GameTestHelper helper) {
 			this.helper = helper;
@@ -267,10 +465,50 @@ public class LogisticsTransportGameTests {
 			sink = logistics(helper, LAST);
 		}
 
+		/** Puts a third logistics pipe in the middle of the line, with a chest above it. */
+		Probe nearSink() {
+			helper.setBlock(NEAR.above(), Blocks.CHEST);
+			middle = NEAR;
+			return logistics(helper, NEAR);
+		}
+
 		void routed() {
+			if (middle != null) {
+				route(helper, FIRST, middle);
+				route(helper, middle, LAST);
+			}
 			route(helper, FIRST, LAST);
 			route(helper, LAST, FIRST);
 		}
+	}
+
+	private static void ticks(LogisticsPipeBlockEntity pipe, int ticks) {
+		for (int i = 0; i < ticks; i++) {
+			pipe.serverTick();
+		}
+	}
+
+	/** Places a pipe alone, with a chest to its west, and ticks it until the diamonds nobody wants wait in it. */
+	private static Probe waitingDiamonds(GameTestHelper helper, BlockPos pos, int count) {
+		Probe logic = logistics(helper, pos);
+		helper.setBlock(pos.west(), Blocks.CHEST);
+		insert(helper, pos, Direction.WEST, new ItemStack(Items.DIAMOND, count));
+		LogisticsPipeBlockEntity pipe = pipe(helper, pos);
+		for (int i = 0; i < 60 && pipe.waiting().isEmpty(); i++) {
+			pipe.serverTick();
+		}
+		check(helper, pipe.waiting().size() == 1 && pipe.items().isEmpty(), "the diamonds do not wait: " + pipe.waiting());
+		return logic;
+	}
+
+	/** Ticks the pipe until nothing waits in it; the number of ticks that took. */
+	private static int waitsFor(LogisticsPipeBlockEntity pipe) {
+		int ticks = 0;
+		while (!pipe.waiting().isEmpty() && ticks < 100) {
+			pipe.serverTick();
+			ticks++;
+		}
+		return ticks;
 	}
 
 	private static void route(GameTestHelper helper, BlockPos from, BlockPos to) {

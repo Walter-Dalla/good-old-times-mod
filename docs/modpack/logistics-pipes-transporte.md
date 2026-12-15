@@ -84,3 +84,29 @@ Os chassis não sorteiam: entregam sempre na face para onde apontam.
 O cano que esperava um item é avisado quando ele não vem mais: quando um cano logístico dá outro destino ao item, ou quando o item fica em espera ou cai no centro de um cano logístico. Um item que chegou ao destino nunca conta como perdido, mesmo que depois não tenha por onde sair.
 
 O aviso se perde em dois casos: o cano que esperava não está carregado, ou o item caiu dentro de um cano comum do BuildCraft, que não sabe do destino dele.
+
+## Dados salvos
+
+Cada cano logístico salva, além do que todo cano de itens do BuildCraft salva, as chaves abaixo. Todas são opcionais ao carregar, e nenhuma vai para o cliente.
+
+| Chave | Conteúdo | Sem a chave |
+|---|---|---|
+| `routerId` | a identidade do cano na rede (UUID) | o cano ganha uma nova |
+| `buffer` | lista das pilhas em espera; a espera recomeça do zero, com 40 ticks | nenhuma |
+| `queue` | a fila de envio, na ordem (ver abaixo) | fila vazia |
+| `sent`, `received`, `relayed` | os contadores de toda a vida do cano: pilhas enviadas pela fila, itens recebidos como destino, pilhas de outros canos que passaram adiante | 0 |
+| `logic` | os dados próprios do tipo de cano, cada um com as suas chaves | o estado inicial do tipo |
+
+Cada entrada de `queue` tem:
+
+- `stack`: a pilha. Uma entrada cuja pilha não se lê é pulada;
+- `from`: a face do cano por onde ela entra (`down`, `up`, `north`, `south`, `west`, `east`). Ausente ou ilegível, `up`;
+- `destination`: o cano de destino (UUID). Só existe quando a pilha tem destino. Se esse cano não existe mais, nada muda ao carregar: a pilha entra com ele, e o centro escolhe outro;
+- `mode`: o modo de transporte. Um nome desconhecido vira `UNKNOWN`;
+- `unassigned`: `true` só para a pilha enviada sem origem, que procura um destino assim que chega ao centro.
+
+Um item em viagem, em qualquer cano de itens, guarda os dados de rota na subchave `routing` da sua entrada em `items`: `source`, `destination`, `mode` e `doNotBuffer`. Com um modo desconhecido, ou sem modo, o item carrega como um item que a rede nunca viu.
+
+Não são salvos: os contadores da sessão e o estado desligado, que o portão diz de novo.
+
+**Diferenças do original:** ele não salva a fila de envio, e as pilhas nela sumiam ao recarregar; aqui o trabalho continua de onde parou (decisão do dono em 2026-12-15). Por isso um cano carregado espera 20 ticks, o período de uma busca, antes de soltar a fila e de voltar a trabalhar: nesse tempo todos os canos carregados com ele publicam as suas ligações, e nada sai antes de haver rota. Um cano recém-colocado não espera.
