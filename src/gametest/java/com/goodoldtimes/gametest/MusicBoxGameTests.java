@@ -54,7 +54,7 @@ public class MusicBoxGameTests {
 		helper.startSequence()
 				.thenExecuteAfter(5, () -> {
 					check(helper, plays(key) == 1, "after the first edge: " + plays(key));
-					check(helper, helper.getBlockEntity(BOX, MusicBoxBlockEntity.class).powered(), "not powered under a signal");
+					check(helper, helper.getBlockEntity(BOX, MusicBoxBlockEntity.class).powered(), "powered flag not set under a signal");
 				})
 				.thenExecuteAfter(5, () -> {
 					check(helper, plays(key) == 1, "held signal played again: " + plays(key));
