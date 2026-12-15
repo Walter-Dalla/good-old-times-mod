@@ -788,6 +788,10 @@ Laser, mesa de montagem, chips, fios e portões.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:rain_tank` | bloco | `forestry` | forestry-factory |
+| `good-old-times:rain_tank` | item | `forestry` | forestry-factory |
+| `good-old-times:rain_tank` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:rain_tank` | menu | `forestry` | forestry-factory |
 
 ### Forestry: fermentação
 
