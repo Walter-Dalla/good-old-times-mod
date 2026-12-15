@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.goodoldtimes.buildcraft.energy.MjSide;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -218,5 +219,135 @@ class ItemPipeRuleTest {
 		TravelingItem<String> item = new TravelingItem<>("cobble", 0.01F, 0);
 		assertNull(item.entry());
 		assertTrue(item.toCentre());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void tagStaysOnTheItemThroughThePipe() {
+		ItemPipeRule<String> rule = new ItemPipeRule<>(ONE_EACH);
+		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
+		assertNull(item.tag());
+		Object tag = new Object();
+		item.setTag(tag);
+		rule.enter(item, MjSide.WEST);
+		List<ItemPipeRule.Event<String>>[] out = new List[1];
+
+		ticksUntilEvent(rule, openOn(EnumSet.of(MjSide.EAST)), FIRST, out);
+
+		assertSame(tag, out[0].get(0).item().tag());
+		assertNull(new TravelingItem<>("cobble", MjSide.WEST, null, 0, 0.01F).tag());
+	}
+
+	/** A pipe whose routing always answers {@code decision}, with one item entering from the west. */
+	private static ItemPipeRule<String> routed(ItemPipeRule.Decision decision, TravelingItem<String> item) {
+		ItemPipeRule<String> rule = new ItemPipeRule<>(PipeMaterial.COBBLESTONE, ONE_EACH, (routed, open) -> decision);
+		rule.enter(item, MjSide.WEST);
+		return rule;
+	}
+
+	/** The random source of a pipe that must not ask for one. */
+	private static final ItemPipeRule.Chooser NEVER = bound -> {
+		throw new AssertionError("the random source was asked");
+	};
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void routingPicksTheExit() {
+		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
+		ItemPipeRule<String> rule = routed(new ItemPipeRule.Decision.Exit(MjSide.SOUTH), item);
+		List<ItemPipeRule.Event<String>>[] out = new List[1];
+
+		int ticks = ticksUntilEvent(rule, openOn(EnumSet.allOf(MjSide.class)), NEVER, out);
+
+		assertEquals(100, ticks);
+		assertEquals(List.of(new ItemPipeRule.Event.Out<>(item, MjSide.SOUTH)), out[0]);
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void routingMaySendTheItemBack() {
+		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
+		ItemPipeRule<String> rule = routed(new ItemPipeRule.Decision.Exit(MjSide.WEST), item);
+		List<ItemPipeRule.Event<String>>[] out = new List[1];
+
+		int ticks = ticksUntilEvent(rule, openOn(EnumSet.allOf(MjSide.class)), NEVER, out);
+
+		// To the centre and back is as long as a straight pipe.
+		assertEquals(100, ticks);
+		assertEquals(List.of(new ItemPipeRule.Event.Out<>(item, MjSide.WEST)), out[0]);
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void routingDropEmitsDropped() {
+		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
+		ItemPipeRule<String> rule = routed(new ItemPipeRule.Decision.Drop(), item);
+		List<ItemPipeRule.Event<String>>[] out = new List[1];
+
+		int ticks = ticksUntilEvent(rule, openOn(EnumSet.allOf(MjSide.class)), NEVER, out);
+
+		assertEquals(49, ticks);
+		assertEquals(List.of(new ItemPipeRule.Event.Dropped<>(item)), out[0]);
+		assertTrue(rule.items().isEmpty());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void routingHoldEmitsHeldAndRemovesTheItem() {
+		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
+		ItemPipeRule<String> rule = routed(new ItemPipeRule.Decision.Hold(), item);
+		List<ItemPipeRule.Event<String>>[] out = new List[1];
+
+		int ticks = ticksUntilEvent(rule, openOn(EnumSet.allOf(MjSide.class)), NEVER, out);
+
+		assertEquals(49, ticks);
+		assertEquals(List.of(new ItemPipeRule.Event.Held<>(item)), out[0]);
+		assertTrue(rule.items().isEmpty());
+	}
+
+	@Test
+	void nullDecisionKeepsTheRandomChoice() {
+		TravelingItem<String> item = new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0);
+		ItemPipeRule<String> rule = routed(null, item);
+		int[] bound = new int[1];
+
+		for (int t = 0; t < CEILING && item.toCentre(); t++) {
+			rule.tick(openOn(EnumSet.allOf(MjSide.class)), b -> {
+				bound[0] = b;
+				return 2;
+			});
+		}
+
+		// The five exits of an ordinary pipe, the entry face left out; index 2 is north.
+		assertEquals(5, bound[0]);
+		assertEquals(MjSide.NORTH, item.exit());
+	}
+
+	@Test
+	void openFacesListTheEntryFace() {
+		List<List<MjSide>> asked = new ArrayList<>();
+		ItemPipeRule<String> rule = new ItemPipeRule<>(PipeMaterial.COBBLESTONE, ONE_EACH, (item, open) -> {
+			asked.add(open);
+			return new ItemPipeRule.Decision.Drop();
+		});
+		// North is closed; up is open and refuses the item.
+		ItemPipeRule.Exits<String> exits = new ItemPipeRule.Exits<>() {
+			@Override
+			public boolean open(MjSide face) {
+				return face != MjSide.NORTH;
+			}
+
+			@Override
+			public boolean accepts(MjSide face, String stack) {
+				return face != MjSide.UP;
+			}
+		};
+		rule.enter(new TravelingItem<>("cobble", ItemPipeRule.NORMAL_SPEED, 0), MjSide.WEST);
+
+		for (int t = 0; t < CEILING && asked.isEmpty(); t++) {
+			rule.tick(exits, NEVER);
+		}
+
+		assertEquals(List.of(List.of(MjSide.DOWN, MjSide.SOUTH, MjSide.WEST, MjSide.EAST)), asked);
 	}
 }

@@ -1,6 +1,7 @@
 package com.goodoldtimes.buildcraft.transport;
 
 import com.goodoldtimes.buildcraft.energy.MjSide;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One item travelling inside an item pipe, free of any game class: what the pipe saves for it.
@@ -21,6 +22,7 @@ public final class TravelingItem<T> {
 	private MjSide exit;
 	private double progress;
 	private float speed;
+	private @Nullable Object tag;
 
 	/**
 	 * A new item, not yet in a pipe: it enters at {@code progress} from the face the pipe gives
@@ -69,6 +71,19 @@ public final class TravelingItem<T> {
 
 	public void setSpeed(float speed) {
 		this.speed = speed;
+	}
+
+	/**
+	 * Private data another mod put on the item, null for an ordinary one. It travels with the item
+	 * from pipe to pipe; the pipes never look inside it, and an item that has it is never joined
+	 * with another.
+	 */
+	public @Nullable Object tag() {
+		return tag;
+	}
+
+	public void setTag(@Nullable Object tag) {
+		this.tag = tag;
 	}
 
 	/** Whether the item still travels towards the centre (no exit chosen yet). */

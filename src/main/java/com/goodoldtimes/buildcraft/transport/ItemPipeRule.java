@@ -4,6 +4,7 @@ import com.goodoldtimes.buildcraft.energy.MjSide;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The items inside one item pipe and how they move, free of any game class. The world enters
@@ -13,6 +14,8 @@ import java.util.List;
  * <p>An item enters by a face, travels to the centre, picks an exit there and travels to the
  * edge, where the rule hands it out ({@link Event.Out}); the caller gives it to whatever is
  * there. With no exit at the centre the rule hands it out as dropped ({@link Event.Dropped}).
+ * A {@link Routing} may decide in place of the random choice, for a pipe that knows where its
+ * items go.
  *
  * @param <T> the stack an item carries
  */
@@ -31,6 +34,7 @@ public final class ItemPipeRule<T> {
 
 	private final PipeMaterial material;
 	private final Stacks<T> stacks;
+	private final @Nullable Routing<T> routing;
 	private final List<TravelingItem<T>> items = new ArrayList<>();
 
 	/** An ordinary item pipe (as cobblestone). */
@@ -44,8 +48,14 @@ public final class ItemPipeRule<T> {
 	 * @param stacks   how the rule compares and joins the stacks it carries
 	 */
 	public ItemPipeRule(PipeMaterial material, Stacks<T> stacks) {
+		this(material, stacks, null);
+	}
+
+	/** The same, with what decides the speed and the exit of its items; null = the material and chance. */
+	public ItemPipeRule(PipeMaterial material, Stacks<T> stacks, @Nullable Routing<T> routing) {
 		this.material = material;
 		this.stacks = stacks;
+		this.routing = routing;
 	}
 
 	/**
@@ -66,7 +76,8 @@ public final class ItemPipeRule<T> {
 	 * @param powered whether the pipe has a redstone signal as the item enters
 	 */
 	public boolean enter(TravelingItem<T> item, MjSide face, boolean powered) {
-		item.setSpeed(enteringSpeed(material, item.speed(), powered));
+		float routed = routing == null ? Routing.MATERIAL_SPEED : routing.enteringSpeed(item, item.speed(), powered);
+		item.setSpeed(Float.isNaN(routed) ? enteringSpeed(material, item.speed(), powered) : routed);
 		item.enter(face);
 		items.add(item);
 		if (items.size() > GROUP_ABOVE) {
@@ -78,18 +89,19 @@ public final class ItemPipeRule<T> {
 
 	/**
 	 * Joins equal items: each item, in entry order, takes in every later equal item as long as
-	 * the sum stays below the full stack (a sum equal to the full stack does not join).
+	 * the sum stays below the full stack (a sum equal to the full stack does not join). An item
+	 * with a {@link TravelingItem#tag} takes in none and is taken in by none.
 	 */
 	void group() {
 		List<TravelingItem<T>> joined = new ArrayList<>();
 		for (int i = 0; i < items.size(); i++) {
 			TravelingItem<T> first = items.get(i);
-			if (joined.contains(first)) {
+			if (first.tag() != null || joined.contains(first)) {
 				continue;
 			}
 			for (int j = i + 1; j < items.size(); j++) {
 				TravelingItem<T> second = items.get(j);
-				if (joined.contains(second) || !stacks.same(first.stack(), second.stack())) {
+				if (second.tag() != null || joined.contains(second) || !stacks.same(first.stack(), second.stack())) {
 					continue;
 				}
 				int sum = stacks.count(first.stack()) + stacks.count(second.stack());
@@ -135,12 +147,16 @@ public final class ItemPipeRule<T> {
 				// Past the centre while still heading to it (a loaded or placed item) counts as reached.
 				if (item.progress() >= centre || Math.abs(centre - item.progress()) < item.speed() * CENTRE_WINDOW) {
 					item.setProgress(centre);
-					MjSide exit = chooseExit(item, exits, chooser);
-					if (exit == null) {
-						items.remove(item);
-						events.add(new Event.Dropped<>(item));
-					} else {
-						item.setExit(exit);
+					switch (decide(item, exits, chooser)) {
+						case Decision.Exit exit -> item.setExit(exit.face());
+						case Decision.Drop drop -> {
+							items.remove(item);
+							events.add(new Event.Dropped<>(item));
+						}
+						case Decision.Hold hold -> {
+							items.remove(item);
+							events.add(new Event.Held<>(item));
+						}
 					}
 				}
 			} else {
@@ -171,12 +187,28 @@ public final class ItemPipeRule<T> {
 		return exits.narrow(result, item.stack());
 	}
 
-	private MjSide chooseExit(TravelingItem<T> item, Exits<T> exits, Chooser chooser) {
+	/** What happens to an item at the centre: the routing's answer, else one of its exits by chance, else a drop. */
+	private Decision decide(TravelingItem<T> item, Exits<T> exits, Chooser chooser) {
+		Decision routed = routing == null ? null : routing.route(item, openFaces(item, exits));
+		if (routed != null) {
+			return routed;
+		}
 		List<MjSide> possible = possibleExits(item, exits);
 		if (possible.isEmpty()) {
-			return null;
+			return new Decision.Drop();
 		}
-		return possible.get(chooser.pick(possible.size()));
+		return new Decision.Exit(possible.get(chooser.pick(possible.size())));
+	}
+
+	/** Every face that is open and takes the item, the one it entered by included, in face order. */
+	private List<MjSide> openFaces(TravelingItem<T> item, Exits<T> exits) {
+		List<MjSide> result = new ArrayList<>();
+		for (MjSide face : MjSide.values()) {
+			if (exits.open(face) && exits.accepts(face, item.stack())) {
+				result.add(face);
+			}
+		}
+		return result;
 	}
 
 	/**
@@ -225,6 +257,46 @@ public final class ItemPipeRule<T> {
 		}
 	}
 
+	/** What decides the way of the items of a pipe that knows where they go. */
+	public interface Routing<T> {
+		/** The answer of {@link #enteringSpeed} that leaves the speed to the pipe's material. */
+		float MATERIAL_SPEED = Float.NaN;
+
+		/**
+		 * Asked once for each item, when it reaches the centre.
+		 *
+		 * @param open every face that is open and takes the item, the one it entered by included
+		 * @return what to do with the item; null = the random choice of an ordinary pipe
+		 */
+		@Nullable Decision route(TravelingItem<T> item, List<MjSide> open);
+
+		/**
+		 * The speed the item gets as it enters the pipe, before its entry face is set.
+		 *
+		 * @param speed   the speed it comes with
+		 * @param powered whether the pipe has a redstone signal
+		 * @return the new speed, or {@link #MATERIAL_SPEED} for the one the pipe's material gives
+		 */
+		default float enteringSpeed(TravelingItem<T> item, float speed, boolean powered) {
+			return MATERIAL_SPEED;
+		}
+	}
+
+	/** What a {@link Routing} does with an item at the centre. */
+	public sealed interface Decision {
+		/** It leaves by {@code face}: any face, also the one it entered by. The rule does not check it. */
+		record Exit(MjSide face) implements Decision {
+		}
+
+		/** It drops at the centre, as an item with no exit. */
+		record Drop() implements Decision {
+		}
+
+		/** It leaves the pipe's items and is handed to the caller to keep ({@link Event.Held}). */
+		record Hold() implements Decision {
+		}
+	}
+
 	/** What the rule needs to know of the stacks it carries, given by the caller. */
 	public interface Stacks<T> {
 		/** Whether two stacks hold the same item and may be joined. */
@@ -255,6 +327,10 @@ public final class ItemPipeRule<T> {
 
 		/** No exit at the centre: the item drops at the centre of the pipe. */
 		record Dropped<T>(TravelingItem<T> item) implements Event<T> {
+		}
+
+		/** The routing holds the item at the centre: the caller keeps it. */
+		record Held<T>(TravelingItem<T> item) implements Event<T> {
 		}
 	}
 }

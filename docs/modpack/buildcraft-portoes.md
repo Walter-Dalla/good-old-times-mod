@@ -151,6 +151,18 @@ Motores: um motor vizinho troca a lista padrão pela sua, como no original: os q
 
 Código: `GateNeighbourStatements` (registrado em `BuildCraftGates.register`).
 
+## Gatilhos e ações do próprio cano
+
+Além dos gatilhos e ações que todo cano tem (ver "O que a tela do portão oferece"), um tipo de cano pode ter os seus. É o caso dos canos do Logistics Pipes, que na 1.2.5 punham no portão um gatilho do cano fornecedor e uma ação que desliga o cano.
+
+- **Oferta.** Um provedor do cano (`GateStatements.registerPipeProvider`) recebe o cano do portão e responde quais gatilhos e ações aquele cano tem a mais. Eles entram na lista depois dos do próprio cano e antes dos vizinhos, cada um uma vez só, e a tela os aceita como os outros. Um cano sem portão não oferece nada. O mesmo provedor registrado duas vezes conta uma.
+- **Leitura.** O gatilho é um gatilho do cano: a sua leitura é registrada como a dos outros (`GateStatements.registerPipeTrigger`).
+- **Efeito.** A cada decisão do portão (a cada 10 ticks) o cano recebe a lista de todas as ações que valeram, na ordem do registro, inclusive `redstone` e as de sinal, que o portão já aplica sozinho; a lista vem vazia quando nenhuma valeu. Se o cano deixa de ter portão, recebe uma última lista vazia, na decisão seguinte, para desfazer o que a ação fazia. As máquinas vizinhas continuam recebendo as ações como antes.
+
+Exemplo: um cano desligado pela ação do seu portão fica desligado enquanto ela estiver na lista recebida; quando o gatilho deixa de valer, a lista seguinte vem sem a ação e o cano volta a trabalhar, até 10 ticks depois.
+
+Código: `GateStatements.PipeProvider`, `GenericPipeBlockEntity.gateActions` (o que o cano faz com as ações; por padrão, nada), chamado por `PipeGate`.
+
 ## A tela do portão: escolhas
 
 O clique que abre o portão abre o menu `good-old-times:buildcraft_gate`, com o nome do portão como título. O menu não tem casa própria de inventário, só as do jogador (inventário em 8,123 e barra em 8,181, como no painel original); shift-clique não move nada.

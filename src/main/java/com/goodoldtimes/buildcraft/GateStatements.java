@@ -35,8 +35,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * reading registered is never true.
  * <p>
  * What a gate offers comes from its own pipe ({@link GateLogic#pipeTriggers},
- * {@link GateLogic#offeredActions}) and then from the {@link NeighbourProvider}s, which other parts
- * of the mod register for the blocks they know (inventories, tanks, machines, engines).
+ * {@link GateLogic#offeredActions}, and the {@link PipeProvider}s of the pipes with statements of
+ * their own) and then from the {@link NeighbourProvider}s, which other parts of the mod register
+ * for the blocks they know (inventories, tanks, machines, engines).
  */
 public final class GateStatements {
 	/** Reads a pipe trigger on the gate's own pipe; {@code parameter} is empty when the slot has none. */
@@ -69,9 +70,25 @@ public final class GateStatements {
 		}
 	}
 
+	/**
+	 * Tells what a gate offers because of the pipe it is on, beyond what every pipe has; both lists
+	 * are empty by default. It is asked on the server and on the client. The trigger is read through
+	 * {@link #registerPipeTrigger}; the pipe gets the action in {@link GenericPipeBlockEntity#gateActions}.
+	 */
+	public interface PipeProvider {
+		default List<Statements.Trigger> triggers(GenericPipeBlockEntity pipe) {
+			return List.of();
+		}
+
+		default List<Statements.Action> actions(GenericPipeBlockEntity pipe) {
+			return List.of();
+		}
+	}
+
 	private static final Map<Statements.Trigger, PipeReading> PIPE_READINGS = new ConcurrentHashMap<>();
 	private static final Map<Statements.Trigger, NeighbourReading> NEIGHBOUR_READINGS = new ConcurrentHashMap<>();
 	private static final List<NeighbourProvider> PROVIDERS = new CopyOnWriteArrayList<>();
+	private static final List<PipeProvider> PIPE_PROVIDERS = new CopyOnWriteArrayList<>();
 
 	static {
 		registerPipeTrigger(Statements.REDSTONE_ACTIVE, (pipe, parameter) -> redstone(pipe));
@@ -114,6 +131,13 @@ public final class GateStatements {
 		}
 	}
 
+	/** Adds a provider of triggers and actions of the gate's own pipe; the same provider twice is kept once. */
+	public static synchronized void registerPipeProvider(PipeProvider provider) {
+		if (!PIPE_PROVIDERS.contains(provider)) {
+			PIPE_PROVIDERS.add(provider);
+		}
+	}
+
 	/** Whether {@code trigger} is a pipe trigger (reads the gate's own pipe). */
 	public static boolean isPipeTrigger(Statements.Trigger trigger) {
 		return PIPE_READINGS.containsKey(trigger);
@@ -142,16 +166,28 @@ public final class GateStatements {
 		return false;
 	}
 
-	/** The triggers the gate's own pipe offers ({@link GateLogic#pipeTriggers}). */
+	/** The triggers the gate's own pipe offers: {@link GateLogic#pipeTriggers}, then those of its providers, each once. */
 	public static List<Statements.Trigger> pipeTriggers(GenericPipeBlockEntity pipe) {
 		PipeGate gate = pipe.gate();
-		return GateLogic.pipeTriggers(gate.kind(), gate.wires(), pipe.kind().transport());
+		List<Statements.Trigger> offered = new ArrayList<>(GateLogic.pipeTriggers(gate.kind(), gate.wires(), pipe.kind().transport()));
+		if (gate.hasGate()) {
+			for (PipeProvider provider : PIPE_PROVIDERS) {
+				addNew(offered, provider.triggers(pipe));
+			}
+		}
+		return List.copyOf(offered);
 	}
 
-	/** The actions the gate's own pipe offers: its wire actions and the redstone output. */
+	/** The actions the gate's own pipe offers: its wire actions, the redstone output, then those of its providers, each once. */
 	public static List<Statements.Action> pipeActions(GenericPipeBlockEntity pipe) {
 		PipeGate gate = pipe.gate();
-		return GateLogic.offeredActions(gate.kind(), gate.wires(), false);
+		List<Statements.Action> offered = new ArrayList<>(GateLogic.offeredActions(gate.kind(), gate.wires(), false));
+		if (gate.hasGate()) {
+			for (PipeProvider provider : PIPE_PROVIDERS) {
+				addNew(offered, provider.actions(pipe));
+			}
+		}
+		return List.copyOf(offered);
 	}
 
 	/** The triggers the providers find on the six neighbours of {@code pos} that are not pipes, each once, side by side in direction order. */

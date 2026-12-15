@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 
@@ -35,6 +36,8 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -56,6 +59,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -71,9 +75,13 @@ import net.minecraft.world.phys.Vec3;
  * does not fit drops), or drops.
  * <p>
  * Saves {@code items}, a list with, for each item, {@code stack}, {@code entry} (the face it
- * entered by), {@code exit} (once chosen), {@code progress} and {@code speed}. The update tag
- * carries the same list; it is sent when an item enters, picks its exit or leaves, and between two
- * the client moves the items on by their speed.
+ * entered by), {@code exit} (once chosen), {@code progress}, {@code speed} and, for an item with a
+ * {@link TravelingItem#tag}, {@code routing} (what the {@link TagCodec} writes). The update tag
+ * carries the same list without {@code routing}; it is sent when an item enters, picks its exit or
+ * leaves, and between two the client moves the items on by their speed.
+ * <p>
+ * A pipe that routes its items extends this one: {@link #routing} decides at the centre,
+ * {@link #held} receives what it holds, {@link #arrived} hears an item reaching an inventory.
  */
 public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	private static final String ITEMS_TAG = "items";
@@ -82,6 +90,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	private static final String EXIT_TAG = "exit";
 	private static final String PROGRESS_TAG = "progress";
 	private static final String SPEED_TAG = "speed";
+	private static final String ROUTING_TAG = "routing";
 	static final String FILTERS_TAG = "filters";
 	static final String SLOT_TAG = "slot";
 	private static final String ITEM_TAG = "item";
@@ -113,6 +122,31 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 	};
 
+	/** Saves and loads the private data of the items in flight, for the mod that puts it there. */
+	public interface TagCodec {
+		/** Writes {@code tag}, never null, to {@code out}. */
+		void save(ValueOutput out, Object tag);
+
+		/** The tag {@code in} holds; null when it holds none that can be read. */
+		@Nullable Object load(ValueInput in);
+	}
+
+	private static volatile @Nullable TagCodec tagCodec;
+
+	/** Asks {@link #routing()} at each item: the rule is built before a subclass has its fields. */
+	private final ItemPipeRule.Routing<ItemStack> currentRouting = new ItemPipeRule.Routing<>() {
+		@Override
+		public ItemPipeRule.@Nullable Decision route(TravelingItem<ItemStack> item, List<MjSide> open) {
+			ItemPipeRule.Routing<ItemStack> routing = routing();
+			return routing == null ? null : routing.route(item, open);
+		}
+
+		@Override
+		public float enteringSpeed(TravelingItem<ItemStack> item, float speed, boolean powered) {
+			ItemPipeRule.Routing<ItemStack> routing = routing();
+			return routing == null ? MATERIAL_SPEED : routing.enteringSpeed(item, speed, powered);
+		}
+	};
 	private ItemPipeRule<ItemStack> rule;
 	/** The diamond pipe's ghost filter; empty and unused for the other kinds. */
 	private final DiamondFilter<ItemStack> filter = new DiamondFilter<>();
@@ -130,10 +164,63 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	private boolean loaded;
 	/** Iron: the redstone signal last seen (read from the world on the first tick, not saved). */
 	private boolean lastPower;
+	/** Used in place of the registered codec by a test; not saved. */
+	private @Nullable TagCodec tagCodecForTest;
 
 	public ItemPipeBlockEntity(BlockPos pos, BlockState state) {
-		super(BuildCraftTransport.ITEM_PIPE, pos, state);
-		this.rule = new ItemPipeRule<>(kind().material(), STACKS);
+		this(BuildCraftTransport.ITEM_PIPE, pos, state);
+	}
+
+	/** For a pipe of another block entity type. */
+	protected ItemPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+		super(type, pos, state);
+		this.rule = newRule();
+	}
+
+	private ItemPipeRule<ItemStack> newRule() {
+		return new ItemPipeRule<>(kind().material(), STACKS, currentRouting);
+	}
+
+	/**
+	 * Registers what saves the private data of the items in flight, in every item pipe. There is
+	 * one for the whole game: a second call throws.
+	 */
+	public static synchronized void setTagCodec(TagCodec codec) {
+		if (tagCodec != null) {
+			throw new IllegalStateException("the item tag codec is already registered");
+		}
+		tagCodec = Objects.requireNonNull(codec);
+	}
+
+	/** Test only: this pipe saves and loads its items' tags with {@code codec}, whatever is registered. */
+	public void setTagCodecForTest(TagCodec codec) {
+		tagCodecForTest = codec;
+	}
+
+	private @Nullable TagCodec codec() {
+		return tagCodecForTest != null ? tagCodecForTest : tagCodec;
+	}
+
+	/**
+	 * What decides the exit and the speed of this pipe's items; null for a pipe that leaves them to
+	 * its material and to chance. Asked again for each item.
+	 */
+	protected ItemPipeRule.@Nullable Routing<ItemStack> routing() {
+		return null;
+	}
+
+	/** An item the {@link #routing} holds, already out of the pipe's items. By default it drops at the centre. */
+	protected void held(TravelingItem<ItemStack> item) {
+		dropAtCentre(item);
+	}
+
+	/**
+	 * An item about to go into the inventory on {@code face} (never another pipe).
+	 *
+	 * @return true when the pipe took the item: nothing is inserted nor dropped
+	 */
+	protected boolean arrived(TravelingItem<ItemStack> item, Direction face) {
+		return false;
 	}
 
 	/**
@@ -164,7 +251,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	}
 
 	/** Puts an item in the pipe by {@code face}; the overflow waits for the next tick. */
-	private void enter(TravelingItem<ItemStack> item, Direction face) {
+	protected void enter(TravelingItem<ItemStack> item, Direction face) {
 		if (rule.enter(item, side(face), powered())) {
 			overflowed = true;
 		}
@@ -215,6 +302,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 			for (ItemPipeRule.Event<ItemStack> event : events) {
 				switch (event) {
 					case ItemPipeRule.Event.Out<ItemStack> out -> handOut(serverLevel, out.item(), direction(out.face()));
+					case ItemPipeRule.Event.Held<ItemStack> held -> held(held.item());
 					case ItemPipeRule.Event.Dropped<ItemStack> dropped -> {
 						TravelingItem<ItemStack> item = dropped.item();
 						if (stripes && convertTo == null && convertible(item.stack())) {
@@ -417,7 +505,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	 * it goes on that way, and a new stripes pipe is placed ahead, as at the end.
 	 */
 	private void convert(ServerLevel serverLevel, TravelingItem<ItemStack> pipeItem, @Nullable MjSide towards) {
-		PipeKind next = ((GenericPipeBlock) ((BlockItem) pipeItem.stack().getItem()).getBlock()).kind();
+		Block next = ((BlockItem) pipeItem.stack().getItem()).getBlock();
 		List<TravelingItem<ItemStack>> kept = new ArrayList<>();
 		for (TravelingItem<ItemStack> item : rule.items()) {
 			if (item != pipeItem) {
@@ -427,11 +515,14 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		ItemStack rest = pipeItem.stack().copyWithCount(pipeItem.stack().getCount() - 1);
 		if (!rest.isEmpty()) {
 			MjSide exit = towards != null ? towards : pipeItem.exit();
-			kept.add(new TravelingItem<>(rest, pipeItem.entry(), exit, TravelingItem.toCentre(pipeItem.entry()), pipeItem.speed()));
+			TravelingItem<ItemStack> going = new TravelingItem<>(rest, pipeItem.entry(), exit, TravelingItem.toCentre(pipeItem.entry()),
+					pipeItem.speed());
+			going.setTag(pipeItem.tag());
+			kept.add(going);
 		}
 		// The items move to the new pipe: nothing is left here to drop when this block goes.
-		rule = new ItemPipeRule<>(kind().material(), STACKS);
-		serverLevel.setBlock(worldPosition, BuildCraftTransport.block(next).defaultBlockState(), Block.UPDATE_ALL);
+		rule = newRule();
+		serverLevel.setBlock(worldPosition, next.defaultBlockState(), Block.UPDATE_ALL);
 		if (serverLevel.getBlockEntity(worldPosition) instanceof ItemPipeBlockEntity pipe) {
 			pipe.adopt(kept);
 		}
@@ -678,6 +769,9 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 		ItemStack stack = item.stack();
 		Storage<ItemVariant> storage = ItemStorage.SIDED.find(serverLevel, neighbour, face.getOpposite());
 		if (storage != null) {
+			if (arrived(item, face)) {
+				return;
+			}
 			long inserted;
 			try (Transaction transaction = Transaction.openOuter()) {
 				inserted = storage.insert(ItemVariant.of(stack), stack.getCount(), transaction);
@@ -761,7 +855,8 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		loaded = true;
-		ItemPipeRule<ItemStack> loaded = new ItemPipeRule<>(kind().material(), STACKS);
+		ItemPipeRule<ItemStack> loaded = newRule();
+		TagCodec codec = codec();
 		List<TravelingItem<ItemStack>> read = new ArrayList<>();
 		for (ValueInput entry : input.childrenListOrEmpty(ITEMS_TAG)) {
 			ItemStack stack = entry.read(STACK_TAG, ItemStack.CODEC).orElse(ItemStack.EMPTY);
@@ -772,6 +867,9 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 			MjSide exit = entry.getString(EXIT_TAG).map(ItemPipeBlockEntity::sideNamed).orElse(null);
 			TravelingItem<ItemStack> item = new TravelingItem<>(stack, face, exit, entry.getDoubleOr(PROGRESS_TAG, 0.0),
 					entry.getFloatOr(SPEED_TAG, ItemPipeRule.NORMAL_SPEED));
+			if (codec != null) {
+				entry.child(ROUTING_TAG).ifPresent(routing -> item.setTag(codec.load(routing)));
+			}
 			loaded.load(item);
 			read.add(item);
 		}
@@ -792,6 +890,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
+		TagCodec codec = codec();
 		ValueOutput.ValueOutputList list = output.childrenList(ITEMS_TAG);
 		for (TravelingItem<ItemStack> item : rule.items()) {
 			ValueOutput entry = list.addChild();
@@ -802,6 +901,9 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 			}
 			entry.putDouble(PROGRESS_TAG, item.progress());
 			entry.putFloat(SPEED_TAG, item.speed());
+			if (codec != null && item.tag() != null) {
+				codec.save(entry.child(ROUTING_TAG), item.tag());
+			}
 		}
 		if (kind().material() == PipeMaterial.DIAMOND) {
 			ValueOutput.ValueOutputList filters = output.childrenList(FILTERS_TAG);
@@ -814,6 +916,14 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 				}
 			}
 		}
+	}
+
+	/** The saved data without the items' private data, which stays on the server. */
+	@Override
+	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+		CompoundTag tag = super.getUpdateTag(registries);
+		tag.getListOrEmpty(ITEMS_TAG).compoundStream().forEach(item -> item.remove(ROUTING_TAG));
+		return tag;
 	}
 
 	private static @Nullable MjSide sideNamed(String name) {
