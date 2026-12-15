@@ -34,6 +34,8 @@ The gametest world is creative: a rule that reads `MinecraftServer.getDefaultGam
 A gametest that measures MJ exactly settles the store first (one tick at 0 MJ), also after a reload: a stored MJ may be lost on the first tick [retro forestry-factory brewing]
 A red test run: the quiet Gradle log shows only the count; `grep -B2 -A6 '<failure' build/test-results/test/TEST-<class>.xml` gives the test and assertion [retro bc-builders-gates rmarks, rbpt]
 In `succeedWhen`/`thenWaitUntil`, check for null before using a value that is not ready yet: any exception other than a gametest assertion stops the server [retro logistics core]
+No `ItemStack` (nor a key built from one) in a static field of a gametest class: the server stops at start, "Components not bound yet" [retro logistics qa-final-retest]
+A gametest never releases a forced chunk (`setChunkForced(false)`): the framework shares them between tests, and the neighbours stall [retro logistics qa-final]
 A gametest that writes a process-wide registration uses a value that changes no other test: a filtered green does not prove order independence [retro logistics bcitems]
 A mod with several gametest lanes gets one package-private test kit class in the first of them; later lanes extend it instead of copying helpers [retro logistics modules]
 
@@ -99,6 +101,9 @@ Ported rule, reach: cite EVERY caller, in the reference, of the state or method 
 A ported rule that receives a predicate, returns a sentinel (null, false, unknown) or names an entry face says what the reference method behind it checks, what each caller does with the sentinel, and which callee interprets the face [retro logistics rchassis, rroute, transport]
 Ported screen: list its widgets with positions, what its close key does, which screen it returns to, and the scale of each graph (low end, high end, labels) [retro logistics enricher, chassis, rlogic]
 An action planned "on load", "on join" or on an event names the hook that runs it and who owns that file [retro logistics craft, chassis]
+A plan of three waves or more has a flow gametest lane in the wave where the first whole flow exists, with a crowd case and a save-and-load case: the bugs between lanes are in no lane's diff [retro logistics orchestrator, qa-final]
+A claim "the original never does X" cites the line that prevents it and a grep showing that its guard is ever set [retro logistics orchestrator]
+When a run saves work the original forgot, list every state that work depends on and what the original repaired by forgetting: the one saved without the other never heals [retro logistics fixfinal]
 A contract that later lanes consume is planned as an interface sketch in the lane that makes it: who owns an argument after the call, nullability, when each hook runs [retro logistics enricher]
 An item's Acceptance names only tests that compile with that item and the ones before it; the lane header names the sections of `api.md` and `26.4.md` it needs [retro logistics request, core]
 A plan that reads what a neighbour holds checks, per block named, whether its storage shows it (`InsertionOnlyStorage`, `SingleSlotStorage`); "is the neighbour loaded" is `hasChunkAt`, never `isLoaded` [retro logistics supply, enricher]
