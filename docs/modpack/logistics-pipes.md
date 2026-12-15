@@ -98,4 +98,4 @@ Duas pilhas são o mesmo item quando o item e todos os componentes são iguais, 
 - As receitas de depuração: servem à depuração, não à progressão do jogador.
 - As classes mortas `LogicBasic`, `GuiFilter` e `GuiLogisticsPipe`: arquivos inteiramente comentados no original.
 - Os tubos de teletransporte: são de outro mod, que não está no modpack; o original só os reconhecia por reflexão.
-- A dica extra do pedido remoto, mostrada com shift: cita um terceiro; o texto novo é escrito do zero.
+- A dica extra do pedido remoto, mostrada com shift: cita um terceiro; o item fica sem dica.
