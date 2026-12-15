@@ -798,3 +798,5 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 | `good-old-times:music_box` | entidade de bloco | `musicbox` | storage-music |
 
 Payloads da área: `good-old-times:music_box_open` (abrir a tela da caixa, do servidor para o cliente, posição e música; `MusicBoxPayloads.OpenScreen`), `good-old-times:music_box_play` (tocar a música de uma caixa, do servidor para o cliente, posição e música; `MusicBoxPayloads.Play`) e `good-old-times:music_box_select` (escolher a música de uma caixa, do cliente para o servidor, posição e música; `MusicBoxPayloads.SelectSong`); pacote `musicbox`, execução storage-music.
+
+As três músicas do jar original: eventos de som `good-old-times:musicbox.still_alive`, `good-old-times:musicbox.want_you_gone` e `good-old-times:musicbox.oot_secret` (`MusicBoxSounds`, arquivos em `sounds/musicbox/`) e músicas de toca-discos `good-old-times:still_alive`, `good-old-times:want_you_gone` e `good-old-times:oot_secret` (dados em `data/good-old-times/jukebox_song/`); pacote `musicbox`, execução storage-music.

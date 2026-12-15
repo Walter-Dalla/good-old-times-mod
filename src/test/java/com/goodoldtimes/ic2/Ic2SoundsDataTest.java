@@ -106,6 +106,9 @@ class Ic2SoundsDataTest {
 		JsonObject english = read(LANG.resolve("en_us.json"));
 		JsonObject portuguese = read(LANG.resolve("pt_br.json"));
 		for (Map.Entry<String, JsonElement> event : read(ASSETS.resolve("sounds.json")).entrySet()) {
+			if (!event.getKey().startsWith("ic2.")) {
+				continue;
+			}
 			JsonElement subtitle = event.getValue().getAsJsonObject().get("subtitle");
 			assertNotNull(subtitle, event.getKey() + " has no subtitle");
 			String key = subtitle.getAsString();

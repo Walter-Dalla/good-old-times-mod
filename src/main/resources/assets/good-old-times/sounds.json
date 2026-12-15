@@ -222,5 +222,14 @@
 	"portalgun.reset": {
 		"sounds": ["good-old-times:portalgun/wpn_portal_fizzler_shimmy_01"],
 		"subtitle": "subtitles.good-old-times.portalgun.reset"
+	},
+	"musicbox.still_alive": {
+		"sounds": [ { "name": "good-old-times:musicbox/still_alive", "stream": true } ]
+	},
+	"musicbox.want_you_gone": {
+		"sounds": [ { "name": "good-old-times:musicbox/want_you_gone", "stream": true } ]
+	},
+	"musicbox.oot_secret": {
+		"sounds": [ { "name": "good-old-times:musicbox/oot_secret", "stream": true } ]
 	}
 }
