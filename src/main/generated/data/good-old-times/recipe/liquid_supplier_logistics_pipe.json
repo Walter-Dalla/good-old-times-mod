@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:bucket",
+    "P": "good-old-times:basic_logistics_pipe",
+    "l": "minecraft:lapis_lazuli"
+  },
+  "pattern": [
+    " B ",
+    "lPl",
+    " B "
+  ],
+  "result": {
+    "id": "good-old-times:liquid_supplier_logistics_pipe"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "good-old-times:redstone_golden_chipset",
+    "d": "good-old-times:diamond_transport_pipe",
+    "g": "minecraft:glass",
+    "r": "minecraft:redstone_torch"
+  },
+  "pattern": [
+    "grg",
+    "GdG",
+    "grg"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:basic_logistics_pipe"
+  }
+}

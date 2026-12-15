@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "P": "good-old-times:basic_logistics_pipe",
+    "r": "minecraft:redstone"
+  },
+  "pattern": [
+    "rPr"
+  ],
+  "result": {
+    "id": "good-old-times:satellite_logistics_pipe"
+  }
+}

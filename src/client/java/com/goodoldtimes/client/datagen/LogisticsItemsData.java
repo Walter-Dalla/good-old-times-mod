@@ -1,23 +1,112 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.concurrent.CompletableFuture;
+
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.buildcraft.BuildCraftItems;
+import com.goodoldtimes.buildcraft.BuildCraftSilicon;
+import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.transport.PipeKind;
+import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsItems;
+import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
 import com.goodoldtimes.logisticspipes.logic.ModuleKind;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 
+import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.ItemLike;
 
-/** Models of the items of {@link LogisticsItems}, all flat. */
+/** Data of the items of Logistics Pipes: the flat models of {@link LogisticsItems} and the 38 crafting recipes. */
 final class LogisticsItemsData {
 	private LogisticsItemsData() {
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Models::new);
+		pack.addProvider(Recipes::new);
+	}
+
+	/** The crafting-table recipes of the pipes, the chassis, the tools and the modules; the second recipe of a result ends in {@code _from_chipset}. */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					pipes();
+				}
+
+				/** One recipe: {@code keys} are pairs of a symbol and its item; the recipe unlocks on {@code trigger}. */
+				private void make(String id, ItemLike result, int count, ItemLike trigger, String[] rows, Object... keys) {
+					ShapedRecipeBuilder builder = shaped(RecipeCategory.MISC, result, count);
+					for (String row : rows) {
+						builder.pattern(row);
+					}
+					for (int i = 0; i < keys.length; i += 2) {
+						builder.define((Character) keys[i], (ItemLike) keys[i + 1]);
+					}
+					builder.unlockedBy("has_" + BuiltInRegistries.ITEM.getKey(trigger.asItem()).getPath(), has(trigger)).save(output, key(id));
+				}
+
+				private void pipes() {
+					Item basic = LogisticsBlocks.item(LogisticsPipeKind.BASIC);
+					Item diamondPipe = BuildCraftTransport.item(PipeKind.DIAMOND_TRANSPORT_PIPE);
+					String[] ring = { "grg", "GdG", "grg" };
+					make("basic_logistics_pipe", basic, 8, diamondPipe, ring, 'g', Items.GLASS, 'r', Items.REDSTONE_TORCH,
+							'G', BuildCraftItems.GOLD_GEAR, 'd', diamondPipe);
+					make("basic_logistics_pipe_from_chipset", basic, 8, diamondPipe, ring, 'g', Items.GLASS, 'r', Items.REDSTONE_TORCH,
+							'G', BuildCraftSilicon.REDSTONE_GOLDEN_CHIPSET, 'd', diamondPipe);
+					make("request_logistics_pipe", LogisticsBlocks.item(LogisticsPipeKind.REQUEST), 1, basic, new String[] { "gPg" },
+							'P', basic, 'g', BuildCraftItems.GOLD_GEAR);
+					make("request_logistics_pipe_from_chipset", LogisticsBlocks.item(LogisticsPipeKind.REQUEST), 1, basic,
+							new String[] { "gPg" }, 'P', basic, 'g', BuildCraftSilicon.REDSTONE_GOLDEN_CHIPSET);
+					make("provider_logistics_pipe", LogisticsBlocks.item(LogisticsPipeKind.PROVIDER), 1, basic, new String[] { "d", "P" },
+							'P', basic, 'd', Items.GLOWSTONE_DUST);
+					make("crafting_logistics_pipe", LogisticsBlocks.item(LogisticsPipeKind.CRAFTING), 1, basic, new String[] { "dPd" },
+							'P', basic, 'd', Items.GLOWSTONE_DUST);
+					make("satellite_logistics_pipe", LogisticsBlocks.item(LogisticsPipeKind.SATELLITE), 1, basic, new String[] { "rPr" },
+							'P', basic, 'r', Items.REDSTONE);
+					make("supplier_logistics_pipe", LogisticsBlocks.item(LogisticsPipeKind.SUPPLIER), 1, basic, new String[] { "lPl" },
+							'P', basic, 'l', Items.LAPIS_LAZULI);
+					make("builder_supplier_logistics_pipe", LogisticsBlocks.item(LogisticsPipeKind.BUILDER_SUPPLIER), 1, basic,
+							new String[] { "iPy" }, 'P', basic, 'i', Items.INK_SAC, 'y', Items.DYE.yellow());
+					make("liquid_supplier_logistics_pipe", LogisticsBlocks.item(LogisticsPipeKind.LIQUID_SUPPLIER), 1, basic,
+							new String[] { " B ", "lPl", " B " }, 'P', basic, 'l', Items.LAPIS_LAZULI, 'B', Items.BUCKET);
+				}
+
+				private ResourceKey<Recipe<?>> key(String id) {
+					return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "Logistics Pipes recipes";
+		}
 	}
 
 	static final class Models extends FabricModelProvider {
