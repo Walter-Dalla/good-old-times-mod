@@ -24,7 +24,7 @@ Um tijolo de pedra comum que tem lava e água ao mesmo tempo entre os seis vizin
 
 ## Tijolo cinzelado
 
-4 tijolos de pedra comuns em 2 × 2 dão 4 tijolos de pedra cinzelados.
+4 tijolos de pedra comuns em 2 × 2 dão 4 tijolos de pedra cinzelados. Aqui é a receita `good-old-times:chiseled_stone_bricks_from_stone_bricks`. A receita do jogo, de duas lajes, continua valendo, e nenhuma outra do jogo ou do mod usa quatro tijolos de pedra em 2 × 2 (gametest `fourStoneBricksCraftChiseled`).
 
 ## Como
 

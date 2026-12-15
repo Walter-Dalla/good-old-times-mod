@@ -1,5 +1,7 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -8,6 +10,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -80,6 +88,24 @@ public class RedPowerTweaksGameTests {
 			check(helper, sectionWith(helper, block).isRandomlyTickingBlocks(), "a saved section does not count " + block);
 		}
 		check(helper, !sectionWith(helper, Blocks.COBBLESTONE).isRandomlyTickingBlocks(), "a saved section counts cobblestone");
+		helper.succeed();
+	}
+
+	/** Four stone bricks in a 2 x 2 match RedPower's recipe and no other of the game or of the mod. */
+	@GameTest
+	public void fourStoneBricksCraftChiseled(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		CraftingInput input = CraftingInput.of(2, 2, Collections.nCopies(4, new ItemStack(Items.STONE_BRICKS)));
+		List<String> matching = new ArrayList<>();
+		for (RecipeHolder<?> recipe : level.recipeAccess().getRecipes()) {
+			if (recipe.value() instanceof CraftingRecipe crafting && crafting.matches(input, level)) {
+				matching.add(recipe.id().identifier().toString());
+			}
+		}
+		check(helper, matching.equals(List.of("good-old-times:chiseled_stone_bricks_from_stone_bricks")), "recipes of four stone bricks: " + matching);
+		ItemStack result = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level)
+				.map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
+		check(helper, result.is(Items.CHISELED_STONE_BRICKS) && result.getCount() == 4, "the bricks give " + result);
 		helper.succeed();
 	}
 
