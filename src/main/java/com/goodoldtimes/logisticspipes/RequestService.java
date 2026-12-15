@@ -23,6 +23,8 @@ import net.minecraft.server.level.ServerPlayer;
  * Asks the network for items: {@link RequestRule} decides over the pipes in reach, and each pipe
  * that promised something gets its order. Nothing is kept here. Server side, outside any open
  * transaction. Spec: {@code docs/modpack/logistics-pipes-pedidos.md}.
+ * <p>
+ * A logic is either {@link Provides} or {@link Crafts}, never both.
  */
 public final class RequestService {
 	private static final String MESSAGE_DONE = "message.good-old-times.logistics.request_done";

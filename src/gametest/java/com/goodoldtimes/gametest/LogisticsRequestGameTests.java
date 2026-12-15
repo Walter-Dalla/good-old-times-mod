@@ -419,6 +419,46 @@ public class LogisticsRequestGameTests {
 		}).thenSucceed();
 	}
 
+	/** A dead player lists nothing, orders nothing and sees no history; alive again, all three are answered. */
+	@GameTest(maxTicks = 100)
+	public void deadPlayerIsIgnored(GameTestHelper helper) {
+		line(helper);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		helper.startSequence().thenWaitUntil(() -> route(helper, REQUEST, PROVIDER)).thenExecute(() -> {
+			Listener player = new Listener(helper);
+			float health = player.getHealth();
+			player.setHealth(0);
+			check(helper, askAll(helper, player, REQUEST).isEmpty(), "a dead player was answered");
+			check(helper, player.told.isEmpty(), "told " + player.told);
+			offers(helper, PROVIDER, Map.of(Items.IRON_INGOT, 20));
+			player.setHealth(health);
+			check(helper, askAll(helper, player, REQUEST).size() == 2 && player.told.equals(List.of("request_done")), "alive, told " + player.told);
+		}).thenSucceed();
+	}
+
+	/** A request pipe that has not ticked yet, so in no network, answers nothing; once it joined, it does. */
+	@GameTest
+	public void pipeOutOfTheNetworkIsIgnored(GameTestHelper helper) {
+		helper.setBlock(REQUEST, LogisticsBlocks.block(LogisticsPipeKind.REQUEST));
+		Listener player = new Listener(helper);
+		check(helper, !pipe(helper, REQUEST).host().joined(), "the pipe joined as it was placed");
+		check(helper, askAll(helper, player, REQUEST).isEmpty() && player.told.isEmpty(), "answered, told " + player.told);
+		helper.startSequence().thenWaitUntil(() -> check(helper, pipe(helper, REQUEST).host().joined(), "in no network")).thenExecute(() -> {
+			check(helper, askAll(helper, player, REQUEST).size() == 2, "a pipe of the network does not answer");
+			check(helper, player.told.equals(List.of("request_missing 1 Iron Ingot")), "told " + player.told);
+		}).thenSucceed();
+	}
+
+	/** A pipe of another kind has no history to answer with, though it lists what it can ask for. */
+	@GameTest
+	public void historyOfAnotherKindOfPipeIsIgnored(GameTestHelper helper) {
+		helper.setBlock(REQUEST, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		helper.startSequence().thenWaitUntil(() -> check(helper, pipe(helper, REQUEST).host().joined(), "in no network")).thenExecute(() -> {
+			List<CustomPacketPayload> sent = askAll(helper, new Listener(helper), REQUEST);
+			check(helper, sent.size() == 1 && sent.getFirst() instanceof OrderPayloads.ListReply, "sent " + sent);
+		}).thenSucceed();
+	}
+
 	/** Fewer than one is one, more than 9999 is 9999. */
 	@GameTest(maxTicks = 100)
 	public void orderCountIsClamped(GameTestHelper helper) {
@@ -536,6 +576,17 @@ public class LogisticsRequestGameTests {
 		return sent(() -> OrderPayloads.receiveHistoryRequest(new Listener(helper, pos),
 				new OrderPayloads.HistoryRequest(helper.absolutePos(pos), new ItemStack(Items.IRON_INGOT))))
 				.stream().map(payload -> ((OrderPayloads.HistoryReply) payload).counts()).toList();
+	}
+
+	/** Asks a pipe for the list, for one iron ingot and for the history of iron; what the server sent back. */
+	private static List<CustomPacketPayload> askAll(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+		BlockPos at = helper.absolutePos(pos);
+		ItemStack iron = new ItemStack(Items.IRON_INGOT);
+		return sent(() -> {
+			OrderPayloads.receiveListRequest(player, new OrderPayloads.ListRequest(at));
+			OrderPayloads.receiveOrder(player, new OrderPayloads.Order(at, iron, 1));
+			OrderPayloads.receiveHistoryRequest(player, new OrderPayloads.HistoryRequest(at, iron));
+		});
 	}
 
 	/** What the server sends to players while {@code action} runs. */
