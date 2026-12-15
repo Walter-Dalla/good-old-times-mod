@@ -705,5 +705,21 @@
 	"item.good-old-times.indigo_dye": "Corante Índigo",
 	"block.good-old-times.flax": "Linho",
 	"item.good-old-times.flax_seeds": "Sementes de Linho",
-	"block.good-old-times.alloy_furnace": "Fornalha de Liga"
+	"block.good-old-times.alloy_furnace": "Fornalha de Liga",
+	"block.good-old-times.white_lamp": "Lâmpada Branca",
+	"block.good-old-times.orange_lamp": "Lâmpada Laranja",
+	"block.good-old-times.magenta_lamp": "Lâmpada Magenta",
+	"block.good-old-times.light_blue_lamp": "Lâmpada Azul-Clara",
+	"block.good-old-times.yellow_lamp": "Lâmpada Amarela",
+	"block.good-old-times.lime_lamp": "Lâmpada Verde-Limão",
+	"block.good-old-times.pink_lamp": "Lâmpada Rosa",
+	"block.good-old-times.gray_lamp": "Lâmpada Cinza",
+	"block.good-old-times.light_gray_lamp": "Lâmpada Cinza-Clara",
+	"block.good-old-times.cyan_lamp": "Lâmpada Ciano",
+	"block.good-old-times.purple_lamp": "Lâmpada Roxa",
+	"block.good-old-times.blue_lamp": "Lâmpada Azul",
+	"block.good-old-times.brown_lamp": "Lâmpada Marrom",
+	"block.good-old-times.green_lamp": "Lâmpada Verde",
+	"block.good-old-times.red_lamp": "Lâmpada Vermelha",
+	"block.good-old-times.black_lamp": "Lâmpada Preta"
 }

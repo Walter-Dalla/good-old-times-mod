@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "good-old-times:block/orange_lamp"
+    },
+    "lit=true": {
+      "model": "good-old-times:block/orange_lamp_lit"
+    }
+  }
+}

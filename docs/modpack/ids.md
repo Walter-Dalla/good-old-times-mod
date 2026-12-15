@@ -939,6 +939,38 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:white_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:white_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:orange_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:orange_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:magenta_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:magenta_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:light_blue_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:light_blue_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:yellow_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:yellow_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:lime_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:lime_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:pink_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:pink_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:gray_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:gray_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:light_gray_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:light_gray_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:cyan_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:cyan_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:purple_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:purple_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:blue_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:blue_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:brown_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:brown_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:green_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:green_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:red_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:red_lamp` | item | `redpower` | redpower-world |
+| `good-old-times:black_lamp` | bloco | `redpower` | redpower-world |
+| `good-old-times:black_lamp` | item | `redpower` | redpower-world |
 
 ### RedPower 2: ajustes
 

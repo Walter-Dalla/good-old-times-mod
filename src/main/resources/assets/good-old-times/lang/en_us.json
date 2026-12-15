@@ -705,5 +705,21 @@
 	"item.good-old-times.indigo_dye": "Indigo Dye",
 	"block.good-old-times.flax": "Flax",
 	"item.good-old-times.flax_seeds": "Flax Seeds",
-	"block.good-old-times.alloy_furnace": "Alloy Furnace"
+	"block.good-old-times.alloy_furnace": "Alloy Furnace",
+	"block.good-old-times.white_lamp": "White Lamp",
+	"block.good-old-times.orange_lamp": "Orange Lamp",
+	"block.good-old-times.magenta_lamp": "Magenta Lamp",
+	"block.good-old-times.light_blue_lamp": "Light Blue Lamp",
+	"block.good-old-times.yellow_lamp": "Yellow Lamp",
+	"block.good-old-times.lime_lamp": "Lime Lamp",
+	"block.good-old-times.pink_lamp": "Pink Lamp",
+	"block.good-old-times.gray_lamp": "Gray Lamp",
+	"block.good-old-times.light_gray_lamp": "Light Gray Lamp",
+	"block.good-old-times.cyan_lamp": "Cyan Lamp",
+	"block.good-old-times.purple_lamp": "Purple Lamp",
+	"block.good-old-times.blue_lamp": "Blue Lamp",
+	"block.good-old-times.brown_lamp": "Brown Lamp",
+	"block.good-old-times.green_lamp": "Green Lamp",
+	"block.good-old-times.red_lamp": "Red Lamp",
+	"block.good-old-times.black_lamp": "Black Lamp"
 }

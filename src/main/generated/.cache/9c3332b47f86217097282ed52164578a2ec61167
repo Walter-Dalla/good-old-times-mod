@@ -1,0 +1,17 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower lighting loot
+48a6be4621f727dd79074a6dec36fdb1f742a260 data/good-old-times/loot_table/blocks/black_lamp.json
+d2631c8c83cbfa170a206e350179010ea6424ba4 data/good-old-times/loot_table/blocks/blue_lamp.json
+347a8bcdbff77a523e5c6ea8f593e0137b07d3e8 data/good-old-times/loot_table/blocks/brown_lamp.json
+59fe274a198b162c9f1ff269c737a445cbb56e85 data/good-old-times/loot_table/blocks/cyan_lamp.json
+f530cb16eb5464a57d362e28be5b316ab9bff592 data/good-old-times/loot_table/blocks/gray_lamp.json
+60db953fd930ef206b6a1b7e1105e8220e0cd191 data/good-old-times/loot_table/blocks/green_lamp.json
+fa19f99267626ff5c87099eb23c66211ad31e9e9 data/good-old-times/loot_table/blocks/light_blue_lamp.json
+7f0adcf4eb270787ff6be75beef40474e44bf96f data/good-old-times/loot_table/blocks/light_gray_lamp.json
+ead43db762609cbf22c0a594198df0f81d291a2e data/good-old-times/loot_table/blocks/lime_lamp.json
+5fef77d3ac1cc17910da1f73c5d54882c2b52418 data/good-old-times/loot_table/blocks/magenta_lamp.json
+502e779da455bc8e9419b570bb8f3a2a02b2a90b data/good-old-times/loot_table/blocks/orange_lamp.json
+f08693f5b0d49d8be979e68d9797be0890d97cd0 data/good-old-times/loot_table/blocks/pink_lamp.json
+891f1ce236c3a65811669ae4fd81a993a7fad5e9 data/good-old-times/loot_table/blocks/purple_lamp.json
+f6ab8076b325d54c41d1ab2b3101d0e6d443c35f data/good-old-times/loot_table/blocks/red_lamp.json
+3e4df6b92150c2bd6960508f2c1e0136e753aa95 data/good-old-times/loot_table/blocks/white_lamp.json
+ee645a925436a45320b5ee968df1f5d3b3d6e0a8 data/good-old-times/loot_table/blocks/yellow_lamp.json
