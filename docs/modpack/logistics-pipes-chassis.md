@@ -78,7 +78,9 @@ A força das prioridades está em `logistics-pipes-transporte.md`. O cano logís
 - **Fornecedor passivo.** Marcas repetidas do mesmo item se somam. Ele compara só o que já está no inventário com o total marcado: não conta o que está a caminho nem limita a quantidade aceita. Por isso, uma pilha que chega quando falta 1 unidade entra inteira, se houver espaço, e passa do total.
 - **Extratores.** Percorrem os slots em ordem e tiram 1 unidade do primeiro item que tem destino na rede. A rota padrão conta como destino; o próprio chassi, não. Sem destino para nada, nada sai, e a próxima tentativa é no intervalo seguinte.
 - **Organizador rápido.** Só trabalha em inventários de 27 slots ou mais. Percorre os slots em ordem e envia a pilha inteira do primeiro item que algum destino quer sem ser por rota padrão; o próprio chassi não conta. Depois de um envio, a próxima tentativa vem em 6 ticks; quando nada sai, em 100.
-- **Provedor.** Segue as regras do cano provedor sobre o único inventário apontado, com o filtro e os modos de extração.
+- **Provedor.** Segue as regras do cano provedor sobre o único inventário apontado, com o filtro e os modos de extração. Se o chassi gira, os pedidos aceitos ficam com o módulo e passam a sair do novo inventário apontado; um pedido que ele não pode atender é abandonado, sem aviso. Com o chassi desligado, os pedidos esperam. Tirar o módulo do slot joga fora os pedidos dele.
+
+**Diferença: dois provedores no mesmo chassi.** Só o primeiro, na ordem dos slots, fornece; os outros não oferecem nada nem recebem pedidos. Quando o primeiro sai, o seguinte assume com a própria configuração. No original, a lista e as quantidades também vêm só do primeiro, mas cada pedido aceito é entregue a todos os provedores do chassi, e os itens saem uma vez por módulo, em dobro ou mais.
 
 A contagem dos intervalos começa quando o módulo entra no chassi: a primeira ação vem depois de um intervalo inteiro (100 ticks no extrator e no organizador rápido, 20 no extrator Mk2).
 
@@ -111,3 +113,8 @@ Ao carregar, uma entrada de slot que o chassi não tem, ou de item que não é m
 | Em branco, coletor polimórfico | nenhuma |
 | Coletor de itens | `items` (lista de `slot`, `item` e `count`), `defaultRoute` |
 | Término, fornecedor passivo | `items` |
+| Extrator, extrator Mk2 | `side`: o lado, `DEFAULT`, `TOP`, `SIDE` ou `BOTTOM`; um nome desconhecido vale `DEFAULT` |
+| Organizador rápido | nenhuma |
+| Provedor | as do cano provedor: `items`, `exclude`, `mode` e `orders`, os pedidos que faltam enviar (`logistics-pipes-pedidos.md`) |
+
+A contagem dos intervalos não é salva: depois de carregar, o extrator e o organizador rápido esperam um intervalo inteiro.
