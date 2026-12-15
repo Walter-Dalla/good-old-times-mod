@@ -1,0 +1,9 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "ingredients": [
+    { "ingredient": "minecraft:amethyst_shard", "count": 2 }
+  ],
+  "time": 20,
+  "fluid": "minecraft:lava",
+  "amount": 200
+}

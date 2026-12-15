@@ -1,0 +1,10 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "time": 10,
+  "fluid": "minecraft:water",
+  "amount": 250,
+  "box": "minecraft:leather",
+  "pattern": ["AS", "A "],
+  "key": { "A": "minecraft:amethyst_shard", "S": "minecraft:string" },
+  "result": { "id": "minecraft:glass", "count": 2 }
+}
