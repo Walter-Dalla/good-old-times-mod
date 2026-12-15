@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 
 /** Registers the provider and request pipes of Logistics Pipes. */
@@ -24,5 +25,12 @@ public final class LogisticsRequesting {
 	/** Called from {@code LogisticsPipes.register()}. */
 	public static void register() {
 		PipeLogics.register(LogisticsPipeKind.PROVIDER, ProviderLogic::new);
+		PipeLogics.register(LogisticsPipeKind.REQUEST, RequestLogic::new);
+		OrderPayloads.register();
+		// The history goes with the pipe, whatever opens the screen.
+		LogisticsClicks.ORDERER.set((player, pipe) -> {
+			OrderPayloads.open(player, pipe.getBlockPos(), pipe.logic(RequestLogic.class) != null);
+			return InteractionResult.SUCCESS;
+		});
 	}
 }
