@@ -1,0 +1,16 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "count": 8,
+      "ingredient": "minecraft:coal"
+    },
+    {
+      "count": 8,
+      "ingredient": "minecraft:sand"
+    }
+  ],
+  "result": {
+    "id": "good-old-times:silicon_boule"
+  }
+}

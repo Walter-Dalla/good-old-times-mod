@@ -127,6 +127,8 @@ As 39 receitas:
 | 38 | 1 pastilha de silício + 4 nikolita | 1 pastilha dopada azul (`blue_doped_wafer`) |
 | 39 | 1 pastilha de silício + 4 redstone | 1 pastilha dopada vermelha (`red_doped_wafer`) |
 
+São dados em `recipe/alloy_smelting/`, escritos pelo datagen (`RedPowerAlloyData`): `<resultado>_from_<ingrediente principal>`, ou só `<resultado>` quando há uma única receita para ele. Cobre, estanho, prata e as pepitas entram pelas tags `c:ingots/<metal>` e `c:nuggets/<metal>`; o resto, pelo item. Com ferro e cobre juntos, a liga vermelha gasta o ferro, como no original: por isso a receita de cobre se chama `red_alloy_ingot_with_copper_ingot`, que fica depois de `red_alloy_ingot_from_iron_ingot`.
+
 ## Diferenças
 
 - **Ordem das receitas pelo id.** O original usava a primeira receita registrada; aqui as receitas são dados, sem ordem de registro, e vale o menor id em ordem natural de texto. Só importa quando as entradas servem a mais de uma receita.

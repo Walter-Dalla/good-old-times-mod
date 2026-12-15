@@ -1,0 +1,16 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "ingredient": "#c:ingots/tin"
+    },
+    {
+      "count": 2,
+      "ingredient": "minecraft:iron_ingot"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "good-old-times:tinplate"
+  }
+}

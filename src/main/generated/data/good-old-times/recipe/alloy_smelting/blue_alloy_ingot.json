@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "ingredient": "#c:ingots/silver"
+    },
+    {
+      "count": 4,
+      "ingredient": "good-old-times:nikolite"
+    }
+  ],
+  "result": {
+    "id": "good-old-times:blue_alloy_ingot"
+  }
+}

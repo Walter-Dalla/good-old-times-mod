@@ -385,6 +385,42 @@ public class RedPowerAlloyGameTests {
 		helper.succeed();
 	}
 
+	/** Four redstone and an iron ingot make one red alloy ingot and are used up; three redstone are not enough. */
+	@GameTest
+	public void redstoneAndIronMakeRedAlloy(GameTestHelper helper) {
+		AlloyRecipe.Input input = new AlloyRecipe.Input(List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.REDSTONE, 4)));
+		ItemStack made = result(helper, input.stacks().toArray(new ItemStack[0]));
+		helper.assertTrue(made.is(RedPowerMaterials.RED_ALLOY_INGOT) && made.getCount() == 1, "iron and redstone give " + made);
+		List<ItemStack> left = AlloyRecipe.find(helper.getLevel(), input).orElseThrow().value().consume(input);
+		helper.assertTrue(left.stream().allMatch(ItemStack::isEmpty), "the inputs keep " + left);
+		ItemStack tooFew = result(helper, new ItemStack(Items.IRON_INGOT), new ItemStack(Items.REDSTONE, 3));
+		helper.assertTrue(tooFew.isEmpty(), "three redstone give " + tooFew);
+		helper.succeed();
+	}
+
+	/** With both metals the iron goes and the copper stays, wherever they lie; copper alone serves too. */
+	@GameTest
+	public void ironWinsOverCopperForRedAlloy(GameTestHelper helper) {
+		ItemStack redstone = new ItemStack(Items.REDSTONE, 4);
+		AlloyRecipe.Input both = new AlloyRecipe.Input(List.of(new ItemStack(Items.COPPER_INGOT), redstone, new ItemStack(Items.IRON_INGOT)));
+		List<ItemStack> left = AlloyRecipe.find(helper.getLevel(), both).orElseThrow().value().consume(both);
+		helper.assertTrue(left.get(0).is(Items.COPPER_INGOT), "the copper slot keeps " + left.get(0));
+		helper.assertTrue(left.get(2).isEmpty(), "the iron slot keeps " + left.get(2));
+		ItemStack copper = result(helper, new ItemStack(Items.COPPER_INGOT), redstone);
+		helper.assertTrue(copper.is(RedPowerMaterials.RED_ALLOY_INGOT) && copper.getCount() == 1, "copper and redstone give " + copper);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void damagedIronSwordDoesNotMelt(GameTestHelper helper) {
+		ItemStack sword = new ItemStack(Items.IRON_SWORD);
+		ItemStack whole = result(helper, sword);
+		helper.assertTrue(whole.is(Items.IRON_INGOT) && whole.getCount() == 2, "a whole sword gives " + whole);
+		sword.setDamageValue(1);
+		helper.assertTrue(result(helper, sword).isEmpty(), "a damaged sword gives " + result(helper, sword));
+		helper.succeed();
+	}
+
 	private static AlloyFurnaceBlockEntity furnace(GameTestHelper helper, Direction front) {
 		helper.setBlock(FURNACE, RedPowerAlloy.ALLOY_FURNACE.defaultBlockState().setValue(AlloyFurnaceBlock.FACING, front));
 		return helper.getBlockEntity(FURNACE, AlloyFurnaceBlockEntity.class);

@@ -1,0 +1,16 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "ingredient": "#c:ingots/tin"
+    },
+    {
+      "count": 3,
+      "ingredient": "#c:ingots/copper"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "good-old-times:brass_ingot"
+  }
+}
