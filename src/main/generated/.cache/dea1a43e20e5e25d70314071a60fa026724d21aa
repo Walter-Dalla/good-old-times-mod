@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower stone recipes
+ef5e1999cf7a3b4eb22d0a8d0ed370b4759735d7 data/good-old-times/advancement/recipes/misc/basalt_brick.json
+217cafe709c3b549b4373179549c75f09e2a530e data/good-old-times/advancement/recipes/misc/basalt_from_smelting_basalt_cobblestone.json
+be8f28f23412966a4394c93da383ab9797d366a1 data/good-old-times/advancement/recipes/misc/marble_brick.json
+bb285587b38510704caad05a279bcddb4ced4709 data/good-old-times/recipe/basalt_brick.json
+e8d8c06b3e1c1ae9da2131e5ece1bcb7d17b8f40 data/good-old-times/recipe/basalt_from_smelting_basalt_cobblestone.json
+ec2876dc22eae92e60f9e97e2060e50ce043bb2c data/good-old-times/recipe/marble_brick.json

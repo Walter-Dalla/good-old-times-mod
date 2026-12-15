@@ -695,5 +695,10 @@
 	"tag.item.c.storage_blocks.ruby": "Ruby Storage Blocks",
 	"tag.block.c.storage_blocks.ruby": "Ruby Storage Blocks",
 	"tag.item.c.storage_blocks.sapphire": "Sapphire Storage Blocks",
-	"tag.block.c.storage_blocks.sapphire": "Sapphire Storage Blocks"
+	"tag.block.c.storage_blocks.sapphire": "Sapphire Storage Blocks",
+	"block.good-old-times.marble": "Marble",
+	"block.good-old-times.basalt": "Basalt",
+	"block.good-old-times.marble_brick": "Marble Brick",
+	"block.good-old-times.basalt_cobblestone": "Basalt Cobblestone",
+	"block.good-old-times.basalt_brick": "Basalt Brick"
 }

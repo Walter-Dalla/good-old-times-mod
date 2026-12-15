@@ -695,5 +695,10 @@
 	"tag.item.c.storage_blocks.ruby": "Blocos de Rubi",
 	"tag.block.c.storage_blocks.ruby": "Blocos de Rubi",
 	"tag.item.c.storage_blocks.sapphire": "Blocos de Safira",
-	"tag.block.c.storage_blocks.sapphire": "Blocos de Safira"
+	"tag.block.c.storage_blocks.sapphire": "Blocos de Safira",
+	"block.good-old-times.marble": "Mármore",
+	"block.good-old-times.basalt": "Basalto",
+	"block.good-old-times.marble_brick": "Tijolo de Mármore",
+	"block.good-old-times.basalt_cobblestone": "Pedregulho de Basalto",
+	"block.good-old-times.basalt_brick": "Tijolo de Basalto"
 }

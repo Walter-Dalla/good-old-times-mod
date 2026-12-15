@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": "good-old-times:basalt_cobblestone",
+  "result": {
+    "id": "good-old-times:basalt"
+  }
+}

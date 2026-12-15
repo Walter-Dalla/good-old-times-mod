@@ -1,0 +1,6 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower stone loot
+d06bcd69948dd37f90367c7326daaa1db7dc9ede data/good-old-times/loot_table/blocks/basalt.json
+85912688aa38d70a8f9633d6f180c4644fa1e965 data/good-old-times/loot_table/blocks/basalt_brick.json
+421602738bec428cae78c614409b3458a22c3994 data/good-old-times/loot_table/blocks/basalt_cobblestone.json
+505fdf24f24c091ff60157db01848d3c42f99f28 data/good-old-times/loot_table/blocks/marble.json
+5e486a1a8bef229e57c4c0732c40df34b67d2205 data/good-old-times/loot_table/blocks/marble_brick.json
