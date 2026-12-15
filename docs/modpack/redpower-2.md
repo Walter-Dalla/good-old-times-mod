@@ -46,11 +46,11 @@ Itens simples da base, sem comportamento próprio: pilha de 64, um modelo plano 
 | `red_alloy_ingot` | Lingote de Liga Vermelha | fornalha de liga (`redpower-2-fornalha-de-liga.md`) |
 | `blue_alloy_ingot` | Lingote de Liga Azul | fornalha de liga |
 | `brass_ingot` | Lingote de Latão | fornalha de liga |
-| `silicon_boule` | Tarugo de Silício | sem receita nesta execução |
+| `silicon_boule` | Tarugo de Silício | fornalha de liga, de carvão ou carvão vegetal com areia |
 | `silicon_wafer` | Pastilha de Silício | só obtida a partir de `redpower-microblocks` |
-| `blue_doped_wafer` | Pastilha Dopada Azul | sem receita nesta execução |
-| `red_doped_wafer` | Pastilha Dopada Vermelha | sem receita nesta execução |
-| `tinplate` | Folha de Flandres | matéria-prima da lata de tinta (`redpower-2-pintura.md`) |
+| `blue_doped_wafer` | Pastilha Dopada Azul | fornalha de liga, da pastilha de silício com nikolita |
+| `red_doped_wafer` | Pastilha Dopada Vermelha | fornalha de liga, da pastilha de silício com redstone |
+| `tinplate` | Folha de Flandres | fornalha de liga; matéria-prima da lata de tinta (`redpower-2-pintura.md`) |
 | `fine_copper_wire` | Fio Fino de Cobre | só obtido a partir de `redpower-microblocks` |
 | `fine_iron_wire` | Fio Fino de Ferro | só obtido a partir de `redpower-microblocks` |
 | `silver_nugget` | Pepita de Prata | nove por lingote de prata; nove pepitas voltam ao lingote |
