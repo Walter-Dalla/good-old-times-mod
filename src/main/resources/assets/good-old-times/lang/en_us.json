@@ -637,5 +637,10 @@
 	"jukebox_song.good-old-times.want_you_gone": "Want You Gone",
 	"jukebox_song.good-old-times.oot_secret": "Secret Jingle",
 	"block.good-old-times.ender_chest": "Ender Chest",
-	"item.good-old-times.ender_pouch": "Ender Pouch"
+	"item.good-old-times.ender_pouch": "Ender Pouch",
+	"block.good-old-times.marble": "Marble",
+	"block.good-old-times.basalt": "Basalt",
+	"block.good-old-times.marble_brick": "Marble Brick",
+	"block.good-old-times.basalt_cobblestone": "Basalt Cobblestone",
+	"block.good-old-times.basalt_brick": "Basalt Brick"
 }

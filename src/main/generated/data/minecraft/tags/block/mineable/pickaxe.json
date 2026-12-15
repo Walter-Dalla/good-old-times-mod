@@ -72,6 +72,11 @@
     "good-old-times:biogas_engine",
     "good-old-times:electrical_engine",
     "good-old-times:bio_generator",
+    "good-old-times:marble",
+    "good-old-times:basalt",
+    "good-old-times:marble_brick",
+    "good-old-times:basalt_cobblestone",
+    "good-old-times:basalt_brick",
     "good-old-times:ender_chest",
     "good-old-times:music_box"
   ]

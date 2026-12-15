@@ -1,10 +1,53 @@
 package com.goodoldtimes.redpower;
 
-/** Registration of the RedPower 2 stone area; empty until its lane fills it. */
+import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.core.CoreCreativeTab;
+import com.goodoldtimes.core.CoreItems;
+
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+
+/** Registration of the plain blocks and items of RedPower stone; the creative tab lists them in this order. */
 public final class RedPowerStone {
+	public static final Block MARBLE = CoreBlocks.register("marble", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(1.0F, 6.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final Block BASALT = CoreBlocks.register("basalt", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.requiresCorrectToolForDrops()
+			.strength(2.5F, 6.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final Block MARBLE_BRICK = CoreBlocks.register("marble_brick", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(1.0F, 6.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final Block BASALT_COBBLESTONE = CoreBlocks.register("basalt_cobblestone", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.requiresCorrectToolForDrops()
+			.strength(2.5F, 6.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	public static final Block BASALT_BRICK = CoreBlocks.register("basalt_brick", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.requiresCorrectToolForDrops()
+			.strength(2.5F, 6.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+
+	public static final BlockItem MARBLE_ITEM = CoreItems.register("marble", properties -> new BlockItem(MARBLE, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	public static final BlockItem BASALT_ITEM = CoreItems.register("basalt", properties -> new BlockItem(BASALT, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	public static final BlockItem MARBLE_BRICK_ITEM = CoreItems.register("marble_brick", properties -> new BlockItem(MARBLE_BRICK, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	public static final BlockItem BASALT_COBBLESTONE_ITEM = CoreItems.register("basalt_cobblestone", properties -> new BlockItem(BASALT_COBBLESTONE, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	public static final BlockItem BASALT_BRICK_ITEM = CoreItems.register("basalt_brick", properties -> new BlockItem(BASALT_BRICK, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
 	private RedPowerStone() {
 	}
 
 	static void register() {
+		CoreCreativeTab.add(MARBLE_ITEM, BASALT_ITEM, MARBLE_BRICK_ITEM, BASALT_COBBLESTONE_ITEM, BASALT_BRICK_ITEM);
 	}
 }

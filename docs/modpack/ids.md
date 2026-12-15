@@ -828,6 +828,16 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:marble` | bloco | `redpower` | redpower-world |
+| `good-old-times:marble` | item | `redpower` | redpower-world |
+| `good-old-times:basalt` | bloco | `redpower` | redpower-world |
+| `good-old-times:basalt` | item | `redpower` | redpower-world |
+| `good-old-times:marble_brick` | bloco | `redpower` | redpower-world |
+| `good-old-times:marble_brick` | item | `redpower` | redpower-world |
+| `good-old-times:basalt_cobblestone` | bloco | `redpower` | redpower-world |
+| `good-old-times:basalt_cobblestone` | item | `redpower` | redpower-world |
+| `good-old-times:basalt_brick` | bloco | `redpower` | redpower-world |
+| `good-old-times:basalt_brick` | item | `redpower` | redpower-world |
 
 ### RedPower 2: plantas
 

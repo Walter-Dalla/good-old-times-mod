@@ -637,5 +637,10 @@
 	"jukebox_song.good-old-times.want_you_gone": "Want You Gone",
 	"jukebox_song.good-old-times.oot_secret": "Melodia do Segredo",
 	"block.good-old-times.ender_chest": "Baú do Ender",
-	"item.good-old-times.ender_pouch": "Bolsa do Ender"
+	"item.good-old-times.ender_pouch": "Bolsa do Ender",
+	"block.good-old-times.marble": "Mármore",
+	"block.good-old-times.basalt": "Basalto",
+	"block.good-old-times.marble_brick": "Tijolo de Mármore",
+	"block.good-old-times.basalt_cobblestone": "Pedregulho de Basalto",
+	"block.good-old-times.basalt_brick": "Tijolo de Basalto"
 }
