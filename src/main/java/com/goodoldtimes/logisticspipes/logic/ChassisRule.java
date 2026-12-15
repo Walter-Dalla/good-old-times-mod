@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 public final class ChassisRule {
 	private static final MjSide[] SIDES = MjSide.values();
 
-	/** What a module in a chassis slot answers about an item. */
+	/** What a module in a chassis slot answers about an item. The chassis puts the room of its inventory in place of the reply's own limit. */
 	@FunctionalInterface
 	public interface Module<K> {
 		/** Null when the module does not want the item. */
