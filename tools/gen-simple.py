@@ -13,8 +13,8 @@ From the table (example: tools/gen-simple.example.json) it writes, in the patter
 
 It is a scaffold: the result is ordinary code to go on editing by hand. An empty class that an
 earlier lane left (only a private constructor and empty static methods) is filled in, keeping its
-other empty methods; a Java file with any other content is refused, and so is a name or an id row
-that says something else. With any error nothing is written. Running it again on an untouched
+other empty methods (its comments and imports are replaced); a Java file with any other content is
+refused, and so is a name or an id row that says something else. With any error nothing is written. Running it again on an untouched
 result changes nothing.
 
 By hand afterwards: the two wiring lines it prints (when not there yet), the textures (block/<id>.png, item/<id>.png),
@@ -587,6 +587,19 @@ def ids_file(text, table):
 
 # --- Main ---------------------------------------------------------------------------------------
 
+def restore(before, changed):
+    """Puts the files back as they were after a failed write."""
+    for path in changed:
+        target = ROOT / path
+        try:
+            if before[path] is None:
+                target.unlink(missing_ok=True)
+            elif target.read_bytes() != before[path]:
+                target.write_bytes(before[path])
+        except OSError as error:
+            print("gen-simple: could not restore %s: %s" % (path, error), file=sys.stderr)
+
+
 def main(argv):
     if len(argv) != 1 or argv[0] in ("-h", "--help"):
         print(__doc__.strip())
@@ -611,13 +624,18 @@ def main(argv):
     except (TableError, OSError, ValueError) as error:
         print("gen-simple: nothing written. %s" % error, file=sys.stderr)
         return 1
-    for path, text in files.items():
-        target = ROOT / path
-        same = target.exists() and target.read_text(encoding="utf-8") == text
-        if not same:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8", newline="\n")
-        print("%s %s" % ("unchanged" if same else "written  ", path))
+    before = {path: (ROOT / path).read_bytes() if (ROOT / path).exists() else None for path in files}
+    changed = [path for path, text in files.items() if before[path] != text.encode("utf-8")]
+    try:
+        for path in changed:
+            (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
+            (ROOT / path).write_bytes(files[path].encode("utf-8"))
+    except OSError as error:
+        restore(before, changed)
+        print("gen-simple: nothing written. %s" % error, file=sys.stderr)
+        return 1
+    for path in files:
+        print("%s %s" % ("written  " if path in changed else "unchanged", path))
     print("By hand, when not there yet: `%s.register();` in the register() of the package's entry class, `%sData.addProviders(pack);` in the"
           " mod's data class, the textures, then runDatagen." % (cls, cls))
     unnamed = sorted({tag for row in table["rows"] for tag in row.get("tags", [])} - set(table.get("tag_names", {})))
