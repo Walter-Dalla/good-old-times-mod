@@ -627,6 +627,64 @@ public class LogisticsTransportGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A pipe that keeps an item sends nothing to the clients for it, tick after tick. Another item
+	 * that enters, picks its exit and leaves is sent each time, and so is the kept one when it goes.
+	 */
+	@GameTest(maxTicks = 100)
+	public void keptItemIsNotSentEveryTick(GameTestHelper helper) {
+		Cut cut = new Cut(helper);
+		helper.startSequence().thenWaitUntil(cut::ready).thenExecute(() -> {
+			cut.reload();
+			LogisticsPipeBlockEntity pipe = pipe(helper, FIRST);
+			ticks(pipe, 10);
+			int before = pipe.syncsForTest();
+			ticks(pipe, 20);
+			check(helper, pipe.syncsForTest() == before, (pipe.syncsForTest() - before) + " syncs in 20 ticks with nothing new");
+			pipe.host().sendUnrouted(new ItemStack(Items.EMERALD), Direction.WEST, 0.01F);
+			ticks(pipe, 1);
+			check(helper, pipe.syncsForTest() == before + 1, "the item that entered gave " + (pipe.syncsForTest() - before) + " syncs");
+			ticks(pipe, 9);
+			check(helper, pipe.syncsForTest() == before + 1, "the item on its way to the centre was sent again");
+			ticks(pipe, 60);
+			cut.kept();
+			check(helper, pipe.syncsForTest() == before + 3, "entering, picking an exit and leaving gave " + (pipe.syncsForTest() - before) + " syncs");
+			ticks(pipe, 1);
+			check(helper, !pipe.items().getFirst().toCentre(), "the item is still kept");
+			check(helper, pipe.syncsForTest() == before + 4, "the release was not sent");
+		}).thenSucceed();
+	}
+
+	/**
+	 * With more than 32 items in the pipe it joins equal ones each time an item enters, the kept one
+	 * included: that one stays whole and apart from the same item beside it, and none is lost nor doubled.
+	 */
+	@GameTest(maxTicks = 100)
+	public void keptItemIsNotJoinedInACrowdedPipe(GameTestHelper helper) {
+		Cut cut = new Cut(helper);
+		helper.startSequence().thenWaitUntil(cut::ready).thenExecute(() -> {
+			cut.reload();
+			LogisticsPipeBlockEntity pipe = pipe(helper, FIRST);
+			ticks(pipe, 10);
+			TravelingItem<ItemStack> kept = pipe.items().getFirst();
+			// Full stacks never join, so the pipe stays crowded; the four single diamonds do.
+			for (int i = 0; i < 40; i++) {
+				insert(helper, FIRST, Direction.WEST, new ItemStack(Items.DIAMOND, i < 4 ? 1 : 64));
+			}
+			for (int tick = 0; tick < 30; tick++) {
+				ticks(pipe, 1);
+				int diamonds = pipe.items().stream().mapToInt(item -> item.stack().getCount()).sum();
+				check(helper, diamonds == 5 + 4 + 36 * 64, diamonds + " diamonds in the pipe");
+				check(helper, pipe.items().size() == 38, pipe.items().size() + " items in the pipe");
+				check(helper, pipe.items().stream().filter(item -> item == kept).count() == 1 && kept.stack().getCount() == 5,
+						"the kept item became " + kept.stack());
+				check(helper, kept.tag() instanceof RoutedTag tag && pipe(helper, LAST).routerId().equals(tag.destination()), "it lost its destination");
+			}
+			helper.destroyBlock(FIRST);
+			check(helper, groundCount(helper, Items.DIAMOND) == 5 + 4 + 36 * 64, groundCount(helper, Items.DIAMOND) + " diamonds dropped");
+		}).thenSucceed();
+	}
+
 	/** A logic a test steers and reads. */
 	private static final class Probe extends PipeLogic {
 		private int wrenches;

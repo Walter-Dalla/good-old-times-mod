@@ -148,6 +148,8 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	private record Shown(@Nullable MjSide exit, int count) {
 	}
 
+	private int syncs;
+
 	/**
 	 * What went through a pipe.
 	 *
@@ -399,6 +401,11 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		return net != null && logic.takes(item, face);
 	}
 
+	/** Test only: how many times this pipe sent itself to the clients. */
+	public int syncsForTest() {
+		return syncs;
+	}
+
 	/**
 	 * An item kept at the centre leaves the pipe's items and comes back in the same tick, which the
 	 * item pipe takes for a change. Nothing is sent when that is all the items did: the client
@@ -418,6 +425,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		} else {
 			shown = null;
 		}
+		syncs++;
 		super.sync();
 	}
 
