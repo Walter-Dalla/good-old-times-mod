@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:redstone",
+    "#c:dyes/light_gray",
+    "#c:dyes/light_gray",
+    "minecraft:glowstone_dust"
+  ],
+  "result": {
+    "count": 2,
+    "id": "good-old-times:light_gray_lumar"
+  }
+}

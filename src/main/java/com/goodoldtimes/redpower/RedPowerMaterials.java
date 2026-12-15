@@ -3,6 +3,11 @@ package com.goodoldtimes.redpower;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 
 /** Registration of the plain blocks and items of RedPower materials; the creative tab lists them in this order. */
@@ -20,11 +25,25 @@ public final class RedPowerMaterials {
 	public static final Item SILVER_NUGGET = CoreItems.register("silver_nugget", Item::new, new Item.Properties());
 	public static final Item TIN_NUGGET = CoreItems.register("tin_nugget", Item::new, new Item.Properties());
 
+	private static final Map<DyeColor, Item> LUMAR = new EnumMap<>(DyeColor.class);
+
+	static {
+		for (DyeColor colour : DyeColor.values()) {
+			LUMAR.put(colour, CoreItems.register(colour.getName() + "_lumar", Item::new, new Item.Properties()));
+		}
+	}
+
 	private RedPowerMaterials() {
 	}
 
 	static void register() {
 		CoreCreativeTab.add(RED_ALLOY_INGOT, BLUE_ALLOY_INGOT, BRASS_INGOT, SILICON_BOULE, SILICON_WAFER, BLUE_DOPED_WAFER,
 				RED_DOPED_WAFER, TINPLATE, FINE_COPPER_WIRE, FINE_IRON_WIRE, SILVER_NUGGET, TIN_NUGGET);
+		CoreCreativeTab.add(LUMAR.values().toArray(new Item[0]));
+	}
+
+	/** The 16 lumar, one per dye colour, in the order of {@link DyeColor}. */
+	public static Map<DyeColor, Item> lumar() {
+		return Collections.unmodifiableMap(LUMAR);
 	}
 }

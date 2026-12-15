@@ -6,12 +6,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -22,6 +26,7 @@ import com.google.gson.JsonParser;
 class RedPowerMaterialsDataTest {
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
 	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
+	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
 	private static final String NS = "good-old-times:";
 
 	/** Lang key, English name, Portuguese name. */
@@ -73,6 +78,48 @@ class RedPowerMaterialsDataTest {
 		assertEquals(parent, model.get("parent").getAsString(), id);
 		assertEquals(path, model.getAsJsonObject("textures").get(slot).getAsString(), id);
 		assertEquals(path, read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model").get("model").getAsString(), id);
+	}
+
+	private static final List<String> COLOURS = List.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+			"light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black");
+
+	@Test
+	void sixteenLumarRecipesTakeRedstoneTwoDyesAndGlowstoneForTwo() throws IOException {
+		assertEquals(16, COLOURS.size());
+		for (String colour : COLOURS) {
+			JsonObject recipe = read(DATA.resolve("recipe/" + colour + "_lumar.json"));
+			assertEquals("minecraft:crafting_shapeless", recipe.get("type").getAsString(), colour);
+			assertEquals(List.of("minecraft:redstone", "#c:dyes/" + colour, "#c:dyes/" + colour, "minecraft:glowstone_dust"),
+					recipe.getAsJsonArray("ingredients").asList().stream().map(JsonElement::getAsString).toList(), colour);
+			assertEquals(NS + colour + "_lumar", recipe.getAsJsonObject("result").get("id").getAsString(), colour);
+			assertEquals(2, recipe.getAsJsonObject("result").get("count").getAsInt(), colour);
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple",
+			"blue", "brown", "green", "red", "black"})
+	void lumarHasModelAndNames(String colour) throws IOException {
+		String id = colour + "_lumar";
+		assertEquals(NS + "item/" + id,
+				read(ASSETS.resolve("models/item/" + id + ".json")).getAsJsonObject("textures").get("layer0").getAsString(), id);
+		assertTrue(read(LANG.resolve("en_us.json")).has("item.good-old-times." + id), id);
+		assertTrue(read(LANG.resolve("pt_br.json")).has("item.good-old-times." + id), id);
+	}
+
+	@Test
+	void twentyEightItemModelsOfTheLaneExist() throws IOException {
+		long count;
+		try (Stream<Path> files = Files.list(ASSETS.resolve("items"))) {
+			count = files.map(file -> file.getFileName().toString()).filter(RedPowerMaterialsDataTest::ofThisLane).count();
+		}
+		assertEquals(28, count);
+	}
+
+	private static boolean ofThisLane(String file) {
+		return file.endsWith("_lumar.json") || List.of("red_alloy_ingot", "blue_alloy_ingot", "brass_ingot", "silicon_boule",
+				"silicon_wafer", "blue_doped_wafer", "red_doped_wafer", "tinplate", "fine_copper_wire", "fine_iron_wire",
+				"silver_nugget", "tin_nugget").contains(file.substring(0, file.length() - ".json".length()));
 	}
 
 	private static JsonObject read(Path file) throws IOException {

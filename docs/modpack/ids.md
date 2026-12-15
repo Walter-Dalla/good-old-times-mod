@@ -830,6 +830,22 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 | `good-old-times:fine_iron_wire` | item | `redpower` | redpower-world |
 | `good-old-times:silver_nugget` | item | `redpower` | redpower-world |
 | `good-old-times:tin_nugget` | item | `redpower` | redpower-world |
+| `good-old-times:white_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:orange_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:magenta_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:light_blue_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:yellow_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:lime_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:pink_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:gray_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:light_gray_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:cyan_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:purple_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:blue_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:brown_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:green_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:red_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:black_lumar` | item | `redpower` | redpower-world |
 
 ### RedPower 2: minérios
 
