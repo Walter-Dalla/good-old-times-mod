@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +81,12 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	/** How far below the centre a stack that waited enters again, moving up. */
 	private static final double RELEASED_BELOW_CENTRE = 0.1;
 
+	/**
+	 * Ticks after a load in which an item keeps a destination that has no route yet: the pipes on the
+	 * way may load later than this one, and publish their links only once in a search period.
+	 */
+	private static final int ROUTE_WAIT_TICKS = 100;
+
 	/** Saves the {@link RoutedTag} of an item in any pipe, BuildCraft's own included; one of unknown mode is no tag. */
 	private static final TagCodec TAG_CODEC = new TagCodec() {
 		@Override
@@ -128,6 +135,10 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	 * period, in which every pipe loaded with it publishes its links.
 	 */
 	private int settling;
+	/** Ticks left of {@link #ROUTE_WAIT_TICKS}. */
+	private int routeWait;
+	/** The items {@link Centre#route} held in this tick only for want of a route, to go back to the centre. */
+	private final Set<TravelingItem<ItemStack>> kept = new HashSet<>();
 
 	/**
 	 * What went through a pipe.
@@ -260,6 +271,9 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		if (net == null) {
 			return;
 		}
+		if (routeWait > 0) {
+			routeWait--;
+		}
 		for (ItemStack stack : buffer.tick()) {
 			enter(stack, Direction.DOWN, TravelingItem.toCentre(MjSide.DOWN) - RELEASED_BELOW_CENTRE, TransitRule.NORMAL_SPEED,
 					new RoutedTag(null, null, TransportMode.UNKNOWN, true));
@@ -372,9 +386,16 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		return net != null && logic.takes(item, face);
 	}
 
-	/** An item with no exit waits: only its stack is kept. */
+	/**
+	 * An item with no exit waits: only its stack is kept. One whose route may still appear stays in
+	 * flight, whole, at the centre, and asks again in the next tick.
+	 */
 	@Override
 	protected void held(TravelingItem<ItemStack> item) {
+		if (kept.remove(item)) {
+			enter(item, LogisticsLevel.direction(item.entry()));
+			return;
+		}
 		buffer.add(item.stack());
 		setChanged();
 	}
@@ -416,6 +437,10 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 			UUID here = routerId;
 			RoutedTag tag = tagOf(item);
 			UUID before = tag.destination();
+			if (routeWait > 0 && before != null && !before.equals(here) && routers.exit(here, before) == null) {
+				kept.add(item);
+				return new ItemPipeRule.Decision.Hold();
+			}
 			RouteDecision<MjSide> decision = RouteDecision.decide(tag, here, routes(routers), sinks(serverLevel, routers, here, item));
 			if (decision instanceof RouteDecision.Exit<MjSide>(MjSide face) && !open.contains(face)) {
 				decision = RouteDecision.withoutExit(tag);
@@ -533,6 +558,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 			routedFaces = faces(input.getByteOr(ROUTED_TAG, (byte) 0));
 		}
 		settling = PathSearch.DETECTION_FREQUENCY;
+		routeWait = ROUTE_WAIT_TICKS;
 		lifetime = new Counters(input.getLongOr(SENT_TAG, 0), input.getLongOr(RECEIVED_TAG, 0), input.getLongOr(RELAYED_TAG, 0));
 		TransitRule.Buffer<ItemStack> waiting = new TransitRule.Buffer<>();
 		input.listOrEmpty(BUFFER_TAG, ItemStack.CODEC).forEach(waiting::load);

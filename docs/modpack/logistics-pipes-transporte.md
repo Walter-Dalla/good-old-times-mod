@@ -110,3 +110,5 @@ Um item em viagem, em qualquer cano de itens, guarda os dados de rota na subchav
 Não são salvos: os contadores da sessão e o estado desligado, que o portão diz de novo.
 
 **Diferenças do original:** ele não salva a fila de envio, e as pilhas nela sumiam ao recarregar; aqui o trabalho continua de onde parou (decisão do dono em 2026-12-15). Por isso um cano carregado espera 20 ticks, o período de uma busca, antes de soltar a fila e de voltar a trabalhar: nesse tempo todos os canos carregados com ele publicam as suas ligações, e nada sai antes de haver rota. Um cano recém-colocado não espera.
+
+Os itens que já estavam em viagem têm um prazo maior. Nos primeiros 100 ticks depois de carregado, um cano logístico não decide sobre um item cujo destino salvo ainda não tem rota: o item fica parado no centro, com todos os seus dados, e o cano tenta de novo a cada tick. Assim que a rota aparece ele segue. Se os 100 ticks acabam sem rota, vale a regra normal: o destino é dado como perdido e o cano escolhe outro. O prazo é maior porque os chunks de uma base grande levam alguns segundos para carregar. Um item sem destino, ou que já está no seu, é decidido na hora.

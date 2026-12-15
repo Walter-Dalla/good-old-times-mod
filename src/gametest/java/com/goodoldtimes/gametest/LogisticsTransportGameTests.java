@@ -515,6 +515,61 @@ public class LogisticsTransportGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A pipe is loaded with an item that goes to a pipe cut off from it, while another one beside it
+	 * wants the item. The item stays at the centre with its destination, and the client draws it
+	 * there, still; 30 ticks later the way is mended and it arrives where it was going.
+	 */
+	@GameTest(maxTicks = 250)
+	public void savedDestinationIsKeptWhileALoadedPipeSettles(GameTestHelper helper) {
+		Cut cut = new Cut(helper);
+		helper.startSequence().thenWaitUntil(cut::ready).thenExecute(cut::reload).thenExecuteFor(30, () -> {
+			cut.kept();
+			LogisticsPipeBlockEntity pipe = pipe(helper, FIRST);
+			if (pipe.items().getFirst().progress() == 0.5) {
+				ItemPipeBlockEntity client = loaded(helper, pipe, pipe.getUpdateTag(helper.getLevel().registryAccess()));
+				client.clientTick();
+				check(helper, client.items().size() == 1 && client.items().getFirst().toCentre() && client.items().getFirst().progress() == 0.5,
+						"the client moves the item");
+			}
+		}).thenExecute(() -> {
+			check(helper, pipe(helper, FIRST).items().getFirst().progress() == 0.5, "the item is not at the centre");
+			helper.setBlock(NEAR, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		}).thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 5)).thenExecute(() -> {
+			check(helper, cut.line.sink.lost.isEmpty() && cut.beside.arrived.isEmpty(), "lost " + cut.line.sink.lost + ", beside " + cut.beside.arrived);
+			check(helper, pipe(helper, FIRST).session().relayed() == 1, "counted " + pipe(helper, FIRST).session());
+		}).thenSucceed();
+	}
+
+	/** The way is never mended: for 100 ticks the item keeps its destination, then it goes to the pipe that wants it. */
+	@GameTest(maxTicks = 250)
+	public void goneDestinationIsReassignedAfterTheSettling(GameTestHelper helper) {
+		Cut cut = new Cut(helper);
+		helper.startSequence().thenWaitUntil(cut::ready).thenExecute(() -> {
+			cut.reload();
+			ticks(pipe(helper, FIRST), 100);
+			cut.kept();
+			ticks(pipe(helper, FIRST), 1);
+			check(helper, cut.line.sink.lost.equals(List.of("5 diamond")), "lost: " + cut.line.sink.lost);
+		}).thenWaitUntil(() -> inChest(helper, BESIDE.above(), Items.DIAMOND, 5)).thenSucceed();
+	}
+
+	/** An item kept at the centre is there once after another save and load, and drops once when the pipe breaks. */
+	@GameTest(maxTicks = 100)
+	public void keptItemIsNeitherLostNorDoubled(GameTestHelper helper) {
+		Cut cut = new Cut(helper);
+		helper.startSequence().thenWaitUntil(cut::ready).thenExecute(() -> {
+			cut.reload();
+			ticks(pipe(helper, FIRST), 10);
+			reloaded(helper, pipe(helper, FIRST));
+			cut.kept();
+			ticks(pipe(helper, FIRST), 10);
+			cut.kept();
+			helper.destroyBlock(FIRST);
+			check(helper, groundCount(helper, Items.DIAMOND) == 5, groundCount(helper, Items.DIAMOND) + " diamonds dropped");
+		}).thenSucceed();
+	}
+
 	/** A logic a test steers and reads. */
 	private static final class Probe extends PipeLogic {
 		private int wrenches;
@@ -610,6 +665,46 @@ public class LogisticsTransportGameTests {
 			}
 			route(helper, FIRST, LAST);
 			route(helper, LAST, FIRST);
+		}
+	}
+
+	/** Where the pipe of {@link Cut#beside} stands, with a chest above. */
+	private static final BlockPos BESIDE = FIRST.above();
+
+	/** A {@link Line} with its middle pipe missing, and beside its first pipe another one that wants any item. */
+	private static final class Cut {
+		private final GameTestHelper helper;
+		private final Line line;
+		private final Probe beside;
+
+		Cut(GameTestHelper helper) {
+			this.helper = helper;
+			line = new Line(helper);
+			helper.setBlock(NEAR, Blocks.AIR);
+			beside = logistics(helper, BESIDE);
+			beside.reply = wants(SinkPriority.PASSIVE_SUPPLIER);
+			helper.setBlock(BESIDE.above(), Blocks.CHEST);
+		}
+
+		void ready() {
+			route(helper, FIRST, BESIDE);
+			joined(helper, LAST);
+		}
+
+		/** Puts in the first pipe a fast item on its way to the last one, and loads that pipe from its saved data. */
+		void reload() {
+			put(helper, FIRST, new ItemStack(Items.DIAMOND, 5), pipe(helper, LAST).routerId()).setSpeed(0.3F);
+			reloaded(helper, pipe(helper, FIRST));
+		}
+
+		/** The item is in the first pipe, once, still on its way to the last one, and nobody was told otherwise. */
+		void kept() {
+			LogisticsPipeBlockEntity pipe = pipe(helper, FIRST);
+			check(helper, pipe.items().size() == 1 && text(pipe.items().getFirst().stack()).equals("5 diamond"), "the pipe holds " + pipe.items().size() + " items");
+			check(helper, pipe.items().getFirst().tag() instanceof RoutedTag tag && pipe(helper, LAST).routerId().equals(tag.destination()),
+					"the item lost its destination");
+			check(helper, pipe.waiting().isEmpty() && line.sink.lost.isEmpty() && beside.arrived.isEmpty(),
+					"waiting " + pipe.waiting() + ", lost " + line.sink.lost + ", beside " + beside.arrived);
 		}
 	}
 
