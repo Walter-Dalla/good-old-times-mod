@@ -125,9 +125,9 @@ public final class BuildCraftTransport {
 
 	/**
 	 * The pipe of 3.1.5: glass, with no hardness set, so broken at once by hand; not a full cube, so
-	 * it hides none of its neighbours' faces and carries no redstone through it.
+	 * it hides none of its neighbours' faces and carries no redstone through it. A new set each call.
 	 */
-	private static BlockBehaviour.Properties pipeProperties() {
+	public static BlockBehaviour.Properties pipeProperties() {
 		return BlockBehaviour.Properties.of()
 				.instabreak()
 				.sound(BlockSoundSets.GLASS)

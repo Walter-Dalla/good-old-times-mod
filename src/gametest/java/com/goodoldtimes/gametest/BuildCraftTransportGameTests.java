@@ -29,6 +29,16 @@ public class BuildCraftTransportGameTests {
 		helper.succeed();
 	}
 
+	/** Each of BuildCraft's 17 pipes, placed, has the block entity of its transport, reporting its kind. */
+	@GameTest
+	public void everyBuildcraftPipeStillHasItsBlockEntity(GameTestHelper helper) {
+		checkBlockEntities(helper, PipeTransport.ITEMS, BuildCraftTransport.ITEM_PIPE);
+		checkBlockEntities(helper, PipeTransport.FLUIDS, BuildCraftTransport.FLUID_PIPE);
+		checkBlockEntities(helper, PipeTransport.POWER, BuildCraftTransport.POWER_PIPE);
+		checkBlockEntities(helper, PipeTransport.STRUCTURE, BuildCraftTransport.STRUCTURE_PIPE);
+		helper.succeed();
+	}
+
 	/**
 	 * Pairs of pipes side by side, each pair on its own row: joined only by the rule of their kinds.
 	 * Cobblestone with cobblestone and golden waterproof with golden waterproof join; wood with wood,

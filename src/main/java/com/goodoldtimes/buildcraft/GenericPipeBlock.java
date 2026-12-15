@@ -57,6 +57,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Every kind has a {@link GenericPipeBlockEntity} of its transport, the structure pipe included
  * ({@link StructurePipeBlockEntity}, for its wires and gate); the block hands it the ticks, the
  * neighbour changes, the clicks and the removal.
+ * <p>
+ * Another mod's pipes are a subclass: it gives its block entity ({@link #createPipe},
+ * {@link #pipeType}), says whether it has {@link #TARGET} and may answer a click first
+ * ({@link #usedFirst}).
  */
 public class GenericPipeBlock extends BaseEntityBlock {
 	public static final Map<Direction, BooleanProperty> CONNECTED = PipeBlock.PROPERTY_BY_DIRECTION;
@@ -109,11 +113,18 @@ public class GenericPipeBlock extends BaseEntityBlock {
 	}
 
 	private final PipeKind kind;
+	private final boolean target;
 	private final Function<BlockState, VoxelShape> shapes;
 
 	public GenericPipeBlock(PipeKind kind, Properties properties) {
+		this(kind, properties, hasTarget(kind));
+	}
+
+	/** A pipe that has {@link #TARGET} only when {@code target} says so, whatever its kind. */
+	protected GenericPipeBlock(PipeKind kind, Properties properties, boolean target) {
 		// Set before the parent constructor, which builds the states and so asks whether there is a TARGET.
 		this.kind = kind;
+		this.target = target;
 		super(properties);
 		BlockState initial = stateDefinition.any();
 		for (BooleanProperty property : CONNECTED.values()) {
@@ -130,12 +141,12 @@ public class GenericPipeBlock extends BaseEntityBlock {
 		return kind;
 	}
 
-	/** Whether this pipe has {@link #TARGET}: the wooden and the iron kinds. */
+	/** Whether this pipe has {@link #TARGET}, as told to the constructor. */
 	public boolean hasTarget() {
-		return hasTarget(kind);
+		return target;
 	}
 
-	/** Whether pipes of {@code kind} have {@link #TARGET}: the wooden and the iron kinds. */
+	/** Whether BuildCraft's pipes of {@code kind} have {@link #TARGET}: the wooden and the iron kinds. */
 	public static boolean hasTarget(PipeKind kind) {
 		return kind.material() == PipeMaterial.WOOD || kind.material() == PipeMaterial.IRON;
 	}
@@ -294,7 +305,8 @@ public class GenericPipeBlock extends BaseEntityBlock {
 	}
 
 	/**
-	 * A click with an item, in the original's order: a pipe in hand is placed against this one; the
+	 * A click with an item, in the original's order: a pipe in hand is placed against this one; then
+	 * {@link #usedFirst} may answer, which BuildCraft's own pipes never do; the
 	 * wrench goes to the block entity, and when it does nothing there to the pipe's own click (the
 	 * diamond pipe's filter); a wire the pipe lacks, or a gate on a pipe without one, is used up and
 	 * set; otherwise a pipe with a gate opens it, and a pipe without one goes on to the click without
@@ -308,6 +320,10 @@ public class GenericPipeBlock extends BaseEntityBlock {
 		}
 		if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof GenericPipeBlock) {
 			return InteractionResult.PASS;
+		}
+		InteractionResult first = usedFirst(stack, state, level, pos, player, hand);
+		if (first != null) {
+			return first;
 		}
 		boolean server = level instanceof ServerLevel;
 		if (stack.is(BuildCraftItems.WRENCH)) {
@@ -339,18 +355,43 @@ public class GenericPipeBlock extends BaseEntityBlock {
 		return InteractionResult.TRY_WITH_EMPTY_HAND;
 	}
 
-	/** A click with the empty hand: a pipe with a gate opens it, any other goes to the pipe's own click. */
+	/**
+	 * A click with the empty hand, or with an item nothing above used: {@link #usedFirst} may answer;
+	 * otherwise a pipe with a gate opens it, and any other goes to the pipe's own click.
+	 */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
 		if (level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe) {
+			InteractionResult first = usedFirst(ItemStack.EMPTY, state, level, pos, player, InteractionHand.MAIN_HAND);
+			if (first != null) {
+				return first;
+			}
 			return pipe.gate().hasGate() ? pipe.gate().open(player) : pipe.opened(player);
 		}
 		return InteractionResult.PASS;
 	}
 
-	/** The block entity of the pipe's transport. */
+	/**
+	 * Answers a click on the pipe before the wrench, the wires, the gate and the pipe's own click;
+	 * called on both sides, only when the pipe has its block entity, and never for a pipe in hand.
+	 * A click with an item that gets null here and that nothing else uses comes back as a click
+	 * without item.
+	 *
+	 * @param held the item clicked with; empty for the click without item, whatever the hand holds
+	 * @return the result of the click, or null to go on with the usual order, as BuildCraft's own pipes do
+	 */
+	protected @Nullable InteractionResult usedFirst(ItemStack held, BlockState state, Level level, BlockPos pos, Player player,
+			InteractionHand hand) {
+		return null;
+	}
+
 	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+		return createPipe(pos, state);
+	}
+
+	/** A new block entity for this pipe, of the type {@link #pipeType} gives: by default the one of the kind's transport. */
+	protected GenericPipeBlockEntity createPipe(BlockPos pos, BlockState state) {
 		return switch (kind.transport()) {
 			case ITEMS -> new ItemPipeBlockEntity(pos, state);
 			case FLUIDS -> new FluidPipeBlockEntity(pos, state);
@@ -359,9 +400,14 @@ public class GenericPipeBlock extends BaseEntityBlock {
 		};
 	}
 
+	/** The type of this pipe's block entity, the only one it ticks: by default the one of the kind's transport. */
+	protected BlockEntityType<? extends GenericPipeBlockEntity> pipeType() {
+		return BuildCraftTransport.blockEntityType(kind.transport());
+	}
+
 	@Override
 	public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		if (type != BuildCraftTransport.blockEntityType(kind.transport())) {
+		if (type != pipeType()) {
 			return null;
 		}
 		if (level.isClientSide()) {
