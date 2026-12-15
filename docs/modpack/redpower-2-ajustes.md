@@ -28,4 +28,12 @@ Um tijolo de pedra comum que tem lava e água ao mesmo tempo entre os seis vizin
 
 ## Como
 
-O original trocava os blocos do jogo por versões próprias. Aqui um mixin faz os três blocos do jogo (pedregulho musgoso, tijolo de pedra musgoso e tijolo de pedra) receberem tiques aleatórios e chama a regra em cada um (decisão do dono).
+O original trocava os blocos do jogo por versões próprias. Aqui um mixin (`RandomTickTweaksMixin`) faz os três blocos do jogo (pedregulho musgoso, tijolo de pedra musgoso e tijolo de pedra) receberem tiques aleatórios e chama a regra em cada um, por `MossTweaks` (decisão do dono). Os blocos continuam os do jogo, sem id novo.
+
+O mixin age no estado do bloco, em dois pontos: o estado dos três responde que recebe tiques aleatórios, e o tique aleatório chama a regra antes de seguir para o do jogo, que nesses blocos não faz nada.
+
+"Vê o céu" é o `canSeeSky` do jogo: luz do céu 15 na posição. Vidro no teto conta como céu aberto, como no original. Água e lava são lidas pela tag de fluido, parada ou corrente; um bloco alagado conta como água.
+
+### Mundos salvos antes do mod
+
+Cada seção de chunk guarda a contagem dos blocos que recebem tiques aleatórios e, com a contagem em zero, não sorteia nenhum. Essa contagem não é salva: ao carregar o chunk, a 26.4 monta a seção a partir dos blocos e conta de novo (construtor de `LevelChunkSection`, chamado por `SerializableChunkData.parse`). Por isso os blocos colocados antes do mod passam a receber tiques assim que o chunk carrega, sem precisar mexer neles. O gametest `savedSectionsCountTheTickedBlocks` confere a contagem de uma seção montada desse jeito; um mundo salvo de verdade não foi aberto para o teste.
