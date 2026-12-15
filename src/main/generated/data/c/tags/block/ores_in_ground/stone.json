@@ -1,6 +1,11 @@
 {
   "values": [
     "good-old-times:tin_ore",
-    "good-old-times:uranium_ore"
+    "good-old-times:uranium_ore",
+    "good-old-times:ruby_ore",
+    "good-old-times:sapphire_ore",
+    "good-old-times:silver_ore",
+    "good-old-times:tungsten_ore",
+    "good-old-times:nikolite_ore"
   ]
 }
