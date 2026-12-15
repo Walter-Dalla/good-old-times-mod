@@ -6,8 +6,16 @@ import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
 
 import java.util.List;
 
+import com.goodoldtimes.buildcraft.BlueprintCell;
+import com.goodoldtimes.buildcraft.BlueprintItem;
+import com.goodoldtimes.buildcraft.BlueprintStore;
+import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.BuilderBlock;
+import com.goodoldtimes.buildcraft.BuilderBlockEntity;
+import com.goodoldtimes.buildcraft.builders.Blueprint;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
+import com.goodoldtimes.logisticspipes.BuilderSupplierLogic;
 import com.goodoldtimes.logisticspipes.ItemKey;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
@@ -17,6 +25,7 @@ import com.goodoldtimes.logisticspipes.SupplierLogic;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
@@ -78,6 +87,71 @@ public class LogisticsSupplyGameTests {
 					holds(helper, TARGET, Items.IRON_INGOT, 10);
 					holds(helper, STOCK, Items.IRON_INGOT, 58);
 				}).thenSucceed();
+	}
+
+	/**
+	 * A blueprint of three cobblestones, one of them already in the builder, and two of glass: the two
+	 * and the two come, and nothing else. The builder has no energy, so it uses none of them.
+	 */
+	@GameTest(maxTicks = 700)
+	public void builderGetsTheBlocksItsBlueprintNeeds(GameTestHelper helper) {
+		BuilderBlockEntity builder = builder(helper);
+		builder.setItem(1, new ItemStack(Items.COBBLESTONE));
+		BuilderSupplierLogic supplier = pipe(helper, SUPPLIER).logic(BuilderSupplierLogic.class);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenWaitUntil(() -> check(helper, builder.countItem(Items.COBBLESTONE) == 3 && builder.countItem(Items.GLASS) == 2, "the builder has "
+						+ builder.countItem(Items.COBBLESTONE) + " and " + builder.countItem(Items.GLASS)))
+				.thenIdle(ROUND).thenExecute(() -> {
+					holds(helper, STOCK, Items.COBBLESTONE, 62);
+					holds(helper, STOCK, Items.GLASS, 62);
+					check(helper, supplier.onTheWay(key(Items.COBBLESTONE)) == 0, "still on the way: " + supplier.onTheWay(key(Items.COBBLESTONE)));
+				}).thenSucceed();
+	}
+
+	/** Saved and loaded with everything still to come, the pipe asks for nothing twice. */
+	@GameTest(maxTicks = 700)
+	public void builderSupplierOnTheWaySurvivesSaveAndLoad(GameTestHelper helper) {
+		BuilderBlockEntity builder = builder(helper);
+		BuilderSupplierLogic supplier = pipe(helper, SUPPLIER).logic(BuilderSupplierLogic.class);
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenWaitUntil(() -> check(helper, supplier.onTheWay(key(Items.COBBLESTONE)) == 3, "nothing was requested"))
+				.thenExecute(() -> {
+					BuilderSupplierLogic loaded = reload(helper).logic(BuilderSupplierLogic.class);
+					check(helper, loaded.onTheWay(key(Items.COBBLESTONE)) == 3 && loaded.onTheWay(key(Items.GLASS)) == 2, "loaded with "
+							+ loaded.onTheWay(key(Items.COBBLESTONE)) + " and " + loaded.onTheWay(key(Items.GLASS)) + " on the way");
+				})
+				.thenWaitUntil(() -> check(helper, builder.countItem(Items.COBBLESTONE) == 3 && builder.countItem(Items.GLASS) == 2, "not all came"))
+				.thenIdle(ROUND).thenExecute(() -> {
+					holds(helper, STOCK, Items.COBBLESTONE, 61);
+					holds(helper, STOCK, Items.GLASS, 62);
+				}).thenSucceed();
+	}
+
+	/**
+	 * A builder with no energy beside a builder supplier, with a blueprint of three cobblestones and two
+	 * of glass to build above it, and a provider with 64 of each.
+	 */
+	private static BuilderBlockEntity builder(GameTestHelper helper) {
+		line(helper, LogisticsPipeKind.BUILDER_SUPPLIER);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.COBBLESTONE, 64));
+		chest(helper, STOCK).setItem(1, new ItemStack(Items.GLASS, 64));
+		// Looking west, the builder turns nothing.
+		helper.setBlock(TARGET, BuildCraftBlueprints.BUILDER.defaultBlockState().setValue(BuilderBlock.FACING, Direction.WEST));
+		BuilderBlockEntity builder = helper.getBlockEntity(TARGET, BuilderBlockEntity.class);
+		// The test world is creative, and there a builder needs nothing.
+		builder.setCreativeOverride(false);
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 1, 5, 1);
+		for (int y = 0; y < 5; y++) {
+			blueprint.set(0, y, 0, BlueprintCell.of((y < 3 ? Blocks.COBBLESTONE : Blocks.GLASS).defaultBlockState()));
+		}
+		blueprint.setAnchor(0, -1, 0);
+		blueprint.setName("supplied");
+		BlueprintStore store = BlueprintStore.get(helper.getLevel().getServer());
+		int number = store.store(blueprint).orElseThrow();
+		ItemStack item = new ItemStack(BuildCraftBlueprints.BLUEPRINT);
+		BlueprintItem.write(item, number, store.get(number).orElseThrow().name());
+		builder.setItem(BuilderBlockEntity.TEMPLATE_SLOT, item);
+		return builder;
 	}
 
 	/** A supplier between {@code there} iron ingots in its chest and {@code stock} in the provider's. */

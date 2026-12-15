@@ -33,6 +33,7 @@ public final class LogisticsSupplying {
 	/** Called from {@code LogisticsPipes.register()}. */
 	public static void register() {
 		PipeLogics.register(LogisticsPipeKind.SUPPLIER, SupplierLogic::new);
+		PipeLogics.register(LogisticsPipeKind.BUILDER_SUPPLIER, BuilderSupplierLogic::new);
 	}
 
 	/**
