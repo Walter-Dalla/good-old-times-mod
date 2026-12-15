@@ -695,5 +695,6 @@
 	"tag.item.c.storage_blocks.ruby": "Ruby Storage Blocks",
 	"tag.block.c.storage_blocks.ruby": "Ruby Storage Blocks",
 	"tag.item.c.storage_blocks.sapphire": "Sapphire Storage Blocks",
-	"tag.block.c.storage_blocks.sapphire": "Sapphire Storage Blocks"
+	"tag.block.c.storage_blocks.sapphire": "Sapphire Storage Blocks",
+	"block.good-old-times.alloy_furnace": "Alloy Furnace"
 }

@@ -695,5 +695,6 @@
 	"tag.item.c.storage_blocks.ruby": "Blocos de Rubi",
 	"tag.block.c.storage_blocks.ruby": "Blocos de Rubi",
 	"tag.item.c.storage_blocks.sapphire": "Blocos de Safira",
-	"tag.block.c.storage_blocks.sapphire": "Blocos de Safira"
+	"tag.block.c.storage_blocks.sapphire": "Blocos de Safira",
+	"block.good-old-times.alloy_furnace": "Fornalha de Liga"
 }

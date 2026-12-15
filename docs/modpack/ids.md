@@ -905,6 +905,10 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
 | `good-old-times:alloy_smelting` | tipo de receita | `redpower` | redpower-world |
+| `good-old-times:alloy_furnace` | bloco | `redpower` | redpower-world |
+| `good-old-times:alloy_furnace` | item | `redpower` | redpower-world |
+| `good-old-times:alloy_furnace` | entidade de bloco | `redpower` | redpower-world |
+| `good-old-times:alloy_furnace` | menu | `redpower` | redpower-world |
 
 ### RedPower 2: lâmpadas
 
