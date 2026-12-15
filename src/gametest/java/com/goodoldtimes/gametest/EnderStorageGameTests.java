@@ -497,15 +497,54 @@ public class EnderStorageGameTests {
 		helper.succeed();
 	}
 
-	/** A white chest over red, green and blue dyes gives one chest coloured red, green, blue. */
+	/**
+	 * A white chest in the top row over red, green and blue dyes gives one chest coloured red, green,
+	 * blue; the game hands the recipe a grid trimmed to 3 × 2.
+	 */
 	@GameTest
 	public void threeDyesRecolourAChest(GameTestHelper helper) {
 		CraftingInput input = grid(new ItemStack(EnderStorage.ENDER_CHEST_ITEM), Items.DYE.red(), Items.DYE.green(), Items.DYE.blue());
-		check(helper, EnderChestDyeRecipe.INSTANCE.matches(input, helper.getLevel()), "the recipe does not match " + input.items());
-		ItemStack result = EnderChestDyeRecipe.INSTANCE.assemble(input);
-		Integer frequency = result.get(EnderStorage.FREQUENCY);
-		check(helper, result.is(EnderStorage.ENDER_CHEST_ITEM) && result.getCount() == 1, "result " + result);
-		check(helper, frequency != null && frequency == EnderFrequency.of(14, 13, 11), "frequency " + frequency);
+		check(helper, input.width() == 3 && input.height() == 2, "grid not trimmed: " + input.width() + " × " + input.height());
+		checkRecoloured(helper, input, EnderFrequency.of(14, 13, 11));
+		helper.succeed();
+	}
+
+	/** The same with the chest in the middle row and the dyes in the bottom one: the original's second place. */
+	@GameTest
+	public void dyesRecolourAChestInTheMiddleRow(GameTestHelper helper) {
+		CraftingInput input = grid(1, new ItemStack(EnderStorage.ENDER_CHEST_ITEM), Items.DYE.yellow(), Items.DYE.black(), Items.DYE.white());
+		checkRecoloured(helper, input, EnderFrequency.of(4, 15, 0));
+		helper.succeed();
+	}
+
+	/**
+	 * Cells outside the chest and its dye row are not looked at: a stick in the top corner, with the
+	 * chest in the middle row, still recolours (the grid is then 3 × 3).
+	 */
+	@GameTest
+	public void anExtraItemDoesNotPreventTheRecolouring(GameTestHelper helper) {
+		List<ItemStack> cells = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+		cells.set(0, new ItemStack(Items.STICK));
+		cells.set(4, new ItemStack(EnderStorage.ENDER_CHEST_ITEM));
+		cells.set(6, new ItemStack(Items.DYE.red()));
+		cells.set(7, new ItemStack(Items.DYE.red()));
+		cells.set(8, new ItemStack(Items.DYE.red()));
+		CraftingInput input = trimmed(cells);
+		check(helper, input.width() == 3 && input.height() == 3, "grid " + input.width() + " × " + input.height());
+		checkRecoloured(helper, input, EnderFrequency.of(14, 14, 14));
+		helper.succeed();
+	}
+
+	/** A chest in the bottom row, with its dyes above it, is no recolouring. */
+	@GameTest
+	public void dyesAboveTheChestDoNotMatch(GameTestHelper helper) {
+		List<ItemStack> cells = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+		cells.set(3, new ItemStack(Items.DYE.red()));
+		cells.set(4, new ItemStack(Items.DYE.red()));
+		cells.set(5, new ItemStack(Items.DYE.red()));
+		cells.set(7, new ItemStack(EnderStorage.ENDER_CHEST_ITEM));
+		CraftingInput input = trimmed(cells);
+		check(helper, !EnderChestDyeRecipe.INSTANCE.matches(input, helper.getLevel()), "the recipe matches " + input.items());
 		helper.succeed();
 	}
 
@@ -525,14 +564,37 @@ public class EnderStorageGameTests {
 		helper.succeed();
 	}
 
-	/** A 3 × 3 crafting grid with {@code top} in the top middle cell and three items in the row below, trimmed as the game trims it. */
-	private static CraftingInput grid(ItemStack top, Item left, Item middle, Item right) {
+	/** {@link #grid(int, ItemStack, Item, Item, Item)} with the chest in the top row. */
+	private static CraftingInput grid(ItemStack chest, Item left, Item middle, Item right) {
+		return grid(0, chest, left, middle, right);
+	}
+
+	/**
+	 * A 3 × 3 crafting grid with {@code chest} in the middle cell of row {@code row} and three items
+	 * in the row below, handed over as the crafting menu hands it: trimmed to the occupied
+	 * rectangle ({@link CraftingInput#ofPositioned}).
+	 */
+	private static CraftingInput grid(int row, ItemStack chest, Item left, Item middle, Item right) {
 		List<ItemStack> cells = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
-		cells.set(1, top);
-		cells.set(3, new ItemStack(left));
-		cells.set(4, new ItemStack(middle));
-		cells.set(5, new ItemStack(right));
-		return CraftingInput.of(3, 3, cells);
+		cells.set(row * 3 + 1, chest);
+		cells.set(row * 3 + 3, new ItemStack(left));
+		cells.set(row * 3 + 4, new ItemStack(middle));
+		cells.set(row * 3 + 5, new ItemStack(right));
+		return trimmed(cells);
+	}
+
+	/** The 3 × 3 {@code cells} (row after row) trimmed as the crafting menu trims them. */
+	private static CraftingInput trimmed(List<ItemStack> cells) {
+		return CraftingInput.ofPositioned(3, 3, cells).input();
+	}
+
+	/** The recipe matches {@code input} and makes one chest on {@code frequency}. */
+	private static void checkRecoloured(GameTestHelper helper, CraftingInput input, int frequency) {
+		check(helper, EnderChestDyeRecipe.INSTANCE.matches(input, helper.getLevel()), "the recipe does not match " + input.items());
+		ItemStack result = EnderChestDyeRecipe.INSTANCE.assemble(input);
+		Integer made = result.get(EnderStorage.FREQUENCY);
+		check(helper, result.is(EnderStorage.ENDER_CHEST_ITEM) && result.getCount() == 1, "result " + result);
+		check(helper, made != null && made == frequency, "frequency " + made);
 	}
 
 	/** {@code player} uses a pouch on {@code frequency} in the air, which opens that frequency. */
