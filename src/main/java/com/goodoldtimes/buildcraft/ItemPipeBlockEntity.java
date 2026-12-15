@@ -215,6 +215,7 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 			for (ItemPipeRule.Event<ItemStack> event : events) {
 				switch (event) {
 					case ItemPipeRule.Event.Out<ItemStack> out -> handOut(serverLevel, out.item(), direction(out.face()));
+					case ItemPipeRule.Event.Held<ItemStack> held -> dropAtCentre(held.item());
 					case ItemPipeRule.Event.Dropped<ItemStack> dropped -> {
 						TravelingItem<ItemStack> item = dropped.item();
 						if (stripes && convertTo == null && convertible(item.stack())) {

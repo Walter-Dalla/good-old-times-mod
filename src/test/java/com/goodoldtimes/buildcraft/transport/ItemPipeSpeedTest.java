@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import com.goodoldtimes.buildcraft.energy.MjSide;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
@@ -152,5 +153,44 @@ class ItemPipeSpeedTest {
 		ItemPipeRule.Exits<String> onlyBack = exits(f -> true, (f, s) -> f == MjSide.WEST);
 
 		assertInstanceOf(ItemPipeRule.Event.Dropped.class, firstEvent(rule, onlyBack));
+	}
+
+	@Test
+	void routingDecidesTheEnteringSpeed() {
+		List<Object> asked = new ArrayList<>();
+		ItemPipeRule.Routing<String> routing = new ItemPipeRule.Routing<>() {
+			@Override
+			public ItemPipeRule.Decision route(TravelingItem<String> item, List<MjSide> open) {
+				return null;
+			}
+
+			@Override
+			public float enteringSpeed(TravelingItem<String> item, float speed, boolean powered) {
+				asked.add(List.of(item.stack(), speed, powered));
+				return 0.05F;
+			}
+		};
+		TravelingItem<String> item = new TravelingItem<>("cobble", 0.2F, 0);
+		new ItemPipeRule<>(PipeMaterial.GOLD, ONE_EACH, routing).enter(item, MjSide.WEST, true);
+
+		// The routing is given the speed the item came with, not the one gold would give it.
+		assertEquals(List.of(List.of("cobble", 0.2F, true)), asked);
+		assertEquals(0.05F, item.speed());
+	}
+
+	@Test
+	void withoutRoutingTheMaterialDecides() {
+		ItemPipeRule.Routing<String> onlyExits = (item, open) -> null;
+		for (PipeMaterial material : new PipeMaterial[] {PipeMaterial.COBBLESTONE, PipeMaterial.STONE, PipeMaterial.GOLD}) {
+			for (boolean powered : new boolean[] {false, true}) {
+				float expected = ItemPipeRule.enteringSpeed(material, 0.15F, powered);
+				TravelingItem<String> noRouting = new TravelingItem<>("cobble", 0.15F, 0);
+				new ItemPipeRule<>(material, ONE_EACH, null).enter(noRouting, MjSide.WEST, powered);
+				assertEquals(expected, noRouting.speed());
+				TravelingItem<String> defaultBody = new TravelingItem<>("cobble", 0.15F, 0);
+				new ItemPipeRule<>(material, ONE_EACH, onlyExits).enter(defaultBody, MjSide.WEST, powered);
+				assertEquals(expected, defaultBody.speed());
+			}
+		}
 	}
 }
