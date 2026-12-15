@@ -57,7 +57,7 @@ Os valores de combustível são os da fornalha do jogo. Um combustível com reci
 | Campo | Valor ao ser criado | Quem escreve | Salvo |
 |---|---|---|---|
 | 11 espaços | vazios | jogador, automação, operação | sim, os itens |
-| queima total | 0 | o passo 3, com o valor do combustível tomado | sim |
+| queima total | 0 | o passo 3, com o valor do combustível tomado, ou 0 quando não há combustível (o original mantém o valor antigo, sem efeito visível: o tempo de queima já é 0) | sim |
 | tempo de queima | 0 | os passos 1 e 3 | sim |
 | progresso | 0 | o passo 4 | sim |
 | rotação | 0 (frente ao norte) | a colocação, pela direção em que o jogador olha | sim, como a direção do bloco |
