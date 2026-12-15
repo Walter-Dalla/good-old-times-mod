@@ -29,6 +29,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * Shift the wheel turns the page. The list comes from the server and only changes when asked for:
  * on opening, on a change of filter, after an order and with Refresh.
  * <p>
+ * The choice is the item clicked: it holds when the page turns or the filter hides it, until a click
+ * on an empty cell or a list that no longer has it. The original keeps the place clicked instead,
+ * and whatever item comes to that place becomes the chosen one.
+ * <p>
  * Esc or the inventory key closes it; the game goes on behind.
  */
 public class OrderScreen extends Screen {
@@ -68,9 +72,12 @@ public class OrderScreen extends Screen {
 		return pos;
 	}
 
-	/** Takes what the server says the network offers, in any order. */
+	/** Takes what the server says the network offers, in any order; an item gone from it is no longer chosen. */
 	void setEntries(List<OrderList.Entry<ItemKey>> entries) {
 		this.entries = entries;
+		if (entries.stream().noneMatch(entry -> entry.item().equals(selected))) {
+			selected = null;
+		}
 		rebuildList();
 	}
 
