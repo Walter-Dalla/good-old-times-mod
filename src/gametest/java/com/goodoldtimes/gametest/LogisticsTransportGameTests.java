@@ -570,6 +570,26 @@ public class LogisticsTransportGameTests {
 		}).thenSucceed();
 	}
 
+	/** A logic that takes an item about to go into the chest gets it with its face; nothing is inserted nor dropped. */
+	@GameTest(maxTicks = 60)
+	public void logicTakesTheItemBeforeTheChest(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		Probe logic = logistics(helper, pos);
+		helper.setBlock(pos.west(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.east(), Blocks.CHEST);
+		LogisticsPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.serverTick();
+		for (boolean takes : new boolean[] {true, false}) {
+			logic.takes = takes;
+			put(helper, pos, new ItemStack(Items.DIAMOND, 5), pipe.routerId());
+			ticks(pipe, 110);
+			check(helper, pipe.items().isEmpty() && groundCount(helper, Items.DIAMOND) == 0, "the item did not leave by the chest's face");
+			inChest(helper, pos.east(), Items.DIAMOND, takes ? 0 : 5);
+		}
+		check(helper, logic.offered.equals(List.of("5 diamond east", "5 diamond east")), "offered " + logic.offered);
+		helper.succeed();
+	}
+
 	/** A logic a test steers and reads. */
 	private static final class Probe extends PipeLogic {
 		private int wrenches;
@@ -577,6 +597,9 @@ public class LogisticsTransportGameTests {
 		/** What it answers for any item; null = it wants none. */
 		private SinkReply reply;
 		private boolean stillWants = true;
+		/** Whether it takes what is about to go into an inventory. */
+		private boolean takes;
+		private final List<String> offered = new ArrayList<>();
 		private final List<String> arrived = new ArrayList<>();
 		private final List<String> lost = new ArrayList<>();
 
@@ -618,6 +641,12 @@ public class LogisticsTransportGameTests {
 		@Override
 		public void lost(ItemStack stack) {
 			lost.add(text(stack));
+		}
+
+		@Override
+		public boolean takes(TravelingItem<ItemStack> item, Direction face) {
+			offered.add(text(item.stack()) + " " + face.getName());
+			return takes;
 		}
 
 		@Override
