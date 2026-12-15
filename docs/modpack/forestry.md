@@ -102,7 +102,7 @@ Hoje: feature `good-old-times:ore_apatite` (veio do jogo, 8 blocos, só em `#min
 
 ## Parte 2: fábrica e líquidos
 
-A parte 2 traz as oito máquinas de processamento, cinco líquidos novos e os recipientes que os levam. Todas as máquinas são de pedra, dureza 1,5, quebram com qualquer picareta, soltam o conteúdo dos espaços ao quebrar (o líquido dos tanques se perde) e usam o MJ das engrenagens, dos motores e dos canos.
+A parte 2 traz as oito máquinas de processamento, cinco líquidos novos e os recipientes que os levam. Todas as máquinas são de pedra, dureza 1,5, quebram com qualquer picareta e soltam o conteúdo dos espaços ao quebrar (o líquido dos tanques se perde). Todas, menos o umidificador, usam o MJ que chega dos motores e dos canos.
 
 - **Máquinas (oito):** fermentador (resíduo e líquido viram biomassa ou suco fermentado, com combustível de fermentação), alambique (biomassa vira biocombustível), engarrafadora (enche e esvazia latas e cápsulas), tanque de chuva (junta água enquanto chove, no clima de hoje do bloco), carpinteira (receita em grade, com líquido e caixa opcionais), umidificador (apodrece o trigo até a palhada, sem gastar MJ), centrífuga e espremedor (sementes, maçã e latas cheias viram líquido).
 - **Líquidos (cinco):** óleo de sementes, suco de maçã, mel, hidromel e leite. Nenhum vira bloco no mundo, como a biomassa. O hidromel não tem recipiente nem receita nesta execução; o recipiente do leite é o balde de leite do jogo.
