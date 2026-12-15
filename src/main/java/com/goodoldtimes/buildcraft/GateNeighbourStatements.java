@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
 import com.goodoldtimes.buildcraft.energy.EnergyStage;
 import com.goodoldtimes.buildcraft.energy.EngineFuel;
+import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.buildcraft.gate.GateMachine;
 import com.goodoldtimes.buildcraft.gate.Statements;
 
@@ -226,6 +227,7 @@ public final class GateNeighbourStatements {
 			case LAVA -> Fluids.LAVA;
 			case OIL -> BuildCraftFluids.OIL;
 			case FUEL -> BuildCraftFluids.FUEL;
+			case BIOFUEL -> ForestryFluids.BIOFUEL;
 		};
 		int fuelQty = combustion.fuelQty();
 		int coolantQty = combustion.coolantQty();

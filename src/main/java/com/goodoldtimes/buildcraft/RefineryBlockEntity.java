@@ -10,6 +10,7 @@ import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.factory.RefineryRecipe;
 import com.goodoldtimes.buildcraft.factory.RefineryRule;
 import com.goodoldtimes.buildcraft.gate.GateMachine;
+import com.goodoldtimes.forestry.ForestryFluids;
 
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
@@ -49,9 +50,13 @@ import net.minecraft.world.level.storage.ValueOutput;
 public class RefineryBlockEntity extends BlockEntity implements GateMachine {
 	/** Least world ticks between two syncs of a changed refinery. */
 	static final int SYNC_PERIOD = 20;
-	/** The refinery's recipes: 1 unit of oil and 10 MJ make 1 unit of fuel, one batch a tick. */
+	/**
+	 * The refinery's recipes, one batch a tick for 10 MJ: 1 unit of oil makes 1 of fuel and, from
+	 * Forestry, 4 units of biomass make 1 of biofuel.
+	 */
 	public static final List<RefineryRecipe<FluidVariant>> RECIPES = List.of(
-			new RefineryRecipe<>(FluidVariant.of(BuildCraftFluids.OIL), 1, null, 0, 10, FluidVariant.of(BuildCraftFluids.FUEL), 1, 1));
+			new RefineryRecipe<>(FluidVariant.of(BuildCraftFluids.OIL), 1, null, 0, 10, FluidVariant.of(BuildCraftFluids.FUEL), 1, 1),
+			new RefineryRecipe<>(FluidVariant.of(ForestryFluids.BIOMASS), 4, null, 0, 10, FluidVariant.of(ForestryFluids.BIOFUEL), 1, 1));
 	/** Index of the result slot for {@link #fluid(int)} and {@link #amount(int)}; the inputs are 0 and 1. */
 	public static final int RESULT = 2;
 	private static final String[] SLOT_TAGS = {"slot1", "slot2", "result"};

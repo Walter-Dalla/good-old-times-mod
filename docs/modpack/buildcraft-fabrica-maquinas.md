@@ -39,7 +39,14 @@ A refinaria tem três compartimentos de 4000 unidades: duas entradas e o resulta
 - **Encher.** Sem nenhum filtro, a primeira entrada recebe primeiro e a segunda recebe o resto; um compartimento aceita o próprio líquido, ou qualquer um quando está vazio. Com algum filtro, só recebem os compartimentos cujo filtro é aquele líquido.
 - **Tirar.** Só do compartimento do resultado.
 - **Receita.** Um compartimento com 0 unidades conta como vazio. Qualquer das entradas pode ter o primeiro líquido da receita. Uma receita de duas entradas precisa do segundo líquido na outra entrada; uma receita de uma entrada precisa da outra entrada vazia ou com o mesmo líquido, então óleo ao lado de água não acha receita.
-- **Receitas.** Há uma só: 1 unidade de óleo vira 1 de combustível, por 10 MJ, a cada tique. A lista é uma lista Java, não um tipo de receita do jogo: nenhum outro mod do pacote registra receita de refinaria.
+- **Receitas.** Há duas, na tabela abaixo, cada uma com um lote por tique no máximo. A lista é uma lista Java, não um tipo de receita do jogo: no pacote, só o BuildCraft e o Forestry registram receita de refinaria.
+
+| Entrada | Resultado | MJ por lote | Intervalo | De |
+|---|---|---|---|---|
+| 1 de óleo | 1 de combustível | 10 | 1 tique | BuildCraft |
+| 4 de biomassa | 1 de biocombustível | 10 | 1 tique | Forestry |
+
+Biomassa que não completa um lote (menos de 4 unidades) fica na entrada: a receita continua achada e a refinaria ativa, mas nada é feito e nenhum MJ é gasto.
 
 Energia: o reservatório recebe no mínimo e no máximo 25 MJ por vez, ativa com 25 e guarda até 1000. A refinaria nunca perde MJ com o tempo (no 1.2.5 o tique dela não passava pela atualização do reservatório, onde a perda acontece). Pede 25 MJ aos canos de energia enquanto está ativa e nada quando não está.
 
@@ -48,7 +55,7 @@ Um tique:
 1. Procura a receita. Sem receita, ou com o resultado guardando outro líquido, ou se o resultado passaria de 4000, a refinaria fica inativa e a animação desacelera.
 2. Senão fica ativa. Com o reservatório tendo pelo menos o MJ da receita, a animação acelera; quando o intervalo da receita passou desde a última vez, se as duas entradas estão presentes, gasta o MJ e, se gastou algo, tira as entradas e soma o resultado; se falta uma entrada, a animação desacelera. Com menos MJ que a receita, a animação desacelera.
 
-Com 10 MJ por tique, 1000 tiques transformam 1000 unidades de óleo em 1000 de combustível.
+Com 10 MJ por tique, 1000 tiques transformam 1000 unidades de óleo em 1000 de combustível, e 250 tiques (2500 MJ) transformam 1000 de biomassa em 250 de biocombustível.
 
 Animação: uma velocidade (começa em 1,0) e um estágio (começa em 0), os dois gravados. Acelerar leva a velocidade a 2,0 se está abaixo disso, ou soma 0,1 enquanto não passa de 5,0; desacelerar tira 0,1 enquanto a velocidade é pelo menos 1,0, ou senão faz o estágio descer 1 até 0. Ao mudar a velocidade, o estágio avança a parte inteira de estágio mais velocidade e, passando de 300, volta a 100. No cliente, cada tique avança o estágio do mesmo jeito quando a velocidade passa de 1,0, ou o faz descer 1 até 0.
 
