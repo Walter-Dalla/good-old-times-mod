@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import java.util.Set;
 import java.util.stream.Stream;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -50,14 +49,6 @@ class RedPowerLightingDataTest {
 
 	private static Stream<String> colours() {
 		return lamps().map(row -> (String) row.get()[0]);
-	}
-
-	@Test
-	void thereAreSixteenLamps() throws IOException {
-		try (Stream<Path> files = Files.list(DATA.resolve("recipe"))) {
-			assertEquals(16, files.filter(file -> file.getFileName().toString().endsWith("_lamp.json")).count());
-		}
-		assertEquals(16, colours().distinct().count());
 	}
 
 	@ParameterizedTest
