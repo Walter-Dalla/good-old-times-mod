@@ -51,6 +51,7 @@ public final class LogisticsBlocks {
 	public static void register() {
 		ITEMS.values().forEach(CoreCreativeTab::add);
 		ItemStorage.SIDED.registerForBlockEntity(ItemPipeBlockEntity::itemStorage, PIPE);
+		LogisticsLevel.register();
 	}
 
 	public static LogisticsPipeBlock block(LogisticsPipeKind kind) {
