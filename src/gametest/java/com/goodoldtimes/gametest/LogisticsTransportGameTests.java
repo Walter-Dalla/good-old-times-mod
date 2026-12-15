@@ -384,6 +384,137 @@ public class LogisticsTransportGameTests {
 		}).thenWaitUntil(() -> inChest(helper, NEAR.above(), Items.EMERALD, 3)).thenSucceed();
 	}
 
+	/** Two pipes want the item alike: it goes to the nearer one. */
+	@GameTest(maxTicks = 200)
+	public void nearestSinkWinsATie(GameTestHelper helper) {
+		Line line = new Line(helper);
+		line.nearSink().reply = wants(SinkPriority.ITEM_SINK);
+		line.sink.reply = wants(SinkPriority.ITEM_SINK);
+		helper.startSequence().thenWaitUntil(line::routed)
+				.thenExecute(() -> insert(helper, FIRST, Direction.WEST, new ItemStack(Items.DIAMOND, 5)))
+				.thenWaitUntil(() -> inChest(helper, NEAR.above(), Items.DIAMOND, 5))
+				.thenSucceed();
+	}
+
+	/** The farther pipe wants the item more: it passes the nearer one, which counts it as relayed. */
+	@GameTest(maxTicks = 200)
+	public void higherPriorityBeatsTheNearest(GameTestHelper helper) {
+		Line line = new Line(helper);
+		line.nearSink().reply = wants(SinkPriority.ITEM_SINK);
+		line.sink.reply = wants(SinkPriority.PASSIVE_SUPPLIER);
+		helper.startSequence().thenWaitUntil(line::routed)
+				.thenExecute(() -> insert(helper, FIRST, Direction.WEST, new ItemStack(Items.DIAMOND, 5)))
+				.thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 5))
+				.thenExecute(() -> check(helper, pipe(helper, NEAR).session().equals(new LogisticsPipeBlockEntity.Counters(0, 0, 1)),
+						"the nearer pipe counted " + pipe(helper, NEAR).session()))
+				.thenSucceed();
+	}
+
+	/**
+	 * An item that crosses the pipe at 30 normal speeds and may not wait drops thrown as one of five:
+	 * 0.2 blocks per tick to the east, give or take the scatter, where its own speed would give 0.7.
+	 */
+	@GameTest
+	public void droppedItemIsNotFasterThanFiveNormalSpeeds(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		logistics(helper, pos);
+		helper.setBlock(pos.west(), Blocks.CHEST);
+		TravelingItem<ItemStack> item = put(helper, pos, new ItemStack(Items.DIAMOND), null);
+		item.setTag(new RoutedTag(null, null, TransportMode.ACTIVE, true));
+		item.setSpeed(0.3F);
+		ticks(pipe(helper, pos), 2);
+		check(helper, groundCount(helper, Items.DIAMOND) == 1, "the diamond did not drop");
+		double east = helper.getEntities(EntityTypes.ITEM).getFirst().getDeltaMovement().x;
+		check(helper, east > 0.05 && east < 0.4, "thrown east at " + east);
+		helper.succeed();
+	}
+
+	/**
+	 * An item sent on request leaves a stone pipe at normal speed and has 30 times that from the
+	 * moment it enters the logistics pipe; one already faster than its mode keeps its speed.
+	 */
+	@GameTest(maxTicks = 200)
+	public void itemIsNeverSlowerThanItsMode(GameTestHelper helper) {
+		BlockPos stone = new BlockPos(2, 2, 3);
+		BlockPos pos = stone.east();
+		helper.setBlock(stone.west(), Blocks.CHEST);
+		helper.setBlock(stone, BuildCraftTransport.block(PipeKind.STONE_TRANSPORT_PIPE));
+		Probe logic = logistics(helper, pos);
+		helper.setBlock(pos.east(), Blocks.CHEST);
+		helper.startSequence().thenWaitUntil(() -> joined(helper, pos)).thenExecute(() -> {
+			TravelingItem<ItemStack> item = put(helper, stone, new ItemStack(Items.DIAMOND), pipe(helper, pos).routerId());
+			check(helper, item.speed() < 0.02F, "in the stone pipe at " + item.speed());
+		}).thenWaitUntil(() -> check(helper, !pipe(helper, pos).items().isEmpty(), "the item is not in the logistics pipe")).thenExecute(() -> {
+			float speed = pipe(helper, pos).items().getFirst().speed();
+			check(helper, Math.abs(speed - 0.3F) < 1.0E-6F, "in the logistics pipe at " + speed);
+			logic.host().sendUnrouted(new ItemStack(Items.EMERALD), Direction.WEST, 0.45F);
+			check(helper, pipe(helper, pos).items().getLast().speed() == 0.45F, "the faster item got " + pipe(helper, pos).items().getLast().speed());
+		}).thenWaitUntil(() -> inChest(helper, pos.east(), Items.DIAMOND, 1)).thenSucceed();
+	}
+
+	/**
+	 * An item reaches its destination, which no longer wants it: though that pipe would still be the
+	 * first choice for a new item, this one goes on to another pipe.
+	 */
+	@GameTest(maxTicks = 200)
+	public void unwantedItemAtItsDestinationIsRoutedAgain(GameTestHelper helper) {
+		Line line = new Line(helper);
+		line.source.stillWants = false;
+		line.source.reply = wants(SinkPriority.PASSIVE_SUPPLIER);
+		line.sink.reply = wants(SinkPriority.ITEM_SINK);
+		helper.startSequence().thenWaitUntil(line::routed)
+				.thenExecute(() -> put(helper, FIRST, new ItemStack(Items.DIAMOND, 5), pipe(helper, FIRST).routerId()))
+				.thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 5))
+				.thenExecute(() -> {
+					check(helper, line.source.arrived.isEmpty() && line.source.lost.equals(List.of("5 diamond")),
+							"at the first pipe arrived " + line.source.arrived + ", lost " + line.source.lost);
+					check(helper, line.sink.arrived.equals(List.of("5 diamond")), "at the last arrived " + line.sink.arrived);
+				})
+				.thenSucceed();
+	}
+
+	/** Three stacks queued at once enter the pipe one per tick, in order. */
+	@GameTest
+	public void oneQueuedStackLeavesPerTick(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		PipeHost host = logistics(helper, pos).host();
+		LogisticsPipeBlockEntity pipe = pipe(helper, pos);
+		for (int count = 1; count <= 3; count++) {
+			host.send(new ItemStack(Items.DIAMOND, count), Direction.UP, null, TransportMode.UNKNOWN);
+		}
+		check(helper, pipe.items().isEmpty(), "a stack entered before any tick");
+		for (int count = 1; count <= 3; count++) {
+			pipe.serverTick();
+			check(helper, pipe.items().size() == count && pipe.items().getLast().stack().getCount() == count,
+					"after tick " + count + " the pipe holds " + pipe.items().size() + " items");
+		}
+		pipe.serverTick();
+		check(helper, pipe.items().size() == 3 && pipe.session().sent() == 3, "sent " + pipe.session().sent());
+		helper.succeed();
+	}
+
+	/**
+	 * A chest with no room is still a face the item is delivered to: it drops there, and does not go
+	 * back to the plain pipe beside.
+	 */
+	@GameTest
+	public void deliveryToAFullChestDropsTheItem(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos.west(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		Probe logic = logistics(helper, pos);
+		helper.setBlock(pos.east(), Blocks.CHEST);
+		for (int slot = 0; slot < chest(helper, pos.east()).getContainerSize(); slot++) {
+			chest(helper, pos.east()).setItem(slot, new ItemStack(Items.STONE, 64));
+		}
+		LogisticsPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.serverTick();
+		put(helper, pos, new ItemStack(Items.DIAMOND, 5), pipe.routerId());
+		ticks(pipe, 110);
+		check(helper, logic.arrived.equals(List.of("5 diamond")) && logic.lost.isEmpty(), "arrived " + logic.arrived + ", lost " + logic.lost);
+		check(helper, groundCount(helper, Items.DIAMOND) == 5, groundCount(helper, Items.DIAMOND) + " diamonds on the ground");
+		helper.succeed();
+	}
+
 	/** A logic a test steers and reads. */
 	private static final class Probe extends PipeLogic {
 		private int wrenches;
