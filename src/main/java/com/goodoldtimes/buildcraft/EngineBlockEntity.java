@@ -12,6 +12,7 @@ import com.goodoldtimes.buildcraft.energy.EngineRule;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
+import com.goodoldtimes.forestry.ForestryFluids;
 
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
@@ -224,8 +225,8 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 	}
 
 	/**
-	 * The combustion rule's bucket step, every tick: a bucket of lava, oil or fuel in the slot goes
-	 * to the fuel tank, a water bucket to the coolant tank, only when the tank takes the whole
+	 * The combustion rule's bucket step, every tick: a bucket of lava, oil, fuel or biofuel in the
+	 * slot goes to the fuel tank, a water bucket to the coolant tank, only when the tank takes the whole
 	 * bucket; the empty bucket stays in the slot.
 	 */
 	void tryBucket(CombustionEngineRule combustion) {
@@ -240,6 +241,7 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 		EngineFuel fuel = stack.is(Items.LAVA_BUCKET) ? EngineFuel.LAVA
 				: stack.is(BuildCraftFluids.OIL_BUCKET) ? EngineFuel.OIL
 				: stack.is(BuildCraftFluids.FUEL_BUCKET) ? EngineFuel.FUEL
+				: stack.is(ForestryFluids.BIOFUEL_BUCKET) ? EngineFuel.BIOFUEL
 				: null;
 		if (fuel != null && combustion.fillFuel(fuel, CombustionEngineRule.BUCKET, false) == CombustionEngineRule.BUCKET) {
 			combustion.fillFuel(fuel, CombustionEngineRule.BUCKET, true);
@@ -258,13 +260,22 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 		return tanks;
 	}
 
+	/** The fuel kind the combustion engine burns this fluid as, or null when it is no fuel. */
+	private static @Nullable EngineFuel fuelOf(Fluid fluid) {
+		return fluid == Fluids.LAVA ? EngineFuel.LAVA
+				: fluid == BuildCraftFluids.OIL ? EngineFuel.OIL
+				: fluid == BuildCraftFluids.FUEL ? EngineFuel.FUEL
+				: fluid == ForestryFluids.BIOFUEL ? EngineFuel.BIOFUEL
+				: null;
+	}
+
 	/** What the combustion engine's tanks held, for a transaction to roll back to. */
 	private record TankSnapshot(@Nullable EngineFuel fuel, int fuelQty, int coolantQty) {
 	}
 
 	/**
 	 * The combustion engine's two tanks seen from outside: insert only. Water goes to the coolant
-	 * tank; lava, oil and fuel to the fuel tank under the rule's one-kind rule. Inserts are counted
+	 * tank; lava, oil, fuel and biofuel to the fuel tank under the rule's one-kind rule. Inserts are counted
 	 * in whole units, rounded down.
 	 */
 	private final class Tanks extends SnapshotParticipant<TankSnapshot> implements InsertionOnlyStorage<FluidVariant> {
@@ -290,10 +301,7 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 				}
 				return accepted * DROPLETS_PER_UNIT;
 			}
-			EngineFuel fuel = fluid == Fluids.LAVA ? EngineFuel.LAVA
-					: fluid == BuildCraftFluids.OIL ? EngineFuel.OIL
-					: fluid == BuildCraftFluids.FUEL ? EngineFuel.FUEL
-					: null;
+			EngineFuel fuel = fuelOf(fluid);
 			if (fuel == null) {
 				return 0;
 			}

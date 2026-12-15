@@ -56,14 +56,14 @@ class CombustionEngineRuleTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({"LAVA, 1, 20000", "OIL, 2, 10000", "FUEL, 5, 50000"})
+	@CsvSource({"LAVA, 1, 20000", "OIL, 2, 10000", "FUEL, 5, 50000", "BIOFUEL, 5, 40000"})
 	void fuelNumbers(EngineFuel fuel, int perTick, int total) {
 		assertEquals(perTick, fuel.perTick());
 		assertEquals(total, fuel.totalBurningTime());
 	}
 
 	@ParameterizedTest
-	@CsvSource({"LAVA, 21", "OIL, 22", "FUEL, 255"})
+	@CsvSource({"LAVA, 21", "OIL, 22", "FUEL, 255", "BIOFUEL, 205"})
 	void oneUnitOfEachFuel(EngineFuel fuel, int expected) {
 		CombustionEngineRule engine = engine();
 		assertEquals(1, engine.fillFuel(fuel, 1, true));
@@ -79,6 +79,36 @@ class CombustionEngineRuleTest {
 		assertEquals(0, engine.burnTime());
 		assertFalse(engine.burning());
 		assertEquals(fuel, engine.fuel());
+	}
+
+	/** Heat and energy are put back to 0 each tick: no explosion and no cap gets in the way of the count. */
+	@Test
+	void biofuelBurnsFortyThousandTicksABucket() {
+		CombustionEngineRule engine = engine();
+		assertEquals(1000, engine.fillFuel(EngineFuel.BIOFUEL, CombustionEngineRule.BUCKET, true));
+
+		int spending = 0;
+		int burning = 0;
+		int energy = 0;
+		for (long time = 1; time <= 60000; time++) {
+			int fuelBefore = engine.fuelQty();
+			int burnBefore = engine.burnTime();
+			engine.tick(true, time, null);
+			if (engine.fuelQty() < fuelBefore) {
+				spending++;
+			} else if (engine.burnTime() < burnBefore) {
+				burning++;
+			}
+			energy += engine.energy();
+			engine.setEnergy(0);
+			engine.setHeat(0);
+		}
+
+		// stepped: 1000 ticks that spend a unit, 40000 that burn it, 5 MJ in each
+		assertEquals(1000, spending);
+		assertEquals(40000, burning);
+		assertEquals(205000, energy);
+		assertEquals(List.of(), explosions);
 	}
 
 	@Test

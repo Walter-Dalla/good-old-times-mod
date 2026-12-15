@@ -6,10 +6,12 @@ import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.EngineBlock;
 import com.goodoldtimes.buildcraft.EngineBlockEntity;
 import com.goodoldtimes.buildcraft.EngineKind;
+import com.goodoldtimes.buildcraft.EngineMenu;
 import com.goodoldtimes.buildcraft.OilDepositFeature;
 import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
 import com.goodoldtimes.buildcraft.energy.EngineFuel;
 import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
+import com.goodoldtimes.forestry.ForestryFluids;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
@@ -372,6 +374,37 @@ public class BuildCraftGameTests {
 			check(helper, rule.energy() > 0, "energy " + rule.energy());
 			check(helper, rule.heat() > 0, "heat " + rule.heat());
 			check(helper, rule.fuelQty() < CombustionEngineRule.BUCKET, "oil " + rule.fuelQty());
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A biofuel bucket in the slot of a powered engine: the empty bucket stays, the engine burns it,
+	 * the menu says fuel kind 4, the kind survives a save, and a side face takes more of the fluid.
+	 */
+	@GameTest
+	public void combustionEngineBurnsBiofuel(GameTestHelper helper) {
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		CombustionEngineRule rule = (CombustionEngineRule) engine.rule();
+		engine.setItem(EngineBlockEntity.SLOT, new ItemStack(ForestryFluids.BIOFUEL_BUCKET));
+		helper.setBlock(ENGINE.west(), Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(15, () -> {
+			check(helper, engine.getItem(EngineBlockEntity.SLOT).is(Items.BUCKET), "the slot holds " + engine.getItem(EngineBlockEntity.SLOT));
+			check(helper, rule.fuel() == EngineFuel.BIOFUEL && rule.fuelQty() == CombustionEngineRule.BUCKET - 1,
+					"the tank holds " + rule.fuelQty() + " of " + rule.fuel());
+			check(helper, rule.energy() > 0 && rule.heat() > 0, "energy " + rule.energy() + ", heat " + rule.heat());
+			EngineMenu menu = EngineMenu.server(1, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), engine);
+			check(helper, menu.data(EngineMenu.DATA_FUEL_KIND) == 4, "the menu says fuel kind " + menu.data(EngineMenu.DATA_FUEL_KIND));
+			CombustionEngineRule back = (CombustionEngineRule) reload(helper, engine, "fuel").rule();
+			check(helper, back.fuel() == EngineFuel.BIOFUEL, "loaded " + back.fuel());
+			int before = rule.fuelQty();
+			Storage<FluidVariant> side = FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), Direction.NORTH);
+			try (Transaction transaction = Transaction.openOuter()) {
+				side.insert(FluidVariant.of(ForestryFluids.BIOFUEL), FluidConstants.BUCKET, transaction);
+				transaction.commit();
+			}
+			check(helper, rule.fuelQty() == before + CombustionEngineRule.BUCKET, "the side left " + rule.fuelQty());
 			helper.succeed();
 		});
 	}
