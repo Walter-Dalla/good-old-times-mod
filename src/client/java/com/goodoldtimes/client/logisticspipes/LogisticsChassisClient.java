@@ -12,5 +12,6 @@ public final class LogisticsChassisClient {
 	/** Called from {@code LogisticsPipesClient.register()}. */
 	public static void register() {
 		MenuScreens.register(LogisticsCoreClient.screens(), LogisticsChassis.CHASSIS_MENU, ChassisScreen::new);
+		MenuScreens.register(LogisticsCoreClient.screens(), LogisticsChassis.EXTRACTOR_MENU, ExtractorScreen::new);
 	}
 }
