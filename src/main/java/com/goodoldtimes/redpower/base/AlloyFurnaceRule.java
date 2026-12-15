@@ -93,14 +93,4 @@ public final class AlloyFurnaceRule {
 		}
 		return active != wasActive;
 	}
-
-	/** The fire left on a gauge of {@code n} steps. */
-	public int burnScaled(int n) {
-		return totalBurn == 0 ? 0 : burnTime * n / totalBurn;
-	}
-
-	/** The progress on a gauge of {@code n} steps. */
-	public int cookScaled(int n) {
-		return cookTime * n / COOK_TICKS;
-	}
 }

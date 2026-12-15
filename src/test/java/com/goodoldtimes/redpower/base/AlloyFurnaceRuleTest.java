@@ -67,8 +67,6 @@ class AlloyFurnaceRuleTest {
 	@Test
 	void startsCold() {
 		assertState(0, 0, 0, false);
-		assertEquals(0, rule.burnScaled(14));
-		assertEquals(0, rule.cookScaled(24));
 		assertEquals(200, AlloyFurnaceRule.COOK_TICKS);
 		assertEquals(13, AlloyFurnaceRule.LIGHT);
 	}
@@ -187,14 +185,5 @@ class AlloyFurnaceRuleTest {
 		assertEquals(0, loaded.cookTime());
 		assertEquals(1401, loaded.burnTime());
 		assertTrue(loaded.active());
-	}
-
-	@Test
-	void gauges() {
-		rule.restore(1600, 1451, 150, true);
-		assertEquals(12, rule.burnScaled(14));
-		assertEquals(18, rule.cookScaled(24));
-		rule.restore(1600, 1402, 199, true);
-		assertEquals(23, rule.cookScaled(24));
 	}
 }
