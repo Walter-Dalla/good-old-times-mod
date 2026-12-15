@@ -1,0 +1,15 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower plants recipes
+c63c33ffbd4518d1e5e5bf97a80808d4aa1aa647 data/good-old-times/advancement/recipes/building_blocks/blue_wool_from_indigo_dye.json
+1718928e4ac22f6dd5fdff8bd06748576623aed9 data/good-old-times/advancement/recipes/misc/cyan_dye_from_indigo_dye.json
+9b58451cbf67893818422247c0efce2eb2c84198 data/good-old-times/advancement/recipes/misc/indigo_dye.json
+3b70619fd3a6ca216199c17bb0562f617652e9dc data/good-old-times/advancement/recipes/misc/light_blue_dye_from_indigo_dye.json
+a3a2dcc5847a28722a71661e5bd457a600ba093a data/good-old-times/advancement/recipes/misc/magenta_dye_from_indigo_dye_and_pink.json
+16864e47a4a52f0ef81406fe89e5c8e88ec0c2ba data/good-old-times/advancement/recipes/misc/magenta_dye_from_indigo_dye_and_white.json
+de4057be55b33fd3b51b30e72f4b6ed1ac6b83a9 data/good-old-times/advancement/recipes/misc/purple_dye_from_indigo_dye.json
+19913694f0bf9e9a17ceb59a49b87f8bf7763fff data/good-old-times/recipe/blue_wool_from_indigo_dye.json
+d6c0a12a4ebc68df0c9b6f6e3cf6b8b6d7a27d17 data/good-old-times/recipe/cyan_dye_from_indigo_dye.json
+69a02ad2da379d018714308f2d068fc6c6df27eb data/good-old-times/recipe/indigo_dye.json
+da3d82e41147a74df4547d64ddd8bd238b60b34f data/good-old-times/recipe/light_blue_dye_from_indigo_dye.json
+0aef73961c4e76699cf381e0b8a359bcd1153b05 data/good-old-times/recipe/magenta_dye_from_indigo_dye_and_pink.json
+4ff0a56700cf0250a91bd96d2762f1f8b7b9c215 data/good-old-times/recipe/magenta_dye_from_indigo_dye_and_white.json
+48725a7d97c77d9f09f14512ad224c3909515376 data/good-old-times/recipe/purple_dye_from_indigo_dye.json
