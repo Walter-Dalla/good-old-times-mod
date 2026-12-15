@@ -1,6 +1,7 @@
 package com.goodoldtimes.client.datagen;
 
 import com.goodoldtimes.logisticspipes.LogisticsItems;
+import com.goodoldtimes.logisticspipes.logic.ModuleKind;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -32,6 +33,9 @@ final class LogisticsItemsData {
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.generateFlatItem(LogisticsItems.NETWORK_MONITOR, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(LogisticsItems.REMOTE_ORDERER, ModelTemplates.FLAT_ITEM);
+			for (ModuleKind kind : ModuleKind.values()) {
+				generators.generateFlatItem(LogisticsItems.module(kind), ModelTemplates.FLAT_ITEM);
+			}
 		}
 
 		@Override

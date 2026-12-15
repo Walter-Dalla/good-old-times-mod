@@ -727,6 +727,15 @@ Laser, mesa de montagem, chips, fios e portões.
 |---|---|---|---|
 | `good-old-times:logistics_network_monitor` | item | `logisticspipes` | logistics |
 | `good-old-times:logistics_remote_orderer` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_blank` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_item_sink` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_passive_supplier` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_extractor` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_extractor_mk2` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_polymorphic_item_sink` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_quick_sort` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_terminus` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_provider` | item | `logisticspipes` | logistics |
 
 ### Compact Solars
 
