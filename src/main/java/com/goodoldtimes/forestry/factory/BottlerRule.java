@@ -140,23 +140,33 @@ public final class BottlerRule {
 	}
 
 	/**
-	 * For loading, after the slots are loaded. As the original, the machine looks up at once what
-	 * to fill, so a container under way starts its count again.
+	 * For loading: the saved values, as they are. The container under way goes on from its saved
+	 * count; the next {@link #update} starts the count again only if there is something else to fill.
 	 *
+	 * @param filling what {@link #filling} answered when saved, or null
 	 * @param pendingProduct the filled container waiting for the product slot, or null
 	 */
-	public void restore(String fluid, int amount, int fillingTime, int fillingTotalTime, String pendingProduct) {
+	public void restore(String fluid, int amount, String filling, int fillingTime, int fillingTotalTime,
+			String pendingProduct) {
 		tank.setFluid(fluid);
 		tank.setAmount(amount);
-		this.fillingTime = fillingTime;
-		this.fillingTotalTime = fillingTotalTime;
 		this.pendingProduct = pendingProduct;
-		recipe = null;
-		checkRecipe();
+		recipe = fillingTime > 0 ? LiquidContainers.byFilled(filling) : null;
+		if (recipe == null) {
+			resetTimes();
+		} else {
+			this.fillingTime = fillingTime;
+			this.fillingTotalTime = fillingTotalTime;
+		}
 	}
 
 	public Tank tank() {
 		return tank;
+	}
+
+	/** The filled form of the container under way, or null when there is nothing to fill. */
+	public String filling() {
+		return recipe == null ? null : recipe.filled();
 	}
 
 	/** Work steps left for the container under way. */

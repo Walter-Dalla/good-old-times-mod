@@ -253,14 +253,72 @@ class BottlerRuleTest {
 		assertFalse(BottlerRule.acceptsEmpty("minecraft:dirt"));
 	}
 
-	// MachineBottler.readFromNBT
+	/** A new machine over the same slots, loaded with what this one saves. */
+	private BottlerRule reloaded() {
+		BottlerRule loaded = new BottlerRule(host);
+		loaded.restore(rule.tank().fluid(), rule.tank().amount(), rule.filling(), rule.fillingTime(),
+				rule.fillingTotalTime(), rule.pendingProduct());
+		return loaded;
+	}
+
+	// Not as MachineBottler.readFromNBT, which starts the count again: the owner's rule.
 	@Test
-	void loadingStartsTheContainerUnderWayAgain() {
+	void loadingGoesOnWithTheContainerUnderWay() {
+		rule.fill(WATER, 2000, true);
+		host.put(0, CAN, 2);
+		for (int i = 1; i <= 3; i++) {
+			assertTrue(step());
+		}
+		BottlerRule loaded = reloaded();
+		assertEquals(WATER_CAN, loaded.filling());
+		assertEquals(2, loaded.fillingTime());
+		assertEquals(5, loaded.fillingTotalTime());
+		loaded.update();
+		assertTrue(loaded.work());
+		assertEquals(0, host.counts[1]);
+		loaded.update();
+		assertTrue(loaded.work());
+		assertEquals(WATER_CAN, host.items[1]);
+		assertEquals(1, host.counts[1]);
+		assertEquals(1000, loaded.tank().amount());
+		assertEquals(5, loaded.fillingTime());
+	}
+
+	@Test
+	void loadingStartsAgainWhenTheContainerChanged() {
+		rule.fill(WATER, 2000, true);
 		host.put(0, CAN, 1);
-		rule.restore(WATER, 3000, 2, 5, WATER_CAN);
-		assertEquals(WATER, rule.tank().fluid());
-		assertState(3000, 1, 0, 5, 5, WATER_CAN);
-		assertFalse(step());
-		assertState(3000, 1, 1, 5, 5, null);
+		for (int i = 1; i <= 3; i++) {
+			assertTrue(step());
+		}
+		BottlerRule loaded = reloaded();
+		host.put(0, WAX, 1);
+		loaded.update();
+		assertEquals("good-old-times:wax_capsule_water", loaded.filling());
+		assertEquals(5, loaded.fillingTime());
+
+		loaded = reloaded();
+		host.put(0, null, 0);
+		loaded.update();
+		assertNull(loaded.filling());
+		assertEquals(0, loaded.fillingTime());
+		assertEquals(0, loaded.fillingTotalTime());
+	}
+
+	@Test
+	void loadingKeepsTheWaitingProduct() {
+		rule.fill(WATER, 1000, true);
+		host.put(0, CAN, 1);
+		host.put(1, WATER_CAN, 64);
+		for (int i = 1; i <= 5; i++) {
+			assertTrue(step());
+		}
+		BottlerRule loaded = reloaded();
+		assertEquals(WATER_CAN, loaded.pendingProduct());
+		host.put(1, null, 0);
+		loaded.update();
+		assertFalse(loaded.work());
+		assertEquals(1, host.counts[1]);
+		assertNull(loaded.pendingProduct());
 	}
 }

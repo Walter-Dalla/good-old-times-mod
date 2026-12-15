@@ -114,6 +114,7 @@ O que cada máquina salva, com o nome que o original usava. Os compartimentos (`
 | líquido e quantidade do tanque | `tank` | `ResourceTank` (`liquidId`, `liquidMeta`, `quantity`) |
 | passos que faltam | `fillingTime` | `FillingTime` |
 | passos do recipiente atual | `fillingTotalTime` | `FillingTotalTime` |
+| o que está enchendo (id do recipiente cheio) | `filling` | nenhuma: o original procurava de novo ao carregar (ver § Diferenças e manias) |
 | recipiente cheio pendente | `pendingProduct` | `PendingProducts` (lista, que nunca passava de um) |
 | — | não existe aqui | `ProductPending` (o original salvava, mas nunca ligava) |
 
@@ -137,13 +138,14 @@ Manias do original mantidas, porque o jogador as via:
 - **A garrafa de água vale um balde inteiro.** Uma garrafa põe 1000 unidades num tanque, e encher uma garrafa gasta 1000.
 - **Latas e cápsulas se perdem.** Esvaziada numa máquina, a lata ou cápsula some; só balde e garrafa voltam vazios.
 - **Suco não é combustível de motor.** O original tentava registrar o suco como combustível do motor a biogás, mas o gravava no lugar do mel; o suco nunca queimou.
-- **A engarrafadora recomeça ao carregar.** Ao abrir o mundo ela procura de novo o que encher, e a contagem do recipiente em curso volta aos 5 passos (a energia já gasta nele se perde; recipiente e líquido não, porque só saem no último passo).
 - **A engarrafadora enche um a mais.** Com a saída cheia ela ainda enche um recipiente, que fica pendente. O tanque de chuva olha a saída antes de começar.
 - **O passo de começo do tanque de chuva também gasta energia**, por isso são 11 passos e não 10.
 
 Diferença: no original, o tanque de chuva era recusado nos biomas de gelo e de deserto, por uma lista fixa vista quando o bloco era posto; nos outros, bastava chover no mundo. Aqui vale o tempo de hoje no próprio bloco: é recusado onde o bioma não tem precipitação ou onde cai neve (decisão do dono do projeto, 2026-12-14).
 
-Diferença: o recipiente pendente do tanque de chuva não era salvo no original, e sair do mundo nessa hora o perdia. Aqui ele é salvo e restaurado.
+Diferença: no original, a engarrafadora recomeçava ao carregar o mundo: a contagem do recipiente em curso voltava aos 5 passos, e a energia já gasta nele se perdia. Aqui ela continua de onde parou; a contagem só recomeça se o que há para encher mudou (decisão do dono do projeto, 2026-12-15, para todas as máquinas).
+
+Diferença: o recipiente pendente do tanque de chuva não era salvo no original, e sair do mundo nessa hora o perdia. Aqui ele é salvo e restaurado (mesma decisão).
 
 Diferença: a automação do original seguia a regra dos canos do BuildCraft, que alcançavam qualquer face; aqui a mesma regra vale, em qualquer face, para todo bloco que use a busca de itens e de fluidos do Fabric, funis incluídos.
 
