@@ -631,5 +631,11 @@
 	"block.good-old-times.bio_generator": "Bio Generator",
 	"container.good-old-times.peat_fired_engine": "Peat-Fired Engine",
 	"container.good-old-times.bio_generator": "Bio Generator",
-	"container.good-old-times.biogas_engine": "Biogas Engine"
+	"container.good-old-times.biogas_engine": "Biogas Engine",
+	"block.good-old-times.music_box": "Music Box",
+	"jukebox_song.good-old-times.still_alive": "Still Alive",
+	"jukebox_song.good-old-times.want_you_gone": "Want You Gone",
+	"jukebox_song.good-old-times.oot_secret": "Secret Jingle",
+	"block.good-old-times.ender_chest": "Ender Chest",
+	"item.good-old-times.ender_pouch": "Ender Pouch"
 }

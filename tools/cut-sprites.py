@@ -38,6 +38,7 @@ WHOLE = "whole"
 BC_CORE = "buildcraft-client-A-core-3.1.5.zip"
 IC2 = "industrialcraft-2-client_1.95b.jar"
 FORESTRY = "forestry-client-A-1.4.4.5-FTB.jar"
+ENDER_STORAGE = "EnderStorage-Client 1.1.1.zip"
 
 # Entries inside the archives.
 _BC = "net/minecraft/src/buildcraft/"
@@ -49,6 +50,14 @@ IC2_CABLES = (IC2, "ic2/sprites/block_cable.png")
 IC2_ITEMS = (IC2, "ic2/sprites/item_0.png")
 FORESTRY_ITEMS = (FORESTRY, "gfx/items/items.png")
 FORESTRY_BLOCKS = (FORESTRY, "gfx/blocks/blocks.png")
+_ES = "codechicken/enderstorage/"
+ENDER_POUCH = (ENDER_STORAGE, _ES + "EnderPouch.png")
+
+# EnderStorage colour order (the wool order), index 0..15.
+ENDER_COLOURS = (
+    "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+    "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black",
+)
 
 
 def _whole(archive, entry):
@@ -271,7 +280,17 @@ SPRITES = {
     "gui/container/peat_fired_engine.png": _whole(FORESTRY, "gfx/gui/peatengine.png"),
     "gui/container/biogas_engine.png": _whole(FORESTRY, "gfx/gui/bioengine.png"),
     "gui/container/bio_generator.png": _whole(FORESTRY, "gfx/gui/generator.png"),
+    # Ender chest (TileEnderChestRenderer): the chest skin, the button colours and the pearl's map.
+    "entity/ender_chest/chest.png": _whole(ENDER_STORAGE, _ES + "EnderChest.png"),
+    "entity/ender_chest/buttons.png": _whole(ENDER_STORAGE, _ES + "buttons.png"),
+    "entity/ender_chest/pearl.png": _whole(ENDER_STORAGE, _ES + "hedronmap.png"),
+    # Ender pouch (ItemEnderPouch): closed and open bag, then one tile per button and colour (row b, column colour).
+    "item/ender_pouch/closed.png": _tile(ENDER_POUCH, 0),
+    "item/ender_pouch/open.png": _tile(ENDER_POUCH, 1),
 }
+for _button in range(1, 4):
+    for _colour, _name in enumerate(ENDER_COLOURS):
+        SPRITES[f"item/ender_pouch/button_{_button}_{_name}.png"] = _tile(ENDER_POUCH, _button * 16 + _colour)
 
 
 # ---------------------------------------------------------------- PNG reading

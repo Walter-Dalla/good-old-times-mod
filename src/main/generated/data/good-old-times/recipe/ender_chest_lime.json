@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:chest",
+    "O": "minecraft:obsidian",
+    "W": "minecraft:lime_wool",
+    "b": "minecraft:blaze_rod",
+    "p": "minecraft:ender_pearl"
+  },
+  "pattern": [
+    "bWb",
+    "OCO",
+    "bpb"
+  ],
+  "result": {
+    "components": {
+      "good-old-times:ender_frequency": 1365
+    },
+    "id": "good-old-times:ender_chest"
+  }
+}

@@ -788,3 +788,27 @@ Entidade da área: `good-old-times:portal_projectile` (o disparo da arma, não s
 Payloads da área: `good-old-times:portal_fire` (disparar uma cor, do cliente para o servidor, um byte; `PortalGunActions.FirePayload`), `good-old-times:portal_reset` (fechar os portais do par da arma, do cliente para o servidor, vazio; `PortalGunActions.ResetPayload`) e `good-old-times:portal_open` (quais portais do par da arma na mão estão abertos, do servidor para o cliente, um byte: 1 azul, 2 laranja; `PortalGunActions.OpenPortalsPayload`); pacote `portalgun`, execução portalgun-core.
 
 Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portalgun.fire_blue`, `portalgun.fire_orange`, `portalgun.open_blue`, `portalgun.open_orange`, `portalgun.invalid_surface`, `portalgun.close`, `portalgun.enter`, `portalgun.exit`, `portalgun.equip` e `portalgun.reset`, todos no espaço `good-old-times` (`PortalGunSounds`, arquivos em `sounds.json`, pacote `portalgun`, execução portalgun-core).
+
+### MusicBox
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:music_box` | bloco | `musicbox` | storage-music |
+| `good-old-times:music_box` | item | `musicbox` | storage-music |
+| `good-old-times:music_box` | entidade de bloco | `musicbox` | storage-music |
+
+Payloads da área: `good-old-times:music_box_open` (abrir a tela da caixa, do servidor para o cliente, posição e música; `MusicBoxPayloads.OpenScreen`), `good-old-times:music_box_play` (tocar a música de uma caixa, do servidor para o cliente, posição e música; `MusicBoxPayloads.Play`) e `good-old-times:music_box_select` (escolher a música de uma caixa, do cliente para o servidor, posição e música; `MusicBoxPayloads.SelectSong`); pacote `musicbox`, execução storage-music.
+
+As três músicas do jar original: eventos de som `good-old-times:musicbox.still_alive`, `good-old-times:musicbox.want_you_gone` e `good-old-times:musicbox.oot_secret` (`MusicBoxSounds`, arquivos em `sounds/musicbox/`) e músicas de toca-discos `good-old-times:still_alive`, `good-old-times:want_you_gone` e `good-old-times:oot_secret` (dados em `data/good-old-times/jukebox_song/`); pacote `musicbox`, execução storage-music.
+
+### EnderStorage
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:ender_chest` | bloco | `enderstorage` | storage-music |
+| `good-old-times:ender_chest` | item | `enderstorage` | storage-music |
+| `good-old-times:ender_chest` | entidade de bloco | `enderstorage` | storage-music |
+| `good-old-times:ender_pouch` | item | `enderstorage` | storage-music |
+| `good-old-times:ender_chest_dye` | tipo de receita | `enderstorage` | storage-music |
+
+Componente de dados da área: `good-old-times:ender_frequency` (a frequência de um baú do Ender como item, um inteiro de 0 a 4095; salvo com a pilha e enviado ao cliente; `EnderStorage.FREQUENCY`). Dados salvos do mundo da área: `good-old-times:ender_storage` (os inventários de todas as frequências, guardados com o Overworld; `EnderStorageState`). Payload da área: `good-old-times:ender_open` (do servidor para o cliente, quando uma frequência passa a ter alguém com ela aberta ou deixa de ter; `EnderOpenPayload`). Pacote `enderstorage`, execução storage-music. Ficam fora da tabela pelo mesmo motivo de `good-old-times:charge`. Ids só do cliente: o renderizador de modelo especial `good-old-times:ender_chest` (o item do baú desenhado como o baú; `EnderChestItemRenderer`) e as propriedades de modelo de item `good-old-times:ender_colour` (a cor de um botão da frequência; `EnderPouchModelProperties.Colour`) e `good-old-times:ender_open` (a frequência aberta, segundo o payload `good-old-times:ender_open`; `EnderPouchModelProperties.Open`).

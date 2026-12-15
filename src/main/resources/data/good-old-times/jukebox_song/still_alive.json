@@ -1,0 +1,8 @@
+{
+  "comparator_output": 1,
+  "description": {
+    "translate": "jukebox_song.good-old-times.still_alive"
+  },
+  "length_in_seconds": 176.48,
+  "sound_event": "good-old-times:musicbox.still_alive"
+}

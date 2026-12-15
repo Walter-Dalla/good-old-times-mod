@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "good-old-times:item/ender_chest",
+    "model": {
+      "type": "good-old-times:ender_chest"
+    }
+  }
+}
