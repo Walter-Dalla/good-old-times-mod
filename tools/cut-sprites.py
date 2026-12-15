@@ -343,6 +343,16 @@ for _colour, _name in enumerate(ENDER_COLOURS):
     SPRITES[f"item/{_name}_lumar.png"] = _tile(RP_BASE_ITEMS, 32 + _colour)
     SPRITES[f"item/{_name}_paint_can.png"] = _tile(RP_BASE_ITEMS, 96 + _colour)
     SPRITES[f"item/{_name}_paint_brush.png"] = _tile(RP_BASE_ITEMS, 112 + _colour)
+# Alloy furnace (RenderAlloyFurnace): 19 on top and bottom, 17 or 18 on the front (idle or burning), 16 elsewhere; its screen is a whole file.
+SPRITES["block/alloy_furnace_side.png"] = _tile(RP_BASE_BLOCKS, 16)
+SPRITES["block/alloy_furnace_front.png"] = _tile(RP_BASE_BLOCKS, 17)
+SPRITES["block/alloy_furnace_front_lit.png"] = _tile(RP_BASE_BLOCKS, 18)
+SPRITES["block/alloy_furnace_top.png"] = _tile(RP_BASE_BLOCKS, 19)
+SPRITES["gui/container/alloy_furnace.png"] = _whole(RP_CORE, "eloraam/base/afurnacegui.png")
+# Lamps (RedPowerLighting lamp tiles): unlit from 16, lit from 32, by colour.
+for _colour, _name in enumerate(ENDER_COLOURS):
+    SPRITES[f"block/{_name}_lamp.png"] = _tile(RP_LIGHTING_BLOCKS, 16 + _colour)
+    SPRITES[f"block/{_name}_lamp_lit.png"] = _tile(RP_LIGHTING_BLOCKS, 32 + _colour)
 for _button in range(1, 4):
     for _colour, _name in enumerate(ENDER_COLOURS):
         SPRITES[f"item/ender_pouch/button_{_button}_{_name}.png"] = _tile(ENDER_POUCH, _button * 16 + _colour)
