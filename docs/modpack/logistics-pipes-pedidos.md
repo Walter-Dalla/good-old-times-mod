@@ -74,7 +74,7 @@ O cano de fabricação guarda uma receita de **9 entradas** (item e quantidade, 
 Diferenças para o original:
 
 - **Nenhuma promessa de zero itens.** Quando o resultado inteiro de uma fabricação virava extra (o segundo cano do exemplo acima), o original ainda guardava uma promessa de 0. Com ela, o cano enviava aquele item a quem pediu **e** o contava como extra guardado: o item valia por dois e um pedido futuro contava com algo que já tinha saído. Aqui a sobra é só o extra.
-- **Cancelamento imediato.** Depois do aviso de ciclo, o original ainda tentava os outros subpedidos; aqui o cálculo para ali e o pedido falha.
+- **Cancelamento imediato.** Depois do aviso de ciclo, o original ainda tentava os outros subpedidos; aqui o cálculo para ali e o pedido falha. O resultado só difere num caso raro: se a proteção dispara no meio de uma rodada em que os canos anteriores já tinham coberto o que faltava, o original avisava do ciclo e mesmo assim podia atender o pedido.
 - **Ordem dos ingredientes.** Os subpedidos saem na ordem dos slots da receita; no original a ordem era imprevisível.
 
 ## Satélite
