@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.Block;
 
 /** Items shared by more than one recreated mod. */
 public final class CoreItems {
-	/** Silver ingot. No ore, recipe or smelting yet: they come with RedPower World. */
+	/** Silver ingot: smelted from RedPower 2's silver ore. */
 	public static final Item SILVER_INGOT = register("silver_ingot", Item::new, new Item.Properties());
 
 	public static final BlockItem TIN_ORE = registerBlockItem(CoreBlocks.TIN_ORE, "tin_ore");

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "T": "good-old-times:tinplate"
+  },
+  "pattern": [
+    "T T",
+    "T T",
+    "TTT"
+  ],
+  "result": {
+    "id": "good-old-times:paint_can"
+  }
+}

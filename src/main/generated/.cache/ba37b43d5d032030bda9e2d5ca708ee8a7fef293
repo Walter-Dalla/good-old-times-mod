@@ -1,0 +1,8 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower ores loot
+3c6fc7c2365ce88b491c1d2d1b7fcd6a8bb74064 data/good-old-times/loot_table/blocks/nikolite_ore.json
+01269562943f8d720d3ef0237c5829e6525bf3f2 data/good-old-times/loot_table/blocks/ruby_block.json
+4f7f1d56e307fb63870670e7898ca7e8cce58945 data/good-old-times/loot_table/blocks/ruby_ore.json
+2c42824a6925f8163fc24824ea4b6fd17ccb8b7f data/good-old-times/loot_table/blocks/sapphire_block.json
+30469160e604d99f962e354246f48c3c92b947b2 data/good-old-times/loot_table/blocks/sapphire_ore.json
+899547f9a9495528af80f1240a38488d70d43e7c data/good-old-times/loot_table/blocks/silver_ore.json
+f8ee8b81b508c444a3d3829f5c2e080ea11318e4 data/good-old-times/loot_table/blocks/tungsten_ore.json

@@ -1,0 +1,13 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "count": 8,
+      "ingredient": "minecraft:iron_bars"
+    }
+  ],
+  "result": {
+    "count": 3,
+    "id": "minecraft:iron_ingot"
+  }
+}

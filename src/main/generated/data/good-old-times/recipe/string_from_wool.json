@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:wool_card",
+    "#minecraft:wool"
+  ],
+  "result": {
+    "count": 4,
+    "id": "minecraft:string"
+  }
+}

@@ -57,7 +57,7 @@ import net.minecraft.world.level.block.Block;
  */
 final class Ic2MachinesData {
 	private static final TagKey<Item> TIN_ORES = CoreTags.TIN_ORE_ITEMS;
-	/** No silver ore exists in the mod yet; the tag is written empty so the recipe loads and any mod's silver ore joins it. */
+	/** RedPower's silver ore fills the tag; any other mod's silver ore may join it. */
 	private static final TagKey<Item> SILVER_ORES = item("ores/silver");
 
 	private Ic2MachinesData() {

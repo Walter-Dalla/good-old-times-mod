@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:redpower/alloy_furnace",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:red_alloy_ingot"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.redpower.red_alloy.description"
+    },
+    "icon": {
+      "id": "good-old-times:red_alloy_ingot"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.redpower.red_alloy.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:paint_can",
+    "#c:dyes/lime",
+    "good-old-times:flax_seeds",
+    "good-old-times:flax_seeds"
+  ],
+  "result": {
+    "id": "good-old-times:lime_paint_can"
+  }
+}

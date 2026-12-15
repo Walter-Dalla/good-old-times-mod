@@ -8,7 +8,6 @@ Cópia commitada dos planos feitos por `/wh:plan` ou pelo enricher do harness `w
 
 | Execução | Itens / raias / ondas | Antes dela |
 |---|---|---|
-| `redpower-world` | 55 / 16 / 3 | `bc-builders-gates` integrada (`tools/cut-sprites.py`) |
 | `logistics` | 86 / 21 / 6 | — |
 | `forestry-factory` | 70 / 18 / 4 | — (paralela à `forestry-cultivation`; a segunda a integrar faz merge do `master`) |
 | `forestry-cultivation` | 56 / 13 / 4 | — (idem) |

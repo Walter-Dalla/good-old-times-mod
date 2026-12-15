@@ -1,0 +1,9 @@
+{
+  "type": "fabric:add_features",
+  "biomes": [
+    "minecraft:forest",
+    "minecraft:jungle"
+  ],
+  "features": "good-old-times:indigo_flower_woods",
+  "step": "vegetal_decoration"
+}

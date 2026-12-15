@@ -1,0 +1,7 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    { "ingredient": "minecraft:amethyst_shard", "count": 4 }
+  ],
+  "result": { "id": "minecraft:glass" }
+}

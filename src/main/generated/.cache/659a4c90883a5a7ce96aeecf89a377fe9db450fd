@@ -1,0 +1,13 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower ores recipes
+1fe4389fc1d331c85dc081591cae332909050b4a data/good-old-times/advancement/recipes/building_blocks/ruby_block.json
+1a7da74a012f91aca5bd2bc0d164a4c33d0a2bda data/good-old-times/advancement/recipes/building_blocks/sapphire_block.json
+95148de30589a96687d745a44047dbfb94d38d34 data/good-old-times/advancement/recipes/misc/ruby_from_ruby_block.json
+2b3e6e9197b0c506099ef6325669b21e68469016 data/good-old-times/advancement/recipes/misc/sapphire_from_sapphire_block.json
+26080d57d462a55e286d6e14d927868f1ff172b1 data/good-old-times/advancement/recipes/misc/silver_ingot_from_blasting_silver_ore.json
+e8748488b3ddd46ea6d3acb65f73d57872ec1917 data/good-old-times/advancement/recipes/misc/silver_ingot_from_smelting_silver_ore.json
+2f6af5ea8dbc5467fc458e5d017ea77f364cfee3 data/good-old-times/recipe/ruby_block.json
+ceb062b86219b8da45fd3a1a055af9f733353053 data/good-old-times/recipe/ruby_from_ruby_block.json
+2b1f21728d9aa84915bfcfbfeba41173bf78a13e data/good-old-times/recipe/sapphire_block.json
+9e38829f288b164ea7aed159b31a0481f59d8a64 data/good-old-times/recipe/sapphire_from_sapphire_block.json
+29f2793a876da3cc78418526819803e66cd41861 data/good-old-times/recipe/silver_ingot_from_blasting_silver_ore.json
+f9dd643b07af919c5daf9b863438401d066ee4d1 data/good-old-times/recipe/silver_ingot_from_smelting_silver_ore.json

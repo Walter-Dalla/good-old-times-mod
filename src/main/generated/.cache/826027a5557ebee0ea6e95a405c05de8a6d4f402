@@ -1,0 +1,16 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower stone models
+39581ca386fb381fbcf13b4afc598e0bc9ba8383 assets/good-old-times/blockstates/basalt.json
+1ecdafa358ef07bb8346d59efe38b48ac68ed719 assets/good-old-times/blockstates/basalt_brick.json
+cfba5ff0e11b67fdbbe113fa2a7ea10dc246999d assets/good-old-times/blockstates/basalt_cobblestone.json
+382551452c7a76870605ae719a227a8130d292b4 assets/good-old-times/blockstates/marble.json
+9b53695afd1c197a8b4c7eda076c309a0a6e7762 assets/good-old-times/blockstates/marble_brick.json
+48e1b483bf7669523e775b43a322ca58a0197ab4 assets/good-old-times/items/basalt.json
+62b0b12e3e952d6c9e54d0d8cf2bbfdd03e5dd7d assets/good-old-times/items/basalt_brick.json
+85dbbd14808634821efaf24da7dac527ad9547e2 assets/good-old-times/items/basalt_cobblestone.json
+a7ef09bb39f0278fd850286bdd66d4ecf9371913 assets/good-old-times/items/marble.json
+bd7fedf05296ef89a96623054cacffbb853da47b assets/good-old-times/items/marble_brick.json
+a014b294a960c74920dd4fb18061bc23c25a87d4 assets/good-old-times/models/block/basalt.json
+70034131f05e31d8065ace4a49eb382df977d78b assets/good-old-times/models/block/basalt_brick.json
+be36af7c10991421ad1bcf4eca459b1f406a24a6 assets/good-old-times/models/block/basalt_cobblestone.json
+06333f2e12e9e4ea7a3b507658d44a8c504603b1 assets/good-old-times/models/block/marble.json
+4c1eae58348a65e2a9f39f75d6ac0f7cd62d354d assets/good-old-times/models/block/marble_brick.json

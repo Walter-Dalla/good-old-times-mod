@@ -94,6 +94,6 @@ O baú de cristal é transparente e mostra por dentro os itens que mais guarda: 
 ## O que mudou em relação à 1.2.5, e por quê
 
 - **Sem baú de cobre próprio.** No original o baú de cobre do mod tinha 45 espaços. Aqui o nível cobre é o baú de cobre do jogo (`#minecraft:copper_chests`), com 27 espaços. Decisão do dono, 2026-12-11. As receitas que partiam do baú de cobre do mod partem dos baús de cobre do jogo.
-- **Prata só como lingote.** O minério de prata vem com o RedPower World, ainda não recriado. Até lá o lingote de prata não se obtém no modo sobrevivência, e por isso o baú de prata e a melhoria cobre → prata também não.
+- **Prata.** O lingote sai do minério de prata do RedPower 2 (`docs/modpack/redpower-2-minerios.md`), o que torna o baú de prata e a melhoria cobre → prata obteníveis no modo sobrevivência.
 - **Ferro refinado nas receitas; valores EMC ficam para depois.** As quatro receitas com ferro refinado (`#c:ingots/refined_iron`, do plano do IndustrialCraft 2) existem. Os valores EMC são do plano do Equivalent Exchange 2. Valores EMC do original, para quando o EE2 vier: ferro 2112, ouro 18496, diamante 34886, prata 4840, cristal 34894.
 - **Técnica moderna por dentro.** Um único tipo de bloco com entidade para os cinco baús, salvamento no formato de contêiner do jogo (`Items`, `CustomName`, `lock`) e o evento de uso de bloco do Fabric no lugar do gancho antigo do Forge. O jogador não percebe diferença.
