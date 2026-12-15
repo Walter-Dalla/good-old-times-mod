@@ -9,21 +9,25 @@ import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
+import com.goodoldtimes.logisticspipes.LogisticsLevel;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
 import com.goodoldtimes.logisticspipes.routing.PathSearch;
 import com.goodoldtimes.logisticspipes.routing.RouterNet;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -284,6 +288,87 @@ public class LogisticsNetworkGameTests {
 					check(helper, pipe(helper, neighbour).found().isEmpty(), "the search found " + pipe(helper, neighbour).found());
 				})
 				.thenSucceed();
+	}
+
+	/**
+	 * A pipe placed beside one that searches before the new one ticks: it joins then, and its own
+	 * first tick searches at once, under the same id and the same place in the join order.
+	 */
+	@GameTest(maxTicks = 100)
+	public void foundBeforeItsFirstTickJoinsOnce(GameTestHelper helper) {
+		BlockPos old = new BlockPos(3, 2, 3);
+		BlockPos placed = old.east();
+		helper.setBlock(old, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		UUID[] id = new UUID[1];
+		int[] offset = new int[1];
+		helper.startSequence().thenWaitUntil(() -> check(helper, pipe(helper, old).net() != null, "the first pipe is in no network"))
+				.thenExecute(() -> {
+					// The arm is given: a block set by a test draws it only a tick later.
+					helper.setBlock(placed, LogisticsBlocks.block(LogisticsPipeKind.BASIC).defaultBlockState()
+							.setValue(GenericPipeBlock.CONNECTED.get(Direction.WEST), true));
+					LogisticsPipeBlockEntity pipe = pipe(helper, placed);
+					check(helper, pipe.net() == null && pipe.routerId() == null, "the placed pipe joined before any search");
+					searchNow(helper, old);
+					check(helper, pipe.net() != null && pipe.net() == pipe(helper, old).net(), "the search did not bring the placed pipe in");
+					sees(helper, old, Direction.EAST, placed, 1);
+					check(helper, pipe.found().isEmpty(), "the placed pipe searched without a tick");
+					id[0] = pipe.routerId();
+					offset[0] = pipe.net().offset(id[0]);
+					pipe.serverTick();
+					sees(helper, placed, Direction.WEST, old, 1);
+				})
+				.thenExecuteAfter(TWO_SEARCHES, () -> {
+					LogisticsPipeBlockEntity pipe = pipe(helper, placed);
+					check(helper, id[0].equals(pipe.routerId()), "the id became " + pipe.routerId());
+					check(helper, pipe.net().offset(id[0]) == offset[0], "it joined a second time");
+					seeEachOther(helper, old, Direction.EAST, placed, 1);
+				})
+				.thenSucceed();
+	}
+
+	/** Two pipes broken before their first tick, one of them already found by a neighbour: the network keeps neither. */
+	@GameTest(maxTicks = 100)
+	public void brokenBeforeItsFirstTickLeavesNothing(GameTestHelper helper) {
+		BlockPos old = new BlockPos(3, 2, 3);
+		BlockPos foundFirst = old.east();
+		BlockPos neverFound = old.above(3);
+		helper.setBlock(old, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		helper.startSequence().thenWaitUntil(() -> check(helper, pipe(helper, old).net() != null, "the first pipe is in no network"))
+				.thenExecute(() -> {
+					helper.setBlock(foundFirst, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+					helper.setBlock(neverFound, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+					LogisticsPipeBlockEntity found = pipe(helper, foundFirst);
+					LogisticsPipeBlockEntity unseen = pipe(helper, neverFound);
+					searchNow(helper, old);
+					RouterNet net = pipe(helper, old).net();
+					UUID id = found.routerId();
+					check(helper, id != null && net.reachable(pipe(helper, old).routerId(), id), "the search did not bring the placed pipe in");
+					helper.destroyBlock(foundFirst);
+					helper.destroyBlock(neverFound);
+					check(helper, found.net() == null && !net.reachable(id, id), "the broken pipe is still in the network");
+					check(helper, unseen.net() == null && unseen.routerId() == null, "a pipe nobody saw joined");
+					searchNow(helper, old);
+					check(helper, pipe(helper, old).found().isEmpty() && pipe(helper, old).routedFaces().isEmpty(), "the broken pipe is still found");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Each dimension has a network of its own, and loses it when it unloads. The End stands for a
+	 * dimension that goes: no test puts anything in it.
+	 */
+	@GameTest
+	public void networkIsForgottenWithItsLevel(GameTestHelper helper) {
+		ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
+		check(helper, end != null, "the server has no End");
+		RouterNet here = LogisticsLevel.of(helper.getLevel());
+		RouterNet there = LogisticsLevel.of(end);
+		check(helper, here != there, "two dimensions share a network");
+		check(helper, LogisticsLevel.of(end) == there, "the End has two networks");
+		ServerLevelEvents.UNLOAD.invoker().onLevelUnload(end.getServer(), end);
+		check(helper, LogisticsLevel.of(end) != there, "the network outlived its level");
+		check(helper, LogisticsLevel.of(helper.getLevel()) == here, "another level lost its network");
+		helper.succeed();
 	}
 
 	/** The very block entity that was removed, put back in its place, joins again under its id. */
