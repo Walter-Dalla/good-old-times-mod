@@ -42,6 +42,38 @@ fabricApi {
 	}
 }
 
+// `-Pgametest=<GameTestClass>` runs only that class of src/gametest; a value with `:` is the
+// glob over test ids itself. A selection that matches no test fails the run (vanilla's rule).
+// Where /dev/shm exists the test world lives in memory, one folder per checkout, removed after
+// the run: saving it to disk took as long as the tests. Elsewhere it stays in build/run/gameTest.
+def gameTestSelection = providers.gradleProperty('gametest').orNull
+def sharedMemory = new File('/dev/shm')
+def gameTestUniverse = sharedMemory.isDirectory() && sharedMemory.canWrite()
+		? new File(sharedMemory, 'good-old-times-gametest/' + projectDir.absolutePath.replaceAll('[^A-Za-z0-9]', '_')) : null
+
+loom {
+	runs {
+		gameTest {
+			if (gameTestSelection != null) {
+				property 'fabric-api.gametest.filter', gameTestSelection.contains(':') ? gameTestSelection
+						: 'good-old-times-gametest:' + gameTestSelection.replaceAll('([a-z])([A-Z])', '$1_$2').toLowerCase(Locale.ROOT) + '_*'
+			}
+			if (gameTestUniverse != null) {
+				programArgs '--universe', gameTestUniverse.absolutePath
+			}
+		}
+	}
+}
+
+if (gameTestUniverse != null) {
+	def cleanGameTestWorld = tasks.register('cleanGameTestWorld', Delete) {
+		delete gameTestUniverse
+	}
+	tasks.matching { it.name == 'runGameTest' }.configureEach {
+		finalizedBy cleanGameTestWorld
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -58,6 +90,9 @@ dependencies {
 
 test {
 	useJUnitPlatform()
+	// The data tests read these files by path, outside the classpath: without them a change passes unseen.
+	inputs.dir('src')
+	inputs.dir('docs/modpack')
 }
 
 processResources {

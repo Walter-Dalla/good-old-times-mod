@@ -8,7 +8,7 @@ Pair: —
 
 ## portalgun-devices-4 · Gametest classes of the areas and their closed lists · internal
 Create `PortalGunGrabGameTests`, `PortalGunGearGameTests`, `PortalGunFixturesGameTests`, `PortalGunCheckpointGameTests`, `PortalGunCubesGameTests`, `PortalGunPelletGameTests`, `PortalGunBeamGameTests`, `PortalGunTurretsGameTests`, `PortalGunLinksGameTests` in `src/gametest/java/com/goodoldtimes/gametest/`: public classes with a javadoc line and no test yet (pattern of the class header: `ForestryEnergyGameTests.java`). List them in `src/gametest/resources/fabric.mod.json` in that order right after `com.goodoldtimes.gametest.PortalGunGameTests`. In `EntryPointsTest`: a list `PORTALGUN_AREA_GAMETESTS` with the nine names in that order (javadoc like its neighbours) and, in `gametestModListsItsClassesInOrder`, `expected.addAll(expected.indexOf("PortalGunGameTests") + 1, PORTALGUN_AREA_GAMETESTS);` after the Forestry line. If the gametest run refuses a class without tests, give each class one `@GameTest` named `areaLoads` that only calls `helper.succeed()`.
-Acceptance: `grep -q 'PORTALGUN_AREA_GAMETESTS' src/test/java/com/goodoldtimes/EntryPointsTest.java && test -f src/gametest/java/com/goodoldtimes/gametest/PortalGunLinksGameTests.java && JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew test --tests "com.goodoldtimes.EntryPointsTest" -q && JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runGameTest -q`.
+Acceptance: `grep -q 'PORTALGUN_AREA_GAMETESTS' src/test/java/com/goodoldtimes/EntryPointsTest.java && test -f src/gametest/java/com/goodoldtimes/gametest/PortalGunLinksGameTests.java && scripts/gw test --tests "com.goodoldtimes.EntryPointsTest" -q && scripts/gw runGameTest -q`.
 
 ## portalgun-devices-5 · Names of items, blocks, entities and songs · internal
 Append to both lang files (key = English / Portuguese):
@@ -52,7 +52,7 @@ Append to both lang files (key = English / Portuguese):
   - `entity.good-old-times.test_turret` = `Turret` / `Torreta`
   - `entity.good-old-times.turret_bullet` = `Turret Bullet` / `Bala de Torreta`
 New `src/test/java/com/goodoldtimes/portalgun/PortalGunNamesDataTest.java` (plain JSON, no game class; pattern `PortalGunSoundsDataTest.everySubtitleTextIsTheChosenOneInBothLanguages`): a list of (key, English, Portuguese) with exactly these rows and the test `namesAreTheChosenOnes` comparing each value by equality in both files.
-Acceptance: `test -f src/test/java/com/goodoldtimes/portalgun/PortalGunNamesDataTest.java && grep -q 'namesAreTheChosenOnes' src/test/java/com/goodoldtimes/portalgun/PortalGunNamesDataTest.java && JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew test --tests "com.goodoldtimes.portalgun.PortalGunNamesDataTest" -q`.
+Acceptance: `test -f src/test/java/com/goodoldtimes/portalgun/PortalGunNamesDataTest.java && grep -q 'namesAreTheChosenOnes' src/test/java/com/goodoldtimes/portalgun/PortalGunNamesDataTest.java && scripts/gw test --tests "com.goodoldtimes.portalgun.PortalGunNamesDataTest" -q`.
 
 ## portalgun-devices-6 · Screen, chat and key texts · internal
 Append to both lang files:
@@ -78,4 +78,4 @@ Append to both lang files:
   - `message.good-old-times.test_checkpoint.reached` = `Checkpoint reached` / `Ponto de controle alcançado`
   - `message.good-old-times.turret_serenade` = `Portal Gun - Turret Song` / `Portal Gun - Canção das Torretas`
 Yes, No and Done on the screens are the game's own texts (`CommonComponents.GUI_YES`, `GUI_NO`, `GUI_DONE`): no key of ours. `%s` stays literal in the value. Second test `screenTextsAreTheChosenOnes` in `PortalGunNamesDataTest`, same comparison, plus: both lang files parse, hold the same key set and no key twice (read the raw text for the duplicate check).
-Acceptance: `test -f src/test/java/com/goodoldtimes/portalgun/PortalGunNamesDataTest.java && grep -q 'screenTextsAreTheChosenOnes' src/test/java/com/goodoldtimes/portalgun/PortalGunNamesDataTest.java && JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew test --tests "com.goodoldtimes.portalgun.PortalGunNamesDataTest" -q`.
+Acceptance: `test -f src/test/java/com/goodoldtimes/portalgun/PortalGunNamesDataTest.java && grep -q 'screenTextsAreTheChosenOnes' src/test/java/com/goodoldtimes/portalgun/PortalGunNamesDataTest.java && scripts/gw test --tests "com.goodoldtimes.portalgun.PortalGunNamesDataTest" -q`.
