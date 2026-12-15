@@ -18,5 +18,8 @@ final class ForestryBrewingClient {
 		BlockEntityRenderers.register(ForestryClient.renderers(), ForestryBrewing.STILL_ENTITY,
 				context -> new FactoryMachineRenderer(ForestryBrewing.STILL_ID, Tanks.BOTH));
 		MenuScreens.register(ForestryClient.screens(), ForestryBrewing.STILL_MENU, StillScreen::new);
+		BlockEntityRenderers.register(ForestryClient.renderers(), ForestryBrewing.SQUEEZER_ENTITY,
+				context -> new FactoryMachineRenderer(ForestryBrewing.SQUEEZER_ID, Tanks.PRODUCT));
+		MenuScreens.register(ForestryClient.screens(), ForestryBrewing.SQUEEZER_MENU, SqueezerScreen::new);
 	}
 }
