@@ -53,6 +53,7 @@ IC2_CABLES = (IC2, "ic2/sprites/block_cable.png")
 IC2_ITEMS = (IC2, "ic2/sprites/item_0.png")
 FORESTRY_ITEMS = (FORESTRY, "gfx/items/items.png")
 FORESTRY_BLOCKS = (FORESTRY, "gfx/blocks/blocks.png")
+FORESTRY_LIQUIDS = (FORESTRY, "gfx/items/liquids.png")
 _ES = "codechicken/enderstorage/"
 ENDER_POUCH = (ENDER_STORAGE, _ES + "EnderPouch.png")
 RP_WORLD_BLOCKS = (RP_WORLD, "eloraam/world/world1.png")
@@ -288,6 +289,47 @@ SPRITES = {
     "gui/container/peat_fired_engine.png": _whole(FORESTRY, "gfx/gui/peatengine.png"),
     "gui/container/biogas_engine.png": _whole(FORESTRY, "gfx/gui/bioengine.png"),
     "gui/container/bio_generator.png": _whole(FORESTRY, "gfx/gui/generator.png"),
+    # Forestry liquids: the item-atlas tiles of seed oil, apple juice, honey, mead and milk.
+    "block/seed_oil_still.png": _tile(FORESTRY_ITEMS, 74),
+    "block/seed_oil_flow.png": _tile(FORESTRY_ITEMS, 74),
+    "block/apple_juice_still.png": _tile(FORESTRY_ITEMS, 75),
+    "block/apple_juice_flow.png": _tile(FORESTRY_ITEMS, 75),
+    "block/honey_still.png": _tile(FORESTRY_ITEMS, 76),
+    "block/honey_flow.png": _tile(FORESTRY_ITEMS, 76),
+    "block/mead_still.png": _tile(FORESTRY_ITEMS, 77),
+    "block/mead_flow.png": _tile(FORESTRY_ITEMS, 77),
+    "block/milk_still.png": _tile(FORESTRY_ITEMS, 15),
+    "block/milk_flow.png": _tile(FORESTRY_ITEMS, 15),
+    # Forestry cans and capsules (liquids sheet): empty, then filled; wax has no lava, refractory has it.
+    "item/forestry_can.png": _tile(FORESTRY_LIQUIDS, 0),
+    "item/wax_capsule.png": _tile(FORESTRY_LIQUIDS, 1),
+    "item/refractory_capsule.png": _tile(FORESTRY_LIQUIDS, 7),
+    "item/forestry_can_water.png": _tile(FORESTRY_LIQUIDS, 16),
+    "item/forestry_can_biomass.png": _tile(FORESTRY_LIQUIDS, 32),
+    "item/forestry_can_biofuel.png": _tile(FORESTRY_LIQUIDS, 48),
+    "item/forestry_can_oil.png": _tile(FORESTRY_LIQUIDS, 96),
+    "item/forestry_can_fuel.png": _tile(FORESTRY_LIQUIDS, 112),
+    "item/forestry_can_lava.png": _tile(FORESTRY_LIQUIDS, 128),
+    "item/forestry_can_seed_oil.png": _tile(FORESTRY_LIQUIDS, 144),
+    "item/forestry_can_honey.png": _tile(FORESTRY_LIQUIDS, 160),
+    "item/forestry_can_juice.png": _tile(FORESTRY_LIQUIDS, 176),
+    "item/wax_capsule_water.png": _tile(FORESTRY_LIQUIDS, 17),
+    "item/wax_capsule_biomass.png": _tile(FORESTRY_LIQUIDS, 33),
+    "item/wax_capsule_biofuel.png": _tile(FORESTRY_LIQUIDS, 49),
+    "item/wax_capsule_oil.png": _tile(FORESTRY_LIQUIDS, 97),
+    "item/wax_capsule_fuel.png": _tile(FORESTRY_LIQUIDS, 113),
+    "item/wax_capsule_seed_oil.png": _tile(FORESTRY_LIQUIDS, 145),
+    "item/wax_capsule_honey.png": _tile(FORESTRY_LIQUIDS, 161),
+    "item/wax_capsule_juice.png": _tile(FORESTRY_LIQUIDS, 177),
+    "item/refractory_capsule_water.png": _tile(FORESTRY_LIQUIDS, 23),
+    "item/refractory_capsule_biomass.png": _tile(FORESTRY_LIQUIDS, 39),
+    "item/refractory_capsule_biofuel.png": _tile(FORESTRY_LIQUIDS, 55),
+    "item/refractory_capsule_oil.png": _tile(FORESTRY_LIQUIDS, 103),
+    "item/refractory_capsule_fuel.png": _tile(FORESTRY_LIQUIDS, 119),
+    "item/refractory_capsule_lava.png": _tile(FORESTRY_LIQUIDS, 135),
+    "item/refractory_capsule_seed_oil.png": _tile(FORESTRY_LIQUIDS, 151),
+    "item/refractory_capsule_honey.png": _tile(FORESTRY_LIQUIDS, 167),
+    "item/refractory_capsule_juice.png": _tile(FORESTRY_LIQUIDS, 183),
     # Ender chest (TileEnderChestRenderer): the chest skin, the button colours and the pearl's map.
     "entity/ender_chest/chest.png": _whole(ENDER_STORAGE, _ES + "EnderChest.png"),
     "entity/ender_chest/buttons.png": _whole(ENDER_STORAGE, _ES + "buttons.png"),
