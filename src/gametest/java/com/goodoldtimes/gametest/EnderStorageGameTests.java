@@ -26,6 +26,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -60,6 +61,7 @@ public class EnderStorageGameTests {
 	private static final int HOPPER = 0x10B;
 	private static final int PIPE = 0x10C;
 	private static final int SCATTER = 0x10D;
+	private static final int CLEARED = 0x10E;
 	/** Block-local x of the centre of button 0 on a chest facing south with the lid closed. */
 	private static final double BUTTON_0_X = 0.3125;
 	private static final BlockPos CHEST = new BlockPos(2, 2, 2);
@@ -362,6 +364,28 @@ public class EnderStorageGameTests {
 		List<ItemEntity> items = helper.getEntities(EntityTypes.ITEM, CHEST, 3.0);
 		check(helper, items.isEmpty(), "item entities " + items);
 		check(helper, count(inventory, Items.IRON_INGOT) == 9, "iron left in the frequency " + count(inventory, Items.IRON_INGOT));
+		helper.succeed();
+	}
+
+	/**
+	 * Clearing the chest ({@link Clearable#clearContent}), recolouring it and replacing the block
+	 * leave the frequency's contents alone.
+	 */
+	@GameTest
+	public void clearingTheChestKeepsTheFrequency(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, CLEARED);
+		inventory.setItem(0, new ItemStack(Items.GOLD_INGOT, 6));
+		EnderChestBlockEntity chest = chest(helper, CHEST, CLEARED);
+		Clearable clearable = chest;
+		clearable.clearContent();
+		check(helper, count(inventory, Items.GOLD_INGOT) == 6, "gold left after the clear " + count(inventory, Items.GOLD_INGOT));
+		chest.setFrequency(CLEARED + 1);
+		chest.setFrequency(CLEARED);
+		check(helper, count(inventory, Items.GOLD_INGOT) == 6, "gold left after recolouring " + count(inventory, Items.GOLD_INGOT));
+		check(helper, count(chest, Items.GOLD_INGOT) == 6, "gold seen through the chest " + count(chest, Items.GOLD_INGOT));
+		helper.setBlock(CHEST, Blocks.STONE);
+		check(helper, count(inventory, Items.GOLD_INGOT) == 6, "gold left after replacing the chest " + count(inventory, Items.GOLD_INGOT));
+		check(helper, helper.getEntities(EntityTypes.ITEM, CHEST, 3.0).isEmpty(), "replacing the chest dropped items");
 		helper.succeed();
 	}
 

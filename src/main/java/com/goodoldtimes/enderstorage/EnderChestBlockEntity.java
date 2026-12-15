@@ -206,12 +206,12 @@ public class EnderChestBlockEntity extends BlockEntity implements Container {
 		}
 	}
 
+	/**
+	 * Nothing: the chest owns no contents. Commands and structures that replace a block clear its
+	 * block entity first ({@code Clearable.tryClear}); that must not empty the frequency.
+	 */
 	@Override
 	public void clearContent() {
-		EnderInventory shared = shared();
-		if (shared != null) {
-			shared.clearContent();
-		}
 	}
 
 	/** Marks the chest and the frequency's store as changed. */
