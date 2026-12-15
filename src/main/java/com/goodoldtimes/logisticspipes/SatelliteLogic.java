@@ -1,7 +1,7 @@
 package com.goodoldtimes.logisticspipes;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -14,12 +14,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 /**
  * The satellite pipe: under its number, crafting pipes have their last inputs delivered to it. What
  * is lost on the way is asked for again. The wrench opens its menu ({@link SatelliteMenu}). Saves
- * {@code satelliteId}. Spec: {@code docs/modpack/logistics-pipes-pedidos.md}.
+ * {@code satelliteId} and the {@link LostItems}. Spec: {@code docs/modpack/logistics-pipes-pedidos.md}.
  */
 public final class SatelliteLogic extends PipeLogic {
 	private static final String SATELLITE_ID_TAG = "satelliteId";
 
-	private final LostItems lost = new LostItems();
+	private final LostItems lost = new LostItems(host);
 	private int satelliteId;
 
 	public SatelliteLogic(PipeHost host) {
@@ -76,7 +76,7 @@ public final class SatelliteLogic extends PipeLogic {
 	@Override
 	public void tick() {
 		claim();
-		lost.tick(host);
+		lost.tick();
 	}
 
 	@Override
@@ -100,38 +100,86 @@ public final class SatelliteLogic extends PipeLogic {
 	@Override
 	public void save(ValueOutput output) {
 		output.putInt(SATELLITE_ID_TAG, satelliteId);
+		lost.save(output);
 	}
 
 	@Override
 	public void load(ValueInput input) {
 		satelliteId = Math.max(0, input.getIntOr(SATELLITE_ID_TAG, 0));
+		lost.load(input);
 	}
 
 	/**
-	 * What was on its way to a pipe and will not come, to be asked for again: one item for each
-	 * stack lost, whatever its size, until the network has it. Not saved.
+	 * What was on its way to a pipe and will not come, to be asked for again, one by one, until
+	 * the network has sent them all. Saves {@code lost}, a list of {@code item} and {@code count}.
 	 */
 	static final class LostItems {
 		/** Ticks between two attempts. */
 		private static final int PERIOD = 40;
+		private static final String LOST_TAG = "lost";
+		private static final String ITEM_TAG = "item";
+		private static final String COUNT_TAG = "count";
 
-		private final List<ItemKey> items = new ArrayList<>();
+		private final PipeHost host;
+		/** Only counts of 1 or more. */
+		private final Map<ItemKey, Integer> items = new LinkedHashMap<>();
 		private int ticksLeft;
+
+		/** @param host the pipe the items go to */
+		LostItems(PipeHost host) {
+			this.host = host;
+		}
 
 		void add(ItemStack stack) {
 			ItemKey item = ItemKey.of(stack);
 			if (item != null) {
-				items.add(item);
+				items.merge(item, stack.getCount(), Integer::sum);
+				host.changed();
 			}
 		}
 
-		/** To be called in each tick of the pipe the items go to. */
-		void tick(PipeHost host) {
+		/** To be called in each tick of the logic. */
+		void tick() {
 			if (--ticksLeft > 0) {
 				return;
 			}
 			ticksLeft = PERIOD;
-			items.removeIf(item -> RequestService.request(host.level(), host.routerId(), item, 1, null));
+			if (!items.isEmpty()) {
+				items.replaceAll(this::ask);
+				items.values().removeIf(count -> count < 1);
+				host.changed();
+			}
+		}
+
+		/** Asks for single items until the first refusal; how many are still missing. */
+		private int ask(ItemKey item, int count) {
+			int left = count;
+			while (left > 0 && RequestService.request(host.level(), host.routerId(), item, 1, null)) {
+				left--;
+			}
+			return left;
+		}
+
+		/** Writes the list beside the other keys of the logic. */
+		void save(ValueOutput output) {
+			ValueOutput.ValueOutputList list = output.childrenList(LOST_TAG);
+			items.forEach((item, count) -> {
+				ValueOutput entry = list.addChild();
+				entry.store(ITEM_TAG, ItemKey.CODEC, item);
+				entry.putInt(COUNT_TAG, count);
+			});
+		}
+
+		/** An entry that cannot be read whole is left out. */
+		void load(ValueInput input) {
+			items.clear();
+			for (ValueInput entry : input.childrenListOrEmpty(LOST_TAG)) {
+				ItemKey item = entry.read(ITEM_TAG, ItemKey.CODEC).orElse(null);
+				int count = entry.getIntOr(COUNT_TAG, 0);
+				if (item != null && count > 0) {
+					items.merge(item, count, Integer::sum);
+				}
+			}
 		}
 	}
 }

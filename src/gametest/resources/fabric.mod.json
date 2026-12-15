@@ -54,6 +54,7 @@
 			"com.goodoldtimes.gametest.LogisticsSupplyGameTests",
 			"com.goodoldtimes.gametest.LogisticsChassisGameTests",
 			"com.goodoldtimes.gametest.LogisticsModuleGameTests",
+			"com.goodoldtimes.gametest.LogisticsFlowGameTests",
 			"com.goodoldtimes.gametest.ForestryGameTests",
 			"com.goodoldtimes.gametest.ForestryEnergyGameTests",
 			"com.goodoldtimes.gametest.ForestryGeneratorGameTests",

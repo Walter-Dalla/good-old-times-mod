@@ -33,8 +33,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * ({@link CraftingPipeMenu}). Spec: {@code docs/modpack/logistics-pipes-pedidos.md}.
  * <p>
  * Saves {@code template}; {@code satelliteId}; {@code orders}, a list of {@code item},
- * {@code count} still to send and {@code destination}, in the order they are served; and
- * {@code extras}.
+ * {@code count} still to send and {@code destination}, in the order they are served;
+ * {@code extras}; and the {@link SatelliteLogic.LostItems}.
  */
 public final class CraftingLogic extends PipeLogic implements RequestService.Crafts {
 	/** The slot of the template after its inputs: what one craft gives. */
@@ -60,7 +60,7 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 
 	private final GhostContainer template = newTemplate();
 	private final Deque<Order> orders = new ArrayDeque<>();
-	private final SatelliteLogic.LostItems lost = new SatelliteLogic.LostItems();
+	private final SatelliteLogic.LostItems lost = new SatelliteLogic.LostItems(host);
 	private int satelliteId;
 	/** Results its crafts give beyond what was ordered, not sent yet. */
 	private int extras;
@@ -211,17 +211,20 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 
 	@Override
 	public void tick() {
-		lost.tick(host);
+		lost.tick();
 		if ((!orders.isEmpty() || extras > 0) && host.level().getGameTime() % PERIOD == 0 && ProviderLogic.surroundingsLoaded(host)) {
 			collect();
 		}
 	}
 
-	/** Takes what each inventory around has made. With no inventory at all, the first order is given up. */
+	/** Takes what each inventory around has made. With no inventory at all, the first order is given up, and its destination told. */
 	private void collect() {
 		List<Inventories.Neighbour> inventories = Inventories.around(host.level(), host.pos());
 		if (inventories.isEmpty()) {
-			orders.poll();
+			Order first = orders.poll();
+			if (first != null) {
+				RequestService.giveUp(host.level(), first.destination(), first.item(), first.count());
+			}
 			host.changed();
 			return;
 		}
@@ -276,6 +279,7 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 		template.save(output, TEMPLATE_TAG);
 		output.putInt(SATELLITE_ID_TAG, satelliteId);
 		output.putInt(EXTRAS_TAG, extras);
+		lost.save(output);
 		ValueOutput.ValueOutputList list = output.childrenList(ORDERS_TAG);
 		for (Order order : orders) {
 			ValueOutput entry = list.addChild();
@@ -291,6 +295,7 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 		template.load(input, TEMPLATE_TAG);
 		satelliteId = Math.max(0, input.getIntOr(SATELLITE_ID_TAG, 0));
 		extras = Math.max(0, input.getIntOr(EXTRAS_TAG, 0));
+		lost.load(input);
 		orders.clear();
 		for (ValueInput entry : input.childrenListOrEmpty(ORDERS_TAG)) {
 			ItemKey item = entry.read(ITEM_TAG, ItemKey.CODEC).orElse(null);

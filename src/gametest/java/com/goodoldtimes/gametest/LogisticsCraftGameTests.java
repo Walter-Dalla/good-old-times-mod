@@ -40,12 +40,14 @@ import com.goodoldtimes.logisticspipes.SatelliteMenu;
 import com.goodoldtimes.logisticspipes.logic.GhostSlots.Ghost;
 import com.goodoldtimes.logisticspipes.request.CraftTemplate;
 import com.goodoldtimes.logisticspipes.routing.RouterNet;
+import com.goodoldtimes.logisticspipes.routing.TransportMode;
 
 import com.mojang.authlib.GameProfile;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -172,11 +174,11 @@ public class LogisticsCraftGameTests {
 		});
 	}
 
-	/** A stack of three lost while there is none: one is asked for, once, when the provider has some again. */
+	/** A stack of three lost while there is none: all three are asked for, once, as the provider has some again. */
 	@GameTest(maxTicks = 400)
 	public void satelliteAsksAgainForWhatWasLost(GameTestHelper helper) {
 		line(helper, LogisticsPipeKind.SATELLITE);
-		lostStackIsAskedForOnce(helper, TARGET, REQUEST);
+		lostStackComesBackWhole(helper, TARGET, REQUEST);
 	}
 
 	/** The pattern of an iron pickaxe, four ingots and two sticks in five slots: each item once, from the first slot on. */
@@ -512,12 +514,103 @@ public class LogisticsCraftGameTests {
 		}).thenExecuteFor(20, counts::look).thenExecute(() -> counts.sixTicksApart(List.of(7, 2, 0))).thenSucceed();
 	}
 
-	/** A stack of three lost while there is none: one is asked for, once, when the provider has some again. */
+	/** A stack of three lost while there is none: all three are asked for, once, as the provider has some again. */
 	@GameTest(maxTicks = 400)
 	public void lostInputIsAskedAgainAfterFortyTicks(GameTestHelper helper) {
 		line(helper, LogisticsPipeKind.REQUEST);
 		crafterWithChest(helper);
-		lostStackIsAskedForOnce(helper, MACHINE, CRAFTER);
+		lostStackComesBackWhole(helper, MACHINE, CRAFTER);
+	}
+
+	/**
+	 * The only ingot of an accepted craft falls on its way to the crafter, and nobody has another when
+	 * the pipes are saved and loaded: with ingots in stock again the craft goes on to its end.
+	 */
+	@GameTest(maxTicks = 1200)
+	public void craftWithALostInputGoesOnAfterALoad(GameTestHelper helper) {
+		BlockPos cut = CRAFTER.west();
+		line(helper, LogisticsPipeKind.REQUEST);
+		helper.setBlock(PROVIDER.east(), LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		crafterWithChest(helper);
+		recipe(helper, CRAFTER, Map.of(0, Items.IRON_INGOT), 1, Items.EMERALD, 1);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT));
+		helper.startSequence().thenWaitUntil(() -> allRouted(helper, CRAFTER))
+				.thenExecute(() -> check(helper, request(helper, Items.EMERALD, 1, null), "refused"))
+				.thenWaitUntil(() -> holds(helper, STOCK, Items.IRON_INGOT, 0))
+				.thenExecute(() -> helper.setBlock(cut, Blocks.AIR))
+				.thenWaitUntil(() -> check(helper, BuildCraftItemPipeGameTests.groundCount(helper, Items.IRON_INGOT) == 1, "the ingot did not fall"))
+				.thenExecute(() -> helper.setBlock(cut, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE)))
+				.thenIdle(45)
+				.thenExecute(() -> {
+					for (BlockPos pos : List.of(PROVIDER, PROVIDER.east(), CRAFTER, REQUEST)) {
+						reload(helper, pos, saved(helper, pos));
+					}
+					chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 10));
+				})
+				.thenWaitUntil(() -> holds(helper, MACHINE, Items.IRON_INGOT, 1))
+				// Stands for the machine.
+				.thenExecute(() -> chest(helper, MACHINE).setItem(0, new ItemStack(Items.EMERALD)))
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.EMERALD, 1))
+				.thenExecute(() -> holds(helper, STOCK, Items.IRON_INGOT, 9)).thenSucceed();
+	}
+
+	/** What a satellite and a crafter have to ask for again is saved with its count; an entry with no item or no count is left out. */
+	@GameTest
+	public void lostItemsSurviveSaveAndLoad(GameTestHelper helper) {
+		helper.setBlock(SATELLITE, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+		crafterWithChest(helper);
+		for (BlockPos pos : List.of(SATELLITE, CRAFTER)) {
+			pipe(helper, pos).logic().lost(new ItemStack(Items.IRON_INGOT, 3));
+			pipe(helper, pos).logic().lost(new ItemStack(Items.DIRT, 2));
+			pipe(helper, pos).logic().lost(new ItemStack(Items.IRON_INGOT, 40));
+			CompoundTag saved = saved(helper, pos);
+			ListTag before = saved.getCompoundOrEmpty("logic").getListOrEmpty("lost");
+			check(helper, before.size() == 2 && before.getCompoundOrEmpty(0).getIntOr("count", 0) == 43
+					&& before.getCompoundOrEmpty(1).getIntOr("count", 0) == 2, "saved " + before);
+			ListTag expected = before.copy();
+			CompoundTag none = before.getCompoundOrEmpty(0).copy();
+			none.putInt("count", 0);
+			before.add(none);
+			CompoundTag unknown = new CompoundTag();
+			unknown.putInt("count", 5);
+			before.add(unknown);
+			reload(helper, pos, saved);
+			ListTag after = saved(helper, pos).getCompoundOrEmpty("logic").getListOrEmpty("lost");
+			check(helper, after.equals(expected), "loaded " + after);
+			saved.getCompoundOrEmpty("logic").remove("lost");
+			reload(helper, pos, saved);
+			after = saved(helper, pos).getCompoundOrEmpty("logic").getListOrEmpty("lost");
+			check(helper, after.isEmpty(), "with no key it loaded " + after);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A stack of forty, as a crowded pipe makes of single items, is on its way to the crafter when the
+	 * line breaks, and falls: once the line is mended the crafter gets forty others.
+	 */
+	@GameTest(maxTicks = 900)
+	public void joinedStackLostOnTheWayToTheCrafterComesBackWhole(GameTestHelper helper) {
+		BlockPos cut = CRAFTER.west();
+		line(helper, LogisticsPipeKind.REQUEST);
+		crafterWithChest(helper);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+		UUID[] crafter = new UUID[1];
+		helper.startSequence().thenWaitUntil(() -> allRouted(helper, CRAFTER)).thenExecute(() -> {
+			crafter[0] = pipe(helper, CRAFTER).routerId();
+			helper.setBlock(cut, Blocks.AIR);
+		}).thenWaitUntil(() -> check(helper, !net(helper).reachable(pipe(helper, PROVIDER).routerId(), crafter[0]), "still a route"))
+				.thenExecute(() -> pipe(helper, PROVIDER).host().send(new ItemStack(Items.IRON_INGOT, 40), Direction.WEST, crafter[0], TransportMode.ACTIVE))
+				.thenWaitUntil(() -> check(helper, BuildCraftItemPipeGameTests.groundCount(helper, Items.IRON_INGOT) == 40, "the stack did not fall"))
+				.thenExecute(() -> {
+					holds(helper, STOCK, Items.IRON_INGOT, 64);
+					helper.setBlock(cut, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+				})
+				.thenWaitUntil(() -> holds(helper, MACHINE, Items.IRON_INGOT, 40)).thenIdle(90)
+				.thenExecute(() -> {
+					holds(helper, MACHINE, Items.IRON_INGOT, 40);
+					holds(helper, STOCK, Items.IRON_INGOT, 24);
+				}).thenSucceed();
 	}
 
 	@GameTest(maxTicks = 100)
@@ -694,16 +787,17 @@ public class LogisticsCraftGameTests {
 		return output.buildResult().toString();
 	}
 
-	/** A stack of three iron ingots sent to the pipe at {@code to} is lost: its chest gets one. */
-	private static void lostStackIsAskedForOnce(GameTestHelper helper, BlockPos chest, BlockPos to) {
+	/** A stack of three iron ingots sent to the pipe at {@code to} is lost: its chest gets two, all there is, and then the third. */
+	private static void lostStackComesBackWhole(GameTestHelper helper, BlockPos chest, BlockPos to) {
 		helper.startSequence().thenWaitUntil(() -> {
 			route(helper, to, PROVIDER);
 			route(helper, PROVIDER, to);
 		}).thenExecute(() -> pipe(helper, to).logic().lost(new ItemStack(Items.IRON_INGOT, 3))).thenIdle(45).thenExecute(() -> {
 			holds(helper, chest, Items.IRON_INGOT, 0);
-			chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 5));
-		}).thenWaitUntil(() -> holds(helper, STOCK, Items.IRON_INGOT, 4))
-				.thenWaitUntil(() -> holds(helper, chest, Items.IRON_INGOT, 1)).thenIdle(90)
+			chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 2));
+		}).thenWaitUntil(() -> holds(helper, chest, Items.IRON_INGOT, 2))
+				.thenExecute(() -> chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 5)))
+				.thenWaitUntil(() -> holds(helper, chest, Items.IRON_INGOT, 3)).thenIdle(90)
 				.thenExecute(() -> holds(helper, STOCK, Items.IRON_INGOT, 4)).thenSucceed();
 	}
 

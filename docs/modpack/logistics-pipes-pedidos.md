@@ -58,7 +58,9 @@ O provedor guarda as ordens aceitas e ainda não enviadas. O que ele oferece é 
 
 ### Envio
 
-A cada 6 ticks (`SEND_PERIOD`) o provedor atende a **primeira** ordem da fila: tira um item de cada inventário encostado que ainda o tenha, respeitando o modo, até o que falta na ordem. Dois baús com o item enviam dois itens por vez. Se nenhum inventário tem mais o item, a ordem é abandonada e a fila segue. Enquanto algum bloco vizinho não está carregado, nada é enviado nem abandonado.
+A cada 6 ticks (`SEND_PERIOD`) o provedor atende a **primeira** ordem da fila: tira um item de cada inventário encostado que ainda o tenha, respeitando o modo, até o que falta na ordem. Dois baús com o item enviam dois itens por vez. Se nenhum inventário tem mais o item, a ordem é abandonada, o cano de destino é avisado e a fila segue. Enquanto algum bloco vizinho não está carregado, nada é enviado nem abandonado.
+
+**Ordem abandonada.** O aviso vai ao cano que receberia os itens, se ele está carregado e na rede. Só os três canos fornecedores fazem algo com ele: descontam a quantidade do que está a caminho e pedem de novo na próxima conta (`logistics-pipes-telas.md`). Um cano de pedido, de fabricação ou satélite não pede de novo, como no original, que não avisava ninguém. O módulo fornecedor passivo não tem o que descontar: ele não pede nada à rede.
 
 ## Fabricação
 
@@ -70,7 +72,7 @@ O cano de fabricação guarda uma receita de **9 entradas** (item e quantidade, 
 - **Extra guardado e extra novo.** Uma promessa feita com extras que o cano já tinha antes do pedido (`EXTRA`) baixa o contador dele. Uma promessa feita com uma sobra nascida no próprio pedido é uma promessa de fabricação comum (`CRAFT`): essa sobra nunca chegou a entrar no contador.
 - **Proteção contra ciclos.** Antes de cada fabricação, se aquele cano já prometeu **mais de 800** unidades do seu resultado neste pedido, o pedido é cancelado como ciclo. Com rendimento 1, 801 unidades passam e a 802ª cancela, mesmo que a receita não tenha ciclo nenhum.
 - **Importar.** O botão copia a grade da bancada automática encostada e a compacta: itens iguais se somam no primeiro slot em que aparecem, e os espaços vazios são fechados, mantendo a ordem.
-- **Recolher.** A cada 6 ticks, enquanto há ordem ou extra, o cano recolhe de **cada** inventário encostado: da bancada automática, uma fabricação inteira; de qualquer outro, um item do resultado. Cada item viaja sozinho, para o destino da primeira ordem. Sem ordem, sai sem destino, a 10 vezes a velocidade normal, e baixa os extras. Sem nenhum inventário encostado, a primeira ordem é abandonada, uma por vez, sem aviso. Enquanto algum bloco vizinho não está carregado, o cano não recolhe nem abandona nada.
+- **Recolher.** A cada 6 ticks, enquanto há ordem ou extra, o cano recolhe de **cada** inventário encostado: da bancada automática, uma fabricação inteira; de qualquer outro, um item do resultado. Cada item viaja sozinho, para o destino da primeira ordem. Sem ordem, sai sem destino, a 10 vezes a velocidade normal, e baixa os extras. Sem nenhum inventário encostado, a primeira ordem é abandonada, uma por vez, e o cano de destino dela é avisado. Enquanto algum bloco vizinho não está carregado, o cano não recolhe nem abandona nada.
 
 Diferenças para o original:
 
@@ -94,7 +96,7 @@ Quem pede pela tela recebe no chat uma destas mensagens:
 
 ## Trabalho em andamento
 
-O pedido em si é decidido de uma vez e não guarda estado. O que ele deixa nos canos são as ordens ainda por enviar e os extras dos canos de fabricação. Os dois **sobrevivem** a fechar e reabrir o mundo: o trabalho continua de onde parou (decisão do dono em 2026-12-15). É uma diferença: o original os perdia. As chaves salvas são descritas junto de cada cano.
+O pedido em si é decidido de uma vez e não guarda estado. O que ele deixa nos canos são as ordens ainda por enviar, os extras dos canos de fabricação e a lista do que se perdeu a caminho de um cano de fabricação ou satélite. Os três **sobrevivem** a fechar e reabrir o mundo: o trabalho continua de onde parou (decisão do dono em 2026-12-15). É uma diferença: o original perdia tudo isso. As chaves salvas são descritas junto de cada cano.
 
 ## Dados salvos
 
@@ -118,10 +120,11 @@ O cano satélite (`SatelliteLogic`) grava, no mesmo filho `logic`:
 | Chave | Conteúdo | Ausente ou ilegível |
 |---|---|---|
 | `satelliteId` | o número do satélite | 0, desligado |
+| `lost` | o que se perdeu no caminho e ainda será pedido de novo: lista de `item` (pilha de 1) e `count` | nada a pedir |
 
 - Cada número tem um só dono por dimensão; os botões pulam os números em uso.
 - Se, ao carregar, outro satélite já tem aquele número, o cano continua mostrando o seu, mas não recebe nada por ele; quando o outro o larga (muda de número ou sai da rede), o cano passa a ser o dono. No original os dois ficavam com o mesmo número, e qual deles recebia era imprevisível.
-- O que se perde no caminho é pedido de novo a cada 40 ticks, um item por pilha perdida, até a rede o ter. Essa lista não é salva, como no original.
+- O que se perde no caminho é pedido de novo a cada 40 ticks, até a rede ter mandado tudo: a pilha inteira, item por item, e na primeira recusa o resto daquele item fica para a próxima vez. É uma diferença: o original pedia um só item por pilha perdida, e o resto de uma pilha que o cano tinha juntado nunca voltava. Essa lista é salva (chave `lost`), para que a fabricação já aceita termine depois de reabrir o mundo, e volta a ser pedida 20 ticks depois de carregar, como o resto do trabalho; o original a perdia, junto com as ordens.
 
 O cano de fabricação (`CraftingLogic`) grava, no mesmo filho `logic`:
 
@@ -131,6 +134,7 @@ O cano de fabricação (`CraftingLogic`) grava, no mesmo filho `logic`:
 | `satelliteId` | o número do satélite ligado | 0, nenhum |
 | `orders` | as ordens por enviar, como as do provedor | nenhuma ordem |
 | `extras` | quantos resultados serão feitos além do que foi pedido | 0 |
+| `lost` | o que se perdeu no caminho e ainda será pedido de novo, como no satélite | nada a pedir |
 
 - As ordens ilegíveis e os destinos que não existem mais são tratados como no provedor.
 - `extras` nunca fica abaixo de 0. No original, uma máquina que entregava mais do que o previsto deixava o contador negativo, e ele descontava dos extras seguintes.

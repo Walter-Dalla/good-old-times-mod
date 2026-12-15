@@ -133,7 +133,8 @@ public class ProviderLogic extends PipeLogic implements RequestService.Provides,
 
 	/**
 	 * Sends one item from each inventory that has it, up to what the order still needs. What is left
-	 * goes back to the front of the queue, unless no inventory had any: then the order is given up.
+	 * goes back to the front of the queue, unless no inventory had any: then the order is given up,
+	 * and its destination told.
 	 */
 	private void serve(Order order) {
 		int left = order.count();
@@ -147,7 +148,9 @@ public class ProviderLogic extends PipeLogic implements RequestService.Provides,
 				left -= taken.getCount();
 			}
 		}
-		if (left > 0 && left < order.count()) {
+		if (left == order.count()) {
+			RequestService.giveUp(host.level(), order.destination(), order.item(), left);
+		} else if (left > 0) {
 			orders.addFirst(new Order(order.item(), left, order.destination()));
 		}
 	}

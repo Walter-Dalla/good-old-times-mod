@@ -118,6 +118,19 @@ public final class RequestService {
 		return result.success();
 	}
 
+	/**
+	 * Tells the pipe that was to get the items of an accepted order that they will not be sent. One
+	 * that is not loaded or no longer there is told nothing.
+	 *
+	 * @param count how many were still to be sent
+	 */
+	static void giveUp(ServerLevel level, UUID destination, ItemKey item, int count) {
+		LogisticsPipeBlockEntity pipe = LogisticsLevel.pipe(level, destination);
+		if (pipe != null) {
+			pipe.logic().givenUp(item, count);
+		}
+	}
+
 	/** What a pipe can ask for now; empty for a router that is not in the network. */
 	public static Available available(ServerLevel level, UUID requester) {
 		Map<ItemKey, Integer> stock = new LinkedHashMap<>();

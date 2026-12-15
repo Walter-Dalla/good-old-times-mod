@@ -67,7 +67,21 @@ Para cada inventário encostado e cada item da lista:
 
 > falta = desejado − o que o inventário já tem − o que foi pedido e ainda não chegou
 
-Se a falta é menor que 1, nada é pedido. O que está a caminho é uma conta só do cano, descontada em cada inventário encostado. O item que chega, ou que se perde no caminho, sai dessa conta.
+Se a falta é menor que 1, nada é pedido. O que está a caminho é uma conta só do cano, descontada em cada inventário encostado.
+
+Saem dessa conta:
+
+- o item que chega ao cano;
+- o item que um cano logístico do caminho desvia para outro destino, ou deixa esperando ou cair por falta de rota;
+- o que um provedor ou cano de fabricação ainda devia de uma ordem que abandonou.
+
+Continua na conta, e por isso não é pedido de novo, o que some sem que nenhum cano logístico avise:
+
+- o item que cai de um cano comum, por exemplo porque o cano seguinte foi quebrado;
+- o que estava dentro de um cano que foi quebrado ou explodiu, comum ou logístico, e as ordens de um provedor, módulo provedor ou cano de fabricação que foi retirado;
+- o resultado de uma fabricação cujos ingredientes nunca chegam.
+
+No fornecedor e no fornecedor de líquido, tirar o item da lista e reabrir o mundo zera a conta dele; no original bastava reabrir o mundo.
 
 - **Pedido inteiro.** Sem pedidos parciais, o cano tenta só a falta inteira; se a rede não a atende, nada é pedido nesta vez.
 - **Pedidos parciais.** A cada recusa o cano tenta a metade, em divisão inteira, até tentar 1. Para uma falta de 37: 37, 18, 9, 4, 2, 1. A primeira quantidade aceita encerra as tentativas; o resto fica para a próxima conta.
@@ -106,7 +120,7 @@ Tamanhos em pixels. Os fundos ficam em `assets/good-old-times/textures/gui/conta
 - **Lista de líquidos.** No original qualquer item entra na lista do fornecedor de líquido e é ignorado na conta. Aqui só entra um recipiente cheio de pelo menos um balde; outro item deixa a casa como estava.
 - **Falha do fornecedor.** No original cada inventário encostado apaga a falha do anterior, e só o último decide o gatilho. Aqui o gatilho vale quando qualquer pedido da última conta foi recusado.
 - **Fechar a tela de pedido.** Aqui só Esc e a tecla do inventário a fecham. No original qualquer tecla digitada sem Shift a fechava.
-- **A caminho.** No original, o que foi pedido e ainda não chegou era esquecido ao fechar o mundo, e o cano pedia tudo de novo. Aqui essa conta é salva e o trabalho continua de onde parou (decisão do dono em 2026-12-15).
+- **A caminho.** No original, o que foi pedido e ainda não chegou era esquecido ao fechar o mundo, e o cano pedia tudo de novo. Aqui essa conta é salva e o trabalho continua de onde parou (decisão do dono em 2026-12-15). Por isso, quando um provedor ou um cano de fabricação abandona uma ordem, ele avisa o cano de destino, e um fornecedor tira da conta o que não foi enviado e pede de novo na próxima vez. No original ninguém era avisado, e a conta só se acertava ao reabrir o mundo.
 
 ## Dados salvos
 
@@ -120,5 +134,5 @@ Os três canos fornecedores gravam, no filho `logic` dos dados do cano:
 
 - Uma entrada de `onTheWay` sem item legível ou com `count` menor que 1 é ignorada; as outras carregam.
 - No fornecedor e no fornecedor de líquido, a conta de um item que saiu da lista continua enquanto o mundo está aberto, como no original, e é esquecida ao carregar.
-- A conta não diz de que cano os itens vêm. Se quem os devia não existe mais, nada acontece ao carregar: ela só diminui quando um item chega ou se perde no caminho.
+- A conta não diz de que cano os itens vêm. Se quem os devia não existe mais, nada acontece ao carregar: ela só diminui nos casos da seção "Fornecedor".
 - A falha do último pedido não é salva. Depois de carregado, o cano espera 20 ticks e refaz a conta.
