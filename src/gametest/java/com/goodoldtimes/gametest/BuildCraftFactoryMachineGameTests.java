@@ -27,9 +27,9 @@ import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.factory.LiquidPumpRule;
 import com.goodoldtimes.buildcraft.factory.RefineryRule;
-import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
+import com.goodoldtimes.forestry.ForestryFluids;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
