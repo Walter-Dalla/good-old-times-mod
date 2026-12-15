@@ -20,7 +20,9 @@ Aqui ela é da classe de flores do jogo, que exige um efeito de ensopado suspeit
 
 Cada tentativa sorteia um ponto do chunk com Y de 0 a 127 e faz 64 colocações em volta dele, até 7 blocos para cada lado na horizontal e até 3 na vertical, mais frequentes perto do centro. Uma colocação só vale no ar e onde uma flor se sustenta. Como o Y é sorteado em toda a faixa, muitas tentativas caem longe da superfície e não plantam nada.
 
-**Farinha de osso.** O original também incluía a flor entre as que a farinha de osso faz nascer na grama, com peso 10. O que acontece aqui depende de como o jogo atual escolhe essas flores, e a execução das plantas registra o resultado.
+A conta é a mesma aqui, com os passos de colocação do jogo atual; a faixa de Y continua de 0 a 127. Os biomas são só os três de mesmo nome (`plains`, `forest`, `jungle`), sem as variantes que o jogo ganhou depois.
+
+**Farinha de osso.** O original também incluía a flor entre as que a farinha de osso faz nascer na grama, com peso 10. Aqui a farinha de osso não a planta. No jogo atual, cada ponto de grama tem 1 chance em 8 de receber uma flor, sorteada entre as features do bioma que estão na etiqueta de feature `minecraft:can_spawn_from_bone_meal`. A feature `indigo_flower` entra nos biomas, mas não nessa etiqueta; incluí-la bastaria para a farinha plantar a flor na planície, na floresta e na selva, com peso igual ao das outras do bioma, e não com o peso 10 do original. Fica como decisão em aberto do dono.
 
 ## Corante índigo
 
@@ -61,7 +63,7 @@ Terra arada **úmida** é a que tem umidade maior que zero.
 |---|---|---|---|---|---|---|
 | Chance de cada semente | 1/8 | 2/8 | 3/8 | 4/8 | 5/8 | 5/8 |
 
-**De onde vem a primeira semente.** Da grama baixa e da samambaia, com chance de 1 em 24. É a conta do original: a grama dava alguma semente 1 vez em 8, e o linho pesava 5 contra 10 do trigo. Aqui o linho é um sorteio à parte, e a chance da semente de trigo do jogo fica como é.
+**De onde vem a primeira semente.** Da grama baixa e da samambaia, com chance de 1 em 24. É a conta do original: a grama dava alguma semente 1 vez em 8, e o linho pesava 5 contra 10 do trigo. Aqui o linho é um sorteio à parte, e a chance da semente de trigo do jogo fica como é. Como a do trigo, ela não cai de planta cortada com tesoura; a Fortuna não a altera. Uma tabela de loot trocada por um datapack não recebe o sorteio.
 
 ## Fora desta área
 

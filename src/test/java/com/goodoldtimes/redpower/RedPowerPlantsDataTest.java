@@ -96,6 +96,63 @@ class RedPowerPlantsDataTest {
 		}
 	}
 
+	@Test
+	void indigoFlowerFeaturePlacesTheFlower() throws IOException {
+		JsonObject feature = read(DATA.resolve("worldgen/feature/indigo_flower.json"));
+		assertEquals("minecraft:simple_block", feature.get("type").getAsString());
+		assertEquals(NS + "indigo_flower", feature.getAsJsonObject("to_place").get("id").getAsString());
+	}
+
+	/** Placed feature id, how many patches a chunk tries. */
+	static Stream<Arguments> patches() {
+		return Stream.of(Arguments.of("indigo_flower_plains", 4), Arguments.of("indigo_flower_woods", 1));
+	}
+
+	@ParameterizedTest
+	@MethodSource("patches")
+	void patchesStartAtAnyHeightUpTo127AndTry64Places(String id, int count) throws IOException {
+		JsonObject placed = read(DATA.resolve("worldgen/placed_feature/" + id + ".json"));
+		assertEquals(NS + "indigo_flower", placed.get("feature").getAsString(), id);
+		List<JsonObject> steps = placed.getAsJsonArray("placement").asList().stream().map(JsonElement::getAsJsonObject).toList();
+		assertEquals(List.of("minecraft:count", "minecraft:in_square", "minecraft:height_range", "minecraft:biome", "minecraft:count",
+				"minecraft:offset", "minecraft:block_predicate_filter"), steps.stream().map(step -> step.get("type").getAsString()).toList(), id);
+		assertEquals(count, steps.get(0).get("count").getAsInt(), id);
+		JsonObject height = steps.get(2).getAsJsonObject("height");
+		assertEquals("minecraft:uniform", height.get("type").getAsString(), id);
+		assertEquals(0, height.getAsJsonObject("min_inclusive").get("absolute").getAsInt(), id);
+		assertEquals(127, height.getAsJsonObject("max_inclusive").get("absolute").getAsInt(), id);
+		assertEquals(64, steps.get(4).get("count").getAsInt(), id);
+		assertSpread(7, steps.get(5).getAsJsonObject("x"));
+		assertSpread(3, steps.get(5).getAsJsonObject("y"));
+		assertSpread(7, steps.get(5).getAsJsonObject("z"));
+	}
+
+	/** Up to {@code reach} blocks each way, denser near the middle. */
+	private static void assertSpread(int reach, JsonObject offset) {
+		assertEquals("minecraft:trapezoid", offset.get("type").getAsString());
+		assertEquals(-reach, offset.get("min").getAsInt());
+		assertEquals(reach, offset.get("max").getAsInt());
+		assertEquals(0, offset.get("plateau").getAsInt());
+	}
+
+	/** Biome modifier id, the placed feature it adds, its biomes. */
+	static Stream<Arguments> modifiers() {
+		return Stream.of(
+				Arguments.of("add_indigo_flower_plains", "indigo_flower_plains", List.of("minecraft:plains")),
+				Arguments.of("add_indigo_flower_woods", "indigo_flower_woods", List.of("minecraft:forest", "minecraft:jungle")));
+	}
+
+	@ParameterizedTest
+	@MethodSource("modifiers")
+	void modifierAddsThePatchesToItsBiomes(String id, String placed, List<String> biomes) throws IOException {
+		JsonObject modifier = read(DATA.resolve("fabric/biome_modifier/" + id + ".json"));
+		assertEquals("fabric:add_features", modifier.get("type").getAsString(), id);
+		assertEquals(NS + placed, modifier.get("features").getAsString(), id);
+		assertEquals("vegetal_decoration", modifier.get("step").getAsString(), id);
+		JsonElement written = modifier.get("biomes");
+		assertEquals(biomes, written.isJsonArray() ? strings(written.getAsJsonArray()) : List.of(written.getAsString()), id);
+	}
+
 	/** Lang key, English name, Portuguese name. */
 	static Stream<Arguments> names() {
 		return Stream.of(

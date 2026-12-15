@@ -1,0 +1,6 @@
+{
+  "type": "fabric:add_features",
+  "biomes": "minecraft:plains",
+  "features": "good-old-times:indigo_flower_plains",
+  "step": "vegetal_decoration"
+}

@@ -866,6 +866,11 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 | `good-old-times:indigo_dye` | item | `redpower` | redpower-world |
 | `good-old-times:flax` | bloco | `redpower` | redpower-world |
 | `good-old-times:flax_seeds` | item | `redpower` | redpower-world |
+| `good-old-times:indigo_flower` | feature | `redpower` | redpower-world |
+| `good-old-times:indigo_flower_plains` | placed feature | `redpower` | redpower-world |
+| `good-old-times:indigo_flower_woods` | placed feature | `redpower` | redpower-world |
+| `good-old-times:add_indigo_flower_plains` | modificador de bioma | `redpower` | redpower-world |
+| `good-old-times:add_indigo_flower_woods` | modificador de bioma | `redpower` | redpower-world |
 
 ### RedPower 2: ferramentas
 
