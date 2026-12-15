@@ -942,6 +942,7 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 | `good-old-times:ruby_sickle` | item | `redpower` | redpower-world |
 | `good-old-times:emerald_sickle` | item | `redpower` | redpower-world |
 | `good-old-times:sapphire_sickle` | item | `redpower` | redpower-world |
+| `good-old-times:athame` | item | `redpower` | redpower-world |
 
 ### RedPower 2: pintura
 

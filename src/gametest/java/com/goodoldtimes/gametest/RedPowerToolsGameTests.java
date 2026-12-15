@@ -15,11 +15,16 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -175,13 +180,75 @@ public class RedPowerToolsGameTests {
 		}
 	}
 
+	@GameTest
+	public void athameHitsOneOnAZombie(GameTestHelper helper) {
+		assertHit(helper, new ItemStack(RedPowerTools.ATHAME), zombie(helper), 1.0F);
+		helper.succeed();
+	}
+
+	/** Strength adds its 3 to the 25, and does not multiply the bonus. */
+	@GameTest
+	public void athameHitsTwentyFiveOnAnEnderman(GameTestHelper helper) {
+		assertHit(helper, new ItemStack(RedPowerTools.ATHAME), enderman(helper), 25.0F);
+		Player strong = helper.makeMockPlayer(GameType.SURVIVAL);
+		strong.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 200));
+		LivingEntity target = enderman(helper);
+		assertHit(helper, strong, new ItemStack(RedPowerTools.ATHAME), target, target, 28.0F);
+		helper.succeed();
+	}
+
+	/** A player always hits a part of the dragon; the head takes the whole hit. */
+	@GameTest
+	public void athameHitsTwentyFiveOnTheDragonsHead(GameTestHelper helper) {
+		EnderDragon dragon = helper.spawnWithNoFreeWill(EntityTypes.ENDER_DRAGON, CENTER.above(4));
+		assertHit(helper, helper.makeMockPlayer(GameType.SURVIVAL), new ItemStack(RedPowerTools.ATHAME), dragon.head, dragon, 25.0F);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void athameHasOneHundredUses(GameTestHelper helper) {
+		ItemStack athame = new ItemStack(RedPowerTools.ATHAME);
+		check(helper, athame.getMaxDamage() == 100, athame.getMaxDamage() + " uses");
+		check(helper, athame.isEnchantable(), "the athame is not enchantable");
+		helper.succeed();
+	}
+
+	/** It digs cobweb, leaves and stone at the hand's speed; cobweb still gives its string. */
+	@GameTest
+	public void athameDigsLikeAHand(GameTestHelper helper) {
+		ItemStack athame = new ItemStack(RedPowerTools.ATHAME);
+		for (Block block : new Block[] {Blocks.COBWEB, Blocks.OAK_LEAVES, Blocks.BAMBOO, Blocks.STONE}) {
+			float speed = athame.getDestroySpeed(block.defaultBlockState());
+			check(helper, speed == 1.0F, block + " speed " + speed);
+		}
+		check(helper, athame.isCorrectToolForDrops(Blocks.COBWEB.defaultBlockState()), "the athame does not harvest cobweb");
+		helper.succeed();
+	}
+
+	/** Without the zombie's natural armour, which would take part of the hit. */
+	private static LivingEntity zombie(GameTestHelper helper) {
+		LivingEntity zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, CENTER);
+		zombie.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
+		return zombie;
+	}
+
+	private static LivingEntity enderman(GameTestHelper helper) {
+		return helper.spawnWithNoFreeWill(EntityTypes.ENDERMAN, CENTER);
+	}
+
 	private static LivingEntity golem(GameTestHelper helper) {
 		return helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, CENTER);
 	}
 
-	/** A player who holds {@code weapon} hits {@code target} once, at full attack strength, and it loses {@code expected}; then it is gone. */
 	private static void assertHit(GameTestHelper helper, ItemStack weapon, LivingEntity target, float expected) {
-		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		assertHit(helper, helper.makeMockPlayer(GameType.SURVIVAL), weapon, target, target, expected);
+	}
+
+	/**
+	 * {@code player}, holding {@code weapon}, hits {@code hit} once, at full attack strength, and
+	 * {@code target}, the same entity or the one it is a part of, loses {@code expected}; then it is gone.
+	 */
+	private static void assertHit(GameTestHelper helper, Player player, ItemStack weapon, Entity hit, LivingEntity target, float expected) {
 		// A mock player never ticks: the attributes of the held item and the attack strength are set by hand.
 		Multimap<Holder<Attribute>, AttributeModifier> modifiers = HashMultimap.create();
 		weapon.forEachModifier(EquipmentSlot.MAINHAND, modifiers::put);
@@ -195,7 +262,7 @@ public class RedPowerToolsGameTests {
 			throw helper.assertionException(Component.literal("attack strength: " + e));
 		}
 		float before = target.getHealth();
-		player.attack(target);
+		player.attack(hit);
 		float lost = before - target.getHealth();
 		target.discard();
 		check(helper, Math.abs(lost - expected) < 0.001F, weapon + " took " + lost + " from " + target.getType() + ", not " + expected);

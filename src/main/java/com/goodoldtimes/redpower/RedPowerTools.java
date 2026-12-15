@@ -7,16 +7,25 @@ import java.util.List;
 
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.references.BlockItemIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.item.component.Weapon;
 
 /**
  * Registration of RedPower 2's tools ({@code docs/modpack/redpower-2-ferramentas.md}): the ruby,
- * emerald and sapphire tools and the sickles. Called from {@link RedPower#register()}.
+ * emerald and sapphire tools, the sickles and the athame. Called from {@link RedPower#register()}.
  */
 public final class RedPowerTools {
 	/** Uses of every gem tool. */
@@ -37,6 +46,8 @@ public final class RedPowerTools {
 	public static final SickleItem RUBY_SICKLE = sickle("ruby_sickle", GEM_USES);
 	public static final SickleItem EMERALD_SICKLE = sickle("emerald_sickle", GEM_USES);
 	public static final SickleItem SAPPHIRE_SICKLE = sickle("sapphire_sickle", GEM_USES);
+
+	public static final AthameItem ATHAME = CoreItems.register("athame", AthameItem::new, athame());
 
 	private RedPowerTools() {
 	}
@@ -69,6 +80,24 @@ public final class RedPowerTools {
 		return List.of(RUBY, EMERALD, SAPPHIRE);
 	}
 
+	/**
+	 * 100 uses, enchant value 30, 1 of damage in all at the sword's attack speed. A sword by its tag
+	 * only: it digs everything at the hand's speed, cobweb too, which still drops as with a sword;
+	 * as with a sword, a hit costs one use and a block broken two.
+	 */
+	private static Item.Properties athame() {
+		return new Item.Properties().durability(100).enchantable(30)
+				.attributes(ItemAttributeModifiers.builder()
+						.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 0.0, AttributeModifier.Operation.ADD_VALUE),
+								EquipmentSlotGroup.MAINHAND)
+						.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.4, AttributeModifier.Operation.ADD_VALUE),
+								EquipmentSlotGroup.MAINHAND)
+						.build())
+				.component(DataComponents.WEAPON, new Weapon(1))
+				.delayedComponent(DataComponents.TOOL, registries -> new Tool(
+						List.of(Tool.Rule.minesAndDrops(HolderSet.direct(registries.getOrThrow(BlockItemIds.COBWEB.block())), 1.0F)), 1.0F, 2, false));
+	}
+
 	/** Durability gives it one to a stack; with no enchant value, the table refuses it. */
 	private static SickleItem sickle(String path, int uses) {
 		return CoreItems.register(path, SickleItem::new, new Item.Properties().durability(uses));
@@ -82,5 +111,6 @@ public final class RedPowerTools {
 	static void register() {
 		gemTools().forEach(tools -> CoreCreativeTab.add(tools.items().toArray(Item[]::new)));
 		CoreCreativeTab.add(sickles().toArray(Item[]::new));
+		CoreCreativeTab.add(ATHAME);
 	}
 }

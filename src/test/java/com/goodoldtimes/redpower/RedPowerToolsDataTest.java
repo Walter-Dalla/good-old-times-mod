@@ -57,6 +57,7 @@ class RedPowerToolsDataTest {
 			recipes.add(Arguments.of(id + "_hoe", tag, List.of("MM", " S", " S")));
 		}
 		SICKLES.forEach(sickle -> recipes.add(Arguments.of(sickle.get(0), sickle.get(1), List.of(" M ", "  M", "SM "))));
+		recipes.add(Arguments.of("athame", "#c:ingots/silver", List.of("M", "S")));
 		return recipes.stream();
 	}
 
@@ -85,8 +86,9 @@ class RedPowerToolsDataTest {
 
 	/** Item tag of the game, the id it must list. */
 	static Stream<Arguments> tags() {
-		return GEMS.stream().map(gem -> gem.get(0)).flatMap(gem -> Stream.of("pickaxe", "axe", "shovel", "sword", "hoe")
-				.map(tool -> Arguments.of(tool + "s", gem + "_" + tool)));
+		return Stream.concat(Stream.of(Arguments.of("swords", "athame")),
+				GEMS.stream().map(gem -> gem.get(0)).flatMap(gem -> Stream.of("pickaxe", "axe", "shovel", "sword", "hoe")
+						.map(tool -> Arguments.of(tool + "s", gem + "_" + tool))));
 	}
 
 	@ParameterizedTest
@@ -107,6 +109,7 @@ class RedPowerToolsDataTest {
 			}
 		}
 		SICKLES.forEach(sickle -> names.add(Arguments.of("item.good-old-times." + sickle.get(0), sickle.get(2), sickle.get(3))));
+		names.add(Arguments.of("item.good-old-times.athame", "Athame", "Athame"));
 		return names.stream();
 	}
 

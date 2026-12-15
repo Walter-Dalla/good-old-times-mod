@@ -3,6 +3,7 @@ package com.goodoldtimes.client.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.redpower.RedPowerTools;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -46,6 +47,7 @@ final class RedPowerToolsData {
 			CoreData.itemTag(ItemTags.SWORDS, tools.sword());
 			CoreData.itemTag(ItemTags.HOES, tools.hoe());
 		}
+		CoreData.itemTag(ItemTags.SWORDS, RedPowerTools.ATHAME);
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Models::new);
 	}
@@ -77,6 +79,7 @@ final class RedPowerToolsData {
 					sickle(RedPowerTools.RUBY_SICKLE, RedPowerTools.RUBY.gem());
 					sickle(RedPowerTools.EMERALD_SICKLE, RedPowerTools.EMERALD.gem());
 					sickle(RedPowerTools.SAPPHIRE_SICKLE, RedPowerTools.SAPPHIRE.gem());
+					tool(RecipeCategory.COMBAT, RedPowerTools.ATHAME, CoreTags.SILVER_INGOTS, "M", "S");
 				}
 
 				private void sickle(Item result, TagKey<Item> material) {
@@ -118,6 +121,7 @@ final class RedPowerToolsData {
 		public void generateItemModels(ItemModelGenerators generators) {
 			RedPowerTools.gemTools().forEach(tools -> tools.items().forEach(item -> handheld(generators, item)));
 			RedPowerTools.sickles().forEach(item -> handheld(generators, item));
+			handheld(generators, RedPowerTools.ATHAME);
 		}
 
 		private static void handheld(ItemModelGenerators generators, Item item) {

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "M": "#c:ingots/silver",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "M",
+    "S"
+  ],
+  "result": {
+    "id": "good-old-times:athame"
+  }
+}

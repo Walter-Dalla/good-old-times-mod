@@ -1,4 +1,5 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower tools models
+9469f0d0fb0db3722aac1f599ec765db7ab4b13b assets/good-old-times/items/athame.json
 41c1af3395fb5f1556d59dbd151ee522e7bca270 assets/good-old-times/items/diamond_sickle.json
 474f881e28e803915a457ddf8af115b1d3e3c344 assets/good-old-times/items/emerald_axe.json
 552753fadc8fefeb44d4c867d43977c24939106c assets/good-old-times/items/emerald_hoe.json
@@ -22,6 +23,7 @@ e82369ea7ae290d28a72e07b2fc71c97105f131a assets/good-old-times/items/sapphire_si
 e427bc818b1accfdd11a441d7bf2c288529448ba assets/good-old-times/items/sapphire_sword.json
 3aa52c72ec92eac004f1da88bfeb95af12bf9600 assets/good-old-times/items/stone_sickle.json
 30e8d98e354af5c6806d0aa0a386722d4355b550 assets/good-old-times/items/wooden_sickle.json
+737568974cbc5322fb7d89d7bccda7404fd05197 assets/good-old-times/models/item/athame.json
 5b2fd6fcab1d6edf41c8d82a05233e77fce23507 assets/good-old-times/models/item/diamond_sickle.json
 36762b36c069e12e4fa1fc78a51a97e54418cd19 assets/good-old-times/models/item/emerald_axe.json
 1e4fc11292c83204664d3351fb1385a05f0b26ed assets/good-old-times/models/item/emerald_hoe.json

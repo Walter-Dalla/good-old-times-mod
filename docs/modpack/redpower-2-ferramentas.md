@@ -60,6 +60,7 @@ G M .
 Uma adaga de prata com 100 usos, da família das espadas: aceita os encantamentos delas, com valor de encantamento 30.
 
 - Dano 1 em qualquer alvo, e **25** no enderman e no dragão do End.
+- No dragão, isso é o que o código do original declara, não o que se via no jogo: na 1.2.5 o jogador sempre acerta uma parte do corpo do dragão, que a comparação do mod não reconhecia, e o dano ficava em 1. O mesmo valia para a Disjunção, porque nenhum encantamento de dano agia sobre as partes. Aqui os dois valem em qualquer parte; fora da cabeça, o dragão reduz o golpe, como faz com qualquer arma.
 - Escava todo bloco na velocidade da mão, sem a vantagem da espada em teia.
 
 **Receita:** uma barra de prata em cima de um graveto.
