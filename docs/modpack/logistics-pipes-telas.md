@@ -79,6 +79,7 @@ Continua na conta, e por isso não é pedido de novo, o que some sem que nenhum 
 
 - o item que cai de um cano comum, por exemplo porque o cano seguinte foi quebrado;
 - o que estava dentro de um cano que foi quebrado ou explodiu, comum ou logístico, e as ordens de um provedor, módulo provedor ou cano de fabricação que foi retirado;
+- o que um provedor ou cano de fabricação abandonou enquanto o fornecedor não estava carregado;
 - o resultado de uma fabricação cujos ingredientes nunca chegam.
 
 No fornecedor e no fornecedor de líquido, tirar o item da lista e reabrir o mundo zera a conta dele; no original bastava reabrir o mundo.
