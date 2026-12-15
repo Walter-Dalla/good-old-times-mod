@@ -2,8 +2,6 @@ package com.goodoldtimes.enderstorage;
 
 import org.jspecify.annotations.Nullable;
 
-import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -13,14 +11,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.ColorCollection;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
@@ -71,7 +67,7 @@ public class EnderChestBlock extends BaseEntityBlock {
 			InteractionResult taken = EnderPouchItem.takeFrequency(stack, level, pos);
 			return taken.consumesAction() ? taken : InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
-		int colour = dyeColour(stack);
+		int colour = EnderStorage.dyeColour(stack);
 		if (colour < 0 || hitResult.getDirection() != Direction.UP || !(level.getBlockEntity(pos) instanceof EnderChestBlockEntity chest)) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
@@ -89,16 +85,6 @@ public class EnderChestBlock extends BaseEntityBlock {
 			stack.consume(1, player);
 		}
 		return InteractionResult.SUCCESS;
-	}
-
-	/** The colour index ({@link DyeColor#getId()}) of a stack in one of the {@code c:dyes/<colour>} tags, or −1. */
-	private static int dyeColour(ItemStack stack) {
-		for (DyeColor dye : ColorCollection.VALUES.asList()) {
-			if (stack.is(ConventionalItemTags.COLOR_DYES.pick(dye))) {
-				return dye.getId();
-			}
-		}
-		return -1;
 	}
 
 	/** Quarter turns of the chest for {@link EnderButtons}: SOUTH 0, WEST 1, NORTH 2, EAST 3. */

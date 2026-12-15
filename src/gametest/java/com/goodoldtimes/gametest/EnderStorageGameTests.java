@@ -1,10 +1,12 @@
 package com.goodoldtimes.gametest;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BiConsumer;
 
 import com.goodoldtimes.enderstorage.EnderChestBlockEntity;
+import com.goodoldtimes.enderstorage.EnderChestDyeRecipe;
 import com.goodoldtimes.enderstorage.EnderFrequency;
 import com.goodoldtimes.enderstorage.EnderInventory;
 import com.goodoldtimes.enderstorage.EnderOpenPayload;
@@ -38,6 +40,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -492,6 +495,44 @@ public class EnderStorageGameTests {
 		}
 		check(helper, inventory.openCount() == 0, "open count after leaving " + inventory.openCount());
 		helper.succeed();
+	}
+
+	/** A white chest over red, green and blue dyes gives one chest coloured red, green, blue. */
+	@GameTest
+	public void threeDyesRecolourAChest(GameTestHelper helper) {
+		CraftingInput input = grid(new ItemStack(EnderStorage.ENDER_CHEST_ITEM), Items.DYE.red(), Items.DYE.green(), Items.DYE.blue());
+		check(helper, EnderChestDyeRecipe.INSTANCE.matches(input, helper.getLevel()), "the recipe does not match " + input.items());
+		ItemStack result = EnderChestDyeRecipe.INSTANCE.assemble(input);
+		Integer frequency = result.get(EnderStorage.FREQUENCY);
+		check(helper, result.is(EnderStorage.ENDER_CHEST_ITEM) && result.getCount() == 1, "result " + result);
+		check(helper, frequency != null && frequency == EnderFrequency.of(14, 13, 11), "frequency " + frequency);
+		helper.succeed();
+	}
+
+	/** A chest over two dyes and an empty cell is no recolouring. */
+	@GameTest
+	public void twoDyesDoNotMatch(GameTestHelper helper) {
+		CraftingInput input = grid(new ItemStack(EnderStorage.ENDER_CHEST_ITEM), Items.DYE.red(), Items.DYE.green(), Items.AIR);
+		check(helper, !EnderChestDyeRecipe.INSTANCE.matches(input, helper.getLevel()), "the recipe matches " + input.items());
+		helper.succeed();
+	}
+
+	/** A pouch over three dyes is not recoloured: only the chest is. */
+	@GameTest
+	public void aPouchIsNotRecoloured(GameTestHelper helper) {
+		CraftingInput input = grid(new ItemStack(EnderStorage.ENDER_POUCH), Items.DYE.red(), Items.DYE.green(), Items.DYE.blue());
+		check(helper, !EnderChestDyeRecipe.INSTANCE.matches(input, helper.getLevel()), "the recipe matches " + input.items());
+		helper.succeed();
+	}
+
+	/** A 3 × 3 crafting grid with {@code top} in the top middle cell and three items in the row below, trimmed as the game trims it. */
+	private static CraftingInput grid(ItemStack top, Item left, Item middle, Item right) {
+		List<ItemStack> cells = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+		cells.set(1, top);
+		cells.set(3, new ItemStack(left));
+		cells.set(4, new ItemStack(middle));
+		cells.set(5, new ItemStack(right));
+		return CraftingInput.of(3, 3, cells);
 	}
 
 	/** {@code player} uses a pouch on {@code frequency} in the air, which opens that frequency. */
