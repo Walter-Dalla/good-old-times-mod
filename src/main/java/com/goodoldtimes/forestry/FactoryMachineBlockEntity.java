@@ -143,6 +143,11 @@ public abstract class FactoryMachineBlockEntity extends BaseContainerBlockEntity
 		return null;
 	}
 
+	/** Why the machine does nothing, for its screen. */
+	public ForestryError error() {
+		return ForestryError.OK;
+	}
+
 	/**
 	 * Fluid offered to the resource tank by a pipe; none is taken unless the machine says so.
 	 *
