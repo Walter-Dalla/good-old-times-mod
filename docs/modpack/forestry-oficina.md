@@ -30,7 +30,7 @@ Compartimentos: 0 a 8 a grade, 9 a caixa, 10 o produto. Há ainda um mostrador c
 **Atualização:**
 
 1. Um recipiente cheio no compartimento 9 é despejado no tanque, se alguma receita da carpinteira usa aquele líquido.
-2. Uma vez a cada 61 tiques (a primeira no 10º tique, depois no 71º, no 132º…), cada pilha da grade com **exatamente 1** item puxa 1 item igual de um inventário vizinho.
+2. Uma vez a cada 61 tiques (a primeira no 10º tique, depois no 71º, no 132º…), cada pilha da grade com **exatamente 1** item puxa 1 item igual de um inventário vizinho. Só contam os quatro lados (oeste, leste, norte e sul, nesta ordem), nunca o de cima nem o de baixo, e um vizinho que recebe MJ (outra máquina) é pulado.
 
 **Passo de trabalho:**
 
