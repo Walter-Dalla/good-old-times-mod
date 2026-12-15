@@ -725,6 +725,33 @@ Laser, mesa de montagem, chips, fios e portões.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:basic_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:basic_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:request_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:request_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:provider_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:provider_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:crafting_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:crafting_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:satellite_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:satellite_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:supplier_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:supplier_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:builder_supplier_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:builder_supplier_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:liquid_supplier_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:liquid_supplier_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk1` | bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk1` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk2` | bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk2` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk3` | bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk3` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk4` | bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk4` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk5` | bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk5` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_pipe` | entidade de bloco | `logisticspipes` | logistics |
 
 ### Compact Solars
 
