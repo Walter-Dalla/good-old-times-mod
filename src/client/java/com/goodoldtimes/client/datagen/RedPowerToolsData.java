@@ -1,6 +1,32 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.concurrent.CompletableFuture;
+
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.redpower.RedPowerTools;
+
+import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+
+import net.minecraft.advancements.Advancement;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 
 /** Data of RedPower 2's tools and enchantment, added from {@link RedPowerData}. */
 final class RedPowerToolsData {
@@ -12,5 +38,81 @@ final class RedPowerToolsData {
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
+		for (RedPowerTools.GemTools tools : RedPowerTools.gemTools()) {
+			CoreData.itemTag(ItemTags.PICKAXES, tools.pickaxe());
+			CoreData.itemTag(ItemTags.AXES, tools.axe());
+			CoreData.itemTag(ItemTags.SHOVELS, tools.shovel());
+			CoreData.itemTag(ItemTags.SWORDS, tools.sword());
+			CoreData.itemTag(ItemTags.HOES, tools.hoe());
+		}
+		pack.addProvider(Recipes::new);
+		pack.addProvider(Models::new);
+	}
+
+	/** Each recipe is saved under its result's id and unlocked by its material. */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					for (RedPowerTools.GemTools tools : RedPowerTools.gemTools()) {
+						tool(RecipeCategory.TOOLS, tools.pickaxe(), tools.gem(), "MMM", " S ", " S ");
+						tool(RecipeCategory.TOOLS, tools.axe(), tools.gem(), "MM", "MS", " S");
+						tool(RecipeCategory.TOOLS, tools.shovel(), tools.gem(), "M", "S", "S");
+						tool(RecipeCategory.COMBAT, tools.sword(), tools.gem(), "M", "M", "S");
+						tool(RecipeCategory.TOOLS, tools.hoe(), tools.gem(), "MM", " S", " S");
+					}
+				}
+
+				/** The material ({@code M}) and sticks ({@code S}) in {@code rows}. */
+				private void tool(RecipeCategory category, Item result, TagKey<Item> material, String... rows) {
+					ShapedRecipeBuilder builder = shaped(category, result);
+					for (String row : rows) {
+						builder.pattern(row);
+					}
+					builder.define('M', material).define('S', Items.STICK).unlockedBy("has_material", has(material)).save(output, key(result));
+				}
+			};
+		}
+
+		private static ResourceKey<Recipe<?>> key(Item result) {
+			return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(BuiltInRegistries.ITEM.getKey(result).getPath()));
+		}
+
+		@Override
+		public String getName() {
+			return "RedPower tools recipes";
+		}
+	}
+
+	/** Each tool is held like the game's tools, textured by {@code item/<id>}. */
+	static final class Models extends FabricModelProvider {
+		Models(FabricPackOutput output) {
+			super(output);
+		}
+
+		@Override
+		public void generateBlockStateModels(BlockModelGenerators generators) {
+		}
+
+		@Override
+		public void generateItemModels(ItemModelGenerators generators) {
+			RedPowerTools.gemTools().forEach(tools -> tools.items().forEach(item -> handheld(generators, item)));
+		}
+
+		private static void handheld(ItemModelGenerators generators, Item item) {
+			generators.generateFlatItem(item, ModelTemplates.FLAT_HANDHELD_ITEM);
+		}
+
+		@Override
+		public String getName() {
+			return "RedPower tools models";
+		}
 	}
 }

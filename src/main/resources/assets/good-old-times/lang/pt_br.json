@@ -705,5 +705,20 @@
 	"item.good-old-times.indigo_dye": "Corante Índigo",
 	"block.good-old-times.flax": "Linho",
 	"item.good-old-times.flax_seeds": "Sementes de Linho",
-	"block.good-old-times.alloy_furnace": "Fornalha de Liga"
+	"block.good-old-times.alloy_furnace": "Fornalha de Liga",
+	"item.good-old-times.ruby_pickaxe": "Picareta de Rubi",
+	"item.good-old-times.ruby_axe": "Machado de Rubi",
+	"item.good-old-times.ruby_shovel": "Pá de Rubi",
+	"item.good-old-times.ruby_sword": "Espada de Rubi",
+	"item.good-old-times.ruby_hoe": "Enxada de Rubi",
+	"item.good-old-times.emerald_pickaxe": "Picareta de Esmeralda",
+	"item.good-old-times.emerald_axe": "Machado de Esmeralda",
+	"item.good-old-times.emerald_shovel": "Pá de Esmeralda",
+	"item.good-old-times.emerald_sword": "Espada de Esmeralda",
+	"item.good-old-times.emerald_hoe": "Enxada de Esmeralda",
+	"item.good-old-times.sapphire_pickaxe": "Picareta de Safira",
+	"item.good-old-times.sapphire_axe": "Machado de Safira",
+	"item.good-old-times.sapphire_shovel": "Pá de Safira",
+	"item.good-old-times.sapphire_sword": "Espada de Safira",
+	"item.good-old-times.sapphire_hoe": "Enxada de Safira"
 }

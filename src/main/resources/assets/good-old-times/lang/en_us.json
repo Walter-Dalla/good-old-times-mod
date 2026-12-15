@@ -705,5 +705,20 @@
 	"item.good-old-times.indigo_dye": "Indigo Dye",
 	"block.good-old-times.flax": "Flax",
 	"item.good-old-times.flax_seeds": "Flax Seeds",
-	"block.good-old-times.alloy_furnace": "Alloy Furnace"
+	"block.good-old-times.alloy_furnace": "Alloy Furnace",
+	"item.good-old-times.ruby_pickaxe": "Ruby Pickaxe",
+	"item.good-old-times.ruby_axe": "Ruby Axe",
+	"item.good-old-times.ruby_shovel": "Ruby Shovel",
+	"item.good-old-times.ruby_sword": "Ruby Sword",
+	"item.good-old-times.ruby_hoe": "Ruby Hoe",
+	"item.good-old-times.emerald_pickaxe": "Emerald Pickaxe",
+	"item.good-old-times.emerald_axe": "Emerald Axe",
+	"item.good-old-times.emerald_shovel": "Emerald Shovel",
+	"item.good-old-times.emerald_sword": "Emerald Sword",
+	"item.good-old-times.emerald_hoe": "Emerald Hoe",
+	"item.good-old-times.sapphire_pickaxe": "Sapphire Pickaxe",
+	"item.good-old-times.sapphire_axe": "Sapphire Axe",
+	"item.good-old-times.sapphire_shovel": "Sapphire Shovel",
+	"item.good-old-times.sapphire_sword": "Sapphire Sword",
+	"item.good-old-times.sapphire_hoe": "Sapphire Hoe"
 }

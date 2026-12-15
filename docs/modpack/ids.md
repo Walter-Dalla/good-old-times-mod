@@ -919,6 +919,21 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:ruby_pickaxe` | item | `redpower` | redpower-world |
+| `good-old-times:ruby_axe` | item | `redpower` | redpower-world |
+| `good-old-times:ruby_shovel` | item | `redpower` | redpower-world |
+| `good-old-times:ruby_sword` | item | `redpower` | redpower-world |
+| `good-old-times:ruby_hoe` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_pickaxe` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_axe` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_shovel` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_sword` | item | `redpower` | redpower-world |
+| `good-old-times:emerald_hoe` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_pickaxe` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_axe` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_shovel` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_sword` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_hoe` | item | `redpower` | redpower-world |
 
 ### RedPower 2: pintura
 
