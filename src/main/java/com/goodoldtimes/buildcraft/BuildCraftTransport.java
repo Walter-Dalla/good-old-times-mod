@@ -28,8 +28,8 @@ import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
- * The pipes of BuildCraft Transport 3.1.5 in the world: one block and item per {@link PipeKind},
- * under the kind's id, the pipe waterproof item, one block entity type per transport
+ * The pipes of BuildCraft Transport 3.1.5 in the world: one block and item per kind of
+ * {@link PipeKind#buildcraft()}, under the kind's id, the pipe waterproof item, one block entity type per transport
  * ({@code item_pipe}, {@code fluid_pipe}, {@code power_pipe}, {@code structure_pipe}), the diamond pipe's menu
  * type and the lookups: items
  * and fluids by face, MJ on every face, each asked to the block entity.
@@ -40,7 +40,7 @@ public final class BuildCraftTransport {
 	private static final Map<PipeKind, BlockItem> ITEMS = new EnumMap<>(PipeKind.class);
 
 	static {
-		for (PipeKind kind : PipeKind.values()) {
+		for (PipeKind kind : PipeKind.buildcraft()) {
 			GenericPipeBlock block = CoreBlocks.register(kind.id(), properties -> new GenericPipeBlock(kind, properties),
 					pipeProperties(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
 			BLOCKS.put(kind, block);
@@ -79,7 +79,7 @@ public final class BuildCraftTransport {
 	}
 
 	static void register() {
-		for (PipeKind kind : PipeKind.values()) {
+		for (PipeKind kind : PipeKind.buildcraft()) {
 			CoreCreativeTab.add(ITEMS.get(kind));
 		}
 		CoreCreativeTab.add(PIPE_WATERPROOF);
@@ -89,12 +89,22 @@ public final class BuildCraftTransport {
 				ITEM_PIPE, FLUID_PIPE, POWER_PIPE);
 	}
 
+	/** The block of one of BuildCraft's own kinds ({@link PipeKind#buildcraft()}); any other kind throws. */
 	public static GenericPipeBlock block(PipeKind kind) {
-		return BLOCKS.get(kind);
+		return registered(BLOCKS, kind);
 	}
 
+	/** The item of one of BuildCraft's own kinds ({@link PipeKind#buildcraft()}); any other kind throws. */
 	public static BlockItem item(PipeKind kind) {
-		return ITEMS.get(kind);
+		return registered(ITEMS, kind);
+	}
+
+	private static <T> T registered(Map<PipeKind, T> pipes, PipeKind kind) {
+		T pipe = pipes.get(kind);
+		if (pipe == null) {
+			throw new IllegalArgumentException("BuildCraft registers no pipe of kind " + kind);
+		}
+		return pipe;
 	}
 
 	/** The block entity type of the pipes that carry {@code transport}. */

@@ -163,7 +163,7 @@ public class BuildCraftTransportGameTests {
 	 */
 	static void checkBlockEntities(GameTestHelper helper, PipeTransport transport, BlockEntityType<?> type) {
 		int placed = 0;
-		for (PipeKind kind : PipeKind.values()) {
+		for (PipeKind kind : PipeKind.buildcraft()) {
 			if (kind.transport() != transport) {
 				continue;
 			}

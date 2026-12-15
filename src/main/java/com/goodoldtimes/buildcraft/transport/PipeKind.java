@@ -1,10 +1,15 @@
 package com.goodoldtimes.buildcraft.transport;
 
+import java.util.Arrays;
+import java.util.List;
+
 import com.goodoldtimes.buildcraft.energy.MjBuffer;
 
 /**
- * The 17 pipes, in creative-tab order, free of any game class: what each carries, what it is
- * made of, its MJ store (for the five that have one) and its liquid or power numbers.
+ * The kinds of pipe, free of any game class: what each carries, what it is made of, its MJ store
+ * (for the five that have one) and its liquid or power numbers. The first 17 are BuildCraft's own
+ * pipes, in creative-tab order ({@link #buildcraft()}); the last is the kind every pipe of Logistics
+ * Pipes reports, with no block or item under its id.
  */
 public enum PipeKind {
 	WOODEN_TRANSPORT_PIPE("wooden_transport_pipe", PipeTransport.ITEMS, PipeMaterial.WOOD, new Store(1, 64, 1, 64, 64, 1)),
@@ -23,7 +28,11 @@ public enum PipeKind {
 	WOODEN_CONDUCTIVE_PIPE("wooden_conductive_pipe", PipeTransport.POWER, PipeMaterial.WOOD, new Store(1, 1000, 1, 1000, 1, 100)),
 	STONE_CONDUCTIVE_PIPE("stone_conductive_pipe", PipeTransport.POWER, PipeMaterial.STONE, null),
 	GOLDEN_CONDUCTIVE_PIPE("golden_conductive_pipe", PipeTransport.POWER, PipeMaterial.GOLD, null),
-	COBBLESTONE_STRUCTURE_PIPE("cobblestone_structure_pipe", PipeTransport.STRUCTURE, PipeMaterial.COBBLESTONE, null);
+	COBBLESTONE_STRUCTURE_PIPE("cobblestone_structure_pipe", PipeTransport.STRUCTURE, PipeMaterial.COBBLESTONE, null),
+	/** Every pipe of Logistics Pipes, whose blocks are registered by that mod under their own ids. */
+	LOGISTICS_PIPE("logistics_pipe", PipeTransport.ITEMS, PipeMaterial.LOGISTICS, null);
+
+	private static final List<PipeKind> BUILDCRAFT = Arrays.stream(values()).filter(kind -> kind != LOGISTICS_PIPE).toList();
 
 	/** Liquid units a liquid pipe passes per tick, but the golden one. */
 	public static final int FLOW = 20;
@@ -50,7 +59,12 @@ public enum PipeKind {
 		this.store = store;
 	}
 
-	/** The registry path, under the mod's namespace. */
+	/** BuildCraft's own 17 pipes, in creative-tab order: the kinds with a block and an item of their own. Unmodifiable. */
+	public static List<PipeKind> buildcraft() {
+		return BUILDCRAFT;
+	}
+
+	/** The registry path, under the mod's namespace; only a name for {@link #LOGISTICS_PIPE}. */
 	public String id() {
 		return id;
 	}

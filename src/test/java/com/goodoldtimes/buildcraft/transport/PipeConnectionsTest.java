@@ -60,4 +60,29 @@ class PipeConnectionsTest {
 	void acceptedPairs(PipeKind a, PipeKind b) {
 		assertTrue(PipeConnections.joins(a, b));
 	}
+
+	@ParameterizedTest
+	@CsvSource({
+		"WOODEN_TRANSPORT_PIPE, true",
+		"COBBLESTONE_TRANSPORT_PIPE, true",
+		"STONE_TRANSPORT_PIPE, true",
+		"IRON_TRANSPORT_PIPE, true",
+		"GOLDEN_TRANSPORT_PIPE, true",
+		"DIAMOND_TRANSPORT_PIPE, true",
+		"OBSIDIAN_TRANSPORT_PIPE, true",
+		"STRIPES_TRANSPORT_PIPE, true",
+		"WOODEN_WATERPROOF_PIPE, false",
+		"COBBLESTONE_WATERPROOF_PIPE, false",
+		"STONE_WATERPROOF_PIPE, false",
+		"IRON_WATERPROOF_PIPE, false",
+		"GOLDEN_WATERPROOF_PIPE, false",
+		"WOODEN_CONDUCTIVE_PIPE, false",
+		"STONE_CONDUCTIVE_PIPE, false",
+		"GOLDEN_CONDUCTIVE_PIPE, false",
+		"COBBLESTONE_STRUCTURE_PIPE, false",
+		"LOGISTICS_PIPE, true"})
+	void logisticsPipeJoinsEveryItemPipeAndNoOther(PipeKind other, boolean joined) {
+		assertEquals(joined, PipeConnections.joins(PipeKind.LOGISTICS_PIPE, other));
+		assertEquals(joined, PipeConnections.joins(other, PipeKind.LOGISTICS_PIPE));
+	}
 }
