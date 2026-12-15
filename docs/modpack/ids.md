@@ -823,6 +823,23 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:ruby_ore` | bloco | `redpower` | redpower-world |
+| `good-old-times:ruby_ore` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_ore` | bloco | `redpower` | redpower-world |
+| `good-old-times:sapphire_ore` | item | `redpower` | redpower-world |
+| `good-old-times:silver_ore` | bloco | `redpower` | redpower-world |
+| `good-old-times:silver_ore` | item | `redpower` | redpower-world |
+| `good-old-times:tungsten_ore` | bloco | `redpower` | redpower-world |
+| `good-old-times:tungsten_ore` | item | `redpower` | redpower-world |
+| `good-old-times:nikolite_ore` | bloco | `redpower` | redpower-world |
+| `good-old-times:nikolite_ore` | item | `redpower` | redpower-world |
+| `good-old-times:ruby_block` | bloco | `redpower` | redpower-world |
+| `good-old-times:ruby_block` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire_block` | bloco | `redpower` | redpower-world |
+| `good-old-times:sapphire_block` | item | `redpower` | redpower-world |
+| `good-old-times:ruby` | item | `redpower` | redpower-world |
+| `good-old-times:sapphire` | item | `redpower` | redpower-world |
+| `good-old-times:nikolite` | item | `redpower` | redpower-world |
 
 ### RedPower 2: pedras
 
