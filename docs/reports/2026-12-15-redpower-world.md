@@ -5,7 +5,7 @@ Recreates the World and Lighting modules of RedPower 2 pr5b2, the base materials
 
 ## Errors
 - No test failure remains.
-- `Ic2ReactorGameTests.hotReactorHurtsTheMobBesideIt` failed once at the end of wave 2 (known flake P-071, unchanged area); the rerun passed 723 of 723 game tests. It can redden CI: rerun the job.
+- `Ic2ReactorGameTests.hotReactorHurtsTheMobBesideIt` failed once at the end of wave 2 (known flake P-071, unchanged area); the rerun passed 723 of 723 game tests. The repository has no CI workflow: every check of this run was local.
 - Merge conflicts: only the end of `en_us.json` and `pt_br.json`; both sides kept, key parity and duplicates checked by script, generated data written again after each merge.
 - The plan was stale against PR #25 (fast-loop); its commands were rewritten with the procedure of P-072, with no new enrichment.
 
