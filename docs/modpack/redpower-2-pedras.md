@@ -24,7 +24,7 @@ O `basalt` é um bloco nosso, mostrado como "Basalt" / "Basalto", ao lado do bas
 
 ## Mármore
 
-Regra em `MarbleVein` (sem classe do Minecraft, testada em `MarbleVeinTest`).
+Regra em `MarbleVein` (sem classe do Minecraft, testada em `MarbleVeinTest`), levada ao mundo por `MarbleFeature` na etapa de minérios subterrâneos, em todo bioma da superfície (Overworld). Pedra é a etiqueta `minecraft:stone_ore_replaceables` (pedra, granito, diorito e andesito; a ardósia profunda fica de fora); ar é qualquer ar, o das cavernas também.
 
 São 4 tentativas por chunk. Cada uma sorteia um ponto do chunk na altura 32 a 63 e um orçamento de 0 a 4095 blocos.
 
@@ -39,7 +39,15 @@ Valores conferidos nos testes, com orçamento de sobra: uma única célula de ar
 
 ## Vulcão
 
-Regra em `Volcano` (sem classe do Minecraft, testada em `VolcanoTest`).
+Regra em `Volcano` (sem classe do Minecraft, testada em `VolcanoTest`), levada ao mundo por `VolcanoFeature` logo depois do mármore, na mesma etapa e nos mesmos biomas.
+
+O que a regra lê do mundo de hoje:
+
+- **Lava parada:** uma fonte de lava. Toda lava que o vulcão escreve também é fonte.
+- **Superfície:** o mapa de alturas `WORLD_SURFACE`, o bloco logo acima do mais alto que não é ar; a regra desce dali pelos blocos substituíveis.
+- **Substituível:** ar, água, troncos (`minecraft:logs`), folhas (`minecraft:leaves`), trepadeira, camada de neve, gelo comum e as plantas da classe `VegetationBlock` (flores, grama, mudas, cogumelos, plantações). Gelo compactado, bloco de neve, cacto, cana, bambu e kelp não são, e o cone passa por cima deles.
+- **Fora do alcance:** além dos nove chunks ou dos limites de altura do mundo, um bloco conta como rocha-mãe: nada ali é lido como ar nem escrito.
+- **Escoamento:** a lava do topo recebe um tique de fluido agendado, que corre quando o chunk passa a funcionar; o original a fazia correr na hora.
 
 O número de tentativas por chunk é sorteado: 1 em 8 de cada 10 chunks, 4 em 1 de cada 10 e 9 em 1 de cada 10. Cada tentativa sorteia um ponto do chunk e um orçamento de 0 a 65535 blocos.
 
