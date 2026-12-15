@@ -5,6 +5,7 @@ import java.util.List;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.forestry.ForestryContainers;
+import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.LiquidContainerItem;
 import com.goodoldtimes.forestry.factory.LiquidContainers;
 
@@ -19,6 +20,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -30,6 +32,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -171,6 +174,55 @@ public class ForestryContainersGameTests {
 			check(helper, left == 2, "empty containers left: " + left);
 			check(helper, got == 1, filled + " in the inventory: " + got);
 		}
+		helper.succeed();
+	}
+
+	/**
+	 * The six honey and juice containers, drunk by a hungry player: 32 ticks of the drinking
+	 * animation, 2 hunger and 0.8 saturation (2 x 0.2 x 2), one used up and nothing left behind.
+	 * No other container is food.
+	 */
+	@GameTest
+	public void honeyCanFeedsTwoHunger(GameTestHelper helper) {
+		int drinks = 0;
+		for (LiquidContainerItem item : ForestryContainers.all()) {
+			ItemStack stack = new ItemStack(item, 2);
+			String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+			if (!id.endsWith("_honey") && !id.endsWith("_juice")) {
+				check(helper, !stack.has(DataComponents.FOOD) && !stack.has(DataComponents.CONSUMABLE), id + " is food");
+				continue;
+			}
+			drinks++;
+			Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+			player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+			player.getFoodData().setFoodLevel(10);
+			player.getFoodData().setSaturation(0.0F);
+			item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+			check(helper, player.isUsingItem(), id + " is not drunk by a hungry player");
+			check(helper, stack.getUseDuration(player) == 32 && stack.getUseAnimation() == ItemUseAnimation.DRINK,
+					id + " takes " + stack.getUseDuration(player) + " ticks of " + stack.getUseAnimation());
+			ItemStack left = stack.finishUsingItem(helper.getLevel(), player);
+			check(helper, player.getFoodData().getFoodLevel() == 12, id + ": food level " + player.getFoodData().getFoodLevel());
+			check(helper, Math.abs(player.getFoodData().getSaturationLevel() - 0.8F) < 1.0E-4F,
+					id + ": saturation " + player.getFoodData().getSaturationLevel());
+			check(helper, left.is(item) && left.getCount() == 1, id + " left " + left);
+			Item empty = BuiltInRegistries.ITEM.getValue(Identifier.parse(item.row().empty()));
+			check(helper, player.getInventory().countItem(empty) == 0, id + " gave the empty one back");
+		}
+		check(helper, drinks == 6, "drinks: " + drinks);
+		helper.succeed();
+	}
+
+	/** A player who is not hungry does not start to drink. */
+	@GameTest
+	public void juiceCapsuleIsRefusedWhenFull(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.getFoodData().setFoodLevel(20);
+		Item capsule = ForestryContainers.filled(ForestryContainers.WAX_CAPSULE, ForestryFluids.APPLE_JUICE);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(capsule, 2));
+		capsule.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		check(helper, !player.isUsingItem(), "a full player drinks");
+		check(helper, player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 2, "a capsule was used");
 		helper.succeed();
 	}
 

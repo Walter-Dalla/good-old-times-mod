@@ -2,6 +2,7 @@ package com.goodoldtimes.forestry;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
@@ -18,16 +19,23 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.base.FullItemFluidStorage;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluid;
 
 /**
  * Forestry's can, wax capsule and refractory capsule, empty and filled: one filled item for each row
- * of {@link LiquidContainers} that is no bucket, under the id the row gives. All stack to 64. Called
- * from {@link Forestry#register()}.
+ * of {@link LiquidContainers} that is no bucket, under the id the row gives. All stack to 64. The
+ * ones of honey and of apple juice are drinks. Called from {@link Forestry#register()}.
  */
 public final class ForestryContainers {
+	/** The liquids of the table that are drunk from their cans and capsules. */
+	private static final Set<String> DRINKS = Set.of("good-old-times:honey", "good-old-times:apple_juice");
+	/** Drunk only when hungry. */
+	private static final FoodProperties DRINK = new FoodProperties.Builder().nutrition(2).saturationModifier(0.2F).build();
+
 	private static final List<LiquidContainerItem> REGISTERED = new ArrayList<>();
 
 	/** The can: takes every liquid of the table. */
@@ -53,7 +61,12 @@ public final class ForestryContainers {
 	}
 
 	private static LiquidContainerItem item(String path, LiquidContainers.@Nullable Row row) {
-		LiquidContainerItem item = CoreItems.register(path, properties -> new LiquidContainerItem(row, properties), new Item.Properties());
+		Item.Properties base = new Item.Properties();
+		if (row != null && DRINKS.contains(row.fluid())) {
+			// 32 ticks; nothing comes back, the container is used up.
+			base.food(DRINK, Consumables.DEFAULT_DRINK);
+		}
+		LiquidContainerItem item = CoreItems.register(path, properties -> new LiquidContainerItem(row, properties), base);
 		REGISTERED.add(item);
 		return item;
 	}
