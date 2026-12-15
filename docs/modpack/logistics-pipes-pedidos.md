@@ -58,7 +58,7 @@ O provedor guarda as ordens aceitas e ainda não enviadas. O que ele oferece é 
 
 ### Envio
 
-A cada 6 ticks (`SEND_PERIOD`) o provedor atende a **primeira** ordem da fila: tira um item de cada inventário encostado que ainda o tenha, respeitando o modo, até o que falta na ordem. Dois baús com o item enviam dois itens por vez. Se nenhum inventário tem mais o item, a ordem é abandonada e a fila segue.
+A cada 6 ticks (`SEND_PERIOD`) o provedor atende a **primeira** ordem da fila: tira um item de cada inventário encostado que ainda o tenha, respeitando o modo, até o que falta na ordem. Dois baús com o item enviam dois itens por vez. Se nenhum inventário tem mais o item, a ordem é abandonada e a fila segue. Enquanto algum bloco vizinho não está carregado, nada é enviado nem abandonado.
 
 ## Fabricação
 
@@ -70,6 +70,7 @@ O cano de fabricação guarda uma receita de **9 entradas** (item e quantidade, 
 - **Extra guardado e extra novo.** Uma promessa feita com extras que o cano já tinha antes do pedido (`EXTRA`) baixa o contador dele. Uma promessa feita com uma sobra nascida no próprio pedido é uma promessa de fabricação comum (`CRAFT`): essa sobra nunca chegou a entrar no contador.
 - **Proteção contra ciclos.** Antes de cada fabricação, se aquele cano já prometeu **mais de 800** unidades do seu resultado neste pedido, o pedido é cancelado como ciclo. Com rendimento 1, 801 unidades passam e a 802ª cancela, mesmo que a receita não tenha ciclo nenhum.
 - **Importar.** O botão copia a grade da bancada automática encostada e a compacta: itens iguais se somam no primeiro slot em que aparecem, e os espaços vazios são fechados, mantendo a ordem.
+- **Recolher.** A cada 6 ticks, enquanto há ordem ou extra, o cano recolhe de **cada** inventário encostado: da bancada automática, uma fabricação inteira; de qualquer outro, um item do resultado. Cada item viaja sozinho, para o destino da primeira ordem. Sem ordem, sai sem destino, a 10 vezes a velocidade normal, e baixa os extras. Sem nenhum inventário encostado, a primeira ordem é abandonada, uma por vez, sem aviso. Enquanto algum bloco vizinho não está carregado, o cano não recolhe nem abandona nada.
 
 Diferenças para o original:
 
@@ -111,3 +112,26 @@ O cano provedor (`ProviderLogic`) grava, no filho `logic` dos dados do cano:
 - Depois de carregado, o cano espera 20 ticks antes de voltar a enviar.
 
 O cano de pedido (`RequestLogic`) não salva nada: o histórico de disponibilidade (uma amostra a cada 1200 ticks, no máximo 20) recomeça vazio, como no original.
+
+O cano satélite (`SatelliteLogic`) grava, no mesmo filho `logic`:
+
+| Chave | Conteúdo | Ausente ou ilegível |
+|---|---|---|
+| `satelliteId` | o número do satélite | 0, desligado |
+
+- Cada número tem um só dono por dimensão; os botões pulam os números em uso.
+- Se, ao carregar, outro satélite já tem aquele número, o cano continua mostrando o seu, mas não recebe nada por ele; quando o outro o larga (muda de número ou sai da rede), o cano passa a ser o dono. No original os dois ficavam com o mesmo número, e qual deles recebia era imprevisível.
+- O que se perde no caminho é pedido de novo a cada 40 ticks, um item por pilha perdida, até a rede o ter. Essa lista não é salva, como no original.
+
+O cano de fabricação (`CraftingLogic`) grava, no mesmo filho `logic`:
+
+| Chave | Conteúdo | Ausente ou ilegível |
+|---|---|---|
+| `template` | a receita: lista de `slot` (0 a 8 as entradas, 9 o resultado), `item` (pilha de 1) e `count` (até 127) | receita vazia |
+| `satelliteId` | o número do satélite ligado | 0, nenhum |
+| `orders` | as ordens por enviar, como as do provedor | nenhuma ordem |
+| `extras` | quantos resultados serão feitos além do que foi pedido | 0 |
+
+- As ordens ilegíveis e os destinos que não existem mais são tratados como no provedor.
+- `extras` nunca fica abaixo de 0. No original, uma máquina que entregava mais do que o previsto deixava o contador negativo, e ele descontava dos extras seguintes.
+- Um satélite recém-carregado recebe as entradas dele desde o primeiro pedido, mesmo antes de voltar a trabalhar.
