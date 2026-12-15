@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "#minecraft:planks",
+    "S": "minecraft:stick",
+    "W": "good-old-times:fine_iron_wire"
+  },
+  "pattern": [
+    "W",
+    "P",
+    "S"
+  ],
+  "result": {
+    "id": "good-old-times:wool_card"
+  }
+}

@@ -924,6 +924,42 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:diamond_drawplate` | item | `redpower` | redpower-world |
+| `good-old-times:wool_card` | item | `redpower` | redpower-world |
+| `good-old-times:paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:white_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:orange_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:magenta_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:light_blue_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:yellow_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:lime_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:pink_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:gray_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:light_gray_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:cyan_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:purple_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:blue_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:brown_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:green_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:red_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:black_paint_can` | item | `redpower` | redpower-world |
+| `good-old-times:paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:white_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:orange_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:magenta_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:light_blue_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:yellow_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:lime_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:pink_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:gray_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:light_gray_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:cyan_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:purple_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:blue_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:brown_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:green_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:red_paint_brush` | item | `redpower` | redpower-world |
+| `good-old-times:black_paint_brush` | item | `redpower` | redpower-world |
 
 ### RedPower 2: fornalha de liga
 

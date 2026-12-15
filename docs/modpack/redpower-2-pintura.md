@@ -17,17 +17,19 @@ As 16 cores são as do jogo, na ordem: branco, laranja, magenta, azul-claro, ama
 | Carda de lã | 1 | 63 | quebra |
 | Trefila de diamante | 1 | 255 | quebra |
 
-Nenhum dos que gastam pode ser consertado.
+Nenhum dos que gastam pode ser consertado nem encantado.
 
-**Último uso.** Os números são a durabilidade do item. A 1.2.5 quebrava quando o dano passava dela (no 16º uso de uma lata, no 64º da carda, no 256º da trefila); aqui é a durabilidade do jogo, que acaba quando o dano chega a ela: uma lata termina no 15º uso, a carda no 63º e a trefila no 255º. É a mesma regra do alicate do IndustrialCraft 2 (`industrialcraft-2-ferramentas.md`).
+**Desgaste salvo.** O item guarda só `minecraft:damage`, o número de usos gastos, e não tem `minecraft:max_damage`. Com os dois componentes, o jogo de hoje junta dois itens iguais na bancada, no rebolo e na bigorna, o que o original proíbe; na bancada as duas ferramentas ainda ficariam na grade, e a junção daria uma terceira de graça. Sem a durabilidade do jogo, a barra de desgaste é desenhada pela classe do item (`CraftToolItem`), e a linha de durabilidade das dicas avançadas (F3+H) não aparece.
+
+**Último uso.** Os números são a durabilidade do item. A 1.2.5 quebrava quando o dano passava dela (no 16º uso de uma lata, no 64º da carda, no 256º da trefila); aqui vale a conta da durabilidade do jogo de hoje, que acaba quando o dano chega a ela: uma lata termina no 15º uso, a carda no 63º e a trefila no 255º. É a mesma regra do alicate do IndustrialCraft 2 (`industrialcraft-2-ferramentas.md`).
 
 ## Usar a lata
 
-Com uma lata de cor na mão, o clique direito procura, da primeira à nona casa da barra de atalhos, a primeira que tenha **exatamente um** pincel seco. Esse pincel vira o da cor da lata, novo, na mesma casa, e a lata perde um uso. Uma pilha de dois ou mais pincéis secos é pulada, e as casas fora da barra não são olhadas. Sem um pincel que sirva, nada acontece e a lata não gasta.
+Com uma lata de cor na mão, o clique direito procura, da primeira à nona casa da barra de atalhos, a primeira que tenha **exatamente um** pincel seco. Esse pincel vira o da cor da lata, novo, na mesma casa, e a lata perde um uso. Uma pilha de dois ou mais pincéis secos é pulada, e as casas fora da barra não são olhadas. Sem um pincel que sirva, nada acontece e a lata não gasta. O braço não balança, e no modo criativo o pincel é pintado mas a lata não gasta.
 
 ## Usar o pincel
 
-O pincel pinta um bloco que aceite tinta e gasta um uso só quando a pintura muda algo. O único bloco que aceita tinta é o tubo pneumático, que ainda não existe aqui; até lá o pincel de cor é só o item. Ver `redpower-2.md` § Adiado.
+O pincel pinta um bloco que aceite tinta e gasta um uso só quando a pintura muda algo. O único bloco que aceita tinta é o tubo pneumático, que ainda não existe aqui; **adiado**: até lá o pincel de cor é só o item, com os seus 15 usos e sem ação no clique, e nada o gasta. Ver `redpower-2.md` § Adiado.
 
 ## Ferramentas que se gastam na bancada
 
