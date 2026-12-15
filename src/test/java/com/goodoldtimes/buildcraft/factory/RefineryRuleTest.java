@@ -51,6 +51,20 @@ class RefineryRuleTest {
 		assertEquals(0, refinery.powerRequest());
 	}
 
+	/** 10 units at 4 a batch: two batches, then the 2 left stay and no MJ is spent, with the recipe still matched. */
+	@Test
+	void aBatchOfFourLeavesWhatDoesNotMakeOne() {
+		RefineryRecipe<String> biofuel = new RefineryRecipe<>("biomass", 4, null, 0, 10, "biofuel", 1, 1);
+		RefineryRule<String> refinery = new RefineryRule<>(List.of(FUEL, biofuel));
+		refinery.fill("biomass", 10, true);
+		feedAndTick(refinery, 1, 5);
+		assertEquals("biofuel", refinery.result().fluid());
+		assertEquals(2, refinery.result().amount());
+		assertEquals(2, refinery.slot1().amount());
+		assertEquals(30, refinery.store().stored());
+		assertTrue(refinery.active());
+	}
+
 	@Test
 	void itStopsWhenTheResultIsFull() {
 		RefineryRule<String> refinery = refinery();
