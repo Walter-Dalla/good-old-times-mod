@@ -328,6 +328,21 @@ for _row, _tool in ((2, "sword"), (3, "shovel"), (4, "pickaxe"), (5, "axe"), (6,
 # Sickles (RedPowerWorld): row 1, columns 0 to 7.
 for _column, _material in enumerate(("wooden", "stone", "iron", "diamond", "golden", "ruby", "emerald", "sapphire")):
     SPRITES[f"item/{_material}_sickle.png"] = _tile(RP_WORLD_ITEMS, 16 + _column)
+# RedPower base items (RedPowerBase addItem indices): gems, nikolite, alloys, silicon, wires, nuggets, indigo dye, tools.
+for _name, _index in (
+    ("ruby", 48), ("sapphire", 50), ("nikolite", 54),
+    ("red_alloy_ingot", 64), ("blue_alloy_ingot", 65), ("brass_ingot", 66),
+    ("silicon_boule", 67), ("silicon_wafer", 68), ("blue_doped_wafer", 69), ("red_doped_wafer", 70),
+    ("tinplate", 71), ("fine_copper_wire", 72), ("fine_iron_wire", 73),
+    ("silver_nugget", 161), ("tin_nugget", 162), ("indigo_dye", 80),
+    ("diamond_drawplate", 27), ("wool_card", 28), ("paint_brush", 22), ("paint_can", 23),
+):
+    SPRITES[f"item/{_name}.png"] = _tile(RP_BASE_ITEMS, _index)
+# Lumar, paint cans and paint brushes by colour (ENDER_COLOURS order): lumar from 32, cans from 96, brushes from 112.
+for _colour, _name in enumerate(ENDER_COLOURS):
+    SPRITES[f"item/{_name}_lumar.png"] = _tile(RP_BASE_ITEMS, 32 + _colour)
+    SPRITES[f"item/{_name}_paint_can.png"] = _tile(RP_BASE_ITEMS, 96 + _colour)
+    SPRITES[f"item/{_name}_paint_brush.png"] = _tile(RP_BASE_ITEMS, 112 + _colour)
 for _button in range(1, 4):
     for _colour, _name in enumerate(ENDER_COLOURS):
         SPRITES[f"item/ender_pouch/button_{_button}_{_name}.png"] = _tile(ENDER_POUCH, _button * 16 + _colour)
