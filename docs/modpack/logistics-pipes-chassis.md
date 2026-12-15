@@ -113,3 +113,8 @@ Ao carregar, uma entrada de slot que o chassi não tem, ou de item que não é m
 | Em branco, coletor polimórfico | nenhuma |
 | Coletor de itens | `items` (lista de `slot`, `item` e `count`), `defaultRoute` |
 | Término, fornecedor passivo | `items` |
+| Extrator, extrator Mk2 | `side`: o lado, `DEFAULT`, `TOP`, `SIDE` ou `BOTTOM`; um nome desconhecido vale `DEFAULT` |
+| Organizador rápido | nenhuma |
+| Provedor | as do cano provedor: `items`, `exclude`, `mode` e `orders`, os pedidos que faltam enviar (`logistics-pipes-pedidos.md`) |
+
+A contagem dos intervalos não é salva: depois de carregar, o extrator e o organizador rápido esperam um intervalo inteiro.

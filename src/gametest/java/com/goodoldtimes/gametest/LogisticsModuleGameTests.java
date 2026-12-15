@@ -37,6 +37,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -382,6 +383,65 @@ public class LogisticsModuleGameTests {
 		}).thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 2)).thenSucceed();
 	}
 
+	/** Switched off, the chassis takes nothing out; on again, it does. */
+	@GameTest(maxTicks = 200)
+	public void extractorDoesNothingWhileTheChassisIsDisabled(GameTestHelper helper) {
+		put(line(helper, LogisticsPipeKind.BASIC), 0, ModuleKind.EXTRACTOR_MK2);
+		basic(helper).setDefaultRoute(true);
+		chest(helper, SOURCE).setItem(0, new ItemStack(Items.DIAMOND, 1));
+		pipe(helper, CHASSIS).gateActions(List.of(DISABLE));
+		helper.startSequence().thenWaitUntil(() -> routed(helper)).thenExecuteFor(50, () -> holds(helper, SOURCE, Items.DIAMOND, 1))
+				.thenExecute(() -> pipe(helper, CHASSIS).gateActions(List.of()))
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.DIAMOND, 1)).thenSucceed();
+	}
+
+	/** An extractor and a quick sort empty the same chest: at every tick the chests and the pipes hold what there was. */
+	@GameTest(maxTicks = 600)
+	public void extractedItemsAreNeitherLostNorDoubled(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.BASIC);
+		put(logic, 0, ModuleKind.EXTRACTOR_MK2);
+		put(logic, 1, ModuleKind.QUICK_SORT);
+		basic(helper).items().set(0, key(Items.DIAMOND), 1);
+		int[] counts = {3, 64, 1, 20};
+		for (int slot = 0; slot < counts.length; slot++) {
+			chest(helper, SOURCE).setItem(slot, new ItemStack(Items.DIAMOND, counts[slot]));
+		}
+		Runnable all = () -> {
+			int total = chest(helper, SOURCE).countItem(Items.DIAMOND) + chest(helper, TARGET).countItem(Items.DIAMOND) + moving(helper);
+			check(helper, total == 88, total + " diamonds, not 88");
+		};
+		helper.startSequence().thenWaitUntil(() -> routed(helper)).thenExecuteFor(200, all)
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.DIAMOND, 88)).thenIdle(20)
+				.thenExecute(() -> holds(helper, TARGET, Items.DIAMOND, 88)).thenSucceed();
+	}
+
+	/** With an extractor in the slot before it, the item sink still brings its item to the chest, where it stays. */
+	@GameTest(maxTicks = 300)
+	public void extractorBesideAnItemSinkKeepsTheSinkWorking(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.BASIC);
+		put(logic, 0, ModuleKind.EXTRACTOR_MK2);
+		put(logic, 1, ModuleKind.ITEM_SINK);
+		((ItemSinkMenu.Holder) logic.module(1)).items().set(0, key(Items.EMERALD), 1);
+		helper.startSequence().thenWaitUntil(() -> routed(helper)).thenExecute(() -> {
+			check(helper, logic.sinks(key(Items.DIAMOND), 1) == null, "the extractor takes diamonds in");
+			BuildCraftItemPipeGameTests.insert(helper, OTHER, Direction.UP, new ItemStack(Items.EMERALD, 4));
+		}).thenWaitUntil(() -> holds(helper, SOURCE, Items.EMERALD, 4)).thenIdle(45)
+				.thenExecute(() -> holds(helper, SOURCE, Items.EMERALD, 4)).thenSucceed();
+	}
+
+	/** Only the blank module is the one that does nothing. */
+	@GameTest
+	public void everyModuleKindButBlankHasItsModule(GameTestHelper helper) {
+		ChassisLogic logic = line(helper, LogisticsPipeKind.BASIC);
+		put(logic, 0, ModuleKind.BLANK);
+		Class<?> inert = logic.module(0).getClass();
+		for (ModuleKind kind : ModuleKind.values()) {
+			put(logic, 1, kind);
+			check(helper, (logic.module(1).getClass() == inert) == (kind == ModuleKind.BLANK), kind + " is " + logic.module(1).getClass());
+		}
+		helper.succeed();
+	}
+
 	/** Builds the pipes of the test, with a chassis Mk2, and {@code other} at the far end. */
 	private static ChassisLogic line(GameTestHelper helper, LogisticsPipeKind other) {
 		helper.setBlock(SOURCE, Blocks.CHEST);
@@ -480,5 +540,19 @@ public class LogisticsModuleGameTests {
 		Map<ItemKey, Integer> wanted = new HashMap<>();
 		expected.forEach((item, count) -> wanted.put(key(item), count));
 		check(helper, logic.available().equals(wanted), "offered " + logic.available() + ", not " + expected);
+	}
+
+	/** The diamonds in the three pipes: moving, waiting, and queued to leave. */
+	private static int moving(GameTestHelper helper) {
+		int count = BuildCraftItemPipeGameTests.pipe(helper, CHASSIS.east()).items().stream().mapToInt(item -> item.stack().getCount()).sum();
+		for (BlockPos pos : List.of(CHASSIS, OTHER)) {
+			LogisticsPipeBlockEntity pipe = pipe(helper, pos);
+			count += pipe.items().stream().mapToInt(item -> item.stack().getCount()).sum();
+			count += pipe.waiting().stream().mapToInt(ItemStack::getCount).sum();
+			for (Tag entry : pipe.saveWithFullMetadata(helper.getLevel().registryAccess()).getListOrEmpty("queue")) {
+				count += ((CompoundTag) entry).getCompoundOrEmpty("stack").getIntOr("count", 1);
+			}
+		}
+		return count;
 	}
 }
