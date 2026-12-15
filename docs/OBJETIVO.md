@@ -24,7 +24,7 @@ As regras completas estão em `CLAUDE.md`.
 | BuildCraft 3.1.5 (seis módulos) | base | feito: as cinco partes (`bc-energy`: engrenagens, chave inglesa, MJ, os três motores, óleo e combustível, geração de óleo; `bc-transport`: os 17 canos; `bc-factory`: poço de mineração, pedreira, bomba, tanque, refinaria, mesa de trabalho automática; `bc-builders-gates`: marcos, preenchedor, mesa do arquiteto, biblioteca e construtor com plantas e templates, laser, mesa de montagem e chips, fios e portões com gatilhos e ações, gatilhos do IC2 e regras de planta dos blocos de BuildCraft e IC2); pendências de conferência visual e de fidelidade em P-060 e P-061 |
 | Logistics Pipes 0.2.5B | BuildCraft | a planejar |
 | Forestry 1.4.4.5-FTB | BuildCraft | parte 1 de 5 feita (forestry-core); pendências de conferência visual e de fidelidade em P-068 e P-067 |
-| RedPower 2 pr5b2 (sete módulos) | base | a planejar |
+| RedPower 2 pr5b2 (sete módulos) | base | parte 1 de 7 feita (redpower-world: World, Lighting e fornalha de liga); conferência visual do dono e decisões de fidelidade em P-073 e P-074 |
 | Wireless Redstone CBE 1.2.2 | RedPower 2 | a planejar |
 | Equivalent Exchange 2 1.4.6.7 | itens dos outros mods | a planejar |
 | EnderStorage 1.1.1 | base | recriado (storage-music); conferência visual do dono e escolhas de fidelidade em P-069 e P-070 |
@@ -43,7 +43,7 @@ A ordem e o que já foi feito estão em `docs/PLANO-MESTRE.md`: 36 execuções n
 - Energia do IndustrialCraft 2 segue a regra original (tensão = tamanho do pacote): `docs/design/energia.md`.
 - Usa-se o cobre do jogo; cada outro metal existe uma vez para o mod inteiro.
 - O baú de cobre do jogo é o nível cobre do Iron Chests; o mod não cria outro.
-- O minério de prata vem com o RedPower 2; até lá só existe o lingote.
+- O minério de prata é o do RedPower 2 (execução redpower-world); o lingote é um só para o mod inteiro.
 
 ## Onde está cada coisa
 
