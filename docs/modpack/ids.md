@@ -725,6 +725,8 @@ Laser, mesa de montagem, chips, fios e portões.
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:logistics_network_monitor` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_remote_orderer` | item | `logisticspipes` | logistics |
 
 ### Compact Solars
 

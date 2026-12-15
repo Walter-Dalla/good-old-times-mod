@@ -1,0 +1,5 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Logistics Pipes item models
+9e764c69ad93f7b973a5e87bc3fbf50a12ca0aa1 assets/good-old-times/items/logistics_network_monitor.json
+891994ebbe1ab96049feabccc582789121c94af1 assets/good-old-times/items/logistics_remote_orderer.json
+bb37d6092d44673a6482003dc9d9228a8b0ae674 assets/good-old-times/models/item/logistics_network_monitor.json
+14e5f587c33b4e96270c2265c2f5450d82dfa0d9 assets/good-old-times/models/item/logistics_remote_orderer.json
