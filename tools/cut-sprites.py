@@ -39,6 +39,9 @@ BC_CORE = "buildcraft-client-A-core-3.1.5.zip"
 IC2 = "industrialcraft-2-client_1.95b.jar"
 FORESTRY = "forestry-client-A-1.4.4.5-FTB.jar"
 ENDER_STORAGE = "EnderStorage-Client 1.1.1.zip"
+RP_WORLD = "RedPowerWorld-2.0pr5b2.zip"
+RP_CORE = "RedPowerCore-2.0pr5b2.zip"
+RP_LIGHTING = "RedPowerLighting-2.0pr5b2.zip"
 
 # Entries inside the archives.
 _BC = "net/minecraft/src/buildcraft/"
@@ -52,6 +55,11 @@ FORESTRY_ITEMS = (FORESTRY, "gfx/items/items.png")
 FORESTRY_BLOCKS = (FORESTRY, "gfx/blocks/blocks.png")
 _ES = "codechicken/enderstorage/"
 ENDER_POUCH = (ENDER_STORAGE, _ES + "EnderPouch.png")
+RP_WORLD_BLOCKS = (RP_WORLD, "eloraam/world/world1.png")
+RP_WORLD_ITEMS = (RP_WORLD, "eloraam/world/worlditems1.png")
+RP_BASE_BLOCKS = (RP_CORE, "eloraam/base/base1.png")
+RP_BASE_ITEMS = (RP_CORE, "eloraam/base/items1.png")
+RP_LIGHTING_BLOCKS = (RP_LIGHTING, "eloraam/lighting/lighting1.png")
 
 # EnderStorage colour order (the wool order), index 0..15.
 ENDER_COLOURS = (
@@ -287,7 +295,64 @@ SPRITES = {
     # Ender pouch (ItemEnderPouch): closed and open bag, then one tile per button and colour (row b, column colour).
     "item/ender_pouch/closed.png": _tile(ENDER_POUCH, 0),
     "item/ender_pouch/open.png": _tile(ENDER_POUCH, 1),
+    # RedPower ores (RedPowerWorld setSprite calls): ruby, sapphire, silver, tungsten, nikolite (emerald, tin and copper ore are not cut).
+    "block/ruby_ore.png": _tile(RP_WORLD_BLOCKS, 32),
+    "block/sapphire_ore.png": _tile(RP_WORLD_BLOCKS, 34),
+    "block/silver_ore.png": _tile(RP_WORLD_BLOCKS, 35),
+    "block/tungsten_ore.png": _tile(RP_WORLD_BLOCKS, 38),
+    "block/nikolite_ore.png": _tile(RP_WORLD_BLOCKS, 39),
+    # RedPower stone: marble, basalt, marble brick, basalt cobblestone, basalt brick.
+    "block/marble.png": _tile(RP_WORLD_BLOCKS, 16),
+    "block/basalt.png": _tile(RP_WORLD_BLOCKS, 17),
+    "block/marble_brick.png": _tile(RP_WORLD_BLOCKS, 18),
+    "block/basalt_cobblestone.png": _tile(RP_WORLD_BLOCKS, 19),
+    "block/basalt_brick.png": _tile(RP_WORLD_BLOCKS, 20),
+    # RedPower gem blocks, flax growth stages, the flax base and top, and the indigo flower.
+    "block/ruby_block.png": _tile(RP_WORLD_BLOCKS, 80),
+    "block/sapphire_block.png": _tile(RP_WORLD_BLOCKS, 82),
+    "block/flax_stage0.png": _tile(RP_WORLD_BLOCKS, 64),
+    "block/flax_stage1.png": _tile(RP_WORLD_BLOCKS, 65),
+    "block/flax_stage2.png": _tile(RP_WORLD_BLOCKS, 66),
+    "block/flax_stage3.png": _tile(RP_WORLD_BLOCKS, 67),
+    "block/flax_bottom.png": _tile(RP_WORLD_BLOCKS, 68),
+    "block/flax_top.png": _tile(RP_WORLD_BLOCKS, 69),
+    "block/indigo_flower.png": _tile(RP_WORLD_ITEMS, 1),
+    # RedPower athame (row 7, column 0) and the flax seeds (RedPowerWorld setSprite calls).
+    "item/athame.png": _tile(RP_WORLD_ITEMS, 7 * 16),
+    "item/flax_seeds.png": _tile(RP_WORLD_ITEMS, 3),
 }
+# Gem tools (RedPowerWorld): swords row 2, shovels 3, pickaxes 4, axes 5, hoes 6; column 0 ruby, 1 emerald, 2 sapphire.
+for _row, _tool in ((2, "sword"), (3, "shovel"), (4, "pickaxe"), (5, "axe"), (6, "hoe")):
+    for _column, _gem in enumerate(("ruby", "emerald", "sapphire")):
+        SPRITES[f"item/{_gem}_{_tool}.png"] = _tile(RP_WORLD_ITEMS, _row * 16 + _column)
+# Sickles (RedPowerWorld): row 1, columns 0 to 7.
+for _column, _material in enumerate(("wooden", "stone", "iron", "diamond", "golden", "ruby", "emerald", "sapphire")):
+    SPRITES[f"item/{_material}_sickle.png"] = _tile(RP_WORLD_ITEMS, 16 + _column)
+# RedPower base items (RedPowerBase addItem indices): gems, nikolite, alloys, silicon, wires, nuggets, indigo dye, tools.
+for _name, _index in (
+    ("ruby", 48), ("sapphire", 50), ("nikolite", 54),
+    ("red_alloy_ingot", 64), ("blue_alloy_ingot", 65), ("brass_ingot", 66),
+    ("silicon_boule", 67), ("silicon_wafer", 68), ("blue_doped_wafer", 69), ("red_doped_wafer", 70),
+    ("tinplate", 71), ("fine_copper_wire", 72), ("fine_iron_wire", 73),
+    ("silver_nugget", 161), ("tin_nugget", 162), ("indigo_dye", 80),
+    ("diamond_drawplate", 27), ("wool_card", 28), ("paint_brush", 22), ("paint_can", 23),
+):
+    SPRITES[f"item/{_name}.png"] = _tile(RP_BASE_ITEMS, _index)
+# Lumar, paint cans and paint brushes by colour (ENDER_COLOURS order): lumar from 32, cans from 96, brushes from 112.
+for _colour, _name in enumerate(ENDER_COLOURS):
+    SPRITES[f"item/{_name}_lumar.png"] = _tile(RP_BASE_ITEMS, 32 + _colour)
+    SPRITES[f"item/{_name}_paint_can.png"] = _tile(RP_BASE_ITEMS, 96 + _colour)
+    SPRITES[f"item/{_name}_paint_brush.png"] = _tile(RP_BASE_ITEMS, 112 + _colour)
+# Alloy furnace (RenderAlloyFurnace): 19 on top and bottom, 17 or 18 on the front (idle or burning), 16 elsewhere; its screen is a whole file.
+SPRITES["block/alloy_furnace_side.png"] = _tile(RP_BASE_BLOCKS, 16)
+SPRITES["block/alloy_furnace_front.png"] = _tile(RP_BASE_BLOCKS, 17)
+SPRITES["block/alloy_furnace_front_lit.png"] = _tile(RP_BASE_BLOCKS, 18)
+SPRITES["block/alloy_furnace_top.png"] = _tile(RP_BASE_BLOCKS, 19)
+SPRITES["gui/container/alloy_furnace.png"] = _whole(RP_CORE, "eloraam/base/afurnacegui.png")
+# Lamps (RedPowerLighting lamp tiles): unlit from 16, lit from 32, by colour.
+for _colour, _name in enumerate(ENDER_COLOURS):
+    SPRITES[f"block/{_name}_lamp.png"] = _tile(RP_LIGHTING_BLOCKS, 16 + _colour)
+    SPRITES[f"block/{_name}_lamp_lit.png"] = _tile(RP_LIGHTING_BLOCKS, 32 + _colour)
 for _button in range(1, 4):
     for _colour, _name in enumerate(ENDER_COLOURS):
         SPRITES[f"item/ender_pouch/button_{_button}_{_name}.png"] = _tile(ENDER_POUCH, _button * 16 + _colour)
