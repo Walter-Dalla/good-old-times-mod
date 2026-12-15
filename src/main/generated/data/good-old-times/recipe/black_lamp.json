@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "G": "minecraft:glass",
+    "L": "good-old-times:black_lumar",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "GLG",
+    "GLG",
+    "GRG"
+  ],
+  "result": {
+    "id": "good-old-times:black_lamp"
+  }
+}
