@@ -369,7 +369,7 @@ public class LogisticsTransportGameTests {
 
 	/**
 	 * The pipe where an item enters and the nearest one that wants it are both off: the first still
-	 * chooses for the item and sends its queue, the second is passed over, and neither logic ticks.
+	 * chooses for the item and sends its queue, the second is passed over, and both logics still tick.
 	 */
 	@GameTest(maxTicks = 300)
 	public void disabledPipeIsNotChosenAsSink(GameTestHelper helper) {
@@ -390,7 +390,7 @@ public class LogisticsTransportGameTests {
 			line.source.host().sendUnassigned(new ItemStack(Items.DIAMOND, 2), Direction.WEST, TransportMode.PASSIVE);
 		}).thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 7)).thenExecute(() -> {
 			check(helper, near.arrived.isEmpty(), "arrived at the disabled pipe: " + near.arrived);
-			check(helper, line.source.ticks == ticks[0] && near.ticks == ticks[1], "a disabled logic ticked");
+			check(helper, line.source.ticks > ticks[0] && near.ticks > ticks[1], "a disabled logic stopped ticking");
 			pipe(helper, NEAR).gateActions(List.of(Statements.REDSTONE));
 			check(helper, near.host().enabled(), "the pipe stayed off");
 			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.EMERALD, 3));

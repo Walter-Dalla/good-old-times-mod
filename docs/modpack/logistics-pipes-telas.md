@@ -64,7 +64,7 @@ Se a falta é menor que 1, nada é pedido. O que está a caminho é uma conta s�
 - **Pedidos parciais.** A cada recusa o cano tenta a metade, em divisão inteira, até tentar 1. Para uma falta de 37: 37, 18, 9, 4, 2, 1. A primeira quantidade aceita encerra as tentativas; o resto fica para a próxima conta.
 - **Fornecedor.** A lista são os 9 slots fantasma, somados por item. Ignora outros canos e o motor de redstone. Um pedido recusado até o fim liga o gatilho de portão "pedido do fornecedor falhou".
 - **Fornecedor de construtor.** Não tem tela nem pedidos parciais. O desejado é o que o construtor encostado ainda precisa para a planta.
-- **Fornecedor de líquido.** A lista tem recipientes cheios. O desejado é a quantidade de recipientes vezes o conteúdo de um, e o que há é o líquido no tanque encostado. Só se pedem recipientes inteiros, os que cabem sem passar do desejado, menos os que estão a caminho. Com 5 baldes desejados: tanque com 1 unidade, pede 4; com 1500, pede 3; com 1500 e 2 baldes a caminho, pede 1; com 4001, não pede. Os pedidos parciais valem como no fornecedor.
+- **Fornecedor de líquido.** A lista tem recipientes cheios. O desejado é a quantidade de recipientes vezes o conteúdo de um, e o que há é o líquido nos tanques da máquina encostada. O recipiente que chega é esvaziado no tanque quando cabe inteiro; o balde vazio volta para a rede, e a lata ou cápsula é gasta. O que não cabe segue cheio, como um item qualquer. Só se pedem recipientes inteiros, os que cabem sem passar do desejado, menos os que estão a caminho. Com 5 baldes desejados: tanque com 1 unidade, pede 4; com 1500, pede 3; com 1500 e 2 baldes a caminho, pede 1; com 4001, não pede. Os pedidos parciais valem como no fornecedor.
 
 ## Telas
 
@@ -89,3 +89,23 @@ Tamanhos em pixels. Os fundos ficam em `assets/good-old-times/textures/gui/conta
 - **Metade de 1.** No original sobra no slot um item com quantidade 0, que some ao salvar. Aqui o slot fica vazio na hora.
 - **Lista vazia.** No original a tela de pedido sem nenhum item mostra "página 0 de 0". Aqui mostra a página 1 de 1.
 - **Líquidos a caminho.** No original, um recipiente a caminho desconta de todos os líquidos da lista, mesmo com outro líquido dentro. Aqui a conta recebe só os recipientes do próprio item.
+- **Tanque sem casas de item.** Um cano de itens só se liga a um bloco que tem casas para itens, então o tanque do BuildCraft não se liga ao fornecedor de líquido. O original ainda assim contava o líquido de um tanque encostado e pedia recipientes para ele, que caíam no chão sem parar. Aqui esse vizinho é ignorado. Também é ignorado um vizinho que aceita líquido mas não deixa ver quanto tem; os motores com tanque, o gerador a bio e a refinaria são lidos por dentro, como no original.
+- **Lista de líquidos.** No original qualquer item entra na lista do fornecedor de líquido e é ignorado na conta. Aqui só entra um recipiente cheio de pelo menos um balde; outro item deixa a casa como estava.
+- **Falha do fornecedor.** No original cada inventário encostado apaga a falha do anterior, e só o último decide o gatilho. Aqui o gatilho vale quando qualquer pedido da última conta foi recusado.
+- **Fechar a tela de pedido.** Aqui só Esc e a tecla do inventário a fecham. No original qualquer tecla digitada sem Shift a fechava.
+- **A caminho.** No original, o que foi pedido e ainda não chegou era esquecido ao fechar o mundo, e o cano pedia tudo de novo. Aqui essa conta é salva e o trabalho continua de onde parou (decisão do dono em 2026-12-15).
+
+## Dados salvos
+
+Os três canos fornecedores gravam, no filho `logic` dos dados do cano:
+
+| Chave | Canos | Conteúdo | Ausente ou ilegível |
+|---|---|---|---|
+| `items` | fornecedor, fornecedor de líquido | a lista: `slot`, `item` (pilha de 1) e `count` | lista vazia |
+| `partial` | fornecedor, fornecedor de líquido | `true` = aceita pedidos parciais | só o pedido inteiro |
+| `onTheWay` | os três | o que foi pedido e ainda não chegou: lista de `item` (pilha de 1) e `count` | nada a caminho |
+
+- Uma entrada de `onTheWay` sem item legível ou com `count` menor que 1 é ignorada; as outras carregam.
+- No fornecedor e no fornecedor de líquido, a conta de um item que saiu da lista continua enquanto o mundo está aberto, como no original, e é esquecida ao carregar.
+- A conta não diz de que cano os itens vêm. Se quem os devia não existe mais, nada acontece ao carregar: ela só diminui quando um item chega ou se perde no caminho.
+- A falha do último pedido não é salva. Depois de carregado, o cano espera 20 ticks e refaz a conta.

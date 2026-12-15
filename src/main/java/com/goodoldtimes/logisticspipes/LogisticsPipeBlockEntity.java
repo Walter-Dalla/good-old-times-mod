@@ -298,9 +298,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 			return;
 		}
 		sendNext(id);
-		if (enabled) {
-			logic.tick();
-		}
+		logic.tick();
 	}
 
 	/** Joins the network if it is not in it yet; returns its id there. */

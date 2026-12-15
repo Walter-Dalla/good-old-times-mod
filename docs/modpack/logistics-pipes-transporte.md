@@ -23,7 +23,13 @@ Os canos comuns do BuildCraft levam esses dados sem mexer neles.
 
 O cano logístico pergunta a todos os canos que alcança, do mais próximo para o mais distante, começando por si mesmo. Um cano desligado não é considerado, nem um que responde que não quer o item.
 
-Desligar um cano só o tira da lista de destinos e para o trabalho dele: ele continua passando adiante o que vai para outros canos, esvaziando a própria fila de envio e escolhendo o destino dos itens que entram na rede por ele.
+Um portão pode desligar um cano. O que muda num cano desligado, como no original:
+
+- ele não é escolhido como destino e não oferece nada aos pedidos, nem o que guarda nem o que fabrica;
+- um chassi para os seus módulos e recusa os itens que chegam para ele;
+- o cano fornecedor não pede nada.
+
+O resto continua: ele passa adiante o que vai para outros canos, esvazia a própria fila de envio e escolhe o destino dos itens que entram na rede por ele. As ordens que um cano já aceitou ainda são enviadas, e o fornecedor de construtor e o de líquido continuam pedindo.
 
 1. Vence a classe de prioridade mais alta, não importa a distância. Da mais baixa para a mais alta: `DEFAULT_ROUTE`, `TERMINUS`, `ITEM_SINK`, `PASSIVE_SUPPLIER`.
 2. Na mesma classe, vence o mais próximo.
