@@ -3,12 +3,14 @@ package com.goodoldtimes.gametest;
 import com.goodoldtimes.forestry.BioGeneratorBlock;
 import com.goodoldtimes.forestry.BioGeneratorBlockEntity;
 import com.goodoldtimes.forestry.BioGeneratorMenu;
+import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryEngineBlock;
 import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
 import com.goodoldtimes.forestry.ForestryEngineKind;
 import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.ForestryGenerator;
+import com.goodoldtimes.forestry.LiquidContainerItem;
 import com.goodoldtimes.forestry.energy.BioGeneratorRule;
 import com.goodoldtimes.forestry.energy.ForestryEngineRule;
 import com.goodoldtimes.ic2.EuStorageBlock;
@@ -60,6 +62,89 @@ public class ForestryGeneratorGameTests {
 			check(helper, slot.is(Items.BUCKET) && slot.getCount() == 1, "the slot holds " + slot);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Two cans of biofuel in the slot: each tick pours one and uses it up, and no empty can stays in
+	 * the slot or falls.
+	 */
+	@GameTest
+	public void stackOfTwoBiofuelCansEmptiesOnePerTick(GameTestHelper helper) {
+		ItemStack cans = filled(ForestryContainers.CAN, ForestryFluids.BIOFUEL, 2);
+		BioGeneratorBlockEntity generator = fullGeneratorHolding(helper, cans.copy());
+		BioGeneratorRule rule = generator.rule();
+		tickOnce(helper, generator);
+		ItemStack slot = generator.getItem(BioGeneratorBlockEntity.CONTAINER_SLOT);
+		check(helper, rule.tank().amount() == 1000 && BioGeneratorRule.BIOFUEL.equals(rule.tank().fluid()),
+				"after a tick: " + rule.tank().amount() + " of " + rule.tank().fluid());
+		check(helper, slot.is(cans.getItem()) && slot.getCount() == 1, "after a tick the slot holds " + slot);
+		tickOnce(helper, generator);
+		check(helper, rule.tank().amount() == 2000, "after two ticks: " + rule.tank().amount());
+		checkUsedUp(helper, generator);
+		helper.succeed();
+	}
+
+	/** A refractory capsule of biomass in the slot: the tank gets 1000 units and nothing is left. */
+	@GameTest
+	public void biomassCapsuleIsUsedUp(GameTestHelper helper) {
+		BioGeneratorBlockEntity generator = fullGeneratorHolding(helper,
+				filled(ForestryContainers.REFRACTORY_CAPSULE, ForestryFluids.BIOMASS, 1));
+		BioGeneratorRule rule = generator.rule();
+		tickOnce(helper, generator);
+		check(helper, rule.tank().amount() == 1000 && BioGeneratorRule.BIOMASS.equals(rule.tank().fluid()),
+				"tank " + rule.tank().amount() + " of " + rule.tank().fluid());
+		checkUsedUp(helper, generator);
+		helper.succeed();
+	}
+
+	/**
+	 * The biogas engine's new fuels are not the generator's: their cans and the milk bucket stay in
+	 * the slot, and automation puts in only the containers of biomass and biofuel.
+	 */
+	@GameTest
+	public void canOfANonFuelStaysInTheSlot(GameTestHelper helper) {
+		ItemStack[] refused = {filled(ForestryContainers.CAN, ForestryFluids.SEED_OIL, 1),
+				filled(ForestryContainers.CAN, ForestryFluids.HONEY, 1), new ItemStack(Items.MILK_BUCKET)};
+		for (ItemStack container : refused) {
+			BioGeneratorBlockEntity generator = fullGeneratorHolding(helper, container.copy());
+			tickOnce(helper, generator);
+			check(helper, generator.rule().tank().amount() == 0, "the tank took " + container);
+			ItemStack slot = generator.getItem(BioGeneratorBlockEntity.CONTAINER_SLOT);
+			check(helper, ItemStack.matches(slot, container), "the slot holds " + slot + ", not " + container);
+			check(helper, !generator.canPlaceItemThroughFace(BioGeneratorBlockEntity.CONTAINER_SLOT, container, Direction.UP),
+					"automation puts in " + container);
+		}
+		BioGeneratorBlockEntity generator = generatorAt(helper);
+		for (ItemStack container : new ItemStack[] {filled(ForestryContainers.CAN, ForestryFluids.BIOFUEL, 1),
+				filled(ForestryContainers.WAX_CAPSULE, ForestryFluids.BIOMASS, 1), new ItemStack(ForestryFluids.BIOMASS_BUCKET)}) {
+			check(helper, generator.canPlaceItemThroughFace(BioGeneratorBlockEntity.CONTAINER_SLOT, container, Direction.UP),
+					"automation does not put in " + container);
+		}
+		helper.succeed();
+	}
+
+	/** Places a generator with {@code container} in its slot and a full store, so that it burns no fuel. */
+	private static BioGeneratorBlockEntity fullGeneratorHolding(GameTestHelper helper, ItemStack container) {
+		BioGeneratorBlockEntity generator = generatorAt(helper);
+		generator.rule().setStored(BioGeneratorRule.MAX_STORED);
+		generator.setItem(BioGeneratorBlockEntity.CONTAINER_SLOT, container);
+		return generator;
+	}
+
+	/** One server tick of the generator, run here so that a check sees exactly that many. */
+	private static void tickOnce(GameTestHelper helper, BioGeneratorBlockEntity generator) {
+		BioGeneratorBlockEntity.serverTick(helper.getLevel(), generator.getBlockPos(), generator.getBlockState(), generator);
+	}
+
+	private static ItemStack filled(LiquidContainerItem empty, Fluid fluid, int count) {
+		return new ItemStack(ForestryContainers.filled(empty, fluid), count);
+	}
+
+	/** The container was used up: the slot is empty and nothing lies on the ground. */
+	private static void checkUsedUp(GameTestHelper helper, BioGeneratorBlockEntity generator) {
+		ItemStack slot = generator.getItem(BioGeneratorBlockEntity.CONTAINER_SLOT);
+		check(helper, slot.isEmpty(), "the slot holds " + slot);
+		check(helper, helper.getEntities(EntityTypes.ITEM).isEmpty(), "an item fell");
 	}
 
 	/**

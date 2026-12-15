@@ -151,7 +151,7 @@ O gerador biológico (`bio_generator`, original `MachineGenerator`) transforma b
 - **Tique**, nesta ordem:
   1. Com fluido no tanque e o reservatório em no máximo 29990 (o máximo menos 10): biocombustível manda um pacote de **32** EU e gasta 1 unidade **a cada dois tiques** (uma marca alterna a cada tique; a unidade sai quando ela já estava ligada); biomassa manda um pacote de **8** EU e gasta 1 unidade **por tique**. O que a rede não pegou entra no reservatório.
   2. Senão, com o reservatório acima de 0: tira até **20** dele, manda esse pacote e põe de volta o que a rede não pegou.
-  3. Depois, como no motor a biogás: um recipiente cheio de biomassa ou biocombustível no compartimento despeja as 1000 unidades se elas cabem inteiras no tanque (o balde vira balde vazio); outro fluido fica no compartimento.
+  3. Depois, como no motor a biogás: um recipiente cheio de biomassa ou biocombustível no compartimento despeja as 1000 unidades se elas cabem inteiras no tanque (o balde vira balde vazio; a lata ou cápsula é gasta, uma por tique); outro fluido fica no compartimento. Leite, óleo de sementes e mel, combustíveis do motor a biogás, não servem ao gerador.
 - **Sem consumidor:** todo pacote volta, o reservatório sobe 32 (ou 8) por tique e o combustível para de ser gasto quando ele passa de 29990. Passo a passo com 10000 de biocombustível e nenhum consumidor: depois de 938 tiques o reservatório tem 30016 e o tanque 9531; daí em diante os pacotes de 20 voltam inteiros e nada muda. Com biomassa: 3749 tiques, 29992 no reservatório, 6251 no tanque.
 - **Escoamento:** sem combustível (ou com o reservatório cheio), 50 EU guardados saem em pacotes de 20, 20 e 10, se a rede pega tudo. Com o reservatório cheio e combustível, o gerador escoa 20 num tique e no tique seguinte, já abaixo de 29990, volta a queimar.
 - **Nível do tanque** (visto de fora): vazio abaixo de 5 % do tanque, baixo abaixo de 30 %, médio abaixo de 60 %, alto abaixo de 90 %, máximo a partir daí (porcentagem inteira, arredondada para baixo).
@@ -177,6 +177,7 @@ Manias do original mantidas, porque o jogador as via:
 - **Reservatório do motor elétrico acima de 12.** Um pacote da rede com redstone derruba um reservatório cheio por bateria para 12 (a rede não chega a isso, ver a seção do motor).
 - **Pacote do gerador maior que o declarado.** O gerador biológico declara à rede um pacote máximo de 20 EU, mas com biocombustível manda pacotes de 32 (e com biomassa, de 8). O 20 declarado só limita a busca de caminhos da rede (um caminho com perda que chegaria a 20 não é seguido); os pacotes de 32 saem assim mesmo.
 - **Reservatório do gerador acima do máximo.** O teste do reservatório é feito antes do pacote: com 29990 guardados e nenhum consumidor, um pacote de 32 volta inteiro e o reservatório chega a 30022.
+- **Lata perdida.** O motor a biogás e o gerador biológico gastam a lata ou a cápsula que esvaziam: a vazia não volta (só o balde e a garrafa deixam o recipiente). Nos tanques e canos de outros mods, a lata vazia volta.
 
 Diferença: o tanque a biogás do original marcava o fluido de um tanque vazio até numa consulta sem encher; aqui só o enchimento real marca o fluido (só afeta o multiplicador de perda de um tanque vazio).
 
@@ -194,7 +195,6 @@ Diferença: o original esquecia, ao carregar o mundo, a energia e o progresso do
 
 ## Adiado
 
-- **Outros líquidos e recipientes** (lata vazia, cápsulas; a lata e as cápsulas cheias no compartimento do motor a biogás e do gerador): parte 2, execução `forestry-factory`.
 - **Biocombustível no motor a combustão e na refinaria do BuildCraft:** parte 2, execução `forestry-factory`.
 - **Máquina endurecida:** parte 2, execução `forestry-factory`.
 - **Receitas do solo de pântano × 8:** parte 2, execução `forestry-factory`.
