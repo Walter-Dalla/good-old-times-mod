@@ -336,6 +336,38 @@ public class LogisticsChassisGameTests {
 	}
 
 	/**
+	 * The number key puts the module of the hotbar in place of the one in the slot: one of the same
+	 * kind goes on with the settings of the slot, one of another kind starts with none, and so does
+	 * the first kind when it comes back.
+	 */
+	@GameTest
+	public void swappedModuleOfTheSameKindKeepsTheSettings(GameTestHelper helper) {
+		ChassisLogic logic = chassis(helper, LogisticsPipeKind.CHASSIS_MK1);
+		put(logic, 0, ModuleKind.ITEM_SINK);
+		mark(logic, 0, 4, Items.DIAMOND, 1);
+		holder(logic, 0).setDefaultRoute(true);
+		ServerPlayer player = wrenchHolder(helper);
+		ChassisMenu menu = openChassis(helper, player);
+		ItemStack named = new ItemStack(LogisticsItems.module(ModuleKind.ITEM_SINK));
+		named.set(DataComponents.CUSTOM_NAME, Component.literal("gems"));
+		player.getInventory().setItem(2, named.copy());
+		menu.clicked(0, 2, ContainerInput.SWAP, player);
+		check(helper, ItemStack.matches(logic.moduleItems().getItem(0), named) && player.getInventory().getItem(2).is(LogisticsItems.module(ModuleKind.ITEM_SINK)),
+				"the key left " + logic.moduleItems().getItem(0) + " in the slot and " + player.getInventory().getItem(2) + " in the hotbar");
+		check(helper, holder(logic, 0).items().count(key(Items.DIAMOND)) == 1 && holder(logic, 0).defaultRoute(), "the same kind lost the settings");
+
+		for (ModuleKind kind : new ModuleKind[] {ModuleKind.TERMINUS, ModuleKind.ITEM_SINK}) {
+			player.getInventory().setItem(2, new ItemStack(LogisticsItems.module(kind)));
+			menu.clicked(0, 2, ContainerInput.SWAP, player);
+			check(helper, logic.moduleItems().getItem(0).is(LogisticsItems.module(kind)), "the key left " + logic.moduleItems().getItem(0));
+			check(helper, holder(logic, 0).items().keys().isEmpty() && !holder(logic, 0).defaultRoute(), kind + " started with the settings of another kind");
+			mark(logic, 0, 0, Items.EMERALD, 1);
+		}
+		player.closeContainer();
+		helper.succeed();
+	}
+
+	/**
 	 * A terminus takes its item past a nearer default route, and loses it to an item sink farther
 	 * still. What no list has goes to the default route.
 	 */
