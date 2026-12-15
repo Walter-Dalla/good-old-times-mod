@@ -13,6 +13,7 @@ import java.util.UUID;
 import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.GateMenu;
+import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.gate.GateKind;
@@ -603,6 +604,26 @@ public class LogisticsTransportGameTests {
 		ticks(pipe(helper, pos), 2);
 		List<String> inside = pipe(helper, pos).items().stream().map(item -> text(item.stack())).toList();
 		check(helper, inside.equals(List.of("5 diamond", "5 diamond", "5 diamond")), "the pipe holds " + inside);
+		helper.succeed();
+	}
+
+	/** An item sent to a chassis goes out by the face it points to and its logic hears of it, but it counts nothing received. */
+	@GameTest
+	public void chassisCountsNothingReceived(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos.west(), Blocks.CHEST);
+		helper.setBlock(pos.east(), Blocks.CHEST);
+		helper.setBlock(pos, LogisticsBlocks.block(LogisticsPipeKind.CHASSIS_MK1).defaultBlockState()
+				.setValue(GenericPipeBlock.TARGET, GenericPipeBlock.Target.EAST));
+		LogisticsPipeBlockEntity pipe = pipe(helper, pos);
+		Probe logic = new Probe(pipe.host());
+		pipe.setLogicForTest(logic);
+		pipe.serverTick();
+		put(helper, pos, new ItemStack(Items.DIAMOND, 5), pipe.routerId());
+		ticks(pipe, 110);
+		inChest(helper, pos.east(), Items.DIAMOND, 5);
+		check(helper, logic.arrived.equals(List.of("5 diamond")), "arrived " + logic.arrived);
+		check(helper, pipe.session().received() == 0 && pipe.lifetime().received() == 0, "received " + pipe.session());
 		helper.succeed();
 	}
 

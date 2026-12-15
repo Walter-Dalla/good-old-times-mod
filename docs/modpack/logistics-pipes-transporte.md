@@ -94,7 +94,7 @@ Cada cano logístico salva, além do que todo cano de itens do BuildCraft salva,
 | `routerId` | a identidade do cano na rede (UUID) | o cano ganha uma nova |
 | `buffer` | lista das pilhas em espera; a espera recomeça do zero, com 40 ticks | nenhuma |
 | `queue` | a fila de envio, na ordem (ver abaixo) | fila vazia |
-| `sent`, `received`, `relayed` | os contadores de toda a vida do cano: pilhas enviadas pela fila, itens recebidos como destino, pilhas de outros canos que passaram adiante | 0 |
+| `sent`, `received`, `relayed` | os contadores de toda a vida do cano: pilhas enviadas pela fila, itens recebidos como destino (um chassi nunca os conta, como no original), pilhas de outros canos que passaram adiante | 0 |
 | `logic` | os dados próprios do tipo de cano, cada um com as suas chaves | o estado inicial do tipo |
 
 Cada entrada de `queue` tem:

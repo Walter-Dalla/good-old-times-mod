@@ -144,7 +144,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	 * What went through a pipe.
 	 *
 	 * @param sent     stacks of its queue that entered the network
-	 * @param received items that reached it as their destination, one by one
+	 * @param received items that reached it as their destination, one by one; always 0 for a chassis
 	 * @param relayed  stacks of other pipes that passed on their way to another one
 	 */
 	public record Counters(long sent, long received, long relayed) {
@@ -461,7 +461,10 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 					yield new ItemPipeRule.Decision.Exit(exit.face());
 				}
 				case RouteDecision.Deliver<MjSide> deliver -> {
-					count(0, item.stack().getCount(), 0);
+					// The original counts no arrival at a chassis.
+					if (!logisticsKind.chassis()) {
+						count(0, item.stack().getCount(), 0);
+					}
 					logic.arrived(item.stack());
 					MjSide face = arrivalFace(serverLevel);
 					yield face == null ? drop(item) : new ItemPipeRule.Decision.Exit(face);
