@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_sturdy_machine": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:sturdy_machine"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:rain_tank"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_sturdy_machine"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:rain_tank"
+    ]
+  }
+}

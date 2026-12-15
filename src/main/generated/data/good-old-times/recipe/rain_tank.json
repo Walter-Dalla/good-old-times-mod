@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "minecraft:glass",
+    "X": "#c:ingots/iron",
+    "Y": "good-old-times:sturdy_machine"
+  },
+  "pattern": [
+    "X#X",
+    "XYX",
+    "X#X"
+  ],
+  "result": {
+    "id": "good-old-times:rain_tank"
+  }
+}
