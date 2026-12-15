@@ -159,6 +159,24 @@ public class ForestryContainersGameTests {
 		helper.succeed();
 	}
 
+	/** A creative player gets the filled can and keeps the empty one; the source is gone all the same. */
+	@GameTest
+	public void creativePlayerKeepsTheEmptyCan(GameTestHelper helper) {
+		pool(helper, Blocks.WATER.defaultBlockState());
+		Player player = helper.makeMockPlayer(GameType.CREATIVE);
+		GameType.CREATIVE.updatePlayerAbilities(player.getAbilities());
+		helper.moveTo(player, Vec3.atBottomCenterOf(LIQUID.above()));
+		player.setXRot(90.0F);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ForestryContainers.CAN));
+		ForestryContainers.CAN.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		int empty = player.getInventory().countItem(ForestryContainers.CAN);
+		int filled = player.getInventory().countItem(ForestryContainers.filled(ForestryContainers.CAN, Fluids.WATER));
+		check(helper, helper.getBlockState(LIQUID).isAir(), "the source is still there: " + helper.getBlockState(LIQUID));
+		check(helper, empty == 1, "empty cans left: " + empty);
+		check(helper, filled == 1, "water cans: " + filled);
+		helper.succeed();
+	}
+
 	/** Uses the first of three empty containers on the liquid below; {@code filled} is the id it must give, or null when it must do nothing. */
 	private static void checkUse(GameTestHelper helper, LiquidContainerItem empty, BlockState liquid, String filled) {
 		pool(helper, liquid);
