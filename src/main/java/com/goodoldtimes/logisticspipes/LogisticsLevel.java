@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
@@ -17,6 +18,7 @@ import com.goodoldtimes.logisticspipes.routing.RouterNet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,7 +31,11 @@ import net.minecraft.world.level.block.state.BlockState;
  * {@code docs/modpack/logistics-pipes-roteamento.md}.
  */
 public final class LogisticsLevel {
-	private static final Map<ServerLevel, RouterNet> NETS = new HashMap<>();
+	private static final Map<ServerLevel, Dimension> DIMENSIONS = new HashMap<>();
+
+	/** A dimension's network, and where the pipe of each router in it is. */
+	private record Dimension(RouterNet net, Map<UUID, BlockPos> pipes) {
+	}
 
 	private LogisticsLevel() {
 	}
@@ -42,13 +48,41 @@ public final class LogisticsLevel {
 				pipe.leaveNet();
 			}
 		});
-		ServerLevelEvents.UNLOAD.register((server, level) -> NETS.remove(level));
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> NETS.clear());
+		ServerLevelEvents.UNLOAD.register((server, level) -> DIMENSIONS.remove(level));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> DIMENSIONS.clear());
+		LogisticsPipeBlockEntity.registerTagCodec();
+		UseBlockCallback.EVENT.register(LogisticsPipeBlock::sneakingClick);
 	}
 
 	/** The network of {@code level}, made on first use and forgotten when the level unloads. */
 	public static RouterNet of(ServerLevel level) {
-		return NETS.computeIfAbsent(level, key -> new RouterNet());
+		return dimension(level).net();
+	}
+
+	private static Dimension dimension(ServerLevel level) {
+		return DIMENSIONS.computeIfAbsent(level, key -> new Dimension(new RouterNet(), new HashMap<>()));
+	}
+
+	/** The pipe of a router of {@code level}; null when it is not loaded or no longer in the network. */
+	public static @Nullable LogisticsPipeBlockEntity pipe(ServerLevel level, UUID router) {
+		BlockPos pos = dimension(level).pipes().get(router);
+		if (pos == null || !level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof LogisticsPipeBlockEntity pipe)) {
+			return null;
+		}
+		return !pipe.isRemoved() && pipe.net() != null && router.equals(pipe.routerId()) ? pipe : null;
+	}
+
+	/** The pipe at {@code pos} joined the network as {@code router}. */
+	static void joined(ServerLevel level, UUID router, BlockPos pos) {
+		dimension(level).pipes().put(router, pos.immutable());
+	}
+
+	/** The pipe at {@code pos} left the network; the level itself may have gone before it. */
+	static void left(ServerLevel level, UUID router, BlockPos pos) {
+		Dimension dimension = DIMENSIONS.get(level);
+		if (dimension != null) {
+			dimension.pipes().remove(router, pos);
+		}
 	}
 
 	/** The logistics pipes next to the one at {@code start}, by position, each with its shortest path. */
@@ -64,6 +98,17 @@ public final class LogisticsLevel {
 			case SOUTH -> Direction.SOUTH;
 			case WEST -> Direction.WEST;
 			case EAST -> Direction.EAST;
+		};
+	}
+
+	static MjSide side(Direction direction) {
+		return switch (direction) {
+			case DOWN -> MjSide.DOWN;
+			case UP -> MjSide.UP;
+			case NORTH -> MjSide.NORTH;
+			case SOUTH -> MjSide.SOUTH;
+			case WEST -> MjSide.WEST;
+			case EAST -> MjSide.EAST;
 		};
 	}
 
