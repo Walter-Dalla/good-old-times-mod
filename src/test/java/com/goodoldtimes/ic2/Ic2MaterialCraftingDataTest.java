@@ -120,7 +120,7 @@ class Ic2MaterialCraftingDataTest {
 		for (Path file : files) {
 			JsonObject json = read(file);
 			String type = json.get("type").getAsString();
-			JsonObject result = json.getAsJsonObject("result");
+			JsonObject result = json.get("result") instanceof JsonObject object ? object : null;
 			if (type.startsWith("minecraft:crafting_") && result != null && results.contains(result.get("id").getAsString())) {
 				Path relative = GENERATED.relativize(file);
 				String name = relative.subpath(2, relative.getNameCount()).toString().replace('\\', '/');

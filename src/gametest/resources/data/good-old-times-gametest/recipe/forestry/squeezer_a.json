@@ -1,0 +1,11 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "ingredients": [
+    { "ingredient": "minecraft:amethyst_shard", "count": 4 }
+  ],
+  "time": 10,
+  "fluid": "minecraft:water",
+  "amount": 100,
+  "remnant": { "id": "minecraft:flint", "count": 2 },
+  "chance": 40
+}

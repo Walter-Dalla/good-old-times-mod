@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:bog_earth_from_refractory_capsule"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_water_container": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:refractory_capsule_water"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_water_container"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:bog_earth_from_refractory_capsule"
+    ]
+  }
+}

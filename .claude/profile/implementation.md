@@ -31,6 +31,7 @@ Damage enchantments show only with `makeMockServerPlayer(GameType)`; after `make
 Gametests run near world x 12 000 000: floats in world coordinates lose precision there (an original float walk looped forever); a hung `runGameTest` = `jstack <pid of net.fabricmc.devlaunchinjector.Main>` [retro bc-builders-gates builder]
 A gametest whose waits sum above 20 ticks sets `@GameTest(maxTicks = …)`, a compile-time constant (no `Math.max`) [retro bc-builders-gates gates, laser]
 The gametest world is creative: a rule that reads `MinecraftServer.getDefaultGameType()` builds for free there; never flip the default (global, mock players follow it), use a non-saved per-block-entity test override [retro bc-builders-gates builder, agent_chat 09]
+A gametest that measures MJ exactly settles the store first (one tick at 0 MJ), also after a reload: a stored MJ may be lost on the first tick [retro forestry-factory brewing]
 A red test run: the quiet Gradle log shows only the count; `grep -B2 -A6 '<failure' build/test-results/test/TEST-<class>.xml` gives the test and assertion [retro bc-builders-gates rmarks, rbpt]
 
 ## Checks
@@ -85,6 +86,12 @@ Every new `c:` tag gets a `tag.<kind>.c.<path>` name in PLAN § Names, both lang
 Names and descriptions in the plan are written by the enricher in our own words, both languages; never "take it from the original" (original texts are never copied) [retro bc-builders-gates enricher, QA-datasil-01]
 Mixin item: paste into `api.md` the `javap -c` lines of the target call (owner class of the INVOKE), beside its signature [retro addons-chests cables]
 Plain blocks and items (a cube block or a flat item with names, loot, one recipe, tags and id rows): the plan gives the item a table and the dev runs `python3 -I tools/gen-simple.py <table.json>`, which writes the registration class, its `*Data` class, its `*DataTest`, the lang lines and the `ids.md` rows once; the rest of the item is written by hand over those files (table format: the header of `tools/gen-simple.py`) [owner 2026-12-15]
+
+Every machine ported in a run: the plan states, before the first wave, one criterion for what a world reload keeps (default: the work goes on where it stopped, owner 2026-12-15) and one for what a pipe fills, each compared with the original [retro forestry-factory orchestrator, enricher, rcraft, rliquid]
+A blanket slot rule ("outputs take nothing by hand") is checked slot by slot against what the rule reads from that slot: one slot may be both product and container input [retro forestry-factory screensb, orchestrator]
+Ported tick: the plan quotes the order of the whole tick chain from the reference, superclass first, and the return of each branch of the work step, the starting and the last one included [retro forestry-factory machine, rcraft, rliquid, enricher]
+A helper the ported class calls (neighbour search, recipe match) is opened, and its faces, order, filters and inputs are cited, never inferred from its name [retro forestry-factory workshop, rcraft, rbrew]
+A new recipe format lists under May touch the tests that walk every recipe file (`grep -rln 'getAsJsonObject("result")' src/test`) [retro forestry-factory brewing]
 
 ## Visual or e2e QA
 — (`./gradlew runClient` opens a window through WSLg on software rendering; manual, the owner's) [session]

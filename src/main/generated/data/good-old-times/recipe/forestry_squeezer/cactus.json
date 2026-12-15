@@ -1,0 +1,11 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "amount": 500,
+  "fluid": "minecraft:water",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:cactus"
+    }
+  ],
+  "time": 10
+}

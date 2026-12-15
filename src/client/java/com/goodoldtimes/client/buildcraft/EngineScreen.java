@@ -21,8 +21,8 @@ import net.minecraft.world.entity.player.Inventory;
 /**
  * The screen of the steam engine and of the combustion engine (176 × 166). Steam: a flame over the
  * fuel slot, filled from the bottom by the burn time left. Combustion: the fuel and the coolant
- * gauges (16 × 58), filled from the bottom with the still sprite of the liquid (lava, oil or fuel;
- * water for the coolant) tiled every 16 pixels, the gauge marks over them.
+ * gauges (16 × 58), filled from the bottom with the still sprite of the liquid (lava, oil, fuel or
+ * biofuel; water for the coolant) tiled every 16 pixels, the gauge marks over them.
  * <p>
  * Every number here is the same in {@code tools/textures/buildcraft.py} ({@code ENGINE_SCREENS},
  * {@code FLAME}, {@code GAUGES}, {@code MARKS}), which draws {@code gui/container/<id>.png}: the
@@ -62,6 +62,7 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
 	private static final Identifier WATER = Identifier.withDefaultNamespace("block/water_still");
 	private static final Identifier OIL = GoodOldTimes.id("block/oil_still");
 	private static final Identifier FUEL = GoodOldTimes.id("block/fuel_still");
+	private static final Identifier BIOFUEL = GoodOldTimes.id("block/biofuel_still");
 
 	private final Identifier background;
 	private final int titleX;
@@ -89,6 +90,7 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
 			case LAVA -> LAVA;
 			case OIL -> OIL;
 			case FUEL -> FUEL;
+			case BIOFUEL -> BIOFUEL;
 		};
 	}
 

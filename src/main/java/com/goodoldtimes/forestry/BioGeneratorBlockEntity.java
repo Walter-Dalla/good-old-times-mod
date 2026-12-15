@@ -8,23 +8,17 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.forestry.energy.BioGeneratorRule;
-import com.goodoldtimes.forestry.energy.BiogasEngineRule;
+import com.goodoldtimes.forestry.factory.LiquidContainers;
 import com.goodoldtimes.ic2.Ic2Energy;
 import com.goodoldtimes.ic2.energy.EuNode;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.EuSource;
 
-import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.InsertionOnlyStorage;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.ResourceAmount;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 
@@ -55,7 +49,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * The bio generator in the world: a source of the EU network that sends on every face and takes on
  * none, fed by its {@link BioGeneratorRule}. Its tank takes biomass and biofuel from any face
  * ({@link #fluidStorage}), insert only; its one slot takes a full container of either fluid, from
- * the player or from automation on any face, and keeps the empty container. Engines may face it:
+ * the player or from automation on any face, and follows the table {@link LiquidContainers}: an
+ * emptied bucket stays there, a can or capsule is used up. Engines may face it:
  * its MJ receiver ({@link #NO_MJ}) takes nothing, so they never stroke.
  * <p>
  * Saves the store as {@code eu}, the tank's fluid id as {@code fuel} (absent while it never held
@@ -111,7 +106,7 @@ public class BioGeneratorBlockEntity extends BaseContainerBlockEntity implements
 
 	public BioGeneratorBlockEntity(BlockPos pos, BlockState state) {
 		super(ForestryGenerator.BLOCK_ENTITY, pos, state);
-		this.rule = new BioGeneratorRule(new ContainerSlot());
+		this.rule = new BioGeneratorRule(new ForestryEngineBlockEntity.ContainerSlot(this, CONTAINER_SLOT));
 	}
 
 	/** The rule (gametests read and push it). */
@@ -173,68 +168,10 @@ public class BioGeneratorBlockEntity extends BaseContainerBlockEntity implements
 		return BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString();
 	}
 
-	/**
-	 * The bucket of biomass or biofuel that the container in {@code storage} gives whole, extracted
-	 * in {@code transaction}; null when it gives none.
-	 */
-	private static @Nullable ResourceAmount<FluidVariant> bucketOf(Storage<FluidVariant> storage, Transaction transaction) {
-		ResourceAmount<FluidVariant> content = StorageUtil.findExtractableContent(storage,
-				fluid -> BioGeneratorRule.takes(fluidId(fluid)), transaction);
-		if (content == null || storage.extract(content.resource(), FluidConstants.BUCKET, transaction) != FluidConstants.BUCKET) {
-			return null;
-		}
-		return content;
-	}
-
-	/** Whether {@code stack} is a container holding a whole bucket of biomass or biofuel. */
+	/** Whether {@code stack} is a filled container of biomass or biofuel. */
 	static boolean isFuelContainer(ItemStack stack) {
-		if (stack.isEmpty()) {
-			return false;
-		}
-		Storage<FluidVariant> storage = ContainerItemContext.withConstant(stack).find(FluidStorage.ITEM);
-		if (storage == null) {
-			return false;
-		}
-		try (Transaction transaction = Transaction.openOuter()) {
-			return bucketOf(storage, transaction) != null;
-		}
-	}
-
-	/**
-	 * The rule's view of the slot: the stack in it is asked, through its fluid storage (bound to
-	 * the slot, so it leaves the empty container there), for exactly one bucket of biomass or biofuel.
-	 */
-	private final class ContainerSlot implements BiogasEngineRule.ContainerSlot {
-		@Override
-		public @Nullable String fluid() {
-			ResourceAmount<FluidVariant> content = bucket(false);
-			return content == null ? null : fluidId(content.resource());
-		}
-
-		@Override
-		public void empty() {
-			bucket(true);
-		}
-
-		/** The bucket the container gives whole, drained when {@code drain}; else null. */
-		private @Nullable ResourceAmount<FluidVariant> bucket(boolean drain) {
-			if (items.get(CONTAINER_SLOT).isEmpty()) {
-				return null;
-			}
-			ContainerItemContext context = ContainerItemContext.ofSingleSlot(ContainerStorage.of(BioGeneratorBlockEntity.this, null)
-					.getSlot(CONTAINER_SLOT));
-			Storage<FluidVariant> storage = context.find(FluidStorage.ITEM);
-			if (storage == null) {
-				return null;
-			}
-			try (Transaction transaction = Transaction.openOuter()) {
-				ResourceAmount<FluidVariant> content = bucketOf(storage, transaction);
-				if (content != null && drain) {
-					transaction.commit();
-				}
-				return content;
-			}
-		}
+		LiquidContainers.Row row = LiquidContainers.byFilled(FactoryMachineBlockEntity.idOf(stack));
+		return row != null && BioGeneratorRule.takes(row.fluid());
 	}
 
 	/** The fluid storage of every face: the tank, insert only. */

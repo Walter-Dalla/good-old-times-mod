@@ -23,7 +23,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
 
    O BuildCraft também é dividido por área, como o IC2: os canos têm o arquivo de registro `BuildCraftTransport` (chamado de `BuildCraft.register()`), o de datagen `BuildCraftTransportData` (chamado de `BuildCraftData.addProviders`) e quatro de gametest (`BuildCraftTransportGameTests`, `BuildCraftItemPipeGameTests`, `BuildCraftFluidPipeGameTests`, `BuildCraftPowerPipeGameTests`, listados logo depois de `BuildCraftGameTests`); a especificação fica em `buildcraft-energia.md`, `buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`, e as texturas dos canos em `tools/textures/buildcraft_transport.py`. A área de fábrica tem os arquivos de registro `BuildCraftFactory` e `BuildCraftFactoryMachines`, o de datagen `BuildCraftFactoryData`, dois de gametest (`BuildCraftFactoryGameTests` e `BuildCraftFactoryMachineGameTests`), a especificação em `buildcraft-fabrica.md`, `buildcraft-pedreira.md` e `buildcraft-fabrica-maquinas.md`, e as texturas em `tools/textures/buildcraft_factory.py`.
    As áreas de construtores e portões seguem o mesmo molde. A de construtores tem o arquivo de registro `BuildCraftBuilders` (marcos e preenchedor), o de cliente `BuildCraftBuildersClient`, o de datagen `BuildCraftBuildersData`, dois de gametest (`BuildCraftMarkGameTests` e `BuildCraftFillerGameTests`), a especificação em `buildcraft-marcos.md` e `buildcraft-preenchedor.md`, e as texturas em `tools/textures/buildcraft_builders.py`. A de plantas tem `BuildCraftBlueprints` (molde, planta, mesa do arquiteto, construtor, biblioteca e armazém), `BuildCraftBlueprintsClient`, `BuildCraftBlueprintsData`, dois de gametest (`BuildCraftBlueprintGameTests` e `BuildCraftBuilderGameTests`) e a especificação em `buildcraft-plantas.md`. A de silício tem `BuildCraftSilicon` (laser, mesa de montagem, chips e tipo de receita), `BuildCraftSiliconClient`, `BuildCraftSiliconData`, o gametest `BuildCraftSiliconGameTests`, a especificação em `buildcraft-silicio.md` e as texturas em `tools/textures/buildcraft_silicon.py`. A de portões tem `BuildCraftGates` (fios de cano, portões e menu do portão), `BuildCraftGatesClient`, os dados em `BuildCraftSiliconData`, o gametest `BuildCraftGateGameTests`, a especificação em `buildcraft-portoes.md` e as texturas em `tools/textures/buildcraft_gates.py`.
-   O Forestry também é dividido por área: os arquivos de registro `ForestryResources`, `ForestryItems`, `ForestryFluids`, `ForestryEnergy` e `ForestryGenerator` (chamados de `Forestry.register()`), os de datagen `ForestryEnergyData` e `ForestryGeneratorData` (chamados de `ForestryData.addProviders`), os gametests `ForestryEnergyGameTests` (listado logo depois de `ForestryGameTests`) e `ForestryGeneratorGameTests` (logo depois de `ForestryEnergyGameTests`) e a especificação em `forestry.md` e `forestry-energia.md`.
+   O Forestry também é dividido por área: os arquivos de registro `ForestryResources`, `ForestryItems`, `ForestryFluids`, `ForestryEnergy`, `ForestryGenerator`, `ForestryContainers`, `ForestryRecipes`, `ForestryBottling`, `ForestryBrewing` e `ForestryWorkshop` (chamados de `Forestry.register()`), os de datagen `ForestryEnergyData`, `ForestryGeneratorData`, `ForestryContainersData`, `ForestryRecipesData`, `ForestryBottlingData`, `ForestryBrewingData` e `ForestryWorkshopData` (chamados de `ForestryData.addProviders`), os gametests `ForestryEnergyGameTests` (listado logo depois de `ForestryGameTests`), `ForestryGeneratorGameTests` (logo depois de `ForestryEnergyGameTests`), `ForestryContainersGameTests`, `ForestryRecipesGameTests`, `ForestryBottlingGameTests`, `ForestryBrewingGameTests` e `ForestryWorkshopGameTests` (nessa ordem, depois de `ForestryGeneratorGameTests`), os arquivos de cliente `ForestryBottlingClient`, `ForestryBrewingClient` e `ForestryWorkshopClient` e a especificação em `forestry.md`, `forestry-energia.md`, `forestry-liquidos.md`, `forestry-fermentacao.md` e `forestry-oficina.md`.
    O RedPower 2 é dividido por área, como o IC2: os arquivos de registro `RedPowerMaterials`, `RedPowerOres`, `RedPowerStone`, `RedPowerPlants`, `RedPowerTools`, `RedPowerPaint`, `RedPowerAlloy` e `RedPowerLighting` (chamados de `RedPower.register()`), os de datagen `RedPower<Área>Data` mais `RedPowerTweaksData` (chamados de `RedPowerData.addProviders`), os gametests `RedPower<Área>GameTests` mais `RedPowerTweaksGameTests` (nove classes, fixadas por `EntryPointsTest.REDPOWER_AREA_GAMETESTS`), a especificação em `redpower-2.md` e `redpower-2-<área>.md` e os sprites cortados por `tools/cut-sprites.py`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
@@ -773,6 +773,109 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:bio_generator` | item | `forestry` | forestry-core |
 | `good-old-times:bio_generator` | entidade de bloco | `forestry` | forestry-core |
 | `good-old-times:bio_generator` | menu | `forestry` | forestry-core |
+
+### Forestry: recipientes
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:seed_oil` | fluido | `forestry` | forestry-factory |
+| `good-old-times:apple_juice` | fluido | `forestry` | forestry-factory |
+| `good-old-times:honey` | fluido | `forestry` | forestry-factory |
+| `good-old-times:mead` | fluido | `forestry` | forestry-factory |
+| `good-old-times:milk` | fluido | `forestry` | forestry-factory |
+| `good-old-times:forestry_can` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_water` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_biomass` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_biofuel` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_fuel` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_lava` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_seed_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_honey` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_juice` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_water` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_biomass` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_biofuel` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_fuel` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_seed_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_honey` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_juice` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_water` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_biomass` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_biofuel` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_fuel` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_lava` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_seed_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_honey` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_juice` | item | `forestry` | forestry-factory |
+
+### Forestry: receitas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:mouldy_wheat` | item | `forestry` | forestry-factory |
+| `good-old-times:decaying_wheat` | item | `forestry` | forestry-factory |
+| `good-old-times:mulch` | item | `forestry` | forestry-factory |
+| `good-old-times:hardened_machine` | item | `forestry` | forestry-factory |
+| `good-old-times:impregnated_stick` | item | `forestry` | forestry-factory |
+| `good-old-times:wood_pulp` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_squeezer` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_fermenter` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_still` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_carpenter` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_moistener` | tipo de receita | `forestry` | forestry-factory |
+| `good-old-times:forestry_centrifuge` | tipo de receita | `forestry` | forestry-factory |
+
+### Forestry: engarrafamento
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:rain_tank` | bloco | `forestry` | forestry-factory |
+| `good-old-times:rain_tank` | item | `forestry` | forestry-factory |
+| `good-old-times:rain_tank` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:rain_tank` | menu | `forestry` | forestry-factory |
+| `good-old-times:bottler` | bloco | `forestry` | forestry-factory |
+| `good-old-times:bottler` | item | `forestry` | forestry-factory |
+| `good-old-times:bottler` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:bottler` | menu | `forestry` | forestry-factory |
+
+### Forestry: fermentação
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:fermenter` | bloco | `forestry` | forestry-factory |
+| `good-old-times:fermenter` | item | `forestry` | forestry-factory |
+| `good-old-times:fermenter` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:fermenter` | menu | `forestry` | forestry-factory |
+| `good-old-times:still` | bloco | `forestry` | forestry-factory |
+| `good-old-times:still` | item | `forestry` | forestry-factory |
+| `good-old-times:still` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:still` | menu | `forestry` | forestry-factory |
+| `good-old-times:squeezer` | bloco | `forestry` | forestry-factory |
+| `good-old-times:squeezer` | item | `forestry` | forestry-factory |
+| `good-old-times:squeezer` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:squeezer` | menu | `forestry` | forestry-factory |
+
+### Forestry: oficina
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:carpenter` | bloco | `forestry` | forestry-factory |
+| `good-old-times:carpenter` | item | `forestry` | forestry-factory |
+| `good-old-times:carpenter` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:carpenter` | menu | `forestry` | forestry-factory |
+| `good-old-times:moistener` | bloco | `forestry` | forestry-factory |
+| `good-old-times:moistener` | item | `forestry` | forestry-factory |
+| `good-old-times:moistener` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:moistener` | menu | `forestry` | forestry-factory |
+| `good-old-times:forestry_centrifuge` | bloco | `forestry` | forestry-factory |
+| `good-old-times:forestry_centrifuge` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_centrifuge` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:forestry_centrifuge` | menu | `forestry` | forestry-factory |
 
 ### Portal Gun
 

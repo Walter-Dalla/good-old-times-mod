@@ -1,10 +1,15 @@
 package com.goodoldtimes.buildcraft.energy;
 
-/** What the combustion engine burns: MJ per burn tick and the burning time of one bucket. */
+/**
+ * What the combustion engine burns: MJ per burn tick and the burning time of one bucket. The name is
+ * saved with the engine and the ordinal is sent to its screen: new kinds go last.
+ */
 public enum EngineFuel {
 	LAVA(1, 20000),
 	OIL(2, 10000),
-	FUEL(5, 50000);
+	FUEL(5, 50000),
+	/** Forestry's biofuel. */
+	BIOFUEL(5, 40000);
 
 	private final int perTick;
 	private final int totalBurningTime;

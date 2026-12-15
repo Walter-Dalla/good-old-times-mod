@@ -145,6 +145,11 @@ final class ForestryData {
 		pack.addProvider(Recipes::new);
 		ForestryEnergyData.addProviders(pack);
 		ForestryGeneratorData.addProviders(pack);
+		ForestryContainersData.addProviders(pack);
+		ForestryRecipesData.addProviders(pack);
+		ForestryBottlingData.addProviders(pack);
+		ForestryBrewingData.addProviders(pack);
+		ForestryWorkshopData.addProviders(pack);
 	}
 
 	/**

@@ -65,7 +65,7 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | turfa betuminosa | `bituminous_peat` | Combustível mais forte do motor a turfa |
 | cinzas | `ash` | Resto do motor a turfa; vira composto. "pó de cinza" |
 | composto | `compost` | Feito de trigo ou de cinzas com terra. O fertilizante do Forestry é `forestry_fertilizer`, não o `fertilizer` do IC2 |
-| máquina robusta | `sturdy_machine` (`ForestryItems.STURDY_MACHINE`) | "sturdy machine", "casco". Peça das máquinas do Forestry; a versão endurecida fica para depois |
+| máquina robusta | `sturdy_machine` (`ForestryItems.STURDY_MACHINE`) | "sturdy machine", "casco". Peça das máquinas do Forestry. A versão reforçada é a máquina endurecida, `hardened_machine` |
 | motor do Forestry | `ForestryEngineKind`, `ForestryEngineRule` | Os três motores; energia e calor numa regra pura, nunca explodem. Não confundir com o `EngineRule` do BuildCraft |
 | estágio de calor do Forestry | `HeatStage` | Sai do calor contra o máximo do tipo; dá a velocidade do pistão e a cor do tronco. Não é o `EnergyStage` do BuildCraft |
 | motor a turfa | `peat_fired_engine` (`PeatEngineRule`) | Queima turfa ou turfa betuminosa e deixa cinzas |
@@ -74,6 +74,13 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | gerador biológico | `bio_generator` (`BioGeneratorRule`, `ForestryGenerator`) | "bio generator". Queima biomassa ou biocombustível e entrega EU |
 | biomassa | `biomass` (`ForestryFluids.BIOMASS`) | Líquido sem bloco no mundo, só em balde e tanque |
 | biocombustível | `biofuel` (`ForestryFluids.BIOFUEL`) | Líquido sem bloco no mundo. A `biofuel_cell` é do IC2, outro item |
+| máquina de fábrica do Forestry | `FactoryMachineBlockEntity`, `FactoryMenu`, `FactoryScreen` | Base das oito máquinas da parte 2. Não é a "máquina de processamento" do IC2 |
+| recipiente de líquido | `LiquidContainers`, `LiquidContainerItem` | Balde, garrafa, lata ou cápsula da tabela; sempre 1000 unidades |
+| tanque de chuva | `rain_tank` (`RainTankRule`) | Junta água da chuva. Não é o `tank` do BuildCraft |
+| alambique | `still` (`StillRule`) | Biomassa vira biocombustível. "destilaria" |
+| carpinteira | `carpenter` (`CarpenterRule`) | Receita em grade com líquido. "carpinteiro" |
+| umidificador | `moistener` (`MoistenerRule`) | Apodrece o trigo no escuro; não gasta MJ |
+| centrífuga do Forestry | `forestry_centrifuge` (`CentrifugeRule`) | Separa por chance; não é o extrator centrífugo do Advanced Machines |
 
 ## Portal Gun
 

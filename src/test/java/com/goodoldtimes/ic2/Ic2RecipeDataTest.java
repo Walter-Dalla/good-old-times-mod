@@ -78,7 +78,7 @@ class Ic2RecipeDataTest {
 		}
 		Set<String> making = new TreeSet<>();
 		for (Path file : files) {
-			JsonObject result = Ic2MaterialCraftingDataTest.read(file).getAsJsonObject("result");
+			JsonObject result = Ic2MaterialCraftingDataTest.read(file).get("result") instanceof JsonObject object ? object : null;
 			if (result != null && result.has("id") && runIds.contains(result.get("id").getAsString())) {
 				making.add(file.toString());
 			}

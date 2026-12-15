@@ -15,7 +15,7 @@ O código é escrito do zero para a 26.4. Os mods originais servem de especifica
 | BuildCraft 3.1.5 | recriado |
 | EnderStorage 1.1.1 | recriado |
 | MusicBox | recriado |
-| Forestry 1.4.4.5-FTB | em andamento (parte 1 de 5) |
+| Forestry 1.4.4.5-FTB | em andamento (parte 2 de 5) |
 | Portal Gun | em andamento (parte 1 de 3) |
 | Logistics Pipes 0.2.5B | a planejar |
 | RedPower 2 pr5b2 | em andamento (parte 1 de 7) |

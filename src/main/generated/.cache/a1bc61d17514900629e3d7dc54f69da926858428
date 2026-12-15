@@ -1,0 +1,4 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry workshop loot
+5dc2dcfad75937d09cb4ed57c5ce7db1bea93a4d data/good-old-times/loot_table/blocks/carpenter.json
+779d7e96b1f2673942db56a5d699f9fc12a94126 data/good-old-times/loot_table/blocks/forestry_centrifuge.json
+7d06c287d194ac2aa6106989eca18d34ffca0d63 data/good-old-times/loot_table/blocks/moistener.json

@@ -1,0 +1,18 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "amount": 5000,
+  "fluid": "minecraft:water",
+  "key": {
+    "#": "minecraft:diamond",
+    "Y": "good-old-times:sturdy_machine"
+  },
+  "pattern": [
+    "# #",
+    " Y ",
+    "# #"
+  ],
+  "result": {
+    "id": "good-old-times:hardened_machine"
+  },
+  "time": 75
+}

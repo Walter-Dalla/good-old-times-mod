@@ -29,6 +29,7 @@ import com.goodoldtimes.buildcraft.factory.LiquidPumpRule;
 import com.goodoldtimes.buildcraft.factory.RefineryRule;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
+import com.goodoldtimes.forestry.ForestryFluids;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -421,6 +422,42 @@ public class BuildCraftFactoryMachineGameTests {
 					"the inputs hold " + refinery.amount(0) + " and " + refinery.amount(1));
 			float spent = fed[0] * REFINERY_FEED - refinery.rule().store().stored();
 			check(helper, spent == 1000.0F, "the refinery spent " + spent + " MJ");
+		});
+	}
+
+	/**
+	 * A bucket of biomass (1000 units) and {@link #REFINERY_FEED} MJ a tick for 250 ticks: 250 units
+	 * of biofuel, the inputs empty and 2500 MJ spent (4 units and 10 MJ a batch). The screen shows
+	 * the biofuel bucket for a biomass filter.
+	 */
+	@GameTest(maxTicks = 400)
+	public void refineryTurnsBiomassIntoBiofuel(GameTestHelper helper) {
+		FluidVariant biomass = FluidVariant.of(ForestryFluids.BIOMASS);
+		helper.setBlock(REFINERY, BuildCraftFactoryMachines.REFINERY);
+		RefineryBlockEntity refinery = refinery(helper, REFINERY);
+		refinery.setFilter(0, biomass);
+		RefineryMenu menu = RefineryMenu.server(1, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), refinery);
+		check(helper, menu.getSlot(RefineryMenu.RESULT_SLOT).getItem().is(ForestryFluids.BIOFUEL_BUCKET),
+				"the result shows " + menu.getSlot(RefineryMenu.RESULT_SLOT).getItem());
+		long poured = fill(helper, REFINERY, biomass, 1000);
+		check(helper, poured == 1000 * DROPLETS_PER_UNIT, "the refinery took " + poured + " droplets of biomass");
+		MjReceiver receiver = mj(helper, REFINERY);
+		int[] fed = {0};
+		helper.onEachTick(() -> {
+			if (fed[0] < 250) {
+				receiver.receive(REFINERY_FEED, MjSide.WEST);
+				fed[0]++;
+			}
+		});
+		helper.succeedWhen(() -> {
+			check(helper, fed[0] == 250, "fed " + fed[0] + " ticks");
+			check(helper, refinery.amount(RefineryBlockEntity.RESULT) == 250
+					&& refinery.fluid(RefineryBlockEntity.RESULT).isOf(ForestryFluids.BIOFUEL),
+					"the result holds " + refinery.amount(RefineryBlockEntity.RESULT) + " of " + refinery.fluid(RefineryBlockEntity.RESULT));
+			check(helper, refinery.amount(0) == 0 && refinery.amount(1) == 0,
+					"the inputs hold " + refinery.amount(0) + " and " + refinery.amount(1));
+			float spent = fed[0] * REFINERY_FEED - refinery.rule().store().stored();
+			check(helper, spent == 2500.0F, "the refinery spent " + spent + " MJ");
 		});
 	}
 

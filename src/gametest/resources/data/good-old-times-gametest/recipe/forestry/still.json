@@ -1,0 +1,6 @@
+{
+  "type": "good-old-times:forestry_still",
+  "time": 50,
+  "input": { "fluid": "minecraft:lava", "amount": 4 },
+  "output": { "fluid": "minecraft:water", "amount": 3 }
+}

@@ -12,5 +12,10 @@ public final class Forestry {
 		ForestryFluids.register();
 		ForestryEnergy.register();
 		ForestryGenerator.register();
+		ForestryContainers.register();
+		ForestryRecipes.register();
+		ForestryBottling.register();
+		ForestryBrewing.register();
+		ForestryWorkshop.register();
 	}
 }

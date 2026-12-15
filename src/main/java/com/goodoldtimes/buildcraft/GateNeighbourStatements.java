@@ -10,6 +10,7 @@ import com.goodoldtimes.buildcraft.energy.EnergyStage;
 import com.goodoldtimes.buildcraft.energy.EngineFuel;
 import com.goodoldtimes.buildcraft.gate.GateMachine;
 import com.goodoldtimes.buildcraft.gate.Statements;
+import com.goodoldtimes.forestry.ForestryFluids;
 
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
@@ -226,6 +227,7 @@ public final class GateNeighbourStatements {
 			case LAVA -> Fluids.LAVA;
 			case OIL -> BuildCraftFluids.OIL;
 			case FUEL -> BuildCraftFluids.FUEL;
+			case BIOFUEL -> ForestryFluids.BIOFUEL;
 		};
 		int fuelQty = combustion.fuelQty();
 		int coolantQty = combustion.coolantQty();

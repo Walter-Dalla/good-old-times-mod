@@ -55,7 +55,7 @@ Todos são itens simples, 64 por pilha, e entram na aba criativa.
 
 ## Fluidos
 
-`good-old-times:biomass` (Biomassa) e `good-old-times:biofuel` (Biocombustível), como o combustível do BuildCraft: nunca ficam no mundo como bloco, só em baldes e, nas próximas partes, em tanques. Os baldes `good-old-times:biomass_bucket` e `good-old-times:biofuel_bucket` empilham 1 e devolvem o balde vazio quando usados na bancada. Para os tanques e canos de fluido, um balde cheio guarda um balde (81000 gotas) do seu fluido e um balde vazio aceita um balde de cada um. Como são produzidos fica para a parte 2 (fermentador e destilaria).
+`good-old-times:biomass` (Biomassa) e `good-old-times:biofuel` (Biocombustível), como o combustível do BuildCraft: nunca ficam no mundo como bloco, só em baldes, recipientes e tanques. Os baldes `good-old-times:biomass_bucket` e `good-old-times:biofuel_bucket` empilham 1 e devolvem o balde vazio quando usados na bancada. Para os tanques e canos de fluido, um balde cheio guarda um balde (81000 gotas) do seu fluido e um balde vazio aceita um balde de cada um. O fermentador faz a biomassa e o alambique, o biocombustível (`forestry-fermentacao.md`).
 
 ## Receitas
 
@@ -93,9 +93,49 @@ Hoje: feature `good-old-times:ore_apatite` (veio do jogo, 8 blocos, só em `#min
 
 - **Receita da turfa betuminosa** (cinzas, turfa e própolis): espera a própolis, que vem com as abelhas (parte 4, execução `forestry-apiculture`).
 - **Cinzas vindas das abelhas:** parte 4, execução `forestry-apiculture`.
-- **Receitas do solo de pântano × 8** (com lata, cápsula de cera ou cápsula refratária de água): esperam esses recipientes (parte 2, execução `forestry-factory`).
-- **Outros líquidos e recipientes** (lata vazia, cápsulas e os líquidos que eles levam): parte 2, execução `forestry-factory`.
-- **Máquina endurecida** (a versão reforçada da máquina robusta): parte 2, execução `forestry-factory`.
 - **Húmus** (o outro solo do mesmo bloco original): parte 3, como bloco próprio (execução `forestry-cultivation`).
 - **Fazenda de turfa** (a máquina que cuida do solo de pântano): parte 3, execução `forestry-cultivation`.
 - **Caixotes, listas das mochilas, conquistas e as descrições dos itens:** parte 5, execução `forestry-storage`.
+
+## Parte 2: fábrica e líquidos
+
+A parte 2 traz as oito máquinas de processamento, cinco líquidos novos e os recipientes que os levam. Todas as máquinas são de pedra, dureza 1,5, quebram com qualquer picareta e soltam o conteúdo dos espaços ao quebrar (o líquido dos tanques se perde). Todas, menos o umidificador, usam o MJ que chega dos motores e dos canos.
+
+- **Máquinas (oito):** fermentador (resíduo e líquido viram biomassa, com combustível de fermentação), alambique (biomassa vira biocombustível), engarrafadora (enche e esvazia latas e cápsulas), tanque de chuva (junta água enquanto chove, no clima de hoje do bloco), carpinteira (receita em grade, com líquido e caixa opcionais), umidificador (apodrece o trigo até a palhada, sem gastar MJ), centrífuga (separa um item em produtos por chance; sem receita até a parte 4) e espremedor (sementes, maçã e latas cheias viram líquido).
+- **Líquidos (cinco):** óleo de sementes, suco de maçã, mel, hidromel e leite. Nenhum vira bloco no mundo, como a biomassa. O hidromel não tem recipiente nem receita nesta execução; o recipiente do leite é o balde de leite do jogo.
+- **Recipientes:** a lata, a cápsula de cera e a cápsula refratária, vazias e cheias de cada líquido que a versão original aceita. Também entram o trigo mofado, o trigo em decomposição, a palhada, a máquina endurecida, o graveto impregnado e a polpa de madeira.
+- **Receitas:** vão em arquivos de dados, com os recursos por etiqueta (`#minecraft:saplings`, `#minecraft:logs`, `#c:seeds`). As receitas da engarrafadora saem da tabela de recipientes, não de arquivos.
+- **Combustíveis nos motores:** o motor a biogás também queima leite, óleo de sementes e mel (números em `forestry-energia.md` § Combustíveis). O motor a combustão do BuildCraft queima biocombustível (`buildcraft-energia.md` § Combustíveis) e a refinaria faz biocombustível de biomassa (`buildcraft-fabrica-maquinas.md`).
+- **Especificações:** `forestry-liquidos.md` (líquidos, recipientes, engarrafadora e tanque de chuva), `forestry-fermentacao.md` (fermentador, alambique e espremedor) e `forestry-oficina.md` (carpinteira, umidificador e centrífuga).
+
+### Manias e diferenças para revisão
+
+O que o dono do projeto pode querer rever, em uma linha cada. A regra completa está no documento citado, no capítulo `## Diferenças e manias` quando não há outro indicado.
+
+Manias do original, mantidas:
+
+- **Garrafa de água como balde inteiro:** vale 1000 unidades, ao encher e ao esvaziar (`forestry-liquidos.md`).
+- **Latas e cápsulas perdidas:** esvaziadas numa máquina, somem; só balde e garrafa voltam vazios (`forestry-liquidos.md`; nos motores, `forestry-energia.md`).
+- **Suco não é combustível de motor** (`forestry-liquidos.md` e `forestry-energia.md`).
+- **Tanque de chuva em 11 passos:** o passo que começa a encher um recipiente também gasta energia (`forestry-liquidos.md`).
+- **Umidificador que recebe MJ e nunca usa** (`forestry-oficina.md`).
+- **Carpinteira e umidificador aceitam qualquer líquido por cano** e o gastam só pela quantidade (`forestry-oficina.md`).
+- **Alambique parado com a barra cheia:** antes do primeiro lote, a tela mostra a barra inteira. O espremedor e a centrífuga, parados, não mostram barra (detalhe de tela, descrito só aqui).
+
+Diferenças do original:
+
+- **Primeira receita pelo id:** quando mais de uma serve, vale a ordem dos ids, não a de registro (`forestry-fermentacao.md`).
+- **Recursos por etiqueta:** mudas e sementes (`forestry-fermentacao.md`) e troncos (`forestry-oficina.md` § Receitas).
+- **Tanque de chuva pelo tempo de hoje:** recusado onde o bioma não tem precipitação ou onde cai neve (`forestry-liquidos.md`).
+- **Canos em todas as faces:** a regra dos canos do original vale para qualquer bloco que use a busca de itens e de fluidos do Fabric, funis incluídos (`forestry-liquidos.md`).
+- **Máquinas continuam ao recarregar o mundo:** o que estava em andamento segue de onde parou, também nas que recomeçavam no original (`forestry-liquidos.md`, `forestry-fermentacao.md` e `forestry-oficina.md`).
+- **Compartimento de produto só entrega:** nada entra nele à mão; o original aceitava qualquer item (`forestry-liquidos.md`, `forestry-fermentacao.md` e `forestry-oficina.md`). Exceção: o do umidificador, que também recebe a água (`forestry-oficina.md`).
+- **A carpinteira não passa do limite da pilha** ao puxar de um vizinho; o original passava (`forestry-oficina.md`). Ela puxa só dos quatro lados, como no original (`forestry-oficina.md` § Carpinteira).
+- **Só os recipientes da tabela abastecem o motor a biogás e o gerador biológico:** os de outros mods não servem (`forestry-energia.md` § Motor a biogás; a tabela em `forestry-liquidos.md` § Recipientes).
+- **Dica do medidor:** com o mouse sobre o tanque, a tela mostra o líquido e a quantidade; as telas da 1.2.5 não mostravam (detalhe de tela, descrito só aqui).
+- **Desenho do medidor incompleto:** nas máquinas desta parte, a última fileira de um medidor mostra o topo do desenho do líquido, como no original; o gerador biológico, da parte 1, mostra a parte de baixo (detalhe de tela, descrito só aqui).
+
+## Adiado da parte 2
+
+- **Parte 4 (apicultura, execução `forestry-apiculture`):** todas as receitas da centrífuga (todas pedem favos ou própolis), as receitas do espremedor de gota de mel, melada e fósforo, as receitas do espremedor das cápsulas de cera e refratária (o resto delas é cera de abelha ou cera refratária), o hidromel feito da melada e as duas receitas das cápsulas vazias.
+- **Parte 5 (`forestry-storage`):** as receitas que pedem item de outra parte do Forestry: húmus pela carpinteira, catalisador, fazedor de chuva e as duas cargas. Também ficam para ela as caixas, as receitas de encaixotar, os kits e ferramentas de bronze, as mochilas de nível 2, os gatilhos de portas e os ganchos de líquido do IC2. Duas integrações com o IC2 estão em aberto: 8 solos de pântano feitos com uma célula de água do IC2, e as células de água e de lava do IC2 no motor a combustão do BuildCraft.
