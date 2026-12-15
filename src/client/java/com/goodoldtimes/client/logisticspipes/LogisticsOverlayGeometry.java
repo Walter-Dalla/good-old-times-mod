@@ -1,0 +1,37 @@
+package com.goodoldtimes.client.logisticspipes;
+
+import com.goodoldtimes.buildcraft.energy.MjSide;
+
+/**
+ * The boxes drawn over a logistics pipe, free of any game class so plain tests can check them.
+ * Every box is {x0, y0, z0, x1, y1, z1} in block units from the pipe's block.
+ */
+final class LogisticsOverlayGeometry {
+	/** Bounds of a pipe's core, and of an arm across its axis, in the model {@code block/pipe_arm}. */
+	private static final float CORE_MIN = 0.25F;
+	private static final float CORE_MAX = 0.75F;
+	/** What keeps two faces from being drawn in the same plane, where they would flicker. */
+	private static final float GAP = 1.0F / 512.0F;
+
+	private LogisticsOverlayGeometry() {
+	}
+
+	/**
+	 * A box over the model's arm on {@code face}: a hair wider on the four sides around it, and as
+	 * much shorter at both ends, clear of the core's face and of the arm's own end.
+	 */
+	static float[] armShell(MjSide face) {
+		float min = CORE_MIN - GAP;
+		float max = CORE_MAX + GAP;
+		float near = GAP;
+		float far = 1.0F - GAP;
+		return switch (face) {
+			case DOWN -> new float[] {min, near, min, max, min, max};
+			case UP -> new float[] {min, max, min, max, far, max};
+			case NORTH -> new float[] {min, min, near, max, max, min};
+			case SOUTH -> new float[] {min, min, max, max, max, far};
+			case WEST -> new float[] {near, min, min, min, max, max};
+			case EAST -> new float[] {max, min, min, far, max, max};
+		};
+	}
+}
