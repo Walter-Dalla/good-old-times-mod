@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Gradle with the project's JDK; a run already green on this exact file tree is not repeated.
+#   scripts/gw [--fresh] <gradle arguments>
+# The key is every file git does not ignore (tracked or not), the arguments and JAVA_HOME. Only a
+# green run that left the tree as it was is remembered (in build/gw), so a red always runs again.
+# A skipped run refreshes nothing under build/: --fresh forces it.
+set -euo pipefail
+shopt -s inherit_errexit  # a failed git step inside $(tree) stops the script, never hashes half a tree
+cd "$(dirname "$0")/.."
+: "${JAVA_HOME:=$HOME/.jdks/jdk-25.0.5.1+2}"
+export JAVA_HOME
+fresh=0
+if [ "${1:-}" = "--fresh" ]; then fresh=1; shift; fi
+[ "$#" -gt 0 ] || { echo "usage: gw [--fresh] <gradle arguments>" >&2; exit 2; }
+stamps=build/gw
+mkdir -p "$stamps"
+
+# Hash of the working tree, through a temporary index: the real one is not touched.
+tree() {
+  local index="$stamps/index.$$" hash
+  cp "$(git rev-parse --git-path index)" "$index"
+  GIT_INDEX_FILE="$index" git add -A . >/dev/null
+  hash="$(GIT_INDEX_FILE="$index" git write-tree)"
+  rm -f "$index"
+  echo "$hash"
+}
+
+before="$(tree)"
+key="$(printf '%s\0' "$before" "$JAVA_HOME" "$@" | sha256sum | cut -d' ' -f1)"
+if [ "$fresh" = 0 ] && [ -f "$stamps/$key" ]; then
+  echo "gw: not run again, same files and arguments as the green run of $(cat "$stamps/$key") (--fresh forces it)"
+  exit 0
+fi
+status=0
+./gradlew "$@" || status=$?
+if [ "$status" = 0 ] && [ "$(tree)" = "$before" ]; then
+  mkdir -p "$stamps"
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$stamps/$key"
+fi
+exit "$status"
