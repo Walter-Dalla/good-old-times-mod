@@ -765,7 +765,7 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:logistics_pipe` | entidade de bloco | `logisticspipes` | logistics |
 | `good-old-times:logistics_item_sink` | menu | `logisticspipes` | logistics |
 
-Payloads da área: `good-old-times:logistics_routes` (as rotas a desenhar a partir de um cano, do servidor para o cliente: a posição do cano e os trechos, cada um com as posições dos canos e se leva ao satélite; nenhum trecho apaga o desenho; `LogisticsDisplay.RoutesPayload`); pacote `logisticspipes`, execução logistics.
+Payloads da área: `good-old-times:logistics_routes` (as rotas a desenhar a partir de um cano, do servidor para o cliente: a posição do cano e os trechos, cada um com as posições dos canos e se leva ao satélite; nenhum trecho apaga o desenho; `LogisticsDisplay.RoutesPayload`) e `good-old-times:logistics_stats` (o que o monitor de rede mostra de um cano, do servidor para o cliente: a chave do nome, os contadores da sessão e de sempre, quantos canos logísticos ele alcança e quantas pilhas esperam para entrar nele; `LogisticsDisplay.StatsPayload`); pacote `logisticspipes`, execução logistics.
 
 ### Compact Solars
 

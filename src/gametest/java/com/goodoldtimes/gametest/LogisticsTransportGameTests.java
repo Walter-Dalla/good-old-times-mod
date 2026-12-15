@@ -40,6 +40,8 @@ import com.goodoldtimes.logisticspipes.routing.SinkPriority;
 import com.goodoldtimes.logisticspipes.routing.SinkReply;
 import com.goodoldtimes.logisticspipes.routing.TransportMode;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -882,6 +884,45 @@ public class LogisticsTransportGameTests {
 			player.teleportTo(helper.getLevel().getServer().getLevel(Level.NETHER), 0.5, 100, 0.5, Set.of(), 0, 0, false);
 		}).thenExecuteAfter(5, () -> check(helper, recorded.getFirst().size() == 2 && recorded.getFirst().getLast().equals(routes(helper, FIRST)),
 				"in the other dimension sent " + recorded.getFirst())).thenSucceed();
+	}
+
+	/**
+	 * The network monitor sends the pipe's name, its counters since it was loaded and since it was
+	 * placed, the one logistics pipe it found and the two stacks it has yet to send. What the server
+	 * sends of both displays reads back as it was written.
+	 */
+	@GameTest(maxTicks = 100)
+	public void monitorClickSendsTheCounters(GameTestHelper helper) {
+		Line line = new Line(helper);
+		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
+			LogisticsPipeBlockEntity pipe = pipe(helper, FIRST);
+			UUID last = pipe(helper, LAST).routerId();
+			put(helper, FIRST, new ItemStack(Items.DIAMOND, 3), pipe.routerId());
+			put(helper, FIRST, new ItemStack(Items.DIAMOND, 8), last);
+			pipe.host().send(new ItemStack(Items.EMERALD, 2), Direction.UP, last, TransportMode.ACTIVE);
+			pipe.host().send(new ItemStack(Items.EMERALD, 2), Direction.UP, last, TransportMode.ACTIVE);
+			ticks(pipe, 60);
+			LogisticsPipeBlockEntity loaded = (LogisticsPipeBlockEntity) reloaded(helper, pipe);
+			put(helper, FIRST, new ItemStack(Items.DIAMOND, 4), loaded.routerId()).setSpeed(0.3F);
+			ticks(loaded, 5);
+			loaded.host().send(new ItemStack(Items.EMERALD), Direction.UP, last, TransportMode.ACTIVE);
+			loaded.host().send(new ItemStack(Items.EMERALD), Direction.UP, last, TransportMode.ACTIVE);
+
+			ServerPlayer player = helper.makeMockServerPlayerInLevel();
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LogisticsItems.NETWORK_MONITOR));
+			List<CustomPacketPayload> sent = LogisticsDisplay.recordForTest(player);
+			helper.useBlock(FIRST, player);
+			LogisticsDisplay.StatsPayload stats = new LogisticsDisplay.StatsPayload("block.good-old-times.basic_logistics_pipe",
+					new LogisticsPipeBlockEntity.Counters(0, 4, 0), new LogisticsPipeBlockEntity.Counters(2, 7, 1), 1, 2);
+			check(helper, sent.equals(List.of(stats)), "the monitor sent " + sent);
+
+			ByteBuf buffer = Unpooled.buffer();
+			LogisticsDisplay.RoutesPayload routes = routes(helper, FIRST, hop(helper, 0, false), hop(helper, 2, true));
+			LogisticsDisplay.StatsPayload.CODEC.encode(buffer, stats);
+			LogisticsDisplay.RoutesPayload.CODEC.encode(buffer, routes);
+			check(helper, LogisticsDisplay.StatsPayload.CODEC.decode(buffer).equals(stats) && LogisticsDisplay.RoutesPayload.CODEC.decode(buffer).equals(routes)
+					&& !buffer.isReadable(), "a payload read back as another");
+		}).thenSucceed();
 	}
 
 	/** A logic a test steers and reads. */

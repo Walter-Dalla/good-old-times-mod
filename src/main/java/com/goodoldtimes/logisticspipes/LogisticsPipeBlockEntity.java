@@ -234,6 +234,11 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		this.logic = logic;
 	}
 
+	/** How many stacks wait to enter this pipe, one a tick. */
+	public int queued() {
+		return queue.size();
+	}
+
 	/** This pipe as its logic sees it. */
 	public PipeHost host() {
 		return host;

@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity.Counters;
 import com.goodoldtimes.logisticspipes.routing.PathSearch;
 
 import io.netty.buffer.ByteBuf;
@@ -30,8 +31,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 
 /**
- * What a player sees of a pipe without opening it: the ways from it through the network, drawn in
- * the world. Sneaking with an empty hand shows them, and hides them again.
+ * What a player sees of a pipe without opening it: its counters, with the network monitor, and the
+ * ways from it through the network, drawn in the world. Sneaking with an empty hand shows the ways,
+ * and hides them again.
  * <p>
  * A player sees the ways from one pipe at a time. The server works them out again every
  * {@link PathSearch#DETECTION_FREQUENCY} ticks, the period in which the pipes search, and sends
@@ -76,6 +78,35 @@ public final class LogisticsDisplay {
 		}
 	}
 
+	/**
+	 * What went through a pipe, read when the network monitor was used on it. Id
+	 * {@code good-old-times:logistics_stats}, server to client.
+	 *
+	 * @param name    the translation key of the pipe's name
+	 * @param reached how many logistics pipes its last search found
+	 * @param queued  how many stacks wait to enter it
+	 */
+	public record StatsPayload(String name, Counters session, Counters lifetime, int reached, int queued) implements CustomPacketPayload {
+		public static final Type<StatsPayload> TYPE = new Type<>(GoodOldTimes.id("logistics_stats"));
+		private static final StreamCodec<ByteBuf, Counters> COUNTERS_CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_LONG, Counters::sent,
+				ByteBufCodecs.VAR_LONG, Counters::received,
+				ByteBufCodecs.VAR_LONG, Counters::relayed,
+				Counters::new);
+		public static final StreamCodec<ByteBuf, StatsPayload> CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8, StatsPayload::name,
+				COUNTERS_CODEC, StatsPayload::session,
+				COUNTERS_CODEC, StatsPayload::lifetime,
+				ByteBufCodecs.VAR_INT, StatsPayload::reached,
+				ByteBufCodecs.VAR_INT, StatsPayload::queued,
+				StatsPayload::new);
+
+		@Override
+		public Type<StatsPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** The pipe whose ways a player sees. */
 	private static final class Shown {
 		private final LogisticsPipeBlockEntity pipe;
@@ -103,6 +134,12 @@ public final class LogisticsDisplay {
 	/** Called once from {@link LogisticsBlocks#register()}. */
 	static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(RoutesPayload.TYPE, RoutesPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(StatsPayload.TYPE, StatsPayload.CODEC);
+		LogisticsClicks.MONITOR.set((player, pipe) -> {
+			send(player, new StatsPayload(pipe.getBlockState().getBlock().getDescriptionId(), pipe.session(), pipe.lifetime(),
+					pipe.found().size(), pipe.queued()));
+			return InteractionResult.SUCCESS;
+		});
 		LogisticsClicks.DISPLAY.set((player, pipe) -> {
 			toggle(player, pipe, null);
 			return InteractionResult.SUCCESS;
