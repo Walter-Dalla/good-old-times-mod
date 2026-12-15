@@ -119,7 +119,9 @@ public class LogisticsNetworkGameTests {
 	}
 
 	private static void sees(GameTestHelper helper, BlockPos from, Direction side, BlockPos to, int metric) {
-		PathSearch.Found<BlockPos> way = pipe(helper, from).found().get(pipe(helper, to).routerId());
+		UUID target = pipe(helper, to).routerId();
+		check(helper, target != null, "the pipe at " + to + " is in no network");
+		PathSearch.Found<BlockPos> way = pipe(helper, from).found().get(target);
 		check(helper, way != null, "the pipe at " + from + " does not find the one at " + to);
 		check(helper, way.metric() == metric, "metric " + way.metric() + " from " + from + ", not " + metric);
 		check(helper, way.firstHop().name().equals(side.name()), "the route leaves by " + way.firstHop() + ", not " + side);
