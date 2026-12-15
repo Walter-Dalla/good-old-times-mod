@@ -41,7 +41,8 @@ final class LogisticsOverlayGeometry {
 	/**
 	 * The beam from the centre of one block to the centre of another on the same axis.
 	 *
-	 * @param from the x, y and z of the block, counted from the pipe's
+	 * @param from the x, y and z of the first block, in blocks from the pipe the box is drawn from
+	 * @param to   those of the second, which differs from the first on one axis only
 	 */
 	static float[] segment(int[] from, int[] to) {
 		float[] box = new float[6];
