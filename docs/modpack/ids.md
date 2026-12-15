@@ -783,6 +783,35 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:honey` | fluido | `forestry` | forestry-factory |
 | `good-old-times:mead` | fluido | `forestry` | forestry-factory |
 | `good-old-times:milk` | fluido | `forestry` | forestry-factory |
+| `good-old-times:forestry_can` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_water` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_biomass` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_biofuel` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_fuel` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_lava` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_seed_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_honey` | item | `forestry` | forestry-factory |
+| `good-old-times:forestry_can_juice` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_water` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_biomass` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_biofuel` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_fuel` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_seed_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_honey` | item | `forestry` | forestry-factory |
+| `good-old-times:wax_capsule_juice` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_water` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_biomass` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_biofuel` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_fuel` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_lava` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_seed_oil` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_honey` | item | `forestry` | forestry-factory |
+| `good-old-times:refractory_capsule_juice` | item | `forestry` | forestry-factory |
 
 ### Forestry: receitas
 
