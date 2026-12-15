@@ -1,5 +1,9 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry bottling models
+da65082166ad172c0f0377fcbfd2b881b23927d0 assets/good-old-times/blockstates/bottler.json
 d1467e6e77261ba98ca7e22ae7e2bfd29f0c944e assets/good-old-times/blockstates/rain_tank.json
+ff030f12382fd8a379c243ca620d1b0fb4acf7a6 assets/good-old-times/items/bottler.json
 bd0d9d23d27ec4e08089ade3b7f5b8533d02957c assets/good-old-times/items/rain_tank.json
+11b8c9ea2df1691a2b98d3c532e4d15f2dc9197f assets/good-old-times/models/block/bottler.json
+a768d3b2221337d18485947c80f878ae23d26f94 assets/good-old-times/models/block/bottler_particle.json
 df3227790d3b1c173d1324db5dd2199060107706 assets/good-old-times/models/block/rain_tank.json
 8c74780c86b48c37ca184b1889bb94b4cb11462e assets/good-old-times/models/block/rain_tank_particle.json

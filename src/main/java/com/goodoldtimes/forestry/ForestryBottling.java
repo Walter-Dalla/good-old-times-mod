@@ -19,6 +19,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 public final class ForestryBottling {
 	/** The id of the rain tank's block, item, block entity type and menu. */
 	public static final String RAIN_TANK_ID = "rain_tank";
+	/** The id of the bottler's block, item, block entity type and menu. */
+	public static final String BOTTLER_ID = "bottler";
 
 	public static final FactoryMachineBlock RAIN_TANK = CoreBlocks.register(RAIN_TANK_ID,
 			properties -> new FactoryMachineBlock(properties, RainTankBlockEntity::new), FactoryMachineBlock.machineProperties(),
@@ -34,11 +36,27 @@ public final class ForestryBottling {
 	public static final MenuType<RainTankMenu> RAIN_TANK_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(RAIN_TANK_ID),
 			new MenuType<>(RainTankMenu::client, FeatureFlags.VANILLA_SET));
 
+	public static final FactoryMachineBlock BOTTLER = CoreBlocks.register(BOTTLER_ID,
+			properties -> new FactoryMachineBlock(properties, BottlerBlockEntity::new), FactoryMachineBlock.machineProperties(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+
+	public static final BlockItem BOTTLER_ITEM = CoreItems.register(BOTTLER_ID, properties -> new BlockItem(BOTTLER, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	public static final BlockEntityType<BottlerBlockEntity> BOTTLER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id(BOTTLER_ID), FabricBlockEntityTypeBuilder.create(BottlerBlockEntity::new, BOTTLER).build());
+
+	/** The bottler's screen. */
+	public static final MenuType<BottlerMenu> BOTTLER_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(BOTTLER_ID),
+			new MenuType<>(BottlerMenu::client, FeatureFlags.VANILLA_SET));
+
 	private ForestryBottling() {
 	}
 
 	static void register() {
 		CoreCreativeTab.add(RAIN_TANK_ITEM);
+		CoreCreativeTab.add(BOTTLER_ITEM);
 		FactoryMachineBlockEntity.registerLookups(RAIN_TANK_ENTITY);
+		FactoryMachineBlockEntity.registerLookups(BOTTLER_ENTITY);
 	}
 }

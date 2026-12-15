@@ -838,6 +838,10 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:rain_tank` | item | `forestry` | forestry-factory |
 | `good-old-times:rain_tank` | entidade de bloco | `forestry` | forestry-factory |
 | `good-old-times:rain_tank` | menu | `forestry` | forestry-factory |
+| `good-old-times:bottler` | bloco | `forestry` | forestry-factory |
+| `good-old-times:bottler` | item | `forestry` | forestry-factory |
+| `good-old-times:bottler` | entidade de bloco | `forestry` | forestry-factory |
+| `good-old-times:bottler` | menu | `forestry` | forestry-factory |
 
 ### Forestry: fermentação
 
