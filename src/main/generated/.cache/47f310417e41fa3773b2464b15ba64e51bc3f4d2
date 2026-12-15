@@ -1,0 +1,25 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower materials models
+f7ed1195d06341131eb804b3551ba86de5037163 assets/good-old-times/items/blue_alloy_ingot.json
+7dddeb1bc40819f2d3c1e2e1fcec433bc12bc341 assets/good-old-times/items/blue_doped_wafer.json
+0d7db6800e486cf9bbc89547491fa9c25ffd89a7 assets/good-old-times/items/brass_ingot.json
+2002f894926582e6c2e3ed90d3853fe51e6d2cc9 assets/good-old-times/items/fine_copper_wire.json
+368d002bd42db33cd1048c8fc4804e347c5b3d80 assets/good-old-times/items/fine_iron_wire.json
+317701400d4843887763820c33d0988e01d2d738 assets/good-old-times/items/red_alloy_ingot.json
+a20be44aaa0a0a05abd1ef0ecf5192441d4a04fb assets/good-old-times/items/red_doped_wafer.json
+04fa81a26785ba08a40a3e30ff70723e0e218780 assets/good-old-times/items/silicon_boule.json
+2bff0d4ce8b432354696e14c74d4a2eb8fd1de47 assets/good-old-times/items/silicon_wafer.json
+5af6a136012c39eedf2311100289f7d3c58a4432 assets/good-old-times/items/silver_nugget.json
+b9e13b9dca0c289ca52c549645ee4aec64cdb872 assets/good-old-times/items/tin_nugget.json
+7b6ffc64b3dff2648a8e539072649448ce756435 assets/good-old-times/items/tinplate.json
+a619c733f071a8a629f95ffddcb9d0db4ee161f1 assets/good-old-times/models/item/blue_alloy_ingot.json
+6a48151b2620b234edf7885927844766aa40bfe9 assets/good-old-times/models/item/blue_doped_wafer.json
+b1eadb67940120f12650c42feb3ea94219f723bd assets/good-old-times/models/item/brass_ingot.json
+222045d9fbe40c29c3c408567ea1db628a1cae24 assets/good-old-times/models/item/fine_copper_wire.json
+b342466c6ee7f94c4ca978e6e6c17c5b6ee39be8 assets/good-old-times/models/item/fine_iron_wire.json
+b53d1f8a9b07d7cac3d9784a9ff62ddbd4b65a82 assets/good-old-times/models/item/red_alloy_ingot.json
+b433ac0bcd831804ef8f27aad980d7df1c93a32e assets/good-old-times/models/item/red_doped_wafer.json
+b2ebf138ad73119aa39525530f58e1c24b905ec9 assets/good-old-times/models/item/silicon_boule.json
+02916b0d92d481b2fe200edd793a0de904371480 assets/good-old-times/models/item/silicon_wafer.json
+9b3836c438bbbc337bc794f612b1891701300677 assets/good-old-times/models/item/silver_nugget.json
+a8df45c7208780d098e6c00ca74d315a882f83e7 assets/good-old-times/models/item/tin_nugget.json
+65bdce46a2b890455ae28073f698ff39a9f00b6d assets/good-old-times/models/item/tinplate.json

@@ -637,5 +637,17 @@
 	"jukebox_song.good-old-times.want_you_gone": "Want You Gone",
 	"jukebox_song.good-old-times.oot_secret": "Melodia do Segredo",
 	"block.good-old-times.ender_chest": "Baú do Ender",
-	"item.good-old-times.ender_pouch": "Bolsa do Ender"
+	"item.good-old-times.ender_pouch": "Bolsa do Ender",
+	"item.good-old-times.red_alloy_ingot": "Lingote de Liga Vermelha",
+	"item.good-old-times.blue_alloy_ingot": "Lingote de Liga Azul",
+	"item.good-old-times.brass_ingot": "Lingote de Latão",
+	"item.good-old-times.silicon_boule": "Tarugo de Silício",
+	"item.good-old-times.silicon_wafer": "Pastilha de Silício",
+	"item.good-old-times.blue_doped_wafer": "Pastilha Dopada Azul",
+	"item.good-old-times.red_doped_wafer": "Pastilha Dopada Vermelha",
+	"item.good-old-times.tinplate": "Folha de Flandres",
+	"item.good-old-times.fine_copper_wire": "Fio Fino de Cobre",
+	"item.good-old-times.fine_iron_wire": "Fio Fino de Ferro",
+	"item.good-old-times.silver_nugget": "Pepita de Prata",
+	"item.good-old-times.tin_nugget": "Pepita de Estanho"
 }

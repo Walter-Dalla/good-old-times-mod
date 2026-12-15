@@ -637,5 +637,17 @@
 	"jukebox_song.good-old-times.want_you_gone": "Want You Gone",
 	"jukebox_song.good-old-times.oot_secret": "Secret Jingle",
 	"block.good-old-times.ender_chest": "Ender Chest",
-	"item.good-old-times.ender_pouch": "Ender Pouch"
+	"item.good-old-times.ender_pouch": "Ender Pouch",
+	"item.good-old-times.red_alloy_ingot": "Red Alloy Ingot",
+	"item.good-old-times.blue_alloy_ingot": "Blue Alloy Ingot",
+	"item.good-old-times.brass_ingot": "Brass Ingot",
+	"item.good-old-times.silicon_boule": "Silicon Boule",
+	"item.good-old-times.silicon_wafer": "Silicon Wafer",
+	"item.good-old-times.blue_doped_wafer": "Blue-Doped Wafer",
+	"item.good-old-times.red_doped_wafer": "Red-Doped Wafer",
+	"item.good-old-times.tinplate": "Tinplate",
+	"item.good-old-times.fine_copper_wire": "Fine Copper Wire",
+	"item.good-old-times.fine_iron_wire": "Fine Iron Wire",
+	"item.good-old-times.silver_nugget": "Silver Nugget",
+	"item.good-old-times.tin_nugget": "Tin Nugget"
 }

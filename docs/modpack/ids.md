@@ -818,6 +818,18 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:red_alloy_ingot` | item | `redpower` | redpower-world |
+| `good-old-times:blue_alloy_ingot` | item | `redpower` | redpower-world |
+| `good-old-times:brass_ingot` | item | `redpower` | redpower-world |
+| `good-old-times:silicon_boule` | item | `redpower` | redpower-world |
+| `good-old-times:silicon_wafer` | item | `redpower` | redpower-world |
+| `good-old-times:blue_doped_wafer` | item | `redpower` | redpower-world |
+| `good-old-times:red_doped_wafer` | item | `redpower` | redpower-world |
+| `good-old-times:tinplate` | item | `redpower` | redpower-world |
+| `good-old-times:fine_copper_wire` | item | `redpower` | redpower-world |
+| `good-old-times:fine_iron_wire` | item | `redpower` | redpower-world |
+| `good-old-times:silver_nugget` | item | `redpower` | redpower-world |
+| `good-old-times:tin_nugget` | item | `redpower` | redpower-world |
 
 ### RedPower 2: minérios
 
