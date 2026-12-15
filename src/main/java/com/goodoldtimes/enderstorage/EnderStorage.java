@@ -1,11 +1,62 @@
 package com.goodoldtimes.enderstorage;
 
-/** Registration of EnderStorage; empty until the mod is recreated. */
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.core.CoreCreativeTab;
+import com.goodoldtimes.core.CoreItems;
+import com.mojang.serialization.Codec;
+
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+
+/**
+ * Registration of EnderStorage ({@code docs/modpack/enderstorage.md}): the frequency component and
+ * the ender chest's block, item and block entity, all {@code good-old-times:ender_chest}.
+ */
 public final class EnderStorage {
+	private static final String ENDER_CHEST_ID = "ender_chest";
+
+	/** The frequency of an ender chest item, 0…4095; saved with the stack and sent to the client. */
+	public static final DataComponentType<Integer> FREQUENCY = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			GoodOldTimes.id("ender_frequency"),
+			DataComponentType.<Integer>builder()
+					.persistent(Codec.intRange(0, EnderFrequency.MAX))
+					.networkSynchronized(ByteBufCodecs.VAR_INT)
+					.build());
+
+	/** Hardness 20, blast resistance 60 (the original's 100), stone sound; drops only to a pickaxe. */
+	public static final EnderChestBlock ENDER_CHEST = CoreBlocks.register(ENDER_CHEST_ID, EnderChestBlock::new,
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.STONE)
+					.strength(20.0F, 60.0F)
+					.sound(BlockSoundSets.STONE)
+					.requiresCorrectToolForDrops()
+					.noOcclusion(),
+			CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+
+	/** The chest item; a new one is on frequency 0 (white, white, white). */
+	public static final BlockItem ENDER_CHEST_ITEM = CoreItems.register(ENDER_CHEST_ID, properties -> new BlockItem(ENDER_CHEST, properties),
+			new Item.Properties().useBlockDescriptionPrefix().component(FREQUENCY, 0));
+
+	public static final BlockEntityType<EnderChestBlockEntity> ENDER_CHEST_BLOCK_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id(ENDER_CHEST_ID),
+			FabricBlockEntityTypeBuilder.create(EnderChestBlockEntity::new, ENDER_CHEST).build());
+
 	private EnderStorage() {
 	}
 
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
+		CoreCreativeTab.add(ENDER_CHEST_ITEM);
 	}
 }

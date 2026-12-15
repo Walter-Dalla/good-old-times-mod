@@ -632,5 +632,6 @@
 	"container.good-old-times.peat_fired_engine": "Motor a Turfa",
 	"container.good-old-times.bio_generator": "Gerador Biológico",
 	"container.good-old-times.biogas_engine": "Motor a Biogás",
-	"block.good-old-times.music_box": "Caixa de Música"
+	"block.good-old-times.music_box": "Caixa de Música",
+	"block.good-old-times.ender_chest": "Baú do Ender"
 }

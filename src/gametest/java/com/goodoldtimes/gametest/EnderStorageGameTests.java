@@ -4,11 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 
+import com.goodoldtimes.enderstorage.EnderChestBlockEntity;
 import com.goodoldtimes.enderstorage.EnderInventory;
+import com.goodoldtimes.enderstorage.EnderStorage;
 import com.goodoldtimes.enderstorage.EnderStorageState;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -16,10 +20,19 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * In-world checks of EnderStorage ({@code docs/modpack/enderstorage.md}). The saved data persists
@@ -30,6 +43,10 @@ public class EnderStorageGameTests {
 	private static final int CODEC = 0x102;
 	private static final int CODEC_MASKED = 0x103;
 	private static final int EDGES = 0x104;
+	private static final int PLACED = 0x123;
+	private static final int BROKEN = 0x106;
+	private static final int OPENED = 0x107;
+	private static final BlockPos CHEST = new BlockPos(2, 2, 2);
 
 	/** Two lookups of one frequency give the same inventory; another frequency gives another one. */
 	@GameTest
@@ -111,6 +128,99 @@ public class EnderStorageGameTests {
 			EnderStorageState.setOpenListener(previous);
 		}
 		helper.succeed();
+	}
+
+	/** An ender chest item with frequency 0x123 placed by a player's right-click gives a chest on 0x123. */
+	@GameTest
+	public void placedChestTakesTheItemsFrequency(GameTestHelper helper) {
+		helper.setBlock(CHEST.below(), Blocks.STONE);
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			ItemStack stack = new ItemStack(EnderStorage.ENDER_CHEST_ITEM);
+			stack.set(EnderStorage.FREQUENCY, PLACED);
+			player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+			player.snapTo(helper.absoluteVec(new Vec3(5.5, 2.0, 5.5)));
+			rightClick(helper, player, stack, CHEST.below(), Direction.UP);
+			helper.assertBlockPresent(EnderStorage.ENDER_CHEST, CHEST);
+			EnderChestBlockEntity chest = helper.getBlockEntity(CHEST, EnderChestBlockEntity.class);
+			check(helper, chest.frequency() == PLACED, "frequency " + Integer.toHexString(chest.frequency()));
+		} finally {
+			remove(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A chest broken with a pickaxe drops one chest item carrying its frequency and nothing else;
+	 * the stack in the frequency stays there.
+	 */
+	@GameTest
+	public void brokenChestDropsItsFrequencyAndKeepsTheContents(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, BROKEN);
+		inventory.setItem(3, new ItemStack(Items.DIAMOND, 4));
+		chest(helper, CHEST, BROKEN);
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+			player.gameMode.destroyBlock(helper.absolutePos(CHEST));
+		} finally {
+			remove(helper, player);
+		}
+		helper.assertBlockPresent(Blocks.AIR, CHEST);
+		List<ItemEntity> drops = helper.getEntities(EntityTypes.ITEM, CHEST, 3.0);
+		check(helper, drops.size() == 1, "item entities " + drops);
+		ItemStack drop = drops.get(0).getItem();
+		check(helper, drop.is(EnderStorage.ENDER_CHEST_ITEM) && drop.getCount() == 1, "drop " + drop);
+		Integer frequency = drop.get(EnderStorage.FREQUENCY);
+		check(helper, frequency != null && frequency == BROKEN, "dropped frequency " + frequency);
+		check(helper, inventory.getItem(3).is(Items.DIAMOND) && inventory.getItem(3).getCount() == 4, "contents " + inventory.getItem(3));
+		drops.forEach(ItemEntity::discard);
+		helper.succeed();
+	}
+
+	/** A right-click without an item opens a three-row chest menu on the frequency's inventory. */
+	@GameTest
+	public void chestOpensTheFrequencyInventory(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, OPENED);
+		chest(helper, CHEST, OPENED);
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			BlockPos absolute = helper.absolutePos(CHEST);
+			InteractionResult result = helper.getLevel().getBlockState(absolute).useWithoutItem(helper.getLevel(), player,
+					new BlockHitResult(Vec3.atCenterOf(absolute), Direction.NORTH, absolute, false));
+			check(helper, result.consumesAction(), "result " + result);
+			check(helper, player.containerMenu instanceof ChestMenu menu && menu.getContainer() == inventory,
+					"menu " + player.containerMenu);
+			player.closeContainer();
+		} finally {
+			remove(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/** An ender chest at {@code pos} on {@code frequency}. */
+	private static EnderChestBlockEntity chest(GameTestHelper helper, BlockPos pos, int frequency) {
+		helper.setBlock(pos, EnderStorage.ENDER_CHEST);
+		EnderChestBlockEntity chest = helper.getBlockEntity(pos, EnderChestBlockEntity.class);
+		chest.setFrequency(frequency);
+		return chest;
+	}
+
+	private static ServerPlayer survivalPlayer(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+		return player;
+	}
+
+	private static void remove(GameTestHelper helper, ServerPlayer player) {
+		helper.getLevel().getServer().getPlayerList().remove(player);
+	}
+
+	/** The server's handling of a right-click of {@code player} on the centre of face {@code face} of {@code pos}. */
+	private static InteractionResult rightClick(GameTestHelper helper, ServerPlayer player, ItemStack stack, BlockPos pos, Direction face) {
+		BlockPos absolute = helper.absolutePos(pos);
+		Vec3 hit = Vec3.atCenterOf(absolute).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+		return player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, absolute, false));
 	}
 
 	/** The world's inventory of {@code frequency}, emptied. */
