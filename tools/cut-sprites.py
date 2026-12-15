@@ -39,6 +39,9 @@ BC_CORE = "buildcraft-client-A-core-3.1.5.zip"
 IC2 = "industrialcraft-2-client_1.95b.jar"
 FORESTRY = "forestry-client-A-1.4.4.5-FTB.jar"
 ENDER_STORAGE = "EnderStorage-Client 1.1.1.zip"
+RP_WORLD = "RedPowerWorld-2.0pr5b2.zip"
+RP_CORE = "RedPowerCore-2.0pr5b2.zip"
+RP_LIGHTING = "RedPowerLighting-2.0pr5b2.zip"
 
 # Entries inside the archives.
 _BC = "net/minecraft/src/buildcraft/"
@@ -52,6 +55,11 @@ FORESTRY_ITEMS = (FORESTRY, "gfx/items/items.png")
 FORESTRY_BLOCKS = (FORESTRY, "gfx/blocks/blocks.png")
 _ES = "codechicken/enderstorage/"
 ENDER_POUCH = (ENDER_STORAGE, _ES + "EnderPouch.png")
+RP_WORLD_BLOCKS = (RP_WORLD, "eloraam/world/world1.png")
+RP_WORLD_ITEMS = (RP_WORLD, "eloraam/world/worlditems1.png")
+RP_BASE_BLOCKS = (RP_CORE, "eloraam/base/base1.png")
+RP_BASE_ITEMS = (RP_CORE, "eloraam/base/items1.png")
+RP_LIGHTING_BLOCKS = (RP_LIGHTING, "eloraam/lighting/lighting1.png")
 
 # EnderStorage colour order (the wool order), index 0..15.
 ENDER_COLOURS = (
@@ -287,6 +295,28 @@ SPRITES = {
     # Ender pouch (ItemEnderPouch): closed and open bag, then one tile per button and colour (row b, column colour).
     "item/ender_pouch/closed.png": _tile(ENDER_POUCH, 0),
     "item/ender_pouch/open.png": _tile(ENDER_POUCH, 1),
+    # RedPower ores (RedPowerWorld setSprite calls): ruby, sapphire, silver, tungsten, nikolite (emerald, tin and copper ore are not cut).
+    "block/ruby_ore.png": _tile(RP_WORLD_BLOCKS, 32),
+    "block/sapphire_ore.png": _tile(RP_WORLD_BLOCKS, 34),
+    "block/silver_ore.png": _tile(RP_WORLD_BLOCKS, 35),
+    "block/tungsten_ore.png": _tile(RP_WORLD_BLOCKS, 38),
+    "block/nikolite_ore.png": _tile(RP_WORLD_BLOCKS, 39),
+    # RedPower stone: marble, basalt, marble brick, basalt cobblestone, basalt brick.
+    "block/marble.png": _tile(RP_WORLD_BLOCKS, 16),
+    "block/basalt.png": _tile(RP_WORLD_BLOCKS, 17),
+    "block/marble_brick.png": _tile(RP_WORLD_BLOCKS, 18),
+    "block/basalt_cobblestone.png": _tile(RP_WORLD_BLOCKS, 19),
+    "block/basalt_brick.png": _tile(RP_WORLD_BLOCKS, 20),
+    # RedPower gem blocks, flax growth stages, the flax base and top, and the indigo flower.
+    "block/ruby_block.png": _tile(RP_WORLD_BLOCKS, 80),
+    "block/sapphire_block.png": _tile(RP_WORLD_BLOCKS, 82),
+    "block/flax_stage0.png": _tile(RP_WORLD_BLOCKS, 64),
+    "block/flax_stage1.png": _tile(RP_WORLD_BLOCKS, 65),
+    "block/flax_stage2.png": _tile(RP_WORLD_BLOCKS, 66),
+    "block/flax_stage3.png": _tile(RP_WORLD_BLOCKS, 67),
+    "block/flax_bottom.png": _tile(RP_WORLD_BLOCKS, 68),
+    "block/flax_top.png": _tile(RP_WORLD_BLOCKS, 69),
+    "block/indigo_flower.png": _tile(RP_WORLD_ITEMS, 1),
 }
 for _button in range(1, 4):
     for _colour, _name in enumerate(ENDER_COLOURS):
