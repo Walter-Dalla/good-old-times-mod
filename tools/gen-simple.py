@@ -11,11 +11,13 @@ From the table (example: tools/gen-simple.example.json) it writes, in the patter
     lang/en_us.json and lang/pt_br.json                               names, appended
     docs/modpack/ids.md                                               id rows of the section
 
-It is a scaffold: the result is ordinary code to go on editing by hand. A Java file that exists
-with other content is refused, and so is a name or an id row that says something else; with any
-error nothing is written. Running it again on an untouched result changes nothing.
+It is a scaffold: the result is ordinary code to go on editing by hand. An empty class that an
+earlier lane left (only a private constructor and empty static methods) is filled in, keeping its
+other empty methods; a Java file with any other content is refused, and so is a name or an id row
+that says something else. With any error nothing is written. Running it again on an untouched
+result changes nothing.
 
-By hand afterwards: the two wiring lines it prints, the textures (block/<id>.png, item/<id>.png),
+By hand afterwards: the two wiring lines it prints (when not there yet), the textures (block/<id>.png, item/<id>.png),
 `runDatagen`, and whatever the table cannot say.
 
 Table (an unknown or missing field is an error):
@@ -509,6 +511,23 @@ def data_test(table):
     return "\n".join(head + out + ["}", ""])
 
 
+EMPTY_METHOD = re.compile(r"^\t(?:public )?static void (\w+)\([^()]*\) \{\n\t\}\n", re.M)
+
+
+def over_existing(path, text, old):
+    """What to write where `old` is: `text` with the other empty static methods of `old` kept."""
+    entry = "register" if "\tstatic void register(" in text else "addProviders"
+    kept = [match.group(0) for match in EMPTY_METHOD.finditer(old) if match.group(1) not in ("register", "addProviders")]
+    merged = text.replace("\tstatic void %s(" % entry, "".join(one + "\n" for one in kept) + "\tstatic void %s(" % entry, 1)
+    if merged == old:
+        return merged
+    rest = re.sub(r"/\*.*?\*/|//[^\n]*", "", old, flags=re.S)
+    rest = EMPTY_METHOD.sub("", rest)
+    if not re.fullmatch(r"\s*package [\w.]+;\s*(import [\w.]+;\s*)*(public )?final class (\w+) \{\s*private \3\(\) \{\s*\}\s*\}\s*", rest):
+        fail(path, "already exists with other content (the generator writes it once)")
+    return merged
+
+
 # --- Lang and ids.md ----------------------------------------------------------------------------
 
 def tag_keys(table):
@@ -583,8 +602,8 @@ def main(argv):
         }
         for path, text in files.items():
             target = ROOT / path
-            if target.exists() and target.read_text(encoding="utf-8") != text:
-                fail(path, "already exists with other content (the generator writes it once)")
+            if target.exists():
+                files[path] = over_existing(path, text, target.read_text(encoding="utf-8"))
         for language, name in (("en", "en_us"), ("pt", "pt_br")):
             path = "%s/%s.json" % (LANG, name)
             files[path] = lang_file((ROOT / path).read_text(encoding="utf-8"), table, language, path)
@@ -599,7 +618,7 @@ def main(argv):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding="utf-8", newline="\n")
         print("%s %s" % ("unchanged" if same else "written  ", path))
-    print("By hand: `%s.register();` in the register() of the package's entry class, `%sData.addProviders(pack);` in the"
+    print("By hand, when not there yet: `%s.register();` in the register() of the package's entry class, `%sData.addProviders(pack);` in the"
           " mod's data class, the textures, then runDatagen." % (cls, cls))
     unnamed = sorted({tag for row in table["rows"] for tag in row.get("tags", [])} - set(table.get("tag_names", {})))
     if unnamed:
