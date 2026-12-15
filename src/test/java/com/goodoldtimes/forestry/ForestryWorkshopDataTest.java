@@ -58,6 +58,15 @@ class ForestryWorkshopDataTest {
 				new TreeMap<>(Map.of("#", "minecraft:glass", "X", ingots, "Y", NS + "sturdy_machine")), NS + id, 1), shaped(json));
 	}
 
+	/** A fermenter in the middle, glass on its four sides and copper gears in the corners. */
+	@Test
+	void moistenerRecipe() throws IOException {
+		JsonObject json = ForestryDataTest.read(DATA.resolve("recipe/moistener.json"));
+		assertEquals("minecraft:crafting_shaped", json.get("type").getAsString());
+		assertEquals(new Shaped(List.of("X#X", "#Y#", "X#X"),
+				new TreeMap<>(Map.of("#", "minecraft:glass", "X", "#c:gears/copper", "Y", NS + "fermenter")), NS + "moistener", 1), shaped(json));
+	}
+
 	/** Five recipes of the carpenter, three of the moistener and none of the centrifuge, wherever they are. */
 	@Test
 	void machineRecipeCounts() throws IOException {

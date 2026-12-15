@@ -15,5 +15,8 @@ final class ForestryBottlingClient {
 		BlockEntityRenderers.register(ForestryClient.renderers(), ForestryBottling.RAIN_TANK_ENTITY,
 				context -> new FactoryMachineRenderer(ForestryBottling.RAIN_TANK_ID, Tanks.RESOURCE));
 		MenuScreens.register(ForestryClient.screens(), ForestryBottling.RAIN_TANK_MENU, RainTankScreen::new);
+		BlockEntityRenderers.register(ForestryClient.renderers(), ForestryBottling.BOTTLER_ENTITY,
+				context -> new FactoryMachineRenderer(ForestryBottling.BOTTLER_ID, Tanks.RESOURCE));
+		MenuScreens.register(ForestryClient.screens(), ForestryBottling.BOTTLER_MENU, BottlerScreen::new);
 	}
 }
