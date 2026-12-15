@@ -22,10 +22,12 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,6 +49,10 @@ public final class ChassisLogic extends PipeLogic implements RequestService.Prov
 	/** Followed by the number of the slot. */
 	private static final String SETTINGS_TAG = "slot";
 
+	/** The menu of a module that a player opened from this chassis. */
+	private record Opened(ServerPlayer player, AbstractContainerMenu menu, int slot) {
+	}
+
 	/** The module in a slot. */
 	private record Installed(ModuleKind kind, PipeModule module) {
 	}
@@ -55,6 +61,8 @@ public final class ChassisLogic extends PipeLogic implements RequestService.Prov
 	private final @Nullable Installed[] installed;
 	/** The blocks around the pipe when its face was last checked; null before the first time. */
 	private @Nullable List<BlockState> neighbours;
+	/** The module menus open now, one per player at most. */
+	private final List<Opened> opened = new ArrayList<>();
 
 	public ChassisLogic(PipeHost host) {
 		super(host);
@@ -79,6 +87,53 @@ public final class ChassisLogic extends PipeLogic implements RequestService.Prov
 		return there == null ? null : there.module();
 	}
 
+	/**
+	 * Opens the menu of the module in a slot for a player; when the player closes it, the chassis
+	 * menu comes back.
+	 *
+	 * @return false for an empty or unknown slot and for a module without a menu
+	 */
+	boolean openModule(ServerPlayer player, int slot) {
+		PipeModule module = module(slot);
+		AbstractContainerMenu before = player.containerMenu;
+		if (module == null || !host.joined() || !module.open(player) || player.containerMenu == before) {
+			return false;
+		}
+		opened.removeIf(other -> other.player() == player);
+		opened.add(new Opened(player, player.containerMenu, slot));
+		return true;
+	}
+
+	/**
+	 * Forgets each module menu that is open no more, and gives the chassis menu back to a player who
+	 * closed one and is still here. One who opened another menu, died, left or went away gets nothing.
+	 */
+	private void followMenus() {
+		for (Opened open : List.copyOf(opened)) {
+			ServerPlayer player = open.player();
+			boolean here = player.isAlive() && !player.isRemoved() && !player.hasDisconnected() && player.level() == host.level();
+			if (here && player.containerMenu == open.menu()) {
+				continue;
+			}
+			opened.remove(open);
+			if (here && player.containerMenu == player.inventoryMenu && open.menu().stillValid(player)) {
+				ChassisMenu.open(player, this);
+			}
+		}
+	}
+
+	/** Closes the open menus of the module in a slot, which is about to go: they would change a module that is no more. */
+	private void closeMenus(int slot) {
+		for (Opened open : List.copyOf(opened)) {
+			if (open.slot() == slot) {
+				opened.remove(open);
+				if (open.player().containerMenu == open.menu()) {
+					open.player().closeContainer();
+				}
+			}
+		}
+	}
+
 	private List<PipeModule> modules() {
 		List<PipeModule> modules = new ArrayList<>();
 		for (Installed there : installed) {
@@ -92,6 +147,7 @@ public final class ChassisLogic extends PipeLogic implements RequestService.Prov
 	/** The disabled chassis still keeps its face right; only its modules stop. */
 	@Override
 	public void tick() {
+		followMenus();
 		checkFace();
 		if (host.enabled()) {
 			modules().forEach(PipeModule::tick);
@@ -199,11 +255,13 @@ public final class ChassisLogic extends PipeLogic implements RequestService.Prov
 		}
 	}
 
-	/** Sneaking, turns the chassis to the next usable face. */
+	/** Sneaking, turns the chassis to the next usable face; otherwise opens its module slots. */
 	@Override
 	public InteractionResult wrenched(Player player) {
 		if (player.isSecondaryUseActive()) {
 			turn();
+		} else if (player instanceof ServerPlayer serverPlayer) {
+			ChassisMenu.open(serverPlayer, this);
 		}
 		return InteractionResult.SUCCESS;
 	}
@@ -226,6 +284,7 @@ public final class ChassisLogic extends PipeLogic implements RequestService.Prov
 	@Override
 	public void load(ValueInput input) {
 		for (int slot = 0; slot < installed.length; slot++) {
+			closeMenus(slot);
 			slots.getItems().set(slot, ItemStack.EMPTY);
 			installed[slot] = null;
 		}
@@ -255,6 +314,7 @@ public final class ChassisLogic extends PipeLogic implements RequestService.Prov
 		ModuleKind kind = stack.isEmpty() ? null : LogisticsItems.moduleKind(stack.getItem());
 		Installed before = installed[slot];
 		if (kind != (before == null ? null : before.kind())) {
+			closeMenus(slot);
 			installed[slot] = kind == null ? null : new Installed(kind, Modules.create(kind, new PipeModule.Context(host, slot)));
 		}
 	}

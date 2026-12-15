@@ -1,5 +1,9 @@
 package com.goodoldtimes.client.logisticspipes;
 
+import com.goodoldtimes.logisticspipes.LogisticsChassis;
+
+import net.minecraft.client.gui.screens.MenuScreens;
+
 /** Client registration of Logistics Pipes: the chassis and module client side. */
 public final class LogisticsChassisClient {
 	private LogisticsChassisClient() {
@@ -7,5 +11,6 @@ public final class LogisticsChassisClient {
 
 	/** Called from {@code LogisticsPipesClient.register()}. */
 	public static void register() {
+		MenuScreens.register(LogisticsCoreClient.screens(), LogisticsChassis.CHASSIS_MENU, ChassisScreen::new);
 	}
 }
