@@ -92,7 +92,10 @@ public abstract class GhostMenu extends AbstractContainerMenu {
 		return ItemStack.EMPTY;
 	}
 
-	/** A double click gathers nothing from a ghost slot: there it is two clicks. */
+	/**
+	 * False for a ghost slot. The container screen asks this when a fast second click is released:
+	 * on true it sends a gathering of that item in place of the click, and the click would be lost.
+	 */
 	@Override
 	public boolean canTakeItemForPickAll(ItemStack carried, Slot slot) {
 		return !(slot instanceof GhostSlot) && super.canTakeItemForPickAll(carried, slot);
