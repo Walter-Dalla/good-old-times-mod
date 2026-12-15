@@ -43,7 +43,7 @@ O impulso multiplica a velocidade normal de um tubo, 0,01.
 | Modo | Impulso |
 |---|---|
 | UNKNOWN | 1 |
-| DEFAULT | a face voltada para o tubo (o inverso da orientação do inventário) |
+| DEFAULT | 10 |
 | PASSIVE | 20 |
 | ACTIVE | 30 |
 
