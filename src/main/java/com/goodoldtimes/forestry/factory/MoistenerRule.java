@@ -20,7 +20,7 @@ public final class MoistenerRule {
 	public static final int TANK_CAPACITY = 10000;
 	/** Units of a full container. */
 	public static final int CONTAINER_UNITS = 1000;
-	/** The only fluid the tank takes. */
+	/** The only fluid the tank takes from a container. */
 	public static final String WATER = "minecraft:water";
 	/** The brightest light the machine works in. */
 	public static final int MAX_LIGHT = 11;
@@ -309,16 +309,6 @@ public final class MoistenerRule {
 	}
 
 	/**
-	 * Fluid offered by a pipe: only water.
-	 *
-	 * @param doFill false only asks: the tank does not change
-	 * @return the units taken
-	 */
-	public int fill(String fluid, int units, boolean doFill) {
-		return WATER.equals(fluid) ? tank.fill(fluid, units, doFill) : 0;
-	}
-
-	/**
 	 * Whether a pipe or hopper may put the item in the slot: water containers in the product slot,
 	 * the rest in the resource slot from above and below and in the stash from the sides.
 	 *
@@ -382,6 +372,7 @@ public final class MoistenerRule {
 		this.status = status;
 	}
 
+	/** The tank: a pipe fills it with any liquid, and the work uses whichever it holds. */
 	public Tank tank() {
 		return tank;
 	}

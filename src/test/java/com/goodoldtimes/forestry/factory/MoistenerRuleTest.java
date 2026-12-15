@@ -113,7 +113,7 @@ class MoistenerRuleTest {
 	private final MoistenerRule rule = new MoistenerRule(host);
 
 	private void water(int units) {
-		rule.fill(MoistenerRule.WATER, units, true);
+		rule.tank().fill(MoistenerRule.WATER, units, true);
 	}
 
 	private void run(int ticks) {
@@ -147,7 +147,7 @@ class MoistenerRuleTest {
 		host.light = light;
 		host.put(0, WHEAT, 1);
 		host.put(MoistenerRule.RESOURCE_SLOT, SEEDS, 64);
-		rule.fill(MoistenerRule.WATER, 10000, true);
+		rule.tank().fill(MoistenerRule.WATER, 10000, true);
 		int passed = 0;
 		while (!MULCH.equals(host.items[0])) {
 			rule.update();
@@ -359,11 +359,16 @@ class MoistenerRuleTest {
 	}
 
 	@Test
-	void pipesFillWaterOnly() {
-		assertEquals(0, rule.fill("minecraft:lava", 1000, true));
-		assertEquals(1000, rule.fill("minecraft:water", 1000, false));
-		assertEquals(0, rule.tank().amount());
-		assertEquals(10000, rule.fill("minecraft:water", 12000, true));
+	void anyLiquidInTheTankMoistens() {
+		assertEquals(10000, rule.tank().fill("minecraft:lava", 12000, true));
+		host.put(6, WHEAT, 1);
+		host.put(MoistenerRule.RESOURCE_SLOT, SEEDS, 1);
+		host.put(MoistenerRule.PRODUCT_SLOT, WATER_CAN, 1);
+		run(11);
+		assertEquals(9990, rule.tank().amount());
+		assertEquals(260, rule.burnTime());
+		assertEquals("minecraft:lava", rule.tank().fluid());
+		assertEquals(WATER_CAN + " x1", host.show(MoistenerRule.PRODUCT_SLOT));
 	}
 
 	// MachineMoistener.addItem.

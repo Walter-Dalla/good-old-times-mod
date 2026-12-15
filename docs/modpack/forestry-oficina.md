@@ -76,7 +76,7 @@ A palhada não está na tabela: é o fim da linha.
 1. Um recipiente de água no compartimento 10 é despejado no tanque (mesmo com claridade demais).
 2. A luz, como acima.
 3. Um só destes caminhos:
-   - **Umedecendo** (há tempo de trabalho restante e nenhum produto à espera): sem água ou sem receita, para ali. Senão gasta 1 de água e desconta a velocidade do tempo de trabalho e do tempo de produção. Com o tempo de produção em 0 ou menos, o produto fica à espera, o recurso perde 1, o tempo de produção recomeça e o produto tenta entrar no compartimento 10.
+   - **Umedecendo** (há tempo de trabalho restante e nenhum produto à espera): com o tanque vazio ou sem receita, para ali. Senão gasta 1 do tanque e desconta a velocidade do tempo de trabalho e do tempo de produção. Com o tempo de produção em 0 ou menos, o produto fica à espera, o recurso perde 1, o tempo de produção recomeça e o produto tenta entrar no compartimento 10.
    - **Produto à espera:** tenta entrar.
    - **Troca no compartimento de trabalho:** o item que terminou vai para a reserva já no estágio seguinte (um item fora da tabela vai como está), se ela tem lugar. Vazio o compartimento, entra nele 1 item da reserva, o de estágio mais baixo. Se deu certo, o tempo de trabalho passa a ser o do novo item.
    - **Troca na reserva**, quando a anterior não deu certo: o que na reserva está fora da tabela (a palhada pronta) vai para o estoque, e até 2 pilhas do estoque, as de estágio mais baixo, vão para a reserva.
@@ -186,15 +186,13 @@ Manias do original mantidas, porque o jogador as via:
 
 - **O umidificador recebe MJ e não usa.** O passo de trabalho nunca trabalha: o reservatório enche e fica lá.
 - **O compartimento de trabalho do umidificador é só para ver.** À mão, nada entra e nada sai.
-- **A carpinteira só confere a quantidade do líquido.** Um tanque com outro líquido de receita serve para qualquer receita.
+- **A carpinteira e o umidificador só olham a quantidade do líquido.** Um cano enche o tanque com qualquer líquido, e a máquina o gasta como se fosse o certo: 250 de lava fazem papel, e o umidificador trabalha com lava. Só o compartimento do recipiente confere o líquido (na carpinteira, um que alguma receita dela usa; no umidificador, água).
 - **O último passo da carpinteira é de graça com a saída cheia,** e é cobrado quando o produto enfim entra.
 - **A centrífuga aceita qualquer item,** mesmo sem receita: ele fica na entrada até alguém tirar.
 - **Aviso parado do umidificador.** Sem água ou sem recurso no meio do trabalho, o último aviso continua, mesmo o de claridade depois que escureceu.
 - **O recipiente de água do umidificador usa o compartimento do produto,** e o balde vazio fica lá até ser tirado.
 
-Diferença: ao carregar o mundo, o original recomeçava do zero o item que o umidificador e a centrífuga estavam fazendo. Aqui o progresso salvo continua se a receita ainda é a mesma, como já se decidiu para os motores (`forestry-energia.md`).
-
-Diferença: os canos do original punham qualquer líquido nos dois tanques. Aqui o umidificador aceita só água e a carpinteira só líquidos que alguma receita dela usa, que são os mesmos que os recipientes já podiam despejar.
+Diferença: ao carregar o mundo, o original recomeçava do zero o item que o umidificador e a centrífuga estavam fazendo. Aqui o progresso salvo continua se a receita ainda é a mesma.
 
 Diferença: no original a carpinteira só relia a grade com a tela aberta, e com ela fechada podia repetir uma receita com a grade já incompleta. Aqui a grade é conferida a cada passo.
 
