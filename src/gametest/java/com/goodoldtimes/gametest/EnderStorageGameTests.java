@@ -7,6 +7,7 @@ import java.util.function.BiConsumer;
 import com.goodoldtimes.enderstorage.EnderChestBlockEntity;
 import com.goodoldtimes.enderstorage.EnderFrequency;
 import com.goodoldtimes.enderstorage.EnderInventory;
+import com.goodoldtimes.enderstorage.EnderOpenPayload;
 import com.goodoldtimes.enderstorage.EnderStorage;
 import com.goodoldtimes.enderstorage.EnderStorageState;
 
@@ -65,6 +66,8 @@ public class EnderStorageGameTests {
 	private static final int DIRTY = 0x10F;
 	private static final int POUCH_TAKES = 0x201;
 	private static final int POUCH_OPENS = 0x202;
+	private static final int BROADCAST = 0x203;
+	private static final int LEAVING = 0x204;
 	/** Block-local x of the centre of button 0 on a chest facing south with the lid closed. */
 	private static final double BUTTON_0_X = 0.3125;
 	private static final BlockPos CHEST = new BlockPos(2, 2, 2);
@@ -449,6 +452,60 @@ public class EnderStorageGameTests {
 			remove(helper, player);
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * Two players open one frequency through their pouches and close it, the second inside the
+	 * first: one {@code open} message when the first opens and one {@code closed} when the last closes.
+	 */
+	@GameTest
+	public void openingBroadcastsOnceAndClosingOnce(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, BROADCAST);
+		EnderOpenPayload.SENT.removeIf(payload -> payload.frequency() == BROADCAST);
+		ServerPlayer first = survivalPlayer(helper);
+		ServerPlayer second = survivalPlayer(helper);
+		try {
+			openPouch(helper, first, BROADCAST);
+			openPouch(helper, second, BROADCAST);
+			check(helper, inventory.openCount() == 2, "open count " + inventory.openCount());
+			second.closeContainer();
+			first.closeContainer();
+			List<EnderOpenPayload> sent = sent(BROADCAST);
+			check(helper, sent.equals(List.of(new EnderOpenPayload(BROADCAST, true), new EnderOpenPayload(BROADCAST, false))), "sent " + sent);
+		} finally {
+			remove(helper, first);
+			remove(helper, second);
+		}
+		helper.succeed();
+	}
+
+	/** A player who leaves with the frequency open closes it: the open count goes back to 0. */
+	@GameTest
+	public void leavingPlayerReleasesTheFrequency(GameTestHelper helper) {
+		EnderInventory inventory = cleared(helper, LEAVING);
+		ServerPlayer player = survivalPlayer(helper);
+		try {
+			openPouch(helper, player, LEAVING);
+			check(helper, inventory.openCount() == 1, "open count " + inventory.openCount());
+		} finally {
+			remove(helper, player);
+		}
+		check(helper, inventory.openCount() == 0, "open count after leaving " + inventory.openCount());
+		helper.succeed();
+	}
+
+	/** {@code player} uses a pouch on {@code frequency} in the air, which opens that frequency. */
+	private static void openPouch(GameTestHelper helper, ServerPlayer player, int frequency) {
+		ItemStack pouch = pouch(frequency);
+		player.setItemInHand(InteractionHand.MAIN_HAND, pouch);
+		player.gameMode.useItem(player, helper.getLevel(), pouch, InteractionHand.MAIN_HAND);
+	}
+
+	/** The messages broadcast for {@code frequency}, in order. */
+	private static List<EnderOpenPayload> sent(int frequency) {
+		synchronized (EnderOpenPayload.SENT) {
+			return EnderOpenPayload.SENT.stream().filter(payload -> payload.frequency() == frequency).toList();
+		}
 	}
 
 	/** A pouch on {@code frequency}. */

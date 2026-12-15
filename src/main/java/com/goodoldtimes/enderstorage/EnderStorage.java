@@ -67,5 +67,8 @@ public final class EnderStorage {
 		CoreCreativeTab.add(ENDER_CHEST_ITEM, ENDER_POUCH);
 		// Pipes find inventories through the transfer API; the chest exposes its frequency's slots.
 		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, ENDER_CHEST_BLOCK_ENTITY);
+		// The clients hear when a frequency opens and closes: the pouch is drawn open meanwhile.
+		EnderOpenPayload.register();
+		EnderStorageState.setOpenListener(EnderOpenPayload::broadcast);
 	}
 }
