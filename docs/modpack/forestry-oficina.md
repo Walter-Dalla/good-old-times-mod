@@ -122,7 +122,7 @@ Uma receita de tempo 20 gasta 20 passos, ou 240 MJ.
 
 **Canos e funis:** qualquer item entra na entrada, por qualquer face, mesmo sem receita; saem os itens das saídas.
 
-**Progresso na tela:** tempo restante × 16 ÷ tempo total, arredondado para baixo; 16 quando o total é 0 (parada, a barra fica cheia).
+**Progresso na tela:** tempo restante × 16 ÷ tempo total, arredondado para baixo; 16 quando o total é 0. A tela desenha o que já passou (16 menos esse valor): parada, nada aparece.
 
 ## Receitas
 

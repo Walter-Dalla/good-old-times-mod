@@ -110,7 +110,7 @@ Por tentativa, se o líquido terminou de entrar, o item espera a tentativa segui
 
 Passo a passo: duas maçãs são 20 passos. Com 9900 no tanque, a primeira maçã enche o tanque, deixa 100 unidades pendentes e a máquina para depois de 10 passos, até alguém tirar líquido.
 
-**Tela:** a barra de progresso mostra o que falta da contagem na proporção do tempo da receita; sem receita (tempo 0), aparece cheia.
+**Tela:** a barra de progresso mostra o que falta da contagem na proporção do tempo da receita; sem receita (tempo 0), nada é desenhado.
 
 **Canos e automação:** recipiente vazio vai para o 10; qualquer outro item, para os compartimentos 0 a 8. Sai primeiro do 11 e, com ele vazio, do 9. Canos de líquido só esvaziam o tanque.
 

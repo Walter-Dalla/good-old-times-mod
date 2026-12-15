@@ -11,8 +11,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The screen slots of the moistener, at the original's places: the stash; the reservoir; the
- * working slot, only to look at; taking nothing by hand, the product; and the resource. Its one
- * tank holds the water; its own values are the time left of the item in the working slot and the
+ * working slot, only to look at; the product, which also takes the water containers the machine
+ * empties; and the resource. Its one tank holds the water; its own values are the time left of the item in the working slot and the
  * time it started with, then the same two of the product.
  */
 public final class MoistenerMenu extends FactoryMenu {
@@ -49,7 +49,7 @@ public final class MoistenerMenu extends FactoryMenu {
 		for (int column = 0; column < COLUMNS; column++) {
 			layout.input(STASH_X + column * SLOT_SIZE, RESERVOIR_Y);
 		}
-		return layout.locked(105, 37).output(143, 55).input(143, 19);
+		return layout.locked(105, 37).input(143, 55).input(143, 19);
 	}
 
 	/** Server side: the menu over a placed moistener. */

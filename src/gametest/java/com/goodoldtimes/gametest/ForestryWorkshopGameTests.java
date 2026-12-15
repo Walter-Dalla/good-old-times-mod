@@ -674,7 +674,7 @@ public class ForestryWorkshopGameTests {
 		helper.succeed();
 	}
 
-	/** A shift-click fills the stash and the reservoir and then the resource, never the working slot nor the product. */
+	/** A shift-click fills the stash and the reservoir, then the product slot and the resource, never the working slot. */
 	@GameTest
 	public void moistenerShiftClickSkipsTheWorkingSlot(GameTestHelper helper) {
 		MoistenerBlockEntity moistener = moistenerAt(helper);
@@ -690,15 +690,29 @@ public class ForestryWorkshopGameTests {
 		menu.quickMoveStack(player, MOISTENER_HOTBAR);
 		checkSlot(helper, moistener, 3, Items.COBBLESTONE, 64);
 		checkSlot(helper, moistener, MoistenerRule.WORKING_SLOT, Items.COBBLESTONE, 1);
-		checkSlot(helper, moistener, MoistenerRule.PRODUCT_SLOT, Items.COBBLESTONE, 1);
-		checkSlot(helper, moistener, MoistenerRule.RESOURCE_SLOT, Items.COBBLESTONE, 6);
+		checkSlot(helper, moistener, MoistenerRule.PRODUCT_SLOT, Items.COBBLESTONE, 7);
+		check(helper, moistener.getItem(MoistenerRule.RESOURCE_SLOT).isEmpty(), "items skipped the product slot");
 		check(helper, player.getInventory().getItem(0).isEmpty(), "items stayed in the hand");
 
 		check(helper, menu.quickMoveStack(player, MoistenerRule.WORKING_SLOT).isEmpty(), "the working slot gave its item");
 		check(helper, !menu.getSlot(MoistenerRule.WORKING_SLOT).mayPlace(new ItemStack(Items.WHEAT)), "the working slot takes items");
-		check(helper, !menu.getSlot(MoistenerRule.PRODUCT_SLOT).mayPlace(new ItemStack(Items.WHEAT)), "the product slot takes items");
 		checkSlot(helper, moistener, MoistenerRule.WORKING_SLOT, Items.COBBLESTONE, 1);
 		helper.succeed();
+	}
+
+	/** A water bucket put by hand in the product slot goes into the tank and leaves the empty bucket there. */
+	@GameTest
+	public void moistenerTakesAWaterBucketByHand(GameTestHelper helper) {
+		MoistenerBlockEntity moistener = moistenerAt(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		MoistenerMenu menu = MoistenerMenu.server(0, player.getInventory(), moistener);
+		menu.setCarried(new ItemStack(Items.WATER_BUCKET));
+		menu.clicked(MoistenerRule.PRODUCT_SLOT, 0, ContainerInput.PICKUP, player);
+		check(helper, menu.getCarried().isEmpty(), "the bucket stayed in the hand");
+		helper.succeedWhen(() -> {
+			checkSlot(helper, moistener, MoistenerRule.PRODUCT_SLOT, Items.BUCKET, 1);
+			check(helper, menu.liquid() == 1000, "the tank holds " + menu.liquid());
+		});
 	}
 
 	/** With every slot full of another item a shift-click moves nothing and says so. */
@@ -708,7 +722,7 @@ public class ForestryWorkshopGameTests {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		MoistenerMenu menu = MoistenerMenu.server(0, player.getInventory(), moistener);
 		for (int slot = 0; slot < MoistenerRule.SLOTS; slot++) {
-			if (slot != MoistenerRule.WORKING_SLOT && slot != MoistenerRule.PRODUCT_SLOT) {
+			if (slot != MoistenerRule.WORKING_SLOT) {
 				moistener.setItem(slot, new ItemStack(Items.COBBLESTONE));
 			}
 		}
