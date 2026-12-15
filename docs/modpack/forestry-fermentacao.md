@@ -148,7 +148,7 @@ Ficam para as execuções que trazem os itens: no fermentador, hidromel a partir
 
 ## Campos
 
-O que cada máquina salva e a chave do original. Além destes, a máquina salva o reservatório de MJ e os compartimentos (`Items`). Um tanque guarda o fluido (`liquidId`) e as unidades (`quantity`).
+O que cada máquina salva e a chave do original. Além destes, a máquina salva o reservatório de MJ e os compartimentos (`Items`). Um tanque guarda o fluido (`liquidId`) e as unidades (`quantity`); o fluido é salvo mesmo com o tanque em 0, porque o alambique em meio a um lote acha a receita por ele.
 
 | Máquina | Campo da regra | Chave do original |
 |---|---|---|
