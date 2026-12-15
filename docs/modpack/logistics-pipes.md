@@ -78,7 +78,7 @@ Os nove ids de `ModuleKind`, na ordem do enum.
 
 ## Constantes
 
-- Detecção: no máximo 100 canos visitados por busca, uma busca a cada 20 ticks, no máximo 50 canos entre dois canos logísticos.
+- Detecção: no máximo 100 canos visitados por busca, uma busca a cada 20 ticks, no máximo 49 canos entre dois canos logísticos.
 - Um item sem rota espera 40 ticks no cano.
 
 ## Identidade de item
