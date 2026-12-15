@@ -43,7 +43,7 @@ O impulso multiplica a velocidade normal de um tubo, 0,01.
 | Modo | Impulso |
 |---|---|
 | UNKNOWN | 1 |
-| DEFAULT | 10 |
+| DEFAULT | a face voltada para o tubo (o inverso da orientação do inventário) |
 | PASSIVE | 20 |
 | ACTIVE | 30 |
 
@@ -69,12 +69,12 @@ Os nove ids de `ModuleKind`, na ordem do enum.
 
 ### Lados do extrator
 
-| Lado | Sentido |
+| Lado | Face do inventário pedida para a extração |
 |---|---|
-| DEFAULT | o lado onde o módulo está ligado |
-| TOP | só o lado de cima |
+| DEFAULT | a face voltada para o tubo (o inverso da orientação do inventário) |
+| TOP | a face de cima |
 | SIDE | uma face horizontal fixa (a sul): não são aceitos todos os lados horizontais |
-| BOTTOM | só o lado de baixo |
+| BOTTOM | a face de baixo |
 
 ## Constantes
 
