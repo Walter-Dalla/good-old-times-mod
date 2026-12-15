@@ -362,7 +362,7 @@ public class GenericPipeBlock extends BaseEntityBlock {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
 		if (level.getBlockEntity(pos) instanceof GenericPipeBlockEntity pipe) {
-			InteractionResult first = usedFirst(ItemStack.EMPTY, state, level, pos, player, InteractionHand.MAIN_HAND);
+			InteractionResult first = usedFirst(player.getMainHandItem(), state, level, pos, player, InteractionHand.MAIN_HAND);
 			if (first != null) {
 				return first;
 			}
@@ -374,10 +374,11 @@ public class GenericPipeBlock extends BaseEntityBlock {
 	/**
 	 * Answers a click on the pipe before the wrench, the wires, the gate and the pipe's own click;
 	 * called on both sides, only when the pipe has its block entity, and never for a pipe in hand.
-	 * A click with an item that gets null here and that nothing else uses comes back as a click
-	 * without item.
+	 * One click may call it twice: from {@link #useItemOn} and, when that call returned null and
+	 * nothing else used the click, again from {@link #useWithoutItem}. So an override must not act
+	 * before returning null.
 	 *
-	 * @param held the item clicked with; empty for the click without item, whatever the hand holds
+	 * @param held what the hand holds, in both calls; empty only for an empty hand
 	 * @return the result of the click, or null to go on with the usual order, as BuildCraft's own pipes do
 	 */
 	protected @Nullable InteractionResult usedFirst(ItemStack held, BlockState state, Level level, BlockPos pos, Player player,
