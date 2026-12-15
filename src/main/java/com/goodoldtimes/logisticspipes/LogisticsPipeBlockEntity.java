@@ -20,10 +20,13 @@ import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.transport.ItemPipeRule;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
 import com.goodoldtimes.logisticspipes.routing.PathSearch;
+import com.goodoldtimes.logisticspipes.routing.RouteDecision;
 import com.goodoldtimes.logisticspipes.routing.RouteTable;
 import com.goodoldtimes.logisticspipes.routing.RoutedTag;
 import com.goodoldtimes.logisticspipes.routing.RouterNet;
+import com.goodoldtimes.logisticspipes.routing.Routes;
 import com.goodoldtimes.logisticspipes.routing.SinkChooser;
+import com.goodoldtimes.logisticspipes.routing.TransitRule;
 import com.goodoldtimes.logisticspipes.routing.TransportMode;
 
 import net.minecraft.core.BlockPos;
@@ -55,6 +58,30 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	private static final String ROUTER_ID_TAG = "routerId";
 	private static final String ROUTED_TAG = "routed";
 	private static final String LOGIC_TAG = "logic";
+	private static final String SOURCE_TAG = "source";
+	private static final String DESTINATION_TAG = "destination";
+	private static final String MODE_TAG = "mode";
+	private static final String DO_NOT_BUFFER_TAG = "doNotBuffer";
+
+	/** Saves the {@link RoutedTag} of an item in any pipe, BuildCraft's own included; one of unknown mode is no tag. */
+	private static final TagCodec TAG_CODEC = new TagCodec() {
+		@Override
+		public void save(ValueOutput out, Object tag) {
+			if (tag instanceof RoutedTag routed) {
+				out.storeNullable(SOURCE_TAG, UUIDUtil.CODEC, routed.source());
+				out.storeNullable(DESTINATION_TAG, UUIDUtil.CODEC, routed.destination());
+				out.putString(MODE_TAG, routed.mode().name());
+				out.putBoolean(DO_NOT_BUFFER_TAG, routed.doNotBuffer());
+			}
+		}
+
+		@Override
+		public @Nullable Object load(ValueInput in) {
+			TransportMode mode = mode(in);
+			return mode == null ? null : new RoutedTag(in.read(SOURCE_TAG, UUIDUtil.CODEC).orElse(null),
+					in.read(DESTINATION_TAG, UUIDUtil.CODEC).orElse(null), mode, in.getBooleanOr(DO_NOT_BUFFER_TAG, false));
+		}
+	};
 
 	private final LogisticsPipeKind logisticsKind;
 	private @Nullable UUID routerId;
@@ -67,10 +94,29 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 	private Map<UUID, PathSearch.Found<BlockPos>> found = Map.of();
 	private Set<Direction> routedFaces = Set.of();
 
+	private final ItemPipeRule.Routing<ItemStack> routing = new Centre();
+	private Counters session = Counters.NONE;
+	private Counters lifetime = Counters.NONE;
+
 	private final PipeHost host = new Host();
 	private PipeLogic logic;
 	/** The stacks of {@link PipeHost#send} and {@link PipeHost#sendUnassigned}, the next to enter first. */
 	private final Deque<Queued> queue = new ArrayDeque<>();
+
+	/**
+	 * What went through a pipe.
+	 *
+	 * @param sent     stacks of its queue that entered the network
+	 * @param received items that reached it as their destination, one by one
+	 * @param relayed  stacks of other pipes that passed on their way to another one
+	 */
+	public record Counters(long sent, long received, long relayed) {
+		static final Counters NONE = new Counters(0, 0, 0);
+
+		private Counters plus(long moreSent, long moreReceived, long moreRelayed) {
+			return new Counters(sent + moreSent, received + moreReceived, relayed + moreRelayed);
+		}
+	}
 
 	/**
 	 * A stack to enter the pipe.
@@ -92,6 +138,38 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 
 	public LogisticsPipeKind logisticsKind() {
 		return logisticsKind;
+	}
+
+	/** Called once from {@link LogisticsLevel#register()}. */
+	static void registerTagCodec() {
+		setTagCodec(TAG_CODEC);
+	}
+
+	/** The mode named in {@code input}; null for none or an unknown one. */
+	private static @Nullable TransportMode mode(ValueInput input) {
+		String name = input.getStringOr(MODE_TAG, "");
+		for (TransportMode mode : TransportMode.values()) {
+			if (mode.name().equals(name)) {
+				return mode;
+			}
+		}
+		return null;
+	}
+
+	/** What went through this pipe since it was placed or loaded. */
+	public Counters session() {
+		return session;
+	}
+
+	/** What went through this pipe since it was placed. */
+	public Counters lifetime() {
+		return lifetime;
+	}
+
+	private void count(long sent, long received, long relayed) {
+		session = session.plus(sent, received, relayed);
+		lifetime = lifetime.plus(sent, received, relayed);
+		setChanged();
 	}
 
 	/** What this pipe does besides relaying items. */
@@ -221,6 +299,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		Queued next = queue.poll();
 		if (next != null) {
 			RoutedTag tag = new RoutedTag(next.unassigned() ? null : here, next.destination(), next.mode(), false);
+			count(1, 0, 0);
 			enter(next.stack(), next.from(), 0, ItemPipeRule.NORMAL_SPEED, tag);
 		}
 	}
@@ -245,6 +324,133 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 			}
 		}
 		return SinkChooser.best(candidates);
+	}
+
+	@Override
+	protected ItemPipeRule.Routing<ItemStack> routing() {
+		return routing;
+	}
+
+	@Override
+	protected boolean arrived(TravelingItem<ItemStack> item, Direction face) {
+		return net != null && logic.takes(item, face);
+	}
+
+	/** The tag of an item; one that has none, new to the network, gets it here. */
+	private static RoutedTag tagOf(TravelingItem<ItemStack> item) {
+		if (item.tag() instanceof RoutedTag tag) {
+			return tag;
+		}
+		RoutedTag tag = new RoutedTag();
+		item.setTag(tag);
+		return tag;
+	}
+
+	/** Decides for the items at the centre of this pipe. */
+	private final class Centre implements ItemPipeRule.Routing<ItemStack> {
+		@Override
+		public float enteringSpeed(TravelingItem<ItemStack> item, float speed, boolean powered) {
+			return TransitRule.speed(speed, item.tag() instanceof RoutedTag tag ? tag.mode() : TransportMode.UNKNOWN);
+		}
+
+		@Override
+		public ItemPipeRule.@Nullable Decision route(TravelingItem<ItemStack> item, List<MjSide> open) {
+			if (!(level instanceof ServerLevel serverLevel) || net == null || routerId == null) {
+				return null;
+			}
+			RouterNet routers = net;
+			UUID here = routerId;
+			RoutedTag tag = tagOf(item);
+			UUID before = tag.destination();
+			RouteDecision<MjSide> decision = RouteDecision.decide(tag, here, routes(routers), sinks(serverLevel, routers, here, item));
+			if (decision instanceof RouteDecision.Exit<MjSide>(MjSide face) && !open.contains(face)) {
+				decision = RouteDecision.withoutExit(tag);
+			}
+			boolean stays = decision instanceof RouteDecision.Hold || decision instanceof RouteDecision.Drop;
+			if (before != null && (stays || !before.equals(tag.destination()))) {
+				LogisticsPipeBlockEntity expecting = LogisticsLevel.pipe(serverLevel, before);
+				if (expecting != null) {
+					expecting.logic.lost(item.stack());
+				}
+			}
+			item.setSpeed(TransitRule.speed(item.speed(), tag.mode()));
+			return switch (decision) {
+				case RouteDecision.Exit<MjSide> exit -> {
+					if (!here.equals(tag.source())) {
+						count(0, 0, 1);
+					}
+					yield new ItemPipeRule.Decision.Exit(exit.face());
+				}
+				case RouteDecision.Deliver<MjSide> deliver -> {
+					count(0, item.stack().getCount(), 0);
+					logic.arrived(item.stack());
+					MjSide face = arrivalFace(serverLevel);
+					yield face == null ? drop(item) : new ItemPipeRule.Decision.Exit(face);
+				}
+				case RouteDecision.Hold<MjSide> hold -> new ItemPipeRule.Decision.Hold();
+				case RouteDecision.Drop<MjSide> drop -> drop(item);
+			};
+		}
+
+		private static ItemPipeRule.Decision drop(TravelingItem<ItemStack> item) {
+			item.setSpeed(TransitRule.dropSpeed(item.speed()));
+			return new ItemPipeRule.Decision.Drop();
+		}
+
+		private static Routes<MjSide> routes(RouterNet net) {
+			return new Routes<>() {
+				@Override
+				public List<UUID> byCost(UUID from) {
+					return net.byCost(from);
+				}
+
+				@Override
+				public @Nullable MjSide exit(UUID from, UUID to) {
+					return net.exit(from, to);
+				}
+			};
+		}
+
+		private RouteDecision.Sinks sinks(ServerLevel serverLevel, RouterNet net, UUID here, TravelingItem<ItemStack> item) {
+			return new RouteDecision.Sinks() {
+				@Override
+				public SinkChooser.@Nullable Assigned assign(boolean excludeHere) {
+					ItemStack stack = item.stack();
+					ItemKey key = ItemKey.of(stack);
+					return key == null ? null : choose(serverLevel, net, here, key, stack.getCount(), excludeHere);
+				}
+
+				@Override
+				public boolean stillWanted() {
+					return logic.stillWants(item.stack());
+				}
+			};
+		}
+
+		/**
+		 * The face an item sent to this pipe leaves by: the one a chassis points to; in any other
+		 * pipe one of the connected inventories, with room or not, else of the arms that lead to no
+		 * logistics pipe.
+		 */
+		private @Nullable MjSide arrivalFace(ServerLevel serverLevel) {
+			if (logisticsKind.chassis()) {
+				Direction target = host.target();
+				return target == null ? null : LogisticsLevel.side(target);
+			}
+			List<MjSide> inventories = new ArrayList<>();
+			List<MjSide> otherArms = new ArrayList<>();
+			for (Direction face : Direction.values()) {
+				if (!GenericPipeBlock.connects(serverLevel, worldPosition, LogisticsPipeBlockEntity.this.kind(), face)) {
+					continue;
+				}
+				if (!(serverLevel.getBlockState(worldPosition.relative(face)).getBlock() instanceof GenericPipeBlock)) {
+					inventories.add(LogisticsLevel.side(face));
+				} else if (!routedFaces.contains(face)) {
+					otherArms.add(LogisticsLevel.side(face));
+				}
+			}
+			return TransitRule.arrivalFace(inventories, otherArms, bound -> serverLevel.getRandom().nextInt(bound));
+		}
 	}
 
 	/** Besides the items in flight, what the logic holds. */

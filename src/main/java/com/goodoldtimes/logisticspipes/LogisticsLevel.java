@@ -50,6 +50,7 @@ public final class LogisticsLevel {
 		});
 		ServerLevelEvents.UNLOAD.register((server, level) -> DIMENSIONS.remove(level));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> DIMENSIONS.clear());
+		LogisticsPipeBlockEntity.registerTagCodec();
 		UseBlockCallback.EVENT.register(LogisticsPipeBlock::sneakingClick);
 	}
 
@@ -97,6 +98,17 @@ public final class LogisticsLevel {
 			case SOUTH -> Direction.SOUTH;
 			case WEST -> Direction.WEST;
 			case EAST -> Direction.EAST;
+		};
+	}
+
+	static MjSide side(Direction direction) {
+		return switch (direction) {
+			case DOWN -> MjSide.DOWN;
+			case UP -> MjSide.UP;
+			case NORTH -> MjSide.NORTH;
+			case SOUTH -> MjSide.SOUTH;
+			case WEST -> MjSide.WEST;
+			case EAST -> MjSide.EAST;
 		};
 	}
 
