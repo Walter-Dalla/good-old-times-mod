@@ -8,6 +8,8 @@ Regra pura do linho: `FlaxRule` (teste `FlaxRuleTest`).
 
 Uma flor comum, do tipo das flores do jogo: quebra na hora, sem colisão, som de grama, solta a si mesma. Não cresce nem se espalha.
 
+Aqui ela é da classe de flores do jogo, que exige um efeito de ensopado suspeito: o da centáurea, a flor azul do jogo (salto por 5 segundos). Fica nas etiquetas de flores pequenas do jogo e é desenhada no centro do bloco, sem o deslocamento que o jogo atual dá às suas, porque na 1.2.5 nenhuma flor se deslocava. Não há receita de ensopado com ela.
+
 **No mundo.** O bioma decide o número de tentativas por chunk:
 
 | Bioma | Tentativas |
@@ -36,6 +38,8 @@ Receitas, todas sem forma, com um corante índigo mais:
 | 2 vermelhos e 1 branco | 4 corantes magenta |
 
 Na 1.2.5 o branco era a farinha de osso e o verde, o corante de cacto; aqui são os corantes do jogo.
+
+Nenhuma dessas receitas colide com as do jogo: as do jogo pedem o corante azul dele, não a etiqueta, então as duas convivem. O corante índigo tem a cor azul no componente de corante e entra nas etiquetas `c:dyes/blue` e `c:dyes`. A ovelha do jogo atual só aceita o que está em `minecraft:sheep_wool_dyes`, e por isso ele entra também nessa; nas de gato, lobo e tear, não, porque o original só tingia ovelhas.
 
 ## Linho
 

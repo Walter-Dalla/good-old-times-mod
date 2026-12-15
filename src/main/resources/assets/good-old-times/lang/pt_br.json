@@ -670,5 +670,7 @@
 	"tag.item.c.ingots.blue_alloy": "Lingotes de Liga Azul",
 	"tag.item.c.ingots.brass": "Lingotes de Latão",
 	"tag.item.c.nuggets.silver": "Pepitas de Prata",
-	"tag.item.c.nuggets.tin": "Pepitas de Estanho"
+	"tag.item.c.nuggets.tin": "Pepitas de Estanho",
+	"block.good-old-times.indigo_flower": "Flor Índigo",
+	"item.good-old-times.indigo_dye": "Corante Índigo"
 }

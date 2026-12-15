@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:indigo_flower"
+  ],
+  "result": {
+    "count": 2,
+    "id": "good-old-times:indigo_dye"
+  }
+}

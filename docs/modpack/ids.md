@@ -861,6 +861,9 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:indigo_flower` | bloco | `redpower` | redpower-world |
+| `good-old-times:indigo_flower` | item | `redpower` | redpower-world |
+| `good-old-times:indigo_dye` | item | `redpower` | redpower-world |
 
 ### RedPower 2: ferramentas
 

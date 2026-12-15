@@ -670,5 +670,7 @@
 	"tag.item.c.ingots.blue_alloy": "Blue Alloy Ingots",
 	"tag.item.c.ingots.brass": "Brass Ingots",
 	"tag.item.c.nuggets.silver": "Silver Nuggets",
-	"tag.item.c.nuggets.tin": "Tin Nuggets"
+	"tag.item.c.nuggets.tin": "Tin Nuggets",
+	"block.good-old-times.indigo_flower": "Indigo Flower",
+	"item.good-old-times.indigo_dye": "Indigo Dye"
 }
