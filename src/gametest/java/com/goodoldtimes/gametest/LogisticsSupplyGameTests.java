@@ -5,6 +5,7 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
 
 import java.util.List;
+import java.util.function.IntSupplier;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BlueprintCell;
@@ -56,6 +57,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Item;
@@ -150,6 +152,88 @@ public class LogisticsSupplyGameTests {
 					check(helper, !supplier.failed(), "a request was refused");
 				})
 				.thenExecute(() -> holds(helper, STOCK, Items.IRON_INGOT, 64)).thenSucceed();
+	}
+
+	/** The line breaks with six on the way: a pipe that takes anything gets them, and once it is mended the supplier asks again. */
+	@GameTest(maxTicks = 900)
+	public void supplierAsksAgainForWhatWentElsewhere(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 64, 0);
+		lostOnTheRoute(helper, true, 6, () -> supplier.items().set(0, key(Items.IRON_INGOT), 6),
+				() -> supplier.onTheWay(key(Items.IRON_INGOT)), () -> chest(helper, TARGET).countItem(Items.IRON_INGOT));
+	}
+
+	/** As above with nobody to take them: the six fall. */
+	@GameTest(maxTicks = 900)
+	public void supplierAsksAgainForWhatFell(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 64, 0);
+		lostOnTheRoute(helper, false, 6, () -> supplier.items().set(0, key(Items.IRON_INGOT), 6),
+				() -> supplier.onTheWay(key(Items.IRON_INGOT)), () -> chest(helper, TARGET).countItem(Items.IRON_INGOT));
+	}
+
+	@GameTest(maxTicks = 900)
+	public void builderSupplierAsksAgainForWhatWentElsewhere(GameTestHelper helper) {
+		builderLosesOnTheRoute(helper, true);
+	}
+
+	@GameTest(maxTicks = 900)
+	public void builderSupplierAsksAgainForWhatFell(GameTestHelper helper) {
+		builderLosesOnTheRoute(helper, false);
+	}
+
+	private static void builderLosesOnTheRoute(GameTestHelper helper, boolean taken) {
+		BuilderBlockEntity builder = builder(helper);
+		BuilderSupplierLogic supplier = pipe(helper, SUPPLIER).logic(BuilderSupplierLogic.class);
+		lostOnTheRoute(helper, taken, 5, () -> { },
+				() -> supplier.onTheWay(key(Items.COBBLESTONE)) + supplier.onTheWay(key(Items.GLASS)),
+				() -> builder.countItem(Items.COBBLESTONE) + builder.countItem(Items.GLASS));
+	}
+
+	/**
+	 * Breaks the line after {@link #SINK} when the first of {@code count} items leaves the provider's
+	 * chest, waits until all of them are elsewhere, mends it, and expects {@code count} others.
+	 *
+	 * @param taken whether SINK takes them into its chest; otherwise they fall
+	 * @param want  makes the pipe want them
+	 */
+	private static void lostOnTheRoute(GameTestHelper helper, boolean taken, int count, Runnable want, IntSupplier onTheWay, IntSupplier there) {
+		BlockPos cut = SINK.east();
+		helper.setBlock(SINK, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		if (taken) {
+			helper.setBlock(SINK.above(), Blocks.CHEST);
+			pipe(helper, SINK).logic(BasicLogic.class).setDefaultRoute(true);
+		}
+		int[] stock = new int[1];
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> {
+					stock[0] = count(chest(helper, STOCK));
+					want.run();
+				})
+				.thenWaitUntil(() -> check(helper, count(chest(helper, STOCK)) < stock[0], "nothing left the chest"))
+				.thenExecute(() -> {
+					check(helper, onTheWay.getAsInt() == count, onTheWay.getAsInt() + " on the way, not " + count);
+					helper.setBlock(cut, Blocks.AIR);
+				})
+				.thenWaitUntil(() -> {
+					int elsewhere = taken ? count(chest(helper, SINK.above()))
+							: helper.getEntities(EntityTypes.ITEM).stream().mapToInt(entity -> entity.getItem().getCount()).sum();
+					check(helper, elsewhere == count, elsewhere + " went elsewhere, not " + count);
+				})
+				.thenExecute(() -> {
+					check(helper, onTheWay.getAsInt() == 0, onTheWay.getAsInt() + " still on the way");
+					check(helper, there.getAsInt() == 0, there.getAsInt() + " came through the broken line");
+					helper.setBlock(cut, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+				})
+				.thenWaitUntil(() -> check(helper, there.getAsInt() == count, there.getAsInt() + " came, not " + count))
+				.thenExecute(() -> check(helper, count(chest(helper, STOCK)) == stock[0] - 2 * count, count(chest(helper, STOCK)) + " left in the chest"))
+				.thenSucceed();
+	}
+
+	private static int count(Container container) {
+		int count = 0;
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			count += container.getItem(slot).getCount();
+		}
+		return count;
 	}
 
 	/** The list, its switch and what is on the way come back; an entry on the way with no item or no count is left out. */
