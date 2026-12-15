@@ -35,7 +35,7 @@ public interface PipeHost {
 
 	/**
 	 * Queues a stack to leave through the network; one queued stack enters the pipe each tick. The
-	 * stack is the pipe's from now on.
+	 * pipe keeps a copy: the stack given stays the caller's, here and in the two methods below.
 	 *
 	 * @param from        the face of this pipe the stack starts on, moving inwards: the side of the
 	 *                    inventory it was taken from

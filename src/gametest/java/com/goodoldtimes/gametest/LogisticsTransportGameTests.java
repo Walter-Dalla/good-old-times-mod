@@ -590,6 +590,22 @@ public class LogisticsTransportGameTests {
 		helper.succeed();
 	}
 
+	/** What the caller does with a stack after sending it does not reach the pipe. */
+	@GameTest
+	public void sentStackIsACopy(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		PipeHost host = logistics(helper, pos).host();
+		ItemStack stack = new ItemStack(Items.DIAMOND, 5);
+		host.sendUnrouted(stack, Direction.UP, 0.01F);
+		host.send(stack, Direction.UP, null, TransportMode.UNKNOWN);
+		host.sendUnassigned(stack, Direction.UP, TransportMode.UNKNOWN);
+		stack.setCount(0);
+		ticks(pipe(helper, pos), 2);
+		List<String> inside = pipe(helper, pos).items().stream().map(item -> text(item.stack())).toList();
+		check(helper, inside.equals(List.of("5 diamond", "5 diamond", "5 diamond")), "the pipe holds " + inside);
+		helper.succeed();
+	}
+
 	/** A logic a test steers and reads. */
 	private static final class Probe extends PipeLogic {
 		private int wrenches;

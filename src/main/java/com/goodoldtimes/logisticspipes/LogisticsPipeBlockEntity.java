@@ -678,12 +678,12 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 
 		@Override
 		public void send(ItemStack stack, Direction from, @Nullable UUID destination, TransportMode mode) {
-			queue(new Queued(stack, from, destination, mode, false));
+			queue(new Queued(stack.copy(), from, destination, mode, false));
 		}
 
 		@Override
 		public void sendUnassigned(ItemStack stack, Direction from, TransportMode mode) {
-			queue(new Queued(stack, from, null, mode, true));
+			queue(new Queued(stack.copy(), from, null, mode, true));
 		}
 
 		private void queue(Queued queued) {
@@ -696,7 +696,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		@Override
 		public void sendUnrouted(ItemStack stack, Direction from, float speed) {
 			if (!stack.isEmpty()) {
-				enter(stack, from, 0, speed, null);
+				enter(stack.copy(), from, 0, speed, null);
 			}
 		}
 
