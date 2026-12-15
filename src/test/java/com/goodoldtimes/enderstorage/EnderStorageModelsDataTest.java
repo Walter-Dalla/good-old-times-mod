@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -26,9 +27,8 @@ class EnderStorageModelsDataTest {
 	private static final Path ITEMS = ASSETS.resolve("items");
 	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures/item/ender_pouch");
 	private static final String POUCH = "good-old-times:item/ender_pouch/";
-	/** The colours 0…15 in the frequency's order. */
-	private static final List<String> COLOURS = List.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
-			"light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black");
+	/** The colour names 0…15 in the frequency's order. */
+	private static final List<String> COLOURS = IntStream.range(0, EnderFrequency.COLOURS).mapToObj(EnderFrequency::colourName).toList();
 
 	private static JsonObject read(Path file) throws IOException {
 		assertTrue(Files.isRegularFile(file), "missing " + file);
