@@ -84,6 +84,7 @@ Junta água da chuva e enche recipientes com ela. Código: `RainTankRule`.
 
 Compartimentos: 0 recipientes vazios, 1 produto.
 
+- **Ordem no tique:** primeiro o passo de trabalho, se houver energia; depois a chuva. A base comum das máquinas usa a mesma ordem em todas.
 - **A cada tique**, sem energia, três perguntas nesta ordem; a primeira resposta ruim vira o aviso da tela:
 
   | Pergunta | Se não | Aviso |
@@ -146,6 +147,8 @@ Diferença: no original, o tanque de chuva era recusado nos biomas de gelo e de 
 Diferença: no original, a engarrafadora recomeçava ao carregar o mundo: a contagem do recipiente em curso voltava aos 5 passos, e a energia já gasta nele se perdia. Aqui ela continua de onde parou; a contagem só recomeça se o que há para encher mudou (decisão do dono do projeto, 2026-12-15, para todas as máquinas).
 
 Diferença: o recipiente pendente do tanque de chuva não era salvo no original, e sair do mundo nessa hora o perdia. Aqui ele é salvo e restaurado (mesma decisão).
+
+Diferença: no original, o compartimento de produto do tanque de chuva aceitava qualquer item posto à mão. Aqui ele só entrega.
 
 Diferença: a automação do original seguia a regra dos canos do BuildCraft, que alcançavam qualquer face; aqui a mesma regra vale, em qualquer face, para todo bloco que use a busca de itens e de fluidos do Fabric, funis incluídos.
 
