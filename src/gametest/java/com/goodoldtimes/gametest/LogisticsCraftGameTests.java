@@ -37,6 +37,7 @@ import com.goodoldtimes.logisticspipes.RequestService;
 import com.goodoldtimes.logisticspipes.SatelliteLogic;
 import com.goodoldtimes.logisticspipes.SatelliteMenu;
 import com.goodoldtimes.logisticspipes.logic.GhostSlots.Ghost;
+import com.goodoldtimes.logisticspipes.request.CraftTemplate;
 import com.goodoldtimes.logisticspipes.routing.RouterNet;
 
 import com.mojang.authlib.GameProfile;
@@ -55,11 +56,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * In-world checks of Logistics Pipes: crafting pipes and satellites. The tests of a batch share one
@@ -578,6 +583,80 @@ public class LogisticsCraftGameTests {
 			holds(helper, MACHINE, Items.STICK, 1);
 			check(helper, saved(helper, CRAFTER).getCompoundOrEmpty("logic").getListOrEmpty("orders").isEmpty(), "the order is still there");
 		}).thenSucceed();
+	}
+
+	/** Clicks on the server: the counts stay from 1 to 127, what does not fit is refused, and the cursor keeps its stack. */
+	@GameTest
+	public void templateClicksKeepTheCountInBounds(GameTestHelper helper) {
+		crafterWithChest(helper);
+		CraftingLogic crafter = crafter(helper);
+		helper.startSequence().thenWaitUntil(() -> joined(helper, CRAFTER)).thenExecute(() -> {
+			ServerPlayer player = wrench(helper, CRAFTER);
+			CraftingPipeMenu menu = (CraftingPipeMenu) player.containerMenu;
+			ItemStack planks = new ItemStack(Items.OAK_PLANKS, 64);
+			for (int slot : new int[] {0, CraftTemplate.INPUTS - 1, CraftingLogic.RESULT_SLOT}) {
+				menu.setCarried(planks);
+				click(helper, menu, player, slot, false, false, 64);
+				menu.setCarried(ItemStack.EMPTY);
+				click(helper, menu, player, slot, true, true, 127);
+				menu.setCarried(planks);
+				click(helper, menu, player, slot, true, false, 127);
+				click(helper, menu, player, slot, false, false, 126);
+				click(helper, menu, player, slot, true, true, 126);
+				click(helper, menu, player, slot, false, true, 116);
+				check(helper, planks.getCount() == 64 && menu.getCarried() == planks, "the cursor holds " + menu.getCarried());
+				crafter.slots().set(slot, key(Items.OAK_PLANKS), 1);
+				click(helper, menu, player, slot, false, false, 0);
+			}
+			menu.setCarried(ItemStack.EMPTY);
+			player.closeContainer();
+		}).thenSucceed();
+	}
+
+	/** Clicks a slot of the template, which then has that count. */
+	private static void click(GameTestHelper helper, CraftingPipeMenu menu, ServerPlayer player, int slot, boolean right, boolean shift, int count) {
+		menu.clicked(slot, right ? 1 : 0, shift ? ContainerInput.QUICK_MOVE : ContainerInput.PICKUP, player);
+		Ghost<ItemKey> ghost = crafter(helper).slots().get(slot);
+		int now = ghost == null ? 0 : ghost.count();
+		check(helper, now == count && GhostMenu.ghostCount(menu.getSlot(slot)) == count, "slot " + slot + " has " + now + ", not " + count);
+	}
+
+	@GameTest
+	public void craftingMenuEndsWithItsPipe(GameTestHelper helper) {
+		crafterWithTable(helper).grid().setItem(0, new ItemStack(Items.OAK_LOG));
+		menuEndsWithItsPipe(helper, CRAFTER, 4);
+	}
+
+	@GameTest
+	public void satelliteMenuEndsWithItsPipe(GameTestHelper helper) {
+		helper.setBlock(SATELLITE, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+		menuEndsWithItsPipe(helper, SATELLITE, 2);
+	}
+
+	/** The pipe is broken under its open menu, and so in no network: the buttons do nothing, and the game closes the menu. */
+	private static void menuEndsWithItsPipe(GameTestHelper helper, BlockPos pos, int buttons) {
+		helper.startSequence().thenWaitUntil(() -> joined(helper, pos)).thenExecute(() -> {
+			ServerPlayer player = wrench(helper, pos);
+			player.setPos(Vec3.atCenterOf(helper.absolutePos(pos).above()));
+			AbstractContainerMenu menu = player.containerMenu;
+			check(helper, menu != player.inventoryMenu && menu.stillValid(player), "the menu is not open");
+			PipeLogic logic = pipe(helper, pos).logic();
+			String before = saved(logic, helper);
+			helper.setBlock(pos, Blocks.AIR);
+			for (int button = 0; button < buttons; button++) {
+				check(helper, !menu.clickMenuButton(player, button), "button " + button + " still works");
+			}
+			check(helper, saved(logic, helper).equals(before), "a button changed " + before + " to " + saved(logic, helper));
+			check(helper, !menu.stillValid(player), "the menu is still valid");
+			player.tick();
+			check(helper, player.containerMenu == player.inventoryMenu, "the menu is still open");
+		}).thenSucceed();
+	}
+
+	private static String saved(PipeLogic logic, GameTestHelper helper) {
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		logic.save(output);
+		return output.buildResult().toString();
 	}
 
 	/** A stack of three iron ingots sent to the pipe at {@code to} is lost: its chest gets one. */
