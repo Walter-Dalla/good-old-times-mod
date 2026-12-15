@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.forestry.ForestryBottling;
+import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.forestry.ForestryGenerator;
 import com.goodoldtimes.forestry.ForestryItems;
 import com.google.gson.JsonObject;
@@ -79,7 +80,8 @@ final class ForestryBottlingData {
 
 	/**
 	 * The rain tank, shaped 3 x 3 on the crafting table: iron ingots down the left and right
-	 * columns, glass at the top and bottom centre, a sturdy machine in the middle.
+	 * columns, glass at the top and bottom centre, a sturdy machine in the middle. The bottler:
+	 * empty cans in the corners, glass at the centre of each side, a sturdy machine in the middle.
 	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -96,6 +98,10 @@ final class ForestryBottlingData {
 							.define('#', Items.GLASS).define('X', ConventionalItemTags.IRON_INGOTS).define('Y', ForestryItems.STURDY_MACHINE)
 							.unlockedBy("has_sturdy_machine", has(ForestryItems.STURDY_MACHINE))
 							.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(ForestryBottling.RAIN_TANK_ID)));
+					shaped(RecipeCategory.MISC, ForestryBottling.BOTTLER_ITEM).pattern("X#X").pattern("#Y#").pattern("X#X")
+							.define('#', Items.GLASS).define('X', ForestryContainers.CAN).define('Y', ForestryItems.STURDY_MACHINE)
+							.unlockedBy("has_sturdy_machine", has(ForestryItems.STURDY_MACHINE))
+							.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(ForestryBottling.BOTTLER_ID)));
 				}
 			};
 		}
@@ -115,6 +121,7 @@ final class ForestryBottlingData {
 		@Override
 		public void generate() {
 			dropSelf(ForestryBottling.RAIN_TANK);
+			dropSelf(ForestryBottling.BOTTLER);
 		}
 
 		@Override
@@ -132,6 +139,7 @@ final class ForestryBottlingData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			machineModels(generators, ForestryBottling.RAIN_TANK, ForestryBottling.RAIN_TANK_ID);
+			machineModels(generators, ForestryBottling.BOTTLER, ForestryBottling.BOTTLER_ID);
 		}
 
 		@Override

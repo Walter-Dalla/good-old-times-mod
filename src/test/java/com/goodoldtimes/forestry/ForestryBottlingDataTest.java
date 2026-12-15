@@ -23,8 +23,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 /**
- * Reads the data of Forestry's rain tank written by {@code runDatagen} and the lang files as plain
- * JSON: the recipe, the models, the loot, the tool and the names. No game class is loaded.
+ * Reads the data of Forestry's rain tank and bottler written by {@code runDatagen} and the lang files as plain
+ * JSON: the recipes, the models, the loot, the tool and the names. No game class is loaded.
  */
 class ForestryBottlingDataTest {
 	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
@@ -55,12 +55,20 @@ class ForestryBottlingDataTest {
 				NS + "rain_tank", 1), shaped("rain_tank"));
 	}
 
+	/** Empty cans in the corners, glass at the centre of each side, a sturdy machine in the middle. */
+	@Test
+	void bottlerRecipe() throws IOException {
+		assertEquals(new Shaped(List.of("X#X", "#Y#", "X#X"),
+				new TreeMap<>(Map.of("#", "minecraft:glass", "X", NS + "forestry_can", "Y", NS + "sturdy_machine")),
+				NS + "bottler", 1), shaped("bottler"));
+	}
+
 	/**
 	 * The block uses one model with no elements (its renderer draws the machine) for every facing;
 	 * the item shows the bio generator's boxes with the machine's own sheets, which exist.
 	 */
 	@ParameterizedTest
-	@ValueSource(strings = "rain_tank")
+	@ValueSource(strings = {"rain_tank", "bottler"})
 	void machineModels(String id) throws IOException {
 		JsonObject variants = ForestryDataTest.read(ASSETS.resolve("blockstates/" + id + ".json")).getAsJsonObject("variants");
 		assertEquals(1, variants.size());
@@ -88,7 +96,7 @@ class ForestryBottlingDataTest {
 
 	/** The machine drops itself, one item, and a pickaxe is its tool. */
 	@ParameterizedTest
-	@ValueSource(strings = "rain_tank")
+	@ValueSource(strings = {"rain_tank", "bottler"})
 	void machineDropsItselfToAPickaxe(String id) throws IOException {
 		JsonArray pools = ForestryDataTest.read(DATA.resolve("loot_table/blocks/" + id + ".json")).getAsJsonArray("pools");
 		assertEquals(1, pools.size());
@@ -104,6 +112,8 @@ class ForestryBottlingDataTest {
 		return Stream.of(
 				Arguments.of("block.good-old-times.rain_tank", "Rain Tank", "Tanque de Chuva"),
 				Arguments.of("container.good-old-times.rain_tank", "Rain Tank", "Tanque de Chuva"),
+				Arguments.of("block.good-old-times.bottler", "Bottler", "Engarrafadora"),
+				Arguments.of("container.good-old-times.bottler", "Bottler", "Engarrafadora"),
 				Arguments.of("error.good-old-times.forestry.invalid_biome", "It never rains in this biome", "Nunca chove neste bioma"),
 				Arguments.of("error.good-old-times.forestry.no_sky", "No open sky above", "Sem céu aberto acima"),
 				Arguments.of("error.good-old-times.forestry.not_raining", "It is not raining", "Não está chovendo"),
