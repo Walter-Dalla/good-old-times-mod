@@ -486,6 +486,8 @@ public class BuildCraftItemPipeGameTests {
 			check(helper, kept.size() == 1 && kept.get(0).stack().is(Items.DIAMOND) && kept.get(0).stack().getCount() == 6,
 					"the new pipe holds " + kept.size() + " items");
 			check(helper, "kept".equals(kept.get(0).tag()), "the tag became " + kept.get(0).tag());
+			// The new pipe saves with the registered codec, which does not know this tag.
+			kept.get(0).setTag(null);
 		});
 	}
 
@@ -718,17 +720,29 @@ public class BuildCraftItemPipeGameTests {
 		}
 	}
 
+	/** Writes and reads nothing: registered for the whole game, it changes no other test. */
+	private static final ItemPipeBlockEntity.TagCodec NO_TAG = new ItemPipeBlockEntity.TagCodec() {
+		@Override
+		public void save(ValueOutput out, Object tag) {
+		}
+
+		@Override
+		public Object load(ValueInput in) {
+			return null;
+		}
+	};
+
 	/** Once a codec is registered, by the mod or by this test, another one is refused. */
 	@GameTest
 	public void tagCodecIsRegisteredOnce(GameTestHelper helper) {
 		try {
-			ItemPipeBlockEntity.setTagCodec(STRING_TAG);
+			ItemPipeBlockEntity.setTagCodec(NO_TAG);
 		} catch (IllegalStateException alreadyRegistered) {
 			helper.succeed();
 			return;
 		}
 		try {
-			ItemPipeBlockEntity.setTagCodec(STRING_TAG);
+			ItemPipeBlockEntity.setTagCodec(NO_TAG);
 		} catch (IllegalStateException refused) {
 			helper.succeed();
 			return;
