@@ -3,6 +3,7 @@ package com.goodoldtimes.musicbox;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -21,6 +22,9 @@ public class MusicBoxBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+		if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof MusicBoxBlockEntity box) {
+			MusicBoxPayloads.sendOpenScreen(server, pos, box.song());
+		}
 		return InteractionResult.SUCCESS;
 	}
 

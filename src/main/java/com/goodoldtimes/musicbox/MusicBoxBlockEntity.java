@@ -1,6 +1,7 @@
 package com.goodoldtimes.musicbox;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -38,6 +39,14 @@ public class MusicBoxBlockEntity extends BlockEntity {
 
 	/** Server tick: {@link MusicBoxRule#step} on the neighbour signal. */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, MusicBoxBlockEntity box) {
+		MusicBoxRule.Step step = MusicBoxRule.step(box.powered, level.hasNeighborSignal(pos));
+		if (step.powered() != box.powered) {
+			box.powered = step.powered();
+			box.setChanged();
+		}
+		if (step.play() && level instanceof ServerLevel server) {
+			MusicBoxPayloads.broadcastPlay(server, pos, box.song);
+		}
 	}
 
 	@Override

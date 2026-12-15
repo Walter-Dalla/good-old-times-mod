@@ -5,6 +5,8 @@ import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Registry;
@@ -45,5 +47,9 @@ public final class MusicBox {
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
 		CoreCreativeTab.add(ITEM);
+		PayloadTypeRegistry.clientboundPlay().register(MusicBoxPayloads.OpenScreen.TYPE, MusicBoxPayloads.OpenScreen.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MusicBoxPayloads.Play.TYPE, MusicBoxPayloads.Play.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(MusicBoxPayloads.SelectSong.TYPE, MusicBoxPayloads.SelectSong.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(MusicBoxPayloads.SelectSong.TYPE, MusicBoxPayloads::receiveSelect);
 	}
 }
