@@ -45,7 +45,10 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the BuildCraft pipes that carry items. */
@@ -535,6 +538,178 @@ public class BuildCraftItemPipeGameTests {
 			}
 			helper.succeed();
 		});
+	}
+
+	/** Saves a tag that is a string. */
+	private static final ItemPipeBlockEntity.TagCodec STRING_TAG = new ItemPipeBlockEntity.TagCodec() {
+		@Override
+		public void save(ValueOutput out, Object tag) {
+			out.putString("text", (String) tag);
+		}
+
+		@Override
+		public Object load(ValueInput in) {
+			return in.getString("text").orElse(null);
+		}
+	};
+
+	/** A new pipe block entity like {@code pipe}, out of the level, loaded from {@code tag}; null {@code codec} = the registered one. */
+	private static ItemPipeBlockEntity reload(GameTestHelper helper, ItemPipeBlockEntity pipe, CompoundTag tag, ItemPipeBlockEntity.TagCodec codec) {
+		ItemPipeBlockEntity loaded = new ItemPipeBlockEntity(pipe.getBlockPos(), pipe.getBlockState());
+		if (codec != null) {
+			loaded.setTagCodecForTest(codec);
+		}
+		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		return loaded;
+	}
+
+	/**
+	 * Two items in a cobblestone pipe, one with a tag: saved and loaded, each comes back with its
+	 * stack and the tagged one with its tag. The update tag has no trace of it, and a pipe that
+	 * cannot read the tag keeps the item.
+	 */
+	@GameTest
+	public void itemTagSurvivesSaveAndLoadInAPlainPipe(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos.west(), Blocks.CHEST);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		insert(helper, pos, Direction.WEST, new ItemStack(Items.DIAMOND, 3));
+		insert(helper, pos, Direction.WEST, new ItemStack(Items.DIAMOND, 4));
+		ItemPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.setTagCodecForTest(STRING_TAG);
+		pipe.items().get(0).setTag("to the north");
+
+		CompoundTag saved = pipe.saveWithFullMetadata(helper.getLevel().registryAccess());
+		List<TravelingItem<ItemStack>> after = reload(helper, pipe, saved, STRING_TAG).items();
+		check(helper, after.size() == 2, "loaded " + after.size() + " items");
+		check(helper, after.get(0).stack().getCount() == 3 && "to the north".equals(after.get(0).tag()), "the tagged item came back as "
+				+ after.get(0).stack() + " with " + after.get(0).tag());
+		check(helper, after.get(1).stack().getCount() == 4 && after.get(1).tag() == null, "the plain item came back as "
+				+ after.get(1).stack() + " with " + after.get(1).tag());
+
+		CompoundTag update = pipe.getUpdateTag(helper.getLevel().registryAccess());
+		check(helper, update.contains("items") && !update.toString().contains("routing"), "the update tag: " + update);
+
+		List<TravelingItem<ItemStack>> unread = reload(helper, pipe, saved, null).items();
+		check(helper, unread.size() == 2 && unread.get(0).stack().getCount() == 3, "without the codec, loaded " + unread.size() + " items");
+		check(helper, !"to the north".equals(unread.get(0).tag()), "a tag read without its codec");
+		helper.succeed();
+	}
+
+	/** A tagged item goes from one cobblestone pipe into the next with its tag. */
+	@GameTest(maxTicks = 300)
+	public void itemTagCrossesTwoPipes(GameTestHelper helper) {
+		BlockPos first = new BlockPos(2, 2, 3);
+		helper.setBlock(first.west(), Blocks.CHEST);
+		helper.setBlock(first, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(first.east(), BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(first.east(2), Blocks.CHEST);
+		insert(helper, first, Direction.WEST, new ItemStack(Items.DIAMOND));
+		pipe(helper, first).setTagCodecForTest(STRING_TAG);
+		pipe(helper, first.east()).setTagCodecForTest(STRING_TAG);
+		String tag = "to the east";
+		pipe(helper, first).items().get(0).setTag(tag);
+		helper.succeedWhen(() -> {
+			List<TravelingItem<ItemStack>> there = pipe(helper, first.east()).items();
+			check(helper, there.size() == 1, "the second pipe holds " + there.size() + " items");
+			check(helper, there.get(0).tag() == tag, "the tag became " + there.get(0).tag());
+		});
+	}
+
+	/** An ordinary item is saved as before, with no {@code routing}, also by a pipe that has a codec. */
+	@GameTest
+	public void itemWithoutTagSavesNoRoutingChild(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos.west(), Blocks.CHEST);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		insert(helper, pos, Direction.WEST, new ItemStack(Items.DIAMOND));
+		ItemPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.setTagCodecForTest(STRING_TAG);
+		CompoundTag saved = pipe.saveWithFullMetadata(helper.getLevel().registryAccess());
+		CompoundTag item = saved.getListOrEmpty("items").getCompoundOrEmpty(0);
+		check(helper, item.contains("stack") && !item.contains("routing"), "saved as " + item);
+		List<TravelingItem<ItemStack>> after = reload(helper, pipe, saved, STRING_TAG).items();
+		check(helper, after.size() == 1 && after.get(0).tag() == null, "loaded " + after.size() + " items");
+		helper.succeed();
+	}
+
+	/**
+	 * A pipe that extends the item pipe, between two chests: it sends diamonds on to the east chest,
+	 * where it takes them itself, holds emeralds, and drives every item at a fifth of a block per
+	 * tick. Nothing reaches the chest nor the ground.
+	 */
+	@GameTest(maxTicks = 60)
+	public void subclassDecidesHoldsAndTakesItems(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos.west(), Blocks.CHEST);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(pos.east(), Blocks.CHEST);
+		RoutingPipe pipe = new RoutingPipe(helper.absolutePos(pos), helper.getBlockState(pos));
+		helper.getLevel().setBlockEntity(pipe);
+		insert(helper, pos, Direction.WEST, new ItemStack(Items.DIAMOND, 2));
+		insert(helper, pos, Direction.WEST, new ItemStack(Items.EMERALD, 5));
+		check(helper, pipe.items().get(0).speed() == 0.2F, "the item entered at " + pipe.items().get(0).speed());
+		helper.runAfterDelay(20, () -> {
+			check(helper, pipe.seen.equals(List.of("held 5 emerald", "arrived 2 diamond east")), "seen: " + pipe.seen);
+			check(helper, pipe.items().isEmpty(), "the pipe still holds " + pipe.items().size() + " items");
+			check(helper, chest(helper, pos.east()).isEmpty(), "an item went into the chest");
+			check(helper, groundCount(helper, Items.DIAMOND) + groundCount(helper, Items.EMERALD) == 0, "items on the ground");
+			helper.succeed();
+		});
+	}
+
+	/** Its routing is a field, set only after the item pipe's own constructor. */
+	private static final class RoutingPipe extends ItemPipeBlockEntity {
+		private final List<String> seen = new ArrayList<>();
+		private final ItemPipeRule.Routing<ItemStack> routing = new ItemPipeRule.Routing<>() {
+			@Override
+			public ItemPipeRule.Decision route(TravelingItem<ItemStack> item, List<MjSide> open) {
+				return item.stack().is(Items.EMERALD) ? new ItemPipeRule.Decision.Hold() : new ItemPipeRule.Decision.Exit(MjSide.EAST);
+			}
+
+			@Override
+			public float enteringSpeed(TravelingItem<ItemStack> item, float speed, boolean powered) {
+				return 0.2F;
+			}
+		};
+
+		RoutingPipe(BlockPos pos, BlockState state) {
+			super(BuildCraftTransport.ITEM_PIPE, pos, state);
+		}
+
+		@Override
+		protected ItemPipeRule.Routing<ItemStack> routing() {
+			return routing;
+		}
+
+		@Override
+		protected void held(TravelingItem<ItemStack> item) {
+			seen.add("held " + item.stack().getCount() + " " + BuiltInRegistries.ITEM.getKey(item.stack().getItem()).getPath());
+		}
+
+		@Override
+		protected boolean arrived(TravelingItem<ItemStack> item, Direction face) {
+			seen.add("arrived " + item.stack().getCount() + " " + BuiltInRegistries.ITEM.getKey(item.stack().getItem()).getPath() + " " + face.getName());
+			return true;
+		}
+	}
+
+	/** Once a codec is registered, by the mod or by this test, another one is refused. */
+	@GameTest
+	public void tagCodecIsRegisteredOnce(GameTestHelper helper) {
+		try {
+			ItemPipeBlockEntity.setTagCodec(STRING_TAG);
+		} catch (IllegalStateException alreadyRegistered) {
+			helper.succeed();
+			return;
+		}
+		try {
+			ItemPipeBlockEntity.setTagCodec(STRING_TAG);
+		} catch (IllegalStateException refused) {
+			helper.succeed();
+			return;
+		}
+		check(helper, false, "a second codec was taken");
 	}
 
 	/** Puts {@code stack} in the pipe at {@code pos} through its item storage on {@code face}; the count taken. */
