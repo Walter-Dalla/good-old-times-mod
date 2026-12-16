@@ -3,6 +3,10 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.chest;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
+import static com.goodoldtimes.gametest.LogisticsTestKit.holds;
+import static com.goodoldtimes.gametest.LogisticsTestKit.joined;
+import static com.goodoldtimes.gametest.LogisticsTestKit.key;
+import static com.goodoldtimes.gametest.LogisticsTestKit.request;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -304,7 +308,7 @@ public class LogisticsCraftGameTests {
 		chest(helper, STOCK).setItem(0, new ItemStack(Items.OAK_PLANKS, 10));
 		recipe(helper, CRAFTER, Map.of(0, Items.OAK_PLANKS), 2, Items.STICK, 4);
 		helper.startSequence().thenWaitUntil(() -> allRouted(helper, CRAFTER))
-				.thenExecute(() -> check(helper, request(helper, Items.STICK, 4, null), "refused"))
+				.thenExecute(() -> check(helper, request(helper, REQUEST, Items.STICK, 4, null), "refused"))
 				.thenWaitUntil(() -> holds(helper, TARGET, Items.STICK, 4)).thenIdle(30).thenExecute(() -> {
 					holds(helper, TARGET, Items.STICK, 4);
 					holds(helper, STOCK, Items.OAK_PLANKS, 8);
@@ -320,7 +324,7 @@ public class LogisticsCraftGameTests {
 			allRouted(helper, CRAFTER);
 			allRouted(helper, SATELLITE);
 			heldBy(helper, 7031, SATELLITE);
-		}).thenExecute(() -> check(helper, request(helper, Items.EMERALD, 1, null), "refused"))
+		}).thenExecute(() -> check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused"))
 				.thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
 	}
 
@@ -341,7 +345,7 @@ public class LogisticsCraftGameTests {
 			route(helper, CRAFTER, SATELLITE);
 		}).thenExecute(() -> {
 			check(helper, net(helper).satellite(7041) == null, "the satellite's logic ticked already");
-			check(helper, request(helper, Items.EMERALD, 1, null), "refused");
+			check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused");
 			heldBy(helper, 7041, SATELLITE);
 		}).thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
 	}
@@ -372,7 +376,7 @@ public class LogisticsCraftGameTests {
 		}).thenWaitUntil(() -> {
 			allRouted(helper, CRAFTER);
 			allRouted(helper, SATELLITE);
-		}).thenExecute(() -> check(helper, request(helper, Items.EMERALD, 1, null), "refused"))
+		}).thenExecute(() -> check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused"))
 				.thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
 	}
 
@@ -437,7 +441,7 @@ public class LogisticsCraftGameTests {
 		helper.startSequence().thenWaitUntil(() -> {
 			allRouted(helper, CRAFTER);
 			heldBy(helper, 7051, apart);
-		}).thenExecute(() -> check(helper, request(helper, Items.EMERALD, 1, null), "refused")).thenWaitUntil(() -> {
+		}).thenExecute(() -> check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused")).thenWaitUntil(() -> {
 			for (Item item : List.of(Items.IRON_INGOT, Items.DIRT, Items.GOLD_INGOT, Items.DIAMOND)) {
 				holds(helper, MACHINE, item, 1);
 			}
@@ -455,7 +459,7 @@ public class LogisticsCraftGameTests {
 			int[] counts = {1, 2, 2};
 			int[] extras = {3, 1, 1};
 			for (int i = 0; i < counts.length; i++) {
-				check(helper, request(helper, Items.STICK, counts[i], null) == i < 2, "request " + i + " went the other way");
+				check(helper, request(helper, REQUEST, Items.STICK, counts[i], null) == i < 2, "request " + i + " went the other way");
 				check(helper, crafter(helper).extras(key(Items.STICK)) == extras[i], "after request " + i + " extras are " + crafter(helper).extras(key(Items.STICK)));
 			}
 			check(helper, crafter(helper).extras(key(Items.IRON_INGOT)) == 0, "another item has extras");
@@ -477,7 +481,7 @@ public class LogisticsCraftGameTests {
 		helper.startSequence().thenWaitUntil(() -> {
 			allRouted(helper, CRAFTER);
 			route(helper, REQUEST, far);
-		}).thenExecute(() -> check(helper, request(helper, Items.DIAMOND, 1, null), "refused"))
+		}).thenExecute(() -> check(helper, request(helper, REQUEST, Items.DIAMOND, 1, null), "refused"))
 				.thenWaitUntil(() -> {
 					holds(helper, TARGET, Items.DIAMOND, 1);
 					int dropped = BuildCraftItemPipeGameTests.groundCount(helper, Items.DIAMOND);
@@ -675,7 +679,7 @@ public class LogisticsCraftGameTests {
 		recipe(helper, CRAFTER, Map.of(0, Items.IRON_INGOT), 1, Items.EMERALD, 1);
 		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT));
 		helper.startSequence().thenWaitUntil(() -> allRouted(helper, CRAFTER))
-				.thenExecute(() -> check(helper, request(helper, Items.EMERALD, 1, null), "refused"))
+				.thenExecute(() -> check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused"))
 				.thenWaitUntil(() -> holds(helper, STOCK, Items.IRON_INGOT, 0))
 				.thenExecute(() -> helper.setBlock(cut, Blocks.AIR))
 				.thenWaitUntil(() -> check(helper, BuildCraftItemPipeGameTests.groundCount(helper, Items.IRON_INGOT) == 1, "the ingot did not fall"))
@@ -767,7 +771,7 @@ public class LogisticsCraftGameTests {
 					told.add(((TranslatableContents) message.getContents()).getKey());
 				}
 			};
-			check(helper, !request(helper, Items.STICK, 1, player), "it was ordered");
+			check(helper, !request(helper, REQUEST, Items.STICK, 1, player), "it was ordered");
 			check(helper, told.equals(List.of("message.good-old-times.logistics.request_loop")), "told " + told);
 			ListTag orders = saved(helper, CRAFTER).getCompoundOrEmpty("logic").getListOrEmpty("orders");
 			check(helper, orders.isEmpty(), "ordered " + orders);
@@ -985,10 +989,6 @@ public class LogisticsCraftGameTests {
 		return pipe(helper, CRAFTER).logic(CraftingLogic.class);
 	}
 
-	private static ItemKey key(Item item) {
-		return ItemKey.of(new ItemStack(item));
-	}
-
 	/** Opens the menu of the crafting pipe and presses one of its buttons. */
 	private static void press(GameTestHelper helper, int button) {
 		ServerPlayer player = wrench(helper, CRAFTER);
@@ -1063,11 +1063,6 @@ public class LogisticsCraftGameTests {
 		slots.set(CraftingLogic.RESULT_SLOT, key(result), count);
 	}
 
-	/** The request pipe asks for an item. */
-	private static boolean request(GameTestHelper helper, Item item, int count, ServerPlayer player) {
-		return RequestService.request(helper.getLevel(), pipe(helper, REQUEST).routerId(), key(item), count, player);
-	}
-
 	/** The request pipe reaches the provider and the pipe at {@code pos}, the provider reaches it, and it reaches the request pipe. */
 	private static void allRouted(GameTestHelper helper, BlockPos pos) {
 		route(helper, REQUEST, PROVIDER);
@@ -1107,15 +1102,6 @@ public class LogisticsCraftGameTests {
 		}
 		helper.setBlock(PROVIDER, LogisticsBlocks.block(LogisticsPipeKind.PROVIDER));
 		helper.setBlock(REQUEST, LogisticsBlocks.block(end));
-	}
-
-	private static void holds(GameTestHelper helper, BlockPos pos, Item item, int count) {
-		int there = chest(helper, pos).countItem(item);
-		check(helper, there == count, there + " of " + item + " in the chest at " + pos + ", not " + count);
-	}
-
-	private static void joined(GameTestHelper helper, BlockPos pos) {
-		check(helper, pipe(helper, pos).host().joined(), "the pipe at " + pos + " is in no network");
 	}
 
 	private static void route(GameTestHelper helper, BlockPos from, BlockPos to) {

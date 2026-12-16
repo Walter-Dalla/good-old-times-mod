@@ -1,5 +1,7 @@
 package com.goodoldtimes.gametest;
 
+import static com.goodoldtimes.gametest.LogisticsTestKit.key;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -349,7 +351,7 @@ public class LogisticsKitGameTests {
 	/** Twenty redstone in ghost slot 0 and the rest empty; the player gets diamonds in hotbar slot 0 and an apple in the off hand. */
 	private static GhostContainer guarded(Player player) {
 		GhostContainer ghosts = new GhostContainer(9, 64);
-		ghosts.set(0, keyOf(Items.REDSTONE), 20);
+		ghosts.set(0, key(Items.REDSTONE), 20);
 		player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
 		player.getInventory().setItem(Inventory.SLOT_OFFHAND, new ItemStack(Items.APPLE, 3));
 		return ghosts;
@@ -450,7 +452,7 @@ public class LogisticsKitGameTests {
 		helper.getBlockEntity(otherHalf, ChestBlockEntity.class).setItem(26, new ItemStack(Items.GOLD_INGOT));
 		Storage<ItemVariant> whole = beside(helper, Direction.WEST);
 		check(helper, Inventories.slotCount(whole) == 54, "a double chest of " + Inventories.slotCount(whole) + " slots");
-		check(helper, Inventories.count(whole, keyOf(Items.DIAMOND)) == 1 && Inventories.count(whole, keyOf(Items.GOLD_INGOT)) == 1,
+		check(helper, Inventories.count(whole, key(Items.DIAMOND)) == 1 && Inventories.count(whole, key(Items.GOLD_INGOT)) == 1,
 				"a half is missing: " + Inventories.slots(whole));
 		Storage<ItemVariant> fromTheOther = Inventories.at(helper.getLevel(), helper.absolutePos(PIPE.north()), facing(helper, Direction.WEST), null);
 		check(helper, Inventories.slots(fromTheOther).equals(Inventories.slots(whole)), "the halves list the slots in two orders");
@@ -466,7 +468,7 @@ public class LogisticsKitGameTests {
 		chest.setItem(3, worn(Items.IRON_PICKAXE, 99));
 		chest.setItem(4, enchanted(helper, 1));
 		Storage<ItemVariant> storage = beside(helper, Direction.EAST);
-		ItemKey pickaxe = keyOf(Items.IRON_PICKAXE);
+		ItemKey pickaxe = key(Items.IRON_PICKAXE);
 		check(helper, Inventories.count(storage, pickaxe) == 3, "counts " + Inventories.count(storage, pickaxe));
 		ItemStack taken = Inventories.take(storage, pickaxe, 2);
 		check(helper, taken.is(Items.IRON_PICKAXE) && taken.getCount() == 1 && taken.getDamageValue() == 30, "took " + taken);
@@ -482,17 +484,17 @@ public class LogisticsKitGameTests {
 			chest.setItem(slot, new ItemStack(Items.REDSTONE, 64));
 		}
 		Storage<ItemVariant> storage = beside(helper, Direction.EAST);
-		ItemKey redstone = keyOf(Items.REDSTONE);
+		ItemKey redstone = key(Items.REDSTONE);
 		check(helper, Inventories.room(storage, redstone) == 0, "room " + Inventories.room(storage, redstone));
 		chest.setItem(5, new ItemStack(Items.REDSTONE, 60));
 		check(helper, Inventories.room(storage, redstone) == 4, "room " + Inventories.room(storage, redstone));
-		check(helper, Inventories.room(storage, keyOf(Items.DIAMOND)) == 0, "room for a diamond");
+		check(helper, Inventories.room(storage, key(Items.DIAMOND)) == 0, "room for a diamond");
 		ItemStack given = new ItemStack(Items.REDSTONE, 10);
 		ItemStack rest = Inventories.insert(storage, given);
 		check(helper, rest.is(Items.REDSTONE) && rest.getCount() == 6 && given.getCount() == 10, "left over " + rest + " of " + given);
 		check(helper, chest.getItem(5).getCount() == 64, "slot 5 holds " + chest.getItem(5));
 		chest.setItem(5, ItemStack.EMPTY);
-		check(helper, Inventories.room(storage, keyOf(Items.DIAMOND)) == 64, "room " + Inventories.room(storage, keyOf(Items.DIAMOND)));
+		check(helper, Inventories.room(storage, key(Items.DIAMOND)) == 64, "room " + Inventories.room(storage, key(Items.DIAMOND)));
 		check(helper, chest.getItem(5).isEmpty(), "asking for room put something in");
 		helper.succeed();
 	}
@@ -509,10 +511,10 @@ public class LogisticsKitGameTests {
 		check(helper, chest.getItem(2).getCount() == 10 && chest.getItem(7).getCount() == 6, "left " + Inventories.slots(storage));
 		check(helper, Inventories.take(storage, 0, 4).isEmpty(), "an empty slot gave something");
 		check(helper, Inventories.take(storage, 27, 4).isEmpty(), "a slot past the end gave something");
-		taken = Inventories.take(storage, keyOf(Items.REDSTONE), 12);
+		taken = Inventories.take(storage, key(Items.REDSTONE), 12);
 		check(helper, taken.getCount() == 12, "took " + taken);
 		check(helper, chest.getItem(2).isEmpty() && chest.getItem(7).getCount() == 4, "left " + Inventories.slots(storage));
-		check(helper, Inventories.take(storage, keyOf(Items.REDSTONE), 12).getCount() == 4, "the last four did not come");
+		check(helper, Inventories.take(storage, key(Items.REDSTONE), 12).getCount() == 4, "the last four did not come");
 		helper.succeed();
 	}
 
@@ -522,7 +524,7 @@ public class LogisticsKitGameTests {
 		ChestBlockEntity chest = chest(helper, PIPE.east());
 		chest.setItem(2, new ItemStack(Items.REDSTONE, 10));
 		Storage<ItemVariant> storage = beside(helper, Direction.EAST);
-		ItemKey redstone = keyOf(Items.REDSTONE);
+		ItemKey redstone = key(Items.REDSTONE);
 		try (Transaction outer = Transaction.openOuter()) {
 			ItemStack taken = Inventories.take(storage, redstone, 4);
 			check(helper, taken.is(Items.REDSTONE) && taken.getCount() == 4, "took " + taken);
@@ -577,9 +579,9 @@ public class LogisticsKitGameTests {
 		furnace.setItem(1, new ItemStack(Items.COAL, 2));
 		Storage<ItemVariant> touching = Inventories.at(level, pipe, east, null);
 		Storage<ItemVariant> top = Inventories.at(level, pipe, east, Direction.UP);
-		check(helper, Inventories.count(touching, keyOf(Items.COAL)) == 2 && Inventories.count(touching, keyOf(Items.RAW_IRON)) == 0,
+		check(helper, Inventories.count(touching, key(Items.COAL)) == 2 && Inventories.count(touching, key(Items.RAW_IRON)) == 0,
 				"the side shows " + Inventories.slots(touching));
-		check(helper, Inventories.count(top, keyOf(Items.RAW_IRON)) == 3 && Inventories.count(top, keyOf(Items.COAL)) == 0,
+		check(helper, Inventories.count(top, key(Items.RAW_IRON)) == 3 && Inventories.count(top, key(Items.COAL)) == 0,
 				"the top shows " + Inventories.slots(top));
 		helper.succeed();
 	}
@@ -604,12 +606,8 @@ public class LogisticsKitGameTests {
 		return storage;
 	}
 
-	private static ItemKey keyOf(Item item) {
-		return ItemKey.of(new ItemStack(item));
-	}
-
 	private static void checkSlot(GameTestHelper helper, List<ProviderRule.Slot<ItemKey>> slots, int slot, Item item, int count) {
-		check(helper, slots.get(slot).equals(new ProviderRule.Slot<>(keyOf(item), count)), "slot " + slot + " is " + slots.get(slot));
+		check(helper, slots.get(slot).equals(new ProviderRule.Slot<>(key(item), count)), "slot " + slot + " is " + slots.get(slot));
 	}
 
 	private static final BlockPos MENU_BLOCK = new BlockPos(2, 2, 2);

@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -9,6 +10,7 @@ import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
+import com.goodoldtimes.logisticspipes.LogisticsDisplay;
 import com.goodoldtimes.logisticspipes.LogisticsLevel;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
@@ -17,6 +19,7 @@ import com.goodoldtimes.logisticspipes.routing.RouterNet;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
@@ -24,6 +27,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -369,6 +373,58 @@ public class LogisticsNetworkGameTests {
 		check(helper, LogisticsLevel.of(end) != there, "the network outlived its level");
 		check(helper, LogisticsLevel.of(helper.getLevel()) == here, "another level lost its network");
 		helper.succeed();
+	}
+
+	/**
+	 * When the server stops, every network and every display is forgotten, and a pipe placed later
+	 * joins a network of its own. The stop is told to the whole mod, and the networks of all the
+	 * dimensions go, so the test is in the Nether: no test of the Overworld runs beside it. The start
+	 * that follows gives back to the rest of the mod what it keeps of a running server.
+	 */
+	@GameTest(dimension = "minecraft:the_nether", maxTicks = 100)
+	public void networkIsEmptyAfterTheServerStopHook(GameTestHelper helper) {
+		BlockPos first = new BlockPos(1, 2, 1);
+		BlockPos last = first.east(2);
+		BlockPos later = new BlockPos(3, 2, 5);
+		line(helper, first, Direction.EAST, 1);
+		RouterNet[] old = new RouterNet[1];
+		UUID[] ids = new UUID[2];
+		helper.startSequence().thenWaitUntil(() -> seeEachOther(helper, first, Direction.EAST, last, 2))
+				.thenExecute(() -> {
+					ServerLevel level = helper.getLevel();
+					old[0] = LogisticsLevel.of(level);
+					ids[0] = pipe(helper, first).routerId();
+					ids[1] = pipe(helper, last).routerId();
+					ServerPlayer player = helper.makeMockServerPlayerInLevel();
+					LogisticsDisplay.show(player, pipe(helper, first), router -> true);
+					boolean shown = LogisticsDisplay.keptForTest(player.getUUID());
+					boolean found = LogisticsLevel.pipe(level, ids[0]) == pipe(helper, first) && LogisticsLevel.pipe(level, ids[1]) == pipe(helper, last);
+
+					ServerLifecycleEvents.SERVER_STOPPED.invoker().onServerStopped(level.getServer());
+					ServerLifecycleEvents.SERVER_STARTED.invoker().onServerStarted(level.getServer());
+
+					boolean kept = LogisticsDisplay.keptForTest(player.getUUID());
+					level.getServer().getPlayerList().remove(player);
+					check(helper, shown && found, "before the stop: shown " + shown + ", found " + found);
+					check(helper, !kept, "the display outlived the server");
+					check(helper, LogisticsLevel.of(level) != old[0], "the network outlived the server");
+					for (UUID id : ids) {
+						check(helper, !LogisticsLevel.of(level).reachable(id, id) && LogisticsLevel.pipe(level, id) == null, "a router outlived the server");
+					}
+					for (int i = 0; i < 3; i++) {
+						helper.setBlock(first.east(i), Blocks.AIR);
+					}
+					helper.setBlock(later, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+				})
+				.thenWaitUntil(() -> check(helper, pipe(helper, later).net() != null, "the pipe placed later is in no network"))
+				.thenExecute(() -> {
+					LogisticsPipeBlockEntity pipe = pipe(helper, later);
+					check(helper, pipe.net() == LogisticsLevel.of(helper.getLevel()) && pipe.net() != old[0], "the pipe placed later joined the old network");
+					check(helper, pipe.net().byCost(pipe.routerId()).equals(List.of(pipe.routerId())), "it reaches " + pipe.net().byCost(pipe.routerId()));
+					check(helper, pipe.net().offset(pipe.routerId()) == 1, "it is not the first of its network");
+					check(helper, LogisticsLevel.pipe(helper.getLevel(), pipe.routerId()) == pipe, "the network does not find it");
+				})
+				.thenSucceed();
 	}
 
 	/** The very block entity that was removed, put back in its place, joins again under its id. */
