@@ -115,8 +115,8 @@ public final class RedPowerTools {
 	}
 
 	static void register() {
-		gemTools().forEach(tools -> CoreCreativeTab.add(tools.items().toArray(Item[]::new)));
-		CoreCreativeTab.add(sickles().toArray(Item[]::new));
-		CoreCreativeTab.add(ATHAME);
+		gemTools().forEach(tools -> CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WORLD, tools.items().toArray(Item[]::new)));
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WORLD, sickles().toArray(Item[]::new));
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WORLD, ATHAME);
 	}
 }

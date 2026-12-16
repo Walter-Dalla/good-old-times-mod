@@ -48,6 +48,6 @@ public final class RedPowerAlloy {
 	static void register() {
 		Registry.register(BuiltInRegistries.RECIPE_TYPE, AlloyRecipe.ID, AlloyRecipe.TYPE);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, AlloyRecipe.ID, AlloyRecipe.SERIALIZER);
-		CoreCreativeTab.add(ALLOY_FURNACE_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CORE, ALLOY_FURNACE_ITEM);
 	}
 }

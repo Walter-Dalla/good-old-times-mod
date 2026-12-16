@@ -54,7 +54,7 @@ public final class LogisticsBlocks {
 
 	/** Called from {@code LogisticsPipes.register()}. */
 	public static void register() {
-		ITEMS.values().forEach(CoreCreativeTab::add);
+		ITEMS.values().forEach(item -> CoreCreativeTab.add(CoreCreativeTab.Tab.LOGISTICS_PIPES, item));
 		ItemStorage.SIDED.registerForBlockEntity(ItemPipeBlockEntity::itemStorage, PIPE);
 		LogisticsLevel.register();
 		LogisticsDisplay.register();
