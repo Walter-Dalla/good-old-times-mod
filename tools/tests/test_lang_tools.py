@@ -332,6 +332,47 @@ def finish_clash_rerun(repository):
     repository.finish_gives(settled, "--decided", "b,g")
 
 
+def finish_decided(repository):
+    """--decided takes a key that clashes, whatever the files say of it, and refuses any other, known or not."""
+    repository.start_lang_merge({"b": "ours", "x": "X"}, {"b": "theirs", "d": "theirs"}, conflict=True)
+    settled = {"a": "A", "b": "both", "c": "C", "d": "theirs", "e": "E", "f": "F", "g": "G", "h": "H", "x": "X"}
+    repository.write_lang([(key, value) for key, value in settled.items() if key != "x"])
+    before = repository.git("status", "--porcelain"), repository.read(EN), repository.read(PT)
+    for tool in (lambda keys: repository.python("union-lang.py", "--decided", keys), lambda keys: repository.finish("--decided", keys)):
+        done = tool("b,x,typo")
+        expect((done.returncode, done.stdout), (1, "union-lang: --decided names keys that do not clash: typo, x\n"), "keys with no clash")
+        expect(tool("b").stdout.splitlines()[0], "union-lang: the merged en_us.json lost: x", "a key not named is still checked")
+        expect((repository.git("status", "--porcelain"), repository.read(EN), repository.read(PT)), before, "nothing is touched")
+    repository.write_lang(settled.items())
+    repository.finish_gives(settled, "--decided", "b")
+
+
+def finish_several_bases(repository):
+    """Each side had already merged the other's first commit: two merge bases, nothing is guessed."""
+    repository.git("checkout", "-q", "-b", "lane")
+    repository.write("theirs.txt", "theirs\n")
+    repository.commit("theirs")
+    repository.git("checkout", "-q", "main")
+    repository.write("ours.txt", "ours\n")
+    repository.commit("ours")
+    first = repository.git("rev-parse", "HEAD")
+    repository.git("merge", "-q", "--no-edit", "lane")
+    repository.git("checkout", "-q", "lane")
+    repository.git("merge", "-q", "--no-edit", first)
+    write_side(repository, "theirs", {})
+    repository.commit("a key of theirs")
+    repository.git("checkout", "-q", "main")
+    write_side(repository, "ours", {})
+    repository.commit("a key of ours")
+    expect(len(repository.git("merge-base", "--all", "main", "lane").split()), 2, "the merge bases")
+    expect(repository.run("git", "merge", "lane").returncode, 1, "the merge stops on a conflict")
+    before = repository.git("status", "--porcelain"), repository.read(EN), repository.read(PT)
+    for done in (repository.python("union-lang.py"), repository.finish()):
+        expect((done.returncode, done.stdout.startswith("union-lang: the merge has several bases (")), (1, True), done.stdout)
+        expect(repository.merging(), True, "the merge is still in progress")
+        expect((repository.git("status", "--porcelain"), repository.read(EN), repository.read(PT)), before, "nothing is touched")
+
+
 def finish_rerun(repository):
     """A run that stops in datagen, after the conflicts are resolved and staged, is run again to the end."""
     repository.write(GENERATED, "start\n")
@@ -366,7 +407,7 @@ def finish_datagen_fails(repository):
 
 
 def finish_generated(repository):
-    """Conflicted generated files keep our side; those only the other side touched keep theirs."""
+    """Conflicted generated files keep our side; those only the other side touched keep theirs (two paths have a space)."""
     folder = "src/main/generated/data/"
     for name in ("in conflict.json", "kept.json", "changed.json", "deleted.json"):
         repository.write(folder + name, "start\n")
@@ -388,7 +429,8 @@ def finish_generated(repository):
 CASES = {case.__name__: case for case in (check_ok, check_duplicate, check_parity, check_lost, check_removed_allowed,
                                           union_ok, union_clash, finish_ok, finish_by_hand, finish_datagen,
                                           finish_git_fails, finish_duplicate, finish_lost, finish_removed, finish_reworded,
-                                          finish_no_conflict, finish_clash_rerun, finish_rerun, finish_datagen_fails,
+                                          finish_no_conflict, finish_clash_rerun, finish_decided, finish_several_bases,
+                                          finish_rerun, finish_datagen_fails,
                                           finish_generated)}
 
 
