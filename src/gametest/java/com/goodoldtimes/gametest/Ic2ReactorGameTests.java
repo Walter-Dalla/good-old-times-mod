@@ -213,14 +213,16 @@ public class Ic2ReactorGameTests {
 		check(helper, reactor.heat() == 70000 && reactor.output() == 30, "loaded heat " + reactor.heat() + ", output " + reactor.output());
 		CompoundTag saved = reactor.saveWithoutMetadata(helper.getLevel().registryAccess());
 		check(helper, saved.getIntOr("heat", -1) == 70000 && saved.getIntOr("output", -1) == 30, "saved " + saved);
+		// The block stays until the batch ends: at this heat its next reactor tick would blow up among the other tests.
+		reactor.setHeat(0);
 		helper.succeed();
 	}
 
 	/**
 	 * A reactor alone (maximum heat 10000) at 7600 heat sits at a ratio near 0.76, past radiation
 	 * (0.7) and below the random fire (0.85): the pig beside it takes radiation damage. Stone keeps
-	 * the pig in its place: the blast of the meltdown test, which may run in a structure nearby, could
-	 * push it out of the radiation's reach of 3 blocks before the first reactor tick.
+	 * the pig in its place: an IC2 blast of a test in a structure nearby could push it, without hurting
+	 * it, out of the radiation's reach of 3 blocks before the first reactor tick.
 	 */
 	@GameTest(maxTicks = 100)
 	public void hotReactorHurtsTheMobBesideIt(GameTestHelper helper) {
