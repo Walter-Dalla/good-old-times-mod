@@ -65,7 +65,7 @@ public final class RedPowerOres {
 
 	static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WORLD, RUBY_ORE_ITEM, SAPPHIRE_ORE_ITEM, SILVER_ORE_ITEM, TUNGSTEN_ORE_ITEM, NIKOLITE_ORE_ITEM,
-				RUBY_BLOCK_ITEM, SAPPHIRE_BLOCK_ITEM, RUBY, SAPPHIRE);
-		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CORE, NIKOLITE);
+				RUBY_BLOCK_ITEM, SAPPHIRE_BLOCK_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CORE, RUBY, SAPPHIRE, NIKOLITE);
 	}
 }
