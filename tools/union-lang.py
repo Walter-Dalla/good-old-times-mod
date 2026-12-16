@@ -10,7 +10,7 @@ Each conflict block of en_us.json and pt_br.json becomes our lines followed by t
 leaves out, and the commas are repaired. The files are written only when both hold exactly the expected
 entries, with no key repeated, and both languages have the same keys. Otherwise nothing is written, the keys
 concerned are printed and the exit is 1; so it is, with no key, when the merge has several bases. After a person settles a clash in the files, `--decided` names its keys:
-they keep what the files say. Nothing is staged or committed. Exit 2 = usage error (no merge in progress).
+they keep what the files say (a key that does not clash is refused there). Nothing is staged or committed. Exit 2 = usage error (no merge in progress).
 """
 
 import argparse
@@ -138,11 +138,15 @@ def repair_commas(text):
     return re.sub(r'",(\s*\n\s*\})', r'"\1', text)
 
 
-def resolve(root, base, language, decided):
+def compare(root, language, base):
+    """The expected entries and the clashes of one language."""
+    ours, theirs = (read_commit(root, commit, language) for commit in ("HEAD", "MERGE_HEAD"))
+    return expected_entries(read_base(root, base, language), ours, theirs)
+
+
+def resolve(root, language, expected, clashes, decided):
     """The path, resolved text and entries of one language."""
     path = root / LANG / (language + ".json")
-    ours, theirs = (read_commit(root, commit, language) for commit in ("HEAD", "MERGE_HEAD"))
-    expected, clashes = expected_entries(read_base(root, base, language), ours, theirs)
     refuse_keys("%s.json: the two sides clash, settle by hand" % language, clashes - decided)
     try:
         text = repair_commas(keep_both_sides(path.read_bytes().decode("utf-8"), expected, decided))
@@ -165,17 +169,20 @@ def main():
     merging = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", "MERGE_HEAD"], capture_output=True)
     if merging.returncode != 0:
         parser.error("no merge in progress in %s" % root)
+    decided = {key.strip() for key in options.decided.split(",")} - {""}
     try:
         base = merge_base(root)
+        compared = {language: compare(root, language, base) for language in LANGUAGES}
+        # A clash of one language may need the other changed too, so its key counts as decided in both.
+        refuse_keys("--decided names keys that do not clash", decided.difference(*(clashes for _, clashes in compared.values())))
     except Refused as refused:
         print("union-lang: %s" % refused)
         return 1
-    decided = {key.strip() for key in options.decided.split(",")}
     resolved = []
     problems = []
-    for language in LANGUAGES:
+    for language, (expected, clashes) in compared.items():
         try:
-            resolved.append(resolve(root, base, language, decided))
+            resolved.append(resolve(root, language, expected, clashes, decided))
         except Refused as refused:
             problems.append(str(refused))
     if not problems:
