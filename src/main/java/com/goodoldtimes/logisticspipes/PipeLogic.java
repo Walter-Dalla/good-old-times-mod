@@ -32,6 +32,13 @@ public abstract class PipeLogic {
 	}
 
 	/**
+	 * The pipe has just joined the network, for the first time or again: before any search finds a
+	 * way to or from it, and, after a load, well before the first {@link #tick()}.
+	 */
+	public void joinedNet() {
+	}
+
+	/**
 	 * Every server tick, after the pipe's items, its search and its queue; also while a gate has the
 	 * pipe switched off: a logic that then stops asks {@link PipeHost#enabled()} itself.
 	 */

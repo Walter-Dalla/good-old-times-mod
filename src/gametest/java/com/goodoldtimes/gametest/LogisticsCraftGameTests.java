@@ -328,7 +328,7 @@ public class LogisticsCraftGameTests {
 				.thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
 	}
 
-	/** Both loaded again, and asked before the satellite's logic ticks and holds its number: its inputs still go to it. */
+	/** Both loaded again, and asked as soon as there are routes: the satellite's inputs still go to it. */
 	@GameTest(maxTicks = 400)
 	public void loadedCrafterAndSatelliteStillShareTheInputs(GameTestHelper helper) {
 		crafterWithSatellite(helper, SATELLITE, 7041);
@@ -344,10 +344,37 @@ public class LogisticsCraftGameTests {
 			allRouted(helper, SATELLITE);
 			route(helper, CRAFTER, SATELLITE);
 		}).thenExecute(() -> {
-			check(helper, net(helper).satellite(7041) == null, "the satellite's logic ticked already");
 			check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused");
 			heldBy(helper, 7041, SATELLITE);
 		}).thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
+	}
+
+	/**
+	 * The crafter looked for its satellite while that was away, and will not look again for a second:
+	 * the satellite that comes back has its number from the moment it is in the network, so an order
+	 * placed as soon as there is a route still sends its inputs to it.
+	 */
+	@GameTest(maxTicks = 500)
+	public void satelliteThatComesBackHasItsNumberAtOnce(GameTestHelper helper) {
+		crafterWithSatellite(helper, SATELLITE, 7111);
+		CompoundTag[] away = new CompoundTag[1];
+		helper.startSequence().thenWaitUntil(() -> {
+			allRouted(helper, CRAFTER);
+			allRouted(helper, SATELLITE);
+			heldBy(helper, 7111, SATELLITE);
+		}).thenExecute(() -> {
+			away[0] = saved(helper, SATELLITE);
+			helper.setBlock(SATELLITE, Blocks.AIR);
+		}).thenIdle(25).thenExecute(() -> {
+			check(helper, crafter(helper).template().satellite() == null, "there is a satellite");
+			helper.setBlock(SATELLITE, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+			reload(helper, SATELLITE, away[0]);
+		}).thenWaitUntil(() -> joined(helper, SATELLITE)).thenExecute(() -> heldBy(helper, 7111, SATELLITE)).thenWaitUntil(() -> {
+			allRouted(helper, CRAFTER);
+			allRouted(helper, SATELLITE);
+			route(helper, CRAFTER, SATELLITE);
+		}).thenExecute(() -> check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused"))
+				.thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
 	}
 
 	/**

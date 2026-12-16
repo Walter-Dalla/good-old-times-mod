@@ -97,8 +97,8 @@ public final class SatelliteLogic extends PipeLogic {
 	}
 
 	/**
-	 * Has every satellite a pipe reaches hold its number now: one that was just loaded does it only
-	 * when its logic starts to tick.
+	 * Has every satellite a pipe reaches hold its number now: one that waited for another to let the
+	 * number go does it only in its next tick.
 	 */
 	static void claimReached(PipeHost from) {
 		for (UUID router : from.net().byCost(from.routerId())) {
@@ -108,6 +108,12 @@ public final class SatelliteLogic extends PipeLogic {
 				satellite.claim();
 			}
 		}
+	}
+
+	/** Crafting pipes may look for the number as soon as there is a route here, before the first tick. */
+	@Override
+	public void joinedNet() {
+		claim();
 	}
 
 	@Override

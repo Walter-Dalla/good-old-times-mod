@@ -141,4 +141,4 @@ O cano de fabricação (`CraftingLogic`) grava, no mesmo filho `logic`:
 
 - As ordens ilegíveis e os destinos que não existem mais são tratados como no provedor.
 - `extras` nunca fica abaixo de 0. No original, uma máquina que entregava mais do que o previsto deixava o contador negativo, e ele descontava dos extras seguintes.
-- Um satélite recém-carregado recebe as entradas dele mesmo antes de voltar a trabalhar. O cano de fabricação cujo satélite falta o procura na rede no máximo uma vez por segundo (20 ticks): se acabou de procurar, pode levar até esse tempo para achar o que voltou, e até lá todas as entradas vão para o cano de fabricação.
+- Um satélite recém-carregado recebe as entradas dele mesmo antes de voltar a trabalhar: ele assume o seu número ao entrar na rede, antes de haver rota até ele. O cano de fabricação cujo satélite falta o procura na rede no máximo uma vez por segundo (20 ticks).
