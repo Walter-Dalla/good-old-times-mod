@@ -122,10 +122,11 @@ O cano satélite (`SatelliteLogic`) grava, no mesmo filho `logic`:
 | Chave | Conteúdo | Ausente ou ilegível |
 |---|---|---|
 | `satelliteId` | o número do satélite | 0, desligado |
+| `heldSince` | o tempo de jogo em que o satélite pegou o número ou foi confirmado como dono dele | 0, nunca |
 | `lost` | o que se perdeu no caminho e ainda será pedido de novo: lista de `item` (pilha de 1) e `count` | nada a pedir |
 
 - Cada número tem um só dono por dimensão; os botões pulam os números em uso.
-- Se, ao carregar, outro satélite já tem aquele número, o cano continua mostrando o seu, mas não recebe nada por ele; quando o outro o larga (muda de número ou sai da rede), o cano passa a ser o dono. No original os dois ficavam com o mesmo número, e qual deles recebia era imprevisível.
+- Se, ao carregar, dois satélites têm o mesmo número, o dono é o que o pegou por último (o maior `heldSince`), mesmo que o outro comece a trabalhar primeiro; com valores iguais, como num mundo salvo antes dessa chave, é o primeiro a começar, que fica confirmado como dono. O outro continua mostrando o número, mas não recebe nada por ele; quando o dono o larga (muda de número ou sai da rede), passa a ser o dono. No original os dois ficavam com o mesmo número, e qual deles recebia era imprevisível.
 - O que se perde no caminho é pedido de novo a cada 40 ticks, até a rede ter mandado tudo: a pilha inteira num pedido só e, a cada recusa, a metade, até chegar a um item; o que nem assim a rede atende fica para a próxima vez. É uma diferença: o original pedia um só item por pilha perdida, e o resto de uma pilha que o cano tinha juntado nunca voltava. Essa lista é salva (chave `lost`), para que a fabricação já aceita termine depois de reabrir o mundo, e volta a ser pedida 20 ticks depois de carregar, como o resto do trabalho; o original a perdia, junto com as ordens.
 
 O cano de fabricação (`CraftingLogic`) grava, no mesmo filho `logic`:

@@ -24,7 +24,9 @@ import net.minecraft.world.level.Level;
 /**
  * The inventories beside a pipe, read and changed through the item storage of their faces. The
  * slots of an inventory are the ones the face shows, in the storage's order; a double chest is one
- * inventory. Server side, outside any open transaction.
+ * inventory. Server side. Inside an open transaction the changes to the storage are part of it, and
+ * are undone with it. Nothing else is: a caller that may abort it changes its own state (orders,
+ * items sent, extras, lost items) only after the outer commit.
  */
 public final class Inventories {
 	/**
@@ -59,7 +61,7 @@ public final class Inventories {
 	 */
 	public static @Nullable Storage<ItemVariant> at(Level level, BlockPos pipe, Direction face, @Nullable Direction asked) {
 		BlockPos neighbour = pipe.relative(face);
-		if (!level.isLoaded(neighbour) || level.getBlockState(neighbour).getBlock() instanceof GenericPipeBlock) {
+		if (!level.hasChunkAt(neighbour) || level.getBlockState(neighbour).getBlock() instanceof GenericPipeBlock) {
 			return null;
 		}
 		return ItemStorage.SIDED.find(level, neighbour, asked == null ? face.getOpposite() : asked);
@@ -92,7 +94,7 @@ public final class Inventories {
 
 	/** How many more of an item fit; nothing is put in. */
 	public static int room(Storage<ItemVariant> storage, ItemKey key) {
-		return toInt(StorageUtil.simulateInsert(storage, ItemVariant.of(key.stack(1)), Integer.MAX_VALUE, null));
+		return toInt(StorageUtil.simulateInsert(storage, ItemVariant.of(key.stack(1)), Integer.MAX_VALUE, Transaction.getCurrentUnsafe()));
 	}
 
 	/**
@@ -122,7 +124,7 @@ public final class Inventories {
 	private static ItemStack take(List<StorageView<ItemVariant>> views, @Nullable ItemKey key, int amount) {
 		ItemVariant taken = null;
 		int count = 0;
-		try (Transaction transaction = Transaction.openOuter()) {
+		try (Transaction transaction = open()) {
 			for (StorageView<ItemVariant> view : views) {
 				if (count >= amount) {
 					break;
@@ -148,11 +150,19 @@ public final class Inventories {
 		if (stack.isEmpty()) {
 			return ItemStack.EMPTY;
 		}
-		try (Transaction transaction = Transaction.openOuter()) {
+		try (Transaction transaction = open()) {
 			long inserted = storage.insert(ItemVariant.of(stack), stack.getCount(), transaction);
 			transaction.commit();
 			return stack.copyWithCount(stack.getCount() - (int) inserted);
 		}
+	}
+
+	/**
+	 * A transaction of its own, or one nested in what the thread already has open. When the outer one
+	 * is aborted only the storage goes back, not what the caller keeps outside it.
+	 */
+	static Transaction open() {
+		return Transaction.isOpen() ? Transaction.openNested(Transaction.getCurrentUnsafe()) : Transaction.openOuter();
 	}
 
 	private static List<StorageView<ItemVariant>> views(Storage<ItemVariant> storage) {

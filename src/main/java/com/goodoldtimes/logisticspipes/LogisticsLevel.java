@@ -66,7 +66,7 @@ public final class LogisticsLevel {
 	/** The pipe of a router of {@code level}; null when it is not loaded or no longer in the network. */
 	public static @Nullable LogisticsPipeBlockEntity pipe(ServerLevel level, UUID router) {
 		BlockPos pos = dimension(level).pipes().get(router);
-		if (pos == null || !level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof LogisticsPipeBlockEntity pipe)) {
+		if (pos == null || !level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof LogisticsPipeBlockEntity pipe)) {
 			return null;
 		}
 		return !pipe.isRemoved() && pipe.net() != null && router.equals(pipe.routerId()) ? pipe : null;
@@ -144,7 +144,7 @@ public final class LogisticsLevel {
 		}
 
 		private @Nullable ItemPipeBlockEntity pipe(BlockPos pos) {
-			return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof ItemPipeBlockEntity pipe ? pipe : null;
+			return level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof ItemPipeBlockEntity pipe ? pipe : null;
 		}
 	}
 }

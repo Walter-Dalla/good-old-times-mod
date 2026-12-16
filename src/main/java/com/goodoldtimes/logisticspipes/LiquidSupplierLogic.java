@@ -197,7 +197,7 @@ public class LiquidSupplierLogic extends LogisticsSupplying.ListedRequester {
 
 	/** Pours the whole content, or nothing. */
 	private static boolean pour(ResourceAmount<FluidVariant> content, Storage<FluidVariant> tank) {
-		try (Transaction transaction = Transaction.openOuter()) {
+		try (Transaction transaction = Inventories.open()) {
 			if (tank.insert(content.resource(), content.amount(), transaction) < content.amount()) {
 				return false;
 			}
@@ -221,7 +221,7 @@ public class LiquidSupplierLogic extends LogisticsSupplying.ListedRequester {
 		if (storage == null) {
 			return null;
 		}
-		try (Transaction transaction = Transaction.openOuter()) {
+		try (Transaction transaction = Inventories.open()) {
 			if (storage.extract(content.resource(), content.amount(), transaction) < content.amount()) {
 				return null;
 			}
