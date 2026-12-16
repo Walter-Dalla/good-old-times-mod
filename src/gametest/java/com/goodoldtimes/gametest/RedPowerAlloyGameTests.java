@@ -122,17 +122,22 @@ public class RedPowerAlloyGameTests {
 		helper.succeed();
 	}
 
-	/** The smallest input of each recipe, the first item of every ingredient in its count, serves no other recipe. */
+	/**
+	 * The smallest inputs of each recipe serve no other recipe: every ingredient in its count, with each item
+	 * it accepts in turn while the others keep their first. It does not cover an input that holds the
+	 * ingredients of two recipes at once, such as iron and copper with redstone: that one is
+	 * {@link #ironWinsOverCopperForRedAlloy}.
+	 */
 	@GameTest
 	public void noTwoAlloyRecipesMatchTheSameInput(GameTestHelper helper) {
 		Set<String> overlaps = new TreeSet<>();
 		for (RecipeHolder<AlloyRecipe> recipe : helper.getLevel().recipeAccess().getAllOfType(AlloyRecipe.TYPE)) {
-			AlloyRecipe.Input smallest = new AlloyRecipe.Input(recipe.value().ingredients().stream()
-					.map(part -> new ItemStack(part.ingredient().items().findFirst().orElseThrow(), part.count())).toList());
-			helper.assertTrue(recipe.value().matches(smallest, helper.getLevel()), id(recipe) + " refuses its own input " + smallest);
-			for (RecipeHolder<AlloyRecipe> other : helper.getLevel().recipeAccess().getAllOfType(AlloyRecipe.TYPE)) {
-				if (!other.id().equals(recipe.id()) && other.value().matches(smallest, helper.getLevel())) {
-					overlaps.add(id(recipe) + " also " + id(other));
+			for (AlloyRecipe.Input smallest : smallestInputs(recipe.value())) {
+				helper.assertTrue(recipe.value().matches(smallest, helper.getLevel()), id(recipe) + " refuses its own input " + smallest);
+				for (RecipeHolder<AlloyRecipe> other : helper.getLevel().recipeAccess().getAllOfType(AlloyRecipe.TYPE)) {
+					if (!other.id().equals(recipe.id()) && other.value().matches(smallest, helper.getLevel())) {
+						overlaps.add(id(recipe) + " also " + id(other));
+					}
 				}
 			}
 		}
@@ -575,6 +580,21 @@ public class RedPowerAlloyGameTests {
 
 	private static String recipe(String ingredients) {
 		return "{\"type\":\"good-old-times:alloy_smelting\",\"ingredients\":[" + ingredients + "],\"result\":{\"id\":\"minecraft:gravel\"}}";
+	}
+
+	/** One input per item of each ingredient of {@code recipe}, the other ingredients at their first item. */
+	private static List<AlloyRecipe.Input> smallestInputs(AlloyRecipe recipe) {
+		List<List<ItemStack>> choices = recipe.ingredients().stream()
+				.map(part -> part.ingredient().items().map(item -> new ItemStack(item, part.count())).toList()).toList();
+		List<AlloyRecipe.Input> inputs = new ArrayList<>();
+		for (int varied = 0; varied < choices.size(); varied++) {
+			for (ItemStack choice : choices.get(varied)) {
+				List<ItemStack> stacks = new ArrayList<>(choices.stream().map(List::getFirst).toList());
+				stacks.set(varied, choice);
+				inputs.add(new AlloyRecipe.Input(stacks));
+			}
+		}
+		return inputs;
 	}
 
 	private static String id(RecipeHolder<AlloyRecipe> recipe) {
