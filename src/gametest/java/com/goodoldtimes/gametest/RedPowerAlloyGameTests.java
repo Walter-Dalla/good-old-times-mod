@@ -199,6 +199,43 @@ public class RedPowerAlloyGameTests {
 		});
 	}
 
+	/**
+	 * The inputs of gravel become a fishing rod halfway: the operation ends in string, and no gravel is ever
+	 * made. The progress goes on, since every tick had a recipe.
+	 */
+	@GameTest(maxTicks = 240)
+	public void alloyFurnaceFollowsAChangedInput(GameTestHelper helper) {
+		AlloyFurnaceBlockEntity furnace = burning(helper);
+		helper.runAfterDelay(100, () -> {
+			helper.assertTrue(furnace.rule().cookTime() >= 90, "progress " + furnace.rule().cookTime());
+			furnace.setItem(0, new ItemStack(Items.FISHING_ROD));
+			furnace.setItem(1, ItemStack.EMPTY);
+		});
+		helper.onEachTick(() -> {
+			ItemStack output = furnace.getItem(OUTPUT);
+			if (output.isEmpty()) {
+				return;
+			}
+			helper.assertTrue(output.is(Items.STRING) && output.getCount() == 2, "the output is " + output);
+			helper.assertTrue(furnace.getItem(0).isEmpty(), "the rod's slot keeps " + furnace.getItem(0));
+			helper.succeed();
+		});
+	}
+
+	/** A stack that shrinks inside its slot is a changed input too: one cobblestone is not enough. */
+	@GameTest(maxTicks = 40)
+	public void alloyFurnaceSeesAStackShrinkInItsSlot(GameTestHelper helper) {
+		AlloyFurnaceBlockEntity furnace = burning(helper);
+		helper.runAfterDelay(10, () -> {
+			helper.assertTrue(furnace.rule().cookTime() >= 5, "progress " + furnace.rule().cookTime());
+			furnace.getItem(0).shrink(1);
+			helper.runAfterDelay(2, () -> {
+				helper.assertValueEqual(0, furnace.rule().cookTime(), "progress without a recipe");
+				helper.succeed();
+			});
+		});
+	}
+
 	@GameTest(maxTicks = 40)
 	public void hopperAboveFeedsInputs(GameTestHelper helper) {
 		AlloyFurnaceBlockEntity furnace = furnace(helper, Direction.NORTH);
