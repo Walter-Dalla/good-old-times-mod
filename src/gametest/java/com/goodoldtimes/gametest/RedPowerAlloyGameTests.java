@@ -3,6 +3,8 @@ package com.goodoldtimes.gametest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 import com.goodoldtimes.redpower.AlloyFurnaceBlock;
 import com.goodoldtimes.redpower.AlloyFurnaceBlockEntity;
@@ -35,6 +37,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
@@ -55,6 +58,12 @@ public class RedPowerAlloyGameTests {
 	private static final int LAVA_TICKS = 20000;
 	/** Two moves of a hopper, with room to spare. */
 	private static final int HOPPER_TICKS = 20;
+	/**
+	 * The recipes whose smallest input another recipe takes too, as {@code <recipe> also <other>}. The two of
+	 * amethyst shards are of this test pack and overlap on purpose, for {@link #lowestIdWinsWhenTwoMatch}.
+	 */
+	private static final Set<String> INTENDED_OVERLAPS = Set.of(
+			"good-old-times-gametest:alloy/shard_a also good-old-times-gametest:alloy/shard_b");
 	private static final String BRASS = """
 			{"type":"good-old-times:alloy_smelting","ingredients":[{"ingredient":"#c:ingots/tin"},
 			{"ingredient":"#c:ingots/copper","count":3}],"result":{"id":"good-old-times:brass_ingot","count":4}}""";
@@ -110,6 +119,24 @@ public class RedPowerAlloyGameTests {
 		helper.assertTrue(four.is(Items.GLASS), "four shards give " + four);
 		ItemStack two = result(helper, new ItemStack(Items.AMETHYST_SHARD, 2));
 		helper.assertTrue(two.is(Items.TINTED_GLASS), "two shards give " + two);
+		helper.succeed();
+	}
+
+	/** The smallest input of each recipe, the first item of every ingredient in its count, serves no other recipe. */
+	@GameTest
+	public void noTwoAlloyRecipesMatchTheSameInput(GameTestHelper helper) {
+		Set<String> overlaps = new TreeSet<>();
+		for (RecipeHolder<AlloyRecipe> recipe : helper.getLevel().recipeAccess().getAllOfType(AlloyRecipe.TYPE)) {
+			AlloyRecipe.Input smallest = new AlloyRecipe.Input(recipe.value().ingredients().stream()
+					.map(part -> new ItemStack(part.ingredient().items().findFirst().orElseThrow(), part.count())).toList());
+			helper.assertTrue(recipe.value().matches(smallest, helper.getLevel()), id(recipe) + " refuses its own input " + smallest);
+			for (RecipeHolder<AlloyRecipe> other : helper.getLevel().recipeAccess().getAllOfType(AlloyRecipe.TYPE)) {
+				if (!other.id().equals(recipe.id()) && other.value().matches(smallest, helper.getLevel())) {
+					overlaps.add(id(recipe) + " also " + id(other));
+				}
+			}
+		}
+		helper.assertValueEqual(INTENDED_OVERLAPS, overlaps, "recipes that take the input of another");
 		helper.succeed();
 	}
 
@@ -548,6 +575,10 @@ public class RedPowerAlloyGameTests {
 
 	private static String recipe(String ingredients) {
 		return "{\"type\":\"good-old-times:alloy_smelting\",\"ingredients\":[" + ingredients + "],\"result\":{\"id\":\"minecraft:gravel\"}}";
+	}
+
+	private static String id(RecipeHolder<AlloyRecipe> recipe) {
+		return recipe.id().identifier().toString();
 	}
 
 	/** What the furnace's recipe choice makes of {@code stacks}; empty when no recipe matches. */
