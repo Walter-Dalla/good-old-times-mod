@@ -1,6 +1,6 @@
 # Iron Chests: comportamento recriado
 
-Fonte: **Iron Chests 3.4.2.28** (cpw), do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/mod_ironchests-client-3.4.2.28/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **Iron Chests 3.4.2.28** (cpw), do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/mod_ironchests-client-3.4.2.28/`. Este documento descreve as regras com as nossas palavras; nada do código ou dos textos originais foi copiado. As texturas (peles dos baús, telas e ícones dos upgrades) são as originais de cpw, convertidas por `tools/import-original-textures.py`.
 
 Código: pacote `com.goodoldtimes.ironchests`. As tabelas `ChestVariant` (tamanhos), `ChestUpgrade` (melhorias) e `ChestLayout` (posições na tela) são a fonte única dos números abaixo.
 
