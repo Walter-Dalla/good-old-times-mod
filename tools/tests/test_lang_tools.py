@@ -84,8 +84,8 @@ class Repository:
         self.git("add", "-A")
         self.git("commit", "-q", "-m", message)
 
-    def start_merge(self, ours, theirs, style="merge"):
-        """Commit what `ours` and `theirs` write, each on its own branch, and start a merge that must conflict."""
+    def start_merge(self, ours, theirs, style="merge", conflict=True):
+        """Commit what `ours` and `theirs` write, each on its own branch, and start their merge, left uncommitted."""
         self.git("config", "merge.conflictStyle", style)
         self.git("checkout", "-q", "-b", "lane")
         theirs()
@@ -93,8 +93,35 @@ class Repository:
         self.git("checkout", "-q", "main")
         ours()
         self.commit("ours")
-        done = self.run("git", "merge", "--no-edit", "lane")
-        expect((done.returncode, self.merging()), (1, True), "the merge stops on a conflict")
+        done = self.run("git", "merge", "--no-commit", "--no-ff", "lane")
+        expect((done.returncode, self.merging()), (1 if conflict else 0, True), "the merge, conflict %s" % conflict)
+
+    def start_lang_merge(self, ours, theirs, conflict):
+        """The same from a commit with the keys `a` to `h`; each side gives its values, None taking a key out."""
+        start = {key: key.upper() for key in "abcdefgh"}
+        self.write_lang(start.items())
+        self.commit("a to h")
+        sides = [{**start, **side} for side in (ours, theirs)]
+        writers = [lambda side=side: self.write_lang([(key, value) for key, value in side.items() if value]) for side in sides]
+        self.start_merge(*writers, conflict=conflict)
+
+    def finish(self, *arguments):
+        return self.run("bash", TOOLS / "finish-merge.sh", "--no-datagen", *arguments)
+
+    def finish_refuses(self, problem):
+        """finish-merge must stop on the lang files of both languages and leave the merge as it was."""
+        before = self.git("rev-parse", "HEAD"), self.git("status", "--porcelain"), self.read(EN), self.read(PT)
+        done = self.finish()
+        expect((done.returncode, done.stdout.splitlines()), (1, ["union-lang: " + problem % name for name in ("en_us", "pt_br")]), "finish-merge")
+        expect(self.merging(), True, "the merge is still in progress")
+        expect((self.git("rev-parse", "HEAD"), self.git("status", "--porcelain"), self.read(EN), self.read(PT)), before, "nothing is touched")
+
+    def finish_gives(self, entries, *arguments):
+        """finish-merge must commit the merge with these entries, in this order, in both languages."""
+        done = self.finish(*arguments)
+        expect((done.returncode, done.stderr, self.merging()), (0, "", False), "finish-merge, printing %r" % done.stdout)
+        for path in (EN, PT):
+            expect(self.git("show", "HEAD:" + path) + "\n", lang_text(entries.items()), path)
 
     def merging(self):
         return self.run("git", "rev-parse", "--verify", "--quiet", "MERGE_HEAD").returncode == 0
@@ -183,7 +210,7 @@ def finish_ok(repository):
 
     repository.start_merge(ours, lambda: write_side(repository, "theirs", {GENERATED: "theirs\n", GENERATED_GONE: "theirs\n"}))
     sides = [repository.git("rev-parse", ref) for ref in ("HEAD", "MERGE_HEAD")]
-    done = repository.run("bash", TOOLS / "finish-merge.sh", "--no-datagen")
+    done = repository.finish()
     expect((done.returncode, done.stderr), (0, ""), "finish-merge")
     expect(done.stdout.splitlines()[-1], "MERGED " + repository.git("rev-parse", "HEAD"), "the last line")
     expect(repository.git("rev-parse", "HEAD^1", "HEAD^2").splitlines(), sides, "the parents of the merge")
@@ -193,7 +220,7 @@ def finish_ok(repository):
         expect(list(json.loads(repository.read(path))), ["a", "b", "ours", "theirs"], path)
     expect(repository.read(GENERATED), "ours\n", "the generated file")
     expect((repository.root / GENERATED_GONE).exists(), False, "the generated file our side removed is there")
-    expect(repository.run("bash", TOOLS / "finish-merge.sh", "--no-datagen").returncode, 2, "no merge in progress")
+    expect(repository.finish().returncode, 2, "no merge in progress")
 
 
 def finish_by_hand(repository):
@@ -204,7 +231,7 @@ def finish_by_hand(repository):
                            lambda: write_side(repository, "theirs", {JAVA: "theirs\n", GENERATED: "theirs\n"}))
     head = repository.git("rev-parse", "HEAD")
     before = repository.git("status", "--porcelain"), [repository.read(path) for path in (EN, PT, JAVA, GENERATED)]
-    done = repository.run("bash", TOOLS / "finish-merge.sh", "--no-datagen")
+    done = repository.finish()
     expect((done.returncode, done.stdout), (1, "BY HAND: %s\n" % JAVA), "finish-merge")
     expect((repository.merging(), repository.git("rev-parse", "HEAD")), (True, head), "the merge is still in progress")
     after = repository.git("status", "--porcelain"), [repository.read(path) for path in (EN, PT, JAVA, GENERATED)]
@@ -253,9 +280,92 @@ def finish_git_fails(repository):
     expect(repository.git("diff", "--name-only", "--diff-filter=U"), GENERATED, "the file is still in conflict")
 
 
+def finish_duplicate(repository):
+    """Both sides add the same key far apart: git merges both lines with no marker."""
+    repository.write_lang([(key, key) for key in "abcdefgh"])
+    repository.commit("a to h")
+    repository.start_merge(lambda: repository.write_lang([(key, key) for key in "axbcdefgh"]),
+                           lambda: repository.write_lang([(key, key) for key in "abcdefgxh"]), conflict=False)
+    repository.finish_refuses("the merged %s.json repeats: x")
+
+
+def finish_lost(repository):
+    """A key that only the other side has, or that both have, is gone from the merge."""
+    repository.start_lang_merge({"x": "X"}, {"a": None, "b": "other"}, conflict=False)
+    repository.write_lang([(key, key.upper()) for key in "cdefghx"])
+    repository.git("add", "-A")
+    repository.finish_refuses("the merged %s.json lost: b")
+    repository.write_lang([("b", "other")] + [(key, key.upper()) for key in "cdefgx"])
+    repository.git("add", "-A")
+    repository.finish_refuses("the merged %s.json lost: h")
+
+
+def finish_removed(repository):
+    """Keys taken out by one side: ours and theirs away from the conflict, theirs (`h`) inside its block."""
+    repository.start_lang_merge({"b": None, "x": "X"}, {"e": None, "h": None, "y": "Y"}, conflict=True)
+    repository.finish_gives({"a": "A", "c": "C", "d": "D", "f": "F", "g": "G", "x": "X", "y": "Y"})
+
+
+def finish_reworded(repository):
+    """Values changed by one side: ours and theirs away from the conflict, theirs (`h`) inside its block."""
+    repository.start_lang_merge({"b": "ours", "x": "X"}, {"e": "theirs", "h": "theirs", "y": "Y"}, conflict=True)
+    repository.finish_gives({"a": "A", "b": "ours", "c": "C", "d": "D", "e": "theirs", "f": "F", "g": "G",
+                             "x": "X", "h": "theirs", "y": "Y"})
+
+
+def finish_no_conflict(repository):
+    repository.start_lang_merge({"b": None, "c": "ours"}, {"f": "theirs", "g": None}, conflict=False)
+    repository.finish_gives({"a": "A", "c": "ours", "d": "D", "e": "E", "f": "theirs", "h": "H"})
+
+
+def finish_clash_rerun(repository):
+    """Reworded twice (`b`) and reworded against removed (`g`): refused until a person settles both."""
+    repository.start_lang_merge({"b": "ours", "g": None}, {"b": "theirs", "g": "theirs"}, conflict=True)
+    repository.finish_refuses("%s.json: the two sides clash, settle by hand: b, g")
+    settled = {"a": "A", "b": "both", "c": "C", "d": "D", "e": "E", "f": "F", "h": "H"}
+    repository.write_lang(settled.items())
+    expect(repository.finish("--decided", "b").returncode, 1, "only one of the two keys settled")
+    repository.finish_gives(settled, "--decided", "b,g")
+
+
+def finish_rerun(repository):
+    """A run that stops in datagen, after the conflicts are resolved and staged, is run again to the end."""
+    repository.write(GENERATED, "start\n")
+    repository.write("scripts/gw", "#!/bin/sh\nexit 1\n")
+    (repository.root / "scripts/gw").chmod(0o755)
+    repository.commit("a datagen that fails")
+    repository.start_merge(lambda: write_side(repository, "ours", {GENERATED: "ours\n"}),
+                           lambda: write_side(repository, "theirs", {GENERATED: "theirs\n"}))
+    done = repository.run("bash", TOOLS / "finish-merge.sh")
+    expect((done.returncode, repository.merging()), (1, True), "the first run")
+    repository.finish_gives({"a": "A", "b": "B", "ours": "ours", "theirs": "theirs"})
+    expect(repository.git("show", "HEAD:" + GENERATED), "ours", "the generated file")
+
+
+def finish_generated(repository):
+    """Conflicted generated files keep our side; those only the other side touched keep theirs."""
+    folder = "src/main/generated/data/"
+    for name in ("in conflict.json", "kept.json", "changed.json", "deleted.json"):
+        repository.write(folder + name, "start\n")
+    repository.commit("generated files")
+
+    def theirs():
+        write_side(repository, "theirs", {folder + "in conflict.json": "theirs\n", folder + "changed.json": "theirs\n",
+                                          folder + "added here.json": "theirs\n"})
+        for name in ("kept.json", "deleted.json"):
+            (repository.root / folder / name).unlink()
+
+    repository.start_merge(lambda: write_side(repository, "ours", {folder + "in conflict.json": "ours\n", folder + "kept.json": "ours\n"}), theirs)
+    repository.finish_gives({"a": "A", "b": "B", "ours": "ours", "theirs": "theirs"})
+    expect(repository.git("status", "--porcelain"), "", "everything is committed")
+    expect({path.name: path.read_text(encoding="utf-8") for path in (repository.root / folder).iterdir()},
+           {"in conflict.json": "ours\n", "kept.json": "ours\n", "changed.json": "theirs\n", "added here.json": "theirs\n"}, "the generated files")
+
+
 CASES = {case.__name__: case for case in (check_ok, check_duplicate, check_parity, check_lost, check_removed_allowed,
                                           union_ok, union_clash, finish_ok, finish_by_hand, finish_datagen,
-                                          finish_git_fails)}
+                                          finish_git_fails, finish_duplicate, finish_lost, finish_removed, finish_reworded,
+                                          finish_no_conflict, finish_clash_rerun, finish_rerun, finish_generated)}
 
 
 def main():
