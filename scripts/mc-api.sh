@@ -3,6 +3,7 @@
 #   scripts/mc-api.sh find <NamePart>          classes whose simple name contains NamePart
 #   scripts/mc-api.sh show <SimpleOrFqn> [re]  public+protected members (optionally filtered by regex)
 #   scripts/mc-api.sh code <SimpleOrFqn> <method>  bytecode of every overload (nested: Outer$Inner or Outer.Inner)
+#   scripts/mc-api.sh data <path>              a data or asset file of the jars (a path ending in / lists what is under it)
 # Reads the jars Gradle already downloaded; run ./gradlew build once before using it.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -57,7 +58,30 @@ case "$cmd" in
       /^$/ { on = 0 }
       END { exit !found }' || { echo "ABSENT: no method named '$method' in $fqn"; exit 1; }
     ;;
+  data)
+    [ -n "$name" ] || { echo "usage: mc-api.sh data <path>" >&2; exit 2; }
+    python3 -I - "$idx/jars.txt" "$name" <<'PY'
+import signal, sys, zipfile
+signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # "data <path> | head" ends quietly
+path = sys.argv[2]
+under = set()
+for jar in open(sys.argv[1]).read().split("\n"):
+    if not jar:
+        continue
+    with zipfile.ZipFile(jar) as z:
+        names = z.namelist()
+        if path.endswith("/"):
+            under.update(n for n in names if n.startswith(path) and not n.endswith("/"))
+        elif path in names:
+            sys.stdout.buffer.write(z.read(path))
+            sys.exit(0)
+if not under:
+    print(f"ABSENT: no entry '{path}' in the Minecraft or Fabric API jars for this version")
+    sys.exit(1)
+print("\n".join(sorted(under)))
+PY
+    ;;
   *)
-    sed -n '2,6p' "$0"; exit 2
+    sed -n '2,7p' "$0"; exit 2
     ;;
 esac
