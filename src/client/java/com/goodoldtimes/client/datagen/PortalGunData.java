@@ -5,7 +5,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Stream;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.PortalGun;
@@ -20,7 +19,6 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
 
 import net.minecraft.advancements.Advancement;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ItemModelUtils;
@@ -30,10 +28,7 @@ import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.SelectItemModel;
 import net.minecraft.client.renderer.item.properties.select.ComponentContents;
 import net.minecraft.client.resources.model.sprite.Material;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -127,7 +122,7 @@ final class PortalGunData {
 						// The original gives no experience for this smelting.
 						SimpleCookingRecipeBuilder.smelting(plain, RecipeCategory.TOOLS, CookingBookCategory.MISC, PortalGun.PORTAL_GUN, 0.0F, 200)
 								.unlockedBy("has_portal_gun", has(PortalGun.PORTAL_GUN))
-								.save(new Replacing(output, new SmeltingRecipe(new Recipe.CommonInfo(true),
+								.save(new ReplacingRecipeOutput(output, new SmeltingRecipe(new Recipe.CommonInfo(true),
 										new AbstractCookingRecipe.CookingBookInfo(CookingBookCategory.MISC, ""), plain, result, 0.0F, 200)),
 										key("portal_gun_single_" + last.serialName()));
 					}
@@ -142,7 +137,7 @@ final class PortalGunData {
 					ShapelessRecipeBuilder builder = shapeless(RecipeCategory.TOOLS, PortalGun.PORTAL_GUN);
 					ingredients.forEach(builder::requires);
 					builder.unlockedBy("has_portal_gun", has(PortalGun.PORTAL_GUN))
-							.save(new Replacing(output, new ShapelessRecipe(new Recipe.CommonInfo(true),
+							.save(new ReplacingRecipeOutput(output, new ShapelessRecipe(new Recipe.CommonInfo(true),
 									new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.EQUIPMENT, ""),
 									new ItemStackTemplate(PortalGun.PORTAL_GUN, components), ingredients)), key(id));
 				}
@@ -152,42 +147,6 @@ final class PortalGunData {
 		@Override
 		public String getName() {
 			return "Portal Gun recipes";
-		}
-	}
-
-	/**
-	 * Passes everything through, with the recipe a builder made replaced by {@code recipe} (the
-	 * vanilla builders write only a plain result); the builder's unlock advancement is kept.
-	 */
-	private record Replacing(RecipeOutput output, Recipe<?> recipe) implements RecipeOutput {
-		@Override
-		public void accept(ResourceKey<Recipe<?>> id, Recipe<?> built, AdvancementHolder advancement) {
-			if (built.getClass() != recipe.getClass()) {
-				throw new IllegalStateException("the builder made " + built.getClass().getSimpleName() + " for " + id);
-			}
-			output.accept(id, recipe, advancement);
-		}
-
-		@Override
-		public Advancement.Builder advancement() {
-			return output.advancement();
-		}
-
-		@Override
-		public <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> registry) {
-			return output.lookup(registry);
-		}
-
-		/** Deprecated in the game, but abstract: passed through as the rest. */
-		@Override
-		@SuppressWarnings("deprecation")
-		public <S> Stream<Holder.Reference<S>> listContextElements(ResourceKey<? extends Registry<? extends S>> registry) {
-			return output.listContextElements(registry);
-		}
-
-		@Override
-		public Identifier getRecipeIdentifier(Identifier identifier) {
-			return output.getRecipeIdentifier(identifier);
 		}
 	}
 
