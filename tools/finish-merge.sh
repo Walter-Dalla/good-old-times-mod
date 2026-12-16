@@ -9,7 +9,7 @@
 # --no-datagen skips both datagen runs; the generated files then stay as merged, to be regenerated later.
 # A failure before the commit leaves the merge in progress: fix the cause and run it again.
 # Gradle output: build/finish-merge-datagen.log. Exit 2 = usage error.
-set -eu
+set -euo pipefail
 
 datagen=yes
 decided=
@@ -47,15 +47,19 @@ fi
 python3 -I "$tools/union-lang.py" --decided="$decided" .
 git add -- "$lang/en_us.json" "$lang/pt_br.json"
 
-conflicted "$generated" | while IFS= read -r file; do
-  if git cat-file -e ":2:$file" 2>/dev/null; then
+# Each git answer goes to a variable first: a git that fails inside a test or a pipe would go unseen.
+files="$(conflicted "$generated")"
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  ours="$(git ls-files --stage -- "$file" | sed -n '/^[0-9]* [0-9a-f]* 2\t/p')"
+  if [ -n "$ours" ]; then
     git checkout -q --ours -- "$file"
     git add -- "$file"
   else # our side does not have the file
     git rm -q --cached -- "$file"
     rm -f -- "$file"
   fi
-done
+done <<<"$files"
 
 if [ "$datagen" = yes ]; then
   run_datagen
@@ -66,9 +70,10 @@ git commit -q --no-edit
 
 if [ "$datagen" = yes ]; then
   run_datagen
-  if [ -n "$(git status --porcelain -- "$generated")" ]; then
+  changed="$(git status --porcelain -- "$generated")"
+  if [ -n "$changed" ]; then
     echo "finish-merge: merge committed, but a second runDatagen changes $generated:" >&2
-    git status --porcelain -- "$generated" | sed -n 1,10p >&2
+    sed -n 1,10p <<<"$changed" >&2
     exit 1
   fi
 fi

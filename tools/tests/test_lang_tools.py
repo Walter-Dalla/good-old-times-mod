@@ -11,6 +11,7 @@ Exit 0 = every case passed, 1 = a case failed, 2 = unknown case name.
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -233,8 +234,28 @@ def finish_datagen(repository):
     expect(merge_with("exit 1\n"), ((1, False, False, True), None), "a datagen that fails")
 
 
+def finish_git_fails(repository):
+    """A git diff that fails on the generated files stops the script: they are never skipped in silence."""
+    repository.write(GENERATED, "start\n")
+    repository.write("scripts/gw", "#!/bin/sh\n")
+    (repository.root / "scripts/gw").chmod(0o755)
+    repository.commit("a generated file and a datagen that changes nothing")
+    repository.start_merge(lambda: write_side(repository, "ours", {GENERATED: "ours\n"}),
+                           lambda: write_side(repository, "theirs", {GENERATED: "theirs\n"}))
+    with tempfile.TemporaryDirectory() as folder:
+        stand_in = Path(folder) / "git"
+        stand_in.write_text('#!/bin/sh\ncase "$*" in *"diff --name-only"*"-- src/main/generated") exit 128 ;; esac\n'
+                            'exec "%s" "$@"\n' % shutil.which("git"), encoding="utf-8")
+        stand_in.chmod(0o755)
+        done = repository.run("env", "PATH=%s%s%s" % (folder, os.pathsep, os.environ["PATH"]),
+                              "bash", TOOLS / "finish-merge.sh")
+    expect((done.returncode, "MERGED" in done.stdout, repository.merging()), (128, False, True), "finish-merge")
+    expect(repository.git("diff", "--name-only", "--diff-filter=U"), GENERATED, "the file is still in conflict")
+
+
 CASES = {case.__name__: case for case in (check_ok, check_duplicate, check_parity, check_lost, check_removed_allowed,
-                                          union_ok, union_clash, finish_ok, finish_by_hand, finish_datagen)}
+                                          union_ok, union_clash, finish_ok, finish_by_hand, finish_datagen,
+                                          finish_git_fails)}
 
 
 def main():
