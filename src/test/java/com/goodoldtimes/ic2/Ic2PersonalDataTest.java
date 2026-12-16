@@ -126,11 +126,11 @@ class Ic2PersonalDataTest {
 	}
 
 	@Test
-	void safeMessagesInEnglishAreTheLinesOf195b() throws IOException {
+	void safeMessagesInBothLanguages() throws IOException {
 		assertEquals("This safe is owned by %s", text(MESSAGE + "owned", "en_us"));
-		assertEquals("Can't wrench non-empty safe", text(MESSAGE + "not_empty", "en_us"));
+		assertEquals("Empty the safe before removing it with a wrench", text(MESSAGE + "not_empty", "en_us"));
 		assertEquals("Este cofre pertence a %s", text(MESSAGE + "owned", "pt_br"));
-		assertEquals("Não dá para retirar com a chave um cofre que não está vazio", text(MESSAGE + "not_empty", "pt_br"));
+		assertEquals("Esvazie o cofre antes de retirá-lo com a chave", text(MESSAGE + "not_empty", "pt_br"));
 	}
 
 	/**

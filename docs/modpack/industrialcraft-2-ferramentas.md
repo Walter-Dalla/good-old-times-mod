@@ -91,7 +91,7 @@ Um só id, `nano_saber`, onde o 1.2.5 tinha dois (ligado e desligado): o estado 
 | 5 | Scatter | 10000 | sem limite | 12 | sem limite | 25 raios |
 | 6 | Explosive | 5000 | sem limite | 12 | sem limite | explode no primeiro toque |
 
-- **Horizontal.** Só dispara pelo clique direito num bloco: se a altura dos olhos menos 0,1 está a menos de 1,5 do centro do bloco clicado, gasta 3000 e solta um raio reto (sem inclinação), na direção horizontal do olhar, na altura do centro do bloco; senão escreve "Mining laser aiming angle too steep" e não gasta nada. No ar, nesse modo, o clique não faz nada e não custa nada.
+- **Horizontal.** Só dispara pelo clique direito num bloco: se a altura dos olhos menos 0,1 está a menos de 1,5 do centro do bloco clicado, gasta 3000 e solta um raio reto (sem inclinação), na direção horizontal do olhar, na altura do centro do bloco; senão escreve "The mining laser cannot fire at such a steep angle" e não gasta nada. No ar, nesse modo, o clique não faz nada e não custa nada.
 - **Scatter.** 25 raios: para cada desvio de direção horizontal −40, −20, 0, 20, 40 graus, cada desvio de inclinação −40, −20, 0, 20, 40 graus (nessa ordem, a direção por fora).
 
 ### O raio
@@ -126,7 +126,7 @@ Duas chaves: a comum (`ic2_wrench`, 160 usos, empilha 1) e a elétrica (`electri
 2. **Face pedida.** A face clicada. Agachado, a oposta. Com a tecla Alt do IC2 apertada: a face seguinte à atual (atual + 1, módulo 6); com Alt e agachado, a anterior (atual + 5, módulo 6). Faces numeradas na ordem baixo, cima, norte, sul, oeste, leste (0 a 5, a ordem de `EuSide`).
 3. **Girar.** Se o bloco pode virar para a face pedida, vira e gasta 1 uso.
 4. **Tirar.** Senão, se o bloco pode ser tirado e a chave paga 10 usos, o bloco sai:
-   - chave elétrica no modo sem perda e bloco com chance menor que 1: precisa de 200 usos (10000 EU); sem eles, escreve "Not enough energy for lossless wrench operation" e nada acontece; com eles, gasta os 200 e o bloco cai inteiro;
+   - chave elétrica no modo sem perda e bloco com chance menor que 1: precisa de 200 usos (10000 EU); sem eles, escreve "The wrench lacks the energy to remove without loss" e nada acontece; com eles, gasta os 200 e o bloco cai inteiro;
    - nos outros casos gasta 10 usos e o bloco cai inteiro com a chance dele (sorteio de 0 a 1 menor ou igual à chance); senão, cai o que o bloco deixa quando quebrado.
    O que o bloco guardava (itens) se espalha como ao quebrar; a energia guardada se perde.
 5. Senão, nada.
@@ -141,7 +141,7 @@ Duas chaves: a comum (`ic2_wrench`, 160 usos, empilha 1) e a elétrica (`electri
 
 A chave comum **sempre** paga: com menos de 10 usos ela ainda tira o bloco e se quebra. A elétrica só age com a carga inteira do ato na própria carga.
 
-**Modo sem perda.** Clique direito da chave elétrica com a tecla de troca de modo apertada (no ar ou num bloco): liga ou desliga o modo e escreve "Lossless wrench mode enabled" ou "Lossless wrench mode disabled". Com a tecla apertada, o clique num bloco não gira nem tira.
+**Modo sem perda.** Clique direito da chave elétrica com a tecla de troca de modo apertada (no ar ou num bloco): liga ou desliga o modo e escreve "The wrench now removes machines without loss" ou "The wrench no longer removes machines without loss". Com a tecla apertada, o clique num bloco não gira nem tira.
 
 **Blocos deste mod:**
 

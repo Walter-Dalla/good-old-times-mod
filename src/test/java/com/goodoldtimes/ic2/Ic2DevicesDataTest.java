@@ -112,9 +112,9 @@ class Ic2DevicesDataTest {
 	}
 
 	@Test
-	void transmitterMessagesInEnglishAreTheFiveLinesOf195b() throws IOException {
-		assertEquals("Frequency Transmitter linked to Teleporter.", text(MESSAGE + "linked", "en_us"));
-		assertEquals("Can't link Teleporter to itself.", text(MESSAGE + "self", "en_us"));
+	void transmitterHasItsFiveMessagesInEnglish() throws IOException {
+		assertEquals("The transmitter now points at this teleporter.", text(MESSAGE + "linked", "en_us"));
+		assertEquals("A teleporter cannot be its own target.", text(MESSAGE + "self", "en_us"));
 		assertEquals("Teleportation link unchanged.", text(MESSAGE + "unchanged", "en_us"));
 		assertEquals("Teleportation link established.", text(MESSAGE + "established", "en_us"));
 		assertEquals("Frequency Transmitter unlinked", text(MESSAGE + "unlinked", "en_us"));
@@ -186,8 +186,8 @@ class Ic2DevicesDataTest {
 
 	@Test
 	void transmitterMessagesInPortuguese() throws IOException {
-		assertEquals("Transmissor de Frequência ligado ao Teletransportador.", text(MESSAGE + "linked", "pt_br"));
-		assertEquals("Não dá para ligar o Teletransportador a ele mesmo.", text(MESSAGE + "self", "pt_br"));
+		assertEquals("O transmissor agora aponta para este teletransportador.", text(MESSAGE + "linked", "pt_br"));
+		assertEquals("Um teletransportador não pode ser o próprio destino.", text(MESSAGE + "self", "pt_br"));
 		assertEquals("Ligação de teletransporte inalterada.", text(MESSAGE + "unchanged", "pt_br"));
 		assertEquals("Ligação de teletransporte estabelecida.", text(MESSAGE + "established", "pt_br"));
 		assertEquals("Transmissor de Frequência desligado", text(MESSAGE + "unlinked", "pt_br"));
