@@ -1,11 +1,13 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.redpower.LampBlock;
 import com.goodoldtimes.redpower.RedPowerLighting;
 import com.goodoldtimes.redpower.RedPowerMaterials;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -120,51 +122,26 @@ final class RedPowerLightingData {
 
 		/** The lit cube inside a slightly larger translucent box, both at full brightness on every face. */
 		private static JsonObject lit(Identifier lamp, Identifier glow) {
-			JsonObject textures = new JsonObject();
-			textures.addProperty("particle", lamp.toString());
-			textures.addProperty("lamp", lamp.toString());
-			textures.addProperty("glow", glow.toString());
-			JsonArray elements = new JsonArray();
-			elements.add(brightBox("#lamp", 0, BLOCK_SIZE, true));
-			elements.add(brightBox("#glow", -GLOW_OUT, BLOCK_SIZE + GLOW_OUT, false));
-			JsonObject model = new JsonObject();
-			model.addProperty("parent", "minecraft:block/block");
+			JsonObject model = BoxModels.model(BoxModels.BLOCK,
+					BoxModels.textures("particle", lamp.toString(), "lamp", lamp.toString(), "glow", glow.toString()),
+					List.of(brightBox("#lamp", 0, BLOCK_SIZE, BoxModels.FACES),
+							brightBox("#glow", -GLOW_OUT, BLOCK_SIZE + GLOW_OUT, List.of())));
 			model.addProperty("ambientocclusion", false);
-			model.add("textures", textures);
-			model.add("elements", elements);
 			return model;
 		}
 
 		/**
 		 * A box from {@code from} to {@code to} on the three axes, the whole texture on each face. Every
-		 * face is shaded as the top one, so none is darker. {@code culled} hides a face behind a full neighbour.
+		 * face is shaded as the top one, so none is darker. {@code culled} names the faces hidden behind a full neighbour.
 		 */
-		private static JsonObject brightBox(String texture, double from, double to, boolean culled) {
-			JsonObject faces = new JsonObject();
-			for (Direction direction : Direction.values()) {
-				JsonObject face = new JsonObject();
-				face.add("uv", array(0, 0, BLOCK_SIZE, BLOCK_SIZE));
-				face.addProperty("texture", texture);
-				if (culled) {
-					face.addProperty("cullface", direction.getSerializedName());
-				}
-				faces.add(direction.getSerializedName(), face);
-			}
-			JsonObject box = new JsonObject();
-			box.add("from", array(from, from, from));
-			box.add("to", array(to, to, to));
+		private static JsonObject brightBox(String texture, double from, double to, List<String> culled) {
+			Map<String, double[]> uvs = new HashMap<>();
+			BoxModels.FACES.forEach(face -> uvs.put(face, new double[] {0, 0, BLOCK_SIZE, BLOCK_SIZE}));
+			JsonObject box = BoxModels.element(new double[] {from, from, from}, new double[] {to, to, to},
+					BoxModels.faces(texture, texture, texture), uvs, culled);
 			box.addProperty("shade_direction_override", Direction.UP.getSerializedName());
 			box.addProperty("light_emission", FULL_BRIGHT);
-			box.add("faces", faces);
 			return box;
-		}
-
-		private static JsonArray array(double... values) {
-			JsonArray array = new JsonArray();
-			for (double value : values) {
-				array.add(value);
-			}
-			return array;
 		}
 
 		@Override
