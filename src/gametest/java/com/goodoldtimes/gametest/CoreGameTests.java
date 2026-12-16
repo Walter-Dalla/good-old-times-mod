@@ -1,16 +1,22 @@
 package com.goodoldtimes.gametest;
 
+import java.util.Arrays;
+import java.util.List;
+
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.core.CoreCreativeTab;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
@@ -18,12 +24,16 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
-/** In-world checks of the shared core: the tin blocks and the tin generation. */
+/** In-world checks of the shared core: the tin blocks, the tin generation and the creative tabs. */
 public class CoreGameTests {
 	private static final String[] TIN_FEATURES = {"ore_tin", "ore_tin_large"};
 	/** Side of the test box; the empty gametest structure is 8 x 8 x 8. */
 	private static final int BOX = 8;
 	private static final int TRIES = 20;
+	private static final List<String> TAB_IDS = List.of("ironchests", "ic2", "advancedmachines", "compactsolars", "buildcraft_core",
+			"buildcraft_builders", "buildcraft_energy", "buildcraft_factory", "buildcraft_transport", "buildcraft_silicon",
+			"logisticspipes", "forestry", "redpower_core", "redpower_world", "redpower_lighting", "enderstorage", "portalgun",
+			"musicbox");
 
 	/** The tin ore resists like the game's iron ore (1.2.5 gave both 5, on the old scale). */
 	@GameTest
@@ -72,6 +82,22 @@ public class CoreGameTests {
 			}
 		}
 		fill(helper, Blocks.AIR);
+		helper.succeed();
+	}
+
+	/** Each original mod or module has its creative tab, registered in the order of the enum. */
+	@GameTest
+	public void everyTabIsRegisteredInOrder(GameTestHelper helper) {
+		List<String> ids = Arrays.stream(CoreCreativeTab.Tab.values()).map(tab -> CoreCreativeTab.key(tab).identifier().toString()).toList();
+		helper.assertValueEqual(TAB_IDS.stream().map(id -> GoodOldTimes.id(id).toString()).toList(), ids, "tab ids");
+		int previous = -1;
+		for (CoreCreativeTab.Tab tab : CoreCreativeTab.Tab.values()) {
+			CreativeModeTab registered = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CoreCreativeTab.key(tab));
+			helper.assertTrue(registered != null, tab + " is not registered");
+			int index = BuiltInRegistries.CREATIVE_MODE_TAB.getId(registered);
+			helper.assertTrue(index > previous, tab + " is registered out of order");
+			previous = index;
+		}
 		helper.succeed();
 	}
 
