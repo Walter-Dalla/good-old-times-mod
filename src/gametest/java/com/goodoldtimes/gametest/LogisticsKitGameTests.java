@@ -9,11 +9,17 @@ import java.util.Set;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
+import com.goodoldtimes.buildcraft.transport.TravelingItem;
+import com.goodoldtimes.forestry.ForestryWorkshop;
+import com.goodoldtimes.forestry.MoistenerBlockEntity;
 import com.goodoldtimes.logisticspipes.GhostContainer;
 import com.goodoldtimes.logisticspipes.GhostMenu;
 import com.goodoldtimes.logisticspipes.Inventories;
 import com.goodoldtimes.logisticspipes.ItemKey;
+import com.goodoldtimes.logisticspipes.LiquidSupplierLogic;
+import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsItems;
+import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
 import com.goodoldtimes.logisticspipes.logic.ModuleKind;
 import com.goodoldtimes.logisticspipes.request.ProviderRule;
 
@@ -526,6 +532,29 @@ public class LogisticsKitGameTests {
 			outer.abort();
 		}
 		check(helper, chest.getItem(2).getCount() == 10 && chest.countItem(Items.DIAMOND) == 0, "after the abort: " + Inventories.slots(storage));
+		helper.succeed();
+	}
+
+	/**
+	 * Containers that reach a liquid supplier while a transaction is open are emptied into the tank,
+	 * which is empty again when it is aborted. A fuel bucket is no container of Forestry's, so it is
+	 * also drained through its own storage.
+	 */
+	@GameTest
+	public void liquidSupplierPoursInsideAnOpenTransaction(GameTestHelper helper) {
+		helper.setBlock(PIPE, LogisticsBlocks.block(LogisticsPipeKind.LIQUID_SUPPLIER));
+		helper.setBlock(PIPE.east(), ForestryWorkshop.MOISTENER);
+		LiquidSupplierLogic supplier = LogisticsNetworkGameTests.pipe(helper, PIPE).logic(LiquidSupplierLogic.class);
+		MoistenerBlockEntity machine = helper.getBlockEntity(PIPE.east(), MoistenerBlockEntity.class);
+		for (Item filled : List.of(Items.WATER_BUCKET, BuiltInRegistries.ITEM.getValue(GoodOldTimes.id("fuel_bucket")))) {
+			try (Transaction outer = Transaction.openOuter()) {
+				TravelingItem<ItemStack> item = new TravelingItem<>(new ItemStack(filled), 0.1F, 1);
+				check(helper, supplier.takes(item, facing(helper, Direction.EAST)), filled + " was not taken");
+				check(helper, machine.rule().tank().amount() == 1000, "with " + filled + " the tank holds " + machine.rule().tank().amount());
+				outer.abort();
+			}
+			check(helper, machine.rule().tank().amount() == 0, "after the abort of " + filled + " the tank holds " + machine.rule().tank().amount());
+		}
 		helper.succeed();
 	}
 
