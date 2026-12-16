@@ -346,6 +346,25 @@ def finish_rerun(repository):
     expect(repository.git("show", "HEAD:" + GENERATED), "ours", "the generated file")
 
 
+def finish_datagen_fails(repository):
+    """Datagen fails before or after the commit: the message says which, and its cache is put back."""
+    cache = "src/main/generated/.cache/hashes"
+    repository.write(cache, "hash\n")
+    repository.write(".gitignore", "build/\n")
+    repository.write("scripts/gw", "#!/bin/sh\nmkdir src/main/generated/.cache\n[ -f build/works ] && rm build/works && echo hash > %s\n" % cache)
+    (repository.root / "scripts/gw").chmod(0o755)
+    repository.commit("a datagen that works once when told to")
+    repository.start_merge(lambda: write_side(repository, "ours", {}), lambda: write_side(repository, "theirs", {}))
+    for works, message in ((False, "the merge is not committed"), (True, "the merge is already committed")):
+        if works:
+            repository.write("build/works", "")
+        done = repository.run("bash", TOOLS / "finish-merge.sh")
+        expect((done.returncode, "MERGED" in done.stdout, repository.merging()), (1, False, not works), "finish-merge")
+        expect(message in done.stderr, True, "%r in %r" % (message, done.stderr))
+        expect(repository.read(cache), "hash\n", "the cache")
+        expect(repository.git("diff", "--name-only"), "", "nothing is left changed")
+
+
 def finish_generated(repository):
     """Conflicted generated files keep our side; those only the other side touched keep theirs."""
     folder = "src/main/generated/data/"
@@ -369,7 +388,8 @@ def finish_generated(repository):
 CASES = {case.__name__: case for case in (check_ok, check_duplicate, check_parity, check_lost, check_removed_allowed,
                                           union_ok, union_clash, finish_ok, finish_by_hand, finish_datagen,
                                           finish_git_fails, finish_duplicate, finish_lost, finish_removed, finish_reworded,
-                                          finish_no_conflict, finish_clash_rerun, finish_rerun, finish_generated)}
+                                          finish_no_conflict, finish_clash_rerun, finish_rerun, finish_datagen_fails,
+                                          finish_generated)}
 
 
 def main():

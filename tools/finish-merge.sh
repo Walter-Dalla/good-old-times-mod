@@ -35,10 +35,21 @@ conflicted() {
 
 # Datagen skips a file whose hash in the committed .cache is the one it would write, without looking at the
 # file itself: after a merge the two may disagree, so the cache goes first and every file is written again.
+# When datagen fails the cache is put back. The argument says in what state that leaves the merge.
 run_datagen() {
+  local kept=build/finish-merge-cache
   mkdir -p build
-  rm -rf "$generated/.cache"
-  scripts/gw --fresh runDatagen -q >"$log" 2>&1 || { echo "finish-merge: runDatagen failed, see $log" >&2; exit 1; }
+  rm -rf "$kept"
+  if [ -d "$generated/.cache" ]; then mv "$generated/.cache" "$kept"; fi
+  if ! scripts/gw --fresh runDatagen -q >"$log" 2>&1; then
+    if [ -d "$kept" ]; then
+      rm -rf "$generated/.cache"
+      mv "$kept" "$generated/.cache"
+    fi
+    echo "finish-merge: runDatagen failed, see $log; $1" >&2
+    exit 1
+  fi
+  rm -rf "$kept"
 }
 
 by_hand="$(conflicted . ":(exclude)$lang/en_us.json" ":(exclude)$lang/pt_br.json" ":(exclude)$generated")"
@@ -65,14 +76,14 @@ while IFS= read -r file; do
 done <<<"$files"
 
 if [ "$datagen" = yes ]; then
-  run_datagen
+  run_datagen "the merge is not committed: fix the cause and run this again"
   git add -- "$generated"
 fi
 
 git commit -q --no-edit
 
 if [ "$datagen" = yes ]; then
-  run_datagen
+  run_datagen "the merge is already committed ($(git rev-parse HEAD)), only the check that datagen changes nothing is missing"
   changed="$(git status --porcelain -- "$generated")"
   if [ -n "$changed" ]; then
     echo "finish-merge: merge committed, but a second runDatagen changes $generated:" >&2
