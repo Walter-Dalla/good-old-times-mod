@@ -24,7 +24,9 @@ import net.minecraft.world.level.Level;
 /**
  * The inventories beside a pipe, read and changed through the item storage of their faces. The
  * slots of an inventory are the ones the face shows, in the storage's order; a double chest is one
- * inventory. Server side. Inside an open transaction the changes are part of it, and are undone with it.
+ * inventory. Server side. Inside an open transaction the changes to the storage are part of it, and
+ * are undone with it. Nothing else is: a caller that may abort it changes its own state (orders,
+ * items sent, extras, lost items) only after the outer commit.
  */
 public final class Inventories {
 	/**
@@ -155,7 +157,10 @@ public final class Inventories {
 		}
 	}
 
-	/** A transaction of its own, or one nested in what the thread already has open. */
+	/**
+	 * A transaction of its own, or one nested in what the thread already has open. When the outer one
+	 * is aborted only the storage goes back, not what the caller keeps outside it.
+	 */
 	static Transaction open() {
 		return Transaction.isOpen() ? Transaction.openNested(Transaction.getCurrentUnsafe()) : Transaction.openOuter();
 	}
