@@ -5,9 +5,11 @@ The project never copies original texts (docs/modpack/README.md). Every value of
 4 words or more in en_us.json is compared, ignoring case and runs of white
 space, with the strings of the modpack copy under .reference/ (git-ignored, only
 in the main checkout):
-- every double-quoted literal of decompiled-named/**/*.java;
+- every double-quoted literal of decompiled-named/**/*.java, and literals joined
+  only by + (line breaks between them included) also as one string;
 - every line, and every value after "=", of the .lang, .properties and .txt
   entries of the .zip and .jar archives under original/.
+\\uXXXX escapes are decoded in both.
 Keys starting with item. or block. are exempt: a thing keeps its name.
 Python 3 standard library only.
 
@@ -34,7 +36,10 @@ ARCHIVES = (".zip", ".jar")
 TEXT_ENTRIES = (".lang", ".properties", ".txt")
 
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
-ESCAPE = re.compile(r"\\(.)")
+# a char literal is consumed first, so that '"' does not open a string
+CHAR_OR_CHAIN = re.compile(rf"'(?:[^'\\\n]|\\[^\n]+?)'|({LITERAL.pattern}(?:\s*\+\s*{LITERAL.pattern})*)")
+UNICODE = re.compile(r"\\u+([0-9a-fA-F]{4})")
+ESCAPE = re.compile(rf"{UNICODE.pattern}|\\(.)")
 ESCAPED_SPACE = {"n": " ", "r": " ", "t": " "}
 
 
@@ -42,10 +47,20 @@ def normalized(text):
     return " ".join(text.lower().split())
 
 
+def unescaped(match):
+    code, char = match.groups()
+    return chr(int(code, 16)) if code else ESCAPED_SPACE.get(char, char)
+
+
 def java_strings(folder):
     for file in folder.rglob("*.java"):
-        for match in LITERAL.finditer(file.read_text(encoding="utf-8", errors="replace")):
-            yield ESCAPE.sub(lambda m: ESCAPED_SPACE.get(m.group(1), m.group(1)), match.group(1))
+        for match in CHAR_OR_CHAIN.finditer(file.read_text(encoding="utf-8", errors="replace")):
+            if match.group(1) is None:
+                continue
+            pieces = [ESCAPE.sub(unescaped, piece) for piece in LITERAL.findall(match.group(1))]
+            yield from pieces
+            if len(pieces) > 1:
+                yield "".join(pieces)
 
 
 def archive_strings(folder):
@@ -57,6 +72,7 @@ def archive_strings(folder):
                 if not name.lower().endswith(TEXT_ENTRIES):
                     continue
                 for line in archive.read(name).decode("utf-8", "replace").splitlines():
+                    line = UNICODE.sub(lambda m: chr(int(m.group(1), 16)), line)
                     yield line
                     if "=" in line:
                         yield line.split("=", 1)[1]
