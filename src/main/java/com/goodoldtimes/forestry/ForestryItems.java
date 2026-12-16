@@ -26,6 +26,6 @@ public final class ForestryItems {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(BRONZE_GEAR, COPPER_GEAR, TIN_GEAR, STURDY_MACHINE, WRENCH);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, BRONZE_GEAR, COPPER_GEAR, TIN_GEAR, STURDY_MACHINE, WRENCH);
 	}
 }
