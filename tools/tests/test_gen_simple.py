@@ -211,7 +211,36 @@ def recipes_and_drop(tree):
         tree.refuses(table_of(block("zz_bad", drop=drop), item("zz_gem")), message)
 
 
-CASES = {case.__name__: case for case in (example, refused_tab, block_fields, recipes_and_drop)}
+def names_only(tree):
+    """Only the two lang files and ids.md change, with no Java file there to read; a name or a row that differs is refused."""
+    (tree.root / TABS).unlink()
+    table = table_of({"id": "zz_machine", "kind": "block", "en": "Machine", "pt": "Máquina", "tags": ["c:zz"]}, item("zz_item", tab="IC2"),
+                     tag_names={"c:zz": {"en": "Tag", "pt": "Etiqueta"}})
+    same("files changed", sorted([EN, PT, IDS]), tree.run(table, "--names-only"))
+    same(EN, NAMES_EN, tree.read(EN))
+    same(PT, NAMES_PT, tree.read(PT))
+    same(IDS, NAMES_IDS, tree.read(IDS))
+    same("files changed by a second run", [], tree.run(table, "--names-only"))
+    tree.refuses(table_of({**item("zz_item"), "en": "Other"}), 'item.good-old-times.zz_item is already "Name zz_item"', "--names-only")
+    tree.refuses({**table_of(item("zz_item")), "run": "other"}, "another row has the id", "--names-only")
+    tree.refuses(table_of(item("zz_new", nmae="x")), "unknown field 'nmae'", "--names-only")
+
+
+def keeps_javadoc(tree):
+    """The javadoc of the empty methods an earlier lane left is still there, once, after the run and after a second one."""
+    java, data = JAVA + "/core/ZzCase.java", DATAGEN + "/ZzCaseData.java"
+    tree.write(java, EMPTY_CLASS)
+    tree.write(data, EMPTY_DATA)
+    table = table_of(item("zz_item", tab="IC2"))
+    tree.run(table)
+    same("registration", FILLED_CLASS, tree.read(java))
+    same("addProviders", FILLED_ADD_PROVIDERS, part(tree.read(data), "\t/** Called from {@code CoreData}. */", "\t}"))
+    same("files changed by a second run", [], tree.run(table))
+    tree.write(java, EMPTY_CLASS.replace("register() {", "register() {\n\t\tSystem.gc();"))
+    tree.refuses(table, "already exists with other content")
+
+
+CASES = {case.__name__: case for case in (example, refused_tab, block_fields, recipes_and_drop, names_only, keeps_javadoc)}
 
 
 # --- Expected text --------------------------------------------------------------------------------
@@ -661,6 +690,94 @@ RECIPES_TEST = r'''	static Stream<Arguments> recipes() {
 				Arguments.of("zz_gem_from_redstone", "{\"result\": {\"id\": \"good-old-times:zz_gem\", \"count\": 9}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shapeless\", \"ingredients\": [\"minecraft:redstone\"]}"),
 				Arguments.of("zz_gem_from_stick", "{\"result\": {\"id\": \"good-old-times:zz_gem\"}, \"category\": \"equipment\", \"type\": \"minecraft:crafting_shapeless\", \"ingredients\": [\"minecraft:stick\"]}"),
 				Arguments.of("zz_gem_from_smelting", "{\"result\": {\"id\": \"good-old-times:zz_gem\"}, \"type\": \"minecraft:smelting\", \"cookingtime\": 200, \"ingredient\": \"good-old-times:zz_gem_ore\", \"experience\": 0.5}"));
+	}
+'''
+
+NAMES_EN = r'''{
+	"item.good-old-times.start": "Start",
+	"block.good-old-times.zz_machine": "Machine",
+	"item.good-old-times.zz_item": "Name zz_item",
+	"tag.item.c.zz": "Tag",
+	"tag.block.c.zz": "Tag"
+}
+'''
+
+NAMES_PT = r'''{
+	"item.good-old-times.start": "Início",
+	"block.good-old-times.zz_machine": "Máquina",
+	"item.good-old-times.zz_item": "Nome zz_item",
+	"tag.item.c.zz": "Etiqueta",
+	"tag.block.c.zz": "Etiqueta"
+}
+'''
+
+NAMES_IDS = START_IDS + r'''| `good-old-times:zz_machine` | bloco | `core` | test |
+| `good-old-times:zz_machine` | item | `core` | test |
+| `good-old-times:zz_item` | item | `core` | test |
+'''
+
+EMPTY_CLASS = r'''package com.goodoldtimes.core;
+
+/** Filled in by a later lane. */
+public final class ZzCase {
+	private ZzCase() {
+	}
+
+	/** Called last, after the ores. */
+	static void later() {
+	}
+
+	/**
+	 * Called from {@code CoreItems},
+	 * before the tabs.
+	 */
+	static void register() {
+	}
+}
+'''
+
+FILLED_CLASS = r'''package com.goodoldtimes.core;
+
+import net.minecraft.world.item.Item;
+
+/** Registration of the plain blocks and items of Case; each creative tab lists its items in this order. */
+public final class ZzCase {
+	public static final Item ZZ_ITEM = CoreItems.register("zz_item", Item::new, new Item.Properties());
+
+	private ZzCase() {
+	}
+
+	/** Called last, after the ores. */
+	static void later() {
+	}
+
+	/**
+	 * Called from {@code CoreItems},
+	 * before the tabs.
+	 */
+	static void register() {
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, ZZ_ITEM);
+	}
+}
+'''
+
+EMPTY_DATA = r'''package com.goodoldtimes.client.datagen;
+
+import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
+
+final class ZzCaseData {
+	private ZzCaseData() {
+	}
+
+	/** Called from {@code CoreData}. */
+	static void addProviders(FabricDataGenerator.Pack pack) {
+	}
+}
+'''
+
+FILLED_ADD_PROVIDERS = r'''	/** Called from {@code CoreData}. */
+	static void addProviders(FabricDataGenerator.Pack pack) {
+		pack.addProvider(Models::new);
 	}
 '''
 

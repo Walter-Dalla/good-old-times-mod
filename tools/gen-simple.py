@@ -2,7 +2,7 @@
 """Writes the mechanical part of plain blocks and items from a table, once.
 
 Usage (from any folder):
-    python3 -I tools/gen-simple.py [--root <dir>] <table.json>
+    python3 -I tools/gen-simple.py [--root <dir>] [--names-only] <table.json>
 
 Every path below is under --root (default: this repository). Self-test: tools/tests/test_gen_simple.py.
 
@@ -15,9 +15,13 @@ From the table (example: tools/gen-simple.example.json) it writes, in the patter
 
 It is a scaffold: the result is ordinary code to go on editing by hand. An empty class that an earlier
 lane left (only a private constructor and empty static methods) is filled in, keeping its other empty
-methods (its comments and imports are replaced); a Java file with any other content is refused, and so
-is a name or an id row that says something else. With any error nothing is written. Running it again on
-an untouched result changes nothing.
+methods and the javadoc above each method (its other comments and its imports are replaced); a Java file
+with any other content is refused, and so is a name or an id row that says something else. With any
+error nothing is written. Running it again on an untouched result changes nothing.
+
+--names-only writes only the names and the id rows, and neither reads nor writes a Java file. The same
+table serves; a block row may also leave out the fields marked "block only", and the values that only
+the Java files use (tab, the block fields, the recipes) are not checked.
 
 By hand afterwards: the two wiring lines it prints (when not there yet), the textures (block/<id>.png, item/<id>.png),
 `runDatagen`, and whatever the table cannot say.
@@ -135,7 +139,7 @@ def tab_names():
     return names
 
 
-def check(table):
+def check(table, names_only):
     fields("table", table, TOP, ("tag_names",))
     need("table", CLASS, table["class"], "class")
     need("table", ID, table["package"], "package")
@@ -144,17 +148,15 @@ def check(table):
     if '"' in table["label"] or "\\" in table["label"]:
         fail("table", "label cannot have quotes or backslashes")
     ids = [row.get("id") if isinstance(row, dict) else None for row in table["rows"]]
-    names, recipes, tabs = set(), set(), tab_names()
+    names, recipes, tabs = set(), set(), () if names_only else tab_names()
     for number, row in enumerate(table["rows"], 1):
         where = "row %d (%s)" % (number, ids[number - 1])
         block = isinstance(row, dict) and row.get("kind") == "block"
-        fields(where, row, {**ROW, **BLOCK} if block else ROW, ("tab", "tags", "recipe", "recipes") + (BLOCK_OPTIONAL if block else ()))
+        optional = ("tab", "tags", "recipe", "recipes") + ((*BLOCK_OPTIONAL, *BLOCK) if block else ())
+        fields(where, row, {**ROW, **BLOCK} if block and not names_only else ROW, optional)
         need(where, ID, row["id"], "id")
         if row["kind"] not in ("item", "block"):
             fail(where, "kind must be item or block")
-        if "tab" in row and row["tab"] not in tabs:
-            fail(where, "tab is %s: it must be the name of a CoreCreativeTab.Tab constant, as \"tab\": \"IC2\" (one of %s), or be left out for no tab"
-                 % (json.dumps(row["tab"], ensure_ascii=False), ", ".join(tabs)))
         for name in constants(row):
             if name in names:
                 fail(where, "%s is declared twice" % name)
@@ -167,6 +169,11 @@ def check(table):
         for tag in row.get("block_tags", []):
             if tag in row.get("tags", []):
                 fail(where, "the block already gets %s from tags" % tag)
+        if names_only:
+            continue
+        if "tab" in row and row["tab"] not in tabs:
+            fail(where, "tab is %s: it must be the name of a CoreCreativeTab.Tab constant, as \"tab\": \"IC2\" (one of %s), or be left out for no tab"
+                 % (json.dumps(row["tab"], ensure_ascii=False), ", ".join(tabs)))
         if block:
             for field in ("color", "sound", "instrument"):
                 if field in row:
@@ -630,11 +637,12 @@ def data_test(table):
     return "\n".join(head + out + ["}", ""])
 
 
-EMPTY_METHOD = re.compile(r"^\t(?:public )?static void (\w+)\(([^()]*)\) \{\n\t\}\n", re.M)
+JAVADOC = r"^\t/\*\*(?:(?!\*/)[\s\S])*\*/\n"
+EMPTY_METHOD = re.compile(r"(?:%s)?^\t(?:public )?static void (\w+)\(([^()]*)\) \{\n\t\}\n" % JAVADOC, re.M)
 
 
 def over_existing(path, text, old):
-    """What to write where `old` is: `text` with the other empty static methods of `old` kept."""
+    """What to write where `old` is: `text` with the other empty static methods of `old` and the javadoc of its methods kept."""
     entry = "register" if "\tstatic void register(" in text else "addProviders"
     kept = []
     for match in EMPTY_METHOD.finditer(old):
@@ -643,7 +651,9 @@ def over_existing(path, text, old):
         if match.group(2):
             fail(path, "the empty method %s has parameters: their imports would be lost" % match.group(1))
         kept.append(match.group(0))
-    merged = text.replace("\tstatic void %s(" % entry, "".join(one + "\n" for one in kept) + "\tstatic void %s(" % entry, 1)
+    javadoc = re.search(r"(%s)\t(?:public )?static void %s\(" % (JAVADOC, entry), old, re.M)
+    before = "".join(one + "\n" for one in kept) + (javadoc.group(1) if javadoc else "")
+    merged = text.replace("\tstatic void %s(" % entry, before + "\tstatic void %s(" % entry, 1)
     if merged == old:
         return merged
     rest = re.sub(r"/\*.*?\*/|//[^\n]*", "", old, flags=re.S)
@@ -730,14 +740,15 @@ def main(argv):
     global ROOT
     parser = argparse.ArgumentParser(prog="gen-simple.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=ROOT, metavar="<dir>", help="the tree to read and write (default: this repository)")
+    parser.add_argument("--names-only", action="store_true", help="write only the names and the id rows, no Java file")
     parser.add_argument("table", type=Path, metavar="<table.json>")
     options = parser.parse_args(argv)
     ROOT = options.root
     try:
         table = json.loads(options.table.read_text(encoding="utf-8"))
-        check(table)
+        check(table, options.names_only)
         cls, package = table["class"], table["package"]
-        files = {
+        files = {} if options.names_only else {
             "%s/%s/%s.java" % (JAVA, package, cls): registration(table),
             "%s/%sData.java" % (DATAGEN, cls): data_class(table),
             "%s/%s/%sDataTest.java" % (TEST, package, cls): data_test(table),
@@ -765,8 +776,9 @@ def main(argv):
         return 1
     for path in files:
         print("%s %s" % ("written  " if path in changed else "unchanged", path))
-    print("By hand, when not there yet: `%s.register();` in the register() of the package's entry class, `%sData.addProviders(pack);` in the"
-          " mod's data class, the textures, then runDatagen." % (cls, cls))
+    if not options.names_only:
+        print("By hand, when not there yet: `%s.register();` in the register() of the package's entry class, `%sData.addProviders(pack);` in the"
+              " mod's data class, the textures, then runDatagen." % (cls, cls))
     unnamed = sorted(all_tags(table) - set(table.get("tag_names", {})))
     if unnamed:
         print("Tags without a name in the table (right only when the game, Fabric or the lang files name them): %s" % ", ".join(unnamed))
