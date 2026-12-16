@@ -3,6 +3,8 @@ package com.goodoldtimes.gametest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 import com.goodoldtimes.redpower.AlloyFurnaceBlock;
 import com.goodoldtimes.redpower.AlloyFurnaceBlockEntity;
@@ -35,6 +37,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
@@ -55,6 +58,12 @@ public class RedPowerAlloyGameTests {
 	private static final int LAVA_TICKS = 20000;
 	/** Two moves of a hopper, with room to spare. */
 	private static final int HOPPER_TICKS = 20;
+	/**
+	 * The recipes whose smallest input another recipe takes too, as {@code <recipe> also <other>}. The two of
+	 * amethyst shards are of this test pack and overlap on purpose, for {@link #lowestIdWinsWhenTwoMatch}.
+	 */
+	private static final Set<String> INTENDED_OVERLAPS = Set.of(
+			"good-old-times-gametest:alloy/shard_a also good-old-times-gametest:alloy/shard_b");
 	private static final String BRASS = """
 			{"type":"good-old-times:alloy_smelting","ingredients":[{"ingredient":"#c:ingots/tin"},
 			{"ingredient":"#c:ingots/copper","count":3}],"result":{"id":"good-old-times:brass_ingot","count":4}}""";
@@ -110,6 +119,29 @@ public class RedPowerAlloyGameTests {
 		helper.assertTrue(four.is(Items.GLASS), "four shards give " + four);
 		ItemStack two = result(helper, new ItemStack(Items.AMETHYST_SHARD, 2));
 		helper.assertTrue(two.is(Items.TINTED_GLASS), "two shards give " + two);
+		helper.succeed();
+	}
+
+	/**
+	 * The smallest inputs of each recipe serve no other recipe: every ingredient in its count, with each item
+	 * it accepts in turn while the others keep their first. It does not cover an input that holds the
+	 * ingredients of two recipes at once, such as iron and copper with redstone: that one is
+	 * {@link #ironWinsOverCopperForRedAlloy}.
+	 */
+	@GameTest
+	public void noTwoAlloyRecipesMatchTheSameInput(GameTestHelper helper) {
+		Set<String> overlaps = new TreeSet<>();
+		for (RecipeHolder<AlloyRecipe> recipe : helper.getLevel().recipeAccess().getAllOfType(AlloyRecipe.TYPE)) {
+			for (AlloyRecipe.Input smallest : smallestInputs(recipe.value())) {
+				helper.assertTrue(recipe.value().matches(smallest, helper.getLevel()), id(recipe) + " refuses its own input " + smallest);
+				for (RecipeHolder<AlloyRecipe> other : helper.getLevel().recipeAccess().getAllOfType(AlloyRecipe.TYPE)) {
+					if (!other.id().equals(recipe.id()) && other.value().matches(smallest, helper.getLevel())) {
+						overlaps.add(id(recipe) + " also " + id(other));
+					}
+				}
+			}
+		}
+		helper.assertValueEqual(INTENDED_OVERLAPS, overlaps, "recipes that take the input of another");
 		helper.succeed();
 	}
 
@@ -194,6 +226,43 @@ public class RedPowerAlloyGameTests {
 				helper.assertValueEqual(0, furnace.rule().cookTime(), "progress without a recipe");
 				helper.assertTrue(furnace.rule().burnTime() > 0, "the fire went out");
 				helper.assertBlockProperty(FURNACE, AlloyFurnaceBlock.LIT, true);
+				helper.succeed();
+			});
+		});
+	}
+
+	/**
+	 * The inputs of gravel become a fishing rod halfway: the operation ends in string, and no gravel is ever
+	 * made. The progress goes on, since every tick had a recipe.
+	 */
+	@GameTest(maxTicks = 240)
+	public void alloyFurnaceFollowsAChangedInput(GameTestHelper helper) {
+		AlloyFurnaceBlockEntity furnace = burning(helper);
+		helper.runAfterDelay(100, () -> {
+			helper.assertTrue(furnace.rule().cookTime() >= 90, "progress " + furnace.rule().cookTime());
+			furnace.setItem(0, new ItemStack(Items.FISHING_ROD));
+			furnace.setItem(1, ItemStack.EMPTY);
+		});
+		helper.onEachTick(() -> {
+			ItemStack output = furnace.getItem(OUTPUT);
+			if (output.isEmpty()) {
+				return;
+			}
+			helper.assertTrue(output.is(Items.STRING) && output.getCount() == 2, "the output is " + output);
+			helper.assertTrue(furnace.getItem(0).isEmpty(), "the rod's slot keeps " + furnace.getItem(0));
+			helper.succeed();
+		});
+	}
+
+	/** A stack that shrinks inside its slot is a changed input too: one cobblestone is not enough. */
+	@GameTest(maxTicks = 40)
+	public void alloyFurnaceSeesAStackShrinkInItsSlot(GameTestHelper helper) {
+		AlloyFurnaceBlockEntity furnace = burning(helper);
+		helper.runAfterDelay(10, () -> {
+			helper.assertTrue(furnace.rule().cookTime() >= 5, "progress " + furnace.rule().cookTime());
+			furnace.getItem(0).shrink(1);
+			helper.runAfterDelay(2, () -> {
+				helper.assertValueEqual(0, furnace.rule().cookTime(), "progress without a recipe");
 				helper.succeed();
 			});
 		});
@@ -511,6 +580,25 @@ public class RedPowerAlloyGameTests {
 
 	private static String recipe(String ingredients) {
 		return "{\"type\":\"good-old-times:alloy_smelting\",\"ingredients\":[" + ingredients + "],\"result\":{\"id\":\"minecraft:gravel\"}}";
+	}
+
+	/** One input per item of each ingredient of {@code recipe}, the other ingredients at their first item. */
+	private static List<AlloyRecipe.Input> smallestInputs(AlloyRecipe recipe) {
+		List<List<ItemStack>> choices = recipe.ingredients().stream()
+				.map(part -> part.ingredient().items().map(item -> new ItemStack(item, part.count())).toList()).toList();
+		List<AlloyRecipe.Input> inputs = new ArrayList<>();
+		for (int varied = 0; varied < choices.size(); varied++) {
+			for (ItemStack choice : choices.get(varied)) {
+				List<ItemStack> stacks = new ArrayList<>(choices.stream().map(List::getFirst).toList());
+				stacks.set(varied, choice);
+				inputs.add(new AlloyRecipe.Input(stacks));
+			}
+		}
+		return inputs;
+	}
+
+	private static String id(RecipeHolder<AlloyRecipe> recipe) {
+		return recipe.id().identifier().toString();
 	}
 
 	/** What the furnace's recipe choice makes of {@code stacks}; empty when no recipe matches. */

@@ -1,6 +1,7 @@
 package com.goodoldtimes.redpower;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
@@ -21,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,6 +56,8 @@ public class AlloyFurnaceBlockEntity extends BaseContainerBlockEntity implements
 
 	private final AlloyFurnaceRule rule = new AlloyFurnaceRule();
 	private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+	/** The last recipe search, not saved; {@code null} before the first one. */
+	private @Nullable Search lastSearch;
 
 	public AlloyFurnaceBlockEntity(BlockPos pos, BlockState state) {
 		super(RedPowerAlloy.ALLOY_FURNACE_ENTITY, pos, state);
@@ -76,6 +80,19 @@ public class AlloyFurnaceBlockEntity extends BaseContainerBlockEntity implements
 		}
 	}
 
+	/**
+	 * What a search of the recipes found.
+	 *
+	 * @param recipes the recipes searched; a reload of the data makes new ones
+	 * @param inputs  copies of the input slots, so that a stack changed in its slot no longer matches them
+	 * @param found   the recipe, empty when none matches
+	 */
+	private record Search(RecipeManager recipes, List<ItemStack> inputs, Optional<RecipeHolder<AlloyRecipe>> found) {
+		private boolean answers(ServerLevel level, AlloyRecipe.Input input) {
+			return recipes == level.recipeAccess() && ItemStack.listMatches(inputs, input.stacks());
+		}
+	}
+
 	/** The slots and the recipes the rule works on, for one tick. */
 	private final class Host implements AlloyFurnaceRule.Host {
 		private final ServerLevel level;
@@ -87,7 +104,7 @@ public class AlloyFurnaceBlockEntity extends BaseContainerBlockEntity implements
 		@Override
 		public boolean canSmelt() {
 			AlloyRecipe.Input input = input();
-			return AlloyRecipe.find(level, input).filter(recipe -> fits(recipe.value().assemble(input))).isPresent();
+			return findRecipe(level, input).filter(recipe -> fits(recipe.value().assemble(input))).isPresent();
 		}
 
 		@Override
@@ -109,7 +126,7 @@ public class AlloyFurnaceBlockEntity extends BaseContainerBlockEntity implements
 		@Override
 		public void smelt() {
 			AlloyRecipe.Input input = input();
-			RecipeHolder<AlloyRecipe> recipe = AlloyRecipe.find(level, input).orElse(null);
+			RecipeHolder<AlloyRecipe> recipe = findRecipe(level, input).orElse(null);
 			if (recipe == null) {
 				return;
 			}
@@ -130,6 +147,15 @@ public class AlloyFurnaceBlockEntity extends BaseContainerBlockEntity implements
 
 	private AlloyRecipe.Input input() {
 		return new AlloyRecipe.Input(items.subList(0, INPUT_SLOTS));
+	}
+
+	/** {@link AlloyRecipe#find}, searched again only when the inputs or the recipes are not those of the last search. */
+	private Optional<RecipeHolder<AlloyRecipe>> findRecipe(ServerLevel level, AlloyRecipe.Input input) {
+		if (lastSearch == null || !lastSearch.answers(level, input)) {
+			List<ItemStack> inputs = input.stacks().stream().map(ItemStack::copy).toList();
+			lastSearch = new Search(level.recipeAccess(), inputs, AlloyRecipe.find(level, input));
+		}
+		return lastSearch.found();
 	}
 
 	/** The output slot is empty, or holds the same item with room for the whole result. */

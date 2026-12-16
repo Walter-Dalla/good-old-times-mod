@@ -1,6 +1,5 @@
 package com.goodoldtimes.gametest;
 
-import java.lang.reflect.Field;
 import java.util.List;
 
 import com.google.common.collect.HashMultimap;
@@ -51,6 +50,8 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 public class RedPowerToolsGameTests {
 	/** Where the target stands, and the block broken with a sickle. */
 	private static final BlockPos CENTER = new BlockPos(3, 1, 3);
+	/** The most the game allows: the cooldown of an attack is over before its first tick. */
+	private static final double NO_COOLDOWN_ATTACK_SPEED = 1024.0;
 
 	/** A gem pickaxe has iron's level at the diamond's speed: diamond ore drops, obsidian does not. */
 	@GameTest
@@ -339,18 +340,15 @@ public class RedPowerToolsGameTests {
 	 * {@code target}, the same entity or the one it is a part of, loses {@code expected}; then it is gone.
 	 */
 	private static void assertHit(GameTestHelper helper, Player player, ItemStack weapon, Entity hit, LivingEntity target, float expected) {
-		// A mock player never ticks: the attributes of the held item and the attack strength are set by hand.
+		// A mock player never ticks: the attributes of the held item are set by hand, and its cooldown would never end.
 		Multimap<Holder<Attribute>, AttributeModifier> modifiers = HashMultimap.create();
 		weapon.forEachModifier(EquipmentSlot.MAINHAND, modifiers::put);
 		player.getAttributes().addTransientAttributeModifiers(modifiers);
 		player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
-		try {
-			Field ticker = LivingEntity.class.getDeclaredField("attackStrengthTicker");
-			ticker.setAccessible(true);
-			ticker.setInt(player, 100);
-		} catch (ReflectiveOperationException e) {
-			throw helper.assertionException(Component.literal("attack strength: " + e));
-		}
+		player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(NO_COOLDOWN_ATTACK_SPEED);
+		// The half tick is the one the game adds in an attack.
+		float strength = player.getAttackStrengthScale(0.5F);
+		check(helper, strength == 1.0F, weapon + " hits at attack strength " + strength);
 		float before = target.getHealth();
 		player.attack(hit);
 		float lost = before - target.getHealth();

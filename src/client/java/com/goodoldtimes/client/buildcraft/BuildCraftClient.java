@@ -8,10 +8,10 @@ import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.EngineMenu;
+import com.goodoldtimes.client.ClientRegistries;
 
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -36,7 +36,7 @@ public final class BuildCraftClient {
 		fluid(BuildCraftFluids.OIL, "oil");
 		// The fuel is never in the world, but the combustion engine's gauge draws its sprite.
 		fluid(BuildCraftFluids.FUEL, "fuel");
-		WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers = renderers();
+		WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers = ClientRegistries.blockEntityRenderers();
 		BlockEntityRenderers.register(renderers, BuildCraftEnergy.BLOCK_ENTITY, EngineRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftTransport.ITEM_PIPE, ItemPipeRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftTransport.FLUID_PIPE, FluidPipeRenderer::new);
@@ -45,7 +45,7 @@ public final class BuildCraftClient {
 		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.PUMP_BLOCK_ENTITY, FactoryPumpRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftFactory.QUARRY_BLOCK_ENTITY, QuarryRenderer::new);
 		BlockEntityRenderers.register(renderers, BuildCraftFactoryMachines.REFINERY_BLOCK_ENTITY, RefineryRenderer::new);
-		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens = screens();
+		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens = ClientRegistries.menuScreens();
 		for (EngineKind kind : EngineKind.values()) {
 			if (kind.hasMenu()) {
 				MenuScreens.register(screens, BuildCraftEnergy.menuType(kind), new ScreenFactory(kind));
@@ -58,18 +58,6 @@ public final class BuildCraftClient {
 		BuildCraftBlueprintsClient.register();
 		BuildCraftSiliconClient.register();
 		BuildCraftGatesClient.register();
-	}
-
-	/** The vanilla helper takes a WritableRegistry; the client registry is declared as Registry. */
-	@SuppressWarnings("unchecked")
-	static WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers() {
-		return (WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER;
-	}
-
-	/** Same cast for the screen registry. */
-	@SuppressWarnings("unchecked")
-	static WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens() {
-		return (WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
 	}
 
 	/**

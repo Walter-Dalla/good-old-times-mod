@@ -9,11 +9,14 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * IndustrialCraft 2's construction foam: soft, walk-through, it hardens into a
@@ -34,6 +37,12 @@ public class FoamBlock extends Block {
 	/** Whether foam may be put where {@code state} is: air, fire or a fluid. */
 	public static boolean canReplace(BlockState state) {
 		return state.isAir() || state.is(BlockTags.FIRE) || state.liquid();
+	}
+
+	/** A normal cube for what rests on it (a torch, a lever), as in 1.95b, though nothing collides with it. */
+	@Override
+	protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+		return Shapes.block();
 	}
 
 	@Override

@@ -67,8 +67,8 @@ public final class Ic2Personal {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(PERSONAL_SAFE_ITEM);
-		CoreCreativeTab.add(TRADE_O_MAT_ITEM);
-		CoreCreativeTab.add(COIN);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, PERSONAL_SAFE_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, TRADE_O_MAT_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, COIN);
 	}
 }

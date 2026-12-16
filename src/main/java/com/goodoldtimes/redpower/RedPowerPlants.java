@@ -55,7 +55,8 @@ public final class RedPowerPlants {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(INDIGO_FLOWER_ITEM, INDIGO_DYE, FLAX_SEEDS);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WORLD, INDIGO_FLOWER_ITEM, FLAX_SEEDS);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CORE, INDIGO_DYE);
 		LootTableEvents.MODIFY.register((key, table, source, registries) -> {
 			if (source.isBuiltin() && (isLootOf(Blocks.SHORT_GRASS, key) || isLootOf(Blocks.FERN, key))) {
 				table.withPool(grassSeeds(registries));

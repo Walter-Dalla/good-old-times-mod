@@ -94,6 +94,8 @@ Quem pede pela tela recebe no chat uma destas mensagens:
 | `message.good-old-times.logistics.request_missing` | faltou algo; leva a lista do que falta, com as quantidades |
 | `message.good-old-times.logistics.request_loop` | o pedido foi cancelado pela proteção contra ciclos |
 
+O servidor só atende quem está ao alcance do cano e só no cano cuja tela ele abriu por último para aquele jogador (com a chave, num cano de pedido, ou com o pedidor remoto, em qualquer cano logístico). Num cano que não é de pedido, o pedidor remoto tem de continuar numa das mãos a cada mensagem. Cada jogador tem também um limite de 10 mensagens da tela (lista, pedido ou histórico), que se refaz à razão de uma a cada 4 ticks. O que foge disso é ignorado em silêncio. A tela do mod nunca chega ao limite num clique: ele existe contra clientes modificados, num servidor com outros jogadores.
+
 ## Trabalho em andamento
 
 O pedido em si é decidido de uma vez e não guarda estado. O que ele deixa nos canos são as ordens ainda por enviar, os extras dos canos de fabricação e a lista do que se perdeu a caminho de um cano de fabricação ou satélite. Os três **sobrevivem** a fechar e reabrir o mundo: o trabalho continua de onde parou (decisão do dono em 2026-12-15). É uma diferença: o original perdia tudo isso. As chaves salvas são descritas junto de cada cano.
@@ -120,11 +122,12 @@ O cano satélite (`SatelliteLogic`) grava, no mesmo filho `logic`:
 | Chave | Conteúdo | Ausente ou ilegível |
 |---|---|---|
 | `satelliteId` | o número do satélite | 0, desligado |
+| `heldSince` | o tempo de jogo em que o satélite pegou o número ou foi confirmado como dono dele | 0, nunca |
 | `lost` | o que se perdeu no caminho e ainda será pedido de novo: lista de `item` (pilha de 1) e `count` | nada a pedir |
 
 - Cada número tem um só dono por dimensão; os botões pulam os números em uso.
-- Se, ao carregar, outro satélite já tem aquele número, o cano continua mostrando o seu, mas não recebe nada por ele; quando o outro o larga (muda de número ou sai da rede), o cano passa a ser o dono. No original os dois ficavam com o mesmo número, e qual deles recebia era imprevisível.
-- O que se perde no caminho é pedido de novo a cada 40 ticks, até a rede ter mandado tudo: a pilha inteira, item por item, e na primeira recusa o resto daquele item fica para a próxima vez. É uma diferença: o original pedia um só item por pilha perdida, e o resto de uma pilha que o cano tinha juntado nunca voltava. Essa lista é salva (chave `lost`), para que a fabricação já aceita termine depois de reabrir o mundo, e volta a ser pedida 20 ticks depois de carregar, como o resto do trabalho; o original a perdia, junto com as ordens.
+- Se, ao carregar, dois satélites têm o mesmo número, o dono é o que o pegou por último (o maior `heldSince`), mesmo que o outro comece a trabalhar primeiro; com valores iguais, como num mundo salvo antes dessa chave, é o primeiro a começar, que fica confirmado como dono. O outro continua mostrando o número, mas não recebe nada por ele; quando o dono o larga (muda de número ou sai da rede), passa a ser o dono. No original os dois ficavam com o mesmo número, e qual deles recebia era imprevisível.
+- O que se perde no caminho é pedido de novo a cada 40 ticks, até a rede ter mandado tudo: a pilha inteira num pedido só e, a cada recusa, a metade, até chegar a um item; o que nem assim a rede atende fica para a próxima vez. É uma diferença: o original pedia um só item por pilha perdida, e o resto de uma pilha que o cano tinha juntado nunca voltava. Essa lista é salva (chave `lost`), para que a fabricação já aceita termine depois de reabrir o mundo, e volta a ser pedida 20 ticks depois de carregar, como o resto do trabalho; o original a perdia, junto com as ordens.
 
 O cano de fabricação (`CraftingLogic`) grava, no mesmo filho `logic`:
 
@@ -138,4 +141,4 @@ O cano de fabricação (`CraftingLogic`) grava, no mesmo filho `logic`:
 
 - As ordens ilegíveis e os destinos que não existem mais são tratados como no provedor.
 - `extras` nunca fica abaixo de 0. No original, uma máquina que entregava mais do que o previsto deixava o contador negativo, e ele descontava dos extras seguintes.
-- Um satélite recém-carregado recebe as entradas dele desde o primeiro pedido, mesmo antes de voltar a trabalhar.
+- Um satélite recém-carregado recebe as entradas dele mesmo antes de voltar a trabalhar: ele assume o seu número ao entrar na rede, antes de haver rota até ele. O cano de fabricação cujo satélite falta o procura na rede no máximo uma vez por segundo (20 ticks).

@@ -49,7 +49,7 @@ public final class LogisticsItems {
 
 	/** Called from {@code LogisticsPipes.register()}, after the pipes. */
 	public static void register() {
-		CoreCreativeTab.add(NETWORK_MONITOR, REMOTE_ORDERER);
-		MODULES.values().forEach(CoreCreativeTab::add);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.LOGISTICS_PIPES, NETWORK_MONITOR, REMOTE_ORDERER);
+		MODULES.values().forEach(item -> CoreCreativeTab.add(CoreCreativeTab.Tab.LOGISTICS_PIPES, item));
 	}
 }

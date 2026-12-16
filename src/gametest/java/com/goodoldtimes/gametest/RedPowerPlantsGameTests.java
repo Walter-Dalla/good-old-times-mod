@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.FlaxBlock;
 import com.goodoldtimes.redpower.RedPowerPlants;
 import com.goodoldtimes.redpower.world.FlaxRule;
@@ -13,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -33,6 +35,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.placement.BiomeFilter;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -44,6 +49,9 @@ import net.minecraft.world.phys.Vec3;
 public class RedPowerPlantsGameTests {
 	/** The lower block of the flax under test, on farmland. */
 	private static final BlockPos PLANT = new BlockPos(3, 2, 3);
+
+	/** Side of the empty structure of a gametest. */
+	private static final int BOX = 8;
 
 	/** Dry farmland, one block of air and a side face refuse the seed; moist farmland with two blocks of air takes one. */
 	@GameTest
@@ -176,6 +184,46 @@ public class RedPowerPlantsGameTests {
 		check(helper, sheep.getColor() == DyeColor.BLUE, "the sheep is " + sheep.getColor());
 		player.interactOn(sheep, InteractionHand.MAIN_HAND, Vec3.ZERO);
 		check(helper, dye.getCount() == 1, dye.getCount() + " of 2 dyes left");
+		helper.succeed();
+	}
+
+	/**
+	 * One patch of the plains' placed feature, as its data says it (what comes after the biome
+	 * filter: the tries, their spread and the air filter), around the centre of a floor of grass with
+	 * a stone block in every second cell: flowers come up on the grass only.
+	 */
+	@GameTest
+	public void indigoFlowerFeaturePlacesFlowersOnGrass(GameTestHelper helper) {
+		for (int x = 0; x < BOX; x++) {
+			for (int z = 0; z < BOX; z++) {
+				helper.setBlock(new BlockPos(x, PLANT.getY() - 1, z), (x + z) % 2 == 0 ? Blocks.GRASS_BLOCK : Blocks.STONE);
+			}
+		}
+		ServerLevel level = helper.getLevel();
+		PlacedFeature plains = level.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE)
+				.getOrThrow(ResourceKey.create(Registries.PLACED_FEATURE, GoodOldTimes.id("indigo_flower_plains"))).value();
+		List<PlacementModifier> steps = plains.placement();
+		int biome = 0;
+		while (!(steps.get(biome) instanceof BiomeFilter)) {
+			biome++;
+		}
+		PlacedFeature patch = new PlacedFeature(plains.feature(), steps.subList(biome + 1, steps.size()));
+		check(helper, patch.place(level, level.getChunkSource().getGenerator(), RandomSource.create(56L), helper.absolutePos(PLANT)), "nothing placed");
+		int flowers = 0;
+		// the patch reaches past the structure: what fell outside is taken away, for the neighbouring tests
+		for (BlockPos pos : BlockPos.betweenClosed(PLANT.offset(-BOX, -BOX, -BOX), PLANT.offset(BOX, BOX, BOX))) {
+			if (!helper.getBlockState(pos).is(RedPowerPlants.INDIGO_FLOWER)) {
+				continue;
+			}
+			if (pos.getX() < 0 || pos.getX() >= BOX || pos.getZ() < 0 || pos.getZ() >= BOX || pos.getY() < 0 || pos.getY() >= BOX) {
+				helper.setBlock(pos, Blocks.AIR);
+				continue;
+			}
+			BlockState ground = helper.getBlockState(pos.below());
+			check(helper, ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT), "a flower at " + pos + " stands on " + ground);
+			flowers++;
+		}
+		check(helper, flowers > 0, "no flower on the grass");
 		helper.succeed();
 	}
 

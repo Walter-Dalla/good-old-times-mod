@@ -133,7 +133,7 @@ public final class Ic2Resources {
 		// Fire: the game's values for its logs and its leaves.
 		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_WOOD, 5, 5);
 		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_LEAVES, 30, 60);
-		CoreCreativeTab.add(RUBBER_WOOD_ITEM, RUBBER_LEAVES_ITEM, RUBBER_SAPLING_ITEM, TREETAP, STICKY_RESIN, RUBBER,
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, RUBBER_WOOD_ITEM, RUBBER_LEAVES_ITEM, RUBBER_SAPLING_ITEM, TREETAP, STICKY_RESIN, RUBBER,
 				URANIUM_ORE_ITEM, URANIUM_DROP);
 	}
 }

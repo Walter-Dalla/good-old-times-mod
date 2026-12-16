@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
+import com.goodoldtimes.buildcraft.MjSides;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.transport.PipeMaterial;
 import com.goodoldtimes.logisticspipes.routing.PathSearch;
@@ -66,7 +67,7 @@ public final class LogisticsLevel {
 	/** The pipe of a router of {@code level}; null when it is not loaded or no longer in the network. */
 	public static @Nullable LogisticsPipeBlockEntity pipe(ServerLevel level, UUID router) {
 		BlockPos pos = dimension(level).pipes().get(router);
-		if (pos == null || !level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof LogisticsPipeBlockEntity pipe)) {
+		if (pos == null || !level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof LogisticsPipeBlockEntity pipe)) {
 			return null;
 		}
 		return !pipe.isRemoved() && pipe.net() != null && router.equals(pipe.routerId()) ? pipe : null;
@@ -91,25 +92,11 @@ public final class LogisticsLevel {
 	}
 
 	static Direction direction(MjSide side) {
-		return switch (side) {
-			case DOWN -> Direction.DOWN;
-			case UP -> Direction.UP;
-			case NORTH -> Direction.NORTH;
-			case SOUTH -> Direction.SOUTH;
-			case WEST -> Direction.WEST;
-			case EAST -> Direction.EAST;
-		};
+		return MjSides.direction(side);
 	}
 
 	static MjSide side(Direction direction) {
-		return switch (direction) {
-			case DOWN -> MjSide.DOWN;
-			case UP -> MjSide.UP;
-			case NORTH -> MjSide.NORTH;
-			case SOUTH -> MjSide.SOUTH;
-			case WEST -> MjSide.WEST;
-			case EAST -> MjSide.EAST;
-		};
+		return MjSides.of(direction);
 	}
 
 	/** The item pipes of the loaded chunks, joined by their drawn arms; asking never loads a chunk. */
@@ -144,7 +131,7 @@ public final class LogisticsLevel {
 		}
 
 		private @Nullable ItemPipeBlockEntity pipe(BlockPos pos) {
-			return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof ItemPipeBlockEntity pipe ? pipe : null;
+			return level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof ItemPipeBlockEntity pipe ? pipe : null;
 		}
 	}
 }

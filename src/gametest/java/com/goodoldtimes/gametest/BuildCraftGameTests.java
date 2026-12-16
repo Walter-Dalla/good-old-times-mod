@@ -7,12 +7,16 @@ import com.goodoldtimes.buildcraft.EngineBlock;
 import com.goodoldtimes.buildcraft.EngineBlockEntity;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.EngineMenu;
+import com.goodoldtimes.buildcraft.MjSides;
 import com.goodoldtimes.buildcraft.OilDepositFeature;
 import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
 import com.goodoldtimes.buildcraft.energy.EngineFuel;
+import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
 import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.forestry.ForestryFluids;
+
+import java.util.Map;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
@@ -142,6 +146,18 @@ public class BuildCraftGameTests {
 
 	/** Where the engine of the one-engine tests stands. */
 	private static final BlockPos ENGINE = new BlockPos(3, 2, 3);
+
+	/** Each face of the rules is the game's direction of the same name, both ways. */
+	@GameTest
+	public void mjSidesPairTheSixFaces(GameTestHelper helper) {
+		Map<MjSide, Direction> pairs = Map.of(MjSide.DOWN, Direction.DOWN, MjSide.UP, Direction.UP, MjSide.NORTH, Direction.NORTH,
+				MjSide.SOUTH, Direction.SOUTH, MjSide.WEST, Direction.WEST, MjSide.EAST, Direction.EAST);
+		pairs.forEach((side, direction) -> {
+			check(helper, MjSides.direction(side) == direction, side + " gives " + MjSides.direction(side));
+			check(helper, MjSides.of(direction) == side, direction + " gives " + MjSides.of(direction));
+		});
+		helper.succeed();
+	}
 
 	/** An engine takes MJ on its faces; a stone block has no receiver. */
 	@GameTest

@@ -1,6 +1,7 @@
 package com.goodoldtimes.client.buildcraft;
 
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
+import com.goodoldtimes.client.ClientRegistries;
 
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -14,9 +15,9 @@ final class BuildCraftBuildersClient {
 	}
 
 	static void register() {
-		BlockEntityRenderers.register(BuildCraftClient.renderers(), BuildCraftBuilders.LAND_MARK_BLOCK_ENTITY, MarkRenderer::new);
-		BlockEntityRenderers.register(BuildCraftClient.renderers(), BuildCraftBuilders.PATH_MARK_BLOCK_ENTITY, PathMarkRenderer::new);
-		BlockEntityRenderers.register(BuildCraftClient.renderers(), BuildCraftBuilders.FILLER_BLOCK_ENTITY, FillerRenderer::new);
-		MenuScreens.register(BuildCraftClient.screens(), BuildCraftBuilders.fillerMenu(), FillerScreen::new);
+		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), BuildCraftBuilders.LAND_MARK_BLOCK_ENTITY, MarkRenderer::new);
+		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), BuildCraftBuilders.PATH_MARK_BLOCK_ENTITY, PathMarkRenderer::new);
+		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), BuildCraftBuilders.FILLER_BLOCK_ENTITY, FillerRenderer::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), BuildCraftBuilders.fillerMenu(), FillerScreen::new);
 	}
 }

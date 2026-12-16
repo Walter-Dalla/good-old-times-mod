@@ -84,9 +84,9 @@ public final class BuildCraftBuilders {
 
 	/** Called once from {@link BuildCraft#register()}. */
 	static void register() {
-		CoreCreativeTab.add(LAND_MARK_ITEM);
-		CoreCreativeTab.add(PATH_MARK_ITEM);
-		CoreCreativeTab.add(FILLER_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_BUILDERS, LAND_MARK_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_BUILDERS, PATH_MARK_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_BUILDERS, FILLER_ITEM);
 		BuildCraftEnergy.MJ.registerForBlockEntity((filler, context) -> filler.mjReceiver(), FILLER_BLOCK_ENTITY);
 		// pipes and hoppers reach the material slots only (the filler's sided slots)
 		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, FILLER_BLOCK_ENTITY);

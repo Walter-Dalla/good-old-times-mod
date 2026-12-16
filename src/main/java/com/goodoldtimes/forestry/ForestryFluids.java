@@ -88,7 +88,7 @@ public final class ForestryFluids {
 		name(HONEY, "fluid.good-old-times.honey");
 		name(MEAD, "fluid.good-old-times.mead");
 		name(MILK, "fluid.good-old-times.milk");
-		CoreCreativeTab.add(BIOMASS_BUCKET, BIOFUEL_BUCKET);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, BIOMASS_BUCKET, BIOFUEL_BUCKET);
 	}
 
 	private static void storages(Item bucket, Fluid fluid, String nameKey) {

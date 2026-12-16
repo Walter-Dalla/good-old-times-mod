@@ -67,6 +67,6 @@ public final class ForestryResources {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(APATITE_ORE_ITEM, BOG_EARTH_ITEM, APATITE, PEAT, BITUMINOUS_PEAT, ASH, FORESTRY_FERTILIZER, COMPOST);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, APATITE_ORE_ITEM, BOG_EARTH_ITEM, APATITE, PEAT, BITUMINOUS_PEAT, ASH, FORESTRY_FERTILIZER, COMPOST);
 	}
 }

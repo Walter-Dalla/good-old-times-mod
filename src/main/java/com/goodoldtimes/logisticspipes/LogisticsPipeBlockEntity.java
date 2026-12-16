@@ -318,6 +318,7 @@ public class LogisticsPipeBlockEntity extends ItemPipeBlockEntity {
 		LogisticsLevel.joined(serverLevel, id, worldPosition);
 		net = joining;
 		left = false;
+		logic.joinedNet();
 		return id;
 	}
 

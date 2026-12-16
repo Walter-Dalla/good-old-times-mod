@@ -3,6 +3,10 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.chest;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
+import static com.goodoldtimes.gametest.LogisticsTestKit.holds;
+import static com.goodoldtimes.gametest.LogisticsTestKit.joined;
+import static com.goodoldtimes.gametest.LogisticsTestKit.key;
+import static com.goodoldtimes.gametest.LogisticsTestKit.request;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -304,7 +308,7 @@ public class LogisticsCraftGameTests {
 		chest(helper, STOCK).setItem(0, new ItemStack(Items.OAK_PLANKS, 10));
 		recipe(helper, CRAFTER, Map.of(0, Items.OAK_PLANKS), 2, Items.STICK, 4);
 		helper.startSequence().thenWaitUntil(() -> allRouted(helper, CRAFTER))
-				.thenExecute(() -> check(helper, request(helper, Items.STICK, 4, null), "refused"))
+				.thenExecute(() -> check(helper, request(helper, REQUEST, Items.STICK, 4, null), "refused"))
 				.thenWaitUntil(() -> holds(helper, TARGET, Items.STICK, 4)).thenIdle(30).thenExecute(() -> {
 					holds(helper, TARGET, Items.STICK, 4);
 					holds(helper, STOCK, Items.OAK_PLANKS, 8);
@@ -320,11 +324,11 @@ public class LogisticsCraftGameTests {
 			allRouted(helper, CRAFTER);
 			allRouted(helper, SATELLITE);
 			heldBy(helper, 7031, SATELLITE);
-		}).thenExecute(() -> check(helper, request(helper, Items.EMERALD, 1, null), "refused"))
+		}).thenExecute(() -> check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused"))
 				.thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
 	}
 
-	/** Both loaded again, and asked before the satellite's logic ticks and holds its number: its inputs still go to it. */
+	/** Both loaded again, and asked as soon as there are routes: the satellite's inputs still go to it. */
 	@GameTest(maxTicks = 400)
 	public void loadedCrafterAndSatelliteStillShareTheInputs(GameTestHelper helper) {
 		crafterWithSatellite(helper, SATELLITE, 7041);
@@ -340,10 +344,120 @@ public class LogisticsCraftGameTests {
 			allRouted(helper, SATELLITE);
 			route(helper, CRAFTER, SATELLITE);
 		}).thenExecute(() -> {
-			check(helper, net(helper).satellite(7041) == null, "the satellite's logic ticked already");
-			check(helper, request(helper, Items.EMERALD, 1, null), "refused");
+			check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused");
 			heldBy(helper, 7041, SATELLITE);
 		}).thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
+	}
+
+	/**
+	 * The crafter looked for its satellite while that was away, and will not look again for a second:
+	 * the satellite that comes back has its number from the moment it is in the network, so an order
+	 * placed as soon as there is a route still sends its inputs to it.
+	 */
+	@GameTest(maxTicks = 500)
+	public void satelliteThatComesBackHasItsNumberAtOnce(GameTestHelper helper) {
+		crafterWithSatellite(helper, SATELLITE, 7111);
+		CompoundTag[] away = new CompoundTag[1];
+		helper.startSequence().thenWaitUntil(() -> {
+			allRouted(helper, CRAFTER);
+			allRouted(helper, SATELLITE);
+			heldBy(helper, 7111, SATELLITE);
+		}).thenExecute(() -> {
+			away[0] = saved(helper, SATELLITE);
+			helper.setBlock(SATELLITE, Blocks.AIR);
+		}).thenIdle(25).thenExecute(() -> {
+			check(helper, crafter(helper).template().satellite() == null, "there is a satellite");
+			helper.setBlock(SATELLITE, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+			reload(helper, SATELLITE, away[0]);
+		}).thenWaitUntil(() -> joined(helper, SATELLITE)).thenExecute(() -> heldBy(helper, 7111, SATELLITE)).thenWaitUntil(() -> {
+			allRouted(helper, CRAFTER);
+			allRouted(helper, SATELLITE);
+			route(helper, CRAFTER, SATELLITE);
+		}).thenExecute(() -> check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused"))
+				.thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
+	}
+
+	/**
+	 * Two satellites with one number, saved and loaded again, the one that only waited for it first:
+	 * the one that held it holds it again, and the crafter sends to it.
+	 */
+	@GameTest(maxTicks = 500)
+	public void satelliteNumberKeepsItsOwnerAcrossAReload(GameTestHelper helper) {
+		BlockPos other = CRAFTER.below();
+		crafterWithSatellite(helper, SATELLITE, 7091);
+		helper.setBlock(other, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+		helper.startSequence().thenWaitUntil(() -> {
+			allRouted(helper, CRAFTER);
+			allRouted(helper, SATELLITE);
+			route(helper, CRAFTER, other);
+			heldBy(helper, 7091, SATELLITE);
+		}).thenExecute(() -> reloadWithId(helper, other, 7091)).thenIdle(30).thenExecute(() -> {
+			heldBy(helper, 7091, SATELLITE);
+			for (BlockPos pos : List.of(other, SATELLITE, CRAFTER)) {
+				reload(helper, pos, saved(helper, pos));
+			}
+			check(helper, net(helper).satellite(7091) == null, "a pipe that went still holds the number");
+		}).thenIdle(30).thenExecute(() -> {
+			heldBy(helper, 7091, SATELLITE);
+			check(helper, satellite(helper, other).satelliteId() == 7091, "the other one has " + satellite(helper, other).satelliteId());
+		}).thenWaitUntil(() -> {
+			allRouted(helper, CRAFTER);
+			allRouted(helper, SATELLITE);
+		}).thenExecute(() -> check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused"))
+				.thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
+	}
+
+	/** Of two satellites saved as holders of one number, at different times, the later one holds it, though loaded last. */
+	@GameTest(maxTicks = 100)
+	public void laterHolderOfASatelliteNumberKeepsIt(GameTestHelper helper) {
+		helper.setBlock(PROVIDER, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+		helper.setBlock(REQUEST, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+		reloadHeldSince(helper, PROVIDER, 7101, 1);
+		reloadHeldSince(helper, REQUEST, 7101, 2);
+		helper.startSequence().thenIdle(30).thenExecute(() -> {
+			heldBy(helper, 7101, REQUEST);
+			CompoundTag waits = saved(helper, PROVIDER).getCompoundOrEmpty("logic");
+			check(helper, waits.getIntOr("satelliteId", 0) == 7101 && waits.getLongOr("heldSince", 0) == 1, "the first one saves " + waits);
+			helper.setBlock(REQUEST, Blocks.AIR);
+		}).thenWaitUntil(() -> heldBy(helper, 7101, PROVIDER)).thenExecute(() -> {
+			long since = saved(helper, PROVIDER).getCompoundOrEmpty("logic").getLongOr("heldSince", 0);
+			check(helper, since > 2, "it took the number over and saves " + since);
+		}).thenSucceed();
+	}
+
+	/**
+	 * Asked for its template in every tick, a crafter with no satellite sweeps the network once in
+	 * twenty; the satellite that joins is found in 21 ticks at most.
+	 */
+	@GameTest(maxTicks = 200)
+	public void missingSatelliteIsSweptOncePerSecond(GameTestHelper helper) {
+		crafterWithChest(helper);
+		reloadWithId(helper, CRAFTER, 7081);
+		List<Long> sweeps = new ArrayList<>();
+		PipeHost real = pipe(helper, CRAFTER).host();
+		CraftingLogic crafter = new CraftingLogic(noting(real, "routerId", () -> sweeps.add(helper.getLevel().getGameTime())));
+		crafter.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(),
+				saved(helper, CRAFTER).getCompoundOrEmpty("logic")));
+		check(helper, crafter.satelliteId() == 7081, "loaded satellite " + crafter.satelliteId());
+		pipe(helper, CRAFTER).setLogicForTest(crafter);
+		recipe(helper, CRAFTER, Map.of(6, Items.IRON_INGOT), 1, Items.EMERALD, 1);
+		long[] joined = new long[1];
+		helper.startSequence().thenWaitUntil(() -> joined(helper, CRAFTER)).thenExecuteFor(50, () -> {
+			// With no satellite, a sweep is all that asks the crafter's host for its router.
+			check(helper, crafter.template().satellite() == null && crafter.template().satellite() == null, "there is a satellite");
+		}).thenExecute(() -> {
+			check(helper, sweeps.size() >= 2, "swept at " + sweeps);
+			for (int sweep = 1; sweep < sweeps.size(); sweep++) {
+				check(helper, sweeps.get(sweep) - sweeps.get(sweep - 1) == 20, "swept at " + sweeps);
+			}
+			helper.setBlock(SATELLITE, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+			reloadWithId(helper, SATELLITE, 7081);
+		}).thenWaitUntil(() -> route(helper, CRAFTER, SATELLITE)).thenExecute(() -> joined[0] = helper.getLevel().getGameTime())
+				.thenWaitUntil(() -> check(helper, pipe(helper, SATELLITE).routerId().equals(crafter.template().satellite()), "not found"))
+				.thenExecute(() -> {
+					long ticks = helper.getLevel().getGameTime() - joined[0];
+					check(helper, ticks <= 21, "found after " + ticks + " ticks");
+				}).thenSucceed();
 	}
 
 	/** The satellite stands apart from the network of the crafter. */
@@ -354,7 +468,7 @@ public class LogisticsCraftGameTests {
 		helper.startSequence().thenWaitUntil(() -> {
 			allRouted(helper, CRAFTER);
 			heldBy(helper, 7051, apart);
-		}).thenExecute(() -> check(helper, request(helper, Items.EMERALD, 1, null), "refused")).thenWaitUntil(() -> {
+		}).thenExecute(() -> check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused")).thenWaitUntil(() -> {
 			for (Item item : List.of(Items.IRON_INGOT, Items.DIRT, Items.GOLD_INGOT, Items.DIAMOND)) {
 				holds(helper, MACHINE, item, 1);
 			}
@@ -372,7 +486,7 @@ public class LogisticsCraftGameTests {
 			int[] counts = {1, 2, 2};
 			int[] extras = {3, 1, 1};
 			for (int i = 0; i < counts.length; i++) {
-				check(helper, request(helper, Items.STICK, counts[i], null) == i < 2, "request " + i + " went the other way");
+				check(helper, request(helper, REQUEST, Items.STICK, counts[i], null) == i < 2, "request " + i + " went the other way");
 				check(helper, crafter(helper).extras(key(Items.STICK)) == extras[i], "after request " + i + " extras are " + crafter(helper).extras(key(Items.STICK)));
 			}
 			check(helper, crafter(helper).extras(key(Items.IRON_INGOT)) == 0, "another item has extras");
@@ -394,7 +508,7 @@ public class LogisticsCraftGameTests {
 		helper.startSequence().thenWaitUntil(() -> {
 			allRouted(helper, CRAFTER);
 			route(helper, REQUEST, far);
-		}).thenExecute(() -> check(helper, request(helper, Items.DIAMOND, 1, null), "refused"))
+		}).thenExecute(() -> check(helper, request(helper, REQUEST, Items.DIAMOND, 1, null), "refused"))
 				.thenWaitUntil(() -> {
 					holds(helper, TARGET, Items.DIAMOND, 1);
 					int dropped = BuildCraftItemPipeGameTests.groundCount(helper, Items.DIAMOND);
@@ -514,6 +628,63 @@ public class LogisticsCraftGameTests {
 		}).thenExecuteFor(20, counts::look).thenExecute(() -> counts.sixTicksApart(List.of(7, 2, 0))).thenSucceed();
 	}
 
+	/** Ten lost and seven in stock: after one period the seven are on their way, and three stay in the list. */
+	@GameTest(maxTicks = 400)
+	public void lostStackComesBackWhenStockIsShort(GameTestHelper helper) {
+		line(helper, LogisticsPipeKind.SATELLITE);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 7));
+		helper.startSequence().thenWaitUntil(() -> {
+			route(helper, REQUEST, PROVIDER);
+			route(helper, PROVIDER, REQUEST);
+		}).thenExecute(() -> satellite(helper, REQUEST).lost(new ItemStack(Items.IRON_INGOT, 10))).thenIdle(41).thenExecute(() -> {
+			check(helper, missing(helper, REQUEST) == 3, missing(helper, REQUEST) + " are still missing");
+			Map<ItemKey, Integer> offered = pipe(helper, PROVIDER).logic(ProviderLogic.class).available();
+			check(helper, offered.isEmpty(), "still offered: " + offered);
+		}).thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 7)).thenIdle(45)
+				.thenExecute(() -> {
+					holds(helper, TARGET, Items.IRON_INGOT, 7);
+					check(helper, missing(helper, REQUEST) == 3, "with no more in stock " + missing(helper, REQUEST) + " are missing");
+				}).thenSucceed();
+	}
+
+	/** A lost stack that the network has is one order, not one for each item. */
+	@GameTest(maxTicks = 150)
+	public void lostStackIsAskedForInOneRequest(GameTestHelper helper) {
+		line(helper, LogisticsPipeKind.SATELLITE);
+		Depot depot = new Depot(pipe(helper, PROVIDER).host());
+		pipe(helper, PROVIDER).setLogicForTest(depot);
+		helper.startSequence().thenWaitUntil(() -> route(helper, REQUEST, PROVIDER))
+				.thenExecute(() -> satellite(helper, REQUEST).lost(new ItemStack(Items.IRON_INGOT, 64))).thenIdle(41)
+				.thenExecute(() -> {
+					check(helper, depot.orders.equals(List.of(64)), "ordered " + depot.orders);
+					check(helper, missing(helper, REQUEST) == 0, missing(helper, REQUEST) + " are still missing");
+				}).thenSucceed();
+	}
+
+	/** A provider with more iron than anybody asks for, which notes the count of each order and sends nothing. */
+	private static final class Depot extends PipeLogic implements RequestService.Provides {
+		private final List<Integer> orders = new ArrayList<>();
+
+		Depot(PipeHost host) {
+			super(host);
+		}
+
+		@Override
+		public Map<ItemKey, Integer> available() {
+			return Map.of(key(Items.IRON_INGOT), 1000);
+		}
+
+		@Override
+		public void order(ItemKey item, int count, UUID destination) {
+			orders.add(count);
+		}
+	}
+
+	/** How many of the first item in its list a pipe has to ask for again. */
+	private static int missing(GameTestHelper helper, BlockPos pos) {
+		return saved(helper, pos).getCompoundOrEmpty("logic").getListOrEmpty("lost").getCompoundOrEmpty(0).getIntOr("count", 0);
+	}
+
 	/** A stack of three lost while there is none: all three are asked for, once, as the provider has some again. */
 	@GameTest(maxTicks = 400)
 	public void lostInputIsAskedAgainAfterFortyTicks(GameTestHelper helper) {
@@ -535,7 +706,7 @@ public class LogisticsCraftGameTests {
 		recipe(helper, CRAFTER, Map.of(0, Items.IRON_INGOT), 1, Items.EMERALD, 1);
 		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT));
 		helper.startSequence().thenWaitUntil(() -> allRouted(helper, CRAFTER))
-				.thenExecute(() -> check(helper, request(helper, Items.EMERALD, 1, null), "refused"))
+				.thenExecute(() -> check(helper, request(helper, REQUEST, Items.EMERALD, 1, null), "refused"))
 				.thenWaitUntil(() -> holds(helper, STOCK, Items.IRON_INGOT, 0))
 				.thenExecute(() -> helper.setBlock(cut, Blocks.AIR))
 				.thenWaitUntil(() -> check(helper, BuildCraftItemPipeGameTests.groundCount(helper, Items.IRON_INGOT) == 1, "the ingot did not fall"))
@@ -627,7 +798,7 @@ public class LogisticsCraftGameTests {
 					told.add(((TranslatableContents) message.getContents()).getKey());
 				}
 			};
-			check(helper, !request(helper, Items.STICK, 1, player), "it was ordered");
+			check(helper, !request(helper, REQUEST, Items.STICK, 1, player), "it was ordered");
 			check(helper, told.equals(List.of("message.good-old-times.logistics.request_loop")), "told " + told);
 			ListTag orders = saved(helper, CRAFTER).getCompoundOrEmpty("logic").getListOrEmpty("orders");
 			check(helper, orders.isEmpty(), "ordered " + orders);
@@ -686,6 +857,16 @@ public class LogisticsCraftGameTests {
 	private static PipeHost at(PipeHost real, Supplier<BlockPos> pos) {
 		return (PipeHost) Proxy.newProxyInstance(PipeHost.class.getClassLoader(), new Class<?>[] {PipeHost.class},
 				(proxy, method, args) -> method.getName().equals("pos") ? pos.get() : method.invoke(real, args));
+	}
+
+	/** The host of a pipe that tells of each call of one of its methods. */
+	private static PipeHost noting(PipeHost real, String name, Runnable called) {
+		return (PipeHost) Proxy.newProxyInstance(PipeHost.class.getClassLoader(), new Class<?>[] {PipeHost.class}, (proxy, method, args) -> {
+			if (method.getName().equals(name)) {
+				called.run();
+			}
+			return method.invoke(real, args);
+		});
 	}
 
 	/** How many orders a pipe has to send. */
@@ -835,10 +1016,6 @@ public class LogisticsCraftGameTests {
 		return pipe(helper, CRAFTER).logic(CraftingLogic.class);
 	}
 
-	private static ItemKey key(Item item) {
-		return ItemKey.of(new ItemStack(item));
-	}
-
 	/** Opens the menu of the crafting pipe and presses one of its buttons. */
 	private static void press(GameTestHelper helper, int button) {
 		ServerPlayer player = wrench(helper, CRAFTER);
@@ -913,11 +1090,6 @@ public class LogisticsCraftGameTests {
 		slots.set(CraftingLogic.RESULT_SLOT, key(result), count);
 	}
 
-	/** The request pipe asks for an item. */
-	private static boolean request(GameTestHelper helper, Item item, int count, ServerPlayer player) {
-		return RequestService.request(helper.getLevel(), pipe(helper, REQUEST).routerId(), key(item), count, player);
-	}
-
 	/** The request pipe reaches the provider and the pipe at {@code pos}, the provider reaches it, and it reaches the request pipe. */
 	private static void allRouted(GameTestHelper helper, BlockPos pos) {
 		route(helper, REQUEST, PROVIDER);
@@ -959,15 +1131,6 @@ public class LogisticsCraftGameTests {
 		helper.setBlock(REQUEST, LogisticsBlocks.block(end));
 	}
 
-	private static void holds(GameTestHelper helper, BlockPos pos, Item item, int count) {
-		int there = chest(helper, pos).countItem(item);
-		check(helper, there == count, there + " of " + item + " in the chest at " + pos + ", not " + count);
-	}
-
-	private static void joined(GameTestHelper helper, BlockPos pos) {
-		check(helper, pipe(helper, pos).host().joined(), "the pipe at " + pos + " is in no network");
-	}
-
 	private static void route(GameTestHelper helper, BlockPos from, BlockPos to) {
 		joined(helper, from);
 		joined(helper, to);
@@ -984,6 +1147,14 @@ public class LogisticsCraftGameTests {
 		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
 		helper.getLevel().removeBlockEntity(loaded.getBlockPos());
 		helper.getLevel().setBlockEntity(loaded);
+	}
+
+	/** Loads a satellite again with a number and the time it was taken at in its saved data. */
+	private static void reloadHeldSince(GameTestHelper helper, BlockPos pos, int satelliteId, long heldSince) {
+		CompoundTag saved = saved(helper, pos);
+		saved.getCompoundOrEmpty("logic").putInt("satelliteId", satelliteId);
+		saved.getCompoundOrEmpty("logic").putLong("heldSince", heldSince);
+		reload(helper, pos, saved);
 	}
 
 	/** Loads a pipe again with another satellite number in its saved data. */

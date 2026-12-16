@@ -1,6 +1,7 @@
 package com.goodoldtimes.client.datagen;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -10,7 +11,6 @@ import com.goodoldtimes.buildcraft.BuildCraftGates;
 import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftSilicon;
 import com.goodoldtimes.buildcraft.LaserBlock;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -124,39 +124,10 @@ final class BuildCraftSiliconData {
 		}
 
 		private static JsonObject lowBox(Identifier top, Identifier bottom, Identifier side) {
-			JsonObject model = new JsonObject();
-			model.addProperty("parent", "minecraft:block/block");
-			JsonObject textures = new JsonObject();
-			textures.addProperty("particle", side.toString());
-			textures.addProperty("top", top.toString());
-			textures.addProperty("bottom", bottom.toString());
-			textures.addProperty("side", side.toString());
-			model.add("textures", textures);
-			JsonObject element = new JsonObject();
-			element.add("from", vector(0, 0, 0));
-			element.add("to", vector(16, AssemblyTableBlock.HEIGHT, 16));
-			JsonObject faces = new JsonObject();
-			for (Direction face : Direction.values()) {
-				JsonObject entry = new JsonObject();
-				entry.addProperty("texture", face == Direction.UP ? "#top" : face == Direction.DOWN ? "#bottom" : "#side");
-				if (face == Direction.DOWN) {
-					entry.addProperty("cullface", "down");
-				}
-				faces.add(face.getSerializedName(), entry);
-			}
-			element.add("faces", faces);
-			JsonArray elements = new JsonArray();
-			elements.add(element);
-			model.add("elements", elements);
-			return model;
-		}
-
-		private static JsonArray vector(int x, int y, int z) {
-			JsonArray vector = new JsonArray();
-			vector.add(x);
-			vector.add(y);
-			vector.add(z);
-			return vector;
+			return BoxModels.model(BoxModels.BLOCK,
+					BoxModels.textures("particle", side.toString(), "top", top.toString(), "bottom", bottom.toString(), "side", side.toString()),
+					List.of(BoxModels.element(new int[] {0, 0, 0}, new int[] {16, AssemblyTableBlock.HEIGHT, 16},
+							BoxModels.faces("#bottom", "#top", "#side"), Map.of(), List.of("down"))));
 		}
 
 		@Override

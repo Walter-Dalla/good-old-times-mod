@@ -59,7 +59,7 @@ public final class CompactSolars {
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
 		for (SolarArrayKind kind : SolarArrayKind.values()) {
-			CoreCreativeTab.add(ITEMS.get(kind));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.COMPACT_SOLARS, ITEMS.get(kind));
 		}
 		Ic2Energy.EU.registerSelf(BLOCK_ENTITY);
 	}

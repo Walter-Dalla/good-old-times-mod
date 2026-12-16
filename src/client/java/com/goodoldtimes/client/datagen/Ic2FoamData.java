@@ -3,7 +3,6 @@ package com.goodoldtimes.client.datagen;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Stream;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
@@ -32,7 +31,6 @@ import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
@@ -41,10 +39,7 @@ import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -62,6 +57,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -110,7 +106,11 @@ final class Ic2FoamData {
 		pattern.forEach(builder::pattern);
 		key.forEach(builder::define);
 		builder.unlockedBy(criterionName, criterion);
-		builder.save(new WithResult(output, ShapedRecipePattern.of(key, pattern), new ItemStackTemplate(result, components)), key(id));
+		// What the builder would make, with the result carrying the components.
+		ShapedRecipe recipe = new ShapedRecipe(new Recipe.CommonInfo(true),
+				new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.EQUIPMENT, ""), ShapedRecipePattern.of(key, pattern),
+				new ItemStackTemplate(result, components));
+		builder.save(new ReplacingRecipeOutput(output, recipe), key(id));
 	}
 
 	/**
@@ -172,40 +172,6 @@ final class Ic2FoamData {
 		@Override
 		public String getName() {
 			return "IndustrialCraft 2 foam recipes";
-		}
-	}
-
-	/** Passes everything through, with the shaped recipe's result replaced by {@code result}. */
-	private record WithResult(RecipeOutput output, ShapedRecipePattern pattern, ItemStackTemplate result) implements RecipeOutput {
-		@Override
-		public void accept(ResourceKey<Recipe<?>> id, Recipe<?> recipe, AdvancementHolder advancement) {
-			if (!(recipe instanceof ShapedRecipe shaped)) {
-				throw new IllegalStateException("not a shaped recipe: " + id);
-			}
-			output.accept(id, new ShapedRecipe(new Recipe.CommonInfo(shaped.showNotification()),
-					new CraftingRecipe.CraftingBookInfo(shaped.category(), shaped.group()), pattern, result), advancement);
-		}
-
-		@Override
-		public Advancement.Builder advancement() {
-			return output.advancement();
-		}
-
-		@Override
-		public <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> registry) {
-			return output.lookup(registry);
-		}
-
-		/** Deprecated in the game, but abstract: passed through as the rest. */
-		@Override
-		@SuppressWarnings("deprecation")
-		public <S> Stream<Holder.Reference<S>> listContextElements(ResourceKey<? extends Registry<? extends S>> registry) {
-			return output.listContextElements(registry);
-		}
-
-		@Override
-		public Identifier getRecipeIdentifier(Identifier identifier) {
-			return output.getRecipeIdentifier(identifier);
 		}
 	}
 

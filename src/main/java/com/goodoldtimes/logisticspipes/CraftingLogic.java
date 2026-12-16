@@ -1,8 +1,6 @@
 package com.goodoldtimes.logisticspipes;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,7 +14,6 @@ import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -32,9 +29,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * made. What is lost on the way is asked for again. The wrench opens its menu
  * ({@link CraftingPipeMenu}). Spec: {@code docs/modpack/logistics-pipes-pedidos.md}.
  * <p>
- * Saves {@code template}; {@code satelliteId}; {@code orders}, a list of {@code item},
- * {@code count} still to send and {@code destination}, in the order they are served;
- * {@code extras}; and the {@link SatelliteLogic.LostItems}.
+ * Saves {@code template}; {@code satelliteId}; {@code extras}; the {@link SatelliteLogic.LostItems};
+ * and the {@link OrderQueue}.
  */
 public final class CraftingLogic extends PipeLogic implements RequestService.Crafts {
 	/** The slot of the template after its inputs: what one craft gives. */
@@ -43,27 +39,23 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 	private static final int TEMPLATE_LIMIT = 127;
 	/** Ticks between two collections. */
 	private static final int PERIOD = 6;
+	/** Ticks between two sweeps of the network for a satellite that does not hold its number. */
+	private static final int SWEEP_PERIOD = 20;
 	/** The speed of a result nobody ordered, in blocks per tick. */
 	private static final float UNROUTED_SPEED = TransitRule.NORMAL_SPEED * 10;
 
 	private static final String TEMPLATE_TAG = "template";
 	private static final String SATELLITE_ID_TAG = "satelliteId";
 	private static final String EXTRAS_TAG = "extras";
-	private static final String ORDERS_TAG = "orders";
-	private static final String ITEM_TAG = "item";
-	private static final String COUNT_TAG = "count";
-	private static final String DESTINATION_TAG = "destination";
-
-	/** An accepted order, with what is left of it to send. */
-	private record Order(ItemKey item, int count, UUID destination) {
-	}
 
 	private final GhostContainer template = newTemplate();
-	private final Deque<Order> orders = new ArrayDeque<>();
+	private final OrderQueue orders = new OrderQueue();
 	private final SatelliteLogic.LostItems lost = new SatelliteLogic.LostItems(host);
 	private int satelliteId;
 	/** Results its crafts give beyond what was ordered, not sent yet. */
 	private int extras;
+	/** The game time of the last sweep for the satellite; not saved. The first one may come at once. */
+	private long lastSweep = -SWEEP_PERIOD;
 
 	public CraftingLogic(PipeHost host) {
 		super(host);
@@ -104,17 +96,30 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 		return new CraftTemplate<>(inputs, result.item(), result.count(), satelliteLinked() ? satellite() : null);
 	}
 
-	/** The router that holds the satellite's number, in reach or not; null for none. */
+	/**
+	 * The router that holds the satellite's number, in reach or not; null for none. A number nobody
+	 * holds is looked for in the whole network, but only once in each {@link #SWEEP_PERIOD}.
+	 */
 	private @Nullable UUID satellite() {
 		if (satelliteId == 0) {
 			return null;
 		}
 		UUID router = host.net().satellite(satelliteId);
-		if (router == null) {
+		if (router == null && sweepDue()) {
 			SatelliteLogic.claimReached(host);
 			router = host.net().satellite(satelliteId);
 		}
 		return router;
+	}
+
+	/** Whether the network may be swept now, which then counts as done; a clock set back does not hold it. */
+	private boolean sweepDue() {
+		long now = host.level().getGameTime();
+		if (now >= lastSweep && now - lastSweep < SWEEP_PERIOD) {
+			return false;
+		}
+		lastSweep = now;
+		return true;
 	}
 
 	/** Whether there is a satellite of that number with a route to it. */
@@ -182,7 +187,7 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 	private @Nullable AutoWorkbenchBlockEntity table(Direction face) {
 		ServerLevel level = host.level();
 		BlockPos beside = host.pos().relative(face);
-		return level.isLoaded(beside) && level.getBlockEntity(beside) instanceof AutoWorkbenchBlockEntity table ? table : null;
+		return level.hasChunkAt(beside) && level.getBlockEntity(beside) instanceof AutoWorkbenchBlockEntity table ? table : null;
 	}
 
 	@Override
@@ -193,7 +198,7 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 
 	@Override
 	public void orderCraft(ItemKey item, int count, UUID destination) {
-		orders.addLast(new Order(item, count, destination));
+		orders.add(item, count, destination);
 		host.changed();
 	}
 
@@ -221,7 +226,7 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 	private void collect() {
 		List<Inventories.Neighbour> inventories = Inventories.around(host.level(), host.pos());
 		if (inventories.isEmpty()) {
-			Order first = orders.poll();
+			OrderQueue.Order first = orders.poll();
 			if (first != null) {
 				RequestService.giveUp(host.level(), first.destination(), first.item(), first.count());
 			}
@@ -248,15 +253,13 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 
 	/** Sends one result to whoever ordered first, or, an extra, out with no destination. */
 	private void dispatch(ItemStack one, Direction face) {
-		Order first = orders.poll();
+		OrderQueue.Order first = orders.poll();
 		if (first == null) {
 			host.sendUnrouted(one, face, UNROUTED_SPEED);
 			extras = Math.max(0, extras - 1);
 		} else {
 			host.send(one, face, first.destination(), TransportMode.ACTIVE);
-			if (first.count() > 1) {
-				orders.addFirst(new Order(first.item(), first.count() - 1, first.destination()));
-			}
+			orders.putBack(first, first.count() - 1);
 		}
 		host.changed();
 	}
@@ -280,30 +283,15 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 		output.putInt(SATELLITE_ID_TAG, satelliteId);
 		output.putInt(EXTRAS_TAG, extras);
 		lost.save(output);
-		ValueOutput.ValueOutputList list = output.childrenList(ORDERS_TAG);
-		for (Order order : orders) {
-			ValueOutput entry = list.addChild();
-			entry.store(ITEM_TAG, ItemKey.CODEC, order.item());
-			entry.putInt(COUNT_TAG, order.count());
-			entry.store(DESTINATION_TAG, UUIDUtil.CODEC, order.destination());
-		}
+		orders.save(output);
 	}
 
-	/** An order that cannot be read whole is left out. */
 	@Override
 	public void load(ValueInput input) {
 		template.load(input, TEMPLATE_TAG);
 		satelliteId = Math.max(0, input.getIntOr(SATELLITE_ID_TAG, 0));
 		extras = Math.max(0, input.getIntOr(EXTRAS_TAG, 0));
 		lost.load(input);
-		orders.clear();
-		for (ValueInput entry : input.childrenListOrEmpty(ORDERS_TAG)) {
-			ItemKey item = entry.read(ITEM_TAG, ItemKey.CODEC).orElse(null);
-			UUID destination = entry.read(DESTINATION_TAG, UUIDUtil.CODEC).orElse(null);
-			int count = entry.getIntOr(COUNT_TAG, 0);
-			if (item != null && destination != null && count > 0) {
-				orders.addLast(new Order(item, count, destination));
-			}
-		}
+		orders.load(input);
 	}
 }

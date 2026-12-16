@@ -1,5 +1,6 @@
 package com.goodoldtimes.client.logisticspipes;
 
+import com.goodoldtimes.client.ClientRegistries;
 import com.goodoldtimes.logisticspipes.LogisticsRequesting;
 import com.goodoldtimes.logisticspipes.OrderPayloads;
 
@@ -18,7 +19,7 @@ public final class LogisticsRequestingClient {
 
 	/** Called from {@code LogisticsPipesClient.register()}. */
 	public static void register() {
-		MenuScreens.register(LogisticsCoreClient.screens(), LogisticsRequesting.PROVIDER_MENU, StockScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), LogisticsRequesting.PROVIDER_MENU, StockScreen::new);
 		ClientPlayNetworking.registerGlobalReceiver(OrderPayloads.OpenOrder.TYPE, (payload, context) -> open(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(OrderPayloads.ListReply.TYPE, (payload, context) -> showList(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(OrderPayloads.HistoryReply.TYPE, (payload, context) -> showHistory(context.client(), payload));

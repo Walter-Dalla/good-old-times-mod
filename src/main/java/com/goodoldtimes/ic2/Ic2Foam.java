@@ -27,7 +27,7 @@ public final class Ic2Foam {
 	/**
 	 * Hardness 0.01 and 1.2.5's blast resistance 10 (6 on today's scale, as in
 	 * {@code industrialcraft-2-construcao.md}), wool sound, no collision, lets light through,
-	 * drops nothing, ticks at random.
+	 * drops nothing, ticks at random; a normal cube for redstone.
 	 */
 	public static final FoamBlock CONSTRUCTION_FOAM = CoreBlocks.register("construction_foam", FoamBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.WOOL)
@@ -35,6 +35,7 @@ public final class Ic2Foam {
 			.sound(BlockSoundSets.WOOL)
 			.noCollision()
 			.noOcclusion()
+			.isRedstoneConductor((state, level, pos) -> true)
 			.noLootTable()
 			.randomTicks(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
 	public static final BlockItem CONSTRUCTION_FOAM_ITEM = CoreItems.register("construction_foam",
@@ -104,9 +105,9 @@ public final class Ic2Foam {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CONSTRUCTION_FOAM_ITEM, CF_PELLET, CF_SPRAYER, CF_PACK, PAINTER);
-		CoreCreativeTab.add(PAINTERS.toArray(PainterItem[]::new));
-		CoreCreativeTab.add(TOOLBOX);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, CONSTRUCTION_FOAM_ITEM, CF_PELLET, CF_SPRAYER, CF_PACK, PAINTER);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, PAINTERS.toArray(PainterItem[]::new));
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, TOOLBOX);
 		// The sprayer's refills in the crafting grid, recipe type good-old-times:sprayer_refill.
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, GoodOldTimes.id("sprayer_refill"), SprayerRefillRecipe.SERIALIZER);
 	}

@@ -126,7 +126,7 @@ public final class Ic2Materials {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(ITEMS.toArray(ItemLike[]::new));
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, ITEMS.toArray(ItemLike[]::new));
 		DefaultItemComponentEvents.MODIFY.register(context -> context.modify(List.of(Items.SUGAR_CANE, Items.CACTUS),
 				(components, item) -> components.set(DataComponents.COOKING_FUEL, fuel(PLANT_BURN_TICKS))));
 	}

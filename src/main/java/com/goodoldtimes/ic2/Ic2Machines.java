@@ -157,14 +157,14 @@ public final class Ic2Machines {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(IRON_FURNACE_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, IRON_FURNACE_ITEM);
 		for (MachineKind kind : PLACED) {
-			CoreCreativeTab.add(ELECTRIC_ITEMS.get(kind));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, ELECTRIC_ITEMS.get(kind));
 		}
-		CoreCreativeTab.add(INDUCTION_FURNACE_ITEM);
-		CoreCreativeTab.add(CANNING_MACHINE_ITEM);
-		CoreCreativeTab.add(ELECTROLYZER_ITEM);
-		CoreCreativeTab.add(MASS_FABRICATOR_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, INDUCTION_FURNACE_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, CANNING_MACHINE_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, ELECTROLYZER_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, MASS_FABRICATOR_ITEM);
 		Ic2Energy.EU.registerSelf(INDUCTION_FURNACE_ENTITY);
 		Ic2Energy.EU.registerSelf(CANNING_MACHINE_ENTITY);
 		Ic2Energy.EU.registerSelf(MASS_FABRICATOR_ENTITY);

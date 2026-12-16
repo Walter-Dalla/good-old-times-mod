@@ -70,10 +70,10 @@ public final class IronChests {
 	/** Called once from {@code GoodOldTimes.onInitialize}, after {@code Core.register()}. */
 	public static void register() {
 		for (ChestVariant variant : ChestVariant.values()) {
-			CoreCreativeTab.add(ITEMS.get(variant));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.IRON_CHESTS, ITEMS.get(variant));
 		}
 		for (ChestUpgrade upgrade : ChestUpgrade.values()) {
-			CoreCreativeTab.add(UPGRADES.get(upgrade));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.IRON_CHESTS, UPGRADES.get(upgrade));
 		}
 		UseBlockCallback.EVENT.register(ChestUpgradeItem::onUseBlock);
 	}

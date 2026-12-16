@@ -80,9 +80,9 @@ public final class BuildCraftTransport {
 
 	static void register() {
 		for (PipeKind kind : PipeKind.buildcraft()) {
-			CoreCreativeTab.add(ITEMS.get(kind));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_TRANSPORT, ITEMS.get(kind));
 		}
-		CoreCreativeTab.add(PIPE_WATERPROOF);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_TRANSPORT, PIPE_WATERPROOF);
 		ItemStorage.SIDED.registerForBlockEntity(ItemPipeBlockEntity::itemStorage, ITEM_PIPE);
 		FluidStorage.SIDED.registerForBlockEntity(FluidPipeBlockEntity::fluidStorage, FLUID_PIPE);
 		BuildCraftEnergy.MJ.registerForBlockEntities((pipe, context) -> ((GenericPipeBlockEntity) pipe).mjReceiver(),

@@ -1,8 +1,5 @@
 package com.goodoldtimes.logisticspipes;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -16,7 +13,6 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 
 import net.minecraft.core.Direction;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,25 +25,16 @@ import net.minecraft.world.level.storage.ValueOutput;
  * Spec: {@code docs/modpack/logistics-pipes-pedidos.md}.
  * <p>
  * Saves {@code items}, the filter; {@code exclude}; {@code mode}, the name of the
- * {@link ExtractionMode}; and {@code orders}, a list of {@code item}, {@code count} still to send
- * and {@code destination}, in the order they are served.
+ * {@link ExtractionMode}; and the {@link OrderQueue}.
  */
 public class ProviderLogic extends PipeLogic implements RequestService.Provides, StockMenu.Holder {
 	private static final String ITEMS_TAG = "items";
 	private static final String EXCLUDE_TAG = "exclude";
 	private static final String MODE_TAG = "mode";
-	private static final String ORDERS_TAG = "orders";
-	private static final String ITEM_TAG = "item";
-	private static final String COUNT_TAG = "count";
-	private static final String DESTINATION_TAG = "destination";
-
-	/** An accepted order, with what is left of it to send. */
-	private record Order(ItemKey item, int count, UUID destination) {
-	}
 
 	private final Supplier<List<Inventories.Neighbour>> inventories;
 	private final GhostContainer items = StockMenu.Variant.PROVIDER.newItems();
-	private final Deque<Order> orders = new ArrayDeque<>();
+	private final OrderQueue orders = new OrderQueue();
 	private boolean exclude;
 	private ExtractionMode mode = ExtractionMode.NORMAL;
 
@@ -94,25 +81,21 @@ public class ProviderLogic extends PipeLogic implements RequestService.Provides,
 
 	@Override
 	public Map<ItemKey, Integer> available() {
-		Map<ItemKey, Integer> reserved = new HashMap<>();
-		for (Order order : orders) {
-			reserved.merge(order.item(), order.count(), Integer::sum);
-		}
 		List<List<ProviderRule.Slot<ItemKey>>> slots = inventories.get().stream()
 				.map(neighbour -> Inventories.slots(neighbour.storage())).toList();
-		return ProviderRule.available(slots, mode, items.keys(), exclude, reserved);
+		return ProviderRule.available(slots, mode, items.keys(), exclude, orders.counts());
 	}
 
 	@Override
 	public void order(ItemKey item, int count, UUID destination) {
-		orders.addLast(new Order(item, count, destination));
+		orders.add(item, count, destination);
 		host.changed();
 	}
 
 	@Override
 	public void tick() {
 		if (!orders.isEmpty() && host.level().getGameTime() % ProviderRule.SEND_PERIOD == 0 && surroundingsLoaded(host)) {
-			serve(orders.removeFirst());
+			serve(orders.poll());
 			host.changed();
 		}
 	}
@@ -136,7 +119,7 @@ public class ProviderLogic extends PipeLogic implements RequestService.Provides,
 	 * goes back to the front of the queue, unless no inventory had any: then the order is given up,
 	 * and its destination told.
 	 */
-	private void serve(Order order) {
+	private void serve(OrderQueue.Order order) {
 		int left = order.count();
 		for (Inventories.Neighbour neighbour : inventories.get()) {
 			if (left < 1) {
@@ -150,8 +133,8 @@ public class ProviderLogic extends PipeLogic implements RequestService.Provides,
 		}
 		if (left == order.count()) {
 			RequestService.giveUp(host.level(), order.destination(), order.item(), left);
-		} else if (left > 0) {
-			orders.addFirst(new Order(order.item(), left, order.destination()));
+		} else {
+			orders.putBack(order, left);
 		}
 	}
 
@@ -182,16 +165,10 @@ public class ProviderLogic extends PipeLogic implements RequestService.Provides,
 		items.save(output, ITEMS_TAG);
 		output.putBoolean(EXCLUDE_TAG, exclude);
 		output.putString(MODE_TAG, mode.name());
-		ValueOutput.ValueOutputList list = output.childrenList(ORDERS_TAG);
-		for (Order order : orders) {
-			ValueOutput entry = list.addChild();
-			entry.store(ITEM_TAG, ItemKey.CODEC, order.item());
-			entry.putInt(COUNT_TAG, order.count());
-			entry.store(DESTINATION_TAG, UUIDUtil.CODEC, order.destination());
-		}
+		orders.save(output);
 	}
 
-	/** An unknown mode is the normal one; an order that cannot be read whole is left out. */
+	/** An unknown mode is the normal one. */
 	@Override
 	public void load(ValueInput input) {
 		items.load(input, ITEMS_TAG);
@@ -203,14 +180,6 @@ public class ProviderLogic extends PipeLogic implements RequestService.Provides,
 				mode = known;
 			}
 		}
-		orders.clear();
-		for (ValueInput entry : input.childrenListOrEmpty(ORDERS_TAG)) {
-			ItemKey item = entry.read(ITEM_TAG, ItemKey.CODEC).orElse(null);
-			UUID destination = entry.read(DESTINATION_TAG, UUIDUtil.CODEC).orElse(null);
-			int count = entry.getIntOr(COUNT_TAG, 0);
-			if (item != null && destination != null && count > 0) {
-				orders.addLast(new Order(item, count, destination));
-			}
-		}
+		orders.load(input);
 	}
 }

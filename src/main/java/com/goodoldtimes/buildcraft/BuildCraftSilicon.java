@@ -76,15 +76,15 @@ public final class BuildCraftSilicon {
 	static void register() {
 		Registry.register(BuiltInRegistries.RECIPE_TYPE, AssemblyRecipe.ID, AssemblyRecipe.TYPE);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, AssemblyRecipe.ID, AssemblyRecipe.SERIALIZER);
-		CoreCreativeTab.add(LASER_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_SILICON, LASER_ITEM);
 		// Engines and power pipes fill the laser through every face.
 		BuildCraftEnergy.MJ.registerForBlockEntity((laser, context) -> laser.mjReceiver(), LASER_BLOCK_ENTITY);
-		CoreCreativeTab.add(ASSEMBLY_TABLE_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_SILICON, ASSEMBLY_TABLE_ITEM);
 		// Pipes reach the 12 slots from every face.
 		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, ASSEMBLY_TABLE_BLOCK_ENTITY);
-		CoreCreativeTab.add(REDSTONE_CHIPSET);
-		CoreCreativeTab.add(REDSTONE_IRON_CHIPSET);
-		CoreCreativeTab.add(REDSTONE_GOLDEN_CHIPSET);
-		CoreCreativeTab.add(REDSTONE_DIAMOND_CHIPSET);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_SILICON, REDSTONE_CHIPSET);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_SILICON, REDSTONE_IRON_CHIPSET);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_SILICON, REDSTONE_GOLDEN_CHIPSET);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_SILICON, REDSTONE_DIAMOND_CHIPSET);
 	}
 }

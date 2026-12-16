@@ -156,13 +156,13 @@ public final class Ic2Armor {
 	}
 
 	public static void register() {
-		CoreCreativeTab.add(IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS);
-		Ic2Electric.addToCreativeTab(NANO_HELMET, NANO_CHESTPLATE, NANO_LEGGINGS, NANO_BOOTS, BATPACK, LAPPACK);
-		CoreCreativeTab.add(SOLAR_HELMET, STATIC_BOOTS, FUEL_CAN);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, IRIDIUM_PLATE, BRONZE_HELMET, BRONZE_CHESTPLATE, BRONZE_LEGGINGS, BRONZE_BOOTS, COMPOSITE_VEST, RUBBER_BOOTS);
+		Ic2Electric.addToCreativeTab(CoreCreativeTab.Tab.IC2, NANO_HELMET, NANO_CHESTPLATE, NANO_LEGGINGS, NANO_BOOTS, BATPACK, LAPPACK);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, SOLAR_HELMET, STATIC_BOOTS, FUEL_CAN);
 		// The filled can and the fuel jetpack are only listed full, as 1.2.5 listed them.
-		CreativeModeTabEvents.modifyOutputEvent(CoreCreativeTab.KEY).register(output -> output.insertAfter(FUEL_CAN,
+		CreativeModeTabEvents.modifyOutputEvent(CoreCreativeTab.key(CoreCreativeTab.Tab.IC2)).register(output -> output.insertAfter(FUEL_CAN,
 				FilledFuelCanItem.filled(FILLED_FUEL_CAN, FilledFuelCanItem.CREATIVE_VALUE), JetpackItem.withFuel(JETPACK, JetpackRule.FUEL_FULL)));
-		Ic2Electric.addToCreativeTab(ELECTRIC_JETPACK, QUANTUM_HELMET, QUANTUM_CHESTPLATE, QUANTUM_LEGGINGS, QUANTUM_BOOTS);
+		Ic2Electric.addToCreativeTab(CoreCreativeTab.Tab.IC2, ELECTRIC_JETPACK, QUANTUM_HELMET, QUANTUM_CHESTPLATE, QUANTUM_LEGGINGS, QUANTUM_BOOTS);
 		Ic2Quantum.register();
 	}
 }

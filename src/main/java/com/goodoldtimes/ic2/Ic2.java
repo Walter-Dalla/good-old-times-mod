@@ -109,13 +109,13 @@ public final class Ic2 {
 	/** Called once from {@code GoodOldTimes.onInitialize}, after {@code Core.register()}. */
 	public static void register() {
 		for (StorageTier tier : StorageTier.values()) {
-			CoreCreativeTab.add(STORAGE_ITEMS.get(tier));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, STORAGE_ITEMS.get(tier));
 		}
 		for (TransformerTier tier : TransformerTier.values()) {
-			CoreCreativeTab.add(TRANSFORMER_ITEMS.get(tier));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, TRANSFORMER_ITEMS.get(tier));
 		}
 		for (CableType type : CableType.values()) {
-			CoreCreativeTab.add(CABLE_ITEMS.get(type));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, CABLE_ITEMS.get(type));
 		}
 		Ic2Resources.register();
 		Ic2Materials.register();

@@ -269,7 +269,7 @@ public final class LogisticsDisplay {
 		}
 		int stacks = 0;
 		for (BlockPos pos : network) {
-			if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof ItemPipeBlockEntity carrying) {
+			if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof ItemPipeBlockEntity carrying) {
 				for (TravelingItem<ItemStack> item : carrying.items()) {
 					if (item.tag() instanceof RoutedTag tag && source.equals(tag.source())) {
 						stacks++;

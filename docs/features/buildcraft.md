@@ -10,7 +10,7 @@ Subpacotes: `energy`, `transport`, `factory`, `builders`, `silicon`, `gate`, `wo
 
 ## Símbolos de entrada
 
-`BuildCraft`, `BuildCraftEnergy`, `MjBuffer`, `MjReceiver`, `EngineKind`, `EngineRule`, `EnergyStage`, `BuildCraftTransport`, `GenericPipeBlock`, `PipeKind`, `PipeGate`, `GateStatements`, `BuildCraftFactory`, `QuarryBlockEntity`, `RefineryBlockEntity`, `BuildCraftBuilders`, `BuilderBlockEntity`, `FillerBlockEntity`, `BuildCraftSilicon`, `BuildCraftFluids`, `BuildCraftIc2`
+`BuildCraft`, `BuildCraftEnergy`, `MjSides`, `MjBuffer`, `MjReceiver`, `EngineKind`, `EngineRule`, `EnergyStage`, `BuildCraftTransport`, `GenericPipeBlock`, `PipeKind`, `PipeGate`, `GateStatements`, `BuildCraftFactory`, `QuarryBlockEntity`, `RefineryBlockEntity`, `BuildCraftBuilders`, `BuilderBlockEntity`, `FillerBlockEntity`, `BuildCraftSilicon`, `BuildCraftFluids`, `BuildCraftIc2`
 
 ## Interações
 

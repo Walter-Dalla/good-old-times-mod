@@ -10,7 +10,7 @@ Subpacotes em Java puro: `routing` (rede, rotas, destino), `request` (pedidos, p
 
 ## Símbolos de entrada
 
-`LogisticsPipes`, `LogisticsBlocks`, `LogisticsPipeKind`, `LogisticsPipeBlockEntity`, `PipeHost`, `PipeLogic`, `PipeLogics`, `LogisticsLevel`, `RouterNet`, `RouteDecision`, `SinkChooser`, `RequestService`, `RequestRule`, `ProviderLogic`, `CraftingLogic`, `LogisticsSupplying`, `ChassisLogic`, `PipeModule`, `Modules`, `OrderPayloads`, `LogisticsDisplay`, `LogisticsGates`, `StockMenu`, `OrderScreen`, `LogisticsPipeRenderer`
+`LogisticsPipes`, `LogisticsBlocks`, `LogisticsPipeKind`, `LogisticsPipeBlockEntity`, `PipeHost`, `PipeLogic`, `PipeLogics`, `LogisticsLevel`, `RouterNet`, `RouteDecision`, `SinkChooser`, `RequestService`, `RequestRule`, `ProviderLogic`, `CraftingLogic`, `LogisticsSupplying`, `ChassisLogic`, `PipeModule`, `Modules`, `OrderPayloads`, `RateBucket`, `OrderQueue`, `LogisticsDisplay`, `LogisticsGates`, `StockMenu`, `OrderScreen`, `LogisticsPipeRenderer`
 
 ## Interações
 

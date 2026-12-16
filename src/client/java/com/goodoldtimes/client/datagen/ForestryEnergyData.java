@@ -1,5 +1,6 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -7,7 +8,6 @@ import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryEngineKind;
 import com.goodoldtimes.forestry.ForestryItems;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -22,7 +22,6 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -107,14 +106,9 @@ final class ForestryEnergyData {
 	 * Each engine in the world: its boiler, {@code block/<kind>_base}, pointing up and turned by
 	 * {@code facing} (the block entity renderer draws the moving parts). The item shows the whole
 	 * engine pointing up at rest, {@code block/<kind>}: boiler, cool trunk and piston. The sheets are
-	 * 64 x 32 box unwraps: a box of width w, height h and depth d has its bottom at (d, 0), its top at
-	 * (d + w, 0) and its four sides in a row from (0, d), each h high.
+	 * 64 x 32 box unwraps ({@link BoxModels#unwrapped}).
 	 */
 	static final class Models extends FabricModelProvider {
-		/** Sheet width and height in pixels. */
-		private static final int SHEET_WIDTH = 64;
-		private static final int SHEET_HEIGHT = 32;
-
 		Models(FabricPackOutput output) {
 			super(output);
 		}
@@ -138,90 +132,26 @@ final class ForestryEnergyData {
 
 		/** The boiler alone: 16 x 6 x 16 at the bottom. */
 		private static JsonObject baseModel(ForestryEngineKind kind) {
-			JsonObject model = model(kind);
-			JsonArray elements = new JsonArray();
-			elements.add(boiler());
-			model.add("elements", elements);
-			return model;
+			String base = GoodOldTimes.id("block/" + kind.id() + "_base").toString();
+			return BoxModels.model(BoxModels.BLOCK, BoxModels.textures("particle", base, "base", base), List.of(boiler()));
 		}
 
 		/** The boiler, the trunk (8 x 12 x 8, from 4 up) and the piston at rest (12 x 4 x 12, on the boiler). */
 		private static JsonObject wholeModel(ForestryEngineKind kind) {
-			JsonObject model = model(kind);
-			model.getAsJsonObject("textures").addProperty("trunk", GoodOldTimes.id("block/forestry_engine_trunk_low").toString());
-			model.getAsJsonObject("textures").addProperty("piston", GoodOldTimes.id("block/" + kind.id() + "_piston").toString());
-			JsonArray elements = new JsonArray();
-			elements.add(boiler());
-			// the trunk's bottom is inside the boiler, the piston's bottom lies on the boiler's top
-			elements.add(box("#trunk", 4, 4, 4, 8, 12, 8, Direction.DOWN));
-			elements.add(box("#piston", 2, 6, 2, 12, 4, 12, Direction.DOWN));
-			model.add("elements", elements);
-			return model;
-		}
-
-		private static JsonObject model(ForestryEngineKind kind) {
 			String base = GoodOldTimes.id("block/" + kind.id() + "_base").toString();
-			JsonObject model = new JsonObject();
-			model.addProperty("parent", "minecraft:block/block");
-			JsonObject textures = new JsonObject();
-			textures.addProperty("particle", base);
-			textures.addProperty("base", base);
-			model.add("textures", textures);
-			return model;
+			String trunk = GoodOldTimes.id("block/forestry_engine_trunk_low").toString();
+			String piston = GoodOldTimes.id("block/" + kind.id() + "_piston").toString();
+			// the trunk's bottom is inside the boiler, the piston's bottom lies on the boiler's top
+			return BoxModels.model(BoxModels.BLOCK,
+					BoxModels.textures("particle", base, "base", base, "trunk", trunk, "piston", piston),
+					List.of(boiler(),
+							BoxModels.unwrapped("#trunk", new int[] {4, 4, 4}, new int[] {8, 12, 8}, List.of("down"), List.of()),
+							BoxModels.unwrapped("#piston", new int[] {2, 6, 2}, new int[] {12, 4, 12}, List.of("down"), List.of())));
 		}
 
 		private static JsonObject boiler() {
-			JsonObject boiler = box("#base", 0, 0, 0, 16, 6, 16, null);
-			JsonObject faces = boiler.getAsJsonObject("faces");
-			for (Direction face : Direction.values()) {
-				if (face != Direction.UP) {
-					faces.getAsJsonObject(face.getSerializedName()).addProperty("cullface", face.getSerializedName());
-				}
-			}
-			return boiler;
-		}
-
-		/**
-		 * A box at ({@code x}, {@code y}, {@code z}) of {@code w} x {@code h} x {@code d} pixels,
-		 * textured with the unwrap of {@code texture} from the sheet's corner; {@code skipped} has no face.
-		 */
-		private static JsonObject box(String texture, int x, int y, int z, int w, int h, int d, Direction skipped) {
-			JsonObject element = new JsonObject();
-			element.add("from", vector(x, y, z));
-			element.add("to", vector(x + w, y + h, z + d));
-			JsonObject faces = new JsonObject();
-			face(faces, Direction.DOWN, texture, d, 0, w, d, skipped);
-			face(faces, Direction.UP, texture, d + w, 0, w, d, skipped);
-			face(faces, Direction.WEST, texture, 0, d, d, h, skipped);
-			face(faces, Direction.NORTH, texture, d, d, w, h, skipped);
-			face(faces, Direction.EAST, texture, d + w, d, d, h, skipped);
-			face(faces, Direction.SOUTH, texture, d + w + d, d, w, h, skipped);
-			element.add("faces", faces);
-			return element;
-		}
-
-		/** One face showing the sheet's rectangle at pixel ({@code u}, {@code v}), {@code width} x {@code height}. */
-		private static void face(JsonObject faces, Direction face, String texture, int u, int v, int width, int height, Direction skipped) {
-			if (face == skipped) {
-				return;
-			}
-			JsonArray uv = new JsonArray();
-			uv.add(16.0F * u / SHEET_WIDTH);
-			uv.add(16.0F * v / SHEET_HEIGHT);
-			uv.add(16.0F * (u + width) / SHEET_WIDTH);
-			uv.add(16.0F * (v + height) / SHEET_HEIGHT);
-			JsonObject entry = new JsonObject();
-			entry.add("uv", uv);
-			entry.addProperty("texture", texture);
-			faces.add(face.getSerializedName(), entry);
-		}
-
-		private static JsonArray vector(int x, int y, int z) {
-			JsonArray vector = new JsonArray();
-			vector.add(x);
-			vector.add(y);
-			vector.add(z);
-			return vector;
+			return BoxModels.unwrapped("#base", new int[] {0, 0, 0}, new int[] {16, 6, 16}, List.of(),
+					List.of("down", "north", "south", "west", "east"));
 		}
 
 		@Override

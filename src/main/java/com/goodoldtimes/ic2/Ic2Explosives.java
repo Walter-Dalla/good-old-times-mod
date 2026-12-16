@@ -142,7 +142,7 @@ public final class Ic2Explosives {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(INDUSTRIAL_TNT_ITEM, NUKE_ITEM, DYNAMITE, STICKY_DYNAMITE, DYNAMITE_REMOTE_CONTROL);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, INDUSTRIAL_TNT_ITEM, NUKE_ITEM, DYNAMITE, STICKY_DYNAMITE, DYNAMITE_REMOTE_CONTROL);
 		ServerLifecycleEvents.SERVER_STOPPED.register(RemoteItem::forget);
 	}
 

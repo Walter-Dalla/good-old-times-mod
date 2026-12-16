@@ -48,6 +48,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -144,6 +146,25 @@ public class Ic2ToolGameTests {
 		attack(helper, player, target);
 		check(helper, target.getHealth() == target.getMaxHealth() - 10.0F, "health after the hit " + target.getHealth());
 		check(helper, Ic2Electric.charge(chainsaw) == 10000 - 100, "charge after the hit " + Ic2Electric.charge(chainsaw));
+		helper.succeed();
+	}
+
+	/**
+	 * A paid hit counts the larger of 10 and the game's own hit of 1 plus Strength: 10 without
+	 * Strength and with Strength I (4), 13 with Strength IV. An unpaid hit is the game's own. A
+	 * hit before the cooldown is about a fifth, the same with Strength.
+	 */
+	@GameTest
+	public void chainsawIgnoresStrength(GameTestHelper helper) {
+		ItemStack charged = Ic2Electric.charged(Ic2Tools.CHAINSAW);
+		assertGolemLoses(helper, helper.makeMockPlayer(GameType.SURVIVAL), charged.copy(), 10.0F);
+		assertGolemLoses(helper, strong(helper, 0), charged.copy(), 10.0F);
+		assertGolemLoses(helper, strong(helper, 3), charged.copy(), 13.0F);
+		assertGolemLoses(helper, strong(helper, 0), new ItemStack(Ic2Tools.CHAINSAW), 4.0F);
+		float tired = tiredHit(helper, helper.makeMockPlayer(GameType.SURVIVAL), charged.copy());
+		float strongTired = tiredHit(helper, strong(helper, 0), charged.copy());
+		check(helper, tired > 1.9F && tired < 3.0F, "a hit without the cooldown took " + tired);
+		check(helper, Math.abs(tired - strongTired) < 0.001F, "without the cooldown " + tired + ", with Strength " + strongTired);
 		helper.succeed();
 	}
 
@@ -286,6 +307,14 @@ public class Ic2ToolGameTests {
 		ItemStack empty = held(player, new ItemStack(Ic2Tools.NANO_SABER));
 		Ic2Tools.NANO_SABER.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
 		check(helper, !NanoSaberItem.isActive(empty), "an empty saber turned on");
+		helper.succeed();
+	}
+
+	/** Strength I adds its 3 to the saber's 4 and 20, and is not multiplied. */
+	@GameTest
+	public void strengthAddsToTheSaber(GameTestHelper helper) {
+		assertGolemLoses(helper, strong(helper, 0), Ic2Electric.charged(Ic2Tools.NANO_SABER), 7.0F);
+		assertGolemLoses(helper, strong(helper, 0), activeSaber(), 23.0F);
 		helper.succeed();
 	}
 
@@ -761,6 +790,33 @@ public class Ic2ToolGameTests {
 		Vec3 hit = Vec3.atCenterOf(absolute).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
 		stack.getItem().useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, stack,
 				new BlockHitResult(hit, face, absolute, false)));
+	}
+
+	/** A survival player under Strength of the given amplifier (0 = Strength I). */
+	private static Player strong(GameTestHelper helper, int amplifier) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 200, amplifier));
+		return player;
+	}
+
+	/** A full-strength hit of {@code player} with {@code weapon} takes {@code damage} from a fresh iron golem (no armour). */
+	private static void assertGolemLoses(GameTestHelper helper, Player player, ItemStack weapon, float damage) {
+		IronGolem target = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, BLOCK);
+		wielded(player, weapon);
+		attack(helper, player, target);
+		float lost = target.getMaxHealth() - target.getHealth();
+		target.discard();
+		check(helper, Math.abs(lost - damage) < 0.001F, weapon + " took " + lost + ", not " + damage);
+	}
+
+	/** What a hit of {@code player} with {@code weapon}, at the lowest attack strength, takes from a fresh iron golem. */
+	private static float tiredHit(GameTestHelper helper, Player player, ItemStack weapon) {
+		IronGolem target = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, BLOCK);
+		wielded(player, weapon);
+		player.attack(target);
+		float lost = target.getMaxHealth() - target.getHealth();
+		target.discard();
+		return lost;
 	}
 
 	/** Swings at full attack strength, as after the cooldown. */

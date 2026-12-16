@@ -10,7 +10,6 @@ import com.goodoldtimes.buildcraft.energy.EnergyStage;
 import com.goodoldtimes.buildcraft.energy.EngineFuel;
 import com.goodoldtimes.buildcraft.energy.EngineRule;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
-import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
 import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.factory.LiquidContainers;
@@ -109,7 +108,7 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 		super(BuildCraftEnergy.BLOCK_ENTITY, pos, state);
 		this.kind = state.getBlock() instanceof EngineBlock block ? block.kind() : EngineKind.REDSTONE;
 		this.rule = kind.createRule(this);
-		rule.setFacing(side(state.getValue(EngineBlock.FACING)));
+		rule.setFacing(MjSides.of(state.getValue(EngineBlock.FACING)));
 		this.tanks = rule instanceof CombustionEngineRule combustion ? new Tanks(combustion) : null;
 	}
 
@@ -351,18 +350,7 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 	@SuppressWarnings("deprecation")
 	public void setBlockState(BlockState state) {
 		super.setBlockState(state);
-		rule.setFacing(side(state.getValue(EngineBlock.FACING)));
-	}
-
-	private static MjSide side(Direction direction) {
-		return switch (direction) {
-			case DOWN -> MjSide.DOWN;
-			case UP -> MjSide.UP;
-			case NORTH -> MjSide.NORTH;
-			case SOUTH -> MjSide.SOUTH;
-			case WEST -> MjSide.WEST;
-			case EAST -> MjSide.EAST;
-		};
+		rule.setFacing(MjSides.of(state.getValue(EngineBlock.FACING)));
 	}
 
 	@Override
@@ -373,7 +361,7 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 		rule.setEnergy(input.getIntOr(ENERGY_TAG, 0));
 		rule.setProgress(input.getFloatOr(PROGRESS_TAG, 0.0F));
 		rule.buffer().setStored(input.getFloatOr(MJ_TAG, 0.0F));
-		rule.setFacing(side(getBlockState().getValue(EngineBlock.FACING)));
+		rule.setFacing(MjSides.of(getBlockState().getValue(EngineBlock.FACING)));
 		if (rule instanceof SteamEngineRule steam) {
 			steam.setBurnTime(input.getIntOr(BURN_TIME_TAG, 0));
 			steam.setTotalBurnTime(input.getIntOr(TOTAL_BURN_TIME_TAG, 0));

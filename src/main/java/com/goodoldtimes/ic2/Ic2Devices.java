@@ -109,10 +109,10 @@ public final class Ic2Devices {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(TELEPORTER_ITEM);
-		CoreCreativeTab.add(FREQUENCY_TRANSMITTER);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, TELEPORTER_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, FREQUENCY_TRANSMITTER);
 		Ic2Sounds.blockLoop(TELEPORTER, Ic2Sounds.TELE_CHARGED_LOOP);
-		CoreCreativeTab.add(TESLA_COIL_ITEM, MAGNETIZER_ITEM, LUMINATOR_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, TESLA_COIL_ITEM, MAGNETIZER_ITEM, LUMINATOR_ITEM);
 		Ic2Energy.EU.registerSelf(TESLA_COIL_ENTITY, MAGNETIZER_ENTITY, LUMINATOR_ENTITY);
 	}
 }

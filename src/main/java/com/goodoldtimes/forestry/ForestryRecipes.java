@@ -237,7 +237,7 @@ public final class ForestryRecipes {
 		register(CarpenterRecipe.ID, CarpenterRecipe.TYPE, CarpenterRecipe.SERIALIZER);
 		register(MoistenerRecipe.ID, MoistenerRecipe.TYPE, MoistenerRecipe.SERIALIZER);
 		register(CentrifugeRecipe.ID, CentrifugeRecipe.TYPE, CentrifugeRecipe.SERIALIZER);
-		CoreCreativeTab.add(MOULDY_WHEAT, DECAYING_WHEAT, MULCH, HARDENED_MACHINE, IMPREGNATED_STICK, WOOD_PULP);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, MOULDY_WHEAT, DECAYING_WHEAT, MULCH, HARDENED_MACHINE, IMPREGNATED_STICK, WOOD_PULP);
 	}
 
 	private static void register(Identifier id, RecipeType<?> type, RecipeSerializer<?> serializer) {

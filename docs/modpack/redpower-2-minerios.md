@@ -34,7 +34,7 @@ Sem a picareta mínima o bloco quebra e não solta nada. Os minérios têm som d
 
 `ruby` (Rubi), `sapphire` (Safira) e `nikolite` (Nikolita), itens simples.
 
-Na aba criativa: os cinco minérios, os dois blocos, as duas gemas e a nikolita, na ordem das tabelas.
+Nas abas do criativo: os cinco minérios e os dois blocos na do RedPower 2 World; as duas gemas e a nikolita na do RedPower 2 Core, que é quem as cria no original. A ordem é a das tabelas.
 
 ## Receitas
 

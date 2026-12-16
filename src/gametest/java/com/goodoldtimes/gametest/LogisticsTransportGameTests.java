@@ -5,6 +5,8 @@ import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.groundCount;
 import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.insert;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
+import static com.goodoldtimes.gametest.LogisticsTestKit.holds;
+import static com.goodoldtimes.gametest.LogisticsTestKit.joined;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -145,7 +147,7 @@ public class LogisticsTransportGameTests {
 		line.sink.reply = wants(SinkPriority.ITEM_SINK);
 		helper.startSequence().thenWaitUntil(line::routed)
 				.thenExecute(() -> insert(helper, FIRST, Direction.WEST, new ItemStack(Items.DIAMOND, 5)))
-				.thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 5))
+				.thenWaitUntil(() -> holds(helper, LAST.east(), Items.DIAMOND, 5))
 				.thenExecute(() -> {
 					check(helper, line.sink.arrived.equals(List.of("5 diamond")), "arrived: " + line.sink.arrived);
 					check(helper, line.sink.lost.isEmpty() && line.source.arrived.isEmpty(), "lost " + line.sink.lost + ", at the source " + line.source.arrived);
@@ -176,7 +178,7 @@ public class LogisticsTransportGameTests {
 							&& pipe(helper, LAST).routerId().equals(tag.destination()) && tag.mode() == TransportMode.PASSIVE && !tag.doNotBuffer(),
 							"the tag came back as " + loaded.items().getFirst().tag());
 				})
-				.thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 5))
+				.thenWaitUntil(() -> holds(helper, LAST.east(), Items.DIAMOND, 5))
 				.thenSucceed();
 	}
 
@@ -213,7 +215,7 @@ public class LogisticsTransportGameTests {
 		}).thenExecute(() -> {
 			line.sink.reply = wants(SinkPriority.TERMINUS);
 			put(helper, FIRST, new ItemStack(Items.DIAMOND, 2), pipe(helper, apart).routerId());
-		}).thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 2)).thenExecute(() -> {
+		}).thenWaitUntil(() -> holds(helper, LAST.east(), Items.DIAMOND, 2)).thenExecute(() -> {
 			check(helper, old.lost.equals(List.of("2 diamond")), "lost: " + old.lost);
 			check(helper, line.sink.lost.isEmpty(), "lost to the new destination: " + line.sink.lost);
 			line.sink.reply = null;
@@ -388,13 +390,13 @@ public class LogisticsTransportGameTests {
 			check(helper, line.source.host().hasDestination(ItemKey.of(new ItemStack(Items.DIAMOND)), false, true), "a disabled pipe finds no destination");
 			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.DIAMOND, 5));
 			line.source.host().sendUnassigned(new ItemStack(Items.DIAMOND, 2), Direction.WEST, TransportMode.PASSIVE);
-		}).thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 7)).thenExecute(() -> {
+		}).thenWaitUntil(() -> holds(helper, LAST.east(), Items.DIAMOND, 7)).thenExecute(() -> {
 			check(helper, near.arrived.isEmpty(), "arrived at the disabled pipe: " + near.arrived);
 			check(helper, line.source.ticks > ticks[0] && near.ticks > ticks[1], "a disabled logic stopped ticking");
 			pipe(helper, NEAR).gateActions(List.of(Statements.REDSTONE));
 			check(helper, near.host().enabled(), "the pipe stayed off");
 			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.EMERALD, 3));
-		}).thenWaitUntil(() -> inChest(helper, NEAR.above(), Items.EMERALD, 3)).thenSucceed();
+		}).thenWaitUntil(() -> holds(helper, NEAR.above(), Items.EMERALD, 3)).thenSucceed();
 	}
 
 	/** Two pipes want the item alike: it goes to the nearer one. */
@@ -405,7 +407,7 @@ public class LogisticsTransportGameTests {
 		line.sink.reply = wants(SinkPriority.ITEM_SINK);
 		helper.startSequence().thenWaitUntil(line::routed)
 				.thenExecute(() -> insert(helper, FIRST, Direction.WEST, new ItemStack(Items.DIAMOND, 5)))
-				.thenWaitUntil(() -> inChest(helper, NEAR.above(), Items.DIAMOND, 5))
+				.thenWaitUntil(() -> holds(helper, NEAR.above(), Items.DIAMOND, 5))
 				.thenSucceed();
 	}
 
@@ -417,7 +419,7 @@ public class LogisticsTransportGameTests {
 		line.sink.reply = wants(SinkPriority.PASSIVE_SUPPLIER);
 		helper.startSequence().thenWaitUntil(line::routed)
 				.thenExecute(() -> insert(helper, FIRST, Direction.WEST, new ItemStack(Items.DIAMOND, 5)))
-				.thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 5))
+				.thenWaitUntil(() -> holds(helper, LAST.east(), Items.DIAMOND, 5))
 				.thenExecute(() -> check(helper, pipe(helper, NEAR).session().equals(new LogisticsPipeBlockEntity.Counters(0, 0, 1)),
 						"the nearer pipe counted " + pipe(helper, NEAR).session()))
 				.thenSucceed();
@@ -462,7 +464,7 @@ public class LogisticsTransportGameTests {
 			check(helper, Math.abs(speed - 0.3F) < 1.0E-6F, "in the logistics pipe at " + speed);
 			logic.host().sendUnrouted(new ItemStack(Items.EMERALD), Direction.WEST, 0.45F);
 			check(helper, pipe(helper, pos).items().getLast().speed() == 0.45F, "the faster item got " + pipe(helper, pos).items().getLast().speed());
-		}).thenWaitUntil(() -> inChest(helper, pos.east(), Items.DIAMOND, 1)).thenSucceed();
+		}).thenWaitUntil(() -> holds(helper, pos.east(), Items.DIAMOND, 1)).thenSucceed();
 	}
 
 	/**
@@ -477,7 +479,7 @@ public class LogisticsTransportGameTests {
 		line.sink.reply = wants(SinkPriority.ITEM_SINK);
 		helper.startSequence().thenWaitUntil(line::routed)
 				.thenExecute(() -> put(helper, FIRST, new ItemStack(Items.DIAMOND, 5), pipe(helper, FIRST).routerId()))
-				.thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 5))
+				.thenWaitUntil(() -> holds(helper, LAST.east(), Items.DIAMOND, 5))
 				.thenExecute(() -> {
 					check(helper, line.source.arrived.isEmpty() && line.source.lost.equals(List.of("5 diamond")),
 							"at the first pipe arrived " + line.source.arrived + ", lost " + line.source.lost);
@@ -548,7 +550,7 @@ public class LogisticsTransportGameTests {
 		}).thenExecute(() -> {
 			check(helper, pipe(helper, FIRST).items().getFirst().progress() == 0.5, "the item is not at the centre");
 			helper.setBlock(NEAR, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
-		}).thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 5)).thenExecute(() -> {
+		}).thenWaitUntil(() -> holds(helper, LAST.east(), Items.DIAMOND, 5)).thenExecute(() -> {
 			check(helper, cut.line.sink.lost.isEmpty() && cut.beside.arrived.isEmpty(), "lost " + cut.line.sink.lost + ", beside " + cut.beside.arrived);
 			check(helper, pipe(helper, FIRST).session().relayed() == 1, "counted " + pipe(helper, FIRST).session());
 		}).thenSucceed();
@@ -564,7 +566,7 @@ public class LogisticsTransportGameTests {
 			cut.kept();
 			ticks(pipe(helper, FIRST), 1);
 			check(helper, cut.line.sink.lost.equals(List.of("5 diamond")), "lost: " + cut.line.sink.lost);
-		}).thenWaitUntil(() -> inChest(helper, BESIDE.above(), Items.DIAMOND, 5)).thenSucceed();
+		}).thenWaitUntil(() -> holds(helper, BESIDE.above(), Items.DIAMOND, 5)).thenSucceed();
 	}
 
 	/** An item kept at the centre is there once after another save and load, and drops once when the pipe breaks. */
@@ -597,7 +599,7 @@ public class LogisticsTransportGameTests {
 			put(helper, pos, new ItemStack(Items.DIAMOND, 5), pipe.routerId());
 			ticks(pipe, 110);
 			check(helper, pipe.items().isEmpty() && groundCount(helper, Items.DIAMOND) == 0, "the item did not leave by the chest's face");
-			inChest(helper, pos.east(), Items.DIAMOND, takes ? 0 : 5);
+			holds(helper, pos.east(), Items.DIAMOND, takes ? 0 : 5);
 		}
 		check(helper, logic.offered.equals(List.of("5 diamond east", "5 diamond east")), "offered " + logic.offered);
 		helper.succeed();
@@ -633,7 +635,7 @@ public class LogisticsTransportGameTests {
 		pipe.serverTick();
 		put(helper, pos, new ItemStack(Items.DIAMOND, 5), pipe.routerId());
 		ticks(pipe, 110);
-		inChest(helper, pos.east(), Items.DIAMOND, 5);
+		holds(helper, pos.east(), Items.DIAMOND, 5);
 		check(helper, logic.arrived.equals(List.of("5 diamond")), "arrived " + logic.arrived);
 		check(helper, pipe.session().received() == 0 && pipe.lifetime().received() == 0, "received " + pipe.session());
 		helper.succeed();
@@ -708,8 +710,8 @@ public class LogisticsTransportGameTests {
 		helper.startSequence().thenWaitUntil(line::routed).thenExecute(() -> {
 			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.EMERALD, 3));
 			insert(helper, FIRST, Direction.WEST, worn);
-		}).thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND_PICKAXE, 1)).thenExecute(() -> {
-			inChest(helper, LAST.east(), Items.EMERALD, 0);
+		}).thenWaitUntil(() -> holds(helper, LAST.east(), Items.DIAMOND_PICKAXE, 1)).thenExecute(() -> {
+			holds(helper, LAST.east(), Items.EMERALD, 0);
 			check(helper, pipe(helper, FIRST).waiting().stream().map(LogisticsTransportGameTests::text).toList().equals(List.of("3 emerald")),
 					"waiting at the first pipe: " + pipe(helper, FIRST).waiting());
 		}).thenSucceed();
@@ -727,7 +729,7 @@ public class LogisticsTransportGameTests {
 			check(helper, line.source.host().hasDestination(emerald, true, true) && !line.source.host().hasDestination(emerald, false, true),
 					"the default route does not answer as one");
 			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.EMERALD, 3));
-		}).thenWaitUntil(() -> inChest(helper, LAST.east(), Items.EMERALD, 3)).thenSucceed();
+		}).thenWaitUntil(() -> holds(helper, LAST.east(), Items.EMERALD, 3)).thenSucceed();
 	}
 
 	/** A listed item passes the nearer pipe, a default route, on its way to the one that lists it; any other item stops there. */
@@ -741,8 +743,8 @@ public class LogisticsTransportGameTests {
 			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.DIAMOND, 5));
 			insert(helper, FIRST, Direction.WEST, new ItemStack(Items.EMERALD, 3));
 		}).thenWaitUntil(() -> {
-			inChest(helper, LAST.east(), Items.DIAMOND, 5);
-			inChest(helper, NEAR.above(), Items.EMERALD, 3);
+			holds(helper, LAST.east(), Items.DIAMOND, 5);
+			holds(helper, NEAR.above(), Items.EMERALD, 3);
 		}).thenSucceed();
 	}
 
@@ -944,7 +946,7 @@ public class LogisticsTransportGameTests {
 				.thenExecute(() -> check(helper, outbound(helper, FIRST) == 1, "in a plain pipe " + outbound(helper, FIRST)))
 				.thenWaitUntil(() -> check(helper, !plain(helper, LAST).items().isEmpty(), "nothing in the last pipe"))
 				.thenExecute(() -> check(helper, outbound(helper, FIRST) == 1, "in the last pipe " + outbound(helper, FIRST)))
-				.thenWaitUntil(() -> inChest(helper, LAST.east(), Items.DIAMOND, 5))
+				.thenWaitUntil(() -> holds(helper, LAST.east(), Items.DIAMOND, 5))
 				.thenExecute(() -> check(helper, outbound(helper, FIRST) == 0, "after the delivery " + outbound(helper, FIRST)))
 				.thenSucceed();
 	}
@@ -1158,11 +1160,6 @@ public class LogisticsTransportGameTests {
 		return stack.getCount() + " " + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
 	}
 
-	private static void inChest(GameTestHelper helper, BlockPos pos, Item item, int count) {
-		int there = chest(helper, pos).countItem(item);
-		check(helper, there == count, there + " of " + item + " in the chest at " + pos + ", not " + count);
-	}
-
 	/** Puts a stack in the pipe by its west face as an item on its way to {@code destination}; null = with no tag. */
 	private static TravelingItem<ItemStack> put(GameTestHelper helper, BlockPos pos, ItemStack stack, UUID destination) {
 		insert(helper, pos, Direction.WEST, stack);
@@ -1199,10 +1196,6 @@ public class LogisticsTransportGameTests {
 		Probe logic = new Probe(pipe.host());
 		pipe.setLogicForTest(logic);
 		return logic;
-	}
-
-	private static void joined(GameTestHelper helper, BlockPos pos) {
-		check(helper, pipe(helper, pos).host().joined(), "the pipe at " + pos + " is in no network");
 	}
 
 	/** A right click as the game starts it, which is all of it for a player who sneaks with an item. */

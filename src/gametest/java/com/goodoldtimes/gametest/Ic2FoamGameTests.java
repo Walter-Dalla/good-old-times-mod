@@ -546,6 +546,38 @@ public class Ic2FoamGameTests {
 				.thenSucceed();
 	}
 
+	/** Soft foam is a normal cube for redstone and for a lever, as in 1.95b, and is still walked through. */
+	@GameTest
+	public void softFoamIsANormalCube(GameTestHelper helper) {
+		BlockState foam = Ic2Foam.CONSTRUCTION_FOAM.defaultBlockState();
+		BlockPos at = helper.absolutePos(new BlockPos(2, 2, 2));
+		check(helper, foam.getCollisionShape(helper.getLevel(), at).isEmpty(), "soft foam stops a player");
+		check(helper, !foam.isSuffocating(helper.getLevel(), at), "soft foam suffocates");
+		assertNormalCube(helper, foam);
+	}
+
+	/** The hardened foam carries redstone and holds a lever. */
+	@GameTest
+	public void hardFoamIsANormalCube(GameTestHelper helper) {
+		assertNormalCube(helper, Ic2Foam.CONSTRUCTION_FOAM_WALL.defaultBlockState());
+	}
+
+	/** Dust on one side of {@code block} lights a lamp on the other side, and a lever on a third side stays; ends the test. */
+	private static void assertNormalCube(GameTestHelper helper, BlockState block) {
+		BlockPos lever = new BlockPos(2, 2, 3);
+		helper.setBlock(lever, Blocks.LEVER.defaultBlockState()
+				.setValue(LeverBlock.FACE, AttachFace.WALL)
+				.setValue(LeverBlock.FACING, Direction.SOUTH));
+		// The block comes after the lever: placing it asks the lever whether it holds.
+		BlockPos at = row(helper, 2, block);
+		helper.startSequence()
+				.thenExecuteAfter(4, () -> {
+					check(helper, helper.getBlockState(lever).is(Blocks.LEVER), "the lever fell off " + block);
+					check(helper, helper.getBlockState(at.east()).getValue(RedstoneLampBlock.LIT), "no power through " + block);
+				})
+				.thenSucceed();
+	}
+
 	/**
 	 * The game's explosion (a TNT-strength blast of 4 touching the cable) reads the cable's
 	 * resistance per state, as 1.2.5 with Forge did: a bare cable (6) goes, one under hard foam (90)

@@ -49,7 +49,7 @@ public final class ForestryGenerator {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, ITEM);
 		Ic2Energy.EU.registerSelf(BLOCK_ENTITY);
 		FluidStorage.SIDED.registerForBlockEntity(BioGeneratorBlockEntity::fluidStorage, BLOCK_ENTITY);
 		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, BLOCK_ENTITY);

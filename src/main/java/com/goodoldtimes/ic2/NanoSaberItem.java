@@ -96,14 +96,14 @@ public class NanoSaberItem extends Item implements ElectricItem {
 		return state.is(Blocks.COBWEB);
 	}
 
-	/** Raises the hit, already scaled by the attack strength from the off damage, to the on damage in the same proportion. */
+	/** On, adds what the on damage has above the off one, in the proportion of the attack strength; Strength is not multiplied. */
 	@Override
 	public float getAttackDamageBonus(Entity target, float damage, DamageSource source) {
 		ItemStack weapon = source.getWeaponItem();
 		if (weapon == null || !weapon.is(this) || !isActive(weapon)) {
 			return 0.0F;
 		}
-		return damage * ((float) SaberRule.DAMAGE_ON / SaberRule.DAMAGE_OFF - 1.0F);
+		return (SaberRule.DAMAGE_ON - SaberRule.DAMAGE_OFF) * ChainsawItem.attackScale(damage, source);
 	}
 
 	/** On: a hit player loses its nano pieces, then the drains of the hit are paid one by one. */

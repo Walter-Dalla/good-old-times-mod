@@ -72,7 +72,7 @@ public final class ForestryBrewing {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(FERMENTER_ITEM, STILL_ITEM, SQUEEZER_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, FERMENTER_ITEM, STILL_ITEM, SQUEEZER_ITEM);
 		FactoryMachineBlockEntity.registerLookups(FERMENTER_ENTITY);
 		FactoryMachineBlockEntity.registerLookups(STILL_ENTITY);
 		FactoryMachineBlockEntity.registerLookups(SQUEEZER_ENTITY);

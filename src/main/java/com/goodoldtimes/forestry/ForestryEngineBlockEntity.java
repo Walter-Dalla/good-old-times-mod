@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
+import com.goodoldtimes.buildcraft.MjSides;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.forestry.energy.BiogasEngineRule;
@@ -399,14 +400,7 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 	}
 
 	static MjSide side(Direction direction) {
-		return switch (direction) {
-			case DOWN -> MjSide.DOWN;
-			case UP -> MjSide.UP;
-			case NORTH -> MjSide.NORTH;
-			case SOUTH -> MjSide.SOUTH;
-			case WEST -> MjSide.WEST;
-			case EAST -> MjSide.EAST;
-		};
+		return MjSides.of(direction);
 	}
 
 	@Override

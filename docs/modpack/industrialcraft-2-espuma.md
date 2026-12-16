@@ -49,6 +49,7 @@ Numa fileira de 20 andaimes ao longo de x, o jato sobre andaimes que começa na 
 ### Espuma de construção (`construction_foam`)
 
 - Dureza 0,01, resistência 10 da 1.2.5 (6 na escala de hoje), som de lã. Não tem colisão: o jogador atravessa a espuma. Deixa a luz passar e não esconde as faces dos vizinhos.
+- **Cubo normal.** Mesmo sem colisão, conta como um cubo normal para as regras do jogo, como na 1.95b: conduz redstone (o pó de um lado alimenta uma lâmpada do outro lado através dela) e segura tocha e alavanca nas faces. Ficar dentro dela não sufoca. A parede de espuma, um cubo inteiro, também conduz e segura.
 - Não dá nada ao ser quebrada.
 - **Endurece com a luz.** A cada tentativa compara a luz do lugar (a maior entre a do céu, já descontada a escuridão da hora, e a dos blocos) vezes 6 com um sorteio de 0 a 999: se a luz × 6 é maior ou igual ao sorteio, vira parede; se não, marca nova tentativa para daqui a 500 ticks. As tentativas começam pelos ticks aleatórios do bloco; a partir da primeira que falha, a espuma também se reagenda sozinha a cada 500 ticks até endurecer. Com luz 15 a chance é de 91 em 1000 por tentativa; no escuro total, 1 em 1000 (o sorteio 0).
 - **Endurece com areia.** Clique direito com areia na mão: vira parede na hora e gasta uma areia (no modo criativo não gasta, como os outros blocos do mod).
@@ -182,7 +183,7 @@ Lido em `ItemToolPainter`, `IPaintableBlock`, `BlockWall.colorBlock` e `mod_IC2`
 
   Qualquer outro bloco, ou um bloco que recusa, não gasta nada. Cada pintura que dá certo toca o som do pintor e gasta um uso. Um jogador com materiais infinitos (modo criativo) não gasta, como nos outros itens do mod.
 - **Último uso.** Quando o pintor já gastou 31 usos, a pintura seguinte não o gasta mais: se o modo de recarga está ligado e o inventário principal (as 36 casas) tem um corante da cor dele, um corante é consumido e o pintor volta novo (dano 0); senão, o pintor vira um pintor em branco. Na 1.2.5 o pintor em branco tomava a casa selecionada da barra; aqui toma a mão que usou o pintor (a mesma casa no uso normal).
-- **Modo de recarga.** Clique direito com a tecla de modo do IC2 apertada liga ou desliga o modo, guardado no componente `good-old-times:painter_refill` (booleano; ausente = desligado), e avisa o jogador: "Painter automatic refill mode enabled" ou "Painter automatic refill mode disabled". Vale no ar e também num bloco em que o pintor não pinta nada (pedra, um bloco já da cor): a 1.2.5 usava o item sempre que o clique no bloco não fazia nada; um clique que pinta não troca o modo.
+- **Modo de recarga.** Clique direito com a tecla de modo do IC2 apertada liga ou desliga o modo, guardado no componente `good-old-times:painter_refill` (booleano; ausente = desligado), e avisa o jogador: "The painter now refills itself from dyes" ou "The painter no longer refills itself". Vale no ar e também num bloco em que o pintor não pinta nada (pedra, um bloco já da cor): a 1.2.5 usava o item sempre que o clique no bloco não fazia nada; um clique que pinta não troca o modo.
 
 ### Receitas
 

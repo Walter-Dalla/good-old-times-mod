@@ -3,6 +3,8 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.chest;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
+import static com.goodoldtimes.gametest.LogisticsTestKit.holds;
+import static com.goodoldtimes.gametest.LogisticsTestKit.key;
 
 import java.util.List;
 import java.util.function.IntSupplier;
@@ -18,20 +20,28 @@ import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.BuilderBlock;
 import com.goodoldtimes.buildcraft.BuilderBlockEntity;
+import com.goodoldtimes.buildcraft.EngineBlockEntity;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.GateStatements;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.GenericPipeBlockEntity;
 import com.goodoldtimes.buildcraft.RefineryBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
+import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
+import com.goodoldtimes.buildcraft.energy.EngineFuel;
 import com.goodoldtimes.buildcraft.gate.GateKind;
 import com.goodoldtimes.buildcraft.gate.Statements;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
 import com.goodoldtimes.forestry.BioGeneratorBlockEntity;
+import com.goodoldtimes.forestry.ForestryEnergy;
+import com.goodoldtimes.forestry.ForestryEngineBlock;
+import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
+import com.goodoldtimes.forestry.ForestryEngineKind;
 import com.goodoldtimes.forestry.ForestryGenerator;
 import com.goodoldtimes.forestry.ForestryWorkshop;
 import com.goodoldtimes.forestry.MoistenerBlockEntity;
+import com.goodoldtimes.forestry.energy.BiogasEngineRule;
 import com.goodoldtimes.forestry.factory.MoistenerRule;
 import com.goodoldtimes.logisticspipes.BasicLogic;
 import com.goodoldtimes.logisticspipes.BuilderSupplierLogic;
@@ -264,6 +274,11 @@ public class LogisticsSupplyGameTests {
 	/**
 	 * Breaks the line after {@link #SINK} when the first of {@code count} items leaves the provider's
 	 * chest, waits until all of them are elsewhere, mends it, and expects {@code count} others.
+	 * <p>
+	 * The pipes find the mended line in different ticks, up to 20 apart. When the round of requests
+	 * falls between them, the pipe at SINK has no way on yet for the first items, which are lost too
+	 * and asked for again: more than twice {@code count} may leave the chest, but never more than came
+	 * and were lost.
 	 *
 	 * @param taken whether SINK takes them into its chest; otherwise they fall
 	 * @param want  makes the pipe want them
@@ -275,6 +290,8 @@ public class LogisticsSupplyGameTests {
 			helper.setBlock(SINK.above(), Blocks.CHEST);
 			pipe(helper, SINK).logic(BasicLogic.class).setDefaultRoute(true);
 		}
+		IntSupplier elsewhere = () -> taken ? count(chest(helper, SINK.above()))
+				: helper.getEntities(EntityTypes.ITEM).stream().mapToInt(entity -> entity.getItem().getCount()).sum();
 		int[] stock = new int[1];
 		helper.startSequence().thenWaitUntil(() -> route(helper))
 				.thenExecute(() -> {
@@ -286,18 +303,18 @@ public class LogisticsSupplyGameTests {
 					check(helper, onTheWay.getAsInt() == count, onTheWay.getAsInt() + " on the way, not " + count);
 					helper.setBlock(cut, Blocks.AIR);
 				})
-				.thenWaitUntil(() -> {
-					int elsewhere = taken ? count(chest(helper, SINK.above()))
-							: helper.getEntities(EntityTypes.ITEM).stream().mapToInt(entity -> entity.getItem().getCount()).sum();
-					check(helper, elsewhere == count, elsewhere + " went elsewhere, not " + count);
-				})
+				.thenWaitUntil(() -> check(helper, elsewhere.getAsInt() == count, elsewhere.getAsInt() + " went elsewhere, not " + count))
 				.thenExecute(() -> {
 					check(helper, onTheWay.getAsInt() == 0, onTheWay.getAsInt() + " still on the way");
 					check(helper, there.getAsInt() == 0, there.getAsInt() + " came through the broken line");
 					helper.setBlock(cut, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
 				})
 				.thenWaitUntil(() -> check(helper, there.getAsInt() == count, there.getAsInt() + " came, not " + count))
-				.thenExecute(() -> check(helper, count(chest(helper, STOCK)) == stock[0] - 2 * count, count(chest(helper, STOCK)) + " left in the chest"))
+				.thenExecute(() -> {
+					int sent = stock[0] - count(chest(helper, STOCK));
+					check(helper, sent == count + elsewhere.getAsInt() && onTheWay.getAsInt() == 0, sent + " left the chest, " + there.getAsInt() + " came, "
+							+ elsewhere.getAsInt() + " went elsewhere, " + onTheWay.getAsInt() + " still on the way");
+				})
 				.thenSucceed();
 	}
 
@@ -708,6 +725,49 @@ public class LogisticsSupplyGameTests {
 				}).thenSucceed();
 	}
 
+	/** The combustion engine shows nothing of its tanks from outside: the fuel in it is counted all the same. */
+	@GameTest(maxTicks = 700)
+	public void liquidSupplierReadsTheCombustionEngine(GameTestHelper helper) {
+		helper.setBlock(TARGET, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		CombustionEngineRule engine = (CombustionEngineRule) helper.getBlockEntity(TARGET, EngineBlockEntity.class).rule();
+		engine.fillFuel(EngineFuel.FUEL, CombustionEngineRule.BUCKET, true);
+		engineGetsWhatIsMissing(helper, item("forestry_can_fuel"), engine::fuelQty);
+	}
+
+	/** The biogas engine shows nothing of its tanks either, and the biomass in it is counted too. */
+	@GameTest(maxTicks = 700)
+	public void liquidSupplierReadsTheBiogasEngine(GameTestHelper helper) {
+		// The face an engine points to has no tank, and a placed one points west, at the pipe.
+		helper.setBlock(TARGET, ForestryEnergy.block(ForestryEngineKind.BIOGAS).defaultBlockState().setValue(ForestryEngineBlock.FACING, Direction.UP));
+		BiogasEngineRule engine = (BiogasEngineRule) helper.getBlockEntity(TARGET, ForestryEngineBlockEntity.class).rule();
+		engine.fill("good-old-times:biomass", 1000, true);
+		engineGetsWhatIsMissing(helper, item("forestry_can_biomass"), () -> engine.fuelTank().amount());
+	}
+
+	/**
+	 * Three cans wanted in the engine at TARGET, which holds one and, with no redstone, burns nothing:
+	 * two are requested, and none once the engine holds the three.
+	 *
+	 * @param held the units in its fuel tank
+	 */
+	private static void engineGetsWhatIsMissing(GameTestHelper helper, Item can, IntSupplier held) {
+		line(helper, LogisticsPipeKind.LIQUID_SUPPLIER);
+		chest(helper, STOCK).setItem(0, new ItemStack(can, 10));
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> {
+					check(helper, held.getAsInt() == 1000, "the engine starts with " + held.getAsInt());
+					liquid(helper).items().set(0, key(can), 3);
+				})
+				.thenWaitUntil(() -> check(helper, liquid(helper).onTheWay(key(can)) > 0, "nothing was requested"))
+				.thenExecute(() -> check(helper, liquid(helper).onTheWay(key(can)) == 2, liquid(helper).onTheWay(key(can)) + " were requested, not 2"))
+				.thenWaitUntil(() -> check(helper, held.getAsInt() == 3000, "the engine holds " + held.getAsInt()))
+				.thenExecuteFor(2 * ROUND, () -> check(helper, liquid(helper).onTheWay(key(can)) == 0, "more was requested"))
+				.thenExecute(() -> {
+					check(helper, held.getAsInt() == 3000, "the engine holds " + held.getAsInt());
+					holds(helper, STOCK, can, 8);
+				}).thenSucceed();
+	}
+
 	/** The refinery shows its result alone: the oil in its inputs is counted all the same. */
 	@GameTest(maxTicks = 700)
 	public void refineryInputsAreCounted(GameTestHelper helper) {
@@ -924,15 +984,6 @@ public class LogisticsSupplyGameTests {
 		check(helper, supplier.onTheWay(key(Items.IRON_INGOT)) == count, supplier.onTheWay(key(Items.IRON_INGOT)) + " on the way, not " + count);
 	}
 
-	private static void holds(GameTestHelper helper, BlockPos pos, Item item, int count) {
-		int there = chest(helper, pos).countItem(item);
-		check(helper, there == count, there + " of " + item + " in the chest at " + pos + ", not " + count);
-	}
-
-	private static ItemKey key(Item item) {
-		return ItemKey.of(new ItemStack(item));
-	}
-
 	private static SupplierLogic supplier(GameTestHelper helper) {
 		return pipe(helper, SUPPLIER).logic(SupplierLogic.class);
 	}
@@ -944,7 +995,7 @@ public class LogisticsSupplyGameTests {
 
 	private static LogisticsPipeBlockEntity reload(GameTestHelper helper, BlockPos pos) {
 		LogisticsPipeBlockEntity old = pipe(helper, pos);
-		LogisticsPipeBlockEntity loaded = loaded(helper, pos, old.saveWithFullMetadata(helper.getLevel().registryAccess()));
+		LogisticsPipeBlockEntity loaded = LogisticsTestKit.loaded(helper, pos, old.saveWithFullMetadata(helper.getLevel().registryAccess()));
 		helper.getLevel().removeBlockEntity(old.getBlockPos());
 		helper.getLevel().setBlockEntity(loaded);
 		return loaded;
@@ -952,12 +1003,6 @@ public class LogisticsSupplyGameTests {
 
 	/** A pipe like the one that asks with the data of {@code saved}, out of the level. */
 	private static LogisticsPipeBlockEntity loaded(GameTestHelper helper, CompoundTag saved) {
-		return loaded(helper, SUPPLIER, saved);
-	}
-
-	private static LogisticsPipeBlockEntity loaded(GameTestHelper helper, BlockPos pos, CompoundTag saved) {
-		LogisticsPipeBlockEntity loaded = new LogisticsPipeBlockEntity(helper.absolutePos(pos), helper.getBlockState(pos));
-		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
-		return loaded;
+		return LogisticsTestKit.loaded(helper, SUPPLIER, saved);
 	}
 }
