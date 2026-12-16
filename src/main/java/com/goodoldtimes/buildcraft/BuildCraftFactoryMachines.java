@@ -100,15 +100,15 @@ public final class BuildCraftFactoryMachines {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(AUTO_WORKBENCH_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_FACTORY, AUTO_WORKBENCH_ITEM);
 		ItemStorage.SIDED.registerForBlockEntity(AutoWorkbenchBlockEntity::itemStorage, AUTO_WORKBENCH_BLOCK_ENTITY);
-		CoreCreativeTab.add(TANK_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_FACTORY, TANK_ITEM);
 		FluidStorage.SIDED.registerForBlockEntity(TankBlockEntity::fluidStorage, TANK_BLOCK_ENTITY);
-		CoreCreativeTab.add(PUMP_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_FACTORY, PUMP_ITEM);
 		BuildCraftEnergy.MJ.registerForBlockEntity((pump, context) -> pump.mjReceiver(), PUMP_BLOCK_ENTITY);
 		// The pump takes no fluid, but waterproof pipes beside it join it and carry what it pumps.
 		FluidStorage.SIDED.registerForBlockEntity((pump, side) -> Storage.<FluidVariant>empty(), PUMP_BLOCK_ENTITY);
-		CoreCreativeTab.add(REFINERY_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_FACTORY, REFINERY_ITEM);
 		BuildCraftEnergy.MJ.registerForBlockEntity((refinery, context) -> refinery.mjReceiver(), REFINERY_BLOCK_ENTITY);
 		FluidStorage.SIDED.registerForBlockEntity(RefineryBlockEntity::fluidStorage, REFINERY_BLOCK_ENTITY);
 		// The refinery takes no item, but item pipes beside it join it, as in 1.2.5.

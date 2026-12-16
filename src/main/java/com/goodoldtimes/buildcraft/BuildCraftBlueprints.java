@@ -131,10 +131,10 @@ public final class BuildCraftBlueprints {
 	static void register() {
 		BlueprintBlockRules.registerVanillaRules();
 		BuildCraftBlueprintRules.register();
-		CoreCreativeTab.add(TEMPLATE, BLUEPRINT);
-		CoreCreativeTab.add(ARCHITECT_TABLE_ITEM);
-		CoreCreativeTab.add(BUILDER_ITEM);
-		CoreCreativeTab.add(BLUEPRINT_LIBRARY_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_BUILDERS, TEMPLATE, BLUEPRINT);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_BUILDERS, ARCHITECT_TABLE_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_BUILDERS, BUILDER_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_BUILDERS, BLUEPRINT_LIBRARY_ITEM);
 		BuildCraftEnergy.MJ.registerForBlockEntity((builder, context) -> builder.mjReceiver(), BUILDER_BLOCK_ENTITY);
 		// pipes and hoppers reach the material slots only (the builder's sided slots)
 		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, BUILDER_BLOCK_ENTITY);
