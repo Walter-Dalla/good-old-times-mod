@@ -22,6 +22,7 @@ import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -506,6 +507,25 @@ public class LogisticsKitGameTests {
 		check(helper, taken.getCount() == 12, "took " + taken);
 		check(helper, chest.getItem(2).isEmpty() && chest.getItem(7).getCount() == 4, "left " + Inventories.slots(storage));
 		check(helper, Inventories.take(storage, keyOf(Items.REDSTONE), 12).getCount() == 4, "the last four did not come");
+		helper.succeed();
+	}
+
+	/** Taking, putting in and asking for room work while a transaction is open, and are undone when it is aborted. */
+	@GameTest
+	public void takeWorksInsideAnOpenTransaction(GameTestHelper helper) {
+		ChestBlockEntity chest = chest(helper, PIPE.east());
+		chest.setItem(2, new ItemStack(Items.REDSTONE, 10));
+		Storage<ItemVariant> storage = beside(helper, Direction.EAST);
+		ItemKey redstone = keyOf(Items.REDSTONE);
+		try (Transaction outer = Transaction.openOuter()) {
+			ItemStack taken = Inventories.take(storage, redstone, 4);
+			check(helper, taken.is(Items.REDSTONE) && taken.getCount() == 4, "took " + taken);
+			check(helper, Inventories.count(storage, redstone) == 6, "left " + Inventories.slots(storage));
+			check(helper, Inventories.room(storage, redstone) == 27 * 64 - 6, "room " + Inventories.room(storage, redstone));
+			check(helper, Inventories.insert(storage, new ItemStack(Items.DIAMOND, 3)).isEmpty(), "the diamonds did not fit");
+			outer.abort();
+		}
+		check(helper, chest.getItem(2).getCount() == 10 && chest.countItem(Items.DIAMOND) == 0, "after the abort: " + Inventories.slots(storage));
 		helper.succeed();
 	}
 
