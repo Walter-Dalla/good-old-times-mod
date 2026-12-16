@@ -53,7 +53,7 @@ public class StatsScreen extends Screen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		super.extractBackground(graphics);
-		OrderScreen.extractPanel(graphics, left, top, StatsGeometry.WIDTH, StatsGeometry.HEIGHT);
+		LogisticsScreenDraw.panel(graphics, left, top, left + StatsGeometry.WIDTH, top + StatsGeometry.HEIGHT);
 	}
 
 	@Override
