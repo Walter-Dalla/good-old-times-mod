@@ -121,7 +121,7 @@ public final class Ic2Construction {
 
 	static void register() {
 		FlammableBlockRegistry.getDefaultInstance().add(SCAFFOLD, SCAFFOLD_IGNITE_ODDS, SCAFFOLD_BURN_ODDS);
-		CoreCreativeTab.add(ITEMS.toArray(ItemLike[]::new));
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, ITEMS.toArray(ItemLike[]::new));
 	}
 
 	private static Block metalBlock(String id, MapColor color) {

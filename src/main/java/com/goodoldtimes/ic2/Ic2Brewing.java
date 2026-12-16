@@ -100,7 +100,7 @@ public final class Ic2Brewing {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(BARREL_ITEM, EMPTY_MUG, COFFEE_POWDER, COLD_COFFEE_MUG);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, BARREL_ITEM, EMPTY_MUG, COFFEE_POWDER, COLD_COFFEE_MUG);
 		UseBlockCallback.EVENT.register(BarrelBlock::onUseBlock);
 	}
 }
