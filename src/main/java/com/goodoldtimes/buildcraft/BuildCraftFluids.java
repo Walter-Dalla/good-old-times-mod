@@ -118,7 +118,7 @@ public final class BuildCraftFluids {
 				return Component.translatable(FUEL_NAME_KEY);
 			}
 		});
-		CoreCreativeTab.add(OIL_BUCKET, FUEL_BUCKET);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_ENERGY, OIL_BUCKET, FUEL_BUCKET);
 	}
 
 	/**

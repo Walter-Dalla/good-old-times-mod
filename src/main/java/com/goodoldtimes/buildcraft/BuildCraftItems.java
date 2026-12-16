@@ -33,6 +33,6 @@ public final class BuildCraftItems {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(WOODEN_GEAR, STONE_GEAR, IRON_GEAR, GOLD_GEAR, DIAMOND_GEAR, WRENCH);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_CORE, WOODEN_GEAR, STONE_GEAR, IRON_GEAR, GOLD_GEAR, DIAMOND_GEAR, WRENCH);
 	}
 }
