@@ -18,6 +18,7 @@ Area: `scripts/gw test --tests "<filter>" -q` [gradle: test task]
 Suite: the `suite` key of § Commands (JUnit 5, no game bootstrap: rules under test import no Minecraft class) [build.gradle]
 Counts: the quiet run prints none; read the `tests`/`failures`/`errors` attributes of `build/test-results/test/*.xml`, e.g. `python3 -I -c "import glob,xml.etree.ElementTree as E;r=[E.parse(f).getroot() for f in glob.glob('build/test-results/test/*.xml')];print(*(sum(int(x.get(k)) for x in r) for k in ('tests','failures','errors')))"` [retro core-foundation, ic2-energy]
 Closed tables: `Ic2MachineRecipeDataTest.table()` lists every macerating/extracting/compressing recipe file and `Ic2MaterialCraftingDataTest` every crafting recipe that makes a material; an item adding one of those recipes also adds its row (plan it under May touch) [retro ic2-rest crop-block]
+Closed list of lang keys: `LogisticsLangTest` takes every key containing `logistics`; an item adding one puts it under May touch [retro technical-fixes tabs]
 Closed lists of gametest and tag ids: `EntryPointsTest` compares the gametest `fabric.mod.json` and each mod's area list (`FORESTRY_AREA_GAMETESTS` …) by equality, and `MaterialsDataTest` the generic `c:ores`, `c:ingots`, `c:storage_blocks` tags; an item adding a gametest class or a generic-tag member puts that test file under May touch [retro forestry-core enricher, base]
 Expected numbers of a ported rule: step the reference statements in `$HOME/.jdks/jdk-25.0.5.1+2/bin/jshell -q <file.jsh>` from the scratchpad, never rate × ticks [retro bc-energy]
 A rule with an alternating step (a unit every second tick) is checked in a gametest over an even window, as a delta between two readings [retro forestry-core generator]
@@ -38,16 +39,22 @@ No `ItemStack` (nor a key built from one) in a static field of a gametest class:
 A gametest never releases a forced chunk (`setChunkForced(false)`): the framework shares them between tests, and the neighbours stall [retro logistics qa-final]
 A gametest that writes a process-wide registration uses a value that changes no other test: a filtered green does not prove order independence [retro logistics bcitems]
 A mod with several gametest lanes gets one package-private test kit class in the first of them; later lanes extend it instead of copying helpers [retro logistics modules]
+A suspected flake: `python3 -I tools/repeat-gametest.py <Class> <n>`; when the plain runs stay green, write throwaway copies of the test that sweep the phase (one per tick offset, hundreds in one run) before repeating more; the fix is proven by that sweep, red before and green after; keep the whole game log (`build/run/gameTest/logs/latest.log`) of every red [retro technical-fixes ic2fix, logtests, enricher]
+A gametest leaves nothing that still acts on its surroundings (hot reactor, lit explosive): the structures of a batch are about 15 blocks apart and stay until the batch ends [retro technical-fixes ic2fix]
+A logistics gametest that breaks or mends a line asserts what left = what came + what was lost, never a fixed count: the pipes find a mended line up to 20 ticks apart [retro technical-fixes logtests]
 
 ## Checks
 The `typecheck` key — per item [build.gradle]
 The `build` key — end of lane and final QA [ci: build.yml]
 In final QA `build` already covers `suite` and `typecheck` (it compiles both source sets and runs `test` and `runGameTest`): run `build` once and read the test XML counts [retro addons-chests qa-final]
 `scripts/mc-api.sh show <Class>` — before using any Minecraft or Fabric API not already used in `src/` [CLAUDE.md]
-`scripts/gw runDatagen -q >/dev/null && test -z "$(git status --porcelain src/main/generated)"` — one command, run after committing the generated files (staged files read as a diff), verdict = exit (0 = generated data matches the code); any item touching `src/client/` or datagen (it boots the client entrypoint) and final QA [session, retro ic2-machines]
+`rm -rf src/main/generated/.cache && scripts/gw --fresh runDatagen -q >/dev/null && test -z "$(git status --porcelain src/main/generated)"` — one command (without the `rm`, datagen trusts the hashes of the committed `.cache` and skips a generated file edited by hand; the folder comes back identical), run after committing the generated files (staged files read as a diff), verdict = exit (0 = generated data matches the code); any item touching `src/client/` or datagen (it boots the client entrypoint) and final QA [session, retro ic2-machines]
 `python3 -I tools/gen-textures.py --check` — any item touching textures, and final QA; pass = `textures OK: <n>` [retro ic2-energy]
 `python3 -I tools/import-original-textures.py --check` — any item touching the Iron Chests textures, and final QA; pass = `original textures OK: <n>`; where `.reference/` is missing it only says so and exits 0 [P-058]
 `python3 -I tools/cut-sprites.py --reference /home/walter/good-old-times/.reference/ftb-retro --check` — any item touching copied original sprites, and final QA; pass = `sprites OK: <n>` (local only: `.reference/` is not in git, CI cannot run it) [retro bc-builders-gates assets]
+`python3 -I tools/check-copied-texts.py --reference /home/walter/good-old-times/.reference/ftb-retro --check` — any item touching `en_us.json`, and final QA; pass = `copied texts OK: <n> values checked` (local only: without `.reference/` it says so and exits 0) [retro technical-fixes checks]
+`python3 -I tools/check-lang.py <main>` — after a merge that touched the lang files, and final QA; pass = `lang OK: <n> keys`; a key removed on purpose goes in `--removed` [retro technical-fixes langtools]
+`python3 -I tools/tests/test_gen_simple.py` and `python3 -I tools/tests/test_lang_tools.py` — any item touching `tools/gen-simple.py`, or the lang and merge tools: neither `build` nor CI runs them [retro technical-fixes gensimple, langtools]
 A lane that registers a block or item runs the datagen check above before its end and commits `src/main/generated` (declare `src/main/generated/**` in its Owns); the orchestrator reruns it at the integration tip before each wave [retro bc-builders-gates clienta, laser, orchestrator]
 Item with generated files: `runDatagen`, `commit-item.sh`, then the Acceptance (its datagen check reads `git status`); absence of generated data is tested by file (`find <dir> -name '*.json'`), never by folder [retro redpower-world alloydata, shell]
 Final QA after hand-resolved lang merges: both lang files parse, no duplicate key, en_us and pt_br have the same keys, no key of `<main>` or of a lane commit lost [retro bc-builders-gates qa-final]
@@ -62,6 +69,7 @@ No contract fixture yet: `—`
 ## Union files
 `src/main/resources/assets/*/lang/*.json` `src/main/resources/fabric.mod.json` [owner]
 `src/main/generated/**` — never hand-merged: on conflict take either side and re-run `runDatagen`, then add the result [retro ic2-machines]
+Conflict only in lang and generated files: `tools/finish-merge.sh` at the root of the worktree resolves, regenerates, checks and commits (last line `MERGED <hash>`); `BY HAND:` = another file is in conflict, nothing touched; a merge with several bases is finished by hand [retro technical-fixes langtools]
 
 ## Protected files
 `CLAUDE.md`, `.claude/`, `docs/fabric-delta/`, `docs/design/`, `docs/modpack/README.md`, `docs/GLOSSARIO.md`, `gradle.properties`, `scripts/` [owner]
@@ -91,7 +99,7 @@ Renderer or screen item: its arithmetic (stage→sheet, flame/gauge rows, clamps
 Every new `c:` tag gets a `tag.<kind>.c.<path>` name in PLAN § Names, both languages [retro forestry-core base]
 Names and descriptions in the plan are written by the enricher in our own words, both languages; never "take it from the original" (original texts are never copied) [retro bc-builders-gates enricher, QA-datasil-01]
 Mixin item: paste into `api.md` the `javap -c` lines of the target call (owner class of the INVOKE), beside its signature [retro addons-chests cables]
-Plain blocks and items (a cube block or a flat item with names, loot, one recipe, tags and id rows): the plan gives the item a table and the dev runs `python3 -I tools/gen-simple.py <table.json>`, which writes the registration class, its `*Data` class, its `*DataTest`, the lang lines and the `ids.md` rows once; the rest of the item is written by hand over those files (table format: the header of `tools/gen-simple.py`) [owner 2026-12-15]
+Plain blocks and items (a cube block or a flat item with names, loot, one recipe, tags and id rows): the plan gives the item a table and the dev runs `python3 -I tools/gen-simple.py <table.json>`, which writes the registration class, its `*Data` class, its `*DataTest`, the lang lines and the `ids.md` rows once; the rest of the item is written by hand over those files (table format: the header of `tools/gen-simple.py`; `tab` is a name of `CoreCreativeTab.Tab`; `--names-only` writes only names and id rows) [owner 2026-12-15]
 
 Every machine ported in a run: the plan states, before the first wave, one criterion for what a world reload keeps (default: the work goes on where it stopped, owner 2026-12-15) and one for what a pipe fills, each compared with the original [retro forestry-factory orchestrator, enricher, rcraft, rliquid]
 A blanket slot rule ("outputs take nothing by hand") is checked slot by slot against what the rule reads from that slot: one slot may be both product and container input [retro forestry-factory screensb, orchestrator]
@@ -107,6 +115,11 @@ A claim "the original never does X" cites the line that prevents it and a grep s
 When a run saves work the original forgot, list every state that work depends on and what the original repaired by forgetting: the one saved without the other never heals [retro logistics fixfinal]
 A contract that later lanes consume is planned as an interface sketch in the lane that makes it: who owns an argument after the call, nullability, when each hook runs [retro logistics enricher]
 An item's Acceptance names only tests that compile with that item and the ones before it; the lane header names the sections of `api.md` and `26.4.md` it needs [retro logistics request, core]
+An Acceptance that asserts absence (`! git grep`) is run against the names the item itself creates and the legitimate uses left; a new check names the fault it must fail on, and the dev shows that red once [retro technical-fixes enricher, clientb, clientc]
+An item that changes a lang value or removes an id greps the old value (both languages) or the id over `src/` and all of `docs/`, and puts every hit under May touch [retro technical-fixes checks, tabsend, enricher]
+An item that limits or caches a lookup says what is decided on the stale answer, and its gametest acts inside the window [retro technical-fixes qa-final]
+A fact about who creates, reads or writes something (the mod of a material, a field reached by reflection) cites the opened line [retro technical-fixes tabs, redpower, enricher]
+A tool that wraps a Gradle task has one Acceptance step with the real command: a stand-in hid the datagen cache [retro technical-fixes langtools, enricher]
 A plan that reads what a neighbour holds checks, per block named, whether its storage shows it (`InsertionOnlyStorage`, `SingleSlotStorage`); "is the neighbour loaded" is `hasChunkAt`, never `isLoaded` [retro logistics supply, enricher]
 
 ## Visual or e2e QA
@@ -116,6 +129,7 @@ A plan that reads what a neighbour holds checks, per block named, whether its st
 API difference found: `docs/fabric-delta/` in the same commit as the fix [CLAUDE.md]
 Design decision or open point: `docs/design/` [docs]
 Behaviour spec of an original mod: `docs/modpack/` [docs/modpack/README.md]
+A spec line that weakens a behaviour cites the decision that accepted it; with none, it is a QUESTION, not a doc line [retro technical-fixes qa-final]
 Glossary: `docs/GLOSSARIO.md` [docs]
 Plan concluded: the "Situação" column of the rows it closes in `docs/OBJETIVO.md` [docs/OBJETIVO.md]
 Feature map: `docs/features/README.md` and the file of each mod the run touched (`/wh:feature-docs`) [docs]
