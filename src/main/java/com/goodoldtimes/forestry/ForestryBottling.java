@@ -54,8 +54,8 @@ public final class ForestryBottling {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(RAIN_TANK_ITEM);
-		CoreCreativeTab.add(BOTTLER_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, RAIN_TANK_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, BOTTLER_ITEM);
 		FactoryMachineBlockEntity.registerLookups(RAIN_TANK_ENTITY);
 		FactoryMachineBlockEntity.registerLookups(BOTTLER_ENTITY);
 	}
