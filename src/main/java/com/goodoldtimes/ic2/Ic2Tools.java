@@ -155,8 +155,8 @@ public final class Ic2Tools {
 	}
 
 	public static void register() {
-		Ic2Electric.addToCreativeTab(MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP, NANO_SABER, OD_SCANNER, OV_SCANNER, ELECTRIC_WRENCH);
-		CoreCreativeTab.add(EU_METER, WRENCH, CUTTER);
-		CoreCreativeTab.add(bronzeTools().toArray(Item[]::new));
+		Ic2Electric.addToCreativeTab(CoreCreativeTab.Tab.IC2, MINING_DRILL, DIAMOND_DRILL, CHAINSAW, ELECTRIC_HOE, ELECTRIC_TREETAP, NANO_SABER, OD_SCANNER, OV_SCANNER, ELECTRIC_WRENCH);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, EU_METER, WRENCH, CUTTER);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, bronzeTools().toArray(Item[]::new));
 	}
 }
