@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Resolve the lang conflicts of a merge in progress by keeping the lines of both sides.
+"""Resolve the lang conflicts of a merge in progress and check the merged lang files, conflict or not.
 
 Usage (from the root of the checkout, or with its folder as the argument):
-    python3 -I tools/union-lang.py [<worktree>]
+    python3 -I tools/union-lang.py [--decided <key,key>] [<worktree>]
 
-Each conflict block of en_us.json and pt_br.json becomes our lines followed by theirs (a line both sides have
-is kept once) and the commas are repaired. The files are written only when each one is exactly the union of
-HEAD and MERGE_HEAD, no key has two values or appears twice, and both languages have the same keys.
-Otherwise nothing is written, the keys concerned are printed and the exit is 1: a key that one side removed
-or gave a new value is resolved by hand. Nothing is staged or committed. Exit 2 = usage error.
+What the merge must give is decided key by key against the merge base of HEAD and MERGE_HEAD: what only one
+side added, removed or reworded is taken, what both did alike is taken, and anything else is a clash for a person.
+Each conflict block of en_us.json and pt_br.json becomes our lines followed by theirs, without those the rule
+leaves out, and the commas are repaired. The files are written only when both hold exactly the expected
+entries, with no key repeated, and both languages have the same keys. Otherwise nothing is written, the keys
+concerned are printed and the exit is 1. After a person settles a clash in the files, `--decided` names its keys:
+they keep what the files say. Nothing is staged or committed. Exit 2 = usage error (no merge in progress).
 """
 
 import argparse
@@ -26,7 +28,12 @@ class Refused(Exception):
     pass
 
 
-def read_entries(text, what):
+def refuse_keys(problem, keys):
+    if keys:
+        raise Refused("%s: %s" % (problem, ", ".join(sorted(keys))))
+
+
+def read_entries(text, what, repeats_allowed=False):
     """The entries of a lang file; Refused when it is not a JSON object or repeats a key."""
     objects = []
 
@@ -41,23 +48,59 @@ def read_entries(text, what):
     if not isinstance(entries, dict):
         raise Refused("%s is not a JSON object" % what)
     keys = [key for key, _ in objects[-1]]
-    refuse_keys("%s repeats" % what, {key for key in keys if keys.count(key) > 1})
+    if not repeats_allowed:
+        refuse_keys("%s repeats" % what, {key for key in keys if keys.count(key) > 1})
     return entries
 
 
-def refuse_keys(problem, keys):
-    if keys:
-        raise Refused("%s: %s" % (problem, ", ".join(sorted(keys))))
+def git(root, *arguments):
+    """What git prints; Refused when it fails."""
+    done = subprocess.run(["git", "-C", str(root), *arguments], capture_output=True)
+    if done.returncode != 0:
+        raise Refused("git %s failed: %s" % (" ".join(arguments), done.stderr.decode("utf-8", "replace").strip()))
+    return done.stdout.decode("utf-8")
 
 
-def read_side(root, ref, language):
-    shown = subprocess.run(["git", "-C", str(root), "show", "%s:./%s%s.json" % (ref, LANG, language)], capture_output=True)
-    if shown.returncode != 0:
-        raise Refused("%s.json of %s cannot be read: %s" % (language, ref, shown.stderr.decode("utf-8", "replace").strip()))
-    return read_entries(shown.stdout.decode("utf-8"), "%s.json of %s" % (language, ref))
+def read_commit(root, commit, language):
+    """The entries a commit has; a key it repeats counts with its last value, as in the game."""
+    return read_entries(git(root, "show", "%s:./%s%s.json" % (commit, LANG, language)), "%s.json of %s" % (language, commit), True)
 
 
-def keep_both_sides(text):
+def read_base(root, language):
+    """The entries of the merge base; none when the histories share no commit or the file did not exist yet."""
+    found = subprocess.run(["git", "-C", str(root), "merge-base", "HEAD", "MERGE_HEAD"], capture_output=True)
+    if found.returncode not in (0, 1):
+        raise Refused("git merge-base failed: %s" % found.stderr.decode("utf-8", "replace").strip())
+    base = found.stdout.decode("utf-8").strip()
+    if not base or not git(root, "ls-tree", base, "--", "./%s%s.json" % (LANG, language)):
+        return {}
+    return read_commit(root, base, language)
+
+
+def expected_entries(base, ours, theirs):
+    """What the merge must hold, and the keys that clash: a side that left a key as in `base` follows the other."""
+    expected = {}
+    clashes = set()
+    for key in base.keys() | ours.keys() | theirs.keys():
+        before, our, their = base.get(key), ours.get(key), theirs.get(key)  # None: the key is not there
+        if our != their and before not in (our, their):
+            clashes.add(key)
+        value = their if our == before else our
+        if value is not None:
+            expected[key] = value
+    return expected, clashes
+
+
+def left_out(line, expected, decided):
+    """Whether a line of a conflict block is an entry that the merge must not hold."""
+    try:
+        entry = json.loads("{" + line.strip().rstrip(",") + "}")
+    except ValueError:
+        return False
+    return any(key not in decided and expected.get(key) != value for key, value in entry.items())
+
+
+def keep_both_sides(text, expected, decided):
     """The text with every conflict block replaced by our lines, then those of theirs that ours does not have."""
     kept = []
     ours = set()
@@ -71,11 +114,13 @@ def keep_both_sides(text):
             part = "theirs"
         elif part == "theirs" and line.startswith(">>>>>>> "):
             part = None
-        elif part != "base":
+        elif part is None:
+            kept.append(line)
+        elif part != "base" and not left_out(line, expected, decided):
             entry = line.strip().rstrip(",")
             if part == "ours":
                 ours.add(entry)
-            if part != "theirs" or entry not in ours:
+            if part == "ours" or entry not in ours:
                 kept.append(line)
     return "".join(kept)
 
@@ -86,35 +131,47 @@ def repair_commas(text):
     return re.sub(r'",(\s*\n\s*\})', r'"\1', text)
 
 
-def resolve(root, language):
+def resolve(root, language, decided):
     """The path, resolved text and entries of one language."""
     path = root / LANG / (language + ".json")
+    ours, theirs = (read_commit(root, commit, language) for commit in ("HEAD", "MERGE_HEAD"))
+    expected, clashes = expected_entries(read_base(root, language), ours, theirs)
+    refuse_keys("%s.json: the two sides clash, settle by hand" % language, clashes - decided)
     try:
-        text = repair_commas(keep_both_sides(path.read_bytes().decode("utf-8")))
+        text = repair_commas(keep_both_sides(path.read_bytes().decode("utf-8"), expected, decided))
     except (OSError, UnicodeDecodeError) as error:
         raise Refused("%s.json cannot be read: %s" % (language, error))
-    ours, theirs = (read_side(root, ref, language) for ref in ("HEAD", "MERGE_HEAD"))
-    refuse_keys("%s.json has two values for" % language, {key for key in ours.keys() & theirs.keys() if ours[key] != theirs[key]})
     merged = read_entries(text, "the merged %s.json" % language)
-    union = {**ours, **theirs}
-    refuse_keys("the merged %s.json is not the union of both sides" % language,
-                {key for key in merged.keys() | union.keys() if merged.get(key) != union.get(key)})
+    refuse_keys("the merged %s.json lost" % language, expected.keys() - merged.keys() - decided)
+    refuse_keys("the merged %s.json still has" % language, merged.keys() - expected.keys() - decided)
+    refuse_keys("the merged %s.json has another value for" % language,
+                {key for key in merged.keys() & expected.keys() - decided if merged[key] != expected[key]})
     return path, text, merged
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--decided", default="", help="keys a person settled in the files, separated by commas")
     parser.add_argument("worktree", nargs="?", type=Path, default=Path("."), help="default: current directory")
-    root = parser.parse_args().worktree
+    options = parser.parse_args()
+    root = options.worktree
     merging = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", "MERGE_HEAD"], capture_output=True)
     if merging.returncode != 0:
         parser.error("no merge in progress in %s" % root)
-    try:
-        resolved = [resolve(root, language) for language in LANGUAGES]
+    decided = {key.strip() for key in options.decided.split(",")}
+    resolved = []
+    problems = []
+    for language in LANGUAGES:
+        try:
+            resolved.append(resolve(root, language, decided))
+        except Refused as refused:
+            problems.append(str(refused))
+    if not problems:
         english, portuguese = (entries.keys() for _, _, entries in resolved)
-        refuse_keys("only one language has", english ^ portuguese)
-    except Refused as refused:
-        print("union-lang: %s" % refused)
+        if english != portuguese:
+            problems.append("only one language has: " + ", ".join(sorted(english ^ portuguese)))
+    if problems:
+        print("\n".join("union-lang: " + problem for problem in problems))
         return 1
     for path, text, entries in resolved:
         path.write_bytes(text.encode("utf-8"))

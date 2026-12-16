@@ -1,21 +1,26 @@
 #!/usr/bin/env bash
 # Finish a merge in progress whose conflicts are only in the lang files and in src/main/generated.
-#   tools/finish-merge.sh [--no-datagen]        (at the root of the worktree)
+#   tools/finish-merge.sh [--no-datagen] [--decided <key,key>]        (at the root of the worktree)
 # Any other conflicted file: prints "BY HAND: <files>", exit 1, nothing touched.
-# Otherwise: both sides of the lang files (tools/union-lang.py), our side of the generated files, datagen,
-# the merge commit with its prepared message, datagen again (it must change nothing) and tools/check-lang.py
-# against the commit before the merge. Last line: "MERGED <hash>".
+# Otherwise: the lang files resolved and checked against both sides, in conflict or not (tools/union-lang.py),
+# our side of the conflicted generated files, datagen, the merge commit with its prepared message and datagen
+# again (it must change nothing). Last line: "MERGED <hash>".
+# --decided names the lang keys a person settled after union-lang.py reported them as a clash.
 # --no-datagen skips both datagen runs; the generated files then stay as merged, to be regenerated later.
 # A failure before the commit leaves the merge in progress: fix the cause and run it again.
 # Gradle output: build/finish-merge-datagen.log. Exit 2 = usage error.
 set -eu
 
 datagen=yes
-case "$#:${1:-}" in
-  0:) ;;
-  1:--no-datagen) datagen=no ;;
-  *) echo "usage: tools/finish-merge.sh [--no-datagen]" >&2; exit 2 ;;
-esac
+decided=
+while [ "$#" -gt 0 ]; do
+  case "$#:$1" in
+    *:--no-datagen) datagen=no; shift ;;
+    1:--decided) echo "finish-merge: --decided needs the keys" >&2; exit 2 ;;
+    *:--decided) decided="$2"; shift 2 ;;
+    *) echo "usage: tools/finish-merge.sh [--no-datagen] [--decided <key,key>]" >&2; exit 2 ;;
+  esac
+done
 tools="$(cd "$(dirname "$0")" && pwd)"
 lang=src/main/resources/assets/good-old-times/lang
 generated=src/main/generated
@@ -39,10 +44,8 @@ if [ -n "$by_hand" ]; then
   exit 1
 fi
 
-if [ -n "$(conflicted "$lang")" ]; then
-  python3 -I "$tools/union-lang.py" .
-  git add -- "$lang/en_us.json" "$lang/pt_br.json"
-fi
+python3 -I "$tools/union-lang.py" --decided="$decided" .
+git add -- "$lang/en_us.json" "$lang/pt_br.json"
 
 conflicted "$generated" | while IFS= read -r file; do
   if git cat-file -e ":2:$file" 2>/dev/null; then
@@ -70,5 +73,4 @@ if [ "$datagen" = yes ]; then
   fi
 fi
 
-python3 -I "$tools/check-lang.py" ORIG_HEAD
 echo "MERGED $(git rev-parse HEAD)"

@@ -160,7 +160,7 @@ def union_clash(repository):
                            lambda: repository.write_lang([("a", "A"), ("b", "B"), ("c", "another")], [("a", "A"), ("b", "B"), ("c", "C")]))
     before = [repository.read(path) for path in (EN, PT)]
     done = repository.python("union-lang.py", repository.root)
-    expect((done.returncode, done.stdout), (1, "union-lang: en_us.json has two values for: c\n"), "union-lang")
+    expect((done.returncode, done.stdout), (1, "union-lang: en_us.json: the two sides clash, settle by hand: c\n"), "union-lang")
     expect([repository.read(path) for path in (EN, PT)], before, "the lang files")
 
 
@@ -184,7 +184,7 @@ def finish_ok(repository):
     sides = [repository.git("rev-parse", ref) for ref in ("HEAD", "MERGE_HEAD")]
     done = repository.run("bash", TOOLS / "finish-merge.sh", "--no-datagen")
     expect((done.returncode, done.stderr), (0, ""), "finish-merge")
-    expect(done.stdout.splitlines()[-2:], ["lang OK: 4 keys", "MERGED " + repository.git("rev-parse", "HEAD")], "the last lines")
+    expect(done.stdout.splitlines()[-1], "MERGED " + repository.git("rev-parse", "HEAD"), "the last line")
     expect(repository.git("rev-parse", "HEAD^1", "HEAD^2").splitlines(), sides, "the parents of the merge")
     expect(repository.git("log", "-1", "--format=%s"), "Merge branch 'lane'", "the prepared message")
     expect(repository.git("status", "--porcelain"), "", "everything is committed")
