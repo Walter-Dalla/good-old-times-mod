@@ -84,6 +84,11 @@ public final class CoreCreativeTab {
 
 	static void register() {
 		add(CoreItems.SILVER_INGOT, CoreItems.TIN_ORE, CoreItems.TIN_BLOCK, CoreItems.TIN_INGOT, CoreItems.BRONZE_INGOT);
+		// The shared metals, in the tab of each mod that had its own (docs/modpack/materiais.md).
+		add(Tab.IC2, CoreItems.TIN_ORE, CoreItems.TIN_BLOCK, CoreItems.TIN_INGOT, CoreItems.BRONZE_INGOT);
+		add(Tab.FORESTRY, CoreItems.TIN_ORE, CoreItems.TIN_INGOT, CoreItems.BRONZE_INGOT);
+		add(Tab.REDPOWER_CORE, CoreItems.SILVER_INGOT, CoreItems.TIN_INGOT);
+		add(Tab.REDPOWER_WORLD, CoreItems.TIN_ORE);
 		register(KEY, TITLE_KEY, ENTRIES);
 		for (Tab tab : Tab.values()) {
 			register(tab.key, tab.titleKey, entries(tab));

@@ -6,6 +6,7 @@ import java.util.List;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
+import com.goodoldtimes.core.CoreItems;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -16,7 +17,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
@@ -99,6 +104,30 @@ public class CoreGameTests {
 			previous = index;
 		}
 		helper.succeed();
+	}
+
+	/** A metal several original mods had is in the tab of each of them, and in no other mod's. */
+	@GameTest
+	public void sharedMetalsAreInEachOriginalModsTab(GameTestHelper helper) {
+		assertOnlyIn(helper, CoreItems.TIN_ORE, CoreCreativeTab.Tab.IC2, CoreCreativeTab.Tab.FORESTRY, CoreCreativeTab.Tab.REDPOWER_WORLD);
+		assertOnlyIn(helper, CoreItems.TIN_INGOT, CoreCreativeTab.Tab.IC2, CoreCreativeTab.Tab.FORESTRY, CoreCreativeTab.Tab.REDPOWER_CORE);
+		assertOnlyIn(helper, CoreItems.TIN_BLOCK, CoreCreativeTab.Tab.IC2);
+		assertOnlyIn(helper, CoreItems.BRONZE_INGOT, CoreCreativeTab.Tab.IC2, CoreCreativeTab.Tab.FORESTRY);
+		assertOnlyIn(helper, CoreItems.SILVER_INGOT, CoreCreativeTab.Tab.REDPOWER_CORE);
+		helper.succeed();
+	}
+
+	private static void assertOnlyIn(GameTestHelper helper, ItemLike metal, CoreCreativeTab.Tab... expected) {
+		Item item = metal.asItem();
+		List<CoreCreativeTab.Tab> found = Arrays.stream(CoreCreativeTab.Tab.values())
+				.filter(tab -> shown(helper, tab).stream().anyMatch(stack -> stack.is(item))).toList();
+		helper.assertValueEqual(List.of(expected), found, "tabs of " + item);
+	}
+
+	private static List<ItemStack> shown(GameTestHelper helper, CoreCreativeTab.Tab id) {
+		CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CoreCreativeTab.key(id));
+		tab.buildContents(new CreativeModeTab.ItemDisplayParameters(FeatureFlags.VANILLA_SET, false, helper.getLevel().registryAccess()));
+		return List.copyOf(tab.getDisplayItems());
 	}
 
 	/** Fills the box with {@code base}, places feature {@code id} at its centre, counts the tin ore left in the box. */
