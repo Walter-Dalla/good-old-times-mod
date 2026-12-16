@@ -94,7 +94,7 @@ Quem pede pela tela recebe no chat uma destas mensagens:
 | `message.good-old-times.logistics.request_missing` | faltou algo; leva a lista do que falta, com as quantidades |
 | `message.good-old-times.logistics.request_loop` | o pedido foi cancelado pela proteção contra ciclos |
 
-O servidor só atende quem está ao alcance do cano e só no cano cuja tela ele abriu por último para aquele jogador (com a chave, num cano de pedido, ou com o pedidor remoto, em qualquer cano logístico). Cada jogador tem também um limite de 10 mensagens da tela (lista, pedido ou histórico), que se refaz à razão de uma a cada 4 ticks. O que foge disso é ignorado em silêncio. A tela do mod nunca chega ao limite num clique: ele existe contra clientes modificados, num servidor com outros jogadores.
+O servidor só atende quem está ao alcance do cano e só no cano cuja tela ele abriu por último para aquele jogador (com a chave, num cano de pedido, ou com o pedidor remoto, em qualquer cano logístico). Num cano que não é de pedido, o pedidor remoto tem de continuar numa das mãos a cada mensagem. Cada jogador tem também um limite de 10 mensagens da tela (lista, pedido ou histórico), que se refaz à razão de uma a cada 4 ticks. O que foge disso é ignorado em silêncio. A tela do mod nunca chega ao limite num clique: ele existe contra clientes modificados, num servidor com outros jogadores.
 
 ## Trabalho em andamento
 

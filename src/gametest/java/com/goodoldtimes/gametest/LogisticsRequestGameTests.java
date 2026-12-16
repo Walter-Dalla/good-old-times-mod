@@ -461,6 +461,7 @@ public class LogisticsRequestGameTests {
 		helper.setBlock(REQUEST, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
 		helper.startSequence().thenWaitUntil(() -> check(helper, pipe(helper, REQUEST).host().joined(), "in no network")).thenExecute(() -> {
 			Listener player = new Listener(helper);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LogisticsItems.REMOTE_ORDERER));
 			open(helper, player, REQUEST);
 			List<CustomPacketPayload> sent = askAll(helper, player, REQUEST);
 			check(helper, sent.size() == 1 && sent.getFirst() instanceof OrderPayloads.ListReply, "sent " + sent);
@@ -508,6 +509,37 @@ public class LogisticsRequestGameTests {
 			check(helper, askAll(helper, player, NEAR).size() == 2 && player.told.equals(List.of("request_done")), "opened, told " + player.told);
 			check(helper, askAll(helper, player, REQUEST).isEmpty() && player.told.size() == 1, "the first pipe still answers, told " + player.told);
 		}).thenSucceed();
+	}
+
+	/**
+	 * A basic pipe answers only while the orderer is in a hand, either one; a request pipe answers
+	 * empty hands too, until it is a basic pipe.
+	 */
+	@GameTest(maxTicks = 100)
+	public void orderWithoutTheOrdererIsIgnored(GameTestHelper helper) {
+		line(helper);
+		helper.setBlock(NEAR, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		Listener wrencher = new Listener(helper);
+		helper.startSequence().thenWaitUntil(() -> {
+			route(helper, REQUEST, PROVIDER);
+			route(helper, NEAR, PROVIDER);
+		}).thenExecute(() -> {
+			for (InteractionHand hand : InteractionHand.values()) {
+				Listener player = new Listener(helper);
+				player.setItemInHand(hand, new ItemStack(LogisticsItems.REMOTE_ORDERER));
+				open(helper, player, NEAR);
+				check(helper, askAll(helper, player, NEAR).size() == 1 && player.told.equals(List.of("request_done")), hand + " told " + player.told);
+				player.setItemInHand(hand, ItemStack.EMPTY);
+				check(helper, askAll(helper, player, NEAR).isEmpty() && player.told.size() == 1, hand + " emptied, told " + player.told);
+			}
+			offers(helper, PROVIDER, Map.of(Items.IRON_INGOT, 18));
+			open(helper, wrencher, REQUEST);
+			check(helper, askAll(helper, wrencher, REQUEST).size() == 2 && wrencher.told.equals(List.of("request_done")), "empty hands, told " + wrencher.told);
+			helper.setBlock(REQUEST, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		}).thenWaitUntil(() -> route(helper, REQUEST, PROVIDER)).thenExecute(() ->
+				check(helper, askAll(helper, wrencher, REQUEST).isEmpty() && wrencher.told.size() == 1, "now a basic pipe, told " + wrencher.told)
+		).thenSucceed();
 	}
 
 	/** Of twelve orders in one tick ten are served, and no list is sent; opening the screen again changes nothing, four ticks give one more. */
@@ -652,6 +684,7 @@ public class LogisticsRequestGameTests {
 	/** The counts of iron a pipe answers a history request with, one list for each answer. */
 	private static List<List<Integer>> history(GameTestHelper helper, BlockPos pos) {
 		Listener player = new Listener(helper, pos);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LogisticsItems.REMOTE_ORDERER));
 		open(helper, player, pos);
 		return sent(() -> OrderPayloads.receiveHistoryRequest(player,
 				new OrderPayloads.HistoryRequest(helper.absolutePos(pos), new ItemStack(Items.IRON_INGOT))))

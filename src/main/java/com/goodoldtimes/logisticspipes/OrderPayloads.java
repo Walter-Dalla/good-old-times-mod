@@ -37,7 +37,8 @@ import net.minecraft.world.item.ItemStack;
  * in the chat) and asks for an item's history ({@link HistoryRequest}, answered by
  * {@link HistoryReply}). Whatever a client asks about a pipe that is not there, is in no network or
  * is out of the player's reach is ignored, silently. So is what it asks about any pipe but the one
- * whose screen the server opened for it last, and what it asks faster than its budget allows.
+ * whose screen the server opened for it last, what it asks once the player could not open that
+ * screen again, and what it asks faster than its budget allows.
  */
 public final class OrderPayloads {
 	/** The most of an item one order asks for. */
@@ -228,7 +229,13 @@ public final class OrderPayloads {
 				|| !opened.pipe().equals(GlobalPos.of(player.level().dimension(), pos))) {
 			return null;
 		}
-		return reachedPipe(player, pos);
+		LogisticsPipeBlockEntity pipe = reachedPipe(player, pos);
+		return pipe != null && mayOpen(player, pipe) ? pipe : null;
+	}
+
+	/** Whether what opens the screen still holds: a request pipe opens it for anybody, any other pipe for the remote orderer in a hand. */
+	private static boolean mayOpen(ServerPlayer player, LogisticsPipeBlockEntity pipe) {
+		return pipe.logic(RequestLogic.class) != null || player.isHolding(LogisticsItems.REMOTE_ORDERER);
 	}
 
 	/** The pipe in the network at {@code pos}, if a living player, no spectator, reaches it; null otherwise. */
