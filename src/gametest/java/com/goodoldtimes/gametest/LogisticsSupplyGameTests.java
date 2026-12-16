@@ -264,6 +264,11 @@ public class LogisticsSupplyGameTests {
 	/**
 	 * Breaks the line after {@link #SINK} when the first of {@code count} items leaves the provider's
 	 * chest, waits until all of them are elsewhere, mends it, and expects {@code count} others.
+	 * <p>
+	 * The pipes find the mended line in different ticks, up to 20 apart. When the round of requests
+	 * falls between them, the pipe at SINK has no way on yet for the first items, which are lost too
+	 * and asked for again: more than twice {@code count} may leave the chest, but never more than came
+	 * and were lost.
 	 *
 	 * @param taken whether SINK takes them into its chest; otherwise they fall
 	 * @param want  makes the pipe want them
@@ -275,6 +280,8 @@ public class LogisticsSupplyGameTests {
 			helper.setBlock(SINK.above(), Blocks.CHEST);
 			pipe(helper, SINK).logic(BasicLogic.class).setDefaultRoute(true);
 		}
+		IntSupplier elsewhere = () -> taken ? count(chest(helper, SINK.above()))
+				: helper.getEntities(EntityTypes.ITEM).stream().mapToInt(entity -> entity.getItem().getCount()).sum();
 		int[] stock = new int[1];
 		helper.startSequence().thenWaitUntil(() -> route(helper))
 				.thenExecute(() -> {
@@ -286,18 +293,18 @@ public class LogisticsSupplyGameTests {
 					check(helper, onTheWay.getAsInt() == count, onTheWay.getAsInt() + " on the way, not " + count);
 					helper.setBlock(cut, Blocks.AIR);
 				})
-				.thenWaitUntil(() -> {
-					int elsewhere = taken ? count(chest(helper, SINK.above()))
-							: helper.getEntities(EntityTypes.ITEM).stream().mapToInt(entity -> entity.getItem().getCount()).sum();
-					check(helper, elsewhere == count, elsewhere + " went elsewhere, not " + count);
-				})
+				.thenWaitUntil(() -> check(helper, elsewhere.getAsInt() == count, elsewhere.getAsInt() + " went elsewhere, not " + count))
 				.thenExecute(() -> {
 					check(helper, onTheWay.getAsInt() == 0, onTheWay.getAsInt() + " still on the way");
 					check(helper, there.getAsInt() == 0, there.getAsInt() + " came through the broken line");
 					helper.setBlock(cut, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
 				})
 				.thenWaitUntil(() -> check(helper, there.getAsInt() == count, there.getAsInt() + " came, not " + count))
-				.thenExecute(() -> check(helper, count(chest(helper, STOCK)) == stock[0] - 2 * count, count(chest(helper, STOCK)) + " left in the chest"))
+				.thenExecute(() -> {
+					int sent = stock[0] - count(chest(helper, STOCK));
+					check(helper, sent == count + elsewhere.getAsInt() && onTheWay.getAsInt() == 0, sent + " left the chest, " + there.getAsInt() + " came, "
+							+ elsewhere.getAsInt() + " went elsewhere, " + onTheWay.getAsInt() + " still on the way");
+				})
 				.thenSucceed();
 	}
 
