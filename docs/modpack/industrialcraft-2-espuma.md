@@ -49,6 +49,7 @@ Numa fileira de 20 andaimes ao longo de x, o jato sobre andaimes que começa na 
 ### Espuma de construção (`construction_foam`)
 
 - Dureza 0,01, resistência 10 da 1.2.5 (6 na escala de hoje), som de lã. Não tem colisão: o jogador atravessa a espuma. Deixa a luz passar e não esconde as faces dos vizinhos.
+- **Cubo normal.** Mesmo sem colisão, conta como um cubo normal para as regras do jogo, como na 1.95b: conduz redstone (o pó de um lado alimenta uma lâmpada do outro lado através dela) e segura tocha e alavanca nas faces. Ficar dentro dela não sufoca. A parede de espuma, um cubo inteiro, também conduz e segura.
 - Não dá nada ao ser quebrada.
 - **Endurece com a luz.** A cada tentativa compara a luz do lugar (a maior entre a do céu, já descontada a escuridão da hora, e a dos blocos) vezes 6 com um sorteio de 0 a 999: se a luz × 6 é maior ou igual ao sorteio, vira parede; se não, marca nova tentativa para daqui a 500 ticks. As tentativas começam pelos ticks aleatórios do bloco; a partir da primeira que falha, a espuma também se reagenda sozinha a cada 500 ticks até endurecer. Com luz 15 a chance é de 91 em 1000 por tentativa; no escuro total, 1 em 1000 (o sorteio 0).
 - **Endurece com areia.** Clique direito com areia na mão: vira parede na hora e gasta uma areia (no modo criativo não gasta, como os outros blocos do mod).

@@ -27,7 +27,7 @@ public final class Ic2Foam {
 	/**
 	 * Hardness 0.01 and 1.2.5's blast resistance 10 (6 on today's scale, as in
 	 * {@code industrialcraft-2-construcao.md}), wool sound, no collision, lets light through,
-	 * drops nothing, ticks at random.
+	 * drops nothing, ticks at random; a normal cube for redstone.
 	 */
 	public static final FoamBlock CONSTRUCTION_FOAM = CoreBlocks.register("construction_foam", FoamBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.WOOL)
@@ -35,6 +35,7 @@ public final class Ic2Foam {
 			.sound(BlockSoundSets.WOOL)
 			.noCollision()
 			.noOcclusion()
+			.isRedstoneConductor((state, level, pos) -> true)
 			.noLootTable()
 			.randomTicks(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
 	public static final BlockItem CONSTRUCTION_FOAM_ITEM = CoreItems.register("construction_foam",
