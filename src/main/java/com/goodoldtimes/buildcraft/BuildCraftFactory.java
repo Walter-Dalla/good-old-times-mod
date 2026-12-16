@@ -93,13 +93,13 @@ public final class BuildCraftFactory {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(MINING_WELL_ITEM);
-		CoreCreativeTab.add(MINING_PIPE_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_FACTORY, MINING_WELL_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_FACTORY, MINING_PIPE_ITEM);
 		BuildCraftEnergy.MJ.registerForBlockEntity((well, context) -> well.mjReceiver(), MINING_WELL_BLOCK_ENTITY);
 		// The well takes no item, but item pipes beside it join it and carry what it digs.
 		ItemStorage.SIDED.registerForBlockEntity((well, side) -> Storage.<ItemVariant>empty(), MINING_WELL_BLOCK_ENTITY);
-		CoreCreativeTab.add(FRAME_ITEM);
-		CoreCreativeTab.add(QUARRY_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_FACTORY, FRAME_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_FACTORY, QUARRY_ITEM);
 		BuildCraftEnergy.MJ.registerForBlockEntity((quarry, context) -> quarry.mjReceiver(), QUARRY_BLOCK_ENTITY);
 		// Like the well, the quarry takes no item, but item pipes beside it join it and carry what it digs.
 		ItemStorage.SIDED.registerForBlockEntity((quarry, side) -> Storage.<ItemVariant>empty(), QUARRY_BLOCK_ENTITY);

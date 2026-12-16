@@ -63,7 +63,7 @@ public final class BuildCraftEnergy {
 
 	static void register() {
 		for (EngineKind kind : EngineKind.values()) {
-			CoreCreativeTab.add(ITEMS.get(kind));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_ENERGY, ITEMS.get(kind));
 		}
 		// Every face of an engine takes MJ from another engine into the engine's own store.
 		MJ.registerForBlockEntity((engine, context) -> engine.rule().buffer(), BLOCK_ENTITY);

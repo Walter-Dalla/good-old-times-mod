@@ -103,7 +103,7 @@ public final class BuildCraftGates {
 
 	/** Called once from {@link BuildCraft#register()}. */
 	static void register() {
-		CoreCreativeTab.add(RED_PIPE_WIRE, BLUE_PIPE_WIRE, GREEN_PIPE_WIRE, YELLOW_PIPE_WIRE, GATE, IRON_AND_GATE, IRON_OR_GATE,
+		CoreCreativeTab.add(CoreCreativeTab.Tab.BUILDCRAFT_TRANSPORT, RED_PIPE_WIRE, BLUE_PIPE_WIRE, GREEN_PIPE_WIRE, YELLOW_PIPE_WIRE, GATE, IRON_AND_GATE, IRON_OR_GATE,
 				GOLD_AND_GATE, GOLD_OR_GATE, DIAMOND_AND_GATE, DIAMOND_OR_GATE);
 		GateNeighbourStatements.register();
 	}
