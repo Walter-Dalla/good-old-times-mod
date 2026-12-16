@@ -34,6 +34,9 @@ Table (an unknown or missing field is an error):
         block only:         hardness, resistance, color (MapColor constant), tool and tier (enums of
                             CoreBlocks), requires_tool, drop ("self", or an id of this table: that
                             item, the block itself with Silk Touch)
+        block, optional:    sound (BlockSoundSets constant, default the game's), instrument
+                            (NoteBlockInstrument constant, default none written), block_tags (a list
+                            like tags, only on the block and not on its item)
         recipe              optional, one, making this row; "id" is the file name (default: the row's):
             {"type": "shaped", "pattern": ["MM", "MM"], "key": {"M": <ing>}, "count": 4}
             {"type": "shapeless", "in": [<ing>, ...], "count": 1}
@@ -66,6 +69,7 @@ TIERS = ("ANY", "STONE", "IRON", "DIAMOND")
 TOP = {"class": str, "package": str, "label": str, "section": str, "run": str, "rows": list}
 ROW = {"id": str, "kind": str, "en": str, "pt": str}
 BLOCK = {"hardness": float, "resistance": float, "color": str, "tool": str, "tier": str, "requires_tool": bool, "drop": str}
+BLOCK_OPTIONAL = ("sound", "instrument", "block_tags")
 RECIPE = {
     "shaped": {"type": str, "pattern": list, "key": dict, "count": int},
     "shapeless": {"type": str, "in": list, "count": int},
@@ -136,7 +140,7 @@ def check(table):
     for number, row in enumerate(table["rows"], 1):
         where = "row %d (%s)" % (number, ids[number - 1])
         block = isinstance(row, dict) and row.get("kind") == "block"
-        fields(where, row, {**ROW, **BLOCK} if block else ROW, ("tab", "tags", "recipe"))
+        fields(where, row, {**ROW, **BLOCK} if block else ROW, ("tab", "tags", "recipe") + (BLOCK_OPTIONAL if block else ()))
         need(where, ID, row["id"], "id")
         if row["kind"] not in ("item", "block"):
             fail(where, "kind must be item or block")
@@ -147,12 +151,18 @@ def check(table):
             if name in names:
                 fail(where, "%s is declared twice" % name)
             names.add(name)
-        if not isinstance(row.get("tags", []), list):
-            fail(where, "tags must be a list")
-        for tag in row.get("tags", []):
-            need(where, TAG, tag, "tag")
+        for field in ("tags", "block_tags"):
+            if not isinstance(row.get(field, []), list):
+                fail(where, "%s must be a list" % field)
+            for tag in row.get(field, []):
+                need(where, TAG, tag, "tag")
+        for tag in row.get("block_tags", []):
+            if tag in row.get("tags", []):
+                fail(where, "the block already gets %s from tags" % tag)
         if block:
-            need(where, CONSTANT, row["color"], "color")
+            for field in ("color", "sound", "instrument"):
+                if field in row:
+                    need(where, CONSTANT, row[field], field)
             if row["tool"] not in TOOLS or row["tier"] not in TIERS:
                 fail(where, "tool is one of %s and tier one of %s" % (TOOLS, TIERS))
             if row["hardness"] < 0 or row["resistance"] < 0:
@@ -167,7 +177,7 @@ def check(table):
     tag_names = table.get("tag_names", {})
     if not isinstance(tag_names, dict):
         fail("table", "tag_names must be an object")
-    used = {tag for row in table["rows"] for tag in row.get("tags", [])}
+    used = all_tags(table)
     for tag, value in tag_names.items():
         if tag not in used:
             fail("tag_names", "no row has the tag %s" % tag)
@@ -205,6 +215,15 @@ def check_recipe(where, row, ids):
         ingredient(where, one, ids)
 
 
+def block_tags(row):
+    """The tags of the row's block: the shared ones, then its own."""
+    return row.get("tags", []) + row.get("block_tags", []) if row["kind"] == "block" else []
+
+
+def all_tags(table):
+    return {tag for row in table["rows"] for tag in row.get("tags", []) + block_tags(row)}
+
+
 def recipe_id(row):
     return row["recipe"].get("id", row["id"])
 
@@ -234,10 +253,15 @@ def registration(table):
         out.append("\tpublic static final Block %s = CoreBlocks.register(\"%s\", Block::new, BlockBehaviour.Properties.of()"
                    % (constants(row)[0], row["id"]))
         out.append("\t\t\t.mapColor(MapColor.%s)" % row["color"])
+        if "instrument" in row:
+            out.append("\t\t\t.instrument(NoteBlockInstrument.%s)" % row["instrument"])
         if row["requires_tool"]:
             out.append("\t\t\t.requiresCorrectToolForDrops()")
-        out.append("\t\t\t.strength(%s, %s), CoreBlocks.Tool.%s, CoreBlocks.Tier.%s);"
-                   % (number(row["hardness"], "F"), number(row["resistance"], "F"), row["tool"], row["tier"]))
+        strength = "\t\t\t.strength(%s, %s)" % (number(row["hardness"], "F"), number(row["resistance"], "F"))
+        if "sound" in row:
+            out.append(strength)
+        out.append("%s, CoreBlocks.Tool.%s, CoreBlocks.Tier.%s);"
+                   % ("\t\t\t.sound(BlockSoundSets.%s)" % row["sound"] if "sound" in row else strength, row["tool"], row["tier"]))
     if blocks:
         out.append("")
     for row in blocks:
@@ -259,6 +283,10 @@ def registration(table):
     if blocks:
         imports += ["com.goodoldtimes.core.CoreBlocks", "net.minecraft.world.item.BlockItem", "net.minecraft.world.level.block.Block",
                     "net.minecraft.world.level.block.state.BlockBehaviour", "net.minecraft.world.level.material.MapColor"]
+    if any("sound" in row for row in blocks):
+        imports.append("net.minecraft.world.level.block.sounds.BlockSoundSets")
+    if any("instrument" in row for row in blocks):
+        imports.append("net.minecraft.world.level.block.state.properties.NoteBlockInstrument")
     same = "com.goodoldtimes.%s." % table["package"]
     imports = [name for name in imports if name.rsplit(".", 1)[0] + "." != same]
     body = ["\tprivate %s() {" % table["class"], "\t}", "", "\tstatic void register() {"]
@@ -303,7 +331,7 @@ def data_class(table):
                "net.minecraft.client.data.models.BlockModelGenerators", "net.minecraft.client.data.models.ItemModelGenerators",
                "com.goodoldtimes.%s.%s" % (table["package"], cls)}
     uses_item_tag = any(row.get("tags") for row in rows) or any(one.startswith("#") for row in recipes for one in ingredients(row["recipe"]))
-    uses_block_tag = any(row.get("tags") for row in blocks)
+    uses_block_tag = any(block_tags(row) for row in blocks)
 
     def java(one):
         if one.startswith("#"):
@@ -317,9 +345,10 @@ def data_class(table):
         return ".unlockedBy(\"has_%s\", has(%s))" % (re.sub(r"[^a-z0-9]+", "_", one.split(":")[-1]), java(one))
 
     out = ["\tprivate %sData() {" % cls, "\t}", ""]
+    if uses_item_tag or uses_block_tag:
+        imports |= {"net.minecraft.core.registries.Registries", "net.minecraft.resources.Identifier", "net.minecraft.tags.TagKey"}
     if uses_item_tag:
-        imports |= {"net.minecraft.core.registries.Registries", "net.minecraft.resources.Identifier", "net.minecraft.tags.TagKey",
-                    "net.minecraft.world.item.Item"}
+        imports.add("net.minecraft.world.item.Item")
         out += ["\tprivate static TagKey<Item> itemTag(String id) {", "\t\treturn TagKey.create(Registries.ITEM, Identifier.parse(id));", "\t}", ""]
     if uses_block_tag:
         imports.add("net.minecraft.world.level.block.Block")
@@ -330,6 +359,8 @@ def data_class(table):
             out.append("\t\tCoreData.itemTag(itemTag(\"%s\"), %s.%s);" % (tag, cls, item_constant(row)))
             if row["kind"] == "block":
                 out.append("\t\tCoreData.blockTag(blockTag(\"%s\"), %s.%s);" % (tag, cls, constants(row)[0]))
+        for tag in row.get("block_tags", []):
+            out.append("\t\tCoreData.blockTag(blockTag(\"%s\"), %s.%s);" % (tag, cls, constants(row)[0]))
     out += ["\t\tpack.addProvider(%s::new);" % name for name, used in (("Recipes", recipes), ("Loot", blocks), ("Models", True)) if used]
     out += ["\t}", ""]
 
@@ -441,7 +472,8 @@ def data_test(table):
     rows = table["rows"]
     blocks = [row for row in rows if row["kind"] == "block"]
     recipes = [row for row in rows if "recipe" in row]
-    tags = [(tag, row) for row in rows for tag in row.get("tags", [])]
+    tags = [(kind, tag, row["id"]) for row in rows
+            for kind, names in (("item", row.get("tags", [])), ("block", block_tags(row))) for tag in names]
     out = []
 
     def source(name, doc, lines):
@@ -484,12 +516,8 @@ def data_test(table):
             "\tassertEquals(one.equals(tier), tagged(\"minecraft/tags/block/needs_\" + one + \"_tool\", id), id + \" needs_\" + one);",
             "}"])
     if tags:
-        files = []
-        for tag, row in tags:
-            namespace, path = tag.split(":", 1)
-            for kind in ("item", "block") if row["kind"] == "block" else ("item",):
-                files.append("\"%s/tags/%s/%s\", \"%s\"" % (namespace, kind, path, row["id"]))
-        source("tags", "Tag file, id it holds.", files)
+        source("tags", "Tag file, id it holds.",
+               ["\"%s/tags/%s/%s\", \"%s\"" % (tag.split(":")[0], kind, tag.split(":")[1], one) for kind, tag, one in tags])
         test("tags", "tagHoldsTheId", "String tag, String id", ["assertTrue(tagged(tag, id), tag + \" without \" + id);"])
     if recipes:
         source("recipes", "Recipe id, the whole file.",
@@ -557,12 +585,13 @@ def over_existing(path, text, old):
 # --- Lang and ids.md ----------------------------------------------------------------------------
 
 def tag_keys(table):
-    """(lang key, names) of each new tag: the item key, and the block key when a block has the tag."""
+    """(lang key, names) of each new tag: the item key when an item has the tag, the block key when a block has it."""
     out = []
     for tag, value in table.get("tag_names", {}).items():
         dotted = tag.replace(":", ".").replace("/", ".")
-        out.append(("tag.item." + dotted, value))
-        if any(row["kind"] == "block" and tag in row.get("tags", []) for row in table["rows"]):
+        if any(tag in row.get("tags", []) for row in table["rows"]):
+            out.append(("tag.item." + dotted, value))
+        if any(tag in block_tags(row) for row in table["rows"]):
             out.append(("tag.block." + dotted, value))
     return out
 
@@ -667,7 +696,7 @@ def main(argv):
         print("%s %s" % ("written  " if path in changed else "unchanged", path))
     print("By hand, when not there yet: `%s.register();` in the register() of the package's entry class, `%sData.addProviders(pack);` in the"
           " mod's data class, the textures, then runDatagen." % (cls, cls))
-    unnamed = sorted({tag for row in table["rows"] for tag in row.get("tags", [])} - set(table.get("tag_names", {})))
+    unnamed = sorted(all_tags(table) - set(table.get("tag_names", {})))
     if unnamed:
         print("Tags without a name in the table (right only when the game, Fabric or the lang files name them): %s" % ", ".join(unnamed))
     return 0

@@ -115,6 +115,20 @@ def item(name, **fields):
     return {"id": name, "kind": "item", "en": "Name " + name, "pt": "Nome " + name, **fields}
 
 
+def block(name, **fields):
+    return {"id": name, "kind": "block", "en": "Name " + name, "pt": "Nome " + name, "hardness": 3, "resistance": 3, "color": "STONE",
+            "tool": "PICKAXE", "tier": "IRON", "requires_tool": True, "drop": "self", **fields}
+
+
+def part(text, first, last):
+    """The lines of `text` from the one that is `first` to the next one that is `last`."""
+    lines = text.split("\n")
+    if first not in lines or last not in lines[lines.index(first):]:
+        raise Failure("no lines from %r to %r" % (first, last))
+    start = lines.index(first)
+    return "\n".join(lines[start:lines.index(last, start) + 1]) + "\n"
+
+
 # --- Cases ----------------------------------------------------------------------------------------
 
 def example(tree):
@@ -140,7 +154,28 @@ def refused_tab(tree):
                      " as \"tab\": \"IC2\" (one of IRON_CHESTS, IC2, " % json.dumps(tab))
 
 
-CASES = {case.__name__: case for case in (example, refused_tab)}
+def block_fields(tree):
+    """sound and instrument in the registration; block_tags on the block only, in the data class, its test and the names."""
+    row = block("zz_ore", tags=["c:ores/zz"], sound="METAL", instrument="BASEDRUM", block_tags=["c:zz_only_block"])
+    tree.run(table_of(row, tag_names={"c:zz_only_block": {"en": "Tag", "pt": "Etiqueta"}}))
+    java = tree.read(JAVA + "/core/ZzCase.java")
+    same("registration", BLOCK_FIELDS_REGISTRATION, java[:java.index("\tpublic static final BlockItem")])
+    data, test = tree.read(DATAGEN + "/ZzCaseData.java"), tree.read(TEST + "/core/ZzCaseDataTest.java")
+    same("addProviders", BLOCK_FIELDS_TAGS, part(data, "\tstatic void addProviders(FabricDataGenerator.Pack pack) {", "\t}"))
+    same("tags of the test", BLOCK_FIELDS_TEST, part(test, "\tstatic Stream<Arguments> tags() {", "\t}"))
+    same("en_us.json", BLOCK_FIELDS_EN, tree.read(EN))
+    only_block = {**table_of(block("zz_plain", block_tags=["c:zz"])), "class": "ZzOther"}
+    tree.run(only_block)
+    same("imports for a block tag alone", BLOCK_FIELDS_IMPORTS, part(tree.read(DATAGEN + "/ZzOtherData.java"),
+         "import net.minecraft.client.data.models.BlockModelGenerators;", "import net.minecraft.world.level.block.Block;"))
+    for fields, message in (({"sound": "metal"}, 'bad sound "metal"'), ({"instrument": 1}, "bad instrument 1"),
+                            ({"block_tags": "c:zz"}, "block_tags must be a list"), ({"block_tags": ["zz"]}, 'bad tag "zz"'),
+                            ({"tags": ["c:zz"], "block_tags": ["c:zz"]}, "the block already gets c:zz from tags")):
+        tree.refuses(table_of(block("zz_bad", **fields)), message)
+    tree.refuses(table_of(item("zz_bad", sound="METAL")), "unknown field 'sound'")
+
+
+CASES = {case.__name__: case for case in (example, refused_tab, block_fields)}
 
 
 # --- Expected text --------------------------------------------------------------------------------
@@ -478,6 +513,60 @@ EXAMPLE_IDS = r'''# Ids
 | `good-old-times:zz_example_block` | item | `core` | example |
 | `good-old-times:zz_example_item` | item | `core` | example |
 | `good-old-times:zz_example_dust` | item | `core` | example |
+'''
+
+BLOCK_FIELDS_REGISTRATION = r'''package com.goodoldtimes.core;
+
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.material.MapColor;
+
+/** Registration of the plain blocks and items of Case; each creative tab lists its items in this order. */
+public final class ZzCase {
+	public static final Block ZZ_ORE = CoreBlocks.register("zz_ore", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.instrument(NoteBlockInstrument.BASEDRUM)
+			.requiresCorrectToolForDrops()
+			.strength(3.0F, 3.0F)
+			.sound(BlockSoundSets.METAL), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+
+'''
+
+BLOCK_FIELDS_TAGS = r'''	static void addProviders(FabricDataGenerator.Pack pack) {
+		CoreData.itemTag(itemTag("c:ores/zz"), ZzCase.ZZ_ORE_ITEM);
+		CoreData.blockTag(blockTag("c:ores/zz"), ZzCase.ZZ_ORE);
+		CoreData.blockTag(blockTag("c:zz_only_block"), ZzCase.ZZ_ORE);
+		pack.addProvider(Loot::new);
+		pack.addProvider(Models::new);
+	}
+'''
+
+BLOCK_FIELDS_TEST = r'''	static Stream<Arguments> tags() {
+		return Stream.of(
+				Arguments.of("c/tags/item/ores/zz", "zz_ore"),
+				Arguments.of("c/tags/block/ores/zz", "zz_ore"),
+				Arguments.of("c/tags/block/zz_only_block", "zz_ore"));
+	}
+'''
+
+BLOCK_FIELDS_EN = r'''{
+	"item.good-old-times.start": "Start",
+	"block.good-old-times.zz_ore": "Name zz_ore",
+	"tag.block.c.zz_only_block": "Tag"
+}
+'''
+
+BLOCK_FIELDS_IMPORTS = r'''import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 '''
 
 
