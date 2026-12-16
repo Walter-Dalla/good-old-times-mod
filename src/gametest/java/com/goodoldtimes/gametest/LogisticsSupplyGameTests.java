@@ -20,20 +20,28 @@ import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.BuilderBlock;
 import com.goodoldtimes.buildcraft.BuilderBlockEntity;
+import com.goodoldtimes.buildcraft.EngineBlockEntity;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.GateStatements;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.GenericPipeBlockEntity;
 import com.goodoldtimes.buildcraft.RefineryBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
+import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
+import com.goodoldtimes.buildcraft.energy.EngineFuel;
 import com.goodoldtimes.buildcraft.gate.GateKind;
 import com.goodoldtimes.buildcraft.gate.Statements;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
 import com.goodoldtimes.forestry.BioGeneratorBlockEntity;
+import com.goodoldtimes.forestry.ForestryEnergy;
+import com.goodoldtimes.forestry.ForestryEngineBlock;
+import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
+import com.goodoldtimes.forestry.ForestryEngineKind;
 import com.goodoldtimes.forestry.ForestryGenerator;
 import com.goodoldtimes.forestry.ForestryWorkshop;
 import com.goodoldtimes.forestry.MoistenerBlockEntity;
+import com.goodoldtimes.forestry.energy.BiogasEngineRule;
 import com.goodoldtimes.forestry.factory.MoistenerRule;
 import com.goodoldtimes.logisticspipes.BasicLogic;
 import com.goodoldtimes.logisticspipes.BuilderSupplierLogic;
@@ -714,6 +722,49 @@ public class LogisticsSupplyGameTests {
 					holds(helper, STOCK, can, 7);
 					int units = generator.rule().tank().amount();
 					check(helper, units > 2000 && units < 3000, "the tank holds " + units);
+				}).thenSucceed();
+	}
+
+	/** The combustion engine shows nothing of its tanks from outside: the fuel in it is counted all the same. */
+	@GameTest(maxTicks = 700)
+	public void liquidSupplierReadsTheCombustionEngine(GameTestHelper helper) {
+		helper.setBlock(TARGET, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		CombustionEngineRule engine = (CombustionEngineRule) helper.getBlockEntity(TARGET, EngineBlockEntity.class).rule();
+		engine.fillFuel(EngineFuel.FUEL, CombustionEngineRule.BUCKET, true);
+		engineGetsWhatIsMissing(helper, item("forestry_can_fuel"), engine::fuelQty);
+	}
+
+	/** The biogas engine shows nothing of its tanks either, and the biomass in it is counted too. */
+	@GameTest(maxTicks = 700)
+	public void liquidSupplierReadsTheBiogasEngine(GameTestHelper helper) {
+		// The face an engine points to has no tank, and a placed one points west, at the pipe.
+		helper.setBlock(TARGET, ForestryEnergy.block(ForestryEngineKind.BIOGAS).defaultBlockState().setValue(ForestryEngineBlock.FACING, Direction.UP));
+		BiogasEngineRule engine = (BiogasEngineRule) helper.getBlockEntity(TARGET, ForestryEngineBlockEntity.class).rule();
+		engine.fill("good-old-times:biomass", 1000, true);
+		engineGetsWhatIsMissing(helper, item("forestry_can_biomass"), () -> engine.fuelTank().amount());
+	}
+
+	/**
+	 * Three cans wanted in the engine at TARGET, which holds one and, with no redstone, burns nothing:
+	 * two are requested, and none once the engine holds the three.
+	 *
+	 * @param held the units in its fuel tank
+	 */
+	private static void engineGetsWhatIsMissing(GameTestHelper helper, Item can, IntSupplier held) {
+		line(helper, LogisticsPipeKind.LIQUID_SUPPLIER);
+		chest(helper, STOCK).setItem(0, new ItemStack(can, 10));
+		helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> {
+					check(helper, held.getAsInt() == 1000, "the engine starts with " + held.getAsInt());
+					liquid(helper).items().set(0, key(can), 3);
+				})
+				.thenWaitUntil(() -> check(helper, liquid(helper).onTheWay(key(can)) > 0, "nothing was requested"))
+				.thenExecute(() -> check(helper, liquid(helper).onTheWay(key(can)) == 2, liquid(helper).onTheWay(key(can)) + " were requested, not 2"))
+				.thenWaitUntil(() -> check(helper, held.getAsInt() == 3000, "the engine holds " + held.getAsInt()))
+				.thenExecuteFor(2 * ROUND, () -> check(helper, liquid(helper).onTheWay(key(can)) == 0, "more was requested"))
+				.thenExecute(() -> {
+					check(helper, held.getAsInt() == 3000, "the engine holds " + held.getAsInt());
+					holds(helper, STOCK, can, 8);
 				}).thenSucceed();
 	}
 
