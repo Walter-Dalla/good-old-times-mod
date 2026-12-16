@@ -3,6 +3,8 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.chest;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
+import static com.goodoldtimes.gametest.LogisticsTestKit.holds;
+import static com.goodoldtimes.gametest.LogisticsTestKit.key;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,7 +15,6 @@ import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.logisticspipes.ChassisLogic;
 import com.goodoldtimes.logisticspipes.CraftingLogic;
-import com.goodoldtimes.logisticspipes.ItemKey;
 import com.goodoldtimes.logisticspipes.ItemSinkMenu;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsItems;
@@ -240,14 +241,5 @@ public class LogisticsFlowGameTests {
 				check(helper, pipe.net().reachable(pipe.routerId(), pipe(helper, to).routerId()), "no route from " + from + " to " + to);
 			}
 		}
-	}
-
-	private static ItemKey key(Item item) {
-		return ItemKey.of(new ItemStack(item));
-	}
-
-	private static void holds(GameTestHelper helper, BlockPos pos, Item item, int count) {
-		int there = chest(helper, pos).countItem(item);
-		check(helper, there == count, there + " of " + item + " in the chest at " + pos + ", not " + count);
 	}
 }

@@ -4,6 +4,9 @@ import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.chest;
 import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.groundCount;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
+import static com.goodoldtimes.gametest.LogisticsTestKit.holds;
+import static com.goodoldtimes.gametest.LogisticsTestKit.key;
+import static com.goodoldtimes.gametest.LogisticsTestKit.put;
 
 import java.util.List;
 
@@ -411,13 +414,13 @@ public class LogisticsChassisGameTests {
 			row.insert(new ItemStack(Items.DIAMOND, 2));
 			row.insert(new ItemStack(Items.EMERALD, 4));
 		}).thenWaitUntil(() -> {
-			inChest(helper, row.at(2).above(), Items.DIAMOND, 2);
-			inChest(helper, row.at(1).above(), Items.EMERALD, 4);
+			holds(helper, row.at(2).above(), Items.DIAMOND, 2);
+			holds(helper, row.at(1).above(), Items.EMERALD, 4);
 		}).thenExecute(() -> {
 			mark(logic(helper, row.at(3)), 0, 0, Items.DIAMOND, 1);
 			row.insert(new ItemStack(Items.DIAMOND, 3));
-		}).thenWaitUntil(() -> inChest(helper, row.at(3).above(), Items.DIAMOND, 3))
-				.thenExecute(() -> inChest(helper, row.at(2).above(), Items.DIAMOND, 2)).thenSucceed();
+		}).thenWaitUntil(() -> holds(helper, row.at(3).above(), Items.DIAMOND, 3))
+				.thenExecute(() -> holds(helper, row.at(2).above(), Items.DIAMOND, 2)).thenSucceed();
 	}
 
 	/**
@@ -435,7 +438,7 @@ public class LogisticsChassisGameTests {
 		helper.startSequence().thenWaitUntil(row::routed).thenExecute(() -> {
 			check(helper, logic.sinks(key(Items.EMERALD), 1) == null, "it takes what it does not list");
 			row.insert(new ItemStack(Items.DIAMOND, 5));
-		}).thenWaitUntil(() -> inChest(helper, row.at(1).above(), Items.DIAMOND, 13)).thenExecute(() -> {
+		}).thenWaitUntil(() -> holds(helper, row.at(1).above(), Items.DIAMOND, 13)).thenExecute(() -> {
 			check(helper, logic.sinks(key(Items.DIAMOND), 1) == null, "with 13 it takes more");
 			chest(helper, row.at(1).above()).removeItem(3, 3);
 			check(helper, logic.sinks(key(Items.DIAMOND), 1) == null, "with exactly 10 it takes more");
@@ -453,8 +456,8 @@ public class LogisticsChassisGameTests {
 		helper.startSequence().thenWaitUntil(row::routed).thenExecute(() -> {
 			row.insert(new ItemStack(Items.DIAMOND, 2));
 			row.insert(new ItemStack(Items.EMERALD, 3));
-		}).thenWaitUntil(() -> inChest(helper, row.at(1).above(), Items.EMERALD, 4)).thenExecute(() -> {
-			inChest(helper, row.at(1).above(), Items.DIAMOND, 0);
+		}).thenWaitUntil(() -> holds(helper, row.at(1).above(), Items.EMERALD, 4)).thenExecute(() -> {
+			holds(helper, row.at(1).above(), Items.DIAMOND, 0);
 			check(helper, pipe(helper, row.at(0)).waiting().size() == 1, "waiting at the first pipe: " + pipe(helper, row.at(0)).waiting());
 		}).thenSucceed();
 	}
@@ -470,8 +473,8 @@ public class LogisticsChassisGameTests {
 			for (int i = 0; i < 8; i++) {
 				row.insert(new ItemStack(Items.DIAMOND));
 			}
-		}).thenWaitUntil(() -> inChest(helper, row.at(1).above(), Items.DIAMOND, 8))
-				.thenExecute(() -> inChest(helper, row.at(1).east(), Items.DIAMOND, 0)).thenSucceed();
+		}).thenWaitUntil(() -> holds(helper, row.at(1).above(), Items.DIAMOND, 8))
+				.thenExecute(() -> holds(helper, row.at(1).east(), Items.DIAMOND, 0)).thenSucceed();
 	}
 
 	/** With every slot taken nothing is accepted, whatever the module; a pile with room for 4 takes that item, up to 4. */
@@ -507,12 +510,12 @@ public class LogisticsChassisGameTests {
 				.thenWaitUntil(() -> check(helper, pipe(helper, row.at(1)).items().stream()
 						.anyMatch(item -> item.stack().getCount() == 10 && item.entry() == MjSide.UP), "the part that fits did not enter again"))
 				.thenWaitUntil(() -> {
-					inChest(helper, row.at(1).above(), Items.DIAMOND, 64);
-					inChest(helper, row.at(2).above(), Items.DIAMOND, 6);
+					holds(helper, row.at(1).above(), Items.DIAMOND, 64);
+					holds(helper, row.at(2).above(), Items.DIAMOND, 6);
 				})
 				.thenExecuteAfter(20, () -> {
-					inChest(helper, row.at(1).above(), Items.DIAMOND, 64);
-					inChest(helper, row.at(2).above(), Items.DIAMOND, 6);
+					holds(helper, row.at(1).above(), Items.DIAMOND, 64);
+					holds(helper, row.at(2).above(), Items.DIAMOND, 6);
 					check(helper, groundCount(helper, Items.DIAMOND) == 0, "diamonds dropped");
 				}).thenSucceed();
 	}
@@ -534,12 +537,12 @@ public class LogisticsChassisGameTests {
 						.anyMatch(item -> item.stack().getCount() == 10 && item.entry() == MjSide.UP && item.toCentre()), "the part that fits did not enter again"))
 				.thenExecute(() -> chest(helper, row.at(1).above()).setItem(0, new ItemStack(Items.DIAMOND, 58)))
 				.thenWaitUntil(() -> {
-					inChest(helper, row.at(1).above(), Items.DIAMOND, 64);
-					inChest(helper, row.at(2).above(), Items.DIAMOND, 10);
+					holds(helper, row.at(1).above(), Items.DIAMOND, 64);
+					holds(helper, row.at(2).above(), Items.DIAMOND, 10);
 				})
 				.thenExecuteAfter(60, () -> {
-					inChest(helper, row.at(1).above(), Items.DIAMOND, 64);
-					inChest(helper, row.at(2).above(), Items.DIAMOND, 10);
+					holds(helper, row.at(1).above(), Items.DIAMOND, 64);
+					holds(helper, row.at(2).above(), Items.DIAMOND, 10);
 					check(helper, row.empty() && groundCount(helper, Items.DIAMOND) == 0, "diamonds are left in the pipes or dropped");
 				}).thenSucceed();
 	}
@@ -558,8 +561,8 @@ public class LogisticsChassisGameTests {
 		fill(helper, row.at(1).above(), new ItemStack(Items.DIAMOND, 54));
 		fill(helper, row.at(2).above(), new ItemStack(Items.DIAMOND, 59));
 		Runnable ended = () -> {
-			inChest(helper, row.at(1).above(), Items.DIAMOND, 64);
-			inChest(helper, row.at(2).above(), Items.DIAMOND, 64);
+			holds(helper, row.at(1).above(), Items.DIAMOND, 64);
+			holds(helper, row.at(2).above(), Items.DIAMOND, 64);
 			check(helper, groundCount(helper, Items.DIAMOND) == 17, groundCount(helper, Items.DIAMOND) + " diamonds dropped");
 			check(helper, row.empty(), "diamonds are left in the pipes");
 		};
@@ -583,9 +586,9 @@ public class LogisticsChassisGameTests {
 			check(helper, chassis.items().size() == 1 && chassis.items().getFirst().tag() instanceof RoutedTag tag
 					&& chassis.routerId().equals(tag.destination()), "the stack is not in the chassis yet");
 			chassis.gateActions(List.of(DISABLE));
-		}).thenWaitUntil(() -> inChest(helper, row.at(2).above(), Items.DIAMOND, 5)).thenExecute(() -> {
+		}).thenWaitUntil(() -> holds(helper, row.at(2).above(), Items.DIAMOND, 5)).thenExecute(() -> {
 			check(helper, !pipe(helper, row.at(1)).host().enabled(), "the chassis is on again");
-			inChest(helper, row.at(1).above(), Items.DIAMOND, 0);
+			holds(helper, row.at(1).above(), Items.DIAMOND, 0);
 		}).thenSucceed();
 	}
 
@@ -678,7 +681,7 @@ public class LogisticsChassisGameTests {
 			check(helper, holder(loaded, 6).items().get(0).equals(placed(6, 0, placed)), "the terminus lost its list");
 			check(helper, pipe(helper, row.at(1)).host().target() == Direction.UP, "the face was lost");
 		}).thenExecuteAfter(25, () -> row.insert(new ItemStack(Items.DIAMOND, 5)))
-				.thenWaitUntil(() -> inChest(helper, row.at(1).above(), Items.DIAMOND, 5)).thenSucceed();
+				.thenWaitUntil(() -> holds(helper, row.at(1).above(), Items.DIAMOND, 5)).thenSucceed();
 	}
 
 	/**
@@ -750,10 +753,6 @@ public class LogisticsChassisGameTests {
 		return logic;
 	}
 
-	private static void put(ChassisLogic logic, int slot, ModuleKind kind) {
-		logic.moduleItems().setItem(slot, new ItemStack(LogisticsItems.module(kind)));
-	}
-
 	private static void plainPipe(GameTestHelper helper, BlockPos pos) {
 		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
 	}
@@ -795,10 +794,6 @@ public class LogisticsChassisGameTests {
 				new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
 	}
 
-	private static ItemKey key(Item item) {
-		return ItemKey.of(new ItemStack(item));
-	}
-
 	private static ItemSinkMenu.Holder holder(ChassisLogic logic, int slot) {
 		return (ItemSinkMenu.Holder) logic.module(slot);
 	}
@@ -810,11 +805,6 @@ public class LogisticsChassisGameTests {
 
 	private static BasicLogic basic(GameTestHelper helper, BlockPos pos) {
 		return pipe(helper, pos).logic(BasicLogic.class);
-	}
-
-	private static void inChest(GameTestHelper helper, BlockPos pos, Item item, int count) {
-		int there = chest(helper, pos).countItem(item);
-		check(helper, there == count, there + " of " + item + " in the chest at " + pos + ", not " + count);
 	}
 
 	/** A player right above the chassis with the wrench in hand. */

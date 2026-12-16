@@ -3,6 +3,9 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.chest;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
+import static com.goodoldtimes.gametest.LogisticsTestKit.holds;
+import static com.goodoldtimes.gametest.LogisticsTestKit.key;
+import static com.goodoldtimes.gametest.LogisticsTestKit.put;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,7 +24,6 @@ import com.goodoldtimes.logisticspipes.ExtractorModule;
 import com.goodoldtimes.logisticspipes.ItemKey;
 import com.goodoldtimes.logisticspipes.ItemSinkMenu;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
-import com.goodoldtimes.logisticspipes.LogisticsItems;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
 import com.goodoldtimes.logisticspipes.ProviderModule;
@@ -547,10 +549,6 @@ public class LogisticsModuleGameTests {
 		check(helper, chassis.host().target() == Direction.UP, "the chassis points at " + chassis.host().target());
 	}
 
-	private static void put(ChassisLogic logic, int slot, ModuleKind kind) {
-		logic.moduleItems().setItem(slot, new ItemStack(LogisticsItems.module(kind)));
-	}
-
 	private static ExtractorModule extractor(ChassisLogic logic) {
 		return extractor(logic, 0);
 	}
@@ -561,15 +559,6 @@ public class LogisticsModuleGameTests {
 
 	private static BasicLogic basic(GameTestHelper helper) {
 		return pipe(helper, OTHER).logic(BasicLogic.class);
-	}
-
-	private static ItemKey key(Item item) {
-		return ItemKey.of(new ItemStack(item));
-	}
-
-	private static void holds(GameTestHelper helper, BlockPos pos, Item item, int count) {
-		int there = chest(helper, pos).countItem(item);
-		check(helper, there == count, there + " of " + item + " in the chest at " + pos + ", not " + count);
 	}
 
 	/** Notes the count of an item in the source chest, and the time, when it is another than the last noted. */

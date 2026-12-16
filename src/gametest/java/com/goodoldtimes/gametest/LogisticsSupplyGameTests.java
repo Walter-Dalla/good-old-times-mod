@@ -3,6 +3,8 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.BuildCraftItemPipeGameTests.chest;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
+import static com.goodoldtimes.gametest.LogisticsTestKit.holds;
+import static com.goodoldtimes.gametest.LogisticsTestKit.key;
 
 import java.util.List;
 import java.util.function.IntSupplier;
@@ -931,15 +933,6 @@ public class LogisticsSupplyGameTests {
 		check(helper, supplier.onTheWay(key(Items.IRON_INGOT)) == count, supplier.onTheWay(key(Items.IRON_INGOT)) + " on the way, not " + count);
 	}
 
-	private static void holds(GameTestHelper helper, BlockPos pos, Item item, int count) {
-		int there = chest(helper, pos).countItem(item);
-		check(helper, there == count, there + " of " + item + " in the chest at " + pos + ", not " + count);
-	}
-
-	private static ItemKey key(Item item) {
-		return ItemKey.of(new ItemStack(item));
-	}
-
 	private static SupplierLogic supplier(GameTestHelper helper) {
 		return pipe(helper, SUPPLIER).logic(SupplierLogic.class);
 	}
@@ -951,7 +944,7 @@ public class LogisticsSupplyGameTests {
 
 	private static LogisticsPipeBlockEntity reload(GameTestHelper helper, BlockPos pos) {
 		LogisticsPipeBlockEntity old = pipe(helper, pos);
-		LogisticsPipeBlockEntity loaded = loaded(helper, pos, old.saveWithFullMetadata(helper.getLevel().registryAccess()));
+		LogisticsPipeBlockEntity loaded = LogisticsTestKit.loaded(helper, pos, old.saveWithFullMetadata(helper.getLevel().registryAccess()));
 		helper.getLevel().removeBlockEntity(old.getBlockPos());
 		helper.getLevel().setBlockEntity(loaded);
 		return loaded;
@@ -959,12 +952,6 @@ public class LogisticsSupplyGameTests {
 
 	/** A pipe like the one that asks with the data of {@code saved}, out of the level. */
 	private static LogisticsPipeBlockEntity loaded(GameTestHelper helper, CompoundTag saved) {
-		return loaded(helper, SUPPLIER, saved);
-	}
-
-	private static LogisticsPipeBlockEntity loaded(GameTestHelper helper, BlockPos pos, CompoundTag saved) {
-		LogisticsPipeBlockEntity loaded = new LogisticsPipeBlockEntity(helper.absolutePos(pos), helper.getBlockState(pos));
-		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
-		return loaded;
+		return LogisticsTestKit.loaded(helper, SUPPLIER, saved);
 	}
 }
