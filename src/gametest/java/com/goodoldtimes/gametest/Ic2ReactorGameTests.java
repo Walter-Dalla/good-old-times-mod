@@ -218,12 +218,19 @@ public class Ic2ReactorGameTests {
 
 	/**
 	 * A reactor alone (maximum heat 10000) at 7600 heat sits at a ratio near 0.76, past radiation
-	 * (0.7) and below the random fire (0.85): the pig beside it takes radiation damage.
+	 * (0.7) and below the random fire (0.85): the pig beside it takes radiation damage. Stone keeps
+	 * the pig in its place: the blast of the meltdown test, which may run in a structure nearby, could
+	 * push it out of the radiation's reach of 3 blocks before the first reactor tick.
 	 */
 	@GameTest(maxTicks = 100)
 	public void hotReactorHurtsTheMobBesideIt(GameTestHelper helper) {
 		ReactorBlockEntity reactor = reactor(helper, A);
 		reactor.setHeat(7600);
+		for (Direction side : Direction.values()) {
+			if (side != Direction.WEST) {
+				helper.setBlock(A.east().relative(side), Blocks.STONE);
+			}
+		}
 		Pig pig = helper.spawn(EntityTypes.PIG, A.east());
 		helper.succeedWhen(() -> {
 			check(helper, pig.getHealth() < pig.getMaxHealth(), "the pig has " + pig.getHealth() + " of " + pig.getMaxHealth()
