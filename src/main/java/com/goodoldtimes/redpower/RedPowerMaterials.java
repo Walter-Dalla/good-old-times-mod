@@ -37,9 +37,9 @@ public final class RedPowerMaterials {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(RED_ALLOY_INGOT, BLUE_ALLOY_INGOT, BRASS_INGOT, SILICON_BOULE, SILICON_WAFER, BLUE_DOPED_WAFER,
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CORE, RED_ALLOY_INGOT, BLUE_ALLOY_INGOT, BRASS_INGOT, SILICON_BOULE, SILICON_WAFER, BLUE_DOPED_WAFER,
 				RED_DOPED_WAFER, TINPLATE, FINE_COPPER_WIRE, FINE_IRON_WIRE, SILVER_NUGGET, TIN_NUGGET);
-		CoreCreativeTab.add(LUMAR.values().toArray(new Item[0]));
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CORE, LUMAR.values().toArray(new Item[0]));
 	}
 
 	/** The 16 lumar, one per dye colour, in the order of {@link DyeColor}. */

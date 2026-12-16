@@ -38,7 +38,7 @@ public final class RedPowerLighting {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(LAMP_ITEMS.values().toArray(new Item[0]));
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_LIGHTING, LAMP_ITEMS.values().toArray(new Item[0]));
 	}
 
 	/** The 16 lamps, one per dye colour, in the order of {@link DyeColor}. */
