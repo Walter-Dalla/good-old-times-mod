@@ -105,9 +105,9 @@ public final class Ic2Foam {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CONSTRUCTION_FOAM_ITEM, CF_PELLET, CF_SPRAYER, CF_PACK, PAINTER);
-		CoreCreativeTab.add(PAINTERS.toArray(PainterItem[]::new));
-		CoreCreativeTab.add(TOOLBOX);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, CONSTRUCTION_FOAM_ITEM, CF_PELLET, CF_SPRAYER, CF_PACK, PAINTER);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, PAINTERS.toArray(PainterItem[]::new));
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, TOOLBOX);
 		// The sprayer's refills in the crafting grid, recipe type good-old-times:sprayer_refill.
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, GoodOldTimes.id("sprayer_refill"), SprayerRefillRecipe.SERIALIZER);
 	}
