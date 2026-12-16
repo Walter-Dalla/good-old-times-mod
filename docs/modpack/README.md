@@ -17,15 +17,17 @@ Histórico, anterior à regra de 2026-12-13: os arquivos de som dos itens elétr
 
 ```bash
 export JAVA_HOME=~/.jdks/jdk-25.0.5.1+2
-scripts/decompile-modpack.sh "<pasta da instância>" "<pasta versions do launcher>"
+scripts/decompile-modpack.sh "<pasta da instância no Prism Launcher>"
 python3 -I scripts/remap-modpack.py
 ```
 
-Nesta máquina a instância está em `/mnt/c/Users/walter/curseforge/minecraft/Instances/FTB Retro SSP` e as versões em `/mnt/c/Users/walter/curseforge/minecraft/Install/versions`.
+Nesta máquina a instância está em `/mnt/c/Users/walter/AppData/Roaming/PrismLauncher/instances/Feed The Beast Retro SSP`. O Minecraft 1.2.5 puro vem da pasta `libraries/` do mesmo Prism; o script aplica sobre ele o Forge da instância e para com erro se não achar o Forge.
+
+A instância do CurseForge (`FTB Retro SSP`), usada até 2026-12-15, não serve de fonte: o `forge-3.3.8.153.jar` dela é o Minecraft puro. Até essa data, `minecraft-1.2.5-forge` em `decompiled-named/` mostrava o jogo sem o Forge, que altera 124 classes dele. Os mods são os mesmos, byte a byte, nas duas instâncias. Número de linha de classe do Minecraft citado antes de 2026-12-16 pode estar deslocado; os dos mods continuam valendo.
 
 | Pasta em `.reference/ftb-retro/` | Conteúdo |
 |---|---|
-| `original/` | Cópia dos jars (`mods/`, `jarmods/`, `minecraft/`) e das configurações (`config/`, `redpower/`, `buildcraft/`, `resources/`, `mod_EE.props`) |
+| `original/` | Cópia dos jars (`mods/`, `jarmods/`, `minecraft/`: `minecraft-1.2.5-vanilla.jar` é o jogo puro e `minecraft-1.2.5-forge.jar`, o jogo com o Forge) e das configurações (`config/`, `redpower/`, `buildcraft/`, `resources/`, `mod_EE.props`) |
 | `decompiled/` | Descompilação direta: nomes do mod legíveis, nomes do Minecraft ofuscados (`aan`, `yw`...) |
 | `decompiled-named/` | Descompilação após traduzir os nomes do Minecraft com os mapeamentos Feather do Ornithe para a 1.2.5. **É a versão para ler.** |
 | `remapped/` | Jars com os nomes traduzidos |
@@ -33,7 +35,7 @@ Nesta máquina a instância está em `/mnt/c/Users/walter/curseforge/minecraft/I
 
 Ferramentas, baixadas para `.reference/tools/`: Vineflower 1.12.0 (descompilador), tiny-remapper 0.15.0 e Feather `1.2.5+build.2`.
 
-Resultado em 2026-12-10: 34 unidades descompiladas sem falha; 32 de 33 traduzidas. A exceção é o NotEnoughItems, que sobrescreve classes do próprio Minecraft e falha na tradução; ele só existe em `decompiled/` e não precisa ser recriado.
+Resultado em 2026-12-16: 34 unidades descompiladas sem falha; 32 de 33 traduzidas. A exceção é o NotEnoughItems, que sobrescreve classes do próprio Minecraft e falha na tradução; ele só existe em `decompiled/` e não precisa ser recriado.
 
 Nomes do Minecraft em `decompiled-named/` seguem o Feather, não o MCP da época nem os nomes da Mojang de hoje. Quando um mod já tinha um método com o mesmo nome do traduzido, o método do Minecraft recebe o sufixo `_mc` (exemplo: `tick_mc`).
 
@@ -89,8 +91,8 @@ Arquivos Java por unidade, contados na descompilação direta.
 
 | Unidade | Arquivos |
 |---|---|
-| Minecraft 1.2.5 original | 1248 |
-| Minecraft 1.2.5 com Forge 3.3.8.153 | 1109 |
+| Minecraft 1.2.5 original | 1109 |
+| Minecraft 1.2.5 com Forge 3.3.8.153 | 1248 |
 
 Na 26.4, Inventory Tweaks, NEI e o gerador de mapa vazio não precisam ser recriados: há equivalentes modernos ou recursos do próprio jogo.
 

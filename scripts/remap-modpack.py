@@ -41,10 +41,10 @@ def fetch_tools():
             os.makedirs(os.path.dirname(path), exist_ok=True)
             urllib.request.urlretrieve(url, path)
     tiny = os.path.join(TOOLS, "mappings", "feather-1.2.5.tiny")
-    if not os.path.exists(tiny):
-        with zipfile.ZipFile(os.path.join(TOOLS, "mappings", "feather-mergedv2.jar")) as z:
-            with open(tiny, "wb") as f:
-                f.write(z.read("mappings/mappings.tiny"))
+    # Always extracted again: remap() renames methods in this file.
+    with zipfile.ZipFile(os.path.join(TOOLS, "mappings", "feather-mergedv2.jar")) as z:
+        with open(tiny, "wb") as f:
+            f.write(z.read("mappings/mappings.tiny"))
     return tiny
 
 
@@ -120,7 +120,11 @@ def main():
     for src in sources:
         name = re.sub(r"[^A-Za-z0-9._-]+", "_", re.sub(r"\.(zip|jar)$", "", os.path.basename(src)))
         remapped = os.path.join(OUT, "remapped", name + ".jar")
+        with open(tiny, "rb") as f:
+            names = f.read()
         if not remap(src, remapped, tiny):
+            with open(tiny, "wb") as f:  # a failed jar must not rename methods for the next ones
+                f.write(names)
             print(f"FAIL remap     {name}")
             continue
         ok, count = decompile(remapped, os.path.join(OUT, "decompiled-named", name))

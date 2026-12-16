@@ -2,10 +2,16 @@
 # Copies a legacy modpack instance into the git-ignored .reference/ftb-retro/ and
 # decompiles every mod there, for local study of the original behaviour only.
 # Nothing under .reference/ may be committed: the originals are third-party works.
-#   scripts/decompile-modpack.sh "<instance dir>" "<minecraft versions dir>"
+# The instance is the Prism Launcher one (the folder with mmc-pack.json). Minecraft with Forge
+# is built here, plain Minecraft plus the instance's Forge jar mod: launcher jars named
+# after Forge may hold plain Minecraft.
+#   scripts/decompile-modpack.sh "<Prism instance dir>" ["<plain Minecraft 1.2.5 client jar>"]
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-inst="${1:?instance dir}"; versions="${2:?versions dir}"
+inst="${1:?Prism instance dir}"; game="$inst/minecraft"
+vanilla="${2:-$inst/../../libraries/com/mojang/minecraft/1.2.5/minecraft-1.2.5-client.jar}"
+[ -f "$inst/mmc-pack.json" ] && [ -d "$game/mods" ] || { echo "not a Prism instance: $inst" >&2; exit 1; }
+[ -f "$vanilla" ] || { echo "plain Minecraft jar not found: $vanilla" >&2; exit 1; }
 : "${JAVA_HOME:=$(ls -d "$HOME"/.jdks/jdk-25* 2>/dev/null | head -1)}"
 out="$root/.reference/ftb-retro"; tools="$root/.reference/tools"
 vf="$tools/vineflower-1.12.0.jar"
@@ -13,13 +19,50 @@ mkdir -p "$out/original" "$out/decompiled" "$out/logs" "$tools"
 [ -s "$vf" ] || curl -fsSL -m 120 -o "$vf" \
   https://repo1.maven.org/maven2/org/vineflower/vineflower/1.12.0/vineflower-1.12.0.jar
 
-for d in mods jarmods config redpower buildcraft resources; do
-  [ -d "$inst/$d" ] && cp -r "$inst/$d" "$out/original/"
+for d in mods config redpower buildcraft resources; do
+  rm -rf "$out/original/$d"
+  [ -d "$game/$d" ] && cp -r "$game/$d" "$out/original/"
 done
-cp "$inst"/*.props "$inst"/*.json "$inst"/options.txt "$out/original/" 2>/dev/null
-mkdir -p "$out/original/minecraft"
-cp "$versions/1.2.5/1.2.5.jar.orig" "$out/original/minecraft/minecraft-1.2.5-vanilla.jar" 2>/dev/null
-cp "$versions/forge-3.3.8.153/forge-3.3.8.153.jar" "$out/original/minecraft/minecraft-1.2.5-forge.jar" 2>/dev/null
+cp "$game"/*.props "$game"/options.txt "$inst/mmc-pack.json" "$out/original/" 2>/dev/null
+rm -rf "$out/original/jarmods" "$out/original/minecraft"
+mkdir -p "$out/original/jarmods" "$out/original/minecraft"
+
+# Prism stores jar mods under ids; patches/*.json holds their names. Forge goes into the
+# Minecraft jar, the others are mods of their own.
+python3 -I - "$inst" "$vanilla" "$out/original" <<'PY' || exit 1
+import glob, json, os, shutil, sys, zipfile
+
+inst, vanilla, original = sys.argv[1:]
+MARK = "forge/MinecraftForge.class"
+forge = None
+for patch in sorted(glob.glob(os.path.join(glob.escape(inst), "patches", "*.json"))):
+    with open(patch, encoding="utf-8") as f:
+        jar_mods = json.load(f).get("jarMods", [])
+    for mod in jar_mods:
+        src = os.path.join(inst, "jarmods", os.path.basename(mod["MMC-filename"]))
+        with zipfile.ZipFile(src) as z:
+            is_forge = MARK in z.namelist()
+        if is_forge:
+            forge = src
+        else:
+            name = os.path.basename(mod["MMC-displayname"])
+            shutil.copyfile(src, os.path.join(original, "jarmods", name + ".zip"))
+if forge is None:
+    sys.exit("no Forge jar mod in the instance")
+with zipfile.ZipFile(vanilla) as plain, zipfile.ZipFile(forge) as patch:
+    if MARK in plain.namelist():
+        sys.exit("the plain Minecraft jar already holds Forge: " + vanilla)
+    shutil.copyfile(vanilla, os.path.join(original, "minecraft", "minecraft-1.2.5-vanilla.jar"))
+    entries = {}
+    for z in (plain, patch):
+        for info in z.infolist():
+            if not info.is_dir() and not info.filename.startswith("META-INF/"):
+                entries[info.filename] = z.read(info)
+out = os.path.join(original, "minecraft", "minecraft-1.2.5-forge.jar")
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+    for name, data in entries.items():
+        z.writestr(name, data)
+PY
 
 decompile() { # <input jar or dir> <name>
   local dest="$out/decompiled/$2"
