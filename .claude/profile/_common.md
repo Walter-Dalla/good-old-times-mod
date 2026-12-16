@@ -23,6 +23,7 @@ Shared checkout: `git branch --show-current` before committing or switching; wor
 Real Minecraft/Fabric API surface: `scripts/mc-api.sh find <NamePart>` and `scripts/mc-api.sh show <Class> [regex]`; `ABSENT` = not in 26.4; in an agent worktree run the main checkout's copy, `/home/walter/good-old-times/scripts/mc-api.sh` (the worktree has no `.gradle/loom-cache` until its first compile) [docs/fabric-delta/README.md, retro ic2-energy]
 `.reference/` is git-ignored and exists only in the main checkout: a worktree reads `/home/walter/good-old-times/.reference/` [docs/modpack/README.md]
 Original behaviour (read-only spec): `.reference/ftb-retro/decompiled-named/<mod>/` [docs/modpack/README.md]
+Minecraft 1.2.5 with the pack's Forge (what the mods ran on): `.reference/ftb-retro/decompiled-named/minecraft-1.2.5-forge/`; Forge's own classes in its `forge/` folder [docs/modpack/README.md]
 Original files are cited by their real path under `.reference/ftb-retro/decompiled-named/<mod folder>/`, checked with `ls`/`find`, never a short alias such as an ES or MB folder [retro storage-music: 3 lanes]
 With RTK, `tail`/`head` take `-n <k>`, never `-<k>` (the wrapped form rejects it) [retro storage-music es-chest, es-items, mb-sounds]
 Large docs are read by section, never whole: `docs/modpack/ids.md` (400 lines; read Parte 1 and only your mod's `###` section), `docs/modpack/<mod>*.md`, `.impl/<slug>/ANALYSIS.md` and the plugin's `ENVIRONMENT.md`: `grep -n '^#' <file>` then `sed -n <a>,<b>p` [token review 2026-12-12: devs `cat` these whole, 400+ times in 4 runs]
@@ -48,6 +49,7 @@ In an agent worktree RTK is typed by the agent (`rtk read`, `rtk grep`, `rtk ls`
 
 ## Limits
 Original code and texts (lang files, descriptions) under `.reference/` are never committed, quoted at length or copied into `src/`; original textures (sprites) and sounds are reused, copied into `src/main/resources/assets/good-old-times/` and adapted only as the 26.4 format needs (owner, 2026-12-13) [docs/modpack/README.md]
+The original modpack, source of `.reference/ftb-retro/`, is the Prism Launcher instance `Feed The Beast Retro SSP` (path in `docs/modpack/README.md`): read-only [owner 2026-12-15]
 The Windows instances under `/mnt/c/Users/walter/curseforge/` are read-only, except the mods folder of the `good-old-times` profile, where `start-app` copies the mod jar [owner]
 The Minecraft server EULA (the eula file under `run/`) is accepted only by the owner [session]
 No file outside the repo and the scratchpad (exception: the `good-old-times` profile's mods folder above); no secrets [template]
