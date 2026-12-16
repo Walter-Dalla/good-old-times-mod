@@ -42,13 +42,15 @@ Table (an unknown or missing field is an error):
                             {"item": <id>, "min": 1, "max": 1, "fortune": true})
         block, optional:    sound (BlockSoundSets constant, default the game's), instrument
                             (NoteBlockInstrument constant, default none written), block_tags (a list
-                            like tags, only on the block and not on its item)
+                            like tags, only on the block and not on its item; a tag that is also in
+                            the row's tags is refused)
         recipe              optional, one, making this row; "id" is the file name (default: the row's):
             {"type": "shaped", "pattern": ["MM", "MM"], "key": {"M": <ing>}, "count": 4}
             {"type": "shapeless", "in": [<ing>, ...], "count": 1}
             {"type": "smelting", "in": <ing>, "ticks": 200, "xp": 0.1}
                             "category" on a shaped or shapeless one, optional: "building", "redstone",
-                            "equipment" or "misc" (default), the tab of the recipe book
+                            "equipment" or "misc" (default), the tab of the recipe book; refused on a
+                            smelting one
         recipes             optional, in place of recipe: a list of them, each with its own "id" when
                             more than one
         <ing>               an id of this table, "minecraft:<id>" or "#<tag>"
