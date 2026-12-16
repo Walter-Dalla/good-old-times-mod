@@ -80,36 +80,32 @@ public class RoutingStatsScreen extends Screen {
 		graphics.fill(left + 1, top + 1, right - 3, bottom - 3, WHITE);
 		graphics.fill(left + 3, top + 3, right - 3, bottom - 3, LIGHT_GREY);
 		// The rounded corners, pixel by pixel.
-		point(graphics, left + 1, top + 1, BLACK);
-		point(graphics, left + 3, top + 3, WHITE);
-		point(graphics, right - 3, top + 1, BLACK);
-		point(graphics, right - 2, top + 2, BLACK);
-		point(graphics, right - 3, top + 2, LIGHT_GREY);
-		point(graphics, left + 1, bottom - 3, BLACK);
-		point(graphics, left + 2, bottom - 2, BLACK);
-		point(graphics, left + 2, bottom - 3, LIGHT_GREY);
-		point(graphics, right - 2, bottom - 2, BLACK);
-		point(graphics, right - 4, bottom - 4, DARK_GREY);
-	}
-
-	private static void point(GuiGraphicsExtractor graphics, int x, int y, int colour) {
-		graphics.fill(x, y, x + 1, y + 1, colour);
+		LogisticsScreenText.point(graphics, left + 1, top + 1, BLACK);
+		LogisticsScreenText.point(graphics, left + 3, top + 3, WHITE);
+		LogisticsScreenText.point(graphics, right - 3, top + 1, BLACK);
+		LogisticsScreenText.point(graphics, right - 2, top + 2, BLACK);
+		LogisticsScreenText.point(graphics, right - 3, top + 2, LIGHT_GREY);
+		LogisticsScreenText.point(graphics, left + 1, bottom - 3, BLACK);
+		LogisticsScreenText.point(graphics, left + 2, bottom - 2, BLACK);
+		LogisticsScreenText.point(graphics, left + 2, bottom - 3, LIGHT_GREY);
+		LogisticsScreenText.point(graphics, right - 2, bottom - 2, BLACK);
+		LogisticsScreenText.point(graphics, right - 4, bottom - 4, DARK_GREY);
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		super.extractRenderState(graphics);
-		centred(graphics, title, WIDTH / 2, NAME_Y, NAME_COLOUR);
+		LogisticsScreenText.centred(graphics, font, title, left + WIDTH / 2, top + NAME_Y, NAME_COLOUR);
 		label(graphics, "inbound", INBOUND_Y);
 		number(graphics, INBOUND, TRAFFIC_X, INBOUND_Y);
 		label(graphics, "outbound", OUTBOUND_Y);
 		number(graphics, stats.outbound(), TRAFFIC_X, OUTBOUND_Y);
-		centred(graphics, text("session"), SESSION_X, HEADER_Y, TEXT_COLOUR);
-		centred(graphics, text("lifetime"), LIFETIME_X, HEADER_Y, TEXT_COLOUR);
+		LogisticsScreenText.centred(graphics, font, text("session"), left + SESSION_X, top + HEADER_Y, TEXT_COLOUR);
+		LogisticsScreenText.centred(graphics, font, text("lifetime"), left + LIFETIME_X, top + HEADER_Y, TEXT_COLOUR);
 		row(graphics, "sent", stats.session().sent(), stats.lifetime().sent(), SENT_Y);
 		row(graphics, "received", stats.session().received(), stats.lifetime().received(), RECEIVED_Y);
 		row(graphics, "relayed", stats.session().relayed(), stats.lifetime().relayed(), RELAYED_Y);
-		centred(graphics, text("close"), WIDTH / 2, CLOSE_Y, CLOSE_COLOUR);
+		LogisticsScreenText.centred(graphics, font, text("close"), left + WIDTH / 2, top + CLOSE_Y, CLOSE_COLOUR);
 	}
 
 	private static Component text(String key) {
@@ -124,15 +120,11 @@ public class RoutingStatsScreen extends Screen {
 
 	private void label(GuiGraphicsExtractor graphics, String key, int y) {
 		Component label = text(key);
-		graphics.text(font, label, left + LABEL_RIGHT - font.width(label), top + y, TEXT_COLOUR, false);
+		LogisticsScreenText.label(graphics, font, label, left + LABEL_RIGHT - font.width(label), top + y, TEXT_COLOUR);
 	}
 
 	private void number(GuiGraphicsExtractor graphics, long number, int x, int y) {
-		centred(graphics, Component.literal(Long.toString(number)), x, y, TEXT_COLOUR);
-	}
-
-	private void centred(GuiGraphicsExtractor graphics, Component text, int x, int y, int colour) {
-		graphics.text(font, text, left + x - font.width(text) / 2, top + y, colour, false);
+		LogisticsScreenText.centred(graphics, font, Component.literal(Long.toString(number)), left + x, top + y, TEXT_COLOUR);
 	}
 
 	@Override

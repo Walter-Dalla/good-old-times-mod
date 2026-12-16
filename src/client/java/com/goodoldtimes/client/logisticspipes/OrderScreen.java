@@ -193,30 +193,26 @@ public class OrderScreen extends Screen {
 		graphics.fill(left + 1, top + 1, right - 3, bottom - 3, WHITE);
 		graphics.fill(left + 3, top + 3, right - 3, bottom - 3, LIGHT_GREY);
 		// The rounded corners, pixel by pixel.
-		point(graphics, left + 1, top + 1, BLACK);
-		point(graphics, left + 3, top + 3, WHITE);
-		point(graphics, right - 3, top + 1, BLACK);
-		point(graphics, right - 2, top + 2, BLACK);
-		point(graphics, right - 3, top + 2, LIGHT_GREY);
-		point(graphics, left + 1, bottom - 3, BLACK);
-		point(graphics, left + 2, bottom - 2, BLACK);
-		point(graphics, left + 2, bottom - 3, LIGHT_GREY);
-		point(graphics, right - 2, bottom - 2, BLACK);
-		point(graphics, right - 4, bottom - 4, DARK_GREY);
-	}
-
-	private static void point(GuiGraphicsExtractor graphics, int x, int y, int colour) {
-		graphics.fill(x, y, x + 1, y + 1, colour);
+		LogisticsScreenText.point(graphics, left + 1, top + 1, BLACK);
+		LogisticsScreenText.point(graphics, left + 3, top + 3, WHITE);
+		LogisticsScreenText.point(graphics, right - 3, top + 1, BLACK);
+		LogisticsScreenText.point(graphics, right - 2, top + 2, BLACK);
+		LogisticsScreenText.point(graphics, right - 3, top + 2, LIGHT_GREY);
+		LogisticsScreenText.point(graphics, left + 1, bottom - 3, BLACK);
+		LogisticsScreenText.point(graphics, left + 2, bottom - 2, BLACK);
+		LogisticsScreenText.point(graphics, left + 2, bottom - 3, LIGHT_GREY);
+		LogisticsScreenText.point(graphics, right - 2, bottom - 2, BLACK);
+		LogisticsScreenText.point(graphics, right - 4, bottom - 4, DARK_GREY);
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
-		label(graphics, title, OrderGeometry.titleX(font.width(title)), OrderGeometry.HEADER_Y);
-		centred(graphics, text("page", page + 1, list.pages()), OrderGeometry.PAGE_X, OrderGeometry.HEADER_Y);
-		centred(graphics, text("amount"), OrderGeometry.CENTRE_X, OrderGeometry.AMOUNT_LABEL_Y);
-		centred(graphics, Component.literal(Integer.toString(amount)), OrderGeometry.CENTRE_X, OrderGeometry.AMOUNT_Y);
+		LogisticsScreenText.label(graphics, font, title, left + OrderGeometry.titleX(font.width(title)), top + OrderGeometry.HEADER_Y, TEXT_COLOUR);
+		LogisticsScreenText.centred(graphics, font, text("page", page + 1, list.pages()), left + OrderGeometry.PAGE_X, top + OrderGeometry.HEADER_Y, TEXT_COLOUR);
+		LogisticsScreenText.centred(graphics, font, text("amount"), left + OrderGeometry.CENTRE_X, top + OrderGeometry.AMOUNT_LABEL_Y, TEXT_COLOUR);
+		LogisticsScreenText.centred(graphics, font, Component.literal(Integer.toString(amount)), left + OrderGeometry.CENTRE_X, top + OrderGeometry.AMOUNT_Y, TEXT_COLOUR);
 		if (selected != null) {
-			centred(graphics, fitted(selected.stack(1).getHoverName()), OrderGeometry.CENTRE_X, OrderGeometry.NAME_Y);
+			LogisticsScreenText.centred(graphics, font, fitted(selected.stack(1).getHoverName()), left + OrderGeometry.CENTRE_X, top + OrderGeometry.NAME_Y, TEXT_COLOUR);
 		}
 		Box grid = OrderGeometry.GRID;
 		graphics.fill(left + grid.x(), top + grid.y(), left + grid.right(), top + grid.bottom(), MIDDLE_GREY);
@@ -253,14 +249,6 @@ public class OrderScreen extends Screen {
 		int room = OrderGeometry.NAME_WIDTH - font.width(CommonComponents.ELLIPSIS);
 		String whole = name.getString();
 		return Component.literal(font.substrByWidth(name, room).getString(whole.length())).append(CommonComponents.ELLIPSIS);
-	}
-
-	private void label(GuiGraphicsExtractor graphics, Component text, int x, int y) {
-		graphics.text(font, text, left + x, top + y, TEXT_COLOUR, false);
-	}
-
-	private void centred(GuiGraphicsExtractor graphics, Component text, int x, int y) {
-		label(graphics, text, x - font.width(text) / 2, y);
 	}
 
 	/** A click on an empty cell chooses nothing. */
