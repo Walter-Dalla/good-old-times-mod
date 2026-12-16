@@ -2,6 +2,7 @@ package com.goodoldtimes.client.buildcraft;
 
 import com.goodoldtimes.buildcraft.BlueprintLibraryMenu;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
+import com.goodoldtimes.client.ClientRegistries;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
@@ -18,10 +19,10 @@ final class BuildCraftBlueprintsClient {
 	}
 
 	static void register() {
-		MenuScreens.register(BuildCraftClient.screens(), BuildCraftBlueprints.architectTableMenu(), ArchitectScreen::new);
-		MenuScreens.register(BuildCraftClient.screens(), BuildCraftBlueprints.builderMenu(), BuilderScreen::new);
-		BlockEntityRenderers.register(BuildCraftClient.renderers(), BuildCraftBlueprints.BUILDER_BLOCK_ENTITY, BuilderRenderer::new);
-		MenuScreens.register(BuildCraftClient.screens(), BuildCraftBlueprints.blueprintLibraryMenu(), BlueprintLibraryScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), BuildCraftBlueprints.architectTableMenu(), ArchitectScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), BuildCraftBlueprints.builderMenu(), BuilderScreen::new);
+		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), BuildCraftBlueprints.BUILDER_BLOCK_ENTITY, BuilderRenderer::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), BuildCraftBlueprints.blueprintLibraryMenu(), BlueprintLibraryScreen::new);
 		ClientPlayNetworking.registerGlobalReceiver(BlueprintLibraryMenu.PagePayload.TYPE, (payload, context) -> {
 			if (context.player().containerMenu instanceof BlueprintLibraryMenu menu) {
 				menu.acceptPage(payload);

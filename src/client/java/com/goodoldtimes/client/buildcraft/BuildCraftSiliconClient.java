@@ -1,6 +1,7 @@
 package com.goodoldtimes.client.buildcraft;
 
 import com.goodoldtimes.buildcraft.BuildCraftSilicon;
+import com.goodoldtimes.client.ClientRegistries;
 
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -14,7 +15,7 @@ final class BuildCraftSiliconClient {
 	}
 
 	static void register() {
-		MenuScreens.register(BuildCraftClient.screens(), BuildCraftSilicon.assemblyTableMenu(), AssemblyTableScreen::new);
-		BlockEntityRenderers.register(BuildCraftClient.renderers(), BuildCraftSilicon.LASER_BLOCK_ENTITY, LaserRenderer::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), BuildCraftSilicon.assemblyTableMenu(), AssemblyTableScreen::new);
+		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), BuildCraftSilicon.LASER_BLOCK_ENTITY, LaserRenderer::new);
 	}
 }
