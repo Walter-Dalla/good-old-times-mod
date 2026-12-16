@@ -1,6 +1,7 @@
 package com.goodoldtimes.client.datagen;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
@@ -13,7 +14,6 @@ import com.goodoldtimes.ic2.LuminatorBlock;
 import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.ic2.energy.TransformerTier;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -195,35 +195,12 @@ final class Ic2DevicesData {
 
 		/** A model of one box, every face showing {@code texture}. */
 		private static JsonObject boxModel(int[] box, Identifier texture) {
-			JsonObject model = new JsonObject();
-			model.addProperty("parent", "minecraft:block/block");
+			JsonObject model = BoxModels.model(BoxModels.BLOCK,
+					BoxModels.textures("particle", texture.toString(), "lamp", texture.toString()),
+					List.of(BoxModels.element(new int[] {box[0], box[1], box[2]}, new int[] {box[3], box[4], box[5]},
+							BoxModels.faces("#lamp", "#lamp", "#lamp"))));
 			model.addProperty("ambientocclusion", false);
-			JsonObject textures = new JsonObject();
-			textures.addProperty("particle", texture.toString());
-			textures.addProperty("lamp", texture.toString());
-			model.add("textures", textures);
-			JsonObject element = new JsonObject();
-			element.add("from", vector(box[0], box[1], box[2]));
-			element.add("to", vector(box[3], box[4], box[5]));
-			JsonObject faces = new JsonObject();
-			for (Direction face : Direction.values()) {
-				JsonObject side = new JsonObject();
-				side.addProperty("texture", "#lamp");
-				faces.add(face.getSerializedName(), side);
-			}
-			element.add("faces", faces);
-			JsonArray elements = new JsonArray();
-			elements.add(element);
-			model.add("elements", elements);
 			return model;
-		}
-
-		private static JsonArray vector(int x, int y, int z) {
-			JsonArray vector = new JsonArray();
-			vector.add(x);
-			vector.add(y);
-			vector.add(z);
-			return vector;
 		}
 
 		/** One column model, {@code block/<id>_side} around and {@code block/<id>_top} on top and bottom, for every state and the item. */

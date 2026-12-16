@@ -1,5 +1,7 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -8,7 +10,6 @@ import com.goodoldtimes.buildcraft.BuildCraftItems;
 import com.goodoldtimes.buildcraft.FillerBlock;
 import com.goodoldtimes.buildcraft.LandMarkBlock;
 import com.goodoldtimes.buildcraft.PathMarkBlock;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -174,66 +175,18 @@ final class BuildCraftBuildersData {
 
 		/** The post: {@code side} on the four long faces and the foot, {@code tip} on the top face. */
 		private static JsonObject post(Identifier side, Identifier tip) {
-			JsonObject model = new JsonObject();
-			model.addProperty("parent", "minecraft:block/block");
-			JsonObject textures = new JsonObject();
-			textures.addProperty("particle", side.toString());
-			textures.addProperty("side", side.toString());
-			textures.addProperty("tip", tip.toString());
-			model.add("textures", textures);
-			JsonObject element = new JsonObject();
-			element.add("from", vector(LOW, 0, LOW));
-			element.add("to", vector(HIGH, LENGTH, HIGH));
-			JsonObject faces = new JsonObject();
-			for (Direction face : Direction.values()) {
-				JsonObject entry = new JsonObject();
-				entry.addProperty("texture", face == Direction.UP ? "#tip" : "#side");
-				faces.add(face.getSerializedName(), entry);
-			}
-			element.add("faces", faces);
-			JsonArray elements = new JsonArray();
-			elements.add(element);
-			model.add("elements", elements);
-			return model;
+			return BoxModels.model(BoxModels.BLOCK,
+					BoxModels.textures("particle", side.toString(), "side", side.toString(), "tip", tip.toString()),
+					List.of(BoxModels.element(new double[] {LOW, 0, LOW}, new double[] {HIGH, LENGTH, HIGH},
+							BoxModels.faces("#side", "#tip", "#side"), Map.of(), List.of())));
 		}
 
 		/** A full cube: {@code bottom} down, {@code top} up, {@code side} on the other four faces. */
 		private static JsonObject cube(Identifier bottom, Identifier top, Identifier side) {
-			JsonObject model = new JsonObject();
-			model.addProperty("parent", "minecraft:block/block");
-			JsonObject textures = new JsonObject();
-			textures.addProperty("particle", side.toString());
-			textures.addProperty("bottom", bottom.toString());
-			textures.addProperty("top", top.toString());
-			textures.addProperty("side", side.toString());
-			model.add("textures", textures);
-			JsonObject element = new JsonObject();
-			element.add("from", vector(0, 0, 0));
-			element.add("to", vector(16, 16, 16));
-			JsonObject faces = new JsonObject();
-			for (Direction face : Direction.values()) {
-				JsonObject entry = new JsonObject();
-				entry.addProperty("texture", switch (face) {
-					case DOWN -> "#bottom";
-					case UP -> "#top";
-					default -> "#side";
-				});
-				entry.addProperty("cullface", face.getSerializedName());
-				faces.add(face.getSerializedName(), entry);
-			}
-			element.add("faces", faces);
-			JsonArray elements = new JsonArray();
-			elements.add(element);
-			model.add("elements", elements);
-			return model;
-		}
-
-		private static JsonArray vector(double x, double y, double z) {
-			JsonArray vector = new JsonArray();
-			vector.add(x);
-			vector.add(y);
-			vector.add(z);
-			return vector;
+			return BoxModels.model(BoxModels.BLOCK,
+					BoxModels.textures("particle", side.toString(), "bottom", bottom.toString(), "top", top.toString(), "side", side.toString()),
+					List.of(BoxModels.element(new double[] {0, 0, 0}, new double[] {16, 16, 16},
+							BoxModels.faces("#bottom", "#top", "#side"), Map.of(), BoxModels.FACES)));
 		}
 
 		@Override
