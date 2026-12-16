@@ -102,6 +102,7 @@ class LogisticsLangTest {
 		{"message.good-old-times.logistics.request_loop", "Request cancelled: the recipes form a loop.", "Pedido cancelado: as receitas formam um ciclo."},
 		{"gate.good-old-times.trigger.logistics_supplier_failed", "Supplier request failed", "Pedido do fornecedor falhou"},
 		{"gate.good-old-times.action.logistics_disable_pipe", "Disable pipe", "Desativar cano"},
+		{"itemGroup.good-old-times.logisticspipes", "Logistics Pipes", "Logistics Pipes"},
 	};
 
 	private static Map<String, String> load(String file) throws IOException {

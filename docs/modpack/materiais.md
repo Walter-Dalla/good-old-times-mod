@@ -6,9 +6,23 @@ Código: pacote `com.goodoldtimes.core` (`CoreBlocks`, `CoreItems`, `CoreTags`);
 
 ## O que havia no modpack
 
-- **Dois minérios de estanho.** O IndustrialCraft 2 tinha o seu (dureza 3, resistência a explosão 5, picareta de pedra ou melhor para quebrar) e o RedPower 2 tinha outro, uma variante do seu bloco de minérios (mesma dureza e resistência, qualquer picareta). Os dois soltavam o próprio bloco ao serem quebrados e os dois viravam lingote de estanho na fornalha.
+- **Dois minérios de estanho no mundo.** O IndustrialCraft 2 tinha o seu (dureza 3, resistência a explosão 5, picareta de pedra ou melhor para quebrar) e o RedPower 2 tinha outro, uma variante do seu bloco de minérios (mesma dureza e resistência, qualquer picareta). Os dois soltavam o próprio bloco ao serem quebrados e os dois viravam lingote de estanho na fornalha. O Forestry registrava um terceiro, que o modpack não gerava (ver [Quem registrava cada material](#quem-registrava-cada-material)).
 - **Lingote e bloco de estanho.** No IndustrialCraft 2, nove lingotes formavam um bloco de estanho (dureza 4, som de metal) e o bloco voltava a nove lingotes na bancada.
 - **Bronze.** O lingote de bronze só saía do IndustrialCraft 2, fundindo o pó de bronze, que se fazia na bancada misturando pó de cobre e pó de estanho. O Forestry também tinha uma receita de bronze, desligada na configuração do modpack.
+
+## Quem registrava cada material
+
+Cada material compartilhado aparece na aba criativa de todo mod do modpack que tinha o seu (regra do dono, 2026-12-13). Quem preenche as abas é `CoreCreativeTab.register()`, antes dos itens de qualquer mod, e por isso os metais vêm primeiro em cada uma.
+
+| Material | Mods do modpack que o registravam | Abas criativas aqui |
+|---|---|---|
+| Minério de estanho (`good-old-times:tin_ore`) | IndustrialCraft 2, Forestry, RedPower 2 (World) | IndustrialCraft 2, Forestry, RedPower 2 World |
+| Lingote de estanho (`good-old-times:tin_ingot`) | IndustrialCraft 2, Forestry, RedPower 2 (Core) | IndustrialCraft 2, Forestry, RedPower 2 Core |
+| Bloco de estanho (`good-old-times:tin_block`) | IndustrialCraft 2 | IndustrialCraft 2 |
+| Lingote de bronze (`good-old-times:bronze_ingot`) | IndustrialCraft 2, Forestry | IndustrialCraft 2, Forestry |
+| Lingote de prata (`good-old-times:silver_ingot`) | RedPower 2 (Core) | RedPower 2 Core |
+
+O Forestry tinha dois minérios de estanho. O antigo, um bloco só dele para mundos de versões anteriores, está desligado na configuração do modpack (`world.register.tinBlock=false`). O outro é uma variante do bloco de recursos, ao lado da apatita e do cobre: era registrado sempre e aparecia no modo criativo, e só a sua geração no mundo estava desligada (`world.generate.tin=false`). É por ele que o minério está na aba do Forestry.
 
 ## O que este mod faz
 
@@ -29,7 +43,7 @@ Nenhum minério solta metal bruto: os dois blocos soltam a si mesmos, como em 1.
 
 Resistência a explosão: a 1.2.5 guardava o valor configurado multiplicado por 3 e o lia dividido por 5; os blocos de hoje guardam o valor efetivo. O 5 do minério vira 3 na escala atual, o mesmo do minério de ferro do jogo (conferido nos jars da 26.4 e no gametest `CoreGameTests.tinOreResistsLikeIronOre`). O bloco de estanho não definia resistência, então ela seguia a dureza (dureza x 5 na escala antiga), o que dá 4 hoje.
 
-Na aba criativa, os quatro aparecem depois do lingote de prata, nesta ordem: minério, bloco, lingote de estanho, lingote de bronze.
+Na aba criativa antiga (`good-old-times:main`), os quatro aparecem depois do lingote de prata, nesta ordem: minério, bloco, lingote de estanho, lingote de bronze.
 
 ### Receitas
 

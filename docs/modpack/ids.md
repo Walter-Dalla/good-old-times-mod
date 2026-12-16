@@ -35,6 +35,24 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
 | `good-old-times:main` | aba criativa | `core` | pending-001-014 |
+| `good-old-times:ironchests` | aba criativa | `core` | technical-fixes |
+| `good-old-times:ic2` | aba criativa | `core` | technical-fixes |
+| `good-old-times:advancedmachines` | aba criativa | `core` | technical-fixes |
+| `good-old-times:compactsolars` | aba criativa | `core` | technical-fixes |
+| `good-old-times:buildcraft_core` | aba criativa | `core` | technical-fixes |
+| `good-old-times:buildcraft_builders` | aba criativa | `core` | technical-fixes |
+| `good-old-times:buildcraft_energy` | aba criativa | `core` | technical-fixes |
+| `good-old-times:buildcraft_factory` | aba criativa | `core` | technical-fixes |
+| `good-old-times:buildcraft_transport` | aba criativa | `core` | technical-fixes |
+| `good-old-times:buildcraft_silicon` | aba criativa | `core` | technical-fixes |
+| `good-old-times:logisticspipes` | aba criativa | `core` | technical-fixes |
+| `good-old-times:forestry` | aba criativa | `core` | technical-fixes |
+| `good-old-times:redpower_core` | aba criativa | `core` | technical-fixes |
+| `good-old-times:redpower_world` | aba criativa | `core` | technical-fixes |
+| `good-old-times:redpower_lighting` | aba criativa | `core` | technical-fixes |
+| `good-old-times:enderstorage` | aba criativa | `core` | technical-fixes |
+| `good-old-times:portalgun` | aba criativa | `core` | technical-fixes |
+| `good-old-times:musicbox` | aba criativa | `core` | technical-fixes |
 | `good-old-times:silver_ingot` | item | `core` | pending-001-014 |
 | `good-old-times:tin_ore` | bloco | `core` | core-foundation |
 | `good-old-times:tin_ore` | item | `core` | core-foundation |
