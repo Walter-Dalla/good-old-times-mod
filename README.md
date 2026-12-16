@@ -82,4 +82,4 @@ A implementação antiga, para Minecraft 1.20.1, está na branch `1.20.1` e serv
 
 O código e os textos deste repositório são escritos do zero e publicados sob [CC0 1.0](LICENSE).
 
-As texturas e os sons vêm dos mods originais e pertencem aos seus autores; a CC0 não se aplica a eles. Os jars e o código descompilado do modpack ficam em `.reference/`, fora do git. Como gerar esse material a partir de uma instância do FTB Retro SSP: [`docs/modpack/README.md`](docs/modpack/README.md).
+As texturas e os sons vêm dos mods originais e pertencem aos seus autores; a CC0 não se aplica a eles. As texturas do Iron Chests 3.4.2.28 são de cpw, importadas por `tools/import-original-textures.py`. Os jars e o código descompilado do modpack ficam em `.reference/`, fora do git. Como gerar esse material a partir de uma instância do FTB Retro SSP: [`docs/modpack/README.md`](docs/modpack/README.md).
