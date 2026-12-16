@@ -1,12 +1,15 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import com.goodoldtimes.core.FeatureStepArea;
 import com.goodoldtimes.redpower.MarbleFeature;
 import com.goodoldtimes.redpower.RedPowerStone;
 import com.goodoldtimes.redpower.VolcanoFeature;
 import com.goodoldtimes.redpower.world.MarbleVein;
 import com.goodoldtimes.redpower.world.Volcano;
+import com.mojang.serialization.MapCodec;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -25,10 +28,14 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelWriter;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.material.Fluids;
 
 /** In-world checks of the RedPower 2 marble and basalt blocks and the volcano. */
@@ -280,6 +287,88 @@ public class RedPowerStoneGameTests {
 					}
 				}
 			}
+		}
+	}
+
+	/**
+	 * A feature step reaches the chunk of its origin and the eight around it. The block stays in the
+	 * structure and the origin moves, on each side of each axis, from the last column that reaches
+	 * the block to the next one: out of reach the block reads as the outside state and is not written.
+	 */
+	@GameTest
+	public void featureStepAreaEndsOneChunkAway(GameTestHelper helper) {
+		BlockPos spot = new BlockPos(3, 2, 3);
+		BlockPos at = helper.absolutePos(spot);
+		int minX = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(at.getX()));
+		int minZ = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(at.getZ()));
+		for (boolean checksHeight : List.of(true, false)) {
+			checkReach(helper, spot, new BlockPos(minX - 16, at.getY(), at.getZ()), checksHeight, true);
+			checkReach(helper, spot, new BlockPos(minX - 17, at.getY(), at.getZ()), checksHeight, false);
+			checkReach(helper, spot, new BlockPos(minX + 31, at.getY(), at.getZ()), checksHeight, true);
+			checkReach(helper, spot, new BlockPos(minX + 32, at.getY(), at.getZ()), checksHeight, false);
+			checkReach(helper, spot, new BlockPos(at.getX(), at.getY(), minZ - 16), checksHeight, true);
+			checkReach(helper, spot, new BlockPos(at.getX(), at.getY(), minZ - 17), checksHeight, false);
+			checkReach(helper, spot, new BlockPos(at.getX(), at.getY(), minZ + 31), checksHeight, true);
+			checkReach(helper, spot, new BlockPos(at.getX(), at.getY(), minZ + 32), checksHeight, false);
+		}
+		helper.succeed();
+	}
+
+	private static void checkReach(GameTestHelper helper, BlockPos spot, BlockPos origin, boolean checksHeight, boolean reached) {
+		helper.setBlock(spot, Blocks.STONE);
+		BlockPos at = helper.absolutePos(spot);
+		String where = "from the origin " + origin + " the block at " + at + ", checksHeight " + checksHeight + ", ";
+		FeatureStepArea area = new FeatureStepArea(helper.getLevel(), new MarbleFeature(), origin, Blocks.SPONGE.defaultBlockState(), checksHeight);
+		check(helper, area.inReach(at.getX(), at.getZ()) == reached, where + "inReach is " + !reached);
+		BlockState read = area.state(at.getX(), at.getY(), at.getZ());
+		check(helper, read.is(reached ? Blocks.STONE : Blocks.SPONGE), where + "reads as " + read);
+		area.set(at.getX(), at.getY(), at.getZ(), RedPowerStone.MARBLE.defaultBlockState());
+		check(helper, helper.getBlockState(spot).is(reached ? RedPowerStone.MARBLE : Blocks.STONE), where + "is " + helper.getBlockState(spot) + " after the write");
+	}
+
+	/**
+	 * The lowest and the highest block of the world are read and written, the ones past them never
+	 * written; those read as the outside state with {@code checksHeight} and as the level's answer
+	 * without it. The writes are only noted down: they would fall outside the structure.
+	 */
+	@GameTest
+	public void featureStepAreaEndsAtTheBuildHeight(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(new BlockPos(3, 2, 3));
+		int x = at.getX();
+		int z = at.getZ();
+		BlockState outside = Blocks.SPONGE.defaultBlockState();
+		for (boolean checksHeight : List.of(true, false)) {
+			NotedWrites writes = new NotedWrites(new ArrayList<>());
+			FeatureStepArea area = new FeatureStepArea(level, writes, at, outside, checksHeight);
+			for (int y : new int[] {level.getMinY() - 1, level.getMinY(), level.getMaxY(), level.getMaxY() + 1}) {
+				boolean inside = y >= level.getMinY() && y <= level.getMaxY();
+				BlockState expected = inside || !checksHeight ? level.getBlockState(new BlockPos(x, y, z)) : outside;
+				BlockState read = area.state(x, y, z);
+				check(helper, read == expected, "Y " + y + ", checksHeight " + checksHeight + ", reads as " + read + ", not " + expected);
+				area.set(x, y, z, RedPowerStone.MARBLE.defaultBlockState());
+			}
+			List<BlockPos> expected = List.of(new BlockPos(x, level.getMinY(), z), new BlockPos(x, level.getMaxY(), z));
+			check(helper, writes.positions().equals(expected), "checksHeight " + checksHeight + ", written: " + writes.positions());
+		}
+		helper.succeed();
+	}
+
+	/** A feature that notes where it is told to write and changes nothing. */
+	private record NotedWrites(List<BlockPos> positions) implements Feature {
+		@Override
+		public MapCodec<MarbleFeature> codec() {
+			return MarbleFeature.CODEC;
+		}
+
+		@Override
+		public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
+			return false;
+		}
+
+		@Override
+		public void setBlock(LevelWriter level, BlockPos pos, BlockState state) {
+			positions.add(pos);
 		}
 	}
 

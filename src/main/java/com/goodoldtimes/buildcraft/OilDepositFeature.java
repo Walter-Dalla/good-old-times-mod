@@ -1,10 +1,10 @@
 package com.goodoldtimes.buildcraft;
 
 import com.goodoldtimes.buildcraft.world.OilDeposit;
+import com.goodoldtimes.core.FeatureStepArea;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -23,12 +23,6 @@ import net.minecraft.world.level.levelgen.feature.Feature;
  */
 public record OilDepositFeature() implements Feature {
 	public static final MapCodec<OilDepositFeature> CODEC = MapCodec.unit(OilDepositFeature::new);
-
-	/**
-	 * Chunks around the generating one that the feature step may write, read from
-	 * {@code ChunkPyramid}'s {@code blockStateWriteRadius(1)} for the features status.
-	 */
-	public static final int WRITE_RADIUS_CHUNKS = 1;
 
 	@Override
 	public MapCodec<OilDepositFeature> codec() {
@@ -72,51 +66,37 @@ public record OilDepositFeature() implements Feature {
 	 */
 	public static final class LevelWorld implements OilDeposit.World {
 		private final WorldGenLevel level;
-		private final Feature feature;
-		private final int chunkX;
-		private final int chunkZ;
-		private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		private final FeatureStepArea area;
 
 		public LevelWorld(WorldGenLevel level, Feature feature, BlockPos origin) {
 			this.level = level;
-			this.feature = feature;
-			this.chunkX = SectionPos.blockToSectionCoord(origin.getX());
-			this.chunkZ = SectionPos.blockToSectionCoord(origin.getZ());
-		}
-
-		private boolean inReach(int x, int z) {
-			return Math.abs(SectionPos.blockToSectionCoord(x) - chunkX) <= WRITE_RADIUS_CHUNKS
-					&& Math.abs(SectionPos.blockToSectionCoord(z) - chunkZ) <= WRITE_RADIUS_CHUNKS;
-		}
-
-		private BlockState state(int x, int y, int z) {
-			return inReach(x, z) ? level.getBlockState(cursor.set(x, y, z)) : Blocks.AIR.defaultBlockState();
+			this.area = new FeatureStepArea(level, feature, origin, Blocks.AIR.defaultBlockState(), false);
 		}
 
 		@Override
 		public boolean isAir(int x, int y, int z) {
-			return state(x, y, z).isAir();
+			return area.state(x, y, z).isAir();
 		}
 
 		@Override
 		public boolean isOil(int x, int y, int z) {
-			return state(x, y, z).is(BuildCraftFluids.OIL_BLOCK);
+			return area.state(x, y, z).is(BuildCraftFluids.OIL_BLOCK);
 		}
 
 		@Override
 		public boolean isWater(int x, int y, int z) {
-			return state(x, y, z).is(Blocks.WATER);
+			return area.state(x, y, z).is(Blocks.WATER);
 		}
 
 		/** Plain sand only, as 1.2.5's single sand block. */
 		@Override
 		public boolean isSand(int x, int y, int z) {
-			return state(x, y, z).is(Blocks.SAND);
+			return area.state(x, y, z).is(Blocks.SAND);
 		}
 
 		@Override
 		public boolean isCanopy(int x, int y, int z) {
-			BlockState state = state(x, y, z);
+			BlockState state = area.state(x, y, z);
 			return state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || state.is(Blocks.GRASS_BLOCK);
 		}
 
@@ -128,19 +108,12 @@ public record OilDepositFeature() implements Feature {
 
 		@Override
 		public void setOil(int x, int y, int z) {
-			set(x, y, z, BuildCraftFluids.OIL_BLOCK.defaultBlockState());
+			area.set(x, y, z, BuildCraftFluids.OIL_BLOCK.defaultBlockState());
 		}
 
 		@Override
 		public void setAir(int x, int y, int z) {
-			set(x, y, z, Blocks.AIR.defaultBlockState());
-		}
-
-		private void set(int x, int y, int z, BlockState state) {
-			BlockPos pos = new BlockPos(x, y, z);
-			if (inReach(x, z) && !level.isOutsideBuildHeight(pos) && level.ensureCanWrite(pos)) {
-				feature.setBlock(level, pos, state);
-			}
+			area.set(x, y, z, Blocks.AIR.defaultBlockState());
 		}
 	}
 }

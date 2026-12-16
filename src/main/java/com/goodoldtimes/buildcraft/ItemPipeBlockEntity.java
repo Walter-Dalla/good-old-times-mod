@@ -936,25 +936,11 @@ public class ItemPipeBlockEntity extends GenericPipeBlockEntity {
 	}
 
 	static MjSide side(Direction direction) {
-		return switch (direction) {
-			case DOWN -> MjSide.DOWN;
-			case UP -> MjSide.UP;
-			case NORTH -> MjSide.NORTH;
-			case SOUTH -> MjSide.SOUTH;
-			case WEST -> MjSide.WEST;
-			case EAST -> MjSide.EAST;
-		};
+		return MjSides.of(direction);
 	}
 
 	static Direction direction(MjSide side) {
-		return switch (side) {
-			case DOWN -> Direction.DOWN;
-			case UP -> Direction.UP;
-			case NORTH -> Direction.NORTH;
-			case SOUTH -> Direction.SOUTH;
-			case WEST -> Direction.WEST;
-			case EAST -> Direction.EAST;
-		};
+		return MjSides.direction(side);
 	}
 
 	/** What the world says around the pipe when an item reaches the centre. */

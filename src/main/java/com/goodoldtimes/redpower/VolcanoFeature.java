@@ -1,5 +1,6 @@
 package com.goodoldtimes.redpower;
 
+import com.goodoldtimes.core.FeatureStepArea;
 import com.goodoldtimes.redpower.world.Volcano;
 import com.mojang.serialization.MapCodec;
 
@@ -43,11 +44,11 @@ public record VolcanoFeature() implements Feature {
 	/** The rule's world over a level; nothing outside the chunk of the origin and its neighbours is replaceable. */
 	public static final class LevelWorld implements Volcano.World {
 		private final WorldGenLevel level;
-		private final MarbleFeature.StepArea area;
+		private final FeatureStepArea area;
 
 		public LevelWorld(WorldGenLevel level, Feature feature, BlockPos origin) {
 			this.level = level;
-			this.area = new MarbleFeature.StepArea(level, feature, origin);
+			this.area = new FeatureStepArea(level, feature, origin, Blocks.BEDROCK.defaultBlockState(), true);
 		}
 
 		@Override
