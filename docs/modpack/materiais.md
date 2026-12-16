@@ -43,7 +43,7 @@ Nenhum minério solta metal bruto: os dois blocos soltam a si mesmos, como em 1.
 
 Resistência a explosão: a 1.2.5 guardava o valor configurado multiplicado por 3 e o lia dividido por 5; os blocos de hoje guardam o valor efetivo. O 5 do minério vira 3 na escala atual, o mesmo do minério de ferro do jogo (conferido nos jars da 26.4 e no gametest `CoreGameTests.tinOreResistsLikeIronOre`). O bloco de estanho não definia resistência, então ela seguia a dureza (dureza x 5 na escala antiga), o que dá 4 hoje.
 
-Na aba criativa antiga (`good-old-times:main`), os quatro aparecem depois do lingote de prata, nesta ordem: minério, bloco, lingote de estanho, lingote de bronze.
+Cada um aparece na aba criativa de cada mod que o registrava, antes dos itens do próprio mod: ver [Quem registrava cada material](#quem-registrava-cada-material).
 
 ### Receitas
 
