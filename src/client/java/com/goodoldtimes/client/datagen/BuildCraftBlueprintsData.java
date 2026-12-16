@@ -7,7 +7,6 @@ import com.goodoldtimes.buildcraft.BlueprintItem;
 import com.goodoldtimes.buildcraft.BuildCraftBlueprints;
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
 import com.goodoldtimes.buildcraft.BuildCraftItems;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -23,7 +22,6 @@ import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -154,40 +152,7 @@ final class BuildCraftBlueprintsData {
 		/** A full cube, one texture per face. */
 		private static JsonObject cube(Identifier down, Identifier up, Identifier north, Identifier south, Identifier west,
 				Identifier east) {
-			JsonObject model = new JsonObject();
-			model.addProperty("parent", "minecraft:block/block");
-			JsonObject textures = new JsonObject();
-			textures.addProperty("particle", west.toString());
-			textures.addProperty("down", down.toString());
-			textures.addProperty("up", up.toString());
-			textures.addProperty("north", north.toString());
-			textures.addProperty("south", south.toString());
-			textures.addProperty("west", west.toString());
-			textures.addProperty("east", east.toString());
-			model.add("textures", textures);
-			JsonObject element = new JsonObject();
-			element.add("from", vector(0, 0, 0));
-			element.add("to", vector(16, 16, 16));
-			JsonObject faces = new JsonObject();
-			for (Direction face : Direction.values()) {
-				JsonObject side = new JsonObject();
-				side.addProperty("texture", "#" + face.getSerializedName());
-				side.addProperty("cullface", face.getSerializedName());
-				faces.add(face.getSerializedName(), side);
-			}
-			element.add("faces", faces);
-			JsonArray elements = new JsonArray();
-			elements.add(element);
-			model.add("elements", elements);
-			return model;
-		}
-
-		private static JsonArray vector(int x, int y, int z) {
-			JsonArray vector = new JsonArray();
-			vector.add(x);
-			vector.add(y);
-			vector.add(z);
-			return vector;
+			return BoxModels.cube(down.toString(), up.toString(), north.toString(), south.toString(), west.toString(), east.toString());
 		}
 
 		@Override
