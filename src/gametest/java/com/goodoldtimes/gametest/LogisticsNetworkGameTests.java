@@ -378,8 +378,10 @@ public class LogisticsNetworkGameTests {
 	/**
 	 * When the server stops, every network and every display is forgotten, and a pipe placed later
 	 * joins a network of its own. The stop is told to the whole mod, and the networks of all the
-	 * dimensions go, so the test is in the Nether: no test of the Overworld runs beside it. The start
-	 * that follows gives back to the rest of the mod what it keeps of a running server.
+	 * dimensions go, so the test is in the Nether: no test of the Overworld runs beside it. The other
+	 * tests in the Nether do: none of them may read a network, an order screen, a remote or the wind,
+	 * which the stop forgets and nothing restores. The start that follows gives the running server
+	 * back to the Ender Storage.
 	 */
 	@GameTest(dimension = "minecraft:the_nether", maxTicks = 100)
 	public void networkIsEmptyAfterTheServerStopHook(GameTestHelper helper) {
