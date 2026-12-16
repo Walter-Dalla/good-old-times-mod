@@ -64,9 +64,9 @@ public final class AdvancedMachines {
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
 		for (AdvancedKind kind : AdvancedKind.values()) {
-			CoreCreativeTab.add(ITEMS.get(kind));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.ADVANCED_MACHINES, ITEMS.get(kind));
 		}
-		CoreCreativeTab.add(REFINED_IRON_DUST);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.ADVANCED_MACHINES, REFINED_IRON_DUST);
 		Ic2Energy.EU.registerSelf(ADVANCED_MACHINE);
 		Ic2Sounds.blockOperation(block(AdvancedKind.ROTARY_MACERATOR), Ic2Sounds.MACERATOR_OP, Ic2Sounds.INTERRUPT_ONE);
 		Ic2Sounds.blockOperation(block(AdvancedKind.SINGULARITY_COMPRESSOR), Ic2Sounds.COMPRESSOR_OP, Ic2Sounds.INTERRUPT_ONE);
