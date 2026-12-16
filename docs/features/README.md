@@ -6,7 +6,7 @@ Um arquivo por mod recriado que já tem código próprio; os demais ficam só no
 |---|---|---|
 | [core.md](core.md) | Base comum | core, base do mod, fundação, aba criativa, estanho, bronze |
 | [ironchests.md](ironchests.md) | Iron Chests | iron chests, baú de ferro, baús, upgrade de baú, ironchests |
-| [ic2.md](ic2.md) | IndustrialCraft 2 | ic2, industrialcraft, EU, cabo, máquina, gerador, reator, item elétrico, chave inglesa, plantações, explosivos |
+| [ic2.md](ic2.md) | IndustrialCraft 2 | ic2, industrialcraft, EU, cabo, máquina, macerador, extrator, compressor, fornalha elétrica, reciclador, gerador, reator, item elétrico, chave inglesa, plantações, explosivos |
 | [advancedmachines.md](advancedmachines.md) | Advanced Machines | advanced machines, máquina avançada, macerador rotativo, advancedmachines |
 | [buildcraft.md](buildcraft.md) | BuildCraft | buildcraft, MJ, motor, cano, pedreira, refinaria, portão, gate, blueprint, preenchedor, laser, mesa de montagem, óleo |
 | [forestry.md](forestry.md) | Forestry | forestry, motor a turfa, motor a biogás, motor elétrico, biogerador, turfa, terra de pântano, fermentador, alambique, engarrafadora, tanque de chuva, carpinteira, umidificador, centrífuga, espremedor, lata, cápsula |

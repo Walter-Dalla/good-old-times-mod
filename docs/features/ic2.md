@@ -1,5 +1,5 @@
 ---
-aliases: [ic2, industrialcraft, EU, cabo, máquina, gerador, reator, item elétrico, chave inglesa, plantações, explosivos]
+aliases: [ic2, industrialcraft, EU, cabo, máquina, macerador, extrator, compressor, fornalha elétrica, reciclador, gerador, reator, item elétrico, chave inglesa, plantações, explosivos]
 ---
 
 # IndustrialCraft 2

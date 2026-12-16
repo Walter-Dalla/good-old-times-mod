@@ -1,0 +1,17 @@
+# Checks
+
+Read when choosing the checks of an item, at the end of a lane and in final QA. The `build` and `typecheck` keys are in `.claude/profile/implementation.md` § Commands.
+
+- In final QA `build` already covers `suite` and `typecheck` (it compiles both source sets and runs `test` and `runGameTest`): run `build` once and read the test XML counts [retro addons-chests qa-final]
+- `scripts/mc-api.sh show <Class>` — before using any Minecraft or Fabric API not already used in `src/` [CLAUDE.md]
+- `rm -rf src/main/generated/.cache && scripts/gw --fresh runDatagen -q >/dev/null && test -z "$(git status --porcelain src/main/generated)"` — one command (without the `rm`, datagen trusts the hashes of the committed `.cache` and skips a generated file edited by hand; the folder comes back identical), run after committing the generated files (staged files read as a diff), verdict = exit (0 = generated data matches the code); any item touching `src/client/` or datagen (it boots the client entrypoint) and final QA [session, retro ic2-machines]
+- `python3 -I tools/gen-textures.py --check` — any item touching textures, and final QA; pass = `textures OK: <n>` [retro ic2-energy]
+- `python3 -I tools/import-original-textures.py --check` — any item touching the Iron Chests textures, and final QA; pass = `original textures OK: <n>`; where `.reference/` is missing it only says so and exits 0 [P-058]
+- `python3 -I tools/cut-sprites.py --reference /home/walter/good-old-times/.reference/ftb-retro --check` — any item touching copied original sprites, and final QA; pass = `sprites OK: <n>` (local only: `.reference/` is not in git) [retro bc-builders-gates assets]
+- `python3 -I tools/check-copied-texts.py --reference /home/walter/good-old-times/.reference/ftb-retro --check` — any item touching `en_us.json`, and final QA; pass = `copied texts OK: <n> values checked` (local only: without `.reference/` it says so and exits 0) [retro technical-fixes checks]
+- `python3 -I tools/check-lang.py <main>` — after a merge that touched the lang files, and final QA; pass = `lang OK: <n> keys`; a key removed on purpose goes in `--removed` [retro technical-fixes langtools]
+- `python3 -I tools/tests/test_gen_simple.py` and `python3 -I tools/tests/test_lang_tools.py` — any item touching `tools/gen-simple.py`, or the lang and merge tools: `build` does not run them [retro technical-fixes gensimple, langtools]
+- A lane that registers a block or item runs the datagen check above before its end and commits `src/main/generated` (declare `src/main/generated/**` in its Owns); the orchestrator reruns it at the integration tip before each wave [retro bc-builders-gates clienta, laser, orchestrator]
+- Item with generated files: `runDatagen`, `commit-item.sh`, then the Acceptance (its datagen check reads `git status`); absence of generated data is tested by file (`find <dir> -name '*.json'`), never by folder [retro redpower-world alloydata, shell]
+- Final QA after hand-resolved lang merges: both lang files parse, no duplicate key, en_us and pt_br have the same keys, no key of `<main>` or of a lane commit lost [retro bc-builders-gates qa-final]
+- Conflict only in lang and generated files: `tools/finish-merge.sh` at the root of the worktree resolves, regenerates, checks and commits (last line `MERGED <hash>`); `BY HAND:` = another file is in conflict, nothing touched; a merge with several bases is finished by hand [retro technical-fixes langtools]

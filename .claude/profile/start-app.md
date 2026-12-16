@@ -9,7 +9,7 @@ Open: (1) `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew build -q` → `build/l
 Profile `good-old-times`: Minecraft 26.4, Fabric Loader 0.20.1; `fabric-api-*-26.4.jar` in its mods folder is managed by CurseForge, do not touch it [session]
 Ready when the owner reports the game is open; log at `/mnt/c/Users/walter/curseforge/minecraft/Instances/good-old-times/logs/latest.log` (the mod's line in `Loading <n> mods:`) [session]
 Stop: the owner closes the game [owner]
-Windowless alternative: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew build -q` (compiles and packages only) [ci: build.yml]
+Windowless alternative: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew build -q` (compiles and packages only) [build.gradle]
 
 ## Alternative
 Inside WSL, only when asked: `JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew runClient` in the background — a Minecraft 26.4 window through WSLg; ready when the log prints `Loading Minecraft 26.4 with Fabric Loader` and the mod's line in `Loading <n> mods:`; stop with `kill <pid>` of the Gradle process the session started; state in `run/` (§ State) [session]
