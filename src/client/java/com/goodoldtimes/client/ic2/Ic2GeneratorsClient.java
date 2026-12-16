@@ -1,12 +1,11 @@
 package com.goodoldtimes.client.ic2;
 
+import com.goodoldtimes.client.ClientRegistries;
 import com.goodoldtimes.ic2.GeneratorMenu;
 import com.goodoldtimes.ic2.Ic2Generators;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
 
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.core.WritableRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -15,11 +14,8 @@ public final class Ic2GeneratorsClient {
 	private Ic2GeneratorsClient() {
 	}
 
-	@SuppressWarnings("unchecked")
 	public static void register() {
-		// The vanilla helper takes a WritableRegistry; the client registry is declared as Registry.
-		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens =
-				(WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
+		var screens = ClientRegistries.menuScreens();
 		for (GeneratorKind kind : Ic2Generators.kinds()) {
 			MenuScreens.register(screens, Ic2Generators.menuType(kind), new ScreenFactory(kind));
 		}

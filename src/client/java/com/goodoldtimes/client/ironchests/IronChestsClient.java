@@ -1,14 +1,12 @@
 package com.goodoldtimes.client.ironchests;
 
+import com.goodoldtimes.client.ClientRegistries;
 import com.goodoldtimes.ironchests.ChestVariant;
 import com.goodoldtimes.ironchests.IronChestMenu;
 import com.goodoldtimes.ironchests.IronChests;
 
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
-import net.minecraft.core.WritableRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -17,17 +15,13 @@ public final class IronChestsClient {
 	private IronChestsClient() {
 	}
 
-	@SuppressWarnings("unchecked")
 	public static void register() {
-		// The vanilla helpers take a WritableRegistry; the client registries are declared as Registry.
-		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens =
-				(WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
+		var screens = ClientRegistries.menuScreens();
 		for (ChestVariant variant : ChestVariant.values()) {
 			MenuScreens.register(screens, IronChests.menuType(variant), new ScreenFactory(variant));
 		}
 		BlockEntityRenderers.register(
-				(WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
-				IronChests.BLOCK_ENTITY_TYPE, IronChestRenderer::new);
+				ClientRegistries.blockEntityRenderers(), IronChests.BLOCK_ENTITY_TYPE, IronChestRenderer::new);
 	}
 
 	/**
