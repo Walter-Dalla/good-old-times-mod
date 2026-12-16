@@ -98,7 +98,7 @@ public class PowerPipeBlockEntity extends GenericPipeBlockEntity {
 	/** The power the renderer shows on {@code face}: the rule's on the server, the last synced one on the client. */
 	public int displayPower(Direction face) {
 		if (level != null && level.isClientSide()) {
-			return syncedDisplay[face.ordinal()];
+			return syncedDisplay[MjSides.of(face).ordinal()];
 		}
 		return rule.displayPower(MjSides.of(face));
 	}
@@ -167,14 +167,14 @@ public class PowerPipeBlockEntity extends GenericPipeBlockEntity {
 		PipeTarget from = current == null ? PipeTarget.NONE : PipeTarget.of(MjSides.of(current));
 		PipeTarget next = wrench ? PipeTarget.woodNext(from, this::validTarget) : PipeTarget.woodKeep(from, this::validTarget);
 		GenericPipeBlock.Target value = next.side() == null ? GenericPipeBlock.Target.NONE
-				: GenericPipeBlock.Target.of(Direction.values()[next.side().ordinal()]);
+				: GenericPipeBlock.Target.of(MjSides.direction(next.side()));
 		if (state.getValue(GenericPipeBlock.TARGET) != value) {
 			level.setBlock(worldPosition, state.setValue(GenericPipeBlock.TARGET, value), Block.UPDATE_CLIENTS);
 		}
 	}
 
 	private boolean validTarget(MjSide side) {
-		Direction direction = Direction.values()[side.ordinal()];
+		Direction direction = MjSides.direction(side);
 		BlockPos neighbour = worldPosition.relative(direction);
 		Direction face = direction.getOpposite();
 		return !(level.getBlockState(neighbour).getBlock() instanceof GenericPipeBlock)
@@ -224,10 +224,10 @@ public class PowerPipeBlockEntity extends GenericPipeBlockEntity {
 				BlockPos neighbour = worldPosition.relative(direction);
 				if (level.getBlockState(neighbour).getBlock() instanceof GenericPipeBlock) {
 					if (level.getBlockEntity(neighbour) instanceof PowerPipeBlockEntity pipe) {
-						pipes[direction.ordinal()] = pipe.rule;
+						pipes[MjSides.of(direction).ordinal()] = pipe.rule;
 					}
 				} else {
-					receivers[direction.ordinal()] = BuildCraftEnergy.MJ.find(level, neighbour, null);
+					receivers[MjSides.of(direction).ordinal()] = BuildCraftEnergy.MJ.find(level, neighbour, null);
 				}
 			}
 		}

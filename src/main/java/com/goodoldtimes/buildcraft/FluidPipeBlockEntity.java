@@ -112,7 +112,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 		if (side == null || level == null || !GenericPipeBlock.connects(level, worldPosition, kind(), side)) {
 			return null;
 		}
-		return faceInlets[side.ordinal()];
+		return faceInlets[MjSides.of(side).ordinal()];
 	}
 
 	/** The wooden pipe takes MJ into its pulling store; the others take none. */
