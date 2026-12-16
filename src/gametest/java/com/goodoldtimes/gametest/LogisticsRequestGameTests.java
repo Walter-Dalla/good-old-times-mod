@@ -37,6 +37,7 @@ import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -401,13 +402,16 @@ public class LogisticsRequestGameTests {
 			BlockPos at = helper.absolutePos(REQUEST);
 			ItemStack iron = new ItemStack(Items.IRON_INGOT);
 			Listener player = new Listener(helper);
+			open(helper, player, REQUEST);
 			player.setPos(Vec3.atCenterOf(at.above(20)));
 			OrderPayloads.receiveOrder(player, new OrderPayloads.Order(at, iron, 5));
 			List<CustomPacketPayload> sent = sent(() -> OrderPayloads.receiveListRequest(player, new OrderPayloads.ListRequest(at)));
 			check(helper, sent.isEmpty(), "the list was sent far away");
 			player.setPos(Vec3.atCenterOf(at.above()));
 			OrderPayloads.receiveOrder(player, new OrderPayloads.Order(at, ItemStack.EMPTY, 5));
+			open(helper, player, TARGET);
 			OrderPayloads.receiveOrder(player, new OrderPayloads.Order(helper.absolutePos(TARGET), iron, 5));
+			open(helper, player, REQUEST);
 			player.spectates = true;
 			OrderPayloads.receiveOrder(player, new OrderPayloads.Order(at, iron, 5));
 			player.spectates = false;
@@ -426,6 +430,7 @@ public class LogisticsRequestGameTests {
 		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
 		helper.startSequence().thenWaitUntil(() -> route(helper, REQUEST, PROVIDER)).thenExecute(() -> {
 			Listener player = new Listener(helper);
+			open(helper, player, REQUEST);
 			float health = player.getHealth();
 			player.setHealth(0);
 			check(helper, askAll(helper, player, REQUEST).isEmpty(), "a dead player was answered");
@@ -441,6 +446,7 @@ public class LogisticsRequestGameTests {
 	public void pipeOutOfTheNetworkIsIgnored(GameTestHelper helper) {
 		helper.setBlock(REQUEST, LogisticsBlocks.block(LogisticsPipeKind.REQUEST));
 		Listener player = new Listener(helper);
+		open(helper, player, REQUEST);
 		check(helper, !pipe(helper, REQUEST).host().joined(), "the pipe joined as it was placed");
 		check(helper, askAll(helper, player, REQUEST).isEmpty() && player.told.isEmpty(), "answered, told " + player.told);
 		helper.startSequence().thenWaitUntil(() -> check(helper, pipe(helper, REQUEST).host().joined(), "in no network")).thenExecute(() -> {
@@ -454,8 +460,77 @@ public class LogisticsRequestGameTests {
 	public void historyOfAnotherKindOfPipeIsIgnored(GameTestHelper helper) {
 		helper.setBlock(REQUEST, LogisticsBlocks.block(LogisticsPipeKind.BASIC));
 		helper.startSequence().thenWaitUntil(() -> check(helper, pipe(helper, REQUEST).host().joined(), "in no network")).thenExecute(() -> {
-			List<CustomPacketPayload> sent = askAll(helper, new Listener(helper), REQUEST);
+			Listener player = new Listener(helper);
+			open(helper, player, REQUEST);
+			List<CustomPacketPayload> sent = askAll(helper, player, REQUEST);
 			check(helper, sent.size() == 1 && sent.getFirst() instanceof OrderPayloads.ListReply, "sent " + sent);
+		}).thenSucceed();
+	}
+
+	/** Beside the pipe but with no screen opened, and again once the player has left: nothing is answered or ordered. */
+	@GameTest(maxTicks = 100)
+	public void orderWithoutAnOpenScreenIsIgnored(GameTestHelper helper) {
+		line(helper);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		helper.startSequence().thenWaitUntil(() -> route(helper, REQUEST, PROVIDER)).thenExecute(() -> {
+			Listener player = new Listener(helper);
+			check(helper, askAll(helper, player, REQUEST).isEmpty() && player.told.isEmpty(), "answered, told " + player.told);
+			offers(helper, PROVIDER, Map.of(Items.IRON_INGOT, 20));
+			open(helper, player, REQUEST);
+			check(helper, askAll(helper, player, REQUEST).size() == 2 && player.told.equals(List.of("request_done")), "opened, told " + player.told);
+
+			ServerPlayer leaving = helper.makeMockServerPlayerInLevel();
+			leaving.setPos(Vec3.atCenterOf(helper.absolutePos(REQUEST).above()));
+			open(helper, leaving, REQUEST);
+			check(helper, askAll(helper, leaving, REQUEST).size() == 2, "opened for a player of the level, not answered");
+			ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(leaving.connection, helper.getLevel().getServer());
+			check(helper, askAll(helper, leaving, REQUEST).isEmpty(), "a player who left was answered");
+			offers(helper, PROVIDER, Map.of(Items.IRON_INGOT, 18));
+			helper.getLevel().getServer().getPlayerList().remove(leaving);
+		}).thenSucceed();
+	}
+
+	/** Two request pipes in reach: only the one whose screen was opened last answers. */
+	@GameTest(maxTicks = 100)
+	public void orderAtAnotherPipeIsIgnored(GameTestHelper helper) {
+		line(helper);
+		helper.setBlock(NEAR, LogisticsBlocks.block(LogisticsPipeKind.REQUEST));
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		helper.startSequence().thenWaitUntil(() -> {
+			route(helper, REQUEST, PROVIDER);
+			route(helper, NEAR, PROVIDER);
+		}).thenExecute(() -> {
+			Listener player = new Listener(helper);
+			open(helper, player, REQUEST);
+			check(helper, askAll(helper, player, NEAR).isEmpty() && player.told.isEmpty(), "the other pipe answered, told " + player.told);
+			offers(helper, PROVIDER, Map.of(Items.IRON_INGOT, 20));
+			open(helper, player, NEAR);
+			check(helper, askAll(helper, player, NEAR).size() == 2 && player.told.equals(List.of("request_done")), "opened, told " + player.told);
+			check(helper, askAll(helper, player, REQUEST).isEmpty() && player.told.size() == 1, "the first pipe still answers, told " + player.told);
+		}).thenSucceed();
+	}
+
+	/** Of twelve orders in one tick ten are served, and no list is sent; opening the screen again changes nothing, four ticks give one more. */
+	@GameTest(maxTicks = 100)
+	public void ordersBeyondTheBudgetAreDropped(GameTestHelper helper) {
+		line(helper);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+		Listener player = new Listener(helper);
+		Runnable twelveOrders = () -> {
+			for (int order = 0; order < 12; order++) {
+				OrderPayloads.receiveOrder(player, new OrderPayloads.Order(helper.absolutePos(REQUEST), new ItemStack(Items.IRON_INGOT), 1));
+			}
+		};
+		helper.startSequence().thenWaitUntil(() -> route(helper, REQUEST, PROVIDER)).thenExecute(() -> {
+			open(helper, player, REQUEST);
+			twelveOrders.run();
+			check(helper, player.told.equals(Collections.nCopies(10, "request_done")), "told " + player.told);
+			offers(helper, PROVIDER, Map.of(Items.IRON_INGOT, 10));
+			open(helper, player, REQUEST);
+			check(helper, askAll(helper, player, REQUEST).isEmpty() && player.told.size() == 10, "opened again, told " + player.told);
+		}).thenIdle(4).thenExecute(() -> {
+			twelveOrders.run();
+			check(helper, player.told.equals(Collections.nCopies(11, "request_done")), "four ticks later told " + player.told);
 		}).thenSucceed();
 	}
 
@@ -467,6 +542,7 @@ public class LogisticsRequestGameTests {
 		helper.startSequence().thenWaitUntil(() -> route(helper, REQUEST, PROVIDER)).thenExecute(() -> {
 			BlockPos at = helper.absolutePos(REQUEST);
 			Listener player = new Listener(helper);
+			open(helper, player, REQUEST);
 			OrderPayloads.receiveOrder(player, new OrderPayloads.Order(at, new ItemStack(Items.IRON_INGOT), -5));
 			offers(helper, PROVIDER, Map.of(Items.IRON_INGOT, 19));
 			OrderPayloads.receiveOrder(player, new OrderPayloads.Order(at, new ItemStack(Items.IRON_INGOT), Integer.MAX_VALUE));
@@ -489,7 +565,9 @@ public class LogisticsRequestGameTests {
 			route(helper, REQUEST, other);
 		}).thenExecute(() -> {
 			BlockPos at = helper.absolutePos(REQUEST);
-			List<CustomPacketPayload> sent = sent(() -> OrderPayloads.receiveListRequest(new Listener(helper), new OrderPayloads.ListRequest(at)));
+			Listener player = new Listener(helper);
+			open(helper, player, REQUEST);
+			List<CustomPacketPayload> sent = sent(() -> OrderPayloads.receiveListRequest(player, new OrderPayloads.ListRequest(at)));
 			check(helper, sent.size() == 1 && sent.getFirst() instanceof OrderPayloads.ListReply, "sent " + sent);
 			OrderPayloads.ListReply reply = (OrderPayloads.ListReply) sent.getFirst();
 			List<OrderList.Entry<ItemKey>> entries = new ArrayList<>(reply.entries());
@@ -573,7 +651,9 @@ public class LogisticsRequestGameTests {
 
 	/** The counts of iron a pipe answers a history request with, one list for each answer. */
 	private static List<List<Integer>> history(GameTestHelper helper, BlockPos pos) {
-		return sent(() -> OrderPayloads.receiveHistoryRequest(new Listener(helper, pos),
+		Listener player = new Listener(helper, pos);
+		open(helper, player, pos);
+		return sent(() -> OrderPayloads.receiveHistoryRequest(player,
 				new OrderPayloads.HistoryRequest(helper.absolutePos(pos), new ItemStack(Items.IRON_INGOT))))
 				.stream().map(payload -> ((OrderPayloads.HistoryReply) payload).counts()).toList();
 	}
@@ -587,6 +667,11 @@ public class LogisticsRequestGameTests {
 			OrderPayloads.receiveOrder(player, new OrderPayloads.Order(at, iron, 1));
 			OrderPayloads.receiveHistoryRequest(player, new OrderPayloads.HistoryRequest(at, iron));
 		});
+	}
+
+	/** Opens the order screen of a pipe for a player; a {@link Listener} has no connection to be told through. */
+	private static void open(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+		sent(() -> OrderPayloads.open(player, helper.absolutePos(pos), true));
 	}
 
 	/** What the server sends to players while {@code action} runs. */
