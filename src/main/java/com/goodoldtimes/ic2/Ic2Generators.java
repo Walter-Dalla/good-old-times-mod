@@ -65,7 +65,7 @@ public final class Ic2Generators {
 
 	static void register() {
 		for (GeneratorKind kind : KINDS) {
-			CoreCreativeTab.add(ITEMS.get(kind));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, ITEMS.get(kind));
 		}
 		Ic2Energy.EU.registerSelf(BLOCK_ENTITY);
 		Ic2Wind.register();
