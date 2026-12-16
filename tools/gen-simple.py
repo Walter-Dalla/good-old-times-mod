@@ -2,7 +2,9 @@
 """Writes the mechanical part of plain blocks and items from a table, once.
 
 Usage (from any folder):
-    python3 -I tools/gen-simple.py <table.json>
+    python3 -I tools/gen-simple.py [--root <dir>] [--names-only] <table.json>
+
+Every path below is under --root (default: this repository). Self-test: tools/tests/test_gen_simple.py.
 
 From the table (example: tools/gen-simple.example.json) it writes, in the patterns of the repo:
     src/main/java/com/goodoldtimes/<package>/<class>.java             registration, creative tabs
@@ -11,10 +13,15 @@ From the table (example: tools/gen-simple.example.json) it writes, in the patter
     lang/en_us.json and lang/pt_br.json                               names, appended
     docs/modpack/ids.md                                               id rows of the section
 
-It is a scaffold: the result is ordinary code to go on editing by hand. An empty class that earlier lane left (only a private constructor and empty static methods) (only a private constructor and empty static methods) is filled in, keeping its
-other empty methods (its comments and imports are replaced); a Java file with any other content is
-refused, and so is a name or an id row that says something else. With any error nothing is written. Running it again on an untouched
-result changes nothing.
+It is a scaffold: the result is ordinary code to go on editing by hand. An empty class that an earlier
+lane left (only a private constructor and empty static methods) is filled in, keeping its other empty
+methods and the javadoc above each method (its other comments and its imports are replaced); a Java file
+with any other content is refused, and so is a name or an id row that says something else. With any
+error nothing is written. Running it again on an untouched result changes nothing.
+
+--names-only writes only the names and the id rows, and neither reads nor writes a Java file. The same
+table serves; a block row may also leave out the fields marked "block only", and the values that only
+the Java files use (tab, the block fields, the recipes) are not checked.
 
 By hand afterwards: the two wiring lines it prints (when not there yet), the textures (block/<id>.png, item/<id>.png),
 `runDatagen`, and whatever the table cannot say.
@@ -30,21 +37,33 @@ Table (an unknown or missing field is an error):
         tags                optional item tags, "c:gems/x"; on a block also the block tag
         block only:         hardness, resistance, color (MapColor constant), tool and tier (enums of
                             CoreBlocks), requires_tool, drop ("self", or an id of this table: that
-                            item, the block itself with Silk Touch)
+                            item, the block itself with Silk Touch; or an object, the same with a
+                            count between min and max and, with fortune, the game's ore bonus:
+                            {"item": <id>, "min": 1, "max": 1, "fortune": true})
+        block, optional:    sound (BlockSoundSets constant, default the game's), instrument
+                            (NoteBlockInstrument constant, default none written), block_tags (a list
+                            like tags, only on the block and not on its item; a tag that is also in
+                            the row's tags is refused)
         recipe              optional, one, making this row; "id" is the file name (default: the row's):
             {"type": "shaped", "pattern": ["MM", "MM"], "key": {"M": <ing>}, "count": 4}
             {"type": "shapeless", "in": [<ing>, ...], "count": 1}
             {"type": "smelting", "in": <ing>, "ticks": 200, "xp": 0.1}
+                            "category" on a shaped or shapeless one, optional: "building", "redstone",
+                            "equipment" or "misc" (default), the tab of the recipe book; refused on a
+                            smelting one
+        recipes             optional, in place of recipe: a list of them, each with its own "id" when
+                            more than one
         <ing>               an id of this table, "minecraft:<id>" or "#<tag>"
 """
 
+import argparse
 import json
 import math
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent  # --root replaces it
 JAVA = "src/main/java/com/goodoldtimes"
 DATAGEN = "src/client/java/com/goodoldtimes/client/datagen"
 TEST = "src/test/java/com/goodoldtimes"
@@ -61,7 +80,10 @@ TOOLS = ("PICKAXE", "AXE", "SHOVEL", "HOE", "NONE")
 TIERS = ("ANY", "STONE", "IRON", "DIAMOND")
 TOP = {"class": str, "package": str, "label": str, "section": str, "run": str, "rows": list}
 ROW = {"id": str, "kind": str, "en": str, "pt": str}
-BLOCK = {"hardness": float, "resistance": float, "color": str, "tool": str, "tier": str, "requires_tool": bool, "drop": str}
+BLOCK = {"hardness": float, "resistance": float, "color": str, "tool": str, "tier": str, "requires_tool": bool, "drop": object}
+BLOCK_OPTIONAL = ("sound", "instrument", "block_tags")
+DROP = {"item": str, "min": int, "max": int, "fortune": bool}
+CATEGORIES = {"building": "BUILDING_BLOCKS", "redstone": "REDSTONE", "equipment": "TOOLS", "misc": "MISC"}  # RecipeCategory constants
 RECIPE = {
     "shaped": {"type": str, "pattern": list, "key": dict, "count": int},
     "shapeless": {"type": str, "in": list, "count": int},
@@ -119,7 +141,7 @@ def tab_names():
     return names
 
 
-def check(table):
+def check(table, names_only):
     fields("table", table, TOP, ("tag_names",))
     need("table", CLASS, table["class"], "class")
     need("table", ID, table["package"], "package")
@@ -128,60 +150,86 @@ def check(table):
     if '"' in table["label"] or "\\" in table["label"]:
         fail("table", "label cannot have quotes or backslashes")
     ids = [row.get("id") if isinstance(row, dict) else None for row in table["rows"]]
-    names, recipes, tabs = set(), set(), tab_names()
+    names, recipes, tabs = set(), set(), () if names_only else tab_names()
     for number, row in enumerate(table["rows"], 1):
         where = "row %d (%s)" % (number, ids[number - 1])
         block = isinstance(row, dict) and row.get("kind") == "block"
-        fields(where, row, {**ROW, **BLOCK} if block else ROW, ("tab", "tags", "recipe"))
+        optional = ("tab", "tags", "recipe", "recipes") + ((*BLOCK_OPTIONAL, *BLOCK) if block else ())
+        fields(where, row, {**ROW, **BLOCK} if block and not names_only else ROW, optional)
         need(where, ID, row["id"], "id")
         if row["kind"] not in ("item", "block"):
             fail(where, "kind must be item or block")
-        if "tab" in row and row["tab"] not in tabs:
-            fail(where, "tab is %s: it must be the name of a CoreCreativeTab.Tab constant, as \"tab\": \"IC2\" (one of %s), or be left out for no tab"
-                 % (json.dumps(row["tab"], ensure_ascii=False), ", ".join(tabs)))
         for name in constants(row):
             if name in names:
                 fail(where, "%s is declared twice" % name)
             names.add(name)
-        if not isinstance(row.get("tags", []), list):
-            fail(where, "tags must be a list")
-        for tag in row.get("tags", []):
-            need(where, TAG, tag, "tag")
+        for field in ("tags", "block_tags"):
+            if not isinstance(row.get(field, []), list):
+                fail(where, "%s must be a list" % field)
+            for tag in row.get(field, []):
+                need(where, TAG, tag, "tag")
+        for tag in row.get("block_tags", []):
+            if tag in row.get("tags", []):
+                fail(where, "the block already gets %s from tags" % tag)
+        if names_only:
+            continue
+        if "tab" in row and row["tab"] not in tabs:
+            fail(where, "tab is %s: it must be the name of a CoreCreativeTab.Tab constant, as \"tab\": \"IC2\" (one of %s), or be left out for no tab"
+                 % (json.dumps(row["tab"], ensure_ascii=False), ", ".join(tabs)))
         if block:
-            need(where, CONSTANT, row["color"], "color")
+            for field in ("color", "sound", "instrument"):
+                if field in row:
+                    need(where, CONSTANT, row[field], field)
             if row["tool"] not in TOOLS or row["tier"] not in TIERS:
                 fail(where, "tool is one of %s and tier one of %s" % (TOOLS, TIERS))
             if row["hardness"] < 0 or row["resistance"] < 0:
                 fail(where, "hardness and resistance cannot be negative")
-            if row["drop"] != "self" and (row["drop"] not in ids or row["drop"] == row["id"]):
-                fail(where, "drop must be 'self' or another id of the table")
-        if "recipe" in row:
-            check_recipe(where + " recipe", row, ids)
-            if recipe_id(row) in recipes:
-                fail(where, "recipe id '%s' is used twice" % recipe_id(row))
-            recipes.add(recipe_id(row))
+            check_drop(where, row, ids)
+        if "recipes" in row and ("recipe" in row or not isinstance(row["recipes"], list) or not row["recipes"]):
+            fail(where, "recipes must be a non-empty list, without recipe beside it")
+        for recipe in recipes_of(row):
+            check_recipe(where + " recipe", row, recipe, ids)
+            if len(recipes_of(row)) > 1 and "id" not in recipe:
+                fail(where, "each of several recipes needs its own id")
+            if recipe_id(row, recipe) in recipes:
+                fail(where, "recipe id '%s' is used twice" % recipe_id(row, recipe))
+            recipes.add(recipe_id(row, recipe))
     tag_names = table.get("tag_names", {})
     if not isinstance(tag_names, dict):
         fail("table", "tag_names must be an object")
-    used = {tag for row in table["rows"] for tag in row.get("tags", [])}
+    used = all_tags(table)
     for tag, value in tag_names.items():
         if tag not in used:
             fail("tag_names", "no row has the tag %s" % tag)
         fields("tag_names " + tag, value, {"en": str, "pt": str})
 
 
-def check_recipe(where, row, ids):
-    recipe = row["recipe"]
+def check_drop(where, row, ids):
+    drop = row["drop"]
+    if drop == "self":
+        return
+    if isinstance(drop, dict):
+        fields(where + " drop", drop, DROP)
+        if not 1 <= drop["min"] <= drop["max"] <= 64:
+            fail(where, "the drop's min and max go from 1 to 64, min not above max")
+        drop = drop["item"]
+    if drop not in ids or drop == row["id"]:
+        fail(where, "drop must be 'self' or another id of the table, alone or as the item of an object")
+
+
+def check_recipe(where, row, recipe, ids):
     kind = recipe.get("type") if isinstance(recipe, dict) else None
     if kind not in RECIPE:
         fail(where, "type is one of %s" % ", ".join(RECIPE))
-    fields(where, recipe, RECIPE[kind], ("id",))
-    need(where, ID, recipe_id(row), "recipe id")
+    fields(where, recipe, RECIPE[kind], ("id",) if kind == "smelting" else ("id", "category"))
+    need(where, ID, recipe_id(row, recipe), "recipe id")
     if kind == "smelting":
         ingredient(where, recipe["in"], ids)
         if recipe["ticks"] < 1 or recipe["xp"] < 0:
             fail(where, "ticks must be positive and xp not negative")
         return
+    if recipe.get("category", "misc") not in tuple(CATEGORIES):
+        fail(where, "category is one of %s" % ", ".join(CATEGORIES))
     if not 1 <= recipe["count"] <= 64:
         fail(where, "count goes from 1 to 64")
     if kind == "shapeless":
@@ -201,8 +249,29 @@ def check_recipe(where, row, ids):
         ingredient(where, one, ids)
 
 
-def recipe_id(row):
-    return row["recipe"].get("id", row["id"])
+def block_tags(row):
+    """The tags of the row's block: the shared ones, then its own."""
+    return row.get("tags", []) + row.get("block_tags", []) if row["kind"] == "block" else []
+
+
+def all_tags(table):
+    return {tag for row in table["rows"] for tag in row.get("tags", []) + block_tags(row)}
+
+
+def recipes_of(row):
+    return row["recipes"] if "recipes" in row else [row["recipe"]] if "recipe" in row else []
+
+
+def recipe_id(row, recipe):
+    return recipe.get("id", row["id"])
+
+
+def drop_of(row):
+    """The drop as an object, or None when the block drops itself."""
+    drop = row["drop"]
+    if drop == "self":
+        return None
+    return drop if isinstance(drop, dict) else {"item": drop, "min": 1, "max": 1, "fortune": False}
 
 
 def constants(row):
@@ -230,10 +299,15 @@ def registration(table):
         out.append("\tpublic static final Block %s = CoreBlocks.register(\"%s\", Block::new, BlockBehaviour.Properties.of()"
                    % (constants(row)[0], row["id"]))
         out.append("\t\t\t.mapColor(MapColor.%s)" % row["color"])
+        if "instrument" in row:
+            out.append("\t\t\t.instrument(NoteBlockInstrument.%s)" % row["instrument"])
         if row["requires_tool"]:
             out.append("\t\t\t.requiresCorrectToolForDrops()")
-        out.append("\t\t\t.strength(%s, %s), CoreBlocks.Tool.%s, CoreBlocks.Tier.%s);"
-                   % (number(row["hardness"], "F"), number(row["resistance"], "F"), row["tool"], row["tier"]))
+        strength = "\t\t\t.strength(%s, %s)" % (number(row["hardness"], "F"), number(row["resistance"], "F"))
+        if "sound" in row:
+            out.append(strength)
+        out.append("%s, CoreBlocks.Tool.%s, CoreBlocks.Tier.%s);"
+                   % ("\t\t\t.sound(BlockSoundSets.%s)" % row["sound"] if "sound" in row else strength, row["tool"], row["tier"]))
     if blocks:
         out.append("")
     for row in blocks:
@@ -255,6 +329,10 @@ def registration(table):
     if blocks:
         imports += ["com.goodoldtimes.core.CoreBlocks", "net.minecraft.world.item.BlockItem", "net.minecraft.world.level.block.Block",
                     "net.minecraft.world.level.block.state.BlockBehaviour", "net.minecraft.world.level.material.MapColor"]
+    if any("sound" in row for row in blocks):
+        imports.append("net.minecraft.world.level.block.sounds.BlockSoundSets")
+    if any("instrument" in row for row in blocks):
+        imports.append("net.minecraft.world.level.block.state.properties.NoteBlockInstrument")
     same = "com.goodoldtimes.%s." % table["package"]
     imports = [name for name in imports if name.rsplit(".", 1)[0] + "." != same]
     body = ["\tprivate %s() {" % table["class"], "\t}", "", "\tstatic void register() {"]
@@ -293,13 +371,13 @@ def data_class(table):
     by_id = {row["id"]: row for row in rows}
     blocks = [row for row in rows if row["kind"] == "block"]
     items = [row for row in rows if row["kind"] == "item"]
-    recipes = [row for row in rows if "recipe" in row]
+    recipes = [(row, recipe) for row in rows for recipe in recipes_of(row)]
     imports = {"net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider",
                "net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator", "net.fabricmc.fabric.api.datagen.v1.FabricPackOutput",
                "net.minecraft.client.data.models.BlockModelGenerators", "net.minecraft.client.data.models.ItemModelGenerators",
                "com.goodoldtimes.%s.%s" % (table["package"], cls)}
-    uses_item_tag = any(row.get("tags") for row in rows) or any(one.startswith("#") for row in recipes for one in ingredients(row["recipe"]))
-    uses_block_tag = any(row.get("tags") for row in blocks)
+    uses_item_tag = any(row.get("tags") for row in rows) or any(one.startswith("#") for _, recipe in recipes for one in ingredients(recipe))
+    uses_block_tag = any(block_tags(row) for row in blocks)
 
     def java(one):
         if one.startswith("#"):
@@ -313,9 +391,10 @@ def data_class(table):
         return ".unlockedBy(\"has_%s\", has(%s))" % (re.sub(r"[^a-z0-9]+", "_", one.split(":")[-1]), java(one))
 
     out = ["\tprivate %sData() {" % cls, "\t}", ""]
+    if uses_item_tag or uses_block_tag:
+        imports |= {"net.minecraft.core.registries.Registries", "net.minecraft.resources.Identifier", "net.minecraft.tags.TagKey"}
     if uses_item_tag:
-        imports |= {"net.minecraft.core.registries.Registries", "net.minecraft.resources.Identifier", "net.minecraft.tags.TagKey",
-                    "net.minecraft.world.item.Item"}
+        imports.add("net.minecraft.world.item.Item")
         out += ["\tprivate static TagKey<Item> itemTag(String id) {", "\t\treturn TagKey.create(Registries.ITEM, Identifier.parse(id));", "\t}", ""]
     if uses_block_tag:
         imports.add("net.minecraft.world.level.block.Block")
@@ -326,6 +405,8 @@ def data_class(table):
             out.append("\t\tCoreData.itemTag(itemTag(\"%s\"), %s.%s);" % (tag, cls, item_constant(row)))
             if row["kind"] == "block":
                 out.append("\t\tCoreData.blockTag(blockTag(\"%s\"), %s.%s);" % (tag, cls, constants(row)[0]))
+        for tag in row.get("block_tags", []):
+            out.append("\t\tCoreData.blockTag(blockTag(\"%s\"), %s.%s);" % (tag, cls, constants(row)[0]))
     out += ["\t\tpack.addProvider(%s::new);" % name for name, used in (("Recipes", recipes), ("Loot", blocks), ("Models", True)) if used]
     out += ["\t}", ""]
 
@@ -344,8 +425,8 @@ def data_class(table):
                 "\t\t\t\tBootstrapContext<Advancement> advancements) {", "\t\t\treturn new RecipeProvider(recipes, advancements) {",
                 "\t\t\t\t@Override", "\t\t\t\tpublic void buildRecipes() {"]
         pad = "\t" * 5
-        for row in recipes:
-            recipe, result = row["recipe"], cls + "." + item_constant(row)
+        for row, recipe in recipes:
+            result, category = cls + "." + item_constant(row), CATEGORIES[recipe.get("category", "misc")]
             if recipe["type"] == "smelting":
                 imports |= {"net.minecraft.data.recipes.SimpleCookingRecipeBuilder", "net.minecraft.world.item.crafting.CookingBookCategory"}
                 source = java(recipe["in"])
@@ -358,15 +439,15 @@ def data_class(table):
                 out.append(pad + "\t\t\t\t%s, %s, %d)" % (result, number(recipe["xp"], "F"), recipe["ticks"]))
                 first = recipe["in"]
             elif recipe["type"] == "shaped":
-                out.append(pad + "shaped(RecipeCategory.MISC, %s, %d)%s" % (result, recipe["count"],
+                out.append(pad + "shaped(RecipeCategory.%s, %s, %d)%s" % (category, result, recipe["count"],
                            "".join(".pattern(\"%s\")" % line for line in recipe["pattern"])))
                 out += [pad + "\t\t.define('%s', %s)" % (letter, java(one)) for letter, one in recipe["key"].items()]
                 first = next(iter(recipe["key"].values()))
             else:
-                out.append(pad + "shapeless(RecipeCategory.MISC, %s, %d)" % (result, recipe["count"]))
+                out.append(pad + "shapeless(RecipeCategory.%s, %s, %d)" % (category, result, recipe["count"]))
                 out += [pad + "\t\t.requires(%s)" % java(one) for one in recipe["in"]]
                 first = recipe["in"][0]
-            out += [pad + "\t\t" + unlocked(first), pad + "\t\t.save(output, key(\"%s\"));" % recipe_id(row)]
+            out += [pad + "\t\t" + unlocked(first), pad + "\t\t.save(output, key(\"%s\"));" % recipe_id(row, recipe)]
         out += ["\t\t\t\t}", "\t\t\t};", "\t\t}", "", "\t\tprivate static ResourceKey<Recipe<?>> key(String id) {",
                 "\t\t\treturn ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));", "\t\t}", ""] + name_method(table, "recipes")
 
@@ -376,11 +457,24 @@ def data_class(table):
                 "\t\tLoot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {",
                 "\t\t\tsuper(output, registries);", "\t\t}", "", "\t\t@Override", "\t\tpublic void generate() {"]
         for row in blocks:
-            block = cls + "." + constants(row)[0]
-            if row["drop"] == "self":
+            block, drop = cls + "." + constants(row)[0], drop_of(row)
+            if drop is None:
                 out.append("\t\t\tdropSelf(%s);" % block)
+            elif drop["max"] == 1:
+                out.append("\t\t\tadd(%s, %s(%s, %s));" % (block, "createOreDrop" if drop["fortune"] else "createSingleItemTableWithSilkTouch",
+                                                        block, java(drop["item"])))
             else:
-                out.append("\t\t\tadd(%s, createSingleItemTableWithSilkTouch(%s, %s));" % (block, block, java(row["drop"])))
+                loot = "net.minecraft.world.level.storage.loot."
+                imports |= {loot + "entries.LootItem", loot + "functions.SetItemCountFunction", loot + "providers.number.ints.ContextIntProviders"}
+                calls = ["SetItemCountFunction.setCount(ContextIntProviders.%s)" % (
+                    "exactly(%d)" % drop["min"] if drop["min"] == drop["max"] else "between(%d, %d)" % (drop["min"], drop["max"]))]
+                if drop["fortune"]:
+                    imports |= {loot + "functions.ApplyBonusCount", "net.minecraft.world.item.enchantment.Enchantments"}
+                    calls.append("ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE))")
+                out.append("\t\t\tadd(%s, createSilkTouchDispatchTable(%s," % (block, block))
+                out.append("\t\t\t\t\tapplyExplosionDecay(%s, LootItem.lootTableItem(%s)" % (block, java(drop["item"])))
+                out += ["\t\t\t\t\t\t\t.apply(%s)" % call for call in calls]
+                out[-1] += ")));"
         out += ["\t\t}", ""] + name_method(table, "loot")
 
     out += ["\tstatic final class Models extends FabricModelProvider {", "\t\tModels(FabricPackOutput output) {", "\t\t\tsuper(output);",
@@ -408,17 +502,18 @@ def ingredients(recipe):
     return recipe["in"] if recipe["type"] == "shapeless" else [recipe["in"]]
 
 
-def recipe_json(row):
-    """The recipe file as the game writes it: defaults (one result, no experience) are left out."""
+def recipe_json(row, recipe):
+    """The recipe file as the game writes it: defaults (one result, no experience, category misc) are left out."""
     def full(one):
         return one if one[0] == "#" or ":" in one else "%s:%s" % (NS, one)
-    recipe = row["recipe"]
     out = {"result": {"id": "%s:%s" % (NS, row["id"])}}
     if recipe["type"] == "smelting":
         out.update({"type": "minecraft:smelting", "cookingtime": recipe["ticks"], "ingredient": full(recipe["in"])})
         if recipe["xp"]:
             out["experience"] = recipe["xp"]
         return out
+    if recipe.get("category", "misc") != "misc":
+        out["category"] = recipe["category"]
     if recipe["count"] != 1:
         out["result"]["count"] = recipe["count"]
     if recipe["type"] == "shaped":
@@ -429,6 +524,17 @@ def recipe_json(row):
     return out
 
 
+def drop_json(drop):
+    """The modifiers of the dropped item in the loot file, as the game writes them."""
+    out = []
+    if drop["max"] > 1:
+        one = drop["min"] == drop["max"]
+        out.append({"type": "minecraft:set_count", "count": drop["min"] if one else {"type": "minecraft:uniform", "min": drop["min"], "max": drop["max"]}})
+    if drop["fortune"]:
+        out.append({"type": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"})
+    return out + [{"type": "minecraft:explosion_decay"}]
+
+
 def java_string(text):
     return json.dumps(text, ensure_ascii=False)
 
@@ -436,8 +542,12 @@ def java_string(text):
 def data_test(table):
     rows = table["rows"]
     blocks = [row for row in rows if row["kind"] == "block"]
-    recipes = [row for row in rows if "recipe" in row]
-    tags = [(tag, row) for row in rows for tag in row.get("tags", [])]
+    recipes = [(row, recipe) for row in rows for recipe in recipes_of(row)]
+    tags = []
+    for row in rows:
+        kinds = ("item", "block") if row["kind"] == "block" else ("item",)
+        tags += [(kind, tag, row["id"]) for tag in row.get("tags", []) for kind in kinds]
+        tags += [("block", tag, row["id"]) for tag in row.get("block_tags", [])]
     out = []
 
     def source(name, doc, lines):
@@ -468,7 +578,7 @@ def data_test(table):
     if blocks:
         source("blocks", "Id, items its loot table names (the block first when Silk Touch matters), mining tool, lowest tier.",
                ["\"%s\", List.of(%s), \"%s\", \"%s\"" % (row["id"], ", ".join("NS + \"%s\"" % one for one in (
-                   [row["id"]] if row["drop"] == "self" else [row["id"], row["drop"]])), row["tool"].lower(), row["tier"].lower()) for row in blocks])
+                   [row["id"]] + ([drop_of(row)["item"]] if drop_of(row) else []))), row["tool"].lower(), row["tier"].lower()) for row in blocks])
         test("blocks", "blockDropsAndIsMinedAsTheTableSays", "String id, List<String> drops, String tool, String tier", [
             "List<String> named = new ArrayList<>();",
             "itemNames(read(DATA.resolve(\"good-old-times/loot_table/blocks/\" + id + \".json\")), named);",
@@ -479,17 +589,22 @@ def data_test(table):
             "for (String one : List.of(\"stone\", \"iron\", \"diamond\")) {",
             "\tassertEquals(one.equals(tier), tagged(\"minecraft/tags/block/needs_\" + one + \"_tool\", id), id + \" needs_\" + one);",
             "}"])
+    counted = [(row["id"], drop) for row in blocks for drop in [drop_of(row)] if drop and (drop["max"] > 1 or drop["fortune"])]
+    if counted:
+        source("drops", "Id, what its loot table does to the count of the dropped item.",
+               ["\"%s\", %s" % (one, java_string(json.dumps(drop_json(drop)))) for one, drop in counted])
+        test("drops", "dropHasTheCountOfTheTable", "String id, String json", [
+            "JsonObject entry = read(DATA.resolve(\"good-old-times/loot_table/blocks/\" + id + \".json\")).getAsJsonArray(\"pools\").get(0)",
+            "\t\t.getAsJsonObject().getAsJsonArray(\"entries\").get(0).getAsJsonObject();",
+            "JsonObject dropped = entry.getAsJsonArray(\"children\").get(1).getAsJsonObject();",
+            "assertEquals(JsonParser.parseString(json), dropped.get(\"modifier\"), id);"])
     if tags:
-        files = []
-        for tag, row in tags:
-            namespace, path = tag.split(":", 1)
-            for kind in ("item", "block") if row["kind"] == "block" else ("item",):
-                files.append("\"%s/tags/%s/%s\", \"%s\"" % (namespace, kind, path, row["id"]))
-        source("tags", "Tag file, id it holds.", files)
+        source("tags", "Tag file, id it holds.",
+               ["\"%s/tags/%s/%s\", \"%s\"" % (tag.split(":")[0], kind, tag.split(":")[1], one) for kind, tag, one in tags])
         test("tags", "tagHoldsTheId", "String tag, String id", ["assertTrue(tagged(tag, id), tag + \" without \" + id);"])
     if recipes:
         source("recipes", "Recipe id, the whole file.",
-               ["\"%s\", %s" % (recipe_id(row), java_string(json.dumps(recipe_json(row), ensure_ascii=False))) for row in recipes])
+               ["\"%s\", %s" % (recipe_id(row, recipe), java_string(json.dumps(recipe_json(row, recipe), ensure_ascii=False))) for row, recipe in recipes])
         test("recipes", "recipeIsTheOneOfTheTable", "String id, String json", [
             "assertEquals(JsonParser.parseString(json), read(DATA.resolve(\"good-old-times/recipe/\" + id + \".json\")), id);"])
     out += ["\tprivate static JsonObject read(Path file) throws IOException {",
@@ -527,11 +642,12 @@ def data_test(table):
     return "\n".join(head + out + ["}", ""])
 
 
-EMPTY_METHOD = re.compile(r"^\t(?:public )?static void (\w+)\(([^()]*)\) \{\n\t\}\n", re.M)
+JAVADOC = r"^\t/\*\*(?:(?!\*/)[\s\S])*\*/\n"
+EMPTY_METHOD = re.compile(r"(?:%s)?^\t(?:public )?static void (\w+)\(([^()]*)\) \{\n\t\}\n" % JAVADOC, re.M)
 
 
 def over_existing(path, text, old):
-    """What to write where `old` is: `text` with the other empty static methods of `old` kept."""
+    """What to write where `old` is: `text` with the other empty static methods of `old` and the javadoc of its methods kept."""
     entry = "register" if "\tstatic void register(" in text else "addProviders"
     kept = []
     for match in EMPTY_METHOD.finditer(old):
@@ -540,7 +656,9 @@ def over_existing(path, text, old):
         if match.group(2):
             fail(path, "the empty method %s has parameters: their imports would be lost" % match.group(1))
         kept.append(match.group(0))
-    merged = text.replace("\tstatic void %s(" % entry, "".join(one + "\n" for one in kept) + "\tstatic void %s(" % entry, 1)
+    javadoc = re.search(r"(%s)\t(?:public )?static void %s\(" % (JAVADOC, entry), old, re.M)
+    before = "".join(one + "\n" for one in kept) + (javadoc.group(1) if javadoc else "")
+    merged = text.replace("\tstatic void %s(" % entry, before + "\tstatic void %s(" % entry, 1)
     if merged == old:
         return merged
     rest = re.sub(r"/\*.*?\*/|//[^\n]*", "", old, flags=re.S)
@@ -553,12 +671,13 @@ def over_existing(path, text, old):
 # --- Lang and ids.md ----------------------------------------------------------------------------
 
 def tag_keys(table):
-    """(lang key, names) of each new tag: the item key, and the block key when a block has the tag."""
+    """(lang key, names) of each new tag: the item key when an item has the tag, the block key when a block has it."""
     out = []
     for tag, value in table.get("tag_names", {}).items():
         dotted = tag.replace(":", ".").replace("/", ".")
-        out.append(("tag.item." + dotted, value))
-        if any(row["kind"] == "block" and tag in row.get("tags", []) for row in table["rows"]):
+        if any(tag in row.get("tags", []) for row in table["rows"]):
+            out.append(("tag.item." + dotted, value))
+        if any(tag in block_tags(row) for row in table["rows"]):
             out.append(("tag.block." + dotted, value))
     return out
 
@@ -623,14 +742,18 @@ def restore(before, changed):
 
 
 def main(argv):
-    if len(argv) != 1 or argv[0] in ("-h", "--help"):
-        print(__doc__.strip())
-        return 0 if argv[:1] in (["-h"], ["--help"]) else 2
+    global ROOT
+    parser = argparse.ArgumentParser(prog="gen-simple.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--root", type=Path, default=ROOT, metavar="<dir>", help="the tree to read and write (default: this repository)")
+    parser.add_argument("--names-only", action="store_true", help="write only the names and the id rows, no Java file")
+    parser.add_argument("table", type=Path, metavar="<table.json>")
+    options = parser.parse_args(argv)
+    ROOT = options.root
     try:
-        table = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
-        check(table)
+        table = json.loads(options.table.read_text(encoding="utf-8"))
+        check(table, options.names_only)
         cls, package = table["class"], table["package"]
-        files = {
+        files = {} if options.names_only else {
             "%s/%s/%s.java" % (JAVA, package, cls): registration(table),
             "%s/%sData.java" % (DATAGEN, cls): data_class(table),
             "%s/%s/%sDataTest.java" % (TEST, package, cls): data_test(table),
@@ -658,9 +781,10 @@ def main(argv):
         return 1
     for path in files:
         print("%s %s" % ("written  " if path in changed else "unchanged", path))
-    print("By hand, when not there yet: `%s.register();` in the register() of the package's entry class, `%sData.addProviders(pack);` in the"
-          " mod's data class, the textures, then runDatagen." % (cls, cls))
-    unnamed = sorted({tag for row in table["rows"] for tag in row.get("tags", [])} - set(table.get("tag_names", {})))
+    if not options.names_only:
+        print("By hand, when not there yet: `%s.register();` in the register() of the package's entry class, `%sData.addProviders(pack);` in the"
+              " mod's data class, the textures, then runDatagen." % (cls, cls))
+    unnamed = sorted(all_tags(table) - set(table.get("tag_names", {})))
     if unnamed:
         print("Tags without a name in the table (right only when the game, Fabric or the lang files name them): %s" % ", ".join(unnamed))
     return 0
