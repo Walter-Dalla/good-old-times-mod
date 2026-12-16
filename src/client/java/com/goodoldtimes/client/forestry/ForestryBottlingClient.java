@@ -1,5 +1,6 @@
 package com.goodoldtimes.client.forestry;
 
+import com.goodoldtimes.client.ClientRegistries;
 import com.goodoldtimes.client.forestry.FactoryMachineGeometry.Tanks;
 import com.goodoldtimes.forestry.ForestryBottling;
 
@@ -12,11 +13,11 @@ final class ForestryBottlingClient {
 	}
 
 	static void register() {
-		BlockEntityRenderers.register(ForestryClient.renderers(), ForestryBottling.RAIN_TANK_ENTITY,
+		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), ForestryBottling.RAIN_TANK_ENTITY,
 				context -> new FactoryMachineRenderer(ForestryBottling.RAIN_TANK_ID, Tanks.RESOURCE));
-		MenuScreens.register(ForestryClient.screens(), ForestryBottling.RAIN_TANK_MENU, RainTankScreen::new);
-		BlockEntityRenderers.register(ForestryClient.renderers(), ForestryBottling.BOTTLER_ENTITY,
+		MenuScreens.register(ClientRegistries.menuScreens(), ForestryBottling.RAIN_TANK_MENU, RainTankScreen::new);
+		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), ForestryBottling.BOTTLER_ENTITY,
 				context -> new FactoryMachineRenderer(ForestryBottling.BOTTLER_ID, Tanks.RESOURCE));
-		MenuScreens.register(ForestryClient.screens(), ForestryBottling.BOTTLER_MENU, BottlerScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), ForestryBottling.BOTTLER_MENU, BottlerScreen::new);
 	}
 }
