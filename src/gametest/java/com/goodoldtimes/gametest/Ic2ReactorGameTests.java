@@ -213,20 +213,32 @@ public class Ic2ReactorGameTests {
 		check(helper, reactor.heat() == 70000 && reactor.output() == 30, "loaded heat " + reactor.heat() + ", output " + reactor.output());
 		CompoundTag saved = reactor.saveWithoutMetadata(helper.getLevel().registryAccess());
 		check(helper, saved.getIntOr("heat", -1) == 70000 && saved.getIntOr("output", -1) == 30, "saved " + saved);
+		// The block stays until the batch ends: at this heat its next reactor tick would blow up among the other tests.
+		reactor.setHeat(0);
 		helper.succeed();
 	}
 
 	/**
 	 * A reactor alone (maximum heat 10000) at 7600 heat sits at a ratio near 0.76, past radiation
-	 * (0.7) and below the random fire (0.85): the pig beside it takes radiation damage.
+	 * (0.7) and below the random fire (0.85): the pig beside it takes radiation damage. Stone keeps
+	 * the pig in its place: an IC2 blast of a test in a structure nearby could push it, without hurting
+	 * it, out of the radiation's reach of 3 blocks before the first reactor tick.
 	 */
 	@GameTest(maxTicks = 100)
 	public void hotReactorHurtsTheMobBesideIt(GameTestHelper helper) {
 		ReactorBlockEntity reactor = reactor(helper, A);
 		reactor.setHeat(7600);
+		for (Direction side : Direction.values()) {
+			if (side != Direction.WEST) {
+				helper.setBlock(A.east().relative(side), Blocks.STONE);
+			}
+		}
 		Pig pig = helper.spawn(EntityTypes.PIG, A.east());
 		helper.succeedWhen(() -> {
-			check(helper, pig.getHealth() < pig.getMaxHealth(), "the pig has " + pig.getHealth() + " of " + pig.getMaxHealth());
+			check(helper, pig.getHealth() < pig.getMaxHealth(), "the pig has " + pig.getHealth() + " of " + pig.getMaxHealth()
+					+ " · pig at " + pig.position() + " · pig removed " + pig.isRemoved() + " · reactor heat " + reactor.heat()
+					+ " · reactor removed " + reactor.isRemoved() + " · block at reactor " + helper.getBlockState(A)
+					+ " · last damage " + pig.getLastDamageSource());
 			check(helper, pig.getLastDamageSource() != null && pig.getLastDamageSource().is(Ic2Reactor.RADIATION),
 					"the pig was hurt by " + pig.getLastDamageSource());
 		});

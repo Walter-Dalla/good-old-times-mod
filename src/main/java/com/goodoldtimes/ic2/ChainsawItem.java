@@ -17,6 +17,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Shearable;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
@@ -28,9 +29,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The chainsaw ({@code docs/modpack/industrialcraft-2-ferramentas.md} § Motosserra). A hit the
- * charge can pay two operations for hits for {@link #CHARGED_DAMAGE}, any other for 1, under the
- * game's attack cooldown. Two operations also shear: a shearable animal on right-click, and a
- * block the game's shears cut, which then drops itself besides its own drops.
+ * charge can pay two operations for hits for {@link #CHARGED_DAMAGE}, with or without Strength, any
+ * other for 1 (plus Strength), under the game's attack cooldown. Two operations also shear: a
+ * shearable animal on right-click, and a block the game's shears cut, which then drops itself
+ * besides its own drops.
  */
 public class ChainsawItem extends ElectricToolItem {
 	/** What a paid hit deals in all, at full attack strength. */
@@ -47,8 +49,9 @@ public class ChainsawItem extends ElectricToolItem {
 	}
 
 	/**
-	 * Raises the hit, already scaled by the attack strength from the chainsaw's 1, to
-	 * {@link #CHARGED_DAMAGE} in the same proportion when the charge pays two operations. The
+	 * Raises the hit to {@link #CHARGED_DAMAGE}, in the proportion of the attack strength, when the
+	 * charge pays two operations. In 1.2.5 the game's own hit (1 plus Strength) and the chainsaw's
+	 * 10 fell in one hurt window, where the larger counts: a game's hit already above it stays. The
 	 * charge is spent once the hit lands, in {@link #hurtEnemy}.
 	 */
 	@Override
@@ -57,7 +60,20 @@ public class ChainsawItem extends ElectricToolItem {
 		if (weapon == null || !weapon.is(this) || !Ic2Electric.canUse(weapon, 2 * operationCost())) {
 			return 0.0F;
 		}
-		return damage * (CHARGED_DAMAGE - 1.0F);
+		return Math.max(0.0F, CHARGED_DAMAGE * attackScale(damage, source) - damage);
+	}
+
+	/**
+	 * The attack-strength factor inside {@code damage}, the value the game gives
+	 * {@link #getAttackDamageBonus}: the attacker's attack damage, effects included, times that
+	 * factor (the cooldown itself has already restarted by then). 0 when the attacker deals none.
+	 */
+	static float attackScale(float damage, DamageSource source) {
+		if (!(source.getEntity() instanceof LivingEntity attacker)) {
+			return 1.0F;
+		}
+		float full = (float) attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
+		return full > 0.0F ? Math.min(1.0F, damage / full) : 0.0F;
 	}
 
 	/**
