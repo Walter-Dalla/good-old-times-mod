@@ -38,7 +38,7 @@ public final class Ic2ElectricItems {
 
 	public static void register() {
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, GoodOldTimes.id("electric_shaped"), ElectricShapedRecipe.SERIALIZER);
-		Ic2Electric.addToCreativeTab(RE_BATTERY, ENERGY_CRYSTAL, LAPOTRON_CRYSTAL);
-		CoreCreativeTab.add(SINGLE_USE_BATTERY);
+		Ic2Electric.addToCreativeTab(CoreCreativeTab.Tab.IC2, RE_BATTERY, ENERGY_CRYSTAL, LAPOTRON_CRYSTAL);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, SINGLE_USE_BATTERY);
 	}
 }

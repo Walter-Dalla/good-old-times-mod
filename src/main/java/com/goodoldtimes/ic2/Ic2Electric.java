@@ -140,9 +140,9 @@ public final class Ic2Electric {
 	 * Lists each item in the mod's creative tab as a full stack followed by an empty one, in place
 	 * of {@link CoreCreativeTab#add} for an electric item.
 	 */
-	public static void addToCreativeTab(Item... items) {
-		CoreCreativeTab.add(items);
-		CreativeModeTabEvents.modifyOutputEvent(CoreCreativeTab.KEY).register(output -> {
+	public static void addToCreativeTab(CoreCreativeTab.Tab tab, Item... items) {
+		CoreCreativeTab.add(tab, items);
+		CreativeModeTabEvents.modifyOutputEvent(CoreCreativeTab.key(tab)).register(output -> {
 			for (Item item : items) {
 				output.insertBefore(item, charged(item));
 			}

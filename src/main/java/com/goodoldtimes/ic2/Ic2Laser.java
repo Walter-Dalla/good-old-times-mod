@@ -1,6 +1,7 @@
 package com.goodoldtimes.ic2;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.item.LaserRule;
 import com.mojang.serialization.Codec;
@@ -46,6 +47,6 @@ public final class Ic2Laser {
 	}
 
 	public static void register() {
-		Ic2Electric.addToCreativeTab(MINING_LASER);
+		Ic2Electric.addToCreativeTab(CoreCreativeTab.Tab.IC2, MINING_LASER);
 	}
 }

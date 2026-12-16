@@ -249,7 +249,7 @@ public class Ic2ItemGameTests {
 	/** The mod's creative tab lists each rechargeable battery full, right before an empty one. */
 	@GameTest
 	public void creativeTabListsFullThenEmpty(GameTestHelper helper) {
-		CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CoreCreativeTab.KEY);
+		CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CoreCreativeTab.key(CoreCreativeTab.Tab.IC2));
 		tab.buildContents(new CreativeModeTab.ItemDisplayParameters(FeatureFlags.VANILLA_SET, false, helper.getLevel().registryAccess()));
 		List<ItemStack> shown = List.copyOf(tab.getDisplayItems());
 		for (Item battery : List.of(Ic2ElectricItems.RE_BATTERY, Ic2ElectricItems.ENERGY_CRYSTAL, Ic2ElectricItems.LAPOTRON_CRYSTAL)) {
