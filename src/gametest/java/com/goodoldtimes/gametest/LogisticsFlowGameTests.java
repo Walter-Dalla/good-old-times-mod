@@ -5,26 +5,33 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.LogisticsNetworkGameTests.pipe;
 import static com.goodoldtimes.gametest.LogisticsTestKit.holds;
 import static com.goodoldtimes.gametest.LogisticsTestKit.key;
+import static com.goodoldtimes.gametest.LogisticsTestKit.request;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
+import com.goodoldtimes.buildcraft.transport.TravelingItem;
 import com.goodoldtimes.logisticspipes.ChassisLogic;
 import com.goodoldtimes.logisticspipes.CraftingLogic;
 import com.goodoldtimes.logisticspipes.ItemSinkMenu;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsItems;
+import com.goodoldtimes.logisticspipes.LogisticsLevel;
 import com.goodoldtimes.logisticspipes.LogisticsPipeBlockEntity;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
 import com.goodoldtimes.logisticspipes.RequestService;
 import com.goodoldtimes.logisticspipes.SupplierLogic;
 import com.goodoldtimes.logisticspipes.logic.ModuleKind;
+import com.goodoldtimes.logisticspipes.routing.RouterNet;
 import com.goodoldtimes.logisticspipes.routing.TransportMode;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
@@ -144,6 +151,85 @@ public class LogisticsFlowGameTests {
 					check(helper, !pipe(helper, LAST).host().hasDestination(key(Items.IRON_INGOT), true, true), "more iron is wanted");
 					nothingLeft(helper);
 				}).thenSucceed();
+	}
+
+	/**
+	 * The far half of the line unloads with items in both halves, and then the near half, the provider
+	 * in it. What the game does when a chunk goes is done to the pipes of the half: they are saved,
+	 * told that they unload and removed. The network forgets them at once; loaded from what was saved,
+	 * they bring every item to the chest, once. A gametest cannot let a chunk go, so the half is away
+	 * for less than a tick.
+	 */
+	@GameTest(maxTicks = 600)
+	public void itemsInTransitSurviveAnUnloadedPipe(GameTestHelper helper) {
+		int wanted = 24;
+		line(helper, LogisticsPipeKind.PROVIDER, LogisticsPipeKind.BASIC, LogisticsPipeKind.REQUEST);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.DIAMOND, 64));
+		List<BlockPos> near = List.of(FIRST, FIRST.east(), FIRST.east(2));
+		List<BlockPos> far = List.of(MIDDLE, MIDDLE.east(), LAST);
+		helper.startSequence().thenWaitUntil(() -> routed(helper, FIRST, MIDDLE, LAST))
+				.thenExecute(() -> check(helper, request(helper, LAST, Items.DIAMOND, wanted, null), "refused"))
+				.thenWaitUntil(() -> {
+					inTransit(helper, near);
+					inTransit(helper, far);
+					// With the far half away the first pipe has no route, and would let go an item it decides for.
+					check(helper, helper.getBlockEntity(FIRST, ItemPipeBlockEntity.class).items().stream().noneMatch(TravelingItem::toCentre),
+							"an item is about to be sent on by the first pipe");
+				})
+				.thenExecute(() -> unloadAndLoad(helper, far, FIRST))
+				.thenWaitUntil(() -> routed(helper, FIRST, MIDDLE, LAST))
+				.thenWaitUntil(() -> {
+					inTransit(helper, near);
+					inTransit(helper, far);
+				})
+				.thenExecute(() -> unloadAndLoad(helper, near, LAST))
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.DIAMOND, wanted)).thenIdle(QUIET)
+				.thenExecute(() -> {
+					holds(helper, TARGET, Items.DIAMOND, wanted);
+					holds(helper, STOCK, Items.DIAMOND, 64 - wanted);
+					nothingLeft(helper);
+					LogisticsPipeBlockEntity first = pipe(helper, FIRST);
+					List<UUID> routers = first.net().byCost(first.routerId());
+					check(helper, routers.size() == 3, "the first pipe reaches " + routers);
+				}).thenSucceed();
+	}
+
+	private static void inTransit(GameTestHelper helper, List<BlockPos> pipes) {
+		check(helper, pipes.stream().anyMatch(pos -> !helper.getBlockEntity(pos, ItemPipeBlockEntity.class).items().isEmpty()), "nothing travels in " + pipes);
+	}
+
+	/**
+	 * Takes some pipes away as when their chunk unloads, and loads them from what was saved. While they
+	 * are away no router of theirs is in the network; back, each has the id it had.
+	 *
+	 * @param staying a logistics pipe that is not one of them
+	 */
+	private static void unloadAndLoad(GameTestHelper helper, List<BlockPos> pipes, BlockPos staying) {
+		ServerLevel level = helper.getLevel();
+		LogisticsPipeBlockEntity other = pipe(helper, staying);
+		RouterNet net = other.net();
+		Map<BlockPos, CompoundTag> saved = new LinkedHashMap<>();
+		Map<BlockPos, UUID> routers = new LinkedHashMap<>();
+		List<ItemPipeBlockEntity> old = new ArrayList<>();
+		for (BlockPos pos : pipes) {
+			ItemPipeBlockEntity pipe = helper.getBlockEntity(pos, ItemPipeBlockEntity.class);
+			saved.put(pipe.getBlockPos(), pipe.saveWithFullMetadata(level.registryAccess()));
+			old.add(pipe);
+			if (pipe instanceof LogisticsPipeBlockEntity routed) {
+				routers.put(pipe.getBlockPos(), routed.routerId());
+			}
+		}
+		for (ItemPipeBlockEntity pipe : old) {
+			ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.invoker().onUnload(pipe, level);
+			pipe.setRemoved();
+		}
+		for (UUID router : routers.values()) {
+			check(helper, !net.reachable(router, router) && !net.reachable(other.routerId(), router), "a pipe that unloaded is still in the network");
+			check(helper, LogisticsLevel.pipe(level, router) == null, "the network still finds a pipe that unloaded");
+		}
+		saved.forEach((at, tag) -> level.setBlockEntity(BlockEntity.loadStatic(at, level.getBlockState(at), tag, level.registryAccess())));
+		routers.forEach((at, router) -> check(helper, level.getBlockEntity(at) instanceof LogisticsPipeBlockEntity pipe && !old.contains(pipe)
+				&& router.equals(pipe.routerId()), "the pipe at " + at + " came back as another"));
 	}
 
 	/** Three logistics pipes of these kinds in a line, plain pipes between and a chest at each. */
