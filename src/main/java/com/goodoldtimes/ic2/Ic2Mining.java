@@ -75,7 +75,7 @@ public final class Ic2Mining {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(PUMP_ITEM, MINER_ITEM, MINING_PIPE_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, PUMP_ITEM, MINER_ITEM, MINING_PIPE_ITEM);
 		Ic2Energy.EU.registerSelf(PUMP_ENTITY);
 		Ic2Energy.EU.registerSelf(MINER_ENTITY);
 		// As in 1.95b both loop while the block shows active.
