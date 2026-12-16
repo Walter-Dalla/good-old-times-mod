@@ -63,6 +63,6 @@ public final class RedPowerStone {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(MARBLE_ITEM, BASALT_ITEM, MARBLE_BRICK_ITEM, BASALT_COBBLESTONE_ITEM, BASALT_BRICK_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WORLD, MARBLE_ITEM, BASALT_ITEM, MARBLE_BRICK_ITEM, BASALT_COBBLESTONE_ITEM, BASALT_BRICK_ITEM);
 	}
 }

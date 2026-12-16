@@ -41,10 +41,11 @@ public final class RedPowerPaint {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(DIAMOND_DRAWPLATE, WOOL_CARD, PAINT_CAN);
-		CoreCreativeTab.add(PAINT_CANS.values().toArray(new Item[0]));
-		CoreCreativeTab.add(PAINT_BRUSH);
-		CoreCreativeTab.add(PAINT_BRUSHES.values().toArray(new Item[0]));
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CORE, DIAMOND_DRAWPLATE);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WORLD, WOOL_CARD, PAINT_CAN);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WORLD, PAINT_CANS.values().toArray(new Item[0]));
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WORLD, PAINT_BRUSH);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WORLD, PAINT_BRUSHES.values().toArray(new Item[0]));
 	}
 
 	/** The 16 cans with paint, one per dye colour, in the order of {@link DyeColor}. */
