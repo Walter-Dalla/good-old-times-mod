@@ -9,7 +9,7 @@ side added, removed or reworded is taken, what both did alike is taken, and anyt
 Each conflict block of en_us.json and pt_br.json becomes our lines followed by theirs, without those the rule
 leaves out, and the commas are repaired. The files are written only when both hold exactly the expected
 entries, with no key repeated, and both languages have the same keys. Otherwise nothing is written, the keys
-concerned are printed and the exit is 1. After a person settles a clash in the files, `--decided` names its keys:
+concerned are printed and the exit is 1; so it is, with no key, when the merge has several bases. After a person settles a clash in the files, `--decided` names its keys:
 they keep what the files say. Nothing is staged or committed. Exit 2 = usage error (no merge in progress).
 """
 
@@ -66,12 +66,19 @@ def read_commit(root, commit, language):
     return read_entries(git(root, "show", "%s:./%s%s.json" % (commit, LANG, language)), "%s.json of %s" % (language, commit), True)
 
 
-def read_base(root, language):
-    """The entries of the merge base; none when the histories share no commit or the file did not exist yet."""
-    found = subprocess.run(["git", "-C", str(root), "merge-base", "HEAD", "MERGE_HEAD"], capture_output=True)
+def merge_base(root):
+    """The merge base, "" when the histories share no commit; Refused when there are several."""
+    found = subprocess.run(["git", "-C", str(root), "merge-base", "--all", "HEAD", "MERGE_HEAD"], capture_output=True)
     if found.returncode not in (0, 1):
         raise Refused("git merge-base failed: %s" % found.stderr.decode("utf-8", "replace").strip())
-    base = found.stdout.decode("utf-8").strip()
+    bases = found.stdout.decode("utf-8").split()
+    if len(bases) > 1:
+        raise Refused("the merge has several bases (%s): resolve the lang files and commit the merge by hand" % ", ".join(bases))
+    return "".join(bases)
+
+
+def read_base(root, base, language):
+    """The entries of the merge base; none when there is no base or the file did not exist yet."""
     if not base or not git(root, "ls-tree", base, "--", "./%s%s.json" % (LANG, language)):
         return {}
     return read_commit(root, base, language)
@@ -131,11 +138,11 @@ def repair_commas(text):
     return re.sub(r'",(\s*\n\s*\})', r'"\1', text)
 
 
-def resolve(root, language, decided):
+def resolve(root, base, language, decided):
     """The path, resolved text and entries of one language."""
     path = root / LANG / (language + ".json")
     ours, theirs = (read_commit(root, commit, language) for commit in ("HEAD", "MERGE_HEAD"))
-    expected, clashes = expected_entries(read_base(root, language), ours, theirs)
+    expected, clashes = expected_entries(read_base(root, base, language), ours, theirs)
     refuse_keys("%s.json: the two sides clash, settle by hand" % language, clashes - decided)
     try:
         text = repair_commas(keep_both_sides(path.read_bytes().decode("utf-8"), expected, decided))
@@ -158,12 +165,17 @@ def main():
     merging = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", "MERGE_HEAD"], capture_output=True)
     if merging.returncode != 0:
         parser.error("no merge in progress in %s" % root)
+    try:
+        base = merge_base(root)
+    except Refused as refused:
+        print("union-lang: %s" % refused)
+        return 1
     decided = {key.strip() for key in options.decided.split(",")}
     resolved = []
     problems = []
     for language in LANGUAGES:
         try:
-            resolved.append(resolve(root, language, decided))
+            resolved.append(resolve(root, base, language, decided))
         except Refused as refused:
             problems.append(str(refused))
     if not problems:
