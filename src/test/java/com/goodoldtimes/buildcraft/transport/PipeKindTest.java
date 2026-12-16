@@ -3,9 +3,10 @@ package com.goodoldtimes.buildcraft.transport;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import com.goodoldtimes.buildcraft.energy.MjBuffer;
 
-/** The 17 pipe kinds against the table of the behaviour doc. */
+/** The 17 pipe kinds of BuildCraft, and the one outside its list, against the table of the behaviour doc. */
 class PipeKindTest {
 	@Test
 	void theIdsAreTheTableInOrder() {
@@ -37,7 +38,26 @@ class PipeKindTest {
 				"stone_conductive_pipe",
 				"golden_conductive_pipe",
 				"cobblestone_structure_pipe"),
-				Arrays.stream(PipeKind.values()).map(PipeKind::id).toList());
+				PipeKind.buildcraft().stream().map(PipeKind::id).toList());
+	}
+
+	@Test
+	void buildcraftListsTheSeventeenPipes() {
+		List<PipeKind> pipes = PipeKind.buildcraft();
+		assertEquals(17, pipes.size());
+		assertEquals(List.of(PipeKind.values()).subList(0, 17), pipes);
+		assertThrows(UnsupportedOperationException.class, () -> pipes.remove(0));
+	}
+
+	@Test
+	void logisticsKindIsAnItemPipeOutsideTheBuildcraftList() {
+		PipeKind logistics = PipeKind.LOGISTICS_PIPE;
+		assertEquals("logistics_pipe", logistics.id());
+		assertEquals(PipeTransport.ITEMS, logistics.transport());
+		assertEquals(PipeMaterial.LOGISTICS, logistics.material());
+		assertNull(logistics.newBuffer());
+		assertEquals(PipeKind.values().length - 1, logistics.ordinal());
+		assertFalse(PipeKind.buildcraft().contains(logistics));
 	}
 
 	@ParameterizedTest

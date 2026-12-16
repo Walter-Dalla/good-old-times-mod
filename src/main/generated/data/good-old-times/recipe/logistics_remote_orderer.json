@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "good-old-times:diamond_gear",
+    "g": "minecraft:glass"
+  },
+  "pattern": [
+    "gg",
+    "gg",
+    "DD"
+  ],
+  "result": {
+    "id": "good-old-times:logistics_remote_orderer"
+  }
+}

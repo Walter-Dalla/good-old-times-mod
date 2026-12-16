@@ -72,6 +72,8 @@ public final class PipeGate implements WireSignal.Host {
 	private boolean started;
 	/** Game time of the last gate resolution. */
 	private long lastResolution = -GateLogic.PERIOD;
+	/** The pipe was given the actions of a gate it may have lost since. */
+	private boolean actionsGiven;
 	/** On the client: the lit wires and the active flag the server sent. */
 	private byte litOnClient;
 	private boolean activeOnClient;
@@ -307,10 +309,15 @@ public final class PipeGate implements WireSignal.Host {
 
 	/**
 	 * Resolves the gate: the actions that are neither redstone nor a wire go to the neighbouring
-	 * machines, then the redstone output and the wire broadcasts follow the result.
+	 * machines, the pipe itself gets every action that holds, then the redstone output and the wire
+	 * broadcasts follow the result.
 	 */
 	private void resolve(Level level) {
 		if (!hasGate()) {
+			if (actionsGiven) {
+				actionsGiven = false;
+				pipe.gateActions(List.of());
+			}
 			return;
 		}
 		GateLogic.Result result = GateLogic.resolve(kind, triggers, actions, (slot, trigger) -> triggerValue(slot));
@@ -322,6 +329,8 @@ public final class PipeGate implements WireSignal.Host {
 				}
 			}
 		}
+		actionsGiven = true;
+		pipe.gateActions(held(result));
 		setRedstoneOutput(result.redstone());
 		boolean changed = false;
 		for (WireColor color : WireColor.values()) {
@@ -331,6 +340,21 @@ public final class PipeGate implements WireSignal.Host {
 			signal.update();
 			pipe.sync();
 		}
+	}
+
+	/** Every action of {@code result} that holds, in registration order: redstone, the wires, the others. */
+	private static List<Statements.Action> held(GateLogic.Result result) {
+		List<Statements.Action> held = new ArrayList<>();
+		if (result.redstone()) {
+			held.add(Statements.REDSTONE);
+		}
+		for (WireColor color : WireColor.values()) {
+			if (result.broadcasts(color)) {
+				held.add(Statements.signal(color));
+			}
+		}
+		held.addAll(result.actions());
+		return List.copyOf(held);
 	}
 
 	/** The click on a pipe with a gate: on the server, opens the gate menu ({@link GateMenu}) titled with the gate's name. */

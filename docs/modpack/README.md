@@ -54,7 +54,7 @@ Arquivos Java por unidade, contados na descompilação direta.
 | BuildCraft factory | 3.1.5 | 34 | Pedreira, bomba, tanque, mesa automática |
 | BuildCraft transport | 3.1.5 | 64 | Tubos |
 | BuildCraft silicon | 3.1.5 | 7 | Lasers, mesa de montagem |
-| Logistics Pipes | 0.2.5B | 231 | Rede logística sobre os tubos |
+| Logistics Pipes | 0.2.5B | 231 | Rede logística sobre os canos |
 | Forestry | 1.4.4.5-FTB | 500 | Fazendas, abelhas, motores, mochilas |
 
 ### RedPower 2 (pr5b2)

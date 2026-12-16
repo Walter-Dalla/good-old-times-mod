@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "P": "good-old-times:basic_logistics_pipe",
+    "i": "minecraft:ink_sac",
+    "y": "minecraft:yellow_dye"
+  },
+  "pattern": [
+    "iPy"
+  ],
+  "result": {
+    "id": "good-old-times:builder_supplier_logistics_pipe"
+  }
+}

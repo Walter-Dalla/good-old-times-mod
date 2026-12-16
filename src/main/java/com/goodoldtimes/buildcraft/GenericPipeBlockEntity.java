@@ -1,10 +1,13 @@
 package com.goodoldtimes.buildcraft;
 
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.energy.MjBuffer;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
+import com.goodoldtimes.buildcraft.gate.Statements;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 
 import net.minecraft.core.BlockPos;
@@ -98,6 +101,14 @@ public abstract class GenericPipeBlockEntity extends BlockEntity {
 
 	/** Called when the block is removed, to spill what the pipe holds; the wires and the gate drop apart from it. */
 	public void dropContents() {
+	}
+
+	/**
+	 * Called on the server each time the pipe's gate resolves, with every action that came out true
+	 * (redstone and wires too, which the gate applies itself), in registration order; empty when none
+	 * did, and once more, empty, when the pipe no longer has the gate.
+	 */
+	public void gateActions(List<Statements.Action> active) {
 	}
 
 	/** What the MJ lookup finds on this pipe, on every face; null = the pipe takes no MJ. */

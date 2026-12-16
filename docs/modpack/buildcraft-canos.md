@@ -119,7 +119,7 @@ Código: `ItemPipeRule` (os itens de um cano e o tique deles), `TravelingItem` (
 
 Os dois valores do modpack (seção "Valores do modpack") agem no momento em que um item entra no cano, não no tique de movimento: logo depois de entrar, se o cano passa de 32 itens, ele junta os iguais; se depois disso ainda passa de 100, ele estoura.
 
-- **Juntar.** Na ordem em que os itens entraram, cada item absorve os itens seguintes iguais a ele enquanto a soma ficar **abaixo** da pilha cheia. Duas pilhas que somam exatamente uma pilha cheia (40 + 24 = 64) não se juntam; 40 + 23 = 63 se junta. "Igual" é a resposta de quem chama a regra (o mesmo item).
+- **Juntar.** Na ordem em que os itens entraram, cada item absorve os itens seguintes iguais a ele enquanto a soma ficar **abaixo** da pilha cheia. Duas pilhas que somam exatamente uma pilha cheia (40 + 24 = 64) não se juntam; 40 + 23 = 63 se junta. "Igual" é a resposta de quem chama a regra (o mesmo item). Um item com dados de outro mod só se junta a outro que vai pelo mesmo caminho (seção "Canos de outros mods").
 - **Estourar.** Mais de 100 itens depois de juntar: no mundo, uma explosão de raio 1 no cano, que destrói o que ele leva.
 - **Cano quebrado.** Antes de soltar os itens no chão, o cano também junta os iguais.
 
@@ -216,6 +216,17 @@ O cano listrado trabalha pela face aberta: a oposta à sua única ligação. Com
 
 Código: o cano listrado não tem regra pura; tudo está na entidade de bloco dos canos de itens (`ItemPipeBlockEntity`).
 
+## Canos de outros mods
+
+Os canos do Logistics Pipes eram, no original, canos de itens do BuildCraft como os outros, e se ligavam a qualquer cano de itens. Para isso há um 18º tipo em `PipeKind`, `LOGISTICS_PIPE` (leva itens, material `LOGISTICS`, sem reservatório de MJ). Todos os canos do Logistics Pipes respondem esse mesmo tipo; o que diferencia um do outro é do próprio mod.
+
+- **Ligação.** Ele se liga a todos os canos de itens, a outro do mesmo tipo inclusive, e a nenhum cano de líquidos, de energia ou de estrutura. O material dele não recusa nenhum outro, então um cano do Logistics Pipes entre um de pedra e um de pedregulho se liga aos dois.
+- **Fora das listas do BuildCraft.** O BuildCraft não registra bloco nem item para esse tipo: `logistics_pipe` não é o id de nenhum bloco ou item. `PipeKind.buildcraft()` é a lista dos 17 canos da tabela, na mesma ordem, e é ela que o registro, a aba criativa e os dados gerados (modelos, saques) do BuildCraft percorrem, nunca `PipeKind.values()`. Pedir o bloco ou o item do 18º tipo a `BuildCraftTransport` é erro de programação e lança exceção.
+- **Itens com dados próprios.** Um item em viagem pode levar dados do outro mod (`TravelingItem.tag`). Quando o cano junta os iguais, são os próprios dados que dizem se dois itens podem virar um (`TravelingItem.JoinableTag`); o primeiro fica com os dados dele. Dados que não respondem a isso, ou um item com dados e outro sem, nunca se juntam. Os do Logistics Pipes deixam juntar itens com o mesmo destino, o mesmo modo de transporte e a mesma marca de não esperar, venham de que cano vierem. É uma diferença para o original, que juntava também itens de destinos diferentes e mandava todos para o destino do primeiro. Os dados são salvos com o item no filho opcional `routing`, também dentro de um cano comum do BuildCraft; sem esse filho, o item carrega como antes.
+- **Rota, espera e entrega.** O cano de outro mod pode decidir a saída, a velocidade de entrada, segurar o item ou ficar com ele antes da entrega num inventário (`ItemPipeRule.Routing` e os métodos `held` e `arrived` de `ItemPipeBlockEntity`). Os 17 canos não usam nada disso.
+- **Cano listrado.** Ele coloca o bloco do próprio item de cano que recebe, então um cano do Logistics Pipes vira o cano certo.
+
+O desenho segue a mesma ideia: um cano de itens de outro mod usa o desenho dos canos de itens do BuildCraft (os itens andando por dentro, os fios e o portão) e pode acrescentar caixas com textura próprias, desenhadas depois das do portão. Os 17 canos do BuildCraft não acrescentam nenhuma. Código: `ItemPipeRenderer.extraParts`, que devolve uma lista de `PipeOverlayRenderer.Part` (a textura e os limites da caixa, em blocos).
 
 ## Valores do modpack
 

@@ -25,6 +25,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
    As áreas de construtores e portões seguem o mesmo molde. A de construtores tem o arquivo de registro `BuildCraftBuilders` (marcos e preenchedor), o de cliente `BuildCraftBuildersClient`, o de datagen `BuildCraftBuildersData`, dois de gametest (`BuildCraftMarkGameTests` e `BuildCraftFillerGameTests`), a especificação em `buildcraft-marcos.md` e `buildcraft-preenchedor.md`, e as texturas em `tools/textures/buildcraft_builders.py`. A de plantas tem `BuildCraftBlueprints` (molde, planta, mesa do arquiteto, construtor, biblioteca e armazém), `BuildCraftBlueprintsClient`, `BuildCraftBlueprintsData`, dois de gametest (`BuildCraftBlueprintGameTests` e `BuildCraftBuilderGameTests`) e a especificação em `buildcraft-plantas.md`. A de silício tem `BuildCraftSilicon` (laser, mesa de montagem, chips e tipo de receita), `BuildCraftSiliconClient`, `BuildCraftSiliconData`, o gametest `BuildCraftSiliconGameTests`, a especificação em `buildcraft-silicio.md` e as texturas em `tools/textures/buildcraft_silicon.py`. A de portões tem `BuildCraftGates` (fios de cano, portões e menu do portão), `BuildCraftGatesClient`, os dados em `BuildCraftSiliconData`, o gametest `BuildCraftGateGameTests`, a especificação em `buildcraft-portoes.md` e as texturas em `tools/textures/buildcraft_gates.py`.
    O Forestry também é dividido por área: os arquivos de registro `ForestryResources`, `ForestryItems`, `ForestryFluids`, `ForestryEnergy`, `ForestryGenerator`, `ForestryContainers`, `ForestryRecipes`, `ForestryBottling`, `ForestryBrewing` e `ForestryWorkshop` (chamados de `Forestry.register()`), os de datagen `ForestryEnergyData`, `ForestryGeneratorData`, `ForestryContainersData`, `ForestryRecipesData`, `ForestryBottlingData`, `ForestryBrewingData` e `ForestryWorkshopData` (chamados de `ForestryData.addProviders`), os gametests `ForestryEnergyGameTests` (listado logo depois de `ForestryGameTests`), `ForestryGeneratorGameTests` (logo depois de `ForestryEnergyGameTests`), `ForestryContainersGameTests`, `ForestryRecipesGameTests`, `ForestryBottlingGameTests`, `ForestryBrewingGameTests` e `ForestryWorkshopGameTests` (nessa ordem, depois de `ForestryGeneratorGameTests`), os arquivos de cliente `ForestryBottlingClient`, `ForestryBrewingClient` e `ForestryWorkshopClient` e a especificação em `forestry.md`, `forestry-energia.md`, `forestry-liquidos.md`, `forestry-fermentacao.md` e `forestry-oficina.md`.
    O RedPower 2 é dividido por área, como o IC2: os arquivos de registro `RedPowerMaterials`, `RedPowerOres`, `RedPowerStone`, `RedPowerPlants`, `RedPowerTools`, `RedPowerPaint`, `RedPowerAlloy` e `RedPowerLighting` (chamados de `RedPower.register()`), os de datagen `RedPower<Área>Data` mais `RedPowerTweaksData` (chamados de `RedPowerData.addProviders`), os gametests `RedPower<Área>GameTests` mais `RedPowerTweaksGameTests` (nove classes, fixadas por `EntryPointsTest.REDPOWER_AREA_GAMETESTS`), a especificação em `redpower-2.md` e `redpower-2-<área>.md` e os sprites cortados por `tools/cut-sprites.py`.
+   O Logistics Pipes é dividido por área: os arquivos de registro `LogisticsBlocks`, `LogisticsItems`, `LogisticsRequesting`, `LogisticsCrafting`, `LogisticsSupplying`, `LogisticsChassis` e `LogisticsGates` (chamados de `LogisticsPipes.register()`), os de cliente `LogisticsCoreClient`, `LogisticsRequestingClient`, `LogisticsCraftingClient`, `LogisticsSupplyingClient` e `LogisticsChassisClient`, os de datagen `LogisticsBlocksData` e `LogisticsItemsData`, os gametests `LogisticsNetworkGameTests`, `LogisticsKitGameTests`, `LogisticsTransportGameTests`, `LogisticsRequestGameTests`, `LogisticsCraftGameTests`, `LogisticsSupplyGameTests`, `LogisticsChassisGameTests` e `LogisticsModuleGameTests`, e a especificação em `logistics-pipes.md` (índice) e `logistics-pipes-roteamento.md`, `-transporte.md`, `-pedidos.md`, `-telas.md` e `-chassis.md`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
 ## Parte 2: tabela
@@ -719,6 +720,59 @@ Laser, mesa de montagem, chips, fios e portões.
 | `good-old-times:diamond_or_gate` | item | `buildcraft` | bc-builders-gates |
 | `good-old-times:buildcraft_gate` | menu | `buildcraft` | bc-builders-gates |
 | `good-old-times:structure_pipe` | entidade de bloco | `buildcraft` | bc-builders-gates |
+
+### Logistics Pipes
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:logistics_network_monitor` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_remote_orderer` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_blank` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_item_sink` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_passive_supplier` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_extractor` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_extractor_mk2` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_polymorphic_item_sink` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_quick_sort` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_terminus` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_module_provider` | item | `logisticspipes` | logistics |
+| `good-old-times:basic_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:basic_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:request_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:request_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:provider_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:provider_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:crafting_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:crafting_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:satellite_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:satellite_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:supplier_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:supplier_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:builder_supplier_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:builder_supplier_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:liquid_supplier_logistics_pipe` | bloco | `logisticspipes` | logistics |
+| `good-old-times:liquid_supplier_logistics_pipe` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk1` | bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk1` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk2` | bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk2` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk3` | bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk3` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk4` | bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk4` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk5` | bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis_mk5` | item | `logisticspipes` | logistics |
+| `good-old-times:logistics_pipe` | entidade de bloco | `logisticspipes` | logistics |
+| `good-old-times:logistics_provider` | menu | `logisticspipes` | logistics |
+| `good-old-times:logistics_item_sink` | menu | `logisticspipes` | logistics |
+| `good-old-times:logistics_satellite` | menu | `logisticspipes` | logistics |
+| `good-old-times:logistics_crafting` | menu | `logisticspipes` | logistics |
+| `good-old-times:logistics_chassis` | menu | `logisticspipes` | logistics |
+| `good-old-times:logistics_supplier` | menu | `logisticspipes` | logistics |
+| `good-old-times:logistics_liquid_supplier` | menu | `logisticspipes` | logistics |
+| `good-old-times:logistics_extractor` | menu | `logisticspipes` | logistics |
+
+Payloads da área: `good-old-times:logistics_open_order` (abrir a tela de pedidos de um cano, do servidor para o cliente, posição e se o cano guarda histórico; `OrderPayloads.OpenOrder`), `good-old-times:logistics_order_list` (perguntar o que o cano pode pedir, do cliente para o servidor, posição; `OrderPayloads.ListRequest`), `good-old-times:logistics_order_reply` (a resposta, do servidor para o cliente, posição e, por item, a pilha de um, a quantidade disponível e se alguém o fabrica; `OrderPayloads.ListReply`), `good-old-times:logistics_order` (pedir itens, do cliente para o servidor, posição, pilha e quantidade, levada pelo servidor a 1 a 9999; `OrderPayloads.Order`), `good-old-times:logistics_history` (perguntar o histórico de um item, do cliente para o servidor, posição e pilha; `OrderPayloads.HistoryRequest`) e `good-old-times:logistics_history_reply` (a resposta, só de um cano de pedido, do servidor para o cliente, posição, item e até 20 quantidades, a mais antiga primeiro; `OrderPayloads.HistoryReply`); `good-old-times:logistics_routes` (as rotas a desenhar a partir de um cano, do servidor para o cliente: a posição do cano e os trechos, cada um com as posições dos canos e se leva ao satélite; nenhum trecho apaga o desenho; `LogisticsDisplay.RoutesPayload`) e `good-old-times:logistics_stats` (o que o monitor de rede mostra de um cano, do servidor para o cliente: a chave do nome, os contadores da sessão e de sempre, quantas pilhas que partiram dele estão em trânsito; `LogisticsDisplay.StatsPayload`); pacote `logisticspipes`, execução logistics.
 
 ### Compact Solars
 

@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.goodoldtimes.buildcraft.BuildCraftBuilders;
@@ -72,6 +73,7 @@ import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -641,6 +643,135 @@ public class BuildCraftGateGameTests {
 		check(helper, click(helper, goldMenu, GateMenu.triggerButton(0, GateMenu.CLEAR)) && goldPipe.gate().trigger(0) == null,
 				"clear left " + goldPipe.gate().trigger(0));
 		helper.succeed();
+	}
+
+	/**
+	 * A provider registered by the test, twice, that offers one trigger (always true) and one action
+	 * on golden transport pipes only, beside a trigger and an action every pipe already offers.
+	 */
+	private static final class TestPipeProvider implements GateStatements.PipeProvider {
+		static final Statements.Trigger TRIGGER = new Statements.Trigger("gametest_golden_pipe", false);
+		static final Statements.Action ACTION = new Statements.Action("gametest_golden_action");
+
+		static {
+			GateStatements.registerPipeTrigger(TRIGGER, (pipe, parameter) -> true);
+			TestPipeProvider provider = new TestPipeProvider();
+			GateStatements.registerPipeProvider(provider);
+			GateStatements.registerPipeProvider(provider);
+		}
+
+		/** Runs the class's registration (once, on first use). */
+		static void register() {
+		}
+
+		@Override
+		public List<Statements.Trigger> triggers(GenericPipeBlockEntity pipe) {
+			return pipe.kind() == PipeKind.GOLDEN_TRANSPORT_PIPE ? List.of(Statements.PIPE_EMPTY, TRIGGER) : List.of();
+		}
+
+		@Override
+		public List<Statements.Action> actions(GenericPipeBlockEntity pipe) {
+			return pipe.kind() == PipeKind.GOLDEN_TRANSPORT_PIPE ? List.of(Statements.REDSTONE, ACTION) : List.of();
+		}
+	}
+
+	/**
+	 * A golden and a cobblestone pipe side by side, each with a simple gate: the golden one offers the
+	 * provider's statements, once, after the ones it had; the cobblestone one, and a golden pipe
+	 * without a gate, do not.
+	 */
+	@GameTest
+	public void pipeProviderOffersItsStatementsOnThatPipeOnly(GameTestHelper helper) {
+		TestPipeProvider.register();
+		BlockPos golden = new BlockPos(2, 2, 2);
+		BlockPos cobblestone = golden.east();
+		BlockPos bare = golden.west();
+		helper.setBlock(golden, BuildCraftTransport.block(PipeKind.GOLDEN_TRANSPORT_PIPE));
+		helper.setBlock(cobblestone, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+		helper.setBlock(bare, BuildCraftTransport.block(PipeKind.GOLDEN_TRANSPORT_PIPE));
+		pipe(helper, golden).gate().setKind(GateKind.SINGLE);
+		pipe(helper, cobblestone).gate().setKind(GateKind.SINGLE);
+
+		List<Statements.Trigger> triggers = GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(golden));
+		List<Statements.Action> actions = GateStatements.offeredActions(helper.getLevel(), helper.absolutePos(golden));
+		List<Statements.Trigger> plainTriggers = GateStatements.offeredTriggers(helper.getLevel(), helper.absolutePos(cobblestone));
+		List<Statements.Action> plainActions = GateStatements.offeredActions(helper.getLevel(), helper.absolutePos(cobblestone));
+		check(helper, !plainTriggers.isEmpty() && !plainTriggers.contains(TestPipeProvider.TRIGGER), "the cobblestone pipe offers " + plainTriggers);
+		check(helper, plainActions.equals(List.of(Statements.REDSTONE)), "the cobblestone pipe offers " + plainActions);
+		// Both carry items, so the golden pipe offers the same and then the provider's own.
+		List<Statements.Trigger> expected = new ArrayList<>(plainTriggers);
+		expected.add(TestPipeProvider.TRIGGER);
+		check(helper, triggers.equals(expected), "the golden pipe offers " + triggers);
+		check(helper, actions.equals(List.of(Statements.REDSTONE, TestPipeProvider.ACTION)), "the golden pipe offers " + actions);
+		check(helper, GateStatements.pipeTriggers(pipe(helper, bare)).isEmpty() && GateStatements.pipeActions(pipe(helper, bare)).isEmpty(),
+				"a pipe without a gate offers statements");
+		helper.succeed();
+	}
+
+	/** The menu of a gate on a golden pipe takes the provider's trigger and action; the trigger reads true. */
+	@GameTest
+	public void pipeProviderStatementCanBeChosenInTheGateMenu(GameTestHelper helper) {
+		TestPipeProvider.register();
+		BlockPos pos = new BlockPos(2, 2, 2);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.GOLDEN_TRANSPORT_PIPE));
+		GenericPipeBlockEntity pipe = pipe(helper, pos);
+		pipe.gate().setKind(GateKind.SINGLE);
+		choose(helper, menu(helper, pipe), 0, TestPipeProvider.TRIGGER, TestPipeProvider.ACTION);
+		check(helper, pipe.gate().trigger(0) == TestPipeProvider.TRIGGER && pipe.gate().action(0) == TestPipeProvider.ACTION,
+				"the slot holds " + pipe.gate().trigger(0) + " and " + pipe.gate().action(0));
+		check(helper, pipe.gate().triggerValue(0), "the provider's trigger does not hold");
+		helper.succeed();
+	}
+
+	/**
+	 * The pipe hears its own gate: the actions that hold at each resolution, an empty list when none
+	 * does, one last empty list after the gate is gone, and nothing without a gate.
+	 */
+	@GameTest(maxTicks = 100)
+	public void gateGivesThePipeItsActions(GameTestHelper helper) {
+		TestPipeProvider.register();
+		BlockPos pos = new BlockPos(2, 2, 2);
+		helper.setBlock(pos, BuildCraftTransport.block(PipeKind.GOLDEN_TRANSPORT_PIPE));
+		HearingPipe pipe = new HearingPipe(helper.absolutePos(pos), helper.getBlockState(pos));
+		helper.getLevel().setBlockEntity(pipe);
+		CompoundTag bare = pipe.saveWithFullMetadata(helper.getLevel().registryAccess());
+		helper.runAfterDelay(GateLogic.PERIOD + 1, () -> {
+			check(helper, pipe.heard.isEmpty(), "with no gate the pipe heard " + pipe.heard);
+			pipe.gate().setKind(GateKind.AND_2);
+			pipe.gate().setTrigger(0, TestPipeProvider.TRIGGER);
+			pipe.gate().setAction(0, TestPipeProvider.ACTION);
+			pipe.gate().setTrigger(1, TestPipeProvider.TRIGGER);
+			pipe.gate().setAction(1, Statements.REDSTONE);
+			helper.runAfterDelay(GateLogic.PERIOD, () -> {
+				check(helper, pipe.heard.equals(List.of(List.of(Statements.REDSTONE, TestPipeProvider.ACTION))), "the pipe heard " + pipe.heard);
+				pipe.heard.clear();
+				pipe.gate().setTrigger(0, null);
+				pipe.gate().setTrigger(1, null);
+				helper.runAfterDelay(GateLogic.PERIOD, () -> {
+					check(helper, pipe.heard.equals(List.of(List.of())), "with no action the pipe heard " + pipe.heard);
+					pipe.heard.clear();
+					pipe.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), bare));
+					helper.runAfterDelay(3 * GateLogic.PERIOD, () -> {
+						check(helper, pipe.heard.equals(List.of(List.of())), "without its gate the pipe heard " + pipe.heard);
+						helper.succeed();
+					});
+				});
+			});
+		});
+	}
+
+	/** Keeps what its gate tells it. */
+	private static final class HearingPipe extends ItemPipeBlockEntity {
+		private final List<List<Statements.Action>> heard = new ArrayList<>();
+
+		HearingPipe(BlockPos pos, BlockState state) {
+			super(pos, state);
+		}
+
+		@Override
+		public void gateActions(List<Statements.Action> active) {
+			heard.add(active);
+		}
 	}
 
 	/** Puts the offered {@code trigger} and {@code action} in {@code slot} through the menu's buttons. */

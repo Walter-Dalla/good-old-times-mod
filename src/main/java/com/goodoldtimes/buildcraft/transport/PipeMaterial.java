@@ -9,5 +9,7 @@ public enum PipeMaterial {
 	GOLD,
 	DIAMOND,
 	OBSIDIAN,
-	STRIPES
+	STRIPES,
+	/** The pipes of Logistics Pipes, whatever each is made of: it refuses no other material. */
+	LOGISTICS
 }

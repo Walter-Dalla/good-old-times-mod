@@ -42,6 +42,7 @@ ENDER_STORAGE = "EnderStorage-Client 1.1.1.zip"
 RP_WORLD = "RedPowerWorld-2.0pr5b2.zip"
 RP_CORE = "RedPowerCore-2.0pr5b2.zip"
 RP_LIGHTING = "RedPowerLighting-2.0pr5b2.zip"
+LOGISTICS = "LogisticsPipes-BC3-0.2.5B.zip"
 
 # Entries inside the archives.
 _BC = "net/minecraft/src/buildcraft/"
@@ -61,6 +62,10 @@ RP_WORLD_ITEMS = (RP_WORLD, "eloraam/world/worlditems1.png")
 RP_BASE_BLOCKS = (RP_CORE, "eloraam/base/base1.png")
 RP_BASE_ITEMS = (RP_CORE, "eloraam/base/items1.png")
 RP_LIGHTING_BLOCKS = (RP_LIGHTING, "eloraam/lighting/lighting1.png")
+_LP = "net/minecraft/src/buildcraft/krapht/gui/"
+_LP_PIPES = "net/minecraft/src/buildcraft/logisticspipes/"
+LOGISTICS_ITEMS = (LOGISTICS, _LP + "item_textures.png")
+LOGISTICS_TRIGGERS = (LOGISTICS, _LP + "actiontriggers_textures.png")
 
 # EnderStorage colour order (the wool order), index 0..15.
 ENDER_COLOURS = (
@@ -482,6 +487,64 @@ for _colour, _name in enumerate(ENDER_COLOURS):
 for _button in range(1, 4):
     for _colour, _name in enumerate(ENDER_COLOURS):
         SPRITES[f"item/ender_pouch/button_{_button}_{_name}.png"] = _tile(ENDER_POUCH, _button * 16 + _colour)
+
+
+# Logistics Pipes: pipe faces, arm textures, tools, modules, gate statements, screens.
+_LOGISTICS_PIPE_FACES = {
+    "basic_logistics_pipe": "logisticspipe",
+    "request_logistics_pipe": "logisticspiperequester",
+    "provider_logistics_pipe": "logisticspipeprovider",
+    "crafting_logistics_pipe": "logisticspipecrafter",
+    "satellite_logistics_pipe": "logisticspipesatellite",
+    "supplier_logistics_pipe": "logisticspipesupplier",
+    "builder_supplier_logistics_pipe": "logisticspipebuildersupplier",
+    "liquid_supplier_logistics_pipe": "logisticspipeliquidsupplier",
+    "logistics_chassis_mk1": "logisticspipechassi1",
+    "logistics_chassis_mk2": "logisticspipechassi2",
+    "logistics_chassis_mk3": "logisticspipechassi3",
+    "logistics_chassis_mk4": "logisticspipechassi4",
+    "logistics_chassis_mk5": "logisticspipechassi5",
+    "logistics_pipe_routed": "logisticspiperouted",
+    "logistics_pipe_not_routed": "logisticspipenotrouted",
+    "logistics_chassis_routed": "logisticspipechassirouted",
+    "logistics_chassis_not_routed": "logisticspipechassinotrouted",
+    "logistics_chassis_direction": "logisticspipechassidirection",
+}
+for _name, _source in _LOGISTICS_PIPE_FACES.items():
+    SPRITES[f"block/{_name}.png"] = _whole(LOGISTICS, _LP + _source + ".png")
+
+_LOGISTICS_ITEM_TILES = {
+    "logistics_network_monitor": 0,
+    "logistics_remote_orderer": 1,
+    "logistics_module_blank": 32,
+    "logistics_module_item_sink": 33,
+    "logistics_module_passive_supplier": 34,
+    "logistics_module_extractor": 35,
+    "logistics_module_polymorphic_item_sink": 36,
+    "logistics_module_quick_sort": 37,
+    "logistics_module_terminus": 38,
+    "logistics_module_extractor_mk2": 51,
+    "logistics_module_provider": 80,
+}
+for _name, _index in _LOGISTICS_ITEM_TILES.items():
+    SPRITES[f"item/{_name}.png"] = _tile(LOGISTICS_ITEMS, _index)
+SPRITES["gui/gate/trigger_logistics_supplier_failed.png"] = _tile(LOGISTICS_TRIGGERS, 0)
+SPRITES["gui/gate/action_logistics_disable_pipe.png"] = _tile(LOGISTICS_TRIGGERS, 16)
+
+_LOGISTICS_SCREENS = {
+    "logistics_crafting": _LP + "crafting.png",
+    "logistics_stock": _LP + "suppliergui.png",
+    "logistics_satellite": _LP + "satellitegui.png",
+    "logistics_chassis_mk1": _LP_PIPES + "gui/pipechassi1.png",
+    "logistics_chassis_mk2": _LP_PIPES + "gui/pipechassi2.png",
+    "logistics_chassis_mk3": _LP_PIPES + "gui/pipechassi3.png",
+    "logistics_chassis_mk4": _LP_PIPES + "gui/pipechassi4.png",
+    "logistics_chassis_mk5": _LP_PIPES + "gui/pipechassi8.png",
+    "logistics_item_sink": _LP_PIPES + "modules/gui/GuiItemSink.png",
+    "logistics_extractor": _LP_PIPES + "modules/gui/GuiExtractor.png",
+}
+for _name, _entry in _LOGISTICS_SCREENS.items():
+    SPRITES[f"gui/container/{_name}.png"] = _whole(LOGISTICS, _entry)
 
 
 # ---------------------------------------------------------------- PNG reading

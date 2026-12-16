@@ -19,3 +19,4 @@ Os motores entregam MJ (BuildCraft); o motor elétrico e o biogerador trocam EU 
 - [Base comum](core.md)
 - [BuildCraft](buildcraft.md)
 - [IndustrialCraft 2](ic2.md)
+- [Logistics Pipes](logisticspipes.md)

@@ -35,7 +35,8 @@ import org.jspecify.annotations.Nullable;
  * 2, 3 or 4 copies, scattered by a random source with a fixed seed (up to 0.2 block for a block
  * item, 0.15 for a flat one), so the scatter is the same every frame.
  * <p>
- * The pipe's wires and gate are drawn too ({@link PipeOverlayRenderer}).
+ * The pipe's wires and gate are drawn too ({@link PipeOverlayRenderer}), then the boxes a subclass
+ * adds ({@link #extraParts}).
  */
 public class ItemPipeRenderer implements BlockEntityRenderer<ItemPipeBlockEntity, ItemPipeRenderer.State> {
 	/** Height of the drawn item's centre above the line the items travel on: the middle of the pipe. */
@@ -61,7 +62,7 @@ public class ItemPipeRenderer implements BlockEntityRenderer<ItemPipeBlockEntity
 			@Nullable CrumblingOverlay breakProgress) {
 		BlockEntityRenderer.super.extractRenderState(pipe, state, partialTicks, cameraPosition, breakProgress);
 		List<TravelingItem<ItemStack>> items = pipe.items();
-		state.overlay = PipeOverlayRenderer.extract(pipe);
+		state.overlay = overlay(pipe);
 		state.items = new ArrayList<>(items.size());
 		int seed = (int) pipe.getBlockPos().asLong();
 		for (int i = 0; i < items.size(); i++) {
@@ -78,6 +79,23 @@ public class ItemPipeRenderer implements BlockEntityRenderer<ItemPipeBlockEntity
 			state.items.add(new Shown(render, place.x(), place.y(), place.z(), PipeRenderGeometry.copies(item.stack().getCount()),
 					render.getModelBoundingBox()));
 		}
+	}
+
+	/** The wires, the gate and then the extra boxes of {@code pipe}. */
+	private List<PipeOverlayRenderer.Part> overlay(ItemPipeBlockEntity pipe) {
+		List<PipeOverlayRenderer.Part> parts = PipeOverlayRenderer.extract(pipe);
+		List<PipeOverlayRenderer.Part> extra = extraParts(pipe);
+		if (extra.isEmpty()) {
+			return parts;
+		}
+		List<PipeOverlayRenderer.Part> all = new ArrayList<>(parts);
+		all.addAll(extra);
+		return all;
+	}
+
+	/** Textured boxes to draw on {@code pipe} besides its wires and gate, asked every frame; none for BuildCraft's own pipes. */
+	protected List<PipeOverlayRenderer.Part> extraParts(ItemPipeBlockEntity pipe) {
+		return List.of();
 	}
 
 	@Override

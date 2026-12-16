@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "P": "good-old-times:basic_logistics_pipe",
+    "i": "minecraft:redstone"
+  },
+  "pattern": [
+    "iii",
+    "iPi",
+    "iii"
+  ],
+  "result": {
+    "id": "good-old-times:logistics_chassis_mk1"
+  }
+}

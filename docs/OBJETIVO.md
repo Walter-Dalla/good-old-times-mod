@@ -22,7 +22,7 @@ As regras completas estão em `CLAUDE.md`.
 | Advanced Machines 4.1 | IndustrialCraft 2 | recriado; falta a conferência visual do dono |
 | Compact Solars 2.3.2.10 | IndustrialCraft 2 | recriado; falta a conferência visual do dono |
 | BuildCraft 3.1.5 (seis módulos) | base | feito: as cinco partes (`bc-energy`: engrenagens, chave inglesa, MJ, os três motores, óleo e combustível, geração de óleo; `bc-transport`: os 17 canos; `bc-factory`: poço de mineração, pedreira, bomba, tanque, refinaria, mesa de trabalho automática; `bc-builders-gates`: marcos, preenchedor, mesa do arquiteto, biblioteca e construtor com plantas e templates, laser, mesa de montagem e chips, fios e portões com gatilhos e ações, gatilhos do IC2 e regras de planta dos blocos de BuildCraft e IC2); pendências de conferência visual e de fidelidade em P-060 e P-061 |
-| Logistics Pipes 0.2.5B | BuildCraft | a planejar |
+| Logistics Pipes 0.2.5B | BuildCraft | recriado (logistics); conferência visual do dono e decisões de fidelidade em P-078 e P-079 |
 | Forestry 1.4.4.5-FTB | BuildCraft | parte 2 de 5 feita (forestry-core, forestry-factory); conferência visual do dono em P-068 e P-076, fidelidade em P-067 e P-077 |
 | RedPower 2 pr5b2 (sete módulos) | base | parte 1 de 7 feita (redpower-world: World, Lighting e fornalha de liga); conferência visual do dono e decisões de fidelidade em P-073 e P-074 |
 | Wireless Redstone CBE 1.2.2 | RedPower 2 | a planejar |

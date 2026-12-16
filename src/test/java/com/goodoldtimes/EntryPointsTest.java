@@ -110,6 +110,12 @@ class EntryPointsTest {
 			"RedPowerAlloyGameTests", "RedPowerTweaksGameTests", "RedPowerToolsGameTests", "RedPowerPaintGameTests",
 			"RedPowerLightingGameTests");
 
+	/** Logistics Pipes' gametests split by area, listed right after {@code LogisticsPipesGameTests}. */
+	private static final List<String> LOGISTICS_AREA_GAMETESTS = List.of(
+			"LogisticsNetworkGameTests", "LogisticsKitGameTests", "LogisticsTransportGameTests", "LogisticsRequestGameTests",
+			"LogisticsCraftGameTests", "LogisticsSupplyGameTests", "LogisticsChassisGameTests", "LogisticsModuleGameTests",
+			"LogisticsFlowGameTests");
+
 	@Test
 	void gametestModListsItsClassesInOrder() throws IOException {
 		List<String> expected = new ArrayList<>(List.of("CoreGameTests", "IronChestGameTests"));
@@ -118,6 +124,7 @@ class EntryPointsTest {
 		expected.addAll(expected.indexOf("BuildCraftGameTests") + 1, BUILDCRAFT_AREA_GAMETESTS);
 		expected.addAll(expected.indexOf("ForestryGameTests") + 1, FORESTRY_AREA_GAMETESTS);
 		expected.addAll(expected.indexOf("RedPowerGameTests") + 1, REDPOWER_AREA_GAMETESTS);
+		expected.addAll(expected.indexOf("LogisticsPipesGameTests") + 1, LOGISTICS_AREA_GAMETESTS);
 		JsonObject json;
 		try (Reader reader = Files.newBufferedReader(Path.of("src/gametest/resources/fabric.mod.json"))) {
 			json = JsonParser.parseReader(reader).getAsJsonObject();
