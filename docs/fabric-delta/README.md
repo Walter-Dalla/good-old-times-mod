@@ -17,6 +17,8 @@ Leia antes de escrever código. Quando algo não compilar, procure aqui primeiro
    scripts/mc-api.sh show MenuScreens register
    ```
 
+   `scripts/mc-api.sh code <Classe> <método>` mostra o bytecode de um método e `scripts/mc-api.sh data <caminho>`, um arquivo de dados ou de assets dos jars; teclas do jogo que um mod também lê: [26.4.md](26.4.md), "Teclas do jogo lidas por um mod".
+
    Se a resposta for `ABSENT`, a classe não existe na 26.4: foi removida ou renomeada.
 3. **Para mudanças do Minecraft não listadas aqui** (principalmente renderização), procure nos guias de port em `.reference/primers/26.x.md`. Se a pasta não existir, rode `scripts/fetch-primers.sh`.
 
