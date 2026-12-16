@@ -29,7 +29,7 @@ Os blocos pessoais são uma família só (`PersonalBlock`): o cofre pessoal e, n
 ### Chave inglesa
 
 - O cofre não gira com a chave (a chave não muda a frente dele).
-- A chave retira o cofre **inteiro** (chance 100 %) só para o dono (ou um operador) e só **com o cofre vazio**. Com algo dentro, o dono recebe a mensagem "Can't wrench non-empty safe" e nada acontece com o bloco; a chave não gasta durabilidade nem energia.
+- A chave retira o cofre **inteiro** (chance 100 %) só para o dono (ou um operador) e só **com o cofre vazio**. Com algo dentro, o dono recebe a mensagem "Empty the safe before removing it with a wrench" e nada acontece com o bloco; a chave não gasta durabilidade nem energia.
 - Para outro jogador, a chave não faz nada além da mensagem de dono.
 - Num cofre que ainda não tem dono, a chave conta como abrir: qualquer jogador que a usa nele vira o dono (e, com o cofre vazio, o retira na hora), mesmo sem ter sido quem o colocou. É o comportamento de 1.95b, mantido de propósito.
 - Quando a chave não retira o cofre, o clique segue como um clique normal no bloco: sem estar agachado, o dono ainda abre a tela (o mesmo que em 1.2.5, onde a chave devolvia o clique para o bloco).

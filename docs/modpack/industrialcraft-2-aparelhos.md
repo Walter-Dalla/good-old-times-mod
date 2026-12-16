@@ -74,8 +74,8 @@ Item que não empilha (pilha de 1). Guarda o **teletransportador lembrado** (uma
 Usado num teletransportador (antes do uso do próprio bloco):
 
 1. Se o lembrado não existe mais como teletransportador (o chunk dele é carregado para conferir), é esquecido.
-2. Sem lembrado: lembra este teletransportador. Mensagem: "Frequency Transmitter linked to Teleporter."
-3. O lembrado é este mesmo: "Can't link Teleporter to itself."
+2. Sem lembrado: lembra este teletransportador. Mensagem: "The transmitter now points at this teleporter."
+3. O lembrado é este mesmo: "A teleporter cannot be its own target."
 4. Este teletransportador já aponta para o lembrado: "Teleportation link unchanged."
 5. Senão: este passa a apontar para o lembrado e, se o lembrado não tinha alvo, ele passa a apontar de volta para este. Mensagem: "Teleportation link established." O transmissor continua lembrando o mesmo teletransportador.
 

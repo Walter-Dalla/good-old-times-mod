@@ -225,8 +225,8 @@ class Ic2FoamDataTest {
 			}
 		}
 		JsonObject english = read(LANG.resolve("en_us.json"));
-		assertEquals("Painter automatic refill mode enabled", english.get("message.good-old-times.painter_refill_on").getAsString());
-		assertEquals("Painter automatic refill mode disabled", english.get("message.good-old-times.painter_refill_off").getAsString());
+		assertEquals("The painter now refills itself from dyes", english.get("message.good-old-times.painter_refill_on").getAsString());
+		assertEquals("The painter no longer refills itself", english.get("message.good-old-times.painter_refill_off").getAsString());
 	}
 
 	@ParameterizedTest

@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -11,6 +12,7 @@ import com.goodoldtimes.core.CoreItems;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -29,7 +31,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
-/** In-world checks of the shared core: the tin blocks, the tin generation and the creative tabs. */
+/** In-world checks of the shared core: the tin blocks, the tin generation, the creative tabs and the generated files. */
 public class CoreGameTests {
 	private static final String[] TIN_FEATURES = {"ore_tin", "ore_tin_large"};
 	/** Side of the test box; the empty gametest structure is 8 x 8 x 8. */
@@ -125,6 +127,23 @@ public class CoreGameTests {
 		assertOnlyIn(helper, CoreItems.BRONZE_INGOT, CoreCreativeTab.Tab.IC2, CoreCreativeTab.Tab.FORESTRY);
 		assertOnlyIn(helper, CoreItems.SILVER_INGOT, CoreCreativeTab.Tab.REDPOWER_CORE);
 		helper.succeed();
+	}
+
+	/** A block or item registered with {@code runDatagen} not run has no generated file, so no file-only test sees it. */
+	@GameTest
+	public void everyRegisteredBlockAndItemHasItsGeneratedFiles(GameTestHelper helper) {
+		List<String> missing = new ArrayList<>(withoutGeneratedFile(BuiltInRegistries.BLOCK, "blockstates"));
+		missing.addAll(withoutGeneratedFile(BuiltInRegistries.ITEM, "items"));
+		helper.assertTrue(missing.isEmpty(), "no generated file, run runDatagen: " + missing);
+		helper.succeed();
+	}
+
+	/** {@code <folder>/<path>} of each id of the mod in {@code registry} with no such file in the main mod's assets. */
+	private static List<String> withoutGeneratedFile(Registry<?> registry, String folder) {
+		return registry.keySet().stream().filter(id -> id.getNamespace().equals(GoodOldTimes.MOD_ID))
+				.map(id -> folder + "/" + id.getPath())
+				.filter(file -> GoodOldTimes.class.getResource("/assets/" + GoodOldTimes.MOD_ID + "/" + file + ".json") == null)
+				.sorted().toList();
 	}
 
 	private static void assertOnlyIn(GameTestHelper helper, ItemLike metal, CoreCreativeTab.Tab... expected) {
