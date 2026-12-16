@@ -43,6 +43,8 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 	private static final int TEMPLATE_LIMIT = 127;
 	/** Ticks between two collections. */
 	private static final int PERIOD = 6;
+	/** Ticks between two sweeps of the network for a satellite that does not hold its number. */
+	private static final int SWEEP_PERIOD = 20;
 	/** The speed of a result nobody ordered, in blocks per tick. */
 	private static final float UNROUTED_SPEED = TransitRule.NORMAL_SPEED * 10;
 
@@ -64,6 +66,8 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 	private int satelliteId;
 	/** Results its crafts give beyond what was ordered, not sent yet. */
 	private int extras;
+	/** The game time of the last sweep for the satellite; not saved. The first one may come at once. */
+	private long lastSweep = -SWEEP_PERIOD;
 
 	public CraftingLogic(PipeHost host) {
 		super(host);
@@ -104,17 +108,30 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 		return new CraftTemplate<>(inputs, result.item(), result.count(), satelliteLinked() ? satellite() : null);
 	}
 
-	/** The router that holds the satellite's number, in reach or not; null for none. */
+	/**
+	 * The router that holds the satellite's number, in reach or not; null for none. A number nobody
+	 * holds is looked for in the whole network, but only once in each {@link #SWEEP_PERIOD}.
+	 */
 	private @Nullable UUID satellite() {
 		if (satelliteId == 0) {
 			return null;
 		}
 		UUID router = host.net().satellite(satelliteId);
-		if (router == null) {
+		if (router == null && sweepDue()) {
 			SatelliteLogic.claimReached(host);
 			router = host.net().satellite(satelliteId);
 		}
 		return router;
+	}
+
+	/** Whether the network may be swept now, which then counts as done; a clock set back does not hold it. */
+	private boolean sweepDue() {
+		long now = host.level().getGameTime();
+		if (now >= lastSweep && now - lastSweep < SWEEP_PERIOD) {
+			return false;
+		}
+		lastSweep = now;
+		return true;
 	}
 
 	/** Whether there is a satellite of that number with a route to it. */

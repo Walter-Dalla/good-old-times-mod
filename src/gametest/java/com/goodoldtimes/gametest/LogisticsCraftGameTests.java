@@ -346,6 +346,41 @@ public class LogisticsCraftGameTests {
 		}).thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
 	}
 
+	/**
+	 * Asked for its template in every tick, a crafter with no satellite sweeps the network once in
+	 * twenty; the satellite that joins is found in 21 ticks at most.
+	 */
+	@GameTest(maxTicks = 200)
+	public void missingSatelliteIsSweptOncePerSecond(GameTestHelper helper) {
+		crafterWithChest(helper);
+		reloadWithId(helper, CRAFTER, 7081);
+		List<Long> sweeps = new ArrayList<>();
+		PipeHost real = pipe(helper, CRAFTER).host();
+		CraftingLogic crafter = new CraftingLogic(noting(real, "routerId", () -> sweeps.add(helper.getLevel().getGameTime())));
+		crafter.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(),
+				saved(helper, CRAFTER).getCompoundOrEmpty("logic")));
+		check(helper, crafter.satelliteId() == 7081, "loaded satellite " + crafter.satelliteId());
+		pipe(helper, CRAFTER).setLogicForTest(crafter);
+		recipe(helper, CRAFTER, Map.of(6, Items.IRON_INGOT), 1, Items.EMERALD, 1);
+		long[] joined = new long[1];
+		helper.startSequence().thenWaitUntil(() -> joined(helper, CRAFTER)).thenExecuteFor(50, () -> {
+			// With no satellite, a sweep is all that asks the crafter's host for its router.
+			check(helper, crafter.template().satellite() == null && crafter.template().satellite() == null, "there is a satellite");
+		}).thenExecute(() -> {
+			check(helper, sweeps.size() >= 2, "swept at " + sweeps);
+			for (int sweep = 1; sweep < sweeps.size(); sweep++) {
+				check(helper, sweeps.get(sweep) - sweeps.get(sweep - 1) == 20, "swept at " + sweeps);
+			}
+			helper.setBlock(SATELLITE, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+			reloadWithId(helper, SATELLITE, 7081);
+		}).thenWaitUntil(() -> route(helper, CRAFTER, SATELLITE)).thenExecute(() -> joined[0] = helper.getLevel().getGameTime())
+				.thenWaitUntil(() -> check(helper, pipe(helper, SATELLITE).routerId().equals(crafter.template().satellite()), "not found"))
+				.thenExecute(() -> {
+					long ticks = helper.getLevel().getGameTime() - joined[0];
+					check(helper, ticks <= 21, "found after " + ticks + " ticks");
+				}).thenSucceed();
+	}
+
 	/** The satellite stands apart from the network of the crafter. */
 	@GameTest(maxTicks = 400)
 	public void withoutAReachableSatelliteAllInputsGoToTheCrafter(GameTestHelper helper) {
@@ -512,6 +547,63 @@ public class LogisticsCraftGameTests {
 			crafter(helper).orderCraft(key(Items.STICK), 5, UUID.randomUUID());
 			crafter(helper).orderCraft(key(Items.STICK), 2, UUID.randomUUID());
 		}).thenExecuteFor(20, counts::look).thenExecute(() -> counts.sixTicksApart(List.of(7, 2, 0))).thenSucceed();
+	}
+
+	/** Ten lost and seven in stock: after one period the seven are on their way, and three stay in the list. */
+	@GameTest(maxTicks = 400)
+	public void lostStackComesBackWhenStockIsShort(GameTestHelper helper) {
+		line(helper, LogisticsPipeKind.SATELLITE);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 7));
+		helper.startSequence().thenWaitUntil(() -> {
+			route(helper, REQUEST, PROVIDER);
+			route(helper, PROVIDER, REQUEST);
+		}).thenExecute(() -> satellite(helper, REQUEST).lost(new ItemStack(Items.IRON_INGOT, 10))).thenIdle(41).thenExecute(() -> {
+			check(helper, missing(helper, REQUEST) == 3, missing(helper, REQUEST) + " are still missing");
+			Map<ItemKey, Integer> offered = pipe(helper, PROVIDER).logic(ProviderLogic.class).available();
+			check(helper, offered.isEmpty(), "still offered: " + offered);
+		}).thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 7)).thenIdle(45)
+				.thenExecute(() -> {
+					holds(helper, TARGET, Items.IRON_INGOT, 7);
+					check(helper, missing(helper, REQUEST) == 3, "with no more in stock " + missing(helper, REQUEST) + " are missing");
+				}).thenSucceed();
+	}
+
+	/** A lost stack that the network has is one order, not one for each item. */
+	@GameTest(maxTicks = 150)
+	public void lostStackIsAskedForInOneRequest(GameTestHelper helper) {
+		line(helper, LogisticsPipeKind.SATELLITE);
+		Depot depot = new Depot(pipe(helper, PROVIDER).host());
+		pipe(helper, PROVIDER).setLogicForTest(depot);
+		helper.startSequence().thenWaitUntil(() -> route(helper, REQUEST, PROVIDER))
+				.thenExecute(() -> satellite(helper, REQUEST).lost(new ItemStack(Items.IRON_INGOT, 64))).thenIdle(41)
+				.thenExecute(() -> {
+					check(helper, depot.orders.equals(List.of(64)), "ordered " + depot.orders);
+					check(helper, missing(helper, REQUEST) == 0, missing(helper, REQUEST) + " are still missing");
+				}).thenSucceed();
+	}
+
+	/** A provider with more iron than anybody asks for, which notes the count of each order and sends nothing. */
+	private static final class Depot extends PipeLogic implements RequestService.Provides {
+		private final List<Integer> orders = new ArrayList<>();
+
+		Depot(PipeHost host) {
+			super(host);
+		}
+
+		@Override
+		public Map<ItemKey, Integer> available() {
+			return Map.of(key(Items.IRON_INGOT), 1000);
+		}
+
+		@Override
+		public void order(ItemKey item, int count, UUID destination) {
+			orders.add(count);
+		}
+	}
+
+	/** How many of the first item in its list a pipe has to ask for again. */
+	private static int missing(GameTestHelper helper, BlockPos pos) {
+		return saved(helper, pos).getCompoundOrEmpty("logic").getListOrEmpty("lost").getCompoundOrEmpty(0).getIntOr("count", 0);
 	}
 
 	/** A stack of three lost while there is none: all three are asked for, once, as the provider has some again. */
@@ -686,6 +778,16 @@ public class LogisticsCraftGameTests {
 	private static PipeHost at(PipeHost real, Supplier<BlockPos> pos) {
 		return (PipeHost) Proxy.newProxyInstance(PipeHost.class.getClassLoader(), new Class<?>[] {PipeHost.class},
 				(proxy, method, args) -> method.getName().equals("pos") ? pos.get() : method.invoke(real, args));
+	}
+
+	/** The host of a pipe that tells of each call of one of its methods. */
+	private static PipeHost noting(PipeHost real, String name, Runnable called) {
+		return (PipeHost) Proxy.newProxyInstance(PipeHost.class.getClassLoader(), new Class<?>[] {PipeHost.class}, (proxy, method, args) -> {
+			if (method.getName().equals(name)) {
+				called.run();
+			}
+			return method.invoke(real, args);
+		});
 	}
 
 	/** How many orders a pipe has to send. */

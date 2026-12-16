@@ -110,8 +110,8 @@ public final class SatelliteLogic extends PipeLogic {
 	}
 
 	/**
-	 * What was on its way to a pipe and will not come, to be asked for again, one by one, until
-	 * the network has sent them all. Saves {@code lost}, a list of {@code item} and {@code count}.
+	 * What was on its way to a pipe and will not come, to be asked for again until the
+	 * network has sent it all. Saves {@code lost}, a list of {@code item} and {@code count}.
 	 */
 	static final class LostItems {
 		/** Ticks between two attempts. */
@@ -151,11 +151,20 @@ public final class SatelliteLogic extends PipeLogic {
 			}
 		}
 
-		/** Asks for single items until the first refusal; how many are still missing. */
+		/**
+		 * Asks for all of them at once and, as an order is taken whole or not at all, for half as many
+		 * after each refusal, down to a single one; how many are still missing.
+		 */
 		private int ask(ItemKey item, int count) {
 			int left = count;
-			while (left > 0 && RequestService.request(host.level(), host.routerId(), item, 1, null)) {
-				left--;
+			int amount = count;
+			while (amount > 0) {
+				if (RequestService.request(host.level(), host.routerId(), item, amount, null)) {
+					left -= amount;
+					amount = Math.min(amount, left);
+				} else {
+					amount /= 2;
+				}
 			}
 			return left;
 		}
