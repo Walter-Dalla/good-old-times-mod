@@ -240,7 +240,15 @@ def keeps_javadoc(tree):
     tree.refuses(table, "already exists with other content")
 
 
-CASES = {case.__name__: case for case in (example, refused_tab, block_fields, recipes_and_drop, names_only, keeps_javadoc)}
+def several_tags(tree):
+    """A block with two tags: the item row, then the block row, of each tag in turn."""
+    tree.run(table_of(block("zz_a"), block("zz_b", drop="zz_a", tags=["c:x", "c:y"])))
+    test = tree.read(TEST + "/core/ZzCaseDataTest.java")
+    same("tags of the test", SEVERAL_TAGS_TEST, part(test, "\tstatic Stream<Arguments> tags() {", "\t}"))
+
+
+CASES = {case.__name__: case for case in (example, refused_tab, block_fields, recipes_and_drop, names_only, keeps_javadoc,
+                                           several_tags)}
 
 
 # --- Expected text --------------------------------------------------------------------------------
@@ -778,6 +786,15 @@ final class ZzCaseData {
 FILLED_ADD_PROVIDERS = r'''	/** Called from {@code CoreData}. */
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Models::new);
+	}
+'''
+
+SEVERAL_TAGS_TEST = r'''	static Stream<Arguments> tags() {
+		return Stream.of(
+				Arguments.of("c/tags/item/x", "zz_b"),
+				Arguments.of("c/tags/block/x", "zz_b"),
+				Arguments.of("c/tags/item/y", "zz_b"),
+				Arguments.of("c/tags/block/y", "zz_b"));
 	}
 '''
 

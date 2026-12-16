@@ -541,8 +541,11 @@ def data_test(table):
     rows = table["rows"]
     blocks = [row for row in rows if row["kind"] == "block"]
     recipes = [(row, recipe) for row in rows for recipe in recipes_of(row)]
-    tags = [(kind, tag, row["id"]) for row in rows
-            for kind, names in (("item", row.get("tags", [])), ("block", block_tags(row))) for tag in names]
+    tags = []
+    for row in rows:
+        kinds = ("item", "block") if row["kind"] == "block" else ("item",)
+        tags += [(kind, tag, row["id"]) for tag in row.get("tags", []) for kind in kinds]
+        tags += [("block", tag, row["id"]) for tag in row.get("block_tags", [])]
     out = []
 
     def source(name, doc, lines):
