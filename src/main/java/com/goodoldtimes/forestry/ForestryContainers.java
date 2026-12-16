@@ -77,7 +77,7 @@ public final class ForestryContainers {
 				storages(item, item.row());
 			}
 		}
-		CoreCreativeTab.add(REGISTERED.toArray(ItemLike[]::new));
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, REGISTERED.toArray(ItemLike[]::new));
 	}
 
 	/**

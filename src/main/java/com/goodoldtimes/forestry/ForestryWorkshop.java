@@ -85,9 +85,9 @@ public final class ForestryWorkshop {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CARPENTER_ITEM);
-		CoreCreativeTab.add(MOISTENER_ITEM);
-		CoreCreativeTab.add(CENTRIFUGE_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, CARPENTER_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, MOISTENER_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, CENTRIFUGE_ITEM);
 		FactoryMachineBlockEntity.registerLookups(CARPENTER_ENTITY);
 		FactoryMachineBlockEntity.registerLookups(MOISTENER_ENTITY);
 		FactoryMachineBlockEntity.registerLookups(CENTRIFUGE_ENTITY);

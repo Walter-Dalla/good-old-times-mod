@@ -69,7 +69,7 @@ public final class ForestryEnergy {
 
 	static void register() {
 		for (ForestryEngineKind kind : ForestryEngineKind.values()) {
-			CoreCreativeTab.add(ITEMS.get(kind));
+			CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, ITEMS.get(kind));
 		}
 		// Every face of an engine takes MJ from another engine into the engine's own store.
 		BuildCraftEnergy.MJ.registerForBlockEntity((engine, context) -> engine.rule().buffer(), ENGINE_BLOCK_ENTITY);
