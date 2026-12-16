@@ -2,7 +2,9 @@
 """Writes the mechanical part of plain blocks and items from a table, once.
 
 Usage (from any folder):
-    python3 -I tools/gen-simple.py <table.json>
+    python3 -I tools/gen-simple.py [--root <dir>] <table.json>
+
+Every path below is under --root (default: this repository). Self-test: tools/tests/test_gen_simple.py.
 
 From the table (example: tools/gen-simple.example.json) it writes, in the patterns of the repo:
     src/main/java/com/goodoldtimes/<package>/<class>.java             registration, creative tabs
@@ -11,10 +13,11 @@ From the table (example: tools/gen-simple.example.json) it writes, in the patter
     lang/en_us.json and lang/pt_br.json                               names, appended
     docs/modpack/ids.md                                               id rows of the section
 
-It is a scaffold: the result is ordinary code to go on editing by hand. An empty class that earlier lane left (only a private constructor and empty static methods) (only a private constructor and empty static methods) is filled in, keeping its
-other empty methods (its comments and imports are replaced); a Java file with any other content is
-refused, and so is a name or an id row that says something else. With any error nothing is written. Running it again on an untouched
-result changes nothing.
+It is a scaffold: the result is ordinary code to go on editing by hand. An empty class that an earlier
+lane left (only a private constructor and empty static methods) is filled in, keeping its other empty
+methods (its comments and imports are replaced); a Java file with any other content is refused, and so
+is a name or an id row that says something else. With any error nothing is written. Running it again on
+an untouched result changes nothing.
 
 By hand afterwards: the two wiring lines it prints (when not there yet), the textures (block/<id>.png, item/<id>.png),
 `runDatagen`, and whatever the table cannot say.
@@ -38,13 +41,14 @@ Table (an unknown or missing field is an error):
         <ing>               an id of this table, "minecraft:<id>" or "#<tag>"
 """
 
+import argparse
 import json
 import math
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent  # --root replaces it
 JAVA = "src/main/java/com/goodoldtimes"
 DATAGEN = "src/client/java/com/goodoldtimes/client/datagen"
 TEST = "src/test/java/com/goodoldtimes"
@@ -623,11 +627,14 @@ def restore(before, changed):
 
 
 def main(argv):
-    if len(argv) != 1 or argv[0] in ("-h", "--help"):
-        print(__doc__.strip())
-        return 0 if argv[:1] in (["-h"], ["--help"]) else 2
+    global ROOT
+    parser = argparse.ArgumentParser(prog="gen-simple.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--root", type=Path, default=ROOT, metavar="<dir>", help="the tree to read and write (default: this repository)")
+    parser.add_argument("table", type=Path, metavar="<table.json>")
+    options = parser.parse_args(argv)
+    ROOT = options.root
     try:
-        table = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
+        table = json.loads(options.table.read_text(encoding="utf-8"))
         check(table)
         cls, package = table["class"], table["package"]
         files = {
