@@ -3,6 +3,7 @@ package com.goodoldtimes.client.buildcraft;
 import com.goodoldtimes.buildcraft.BuildCraftGates;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.transport.PipeTransport;
+import com.goodoldtimes.client.ClientRegistries;
 
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -17,8 +18,8 @@ final class BuildCraftGatesClient {
 	}
 
 	static void register() {
-		BlockEntityRenderers.register(BuildCraftClient.renderers(), BuildCraftTransport.blockEntityType(PipeTransport.STRUCTURE),
+		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), BuildCraftTransport.blockEntityType(PipeTransport.STRUCTURE),
 				StructurePipeRenderer::new);
-		MenuScreens.register(BuildCraftClient.screens(), BuildCraftGates.gateMenu(), GateScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), BuildCraftGates.gateMenu(), GateScreen::new);
 	}
 }

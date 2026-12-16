@@ -1,13 +1,13 @@
 package com.goodoldtimes.client.forestry;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.ClientRegistries;
 import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.ForestryGenerator;
 
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -35,30 +35,18 @@ public final class ForestryClient {
 		fluid(ForestryFluids.HONEY, "honey");
 		fluid(ForestryFluids.MEAD, "mead");
 		fluid(ForestryFluids.MILK, "milk");
-		WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers = renderers();
+		WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers = ClientRegistries.blockEntityRenderers();
 		// Two method references, two providers: a registry refuses the same value twice.
 		BlockEntityRenderers.register(renderers, ForestryEnergy.ENGINE_BLOCK_ENTITY, ForestryEngineRenderer::new);
 		BlockEntityRenderers.register(renderers, ForestryEnergy.ELECTRICAL_ENGINE_BLOCK_ENTITY, ForestryEngineRenderer::new);
 		BlockEntityRenderers.register(renderers, ForestryGenerator.BLOCK_ENTITY, BioGeneratorRenderer::new);
-		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens = screens();
+		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens = ClientRegistries.menuScreens();
 		MenuScreens.register(screens, ForestryEnergy.PEAT_ENGINE_MENU, PeatEngineScreen::new);
 		MenuScreens.register(screens, ForestryEnergy.BIOGAS_ENGINE_MENU, BiogasEngineScreen::new);
 		MenuScreens.register(screens, ForestryGenerator.MENU, BioGeneratorScreen::new);
 		ForestryBottlingClient.register();
 		ForestryBrewingClient.register();
 		ForestryWorkshopClient.register();
-	}
-
-	/** The vanilla helper takes a WritableRegistry; the client registry is declared as Registry. */
-	@SuppressWarnings("unchecked")
-	static WritableRegistry<BlockEntityRendererProvider<?, ?>> renderers() {
-		return (WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER;
-	}
-
-	/** Same cast for the screen registry. */
-	@SuppressWarnings("unchecked")
-	static WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens() {
-		return (WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
 	}
 
 	/** {@code block/<name>_still} and {@code block/<name>_flow}, no overlay and no tint. */
