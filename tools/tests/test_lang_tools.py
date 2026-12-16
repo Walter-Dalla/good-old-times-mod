@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Self-test of the lang tools: tools/check-lang.py and tools/union-lang.py.
+"""Self-test of the lang tools: tools/check-lang.py, tools/union-lang.py and tools/finish-merge.sh.
 
 Usage (from any folder):
     python3 -I tools/tests/test_lang_tools.py [case...]      (no argument: every case)
 
-Each case runs the tool on a throwaway git repository in a temporary folder, with two small lang files.
+Each case runs the tool on a throwaway git repository in a temporary folder, with two small lang files;
+datagen is a stand-in `scripts/gw`, Gradle never runs.
 Exit 0 = every case passed, 1 = a case failed, 2 = unknown case name.
 """
 
@@ -19,6 +20,9 @@ TOOLS = Path(__file__).resolve().parent.parent
 LANG = "src/main/resources/assets/good-old-times/lang/"
 EN = LANG + "en_us.json"
 PT = LANG + "pt_br.json"
+GENERATED = "src/main/generated/data/table.json"
+GENERATED_GONE = "src/main/generated/data/gone.json"
+JAVA = "src/main/java/Block.java"
 # The owner's git settings (signing, hooks, conflict style) stay out of the throwaway repositories,
 # and so do the variables git sets when this runs from a hook.
 ENVIRONMENT = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
@@ -160,8 +164,77 @@ def union_clash(repository):
     expect([repository.read(path) for path in (EN, PT)], before, "the lang files")
 
 
+def write_side(repository, name, files):
+    """One side of a merge: the key `name` in both languages and the given files."""
+    repository.write_lang([("a", "A"), ("b", "B"), (name, name)])
+    for path, text in files.items():
+        repository.write(path, text)
+
+
+def finish_ok(repository):
+    repository.write(GENERATED, "start\n")
+    repository.write(GENERATED_GONE, "start\n")
+    repository.commit("generated files")
+
+    def ours():
+        write_side(repository, "ours", {GENERATED: "ours\n"})
+        (repository.root / GENERATED_GONE).unlink()
+
+    repository.start_merge(ours, lambda: write_side(repository, "theirs", {GENERATED: "theirs\n", GENERATED_GONE: "theirs\n"}))
+    sides = [repository.git("rev-parse", ref) for ref in ("HEAD", "MERGE_HEAD")]
+    done = repository.run("bash", TOOLS / "finish-merge.sh", "--no-datagen")
+    expect((done.returncode, done.stderr), (0, ""), "finish-merge")
+    expect(done.stdout.splitlines()[-2:], ["lang OK: 4 keys", "MERGED " + repository.git("rev-parse", "HEAD")], "the last lines")
+    expect(repository.git("rev-parse", "HEAD^1", "HEAD^2").splitlines(), sides, "the parents of the merge")
+    expect(repository.git("log", "-1", "--format=%s"), "Merge branch 'lane'", "the prepared message")
+    expect(repository.git("status", "--porcelain"), "", "everything is committed")
+    for path in (EN, PT):
+        expect(list(json.loads(repository.read(path))), ["a", "b", "ours", "theirs"], path)
+    expect(repository.read(GENERATED), "ours\n", "the generated file")
+    expect((repository.root / GENERATED_GONE).exists(), False, "the generated file our side removed is there")
+    expect(repository.run("bash", TOOLS / "finish-merge.sh", "--no-datagen").returncode, 2, "no merge in progress")
+
+
+def finish_by_hand(repository):
+    repository.write(JAVA, "start\n")
+    repository.write(GENERATED, "start\n")
+    repository.commit("a Java file")
+    repository.start_merge(lambda: write_side(repository, "ours", {JAVA: "ours\n", GENERATED: "ours\n"}),
+                           lambda: write_side(repository, "theirs", {JAVA: "theirs\n", GENERATED: "theirs\n"}))
+    head = repository.git("rev-parse", "HEAD")
+    before = repository.git("status", "--porcelain"), [repository.read(path) for path in (EN, PT, JAVA, GENERATED)]
+    done = repository.run("bash", TOOLS / "finish-merge.sh", "--no-datagen")
+    expect((done.returncode, done.stdout), (1, "BY HAND: %s\n" % JAVA), "finish-merge")
+    expect((repository.merging(), repository.git("rev-parse", "HEAD")), (True, head), "the merge is still in progress")
+    after = repository.git("status", "--porcelain"), [repository.read(path) for path in (EN, PT, JAVA, GENERATED)]
+    expect(after, before, "nothing is touched")
+
+
+def finish_datagen(repository):
+    """With datagen: what it writes is in the merge commit, and a run that fails or never settles is an error."""
+    def merge_with(datagen):
+        start = repository.git("rev-parse", "HEAD")
+        repository.write("scripts/gw", "#!/bin/sh\necho noise\n" + datagen)
+        (repository.root / "scripts/gw").chmod(0o755)
+        repository.write(GENERATED, "start\n")
+        repository.write(".gitignore", "build/\n")
+        repository.commit("datagen")
+        repository.start_merge(lambda: write_side(repository, "ours", {GENERATED: "ours\n"}),
+                               lambda: write_side(repository, "theirs", {GENERATED: "theirs\n"}))
+        done = repository.run("bash", TOOLS / "finish-merge.sh")
+        outcome = done.returncode, "MERGED" in done.stdout, "noise" in done.stdout + done.stderr, repository.merging()
+        committed = None if repository.merging() else repository.git("show", "HEAD:" + GENERATED)
+        repository.git("reset", "-q", "--hard", start)
+        repository.git("branch", "-q", "-D", "lane")
+        return outcome, committed
+
+    expect(merge_with("echo $* > %s\n" % GENERATED), ((0, True, False, False), "--fresh runDatagen -q"), "a datagen that settles")
+    expect(merge_with("echo again >> %s\n" % GENERATED), ((1, False, False, False), "ours\nagain"), "a datagen that never settles")
+    expect(merge_with("exit 1\n"), ((1, False, False, True), None), "a datagen that fails")
+
+
 CASES = {case.__name__: case for case in (check_ok, check_duplicate, check_parity, check_lost, check_removed_allowed,
-                                          union_ok, union_clash)}
+                                          union_ok, union_clash, finish_ok, finish_by_hand, finish_datagen)}
 
 
 def main():
