@@ -347,6 +347,54 @@ public class LogisticsCraftGameTests {
 	}
 
 	/**
+	 * Two satellites with one number, saved and loaded again, the one that only waited for it first:
+	 * the one that held it holds it again, and the crafter sends to it.
+	 */
+	@GameTest(maxTicks = 500)
+	public void satelliteNumberKeepsItsOwnerAcrossAReload(GameTestHelper helper) {
+		BlockPos other = CRAFTER.below();
+		crafterWithSatellite(helper, SATELLITE, 7091);
+		helper.setBlock(other, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+		helper.startSequence().thenWaitUntil(() -> {
+			allRouted(helper, CRAFTER);
+			allRouted(helper, SATELLITE);
+			route(helper, CRAFTER, other);
+			heldBy(helper, 7091, SATELLITE);
+		}).thenExecute(() -> reloadWithId(helper, other, 7091)).thenIdle(30).thenExecute(() -> {
+			heldBy(helper, 7091, SATELLITE);
+			for (BlockPos pos : List.of(other, SATELLITE, CRAFTER)) {
+				reload(helper, pos, saved(helper, pos));
+			}
+			check(helper, net(helper).satellite(7091) == null, "a pipe that went still holds the number");
+		}).thenIdle(30).thenExecute(() -> {
+			heldBy(helper, 7091, SATELLITE);
+			check(helper, satellite(helper, other).satelliteId() == 7091, "the other one has " + satellite(helper, other).satelliteId());
+		}).thenWaitUntil(() -> {
+			allRouted(helper, CRAFTER);
+			allRouted(helper, SATELLITE);
+		}).thenExecute(() -> check(helper, request(helper, Items.EMERALD, 1, null), "refused"))
+				.thenWaitUntil(() -> inputsAreSplit(helper)).thenSucceed();
+	}
+
+	/** Of two satellites saved as holders of one number, at different times, the later one holds it, though loaded last. */
+	@GameTest(maxTicks = 100)
+	public void laterHolderOfASatelliteNumberKeepsIt(GameTestHelper helper) {
+		helper.setBlock(PROVIDER, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+		helper.setBlock(REQUEST, LogisticsBlocks.block(LogisticsPipeKind.SATELLITE));
+		reloadHeldSince(helper, PROVIDER, 7101, 1);
+		reloadHeldSince(helper, REQUEST, 7101, 2);
+		helper.startSequence().thenIdle(30).thenExecute(() -> {
+			heldBy(helper, 7101, REQUEST);
+			CompoundTag waits = saved(helper, PROVIDER).getCompoundOrEmpty("logic");
+			check(helper, waits.getIntOr("satelliteId", 0) == 7101 && waits.getLongOr("heldSince", 0) == 1, "the first one saves " + waits);
+			helper.setBlock(REQUEST, Blocks.AIR);
+		}).thenWaitUntil(() -> heldBy(helper, 7101, PROVIDER)).thenExecute(() -> {
+			long since = saved(helper, PROVIDER).getCompoundOrEmpty("logic").getLongOr("heldSince", 0);
+			check(helper, since > 2, "it took the number over and saves " + since);
+		}).thenSucceed();
+	}
+
+	/**
 	 * Asked for its template in every tick, a crafter with no satellite sweeps the network once in
 	 * twenty; the satellite that joins is found in 21 ticks at most.
 	 */
@@ -1086,6 +1134,14 @@ public class LogisticsCraftGameTests {
 		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
 		helper.getLevel().removeBlockEntity(loaded.getBlockPos());
 		helper.getLevel().setBlockEntity(loaded);
+	}
+
+	/** Loads a satellite again with a number and the time it was taken at in its saved data. */
+	private static void reloadHeldSince(GameTestHelper helper, BlockPos pos, int satelliteId, long heldSince) {
+		CompoundTag saved = saved(helper, pos);
+		saved.getCompoundOrEmpty("logic").putInt("satelliteId", satelliteId);
+		saved.getCompoundOrEmpty("logic").putLong("heldSince", heldSince);
+		reload(helper, pos, saved);
 	}
 
 	/** Loads a pipe again with another satellite number in its saved data. */
