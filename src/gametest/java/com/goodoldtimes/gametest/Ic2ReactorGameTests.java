@@ -226,7 +226,10 @@ public class Ic2ReactorGameTests {
 		reactor.setHeat(7600);
 		Pig pig = helper.spawn(EntityTypes.PIG, A.east());
 		helper.succeedWhen(() -> {
-			check(helper, pig.getHealth() < pig.getMaxHealth(), "the pig has " + pig.getHealth() + " of " + pig.getMaxHealth());
+			check(helper, pig.getHealth() < pig.getMaxHealth(), "the pig has " + pig.getHealth() + " of " + pig.getMaxHealth()
+					+ " · pig at " + pig.position() + " · pig removed " + pig.isRemoved() + " · reactor heat " + reactor.heat()
+					+ " · reactor removed " + reactor.isRemoved() + " · block at reactor " + helper.getBlockState(A)
+					+ " · last damage " + pig.getLastDamageSource());
 			check(helper, pig.getLastDamageSource() != null && pig.getLastDamageSource().is(Ic2Reactor.RADIATION),
 					"the pig was hurt by " + pig.getLastDamageSource());
 		});
