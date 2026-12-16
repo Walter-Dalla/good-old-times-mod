@@ -258,6 +258,10 @@ def finish_datagen(repository):
 
     expect(merge_with("echo $* > %s\n" % GENERATED), ((0, True, False, False), "--fresh runDatagen -q"), "a datagen that settles")
     expect(merge_with("echo again >> %s\n" % GENERATED), ((1, False, False, False), "ours\nagain"), "a datagen that never settles")
+    cached = "cd src/main/generated\n[ -f .cache/hashes ] || { mkdir .cache; echo hash > .cache/hashes; echo right > data/table.json; }\n"
+    repository.write("src/main/generated/.cache/hashes", "hash\n")
+    repository.commit("the cache of datagen")
+    expect(merge_with(cached), ((0, True, False, False), "right"), "a datagen that trusts its cache")
     expect(merge_with("exit 1\n"), ((1, False, False, True), None), "a datagen that fails")
 
 

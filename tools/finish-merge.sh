@@ -33,8 +33,11 @@ conflicted() {
   git -c core.quotePath=false diff --name-only --diff-filter=U -- "$@"
 }
 
+# Datagen skips a file whose hash in the committed .cache is the one it would write, without looking at the
+# file itself: after a merge the two may disagree, so the cache goes first and every file is written again.
 run_datagen() {
   mkdir -p build
+  rm -rf "$generated/.cache"
   scripts/gw --fresh runDatagen -q >"$log" 2>&1 || { echo "finish-merge: runDatagen failed, see $log" >&2; exit 1; }
 }
 
