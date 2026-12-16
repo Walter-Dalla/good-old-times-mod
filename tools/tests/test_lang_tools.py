@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test of the lang tools: tools/check-lang.py.
+"""Self-test of the lang tools: tools/check-lang.py and tools/union-lang.py.
 
 Usage (from any folder):
     python3 -I tools/tests/test_lang_tools.py [case...]      (no argument: every case)
@@ -79,6 +79,21 @@ class Repository:
         self.git("add", "-A")
         self.git("commit", "-q", "-m", message)
 
+    def start_merge(self, ours, theirs, style="merge"):
+        """Commit what `ours` and `theirs` write, each on its own branch, and start a merge that must conflict."""
+        self.git("config", "merge.conflictStyle", style)
+        self.git("checkout", "-q", "-b", "lane")
+        theirs()
+        self.commit("theirs")
+        self.git("checkout", "-q", "main")
+        ours()
+        self.commit("ours")
+        done = self.run("git", "merge", "--no-edit", "lane")
+        expect((done.returncode, self.merging()), (1, True), "the merge stops on a conflict")
+
+    def merging(self):
+        return self.run("git", "rev-parse", "--verify", "--quiet", "MERGE_HEAD").returncode == 0
+
     def check(self, code, output, *arguments):
         done = self.python("check-lang.py", *arguments)
         expect((done.returncode, done.stdout.splitlines()), (code, output), "check-lang " + " ".join(arguments))
@@ -119,7 +134,34 @@ def check_removed_allowed(repository):
     repository.check(0, ["lang OK: 1 keys"], "--removed", "a,b", "HEAD")
 
 
-CASES = {case.__name__: case for case in (check_ok, check_duplicate, check_parity, check_lost, check_removed_allowed)}
+def union_ok(repository):
+    ours = [("a", "A"), ("b", "B"), ("c", "C"), ("e", "E")]
+    theirs = [("a", "A"), ("b", "B"), ("d", "D")]
+    start = repository.git("rev-parse", "HEAD")
+    for style in ("merge", "diff3"):
+        repository.start_merge(lambda: repository.write_lang(ours), lambda: repository.write_lang(theirs), style)
+        done = repository.python("union-lang.py")
+        expect((done.returncode, done.stdout.splitlines()), (0, ["en_us.json: 5 keys", "pt_br.json: 5 keys"]), "union-lang, " + style)
+        for path in (EN, PT):
+            expect(repository.read(path), lang_text(ours + [("d", "D")]), "%s, %s" % (path, style))
+        expect(repository.git("diff", "--name-only", "--diff-filter=U").splitlines(), [EN, PT], "nothing is staged, " + style)
+        repository.git("merge", "--abort")
+        repository.git("reset", "-q", "--hard", start)
+        repository.git("branch", "-q", "-D", "lane")
+    expect(repository.python("union-lang.py").returncode, 2, "no merge in progress")
+
+
+def union_clash(repository):
+    repository.start_merge(lambda: repository.write_lang([("a", "A"), ("b", "B"), ("c", "C")]),
+                           lambda: repository.write_lang([("a", "A"), ("b", "B"), ("c", "another")], [("a", "A"), ("b", "B"), ("c", "C")]))
+    before = [repository.read(path) for path in (EN, PT)]
+    done = repository.python("union-lang.py", repository.root)
+    expect((done.returncode, done.stdout), (1, "union-lang: en_us.json has two values for: c\n"), "union-lang")
+    expect([repository.read(path) for path in (EN, PT)], before, "the lang files")
+
+
+CASES = {case.__name__: case for case in (check_ok, check_duplicate, check_parity, check_lost, check_removed_allowed,
+                                          union_ok, union_clash)}
 
 
 def main():
