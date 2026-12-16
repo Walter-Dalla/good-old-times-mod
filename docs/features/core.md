@@ -10,7 +10,7 @@ Todo pacote de mod importa `core`; `GoodOldTimes.onInitialize` define a ordem de
 
 ## Símbolos de entrada
 
-`Core`, `CoreBlocks`, `CoreItems`, `CoreTags`, `CoreCreativeTab`, `GoodOldTimes`
+`Core`, `CoreBlocks`, `CoreItems`, `CoreTags`, `CoreCreativeTab`, `FeatureStepArea`, `ClientRegistries`, `GoodOldTimes`
 
 ## Interações
 
