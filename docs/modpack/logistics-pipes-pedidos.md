@@ -126,7 +126,7 @@ O cano satélite (`SatelliteLogic`) grava, no mesmo filho `logic`:
 
 - Cada número tem um só dono por dimensão; os botões pulam os números em uso.
 - Se, ao carregar, outro satélite já tem aquele número, o cano continua mostrando o seu, mas não recebe nada por ele; quando o outro o larga (muda de número ou sai da rede), o cano passa a ser o dono. No original os dois ficavam com o mesmo número, e qual deles recebia era imprevisível.
-- O que se perde no caminho é pedido de novo a cada 40 ticks, até a rede ter mandado tudo: a pilha inteira, item por item, e na primeira recusa o resto daquele item fica para a próxima vez. É uma diferença: o original pedia um só item por pilha perdida, e o resto de uma pilha que o cano tinha juntado nunca voltava. Essa lista é salva (chave `lost`), para que a fabricação já aceita termine depois de reabrir o mundo, e volta a ser pedida 20 ticks depois de carregar, como o resto do trabalho; o original a perdia, junto com as ordens.
+- O que se perde no caminho é pedido de novo a cada 40 ticks, até a rede ter mandado tudo: a pilha inteira num pedido só e, a cada recusa, a metade, até chegar a um item; o que nem assim a rede atende fica para a próxima vez. É uma diferença: o original pedia um só item por pilha perdida, e o resto de uma pilha que o cano tinha juntado nunca voltava. Essa lista é salva (chave `lost`), para que a fabricação já aceita termine depois de reabrir o mundo, e volta a ser pedida 20 ticks depois de carregar, como o resto do trabalho; o original a perdia, junto com as ordens.
 
 O cano de fabricação (`CraftingLogic`) grava, no mesmo filho `logic`:
 

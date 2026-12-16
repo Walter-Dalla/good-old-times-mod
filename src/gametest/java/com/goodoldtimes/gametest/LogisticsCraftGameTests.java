@@ -514,6 +514,63 @@ public class LogisticsCraftGameTests {
 		}).thenExecuteFor(20, counts::look).thenExecute(() -> counts.sixTicksApart(List.of(7, 2, 0))).thenSucceed();
 	}
 
+	/** Ten lost and seven in stock: after one period the seven are on their way, and three stay in the list. */
+	@GameTest(maxTicks = 400)
+	public void lostStackComesBackWhenStockIsShort(GameTestHelper helper) {
+		line(helper, LogisticsPipeKind.SATELLITE);
+		chest(helper, STOCK).setItem(0, new ItemStack(Items.IRON_INGOT, 7));
+		helper.startSequence().thenWaitUntil(() -> {
+			route(helper, REQUEST, PROVIDER);
+			route(helper, PROVIDER, REQUEST);
+		}).thenExecute(() -> satellite(helper, REQUEST).lost(new ItemStack(Items.IRON_INGOT, 10))).thenIdle(41).thenExecute(() -> {
+			check(helper, missing(helper, REQUEST) == 3, missing(helper, REQUEST) + " are still missing");
+			Map<ItemKey, Integer> offered = pipe(helper, PROVIDER).logic(ProviderLogic.class).available();
+			check(helper, offered.isEmpty(), "still offered: " + offered);
+		}).thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 7)).thenIdle(45)
+				.thenExecute(() -> {
+					holds(helper, TARGET, Items.IRON_INGOT, 7);
+					check(helper, missing(helper, REQUEST) == 3, "with no more in stock " + missing(helper, REQUEST) + " are missing");
+				}).thenSucceed();
+	}
+
+	/** A lost stack that the network has is one order, not one for each item. */
+	@GameTest(maxTicks = 150)
+	public void lostStackIsAskedForInOneRequest(GameTestHelper helper) {
+		line(helper, LogisticsPipeKind.SATELLITE);
+		Depot depot = new Depot(pipe(helper, PROVIDER).host());
+		pipe(helper, PROVIDER).setLogicForTest(depot);
+		helper.startSequence().thenWaitUntil(() -> route(helper, REQUEST, PROVIDER))
+				.thenExecute(() -> satellite(helper, REQUEST).lost(new ItemStack(Items.IRON_INGOT, 64))).thenIdle(41)
+				.thenExecute(() -> {
+					check(helper, depot.orders.equals(List.of(64)), "ordered " + depot.orders);
+					check(helper, missing(helper, REQUEST) == 0, missing(helper, REQUEST) + " are still missing");
+				}).thenSucceed();
+	}
+
+	/** A provider with more iron than anybody asks for, which notes the count of each order and sends nothing. */
+	private static final class Depot extends PipeLogic implements RequestService.Provides {
+		private final List<Integer> orders = new ArrayList<>();
+
+		Depot(PipeHost host) {
+			super(host);
+		}
+
+		@Override
+		public Map<ItemKey, Integer> available() {
+			return Map.of(key(Items.IRON_INGOT), 1000);
+		}
+
+		@Override
+		public void order(ItemKey item, int count, UUID destination) {
+			orders.add(count);
+		}
+	}
+
+	/** How many of the first item in its list a pipe has to ask for again. */
+	private static int missing(GameTestHelper helper, BlockPos pos) {
+		return saved(helper, pos).getCompoundOrEmpty("logic").getListOrEmpty("lost").getCompoundOrEmpty(0).getIntOr("count", 0);
+	}
+
 	/** A stack of three lost while there is none: all three are asked for, once, as the provider has some again. */
 	@GameTest(maxTicks = 400)
 	public void lostInputIsAskedAgainAfterFortyTicks(GameTestHelper helper) {
