@@ -33,7 +33,9 @@ Table (an unknown or missing field is an error):
         tags                optional item tags, "c:gems/x"; on a block also the block tag
         block only:         hardness, resistance, color (MapColor constant), tool and tier (enums of
                             CoreBlocks), requires_tool, drop ("self", or an id of this table: that
-                            item, the block itself with Silk Touch)
+                            item, the block itself with Silk Touch; or an object, the same with a
+                            count between min and max and, with fortune, the game's ore bonus:
+                            {"item": <id>, "min": 1, "max": 1, "fortune": true})
         block, optional:    sound (BlockSoundSets constant, default the game's), instrument
                             (NoteBlockInstrument constant, default none written), block_tags (a list
                             like tags, only on the block and not on its item)
@@ -41,6 +43,10 @@ Table (an unknown or missing field is an error):
             {"type": "shaped", "pattern": ["MM", "MM"], "key": {"M": <ing>}, "count": 4}
             {"type": "shapeless", "in": [<ing>, ...], "count": 1}
             {"type": "smelting", "in": <ing>, "ticks": 200, "xp": 0.1}
+                            "category" on a shaped or shapeless one, optional: "building", "redstone",
+                            "equipment" or "misc" (default), the tab of the recipe book
+        recipes             optional, in place of recipe: a list of them, each with its own "id" when
+                            more than one
         <ing>               an id of this table, "minecraft:<id>" or "#<tag>"
 """
 
@@ -68,8 +74,10 @@ TOOLS = ("PICKAXE", "AXE", "SHOVEL", "HOE", "NONE")
 TIERS = ("ANY", "STONE", "IRON", "DIAMOND")
 TOP = {"class": str, "package": str, "label": str, "section": str, "run": str, "rows": list}
 ROW = {"id": str, "kind": str, "en": str, "pt": str}
-BLOCK = {"hardness": float, "resistance": float, "color": str, "tool": str, "tier": str, "requires_tool": bool, "drop": str}
+BLOCK = {"hardness": float, "resistance": float, "color": str, "tool": str, "tier": str, "requires_tool": bool, "drop": object}
 BLOCK_OPTIONAL = ("sound", "instrument", "block_tags")
+DROP = {"item": str, "min": int, "max": int, "fortune": bool}
+CATEGORIES = {"building": "BUILDING_BLOCKS", "redstone": "REDSTONE", "equipment": "TOOLS", "misc": "MISC"}  # RecipeCategory constants
 RECIPE = {
     "shaped": {"type": str, "pattern": list, "key": dict, "count": int},
     "shapeless": {"type": str, "in": list, "count": int},
@@ -140,7 +148,7 @@ def check(table):
     for number, row in enumerate(table["rows"], 1):
         where = "row %d (%s)" % (number, ids[number - 1])
         block = isinstance(row, dict) and row.get("kind") == "block"
-        fields(where, row, {**ROW, **BLOCK} if block else ROW, ("tab", "tags", "recipe") + (BLOCK_OPTIONAL if block else ()))
+        fields(where, row, {**ROW, **BLOCK} if block else ROW, ("tab", "tags", "recipe", "recipes") + (BLOCK_OPTIONAL if block else ()))
         need(where, ID, row["id"], "id")
         if row["kind"] not in ("item", "block"):
             fail(where, "kind must be item or block")
@@ -167,13 +175,16 @@ def check(table):
                 fail(where, "tool is one of %s and tier one of %s" % (TOOLS, TIERS))
             if row["hardness"] < 0 or row["resistance"] < 0:
                 fail(where, "hardness and resistance cannot be negative")
-            if row["drop"] != "self" and (row["drop"] not in ids or row["drop"] == row["id"]):
-                fail(where, "drop must be 'self' or another id of the table")
-        if "recipe" in row:
-            check_recipe(where + " recipe", row, ids)
-            if recipe_id(row) in recipes:
-                fail(where, "recipe id '%s' is used twice" % recipe_id(row))
-            recipes.add(recipe_id(row))
+            check_drop(where, row, ids)
+        if "recipes" in row and ("recipe" in row or not isinstance(row["recipes"], list) or not row["recipes"]):
+            fail(where, "recipes must be a non-empty list, without recipe beside it")
+        for recipe in recipes_of(row):
+            check_recipe(where + " recipe", row, recipe, ids)
+            if len(recipes_of(row)) > 1 and "id" not in recipe:
+                fail(where, "each of several recipes needs its own id")
+            if recipe_id(row, recipe) in recipes:
+                fail(where, "recipe id '%s' is used twice" % recipe_id(row, recipe))
+            recipes.add(recipe_id(row, recipe))
     tag_names = table.get("tag_names", {})
     if not isinstance(tag_names, dict):
         fail("table", "tag_names must be an object")
@@ -184,18 +195,32 @@ def check(table):
         fields("tag_names " + tag, value, {"en": str, "pt": str})
 
 
-def check_recipe(where, row, ids):
-    recipe = row["recipe"]
+def check_drop(where, row, ids):
+    drop = row["drop"]
+    if drop == "self":
+        return
+    if isinstance(drop, dict):
+        fields(where + " drop", drop, DROP)
+        if not 1 <= drop["min"] <= drop["max"] <= 64:
+            fail(where, "the drop's min and max go from 1 to 64, min not above max")
+        drop = drop["item"]
+    if drop not in ids or drop == row["id"]:
+        fail(where, "drop must be 'self' or another id of the table, alone or as the item of an object")
+
+
+def check_recipe(where, row, recipe, ids):
     kind = recipe.get("type") if isinstance(recipe, dict) else None
     if kind not in RECIPE:
         fail(where, "type is one of %s" % ", ".join(RECIPE))
-    fields(where, recipe, RECIPE[kind], ("id",))
-    need(where, ID, recipe_id(row), "recipe id")
+    fields(where, recipe, RECIPE[kind], ("id",) if kind == "smelting" else ("id", "category"))
+    need(where, ID, recipe_id(row, recipe), "recipe id")
     if kind == "smelting":
         ingredient(where, recipe["in"], ids)
         if recipe["ticks"] < 1 or recipe["xp"] < 0:
             fail(where, "ticks must be positive and xp not negative")
         return
+    if recipe.get("category", "misc") not in tuple(CATEGORIES):
+        fail(where, "category is one of %s" % ", ".join(CATEGORIES))
     if not 1 <= recipe["count"] <= 64:
         fail(where, "count goes from 1 to 64")
     if kind == "shapeless":
@@ -224,8 +249,20 @@ def all_tags(table):
     return {tag for row in table["rows"] for tag in row.get("tags", []) + block_tags(row)}
 
 
-def recipe_id(row):
-    return row["recipe"].get("id", row["id"])
+def recipes_of(row):
+    return row["recipes"] if "recipes" in row else [row["recipe"]] if "recipe" in row else []
+
+
+def recipe_id(row, recipe):
+    return recipe.get("id", row["id"])
+
+
+def drop_of(row):
+    """The drop as an object, or None when the block drops itself."""
+    drop = row["drop"]
+    if drop == "self":
+        return None
+    return drop if isinstance(drop, dict) else {"item": drop, "min": 1, "max": 1, "fortune": False}
 
 
 def constants(row):
@@ -325,12 +362,12 @@ def data_class(table):
     by_id = {row["id"]: row for row in rows}
     blocks = [row for row in rows if row["kind"] == "block"]
     items = [row for row in rows if row["kind"] == "item"]
-    recipes = [row for row in rows if "recipe" in row]
+    recipes = [(row, recipe) for row in rows for recipe in recipes_of(row)]
     imports = {"net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider",
                "net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator", "net.fabricmc.fabric.api.datagen.v1.FabricPackOutput",
                "net.minecraft.client.data.models.BlockModelGenerators", "net.minecraft.client.data.models.ItemModelGenerators",
                "com.goodoldtimes.%s.%s" % (table["package"], cls)}
-    uses_item_tag = any(row.get("tags") for row in rows) or any(one.startswith("#") for row in recipes for one in ingredients(row["recipe"]))
+    uses_item_tag = any(row.get("tags") for row in rows) or any(one.startswith("#") for _, recipe in recipes for one in ingredients(recipe))
     uses_block_tag = any(block_tags(row) for row in blocks)
 
     def java(one):
@@ -379,8 +416,8 @@ def data_class(table):
                 "\t\t\t\tBootstrapContext<Advancement> advancements) {", "\t\t\treturn new RecipeProvider(recipes, advancements) {",
                 "\t\t\t\t@Override", "\t\t\t\tpublic void buildRecipes() {"]
         pad = "\t" * 5
-        for row in recipes:
-            recipe, result = row["recipe"], cls + "." + item_constant(row)
+        for row, recipe in recipes:
+            result, category = cls + "." + item_constant(row), CATEGORIES[recipe.get("category", "misc")]
             if recipe["type"] == "smelting":
                 imports |= {"net.minecraft.data.recipes.SimpleCookingRecipeBuilder", "net.minecraft.world.item.crafting.CookingBookCategory"}
                 source = java(recipe["in"])
@@ -393,15 +430,15 @@ def data_class(table):
                 out.append(pad + "\t\t\t\t%s, %s, %d)" % (result, number(recipe["xp"], "F"), recipe["ticks"]))
                 first = recipe["in"]
             elif recipe["type"] == "shaped":
-                out.append(pad + "shaped(RecipeCategory.MISC, %s, %d)%s" % (result, recipe["count"],
+                out.append(pad + "shaped(RecipeCategory.%s, %s, %d)%s" % (category, result, recipe["count"],
                            "".join(".pattern(\"%s\")" % line for line in recipe["pattern"])))
                 out += [pad + "\t\t.define('%s', %s)" % (letter, java(one)) for letter, one in recipe["key"].items()]
                 first = next(iter(recipe["key"].values()))
             else:
-                out.append(pad + "shapeless(RecipeCategory.MISC, %s, %d)" % (result, recipe["count"]))
+                out.append(pad + "shapeless(RecipeCategory.%s, %s, %d)" % (category, result, recipe["count"]))
                 out += [pad + "\t\t.requires(%s)" % java(one) for one in recipe["in"]]
                 first = recipe["in"][0]
-            out += [pad + "\t\t" + unlocked(first), pad + "\t\t.save(output, key(\"%s\"));" % recipe_id(row)]
+            out += [pad + "\t\t" + unlocked(first), pad + "\t\t.save(output, key(\"%s\"));" % recipe_id(row, recipe)]
         out += ["\t\t\t\t}", "\t\t\t};", "\t\t}", "", "\t\tprivate static ResourceKey<Recipe<?>> key(String id) {",
                 "\t\t\treturn ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));", "\t\t}", ""] + name_method(table, "recipes")
 
@@ -411,11 +448,24 @@ def data_class(table):
                 "\t\tLoot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {",
                 "\t\t\tsuper(output, registries);", "\t\t}", "", "\t\t@Override", "\t\tpublic void generate() {"]
         for row in blocks:
-            block = cls + "." + constants(row)[0]
-            if row["drop"] == "self":
+            block, drop = cls + "." + constants(row)[0], drop_of(row)
+            if drop is None:
                 out.append("\t\t\tdropSelf(%s);" % block)
+            elif drop["max"] == 1:
+                out.append("\t\t\tadd(%s, %s(%s, %s));" % (block, "createOreDrop" if drop["fortune"] else "createSingleItemTableWithSilkTouch",
+                                                        block, java(drop["item"])))
             else:
-                out.append("\t\t\tadd(%s, createSingleItemTableWithSilkTouch(%s, %s));" % (block, block, java(row["drop"])))
+                loot = "net.minecraft.world.level.storage.loot."
+                imports |= {loot + "entries.LootItem", loot + "functions.SetItemCountFunction", loot + "providers.number.ints.ContextIntProviders"}
+                calls = ["SetItemCountFunction.setCount(ContextIntProviders.%s)" % (
+                    "exactly(%d)" % drop["min"] if drop["min"] == drop["max"] else "between(%d, %d)" % (drop["min"], drop["max"]))]
+                if drop["fortune"]:
+                    imports |= {loot + "functions.ApplyBonusCount", "net.minecraft.world.item.enchantment.Enchantments"}
+                    calls.append("ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE))")
+                out.append("\t\t\tadd(%s, createSilkTouchDispatchTable(%s," % (block, block))
+                out.append("\t\t\t\t\tapplyExplosionDecay(%s, LootItem.lootTableItem(%s)" % (block, java(drop["item"])))
+                out += ["\t\t\t\t\t\t\t.apply(%s)" % call for call in calls]
+                out[-1] += ")));"
         out += ["\t\t}", ""] + name_method(table, "loot")
 
     out += ["\tstatic final class Models extends FabricModelProvider {", "\t\tModels(FabricPackOutput output) {", "\t\t\tsuper(output);",
@@ -443,17 +493,18 @@ def ingredients(recipe):
     return recipe["in"] if recipe["type"] == "shapeless" else [recipe["in"]]
 
 
-def recipe_json(row):
-    """The recipe file as the game writes it: defaults (one result, no experience) are left out."""
+def recipe_json(row, recipe):
+    """The recipe file as the game writes it: defaults (one result, no experience, category misc) are left out."""
     def full(one):
         return one if one[0] == "#" or ":" in one else "%s:%s" % (NS, one)
-    recipe = row["recipe"]
     out = {"result": {"id": "%s:%s" % (NS, row["id"])}}
     if recipe["type"] == "smelting":
         out.update({"type": "minecraft:smelting", "cookingtime": recipe["ticks"], "ingredient": full(recipe["in"])})
         if recipe["xp"]:
             out["experience"] = recipe["xp"]
         return out
+    if recipe.get("category", "misc") != "misc":
+        out["category"] = recipe["category"]
     if recipe["count"] != 1:
         out["result"]["count"] = recipe["count"]
     if recipe["type"] == "shaped":
@@ -464,6 +515,17 @@ def recipe_json(row):
     return out
 
 
+def drop_json(drop):
+    """The modifiers of the dropped item in the loot file, as the game writes them."""
+    out = []
+    if drop["max"] > 1:
+        one = drop["min"] == drop["max"]
+        out.append({"type": "minecraft:set_count", "count": drop["min"] if one else {"type": "minecraft:uniform", "min": drop["min"], "max": drop["max"]}})
+    if drop["fortune"]:
+        out.append({"type": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"})
+    return out + [{"type": "minecraft:explosion_decay"}]
+
+
 def java_string(text):
     return json.dumps(text, ensure_ascii=False)
 
@@ -471,7 +533,7 @@ def java_string(text):
 def data_test(table):
     rows = table["rows"]
     blocks = [row for row in rows if row["kind"] == "block"]
-    recipes = [row for row in rows if "recipe" in row]
+    recipes = [(row, recipe) for row in rows for recipe in recipes_of(row)]
     tags = [(kind, tag, row["id"]) for row in rows
             for kind, names in (("item", row.get("tags", [])), ("block", block_tags(row))) for tag in names]
     out = []
@@ -504,7 +566,7 @@ def data_test(table):
     if blocks:
         source("blocks", "Id, items its loot table names (the block first when Silk Touch matters), mining tool, lowest tier.",
                ["\"%s\", List.of(%s), \"%s\", \"%s\"" % (row["id"], ", ".join("NS + \"%s\"" % one for one in (
-                   [row["id"]] if row["drop"] == "self" else [row["id"], row["drop"]])), row["tool"].lower(), row["tier"].lower()) for row in blocks])
+                   [row["id"]] + ([drop_of(row)["item"]] if drop_of(row) else []))), row["tool"].lower(), row["tier"].lower()) for row in blocks])
         test("blocks", "blockDropsAndIsMinedAsTheTableSays", "String id, List<String> drops, String tool, String tier", [
             "List<String> named = new ArrayList<>();",
             "itemNames(read(DATA.resolve(\"good-old-times/loot_table/blocks/\" + id + \".json\")), named);",
@@ -515,13 +577,22 @@ def data_test(table):
             "for (String one : List.of(\"stone\", \"iron\", \"diamond\")) {",
             "\tassertEquals(one.equals(tier), tagged(\"minecraft/tags/block/needs_\" + one + \"_tool\", id), id + \" needs_\" + one);",
             "}"])
+    counted = [(row["id"], drop) for row in blocks for drop in [drop_of(row)] if drop and (drop["max"] > 1 or drop["fortune"])]
+    if counted:
+        source("drops", "Id, what its loot table does to the count of the dropped item.",
+               ["\"%s\", %s" % (one, java_string(json.dumps(drop_json(drop)))) for one, drop in counted])
+        test("drops", "dropHasTheCountOfTheTable", "String id, String json", [
+            "JsonObject entry = read(DATA.resolve(\"good-old-times/loot_table/blocks/\" + id + \".json\")).getAsJsonArray(\"pools\").get(0)",
+            "\t\t.getAsJsonObject().getAsJsonArray(\"entries\").get(0).getAsJsonObject();",
+            "JsonObject dropped = entry.getAsJsonArray(\"children\").get(1).getAsJsonObject();",
+            "assertEquals(JsonParser.parseString(json), dropped.get(\"modifier\"), id);"])
     if tags:
         source("tags", "Tag file, id it holds.",
                ["\"%s/tags/%s/%s\", \"%s\"" % (tag.split(":")[0], kind, tag.split(":")[1], one) for kind, tag, one in tags])
         test("tags", "tagHoldsTheId", "String tag, String id", ["assertTrue(tagged(tag, id), tag + \" without \" + id);"])
     if recipes:
         source("recipes", "Recipe id, the whole file.",
-               ["\"%s\", %s" % (recipe_id(row), java_string(json.dumps(recipe_json(row), ensure_ascii=False))) for row in recipes])
+               ["\"%s\", %s" % (recipe_id(row, recipe), java_string(json.dumps(recipe_json(row, recipe), ensure_ascii=False))) for row, recipe in recipes])
         test("recipes", "recipeIsTheOneOfTheTable", "String id, String json", [
             "assertEquals(JsonParser.parseString(json), read(DATA.resolve(\"good-old-times/recipe/\" + id + \".json\")), id);"])
     out += ["\tprivate static JsonObject read(Path file) throws IOException {",

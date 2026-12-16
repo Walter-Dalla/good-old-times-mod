@@ -175,7 +175,43 @@ def block_fields(tree):
     tree.refuses(table_of(item("zz_bad", sound="METAL")), "unknown field 'sound'")
 
 
-CASES = {case.__name__: case for case in (example, refused_tab, block_fields)}
+def recipes_and_drop(tree):
+    """Several recipes with their category, and the drop as an object; the same facts in the generated test."""
+    ore = {"item": "zz_gem", "fortune": True}
+    tree.run(table_of(
+        block("zz_gem_ore", drop={**ore, "min": 1, "max": 1},
+              recipe={"type": "shaped", "pattern": ["GG"], "key": {"G": "zz_gem"}, "count": 1, "category": "building"}),
+        block("zz_many_ore", drop={**ore, "min": 2, "max": 5}),
+        block("zz_three_ore", drop={"item": "zz_gem", "min": 3, "max": 3, "fortune": False}),
+        block("zz_one_ore", drop={"item": "zz_gem", "min": 1, "max": 1, "fortune": False}),
+        block("zz_plain_ore", drop="zz_gem"),
+        block("zz_self_ore"),
+        item("zz_gem", recipes=[
+            {"type": "shapeless", "id": "zz_gem_from_redstone", "in": ["minecraft:redstone"], "count": 9, "category": "redstone"},
+            {"type": "shapeless", "id": "zz_gem_from_stick", "in": ["minecraft:stick"], "count": 1, "category": "equipment"},
+            {"type": "smelting", "id": "zz_gem_from_smelting", "in": "zz_gem_ore", "ticks": 200, "xp": 0.5}])))
+    data, test = tree.read(DATAGEN + "/ZzCaseData.java"), tree.read(TEST + "/core/ZzCaseDataTest.java")
+    same("buildRecipes", RECIPES_METHOD, part(data, "\t\t\t\tpublic void buildRecipes() {", "\t\t\t\t}"))
+    same("loot", LOOT_METHOD, part(data, "\t\tpublic void generate() {", "\t\t}"))
+    same("loot imports", LOOT_IMPORTS, part(data, "import net.minecraft.world.item.enchantment.Enchantments;",
+         "import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;"))
+    same("drops of the test", DROPS_TEST, part(test, "\tstatic Stream<Arguments> drops() {", "\t}"))
+    same("recipes of the test", RECIPES_TEST, part(test, "\tstatic Stream<Arguments> recipes() {", "\t}"))
+    one = {"type": "shapeless", "in": ["minecraft:stick"], "count": 1}
+    smelting = {"type": "smelting", "in": "minecraft:stone", "ticks": 200, "xp": 0}
+    for fields, message in (({"recipe": one, "recipes": [one]}, "without recipe beside it"), ({"recipes": []}, "must be a non-empty list"),
+                            ({"recipes": [{**one, "id": "zz_a"}, one]}, "each of several recipes needs its own id"),
+                            ({"recipes": [{**one, "id": "zz_a"}, {**one, "id": "zz_a"}]}, "recipe id 'zz_a' is used twice"),
+                            ({"recipe": {**one, "category": "food"}}, "category is one of building, redstone, equipment, misc"),
+                            ({"recipe": {**smelting, "category": "misc"}}, "unknown field 'category'")):
+        tree.refuses(table_of(item("zz_bad", **fields)), message)
+    for drop, message in (({**ore, "min": 2, "max": 1}, "min not above max"), ({**ore, "min": 0, "max": 1}, "min not above max"),
+                          ({**ore, "min": 1}, "missing field 'max'"), ({**ore, "item": "zz_bad", "min": 1, "max": 1}, "another id of the table"),
+                          (7, "another id of the table")):
+        tree.refuses(table_of(block("zz_bad", drop=drop), item("zz_gem")), message)
+
+
+CASES = {case.__name__: case for case in (example, refused_tab, block_fields, recipes_and_drop)}
 
 
 # --- Expected text --------------------------------------------------------------------------------
@@ -567,6 +603,65 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+'''
+
+RECIPES_METHOD = r'''				public void buildRecipes() {
+					shaped(RecipeCategory.BUILDING_BLOCKS, ZzCase.ZZ_GEM_ORE_ITEM, 1).pattern("GG")
+							.define('G', ZzCase.ZZ_GEM)
+							.unlockedBy("has_zz_gem", has(ZzCase.ZZ_GEM))
+							.save(output, key("zz_gem_ore"));
+					shapeless(RecipeCategory.REDSTONE, ZzCase.ZZ_GEM, 9)
+							.requires(Items.REDSTONE)
+							.unlockedBy("has_redstone", has(Items.REDSTONE))
+							.save(output, key("zz_gem_from_redstone"));
+					shapeless(RecipeCategory.TOOLS, ZzCase.ZZ_GEM, 1)
+							.requires(Items.STICK)
+							.unlockedBy("has_stick", has(Items.STICK))
+							.save(output, key("zz_gem_from_stick"));
+					SimpleCookingRecipeBuilder.smelting(Ingredient.of(ZzCase.ZZ_GEM_ORE_ITEM), RecipeCategory.MISC, CookingBookCategory.MISC,
+									ZzCase.ZZ_GEM, 0.5F, 200)
+							.unlockedBy("has_zz_gem_ore", has(ZzCase.ZZ_GEM_ORE_ITEM))
+							.save(output, key("zz_gem_from_smelting"));
+				}
+'''
+
+LOOT_METHOD = r'''		public void generate() {
+			add(ZzCase.ZZ_GEM_ORE, createOreDrop(ZzCase.ZZ_GEM_ORE, ZzCase.ZZ_GEM));
+			add(ZzCase.ZZ_MANY_ORE, createSilkTouchDispatchTable(ZzCase.ZZ_MANY_ORE,
+					applyExplosionDecay(ZzCase.ZZ_MANY_ORE, LootItem.lootTableItem(ZzCase.ZZ_GEM)
+							.apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 5)))
+							.apply(ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE))))));
+			add(ZzCase.ZZ_THREE_ORE, createSilkTouchDispatchTable(ZzCase.ZZ_THREE_ORE,
+					applyExplosionDecay(ZzCase.ZZ_THREE_ORE, LootItem.lootTableItem(ZzCase.ZZ_GEM)
+							.apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(3))))));
+			add(ZzCase.ZZ_ONE_ORE, createSingleItemTableWithSilkTouch(ZzCase.ZZ_ONE_ORE, ZzCase.ZZ_GEM));
+			add(ZzCase.ZZ_PLAIN_ORE, createSingleItemTableWithSilkTouch(ZzCase.ZZ_PLAIN_ORE, ZzCase.ZZ_GEM));
+			dropSelf(ZzCase.ZZ_SELF_ORE);
+		}
+'''
+
+LOOT_IMPORTS = r'''import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+'''
+
+DROPS_TEST = r'''	static Stream<Arguments> drops() {
+		return Stream.of(
+				Arguments.of("zz_gem_ore", "[{\"type\": \"minecraft:apply_bonus\", \"enchantment\": \"minecraft:fortune\", \"formula\": \"minecraft:ore_drops\"}, {\"type\": \"minecraft:explosion_decay\"}]"),
+				Arguments.of("zz_many_ore", "[{\"type\": \"minecraft:set_count\", \"count\": {\"type\": \"minecraft:uniform\", \"min\": 2, \"max\": 5}}, {\"type\": \"minecraft:apply_bonus\", \"enchantment\": \"minecraft:fortune\", \"formula\": \"minecraft:ore_drops\"}, {\"type\": \"minecraft:explosion_decay\"}]"),
+				Arguments.of("zz_three_ore", "[{\"type\": \"minecraft:set_count\", \"count\": 3}, {\"type\": \"minecraft:explosion_decay\"}]"));
+	}
+'''
+
+RECIPES_TEST = r'''	static Stream<Arguments> recipes() {
+		return Stream.of(
+				Arguments.of("zz_gem_ore", "{\"result\": {\"id\": \"good-old-times:zz_gem_ore\"}, \"category\": \"building\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"GG\"], \"key\": {\"G\": \"good-old-times:zz_gem\"}}"),
+				Arguments.of("zz_gem_from_redstone", "{\"result\": {\"id\": \"good-old-times:zz_gem\", \"count\": 9}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shapeless\", \"ingredients\": [\"minecraft:redstone\"]}"),
+				Arguments.of("zz_gem_from_stick", "{\"result\": {\"id\": \"good-old-times:zz_gem\"}, \"category\": \"equipment\", \"type\": \"minecraft:crafting_shapeless\", \"ingredients\": [\"minecraft:stick\"]}"),
+				Arguments.of("zz_gem_from_smelting", "{\"result\": {\"id\": \"good-old-times:zz_gem\"}, \"type\": \"minecraft:smelting\", \"cookingtime\": 200, \"ingredient\": \"good-old-times:zz_gem_ore\", \"experience\": 0.5}"));
+	}
 '''
 
 
