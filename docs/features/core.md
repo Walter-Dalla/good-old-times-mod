@@ -4,9 +4,9 @@ aliases: [core, base do mod, fundação, aba criativa, estanho, bronze]
 
 # Base comum
 
-Fundação comum a todos os mods recriados: registro de blocos, itens, tags e a aba criativa; metais compartilhados (estanho, bronze).
+Fundação comum a todos os mods recriados: registro de blocos, itens, tags e abas criativas, uma por mod original (ou por módulo, no BuildCraft e no RedPower); metais compartilhados (estanho, bronze).
 
-Todo pacote de mod importa `core`; `GoodOldTimes.onInitialize` define a ordem de registro, que também é a ordem da aba criativa.
+Todo pacote de mod importa `core`; `GoodOldTimes.onInitialize` define a ordem de registro, que também é a ordem dos itens dentro de cada aba; a ordem das abas é a de `CoreCreativeTab.Tab`. Não há aba do mod inteiro: quem registra um item diz a aba, em `CoreCreativeTab.add(Tab, ...)`.
 
 ## Símbolos de entrada
 

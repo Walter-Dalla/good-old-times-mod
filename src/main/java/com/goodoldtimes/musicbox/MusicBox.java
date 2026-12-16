@@ -46,7 +46,7 @@ public final class MusicBox {
 
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
-		CoreCreativeTab.add(ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.MUSIC_BOX, ITEM);
 		MusicBoxSounds.register();
 		PayloadTypeRegistry.clientboundPlay().register(MusicBoxPayloads.OpenScreen.TYPE, MusicBoxPayloads.OpenScreen.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(MusicBoxPayloads.Play.TYPE, MusicBoxPayloads.Play.CODEC);

@@ -82,7 +82,7 @@ public final class EnderStorage {
 
 	/** Called once from {@code GoodOldTimes.onInitialize}. */
 	public static void register() {
-		CoreCreativeTab.add(ENDER_CHEST_ITEM, ENDER_POUCH);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.ENDER_STORAGE, ENDER_CHEST_ITEM, ENDER_POUCH);
 		// Pipes find inventories through the transfer API; the chest exposes its frequency's slots.
 		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, ENDER_CHEST_BLOCK_ENTITY);
 		// The clients hear when a frequency opens and closes: the pouch is drawn open meanwhile.

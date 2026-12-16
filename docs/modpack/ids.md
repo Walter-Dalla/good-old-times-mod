@@ -34,7 +34,6 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
-| `good-old-times:main` | aba criativa | `core` | pending-001-014 |
 | `good-old-times:ironchests` | aba criativa | `core` | technical-fixes |
 | `good-old-times:ic2` | aba criativa | `core` | technical-fixes |
 | `good-old-times:advancedmachines` | aba criativa | `core` | technical-fixes |

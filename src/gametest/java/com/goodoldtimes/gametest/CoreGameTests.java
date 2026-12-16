@@ -106,6 +106,16 @@ public class CoreGameTests {
 		helper.succeed();
 	}
 
+	/** Every tab shows at least one item, and the single tab the whole mod once had is not registered. */
+	@GameTest
+	public void noTabIsEmptyAndTheOldOneIsGone(GameTestHelper helper) {
+		for (CoreCreativeTab.Tab tab : CoreCreativeTab.Tab.values()) {
+			helper.assertFalse(shown(helper, tab).isEmpty(), tab + " is empty");
+		}
+		helper.assertFalse(BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(GoodOldTimes.id("main")), "the old single tab is registered");
+		helper.succeed();
+	}
+
 	/** A metal several original mods had is in the tab of each of them, and in no other mod's. */
 	@GameTest
 	public void sharedMetalsAreInEachOriginalModsTab(GameTestHelper helper) {

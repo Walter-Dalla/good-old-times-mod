@@ -20,17 +20,10 @@ import net.minecraft.world.level.ItemLike;
 
 /**
  * The creative tabs: one for each 1.2.5 mod, or module of a mod, that items here come from
- * ({@link Tab}). Other packages list their items with {@link #add(Tab, ItemLike...)} during
- * initialization; a tab shows them in that order and takes its first one as icon.
+ * ({@link Tab}); none for the whole mod. Other packages list their items with {@link #add(Tab, ItemLike...)}
+ * during initialization; a tab shows them in that order and takes its first one as icon.
  */
 public final class CoreCreativeTab {
-	/** The old tab of the whole mod, {@code good-old-times:main}. */
-	@Deprecated
-	public static final ResourceKey<CreativeModeTab> KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, GoodOldTimes.id("main"));
-	@Deprecated
-	public static final String TITLE_KEY = "itemGroup.good-old-times.main";
-
-	private static final List<ItemLike> ENTRIES = new ArrayList<>();
 	private static final Map<Tab, List<ItemLike>> TAB_ENTRIES = new EnumMap<>(Tab.class);
 
 	/** One tab per original mod or module, in the order they are registered. */
@@ -76,20 +69,12 @@ public final class CoreCreativeTab {
 		return tab.key;
 	}
 
-	/** Appends items to the old tab of the whole mod; new code calls {@link #add(Tab, ItemLike...)}. */
-	@Deprecated
-	public static void add(ItemLike... items) {
-		ENTRIES.addAll(List.of(items));
-	}
-
 	static void register() {
-		add(CoreItems.SILVER_INGOT, CoreItems.TIN_ORE, CoreItems.TIN_BLOCK, CoreItems.TIN_INGOT, CoreItems.BRONZE_INGOT);
 		// The shared metals, in the tab of each mod that had its own (docs/modpack/materiais.md).
 		add(Tab.IC2, CoreItems.TIN_ORE, CoreItems.TIN_BLOCK, CoreItems.TIN_INGOT, CoreItems.BRONZE_INGOT);
 		add(Tab.FORESTRY, CoreItems.TIN_ORE, CoreItems.TIN_INGOT, CoreItems.BRONZE_INGOT);
 		add(Tab.REDPOWER_CORE, CoreItems.SILVER_INGOT, CoreItems.TIN_INGOT);
 		add(Tab.REDPOWER_WORLD, CoreItems.TIN_ORE);
-		register(KEY, TITLE_KEY, ENTRIES);
 		for (Tab tab : Tab.values()) {
 			register(tab.key, tab.titleKey, entries(tab));
 		}

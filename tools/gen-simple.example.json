@@ -8,12 +8,12 @@
     "c:gems/zz_example": {"en": "Example Gems", "pt": "Gemas de Exemplo"}
   },
   "rows": [
-    {"id": "zz_example_block", "kind": "block", "en": "Example Block", "pt": "Bloco de Exemplo", "tab": true,
+    {"id": "zz_example_block", "kind": "block", "en": "Example Block", "pt": "Bloco de Exemplo", "tab": "IC2",
      "hardness": 1.5, "resistance": 6.0, "color": "STONE", "tool": "PICKAXE", "tier": "STONE", "requires_tool": true, "drop": "zz_example_item",
      "recipe": {"type": "shaped", "pattern": ["EE", "EE"], "key": {"E": "zz_example_item"}, "count": 1}},
-    {"id": "zz_example_item", "kind": "item", "en": "Example Item", "pt": "Item de Exemplo", "tab": true, "tags": ["c:gems/zz_example"],
+    {"id": "zz_example_item", "kind": "item", "en": "Example Item", "pt": "Item de Exemplo", "tab": "IC2", "tags": ["c:gems/zz_example"],
      "recipe": {"type": "smelting", "id": "zz_example_item_from_smelting_stone", "in": "minecraft:stone", "ticks": 200, "xp": 0.1}},
-    {"id": "zz_example_dust", "kind": "item", "en": "Example Dust", "pt": "Pó de Exemplo", "tab": true,
+    {"id": "zz_example_dust", "kind": "item", "en": "Example Dust", "pt": "Pó de Exemplo", "tab": "IC2",
      "recipe": {"type": "shapeless", "in": ["#c:gems/zz_example", "minecraft:redstone"], "count": 2}}
   ]
 }

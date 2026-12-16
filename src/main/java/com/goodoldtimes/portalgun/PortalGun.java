@@ -90,7 +90,7 @@ public final class PortalGun {
 	public static void register() {
 		PortalGunSounds.register();
 		PortalGunActions.register();
-		CoreCreativeTab.add(PORTAL_GUN);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, PORTAL_GUN);
 	}
 
 	/**
