@@ -66,12 +66,17 @@ class RegisteredDataTest {
 
 	private static Set<String> blocksWithoutName(String language) throws IOException {
 		JsonObject names = names(language);
-		return matching(generated("blockstates"), id -> !names.has("block.good-old-times." + id));
+		return matching(generated("blockstates"), id -> !named(names, "block.good-old-times." + id));
 	}
 
 	private static Set<String> itemsWithoutName(String language) throws IOException {
 		JsonObject names = names(language);
-		return matching(generated("items"), id -> !names.has("item.good-old-times." + id) && !names.has("block.good-old-times." + id));
+		return matching(generated("items"), id -> !named(names, "item.good-old-times." + id) && !named(names, "block.good-old-times." + id));
+	}
+
+	/** A blank name counts as none. */
+	private static boolean named(JsonObject names, String key) {
+		return names.has(key) && !names.get(key).getAsString().isBlank();
 	}
 
 	private static Set<String> blocksWithoutLoot() throws IOException {
