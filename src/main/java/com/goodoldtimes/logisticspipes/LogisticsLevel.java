@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
+import com.goodoldtimes.buildcraft.MjSides;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.transport.PipeMaterial;
 import com.goodoldtimes.logisticspipes.routing.PathSearch;
@@ -91,25 +92,11 @@ public final class LogisticsLevel {
 	}
 
 	static Direction direction(MjSide side) {
-		return switch (side) {
-			case DOWN -> Direction.DOWN;
-			case UP -> Direction.UP;
-			case NORTH -> Direction.NORTH;
-			case SOUTH -> Direction.SOUTH;
-			case WEST -> Direction.WEST;
-			case EAST -> Direction.EAST;
-		};
+		return MjSides.direction(side);
 	}
 
 	static MjSide side(Direction direction) {
-		return switch (direction) {
-			case DOWN -> MjSide.DOWN;
-			case UP -> MjSide.UP;
-			case NORTH -> MjSide.NORTH;
-			case SOUTH -> MjSide.SOUTH;
-			case WEST -> MjSide.WEST;
-			case EAST -> MjSide.EAST;
-		};
+		return MjSides.of(direction);
 	}
 
 	/** The item pipes of the loaded chunks, joined by their drawn arms; asking never loads a chunk. */

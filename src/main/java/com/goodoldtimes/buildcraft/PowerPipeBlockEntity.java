@@ -100,7 +100,7 @@ public class PowerPipeBlockEntity extends GenericPipeBlockEntity {
 		if (level != null && level.isClientSide()) {
 			return syncedDisplay[face.ordinal()];
 		}
-		return rule.displayPower(side(face));
+		return rule.displayPower(MjSides.of(face));
 	}
 
 	@Override
@@ -164,7 +164,7 @@ public class PowerPipeBlockEntity extends GenericPipeBlockEntity {
 			return;
 		}
 		Direction current = state.getValue(GenericPipeBlock.TARGET).direction();
-		PipeTarget from = current == null ? PipeTarget.NONE : PipeTarget.of(side(current));
+		PipeTarget from = current == null ? PipeTarget.NONE : PipeTarget.of(MjSides.of(current));
 		PipeTarget next = wrench ? PipeTarget.woodNext(from, this::validTarget) : PipeTarget.woodKeep(from, this::validTarget);
 		GenericPipeBlock.Target value = next.side() == null ? GenericPipeBlock.Target.NONE
 				: GenericPipeBlock.Target.of(Direction.values()[next.side().ordinal()]);
@@ -241,10 +241,6 @@ public class PowerPipeBlockEntity extends GenericPipeBlockEntity {
 		public @Nullable MjReceiver receiver(MjSide face) {
 			return receivers[face.ordinal()];
 		}
-	}
-
-	private static MjSide side(Direction direction) {
-		return SIDES[direction.ordinal()];
 	}
 
 	@Override

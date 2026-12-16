@@ -134,7 +134,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 		WorldOutlet outlet = new WorldOutlet(time);
 		if (extraction != null) {
 			Direction sourceFace = target();
-			extraction.tick(time, sourceFace != null ? side(sourceFace) : null, sourceFace != null ? source(sourceFace) : null, outlet);
+			extraction.tick(time, sourceFace != null ? MjSides.of(sourceFace) : null, sourceFace != null ? source(sourceFace) : null, outlet);
 		} else {
 			rule.tick(time, outlet);
 		}
@@ -169,7 +169,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 		}
 		for (Direction direction : Direction.values()) {
 			if (!GenericPipeBlock.connects(level, worldPosition, kind(), direction)) {
-				rule.reset(side(direction));
+				rule.reset(MjSides.of(direction));
 			}
 		}
 		if (kind().material() == PipeMaterial.WOOD) {
@@ -205,7 +205,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 
 	private PipeTarget pipeTarget() {
 		Direction target = target();
-		return target == null ? PipeTarget.NONE : PipeTarget.of(side(target));
+		return target == null ? PipeTarget.NONE : PipeTarget.of(MjSides.of(target));
 	}
 
 	private void setTarget(PipeTarget target) {
@@ -213,7 +213,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 		if (level == null || !state.hasProperty(GenericPipeBlock.TARGET)) {
 			return;
 		}
-		GenericPipeBlock.Target value = target.side() == null ? GenericPipeBlock.Target.NONE : GenericPipeBlock.Target.of(direction(target.side()));
+		GenericPipeBlock.Target value = target.side() == null ? GenericPipeBlock.Target.NONE : GenericPipeBlock.Target.of(MjSides.direction(target.side()));
 		if (state.getValue(GenericPipeBlock.TARGET) != value) {
 			level.setBlock(worldPosition, state.setValue(GenericPipeBlock.TARGET, value), Block.UPDATE_CLIENTS);
 		}
@@ -221,7 +221,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 
 	/** A wooden pipe's source: a block that is not a pipe and has a fluid storage on the face that looks at the pipe. */
 	private boolean validSource(MjSide side) {
-		Direction direction = direction(side);
+		Direction direction = MjSides.direction(side);
 		BlockPos neighbour = worldPosition.relative(direction);
 		return !(level.getBlockState(neighbour).getBlock() instanceof GenericPipeBlock)
 				&& FluidStorage.SIDED.find(level, neighbour, direction.getOpposite()) != null;
@@ -229,7 +229,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 
 	/** An iron pipe's exit: something that takes liquid is joined there, and it is not a wooden pipe. */
 	private boolean validExit(MjSide side) {
-		Direction direction = direction(side);
+		Direction direction = MjSides.direction(side);
 		return takesLiquid(direction)
 				&& !(level.getBlockState(worldPosition.relative(direction)).getBlock() instanceof GenericPipeBlock pipe
 						&& pipe.kind().material() == PipeMaterial.WOOD);
@@ -246,7 +246,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 
 	/** The wooden pipe's container on {@code direction}: what the fluid lookup gives there, drained in whole units. */
 	private WoodFluidExtraction.@Nullable Source<FluidVariant> source(Direction direction) {
-		if (!validSource(side(direction))) {
+		if (!validSource(MjSides.of(direction))) {
 			return null;
 		}
 		Storage<FluidVariant> storage = FluidStorage.SIDED.find(level, worldPosition.relative(direction), direction.getOpposite());
@@ -320,7 +320,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 
 		@Override
 		public boolean open(MjSide face) {
-			Direction direction = direction(face);
+			Direction direction = MjSides.direction(face);
 			if (kind().material() == PipeMaterial.IRON && target() != direction) {
 				return false;
 			}
@@ -332,7 +332,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 			if (fluid == null || fluid.isBlank()) {
 				return 0;
 			}
-			Direction direction = direction(face);
+			Direction direction = MjSides.direction(face);
 			BlockPos neighbour = worldPosition.relative(direction);
 			if (level.getBlockEntity(neighbour) instanceof FluidPipeBlockEntity pipe) {
 				return pipe.rule.fill(face.opposite(), units, fluid, true, time);
@@ -427,12 +427,12 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 
 		/** Units in the section of {@code face}. */
 		public int units(Direction face) {
-			return rule.units(side(face));
+			return rule.units(MjSides.of(face));
 		}
 
 		/** The liquid of the section of {@code face}, or null. */
 		public @Nullable FluidVariant fluid(Direction face) {
-			return rule.fluid(side(face));
+			return rule.fluid(MjSides.of(face));
 		}
 
 		public int centreUnits() {
@@ -445,7 +445,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 
 		/** How full the section of {@code face} looks, 0 to 1: its units averaged over the last ticks. */
 		public float level(Direction face) {
-			return rule.level(side(face));
+			return rule.level(MjSides.of(face));
 		}
 
 		/** Units in the whole pipe. */
@@ -455,7 +455,7 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 
 		/** Whether liquid came in through {@code face} lately (server side). */
 		public boolean isInput(Direction face) {
-			return rule.isInput(side(face));
+			return rule.isInput(MjSides.of(face));
 		}
 
 		/** The wooden pipe's pulling credit, in units; 0 for the other kinds. */
@@ -471,14 +471,6 @@ public class FluidPipeBlockEntity extends GenericPipeBlockEntity {
 			digest = 31 * digest + Objects.hash(rule.units(side), rule.fluid(side));
 		}
 		return digest;
-	}
-
-	private static MjSide side(Direction direction) {
-		return SIDES[direction.ordinal()];
-	}
-
-	private static Direction direction(MjSide side) {
-		return Direction.values()[side.ordinal()];
 	}
 
 	@Override
