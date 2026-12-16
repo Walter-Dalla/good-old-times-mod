@@ -5,7 +5,7 @@ Usage (from any folder):
     python3 -I tools/gen-simple.py <table.json>
 
 From the table (example: tools/gen-simple.example.json) it writes, in the patterns of the repo:
-    src/main/java/com/goodoldtimes/<package>/<class>.java             registration, creative tab
+    src/main/java/com/goodoldtimes/<package>/<class>.java             registration, creative tabs
     src/client/java/com/goodoldtimes/client/datagen/<class>Data.java  tags, recipes, loot, models
     src/test/java/com/goodoldtimes/<package>/<class>DataTest.java     the generated data and names
     lang/en_us.json and lang/pt_br.json                               names, appended
@@ -23,9 +23,10 @@ Table (an unknown or missing field is an error):
     class, package, label   Java class, package under com.goodoldtimes, name of the data providers
     section, run            "### ..." heading in ids.md (created at the end if missing), execution slug
     tag_names               optional: {"c:gems/x": {"en": "...", "pt": "..."}} for each new tag
-    rows                    list, in creative tab order; each row:
+    rows                    list, in the order each creative tab shows them; each row:
         id, kind, en, pt    kind is "item" (flat) or "block" (a cube with one texture)
-        tab                 true to list it in the creative tab
+        tab                 optional, the creative tab that lists it: a constant of CoreCreativeTab.Tab,
+                            as "IC2"; without the field no tab lists the row
         tags                optional item tags, "c:gems/x"; on a block also the block tag
         block only:         hardness, resistance, color (MapColor constant), tool and tier (enums of
                             CoreBlocks), requires_tool, drop ("self", or an id of this table: that
@@ -49,6 +50,7 @@ DATAGEN = "src/client/java/com/goodoldtimes/client/datagen"
 TEST = "src/test/java/com/goodoldtimes"
 LANG = "src/main/resources/assets/good-old-times/lang"
 IDS = "docs/modpack/ids.md"
+TABS = JAVA + "/core/CoreCreativeTab.java"
 NS = "good-old-times"
 
 ID = re.compile(r"[a-z][a-z0-9_]*")
@@ -58,7 +60,7 @@ CONSTANT = re.compile(r"[A-Z][A-Z0-9_]*")
 TOOLS = ("PICKAXE", "AXE", "SHOVEL", "HOE", "NONE")
 TIERS = ("ANY", "STONE", "IRON", "DIAMOND")
 TOP = {"class": str, "package": str, "label": str, "section": str, "run": str, "rows": list}
-ROW = {"id": str, "kind": str, "en": str, "pt": str, "tab": bool}
+ROW = {"id": str, "kind": str, "en": str, "pt": str}
 BLOCK = {"hardness": float, "resistance": float, "color": str, "tool": str, "tier": str, "requires_tool": bool, "drop": str}
 RECIPE = {
     "shaped": {"type": str, "pattern": list, "key": dict, "count": int},
@@ -108,6 +110,15 @@ def ingredient(where, text, ids):
         fail(where, "ingredient %s is not an id of the table, minecraft:<id> or #<tag>" % json.dumps(text))
 
 
+def tab_names():
+    """The constants of CoreCreativeTab.Tab, read from the enum."""
+    body = re.search(r"\benum Tab \{(.*?);", (ROOT / TABS).read_text(encoding="utf-8"), re.S)
+    names = re.findall(r"^\s*([A-Z][A-Z0-9_]*)\(", body.group(1), re.M) if body else []
+    if not names:
+        fail(TABS, "no constants found in the enum Tab")
+    return names
+
+
 def check(table):
     fields("table", table, TOP, ("tag_names",))
     need("table", CLASS, table["class"], "class")
@@ -117,14 +128,17 @@ def check(table):
     if '"' in table["label"] or "\\" in table["label"]:
         fail("table", "label cannot have quotes or backslashes")
     ids = [row.get("id") if isinstance(row, dict) else None for row in table["rows"]]
-    names, recipes = set(), set()
+    names, recipes, tabs = set(), set(), tab_names()
     for number, row in enumerate(table["rows"], 1):
         where = "row %d (%s)" % (number, ids[number - 1])
         block = isinstance(row, dict) and row.get("kind") == "block"
-        fields(where, row, {**ROW, **BLOCK} if block else ROW, ("tags", "recipe"))
+        fields(where, row, {**ROW, **BLOCK} if block else ROW, ("tab", "tags", "recipe"))
         need(where, ID, row["id"], "id")
         if row["kind"] not in ("item", "block"):
             fail(where, "kind must be item or block")
+        if "tab" in row and row["tab"] not in tabs:
+            fail(where, "tab is %s: it must be the name of a CoreCreativeTab.Tab constant, as \"tab\": \"IC2\" (one of %s), or be left out for no tab"
+                 % (json.dumps(row["tab"], ensure_ascii=False), ", ".join(tabs)))
         for name in constants(row):
             if name in names:
                 fail(where, "%s is declared twice" % name)
@@ -231,9 +245,12 @@ def registration(table):
     for row in items:
         out.append("\tpublic static final Item %s = CoreItems.register(\"%s\", Item::new, new Item.Properties());"
                    % (item_constant(row), row["id"]))
-    tab = [item_constant(row) for row in rows if row["tab"]]
+    tabs = {}
+    for row in rows:
+        if "tab" in row:
+            tabs.setdefault(row["tab"], []).append(item_constant(row))
     imports = ["com.goodoldtimes.core.CoreItems", "net.minecraft.world.item.Item"]
-    if tab:
+    if tabs:
         imports.append("com.goodoldtimes.core.CoreCreativeTab")
     if blocks:
         imports += ["com.goodoldtimes.core.CoreBlocks", "net.minecraft.world.item.BlockItem", "net.minecraft.world.level.block.Block",
@@ -241,11 +258,11 @@ def registration(table):
     same = "com.goodoldtimes.%s." % table["package"]
     imports = [name for name in imports if name.rsplit(".", 1)[0] + "." != same]
     body = ["\tprivate %s() {" % table["class"], "\t}", "", "\tstatic void register() {"]
-    if tab:
-        body.append("\t\tCoreCreativeTab.add(%s);" % wrap(tab, "\t\t\t\t"))
+    for tab, names in tabs.items():
+        body.append("\t\tCoreCreativeTab.add(%s);" % wrap(["CoreCreativeTab.Tab." + tab] + names, "\t\t\t\t"))
     body.append("\t}")
     return "\n".join(["package com.goodoldtimes.%s;" % table["package"], ""] + import_lines(imports) + [
-        "/** Registration of the plain blocks and items of %s; the creative tab lists them in this order. */" % table["label"],
+        "/** Registration of the plain blocks and items of %s; each creative tab lists its items in this order. */" % table["label"],
         "public final class %s {" % table["class"]] + out + [""] + body + ["}", ""])
 
 
