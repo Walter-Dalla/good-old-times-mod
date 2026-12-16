@@ -1,5 +1,6 @@
 package com.goodoldtimes.client.logisticspipes;
 
+import com.goodoldtimes.client.ClientRegistries;
 import com.goodoldtimes.logisticspipes.LogisticsCrafting;
 
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -11,7 +12,7 @@ public final class LogisticsCraftingClient {
 
 	/** Called from {@code LogisticsPipesClient.register()}. */
 	public static void register() {
-		MenuScreens.register(LogisticsCoreClient.screens(), LogisticsCrafting.CRAFTING_MENU, CraftingPipeScreen::new);
-		MenuScreens.register(LogisticsCoreClient.screens(), LogisticsCrafting.SATELLITE_MENU, SatelliteScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), LogisticsCrafting.CRAFTING_MENU, CraftingPipeScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), LogisticsCrafting.SATELLITE_MENU, SatelliteScreen::new);
 	}
 }
