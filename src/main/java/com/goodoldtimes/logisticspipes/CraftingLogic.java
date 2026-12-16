@@ -199,7 +199,7 @@ public final class CraftingLogic extends PipeLogic implements RequestService.Cra
 	private @Nullable AutoWorkbenchBlockEntity table(Direction face) {
 		ServerLevel level = host.level();
 		BlockPos beside = host.pos().relative(face);
-		return level.isLoaded(beside) && level.getBlockEntity(beside) instanceof AutoWorkbenchBlockEntity table ? table : null;
+		return level.hasChunkAt(beside) && level.getBlockEntity(beside) instanceof AutoWorkbenchBlockEntity table ? table : null;
 	}
 
 	@Override

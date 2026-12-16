@@ -241,7 +241,7 @@ public final class OrderPayloads {
 	/** The pipe in the network at {@code pos}, if a living player, no spectator, reaches it; null otherwise. */
 	private static @Nullable LogisticsPipeBlockEntity reachedPipe(ServerPlayer player, BlockPos pos) {
 		if (!player.isAlive() || player.isSpectator() || !player.isWithinBlockInteractionRange(pos, Container.DEFAULT_DISTANCE_BUFFER)
-				|| !player.level().isLoaded(pos) || !(player.level().getBlockEntity(pos) instanceof LogisticsPipeBlockEntity pipe)) {
+				|| !player.level().hasChunkAt(pos) || !(player.level().getBlockEntity(pos) instanceof LogisticsPipeBlockEntity pipe)) {
 			return null;
 		}
 		return pipe.host().joined() ? pipe : null;

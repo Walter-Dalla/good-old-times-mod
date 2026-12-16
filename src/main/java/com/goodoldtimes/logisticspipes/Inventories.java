@@ -59,7 +59,7 @@ public final class Inventories {
 	 */
 	public static @Nullable Storage<ItemVariant> at(Level level, BlockPos pipe, Direction face, @Nullable Direction asked) {
 		BlockPos neighbour = pipe.relative(face);
-		if (!level.isLoaded(neighbour) || level.getBlockState(neighbour).getBlock() instanceof GenericPipeBlock) {
+		if (!level.hasChunkAt(neighbour) || level.getBlockState(neighbour).getBlock() instanceof GenericPipeBlock) {
 			return null;
 		}
 		return ItemStorage.SIDED.find(level, neighbour, asked == null ? face.getOpposite() : asked);
