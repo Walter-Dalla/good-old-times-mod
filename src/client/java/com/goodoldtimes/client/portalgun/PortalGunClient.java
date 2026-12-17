@@ -3,7 +3,9 @@ package com.goodoldtimes.client.portalgun;
 import com.goodoldtimes.client.ClientRegistries;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunGrab;
+import com.goodoldtimes.portalgun.PortalSpawnerPayloads;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
@@ -28,6 +30,8 @@ public final class PortalGunClient {
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PortalGun.PORTAL_PROJECTILE, PortalProjectileRenderer::new);
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PortalGunGrab.GRABBED_BLOCK, GrabbedBlockRenderer::new);
 		ParticleProviderRegistry.getInstance().register(PortalGun.PORTAL_SPARK, PortalSparkParticle.Provider::new);
+		ClientPlayNetworking.registerGlobalReceiver(PortalSpawnerPayloads.Open.TYPE,
+				(payload, context) -> context.client().gui.setScreen(DeviceScreen.spawner(payload)));
 		PortalGunGearClient.register();
 		PortalGunFixturesClient.register();
 		PortalGunCubesClient.register();
