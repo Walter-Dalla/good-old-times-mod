@@ -4,11 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.goodoldtimes.portalgun.FaceDeviceBlock;
+import com.goodoldtimes.portalgun.HeatBeamBlockEntity;
+import com.goodoldtimes.portalgun.HeatBeamEmitterBlock;
 import com.goodoldtimes.portalgun.PelletDeviceBlockEntity;
 import com.goodoldtimes.portalgun.PelletEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunEnergy;
+import com.goodoldtimes.portalgun.rule.BeamRule;
 import com.goodoldtimes.portalgun.rule.PelletRule;
+import com.goodoldtimes.portalgun.rule.ProjectileRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -48,6 +52,7 @@ public class PortalGunEnergyGameTests {
 	private static final List<Block> PELLET_DEVICES = List.of(PortalGunEnergy.PELLET_LAUNCHER, PortalGunEnergy.PELLET_CATCHER);
 	private static final List<Block> BEAM_DEVICES = List.of(PortalGunEnergy.HEAT_BEAM_EMITTER, PortalGunEnergy.HEAT_BEAM_RECEIVER,
 			PortalGunEnergy.HEAT_BEAM_SENSOR);
+	private static final BlockPos EMITTER = new BlockPos(3, 2, 1);
 
 	/** Each device is placed on the six faces of stone, looking away from it, and on no face of glass. */
 	@GameTest
@@ -433,6 +438,87 @@ public class PortalGunEnergyGameTests {
 			helper.assertBlockProperty(catcher, FaceDeviceBlock.ACTIVE, false);
 			pellet.discard();
 		});
+	}
+
+	/**
+	 * With a signal, one segment goes from inside the emitter's cell to the face of a wall five blocks
+	 * ahead, through glass and iron bars; the client gets it, the world does not save it, and it goes
+	 * with the signal.
+	 */
+	@GameTest(maxTicks = 60)
+	public void poweredEmitterBeamEndsAtTheFirstBlock(GameTestHelper helper) {
+		placeEmitter(helper, true);
+		helper.setBlock(EMITTER.south(5), Blocks.STONE);
+		helper.setBlock(EMITTER.south(2), Blocks.GLASS);
+		helper.setBlock(EMITTER.south(3), Blocks.IRON_BARS);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					helper.assertBlockProperty(EMITTER, HeatBeamEmitterBlock.POWERED, true);
+					checkBeam(helper, emitter, 5.0);
+				})
+				.thenExecute(() -> {
+					CompoundTag sent = emitter.getUpdateTag(helper.getLevel().registryAccess());
+					HeatBeamBlockEntity client = new HeatBeamBlockEntity(emitter.getBlockPos(), emitter.getBlockState());
+					load(helper, client, sent);
+					check(helper, client.segments().equals(emitter.segments()), "the client has " + client.segments());
+					check(helper, !emitter.saveCustomOnly(helper.getLevel().registryAccess()).contains("segments"), "the beam is saved");
+					helper.setBlock(EMITTER.above(), Blocks.AIR);
+				})
+				.thenExecuteAfter(2, () -> {
+					helper.assertBlockProperty(EMITTER, HeatBeamEmitterBlock.POWERED, false);
+					check(helper, emitter.segments().isEmpty(), "without a signal: " + emitter.segments());
+				})
+				.thenSucceed();
+	}
+
+	@GameTest
+	public void unpoweredEmitterHasNoBeam(GameTestHelper helper) {
+		placeEmitter(helper, false);
+		helper.runAfterDelay(5, () -> {
+			HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+			check(helper, emitter.segments().isEmpty(), "segments " + emitter.segments());
+			helper.assertBlockProperty(EMITTER, HeatBeamEmitterBlock.POWERED, false);
+			helper.succeed();
+		});
+	}
+
+	/** Straight up into the open sky the beam is one segment as long as a segment may be. */
+	@GameTest(maxTicks = 60, skyAccess = true)
+	public void beamReachesThirtyNineBlocksInOpenAir(GameTestHelper helper) {
+		BlockPos at = new BlockPos(3, 2, 3);
+		helper.setBlock(at.below(), Blocks.STONE);
+		helper.setBlock(at, PortalGunEnergy.HEAT_BEAM_EMITTER);
+		helper.setBlock(at.east(), Blocks.REDSTONE_BLOCK);
+		helper.succeedWhen(() -> {
+			List<BeamRule.Segment> segments = helper.getBlockEntity(at, HeatBeamBlockEntity.class).segments();
+			check(helper, segments.size() == 1, "segments " + segments);
+			Vec3 from = helper.absoluteVec(new Vec3(3.5, 2.1, 3.5));
+			check(helper, vector(segments.getFirst().from()).distanceTo(from) < 1.0E-6, "from " + segments.getFirst());
+			check(helper, vector(segments.getFirst().to()).distanceTo(from.add(0.0, BeamRule.LENGTH, 0.0)) < 1.0E-4, "to " + segments.getFirst());
+		});
+	}
+
+	/** An emitter at {@link #EMITTER} that looks south, on stone, with or without a block of redstone on top. */
+	private static void placeEmitter(GameTestHelper helper, boolean powered) {
+		helper.setBlock(EMITTER.north(), Blocks.STONE);
+		helper.setBlock(EMITTER, PortalGunEnergy.HEAT_BEAM_EMITTER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.SOUTH));
+		if (powered) {
+			helper.setBlock(EMITTER.above(), Blocks.REDSTONE_BLOCK);
+		}
+	}
+
+	/** The beam of the emitter at {@link #EMITTER} is one segment that ends {@code length} blocks from the near side of the emitter's cell. */
+	private static void checkBeam(GameTestHelper helper, HeatBeamBlockEntity emitter, double length) {
+		List<BeamRule.Segment> segments = emitter.segments();
+		check(helper, segments.size() == 1, "segments " + segments);
+		Vec3 cell = Vec3.atCenterOf(helper.absolutePos(EMITTER)).add(0.0, 0.0, -0.5);
+		check(helper, vector(segments.getFirst().from()).distanceTo(cell.add(0.0, 0.0, 0.1)) < 1.0E-6, "from " + segments.getFirst());
+		check(helper, vector(segments.getFirst().to()).distanceTo(cell.add(0.0, 0.0, length)) < 1.0E-4, "to " + segments.getFirst());
+	}
+
+	private static Vec3 vector(ProjectileRule.Point point) {
+		return new Vec3(point.x(), point.y(), point.z());
 	}
 
 	/** A pellet just out of a launcher with no signal at {@code launcher}, flying south. */
