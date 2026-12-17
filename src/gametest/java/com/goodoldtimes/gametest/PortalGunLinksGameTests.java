@@ -27,6 +27,7 @@ import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.CubeRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
+import com.goodoldtimes.portalgun.rule.TurretCycle;
 import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -51,7 +52,9 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -70,6 +73,12 @@ import net.minecraft.world.phys.Vec3;
  * the animals of the tests beside them.
  */
 public class PortalGunLinksGameTests {
+	/** Ticks in which a turret has looked for a target and begun to open. */
+	private static final int SEEN = 30;
+	/** In {@link #twoRooms}, the block of the wall between them that takes a portal in the north room. */
+	private static final BlockPos NEAR_WALL = new BlockPos(3, 1, 4);
+	/** In {@link #twoRooms}, the block of the west wall that takes a portal in the south room. */
+	private static final BlockPos FAR_WALL = new BlockPos(0, 1, 5);
 	/** Cells of the room on each side, walls included. */
 	private static final int ROOM = 8;
 	/** A roll that leaves a guard item placing a guard. */
@@ -297,9 +306,7 @@ public class PortalGunLinksGameTests {
 	@GameTest(maxTicks = 40)
 	public void pelletDestroysARadioAndBursts(GameTestHelper helper) {
 		room(helper);
-		RadioEntity radio = new RadioEntity(PortalGunCubes.TEST_RADIO, helper.getLevel());
-		radio.setPos(helper.absoluteVec(new Vec3(3.5, 1.0, 4.5)));
-		helper.getLevel().addFreshEntity(radio);
+		RadioEntity radio = radio(helper, new Vec3(3.5, 1.0, 4.5));
 		BlockPos launcher = new BlockPos(3, 1, 1);
 		helper.setBlock(launcher, PortalGunEnergy.PELLET_LAUNCHER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.SOUTH));
 		List<Packet<?>> sent = sentTo(helper, player(helper, new Vec3(5.5, 4.0, 2.5)));
@@ -451,6 +458,90 @@ public class PortalGunLinksGameTests {
 		});
 	}
 
+	/** A guard opens for a cow it can see only through a pair of wall portals, looks at the portal, and its bullets get there. */
+	@GameTest(maxTicks = 100)
+	public void guardSeesACowThroughAPairOfWallPortals(GameTestHelper helper) {
+		ChannelKey key = key("guardSeesACowThroughAPairOfWallPortals");
+		twoRooms(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 0.0F);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 1, 5));
+		open(helper, key, PortalColour.BLUE, NEAR_WALL, Direction.NORTH, 0.0F);
+		open(helper, key, PortalColour.ORANGE, FAR_WALL, Direction.EAST, 90.0F);
+		helper.succeedWhen(() -> {
+			check(helper, guard.retraction() == TurretCycle.OPEN, "retraction " + guard.retraction());
+			check(helper, Math.abs(guard.getYRot()) < 1.0F, "its head faces " + guard.getYRot());
+			check(helper, cow.getHealth() < cow.getMaxHealth(), "the cow was not hit");
+			close(helper, key);
+		});
+	}
+
+	/** The same cow is not seen through one portal alone, nor with a floor portal as the second; the pair of the walls shows it. */
+	@GameTest(maxTicks = 140)
+	public void guardDoesNotSeeThroughAnUnlinkedPortal(GameTestHelper helper) {
+		ChannelKey key = key("guardDoesNotSeeThroughAnUnlinkedPortal");
+		twoRooms(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 0.0F);
+		helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 1, 5));
+		open(helper, key, PortalColour.BLUE, NEAR_WALL, Direction.NORTH, 0.0F);
+		helper.startSequence()
+				.thenExecuteAfter(SEEN, () -> {
+					check(helper, guard.retraction() == 0, "unlinked, retraction " + guard.retraction());
+					open(helper, key, PortalColour.ORANGE, new BlockPos(2, 0, 5), Direction.UP, 90.0F);
+				})
+				.thenExecuteAfter(SEEN, () -> {
+					check(helper, guard.retraction() == 0, "to a floor portal, retraction " + guard.retraction());
+					open(helper, key, PortalColour.ORANGE, FAR_WALL, Direction.EAST, 90.0F);
+				})
+				.thenExecuteAfter(SEEN, () -> {
+					check(helper, guard.retraction() > 0, "the linked pair shows nothing");
+					close(helper, key);
+				})
+				.thenSucceed();
+	}
+
+	/** With a cow in its own room nearer than the one through the portals, the guard looks at it; once that one is gone, at the portal. */
+	@GameTest(maxTicks = 120)
+	public void guardTakesTheShorterWay(GameTestHelper helper) {
+		ChannelKey key = key("guardTakesTheShorterWay");
+		twoRooms(helper);
+		TurretEntity guard = turret(helper, Kind.FAULTY, new BlockPos(3, 1, 1), 0.0F);
+		Cow near = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(1, 1, 3));
+		helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 1, 5));
+		open(helper, key, PortalColour.BLUE, NEAR_WALL, Direction.NORTH, 0.0F);
+		open(helper, key, PortalColour.ORANGE, FAR_WALL, Direction.EAST, 90.0F);
+		helper.startSequence()
+				.thenExecuteAfter(SEEN, () -> {
+					check(helper, near.isAlive(), "the near cow is dead");
+					check(helper, guard.getYRot() > 30.0F, "its head faces " + guard.getYRot() + ", not the near cow");
+					near.discard();
+				})
+				.thenExecuteAfter(25, () -> {
+					check(helper, guard.retraction() == TurretCycle.OPEN, "retraction " + guard.retraction());
+					check(helper, Math.abs(guard.getYRot()) < 1.0F, "its head faces " + guard.getYRot() + ", not the portal");
+					close(helper, key);
+				})
+				.thenSucceed();
+	}
+
+	/** As in the original, a radio leaves a guard closed when seen directly and opens it when seen through portals. */
+	@GameTest(maxTicks = 100)
+	public void guardShootsAtARadioOnlyThroughPortals(GameTestHelper helper) {
+		ChannelKey key = key("guardShootsAtARadioOnlyThroughPortals");
+		twoRooms(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 0.0F);
+		RadioEntity radio = radio(helper, new Vec3(3.5, 1.0, 3.5));
+		helper.startSequence()
+				.thenExecuteAfter(SEEN, () -> {
+					check(helper, guard.retraction() == 0, "it saw the radio: " + guard.retraction());
+					radio.setPos(helper.absoluteVec(new Vec3(4.5, 1.0, 5.5)));
+					open(helper, key, PortalColour.BLUE, NEAR_WALL, Direction.NORTH, 0.0F);
+					open(helper, key, PortalColour.ORANGE, FAR_WALL, Direction.EAST, 90.0F);
+				})
+				.thenWaitUntil(() -> check(helper, guard.retraction() > 0, "it does not see the radio"))
+				.thenExecute(() -> close(helper, key))
+				.thenSucceed();
+	}
+
 	private static ChannelKey key(String player) {
 		return new ChannelKey(PortalChannel.SELF, player);
 	}
@@ -479,6 +570,21 @@ public class PortalGunLinksGameTests {
 
 	private static TurretEntity turret(GameTestHelper helper, Kind kind, BlockPos cell, float yaw) {
 		return TurretEntity.place(helper.getLevel(), helper.absolutePos(cell), kind, yaw, PLAIN);
+	}
+
+	private static RadioEntity radio(GameTestHelper helper, Vec3 at) {
+		RadioEntity radio = new RadioEntity(PortalGunCubes.TEST_RADIO, helper.getLevel());
+		radio.setPos(helper.absoluteVec(at));
+		helper.getLevel().addFreshEntity(radio);
+		return radio;
+	}
+
+	/** A room with a wall across it at z = 4: three cells deep to the north of it, two to the south. */
+	private static void twoRooms(GameTestHelper helper) {
+		room(helper);
+		for (BlockPos pos : BlockPos.betweenClosed(1, 1, 4, 6, 6, 4)) {
+			helper.setBlock(pos, Blocks.STONE);
+		}
 	}
 
 	/** A weight cube standing in {@code cell}. */

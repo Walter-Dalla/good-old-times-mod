@@ -133,7 +133,7 @@ class TurretRuleTest {
 	/** Whether a turret sees a point ten blocks away at {@code yaw} and {@code up} degrees above its eye. */
 	private static boolean sees(float bodyYaw, float pitch, double yaw, double up) {
 		double flat = 10.0 * Math.cos(Math.toRadians(up));
-		return TurretRule.inCone(bodyYaw, pitch, -flat * Math.sin(Math.toRadians(yaw)), 10.0 * Math.sin(Math.toRadians(up)),
+		return TurretRule.inCone(TurretRule.CONE, bodyYaw, pitch, -flat * Math.sin(Math.toRadians(yaw)), 10.0 * Math.sin(Math.toRadians(up)),
 				flat * Math.cos(Math.toRadians(yaw)));
 	}
 }
