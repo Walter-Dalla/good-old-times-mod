@@ -9,13 +9,16 @@ import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.PortalPlane;
+import com.goodoldtimes.portalgun.rule.SpawnerRule;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -26,8 +29,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * One cell of an open portal ({@code docs/modpack/portal-gun-portais.md}): which pair and colour it
- * belongs to, its plane, where the other cell is and whether the portal has a link. Saved with the
- * world and sent to the client for the renderer. {@link PortalNetwork} is the only writer.
+ * belongs to, its plane, where the other cell is and whether the portal has a link. The cell may
+ * also, or only, be one of the two of a portal spawner ({@link Spawner}). Saved with the world and
+ * sent to the client for the renderer. {@link PortalNetwork} is the only writer of the portal.
  */
 public class PortalBlockEntity extends BlockEntity {
 	private static final String CHANNEL = "channel";
@@ -38,6 +42,53 @@ public class PortalBlockEntity extends BlockEntity {
 	private static final String TOP = "top";
 	private static final String PAIR = "pair";
 	private static final String LINKED = "linked";
+	private static final String SPAWNER = "spawner";
+	private static final String SPAWNER_COLOUR = "spawner_colour";
+	private static final String SPAWNER_CHANNEL = "spawner_channel";
+	private static final String SPAWNER_PLAYER = "spawner_player";
+	private static final String SPAWNER_SET = "spawner_set";
+	private static final String SPAWNER_TYPE = "spawner_type";
+	private static final String SPAWNER_TOP = "spawner_top";
+	private static final String SPAWNER_CLOSE = "spawner_close";
+	private static final String POWERED = "powered";
+
+	/**
+	 * What one of the two cells of a portal spawner keeps; both cells hold the same but the plane's
+	 * top.
+	 *
+	 * @param plane        the plane this cell has in the spawner's portal
+	 * @param choice       the portal it opens
+	 * @param player       the name of the player who placed it or chose last, whose pair
+	 *                     {@link PortalChannel#SELF} means
+	 * @param closeWhenCut whether the portal closes when the signal ends
+	 * @param powered      whether a signal reached the spawner on its last tick
+	 */
+	public record Spawner(PortalPlane plane, SpawnerRule.Choice choice, String player, boolean closeWhenCut, boolean powered) {
+		/** A spawner just placed by {@code player}. */
+		static Spawner placed(PortalPlane plane, String player) {
+			return new Spawner(plane, SpawnerRule.DEFAULT_CHOICE, player, SpawnerRule.DEFAULT_CLOSE_WHEN_CUT, false);
+		}
+
+		/** The pair the spawner's portal belongs to. */
+		public ChannelKey key() {
+			return ChannelKey.of(choice.channel(), player);
+		}
+
+		/**
+		 * The spawner's other cell, seen from its cell at {@code pos}: on a wall the top cell is the
+		 * upper one, on a floor or ceiling the type says where the top lies. It is not always the
+		 * {@link PortalBlockEntity#pair}: a portal a player shot may share only one cell with a spawner.
+		 */
+		public BlockPos other(BlockPos pos) {
+			Direction toTop = plane.set() == PortalPlane.WALL ? Direction.UP : switch (plane.type()) {
+				case 1 -> Direction.NORTH;
+				case 2 -> Direction.EAST;
+				case 3 -> Direction.SOUTH;
+				default -> Direction.WEST;
+			};
+			return pos.relative(plane.top() ? toTop.getOpposite() : toTop);
+		}
+	}
 
 	private @Nullable PortalChannel channel;
 	private String player = "";
@@ -47,6 +98,8 @@ public class PortalBlockEntity extends BlockEntity {
 	private boolean top;
 	private @Nullable BlockPos pair;
 	private boolean linked;
+	/** Set on a cell of a portal spawner, with or without an open portal. */
+	private @Nullable Spawner spawner;
 	/** Entities that came out of this cell still rising; not saved, not sent to the client. */
 	private final List<Entity> rising = new ArrayList<>();
 
@@ -67,7 +120,37 @@ public class PortalBlockEntity extends BlockEntity {
 		changed();
 	}
 
-	/** Whether the cell was set up; a portal block without data removes itself. */
+	/** The cell holds no open portal any more; only a cell of a spawner is kept without one. */
+	void clearPortal() {
+		this.channel = null;
+		this.player = "";
+		this.colour = null;
+		this.pair = spawner == null ? null : spawner.other(worldPosition);
+		this.linked = false;
+		changed();
+	}
+
+	/** The spawner this cell belongs to, or null. */
+	public @Nullable Spawner spawner() {
+		return spawner;
+	}
+
+	/** Makes the cell one of a spawner, changes that spawner's data or, with null, takes the mark off. */
+	void setSpawner(@Nullable Spawner spawner) {
+		this.spawner = spawner;
+		if (!hasData()) {
+			this.pair = spawner == null ? null : spawner.other(worldPosition);
+		}
+		changed();
+	}
+
+	/** The spawner's other cell, or null when this cell is of no spawner or the other one does not point back. */
+	@Nullable PortalBlockEntity otherSpawnerCell() {
+		return spawner != null && level != null && level.getBlockEntity(spawner.other(worldPosition)) instanceof PortalBlockEntity other
+				&& other.spawner != null && other.spawner.other(other.worldPosition).equals(worldPosition) ? other : null;
+	}
+
+	/** Whether the cell holds an open portal; a portal block with neither a portal nor a spawner removes itself. */
 	public boolean hasData() {
 		return channel != null && colour != null && pair != null;
 	}
@@ -85,7 +168,7 @@ public class PortalBlockEntity extends BlockEntity {
 		return new PortalPlane(set, type, top);
 	}
 
-	/** The other cell of the same portal, or null before setup. */
+	/** The other cell of the open portal or, with none open, of the spawner; null before setup. */
 	public @Nullable BlockPos pair() {
 		return pair;
 	}
@@ -105,18 +188,20 @@ public class PortalBlockEntity extends BlockEntity {
 
 	/**
 	 * Server ticker: a portal block that never got its data (placed by a command) goes away; a cell
-	 * with data sends on the entities that pass through it ({@link PortalTravel#tick}), then clears
+	 * with a portal sends on the entities that pass through it ({@link PortalTravel#tick}), then clears
 	 * the fall of those that came out of it and stopped rising ({@link PortalTravel#settle}).
 	 */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, PortalBlockEntity portal) {
 		if (!(level instanceof ServerLevel server)) {
 			return;
 		}
-		if (!portal.hasData()) {
+		if (!portal.hasData() && portal.spawner == null) {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			return;
 		}
-		PortalTravel.tick(server, pos, portal);
+		if (portal.hasData()) {
+			PortalTravel.tick(server, pos, portal);
+		}
 		PortalTravel.settle(portal);
 	}
 
@@ -137,6 +222,15 @@ public class PortalBlockEntity extends BlockEntity {
 		return rising.contains(entity);
 	}
 
+	/** The top cell of a spawner drops its item however it is removed; an unmarked one drops nothing. */
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (level instanceof ServerLevel && spawner != null && spawner.plane().top()) {
+			Block.popResource(level, pos, new ItemStack(PortalGun.PORTAL_SPAWNER));
+		}
+	}
+
 	private void changed() {
 		setChanged();
 		if (level != null) {
@@ -155,11 +249,35 @@ public class PortalBlockEntity extends BlockEntity {
 		top = input.getBooleanOr(TOP, false);
 		pair = input.read(PAIR, BlockPos.CODEC).orElse(null);
 		linked = input.getBooleanOr(LINKED, false);
+		spawner = input.getBooleanOr(SPAWNER, false) ? readSpawner(input) : null;
+	}
+
+	private static Spawner readSpawner(ValueInput input) {
+		PortalColour colour = input.getString(SPAWNER_COLOUR).map(PortalBlockEntity::colourOf).orElse(SpawnerRule.DEFAULT_CHOICE.colour());
+		PortalChannel channel = input.getString(SPAWNER_CHANNEL).map(PortalBlockEntity::channelOf).orElse(SpawnerRule.DEFAULT_CHOICE.channel());
+		return new Spawner(
+				new PortalPlane(input.getIntOr(SPAWNER_SET, 0), input.getIntOr(SPAWNER_TYPE, 0), input.getBooleanOr(SPAWNER_TOP, false)),
+				new SpawnerRule.Choice(colour, channel), input.getStringOr(SPAWNER_PLAYER, ""),
+				input.getBooleanOr(SPAWNER_CLOSE, SpawnerRule.DEFAULT_CLOSE_WHEN_CUT), input.getBooleanOr(POWERED, false));
 	}
 
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
+		if (spawner != null) {
+			output.putBoolean(SPAWNER, true);
+			output.putString(SPAWNER_COLOUR, spawner.choice().colour().serialName());
+			output.putString(SPAWNER_CHANNEL, spawner.choice().channel().serialName());
+			output.putString(SPAWNER_PLAYER, spawner.player());
+			output.putInt(SPAWNER_SET, spawner.plane().set());
+			output.putInt(SPAWNER_TYPE, spawner.plane().type());
+			output.putBoolean(SPAWNER_TOP, spawner.plane().top());
+			output.putBoolean(SPAWNER_CLOSE, spawner.closeWhenCut());
+			output.putBoolean(POWERED, spawner.powered());
+		}
+		if (pair != null) {
+			output.store(PAIR, BlockPos.CODEC, pair);
+		}
 		if (!hasData()) {
 			return;
 		}
@@ -169,7 +287,6 @@ public class PortalBlockEntity extends BlockEntity {
 		output.putInt(SET, set);
 		output.putInt(TYPE, type);
 		output.putBoolean(TOP, top);
-		output.store(PAIR, BlockPos.CODEC, pair);
 		output.putBoolean(LINKED, linked);
 	}
 

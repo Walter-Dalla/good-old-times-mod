@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,9 +26,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * Reads the ten Portal Gun recipes written by {@code runDatagen} as plain JSON: the shaped gun,
- * the six dyed variants, the merge of two single guns and the two smeltings, each with the gun
- * components its inputs ask and its result carries. No game class is loaded.
+ * Reads the eleven recipes of the gun and the portal spawner written by {@code runDatagen} as plain
+ * JSON: the shaped gun, the six dyed variants, the merge of two single guns and the two smeltings,
+ * each with the gun components its inputs ask and its result carries, and the shaped spawner. No
+ * game class is loaded.
  */
 class PortalGunRecipeDataTest {
 	private static final Path RECIPES = Path.of("src/main/generated/data/good-old-times/recipe");
@@ -93,6 +95,26 @@ class PortalGunRecipeDataTest {
 		JsonObject result = recipe.getAsJsonObject("result");
 		assertEquals(GUN, result.get("id").getAsString());
 		assertTrue(!result.has("components"), "the shaped gun is a plain gun: its item defaults");
+	}
+
+	@Test
+	void spawnerRecipe() throws IOException {
+		JsonObject recipe = read("portal_spawner");
+		assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
+		List<String> pattern = recipe.getAsJsonArray("pattern").asList().stream().map(JsonElement::getAsString).toList();
+		JsonObject key = recipe.getAsJsonObject("key");
+		List<String> grid = new ArrayList<>();
+		for (String row : pattern) {
+			for (char cell : row.toCharArray()) {
+				grid.add(cell == ' ' ? "" : key.get(String.valueOf(cell)).getAsString());
+			}
+		}
+		String iron = "minecraft:iron_ingot";
+		String diamond = "minecraft:diamond";
+		assertEquals(List.of(iron, "", iron, diamond, "minecraft:ender_pearl", diamond, iron, "", iron), grid);
+		JsonObject result = recipe.getAsJsonObject("result");
+		assertEquals("good-old-times:portal_spawner", result.get("id").getAsString());
+		assertTrue(!result.has("count") || result.get("count").getAsInt() == 1, "one spawner a craft");
 	}
 
 	static Stream<Arguments> variants() {

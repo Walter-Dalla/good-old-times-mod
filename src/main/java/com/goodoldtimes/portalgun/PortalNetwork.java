@@ -150,16 +150,14 @@ public final class PortalNetwork extends SavedData {
 		setDirty();
 		// The portal's own cells are not told: a floor that takes a portal but does not keep it closes
 		// it at the next change around, not at the opening.
-		Direction toSecond = Direction.getNearest(second.subtract(first), Direction.UP);
-		level.updateNeighborsAtExceptFromFacing(first, PortalGun.PORTAL, toSecond, null);
-		level.updateNeighborsAtExceptFromFacing(second, PortalGun.PORTAL, toSecond.getOpposite(), null);
+		updateNeighbours(level, first, second);
 		return Optional.of(new Opened(first, firstPlane, second, secondPlane));
 	}
 
 	/**
-	 * Closes the portal that holds {@code cell}: both cells become air, the portal of the other
-	 * colour loses its link and the closing sound plays once at the cell's centre. A portal block
-	 * the network does not know just becomes air.
+	 * Closes the portal that holds {@code cell}: both cells become air (a spawner's cell stays, with
+	 * no portal), the portal of the other colour loses its link and the closing sound plays once at
+	 * the cell's centre. A portal block the network does not know is just cleared the same way.
 	 */
 	public void close(ServerLevel level, BlockPos cell) {
 		this.level = level;
@@ -169,9 +167,98 @@ public final class PortalNetwork extends SavedData {
 				return;
 			}
 		}
-		if (level.getBlockState(cell).is(PortalGun.PORTAL)) {
+		clearCell(level, cell);
+	}
+
+	/** Takes the portal off one cell: a spawner's cell stays as an empty one, any other portal block becomes air. */
+	private static void clearCell(ServerLevel level, BlockPos cell) {
+		if (!level.getBlockState(cell).is(PortalGun.PORTAL)) {
+			return;
+		}
+		if (level.getBlockEntity(cell) instanceof PortalBlockEntity entity && entity.spawner() != null) {
+			entity.clearPortal();
+			level.setBlock(cell, PortalGun.PORTAL.defaultBlockState().setValue(PortalBlock.OPEN, false), Block.UPDATE_ALL);
+		} else {
 			level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		}
+	}
+
+	/**
+	 * Makes the two cells of {@code cells} a portal spawner placed by {@code player}; a portal open on
+	 * one of them stays. The caller checked the cells ({@link #takesSpawner}).
+	 */
+	static void placeSpawner(ServerLevel level, PlacementRule.Attempt cells, String player) {
+		BlockPos first = pos(cells.first().pos());
+		BlockPos second = pos(cells.second().pos());
+		// No neighbour update yet: a cell must not see its pair before both carry their data.
+		for (BlockPos cell : List.of(first, second)) {
+			if (!level.getBlockState(cell).is(PortalGun.PORTAL)) {
+				level.setBlock(cell, PortalGun.PORTAL.defaultBlockState().setValue(PortalBlock.OPEN, false), Block.UPDATE_CLIENTS);
+			}
+		}
+		setSpawner(level, first, PortalBlockEntity.Spawner.placed(cells.first().plane(), player));
+		setSpawner(level, second, PortalBlockEntity.Spawner.placed(cells.second().plane(), player));
+		updateNeighbours(level, first, second);
+	}
+
+	private static void setSpawner(ServerLevel level, BlockPos cell, PortalBlockEntity.Spawner spawner) {
+		if (level.getBlockEntity(cell) instanceof PortalBlockEntity entity) {
+			entity.setSpawner(spawner);
+		}
+	}
+
+	/** Whether a spawner may take {@code cell} for {@code face}: a portal fits there or one stands there, and no spawner does. */
+	static boolean takesSpawner(ServerLevel level, PlacementRule.Pos cell, Direction face) {
+		BlockPos pos = pos(cell);
+		if (level.getBlockState(pos).is(PortalGun.PORTAL)) {
+			return !(level.getBlockEntity(pos) instanceof PortalBlockEntity entity) || entity.spawner() == null;
+		}
+		return PlacementRule.valid(cellsOf(level), cell, face.get3DDataValue());
+	}
+
+	/**
+	 * Ends the spawner that holds {@code cell}: a cell with an open portal only loses the mark, one
+	 * without goes away (its top cell drops the item, {@link PortalBlockEntity#preRemoveSideEffects}).
+	 */
+	static void removeSpawner(ServerLevel level, BlockPos cell) {
+		if (!(level.getBlockEntity(cell) instanceof PortalBlockEntity entity) || entity.spawner() == null) {
+			return;
+		}
+		PortalBlockEntity other = entity.otherSpawnerCell();
+		removeMark(level, entity);
+		// Removing the first cell told the other one, which may be gone already.
+		if (other != null && !other.isRemoved() && other.spawner() != null) {
+			removeMark(level, other);
+		}
+	}
+
+	private static void removeMark(ServerLevel level, PortalBlockEntity cell) {
+		if (cell.hasData()) {
+			cell.setSpawner(null);
+		} else {
+			level.setBlock(cell.getBlockPos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		}
+	}
+
+	/** The face of the supporting block a portal of {@code plane} stands on, which is also where it looks. */
+	static Direction faceOf(PortalPlane plane) {
+		return switch (plane.set()) {
+			case PortalPlane.CEILING -> Direction.DOWN;
+			case PortalPlane.FLOOR -> Direction.UP;
+			default -> switch (plane.type()) {
+				case 1 -> Direction.SOUTH;
+				case 2 -> Direction.WEST;
+				case 3 -> Direction.NORTH;
+				default -> Direction.EAST;
+			};
+		};
+	}
+
+	/** Tells the blocks around the two cells of a portal or spawner, but not the cells themselves. */
+	private static void updateNeighbours(ServerLevel level, BlockPos first, BlockPos second) {
+		Direction toSecond = Direction.getNearest(second.subtract(first), Direction.UP);
+		level.updateNeighborsAtExceptFromFacing(first, PortalGun.PORTAL, toSecond, null);
+		level.updateNeighborsAtExceptFromFacing(second, PortalGun.PORTAL, toSecond.getOpposite(), null);
 	}
 
 	/** Closes both portals of {@code key} (the gun's reset). */
@@ -217,13 +304,13 @@ public final class PortalNetwork extends SavedData {
 		removeCells(level, key, colour, portal, soundCell);
 	}
 
-	/** Sets the cells of {@code portal} that still are its portal blocks to air and plays the closing sound. */
+	/** Clears the cells of {@code portal} that still are its portal blocks and plays the closing sound. */
 	private void removeCells(ServerLevel level, ChannelKey key, PortalColour colour, Portal portal, BlockPos soundCell) {
 		level.playSound(null, soundCell.getX() + 0.5, soundCell.getY() + 0.5, soundCell.getZ() + 0.5, PortalGunSounds.CLOSE, SoundSource.BLOCKS,
 				PortalGunSounds.VOLUME_CLOSE, 1.0F);
 		for (BlockPos cell : List.of(portal.cell(), portal.topCell())) {
 			if (isCellOf(level, cell, key, colour)) {
-				level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+				clearCell(level, cell);
 			}
 		}
 	}
@@ -282,9 +369,11 @@ public final class PortalNetwork extends SavedData {
 	 */
 	public static PlacementRule.Cells cellsOf(ServerLevel level) {
 		return new PlacementRule.Cells() {
+			/** A spawner's cell with no portal is free: a shot may open its portal there. */
 			@Override
 			public boolean free(int x, int y, int z) {
-				return state(x, y, z).canBeReplaced();
+				BlockState state = state(x, y, z);
+				return state.canBeReplaced() || state.is(PortalGun.PORTAL) && !state.getValue(PortalBlock.OPEN);
 			}
 
 			@Override
