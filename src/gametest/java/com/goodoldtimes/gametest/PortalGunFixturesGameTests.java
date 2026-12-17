@@ -4,6 +4,8 @@ import java.util.List;
 
 import com.goodoldtimes.portalgun.DissolvingFieldBlock;
 import com.goodoldtimes.portalgun.DissolvingFieldEmitterBlock;
+import com.goodoldtimes.portalgun.LaunchPlateBlock;
+import com.goodoldtimes.portalgun.LaunchPlateBlockEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
 import com.goodoldtimes.portalgun.PortalNetwork;
@@ -13,14 +15,17 @@ import com.goodoldtimes.portalgun.rule.FieldRule;
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
+import com.goodoldtimes.portalgun.rule.PortalPlane;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
@@ -38,6 +43,7 @@ import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.RedstoneSide;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -303,6 +309,137 @@ public class PortalGunFixturesGameTests {
 		helper.setBlock(new BlockPos(2, 2, 3), Blocks.STONE);
 		use(helper, player, new ItemStack(PortalGunFixtures.SIGNAL_INDICATOR_ITEM), new BlockPos(2, 2, 3), Direction.NORTH);
 		helper.assertBlockPresent(PortalGunFixtures.SIGNAL_INDICATOR, new BlockPos(2, 2, 2));
+	}
+
+	/**
+	 * On a floor the clicked cell is the first and the next one ahead of the player the top, with the
+	 * type of that direction, for the four directions; one cell without support and nothing is placed.
+	 */
+	@GameTest
+	public void plateTakesTwoCellsByThePlayersYaw(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BlockPos first = new BlockPos(3, 2, 3);
+		floor(helper, 3, 3, 1);
+		for (Direction ahead : Direction.Plane.HORIZONTAL) {
+			plate(helper, player, first.below(), Direction.UP, ahead.toYRot(), 0.0F);
+			BlockPos second = first.relative(ahead);
+			PortalPlane firstPlane = plateAt(helper, first).plane();
+			int type = switch (ahead) {
+				case NORTH -> 1;
+				case WEST -> 2;
+				case SOUTH -> 3;
+				default -> 4;
+			};
+			check(helper, firstPlane.equals(new PortalPlane(PortalPlane.FLOOR, type, false)), ahead + ": first " + firstPlane);
+			check(helper, plateAt(helper, second).plane().equals(new PortalPlane(PortalPlane.FLOOR, type, true)),
+					ahead + ": second " + plateAt(helper, second).plane());
+			check(helper, helper.absolutePos(second).equals(plateAt(helper, first).pair())
+					&& helper.absolutePos(first).equals(plateAt(helper, second).pair()), ahead + ": the cells do not point at each other");
+			helper.assertBlockProperty(first, LaunchPlateBlock.FACE, Direction.DOWN);
+			helper.setBlock(first, Blocks.AIR);
+			helper.assertBlockPresent(Blocks.AIR, second);
+		}
+		helper.setBlock(new BlockPos(3, 1, 4), Blocks.GLASS);
+		plate(helper, player, first.below(), Direction.UP, 0.0F, 0.0F);
+		helper.assertBlockPresent(Blocks.AIR, first);
+		helper.assertBlockPresent(Blocks.AIR, first.south());
+		helper.killAllEntitiesOfClass(ItemEntity.class);
+		helper.succeed();
+	}
+
+	/** On a wall the second cell is above when the player looks up and below when not; the clicked one is the top one either way. */
+	@GameTest
+	public void wallPlateGoesUpWhenThePlayerLooksUp(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		for (int y = 1; y <= 3; y++) {
+			helper.setBlock(new BlockPos(3, y, 4), Blocks.STONE);
+		}
+		BlockPos clicked = new BlockPos(3, 2, 3);
+		plate(helper, player, new BlockPos(3, 2, 4), Direction.NORTH, 0.0F, -10.0F);
+		helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, clicked.above());
+		helper.assertBlockPresent(Blocks.AIR, clicked.below());
+		check(helper, plateAt(helper, clicked).plane().equals(new PortalPlane(PortalPlane.WALL, 3, true)), "plane " + plateAt(helper, clicked).plane());
+		helper.assertBlockProperty(clicked, LaunchPlateBlock.FACE, Direction.SOUTH);
+		helper.setBlock(clicked, Blocks.AIR);
+
+		plate(helper, player, new BlockPos(3, 2, 4), Direction.NORTH, 0.0F, 0.0F);
+		helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, clicked.below());
+		helper.assertBlockPresent(Blocks.AIR, clicked.above());
+		check(helper, plateAt(helper, clicked).plane().top() && !plateAt(helper, clicked.below()).plane().top(), "the clicked cell is not the top one");
+		helper.succeed();
+	}
+
+	/** The support of one cell goes: both cells leave and one item drops. */
+	@GameTest
+	public void plateLeavesWhenItsSupportGoes(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BlockPos first = new BlockPos(3, 2, 3);
+		floor(helper, 3, 3, 1);
+		plate(helper, player, first.below(), Direction.UP, 0.0F, 0.0F);
+		helper.setBlock(first.south().below(), Blocks.AIR);
+		helper.assertBlockPresent(Blocks.AIR, first);
+		helper.assertBlockPresent(Blocks.AIR, first.south());
+		helper.assertItemEntityCountIs(PortalGunFixtures.LAUNCH_PLATE_ITEM, first, 4.0, 1);
+		helper.succeed();
+	}
+
+	/** Either cell broken, with no drop asked for as in creative, takes the other and drops one plate. */
+	@GameTest
+	public void breakingEitherCellDropsOnePlate(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BlockPos first = new BlockPos(3, 2, 3);
+		floor(helper, 3, 3, 1);
+		for (BlockPos broken : List.of(first, first.south())) {
+			plate(helper, player, first.below(), Direction.UP, 0.0F, 0.0F);
+			helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, first.south());
+			helper.getLevel().destroyBlock(helper.absolutePos(broken), false, player, Block.UPDATE_LIMIT);
+			helper.assertBlockPresent(Blocks.AIR, first);
+			helper.assertBlockPresent(Blocks.AIR, first.south());
+			helper.assertItemEntityCountIs(PortalGunFixtures.LAUNCH_PLATE_ITEM, first, 4.0, 1);
+			helper.killAllEntitiesOfClass(ItemEntity.class);
+		}
+		helper.succeed();
+	}
+
+	/** A new plate has strengths 3 and 3 and needs no power; every field comes back from the update tag, which is what is saved. */
+	@GameTest
+	public void plateDataSurvivesSaving(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BlockPos first = new BlockPos(3, 2, 3);
+		floor(helper, 3, 3, 1);
+		plate(helper, player, first.below(), Direction.UP, 90.0F, 0.0F);
+		LaunchPlateBlockEntity plate = plateAt(helper, first.west());
+		check(helper, plate.horizontal() == 3 && plate.vertical() == 3 && !plate.needsPower(), "a new plate has other options");
+		plate.setOptions(5, 1, true);
+		CompoundTag tag = plate.getUpdateTag(helper.getLevel().registryAccess());
+		for (String key : List.of("set", "type", "top", "pair", "horizontal", "vertical", "needs_power")) {
+			check(helper, tag.contains(key), key + " is not in " + tag);
+		}
+		LaunchPlateBlockEntity loaded = new LaunchPlateBlockEntity(plate.getBlockPos(), plate.getBlockState());
+		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		check(helper, loaded.plane().equals(new PortalPlane(PortalPlane.FLOOR, 2, true)), "plane " + loaded.plane());
+		check(helper, helper.absolutePos(first).equals(loaded.pair()), "pair " + loaded.pair());
+		check(helper, loaded.horizontal() == 5 && loaded.vertical() == 1 && loaded.needsPower(), "options from " + tag);
+		helper.succeed();
+	}
+
+	/** Stone under a square of cells {@code radius} around (x, z), its top at y 2. */
+	private static void floor(GameTestHelper helper, int x, int z, int radius) {
+		for (int dx = -radius; dx <= radius; dx++) {
+			for (int dz = -radius; dz <= radius; dz++) {
+				helper.setBlock(new BlockPos(x + dx, 1, z + dz), Blocks.STONE);
+			}
+		}
+	}
+
+	private static void plate(GameTestHelper helper, Player player, BlockPos clicked, Direction face, float yaw, float pitch) {
+		player.setYRot(yaw);
+		player.setXRot(pitch);
+		use(helper, player, new ItemStack(PortalGunFixtures.LAUNCH_PLATE_ITEM), clicked, face);
+	}
+
+	private static LaunchPlateBlockEntity plateAt(GameTestHelper helper, BlockPos cell) {
+		return helper.getBlockEntity(cell, LaunchPlateBlockEntity.class);
 	}
 
 	/** Emitters on stone at (0, 2, z) and (7, 2, z), so the gap of four cells, x 2 to 5, is within reach. */

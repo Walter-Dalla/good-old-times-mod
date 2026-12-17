@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "face=down,launching=false": {
+      "model": "good-old-times:block/launch_plate"
+    },
+    "face=down,launching=true": {
+      "model": "good-old-times:block/launch_plate_raised"
+    },
+    "face=east,launching=false": {
+      "model": "good-old-times:block/launch_plate",
+      "x": 270,
+      "y": 90
+    },
+    "face=east,launching=true": {
+      "model": "good-old-times:block/launch_plate_raised",
+      "x": 270,
+      "y": 90
+    },
+    "face=north,launching=false": {
+      "model": "good-old-times:block/launch_plate",
+      "x": 270
+    },
+    "face=north,launching=true": {
+      "model": "good-old-times:block/launch_plate_raised",
+      "x": 270
+    },
+    "face=south,launching=false": {
+      "model": "good-old-times:block/launch_plate",
+      "x": 270,
+      "y": 180
+    },
+    "face=south,launching=true": {
+      "model": "good-old-times:block/launch_plate_raised",
+      "x": 270,
+      "y": 180
+    },
+    "face=up,launching=false": {
+      "model": "good-old-times:block/launch_plate",
+      "x": 180
+    },
+    "face=up,launching=true": {
+      "model": "good-old-times:block/launch_plate_raised",
+      "x": 180
+    },
+    "face=west,launching=false": {
+      "model": "good-old-times:block/launch_plate",
+      "x": 270,
+      "y": 270
+    },
+    "face=west,launching=true": {
+      "model": "good-old-times:block/launch_plate_raised",
+      "x": 270,
+      "y": 270
+    }
+  }
+}

@@ -1057,6 +1057,9 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 | `good-old-times:dissolving_field` | bloco | `portalgun` | portalgun-devices |
 | `good-old-times:signal_indicator` | bloco | `portalgun` | portalgun-devices |
 | `good-old-times:signal_indicator` | item | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | item | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | entidade de bloco | `portalgun` | portalgun-devices |
 
 ### Portal Gun: cubos
 

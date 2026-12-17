@@ -48,6 +48,13 @@ class PortalGunFixturesDataTest {
 	}
 
 	@Test
+	void plateRecipe() throws IOException {
+		JsonObject recipe = read("launch_plate");
+		assertEquals(List.of("obsidian glass obsidian", "- redstone iron_ingot", "- iron_ingot iron_ingot"), grid(recipe));
+		checkResult(recipe, "launch_plate", 1);
+	}
+
+	@Test
 	void fieldRecipe() throws IOException {
 		JsonObject recipe = read("dissolving_field_emitter");
 		assertEquals("minecraft:crafting_shapeless", recipe.get("type").getAsString());

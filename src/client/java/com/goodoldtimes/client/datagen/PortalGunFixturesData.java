@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.DissolvingFieldBlock;
+import com.goodoldtimes.portalgun.LaunchPlateBlock;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
 import com.goodoldtimes.portalgun.SignalIndicatorBlock;
 
@@ -46,7 +47,7 @@ final class PortalGunFixturesData {
 		pack.addProvider(Recipes::new);
 	}
 
-	/** Block models of one thin box each, turned by the block's state, and the flat items. */
+	/** Block models of thin boxes, turned by the block's state, and the flat items. */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
 			super(output);
@@ -56,6 +57,7 @@ final class PortalGunFixturesData {
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			field(generators);
 			indicator(generators);
+			plate(generators);
 		}
 
 		/** Both drawn along z: the emitter a panel as thick as its outline, the veil a plane with no thickness. */
@@ -85,11 +87,32 @@ final class PortalGunFixturesData {
 					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		}
 
-		/** Writes the model {@code block/<name>} of one box, whose texture {@code #all} is the one of the same name. */
-		private static Identifier model(BlockModelGenerators generators, String name, JsonObject box) {
+		/** The pad lies on the floor, or a block's height above it on a post while it launches; both turned to the support's side. */
+		private static void plate(BlockModelGenerators generators) {
+			Map<String, String> faces = BoxModels.faces("#all", "#all", "#all");
+			Identifier flat = model(generators, "launch_plate",
+					BoxModels.element(new double[] {0.0, 0.0, 0.0}, new double[] {16.0, 0.4, 16.0}, faces, Map.of(), List.of()));
+			Identifier raised = model(generators, "launch_plate_raised",
+					BoxModels.element(new double[] {0.0, 15.2, 0.0}, new double[] {16.0, 15.6, 16.0}, faces, Map.of(), List.of()),
+					BoxModels.element(new double[] {6.0, 0.0, 6.0}, new double[] {10.0, 15.2, 10.0}, faces, Map.of(), List.of()));
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(PortalGunFixtures.LAUNCH_PLATE)
+					.with(PropertyDispatch.initial(LaunchPlateBlock.LAUNCHING)
+							.select(false, BlockModelGenerators.plainVariant(flat))
+							.select(true, BlockModelGenerators.plainVariant(raised)))
+					.with(PropertyDispatch.modify(LaunchPlateBlock.FACE)
+							.select(Direction.DOWN, BlockModelGenerators.NOP)
+							.select(Direction.UP, BlockModelGenerators.X_ROT_180)
+							.select(Direction.NORTH, BlockModelGenerators.X_ROT_270)
+							.select(Direction.EAST, BlockModelGenerators.X_ROT_270.then(BlockModelGenerators.Y_ROT_90))
+							.select(Direction.SOUTH, BlockModelGenerators.X_ROT_270.then(BlockModelGenerators.Y_ROT_180))
+							.select(Direction.WEST, BlockModelGenerators.X_ROT_270.then(BlockModelGenerators.Y_ROT_270))));
+		}
+
+		/** Writes the model {@code block/<name>} of {@code boxes}, whose texture {@code #all} is the one of the same name. */
+		private static Identifier model(BlockModelGenerators generators, String name, JsonObject... boxes) {
 			Identifier id = GoodOldTimes.id("block/" + name);
 			generators.modelOutput.accept(id,
-					() -> BoxModels.model(BoxModels.BLOCK, BoxModels.textures("particle", id.toString(), "all", id.toString()), List.of(box)));
+					() -> BoxModels.model(BoxModels.BLOCK, BoxModels.textures("particle", id.toString(), "all", id.toString()), List.of(boxes)));
 			return id;
 		}
 
@@ -97,6 +120,7 @@ final class PortalGunFixturesData {
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.generateFlatItem(PortalGunFixtures.DISSOLVING_FIELD_EMITTER_ITEM, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(PortalGunFixtures.SIGNAL_INDICATOR_ITEM, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(PortalGunFixtures.LAUNCH_PLATE_ITEM, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override
@@ -105,7 +129,7 @@ final class PortalGunFixturesData {
 		}
 	}
 
-	/** The emitter and the indicator drop themselves; the veil drops nothing. */
+	/** The emitter and the indicator drop themselves; the veil drops nothing and the plate drops its item by itself. */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -116,6 +140,7 @@ final class PortalGunFixturesData {
 			dropSelf(PortalGunFixtures.DISSOLVING_FIELD_EMITTER);
 			dropSelf(PortalGunFixtures.SIGNAL_INDICATOR);
 			add(PortalGunFixtures.DISSOLVING_FIELD, noDrop());
+			add(PortalGunFixtures.LAUNCH_PLATE, noDrop());
 		}
 
 		@Override
@@ -143,6 +168,10 @@ final class PortalGunFixturesData {
 							.define('I', Items.IRON_INGOT).define('R', Items.REDSTONE).define('G', Items.GLASS)
 							.unlockedBy("has_redstone", has(Items.REDSTONE))
 							.save(output, key("signal_indicator"));
+					shaped(RecipeCategory.REDSTONE, PortalGunFixtures.LAUNCH_PLATE_ITEM).pattern("OGO").pattern(" RI").pattern(" II")
+							.define('O', Items.OBSIDIAN).define('G', Items.GLASS).define('R', Items.REDSTONE).define('I', Items.IRON_INGOT)
+							.unlockedBy("has_obsidian", has(Items.OBSIDIAN))
+							.save(output, key("launch_plate"));
 				}
 			};
 		}

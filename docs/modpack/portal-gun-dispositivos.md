@@ -48,6 +48,7 @@ A plataforma ocupa duas células, como um portal, e arremessa o que encosta nela
 - **Tipo.** No chão e no teto, pela direção do olhar: −x dá o tipo 2, −z o 1, +x o 4, +z o 3. Na parede, pela face clicada, como num portal.
 - **Continuar de pé.** Cada célula precisa de um bloco opaco inteiro do lado do apoio e não pode ter água nem lava; no chão, também não pode haver um pedestal a menos de 0,4. Se uma célula sai, a outra sai junto.
 - **Item.** Quebrar qualquer das duas células solta um único item da plataforma, seja quem for que a quebrou, inclusive no modo criativo.
+- **Bloco.** Sem colisão, dureza 0,5, som de metal e luz 7; a água não a leva. Areia, areia vermelha ou cascalho logo acima de uma das células cai quando a plataforma é colocada ou quando um vizinho dela muda.
 - **Quem é arremessado.** Qualquer entidade que entre na célula, menos o pedestal, flechas, o projétil da arma, pinturas e o que um jogador estiver segurando. A entidade precisa estar centrada, a menos de 0,45 do centro. Além disso:
   - no chão, com os pés no máximo 0,15 acima do piso da célula, ou caindo rápido o bastante para alcançá-lo neste tique;
   - no teto e na parede, a mesma condição de quem atravessa um portal (`portal-gun-travessia.md`, § Quando passa).
