@@ -62,7 +62,7 @@ public final class PlanterRule {
 		/** Writes the block of a germling, newly planted. */
 		void plant(int x, int y, int z, String blockId);
 
-		/** Whether the game counts the item among the saplings. */
+		/** Whether the item places one of the game's own saplings; the azaleas, in the same tag, do not count. */
 		boolean isSapling(String itemId);
 
 		/** Sends what it can of the waste slots to the pipes or inventories around; the rest stays. */

@@ -321,7 +321,7 @@ public final class ForestryHarvesterGameTests {
 	 * The fermenter does both too, and stands for it here.
 	 */
 	@GameTest(padding = PADDING)
-	public void harvesterBesideAPlanterNeverFeedsIt(GameTestHelper helper) {
+	public void harvesterNeverFeedsAMachineOnMj(GameTestHelper helper) {
 		HarvesterBlockEntity logger = harvester(helper, HarvesterKind.LOGGER);
 		FermenterBlockEntity neighbour = place(helper, MACHINE.west(), ForestryBrewing.FERMENTER, FermenterBlockEntity.class);
 		Storage<ItemVariant> slots = Objects.requireNonNull(ItemStorage.SIDED.find(helper.getLevel(), neighbour.getBlockPos(), Direction.EAST));

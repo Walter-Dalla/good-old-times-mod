@@ -42,7 +42,7 @@ public enum HarvesterKind {
 		/** Whether the block is a natural log of the overworld; rubber wood is none. */
 		boolean isNaturalLog(int dx, int dy, int dz);
 
-		/** Whether the block is in the game's tag of saplings. */
+		/** Whether the block is one of the game's own saplings; the azaleas, in the same tag, are not. */
 		boolean isSapling(int dx, int dy, int dz);
 
 		/** The age of wheat or nether wart, the maturity of bog earth; asked of no other block. */

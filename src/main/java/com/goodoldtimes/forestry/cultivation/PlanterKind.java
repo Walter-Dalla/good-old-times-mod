@@ -154,7 +154,7 @@ public enum PlanterKind {
 	/**
 	 * The block planted for the item, or null when the item is no germling of this planter.
 	 *
-	 * @param isSapling whether the game counts the item with this id among the saplings
+	 * @param isSapling whether the item with this id places one of the game's own saplings (no azalea)
 	 */
 	public abstract String germlingFor(String itemId, Predicate<String> isSapling);
 
