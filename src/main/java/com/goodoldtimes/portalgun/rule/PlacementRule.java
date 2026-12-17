@@ -160,8 +160,9 @@ public final class PlacementRule {
 
 	/**
 	 * Whether an open portal cell keeps its support: on a ceiling the block above is a solid cube, on
-	 * a floor the block below (or the one under it, see {@link Cells#readsSupportBelow}) is an opaque
-	 * cube, on a wall the cell is {@link #valid} for its face except that it need not be free.
+	 * a floor the block below is an opaque cube, on a wall the cell is {@link #valid} for its face
+	 * except that it need not be free. A floor asks more here than to open: over glowstone, an upper
+	 * slab or a block that {@link Cells#readsSupportBelow} a portal opens and does not stay.
 	 */
 	public static boolean stays(Cells cells, PortalPlane plane, Pos cell) {
 		return switch (plane.set()) {
@@ -170,7 +171,7 @@ public final class PlacementRule {
 				yield cells.solidCube(above.x(), above.y(), above.z());
 			}
 			case PortalPlane.FLOOR -> {
-				Pos below = support(cells, cell.relative(0));
+				Pos below = cell.relative(0);
 				yield cells.opaqueCube(below.x(), below.y(), below.z());
 			}
 			default -> supported(cells, cell, wallFace(plane.type()));

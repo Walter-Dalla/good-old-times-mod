@@ -375,13 +375,11 @@ class PlacementRuleTest {
 		grid.supportBelow.add(new Pos(0, 1, 0));
 		Pos onTop = new Pos(0, 2, 0);
 		Pos beside = new Pos(0, 1, -1);
-		PortalPlane floor = new PortalPlane(PortalPlane.FLOOR, 1, false);
 		assertFalse(PlacementRule.valid(grid, onTop, UP), "nothing under the marked block");
-		assertFalse(PlacementRule.stays(grid, floor, onTop));
 		grid.stone.add(new Pos(0, 0, 0));
 		assertTrue(PlacementRule.valid(grid, onTop, UP));
-		assertTrue(PlacementRule.stays(grid, floor, onTop));
 		assertTrue(PlacementRule.valid(grid, beside, NORTH), "a wall reads the block under the marked one too");
+		assertTrue(PlacementRule.stays(grid, new PortalPlane(PortalPlane.WALL, 3, true), beside), "and stays by it");
 		assertFalse(PlacementRule.valid(grid, new Pos(0, 0, 0), DOWN), "under a marked block the cell would hold itself");
 		grid.stone.clear();
 		grid.leaves.add(new Pos(0, 0, 0));
@@ -390,6 +388,16 @@ class PlacementRuleTest {
 		grid.leaves.clear();
 		grid.stone.add(new Pos(0, -1, 0));
 		assertFalse(PlacementRule.valid(grid, onTop, UP), "only one step down");
+	}
+
+	@Test
+	void floorPortalOverAMarkedBlockClosesAtTheNextNeighbourChange() {
+		Grid grid = new Grid();
+		grid.stone.add(new Pos(0, 0, 0));
+		grid.supportBelow.add(new Pos(0, 1, 0));
+		Pos onTop = new Pos(0, 2, 0);
+		assertTrue(PlacementRule.valid(grid, onTop, UP));
+		assertFalse(PlacementRule.stays(grid, new PortalPlane(PortalPlane.FLOOR, 1, false), onTop));
 	}
 
 	@Test

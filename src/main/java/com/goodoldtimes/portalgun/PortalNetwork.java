@@ -146,8 +146,11 @@ public final class PortalNetwork extends SavedData {
 		opened.replaced().ifPresent(old -> removeCells(level, key, colour, old, old.cell()));
 		opened.linked().ifPresent(other -> setLinked(level, other, true));
 		setDirty();
-		level.updateNeighborsAt(first, PortalGun.PORTAL);
-		level.updateNeighborsAt(second, PortalGun.PORTAL);
+		// The portal's own cells are not told: a floor that takes a portal but does not keep it closes
+		// it at the next change around, not at the opening.
+		Direction toSecond = Direction.getNearest(second.subtract(first), Direction.UP);
+		level.updateNeighborsAtExceptFromFacing(first, PortalGun.PORTAL, toSecond, null);
+		level.updateNeighborsAtExceptFromFacing(second, PortalGun.PORTAL, toSecond.getOpposite(), null);
 		return Optional.of(new Opened(first, firstPlane, second, secondPlane));
 	}
 

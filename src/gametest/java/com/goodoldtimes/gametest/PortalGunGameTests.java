@@ -993,6 +993,27 @@ public class PortalGunGameTests {
 		});
 	}
 
+	/**
+	 * A floor portal opens on upper slabs, which are no opaque cubes: opening does not close it, the
+	 * next change beside it does.
+	 */
+	@GameTest
+	public void floorPortalOnSlabsClosesAtTheNextChange(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "floorPortalOnSlabsClosesAtTheNextChange");
+		helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+		helper.setBlock(new BlockPos(3, 1, 4), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+		open(helper, key, PortalColour.BLUE, new BlockPos(3, 1, 3), Direction.UP, 0.0F).orElseThrow();
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 3));
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 4));
+			helper.setBlock(new BlockPos(4, 2, 3), Blocks.STONE);
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 3));
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 4));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 0, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			helper.succeed();
+		});
+	}
+
 	/** A mock server player joins at the world origin, where the first ticks may not find a new entity yet: the test moves it into its own structure. */
 	private static void standInside(GameTestHelper helper, ServerPlayer player) {
 		player.snapTo(helper.absoluteVec(new Vec3(5.5, 2.0, 5.5)));
