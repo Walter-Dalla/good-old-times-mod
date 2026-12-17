@@ -74,6 +74,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -1029,6 +1030,31 @@ public class PortalGunGameTests {
 			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 3));
 			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 4));
 			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 1, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * Opening a portal tells the blocks beside both cells: a lit lamp with no power goes out when it
+	 * gets a neighbour update, and one away from the portal stays lit.
+	 */
+	@GameTest
+	public void openingTellsTheBlocksBesideTheCells(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "openingTellsTheBlocksBesideTheCells");
+		helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
+		helper.setBlock(new BlockPos(3, 1, 4), Blocks.STONE);
+		BlockPos besideFirst = new BlockPos(4, 2, 3);
+		BlockPos besideSecond = new BlockPos(2, 2, 4);
+		BlockPos away = new BlockPos(6, 2, 6);
+		for (BlockPos lamp : List.of(besideFirst, besideSecond, away)) {
+			helper.setBlock(lamp, Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, true));
+		}
+		open(helper, key, PortalColour.BLUE, new BlockPos(3, 1, 3), Direction.UP, 0.0F).orElseThrow();
+		helper.runAfterDelay(8, () -> {
+			helper.assertBlockProperty(besideFirst, RedstoneLampBlock.LIT, false);
+			helper.assertBlockProperty(besideSecond, RedstoneLampBlock.LIT, false);
+			helper.assertBlockProperty(away, RedstoneLampBlock.LIT, true);
 			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
 			helper.succeed();
 		});
