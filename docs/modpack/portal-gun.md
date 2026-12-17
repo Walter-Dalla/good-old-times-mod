@@ -187,7 +187,7 @@ As opções do modpack são constantes com o nome da opção; o valor do pacote 
 - `HEP_MODE = 1`: a esfera de energia que acerta um jogador o derruba (vida 1 e dano 20) e o empurra.
 - `HEP_CAN_BE_RELEASED = on`: o lançador pode soltar a esfera.
 - `TDB_DOES_DAMAGE = 0`: o feixe térmico não fere.
-- `APG_GIVE_MODE = 1`: o pedestal entrega a arma tanto ao jogador que o toca quanto ao que o golpeia.
+- `APG_GIVE_MODE = 1`: o pedestal entrega a arma ao jogador que o usa, que o golpeia com a mão ou que chega a menos de 1,75 bloco dele.
 - `AUTO_KILL_APG = 0`: o pedestal não se desfaz depois de entregar a arma.
 - `AFP_CAN_BE_EDITED = on`: a plataforma de salto pode ser ajustada na tela.
 - `AFP_LOCKS_KEYS = off`: a plataforma não trava as teclas do jogador.
