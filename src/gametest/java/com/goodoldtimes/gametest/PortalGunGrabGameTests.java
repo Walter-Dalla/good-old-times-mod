@@ -20,6 +20,7 @@ import com.mojang.authlib.GameProfile;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
@@ -47,11 +48,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -169,6 +172,46 @@ public class PortalGunGrabGameTests {
 		GrabbedBlockEntity.lift(helper.getLevel(), start)
 				.setDeltaMovement((wall.getX() - start.getX()) / 2.0, 0.0, (wall.getZ() - start.getZ()) / 2.0);
 		helper.succeedWhen(() -> helper.assertBlockPresent(Blocks.GOLD_BLOCK, new BlockPos(5, 3, 3)));
+	}
+
+	/** A waterlogged slab leaves its water behind, is carried dry and is waterlogged again when it lands in water. */
+	@GameTest(maxTicks = 60)
+	public void waterloggedBlockLeavesTheWaterAndTakesItAgain(GameTestHelper helper) {
+		floor(helper, Blocks.STONE);
+		BlockPos landing = new BlockPos(3, 2, 3);
+		BlockPos start = new BlockPos(3, 5, 3);
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			helper.setBlock(landing.relative(side), Blocks.STONE);
+			helper.setBlock(start.relative(side), Blocks.STONE);
+		}
+		helper.setBlock(start.below(), Blocks.STONE);
+		helper.setBlock(start, Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true));
+		GrabbedBlockEntity grabbed = GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(start));
+		helper.assertBlockPresent(Blocks.WATER, start);
+		check(helper, !grabbed.state().getValue(SlabBlock.WATERLOGGED), "it carries the water");
+		helper.setBlock(start, Blocks.AIR);
+		helper.setBlock(start.below(), Blocks.AIR);
+		helper.setBlock(landing, Blocks.WATER);
+		helper.succeedWhen(() -> {
+			helper.assertBlockPresent(Blocks.STONE_SLAB, landing);
+			check(helper, helper.getBlockState(landing).getValue(SlabBlock.WATERLOGGED), "the slab landed dry");
+		});
+	}
+
+	/** In a cell a piston is moving it stays an entity; once the cell is free it becomes a block there. */
+	@GameTest(maxTicks = 60)
+	public void cellMovedByAPistonDoesNotStopIt(GameTestHelper helper) {
+		floor(helper, Blocks.STONE);
+		BlockPos cell = new BlockPos(3, 2, 3);
+		helper.setBlock(cell, Blocks.MOVING_PISTON);
+		helper.setBlock(cell.above(2), Blocks.GOLD_BLOCK);
+		GrabbedBlockEntity grabbed = GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(cell.above(2)));
+		helper.runAfterDelay(20, () -> {
+			helper.assertBlockPresent(Blocks.MOVING_PISTON, cell);
+			check(helper, !grabbed.isRemoved() && grabbed.blockPosition().equals(helper.absolutePos(cell)), "it is at " + grabbed.position());
+			helper.setBlock(cell, Blocks.AIR);
+			helper.succeedWhen(() -> helper.assertBlockPresent(Blocks.GOLD_BLOCK, cell));
+		});
 	}
 
 	/** Pulled, it neither falls nor becomes a block; let go, it does both. */
@@ -463,6 +506,68 @@ public class PortalGunGrabGameTests {
 				helper.succeed();
 			}));
 		}));
+	}
+
+	/** A held block saved in mid-flight and loaded again is held by nobody: it falls and lands. */
+	@GameTest(maxTicks = 60)
+	public void heldBlockLoadedAgainFallsAndLands(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		floor(helper, Blocks.STONE);
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity grabbed = flying(helper, player);
+		toggle(helper, player);
+		helper.runAfterDelay(5, () -> guarded(helper, player, () -> {
+			check(helper, GrabHolding.isHeld(grabbed), "not held");
+			CompoundTag saved = save(level, grabbed);
+			grabbed.discard();
+			remove(helper, player);
+			GrabbedBlockEntity loaded = new GrabbedBlockEntity(PortalGunGrab.GRABBED_BLOCK, level);
+			loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+			check(helper, level.addFreshEntity(loaded) && !GrabHolding.isHeld(loaded), "the loaded one is held or was refused");
+			helper.succeedWhen(() -> {
+				check(helper, loaded.isRemoved() && blocks(helper, Blocks.GOLD_BLOCK) == 1, "gold blocks " + blocks(helper, Blocks.GOLD_BLOCK));
+				check(helper, items(helper).isEmpty(), "items dropped: " + items(helper));
+			});
+		}));
+	}
+
+	/** A player who disconnects lets go at once, and the block falls and lands. */
+	@GameTest(maxTicks = 60)
+	public void disconnectingReleases(GameTestHelper helper) {
+		floor(helper, Blocks.STONE);
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity grabbed = flying(helper, player);
+		toggle(helper, player);
+		guarded(helper, player, () -> check(helper, GrabHolding.isHeld(grabbed), "not held"));
+		// The event the game fires when a connection closes; the mock player has none that could.
+		ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(player.connection, helper.getLevel().getServer());
+		boolean held = GrabHolding.isHeld(grabbed);
+		remove(helper, player);
+		check(helper, !held, "still held by who left");
+		helper.succeedWhen(() -> check(helper, grabbed.isRemoved() && blocks(helper, Blocks.GOLD_BLOCK) == 1, "it did not land"));
+	}
+
+	/** A player who goes to another dimension lets go without a sound, and the block stays and lands. */
+	@GameTest(maxTicks = 60)
+	public void changingDimensionReleases(GameTestHelper helper) {
+		floor(helper, Blocks.STONE);
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity grabbed = flying(helper, player);
+		toggle(helper, player);
+		List<SoundEvent> sounds = listen(player);
+		guarded(helper, player, () -> {
+			check(helper, GrabHolding.isHeld(grabbed), "not held");
+			ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+			player.teleportTo(nether, 0.5, 100.0, 0.5, Set.of(), 0.0F, 0.0F, false);
+			check(helper, player.level() == nether, "the player is in " + player.level());
+		});
+		helper.runAfterDelay(2, () -> {
+			boolean held = GrabHolding.isHeld(grabbed);
+			remove(helper, player);
+			check(helper, !held, "still held from another dimension");
+			check(helper, sounds.isEmpty(), "sounds " + sounds);
+			helper.succeedWhen(() -> check(helper, grabbed.isRemoved() && blocks(helper, Blocks.GOLD_BLOCK) == 1, "it did not land"));
+		});
 	}
 
 	/** The drop byte lets go and catches nothing; an unknown byte does nothing. */
