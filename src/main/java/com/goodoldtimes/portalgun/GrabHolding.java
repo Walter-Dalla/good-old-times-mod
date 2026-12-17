@@ -16,6 +16,7 @@ import com.goodoldtimes.portalgun.rule.ProjectileRule.Point;
 
 import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -99,8 +100,13 @@ public final class GrabHolding {
 	/**
 	 * Gametests only: other options than the pack's for every player, null to go back. Tests run side
 	 * by side, so set it, use the key and clear it within one tick. Never saved.
+	 *
+	 * @throws IllegalStateException in a game that is not a development one
 	 */
 	public static void setOptionsForTest(@Nullable Options options) {
+		if (!FabricLoader.getInstance().isDevelopmentEnvironment()) {
+			throw new IllegalStateException("The grab options are the pack's outside a development environment");
+		}
 		testOptions = options;
 	}
 
