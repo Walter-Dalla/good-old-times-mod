@@ -61,7 +61,12 @@ public final class PortalGunZoom {
 		boolean gun = PortalGunHeld.isGun(held);
 		if (gun) {
 			while (KEY.consumeClick()) {
-				RULE.toggle();
+				if (PortalGunInput.isHolding()) {
+					// With something held by the grab key, the zoom key only lets go of it.
+					PortalGunInput.drop();
+				} else {
+					RULE.toggle();
+				}
 			}
 		} else {
 			drainKey();
@@ -69,6 +74,11 @@ public final class PortalGunZoom {
 			RULE.leftHand(hadGun || held.isEmpty());
 		}
 		hadGun = gun;
+	}
+
+	/** Whether the zoom is on. */
+	static boolean zooming() {
+		return RULE.zooming();
 	}
 
 	/** A click made with no gun in hand or a screen open does nothing, now or later. */
