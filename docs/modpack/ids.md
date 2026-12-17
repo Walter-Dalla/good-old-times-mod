@@ -24,6 +24,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
    O BuildCraft também é dividido por área, como o IC2: os canos têm o arquivo de registro `BuildCraftTransport` (chamado de `BuildCraft.register()`), o de datagen `BuildCraftTransportData` (chamado de `BuildCraftData.addProviders`) e quatro de gametest (`BuildCraftTransportGameTests`, `BuildCraftItemPipeGameTests`, `BuildCraftFluidPipeGameTests`, `BuildCraftPowerPipeGameTests`, listados logo depois de `BuildCraftGameTests`); a especificação fica em `buildcraft-energia.md`, `buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`, e as texturas dos canos em `tools/textures/buildcraft_transport.py`. A área de fábrica tem os arquivos de registro `BuildCraftFactory` e `BuildCraftFactoryMachines`, o de datagen `BuildCraftFactoryData`, dois de gametest (`BuildCraftFactoryGameTests` e `BuildCraftFactoryMachineGameTests`), a especificação em `buildcraft-fabrica.md`, `buildcraft-pedreira.md` e `buildcraft-fabrica-maquinas.md`, e as texturas em `tools/textures/buildcraft_factory.py`.
    As áreas de construtores e portões seguem o mesmo molde. A de construtores tem o arquivo de registro `BuildCraftBuilders` (marcos e preenchedor), o de cliente `BuildCraftBuildersClient`, o de datagen `BuildCraftBuildersData`, dois de gametest (`BuildCraftMarkGameTests` e `BuildCraftFillerGameTests`), a especificação em `buildcraft-marcos.md` e `buildcraft-preenchedor.md`, e as texturas em `tools/textures/buildcraft_builders.py`. A de plantas tem `BuildCraftBlueprints` (molde, planta, mesa do arquiteto, construtor, biblioteca e armazém), `BuildCraftBlueprintsClient`, `BuildCraftBlueprintsData`, dois de gametest (`BuildCraftBlueprintGameTests` e `BuildCraftBuilderGameTests`) e a especificação em `buildcraft-plantas.md`. A de silício tem `BuildCraftSilicon` (laser, mesa de montagem, chips e tipo de receita), `BuildCraftSiliconClient`, `BuildCraftSiliconData`, o gametest `BuildCraftSiliconGameTests`, a especificação em `buildcraft-silicio.md` e as texturas em `tools/textures/buildcraft_silicon.py`. A de portões tem `BuildCraftGates` (fios de cano, portões e menu do portão), `BuildCraftGatesClient`, os dados em `BuildCraftSiliconData`, o gametest `BuildCraftGateGameTests`, a especificação em `buildcraft-portoes.md` e as texturas em `tools/textures/buildcraft_gates.py`.
    O Forestry também é dividido por área: os arquivos de registro `ForestryResources`, `ForestryItems`, `ForestryFluids`, `ForestryEnergy`, `ForestryGenerator`, `ForestryContainers`, `ForestryRecipes`, `ForestryBottling`, `ForestryBrewing`, `ForestryWorkshop`, `ForestrySoil`, `ForestryPlanters`, `ForestryHarvesters` e `ForestryMills` (chamados de `Forestry.register()`), os de datagen `ForestryEnergyData`, `ForestryGeneratorData`, `ForestryContainersData`, `ForestryRecipesData`, `ForestryBottlingData`, `ForestryBrewingData`, `ForestryWorkshopData`, `ForestrySoilData`, `ForestryPlantersData`, `ForestryHarvestersData` e `ForestryMillsData` (chamados de `ForestryData.addProviders`), os gametests `ForestryEnergyGameTests` (listado logo depois de `ForestryGameTests`), `ForestryGeneratorGameTests` (logo depois de `ForestryEnergyGameTests`), `ForestryContainersGameTests`, `ForestryRecipesGameTests`, `ForestryBottlingGameTests`, `ForestryBrewingGameTests`, `ForestryWorkshopGameTests`, `ForestryFarmGameTests`, `ForestryPlanterGameTests`, `ForestryHarvesterGameTests` e `ForestryMillGameTests` (nessa ordem, depois de `ForestryGeneratorGameTests`), os arquivos de cliente `ForestryBottlingClient`, `ForestryBrewingClient`, `ForestryWorkshopClient` e `ForestryFarmsClient` e a especificação em `forestry.md`, `forestry-energia.md`, `forestry-liquidos.md`, `forestry-fermentacao.md`, `forestry-oficina.md`, `forestry-cultivo.md`, `forestry-fazendas.md`, `forestry-colhedores.md` e `forestry-moinhos.md`.
+   O Portal Gun também é dividido por área: os arquivos de registro `PortalGunGrab`, `PortalGunGear`, `PortalGunFixtures`, `PortalGunCubes`, `PortalGunEnergy` e `PortalGunTurrets` (chamados de `PortalGun.register()`), os de cliente `PortalGunGearClient`, `PortalGunFixturesClient`, `PortalGunCubesClient`, `PortalGunPelletClient`, `PortalGunBeamClient` e `PortalGunTurretsClient` (chamados de `PortalGunClient.register()`), os de datagen `PortalGunGearData`, `PortalGunFixturesData`, `PortalGunCubesData`, `PortalGunEnergyData` e `PortalGunTurretsData` (chamados de `PortalGunData.addProviders`), os gametests `PortalGunGrabGameTests`, `PortalGunGearGameTests`, `PortalGunFixturesGameTests`, `PortalGunCheckpointGameTests`, `PortalGunCubesGameTests`, `PortalGunEnergyGameTests`, `PortalGunTurretsGameTests`, `PortalGunLinksGameTests` e `PortalGunFlowGameTests` (nessa ordem, listados logo depois de `PortalGunGameTests`), a classe de item compartilhada `PlacedDeviceItem`, as especificações em `portal-gun.md`, `portal-gun-portais.md`, `portal-gun-dispositivos.md`, `portal-gun-energia.md` e `portal-gun-torretas.md`, as texturas em `tools/textures/portalgun.py`, `portalgun_devices.py`, `portalgun_entities.py` e `portalgun_turrets.py` e os sons em `tools/import-portalgun-sounds.py`.
    O RedPower 2 é dividido por área, como o IC2: os arquivos de registro `RedPowerMaterials`, `RedPowerOres`, `RedPowerStone`, `RedPowerPlants`, `RedPowerTools`, `RedPowerPaint`, `RedPowerAlloy` e `RedPowerLighting` (chamados de `RedPower.register()`), os de datagen `RedPower<Área>Data` mais `RedPowerTweaksData` (chamados de `RedPowerData.addProviders`), os gametests `RedPower<Área>GameTests` mais `RedPowerTweaksGameTests` (nove classes, fixadas por `EntryPointsTest.REDPOWER_AREA_GAMETESTS`), a especificação em `redpower-2.md` e `redpower-2-<área>.md` e os sprites cortados por `tools/cut-sprites.py`.
    O Logistics Pipes é dividido por área: os arquivos de registro `LogisticsBlocks`, `LogisticsItems`, `LogisticsRequesting`, `LogisticsCrafting`, `LogisticsSupplying`, `LogisticsChassis` e `LogisticsGates` (chamados de `LogisticsPipes.register()`), os de cliente `LogisticsCoreClient`, `LogisticsRequestingClient`, `LogisticsCraftingClient`, `LogisticsSupplyingClient` e `LogisticsChassisClient`, os de datagen `LogisticsBlocksData` e `LogisticsItemsData`, os gametests `LogisticsNetworkGameTests`, `LogisticsKitGameTests`, `LogisticsTransportGameTests`, `LogisticsRequestGameTests`, `LogisticsCraftGameTests`, `LogisticsSupplyGameTests`, `LogisticsChassisGameTests` e `LogisticsModuleGameTests`, e a especificação em `logistics-pipes.md` (índice) e `logistics-pipes-roteamento.md`, `-transporte.md`, `-pedidos.md`, `-telas.md` e `-chassis.md`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
@@ -1036,6 +1037,36 @@ Entidade da área: `good-old-times:portal_projectile` (o disparo da arma, não s
 Payloads da área: `good-old-times:portal_fire` (disparar uma cor, do cliente para o servidor, um byte; `PortalGunActions.FirePayload`), `good-old-times:portal_reset` (fechar os portais do par da arma, do cliente para o servidor, vazio; `PortalGunActions.ResetPayload`) e `good-old-times:portal_open` (quais portais do par da arma na mão estão abertos, do servidor para o cliente, um byte: 1 azul, 2 laranja; `PortalGunActions.OpenPortalsPayload`); pacote `portalgun`, execução portalgun-core.
 
 Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portalgun.fire_blue`, `portalgun.fire_orange`, `portalgun.open_blue`, `portalgun.open_orange`, `portalgun.invalid_surface`, `portalgun.close`, `portalgun.enter`, `portalgun.exit`, `portalgun.equip` e `portalgun.reset`, todos no espaço `good-old-times` (`PortalGunSounds`, arquivos em `sounds.json`, pacote `portalgun`, execução portalgun-core).
+
+### Portal Gun: agarrar e lua
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Portal Gun: equipamento
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Portal Gun: instalações
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Portal Gun: cubos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Portal Gun: energia
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Portal Gun: torretas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
 
 ### MusicBox
 

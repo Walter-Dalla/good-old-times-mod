@@ -223,6 +223,363 @@
 		"sounds": ["good-old-times:portalgun/wpn_portal_fizzler_shimmy_01"],
 		"subtitle": "subtitles.good-old-times.portalgun.reset"
 	},
+	"portalgun.plate_launch": {
+		"sounds": ["good-old-times:portalgun/afp_launch"],
+		"subtitle": "subtitles.good-old-times.portalgun.plate_launch"
+	},
+	"portalgun.pedestal_fire": {
+		"sounds": ["good-old-times:portalgun/apg_firing"],
+		"subtitle": "subtitles.good-old-times.portalgun.pedestal_fire"
+	},
+	"portalgun.pedestal_turn": {
+		"sounds": ["good-old-times:portalgun/apg_turn"],
+		"subtitle": "subtitles.good-old-times.portalgun.pedestal_turn"
+	},
+	"portalgun.vent_open": {
+		"sounds": ["good-old-times:portalgun/dropper_iris_open_01", "good-old-times:portalgun/dropper_iris_open_02"],
+		"subtitle": "subtitles.good-old-times.portalgun.vent_open"
+	},
+	"portalgun.vent_close": {
+		"sounds": ["good-old-times:portalgun/dropper_iris_close_01"],
+		"subtitle": "subtitles.good-old-times.portalgun.vent_close"
+	},
+	"portalgun.pellet_bounce": {
+		"sounds": ["good-old-times:portalgun/energy_bounce1", "good-old-times:portalgun/energy_bounce2"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_bounce"
+	},
+	"portalgun.pellet_burst": {
+		"sounds": ["good-old-times:portalgun/energy_sing_explosion1"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_burst"
+	},
+	"portalgun.pellet_launch": {
+		"sounds": ["good-old-times:portalgun/energy_sing_flyby1", "good-old-times:portalgun/energy_sing_flyby2"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_launch"
+	},
+	"portalgun.pellet_caught": {
+		"sounds": ["good-old-times:portalgun/superphys_small_zap1", "good-old-times:portalgun/superphys_small_zap2", "good-old-times:portalgun/superphys_small_zap3", "good-old-times:portalgun/superphys_small_zap4"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_caught"
+	},
+	"portalgun.field_start": {
+		"sounds": ["good-old-times:portalgun/fizzler_start_01"],
+		"subtitle": "subtitles.good-old-times.portalgun.field_start"
+	},
+	"portalgun.field_stop": {
+		"sounds": ["good-old-times:portalgun/fizzler_shutdown_01"],
+		"subtitle": "subtitles.good-old-times.portalgun.field_stop"
+	},
+	"portalgun.beam_start": {
+		"sounds": ["good-old-times:portalgun/laser_activation_01"],
+		"subtitle": "subtitles.good-old-times.portalgun.beam_start"
+	},
+	"portalgun.beam_receiver_on": {
+		"sounds": ["good-old-times:portalgun/laser_node_power_on"],
+		"subtitle": "subtitles.good-old-times.portalgun.beam_receiver_on"
+	},
+	"portalgun.beam_receiver_off": {
+		"sounds": ["good-old-times:portalgun/laser_node_power_off"],
+		"subtitle": "subtitles.good-old-times.portalgun.beam_receiver_off"
+	},
+	"portalgun.beam_burn": {
+		"sounds": ["good-old-times:portalgun/pl_burnpain1", "good-old-times:portalgun/pl_burnpain2", "good-old-times:portalgun/pl_burnpain3"],
+		"subtitle": "subtitles.good-old-times.portalgun.beam_burn"
+	},
+	"portalgun.grab_start": {
+		"sounds": ["good-old-times:portalgun/object_use_start_01"],
+		"subtitle": "subtitles.good-old-times.portalgun.grab_start"
+	},
+	"portalgun.grab_stop": {
+		"sounds": ["good-old-times:portalgun/object_use_stop_01"],
+		"subtitle": "subtitles.good-old-times.portalgun.grab_stop"
+	},
+	"portalgun.grab_fail": {
+		"sounds": ["good-old-times:portalgun/object_use_failure_01"],
+		"subtitle": "subtitles.good-old-times.portalgun.grab_fail"
+	},
+	"portalgun.cube_bounce": {
+		"sounds": ["good-old-times:portalgun/phys_bouncy_cube_lg_01", "good-old-times:portalgun/phys_bouncy_cube_lg_02", "good-old-times:portalgun/phys_bouncy_cube_lg_03", "good-old-times:portalgun/phys_bouncy_cube_lg_04"],
+		"subtitle": "subtitles.good-old-times.portalgun.cube_bounce"
+	},
+	"portalgun.pellet_hum_1": {
+		"sounds": ["good-old-times:portalgun/energy_sing_1_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_1"
+	},
+	"portalgun.pellet_hum_2": {
+		"sounds": ["good-old-times:portalgun/energy_sing_2_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_2"
+	},
+	"portalgun.pellet_hum_3": {
+		"sounds": ["good-old-times:portalgun/energy_sing_3_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_3"
+	},
+	"portalgun.pellet_hum_4": {
+		"sounds": ["good-old-times:portalgun/energy_sing_4_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_4"
+	},
+	"portalgun.pellet_hum_5": {
+		"sounds": ["good-old-times:portalgun/energy_sing_5_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_5"
+	},
+	"portalgun.pellet_hum_6": {
+		"sounds": ["good-old-times:portalgun/energy_sing_6_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_6"
+	},
+	"portalgun.pellet_hum_7": {
+		"sounds": ["good-old-times:portalgun/energy_sing_7_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_7"
+	},
+	"portalgun.pellet_hum_8": {
+		"sounds": ["good-old-times:portalgun/energy_sing_8_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_8"
+	},
+	"portalgun.pellet_hum_9": {
+		"sounds": ["good-old-times:portalgun/energy_sing_9_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_9"
+	},
+	"portalgun.pellet_hum_10": {
+		"sounds": ["good-old-times:portalgun/energy_sing_10_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_10"
+	},
+	"portalgun.pellet_hum_11": {
+		"sounds": ["good-old-times:portalgun/energy_sing_11_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_11"
+	},
+	"portalgun.pellet_hum_12": {
+		"sounds": ["good-old-times:portalgun/energy_sing_12_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_12"
+	},
+	"portalgun.pellet_hum_13": {
+		"sounds": ["good-old-times:portalgun/energy_sing_13_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_13"
+	},
+	"portalgun.pellet_hum_14": {
+		"sounds": ["good-old-times:portalgun/energy_sing_14_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_14"
+	},
+	"portalgun.pellet_hum_15": {
+		"sounds": ["good-old-times:portalgun/energy_sing_15_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_15"
+	},
+	"portalgun.pellet_hum_16": {
+		"sounds": ["good-old-times:portalgun/energy_sing_16_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_16"
+	},
+	"portalgun.pellet_hum_17": {
+		"sounds": ["good-old-times:portalgun/energy_sing_17_loop"],
+		"subtitle": "subtitles.good-old-times.portalgun.pellet_hum_17"
+	},
+	"portalgun.turret_deploy_move": {
+		"sounds": ["good-old-times:portalgun/turret/deploy"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_deploy_move"
+	},
+	"portalgun.turret_retract_move": {
+		"sounds": ["good-old-times:portalgun/turret/retract"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_retract_move"
+	},
+	"portalgun.turret_shoot": {
+		"sounds": ["good-old-times:portalgun/turret/shoot1", "good-old-times:portalgun/turret/shoot2", "good-old-times:portalgun/turret/shoot3"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_shoot"
+	},
+	"portalgun.turret_ricochet": {
+		"sounds": ["good-old-times:portalgun/turret/ric1", "good-old-times:portalgun/turret/ric2", "good-old-times:portalgun/turret/ric3", "good-old-times:portalgun/turret/ric4", "good-old-times:portalgun/turret/ric5"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_ricochet"
+	},
+	"portalgun.turret_bullet_pass": {
+		"sounds": ["good-old-times:portalgun/turret/bulletltor1", "good-old-times:portalgun/turret/bulletltor2", "good-old-times:portalgun/turret/bulletltor3", "good-old-times:portalgun/turret/bulletltor4", "good-old-times:portalgun/turret/bulletltor5", "good-old-times:portalgun/turret/bulletltor6", "good-old-times:portalgun/turret/bulletltor7", "good-old-times:portalgun/turret/bulletltor8", "good-old-times:portalgun/turret/bulletltor9", "good-old-times:portalgun/turret/bulletltor10", "good-old-times:portalgun/turret/bulletltor11"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_bullet_pass"
+	},
+	"portalgun.turret_bullet_hit": {
+		"sounds": ["good-old-times:portalgun/turret/flesh_impact_bullet1", "good-old-times:portalgun/turret/flesh_impact_bullet2", "good-old-times:portalgun/turret/flesh_impact_bullet3", "good-old-times:portalgun/turret/flesh_impact_bullet4", "good-old-times:portalgun/turret/flesh_impact_bullet5"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_bullet_hit"
+	},
+	"portalgun.turret_voice_active": {
+		"sounds": ["good-old-times:portalgun/turret/turret_active1", "good-old-times:portalgun/turret/turret_active2", "good-old-times:portalgun/turret/turret_active3", "good-old-times:portalgun/turret/turret_active4", "good-old-times:portalgun/turret/turret_active5", "good-old-times:portalgun/turret/turret_active6", "good-old-times:portalgun/turret/turret_active7"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_voice_active"
+	},
+	"portalgun.turret_voice_autosearch": {
+		"sounds": ["good-old-times:portalgun/turret/turret_autosearch1", "good-old-times:portalgun/turret/turret_autosearch2", "good-old-times:portalgun/turret/turret_autosearch3", "good-old-times:portalgun/turret/turret_autosearch4", "good-old-times:portalgun/turret/turret_autosearch5"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_voice_autosearch"
+	},
+	"portalgun.turret_voice_deploy": {
+		"sounds": ["good-old-times:portalgun/turret/turret_deploy1", "good-old-times:portalgun/turret/turret_deploy2", "good-old-times:portalgun/turret/turret_deploy3", "good-old-times:portalgun/turret/turret_deploy4", "good-old-times:portalgun/turret/turret_deploy5"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_voice_deploy"
+	},
+	"portalgun.turret_voice_disabled": {
+		"sounds": ["good-old-times:portalgun/turret/turret_disabled1", "good-old-times:portalgun/turret/turret_disabled2", "good-old-times:portalgun/turret/turret_disabled3", "good-old-times:portalgun/turret/turret_disabled4", "good-old-times:portalgun/turret/turret_disabled5", "good-old-times:portalgun/turret/turret_disabled6"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_voice_disabled"
+	},
+	"portalgun.turret_voice_drowning": {
+		"sounds": ["good-old-times:portalgun/turret/turret_fizzler1"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_voice_drowning"
+	},
+	"portalgun.turret_voice_onfire": {
+		"sounds": ["good-old-times:portalgun/turret/turret_onfire1", "good-old-times:portalgun/turret/turret_onfire2", "good-old-times:portalgun/turret/turret_onfire3", "good-old-times:portalgun/turret/turret_onfire4", "good-old-times:portalgun/turret/turret_onfire5", "good-old-times:portalgun/turret/turret_onfire6", "good-old-times:portalgun/turret/turret_onfire7", "good-old-times:portalgun/turret/turret_onfire8", "good-old-times:portalgun/turret/turret_onfire9", "good-old-times:portalgun/turret/turret_onfire10"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_voice_onfire"
+	},
+	"portalgun.turret_voice_pickup": {
+		"sounds": ["good-old-times:portalgun/turret/turret_pickup_1", "good-old-times:portalgun/turret/turret_pickup_2", "good-old-times:portalgun/turret/turret_pickup_3", "good-old-times:portalgun/turret/turret_pickup_4", "good-old-times:portalgun/turret/turret_pickup_5", "good-old-times:portalgun/turret/turret_pickup_6", "good-old-times:portalgun/turret/turret_pickup_7", "good-old-times:portalgun/turret/turret_pickup_8", "good-old-times:portalgun/turret/turret_pickup_9", "good-old-times:portalgun/turret/turret_pickup_10"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_voice_pickup"
+	},
+	"portalgun.turret_voice_retire": {
+		"sounds": ["good-old-times:portalgun/turret/turret_retire1", "good-old-times:portalgun/turret/turret_retire2", "good-old-times:portalgun/turret/turret_retire3", "good-old-times:portalgun/turret/turret_retire4", "good-old-times:portalgun/turret/turret_retire5", "good-old-times:portalgun/turret/turret_retire6"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_voice_retire"
+	},
+	"portalgun.turret_voice_search": {
+		"sounds": ["good-old-times:portalgun/turret/turret_search1", "good-old-times:portalgun/turret/turret_search2", "good-old-times:portalgun/turret/turret_search3"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_voice_search"
+	},
+	"portalgun.turret_voice_shotat": {
+		"sounds": ["good-old-times:portalgun/turret/turret_shotat1", "good-old-times:portalgun/turret/turret_shotat2", "good-old-times:portalgun/turret/turret_shotat3"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_voice_shotat"
+	},
+	"portalgun.turret_voice_launched": {
+		"sounds": ["good-old-times:portalgun/turret/turretlaunched1", "good-old-times:portalgun/turret/turretlaunched2", "good-old-times:portalgun/turret/turretlaunched3", "good-old-times:portalgun/turret/turretlaunched4", "good-old-times:portalgun/turret/turretlaunched5", "good-old-times:portalgun/turret/turretlaunched6", "good-old-times:portalgun/turret/turretlaunched7", "good-old-times:portalgun/turret/turretlaunched8", "good-old-times:portalgun/turret/turretlaunched9", "good-old-times:portalgun/turret/turretlaunched10", "good-old-times:portalgun/turret/turretlaunched11"],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_voice_launched"
+	},
+	"portalgun.faulty_voice_deploy": {
+		"sounds": ["good-old-times:portalgun/turret/defective_deploy1", "good-old-times:portalgun/turret/defective_deploy2", "good-old-times:portalgun/turret/defective_deploy3", "good-old-times:portalgun/turret/defective_deploy4", "good-old-times:portalgun/turret/defective_deploy5", "good-old-times:portalgun/turret/defective_deploy6", "good-old-times:portalgun/turret/defective_deploy7"],
+		"subtitle": "subtitles.good-old-times.portalgun.faulty_voice_deploy"
+	},
+	"portalgun.faulty_voice_dryfire": {
+		"sounds": ["good-old-times:portalgun/turret/defective_dryfire1", "good-old-times:portalgun/turret/defective_dryfire2", "good-old-times:portalgun/turret/defective_dryfire3", "good-old-times:portalgun/turret/defective_dryfire4", "good-old-times:portalgun/turret/defective_dryfire5", "good-old-times:portalgun/turret/defective_dryfire6", "good-old-times:portalgun/turret/defective_dryfire7", "good-old-times:portalgun/turret/defective_dryfire8", "good-old-times:portalgun/turret/defective_dryfire9"],
+		"subtitle": "subtitles.good-old-times.portalgun.faulty_voice_dryfire"
+	},
+	"portalgun.faulty_voice_around": {
+		"sounds": ["good-old-times:portalgun/turret/defective_entityaround1", "good-old-times:portalgun/turret/defective_entityaround2", "good-old-times:portalgun/turret/defective_entityaround3", "good-old-times:portalgun/turret/defective_entityaround4", "good-old-times:portalgun/turret/defective_entityaround5"],
+		"subtitle": "subtitles.good-old-times.portalgun.faulty_voice_around"
+	},
+	"portalgun.faulty_voice_intro": {
+		"sounds": ["good-old-times:portalgun/turret/defective_intro1", "good-old-times:portalgun/turret/defective_intro2", "good-old-times:portalgun/turret/defective_intro3", "good-old-times:portalgun/turret/defective_intro4", "good-old-times:portalgun/turret/defective_intro5", "good-old-times:portalgun/turret/defective_intro6"],
+		"subtitle": "subtitles.good-old-times.portalgun.faulty_voice_intro"
+	},
+	"portalgun.faulty_voice_lost": {
+		"sounds": ["good-old-times:portalgun/turret/defective_losttarget1", "good-old-times:portalgun/turret/defective_losttarget2", "good-old-times:portalgun/turret/defective_losttarget3", "good-old-times:portalgun/turret/defective_losttarget4", "good-old-times:portalgun/turret/defective_losttarget5", "good-old-times:portalgun/turret/defective_losttarget6", "good-old-times:portalgun/turret/defective_losttarget7", "good-old-times:portalgun/turret/defective_losttarget8", "good-old-times:portalgun/turret/defective_losttarget9", "good-old-times:portalgun/turret/defective_losttarget10", "good-old-times:portalgun/turret/defective_losttarget11"],
+		"subtitle": "subtitles.good-old-times.portalgun.faulty_voice_lost"
+	},
+	"portalgun.faulty_voice_pickup": {
+		"sounds": ["good-old-times:portalgun/turret/defective_pickup1", "good-old-times:portalgun/turret/defective_pickup2", "good-old-times:portalgun/turret/defective_pickup3", "good-old-times:portalgun/turret/defective_pickup4", "good-old-times:portalgun/turret/defective_pickup5"],
+		"subtitle": "subtitles.good-old-times.portalgun.faulty_voice_pickup"
+	},
+	"portalgun.faulty_voice_retire": {
+		"sounds": ["good-old-times:portalgun/turret/defective_retire1", "good-old-times:portalgun/turret/defective_retire2", "good-old-times:portalgun/turret/defective_retire3", "good-old-times:portalgun/turret/defective_retire4", "good-old-times:portalgun/turret/defective_retire5", "good-old-times:portalgun/turret/defective_retire6"],
+		"subtitle": "subtitles.good-old-times.portalgun.faulty_voice_retire"
+	},
+	"portalgun.faulty_voice_found": {
+		"sounds": ["good-old-times:portalgun/turret/defective_targetfound1", "good-old-times:portalgun/turret/defective_targetfound2", "good-old-times:portalgun/turret/defective_targetfound3", "good-old-times:portalgun/turret/defective_targetfound4", "good-old-times:portalgun/turret/defective_targetfound5", "good-old-times:portalgun/turret/defective_targetfound6", "good-old-times:portalgun/turret/defective_targetfound7", "good-old-times:portalgun/turret/defective_targetfound8", "good-old-times:portalgun/turret/defective_targetfound9", "good-old-times:portalgun/turret/defective_targetfound10"],
+		"subtitle": "subtitles.good-old-times.portalgun.faulty_voice_found"
+	},
+	"portalgun.singing_voice_death": {
+		"sounds": ["good-old-times:portalgun/turret/different_death"],
+		"subtitle": "subtitles.good-old-times.portalgun.singing_voice_death"
+	},
+	"portalgun.singing_voice_intro": {
+		"sounds": ["good-old-times:portalgun/turret/different_intro"],
+		"subtitle": "subtitles.good-old-times.portalgun.singing_voice_intro"
+	},
+	"portalgun.singing_voice_chatter": {
+		"sounds": ["good-old-times:portalgun/turret/different_turret1", "good-old-times:portalgun/turret/different_turret2", "good-old-times:portalgun/turret/different_turret3", "good-old-times:portalgun/turret/different_turret4", "good-old-times:portalgun/turret/different_turret5", "good-old-times:portalgun/turret/different_turret6", "good-old-times:portalgun/turret/different_turret7", "good-old-times:portalgun/turret/different_turret8", "good-old-times:portalgun/turret/different_turret9", "good-old-times:portalgun/turret/different_turret10", "good-old-times:portalgun/turret/different_turret11"],
+		"subtitle": "subtitles.good-old-times.portalgun.singing_voice_chatter"
+	},
+	"portalgun.radio_1": {
+		"sounds": ["good-old-times:portalgun/radioloop1a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_1"
+	},
+	"portalgun.radio_2": {
+		"sounds": ["good-old-times:portalgun/radioloop2a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_2"
+	},
+	"portalgun.radio_3": {
+		"sounds": ["good-old-times:portalgun/radioloop3a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_3"
+	},
+	"portalgun.radio_4": {
+		"sounds": ["good-old-times:portalgun/radioloop4a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_4"
+	},
+	"portalgun.radio_5": {
+		"sounds": ["good-old-times:portalgun/radioloop5a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_5"
+	},
+	"portalgun.radio_6": {
+		"sounds": ["good-old-times:portalgun/radioloop6a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_6"
+	},
+	"portalgun.radio_7": {
+		"sounds": ["good-old-times:portalgun/radioloop7a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_7"
+	},
+	"portalgun.radio_8": {
+		"sounds": ["good-old-times:portalgun/radioloop8a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_8"
+	},
+	"portalgun.radio_9": {
+		"sounds": ["good-old-times:portalgun/radioloop9a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_9"
+	},
+	"portalgun.radio_10": {
+		"sounds": ["good-old-times:portalgun/radioloop10a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_10"
+	},
+	"portalgun.radio_11": {
+		"sounds": ["good-old-times:portalgun/radioloop11a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_11"
+	},
+	"portalgun.radio_12": {
+		"sounds": ["good-old-times:portalgun/radioloop12a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_12"
+	},
+	"portalgun.radio_13": {
+		"sounds": ["good-old-times:portalgun/radioloop13a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_13"
+	},
+	"portalgun.radio_14": {
+		"sounds": ["good-old-times:portalgun/radioloop14a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_14"
+	},
+	"portalgun.radio_15": {
+		"sounds": ["good-old-times:portalgun/radioloop15a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_15"
+	},
+	"portalgun.radio_16": {
+		"sounds": ["good-old-times:portalgun/radioloop16a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_16"
+	},
+	"portalgun.radio_17": {
+		"sounds": ["good-old-times:portalgun/radioloop17a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_17"
+	},
+	"portalgun.radio_18": {
+		"sounds": ["good-old-times:portalgun/radioloop18a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_18"
+	},
+	"portalgun.radio_19": {
+		"sounds": ["good-old-times:portalgun/radioloop19a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_19"
+	},
+	"portalgun.radio_20": {
+		"sounds": ["good-old-times:portalgun/radioloop20a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_20"
+	},
+	"portalgun.radio_21": {
+		"sounds": ["good-old-times:portalgun/radioloop21a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_21"
+	},
+	"portalgun.radio_22": {
+		"sounds": ["good-old-times:portalgun/radioloop22a"],
+		"subtitle": "subtitles.good-old-times.portalgun.radio_22"
+	},
+	"portalgun.turret_serenade": {
+		"sounds": [ { "name": "good-old-times:portalgun/music/turret_song", "stream": true } ],
+		"subtitle": "subtitles.good-old-times.portalgun.turret_serenade"
+	},
+	"portalgun.disc_radio_tune": {
+		"sounds": [ { "name": "good-old-times:portalgun/music/radio_tune", "stream": true } ]
+	},
+	"portalgun.disc_closing_song": {
+		"sounds": [ { "name": "good-old-times:musicbox/still_alive", "stream": true } ]
+	},
+	"portalgun.disc_second_closing_song": {
+		"sounds": [ { "name": "good-old-times:musicbox/want_you_gone", "stream": true } ]
+	},
 	"musicbox.still_alive": {
 		"sounds": [ { "name": "good-old-times:musicbox/still_alive", "stream": true } ]
 	},
