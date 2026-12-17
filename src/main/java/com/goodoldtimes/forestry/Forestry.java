@@ -17,5 +17,9 @@ public final class Forestry {
 		ForestryBottling.register();
 		ForestryBrewing.register();
 		ForestryWorkshop.register();
+		ForestrySoil.register();
+		ForestryPlanters.register();
+		ForestryHarvesters.register();
+		ForestryMills.register();
 	}
 }
