@@ -259,7 +259,7 @@ def java_constants(events):
         if const in seen:
             continue
         seen.add(const)
-        out.append(f"\t/** Volume of {event['when'][0].lower() + event['when'][1:].rstrip('.')}"
+        out.append(f"\t/** Volume of the sound when {event['when'][0].lower() + event['when'][1:].rstrip('.')}"
                    f"{' (every voice family)' if const == 'VOLUME_TURRET_VOICE' else ''}. */\n"
                    f"\tpublic static final float {const} = {value};")
         if const == "VOLUME_PELLET_BURST":
