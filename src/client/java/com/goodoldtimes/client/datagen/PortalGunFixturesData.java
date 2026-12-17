@@ -9,6 +9,7 @@ import com.google.gson.JsonObject;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.DissolvingFieldBlock;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
+import com.goodoldtimes.portalgun.SignalIndicatorBlock;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -54,6 +55,7 @@ final class PortalGunFixturesData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			field(generators);
+			indicator(generators);
 		}
 
 		/** Both drawn along z: the emitter a panel as thick as its outline, the veil a plane with no thickness. */
@@ -71,6 +73,18 @@ final class PortalGunFixturesData {
 							.select(Direction.Axis.Z, veil)));
 		}
 
+		/** A plate on the south side, the texture's middle on its front; one model off and one lit. */
+		private static void indicator(BlockModelGenerators generators) {
+			JsonObject plate = BoxModels.element(new int[] {3, 3, 15}, new int[] {13, 13, 16}, BoxModels.faces("#all", "#all", "#all"));
+			Identifier off = model(generators, "signal_indicator_off", plate);
+			Identifier on = model(generators, "signal_indicator_on", plate);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(PortalGunFixtures.SIGNAL_INDICATOR)
+					.with(PropertyDispatch.initial(SignalIndicatorBlock.LIT)
+							.select(false, BlockModelGenerators.plainVariant(off))
+							.select(true, BlockModelGenerators.plainVariant(on)))
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		}
+
 		/** Writes the model {@code block/<name>} of one box, whose texture {@code #all} is the one of the same name. */
 		private static Identifier model(BlockModelGenerators generators, String name, JsonObject box) {
 			Identifier id = GoodOldTimes.id("block/" + name);
@@ -82,6 +96,7 @@ final class PortalGunFixturesData {
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.generateFlatItem(PortalGunFixtures.DISSOLVING_FIELD_EMITTER_ITEM, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(PortalGunFixtures.SIGNAL_INDICATOR_ITEM, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override
@@ -90,7 +105,7 @@ final class PortalGunFixturesData {
 		}
 	}
 
-	/** The emitter drops itself; the veil drops nothing. */
+	/** The emitter and the indicator drop themselves; the veil drops nothing. */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -99,6 +114,7 @@ final class PortalGunFixturesData {
 		@Override
 		public void generate() {
 			dropSelf(PortalGunFixtures.DISSOLVING_FIELD_EMITTER);
+			dropSelf(PortalGunFixtures.SIGNAL_INDICATOR);
 			add(PortalGunFixtures.DISSOLVING_FIELD, noDrop());
 		}
 
@@ -123,6 +139,10 @@ final class PortalGunFixturesData {
 							.requires(Items.IRON_INGOT).requires(Items.ENDER_PEARL).requires(Items.GLASS)
 							.unlockedBy("has_ender_pearl", has(Items.ENDER_PEARL))
 							.save(output, key("dissolving_field_emitter"));
+					shaped(RecipeCategory.REDSTONE, PortalGunFixtures.SIGNAL_INDICATOR_ITEM).pattern("IRG")
+							.define('I', Items.IRON_INGOT).define('R', Items.REDSTONE).define('G', Items.GLASS)
+							.unlockedBy("has_redstone", has(Items.REDSTONE))
+							.save(output, key("signal_indicator"));
 				}
 			};
 		}

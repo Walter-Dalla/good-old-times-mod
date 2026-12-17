@@ -6,6 +6,7 @@ import com.goodoldtimes.core.CoreItems;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -27,14 +28,31 @@ public final class PortalGunFixtures {
 					.lightLevel(state -> 10)
 					.strength(-1.0F), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
 
+	/**
+	 * The signal indicator, id {@code good-old-times:signal_indicator}: light 7 and hardness 0.3; neither a
+	 * piston nor flowing water moves it, as the original's iron device with a block entity.
+	 */
+	public static final SignalIndicatorBlock SIGNAL_INDICATOR = CoreBlocks.register("signal_indicator", SignalIndicatorBlock::new,
+			BlockBehaviour.Properties.of()
+					.noOcclusion()
+					.forceSolidOn()
+					.lightLevel(state -> 7)
+					.strength(0.3F)
+					.sound(BlockSoundSets.METAL)
+					.pushReaction(PushReaction.IMMOVEABLE), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+
 	/** The emitter's item, id {@code good-old-times:dissolving_field_emitter}. */
 	public static final BlockItem DISSOLVING_FIELD_EMITTER_ITEM = CoreItems.register("dissolving_field_emitter",
 			properties -> new BlockItem(DISSOLVING_FIELD_EMITTER, properties), new Item.Properties().useBlockDescriptionPrefix());
+
+	/** The indicator's item, id {@code good-old-times:signal_indicator}. */
+	public static final BlockItem SIGNAL_INDICATOR_ITEM = CoreItems.register("signal_indicator",
+			properties -> new BlockItem(SIGNAL_INDICATOR, properties), new Item.Properties().useBlockDescriptionPrefix());
 
 	private PortalGunFixtures() {
 	}
 
 	public static void register() {
-		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, DISSOLVING_FIELD_EMITTER_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, DISSOLVING_FIELD_EMITTER_ITEM, SIGNAL_INDICATOR_ITEM);
 	}
 }

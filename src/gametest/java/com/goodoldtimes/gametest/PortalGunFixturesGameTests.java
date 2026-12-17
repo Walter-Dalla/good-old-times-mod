@@ -7,6 +7,7 @@ import com.goodoldtimes.portalgun.DissolvingFieldEmitterBlock;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
 import com.goodoldtimes.portalgun.PortalNetwork;
+import com.goodoldtimes.portalgun.SignalIndicatorBlock;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.FieldRule;
 import com.goodoldtimes.portalgun.rule.GunRule;
@@ -30,8 +31,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -207,6 +213,96 @@ public class PortalGunFixturesGameTests {
 		helper.assertEntitiesPresent(EntityTypes.FALLING_BLOCK, 2);
 		helper.killAllEntitiesOfClass(FallingBlockEntity.class);
 		helper.succeed();
+	}
+
+	/**
+	 * The plate lights while the block behind it has a signal, or while glowstone under that block has
+	 * a direct one; it is placed on no top face and on no glass.
+	 */
+	@GameTest(maxTicks = 40)
+	public void indicatorLightsWhenTheBlockBehindIsPowered(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BlockPos cell = new BlockPos(2, 2, 2);
+		indicator(helper, player);
+		BlockPos overGlowstone = new BlockPos(5, 2, 2);
+		helper.setBlock(new BlockPos(5, 1, 3), Blocks.GLOWSTONE);
+		helper.setBlock(new BlockPos(5, 2, 3), Blocks.STONE);
+		use(helper, player, new ItemStack(PortalGunFixtures.SIGNAL_INDICATOR_ITEM), new BlockPos(5, 2, 3), Direction.NORTH);
+
+		helper.setBlock(new BlockPos(0, 2, 6), Blocks.GLASS);
+		use(helper, player, new ItemStack(PortalGunFixtures.SIGNAL_INDICATOR_ITEM), new BlockPos(0, 2, 6), Direction.NORTH);
+		helper.assertBlockPresent(Blocks.AIR, new BlockPos(0, 2, 5));
+		use(helper, player, new ItemStack(PortalGunFixtures.SIGNAL_INDICATOR_ITEM), new BlockPos(2, 2, 3), Direction.UP);
+		helper.assertBlockPresent(Blocks.AIR, new BlockPos(2, 3, 3));
+
+		helper.startSequence()
+				.thenIdle(3)
+				.thenExecute(() -> {
+					helper.assertBlockProperty(cell, SignalIndicatorBlock.LIT, false);
+					helper.assertBlockProperty(overGlowstone, SignalIndicatorBlock.LIT, false);
+					helper.setBlock(new BlockPos(2, 2, 4), Blocks.REDSTONE_BLOCK);
+					// A lever on the glowstone's far side gives it a direct signal, and the stone above it none.
+					helper.setBlock(new BlockPos(5, 1, 4), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.WALL)
+							.setValue(LeverBlock.FACING, Direction.SOUTH).setValue(LeverBlock.POWERED, true));
+				})
+				.thenIdle(3)
+				.thenExecute(() -> {
+					helper.assertBlockProperty(cell, SignalIndicatorBlock.LIT, true);
+					helper.assertBlockProperty(overGlowstone, SignalIndicatorBlock.LIT, true);
+					helper.setBlock(new BlockPos(2, 2, 4), Blocks.AIR);
+					helper.setBlock(new BlockPos(5, 1, 4), Blocks.AIR);
+				})
+				.thenIdle(3)
+				.thenExecute(() -> {
+					helper.assertBlockProperty(cell, SignalIndicatorBlock.LIT, false);
+					helper.assertBlockProperty(overGlowstone, SignalIndicatorBlock.LIT, false);
+				})
+				.thenSucceed();
+	}
+
+	/** Dust beside the block behind the plate changes its power, and nobody tells the plate: it still follows, both ways. */
+	@GameTest(maxTicks = 40)
+	public void indicatorFollowsASignalThatGivesItNoNeighbourUpdate(GameTestHelper helper) {
+		BlockPos cell = new BlockPos(2, 2, 2);
+		indicator(helper, helper.makeMockPlayer(GameType.SURVIVAL));
+		BlockPos dust = new BlockPos(3, 2, 3);
+		helper.setBlock(dust.below(), Blocks.STONE);
+		BlockState line = Blocks.REDSTONE_WIRE.defaultBlockState().setValue(RedstoneWireBlock.EAST, RedstoneSide.SIDE)
+				.setValue(RedstoneWireBlock.WEST, RedstoneSide.SIDE);
+		int silent = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SKIP_ON_PLACE;
+		helper.setBlock(dust, line, silent);
+		helper.startSequence()
+				.thenIdle(3)
+				.thenExecute(() -> {
+					helper.assertBlockProperty(cell, SignalIndicatorBlock.LIT, false);
+					helper.setBlock(dust, line.setValue(RedstoneWireBlock.POWER, 15), silent);
+				})
+				.thenIdle(3)
+				.thenExecute(() -> {
+					helper.assertBlockProperty(cell, SignalIndicatorBlock.LIT, true);
+					helper.setBlock(dust, line, silent);
+				})
+				.thenIdle(3)
+				.thenExecute(() -> helper.assertBlockProperty(cell, SignalIndicatorBlock.LIT, false))
+				.thenSucceed();
+	}
+
+	/** Without its wall the plate leaves the world and drops itself once. */
+	@GameTest
+	public void indicatorPopsOffWithoutItsWall(GameTestHelper helper) {
+		BlockPos cell = new BlockPos(2, 2, 2);
+		indicator(helper, helper.makeMockPlayer(GameType.SURVIVAL));
+		helper.setBlock(new BlockPos(2, 2, 3), Blocks.AIR);
+		helper.assertBlockPresent(Blocks.AIR, cell);
+		helper.assertItemEntityCountIs(PortalGunFixtures.SIGNAL_INDICATOR_ITEM, cell, 2.0, 1);
+		helper.succeed();
+	}
+
+	/** A plate at (2, 2, 2) on the stone at (2, 2, 3). */
+	private static void indicator(GameTestHelper helper, Player player) {
+		helper.setBlock(new BlockPos(2, 2, 3), Blocks.STONE);
+		use(helper, player, new ItemStack(PortalGunFixtures.SIGNAL_INDICATOR_ITEM), new BlockPos(2, 2, 3), Direction.NORTH);
+		helper.assertBlockPresent(PortalGunFixtures.SIGNAL_INDICATOR, new BlockPos(2, 2, 2));
 	}
 
 	/** Emitters on stone at (0, 2, z) and (7, 2, z), so the gap of four cells, x 2 to 5, is within reach. */
