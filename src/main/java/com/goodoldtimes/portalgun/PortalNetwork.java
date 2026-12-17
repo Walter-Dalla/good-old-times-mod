@@ -31,6 +31,8 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The open portals of one dimension and their links ({@code docs/modpack/portal-gun-portais.md}):
@@ -125,6 +127,9 @@ public final class PortalNetwork extends SavedData {
 
 	/** Blocks that hold no portal themselves and leave it to the block under them ({@link PlacementRule.Cells#readsSupportBelow}). */
 	public static final TagKey<Block> SUPPORT_BELOW = TagKey.create(Registries.BLOCK, GoodOldTimes.id("portal_support_below"));
+
+	/** A floor cell takes no portal with a pedestal nearer than this to the middle of its bottom. */
+	private static final double PEDESTAL_DISTANCE = 0.4;
 
 	private final LinkRule<Portal> rule = new LinkRule<>();
 	/** The moon portals shot and not open yet; not saved. */
@@ -542,10 +547,11 @@ public final class PortalNetwork extends SavedData {
 				return state(x, y, z).isSolidRender();
 			}
 
-			/** No pedestal exists yet. */
 			@Override
 			public boolean pedestalNear(int x, int y, int z) {
-				return false;
+				Vec3 point = new Vec3(x + 0.5, y, z + 0.5);
+				return !level.getEntities(PortalGunGear.PEDESTAL, AABB.ofSize(point, 2.0 * PEDESTAL_DISTANCE, 2.0 * PEDESTAL_DISTANCE,
+						2.0 * PEDESTAL_DISTANCE), pedestal -> pedestal.isAlive() && pedestal.position().distanceTo(point) < PEDESTAL_DISTANCE).isEmpty();
 			}
 
 			@Override

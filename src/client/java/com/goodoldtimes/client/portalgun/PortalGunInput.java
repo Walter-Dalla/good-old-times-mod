@@ -138,12 +138,12 @@ public final class PortalGunInput {
 
 	/**
 	 * Sends the fire key of {@code colour} when the gun in the main hand may fire it, and kicks the
-	 * arm. With something held it is sent whatever the gun fires: the server throws or drops it.
+	 * arm; with the look on a gun pedestal the click is for that. With something held it is sent whatever the gun fires: the server throws or drops it.
 	 */
 	private static void fire(LocalPlayer player, PortalColour colour) {
 		ItemStack stack = player.getMainHandItem();
 		if (!PortalGunHeld.isGun(stack) || !PortalGunActions.canAct(player)
-				|| !holding && !GunRule.canFire(PortalGunItem.single(stack), colour)
+				|| !holding && (!GunRule.canFire(PortalGunItem.single(stack), colour) || PortalGunActions.looksAtPedestal(player))
 				|| !ClientPlayNetworking.canSend(PortalGunActions.FirePayload.TYPE)) {
 			return;
 		}

@@ -1240,6 +1240,79 @@ public class PortalGunGrabGameTests {
 				});
 	}
 
+	/** With the look on a pedestal neither colour leaves the gun; with the pedestal gone both do, and one out of reach does not matter. */
+	@GameTest(maxTicks = 40)
+	public void noShotWhileLookingAtAPedestal(GameTestHelper helper) {
+		floor(helper, Blocks.STONE);
+		ServerPlayer player = holder(helper);
+		GunPedestalEntity pedestal = helper.spawn(PortalGunGear.PEDESTAL, new Vec3(3.5, 2.0, 3.5));
+		Vec3 way = pedestal.getBoundingBox().getCenter().subtract(player.getEyePosition());
+		player.setXRot((float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
+		guarded(helper, player, () -> {
+			fire(helper, player, PortalColour.BLUE);
+			fire(helper, player, PortalColour.ORANGE);
+			check(helper, shots(helper, player).isEmpty(), "a shot left with the look on the pedestal");
+			check(helper, PortalGunItem.last(player.getMainHandItem()) == PortalColour.BLUE, "the gun's last colour changed");
+			pedestal.setPos(pedestal.position().add(player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(3.5)));
+			fire(helper, player, PortalColour.ORANGE);
+			List<PortalProjectileEntity> shots = shots(helper, player);
+			shots.forEach(Entity::discard);
+			check(helper, shots.size() == 1, "shots with the pedestal out of reach: " + shots.size());
+		});
+		pedestal.discard();
+		remove(helper, player);
+		helper.succeed();
+	}
+
+	/** A floor cell with a pedestal in its middle takes no portal, and takes one when the pedestal is gone. */
+	@GameTest
+	public void floorBesideAPedestalTakesNoPortal(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "floorBesideAPedestalTakesNoPortal");
+		floor(helper, Blocks.STONE);
+		GunPedestalEntity pedestal = helper.spawn(PortalGunGear.PEDESTAL, new Vec3(3.5, 2.0, 4.5));
+		BlockPos hit = helper.absolutePos(new BlockPos(3, 1, 4));
+		check(helper, network.open(level, key, PortalColour.BLUE, hit, Direction.UP, 0.0F).isEmpty(), "a portal opened under the pedestal");
+		pedestal.discard();
+		check(helper, network.open(level, key, PortalColour.BLUE, hit, Direction.UP, 0.0F).isPresent(), "no portal without the pedestal");
+		network.closeKey(level, key);
+		helper.succeed();
+	}
+
+	/** A shot that flies into a dissolving field ends there: no portal on the wall behind. */
+	@GameTest(maxTicks = 40)
+	public void shotDiesInADissolvingField(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "shotDiesInADissolvingField");
+		for (int x = 2; x < 5; x++) {
+			for (int y = 1; y < 5; y++) {
+				helper.setBlock(new BlockPos(x, y, 6), Blocks.STONE);
+			}
+		}
+		BlockPos field = new BlockPos(3, 3, 3);
+		// Not told to its neighbours: a lone cell of a field goes at the first change.
+		level.setBlock(helper.absolutePos(field), PortalGunFixtures.DISSOLVING_FIELD.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		Vec3 from = helper.absoluteVec(new Vec3(3.5, 3.5, 1.5));
+		Vec3 speed = helper.absoluteVec(new Vec3(3.5, 3.5, 2.5)).subtract(from);
+		PortalProjectileEntity shot = PortalProjectileEntity.launch(level, from, speed, key, PortalColour.BLUE);
+		helper.runAfterDelay(10, () -> {
+			helper.assertBlockPresent(PortalGunFixtures.DISSOLVING_FIELD, field);
+			helper.setBlock(field, Blocks.AIR);
+			check(helper, shot.isRemoved() && network.mask(key) == 0, "mask " + network.mask(key));
+			Vec3 end = helper.absoluteVec(new Vec3(3.5, 3.5, 3.5));
+			check(helper, shot.position().distanceTo(end) < 1.0, "it ended at " + shot.position());
+			PortalProjectileEntity.launch(level, from, speed, key, PortalColour.BLUE);
+			helper.runAfterDelay(10, () -> {
+				int mask = network.mask(key);
+				network.closeKey(level, key);
+				check(helper, mask == PortalColour.BLUE.bit(), "without the field: mask " + mask);
+				helper.succeed();
+			});
+		});
+	}
+
 	/**
 	 * Runs {@code action} with the level's clock at {@code marker} and puts it back within the same tick:
 	 * the clock is everyone's.

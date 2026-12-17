@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
+import com.goodoldtimes.portalgun.rule.GrabRule;
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.MoonRule;
 import com.goodoldtimes.portalgun.rule.PortalColour;
@@ -33,6 +34,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
@@ -41,6 +43,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -167,7 +170,8 @@ public final class PortalGunActions {
 	 * The receiver of {@link FirePayload}: a gun in the main hand that may fire the colour shoots
 	 * it, remembers it as its last colour and plays the shot's sound at the player. A payload with
 	 * no colour, a dead or spectating player and a second shot in the same server tick are ignored.
-	 * With something held it is no shot, whatever colour the gun fires: see {@link GrabHolding#fire}.
+	 * With something held it is no shot, whatever colour the gun fires: see {@link GrabHolding#fire}. Nor is
+	 * it with the look on a gun pedestal, which the click is for.
 	 * A shot aimed at the moon also opens a moon portal of its colour, {@link MoonRule#COUNTDOWN} ticks
 	 * later.
 	 */
@@ -177,7 +181,8 @@ public final class PortalGunActions {
 		if (payload.colour() == null || !canAct(player) || !(stack.getItem() instanceof PortalGunItem)) {
 			return;
 		}
-		if (GrabHolding.fire(player, payload.colour()) || !GunRule.canFire(PortalGunItem.single(stack), payload.colour())) {
+		if (GrabHolding.fire(player, payload.colour()) || !GunRule.canFire(PortalGunItem.single(stack), payload.colour())
+				|| looksAtPedestal(player)) {
 			return;
 		}
 		int tick = context.server().getTickCount();
@@ -245,6 +250,16 @@ public final class PortalGunActions {
 		PortalNetwork.of(level).closeKey(level, PortalGunItem.key(stack, player));
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), PortalGunSounds.RESET, SoundSource.PLAYERS,
 				PortalGunSounds.VOLUME_RESET, 1.0F);
+	}
+
+	/** Whether the nearest thing {@code player} looks at, up to {@link GrabRule#REACH} blocks and the first block, is a gun pedestal. */
+	public static boolean looksAtPedestal(Player player) {
+		Vec3 eyes = player.getEyePosition();
+		Vec3 to = player.pick(GrabRule.REACH, 1.0F, false).getLocation();
+		EntityHitResult looked = ProjectileUtil.getEntityHitResult(player, eyes, to,
+				player.getBoundingBox().expandTowards(to.subtract(eyes)).inflate(1.0),
+				entity -> entity.isPickable() && !entity.isSpectator(), eyes.distanceToSqr(to));
+		return looked != null && looked.getEntity() instanceof GunPedestalEntity;
 	}
 
 	/** Whether the player may use the gun's keys: alive and not a spectator. */

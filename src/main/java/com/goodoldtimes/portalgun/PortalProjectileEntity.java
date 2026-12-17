@@ -37,7 +37,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The shot of the portal gun ({@code docs/modpack/portal-gun.md}, section "Projétil"). It flies
  * {@link ProjectileRule#SPEED} blocks a tick in {@link ProjectileRule#STEPS} steps; the first
- * block it hits gets a portal of its key and colour, or the sparks of a refused shot. The server
+ * block it hits gets a portal of its key and colour, or the sparks of a refused shot, which a
+ * dissolving field it enters gives too. The server
  * decides every hit, the client only moves it for the renderer. Not saved with the world.
  */
 public class PortalProjectileEntity extends Entity {
@@ -103,6 +104,11 @@ public class PortalProjectileEntity extends Entity {
 		Vec3 step = velocity.scale(1.0 / ProjectileRule.STEPS);
 		for (int i = 0; i < ProjectileRule.STEPS; i++) {
 			Vec3 from = position();
+			if (level.getBlockState(blockPosition()).is(PortalGunFixtures.DISSOLVING_FIELD)) {
+				refused(level, from);
+				discard();
+				return;
+			}
 			Vec3 to = from.add(step);
 			BlockPos ahead = BlockPos.containing(to);
 			if (!level.isInWorldBounds(ahead) || !level.isLoaded(ahead)) {
@@ -144,6 +150,11 @@ public class PortalProjectileEntity extends Entity {
 					SoundSource.BLOCKS, PortalGunSounds.VOLUME_OPEN, 1.0F);
 			return;
 		}
+		refused(level, at);
+	}
+
+	/** The sparks and the sound of a shot that opens nothing. */
+	private void refused(ServerLevel level, Vec3 at) {
 		// The colour option reads an alpha byte: the shot's colour is fully opaque.
 		level.sendParticles(ColorParticleOption.create(PortalGun.PORTAL_SPARK, 0xFF000000 | rgb()), at.x, at.y, at.z, SparkRule.COUNT,
 				0.0, 0.0, 0.0, 0.0);
