@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "good-old-times:weight_cube",
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:glass_pane",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "IRI",
+    "PCP",
+    "III"
+  ],
+  "result": {
+    "id": "good-old-times:weight_cube_vent"
+  }
+}

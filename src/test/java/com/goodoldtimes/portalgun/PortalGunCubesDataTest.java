@@ -57,4 +57,12 @@ class PortalGunCubesDataTest {
 				Map.of("I", "minecraft:iron_ingot", "G", "minecraft:glass", "D", "minecraft:diamond"));
 		assertFalse(Files.exists(RECIPES.resolve("friendly_cube.json")), "the friendly cube has a recipe");
 	}
+
+	@Test
+	void ventRecipes() throws IOException {
+		for (String cube : List.of("weight_cube", "friendly_cube", "prism_cube")) {
+			assertShaped(cube + "_vent", List.of("IRI", "PCP", "III"), Map.of("I", "minecraft:iron_ingot", "R", "minecraft:redstone",
+					"P", "minecraft:glass_pane", "C", "good-old-times:" + cube));
+		}
+	}
 }

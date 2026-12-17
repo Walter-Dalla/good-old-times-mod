@@ -1,10 +1,13 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.google.gson.JsonObject;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.portalgun.CubeVentBlock;
 import com.goodoldtimes.portalgun.PortalGunCubes;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -15,7 +18,10 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -57,6 +63,16 @@ final class PortalGunCubesData {
 							.define('I', Items.IRON_INGOT).define('G', Items.GLASS).define('D', Items.DIAMOND)
 							.unlockedBy("has_diamond", has(Items.DIAMOND))
 							.save(output, key("prism_cube"));
+					vent(PortalGunCubes.WEIGHT_CUBE_VENT, PortalGunCubes.WEIGHT_CUBE, "weight_cube");
+					vent(PortalGunCubes.FRIENDLY_CUBE_VENT, PortalGunCubes.FRIENDLY_CUBE, "friendly_cube");
+					vent(PortalGunCubes.PRISM_CUBE_VENT, PortalGunCubes.PRISM_CUBE, "prism_cube");
+				}
+
+				private void vent(Item vent, Item cube, String name) {
+					shaped(RecipeCategory.REDSTONE, vent).pattern("IRI").pattern("PCP").pattern("III")
+							.define('I', Items.IRON_INGOT).define('R', Items.REDSTONE).define('P', Items.GLASS_PANE).define('C', cube)
+							.unlockedBy("has_" + name, has(cube))
+							.save(output, key(name + "_vent"));
 				}
 			};
 		}
@@ -71,7 +87,10 @@ final class PortalGunCubesData {
 		}
 	}
 
-	/** The cubes' items are full cubes, the prism's lens on the north face. */
+	/**
+	 * The vent is a full cube, hollow from below while open. The cubes' items are full cubes, the
+	 * prism's lens on the north face; the vents' are flat.
+	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
 			super(output);
@@ -79,6 +98,29 @@ final class PortalGunCubesData {
 
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
+			Identifier closed = GoodOldTimes.id("block/cube_vent");
+			String side = texture("cube_vent_side");
+			generators.modelOutput.accept(closed,
+					() -> BoxModels.cube(texture("cube_vent_bottom"), texture("cube_vent_top"), side, side, side, side));
+			Identifier open = GoodOldTimes.id("block/cube_vent_open");
+			generators.modelOutput.accept(open, Models::openVent);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(PortalGunCubes.CUBE_VENT)
+					.with(PropertyDispatch.initial(CubeVentBlock.OPEN)
+							.select(false, BlockModelGenerators.plainVariant(closed))
+							.select(true, BlockModelGenerators.plainVariant(open))));
+		}
+
+		/** A roof and four walls two pixels thick; the rim below keeps the edge of the bottom's texture. */
+		private static JsonObject openVent() {
+			Map<String, String> faces = BoxModels.faces("#bottom", "#top", "#side");
+			String side = texture("cube_vent_side");
+			return BoxModels.model(BoxModels.BLOCK,
+					BoxModels.textures("particle", side, "side", side, "top", texture("cube_vent_top"), "bottom", texture("cube_vent_bottom")),
+					List.of(BoxModels.element(new int[] {0, 14, 0}, new int[] {16, 16, 16}, BoxModels.faces("#top", "#top", "#side")),
+							BoxModels.element(new int[] {0, 0, 0}, new int[] {16, 14, 2}, faces),
+							BoxModels.element(new int[] {0, 0, 14}, new int[] {16, 14, 16}, faces),
+							BoxModels.element(new int[] {0, 0, 2}, new int[] {2, 14, 14}, faces),
+							BoxModels.element(new int[] {14, 0, 2}, new int[] {16, 14, 14}, faces)));
 		}
 
 		@Override
@@ -86,6 +128,9 @@ final class PortalGunCubesData {
 			cube(generators, PortalGunCubes.WEIGHT_CUBE, "weight_cube", "weight_cube");
 			cube(generators, PortalGunCubes.FRIENDLY_CUBE, "friendly_cube", "friendly_cube");
 			cube(generators, PortalGunCubes.PRISM_CUBE, "prism_cube", "prism_cube_lens");
+			for (Item vent : List.of(PortalGunCubes.WEIGHT_CUBE_VENT, PortalGunCubes.FRIENDLY_CUBE_VENT, PortalGunCubes.PRISM_CUBE_VENT)) {
+				generators.generateFlatItem(vent, ModelTemplates.FLAT_ITEM);
+			}
 		}
 
 		private static void cube(ItemModelGenerators generators, Item item, String name, String front) {

@@ -16,11 +16,13 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LinearInterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -42,7 +44,13 @@ public class CubeEntity extends Entity {
 	private static final EntityDataAccessor<Boolean> BOUNCY = SynchedEntityData.defineId(CubeEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> LIT = SynchedEntityData.defineId(CubeEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> FROM_VENT = SynchedEntityData.defineId(CubeEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> STORED = SynchedEntityData.defineId(CubeEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Float> PITCH = SynchedEntityData.defineId(CubeEntity.class, EntityDataSerializers.FLOAT);
+
+	/** Side of the box of a cube stored in a vent, and how high over the bottom of the vent's cell it is kept. */
+	private static final float STORED_SIZE = 0.05F;
+	private static final double STORED_HEIGHT = 0.1;
+	private static final EntityDimensions STORED_DIMENSIONS = EntityDimensions.fixed(STORED_SIZE, STORED_SIZE).withEyeHeight(STORED_SIZE / 2);
 
 	/** How far around its box, besides its speed, the cube pushes others. */
 	private static final double PUSH_MARGIN = 0.05;
@@ -78,6 +86,30 @@ public class CubeEntity extends Entity {
 		cube.snapTo(cell.getX() + 0.5, cell.getY() + 0.5 - CubeRule.SIZE / 2, cell.getZ() + 0.5, CubeRule.placementYaw(playerYaw), 0.0F);
 		level.addFreshEntity(cube);
 		return cube;
+	}
+
+	/** A cube of {@code kind} made by the vent at {@code vent} and stored in it, added to the level. */
+	static CubeEntity store(ServerLevel level, BlockPos vent, Kind kind) {
+		CubeEntity cube = new CubeEntity(PortalGunCubes.TEST_CUBE, level);
+		cube.entityData.set(KIND, kind.ordinal());
+		cube.entityData.set(FROM_VENT, true);
+		cube.entityData.set(STORED, true);
+		cube.vent = vent.immutable();
+		cube.setYRot(CubeRule.placementYaw(0.0F));
+		cube.stayIn(vent);
+		cube.setOldPosAndRot();
+		level.addFreshEntity(cube);
+		return cube;
+	}
+
+	/** Its vent lets it go: it grows to its full size and falls out. */
+	void letGo() {
+		entityData.set(STORED, false);
+	}
+
+	/** Whether it waits in its vent, {@link #STORED_SIZE} small. On both sides. */
+	public boolean isStored() {
+		return entityData.get(STORED);
 	}
 
 	/** Which of the three cubes it is. On both sides. */
@@ -120,6 +152,17 @@ public class CubeEntity extends Entity {
 			return;
 		}
 		hits.tick();
+		if (vent != null && level.hasChunkAt(vent)) {
+			if (!(level.getBlockEntity(vent) instanceof CubeVentBlockEntity block) || !block.keeps(this, blockPosition().equals(vent))) {
+				discard();
+				return;
+			}
+			entityData.set(STORED, block.stores(this));
+			if (isStored()) {
+				stayIn(vent);
+				return;
+			}
+		}
 		move(MoverType.SELF, getDeltaMovement());
 		applyEffectsFromBlocks();
 		if (isRemoved()) {
@@ -135,6 +178,13 @@ public class CubeEntity extends Entity {
 		if (isInWater()) {
 			entityData.set(BOUNCY, false);
 		}
+	}
+
+	/** Still, dark and in its place in the vent at {@code pos}. */
+	private void stayIn(BlockPos pos) {
+		setPos(pos.getX() + 0.5, pos.getY() + STORED_HEIGHT, pos.getZ() + 0.5);
+		setDeltaMovement(Vec3.ZERO);
+		entityData.set(LIT, false);
 	}
 
 	/** Turns by the spin of the last contact, takes a new one on a contact, and bounces or comes to rest on the ground. */
@@ -259,6 +309,25 @@ public class CubeEntity extends Entity {
 	}
 
 	@Override
+	public EntityDimensions getDimensions(Pose pose) {
+		return isStored() ? STORED_DIMENSIONS : super.getDimensions(pose);
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+		super.onSyncedDataUpdated(accessor);
+		if (STORED.equals(accessor)) {
+			refreshDimensions();
+		}
+	}
+
+	/** A released cube grows inside the vent's full block; the game would look for a free place around it. */
+	@Override
+	public boolean fudgePositionAfterSizeChange(EntityDimensions previous) {
+		return false;
+	}
+
+	@Override
 	protected MovementEmission getMovementEmission() {
 		return MovementEmission.NONE;
 	}
@@ -279,6 +348,7 @@ public class CubeEntity extends Entity {
 		builder.define(BOUNCY, false);
 		builder.define(LIT, false);
 		builder.define(FROM_VENT, false);
+		builder.define(STORED, false);
 		builder.define(PITCH, 0.0F);
 	}
 

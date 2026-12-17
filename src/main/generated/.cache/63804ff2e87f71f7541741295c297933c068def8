@@ -1,5 +1,11 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Portal Gun cubes recipes
+f7e7a71bce31dd571e7a6c57d758fbf4318616ee data/good-old-times/advancement/recipes/redstone/friendly_cube_vent.json
 fb58577a776e08aae2d442b27054de0f9fdc1e0e data/good-old-times/advancement/recipes/redstone/prism_cube.json
+26b4126c349102c73ecaf62bb8069ab4dc32a43c data/good-old-times/advancement/recipes/redstone/prism_cube_vent.json
 09fd574d5f04c401a69fea64f442e98fb171aa2c data/good-old-times/advancement/recipes/redstone/weight_cube.json
+24ef24f450a729af2008ff9a7c96ff6a0087160c data/good-old-times/advancement/recipes/redstone/weight_cube_vent.json
+66a9a24497d927e1dc4fb23e5a5d27a088d018a2 data/good-old-times/recipe/friendly_cube_vent.json
 4e54e98152d139e173e6f6602b5f867e48ff3223 data/good-old-times/recipe/prism_cube.json
+11f34f10a58cb1678035f2f82fe654af92321cf8 data/good-old-times/recipe/prism_cube_vent.json
 f5f7a84a9f322e1aa8937ffa7563ffd7703c4c02 data/good-old-times/recipe/weight_cube.json
+9f51601e5686992795a208a41d637f29aac4c607 data/good-old-times/recipe/weight_cube_vent.json

@@ -3,6 +3,8 @@ package com.goodoldtimes.gametest;
 import java.util.List;
 
 import com.goodoldtimes.portalgun.CubeEntity;
+import com.goodoldtimes.portalgun.CubeVentBlock;
+import com.goodoldtimes.portalgun.CubeVentBlockEntity;
 import com.goodoldtimes.portalgun.PortalGunCubes;
 import com.goodoldtimes.portalgun.rule.CubeRule;
 import com.goodoldtimes.portalgun.rule.CubeRule.Kind;
@@ -12,6 +14,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,6 +44,8 @@ public class PortalGunCubesGameTests {
 	/** Cells of the room on each side, walls included. */
 	private static final int ROOM = 8;
 	private static final double CLOSE = 1.0E-3;
+	/** The cell of the vents, in the middle of the room. */
+	private static final BlockPos VENT = new BlockPos(3, 5, 3);
 	/** Health of the hurt players. */
 	private static final float HURT = 10.0F;
 
@@ -279,6 +284,204 @@ public class PortalGunCubesGameTests {
 					check(helper, other.getHealth() == HURT, "the player without a cube is at " + other.getHealth());
 				})
 				.thenSucceed();
+	}
+
+	/** Refused on a top face and under air or glass; under stone it hangs, holds one small cube of its kind and uses up the item. */
+	@GameTest
+	public void ventHangsOnlyUnderASolidBlock(GameTestHelper helper) {
+		room(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		check(helper, use(helper, player, PortalGunCubes.PRISM_CUBE_VENT, new BlockPos(3, 0, 3), Direction.UP) == 1, "placed on a top face");
+		check(helper, use(helper, player, PortalGunCubes.PRISM_CUBE_VENT, new BlockPos(3, 7, 3), Direction.DOWN) == 1, "placed under glass");
+		helper.setBlock(VENT.above(), Blocks.STONE);
+		helper.setBlock(VENT.west(), Blocks.STONE);
+		check(helper, use(helper, player, PortalGunCubes.PRISM_CUBE_VENT, VENT.west(), Direction.UP) == 1, "placed on the top of a side block");
+		check(helper, use(helper, player, PortalGunCubes.PRISM_CUBE_VENT, VENT.west(), Direction.EAST) == 0, "not placed from the side");
+		check(helper, vent(helper).kind() == Kind.PRISM, "its kind is " + vent(helper).kind());
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					List<CubeEntity> cubes = entities(helper, CubeEntity.class);
+					check(helper, cubes.size() == 1 && cubes.getFirst().isStored() && cubes.getFirst().kind() == Kind.PRISM, "it holds " + cubes);
+					check(helper, cubes.getFirst().getBoundingBox().getXsize() < 0.06, "the stored cube is full size");
+					check(helper, cubes.getFirst().blockPosition().equals(helper.absolutePos(VENT)), "stored at " + cubes.getFirst().position());
+				})
+				.thenSucceed();
+	}
+
+	/** On a signal the vent opens, lets its cube fall at the release tick and holds a new one after the refill tick. */
+	@GameTest(maxTicks = 100)
+	public void risingEdgeReleasesACubeAndRefills(GameTestHelper helper) {
+		room(helper);
+		hangVent(helper, PortalGunCubes.FRIENDLY_CUBE_VENT);
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> signal(helper, true))
+				.thenExecuteAfter(5, () -> {
+					check(helper, helper.getBlockState(VENT).getValue(CubeVentBlock.OPEN), "it looks closed");
+					check(helper, released(helper).isEmpty(), "a cube fell too early");
+				})
+				.thenExecuteAfter(CubeRule.Vent.CLOSE_AT, () -> {
+					check(helper, released(helper).size() == 1 && entities(helper, CubeEntity.class).size() == 1, "released " + released(helper));
+					CubeEntity cube = released(helper).getFirst();
+					check(helper, cube.kind() == Kind.FRIENDLY && cube.fromVent(), cube.kind() + ", from a vent " + cube.fromVent());
+					check(helper, Math.abs(cube.getBoundingBox().getXsize() - CubeRule.SIZE) < CLOSE, "its side is " + cube.getBoundingBox().getXsize());
+					check(helper, cube.getY() < helper.absolutePos(VENT).getY() - 1, "it did not fall: " + cube.getY());
+				})
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT - CubeRule.Vent.CLOSE_AT, () -> {
+					check(helper, !helper.getBlockState(VENT).getValue(CubeVentBlock.OPEN), "it still looks open");
+					check(helper, released(helper).size() == 1 && entities(helper, CubeEntity.class).size() == 2,
+							"after the refill " + entities(helper, CubeEntity.class));
+				})
+				.thenSucceed();
+	}
+
+	/** A second signal destroys the cube of the first and releases another: there is never more than one. */
+	@GameTest(maxTicks = 180)
+	public void secondEdgeDestroysTheFirstReleasedCube(GameTestHelper helper) {
+		room(helper);
+		hangVent(helper, PortalGunCubes.WEIGHT_CUBE_VENT);
+		CubeEntity[] first = {null};
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> signal(helper, true))
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> {
+					check(helper, released(helper).size() == 1, "the first signal released " + released(helper));
+					first[0] = released(helper).getFirst();
+					signal(helper, false);
+				})
+				.thenExecuteAfter(5, () -> {
+					check(helper, first[0].isAlive(), "the end of the signal destroyed the cube");
+					signal(helper, true);
+				})
+				.thenExecuteAfter(5, () -> check(helper, first[0].isRemoved() && released(helper).isEmpty(), "the second signal left the first cube"))
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT, () -> check(helper, released(helper).size() == 1, "released " + released(helper)))
+				.thenSucceed();
+	}
+
+	/** While the signal stays, a vent replaces a released cube that is gone. */
+	@GameTest(maxTicks = 180)
+	public void poweredVentReplacesALostCube(GameTestHelper helper) {
+		room(helper);
+		hangVent(helper, PortalGunCubes.WEIGHT_CUBE_VENT);
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> signal(helper, true))
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> {
+					check(helper, released(helper).size() == 1, "released " + released(helper));
+					released(helper).getFirst().discard();
+				})
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT, () -> check(helper, released(helper).size() == 1, "it was not replaced"))
+				.thenSucceed();
+	}
+
+	/**
+	 * A vent that goes leaves one item of its kind and no cube, stored or released: broken by a survival
+	 * player, by a creative one, or with the block above taken away.
+	 */
+	@GameTest(maxTicks = 250)
+	public void breakingTheVentRemovesItsCubes(GameTestHelper helper) {
+		room(helper);
+		GameTestSequence sequence = helper.startSequence();
+		breakAndCheck(helper, sequence, "a survival break", () -> breakAs(helper, GameType.SURVIVAL));
+		breakAndCheck(helper, sequence, "a creative break", () -> breakAs(helper, GameType.CREATIVE));
+		breakAndCheck(helper, sequence, "no block above", () -> helper.setBlock(VENT.above(), Blocks.AIR));
+		sequence.thenSucceed();
+	}
+
+	private static void breakAndCheck(GameTestHelper helper, GameTestSequence sequence, String how, Runnable removal) {
+		sequence.thenExecute(() -> {
+			hangVent(helper, PortalGunCubes.PRISM_CUBE_VENT);
+			signal(helper, true);
+		}).thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> {
+			check(helper, entities(helper, CubeEntity.class).size() == 2, how + ": before it " + entities(helper, CubeEntity.class));
+			signal(helper, false);
+			removal.run();
+		}).thenExecuteAfter(2, () -> {
+			helper.assertBlockPresent(Blocks.AIR, VENT);
+			check(helper, entities(helper, CubeEntity.class).isEmpty(), how + " left " + entities(helper, CubeEntity.class));
+			check(helper, dropped(helper, PortalGunCubes.PRISM_CUBE_VENT) == 1,
+					how + " dropped " + dropped(helper, PortalGunCubes.PRISM_CUBE_VENT) + " vents");
+			entities(helper, ItemEntity.class).forEach(Entity::discard);
+		});
+	}
+
+	/** A player of {@code mode} mines the vent out, through the game's own path. */
+	private static void breakAs(GameTestHelper helper, GameType mode) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.snapTo(helper.absoluteVec(new Vec3(1.5, 1.0, 1.5)));
+		player.setGameMode(mode);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+		boolean broken = player.gameMode.destroyBlock(helper.absolutePos(VENT));
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		check(helper, broken, "the " + mode + " player did not break the vent");
+	}
+
+	/** Sand above a vent falls as soon as a neighbour changes; the vent goes with it and leaves its item. */
+	@GameTest
+	public void sandAboveAVentFallsWithIt(GameTestHelper helper) {
+		room(helper);
+		hangVent(helper, PortalGunCubes.FRIENDLY_CUBE_VENT);
+		helper.setBlock(VENT.above().above(), Blocks.STONE);
+		helper.setBlock(VENT.above(), Blocks.SAND);
+		helper.setBlock(VENT.east(), Blocks.STONE);
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					check(helper, !helper.getBlockState(VENT.above()).is(Blocks.SAND), "the sand stays");
+					check(helper, !helper.getBlockState(VENT).is(PortalGunCubes.CUBE_VENT), "the vent stays");
+					check(helper, dropped(helper, PortalGunCubes.FRIENDLY_CUBE_VENT) == 1, "no vent item");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Kind and signal are saved under their keys. The vent and its two cubes, taken away and loaded
+	 * again, know each other: no third cube comes, and the next signal destroys the released one.
+	 */
+	@GameTest(maxTicks = 200)
+	public void ventAndItsCubesSurviveSaving(GameTestHelper helper) {
+		room(helper);
+		hangVent(helper, PortalGunCubes.PRISM_CUBE_VENT);
+		CubeEntity[] again = {null};
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> signal(helper, true))
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> {
+					CompoundTag block = vent(helper).saveWithoutMetadata(helper.getLevel().registryAccess());
+					check(helper, block.getStringOr("kind", "").equals("prism") && block.getBooleanOr("powered", false), "the vent saved " + block);
+					List<CompoundTag> cubes = entities(helper, CubeEntity.class).stream().map(cube -> save(helper, cube)).toList();
+					check(helper, cubes.size() == 2, cubes.size() + " cubes before");
+					entities(helper, CubeEntity.class).forEach(Entity::discard);
+					CubeVentBlockEntity loaded = new CubeVentBlockEntity(helper.absolutePos(VENT), helper.getBlockState(VENT));
+					loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), block));
+					helper.getLevel().setBlockEntity(loaded);
+					cubes.forEach(tag -> helper.getLevel().addFreshEntity(load(helper, tag)));
+				})
+				.thenExecuteAfter(5, () -> {
+					check(helper, vent(helper).kind() == Kind.PRISM, "it came back " + vent(helper).kind());
+					check(helper, entities(helper, CubeEntity.class).size() == 2 && released(helper).size() == 1,
+							"after loading " + entities(helper, CubeEntity.class));
+					again[0] = released(helper).getFirst();
+					signal(helper, false);
+				})
+				.thenExecuteAfter(5, () -> signal(helper, true))
+				.thenExecuteAfter(5, () -> check(helper, again[0].isRemoved(), "the vent does not know the cube it released before"))
+				.thenSucceed();
+	}
+
+	/** Puts stone above {@link #VENT} and hangs the vent of {@code item} under it. */
+	private static void hangVent(GameTestHelper helper, Item item) {
+		helper.setBlock(VENT.above(), Blocks.STONE);
+		check(helper, use(helper, helper.makeMockPlayer(GameType.SURVIVAL), item, VENT.above(), Direction.DOWN) == 0, "the vent was not placed");
+	}
+
+	private static CubeVentBlockEntity vent(GameTestHelper helper) {
+		return helper.getBlockEntity(VENT, CubeVentBlockEntity.class);
+	}
+
+	/** Turns the vent's redstone signal on or off. */
+	private static void signal(GameTestHelper helper, boolean on) {
+		helper.setBlock(VENT.east(), on ? Blocks.REDSTONE_BLOCK : Blocks.AIR);
+	}
+
+	/** The cubes out of their vents. */
+	private static List<CubeEntity> released(GameTestHelper helper) {
+		return entities(helper, CubeEntity.class).stream().filter(cube -> !cube.isStored()).toList();
 	}
 
 	/** A player at {@link #HURT} health, too hungry to heal alone, at a place of the test until its end. */
