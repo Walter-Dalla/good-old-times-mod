@@ -360,6 +360,26 @@ public class PortalGunFixturesGameTests {
 	}
 
 	/**
+	 * Taken without telling the neighbours: the plate's top cell still drops its item at once and the
+	 * bottom one nothing, while the indicator, which has no block entity, drops nothing at all.
+	 */
+	@GameTest
+	public void removalWithoutNeighbourUpdates(GameTestHelper helper) {
+		BlockPos bottom = floorPlate(helper);
+		BlockPos indicator = new BlockPos(0, 2, 0);
+		helper.setBlock(indicator.south(), Blocks.STONE);
+		helper.setBlock(indicator, PortalGunFixtures.SIGNAL_INDICATOR);
+		helper.setBlock(indicator, Blocks.AIR, Block.UPDATE_CLIENTS);
+		helper.assertItemEntityCountIs(PortalGunFixtures.SIGNAL_INDICATOR_ITEM, indicator, 2.0, 0);
+
+		helper.setBlock(bottom, Blocks.AIR, Block.UPDATE_CLIENTS);
+		helper.assertItemEntityCountIs(PortalGunFixtures.LAUNCH_PLATE_ITEM, bottom, 4.0, 0);
+		helper.setBlock(bottom.south(), Blocks.AIR, Block.UPDATE_CLIENTS);
+		helper.assertItemEntityCountIs(PortalGunFixtures.LAUNCH_PLATE_ITEM, bottom, 4.0, 1);
+		helper.succeed();
+	}
+
+	/**
 	 * On a floor the clicked cell is the first and the next one ahead of the player the top, with the
 	 * type of that direction, for the four directions; one cell without support and nothing is placed.
 	 */

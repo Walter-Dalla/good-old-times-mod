@@ -85,7 +85,10 @@ public class SignalIndicatorBlock extends HorizontalDirectionalBlock {
 		}
 	}
 
-	/** The only place its item drops from. */
+	/**
+	 * The only place its item drops from. The game does not call it for a removal that skips the
+	 * neighbour updates (no {@code UPDATE_NEIGHBORS} flag): that one drops nothing.
+	 */
 	@Override
 	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
 		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);

@@ -10,8 +10,9 @@ import net.minecraft.world.level.block.Block;
  * Some devices of the mod drop their item whatever removes them, a player in creative included
  * ({@code docs/modpack/portal-gun-dispositivos.md}). Such a block has an empty loot table, or a
  * survival break would drop two, and calls this once, when it is removed: from
- * {@code affectNeighborsAfterRemoval}, or from its block entity's {@code preRemoveSideEffects} when
- * the saved data decides.
+ * {@code affectNeighborsAfterRemoval}, which the game skips when a removal does not update the
+ * neighbours, or, for a block that has one, from its block entity's {@code preRemoveSideEffects},
+ * which runs then too.
  */
 public final class RemovalDrop {
 	private RemovalDrop() {
