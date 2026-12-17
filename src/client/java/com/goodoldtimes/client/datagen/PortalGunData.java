@@ -60,6 +60,11 @@ final class PortalGunData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Models::new);
+		PortalGunGearData.addProviders(pack);
+		PortalGunFixturesData.addProviders(pack);
+		PortalGunCubesData.addProviders(pack);
+		PortalGunEnergyData.addProviders(pack);
+		PortalGunTurretsData.addProviders(pack);
 	}
 
 	private static ResourceKey<Recipe<?>> key(String id) {

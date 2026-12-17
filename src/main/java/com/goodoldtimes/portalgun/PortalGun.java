@@ -90,6 +90,12 @@ public final class PortalGun {
 	public static void register() {
 		PortalGunSounds.register();
 		PortalGunActions.register();
+		PortalGunGrab.register();
+		PortalGunGear.register();
+		PortalGunFixtures.register();
+		PortalGunCubes.register();
+		PortalGunEnergy.register();
+		PortalGunTurrets.register();
 		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, PORTAL_GUN);
 	}
 
