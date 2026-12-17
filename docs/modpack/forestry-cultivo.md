@@ -42,7 +42,38 @@ São três blocos sem item: o plantador os coloca no lugar da muda ou do cogumel
 
 **Sobrevivência:** como toda planta da 1.2.5, a muda só fica onde há luz 8 ou mais no próprio bloco, ou céu aberto acima. Isso é conferido só quando um bloco vizinho muda, nunca no tique dela. Por isso o cogumelo de fazenda cresce numa caverna escura, mas cai como item se algo ao lado dele mudar. É assim no original e foi mantido por decisão do dono (2026-12-17).
 
+## Árvores e cogumelos de fazenda
+
+Código: `FarmTrees`. Cada gerador responde que não há espaço, ou a lista dos blocos a escrever.
+
+**Árvore de fazenda** (da muda de fazenda):
+
+- **Tronco:** 4 blocos mais um sorteio de 0 a 2, ou seja, de 4 a 6, de carvalho. Ele começa na casa da muda.
+- **Folhas:** quatro camadas, contadas do topo do tronco. As duas de baixo são de 5 × 5, a do último bloco do tronco e a de cima dele são de 3 × 3. Cada canto de cada camada nasce com 1 chance em 2, menos os da camada mais alta, que nunca nascem.
+- **Espaço:** só pode haver ar ou folhas (as quatro da 1.2.5: carvalho, pinheiro, bétula e selva) em volta do tronco: nada é conferido ao redor da casa da muda; depois, 3 × 3 por camada; e 5 × 5 nas três camadas mais altas, até uma acima das folhas. Tudo tem de caber no mundo.
+- **Chão:** húmus ou solo de pântano, que vira areia.
+
+**Seringueira de fazenda** (da muda de seringueira de fazenda): a mesma forma, com madeira e folhas de seringueira, e só as folhas de seringueira contam como espaço livre. Cada bloco do tronco, de baixo para cima, sorteia de 0 a 99 e ganha um furo de resina se o número é no máximo o limite, que começa em 25 e cai 10 a cada furo:
+
+| Furo | Limite | Chance por bloco |
+|---|---|---|
+| primeiro | 25 | 26 % |
+| segundo | 15 | 16 % |
+| terceiro | 5 | 6 % |
+| quarto | nenhum | nunca |
+
+O furo nasce cheio, num dos quatro lados sorteado. **Os outros blocos do tronco são madeira sem resina** (`none`), como a que o jogador coloca, e não a madeira natural das seringueiras do mundo.
+
+**Cogumelo de fazenda** (do cogumelo de fazenda plantado): um talo de 2 blocos e um chapéu de 3 × 3 em cima dele. O vermelho tem ainda um anel de 8 blocos em volta do segundo bloco do talo. A pele do chapéu fica em cima e nos lados de fora.
+
+- **Espaço:** só ar ou folhas (as mesmas quatro) no quadrado de 7 × 7 das três camadas acima da base. Na camada da base só conta a própria casa. Por isso dois cogumelos de fazenda precisam de distância, mas blocos ao redor do pé não atrapalham.
+- **Chão:** só micélio, que vira terra.
+
 ## Diferenças e manias
 
 - O húmus com a planta bem em cima não se gasta, a não ser que outra planta seja encontrada antes na varredura (casas a oeste, ou a do norte).
 - Solo de pântano também segura as mudas: no original ele e o húmus são o mesmo bloco, e só o número dele é comparado. O plantador só planta sobre húmus; o caso aparece se o jogador troca o chão de uma muda já plantada.
+- Pelo mesmo motivo, as duas árvores crescem sobre solo de pântano, que vira areia. Já o cogumelo de fazenda fica de pé em húmus e em solo de pântano, mas só cresce sobre micélio.
+- A conferência de espaço da árvore é menor que a copa: nas duas camadas largas de folhas, só o 3 × 3 do meio é conferido. No que sobra em volta, as folhas tomam o lugar de qualquer bloco que não seja um cubo opaco inteiro (uma tocha, um vidro, um baú).
+- Folhas que já estavam na copa da árvore ou no chapéu do cogumelo ficam como estavam. No caso do cogumelo, uma folha no segundo bloco do talo também fica no lugar dele.
+- As folhas das madeiras que não existiam na 1.2.5 (acácia, cerejeira e outras) contam como obstáculo.
