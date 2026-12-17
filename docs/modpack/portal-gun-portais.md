@@ -106,3 +106,18 @@ Regra em `MoonRule`. Um tiro dado enquanto se olha para a lua é um tiro comum e
   - se não é jogador, desaparece;
   - se é jogador, fica com 1 de vida e recebe 20 de dano (mortal sem proteção), sobe 400 blocos com velocidade vertical 1 e distância de queda −250; a câmera vira para a lua, com um zoom que entra em 9 tiques e sai em 21.
 - **Proteção contra mortes em sequência.** Se o jogador morre da chegada e o seu ponto de renascimento (a cama ou, sem ela, o do mundo) fica a até 8 blocos do portal que o puxou, o portal lunar fecha.
+
+## Criador de portais
+
+Regra em `SpawnerRule`. É um item que, usado numa face, reserva duas células vizinhas onde um sinal de redstone abre e fecha um portal.
+
+- **Células.** A primeira é a que fica na frente da face clicada (ou a própria célula clicada por cima, quando ela é neve fina ou grama). Uma célula serve quando um portal caberia nela ou quando já tem um portal aberto; uma célula que já é de outro criador nunca serve. Se a primeira não serve, nada acontece.
+  - **Chão e teto.** A segunda fica um passo no sentido do olhar do jogador, em quartos de volta: com a rotação horizontal somada a 180, vezes 4, dividida por 360, menos meio, arredondada para baixo, e os dois bits de baixo, 0 dá x + 1, 1 dá z + 1, 2 dá x − 1 e 3 dá z − 1. Ela é o topo. Se não serve, vale a do lado oposto, e o topo passa a ser a primeira.
+  - **Parede.** A primeira é o topo e a de baixo completa o par; se a de baixo não serve, vale a de cima, que passa a ser o topo.
+- **Plano do portal.** Na parede, o mesmo do tiro (§ Onde abre). No chão e no teto, pela direção acima: 0 dá o tipo 2, 1 o tipo 3, 2 o tipo 4 e 3 o tipo 1. Os números 0 e 2 trocam de tipo em relação ao tiro porque a direção do jogador e a do projétil contam o eixo x ao contrário; o portal que resulta é o mesmo, com o topo no sentido do olhar.
+- **Redstone.** O sinal vale em qualquer das duas células.
+  - Quando o sinal chega, o portal do criador abre; um portal diferente (outra cor, outro par ou outra posição do topo) que esteja nas células fecha antes. Toca o som de abrir da cor.
+  - Quando o sinal some das duas células, o portal fecha se a opção "fechar sem sinal" está ligada e se o portal é o do próprio criador.
+  - Sem mudança no sinal, nada acontece.
+- **Tela.** Abre ao colocar o item: a opção "fechar sem sinal" e oito botões, quatro colunas por duas linhas. A linha de cima é azul, a de baixo laranja; as colunas são `def`, `coop_a`, `coop_b` e `self`. Sem escolha valem os padrões: fechar sem sinal ligado, azul, canal `def`.
+- **Célula sem portal aberto.** Continua sendo um bloco, invisível, sem luz, e cede lugar a outro bloco colocado ali. Quando o apoio ou a outra célula some, o criador acaba; se havia um portal aberto, só a função de criador se perde.

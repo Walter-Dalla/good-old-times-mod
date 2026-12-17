@@ -48,7 +48,7 @@ public final class PlacementRule {
 	 * toward -x.
 	 *
 	 * @param projectileYaw the projectile's yaw in the 1.2.5 convention ({@link ProjectileRule#yaw}),
-	 *                      never the player's look yaw
+	 *                      never the player's look yaw (that one goes through {@link SpawnerRule#yawDirection})
 	 */
 	public static int yawDir(float projectileYaw) {
 		float quarter = (projectileYaw + 180.0F) * 4.0F / 360.0F;
@@ -212,7 +212,7 @@ public final class PlacementRule {
 	}
 
 	/** The wall type for a side face: 3 -> 1 (+z), 4 -> 2 (-x), 2 -> 3 (-z), 5 -> 4 (+x). */
-	private static int wallType(int face) {
+	static int wallType(int face) {
 		return switch (face) {
 			case 3 -> 1;
 			case 4 -> 2;
