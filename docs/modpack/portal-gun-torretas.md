@@ -127,3 +127,35 @@ Todas a 0,4, no nome do evento de som depois de `portalgun.`; cada evento sortei
 | Recém-colocada ou carregada | — | `singing_voice_intro` | `faulty_voice_intro` |
 | Conversa sozinha | — | `singing_voice_chatter` | — |
 | Disparo em seco | — | — | `faulty_voice_dryfire` |
+
+## Bala
+
+Regra em `BulletRule`. Caixa de 1/16 x 1/32. Nunca é salva.
+
+### Disparo
+
+- A torreta tem quatro canos, a 0,23 de cada lado do meio do **corpo** e 0,06 acima ou abaixo da altura do olho. Vistos por ela: 1 em cima à esquerda, 2 embaixo à esquerda, 3 em cima à direita, 4 embaixo à direita. Cada disparo usa dois: 1 e 3, depois 2 e 4, e assim por diante. Som do disparo a 0,4, com o tom um pouco variado.
+- A bala nasce 0,75 à frente do cano, na direção da **cabeça**, e voa a 3,999 blocos por tique nessa direção, com um desvio ao acaso em cada eixo (uma distribuição normal vezes 0,0075 vezes 2,8). Sem gravidade.
+- No primeiro tique ela avança 1/16 da velocidade antes de tudo. Se isso a põe dentro de um bloco de vidro, some sem som.
+- Dura até os 7 tiques de idade (o alcance de 20 mais 5, a 4 por tique). No tique em que some por idade, o original ainda confere o caminho dele e pode acertar algo uma última vez.
+
+### O que ela encontra
+
+A cada tique, o caminho é traçado primeiro contra os blocos e depois contra as entidades até ali (caixas crescidas 0,3). A entidade mais próxima ganha do bloco. Itens, flechas e a torreta que atirou não contam.
+
+| Entidade | O que acontece |
+|---|---|
+| Criatura viva | 1 vez em 5: 2 de dano, com a torreta como atacante, e o som de acerto a 0,05. Nas outras, nada. A bala acaba |
+| Jogador | O mesmo; quando não fere, ele ouve a bala passar 1 vez em 4 (0,1). A bala acaba |
+| Outra torreta | Nunca se fere: começa a contagem de fogo amigo dela (60 tiques), se não estiver correndo. A bala acaba |
+| Cubo, rádio | Ricochete a 0,05, com tom 1,3. A bala acaba |
+| Pedestal, barco, carrinho, bloco agarrado | Segue voando, e um bloco encontrado no mesmo tique não conta |
+
+| Bloco | O que acontece |
+|---|---|
+| Barras de ferro | A bala é posta um décimo da velocidade depois do ponto atingido e ainda anda o tique inteiro |
+| Vidro, painéis de vidro, pedra luminosa | Som de vidro do jogo a 0,1. A bala acaba |
+| Campo de desintegração | Sem som. A bala acaba |
+| Qualquer outro com contorno, inclusive mato e flores | Ricochete a 0,05. A bala acaba |
+
+Todo bloco que acaba com a bala solta a partícula de quebra dele no ponto atingido. A água (com uma bolha) e a lava também acabam com ela, sem som. Ela atravessa portais em silêncio.

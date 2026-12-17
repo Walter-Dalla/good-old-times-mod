@@ -34,6 +34,7 @@ A esfera procura a entidade mais próxima cuja caixa, crescida 0,3 para todos os
 - **Criatura viva** (opção do modpack: modo 1): toca o som de morte dela a 0,8, a vida vai a 1 e ela recebe 20 de dano; a esfera estoura (som a 0,4 num jogador, a 1,0 nas outras) e o lançador começa a espera. Um jogador ainda é empurrado: cinco vezes a velocidade horizontal da esfera e 0,42 para cima.
 - **Torreta:** é derrubada e a esfera segue voando. Se alguém a estiver segurando, a esfera volta pelo mesmo caminho (as três velocidades se invertem) e conta uma batida.
 - **Bloco agarrado:** a esfera volta pelo mesmo caminho e conta uma batida.
+- **Outra entidade sólida** (barco, carrinho): nada acontece e a esfera segue voando.
 - **Cubo:** conta uma batida, com o som. Quase na vertical (velocidades em x e z somando menos de 0,1 e a vertical acima de 0,2), só a velocidade vertical se inverte. Fora isso, a esfera é espelhada pelo lado do cubo que a sua linha de voo encontra mais perto, com os lados girados pelo ângulo do cubo; a velocidade vertical não muda.
 - **Cubo alinhado com os eixos.** A conta do original não acha os lados paralelos aos eixos e usa sempre o mesmo lado. Resultado, mantido: um cubo com ângulo exato de 0 ou 180 deixa passar a esfera que voa em x (que ainda conta uma batida por tique dentro dele) e devolve a que voa em z; com 90 ou 270 é o contrário. Qualquer outro ângulo espelha como se espera. A única diferença nossa: a conta é feita em relação ao cubo, e não em coordenadas do mundo, para não perder precisão longe da origem.
 
