@@ -2,9 +2,9 @@
 
 Fonte: **Portal Gun 1.2.5v1** (iChun), do modpack FTB Retro SSP, lido como especificação em `.reference/ftb-retro/decompiled-named/portalgun/` (o projétil, o bloco do portal e a sua entidade de bloco). Este documento descreve as regras com as nossas palavras; nada do código original foi copiado. A arma, o projétil e as cores estão em `docs/modpack/portal-gun.md`.
 
-Código: as regras sem classes do jogo ficam em `com.goodoldtimes.portalgun.rule`: onde o portal abre, se a superfície serve e se ele continua de pé (`PlacementRule`), a chave do par (`ChannelKey`) e a ligação entre o azul e o laranja (`LinkRule`).
+Código: as regras sem classes do jogo ficam em `com.goodoldtimes.portalgun.rule`: onde o portal abre, se a superfície serve e se ele continua de pé (`PlacementRule`), a chave do par (`ChannelKey`), a ligação entre o azul e o laranja (`LinkRule`), o que a arma agarra (`GrabRule`), o portal lunar (`MoonRule`) e o criador de portais (`SpawnerRule`).
 
-Fica de fora aqui tudo o que no original dependia de outro mod ou de peças de outras execuções: o gel de conversão (mod das gels), o criador de portais, o pedestal da arma, a placa de salto e o portal lunar.
+Fica de fora aqui o gel de conversão, que no original vinha de outro mod (o das gels).
 
 Faces numeradas como na 1.2.5 e como `Direction.get3DDataValue()` hoje: 0 baixo, 1 cima, 2 norte (−z), 3 sul (+z), 4 oeste (−x), 5 leste (+x).
 
@@ -70,3 +70,21 @@ Diferenças em relação ao original:
 - Não tem forma de colisão, não é um cubo, não dá item ao ser quebrado e é desenhado por um desenhista próprio (não pelo modelo de bloco).
 - Brilha com luz 11 (três quartos de 15, arredondado para baixo).
 - Areia ou cascalho logo acima de um portal que abre, ou de um portal cujo vizinho muda, começam a cair.
+
+## Agarrar
+
+Regra em `GrabRule`. A tecla de agarrar alterna: sem nada preso, tenta pegar o que o jogador olha; com algo preso, solta.
+
+- **Alcance.** 4 blocos a partir dos olhos: a entidade mais próxima na linha do olhar, se não houver um bloco antes dela; senão o bloco.
+- **Opções do modpack**, constantes da regra: `grabEntityMode = 0`, `grabBlockWhitelist = 1` com `grabBlockListIDs` vazia e `grabBlockMode = 1`. O modo 0 não é nenhum dos três modos e a lista vazia não permite bloco algum; no jogo, portanto, a tecla só pega um **bloco agarrado** que já está solto no ar (por exemplo, puxado por um portal lunar). A regra inteira está escrita e testada com os outros valores.
+- **Entidades.** Nunca: o veículo do próprio jogador, o pedestal da arma, a esfera de energia, um quadro e a torreta elástica. Sempre: um bloco agarrado. O resto depende do modo: 1 pega qualquer entidade; 2 pega seres vivos (o rádio e as torretas contam como vivos) e cubos; 3 pega cubos e torretas.
+- **Arma na mão.** É preciso ter a arma de portais na mão para pegar e para continuar segurando, exceto um cubo ou o rádio.
+- **Blocos** (só com a arma na mão). Nunca a rocha matriz nem um bloco deste mod. O bloco precisa ser um cubo inteiro opaco, ou vidro, pedra luminosa, bolo ou dinamite. Com a lista de permitidos ligada, só um bloco da lista; desligada, a lista passa a ser a dos proibidos.
+- **Enquanto está preso**, a coisa flutua até um ponto 3 blocos à frente dos olhos, na direção do olhar. A mais de 3 blocos desse ponto, ela salta primeiro para os olhos do jogador. A velocidade é trocada (não somada) por uma fração da distância entre o centro da sua caixa e o ponto, e a distância de queda é zerada. A posição do jogador na 1.2.5 fica na altura dos olhos, não dos pés.
+- **Soltar e lançar.** Tiro azul com algo preso não dispara: solta e empurra, 0,2 para longe do jogador na horizontal e 0,2 para cima. Um ser vivo (o rádio e as torretas também) só é solto, sem empurrão. Com menos de 0,01 bloco de distância horizontal, a direção do empurrão é sorteada. Tiro laranja e a tecla de zoom só soltam.
+
+Diferenças em relação ao original:
+
+- **Passo do movimento.** O original refazia a velocidade a cada quadro desenhado, multiplicando a distância pela fração do tique em que o quadro caía: o resultado dependia da taxa de quadros. Aqui ela é refeita a cada tique do servidor, com a média dessa fração, 0,5.
+- **Bloco com entidade de bloco** (a fornalha, por exemplo) só é pego quando a lista de permitidos o nomeia; o original pegava qualquer um que fosse cubo inteiro. Com as opções do modpack não há diferença.
+- **A lista** nomeia blocos pela identidade de hoje, sem os números de variação da 1.2.5.
