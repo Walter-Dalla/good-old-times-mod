@@ -4,15 +4,17 @@ import com.goodoldtimes.forestry.cultivation.Blueprint.Cell;
 
 /**
  * The work of a planter, with no game class: it clears its site once, then keeps the water and the
- * soil. Cells are told from the planter, which stands at (0, 0, 0).
+ * soil, plants and sends the waste out. Cells are told from the planter, which stands at (0, 0, 0).
  */
 public final class PlanterRule {
 	/** The soil items are used from the first four slots. */
 	public static final int SOIL_SLOTS = 4;
+	/** Pipes put the germlings from this slot to the one before the waste. */
+	public static final int FIRST_GERMLING_SLOT = SOIL_SLOTS;
 	/** The waste goes from this slot to the last one. */
 	public static final int FIRST_WASTE_SLOT = 8;
 	public static final int SLOTS = 12;
-	/** How many cells of the soil a step looks at. */
+	/** How many cells a step looks at, of the soil and again of the plantation. */
 	public static final int CELLS_PER_STEP = 10;
 
 	/** What {@link Host#blockAt} answers for every kind of air. */
@@ -56,6 +58,24 @@ public final class PlanterRule {
 
 		/** Writes a water source. */
 		void setWater(int x, int y, int z);
+
+		/** Writes the block of a germling, newly planted. */
+		void plant(int x, int y, int z, String blockId);
+
+		/** Whether the game counts the item among the saplings. */
+		boolean isSapling(String itemId);
+
+		/** Sends what it can of the waste slots to the pipes or inventories around; the rest stays. */
+		void pushWaste();
+	}
+
+	/**
+	 * What a planter saves beside its slots. A walk that is null when loading starts at its first cell.
+	 *
+	 * @param plantation null for a planter that plants nothing
+	 */
+	public record Saved(boolean cleared, AreaCursor.Saved site, AreaCursor.Saved soil, AreaCursor.Saved water,
+			AreaCursor.Saved plantation) {
 	}
 
 	private final PlanterKind kind;
@@ -63,6 +83,8 @@ public final class PlanterRule {
 	private final Blueprint.Walk site;
 	private final Blueprint.Walk water;
 	private final Blueprint.Walk soil;
+	/** Null when the kind plants nothing. */
+	private final Blueprint.Walk plantation;
 	private boolean cleared;
 
 	public PlanterRule(PlanterKind kind, Host host) {
@@ -71,6 +93,7 @@ public final class PlanterRule {
 		this.site = kind.site().walk();
 		this.water = kind.soil().walk();
 		this.soil = kind.soil().walk();
+		this.plantation = kind.plantation() == null ? null : kind.plantation().walk();
 	}
 
 	/**
@@ -84,7 +107,10 @@ public final class PlanterRule {
 			return true;
 		}
 		keepWater();
-		keepSoil();
+		if (!keepSoil() && plantation != null) {
+			plant();
+		}
+		host.pushWaste();
 		return true;
 	}
 
@@ -187,5 +213,82 @@ public final class PlanterRule {
 			}
 		}
 		return false;
+	}
+
+	/** Plants on the first free cell, among the next ones, that has the kind's own ground below. */
+	private void plant() {
+		if (plantation.finished()) {
+			plantation.reset();
+		}
+		int slot = germlingSlot();
+		boolean planted = false;
+		for (int looked = 0; looked < CELLS_PER_STEP && !plantation.finished() && !planted; looked++) {
+			int x = plantation.x();
+			int y = plantation.y();
+			int z = plantation.z();
+			if (slot > 0 && plantation.cell() == Cell.PLANT && host.blockAt(x, y, z).equals(AIR)
+					&& host.blockAt(x, y - 1, z).equals(kind.ground())) {
+				host.plant(x, y, z, germlingFor(host.itemAt(slot)));
+				host.remove(slot, 1);
+				planted = true;
+			}
+			plantation.advance();
+		}
+	}
+
+	/**
+	 * The first slot before the waste with a germling, the soil slots included, or -1. The original
+	 * takes slot 0 for none: a germling there is never planted and holds back all the others.
+	 */
+	private int germlingSlot() {
+		for (int slot = 0; slot < FIRST_WASTE_SLOT; slot++) {
+			String item = host.itemAt(slot);
+			if (item != null && germlingFor(item) != null) {
+				return slot;
+			}
+		}
+		return -1;
+	}
+
+	private String germlingFor(String itemId) {
+		return kind.germlingFor(itemId, host::isSapling);
+	}
+
+	/** Whether a pipe or hopper, on any face, may put the item in the slot. */
+	public boolean canInsert(int slot, String itemId) {
+		if (itemId.equals(kind.soilItem())) {
+			return slot >= 0 && slot < SOIL_SLOTS;
+		}
+		return slot >= FIRST_GERMLING_SLOT && slot < FIRST_WASTE_SLOT && germlingFor(itemId) != null;
+	}
+
+	/** Whether a pipe or hopper, on any face, may take the item from the slot. */
+	public boolean canExtract(int slot, String itemId) {
+		return slot >= FIRST_WASTE_SLOT && slot < SLOTS && itemId.equals(kind.wasteItem());
+	}
+
+	public Saved save() {
+		return new Saved(cleared, site.save(), soil.save(), water.save(),
+				plantation == null ? null : plantation.save());
+	}
+
+	/** For loading: the saved values, as they are; the work goes on where it stopped. */
+	public void load(Saved saved) {
+		cleared = saved.cleared();
+		load(site, saved.site());
+		load(soil, saved.soil());
+		load(water, saved.water());
+		load(plantation, saved.plantation());
+	}
+
+	private static void load(Blueprint.Walk walk, AreaCursor.Saved saved) {
+		if (walk == null) {
+			return;
+		}
+		if (saved == null) {
+			walk.reset();
+		} else {
+			walk.load(saved);
+		}
 	}
 }

@@ -1,6 +1,8 @@
 package com.goodoldtimes.forestry.cultivation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.goodoldtimes.forestry.cultivation.Blueprint.Cell;
@@ -25,6 +27,8 @@ class PlanterRuleTest {
 	private static final String DIRT = "minecraft:dirt";
 	private static final String GRASS = "minecraft:grass_block";
 	private static final String FARMLAND = "minecraft:farmland";
+	private static final String OAK_SAPLING = "minecraft:oak_sapling";
+	private static final String RUBBER_SAPLING = "good-old-times:rubber_sapling";
 
 	private record Pos(int x, int y, int z) {
 	}
@@ -37,6 +41,7 @@ class PlanterRuleTest {
 		final Set<String> holy = new HashSet<>(Set.of(CHEST));
 		final List<String> done = new ArrayList<>();
 		int groundLooks;
+		int pushes;
 
 		void put(int slot, String item, int count) {
 			items[slot] = count == 0 ? null : item;
@@ -117,6 +122,22 @@ class PlanterRuleTest {
 		public void setWater(int x, int y, int z) {
 			done.add("water " + x + "," + y + "," + z);
 			block(x, y, z, WATER);
+		}
+
+		@Override
+		public void plant(int x, int y, int z, String blockId) {
+			done.add("plant " + blockId + " " + x + "," + y + "," + z);
+			block(x, y, z, blockId);
+		}
+
+		@Override
+		public boolean isSapling(String itemId) {
+			return itemId.endsWith("_sapling");
+		}
+
+		@Override
+		public void pushWaste() {
+			pushes++;
 		}
 	}
 
@@ -365,5 +386,187 @@ class PlanterRuleTest {
 		steps(bog, 60);
 		// humus beside the hole also holds its water
 		assertEquals(List.of("water -6,0,-6"), host.done);
+	}
+
+	/** An arboretum past its clearing, with all its humus laid. */
+	private PlanterRule readyArboretum() {
+		fill(PlanterKind.ARBORETUM.soil(), Cell.GROUND, HUMUS);
+		return cleared(PlanterKind.ARBORETUM);
+	}
+
+	@Test
+	void germlingInSlotZeroStopsPlanting() {
+		PlanterRule rule = readyArboretum();
+		host.put(0, OAK_SAPLING, 5);
+		host.put(4, OAK_SAPLING, 5);
+		steps(rule, 40);
+		assertEquals(List.of(), host.done);
+		host.put(0, null, 0);
+		steps(rule, 17);
+		assertEquals(5, host.done.size());
+		assertEquals("-", host.show(4));
+	}
+
+	@Test
+	void germlingInSlotOneIsPlanted() {
+		PlanterRule rule = readyArboretum();
+		host.put(1, OAK_SAPLING, 2);
+		host.put(4, RUBBER_SAPLING, 1);
+		steps(rule, 3);
+		assertEquals(List.of("plant good-old-times:sapling_germling -6,1,-6",
+				"plant good-old-times:sapling_germling -6,1,-4",
+				"plant good-old-times:rubber_germling -6,1,-2"), host.done);
+		assertEquals("-", host.show(1));
+		assertEquals("-", host.show(4));
+	}
+
+	@Test
+	void plantingWaitsForTheSoil() {
+		PlanterRule rule = cleared(PlanterKind.ARBORETUM);
+		host.put(0, HUMUS, 2);
+		host.put(4, OAK_SAPLING, 5);
+		steps(rule, 2);
+		assertEquals(List.of("ground -6,0,-6", "ground -6,0,-5"), host.done);
+		// the soil ran out: it plants on what is laid
+		steps(rule, 1);
+		assertEquals("plant good-old-times:sapling_germling -6,1,-6", host.done.getLast());
+		steps(rule, 40);
+		assertEquals(3, host.done.size());
+	}
+
+	@Test
+	void arboretumNeverPlantsOverBogEarth() {
+		fill(PlanterKind.ARBORETUM.soil(), Cell.GROUND, BOG_EARTH);
+		host.block(6, 0, 6, HUMUS);
+		for (PlanterKind kind : List.of(PlanterKind.ARBORETUM, PlanterKind.RUBBER_PLANTATION)) {
+			PlanterRule rule = cleared(kind);
+			host.put(4, RUBBER_SAPLING, 64);
+			steps(rule, 40);
+			assertEquals(List.of("plant good-old-times:rubber_germling 6,1,6"), host.done, kind.toString());
+			host.done.clear();
+			host.block(6, 1, 6, AIR);
+		}
+	}
+
+	@Test
+	void plantsOnlyOnAir() {
+		PlanterRule rule = readyArboretum();
+		host.block(-6, 1, -6, SNOW);
+		host.put(4, OAK_SAPLING, 1);
+		steps(rule, 1);
+		assertEquals(List.of("plant good-old-times:sapling_germling -6,1,-4"), host.done);
+	}
+
+	@Test
+	void plantsTenCellsPerStepAtMost() {
+		PlanterRule rule = readyArboretum();
+		// a pass with nothing to plant: 10 cells per step, 9 in the 17th
+		steps(rule, 16);
+		assertEquals(new AreaCursor.Saved(12, 0, 4, false), rule.save().plantation());
+		steps(rule, 1);
+		assertTrue(rule.save().plantation().finished());
+		host.put(4, OAK_SAPLING, 64);
+		steps(rule, 1);
+		// a planting ends the step on the cell after the plant
+		assertEquals(new AreaCursor.Saved(0, 0, 1, false), rule.save().plantation());
+		steps(rule, 60);
+		assertEquals(44, host.done.size());
+		assertEquals("minecraft:oak_sapling x20", host.show(4));
+	}
+
+	@Test
+	void peatBogPlantsNothing() {
+		PlanterRule rule = cleared(PlanterKind.PEAT_BOG);
+		host.put(4, OAK_SAPLING, 1);
+		steps(rule, 5);
+		assertEquals(List.of(), host.done);
+		assertNull(rule.save().plantation());
+	}
+
+	@Test
+	void wasteIsPushedOncePerStepAfterTheClearing() {
+		PlanterRule rule = new PlanterRule(PlanterKind.ARBORETUM, host);
+		steps(rule, 2);
+		assertEquals(0, host.pushes);
+		steps(rule, 3);
+		assertEquals(3, host.pushes);
+	}
+
+	/** The slots, as a string of their numbers, where the item may go in. */
+	private String insertSlots(PlanterKind kind, String item) {
+		PlanterRule rule = new PlanterRule(kind, host);
+		StringBuilder slots = new StringBuilder();
+		for (int slot = 0; slot < PlanterRule.SLOTS; slot++) {
+			if (rule.canInsert(slot, item)) {
+				slots.append(slot);
+			}
+		}
+		return slots.toString();
+	}
+
+	@Test
+	void pipesInsertSoilAndGermlingsOnly() {
+		assertEquals("0123", insertSlots(PlanterKind.ARBORETUM, HUMUS));
+		assertEquals("4567", insertSlots(PlanterKind.ARBORETUM, OAK_SAPLING));
+		assertEquals("4567", insertSlots(PlanterKind.ARBORETUM, RUBBER_SAPLING));
+		assertEquals("", insertSlots(PlanterKind.ARBORETUM, SAND));
+		assertEquals("", insertSlots(PlanterKind.ARBORETUM, BOG_EARTH));
+		assertEquals("", insertSlots(PlanterKind.RUBBER_PLANTATION, OAK_SAPLING));
+		assertEquals("0123", insertSlots(PlanterKind.PEAT_BOG, BOG_EARTH));
+		assertEquals("", insertSlots(PlanterKind.PEAT_BOG, OAK_SAPLING));
+	}
+
+	@Test
+	void onlyWasteLeaves() {
+		PlanterRule rule = new PlanterRule(PlanterKind.FORESTRY_FARM, host);
+		for (int slot = 0; slot < PlanterRule.SLOTS; slot++) {
+			assertEquals(slot >= 8, rule.canExtract(slot, SAND), "sand from " + slot);
+			assertFalse(rule.canExtract(slot, DIRT), "dirt from " + slot);
+		}
+	}
+
+	@Test
+	void loadGoesOnWhereItStopped() {
+		// half way through the clearing
+		host.block(-6, 0, -6, STONE);
+		host.block(5, 3, 5, STONE);
+		PlanterRule clearing = new PlanterRule(PlanterKind.FORESTRY_FARM, host);
+		steps(clearing, 1);
+		PlanterRule.Saved saved = clearing.save();
+		assertEquals(new PlanterRule.Saved(false, new AreaCursor.Saved(1, 0, 2, false), start(), start(), start()), saved);
+		host.block(-6, 0, -6, STONE);
+		PlanterRule rest = new PlanterRule(PlanterKind.FORESTRY_FARM, host);
+		rest.load(saved);
+		steps(rest, 1);
+		assertEquals("clear minecraft:stone 5,3,5", host.done.getLast());
+
+		// at work, every walk on its own cell
+		host.done.clear();
+		host.blocks.clear();
+		fill(PlanterKind.FORESTRY_FARM.soil(), Cell.GROUND, FARMLAND);
+		PlanterRule rule = cleared(PlanterKind.FORESTRY_FARM);
+		host.put(4, "minecraft:wheat_seeds", 64);
+		steps(rule, 2);
+		saved = rule.save();
+		assertEquals(new PlanterRule.Saved(true, start(), new AreaCursor.Saved(1, 0, 5, false),
+				new AreaCursor.Saved(1, 0, 4, false), new AreaCursor.Saved(0, 0, 2, false)), saved);
+		host.done.clear();
+		PlanterRule loaded = new PlanterRule(PlanterKind.FORESTRY_FARM, host);
+		loaded.load(saved);
+		assertEquals(saved, loaded.save());
+		steps(loaded, 1);
+		assertEquals(List.of("water -6,0,0", "plant minecraft:wheat -7,1,-5"), host.done);
+	}
+
+	@Test
+	void missingWalksStartAtTheFirstCell() {
+		PlanterRule rule = readyArboretum();
+		steps(rule, 3);
+		rule.load(new PlanterRule.Saved(true, null, null, null, null));
+		assertEquals(new PlanterRule.Saved(true, start(), start(), start(), start()), rule.save());
+	}
+
+	private static AreaCursor.Saved start() {
+		return new AreaCursor.Saved(0, 0, 0, false);
 	}
 }

@@ -66,3 +66,42 @@ Código: `PlanterRule`. O plantador trabalha com MJ: mínimo 10, máximo 20, ati
 **O solo entra no lugar de qualquer bloco, protegido ou não.** Um baú, ou outro bloco que guarda itens, posto onde vai o solo e com ar em cima é trocado pelo solo: o que estava dentro cai no chão e o próprio bloco se perde, como no original. Um bloco em cima dele evita a troca.
 
 **Húmus e solo de pântano** passam um pelo outro nos passos 2 e 3, porque no original são o mesmo bloco: o arboreto não troca o solo de pântano que encontra no seu anel, e a fazenda de turfa não troca o húmus. O que o plantador põe é sempre o seu próprio solo.
+
+**4. Plantio.** Só quando o passo 3 não pôs solo. O plantador olha até 10 casas do desenho das plantas e planta na primeira que tem ar e, logo abaixo, o solo **exato** da fazenda: o arboreto e a plantação de seringueiras nunca plantam sobre solo de pântano. Planta no máximo uma muda por passo, e o passeio segue para a casa seguinte.
+
+A muda usada é a primeira que aparece nos compartimentos 0 a 7, incluindo os de solo. Se ela está no compartimento 0, nada é plantado.
+
+**5. Entulho.** No fim de cada passo, o que está nos compartimentos 8 a 11 é empurrado para os canos ou inventários vizinhos, pela regra de saída de `forestry-cultivo.md`. Durante a limpeza isso não acontece.
+
+## Automação
+
+Por qualquer face:
+
+- o item de solo entra só nos compartimentos 0 a 3;
+- um item que a fazenda planta entra só nos compartimentos 4 a 7;
+- nada mais entra;
+- só o item de entulho da fazenda sai, e só dos compartimentos 8 a 11.
+
+Por isso um cano nunca põe uma muda no compartimento 0. Só a mão faz isso.
+
+## Dados salvos
+
+| Chave | O que guarda |
+|---|---|
+| `IsCleared` | se o terreno já foi limpo |
+| `SiteCursor` | onde está a limpeza |
+| `SoilCursor` | onde está o passeio do solo |
+| `WaterCursor` | onde está o passeio da água |
+| `PlantationCursor` | onde está o passeio das plantas (a fazenda de turfa não tem) |
+
+Cada cursor guarda `x`, `y`, `z`, contados do canto da caixa, e `finished`. Os compartimentos e o MJ são salvos como nas outras máquinas. Ao recarregar o mundo, o plantador continua de onde parou.
+
+## Diferenças e manias
+
+- **Compartimento 0.** O original trata o número 0 como "nenhuma muda". Uma muda posta à mão no primeiro compartimento nunca é plantada e ainda segura todas as outras; nos compartimentos 1 a 3 ela é plantada. Mantido.
+- **Passo à toa.** Um plantador sem nada a fazer gasta os mesmos 20 MJ por passo. Mantido.
+- **Sem solo, o plantio continua.** O passeio do solo espera na casa que falta, mas o plantador segue plantando onde o solo já está.
+- **Entulho sem destino.** Com os compartimentos de entulho cheios, o que é desenterrado se perde. Mantido.
+- **Cursor da água.** O original salvava o cursor do solo e, ao carregar, usava-o também para a água. Aqui o da água é salvo à parte.
+- **Aviso de "pronto".** O original salvava também um aviso de obra completa que nunca lia. Aqui ele não existe.
+- **Todas as mudas.** O original só conhecia as quatro mudas da 1.2.5, um bloco só; aqui vale qualquer item de `#minecraft:saplings`, e todas viram a mesma muda de fazenda, que cresce como carvalho.
