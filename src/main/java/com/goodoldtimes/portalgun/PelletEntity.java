@@ -1,5 +1,6 @@
 package com.goodoldtimes.portalgun;
 
+import java.util.Comparator;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
@@ -11,18 +12,24 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -32,8 +39,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The energy pellet ({@code docs/modpack/portal-gun-energia.md}, section "Esfera de energia"): flies
- * straight with no gravity, turns back from block faces and, when its life is over, fades, bursts
- * and tells its launcher. The server decides everything; the client only moves it for the renderer.
+ * straight with no gravity, turns back from block faces, kills the living thing it touches, stays in
+ * a catcher it flies into and, when its life is over, fades, bursts and tells its launcher. The server decides everything; the client only moves it for the renderer.
  * Its box is flat, at the height its path is traced from.
  */
 public class PelletEntity extends Entity {
@@ -46,6 +53,10 @@ public class PelletEntity extends Entity {
 	private static final double TRAIL = 0.25;
 	/** A fading pellet leaves one puff fewer than its fade counter divided by this. */
 	private static final int PUFF_PERIOD = 4;
+
+	/** A player touched leaves with the pellet's horizontal speed times this, and this much faster upward. */
+	private static final double PLAYER_PUSH = 5.0;
+	private static final double PLAYER_LIFT = 0.42;
 
 	/** The fade counter, for the renderer. */
 	private static final EntityDataAccessor<Integer> FADE = SynchedEntityData.defineId(PelletEntity.class, EntityDataSerializers.INT);
@@ -143,8 +154,67 @@ public class PelletEntity extends Entity {
 	private void meetWhatIsAhead(ServerLevel level) {
 		Vec3 from = position();
 		Vec3 to = from.add(getDeltaMovement());
-		Optional<BlockHitResult> face = PortalGunEnergy.trace(level, from, to, (state, hit) -> false);
-		face.ifPresent(this::bounceOff);
+		Optional<BlockHitResult> face = PortalGunEnergy.trace(level, from, to,
+				(state, hit) -> isCatcher(state) && meetCatcher(state, hit) == PelletRule.Catch.PASS);
+		Vec3 end = face.map(BlockHitResult::getLocation).orElse(to);
+		Optional<PortalGunEnergy.Met> nearest = PortalGunEnergy.entitiesOnTheWay(level, this, from, end).stream()
+				.min(Comparator.comparingDouble(met -> met.at().distanceToSqr(from)));
+		if (nearest.isPresent()) {
+			// As in the original, the block face of this tick does not count then, whatever the entity is.
+			if (nearest.get().entity() instanceof LivingEntity living) {
+				kill(level, living);
+			}
+			return;
+		}
+		face.ifPresent(hit -> meetBlock(level, hit));
+	}
+
+	private static boolean isCatcher(BlockState state) {
+		return state.getBlock() instanceof PelletDeviceBlock device && device.kind() == PelletDeviceBlock.Kind.CATCHER;
+	}
+
+	private PelletRule.Catch meetCatcher(BlockState state, BlockHitResult hit) {
+		Vec3 velocity = getDeltaMovement();
+		return PelletRule.catcher(
+				PelletRule.speedIntoFace(state.getValue(FaceDeviceBlock.FACING).get3DDataValue(), velocity.x, velocity.y, velocity.z),
+				FaceDeviceBlock.isActive(state), blockPosition().equals(hit.getBlockPos()));
+	}
+
+	/** A catcher that can takes the pellet, whose launcher is not told; any other face turns it back. */
+	private void meetBlock(ServerLevel level, BlockHitResult hit) {
+		BlockState state = level.getBlockState(hit.getBlockPos());
+		if (isCatcher(state) && meetCatcher(state, hit) == PelletRule.Catch.CATCH
+				&& level.getBlockEntity(hit.getBlockPos()) instanceof PelletDeviceBlockEntity catcher) {
+			catcher.take(level, launcher);
+			play(PortalGunSounds.PELLET_CAUGHT, PortalGunSounds.VOLUME_PELLET_CAUGHT, randomPitch());
+			discard();
+			return;
+		}
+		bounceOff(hit);
+	}
+
+	/**
+	 * {@link PelletRule#KILL_MODE}: the living thing is left with a health of 1 and then hurt, which
+	 * kills it with the game's own death sound and drops. A player is thrown along the pellet's way;
+	 * anything else is gone at once in a puff, dead or not.
+	 */
+	private void kill(ServerLevel level, LivingEntity living) {
+		if (living.isAlive()) {
+			living.setHealth(1.0F);
+			living.hurtServer(level, level.damageSources().thrown(this, null), PelletRule.KILL_DAMAGE);
+		}
+		if (living instanceof Player) {
+			Vec3 velocity = getDeltaMovement();
+			living.setDeltaMovement(velocity.x * PLAYER_PUSH, PortalTravel.movement(living).y + PLAYER_LIFT, velocity.z * PLAYER_PUSH);
+			if (living instanceof ServerPlayer player) {
+				player.connection.send(new ClientboundSetEntityMotionPacket(player));
+			}
+			burst(level, PortalGunSounds.VOLUME_PELLET_BURST);
+			return;
+		}
+		level.broadcastEntityEvent(living, EntityEvent.POOF);
+		living.discard();
+		burst(level, PortalGunSounds.VOLUME_PELLET_BURST_KILL);
 	}
 
 	private void bounceOff(BlockHitResult hit) {

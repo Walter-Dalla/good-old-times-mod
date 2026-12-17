@@ -6,6 +6,7 @@ import java.util.List;
 import com.goodoldtimes.portalgun.FaceDeviceBlock;
 import com.goodoldtimes.portalgun.PelletDeviceBlockEntity;
 import com.goodoldtimes.portalgun.PelletEntity;
+import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunEnergy;
 import com.goodoldtimes.portalgun.rule.PelletRule;
 
@@ -16,17 +17,25 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -286,6 +295,176 @@ public class PortalGunEnergyGameTests {
 		helper.succeed();
 	}
 
+	/** A cow in the way is gone with the pellet, and the launcher waits to fire again. */
+	@GameTest(maxTicks = 60)
+	public void pelletKillsACowItTouches(GameTestHelper helper) {
+		BlockPos launcher = new BlockPos(3, 2, 1);
+		PelletEntity pellet = launch(helper, launcher);
+		helper.setBlock(new BlockPos(3, 1, 4), Blocks.STONE);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 2, 4));
+		helper.succeedWhen(() -> {
+			check(helper, pellet.isRemoved(), "the pellet flies on");
+			check(helper, cow.isRemoved() && cow.isDeadOrDying(), "the cow is there: " + cow);
+			check(helper, pellet.bounces() == 0 && pellet.fadeTicks() == 0, "the pellet did not end on the cow");
+			check(helper, launcherState(helper, launcher).refire() > 0, "the launcher was not told");
+		});
+	}
+
+	/** A survival player in the way dies and is thrown along the pellet's way and up, but is not removed. */
+	@GameTest
+	public void pelletKillsAndThrowsAPlayer(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+			// Until its client says it has loaded, nothing hurts a player.
+			player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+			player.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 3.5)));
+			PelletEntity pellet = launch(helper, new BlockPos(3, 2, 1));
+			for (int i = 0; i < 10 && !pellet.isRemoved(); i++) {
+				pellet.tick();
+			}
+			check(helper, pellet.isRemoved(), "the pellet flies on");
+			check(helper, player.isDeadOrDying() && !player.isRemoved(), "health " + player.getHealth());
+			Vec3 thrown = new Vec3(0.0, 0.42, 5.0 * PelletRule.SPEED);
+			check(helper, player.getDeltaMovement().distanceTo(thrown) < 1.0E-6, "thrown at " + player.getDeltaMovement() + ", not " + thrown);
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** A catcher facing the pellet takes it: it lights the lamp behind its support and its launcher does not wait to fire again. */
+	@GameTest(maxTicks = 60)
+	public void catcherTakesThePelletAndPowersALamp(GameTestHelper helper) {
+		BlockPos launcher = new BlockPos(3, 2, 1);
+		BlockPos catcher = new BlockPos(3, 2, 4);
+		placeCatcher(helper, catcher);
+		helper.setBlock(catcher.south(2), Blocks.REDSTONE_LAMP);
+		PelletEntity pellet = launch(helper, launcher);
+		helper.succeedWhen(() -> {
+			check(helper, pellet.isRemoved(), "the pellet flies on");
+			helper.assertBlockProperty(catcher, FaceDeviceBlock.ACTIVE, true);
+			helper.assertBlockProperty(catcher.south(2), RedstoneLampBlock.LIT, true);
+			check(helper, pellet.bounces() == 0, "bounces " + pellet.bounces());
+			check(helper, launcherState(helper, launcher).equals(PelletRule.Launcher.IDLE), "the launcher " + launcherState(helper, launcher));
+			CompoundTag saved = helper.getBlockEntity(catcher, PelletDeviceBlockEntity.class).saveCustomOnly(helper.getLevel().registryAccess());
+			check(helper, saved.read("origin", BlockPos.CODEC).filter(helper.absolutePos(launcher)::equals).isPresent(), "saved " + saved);
+			check(helper, saved.getBooleanOr("active", false), "saved " + saved);
+		});
+	}
+
+	/** A catcher that holds a pellet turns a second one back. */
+	@GameTest(maxTicks = 60)
+	public void fullCatcherTurnsAPelletBack(GameTestHelper helper) {
+		BlockPos catcher = new BlockPos(3, 2, 4);
+		placeCatcher(helper, catcher);
+		fill(helper, catcher, helper.absolutePos(new BlockPos(3, 2, 1)));
+		PelletEntity pellet = launch(helper, new BlockPos(3, 2, 1));
+		helper.succeedWhen(() -> {
+			check(helper, pellet.bounces() == 1 && pellet.getDeltaMovement().z < 0.0, "bounces " + pellet.bounces());
+			pellet.discard();
+		});
+	}
+
+	/** A click lets nothing go; a sneaking click, with a gun in hand, puts the pellet out of the catcher's face and turns it off. */
+	@GameTest
+	public void sneakClickReleasesThePellet(GameTestHelper helper) {
+		BlockPos launcher = new BlockPos(3, 2, 1);
+		BlockPos catcher = new BlockPos(3, 2, 5);
+		placeCatcher(helper, catcher);
+		fill(helper, catcher, helper.absolutePos(launcher));
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.snapTo(helper.absoluteVec(new Vec3(6.5, 2.0, 4.5)));
+			click(helper, player, catcher);
+			check(helper, helper.getEntities(PortalGunEnergy.ENERGY_PELLET).isEmpty(), "a plain click let the pellet go");
+			player.setShiftKeyDown(true);
+			click(helper, player, catcher);
+			List<PelletEntity> pellets = helper.getEntities(PortalGunEnergy.ENERGY_PELLET);
+			check(helper, pellets.size() == 1, "pellets " + pellets);
+			helper.assertBlockProperty(catcher, FaceDeviceBlock.ACTIVE, false);
+			Vec3 born = Vec3.atCenterOf(helper.absolutePos(catcher)).add(0.0, 0.0, -0.5 - PelletRule.START_GAP);
+			check(helper, pellets.getFirst().position().distanceTo(born) < 1.0E-6, "born at " + pellets.getFirst().position());
+			check(helper, pellets.getFirst().getDeltaMovement().z < 0.0, "speed " + pellets.getFirst().getDeltaMovement());
+			TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+			pellets.getFirst().saveWithoutId(saved);
+			check(helper, saved.buildResult().read("launcher", BlockPos.CODEC).filter(helper.absolutePos(launcher)::equals).isPresent(),
+					"the pellet forgot its launcher");
+			click(helper, player, catcher);
+			check(helper, helper.getEntities(PortalGunEnergy.ENERGY_PELLET).size() == 1, "an empty catcher let a pellet go");
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+			helper.killAllEntitiesOfClass(PelletEntity.class);
+		}
+		helper.succeed();
+	}
+
+	/** A dropped item and an arrow in the way neither stop the pellet nor suffer. */
+	@GameTest(maxTicks = 60)
+	public void pelletPassesAnItemOnTheFloor(GameTestHelper helper) {
+		PelletEntity pellet = launch(helper, new BlockPos(3, 2, 1));
+		ItemEntity item = helper.spawnItem(Items.STICK, new Vec3(3.5, 2.4, 3.5));
+		Arrow arrow = helper.spawn(EntityTypes.ARROW, new Vec3(3.5, 2.5, 4.5));
+		for (Entity entity : List.of(item, arrow)) {
+			entity.setNoGravity(true);
+			entity.setDeltaMovement(Vec3.ZERO);
+		}
+		double beyond = helper.absoluteVec(new Vec3(3.5, 2.5, 5.5)).z;
+		helper.succeedWhen(() -> {
+			check(helper, !pellet.isRemoved() && pellet.getZ() > beyond, "the pellet is at " + pellet.position());
+			check(helper, pellet.bounces() == 0 && !item.isRemoved() && !arrow.isRemoved(), "the pellet met something");
+			pellet.discard();
+			arrow.discard();
+		});
+	}
+
+	/** A pellet that meets the edge of an empty catcher flies on through it, with no bounce, and the catcher stays empty. */
+	@GameTest(maxTicks = 60)
+	public void pelletPassesACatcherMetFromTheSide(GameTestHelper helper) {
+		BlockPos catcher = new BlockPos(3, 2, 3);
+		helper.setBlock(catcher.east(), Blocks.STONE);
+		helper.setBlock(catcher, PortalGunEnergy.PELLET_CATCHER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.WEST));
+		PelletEntity pellet = launch(helper, new BlockPos(3, 2, 1));
+		pellet.setPos(pellet.position().add(0.375, 0.0, 0.0));
+		double beyond = helper.absoluteVec(new Vec3(3.5, 2.5, 5.5)).z;
+		helper.succeedWhen(() -> {
+			check(helper, !pellet.isRemoved() && pellet.getZ() > beyond, "the pellet is at " + pellet.position());
+			check(helper, pellet.bounces() == 0, "bounces " + pellet.bounces());
+			helper.assertBlockProperty(catcher, FaceDeviceBlock.ACTIVE, false);
+			pellet.discard();
+		});
+	}
+
+	/** A pellet just out of a launcher with no signal at {@code launcher}, flying south. */
+	private static PelletEntity launch(GameTestHelper helper, BlockPos launcher) {
+		placeLauncher(helper, launcher, false);
+		return PelletEntity.launch(helper.getLevel(), helper.absolutePos(launcher), Direction.SOUTH, helper.absolutePos(launcher));
+	}
+
+	/** A catcher that looks north, on stone. */
+	private static void placeCatcher(GameTestHelper helper, BlockPos at) {
+		helper.setBlock(at.south(), Blocks.STONE);
+		helper.setBlock(at, PortalGunEnergy.PELLET_CATCHER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.NORTH));
+	}
+
+	/** The catcher at {@code at} holds a pellet of {@code launcher}. */
+	private static void fill(GameTestHelper helper, BlockPos at, BlockPos launcher) {
+		helper.setBlock(at, helper.getBlockState(at).setValue(FaceDeviceBlock.ACTIVE, true));
+		CompoundTag saved = new CompoundTag();
+		saved.putBoolean("active", true);
+		saved.store("origin", BlockPos.CODEC, launcher);
+		load(helper, helper.getBlockEntity(at, PelletDeviceBlockEntity.class), saved);
+	}
+
+	/** A right-click of {@code player}, a portal gun in hand, on the north face of {@code pos}. */
+	private static void click(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+		ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
+		player.setItemInHand(InteractionHand.MAIN_HAND, gun);
+		BlockPos absolute = helper.absolutePos(pos);
+		player.gameMode.useItemOn(player, helper.getLevel(), gun, InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(absolute).relative(Direction.NORTH, 0.5), Direction.NORTH, absolute, false));
+	}
+
 	/** A launcher that looks south, on stone, with or without a block of redstone on top. */
 	private static void placeLauncher(GameTestHelper helper, BlockPos at, boolean powered) {
 		helper.setBlock(at.north(), Blocks.STONE);
@@ -365,8 +544,12 @@ public class PortalGunEnergyGameTests {
 		helper.setBlock(pos.below(), Blocks.STONE);
 		helper.setBlock(pos, block);
 		BlockEntity device = helper.getBlockEntity(pos, BlockEntity.class);
-		device.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+		load(helper, device, saved);
 		return device;
+	}
+
+	private static void load(GameTestHelper helper, BlockEntity device, CompoundTag saved) {
+		device.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {

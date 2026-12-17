@@ -57,6 +57,23 @@ public class PelletDeviceBlockEntity extends BlockEntity {
 		}
 	}
 
+	/** The catcher takes a pellet that came from {@code launcher}, and turns on. */
+	void take(ServerLevel level, @Nullable BlockPos launcher) {
+		holding = true;
+		origin = launcher;
+		setChanged();
+		FaceDeviceBlock.setActive(level, worldPosition, getBlockState(), true);
+	}
+
+	/** The catcher puts its pellet back in flight, still of the launcher it came from, and turns off. */
+	void release(ServerLevel level) {
+		PelletEntity.launch(level, worldPosition, getBlockState().getValue(FaceDeviceBlock.FACING), origin);
+		holding = false;
+		origin = null;
+		setChanged();
+		FaceDeviceBlock.setActive(level, worldPosition, getBlockState(), false);
+	}
+
 	/** A launcher's state. */
 	public PelletRule.Launcher launcher() {
 		return launcher;

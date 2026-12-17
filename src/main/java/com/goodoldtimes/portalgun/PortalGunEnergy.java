@@ -1,14 +1,19 @@
 package com.goodoldtimes.portalgun;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiPredicate;
+
+import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.portalgun.rule.BeamRule;
 import com.goodoldtimes.portalgun.rule.PelletRule;
 
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Direction;
@@ -16,8 +21,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
@@ -25,6 +32,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -75,6 +83,7 @@ public final class PortalGunEnergy {
 	}
 
 	public static void register() {
+		UseBlockCallback.EVENT.register(PelletDeviceBlock::sneakingClick);
 		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, PELLET_LAUNCHER_ITEM, PELLET_CATCHER_ITEM, HEAT_BEAM_EMITTER_ITEM,
 				HEAT_BEAM_RECEIVER_ITEM, HEAT_BEAM_SENSOR_ITEM);
 	}
@@ -96,6 +105,26 @@ public final class PortalGunEnergy {
 			return hit == null || passes.test(state, hit) ? null : hit;
 		}, world -> null);
 		return Optional.ofNullable(met).filter(hit -> hit.getType() != HitResult.Type.MISS);
+	}
+
+	/** An entity on the way of a pellet or a beam, and where its grown box is met. */
+	record Met(Entity entity, Vec3 at) {
+	}
+
+	/**
+	 * The entities whose box, grown by {@link BeamRule#MARGIN} on every side, the line crosses, in any
+	 * order. Only those a click or a blow reaches count, and no arrow: so no dropped item, experience
+	 * orb or thrown thing either. A line that starts inside a grown box meets it where it leaves.
+	 */
+	static List<Met> entitiesOnTheWay(Level level, @Nullable Entity except, Vec3 from, Vec3 to) {
+		return level.getEntities(except, new AABB(from, to).inflate(BeamRule.MARGIN),
+				entity -> entity.isPickable() && !entity.isSpectator() && !(entity instanceof AbstractArrow)).stream()
+				.flatMap(entity -> {
+					AABB box = entity.getBoundingBox().inflate(BeamRule.MARGIN);
+					Optional<Vec3> at = box.contains(from) ? box.clip(to, from) : box.clip(from, to);
+					return at.map(point -> new Met(entity, point)).stream();
+				})
+				.toList();
 	}
 
 	/** The item of a device; it does not stack, as in the original. */
