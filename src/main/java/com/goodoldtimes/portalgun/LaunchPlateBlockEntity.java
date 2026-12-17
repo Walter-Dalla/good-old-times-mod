@@ -174,7 +174,7 @@ public class LaunchPlateBlockEntity extends BlockEntity {
 	 * when it stops rising.
 	 */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, LaunchPlateBlockEntity plate) {
-		if (plate.pair == null || level.isLoaded(plate.pair) && plate.other() == null) {
+		if (plate.pair == null || level.hasChunkAt(plate.pair) && plate.other() == null) {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			return;
 		}

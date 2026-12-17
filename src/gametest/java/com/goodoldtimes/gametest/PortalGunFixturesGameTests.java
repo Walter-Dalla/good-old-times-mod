@@ -501,7 +501,7 @@ public class PortalGunFixturesGameTests {
 				.thenExecute(() -> {
 					helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, cell);
 					check(helper, far.equals(plate.pair()), "pair " + plate.pair());
-					check(helper, !helper.getLevel().isLoaded(far), "the far chunk was loaded");
+					check(helper, !helper.getLevel().hasChunkAt(far), "the far chunk was loaded");
 				})
 				.thenSucceed();
 	}
