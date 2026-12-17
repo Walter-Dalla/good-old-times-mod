@@ -325,6 +325,33 @@ public class PortalGunFixturesGameTests {
 	}
 
 	/**
+	 * One item per indicator broken by a player, in survival and in creative, or replaced by a
+	 * command's block; a change of its light drops none.
+	 */
+	@GameTest
+	public void indicatorDropsOneItemHoweverRemoved(GameTestHelper helper) {
+		ServerPlayer player = playerAt(helper, new BlockPos(2, 2, 0));
+		BlockPos cell = new BlockPos(2, 2, 2);
+		BlockPos at = helper.absolutePos(cell);
+		helper.setBlock(new BlockPos(2, 2, 3), Blocks.STONE);
+		BlockState state = PortalGunFixtures.SIGNAL_INDICATOR.defaultBlockState();
+		for (GameType mode : List.of(GameType.SURVIVAL, GameType.CREATIVE)) {
+			helper.setBlock(cell, state);
+			player.setGameMode(mode);
+			check(helper, player.gameMode.destroyBlock(at), "not broken in " + mode);
+			helper.assertItemEntityCountIs(PortalGunFixtures.SIGNAL_INDICATOR_ITEM, cell, 2.0, 1);
+			helper.killAllEntitiesOfClass(ItemEntity.class);
+		}
+		helper.setBlock(cell, state);
+		helper.setBlock(cell, state.setValue(SignalIndicatorBlock.LIT, true));
+		helper.assertItemEntityCountIs(PortalGunFixtures.SIGNAL_INDICATOR_ITEM, cell, 2.0, 0);
+		helper.setBlock(cell, Blocks.AIR);
+		helper.assertItemEntityCountIs(PortalGunFixtures.SIGNAL_INDICATOR_ITEM, cell, 2.0, 1);
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/**
 	 * On a floor the clicked cell is the first and the next one ahead of the player the top, with the
 	 * type of that direction, for the four directions; one cell without support and nothing is placed.
 	 */

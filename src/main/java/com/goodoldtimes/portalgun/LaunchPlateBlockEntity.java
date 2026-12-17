@@ -20,7 +20,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -195,7 +194,7 @@ public class LaunchPlateBlockEntity extends BlockEntity {
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		super.preRemoveSideEffects(pos, state);
 		if (level != null && pair != null && plane.top()) {
-			Block.popResource(level, pos, new ItemStack(PortalGunFixtures.LAUNCH_PLATE_ITEM));
+			RemovalDrop.drop(level, pos, PortalGunFixtures.LAUNCH_PLATE_ITEM);
 		}
 	}
 

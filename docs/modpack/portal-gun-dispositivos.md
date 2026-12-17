@@ -163,7 +163,7 @@ Botas com a proteção das de diamante (3 pontos de armadura) que nunca se gasta
 
 ## Indicador de sinal
 
-Uma placa fina presa à face lateral de um bloco opaco. Fica acesa enquanto o bloco atrás dela recebe sinal de redstone, ou quando esse bloco está sobre uma pedra luminosa que recebe sinal forte. O sinal é lido a cada tique, sem esperar o aviso de um vizinho. Só mostra o estado, não emite sinal. Solta-se como item quando perde o apoio. Dureza 0,3, som de metal e luz 7, acesa ou apagada; nem pistão nem água a tiram do lugar. Areia, areia vermelha ou cascalho logo acima cai quando ela é colocada ou quando um vizinho dela muda.
+Uma placa fina presa à face lateral de um bloco opaco. Fica acesa enquanto o bloco atrás dela recebe sinal de redstone, ou quando esse bloco está sobre uma pedra luminosa que recebe sinal forte. O sinal é lido a cada tique, sem esperar o aviso de um vizinho. Só mostra o estado, não emite sinal. Sai quando perde o apoio. Solta um único item seja como for que saia, inclusive quebrada no modo criativo. Dureza 0,3, som de metal e luz 7, acesa ou apagada; nem pistão nem água a tiram do lugar. Areia, areia vermelha ou cascalho logo acima cai quando ela é colocada ou quando um vizinho dela muda.
 
 ## Rádio
 

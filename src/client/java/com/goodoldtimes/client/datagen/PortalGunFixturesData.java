@@ -129,7 +129,7 @@ final class PortalGunFixturesData {
 		}
 	}
 
-	/** The emitter and the indicator drop themselves; the veil drops nothing and the plate drops its item by itself. */
+	/** The emitter and the indicator drop themselves; the veil drops nothing; the indicator and the plate drop their item by themselves. */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -138,7 +138,7 @@ final class PortalGunFixturesData {
 		@Override
 		public void generate() {
 			dropSelf(PortalGunFixtures.DISSOLVING_FIELD_EMITTER);
-			dropSelf(PortalGunFixtures.SIGNAL_INDICATOR);
+			add(PortalGunFixtures.SIGNAL_INDICATOR, noDrop());
 			add(PortalGunFixtures.DISSOLVING_FIELD, noDrop());
 			add(PortalGunFixtures.LAUNCH_PLATE, noDrop());
 		}

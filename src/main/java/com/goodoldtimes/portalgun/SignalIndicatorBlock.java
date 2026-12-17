@@ -81,9 +81,15 @@ public class SignalIndicatorBlock extends HorizontalDirectionalBlock {
 		}
 		FallingAbove.drop(level, pos);
 		if (!hasWall(level, pos, state.getValue(FACING))) {
-			dropResources(state, level, pos);
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE_ALL);
 		}
+	}
+
+	/** The only place its item drops from. */
+	@Override
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+		RemovalDrop.drop(level, pos, PortalGunFixtures.SIGNAL_INDICATOR_ITEM);
 	}
 
 	@Override
