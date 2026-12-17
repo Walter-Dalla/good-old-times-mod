@@ -4,6 +4,16 @@ Fonte: **Portal Gun 1.2.5v1** (iChun), do modpack FTB Retro SSP, lido como espec
 
 Código, sem classes do jogo, em `com.goodoldtimes.portalgun.rule`: `PelletRule` (a esfera, o lançador e o receptor) e `BeamRule` (o feixe).
 
+## Aparelhos de face
+
+No original, o lançador, o receptor de esferas, o emissor, o receptor e o sensor de feixe são variações de um bloco só, e por isso dividem estas regras (`FaceDeviceBlock`):
+
+- São postos só na face de um bloco opaco inteiro e olham para longe dele. Quando esse bloco some, o aparelho cai como item. O item não empilha.
+- Dureza 0,5, som de metal e luz 7 (metade de 15, arredondada para baixo), ligados ou não.
+- Areia, areia vermelha ou cascalho logo acima de um aparelho começam a cair quando ele é posto ou quando um vizinho dele muda, como acima de um portal. Sobre o lançador, que é um cubo inteiro, a areia pousa de volta e cai de novo, sem parar.
+- O receptor de esferas, o receptor e o sensor de feixe dão, enquanto ligados, sinal fraco para todos os lados e sinal forte para o bloco de apoio.
+- O lançador é um cubo inteiro; o receptor de esferas, uma placa de 0,25; o emissor e o receptor de feixe, placas de 0,1 sem colisão; o sensor, uma caixa de 0,4 x 0,4 que sai 0,65 do apoio.
+
 ## Esfera de energia
 
 Regra em `PelletRule`. Uma esfera de 0,4 bloco que voa em linha reta, sem gravidade, a 0,2751 bloco por tique, e mata o que toca.

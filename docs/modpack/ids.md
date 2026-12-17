@@ -1062,6 +1062,18 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:pellet_launcher` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_launcher` | item | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_catcher` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_catcher` | item | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_emitter` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_emitter` | item | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_receiver` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_receiver` | item | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_sensor` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_sensor` | item | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_device` | entidade de bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_device` | entidade de bloco | `portalgun` | portalgun-devices |
 
 ### Portal Gun: torretas
 

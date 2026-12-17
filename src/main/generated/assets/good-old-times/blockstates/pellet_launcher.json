@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "good-old-times:block/pellet_launcher",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "good-old-times:block/pellet_launcher",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "good-old-times:block/pellet_launcher"
+    },
+    "facing=south": {
+      "model": "good-old-times:block/pellet_launcher",
+      "y": 180
+    },
+    "facing=up": {
+      "model": "good-old-times:block/pellet_launcher",
+      "x": 270
+    },
+    "facing=west": {
+      "model": "good-old-times:block/pellet_launcher",
+      "y": 270
+    }
+  }
+}
