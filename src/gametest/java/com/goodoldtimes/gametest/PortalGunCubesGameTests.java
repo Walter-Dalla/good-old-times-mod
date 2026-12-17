@@ -140,6 +140,7 @@ public class PortalGunCubesGameTests {
 		hit(helper, quick, 1);
 		check(helper, quick.isRemoved() && dropped(helper, PortalGunCubes.PRISM_CUBE) == 1,
 				dropped(helper, PortalGunCubes.PRISM_CUBE) + " items after the fifth hit");
+		checkDropNear(helper, quick.getBoundingBox().getCenter());
 		hit(helper, slow, CubeRule.HITS - 1);
 		helper.startSequence()
 				.thenExecuteAfter(CubeRule.HIT_WINDOW + 1, () -> {
@@ -555,6 +556,7 @@ public class PortalGunCubesGameTests {
 		hit(helper, radio, 2);
 		check(helper, radio.isRemoved(), "a blow left it");
 		check(helper, dropped(helper, PortalGunCubes.RADIO_ITEM) == 1, dropped(helper, PortalGunCubes.RADIO_ITEM) + " radios dropped");
+		checkDropNear(helper, radio.position());
 		helper.succeed();
 	}
 
@@ -856,6 +858,16 @@ public class PortalGunCubesGameTests {
 		for (int i = 0; i < times; i++) {
 			entity.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 1.0F);
 		}
+	}
+
+	/** The one item in the room, dropped in this tick, is 0.15 to 0.85 of a block from {@code from} on each axis and cannot be picked up yet. */
+	private static void checkDropNear(GameTestHelper helper, Vec3 from) {
+		ItemEntity item = entities(helper, ItemEntity.class).getFirst();
+		Vec3 offset = item.position().subtract(from);
+		for (double axis : new double[] {offset.x, offset.y, offset.z}) {
+			check(helper, axis > 0.15 - CLOSE && axis < 0.85 + CLOSE, "the item is " + offset + " away");
+		}
+		check(helper, item.hasPickUpDelay(), "the item can be picked up at once");
 	}
 
 	/** How many {@code item} lie in the room. */

@@ -299,7 +299,7 @@ public class CubeEntity extends Entity {
 				level.sendParticles(ParticleTypes.POOF, getRandomX(1.0), getY(random.nextDouble()), getRandomZ(1.0), 0,
 						random.nextGaussian() * PARTICLE_SPEED, random.nextGaussian() * PARTICLE_SPEED, random.nextGaussian() * PARTICLE_SPEED, 1.0);
 			}
-			spawnAtLocation(level, PortalGunCubes.cube(kind()));
+			PortalGunCubes.dropNear(level, getEyePosition(), PortalGunCubes.cube(kind()));
 			discard();
 		}
 		return false;

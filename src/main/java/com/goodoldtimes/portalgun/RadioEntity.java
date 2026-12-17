@@ -123,7 +123,7 @@ public class RadioEntity extends Entity {
 			return false;
 		}
 		discard();
-		spawnAtLocation(level, PortalGunCubes.RADIO_ITEM);
+		PortalGunCubes.dropNear(level, position(), PortalGunCubes.RADIO_ITEM);
 		return true;
 	}
 

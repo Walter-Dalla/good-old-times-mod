@@ -15,14 +15,23 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.phys.Vec3;
 
 /** Registration of the test cubes, their vents, the radio and the music discs. Called from {@link PortalGun#register()}. */
 public final class PortalGunCubes {
+	/** Least distance on each axis at which a broken cube or radio leaves its item, and how much more it may be. */
+	private static final double DROP_OFFSET = 0.15;
+	private static final double DROP_SPREAD = 0.7;
+
 	private static final ResourceKey<EntityType<?>> CUBE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("test_cube"));
 	/** The three cubes, id {@code good-old-times:test_cube}; which one it is, is in its data. Its moves are sent every tick. */
 	public static final EntityType<CubeEntity> TEST_CUBE = Registry.register(BuiltInRegistries.ENTITY_TYPE, CUBE_KEY,
@@ -114,6 +123,19 @@ public final class PortalGunCubes {
 			case FRIENDLY -> FRIENDLY_CUBE_VENT;
 			case PRISM -> PRISM_CUBE_VENT;
 		};
+	}
+
+	/** One {@code item} appears 0.15 to 0.85 of a block from {@code from} on every axis, as a thing that breaks leaves it. */
+	static void dropNear(ServerLevel level, Vec3 from, Item item) {
+		RandomSource random = level.getRandom();
+		ItemEntity dropped = new ItemEntity(level, from.x + dropOffset(random), from.y + dropOffset(random), from.z + dropOffset(random),
+				new ItemStack(item));
+		dropped.setDefaultPickUpDelay();
+		level.addFreshEntity(dropped);
+	}
+
+	private static double dropOffset(RandomSource random) {
+		return DROP_OFFSET + random.nextFloat() * DROP_SPREAD;
 	}
 
 	public static void register() {
