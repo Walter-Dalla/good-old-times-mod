@@ -125,6 +125,8 @@ public final class BeamRule {
 	public enum Target {
 		RECEIVER,
 		SENSOR,
+		/** A portal linked to the moon: the beam ends there with no spark. */
+		MOON_PORTAL,
 		NONE
 	}
 
@@ -143,7 +145,7 @@ public final class BeamRule {
 		/** The entities the line crosses, in any order; a line that starts inside a grown box meets it where it leaves. */
 		List<Touched> entities(Point from, Point to);
 
-		/** The linked portal in {@link Hit#outside}, never one linked to the moon. */
+		/** The linked portal in {@link Hit#outside}, never one linked to the moon, which {@link #target} answers. */
 		Optional<Link> portal(Hit hit);
 
 		/** The centre and the facing of a prism cube; empty = it does not send the beam on, which ends at it. */
@@ -220,7 +222,7 @@ public final class BeamRule {
 	 * Walks the beam of one tick. Each segment traces blocks first and entities after, so a sensor
 	 * behind an entity is still lit; the nearest entity that stops the beam cuts the segment, and
 	 * what is crossed up to there gets its effect. A prism cube sends the beam on only once in a walk;
-	 * met again, it ends the beam without a spark.
+	 * met again, it ends the beam without a spark, since the rest of the way would repeat itself.
 	 */
 	public static Walk walk(Start start, World world) {
 		List<Segment> segments = new ArrayList<>();
@@ -292,10 +294,10 @@ public final class BeamRule {
 	}
 
 	private static void end(Hit hit, Target target, List<Effect> effects) {
-		if (target != Target.NONE) {
+		if (target == Target.RECEIVER || target == Target.SENSOR) {
 			effects.add(new Effect.Activate(hit.outside(), target));
 		}
-		if (target != Target.RECEIVER) {
+		if (target == Target.SENSOR || target == Target.NONE) {
 			effects.add(new Effect.Spark(hit.at()));
 		}
 	}

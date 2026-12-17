@@ -238,6 +238,16 @@ class BeamRuleTest {
 	}
 
 	@Test
+	void aPortalLinkedToTheMoonEndsTheBeamWithoutASpark() {
+		Line line = new Line();
+		line.walls.add(6);
+		line.devices.put(new Cell(5, 64, 0), Target.MOON_PORTAL);
+		Walk walk = BeamRule.walk(EAST, line);
+		assertSegments(walk, 0.1, 6.0);
+		assertEquals(List.of(), walk.effects());
+	}
+
+	@Test
 	void beamAcrossAReceiverDoesNothing() {
 		Line line = new Line();
 		line.walls.add(6);

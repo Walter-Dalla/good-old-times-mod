@@ -75,9 +75,9 @@ O feixe é refeito a cada tique. Ele nasce dentro da célula do emissor, a 0,1 d
 3. **Entidades.** Só depois dos blocos. A entidade mais próxima que para o feixe corta o trecho: cubos, a torreta, o rádio, o bloco agarrado e qualquer outra entidade sólida que não seja criatura (barco, carrinho). Itens, flechas, o pedestal, a esfera de energia e as criaturas não param. As caixas crescem 0,3 para todos os lados. Um sensor que os blocos já tinham deixado passar continua aceso mesmo que uma entidade corte o feixe antes dele.
 4. **Efeitos** em tudo o que foi cruzado até o corte (ver abaixo).
 5. **O fim do trecho:**
-   - um **cubo prisma** cortou o feixe: ele acende, e o próximo trecho sai do centro dele, na direção em que ele está virado (ângulo e inclinação). Cada cubo prisma só serve uma vez por tique; encontrado de novo, o feixe acaba ali sem faísca;
+   - um **cubo prisma** cortou o feixe: ele acende, e o próximo trecho sai do centro dele, na direção em que ele está virado (ângulo e inclinação). Cada cubo prisma só serve uma vez por tique; encontrado de novo, o feixe acaba ali sem faísca. O original segue até os 21 trechos, mas dali em diante só repetiria o mesmo caminho, com os mesmos efeitos, e o desenho dele também para ali;
    - **outra entidade** cortou o feixe: ele acaba ali, com uma faísca branca;
-   - uma **face de bloco**: decide a célula do lado de fora dessa face. Uma célula de portal ligado: o feixe continua pelo outro portal. Um receptor: acende, sem faísca. Um sensor: acende, com faísca. Qualquer outra coisa: faísca;
+   - uma **face de bloco**: decide a célula do lado de fora dessa face. Uma célula de portal ligado: o feixe continua pelo outro portal. Um receptor: acende, sem faísca. Um sensor: acende, com faísca. Um portal ligado à lua: o feixe acaba ali, sem faísca e sem acender nada. Qualquer outra coisa, um portal sem ligação inclusive: faísca;
    - **nada** em 39,99 blocos: o feixe acaba no ar, sem faísca.
 
 Um feixe que só cruza a célula de um receptor e acaba em outro lugar não faz nada com ele. Dois portais de frente um para o outro prendem o feixe até os 21 trechos.
