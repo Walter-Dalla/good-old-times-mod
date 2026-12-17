@@ -20,6 +20,7 @@ class ForesterRuleTest {
 	private static final String RUBBER_GERMLING = "good-old-times:rubber_germling";
 	private static final String RUBBER_WOOD = "good-old-times:rubber_wood";
 	private static final String WHEAT = "minecraft:wheat";
+	private static final String PROPAGULE = "minecraft:mangrove_propagule";
 	/** The first and the last cell of a pass that this test plants in. */
 	private static final Cell FIRST = new Cell(-10, -1, -9);
 	private static final Cell LAST = new Cell(10, 1, 10);
@@ -27,7 +28,7 @@ class ForesterRuleTest {
 	private static final class FakeHost implements ForesterRule.Host {
 		private static final Map<String, String> GROWN = Map.of(OAK_SAPLING, "minecraft:oak_log",
 				"minecraft:birch_sapling", "minecraft:birch_log", SAPLING_GERMLING, "minecraft:oak_log",
-				RUBBER_GERMLING, RUBBER_WOOD, WHEAT, WHEAT);
+				RUBBER_GERMLING, RUBBER_WOOD, WHEAT, WHEAT, PROPAGULE, "minecraft:mangrove_roots");
 
 		final Map<Cell, String> blocks = new HashMap<>();
 		final Map<Cell, Integer> ages = new HashMap<>();
@@ -52,7 +53,7 @@ class ForesterRuleTest {
 
 		@Override
 		public boolean isSapling(int dx, int dy, int dz) {
-			return idAt(dx, dy, dz).endsWith("_sapling");
+			return idAt(dx, dy, dz).endsWith("_sapling") || idAt(dx, dy, dz).equals(PROPAGULE);
 		}
 
 		@Override
@@ -174,6 +175,15 @@ class ForesterRuleTest {
 		forester.fire();
 		assertEquals(List.of(FIRST, LAST), host.grown, "the search goes on past a failed growth");
 		assertEquals(10, host.count);
+	}
+
+	@Test
+	void treeThatLeavesNoLogStillUsesTheCatalyst() {
+		host.blocks.put(FIRST, PROPAGULE);
+		host.blocks.put(LAST, OAK_SAPLING);
+		forester.fire();
+		assertEquals(List.of(FIRST), host.grown, "the search ends at the tree");
+		assertEquals(9, host.count);
 	}
 
 	@Test

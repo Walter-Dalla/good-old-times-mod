@@ -90,7 +90,8 @@ public final class ForesterRule {
 		}
 		host.grow(dx, dy, dz);
 		return switch (plant) {
-			case TREE -> host.isNaturalLog(dx, dy, dz);
+			// Not "is a log": some trees leave something else there, and would grow for free.
+			case TREE -> plantAt(dx, dy, dz) != Plant.TREE;
 			case RUBBER_TREE -> host.idAt(dx, dy, dz).equals(HarvesterKind.RUBBER_WOOD);
 			case WHEAT -> isWheat(dx, dy, dz) && host.ageAt(dx, dy, dz) == HarvesterKind.WHEAT_RIPE_AGE;
 		};
