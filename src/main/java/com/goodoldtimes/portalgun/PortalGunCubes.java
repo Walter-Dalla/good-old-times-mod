@@ -127,9 +127,13 @@ public final class PortalGunCubes {
 
 	/** One {@code item} appears 0.15 to 0.85 of a block from {@code from} on every axis, as a thing that breaks leaves it. */
 	static void dropNear(ServerLevel level, Vec3 from, Item item) {
+		dropNear(level, from, new ItemStack(item));
+	}
+
+	/** {@link #dropNear(ServerLevel, Vec3, Item)} with a whole stack, as it is. */
+	static void dropNear(ServerLevel level, Vec3 from, ItemStack stack) {
 		RandomSource random = level.getRandom();
-		ItemEntity dropped = new ItemEntity(level, from.x + dropOffset(random), from.y + dropOffset(random), from.z + dropOffset(random),
-				new ItemStack(item));
+		ItemEntity dropped = new ItemEntity(level, from.x + dropOffset(random), from.y + dropOffset(random), from.z + dropOffset(random), stack);
 		dropped.setDefaultPickUpDelay();
 		level.addFreshEntity(dropped);
 	}

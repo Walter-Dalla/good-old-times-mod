@@ -9,6 +9,7 @@ import com.goodoldtimes.portalgun.FaceDeviceBlock;
 import com.goodoldtimes.portalgun.GrabHolding;
 import com.goodoldtimes.portalgun.GrabbedBlockEntity;
 import com.goodoldtimes.portalgun.GunPedestalEntity;
+import com.goodoldtimes.portalgun.LaunchPlateBlock;
 import com.goodoldtimes.portalgun.PelletDeviceBlockEntity;
 import com.goodoldtimes.portalgun.PelletEntity;
 import com.goodoldtimes.portalgun.PortalBlockEntity;
@@ -50,12 +51,17 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -313,6 +319,138 @@ public class PortalGunLinksGameTests {
 				.thenSucceed();
 	}
 
+	/** A cube that falls on a turret knocks it over. */
+	@GameTest(maxTicks = 60)
+	public void cubeDroppedOnATurretKnocksItOver(GameTestHelper helper) {
+		room(helper);
+		TurretEntity turret = turret(helper, Kind.GUARD, new BlockPos(3, 1, 3), 0.0F);
+		cube(helper, new BlockPos(3, 5, 3));
+		helper.succeedWhen(() -> check(helper, turret.isDeadOrDying(), "the turret stands"));
+	}
+
+	/** A cube standing a little away leaves a turret alone; pushed into it, it knocks it over, but not one that is held. */
+	@GameTest(maxTicks = 40)
+	public void cubePushedIntoATurretKnocksItOver(GameTestHelper helper) {
+		room(helper);
+		CubeEntity cube = cube(helper, new BlockPos(2, 1, 2));
+		CubeEntity other = cube(helper, new BlockPos(2, 1, 5));
+		TurretEntity turret = turret(helper, Kind.GUARD, new BlockPos(3, 1, 2), 0.0F);
+		TurretEntity held = turret(helper, Kind.GUARD, new BlockPos(3, 1, 5), 0.0F);
+		for (TurretEntity each : List.of(turret, held)) {
+			each.setPos(each.getX() + 0.1, each.getY(), each.getZ());
+		}
+		held.pickedUp();
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					check(helper, !turret.isDeadOrDying(), "it fell before the push");
+					cube.setDeltaMovement(0.5, 0.0, 0.0);
+					other.setDeltaMovement(0.5, 0.0, 0.0);
+				})
+				.thenExecuteAfter(2, () -> {
+					check(helper, turret.isDeadOrDying(), "the turret stands");
+					check(helper, !held.isDeadOrDying(), "the held turret fell");
+				})
+				.thenSucceed();
+	}
+
+	/** A turret on top of a cube stays there, up. */
+	@GameTest(maxTicks = 40)
+	public void turretStandingOnACubeStays(GameTestHelper helper) {
+		room(helper);
+		CubeEntity cube = cube(helper, new BlockPos(3, 1, 3));
+		TurretEntity turret = turret(helper, Kind.GUARD, new BlockPos(3, 2, 3), 0.0F);
+		helper.startSequence()
+				.thenExecuteAfter(25, () -> {
+					check(helper, !turret.isDeadOrDying(), "the turret fell over");
+					check(helper, Math.abs(turret.getY() - cube.getBoundingBox().maxY) < 1.0E-3, "the turret is at " + helper.relativeVec(turret.position()));
+				})
+				.thenSucceed();
+	}
+
+	/** A cube that stands on a block out of its place, a little off its middle, does not push it aside. */
+	@GameTest(maxTicks = 40)
+	public void cubeOnAGrabbedBlockDoesNotPushIt(GameTestHelper helper) {
+		room(helper);
+		GrabbedBlockEntity block = floatingBlock(helper, new BlockPos(3, 2, 3));
+		Vec3 place = block.position();
+		CubeEntity cube = cube(helper, new BlockPos(3, 3, 3));
+		cube.setPos(cube.getX() + 0.2, cube.getY(), cube.getZ());
+		helper.startSequence()
+				.thenExecuteAfter(15, () -> {
+					check(helper, Math.abs(cube.getY() - block.getBoundingBox().maxY) < 1.0E-3, "the cube is at " + helper.relativeVec(cube.position()));
+					check(helper, block.position().equals(place), "the block went to " + helper.relativeVec(block.position()));
+					block.discard();
+				})
+				.thenSucceed();
+	}
+
+	/** A turret on a floor plate is thrown up and says so. */
+	@GameTest(maxTicks = 40)
+	public void plateLaunchesATurretAndItSpeaks(GameTestHelper helper) {
+		room(helper);
+		BlockPos plate = floorPlate(helper);
+		List<Packet<?>> sent = sentTo(helper, player(helper, new Vec3(1.5, 4.0, 1.5)));
+		TurretEntity turret = turret(helper, Kind.GUARD, plate, 0.0F);
+		double[] highest = {0.0};
+		helper.succeedWhen(() -> {
+			highest[0] = Math.max(highest[0], helper.relativeVec(turret.position()).y);
+			check(helper, highest[0] > 2.0, "it rose to " + highest[0]);
+			check(helper, heard(helper, sent, PortalGunSounds.TURRET_VOICE_LAUNCHED) == 1,
+					"it spoke " + heard(helper, sent, PortalGunSounds.TURRET_VOICE_LAUNCHED) + " times");
+		});
+	}
+
+	/**
+	 * A pedestal in a cell of a floor plate is not thrown, nor is a block a player holds there. The plate
+	 * leaves at the next change beside it, with the pedestal so near, and no plate can be put there again.
+	 */
+	@GameTest(maxTicks = 40)
+	public void plateIgnoresAPedestal(GameTestHelper helper) {
+		room(helper);
+		BlockPos plate = floorPlate(helper);
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity block = GrabbedBlockEntity.lift(helper.getLevel(), inFront(helper, player, Blocks.GOLD_BLOCK));
+		toggle(helper, player);
+		block.setPos(helper.absoluteVec(new Vec3(3.5, 1.1, 4.5)));
+		block.setDeltaMovement(Vec3.ZERO);
+		touch(helper, plate.south(), block);
+		check(helper, block.getDeltaMovement().equals(Vec3.ZERO), "held, the block was thrown: " + block.getDeltaMovement());
+		toggle(helper, player);
+		touch(helper, plate.south(), block);
+		check(helper, block.getDeltaMovement().y > 0.5, "let go, the block was not thrown: " + block.getDeltaMovement());
+		block.discard();
+		helper.setBlock(plate, helper.getBlockState(plate).setValue(LaunchPlateBlock.LAUNCHING, false));
+		GunPedestalEntity pedestal = pedestal(helper, plate);
+		Vec3 place = pedestal.position();
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, plate);
+					check(helper, !helper.getBlockState(plate).getValue(LaunchPlateBlock.LAUNCHING), "the plate launched");
+					check(helper, pedestal.position().equals(place), "the pedestal is at " + helper.relativeVec(pedestal.position()));
+					helper.setBlock(plate.west(), Blocks.STONE);
+					helper.assertBlockPresent(Blocks.AIR, plate);
+					helper.assertBlockPresent(Blocks.AIR, plate.south());
+					usePlate(helper, plate.below());
+					helper.assertBlockPresent(Blocks.AIR, plate);
+				})
+				.thenSucceed();
+	}
+
+	/** A block that falls on a floor plate is thrown up as it is, and does not become a block there. */
+	@GameTest(maxTicks = 60)
+	public void flyingBlockIsLaunchedByAPlateInsteadOfLanding(GameTestHelper helper) {
+		room(helper);
+		BlockPos plate = floorPlate(helper);
+		helper.setBlock(plate.above(3), Blocks.GOLD_BLOCK);
+		GrabbedBlockEntity block = GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(plate.above(3)));
+		helper.succeedWhen(() -> {
+			helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, plate);
+			check(helper, block.getDeltaMovement().y > 0.5, "it moves " + block.getDeltaMovement());
+			check(helper, !block.isRemoved(), "it became a block");
+			block.discard();
+		});
+	}
+
 	private static ChannelKey key(String player) {
 		return new ChannelKey(PortalChannel.SELF, player);
 	}
@@ -361,6 +499,32 @@ public class PortalGunLinksGameTests {
 		GrabbedBlockEntity block = GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(cell));
 		block.setPulled(true);
 		return block;
+	}
+
+	/** A plate on the room's floor with its cells at (3, 1, 3), returned, and the one south of it. */
+	private static BlockPos floorPlate(GameTestHelper helper) {
+		BlockPos first = new BlockPos(3, 1, 3);
+		usePlate(helper, first.below());
+		helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, first);
+		helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, first.south());
+		return first;
+	}
+
+	/** A player looking south uses a plate item on the top of {@code floor}. */
+	private static void usePlate(GameTestHelper helper, BlockPos floor) {
+		Player user = helper.makeMockPlayer(GameType.SURVIVAL);
+		user.setYRot(0.0F);
+		ItemStack stack = new ItemStack(PortalGunFixtures.LAUNCH_PLATE_ITEM);
+		user.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		BlockPos pos = helper.absolutePos(floor);
+		stack.useOn(new UseOnContext(user, InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.UP, 0.5), Direction.UP, pos, false)));
+	}
+
+	/** What the game does each tick an entity overlaps the cell. */
+	private static void touch(GameTestHelper helper, BlockPos cell, Entity entity) {
+		BlockPos pos = helper.absolutePos(cell);
+		helper.getLevel().getBlockState(pos).entityInside(helper.getLevel(), pos, entity, InsideBlockEffectApplier.NOOP, true);
 	}
 
 	/** A pellet of no launcher that leaves the block at {@code from} to the south. */

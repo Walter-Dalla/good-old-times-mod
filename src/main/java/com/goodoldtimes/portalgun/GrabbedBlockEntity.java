@@ -160,11 +160,12 @@ public class GrabbedBlockEntity extends Entity {
 
 	/**
 	 * Ends the entity as a block at {@code cell}; what was there drops as if broken. Where the block
-	 * cannot be, it drops ({@link #dropAll}) and the cell is left alone. A cell a piston is moving does not stop it.
+	 * cannot be, it drops ({@link #dropAll}) and the cell is left alone. A cell a piston is moving does
+	 * not stop it, nor does a launch plate the entity is well placed on, which launches it instead.
 	 */
 	private void becomeBlock(ServerLevel level, BlockPos cell) {
 		BlockState there = level.getBlockState(cell);
-		if (there.is(Blocks.MOVING_PISTON)) {
+		if (there.is(Blocks.MOVING_PISTON) || level.getBlockEntity(cell) instanceof LaunchPlateBlockEntity plate && plate.suits(this)) {
 			return;
 		}
 		discard();

@@ -113,11 +113,7 @@ public class LaunchPlateBlockEntity extends BlockEntity {
 		if (other == null || !PlateRule.needsPowerMet(needsPower, level.hasNeighborSignal(worldPosition) || level.hasNeighborSignal(other.worldPosition))) {
 			return;
 		}
-		Vec3 speed = PortalTravel.movement(entity);
-		AABB box = entity.getBoundingBox();
-		TravelRule.Body body = new TravelRule.Body(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, speed.x, speed.y, speed.z);
-		if (!PlateRule.suitable(plane, worldPosition.getY() > other.worldPosition.getY(), worldPosition.getX(), worldPosition.getY(),
-				worldPosition.getZ(), body)) {
+		if (!suits(other, entity)) {
 			return;
 		}
 		double lift = PlateRule.lift(plane.set(), entity.onGround());
@@ -132,6 +128,20 @@ public class LaunchPlateBlockEntity extends BlockEntity {
 		other.show(level);
 	}
 
+	/** Whether {@code entity} is where the plate launches it from; its signal is not asked. */
+	boolean suits(Entity entity) {
+		LaunchPlateBlockEntity other = other();
+		return other != null && suits(other, entity);
+	}
+
+	private boolean suits(LaunchPlateBlockEntity other, Entity entity) {
+		Vec3 speed = PortalTravel.movement(entity);
+		AABB box = entity.getBoundingBox();
+		TravelRule.Body body = new TravelRule.Body(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, speed.x, speed.y, speed.z);
+		return PlateRule.suitable(plane, worldPosition.getY() > other.worldPosition.getY(), worldPosition.getX(), worldPosition.getY(),
+				worldPosition.getZ(), body);
+	}
+
 	private void launch(ServerLevel level, Entity entity) {
 		PlateRule.Launch launch = PlateRule.launch(plane.set(), plane.type(), horizontal, vertical, entity instanceof LivingEntity);
 		if (entity instanceof LivingEntity && !entity.isInWater() && !entity.isInLava()) {
@@ -139,6 +149,9 @@ public class LaunchPlateBlockEntity extends BlockEntity {
 		}
 		entity.setDeltaMovement(launch.vx(), launch.vy(), launch.vz());
 		entity.needsSync = true;
+		if (entity instanceof TurretEntity turret && plane.set() != PortalPlane.CEILING) {
+			turret.setLaunched();
+		}
 		if (entity instanceof FallingBlockEntity falling) {
 			// Its age starts again, so that a long flight does not break it.
 			falling.time = 2;

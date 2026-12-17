@@ -31,7 +31,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -45,6 +47,9 @@ public class LaunchPlateBlock extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACE = EnumProperty.create("face", Direction.class);
 	/** Whether the plate shows a launch. */
 	public static final BooleanProperty LAUNCHING = BooleanProperty.create("launching");
+
+	/** A plate on the floor and a pedestal are at least this many blocks apart. */
+	private static final double PEDESTAL_SPACE = 0.4;
 
 	/** A slab a tenth of a block thick on the support's side. */
 	private static final Map<Direction, VoxelShape> SHAPES = Map.of(
@@ -72,9 +77,15 @@ public class LaunchPlateBlock extends BaseEntityBlock {
 
 	/** Whether a plate whose support is on {@code side} may be in the cell at {@code pos}, whatever the cell holds now. */
 	static boolean canStay(Level level, BlockPos pos, Direction side) {
-		// No pedestal exists yet, so none is near.
 		return PlateRule.canStay(level.getBlockState(pos.relative(side)).isSolidRender(), !level.getFluidState(pos).isEmpty(),
-				side == Direction.DOWN, false);
+				side == Direction.DOWN, side == Direction.DOWN && pedestalNear(level, pos));
+	}
+
+	/** Whether a gun pedestal stands nearer than {@link #PEDESTAL_SPACE} to the middle of the cell's floor. */
+	private static boolean pedestalNear(Level level, BlockPos pos) {
+		Vec3 middle = Vec3.atBottomCenterOf(pos);
+		return !level.getEntitiesOfClass(GunPedestalEntity.class, AABB.ofSize(middle, 1.0, 1.0, 1.0),
+				pedestal -> pedestal.distanceToSqr(middle) < PEDESTAL_SPACE * PEDESTAL_SPACE).isEmpty();
 	}
 
 	@Override
@@ -113,14 +124,15 @@ public class LaunchPlateBlock extends BaseEntityBlock {
 	}
 
 	/**
-	 * Anything that touches the cell may be launched, but for the gun's shot, arrows, paintings and
-	 * other hanging entities.
+	 * Anything that touches the cell may be launched, but for the gun's shot, the gun pedestal, what a
+	 * player holds, arrows, paintings and other hanging entities.
 	 */
 	@Override
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects,
 			boolean intersects) {
 		if (level instanceof ServerLevel server && !(entity instanceof PortalProjectileEntity) && !(entity instanceof AbstractArrow)
-				&& !(entity instanceof HangingEntity) && level.getBlockEntity(pos) instanceof LaunchPlateBlockEntity plate) {
+				&& !(entity instanceof HangingEntity) && !(entity instanceof GunPedestalEntity) && !GrabHolding.isHeld(entity)
+				&& level.getBlockEntity(pos) instanceof LaunchPlateBlockEntity plate) {
 			plate.touch(server, entity);
 		}
 	}
