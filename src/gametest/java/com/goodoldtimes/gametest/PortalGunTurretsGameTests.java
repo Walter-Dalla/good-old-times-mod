@@ -1,9 +1,11 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import com.goodoldtimes.portalgun.PortalGunSounds;
 import com.goodoldtimes.portalgun.PortalGunTurrets;
 import com.goodoldtimes.portalgun.TurretBulletEntity;
 import com.goodoldtimes.portalgun.TurretEntity;
@@ -18,8 +20,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
@@ -516,11 +525,38 @@ public class PortalGunTurretsGameTests {
 	}
 
 	/** A player at a place of the test until its end. */
-	private static void listener(GameTestHelper helper, Vec3 at) {
+	private static ServerPlayer listener(GameTestHelper helper, Vec3 at) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setNoGravity(true);
 		player.snapTo(helper.absoluteVec(at));
 		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(player));
+		return player;
+	}
+
+	/** Everything the server sends a player from now on, in order. */
+	private static List<Packet<?>> sentTo(GameTestHelper helper, ServerPlayer player) {
+		List<Packet<?>> sent = new ArrayList<>();
+		// The constructor makes itself the player's connection.
+		new ServerGamePacketListenerImpl(helper.getLevel().getServer(), new Connection(PacketFlow.SERVERBOUND), player,
+				CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+			@Override
+			public void send(Packet<?> packet) {
+				sent.add(packet);
+			}
+		};
+		return sent;
+	}
+
+	/**
+	 * The packets of {@code sound} played within three blocks of a place of the test, so not by another
+	 * test. A packet is up to a block off in x and z where gametests run, and right in y.
+	 */
+	private static List<ClientboundSoundPacket> heard(GameTestHelper helper, List<Packet<?>> sent, SoundEvent sound, Vec3 near) {
+		Vec3 place = helper.absoluteVec(near);
+		return sent.stream().filter(ClientboundSoundPacket.class::isInstance).map(ClientboundSoundPacket.class::cast)
+				.filter(packet -> packet.getSound().value() == sound
+						&& new Vec3(packet.getX(), packet.getY(), packet.getZ()).distanceTo(place) < 3.0)
+				.toList();
 	}
 
 	/** With a player near, none of {@code turrets} starts the song. */
@@ -566,6 +602,25 @@ public class PortalGunTurretsGameTests {
 					check(helper, !through.isRemoved(), "waterlogged bars stopped it");
 					double z = helper.relativeVec(through.position()).z;
 					check(helper, z > 4.0, "the bullet is at z " + z);
+				})
+				.thenSucceed();
+	}
+
+	/** The sound of a hit comes from where the bullet met the cow, not from its feet. One bullet in five hits. */
+	@GameTest
+	public void hitSoundPlaysWhereTheBulletMetTheCow(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(1, 1, 1), 180.0F, PLAIN);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 1, 4));
+		cow.setPermanentlyInvulnerable(true);
+		List<Packet<?>> sent = sentTo(helper, listener(helper, new Vec3(5.5, 1.0, 1.5)));
+		IntStream.range(0, 100).forEach(i -> bullet(helper, guard, new Vec3(3.5, 2.0, 2.5), new Vec3(0.0, 0.0, 2.0)));
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					List<ClientboundSoundPacket> hits = heard(helper, sent, PortalGunSounds.TURRET_BULLET_HIT, new Vec3(3.5, 2.0, 4.0));
+					double height = helper.absoluteVec(new Vec3(3.5, 2.0, 4.0)).y;
+					check(helper, !hits.isEmpty(), "no hit was heard");
+					check(helper, hits.stream().allMatch(hit -> Math.abs(hit.getY() - height) < 0.2), "a hit was heard away from the bullet's height");
 				})
 				.thenSucceed();
 	}

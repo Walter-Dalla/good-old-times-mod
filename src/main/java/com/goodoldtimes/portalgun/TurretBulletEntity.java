@@ -141,24 +141,28 @@ public class TurretBulletEntity extends Entity {
 		Vec3 to = from.add(velocity);
 		BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, this));
 		boolean blockHit = block.getType() != HitResult.Type.MISS;
-		Entity entity = nearest(level, turret, from, blockHit ? block.getLocation() : to);
-		if (entity != null) {
-			return hitEntity(level, turret, entity);
+		Met met = nearest(level, turret, from, blockHit ? block.getLocation() : to);
+		if (met != null) {
+			return hitEntity(level, turret, met.entity(), met.at());
 		}
 		return blockHit && hitBlock(level, block, velocity);
 	}
 
+	/** An entity on the way, and where the way crosses its box. */
+	private record Met(Entity entity, Vec3 at) {
+	}
+
 	/** The nearest entity whose box, grown by {@link BulletRule#MARGIN}, the way crosses. */
-	private @Nullable Entity nearest(ServerLevel level, TurretEntity turret, Vec3 from, Vec3 to) {
+	private @Nullable Met nearest(ServerLevel level, TurretEntity turret, Vec3 from, Vec3 to) {
 		AABB around = getBoundingBox().expandTowards(to.subtract(from)).inflate(BulletRule.MARGIN);
-		Entity nearest = null;
+		Met nearest = null;
 		double distance = Double.MAX_VALUE;
 		for (Entity other : level.getEntities(this, around, other -> other.isPickable() && other != turret && !(other instanceof AbstractArrow))) {
 			AABB box = other.getBoundingBox().inflate(BulletRule.MARGIN);
 			// From inside the box it is met on its way out.
 			Optional<Vec3> hit = box.contains(from) ? box.clip(to, from) : box.clip(from, to);
 			if (hit.isPresent() && from.distanceTo(hit.get()) < distance) {
-				nearest = other;
+				nearest = new Met(other, hit.get());
 				distance = from.distanceTo(hit.get());
 			}
 		}
@@ -175,12 +179,12 @@ public class TurretBulletEntity extends Entity {
 		};
 	}
 
-	private boolean hitEntity(ServerLevel level, TurretEntity turret, Entity entity) {
+	private boolean hitEntity(ServerLevel level, TurretEntity turret, Entity entity, Vec3 at) {
 		BulletRule.EntityHit hit = BulletRule.onEntity(classify(entity), random.nextInt(BulletRule.HIT_CHANCE), random.nextInt(BulletRule.PASS_CHANCE));
 		switch (hit) {
 			case HURT -> {
 				entity.hurtServer(level, level.damageSources().mobAttack(turret), BulletRule.DAMAGE);
-				level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), PortalGunSounds.TURRET_BULLET_HIT, getSoundSource(),
+				level.playSound(null, at.x, at.y, at.z, PortalGunSounds.TURRET_BULLET_HIT, getSoundSource(),
 						PortalGunSounds.VOLUME_TURRET_BULLET_HIT, 1.0F);
 			}
 			case WHIZZ -> {
@@ -195,7 +199,7 @@ public class TurretBulletEntity extends Entity {
 					other.shotAt();
 				}
 			}
-			case RICOCHET -> level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), PortalGunSounds.TURRET_RICOCHET, getSoundSource(),
+			case RICOCHET -> level.playSound(null, at.x, at.y, at.z, PortalGunSounds.TURRET_RICOCHET, getSoundSource(),
 					PortalGunSounds.VOLUME_TURRET_RICOCHET, BulletRule.ENTITY_RICOCHET_PITCH);
 			case MISS, PASS -> { }
 		}
