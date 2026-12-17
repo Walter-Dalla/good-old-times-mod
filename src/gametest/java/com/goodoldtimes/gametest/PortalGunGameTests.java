@@ -75,6 +75,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
@@ -923,6 +924,70 @@ public class PortalGunGameTests {
 
 	private static TravelRule.Cell travelCell(BlockPos pos) {
 		return new TravelRule.Cell(pos.getX(), pos.getY(), pos.getZ());
+	}
+
+	/** Closing one colour leaves the other portal of the pair open, with no link. */
+	@GameTest
+	public void closeColourLeavesTheOtherPortalOpen(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "closeColourLeavesTheOtherPortalOpen");
+		wall(helper, 1, 3, Blocks.STONE);
+		wall(helper, 5, 3, Blocks.STONE);
+		PortalNetwork.Opened blue = open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 3), Direction.NORTH).orElseThrow();
+		PortalNetwork.Opened orange = open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 3), Direction.NORTH).orElseThrow();
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		network.closeColour(level, key, PortalColour.BLUE);
+		check(helper, level.getBlockState(blue.first()).isAir() && level.getBlockState(blue.second()).isAir(), "the blue portal stayed");
+		check(helper, level.getBlockState(orange.first()).is(PortalGun.PORTAL) && level.getBlockState(orange.second()).is(PortalGun.PORTAL),
+				"the orange portal closed too");
+		check(helper, network.mask(key) == 2, "mask " + network.mask(key));
+		check(helper, network.linkOf(orange.first()).isEmpty(), "the orange portal is still linked");
+		check(helper, level.getBlockEntity(orange.first()) instanceof PortalBlockEntity entity && !entity.linked(), "the orange cell is marked linked");
+		network.closeColour(level, key, PortalColour.BLUE);
+		check(helper, network.mask(key) == 2, "closing a colour that is not open changed the mask to " + network.mask(key));
+		network.closeKey(level, key);
+		helper.succeed();
+	}
+
+	/** A shot straight down crosses short grass: the portal opens on the stone below and takes the plant's cell. */
+	@GameTest
+	public void shotThroughShortGrassOpensOnTheFloor(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "shotThroughShortGrassOpensOnTheFloor");
+		BlockPos plant = new BlockPos(3, 2, 3);
+		for (int x = 2; x <= 4; x++) {
+			for (int z = 2; z <= 4; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+			}
+		}
+		helper.getLevel().setBlock(helper.absolutePos(plant), Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		helper.assertBlockPresent(Blocks.SHORT_GRASS, plant);
+		PortalProjectileEntity.launch(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 5.5, 3.5)), new Vec3(0.0, -5.0, 0.0), key, PortalColour.BLUE);
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(PortalGun.PORTAL, plant);
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 1, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			check(helper, helper.getEntities(PortalGun.PORTAL_PROJECTILE).isEmpty(), "the shot did not end");
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** A shot crosses a vine on a wall: the portal opens on the stone behind and takes the vine's cell. */
+	@GameTest
+	public void shotThroughVineOpensOnTheWall(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "shotThroughVineOpensOnTheWall");
+		BlockPos vine = new BlockPos(3, 2, 4);
+		wall(helper, 3, 5, Blocks.STONE);
+		helper.setBlock(vine, Blocks.VINE.defaultBlockState().setValue(VineBlock.SOUTH, true));
+		helper.assertBlockPresent(Blocks.VINE, vine);
+		shoot(helper, key, PortalColour.ORANGE);
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(PortalGun.PORTAL, vine);
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 1, 4));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 2, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			check(helper, helper.getEntities(PortalGun.PORTAL_PROJECTILE).isEmpty(), "the shot did not end");
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
 	}
 
 	private static List<PortalProjectileEntity> shotsNear(GameTestHelper helper, ServerPlayer player) {

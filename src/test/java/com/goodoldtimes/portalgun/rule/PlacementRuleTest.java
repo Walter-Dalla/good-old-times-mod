@@ -127,6 +127,8 @@ class PlacementRuleTest {
 		final Set<Pos> leaves = new HashSet<>();
 		final Set<Pos> water = new HashSet<>();
 		final Set<Pos> torch = new HashSet<>();
+		final Set<Pos> pedestals = new HashSet<>();
+		final Set<Pos> supportBelow = new HashSet<>();
 		final Map<Pos, Set<Integer>> solidSides = new HashMap<>();
 		final Map<Pos, Occupant> portals = new HashMap<>();
 
@@ -143,7 +145,7 @@ class PlacementRuleTest {
 		public boolean free(int x, int y, int z) {
 			Pos p = new Pos(x, y, z);
 			return !stone.contains(p) && !glass.contains(p) && !glowstone.contains(p) && !leaves.contains(p)
-					&& !torch.contains(p) && !solidSides.containsKey(p) && !portals.containsKey(p);
+					&& !torch.contains(p) && !supportBelow.contains(p) && !solidSides.containsKey(p) && !portals.containsKey(p);
 		}
 
 		@Override
@@ -176,6 +178,16 @@ class PlacementRuleTest {
 		@Override
 		public boolean opaqueCube(int x, int y, int z) {
 			return stone.contains(new Pos(x, y, z));
+		}
+
+		@Override
+		public boolean pedestalNear(int x, int y, int z) {
+			return pedestals.contains(new Pos(x, y, z));
+		}
+
+		@Override
+		public boolean readsSupportBelow(int x, int y, int z) {
+			return supportBelow.contains(new Pos(x, y, z));
 		}
 
 		@Override
@@ -340,6 +352,44 @@ class PlacementRuleTest {
 		Grid grid = new Grid();
 		grid.portals.put(new Pos(0, -1, 0), COOP_A_ORANGE);
 		assertEquals(new Placed(List.of(), Optional.empty()), PlacementRule.place(grid, DEF, PortalColour.BLUE, 0, 0, 0, DOWN, 1));
+	}
+
+	@Test
+	void floorNearAPedestalRefusesAPortal() {
+		Grid grid = new Grid().floor(64, 9, 11, 9, 11);
+		grid.pedestals.add(new Pos(10, 65, 10));
+		assertFalse(PlacementRule.valid(grid, new Pos(10, 65, 10), UP));
+		assertEquals(new Placed(List.of(), Optional.empty()), shootFloor(grid, DEF, PortalColour.BLUE));
+		grid.pedestals.clear();
+		grid.pedestals.add(new Pos(10, 65, 11));
+		assertEquals(Optional.of(floorB()), shootFloor(grid, DEF, PortalColour.BLUE).portal(), "only the cell ahead is refused");
+		grid.stone.add(new Pos(10, 66, 11));
+		assertTrue(PlacementRule.valid(grid, new Pos(10, 65, 11), DOWN), "a ceiling cell takes no notice");
+		grid.stone.add(new Pos(10, 65, 12));
+		assertTrue(PlacementRule.valid(grid, new Pos(10, 65, 11), NORTH), "a wall cell takes no notice");
+	}
+
+	@Test
+	void supportIsReadBelowAMarkedBlock() {
+		Grid grid = new Grid();
+		grid.supportBelow.add(new Pos(0, 1, 0));
+		Pos onTop = new Pos(0, 2, 0);
+		Pos beside = new Pos(0, 1, -1);
+		PortalPlane floor = new PortalPlane(PortalPlane.FLOOR, 1, false);
+		assertFalse(PlacementRule.valid(grid, onTop, UP), "nothing under the marked block");
+		assertFalse(PlacementRule.stays(grid, floor, onTop));
+		grid.stone.add(new Pos(0, 0, 0));
+		assertTrue(PlacementRule.valid(grid, onTop, UP));
+		assertTrue(PlacementRule.stays(grid, floor, onTop));
+		assertTrue(PlacementRule.valid(grid, beside, NORTH), "a wall reads the block under the marked one too");
+		assertFalse(PlacementRule.valid(grid, new Pos(0, 0, 0), DOWN), "under a marked block the cell would hold itself");
+		grid.stone.clear();
+		grid.leaves.add(new Pos(0, 0, 0));
+		assertFalse(PlacementRule.valid(grid, onTop, UP), "leaves under the marked block");
+		grid.supportBelow.add(new Pos(0, 0, 0));
+		grid.leaves.clear();
+		grid.stone.add(new Pos(0, -1, 0));
+		assertFalse(PlacementRule.valid(grid, onTop, UP), "only one step down");
 	}
 
 	@Test

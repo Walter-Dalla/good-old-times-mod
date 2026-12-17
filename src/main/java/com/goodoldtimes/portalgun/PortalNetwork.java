@@ -17,9 +17,11 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
@@ -91,6 +93,9 @@ public final class PortalNetwork extends SavedData {
 	 * a saved data type with a null {@code DataFixTypes} as it is.
 	 */
 	public static final SavedDataType<PortalNetwork> TYPE = new SavedDataType<>(GoodOldTimes.id("portals"), PortalNetwork::new, CODEC, null);
+
+	/** Blocks that hold no portal themselves and leave it to the block under them ({@link PlacementRule.Cells#readsSupportBelow}). */
+	public static final TagKey<Block> SUPPORT_BELOW = TagKey.create(Registries.BLOCK, GoodOldTimes.id("portal_support_below"));
 
 	private final LinkRule<Portal> rule = new LinkRule<>();
 	private @Nullable ServerLevel level;
@@ -166,10 +171,15 @@ public final class PortalNetwork extends SavedData {
 
 	/** Closes both portals of {@code key} (the gun's reset). */
 	public void closeKey(ServerLevel level, ChannelKey key) {
-		this.level = level;
 		for (PortalColour colour : PortalColour.values()) {
-			rule.portal(key, colour).ifPresent(portal -> close(level, key, colour, portal, portal.cell()));
+			closeColour(level, key, colour);
 		}
+	}
+
+	/** Closes the portal of {@code key} and {@code colour}, if it is open; the other colour stays, unlinked. */
+	public void closeColour(ServerLevel level, ChannelKey key, PortalColour colour) {
+		this.level = level;
+		rule.portal(key, colour).ifPresent(portal -> close(level, key, colour, portal, portal.cell()));
 	}
 
 	/** The portal linked to the portal that holds {@code cell}; empty when unlinked or unknown. */
@@ -314,6 +324,17 @@ public final class PortalNetwork extends SavedData {
 			@Override
 			public boolean opaqueCube(int x, int y, int z) {
 				return state(x, y, z).isSolidRender();
+			}
+
+			/** No pedestal exists yet. */
+			@Override
+			public boolean pedestalNear(int x, int y, int z) {
+				return false;
+			}
+
+			@Override
+			public boolean readsSupportBelow(int x, int y, int z) {
+				return state(x, y, z).is(SUPPORT_BELOW);
 			}
 
 			@Override

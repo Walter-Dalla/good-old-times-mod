@@ -100,6 +100,12 @@ public final class PlacementRule {
 		/** An opaque full cube (the floor's support). */
 		boolean opaqueCube(int x, int y, int z);
 
+		/** A standing gun pedestal is within 0.4 of the point (x + 0.5, y, z + 0.5). */
+		boolean pedestalNear(int x, int y, int z);
+
+		/** The block hands the question of support to the block under it. */
+		boolean readsSupportBelow(int x, int y, int z);
+
 		/** The open portal on this cell, or null. */
 		Occupant portalAt(int x, int y, int z);
 	}
@@ -121,7 +127,8 @@ public final class PlacementRule {
 	/**
 	 * Whether a portal cell fits on {@code cell} for the hit face: the cell is free and holds no
 	 * liquid, and the block behind it (toward the hit block) is solid on that face or is glowstone,
-	 * and is never leaves.
+	 * and is never leaves. A floor cell with a gun pedestal near does not fit. A block behind that
+	 * {@link Cells#readsSupportBelow} is replaced in the test by the one under it.
 	 */
 	public static boolean valid(Cells cells, Pos cell, int face) {
 		return cells.free(cell.x(), cell.y(), cell.z()) && supported(cells, cell, face);
@@ -153,8 +160,8 @@ public final class PlacementRule {
 
 	/**
 	 * Whether an open portal cell keeps its support: on a ceiling the block above is a solid cube, on
-	 * a floor the block below is an opaque cube, on a wall the cell is {@link #valid} for its face
-	 * except that it need not be free.
+	 * a floor the block below (or the one under it, see {@link Cells#readsSupportBelow}) is an opaque
+	 * cube, on a wall the cell is {@link #valid} for its face except that it need not be free.
 	 */
 	public static boolean stays(Cells cells, PortalPlane plane, Pos cell) {
 		return switch (plane.set()) {
@@ -163,7 +170,7 @@ public final class PlacementRule {
 				yield cells.solidCube(above.x(), above.y(), above.z());
 			}
 			case PortalPlane.FLOOR -> {
-				Pos below = cell.relative(0);
+				Pos below = support(cells, cell.relative(0));
 				yield cells.opaqueCube(below.x(), below.y(), below.z());
 			}
 			default -> supported(cells, cell, wallFace(plane.type()));
@@ -190,11 +197,19 @@ public final class PlacementRule {
 		if (cells.liquid(cell.x(), cell.y(), cell.z())) {
 			return false;
 		}
-		Pos back = cell.relative(face ^ 1);
+		if (face == 1 && cells.pedestalNear(cell.x(), cell.y(), cell.z())) {
+			return false;
+		}
+		Pos back = support(cells, cell.relative(face ^ 1));
 		if (cells.leaves(back.x(), back.y(), back.z())) {
 			return false;
 		}
 		return cells.solidOnSide(back.x(), back.y(), back.z(), face) || cells.glowstone(back.x(), back.y(), back.z());
+	}
+
+	/** The block that answers for the support at {@code behind}: itself, or the one under it. */
+	private static Pos support(Cells cells, Pos behind) {
+		return cells.readsSupportBelow(behind.x(), behind.y(), behind.z()) ? behind.relative(0) : behind;
 	}
 
 	/** The hit face of a wall type, the inverse of {@link #wallType}. */
