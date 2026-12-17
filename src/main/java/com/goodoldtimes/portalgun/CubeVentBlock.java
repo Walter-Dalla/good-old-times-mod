@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -93,7 +92,7 @@ public class CubeVentBlock extends BaseEntityBlock {
 			placed.setKind(kind);
 			context.getItemInHand().consume(1, player);
 			// Only now: sand that held the vent falls, and the vent goes with it, dropping the item of its kind.
-			dropSandAbove(level, cell);
+			FallingAbove.drop(level, cell);
 			return InteractionResult.SUCCESS;
 		}
 	}
@@ -118,19 +117,7 @@ public class CubeVentBlock extends BaseEntityBlock {
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, @Nullable Orientation orientation,
 			boolean movedByPiston) {
 		super.neighborChanged(state, level, pos, neighbor, orientation, movedByPiston);
-		dropSandAbove(level, pos);
-	}
-
-	/** Sand, red sand or gravel right above falls: the vent does not hold it up, as {@link PortalBlock} does not. */
-	private static void dropSandAbove(Level level, BlockPos pos) {
-		if (level.isClientSide()) {
-			return;
-		}
-		BlockPos above = pos.above();
-		BlockState state = level.getBlockState(above);
-		if (state.is(Blocks.SAND) || state.is(Blocks.RED_SAND) || state.is(Blocks.GRAVEL)) {
-			FallingBlockEntity.fall(level, above, state);
-		}
+		FallingAbove.drop(level, pos);
 	}
 
 	/** It gives no signal, but redstone dust turns toward it, as toward every device of the original's one block. */

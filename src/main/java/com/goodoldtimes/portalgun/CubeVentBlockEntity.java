@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -191,7 +190,7 @@ public class CubeVentBlockEntity extends BlockEntity {
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		super.preRemoveSideEffects(pos, state);
 		if (level instanceof ServerLevel server) {
-			Block.popResource(server, pos, new ItemStack(PortalGunCubes.vent(kind)));
+			RemovalDrop.drop(server, pos, PortalGunCubes.vent(kind));
 			follow();
 			puff(server);
 			remove(stored);
