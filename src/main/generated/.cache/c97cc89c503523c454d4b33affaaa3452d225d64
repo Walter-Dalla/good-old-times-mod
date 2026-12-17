@@ -15,14 +15,14 @@ d27061382df20a4a2e6fde244ff6d8a09a72f197 data/c/tags/block/storage_blocks/ruby.j
 f67427210c11338545dee35b2ddd0612d1918fc8 data/c/tags/block/storage_blocks/sapphire.json
 08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/block/storage_blocks/tin.json
 8e266e8af351b26b20c88afb6dc4845a59cdfac7 data/c/tags/block/storage_blocks/uranium.json
-bbb933f30c760ca6762979d1e7d0ff12c2630a5f data/good-old-times/tags/block/planter_holy.json
+5fef34014bf03f6f5d6e88566a75f0581bd041ea data/good-old-times/tags/block/planter_holy.json
 54a9e74b0154362e1ed944a466d1a0581c9310a1 data/minecraft/tags/block/doors.json
 b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/block/leaves.json
 8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/block/logs.json
 8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/block/logs_that_burn.json
 a77dee364d1681a43342b561474014bd82a581e5 data/minecraft/tags/block/mineable/axe.json
 b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/block/mineable/hoe.json
-f542ce54fcd2fe8f75af8042302d70baf16c85a6 data/minecraft/tags/block/mineable/pickaxe.json
+ffca7b10f8d8d16b2c8e7e7c9ba15641c829987f data/minecraft/tags/block/mineable/pickaxe.json
 45c0c0a673fda57fa261d20f3471cb04bcf3aba0 data/minecraft/tags/block/mineable/shovel.json
 d0fd86b3ea4f50de739de1d9b8b4f32a04bf0440 data/minecraft/tags/block/needs_iron_tool.json
 5907cbedf60ae207440bdebdcbf32b065ae04fcf data/minecraft/tags/block/needs_stone_tool.json

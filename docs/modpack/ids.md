@@ -962,6 +962,22 @@ Payloads da área: `good-old-times:logistics_open_order` (abrir a tela de pedido
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:arboretum` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:arboretum` | item | `forestry` | forestry-cultivation |
+| `good-old-times:forestry_farm` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:forestry_farm` | item | `forestry` | forestry-cultivation |
+| `good-old-times:pumpkin_farm` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:pumpkin_farm` | item | `forestry` | forestry-cultivation |
+| `good-old-times:peat_bog` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:peat_bog` | item | `forestry` | forestry-cultivation |
+| `good-old-times:mushroom_farm` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:mushroom_farm` | item | `forestry` | forestry-cultivation |
+| `good-old-times:netherwart_farm` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:netherwart_farm` | item | `forestry` | forestry-cultivation |
+| `good-old-times:rubber_plantation` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:rubber_plantation` | item | `forestry` | forestry-cultivation |
+| `good-old-times:forestry_planter` | entidade de bloco | `forestry` | forestry-cultivation |
+| `good-old-times:forestry_planter` | menu | `forestry` | forestry-cultivation |
 
 ### Forestry: colhedores
 

@@ -92,6 +92,13 @@
     "good-old-times:glass_fibre_cable",
     "good-old-times:ultra_low_current_cable",
     "good-old-times:eu_detector_cable",
-    "good-old-times:eu_splitter_cable"
+    "good-old-times:eu_splitter_cable",
+    "good-old-times:arboretum",
+    "good-old-times:forestry_farm",
+    "good-old-times:pumpkin_farm",
+    "good-old-times:peat_bog",
+    "good-old-times:mushroom_farm",
+    "good-old-times:netherwart_farm",
+    "good-old-times:rubber_plantation"
   ]
 }

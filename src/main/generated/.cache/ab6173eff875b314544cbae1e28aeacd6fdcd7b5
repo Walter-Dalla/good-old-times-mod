@@ -49,6 +49,7 @@ f67427210c11338545dee35b2ddd0612d1918fc8 data/c/tags/item/storage_blocks/sapphir
 8e266e8af351b26b20c88afb6dc4845a59cdfac7 data/c/tags/item/storage_blocks/uranium.json
 c267965b232880a22c3e4cb4fe24853514e8498a data/good-old-times/tags/item/boxable.json
 95bb910b8f02cda44e5c8149e1b9c5b9d219ff18 data/good-old-times/tags/item/not_boxable.json
+f5a03e46d5fa1f32439b71b63f58518b58a04588 data/good-old-times/tags/item/planters.json
 f030e4fad22d36e252c1fec7870875a93cc32f48 data/good-old-times/tags/item/recycler_blacklist.json
 311a93db78d3a9ec5e30d8baf33e96b028e72258 data/minecraft/tags/item/axes.json
 b75168a22440444a879d7f6e2d955ee4d8c9ca62 data/minecraft/tags/item/hoes.json
