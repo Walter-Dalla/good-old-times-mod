@@ -6,6 +6,7 @@ import com.goodoldtimes.portalgun.GunPedestalEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunGear;
 import com.goodoldtimes.portalgun.rule.GunRule;
+import com.goodoldtimes.portalgun.rule.PedestalRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 
@@ -16,11 +17,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -136,6 +142,126 @@ public class PortalGunGearGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A gun goes from the hand to the pedestal and comes back equal by a click with another item and
+	 * by a blow of the hand; an arrow of the player leaves it there, and so does a full inventory.
+	 */
+	@GameTest
+	public void pedestalStoresAndGivesBackTheGunWithItsComponents(GameTestHelper helper) {
+		GunPedestalEntity pedestal = pedestal(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		check(helper, click(player, pedestal, new ItemStack(Items.STICK)) == InteractionResult.PASS, "a stick did something to an empty pedestal");
+		ItemStack gun = orangeCoopGun();
+		click(player, pedestal, gun.copy());
+		check(helper, player.getMainHandItem().isEmpty(), "the gun is still in the hand");
+		check(helper, ItemStack.matches(pedestal.gun(), gun), "stored " + pedestal.gun());
+		check(helper, save(helper, pedestal).getStringOr("owner", "").equals(player.getName().getString()), "the owner was not kept");
+
+		Arrow arrow = new Arrow(EntityTypes.ARROW, helper.getLevel());
+		pedestal.hurtServer(helper.getLevel(), helper.getLevel().damageSources().arrow(arrow, player), 1.0F);
+		check(helper, !pedestal.gun().isEmpty(), "an arrow took the gun");
+		click(player, pedestal, new ItemStack(Items.STICK));
+		check(helper, pedestal.gun().isEmpty(), "a click left the gun");
+		check(helper, guns(player).size() == 1 && ItemStack.matches(guns(player).getFirst(), gun), "given back " + guns(player));
+
+		player.getInventory().clearContent();
+		click(player, pedestal, gun.copy());
+		for (int slot = 0; slot < player.getInventory().getNonEquipmentItems().size(); slot++) {
+			player.getInventory().setItem(slot, new ItemStack(Items.STICK, 64));
+		}
+		check(helper, !hit(helper, pedestal, player) && !pedestal.gun().isEmpty(), "a full inventory took the gun");
+		player.getInventory().clearContent();
+		check(helper, hit(helper, pedestal, player) && pedestal.gun().isEmpty(), "a blow left the gun");
+		check(helper, guns(player).size() == 1 && ItemStack.matches(guns(player).getFirst(), gun), "the blow gave " + guns(player));
+		helper.succeed();
+	}
+
+	/** A player against the pedestal gets the gun; one 1.2 blocks to the side, its eyes farther than the distance, does not. */
+	@GameTest
+	public void walkingUpToAPedestalTakesTheGun(GameTestHelper helper) {
+		for (int x = 2; x <= 5; x++) {
+			helper.setBlock(new BlockPos(x, 1, 3), Blocks.STONE);
+		}
+		GunPedestalEntity pedestal = pedestal(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		click(player, pedestal, orangeCoopGun());
+		player.snapTo(helper.absoluteVec(new Vec3(4.7, 2.0, 3.5)));
+		player.aiStep();
+		check(helper, !pedestal.gun().isEmpty() && guns(player).isEmpty(), "taken from 1.2 blocks away");
+		player.snapTo(helper.absoluteVec(new Vec3(4.0, 2.0, 3.5)));
+		player.aiStep();
+		check(helper, pedestal.gun().isEmpty(), "still there with the player against it");
+		check(helper, guns(player).size() == 1, "the player has " + guns(player));
+		helper.succeed();
+	}
+
+	/**
+	 * The fifth hit inside the window drops the pedestal and its gun, not to be picked up at once;
+	 * four hits, a pause as long as the window and a fifth do not. Fire is no hit.
+	 */
+	@GameTest
+	public void fiveQuickHitsDropPedestalAndGun(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ItemStack gun = orangeCoopGun();
+		GunPedestalEntity placed = pedestal(helper);
+		GunPedestalEntity pedestal = withGun(helper, placed, gun);
+		placed.discard();
+		for (int i = 1; i < PedestalRule.HITS; i++) {
+			check(helper, pedestal.hurtServer(level, level.damageSources().generic(), 1.0F), "hit " + i + " did not count");
+		}
+		for (int i = 0; i < PedestalRule.HIT_WINDOW; i++) {
+			pedestal.tick();
+		}
+		check(helper, !pedestal.hurtServer(level, level.damageSources().inFire(), 1.0F), "fire counted as a hit");
+		for (int i = 1; i < PedestalRule.HITS; i++) {
+			pedestal.hurtServer(level, level.damageSources().generic(), 1.0F);
+			check(helper, !pedestal.isRemoved(), "down at hit " + i + " after the pause");
+		}
+		check(helper, items(helper).isEmpty(), "it left " + items(helper) + " too early");
+		pedestal.hurtServer(level, level.damageSources().generic(), 1.0F);
+		dropped(helper, pedestal, gun);
+		helper.succeed();
+	}
+
+	/** With stone turned to glass under it, the pedestal becomes its item, beside its gun. */
+	@GameTest
+	public void pedestalDropsWhenItsSupportGoes(GameTestHelper helper) {
+		ItemStack gun = orangeCoopGun();
+		GunPedestalEntity pedestal = pedestal(helper);
+		click(helper.makeMockPlayer(GameType.SURVIVAL), pedestal, gun.copy());
+		helper.runAfterDelay(3, () -> {
+			check(helper, !pedestal.isRemoved(), "gone with its support there");
+			helper.setBlock(SUPPORT, Blocks.GLASS);
+		});
+		helper.runAfterDelay(5, () -> {
+			dropped(helper, pedestal, gun);
+			helper.succeed();
+		});
+	}
+
+	/** The pedestal is gone and left its item and {@code gun}, both still waiting to be picked up. */
+	private static void dropped(GameTestHelper helper, GunPedestalEntity pedestal, ItemStack gun) {
+		check(helper, pedestal.isRemoved(), "the pedestal still stands");
+		List<ItemStack> items = items(helper);
+		check(helper, items.size() == 2 && items.stream().anyMatch(stack -> stack.is(PortalGunGear.PEDESTAL_ITEM))
+				&& items.stream().anyMatch(stack -> ItemStack.matches(stack, gun)), "it left " + items);
+		check(helper, itemEntities(helper).stream().allMatch(ItemEntity::hasPickUpDelay), "its items can be picked up at once");
+	}
+
+	/** {@code player} clicks with {@code stack} in the main hand. */
+	private static InteractionResult click(Player player, GunPedestalEntity pedestal, ItemStack stack) {
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		return pedestal.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
+	}
+
+	private static boolean hit(GameTestHelper helper, GunPedestalEntity pedestal, Player player) {
+		return pedestal.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 1.0F);
+	}
+
+	private static List<ItemStack> guns(Player player) {
+		return player.getInventory().getNonEquipmentItems().stream().filter(stack -> stack.is(PortalGun.PORTAL_GUN)).toList();
+	}
+
 	/** A pedestal at yaw -90 on stone at {@link #SUPPORT}. */
 	private static GunPedestalEntity pedestal(GameTestHelper helper) {
 		helper.setBlock(SUPPORT, Blocks.STONE);
@@ -202,8 +328,11 @@ public class PortalGunGearGameTests {
 
 	/** The items lying around {@link #SUPPORT}. */
 	private static List<ItemStack> items(GameTestHelper helper) {
-		return helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(SUPPORT)).inflate(3.0)).stream()
-				.map(ItemEntity::getItem).toList();
+		return itemEntities(helper).stream().map(ItemEntity::getItem).toList();
+	}
+
+	private static List<ItemEntity> itemEntities(GameTestHelper helper) {
+		return helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(SUPPORT)).inflate(3.0));
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {
