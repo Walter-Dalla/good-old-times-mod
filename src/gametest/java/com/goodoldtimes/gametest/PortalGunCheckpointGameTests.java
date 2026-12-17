@@ -1,8 +1,13 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+
+import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.portalgun.CheckpointBlockEntity;
+import com.goodoldtimes.portalgun.Checkpoints;
 import com.goodoldtimes.portalgun.FixturePayloads;
 import com.goodoldtimes.portalgun.GunPedestalEntity;
 import com.goodoldtimes.portalgun.PortalGun;
@@ -18,6 +23,7 @@ import com.goodoldtimes.portalgun.rule.CheckpointRule.Trigger;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 
+import io.netty.channel.ChannelFutureListener;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -26,10 +32,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -43,6 +56,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -315,6 +329,135 @@ public class PortalGunCheckpointGameTests {
 					cow.discard();
 				})
 				.thenSucceed();
+	}
+
+	/** A player on the block for several ticks gets it once, with one message. A dead player gets nothing. */
+	@GameTest(maxTicks = 40)
+	public void steppingOnACheckpointSetsItOnce(GameTestHelper helper) {
+		BlockPos other = new BlockPos(6, 2, 6);
+		place(helper, CHECKPOINT);
+		place(helper, other);
+		ServerPlayer player = playerAt(helper, CHECKPOINT.above(), GameType.SURVIVAL);
+		List<Packet<?>> sent = sentTo(helper, player);
+		ServerPlayer dead = playerAt(helper, other.above(), GameType.SURVIVAL);
+		dead.setHealth(0.0F);
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					checkCurrent(helper, player, CHECKPOINT);
+					checkCurrent(helper, dead, null);
+					long told = sent.stream().filter(packet -> packet instanceof ClientboundSystemChatPacket chat
+							&& chat.content().getContents() instanceof TranslatableContents text
+							&& text.getKey().equals("message.good-old-times.test_checkpoint.reached")).count();
+					check(helper, told == 1, "told " + told + " times");
+					leave(helper, player);
+					leave(helper, dead);
+				})
+				.thenSucceed();
+	}
+
+	/** With the option off, standing on it sets nothing. */
+	@GameTest(maxTicks = 40)
+	public void disabledCheckpointSetsNothing(GameTestHelper helper) {
+		place(helper, CHECKPOINT).setOptions(triggered(Trigger.OFF));
+		ServerPlayer player = playerAt(helper, CHECKPOINT.above(), GameType.SURVIVAL);
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					checkCurrent(helper, player, null);
+					leave(helper, player);
+				})
+				.thenSucceed();
+	}
+
+	/** The far end of a row of checkpoints is the one the player has; without the block between them it is another. */
+	@GameTest
+	public void aConnectedRowCountsAsTheSameCheckpoint(GameTestHelper helper) {
+		ServerPlayer player = playerAt(helper, new BlockPos(1, 4, 1), GameType.SURVIVAL);
+		for (Direction along : List.of(Direction.EAST, Direction.NORTH)) {
+			BlockPos end = CHECKPOINT.relative(along, 2);
+			for (int i = 0; i <= 2; i++) {
+				place(helper, CHECKPOINT.relative(along, i));
+			}
+			set(helper, player, CHECKPOINT);
+			set(helper, player, end);
+			checkCurrent(helper, player, CHECKPOINT);
+			helper.setBlock(CHECKPOINT.relative(along), Blocks.STONE);
+			set(helper, player, end);
+			checkCurrent(helper, player, end);
+			Checkpoints.forget(player);
+		}
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/** At the same height and aligned on neither axis it sets nothing, as in the original; one block higher it does. */
+	@GameTest
+	public void aCheckpointOffBothAxesAtTheSameHeightSetsNothing(GameTestHelper helper) {
+		BlockPos off = CHECKPOINT.offset(2, 0, 1);
+		place(helper, CHECKPOINT);
+		place(helper, off);
+		ServerPlayer player = playerAt(helper, new BlockPos(1, 4, 1), GameType.SURVIVAL);
+		set(helper, player, CHECKPOINT);
+		set(helper, player, off);
+		checkCurrent(helper, player, CHECKPOINT);
+		place(helper, off.above());
+		set(helper, player, off.above());
+		checkCurrent(helper, player, off.above());
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/** The player whose checkpoint breaks has none; one with another checkpoint keeps it. */
+	@GameTest
+	public void breakingTheCheckpointForgetsIt(GameTestHelper helper) {
+		BlockPos other = CHECKPOINT.offset(2, 1, 2);
+		place(helper, CHECKPOINT);
+		place(helper, other);
+		ServerPlayer first = playerAt(helper, new BlockPos(1, 4, 1), GameType.SURVIVAL);
+		ServerPlayer second = playerAt(helper, new BlockPos(1, 4, 2), GameType.SURVIVAL);
+		set(helper, first, CHECKPOINT);
+		set(helper, second, other);
+		helper.setBlock(CHECKPOINT, Blocks.AIR);
+		checkCurrent(helper, first, null);
+		checkCurrent(helper, second, other);
+		leave(helper, first);
+		leave(helper, second);
+		helper.succeed();
+	}
+
+	/** {@code player} steps on the checkpoint at {@code cell}; only what is in this test is stored. */
+	private static void set(GameTestHelper helper, ServerPlayer player, BlockPos cell) {
+		Checkpoints.set(player, helper.absolutePos(cell), scope(helper, new PortalNetwork()));
+	}
+
+	/** Only the portals of {@code network} and the devices inside this test: others run beside it. */
+	private static Checkpoints.Scope scope(GameTestHelper helper, PortalNetwork network) {
+		AABB bounds = helper.getBounds();
+		return new Checkpoints.Scope(network, device -> bounds.contains(device.position()));
+	}
+
+	private static void checkCurrent(GameTestHelper helper, ServerPlayer player, @Nullable BlockPos cell) {
+		BlockPos current = Checkpoints.current(player);
+		BlockPos expected = cell == null ? null : helper.absolutePos(cell);
+		check(helper, Objects.equals(current, expected), "the player's checkpoint is " + current + ", not " + expected);
+	}
+
+	/** Everything the server sends a player from now on, in order. */
+	private static List<Packet<?>> sentTo(GameTestHelper helper, ServerPlayer player) {
+		List<Packet<?>> sent = new ArrayList<>();
+		// The constructor makes itself the player's connection.
+		new ServerGamePacketListenerImpl(helper.getLevel().getServer(), new Connection(PacketFlow.SERVERBOUND), player,
+				CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+			@Override
+			public void send(Packet<?> packet) {
+				sent.add(packet);
+			}
+
+			@Override
+			public void send(Packet<?> packet, @Nullable ChannelFutureListener listener) {
+				sent.add(packet);
+			}
+		};
+		return sent;
 	}
 
 	private static Options triggered(Trigger trigger) {

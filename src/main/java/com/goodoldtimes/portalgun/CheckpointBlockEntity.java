@@ -69,9 +69,19 @@ public class CheckpointBlockEntity extends BlockEntity {
 		return powering;
 	}
 
-	/** Looks at what is over it: that may start the pulse, which goes down already in the same tick. */
+	/**
+	 * Looks at what is over it. While it is enabled, it becomes the checkpoint of a living player there;
+	 * enabled or not, what is there may start the pulse, which goes down already in the same tick.
+	 */
 	static void serverTick(Level level, BlockPos pos, BlockState state, CheckpointBlockEntity checkpoint) {
 		List<Entity> column = checkpoint.column(level);
+		if (checkpoint.options.enabled()) {
+			for (Entity entity : column) {
+				if (entity instanceof ServerPlayer player && player.isAlive()) {
+					Checkpoints.set(player, pos);
+				}
+			}
+		}
 		if (CheckpointRule.powers(checkpoint.options.trigger(), column.stream().map(CheckpointBlockEntity::kind).toList())) {
 			checkpoint.powerTimeout = CheckpointRule.POWER_TICKS;
 			checkpoint.setPowering(level, true);
@@ -161,12 +171,13 @@ public class CheckpointBlockEntity extends BlockEntity {
 		return ordinal >= 0 && ordinal < values.length;
 	}
 
-	/** However the block goes, by a creative player too, its item drops. */
+	/** However the block goes, by a creative player too, its item drops and the players who had it as their checkpoint lose it. */
 	@Override
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		super.preRemoveSideEffects(pos, state);
 		if (level != null) {
 			RemovalDrop.drop(level, pos, PortalGunFixtures.TEST_CHECKPOINT_ITEM);
+			Checkpoints.forgetBlock(level, pos);
 		}
 	}
 
