@@ -14,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -21,8 +22,10 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -38,6 +41,8 @@ public class PortalGunCubesGameTests {
 	/** Cells of the room on each side, walls included. */
 	private static final int ROOM = 8;
 	private static final double CLOSE = 1.0E-3;
+	/** Health of the hurt players. */
+	private static final float HURT = 10.0F;
 
 	/** Each item, used on the floor, leaves its cube in the middle of the cell above at the nearest quarter turn. */
 	@GameTest
@@ -75,7 +80,6 @@ public class PortalGunCubesGameTests {
 		}
 		helper.setBlock(cell, Blocks.STONE);
 		Player creative = helper.makeMockPlayer(GameType.CREATIVE);
-		creative.onUpdateAbilities();
 		creative.getAbilities().instabuild = true;
 		check(helper, use(helper, creative, PortalGunCubes.WEIGHT_CUBE, cell, Direction.UP) == 1, "a creative player lost the item");
 		takeCube(helper, cell.above());
@@ -192,6 +196,125 @@ public class PortalGunCubesGameTests {
 			check(helper, plain.get(key).equals(again.get(key)), key + " came back as " + again.get(key));
 		}
 		helper.succeed();
+	}
+
+	/** A poppy turns a weight cube into a friendly one and is used up, but not a creative player's; a prism cube does not take it. */
+	@GameTest
+	public void poppyMakesAWeightCubeFriendly(GameTestHelper helper) {
+		room(helper);
+		CubeEntity weight = cube(helper, Kind.WEIGHT, new BlockPos(2, 1, 2));
+		check(helper, click(helper, weight, GameType.SURVIVAL, Items.POPPY) == 1, "the poppy was not used");
+		check(helper, weight.kind() == Kind.FRIENDLY, "it is " + weight.kind());
+		check(helper, click(helper, weight, GameType.SURVIVAL, Items.POPPY) == 2, "a friendly cube took a poppy");
+		CubeEntity creative = cube(helper, Kind.WEIGHT, new BlockPos(5, 1, 2));
+		check(helper, click(helper, creative, GameType.CREATIVE, Items.POPPY) == 2, "a creative player lost the poppy");
+		check(helper, creative.kind() == Kind.FRIENDLY, "in creative it is " + creative.kind());
+		CubeEntity prism = cube(helper, Kind.PRISM, new BlockPos(2, 1, 5));
+		check(helper, click(helper, prism, GameType.SURVIVAL, Items.POPPY) == 2 && prism.kind() == Kind.PRISM, "a prism cube took the poppy");
+		helper.succeed();
+	}
+
+	/** A dyed cube on the floor jumps up again and again; in water it is an ordinary cube. */
+	@GameTest(maxTicks = 100)
+	public void cyanDyeMakesACubeBounceUntilWater(GameTestHelper helper) {
+		room(helper);
+		CubeEntity cube = cube(helper, Kind.WEIGHT, new BlockPos(3, 1, 3));
+		check(helper, click(helper, cube, GameType.SURVIVAL, Items.DYE.pick(DyeColor.CYAN)) == 1, "the dye was not used");
+		check(helper, cube.isBouncy(), "the dye did nothing");
+		double floor = helper.absoluteVec(new Vec3(0, 1, 0)).y;
+		double[] highest = {0.0};
+		helper.runBeforeTestEnd(() -> fill(helper, Blocks.AIR));
+		helper.startSequence()
+				.thenExecuteFor(60, () -> highest[0] = Math.max(highest[0], cube.getY() - floor))
+				.thenExecute(() -> {
+					check(helper, highest[0] > 0.5, "its highest jump is " + highest[0]);
+					check(helper, cube.isBouncy(), "it stopped bouncing by itself");
+					fill(helper, Blocks.WATER);
+				})
+				.thenExecuteAfter(3, () -> check(helper, !cube.isBouncy(), "it bounces in water"))
+				.thenSucceed();
+	}
+
+	/** Cyan dye on a friendly cube is kept and does nothing. */
+	@GameTest
+	public void friendlyCubeRefusesDye(GameTestHelper helper) {
+		room(helper);
+		CubeEntity cube = cube(helper, Kind.FRIENDLY, new BlockPos(3, 1, 3));
+		check(helper, click(helper, cube, GameType.SURVIVAL, Items.DYE.pick(DyeColor.CYAN)) == 2, "the dye was used");
+		check(helper, !cube.isBouncy(), "it bounces");
+		helper.succeed();
+	}
+
+	/** A cube with the mark of a vent: no poppy, the dye works even on a friendly one, and no hit hops it, counts or drops its item. */
+	@GameTest
+	public void ventCubeTakesDyeButNoPoppyAndNoHit(GameTestHelper helper) {
+		room(helper);
+		CubeEntity weight = marked(helper, Kind.WEIGHT, new BlockPos(2, 1, 2));
+		check(helper, click(helper, weight, GameType.SURVIVAL, Items.POPPY) == 2 && weight.kind() == Kind.WEIGHT, "it took the poppy");
+		CubeEntity friendly = marked(helper, Kind.FRIENDLY, new BlockPos(5, 1, 5));
+		check(helper, click(helper, friendly, GameType.SURVIVAL, Items.DYE.pick(DyeColor.CYAN)) == 1 && friendly.isBouncy(), "it took no dye");
+		Vec3 speed = weight.getDeltaMovement();
+		hit(helper, weight, CubeRule.HITS);
+		check(helper, weight.isAlive() && dropped(helper, PortalGunCubes.WEIGHT_CUBE) == 0, "five hits dropped its item");
+		check(helper, weight.getDeltaMovement().equals(speed), "a hit hopped it");
+		helper.succeed();
+	}
+
+	/** In each period a hurt player with two friendly cubes deep in the inventory heals once; one without does not. */
+	@GameTest(maxTicks = 250)
+	public void friendlyCubeInTheInventoryHeals(GameTestHelper helper) {
+		room(helper);
+		ServerPlayer carrier = hurtPlayer(helper, new Vec3(2.5, 1.0, 2.5));
+		ServerPlayer other = hurtPlayer(helper, new Vec3(5.5, 1.0, 5.5));
+		carrier.getInventory().setItem(20, new ItemStack(PortalGunCubes.FRIENDLY_CUBE));
+		carrier.getInventory().setItem(30, new ItemStack(PortalGunCubes.FRIENDLY_CUBE));
+		float[] health = {0.0F};
+		helper.startSequence()
+				// Half-way between two heals, so that the next period holds exactly one.
+				.thenWaitUntil(() -> check(helper, helper.getLevel().getServer().getTickCount() % CubeRule.HEAL_PERIOD == CubeRule.HEAL_PERIOD / 2,
+						"waiting for the middle of a period"))
+				.thenExecute(() -> health[0] = carrier.getHealth())
+				.thenExecuteAfter(CubeRule.HEAL_PERIOD, () -> {
+					check(helper, carrier.getHealth() - health[0] == CubeRule.HEAL, "it healed " + (carrier.getHealth() - health[0]));
+					check(helper, other.getHealth() == HURT, "the player without a cube is at " + other.getHealth());
+				})
+				.thenSucceed();
+	}
+
+	/** A player at {@link #HURT} health, too hungry to heal alone, at a place of the test until its end. */
+	private static ServerPlayer hurtPlayer(GameTestHelper helper, Vec3 at) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.snapTo(helper.absoluteVec(at));
+		player.setHealth(HURT);
+		player.getFoodData().setFoodLevel(10);
+		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(player));
+		return player;
+	}
+
+	/** A player of {@code mode} clicks {@code entity} with two {@code item}; how many are left. */
+	private static int click(GameTestHelper helper, Entity entity, GameType mode, Item item) {
+		Player player = helper.makeMockPlayer(mode);
+		player.getAbilities().instabuild = mode == GameType.CREATIVE;
+		ItemStack stack = new ItemStack(item, 2);
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		entity.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
+		return stack.getCount();
+	}
+
+	/** Fills the inside of the room. */
+	private static void fill(GameTestHelper helper, Block block) {
+		BlockPos.betweenClosed(1, 1, 1, 6, 6, 6).forEach(pos -> helper.setBlock(pos, block));
+	}
+
+	/** A cube with the mark of a vent, whose vent is not known. */
+	private static CubeEntity marked(GameTestHelper helper, Kind kind, BlockPos cell) {
+		CompoundTag tag = save(helper, new CubeEntity(PortalGunCubes.TEST_CUBE, helper.getLevel()));
+		tag.putString("kind", kind.serialName());
+		tag.putBoolean("from_vent", true);
+		CubeEntity cube = load(helper, tag);
+		cube.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(cell)));
+		helper.getLevel().addFreshEntity(cube);
+		return cube;
 	}
 
 	private static CubeEntity cube(GameTestHelper helper, Kind kind, BlockPos cell) {

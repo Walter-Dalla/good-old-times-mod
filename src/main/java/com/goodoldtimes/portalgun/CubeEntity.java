@@ -12,6 +12,8 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -19,7 +21,10 @@ import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LinearInterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -44,7 +49,7 @@ public class CubeEntity extends Entity {
 	/** How far around its own box a creature pushes a cube it walks into. */
 	private static final double CREATURE_REACH = 0.2;
 	private static final int DROP_PUFFS = 3;
-	private static final double PUFF_SPEED = 0.02;
+	private static final double PARTICLE_SPEED = 0.02;
 
 	private static final String KIND_TAG = "kind";
 	private static final String BOUNCY_TAG = "bouncy";
@@ -58,6 +63,8 @@ public class CubeEntity extends Entity {
 	private int litTicks;
 	/** Degrees it turns per tick, in yaw and pitch. */
 	private float spin;
+	/** It touched something on the last tick. */
+	private boolean touched;
 
 	public CubeEntity(EntityType<? extends CubeEntity> type, Level level) {
 		super(type, level);
@@ -125,23 +132,36 @@ public class CubeEntity extends Entity {
 		setDeltaMovement(speed.x * CubeRule.DRAG, CubeRule.fall(speed.y), speed.z * CubeRule.DRAG);
 		push(level);
 		roll();
+		if (isInWater()) {
+			entityData.set(BOUNCY, false);
+		}
 	}
 
-	/** Turns by the spin of the last contact, takes a new one on a contact, and comes to rest on the ground. */
+	/** Turns by the spin of the last contact, takes a new one on a contact, and bounces or comes to rest on the ground. */
 	private void roll() {
 		setYRot(getYRot() + spin);
 		float pitch = pitch() + spin;
-		if (horizontalCollision || verticalCollision) {
+		boolean touches = horizontalCollision || verticalCollision;
+		if (touches) {
 			spin = CubeRule.spin(random::nextFloat);
+			if (isBouncy()) {
+				setSpeed(CubeRule.bounce(pitch, random::nextFloat));
+			}
+		} else if (touched && isBouncy()) {
+			playSound(PortalGunSounds.CUBE_BOUNCE, PortalGunSounds.VOLUME_CUBE_BOUNCE, 1.0F);
 		}
-		if (onGround()) {
+		touched = touches;
+		if (onGround() && !isBouncy()) {
 			spin = 0.0F;
 			pitch = (float) (pitch * CubeRule.GROUND_PITCH);
 			Vec3 speed = getDeltaMovement();
-			CubeRule.Motion motion = CubeRule.landed(speed.x, speed.y, speed.z, random::nextFloat);
-			setDeltaMovement(motion.vx(), motion.vy(), motion.vz());
+			setSpeed(CubeRule.landed(speed.x, speed.y, speed.z, random::nextFloat));
 		}
 		entityData.set(PITCH, pitch);
+	}
+
+	private void setSpeed(CubeRule.Motion motion) {
+		setDeltaMovement(motion.vx(), motion.vy(), motion.vz());
 	}
 
 	/**
@@ -166,6 +186,39 @@ public class CubeEntity extends Entity {
 		}
 	}
 
+	/** A poppy makes a weight cube friendly, a friendly cube answers with hearts, cyan dye makes any other bounce. */
+	@Override
+	public InteractionResult interact(Player player, InteractionHand hand, Vec3 at) {
+		ItemStack stack = player.getItemInHand(hand);
+		boolean befriended = CubeRule.becomesFriendly(kind(), stack.is(Items.POPPY), fromVent());
+		if (befriended || CubeRule.showsHearts(kind(), fromVent())) {
+			if (level() instanceof ServerLevel level) {
+				if (befriended) {
+					entityData.set(KIND, Kind.FRIENDLY.ordinal());
+					stack.consume(1, player);
+				}
+				showHearts(level);
+			}
+			return InteractionResult.SUCCESS;
+		}
+		if (stack.is(Items.DYE.pick(DyeColor.CYAN)) && CubeRule.takesDye(kind(), fromVent())) {
+			if (!level().isClientSide()) {
+				entityData.set(BOUNCY, true);
+				stack.consume(1, player);
+			}
+			return InteractionResult.SUCCESS;
+		}
+		return super.interact(player, hand, at);
+	}
+
+	private void showHearts(ServerLevel level) {
+		for (int i = 0; i < CubeRule.HEARTS; i++) {
+			level.sendParticles(ParticleTypes.HEART, getX() + random.nextFloat() * 2.0F - 1.0F, getEyeY() + random.nextFloat(),
+					getZ() + random.nextFloat() * 2.0F - 1.0F, 0, random.nextGaussian() * PARTICLE_SPEED, random.nextGaussian() * PARTICLE_SPEED,
+					random.nextGaussian() * PARTICLE_SPEED, 1.0);
+		}
+	}
+
 	/** No damage hurts it; each hit hops it, and enough quick ones turn it into its item. */
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
@@ -176,7 +229,7 @@ public class CubeEntity extends Entity {
 		if (hits.hit()) {
 			for (int i = 0; i < DROP_PUFFS; i++) {
 				level.sendParticles(ParticleTypes.POOF, getRandomX(1.0), getY(random.nextDouble()), getRandomZ(1.0), 0,
-						random.nextGaussian() * PUFF_SPEED, random.nextGaussian() * PUFF_SPEED, random.nextGaussian() * PUFF_SPEED, 1.0);
+						random.nextGaussian() * PARTICLE_SPEED, random.nextGaussian() * PARTICLE_SPEED, random.nextGaussian() * PARTICLE_SPEED, 1.0);
 			}
 			spawnAtLocation(level, PortalGunCubes.cube(kind()));
 			discard();

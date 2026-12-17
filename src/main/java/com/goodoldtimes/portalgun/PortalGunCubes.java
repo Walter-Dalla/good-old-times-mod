@@ -6,10 +6,14 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.portalgun.rule.CubeRule;
 import com.goodoldtimes.portalgun.rule.CubeRule.Kind;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
@@ -56,5 +60,18 @@ public final class PortalGunCubes {
 
 	public static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, WEIGHT_CUBE, FRIENDLY_CUBE, PRISM_CUBE);
+		ServerTickEvents.END_SERVER_TICK.register(PortalGunCubes::healCarriers);
+	}
+
+	/** Every {@link CubeRule#HEAL_PERIOD} ticks, whoever carries a friendly cube, or several, heals {@link CubeRule#HEAL}. */
+	private static void healCarriers(MinecraftServer server) {
+		if (server.getTickCount() % CubeRule.HEAL_PERIOD != 0) {
+			return;
+		}
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (player.getInventory().contains(stack -> stack.is(FRIENDLY_CUBE))) {
+				player.heal(CubeRule.HEAL);
+			}
+		}
 	}
 }
