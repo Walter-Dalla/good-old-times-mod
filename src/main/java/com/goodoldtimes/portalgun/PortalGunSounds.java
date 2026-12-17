@@ -160,63 +160,63 @@ public final class PortalGunSounds {
 	/** Volume of something coming out of a portal. */
 	public static final float VOLUME_EXIT = 0.1F;
 
-	/** Volume of a launch plate throws what stands on it. */
+	/** Volume of the sound when a launch plate throws what stands on it. */
 	public static final float VOLUME_PLATE_LAUNCH = 0.5F;
-	/** Volume of a gun pedestal charges to fire. */
+	/** Volume of the sound when a gun pedestal charges to fire. */
 	public static final float VOLUME_PEDESTAL_FIRE = 0.4F;
-	/** Volume of a gun pedestal turns. */
+	/** Volume of the sound when a gun pedestal turns. */
 	public static final float VOLUME_PEDESTAL_TURN = 0.2F;
-	/** Volume of a cube vent opens to drop a cube. */
+	/** Volume of the sound when a cube vent opens to drop a cube. */
 	public static final float VOLUME_VENT_OPEN = 0.1F;
-	/** Volume of a cube vent closes. */
+	/** Volume of the sound when a cube vent closes. */
 	public static final float VOLUME_VENT_CLOSE = 0.1F;
-	/** Volume of an energy pellet bounces off a surface. */
+	/** Volume of the sound when an energy pellet bounces off a surface. */
 	public static final float VOLUME_PELLET_BOUNCE = 0.4F;
-	/** Volume of an energy pellet bursts; louder when it kills ({@link #VOLUME_PELLET_BURST_KILL}). */
+	/** Volume of the sound when an energy pellet bursts; louder when it kills ({@link #VOLUME_PELLET_BURST_KILL}). */
 	public static final float VOLUME_PELLET_BURST = 0.4F;
 	/** Volume of a pellet bursting when it kills. */
 	public static final float VOLUME_PELLET_BURST_KILL = 1.0F;
-	/** Volume of a pellet launcher fires a pellet. */
+	/** Volume of the sound when a pellet launcher fires a pellet. */
 	public static final float VOLUME_PELLET_LAUNCH = 0.5F;
-	/** Volume of a pellet catcher takes a pellet. */
+	/** Volume of the sound when a pellet catcher takes a pellet. */
 	public static final float VOLUME_PELLET_CAUGHT = 1.0F;
-	/** Volume of a dissolving field turns on. */
+	/** Volume of the sound when a dissolving field turns on. */
 	public static final float VOLUME_FIELD_START = 0.1F;
-	/** Volume of a dissolving field turns off. */
+	/** Volume of the sound when a dissolving field turns off. */
 	public static final float VOLUME_FIELD_STOP = 0.3F;
-	/** Volume of a heat beam emitter lights its beam. */
+	/** Volume of the sound when a heat beam emitter lights its beam. */
 	public static final float VOLUME_BEAM_START = 0.1F;
-	/** Volume of a beam receiver or sensor is hit by a beam. */
+	/** Volume of the sound when a beam receiver or sensor is hit by a beam. */
 	public static final float VOLUME_BEAM_RECEIVER_ON = 0.3F;
-	/** Volume of a beam receiver or sensor loses its beam. */
+	/** Volume of the sound when a beam receiver or sensor loses its beam. */
 	public static final float VOLUME_BEAM_RECEIVER_OFF = 0.3F;
-	/** Volume of a heat beam burns a creature. */
+	/** Volume of the sound when a heat beam burns a creature. */
 	public static final float VOLUME_BEAM_BURN = 0.2F;
-	/** Volume of the player picks something up with the gun. */
+	/** Volume of the sound when the player picks something up with the gun. */
 	public static final float VOLUME_GRAB_START = 0.3F;
-	/** Volume of the player lets go of what the gun holds. */
+	/** Volume of the sound when the player lets go of what the gun holds. */
 	public static final float VOLUME_GRAB_STOP = 0.3F;
-	/** Volume of the grab key finds nothing to hold. */
+	/** Volume of the sound when the grab key finds nothing to hold. */
 	public static final float VOLUME_GRAB_FAIL = 0.3F;
-	/** Volume of a bouncing cube lands. */
+	/** Volume of the sound when a bouncing cube lands. */
 	public static final float VOLUME_CUBE_BOUNCE = 0.2F;
-	/** Volume of a pellet hums in flight. */
+	/** Volume of the sound when a pellet hums in flight. */
 	public static final float VOLUME_PELLET_HUM = 0.3F;
-	/** Volume of a turret opens its wings. */
+	/** Volume of the sound when a turret opens its wings. */
 	public static final float VOLUME_TURRET_DEPLOY_MOVE = 0.4F;
-	/** Volume of a turret closes its wings. */
+	/** Volume of the sound when a turret closes its wings. */
 	public static final float VOLUME_TURRET_RETRACT_MOVE = 0.4F;
-	/** Volume of a turret fires. */
+	/** Volume of the sound when a turret fires. */
 	public static final float VOLUME_TURRET_SHOOT = 0.4F;
-	/** Volume of a turret bullet ricochets. */
+	/** Volume of the sound when a turret bullet ricochets. */
 	public static final float VOLUME_TURRET_RICOCHET = 0.05F;
-	/** Volume of a turret bullet flies past. */
+	/** Volume of the sound when a turret bullet flies past. */
 	public static final float VOLUME_TURRET_BULLET_PASS = 0.1F;
-	/** Volume of a turret bullet hits a creature. */
+	/** Volume of the sound when a turret bullet hits a creature. */
 	public static final float VOLUME_TURRET_BULLET_HIT = 0.05F;
-	/** Volume of a guard turret finds a target (every voice family). */
+	/** Volume of the sound when a guard turret finds a target (every voice family). */
 	public static final float VOLUME_TURRET_VOICE = 0.4F;
-	/** Volume of a radio plays a piece. */
+	/** Volume of the sound when a radio plays a piece. */
 	public static final float VOLUME_RADIO = 0.4F;
 
 	private PortalGunSounds() {
