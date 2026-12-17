@@ -74,6 +74,15 @@ public final class PortalNetwork extends SavedData {
 	public record Target(BlockPos cell, BlockPos topCell, int set, int type) {
 	}
 
+	/** The portals that were open at one moment, for {@link #restore}; kept in memory only. */
+	public static final class Snapshot {
+		private final List<Saved> portals;
+
+		private Snapshot(List<Saved> portals) {
+			this.portals = List.copyOf(portals);
+		}
+	}
+
 	private static final Codec<PortalChannel> CHANNEL_CODEC = Codec.stringResolver(PortalChannel::serialName, PortalBlockEntity::channelOf);
 	private static final Codec<PortalColour> COLOUR_CODEC = Codec.stringResolver(PortalColour::serialName, PortalBlockEntity::colourOf);
 	private static final Codec<Saved> SAVED_CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -138,7 +147,7 @@ public final class PortalNetwork extends SavedData {
 	/**
 	 * Opens a portal on two given cells, without asking whether it fits there: closes every portal
 	 * that holds one of them and the one the new portal replaces, then links it to the other colour
-	 * of the key. A spawner opens its portal this way; a shot goes through {@link #open}.
+	 * of the key. A spawner and {@link #restore} open portals this way; a shot goes through {@link #open}.
 	 */
 	void openAt(ServerLevel level, ChannelKey key, PortalColour colour, BlockPos first, PortalPlane firstPlane, BlockPos second,
 			PortalPlane secondPlane) {
@@ -311,17 +320,49 @@ public final class PortalNetwork extends SavedData {
 		return rule.mask(key);
 	}
 
-	private void close(ServerLevel level, ChannelKey key, PortalColour colour, Portal portal, BlockPos soundCell) {
+	/** The portals open now, with their cells; whether a cell is a spawner's is not part of it. */
+	public Snapshot snapshot() {
+		for (LinkRule.Entry<Portal> entry : rule.entries()) {
+			checked(entry.key(), entry.colour());
+		}
+		return new Snapshot(encode());
+	}
+
+	/**
+	 * Closes every open portal of the dimension without a sound (a spawner's cells stay) and opens
+	 * those of {@code snapshot} on their cells again, linked; one whose cells no longer take a portal
+	 * stays closed.
+	 */
+	public void restore(ServerLevel level, Snapshot snapshot) {
+		this.level = level;
+		for (LinkRule.Entry<Portal> entry : rule.entries()) {
+			close(level, entry.key(), entry.colour(), entry.portal(), null);
+		}
+		PlacementRule.Cells cells = cellsOf(level);
+		for (Saved portal : snapshot.portals) {
+			PortalPlane plane = new PortalPlane(portal.set(), portal.type(), false);
+			int face = faceOf(plane).get3DDataValue();
+			if (PlacementRule.valid(cells, pos(portal.cell()), face) && PlacementRule.valid(cells, pos(portal.topCell()), face)) {
+				openAt(level, new ChannelKey(portal.channel(), portal.player()), portal.colour(), portal.cell(), plane, portal.topCell(),
+						new PortalPlane(portal.set(), portal.type(), true));
+			}
+		}
+	}
+
+	/** @param soundCell where the closing sound plays, or null for none */
+	private void close(ServerLevel level, ChannelKey key, PortalColour colour, Portal portal, @Nullable BlockPos soundCell) {
 		rule.close(key, colour);
 		rule.portal(key, colour.other()).ifPresent(other -> setLinked(level, other, false));
 		setDirty();
 		removeCells(level, key, colour, portal, soundCell);
 	}
 
-	/** Clears the cells of {@code portal} that still are its portal blocks and plays the closing sound. */
-	private void removeCells(ServerLevel level, ChannelKey key, PortalColour colour, Portal portal, BlockPos soundCell) {
-		level.playSound(null, soundCell.getX() + 0.5, soundCell.getY() + 0.5, soundCell.getZ() + 0.5, PortalGunSounds.CLOSE, SoundSource.BLOCKS,
-				PortalGunSounds.VOLUME_CLOSE, 1.0F);
+	/** Clears the cells of {@code portal} that still are its portal blocks and plays the closing sound, if any. */
+	private void removeCells(ServerLevel level, ChannelKey key, PortalColour colour, Portal portal, @Nullable BlockPos soundCell) {
+		if (soundCell != null) {
+			level.playSound(null, soundCell.getX() + 0.5, soundCell.getY() + 0.5, soundCell.getZ() + 0.5, PortalGunSounds.CLOSE,
+					SoundSource.BLOCKS, PortalGunSounds.VOLUME_CLOSE, 1.0F);
+		}
 		for (BlockPos cell : List.of(portal.cell(), portal.topCell())) {
 			if (isCellOf(level, cell, key, colour)) {
 				clearCell(level, cell);
@@ -462,6 +503,10 @@ public final class PortalNetwork extends SavedData {
 
 	private static BlockPos pos(PlacementRule.Pos pos) {
 		return new BlockPos(pos.x(), pos.y(), pos.z());
+	}
+
+	private static PlacementRule.Pos pos(BlockPos pos) {
+		return new PlacementRule.Pos(pos.getX(), pos.getY(), pos.getZ());
 	}
 
 	private static PortalNetwork decode(List<Saved> saved) {

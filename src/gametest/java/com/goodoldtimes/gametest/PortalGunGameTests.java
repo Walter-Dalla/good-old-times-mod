@@ -1425,6 +1425,52 @@ public class PortalGunGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A snapshot of two linked portals, one on a spawner's cells, brings back exactly those two after
+	 * the pair was reset and another portal opened; the spawner's cells are the spawner's all along. A
+	 * portal whose wall is gone by then stays closed. The test has a network of its own: restoring the
+	 * dimension's would close the portals of the tests beside it.
+	 */
+	@GameTest
+	public void networkSnapshotRestoresClosedPortals(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "networkSnapshotRestoresClosedPortals");
+		ChannelKey later = new ChannelKey(PortalChannel.SELF, "networkSnapshotRestoresClosedPortals later");
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = new PortalNetwork();
+		spawner(helper, 1, key, PortalColour.BLUE, true);
+		wall(helper, 4, 3, Blocks.STONE);
+		wall(helper, 6, 3, Blocks.STONE);
+		PortalNetwork.Opened blue = network.open(level, key, PortalColour.BLUE, helper.absolutePos(new BlockPos(1, 2, 3)), Direction.NORTH, 0.0F).orElseThrow();
+		PortalNetwork.Opened orange = network.open(level, key, PortalColour.ORANGE, helper.absolutePos(new BlockPos(4, 2, 3)), Direction.NORTH, 0.0F).orElseThrow();
+		PortalNetwork.Snapshot snapshot = network.snapshot();
+
+		network.closeKey(level, key);
+		check(helper, network.mask(key) == 0, "the pair is still open: mask " + network.mask(key));
+		PortalNetwork.Opened other = network.open(level, later, PortalColour.BLUE, helper.absolutePos(new BlockPos(6, 2, 3)), Direction.NORTH, 0.0F).orElseThrow();
+		network.restore(level, snapshot);
+		check(helper, network.mask(later) == 0, "the later portal is still open");
+		check(helper, level.getBlockState(other.first()).isAir() && level.getBlockState(other.second()).isAir(), "the later portal's cells stayed");
+		check(helper, network.mask(key) == 3, "mask " + network.mask(key));
+		check(helper, network.linkOf(blue.first()).map(PortalNetwork.Target::topCell).equals(Optional.of(orange.first())), "blue links to " + network.linkOf(blue.first()));
+		check(helper, network.linkOf(orange.first()).map(PortalNetwork.Target::cell).equals(Optional.of(blue.second())), "orange links to " + network.linkOf(orange.first()));
+		for (BlockPos cell : List.of(blue.first(), blue.second(), orange.first(), orange.second())) {
+			PortalBlockEntity entity = (PortalBlockEntity) level.getBlockEntity(cell);
+			check(helper, entity != null && entity.hasData() && entity.linked(), "the cell " + cell + " is not linked");
+			check(helper, entity.plane().equals(new PortalPlane(PortalPlane.WALL, 3, cell.equals(blue.first()) || cell.equals(orange.first()))),
+					"plane " + entity.plane());
+			check(helper, (entity.spawner() != null) == (cell.getX() == blue.first().getX()), "spawner " + entity.spawner() + " at " + cell);
+		}
+
+		network.closeKey(level, key);
+		wall(helper, 4, 3, Blocks.AIR);
+		network.restore(level, snapshot);
+		check(helper, network.mask(key) == 1, "without the orange wall: mask " + network.mask(key));
+		check(helper, network.linkOf(blue.first()).isEmpty(), "the blue portal is linked to nothing that stands");
+		network.closeKey(level, key);
+		checkEmptySpawnerCell(helper, new BlockPos(1, 2, 2));
+		helper.succeed();
+	}
+
 	private static PortalSpawnerPayloads.Set overTheWire(PortalSpawnerPayloads.Set payload) {
 		ByteBuf buffer = Unpooled.buffer();
 		PortalSpawnerPayloads.Set.CODEC.encode(buffer, payload);
