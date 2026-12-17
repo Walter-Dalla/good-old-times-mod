@@ -37,6 +37,33 @@ Dois emissores presos em paredes opostas formam entre si um véu que fecha os po
 - **Projétil.** Um tiro de portal que entra no véu se desfaz em faíscas.
 - **Desligado no pacote:** o campo depender de redstone, destruir itens, blocos carregados, cubos e o rádio, e matar criaturas. Nada disso é tocado pelo véu: só os portais.
 
+## Plataforma de salto
+
+Regra em `PlateRule`. O conjunto (0 teto, 1 chão, 2 parede) e o tipo (1 a 4) são os de um portal (`PortalPlane`).
+
+A plataforma ocupa duas células, como um portal, e arremessa o que encosta nela.
+
+- **As duas células.** A primeira é a que fica diante da face clicada. No chão e no teto, a segunda fica um passo adiante para onde o jogador olha (0° é +z, 90° é −x); nas diagonais, 45° já conta como 90° e −45° ainda como 0°. Na parede, a segunda fica acima quando o jogador olha para cima e abaixo quando olha reto ou para baixo. Não há segunda tentativa: se uma das células não serve, nada é colocado.
+- **Tipo.** No chão e no teto, pela direção do olhar: −x dá o tipo 2, −z o 1, +x o 4, +z o 3. Na parede, pela face clicada, como num portal.
+- **Continuar de pé.** Cada célula precisa de um bloco opaco inteiro do lado do apoio e não pode ter água nem lava; no chão, também não pode haver um pedestal a menos de 0,4. Se uma célula sai, a outra sai junto.
+- **Item.** Quebrar qualquer das duas células solta um único item da plataforma, seja quem for que a quebrou, inclusive no modo criativo.
+- **Quem é arremessado.** Qualquer entidade que entre na célula, menos o pedestal, flechas, o projétil da arma, pinturas e o que um jogador estiver segurando. A entidade precisa estar centrada, a menos de 0,45 do centro. Além disso:
+  - no chão, com os pés no máximo 0,15 acima do piso da célula, ou caindo rápido o bastante para alcançá-lo neste tique;
+  - no teto e na parede, a mesma condição de quem atravessa um portal (`portal-gun-travessia.md`, § Quando passa).
+- **Primeiro sobe, depois voa.** Uma entidade apoiada no chão, numa plataforma de chão ou de parede, é primeiro erguida (0,12 no chão, 0,3501 na parede); o arremesso vem no contato seguinte. No teto o arremesso é imediato.
+- **Velocidade.** Cada plataforma tem uma força horizontal e uma vertical, de 0 a 5, ambas 3 ao ser colocada. Em blocos por tique:
+
+| | Horizontal | Vertical |
+|---|---|---|
+| Criatura viva (jogador incluído) | força × 1,0 × 0,98 | força × 0,5 |
+| Outra entidade | força × 0,33 × 0,98 | força × 0,36 |
+
+- **Direção.** A horizontal segue o tipo: 1 para −z, 2 para −x, 3 para +z, 4 para +x. Na parede, os tipos 1 e 3 se invertem, de modo que a plataforma sempre empurra para longe da parede. A vertical é para cima, e para baixo só no teto. O arremesso substitui a velocidade que a entidade tinha.
+- **Depois.** Toca o som de arremesso e as duas células mostram a animação por 40 tiques. A distância de queda da entidade é zerada quando ela para de subir.
+- **Redstone.** Com a opção "precisa de redstone" ligada (desligada ao ser colocada), só arremessa se uma das duas células recebe sinal.
+- **Tela.** Clicar sem agachar abre as opções: as duas forças e a de redstone, que valem para as duas células. A força 0 não é oferecida na horizontal de uma plataforma de parede nem na vertical de uma de chão ou teto, onde o botão mostra "-" desativado. As forças de 1 a 5 continuam disponíveis nesses eixos e têm efeito.
+- Desligado no pacote: travar as teclas de movimento do jogador durante o voo.
+
 ## Botas de queda
 
 Botas com a proteção das de diamante (3 pontos de armadura) que nunca se gastam. Enquanto calçadas, a distância de queda do jogador é zerada a cada tique, e nenhuma queda machuca. São feitas juntando duas botas avulsas, que sozinhas não servem para nada (pilha de 2); o par também se separa de volta nas duas.
