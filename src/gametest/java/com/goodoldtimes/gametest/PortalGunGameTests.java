@@ -1014,6 +1014,26 @@ public class PortalGunGameTests {
 		});
 	}
 
+	/** Reopening a colour right beside its old portal on upper slabs: the old cells go, the new portal stays. */
+	@GameTest
+	public void reopeningBesideTheOldPortalOnSlabsStays(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "reopeningBesideTheOldPortalOnSlabsStays");
+		for (int z = 1; z <= 4; z++) {
+			helper.setBlock(new BlockPos(3, 1, z), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+		}
+		open(helper, key, PortalColour.BLUE, new BlockPos(3, 1, 1), Direction.UP, 0.0F).orElseThrow();
+		open(helper, key, PortalColour.BLUE, new BlockPos(3, 1, 3), Direction.UP, 0.0F).orElseThrow();
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 1));
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 2));
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 3));
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 4));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 1, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
 	/** A mock server player joins at the world origin, where the first ticks may not find a new entity yet: the test moves it into its own structure. */
 	private static void standInside(GameTestHelper helper, ServerPlayer player) {
 		player.snapTo(helper.absoluteVec(new Vec3(5.5, 2.0, 5.5)));

@@ -112,8 +112,8 @@ public final class PortalNetwork extends SavedData {
 
 	/**
 	 * Tries to open a portal of {@code colour} and {@code key} on {@code face} of {@code hitBlock}
-	 * ({@link PlacementRule#place}): closes the portals the hit marks, then sets the two cells and
-	 * links the new portal to the other colour of its key, closing the one it replaces.
+	 * ({@link PlacementRule#place}): closes the portals the hit marks and the one the new portal
+	 * replaces, then sets the two cells and links them to the other colour of the key.
 	 *
 	 * @param projectileYaw the projectile's yaw in the 1.2.5 convention, for floors and ceilings
 	 */
@@ -136,6 +136,9 @@ public final class PortalNetwork extends SavedData {
 		Portal portal = firstPlane.top()
 				? new Portal(second, first, firstPlane.set(), firstPlane.type())
 				: new Portal(first, second, firstPlane.set(), firstPlane.type());
+		// The portal this one replaces goes first: its cells tell their neighbours, and a new cell beside
+		// them must not be there yet.
+		closeColour(level, key, colour);
 		// No neighbour update yet: a cell must not see its pair before both carry their data.
 		level.setBlock(first, PortalGun.PORTAL.defaultBlockState(), Block.UPDATE_CLIENTS);
 		level.setBlock(second, PortalGun.PORTAL.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -143,7 +146,6 @@ public final class PortalNetwork extends SavedData {
 		boolean linked = opened.linked().isPresent();
 		setup(level, first, key, colour, firstPlane, second, linked);
 		setup(level, second, key, colour, secondPlane, first, linked);
-		opened.replaced().ifPresent(old -> removeCells(level, key, colour, old, old.cell()));
 		opened.linked().ifPresent(other -> setLinked(level, other, true));
 		setDirty();
 		// The portal's own cells are not told: a floor that takes a portal but does not keep it closes
