@@ -1,0 +1,29 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#all"
+        },
+        "west": {
+          "texture": "#all"
+        }
+      },
+      "from": [
+        8,
+        0,
+        0
+      ],
+      "to": [
+        8,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "all": "good-old-times:block/dissolving_field",
+    "particle": "good-old-times:block/dissolving_field"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#all"
+        },
+        "east": {
+          "texture": "#all"
+        },
+        "north": {
+          "texture": "#all"
+        },
+        "south": {
+          "texture": "#all"
+        },
+        "up": {
+          "texture": "#all"
+        },
+        "west": {
+          "texture": "#all"
+        }
+      },
+      "from": [
+        7.2,
+        0.0,
+        0.0
+      ],
+      "to": [
+        8.8,
+        16.0,
+        16.0
+      ]
+    }
+  ],
+  "textures": {
+    "all": "good-old-times:block/dissolving_field_emitter",
+    "particle": "good-old-times:block/dissolving_field_emitter"
+  }
+}

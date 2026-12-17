@@ -1052,6 +1052,16 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:dissolving_field_emitter` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:dissolving_field_emitter` | item | `portalgun` | portalgun-devices |
+| `good-old-times:dissolving_field` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:signal_indicator` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:signal_indicator` | item | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | item | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | entidade de bloco | `portalgun` | portalgun-devices |
+
+Payloads da área: `good-old-times:launch_plate_open` (do servidor para o cliente, abre as opções de uma plataforma de salto), `good-old-times:launch_plate_set` (do cliente para o servidor, as opções escolhidas), `good-old-times:test_checkpoint_open` (do servidor para o cliente, abre as opções de um ponto de controle) e `good-old-times:test_checkpoint_set` (do cliente para o servidor, as opções escolhidas).
 
 ### Portal Gun: cubos
 
