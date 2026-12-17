@@ -304,6 +304,26 @@ public final class ForestryFarmGameTests {
 		helper.succeed();
 	}
 
+	/** The azalea is in the game's sapling tag, but it is a bush: it does not wear the humus. */
+	@GameTest
+	public void humusBesideASaplingDegradesAndBesideAnAzaleaDoesNot(GameTestHelper helper) {
+		BlockPos beside = GROUND.east();
+		helper.setBlock(beside.below(), Blocks.STONE);
+		helper.setBlock(GROUND, Blocks.DIRT);
+		helper.setBlock(beside, ForestrySoil.HUMUS);
+		helper.setBlock(GERMLING, Blocks.AZALEA);
+		for (int i = 0; i < MANY_TICKS; i++) {
+			helper.randomTick(beside);
+		}
+		helper.assertBlockProperty(beside, HumusBlock.GRADE, 0);
+		helper.setBlock(GERMLING, Blocks.OAK_SAPLING);
+		for (int i = 0; i < MANY_TICKS && helper.getBlockState(beside).is(ForestrySoil.HUMUS); i++) {
+			helper.randomTick(beside);
+		}
+		helper.assertBlockPresent(Blocks.SAND, beside);
+		helper.succeed();
+	}
+
 	/** The units of a stack go one by one into the pipe; the chest on the other side gets none. */
 	@GameTest
 	public void outputPrefersAPipeAndLeavesTheChestEmpty(GameTestHelper helper) {

@@ -9,6 +9,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -36,10 +37,10 @@ public class HumusBlock extends Block {
 		level.setBlock(pos, HumusRule.becomesSand(grade) ? Blocks.SAND.defaultBlockState() : state.setValue(GRADE, grade + 1), UPDATE_ALL);
 	}
 
-	/** A log or a sapling of the game, or a farm germling; rubber wood and the rubber sapling are neither. */
+	/** A log or a sapling of the game, or a farm germling; rubber wood, the rubber sapling and the azaleas are neither. */
 	private static boolean isPlant(BlockState state) {
 		return state.is(BlockTags.OVERWORLD_NATURAL_LOGS)
-				|| state.is(BlockTags.SAPLINGS) && !state.is(Ic2Resources.RUBBER_SAPLING)
+				|| state.getBlock() instanceof SaplingBlock && !state.is(Ic2Resources.RUBBER_SAPLING)
 				|| state.getBlock() instanceof GermlingBlock;
 	}
 

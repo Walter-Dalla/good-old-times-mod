@@ -103,6 +103,7 @@ Código: `FarmOutputRule`, uma regra só para plantadores (o que eles desenterra
 ## Diferenças e manias
 
 - O húmus com a planta bem em cima não se gasta, a não ser que outra planta seja encontrada antes na varredura (casas a oeste, ou a do norte).
+- A azaleia está na lista de mudas do jogo atual, mas é um arbusto: não gasta o húmus, como não é plantada nem cortada pelas fazendas.
 - Solo de pântano também segura as mudas: no original ele e o húmus são o mesmo bloco, e só o número dele é comparado. O plantador só planta sobre húmus; o caso aparece se o jogador troca o chão de uma muda já plantada.
 - Pelo mesmo motivo, as duas árvores crescem sobre solo de pântano, que vira areia. Já o cogumelo de fazenda fica de pé em húmus e em solo de pântano, mas só cresce sobre micélio.
 - A conferência de espaço da árvore é menor que a copa: nas duas camadas largas de folhas, só o 3 × 3 do meio é conferido. No que sobra em volta, as folhas tomam o lugar de qualquer bloco que não seja um cubo opaco inteiro (uma tocha, um vidro, um baú).
