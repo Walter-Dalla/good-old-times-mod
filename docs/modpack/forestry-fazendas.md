@@ -106,3 +106,4 @@ Cada cursor guarda `x`, `y`, `z`, contados do canto da caixa, e `finished`. Os c
 - **Aviso de "pronto".** O original salvava também um aviso de obra completa que nunca lia. Aqui ele não existe.
 - **Todas as mudas.** O original só conhecia as quatro mudas da 1.2.5, um bloco só; aqui vale qualquer item de `#minecraft:saplings`, e todas viram a mesma muda de fazenda, que cresce como carvalho.
 - **Item deitado.** No mundo o plantador fica de pé, com a base embaixo. Na mão e no inventário o original o desenha deitado de lado, com a base a leste e o teto a oeste. Mantido.
+- **Azaleias.** Para o plantador, muda é o item cujo bloco é uma muda do jogo: o propágulo de mangue vale, e as duas azaleias, que estão em `#minecraft:saplings` mas são arbustos, não são plantadas nem seguram as outras mudas.

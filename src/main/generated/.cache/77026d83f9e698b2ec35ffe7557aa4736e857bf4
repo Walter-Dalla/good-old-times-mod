@@ -1,0 +1,15 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry planters recipes
+468ec3709dc314d3087d95fcc885a0e44a9441eb data/good-old-times/advancement/recipes/misc/arboretum.json
+deb0b178a98f182c242da2c36af79e8359f22a6e data/good-old-times/advancement/recipes/misc/arboretum_from_rubber_plantation.json
+ab799d23e5b1ed9bfa6c212f62d44baf019fdb26 data/good-old-times/advancement/recipes/misc/forestry_farm.json
+b4b500b962dcac910ab6fa5daa48ba6f37da8062 data/good-old-times/advancement/recipes/misc/mushroom_farm.json
+1e7d273ea182607b4311952499e9e6c933b64b48 data/good-old-times/advancement/recipes/misc/netherwart_farm.json
+3cf464ca0b11f88557884bfa887e26c7c097867e data/good-old-times/advancement/recipes/misc/peat_bog.json
+893b9cd113a52a720087cea9815fd70363ce3576 data/good-old-times/advancement/recipes/misc/pumpkin_farm.json
+1063b2261cfdb7d6434c4751ef1c4b2c6a7a0bc2 data/good-old-times/recipe/arboretum.json
+143b6e4e348fca117d613df348ebfe6405ed961e data/good-old-times/recipe/arboretum_from_rubber_plantation.json
+15c1041300b2fd680cdecb2e2d94b7d43d901572 data/good-old-times/recipe/forestry_farm.json
+04698b666e599a7875be1922024df0df622f3d7a data/good-old-times/recipe/mushroom_farm.json
+310b66297a95cc5c141b599a6c5707c7fedc00f4 data/good-old-times/recipe/netherwart_farm.json
+18f2432b65a0a3227be5a7c1abe302ad8250a685 data/good-old-times/recipe/peat_bog.json
+61c01ab244761bf9002140465c7bf9cb8e08e443 data/good-old-times/recipe/pumpkin_farm.json

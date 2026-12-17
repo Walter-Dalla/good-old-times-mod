@@ -1,0 +1,10 @@
+{
+  "parent": "good-old-times:block/forestry_planter",
+  "textures": {
+    "base": "good-old-times:block/arboretum_base",
+    "ceiling": "good-old-times:block/arboretum_ceiling",
+    "particle": "good-old-times:block/arboretum_base",
+    "showcase": "good-old-times:block/arboretum_showcase",
+    "terrarium": "good-old-times:block/arboretum_terrarium"
+  }
+}

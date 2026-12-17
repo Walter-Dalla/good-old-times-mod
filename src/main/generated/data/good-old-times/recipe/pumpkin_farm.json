@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "minecraft:glass",
+    "X": "minecraft:melon",
+    "Y": "good-old-times:arboretum",
+    "Z": "minecraft:pumpkin"
+  },
+  "pattern": [
+    "X#Z",
+    "#Y#",
+    "Z#X"
+  ],
+  "result": {
+    "id": "good-old-times:pumpkin_farm"
+  }
+}
