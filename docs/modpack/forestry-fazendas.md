@@ -10,7 +10,7 @@ Um plantador limpa o terreno em volta dele, põe o solo e a água e planta. Os s
 
 | Fazenda | Item de solo → bloco posto | Entulho → item guardado | Muda → o que é plantado |
 |---|---|---|---|
-| Arboreto (`arboretum`) | húmus → húmus | areia → areia | muda de seringueira → muda de seringueira de fazenda; qualquer outra muda (`#minecraft:saplings`) → muda de fazenda |
+| Arboreto (`arboretum`) | húmus → húmus | areia → areia | muda de seringueira → muda de seringueira de fazenda; qualquer outra muda do jogo (as azaleias não são mudas) → muda de fazenda |
 | Plantação de Seringueiras (`rubber_plantation`) | húmus → húmus | areia → areia | só a muda de seringueira → muda de seringueira de fazenda |
 | Fazenda (`forestry_farm`) | terra → terra arada | terra → **areia** | sementes de trigo → trigo |
 | Fazenda de Abóboras (`pumpkin_farm`) | terra → terra arada | terra → **areia** | sementes de abóbora ou de melancia → o caule de cada uma |
@@ -53,7 +53,7 @@ A fazenda e a de fungo do Nether também guardam entulho, só que ele não apare
 
 Código: `PlanterRule`. O plantador trabalha com MJ: mínimo 10, máximo 20, ativação 20, capacidade 500. **Todo passo gasta os 20 MJ**, mesmo sem nada a fazer.
 
-**1. Limpeza, uma vez só.** Enquanto o terreno não está limpo, o passo só faz isto: percorre a caixa camada por camada, de baixo para cima, pula o ar sem limite e para no primeiro bloco. Se a casa é de limpar e o bloco não está entre os protegidos (`good-old-times:planter_holy`), ele é quebrado e larga o que daria quebrado à mão; senão fica como está. Nos dois casos o passo acaba ali. Quando a caixa termina, o passo seguinte só marca o terreno como limpo. A limpeza nunca se repete: o que for posto ali depois fica.
+**1. Limpeza, uma vez só.** Enquanto o terreno não está limpo, o passo só faz isto: percorre a caixa camada por camada, de baixo para cima, pula o ar sem limite e para no primeiro bloco. Se a casa é de limpar e o bloco não está entre os protegidos (`good-old-times:planter_holy`), ele é quebrado e larga o que solta sem encantamento, mesmo que peça uma ferramenta (a pedra larga pedregulho); senão fica como está. Nos dois casos o passo acaba ali. Quando a caixa termina, o passo seguinte só marca o terreno como limpo. A limpeza nunca se repete: o que for posto ali depois fica.
 
 **2. Água.** O plantador procura a primeira casa de água ainda sem água cujos quatro vizinhos dos lados sejam, cada um, o solo da fazenda ou o seu entulho. Nela põe uma fonte de água, de graça, no lugar do que houver. É no máximo uma por passo.
 
@@ -104,6 +104,6 @@ Cada cursor guarda `x`, `y`, `z`, contados do canto da caixa, e `finished`. Os c
 - **Entulho sem destino.** Com os compartimentos de entulho cheios, o que é desenterrado se perde. Mantido.
 - **Cursor da água.** O original salvava o cursor do solo e, ao carregar, usava-o também para a água. Aqui o da água é salvo à parte.
 - **Aviso de "pronto".** O original salvava também um aviso de obra completa que nunca lia. Aqui ele não existe.
-- **Todas as mudas.** O original só conhecia as quatro mudas da 1.2.5, um bloco só; aqui vale qualquer item de `#minecraft:saplings`, e todas viram a mesma muda de fazenda, que cresce como carvalho.
+- **Todas as mudas.** O original só conhecia as quatro mudas da 1.2.5, um bloco só; aqui vale todo item cujo bloco é uma muda do jogo (veja Azaleias, abaixo), e todas viram a mesma muda de fazenda, que cresce como carvalho.
 - **Item deitado.** No mundo o plantador fica de pé, com a base embaixo. Na mão e no inventário o original o desenha deitado de lado, com a base a leste e o teto a oeste. Mantido.
 - **Azaleias.** Para o plantador, muda é o item cujo bloco é uma muda do jogo: o propágulo de mangue vale, e as duas azaleias, que estão em `#minecraft:saplings` mas são arbustos, não são plantadas nem seguram as outras mudas.

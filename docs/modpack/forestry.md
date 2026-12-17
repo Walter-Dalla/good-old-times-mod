@@ -93,8 +93,6 @@ Hoje: feature `good-old-times:ore_apatite` (veio do jogo, 8 blocos, só em `#min
 
 - **Receita da turfa betuminosa** (cinzas, turfa e própolis): espera a própolis, que vem com as abelhas (parte 4, execução `forestry-apiculture`).
 - **Cinzas vindas das abelhas:** parte 4, execução `forestry-apiculture`.
-- **Húmus** (o outro solo do mesmo bloco original): parte 3, como bloco próprio (execução `forestry-cultivation`).
-- **Fazenda de turfa** (a máquina que cuida do solo de pântano): parte 3, execução `forestry-cultivation`.
 - **Caixotes, listas das mochilas, conquistas e as descrições dos itens:** parte 5, execução `forestry-storage`.
 
 ## Parte 2: fábrica e líquidos
@@ -128,14 +126,27 @@ Diferenças do original:
 - **Recursos por etiqueta:** mudas e sementes (`forestry-fermentacao.md`) e troncos (`forestry-oficina.md` § Receitas).
 - **Tanque de chuva pelo tempo de hoje:** recusado onde o bioma não tem precipitação ou onde cai neve (`forestry-liquidos.md`).
 - **Canos em todas as faces:** a regra dos canos do original vale para qualquer bloco que use a busca de itens e de fluidos do Fabric, funis incluídos (`forestry-liquidos.md`).
-- **Máquinas continuam ao recarregar o mundo:** o que estava em andamento segue de onde parou, também nas que recomeçavam no original (`forestry-liquidos.md`, `forestry-fermentacao.md` e `forestry-oficina.md`).
+- **Máquinas continuam ao recarregar o mundo:** o que estava em andamento segue de onde parou, também nas que recomeçavam no original (`forestry-liquidos.md`, `forestry-fermentacao.md` e `forestry-oficina.md`). Vale também para as fazendas: plantadores, colhedores e moinhos (`forestry-fazendas.md`, `forestry-colhedores.md` e `forestry-moinhos.md`).
 - **Compartimento de produto só entrega:** nada entra nele à mão; o original aceitava qualquer item (`forestry-liquidos.md`, `forestry-fermentacao.md` e `forestry-oficina.md`). Exceção: o do umidificador, que também recebe a água (`forestry-oficina.md`).
 - **A carpinteira não passa do limite da pilha** ao puxar de um vizinho; o original passava (`forestry-oficina.md`). Ela puxa só dos quatro lados, como no original (`forestry-oficina.md` § Carpinteira).
 - **Só os recipientes da tabela abastecem o motor a biogás e o gerador biológico:** os de outros mods não servem (`forestry-energia.md` § Motor a biogás; a tabela em `forestry-liquidos.md` § Recipientes).
 - **Dica do medidor:** com o mouse sobre o tanque, a tela mostra o líquido e a quantidade; as telas da 1.2.5 não mostravam (detalhe de tela, descrito só aqui).
 - **Desenho do medidor incompleto:** nas máquinas desta parte, a última fileira de um medidor mostra o topo do desenho do líquido, como no original; o gerador biológico, da parte 1, mostra a parte de baixo (detalhe de tela, descrito só aqui).
 
+## Fazendas automáticas
+
+A parte 3 traz as fazendas que trabalham sozinhas, com o MJ do BuildCraft. Um plantador prepara o terreno e planta, um colhedor corta o que está no ponto e os moinhos ajudam em volta.
+
+- **Solo e mudas** (`forestry-cultivo.md`): o húmus, que se gasta até virar areia, e as três mudas de fazenda, que viram árvore, seringueira ou cogumelo. O mesmo capítulo traz a varredura da área e a regra de saída por canos e baús.
+- **Sete plantadores** (`forestry-fazendas.md`): arboreto, plantação de seringueiras, fazenda, fazenda de abóboras, de turfa, de cogumelos e de fungo do Nether. Cada um limpa o terreno uma vez, põe o solo e a água e planta; a de turfa não planta.
+- **Nove colhedores** (`forestry-colhedores.md`): lenhador, colheitadeira, turfeira, colheitadeira infernal e os de abóboras, cactos, cogumelos, cana-de-açúcar e borracha. O lenhador também corta seringueiras e recolhe do chão as mudas delas e a resina.
+- **Três moinhos** (`forestry-moinhos.md`): o silvicultor faz crescer uma planta por catalisador, o fazedor de chuva liga ou desliga a chuva e o moinho de seiva tira resina das seringueiras. O fazedor de chuva é o único que não usa MJ.
+
+A plantação de seringueiras e o colhedor de borracha não têm receita: só vêm da lista do criativo. Na sobrevivência, quem planta a muda de seringueira é o arboreto, e quem corta a árvore é o lenhador.
+
+O silvicultor se faz na bancada com diamante nos quatro cantos, vidro no meio de cada lado e qualquer um dos sete plantadores (`#good-old-times:planters`) no centro. O original tinha uma segunda receita, com o diamante industrial do IC2, que não existe aqui.
+
 ## Adiado da parte 2
 
 - **Parte 4 (apicultura, execução `forestry-apiculture`):** todas as receitas da centrífuga (todas pedem favos ou própolis), as receitas do espremedor de gota de mel, melada e fósforo, as receitas do espremedor das cápsulas de cera e refratária (o resto delas é cera de abelha ou cera refratária), o hidromel feito da melada e as duas receitas das cápsulas vazias.
-- **Parte 5 (`forestry-storage`):** as receitas que pedem item de outra parte do Forestry: húmus pela carpinteira, catalisador, fazedor de chuva e as duas cargas. Também ficam para ela as caixas, as receitas de encaixotar, os kits e ferramentas de bronze, as mochilas de nível 2, os gatilhos de portas e os ganchos de líquido do IC2. Duas integrações com o IC2 estão em aberto: 8 solos de pântano feitos com uma célula de água do IC2, e as células de água e de lava do IC2 no motor a combustão do BuildCraft.
+- **Parte 5 (`forestry-storage`):** as receitas que pedem item de outra parte do Forestry: húmus pela carpinteira, catalisador, fazedor de chuva e as duas cargas. Até lá, o catalisador, o fazedor de chuva e as duas cargas só vêm da lista do criativo; por isso o silvicultor, que precisa do catalisador, não funciona na sobrevivência. Também ficam para ela as caixas, as receitas de encaixotar, os kits e ferramentas de bronze, as mochilas de nível 2, os gatilhos de portas e os ganchos de líquido do IC2. Duas integrações com o IC2 estão em aberto: 8 solos de pântano feitos com uma célula de água do IC2, e as células de água e de lava do IC2 no motor a combustão do BuildCraft.
