@@ -30,7 +30,7 @@ A cada tique, nesta ordem: o que está no caminho do tique (bloco ou entidade, v
 
 A esfera procura a entidade mais próxima cuja caixa, crescida 0,3 para todos os lados, cruza o caminho do tique; achada uma, o bloco atingido no mesmo tique não conta.
 
-- **Ignora:** itens soltos, flechas e o pedestal da arma de portais. Uma entidade sem colisão também não conta.
+- **Ignora:** itens soltos, flechas e o pedestal da arma de portais. Também só contam as entidades que no original recebem um clique ou um golpe: criaturas, barcos, carrinhos, dinamite acesa, blocos caindo, pinturas, cristais do End, bolas de fogo grandes e os aparelhos do mod. Orbes de experiência, objetos arremessados e bolas de fogo pequenas não contam.
 - **Criatura viva** (opção do modpack: modo 1): toca o som de morte dela a 0,8, a vida vai a 1 e ela recebe 20 de dano; a esfera estoura (som a 0,4 num jogador, a 1,0 nas outras) e o lançador começa a espera. Uma criatura que não é jogador some logo depois do dano, com uma nuvem de fumaça, sem a animação de morte e mesmo que o dano não a tenha matado. O jogador não some, e é empurrado: cinco vezes a velocidade horizontal da esfera e 0,42 para cima.
 - **Rádio:** conta como criatura: some e deixa o item dele; a esfera estoura (som a 1,0) e o lançador começa a espera.
 - **Torreta:** é derrubada e a esfera segue voando. Se alguém a estiver segurando, a esfera volta pelo mesmo caminho (as três velocidades se invertem) e conta uma batida.

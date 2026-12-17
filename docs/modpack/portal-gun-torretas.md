@@ -141,7 +141,7 @@ Regra em `BulletRule`. Caixa de 1/16 x 1/32. Nunca é salva.
 
 ### O que ela encontra
 
-A cada tique, o caminho é traçado primeiro contra os blocos e depois contra as entidades até ali (caixas crescidas 0,3). A entidade mais próxima ganha do bloco. Itens, flechas e a torreta que atirou não contam.
+A cada tique, o caminho é traçado primeiro contra os blocos e depois contra as entidades até ali (caixas crescidas 0,3). A entidade mais próxima ganha do bloco. Itens, flechas e a torreta que atirou não contam, e só contam as entidades que no original recebem um clique ou um golpe: criaturas, barcos, carrinhos, dinamite acesa, blocos caindo, pinturas, cristais do End, bolas de fogo grandes e os aparelhos do mod (a esfera de energia inclusive); orbes de experiência e objetos arremessados não.
 
 | Entidade | O que acontece |
 |---|---|
