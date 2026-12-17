@@ -1,5 +1,214 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
+
+import com.goodoldtimes.portalgun.GunPedestalEntity;
+import com.goodoldtimes.portalgun.PortalGun;
+import com.goodoldtimes.portalgun.PortalGunGear;
+import com.goodoldtimes.portalgun.rule.GunRule;
+import com.goodoldtimes.portalgun.rule.PortalChannel;
+import com.goodoldtimes.portalgun.rule.PortalColour;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
 /** In-world checks of Portal Gun: the gun pedestal and the fall boots. */
 public class PortalGunGearGameTests {
+	/** The block most pedestals here stand on; the pedestal is in the cell above. */
+	private static final BlockPos SUPPORT = new BlockPos(3, 1, 3);
+
+	/**
+	 * The item places a pedestal in the middle of the cell above stone, glowstone and soul sand, and
+	 * of the cell of a snow layer on stone, and is used up. A side face, glass, short grass, a fern, a second pedestal in the same
+	 * place and a full block two cells up refuse it and keep the item.
+	 */
+	@GameTest
+	public void pedestalStandsOnlyOnASolidTop(GameTestHelper helper) {
+		int x = 0;
+		for (Block block : List.of(Blocks.STONE, Blocks.GLOWSTONE, Blocks.SOUL_SAND)) {
+			BlockPos support = new BlockPos(x, 1, 1);
+			helper.setBlock(support, block);
+			check(helper, use(helper, support, Direction.UP, 0.0F), "refused on " + block);
+			check(helper, pedestalAt(helper, support.above()).position().distanceTo(helper.absoluteVec(new Vec3(x + 0.5, 2.0, 1.5))) < 1.0E-3,
+					"not in the middle of the cell on " + block);
+			x += 2;
+		}
+		BlockPos snow = new BlockPos(6, 2, 1);
+		helper.setBlock(snow.below(), Blocks.STONE);
+		helper.setBlock(snow, Blocks.SNOW);
+		check(helper, use(helper, snow, Direction.UP, 0.0F), "refused on a snow layer");
+		check(helper, pedestalAt(helper, snow).getY() == helper.absolutePos(snow).getY(), "not at the foot of the snow layer");
+
+		check(helper, !use(helper, new BlockPos(0, 1, 1), Direction.UP, 0.0F), "a second pedestal in the same place");
+		helper.setBlock(new BlockPos(0, 1, 5), Blocks.GLASS);
+		refused(helper, new BlockPos(0, 1, 5), Direction.UP, new BlockPos(0, 2, 5));
+		x = 2;
+		for (Block plant : List.of(Blocks.SHORT_GRASS, Blocks.FERN)) {
+			BlockPos cell = new BlockPos(x, 2, 5);
+			helper.setBlock(cell.below(), Blocks.GRASS_BLOCK);
+			helper.setBlock(cell, plant);
+			refused(helper, cell, Direction.UP, cell);
+			x += 2;
+		}
+		helper.setBlock(new BlockPos(6, 1, 5), Blocks.STONE);
+		helper.setBlock(new BlockPos(6, 1, 4), Blocks.STONE);
+		helper.setBlock(new BlockPos(6, 2, 5), Blocks.STONE);
+		refused(helper, new BlockPos(6, 2, 5), Direction.NORTH, new BlockPos(6, 2, 4));
+		helper.setBlock(new BlockPos(6, 3, 4), Blocks.STONE);
+		refused(helper, new BlockPos(6, 1, 4), Direction.UP, new BlockPos(6, 2, 4));
+		helper.succeed();
+	}
+
+	/** The player's yaw, to the nearest quarter turn, less a quarter turn. */
+	@GameTest
+	public void pedestalFacesTheQuarterTurnOfThePlayer(GameTestHelper helper) {
+		float[][] yaws = {{10.0F, -90.0F}, {45.0F, 0.0F}, {-170.0F, 90.0F}, {-60.0F, 180.0F}};
+		for (int i = 0; i < yaws.length; i++) {
+			BlockPos support = new BlockPos(2 * i, 1, 3);
+			helper.setBlock(support, Blocks.STONE);
+			check(helper, use(helper, support, Direction.UP, yaws[i][0]), "refused at player yaw " + yaws[i][0]);
+			float yaw = pedestalAt(helper, support.above()).getYRot();
+			check(helper, yaw == yaws[i][1], "player at " + yaws[i][0] + ", pedestal at " + yaw + ", not " + yaws[i][1]);
+		}
+		helper.succeed();
+	}
+
+	/** The stack with its components, the owner, the firing cycle and the yaw come back under their keys. */
+	@GameTest
+	public void pedestalDataSurvivesSaving(GameTestHelper helper) {
+		GunPedestalEntity pedestal = pedestal(helper);
+		CompoundTag empty = save(helper, pedestal);
+		check(helper, !empty.contains("gun") && !empty.contains("owner"), "an empty pedestal saved " + empty);
+		check(helper, !empty.getBooleanOr("firing", true) && empty.getIntOr("firing_timer", -1) == 0, "a new pedestal saved " + empty);
+
+		ItemStack gun = orangeCoopGun();
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		pedestal.setYRot(91.5F);
+		pedestal.saveWithoutId(output);
+		output.store("gun", ItemStack.CODEC, gun);
+		output.putString("owner", "Keeper");
+		output.putBoolean("firing", true);
+		output.putInt("firing_timer", 33);
+		GunPedestalEntity loaded = load(helper, output.buildResult());
+		check(helper, ItemStack.matches(loaded.gun(), gun), "loaded gun " + loaded.gun().getComponents());
+		check(helper, loaded.getYRot() == 91.5F, "loaded yaw " + loaded.getYRot());
+		CompoundTag again = save(helper, loaded);
+		check(helper, ItemStack.matches(load(helper, again).gun(), gun), "saved gun " + again.get("gun"));
+		check(helper, again.getStringOr("owner", "").equals("Keeper"), "saved owner " + again.get("owner"));
+		check(helper, again.getBooleanOr("firing", false) && again.getIntOr("firing_timer", -1) == 33, "saved cycle " + again);
+		helper.succeed();
+	}
+
+	/** A full block in its cell or in the one above removes it, and its gun, in one tick, with no item left; glass does not. */
+	@GameTest
+	public void buriedPedestalVanishesAtOnceWithItsGun(GameTestHelper helper) {
+		GunPedestalEntity pedestal = pedestal(helper);
+		for (BlockPos cell : List.of(SUPPORT.above(), SUPPORT.above(2))) {
+			helper.setBlock(cell, Blocks.GLASS);
+			GunPedestalEntity loaded = withGun(helper, pedestal, orangeCoopGun());
+			loaded.tick();
+			check(helper, !loaded.isRemoved(), "glass at " + cell + " removed it");
+			helper.setBlock(cell, Blocks.STONE);
+			loaded.tick();
+			check(helper, loaded.isRemoved(), "still there with stone at " + cell);
+			helper.setBlock(cell, Blocks.AIR);
+		}
+		check(helper, items(helper).isEmpty(), "it left " + items(helper));
+		helper.succeed();
+	}
+
+	/** A pedestal at yaw -90 on stone at {@link #SUPPORT}. */
+	private static GunPedestalEntity pedestal(GameTestHelper helper) {
+		helper.setBlock(SUPPORT, Blocks.STONE);
+		check(helper, use(helper, SUPPORT, Direction.UP, 0.0F), "the pedestal was refused");
+		return pedestalAt(helper, SUPPORT.above());
+	}
+
+	/** A single orange gun of a shared pair: no component has its default value. */
+	private static ItemStack orangeCoopGun() {
+		ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
+		gun.set(PortalGun.CHANNEL, PortalChannel.COOP_A);
+		gun.set(PortalGun.SINGLE, GunRule.Single.of(PortalColour.ORANGE));
+		gun.set(PortalGun.LAST, PortalColour.ORANGE);
+		return gun;
+	}
+
+	/** A copy of {@code pedestal} that holds {@code gun}, not added to the level. */
+	private static GunPedestalEntity withGun(GameTestHelper helper, GunPedestalEntity pedestal, ItemStack gun) {
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		pedestal.saveWithoutId(output);
+		output.store("gun", ItemStack.CODEC, gun);
+		return load(helper, output.buildResult());
+	}
+
+	private static CompoundTag save(GameTestHelper helper, GunPedestalEntity pedestal) {
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		pedestal.saveWithoutId(output);
+		return output.buildResult();
+	}
+
+	/** A pedestal with the data of {@code tag}, not added to the level. */
+	private static GunPedestalEntity load(GameTestHelper helper, CompoundTag tag) {
+		GunPedestalEntity loaded = new GunPedestalEntity(PortalGunGear.PEDESTAL, helper.getLevel());
+		loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		return loaded;
+	}
+
+	/** A survival player with {@code yaw} uses one pedestal item on a face; whether the item was used up. */
+	private static boolean use(GameTestHelper helper, BlockPos clicked, Direction face, float yaw) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setYRot(yaw);
+		ItemStack stack = new ItemStack(PortalGunGear.PEDESTAL_ITEM);
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		BlockPos pos = helper.absolutePos(clicked);
+		stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(pos).relative(face, 0.5), face, pos, false)));
+		return stack.isEmpty();
+	}
+
+	private static void refused(GameTestHelper helper, BlockPos clicked, Direction face, BlockPos cell) {
+		check(helper, !use(helper, clicked, face, 0.0F), "the item was used up on " + clicked);
+		check(helper, pedestals(helper, cell).isEmpty(), "a pedestal stands at " + cell);
+	}
+
+	private static List<GunPedestalEntity> pedestals(GameTestHelper helper, BlockPos cell) {
+		return helper.getLevel().getEntitiesOfClass(GunPedestalEntity.class, new AABB(helper.absolutePos(cell)));
+	}
+
+	private static GunPedestalEntity pedestalAt(GameTestHelper helper, BlockPos cell) {
+		List<GunPedestalEntity> found = pedestals(helper, cell);
+		check(helper, found.size() == 1, found.size() + " pedestals at " + cell);
+		return found.getFirst();
+	}
+
+	/** The items lying around {@link #SUPPORT}. */
+	private static List<ItemStack> items(GameTestHelper helper) {
+		return helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(SUPPORT)).inflate(3.0)).stream()
+				.map(ItemEntity::getItem).toList();
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
+	}
 }
