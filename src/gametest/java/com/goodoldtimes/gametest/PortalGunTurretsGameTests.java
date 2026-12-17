@@ -18,17 +18,21 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
@@ -61,6 +65,10 @@ public class PortalGunTurretsGameTests {
 	private static final int ROOM = 8;
 	/** A roll that leaves a guard item placing a guard. */
 	private static final int PLAIN = 1;
+	/** Out of the range of {@link #HIGH} too. */
+	private static final int HIGHEST = 200;
+	/** A place under the surface of a pool one block deep. */
+	private static final Vec3 IN_FLUID = new Vec3(3.5, 1.5, 3.5);
 	/** Ticks in which a choir finds itself ready, waits and starts the song, with some to spare. */
 	private static final int SUNG = 2 * TurretRule.SCAN_PERIOD + TurretCycle.SONG_DELAY + 5;
 	/** A height out of the range at which the players of the other tests make turrets sing. */
@@ -637,6 +645,97 @@ public class PortalGunTurretsGameTests {
 		check(helper, Stream.of(offset.x, offset.y, offset.z).allMatch(axis -> axis > 0.149 && axis < 0.851), "the item is at " + offset);
 		check(helper, items.getFirst().hasPickUpDelay(), "it can be picked up at once");
 		helper.succeed();
+	}
+
+	/** A bullet ends in water and leaves a bubble; one in the air above it flies on. */
+	@GameTest
+	public void bulletEndsInWater(GameTestHelper helper) {
+		List<Packet<?>> sent = endsIn(helper, Blocks.WATER);
+		Vec3 place = helper.absoluteVec(IN_FLUID);
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> check(helper, sent.stream().anyMatch(packet -> packet instanceof ClientboundLevelParticlesPacket particles
+						&& particles.particle() == ParticleTypes.BUBBLE
+						&& new Vec3(particles.x(), particles.y(), particles.z()).distanceTo(place) < 1.0), "no bubble"))
+				.thenSucceed();
+	}
+
+	/** A bullet ends in lava; one in the air above it flies on. */
+	@GameTest
+	public void bulletEndsInLava(GameTestHelper helper) {
+		endsIn(helper, Blocks.LAVA);
+		helper.startSequence().thenIdle(3).thenSucceed();
+	}
+
+	/**
+	 * Two slow bullets, one at {@link #IN_FLUID} in a pool of {@code fluid} and one in the air above:
+	 * two ticks later only the second is there.
+	 *
+	 * @return what a player near is sent
+	 */
+	private static List<Packet<?>> endsIn(GameTestHelper helper, Block fluid) {
+		room(helper);
+		BlockPos.betweenClosed(1, 1, 1, 6, 1, 6).forEach(pos -> helper.setBlock(pos, fluid));
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(1, 3, 1), 180.0F, PLAIN);
+		List<Packet<?>> sent = sentTo(helper, listener(helper, new Vec3(5.5, 3.0, 1.5)));
+		TurretBulletEntity inside = bullet(helper, guard, IN_FLUID, new Vec3(0.0, 0.0, 0.1));
+		TurretBulletEntity above = bullet(helper, guard, IN_FLUID.add(0.0, 1.5, 0.0), new Vec3(0.0, 0.0, 0.1));
+		helper.startSequence().thenExecuteAfter(2, () -> {
+			check(helper, inside.isRemoved(), "it flies in the fluid");
+			check(helper, !above.isRemoved(), "the one in the air is gone");
+		});
+		return sent;
+	}
+
+	/**
+	 * Of a hundred bullets through one player, some miss and are heard by that player alone; the one
+	 * beside, who hears the hits, is sent none of it.
+	 */
+	@GameTest
+	public void bulletThatMissesAPlayerWhizzesOnlyForThem(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(1, 1, 1), 180.0F, PLAIN);
+		Vec3 at = new Vec3(3.5, 1.0, 4.5);
+		List<Packet<?>> target = sentTo(helper, listener(helper, at));
+		List<Packet<?>> beside = sentTo(helper, listener(helper, new Vec3(5.5, 1.0, 4.5)));
+		IntStream.range(0, 100).forEach(i -> bullet(helper, guard, new Vec3(3.5, 2.0, 2.5), new Vec3(0.0, 0.0, 2.0)));
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					check(helper, !heard(helper, target, PortalGunSounds.TURRET_BULLET_PASS, at).isEmpty(), "the player heard no bullet pass");
+					check(helper, !heard(helper, beside, PortalGunSounds.TURRET_BULLET_HIT, at).isEmpty(), "the other player heard no hit");
+					check(helper, heard(helper, beside, PortalGunSounds.TURRET_BULLET_PASS, at).isEmpty(), "the other player heard one pass");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A player is sent the song once and nothing that stops it, until one of the four turrets is gone.
+	 * High above the other tests, whose choirs would stop it too.
+	 */
+	@GameTest(maxTicks = 120)
+	public void choirStopsTheSongWhenATurretLeaves(GameTestHelper helper) {
+		List<BlockPos> cells = List.of(new BlockPos(2, HIGHEST, 2), new BlockPos(4, HIGHEST, 2), new BlockPos(2, HIGHEST, 4), new BlockPos(4, HIGHEST, 4));
+		cells.forEach(cell -> helper.setBlock(cell.below(), Blocks.STONE));
+		List<TurretEntity> choir = singing(helper, cells.toArray(BlockPos[]::new));
+		helper.runBeforeTestEnd(() -> {
+			choir.forEach(TurretEntity::discard);
+			cells.forEach(cell -> helper.setBlock(cell.below(), Blocks.AIR));
+		});
+		Vec3 middle = new Vec3(3.5, HIGHEST, 3.5);
+		List<Packet<?>> sent = sentTo(helper, listener(helper, middle));
+		helper.startSequence()
+				.thenExecuteAfter(SUNG, () -> {
+					int songs = heard(helper, sent, PortalGunSounds.TURRET_SERENADE, middle).size();
+					check(helper, songs == 1, songs + " songs");
+					check(helper, songStops(sent) == 0, "the song was stopped with four turrets");
+					choir.getFirst().discard();
+				})
+				.thenExecuteAfter(TurretRule.SCAN_PERIOD + 2, () -> check(helper, songStops(sent) > 0, "the song goes on with three turrets"))
+				.thenSucceed();
+	}
+
+	private static long songStops(List<Packet<?>> sent) {
+		return sent.stream().filter(packet -> packet instanceof ClientboundStopSoundPacket stop
+				&& PortalGunSounds.TURRET_SERENADE.location().equals(stop.getName()) && stop.getSource() == SoundSource.RECORDS).count();
 	}
 
 	/** A bullet of {@code turret} at a place of the test, moving {@code velocity} a tick. */
