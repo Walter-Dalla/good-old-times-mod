@@ -10,11 +10,11 @@ import java.util.OptionalInt;
 public final class FieldRule {
 	/** The widest gap between two emitters, in cells. */
 	public static final int REACH = 13;
-	/** Pack option {@code fizzlerMode = 1}: the field only closes portals. */
+	/** Pack option, value 1: the field only closes portals. */
 	public static final int FIELD_MODE = 1;
-	/** Pack option {@code fizzlerCubeMode = 0}: the field leaves cubes and the radio alone. */
+	/** Pack option, value 0: the field leaves cubes and the radio alone. */
 	public static final int CUBE_MODE = 0;
-	/** Pack option {@code fizzlerPowered = 0}: the field needs no redstone. */
+	/** Pack option, value 0: the field needs no redstone. */
 	public static final boolean POWERED = false;
 
 	private FieldRule() {
