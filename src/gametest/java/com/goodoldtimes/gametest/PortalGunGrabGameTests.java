@@ -1,19 +1,37 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
+import com.goodoldtimes.portalgun.GrabHolding;
 import com.goodoldtimes.portalgun.GrabbedBlockEntity;
+import com.goodoldtimes.portalgun.PortalGun;
+import com.goodoldtimes.portalgun.PortalGunFixtures;
 import com.goodoldtimes.portalgun.PortalGunGrab;
+import com.goodoldtimes.portalgun.PortalGunSounds;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -25,9 +43,12 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of Portal Gun: the grab key, the grabbed block and the moon portal. */
 public class PortalGunGrabGameTests {
+	private static final List<SoundEvent> GRAB_SOUNDS = List.of(PortalGunSounds.GRAB_START, PortalGunSounds.GRAB_STOP, PortalGunSounds.GRAB_FAIL);
+
 	/** A lifted block leaves its cell at once and is a block again on the floor below, with no item. */
 	@GameTest(maxTicks = 60)
 	public void grabbedBlockFallsAndBecomesABlockAgain(GameTestHelper helper) {
@@ -142,6 +163,305 @@ public class PortalGunGrabGameTests {
 		check(helper, !save(level, stone).contains("block_entity"), "a stone saved a block entity");
 		stone.discard();
 		helper.succeed();
+	}
+
+	/**
+	 * A block flying in front of a player with the gun is caught by the key, floats to the point three
+	 * blocks along the look, follows a turn and falls when the key lets it go.
+	 */
+	@GameTest(maxTicks = 100)
+	public void grabKeyCatchesAFlyingBlockAndHoldsItInFront(GameTestHelper helper) {
+		floor(helper, Blocks.STONE);
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity grabbed = flying(helper, player);
+		toggle(helper, player);
+		check(helper, GrabHolding.holderOf(grabbed) == player && GrabHolding.isHeld(grabbed), "not held");
+		helper.runAfterDelay(10, () -> guarded(helper, player, () -> {
+			check(helper, farFromHoldPoint(player, grabbed) < 0.5, "held at " + centre(grabbed) + ", " + farFromHoldPoint(player, grabbed) + " off");
+			player.setXRot(-20.0F);
+			helper.runAfterDelay(10, () -> guarded(helper, player, () -> {
+				check(helper, farFromHoldPoint(player, grabbed) < 0.5, "after the turn " + farFromHoldPoint(player, grabbed) + " off");
+				toggle(helper, player);
+				check(helper, !GrabHolding.isHeld(grabbed), "still held after the second press");
+				remove(helper, player);
+				helper.succeedWhen(() -> {
+					check(helper, grabbed.isRemoved(), "it did not land");
+					check(helper, blocks(helper, Blocks.GOLD_BLOCK) == 1, "gold blocks " + blocks(helper, Blocks.GOLD_BLOCK));
+				});
+			}));
+		}));
+	}
+
+	/** Farther than three blocks from its place, what is held jumps to the eyes of its holder and goes on from there. */
+	@GameTest(maxTicks = 40)
+	public void heldBlockFarAwayJumpsToThePlayer(GameTestHelper helper) {
+		floor(helper, Blocks.STONE);
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity grabbed = flying(helper, player);
+		toggle(helper, player);
+		Vec3 away = player.getLookAngle().scale(-3.0);
+		grabbed.setPos(grabbed.position().add(away.x, 2.0, away.z));
+		helper.runAfterDelay(10, () -> guarded(helper, player, () -> {
+			check(helper, GrabHolding.isHeld(grabbed) && farFromHoldPoint(player, grabbed) < 0.5, farFromHoldPoint(player, grabbed) + " off");
+			grabbed.discard();
+			remove(helper, player);
+			helper.succeed();
+		}));
+	}
+
+	/** With the options of the pack a stone stays where it is, and the key only plays its failure sound. */
+	@GameTest
+	public void packOptionsRefuseAStoneBlock(GameTestHelper helper) {
+		ServerPlayer player = holder(helper);
+		BlockPos stone = inFront(helper, player, Blocks.STONE);
+		guarded(helper, player, () -> {
+			List<SoundEvent> sounds = heard(helper, player, () -> toggle(helper, player));
+			check(helper, GrabHolding.heldBy(player) == null, "holds " + GrabHolding.heldBy(player));
+			check(helper, helper.getLevel().getBlockState(stone).is(Blocks.STONE), "the stone left");
+			check(helper, sounds.equals(List.of(PortalGunSounds.GRAB_FAIL)), "sounds " + sounds);
+		});
+		remove(helper, player);
+		helper.succeed();
+	}
+
+	/**
+	 * With the whitelist off the key lifts a stone into the player's hold, but neither a block of this
+	 * mod nor bedrock nor a stone named by the list, and nothing without the gun.
+	 */
+	@GameTest
+	public void withTheWhitelistOffAStoneBlockIsLifted(GameTestHelper helper) {
+		ServerPlayer player = holder(helper);
+		GrabHolding.Options anyBlock = new GrabHolding.Options(0, false, Set.of());
+		guarded(helper, player, () -> {
+			check(helper, !lifts(helper, player, Blocks.BEDROCK, anyBlock), "bedrock was lifted");
+			check(helper, !lifts(helper, player, PortalGunFixtures.DISSOLVING_FIELD_EMITTER, anyBlock), "a block of this mod was lifted");
+			check(helper, !lifts(helper, player, Blocks.STONE, new GrabHolding.Options(0, false, Set.of("minecraft:stone"))), "a listed stone was lifted");
+			ItemStack gun = player.getMainHandItem();
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			check(helper, !lifts(helper, player, Blocks.STONE, anyBlock), "a stone was lifted without the gun");
+			player.setItemInHand(InteractionHand.MAIN_HAND, gun);
+			check(helper, lifts(helper, player, Blocks.GLASS, anyBlock), "glass was not lifted");
+			check(helper, lifts(helper, player, Blocks.STONE, anyBlock), "the stone was not lifted");
+		});
+		remove(helper, player);
+		helper.succeed();
+	}
+
+	/** The gun out of the main hand lets go without a sound at the end of the tick. */
+	@GameTest
+	public void losingTheGunReleases(GameTestHelper helper) {
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity grabbed = flying(helper, player);
+		toggle(helper, player);
+		guarded(helper, player, () -> check(helper, GrabHolding.isHeld(grabbed), "not held"));
+		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		List<SoundEvent> sounds = listen(player);
+		helper.runAfterDelay(2, () -> guarded(helper, player, () -> {
+			check(helper, !GrabHolding.isHeld(grabbed), "still held without the gun");
+			check(helper, sounds.isEmpty(), "sounds " + sounds);
+			grabbed.discard();
+			remove(helper, player);
+			helper.succeed();
+		}));
+	}
+
+	/** What is held vanishing lets go with the stop sound, with the gun in hand. */
+	@GameTest
+	public void heldBlockGoneReleasesWithTheStopSound(GameTestHelper helper) {
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity grabbed = flying(helper, player);
+		toggle(helper, player);
+		List<SoundEvent> sounds = listen(player);
+		grabbed.discard();
+		helper.runAfterDelay(2, () -> guarded(helper, player, () -> {
+			check(helper, GrabHolding.heldBy(player) == null, "still held");
+			check(helper, sounds.equals(List.of(PortalGunSounds.GRAB_STOP)), "sounds " + sounds);
+			remove(helper, player);
+			helper.succeed();
+		}));
+	}
+
+	/** A block the player starts to ride is let go with the stop sound; a player who dies lets go in silence. */
+	@GameTest
+	public void ridingReleasesWithTheStopSoundAndDeathWithout(GameTestHelper helper) {
+		ServerPlayer rider = holder(helper);
+		GrabbedBlockEntity ridden = flying(helper, rider);
+		toggle(helper, rider);
+		List<SoundEvent> sounds = listen(rider);
+		rider.startRiding(ridden, true, false);
+		helper.runAfterDelay(2, () -> guarded(helper, rider, () -> {
+			check(helper, GrabHolding.heldBy(rider) == null, "a player holds what it rides");
+			check(helper, sounds.equals(List.of(PortalGunSounds.GRAB_STOP)), "sounds when riding " + sounds);
+			rider.stopRiding();
+			ridden.discard();
+			rider.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 1.5)));
+			look(helper, rider);
+			GrabbedBlockEntity grabbed = flying(helper, rider);
+			toggle(helper, rider);
+			check(helper, GrabHolding.isHeld(grabbed), "not caught the second time");
+			sounds.clear();
+			rider.setHealth(0.0F);
+			helper.runAfterDelay(2, () -> guarded(helper, rider, () -> {
+				check(helper, !GrabHolding.isHeld(grabbed), "a dead player still holds");
+				check(helper, !sounds.contains(PortalGunSounds.GRAB_STOP), "sounds when dying " + sounds);
+				grabbed.discard();
+				remove(helper, rider);
+				helper.succeed();
+			}));
+		}));
+	}
+
+	/** The drop byte lets go and catches nothing; an unknown byte does nothing. */
+	@GameTest
+	public void dropByteOnlyLetsGo(GameTestHelper helper) {
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity grabbed = flying(helper, player);
+		guarded(helper, player, () -> {
+			send(helper, player, GrabHolding.GrabPayload.DROP);
+			check(helper, !GrabHolding.isHeld(grabbed), "the drop byte caught the block");
+			toggle(helper, player);
+			send(helper, player, (byte) 7);
+			check(helper, GrabHolding.isHeld(grabbed), "byte 7 let go");
+			List<SoundEvent> sounds = heard(helper, player, () -> send(helper, player, GrabHolding.GrabPayload.DROP));
+			check(helper, !GrabHolding.isHeld(grabbed), "the drop byte did not let go");
+			check(helper, sounds.equals(List.of(PortalGunSounds.GRAB_STOP)), "sounds " + sounds);
+		});
+		grabbed.discard();
+		remove(helper, player);
+		helper.succeed();
+	}
+
+	/** A player inside the structure with a gun, looking level along it. */
+	private static ServerPlayer holder(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 1.5)));
+		look(helper, player);
+		player.setNoGravity(true);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PortalGun.PORTAL_GUN));
+		return player;
+	}
+
+	/** Turns the player to the structure's +z. */
+	private static void look(GameTestHelper helper, ServerPlayer player) {
+		Vec3 way = helper.absoluteVec(new Vec3(3.5, 2.0, 7.5)).subtract(helper.absoluteVec(new Vec3(3.5, 2.0, 1.5)));
+		player.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+		player.setXRot(0.0F);
+		// The look of a living thing goes by its head, which follows the body only on its next tick.
+		player.setYHeadRot(player.getYRot());
+	}
+
+	/** A gold block out of its place, two blocks before the player's eyes. */
+	private static GrabbedBlockEntity flying(GameTestHelper helper, ServerPlayer player) {
+		return GrabbedBlockEntity.lift(helper.getLevel(), inFront(helper, player, Blocks.GOLD_BLOCK));
+	}
+
+	/** Puts {@code block} in the cell two blocks along the player's look and returns the cell. */
+	private static BlockPos inFront(GameTestHelper helper, ServerPlayer player, Block block) {
+		BlockPos cell = BlockPos.containing(player.getEyePosition().add(player.getLookAngle().scale(2.0)));
+		helper.getLevel().setBlock(cell, block.defaultBlockState(), Block.UPDATE_ALL);
+		return cell;
+	}
+
+	/** Whether the key lifts {@code block} from in front of the player under {@code options}; leaves nothing behind. */
+	private static boolean lifts(GameTestHelper helper, ServerPlayer player, Block block, GrabHolding.Options options) {
+		BlockPos cell = inFront(helper, player, block);
+		GrabHolding.setOptionsForTest(options);
+		try {
+			toggle(helper, player);
+		} finally {
+			GrabHolding.setOptionsForTest(null);
+		}
+		boolean gone = helper.getLevel().getBlockState(cell).isAir();
+		helper.getLevel().setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		Entity held = GrabHolding.heldBy(player);
+		if (held == null) {
+			check(helper, !gone, block + " left its cell, held by nobody");
+			return false;
+		}
+		check(helper, gone && held instanceof GrabbedBlockEntity grabbed && grabbed.state().is(block), "holds " + held);
+		toggle(helper, player);
+		held.discard();
+		return true;
+	}
+
+	private static Vec3 centre(Entity entity) {
+		return entity.getBoundingBox().getCenter();
+	}
+
+	private static double farFromHoldPoint(ServerPlayer player, Entity entity) {
+		return centre(entity).distanceTo(player.getEyePosition().add(player.getLookAngle().scale(3.0)));
+	}
+
+	private static int blocks(GameTestHelper helper, Block block) {
+		int[] count = {0};
+		helper.forEveryBlockInStructure(pos -> count[0] += helper.getBlockState(pos).is(block) ? 1 : 0);
+		return count[0];
+	}
+
+	private static void toggle(GameTestHelper helper, ServerPlayer player) {
+		send(helper, player, GrabHolding.GrabPayload.TOGGLE);
+	}
+
+	private static void send(GameTestHelper helper, ServerPlayer player, byte action) {
+		GrabHolding.grab(new GrabHolding.GrabPayload(action), context(helper, player));
+	}
+
+	/** The grab sounds sent to the player while {@code action} runs. */
+	private static List<SoundEvent> heard(GameTestHelper helper, ServerPlayer player, Runnable action) {
+		List<SoundEvent> sounds = listen(player);
+		action.run();
+		return List.copyOf(sounds);
+	}
+
+	/** From now on, every grab sound sent to the player is added to the list; the player keeps its listener until it is removed. */
+	private static List<SoundEvent> listen(ServerPlayer player) {
+		List<SoundEvent> sounds = new ArrayList<>();
+		new ServerGamePacketListenerImpl(player.level().getServer(), new Connection(PacketFlow.SERVERBOUND), player,
+				CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+			@Override
+			public void send(Packet<?> packet) {
+				if (packet instanceof ClientboundSoundPacket heard && GRAB_SOUNDS.contains(heard.getSound().value())
+						&& new Vec3(heard.getX(), heard.getY(), heard.getZ()).distanceTo(player.position()) < 2.0) {
+					sounds.add(heard.getSound().value());
+				}
+			}
+		};
+		return sounds;
+	}
+
+	/** Runs {@code checks}; a failure takes the player out of the server before the test ends. */
+	private static void guarded(GameTestHelper helper, ServerPlayer player, Runnable checks) {
+		try {
+			checks.run();
+		} catch (RuntimeException e) {
+			remove(helper, player);
+			throw e;
+		}
+	}
+
+	private static void remove(GameTestHelper helper, ServerPlayer player) {
+		helper.getLevel().getServer().getPlayerList().remove(player);
+	}
+
+	/** What a receiver gets from a connection, without one. */
+	private static ServerPlayNetworking.Context context(GameTestHelper helper, ServerPlayer player) {
+		return new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return helper.getLevel().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receivers answer nothing
+				return null;
+			}
+		};
 	}
 
 	private static CompoundTag save(ServerLevel level, Entity entity) {

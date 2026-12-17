@@ -2,6 +2,11 @@ package com.goodoldtimes.portalgun;
 
 import com.goodoldtimes.GoodOldTimes;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -26,5 +31,10 @@ public final class PortalGunGrab {
 	}
 
 	public static void register() {
+		PayloadTypeRegistry.serverboundPlay().register(GrabHolding.GrabPayload.TYPE, GrabHolding.GrabPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(GrabHolding.HoldingPayload.TYPE, GrabHolding.HoldingPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(GrabHolding.GrabPayload.TYPE, GrabHolding::grab);
+		ServerTickEvents.END_SERVER_TICK.register(GrabHolding::tick);
+		ServerPlayConnectionEvents.DISCONNECT.register(GrabHolding::onDisconnect);
 	}
 }

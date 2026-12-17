@@ -1045,6 +1045,8 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 
 Entidade da área: `good-old-times:grabbed_block` (um bloco fora do lugar, solto, preso pela arma ou puxado; salvo com o mundo, chaves `state` e, se o bloco tinha entidade de bloco, `block_entity`; `PortalGunGrab.GRABBED_BLOCK`, pacote `portalgun`, execução portalgun-devices).
 
+Payloads da área: `good-old-times:portal_grab` (a tecla de agarrar ou a de zoom com algo preso, do cliente para o servidor, um byte: 0 alterna, 1 só solta; `GrabHolding.GrabPayload`) e `good-old-times:portal_holding` (se o jogador segura algo, do servidor para o cliente, um booleano, enviado quando muda; `GrabHolding.HoldingPayload`); pacote `portalgun`, execução portalgun-devices.
+
 ### Portal Gun: equipamento
 
 | Id | Tipo | Pacote | Execução |
