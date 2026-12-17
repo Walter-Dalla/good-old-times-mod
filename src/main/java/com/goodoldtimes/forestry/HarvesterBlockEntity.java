@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.buildcraft.energy.MjBuffer;
 import com.goodoldtimes.forestry.cultivation.AreaCursor;
+import com.goodoldtimes.forestry.cultivation.FarmOutputRule;
 import com.goodoldtimes.forestry.cultivation.HarvesterKind;
 import com.goodoldtimes.forestry.cultivation.HarvesterRule;
 
@@ -154,6 +155,24 @@ public class HarvesterBlockEntity extends FactoryMachineBlockEntity {
 
 		@Override
 		public void push() {
+			for (int slot = 0; slot < HarvesterRule.SLOTS; slot++) {
+				ItemStack stack = getItem(slot);
+				if (stack.isEmpty()) {
+					continue;
+				}
+				ItemStack left = FarmOutput.push(world(), worldPosition, stack, sourceOf(stack), world().getRandom());
+				if (left.getCount() != stack.getCount()) {
+					setItem(slot, left);
+				}
+			}
+		}
+
+		private FarmOutputRule.Source sourceOf(ItemStack stack) {
+			if (!kind.sideSensitive()) {
+				return FarmOutputRule.Source.HARVESTER_ANY;
+			}
+			return kind.isWindfall(itemOf(stack)) ? FarmOutputRule.Source.HARVESTER_SIDED_WINDFALL
+					: FarmOutputRule.Source.HARVESTER_SIDED_PRODUCT;
 		}
 	}
 
@@ -177,6 +196,7 @@ public class HarvesterBlockEntity extends FactoryMachineBlockEntity {
 		return rule.save().hashCode();
 	}
 
+	/** Never: what it holds comes only from its own work. */
 	@Override
 	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
 		return false;
@@ -184,7 +204,18 @@ public class HarvesterBlockEntity extends FactoryMachineBlockEntity {
 
 	@Override
 	public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-		return false;
+		return rule.canExtract(slot, face(side));
+	}
+
+	private static FarmOutputRule.Face face(Direction side) {
+		return switch (side) {
+			case DOWN -> FarmOutputRule.Face.DOWN;
+			case UP -> FarmOutputRule.Face.UP;
+			case NORTH -> FarmOutputRule.Face.NORTH;
+			case SOUTH -> FarmOutputRule.Face.SOUTH;
+			case WEST -> FarmOutputRule.Face.WEST;
+			case EAST -> FarmOutputRule.Face.EAST;
+		};
 	}
 
 	@Override

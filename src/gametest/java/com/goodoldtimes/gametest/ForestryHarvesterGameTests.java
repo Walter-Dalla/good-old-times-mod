@@ -8,7 +8,10 @@ import static com.goodoldtimes.gametest.ForestryFarmKit.reload;
 
 import java.util.Objects;
 
+import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.forestry.BogEarthBlock;
+import com.goodoldtimes.forestry.FermenterBlockEntity;
+import com.goodoldtimes.forestry.ForestryBrewing;
 import com.goodoldtimes.forestry.ForestryHarvesters;
 import com.goodoldtimes.forestry.ForestryResources;
 import com.goodoldtimes.forestry.HarvesterBlockEntity;
@@ -19,8 +22,13 @@ import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.RubberWoodBlock;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +40,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -51,6 +61,8 @@ public final class ForestryHarvesterGameTests {
 	private static final float STEP_MJ = 40.0F;
 	/** More steps than a pass over the largest area takes, with the few crops of a test. */
 	private static final int MANY_STEPS = 100;
+	/** Ticks a hopper is given to pass one item. */
+	private static final int HOPPER_TICKS = 20;
 	/** The work at the start of a pass. */
 	private static final HarvesterRule.Saved START = new HarvesterRule.Saved(new AreaCursor.Saved(0, 0, 0, false), null);
 
@@ -221,6 +233,124 @@ public final class ForestryHarvesterGameTests {
 		helper.destroyBlock(MACHINE);
 		check(helper, lying(helper, Items.OAK_LOG) == 16, lying(helper, Items.OAK_LOG) + " logs on the ground");
 		helper.succeed();
+	}
+
+	/** With no pipe, saplings go into a chest beside the logger, although only top and bottom give them to who pulls. */
+	@GameTest(padding = PADDING)
+	public void sideHopperGetsTheSaplingByPush(GameTestHelper helper) {
+		HarvesterBlockEntity logger = harvester(helper, HarvesterKind.LOGGER);
+		ChestBlockEntity chest = place(helper, MACHINE.west(), Blocks.CHEST, ChestBlockEntity.class);
+		ChestBlockEntity below = place(helper, MACHINE.below(), Blocks.CHEST, ChestBlockEntity.class);
+		drop(helper, CROP, Items.OAK_SAPLING, 3);
+		step(helper, logger);
+		check(helper, logger.isEmpty() && below.isEmpty(), "the sapling stayed, or went down");
+		check(helper, count(chest, Items.OAK_SAPLING) == 3, count(chest, Items.OAK_SAPLING) + " saplings in the chest");
+		logger.setItem(0, new ItemStack(Items.OAK_SAPLING));
+		check(helper, extract(helper, logger, Direction.WEST, Items.OAK_SAPLING) == 0, "the west face gives saplings");
+		helper.succeed();
+	}
+
+	@GameTest(padding = PADDING)
+	public void sidedPipesSplitWindfallAndLogs(GameTestHelper helper) {
+		HarvesterBlockEntity logger = harvester(helper, HarvesterKind.LOGGER);
+		ItemPipeBlockEntity above = pipe(helper, MACHINE.above());
+		ItemPipeBlockEntity beside = pipe(helper, MACHINE.east());
+		logger.setItem(0, new ItemStack(Items.OAK_LOG, 5));
+		drop(helper, CROP, Items.OAK_SAPLING, 3);
+		step(helper, logger);
+		check(helper, logger.isEmpty(), "something stayed in the logger");
+		check(helper, held(above, Items.OAK_SAPLING) == 3 && held(above, Items.OAK_LOG) == 0, "the pipe above holds " + above.items());
+		check(helper, held(beside, Items.OAK_LOG) == 5 && held(beside, Items.OAK_SAPLING) == 0, "the pipe beside holds " + beside.items());
+		helper.succeed();
+	}
+
+	/** The hopper goes round the logs of the first slots; the side faces give the logs and nothing else. */
+	@GameTest(padding = PADDING, maxTicks = 3 * HOPPER_TICKS)
+	public void hopperBelowPullsOnlyWindfallFromTheLogger(GameTestHelper helper) {
+		HarvesterBlockEntity logger = harvester(helper, HarvesterKind.LOGGER);
+		logger.setItem(0, new ItemStack(Items.OAK_LOG, 2));
+		logger.setItem(HarvesterRule.FIRST_WINDFALL_SLOT, new ItemStack(Items.OAK_SAPLING));
+		for (Direction side : Direction.values()) {
+			boolean end = side.getAxis() == Direction.Axis.Y;
+			check(helper, extract(helper, logger, side, Items.OAK_LOG) == (end ? 0 : 2), "logs by " + side);
+			check(helper, extract(helper, logger, side, Items.OAK_SAPLING) == (end ? 1 : 0), "saplings by " + side);
+		}
+		HopperBlockEntity hopper = place(helper, MACHINE.below(), Blocks.HOPPER, HopperBlockEntity.class);
+		helper.runAfterDelay(HOPPER_TICKS, () -> {
+			check(helper, count(hopper, Items.OAK_SAPLING) == 1 && count(logger, Items.OAK_SAPLING) == 0, "the sapling was not pulled");
+			check(helper, count(hopper, Items.OAK_LOG) == 0 && count(logger, Items.OAK_LOG) == 2, "a log was pulled");
+			helper.succeed();
+		});
+	}
+
+	/** Saplings too, which a combine does not pick up itself. */
+	@GameTest(padding = PADDING)
+	public void combineGivesEverySlotToEveryFace(GameTestHelper helper) {
+		HarvesterBlockEntity combine = harvester(helper, HarvesterKind.COMBINE);
+		Item[] held = {Items.WHEAT, Items.WHEAT_SEEDS, Items.OAK_LOG, Items.PUMPKIN, Items.OAK_SAPLING, Items.APPLE, Items.CACTUS, Items.MELON_SLICE};
+		for (int slot = 0; slot < HarvesterRule.SLOTS; slot++) {
+			combine.setItem(slot, new ItemStack(held[slot], 2));
+		}
+		for (Direction side : Direction.values()) {
+			for (Item item : held) {
+				check(helper, extract(helper, combine, side, item) == 2, item + " stays by " + side);
+			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest(padding = PADDING)
+	public void nothingEntersAHarvester(GameTestHelper helper) {
+		for (HarvesterKind kind : HarvesterKind.values()) {
+			HarvesterBlockEntity harvester = harvester(helper, kind);
+			// empty slots, and one with room for more of the same
+			harvester.setItem(0, new ItemStack(Items.OAK_LOG));
+			for (Direction side : Direction.values()) {
+				for (Item item : new Item[] {Items.OAK_LOG, Items.OAK_SAPLING, Items.WHEAT, Ic2Resources.RUBBER_WOOD_ITEM}) {
+					check(helper, StorageUtil.simulateInsert(slots(helper, harvester, side), ItemVariant.of(item), 1, null) == 0,
+							kind + " takes " + item + " by " + side);
+				}
+			}
+			harvester.clearContent();
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A planter takes saplings from a pipe and runs on MJ, and for that the harvester passes it over.
+	 * The fermenter does both too, and stands for it here.
+	 */
+	@GameTest(padding = PADDING)
+	public void harvesterBesideAPlanterNeverFeedsIt(GameTestHelper helper) {
+		HarvesterBlockEntity logger = harvester(helper, HarvesterKind.LOGGER);
+		FermenterBlockEntity neighbour = place(helper, MACHINE.west(), ForestryBrewing.FERMENTER, FermenterBlockEntity.class);
+		Storage<ItemVariant> slots = Objects.requireNonNull(ItemStorage.SIDED.find(helper.getLevel(), neighbour.getBlockPos(), Direction.EAST));
+		check(helper, StorageUtil.simulateInsert(slots, ItemVariant.of(Items.OAK_SAPLING), 1, null) == 1, "the neighbour refuses saplings");
+		drop(helper, CROP, Items.OAK_SAPLING, 3);
+		step(helper, logger);
+		check(helper, neighbour.isEmpty() && count(logger, Items.OAK_SAPLING) == 3, "the neighbour was fed");
+		ChestBlockEntity chest = place(helper, MACHINE.south(), Blocks.CHEST, ChestBlockEntity.class);
+		step(helper, logger);
+		check(helper, neighbour.isEmpty() && count(chest, Items.OAK_SAPLING) == 3, "the chest after it was not used");
+		helper.succeed();
+	}
+
+	private static Storage<ItemVariant> slots(GameTestHelper helper, HarvesterBlockEntity harvester, Direction side) {
+		return Objects.requireNonNull(ItemStorage.SIDED.find(helper.getLevel(), harvester.getBlockPos(), side));
+	}
+
+	/** How many of {@code item} the face would give; nothing leaves. */
+	private static long extract(GameTestHelper helper, HarvesterBlockEntity harvester, Direction side, Item item) {
+		return StorageUtil.simulateExtract(slots(helper, harvester, side), ItemVariant.of(item), Long.MAX_VALUE, null);
+	}
+
+	private static ItemPipeBlockEntity pipe(GameTestHelper helper, BlockPos pos) {
+		ForestryFarmKit.pipe(helper, pos);
+		return helper.getBlockEntity(pos, ItemPipeBlockEntity.class);
+	}
+
+	private static int held(ItemPipeBlockEntity pipe, Item item) {
+		return pipe.items().stream().filter(travelling -> travelling.stack().is(item)).mapToInt(travelling -> travelling.stack().getCount()).sum();
 	}
 
 	private static HarvesterBlockEntity harvester(GameTestHelper helper, HarvesterKind kind) {
