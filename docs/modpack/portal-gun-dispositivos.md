@@ -12,11 +12,11 @@ Regra em `PedestalRule`; a contagem de golpes em `HitCounter`.
 
 O pedestal segura uma arma de portais e, com redstone, gira e dispara sozinho. É uma entidade de 0,4 × 1,4 presa ao lugar: não é empurrada, não pega fogo e não some com a distância.
 
-- **Colocar.** Só na face de cima de um bloco sólido ou de pedra luminosa (sobre uma camada de neve vale o bloco debaixo dela), sem outro pedestal a menos de 0,2 do ponto e com as duas células acima livres de blocos opacos inteiros. Gasta um item.
+- **Colocar.** Só na face de cima de um bloco opaco inteiro, pedra luminosa incluída (sobre uma camada de neve vale o bloco debaixo dela), sem outro pedestal a menos de 0,2 do ponto e com as duas células acima livres de blocos opacos inteiros. Gasta um item. O original faz uma pergunta ao colocar e outra a cada tique; entre os cubos opacos a resposta só difere na TNT: não se coloca um pedestal sobre ela, mas o pedestal cujo apoio vira TNT fica. Os blocos opacos inteiros que a 1.2.5 não tinha (lanterna do mar, cogumeluz) servem nos dois casos.
 - **Direção ao colocar.** A rotação do jogador é arredondada ao quarto de volta mais próximo e o pedestal fica um quarto de volta antes dela: jogador a 0° dá −90°, 90° dá 0°, 180° dá 90°, 270° dá 180°. Nas diagonais, 45° já conta como 90° e −45° ainda conta como 0°.
 - **Sem redstone** no bloco de apoio, gira 1,5° por tique até o próximo múltiplo de 90° e para ali. **Com redstone e sem arma**, faz o mesmo.
-- **Com redstone e com arma**, gira 1,5° por tique. Ao chegar num múltiplo de 90° dá mais um passo de 1,5° e começa um ciclo de disparo, parado: no tique 0 toca o som de disparo, no tique 20 sai um tiro da arma guardada, no tique 80 toca o som de giro e ele volta a girar. O tiro sai, portanto, 1,5° depois do quarto de volta. Partindo de 0°, os disparos se repetem a cada 140 tiques. O ciclo já começado termina mesmo se a redstone for cortada.
-- **Guardar e devolver a arma.** Clicar com uma arma num pedestal vazio a guarda. Com arma guardada, um clique, um golpe de mão do jogador ou chegar a menos de 1,75 bloco a devolve ao inventário e interrompe o ciclo.
+- **Com redstone e com arma**, gira 1,5° por tique. Ao chegar num múltiplo de 90° dá mais um passo de 1,5° e começa um ciclo de disparo, parado: no tique 0 toca o som de disparo, no tique 20 sai um tiro da arma guardada, no tique 80 toca o som de giro e ele volta a girar. O tiro sai, portanto, 1,5° depois do quarto de volta, 1,25 acima do pé do pedestal, na horizontal e a 5 blocos por tique, no eixo mais próximo de rotação + 180°: o cano da arma aponta para o lado oposto à rotação do pedestal (rotação perto de 0° dispara para o norte, 90° para o leste, 180° para o sul, −90° para o oeste). Partindo de 0°, os disparos se repetem a cada 140 tiques. O ciclo já começado termina mesmo se a redstone for cortada.
+- **Guardar e devolver a arma.** Clicar com uma arma num pedestal vazio a guarda. Com arma guardada, um clique, um golpe de mão do jogador ou chegar perto a devolve ao inventário e interrompe o ciclo. Perto é ter os olhos a menos de 1,75 bloco do pé do pedestal (na 1.2.5 a posição do jogador fica na altura dos olhos): no mesmo piso, uns 0,66 bloco para o lado, ou seja, encostado nele. Sem espaço no inventário, a arma fica no pedestal.
 - **Golpes.** Qualquer outro dano só conta golpes: cada um solta fumaça e renova uma janela de 20 tiques, e o quinto dentro da janela derruba o pedestal como item, junto com a arma. Passados 20 tiques sem golpe, a contagem volta a zero.
 - **Sem apoio** (o bloco de baixo deixa de ser um bloco opaco inteiro), cai como item, junto com a arma.
 - **Soterrado.** Um bloco opaco inteiro na célula do pedestal ou na de cima o remove naquele mesmo tique, com a arma que ele segura e sem deixar nada cair.
@@ -162,7 +162,7 @@ Dureza 0,7, som de metal, luz 7. Não conta como bloco opaco: o redstone não o 
 
 ## Botas de queda
 
-Botas com a proteção das de diamante (3 pontos de armadura) que nunca se gastam. Enquanto calçadas, a distância de queda do jogador é zerada a cada tique, e nenhuma queda machuca. São feitas juntando duas botas avulsas, que sozinhas não servem para nada (pilha de 2); o par também se separa de volta nas duas.
+Botas com a proteção das de diamante (3 pontos de armadura) que nunca se gastam. Enquanto calçadas, a distância de queda do jogador é zerada a cada tique, e nenhuma queda machuca. Como na 1.2.5, zerar essa distância também tira o acerto crítico de quem cai com elas; hoje tira ainda a pancada da maça, arma que a 1.2.5 não tinha. São feitas juntando duas botas avulsas, que sozinhas não servem para nada (pilha de 2); o par também se separa de volta nas duas.
 
 ## Indicador de sinal
 

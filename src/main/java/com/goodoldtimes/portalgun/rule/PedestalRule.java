@@ -22,7 +22,7 @@ public final class PedestalRule {
 	public static final int HITS = 5;
 	/** Ticks after a hit in which the next one still counts with it ({@link HitCounter}). */
 	public static final int HIT_WINDOW = 20;
-	/** A player closer than this takes the gun, in blocks. */
+	/** A player takes the gun when the eyes are closer than this to the pedestal's foot, in blocks. */
 	public static final float GIVE_DISTANCE = 1.75F;
 
 	private static final float QUARTER = 90.0F;
@@ -34,7 +34,7 @@ public final class PedestalRule {
 	 * Whether a pedestal may be placed.
 	 *
 	 * @param topFace                   the clicked face is the top one
-	 * @param supportSolidOrGlowstone   the block under the pedestal is solid or is glowstone
+	 * @param supportSolidOrGlowstone   the block under the pedestal is a full opaque one, glowstone included, TNT not
 	 * @param otherPedestalWithin02     another pedestal stands closer than {@link #SPACING}
 	 * @param cellAboveOpaque           the pedestal's cell holds an opaque full block
 	 * @param secondCellAboveOpaque     the cell above that one holds an opaque full block
@@ -67,7 +67,7 @@ public final class PedestalRule {
 		NONE,
 		/** The firing sound plays. */
 		FIRING_SOUND,
-		/** The stored gun's shot leaves along the pedestal's yaw. */
+		/** The stored gun's shot leaves along the axis nearest to the pedestal's yaw + 180. */
 		SHOT,
 		/** The turn sound plays. */
 		TURN_SOUND
@@ -113,7 +113,7 @@ public final class PedestalRule {
 		return new Step(new State(yaw % 360.0F, state.hasGun(), state.powered(), firing, timer), event);
 	}
 
-	/** Whether a player at {@code distance} blocks takes the gun just by being there. */
+	/** Whether a player takes the gun just by being there; {@code distance} as in {@link #GIVE_DISTANCE}. */
 	public static boolean gives(boolean hasGun, float distance) {
 		return hasGun && distance < GIVE_DISTANCE;
 	}
