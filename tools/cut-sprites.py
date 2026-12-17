@@ -258,7 +258,7 @@ SPRITES = {
     "item/biofuel_bucket.png": _tile(FORESTRY_ITEMS, 14),
     "item/peat.png": _tile(FORESTRY_ITEMS, 16),
     "item/ash.png": _tile(FORESTRY_ITEMS, 17),
-    # Forestry farms, harvesters: six faces from the tiles n..n+5 (top, bottom, left, right, front, back in the original).
+    # Forestry farms, harvesters: six faces from the tiles n..n+5 (the original's top, bottom, left, right, front, back = top, bottom, north, south, west, east).
     "block/logger_top.png": _tile(FORESTRY_BLOCKS, 48),
     "block/logger_bottom.png": _tile(FORESTRY_BLOCKS, 49),
     "block/logger_north.png": _tile(FORESTRY_BLOCKS, 50),
