@@ -35,6 +35,14 @@ final class FactoryScreenGeometry {
 	static final int CARPENTER_TITLE_X = 66;
 	static final int MOISTENER_TITLE_X = 65;
 	static final int SQUEEZER_TITLE_X = 65;
+	/** The planters that show their twelve slots. */
+	static final int FARM_WIDE_TITLE_X = 60;
+	/** The planters that show two groups of four slots. */
+	static final int FARM_NARROW_TITLE_X = 75;
+	static final int FORESTER_TITLE_X = 65;
+	/** The inventory label of the planters and the forester. */
+	static final int FARM_INVENTORY_LABEL_X = 8;
+	static final int FARM_INVENTORY_LABEL_Y = 72;
 
 	static final int GAUGE_WIDTH = 16;
 	static final int GAUGE_HEIGHT = ForestryEngineGeometry.GAUGE_HEIGHT;

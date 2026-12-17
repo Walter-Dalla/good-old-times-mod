@@ -47,6 +47,7 @@ public final class ForestryClient {
 		ForestryBottlingClient.register();
 		ForestryBrewingClient.register();
 		ForestryWorkshopClient.register();
+		ForestryFarmsClient.register();
 	}
 
 	/** {@code block/<name>_still} and {@code block/<name>_flow}, no overlay and no tint. */
