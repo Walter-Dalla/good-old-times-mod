@@ -94,6 +94,7 @@ public final class PortalGun {
 	public static void register() {
 		PortalGunSounds.register();
 		PortalGunActions.register();
+		PortalSpawnerPayloads.register();
 		PortalGunGrab.register();
 		PortalGunGear.register();
 		PortalGunFixtures.register();

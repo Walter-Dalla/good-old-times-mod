@@ -15,6 +15,7 @@ import com.goodoldtimes.portalgun.PortalGunItem;
 import com.goodoldtimes.portalgun.PortalGunSounds;
 import com.goodoldtimes.portalgun.PortalNetwork;
 import com.goodoldtimes.portalgun.PortalProjectileEntity;
+import com.goodoldtimes.portalgun.PortalSpawnerPayloads;
 import com.goodoldtimes.portalgun.PortalTravel;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.GunRule;
@@ -1348,6 +1349,92 @@ public class PortalGunGameTests {
 			network.closeKey(helper.getLevel(), key);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * An answer of the screen writes the option and the choice on both cells, whichever cell it names;
+	 * the {@code self} channel takes the name of the player who answered. Button -1 changes the option only.
+	 */
+	@GameTest
+	public void spawnerAnswerSetsBothCells(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		standInside(helper, player);
+		try {
+			spawner(helper, 2, new ChannelKey(PortalChannel.SELF, "somebody else"), PortalColour.BLUE, true);
+			BlockPos top = new BlockPos(2, 2, 2);
+			BlockPos bottom = new BlockPos(2, 1, 2);
+			PortalSpawnerPayloads.set(overTheWire(new PortalSpawnerPayloads.Set(helper.absolutePos(bottom), false, 7)), context(helper, player));
+			checkSpawner(helper, top, PortalColour.ORANGE, PortalChannel.SELF, false);
+			checkSpawner(helper, bottom, PortalColour.ORANGE, PortalChannel.SELF, false);
+			String name = player.getName().getString();
+			check(helper, helper.getBlockEntity(top, PortalBlockEntity.class).spawner().key().equals(new ChannelKey(PortalChannel.SELF, name)),
+					"the pair is " + helper.getBlockEntity(top, PortalBlockEntity.class).spawner().key());
+			PortalSpawnerPayloads.set(overTheWire(new PortalSpawnerPayloads.Set(helper.absolutePos(top), true, PortalSpawnerPayloads.OPTION_ONLY)),
+					context(helper, player));
+			checkSpawner(helper, top, PortalColour.ORANGE, PortalChannel.SELF, true);
+			checkSpawner(helper, bottom, PortalColour.ORANGE, PortalChannel.SELF, true);
+			PortalSpawnerPayloads.set(new PortalSpawnerPayloads.Set(helper.absolutePos(top), true, 1), context(helper, player));
+			checkSpawner(helper, bottom, PortalColour.BLUE, PortalChannel.COOP_A, true);
+
+			PortalSpawnerPayloads.Open open = new PortalSpawnerPayloads.Open(helper.absolutePos(top), false, PortalColour.ORANGE, PortalChannel.COOP_B);
+			ByteBuf buffer = Unpooled.buffer();
+			PortalSpawnerPayloads.Open.CODEC.encode(buffer, open);
+			check(helper, PortalSpawnerPayloads.Open.CODEC.decode(buffer).equals(open) && !buffer.isReadable(), "the opening message changed on the wire");
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Answers from more than 8 blocks away, from a dead player, with an unknown button or about a
+	 * portal that is no spawner change nothing.
+	 */
+	@GameTest
+	public void spawnerAnswerFromFarAwayIsIgnored(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "spawnerAnswerFromFarAwayIsIgnored");
+		try {
+			spawner(helper, 2, key, PortalColour.BLUE, true);
+			BlockPos top = new BlockPos(2, 2, 2);
+			PortalSpawnerPayloads.Set answer = new PortalSpawnerPayloads.Set(helper.absolutePos(top), false, 4);
+			player.snapTo(Vec3.atCenterOf(helper.absolutePos(top)).add(0.0, 8.1, 0.0));
+			PortalSpawnerPayloads.set(answer, context(helper, player));
+			checkSpawner(helper, top, PortalColour.BLUE, PortalChannel.SELF, true);
+			standInside(helper, player);
+			for (int button : new int[] {-2, SpawnerRule.CHOICES}) {
+				PortalSpawnerPayloads.set(new PortalSpawnerPayloads.Set(helper.absolutePos(top), false, button), context(helper, player));
+				checkSpawner(helper, top, PortalColour.BLUE, PortalChannel.SELF, true);
+			}
+			wall(helper, 5, 3, Blocks.STONE);
+			PortalNetwork.Opened plain = open(helper, key, PortalColour.BLUE, new BlockPos(5, 2, 3), Direction.NORTH).orElseThrow();
+			PortalSpawnerPayloads.set(new PortalSpawnerPayloads.Set(plain.first(), false, 4), context(helper, player));
+			check(helper, helper.getLevel().getBlockEntity(plain.first()) instanceof PortalBlockEntity cell && cell.spawner() == null,
+					"a plain portal became a spawner");
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			player.setHealth(0.0F);
+			PortalSpawnerPayloads.set(answer, context(helper, player));
+			checkSpawner(helper, top, PortalColour.BLUE, PortalChannel.SELF, true);
+			player.setHealth(20.0F);
+			player.snapTo(Vec3.atCenterOf(helper.absolutePos(top)).add(0.0, 7.9, 0.0));
+			PortalSpawnerPayloads.set(answer, context(helper, player));
+			checkSpawner(helper, top, PortalColour.ORANGE, PortalChannel.DEF, false);
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	private static PortalSpawnerPayloads.Set overTheWire(PortalSpawnerPayloads.Set payload) {
+		ByteBuf buffer = Unpooled.buffer();
+		PortalSpawnerPayloads.Set.CODEC.encode(buffer, payload);
+		return PortalSpawnerPayloads.Set.CODEC.decode(buffer);
+	}
+
+	private static void checkSpawner(GameTestHelper helper, BlockPos cell, PortalColour colour, PortalChannel channel, boolean closeWhenCut) {
+		PortalBlockEntity.Spawner spawner = helper.getBlockEntity(cell, PortalBlockEntity.class).spawner();
+		check(helper, spawner != null && spawner.choice().equals(new SpawnerRule.Choice(colour, channel)) && spawner.closeWhenCut() == closeWhenCut,
+				"the spawner at " + cell + " is " + spawner);
 	}
 
 	/** A spawner on a wall of stone at {@code (x, 1..2, 3)}, its cells at {@code z = 2}, set to a portal of {@code key}. */

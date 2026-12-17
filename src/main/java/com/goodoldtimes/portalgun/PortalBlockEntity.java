@@ -59,8 +59,8 @@ public class PortalBlockEntity extends BlockEntity {
 	 *
 	 * @param plane        the plane this cell has in the spawner's portal
 	 * @param choice       the portal it opens
-	 * @param player       the name of the player who placed it or chose last, whose pair
-	 *                     {@link PortalChannel#SELF} means
+	 * @param player       whose pair {@link PortalChannel#SELF} means: the name of the player who chose
+	 *                     that channel, or who placed the spawner
 	 * @param closeWhenCut whether the portal closes when the signal ends
 	 * @param powered      whether a signal reached the spawner on its last tick
 	 */

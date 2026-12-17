@@ -8,6 +8,7 @@ import com.goodoldtimes.portalgun.rule.SpawnerRule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
@@ -15,7 +16,7 @@ import net.minecraft.world.item.context.UseOnContext;
 /**
  * The portal spawner ({@code docs/modpack/portal-gun-portais.md}, section "Criador de portais"): used
  * on a block face it takes two cells ({@link SpawnerRule#cells}), where a redstone signal opens and
- * closes a portal. The cells are {@link PortalBlock}s marked in {@link PortalBlockEntity}.
+ * closes a portal, and the player gets its screen ({@link PortalSpawnerPayloads}). The cells are {@link PortalBlock}s marked in {@link PortalBlockEntity}.
  */
 public class PortalSpawnerItem extends PlacedDeviceItem {
 	public PortalSpawnerItem(Item.Properties properties) {
@@ -31,6 +32,9 @@ public class PortalSpawnerItem extends PlacedDeviceItem {
 		}
 		Player player = context.getPlayer();
 		PortalNetwork.placeSpawner(level, cells.get(), player == null ? "" : player.getName().getString());
+		if (player instanceof ServerPlayer serverPlayer) {
+			PortalSpawnerPayloads.open(serverPlayer, cell);
+		}
 		return true;
 	}
 }
