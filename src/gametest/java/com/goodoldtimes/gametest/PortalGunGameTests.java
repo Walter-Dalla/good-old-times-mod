@@ -5,7 +5,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
+import com.goodoldtimes.portalgun.PortalBlock;
 import com.goodoldtimes.portalgun.PortalBlockEntity;
 import com.goodoldtimes.portalgun.PortalGunActions;
 import com.goodoldtimes.portalgun.PortalGun;
@@ -13,12 +15,14 @@ import com.goodoldtimes.portalgun.PortalGunItem;
 import com.goodoldtimes.portalgun.PortalGunSounds;
 import com.goodoldtimes.portalgun.PortalNetwork;
 import com.goodoldtimes.portalgun.PortalProjectileEntity;
+import com.goodoldtimes.portalgun.PortalSpawnerPayloads;
 import com.goodoldtimes.portalgun.PortalTravel;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.PortalPlane;
+import com.goodoldtimes.portalgun.rule.SpawnerRule;
 import com.goodoldtimes.portalgun.rule.TravelRule;
 
 import io.netty.buffer.ByteBuf;
@@ -53,6 +57,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -66,6 +71,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -77,9 +83,12 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of Portal Gun. */
@@ -1058,6 +1067,559 @@ public class PortalGunGameTests {
 			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A spawner used on a wall takes the clicked cell as its top and the one below, for one item: no
+	 * portal, no light, no collision, only a plate against the wall to aim at. A second spawner does
+	 * not fit there, and breaking one cell takes both and gives the item back.
+	 */
+	@GameTest
+	public void spawnerTakesTwoCellsAndStaysInvisible(GameTestHelper helper) {
+		wall(helper, 2, 3, Blocks.STONE);
+		BlockPos top = new BlockPos(2, 2, 2);
+		BlockPos bottom = new BlockPos(2, 1, 2);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack stack = new ItemStack(PortalGun.PORTAL_SPAWNER, 3);
+		check(helper, useItem(helper, player, stack, new BlockPos(2, 2, 3), Direction.NORTH).consumesAction(), "the spawner was not placed");
+		check(helper, stack.getCount() == 2, "the stack holds " + stack.getCount());
+		check(helper, !useItem(helper, player, stack, new BlockPos(2, 2, 3), Direction.NORTH).consumesAction(), "a second spawner took the cells");
+		check(helper, stack.getCount() == 2, "the refused spawner left " + stack.getCount());
+		helper.runAfterDelay(3, () -> {
+			ServerLevel level = helper.getLevel();
+			for (BlockPos cell : List.of(top, bottom)) {
+				checkEmptySpawnerCell(helper, cell);
+				BlockPos at = helper.absolutePos(cell);
+				BlockState state = level.getBlockState(at);
+				check(helper, state.getLightEmission() == 0, "light " + state.getLightEmission());
+				check(helper, state.getCollisionShape(level, at).isEmpty(), "the cell has a collision");
+				AABB plate = state.getShape(level, at).bounds();
+				check(helper, Math.abs(plate.minZ - 0.9) < 1.0E-6 && plate.maxZ == 1.0 && plate.getXsize() == 1.0 && plate.getYsize() == 1.0,
+						"the plate is " + plate);
+			}
+			PortalPlane plane = helper.getBlockEntity(top, PortalBlockEntity.class).spawner().plane();
+			check(helper, plane.equals(new PortalPlane(PortalPlane.WALL, 3, true)), "the top cell's plane is " + plane);
+			level.destroyBlock(helper.absolutePos(bottom), true);
+			helper.assertBlockPresent(Blocks.AIR, top);
+			helper.assertBlockPresent(Blocks.AIR, bottom);
+			helper.assertItemEntityCountIs(PortalGun.PORTAL_SPAWNER, top, 2.0, 1);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * On a floor the second cell is ahead of the player and is the top; with a block there the one
+	 * behind is taken and the first cell is the top. With both sides taken nothing is placed.
+	 */
+	@GameTest
+	public void spawnerUsesTheOtherSideWhenTheFirstIsTaken(GameTestHelper helper) {
+		for (int x = 1; x <= 5; x += 2) {
+			for (int z = 2; z <= 4; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+			}
+		}
+		helper.setBlock(new BlockPos(3, 2, 4), Blocks.STONE);
+		helper.setBlock(new BlockPos(5, 2, 4), Blocks.STONE);
+		helper.setBlock(new BlockPos(5, 2, 2), Blocks.STONE);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		// Toward +z.
+		player.setYRot(0.0F);
+		ItemStack stack = new ItemStack(PortalGun.PORTAL_SPAWNER, 3);
+		useItem(helper, player, stack, new BlockPos(1, 1, 3), Direction.UP);
+		checkEmptySpawnerCell(helper, new BlockPos(1, 2, 3));
+		checkEmptySpawnerCell(helper, new BlockPos(1, 2, 4));
+		check(helper, helper.getBlockEntity(new BlockPos(1, 2, 4), PortalBlockEntity.class).spawner().plane()
+				.equals(new PortalPlane(PortalPlane.FLOOR, 3, true)), "the cell ahead is not the top");
+		useItem(helper, player, stack, new BlockPos(3, 1, 3), Direction.UP);
+		checkEmptySpawnerCell(helper, new BlockPos(3, 2, 3));
+		checkEmptySpawnerCell(helper, new BlockPos(3, 2, 2));
+		check(helper, helper.getBlockEntity(new BlockPos(3, 2, 3), PortalBlockEntity.class).spawner().plane()
+				.equals(new PortalPlane(PortalPlane.FLOOR, 3, true)), "the clicked cell is not the top");
+		check(helper, !useItem(helper, player, stack, new BlockPos(5, 1, 3), Direction.UP).consumesAction(), "a spawner fitted in one cell");
+		helper.assertBlockPresent(Blocks.AIR, new BlockPos(5, 2, 3));
+		check(helper, stack.getCount() == 1, "the stack holds " + stack.getCount());
+		helper.succeed();
+	}
+
+	/**
+	 * A spawner's cell keeps its data through the update tag, under its saved names. A cell saved
+	 * before spawners existed reads as no spawner, and its block, saved without {@code open}, as open.
+	 */
+	@GameTest
+	public void spawnerDataSurvivesSaving(GameTestHelper helper) {
+		wall(helper, 2, 3, Blocks.STONE);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		useItem(helper, player, new ItemStack(PortalGun.PORTAL_SPAWNER), new BlockPos(2, 2, 3), Direction.NORTH);
+		PortalBlockEntity server = helper.getBlockEntity(new BlockPos(2, 2, 2), PortalBlockEntity.class);
+		PortalBlockEntity.Spawner expected = new PortalBlockEntity.Spawner(new PortalPlane(PortalPlane.WALL, 3, true),
+				new SpawnerRule.Choice(PortalColour.BLUE, PortalChannel.DEF), player.getName().getString(), true, false);
+		check(helper, expected.equals(server.spawner()), "a fresh spawner is " + server.spawner());
+		CompoundTag tag = server.getUpdateTag(helper.getLevel().registryAccess());
+		for (String name : List.of("spawner", "spawner_colour", "spawner_channel", "spawner_player", "spawner_set", "spawner_type", "spawner_top",
+				"spawner_close", "powered", "pair")) {
+			check(helper, tag.contains(name), name + " is missing in " + tag);
+		}
+		// Every value away from its default.
+		tag.putString("spawner_colour", "orange");
+		tag.putString("spawner_channel", "self");
+		tag.putString("spawner_player", "Steve");
+		tag.putBoolean("spawner_close", false);
+		tag.putBoolean("powered", true);
+		PortalBlockEntity read = load(helper, server, load(helper, server, tag).getUpdateTag(helper.getLevel().registryAccess()));
+		check(helper, new PortalBlockEntity.Spawner(expected.plane(), new SpawnerRule.Choice(PortalColour.ORANGE, PortalChannel.SELF), "Steve", false, true)
+				.equals(read.spawner()), "read back " + read.spawner());
+		check(helper, read.spawner().key().equals(new ChannelKey(PortalChannel.SELF, "Steve")), "key " + read.spawner().key());
+		check(helper, !read.hasData() && helper.absolutePos(new BlockPos(2, 1, 2)).equals(read.pair()), "pair " + read.pair());
+
+		PortalBlockEntity shot = new PortalBlockEntity(server.getBlockPos(), PortalGun.PORTAL.defaultBlockState());
+		shot.setup(new ChannelKey(PortalChannel.COOP_A, ""), PortalColour.ORANGE, new PortalPlane(PortalPlane.WALL, 3, true), read.pair(), false);
+		CompoundTag old = shot.getUpdateTag(helper.getLevel().registryAccess());
+		check(helper, old.keySet().equals(Set.of("channel", "player", "colour", "set", "type", "top", "pair", "linked")), "a plain portal saves " + old);
+		PortalBlockEntity plain = load(helper, server, old);
+		check(helper, plain.hasData() && plain.spawner() == null, "a plain portal reads as a spawner " + plain.spawner());
+		// What a chunk saved before the property existed holds.
+		CompoundTag block = NbtUtils.writeBlockState(PortalGun.PORTAL.defaultBlockState().setValue(PortalBlock.OPEN, false));
+		check(helper, block.contains("properties"), "the property is not saved: " + block);
+		block.remove("properties");
+		BlockState state = BlockState.CODEC.parse(NbtOps.INSTANCE, block).getOrThrow();
+		check(helper, state.is(PortalGun.PORTAL) && state.getValue(PortalBlock.OPEN), "a block saved without the property is " + state);
+		helper.succeed();
+	}
+
+	/**
+	 * A shot portal on a spawner's two cells is an ordinary portal; when it closes the cells are the
+	 * empty spawner's again.
+	 */
+	@GameTest
+	public void spawnerOutlivesAShotPortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "spawnerOutlivesAShotPortal");
+		wall(helper, 2, 3, Blocks.STONE);
+		BlockPos top = new BlockPos(2, 2, 2);
+		BlockPos bottom = new BlockPos(2, 1, 2);
+		useItem(helper, helper.makeMockPlayer(GameType.SURVIVAL), new ItemStack(PortalGun.PORTAL_SPAWNER), new BlockPos(2, 2, 3), Direction.NORTH);
+		open(helper, key, PortalColour.BLUE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+		for (BlockPos cell : List.of(top, bottom)) {
+			PortalBlockEntity entity = helper.getBlockEntity(cell, PortalBlockEntity.class);
+			check(helper, entity.hasData() && entity.spawner() != null, "no portal or no spawner at " + cell);
+			helper.assertBlockProperty(cell, PortalBlock.OPEN, true);
+			check(helper, helper.getBlockState(cell).getShape(helper.getLevel(), helper.absolutePos(cell)).isEmpty(), "the open portal can be aimed at");
+		}
+		PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+		checkEmptySpawnerCell(helper, top);
+		checkEmptySpawnerCell(helper, bottom);
+		helper.succeed();
+	}
+
+	/**
+	 * A shot portal shares only the top cell of a spawner. Breaking the spawner's other cell leaves
+	 * the portal open, takes the mark off and drops nothing. The support of a spawner going away
+	 * ends it and drops the item.
+	 */
+	@GameTest
+	public void spawnerUnderPartOfAPortalOnlyLosesItsMark(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "spawnerUnderPartOfAPortalOnlyLosesItsMark");
+		for (int y = 1; y <= 3; y++) {
+			helper.setBlock(new BlockPos(1, y, 3), Blocks.STONE);
+			helper.setBlock(new BlockPos(6, y, 3), Blocks.STONE);
+		}
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BlockPos shared = new BlockPos(1, 2, 2);
+		useItem(helper, player, new ItemStack(PortalGun.PORTAL_SPAWNER), new BlockPos(1, 2, 3), Direction.NORTH);
+		open(helper, key, PortalColour.BLUE, new BlockPos(1, 3, 3), Direction.NORTH).orElseThrow();
+		PortalBlockEntity entity = helper.getBlockEntity(shared, PortalBlockEntity.class);
+		check(helper, entity.hasData() && entity.spawner() != null && helper.absolutePos(shared.above()).equals(entity.pair()), "pair " + entity.pair());
+		helper.getLevel().destroyBlock(helper.absolutePos(shared.below()), true);
+		check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 1, "the portal closed");
+		check(helper, entity.hasData() && entity.spawner() == null, "the mark stayed");
+		helper.assertItemEntityCountIs(PortalGun.PORTAL_SPAWNER, shared, 2.0, 0);
+		PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+		helper.assertBlockPresent(Blocks.AIR, shared);
+
+		useItem(helper, player, new ItemStack(PortalGun.PORTAL_SPAWNER), new BlockPos(6, 2, 3), Direction.NORTH);
+		helper.setBlock(new BlockPos(6, 1, 3), Blocks.AIR);
+		helper.assertBlockPresent(Blocks.AIR, new BlockPos(6, 2, 2));
+		helper.assertBlockPresent(Blocks.AIR, new BlockPos(6, 1, 2));
+		helper.assertItemEntityCountIs(PortalGun.PORTAL_SPAWNER, new BlockPos(6, 2, 2), 2.0, 1);
+		helper.succeed();
+	}
+
+	/**
+	 * A signal beside either cell opens the spawner's portal on its two cells, in place of one of
+	 * another pair a player shot there; with the signal still on, a closed portal does not open again.
+	 */
+	@GameTest(maxTicks = 60)
+	public void redstoneOpensTheSpawnersPortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "redstoneOpensTheSpawnersPortal");
+		ChannelKey shot = new ChannelKey(PortalChannel.SELF, "redstoneOpensTheSpawnersPortal shot");
+		BlockPos top = new BlockPos(2, 2, 2);
+		BlockPos bottom = new BlockPos(2, 1, 2);
+		spawner(helper, 2, key, PortalColour.ORANGE, true);
+		open(helper, shot, PortalColour.BLUE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		helper.runAfterDelay(3, () -> {
+			check(helper, network.mask(shot) == 1 && network.mask(key) == 0, "without a signal: shot " + network.mask(shot) + ", own " + network.mask(key));
+			helper.setBlock(new BlockPos(3, 1, 2), Blocks.REDSTONE_BLOCK);
+		});
+		helper.runAfterDelay(6, () -> {
+			check(helper, network.mask(shot) == 0 && network.mask(key) == 2, "with a signal: shot " + network.mask(shot) + ", own " + network.mask(key));
+			for (BlockPos cell : List.of(top, bottom)) {
+				PortalBlockEntity entity = helper.getBlockEntity(cell, PortalBlockEntity.class);
+				check(helper, entity.hasData() && entity.key().equals(key) && entity.colour() == PortalColour.ORANGE, "the cell holds " + entity.key());
+				check(helper, entity.plane().equals(new PortalPlane(PortalPlane.WALL, 3, cell.equals(top))), "plane " + entity.plane());
+				check(helper, entity.spawner() != null && entity.spawner().powered(), "spawner " + entity.spawner());
+				helper.assertBlockProperty(cell, PortalBlock.OPEN, true);
+			}
+			network.closeKey(helper.getLevel(), key);
+		});
+		helper.runAfterDelay(9, () -> {
+			checkEmptySpawnerCell(helper, top);
+			helper.setBlock(new BlockPos(3, 1, 2), Blocks.AIR);
+		});
+		// The other cell takes the signal too.
+		helper.runAfterDelay(12, () -> helper.setBlock(new BlockPos(1, 2, 2), Blocks.REDSTONE_BLOCK));
+		helper.runAfterDelay(15, () -> {
+			check(helper, network.mask(key) == 2, "the second signal: mask " + network.mask(key));
+			network.closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** The portal stays while a signal reaches one of the cells and closes when the last one ends; the spawner stays. */
+	@GameTest(maxTicks = 60)
+	public void cuttingPowerClosesItWhenTheOptionIsOn(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "cuttingPowerClosesItWhenTheOptionIsOn");
+		spawner(helper, 2, key, PortalColour.BLUE, true);
+		helper.setBlock(new BlockPos(3, 1, 2), Blocks.REDSTONE_BLOCK);
+		helper.setBlock(new BlockPos(3, 2, 2), Blocks.REDSTONE_BLOCK);
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		helper.runAfterDelay(3, () -> {
+			check(helper, network.mask(key) == 1, "with a signal: mask " + network.mask(key));
+			helper.setBlock(new BlockPos(3, 1, 2), Blocks.AIR);
+		});
+		helper.runAfterDelay(6, () -> {
+			check(helper, network.mask(key) == 1, "with one signal left: mask " + network.mask(key));
+			helper.setBlock(new BlockPos(3, 2, 2), Blocks.AIR);
+		});
+		helper.runAfterDelay(9, () -> {
+			check(helper, network.mask(key) == 0, "without a signal: mask " + network.mask(key));
+			checkEmptySpawnerCell(helper, new BlockPos(2, 2, 2));
+			checkEmptySpawnerCell(helper, new BlockPos(2, 1, 2));
+			helper.succeed();
+		});
+	}
+
+	/** With the option off the portal stays open without a signal. */
+	@GameTest(maxTicks = 60)
+	public void cuttingPowerKeepsItWhenTheOptionIsOff(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "cuttingPowerKeepsItWhenTheOptionIsOff");
+		spawner(helper, 2, key, PortalColour.BLUE, false);
+		helper.setBlock(new BlockPos(3, 1, 2), Blocks.REDSTONE_BLOCK);
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		helper.runAfterDelay(3, () -> {
+			check(helper, network.mask(key) == 1, "with a signal: mask " + network.mask(key));
+			helper.setBlock(new BlockPos(3, 1, 2), Blocks.AIR);
+		});
+		helper.runAfterDelay(6, () -> {
+			check(helper, network.mask(key) == 1, "without a signal: mask " + network.mask(key));
+			check(helper, !helper.getBlockEntity(new BlockPos(2, 1, 2), PortalBlockEntity.class).spawner().powered(), "the spawner is still powered");
+			network.closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** The spawner's portal links with a shot one of the other colour of its pair; a portal of another pair is not its own to close. */
+	@GameTest(maxTicks = 60)
+	public void spawnerPortalLinksWithAShotPortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "spawnerPortalLinksWithAShotPortal");
+		ChannelKey stranger = new ChannelKey(PortalChannel.SELF, "spawnerPortalLinksWithAShotPortal stranger");
+		spawner(helper, 2, key, PortalColour.BLUE, true);
+		wall(helper, 6, 3, Blocks.STONE);
+		PortalNetwork.Opened shot = open(helper, key, PortalColour.ORANGE, new BlockPos(6, 2, 3), Direction.NORTH).orElseThrow();
+		helper.setBlock(new BlockPos(3, 1, 2), Blocks.REDSTONE_BLOCK);
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		BlockPos top = helper.absolutePos(new BlockPos(2, 2, 2));
+		helper.runAfterDelay(3, () -> {
+			check(helper, network.linkOf(top).map(PortalNetwork.Target::topCell).equals(Optional.of(shot.first())), "the spawner's links to " + network.linkOf(top));
+			check(helper, network.linkOf(shot.first()).map(PortalNetwork.Target::topCell).equals(Optional.of(top)), "the shot's links to " + network.linkOf(shot.first()));
+			open(helper, stranger, PortalColour.BLUE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+			helper.setBlock(new BlockPos(3, 1, 2), Blocks.AIR);
+		});
+		helper.runAfterDelay(6, () -> {
+			check(helper, network.mask(stranger) == 1, "the end of the signal closed another pair's portal");
+			network.closeKey(helper.getLevel(), stranger);
+			network.closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * An answer of the screen writes the option and the choice on both cells, whichever cell it names;
+	 * the {@code self} channel takes the name of the player who answered. Button -1 changes the option only.
+	 */
+	@GameTest
+	public void spawnerAnswerSetsBothCells(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		standInside(helper, player);
+		try {
+			spawner(helper, 2, new ChannelKey(PortalChannel.SELF, "somebody else"), PortalColour.BLUE, true);
+			BlockPos top = new BlockPos(2, 2, 2);
+			BlockPos bottom = new BlockPos(2, 1, 2);
+			PortalSpawnerPayloads.set(overTheWire(new PortalSpawnerPayloads.Set(helper.absolutePos(bottom), false, 7)), context(helper, player));
+			checkSpawner(helper, top, PortalColour.ORANGE, PortalChannel.SELF, false);
+			checkSpawner(helper, bottom, PortalColour.ORANGE, PortalChannel.SELF, false);
+			String name = player.getName().getString();
+			check(helper, helper.getBlockEntity(top, PortalBlockEntity.class).spawner().key().equals(new ChannelKey(PortalChannel.SELF, name)),
+					"the pair is " + helper.getBlockEntity(top, PortalBlockEntity.class).spawner().key());
+			PortalSpawnerPayloads.set(overTheWire(new PortalSpawnerPayloads.Set(helper.absolutePos(top), true, PortalSpawnerPayloads.OPTION_ONLY)),
+					context(helper, player));
+			checkSpawner(helper, top, PortalColour.ORANGE, PortalChannel.SELF, true);
+			checkSpawner(helper, bottom, PortalColour.ORANGE, PortalChannel.SELF, true);
+			PortalSpawnerPayloads.set(new PortalSpawnerPayloads.Set(helper.absolutePos(top), true, 1), context(helper, player));
+			checkSpawner(helper, bottom, PortalColour.BLUE, PortalChannel.COOP_A, true);
+
+			PortalSpawnerPayloads.Open open = new PortalSpawnerPayloads.Open(helper.absolutePos(top), false, PortalColour.ORANGE, PortalChannel.COOP_B);
+			ByteBuf buffer = Unpooled.buffer();
+			PortalSpawnerPayloads.Open.CODEC.encode(buffer, open);
+			check(helper, PortalSpawnerPayloads.Open.CODEC.decode(buffer).equals(open) && !buffer.isReadable(), "the opening message changed on the wire");
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Answers from more than 8 blocks away, from a dead player, with an unknown button or about a
+	 * portal that is no spawner change nothing.
+	 */
+	@GameTest
+	public void spawnerAnswerFromFarAwayIsIgnored(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "spawnerAnswerFromFarAwayIsIgnored");
+		try {
+			spawner(helper, 2, key, PortalColour.BLUE, true);
+			BlockPos top = new BlockPos(2, 2, 2);
+			PortalSpawnerPayloads.Set answer = new PortalSpawnerPayloads.Set(helper.absolutePos(top), false, 4);
+			player.snapTo(Vec3.atCenterOf(helper.absolutePos(top)).add(0.0, 8.1, 0.0));
+			PortalSpawnerPayloads.set(answer, context(helper, player));
+			checkSpawner(helper, top, PortalColour.BLUE, PortalChannel.SELF, true);
+			standInside(helper, player);
+			for (int button : new int[] {-2, SpawnerRule.CHOICES}) {
+				PortalSpawnerPayloads.set(new PortalSpawnerPayloads.Set(helper.absolutePos(top), false, button), context(helper, player));
+				checkSpawner(helper, top, PortalColour.BLUE, PortalChannel.SELF, true);
+			}
+			wall(helper, 5, 3, Blocks.STONE);
+			PortalNetwork.Opened plain = open(helper, key, PortalColour.BLUE, new BlockPos(5, 2, 3), Direction.NORTH).orElseThrow();
+			PortalSpawnerPayloads.set(new PortalSpawnerPayloads.Set(plain.first(), false, 4), context(helper, player));
+			check(helper, helper.getLevel().getBlockEntity(plain.first()) instanceof PortalBlockEntity cell && cell.spawner() == null,
+					"a plain portal became a spawner");
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			player.setHealth(0.0F);
+			PortalSpawnerPayloads.set(answer, context(helper, player));
+			checkSpawner(helper, top, PortalColour.BLUE, PortalChannel.SELF, true);
+			player.setHealth(20.0F);
+			player.snapTo(Vec3.atCenterOf(helper.absolutePos(top)).add(0.0, 7.9, 0.0));
+			PortalSpawnerPayloads.set(answer, context(helper, player));
+			checkSpawner(helper, top, PortalColour.ORANGE, PortalChannel.DEF, false);
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A snapshot of two linked portals, one on a spawner's cells, brings back exactly those two after
+	 * the pair was reset and another portal opened; the spawner's cells are the spawner's all along. A
+	 * portal whose wall is gone by then stays closed. The test has a network of its own: restoring the
+	 * dimension's would close the portals of the tests beside it.
+	 */
+	@GameTest
+	public void networkSnapshotRestoresClosedPortals(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "networkSnapshotRestoresClosedPortals");
+		ChannelKey later = new ChannelKey(PortalChannel.SELF, "networkSnapshotRestoresClosedPortals later");
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = new PortalNetwork();
+		spawner(helper, 1, key, PortalColour.BLUE, true);
+		wall(helper, 4, 3, Blocks.STONE);
+		wall(helper, 6, 3, Blocks.STONE);
+		PortalNetwork.Opened blue = network.open(level, key, PortalColour.BLUE, helper.absolutePos(new BlockPos(1, 2, 3)), Direction.NORTH, 0.0F).orElseThrow();
+		PortalNetwork.Opened orange = network.open(level, key, PortalColour.ORANGE, helper.absolutePos(new BlockPos(4, 2, 3)), Direction.NORTH, 0.0F).orElseThrow();
+		PortalNetwork.Snapshot snapshot = network.snapshot();
+
+		network.closeKey(level, key);
+		check(helper, network.mask(key) == 0, "the pair is still open: mask " + network.mask(key));
+		PortalNetwork.Opened other = network.open(level, later, PortalColour.BLUE, helper.absolutePos(new BlockPos(6, 2, 3)), Direction.NORTH, 0.0F).orElseThrow();
+		network.restore(level, snapshot);
+		check(helper, network.mask(later) == 0, "the later portal is still open");
+		check(helper, level.getBlockState(other.first()).isAir() && level.getBlockState(other.second()).isAir(), "the later portal's cells stayed");
+		check(helper, network.mask(key) == 3, "mask " + network.mask(key));
+		check(helper, network.linkOf(blue.first()).map(PortalNetwork.Target::topCell).equals(Optional.of(orange.first())), "blue links to " + network.linkOf(blue.first()));
+		check(helper, network.linkOf(orange.first()).map(PortalNetwork.Target::cell).equals(Optional.of(blue.second())), "orange links to " + network.linkOf(orange.first()));
+		for (BlockPos cell : List.of(blue.first(), blue.second(), orange.first(), orange.second())) {
+			PortalBlockEntity entity = (PortalBlockEntity) level.getBlockEntity(cell);
+			check(helper, entity != null && entity.hasData() && entity.linked(), "the cell " + cell + " is not linked");
+			check(helper, entity.plane().equals(new PortalPlane(PortalPlane.WALL, 3, cell.equals(blue.first()) || cell.equals(orange.first()))),
+					"plane " + entity.plane());
+			check(helper, (entity.spawner() != null) == (cell.getX() == blue.first().getX()), "spawner " + entity.spawner() + " at " + cell);
+		}
+
+		network.closeKey(level, key);
+		wall(helper, 4, 3, Blocks.AIR);
+		network.restore(level, snapshot);
+		check(helper, network.mask(key) == 1, "without the orange wall: mask " + network.mask(key));
+		check(helper, network.linkOf(blue.first()).isEmpty(), "the blue portal is linked to nothing that stands");
+		network.closeKey(level, key);
+		checkEmptySpawnerCell(helper, new BlockPos(1, 2, 2));
+		helper.succeed();
+	}
+
+	private static PortalSpawnerPayloads.Set overTheWire(PortalSpawnerPayloads.Set payload) {
+		ByteBuf buffer = Unpooled.buffer();
+		PortalSpawnerPayloads.Set.CODEC.encode(buffer, payload);
+		return PortalSpawnerPayloads.Set.CODEC.decode(buffer);
+	}
+
+	private static void checkSpawner(GameTestHelper helper, BlockPos cell, PortalColour colour, PortalChannel channel, boolean closeWhenCut) {
+		PortalBlockEntity.Spawner spawner = helper.getBlockEntity(cell, PortalBlockEntity.class).spawner();
+		check(helper, spawner != null && spawner.choice().equals(new SpawnerRule.Choice(colour, channel)) && spawner.closeWhenCut() == closeWhenCut,
+				"the spawner at " + cell + " is " + spawner);
+	}
+
+	/** A spawner on a wall of stone at {@code (x, 1..2, 3)}, its cells at {@code z = 2}, set to a portal of {@code key}. */
+	private static void spawner(GameTestHelper helper, int x, ChannelKey key, PortalColour colour, boolean closeWhenCut) {
+		wall(helper, x, 3, Blocks.STONE);
+		useItem(helper, helper.makeMockPlayer(GameType.SURVIVAL), new ItemStack(PortalGun.PORTAL_SPAWNER), new BlockPos(x, 2, 3), Direction.NORTH);
+		for (int y = 1; y <= 2; y++) {
+			PortalBlockEntity cell = helper.getBlockEntity(new BlockPos(x, y, 2), PortalBlockEntity.class);
+			CompoundTag tag = cell.getUpdateTag(helper.getLevel().registryAccess());
+			tag.putString("spawner_colour", colour.serialName());
+			tag.putString("spawner_channel", key.channel().serialName());
+			tag.putString("spawner_player", key.player());
+			tag.putBoolean("spawner_close", closeWhenCut);
+			cell.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		}
+	}
+
+	/** A block a player places on an empty spawner's cell takes it, either of the two; the other cell goes and one item drops. */
+	@GameTest
+	public void spawnerGivesWayToAPlacedBlock(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		for (int x : new int[] {1, 6}) {
+			wall(helper, x, 3, Blocks.STONE);
+			useItem(helper, player, new ItemStack(PortalGun.PORTAL_SPAWNER), new BlockPos(x, 2, 3), Direction.NORTH);
+			BlockPos top = new BlockPos(x, 2, 2);
+			BlockPos bottom = new BlockPos(x, 1, 2);
+			BlockPos taken = x == 1 ? top : bottom;
+			// The player aims at the cell's plate.
+			check(helper, useItem(helper, player, new ItemStack(Items.STONE), taken, Direction.NORTH).consumesAction(), "no stone on " + taken);
+			helper.assertBlockPresent(Blocks.STONE, taken);
+			helper.assertBlockPresent(Blocks.AIR, taken.equals(top) ? bottom : top);
+			helper.assertItemEntityCountIs(PortalGun.PORTAL_SPAWNER, taken, 2.0, 1);
+		}
+		helper.succeed();
+	}
+
+	/** Breaking the top cell of an empty spawner or the bottom one takes both and drops one item. */
+	@GameTest
+	public void breakingEitherSpawnerCellDropsOneItem(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		for (int x : new int[] {1, 6}) {
+			wall(helper, x, 3, Blocks.STONE);
+			useItem(helper, player, new ItemStack(PortalGun.PORTAL_SPAWNER), new BlockPos(x, 2, 3), Direction.NORTH);
+			BlockPos broken = new BlockPos(x, x == 1 ? 2 : 1, 2);
+			helper.getLevel().destroyBlock(helper.absolutePos(broken), true, player);
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(x, 2, 2));
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(x, 1, 2));
+			helper.assertItemEntityCountIs(PortalGun.PORTAL_SPAWNER, broken, 2.0, 1);
+		}
+		helper.succeed();
+	}
+
+	/** A floor spawner ends, with one item, when the block under either of its cells goes. */
+	@GameTest
+	public void floorSpawnerEndsWithItsSupport(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		// Toward +z: the top cell is the one at z = 4.
+		player.setYRot(0.0F);
+		for (int x : new int[] {1, 6}) {
+			helper.setBlock(new BlockPos(x, 1, 3), Blocks.STONE);
+			helper.setBlock(new BlockPos(x, 1, 4), Blocks.STONE);
+			useItem(helper, player, new ItemStack(PortalGun.PORTAL_SPAWNER), new BlockPos(x, 1, 3), Direction.UP);
+			checkEmptySpawnerCell(helper, new BlockPos(x, 2, 3));
+			checkEmptySpawnerCell(helper, new BlockPos(x, 2, 4));
+			helper.setBlock(new BlockPos(x, 1, x == 1 ? 3 : 4), Blocks.GLASS);
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(x, 2, 3));
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(x, 2, 4));
+			helper.assertItemEntityCountIs(PortalGun.PORTAL_SPAWNER, new BlockPos(x, 2, 3), 2.0, 1);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Both cells of a spawner, and a portal with none of the spawner's keys, as a chunk saves them:
+	 * the block entities read back in their place hold the same, and the spawner still opens.
+	 */
+	@GameTest(maxTicks = 40)
+	public void spawnerCellsSurviveTheChunk(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "spawnerCellsSurviveTheChunk");
+		ServerLevel level = helper.getLevel();
+		spawner(helper, 1, key, PortalColour.ORANGE, false);
+		for (int y = 1; y <= 2; y++) {
+			BlockPos cell = new BlockPos(1, y, 2);
+			PortalBlockEntity before = helper.getBlockEntity(cell, PortalBlockEntity.class);
+			PortalBlockEntity after = reload(helper, before);
+			check(helper, after != before && before.spawner().equals(after.spawner()), "the cell " + cell + " reads back " + after.spawner());
+			check(helper, before.pair().equals(after.pair()), "pair " + after.pair());
+			checkEmptySpawnerCell(helper, cell);
+		}
+		wall(helper, 6, 3, Blocks.STONE);
+		PortalNetwork.Opened plain = open(helper, key, PortalColour.BLUE, new BlockPos(6, 2, 3), Direction.NORTH).orElseThrow();
+		for (BlockPos cell : List.of(plain.first(), plain.second())) {
+			PortalBlockEntity before = (PortalBlockEntity) level.getBlockEntity(cell);
+			CompoundTag tag = before.saveWithFullMetadata(level.registryAccess());
+			check(helper, tag.keySet().stream().noneMatch(name -> name.startsWith("spawner") || name.equals("powered")), "a plain portal saves " + tag);
+			PortalBlockEntity after = reload(helper, before);
+			check(helper, after.hasData() && after.spawner() == null && after.key().equals(key) && after.colour() == PortalColour.BLUE
+					&& after.plane().equals(before.plane()) && before.pair().equals(after.pair()), "the portal reads back "
+					+ after.saveWithFullMetadata(level.registryAccess()));
+		}
+		helper.setBlock(new BlockPos(2, 1, 2), Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(3, () -> {
+			PortalNetwork network = PortalNetwork.of(level);
+			check(helper, network.mask(key) == 3, "with a signal: mask " + network.mask(key));
+			check(helper, network.linkOf(plain.first()).map(PortalNetwork.Target::topCell).equals(Optional.of(helper.absolutePos(new BlockPos(1, 2, 2)))),
+					"the plain portal links to " + network.linkOf(plain.first()));
+			network.closeKey(level, key);
+			helper.succeed();
+		});
+	}
+
+	/** Saves {@code entity} as a chunk does and puts the one read back in its place. */
+	private static PortalBlockEntity reload(GameTestHelper helper, PortalBlockEntity entity) {
+		ServerLevel level = helper.getLevel();
+		CompoundTag tag = entity.saveWithFullMetadata(level.registryAccess());
+		level.setBlockEntity(BlockEntity.loadStatic(entity.getBlockPos(), entity.getBlockState(), tag, level.registryAccess()));
+		return (PortalBlockEntity) level.getBlockEntity(entity.getBlockPos());
+	}
+
+	/** Uses {@code stack}, a spawner or any other item, on {@code face} of the block at {@code clicked}. */
+	private static InteractionResult useItem(GameTestHelper helper, Player player, ItemStack stack, BlockPos clicked, Direction face) {
+		BlockPos at = helper.absolutePos(clicked);
+		return stack.getItem().useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, stack,
+				new BlockHitResult(Vec3.atCenterOf(at), face, at, false)));
+	}
+
+	private static void checkEmptySpawnerCell(GameTestHelper helper, BlockPos cell) {
+		helper.assertBlockPresent(PortalGun.PORTAL, cell);
+		helper.assertBlockProperty(cell, PortalBlock.OPEN, false);
+		PortalBlockEntity entity = helper.getBlockEntity(cell, PortalBlockEntity.class);
+		check(helper, entity.spawner() != null && !entity.hasData(), "the cell " + cell + " is no empty spawner");
+	}
+
+	/** A second block entity in the place of {@code entity}, read from {@code tag}. */
+	private static PortalBlockEntity load(GameTestHelper helper, PortalBlockEntity entity, CompoundTag tag) {
+		PortalBlockEntity read = new PortalBlockEntity(entity.getBlockPos(), entity.getBlockState());
+		read.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		return read;
 	}
 
 	/** A mock server player joins at the world origin, where the first ticks may not find a new entity yet: the test moves it into its own structure. */

@@ -174,7 +174,7 @@ public final class PlacementRule {
 				Pos below = cell.relative(0);
 				yield cells.opaqueCube(below.x(), below.y(), below.z());
 			}
-			default -> supported(cells, cell, wallFace(plane.type()));
+			default -> supported(cells, cell, faceOf(plane));
 		};
 	}
 
@@ -213,14 +213,23 @@ public final class PlacementRule {
 		return cells.readsSupportBelow(behind.x(), behind.y(), behind.z()) ? behind.relative(0) : behind;
 	}
 
-	/** The hit face of a wall type, the inverse of {@link #wallType}. */
-	private static int wallFace(int type) {
-		return switch (type) {
-			case 1 -> 3;
-			case 2 -> 4;
-			case 3 -> 2;
-			default -> 5;
+	/** The hit face a portal of {@code plane} stands on, which is also where it looks; on a wall the inverse of {@link #wallType}. */
+	public static int faceOf(PortalPlane plane) {
+		return switch (plane.set()) {
+			case PortalPlane.CEILING -> 0;
+			case PortalPlane.FLOOR -> 1;
+			default -> switch (plane.type()) {
+				case 1 -> 3;
+				case 2 -> 4;
+				case 3 -> 2;
+				default -> 5;
+			};
 		};
+	}
+
+	/** The face toward the top cell from the other cell of a portal of {@code plane}, as {@link #attempts} lays them. */
+	public static int towardTop(PortalPlane plane) {
+		return plane.set() == PortalPlane.WALL ? 1 : aheadFace(4 - plane.type());
 	}
 
 	private static Cell cell(Pos pos, int set, int type, boolean top) {

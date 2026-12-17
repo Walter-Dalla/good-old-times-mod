@@ -32,7 +32,7 @@ import net.minecraft.world.level.material.PushReaction;
 
 /**
  * Registration of Portal Gun ({@code docs/modpack/portal-gun.md}): the gun, its three components,
- * its sounds, the portal block, the shot and its sparks.
+ * its sounds, the portal block, the portal spawner, the shot and its sparks.
  */
 public final class PortalGun {
 	/** The pair of portals the gun opens, by {@link PortalChannel#serialName()}. Saved with the stack and sent to the client. */
@@ -54,12 +54,13 @@ public final class PortalGun {
 
 	/**
 	 * One cell of an open portal, id {@code good-old-times:portal}, with no item: no collision, light
-	 * 11 (the original's three quarters of 15), hardness 0.5, no drop, popped by a piston.
+	 * 11 (the original's three quarters of 15), hardness 0.5, no drop, popped by a piston. With
+	 * {@link PortalBlock#OPEN} false it is a spawner's cell with no portal and gives no light.
 	 */
 	public static final PortalBlock PORTAL = CoreBlocks.register("portal", PortalBlock::new, BlockBehaviour.Properties.of()
 			.noCollision()
 			.noOcclusion()
-			.lightLevel(state -> 11)
+			.lightLevel(state -> state.getValue(PortalBlock.OPEN) ? 11 : 0)
 			.strength(0.5F)
 			.noLootTable()
 			.pushReaction(PushReaction.POPPED), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
@@ -67,6 +68,9 @@ public final class PortalGun {
 	public static final BlockEntityType<PortalBlockEntity> PORTAL_BLOCK_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("portal"),
 			FabricBlockEntityTypeBuilder.create(PortalBlockEntity::new, PORTAL).build());
+
+	/** Reserves two cells where a redstone signal opens a chosen portal, id {@code good-old-times:portal_spawner}. */
+	public static final PortalSpawnerItem PORTAL_SPAWNER = CoreItems.register("portal_spawner", PortalSpawnerItem::new, new Item.Properties());
 
 	private static final ResourceKey<EntityType<?>> PROJECTILE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("portal_projectile"));
 	/** The shot, id {@code good-old-times:portal_projectile}; never saved with the world, sent every tick. */
@@ -90,13 +94,14 @@ public final class PortalGun {
 	public static void register() {
 		PortalGunSounds.register();
 		PortalGunActions.register();
+		PortalSpawnerPayloads.register();
 		PortalGunGrab.register();
 		PortalGunGear.register();
 		PortalGunFixtures.register();
 		PortalGunCubes.register();
 		PortalGunEnergy.register();
 		PortalGunTurrets.register();
-		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, PORTAL_GUN);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, PORTAL_GUN, PORTAL_SPAWNER);
 	}
 
 	/**
