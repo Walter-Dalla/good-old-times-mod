@@ -2,6 +2,7 @@ package com.goodoldtimes.portalgun;
 
 import com.goodoldtimes.GoodOldTimes;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -36,5 +37,6 @@ public final class PortalGunGrab {
 		ServerPlayNetworking.registerGlobalReceiver(GrabHolding.GrabPayload.TYPE, GrabHolding::grab);
 		ServerTickEvents.END_SERVER_TICK.register(GrabHolding::tick);
 		ServerPlayConnectionEvents.DISCONNECT.register(GrabHolding::onDisconnect);
+		ServerLifecycleEvents.SERVER_STOPPED.register(GrabHolding::onServerStopped);
 	}
 }

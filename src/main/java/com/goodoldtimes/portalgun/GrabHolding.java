@@ -318,4 +318,9 @@ public final class GrabHolding {
 	static void onDisconnect(ServerGamePacketListenerImpl handler, MinecraftServer server) {
 		HELD.remove(handler.getPlayer().getUUID());
 	}
+
+	/** A server that stopped leaves nothing held for the next one of the same game. */
+	static void onServerStopped(MinecraftServer server) {
+		HELD.clear();
+	}
 }
