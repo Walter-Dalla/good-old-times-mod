@@ -1,12 +1,19 @@
 package com.goodoldtimes.portalgun;
 
+import java.util.List;
+import java.util.function.Predicate;
+
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.rule.TurretCycle;
+import com.goodoldtimes.portalgun.rule.TurretCycle.Event;
+import com.goodoldtimes.portalgun.rule.TurretCycle.Head;
 import com.goodoldtimes.portalgun.rule.TurretCycle.Moment;
 import com.goodoldtimes.portalgun.rule.TurretRule;
+import com.goodoldtimes.portalgun.rule.TurretRule.Angles;
 import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
+import com.goodoldtimes.portalgun.rule.TurretRule.Target;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,14 +24,27 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A turret ({@code docs/modpack/portal-gun-torretas.md}): guard, singing or faulty, one entity type
@@ -42,6 +62,10 @@ public class TurretEntity extends Mob {
 	private static final String KIND_TAG = "kind";
 	private static final String BODY_YAW_TAG = "body_yaw";
 
+	private TurretCycle.State state = TurretCycle.State.NEW;
+	/** What it shoots at, as the last look found it: it may have died or left since. */
+	private @Nullable LivingEntity target;
+	private boolean company;
 	private boolean introduced;
 	private int lastRetraction;
 	private int previousRetraction;
@@ -124,9 +148,106 @@ public class TurretEntity extends Mob {
 		super.aiStep();
 		previousRetraction = lastRetraction;
 		lastRetraction = retraction();
-		if (level() instanceof ServerLevel && !isRemoved() && !introduced) {
-			introduced = true;
-			say(Moment.INTRO);
+		if (level() instanceof ServerLevel level && !isRemoved()) {
+			if (!introduced) {
+				introduced = true;
+				say(Moment.INTRO);
+			}
+			if (state.retraction() == 0) {
+				turnHead(bodyYaw(), getXRot());
+			}
+			if (level.getGameTime() % TurretRule.SCAN_PERIOD == 0 && !isDeadOrDying()) {
+				look(level);
+			}
+			runCycle();
+		}
+	}
+
+	/** Looks for a target and for company. */
+	private void look(ServerLevel level) {
+		if (kind() == Kind.SINGING) {
+			company = !preyWithin(level, TurretRule.RANGE, this::hasLineOfSight).isEmpty();
+			return;
+		}
+		List<LivingEntity> prey = preyWithin(level, TurretRule.RANGE, this::sees);
+		target = TurretRule.nearest(prey.stream().map(entity -> new TurretRule.Candidate(entity.getId(), distanceTo(entity))).toList())
+				.map(nearest -> prey.stream().filter(entity -> entity.getId() == nearest.id()).findFirst().orElseThrow())
+				.orElse(null);
+		company = !preyWithin(level, TurretRule.NEAR, this::hasLineOfSight).isEmpty();
+	}
+
+	/** What a turret attacks, nearer than {@code range} from its feet, that {@code seen} accepts. */
+	private List<LivingEntity> preyWithin(ServerLevel level, double range, Predicate<LivingEntity> seen) {
+		return level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range), entity -> entity.isAlive()
+				&& TurretRule.attacks(classify(entity)) && distanceToSqr(entity) < range * range && seen.test(entity));
+	}
+
+	/** An armour stand, which the original's game did not have, is a thing and not a creature. */
+	private static Target classify(LivingEntity entity) {
+		return switch (entity) {
+			case Player player -> Target.PLAYER;
+			case TurretEntity turret -> Target.NOT_LIVING;
+			case ArmorStand stand -> Target.NOT_LIVING;
+			case TamableAnimal animal when animal.isTame() -> Target.TAMED_PET;
+			default -> Target.OTHER_LIVING;
+		};
+	}
+
+	/** Whether {@code entity} is in the sight cone with nothing between the two eyes. */
+	private boolean sees(LivingEntity entity) {
+		Vec3 way = entity.getEyePosition().subtract(getEyePosition());
+		return TurretRule.inCone(bodyYaw(), getXRot(), way.x, way.y, way.z) && clearSight(getEyePosition(), entity.getEyePosition());
+	}
+
+	/** Whether no block with an outline and no still fluid is on the way; iron bars are looked through. */
+	private boolean clearSight(Vec3 from, Vec3 to) {
+		ClipContext way = new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, this) {
+			@Override
+			public VoxelShape getBlockShape(BlockState state, BlockGetter level, BlockPos pos) {
+				return state.is(Blocks.IRON_BARS) ? Shapes.empty() : super.getBlockShape(state, level, pos);
+			}
+		};
+		return level().clip(way).getType() == HitResult.Type.MISS;
+	}
+
+	/** One tick of {@link TurretCycle#step}. */
+	private void runCycle() {
+		TurretCycle.Rolls rolls = new TurretCycle.Rolls(random.nextInt(TurretCycle.COMPANY_CHANCE), random.nextInt(TurretCycle.DRY_FIRE_CHANCE),
+				random.nextInt(TurretCycle.ARMS_CHANCE), random.nextInt(TurretCycle.OPEN + 1));
+		TurretCycle.Step step = TurretCycle.step(state, new TurretCycle.Inputs(kind(), target != null, company, false, false, isBouncy(),
+				isOnFire(), getAirSupply(), isDeadOrDying(), rolls));
+		state = step.next();
+		entityData.set(RETRACTION, state.retraction());
+		moveHead(step.head());
+		step.voices().forEach(this::say);
+		step.events().forEach(this::act);
+	}
+
+	/** The head is brought back to its limit from the body, then turns. */
+	private void moveHead(Head head) {
+		float body = bodyYaw();
+		// Both yaws may have gone round: the head's is taken on the body's turn.
+		float yaw = body + Mth.wrapDegrees(getYRot() - body);
+		float limited = Math.clamp(yaw, body - TurretRule.HEAD_LIMIT, body + TurretRule.HEAD_LIMIT);
+		Angles wanted = switch (head) {
+			case Head.Stay() -> new Angles(limited, getXRot());
+			case Head.FromBody(float side, float pitch) -> new Angles(body + side, pitch);
+			case Head.AtTarget() -> target == null ? new Angles(limited, getXRot()) : towards(target);
+		};
+		Angles next = TurretRule.aim(yaw, getXRot(), wanted.yaw(), wanted.pitch(), body);
+		turnHead(next.yaw(), next.pitch());
+	}
+
+	private Angles towards(LivingEntity entity) {
+		Vec3 way = entity.getBoundingBox().getCenter().subtract(getEyePosition());
+		return TurretRule.towards(entity.getX() - getX(), way.y, entity.getZ() - getZ());
+	}
+
+	private void act(Event event) {
+		switch (event) {
+			case OPEN_SOUND -> playSound(PortalGunSounds.TURRET_DEPLOY_MOVE, PortalGunSounds.VOLUME_TURRET_DEPLOY_MOVE, 1.0F);
+			case CLOSE_SOUND -> playSound(PortalGunSounds.TURRET_RETRACT_MOVE, PortalGunSounds.VOLUME_TURRET_RETRACT_MOVE, 1.0F);
+			case FIRE, EXPLODE, DROWNED, START_SONG, STOP_SONG -> { }
 		}
 	}
 

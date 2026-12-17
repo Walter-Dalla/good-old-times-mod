@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.goodoldtimes.portalgun.PortalGunTurrets;
 import com.goodoldtimes.portalgun.TurretEntity;
+import com.goodoldtimes.portalgun.rule.TurretCycle;
 import com.goodoldtimes.portalgun.rule.TurretRule;
 import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
 
@@ -17,11 +18,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -38,6 +43,8 @@ public class PortalGunTurretsGameTests {
 	private static final int ROOM = 8;
 	/** A roll that leaves a guard item placing a guard. */
 	private static final int PLAIN = 1;
+	/** Ticks in which a turret sees its target and opens all the way, with some to spare. */
+	private static final int OPENED = TurretRule.SCAN_PERIOD + TurretCycle.OPEN + 5;
 
 	/** Each item, used on the floor, leaves its turret in the middle of the cell above, facing as the player to 45 degrees, and is used up. */
 	@GameTest
@@ -108,6 +115,108 @@ public class PortalGunTurretsGameTests {
 		check(helper, loaded.kind() == Kind.FAULTY, "loaded " + loaded.kind());
 		check(helper, loaded.bodyYaw() == 135.0F && loaded.getYRot() == 135.0F, "loaded body at " + loaded.bodyYaw() + ", head at " + loaded.getYRot());
 		helper.succeed();
+	}
+
+	/** A guard opens all the way for a cow in front of it; one that has the cow behind stays closed. */
+	@GameTest(maxTicks = 60)
+	public void guardOpensOnACowInFrontAndNotBehind(GameTestHelper helper) {
+		room(helper);
+		TurretEntity facing = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 0.0F, PLAIN);
+		TurretEntity turned = turret(helper, Kind.GUARD, new BlockPos(1, 1, 3), 180.0F, PLAIN);
+		helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 1, 5)).setPermanentlyInvulnerable(true);
+		helper.startSequence()
+				.thenExecuteAfter(OPENED, () -> {
+					check(helper, facing.retraction() == TurretCycle.OPEN, "facing the cow: " + facing.retraction());
+					check(helper, turned.retraction() == 0, "its back to the cow: " + turned.retraction());
+				})
+				.thenSucceed();
+	}
+
+	/** A player and a tamed wolf in front leave a guard closed; the same wolf, wild again, opens it. */
+	@GameTest(maxTicks = 80)
+	public void guardIgnoresPlayersAndTamedWolves(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 0.0F, PLAIN);
+		Wolf wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new BlockPos(2, 1, 5));
+		wolf.setTame(true, false);
+		wolf.setPermanentlyInvulnerable(true);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.snapTo(helper.absoluteVec(new Vec3(4.5, 1.0, 5.5)));
+		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(player));
+		helper.startSequence()
+				.thenExecuteAfter(OPENED, () -> {
+					check(helper, guard.retraction() == 0, "a player or a tamed wolf opened it: " + guard.retraction());
+					wolf.setTame(false, false);
+				})
+				.thenExecuteAfter(OPENED, () -> check(helper, guard.retraction() == TurretCycle.OPEN, "a wild wolf: " + guard.retraction()))
+				.thenSucceed();
+	}
+
+	/** A wall of glass hides a cow from a guard; a wall of iron bars does not. */
+	@GameTest(maxTicks = 80)
+	public void guardDoesNotSeeThroughAWall(GameTestHelper helper) {
+		room(helper);
+		wall(helper, Blocks.GLASS);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 0.0F, PLAIN);
+		helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 1, 5)).setPermanentlyInvulnerable(true);
+		helper.startSequence()
+				.thenExecuteAfter(OPENED, () -> {
+					check(helper, guard.retraction() == 0, "it saw the cow through glass: " + guard.retraction());
+					wall(helper, Blocks.IRON_BARS);
+				})
+				.thenExecuteAfter(OPENED, () -> check(helper, guard.retraction() == TurretCycle.OPEN, "behind iron bars: " + guard.retraction()))
+				.thenSucceed();
+	}
+
+	/** A cow ahead on the map but too high is out of the cone; on the floor it is in. */
+	@GameTest(maxTicks = 80)
+	public void guardDoesNotSeeACowFarAboveIt(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 3), 0.0F, PLAIN);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 5, 5));
+		cow.setNoGravity(true);
+		cow.setPermanentlyInvulnerable(true);
+		helper.startSequence()
+				.thenExecuteAfter(OPENED, () -> {
+					check(helper, guard.retraction() == 0, "it saw the cow above: " + guard.retraction());
+					cow.snapTo(helper.absoluteVec(new Vec3(3.5, 1.0, 5.5)));
+				})
+				.thenExecuteAfter(OPENED, () -> check(helper, guard.retraction() == TurretCycle.OPEN, "the cow on the floor: " + guard.retraction()))
+				.thenSucceed();
+	}
+
+	/**
+	 * With its cow gone a guard stays open through the search, its head leaving the body's line, and
+	 * then closes with the head back. The loss is seen up to 10 ticks late, the search takes 120 and
+	 * the closing 10.
+	 */
+	@GameTest(maxTicks = 220)
+	public void guardSearchesThenClosesWhenTheTargetIsGone(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 0.0F, PLAIN);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 1, 5));
+		cow.setPermanentlyInvulnerable(true);
+		float[] widest = {0.0F};
+		helper.startSequence()
+				.thenExecuteAfter(OPENED, () -> {
+					check(helper, guard.retraction() == TurretCycle.OPEN, "the cow: " + guard.retraction());
+					cow.discard();
+				})
+				.thenExecuteFor(TurretCycle.SEARCH - 1, () -> {
+					check(helper, guard.retraction() == TurretCycle.OPEN, "closed during the search: " + guard.retraction());
+					widest[0] = Math.max(widest[0], guard.getYRot() - guard.bodyYaw());
+				})
+				.thenExecuteAfter(TurretRule.SCAN_PERIOD + TurretCycle.OPEN + 5, () -> {
+					check(helper, guard.retraction() == 0, "after the search: " + guard.retraction());
+					check(helper, widest[0] == 20.0F, "the widest look to the right was " + widest[0]);
+					check(helper, guard.getYRot() == guard.bodyYaw(), "head at " + guard.getYRot());
+				})
+				.thenSucceed();
+	}
+
+	/** Fills the plane z = 3 of the room. */
+	private static void wall(GameTestHelper helper, Block block) {
+		BlockPos.betweenClosed(1, 1, 3, 6, 6, 3).forEach(pos -> helper.setBlock(pos, block));
 	}
 
 	/** A closed stone box, empty inside from 1 to 6 on every axis. */
