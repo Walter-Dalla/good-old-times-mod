@@ -26,5 +26,11 @@ public final class PortalGunClient {
 				PortalGun.PORTAL_BLOCK_ENTITY, PortalRenderer::new);
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PortalGun.PORTAL_PROJECTILE, PortalProjectileRenderer::new);
 		ParticleProviderRegistry.getInstance().register(PortalGun.PORTAL_SPARK, PortalSparkParticle.Provider::new);
+		PortalGunGearClient.register();
+		PortalGunFixturesClient.register();
+		PortalGunCubesClient.register();
+		PortalGunPelletClient.register();
+		PortalGunBeamClient.register();
+		PortalGunTurretsClient.register();
 	}
 }
