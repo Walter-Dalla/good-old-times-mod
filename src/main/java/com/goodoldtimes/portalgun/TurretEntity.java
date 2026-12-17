@@ -197,6 +197,15 @@ public class TurretEntity extends Mob {
 		state = state.launched();
 	}
 
+	/**
+	 * It crossed a portal pair, which turned its head: its body now faces where the head does. The
+	 * original meant to keep the angle between the two, but gives both the same yaw, so the angle is lost.
+	 */
+	void leftAPortal() {
+		setBodyYaw(Mth.positiveModulo(getYRot(), 360.0F));
+		yBodyRotO = bodyYaw();
+	}
+
 	/** Kills it as a blow does; a burning one, which nothing hurts, goes on burning. */
 	public void knockOver() {
 		if (level() instanceof ServerLevel level) {

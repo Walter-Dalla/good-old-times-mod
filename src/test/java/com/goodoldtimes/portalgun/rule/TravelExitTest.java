@@ -33,7 +33,7 @@ class TravelExitTest {
 		Body body = new Body(cell.x() + 0.2, feet, cell.z() + 0.2, cell.x() + 0.8, feet + height, cell.z() + 0.8,
 				vx, vy, vz);
 		Cell top = out.set() == PortalPlane.WALL ? WALL_TOP : FLAT_TOP;
-		return TravelRule.exit(new Entry(in, cell, out, LINK, top, body, feet, yaw, offset, living, onGround));
+		return TravelRule.exit(new Entry(in, cell, out, LINK, top, body, feet, yaw, offset, living, onGround, false));
 	}
 
 	private static void assertExit(Exit expected, Exit actual) {
@@ -193,6 +193,57 @@ class TravelExitTest {
 						60.0, ITEM, ITEM_HEIGHT, 0.05, 0.0, -0.25, 180F, false, true));
 	}
 
+	/** An energy pellet, flat at the height of its path, entering at {@code height} over the cell's base. */
+	private static Exit pellet(PortalPlane in, Cell cell, PortalPlane out, double height, double vx, double vy, double vz) {
+		double y = cell.y() + height;
+		Body body = new Body(cell.x() + 0.3, y, cell.z() + 0.3, cell.x() + 0.7, y, cell.z() + 0.7, vx, vy, vz);
+		Cell top = out.set() == PortalPlane.WALL ? WALL_TOP : FLAT_TOP;
+		return TravelRule.exit(new Entry(in, cell, out, LINK, top, body, y, 0F, 0F, false, false, true));
+	}
+
+	/** The place, the speed, and that neither a jump nor the fall is touched. */
+	private static void assertPellet(double x, double y, double vx, double vy, double vz, Exit actual) {
+		assertEquals(new Exit(x, y, 40.5, vx, vy, vz, actual.yaw(), false, false, false), actual);
+	}
+
+	/** At whatever height it entered, 0.5 over the base of the exit cell, its speed only turned. */
+	@Test
+	void pelletLeavesAtTheFixedHeight() {
+		Cell cell = new Cell(10, 60, 20);
+		PortalPlane wall = plane(PortalPlane.WALL, 1, false);
+		PortalPlane floor = plane(PortalPlane.FLOOR, 1, false);
+		PortalPlane ceiling = plane(PortalPlane.CEILING, 1, false);
+		assertPellet(30.5, 64.5, -0.2751, 0.0, -0.0, pellet(wall, cell, plane(PortalPlane.WALL, 2, false), 0.2, 0.0, 0.0, -0.2751));
+		assertPellet(30.5, 65.5, 0.0, 0.0, -0.2751,
+				pellet(plane(PortalPlane.WALL, 1, true), cell, plane(PortalPlane.WALL, 3, false), 0.9, 0.0, 0.0, -0.2751));
+		assertPellet(30.5, 64.5, 0.0, 0.1, 0.0, pellet(plane(PortalPlane.WALL, 2, false), cell, floor, 0.2, 0.1, 0.0, 0.03));
+		assertPellet(30.5, 64.5, 0.0, -0.2751, 0.0, pellet(wall, cell, plane(PortalPlane.CEILING, 3, false), 0.2, 0.0, 0.0, -0.2751));
+		assertPellet(30.5, 64.5, -0.05, -0.25, 0.1, pellet(ceiling, cell, plane(PortalPlane.CEILING, 2, false), 0.9, 0.1, 0.25, 0.05));
+		assertPellet(30.5, 64.5, -0.1, 0.08, -0.05, pellet(ceiling, cell, plane(PortalPlane.FLOOR, 3, false), 0.9, 0.1, 0.08, 0.05));
+		assertPellet(30.5, 64.5, 0.1, 0.08, 0.05, pellet(floor, cell, floor, 0.1, 0.1, -0.08, 0.05));
+		assertPellet(31.5, 64.5, 0.05, -0.25, -0.1,
+				pellet(plane(PortalPlane.FLOOR, 1, true), cell, plane(PortalPlane.CEILING, 4, false), 0.1, 0.1, -0.25, 0.05));
+		assertPellet(30.5, 64.5, -0.1, 0.0, 0.0, pellet(ceiling, cell, plane(PortalPlane.WALL, 2, false), 0.9, 0.1, 0.1, 0.2));
+		assertPellet(30.5, 64.5, 0.2751, 0.0, 0.0, pellet(floor, cell, plane(PortalPlane.WALL, 4, false), 0.1, 0.0, -0.2751, 0.0));
+	}
+
+	/** Out of a wall a fall slower than 0.17 leaves at 0.17, the one speed that is not kept. */
+	@Test
+	void slowPelletFromAFloorPortalLeavesAWallFaster() {
+		assertPellet(30.5, 64.5, 0.17, 0.0, 0.0,
+				pellet(plane(PortalPlane.FLOOR, 1, false), new Cell(10, 60, 20), plane(PortalPlane.WALL, 4, false), 0.1, 0.2, -0.1, 0.1));
+	}
+
+	/** From the top cell of a floor, and of a ceiling, it leaves by the upper half of the wall portal. */
+	@Test
+	void pelletFromTheTopCellOfAFloorPortalLeavesAWallOneCellHigher() {
+		Cell cell = new Cell(11, 60, 20);
+		assertPellet(30.5, 65.5, 0.2751, 0.0, 0.0,
+				pellet(plane(PortalPlane.FLOOR, 1, true), cell, plane(PortalPlane.WALL, 4, false), 0.1, 0.0, -0.2751, 0.0));
+		assertPellet(30.5, 65.5, -0.2751, 0.0, 0.0,
+				pellet(plane(PortalPlane.CEILING, 1, true), cell, plane(PortalPlane.WALL, 2, false), 0.9, 0.0, 0.2751, 0.0));
+	}
+
 	/** The cell a body leaves from, and that {@link TravelRule#exit} leaves at its centre. */
 	@Test
 	void exitCellIsTheCellOfTheSameKindExceptIntoAWallFromAFloorOrCeiling() {
@@ -210,7 +261,7 @@ class TravelExitTest {
 		Cell cell = new Cell(10, 70, 20);
 		Body body = new Body(10.2, 70.0, 20.2, 10.8, 70.25, 20.8, 0.0, -0.3, 0.0);
 		Cell top = out.set() == PortalPlane.WALL ? WALL_TOP : FLAT_TOP;
-		Entry entry = new Entry(in, cell, out, LINK, top, body, 70.0, 0F, ITEM, false, false);
+		Entry entry = new Entry(in, cell, out, LINK, top, body, 70.0, 0F, ITEM, false, false, false);
 		assertEquals(expected, TravelRule.exitCell(entry), in + " into " + out);
 		Exit exit = TravelRule.exit(entry);
 		assertEquals(expected.x() + 0.5, exit.x(), "exit x");

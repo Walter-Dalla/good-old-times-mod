@@ -609,7 +609,7 @@ public class PortalGunGameTests {
 		ItemEntity item = new ItemEntity(level, cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 0.5, new ItemStack(Items.STONE));
 		item.setDeltaMovement(0.0, -0.5, 0.0);
 		level.addFreshEntity(item);
-		TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.0F);
+		TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.125F);
 		PortalBlockEntity portal = (PortalBlockEntity) level.getBlockEntity(cell);
 		PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), portal);
 		check(helper, item.position().distanceTo(new Vec3(expected.x(), expected.feetY(), expected.z())) < 1.0E-9,
@@ -746,7 +746,7 @@ public class PortalGunGameTests {
 		ItemEntity item = new ItemEntity(level, cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 0.5, new ItemStack(Items.STONE));
 		item.setDeltaMovement(0.0, -0.5, 0.0);
 		level.addFreshEntity(item);
-		TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.0F);
+		TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.125F);
 		check(helper, expected.rising() && !expected.clearFall(), "the rule does not throw the item up: " + expected);
 		PortalBlockEntity in = (PortalBlockEntity) level.getBlockEntity(cell);
 		PortalBlockEntity out = (PortalBlockEntity) level.getBlockEntity(exitCell);
@@ -883,7 +883,7 @@ public class PortalGunGameTests {
 			item.setDeltaMovement(0.0, -0.5, 0.0);
 			level.addFreshEntity(item);
 			Vec3 entered = item.position();
-			TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.0F);
+			TravelRule.Exit expected = expectedExit(helper, cell, item, item.getDeltaMovement(), 0.125F);
 			sent.clear();
 			PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), (PortalBlockEntity) level.getBlockEntity(cell));
 			item.discard();
@@ -932,7 +932,7 @@ public class PortalGunGameTests {
 		check(helper, TravelRule.passes(portal.plane(), cell.getX(), cell.getY(), cell.getZ(), body), entity + " does not pass " + cell);
 		return TravelRule.exit(new TravelRule.Entry(portal.plane(), travelCell(cell), new PortalPlane(target.set(), target.type(), false),
 				travelCell(target.cell()), travelCell(target.topCell()), body, entity.getY(), entity.getYRot(), legacyOffset,
-				entity instanceof LivingEntity, entity.onGround()));
+				entity instanceof LivingEntity, entity.onGround(), false));
 	}
 
 	private static TravelRule.Cell travelCell(BlockPos pos) {

@@ -104,6 +104,11 @@ public class PelletEntity extends Entity {
 		setFade(fade.crossedByBeam());
 	}
 
+	/** It crossed a portal pair: its bounces are counted from 0 again. */
+	void leftAPortal() {
+		bounces = 0;
+	}
+
 	/** The pellet goes back the way it came, which counts as a bounce. */
 	public void turnBack() {
 		bounced(getDeltaMovement().reverse());

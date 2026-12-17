@@ -1,5 +1,322 @@
 package com.goodoldtimes.gametest;
 
-/** In-world checks of Portal Gun: what the devices do to each other and to the portals. */
+import java.util.ArrayList;
+import java.util.List;
+
+import com.goodoldtimes.portalgun.DissolvingFieldBlock;
+import com.goodoldtimes.portalgun.GrabHolding;
+import com.goodoldtimes.portalgun.GrabbedBlockEntity;
+import com.goodoldtimes.portalgun.GunPedestalEntity;
+import com.goodoldtimes.portalgun.PelletEntity;
+import com.goodoldtimes.portalgun.PortalBlockEntity;
+import com.goodoldtimes.portalgun.PortalGun;
+import com.goodoldtimes.portalgun.PortalGunFixtures;
+import com.goodoldtimes.portalgun.PortalGunGear;
+import com.goodoldtimes.portalgun.PortalGunSounds;
+import com.goodoldtimes.portalgun.PortalNetwork;
+import com.goodoldtimes.portalgun.TurretBulletEntity;
+import com.goodoldtimes.portalgun.TurretEntity;
+import com.goodoldtimes.portalgun.rule.ChannelKey;
+import com.goodoldtimes.portalgun.rule.PortalChannel;
+import com.goodoldtimes.portalgun.rule.PortalColour;
+import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * In-world checks of Portal Gun: what the devices do to each other and to the portals. Most tests
+ * stand in a closed stone {@link #room}, which holds the portals and keeps the turrets from seeing
+ * the animals of the tests beside them.
+ */
 public class PortalGunLinksGameTests {
+	/** Cells of the room on each side, walls included. */
+	private static final int ROOM = 8;
+	/** A roll that leaves a guard item placing a guard. */
+	private static final int PLAIN = 1;
+	private static final double CLOSE = 1.0E-6;
+
+	/**
+	 * A pedestal standing in a linked floor portal and a block a player holds there stay; let go, the
+	 * same block goes through.
+	 */
+	@GameTest
+	public void pedestalAndHeldBlockNeverTravel(GameTestHelper helper) {
+		room(helper);
+		ChannelKey key = key("pedestalAndHeldBlockNeverTravel");
+		BlockPos cell = open(helper, key, PortalColour.BLUE, new BlockPos(2, 0, 5), Direction.UP, 0.0F);
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 0, 5), Direction.UP, 0.0F);
+		Vec3 inside = Vec3.atBottomCenterOf(cell);
+		GunPedestalEntity pedestal = new GunPedestalEntity(PortalGunGear.PEDESTAL, helper.getLevel());
+		pedestal.snapTo(inside);
+		helper.getLevel().addFreshEntity(pedestal);
+		tickPortal(helper, cell);
+		check(helper, pedestal.position().equals(inside), "the pedestal went to " + pedestal.position());
+		pedestal.discard();
+
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity block = GrabbedBlockEntity.lift(helper.getLevel(), inFront(helper, player, Blocks.GOLD_BLOCK));
+		toggle(helper, player);
+		check(helper, GrabHolding.isHeld(block), "the block was not caught");
+		block.setPos(inside);
+		tickPortal(helper, cell);
+		check(helper, block.position().equals(inside), "held, the block went to " + block.position());
+		toggle(helper, player);
+		tickPortal(helper, cell);
+		check(helper, block.position().distanceTo(inside) > 1.0, "let go, the block stayed");
+		block.discard();
+		close(helper, key);
+		helper.succeed();
+	}
+
+	/**
+	 * A pellet that bounced twice flies into the upper cell of a wall portal and leaves the other one
+	 * the opposite way, half a block over its upper cell, as fast as before, with its bounces forgotten
+	 * and without either portal sound.
+	 */
+	@GameTest(maxTicks = 60)
+	public void pelletCrossesAPortalPair(GameTestHelper helper) {
+		room(helper);
+		ChannelKey key = key("pelletCrossesAPortalPair");
+		open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 7), Direction.NORTH, 0.0F);
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 7), Direction.NORTH, 0.0F);
+		List<Packet<?>> sent = sentTo(helper, player(helper, new Vec3(3.5, 4.0, 4.5)));
+		PelletEntity pellet = PelletEntity.launch(helper.getLevel(), helper.absolutePos(new BlockPos(1, 2, 2)), Direction.SOUTH, null);
+		double speed = pellet.getDeltaMovement().z;
+		pellet.turnBack();
+		pellet.turnBack();
+		check(helper, pellet.bounces() == 2 && pellet.getDeltaMovement().z == speed, "not ready: " + pellet.bounces());
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, helper.relativeVec(pellet.position()).x > 3.0, "the pellet is at " + helper.relativeVec(pellet.position())))
+				.thenExecute(() -> {
+					Vec3 at = helper.relativeVec(pellet.position());
+					check(helper, Math.abs(at.x - 5.5) < CLOSE && Math.abs(at.y - 2.5) < CLOSE, "it left at " + at);
+					check(helper, pellet.getDeltaMovement().distanceTo(new Vec3(0.0, 0.0, -speed)) < CLOSE, "it moves " + pellet.getDeltaMovement());
+					check(helper, pellet.bounces() == 0, pellet.bounces() + " bounces");
+					check(helper, heard(helper, sent, PortalGunSounds.ENTER) == 0 && heard(helper, sent, PortalGunSounds.EXIT) == 0, "a portal sound played");
+					pellet.discard();
+					close(helper, key);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Through two floor portals turned from each other, a turret whose head is 30 degrees off its body
+	 * leaves with the body where the head looks.
+	 */
+	@GameTest
+	public void turretBodyTurnsToItsHeadThroughAPortal(GameTestHelper helper) {
+		room(helper);
+		ChannelKey key = key("turretBodyTurnsToItsHeadThroughAPortal");
+		BlockPos cell = open(helper, key, PortalColour.BLUE, new BlockPos(2, 0, 3), Direction.UP, 0.0F);
+		BlockPos exit = open(helper, key, PortalColour.ORANGE, new BlockPos(5, 0, 5), Direction.UP, 90.0F);
+		float turn = (portal(helper, exit).plane().type() - portal(helper, cell).plane().type()) * 90.0F;
+		check(helper, turn % 360.0F != 0.0F, "the pair does not turn anything");
+		TurretEntity turret = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 0.0F);
+		turret.setPos(Vec3.atBottomCenterOf(cell));
+		turret.setYRot(30.0F);
+		tickPortal(helper, cell);
+		check(helper, turret.position().distanceTo(Vec3.atBottomCenterOf(exit)) < 0.2, "the turret is at " + turret.position());
+		float expected = (30.0F + turn + 360.0F) % 360.0F;
+		check(helper, turret.bodyYaw() == expected, "its body faces " + turret.bodyYaw() + ", not " + expected);
+		check(helper, (turret.getYRot() + 360.0F) % 360.0F == expected, "its head faces " + turret.getYRot() + ", not " + expected);
+		close(helper, key);
+		helper.succeed();
+	}
+
+	/**
+	 * From the lower cell of a wall portal to a ceiling, a thing whose position was once the middle of
+	 * its box leaves lower by half its height: 0.4625 for a grabbed block, 0.125 for an item.
+	 */
+	@GameTest
+	public void grabbedBlockAndItemLeaveACeilingLowerByHalfTheirHeight(GameTestHelper helper) {
+		room(helper);
+		ChannelKey key = key("grabbedBlockAndItemLeaveACeilingLowerByHalfTheirHeight");
+		BlockPos cell = open(helper, key, PortalColour.BLUE, new BlockPos(2, 2, 7), Direction.NORTH, 0.0F);
+		BlockPos exit = open(helper, key, PortalColour.ORANGE, new BlockPos(5, 7, 3), Direction.DOWN, 0.0F);
+		helper.setBlock(new BlockPos(3, 3, 2), Blocks.GOLD_BLOCK);
+		GrabbedBlockEntity block = GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(new BlockPos(3, 3, 2)));
+		ItemEntity item = item(helper, new Vec3(3.5, 3.0, 4.5));
+		leavesCeilingAt(helper, block, cell, exit, 0.3 - 0.4625);
+		leavesCeilingAt(helper, item, cell, exit, 0.3 - 0.125);
+		close(helper, key);
+		helper.succeed();
+	}
+
+	/** {@code entity} walks into the wall cell 0.3 over its base and its feet leave {@code height} over the base of the ceiling cell. */
+	private static void leavesCeilingAt(GameTestHelper helper, Entity entity, BlockPos cell, BlockPos exit, double height) {
+		entity.setPos(cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 1.0 - entity.getBbWidth() / 2.0);
+		entity.setDeltaMovement(0.0, 0.0, 0.1);
+		tickPortal(helper, cell);
+		Vec3 expected = new Vec3(exit.getX() + 0.5, exit.getY() + height, exit.getZ() + 0.5);
+		check(helper, entity.position().distanceTo(expected) < CLOSE, entity + " left at " + entity.position() + ", not " + expected);
+		entity.discard();
+	}
+
+	/** A bullet that reaches a cell of the dissolving field ends there with the break particle and no sound. */
+	@GameTest
+	public void bulletEndsInTheDissolvingField(GameTestHelper helper) {
+		room(helper);
+		helper.setBlock(new BlockPos(3, 2, 4), PortalGunFixtures.DISSOLVING_FIELD.defaultBlockState().setValue(DissolvingFieldBlock.AXIS, Direction.Axis.X));
+		TurretEntity turret = turret(helper, Kind.GUARD, new BlockPos(1, 1, 1), 180.0F);
+		List<Packet<?>> sent = sentTo(helper, player(helper, new Vec3(5.5, 3.0, 2.5)));
+		TurretBulletEntity bullet = TurretBulletEntity.launch(helper.getLevel(), turret, helper.absoluteVec(new Vec3(3.5, 2.5, 2.5)), new Vec3(0.0, 0.0, 1.0));
+		helper.startSequence()
+				.thenExecuteAfter(4, () -> {
+					Vec3 at = helper.relativeVec(bullet.position());
+					check(helper, bullet.isRemoved() && at.z < 4.6, "the bullet went on to " + at);
+					check(helper, heard(helper, sent, PortalGunSounds.TURRET_RICOCHET) == 0, "it ricocheted");
+					long particles = sent.stream().filter(packet -> packet instanceof ClientboundLevelParticlesPacket shown
+							&& shown.particle().getType() == ParticleTypes.BLOCK).count();
+					check(helper, particles == 1, particles + " break particles");
+				})
+				.thenSucceed();
+	}
+
+	private static ChannelKey key(String player) {
+		return new ChannelKey(PortalChannel.SELF, player);
+	}
+
+	/** Opens a portal on {@code face} of {@code hit}; the cell that owns its link, the lower one on a wall, as a place of the level. */
+	private static BlockPos open(GameTestHelper helper, ChannelKey key, PortalColour colour, BlockPos hit, Direction face, float yaw) {
+		PortalNetwork.Opened opened = PortalNetwork.of(helper.getLevel()).open(helper.getLevel(), key, colour, helper.absolutePos(hit), face, yaw)
+				.orElseThrow(() -> helper.assertionException(Component.literal("no portal on " + hit)));
+		return opened.firstPlane().top() ? opened.second() : opened.first();
+	}
+
+	private static void close(GameTestHelper helper, ChannelKey key) {
+		PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+	}
+
+	/** The portal at {@code cell}, a place of the level. */
+	private static PortalBlockEntity portal(GameTestHelper helper, BlockPos cell) {
+		return (PortalBlockEntity) helper.getLevel().getBlockEntity(cell);
+	}
+
+	/** One tick of the portal cell at {@code cell}, a place of the level. */
+	private static void tickPortal(GameTestHelper helper, BlockPos cell) {
+		ServerLevel level = helper.getLevel();
+		PortalBlockEntity.serverTick(level, cell, level.getBlockState(cell), portal(helper, cell));
+	}
+
+	private static TurretEntity turret(GameTestHelper helper, Kind kind, BlockPos cell, float yaw) {
+		return TurretEntity.place(helper.getLevel(), helper.absolutePos(cell), kind, yaw, PLAIN);
+	}
+
+	/** A stone lying at a place of the test. */
+	private static ItemEntity item(GameTestHelper helper, Vec3 at) {
+		Vec3 place = helper.absoluteVec(at);
+		ItemEntity item = new ItemEntity(helper.getLevel(), place.x, place.y, place.z, new ItemStack(Items.STONE), 0.0, 0.0, 0.0);
+		helper.getLevel().addFreshEntity(item);
+		return item;
+	}
+
+	/** A player at a place of the test until its end. */
+	private static ServerPlayer player(GameTestHelper helper, Vec3 at) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setNoGravity(true);
+		player.snapTo(helper.absoluteVec(at));
+		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(player));
+		return player;
+	}
+
+	/** A player near the north wall with a portal gun, looking level to the south, until the test ends. */
+	private static ServerPlayer holder(GameTestHelper helper) {
+		ServerPlayer player = player(helper, new Vec3(3.5, 2.0, 1.5));
+		player.setYRot(0.0F);
+		player.setYHeadRot(0.0F);
+		player.setXRot(0.0F);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PortalGun.PORTAL_GUN));
+		return player;
+	}
+
+	/** Puts {@code block} two blocks before the player's eyes; its place in the level. */
+	private static BlockPos inFront(GameTestHelper helper, ServerPlayer player, Block block) {
+		BlockPos cell = BlockPos.containing(player.getEyePosition().add(player.getLookAngle().scale(2.0)));
+		helper.getLevel().setBlock(cell, block.defaultBlockState(), Block.UPDATE_ALL);
+		return cell;
+	}
+
+	/** The grab key of {@code player}. */
+	private static void toggle(GameTestHelper helper, ServerPlayer player) {
+		GrabHolding.grab(new GrabHolding.GrabPayload(GrabHolding.GrabPayload.TOGGLE), new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return helper.getLevel().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receiver answers nothing
+				return null;
+			}
+		});
+	}
+
+	/** Everything the server sends a player from now on, in order. */
+	private static List<Packet<?>> sentTo(GameTestHelper helper, ServerPlayer player) {
+		List<Packet<?>> sent = new ArrayList<>();
+		// The constructor makes itself the player's connection.
+		new ServerGamePacketListenerImpl(helper.getLevel().getServer(), new Connection(PacketFlow.SERVERBOUND), player,
+				CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+			@Override
+			public void send(Packet<?> packet) {
+				sent.add(packet);
+			}
+		};
+		return sent;
+	}
+
+	/** How many times {@code sound} played in the room, so not in another test; a packet is up to a block off there. */
+	private static long heard(GameTestHelper helper, List<Packet<?>> sent, SoundEvent sound) {
+		Vec3 centre = helper.absoluteVec(new Vec3(ROOM / 2.0, ROOM / 2.0, ROOM / 2.0));
+		return sent.stream().filter(packet -> packet instanceof ClientboundSoundPacket played && played.getSound().value() == sound
+				&& new Vec3(played.getX(), played.getY(), played.getZ()).distanceTo(centre) < ROOM).count();
+	}
+
+	/** A closed stone box, empty inside from 1 to 6 on every axis. */
+	private static void room(GameTestHelper helper) {
+		int last = ROOM - 1;
+		for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, last, last, last)) {
+			boolean wall = pos.getX() % last == 0 || pos.getY() % last == 0 || pos.getZ() % last == 0;
+			helper.setBlock(pos, wall ? Blocks.STONE : Blocks.AIR);
+		}
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
+	}
 }
