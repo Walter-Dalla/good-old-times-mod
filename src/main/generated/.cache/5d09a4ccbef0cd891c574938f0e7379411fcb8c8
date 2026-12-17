@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Portal Gun fixtures models
+60f211e34233374c86d95cd19df132c6101077fd assets/good-old-times/blockstates/dissolving_field.json
+3939f6166ed27a3d3bf674099a602495fc6361ea assets/good-old-times/blockstates/dissolving_field_emitter.json
+ef77f5dc773b7525c1897cfb75be3ddc4dc3e0f7 assets/good-old-times/items/dissolving_field_emitter.json
+d295203760553b44c16ac488cee198f2e25e86b7 assets/good-old-times/models/block/dissolving_field.json
+1db01f677af16e962058fe62ede4ffafcd5774ae assets/good-old-times/models/block/dissolving_field_emitter.json
+2a05ea72b9b20ef91eddfbc85405bb44d5d18ff4 assets/good-old-times/models/item/dissolving_field_emitter.json

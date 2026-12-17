@@ -1052,6 +1052,9 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:dissolving_field_emitter` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:dissolving_field_emitter` | item | `portalgun` | portalgun-devices |
+| `good-old-times:dissolving_field` | bloco | `portalgun` | portalgun-devices |
 
 ### Portal Gun: cubos
 
