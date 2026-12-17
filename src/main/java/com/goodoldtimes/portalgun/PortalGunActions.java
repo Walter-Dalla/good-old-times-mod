@@ -1,6 +1,9 @@
 package com.goodoldtimes.portalgun;
 
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -9,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.GunRule;
+import com.goodoldtimes.portalgun.rule.MoonRule;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 
 import io.netty.buffer.ByteBuf;
@@ -17,6 +21,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -26,9 +31,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What the gun's keys do, decided on the server ({@code docs/modpack/portal-gun.md}, section "Controles"):
@@ -83,6 +97,39 @@ public final class PortalGunActions {
 	private record Sent(ResourceKey<Level> level, ChannelKey key, int mask) {
 	}
 
+	/** The portals a player shot at the moon, and the server tick that opens them all. */
+	private record MoonShot(int due, Set<PortalNetwork.Side> sides) {
+	}
+
+	/** Blocks as {@code level} has them, air where the chunk is not loaded: a long ray loads nothing. */
+	private record LoadedBlocks(ServerLevel level) implements BlockGetter {
+		@Override
+		public @Nullable BlockEntity getBlockEntity(BlockPos pos) {
+			return level.isLoaded(pos) ? level.getBlockEntity(pos) : null;
+		}
+
+		@Override
+		public BlockState getBlockState(BlockPos pos) {
+			return level.isLoaded(pos) ? level.getBlockState(pos) : Blocks.AIR.defaultBlockState();
+		}
+
+		@Override
+		public FluidState getFluidState(BlockPos pos) {
+			return getBlockState(pos).getFluidState();
+		}
+
+		@Override
+		public int getHeight() {
+			return level.getHeight();
+		}
+
+		@Override
+		public int getMinY() {
+			return level.getMinY();
+		}
+	}
+
+	private static final Map<UUID, MoonShot> MOON_SHOTS = new ConcurrentHashMap<>();
 	private static final Map<UUID, Sent> SENT = new ConcurrentHashMap<>();
 	/** The server tick of each player's last shot: one shot a tick at most, as the original's key edge allowed. */
 	private static final Map<UUID, Integer> LAST_SHOT = new ConcurrentHashMap<>();
@@ -96,6 +143,7 @@ public final class PortalGunActions {
 		PayloadTypeRegistry.clientboundPlay().register(OpenPortalsPayload.TYPE, OpenPortalsPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(FirePayload.TYPE, PortalGunActions::fire);
 		ServerPlayNetworking.registerGlobalReceiver(ResetPayload.TYPE, PortalGunActions::reset);
+		ServerTickEvents.END_SERVER_TICK.register(PortalGunActions::openMoonPortals);
 		ServerTickEvents.END_SERVER_TICK.register(PortalGunActions::sendMasks);
 		ServerPlayConnectionEvents.DISCONNECT.register(PortalGunActions::onDisconnect);
 	}
@@ -105,6 +153,8 @@ public final class PortalGunActions {
 	 * it, remembers it as its last colour and plays the shot's sound at the player. A payload with
 	 * no colour, a dead or spectating player and a second shot in the same server tick are ignored.
 	 * With something held it is no shot, whatever colour the gun fires: see {@link GrabHolding#fire}.
+	 * A shot aimed at the moon also opens a moon portal of its colour, {@link MoonRule#COUNTDOWN} ticks
+	 * later.
 	 */
 	public static void fire(FirePayload payload, ServerPlayNetworking.Context context) {
 		ServerPlayer player = context.player();
@@ -121,11 +171,44 @@ public final class PortalGunActions {
 			return;
 		}
 		ServerLevel level = player.level();
-		PortalProjectileEntity.fire(level, player, PortalGunItem.key(stack, player), payload.colour());
+		ChannelKey key = PortalGunItem.key(stack, player);
+		PortalProjectileEntity.fire(level, player, key, payload.colour());
+		if (aimsAtTheMoon(level, player)) {
+			PortalNetwork.Side side = new PortalNetwork.Side(key, payload.colour());
+			PortalNetwork.of(level).awaitMoon(side);
+			// A second shot does not start the count again: both portals open when the first one does.
+			MOON_SHOTS.computeIfAbsent(player.getUUID(), id -> new MoonShot(tick + MoonRule.COUNTDOWN, new HashSet<>())).sides().add(side);
+		}
 		stack.set(PortalGun.LAST, payload.colour());
 		level.playSound(null, player.getX(), player.getY(), player.getZ(),
 				payload.colour() == PortalColour.BLUE ? PortalGunSounds.FIRE_BLUE : PortalGunSounds.FIRE_ORANGE, SoundSource.PLAYERS,
 				PortalGunSounds.VOLUME_FIRE, 1.0F);
+	}
+
+	/** Whether {@code player} looks at the moon with nothing in the way, in the overworld. */
+	private static boolean aimsAtTheMoon(ServerLevel level, ServerPlayer player) {
+		if (level.dimension() != Level.OVERWORLD) {
+			return false;
+		}
+		double fraction = level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SUN_ANGLE) / 360.0;
+		if (!MoonRule.aimed(fraction, player.getYRot(), player.getXRot())) {
+			return false;
+		}
+		Vec3 eyes = player.getEyePosition();
+		return new LoadedBlocks(level).clip(new ClipContext(eyes, eyes.add(player.getLookAngle().scale(MoonRule.AIM_RAY)),
+				ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, player)).getType() == HitResult.Type.MISS;
+	}
+
+	/** End of each server tick: the moon portals whose countdown ended open, unless closed meanwhile. */
+	private static void openMoonPortals(MinecraftServer server) {
+		for (Iterator<MoonShot> shots = MOON_SHOTS.values().iterator(); shots.hasNext();) {
+			MoonShot shot = shots.next();
+			if (server.getTickCount() >= shot.due()) {
+				shots.remove();
+				ServerLevel level = server.overworld();
+				shot.sides().forEach(side -> PortalNetwork.of(level).openAwaitedMoon(level, side));
+			}
+		}
 	}
 
 	/**
@@ -179,9 +262,10 @@ public final class PortalGunActions {
 		return !now.equals(SENT.put(player, now));
 	}
 
-	/** A player who leaves is sent the mask again when back. */
+	/** A player who leaves is sent the mask again when back; a moon portal still awaited does not open. */
 	public static void onDisconnect(ServerGamePacketListenerImpl handler, MinecraftServer server) {
 		SENT.remove(handler.getPlayer().getUUID());
 		LAST_SHOT.remove(handler.getPlayer().getUUID());
+		MOON_SHOTS.remove(handler.getPlayer().getUUID());
 	}
 }
