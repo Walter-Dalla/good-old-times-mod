@@ -69,6 +69,20 @@ O furo nasce cheio, num dos quatro lados sorteado. **Os outros blocos do tronco 
 - **Espaço:** só ar ou folhas (as mesmas quatro) no quadrado de 7 × 7 das três camadas acima da base. Na camada da base só conta a própria casa. Por isso dois cogumelos de fazenda precisam de distância, mas blocos ao redor do pé não atrapalham.
 - **Chão:** só micélio, que vira terra.
 
+## Varredura da área
+
+Código: `AreaCursor`. Os colhedores, o silvicultor e o moinho de seiva percorrem a área do mesmo jeito.
+
+O cursor começa no canto (0, 0, 0) da área e anda primeiro em z, depois em x, depois em y, isto é, camada por camada, de baixo para cima. A máquina **avança o cursor antes de olhar**. Depois da última casa, a área é dada como terminada: x e z voltam a 0 e y fica no topo. Só então o cursor volta ao começo.
+
+Por isso, em cada passada:
+
+- o canto de início nunca é olhado;
+- o canto (0, topo, 0) é olhado duas vezes, a segunda quando a área termina;
+- o número de olhadas é igual ao número de casas da área: 5733 numa de 21 × 13 × 21.
+
+São salvos a posição (x, y, z) e o aviso de área terminada.
+
 ## Diferenças e manias
 
 - O húmus com a planta bem em cima não se gasta, a não ser que outra planta seja encontrada antes na varredura (casas a oeste, ou a do norte).
@@ -77,3 +91,4 @@ O furo nasce cheio, num dos quatro lados sorteado. **Os outros blocos do tronco 
 - A conferência de espaço da árvore é menor que a copa: nas duas camadas largas de folhas, só o 3 × 3 do meio é conferido. No que sobra em volta, as folhas tomam o lugar de qualquer bloco que não seja um cubo opaco inteiro (uma tocha, um vidro, um baú).
 - Folhas que já estavam na copa da árvore ou no chapéu do cogumelo ficam como estavam. No caso do cogumelo, uma folha no segundo bloco do talo também fica no lugar dele.
 - As folhas das madeiras que não existiam na 1.2.5 (acácia, cerejeira e outras) contam como obstáculo.
+- O original esquecia a posição da varredura ao recarregar o mundo e recomeçava do canto. Aqui ela é salva, e a máquina continua de onde parou (regra do dono, 2026-12-15).
