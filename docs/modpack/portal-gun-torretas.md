@@ -92,7 +92,7 @@ Nunca abre por causa de um alvo. Enquanto não canta, fala 1 vez em 600 tiques s
 ## Fim
 
 - **Derrubada.** No chão, com as velocidades em x e z somando mais de 0,15, ela cai, a não ser que esteja sendo segurada ou quicando. E quem encosta numa torreta é derrubado por ela: a caixa cresce 0,05 para os lados mais a velocidade dela, e toda outra torreta dentro disso cai, menos a que alguém segura.
-- **Dano.** Vida 1, então qualquer dano a mata. No primeiro, diz a voz de desligada e deixa o item do seu tipo (opção do modpack ligada). Uma queda de mais de 1,05 bloco conta, menos para a que quica. O empurrão de um golpe não a move.
+- **Dano.** Vida 1, então qualquer dano a mata. No primeiro, diz a voz de desligada e deixa o item do seu tipo (opção do modpack ligada), de 0,15 a 0,85 dos pés em cada eixo, que só pode ser pego depois de 10 tiques. Uma queda de mais de 1,05 bloco conta, menos para a que quica. O empurrão de um golpe não a move.
 - **Fogo.** Um dano de fogo a faz queimar, e queimando ela não recebe dano nenhum. Fala no tique 5 e, passados 30 tiques, explode com força 1 e some sem deixar item. Apagado o fogo antes, o pavio volta ao começo.
 - **Água.** Com menos de 40 de ar, ela começa a se afogar, e isso não tem volta, mesmo fora da água: fala na hora e some 40 tiques depois, sem item.
 - **Campo de desintegração.** No original ele também põe a torreta nesse mesmo fim, mas só nos modos 3, 4 e 5 do campo. O modpack usa o modo 1, então o campo não faz nada com ela, e a regra não tem entrada para isso.

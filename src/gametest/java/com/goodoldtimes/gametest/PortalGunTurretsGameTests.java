@@ -625,6 +625,20 @@ public class PortalGunTurretsGameTests {
 				.thenSucceed();
 	}
 
+	/** The item of a turret knocked over appears 0.15 to 0.85 from its feet on every axis, and cannot be picked up at once. */
+	@GameTest
+	public void droppedItemAppearsBesideTheFeet(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 3), 0.0F, PLAIN);
+		guard.knockOver();
+		List<ItemEntity> items = helper.getLevel().getEntitiesOfClass(ItemEntity.class, guard.getBoundingBox().inflate(1.0));
+		check(helper, items.size() == 1, items.size() + " items");
+		Vec3 offset = items.getFirst().position().subtract(guard.position());
+		check(helper, Stream.of(offset.x, offset.y, offset.z).allMatch(axis -> axis > 0.149 && axis < 0.851), "the item is at " + offset);
+		check(helper, items.getFirst().hasPickUpDelay(), "it can be picked up at once");
+		helper.succeed();
+	}
+
 	/** A bullet of {@code turret} at a place of the test, moving {@code velocity} a tick. */
 	private static TurretBulletEntity bullet(GameTestHelper helper, TurretEntity turret, Vec3 at, Vec3 velocity) {
 		return TurretBulletEntity.launch(helper.getLevel(), turret, helper.absoluteVec(at), velocity);

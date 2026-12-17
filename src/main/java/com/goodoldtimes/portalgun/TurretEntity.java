@@ -44,6 +44,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -84,6 +85,12 @@ public class TurretEntity extends Mob {
 	private static final double BOUNCE_RISE = 1.5;
 	/** The game plays a jukebox song this loud: heard up to 64 blocks away. */
 	private static final float SONG_VOLUME = 4.0F;
+
+	/** Its item appears this far from its feet on each axis, plus up to {@link #DROP_SPREAD}. */
+	private static final double DROP_OFFSET = 0.15;
+	private static final double DROP_SPREAD = 0.7;
+	/** Ticks before its item can be picked up. */
+	private static final int DROP_PICKUP_DELAY = 10;
 
 	private static final String KIND_TAG = "kind";
 	private static final String BODY_YAW_TAG = "body_yaw";
@@ -328,11 +335,23 @@ public class TurretEntity extends Mob {
 			if (!isDrowning()) {
 				say(Moment.DISABLED);
 				if (TurretRule.DROPS) {
-					spawnAtLocation(level, PortalGunTurrets.item(kind()));
+					dropItem(level);
 				}
 			}
 		}
 		return super.hurtServer(level, source, Math.max(amount, getMaxHealth()));
+	}
+
+	/** Leaves its item up to 0.85 of a block from its feet on every axis. */
+	private void dropItem(ServerLevel level) {
+		ItemEntity item = new ItemEntity(level, getX() + dropOffset(), getY() + dropOffset(), getZ() + dropOffset(),
+				new ItemStack(PortalGunTurrets.item(kind())));
+		item.setPickUpDelay(DROP_PICKUP_DELAY);
+		level.addFreshEntity(item);
+	}
+
+	private double dropOffset() {
+		return DROP_OFFSET + random.nextFloat() * DROP_SPREAD;
 	}
 
 	@Override
