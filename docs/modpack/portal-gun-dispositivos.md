@@ -159,7 +159,7 @@ Um bloco inteiro pendurado sob um bloco opaco, um por tipo de cubo, que guarda u
 
 ## Botas de queda
 
-Botas com a proteção das de diamante (3 pontos de armadura) que nunca se gastam. Enquanto calçadas, a distância de queda do jogador é zerada a cada tique, e nenhuma queda machuca. São feitas juntando duas botas avulsas, que sozinhas não servem para nada (pilha de 2); o par também se separa de volta nas duas.
+Botas com a proteção das de diamante (3 pontos de armadura) que nunca se gastam. Enquanto calçadas, a distância de queda do jogador é zerada a cada tique, e nenhuma queda machuca. Como na 1.2.5, zerar essa distância também tira o acerto crítico de quem cai com elas; hoje tira ainda a pancada da maça, arma que a 1.2.5 não tinha. São feitas juntando duas botas avulsas, que sozinhas não servem para nada (pilha de 2); o par também se separa de volta nas duas.
 
 ## Indicador de sinal
 
