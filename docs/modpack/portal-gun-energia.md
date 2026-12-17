@@ -25,6 +25,7 @@ Regra em `PelletRule`. Uma esfera de 0,4 bloco que voa em linha reta, sem gravid
 - Uma subida do sinal durante um lançamento se perde. Depois dele, uma nova subida lança outra vez, mesmo com a esfera anterior ainda voando.
 - Quando a esfera acaba (por qualquer motivo que não seja um receptor), o lançador espera 20 tiques e, se ainda houver sinal, começa outro lançamento. Sem sinal nesse momento, nada acontece.
 - A esfera nasce no meio da face do lançador, 0,001 bloco para fora, indo para onde ele está virado. Esse ponto é a posição da esfera, de onde o seu caminho é traçado; no original a caixa dela tem 0,4 de largura e altura zero, nessa mesma altura.
+- Uma esfera que some de outro jeito (o comando `/kill`, por exemplo) não avisa o lançador: ele continua como se ela voasse, sem espera, e só lança outra vez numa nova subida do sinal.
 - Uma esfera levada para outra dimensão esquece o seu lançador: lá, aquelas coordenadas são de outro bloco. O lançador fica como no caso acima de uma esfera que some.
 - O estado (lançando, o tique do lançamento, a espera, o sinal visto) é salvo.
 

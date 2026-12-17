@@ -451,6 +451,28 @@ public class PortalGunEnergyGameTests {
 		helper.succeed();
 	}
 
+	/** A pellet removed by a command tells nobody: the launcher, its signal still on, waits for the next rise of the signal. */
+	@GameTest(maxTicks = 150)
+	public void launcherWaitsForANewSignalWhenItsPelletIsKilled(GameTestHelper helper) {
+		BlockPos launcher = new BlockPos(3, 2, 1);
+		placeLauncher(helper, launcher, true);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertEntityPresent(PortalGunEnergy.ENERGY_PELLET))
+				.thenExecute(() -> helper.getEntities(PortalGunEnergy.ENERGY_PELLET).forEach(pellet -> pellet.kill(helper.getLevel())))
+				.thenExecuteFor(PelletRule.REFIRE + 2 * PelletRule.CHARGE, () -> {
+					helper.assertEntityNotPresent(PortalGunEnergy.ENERGY_PELLET);
+					check(helper, launcherState(helper, launcher).refire() == 0, "the launcher was told");
+				})
+				.thenExecute(() -> helper.setBlock(launcher.above(), Blocks.AIR))
+				.thenExecuteAfter(2, () -> helper.setBlock(launcher.above(), Blocks.REDSTONE_BLOCK))
+				.thenWaitUntil(() -> helper.assertEntityPresent(PortalGunEnergy.ENERGY_PELLET))
+				.thenExecute(() -> {
+					helper.setBlock(launcher.above(), Blocks.AIR);
+					helper.killAllEntitiesOfClass(PelletEntity.class);
+				})
+				.thenSucceed();
+	}
+
 	/** A dropped item and an arrow in the way neither stop the pellet nor suffer. */
 	@GameTest(maxTicks = 60)
 	public void pelletPassesAnItemOnTheFloor(GameTestHelper helper) {
