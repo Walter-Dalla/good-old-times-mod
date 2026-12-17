@@ -15,9 +15,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-/** Reads the recipes of the Portal Gun fixtures written by {@code runDatagen} as plain JSON. No game class is loaded. */
+/** Reads the recipes and the block tag of the Portal Gun fixtures written by {@code runDatagen} as plain JSON. No game class is loaded. */
 class PortalGunFixturesDataTest {
 	private static final Path RECIPES = Path.of("src/main/generated/data/good-old-times/recipe");
+	private static final Path SUPPORT_BELOW = Path.of("src/main/generated/data/good-old-times/tags/block/portal_support_below.json");
 
 	private static JsonObject read(String name) throws IOException {
 		return JsonParser.parseString(Files.readString(RECIPES.resolve(name + ".json"))).getAsJsonObject();
@@ -58,9 +59,28 @@ class PortalGunFixturesDataTest {
 	void fieldRecipe() throws IOException {
 		JsonObject recipe = read("dissolving_field_emitter");
 		assertEquals("minecraft:crafting_shapeless", recipe.get("type").getAsString());
-		List<String> ingredients = StreamSupport.stream(recipe.getAsJsonArray("ingredients").spliterator(), false)
-				.map(JsonElement::getAsString).sorted().toList();
-		assertEquals(List.of("minecraft:ender_pearl", "minecraft:glass", "minecraft:iron_ingot"), ingredients);
+		assertEquals(List.of("minecraft:ender_pearl", "minecraft:glass", "minecraft:iron_ingot"), strings(recipe, "ingredients"));
 		checkResult(recipe, "dissolving_field_emitter", 2);
+	}
+
+	@Test
+	void checkpointRecipe() throws IOException {
+		JsonObject recipe = read("test_checkpoint");
+		assertEquals("minecraft:crafting_shapeless", recipe.get("type").getAsString());
+		assertEquals(List.of("minecraft:dandelion", "minecraft:glass", "minecraft:porkchop", "minecraft:redstone"),
+				strings(recipe, "ingredients"));
+		checkResult(recipe, "test_checkpoint", 1);
+	}
+
+	/** A portal over a checkpoint asks the block under it for support through this tag. */
+	@Test
+	void checkpointIsInTheSupportTag() throws IOException {
+		JsonObject tag = JsonParser.parseString(Files.readString(SUPPORT_BELOW)).getAsJsonObject();
+		assertEquals(List.of("good-old-times:test_checkpoint"), strings(tag, "values"));
+	}
+
+	/** The strings of the array {@code name}, sorted. */
+	private static List<String> strings(JsonObject json, String name) {
+		return StreamSupport.stream(json.getAsJsonArray(name).spliterator(), false).map(JsonElement::getAsString).sorted().toList();
 	}
 }

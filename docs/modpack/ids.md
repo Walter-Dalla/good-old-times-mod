@@ -1070,8 +1070,13 @@ Entidade da área: `good-old-times:portal_gun_pedestal` (o pedestal da arma; cha
 | `good-old-times:launch_plate` | bloco | `portalgun` | portalgun-devices |
 | `good-old-times:launch_plate` | item | `portalgun` | portalgun-devices |
 | `good-old-times:launch_plate` | entidade de bloco | `portalgun` | portalgun-devices |
+| `good-old-times:test_checkpoint` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:test_checkpoint` | item | `portalgun` | portalgun-devices |
+| `good-old-times:test_checkpoint` | entidade de bloco | `portalgun` | portalgun-devices |
 
 Payloads da área: `good-old-times:launch_plate_open` (do servidor para o cliente, abre as opções de uma plataforma de salto), `good-old-times:launch_plate_set` (do cliente para o servidor, as opções escolhidas), `good-old-times:test_checkpoint_open` (do servidor para o cliente, abre as opções de um ponto de controle) e `good-old-times:test_checkpoint_set` (do cliente para o servidor, as opções escolhidas).
+
+Tag de bloco da área: `good-old-times:portal_support_below` (blocos que deixam o bloco de baixo responder pelo apoio de um portal; o ponto de controle, `PortalNetwork.SUPPORT_BELOW`).
 
 ### Portal Gun: cubos
 

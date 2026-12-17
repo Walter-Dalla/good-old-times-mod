@@ -5,6 +5,7 @@ import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Registry;
@@ -65,6 +66,14 @@ public final class PortalGunFixtures {
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("launch_plate"),
 			FabricBlockEntityTypeBuilder.create(LaunchPlateBlockEntity::new, LAUNCH_PLATE).build());
 
+	/** The checkpoint, id {@code good-old-times:test_checkpoint}; a portal over it asks the block under it for support. */
+	public static final CheckpointBlock TEST_CHECKPOINT = CoreBlocks.register("test_checkpoint", CheckpointBlock::new,
+			CheckpointBlock.checkpointProperties(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+	/** The options and the pulse of a checkpoint, id {@code good-old-times:test_checkpoint}. */
+	public static final BlockEntityType<CheckpointBlockEntity> TEST_CHECKPOINT_BLOCK_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("test_checkpoint"),
+			FabricBlockEntityTypeBuilder.create(CheckpointBlockEntity::new, TEST_CHECKPOINT).build());
+
 	/** The emitter's item, id {@code good-old-times:dissolving_field_emitter}. */
 	public static final BlockItem DISSOLVING_FIELD_EMITTER_ITEM = CoreItems.register("dissolving_field_emitter",
 			properties -> new BlockItem(DISSOLVING_FIELD_EMITTER, properties), new Item.Properties().useBlockDescriptionPrefix());
@@ -76,11 +85,17 @@ public final class PortalGunFixtures {
 	/** The launch plate, id {@code good-old-times:launch_plate}. */
 	public static final LaunchPlateItem LAUNCH_PLATE_ITEM = CoreItems.register("launch_plate", LaunchPlateItem::new, new Item.Properties());
 
+	/** The checkpoint's item, id {@code good-old-times:test_checkpoint}. */
+	public static final BlockItem TEST_CHECKPOINT_ITEM = CoreItems.register("test_checkpoint",
+			properties -> new BlockItem(TEST_CHECKPOINT, properties), new Item.Properties().useBlockDescriptionPrefix().stacksTo(1));
+
 	private PortalGunFixtures() {
 	}
 
 	public static void register() {
-		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, DISSOLVING_FIELD_EMITTER_ITEM, SIGNAL_INDICATOR_ITEM, LAUNCH_PLATE_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, DISSOLVING_FIELD_EMITTER_ITEM, SIGNAL_INDICATOR_ITEM, LAUNCH_PLATE_ITEM,
+				TEST_CHECKPOINT_ITEM);
 		FixturePayloads.register();
+		ServerPlayNetworking.registerGlobalReceiver(FixturePayloads.CheckpointSet.TYPE, CheckpointBlockEntity::answer);
 	}
 }

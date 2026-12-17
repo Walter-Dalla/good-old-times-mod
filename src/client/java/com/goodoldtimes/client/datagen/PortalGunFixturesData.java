@@ -10,6 +10,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.DissolvingFieldBlock;
 import com.goodoldtimes.portalgun.LaunchPlateBlock;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
+import com.goodoldtimes.portalgun.PortalNetwork;
 import com.goodoldtimes.portalgun.SignalIndicatorBlock;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -25,6 +26,7 @@ import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -45,6 +47,7 @@ final class PortalGunFixturesData {
 		pack.addProvider(Models::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Recipes::new);
+		CoreData.blockTag(PortalNetwork.SUPPORT_BELOW, PortalGunFixtures.TEST_CHECKPOINT);
 	}
 
 	/** Block models of thin boxes, turned by the block's state, and the flat items. */
@@ -58,6 +61,7 @@ final class PortalGunFixturesData {
 			field(generators);
 			indicator(generators);
 			plate(generators);
+			generators.createTrivialBlock(PortalGunFixtures.TEST_CHECKPOINT, TexturedModel.CUBE_BOTTOM_TOP);
 		}
 
 		/** Both drawn along z: the emitter a panel as thick as its outline, the veil a plane with no thickness. */
@@ -129,7 +133,7 @@ final class PortalGunFixturesData {
 		}
 	}
 
-	/** The emitter and the indicator drop themselves; the veil drops nothing; the indicator and the plate drop their item by themselves. */
+	/** The emitter drops itself; the veil drops nothing; the indicator, the plate and the checkpoint drop their item by themselves. */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -141,6 +145,7 @@ final class PortalGunFixturesData {
 			add(PortalGunFixtures.SIGNAL_INDICATOR, noDrop());
 			add(PortalGunFixtures.DISSOLVING_FIELD, noDrop());
 			add(PortalGunFixtures.LAUNCH_PLATE, noDrop());
+			add(PortalGunFixtures.TEST_CHECKPOINT, noDrop());
 		}
 
 		@Override
@@ -172,6 +177,10 @@ final class PortalGunFixturesData {
 							.define('O', Items.OBSIDIAN).define('G', Items.GLASS).define('R', Items.REDSTONE).define('I', Items.IRON_INGOT)
 							.unlockedBy("has_obsidian", has(Items.OBSIDIAN))
 							.save(output, key("launch_plate"));
+					shapeless(RecipeCategory.REDSTONE, PortalGunFixtures.TEST_CHECKPOINT_ITEM)
+							.requires(Items.GLASS).requires(Items.PORKCHOP).requires(Items.DANDELION).requires(Items.REDSTONE)
+							.unlockedBy("has_redstone", has(Items.REDSTONE))
+							.save(output, key("test_checkpoint"));
 				}
 			};
 		}
