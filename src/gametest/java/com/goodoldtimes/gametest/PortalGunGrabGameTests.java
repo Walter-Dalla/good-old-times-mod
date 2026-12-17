@@ -115,6 +115,36 @@ public class PortalGunGrabGameTests {
 		});
 	}
 
+	/**
+	 * Above the top of the world nothing can be placed: a chest that meets something there drops its item
+	 * and its contents beside it.
+	 */
+	@GameTest(maxTicks = 40)
+	public void refusedLandingLosesNothing(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos start = new BlockPos(3, 3, 3);
+		helper.setBlock(start, Blocks.CHEST);
+		helper.getBlockEntity(start, ChestBlockEntity.class).setItem(4, new ItemStack(Items.DIAMOND, 7));
+		GrabbedBlockEntity chest = GrabbedBlockEntity.lift(level, helper.absolutePos(start));
+		Vec3 above = helper.absoluteVec(new Vec3(3.5, 0.0, 3.5)).with(Direction.Axis.Y, level.getMaxY() + 4.0);
+		// What it meets: another block out of its place, held still.
+		helper.setBlock(start, Blocks.STONE);
+		GrabbedBlockEntity below = GrabbedBlockEntity.lift(level, helper.absolutePos(start));
+		below.setPulled(true);
+		below.setPos(above.subtract(0.0, 1.0, 0.0));
+		chest.setPos(above);
+		AABB around = new AABB(above, above).inflate(6.0);
+		helper.succeedWhen(() -> {
+			check(helper, chest.isRemoved(), "the chest still flies");
+			List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, around);
+			int chests = items.stream().filter(item -> item.getItem().is(Items.CHEST)).mapToInt(item -> item.getItem().getCount()).sum();
+			int diamonds = items.stream().filter(item -> item.getItem().is(Items.DIAMOND)).mapToInt(item -> item.getItem().getCount()).sum();
+			check(helper, chests == 1 && diamonds == 7, "items " + items);
+			items.forEach(Entity::discard);
+			below.discard();
+		});
+	}
+
 	/** A block that comes down into a cell with a block that does not stop it takes its place, and that one drops. */
 	@GameTest(maxTicks = 60)
 	public void grabbedBlockReplacesWhatWasThere(GameTestHelper helper) {

@@ -102,12 +102,12 @@ Entidade `GrabbedBlockEntity` (`good-old-times:grabbed_block`): um bloco tirado 
   2. a velocidade vertical perde 0,04 e depois os três eixos são multiplicados por 0,98;
   3. se bateu em algo ao andar, a velocidade horizontal é multiplicada por 0,7 e ele volta a ser bloco na célula em que o seu centro estava antes de andar;
   4. se não bateu, uma linha do centro ao longo da nova velocidade procura um bloco com colisão; se acha, ele volta a ser bloco na célula encostada na face atingida.
-- **Ao voltar a ser bloco**, o que houver na célula dá os seus itens e some, e os dados da entidade de bloco voltam com o bloco. Uma célula que um pistão está movendo não o detém: ele segue como entidade. Se o bloco não pode ficar ali, cai o item dele.
+- **Ao voltar a ser bloco**, o que houver na célula dá os seus itens e some, e os dados da entidade de bloco voltam com o bloco. Uma célula que um pistão está movendo não o detém: ele segue como entidade. Se o bloco não pode ficar ali, cai o item dele, com o conteúdo de um baú ou de outro recipiente ao lado; os dados de outra entidade de bloco vão no item.
 
 Diferenças em relação ao original:
 
 - **Estado em vez de número.** São salvos o estado do bloco e os dados, e não o número do bloco em um byte. O bloco cai com a orientação que tinha, sem se virar para a face atingida.
-- **Recusa.** O original punha qualquer bloco e deixava o jogo derrubar o que não se sustenta; aqui o item cai logo, e o que estava na célula fica.
+- **Recusa.** O original punha qualquer bloco e deixava o jogo derrubar o que não se sustenta; aqui o item cai logo, e o que estava na célula fica. Quando o mundo recusava o bloco, o original soltava só o item e o conteúdo se perdia; aqui nada se perde.
 - **Água.** Um bloco alagado deixa a água no lugar e volta a ficar alagado se cair em água.
 - **Abaixo do mundo** ele desaparece; o original o deixava cair para sempre.
 

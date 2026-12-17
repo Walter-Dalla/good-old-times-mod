@@ -15,20 +15,26 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.Containers;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LinearInterpolationHandler;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
@@ -69,8 +75,10 @@ public class GrabbedBlockEntity extends Entity {
 	/**
 	 * Takes the block at {@code pos} out of the world, with no drops and its contents kept, and adds
 	 * the entity that carries it at the middle of the cell. The water of a waterlogged block stays.
+	 *
+	 * @return the entity, or null when the level refused it: the block is then still in its place
 	 */
-	public static GrabbedBlockEntity lift(ServerLevel level, BlockPos pos) {
+	public static @Nullable GrabbedBlockEntity lift(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		BlockEntity blockEntity = level.getBlockEntity(pos);
 		GrabbedBlockEntity grabbed = new GrabbedBlockEntity(PortalGunGrab.GRABBED_BLOCK, level);
@@ -79,8 +87,10 @@ public class GrabbedBlockEntity extends Entity {
 			grabbed.blockEntityData = blockEntity.saveWithoutMetadata(level.registryAccess());
 		}
 		grabbed.setPos(pos.getX() + 0.5, pos.getY() + 0.5 - SIZE / 2.0, pos.getZ() + 0.5);
+		if (!level.addFreshEntity(grabbed)) {
+			return null;
+		}
 		clear(level, pos, state);
-		level.addFreshEntity(grabbed);
 		return grabbed;
 	}
 
@@ -150,7 +160,7 @@ public class GrabbedBlockEntity extends Entity {
 
 	/**
 	 * Ends the entity as a block at {@code cell}; what was there drops as if broken. Where the block
-	 * cannot be, its item drops and the cell is left alone. A cell a piston is moving does not stop it.
+	 * cannot be, it drops ({@link #dropAll}) and the cell is left alone. A cell a piston is moving does not stop it.
 	 */
 	private void becomeBlock(ServerLevel level, BlockPos cell) {
 		BlockState there = level.getBlockState(cell);
@@ -164,7 +174,7 @@ public class GrabbedBlockEntity extends Entity {
 		}
 		placed = Block.updateFromNeighbourShapes(placed, level, cell);
 		if (!level.isInWorldBounds(cell) || placed.isAir() || !placed.canSurvive(level, cell)) {
-			spawnAtLocation(level, state().getBlock());
+			dropAll(level, cell);
 			return;
 		}
 		if (!there.isAir()) {
@@ -172,16 +182,44 @@ public class GrabbedBlockEntity extends Entity {
 			level.removeBlock(cell, false);
 		}
 		if (!level.setBlock(cell, placed, Block.UPDATE_ALL)) {
-			spawnAtLocation(level, state().getBlock());
+			dropAll(level, cell);
 			return;
 		}
-		restoreBlockEntity(level, cell);
+		BlockEntity blockEntity = level.getBlockEntity(cell);
+		if (blockEntity != null) {
+			restore(level, blockEntity);
+			blockEntity.setChanged();
+		}
 	}
 
-	/** Gives the block entity at {@code cell} the carried data, over what a new one has. */
-	private void restoreBlockEntity(ServerLevel level, BlockPos cell) {
-		BlockEntity blockEntity = level.getBlockEntity(cell);
-		if (blockEntityData == null || blockEntity == null) {
+	/**
+	 * Drops the block's item here, and beside it what a container held. Any other block entity's data
+	 * goes with the item, which gives it back when placed.
+	 */
+	private void dropAll(ServerLevel level, BlockPos cell) {
+		ItemStack stack = state().getCloneItemStack(level, cell, false);
+		if (blockEntityData != null && state().getBlock() instanceof EntityBlock block) {
+			BlockEntity blockEntity = block.newBlockEntity(cell, state());
+			if (blockEntity != null) {
+				blockEntity.setLevel(level);
+				restore(level, blockEntity);
+				if (blockEntity instanceof Container container) {
+					Containers.dropContents(level, this, container);
+				} else if (!stack.isEmpty()) {
+					TagValueOutput data = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+					blockEntity.saveCustomOnly(data);
+					blockEntity.removeComponentsFromTag(data);
+					BlockItem.setBlockEntityData(stack, blockEntity.getType(), data);
+					stack.applyComponents(blockEntity.collectComponents());
+				}
+			}
+		}
+		spawnAtLocation(level, stack);
+	}
+
+	/** Gives {@code blockEntity} the carried data, over what a new one has. */
+	private void restore(ServerLevel level, BlockEntity blockEntity) {
+		if (blockEntityData == null) {
 			return;
 		}
 		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(blockEntity.problemPath(), LOGGER)) {
@@ -190,7 +228,6 @@ public class GrabbedBlockEntity extends Entity {
 			blockEntityData.forEach((name, tag) -> merged.put(name, tag.copy()));
 			blockEntity.loadWithComponents(TagValueInput.create(reporter, registries, merged));
 		}
-		blockEntity.setChanged();
 	}
 
 	@Override
