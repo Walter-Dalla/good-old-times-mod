@@ -231,6 +231,55 @@ public class PortalGunGearGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * In the tick in which the fifth hit drops it, two more hits, a tick, a touch and a click add
+	 * nothing to its one item and one gun, and a gun in the hand stays there.
+	 */
+	@GameTest
+	public void removedPedestalDropsAndGivesNothingMore(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ItemStack gun = orangeCoopGun();
+		GunPedestalEntity pedestal = pedestal(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.snapTo(pedestal.position());
+		click(player, pedestal, gun.copy());
+		for (int i = 0; i < PedestalRule.HITS + 2; i++) {
+			pedestal.hurtServer(level, level.damageSources().generic(), 1.0F);
+		}
+		helper.setBlock(SUPPORT, Blocks.AIR);
+		pedestal.tick();
+		pedestal.playerTouch(player);
+		click(player, pedestal, new ItemStack(Items.STICK));
+		hit(helper, pedestal, player);
+		check(helper, guns(player).isEmpty(), "the removed pedestal gave " + guns(player));
+		dropped(helper, pedestal, gun);
+
+		helper.setBlock(SUPPORT, Blocks.STONE);
+		GunPedestalEntity buried = pedestal(helper);
+		helper.setBlock(SUPPORT.above(), Blocks.STONE);
+		buried.tick();
+		check(helper, buried.isRemoved(), "the buried pedestal still stands");
+		click(player, buried, gun.copy());
+		check(helper, ItemStack.matches(player.getMainHandItem(), gun), "the removed pedestal took the gun");
+		dropped(helper, buried, gun);
+		helper.succeed();
+	}
+
+	/** A touch, a click and a blow in the same tick give one gun between them. */
+	@GameTest
+	public void touchAndClickInTheSameTickGiveOneGun(GameTestHelper helper) {
+		GunPedestalEntity pedestal = pedestal(helper);
+		Player first = helper.makeMockPlayer(GameType.SURVIVAL);
+		Player second = helper.makeMockPlayer(GameType.SURVIVAL);
+		first.snapTo(pedestal.position());
+		click(first, pedestal, orangeCoopGun());
+		pedestal.playerTouch(first);
+		click(second, pedestal, new ItemStack(Items.STICK));
+		hit(helper, pedestal, second);
+		check(helper, guns(first).size() == 1 && guns(second).isEmpty(), "given " + guns(first) + " and " + guns(second));
+		helper.succeed();
+	}
+
 	/** With stone turned to glass under it, the pedestal becomes its item, beside its gun. */
 	@GameTest
 	public void pedestalDropsWhenItsSupportGoes(GameTestHelper helper) {

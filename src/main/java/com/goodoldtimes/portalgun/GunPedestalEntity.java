@@ -41,6 +41,9 @@ import net.minecraft.world.phys.Vec3;
  * <p>Saved besides what the game saves of every entity (the yaw is the entity's own): {@code gun},
  * the stored stack, absent when there is none; {@code owner}, the name of the player who stored it;
  * {@code firing} and {@code firing_timer}, the firing cycle.
+ *
+ * <p>Once removed it neither takes, gives, drops nor fires anything: a list of entities made earlier
+ * in the same tick may still hold it.
  */
 public class GunPedestalEntity extends Entity {
 	private static final EntityDataAccessor<ItemStack> GUN = SynchedEntityData.defineId(GunPedestalEntity.class, EntityDataSerializers.ITEM_STACK);
@@ -121,6 +124,9 @@ public class GunPedestalEntity extends Entity {
 			setYRot(yaw);
 			return;
 		}
+		if (isRemoved()) {
+			return;
+		}
 		BlockPos cell = blockPosition();
 		if (!holdsUp(level, cell.below())) {
 			drop(level);
@@ -169,6 +175,9 @@ public class GunPedestalEntity extends Entity {
 	/** A gun in the hand goes on an empty pedestal; any click takes a stored gun back. */
 	@Override
 	public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+		if (isRemoved()) {
+			return InteractionResult.PASS;
+		}
 		ItemStack held = player.getItemInHand(hand);
 		if (!gun().isEmpty()) {
 			return level().isClientSide() || giveGun(player) ? InteractionResult.SUCCESS : InteractionResult.PASS;
@@ -191,9 +200,9 @@ public class GunPedestalEntity extends Entity {
 		}
 	}
 
-	/** The gun goes to the player's inventory and the firing cycle stops; false, with nothing changed, when there is no room. */
+	/** The gun goes to the player's inventory and the firing cycle stops; false, with nothing changed, when there is no room or the pedestal is gone. */
 	private boolean giveGun(Player player) {
-		if (!player.getInventory().add(gun().copy())) {
+		if (isRemoved() || !player.getInventory().add(gun().copy())) {
 			return false;
 		}
 		entityData.set(GUN, ItemStack.EMPTY);
@@ -205,7 +214,7 @@ public class GunPedestalEntity extends Entity {
 	/** A blow of a player's hand takes the stored gun. Any other damage is a hit: smoke, and the last quick one knocks it down. */
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-		if (isInvulnerableToBase(source)) {
+		if (isRemoved() || isInvulnerableToBase(source)) {
 			return false;
 		}
 		if (!gun().isEmpty() && source.getDirectEntity() instanceof Player player) {
@@ -224,6 +233,9 @@ public class GunPedestalEntity extends Entity {
 
 	/** It becomes its item, beside the stored gun. */
 	private void drop(ServerLevel level) {
+		if (isRemoved()) {
+			return;
+		}
 		discard();
 		dropStack(level, new ItemStack(PortalGunGear.PEDESTAL_ITEM));
 		if (!gun().isEmpty()) {
