@@ -1043,6 +1043,8 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
 
+Entidade da área: `good-old-times:grabbed_block` (um bloco fora do lugar, solto, preso pela arma ou puxado; salvo com o mundo, chaves `state` e, se o bloco tinha entidade de bloco, `block_entity`; `PortalGunGrab.GRABBED_BLOCK`, pacote `portalgun`, execução portalgun-devices).
+
 ### Portal Gun: equipamento
 
 | Id | Tipo | Pacote | Execução |

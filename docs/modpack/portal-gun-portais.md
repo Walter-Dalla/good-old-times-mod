@@ -91,6 +91,26 @@ Diferenças em relação ao original:
 - **Passo do movimento.** O original refazia a velocidade a cada quadro desenhado, multiplicando a distância pela fração do tique em que o quadro caía: o resultado dependia da taxa de quadros. Aqui ela é refeita a cada tique do servidor, com a média dessa fração, 0,5.
 - **A lista** nomeia blocos pela identidade de hoje, sem os números de variação da 1.2.5.
 
+## Bloco agarrado
+
+Entidade `GrabbedBlockEntity` (`good-old-times:grabbed_block`): um bloco tirado do lugar, com o seu estado e os dados da sua entidade de bloco. Sai do mundo sem dar item e sem derramar o conteúdo.
+
+- **Corpo.** Um cubo de 0,925 com o centro no meio da célula de onde saiu. Nada o fere nem queima, criaturas o empurram, e ele é sólido para as outras entidades. Qualquer entidade com corpo também o detém, até um item no chão.
+- **Preso ou puxado**, só anda com a velocidade que lhe dão: não cai nem volta a ser bloco.
+- **Solto**, a cada tique:
+  1. anda com a velocidade que tem;
+  2. a velocidade vertical perde 0,04 e depois os três eixos são multiplicados por 0,98;
+  3. se bateu em algo ao andar, a velocidade horizontal é multiplicada por 0,7 e ele volta a ser bloco na célula em que o seu centro estava antes de andar;
+  4. se não bateu, uma linha do centro ao longo da nova velocidade procura um bloco com colisão; se acha, ele volta a ser bloco na célula encostada na face atingida.
+- **Ao voltar a ser bloco**, o que houver na célula dá os seus itens e some, e os dados da entidade de bloco voltam com o bloco. Uma célula que um pistão está movendo não o detém: ele segue como entidade. Se o bloco não pode ficar ali, cai o item dele.
+
+Diferenças em relação ao original:
+
+- **Estado em vez de número.** São salvos o estado do bloco e os dados, e não o número do bloco em um byte. O bloco cai com a orientação que tinha, sem se virar para a face atingida.
+- **Recusa.** O original punha qualquer bloco e deixava o jogo derrubar o que não se sustenta; aqui o item cai logo, e o que estava na célula fica.
+- **Água.** Um bloco alagado deixa a água no lugar e volta a ficar alagado se cair em água.
+- **Abaixo do mundo** ele desaparece; o original o deixava cair para sempre.
+
 ## Portal lunar
 
 Regra em `MoonRule`. Um tiro dado enquanto se olha para a lua é um tiro comum e, além disso, abre um portal daquela cor "no espaço", sem bloco no mundo.

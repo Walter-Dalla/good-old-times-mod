@@ -1,0 +1,245 @@
+package com.goodoldtimes.portalgun;
+
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+
+import com.mojang.logging.LogUtils;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InterpolationHandler;
+import net.minecraft.world.entity.LinearInterpolationHandler;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A block taken out of the world by {@link #lift}, with its state and the data of its block entity
+ * ({@code docs/modpack/portal-gun-portais.md}, section "Bloco agarrado"). Held by a player
+ * ({@link GrabHolding}) or pulled ({@link #setPulled}) it only moves with the speed it is given;
+ * otherwise it falls and becomes a block again where it collides. Solid to others.
+ *
+ * <p>Saved keys: {@code state} and {@code block_entity} (absent when the block had none).
+ */
+public class GrabbedBlockEntity extends Entity {
+	/** The side of its box. */
+	public static final float SIZE = 0.925F;
+
+	private static final Logger LOGGER = LogUtils.getLogger();
+	private static final EntityDataAccessor<BlockState> STATE = SynchedEntityData.defineId(GrabbedBlockEntity.class, EntityDataSerializers.BLOCK_STATE);
+	private static final String STATE_TAG = "state";
+	private static final String BLOCK_ENTITY_TAG = "block_entity";
+
+	private static final double GRAVITY = 0.04;
+	private static final double DRAG = 0.98;
+	/** Part of the horizontal speed left by a collision. */
+	private static final double COLLISION_DAMPING = 0.7;
+	private static final int INTERPOLATION_STEPS = 3;
+
+	private @Nullable CompoundTag blockEntityData;
+	private boolean pulled;
+
+	public GrabbedBlockEntity(EntityType<? extends GrabbedBlockEntity> type, Level level) {
+		super(type, level);
+		this.blocksBuilding = true;
+	}
+
+	/**
+	 * Takes the block at {@code pos} out of the world, with no drops and its contents kept, and adds
+	 * the entity that carries it at the middle of the cell. The water of a waterlogged block stays.
+	 */
+	public static GrabbedBlockEntity lift(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		BlockEntity blockEntity = level.getBlockEntity(pos);
+		GrabbedBlockEntity grabbed = new GrabbedBlockEntity(PortalGunGrab.GRABBED_BLOCK, level);
+		grabbed.entityData.set(STATE, state.trySetValue(BlockStateProperties.WATERLOGGED, false));
+		if (blockEntity != null) {
+			grabbed.blockEntityData = blockEntity.saveWithoutMetadata(level.registryAccess());
+		}
+		grabbed.setPos(pos.getX() + 0.5, pos.getY() + 0.5 - SIZE / 2.0, pos.getZ() + 0.5);
+		clear(level, pos, state);
+		level.addFreshEntity(grabbed);
+		return grabbed;
+	}
+
+	private static void clear(ServerLevel level, BlockPos pos, BlockState state) {
+		BlockState left = state.getFluidState().createLegacyBlock();
+		int flags = Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
+		if (state.getBlock() instanceof SignalIndicatorBlock) {
+			// Its item drops from a removal that updates the neighbours, so they are updated apart.
+			level.setBlock(pos, left, flags);
+			level.updateNeighborsAt(pos, state.getBlock());
+		} else {
+			level.setBlock(pos, left, flags | Block.UPDATE_NEIGHBORS);
+		}
+	}
+
+	/** The block it carries. */
+	public BlockState state() {
+		return entityData.get(STATE);
+	}
+
+	/** Whether something other than a player moves it, see {@link #setPulled}. */
+	public boolean isPulled() {
+		return pulled;
+	}
+
+	/** Pulled, it neither falls nor becomes a block: whoever set it gives it its speed. Not saved. */
+	public void setPulled(boolean pulled) {
+		this.pulled = pulled;
+	}
+
+	@Override
+	public void tick() {
+		if (!(level() instanceof ServerLevel level)) {
+			return;
+		}
+		if (state().isAir()) {
+			discard();
+			return;
+		}
+		BlockPos cell = BlockPos.containing(getBoundingBox().getCenter());
+		move(MoverType.SELF, getDeltaMovement());
+		applyEffectsFromBlocks();
+		checkBelowWorld();
+		if (isRemoved() || pulled || GrabHolding.isHeld(this)) {
+			return;
+		}
+		setDeltaMovement(getDeltaMovement().add(0.0, -GRAVITY, 0.0).scale(DRAG));
+		if (horizontalCollision || verticalCollision) {
+			setDeltaMovement(getDeltaMovement().multiply(COLLISION_DAMPING, 1.0, COLLISION_DAMPING));
+			becomeBlock(level, cell);
+			return;
+		}
+		Vec3 centre = getBoundingBox().getCenter();
+		BlockHitResult hit = level.clip(new ClipContext(centre, centre.add(getDeltaMovement()), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+		if (hit.getType() == HitResult.Type.BLOCK) {
+			becomeBlock(level, hit.getBlockPos().relative(hit.getDirection()));
+		}
+	}
+
+	/**
+	 * Ends the entity as a block at {@code cell}; what was there drops as if broken. Where the block
+	 * cannot be, its item drops and the cell is left alone. A cell a piston is moving does not stop it.
+	 */
+	private void becomeBlock(ServerLevel level, BlockPos cell) {
+		BlockState there = level.getBlockState(cell);
+		if (there.is(Blocks.MOVING_PISTON)) {
+			return;
+		}
+		discard();
+		BlockState placed = state();
+		if (level.getFluidState(cell).isSourceOfType(Fluids.WATER)) {
+			placed = placed.trySetValue(BlockStateProperties.WATERLOGGED, true);
+		}
+		placed = Block.updateFromNeighbourShapes(placed, level, cell);
+		if (!level.isInWorldBounds(cell) || placed.isAir() || !placed.canSurvive(level, cell)) {
+			spawnAtLocation(level, state().getBlock());
+			return;
+		}
+		if (!there.isAir()) {
+			Block.dropResources(there, level, cell, level.getBlockEntity(cell));
+			level.removeBlock(cell, false);
+		}
+		if (!level.setBlock(cell, placed, Block.UPDATE_ALL)) {
+			spawnAtLocation(level, state().getBlock());
+			return;
+		}
+		restoreBlockEntity(level, cell);
+	}
+
+	/** Gives the block entity at {@code cell} the carried data, over what a new one has. */
+	private void restoreBlockEntity(ServerLevel level, BlockPos cell) {
+		BlockEntity blockEntity = level.getBlockEntity(cell);
+		if (blockEntityData == null || blockEntity == null) {
+			return;
+		}
+		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(blockEntity.problemPath(), LOGGER)) {
+			HolderLookup.Provider registries = level.registryAccess();
+			CompoundTag merged = blockEntity.saveWithoutMetadata(registries);
+			blockEntityData.forEach((name, tag) -> merged.put(name, tag.copy()));
+			blockEntity.loadWithComponents(TagValueInput.create(reporter, registries, merged));
+		}
+		blockEntity.setChanged();
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		builder.define(STATE, Blocks.AIR.defaultBlockState());
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		entityData.set(STATE, input.read(STATE_TAG, BlockState.CODEC).orElse(Blocks.AIR.defaultBlockState()));
+		blockEntityData = input.read(BLOCK_ENTITY_TAG, CompoundTag.CODEC).orElse(null);
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.store(STATE_TAG, BlockState.CODEC, state());
+		output.storeNullable(BLOCK_ENTITY_TAG, CompoundTag.CODEC, blockEntityData);
+	}
+
+	/** Nothing hurts it. */
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		return false;
+	}
+
+	@Override
+	public boolean isAttackable() {
+		return false;
+	}
+
+	@Override
+	public boolean isPickable() {
+		return !isRemoved();
+	}
+
+	@Override
+	public boolean isPushable() {
+		return !isRemoved();
+	}
+
+	@Override
+	public boolean canBeCollidedWith(@Nullable Entity other) {
+		return !isRemoved();
+	}
+
+	/** Every entity with a body stops it, a creature or an item too, as in the original. */
+	@Override
+	public boolean canCollideWith(Entity other) {
+		return !other.noPhysics && !isPassengerOfSameVehicle(other);
+	}
+
+	@Override
+	protected Entity.MovementEmission getMovementEmission() {
+		return Entity.MovementEmission.NONE;
+	}
+
+	@Override
+	protected InterpolationHandler createInterpolationHandler() {
+		return LinearInterpolationHandler.create(this, INTERPOLATION_STEPS);
+	}
+}
