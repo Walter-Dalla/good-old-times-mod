@@ -44,3 +44,86 @@ Ligada no modpack; escrita junto com as outras ligações entre aparelhos, na ú
 
 - A torreta fica virada para onde o jogador olha, arredondado para o múltiplo de 45 graus mais próximo. Uma cantora fica virada ao contrário, de frente para o jogador.
 - O item da torreta de guarda coloca uma cantora 1 vez em 11. O item da cantora coloca sempre uma cantora, e o da torreta com defeito, sempre uma com defeito.
+
+## Ciclo
+
+Regra em `TurretCycle.step`, um tique de cada vez. A abertura vai de 0 (fechada) a 10 (aberta), um passo por tique. Nada do estado é salvo, nem no original: depois de recarregar, a torreta começa fechada.
+
+A cada tique só uma destas coisas acontece, nesta ordem de preferência: afogar-se, quicar, queimar, ou o ciclo normal.
+
+### Guarda
+
+1. **Alvo à vista.** Abre, um passo por tique, com o som de abrir e a voz de abertura no primeiro. Aberta de todo, vira a cabeça para o alvo e atira um par de balas a cada 2 tiques, alternando os canos de cima e os de baixo. O primeiro par sai 10 tiques depois de ver o alvo.
+2. **Alvo perdido.** Diz a voz de busca e procura por 120 tiques: 19 parada e depois cinco olhares de 20 tiques, a partir do corpo:
+
+| Olhar | Lado (graus) | Inclinação |
+|---|---|---|
+| 1 | -15 | 10 para baixo |
+| 2 | +20 | 15 para cima |
+| 3 | +15 | 10 para baixo |
+| 4 | -20 | 20 para cima |
+| 5 | 0 | 0 |
+
+   Se ainda não tinha terminado de abrir, continua abrindo enquanto procura. Se o alvo volta com ela aberta, diz a voz de reencontro e atira no mesmo tique.
+3. **Fim da busca.** Fecha, com o som de fechar e a voz de recolher no primeiro passo, e a cabeça volta à linha do corpo. Fechada, fica ociosa; ociosa e com companhia por perto, fala 1 vez em 600 tiques.
+
+- **Segurada** por um jogador: esquece o alvo, abre (som de abrir e voz de quem foi pega) e procura sem parar: no lugar do quinto olhar, recomeça do primeiro. Não atira. Solta, fecha.
+- **Atingida pela bala de outra torreta:** fala uma vez e conta 60 tiques; outras balas nesse tempo não fazem nada.
+- **Lançada por uma plataforma de salto:** fala uma vez.
+- **Quicando e solta, ou sem vida:** abre um passo por tique (som de abrir, sem voz) e, passada a abertura 4, atira para onde a cabeça estiver, no ritmo de sempre, sem alvo. Só a de guarda faz isso, e não enquanto se afoga.
+
+### Com defeito
+
+Os mesmos movimentos e tempos, com as suas próprias vozes, e nunca uma bala: aberta e com um alvo, faz a voz de disparo em seco 1 vez em 61 tiques. Não fala quando é atingida por outra torreta nem quando é lançada.
+
+### Cantora
+
+Nunca abre por causa de um alvo. Enquanto não canta, fala 1 vez em 600 tiques se houver um alvo possível a menos de 20 blocos (nela a companhia é medida a 20, não a 5).
+
+## Canção
+
+- A cada 10 tiques do relógio do mundo, uma cantora conta as outras torretas vivas, de qualquer tipo, que vê a menos de 5 blocos, sem cone. Com **exatamente 3**, ela está pronta. Só cantoras fazem essa conta, então só elas ficam prontas.
+- Na mesma hora, ela canta se houver um jogador a menos de 75 blocos (não precisa ser visto, pela opção do modpack) e se, das torretas que vê a menos de 5 blocos, exatamente 3 estiverem prontas. A própria prontidão não é perguntada.
+- Depois de 40 tiques assim, a canção começa. A conta recomeça depois do tique 2400, e os 40 tiques de espera contam de novo: entre dois começos passam 2401 tiques.
+- Enquanto canta, os braços mudam de abertura (0 a 10) ao acaso, 1 vez em 15 tiques, em silêncio; perto do tique 1990 fecham e esperam o recomeço.
+- Se a condição deixa de valer, a canção para, os braços fecham e a conta volta a zero.
+
+## Fim
+
+- **Derrubada.** No chão, com as velocidades em x e z somando mais de 0,15, ela cai, a não ser que esteja sendo segurada ou quicando. E quem encosta numa torreta é derrubado por ela: a caixa cresce 0,05 para os lados mais a velocidade dela, e toda outra torreta dentro disso cai, menos a que alguém segura.
+- **Dano.** Vida 1, então qualquer dano a mata. No primeiro, diz a voz de desligada e deixa o item do seu tipo (opção do modpack ligada). Uma queda de mais de 1,05 bloco conta, menos para a que quica. O empurrão de um golpe não a move.
+- **Fogo.** Um dano de fogo a faz queimar, e queimando ela não recebe dano nenhum. Fala no tique 5 e, passados 30 tiques, explode com força 1 e some sem deixar item. Apagado o fogo antes, o pavio volta ao começo.
+- **Água.** Com menos de 40 de ar, ela começa a se afogar, e isso não tem volta, mesmo fora da água: fala na hora e some 40 tiques depois, sem item.
+- **Campo de desintegração.** No original ele também põe a torreta nesse mesmo fim, mas só nos modos 3, 4 e 5 do campo. O modpack usa o modo 1, então o campo não faz nada com ela, e a regra não tem entrada para isso.
+
+### Quicando
+
+Corante ciano num clique faz a torreta quicar, de 4 a 9 vezes; depois ela cai. Não é salvo: recarregada, ela volta a ser comum. Enquanto quica:
+
+- o fogo se apaga a cada tique;
+- se ninguém a segura, o corpo gira a uma velocidade que muda a cada batida: de 0 a 22 graus por tique, para qualquer lado; a cabeça gira junto a um quinto disso, e a inclinação a um vigésimo;
+- encostada em algo, ganha uma velocidade ao acaso: até 1,5 na vertical, para cima ou para baixo, e até 1 na horizontal, numa direção ao acaso (o original usa o ângulo em graus como se fosse em radianos);
+- ao desencostar conta uma batida, com o som do cubo que quica a 0,2, e fala 1 vez em 4;
+- a água acaba com isso e sorteia uma nova contagem para a próxima vez.
+
+## Vozes
+
+Todas a 0,4, no nome do evento de som depois de `portalgun.`; cada evento sorteia um dos seus arquivos. Tabela em `TurretCycle.voice`:
+
+| Momento | Guarda | Cantora | Com defeito |
+|---|---|---|---|
+| Alvo de volta durante a busca | `turret_voice_active` | — | `faulty_voice_found` |
+| Alvo perdido | `turret_voice_search` | — | `faulty_voice_lost` |
+| Começa a fechar | `turret_voice_retire` | — | `faulty_voice_retire` |
+| Começa a abrir para um alvo | `turret_voice_deploy` | — | `faulty_voice_deploy` |
+| Pega por um jogador | `turret_voice_pickup` | — | `faulty_voice_pickup` |
+| Ociosa com companhia | `turret_voice_autosearch` | — | `faulty_voice_around` |
+| Atingida por outra torreta | `turret_voice_shotat` | — | — |
+| Lançada por uma plataforma | `turret_voice_launched` | — | — |
+| Quicou (1 vez em 4) | `turret_voice_launched` | `turret_voice_launched` | `turret_voice_launched` |
+| Queimando | `turret_voice_onfire` | `turret_voice_onfire` | — |
+| Afogando-se | `turret_voice_drowning` | `turret_voice_drowning` | — |
+| Primeiro dano, ou queda | `turret_voice_disabled` | `singing_voice_death` | — |
+| Recém-colocada ou carregada | — | `singing_voice_intro` | `faulty_voice_intro` |
+| Conversa sozinha | — | `singing_voice_chatter` | — |
+| Disparo em seco | — | — | `faulty_voice_dryfire` |
