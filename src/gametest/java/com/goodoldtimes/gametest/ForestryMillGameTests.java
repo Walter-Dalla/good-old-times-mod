@@ -2,18 +2,24 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.ForestryFarmKit.check;
 import static com.goodoldtimes.gametest.ForestryFarmKit.count;
+import static com.goodoldtimes.gametest.ForestryFarmKit.lying;
+import static com.goodoldtimes.gametest.ForestryFarmKit.pipe;
 import static com.goodoldtimes.gametest.ForestryFarmKit.place;
 import static com.goodoldtimes.gametest.ForestryFarmKit.reload;
 
 import java.util.Objects;
 
+import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.forestry.ForesterBlockEntity;
 import com.goodoldtimes.forestry.ForesterMenu;
 import com.goodoldtimes.forestry.ForestryMills;
 import com.goodoldtimes.forestry.ForestrySoil;
 import com.goodoldtimes.forestry.MillBlockEntity;
+import com.goodoldtimes.forestry.RainmakerBlockEntity;
+import com.goodoldtimes.forestry.TreetapMillBlockEntity;
 import com.goodoldtimes.forestry.cultivation.MillRule;
 import com.goodoldtimes.ic2.Ic2Resources;
+import com.goodoldtimes.ic2.RubberWoodBlock;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -24,8 +30,12 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -39,12 +49,14 @@ import net.minecraft.world.level.block.MangrovePropaguleBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.saveddata.WeatherData;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * In-world checks of Forestry's three mills: the forester, the rainmaker and the tree tap. A mill
  * reaches ten blocks around it, past the test's own structure, so the tests where one fires keep
- * {@link #APART} from their neighbours.
+ * {@link #APART} from their neighbours. The weather belongs to the whole test level: a test that
+ * changes it puts back what it found ({@link Weather}) and leaves no rainmaker turning.
  */
 public final class ForestryMillGameTests {
 	private static final BlockPos MACHINE = new BlockPos(7, 2, 0);
@@ -59,6 +71,13 @@ public final class ForestryMillGameTests {
 	private static final float ONE_STEP = 200.0F;
 	/** Ticks from the arming to the firing, the tick of the arming counted. */
 	private static final int FORESTER_TICKS = 303;
+	private static final int DISSIPATION_TICKS = 153;
+	private static final int TREETAP_TICKS = 123;
+	/** Ticks given to the other tests of the batch to set the weather they start with. */
+	private static final int SETTLE_TICKS = 20;
+	/** Ticks the rain is watched for. */
+	private static final int RAIN_TICKS = 40;
+	private static final int RAIN_TIME = 10000;
 	/** A tick more or less, for the order in which the test and the mill run within one. */
 	private static final int TOLERANCE = 1;
 	/** Longer than any mill turns. */
@@ -236,6 +255,231 @@ public final class ForestryMillGameTests {
 		helper.succeed();
 	}
 
+	/** With time of clear weather left, which would turn the rain off again on the next tick. */
+	@GameTest(maxTicks = 100)
+	public void iodineStartsRainForTenThousandTicksEvenWithClearTimeLeft(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		WeatherData weather = level.getWeatherData();
+		RainmakerBlockEntity mill = rainmaker(helper);
+		Weather[] found = {null};
+		helper.onEachTick(() -> {
+			if (found[0] != null) {
+				// the tests around must not see the rain
+				level.setRainLevel(0.0F);
+			}
+		});
+		helper.startSequence()
+				.thenExecuteAfter(SETTLE_TICKS, () -> {
+					found[0] = Weather.of(level);
+					weather.setRaining(false);
+					weather.setClearWeatherTime(6000);
+					click(helper, new ItemStack(ForestryMills.IODINE_CHARGE));
+					finish(helper, mill);
+					String then = Weather.of(level).toString();
+					if (!weather.isRaining() || weather.getRainTime() != RAIN_TIME) {
+						found[0].putBack(level);
+						check(helper, false, "after the firing: " + then);
+					}
+				})
+				.thenExecuteAfter(RAIN_TICKS, () -> {
+					Weather later = Weather.of(level);
+					found[0].putBack(level);
+					check(helper, later.raining(), "the rain stopped: " + later);
+					check(helper, later.rainTime() < RAIN_TIME && later.rainTime() >= RAIN_TIME - 2 * RAIN_TICKS, "rain time: " + later);
+				})
+				.thenSucceed();
+	}
+
+	@GameTest
+	public void dissipationStopsTheRainAndLeavesTheRainCounter(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		WeatherData weather = level.getWeatherData();
+		RainmakerBlockEntity mill = rainmaker(helper);
+		Weather found = Weather.of(level);
+		try {
+			weather.setClearWeatherTime(0);
+			weather.setRaining(true);
+			weather.setRainTime(5000);
+			click(helper, new ItemStack(ForestryMills.DISSIPATION_CHARGE));
+			finish(helper, mill);
+			check(helper, !weather.isRaining(), "it still rains");
+			check(helper, weather.getRainTime() == 5000, "the rain counter is " + weather.getRainTime());
+			check(helper, weather.getClearWeatherTime() == 0, "clear for " + weather.getClearWeatherTime());
+		} finally {
+			found.putBack(level);
+		}
+		helper.succeed();
+	}
+
+	/** In the game's own ticks, as {@link #foresterFiresThreeHundredAndThreeTicksAfterArming}; its firing finds no rain to stop. */
+	@GameTest(maxTicks = LONGEST_TURN)
+	public void dissipationFiresOneHundredFiftyThreeTicksAfterArming(GameTestHelper helper) {
+		RainmakerBlockEntity mill = rainmaker(helper);
+		mill.setItem(0, new ItemStack(ForestryMills.DISSIPATION_CHARGE));
+		checkFiresAfter(helper, mill, DISSIPATION_TICKS);
+	}
+
+	/** By hand or by pipe; and at rest it takes nothing but the two charges. */
+	@GameTest
+	public void rainmakerRefusesAChargeWhileItTurns(GameTestHelper helper) {
+		RainmakerBlockEntity mill = rainmaker(helper);
+		check(helper, click(helper, new ItemStack(ForestryMills.CATALYST, 3)) == 3 && mill.charge() == 0, "catalyst armed it");
+		check(helper, inserted(helper, mill, Direction.UP, ForestryMills.CATALYST) == 0, "a pipe put catalyst in");
+		for (Direction side : Direction.values()) {
+			check(helper, inserted(helper, mill, side, ForestryMills.IODINE_CHARGE) == 1, "refused iodine at rest on " + side);
+			check(helper, inserted(helper, mill, side, ForestryMills.DISSIPATION_CHARGE) == 1, "refused dissipation at rest on " + side);
+		}
+		check(helper, click(helper, new ItemStack(ForestryMills.IODINE_CHARGE, 3)) == 2, "the click did not use one charge");
+		check(helper, mill.charge() == 1 && mill.speed() == 0.01F, "charge " + mill.charge() + " at speed " + mill.speed());
+		check(helper, click(helper, new ItemStack(ForestryMills.DISSIPATION_CHARGE, 3)) == 3, "a click used a charge while it turned");
+		check(helper, mill.speed() == 0.01F, "the second charge changed the speed to " + mill.speed());
+		for (Direction side : Direction.values()) {
+			check(helper, inserted(helper, mill, side, ForestryMills.IODINE_CHARGE) == 0, "took a charge while it turned on " + side);
+		}
+		helper.setBlock(MACHINE, Blocks.AIR);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void rainmakerAnswersNoEnergyLookup(GameTestHelper helper) {
+		RainmakerBlockEntity mill = rainmaker(helper);
+		check(helper, BuildCraftEnergy.MJ.find(helper.getLevel(), mill.getBlockPos(), null) == null, "an MJ receiver");
+		helper.succeed();
+	}
+
+	/** Two charges travel the pipe: the first arms the mill, the second does not enter it. */
+	@GameTest(maxTicks = 200)
+	public void pipeArmsTheRainmaker(GameTestHelper helper) {
+		RainmakerBlockEntity mill = rainmaker(helper);
+		BlockPos pipe = MACHINE.west();
+		pipe(helper, pipe);
+		// a pipe opens only to a neighbour it connects to
+		helper.setBlock(pipe.west(), Blocks.CHEST);
+		Storage<ItemVariant> entrance = Objects
+				.requireNonNull(ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pipe), Direction.WEST));
+		try (Transaction transaction = Transaction.openOuter()) {
+			check(helper, entrance.insert(ItemVariant.of(ForestryMills.IODINE_CHARGE), 2, transaction) == 2, "the pipe refused the charges");
+			transaction.commit();
+		}
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, mill.charge() > 0, "not armed"))
+				.thenExecuteAfter(2, () -> {
+					check(helper, mill.speed() == 0.01F, "speed " + mill.speed());
+					check(helper, mill.isEmpty(), "a charge waits in the mill");
+					helper.setBlock(MACHINE, Blocks.AIR);
+				})
+				.thenSucceed();
+	}
+
+	/** Once for each state that has resin, the side of the hole kept. */
+	@GameTest(padding = APART)
+	public void treetapMillDrainsOneRubberWoodPerFiring(GameTestHelper helper) {
+		TreetapMillBlockEntity mill = treetapMill(helper);
+		for (RubberWoodBlock.Resin resin : new RubberWoodBlock.Resin[] {RubberWoodBlock.Resin.NATURAL, RubberWoodBlock.Resin.WET,
+				RubberWoodBlock.Resin.DRY}) {
+			wood(helper, FIRST, resin);
+			wood(helper, SECOND, resin);
+			turn(helper, mill);
+			checkResin(helper, FIRST, RubberWoodBlock.Resin.NONE);
+			helper.assertBlockProperty(FIRST, RubberWoodBlock.FACING, Direction.SOUTH);
+			checkResin(helper, SECOND, resin);
+			int thrown = lying(helper, Ic2Resources.STICKY_RESIN);
+			check(helper, thrown >= 1 && thrown <= 3, thrown + " resin of " + resin);
+			helper.getEntities(EntityTypes.ITEM).forEach(item -> {
+				check(helper, item.getItem().getCount() == 1, "a stack of " + item.getItem());
+				check(helper, item.blockPosition().equals(helper.absolutePos(FIRST.east())), "resin at " + item.blockPosition());
+			});
+			helper.killAllEntitiesOfClass(ItemEntity.class);
+			// the second one too, and then the rest of the area, so that the next round starts a new search
+			turn(helper, mill);
+			checkResin(helper, SECOND, RubberWoodBlock.Resin.NONE);
+			turn(helper, mill);
+			helper.killAllEntitiesOfClass(ItemEntity.class);
+		}
+		helper.succeed();
+	}
+
+	@GameTest(padding = APART)
+	public void treetapMillSkipsWoodWithoutResin(GameTestHelper helper) {
+		TreetapMillBlockEntity mill = treetapMill(helper);
+		wood(helper, EDGE, RubberWoodBlock.Resin.NONE);
+		helper.setBlock(FIRST, Blocks.OAK_LOG);
+		wood(helper, SECOND, RubberWoodBlock.Resin.WET);
+		turn(helper, mill);
+		checkResin(helper, EDGE, RubberWoodBlock.Resin.NONE);
+		checkResin(helper, SECOND, RubberWoodBlock.Resin.NONE);
+		helper.killAllEntitiesOfClass(ItemEntity.class);
+		turn(helper, mill);
+		check(helper, lying(helper, Ic2Resources.STICKY_RESIN) == 0, "resin from wood with none");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = LONGEST_TURN, padding = APART)
+	public void treetapMillFiresOneHundredTwentyThreeTicksAfterArming(GameTestHelper helper) {
+		TreetapMillBlockEntity mill = treetapMill(helper);
+		mill.mj().setStored(ONE_STEP);
+		checkFiresAfter(helper, mill, TREETAP_TICKS);
+	}
+
+	/** The first wood fills up again behind the search, which a search that started again would drain. */
+	@GameTest(padding = APART)
+	public void treetapMillSearchGoesOnAfterReload(GameTestHelper helper) {
+		TreetapMillBlockEntity mill = treetapMill(helper);
+		wood(helper, FIRST, RubberWoodBlock.Resin.WET);
+		wood(helper, SECOND, RubberWoodBlock.Resin.WET);
+		turn(helper, mill);
+		checkResin(helper, FIRST, RubberWoodBlock.Resin.NONE);
+		checkResin(helper, SECOND, RubberWoodBlock.Resin.WET);
+
+		wood(helper, FIRST, RubberWoodBlock.Resin.WET);
+		turn(helper, reload(helper, MACHINE, TreetapMillBlockEntity.class));
+		checkResin(helper, FIRST, RubberWoodBlock.Resin.WET);
+		checkResin(helper, SECOND, RubberWoodBlock.Resin.NONE);
+		helper.succeed();
+	}
+
+	/** The weather of the test level, as a test found it. */
+	private record Weather(int clearTime, boolean raining, int rainTime, float rainLevel) {
+		static Weather of(ServerLevel level) {
+			WeatherData weather = level.getWeatherData();
+			return new Weather(weather.getClearWeatherTime(), weather.isRaining(), weather.getRainTime(), level.getRainLevel(1.0F));
+		}
+
+		void putBack(ServerLevel level) {
+			WeatherData weather = level.getWeatherData();
+			weather.setClearWeatherTime(clearTime);
+			weather.setRaining(raining);
+			weather.setRainTime(rainTime);
+			level.setRainLevel(rainLevel);
+		}
+	}
+
+	private static RainmakerBlockEntity rainmaker(GameTestHelper helper) {
+		return place(helper, MACHINE, ForestryMills.RAINMAKER, RainmakerBlockEntity.class);
+	}
+
+	private static TreetapMillBlockEntity treetapMill(GameTestHelper helper) {
+		return place(helper, MACHINE, ForestryMills.TREETAP, TreetapMillBlockEntity.class);
+	}
+
+	/** Clicks the mill with the stack in hand, in survival, and gives how many are left. */
+	private static int click(GameTestHelper helper, ItemStack stack) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		helper.useBlock(MACHINE, player);
+		return player.getItemInHand(InteractionHand.MAIN_HAND).getCount();
+	}
+
+	private static void wood(GameTestHelper helper, BlockPos pos, RubberWoodBlock.Resin resin) {
+		helper.setBlock(pos, Ic2Resources.RUBBER_WOOD.defaultBlockState().setValue(RubberWoodBlock.RESIN, resin)
+				.setValue(RubberWoodBlock.FACING, Direction.SOUTH));
+	}
+
+	private static void checkResin(GameTestHelper helper, BlockPos pos, RubberWoodBlock.Resin expected) {
+		helper.assertBlockPresent(Ic2Resources.RUBBER_WOOD, pos);
+		helper.assertBlockProperty(pos, RubberWoodBlock.RESIN, expected);
+	}
+
 	private static ForesterBlockEntity forester(GameTestHelper helper, int catalyst) {
 		ForesterBlockEntity mill = place(helper, MACHINE, ForestryMills.FORESTER, ForesterBlockEntity.class);
 		mill.setItem(0, new ItemStack(ForestryMills.CATALYST, catalyst));
@@ -285,6 +529,11 @@ public final class ForestryMillGameTests {
 	private static void turn(GameTestHelper helper, MillBlockEntity mill) {
 		mill.mj().setStored(ONE_STEP);
 		run(helper, mill, 1);
+		finish(helper, mill);
+	}
+
+	/** Runs an armed mill, within one game tick, until it has fired. */
+	private static void finish(GameTestHelper helper, MillBlockEntity mill) {
 		check(helper, mill.charge() > 0, "the mill was not armed");
 		for (int tick = 0; tick < LONGEST_TURN && mill.charge() > 0; tick++) {
 			run(helper, mill, 1);
