@@ -79,13 +79,16 @@ public class GunPedestalEntity extends Entity {
 	/**
 	 * The {@link PlacedDeviceItem.Placer} of the pedestal's item. On a snow layer the block under it
 	 * is the support; a plant clicked in its own cell is no support.
+	 *
+	 * <p>The original asks one question here and another each tick ({@link #holdsUp}); among opaque
+	 * cubes the answers differ for TNT only: no pedestal is placed on it, but one whose support becomes
+	 * TNT stays.
 	 */
 	static boolean place(ServerLevel level, BlockPos cell, Direction face, UseOnContext context) {
 		BlockPos clicked = context.getClickedPos();
 		boolean onPlant = cell.equals(clicked) && !level.getBlockState(clicked).is(Blocks.SNOW);
 		BlockPos below = cell.below();
-		BlockState support = level.getBlockState(below);
-		boolean solid = !onPlant && (support.isRedstoneConductor(level, below) || support.is(Blocks.GLOWSTONE));
+		boolean solid = !onPlant && holdsUp(level, below) && !level.getBlockState(below).is(Blocks.TNT);
 		Vec3 spot = Vec3.atBottomCenterOf(cell);
 		boolean occupied = !level.getEntitiesOfClass(GunPedestalEntity.class, AABB.ofSize(spot, 1.0, 1.0, 1.0),
 				other -> other.distanceToSqr(spot) < PedestalRule.SPACING * PedestalRule.SPACING).isEmpty();

@@ -92,6 +92,28 @@ public class PortalGunGearGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A sea lantern and shroomlight, full opaque blocks of today's game, take a pedestal and keep it.
+	 * TNT takes none, but a pedestal whose support becomes TNT stays.
+	 */
+	@GameTest
+	public void placingAndStayingAskForTheSameSupport(GameTestHelper helper) {
+		for (Block block : List.of(Blocks.SEA_LANTERN, Blocks.SHROOMLIGHT)) {
+			helper.setBlock(SUPPORT, block);
+			check(helper, use(helper, SUPPORT, Direction.UP, 0.0F), "refused on " + block);
+			GunPedestalEntity pedestal = pedestalAt(helper, SUPPORT.above());
+			pedestal.tick();
+			check(helper, !pedestal.isRemoved(), "it did not stay on " + block);
+			helper.setBlock(SUPPORT, Blocks.TNT);
+			pedestal.tick();
+			check(helper, !pedestal.isRemoved(), "it did not stay on TNT");
+			pedestal.discard();
+			refused(helper, SUPPORT, Direction.UP, SUPPORT.above());
+		}
+		helper.setBlock(SUPPORT, Blocks.AIR);
+		helper.succeed();
+	}
+
 	/** The player's yaw, to the nearest quarter turn, less a quarter turn. */
 	@GameTest
 	public void pedestalFacesTheQuarterTurnOfThePlayer(GameTestHelper helper) {

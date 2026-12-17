@@ -34,7 +34,7 @@ public final class PedestalRule {
 	 * Whether a pedestal may be placed.
 	 *
 	 * @param topFace                   the clicked face is the top one
-	 * @param supportSolidOrGlowstone   the block under the pedestal is solid or is glowstone
+	 * @param supportSolidOrGlowstone   the block under the pedestal is a full opaque one, glowstone included, TNT not
 	 * @param otherPedestalWithin02     another pedestal stands closer than {@link #SPACING}
 	 * @param cellAboveOpaque           the pedestal's cell holds an opaque full block
 	 * @param secondCellAboveOpaque     the cell above that one holds an opaque full block
