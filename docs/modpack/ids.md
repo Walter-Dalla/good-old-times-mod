@@ -1052,6 +1052,16 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:dissolving_field_emitter` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:dissolving_field_emitter` | item | `portalgun` | portalgun-devices |
+| `good-old-times:dissolving_field` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:signal_indicator` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:signal_indicator` | item | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | item | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | entidade de bloco | `portalgun` | portalgun-devices |
+
+Payloads da área: `good-old-times:launch_plate_open` (do servidor para o cliente, abre as opções de uma plataforma de salto), `good-old-times:launch_plate_set` (do cliente para o servidor, as opções escolhidas), `good-old-times:test_checkpoint_open` (do servidor para o cliente, abre as opções de um ponto de controle) e `good-old-times:test_checkpoint_set` (do cliente para o servidor, as opções escolhidas).
 
 ### Portal Gun: cubos
 
@@ -1081,6 +1091,11 @@ Entidade da área: `good-old-times:energy_pellet` (a esfera de energia que o lan
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:guard_turret` | item | `portalgun` | portalgun-devices |
+| `good-old-times:singing_turret` | item | `portalgun` | portalgun-devices |
+| `good-old-times:faulty_turret` | item | `portalgun` | portalgun-devices |
+
+Entidades da área: `good-old-times:test_turret` (as três torretas, com o tipo nos dados; chaves salvas `kind`, que é `guard`, `singing` ou `faulty`, e `body_yaw`, o ângulo do corpo em graus; `PortalGunTurrets.TEST_TURRET`) e `good-old-times:turret_bullet` (a bala da torreta de guarda, não salva com o mundo; `PortalGunTurrets.TURRET_BULLET`); pacote `portalgun`, execução portalgun-devices.
 
 ### MusicBox
 

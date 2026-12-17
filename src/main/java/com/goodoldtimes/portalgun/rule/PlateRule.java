@@ -31,6 +31,9 @@ public final class PlateRule {
 	private static final double HORIZONTAL_DRAG = 0.98;
 	private static final double LIVING_VERTICAL = 0.5;
 	private static final double OTHER_VERTICAL = 0.36;
+	private static final double AIR_GRAVITY = 0.08;
+	private static final float AIR_HORIZONTAL_DRAG = 0.91F;
+	private static final float AIR_VERTICAL_DRAG = 0.98F;
 
 	private PlateRule() {
 	}
@@ -142,6 +145,16 @@ public final class PlateRule {
 			case 4 -> new Launch(along, vy, 0.0);
 			default -> throw new IllegalArgumentException("type " + type);
 		};
+	}
+
+	/**
+	 * The speed a living body launched in the air first moves with. The original's contact came before
+	 * the gravity and the drag of the same tick; the game now applies both before the contact, so a
+	 * launch takes them here. A body in a liquid, or one that is not living, keeps {@link #launch}.
+	 */
+	public static Launch afterAirTick(Launch launch) {
+		return new Launch(launch.vx() * AIR_HORIZONTAL_DRAG, (launch.vy() - AIR_GRAVITY) * AIR_VERTICAL_DRAG,
+				launch.vz() * AIR_HORIZONTAL_DRAG);
 	}
 
 	/**

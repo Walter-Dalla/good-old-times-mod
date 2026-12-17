@@ -31,7 +31,8 @@ Dois emissores presos em paredes opostas formam entre si um véu que fecha os po
 - **Emissor.** Só se coloca na face lateral de um bloco sólido (nunca em folhas nem em líquido). O eixo do campo é o que sai dessa parede. Dureza 0,5; solta-se como item.
 - **Formar o campo.** Ao ser colocado, o emissor procura em linha reta, para longe da parede, outro emissor do mesmo eixo. Só passa por células com ar, fogo ou camada de neve. O vão entre os dois pode ter de 0 a 13 células; a primeira coisa diferente no caminho encerra a busca. Achado o par, todas as células do vão viram véu (inclusive as que tinham fogo ou neve) e o som de ligar toca nas duas pontas. Com vão 0 não há o que preencher, mas o som toca.
 - **Véu.** Sem colisão, emite luz 10, não pode ser quebrado e não solta nada.
-- **Continuar de pé.** O emissor precisa de um bloco sólido em pelo menos um dos dois lados ao longo do seu eixo. Cada célula de véu precisa de um emissor ou de véu nos dois lados ao longo do eixo (neste caso, de qualquer eixo). Como cada célula confere quando um vizinho muda, tirar uma delas desfaz a fileira inteira, célula por célula, com o som de desligar junto aos emissores.
+- **Continuar de pé.** O emissor precisa de um bloco sólido em pelo menos um dos dois lados ao longo do seu eixo. Cada célula de véu precisa de um emissor ou de véu nos dois lados ao longo do eixo (neste caso, de qualquer eixo). Como cada célula confere quando um vizinho muda, tirar uma delas desfaz a fileira inteira, célula por célula. O som de desligar toca em cada ponta cujo emissor ainda está lá ou estava ligado: uma vez quando se quebra um emissor, duas (uma por ponta) quando some a parede de um deles.
+- **Areia.** Areia, areia vermelha ou cascalho logo acima de um emissor ou de uma célula de véu cai quando um vizinho deles muda.
 - **Emissor ligado.** Um emissor age sobre quem o toca como uma célula de véu quando há véu ou emissor do seu eixo encostado nele ao longo do eixo, ou quando há blocos sólidos nos dois lados ao longo do eixo.
 - **Efeito num jogador.** Para cada arma de portais no inventário, fecham-se todos os portais abertos do par dela; a arma de cor única fecha só os da sua cor. Se algo fechou, toca o som de reinício e o braço dá meio tranco. Uma arma caída no chão faz o mesmo ao tocar o véu, sem o tranco, e continua existindo.
 - **Projétil.** Um tiro de portal que entra no véu se desfaz em faíscas.
@@ -47,6 +48,7 @@ A plataforma ocupa duas células, como um portal, e arremessa o que encosta nela
 - **Tipo.** No chão e no teto, pela direção do olhar: −x dá o tipo 2, −z o 1, +x o 4, +z o 3. Na parede, pela face clicada, como num portal.
 - **Continuar de pé.** Cada célula precisa de um bloco opaco inteiro do lado do apoio e não pode ter água nem lava; no chão, também não pode haver um pedestal a menos de 0,4. Se uma célula sai, a outra sai junto.
 - **Item.** Quebrar qualquer das duas células solta um único item da plataforma, seja quem for que a quebrou, inclusive no modo criativo.
+- **Bloco.** Sem colisão, dureza 0,5, som de metal e luz 7; a água não a leva. Areia, areia vermelha ou cascalho logo acima de uma das células cai quando a plataforma é colocada ou quando um vizinho dela muda.
 - **Quem é arremessado.** Qualquer entidade que entre na célula, menos o pedestal, flechas, o projétil da arma, pinturas e o que um jogador estiver segurando. A entidade precisa estar centrada, a menos de 0,45 do centro. Além disso:
   - no chão, com os pés no máximo 0,15 acima do piso da célula, ou caindo rápido o bastante para alcançá-lo neste tique;
   - no teto e na parede, a mesma condição de quem atravessa um portal (`portal-gun-travessia.md`, § Quando passa).
@@ -59,6 +61,7 @@ A plataforma ocupa duas células, como um portal, e arremessa o que encosta nela
 | Outra entidade | força × 0,33 × 0,98 | força × 0,36 |
 
 - **Direção.** A horizontal segue o tipo: 1 para −z, 2 para −x, 3 para +z, 4 para +x. Na parede, os tipos 1 e 3 se invertem, de modo que a plataforma sempre empurra para longe da parede. A vertical é para cima, e para baixo só no teto. O arremesso substitui a velocidade que a entidade tinha.
+- **Seres vivos no ar.** No original, a gravidade e o atrito do tique agiam depois do contato; agora agem antes. Por isso o arremesso de um ser vivo, jogador incluído, já sai com um tique deles: horizontal × 0,91 e vertical (v − 0,08) × 0,98. Dentro de água ou lava, e para o que não é vivo, vale a velocidade sem esse desconto.
 - **Depois.** Toca o som de arremesso e as duas células mostram a animação por 40 tiques. A distância de queda da entidade é zerada quando ela para de subir.
 - **Redstone.** Com a opção "precisa de redstone" ligada (desligada ao ser colocada), só arremessa se uma das duas células recebe sinal.
 - **Tela.** Clicar sem agachar abre as opções: as duas forças e a de redstone, que valem para as duas células. A força 0 não é oferecida na horizontal de uma plataforma de parede nem na vertical de uma de chão ou teto, onde o botão mostra "-" desativado. As forças de 1 a 5 continuam disponíveis nesses eixos e têm efeito.
@@ -160,7 +163,7 @@ Botas com a proteção das de diamante (3 pontos de armadura) que nunca se gasta
 
 ## Indicador de sinal
 
-Uma placa fina presa à face lateral de um bloco opaco. Fica acesa enquanto o bloco atrás dela recebe sinal de redstone, ou quando esse bloco está sobre uma pedra luminosa que recebe sinal forte. Só mostra o estado, não emite sinal. Solta-se como item quando perde o apoio.
+Uma placa fina presa à face lateral de um bloco opaco. Fica acesa enquanto o bloco atrás dela recebe sinal de redstone, ou quando esse bloco está sobre uma pedra luminosa que recebe sinal forte. O sinal é lido a cada tique, sem esperar o aviso de um vizinho. Só mostra o estado, não emite sinal. Sai quando perde o apoio. Solta um único item seja como for que saia, inclusive quebrada no modo criativo. Dureza 0,3, som de metal e luz 7, acesa ou apagada; nem pistão nem água a tiram do lugar. Areia, areia vermelha ou cascalho logo acima cai quando ela é colocada ou quando um vizinho dela muda.
 
 ## Rádio
 

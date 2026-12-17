@@ -37,6 +37,12 @@ class PlateRuleTest {
 	}
 
 	@Test
+	void aLivingThingInTheAirTakesOneTickOfGravityAndDrag() {
+		assertLaunch(0.0, 1.3916000270843505, 2.6754000771045683, PlateRule.afterAirTick(PlateRule.launch(FLOOR, 3, 3, 3, true)));
+		assertLaunch(0.0, -1.5484000301361085, 2.6754000771045683, PlateRule.afterAirTick(PlateRule.launch(CEILING, 3, 3, 3, true)));
+	}
+
+	@Test
 	void anItemLaunchSpeeds() {
 		assertLaunch(0.0, 1.08, 0.9702, PlateRule.launch(FLOOR, 3, 3, 3, false));
 		assertLaunch(1.617, 0.0, 0.0, PlateRule.launch(WALL, 4, 5, 0, false));
