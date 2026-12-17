@@ -101,3 +101,4 @@ Ao recarregar o mundo, o moinho continua o giro e a procura de onde parou.
 - **Furo vazio também dá resina** ao moinho de seiva, e o tronco natural sem furo também. Com a Torneira de Seiva do IC2, o tronco sem furo não dá nada, e insistir num furo vazio pode fechá-lo.
 - **Mudas novas:** o silvicultor aceita as mudas de madeiras que não existiam na 1.2.5. A conferência é sempre no bloco da muda: se a árvore não deixa um tronco ali, o catalisador não é gasto e a procura segue.
 - **Cantos da procura:** o canto de início da área nunca é olhado (`forestry-cultivo.md`, seção Varredura da área).
+- **Carga adiantada no desenho:** entre duas sincronizações o cliente gira o moinho por conta própria, e pode mostrar a carga subir ou zerar uma atualização antes do servidor. No original a carga só mudava no servidor. É só o desenho: cada envio do servidor substitui o que o cliente tinha, e só o servidor dispara.

@@ -972,6 +972,19 @@ Payloads da área: `good-old-times:logistics_open_order` (abrir a tela de pedido
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:forester` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:forester` | item | `forestry` | forestry-cultivation |
+| `good-old-times:forester` | entidade de bloco | `forestry` | forestry-cultivation |
+| `good-old-times:forester` | menu | `forestry` | forestry-cultivation |
+| `good-old-times:rainmaker` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:rainmaker` | item | `forestry` | forestry-cultivation |
+| `good-old-times:rainmaker` | entidade de bloco | `forestry` | forestry-cultivation |
+| `good-old-times:forestry_treetap` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:forestry_treetap` | item | `forestry` | forestry-cultivation |
+| `good-old-times:forestry_treetap` | entidade de bloco | `forestry` | forestry-cultivation |
+| `good-old-times:catalyst` | item | `forestry` | forestry-cultivation |
+| `good-old-times:iodine_charge` | item | `forestry` | forestry-cultivation |
+| `good-old-times:dissipation_charge` | item | `forestry` | forestry-cultivation |
 
 ### Portal Gun
 
