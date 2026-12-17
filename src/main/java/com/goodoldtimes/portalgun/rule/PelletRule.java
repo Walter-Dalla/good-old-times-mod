@@ -241,7 +241,7 @@ public final class PelletRule {
 		return new Point(2.0 * along * alongX - vx, vy, 2.0 * along * alongZ - vz);
 	}
 
-	/** The side (from corner i to corner i + 1) the line of flight meets nearest to the pellet, or 0. */
+	/** The side (from corner i to corner i + 1) the line of flight meets nearest to the pellet, or 0 when there is none or two are as near (a corner). */
 	private static int sideMet(double x, double z, double vx, double vz, double[] cornerX, double[] cornerZ) {
 		double slope = (z + vz - z) / (x + vx - x);
 		if (Double.isInfinite(slope)) {
@@ -249,17 +249,21 @@ public final class PelletRule {
 			return sideMet(z, x, vz, vx, cornerZ, cornerX);
 		}
 		int nearest = 0;
-		double nearestDistance = Double.POSITIVE_INFINITY;
+		float nearestDistance = Float.POSITIVE_INFINITY;
 		for (int i = 0; i < 4; i++) {
 			int j = (i + 1) % 4;
 			float sideSlope = (float) ((cornerZ[i] - cornerZ[j]) / (cornerX[i] - cornerX[j]));
 			float meetX = (float) ((z - slope * x + sideSlope * cornerX[i] - cornerZ[i]) / (sideSlope - slope));
 			float meetZ = (float) (sideSlope * (meetX - cornerX[i]) + cornerZ[i]);
 			if (between(meetX, cornerX[i], cornerX[j]) && between(meetZ, cornerZ[i], cornerZ[j])) {
-				double distance = Math.hypot(x - meetX, z - meetZ);
+				double offX = x - meetX;
+				double offZ = z - meetZ;
+				float distance = (float) Math.sqrt(offX * offX + offZ * offZ);
 				if (distance < nearestDistance) {
 					nearest = i;
 					nearestDistance = distance;
+				} else if (distance == nearestDistance) {
+					nearest = 0;
 				}
 			}
 		}

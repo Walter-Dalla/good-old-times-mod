@@ -188,6 +188,15 @@ class PelletRuleTest {
 	}
 
 	@Test
+	void onACornerTheFirstSideTurnsThePellet() {
+		assertPoint(new Point(0, 0, S), PelletRule.bounceOffCube(-1.5, 0, S, 0, 0, 45F));
+		assertPoint(new Point(S, 0, 0), PelletRule.bounceOffCube(0, -1.5, 0, 0, S, 45F));
+		assertPoint(new Point(0, 0, -S), PelletRule.bounceOffCube(1.5, 0, -S, 0, 0, 45F));
+		assertPoint(new Point(-S, 0, 0), PelletRule.bounceOffCube(0, 1.5, 0, 0, -S, 45F));
+		assertPoint(new Point(0, 0, -S), PelletRule.bounceOffCube(-1.5, 0, S, 0, 0, 135F));
+	}
+
+	@Test
 	void aSteepPelletTurnsBackUpFromACube() {
 		assertPoint(new Point(0.05, S, 0.04), PelletRule.bounceOffCube(0, 0, 0.05, -S, 0.04, 30F));
 	}
