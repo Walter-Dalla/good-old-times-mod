@@ -1,14 +1,25 @@
 package com.goodoldtimes.portalgun;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.portalgun.rule.PlateRule;
 import com.goodoldtimes.portalgun.rule.PortalPlane;
+import com.goodoldtimes.portalgun.rule.TravelRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -17,6 +28,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * One cell of a launch plate ({@code docs/modpack/portal-gun-dispositivos.md}, section "Plataforma de
@@ -37,6 +50,10 @@ public class LaunchPlateBlockEntity extends BlockEntity {
 	private int horizontal = PlateRule.DEFAULT_HORIZONTAL;
 	private int vertical = PlateRule.DEFAULT_VERTICAL;
 	private boolean needsPower;
+	/** Ticks since the launch the cell shows; not saved: a world loaded meanwhile shows it from the start. */
+	private int shown;
+	/** Entities launched from this cell that still rise; not saved. */
+	private final List<Entity> rising = new ArrayList<>();
 
 	public LaunchPlateBlockEntity(BlockPos pos, BlockState state) {
 		super(PortalGunFixtures.LAUNCH_PLATE_BLOCK_ENTITY, pos, state);
@@ -87,11 +104,90 @@ public class LaunchPlateBlockEntity extends BlockEntity {
 		return needsPower;
 	}
 
-	/** A cell with no other one (placed by a command) goes away. */
+	/**
+	 * An entity touches the cell. When the plate may launch and the entity is well placed
+	 * ({@link PlateRule#suitable}), one that stands on the ground at a floor or wall plate is lifted
+	 * off it, and the next contact launches it; any other is launched now.
+	 */
+	void touch(ServerLevel level, Entity entity) {
+		LaunchPlateBlockEntity other = other();
+		if (other == null || !PlateRule.needsPowerMet(needsPower, level.hasNeighborSignal(worldPosition) || level.hasNeighborSignal(other.worldPosition))) {
+			return;
+		}
+		Vec3 speed = PortalTravel.movement(entity);
+		AABB box = entity.getBoundingBox();
+		TravelRule.Body body = new TravelRule.Body(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, speed.x, speed.y, speed.z);
+		if (!PlateRule.suitable(plane, worldPosition.getY() > other.worldPosition.getY(), worldPosition.getX(), worldPosition.getY(),
+				worldPosition.getZ(), body)) {
+			return;
+		}
+		double lift = PlateRule.lift(plane.set(), entity.onGround());
+		if (lift > 0.0) {
+			// For a player this tells the client, which keeps its own position.
+			entity.teleportTo(entity.getX(), entity.getY() + lift, entity.getZ());
+			entity.setOnGround(false);
+			return;
+		}
+		launch(level, entity);
+		show(level);
+		other.show(level);
+	}
+
+	private void launch(ServerLevel level, Entity entity) {
+		PlateRule.Launch launch = PlateRule.launch(plane.set(), plane.type(), horizontal, vertical, entity instanceof LivingEntity);
+		if (entity instanceof LivingEntity && !entity.isInWater() && !entity.isInLava()) {
+			launch = PlateRule.afterAirTick(launch);
+		}
+		entity.setDeltaMovement(launch.vx(), launch.vy(), launch.vz());
+		entity.needsSync = true;
+		if (entity instanceof FallingBlockEntity falling) {
+			// Its age starts again, so that a long flight does not break it.
+			falling.time = 2;
+		}
+		if (entity instanceof ServerPlayer player) {
+			player.connection.send(new ClientboundSetEntityMotionPacket(player));
+			// Until the client reports again, the server reads the launch, not the speed the player came with.
+			player.setKnownMovement(player.getDeltaMovement());
+		}
+		level.playSound(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, PortalGunSounds.PLATE_LAUNCH,
+				SoundSource.BLOCKS, PortalGunSounds.VOLUME_PLATE_LAUNCH, 1.0F);
+		if (!rising.contains(entity)) {
+			rising.add(entity);
+		}
+	}
+
+	/** Shows a launch from its first tick, also when one is being shown. */
+	private void show(ServerLevel level) {
+		shown = 0;
+		setLaunching(level, true);
+	}
+
+	private void setLaunching(Level level, boolean launching) {
+		if (getBlockState().getValue(LaunchPlateBlock.LAUNCHING) != launching) {
+			level.setBlock(worldPosition, getBlockState().setValue(LaunchPlateBlock.LAUNCHING, launching), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	/**
+	 * A cell with no other one (placed by a command) goes away. The shown launch ends after
+	 * {@link PlateRule#ANIMATION} ticks, and each launched entity has its fall distance cleared once,
+	 * when it stops rising.
+	 */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, LaunchPlateBlockEntity plate) {
 		if (plate.pair == null) {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			return;
 		}
+		if (state.getValue(LaunchPlateBlock.LAUNCHING) && ++plate.shown >= PlateRule.ANIMATION) {
+			plate.setLaunching(level, false);
+		}
+		plate.rising.removeIf(entity -> {
+			boolean done = entity.isRemoved() || PortalTravel.movement(entity).y <= 0.0;
+			if (done) {
+				entity.resetFallDistance();
+			}
+			return done;
+		});
 	}
 
 	/** Whatever removes the plate, its top cell drops the one item; the other cell follows by the neighbour change. */

@@ -61,6 +61,7 @@ A plataforma ocupa duas células, como um portal, e arremessa o que encosta nela
 | Outra entidade | força × 0,33 × 0,98 | força × 0,36 |
 
 - **Direção.** A horizontal segue o tipo: 1 para −z, 2 para −x, 3 para +z, 4 para +x. Na parede, os tipos 1 e 3 se invertem, de modo que a plataforma sempre empurra para longe da parede. A vertical é para cima, e para baixo só no teto. O arremesso substitui a velocidade que a entidade tinha.
+- **Seres vivos no ar.** No original, a gravidade e o atrito do tique agiam depois do contato; agora agem antes. Por isso o arremesso de um ser vivo, jogador incluído, já sai com um tique deles: horizontal × 0,91 e vertical (v − 0,08) × 0,98. Dentro de água ou lava, e para o que não é vivo, vale a velocidade sem esse desconto.
 - **Depois.** Toca o som de arremesso e as duas células mostram a animação por 40 tiques. A distância de queda da entidade é zerada quando ela para de subir.
 - **Redstone.** Com a opção "precisa de redstone" ligada (desligada ao ser colocada), só arremessa se uma das duas células recebe sinal.
 - **Tela.** Clicar sem agachar abre as opções: as duas forças e a de redstone, que valem para as duas células. A força 0 não é oferecida na horizontal de uma plataforma de parede nem na vertical de uma de chão ou teto, onde o botão mostra "-" desativado. As forças de 1 a 5 continuam disponíveis nesses eixos e têm efeito.

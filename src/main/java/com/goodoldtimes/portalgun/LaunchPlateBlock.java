@@ -8,6 +8,11 @@ import com.goodoldtimes.portalgun.rule.PlateRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.decoration.HangingEntity;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -88,6 +93,19 @@ public class LaunchPlateBlock extends BaseEntityBlock {
 		if (level.getBlockEntity(pos) instanceof LaunchPlateBlockEntity plate && plate.pair() != null
 				&& (plate.other() == null || !canStay(level, pos, state.getValue(FACE)))) {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE_ALL);
+		}
+	}
+
+	/**
+	 * Anything that touches the cell may be launched, but for the gun's shot, arrows, paintings and
+	 * other hanging entities.
+	 */
+	@Override
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects,
+			boolean intersects) {
+		if (level instanceof ServerLevel server && !(entity instanceof PortalProjectileEntity) && !(entity instanceof AbstractArrow)
+				&& !(entity instanceof HangingEntity) && level.getBlockEntity(pos) instanceof LaunchPlateBlockEntity plate) {
+			plate.touch(server, entity);
 		}
 	}
 

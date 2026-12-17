@@ -9,10 +9,12 @@ import com.goodoldtimes.portalgun.LaunchPlateBlockEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
 import com.goodoldtimes.portalgun.PortalNetwork;
+import com.goodoldtimes.portalgun.PortalProjectileEntity;
 import com.goodoldtimes.portalgun.SignalIndicatorBlock;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.FieldRule;
 import com.goodoldtimes.portalgun.rule.GunRule;
+import com.goodoldtimes.portalgun.rule.PlateRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.PortalPlane;
@@ -25,15 +27,19 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -421,6 +427,161 @@ public class PortalGunFixturesGameTests {
 		check(helper, helper.absolutePos(first).equals(loaded.pair()), "pair " + loaded.pair());
 		check(helper, loaded.horizontal() == 5 && loaded.vertical() == 1 && loaded.needsPower(), "options from " + tag);
 		helper.succeed();
+	}
+
+	/**
+	 * An item resting on a floor plate is first lifted by the rule's lift, then leaves with exactly the
+	 * rule's speed; both cells show the launch and stop after the rule's time.
+	 */
+	@GameTest(maxTicks = 80)
+	public void floorPlateThrowsAnItemWithTheRuleSpeeds(GameTestHelper helper) {
+		BlockPos first = floorPlate(helper);
+		ItemEntity item = plateItem(helper, first);
+		double y = item.getY();
+		item.setOnGround(true);
+		touch(helper, first, item);
+		check(helper, Math.abs(item.getY() - y - PlateRule.LIFT_FLOOR) < 1.0E-6 && !item.onGround(), "lifted by " + (item.getY() - y));
+		check(helper, item.getDeltaMovement().lengthSqr() == 0.0, "launched on the first contact: " + item.getDeltaMovement());
+		helper.assertBlockProperty(first, LaunchPlateBlock.LAUNCHING, false);
+
+		item.setDeltaMovement(0.3, -0.2, 0.1);
+		touch(helper, first, item);
+		checkLaunch(helper, item, PlateRule.launch(PortalPlane.FLOOR, 3, PlateRule.DEFAULT_HORIZONTAL, PlateRule.DEFAULT_VERTICAL, false));
+		helper.assertBlockProperty(first, LaunchPlateBlock.LAUNCHING, true);
+		helper.assertBlockProperty(first.south(), LaunchPlateBlock.LAUNCHING, true);
+		item.discard();
+		helper.startSequence()
+				.thenIdle(PlateRule.ANIMATION - 3)
+				.thenExecute(() -> helper.assertBlockProperty(first, LaunchPlateBlock.LAUNCHING, true))
+				.thenIdle(6)
+				.thenExecute(() -> {
+					helper.assertBlockProperty(first, LaunchPlateBlock.LAUNCHING, false);
+					helper.assertBlockProperty(first.south(), LaunchPlateBlock.LAUNCHING, false);
+				})
+				.thenSucceed();
+	}
+
+	/** With the redstone option on, nothing is thrown until either cell has a signal: here the one that is not touched. */
+	@GameTest
+	public void plateThatNeedsRedstoneWaitsForPower(GameTestHelper helper) {
+		BlockPos first = floorPlate(helper);
+		plateAt(helper, first).setOptions(3, 3, true);
+		plateAt(helper, first.south()).setOptions(3, 3, true);
+		ItemEntity item = plateItem(helper, first);
+		touch(helper, first, item);
+		check(helper, item.getDeltaMovement().lengthSqr() == 0.0, "launched with no signal: " + item.getDeltaMovement());
+		helper.setBlock(first.south(2), Blocks.REDSTONE_BLOCK);
+		touch(helper, first, item);
+		checkLaunch(helper, item, PlateRule.launch(PortalPlane.FLOOR, 3, 3, 3, false));
+		helper.succeed();
+	}
+
+	/** A living entity in the air leaves with the rule's speed after one tick of gravity and drag, a player's server side included. */
+	@GameTest
+	public void livingThingsLeaveWithOneTickOfDrag(GameTestHelper helper) {
+		BlockPos first = floorPlate(helper);
+		PlateRule.Launch expected = PlateRule.afterAirTick(PlateRule.launch(PortalPlane.FLOOR, 3, 3, 3, true));
+		Vec3 at = helper.absoluteVec(Vec3.atBottomCenterOf(first));
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, Vec3.atBottomCenterOf(first));
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setPos(at);
+		for (Entity entity : List.of(cow, player)) {
+			entity.setOnGround(false);
+			touch(helper, first, entity);
+			checkLaunch(helper, entity, expected);
+		}
+		Vec3 known = player.getKnownMovement();
+		check(helper, known.equals(player.getDeltaMovement()), "the server reads " + known + " for the player");
+		cow.discard();
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/**
+	 * A cow thrown straight up by the weakest plate, with a fall distance that would hurt it: the plate
+	 * clears it once the cow stops rising, so the landing on the stone does not hurt. The way down
+	 * from the top still counts, as in the original.
+	 */
+	@GameTest(maxTicks = 100)
+	public void launchedCowLandsUnhurt(GameTestHelper helper) {
+		BlockPos first = floorPlate(helper);
+		plateAt(helper, first).setOptions(0, 1, false);
+		plateAt(helper, first.south()).setOptions(0, 1, false);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, Vec3.atBottomCenterOf(first));
+		float health = cow.getHealth();
+		boolean[] thrown = {false};
+		helper.onEachTick(() -> {
+			double vy = cow.getDeltaMovement().y;
+			if (!thrown[0] && vy > 0.2) {
+				thrown[0] = true;
+				cow.fallDistance = 20.0;
+			}
+			// On its way down the plate goes, so that the cow lands on the stone instead of flying again.
+			if (thrown[0] && vy < -0.2 && helper.getBlockState(first).is(PortalGunFixtures.LAUNCH_PLATE)) {
+				helper.setBlock(first, Blocks.AIR);
+			}
+		});
+		helper.succeedWhen(() -> {
+			check(helper, thrown[0] && helper.getBlockState(first).isAir(), "the cow has not flown");
+			check(helper, cow.onGround(), "the cow is in the air");
+			check(helper, cow.isAlive() && cow.getHealth() == health, "health " + cow.getHealth() + " of " + health);
+		});
+	}
+
+	/** A plate on a ceiling launches at once, with no lift, and downwards; it wants the entity against it. */
+	@GameTest
+	public void ceilingPlatePushesDown(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BlockPos first = new BlockPos(3, 3, 3);
+		helper.setBlock(first.above(), Blocks.STONE);
+		helper.setBlock(first.above().south(), Blocks.STONE);
+		plate(helper, player, first.above(), Direction.DOWN, 0.0F, 0.0F);
+		ItemEntity item = plateItem(helper, first);
+		touch(helper, first, item);
+		check(helper, item.getDeltaMovement().lengthSqr() == 0.0, "launched away from the ceiling");
+		item.setDeltaMovement(0.0, 0.9, 0.0);
+		item.setOnGround(true);
+		touch(helper, first, item);
+		PlateRule.Launch expected = PlateRule.launch(PortalPlane.CEILING, 3, 3, 3, false);
+		check(helper, expected.vy() < 0.0, "the rule pushes up: " + expected);
+		checkLaunch(helper, item, expected);
+		helper.succeed();
+	}
+
+	/** An arrow and the gun's shot keep their speed in a plate cell. */
+	@GameTest
+	public void plateIgnoresAnArrow(GameTestHelper helper) {
+		BlockPos first = floorPlate(helper);
+		Vec3 at = helper.absoluteVec(Vec3.atBottomCenterOf(first));
+		Arrow arrow = new Arrow(EntityTypes.ARROW, helper.getLevel());
+		PortalProjectileEntity shot = new PortalProjectileEntity(PortalGun.PORTAL_PROJECTILE, helper.getLevel());
+		for (Entity entity : List.of(arrow, shot)) {
+			entity.setPos(at);
+			entity.setDeltaMovement(0.0, -0.5, 0.0);
+			touch(helper, first, entity);
+			check(helper, entity.getDeltaMovement().equals(new Vec3(0.0, -0.5, 0.0)), entity + " left with " + entity.getDeltaMovement());
+		}
+		helper.assertBlockProperty(first, LaunchPlateBlock.LAUNCHING, false);
+		helper.succeed();
+	}
+
+	/** A plate on stone whose cells are (3, 2, 3) and (3, 2, 4), so of type 3; returns the first. */
+	private static BlockPos floorPlate(GameTestHelper helper) {
+		BlockPos first = new BlockPos(3, 2, 3);
+		floor(helper, 3, 3, 2);
+		plate(helper, helper.makeMockPlayer(GameType.SURVIVAL), first.below(), Direction.UP, 0.0F, 0.0F);
+		return first;
+	}
+
+	/** An item with no speed on the bottom of {@code cell}, not added to the level: only {@link #touch} acts on it. */
+	private static ItemEntity plateItem(GameTestHelper helper, BlockPos cell) {
+		Vec3 at = helper.absoluteVec(Vec3.atBottomCenterOf(cell));
+		return new ItemEntity(helper.getLevel(), at.x, at.y, at.z, new ItemStack(Items.STONE), 0.0, 0.0, 0.0);
+	}
+
+	private static void checkLaunch(GameTestHelper helper, Entity entity, PlateRule.Launch expected) {
+		Vec3 speed = entity.getDeltaMovement();
+		check(helper, speed.equals(new Vec3(expected.vx(), expected.vy(), expected.vz())), "speed " + speed + ", not " + expected);
 	}
 
 	/** Stone under a square of cells {@code radius} around (x, z), its top at y 2. */
