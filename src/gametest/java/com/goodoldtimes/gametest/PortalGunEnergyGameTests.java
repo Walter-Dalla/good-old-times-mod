@@ -38,11 +38,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
@@ -430,6 +432,22 @@ public class PortalGunEnergyGameTests {
 			helper.getLevel().getServer().getPlayerList().remove(player);
 			helper.killAllEntitiesOfClass(PelletEntity.class);
 		}
+		helper.succeed();
+	}
+
+	/** A pellet taken to another dimension keeps its bounces and forgets its launcher, whose position is another block there. */
+	@GameTest
+	public void pelletForgetsItsLauncherInAnotherDimension(GameTestHelper helper) {
+		PelletEntity pellet = launch(helper, new BlockPos(3, 2, 1));
+		pellet.turnBack();
+		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+		Entity moved = pellet.teleport(new TeleportTransition(nether, new Vec3(0.5, 100.0, 0.5), Vec3.ZERO, 0.0F, 0.0F, TeleportTransition.DO_NOTHING));
+		check(helper, pellet.isRemoved() && moved instanceof PelletEntity && moved.level() == nether, "moved to " + moved);
+		TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, nether.registryAccess());
+		moved.saveWithoutId(saved);
+		moved.discard();
+		CompoundTag tag = saved.buildResult();
+		check(helper, !tag.contains("launcher") && tag.getIntOr("bounces", 0) == 1, "saved " + tag);
 		helper.succeed();
 	}
 

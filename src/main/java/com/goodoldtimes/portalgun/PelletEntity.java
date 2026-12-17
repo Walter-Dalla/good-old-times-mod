@@ -238,7 +238,20 @@ public class PelletEntity extends Entity {
 		entityData.set(FADE, fade.ticks());
 	}
 
-	/** The pellet ends with its sound and its launcher starts the refire delay. */
+	/** In another level the launcher's position means another block, so the pellet has no launcher there. */
+	@Override
+	public void restoreFrom(Entity old) {
+		super.restoreFrom(old);
+		if (old.level() != level()) {
+			launcher = null;
+		}
+	}
+
+	/**
+	 * The pellet ends with its sound and its launcher starts the refire delay. The launcher is told
+	 * however far it is, as in the original, even if its chunk must be loaded for it: one never told
+	 * would wait for ever.
+	 */
 	private void burst(ServerLevel level, float volume) {
 		play(PortalGunSounds.PELLET_BURST, volume, randomPitch());
 		discard();
