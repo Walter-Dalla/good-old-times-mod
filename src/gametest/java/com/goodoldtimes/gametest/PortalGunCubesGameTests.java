@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -474,15 +475,13 @@ public class PortalGunCubesGameTests {
 		helper.startSequence()
 				.thenExecuteAfter(5, () -> signal(helper, true))
 				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> {
-					CompoundTag block = vent(helper).saveWithoutMetadata(helper.getLevel().registryAccess());
+					CompoundTag block = saveVent(helper);
 					check(helper, block.getStringOr("kind", "").equals("prism") && block.getBooleanOr("powered", false), "the vent saved " + block);
 					List<CompoundTag> cubes = entities(helper, CubeEntity.class).stream().map(cube -> save(helper, cube)).toList();
 					check(helper, cubes.size() == 2, cubes.size() + " cubes before");
 					entities(helper, CubeEntity.class).forEach(Entity::discard);
-					CubeVentBlockEntity loaded = new CubeVentBlockEntity(helper.absolutePos(VENT), helper.getBlockState(VENT));
-					loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), block));
-					helper.getLevel().setBlockEntity(loaded);
-					cubes.forEach(tag -> helper.getLevel().addFreshEntity(load(helper, tag)));
+					loadVent(helper, block);
+					cubes.forEach(tag -> comeBack(helper, tag));
 				})
 				.thenExecuteAfter(5, () -> {
 					check(helper, vent(helper).kind() == Kind.PRISM, "it came back " + vent(helper).kind());
@@ -609,6 +608,173 @@ public class PortalGunCubesGameTests {
 		List<RadioEntity> radios = entities(helper, RadioEntity.class);
 		check(helper, radios.size() == 1, radios.size() + " radios");
 		return radios.getFirst();
+	}
+
+	/** With both places taken, one more cube of the vent is discarded, in the vent's cell or out of it. */
+	@GameTest(maxTicks = 100)
+	public void extraCubeOfAVentIsDiscarded(GameTestHelper helper) {
+		room(helper);
+		hangVent(helper, PortalGunCubes.WEIGHT_CUBE_VENT);
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> signal(helper, true))
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> {
+					List<CubeEntity> own = entities(helper, CubeEntity.class);
+					check(helper, own.size() == 2, "before it has " + own);
+					CubeEntity inside = marked(helper, Kind.WEIGHT, VENT, helper.absolutePos(VENT));
+					CubeEntity outside = marked(helper, Kind.WEIGHT, new BlockPos(1, 1, 1), helper.absolutePos(VENT));
+					inside.tick();
+					outside.tick();
+					check(helper, inside.isRemoved() && outside.isRemoved(), "inside gone " + inside.isRemoved() + ", outside " + outside.isRemoved());
+					check(helper, own.stream().allMatch(Entity::isAlive) && entities(helper, CubeEntity.class).size() == 2,
+							"after it has " + entities(helper, CubeEntity.class));
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * While the released cube is in an unloaded chunk a vent with a steady signal makes no other, and the
+	 * cube that comes back is still the vent's. The test world keeps its chunks, so the unloading is done
+	 * by hand: the cube is saved and taken out for the reason the game gives then, and its data is loaded
+	 * into a new entity.
+	 */
+	@GameTest(maxTicks = 250)
+	public void unloadedReleasedCubeIsNotReplaced(GameTestHelper helper) {
+		room(helper);
+		hangVent(helper, PortalGunCubes.WEIGHT_CUBE_VENT);
+		CompoundTag[] away = {null};
+		CubeEntity[] back = {null};
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> signal(helper, true))
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> away[0] = unload(helper, released(helper).getFirst()))
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> {
+					check(helper, entities(helper, CubeEntity.class).size() == 1 && released(helper).isEmpty(),
+							"while it is away there are " + entities(helper, CubeEntity.class));
+					back[0] = comeBack(helper, away[0]);
+				})
+				.thenExecuteAfter(5, () -> {
+					check(helper, back[0].isAlive() && entities(helper, CubeEntity.class).size() == 2,
+							"with it back there are " + entities(helper, CubeEntity.class));
+					signal(helper, false);
+				})
+				.thenExecuteAfter(5, () -> signal(helper, true))
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> check(helper, back[0].isRemoved() && released(helper).size() == 1
+						&& entities(helper, CubeEntity.class).size() == 2, "after the next signal there are " + entities(helper, CubeEntity.class)))
+				.thenSucceed();
+	}
+
+	/**
+	 * A new signal while the released cube is in an unloaded chunk: whether that cube comes back during
+	 * the cycle, before the stored one falls, or after it, one released cube is left, the new one. The
+	 * unloading is done by hand, as in {@link #unloadedReleasedCubeIsNotReplaced}.
+	 */
+	@GameTest(maxTicks = 300)
+	public void unloadedReleasedCubeGivesWayToTheNextOne(GameTestHelper helper) {
+		room(helper);
+		hangVent(helper, PortalGunCubes.WEIGHT_CUBE_VENT);
+		GameTestSequence sequence = helper.startSequence()
+				.thenExecuteAfter(5, () -> signal(helper, true))
+				.thenIdle(CubeRule.Vent.REFILL_AT + 5);
+		for (int returnsAfter : new int[] {CubeRule.Vent.RELEASE_AT / 2, CubeRule.Vent.CLOSE_AT}) {
+			CompoundTag[] away = {null};
+			CubeEntity[] back = {null};
+			sequence.thenExecute(() -> {
+				away[0] = unload(helper, released(helper).getFirst());
+				signal(helper, false);
+			}).thenExecuteAfter(5, () -> signal(helper, true))
+					.thenExecuteAfter(returnsAfter, () -> back[0] = comeBack(helper, away[0]))
+					.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> check(helper, back[0].isRemoved() && released(helper).size() == 1
+							&& entities(helper, CubeEntity.class).size() == 2,
+							"back " + returnsAfter + " ticks after the signal, there are " + entities(helper, CubeEntity.class)));
+		}
+		sequence.thenSucceed();
+	}
+
+	/**
+	 * Vent and cubes loaded together with the signal held: the vent knows both and starts nothing. With
+	 * the cubes some ticks late it starts a cycle, as it finds no released cube, and still ends with two.
+	 * The test world keeps its chunks, so block entity and cubes are replaced by hand by new ones with
+	 * their saved data.
+	 */
+	@GameTest(maxTicks = 250)
+	public void reloadWithTheSignalHeldLeavesTwoCubes(GameTestHelper helper) {
+		room(helper);
+		hangVent(helper, PortalGunCubes.WEIGHT_CUBE_VENT);
+		List<CompoundTag> late = new ArrayList<>();
+		List<CubeEntity> together = new ArrayList<>();
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> signal(helper, true))
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> {
+					List<CompoundTag> cubes = unloadAll(helper);
+					loadVent(helper, saveVent(helper));
+					cubes.forEach(tag -> together.add(comeBack(helper, tag)));
+				})
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> {
+					check(helper, together.size() == 2 && together.stream().allMatch(Entity::isAlive) && entities(helper, CubeEntity.class).size() == 2,
+							"loaded together, there are " + entities(helper, CubeEntity.class));
+					late.addAll(unloadAll(helper));
+					loadVent(helper, saveVent(helper));
+				})
+				.thenExecuteAfter(CubeRule.Vent.RELEASE_AT / 2, () -> late.forEach(tag -> comeBack(helper, tag)))
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> check(helper, late.size() == 2 && released(helper).size() == 1
+						&& entities(helper, CubeEntity.class).size() == 2, "with the cubes late, there are " + entities(helper, CubeEntity.class)))
+				.thenSucceed();
+	}
+
+	/**
+	 * A released cube that loads before its vent waits for it and is then its released cube: one more is
+	 * discarded. The vent stands in a far chunk loaded within one tick, so that tick of the cubes is run
+	 * by hand.
+	 */
+	@GameTest(maxTicks = 40)
+	public void cubeThatLoadsBeforeItsVentWaitsForIt(GameTestHelper helper) {
+		room(helper);
+		BlockPos far = farVent(helper);
+		CubeEntity first = marked(helper, Kind.WEIGHT, new BlockPos(2, 1, 2), far);
+		helper.startSequence()
+				.thenExecuteAfter(10, () -> {
+					check(helper, first.isAlive() && entities(helper, CubeEntity.class).size() == 1, "before its vent loads it is gone");
+					helper.getLevel().getChunk(far);
+					helper.getLevel().setBlockAndUpdate(far.above(), Blocks.STONE.defaultBlockState());
+					helper.getLevel().setBlockAndUpdate(far, PortalGunCubes.CUBE_VENT.defaultBlockState());
+					first.tick();
+					CubeEntity second = marked(helper, Kind.WEIGHT, new BlockPos(5, 1, 5), far);
+					second.tick();
+					check(helper, first.isAlive() && !first.isStored() && second.isRemoved() && entities(helper, CubeEntity.class).size() == 1,
+							"with its vent there are " + entities(helper, CubeEntity.class));
+					helper.getLevel().setBlockAndUpdate(far, Blocks.AIR.defaultBlockState());
+					check(helper, first.isRemoved(), "the vent that went did not know the cube");
+					helper.getLevel().setBlockAndUpdate(far.above(), Blocks.AIR.defaultBlockState());
+				})
+				.thenSucceed();
+	}
+
+	private static CompoundTag saveVent(GameTestHelper helper) {
+		return vent(helper).saveWithoutMetadata(helper.getLevel().registryAccess());
+	}
+
+	/** Puts a new block entity with the data of {@code tag} in the place of the vent's. */
+	private static void loadVent(GameTestHelper helper, CompoundTag tag) {
+		CubeVentBlockEntity loaded = new CubeVentBlockEntity(helper.absolutePos(VENT), helper.getBlockState(VENT));
+		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		helper.getLevel().setBlockEntity(loaded);
+	}
+
+	/** Takes {@code cube} out of the world as the unloading of its chunk does; its data. */
+	private static CompoundTag unload(GameTestHelper helper, CubeEntity cube) {
+		CompoundTag tag = save(helper, cube);
+		cube.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+		return tag;
+	}
+
+	private static List<CompoundTag> unloadAll(GameTestHelper helper) {
+		return entities(helper, CubeEntity.class).stream().map(cube -> unload(helper, cube)).toList();
+	}
+
+	/** The cube of {@code tag}, the same by its id, in the world again. */
+	private static CubeEntity comeBack(GameTestHelper helper, CompoundTag tag) {
+		CubeEntity cube = load(helper, tag);
+		check(helper, helper.getLevel().addFreshEntity(cube), "the cube could not come back");
+		return cube;
 	}
 
 	/** Puts stone above {@link #VENT} and hangs the vent of {@code item} under it. */
