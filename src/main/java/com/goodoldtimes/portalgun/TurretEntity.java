@@ -20,12 +20,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -78,6 +82,8 @@ public class TurretEntity extends Mob {
 	private static final float PITCH_SPIN = 0.05F;
 	/** Its fastest bounce up or down, in blocks a tick; sideways it is 1. */
 	private static final double BOUNCE_RISE = 1.5;
+	/** The game plays a jukebox song this loud: heard up to 64 blocks away. */
+	private static final float SONG_VOLUME = 4.0F;
 
 	private static final String KIND_TAG = "kind";
 	private static final String BODY_YAW_TAG = "body_yaw";
@@ -86,6 +92,11 @@ public class TurretEntity extends Mob {
 	/** What it shoots at, as the last look found it: it may have died or left since. */
 	private @Nullable LivingEntity target;
 	private boolean company;
+	/** Singing turrets only: it sees as many turrets as a choir takes. */
+	private boolean ready;
+	/** Singing turrets only: enough of those it sees are ready, with a player near. */
+	private boolean choir;
+	private boolean leadsSong;
 	/** A player holds it with the gun. Not saved: a reload forgets who holds what. */
 	private boolean held;
 	/** The first damage was taken: it has spoken and dropped its item. */
@@ -167,6 +178,11 @@ public class TurretEntity extends Mob {
 	/** Whether a player holds it, between {@link #pickedUp} and {@link #putDown}. Known on the server only. */
 	public boolean isHeld() {
 		return held;
+	}
+
+	/** Whether the song its choir is singing was started by this turret. Known on the server only. */
+	public boolean leadsSong() {
+		return leadsSong;
 	}
 
 	/** A launch plate threw it: it says so on its next tick. */
@@ -328,6 +344,11 @@ public class TurretEntity extends Mob {
 	private void look(ServerLevel level) {
 		if (kind() == Kind.SINGING) {
 			company = !preyWithin(level, TurretRule.RANGE, this::hasLineOfSight).isEmpty();
+			List<TurretEntity> others = turretsSeen(level);
+			ready = TurretCycle.ready(others.size());
+			Player player = level.getNearestPlayer(this, TurretRule.SERENADE_RANGE);
+			choir = TurretCycle.sings((int) others.stream().filter(other -> other.ready).count(),
+					player == null ? Double.POSITIVE_INFINITY : distanceTo(player));
 			return;
 		}
 		if (held) {
@@ -338,6 +359,37 @@ public class TurretEntity extends Mob {
 				.map(nearest -> prey.stream().filter(entity -> entity.getId() == nearest.id()).findFirst().orElseThrow())
 				.orElse(null);
 		company = !preyWithin(level, TurretRule.NEAR, this::hasLineOfSight).isEmpty();
+	}
+
+	/** The other live turrets of any kind it sees nearby, in every direction. */
+	private List<TurretEntity> turretsSeen(ServerLevel level) {
+		return level.getEntitiesOfClass(TurretEntity.class, getBoundingBox().inflate(TurretRule.NEAR), other -> other != this && other.isAlive()
+				&& distanceToSqr(other) < TurretRule.NEAR * TurretRule.NEAR && hasLineOfSight(other));
+	}
+
+	/**
+	 * Every turret of a choir comes here within a few ticks: the one with the lowest entity id starts
+	 * the song for all, and the players in range read what plays.
+	 */
+	private void startSong(ServerLevel level) {
+		leadsSong = turretsSeen(level).stream().noneMatch(other -> other.state.singing() && other.getId() < getId());
+		if (!leadsSong) {
+			return;
+		}
+		level.playSound(null, getX(), getY(), getZ(), PortalGunSounds.TURRET_SERENADE, SoundSource.RECORDS, SONG_VOLUME, 1.0F);
+		Component line = Component.translatable("record.nowPlaying", Component.translatable("message." + GoodOldTimes.MOD_ID + ".turret_serenade"));
+		listeners(level).forEach(player -> player.sendOverlayMessage(line));
+	}
+
+	/** Any turret that leaves the choir silences it, as in the original: the one that started the song may be gone. */
+	private void stopSong(ServerLevel level) {
+		leadsSong = false;
+		ClientboundStopSoundPacket stop = new ClientboundStopSoundPacket(PortalGunSounds.TURRET_SERENADE.location(), SoundSource.RECORDS);
+		listeners(level).forEach(player -> player.connection.send(stop));
+	}
+
+	private List<ServerPlayer> listeners(ServerLevel level) {
+		return level.getPlayers(player -> distanceTo(player) < TurretRule.SERENADE_RANGE);
 	}
 
 	/** What a turret attacks, nearer than {@code range} from its feet, that {@code seen} accepts. */
@@ -378,7 +430,7 @@ public class TurretEntity extends Mob {
 	private void runCycle(ServerLevel level) {
 		TurretCycle.Rolls rolls = new TurretCycle.Rolls(random.nextInt(TurretCycle.COMPANY_CHANCE), random.nextInt(TurretCycle.DRY_FIRE_CHANCE),
 				random.nextInt(TurretCycle.ARMS_CHANCE), random.nextInt(TurretCycle.OPEN + 1));
-		TurretCycle.Step step = TurretCycle.step(state, new TurretCycle.Inputs(kind(), target != null, company, false, held, isBouncy(),
+		TurretCycle.Step step = TurretCycle.step(state, new TurretCycle.Inputs(kind(), target != null, company, choir, held, isBouncy(),
 				isOnFire(), getAirSupply(), isDeadOrDying(), rolls));
 		state = step.next();
 		if (state.drownTime() > 0) {
@@ -423,7 +475,8 @@ public class TurretEntity extends Mob {
 				vanish(level);
 			}
 			case DROWNED -> vanish(level);
-			case START_SONG, STOP_SONG -> { }
+			case START_SONG -> startSong(level);
+			case STOP_SONG -> stopSong(level);
 		}
 	}
 

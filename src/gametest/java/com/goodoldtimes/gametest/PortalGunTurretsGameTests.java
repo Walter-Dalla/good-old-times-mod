@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import com.goodoldtimes.portalgun.PortalGunTurrets;
 import com.goodoldtimes.portalgun.TurretBulletEntity;
@@ -50,6 +51,10 @@ public class PortalGunTurretsGameTests {
 	private static final int ROOM = 8;
 	/** A roll that leaves a guard item placing a guard. */
 	private static final int PLAIN = 1;
+	/** Ticks in which a choir finds itself ready, waits and starts the song, with some to spare. */
+	private static final int SUNG = 2 * TurretRule.SCAN_PERIOD + TurretCycle.SONG_DELAY + 5;
+	/** A height out of the range at which the players of the other tests make turrets sing. */
+	private static final int HIGH = 100;
 	/** Ticks in which a turret sees its target and opens all the way, with some to spare. */
 	private static final int OPENED = TurretRule.SCAN_PERIOD + TurretCycle.OPEN + 5;
 
@@ -428,6 +433,102 @@ public class PortalGunTurretsGameTests {
 				.thenExecuteAfter(20, () -> {
 					check(helper, low.isAlive() && low.onGround(), "a fall of one block killed it");
 					check(helper, high.isDeadOrDying(), "it survived two blocks");
+				})
+				.thenSucceed();
+	}
+
+	/** Four singing turrets that see each other, with a player near, start the song once; when one is gone it stops. */
+	@GameTest(maxTicks = 120)
+	public void fourSingingTurretsStartTheSong(GameTestHelper helper) {
+		room(helper);
+		List<TurretEntity> choir = singing(helper, new BlockPos(2, 1, 2), new BlockPos(4, 1, 2), new BlockPos(2, 1, 4), new BlockPos(4, 1, 4));
+		listener(helper, new Vec3(6.0, 1.0, 6.0));
+		helper.startSequence()
+				.thenExecuteAfter(SUNG, () -> {
+					check(helper, leaders(choir) == 1, leaders(choir) + " turrets started the song");
+					choir.getFirst().discard();
+				})
+				.thenExecuteAfter(TurretRule.SCAN_PERIOD + 2, () -> check(helper, leaders(choir.subList(1, 4)) == 0, "three turrets still sing"))
+				.thenSucceed();
+	}
+
+	/** Three are no choir. */
+	@GameTest(maxTicks = 100)
+	public void threeSingingTurretsStaySilent(GameTestHelper helper) {
+		room(helper);
+		staysSilent(helper, singing(helper, new BlockPos(2, 1, 2), new BlockPos(4, 1, 2), new BlockPos(2, 1, 4)));
+	}
+
+	/** Four singing turrets and a guard, all in sight of each other: each sees four, and none is ready. */
+	@GameTest(maxTicks = 100)
+	public void fiveTurretsThatAllSeeEachOtherStaySilent(GameTestHelper helper) {
+		room(helper);
+		turret(helper, Kind.GUARD, new BlockPos(3, 1, 3), 0.0F, PLAIN);
+		staysSilent(helper, singing(helper, new BlockPos(2, 1, 1), new BlockPos(4, 1, 1), new BlockPos(2, 1, 5), new BlockPos(4, 1, 5)));
+	}
+
+	/**
+	 * Three turrets in a corner see each other and the one in the middle, so they are ready; the one
+	 * in the far corner sees only the middle one. The middle one sees four, is not ready itself, and
+	 * still sings with the three that are.
+	 */
+	@GameTest(maxTicks = 100)
+	public void turretThatSeesFourStillSingsWithThreeReady(GameTestHelper helper) {
+		room(helper);
+		List<TurretEntity> turrets = singing(helper, new BlockPos(4, 1, 4), new BlockPos(1, 1, 1), new BlockPos(1, 1, 2), new BlockPos(2, 1, 1),
+				new BlockPos(6, 1, 6));
+		listener(helper, new Vec3(6.0, 1.0, 2.0));
+		helper.startSequence()
+				.thenExecuteAfter(SUNG, () -> {
+					check(helper, turrets.getFirst().leadsSong(), "the middle turret is silent");
+					check(helper, leaders(turrets) == 1, leaders(turrets) + " turrets started the song");
+				})
+				.thenSucceed();
+	}
+
+	/** A choir 100 blocks above every player of the tests is silent, and sings once a player comes. */
+	@GameTest(maxTicks = 200)
+	public void singingTurretsFarFromAnyPlayerStaySilent(GameTestHelper helper) {
+		List<BlockPos> cells = List.of(new BlockPos(2, HIGH, 2), new BlockPos(4, HIGH, 2), new BlockPos(2, HIGH, 4), new BlockPos(4, HIGH, 4));
+		cells.forEach(cell -> helper.setBlock(cell.below(), Blocks.STONE));
+		List<TurretEntity> choir = singing(helper, cells.toArray(BlockPos[]::new));
+		helper.runBeforeTestEnd(() -> {
+			choir.forEach(TurretEntity::discard);
+			cells.forEach(cell -> helper.setBlock(cell.below(), Blocks.AIR));
+		});
+		helper.startSequence()
+				.thenExecuteAfter(SUNG, () -> {
+					check(helper, choir.stream().allMatch(TurretEntity::isAlive), "a turret fell");
+					check(helper, leaders(choir) == 0, "they sing to nobody");
+					listener(helper, new Vec3(3.5, HIGH, 3.5));
+				})
+				.thenExecuteAfter(SUNG, () -> check(helper, leaders(choir) == 1, leaders(choir) + " turrets started the song for the player"))
+				.thenSucceed();
+	}
+
+	private static List<TurretEntity> singing(GameTestHelper helper, BlockPos... cells) {
+		return Stream.of(cells).map(cell -> turret(helper, Kind.SINGING, cell, 0.0F, PLAIN)).toList();
+	}
+
+	private static long leaders(List<TurretEntity> turrets) {
+		return turrets.stream().filter(TurretEntity::leadsSong).count();
+	}
+
+	/** A player at a place of the test until its end. */
+	private static void listener(GameTestHelper helper, Vec3 at) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setNoGravity(true);
+		player.snapTo(helper.absoluteVec(at));
+		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(player));
+	}
+
+	/** With a player near, none of {@code turrets} starts the song. */
+	private static void staysSilent(GameTestHelper helper, List<TurretEntity> turrets) {
+		listener(helper, new Vec3(6.0, 1.0, 6.0));
+		helper.startSequence()
+				.thenExecuteAfter(SUNG, () -> {
+					check(helper, turrets.stream().allMatch(TurretEntity::isAlive), "a turret fell");
+					check(helper, leaders(turrets) == 0, leaders(turrets) + " turrets started the song");
 				})
 				.thenSucceed();
 	}

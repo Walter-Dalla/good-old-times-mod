@@ -85,6 +85,7 @@ Nunca abre por causa de um alvo. Enquanto não canta, fala 1 vez em 600 tiques s
 - A cada 10 tiques do relógio do mundo, uma cantora conta as outras torretas vivas, de qualquer tipo, que vê a menos de 5 blocos, sem cone. Com **exatamente 3**, ela está pronta. Só cantoras fazem essa conta, então só elas ficam prontas.
 - Na mesma hora, ela canta se houver um jogador a menos de 75 blocos (não precisa ser visto, pela opção do modpack) e se, das torretas que vê a menos de 5 blocos, exatamente 3 estiverem prontas. A própria prontidão não é perguntada.
 - Depois de 40 tiques assim, a canção começa. A conta recomeça depois do tique 2400, e os 40 tiques de espera contam de novo: entre dois começos passam 2401 tiques.
+- O original toca a canção como um disco, com ganho de 0,5 e alcance de 64 blocos. Aqui ela toca como a jukebox do jogo de hoje (volume 4, os mesmos 64 blocos); o ganho de 0,5 não tem equivalente, como nos discos. Quem está a menos de 75 blocos lê a linha de música tocando.
 - Enquanto canta, os braços mudam de abertura (0 a 10) ao acaso, 1 vez em 15 tiques, em silêncio; perto do tique 1990 fecham e esperam o recomeço.
 - Se a condição deixa de valer, a canção para, os braços fecham e a conta volta a zero.
 
