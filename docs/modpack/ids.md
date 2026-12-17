@@ -967,6 +967,25 @@ Payloads da área: `good-old-times:logistics_open_order` (abrir a tela de pedido
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:logger` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:logger` | item | `forestry` | forestry-cultivation |
+| `good-old-times:combine` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:combine` | item | `forestry` | forestry-cultivation |
+| `good-old-times:pumpkin_harvester` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:pumpkin_harvester` | item | `forestry` | forestry-cultivation |
+| `good-old-times:turbary` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:turbary` | item | `forestry` | forestry-cultivation |
+| `good-old-times:cacti_harvester` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:cacti_harvester` | item | `forestry` | forestry-cultivation |
+| `good-old-times:mushroom_picker` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:mushroom_picker` | item | `forestry` | forestry-cultivation |
+| `good-old-times:sugar_cane_harvester` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:sugar_cane_harvester` | item | `forestry` | forestry-cultivation |
+| `good-old-times:infernal_combine` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:infernal_combine` | item | `forestry` | forestry-cultivation |
+| `good-old-times:rubber_harvester` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:rubber_harvester` | item | `forestry` | forestry-cultivation |
+| `good-old-times:forestry_harvester` | entidade de bloco | `forestry` | forestry-cultivation |
 
 ### Forestry: moinhos
 

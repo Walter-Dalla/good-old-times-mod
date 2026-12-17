@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/turbary_bottom",
+    "east": "good-old-times:block/turbary_east",
+    "north": "good-old-times:block/turbary_north",
+    "particle": "good-old-times:block/turbary_bottom",
+    "south": "good-old-times:block/turbary_south",
+    "up": "good-old-times:block/turbary_top",
+    "west": "good-old-times:block/turbary_west"
+  }
+}

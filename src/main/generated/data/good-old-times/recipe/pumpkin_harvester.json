@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "minecraft:glass",
+    "X": "minecraft:pumpkin",
+    "Y": "good-old-times:logger",
+    "Z": "minecraft:melon"
+  },
+  "pattern": [
+    "Z#X",
+    "#Y#",
+    "X#Z"
+  ],
+  "result": {
+    "id": "good-old-times:pumpkin_harvester"
+  }
+}
