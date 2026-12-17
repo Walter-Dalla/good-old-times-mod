@@ -46,7 +46,7 @@ final class PortalGunEnergyData {
 		pack.addProvider(Loot::new);
 	}
 
-	/** Every device drops itself. */
+	/** Empty tables: the block entity of a device drops its item whatever removes it. */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -54,11 +54,11 @@ final class PortalGunEnergyData {
 
 		@Override
 		public void generate() {
-			dropSelf(PortalGunEnergy.PELLET_LAUNCHER);
-			dropSelf(PortalGunEnergy.PELLET_CATCHER);
-			dropSelf(PortalGunEnergy.HEAT_BEAM_EMITTER);
-			dropSelf(PortalGunEnergy.HEAT_BEAM_RECEIVER);
-			dropSelf(PortalGunEnergy.HEAT_BEAM_SENSOR);
+			add(PortalGunEnergy.PELLET_LAUNCHER, noDrop());
+			add(PortalGunEnergy.PELLET_CATCHER, noDrop());
+			add(PortalGunEnergy.HEAT_BEAM_EMITTER, noDrop());
+			add(PortalGunEnergy.HEAT_BEAM_RECEIVER, noDrop());
+			add(PortalGunEnergy.HEAT_BEAM_SENSOR, noDrop());
 		}
 
 		@Override

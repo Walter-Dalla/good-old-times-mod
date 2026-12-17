@@ -9,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -34,7 +33,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * A device held by the face of a full opaque block ({@code docs/modpack/portal-gun-energia.md}, section
  * "Aparelhos de face"): the pellet launcher and catcher and the heat beam emitter, receiver and
- * sensor. It goes, dropping itself, when that block goes. A kind with {@link #ACTIVE} powers every
+ * sensor. It goes when that block goes, and drops its item whatever removes it: the block entities call
+ * {@link RemovalDrop}, the loot tables are empty. A kind with {@link #ACTIVE} powers every
  * side of it weakly and its support strongly while active. Sand, red sand or gravel right above a
  * device falls. Shape, block entity, what turns {@code active} on and what a pellet or a beam does on
  * meeting it belong to the subclasses and to the pellet and the beam.
@@ -129,14 +129,14 @@ public abstract class FaceDeviceBlock extends BaseEntityBlock {
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		super.onPlace(state, level, pos, oldState, movedByPiston);
-		dropSandAbove(level, pos);
+		FallingAbove.drop(level, pos);
 	}
 
 	@Override
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, @Nullable Orientation orientation,
 			boolean movedByPiston) {
 		super.neighborChanged(state, level, pos, neighbor, orientation, movedByPiston);
-		dropSandAbove(level, pos);
+		FallingAbove.drop(level, pos);
 	}
 
 	/** The support may have passed the device's strong signal on: its neighbours look again. */
@@ -144,18 +144,6 @@ public abstract class FaceDeviceBlock extends BaseEntityBlock {
 	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
 		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
 		updateSupport(level, pos, state);
-	}
-
-	/** Sand, red sand or gravel right above falls: no device holds it up, as {@link PortalBlock} does not. */
-	private static void dropSandAbove(Level level, BlockPos pos) {
-		if (level.isClientSide()) {
-			return;
-		}
-		BlockPos above = pos.above();
-		BlockState state = level.getBlockState(above);
-		if (state.is(Blocks.SAND) || state.is(Blocks.RED_SAND) || state.is(Blocks.GRAVEL)) {
-			FallingBlockEntity.fall(level, above, state);
-		}
 	}
 
 	/** Every kind, as in the original: redstone dust turns toward a launcher or an emitter too. */

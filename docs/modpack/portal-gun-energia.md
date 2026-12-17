@@ -8,7 +8,8 @@ Código, sem classes do jogo, em `com.goodoldtimes.portalgun.rule`: `PelletRule`
 
 No original, o lançador, o receptor de esferas, o emissor, o receptor e o sensor de feixe são variações de um bloco só, e por isso dividem estas regras (`FaceDeviceBlock`):
 
-- São postos só na face de um bloco opaco inteiro e olham para longe dele. Quando esse bloco some, o aparelho cai como item. O item não empilha.
+- São postos só na face de um bloco opaco inteiro e olham para longe dele. Quando esse bloco some, o aparelho cai. O item não empilha.
+- Larga sempre um item, e um só, seja como for tirado: quebrado na sobrevivência ou no criativo, sem o apoio ou trocado por outro bloco.
 - Dureza 0,5, som de metal e luz 7 (metade de 15, arredondada para baixo), ligados ou não.
 - Areia, areia vermelha ou cascalho logo acima de um aparelho começam a cair quando ele é posto ou quando um vizinho dele muda, como acima de um portal. Sobre o lançador, que é um cubo inteiro, a areia pousa de volta e cai de novo, sem parar.
 - O receptor de esferas, o receptor e o sensor de feixe dão, enquanto ligados, sinal fraco para todos os lados e sinal forte para o bloco de apoio.

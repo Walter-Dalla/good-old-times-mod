@@ -77,6 +77,34 @@ public class PortalGunEnergyGameTests {
 		goWithTheSupport(helper, BEAM_DEVICES);
 	}
 
+	/** Broken by a player in survival or in creative, or replaced with air, each device drops its item once. */
+	@GameTest
+	public void devicesDropOneItemHoweverRemoved(GameTestHelper helper) {
+		BlockPos at = new BlockPos(3, 2, 3);
+		helper.setBlock(at.below(), Blocks.STONE);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.snapTo(helper.absoluteVec(new Vec3(5.5, 2.0, 3.5)));
+			for (Block block : List.of(PortalGunEnergy.PELLET_LAUNCHER, PortalGunEnergy.PELLET_CATCHER, PortalGunEnergy.HEAT_BEAM_EMITTER,
+					PortalGunEnergy.HEAT_BEAM_RECEIVER, PortalGunEnergy.HEAT_BEAM_SENSOR)) {
+				for (GameType mode : List.of(GameType.SURVIVAL, GameType.CREATIVE)) {
+					player.setGameMode(mode);
+					helper.setBlock(at, block);
+					check(helper, player.gameMode.destroyBlock(helper.absolutePos(at)), block + " not broken in " + mode);
+					helper.assertItemEntityCountIs(block.asItem(), at, 2.0, 1);
+					helper.killAllEntitiesOfClass(ItemEntity.class);
+				}
+				helper.setBlock(at, block);
+				helper.setBlock(at, Blocks.AIR);
+				helper.assertItemEntityCountIs(block.asItem(), at, 2.0, 1);
+				helper.killAllEntitiesOfClass(ItemEntity.class);
+			}
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
 	/** Every saved key of a launcher and of a catcher is read back and written again unchanged. */
 	@GameTest
 	public void pelletDeviceDataSurvivesSaving(GameTestHelper helper) {

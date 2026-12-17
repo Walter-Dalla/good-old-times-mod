@@ -277,6 +277,15 @@ public class HeatBeamBlockEntity extends BlockEntity {
 		return List.copyOf(segments);
 	}
 
+	/** Whatever removes the device, it drops its item. */
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (level != null) {
+			RemovalDrop.drop(level, pos, state.getBlock());
+		}
+	}
+
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
