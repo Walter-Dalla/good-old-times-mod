@@ -97,6 +97,24 @@ class TurretCycleTest {
 	}
 
 	@Test
+	void aSearchCutShortByBouncingGoesOnAfterIt() {
+		// Lost at 20, bouncing from 40 to 49; the target is back at once, or after one more tick of search.
+		for (int back : new int[] {50, 51}) {
+			Run run = new Run(State.NEW, 60, tick -> new Inputs(Kind.GUARD, tick < 20 || tick >= back, false, false, false,
+					tick >= 40 && tick < 50, false, AIR, false, NO_LUCK));
+			assertTrue(run.steps.get(49).next().searching());
+			assertEquals(20, run.steps.get(49).next().searchTime());
+			TreeMap<Integer, List<Object>> expected = new TreeMap<>(Map.of(
+					0, List.of(Event.OPEN_SOUND, Moment.DEPLOY),
+					20, List.of(Moment.LOST)));
+			if (back == 51) {
+				expected.put(51, List.of(Moment.FOUND));
+			}
+			assertEquals(expected, run.log, "target back at " + back);
+		}
+	}
+
+	@Test
 	void faultyTurretMovesTheSameAndNeverFires() {
 		Run run = new Run(State.NEW, 173, tick -> new Inputs(Kind.FAULTY, tick >= 3 && tick < 33, false, false, false, false, false, AIR,
 				false, tick == 20 ? LUCK : NO_LUCK));

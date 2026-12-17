@@ -147,6 +147,7 @@ public final class TurretCycle {
 	 * @param idle        closed with nothing to do
 	 * @param searching   a search is going on or was cut short
 	 * @param searchTime  ticks of the search
+	 * @param engaged     it has fired since it last lost a target, closed or was held: a target found now is no surprise
 	 * @param reload      ticks until it may fire
 	 * @param shots       pairs fired, counted modulo 2
 	 * @param friendly    ticks left of the friendly-fire timer
@@ -157,20 +158,20 @@ public final class TurretCycle {
 	 * @param singTime    ticks in a ready choir
 	 * @param armsTo      the retraction a singing turret's arms go to
 	 */
-	public record State(int retraction, boolean hasTarget, boolean idle, boolean searching, int searchTime, int reload, int shots,
+	public record State(int retraction, boolean hasTarget, boolean idle, boolean searching, int searchTime, boolean engaged, int reload, int shots,
 			int friendly, boolean thrown, int burnTime, int drownTime, boolean singing, int singTime, int armsTo) {
 		/** A turret just placed or loaded. */
-		public static final State NEW = new State(0, false, false, false, 0, 0, 0, 0, false, 0, 0, false, 0, 0);
+		public static final State NEW = new State(0, false, false, false, 0, false, 0, 0, 0, false, 0, 0, false, 0, 0);
 
 		/** Another turret's bullet hit it: the friendly-fire timer starts, unless it is running. */
 		public State shotAt() {
-			return new State(retraction, hasTarget, idle, searching, searchTime, reload, shots,
+			return new State(retraction, hasTarget, idle, searching, searchTime, engaged, reload, shots,
 					friendly > 0 ? friendly : FRIENDLY_FIRE_TICKS, thrown, burnTime, drownTime, singing, singTime, armsTo);
 		}
 
 		/** A launch plate threw it. */
 		public State launched() {
-			return new State(retraction, hasTarget, idle, searching, searchTime, reload, shots, friendly, true, burnTime, drownTime,
+			return new State(retraction, hasTarget, idle, searching, searchTime, engaged, reload, shots, friendly, true, burnTime, drownTime,
 					singing, singTime, armsTo);
 		}
 	}
@@ -296,6 +297,7 @@ public final class TurretCycle {
 		private boolean idle;
 		private boolean searching;
 		private int searchTime;
+		private boolean engaged;
 		private int reload;
 		private int shots;
 		private int friendly;
@@ -313,6 +315,7 @@ public final class TurretCycle {
 			idle = state.idle();
 			searching = state.searching();
 			searchTime = state.searchTime();
+			engaged = state.engaged();
 			reload = state.reload();
 			shots = state.shots();
 			friendly = state.friendly();
@@ -348,7 +351,7 @@ public final class TurretCycle {
 			if ((in.dead() || in.bouncy() && !in.held()) && in.kind() == Kind.GUARD && !drowning) {
 				fireWildly();
 			}
-			State next = new State(retraction, hasTarget, idle, searching, searchTime, reload, shots, friendly, thrown, burnTime,
+			State next = new State(retraction, hasTarget, idle, searching, searchTime, engaged, reload, shots, friendly, thrown, burnTime,
 					drownTime, singing, singTime, armsTo);
 			return new Step(next, List.copyOf(events), List.copyOf(voices), head, shot);
 		}
@@ -419,6 +422,7 @@ public final class TurretCycle {
 			if (in.held()) {
 				hasTarget = false;
 				idle = false;
+				engaged = false;
 				if (retraction < OPEN) {
 					open(Moment.PICKUP);
 				} else {
@@ -432,6 +436,7 @@ public final class TurretCycle {
 			if (in.target()) {
 				engage();
 			} else if (hasTarget) {
+				engaged = false;
 				if (retraction < OPEN) {
 					open(null);
 				}
@@ -442,7 +447,7 @@ public final class TurretCycle {
 		}
 
 		private void engage() {
-			if (hasTarget && searching && retraction == OPEN) {
+			if (hasTarget && searching && !engaged && retraction == OPEN) {
 				voices.add(Moment.FOUND);
 			}
 			if (retraction < OPEN) {
@@ -482,6 +487,7 @@ public final class TurretCycle {
 			}
 			if (retraction == 0) {
 				idle = true;
+				engaged = false;
 			}
 			head = Head.REST;
 		}
@@ -505,6 +511,7 @@ public final class TurretCycle {
 		}
 
 		private void fire() {
+			engaged = true;
 			if (reload == 0) {
 				events.add(Event.FIRE);
 				shot = shots;
@@ -521,8 +528,6 @@ public final class TurretCycle {
 			retraction++;
 			if (retraction > WILD_FIRE_PAST) {
 				fire();
-				// A search cut short by this is forgotten: a target found next is no surprise.
-				searching = false;
 			}
 			retraction = Math.min(retraction, OPEN);
 		}

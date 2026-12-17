@@ -64,7 +64,7 @@ A cada tique só uma destas coisas acontece, nesta ordem de preferência: afogar
 | 4 | -20 | 20 para cima |
 | 5 | 0 | 0 |
 
-   Se ainda não tinha terminado de abrir, continua abrindo enquanto procura. Se o alvo volta com ela aberta, diz a voz de reencontro e atira no mesmo tique.
+   Se ainda não tinha terminado de abrir, continua abrindo enquanto procura. Se o alvo volta com ela aberta, diz a voz de reencontro e atira no mesmo tique. Se ela acabou de atirar sem alvo (quicando) e o alvo volta antes de mais um tique de busca, não diz nada.
 3. **Fim da busca.** Fecha, com o som de fechar e a voz de recolher no primeiro passo, e a cabeça volta à linha do corpo. Fechada, fica ociosa; ociosa e com companhia por perto, fala 1 vez em 600 tiques.
 
 - **Segurada** por um jogador: esquece o alvo, abre (som de abrir e voz de quem foi pega) e procura sem parar: no lugar do quinto olhar, recomeça do primeiro. Não atira. Solta, fecha.
