@@ -1,0 +1,10 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry soil models
+3b73db8dd540954232b6e1f2c4f9f882d4561155 assets/good-old-times/blockstates/humus.json
+eb3f3e6b975f1f9df8fcefc44d64da94afa3d107 assets/good-old-times/blockstates/mushroom_germling.json
+2c521ec630ababd90c9f5e9065b4073a91e726c7 assets/good-old-times/blockstates/rubber_germling.json
+6777750c8bf9676890da8264cd4dc6ea072dd197 assets/good-old-times/blockstates/sapling_germling.json
+9979535550f4fee71543d6a8078753ef7d77ac3c assets/good-old-times/items/humus.json
+4fdd288ddf4879bcb70455113d220777a478fcb4 assets/good-old-times/models/block/humus.json
+b40528be9cbfd2aa63f4731dc11b5ab59d3bb115 assets/good-old-times/models/block/mushroom_germling.json
+82b25b0c0dc8bfd78bdd52bd009eb9050ebd23bd assets/good-old-times/models/block/rubber_germling.json
+efd172eba1182443ca6880f06cb0a02c3630ee77 assets/good-old-times/models/block/sapling_germling.json

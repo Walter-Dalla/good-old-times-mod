@@ -1,0 +1,5 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry soil recipes
+5696fb4e75158600c6949b18c2de712f1ab32e9b data/good-old-times/advancement/recipes/building_blocks/humus_from_compost.json
+01a9196b7b946470008861b0d122b6bd2af67840 data/good-old-times/advancement/recipes/building_blocks/humus_from_fertilizer.json
+fb80b1b137cdc1147e1f4fde38fc20eee7b12bde data/good-old-times/recipe/humus_from_compost.json
+bf0b22207edfff263afa622a405eeea5c1882c46 data/good-old-times/recipe/humus_from_fertilizer.json
