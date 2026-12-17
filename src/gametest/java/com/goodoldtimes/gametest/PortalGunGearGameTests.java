@@ -5,6 +5,8 @@ import java.util.List;
 import com.goodoldtimes.portalgun.GunPedestalEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunGear;
+import com.goodoldtimes.portalgun.PortalNetwork;
+import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.PedestalRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
@@ -237,6 +239,69 @@ public class PortalGunGearGameTests {
 			dropped(helper, pedestal, gun);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Powered at yaw -90 it fires one step later, the opposite way of its yaw: an orange portal of the
+	 * pair of whoever stored the gun opens on the wall to the west. There is no wall to the east, so a
+	 * reversed shot opens nothing.
+	 */
+	@GameTest(maxTicks = 60)
+	public void poweredPedestalOpensAPortalOnTheWallItFaces(GameTestHelper helper) {
+		// A pair of its own: the mock players of every test have the same name.
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "pedestal-keeper");
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		network.closeKey(helper.getLevel(), key);
+		for (int y = 1; y <= 4; y++) {
+			helper.setBlock(new BlockPos(0, y, 3), Blocks.STONE);
+		}
+		ItemStack gun = orangeCoopGun();
+		gun.set(PortalGun.CHANNEL, PortalChannel.SELF);
+		GunPedestalEntity placed = pedestal(helper);
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		placed.saveWithoutId(output);
+		output.store("gun", ItemStack.CODEC, gun);
+		output.putString("owner", key.player());
+		placed.discard();
+		helper.getLevel().addFreshEntity(load(helper, output.buildResult()));
+		helper.setBlock(SUPPORT.south(), Blocks.REDSTONE_BLOCK);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, network.mask(key) != 0, "no portal yet"))
+				.thenExecute(() -> {
+					int mask = network.mask(key);
+					boolean onTheWall = helper.getBlockState(new BlockPos(1, 3, 3)).is(PortalGun.PORTAL);
+					network.closeKey(helper.getLevel(), key);
+					check(helper, mask == PortalColour.ORANGE.bit(), "mask " + mask);
+					check(helper, onTheWall, "the portal is not on the wall");
+				})
+				.thenSucceed();
+	}
+
+	/** With a gun and no power it turns to the next quarter turn, stops there and starts no cycle. */
+	@GameTest
+	public void unpoweredPedestalRestsAtAQuarterTurn(GameTestHelper helper) {
+		restsAtAQuarterTurn(helper, withGun(helper, pedestal(helper), orangeCoopGun()));
+		helper.succeed();
+	}
+
+	/** With power and no gun it does the same. */
+	@GameTest
+	public void poweredPedestalWithoutAGunOnlyAligns(GameTestHelper helper) {
+		GunPedestalEntity pedestal = pedestal(helper);
+		helper.setBlock(SUPPORT.south(), Blocks.REDSTONE_BLOCK);
+		restsAtAQuarterTurn(helper, pedestal);
+		helper.succeed();
+	}
+
+	/** 15 degrees short of 90 are ten steps. */
+	private static void restsAtAQuarterTurn(GameTestHelper helper, GunPedestalEntity pedestal) {
+		pedestal.setYRot(75.0F);
+		for (int i = 1; i <= 30; i++) {
+			pedestal.tick();
+			float expected = Math.min(75.0F + i * PedestalRule.TURN, 90.0F);
+			check(helper, pedestal.getYRot() == expected, "yaw " + pedestal.getYRot() + " after " + i + " ticks, not " + expected);
+		}
+		check(helper, !save(helper, pedestal).getBooleanOr("firing", true), "a firing cycle started");
 	}
 
 	/** The pedestal is gone and left its item and {@code gun}, both still waiting to be picked up. */

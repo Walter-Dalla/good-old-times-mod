@@ -67,7 +67,7 @@ public final class PedestalRule {
 		NONE,
 		/** The firing sound plays. */
 		FIRING_SOUND,
-		/** The stored gun's shot leaves along the pedestal's yaw. */
+		/** The stored gun's shot leaves along the axis nearest to the pedestal's yaw + 180. */
 		SHOT,
 		/** The turn sound plays. */
 		TURN_SOUND
