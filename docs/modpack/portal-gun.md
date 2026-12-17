@@ -128,8 +128,75 @@ Regra em `ZoomRule` (estado do cliente); o cliente a liga em `PortalGunZoom`.
 - **Multijogador**, que o original não tinha: `def`, `coop_a` e `coop_b` são um par por dimensão, comum a todos os jogadores; `self` é um par por jogador, com as cores derivadas do nome dele. Em um jogador é igual ao original.
 - **Configuração do modpack como comportamento fixo**, sem tela de opções: tiro através de vidro desligado (`canShootPortalsThroughGlass = 0`), lista de blocos de portal desligada (`portalWhitelist = 0`), fusão automática de armas ligada (`autoMergeGuns = 1`), som de equipar ligado (`equipPortalGunSound = 1`), arma em baús de masmorra desligada (`dungeonLoot = 0`) e cores próprias da arma `self` desligadas (`customBaconGunColour = 0`).
 - As regras rodam no servidor; no original tudo rodava no cliente do único jogador.
+- O movimento do objeto agarrado roda no tique do servidor com fator 0,5; o original usava a fração do quadro, que depende da taxa de quadros.
+- `self` num criador de portais é o par do jogador que o colocou.
+- O ponto de controle guarda o retrato em memória (perde-se ao sair do jogo e ao trocar de dimensão, como no original) e "restaurar dispositivos" fica sempre disponível.
+- O tempo do receptor de feixe é salvo; o original não salvava, e um receptor salvo ativo nunca desligava.
+- Cubos e rádio são desenhados pelos modelos dos seus itens, e a animação da plataforma de salto é um estado do bloco.
+- Os sons são os arquivos originais (decisão do dono, 2026-12-14); os nomes dos eventos e o visual são nossos, e as duas canções de encerramento tocam dos arquivos que a caixa de música já trouxe.
+- Ids `test_radio`, `test_checkpoint` e `test_turret`: um substantivo solto poderia colidir com outro mod recriado; os nomes mostrados continuam simples.
+- As marcas de queimado da esfera de energia não são desenhadas.
+
+## Dispositivos (execução portalgun-devices)
+
+Onde cada parte está especificada:
+
+- `portal-gun-portais.md`: agarrar, bloco agarrado, portal lunar e criador de portais.
+- `portal-gun-dispositivos.md`: pedestal, botas de queda, campo de desintegração, plataforma de salto, indicador de sinal, ponto de controle, cubos, dutos, rádio e discos.
+- `portal-gun-energia.md`: esfera de energia e feixe térmico.
+- `portal-gun-torretas.md`: as torretas e a bala.
+
+Vocabulário (parte do original, o nosso nome e os ids; blocos `B`, itens `I`, entidades `E`, entidades de bloco `BE`):
+
+| Nosso nome | Id(s) |
+|---|---|
+| Bloco agarrado | E `grabbed_block` |
+| Criador de Portais | I `portal_spawner` |
+| Pedestal da Arma de Portais | I e E `portal_gun_pedestal` |
+| Bota de Queda, Botas de Queda | I `fall_boot`, I `fall_boots` |
+| Emissor de Campo de Desintegração, Campo de Desintegração | B e I `dissolving_field_emitter`, B `dissolving_field` |
+| Plataforma de Salto | B, I e BE `launch_plate` |
+| Indicador de Sinal | B e I `signal_indicator` |
+| Cubo de Peso, Cubo Amigo, Cubo Prisma | I `weight_cube`, `friendly_cube`, `prism_cube`; E `test_cube` (o tipo fica nos dados) |
+| Dutos de cubos | I `weight_cube_vent`, `friendly_cube_vent`, `prism_cube_vent`; B e BE `cube_vent` |
+| Lançador e Receptor de Esferas, Esfera de Energia | B e I `pellet_launcher`, `pellet_catcher`; BE `pellet_device`; E `energy_pellet` |
+| Emissor, Receptor e Sensor de Feixe Térmico | B e I `heat_beam_emitter`, `heat_beam_receiver`, `heat_beam_sensor`; BE `heat_beam_device` |
+| Rádio | I e E `test_radio` |
+| Ponto de Controle | B, I e BE `test_checkpoint` |
+| Torretas de Guarda, Cantora e com Defeito; bala | I `guard_turret`, `singing_turret`, `faulty_turret`; E `test_turret` (o tipo fica nos dados), E `turret_bullet` |
+| Discos de música e suas canções | I `music_disc_closing_song`, `music_disc_radio_tune`, `music_disc_second_closing_song`; canções de jukebox `closing_song`, `radio_tune`, `second_closing_song` |
+
+## Opções do pacote (dispositivos)
+
+As opções do modpack são constantes com o nome da opção; o valor do pacote vem primeiro e, entre parênteses, o padrão do código quando difere.
+
+- `GRAB_ENTITY_MODE = 0` (padrão do código 1): nenhuma criatura nem cubo pode ser agarrado; a única entidade agarrável é o bloco agarrado.
+- `GRAB_BLOCK_WHITELIST = on` com a lista vazia (padrão desligada): nenhum bloco do mundo pode ser agarrado.
+- `GRAB_BLOCK_MODE = 1`: um bloco agarrado volta a ser bloco ao colidir.
+- `TURRET_MODE = 2` (padrão 1): a torreta de guarda nunca mira jogadores nem animais de estimação.
+- `TURRET_RANGE = 20`: alcance, em blocos, em que a torreta de guarda procura alvo.
+- `TURRET_EXPLOSION = 15`: força da explosão de uma torreta em chamas, em inteiros.
+- `DIFFERENT_CHANCE = 10`: uma torreta colocada em 11 sai cantora.
+- `SERENADE_RANGE = 75`: distância do jogador para as torretas cantarem.
+- `TURRET_SEES_THROUGH_PORTALS = on`: a torreta enxerga e atira através de um par de portais.
+- `TURRET_SEES_THROUGH_GLASS = 0`: o vidro bloqueia a visão da torreta.
+- `TURRET_DROPS = on`: a torreta derrubada solta o seu item.
+- `FIZZLER_MODE = 1`: o campo fecha os portais de quem atravessa com uma arma (e os de uma arma jogada no chão), mas não tira itens do inventário.
+- `FIZZLER_CUBE_MODE = 0`: o campo não apaga os cubos do inventário.
+- `FIZZLER_POWERED = off`: o campo funciona sem redstone.
+- `HEP_MODE = 1`: a esfera de energia que acerta um jogador o derruba (vida 1 e dano 20) e o empurra.
+- `HEP_CAN_BE_RELEASED = on`: o lançador pode soltar a esfera.
+- `TDB_DOES_DAMAGE = 0`: o feixe térmico não fere.
+- `APG_GIVE_MODE = 1`: o pedestal entrega a arma tanto ao jogador que o toca quanto ao que o golpeia.
+- `AUTO_KILL_APG = 0`: o pedestal não se desfaz depois de entregar a arma.
+- `AFP_CAN_BE_EDITED = on`: a plataforma de salto pode ser ajustada na tela.
+- `AFP_LOCKS_KEYS = off`: a plataforma não trava as teclas do jogador.
+- `SUCKED_TO_THE_MOON = on`: o portal ligado ao lunar suga também jogadores.
+- `PORTALS_USE_GRAB_LIST = off`: a lista de blocos agarráveis não vale para portais.
+- A invencibilidade do cubo, da torreta, do rádio, do pedestal e do campo: todas desligadas.
+
+Os ramos que os valores do pacote desligam (o campo destruir itens ou criaturas, o dano do feixe e a trava de teclas da plataforma) não são implementados.
 
 ## Adiado
 
-- **Execução 32** (`portalgun-devices`): a tecla de agarrar e o bloco agarrado, o pedestal da arma (e a regra de não disparar olhando para ele), o criador de portais, as botas de queda longa, o campo de desintegração (fizzler) e o portal lunar (o disparo na lua, cujo par suga blocos e criaturas).
 - **Execução 33** (`portalgun-view`): ver o outro lado através do portal. Até lá o portal é um plano animado.
