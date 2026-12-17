@@ -1241,6 +1241,130 @@ public class PortalGunGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A signal beside either cell opens the spawner's portal on its two cells, in place of one of
+	 * another pair a player shot there; with the signal still on, a closed portal does not open again.
+	 */
+	@GameTest(maxTicks = 60)
+	public void redstoneOpensTheSpawnersPortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "redstoneOpensTheSpawnersPortal");
+		ChannelKey shot = new ChannelKey(PortalChannel.SELF, "redstoneOpensTheSpawnersPortal shot");
+		BlockPos top = new BlockPos(2, 2, 2);
+		BlockPos bottom = new BlockPos(2, 1, 2);
+		spawner(helper, 2, key, PortalColour.ORANGE, true);
+		open(helper, shot, PortalColour.BLUE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		helper.runAfterDelay(3, () -> {
+			check(helper, network.mask(shot) == 1 && network.mask(key) == 0, "without a signal: shot " + network.mask(shot) + ", own " + network.mask(key));
+			helper.setBlock(new BlockPos(3, 1, 2), Blocks.REDSTONE_BLOCK);
+		});
+		helper.runAfterDelay(6, () -> {
+			check(helper, network.mask(shot) == 0 && network.mask(key) == 2, "with a signal: shot " + network.mask(shot) + ", own " + network.mask(key));
+			for (BlockPos cell : List.of(top, bottom)) {
+				PortalBlockEntity entity = helper.getBlockEntity(cell, PortalBlockEntity.class);
+				check(helper, entity.hasData() && entity.key().equals(key) && entity.colour() == PortalColour.ORANGE, "the cell holds " + entity.key());
+				check(helper, entity.plane().equals(new PortalPlane(PortalPlane.WALL, 3, cell.equals(top))), "plane " + entity.plane());
+				check(helper, entity.spawner() != null && entity.spawner().powered(), "spawner " + entity.spawner());
+				helper.assertBlockProperty(cell, PortalBlock.OPEN, true);
+			}
+			network.closeKey(helper.getLevel(), key);
+		});
+		helper.runAfterDelay(9, () -> {
+			checkEmptySpawnerCell(helper, top);
+			helper.setBlock(new BlockPos(3, 1, 2), Blocks.AIR);
+		});
+		// The other cell takes the signal too.
+		helper.runAfterDelay(12, () -> helper.setBlock(new BlockPos(1, 2, 2), Blocks.REDSTONE_BLOCK));
+		helper.runAfterDelay(15, () -> {
+			check(helper, network.mask(key) == 2, "the second signal: mask " + network.mask(key));
+			network.closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** The portal stays while a signal reaches one of the cells and closes when the last one ends; the spawner stays. */
+	@GameTest(maxTicks = 60)
+	public void cuttingPowerClosesItWhenTheOptionIsOn(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "cuttingPowerClosesItWhenTheOptionIsOn");
+		spawner(helper, 2, key, PortalColour.BLUE, true);
+		helper.setBlock(new BlockPos(3, 1, 2), Blocks.REDSTONE_BLOCK);
+		helper.setBlock(new BlockPos(3, 2, 2), Blocks.REDSTONE_BLOCK);
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		helper.runAfterDelay(3, () -> {
+			check(helper, network.mask(key) == 1, "with a signal: mask " + network.mask(key));
+			helper.setBlock(new BlockPos(3, 1, 2), Blocks.AIR);
+		});
+		helper.runAfterDelay(6, () -> {
+			check(helper, network.mask(key) == 1, "with one signal left: mask " + network.mask(key));
+			helper.setBlock(new BlockPos(3, 2, 2), Blocks.AIR);
+		});
+		helper.runAfterDelay(9, () -> {
+			check(helper, network.mask(key) == 0, "without a signal: mask " + network.mask(key));
+			checkEmptySpawnerCell(helper, new BlockPos(2, 2, 2));
+			checkEmptySpawnerCell(helper, new BlockPos(2, 1, 2));
+			helper.succeed();
+		});
+	}
+
+	/** With the option off the portal stays open without a signal. */
+	@GameTest(maxTicks = 60)
+	public void cuttingPowerKeepsItWhenTheOptionIsOff(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "cuttingPowerKeepsItWhenTheOptionIsOff");
+		spawner(helper, 2, key, PortalColour.BLUE, false);
+		helper.setBlock(new BlockPos(3, 1, 2), Blocks.REDSTONE_BLOCK);
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		helper.runAfterDelay(3, () -> {
+			check(helper, network.mask(key) == 1, "with a signal: mask " + network.mask(key));
+			helper.setBlock(new BlockPos(3, 1, 2), Blocks.AIR);
+		});
+		helper.runAfterDelay(6, () -> {
+			check(helper, network.mask(key) == 1, "without a signal: mask " + network.mask(key));
+			check(helper, !helper.getBlockEntity(new BlockPos(2, 1, 2), PortalBlockEntity.class).spawner().powered(), "the spawner is still powered");
+			network.closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** The spawner's portal links with a shot one of the other colour of its pair; a portal of another pair is not its own to close. */
+	@GameTest(maxTicks = 60)
+	public void spawnerPortalLinksWithAShotPortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "spawnerPortalLinksWithAShotPortal");
+		ChannelKey stranger = new ChannelKey(PortalChannel.SELF, "spawnerPortalLinksWithAShotPortal stranger");
+		spawner(helper, 2, key, PortalColour.BLUE, true);
+		wall(helper, 6, 3, Blocks.STONE);
+		PortalNetwork.Opened shot = open(helper, key, PortalColour.ORANGE, new BlockPos(6, 2, 3), Direction.NORTH).orElseThrow();
+		helper.setBlock(new BlockPos(3, 1, 2), Blocks.REDSTONE_BLOCK);
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		BlockPos top = helper.absolutePos(new BlockPos(2, 2, 2));
+		helper.runAfterDelay(3, () -> {
+			check(helper, network.linkOf(top).map(PortalNetwork.Target::topCell).equals(Optional.of(shot.first())), "the spawner's links to " + network.linkOf(top));
+			check(helper, network.linkOf(shot.first()).map(PortalNetwork.Target::topCell).equals(Optional.of(top)), "the shot's links to " + network.linkOf(shot.first()));
+			open(helper, stranger, PortalColour.BLUE, new BlockPos(2, 2, 3), Direction.NORTH).orElseThrow();
+			helper.setBlock(new BlockPos(3, 1, 2), Blocks.AIR);
+		});
+		helper.runAfterDelay(6, () -> {
+			check(helper, network.mask(stranger) == 1, "the end of the signal closed another pair's portal");
+			network.closeKey(helper.getLevel(), stranger);
+			network.closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** A spawner on a wall of stone at {@code (x, 1..2, 3)}, its cells at {@code z = 2}, set to a portal of {@code key}. */
+	private static void spawner(GameTestHelper helper, int x, ChannelKey key, PortalColour colour, boolean closeWhenCut) {
+		wall(helper, x, 3, Blocks.STONE);
+		useSpawner(helper, helper.makeMockPlayer(GameType.SURVIVAL), new ItemStack(PortalGun.PORTAL_SPAWNER), new BlockPos(x, 2, 3), Direction.NORTH);
+		for (int y = 1; y <= 2; y++) {
+			PortalBlockEntity cell = helper.getBlockEntity(new BlockPos(x, y, 2), PortalBlockEntity.class);
+			CompoundTag tag = cell.getUpdateTag(helper.getLevel().registryAccess());
+			tag.putString("spawner_colour", colour.serialName());
+			tag.putString("spawner_channel", key.channel().serialName());
+			tag.putString("spawner_player", key.player());
+			tag.putBoolean("spawner_close", closeWhenCut);
+			cell.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		}
+	}
+
 	private static InteractionResult useSpawner(GameTestHelper helper, Player player, ItemStack stack, BlockPos clicked, Direction face) {
 		BlockPos at = helper.absolutePos(clicked);
 		return stack.getItem().useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, stack,

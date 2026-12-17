@@ -17,6 +17,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -67,6 +68,10 @@ public class PortalBlockEntity extends BlockEntity {
 		/** A spawner just placed by {@code player}. */
 		static Spawner placed(PortalPlane plane, String player) {
 			return new Spawner(plane, SpawnerRule.DEFAULT_CHOICE, player, SpawnerRule.DEFAULT_CLOSE_WHEN_CUT, false);
+		}
+
+		Spawner withPowered(boolean powered) {
+			return new Spawner(plane, choice, player, closeWhenCut, powered);
 		}
 
 		/** The pair the spawner's portal belongs to. */
@@ -189,7 +194,8 @@ public class PortalBlockEntity extends BlockEntity {
 	/**
 	 * Server ticker: a portal block that never got its data (placed by a command) goes away; a cell
 	 * with a portal sends on the entities that pass through it ({@link PortalTravel#tick}), then clears
-	 * the fall of those that came out of it and stopped rising ({@link PortalTravel#settle}).
+	 * the fall of those that came out of it and stopped rising ({@link PortalTravel#settle}). A
+	 * spawner's cell then follows its redstone signal.
 	 */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, PortalBlockEntity portal) {
 		if (!(level instanceof ServerLevel server)) {
@@ -203,6 +209,42 @@ public class PortalBlockEntity extends BlockEntity {
 			PortalTravel.tick(server, pos, portal);
 		}
 		PortalTravel.settle(portal);
+		portal.followSignal(server);
+	}
+
+	/**
+	 * A signal that reaches either cell of the spawner opens its portal, in place of a different one;
+	 * when it ends on both, the spawner's portal closes if the option says so ({@link SpawnerRule#onSignal}).
+	 */
+	private void followSignal(ServerLevel server) {
+		if (spawner == null || !server.isLoaded(spawner.other(worldPosition))) {
+			return;
+		}
+		PortalBlockEntity other = otherSpawnerCell();
+		if (other == null) {
+			return;
+		}
+		boolean powered = server.hasNeighborSignal(worldPosition) || server.hasNeighborSignal(other.worldPosition);
+		SpawnerRule.Edge edge = SpawnerRule.onSignal(spawner.powered(), powered, spawner.closeWhenCut());
+		if (spawner.powered() != powered) {
+			setSpawner(spawner.withPowered(powered));
+			other.setSpawner(other.spawner.withPowered(powered));
+		}
+		if (edge == SpawnerRule.Edge.OPEN && !(holdsSpawnersPortal() && top == spawner.plane().top())) {
+			PortalColour opened = spawner.choice().colour();
+			PortalNetwork.of(server).openAt(server, spawner.key(), opened, worldPosition, spawner.plane(), other.worldPosition,
+					other.spawner.plane());
+			server.playSound(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
+					opened == PortalColour.BLUE ? PortalGunSounds.OPEN_BLUE : PortalGunSounds.OPEN_ORANGE, SoundSource.BLOCKS,
+					PortalGunSounds.VOLUME_OPEN, 1.0F);
+		} else if (edge == SpawnerRule.Edge.CLOSE && holdsSpawnersPortal()) {
+			PortalNetwork.of(server).close(server, worldPosition);
+		}
+	}
+
+	/** Whether the open portal is of the spawner's pair and colour and on its two cells, whoever opened it. */
+	private boolean holdsSpawnersPortal() {
+		return hasData() && key().equals(spawner.key()) && colour == spawner.choice().colour() && spawner.other(worldPosition).equals(pair);
 	}
 
 	/** Remembers an entity that came out of this cell rising, until it stops rising. */

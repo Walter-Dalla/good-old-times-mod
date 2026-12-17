@@ -131,8 +131,23 @@ public final class PortalNetwork extends SavedData {
 		PlacementRule.Attempt attempt = placed.portal().get();
 		BlockPos first = pos(attempt.first().pos());
 		BlockPos second = pos(attempt.second().pos());
-		PortalPlane firstPlane = attempt.first().plane();
-		PortalPlane secondPlane = attempt.second().plane();
+		openAt(level, key, colour, first, attempt.first().plane(), second, attempt.second().plane());
+		return Optional.of(new Opened(first, attempt.first().plane(), second, attempt.second().plane()));
+	}
+
+	/**
+	 * Opens a portal on two given cells, without asking whether it fits there: closes every portal
+	 * that holds one of them and the one the new portal replaces, then links it to the other colour
+	 * of the key. A spawner opens its portal this way; a shot goes through {@link #open}.
+	 */
+	void openAt(ServerLevel level, ChannelKey key, PortalColour colour, BlockPos first, PortalPlane firstPlane, BlockPos second,
+			PortalPlane secondPlane) {
+		this.level = level;
+		for (BlockPos cell : List.of(first, second)) {
+			if (level.getBlockEntity(cell) instanceof PortalBlockEntity entity && entity.hasData()) {
+				close(level, cell);
+			}
+		}
 		Portal portal = firstPlane.top()
 				? new Portal(second, first, firstPlane.set(), firstPlane.type())
 				: new Portal(first, second, firstPlane.set(), firstPlane.type());
@@ -151,7 +166,6 @@ public final class PortalNetwork extends SavedData {
 		// The portal's own cells are not told: a floor that takes a portal but does not keep it closes
 		// it at the next change around, not at the opening.
 		updateNeighbours(level, first, second);
-		return Optional.of(new Opened(first, firstPlane, second, secondPlane));
 	}
 
 	/**
