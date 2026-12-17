@@ -150,6 +150,10 @@ final class ForestryData {
 		ForestryBottlingData.addProviders(pack);
 		ForestryBrewingData.addProviders(pack);
 		ForestryWorkshopData.addProviders(pack);
+		ForestrySoilData.addProviders(pack);
+		ForestryPlantersData.addProviders(pack);
+		ForestryHarvestersData.addProviders(pack);
+		ForestryMillsData.addProviders(pack);
 	}
 
 	/**
