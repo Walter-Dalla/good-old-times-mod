@@ -25,3 +25,79 @@ São **duas atualizações por tique do jogo**, como no original. Do armar ao di
 | moinho de seiva | 0,025 | 246 | 123 | 6,2 s |
 
 Os números saem da soma passo a passo em ponto flutuante, não de uma divisão.
+
+## Silvicultor
+
+Código: `ForesterRule`.
+
+O silvicultor (`forester`) faz crescer na hora uma planta em volta dele, por um catalisador. MJ: mínimo 10, máximo 50, ativação 200, capacidade 500.
+
+**Passo de trabalho:** com o moinho parado, gasta os 200 MJ. Se há catalisador no compartimento, arma o moinho; **sem catalisador os MJ são gastos do mesmo jeito**. Com o moinho girando, nada é gasto.
+
+**Disparo:** quatro nuvens de pó verde saem em volta, e o silvicultor procura uma planta na área de 21 × 3 × 21, que começa uma camada abaixo dele:
+
+| Planta | Cresceu quando o bloco vira |
+|---|---|
+| muda do jogo, de qualquer madeira | tronco |
+| Muda de Fazenda | tronco |
+| Muda de Seringueira de Fazenda | madeira de seringueira |
+| trigo de idade 0 a 6 | trigo de idade 7 |
+
+- A planta que cresce gasta **um catalisador** e termina a procura. A que não cresce, por falta de espaço, não gasta nada, e a procura segue.
+- O próximo disparo **continua do bloco seguinte**, e só volta ao começo quando a área acaba. Quando ela acaba, aquele disparo termina ali, mesmo sem ter achado nada.
+- Não crescem: o Cogumelo de Fazenda, a muda de seringueira do IC2 e o fungo do Nether.
+
+**Automação:** canos e funis põem só catalisador, por qualquer face, e não retiram nada.
+
+## Fazedor de chuva
+
+Valores: `MillRule.RainCharge`.
+
+O fazedor de chuva (`rainmaker`) não usa MJ. Ele é armado por uma carga, e só quando está parado: clicando com ela na mão ou por um cano. A carga é gasta ao armar.
+
+| Carga | Velocidade | Efeito no disparo |
+|---|---|---|
+| Carga de Iodo (`iodine_charge`) | 0,01 | começa a chover, por 10000 tiques (8 min 20 s) |
+| Carga de Dissipação (`dissipation_charge`) | 0,02 | a chuva para |
+
+O disparo tem um trovão e quatro nuvens de fumaça. A dissipação só desliga a chuva: o contador de tempo da chuva fica como estava.
+
+No jogo atual existe também um tempo de céu limpo garantido (o do comando de clima), que é lido antes da chuva. Para a Carga de Iodo funcionar, esse tempo é zerado junto.
+
+## Moinho de seiva
+
+Código: `TreetapMillRule`.
+
+O moinho de seiva (`forestry_treetap`) tira resina das seringueiras em volta. MJ iguais aos do silvicultor. Não tem compartimento, e nada entra nem sai por cano.
+
+**Passo de trabalho:** parado, arma o moinho e gasta os 200 MJ; girando, não gasta nada.
+
+**Disparo:** procura, na área de 21 × 13 × 21 que começa duas camadas abaixo dele, a primeira madeira de seringueira com resina, e continua de onde parou no disparo anterior, como o silvicultor.
+
+| Estado da madeira | Serve |
+|---|---|
+| `natural` (tronco crescido, sem furo) | sim |
+| `wet` (furo cheio) | sim |
+| `dry` (furo vazio) | sim |
+| `none` (sem resina) | não |
+
+A madeira passa a `none` e **de 1 a 3 resinas** caem um bloco a leste dela, com a mesma chance para cada número. Quem as recolhe é o jogador, o lenhador ou o colhedor de borracha.
+
+Uma madeira esvaziada não enche de novo. Na seringueira de fazenda só os furos servem, porque o resto do tronco já nasce `none` (`forestry-cultivo.md`, seção Árvores e cogumelos de fazenda).
+
+## Dados salvos
+
+- Os três: carga, quanto da volta foi feito, a metade da volta e a velocidade.
+- Silvicultor e moinho de seiva: a posição da procura, o aviso de área terminada e os MJ. O silvicultor também guarda o catalisador.
+- Fazedor de chuva: a duração e se a carga é a de dissipação.
+
+Ao recarregar o mundo, o moinho continua o giro e a procura de onde parou.
+
+## Diferenças e manias
+
+- **Velocidade salva:** o original não guardava a velocidade, e um giro de dissipação recarregado seguia devagar, como o de iodo. Aqui ela é salva.
+- **Procura salva:** ao recarregar, a procura do original recomeçava do canto, e o moinho de seiva perdia até a carga. Aqui tudo continua de onde parou (regra do dono, 2026-12-15).
+- **Silvicultor sem catalisador gasta MJ:** é assim no original e foi mantido.
+- **Furo vazio também dá resina** ao moinho de seiva, e o tronco natural sem furo também. Com a Torneira de Seiva do IC2, o tronco sem furo não dá nada, e insistir num furo vazio pode fechá-lo.
+- **Mudas novas:** o silvicultor aceita as mudas de madeiras que não existiam na 1.2.5. A conferência é sempre no bloco da muda: se a árvore não deixa um tronco ali, o catalisador não é gasto e a procura segue.
+- **Cantos da procura:** o canto de início da área nunca é olhado (`forestry-cultivo.md`, seção Varredura da área).
