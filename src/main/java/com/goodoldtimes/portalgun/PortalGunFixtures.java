@@ -97,5 +97,6 @@ public final class PortalGunFixtures {
 				TEST_CHECKPOINT_ITEM);
 		FixturePayloads.register();
 		ServerPlayNetworking.registerGlobalReceiver(FixturePayloads.CheckpointSet.TYPE, CheckpointBlockEntity::answer);
+		Checkpoints.register();
 	}
 }

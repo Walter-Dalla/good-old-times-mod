@@ -3,23 +3,32 @@ package com.goodoldtimes.gametest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.portalgun.CheckpointBlockEntity;
 import com.goodoldtimes.portalgun.Checkpoints;
+import com.goodoldtimes.portalgun.CubeEntity;
 import com.goodoldtimes.portalgun.FixturePayloads;
 import com.goodoldtimes.portalgun.GunPedestalEntity;
 import com.goodoldtimes.portalgun.PortalGun;
+import com.goodoldtimes.portalgun.PelletEntity;
 import com.goodoldtimes.portalgun.PortalGunCubes;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
 import com.goodoldtimes.portalgun.PortalGunGear;
+import com.goodoldtimes.portalgun.PortalGunTurrets;
 import com.goodoldtimes.portalgun.PortalNetwork;
+import com.goodoldtimes.portalgun.RadioEntity;
+import com.goodoldtimes.portalgun.TurretEntity;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.CheckpointRule;
 import com.goodoldtimes.portalgun.rule.CheckpointRule.Options;
 import com.goodoldtimes.portalgun.rule.CheckpointRule.Restore;
 import com.goodoldtimes.portalgun.rule.CheckpointRule.Trigger;
+import com.goodoldtimes.portalgun.rule.CubeRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 
@@ -45,12 +54,16 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -422,6 +435,266 @@ public class PortalGunCheckpointGameTests {
 		leave(helper, first);
 		leave(helper, second);
 		helper.succeed();
+	}
+
+	/** With the inventory option, the place, the rotation and every slot come back; the health does not. */
+	@GameTest
+	public void restoreBringsBackPositionAndInventory(GameTestHelper helper) {
+		for (Restore restore : List.of(Restore.INVENTORY, Restore.NONE)) {
+			boolean inventory = restore == Restore.INVENTORY;
+			place(helper, CHECKPOINT).setOptions(restoring(restore, false, false));
+			BlockPos away = new BlockPos(1, 4, 1);
+			ServerPlayer player = playerAt(helper, away, GameType.SURVIVAL);
+			player.setYRot(37.0F);
+			player.setXRot(-12.0F);
+			player.getInventory().setItem(3, new ItemStack(Items.DIAMOND, 5));
+			player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+			set(helper, player, CHECKPOINT);
+			player.getInventory().setItem(3, ItemStack.EMPTY);
+			player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+			player.getInventory().setItem(5, new ItemStack(Items.DIRT));
+			player.setYRot(0.0F);
+			player.setHealth(7.0F);
+			restore(helper, player, new PortalNetwork());
+			Vec3 expected = helper.absoluteVec(Vec3.atBottomCenterOf(CHECKPOINT).add(0.0, 1.01, 0.0));
+			check(helper, player.position().distanceTo(expected) < 1.0E-6, restore + " left the player at " + player.position());
+			check(helper, player.getYRot() == 37.0F && player.getXRot() == -12.0F, "rotation " + player.getYRot() + ", " + player.getXRot());
+			check(helper, player.getInventory().getItem(3).is(Items.DIAMOND) == inventory
+					&& player.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET) == inventory
+					&& player.getInventory().getItem(5).isEmpty() == inventory, restore + " left the inventory " + player.getInventory().getNonEquipmentItems());
+			check(helper, !inventory || player.getInventory().getItem(3).getCount() == 5, "not 5 diamonds");
+			check(helper, player.getHealth() == 7.0F, "health " + player.getHealth());
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/** With the whole player restored, health, food, experience and effects are those of the moment it was set. */
+	@GameTest
+	public void restoreAllBringsBackHealthToo(GameTestHelper helper) {
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.ALL, false, false));
+		ServerPlayer player = playerAt(helper, new BlockPos(1, 4, 1), GameType.SURVIVAL);
+		player.setHealth(13.0F);
+		player.getFoodData().setFoodLevel(11);
+		player.getFoodData().setSaturation(2.5F);
+		player.giveExperiencePoints(40);
+		int level = player.experienceLevel;
+		float progress = player.experienceProgress;
+		player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 600, 0));
+		player.getInventory().setItem(0, new ItemStack(Items.DIAMOND));
+		set(helper, player, CHECKPOINT);
+		player.setHealth(20.0F);
+		player.getFoodData().setFoodLevel(20);
+		player.getFoodData().setSaturation(5.0F);
+		player.giveExperiencePoints(-40);
+		player.removeAllEffects();
+		player.addEffect(new MobEffectInstance(MobEffects.POISON, 600, 0));
+		player.getInventory().clearContent();
+		restore(helper, player, new PortalNetwork());
+		check(helper, player.getHealth() == 13.0F, "health " + player.getHealth());
+		check(helper, player.getFoodData().getFoodLevel() == 11 && player.getFoodData().getSaturationLevel() == 2.5F,
+				"food " + player.getFoodData().getFoodLevel() + ", " + player.getFoodData().getSaturationLevel());
+		check(helper, level > 0 && player.experienceLevel == level && player.experienceProgress == progress && player.totalExperience == 40,
+				"experience " + player.experienceLevel + ", " + player.experienceProgress + ", " + player.totalExperience);
+		check(helper, player.hasEffect(MobEffects.NIGHT_VISION) && !player.hasEffect(MobEffects.POISON), "effects " + player.getActiveEffects());
+		check(helper, player.getInventory().getItem(0).is(Items.DIAMOND), "no diamond");
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/**
+	 * The portal and the devices of the moment it was set come back, the same ones by UUID, and those
+	 * made later go. The test has a network of its own and stores only what is inside it.
+	 */
+	@GameTest
+	public void restorePutsPortalsAndDevicesBack(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "restorePutsPortalsAndDevicesBack");
+		PortalNetwork network = new PortalNetwork();
+		for (int y = 1; y <= 2; y++) {
+			helper.setBlock(new BlockPos(1, y, 7), Blocks.STONE);
+			helper.setBlock(new BlockPos(4, y, 7), Blocks.STONE);
+		}
+		check(helper, network.open(level, key, PortalColour.BLUE, helper.absolutePos(new BlockPos(1, 2, 7)), Direction.NORTH, 0.0F).isPresent(),
+				"blue did not open");
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.NONE, true, true));
+		List<Entity> before = List.of(
+				CubeEntity.place(level, helper.absolutePos(new BlockPos(1, 2, 1)), CubeRule.Kind.FRIENDLY, 0.0F),
+				helper.spawn(PortalGunTurrets.TEST_TURRET, new BlockPos(3, 2, 1)),
+				helper.spawn(PortalGunCubes.TEST_RADIO, new BlockPos(5, 2, 1)),
+				helper.spawn(PortalGunGear.PEDESTAL, new BlockPos(5, 2, 5)),
+				PelletEntity.launch(level, helper.absolutePos(new BlockPos(1, 4, 4)), Direction.EAST, null));
+		ServerPlayer player = playerAt(helper, new BlockPos(6, 5, 6), GameType.SURVIVAL);
+		Checkpoints.set(player, helper.absolutePos(CHECKPOINT), scope(helper, network));
+		Set<UUID> stored = ids(before);
+
+		network.closeKey(level, key);
+		check(helper, network.open(level, key, PortalColour.ORANGE, helper.absolutePos(new BlockPos(4, 2, 7)), Direction.NORTH, 0.0F).isPresent(),
+				"orange did not open");
+		before.get(0).discard();
+		before.get(1).setPos(before.get(1).position().add(1.0, 1.0, 0.0));
+		Entity later = CubeEntity.place(level, helper.absolutePos(new BlockPos(6, 2, 3)), CubeRule.Kind.WEIGHT, 0.0F);
+
+		restore(helper, player, network);
+		check(helper, network.mask(key) == 1, "portals open: " + network.mask(key));
+		check(helper, later.isRemoved(), "a cube made later stayed");
+		List<Entity> after = devices(helper);
+		check(helper, after.size() == stored.size() && ids(after).equals(stored), "devices " + after);
+		for (Entity old : before) {
+			Entity now = after.stream().filter(entity -> entity.getUUID().equals(old.getUUID())).findFirst().orElseThrow();
+			check(helper, now != old && now.getType() == old.getType(), old + " came back as " + now);
+		}
+		CubeEntity cube = (CubeEntity) after.stream().filter(CubeEntity.class::isInstance).findFirst().orElseThrow();
+		check(helper, cube.kind() == CubeRule.Kind.FRIENDLY, "the cube is " + cube.kind());
+		Entity turret = after.stream().filter(TurretEntity.class::isInstance).findFirst().orElseThrow();
+		check(helper, turret.position().distanceTo(helper.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(3, 2, 1)))) < 1.0E-6, "the turret is at " + turret.position());
+		network.closeKey(level, key);
+		after.forEach(Entity::discard);
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/** Five devices taken away and made again leave no item. */
+	@GameTest(maxTicks = 40)
+	public void restoreLeavesNoItemOfTheRemovedDevices(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		for (BlockPos floor : List.of(new BlockPos(1, 1, 1), new BlockPos(3, 1, 1), new BlockPos(5, 1, 1), new BlockPos(5, 1, 5))) {
+			helper.setBlock(floor, Blocks.STONE);
+		}
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.NONE, false, true));
+		CubeEntity.place(level, helper.absolutePos(new BlockPos(1, 2, 1)), CubeRule.Kind.WEIGHT, 0.0F);
+		helper.spawn(PortalGunTurrets.TEST_TURRET, new BlockPos(3, 2, 1));
+		helper.spawn(PortalGunCubes.TEST_RADIO, new BlockPos(5, 2, 1));
+		helper.spawn(PortalGunGear.PEDESTAL, new BlockPos(5, 2, 5));
+		PelletEntity.launch(level, helper.absolutePos(new BlockPos(1, 4, 4)), Direction.EAST, null);
+		ServerPlayer player = playerAt(helper, new BlockPos(6, 5, 6), GameType.SURVIVAL);
+		set(helper, player, CHECKPOINT);
+		restore(helper, player, new PortalNetwork());
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, helper.getBounds());
+					check(helper, items.isEmpty(), "items " + items);
+					check(helper, devices(helper).size() == 5, "devices " + devices(helper));
+					devices(helper).forEach(Entity::discard);
+					leave(helper, player);
+				})
+				.thenSucceed();
+	}
+
+	/** A vent with one cube stored and one released still has those two after the restore: none is doubled. */
+	@GameTest(maxTicks = 120)
+	public void restoredVentCubesAreAdoptedAndNotDoubled(GameTestHelper helper) {
+		BlockPos vent = new BlockPos(6, 5, 2);
+		for (BlockPos floor : BlockPos.betweenClosed(5, 1, 1, 7, 1, 3)) {
+			helper.setBlock(floor, Blocks.STONE);
+		}
+		helper.setBlock(vent.above(), Blocks.STONE);
+		helper.setBlock(vent, PortalGunCubes.CUBE_VENT);
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.NONE, false, true));
+		ServerPlayer player = playerAt(helper, new BlockPos(1, 4, 1), GameType.SURVIVAL);
+		List<UUID> cubes = new ArrayList<>();
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> helper.setBlock(vent.east(), Blocks.REDSTONE_BLOCK))
+				.thenExecuteAfter(60, () -> {
+					List<Entity> made = devices(helper);
+					check(helper, made.size() == 2 && made.stream().filter(cube -> ((CubeEntity) cube).isStored()).count() == 1, "the vent made " + made);
+					cubes.addAll(ids(made));
+					set(helper, player, CHECKPOINT);
+					restore(helper, player, new PortalNetwork());
+				})
+				.thenExecuteAfter(5, () -> {
+					List<Entity> now = devices(helper);
+					check(helper, now.size() == 2 && ids(now).equals(Set.copyOf(cubes)), "after the restore " + now + ", not " + cubes);
+					check(helper, now.stream().filter(cube -> ((CubeEntity) cube).isStored()).count() == 1, "not one of them is in the vent");
+					leave(helper, player);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * The drops of a player who dies through the game's own path go when the inventory comes back, and
+	 * stay when only the place does or when the block is gone. What another player threw, an old item
+	 * and one that can be picked up soon stay.
+	 */
+	@GameTest
+	public void deathDropsAreRemovedOnlyWhenTheInventoryComesBack(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos body = new BlockPos(5, 3, 5);
+		for (Restore restore : Restore.values()) {
+			place(helper, CHECKPOINT).setOptions(restoring(restore, false, false));
+			check(helper, dropsOfADeath(helper, body, true) == (restore == Restore.NONE ? 3 : 0), "wrong drops left with " + restore);
+		}
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.ALL, false, false));
+		check(helper, dropsOfADeath(helper, body, false) == 3, "the drops of a player with no checkpoint went");
+
+		ServerPlayer thrower = playerAt(helper, body.west(), GameType.SURVIVAL);
+		Vec3 at = helper.absoluteVec(Vec3.atCenterOf(body));
+		ItemEntity tossed = new ItemEntity(level, at.x, at.y, at.z, new ItemStack(Items.EMERALD), 0.0, 0.0, 0.0);
+		tossed.setThrower(thrower);
+		tossed.setPickUpDelay(40);
+		ItemEntity soon = new ItemEntity(level, at.x, at.y, at.z, new ItemStack(Items.EMERALD), 0.0, 0.0, 0.0);
+		soon.setPickUpDelay(20);
+		ItemEntity far = new ItemEntity(level, at.x, at.y + 5.0, at.z, new ItemStack(Items.EMERALD), 0.0, 0.0, 0.0);
+		far.setPickUpDelay(40);
+		List.of(tossed, soon, far).forEach(level::addFreshEntity);
+		check(helper, dropsOfADeath(helper, body, true) == 0, "the drops stayed beside the toss");
+		check(helper, !tossed.isRemoved(), "what another player threw went");
+		check(helper, !soon.isRemoved() && !far.isRemoved(), "an item that is no death drop went");
+		List.of(tossed, soon, far).forEach(Entity::discard);
+		leave(helper, thrower);
+		helper.succeed();
+	}
+
+	/** Kills a player who carries 3 diamonds in {@code body}, with the checkpoint or none; says how many diamonds lie there, and takes them. */
+	private static int dropsOfADeath(GameTestHelper helper, BlockPos body, boolean withCheckpoint) {
+		ServerPlayer player = playerAt(helper, body, GameType.SURVIVAL);
+		player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+		if (withCheckpoint) {
+			set(helper, player, CHECKPOINT);
+		}
+		// No damage reaches a mock player, whose client never loads: this is what the last blow calls.
+		player.setHealth(0.0F);
+		player.die(helper.getLevel().damageSources().genericKill());
+		check(helper, player.getInventory().getItem(0).isEmpty(), "the player died with the diamonds");
+		leave(helper, player);
+		return takeItems(helper, Items.DIAMOND);
+	}
+
+	/** After a change of dimension a restore moves and gives nothing. */
+	@GameTest
+	public void changingDimensionForgetsTheCheckpoint(GameTestHelper helper) {
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.ALL, false, false));
+		ServerPlayer player = playerAt(helper, new BlockPos(1, 4, 1), GameType.SURVIVAL);
+		player.getInventory().setItem(0, new ItemStack(Items.DIAMOND));
+		set(helper, player, CHECKPOINT);
+		checkCurrent(helper, player, CHECKPOINT);
+		Checkpoints.onLevelChange(player, helper.getLevel(), helper.getLevel());
+		checkCurrent(helper, player, null);
+		player.getInventory().clearContent();
+		Vec3 before = player.position();
+		restore(helper, player, new PortalNetwork());
+		check(helper, player.position().equals(before) && player.getInventory().isEmpty(), "it was restored");
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	private static void restore(GameTestHelper helper, ServerPlayer player, PortalNetwork network) {
+		Checkpoints.restore(player, scope(helper, network));
+	}
+
+	private static Options restoring(Restore restore, boolean portals, boolean devices) {
+		return new Options(true, restore, portals, devices, false, Trigger.OFF);
+	}
+
+	/** The cubes, turrets, radios, pedestals and pellets inside this test. */
+	private static List<Entity> devices(GameTestHelper helper) {
+		return helper.getLevel().getEntities((Entity) null, helper.getBounds(), entity -> entity instanceof CubeEntity
+				|| entity instanceof TurretEntity || entity instanceof RadioEntity || entity instanceof GunPedestalEntity
+				|| entity instanceof PelletEntity);
+	}
+
+	private static Set<UUID> ids(List<Entity> entities) {
+		return entities.stream().map(Entity::getUUID).collect(Collectors.toSet());
 	}
 
 	/** {@code player} steps on the checkpoint at {@code cell}; only what is in this test is stored. */

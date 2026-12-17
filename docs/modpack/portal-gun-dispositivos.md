@@ -112,9 +112,10 @@ Em outra altura é sempre um ponto novo. Exemplo, com o atual em (0, 64, 0): (3,
 
 **Morrer e voltar.**
 
-- Se o bloco do ponto ainda está lá e a opção "restaurar jogador" não é "não", os itens que a morte acabou de soltar perto do corpo são removidos.
+- Se o bloco do ponto ainda está lá e a opção "restaurar jogador" não é "não", os itens que a morte acabou de soltar perto do corpo são removidos: os que estão até 3 blocos para cada lado do corpo e 2 para cima e para baixo, com menos de 10 tiques de vida e que ainda não podem ser recolhidos por mais de 20 tiques.
+- Regra nossa, para servidores: um item que outro jogador jogou ali nunca é removido, embora um item recém-jogado pareça, no resto, um item de morte.
 - Ao renascer, se o bloco ainda está lá, o jogador volta ao lugar e à rotação guardados. Com "só o inventário", recebe também o inventário guardado; com "tudo", também a vida, a fome, a experiência e os efeitos.
-- Se os portais foram guardados, os abertos se fecham e os guardados reabrem. Se os dispositivos foram guardados, os que existem somem e os guardados reaparecem.
+- Se os portais foram guardados, os abertos se fecham e os guardados reabrem. Se os dispositivos foram guardados, os que existem somem, sem soltar item nem tocar som, e os guardados reaparecem no mesmo tique, cada um com a sua identidade: um duto reconhece os seus cubos. Lançadores, receptores e dutos não fazem parte do que se guarda.
 
 **Esquecer.** O ponto guardado vive só na memória: perde-se ao desconectar, ao mudar de dimensão e quando o bloco é quebrado.
 

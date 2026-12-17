@@ -3,6 +3,7 @@ package com.goodoldtimes.portalgun;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
@@ -12,7 +13,14 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.portalgun.rule.CheckpointRule;
 import com.goodoldtimes.portalgun.rule.CheckpointRule.Options;
 import com.goodoldtimes.portalgun.rule.CheckpointRule.Part;
+import com.goodoldtimes.portalgun.rule.CheckpointRule.Restore;
 import com.goodoldtimes.portalgun.rule.PlacementRule;
+
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -23,11 +31,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The checkpoint each player reached last and what it stored
@@ -72,11 +86,142 @@ public final class Checkpoints {
 		}
 	}
 
+	/** How far over the bottom of the checkpoint's block the player comes back. */
+	private static final double RETURN_HEIGHT = 1.01;
+	/** A death drop lies within the body's box grown by this much to each side, and up and down. */
+	private static final double DROP_REACH = 3.0;
+	private static final double DROP_REACH_VERTICAL = 2.0;
+	/** A death drop is younger than this, in ticks. */
+	private static final int DROP_MAX_AGE = 10;
+	/** A death drop still cannot be picked up for more than this many ticks. */
+	private static final int DROP_MIN_PICKUP_DELAY = 20;
+
 	private static final String REACHED = "message.good-old-times.test_checkpoint.reached";
 
 	private static final Map<UUID, Stored> STORED = new ConcurrentHashMap<>();
 
 	private Checkpoints() {
+	}
+
+	/** Called once from {@link PortalGunFixtures#register()}. */
+	static void register() {
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (entity instanceof ServerPlayer player) {
+				onDeath(player);
+			}
+		});
+		ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> {
+			// Alive: back from the End, so a change of dimension.
+			if (alive) {
+				forget(player);
+			} else {
+				restore(player);
+			}
+		});
+		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(Checkpoints::onLevelChange);
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.getPlayer()));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> STORED.clear());
+	}
+
+	/** {@code player} went to another dimension, which forgets the checkpoint. */
+	public static void onLevelChange(ServerPlayer player, ServerLevel origin, ServerLevel destination) {
+		forget(player);
+	}
+
+	/**
+	 * {@code player} just died. When their checkpoint still stands and gives more than the place back,
+	 * the items the death dropped go: the inventory comes back with the player. An item that another
+	 * player threw there stays, though it looks like a death drop in all else.
+	 */
+	public static void onDeath(ServerPlayer player) {
+		Stored stored = standing(player);
+		if (stored == null || stored.options().restore() == Restore.NONE) {
+			return;
+		}
+		AABB around = player.getBoundingBox().inflate(DROP_REACH, DROP_REACH_VERTICAL, DROP_REACH);
+		for (ItemEntity item : player.level().getEntitiesOfClass(ItemEntity.class, around, item -> isDeathDrop(item, player))) {
+			item.discard();
+		}
+	}
+
+	private static boolean isDeathDrop(ItemEntity item, ServerPlayer player) {
+		return item.getAge() < DROP_MAX_AGE && pickupDelay(item) > DROP_MIN_PICKUP_DELAY
+				&& (item.getOwner() == null || item.getOwner() == player);
+	}
+
+	/** The ticks until {@code item} can be picked up, read from its saved data: the game has no getter for them. */
+	private static int pickupDelay(ItemEntity item) {
+		return save((ServerLevel) item.level(), item).getShortOr("PickupDelay", (short) 0);
+	}
+
+	/** {@code player} respawned: they go back to their checkpoint with what it restores, when its block still stands. */
+	public static void restore(ServerPlayer player) {
+		restore(player, Scope.whole(player.level()));
+	}
+
+	/** {@link #restore(ServerPlayer)} that touches only what is in {@code scope}. */
+	public static void restore(ServerPlayer player, Scope scope) {
+		Stored stored = standing(player);
+		if (stored == null) {
+			return;
+		}
+		ServerLevel level = player.level();
+		Set<Part> parts = CheckpointRule.restores(stored.options().restore());
+		Vec3 place = Vec3.atBottomCenterOf(stored.pos()).add(0.0, RETURN_HEIGHT, 0.0);
+		player.teleportTo(level, place.x, place.y, place.z, Set.of(), stored.yaw(), stored.pitch(), true);
+		player.setDeltaMovement(Vec3.ZERO);
+		player.resetFallDistance();
+		if (parts.contains(Part.INVENTORY)) {
+			Inventory inventory = player.getInventory();
+			for (int slot = 0; slot < stored.inventory().size(); slot++) {
+				inventory.setItem(slot, stored.inventory().get(slot).copy());
+			}
+		}
+		if (parts.contains(Part.CONDITION) && stored.condition() != null) {
+			restoreCondition(player, stored.condition());
+		}
+		if (stored.portals() != null) {
+			scope.network().restore(level, stored.portals());
+		}
+		if (stored.devices() != null) {
+			restoreDevices(level, stored.devices(), scope);
+		}
+	}
+
+	private static void restoreCondition(ServerPlayer player, Condition condition) {
+		player.removeAllEffects();
+		condition.effects().forEach(effect -> player.addEffect(new MobEffectInstance(effect)));
+		// After the effects: one of them may raise the most health there can be.
+		player.setHealth(condition.health());
+		player.getFoodData().readAdditionalSaveData(input(player.level(), condition.food()));
+		player.totalExperience = condition.totalExperience();
+		player.experienceProgress = condition.experienceProgress();
+		player.setExperienceLevels(condition.experienceLevel());
+	}
+
+	/**
+	 * Every loaded device goes, with no drop and no sound, and the stored ones come back, in one tick:
+	 * with its old UUID a cube is known again by its vent. A pellet that goes tells its launcher nothing.
+	 */
+	private static void restoreDevices(ServerLevel level, List<Device> devices, Scope scope) {
+		loadedDevices(level, scope).forEach(Entity::discard);
+		for (Device device : devices) {
+			Entity entity = device.type().create(level, EntitySpawnReason.LOAD);
+			if (entity != null) {
+				entity.load(input(level, device.data()));
+				level.addFreshEntity(entity);
+			}
+		}
+	}
+
+	/** What {@code player} has stored, when its block still stands in the dimension they are in, or null. */
+	private static @Nullable Stored standing(ServerPlayer player) {
+		BlockPos pos = current(player);
+		return pos != null && player.level().getBlockEntity(pos) instanceof CheckpointBlockEntity ? STORED.get(player.getUUID()) : null;
+	}
+
+	private static ValueInput input(ServerLevel level, CompoundTag tag) {
+		return TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag);
 	}
 
 	/** {@code player} is over the enabled checkpoint at {@code pos}: it becomes the player's, unless it counts as the one they have. */
