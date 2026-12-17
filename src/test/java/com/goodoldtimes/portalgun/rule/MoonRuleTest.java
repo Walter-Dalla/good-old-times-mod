@@ -27,10 +27,12 @@ class MoonRuleTest {
 
 	@Test
 	void theNightRunsFrom26To74() {
-		assertTrue(MoonRule.aimed(0.26, -90.0F, -4.0F));
-		assertFalse(MoonRule.aimed(0.2599, -90.0F, -4.0F));
-		assertTrue(MoonRule.aimed(0.74, 90.0F, -4.0F));
-		assertFalse(MoonRule.aimed(0.7401, 90.0F, -4.0F));
+		// 0.26F is a hair under 0.26 and 0.74F a hair over 0.74: both are out, the next float inward is in.
+		assertFalse(MoonRule.aimed(0.26F, -90.0F, -4.0F));
+		assertFalse(MoonRule.aimed(0.26, -90.0F, -4.0F), "a double is read as the float it rounds to");
+		assertTrue(MoonRule.aimed(Math.nextUp(0.26F), -90.0F, -4.0F));
+		assertFalse(MoonRule.aimed(0.74F, 90.0F, -4.0F));
+		assertTrue(MoonRule.aimed(Math.nextDown(0.74F), 90.0F, -4.0F));
 	}
 
 	@Test

@@ -66,7 +66,9 @@ public final class MoonRule {
 	 * @param pitch the player's pitch, negative = up
 	 */
 	public static boolean aimed(double f, float yaw, float pitch) {
-		if (f < FIRST_FRACTION || f > LAST_FRACTION) {
+		// The original reads a float against double edges: the floats nearest to 0.26 and 0.74 are out.
+		float fraction = (float) f;
+		if (fraction < FIRST_FRACTION || fraction > LAST_FRACTION) {
 			return false;
 		}
 		double offYaw = yaw % 360.0F - moonYaw(f, yaw);
