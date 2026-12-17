@@ -13,7 +13,7 @@ import com.goodoldtimes.portalgun.rule.ProjectileRule.Point;
 public final class PelletRule {
 	/** Blocks per tick, along the launcher's facing. */
 	public static final double SPEED = 0.2751;
-	/** Width and height of the pellet's box. */
+	/** Width of the pellet's box. The original's box is flat, at the height of the pellet's position. */
 	public static final double SIZE = 0.4;
 	/** The pellet is born this far outside the launcher's face. */
 	public static final double START_GAP = 0.001;
@@ -56,7 +56,7 @@ public final class PelletRule {
 	private PelletRule() {
 	}
 
-	/** Where a pellet is born in front of a launcher (or a catcher that releases it): the middle of its box's bottom. */
+	/** Where a pellet is born in front of a launcher (or a catcher that releases it): its position, which its path is traced from. */
 	public static Point start(int facing, int x, int y, int z) {
 		double out = 0.5 + START_GAP;
 		Point normal = normal(facing);

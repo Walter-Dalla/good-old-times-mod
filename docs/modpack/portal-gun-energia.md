@@ -6,14 +6,14 @@ Código, sem classes do jogo, em `com.goodoldtimes.portalgun.rule`: `PelletRule`
 
 ## Esfera de energia
 
-Regra em `PelletRule`. Uma caixa de 0,4 bloco que voa em linha reta, sem gravidade, a 0,2751 bloco por tique, e mata o que toca.
+Regra em `PelletRule`. Uma esfera de 0,4 bloco que voa em linha reta, sem gravidade, a 0,2751 bloco por tique, e mata o que toca.
 
 ### Lançador
 
 - Uma subida do sinal de redstone começa um lançamento: som de lançamento na hora, a esfera sai 10 tiques depois e o lançamento termina aos 20. Se o sinal cair no meio, o lançamento vai até o fim.
 - Uma subida do sinal durante um lançamento se perde. Depois dele, uma nova subida lança outra vez, mesmo com a esfera anterior ainda voando.
 - Quando a esfera acaba (por qualquer motivo que não seja um receptor), o lançador espera 20 tiques e, se ainda houver sinal, começa outro lançamento. Sem sinal nesse momento, nada acontece.
-- A esfera nasce no meio da face do lançador, 0,001 bloco para fora, indo para onde ele está virado. A altura do ponto é a da base da caixa da esfera, não a do meio dela.
+- A esfera nasce no meio da face do lançador, 0,001 bloco para fora, indo para onde ele está virado. Esse ponto é a posição da esfera, de onde o seu caminho é traçado; no original a caixa dela tem 0,4 de largura e altura zero, nessa mesma altura.
 - O estado (lançando, o tique do lançamento, a espera, o sinal visto) é salvo.
 
 ### Voo
@@ -57,3 +57,49 @@ Agachado e clicando num receptor cheio (opção do modpack ligada), o jogador so
 
 - Os outros modos da esfera (não matar, só empurrar, poupar o jogador) ficam desligados pelas opções do modpack e não foram escritos.
 - O original guarda as últimas 20 faces atingidas para desenhar marcas de queimado nelas; não fazemos isso.
+
+## Feixe térmico
+
+Regra em `BeamRule`: `walk` percorre o feixe de um tique e devolve os trechos e os efeitos, perguntando ao jogo só o que só ele sabe (blocos no caminho, entidades, portais).
+
+Três aparelhos presos a um bloco de apoio: o **emissor**, que solta o feixe enquanto tem sinal de redstone (som ao ligar, a 0,1); o **receptor** e o **sensor**, que dão sinal de redstone enquanto o feixe os acende.
+
+### O caminho
+
+O feixe é refeito a cada tique. Ele nasce dentro da célula do emissor, a 0,1 do apoio, no meio da face, e segue para onde o emissor está virado. É uma sequência de no máximo 21 trechos retos de até 39,99 blocos; em cada trecho, nesta ordem:
+
+1. **Blocos.** O traçado percorre o trecho inteiro até a primeira face que o para. Não param: barras de ferro, vidro, painéis de vidro e blocos sem colisão (o próprio emissor e o receptor, por exemplo).
+2. **Sensores no caminho.** O sensor tem uma caixa própria de 0,4 x 0,4 que sai 0,65 do apoio. Se o feixe encontra essa caixa por qualquer face que não seja a da frente (a que olha para longe do apoio), o sensor acende e o feixe continua. Pela frente, o feixe termina ali e o sensor não acende.
+3. **Entidades.** Só depois dos blocos. A entidade mais próxima que para o feixe corta o trecho: cubos, a torreta, o rádio, o bloco agarrado e qualquer outra entidade sólida que não seja criatura (barco, carrinho). Itens, flechas, o pedestal, a esfera de energia e as criaturas não param. As caixas crescem 0,3 para todos os lados. Um sensor que os blocos já tinham deixado passar continua aceso mesmo que uma entidade corte o feixe antes dele.
+4. **Efeitos** em tudo o que foi cruzado até o corte (ver abaixo).
+5. **O fim do trecho:**
+   - um **cubo prisma** cortou o feixe: ele acende, e o próximo trecho sai do centro dele, na direção em que ele está virado (ângulo e inclinação). Cada cubo prisma só serve uma vez por tique; encontrado de novo, o feixe acaba ali sem faísca;
+   - **outra entidade** cortou o feixe: ele acaba ali, com uma faísca branca;
+   - uma **face de bloco**: decide a célula do lado de fora dessa face. Uma célula de portal ligado: o feixe continua pelo outro portal. Um receptor: acende, sem faísca. Um sensor: acende, com faísca. Qualquer outra coisa: faísca;
+   - **nada** em 39,99 blocos: o feixe acaba no ar, sem faísca.
+
+Um feixe que só cruza a célula de um receptor e acaba em outro lugar não faz nada com ele. Dois portais de frente um para o outro prendem o feixe até os 21 trechos.
+
+### Pelos portais
+
+O feixe sai da célula correspondente do outro portal (a de cima pela de cima), a 0,05 do bloco em que ela está:
+
+- saindo por um teto, desce na vertical; por um chão, sobe na vertical; nos dois casos pelo meio da célula, qualquer que tenha sido a entrada;
+- entrando por chão ou teto e saindo por uma parede, sai reto para fora dela, pelo meio da célula;
+- de parede para parede, conserva a altura e a distância até o meio da célula em que entrou (o lado acompanha o giro entre as duas paredes), o ângulo gira com o par de portais e a inclinação vira zero.
+
+### Efeitos
+
+- **Torreta:** pega fogo (8 segundos); o resto é o pavio dela.
+- **Criatura viva no chão:** som de queimadura a 0,2, um empurrão para o lado (em x e em z, 0,25 vezes a distância entre a posição dela e o ponto em que o feixe entra na caixa; a velocidade anterior nesses eixos se perde) e o clarão de dano por 10 tiques. Nenhum dano, pela opção do modpack. No ar, nada acontece com ela.
+- **Esfera de energia:** o contador de sumiço volta a 10 (ver a seção Esfera de energia).
+
+### Receptor e sensor
+
+Aceso, o aparelho conta 5 tiques desde o último em que o feixe o acendeu e então apaga. O receptor toca um som ao acender e outro ao apagar, os dois a 0,3; o sensor é silencioso. Aceso, a peça do meio gira.
+
+**Diferença nossa:** o original não salva essa contagem, e um receptor salvo aceso e sem feixe nunca mais apagava. Aqui a contagem é salva, e ele apaga.
+
+### Desligado no modpack
+
+O dano do feixe e a escolha de quem ele poupa não foram escritos: a opção do modpack deixa o dano em zero.
