@@ -83,6 +83,23 @@ Por isso, em cada passada:
 
 São salvos a posição (x, y, z) e o aviso de área terminada.
 
+## Saída
+
+Código: `FarmOutputRule`, uma regra só para plantadores (o que eles desenterram) e colhedores. Vale por pilha:
+
+1. **Com um cano de itens em qualquer das seis faces**, a pilha só pode sair por canos. Cada unidade sai sozinha, por um cano sorteado entre os que servem para ela:
+
+   | O que sai | Canos que servem |
+   |---|---|
+   | entulho do plantador | os quatro lados |
+   | lenhador e colhedor de seringueiras: mudas, frutas e resina recolhidas do chão | em cima e embaixo |
+   | lenhador e colhedor de seringueiras: o que foi cortado | os quatro lados |
+   | os outros colhedores: tudo | as seis faces |
+
+   Se nenhum cano em volta serve, a pilha fica na máquina. **Nenhum inventário é usado**, mesmo que haja um baú ao lado.
+2. **Sem nenhum cano**, a pilha vai inteira para o primeiro inventário que a aceite, na ordem oeste, leste, norte e sul. O que não couber vai para o seguinte. Em cima e embaixo, nunca. Aqui a separação por faces não vale: o lenhador entrega as mudas a um baú ao lado dele.
+3. Um vizinho que recebe MJ (outra máquina, um plantador) não conta como inventário.
+
 ## Diferenças e manias
 
 - O húmus com a planta bem em cima não se gasta, a não ser que outra planta seja encontrada antes na varredura (casas a oeste, ou a do norte).
@@ -92,3 +109,4 @@ São salvos a posição (x, y, z) e o aviso de área terminada.
 - Folhas que já estavam na copa da árvore ou no chapéu do cogumelo ficam como estavam. No caso do cogumelo, uma folha no segundo bloco do talo também fica no lugar dele.
 - As folhas das madeiras que não existiam na 1.2.5 (acácia, cerejeira e outras) contam como obstáculo.
 - O original esquecia a posição da varredura ao recarregar o mundo e recomeçava do canto. Aqui ela é salva, e a máquina continua de onde parou (regra do dono, 2026-12-15).
+- Os canos do original nunca recusavam um item. Aqui um cano pode recusar, e então o que falta da pilha espera na máquina.
