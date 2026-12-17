@@ -107,6 +107,39 @@ public class PortalGunEnergyGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A lamp under the support of an active device, lit through it, goes out when the device is removed.
+	 * The lamp does not touch the device: only the update of the support's neighbours reaches it.
+	 */
+	@GameTest(maxTicks = 60)
+	public void removedActiveDeviceUpdatesTheNeighboursOfItsSupport(GameTestHelper helper) {
+		List<Block> devices = List.of(PortalGunEnergy.PELLET_CATCHER, PortalGunEnergy.HEAT_BEAM_RECEIVER, PortalGunEnergy.HEAT_BEAM_SENSOR);
+		CompoundTag lit = new CompoundTag();
+		lit.putBoolean("active", true);
+		lit.putInt("timeout", 1000);
+		for (int i = 0; i < devices.size(); i++) {
+			BlockPos at = new BlockPos(1 + 2 * i, 4, 3);
+			helper.setBlock(at.below(), Blocks.STONE);
+			helper.setBlock(at, devices.get(i).defaultBlockState().setValue(FaceDeviceBlock.ACTIVE, true));
+			load(helper, helper.getBlockEntity(at, BlockEntity.class), lit);
+			helper.setBlock(at.below(2), Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, true));
+		}
+		helper.runAfterDelay(10, () -> {
+			for (int i = 0; i < devices.size(); i++) {
+				BlockPos at = new BlockPos(1 + 2 * i, 4, 3);
+				helper.assertBlockProperty(at, FaceDeviceBlock.ACTIVE, true);
+				helper.assertBlockProperty(at.below(2), RedstoneLampBlock.LIT, true);
+				helper.setBlock(at, Blocks.AIR);
+			}
+		});
+		helper.runAfterDelay(20, () -> {
+			for (int i = 0; i < devices.size(); i++) {
+				check(helper, !helper.getBlockState(new BlockPos(1 + 2 * i, 2, 3)).getValue(RedstoneLampBlock.LIT), "lamp still lit: " + devices.get(i));
+			}
+			helper.succeed();
+		});
+	}
+
 	/** Every saved key of a launcher and of a catcher is read back and written again unchanged. */
 	@GameTest
 	public void pelletDeviceDataSurvivesSaving(GameTestHelper helper) {
