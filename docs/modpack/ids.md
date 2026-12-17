@@ -1072,6 +1072,20 @@ Payloads da área: `good-old-times:launch_plate_open` (do servidor para o client
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:pellet_launcher` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_launcher` | item | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_catcher` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_catcher` | item | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_emitter` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_emitter` | item | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_receiver` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_receiver` | item | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_sensor` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_sensor` | item | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_device` | entidade de bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_device` | entidade de bloco | `portalgun` | portalgun-devices |
+
+Entidade da área: `good-old-times:energy_pellet` (a esfera de energia que o lançador solta, salva com o mundo; `PortalGunEnergy.ENERGY_PELLET`, pacote `portalgun`, execução portalgun-devices).
 
 ### Portal Gun: torretas
 

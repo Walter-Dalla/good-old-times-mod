@@ -4,6 +4,17 @@ Fonte: **Portal Gun 1.2.5v1** (iChun), do modpack FTB Retro SSP, lido como espec
 
 Código, sem classes do jogo, em `com.goodoldtimes.portalgun.rule`: `PelletRule` (a esfera, o lançador e o receptor) e `BeamRule` (o feixe).
 
+## Aparelhos de face
+
+No original, o lançador, o receptor de esferas, o emissor, o receptor e o sensor de feixe são variações de um bloco só, e por isso dividem estas regras (`FaceDeviceBlock`):
+
+- São postos só na face de um bloco opaco inteiro e olham para longe dele. Quando esse bloco some, o aparelho cai. O item não empilha.
+- Larga sempre um item, e um só, seja como for tirado: quebrado na sobrevivência ou no criativo, sem o apoio ou trocado por outro bloco.
+- Dureza 0,5, som de metal e luz 7 (metade de 15, arredondada para baixo), ligados ou não.
+- Areia, areia vermelha ou cascalho logo acima de um aparelho começam a cair quando ele é posto ou quando um vizinho dele muda, como acima de um portal. Sobre o lançador, que é um cubo inteiro, a areia pousa de volta e cai de novo, sem parar.
+- O receptor de esferas, o receptor e o sensor de feixe dão, enquanto ligados, sinal fraco para todos os lados e sinal forte para o bloco de apoio.
+- O lançador é um cubo inteiro; o receptor de esferas, uma placa de 0,25; o emissor e o receptor de feixe, placas de 0,1 sem colisão; o sensor, uma caixa de 0,4 x 0,4 que sai 0,65 do apoio.
+
 ## Esfera de energia
 
 Regra em `PelletRule`. Uma esfera de 0,4 bloco que voa em linha reta, sem gravidade, a 0,2751 bloco por tique, e mata o que toca.
@@ -14,6 +25,8 @@ Regra em `PelletRule`. Uma esfera de 0,4 bloco que voa em linha reta, sem gravid
 - Uma subida do sinal durante um lançamento se perde. Depois dele, uma nova subida lança outra vez, mesmo com a esfera anterior ainda voando.
 - Quando a esfera acaba (por qualquer motivo que não seja um receptor), o lançador espera 20 tiques e, se ainda houver sinal, começa outro lançamento. Sem sinal nesse momento, nada acontece.
 - A esfera nasce no meio da face do lançador, 0,001 bloco para fora, indo para onde ele está virado. Esse ponto é a posição da esfera, de onde o seu caminho é traçado; no original a caixa dela tem 0,4 de largura e altura zero, nessa mesma altura.
+- Uma esfera que some de outro jeito (o comando `/kill`, por exemplo) não avisa o lançador: ele continua como se ela voasse, sem espera, e só lança outra vez numa nova subida do sinal.
+- Uma esfera levada para outra dimensão esquece o seu lançador: lá, aquelas coordenadas são de outro bloco. O lançador fica como no caso acima de uma esfera que some.
 - O estado (lançando, o tique do lançamento, a espera, o sinal visto) é salvo.
 
 ### Voo
@@ -70,7 +83,7 @@ Três aparelhos presos a um bloco de apoio: o **emissor**, que solta o feixe enq
 
 O feixe é refeito a cada tique. Ele nasce dentro da célula do emissor, a 0,1 do apoio, no meio da face, e segue para onde o emissor está virado. É uma sequência de no máximo 21 trechos retos de até 39,99 blocos; em cada trecho, nesta ordem:
 
-1. **Blocos.** O traçado percorre o trecho inteiro até a primeira face que o para. Não param: barras de ferro, vidro, painéis de vidro e blocos sem colisão (o próprio emissor e o receptor, por exemplo).
+1. **Blocos.** O traçado percorre o trecho inteiro até a primeira face que o para. Não param: barras de ferro, vidro, painéis de vidro e blocos sem colisão (o próprio emissor e o receptor, por exemplo). O vidro e os painéis coloridos, que a 1.2.5 não tinha, contam como vidro.
 2. **Sensores no caminho.** O sensor tem uma caixa própria de 0,4 x 0,4 que sai 0,65 do apoio. Se o feixe encontra essa caixa por qualquer face que não seja a da frente (a que olha para longe do apoio), o sensor acende e o feixe continua. Pela frente, o feixe termina ali e o sensor não acende.
 3. **Entidades.** Só depois dos blocos. A entidade mais próxima que para o feixe corta o trecho: cubos, a torreta, o rádio, o bloco agarrado e qualquer outra entidade sólida que não seja criatura (barco, carrinho). Itens, flechas, o pedestal, a esfera de energia e as criaturas não param. As caixas crescem 0,3 para todos os lados. Um sensor que os blocos já tinham deixado passar continua aceso mesmo que uma entidade corte o feixe antes dele.
 4. **Efeitos** em tudo o que foi cruzado até o corte (ver abaixo).
@@ -98,7 +111,7 @@ O feixe sai da célula correspondente do outro portal (a de cima pela de cima), 
 
 ### Receptor e sensor
 
-Aceso, o aparelho conta 5 tiques desde o último em que o feixe o acendeu e então apaga. O receptor toca um som ao acender e outro ao apagar, os dois a 0,3; o sensor é silencioso. Aceso, a peça do meio gira.
+Aceso, o aparelho conta 5 tiques desde o último em que o feixe o acendeu e então apaga. O receptor toca um som ao acender e outro ao apagar, os dois a 0,3, no próprio receptor; o sensor é silencioso. Aceso, a peça do meio gira.
 
 **Diferença nossa:** o original não salva essa contagem, e um receptor salvo aceso e sem feixe nunca mais apagava. Aqui a contagem é salva, e ele apaga.
 

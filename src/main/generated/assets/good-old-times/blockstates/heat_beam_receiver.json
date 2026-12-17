@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "active=false,facing=down": {
+      "model": "good-old-times:block/heat_beam_receiver",
+      "x": 90
+    },
+    "active=false,facing=east": {
+      "model": "good-old-times:block/heat_beam_receiver",
+      "y": 90
+    },
+    "active=false,facing=north": {
+      "model": "good-old-times:block/heat_beam_receiver"
+    },
+    "active=false,facing=south": {
+      "model": "good-old-times:block/heat_beam_receiver",
+      "y": 180
+    },
+    "active=false,facing=up": {
+      "model": "good-old-times:block/heat_beam_receiver",
+      "x": 270
+    },
+    "active=false,facing=west": {
+      "model": "good-old-times:block/heat_beam_receiver",
+      "y": 270
+    },
+    "active=true,facing=down": {
+      "model": "good-old-times:block/heat_beam_receiver_on",
+      "x": 90
+    },
+    "active=true,facing=east": {
+      "model": "good-old-times:block/heat_beam_receiver_on",
+      "y": 90
+    },
+    "active=true,facing=north": {
+      "model": "good-old-times:block/heat_beam_receiver_on"
+    },
+    "active=true,facing=south": {
+      "model": "good-old-times:block/heat_beam_receiver_on",
+      "y": 180
+    },
+    "active=true,facing=up": {
+      "model": "good-old-times:block/heat_beam_receiver_on",
+      "x": 270
+    },
+    "active=true,facing=west": {
+      "model": "good-old-times:block/heat_beam_receiver_on",
+      "y": 270
+    }
+  }
+}
