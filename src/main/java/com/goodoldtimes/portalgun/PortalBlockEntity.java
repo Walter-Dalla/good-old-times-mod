@@ -6,6 +6,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.portalgun.rule.ChannelKey;
+import com.goodoldtimes.portalgun.rule.PlacementRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.PortalPlane;
@@ -80,17 +81,11 @@ public class PortalBlockEntity extends BlockEntity {
 		}
 
 		/**
-		 * The spawner's other cell, seen from its cell at {@code pos}: on a wall the top cell is the
-		 * upper one, on a floor or ceiling the type says where the top lies. It is not always the
+		 * The spawner's other cell, seen from its cell at {@code pos}. It is not always the
 		 * {@link PortalBlockEntity#pair}: a portal a player shot may share only one cell with a spawner.
 		 */
 		public BlockPos other(BlockPos pos) {
-			Direction toTop = plane.set() == PortalPlane.WALL ? Direction.UP : switch (plane.type()) {
-				case 1 -> Direction.NORTH;
-				case 2 -> Direction.EAST;
-				case 3 -> Direction.SOUTH;
-				default -> Direction.WEST;
-			};
+			Direction toTop = Direction.from3DDataValue(PlacementRule.towardTop(plane));
 			return pos.relative(plane.top() ? toTop.getOpposite() : toTop);
 		}
 	}

@@ -265,16 +265,7 @@ public final class PortalNetwork extends SavedData {
 
 	/** The face of the supporting block a portal of {@code plane} stands on, which is also where it looks. */
 	static Direction faceOf(PortalPlane plane) {
-		return switch (plane.set()) {
-			case PortalPlane.CEILING -> Direction.DOWN;
-			case PortalPlane.FLOOR -> Direction.UP;
-			default -> switch (plane.type()) {
-				case 1 -> Direction.SOUTH;
-				case 2 -> Direction.WEST;
-				case 3 -> Direction.NORTH;
-				default -> Direction.EAST;
-			};
-		};
+		return Direction.from3DDataValue(PlacementRule.faceOf(plane));
 	}
 
 	/** Tells the blocks around the two cells of a portal or spawner, but not the cells themselves. */

@@ -10,6 +10,7 @@ import com.goodoldtimes.portalgun.rule.PlacementRule.Cells;
 import com.goodoldtimes.portalgun.rule.PlacementRule.Occupant;
 import com.goodoldtimes.portalgun.rule.PlacementRule.Placed;
 import com.goodoldtimes.portalgun.rule.PlacementRule.Pos;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -418,6 +419,30 @@ class PlacementRuleTest {
 		assertFalse(PlacementRule.stays(grid, floor, new Pos(0, 0, 0)));
 		grid.stone.add(new Pos(0, -1, 0));
 		assertTrue(PlacementRule.stays(grid, floor, new Pos(0, 0, 0)));
+	}
+
+	/** The plane alone tells the hit face and where the other cell is, for every portal a shot or a spawner lays. */
+	@Test
+	void thePlaneTellsTheFaceAndTheOtherCell() {
+		for (int face = 0; face < 6; face++) {
+			for (int turn = 0; turn < 4; turn++) {
+				List<Attempt> laid = new ArrayList<>(PlacementRule.attempts(10, 64, 10, face, turn));
+				Pos clicked = new Pos(10, 64, 10).relative(face);
+				float yaw = turn * 90.0F - 90.0F;
+				laid.add(SpawnerRule.cells(face, clicked, yaw, pos -> true).orElseThrow());
+				// With the first choice of second cell taken, the spawner lays the other one.
+				Pos taken = laid.get(2).second().pos();
+				laid.add(SpawnerRule.cells(face, clicked, yaw, pos -> !pos.equals(taken)).orElseThrow());
+				for (Attempt attempt : laid) {
+					Cell top = attempt.first().plane().top() ? attempt.first() : attempt.second();
+					Cell other = attempt.first().plane().top() ? attempt.second() : attempt.first();
+					assertEquals(face, PlacementRule.faceOf(top.plane()));
+					assertEquals(face, PlacementRule.faceOf(other.plane()));
+					assertEquals(top.pos(), other.pos().relative(PlacementRule.towardTop(other.plane())), "face " + face + ", turn " + turn);
+					assertEquals(PlacementRule.towardTop(other.plane()), PlacementRule.towardTop(top.plane()));
+				}
+			}
+		}
 	}
 
 	@Test
