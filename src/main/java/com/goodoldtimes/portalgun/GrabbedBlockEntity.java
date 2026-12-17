@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -83,15 +84,23 @@ public class GrabbedBlockEntity extends Entity {
 		return grabbed;
 	}
 
+	/**
+	 * Empties the cell of {@code state} in two steps, the removal and then the neighbours' update. In one
+	 * step the game would also run what the block does when it is removed, where some blocks drop their
+	 * item ({@link RemovalDrop}) while the entity carries it.
+	 */
 	private static void clear(ServerLevel level, BlockPos pos, BlockState state) {
-		BlockState left = state.getFluidState().createLegacyBlock();
-		int flags = Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
-		if (state.getBlock() instanceof SignalIndicatorBlock) {
-			// Its item drops from a removal that updates the neighbours, so they are updated apart.
-			level.setBlock(pos, left, flags);
-			level.updateNeighborsAt(pos, state.getBlock());
-		} else {
-			level.setBlock(pos, left, flags | Block.UPDATE_NEIGHBORS);
+		Block block = state.getBlock();
+		level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+		level.updateNeighborsAt(pos, block);
+		if (state.isSignalSource()) {
+			// A block that powered the one it is on powered that one's neighbours too.
+			for (Direction direction : Direction.values()) {
+				level.updateNeighborsAt(pos.relative(direction), block);
+			}
+		}
+		if (state.hasAnalogOutputSignal()) {
+			level.updateNeighbourForOutputSignal(pos, block);
 		}
 	}
 

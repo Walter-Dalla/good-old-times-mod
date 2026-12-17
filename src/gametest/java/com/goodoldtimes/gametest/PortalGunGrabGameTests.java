@@ -43,15 +43,21 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of Portal Gun: the grab key, the grabbed block and the moon portal. */
@@ -148,6 +154,67 @@ public class PortalGunGrabGameTests {
 			grabbed.setPulled(false);
 			helper.succeedWhen(() -> helper.assertBlockPresent(Blocks.GOLD_BLOCK, new BlockPos(3, 2, 3)));
 		});
+	}
+
+	/**
+	 * An indicator, a launch plate and a chest with a stack each leave their cell without an item and are
+	 * carried once; the plate's other half goes with it. The key lifts none of the three: this is the
+	 * lift itself.
+	 */
+	@GameTest(maxTicks = 40)
+	public void liftedDevicesLeaveNoItemBehind(GameTestHelper helper) {
+		floor(helper, Blocks.STONE);
+		BlockPos indicator = new BlockPos(1, 2, 1);
+		helper.setBlock(indicator.north(), Blocks.STONE);
+		use(helper, new ItemStack(PortalGunFixtures.SIGNAL_INDICATOR_ITEM), indicator.north(), Direction.SOUTH);
+		BlockPos plate = new BlockPos(4, 4, 5);
+		helper.setBlock(plate.south(), Blocks.STONE);
+		helper.setBlock(plate.south().below(), Blocks.STONE);
+		use(helper, new ItemStack(PortalGunFixtures.LAUNCH_PLATE_ITEM), plate.south(), Direction.NORTH);
+		helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, plate.below());
+		BlockPos chest = new BlockPos(6, 3, 2);
+		helper.setBlock(chest, Blocks.CHEST);
+		helper.getBlockEntity(chest, ChestBlockEntity.class).setItem(4, new ItemStack(Items.DIAMOND, 7));
+		List<GrabbedBlockEntity> lifted = new ArrayList<>();
+		for (BlockPos cell : List.of(indicator, plate, chest)) {
+			Block block = helper.getBlockState(cell).getBlock();
+			check(helper, !block.defaultBlockState().isAir(), "nothing was placed at " + cell);
+			GrabbedBlockEntity grabbed = GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(cell));
+			grabbed.setPulled(true);
+			check(helper, grabbed.state().is(block), "it carries " + grabbed.state() + ", not " + block);
+			lifted.add(grabbed);
+		}
+		helper.runAfterDelay(5, () -> {
+			for (BlockPos cell : List.of(indicator, plate, plate.below(), chest)) {
+				helper.assertBlockPresent(Blocks.AIR, cell);
+			}
+			check(helper, items(helper).isEmpty(), "items dropped: " + items(helper));
+			check(helper, helper.getLevel().getEntitiesOfClass(GrabbedBlockEntity.class, inside(helper)).size() == 3, "not carried once each");
+			lifted.forEach(Entity::discard);
+			helper.succeed();
+		});
+	}
+
+	/** A lever lifted from a block switches off the lamp on the block's other side: the neighbours are told. */
+	@GameTest(maxTicks = 40)
+	public void liftedLeverStopsPowering(GameTestHelper helper) {
+		BlockPos stone = new BlockPos(3, 3, 3);
+		helper.setBlock(stone, Blocks.STONE);
+		helper.setBlock(stone.below(), Blocks.REDSTONE_LAMP);
+		helper.setBlock(stone.above(), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
+		helper.pullLever(stone.above());
+		check(helper, helper.getBlockState(stone.below()).getValue(RedstoneLampBlock.LIT), "the lever did not light the lamp");
+		GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(stone.above())).discard();
+		helper.succeedWhen(() -> check(helper, !helper.getBlockState(stone.below()).getValue(RedstoneLampBlock.LIT), "the lamp is still lit"));
+	}
+
+	/** A use of {@code stack} by a survival player on {@code face} of the block at {@code clicked}. */
+	private static void use(GameTestHelper helper, ItemStack stack, BlockPos clicked, Direction face) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BlockPos pos = helper.absolutePos(clicked);
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(pos).relative(face, 0.5), face, pos, false)));
 	}
 
 	/** The entity's own save and load keep the block's state and the contents; a plain block saves no block entity. */
