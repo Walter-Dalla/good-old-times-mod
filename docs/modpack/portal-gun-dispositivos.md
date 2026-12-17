@@ -64,6 +64,59 @@ A plataforma ocupa duas células, como um portal, e arremessa o que encosta nela
 - **Tela.** Clicar sem agachar abre as opções: as duas forças e a de redstone, que valem para as duas células. A força 0 não é oferecida na horizontal de uma plataforma de parede nem na vertical de uma de chão ou teto, onde o botão mostra "-" desativado. As forças de 1 a 5 continuam disponíveis nesses eixos e têm efeito.
 - Desligado no pacote: travar as teclas de movimento do jogador durante o voo.
 
+## Ponto de controle
+
+Regra em `CheckpointRule`.
+
+Um bloco que guarda o jogador que pisa nele: ao morrer, o jogador volta para ali. Também serve de gatilho de redstone. É um cubo inteiro colocado sobre um bloco opaco inteiro, e cai como item quando perde esse apoio.
+
+**Opções**, com o valor de um bloco novo:
+
+| Opção | Valores, na ordem do botão | Padrão |
+|---|---|---|
+| Ligado | sim, não | sim |
+| Restaurar jogador | não, só o inventário, tudo | não |
+| Restaurar portais | sim, não | não |
+| Restaurar dispositivos | sim, não | não |
+| Mostrar mensagem | sim, não | sim |
+| Gatilho de redstone | desligado, jogadores, criaturas, qualquer entidade | desligado |
+
+A tela abre ao colocar o bloco. Cada clique passa ao valor seguinte e, do último, volta ao primeiro. Com "Ligado" em não, os quatro botões seguintes ficam desativados; o gatilho continua disponível. Um bloco novo copia as opções do primeiro ponto de controle encostado nele, procurando em x + 1, x − 1, z + 1 e z − 1.
+
+**Coluna.** A cada tique o bloco olha as entidades na célula acima dele e, se esta também não tem colisão, na seguinte. Se a célula logo acima tem colisão, ele não olha nada.
+
+**Gatilho.**
+
+- Jogadores: só jogadores. Criaturas: qualquer criatura viva, jogador incluído, menos o pedestal e o rádio. Qualquer entidade: tudo, menos o pedestal e o projétil da arma.
+- Com várias entidades na coluna, só a **última** da lista decide: uma que não serve, vinda depois de uma que serve, impede o sinal. É assim no original.
+- Quando a resposta é sim, o bloco dá sinal forte ao bloco abaixo dele. A contagem de 10 tiques recomeça a cada resposta positiva e já desce um no próprio tique, de modo que o sinal se apaga no nono tique depois da última.
+
+**Marcar.** Um ponto ligado marca o jogador que está na coluna, guardando:
+
+- o lugar de volta (o centro do bloco, 1,01 acima dele), a rotação e os dados do jogador;
+- com "restaurar portais", todos os portais abertos;
+- com "restaurar dispositivos", os cubos, torretas, rádios, pedestais e esferas.
+
+Com "mostrar mensagem", o jogador recebe um aviso no chat.
+
+**O mesmo ponto.** Pisar num ponto que conta como o atual não guarda nada de novo. Na mesma altura, conta como o atual:
+
+- o próprio bloco;
+- um bloco alinhado com ele em x ou em z, quando há pontos de controle em todas as células do atual até ele;
+- um bloco que não está alinhado com ele em nenhum dos dois eixos. Parece um descuido do original, mas muda como os mapas são montados e foi mantido (decisão do dono, 2026-12-17).
+
+Em outra altura é sempre um ponto novo. Exemplo, com o atual em (0, 64, 0): (3, 64, 0) é o mesmo se houver pontos em x = 1 e 2, e novo se houver pedra em x = 2; (3, 64, 2) é o mesmo; (3, 65, 2) é novo.
+
+**Morrer e voltar.**
+
+- Se o bloco do ponto ainda está lá e a opção "restaurar jogador" não é "não", os itens que a morte acabou de soltar perto do corpo são removidos.
+- Ao renascer, se o bloco ainda está lá, o jogador volta ao lugar e à rotação guardados. Com "só o inventário", recebe também o inventário guardado; com "tudo", também a vida, a fome, a experiência e os efeitos.
+- Se os portais foram guardados, os abertos se fecham e os guardados reabrem. Se os dispositivos foram guardados, os que existem somem e os guardados reaparecem.
+
+**Esquecer.** O ponto guardado vive só na memória: perde-se ao desconectar, ao mudar de dimensão e quando o bloco é quebrado.
+
+O original guardava os dados brutos do jogador num bloco só; aqui se guardam as partes citadas acima, porque a 26.4 restaura um jogador por partes.
+
 ## Botas de queda
 
 Botas com a proteção das de diamante (3 pontos de armadura) que nunca se gastam. Enquanto calçadas, a distância de queda do jogador é zerada a cada tique, e nenhuma queda machuca. São feitas juntando duas botas avulsas, que sozinhas não servem para nada (pilha de 2); o par também se separa de volta nas duas.
