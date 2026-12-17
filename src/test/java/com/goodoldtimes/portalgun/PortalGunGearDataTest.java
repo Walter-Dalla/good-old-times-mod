@@ -50,4 +50,18 @@ class PortalGunGearDataTest {
 		assertShaped("portal_gun_pedestal", List.of(" X ", " # ", "#R#"),
 				Map.of("#", "minecraft:iron_ingot", "R", "minecraft:redstone", "X", "minecraft:obsidian"));
 	}
+
+	@Test
+	void bootRecipes() throws IOException {
+		assertShaped("fall_boot", List.of("# #", "#O#", "#O#"), Map.of("#", "minecraft:iron_ingot", "O", "minecraft:obsidian"));
+		assertShapeless("fall_boots", List.of("good-old-times:fall_boot", "good-old-times:fall_boot"), "good-old-times:fall_boots", 1);
+		assertShapeless("fall_boot_from_fall_boots", List.of("good-old-times:fall_boots"), "good-old-times:fall_boot", 2);
+	}
+
+	private static void assertShapeless(String name, List<String> ingredients, String item, int count) throws IOException {
+		JsonObject recipe = read(name);
+		assertEquals("minecraft:crafting_shapeless", recipe.get("type").getAsString(), name);
+		assertEquals(ingredients, recipe.getAsJsonArray("ingredients").asList().stream().map(JsonElement::getAsString).toList(), name);
+		assertGives(item, count, recipe);
+	}
 }

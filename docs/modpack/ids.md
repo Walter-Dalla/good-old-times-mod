@@ -1048,6 +1048,8 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
 | `good-old-times:portal_gun_pedestal` | item | `portalgun` | portalgun-devices |
+| `good-old-times:fall_boot` | item | `portalgun` | portalgun-devices |
+| `good-old-times:fall_boots` | item | `portalgun` | portalgun-devices |
 
 Entidade da área: `good-old-times:portal_gun_pedestal` (o pedestal da arma; chaves salvas `gun`, a arma guardada com seus componentes, `owner`, o nome de quem a guardou, `firing` e `firing_timer`, o ciclo de disparo; `PortalGunGear.PEDESTAL`); pacote `portalgun`, execução portalgun-devices.
 

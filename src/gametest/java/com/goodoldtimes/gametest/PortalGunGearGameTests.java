@@ -16,19 +16,25 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -302,6 +308,48 @@ public class PortalGunGearGameTests {
 			check(helper, pedestal.getYRot() == expected, "yaw " + pedestal.getYRot() + " after " + i + " ticks, not " + expected);
 		}
 		check(helper, !save(helper, pedestal).getBooleanOr("firing", true), "a firing cycle started");
+	}
+
+	/** A player of the server keeps a fall distance until the boots are on; then it is 0 at the next tick, and no fall hurts. */
+	@GameTest
+	public void fallBootsClearTheFallDistance(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 3.5)));
+		player.fallDistance = 10.0;
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					check(helper, player.fallDistance == 10.0, "without boots: " + player.fallDistance);
+					player.setItemSlot(EquipmentSlot.FEET, new ItemStack(PortalGunGear.FALL_BOOTS));
+				})
+				.thenExecuteAfter(2, () -> {
+					double left = player.fallDistance;
+					level.getServer().getPlayerList().remove(player);
+					check(helper, left == 0.0, "with boots: " + left);
+					Player faller = helper.makeMockPlayer(GameType.SURVIVAL);
+					faller.setItemSlot(EquipmentSlot.FEET, new ItemStack(PortalGunGear.FALL_BOOTS));
+					check(helper, !faller.hurtServer(level, level.damageSources().fall(), 4.0F), "a fall hurt with boots");
+					faller.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+					check(helper, faller.hurtServer(level, level.damageSources().fall(), 4.0F), "a fall did not hurt without boots");
+				})
+				.thenSucceed();
+	}
+
+	/** A blow that armour counts against leaves the boots as new, where iron ones wear; they give 3 of armour and no toughness. */
+	@GameTest
+	public void fallBootsNeverWear(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		for (Item boots : List.of(PortalGunGear.FALL_BOOTS, Items.IRON_BOOTS)) {
+			Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+			player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
+			check(helper, player.hurtServer(level, level.damageSources().cactus(), 8.0F), "the blow did not land");
+			ItemStack worn = player.getItemBySlot(EquipmentSlot.FEET);
+			check(helper, worn.isDamaged() == (boots == Items.IRON_BOOTS), boots + " after the blow: " + worn.getDamageValue());
+		}
+		ItemAttributeModifiers modifiers = new ItemStack(PortalGunGear.FALL_BOOTS).get(DataComponents.ATTRIBUTE_MODIFIERS);
+		check(helper, modifiers.compute(Attributes.ARMOR, 0.0, EquipmentSlot.FEET) == 3.0, "armour " + modifiers);
+		check(helper, modifiers.compute(Attributes.ARMOR_TOUGHNESS, 0.0, EquipmentSlot.FEET) == 0.0, "toughness " + modifiers);
+		helper.succeed();
 	}
 
 	/** The pedestal is gone and left its item and {@code gun}, both still waiting to be picked up. */

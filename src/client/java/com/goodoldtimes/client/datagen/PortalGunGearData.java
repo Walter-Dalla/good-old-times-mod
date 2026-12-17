@@ -1,6 +1,7 @@
 package com.goodoldtimes.client.datagen;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -15,11 +16,16 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.CachedOutput;
+import net.minecraft.data.DataProvider;
+import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -33,6 +39,7 @@ final class PortalGunGearData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Models::new);
+		pack.addProvider(EquipmentAssets::new);
 	}
 
 	private static ResourceKey<Recipe<?>> key(String id) {
@@ -57,6 +64,20 @@ final class PortalGunGearData {
 							.define('X', Items.OBSIDIAN)
 							.unlockedBy("has_redstone", has(Items.REDSTONE))
 							.save(output, key("portal_gun_pedestal"));
+					shaped(RecipeCategory.COMBAT, PortalGunGear.FALL_BOOT)
+							.pattern("# #").pattern("#O#").pattern("#O#")
+							.define('#', Items.IRON_INGOT)
+							.define('O', Items.OBSIDIAN)
+							.unlockedBy("has_obsidian", has(Items.OBSIDIAN))
+							.save(output, key("fall_boot"));
+					shapeless(RecipeCategory.COMBAT, PortalGunGear.FALL_BOOTS)
+							.requires(PortalGunGear.FALL_BOOT, 2)
+							.unlockedBy("has_fall_boot", has(PortalGunGear.FALL_BOOT))
+							.save(output, key("fall_boots"));
+					shapeless(RecipeCategory.COMBAT, PortalGunGear.FALL_BOOT, 2)
+							.requires(PortalGunGear.FALL_BOOTS)
+							.unlockedBy("has_fall_boots", has(PortalGunGear.FALL_BOOTS))
+							.save(output, key("fall_boot_from_fall_boots"));
 				}
 			};
 		}
@@ -64,6 +85,29 @@ final class PortalGunGearData {
 		@Override
 		public String getName() {
 			return "Portal Gun gear recipes";
+		}
+	}
+
+	/** The worn look of the fall boots, {@code textures/entity/equipment/humanoid/fall_boots.png}; the game's own provider writes only the game's looks. */
+	static final class EquipmentAssets implements DataProvider {
+		private final PackOutput.PathProvider paths;
+
+		EquipmentAssets(FabricPackOutput output) {
+			this.paths = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "equipment");
+		}
+
+		@Override
+		public CompletableFuture<?> run(CachedOutput cache) {
+			Identifier id = PortalGunGear.FALL_BOOTS_ASSET.identifier();
+			EquipmentClientInfo look = EquipmentClientInfo.builder()
+					.addLayers(EquipmentClientInfo.LayerType.HUMANOID, new EquipmentClientInfo.Layer(id))
+					.build();
+			return DataProvider.saveAll(cache, EquipmentClientInfo.CODEC, paths, Map.of(id, look));
+		}
+
+		@Override
+		public String getName() {
+			return "Portal Gun gear equipment assets";
 		}
 	}
 
@@ -79,7 +123,7 @@ final class PortalGunGearData {
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
-			for (Item item : List.<Item>of(PortalGunGear.PEDESTAL_ITEM)) {
+			for (Item item : List.of(PortalGunGear.PEDESTAL_ITEM, PortalGunGear.FALL_BOOT, PortalGunGear.FALL_BOOTS)) {
 				generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
 			}
 		}
