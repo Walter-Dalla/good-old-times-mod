@@ -159,4 +159,4 @@ A cada tique, o caminho é traçado primeiro contra os blocos e depois contra as
 | Campo de desintegração | Sem som. A bala acaba |
 | Qualquer outro com contorno, inclusive mato e flores | Ricochete a 0,05. A bala acaba |
 
-Todo bloco que acaba com a bala solta a partícula de quebra dele no ponto atingido. A água (com uma bolha) e a lava também acabam com ela, sem som. Ela atravessa portais em silêncio.
+Todo bloco que acaba com a bala solta a partícula de quebra dele no ponto atingido. A água (com uma bolha) e a lava também acabam com ela, sem som, quando ela está abaixo da superfície; barras de ferro com água ela atravessa como as secas. Ela atravessa portais em silêncio.

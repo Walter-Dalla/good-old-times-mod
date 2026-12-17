@@ -36,6 +36,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -547,6 +548,26 @@ public class PortalGunTurretsGameTests {
 	private static int dropped(GameTestHelper helper, Item item) {
 		return helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.absoluteAABB(new AABB(0, 0, 0, ROOM, ROOM, ROOM)),
 				entity -> entity.getItem().is(item)).stream().mapToInt(entity -> entity.getItem().getCount()).sum();
+	}
+
+	/** A bullet flies on just above the surface of water, in the cell that holds it, and through waterlogged iron bars. */
+	@GameTest
+	public void bulletPassesOverWaterAndThroughWetBars(GameTestHelper helper) {
+		room(helper);
+		BlockPos.betweenClosed(1, 1, 1, 6, 1, 6).forEach(pos -> helper.setBlock(pos, Blocks.WATER));
+		BlockPos.betweenClosed(1, 3, 3, 6, 3, 3).forEach(pos -> helper.setBlock(pos,
+				Blocks.IRON_BARS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true)));
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(1, 1, 1), 180.0F, PLAIN);
+		TurretBulletEntity over = bullet(helper, guard, new Vec3(3.5, 1.95, 3.5), new Vec3(0.0, 0.0, 0.1));
+		TurretBulletEntity through = bullet(helper, guard, new Vec3(5.5, 3.5, 1.9), new Vec3(0.0, 0.0, 1.0));
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					check(helper, !over.isRemoved(), "it ended above the water");
+					check(helper, !through.isRemoved(), "waterlogged bars stopped it");
+					double z = helper.relativeVec(through.position()).z;
+					check(helper, z > 4.0, "the bullet is at z " + z);
+				})
+				.thenSucceed();
 	}
 
 	/** A bullet of {@code turret} at a place of the test, moving {@code velocity} a tick. */

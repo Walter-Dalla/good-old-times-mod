@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -105,7 +106,7 @@ public class TurretBulletEntity extends Entity {
 		}
 		// On the tick its age ends it, its way is still looked at once more, as in the original.
 		boolean ends = BulletRule.expired(age) | meet(level, turret, velocity);
-		FluidState fluid = level.getFluidState(blockPosition());
+		FluidState fluid = fluidAround(level);
 		if (BulletRule.endsIn(fluid.is(FluidTags.WATER), fluid.is(FluidTags.LAVA))) {
 			if (fluid.is(FluidTags.WATER)) {
 				Vec3 behind = position().subtract(velocity.scale(BUBBLE_BEHIND));
@@ -120,6 +121,14 @@ public class TurretBulletEntity extends Entity {
 		}
 		setPos(position().add(velocity));
 		age++;
+	}
+
+	/** The fluid the bullet is in: none above the surface, and none in iron bars, which it passes wet or dry. */
+	private FluidState fluidAround(ServerLevel level) {
+		BlockPos cell = blockPosition();
+		FluidState fluid = level.getFluidState(cell);
+		boolean inside = getY() < cell.getY() + fluid.getHeight(level, cell) && !level.getBlockState(cell).is(Blocks.IRON_BARS);
+		return inside ? fluid : Fluids.EMPTY.defaultFluidState();
 	}
 
 	/**
