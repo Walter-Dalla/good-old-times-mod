@@ -117,6 +117,43 @@ Em outra altura é sempre um ponto novo. Exemplo, com o atual em (0, 64, 0): (3,
 
 O original guardava os dados brutos do jogador num bloco só; aqui se guardam as partes citadas acima, porque a 26.4 restaura um jogador por partes.
 
+## Cubos
+
+Regra em `CubeRule`; a contagem de golpes em `HitCounter`.
+
+Três cubos: o de peso, o amigo e o prisma. São entidades de 0,925 de lado, sólidas para as outras, que empurram e são empurradas e não pegam fogo.
+
+- **Colocar.** No centro da célula diante da face clicada (sobre uma camada de neve ou grama baixa, na própria célula dela), virado para o quarto de volta mais próximo da rotação do jogador, mais 0,1°. Exatamente a 45° arredonda para o lado do zero.
+- **Queda.** A cada tique o cubo se move com a velocidade que tem; depois a vertical perde 0,04 e as três componentes são multiplicadas por 0,98. Em 20 tiques de queda livre desce cerca de 6,63 blocos.
+- **Contato.** Ao encostar em algo ganha um giro sorteado de 0 a 22° por tique, para um lado ou para o outro, somado à rotação e à inclinação. No chão, um cubo comum para de girar, a inclinação cai a 0,8 do valor a cada tique e cada componente da velocidade é multiplicada por um sorteio próprio entre 0 e 0,8.
+- **Golpes.** Dano nenhum o destrói: cada golpe lhe dá um pulinho (0,1 para cima) e conta; o quinto, sem pausa de 20 tiques entre eles, o solta como item, com três nuvens de fumaça.
+- **Cubo amigo.** Um cubo de peso clicado com uma papoula vira amigo (gasta a papoula). Clicado, o cubo amigo solta 11 corações. Um item de cubo amigo no inventário do jogador cura 1 ponto de vida a cada 100 tiques; ter vários não cura mais.
+- **Corante ciano.** Faz o cubo quicar (gasta o corante). A cada contato ele recebe uma velocidade nova: a vertical sorteada entre −1 e 1; as horizontais, cada uma um sorteio de 0 a 1 vezes o seno (x) ou o cosseno (z) da inclinação, cujo número em graus o original usa como se fosse radianos. Ao sair do contato toca o som de quique. Água acaba com o efeito. Num cubo amigo, o clique responde com os corações e o corante não é usado.
+- **Cubo prisma.** Aceso por um feixe térmico, continua aceso por 3 tiques depois do último toque do feixe.
+- **Marca de duto.** Um cubo que nasceu num duto fica marcado para sempre, mesmo depois de solto. Com a marca, golpes não contam nem dão o pulinho, e ele nunca vira item; a papoula não faz nada e não há corações. O corante ciano funciona em qualquer cubo marcado, inclusive no amigo.
+- Desligado no pacote: cubo invencível, cubo destruído por lava ou pelo campo de desintegração.
+
+## Dutos
+
+Regra em `CubeRule.Vent`.
+
+Um bloco inteiro pendurado sob um bloco opaco, um por tipo de cubo, que guarda um cubo pronto e o solta com redstone. Não se coloca clicando numa face de cima. Sem o bloco de cima, ou quebrado, cai como item e some com os seus dois cubos, o guardado e o solto.
+
+- **Ciclo**, contado do tique em que começa:
+
+| Tique | O que acontece |
+|---|---|
+| 0 | som de abrir, o duto aparece aberto (e cria o cubo guardado, se faltar) |
+| 10 | o cubo guardado cai e passa a ser o cubo solto |
+| 25 | som de fechar |
+| 40 | o duto aparece fechado |
+| 50 | um cubo novo é guardado e o duto fica parado |
+
+- **Começa** quando o sinal de redstone aparece com o duto parado: o cubo solto antes, se ainda existe, é destruído com cinco nuvens de fumaça. Também começa quando o sinal continua presente, o duto está parado e o cubo solto deixou de existir: um duto sempre ligado repõe o cubo perdido.
+- **Durante o ciclo** o sinal não é olhado: um pulso que acaba e volta antes do fim não começa outro.
+- Parado e sem cubo guardado, o duto cria um.
+- O instante do ciclo não é gravado: ao recarregar o mundo, o duto volta parado.
+
 ## Botas de queda
 
 Botas com a proteção das de diamante (3 pontos de armadura) que nunca se gastam. Enquanto calçadas, a distância de queda do jogador é zerada a cada tique, e nenhuma queda machuca. São feitas juntando duas botas avulsas, que sozinhas não servem para nada (pilha de 2); o par também se separa de volta nas duas.
