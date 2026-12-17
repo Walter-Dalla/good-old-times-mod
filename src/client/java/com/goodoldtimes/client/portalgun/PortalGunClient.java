@@ -2,6 +2,7 @@ package com.goodoldtimes.client.portalgun;
 
 import com.goodoldtimes.client.ClientRegistries;
 import com.goodoldtimes.portalgun.PortalGun;
+import com.goodoldtimes.portalgun.PortalGunGrab;
 
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 
@@ -25,6 +26,7 @@ public final class PortalGunClient {
 				ClientRegistries.blockEntityRenderers(),
 				PortalGun.PORTAL_BLOCK_ENTITY, PortalRenderer::new);
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PortalGun.PORTAL_PROJECTILE, PortalProjectileRenderer::new);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PortalGunGrab.GRABBED_BLOCK, GrabbedBlockRenderer::new);
 		ParticleProviderRegistry.getInstance().register(PortalGun.PORTAL_SPARK, PortalSparkParticle.Provider::new);
 		PortalGunGearClient.register();
 		PortalGunFixturesClient.register();

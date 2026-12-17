@@ -82,14 +82,34 @@ Regra em `GrabRule`. A tecla de agarrar alterna: sem nada preso, tenta pegar o q
 - **Opções do modpack**, constantes da regra: `grabEntityMode = 0`, `grabBlockWhitelist = 1` com `grabBlockListIDs` vazia e `grabBlockMode = 1`. O modo 0 não é nenhum dos três modos e a lista vazia não permite bloco algum; no jogo, portanto, a tecla só pega um **bloco agarrado** que já está solto no ar (por exemplo, puxado por um portal lunar). A regra inteira está escrita e testada com os outros valores.
 - **Entidades.** Nunca: o veículo do próprio jogador, o pedestal da arma, a esfera de energia, um quadro e a torreta elástica. Sempre: um bloco agarrado. O resto depende do modo: 1 pega qualquer entidade; 2 pega seres vivos (o rádio e as torretas contam como vivos) e cubos; 3 pega cubos e torretas.
 - **Arma na mão.** É preciso ter a arma de portais na mão para pegar e para continuar segurando, exceto um cubo ou o rádio.
-- **Blocos** (só com a arma na mão). Nunca a rocha matriz nem um bloco deste mod. O bloco precisa ser um cubo inteiro opaco, ou vidro, pedra luminosa, bolo ou dinamite. Com a lista de permitidos ligada, só um bloco da lista; desligada, a lista passa a ser a dos proibidos.
+- **Blocos** (só com a arma na mão). Nunca a rocha matriz nem um bloco deste mod. O bloco precisa ser um cubo inteiro opaco, ou vidro, pedra luminosa, bolo ou dinamite. Com a lista de permitidos ligada, só um bloco da lista; desligada, a lista passa a ser a dos proibidos. O jogador também precisa poder quebrar aquele bloco: fora de área protegida, num modo de jogo que constrói ali e, para os blocos de comando e parecidos, com permissão para usá-los (o original, sem multijogador, não perguntava). Uma recusa toca o som de falha.
 - **Enquanto está preso**, a coisa flutua até um ponto 3 blocos à frente dos olhos, na direção do olhar. A mais de 3 blocos desse ponto, ela salta primeiro para os olhos do jogador. A velocidade é trocada (não somada) por uma fração da distância entre o centro da sua caixa e o ponto, e a distância de queda é zerada. A posição do jogador na 1.2.5 fica na altura dos olhos, não dos pés.
-- **Soltar e lançar.** Tiro azul com algo preso não dispara: solta e empurra, 0,2 para longe do jogador na horizontal e 0,2 para cima. Um ser vivo (o rádio e as torretas também) só é solto, sem empurrão. Com menos de 0,01 bloco de distância horizontal, a direção do empurrão é sorteada. Tiro laranja e a tecla de zoom só soltam.
+- **Soltar e lançar.** Tiro azul com algo preso não dispara: solta e empurra, 0,2 para longe do jogador na horizontal e 0,2 para cima. Um ser vivo (o rádio e as torretas também) só é solto, sem empurrão. Com menos de 0,01 bloco de distância horizontal, a direção do empurrão é sorteada. Tiro laranja só solta. A tecla de zoom solta e também liga ou desliga o zoom.
 
 Diferenças em relação ao original:
 
 - **Passo do movimento.** O original refazia a velocidade a cada quadro desenhado, multiplicando a distância pela fração do tique em que o quadro caía: o resultado dependia da taxa de quadros. Aqui ela é refeita a cada tique do servidor, com a média dessa fração, 0,5.
 - **A lista** nomeia blocos pela identidade de hoje, sem os números de variação da 1.2.5.
+
+## Bloco agarrado
+
+Entidade `GrabbedBlockEntity` (`good-old-times:grabbed_block`): um bloco tirado do lugar, com o seu estado e os dados da sua entidade de bloco. Sai do mundo sem dar item e sem derramar o conteúdo.
+
+- **Corpo.** Um cubo de 0,925 com o centro no meio da célula de onde saiu. Nada o fere nem queima, criaturas o empurram, e ele é sólido para as outras entidades. Qualquer entidade com corpo também o detém, até um item no chão.
+- **Preso ou puxado**, só anda com a velocidade que lhe dão: não cai nem volta a ser bloco.
+- **Solto**, a cada tique:
+  1. anda com a velocidade que tem;
+  2. a velocidade vertical perde 0,04 e depois os três eixos são multiplicados por 0,98;
+  3. se bateu em algo ao andar, a velocidade horizontal é multiplicada por 0,7 e ele volta a ser bloco na célula em que o seu centro estava antes de andar;
+  4. se não bateu, uma linha do centro ao longo da nova velocidade procura um bloco com colisão; se acha, ele volta a ser bloco na célula encostada na face atingida.
+- **Ao voltar a ser bloco**, o que houver na célula dá os seus itens e some, e os dados da entidade de bloco voltam com o bloco. Uma célula que um pistão está movendo não o detém: ele segue como entidade. Se o bloco não pode ficar ali, cai o item dele, com o conteúdo de um baú ou de outro recipiente ao lado; os dados de outra entidade de bloco vão no item.
+
+Diferenças em relação ao original:
+
+- **Estado em vez de número.** São salvos o estado do bloco e os dados, e não o número do bloco em um byte. O bloco cai com a orientação que tinha, sem se virar para a face atingida.
+- **Recusa.** O original punha qualquer bloco e deixava o jogo derrubar o que não se sustenta; aqui o item cai logo, e o que estava na célula fica. Quando o mundo recusava o bloco, o original soltava só o item e o conteúdo se perdia; aqui nada se perde.
+- **Água.** Um bloco alagado deixa a água no lugar e volta a ficar alagado se cair em água.
+- **Abaixo do mundo** ele desaparece; o original o deixava cair para sempre.
 
 ## Portal lunar
 

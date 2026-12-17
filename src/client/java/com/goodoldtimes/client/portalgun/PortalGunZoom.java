@@ -16,7 +16,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The local player's Portal Gun zoom ({@code docs/modpack/portal-gun.md}, section Zoom): the one
- * {@link ZoomRule} state of the client, moved each tick and read each frame by the camera.
+ * {@link ZoomRule} state of the client, moved each tick and read each frame by the camera. Its key
+ * also lets go of what the grab key holds, as in the original.
  */
 public final class PortalGunZoom {
 	/**
@@ -61,6 +62,9 @@ public final class PortalGunZoom {
 		boolean gun = PortalGunHeld.isGun(held);
 		if (gun) {
 			while (KEY.consumeClick()) {
+				if (PortalGunInput.isHolding()) {
+					PortalGunInput.drop();
+				}
 				RULE.toggle();
 			}
 		} else {
@@ -69,6 +73,11 @@ public final class PortalGunZoom {
 			RULE.leftHand(hadGun || held.isEmpty());
 		}
 		hadGun = gun;
+	}
+
+	/** Whether the zoom is on. */
+	static boolean zooming() {
+		return RULE.zooming();
 	}
 
 	/** A click made with no gun in hand or a screen open does nothing, now or later. */
