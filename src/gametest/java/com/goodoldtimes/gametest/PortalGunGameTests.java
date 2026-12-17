@@ -432,6 +432,7 @@ public class PortalGunGameTests {
 	@GameTest
 	public void firePayloadShootsTheColour(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		standInside(helper, player);
 		try {
 			ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
 			gun.set(PortalGun.CHANNEL, PortalChannel.SELF);
@@ -451,6 +452,7 @@ public class PortalGunGameTests {
 	@GameTest
 	public void singleGunRefusesTheOtherColour(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		standInside(helper, player);
 		try {
 			player.setItemInHand(InteractionHand.MAIN_HAND, single(PortalColour.BLUE));
 			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.ORANGE), context(helper, player));
@@ -498,6 +500,7 @@ public class PortalGunGameTests {
 	@GameTest
 	public void deadOrSpectatingPlayerCannotFire(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		standInside(helper, player);
 		try {
 			ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
 			gun.set(PortalGun.CHANNEL, PortalChannel.SELF);
@@ -988,6 +991,11 @@ public class PortalGunGameTests {
 			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
 			helper.succeed();
 		});
+	}
+
+	/** A mock server player joins at the world origin, where the first ticks may not find a new entity yet: the test moves it into its own structure. */
+	private static void standInside(GameTestHelper helper, ServerPlayer player) {
+		player.snapTo(helper.absoluteVec(new Vec3(5.5, 2.0, 5.5)));
 	}
 
 	private static List<PortalProjectileEntity> shotsNear(GameTestHelper helper, ServerPlayer player) {
