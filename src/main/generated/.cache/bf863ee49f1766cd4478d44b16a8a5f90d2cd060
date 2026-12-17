@@ -1,0 +1,4 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry mill loot
+4a86354429a76e000d20ff0a14d762a7d8bd6b64 data/good-old-times/loot_table/blocks/forester.json
+48db9cca8a2ca8bb3db0bd217e6afcff5bb83b13 data/good-old-times/loot_table/blocks/forestry_treetap.json
+ea0ae587f72b71368503c95178cc2cfa58897da7 data/good-old-times/loot_table/blocks/rainmaker.json

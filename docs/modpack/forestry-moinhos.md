@@ -99,5 +99,7 @@ Ao recarregar o mundo, o moinho continua o giro e a procura de onde parou.
 - **Procura salva:** ao recarregar, a procura do original recomeçava do canto, e o moinho de seiva perdia até a carga. Aqui tudo continua de onde parou (regra do dono, 2026-12-15).
 - **Silvicultor sem catalisador gasta MJ:** é assim no original e foi mantido.
 - **Furo vazio também dá resina** ao moinho de seiva, e o tronco natural sem furo também. Com a Torneira de Seiva do IC2, o tronco sem furo não dá nada, e insistir num furo vazio pode fechá-lo.
-- **Mudas novas:** o silvicultor aceita as mudas de madeiras que não existiam na 1.2.5. A conferência é sempre no bloco da muda: se a árvore não deixa um tronco ali, o catalisador não é gasto e a procura segue.
+- **Mudas novas:** o silvicultor aceita as mudas de madeiras que não existiam na 1.2.5, e também o propágulo de mangue já plantado. A azaleia não é uma muda do jogo, e o propágulo pendurado na árvore também não: os dois ficam como estão. O catalisador é gasto quando a muda deixa de estar no lugar, porque uma árvore nova pode pôr ali outro bloco que não um tronco; para as árvores da 1.2.5 dá no mesmo.
 - **Cantos da procura:** o canto de início da área nunca é olhado (`forestry-cultivo.md`, seção Varredura da área).
+- **Carga adiantada no desenho:** entre duas sincronizações o cliente gira o moinho por conta própria, e pode mostrar a carga subir ou zerar uma atualização antes do servidor. No original a carga só mudava no servidor. É só o desenho: cada envio do servidor substitui o que o cliente tinha, e só o servidor dispara.
+- **Carga vinda de cano:** o original armava o fazedor de chuva no instante em que o cano entregava a carga. Aqui ela espera o tique seguinte num compartimento sem tela, que guarda uma carga só.
