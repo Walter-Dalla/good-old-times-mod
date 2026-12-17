@@ -34,7 +34,7 @@ São três blocos sem item: o plantador os coloca no lugar da muda ou do cogumel
 
 **Crescimento:** o primeiro sorteio certo deixa a muda madura; o seguinte a faz crescer. Se não há espaço, ela **volta a ser imatura** e precisa de dois sorteios certos de novo.
 
-**Farinha de osso:** tenta crescer na hora, madura ou não, com qualquer luz. Se não há espaço, a muda também fica imatura, e no original a farinha não é gasta.
+**Farinha de osso:** tenta crescer na hora, madura ou não, com qualquer luz. Se não há espaço, a muda também fica imatura, e a farinha não é gasta, como no original.
 
 **Cor do cogumelo:** o que cresce sozinho é sempre marrom; o que cresce com farinha de osso é marrom ou vermelho, 1 chance em 2.
 

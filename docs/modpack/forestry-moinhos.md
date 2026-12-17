@@ -36,12 +36,12 @@ O silvicultor (`forester`) faz crescer na hora uma planta em volta dele, por um 
 
 **Disparo:** quatro nuvens de pó verde saem em volta, e o silvicultor procura uma planta na área de 21 × 3 × 21, que começa uma camada abaixo dele:
 
-| Planta | Cresceu quando o bloco vira |
+| Planta | Cresceu quando |
 |---|---|
-| muda do jogo, de qualquer madeira | tronco |
-| Muda de Fazenda | tronco |
-| Muda de Seringueira de Fazenda | madeira de seringueira |
-| trigo de idade 0 a 6 | trigo de idade 7 |
+| muda do jogo, de qualquer madeira | a muda já não está no lugar |
+| Muda de Fazenda | a muda já não está no lugar |
+| Muda de Seringueira de Fazenda | o bloco vira madeira de seringueira |
+| trigo de idade 0 a 6 | o trigo chega à idade 7 |
 
 - A planta que cresce gasta **um catalisador** e termina a procura. A que não cresce, por falta de espaço, não gasta nada, e a procura segue.
 - O próximo disparo **continua do bloco seguinte**, e só volta ao começo quando a área acaba. Quando ela acaba, aquele disparo termina ali, mesmo sem ter achado nada.

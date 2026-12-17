@@ -151,6 +151,22 @@ class ForestryMillsDataTest {
 		assertEquals(1, result.has("count") ? result.get("count").getAsInt() : 1);
 	}
 
+	/** Diamonds in the corners, glass at the centre of each side, any of the seven planters in the middle. */
+	@Test
+	void foresterRecipeTakesAnyPlanter() throws IOException {
+		JsonObject recipe = ForestryDataTest.read(DATA.resolve("recipe/forester.json"));
+		assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
+		assertEquals(List.of("X#X", "#Y#", "X#X"), recipe.getAsJsonArray("pattern").asList().stream().map(JsonElement::getAsString).toList());
+		assertEquals(Map.of("#", "minecraft:glass", "X", "minecraft:diamond", "Y", "#" + NS + "planters"), strings(recipe.getAsJsonObject("key")));
+		JsonObject result = recipe.getAsJsonObject("result");
+		assertEquals(NS + "forester", result.get("id").getAsString());
+		assertEquals(1, result.has("count") ? result.get("count").getAsInt() : 1);
+		List<String> planters = ForestryDataTest.tagValues(DATA.resolve("tags/item/planters.json"));
+		assertEquals(7, planters.size(), planters.toString());
+		assertEquals(Set.of(NS + "arboretum", NS + "forestry_farm", NS + "pumpkin_farm", NS + "peat_bog", NS + "mushroom_farm",
+				NS + "netherwart_farm", NS + "rubber_plantation"), Set.copyOf(planters));
+	}
+
 	/** The rainmaker, the catalyst and the two charges need parts of Forestry that do not exist yet. */
 	@Test
 	void noRecipeMakesTheDeferredFour() throws IOException {

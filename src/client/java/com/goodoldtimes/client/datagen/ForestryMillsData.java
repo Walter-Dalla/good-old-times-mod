@@ -11,6 +11,7 @@ import com.goodoldtimes.client.forestry.MillGeometry;
 import com.goodoldtimes.client.forestry.PlanterGeometry;
 import com.goodoldtimes.forestry.ForestryItems;
 import com.goodoldtimes.forestry.ForestryMills;
+import com.goodoldtimes.forestry.ForestryPlanters;
 import com.goodoldtimes.forestry.ForestrySoil;
 import com.goodoldtimes.ic2.Ic2Resources;
 import com.google.gson.JsonObject;
@@ -38,8 +39,8 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Data of Forestry's mills, the catalyst and the rain charges: models, loot, the recipe of the treetap
- * mill and the mills' place among the blocks a planter spares. Called from {@link ForestryData#addProviders}.
+ * Data of Forestry's mills, the catalyst and the rain charges: models, loot, the recipes of the
+ * treetap mill and the forester and the mills' place among the blocks a planter spares. Called from {@link ForestryData#addProviders}.
  */
 final class ForestryMillsData {
 	private ForestryMillsData() {
@@ -52,7 +53,10 @@ final class ForestryMillsData {
 		pack.addProvider(Recipes::new);
 	}
 
-	/** The treetap mill: IC2's treetaps in the corners, glass at the centre of each side, a sturdy machine in the middle. */
+	/**
+	 * Both mills have glass at the centre of each side. The treetap mill: IC2's treetaps in the corners
+	 * and a sturdy machine in the middle. The forester: diamonds and any planter.
+	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -68,6 +72,10 @@ final class ForestryMillsData {
 							.define('#', Items.GLASS).define('X', Ic2Resources.TREETAP).define('Y', ForestryItems.STURDY_MACHINE)
 							.unlockedBy("has_sturdy_machine", has(ForestryItems.STURDY_MACHINE))
 							.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(ForestryMills.TREETAP_ID)));
+					shaped(RecipeCategory.MISC, ForestryMills.FORESTER_ITEM).pattern("X#X").pattern("#Y#").pattern("X#X")
+							.define('#', Items.GLASS).define('X', Items.DIAMOND).define('Y', ForestryPlanters.PLANTERS)
+							.unlockedBy("has_planter", has(ForestryPlanters.PLANTERS))
+							.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(ForestryMills.FORESTER_ID)));
 				}
 			};
 		}
