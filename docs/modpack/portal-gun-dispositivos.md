@@ -167,7 +167,7 @@ Uma placa fina presa à face lateral de um bloco opaco. Fica acesa enquanto o bl
 
 ## Rádio
 
-Uma caixinha de 0,4 bloco, colocada virada conforme o jogador em passos de 45°. Ligada (o estado inicial), toca em sequência 22 trechos de um segundo, um a cada 20 tiques, e recomeça. Um clique desliga; ao religar, volta ao primeiro trecho. Qualquer dano a solta como item. Desligado no pacote: rádio invencível.
+Uma caixinha de 0,4 bloco, colocada virada para o jogador: a rotação dele ao passo de 45° mais próximo, menos 180°. Cai com a gravidade de uma criatura e ninguém a empurra. Ligada (o estado inicial), toca em sequência 22 trechos de um segundo, um a cada 20 tiques, e recomeça. Um clique desliga; ao religar, volta ao primeiro trecho. Qualquer dano a solta como item, menos o do fogo, que não lhe faz nada; a lava conta como dano. Desligado no pacote: rádio invencível.
 
 ## Discos
 

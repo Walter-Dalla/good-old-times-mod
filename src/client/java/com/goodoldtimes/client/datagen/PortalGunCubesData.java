@@ -3,6 +3,7 @@ package com.goodoldtimes.client.datagen;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 
 import com.google.gson.JsonObject;
 
@@ -89,7 +90,8 @@ final class PortalGunCubesData {
 
 	/**
 	 * The vent is a full cube, hollow from below while open. The cubes' items are full cubes, the
-	 * prism's lens on the north face; the vents' are flat.
+	 * prism's lens on the north face; the vents' are flat; the radio's is a box half a block wide in the
+	 * middle, its front to the north.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -131,6 +133,19 @@ final class PortalGunCubesData {
 			for (Item vent : List.of(PortalGunCubes.WEIGHT_CUBE_VENT, PortalGunCubes.FRIENDLY_CUBE_VENT, PortalGunCubes.PRISM_CUBE_VENT)) {
 				generators.generateFlatItem(vent, ModelTemplates.FLAT_ITEM);
 			}
+			model(generators, PortalGunCubes.RADIO_ITEM, "test_radio", radio());
+		}
+
+		/** Each face shows its whole texture. */
+		private static JsonObject radio() {
+			Map<String, String> faces = BoxModels.faces("#side", "#top", "#side");
+			faces.put("north", "#front");
+			double[] whole = {0, 0, 16, 16};
+			Map<String, double[]> uvs = BoxModels.FACES.stream().collect(Collectors.toMap(face -> face, face -> whole));
+			String side = texture("test_radio_side");
+			return BoxModels.model(BoxModels.BLOCK,
+					BoxModels.textures("particle", side, "side", side, "top", texture("test_radio_top"), "front", texture("test_radio_front")),
+					List.of(BoxModels.element(new int[] {4, 4, 4}, new int[] {12, 12, 12}, faces, uvs, List.of())));
 		}
 
 		private static void cube(ItemModelGenerators generators, Item item, String name, String front) {

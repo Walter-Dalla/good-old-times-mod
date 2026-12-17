@@ -6,6 +6,7 @@ import com.goodoldtimes.portalgun.CubeEntity;
 import com.goodoldtimes.portalgun.CubeVentBlock;
 import com.goodoldtimes.portalgun.CubeVentBlockEntity;
 import com.goodoldtimes.portalgun.PortalGunCubes;
+import com.goodoldtimes.portalgun.RadioEntity;
 import com.goodoldtimes.portalgun.rule.CubeRule;
 import com.goodoldtimes.portalgun.rule.CubeRule.Kind;
 
@@ -18,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -462,6 +464,98 @@ public class PortalGunCubesGameTests {
 				.thenExecuteAfter(5, () -> signal(helper, true))
 				.thenExecuteAfter(5, () -> check(helper, again[0].isRemoved(), "the vent does not know the cube it released before"))
 				.thenSucceed();
+	}
+
+	/** Used on the floor, the item leaves a radio that is on, at the player's yaw to 45 degrees less half a turn; in the air it falls. */
+	@GameTest(maxTicks = 60)
+	public void radioItemPlacesARadioTurnedToThePlayer(GameTestHelper helper) {
+		room(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setYRot(50.0F);
+		check(helper, use(helper, player, PortalGunCubes.RADIO_ITEM, new BlockPos(3, 0, 3), Direction.UP) == 0, "the item is still there");
+		RadioEntity radio = onlyRadio(helper);
+		check(helper, radio.isOn() && radio.piece() == 1, "on " + radio.isOn() + ", piece " + radio.piece());
+		check(helper, Mth.wrapDegrees(radio.getYRot()) == 45.0F - 180.0F, "player at 50: " + radio.getYRot());
+		check(helper, radio.position().distanceTo(helper.absoluteVec(new Vec3(3.5, 1.0, 3.5))) < CLOSE, "it stands at " + radio.position());
+		radio.snapTo(helper.absoluteVec(new Vec3(3.5, 5.0, 3.5)));
+		helper.startSequence()
+				.thenExecuteAfter(30, () -> check(helper, radio.position().distanceTo(helper.absoluteVec(new Vec3(3.5, 1.0, 3.5))) < CLOSE,
+						"it fell to " + radio.position()))
+				.thenSucceed();
+	}
+
+	/** From piece 21, each second one piece more: 22 next, then 1 again. */
+	@GameTest(maxTicks = 60)
+	public void radioStepsThroughItsPiecesAndWraps(GameTestHelper helper) {
+		room(helper);
+		RadioEntity radio = radio(helper, 21, true);
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> check(helper, radio.piece() == 22, "after piece 21 comes " + radio.piece()))
+				.thenExecuteAfter(RadioEntity.PIECE_TICKS, () -> check(helper, radio.piece() == 1, "after piece 22 comes " + radio.piece()))
+				.thenExecuteAfter(RadioEntity.PIECE_TICKS, () -> check(helper, radio.piece() == 2, "after piece 1 comes " + radio.piece()))
+				.thenSucceed();
+	}
+
+	/** A click turns it off, back at piece 1, where it stays; the next click starts it at once. */
+	@GameTest(maxTicks = 60)
+	public void clickTurnsTheRadioOffAndBackToPieceOne(GameTestHelper helper) {
+		room(helper);
+		RadioEntity radio = radio(helper, 7, true);
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					check(helper, radio.piece() == 8, "before the click its piece is " + radio.piece());
+					click(helper, radio, GameType.SURVIVAL, Items.STICK);
+					check(helper, !radio.isOn() && radio.piece() == 1, "on " + radio.isOn() + ", piece " + radio.piece());
+				})
+				.thenExecuteAfter(RadioEntity.PIECE_TICKS + 5, () -> {
+					check(helper, radio.piece() == 1, "off, it went to piece " + radio.piece());
+					click(helper, radio, GameType.SURVIVAL, Items.STICK);
+					check(helper, radio.isOn(), "the second click did not turn it on");
+				})
+				.thenExecuteAfter(2, () -> check(helper, radio.piece() == 2, "on again, its next piece is " + radio.piece()))
+				.thenSucceed();
+	}
+
+	/** Fire does nothing to a radio; one blow removes it and leaves one item. */
+	@GameTest
+	public void hittingTheRadioDropsItsItem(GameTestHelper helper) {
+		room(helper);
+		RadioEntity radio = radio(helper, 1, true);
+		radio.hurtServer(helper.getLevel(), helper.getLevel().damageSources().inFire(), 1.0F);
+		check(helper, radio.isAlive(), "fire removed it");
+		hit(helper, radio, 2);
+		check(helper, radio.isRemoved(), "a blow left it");
+		check(helper, dropped(helper, PortalGunCubes.RADIO_ITEM) == 1, dropped(helper, PortalGunCubes.RADIO_ITEM) + " radios dropped");
+		helper.succeed();
+	}
+
+	/** Whether it is on and its piece are saved under their keys and come back. */
+	@GameTest
+	public void radioDataSurvivesSaving(GameTestHelper helper) {
+		room(helper);
+		CompoundTag playing = save(helper, radio(helper, 13, true));
+		check(helper, playing.getBooleanOr("on", false) && playing.getIntOr("piece", 0) == 13, "saved " + playing);
+		CompoundTag silent = save(helper, radio(helper, 1, false));
+		check(helper, !silent.getBooleanOr("on", true) && silent.getIntOr("piece", 0) == 1, "saved " + silent);
+		helper.succeed();
+	}
+
+	/** A radio in the middle of the room with the data given, as loaded from a saved world. */
+	private static RadioEntity radio(GameTestHelper helper, int piece, boolean on) {
+		CompoundTag tag = new CompoundTag();
+		tag.putInt("piece", piece);
+		tag.putBoolean("on", on);
+		RadioEntity radio = new RadioEntity(PortalGunCubes.TEST_RADIO, helper.getLevel());
+		radio.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		radio.snapTo(helper.absoluteVec(new Vec3(3.5, 1.0, 3.5)));
+		helper.getLevel().addFreshEntity(radio);
+		return radio;
+	}
+
+	private static RadioEntity onlyRadio(GameTestHelper helper) {
+		List<RadioEntity> radios = entities(helper, RadioEntity.class);
+		check(helper, radios.size() == 1, radios.size() + " radios");
+		return radios.getFirst();
 	}
 
 	/** Puts stone above {@link #VENT} and hangs the vent of {@code item} under it. */

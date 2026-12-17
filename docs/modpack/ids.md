@@ -1065,8 +1065,9 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 | `good-old-times:weight_cube_vent` | item | `portalgun` | portalgun-devices |
 | `good-old-times:friendly_cube_vent` | item | `portalgun` | portalgun-devices |
 | `good-old-times:prism_cube_vent` | item | `portalgun` | portalgun-devices |
+| `good-old-times:test_radio` | item | `portalgun` | portalgun-devices |
 
-Entidade da área: `good-old-times:test_cube` (os três cubos, com o tipo nos dados; chaves salvas `kind`, que é `weight`, `friendly` ou `prism`, `bouncy`, `from_vent` e, num cubo de duto, `vent`, a posição do duto; `PortalGunCubes.TEST_CUBE`); pacote `portalgun`, execução portalgun-devices.
+Entidades da área: `good-old-times:test_cube` (os três cubos, com o tipo nos dados; chaves salvas `kind`, que é `weight`, `friendly` ou `prism`, `bouncy`, `from_vent` e, num cubo de duto, `vent`, a posição do duto; `PortalGunCubes.TEST_CUBE`) e `good-old-times:test_radio` (o rádio; chaves salvas `on` e `piece`, o próximo trecho, de 1 a 22; `PortalGunCubes.TEST_RADIO`); pacote `portalgun`, execução portalgun-devices.
 
 ### Portal Gun: energia
 

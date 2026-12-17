@@ -35,6 +35,17 @@ public final class PortalGunCubes {
 					.updateInterval(1)
 					.build(CUBE_KEY));
 
+	private static final ResourceKey<EntityType<?>> RADIO_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("test_radio"));
+	/** The radio, id {@code good-old-times:test_radio}. */
+	public static final EntityType<RadioEntity> TEST_RADIO = Registry.register(BuiltInRegistries.ENTITY_TYPE, RADIO_KEY,
+			EntityType.Builder.<RadioEntity>of(RadioEntity::new, MobCategory.MISC)
+					.sized(RadioEntity.SIZE, RadioEntity.SIZE)
+					.eyeHeight(RadioEntity.SIZE)
+					.noLootTable()
+					.clientTrackingRange(10)
+					.updateInterval(1)
+					.build(RADIO_KEY));
+
 	/** Places a weight cube. */
 	public static final PlacedDeviceItem WEIGHT_CUBE = cubeItem("weight_cube", Kind.WEIGHT);
 	/** Places a friendly cube. */
@@ -55,6 +66,13 @@ public final class PortalGunCubes {
 	public static final CubeVentBlock.VentItem FRIENDLY_CUBE_VENT = ventItem("friendly_cube_vent", Kind.FRIENDLY);
 	/** Hangs a vent of prism cubes. */
 	public static final CubeVentBlock.VentItem PRISM_CUBE_VENT = ventItem("prism_cube_vent", Kind.PRISM);
+
+	/** Places the radio, id {@code good-old-times:test_radio}. */
+	public static final PlacedDeviceItem RADIO_ITEM = CoreItems.register("test_radio",
+			properties -> new PlacedDeviceItem(properties, (level, cell, face, context) -> {
+				RadioEntity.place(level, cell, context.getRotation());
+				return true;
+			}), new Item.Properties().stacksTo(1));
 
 	private PortalGunCubes() {
 	}
@@ -90,7 +108,7 @@ public final class PortalGunCubes {
 
 	public static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, WEIGHT_CUBE, FRIENDLY_CUBE, PRISM_CUBE, WEIGHT_CUBE_VENT, FRIENDLY_CUBE_VENT,
-				PRISM_CUBE_VENT);
+				PRISM_CUBE_VENT, RADIO_ITEM);
 		ServerTickEvents.END_SERVER_TICK.register(PortalGunCubes::healCarriers);
 	}
 
