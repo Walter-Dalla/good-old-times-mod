@@ -217,7 +217,7 @@ public class PortalBlockEntity extends BlockEntity {
 	 * when it ends on both, the spawner's portal closes if the option says so ({@link SpawnerRule#onSignal}).
 	 */
 	private void followSignal(ServerLevel server) {
-		if (spawner == null || !server.isLoaded(spawner.other(worldPosition))) {
+		if (spawner == null || !server.hasChunkAt(spawner.other(worldPosition))) {
 			return;
 		}
 		PortalBlockEntity other = otherSpawnerCell();
