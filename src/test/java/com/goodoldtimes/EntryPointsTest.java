@@ -102,7 +102,7 @@ class EntryPointsTest {
 			"BuildCraftSiliconGameTests", "BuildCraftGateGameTests");
 
 	/** Forestry's gametests split by area, listed right after {@code ForestryGameTests}. */
-	private static final List<String> FORESTRY_AREA_GAMETESTS = List.of("ForestryEnergyGameTests", "ForestryGeneratorGameTests", "ForestryContainersGameTests", "ForestryRecipesGameTests", "ForestryBottlingGameTests", "ForestryBrewingGameTests", "ForestryWorkshopGameTests");
+	private static final List<String> FORESTRY_AREA_GAMETESTS = List.of("ForestryEnergyGameTests", "ForestryGeneratorGameTests", "ForestryContainersGameTests", "ForestryRecipesGameTests", "ForestryBottlingGameTests", "ForestryBrewingGameTests", "ForestryWorkshopGameTests", "ForestryFarmGameTests", "ForestryPlanterGameTests", "ForestryHarvesterGameTests", "ForestryMillGameTests");
 
 	/** RedPower's gametests split by area, listed right after {@code RedPowerGameTests}. */
 	private static final List<String> REDPOWER_AREA_GAMETESTS = List.of(
