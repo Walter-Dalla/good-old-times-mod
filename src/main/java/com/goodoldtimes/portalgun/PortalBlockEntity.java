@@ -104,6 +104,8 @@ public class PortalBlockEntity extends BlockEntity {
 	private @Nullable Spawner spawner;
 	/** Entities that came out of this cell still rising; not saved, not sent to the client. */
 	private final List<Entity> rising = new ArrayList<>();
+	/** What the cell pulls while its portal is linked to a moon portal. */
+	private final MoonPull moonPull = new MoonPull(this);
 
 	public PortalBlockEntity(BlockPos pos, BlockState state) {
 		super(PortalGun.PORTAL_BLOCK_ENTITY, pos, state);
@@ -131,6 +133,7 @@ public class PortalBlockEntity extends BlockEntity {
 		this.pair = spawner == null ? null : spawner.other(worldPosition);
 		this.linked = false;
 		this.moonLink = false;
+		moonPull.release();
 		changed();
 	}
 
@@ -187,18 +190,34 @@ public class PortalBlockEntity extends BlockEntity {
 		return moonLink;
 	}
 
+	/** What the cell pulls while {@link #moonLink}. */
+	MoonPull moonPull() {
+		return moonPull;
+	}
+
+	/** A cell that goes, or whose chunk is unloaded, lets go of what it pulls. */
+	@Override
+	public void setRemoved() {
+		super.setRemoved();
+		moonPull.release();
+	}
+
 	/** Marks the cell linked or not, to a moon portal or not, and sends that to the client when it changes. */
 	void setLink(boolean linked, boolean moonLink) {
 		if (this.linked != linked || this.moonLink != moonLink) {
 			this.linked = linked;
 			this.moonLink = moonLink;
+			if (!moonLink) {
+				moonPull.release();
+			}
 			changed();
 		}
 	}
 
 	/**
 	 * Server ticker: a portal block that never got its data (placed by a command) goes away; a cell
-	 * with a portal sends on the entities that pass through it ({@link PortalTravel#tick}), then clears
+	 * with a portal sends on the entities that pass through it ({@link PortalTravel#tick}) or, linked to
+	 * a moon portal, pulls what is around ({@link MoonPull#tick}), then clears
 	 * the fall of those that came out of it and stopped rising ({@link PortalTravel#settle}). A
 	 * spawner's cell then follows its redstone signal.
 	 */
@@ -210,7 +229,9 @@ public class PortalBlockEntity extends BlockEntity {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			return;
 		}
-		if (portal.hasData()) {
+		if (portal.moonLink && PortalNetwork.of(server).moonLinked(pos)) {
+			portal.moonPull.tick(server);
+		} else if (portal.hasData()) {
 			PortalTravel.tick(server, pos, portal);
 		}
 		PortalTravel.settle(portal);

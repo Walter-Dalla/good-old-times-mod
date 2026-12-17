@@ -42,7 +42,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  * unloaded chunk is trusted.
  *
  * <p>A moon portal ({@link #openMoon}) is a portal like the others, but it has no cells: nothing in
- * the world shows it but what the portal linked to it does.
+ * the world shows it but what the portal linked to it does ({@link MoonPull}).
  */
 public final class PortalNetwork extends SavedData {
 	/**

@@ -5,12 +5,17 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
+import com.goodoldtimes.portalgun.CubeEntity;
+import com.goodoldtimes.portalgun.FaceDeviceBlock;
 import com.goodoldtimes.portalgun.GrabHolding;
 import com.goodoldtimes.portalgun.GrabbedBlockEntity;
 import com.goodoldtimes.portalgun.PortalBlockEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunActions;
+import com.goodoldtimes.portalgun.PortalGunCubes;
+import com.goodoldtimes.portalgun.PortalGunEnergy;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
 import com.goodoldtimes.portalgun.PortalGunGrab;
 import com.goodoldtimes.portalgun.PortalGunItem;
@@ -56,7 +61,10 @@ import net.minecraft.world.clock.ClockTimeMarker;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
@@ -66,11 +74,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -823,6 +833,279 @@ public class PortalGunGrabGameTests {
 		check(helper, network.moonLinked(orange.first()), "not linked after both had closed");
 		network.closeKey(level, key);
 		helper.succeed();
+	}
+
+	/**
+	 * A chest in front of a moon-linked portal is lifted, once and with no item, by the pull; bedrock,
+	 * water and a flower beside it stay.
+	 */
+	@GameTest(maxTicks = 1500)
+	public void moonLinkedPortalLiftsABlockInFront(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = moonLinkedGround(helper, network, "moonLifts");
+		BlockPos chest = new BlockPos(3, 5, 4);
+		helper.setBlock(chest, Blocks.CHEST);
+		helper.setBlock(new BlockPos(5, 2, 4), Blocks.BEDROCK);
+		helper.setBlock(new BlockPos(1, 1, 4), Blocks.GRASS_BLOCK);
+		helper.setBlock(new BlockPos(1, 2, 4), Blocks.POPPY);
+		whenLifted(helper, chest, grabbed -> {
+			boolean pulled = grabbed.isPulled();
+			network.closeKey(helper.getLevel(), key);
+			grabbed.discard();
+			check(helper, grabbed.state().is(Blocks.CHEST) && pulled, "it carries " + grabbed.state() + ", pulled " + pulled);
+			helper.assertBlockPresent(Blocks.BEDROCK, new BlockPos(5, 2, 4));
+			helper.assertBlockPresent(Blocks.POPPY, new BlockPos(1, 2, 4));
+			check(helper, items(helper).isEmpty(), "items dropped: " + items(helper));
+			helper.succeed();
+		});
+	}
+
+	/** A cow four blocks from the portal comes nearer by more than it could by itself. */
+	@GameTest(maxTicks = 600)
+	public void pulledCowMovesTowardThePortal(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = moonLinkedGround(helper, network, "moonCow");
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(6, 2, 6));
+		Vec3 centre = Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 2, 4)));
+		double start = cow.position().distanceTo(centre);
+		helper.succeedWhen(() -> {
+			check(helper, cow.position().distanceTo(centre) < start - 1.5, "the cow is at " + cow.position());
+			network.closeKey(helper.getLevel(), key);
+			cow.discard();
+		});
+	}
+
+	/** Closing either portal, here the one on the moon, lets go: the block falls and is a block again. */
+	@GameTest(maxTicks = 1500)
+	public void closingThePortalLetsPulledBlocksLand(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = moonLinkedGround(helper, network, "moonCloses");
+		BlockPos gold = new BlockPos(3, 6, 4);
+		helper.setBlock(gold, Blocks.GOLD_BLOCK);
+		whenLifted(helper, gold, grabbed -> {
+			network.closeColour(helper.getLevel(), key, PortalColour.BLUE);
+			boolean pulled = grabbed.isPulled();
+			network.closeKey(helper.getLevel(), key);
+			check(helper, !pulled, "still pulled");
+			helper.succeedWhen(() -> {
+				check(helper, grabbed.isRemoved() && blocks(helper, Blocks.GOLD_BLOCK) == 1, "gold blocks " + blocks(helper, Blocks.GOLD_BLOCK));
+				check(helper, items(helper).isEmpty(), "items dropped: " + items(helper));
+			});
+		});
+	}
+
+	/**
+	 * A portal on a wall pulls only what is on its side: the chest before it goes, and 100 ticks later the
+	 * gold behind it is still there.
+	 */
+	@GameTest(maxTicks = 1600)
+	public void blockBehindThePortalIsLeftAlone(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "moonBehind");
+		wallPortal(helper, network, key, PortalColour.ORANGE, new BlockPos(3, 3, 4));
+		network.openMoon(level, key, PortalColour.BLUE);
+		BlockPos front = new BlockPos(3, 3, 1);
+		helper.setBlock(front, Blocks.CHEST);
+		for (int x = 1; x < 6; x++) {
+			helper.setBlock(new BlockPos(x, 5, 5), Blocks.GOLD_BLOCK);
+		}
+		whenLifted(helper, front, grabbed -> helper.runAfterDelay(100, () -> {
+			network.closeKey(level, key);
+			grabbed.discard();
+			check(helper, blocks(helper, Blocks.GOLD_BLOCK) == 5, "gold blocks " + blocks(helper, Blocks.GOLD_BLOCK));
+			helper.assertBlockPresent(Blocks.STONE, new BlockPos(3, 3, 4));
+			helper.succeed();
+		}));
+	}
+
+	/** A vent the pull takes gives no item, and its cube goes with it. */
+	@GameTest(maxTicks = 1500)
+	public void pulledVentGivesNoItemAndItsCubesGo(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		BlockPos vent = new BlockPos(3, 5, 4);
+		helper.setBlock(vent.above(), Blocks.BEDROCK);
+		use(helper, new ItemStack(PortalGunCubes.WEIGHT_CUBE_VENT), vent.above(), Direction.DOWN);
+		helper.assertBlockPresent(PortalGunCubes.CUBE_VENT, vent);
+		helper.runAfterDelay(5, () -> {
+			check(helper, cubes(helper) == 1, "the vent holds " + cubes(helper) + " cubes");
+			ChannelKey key = moonLinkedGround(helper, network, "moonVent");
+			whenLifted(helper, vent, grabbed -> helper.runAfterDelay(3, () -> {
+				network.closeKey(helper.getLevel(), key);
+				grabbed.discard();
+				check(helper, cubes(helper) == 0, "cubes left: " + cubes(helper));
+				check(helper, items(helper).isEmpty(), "items dropped: " + items(helper));
+				helper.succeed();
+			}));
+		});
+	}
+
+	/** A launcher the pull takes and lets go stands again with the data it had, and no item is left. */
+	@GameTest(maxTicks = 1500)
+	public void pulledLauncherComesBackWhole(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		ChannelKey key = moonLinkedGround(helper, network, "moonLauncher");
+		BlockPos at = new BlockPos(5, 2, 4);
+		helper.setBlock(at, PortalGunEnergy.PELLET_LAUNCHER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.UP));
+		CompoundTag before = data(helper, at);
+		before.putInt("release_timer", 1234567);
+		level.getBlockEntity(helper.absolutePos(at)).loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), before));
+		whenLifted(helper, at, grabbed -> {
+			CompoundTag carried = save(level, grabbed);
+			network.closeKey(level, key);
+			check(helper, carried.toString().contains("release_timer"), "it carries " + carried);
+			helper.succeedWhen(() -> {
+				check(helper, grabbed.isRemoved(), "it did not land");
+				List<BlockPos> found = new ArrayList<>();
+				helper.forEveryBlockInStructure(pos -> {
+					if (helper.getBlockState(pos).is(PortalGunEnergy.PELLET_LAUNCHER)) {
+						found.add(pos.immutable());
+					}
+				});
+				check(helper, found.size() == 1 && data(helper, found.getFirst()).getIntOr("release_timer", 0) > 1000000, "launchers at " + found);
+				check(helper, items(helper).isEmpty(), "items dropped: " + items(helper));
+			});
+		});
+	}
+
+	/** A barrier and a command block next to the portal stay where they are for 300 ticks. */
+	@GameTest(maxTicks = 400)
+	public void barrierAndCommandBlockAreLeftAlone(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = moonLinkedGround(helper, network, "moonBarrier");
+		// The nearest cells are met by the rays of many picks.
+		List<BlockPos> barriers = List.of(new BlockPos(3, 3, 4), new BlockPos(4, 3, 4), new BlockPos(4, 2, 4));
+		List<BlockPos> commands = List.of(new BlockPos(3, 3, 5), new BlockPos(4, 3, 5), new BlockPos(4, 2, 5));
+		barriers.forEach(pos -> helper.setBlock(pos, Blocks.BARRIER));
+		commands.forEach(pos -> helper.setBlock(pos, Blocks.COMMAND_BLOCK));
+		helper.runAfterDelay(300, () -> {
+			network.closeKey(helper.getLevel(), key);
+			barriers.forEach(pos -> helper.assertBlockPresent(Blocks.BARRIER, pos));
+			commands.forEach(pos -> helper.assertBlockPresent(Blocks.COMMAND_BLOCK, pos));
+			helper.succeed();
+		});
+	}
+
+	/** An end portal frame, which no player can break, is lifted like any block, as in the original. */
+	@GameTest(maxTicks = 1500)
+	public void endPortalFrameIsLifted(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = moonLinkedGround(helper, network, "moonFrame");
+		BlockPos frame = new BlockPos(3, 4, 4);
+		helper.setBlock(frame, Blocks.END_PORTAL_FRAME);
+		whenLifted(helper, frame, grabbed -> {
+			network.closeKey(helper.getLevel(), key);
+			grabbed.discard();
+			check(helper, grabbed.state().is(Blocks.END_PORTAL_FRAME), "it carries " + grabbed.state());
+			helper.succeed();
+		});
+	}
+
+	/** One item in all from a launch plate whose top cell is lifted alone and refused where it lands. */
+	@GameTest(maxTicks = 60)
+	public void topOfAPlateRefusedGivesOneItem(GameTestHelper helper) {
+		BlockPos top = plate(helper);
+		refusedHalfGivesOneItem(helper, top, PortalGunFixtures.LAUNCH_PLATE_ITEM);
+	}
+
+	/** The same for the other cell: the item came from the top one, which went when this one was lifted. */
+	@GameTest(maxTicks = 60)
+	public void bottomOfAPlateRefusedGivesOneItem(GameTestHelper helper) {
+		BlockPos top = plate(helper);
+		refusedHalfGivesOneItem(helper, top.below(), PortalGunFixtures.LAUNCH_PLATE_ITEM);
+	}
+
+	/** One item in all from a door whose upper half is lifted alone. */
+	@GameTest(maxTicks = 60)
+	public void upperHalfOfADoorRefusedGivesOneItem(GameTestHelper helper) {
+		refusedHalfGivesOneItem(helper, door(helper).above(), Items.OAK_DOOR);
+	}
+
+	/** And from one whose lower half is. */
+	@GameTest(maxTicks = 60)
+	public void lowerHalfOfADoorRefusedGivesOneItem(GameTestHelper helper) {
+		refusedHalfGivesOneItem(helper, door(helper), Items.OAK_DOOR);
+	}
+
+	/** A launch plate on a wall; returns its top cell. */
+	private static BlockPos plate(GameTestHelper helper) {
+		BlockPos cell = new BlockPos(4, 4, 4);
+		helper.setBlock(cell.south(), Blocks.STONE);
+		helper.setBlock(cell.south().below(), Blocks.STONE);
+		use(helper, new ItemStack(PortalGunFixtures.LAUNCH_PLATE_ITEM), cell.south(), Direction.NORTH);
+		helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, cell);
+		helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, cell.below());
+		CompoundTag data = data(helper, cell);
+		check(helper, data.getBooleanOr("top", false) != data(helper, cell.below()).getBooleanOr("top", false), "two tops: " + data);
+		return data.getBooleanOr("top", false) ? cell : cell.below();
+	}
+
+	/** A door on the floor; returns its lower half. */
+	private static BlockPos door(GameTestHelper helper) {
+		floor(helper, Blocks.STONE);
+		BlockPos lower = new BlockPos(4, 2, 4);
+		helper.setBlock(lower, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
+		helper.setBlock(lower.above(), Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+		return lower;
+	}
+
+	/** Lifts the block at {@code half} alone and lets it meet something above the top of the world, where nothing can be placed. */
+	private static void refusedHalfGivesOneItem(GameTestHelper helper, BlockPos half, Item item) {
+		ServerLevel level = helper.getLevel();
+		GrabbedBlockEntity lifted = GrabbedBlockEntity.lift(level, helper.absolutePos(half));
+		lifted.setPulled(true);
+		BlockPos stone = new BlockPos(1, 6, 1);
+		helper.setBlock(stone, Blocks.STONE);
+		GrabbedBlockEntity below = GrabbedBlockEntity.lift(level, helper.absolutePos(stone));
+		below.setPulled(true);
+		Vec3 above = helper.absoluteVec(new Vec3(3.5, 0.0, 3.5)).with(Direction.Axis.Y, level.getMaxY() + 4.0);
+		below.setPos(above.subtract(0.0, 1.0, 0.0));
+		lifted.setPos(above);
+		// The other half has gone by now.
+		helper.runAfterDelay(5, () -> {
+			lifted.setPulled(false);
+			helper.runAfterDelay(10, () -> {
+				check(helper, lifted.isRemoved(), "it still flies");
+				List<ItemEntity> items = new ArrayList<>(items(helper));
+				items.addAll(level.getEntitiesOfClass(ItemEntity.class, new AABB(above, above).inflate(8.0)));
+				int count = items.stream().filter(found -> found.getItem().is(item)).mapToInt(found -> found.getItem().getCount()).sum();
+				items.forEach(Entity::discard);
+				below.discard();
+				check(helper, count == 1 && items.size() == 1, "items " + items);
+				helper.succeed();
+			});
+		});
+	}
+
+	private static CompoundTag data(GameTestHelper helper, BlockPos pos) {
+		return helper.getLevel().getBlockEntity(helper.absolutePos(pos)).saveWithoutMetadata(helper.getLevel().registryAccess());
+	}
+
+	private static int cubes(GameTestHelper helper) {
+		return helper.getLevel().getEntitiesOfClass(CubeEntity.class, inside(helper)).size();
+	}
+
+	/** An orange portal on the floor, {@link #ground}, linked to a blue one on the moon. */
+	private static ChannelKey moonLinkedGround(GameTestHelper helper, PortalNetwork network, String name) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, name);
+		ground(helper, network, key, PortalColour.ORANGE);
+		network.openMoon(helper.getLevel(), key, PortalColour.BLUE);
+		return key;
+	}
+
+	/** Waits for the block at {@code pos} to leave its cell and gives, a tick later, the entity that carries it. */
+	private static void whenLifted(GameTestHelper helper, BlockPos pos, Consumer<GrabbedBlockEntity> then) {
+		Block block = helper.getBlockState(pos).getBlock();
+		List<GrabbedBlockEntity> flying = new ArrayList<>();
+		helper.startSequence().thenWaitUntil(() -> check(helper, !helper.getBlockState(pos).is(block), block + " is still in its cell"))
+				.thenExecute(() -> {
+					helper.getLevel().getEntitiesOfClass(GrabbedBlockEntity.class, inside(helper)).stream()
+							.filter(grabbed -> grabbed.state().is(block)).forEach(flying::add);
+					check(helper, flying.size() == 1, block + " left its cell, carried by " + flying);
+					// Out of the sequence, so that what follows may start another.
+					helper.runAfterDelay(1, () -> then.accept(flying.getFirst()));
+				});
 	}
 
 	/**
