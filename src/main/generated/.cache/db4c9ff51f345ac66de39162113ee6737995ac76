@@ -2,6 +2,9 @@
 c23c226c92a78af34f5a9ae550ef761f992e1249 assets/good-old-times/blockstates/cube_vent.json
 5fa68a61135ee0564ce8f688de6cc4c1222b1064 assets/good-old-times/items/friendly_cube.json
 e238b98c9175cb5f207189c74564656808420082 assets/good-old-times/items/friendly_cube_vent.json
+8b1823c550dfc4417ab2e4f829103d78ef391a08 assets/good-old-times/items/music_disc_closing_song.json
+e88e535ae78282bab70749c8e56a1b54cf2e4377 assets/good-old-times/items/music_disc_radio_tune.json
+146218af2d8eaadf9113fcfc94e2ab49dfc916d2 assets/good-old-times/items/music_disc_second_closing_song.json
 72cb3f6fe4f713eab23b4fe9219342994c7ea42e assets/good-old-times/items/prism_cube.json
 632dcfc7d3500a01f67ed914533a9d991ba98cab assets/good-old-times/items/prism_cube_vent.json
 38b8c8c2d23f7f9e61d27ae9a34c155d6ef3d657 assets/good-old-times/items/test_radio.json
@@ -11,6 +14,9 @@ e238b98c9175cb5f207189c74564656808420082 assets/good-old-times/items/friendly_cu
 2e1820c114a7de8cdf41616109b1591eac4ec7d4 assets/good-old-times/models/block/cube_vent_open.json
 0bddfd73ddcce19339e882f0b7ac73b9b04fd32d assets/good-old-times/models/item/friendly_cube.json
 53c6bbfa4a3be279af588d949b0037b646f1e089 assets/good-old-times/models/item/friendly_cube_vent.json
+f687d20121074ed91ae71812e5ed7b92cd593173 assets/good-old-times/models/item/music_disc_closing_song.json
+cb62b7c798e9a6538fd901f394570dedc70c83f0 assets/good-old-times/models/item/music_disc_radio_tune.json
+a31d00645f25539f74ee333dbbd702d8f0b671b8 assets/good-old-times/models/item/music_disc_second_closing_song.json
 1a9ae111ffa80be6cbdffcd543307978334361e9 assets/good-old-times/models/item/prism_cube.json
 4b19ac1e8e5dd98181e2af038b273423676f9ac6 assets/good-old-times/models/item/prism_cube_vent.json
 fccd1891b160b021149ebaf279ca579107aa8f5e assets/good-old-times/models/item/test_radio.json

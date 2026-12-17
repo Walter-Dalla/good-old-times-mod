@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.CubeEntity;
 import com.goodoldtimes.portalgun.CubeVentBlock;
 import com.goodoldtimes.portalgun.CubeVentBlockEntity;
@@ -14,10 +15,12 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
@@ -31,10 +34,12 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -537,6 +542,29 @@ public class PortalGunCubesGameTests {
 		check(helper, playing.getBooleanOr("on", false) && playing.getIntOr("piece", 0) == 13, "saved " + playing);
 		CompoundTag silent = save(helper, radio(helper, 1, false));
 		check(helper, !silent.getBooleanOr("on", true) && silent.getIntOr("piece", 0) == 1, "saved " + silent);
+		helper.succeed();
+	}
+
+	/** Each disc, used on a jukebox, goes in and plays its own song, whose comparator signal is 1, 2 or 3. */
+	@GameTest
+	public void discPlaysInAJukebox(GameTestHelper helper) {
+		room(helper);
+		List<Item> discs = List.of(PortalGunCubes.CLOSING_SONG_DISC, PortalGunCubes.RADIO_TUNE_DISC, PortalGunCubes.SECOND_CLOSING_SONG_DISC);
+		List<String> songs = List.of("closing_song", "radio_tune", "second_closing_song");
+		for (int i = 0; i < discs.size(); i++) {
+			BlockPos cell = new BlockPos(1 + 2 * i, 1, 3);
+			helper.setBlock(cell, Blocks.JUKEBOX);
+			Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(discs.get(i)));
+			helper.useBlock(cell, player);
+			JukeboxBlockEntity jukebox = helper.getBlockEntity(cell, JukeboxBlockEntity.class);
+			check(helper, jukebox.getTheItem().is(discs.get(i)) && player.getMainHandItem().isEmpty(), songs.get(i) + ": the disc did not go in");
+			JukeboxSong song = jukebox.getSongPlayer().getSong();
+			Identifier id = song == null ? null : helper.getLevel().registryAccess().lookupOrThrow(Registries.JUKEBOX_SONG).getKey(song);
+			check(helper, GoodOldTimes.id(songs.get(i)).equals(id), "it plays " + id + ", not " + songs.get(i));
+			check(helper, song.comparatorOutput() == i + 1, songs.get(i) + ": comparator " + song.comparatorOutput());
+			jukebox.clearContent();
+		}
 		helper.succeed();
 	}
 

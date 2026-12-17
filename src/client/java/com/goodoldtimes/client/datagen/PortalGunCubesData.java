@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
@@ -27,11 +28,14 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CookingBookCategory;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 
 /** Data of the test cubes, their vents, the radio and the music discs. Called from {@link PortalGunData#addProviders}. */
@@ -42,6 +46,8 @@ final class PortalGunCubesData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Models::new);
+		CoreData.itemTag(ConventionalItemTags.MUSIC_DISCS, PortalGunCubes.CLOSING_SONG_DISC, PortalGunCubes.RADIO_TUNE_DISC,
+				PortalGunCubes.SECOND_CLOSING_SONG_DISC);
 	}
 
 	/** The friendly cube has no recipe: a weight cube in the world becomes one. */
@@ -67,6 +73,22 @@ final class PortalGunCubesData {
 					vent(PortalGunCubes.WEIGHT_CUBE_VENT, PortalGunCubes.WEIGHT_CUBE, "weight_cube");
 					vent(PortalGunCubes.FRIENDLY_CUBE_VENT, PortalGunCubes.FRIENDLY_CUBE, "friendly_cube");
 					vent(PortalGunCubes.PRISM_CUBE_VENT, PortalGunCubes.PRISM_CUBE, "prism_cube");
+					smeltToDisc(PortalGunCubes.FRIENDLY_CUBE, "friendly_cube", PortalGunCubes.CLOSING_SONG_DISC, "music_disc_closing_song");
+					smeltToDisc(PortalGunCubes.CLOSING_SONG_DISC, "closing_song", PortalGunCubes.RADIO_TUNE_DISC, "music_disc_radio_tune");
+					shapeless(RecipeCategory.MISC, PortalGunCubes.SECOND_CLOSING_SONG_DISC).requires(PortalGunCubes.CLOSING_SONG_DISC, 2)
+							.unlockedBy("has_closing_song", has(PortalGunCubes.CLOSING_SONG_DISC))
+							.save(output, key("music_disc_second_closing_song"));
+					shaped(RecipeCategory.DECORATIONS, PortalGunCubes.RADIO_ITEM).pattern("III").pattern("IDI")
+							.define('I', Items.IRON_INGOT).define('D', PortalGunCubes.RADIO_TUNE_DISC)
+							.unlockedBy("has_radio_tune", has(PortalGunCubes.RADIO_TUNE_DISC))
+							.save(output, key("test_radio"));
+				}
+
+				/** In 1.2.5 no smelting gave experience. */
+				private void smeltToDisc(Item from, String name, Item disc, String id) {
+					SimpleCookingRecipeBuilder.smelting(Ingredient.of(from), RecipeCategory.MISC, CookingBookCategory.MISC, disc, 0.0F, 200)
+							.unlockedBy("has_" + name, has(from))
+							.save(output, key(id));
 				}
 
 				private void vent(Item vent, Item cube, String name) {
@@ -90,7 +112,7 @@ final class PortalGunCubesData {
 
 	/**
 	 * The vent is a full cube, hollow from below while open. The cubes' items are full cubes, the
-	 * prism's lens on the north face; the vents' are flat; the radio's is a box half a block wide in the
+	 * prism's lens on the north face; the vents' and the discs are flat; the radio's is a box half a block wide in the
 	 * middle, its front to the north.
 	 */
 	static final class Models extends FabricModelProvider {
@@ -130,8 +152,9 @@ final class PortalGunCubesData {
 			cube(generators, PortalGunCubes.WEIGHT_CUBE, "weight_cube", "weight_cube");
 			cube(generators, PortalGunCubes.FRIENDLY_CUBE, "friendly_cube", "friendly_cube");
 			cube(generators, PortalGunCubes.PRISM_CUBE, "prism_cube", "prism_cube_lens");
-			for (Item vent : List.of(PortalGunCubes.WEIGHT_CUBE_VENT, PortalGunCubes.FRIENDLY_CUBE_VENT, PortalGunCubes.PRISM_CUBE_VENT)) {
-				generators.generateFlatItem(vent, ModelTemplates.FLAT_ITEM);
+			for (Item item : List.of(PortalGunCubes.WEIGHT_CUBE_VENT, PortalGunCubes.FRIENDLY_CUBE_VENT, PortalGunCubes.PRISM_CUBE_VENT,
+					PortalGunCubes.CLOSING_SONG_DISC, PortalGunCubes.RADIO_TUNE_DISC, PortalGunCubes.SECOND_CLOSING_SONG_DISC)) {
+				generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
 			}
 			model(generators, PortalGunCubes.RADIO_ITEM, "test_radio", radio());
 		}

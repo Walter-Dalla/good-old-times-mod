@@ -171,4 +171,4 @@ Uma caixinha de 0,4 bloco, colocada virada para o jogador: a rotação dele ao p
 
 ## Discos
 
-Três discos para a vitrola: a canção de encerramento, a melodia do rádio e a segunda canção de encerramento. O Cubo Amigo derretido na fornalha dá o primeiro; o primeiro derretido dá o segundo; dois do primeiro, juntos na bancada, dão o terceiro.
+Três discos para a vitrola: a canção de encerramento, a melodia do rádio e a segunda canção de encerramento. O Cubo Amigo derretido na fornalha dá o primeiro; o primeiro derretido dá o segundo; dois do primeiro, juntos na bancada, dão o terceiro. Nenhum dos dois derretimentos dá experiência: a 1.2.5 não a dava. O rádio leva três barras de ferro sobre ferro, disco da melodia e ferro.

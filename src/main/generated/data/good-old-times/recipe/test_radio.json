@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "good-old-times:music_disc_radio_tune",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "III",
+    "IDI"
+  ],
+  "result": {
+    "id": "good-old-times:test_radio"
+  }
+}

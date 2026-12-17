@@ -1066,8 +1066,13 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 | `good-old-times:friendly_cube_vent` | item | `portalgun` | portalgun-devices |
 | `good-old-times:prism_cube_vent` | item | `portalgun` | portalgun-devices |
 | `good-old-times:test_radio` | item | `portalgun` | portalgun-devices |
+| `good-old-times:music_disc_closing_song` | item | `portalgun` | portalgun-devices |
+| `good-old-times:music_disc_radio_tune` | item | `portalgun` | portalgun-devices |
+| `good-old-times:music_disc_second_closing_song` | item | `portalgun` | portalgun-devices |
 
 Entidades da área: `good-old-times:test_cube` (os três cubos, com o tipo nos dados; chaves salvas `kind`, que é `weight`, `friendly` ou `prism`, `bouncy`, `from_vent` e, num cubo de duto, `vent`, a posição do duto; `PortalGunCubes.TEST_CUBE`) e `good-old-times:test_radio` (o rádio; chaves salvas `on` e `piece`, o próximo trecho, de 1 a 22; `PortalGunCubes.TEST_RADIO`); pacote `portalgun`, execução portalgun-devices.
+
+Músicas de vitrola da área: `good-old-times:closing_song`, `good-old-times:radio_tune` e `good-old-times:second_closing_song` (uma por disco, em `data/good-old-times/jukebox_song/`); pacote `portalgun`, execução portalgun-devices.
 
 ### Portal Gun: energia
 

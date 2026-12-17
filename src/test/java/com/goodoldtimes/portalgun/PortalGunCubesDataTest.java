@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
@@ -64,5 +65,48 @@ class PortalGunCubesDataTest {
 			assertShaped(cube + "_vent", List.of("IRI", "PCP", "III"), Map.of("I", "minecraft:iron_ingot", "R", "minecraft:redstone",
 					"P", "minecraft:glass_pane", "C", "good-old-times:" + cube));
 		}
+	}
+
+	@Test
+	void discRecipes() throws IOException {
+		assertSmelting("music_disc_closing_song", "friendly_cube");
+		assertSmelting("music_disc_radio_tune", "music_disc_closing_song");
+		JsonObject second = recipe("music_disc_second_closing_song");
+		assertEquals("minecraft:crafting_shapeless", second.get("type").getAsString());
+		String disc = "good-old-times:music_disc_closing_song";
+		assertEquals(List.of(disc, disc), second.getAsJsonArray("ingredients").asList().stream().map(JsonElement::getAsString).toList());
+		assertGivesOne("music_disc_second_closing_song", second);
+	}
+
+	/** The furnace's usual time and no experience. */
+	private static void assertSmelting(String item, String from) throws IOException {
+		JsonObject smelting = recipe(item);
+		assertEquals("minecraft:smelting", smelting.get("type").getAsString(), item);
+		assertEquals("good-old-times:" + from, smelting.get("ingredient").getAsString(), item);
+		assertEquals(200, smelting.get("cookingtime").getAsInt(), item);
+		assertTrue(!smelting.has("experience") || smelting.get("experience").getAsFloat() == 0.0F, item + ": experience");
+		assertGivesOne(item, smelting);
+	}
+
+	@Test
+	void radioRecipe() throws IOException {
+		assertShaped("test_radio", List.of("III", "IDI"),
+				Map.of("I", "minecraft:iron_ingot", "D", "good-old-times:music_disc_radio_tune"));
+	}
+
+	@Test
+	void songsHaveTheirLengthAndEvent() throws IOException {
+		assertSong("closing_song", 176.48, 1);
+		assertSong("radio_tune", 22.0, 2);
+		assertSong("second_closing_song", 141.51, 3);
+	}
+
+	private static void assertSong(String name, double seconds, int comparator) throws IOException {
+		JsonObject song = read(Path.of("src/main/resources/data/good-old-times/jukebox_song", name + ".json"));
+		assertEquals(Set.of("comparator_output", "description", "length_in_seconds", "sound_event"), song.keySet(), name);
+		assertEquals("good-old-times:portalgun.disc_" + name, song.get("sound_event").getAsString());
+		assertEquals("jukebox_song.good-old-times." + name, song.getAsJsonObject("description").get("translate").getAsString());
+		assertEquals(seconds, song.get("length_in_seconds").getAsDouble(), name);
+		assertEquals(comparator, song.get("comparator_output").getAsInt(), name);
 	}
 }
