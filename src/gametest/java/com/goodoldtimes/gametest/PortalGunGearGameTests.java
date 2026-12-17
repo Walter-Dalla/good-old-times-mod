@@ -6,6 +6,7 @@ import com.goodoldtimes.portalgun.GunPedestalEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunGear;
 import com.goodoldtimes.portalgun.PortalNetwork;
+import com.goodoldtimes.portalgun.PortalProjectileEntity;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.PedestalRule;
@@ -196,14 +197,89 @@ public class PortalGunGearGameTests {
 
 		player.getInventory().clearContent();
 		click(player, pedestal, gun.copy());
-		for (int slot = 0; slot < player.getInventory().getNonEquipmentItems().size(); slot++) {
-			player.getInventory().setItem(slot, new ItemStack(Items.STICK, 64));
-		}
+		fillInventory(player);
 		check(helper, !hit(helper, pedestal, player) && !pedestal.gun().isEmpty(), "a full inventory took the gun");
 		player.getInventory().clearContent();
 		check(helper, hit(helper, pedestal, player) && pedestal.gun().isEmpty(), "a blow left the gun");
 		check(helper, guns(player).size() == 1 && ItemStack.matches(guns(player).getFirst(), gun), "the blow gave " + guns(player));
 		helper.succeed();
+	}
+
+	/** With nothing in the main hand the game clicks again with the off hand, and a gun there is stored too. */
+	@GameTest
+	public void pedestalStoresAGunFromTheOffHand(GameTestHelper helper) {
+		GunPedestalEntity pedestal = pedestal(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack gun = orangeCoopGun();
+		player.setItemInHand(InteractionHand.OFF_HAND, gun.copy());
+		check(helper, click(player, pedestal, ItemStack.EMPTY) == InteractionResult.PASS, "the empty main hand did something");
+		check(helper, pedestal.interact(player, InteractionHand.OFF_HAND, Vec3.ZERO) == InteractionResult.SUCCESS, "the off hand did nothing");
+		check(helper, ItemStack.matches(pedestal.gun(), gun), "stored " + pedestal.gun());
+		check(helper, player.getOffhandItem().isEmpty(), "the gun is still in the off hand");
+		helper.succeed();
+	}
+
+	/** With no room in the inventory, a click and a touch leave the gun in the pedestal; with room, the next touch gives it. */
+	@GameTest
+	public void fullInventoryLeavesTheGunOnClickAndTouch(GameTestHelper helper) {
+		GunPedestalEntity pedestal = pedestal(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.snapTo(pedestal.position());
+		ItemStack gun = orangeCoopGun();
+		click(player, pedestal, gun.copy());
+		fillInventory(player);
+		check(helper, pedestal.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO) == InteractionResult.PASS, "the click did something");
+		pedestal.playerTouch(player);
+		check(helper, ItemStack.matches(pedestal.gun(), gun), "the pedestal holds " + pedestal.gun());
+		check(helper, guns(player).isEmpty() && items(helper).isEmpty(), "given " + guns(player) + ", on the ground " + items(helper));
+		player.getInventory().clearContent();
+		pedestal.playerTouch(player);
+		check(helper, pedestal.gun().isEmpty() && guns(player).size() == 1, "not given once there was room");
+		helper.succeed();
+	}
+
+	/**
+	 * Saved ten ticks into its firing cycle and loaded with the power cut, the pedestal fires at the
+	 * tick that was due, once, and ends the cycle.
+	 */
+	@GameTest
+	public void reloadedPedestalFinishesItsFiringCycle(GameTestHelper helper) {
+		GunPedestalEntity placed = pedestal(helper);
+		GunPedestalEntity saved = withGun(helper, placed, orangeCoopGun());
+		placed.discard();
+		helper.setBlock(SUPPORT.south(), Blocks.REDSTONE_BLOCK);
+		int before = 10;
+		for (int i = 0; i < before; i++) {
+			saved.tick();
+		}
+		CompoundTag tag = save(helper, saved);
+		int timer = tag.getIntOr("firing_timer", -1);
+		check(helper, tag.getBooleanOr("firing", false) && timer == before - 1, "saved " + tag);
+		helper.setBlock(SUPPORT.south(), Blocks.AIR);
+		GunPedestalEntity loaded = load(helper, tag);
+		for (int tick = timer; tick < PedestalRule.FIRE_AT; tick++) {
+			loaded.tick();
+		}
+		check(helper, shots(helper).isEmpty(), "it fired too early");
+		for (int tick = PedestalRule.FIRE_AT; tick <= PedestalRule.CYCLE + 100; tick++) {
+			loaded.tick();
+			check(helper, shots(helper).size() == 1, shots(helper).size() + " shots at tick " + tick + " of the cycle");
+		}
+		shots(helper).forEach(PortalProjectileEntity::discard);
+		check(helper, !save(helper, loaded).getBooleanOr("firing", true), "the cycle did not end");
+		helper.succeed();
+	}
+
+	/** The shots at the pedestal; those launched in this game tick have not moved yet. */
+	private static List<PortalProjectileEntity> shots(GameTestHelper helper) {
+		return helper.getLevel().getEntitiesOfClass(PortalProjectileEntity.class, new AABB(helper.absolutePos(SUPPORT)).inflate(2.0));
+	}
+
+	/** Sticks in every slot of the main inventory, the hand included. */
+	private static void fillInventory(Player player) {
+		for (int slot = 0; slot < player.getInventory().getNonEquipmentItems().size(); slot++) {
+			player.getInventory().setItem(slot, new ItemStack(Items.STICK, 64));
+		}
 	}
 
 	/** A player against the pedestal gets the gun; one 1.2 blocks to the side, its eyes farther than the distance, does not. */
