@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "minecraft:iron_ingot",
+    "R": "minecraft:redstone",
+    "X": "minecraft:obsidian"
+  },
+  "pattern": [
+    "###",
+    "#R#",
+    "X X"
+  ],
+  "result": {
+    "id": "good-old-times:guard_turret"
+  }
+}

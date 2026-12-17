@@ -1,0 +1,11 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Portal Gun energy recipes
+ef117b1e34ce0c648c36d123e1ef25844c3831d3 data/good-old-times/advancement/recipes/redstone/heat_beam_emitter.json
+0a4833eaef45d31498f1102f508c55525776c26a data/good-old-times/advancement/recipes/redstone/heat_beam_receiver.json
+c720af23ac3a2969408dcba046e064a4a7111ad9 data/good-old-times/advancement/recipes/redstone/heat_beam_sensor.json
+36ef23f0f742a3775ce6c98d0fafd93979d6bbbf data/good-old-times/advancement/recipes/redstone/pellet_catcher.json
+7a20fe5d02796f4713355b6f1a91d10b78a728b8 data/good-old-times/advancement/recipes/redstone/pellet_launcher.json
+5a412cde0ab9524e61ceb4c0c309627145fe21bc data/good-old-times/recipe/heat_beam_emitter.json
+1fb4f0fc56bb162bad4ed31769911234c025c294 data/good-old-times/recipe/heat_beam_receiver.json
+8654768182ad39dd211d3872ce8c5245b674f6e9 data/good-old-times/recipe/heat_beam_sensor.json
+d8d1a0e4a72959f95dad521d0ce60541c3fd6ed5 data/good-old-times/recipe/pellet_catcher.json
+b0c8f6c2d82b4f41d2de2cb64fc03f7e64805bf7 data/good-old-times/recipe/pellet_launcher.json

@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#front"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        }
+      },
+      "from": [
+        4.8,
+        4.8,
+        5.6
+      ],
+      "to": [
+        11.2,
+        11.2,
+        16.0
+      ]
+    }
+  ],
+  "textures": {
+    "front": "good-old-times:block/heat_beam_sensor_front_on",
+    "particle": "good-old-times:block/heat_beam_sensor_side",
+    "side": "good-old-times:block/heat_beam_sensor_side"
+  }
+}

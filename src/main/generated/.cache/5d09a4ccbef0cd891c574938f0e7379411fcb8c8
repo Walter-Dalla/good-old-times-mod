@@ -1,0 +1,17 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Portal Gun fixtures models
+60f211e34233374c86d95cd19df132c6101077fd assets/good-old-times/blockstates/dissolving_field.json
+3939f6166ed27a3d3bf674099a602495fc6361ea assets/good-old-times/blockstates/dissolving_field_emitter.json
+eee4f6ca549b9c566f319790b452c3bda782734a assets/good-old-times/blockstates/launch_plate.json
+013212364ca9c1fec4b6f33524aaa158ff9ee584 assets/good-old-times/blockstates/signal_indicator.json
+ef77f5dc773b7525c1897cfb75be3ddc4dc3e0f7 assets/good-old-times/items/dissolving_field_emitter.json
+55a4dfdcabef581b29f3d95c66d9b47cba5e4b6f assets/good-old-times/items/launch_plate.json
+2092a25f58b8804622a7c28fe84584aaabf040ea assets/good-old-times/items/signal_indicator.json
+d295203760553b44c16ac488cee198f2e25e86b7 assets/good-old-times/models/block/dissolving_field.json
+1db01f677af16e962058fe62ede4ffafcd5774ae assets/good-old-times/models/block/dissolving_field_emitter.json
+13028a585e23e856dbf094cd828d20959c7ce091 assets/good-old-times/models/block/launch_plate.json
+8c73ebfe5da825be0c488165bf4a7cca2c9328da assets/good-old-times/models/block/launch_plate_raised.json
+c83f3a2505c32ad375c25968eff3f3b35481358f assets/good-old-times/models/block/signal_indicator_off.json
+0708d8bc5f9e1d0d35da6427939a7b72f5b761e7 assets/good-old-times/models/block/signal_indicator_on.json
+2a05ea72b9b20ef91eddfbc85405bb44d5d18ff4 assets/good-old-times/models/item/dissolving_field_emitter.json
+e4656f81f18bf43aa6fe2281fac003c05ff00760 assets/good-old-times/models/item/launch_plate.json
+0e01edd803b5b8381b2ee38c311c1af1e93a8b7a assets/good-old-times/models/item/signal_indicator.json

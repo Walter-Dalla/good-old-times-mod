@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Portal Gun turrets models
+f106acd3fdc8cafb2b2308002d4cc8b6a1213ea7 assets/good-old-times/items/faulty_turret.json
+0da364759c37e75da0868ba1095a03d2dab872fc assets/good-old-times/items/guard_turret.json
+ac58eee343939bf5da9c891294b92839b6096548 assets/good-old-times/items/singing_turret.json
+b70b350043b713acf5a84d59173dac972d7bf4dd assets/good-old-times/models/item/faulty_turret.json
+5aa3cecbea6e1462d6e3c12f6a341b394cecd5c2 assets/good-old-times/models/item/guard_turret.json
+8299bfe67eb436658293762ba9eb095ed7ff3e02 assets/good-old-times/models/item/singing_turret.json

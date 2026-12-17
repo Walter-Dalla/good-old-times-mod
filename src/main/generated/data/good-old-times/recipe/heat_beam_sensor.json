@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "G": "minecraft:glass",
+    "I": "minecraft:iron_ingot",
+    "O": "minecraft:obsidian",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    " I ",
+    " G ",
+    "ORO"
+  ],
+  "result": {
+    "id": "good-old-times:heat_beam_sensor"
+  }
+}

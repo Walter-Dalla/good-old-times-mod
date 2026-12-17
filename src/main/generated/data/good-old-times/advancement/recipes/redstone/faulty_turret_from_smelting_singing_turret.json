@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_singing_turret": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:singing_turret"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:faulty_turret_from_smelting_singing_turret"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_singing_turret"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:faulty_turret_from_smelting_singing_turret"
+    ]
+  }
+}

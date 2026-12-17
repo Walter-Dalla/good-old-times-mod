@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "good-old-times:block/dissolving_field",
+      "y": 90
+    },
+    "axis=z": {
+      "model": "good-old-times:block/dissolving_field"
+    }
+  }
+}
