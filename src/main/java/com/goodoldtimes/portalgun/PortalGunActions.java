@@ -104,12 +104,15 @@ public final class PortalGunActions {
 	 * The receiver of {@link FirePayload}: a gun in the main hand that may fire the colour shoots
 	 * it, remembers it as its last colour and plays the shot's sound at the player. A payload with
 	 * no colour, a dead or spectating player and a second shot in the same server tick are ignored.
+	 * With something held it is no shot, whatever colour the gun fires: see {@link GrabHolding#fire}.
 	 */
 	public static void fire(FirePayload payload, ServerPlayNetworking.Context context) {
 		ServerPlayer player = context.player();
 		ItemStack stack = player.getMainHandItem();
-		if (payload.colour() == null || !canAct(player) || !(stack.getItem() instanceof PortalGunItem)
-				|| !GunRule.canFire(PortalGunItem.single(stack), payload.colour())) {
+		if (payload.colour() == null || !canAct(player) || !(stack.getItem() instanceof PortalGunItem)) {
+			return;
+		}
+		if (GrabHolding.fire(player, payload.colour()) || !GunRule.canFire(PortalGunItem.single(stack), payload.colour())) {
 			return;
 		}
 		int tick = context.server().getTickCount();

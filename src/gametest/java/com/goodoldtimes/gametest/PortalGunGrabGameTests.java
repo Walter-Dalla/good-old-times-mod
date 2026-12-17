@@ -7,9 +7,14 @@ import java.util.Set;
 import com.goodoldtimes.portalgun.GrabHolding;
 import com.goodoldtimes.portalgun.GrabbedBlockEntity;
 import com.goodoldtimes.portalgun.PortalGun;
+import com.goodoldtimes.portalgun.PortalGunActions;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
 import com.goodoldtimes.portalgun.PortalGunGrab;
+import com.goodoldtimes.portalgun.PortalGunItem;
 import com.goodoldtimes.portalgun.PortalGunSounds;
+import com.goodoldtimes.portalgun.PortalProjectileEntity;
+import com.goodoldtimes.portalgun.rule.GunRule;
+import com.goodoldtimes.portalgun.rule.PortalColour;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
@@ -215,7 +220,7 @@ public class PortalGunGrabGameTests {
 		ServerPlayer player = holder(helper);
 		BlockPos stone = inFront(helper, player, Blocks.STONE);
 		guarded(helper, player, () -> {
-			List<SoundEvent> sounds = heard(helper, player, () -> toggle(helper, player));
+			List<SoundEvent> sounds = heard(player, () -> toggle(helper, player));
 			check(helper, GrabHolding.heldBy(player) == null, "holds " + GrabHolding.heldBy(player));
 			check(helper, helper.getLevel().getBlockState(stone).is(Blocks.STONE), "the stone left");
 			check(helper, sounds.equals(List.of(PortalGunSounds.GRAB_FAIL)), "sounds " + sounds);
@@ -322,13 +327,76 @@ public class PortalGunGrabGameTests {
 			toggle(helper, player);
 			send(helper, player, (byte) 7);
 			check(helper, GrabHolding.isHeld(grabbed), "byte 7 let go");
-			List<SoundEvent> sounds = heard(helper, player, () -> send(helper, player, GrabHolding.GrabPayload.DROP));
+			List<SoundEvent> sounds = heard(player, () -> send(helper, player, GrabHolding.GrabPayload.DROP));
 			check(helper, !GrabHolding.isHeld(grabbed), "the drop byte did not let go");
 			check(helper, sounds.equals(List.of(PortalGunSounds.GRAB_STOP)), "sounds " + sounds);
 		});
 		grabbed.discard();
 		remove(helper, player);
 		helper.succeed();
+	}
+
+	/**
+	 * Blue fire with a block held: 0.2 away from the player and 0.2 up are added to its speed, it is let
+	 * go with the stop sound, no shot leaves and the gun keeps its last colour. A gun that only fires
+	 * orange throws too.
+	 */
+	@GameTest
+	public void blueFireThrowsTheHeldBlock(GameTestHelper helper) {
+		ServerPlayer player = holder(helper);
+		player.getMainHandItem().set(PortalGun.SINGLE, GunRule.Single.ORANGE);
+		player.getMainHandItem().set(PortalGun.LAST, PortalColour.ORANGE);
+		GrabbedBlockEntity grabbed = flying(helper, player);
+		guarded(helper, player, () -> {
+			toggle(helper, player);
+			Vec3 before = grabbed.getDeltaMovement();
+			Vec3 away = grabbed.position().subtract(player.position()).multiply(1.0, 0.0, 1.0).normalize();
+			List<SoundEvent> sounds = heard(player, () -> fire(helper, player, PortalColour.BLUE));
+			Vec3 gained = grabbed.getDeltaMovement().subtract(before);
+			check(helper, gained.distanceTo(away.scale(0.2).add(0.0, 0.2, 0.0)) < 1.0E-9, "it gained " + gained + ", away is " + away);
+			check(helper, !GrabHolding.isHeld(grabbed), "still held");
+			checkNoShot(helper, player, sounds);
+			check(helper, PortalGunItem.last(player.getMainHandItem()) == PortalColour.ORANGE, "the gun's last colour changed");
+		});
+		grabbed.discard();
+		remove(helper, player);
+		helper.succeed();
+	}
+
+	/** Orange fire with a block held lets it go as it moves, with the stop sound, and no shot leaves; the next one is a shot. */
+	@GameTest
+	public void orangeFireOnlyDropsIt(GameTestHelper helper) {
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity grabbed = flying(helper, player);
+		guarded(helper, player, () -> {
+			toggle(helper, player);
+			Vec3 before = grabbed.getDeltaMovement();
+			List<SoundEvent> sounds = heard(player, () -> fire(helper, player, PortalColour.ORANGE));
+			check(helper, grabbed.getDeltaMovement().equals(before), "its speed went from " + before + " to " + grabbed.getDeltaMovement());
+			check(helper, !GrabHolding.isHeld(grabbed), "still held");
+			checkNoShot(helper, player, sounds);
+			check(helper, PortalGunItem.last(player.getMainHandItem()) == PortalColour.BLUE, "the gun's last colour changed");
+			fire(helper, player, PortalColour.ORANGE);
+			List<PortalProjectileEntity> shots = shots(helper, player);
+			shots.forEach(Entity::discard);
+			check(helper, shots.size() == 1, "shots with nothing held " + shots.size());
+		});
+		grabbed.discard();
+		remove(helper, player);
+		helper.succeed();
+	}
+
+	private static void fire(GameTestHelper helper, ServerPlayer player, PortalColour colour) {
+		PortalGunActions.fire(new PortalGunActions.FirePayload(colour), context(helper, player));
+	}
+
+	private static List<PortalProjectileEntity> shots(GameTestHelper helper, ServerPlayer player) {
+		return helper.getLevel().getEntitiesOfClass(PortalProjectileEntity.class, player.getBoundingBox().inflate(4.0));
+	}
+
+	private static void checkNoShot(GameTestHelper helper, ServerPlayer player, List<SoundEvent> sounds) {
+		check(helper, shots(helper, player).isEmpty(), "a shot left");
+		check(helper, sounds.equals(List.of(PortalGunSounds.GRAB_STOP)), "sounds " + sounds);
 	}
 
 	/** A player inside the structure with a gun, looking level along it. */
@@ -407,7 +475,7 @@ public class PortalGunGrabGameTests {
 	}
 
 	/** The grab sounds sent to the player while {@code action} runs. */
-	private static List<SoundEvent> heard(GameTestHelper helper, ServerPlayer player, Runnable action) {
+	private static List<SoundEvent> heard(ServerPlayer player, Runnable action) {
 		List<SoundEvent> sounds = listen(player);
 		action.run();
 		return List.copyOf(sounds);

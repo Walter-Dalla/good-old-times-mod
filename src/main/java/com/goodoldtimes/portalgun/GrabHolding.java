@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.rule.GrabRule;
 import com.goodoldtimes.portalgun.rule.GrabRule.Kind;
+import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.ProjectileRule.Point;
 
 import io.netty.buffer.ByteBuf;
@@ -27,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.HangingEntity;
@@ -81,6 +83,9 @@ public final class GrabHolding {
 
 	private record Held(ServerPlayer player, Entity entity, ServerLevel level) {
 	}
+
+	/** Largest offset drawn on each axis for the direction of a throw that has none. */
+	private static final double RANDOM_THROW = 0.01;
 
 	private static final Map<UUID, Held> HELD = new ConcurrentHashMap<>();
 
@@ -204,6 +209,32 @@ public final class GrabHolding {
 		if (withSound) {
 			sound(player, PortalGunSounds.GRAB_STOP, PortalGunSounds.VOLUME_GRAB_STOP);
 		}
+	}
+
+	/**
+	 * A fire key pressed with the gun in hand: whatever the player holds is let go, and blue also
+	 * throws it, unless it is a living thing.
+	 *
+	 * @return whether something was held, and so no portal is shot
+	 */
+	static boolean fire(ServerPlayer player, PortalColour colour) {
+		Entity entity = heldBy(player);
+		if (entity == null) {
+			return false;
+		}
+		if (colour == PortalColour.BLUE && GrabRule.pushedByThrow(kind(entity))) {
+			double dx = entity.getX() - player.getX();
+			double dz = entity.getZ() - player.getZ();
+			RandomSource random = player.getRandom();
+			while (dx * dx + dz * dz < GrabRule.THROW_MIN_DISTANCE_SQUARED) {
+				dx = (random.nextDouble() - random.nextDouble()) * RANDOM_THROW;
+				dz = (random.nextDouble() - random.nextDouble()) * RANDOM_THROW;
+			}
+			Point push = GrabRule.throwPush(dx, dz);
+			entity.push(push.x(), push.y(), push.z());
+		}
+		release(player, true);
+		return true;
 	}
 
 	private static void tell(ServerPlayer player, boolean holding) {
