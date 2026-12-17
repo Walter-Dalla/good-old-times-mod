@@ -1075,6 +1075,8 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 | `good-old-times:pellet_device` | entidade de bloco | `portalgun` | portalgun-devices |
 | `good-old-times:heat_beam_device` | entidade de bloco | `portalgun` | portalgun-devices |
 
+Entidade da área: `good-old-times:energy_pellet` (a esfera de energia que o lançador solta, salva com o mundo; `PortalGunEnergy.ENERGY_PELLET`, pacote `portalgun`, execução portalgun-devices).
+
 ### Portal Gun: torretas
 
 | Id | Tipo | Pacote | Execução |

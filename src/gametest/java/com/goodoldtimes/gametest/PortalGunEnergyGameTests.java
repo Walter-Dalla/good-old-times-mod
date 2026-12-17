@@ -1,9 +1,13 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.goodoldtimes.portalgun.FaceDeviceBlock;
+import com.goodoldtimes.portalgun.PelletDeviceBlockEntity;
+import com.goodoldtimes.portalgun.PelletEntity;
 import com.goodoldtimes.portalgun.PortalGunEnergy;
+import com.goodoldtimes.portalgun.rule.PelletRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -26,6 +30,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -164,6 +169,144 @@ public class PortalGunEnergyGameTests {
 			helper.killAllEntitiesOfClass(FallingBlockEntity.class);
 			helper.succeed();
 		});
+	}
+
+	/** A launcher with a signal charges for ten ticks, then a pellet leaves the middle of its face; one without a signal does nothing. */
+	@GameTest(maxTicks = 60)
+	public void poweredLauncherFiresAPelletAfterTheCharge(GameTestHelper helper) {
+		BlockPos launcher = new BlockPos(2, 2, 1);
+		placeLauncher(helper, launcher, true);
+		placeLauncher(helper, new BlockPos(5, 2, 1), false);
+		long[] charged = {-1};
+		helper.onEachTick(() -> {
+			boolean launching = launcherState(helper, launcher).launching();
+			if (charged[0] < 0 && launching) {
+				charged[0] = helper.getTick();
+			}
+			List<PelletEntity> pellets = helper.getEntities(PortalGunEnergy.ENERGY_PELLET);
+			if (pellets.isEmpty()) {
+				check(helper, charged[0] < 0 || helper.getTick() - charged[0] < PelletRule.CHARGE, "no pellet after the charge");
+				return;
+			}
+			check(helper, helper.getTick() - charged[0] == PelletRule.CHARGE, "charged for " + (helper.getTick() - charged[0]));
+			check(helper, pellets.size() == 1, "pellets " + pellets);
+			PelletEntity pellet = pellets.getFirst();
+			Vec3 born = Vec3.atCenterOf(helper.absolutePos(launcher)).add(0.0, 0.0, 0.5 + PelletRule.START_GAP);
+			check(helper, pellet.position().distanceTo(born) < 1.0E-6, "born at " + pellet.position() + ", not " + born);
+			check(helper, pellet.getDeltaMovement().distanceTo(new Vec3(0.0, 0.0, PelletRule.SPEED)) < 1.0E-9, "speed " + pellet.getDeltaMovement());
+			helper.killAllEntitiesOfClass(PelletEntity.class);
+			helper.succeed();
+		});
+	}
+
+	/** Between the launcher and a wall three blocks away the pellet turns back ten times, then fades for fifteen ticks and is gone. */
+	@GameTest(maxTicks = 200)
+	public void pelletBouncesBetweenTwoWallsAndDiesAfterTenBounces(GameTestHelper helper) {
+		BlockPos launcher = new BlockPos(3, 2, 1);
+		placeLauncher(helper, launcher, false);
+		helper.setBlock(launcher.south(4), Blocks.STONE);
+		PelletEntity pellet = PelletEntity.launch(helper.getLevel(), helper.absolutePos(launcher), Direction.SOUTH, helper.absolutePos(launcher));
+		double front = helper.absolutePos(launcher.south()).getZ();
+		long[] tenth = {-1};
+		helper.onEachTick(() -> {
+			if (pellet.isRemoved()) {
+				check(helper, tenth[0] >= 0, "gone after " + pellet.bounces() + " bounces");
+				check(helper, helper.getTick() - tenth[0] == PelletRule.FADE - 1, "faded for " + (helper.getTick() - tenth[0] + 1));
+				check(helper, launcherState(helper, launcher).refire() > 0, "the launcher was not told");
+				helper.succeed();
+				return;
+			}
+			check(helper, pellet.getZ() >= front && pellet.getZ() <= front + 3.0, "left the gap: " + pellet.position());
+			check(helper, (pellet.bounces() >= PelletRule.MAX_BOUNCES) == (pellet.fadeTicks() > 0),
+					"fade " + pellet.fadeTicks() + " after " + pellet.bounces() + " bounces");
+			if (tenth[0] < 0 && pellet.bounces() == PelletRule.MAX_BOUNCES) {
+				tenth[0] = helper.getTick();
+			}
+		});
+	}
+
+	/** A launcher that keeps its signal fires a second pellet, thirty ticks after one that burst on its first tick. */
+	@GameTest(maxTicks = 100)
+	public void launcherFiresAgainAfterItsPelletEnds(GameTestHelper helper) {
+		BlockPos launcher = new BlockPos(3, 2, 1);
+		pool(helper, launcher.south(), Blocks.WATER);
+		placeLauncher(helper, launcher, true);
+		long[] first = {-1};
+		helper.onEachTick(() -> {
+			if (helper.getEntities(PortalGunEnergy.ENERGY_PELLET).isEmpty()) {
+				return;
+			}
+			if (first[0] < 0) {
+				first[0] = helper.getTick();
+				return;
+			}
+			// The pellet ends a tick after it is born; the launcher counts that tick as the first of its delay.
+			check(helper, helper.getTick() - first[0] == PelletRule.REFIRE + PelletRule.CHARGE, "fired again after " + (helper.getTick() - first[0]));
+			helper.setBlock(launcher.above(), Blocks.AIR);
+			helper.killAllEntitiesOfClass(PelletEntity.class);
+			helper.succeed();
+		});
+	}
+
+	/** Water and lava end a pellet on the tick it is in them, with no fade. */
+	@GameTest
+	public void pelletDiesInWater(GameTestHelper helper) {
+		List<Block> fluids = List.of(Blocks.WATER, Blocks.LAVA);
+		List<PelletEntity> pellets = new ArrayList<>();
+		for (int i = 0; i < fluids.size(); i++) {
+			BlockPos launcher = new BlockPos(2 + 3 * i, 2, 1);
+			placeLauncher(helper, launcher, false);
+			pool(helper, launcher.south(), fluids.get(i));
+			pellets.add(PelletEntity.launch(helper.getLevel(), helper.absolutePos(launcher), Direction.SOUTH, helper.absolutePos(launcher)));
+		}
+		helper.runAfterDelay(2, () -> {
+			for (int i = 0; i < fluids.size(); i++) {
+				check(helper, pellets.get(i).isRemoved() && pellets.get(i).fadeTicks() == 0, fluids.get(i) + ": " + pellets.get(i));
+				check(helper, launcherState(helper, new BlockPos(2 + 3 * i, 2, 1)).refire() > 0, fluids.get(i) + ": the launcher was not told");
+			}
+			helper.succeed();
+		});
+	}
+
+	/** A pellet keeps its launcher, its bounces and its place in the hum. */
+	@GameTest
+	public void pelletDataSurvivesSaving(GameTestHelper helper) {
+		CompoundTag saved = new CompoundTag();
+		saved.store("launcher", BlockPos.CODEC, new BlockPos(3, -4, 5));
+		saved.putInt("bounces", 6);
+		saved.putInt("hum", 17);
+		PelletEntity pellet = new PelletEntity(PortalGunEnergy.ENERGY_PELLET, helper.getLevel());
+		pellet.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		pellet.saveWithoutId(output);
+		CompoundTag again = output.buildResult();
+		for (String key : saved.keySet()) {
+			check(helper, saved.get(key).equals(again.get(key)), key + " wrote " + again.get(key) + ", not " + saved.get(key));
+		}
+		helper.succeed();
+	}
+
+	/** A launcher that looks south, on stone, with or without a block of redstone on top. */
+	private static void placeLauncher(GameTestHelper helper, BlockPos at, boolean powered) {
+		helper.setBlock(at.north(), Blocks.STONE);
+		helper.setBlock(at, PortalGunEnergy.PELLET_LAUNCHER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.SOUTH));
+		if (powered) {
+			helper.setBlock(at.above(), Blocks.REDSTONE_BLOCK);
+		}
+	}
+
+	private static PelletRule.Launcher launcherState(GameTestHelper helper, BlockPos launcher) {
+		return helper.getBlockEntity(launcher, PelletDeviceBlockEntity.class).launcher();
+	}
+
+	/** A cell of {@code fluid} with glass below, above and on the three sides away from the launcher north of it. */
+	private static void pool(GameTestHelper helper, BlockPos at, Block fluid) {
+		for (Direction side : Direction.values()) {
+			if (side != Direction.NORTH) {
+				helper.setBlock(at.relative(side), Blocks.GLASS);
+			}
+		}
+		helper.setBlock(at, fluid);
 	}
 
 	private static void needASolidFace(GameTestHelper helper, List<Block> devices) {
