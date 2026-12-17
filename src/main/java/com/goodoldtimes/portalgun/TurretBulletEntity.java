@@ -92,7 +92,7 @@ public class TurretBulletEntity extends Entity {
 			setPos(position().add(velocity));
 			return;
 		}
-		if (turret == null || !level.isLoaded(BlockPos.containing(position().add(velocity)))) {
+		if (turret == null || !level.hasChunkAt(BlockPos.containing(position().add(velocity)))) {
 			discard();
 			return;
 		}
