@@ -35,7 +35,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 /**
  * The cube vent ({@code docs/modpack/portal-gun-dispositivos.md}, section "Dutos"): a full cube that
  * hangs under a full opaque block and goes when that block goes. Its kind, its cycle, its two cubes
- * and its drop live in {@link CubeVentBlockEntity}: it has no loot table, since it leaves its item
+ * and its drop live in {@link CubeVentBlockEntity}: its loot table is empty, since it leaves its item
  * however it is removed. It has no item of its own either, but one {@link VentItem} per kind.
  */
 public class CubeVentBlock extends BaseEntityBlock {
@@ -59,8 +59,7 @@ public class CubeVentBlock extends BaseEntityBlock {
 				.lightLevel(state -> LIGHT)
 				.noOcclusion()
 				.isRedstoneConductor((state, level, pos) -> false)
-				.isSuffocating((state, level, pos) -> false)
-				.noLootTable();
+				.isSuffocating((state, level, pos) -> false);
 	}
 
 	/** Hangs a vent of one kind under a full opaque block. */

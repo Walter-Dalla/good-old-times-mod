@@ -14,6 +14,7 @@ import com.goodoldtimes.portalgun.PortalGunCubes;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
@@ -46,8 +47,26 @@ final class PortalGunCubesData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Models::new);
+		pack.addProvider(Loot::new);
 		CoreData.itemTag(ConventionalItemTags.MUSIC_DISCS, PortalGunCubes.CLOSING_SONG_DISC, PortalGunCubes.RADIO_TUNE_DISC,
 				PortalGunCubes.SECOND_CLOSING_SONG_DISC);
+	}
+
+	/** Nothing: the vent drops its item by itself, whatever removes it. */
+	static final class Loot extends FabricBlockLootSubProvider {
+		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		public void generate() {
+			add(PortalGunCubes.CUBE_VENT, noDrop());
+		}
+
+		@Override
+		public String getName() {
+			return "Portal Gun cubes loot";
+		}
 	}
 
 	/** The friendly cube has no recipe: a weight cube in the world becomes one. */
