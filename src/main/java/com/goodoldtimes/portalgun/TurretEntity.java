@@ -17,6 +17,7 @@ import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
 import com.goodoldtimes.portalgun.rule.TurretRule.Target;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -25,8 +26,12 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -35,6 +40,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -42,6 +50,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -60,6 +69,16 @@ public class TurretEntity extends Mob {
 	private static final EntityDataAccessor<Integer> RETRACTION = SynchedEntityData.defineId(TurretEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> BOUNCY = SynchedEntityData.defineId(TurretEntity.class, EntityDataSerializers.BOOLEAN);
 
+	/** Seconds a fire source sets it burning for; its fuse is shorter. */
+	private static final float BURN_SECONDS = 8.0F;
+	/** A bouncing turret's body spins 0 … this many degrees a tick, less one, either way. */
+	private static final int SPIN_ROLLS = 23;
+	/** How much of the spin its head and its pitch take. */
+	private static final float HEAD_SPIN = 0.2F;
+	private static final float PITCH_SPIN = 0.05F;
+	/** Its fastest bounce up or down, in blocks a tick; sideways it is 1. */
+	private static final double BOUNCE_RISE = 1.5;
+
 	private static final String KIND_TAG = "kind";
 	private static final String BODY_YAW_TAG = "body_yaw";
 
@@ -67,12 +86,22 @@ public class TurretEntity extends Mob {
 	/** What it shoots at, as the last look found it: it may have died or left since. */
 	private @Nullable LivingEntity target;
 	private boolean company;
+	/** A player holds it with the gun. Not saved: a reload forgets who holds what. */
+	private boolean held;
+	/** The first damage was taken: it has spoken and dropped its item. */
+	private boolean shutDown;
+	/** Bounces left to a bouncy turret. */
+	private int bounces;
+	private float spin;
+	/** It touched a block on the last tick. */
+	private boolean touched;
 	private boolean introduced;
 	private int lastRetraction;
 	private int previousRetraction;
 
 	public TurretEntity(EntityType<? extends TurretEntity> type, Level level) {
 		super(type, level);
+		bounces = rollBounces();
 	}
 
 	/** Any damage kills it, no blow moves it and it never walks. */
@@ -124,6 +153,34 @@ public class TurretEntity extends Mob {
 		return entityData.get(BOUNCY);
 	}
 
+	/** A player took it with the gun: it opens, speaks once and searches until {@link #putDown}. */
+	public void pickedUp() {
+		held = true;
+		target = null;
+	}
+
+	/** Nobody holds it any more. */
+	public void putDown() {
+		held = false;
+	}
+
+	/** Whether a player holds it, between {@link #pickedUp} and {@link #putDown}. Known on the server only. */
+	public boolean isHeld() {
+		return held;
+	}
+
+	/** A launch plate threw it: it says so on its next tick. */
+	public void setLaunched() {
+		state = state.launched();
+	}
+
+	/** Kills it as a blow does; a burning one, which nothing hurts, goes on burning. */
+	public void knockOver() {
+		if (level() instanceof ServerLevel level) {
+			hurtServer(level, damageSources().generic(), getMaxHealth());
+		}
+	}
+
 	private void setBodyYaw(float yaw) {
 		entityData.set(BODY_YAW, yaw);
 		yBodyRot = yaw;
@@ -160,14 +217,120 @@ public class TurretEntity extends Mob {
 			if (level.getGameTime() % TurretRule.SCAN_PERIOD == 0 && !isDeadOrDying()) {
 				look(level);
 			}
+			boolean touches = horizontalCollision || verticalCollision;
+			if (isBouncy() && !isDeadOrDying() && !isDrowning()) {
+				bounce(touches);
+			}
+			touched = touches;
 			runCycle(level);
 		}
 	}
 
-	/** Looks for a target and for company. */
+	/** It falls over by its own movement, and knocks over every turret it touches. */
+	@Override
+	protected void customServerAiStep(ServerLevel level) {
+		Vec3 velocity = getDeltaMovement();
+		if (TurretCycle.fallsOver(velocity.x, velocity.z, onGround(), held, isBouncy())) {
+			knockOver();
+		}
+		AABB reach = getBoundingBox().inflate(TurretCycle.TOUCH_MARGIN + Math.abs(velocity.x), Math.abs(velocity.y),
+				TurretCycle.TOUCH_MARGIN + Math.abs(velocity.z));
+		level.getEntitiesOfClass(TurretEntity.class, reach, other -> other != this && !other.held).forEach(TurretEntity::knockOver);
+	}
+
+	/** One tick of bouncing: it spins, flies off what it touches at random, and dies of its last bounce. */
+	private void bounce(boolean touches) {
+		clearFire();
+		if (!held) {
+			setBodyYaw(Mth.positiveModulo(bodyYaw() + spin, 360.0F));
+			turnHead(getYRot() + spin * HEAD_SPIN, getXRot() + spin * PITCH_SPIN);
+			if (touches) {
+				spin = random.nextInt(SPIN_ROLLS) * sign();
+				// The original takes the sine of the degrees as if they were radians: any direction comes out.
+				setDeltaMovement(random.nextFloat() * Math.sin(getYRot()), random.nextFloat() * BOUNCE_RISE * sign(),
+						random.nextFloat() * Math.cos(getYRot()));
+			} else if (touched) {
+				bounces--;
+				playSound(PortalGunSounds.CUBE_BOUNCE, PortalGunSounds.VOLUME_CUBE_BOUNCE, 1.0F);
+				if (random.nextInt(TurretCycle.BOUNCE_VOICE_CHANCE) == 0) {
+					say(Moment.BOUNCE);
+				}
+				if (bounces <= 0) {
+					knockOver();
+				}
+			}
+		}
+		if (isInWater()) {
+			entityData.set(BOUNCY, false);
+			bounces = rollBounces();
+		}
+	}
+
+	private int rollBounces() {
+		return TurretCycle.bounces(random.nextInt(TurretCycle.BOUNCE_ROLLS));
+	}
+
+	private int sign() {
+		return random.nextBoolean() ? 1 : -1;
+	}
+
+	private boolean isDrowning() {
+		return state.drownTime() > 0 || getAirSupply() < TurretCycle.DROWN_AIR;
+	}
+
+	/** Cyan dye makes it bounce. */
+	@Override
+	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		ItemStack stack = player.getItemInHand(hand);
+		if (!stack.is(Items.DYE.pick(DyeColor.CYAN))) {
+			return super.mobInteract(player, hand);
+		}
+		if (!level().isClientSide()) {
+			entityData.set(BOUNCY, true);
+			stack.consume(1, player);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * Fire sets it burning, and burning it takes no damage. Any other damage kills it; with the first
+	 * it speaks and leaves its item, unless it is drowning.
+	 */
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		if (amount <= 0.0F || isDeadOrDying() || isInvulnerableTo(level, source)) {
+			return false;
+		}
+		if (source.is(DamageTypeTags.IS_FIRE)) {
+			igniteForSeconds(BURN_SECONDS);
+		}
+		if (isOnFire() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			return false;
+		}
+		if (!shutDown) {
+			shutDown = true;
+			if (!isDrowning()) {
+				say(Moment.DISABLED);
+				if (TurretRule.DROPS) {
+					spawnAtLocation(level, PortalGunTurrets.item(kind()));
+				}
+			}
+		}
+		return super.hurtServer(level, source, Math.max(amount, getMaxHealth()));
+	}
+
+	@Override
+	protected int calculateFallDamage(double distance, float multiplier) {
+		return isBouncy() ? 0 : Mth.ceil((distance - TurretCycle.SAFE_FALL) * multiplier);
+	}
+
+	/** Looks for a target and for company; a held guard or faulty turret looks for neither. */
 	private void look(ServerLevel level) {
 		if (kind() == Kind.SINGING) {
 			company = !preyWithin(level, TurretRule.RANGE, this::hasLineOfSight).isEmpty();
+			return;
+		}
+		if (held) {
 			return;
 		}
 		List<LivingEntity> prey = preyWithin(level, TurretRule.RANGE, this::sees);
@@ -215,9 +378,12 @@ public class TurretEntity extends Mob {
 	private void runCycle(ServerLevel level) {
 		TurretCycle.Rolls rolls = new TurretCycle.Rolls(random.nextInt(TurretCycle.COMPANY_CHANCE), random.nextInt(TurretCycle.DRY_FIRE_CHANCE),
 				random.nextInt(TurretCycle.ARMS_CHANCE), random.nextInt(TurretCycle.OPEN + 1));
-		TurretCycle.Step step = TurretCycle.step(state, new TurretCycle.Inputs(kind(), target != null, company, false, false, isBouncy(),
+		TurretCycle.Step step = TurretCycle.step(state, new TurretCycle.Inputs(kind(), target != null, company, false, held, isBouncy(),
 				isOnFire(), getAirSupply(), isDeadOrDying(), rolls));
 		state = step.next();
+		if (state.drownTime() > 0) {
+			level.sendParticles(ParticleTypes.POOF, getX(), getEyeY(), getZ(), 0, getDeltaMovement().x, 0.1, getDeltaMovement().z, 1.0);
+		}
 		entityData.set(RETRACTION, state.retraction());
 		moveHead(step.head());
 		step.voices().forEach(this::say);
@@ -252,8 +418,19 @@ public class TurretEntity extends Mob {
 				BulletRule.pair(shot).forEach(barrel -> TurretBulletEntity.fire(level, this, barrel));
 				playSound(PortalGunSounds.TURRET_SHOOT, PortalGunSounds.VOLUME_TURRET_SHOOT, 1.0F / (random.nextFloat() * 0.2F + 0.9F));
 			}
-			case EXPLODE, DROWNED, START_SONG, STOP_SONG -> { }
+			case EXPLODE -> {
+				level.explode(this, getX(), getY(), getZ(), TurretRule.EXPLOSION_POWER, Level.ExplosionInteraction.MOB);
+				vanish(level);
+			}
+			case DROWNED -> vanish(level);
+			case START_SONG, STOP_SONG -> { }
 		}
+	}
+
+	/** Gone in a puff, with no item. */
+	private void vanish(ServerLevel level) {
+		level.broadcastEntityEvent(this, EntityEvent.POOF);
+		discard();
 	}
 
 	/** The bullet of another turret hit it: it is not hurt, and says so once in a while. */

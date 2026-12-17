@@ -24,10 +24,13 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -290,6 +293,159 @@ public class PortalGunTurretsGameTests {
 				})
 				.thenExecute(() -> check(helper, faulty.retraction() == TurretCycle.OPEN, "it did not open: " + faulty.retraction()))
 				.thenSucceed();
+	}
+
+	/** Moving fast on the ground a guard and a singing turret fall over, each leaving one item of its kind; a held one does not. */
+	@GameTest(maxTicks = 60)
+	public void pushedTurretFallsOverAndDropsItsItem(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(2, 1, 2), 0.0F, PLAIN);
+		TurretEntity singing = turret(helper, Kind.SINGING, new BlockPos(2, 1, 5), 0.0F, PLAIN);
+		TurretEntity held = turret(helper, Kind.GUARD, new BlockPos(5, 1, 5), 0.0F, PLAIN);
+		held.pickedUp();
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					check(helper, guard.isAlive() && singing.isAlive(), "one fell over standing still");
+					for (TurretEntity turret : List.of(guard, singing, held)) {
+						turret.setDeltaMovement(0.2, 0.0, 0.0);
+					}
+				})
+				.thenExecuteAfter(2, () -> {
+					check(helper, guard.isDeadOrDying() && singing.isDeadOrDying(), "a pushed turret stands");
+					check(helper, dropped(helper, PortalGunTurrets.GUARD_TURRET) == 1, dropped(helper, PortalGunTurrets.GUARD_TURRET) + " guard items");
+					check(helper, dropped(helper, PortalGunTurrets.SINGING_TURRET) == 1, dropped(helper, PortalGunTurrets.SINGING_TURRET) + " singing items");
+					check(helper, held.isAlive(), "the held turret fell over");
+				})
+				.thenSucceed();
+	}
+
+	/** Held, a guard opens with no target and stays open past a whole search; put down, it closes. */
+	@GameTest(maxTicks = 220)
+	public void heldTurretStaysOpenUntilPutDown(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 3), 0.0F, PLAIN);
+		guard.pickedUp();
+		helper.startSequence()
+				.thenExecuteAfter(TurretCycle.OPEN + TurretCycle.SEARCH + 20, () -> {
+					check(helper, guard.isHeld() && guard.retraction() == TurretCycle.OPEN, "held: " + guard.retraction());
+					guard.putDown();
+				})
+				.thenExecuteAfter(TurretCycle.OPEN + 2, () -> check(helper, guard.retraction() == 0, "put down: " + guard.retraction()))
+				.thenSucceed();
+	}
+
+	/** Set on fire a turret takes no damage, stands until its fuse is over, then is gone with no item. */
+	@GameTest(maxTicks = 60)
+	public void burningTurretExplodesAfterItsFuseAndDropsNothing(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 3), 0.0F, PLAIN);
+		guard.hurtServer(helper.getLevel(), helper.getLevel().damageSources().inFire(), 1.0F);
+		guard.knockOver();
+		check(helper, guard.isAlive() && guard.isOnFire(), "fire killed it at once");
+		helper.startSequence()
+				.thenExecuteAfter(TurretCycle.BURN_FUSE - 2, () -> check(helper, guard.isAlive(), "gone before its fuse ended"))
+				.thenExecuteAfter(5, () -> {
+					check(helper, guard.isRemoved(), "still there after its fuse");
+					check(helper, dropped(helper, PortalGunTurrets.GUARD_TURRET) == 0, "it left its item");
+				})
+				.thenSucceed();
+	}
+
+	/** Low on air under water, a turret is lost even when the water goes, and leaves no item. */
+	@GameTest(maxTicks = 80)
+	public void drownedTurretLeavesNoItem(GameTestHelper helper) {
+		room(helper);
+		BlockPos.betweenClosed(1, 1, 1, 6, 2, 6).forEach(pos -> helper.setBlock(pos, Blocks.WATER));
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 3), 0.0F, PLAIN);
+		guard.setAirSupply(TurretCycle.DROWN_AIR + 3);
+		helper.startSequence()
+				.thenExecuteAfter(15, () -> BlockPos.betweenClosed(1, 1, 1, 6, 2, 6).forEach(pos -> helper.setBlock(pos, Blocks.AIR)))
+				.thenExecuteAfter(15, () -> check(helper, guard.isAlive(), "gone too soon"))
+				.thenExecuteAfter(25, () -> {
+					check(helper, guard.isRemoved(), "it did not drown");
+					check(helper, dropped(helper, PortalGunTurrets.GUARD_TURRET) == 0, "it left its item");
+				})
+				.thenSucceed();
+	}
+
+	/** Cyan dye is used up and sets a turret bouncing until it dies, leaving its item. */
+	@GameTest(maxTicks = 1200)
+	public void cyanDyeMakesATurretBounceThenDie(GameTestHelper helper) {
+		room(helper);
+		TurretEntity faulty = turret(helper, Kind.FAULTY, new BlockPos(3, 1, 3), 0.0F, PLAIN);
+		dye(helper, faulty);
+		helper.succeedWhen(() -> {
+			check(helper, faulty.isDeadOrDying(), "it still bounces");
+			check(helper, dropped(helper, PortalGunTurrets.FAULTY_TURRET) == 1, dropped(helper, PortalGunTurrets.FAULTY_TURRET) + " items");
+		});
+	}
+
+	/** A bouncing guard opens and fires in an empty room. */
+	@GameTest(maxTicks = 60)
+	public void bouncyGuardFiresWithNoTarget(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 3), 0.0F, PLAIN);
+		dye(helper, guard);
+		helper.succeedWhen(() -> {
+			check(helper, guard.retraction() > TurretCycle.WILD_FIRE_PAST, "open " + guard.retraction());
+			check(helper, bullets(helper) > 0, "no bullet");
+		});
+	}
+
+	/** Bouncing is not saved: the loaded turret is an ordinary one. */
+	@GameTest
+	public void bouncyTurretIsOrdinaryAfterSaving(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 3), 0.0F, PLAIN);
+		dye(helper, guard);
+		check(helper, !load(helper, save(helper, guard)).isBouncy(), "the loaded turret bounces");
+		guard.discard();
+		helper.succeed();
+	}
+
+	/** Of two turrets side by side, 0.03 apart, the first to move knocks the other over and stands. */
+	@GameTest
+	public void turretTouchedByATurretFallsOver(GameTestHelper helper) {
+		room(helper);
+		TurretEntity one = turret(helper, Kind.GUARD, new BlockPos(3, 1, 3), 0.0F, PLAIN);
+		TurretEntity other = turret(helper, Kind.GUARD, new BlockPos(4, 1, 3), 0.0F, PLAIN);
+		other.snapTo(one.position().add(TurretRule.WIDTH + 0.03, 0.0, 0.0));
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					check(helper, one.isDeadOrDying() != other.isDeadOrDying(), "fallen: " + one.isDeadOrDying() + ", " + other.isDeadOrDying());
+					check(helper, dropped(helper, PortalGunTurrets.GUARD_TURRET) == 1, dropped(helper, PortalGunTurrets.GUARD_TURRET) + " items");
+				})
+				.thenSucceed();
+	}
+
+	/** A fall of one block is nothing to a turret, and one of two blocks kills it. */
+	@GameTest(maxTicks = 60)
+	public void turretBreaksInALongFall(GameTestHelper helper) {
+		room(helper);
+		TurretEntity low = turret(helper, Kind.GUARD, new BlockPos(2, 2, 2), 0.0F, PLAIN);
+		TurretEntity high = turret(helper, Kind.GUARD, new BlockPos(5, 3, 5), 0.0F, PLAIN);
+		helper.startSequence()
+				.thenExecuteAfter(20, () -> {
+					check(helper, low.isAlive() && low.onGround(), "a fall of one block killed it");
+					check(helper, high.isDeadOrDying(), "it survived two blocks");
+				})
+				.thenSucceed();
+	}
+
+	/** A survival player uses one of two cyan dyes on {@code turret}. */
+	private static void dye(GameTestHelper helper, TurretEntity turret) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack dye = new ItemStack(Items.DYE.pick(DyeColor.CYAN), 2);
+		player.setItemInHand(InteractionHand.MAIN_HAND, dye);
+		turret.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
+		check(helper, dye.getCount() == 1, dye.getCount() + " dyes left of two");
+		check(helper, turret.isBouncy(), "the dye did nothing");
+	}
+
+	/** How many {@code item} lie in the room. */
+	private static int dropped(GameTestHelper helper, Item item) {
+		return helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.absoluteAABB(new AABB(0, 0, 0, ROOM, ROOM, ROOM)),
+				entity -> entity.getItem().is(item)).stream().mapToInt(entity -> entity.getItem().getCount()).sum();
 	}
 
 	/** A bullet of {@code turret} at a place of the test, moving {@code velocity} a tick. */
