@@ -78,23 +78,14 @@ public final class TurretRule {
 	public enum Target {
 		PLAYER,
 		TAMED_PET,
-		/** An animal that is not a tamed pet, or a villager. */
-		PEACEFUL,
-		MONSTER,
 		OTHER_LIVING,
 		/** Not alive, and also another turret, the gun pedestal and the radio. */
 		NOT_LIVING
 	}
 
-	/** Whether a turret attacks {@code target}; each mode from 2 up spares more: players and pets, peaceful ones, monsters. */
-	public static boolean attacks(int mode, Target target) {
-		return switch (target) {
-			case PLAYER, TAMED_PET -> mode < 2;
-			case PEACEFUL -> mode < 3;
-			case MONSTER -> mode < 4;
-			case OTHER_LIVING -> true;
-			case NOT_LIVING -> false;
-		};
+	/** Whether a turret attacks {@code target}, in the pack's {@link #MODE}. */
+	public static boolean attacks(Target target) {
+		return target == Target.OTHER_LIVING;
 	}
 
 	/**

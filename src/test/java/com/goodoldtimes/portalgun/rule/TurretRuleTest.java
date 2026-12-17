@@ -4,11 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
@@ -36,14 +33,10 @@ class TurretRuleTest {
 
 	@Test
 	void packModeNeverTargetsPlayersOrPets() {
-		assertEquals(EnumSet.of(Target.PEACEFUL, Target.MONSTER, Target.OTHER_LIVING), attacked(TurretRule.MODE));
-	}
-
-	@Test
-	void eachModeSparesMore() {
-		assertEquals(EnumSet.complementOf(EnumSet.of(Target.NOT_LIVING)), attacked(1));
-		assertEquals(EnumSet.of(Target.MONSTER, Target.OTHER_LIVING), attacked(3));
-		assertEquals(EnumSet.of(Target.OTHER_LIVING), attacked(4));
+		assertFalse(TurretRule.attacks(Target.PLAYER));
+		assertFalse(TurretRule.attacks(Target.TAMED_PET));
+		assertFalse(TurretRule.attacks(Target.NOT_LIVING));
+		assertTrue(TurretRule.attacks(Target.OTHER_LIVING));
 	}
 
 	@Test
@@ -135,11 +128,6 @@ class TurretRuleTest {
 			assertEquals(row[1], TurretRule.placementYaw(row[0], Kind.FAULTY), "faulty, player at " + row[0]);
 			assertEquals(row[2], TurretRule.placementYaw(row[0], Kind.SINGING), "singing, player at " + row[0]);
 		}
-	}
-
-	private static Set<Target> attacked(int mode) {
-		return EnumSet.allOf(Target.class).stream().filter(target -> TurretRule.attacks(mode, target))
-				.collect(Collectors.toCollection(() -> EnumSet.noneOf(Target.class)));
 	}
 
 	/** Whether a turret sees a point ten blocks away at {@code yaw} and {@code up} degrees above its eye. */

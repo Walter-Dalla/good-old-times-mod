@@ -12,7 +12,7 @@ Regra em `TurretRule`. Caixa de 0,5 x 1,4, olho a 0,98 dos pés.
 
 ### Quem é alvo
 
-- Opção do modpack no modo 2: **nunca** um jogador nem um animal domado; toda outra criatura viva é alvo, inclusive animais e aldeões. Os outros modos: 0 e 1 atacam todos; 3 poupa também animais e aldeões; 4 poupa também monstros.
+- Opção do modpack no modo 2: **nunca** um jogador nem um animal domado; toda outra criatura viva é alvo, inclusive animais e aldeões. Os outros modos (atacar todos, ou poupar também animais, aldeões ou monstros) ficam desligados no modpack e não foram escritos.
 - Outra torreta, o pedestal e o rádio não são alvos.
 - A torreta procura a cada 10 tiques do relógio do mundo e fica com a criatura mais próxima que esteja a menos de 20 blocos (dos pés dela aos da criatura), dentro do cone e com a linha de visão livre.
 
