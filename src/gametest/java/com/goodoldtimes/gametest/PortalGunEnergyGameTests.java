@@ -33,6 +33,7 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -497,6 +498,156 @@ public class PortalGunEnergyGameTests {
 			check(helper, vector(segments.getFirst().from()).distanceTo(from) < 1.0E-6, "from " + segments.getFirst());
 			check(helper, vector(segments.getFirst().to()).distanceTo(from.add(0.0, BeamRule.LENGTH, 0.0)) < 1.0E-4, "to " + segments.getFirst());
 		});
+	}
+
+	/** A cow beside the middle of the beam goes sideways out of it, flashing, with all its health; the beam goes through it to the wall. */
+	@GameTest(maxTicks = 100)
+	public void beamPushesACowAsideWithoutHurtingIt(GameTestHelper helper) {
+		for (int x = 1; x <= 6; x++) {
+			for (int z = 2; z <= 5; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+			}
+		}
+		placeEmitter(helper, true);
+		helper.setBlock(EMITTER.south(5), Blocks.STONE);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new Vec3(3.8, 2.0, 3.5));
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		double beam = helper.absoluteVec(new Vec3(3.5, 2.0, 3.5)).x;
+		boolean[] flashed = {false};
+		helper.onEachTick(() -> {
+			check(helper, cow.getHealth() == cow.getMaxHealth(), "health " + cow.getHealth());
+			if (cow.hurtTime > 0) {
+				flashed[0] = true;
+				checkBeam(helper, emitter, 5.0);
+			}
+			if (flashed[0] && cow.hurtTime == 0) {
+				double aside = cow.getX() - beam;
+				check(helper, aside > cow.getBbWidth() / 2.0 + BeamRule.MARGIN, "stopped " + aside + " from the beam");
+				helper.succeed();
+			}
+		});
+	}
+
+	/** The beam ends on the wall behind a receiver, which lights the lamp beyond that wall; with the beam gone it goes off five ticks later. */
+	@GameTest(maxTicks = 60)
+	public void receiverPowersALampWhileLitAndStopsFiveTicksAfter(GameTestHelper helper) {
+		BlockPos receiver = EMITTER.south(3);
+		// Before the emitter, so it ticks before the beam of the same tick lights it.
+		placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_RECEIVER, receiver, Direction.NORTH);
+		helper.setBlock(receiver.south(2), Blocks.REDSTONE_LAMP);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		long[] lit = {0, -1};
+		helper.onEachTick(() -> {
+			boolean active = helper.getBlockState(receiver).getValue(FaceDeviceBlock.ACTIVE);
+			if (!emitter.segments().isEmpty()) {
+				check(helper, active, "in the beam and off");
+				helper.assertBlockProperty(receiver.south(2), RedstoneLampBlock.LIT, true);
+				lit[0]++;
+				lit[1] = helper.getTick();
+				if (lit[0] == 2 * BeamRule.TIMEOUT) {
+					helper.setBlock(EMITTER.above(), Blocks.AIR);
+				}
+				return;
+			}
+			if (lit[1] < 0) {
+				return;
+			}
+			long dark = helper.getTick() - lit[1];
+			check(helper, active == dark < BeamRule.TIMEOUT, "active " + active + ", " + dark + " ticks after the beam");
+			if (!active && !helper.getBlockState(receiver.south(2)).getValue(RedstoneLampBlock.LIT)) {
+				helper.succeed();
+			}
+		});
+	}
+
+	/** Two sensors on the floor, met from the side, are both lit and the beam goes on to the wall. */
+	@GameTest(maxTicks = 60)
+	public void beamPassesTwoSensorsAndActivatesBoth(GameTestHelper helper) {
+		List<BlockPos> sensors = List.of(EMITTER.south(2), EMITTER.south(3));
+		sensors.forEach(sensor -> placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_SENSOR, sensor, Direction.UP));
+		helper.setBlock(EMITTER.south(5), Blocks.STONE);
+		placeEmitter(helper, true);
+		helper.succeedWhen(() -> {
+			checkBeam(helper, helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class), 5.0);
+			sensors.forEach(sensor -> helper.assertBlockProperty(sensor, FaceDeviceBlock.ACTIVE, true));
+		});
+	}
+
+	/** A boat cuts the beam; a sensor beyond it is lit all the same, since the blocks are traced first. */
+	@GameTest(maxTicks = 60)
+	public void sensorBehindABoatIsStillActivated(GameTestHelper helper) {
+		BlockPos sensor = EMITTER.south(4);
+		placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_SENSOR, sensor, Direction.UP);
+		helper.setBlock(EMITTER.south(5), Blocks.STONE);
+		for (int x = 2; x <= 4; x++) {
+			for (int z = 2; z <= 4; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+			}
+		}
+		Boat boat = helper.spawn(EntityTypes.OAK_BOAT, new Vec3(3.5, 2.0, 3.5));
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			check(helper, emitter.segments().size() == 1, "segments " + emitter.segments());
+			double end = emitter.segments().getFirst().to().z();
+			check(helper, Math.abs(end - (boat.getBoundingBox().minZ - BeamRule.MARGIN)) < 1.0E-4, "the beam ends at " + end + ", the boat is " + boat.getBoundingBox());
+			helper.assertBlockProperty(sensor, FaceDeviceBlock.ACTIVE, true);
+		});
+	}
+
+	/** A sensor that looks at the emitter ends the beam on its front and stays off. */
+	@GameTest
+	public void sensorMetOnItsFrontStaysOff(GameTestHelper helper) {
+		BlockPos sensor = EMITTER.south(3);
+		placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_SENSOR, sensor, Direction.NORTH);
+		placeEmitter(helper, true);
+		helper.runAfterDelay(10, () -> {
+			// The post stands 0.65 out of the support, so its front is 0.35 into the cell.
+			checkBeam(helper, helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class), 3.35);
+			helper.assertBlockProperty(sensor, FaceDeviceBlock.ACTIVE, false);
+			helper.succeed();
+		});
+	}
+
+	/** A beam that only crosses the cell of a receiver and ends farther on leaves it off. */
+	@GameTest
+	public void beamAcrossAReceiverDoesNothing(GameTestHelper helper) {
+		BlockPos receiver = EMITTER.south(2);
+		placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_RECEIVER, receiver, Direction.UP);
+		helper.setBlock(EMITTER.south(5), Blocks.STONE);
+		placeEmitter(helper, true);
+		helper.runAfterDelay(10, () -> {
+			checkBeam(helper, helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class), 5.0);
+			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, false);
+			helper.succeed();
+		});
+	}
+
+	/** A receiver saved lit and loaded where no beam is goes off when its timeout ends. */
+	@GameTest
+	public void savedActiveReceiverStillTimesOut(GameTestHelper helper) {
+		BlockPos receiver = new BlockPos(3, 2, 3);
+		placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_RECEIVER, receiver, Direction.UP);
+		helper.setBlock(receiver, helper.getBlockState(receiver).setValue(FaceDeviceBlock.ACTIVE, true));
+		CompoundTag lit = new CompoundTag();
+		lit.putBoolean("active", true);
+		lit.putInt("timeout", BeamRule.TIMEOUT);
+		HeatBeamBlockEntity device = helper.getBlockEntity(receiver, HeatBeamBlockEntity.class);
+		load(helper, device, lit);
+		CompoundTag saved = device.saveCustomOnly(helper.getLevel().registryAccess());
+		load(helper, device, saved);
+		helper.runAfterDelay(2, () -> helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, true));
+		helper.runAfterDelay(BeamRule.TIMEOUT + 1, () -> {
+			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, false);
+			helper.succeed();
+		});
+	}
+
+	/** A receiver or a sensor that looks toward {@code facing}, on stone. */
+	private static void placeReceiver(GameTestHelper helper, Block block, BlockPos at, Direction facing) {
+		helper.setBlock(at.relative(facing.getOpposite()), Blocks.STONE);
+		helper.setBlock(at, block.defaultBlockState().setValue(FaceDeviceBlock.FACING, facing));
 	}
 
 	/** An emitter at {@link #EMITTER} that looks south, on stone, with or without a block of redstone on top. */

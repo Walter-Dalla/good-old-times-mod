@@ -80,7 +80,7 @@ Três aparelhos presos a um bloco de apoio: o **emissor**, que solta o feixe enq
 
 O feixe é refeito a cada tique. Ele nasce dentro da célula do emissor, a 0,1 do apoio, no meio da face, e segue para onde o emissor está virado. É uma sequência de no máximo 21 trechos retos de até 39,99 blocos; em cada trecho, nesta ordem:
 
-1. **Blocos.** O traçado percorre o trecho inteiro até a primeira face que o para. Não param: barras de ferro, vidro, painéis de vidro e blocos sem colisão (o próprio emissor e o receptor, por exemplo).
+1. **Blocos.** O traçado percorre o trecho inteiro até a primeira face que o para. Não param: barras de ferro, vidro, painéis de vidro e blocos sem colisão (o próprio emissor e o receptor, por exemplo). O vidro e os painéis coloridos, que a 1.2.5 não tinha, contam como vidro.
 2. **Sensores no caminho.** O sensor tem uma caixa própria de 0,4 x 0,4 que sai 0,65 do apoio. Se o feixe encontra essa caixa por qualquer face que não seja a da frente (a que olha para longe do apoio), o sensor acende e o feixe continua. Pela frente, o feixe termina ali e o sensor não acende.
 3. **Entidades.** Só depois dos blocos. A entidade mais próxima que para o feixe corta o trecho: cubos, a torreta, o rádio, o bloco agarrado e qualquer outra entidade sólida que não seja criatura (barco, carrinho). Itens, flechas, o pedestal, a esfera de energia e as criaturas não param. As caixas crescem 0,3 para todos os lados. Um sensor que os blocos já tinham deixado passar continua aceso mesmo que uma entidade corte o feixe antes dele.
 4. **Efeitos** em tudo o que foi cruzado até o corte (ver abaixo).
@@ -108,7 +108,7 @@ O feixe sai da célula correspondente do outro portal (a de cima pela de cima), 
 
 ### Receptor e sensor
 
-Aceso, o aparelho conta 5 tiques desde o último em que o feixe o acendeu e então apaga. O receptor toca um som ao acender e outro ao apagar, os dois a 0,3; o sensor é silencioso. Aceso, a peça do meio gira.
+Aceso, o aparelho conta 5 tiques desde o último em que o feixe o acendeu e então apaga. O receptor toca um som ao acender e outro ao apagar, os dois a 0,3, no próprio receptor; o sensor é silencioso. Aceso, a peça do meio gira.
 
 **Diferença nossa:** o original não salva essa contagem, e um receptor salvo aceso e sem feixe nunca mais apagava. Aqui a contagem é salva, e ele apaga.
 

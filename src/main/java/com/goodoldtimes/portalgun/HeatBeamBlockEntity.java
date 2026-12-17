@@ -16,7 +16,10 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -93,10 +96,60 @@ public class HeatBeamBlockEntity extends BlockEntity {
 		}
 	}
 
+	/**
+	 * One tick of a receiver or a sensor, on the server: it goes off when its timeout ends. The block
+	 * follows the saved state, so a device left lit with no beam goes off too.
+	 */
+	static void receiverTick(Level level, BlockPos pos, BlockState state, HeatBeamBlockEntity device) {
+		BeamRule.Receiver next = device.receiver.step();
+		if (!next.equals(device.receiver)) {
+			device.receiver = next;
+			device.setChanged();
+		}
+		if (!next.active() && FaceDeviceBlock.isActive(state)) {
+			device.turn(level, false);
+		}
+	}
+
+	/** A beam lights this receiver or sensor this tick. */
+	private void light(ServerLevel level) {
+		receiver = receiver.lit();
+		setChanged();
+		if (!FaceDeviceBlock.isActive(getBlockState())) {
+			turn(level, true);
+		}
+	}
+
+	/** Turns the block on or off, with its signal; only a receiver is heard. */
+	private void turn(Level level, boolean on) {
+		BlockState state = getBlockState();
+		FaceDeviceBlock.setActive(level, worldPosition, state, on);
+		if (state.getBlock() instanceof HeatBeamReceiverBlock device && device.kind() == HeatBeamReceiverBlock.Kind.RECEIVER) {
+			level.playSound(null, worldPosition, on ? PortalGunSounds.BEAM_RECEIVER_ON : PortalGunSounds.BEAM_RECEIVER_OFF, SoundSource.BLOCKS,
+					on ? PortalGunSounds.VOLUME_BEAM_RECEIVER_ON : PortalGunSounds.VOLUME_BEAM_RECEIVER_OFF, 1.0F);
+		}
+	}
+
+	/** The burn sound, the sideways speed and the red flash of a living thing in the beam, with no damage. */
+	private static void push(ServerLevel level, LivingEntity living, Point from) {
+		level.playSound(null, living.getX(), living.getY(), living.getZ(), PortalGunSounds.BEAM_BURN, living.getSoundSource(),
+				PortalGunSounds.VOLUME_BEAM_BURN, 1.0F);
+		living.setDeltaMovement(BeamRule.push(living.getX(), from.x()), PortalTravel.movement(living).y,
+				BeamRule.push(living.getZ(), from.z()));
+		if (living instanceof ServerPlayer player) {
+			player.connection.send(new ClientboundSetEntityMotionPacket(player));
+		}
+		living.hurtTime = BeamRule.FLASH;
+		level.getChunkSource().sendToTrackingPlayersAndSelf(living, new ClientboundHurtAnimationPacket(living));
+	}
+
 	/** Does one effect of a walk; the rule already decided it. */
 	private static void apply(ServerLevel level, BeamRule.Effect effect) {
 		switch (effect) {
 			case BeamRule.Effect.Activate activate -> {
+				if (level.getBlockEntity(pos(activate.cell())) instanceof HeatBeamBlockEntity device) {
+					device.light(level);
+				}
 			}
 			case BeamRule.Effect.Ignite ignite -> {
 				Entity entity = level.getEntity(ignite.entity());
@@ -105,6 +158,9 @@ public class HeatBeamBlockEntity extends BlockEntity {
 				}
 			}
 			case BeamRule.Effect.Push push -> {
+				if (level.getEntity(push.entity()) instanceof LivingEntity living) {
+					push(level, living, push.from());
+				}
 			}
 			case BeamRule.Effect.FadePellet fade -> {
 				if (level.getEntity(fade.entity()) instanceof PelletEntity pellet) {
@@ -158,7 +214,8 @@ public class HeatBeamBlockEntity extends BlockEntity {
 
 		@Override
 		public BeamRule.Target target(BeamRule.Hit hit) {
-			HeatBeamReceiverBlock.Kind kind = kindOf(level.getBlockState(pos(hit.outside())));
+			BlockPos outside = pos(hit.outside());
+			HeatBeamReceiverBlock.Kind kind = level.isLoaded(outside) ? kindOf(level.getBlockState(outside)) : null;
 			if (kind == null) {
 				return BeamRule.Target.NONE;
 			}
