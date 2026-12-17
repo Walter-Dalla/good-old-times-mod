@@ -76,6 +76,8 @@ class PortalGunRecipeDataTest {
 		try (Stream<Path> files = Files.list(RECIPES)) {
 			files.map(file -> file.getFileName().toString()).filter(name -> name.startsWith("portal_gun")).forEach(written::add);
 		}
+		// The gun pedestal's, checked by PortalGunGearDataTest.pedestalRecipe.
+		written.remove("portal_gun_pedestal.json");
 		assertEquals(new TreeSet<>(List.of("portal_gun.json", "portal_gun_coop_a_blue.json", "portal_gun_coop_a_orange.json",
 				"portal_gun_coop_b_blue.json", "portal_gun_coop_b_orange.json", "portal_gun_self_blue.json", "portal_gun_self_orange.json",
 				"portal_gun_merged.json", "portal_gun_single_blue.json", "portal_gun_single_orange.json")), written);
