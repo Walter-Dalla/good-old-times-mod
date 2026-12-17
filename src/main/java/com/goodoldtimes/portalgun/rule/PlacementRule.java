@@ -48,7 +48,7 @@ public final class PlacementRule {
 	 * toward -x.
 	 *
 	 * @param projectileYaw the projectile's yaw in the 1.2.5 convention ({@link ProjectileRule#yaw}),
-	 *                      never the player's look yaw
+	 *                      never the player's look yaw (that one goes through {@link SpawnerRule#yawDirection})
 	 */
 	public static int yawDir(float projectileYaw) {
 		float quarter = (projectileYaw + 180.0F) * 4.0F / 360.0F;
@@ -100,6 +100,12 @@ public final class PlacementRule {
 		/** An opaque full cube (the floor's support). */
 		boolean opaqueCube(int x, int y, int z);
 
+		/** A standing gun pedestal is within 0.4 of the point (x + 0.5, y, z + 0.5). */
+		boolean pedestalNear(int x, int y, int z);
+
+		/** The block hands the question of support to the block under it. */
+		boolean readsSupportBelow(int x, int y, int z);
+
 		/** The open portal on this cell, or null. */
 		Occupant portalAt(int x, int y, int z);
 	}
@@ -121,7 +127,8 @@ public final class PlacementRule {
 	/**
 	 * Whether a portal cell fits on {@code cell} for the hit face: the cell is free and holds no
 	 * liquid, and the block behind it (toward the hit block) is solid on that face or is glowstone,
-	 * and is never leaves.
+	 * and is never leaves. A floor cell with a gun pedestal near does not fit. A block behind that
+	 * {@link Cells#readsSupportBelow} is replaced in the test by the one under it.
 	 */
 	public static boolean valid(Cells cells, Pos cell, int face) {
 		return cells.free(cell.x(), cell.y(), cell.z()) && supported(cells, cell, face);
@@ -154,7 +161,8 @@ public final class PlacementRule {
 	/**
 	 * Whether an open portal cell keeps its support: on a ceiling the block above is a solid cube, on
 	 * a floor the block below is an opaque cube, on a wall the cell is {@link #valid} for its face
-	 * except that it need not be free.
+	 * except that it need not be free. A floor asks more here than to open: over glowstone, an upper
+	 * slab or a block that {@link Cells#readsSupportBelow} a portal opens and does not stay.
 	 */
 	public static boolean stays(Cells cells, PortalPlane plane, Pos cell) {
 		return switch (plane.set()) {
@@ -190,11 +198,19 @@ public final class PlacementRule {
 		if (cells.liquid(cell.x(), cell.y(), cell.z())) {
 			return false;
 		}
-		Pos back = cell.relative(face ^ 1);
+		if (face == 1 && cells.pedestalNear(cell.x(), cell.y(), cell.z())) {
+			return false;
+		}
+		Pos back = support(cells, cell.relative(face ^ 1));
 		if (cells.leaves(back.x(), back.y(), back.z())) {
 			return false;
 		}
 		return cells.solidOnSide(back.x(), back.y(), back.z(), face) || cells.glowstone(back.x(), back.y(), back.z());
+	}
+
+	/** The block that answers for the support at {@code behind}: itself, or the one under it. */
+	private static Pos support(Cells cells, Pos behind) {
+		return cells.readsSupportBelow(behind.x(), behind.y(), behind.z()) ? behind.relative(0) : behind;
 	}
 
 	/** The hit face of a wall type, the inverse of {@link #wallType}. */
@@ -212,7 +228,7 @@ public final class PlacementRule {
 	}
 
 	/** The wall type for a side face: 3 -> 1 (+z), 4 -> 2 (-x), 2 -> 3 (-z), 5 -> 4 (+x). */
-	private static int wallType(int face) {
+	static int wallType(int face) {
 		return switch (face) {
 			case 3 -> 1;
 			case 4 -> 2;

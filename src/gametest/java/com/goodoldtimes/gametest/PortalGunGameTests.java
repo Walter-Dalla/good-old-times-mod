@@ -74,7 +74,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
@@ -431,6 +433,7 @@ public class PortalGunGameTests {
 	@GameTest
 	public void firePayloadShootsTheColour(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		standInside(helper, player);
 		try {
 			ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
 			gun.set(PortalGun.CHANNEL, PortalChannel.SELF);
@@ -450,6 +453,7 @@ public class PortalGunGameTests {
 	@GameTest
 	public void singleGunRefusesTheOtherColour(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		standInside(helper, player);
 		try {
 			player.setItemInHand(InteractionHand.MAIN_HAND, single(PortalColour.BLUE));
 			PortalGunActions.fire(new PortalGunActions.FirePayload(PortalColour.ORANGE), context(helper, player));
@@ -497,6 +501,7 @@ public class PortalGunGameTests {
 	@GameTest
 	public void deadOrSpectatingPlayerCannotFire(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		standInside(helper, player);
 		try {
 			ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
 			gun.set(PortalGun.CHANNEL, PortalChannel.SELF);
@@ -923,6 +928,141 @@ public class PortalGunGameTests {
 
 	private static TravelRule.Cell travelCell(BlockPos pos) {
 		return new TravelRule.Cell(pos.getX(), pos.getY(), pos.getZ());
+	}
+
+	/** Closing one colour leaves the other portal of the pair open, with no link. */
+	@GameTest
+	public void closeColourLeavesTheOtherPortalOpen(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "closeColourLeavesTheOtherPortalOpen");
+		wall(helper, 1, 3, Blocks.STONE);
+		wall(helper, 5, 3, Blocks.STONE);
+		PortalNetwork.Opened blue = open(helper, key, PortalColour.BLUE, new BlockPos(1, 2, 3), Direction.NORTH).orElseThrow();
+		PortalNetwork.Opened orange = open(helper, key, PortalColour.ORANGE, new BlockPos(5, 2, 3), Direction.NORTH).orElseThrow();
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		network.closeColour(level, key, PortalColour.BLUE);
+		check(helper, level.getBlockState(blue.first()).isAir() && level.getBlockState(blue.second()).isAir(), "the blue portal stayed");
+		check(helper, level.getBlockState(orange.first()).is(PortalGun.PORTAL) && level.getBlockState(orange.second()).is(PortalGun.PORTAL),
+				"the orange portal closed too");
+		check(helper, network.mask(key) == 2, "mask " + network.mask(key));
+		check(helper, network.linkOf(orange.first()).isEmpty(), "the orange portal is still linked");
+		check(helper, level.getBlockEntity(orange.first()) instanceof PortalBlockEntity entity && !entity.linked(), "the orange cell is marked linked");
+		network.closeColour(level, key, PortalColour.BLUE);
+		check(helper, network.mask(key) == 2, "closing a colour that is not open changed the mask to " + network.mask(key));
+		network.closeKey(level, key);
+		helper.succeed();
+	}
+
+	/** A shot straight down crosses short grass: the portal opens on the stone below and takes the plant's cell. */
+	@GameTest
+	public void shotThroughShortGrassOpensOnTheFloor(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "shotThroughShortGrassOpensOnTheFloor");
+		BlockPos plant = new BlockPos(3, 2, 3);
+		for (int x = 2; x <= 4; x++) {
+			for (int z = 2; z <= 4; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+			}
+		}
+		helper.getLevel().setBlock(helper.absolutePos(plant), Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		helper.assertBlockPresent(Blocks.SHORT_GRASS, plant);
+		PortalProjectileEntity.launch(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 5.5, 3.5)), new Vec3(0.0, -5.0, 0.0), key, PortalColour.BLUE);
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(PortalGun.PORTAL, plant);
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 1, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			check(helper, helper.getEntities(PortalGun.PORTAL_PROJECTILE).isEmpty(), "the shot did not end");
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** A shot crosses a vine on a wall: the portal opens on the stone behind and takes the vine's cell. */
+	@GameTest
+	public void shotThroughVineOpensOnTheWall(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "shotThroughVineOpensOnTheWall");
+		BlockPos vine = new BlockPos(3, 2, 4);
+		wall(helper, 3, 5, Blocks.STONE);
+		helper.setBlock(vine, Blocks.VINE.defaultBlockState().setValue(VineBlock.SOUTH, true));
+		helper.assertBlockPresent(Blocks.VINE, vine);
+		shoot(helper, key, PortalColour.ORANGE);
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(PortalGun.PORTAL, vine);
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 1, 4));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 2, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			check(helper, helper.getEntities(PortalGun.PORTAL_PROJECTILE).isEmpty(), "the shot did not end");
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A floor portal opens on upper slabs, which are no opaque cubes: opening does not close it, the
+	 * next change beside it does.
+	 */
+	@GameTest
+	public void floorPortalOnSlabsClosesAtTheNextChange(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "floorPortalOnSlabsClosesAtTheNextChange");
+		helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+		helper.setBlock(new BlockPos(3, 1, 4), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+		open(helper, key, PortalColour.BLUE, new BlockPos(3, 1, 3), Direction.UP, 0.0F).orElseThrow();
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 3));
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 4));
+			helper.setBlock(new BlockPos(4, 2, 3), Blocks.STONE);
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 3));
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 4));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 0, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			helper.succeed();
+		});
+	}
+
+	/** Reopening a colour right beside its old portal on upper slabs: the old cells go, the new portal stays. */
+	@GameTest
+	public void reopeningBesideTheOldPortalOnSlabsStays(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "reopeningBesideTheOldPortalOnSlabsStays");
+		for (int z = 1; z <= 4; z++) {
+			helper.setBlock(new BlockPos(3, 1, z), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+		}
+		open(helper, key, PortalColour.BLUE, new BlockPos(3, 1, 1), Direction.UP, 0.0F).orElseThrow();
+		open(helper, key, PortalColour.BLUE, new BlockPos(3, 1, 3), Direction.UP, 0.0F).orElseThrow();
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 1));
+			helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 2));
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 3));
+			helper.assertBlockPresent(PortalGun.PORTAL, new BlockPos(3, 2, 4));
+			check(helper, PortalNetwork.of(helper.getLevel()).mask(key) == 1, "mask " + PortalNetwork.of(helper.getLevel()).mask(key));
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * Opening a portal tells the blocks beside both cells: a lit lamp with no power goes out when it
+	 * gets a neighbour update, and one away from the portal stays lit.
+	 */
+	@GameTest
+	public void openingTellsTheBlocksBesideTheCells(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "openingTellsTheBlocksBesideTheCells");
+		helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
+		helper.setBlock(new BlockPos(3, 1, 4), Blocks.STONE);
+		BlockPos besideFirst = new BlockPos(4, 2, 3);
+		BlockPos besideSecond = new BlockPos(2, 2, 4);
+		BlockPos away = new BlockPos(6, 2, 6);
+		for (BlockPos lamp : List.of(besideFirst, besideSecond, away)) {
+			helper.setBlock(lamp, Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, true));
+		}
+		open(helper, key, PortalColour.BLUE, new BlockPos(3, 1, 3), Direction.UP, 0.0F).orElseThrow();
+		helper.runAfterDelay(8, () -> {
+			helper.assertBlockProperty(besideFirst, RedstoneLampBlock.LIT, false);
+			helper.assertBlockProperty(besideSecond, RedstoneLampBlock.LIT, false);
+			helper.assertBlockProperty(away, RedstoneLampBlock.LIT, true);
+			PortalNetwork.of(helper.getLevel()).closeKey(helper.getLevel(), key);
+			helper.succeed();
+		});
+	}
+
+	/** A mock server player joins at the world origin, where the first ticks may not find a new entity yet: the test moves it into its own structure. */
+	private static void standInside(GameTestHelper helper, ServerPlayer player) {
+		player.snapTo(helper.absoluteVec(new Vec3(5.5, 2.0, 5.5)));
 	}
 
 	private static List<PortalProjectileEntity> shotsNear(GameTestHelper helper, ServerPlayer player) {

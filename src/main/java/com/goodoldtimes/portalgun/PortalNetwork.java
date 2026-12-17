@@ -17,9 +17,11 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
@@ -92,6 +94,9 @@ public final class PortalNetwork extends SavedData {
 	 */
 	public static final SavedDataType<PortalNetwork> TYPE = new SavedDataType<>(GoodOldTimes.id("portals"), PortalNetwork::new, CODEC, null);
 
+	/** Blocks that hold no portal themselves and leave it to the block under them ({@link PlacementRule.Cells#readsSupportBelow}). */
+	public static final TagKey<Block> SUPPORT_BELOW = TagKey.create(Registries.BLOCK, GoodOldTimes.id("portal_support_below"));
+
 	private final LinkRule<Portal> rule = new LinkRule<>();
 	private @Nullable ServerLevel level;
 
@@ -107,8 +112,8 @@ public final class PortalNetwork extends SavedData {
 
 	/**
 	 * Tries to open a portal of {@code colour} and {@code key} on {@code face} of {@code hitBlock}
-	 * ({@link PlacementRule#place}): closes the portals the hit marks, then sets the two cells and
-	 * links the new portal to the other colour of its key, closing the one it replaces.
+	 * ({@link PlacementRule#place}): closes the portals the hit marks and the one the new portal
+	 * replaces, then sets the two cells and links them to the other colour of the key.
 	 *
 	 * @param projectileYaw the projectile's yaw in the 1.2.5 convention, for floors and ceilings
 	 */
@@ -131,6 +136,9 @@ public final class PortalNetwork extends SavedData {
 		Portal portal = firstPlane.top()
 				? new Portal(second, first, firstPlane.set(), firstPlane.type())
 				: new Portal(first, second, firstPlane.set(), firstPlane.type());
+		// The portal this one replaces goes first: its cells tell their neighbours, and a new cell beside
+		// them must not be there yet.
+		closeColour(level, key, colour);
 		// No neighbour update yet: a cell must not see its pair before both carry their data.
 		level.setBlock(first, PortalGun.PORTAL.defaultBlockState(), Block.UPDATE_CLIENTS);
 		level.setBlock(second, PortalGun.PORTAL.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -138,11 +146,13 @@ public final class PortalNetwork extends SavedData {
 		boolean linked = opened.linked().isPresent();
 		setup(level, first, key, colour, firstPlane, second, linked);
 		setup(level, second, key, colour, secondPlane, first, linked);
-		opened.replaced().ifPresent(old -> removeCells(level, key, colour, old, old.cell()));
 		opened.linked().ifPresent(other -> setLinked(level, other, true));
 		setDirty();
-		level.updateNeighborsAt(first, PortalGun.PORTAL);
-		level.updateNeighborsAt(second, PortalGun.PORTAL);
+		// The portal's own cells are not told: a floor that takes a portal but does not keep it closes
+		// it at the next change around, not at the opening.
+		Direction toSecond = Direction.getNearest(second.subtract(first), Direction.UP);
+		level.updateNeighborsAtExceptFromFacing(first, PortalGun.PORTAL, toSecond, null);
+		level.updateNeighborsAtExceptFromFacing(second, PortalGun.PORTAL, toSecond.getOpposite(), null);
 		return Optional.of(new Opened(first, firstPlane, second, secondPlane));
 	}
 
@@ -166,10 +176,15 @@ public final class PortalNetwork extends SavedData {
 
 	/** Closes both portals of {@code key} (the gun's reset). */
 	public void closeKey(ServerLevel level, ChannelKey key) {
-		this.level = level;
 		for (PortalColour colour : PortalColour.values()) {
-			rule.portal(key, colour).ifPresent(portal -> close(level, key, colour, portal, portal.cell()));
+			closeColour(level, key, colour);
 		}
+	}
+
+	/** Closes the portal of {@code key} and {@code colour}, if it is open; the other colour stays, unlinked. */
+	public void closeColour(ServerLevel level, ChannelKey key, PortalColour colour) {
+		this.level = level;
+		rule.portal(key, colour).ifPresent(portal -> close(level, key, colour, portal, portal.cell()));
 	}
 
 	/** The portal linked to the portal that holds {@code cell}; empty when unlinked or unknown. */
@@ -314,6 +329,17 @@ public final class PortalNetwork extends SavedData {
 			@Override
 			public boolean opaqueCube(int x, int y, int z) {
 				return state(x, y, z).isSolidRender();
+			}
+
+			/** No pedestal exists yet. */
+			@Override
+			public boolean pedestalNear(int x, int y, int z) {
+				return false;
+			}
+
+			@Override
+			public boolean readsSupportBelow(int x, int y, int z) {
+				return state(x, y, z).is(SUPPORT_BELOW);
 			}
 
 			@Override
