@@ -9,9 +9,12 @@ import com.goodoldtimes.portalgun.rule.PlateRule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.decoration.HangingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -28,6 +31,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -94,6 +98,18 @@ public class LaunchPlateBlock extends BaseEntityBlock {
 				&& (plate.other() == null || !canStay(level, pos, state.getValue(FACE)))) {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE_ALL);
 		}
+	}
+
+	/** A player who is not sneaking gets the plate's options to edit. */
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		if (player.isSecondaryUseActive()) {
+			return InteractionResult.PASS;
+		}
+		if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof LaunchPlateBlockEntity plate) {
+			FixturePayloads.openPlate(serverPlayer, plate);
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	/**

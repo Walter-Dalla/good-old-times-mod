@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.goodoldtimes.portalgun.DissolvingFieldBlock;
 import com.goodoldtimes.portalgun.DissolvingFieldEmitterBlock;
+import com.goodoldtimes.portalgun.FixturePayloads;
 import com.goodoldtimes.portalgun.LaunchPlateBlock;
 import com.goodoldtimes.portalgun.LaunchPlateBlockEntity;
 import com.goodoldtimes.portalgun.PortalGun;
@@ -19,13 +20,19 @@ import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.PortalPlane;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
@@ -563,6 +570,110 @@ public class PortalGunFixturesGameTests {
 		}
 		helper.assertBlockProperty(first, LaunchPlateBlock.LAUNCHING, false);
 		helper.succeed();
+	}
+
+	/** The answer of the plate's screen reaches both cells, whichever it names. */
+	@GameTest
+	public void plateAnswerWritesBothCells(GameTestHelper helper) {
+		BlockPos clicked = wallPlate(helper);
+		ServerPlayer player = playerAt(helper, clicked);
+		answer(helper, player, clicked.below(), 5, 1, true);
+		for (BlockPos cell : List.of(clicked, clicked.below())) {
+			checkOptions(helper, cell, 5, 1, true);
+		}
+		answer(helper, player, clicked, 5, 0, false);
+		checkOptions(helper, clicked.below(), 5, 0, false);
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/**
+	 * A strength outside 0 to 5, a distant player and a dead one change nothing; 0 on a wall plate's
+	 * horizontal axis keeps that strength and writes the rest.
+	 */
+	@GameTest
+	public void plateAnswerOutOfRangeIsIgnored(GameTestHelper helper) {
+		BlockPos clicked = wallPlate(helper);
+		ServerPlayer player = playerAt(helper, clicked);
+		answer(helper, player, clicked, 6, 1, true);
+		answer(helper, player, clicked, 4, -1, true);
+		checkOptions(helper, clicked, 3, 3, false);
+		player.setPos(helper.absoluteVec(Vec3.atCenterOf(clicked).add(0.0, 20.0, 0.0)));
+		answer(helper, player, clicked, 4, 1, true);
+		checkOptions(helper, clicked, 3, 3, false);
+		player.setPos(helper.absoluteVec(Vec3.atCenterOf(clicked)));
+		answer(helper, player, clicked, 0, 1, true);
+		checkOptions(helper, clicked, 3, 1, true);
+		checkOptions(helper, clicked.below(), 3, 1, true);
+		player.setHealth(0.0F);
+		answer(helper, player, clicked, 4, 4, false);
+		checkOptions(helper, clicked, 3, 1, true);
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/** Each of the four payloads comes back whole from its codec. */
+	@GameTest
+	public void fixturePayloadsSurviveTheirCodecs(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(-5, 70, 12);
+		checkCodec(helper, FixturePayloads.PlateOpen.CODEC, new FixturePayloads.PlateOpen(pos, PortalPlane.WALL, 5, 1, true));
+		checkCodec(helper, FixturePayloads.PlateSet.CODEC, new FixturePayloads.PlateSet(pos, 5, 1, true));
+		checkCodec(helper, FixturePayloads.CheckpointOpen.CODEC, new FixturePayloads.CheckpointOpen(pos, true, 2, false, true, false, 3));
+		checkCodec(helper, FixturePayloads.CheckpointSet.CODEC, new FixturePayloads.CheckpointSet(pos, false, 1, true, false, true, 2));
+		helper.succeed();
+	}
+
+	private static <T> void checkCodec(GameTestHelper helper, StreamCodec<ByteBuf, T> codec, T payload) {
+		ByteBuf buffer = Unpooled.buffer();
+		codec.encode(buffer, payload);
+		T read = codec.decode(buffer);
+		check(helper, payload.equals(read) && !buffer.isReadable(), payload + " came back as " + read);
+	}
+
+	private static void answer(GameTestHelper helper, ServerPlayer player, BlockPos cell, int horizontal, int vertical, boolean needsPower) {
+		FixturePayloads.setPlate(new FixturePayloads.PlateSet(helper.absolutePos(cell), horizontal, vertical, needsPower), context(helper, player));
+	}
+
+	private static void checkOptions(GameTestHelper helper, BlockPos cell, int horizontal, int vertical, boolean needsPower) {
+		LaunchPlateBlockEntity plate = plateAt(helper, cell);
+		check(helper, plate.horizontal() == horizontal && plate.vertical() == vertical && plate.needsPower() == needsPower,
+				cell + " has " + plate.horizontal() + ", " + plate.vertical() + ", " + plate.needsPower());
+	}
+
+	private static ServerPlayer playerAt(GameTestHelper helper, BlockPos cell) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.setPos(helper.absoluteVec(Vec3.atCenterOf(cell)));
+		return player;
+	}
+
+	private static ServerPlayNetworking.Context context(GameTestHelper helper, ServerPlayer player) {
+		return new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return helper.getLevel().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receiver answers nothing
+				return null;
+			}
+		};
+	}
+
+	/** A plate on a stone wall to the south, with cells (3, 3, 3), returned, and the one below it. */
+	private static BlockPos wallPlate(GameTestHelper helper) {
+		BlockPos clicked = new BlockPos(3, 3, 3);
+		helper.setBlock(clicked.south(), Blocks.STONE);
+		helper.setBlock(clicked.south().below(), Blocks.STONE);
+		plate(helper, helper.makeMockPlayer(GameType.SURVIVAL), clicked.south(), Direction.NORTH, 0.0F, 0.0F);
+		return clicked;
 	}
 
 	/** A plate on stone whose cells are (3, 2, 3) and (3, 2, 4), so of type 3; returns the first. */

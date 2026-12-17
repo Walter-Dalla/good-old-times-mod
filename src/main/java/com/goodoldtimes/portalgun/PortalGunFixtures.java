@@ -81,5 +81,6 @@ public final class PortalGunFixtures {
 
 	public static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, DISSOLVING_FIELD_EMITTER_ITEM, SIGNAL_INDICATOR_ITEM, LAUNCH_PLATE_ITEM);
+		FixturePayloads.register();
 	}
 }
