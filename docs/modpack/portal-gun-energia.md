@@ -32,6 +32,7 @@ A esfera procura a entidade mais próxima cuja caixa, crescida 0,3 para todos os
 
 - **Ignora:** itens soltos, flechas e o pedestal da arma de portais. Uma entidade sem colisão também não conta.
 - **Criatura viva** (opção do modpack: modo 1): toca o som de morte dela a 0,8, a vida vai a 1 e ela recebe 20 de dano; a esfera estoura (som a 0,4 num jogador, a 1,0 nas outras) e o lançador começa a espera. Um jogador ainda é empurrado: cinco vezes a velocidade horizontal da esfera e 0,42 para cima.
+- **Rádio:** conta como criatura: some e deixa o item dele; a esfera estoura (som a 1,0) e o lançador começa a espera.
 - **Torreta:** é derrubada e a esfera segue voando. Se alguém a estiver segurando, a esfera volta pelo mesmo caminho (as três velocidades se invertem) e conta uma batida.
 - **Bloco agarrado:** a esfera volta pelo mesmo caminho e conta uma batida.
 - **Outra entidade sólida** (barco, carrinho): nada acontece e a esfera segue voando.
