@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "minecraft:glass",
+    "X": "minecraft:brown_mushroom",
+    "Y": "good-old-times:logger",
+    "Z": "minecraft:red_mushroom"
+  },
+  "pattern": [
+    "X#Z",
+    "#Y#",
+    "Z#X"
+  ],
+  "result": {
+    "id": "good-old-times:mushroom_picker"
+  }
+}

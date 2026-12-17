@@ -92,6 +92,15 @@
     "good-old-times:glass_fibre_cable",
     "good-old-times:ultra_low_current_cable",
     "good-old-times:eu_detector_cable",
-    "good-old-times:eu_splitter_cable"
+    "good-old-times:eu_splitter_cable",
+    "good-old-times:logger",
+    "good-old-times:combine",
+    "good-old-times:pumpkin_harvester",
+    "good-old-times:turbary",
+    "good-old-times:cacti_harvester",
+    "good-old-times:mushroom_picker",
+    "good-old-times:sugar_cane_harvester",
+    "good-old-times:infernal_combine",
+    "good-old-times:rubber_harvester"
   ]
 }

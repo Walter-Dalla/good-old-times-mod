@@ -1,0 +1,19 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry harvesters recipes
+f2f2a9b91ce64e98c8e9b2d59b94ea1f6cb030e1 data/good-old-times/advancement/recipes/misc/cacti_harvester.json
+79bcc6ac735e8cf3f33de4f332146e686879c0cc data/good-old-times/advancement/recipes/misc/combine.json
+5beb145780522d4891e063fbce66770ebbdc73a1 data/good-old-times/advancement/recipes/misc/infernal_combine.json
+73eceff91ec93576be450d2dd7ae07769cd61a89 data/good-old-times/advancement/recipes/misc/logger.json
+126d8344b38bb8c5f88a009a591ef802673f02e6 data/good-old-times/advancement/recipes/misc/logger_from_rubber_harvester.json
+2515febc5c11915042a608ff23b47ca8c34f1848 data/good-old-times/advancement/recipes/misc/mushroom_picker.json
+4be7c3d601f06e818072f01c0dae424a0d482f95 data/good-old-times/advancement/recipes/misc/pumpkin_harvester.json
+b0ce90fe0501f5b054355b4a11027b9ef391538c data/good-old-times/advancement/recipes/misc/sugar_cane_harvester.json
+b6d811939011238cf306b996ea1468be52d1a6b9 data/good-old-times/advancement/recipes/misc/turbary.json
+727105dc842831ab76a84fa3e7591245eeacb751 data/good-old-times/recipe/cacti_harvester.json
+b61477d2ab20994786cf9161fa1ce1f3edcf77a2 data/good-old-times/recipe/combine.json
+efd42c9adc76c41efc84b5166d09b73024fcb3bb data/good-old-times/recipe/infernal_combine.json
+dea0bdd093039674d84a6ce0af1eb804b60bf646 data/good-old-times/recipe/logger.json
+2afcd521da9c3c13f3b19d1f3e960209501daf46 data/good-old-times/recipe/logger_from_rubber_harvester.json
+ebde56c0fde48ea0b1c091071e9efa4d88df946b data/good-old-times/recipe/mushroom_picker.json
+4c30cf472b3d19d2c4e3c71d048ee6c0adaf8157 data/good-old-times/recipe/pumpkin_harvester.json
+48775857ef122c126f054fb8971f3c0d45af6473 data/good-old-times/recipe/sugar_cane_harvester.json
+2b03d887e5a305e5f5194087e5526f9889ca8efe data/good-old-times/recipe/turbary.json

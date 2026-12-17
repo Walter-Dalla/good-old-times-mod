@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/logger_bottom",
+    "east": "good-old-times:block/logger_east",
+    "north": "good-old-times:block/logger_north",
+    "particle": "good-old-times:block/logger_bottom",
+    "south": "good-old-times:block/logger_south",
+    "up": "good-old-times:block/logger_top",
+    "west": "good-old-times:block/logger_west"
+  }
+}
