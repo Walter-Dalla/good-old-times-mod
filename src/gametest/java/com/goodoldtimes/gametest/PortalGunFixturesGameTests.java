@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.goodoldtimes.portalgun.DissolvingFieldBlock;
@@ -30,11 +31,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -579,6 +587,48 @@ public class PortalGunFixturesGameTests {
 		cow.discard();
 		helper.getLevel().getServer().getPlayerList().remove(player);
 		helper.succeed();
+	}
+
+	/**
+	 * A player standing on a floor plate: the first contact only teleports it up by the lift, and the
+	 * second sends the launch's speed, after the teleport, whose own speed would undo it.
+	 */
+	@GameTest
+	public void playerGetsTheLaunchAfterTheLift(GameTestHelper helper) {
+		BlockPos first = floorPlate(helper);
+		ServerPlayer player = playerAt(helper, first);
+		player.setPos(helper.absoluteVec(Vec3.atBottomCenterOf(first)));
+		double y = player.getY();
+		player.setOnGround(true);
+		List<Packet<?>> sent = sentTo(helper, player);
+		touch(helper, first, player);
+		check(helper, sent.size() == 1 && sent.getFirst() instanceof ClientboundPlayerPositionPacket position
+				&& Math.abs(position.change().position().y - y - PlateRule.LIFT_FLOOR) < 1.0E-6, "the lift sent " + sent);
+		check(helper, Math.abs(player.getY() - y - PlateRule.LIFT_FLOOR) < 1.0E-6 && !player.onGround(), "lifted by " + (player.getY() - y));
+
+		touch(helper, first, player);
+		PlateRule.Launch expected = PlateRule.afterAirTick(PlateRule.launch(PortalPlane.FLOOR, 3, 3, 3, true));
+		List<ClientboundSetEntityMotionPacket> motions = sent.subList(1, sent.size()).stream()
+				.filter(ClientboundSetEntityMotionPacket.class::isInstance).map(ClientboundSetEntityMotionPacket.class::cast).toList();
+		check(helper, motions.size() == 1 && motions.getFirst().id() == player.getId()
+				&& motions.getFirst().movement().equals(new Vec3(expected.vx(), expected.vy(), expected.vz())), "after the lift came " + sent);
+		check(helper, sent.stream().filter(ClientboundPlayerPositionPacket.class::isInstance).count() == 1, "teleported again: " + sent);
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	/** Everything the server sends a player from now on, in order. */
+	private static List<Packet<?>> sentTo(GameTestHelper helper, ServerPlayer player) {
+		List<Packet<?>> sent = new ArrayList<>();
+		// The constructor makes itself the player's connection.
+		new ServerGamePacketListenerImpl(helper.getLevel().getServer(), new Connection(PacketFlow.SERVERBOUND), player,
+				CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+			@Override
+			public void send(Packet<?> packet) {
+				sent.add(packet);
+			}
+		};
+		return sent;
 	}
 
 	/**
