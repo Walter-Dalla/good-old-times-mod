@@ -335,7 +335,7 @@ public class PortalGunCubesGameTests {
 				.thenExecuteAfter(5, () -> {
 					List<CubeEntity> cubes = entities(helper, CubeEntity.class);
 					check(helper, cubes.size() == 1 && cubes.getFirst().isStored() && cubes.getFirst().kind() == Kind.PRISM, "it holds " + cubes);
-					check(helper, cubes.getFirst().getBoundingBox().getXsize() < 0.06, "the stored cube is full size");
+					check(helper, cubes.getFirst().getBoundingBox().getXsize() < 0.06, "the stored cube is not small: " + cubes.getFirst().getBoundingBox().getXsize());
 					check(helper, cubes.getFirst().blockPosition().equals(helper.absolutePos(VENT)), "stored at " + cubes.getFirst().position());
 				})
 				.thenSucceed();
