@@ -3,20 +3,27 @@ package com.goodoldtimes.gametest;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.goodoldtimes.portalgun.CubeEntity;
 import com.goodoldtimes.portalgun.DissolvingFieldBlock;
+import com.goodoldtimes.portalgun.FaceDeviceBlock;
 import com.goodoldtimes.portalgun.GrabHolding;
 import com.goodoldtimes.portalgun.GrabbedBlockEntity;
 import com.goodoldtimes.portalgun.GunPedestalEntity;
+import com.goodoldtimes.portalgun.PelletDeviceBlockEntity;
 import com.goodoldtimes.portalgun.PelletEntity;
 import com.goodoldtimes.portalgun.PortalBlockEntity;
 import com.goodoldtimes.portalgun.PortalGun;
+import com.goodoldtimes.portalgun.PortalGunCubes;
+import com.goodoldtimes.portalgun.PortalGunEnergy;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
 import com.goodoldtimes.portalgun.PortalGunGear;
 import com.goodoldtimes.portalgun.PortalGunSounds;
 import com.goodoldtimes.portalgun.PortalNetwork;
+import com.goodoldtimes.portalgun.RadioEntity;
 import com.goodoldtimes.portalgun.TurretBulletEntity;
 import com.goodoldtimes.portalgun.TurretEntity;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
+import com.goodoldtimes.portalgun.rule.CubeRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
@@ -48,6 +55,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -73,9 +81,8 @@ public class PortalGunLinksGameTests {
 		BlockPos cell = open(helper, key, PortalColour.BLUE, new BlockPos(2, 0, 5), Direction.UP, 0.0F);
 		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 0, 5), Direction.UP, 0.0F);
 		Vec3 inside = Vec3.atBottomCenterOf(cell);
-		GunPedestalEntity pedestal = new GunPedestalEntity(PortalGunGear.PEDESTAL, helper.getLevel());
+		GunPedestalEntity pedestal = pedestal(helper, new BlockPos(3, 1, 3));
 		pedestal.snapTo(inside);
-		helper.getLevel().addFreshEntity(pedestal);
 		tickPortal(helper, cell);
 		check(helper, pedestal.position().equals(inside), "the pedestal went to " + pedestal.position());
 		pedestal.discard();
@@ -199,6 +206,113 @@ public class PortalGunLinksGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * A turret in the way of a pellet falls and the pellet flies on as it did, to bounce off the wall
+	 * behind; a held one stays up and sends the pellet back, which counts a bounce.
+	 */
+	@GameTest(maxTicks = 60)
+	public void pelletKnocksATurretOverAndFliesOn(GameTestHelper helper) {
+		room(helper);
+		TurretEntity turret = turret(helper, Kind.GUARD, new BlockPos(2, 1, 3), 0.0F);
+		TurretEntity held = turret(helper, Kind.GUARD, new BlockPos(5, 1, 3), 0.0F);
+		held.pickedUp();
+		PelletEntity flying = pellet(helper, new BlockPos(2, 1, 0));
+		PelletEntity returned = pellet(helper, new BlockPos(5, 1, 0));
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, helper.relativeVec(flying.position()).z > 4.5, "the pellet is at " + helper.relativeVec(flying.position())))
+				.thenExecute(() -> {
+					check(helper, turret.isDeadOrDying(), "the turret stands");
+					check(helper, flying.bounces() == 0 && flying.getDeltaMovement().z > 0.0, "the pellet turned: " + flying.getDeltaMovement());
+					check(helper, !held.isDeadOrDying(), "the held turret fell");
+					check(helper, returned.bounces() == 1 && returned.getDeltaMovement().z < 0.0,
+							"off the held turret: " + returned.bounces() + " bounces, " + returned.getDeltaMovement());
+					flying.discard();
+					returned.discard();
+				})
+				.thenSucceed();
+	}
+
+	/** A cube turned by 45 degrees, its middle a little to the east of the pellet's way, sends the pellet to the west: one bounce, with its sound. */
+	@GameTest(maxTicks = 40)
+	public void pelletBouncesOffACube(GameTestHelper helper) {
+		room(helper);
+		CubeEntity cube = cube(helper, new BlockPos(3, 1, 4));
+		cube.setPos(cube.getX() + 0.2, cube.getY(), cube.getZ());
+		cube.setYRot(45.0F);
+		List<Packet<?>> sent = sentTo(helper, player(helper, new Vec3(5.5, 4.0, 2.5)));
+		PelletEntity pellet = pellet(helper, new BlockPos(3, 1, 0));
+		double speed = pellet.getDeltaMovement().z;
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, pellet.bounces() > 0, "no bounce at " + helper.relativeVec(pellet.position())))
+				.thenExecute(() -> {
+					check(helper, pellet.bounces() == 1, pellet.bounces() + " bounces");
+					check(helper, pellet.getDeltaMovement().distanceTo(new Vec3(-speed, 0.0, 0.0)) < CLOSE, "it moves " + pellet.getDeltaMovement());
+					check(helper, heard(helper, sent, PortalGunSounds.PELLET_BOUNCE) == 1, "bounce sounds " + heard(helper, sent, PortalGunSounds.PELLET_BOUNCE));
+					pellet.discard();
+				})
+				.thenSucceed();
+	}
+
+	/** A block out of its place sends the pellet back the way it came, with a bounce. */
+	@GameTest(maxTicks = 40)
+	public void pelletTurnsBackFromAGrabbedBlock(GameTestHelper helper) {
+		room(helper);
+		GrabbedBlockEntity block = floatingBlock(helper, new BlockPos(3, 2, 4));
+		PelletEntity pellet = pellet(helper, new BlockPos(3, 2, 0));
+		double speed = pellet.getDeltaMovement().z;
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, pellet.bounces() > 0, "no bounce at " + helper.relativeVec(pellet.position())))
+				.thenExecute(() -> {
+					check(helper, pellet.bounces() == 1 && pellet.getDeltaMovement().z == -speed, pellet.bounces() + " bounces, " + pellet.getDeltaMovement());
+					check(helper, helper.relativeVec(pellet.position()).z < 4.0, "it went into the block: " + helper.relativeVec(pellet.position()));
+					check(helper, !block.isRemoved(), "the block is gone");
+					pellet.discard();
+				})
+				.thenSucceed();
+	}
+
+	/** A pellet flies through a pedestal, which stands as before. */
+	@GameTest(maxTicks = 40)
+	public void pelletIgnoresAPedestal(GameTestHelper helper) {
+		room(helper);
+		GunPedestalEntity pedestal = pedestal(helper, new BlockPos(3, 1, 3));
+		PelletEntity pellet = pellet(helper, new BlockPos(3, 1, 0));
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, helper.relativeVec(pellet.position()).z > 4.5, "the pellet is at " + helper.relativeVec(pellet.position())))
+				.thenExecute(() -> {
+					check(helper, pellet.bounces() == 0 && !pellet.isRemoved(), "the pellet met something");
+					check(helper, !pedestal.isRemoved(), "the pedestal is gone");
+					pellet.discard();
+				})
+				.thenSucceed();
+	}
+
+	/** A radio hit by a pellet is gone but for one item of it; the pellet ends with a loud burst and its launcher waits to fire again. */
+	@GameTest(maxTicks = 40)
+	public void pelletDestroysARadioAndBursts(GameTestHelper helper) {
+		room(helper);
+		RadioEntity radio = new RadioEntity(PortalGunCubes.TEST_RADIO, helper.getLevel());
+		radio.setPos(helper.absoluteVec(new Vec3(3.5, 1.0, 4.5)));
+		helper.getLevel().addFreshEntity(radio);
+		BlockPos launcher = new BlockPos(3, 1, 1);
+		helper.setBlock(launcher, PortalGunEnergy.PELLET_LAUNCHER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.SOUTH));
+		List<Packet<?>> sent = sentTo(helper, player(helper, new Vec3(5.5, 4.0, 2.5)));
+		PelletEntity pellet = PelletEntity.launch(helper.getLevel(), helper.absolutePos(launcher), Direction.SOUTH, helper.absolutePos(launcher));
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, pellet.isRemoved(), "the pellet is at " + helper.relativeVec(pellet.position())))
+				.thenExecute(() -> {
+					check(helper, radio.isRemoved(), "the radio is still there");
+					List<ItemEntity> items = inRoom(helper, ItemEntity.class);
+					check(helper, items.size() == 1 && items.getFirst().getItem().is(PortalGunCubes.RADIO_ITEM)
+							&& items.getFirst().getItem().getCount() == 1, "items " + items);
+					check(helper, inRoom(helper, PelletEntity.class).isEmpty(), "a pellet is left");
+					check(helper, sent.stream().anyMatch(packet -> packet instanceof ClientboundSoundPacket played
+							&& played.getSound().value() == PortalGunSounds.PELLET_BURST && played.getVolume() == 1.0F), "no loud burst");
+					check(helper, helper.getBlockEntity(launcher, PelletDeviceBlockEntity.class).launcher().refire() > 0, "the launcher was not told");
+				})
+				.thenSucceed();
+	}
+
 	private static ChannelKey key(String player) {
 		return new ChannelKey(PortalChannel.SELF, player);
 	}
@@ -227,6 +341,35 @@ public class PortalGunLinksGameTests {
 
 	private static TurretEntity turret(GameTestHelper helper, Kind kind, BlockPos cell, float yaw) {
 		return TurretEntity.place(helper.getLevel(), helper.absolutePos(cell), kind, yaw, PLAIN);
+	}
+
+	/** A weight cube standing in {@code cell}. */
+	private static CubeEntity cube(GameTestHelper helper, BlockPos cell) {
+		return CubeEntity.place(helper.getLevel(), helper.absolutePos(cell), CubeRule.Kind.WEIGHT, 0.0F);
+	}
+
+	private static GunPedestalEntity pedestal(GameTestHelper helper, BlockPos cell) {
+		GunPedestalEntity pedestal = new GunPedestalEntity(PortalGunGear.PEDESTAL, helper.getLevel());
+		pedestal.snapTo(helper.absoluteVec(Vec3.atBottomCenterOf(cell)));
+		helper.getLevel().addFreshEntity(pedestal);
+		return pedestal;
+	}
+
+	/** A gold block out of its place that hangs where it was, in {@code cell}. */
+	private static GrabbedBlockEntity floatingBlock(GameTestHelper helper, BlockPos cell) {
+		helper.setBlock(cell, Blocks.GOLD_BLOCK);
+		GrabbedBlockEntity block = GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(cell));
+		block.setPulled(true);
+		return block;
+	}
+
+	/** A pellet of no launcher that leaves the block at {@code from} to the south. */
+	private static PelletEntity pellet(GameTestHelper helper, BlockPos from) {
+		return PelletEntity.launch(helper.getLevel(), helper.absolutePos(from), Direction.SOUTH, null);
+	}
+
+	private static <T extends Entity> List<T> inRoom(GameTestHelper helper, Class<T> type) {
+		return helper.getLevel().getEntitiesOfClass(type, helper.absoluteAABB(new AABB(0, 0, 0, ROOM, ROOM, ROOM)));
 	}
 
 	/** A stone lying at a place of the test. */

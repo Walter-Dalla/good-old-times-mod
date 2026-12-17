@@ -113,12 +113,13 @@ public final class PortalGunEnergy {
 
 	/**
 	 * The entities whose box, grown by {@link BeamRule#MARGIN} on every side, the line crosses, in any
-	 * order. Only those a click or a blow reaches count, and no arrow: so no dropped item, experience
+	 * order. Only those a click or a blow reaches count, and neither an arrow nor the gun pedestal: so no dropped item, experience
 	 * orb or thrown thing either. A line that starts inside a grown box meets it where it leaves.
 	 */
 	static List<Met> entitiesOnTheWay(Level level, @Nullable Entity except, Vec3 from, Vec3 to) {
 		return level.getEntities(except, new AABB(from, to).inflate(BeamRule.MARGIN),
-				entity -> entity.isPickable() && !entity.isSpectator() && !(entity instanceof AbstractArrow)).stream()
+				entity -> entity.isPickable() && !entity.isSpectator() && !(entity instanceof AbstractArrow)
+						&& !(entity instanceof GunPedestalEntity)).stream()
 				.flatMap(entity -> {
 					AABB box = entity.getBoundingBox().inflate(BeamRule.MARGIN);
 					Optional<Vec3> at = box.contains(from) ? box.clip(to, from) : box.clip(from, to);
