@@ -1,0 +1,5 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Portal Gun cubes recipes
+fb58577a776e08aae2d442b27054de0f9fdc1e0e data/good-old-times/advancement/recipes/redstone/prism_cube.json
+09fd574d5f04c401a69fea64f442e98fb171aa2c data/good-old-times/advancement/recipes/redstone/weight_cube.json
+4e54e98152d139e173e6f6602b5f867e48ff3223 data/good-old-times/recipe/prism_cube.json
+f5f7a84a9f322e1aa8937ffa7563ffd7703c4c02 data/good-old-times/recipe/weight_cube.json
