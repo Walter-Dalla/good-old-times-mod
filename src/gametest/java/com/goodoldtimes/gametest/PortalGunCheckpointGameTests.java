@@ -4,8 +4,11 @@ import java.util.List;
 
 import com.goodoldtimes.portalgun.CheckpointBlockEntity;
 import com.goodoldtimes.portalgun.FixturePayloads;
+import com.goodoldtimes.portalgun.GunPedestalEntity;
 import com.goodoldtimes.portalgun.PortalGun;
+import com.goodoldtimes.portalgun.PortalGunCubes;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
+import com.goodoldtimes.portalgun.PortalGunGear;
 import com.goodoldtimes.portalgun.PortalNetwork;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.CheckpointRule;
@@ -29,6 +32,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -36,6 +41,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -223,6 +229,101 @@ public class PortalGunCheckpointGameTests {
 		checkOptions(helper, CHECKPOINT, Options.DEFAULT);
 		leave(helper, player);
 		helper.succeed();
+	}
+
+	/**
+	 * A player on the block lights a lamp under the stone it stands on. The count already goes down in
+	 * the tick of the last trigger, so the signal is there for 8 more ticks and gone on the 9th.
+	 */
+	@GameTest(maxTicks = 60)
+	public void playerTriggerPowersALampUnderTheBlockAndLetsGo(GameTestHelper helper) {
+		BlockPos checkpoint = CHECKPOINT.above();
+		BlockPos lamp = checkpoint.below(2);
+		helper.setBlock(lamp, Blocks.REDSTONE_LAMP);
+		place(helper, checkpoint).setOptions(triggered(Trigger.PLAYERS));
+		ServerPlayer player = playerAt(helper, checkpoint.above(), GameType.SURVIVAL);
+		int[] after = {0};
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					helper.assertBlockProperty(lamp, RedstoneLampBlock.LIT, true);
+					check(helper, signal(helper, checkpoint), "no signal with the player on it");
+					leave(helper, player);
+				})
+				.thenExecuteFor(CheckpointRule.POWER_TICKS + 2, () -> {
+					boolean expected = after[0] < CheckpointRule.POWER_TICKS - 1;
+					check(helper, signal(helper, checkpoint) == expected, (expected ? "no signal " : "a signal ") + after[0] + " ticks after the last trigger");
+					after[0]++;
+				})
+				.thenWaitUntil(() -> helper.assertBlockProperty(lamp, RedstoneLampBlock.LIT, false))
+				.thenSucceed();
+	}
+
+	/** A pedestal and a radio are no creatures; a cow is. A radio counts for the trigger of any entity, a pedestal does not. */
+	@GameTest(maxTicks = 100)
+	public void livingTriggerIgnoresAPedestalAndARadio(GameTestHelper helper) {
+		CheckpointBlockEntity checkpoint = place(helper, CHECKPOINT);
+		checkpoint.setOptions(triggered(Trigger.LIVING));
+		Vec3 over = Vec3.atBottomCenterOf(CHECKPOINT.above());
+		Entity[] standing = {new GunPedestalEntity(PortalGunGear.PEDESTAL, helper.getLevel()) {
+			/** It would drop at once: a checkpoint, no opaque block, does not hold a pedestal up. */
+			@Override
+			public void tick() {
+			}
+		}};
+		standing[0].snapTo(helper.absoluteVec(over));
+		helper.getLevel().addFreshEntity(standing[0]);
+		helper.startSequence()
+				.thenExecuteFor(4, () -> check(helper, standing[0].isAlive() && !signal(helper, CHECKPOINT), "a pedestal triggers it, or went"))
+				.thenExecute(() -> checkpoint.setOptions(triggered(Trigger.ANY)))
+				.thenExecuteFor(4, () -> check(helper, standing[0].isAlive() && !signal(helper, CHECKPOINT), "a pedestal triggers ANY, or went"))
+				.thenExecute(() -> {
+					standing[0].discard();
+					standing[0] = helper.spawn(PortalGunCubes.TEST_RADIO, over);
+					checkpoint.setOptions(triggered(Trigger.LIVING));
+				})
+				.thenExecuteFor(4, () -> check(helper, standing[0].isAlive() && !signal(helper, CHECKPOINT), "a radio triggers it, or went"))
+				.thenExecute(() -> checkpoint.setOptions(triggered(Trigger.ANY)))
+				.thenExecuteAfter(2, () -> {
+					check(helper, signal(helper, CHECKPOINT), "a radio does not trigger ANY");
+					standing[0].discard();
+					checkpoint.setOptions(triggered(Trigger.LIVING));
+				})
+				.thenExecuteAfter(CheckpointRule.POWER_TICKS + 2, () -> {
+					check(helper, !signal(helper, CHECKPOINT), "the signal stays");
+					standing[0] = helper.spawnWithNoFreeWill(EntityTypes.COW, over);
+				})
+				.thenExecuteAfter(2, () -> check(helper, signal(helper, CHECKPOINT), "a cow does not trigger it"))
+				.thenExecute(() -> standing[0].discard())
+				.thenSucceed();
+	}
+
+	/** With the trigger off neither a player nor a cow gives a signal; nor does a player behind a block set on the checkpoint. */
+	@GameTest(maxTicks = 40)
+	public void triggerOffNeverPowers(GameTestHelper helper) {
+		BlockPos covered = new BlockPos(6, 2, 6);
+		place(helper, CHECKPOINT).setOptions(triggered(Trigger.OFF));
+		place(helper, covered).setOptions(triggered(Trigger.ANY));
+		helper.setBlock(covered.above(), Blocks.GLASS);
+		ServerPlayer player = playerAt(helper, CHECKPOINT.above(), GameType.SURVIVAL);
+		ServerPlayer above = playerAt(helper, covered.above(2), GameType.SURVIVAL);
+		Entity cow = helper.spawnWithNoFreeWill(EntityTypes.COW, Vec3.atBottomCenterOf(CHECKPOINT.above()));
+		helper.startSequence()
+				.thenExecuteFor(15, () -> check(helper, !signal(helper, CHECKPOINT) && !signal(helper, covered), "a signal"))
+				.thenExecute(() -> {
+					leave(helper, player);
+					leave(helper, above);
+					cow.discard();
+				})
+				.thenSucceed();
+	}
+
+	private static Options triggered(Trigger trigger) {
+		return new Options(false, Restore.NONE, false, false, false, trigger);
+	}
+
+	/** Whether the checkpoint at {@code cell} powers the block under it, and that block its neighbours. */
+	private static boolean signal(GameTestHelper helper, BlockPos cell) {
+		return helper.getLevel().hasNeighborSignal(helper.absolutePos(cell.below(2)));
 	}
 
 	private static void answer(GameTestHelper helper, ServerPlayer player, boolean enabled, int restore, boolean portals, boolean devices,

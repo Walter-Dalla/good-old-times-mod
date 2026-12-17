@@ -10,6 +10,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
@@ -17,6 +18,8 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,6 +35,7 @@ import net.minecraft.world.level.redstone.Orientation;
 public class CheckpointBlock extends BaseEntityBlock {
 	private static final float HARDNESS = 0.7F;
 	private static final int LIGHT = 7;
+	private static final int SIGNAL = 15;
 
 	public CheckpointBlock(Properties properties) {
 		super(properties);
@@ -99,8 +103,27 @@ public class CheckpointBlock extends BaseEntityBlock {
 		level.updateNeighborsAt(pos.below(), this, null);
 	}
 
+	/** Redstone dust turns toward it, as toward every device of the original's one block. */
+	@Override
+	protected boolean isSignalSource(BlockState state) {
+		return true;
+	}
+
+	/** Only the block under it is powered; {@code direction} goes from the block that asks to this one. */
+	@Override
+	protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+		return direction == Direction.UP && level.getBlockEntity(pos) instanceof CheckpointBlockEntity checkpoint && checkpoint.isPowering()
+				? SIGNAL : 0;
+	}
+
 	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return new CheckpointBlockEntity(pos, state);
+	}
+
+	@Override
+	public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+		return level.isClientSide() ? null
+				: createTickerHelper(type, PortalGunFixtures.TEST_CHECKPOINT_BLOCK_ENTITY, CheckpointBlockEntity::serverTick);
 	}
 }

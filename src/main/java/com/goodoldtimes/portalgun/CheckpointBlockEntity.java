@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.goodoldtimes.portalgun.rule.CheckpointRule;
+import com.goodoldtimes.portalgun.rule.CheckpointRule.Kind;
 import com.goodoldtimes.portalgun.rule.CheckpointRule.Options;
 import com.goodoldtimes.portalgun.rule.CheckpointRule.Restore;
 import com.goodoldtimes.portalgun.rule.CheckpointRule.Trigger;
@@ -13,11 +14,15 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -57,6 +62,64 @@ public class CheckpointBlockEntity extends BlockEntity {
 	public void setOptions(Options options) {
 		this.options = options;
 		setChanged();
+	}
+
+	/** Whether it powers the block under it. */
+	boolean isPowering() {
+		return powering;
+	}
+
+	/** Looks at what is over it: that may start the pulse, which goes down already in the same tick. */
+	static void serverTick(Level level, BlockPos pos, BlockState state, CheckpointBlockEntity checkpoint) {
+		List<Entity> column = checkpoint.column(level);
+		if (CheckpointRule.powers(checkpoint.options.trigger(), column.stream().map(CheckpointBlockEntity::kind).toList())) {
+			checkpoint.powerTimeout = CheckpointRule.POWER_TICKS;
+			checkpoint.setPowering(level, true);
+		}
+		if (checkpoint.powering) {
+			checkpoint.powerTimeout--;
+			checkpoint.setChanged();
+			if (checkpoint.powerTimeout == 0) {
+				checkpoint.setPowering(level, false);
+			}
+		}
+	}
+
+	/** The entities in the cell over the block, and in the next one when that has no collision either; none when the first has. */
+	private List<Entity> column(Level level) {
+		BlockPos first = worldPosition.above();
+		if (!isClear(level, first)) {
+			return List.of();
+		}
+		AABB box = new AABB(first);
+		return level.getEntities(null, isClear(level, first.above()) ? box.expandTowards(0.0, 1.0, 0.0) : box);
+	}
+
+	private static boolean isClear(Level level, BlockPos pos) {
+		return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+	}
+
+	/** What {@code entity} is to the trigger. */
+	private static Kind kind(Entity entity) {
+		return switch (entity) {
+			case Player player -> Kind.PLAYER;
+			case GunPedestalEntity pedestal -> Kind.PEDESTAL;
+			case RadioEntity radio -> Kind.RADIO;
+			case PortalProjectileEntity shot -> Kind.SHOT;
+			case LivingEntity living -> Kind.LIVING;
+			default -> Kind.OTHER;
+		};
+	}
+
+	/** Starts or ends the pulse; the neighbours of this block and of the one under it hear of a change. */
+	private void setPowering(Level level, boolean powering) {
+		if (this.powering == powering) {
+			return;
+		}
+		this.powering = powering;
+		setChanged();
+		level.updateNeighborsAt(worldPosition, getBlockState().getBlock(), null);
+		level.updateNeighborsAt(worldPosition.below(), getBlockState().getBlock(), null);
 	}
 
 	/** Takes the options of the first checkpoint beside it, if there is one. */
