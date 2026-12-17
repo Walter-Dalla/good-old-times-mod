@@ -13,7 +13,7 @@ The `build` key of § Commands; it also runs `test` [build.gradle]
 ## Tests
 Area: `scripts/gw test --tests "<filter>" -q` [gradle: test task]
 Suite: the `suite` key of § Commands (JUnit 5, no game bootstrap: rules under test import no Minecraft class) [build.gradle]
-In-world, per item: `scripts/gw runGameTest -Pgametest=<GameTestClass> -q` runs only that class of `src/gametest/java/com/goodoldtimes/gametest/` (about 17 s); a value with `:` is the id glob itself, quoted (`'-Pgametest=good-old-times-gametest:forestry_*'`); a selection that matches no test fails the run [build.gradle: loom.runs.gameTest] In-world, whole suite: only inside the `build` key (end of lane, integration tip, final QA), never filtered and never through `scripts/gw` [owner 2026-12-15]
+In-world, per item: `scripts/gw runGameTest -Pgametest=<GameTestClass> -q` runs only that class of `src/gametest/java/com/goodoldtimes/gametest/` (about 17 s); a value with `:` is the id glob itself, quoted (`'-Pgametest=good-old-times-gametest:forestry_*'`); a selection that matches no test fails the run [build.gradle: loom.runs.gameTest] In-world, whole suite: only inside the `build` key (end of lane, integration tip, final QA), never filtered and never through `scripts/gw` [owner 2026-12-15] A lane that touches `src/gametest/` ends with the `build` key, a mechanical one included: a class the loader cannot create breaks every gametest [retro forestry-cultivation]
 `scripts/gw <gradle arguments>` is `./gradlew` with the JDK set. When the files git does not ignore and the arguments equal those of a green run in this checkout, it prints `gw: not run again, same files and arguments as the green run of <time> (--fresh forces it)` and exits 0: that line is the evidence, go on. A red is always run again [scripts/gw]
 `docs/harness/testing.md` — read before writing or repairing a test: gametest traps, closed tables a new id or recipe must join, reading counts and red runs [retros]
 
@@ -29,7 +29,7 @@ Registry ids (`<modid>:<path>` of blocks, items, block entities, menus, recipe t
 
 ## Union files
 `src/main/resources/assets/*/lang/*.json` `src/main/resources/fabric.mod.json` [owner]
-`src/main/generated/**` — never hand-merged: on conflict take either side and re-run `runDatagen`, then add the result [retro ic2-machines]
+`src/main/generated/**` — never hand-merged: on conflict take either side and re-run `runDatagen`, then add the result [retro ic2-machines]; `tools/finish-merge.sh`, run at the worktree root, finishes a merge whose conflicts are only lang and generated files [retro forestry-cultivation]
 
 ## Protected files
 `CLAUDE.md`, `.claude/`, `docs/fabric-delta/`, `docs/design/`, `docs/harness/`, `docs/modpack/README.md`, `docs/GLOSSARIO.md`, `gradle.properties`, `scripts/` [owner]
