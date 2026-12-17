@@ -89,7 +89,6 @@ Regra em `GrabRule`. A tecla de agarrar alterna: sem nada preso, tenta pegar o q
 Diferenças em relação ao original:
 
 - **Passo do movimento.** O original refazia a velocidade a cada quadro desenhado, multiplicando a distância pela fração do tique em que o quadro caía: o resultado dependia da taxa de quadros. Aqui ela é refeita a cada tique do servidor, com a média dessa fração, 0,5.
-- **Bloco com entidade de bloco** (a fornalha, por exemplo) só é pego quando a lista de permitidos o nomeia; o original pegava qualquer um que fosse cubo inteiro. Com as opções do modpack não há diferença.
 - **A lista** nomeia blocos pela identidade de hoje, sem os números de variação da 1.2.5.
 
 ## Portal lunar

@@ -25,19 +25,19 @@ class GrabRuleTest {
 		return caught;
 	}
 
-	private static boolean packBlock(String id, boolean bedrock, boolean own, boolean blockEntity, boolean cube, boolean special) {
-		return GrabRule.canGrabBlock(GrabRule.GRAB_BLOCK_WHITELIST, GrabRule.GRAB_BLOCK_LIST, id, bedrock, own, blockEntity, cube, special);
+	private static boolean packBlock(String id, boolean bedrock, boolean own, boolean cube, boolean special) {
+		return GrabRule.canGrabBlock(GrabRule.GRAB_BLOCK_WHITELIST, GrabRule.GRAB_BLOCK_LIST, id, bedrock, own, cube, special);
 	}
 
 	@Test
 	void packValuesGrabOnlyAGrabbedBlock() {
 		assertEquals(EnumSet.of(Kind.GRABBED_BLOCK), caught(GrabRule.GRAB_ENTITY_MODE));
-		assertFalse(packBlock("minecraft:stone", false, false, false, true, false), "full cube");
-		assertFalse(packBlock("minecraft:glass", false, false, false, false, true), "special block");
-		assertFalse(packBlock("minecraft:furnace", false, false, true, true, false), "block entity");
-		assertFalse(packBlock("minecraft:bedrock", true, false, false, true, false), "bedrock");
-		assertFalse(packBlock("good-old-times:launch_plate", false, true, true, true, false), "own block");
-		assertFalse(packBlock("minecraft:torch", false, false, false, false, false), "not a cube");
+		assertFalse(packBlock("minecraft:stone", false, false, true, false), "full cube");
+		assertFalse(packBlock("minecraft:glass", false, false, false, true), "special block");
+		assertFalse(packBlock("minecraft:furnace", false, false, true, false), "furnace");
+		assertFalse(packBlock("minecraft:bedrock", true, false, true, false), "bedrock");
+		assertFalse(packBlock("good-old-times:launch_plate", false, true, true, false), "own block");
+		assertFalse(packBlock("minecraft:torch", false, false, false, false), "not a cube");
 	}
 
 	@Test
@@ -72,22 +72,22 @@ class GrabRuleTest {
 
 	@Test
 	void withTheWhitelistOffAFullCubeIsLifted() {
-		assertTrue(GrabRule.canGrabBlock(false, Set.of(), "minecraft:stone", false, false, false, true, false));
-		assertTrue(GrabRule.canGrabBlock(false, Set.of(), "minecraft:cake", false, false, false, false, true));
-		assertFalse(GrabRule.canGrabBlock(false, Set.of(), "minecraft:bedrock", true, false, false, true, false), "bedrock");
-		assertFalse(GrabRule.canGrabBlock(false, Set.of(), "good-old-times:cube_vent", false, true, false, true, false), "own block");
-		assertFalse(GrabRule.canGrabBlock(false, Set.of(), "minecraft:torch", false, false, false, false, false), "not a cube");
-		assertFalse(GrabRule.canGrabBlock(false, STONE_LISTED, "minecraft:stone", false, false, false, true, false), "the list refuses");
-		assertFalse(GrabRule.canGrabBlock(false, Set.of(), "minecraft:furnace", false, false, true, true, false), "block entity, not listed");
+		assertTrue(GrabRule.canGrabBlock(false, Set.of(), "minecraft:stone", false, false, true, false));
+		assertTrue(GrabRule.canGrabBlock(false, Set.of(), "minecraft:cake", false, false, false, true));
+		assertFalse(GrabRule.canGrabBlock(false, Set.of(), "minecraft:bedrock", true, false, true, false), "bedrock");
+		assertFalse(GrabRule.canGrabBlock(false, Set.of(), "good-old-times:cube_vent", false, true, true, false), "own block");
+		assertFalse(GrabRule.canGrabBlock(false, Set.of(), "minecraft:torch", false, false, false, false), "not a cube");
+		assertFalse(GrabRule.canGrabBlock(false, STONE_LISTED, "minecraft:stone", false, false, true, false), "the list refuses");
+		assertTrue(GrabRule.canGrabBlock(false, Set.of(), "minecraft:furnace", false, false, true, false), "a block entity changes nothing");
 	}
 
 	@Test
 	void withTheWhitelistOnOnlyAListedBlockIsLifted() {
-		assertTrue(GrabRule.canGrabBlock(true, STONE_LISTED, "minecraft:stone", false, false, false, true, false));
-		assertFalse(GrabRule.canGrabBlock(true, STONE_LISTED, "minecraft:dirt", false, false, false, true, false));
-		assertTrue(GrabRule.canGrabBlock(true, Set.of("minecraft:furnace"), "minecraft:furnace", false, false, true, true, false),
+		assertTrue(GrabRule.canGrabBlock(true, STONE_LISTED, "minecraft:stone", false, false, true, false));
+		assertFalse(GrabRule.canGrabBlock(true, STONE_LISTED, "minecraft:dirt", false, false, true, false));
+		assertTrue(GrabRule.canGrabBlock(true, Set.of("minecraft:furnace"), "minecraft:furnace", false, false, true, false),
 				"a listed block with a block entity");
-		assertFalse(GrabRule.canGrabBlock(true, Set.of("minecraft:bedrock"), "minecraft:bedrock", true, false, false, true, false),
+		assertFalse(GrabRule.canGrabBlock(true, Set.of("minecraft:bedrock"), "minecraft:bedrock", true, false, true, false),
 				"bedrock even when listed");
 	}
 

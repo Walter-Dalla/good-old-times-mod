@@ -82,21 +82,19 @@ public final class GrabRule {
 	/**
 	 * Whether the key lifts a block; the caller has checked that the player holds a portal gun.
 	 *
-	 * @param whitelist      {@link #GRAB_BLOCK_WHITELIST}: on, only a block of {@code list} is
-	 *                       lifted; off, any block but those of {@code list}
-	 * @param list           block ids, {@link #GRAB_BLOCK_LIST}
-	 * @param ownBlock       a block of this mod, never lifted
-	 * @param hasBlockEntity lifted only when the whitelist names it
-	 * @param fullCube       an opaque full cube
-	 * @param special        glass, glowstone, cake or TNT, accepted besides full cubes
+	 * @param whitelist {@link #GRAB_BLOCK_WHITELIST}: on, only a block of {@code list} is
+	 *                  lifted; off, any block but those of {@code list}
+	 * @param list      block ids, {@link #GRAB_BLOCK_LIST}
+	 * @param ownBlock  a block of this mod, never lifted
+	 * @param fullCube  an opaque full cube
+	 * @param special   glass, glowstone, cake or TNT, accepted besides full cubes
 	 */
 	public static boolean canGrabBlock(boolean whitelist, Set<String> list, String blockId, boolean bedrock, boolean ownBlock,
-			boolean hasBlockEntity, boolean fullCube, boolean special) {
+			boolean fullCube, boolean special) {
 		if (bedrock || ownBlock || !(fullCube || special)) {
 			return false;
 		}
-		boolean listed = list.contains(blockId);
-		return whitelist ? listed : !listed && !hasBlockEntity;
+		return list.contains(blockId) == whitelist;
 	}
 
 	/**
