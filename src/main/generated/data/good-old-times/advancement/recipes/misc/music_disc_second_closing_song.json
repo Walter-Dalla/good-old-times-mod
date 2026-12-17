@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_closing_song": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:music_disc_closing_song"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:music_disc_second_closing_song"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_closing_song"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:music_disc_second_closing_song"
+    ]
+  }
+}

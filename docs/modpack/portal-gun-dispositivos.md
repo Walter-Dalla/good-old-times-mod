@@ -129,6 +129,7 @@ Três cubos: o de peso, o amigo e o prisma. São entidades de 0,925 de lado, só
 - **Colocar.** No centro da célula diante da face clicada (sobre uma camada de neve ou grama baixa, na própria célula dela), virado para o quarto de volta mais próximo da rotação do jogador, mais 0,1°. Exatamente a 45° arredonda para o lado do zero.
 - **Queda.** A cada tique o cubo se move com a velocidade que tem; depois a vertical perde 0,04 e as três componentes são multiplicadas por 0,98. Em 20 tiques de queda livre desce cerca de 6,63 blocos.
 - **Contato.** Ao encostar em algo ganha um giro sorteado de 0 a 22° por tique, para um lado ou para o outro, somado à rotação e à inclinação. No chão, um cubo comum para de girar, a inclinação cai a 0,8 do valor a cada tique e cada componente da velocidade é multiplicada por um sorteio próprio entre 0 e 0,8.
+- **Empurrar.** A cada tique o cubo e cada entidade empurrável ao alcance (a sua caixa mais 0,05 e mais a velocidade) se afastam, menos quem está em cima dele e o cubo em que ele se apoia. Uma criatura a até 0,2 dele também o empurra, como na 1.2.5: hoje uma criatura só empurra o que se sobrepõe a ela, o que nunca acontece com um cubo sólido. Ele mesmo é parado por qualquer entidade.
 - **Golpes.** Dano nenhum o destrói: cada golpe lhe dá um pulinho (0,1 para cima) e conta; o quinto, sem pausa de 20 tiques entre eles, o solta como item, com três nuvens de fumaça.
 - **Cubo amigo.** Um cubo de peso clicado com uma papoula vira amigo (gasta a papoula). Clicado, o cubo amigo solta 11 corações. Um item de cubo amigo no inventário do jogador cura 1 ponto de vida a cada 100 tiques; ter vários não cura mais.
 - **Corante ciano.** Faz o cubo quicar (gasta o corante). A cada contato ele recebe uma velocidade nova: a vertical sorteada entre −1 e 1; as horizontais, cada uma um sorteio de 0 a 1 vezes o seno (x) ou o cosseno (z) da inclinação, cujo número em graus o original usa como se fosse radianos. Ao sair do contato toca o som de quique. Água acaba com o efeito. Num cubo amigo, o clique responde com os corações e o corante não é usado.
@@ -140,7 +141,9 @@ Três cubos: o de peso, o amigo e o prisma. São entidades de 0,925 de lado, só
 
 Regra em `CubeRule.Vent`.
 
-Um bloco inteiro pendurado sob um bloco opaco, um por tipo de cubo, que guarda um cubo pronto e o solta com redstone. Não se coloca clicando numa face de cima. Sem o bloco de cima, ou quebrado, cai como item e some com os seus dois cubos, o guardado e o solto.
+Um bloco inteiro pendurado sob um bloco opaco, um por tipo de cubo, que guarda um cubo pronto e o solta com redstone. Não se coloca clicando numa face de cima. Sem o bloco de cima, ou quebrado, cai como item e some com os seus dois cubos, o guardado e o solto. O item cai de qualquer remoção do bloco, também da quebra por um jogador no criativo, e uma vez só; no lugar do cubo solto, ou onde ele acabou, saem cinco nuvens de fumaça.
+
+Dureza 0,7, som de metal, luz 7. Não conta como bloco opaco: o redstone não o atravessa. Areia, areia vermelha ou cascalho logo acima cai quando um vizinho muda, e o duto vai junto. O cubo guardado fica dentro da célula do duto, a 0,1 do fundo, com 0,05 de lado; solto, volta ao tamanho inteiro e cai pelo fundo.
 
 - **Ciclo**, contado do tique em que começa:
 
@@ -152,10 +155,10 @@ Um bloco inteiro pendurado sob um bloco opaco, um por tipo de cubo, que guarda u
 | 40 | o duto aparece fechado |
 | 50 | um cubo novo é guardado e o duto fica parado |
 
-- **Começa** quando o sinal de redstone aparece com o duto parado: o cubo solto antes, se ainda existe, é destruído com cinco nuvens de fumaça. Também começa quando o sinal continua presente, o duto está parado e o cubo solto deixou de existir: um duto sempre ligado repõe o cubo perdido.
+- **Começa** quando o sinal de redstone aparece com o duto parado: o cubo solto antes, se ainda existe, é destruído com cinco nuvens de fumaça; se já tinha deixado de existir, a fumaça sai onde ele esteve por último. Também começa quando o sinal continua presente, o duto está parado e o cubo solto deixou de existir: um duto sempre ligado repõe o cubo perdido.
 - **Durante o ciclo** o sinal não é olhado: um pulso que acaba e volta antes do fim não começa outro.
 - Parado e sem cubo guardado, o duto cria um.
-- O instante do ciclo não é gravado: ao recarregar o mundo, o duto volta parado.
+- O instante do ciclo não é gravado: ao recarregar o mundo, o duto volta parado. Cada cubo grava a posição do seu duto e volta a ele: o que está dentro é o guardado, o de fora é o solto; um cubo a mais, ou sem duto, some. Enquanto o pedaço do mundo em que está o duto não carrega, o cubo fica como está.
 
 ## Botas de queda
 
@@ -167,8 +170,8 @@ Uma placa fina presa à face lateral de um bloco opaco. Fica acesa enquanto o bl
 
 ## Rádio
 
-Uma caixinha de 0,4 bloco, colocada virada conforme o jogador em passos de 45°. Ligada (o estado inicial), toca em sequência 22 trechos de um segundo, um a cada 20 tiques, e recomeça. Um clique desliga; ao religar, volta ao primeiro trecho. Qualquer dano a solta como item. Desligado no pacote: rádio invencível.
+Uma caixinha de 0,4 bloco, colocada virada para o jogador: a rotação dele ao passo de 45° mais próximo, menos 180°. Cai com a gravidade de uma criatura e ninguém a empurra. Ligada (o estado inicial), toca em sequência 22 trechos de um segundo, um a cada 20 tiques, e recomeça. Um clique desliga; ao religar, volta ao primeiro trecho. Qualquer dano a solta como item, menos o do fogo, que não lhe faz nada; a lava conta como dano. Desligado no pacote: rádio invencível.
 
 ## Discos
 
-Três discos para a vitrola: a canção de encerramento, a melodia do rádio e a segunda canção de encerramento. O Cubo Amigo derretido na fornalha dá o primeiro; o primeiro derretido dá o segundo; dois do primeiro, juntos na bancada, dão o terceiro.
+Três discos para a vitrola: a canção de encerramento, a melodia do rádio e a segunda canção de encerramento. O Cubo Amigo derretido na fornalha dá o primeiro; o primeiro derretido dá o segundo; dois do primeiro, juntos na bancada, dão o terceiro. Nenhum dos dois derretimentos dá experiência: a 1.2.5 não a dava. O rádio leva três barras de ferro sobre ferro, disco da melodia e ferro.

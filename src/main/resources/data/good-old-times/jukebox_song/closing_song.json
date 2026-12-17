@@ -1,0 +1,8 @@
+{
+  "comparator_output": 1,
+  "description": {
+    "translate": "jukebox_song.good-old-times.closing_song"
+  },
+  "length_in_seconds": 176.48,
+  "sound_event": "good-old-times:portalgun.disc_closing_song"
+}
