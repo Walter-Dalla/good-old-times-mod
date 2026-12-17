@@ -4,6 +4,7 @@ import com.goodoldtimes.client.ClientRegistries;
 import com.goodoldtimes.forestry.ForestryMills;
 import com.goodoldtimes.forestry.ForestryPlanters;
 
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.core.WritableRegistry;
@@ -20,5 +21,8 @@ final class ForestryFarmsClient {
 		BlockEntityRenderers.register(renderers, ForestryMills.FORESTER_ENTITY, context -> new MillRenderer());
 		BlockEntityRenderers.register(renderers, ForestryMills.RAINMAKER_ENTITY, context -> new MillRenderer());
 		BlockEntityRenderers.register(renderers, ForestryMills.TREETAP_ENTITY, context -> new MillRenderer());
+		WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> screens = ClientRegistries.menuScreens();
+		MenuScreens.register(screens, ForestryPlanters.MENU, PlanterScreen::new);
+		MenuScreens.register(screens, ForestryMills.FORESTER_MENU, ForesterScreen::new);
 	}
 }

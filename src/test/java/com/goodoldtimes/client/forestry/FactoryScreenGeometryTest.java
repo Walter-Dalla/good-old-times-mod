@@ -39,6 +39,15 @@ class FactoryScreenGeometryTest {
 	}
 
 	@Test
+	void farmTitlesAtSixtySeventyFiveAndSixtyFive() {
+		assertEquals(60, FactoryScreenGeometry.FARM_WIDE_TITLE_X);
+		assertEquals(75, FactoryScreenGeometry.FARM_NARROW_TITLE_X);
+		assertEquals(65, FactoryScreenGeometry.FORESTER_TITLE_X);
+		assertEquals(8, FactoryScreenGeometry.FARM_INVENTORY_LABEL_X);
+		assertEquals(72, FactoryScreenGeometry.FARM_INVENTORY_LABEL_Y);
+	}
+
+	@Test
 	void gaugeOrigins() {
 		assertEquals(new Gauge(53, 17), FactoryScreenGeometry.BOTTLER_GAUGE);
 		assertEquals(new Gauge(53, 17), FactoryScreenGeometry.RAIN_TANK_GAUGE);
