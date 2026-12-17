@@ -125,8 +125,9 @@ Regra em `MoonRule`. Um tiro dado enquanto se olha para a lua é um tiro comum e
   - **Entidades.** Uma vez em 15 tiques, sorteada, toda entidade a até 7,5 do centro, na frente do portal e à vista dele passa a ser puxada, jogadores também. O projétil da arma não é puxado. A vista parte do meio do portal, encostado no apoio, e qualquer bloco com contorno a tampa, até grama. Uma criatura que passa a ser puxada faz o seu som uma vez em 25.
   - **Movimento.** A cada tique a velocidade da coisa puxada é trocada: em cada eixo, (distância até o centro da célula − velocidade atual) / 10, e o resultado vezes 7,5 / distância. Na vertical, a distância do eixo é medida do meio da caixa; a distância do divisor é a da posição da entidade. Distância zero conta como um centésimo do raio. Quem passa de 7,5 deixa de ser puxado. Quando um dos dois portais fecha, tudo é solto, e os blocos caem e voltam a ser blocos.
 - **Chegada.** Uma coisa que entra no portal como em qualquer outro, ou chega a 1 bloco do centro da célula:
-  - se não é jogador, desaparece;
-  - se é jogador, fica com 1 de vida e recebe 20 de dano (mortal sem proteção), sobe 400 blocos com velocidade vertical 1 e distância de queda −250; a câmera vira para a lua, com um zoom que entra em 9 tiques e sai em 21.
+  - o projétil da arma, o pedestal da arma, um quadro e o que um jogador segura não chegam: ficam encostados no portal;
+  - se não é jogador, desaparece, sem item, sem som e sem avisar ninguém: o lançador de uma esfera de energia não dispara de novo por causa dela;
+  - se é jogador, fica com 1 de vida e recebe 20 de dano (mortal sem proteção), sobe 400 blocos com velocidade vertical 1 e distância de queda −250; a câmera vira para a lua com a vista ampliada 9 vezes de uma vez, que volta 0,4 por tique (relógio de 21). Um zoom que já estava ligado continua ligado: abaixo de 5 ele puxa a ampliação de volta para 5.
 - **Proteção contra mortes em sequência.** Se o jogador morre da chegada e o seu ponto de renascimento (a cama ou, sem ela, o do mundo) fica a até 8 blocos do portal que o puxou, o portal lunar fecha.
 
 Diferenças em relação ao original:

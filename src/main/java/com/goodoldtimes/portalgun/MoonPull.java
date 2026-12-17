@@ -10,11 +10,15 @@ import com.goodoldtimes.portalgun.rule.MoonRule;
 import com.goodoldtimes.portalgun.rule.PlacementRule;
 import com.goodoldtimes.portalgun.rule.PortalPlane;
 import com.goodoldtimes.portalgun.rule.ProjectileRule.Point;
+import com.goodoldtimes.portalgun.rule.TravelRule;
+
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,6 +29,8 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.GameMasterBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -34,7 +40,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 /**
  * What one cell of a portal linked to a moon portal pulls toward it, on the server
  * ({@code docs/modpack/portal-gun-portais.md}, section "Portal lunar"; numbers in {@link MoonRule}):
- * blocks, which fly as {@link GrabbedBlockEntity}, and entities, players too. Kept by the cell's
+ * blocks, which fly as {@link GrabbedBlockEntity}, and entities, players too; and what happens to what
+ * reaches it. Kept by the cell's
  * {@link PortalBlockEntity} and never saved: after a reload everything is found again.
  *
  * <p>Cost: each cell draws {@link MoonRule#PICKS} block positions a tick and traces a ray only to those
@@ -65,6 +72,9 @@ final class MoonPull {
 	/** One tick of the cell, which is linked to a moon portal. */
 	void tick(ServerLevel level) {
 		MoonPull other = other(level);
+		if (!arrivals(level, other)) {
+			return;
+		}
 		if (other != null) {
 			pickBlocks(level);
 			if (level.getRandom().nextInt(MoonRule.ENTITY_SCAN_ODDS) == 0) {
@@ -72,6 +82,71 @@ final class MoonPull {
 			}
 		}
 		pull(level, other);
+	}
+
+	/**
+	 * What passes the portal as it would pass any other, or is near the cell's centre in its column, has
+	 * arrived, pulled or not: a player is sent up, anything else is gone, with no item and no sound. A
+	 * shot, a pedestal, a painting and what a player holds stay.
+	 *
+	 * @return false when an arrival closed the moon portal
+	 */
+	private boolean arrivals(ServerLevel level, @Nullable MoonPull other) {
+		BlockPos cell = portal.getBlockPos();
+		PortalPlane plane = portal.plane();
+		TravelRule.Column column = TravelRule.column(plane, cell.getX(), cell.getY(), cell.getZ());
+		AABB box = new AABB(column.minX(), column.minY(), column.minZ(), column.maxX(), column.maxY(), column.maxZ());
+		Vec3 centre = centre();
+		for (Entity entity : level.getEntities((Entity) null, box, MoonPull::arrives)) {
+			Vec3 speed = PortalTravel.movement(entity);
+			AABB body = entity.getBoundingBox();
+			if (!TravelRule.passes(plane, cell.getX(), cell.getY(), cell.getZ(),
+					new TravelRule.Body(body.minX, body.minY, body.minZ, body.maxX, body.maxY, body.maxZ, speed.x, speed.y, speed.z))
+					&& position(entity).distanceTo(centre) > MoonRule.ARRIVAL) {
+				continue;
+			}
+			pulled.remove(entity);
+			if (other != null) {
+				other.pulled.remove(entity);
+			}
+			if (entity instanceof ServerPlayer player) {
+				sendUp(level, player, speed);
+				if (player.isDeadOrDying() && respawnsBeside(level, player)) {
+					PortalNetwork.of(level).closeColour(level, portal.key(), portal.colour().other());
+					return false;
+				}
+			} else {
+				entity.discard();
+			}
+		}
+		return true;
+	}
+
+	private static boolean arrives(Entity entity) {
+		return PortalTravel.travels(entity) && !(entity instanceof GunPedestalEntity) && !GrabHolding.isHeld(entity)
+				&& !(entity instanceof Player player && player.isDeadOrDying());
+	}
+
+	/** One point of health and a blow that takes it, unless something protects the player, who flies up high. */
+	private static void sendUp(ServerLevel level, ServerPlayer player, Vec3 speed) {
+		player.setHealth(1.0F);
+		player.hurtServer(level, level.damageSources().generic(), MoonRule.PLAYER_DAMAGE);
+		player.teleport(new TeleportTransition(level, player.position().add(0.0, MoonRule.PLAYER_LIFT, 0.0),
+				new Vec3(speed.x, MoonRule.PLAYER_RISE, speed.z), player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
+		// Until the client reports again, the server reads the speed the player leaves with.
+		player.setKnownMovement(player.getDeltaMovement());
+		player.fallDistance = MoonRule.PLAYER_FALL_DISTANCE;
+		if (ServerPlayNetworking.canSend(player, PortalGunActions.MoonPayload.TYPE)) {
+			ServerPlayNetworking.send(player, new PortalGunActions.MoonPayload());
+		}
+	}
+
+	/** Whether the player comes back to life near enough to be pulled in again: at their own respawn point or the world's. */
+	private boolean respawnsBeside(ServerLevel level, ServerPlayer player) {
+		ServerPlayer.RespawnConfig own = player.getRespawnConfig();
+		LevelData.RespawnData respawn = own == null ? level.getRespawnData() : own.respawnData();
+		return respawn.dimension() == level.dimension()
+				&& centre().distanceTo(Vec3.atLowerCornerOf(respawn.pos())) <= MoonRule.RESPAWN_GUARD;
 	}
 
 	/** Lets everything go, the pulled blocks falling from where they are. */

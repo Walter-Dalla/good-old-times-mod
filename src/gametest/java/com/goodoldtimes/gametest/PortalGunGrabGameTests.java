@@ -11,12 +11,15 @@ import com.goodoldtimes.portalgun.CubeEntity;
 import com.goodoldtimes.portalgun.FaceDeviceBlock;
 import com.goodoldtimes.portalgun.GrabHolding;
 import com.goodoldtimes.portalgun.GrabbedBlockEntity;
+import com.goodoldtimes.portalgun.GunPedestalEntity;
+import com.goodoldtimes.portalgun.PelletEntity;
 import com.goodoldtimes.portalgun.PortalBlockEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunActions;
 import com.goodoldtimes.portalgun.PortalGunCubes;
 import com.goodoldtimes.portalgun.PortalGunEnergy;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
+import com.goodoldtimes.portalgun.PortalGunGear;
 import com.goodoldtimes.portalgun.PortalGunGrab;
 import com.goodoldtimes.portalgun.PortalGunItem;
 import com.goodoldtimes.portalgun.PortalGunSounds;
@@ -46,6 +49,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
@@ -60,6 +64,8 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.clock.ClockTimeMarker;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.clock.WorldClock;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
@@ -81,6 +87,7 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -1000,6 +1007,131 @@ public class PortalGunGrabGameTests {
 			check(helper, grabbed.state().is(Blocks.END_PORTAL_FRAME), "it carries " + grabbed.state());
 			helper.succeed();
 		});
+	}
+
+	/** A cow two blocks from the portal is pulled in and is gone, with nothing dropped. */
+	@GameTest(maxTicks = 800)
+	public void cowReachingTheMoonPortalIsRemoved(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = moonLinkedGround(helper, network, "moonCowIn");
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(5, 2, 4));
+		helper.succeedWhen(() -> {
+			check(helper, cow.isRemoved(), "the cow is at " + cow.position());
+			network.closeKey(helper.getLevel(), key);
+			check(helper, !cow.isDeadOrDying() && items(helper).isEmpty(), "it died or dropped " + items(helper));
+		});
+	}
+
+	/** A pellet that reaches the portal is gone and its launcher is not told: no refire delay starts. */
+	@GameTest(maxTicks = 60)
+	public void pelletReachingTheMoonPortalDoesNotRefireItsLauncher(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		ChannelKey key = moonLinkedGround(helper, network, "moonPellet");
+		// Out of the pull: behind the floor.
+		BlockPos launcher = new BlockPos(3, 0, 4);
+		helper.setBlock(launcher, PortalGunEnergy.PELLET_LAUNCHER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.DOWN));
+		PelletEntity pellet = PelletEntity.launch(level, helper.absolutePos(new BlockPos(3, 4, 4)), Direction.DOWN, helper.absolutePos(launcher));
+		helper.succeedWhen(() -> {
+			check(helper, pellet.isRemoved(), "the pellet is at " + pellet.position());
+			network.closeKey(level, key);
+			int refire = data(helper, launcher).getIntOr("release_timer", -1);
+			check(helper, refire == 0 && pellet.bounces() == 0, "refire " + refire + ", bounces " + pellet.bounces());
+		});
+	}
+
+	/** A pedestal standing in the portal and a block a player holds in it stay. */
+	@GameTest(maxTicks = 60)
+	public void pedestalAndHeldBlockStayInTheMoonPortal(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		ServerPlayer player = holder(helper);
+		GrabbedBlockEntity held = flying(helper, player);
+		toggle(helper, player);
+		ChannelKey key = moonLinkedGround(helper, network, "moonStay");
+		GunPedestalEntity pedestal = helper.spawn(PortalGunGear.PEDESTAL, new Vec3(3.5, 2.0, 4.5));
+		held.setPos(helper.absoluteVec(new Vec3(3.5, 2.1, 5.5)));
+		helper.runAfterDelay(2, () -> {
+			boolean stayed = !held.isRemoved() && GrabHolding.isHeld(held);
+			held.discard();
+			remove(helper, player);
+			helper.runAfterDelay(30, () -> {
+				network.closeKey(level, key);
+				check(helper, stayed, "the held block went");
+				check(helper, !pedestal.isRemoved(), "the pedestal went");
+				pedestal.discard();
+				helper.succeed();
+			});
+		});
+	}
+
+	/** A player in the portal dies of the blow and is 400 blocks up, the fall distance far below zero. */
+	@GameTest(maxTicks = 40)
+	public void playerReachingItIsLiftedAndHurt(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = moonLinkedGround(helper, network, "moonPlayer");
+		ServerPlayer player = arriving(helper, 100);
+		double height = player.getY();
+		helper.runAfterDelay(3, () -> guarded(helper, player, () -> {
+			int mask = network.mask(key);
+			network.closeKey(helper.getLevel(), key);
+			check(helper, player.isDeadOrDying(), "health " + player.getHealth());
+			check(helper, Math.abs(player.getY() - height - MoonRule.PLAYER_LIFT) < 5.0, "from " + height + " to " + player.getY());
+			check(helper, player.fallDistance < MoonRule.PLAYER_FALL_DISTANCE + 5.0, "fall distance " + player.fallDistance);
+			check(helper, mask == 3, "the moon portal closed, with the respawn point far away: mask " + mask);
+			remove(helper, player);
+			helper.succeed();
+		}));
+	}
+
+	/** A player nothing can hurt that much goes up with the one point of health left; the moon portal stays. */
+	@GameTest(maxTicks = 40)
+	public void protectedPlayerSurvivesTheMoonPortal(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = moonLinkedGround(helper, network, "moonSurvivor");
+		ServerPlayer player = arriving(helper, 0);
+		player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 200, 4));
+		double height = player.getY();
+		helper.runAfterDelay(3, () -> guarded(helper, player, () -> {
+			int mask = network.mask(key);
+			network.closeKey(helper.getLevel(), key);
+			check(helper, player.isAlive() && player.getHealth() == 1.0F, "health " + player.getHealth());
+			check(helper, player.getY() > height + MoonRule.PLAYER_LIFT - 5.0, "at " + player.getY());
+			check(helper, mask == 3, "mask " + mask);
+			remove(helper, player);
+			helper.succeed();
+		}));
+	}
+
+	/**
+	 * A player who dies of it and would come back within eight blocks of the portal closes the moon
+	 * portal. The other one stays, unlinked.
+	 */
+	@GameTest(maxTicks = 40)
+	public void moonPortalClosesWhenTheDeadPlayersRespawnPointIsBesideIt(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = moonLinkedGround(helper, network, "moonRespawn");
+		ServerPlayer player = arriving(helper, 5);
+		helper.runAfterDelay(3, () -> guarded(helper, player, () -> {
+			int mask = network.mask(key);
+			network.closeKey(helper.getLevel(), key);
+			check(helper, player.isDeadOrDying(), "health " + player.getHealth());
+			check(helper, mask == PortalColour.ORANGE.bit(), "mask " + mask);
+			remove(helper, player);
+			helper.succeed();
+		}));
+	}
+
+	/** A player damage can reach, in the portal of {@link #ground}, whose respawn point is {@code away} blocks above it. */
+	private static ServerPlayer arriving(GameTestHelper helper, int away) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getAbilities().invulnerable = false;
+		// Nothing hurts a player whose client has not said it is ready.
+		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+		BlockPos respawn = helper.absolutePos(new BlockPos(3, 2, 4)).above(away);
+		player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(player.level().dimension(), respawn, 0.0F, 0.0F), true), false);
+		player.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 4.5)));
+		return player;
 	}
 
 	/** One item in all from a launch plate whose top cell is lifted alone and refused where it lands. */

@@ -93,6 +93,20 @@ public final class PortalGunActions {
 		}
 	}
 
+	/**
+	 * The player reached a portal linked to the moon: the client turns the camera to the moon and zooms
+	 * out from it; id {@code good-old-times:portal_moon}, server to client, empty.
+	 */
+	public record MoonPayload() implements CustomPacketPayload {
+		public static final Type<MoonPayload> TYPE = new Type<>(GoodOldTimes.id("portal_moon"));
+		public static final StreamCodec<ByteBuf, MoonPayload> CODEC = StreamCodec.unit(new MoonPayload());
+
+		@Override
+		public Type<MoonPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** The last mask sent to a player, with the dimension and the pair it was about. */
 	private record Sent(ResourceKey<Level> level, ChannelKey key, int mask) {
 	}
@@ -141,6 +155,7 @@ public final class PortalGunActions {
 		PayloadTypeRegistry.serverboundPlay().register(FirePayload.TYPE, FirePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ResetPayload.TYPE, ResetPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenPortalsPayload.TYPE, OpenPortalsPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MoonPayload.TYPE, MoonPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(FirePayload.TYPE, PortalGunActions::fire);
 		ServerPlayNetworking.registerGlobalReceiver(ResetPayload.TYPE, PortalGunActions::reset);
 		ServerTickEvents.END_SERVER_TICK.register(PortalGunActions::openMoonPortals);
@@ -185,13 +200,17 @@ public final class PortalGunActions {
 				PortalGunSounds.VOLUME_FIRE, 1.0F);
 	}
 
+	/** The celestial fraction of {@code level}, on either side: 0 at noon, 0.5 at midnight. */
+	public static double celestialFraction(Level level) {
+		return level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SUN_ANGLE) / 360.0;
+	}
+
 	/** Whether {@code player} looks at the moon with nothing in the way, in the overworld. */
 	private static boolean aimsAtTheMoon(ServerLevel level, ServerPlayer player) {
 		if (level.dimension() != Level.OVERWORLD) {
 			return false;
 		}
-		double fraction = level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SUN_ANGLE) / 360.0;
-		if (!MoonRule.aimed(fraction, player.getYRot(), player.getXRot())) {
+		if (!MoonRule.aimed(celestialFraction(level), player.getYRot(), player.getXRot())) {
 			return false;
 		}
 		Vec3 eyes = player.getEyePosition();
