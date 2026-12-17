@@ -65,7 +65,7 @@ public class CubeEntity extends Entity {
 	private static final String VENT_TAG = "vent";
 
 	private final HitCounter hits = new HitCounter(CubeRule.HITS, CubeRule.HIT_WINDOW);
-	/** The vent it came from; null also for a marked cube whose data names none. */
+	/** The vent it came from; a marked cube without one removes itself. */
 	private @Nullable BlockPos vent;
 	/** Ticks since the last beam, while lit. */
 	private int litTicks;
@@ -152,12 +152,11 @@ public class CubeEntity extends Entity {
 			return;
 		}
 		hits.tick();
-		if (vent != null && level.hasChunkAt(vent)) {
-			if (!(level.getBlockEntity(vent) instanceof CubeVentBlockEntity block) || !block.keeps(this, blockPosition().equals(vent))) {
+		if (fromVent()) {
+			if (!hasItsVent(level)) {
 				discard();
 				return;
 			}
-			entityData.set(STORED, block.stores(this));
 			if (isStored()) {
 				stayIn(vent);
 				return;
@@ -178,6 +177,25 @@ public class CubeEntity extends Entity {
 		if (isInWater()) {
 			entityData.set(BOUNCY, false);
 		}
+	}
+
+	/**
+	 * Whether its vent is there and keeps it, as the stored cube or as the released one; false for a cube
+	 * whose data names no vent. While the vent's chunk is not loaded nothing is known, and the cube stays
+	 * as it is.
+	 */
+	private boolean hasItsVent(ServerLevel level) {
+		if (vent == null) {
+			return false;
+		}
+		if (!level.hasChunkAt(vent)) {
+			return true;
+		}
+		if (!(level.getBlockEntity(vent) instanceof CubeVentBlockEntity block) || !block.keeps(this, blockPosition().equals(vent))) {
+			return false;
+		}
+		entityData.set(STORED, block.stores(this));
+		return true;
 	}
 
 	/** Still, dark and in its place in the vent at {@code pos}. */

@@ -158,7 +158,7 @@ Dureza 0,7, som de metal, luz 7. Não conta como bloco opaco: o redstone não o 
 - **Começa** quando o sinal de redstone aparece com o duto parado: o cubo solto antes, se ainda existe, é destruído com cinco nuvens de fumaça; se já tinha deixado de existir, a fumaça sai onde ele esteve por último. Também começa quando o sinal continua presente, o duto está parado e o cubo solto deixou de existir: um duto sempre ligado repõe o cubo perdido.
 - **Durante o ciclo** o sinal não é olhado: um pulso que acaba e volta antes do fim não começa outro.
 - Parado e sem cubo guardado, o duto cria um.
-- O instante do ciclo não é gravado: ao recarregar o mundo, o duto volta parado. Cada cubo grava a posição do seu duto e volta a ele: o que está dentro é o guardado, o de fora é o solto; um cubo a mais, ou sem duto, some.
+- O instante do ciclo não é gravado: ao recarregar o mundo, o duto volta parado. Cada cubo grava a posição do seu duto e volta a ele: o que está dentro é o guardado, o de fora é o solto; um cubo a mais, ou sem duto, some. Enquanto o pedaço do mundo em que está o duto não carrega, o cubo fica como está.
 
 ## Botas de queda
 

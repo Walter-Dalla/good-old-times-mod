@@ -2,6 +2,8 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.CubeEntity;
 import com.goodoldtimes.portalgun.CubeVentBlock;
@@ -270,6 +272,29 @@ public class PortalGunCubesGameTests {
 		check(helper, weight.isAlive() && dropped(helper, PortalGunCubes.WEIGHT_CUBE) == 0, "five hits dropped its item");
 		check(helper, weight.getDeltaMovement().equals(speed), "a hit hopped it");
 		helper.succeed();
+	}
+
+	/**
+	 * A marked cube whose data names no vent, or a place where there is none, is gone at its first tick
+	 * and leaves nothing; one whose vent is in a chunk that is not loaded stays.
+	 */
+	@GameTest(maxTicks = 40)
+	public void markedCubeWithNoVentRemovesItself(GameTestHelper helper) {
+		room(helper);
+		CubeEntity unnamed = marked(helper, Kind.WEIGHT, new BlockPos(2, 1, 2), null);
+		CubeEntity orphan = marked(helper, Kind.WEIGHT, new BlockPos(5, 1, 2), helper.absolutePos(VENT));
+		CubeEntity waiting = marked(helper, Kind.WEIGHT, new BlockPos(2, 1, 5));
+		unnamed.tick();
+		orphan.tick();
+		check(helper, unnamed.isRemoved(), "the cube that names no vent stays");
+		check(helper, orphan.isRemoved(), "the cube whose vent is not there stays");
+		helper.startSequence()
+				.thenExecuteAfter(20, () -> {
+					check(helper, waiting.isAlive() && entities(helper, CubeEntity.class).equals(List.of(waiting)),
+							"left: " + entities(helper, CubeEntity.class));
+					check(helper, entities(helper, ItemEntity.class).isEmpty(), "a cube left an item");
+				})
+				.thenSucceed();
 	}
 
 	/** In each period a hurt player with two friendly cubes deep in the inventory heals once; one without does not. */
@@ -631,11 +656,24 @@ public class PortalGunCubesGameTests {
 		BlockPos.betweenClosed(1, 1, 1, 6, 6, 6).forEach(pos -> helper.setBlock(pos, block));
 	}
 
-	/** A cube with the mark of a vent, whose vent is not known. */
+	/** A cube with the mark of a vent that is in a chunk nobody loads. */
 	private static CubeEntity marked(GameTestHelper helper, Kind kind, BlockPos cell) {
+		return marked(helper, kind, cell, farVent(helper));
+	}
+
+	/** A position some thousand chunks away from every test. */
+	private static BlockPos farVent(GameTestHelper helper) {
+		BlockPos far = helper.absolutePos(VENT).offset(0, 0, 40_000);
+		check(helper, !helper.getLevel().hasChunkAt(far), "the far chunk is loaded");
+		return far;
+	}
+
+	/** A cube with the mark of a vent and that vent's position, or none. */
+	private static CubeEntity marked(GameTestHelper helper, Kind kind, BlockPos cell, @Nullable BlockPos vent) {
 		CompoundTag tag = save(helper, new CubeEntity(PortalGunCubes.TEST_CUBE, helper.getLevel()));
 		tag.putString("kind", kind.serialName());
 		tag.putBoolean("from_vent", true);
+		tag.storeNullable("vent", BlockPos.CODEC, vent);
 		CubeEntity cube = load(helper, tag);
 		cube.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(cell)));
 		helper.getLevel().addFreshEntity(cube);
