@@ -48,3 +48,21 @@ Todo plantador tem 12 compartimentos: 0 a 3 para o solo, 4 a 7 para as mudas, 8 
 | solo e entulho | turfa |
 
 A fazenda e a de fungo do Nether também guardam entulho, só que ele não aparece na tela.
+
+## Um passo de trabalho
+
+Código: `PlanterRule`. O plantador trabalha com MJ: mínimo 10, máximo 20, ativação 20, capacidade 500. **Todo passo gasta os 20 MJ**, mesmo sem nada a fazer.
+
+**1. Limpeza, uma vez só.** Enquanto o terreno não está limpo, o passo só faz isto: percorre a caixa camada por camada, de baixo para cima, pula o ar sem limite e para no primeiro bloco. Se a casa é de limpar e o bloco não está entre os protegidos (`good-old-times:planter_holy`), ele é quebrado e larga o que daria quebrado à mão; senão fica como está. Nos dois casos o passo acaba ali. Quando a caixa termina, o passo seguinte só marca o terreno como limpo. A limpeza nunca se repete: o que for posto ali depois fica.
+
+**2. Água.** O plantador procura a primeira casa de água ainda sem água cujos quatro vizinhos dos lados sejam, cada um, o solo da fazenda ou o seu entulho. Nela põe uma fonte de água, de graça, no lugar do que houver. É no máximo uma por passo.
+
+**3. Solo.** Ele olha até 10 casas do desenho por passo. Para na primeira casa de solo que não tem o solo e que tem ar ou uma camada de neve em cima:
+
+- Se ali está o bloco de entulho, ele é retirado e um item de entulho entra nos compartimentos 8 a 11. Quando o entulho é terra, a grama também conta. Com os compartimentos cheios, o item se perde. Isso acontece **mesmo sem solo para pôr**, e então a casa fica vazia.
+- Com o item de solo num dos compartimentos 0 a 3, o solo é posto e um item é gasto.
+- O passeio continua nessa casa até o solo estar lá. Sem item de solo, ele espera ali.
+
+**O solo entra no lugar de qualquer bloco, protegido ou não.** Um baú, ou outro bloco que guarda itens, posto onde vai o solo e com ar em cima é trocado pelo solo: o que estava dentro cai no chão e o próprio bloco se perde, como no original. Um bloco em cima dele evita a troca.
+
+**Húmus e solo de pântano** passam um pelo outro nos passos 2 e 3, porque no original são o mesmo bloco: o arboreto não troca o solo de pântano que encontra no seu anel, e a fazenda de turfa não troca o húmus. O que o plantador põe é sempre o seu próprio solo.
