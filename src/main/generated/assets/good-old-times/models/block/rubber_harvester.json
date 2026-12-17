@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/rubber_harvester_bottom",
+    "east": "good-old-times:block/rubber_harvester_east",
+    "north": "good-old-times:block/rubber_harvester_north",
+    "particle": "good-old-times:block/rubber_harvester_bottom",
+    "south": "good-old-times:block/rubber_harvester_south",
+    "up": "good-old-times:block/rubber_harvester_top",
+    "west": "good-old-times:block/rubber_harvester_west"
+  }
+}

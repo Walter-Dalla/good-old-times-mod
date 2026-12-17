@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/mushroom_picker_bottom",
+    "east": "good-old-times:block/mushroom_picker_east",
+    "north": "good-old-times:block/mushroom_picker_north",
+    "particle": "good-old-times:block/mushroom_picker_bottom",
+    "south": "good-old-times:block/mushroom_picker_south",
+    "up": "good-old-times:block/mushroom_picker_top",
+    "west": "good-old-times:block/mushroom_picker_west"
+  }
+}

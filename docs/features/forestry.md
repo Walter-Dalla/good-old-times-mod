@@ -1,5 +1,5 @@
 ---
-aliases: [forestry, motor a turfa, motor a biogás, motor elétrico, biogerador, turfa, terra de pântano, fermentador, alambique, engarrafadora, tanque de chuva, carpinteira, umidificador, centrífuga, espremedor, lata, cápsula, óleo de sementes, suco de maçã, hidromel]
+aliases: [forestry, motor a turfa, motor a biogás, motor elétrico, biogerador, turfa, terra de pântano, fermentador, alambique, engarrafadora, tanque de chuva, carpinteira, umidificador, centrífuga, espremedor, lata, cápsula, óleo de sementes, suco de maçã, hidromel, plantador, colhedor, arboreto, lenhador, colheitadeira, turfeira, silvicultor, fazedor de chuva, moinho de seiva, húmus, muda de fazenda]
 ---
 
 # Forestry
@@ -8,11 +8,13 @@ Parte 1 de 5 (forestry-core): motores a turfa, a biogás e elétrico, biogerador
 
 Parte 2 de 5 (forestry-factory): oito máquinas de processamento a MJ, cinco líquidos, latas e cápsulas, receitas de máquina como dados. Spec: `docs/modpack/forestry-liquidos.md`, `docs/modpack/forestry-fermentacao.md`, `docs/modpack/forestry-oficina.md`.
 
+Parte 3 de 5 (forestry-cultivation): fazendas automáticas a MJ, com húmus e mudas, sete plantadores, nove colhedores e três moinhos. Spec: `docs/modpack/forestry-cultivo.md`, `docs/modpack/forestry-fazendas.md`, `docs/modpack/forestry-colhedores.md`, `docs/modpack/forestry-moinhos.md`.
+
 Os motores entregam MJ (BuildCraft); o motor elétrico e o biogerador trocam EU (IC2).
 
 ## Símbolos de entrada
 
-`Forestry`, `ForestryEnergy`, `ForestryEngineKind`, `ForestryEngineBlock`, `ForestryEngineBlockEntity`, `ForestryEngineRule`, `PeatEngineRule`, `BiogasEngineRule`, `ElectricalEngineRule`, `BioGeneratorRule`, `EngineFuels`, `HeatStage`, `BogEarthRule`, `ForestryFluids`, `ForestryItems`, `ForestryResources`, `ForestryContainers`, `LiquidContainers`, `ForestryRecipes`, `ForestryBottling`, `ForestryBrewing`, `ForestryWorkshop`, `FactoryMachineBlockEntity`, `FactoryMenu`, `BottlerRule`, `RainTankRule`, `FermenterRule`, `StillRule`, `SqueezerRule`, `CarpenterRule`, `MoistenerRule`, `CentrifugeRule`, `FactoryScreen`, `FactoryMachineRenderer`
+`Forestry`, `ForestryEnergy`, `ForestryEngineKind`, `ForestryEngineBlock`, `ForestryEngineBlockEntity`, `ForestryEngineRule`, `PeatEngineRule`, `BiogasEngineRule`, `ElectricalEngineRule`, `BioGeneratorRule`, `EngineFuels`, `HeatStage`, `BogEarthRule`, `ForestryFluids`, `ForestryItems`, `ForestryResources`, `ForestryContainers`, `LiquidContainers`, `ForestryRecipes`, `ForestryBottling`, `ForestryBrewing`, `ForestryWorkshop`, `FactoryMachineBlockEntity`, `FactoryMenu`, `BottlerRule`, `RainTankRule`, `FermenterRule`, `StillRule`, `SqueezerRule`, `CarpenterRule`, `MoistenerRule`, `CentrifugeRule`, `FactoryScreen`, `FactoryMachineRenderer`, `ForestrySoil`, `ForestryPlanters`, `ForestryHarvesters`, `ForestryMills`, `HumusBlock`, `GermlingBlock`, `PlanterBlockEntity`, `HarvesterBlockEntity`, `MillBlockEntity`, `PlanterKind`, `PlanterRule`, `HarvesterKind`, `HarvesterRule`, `ForesterRule`, `TreetapMillRule`, `FarmOutputRule`, `FarmTrees`
 
 ## Interações
 

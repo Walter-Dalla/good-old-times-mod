@@ -1,0 +1,8 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry planters loot
+f310f37a57dad2dd760b7fe8ffd50347f1910d48 data/good-old-times/loot_table/blocks/arboretum.json
+e9e0d59ebd7c713b60358c9e112c21b8b0582a79 data/good-old-times/loot_table/blocks/forestry_farm.json
+702f64c223141f453a96a98563abdca1ead2ae07 data/good-old-times/loot_table/blocks/mushroom_farm.json
+2196c40173e75e46de00770789e8b56da46abf8c data/good-old-times/loot_table/blocks/netherwart_farm.json
+5e66901c18c5d64d1e15916a7ca320bf5d5862d1 data/good-old-times/loot_table/blocks/peat_bog.json
+42824bbbdbb84b170ad3cc760a175d17e8d1f625 data/good-old-times/loot_table/blocks/pumpkin_farm.json
+32d837d89a233cda52fea41c8f0b69119223109b data/good-old-times/loot_table/blocks/rubber_plantation.json

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "good-old-times:block/infernal_combine_bottom",
+    "east": "good-old-times:block/infernal_combine_east",
+    "north": "good-old-times:block/infernal_combine_north",
+    "particle": "good-old-times:block/infernal_combine_bottom",
+    "south": "good-old-times:block/infernal_combine_south",
+    "up": "good-old-times:block/infernal_combine_top",
+    "west": "good-old-times:block/infernal_combine_west"
+  }
+}

@@ -1,0 +1,301 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            12.0,
+            10.0,
+            8.0,
+            8.0
+          ]
+        },
+        "east": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            8.0,
+            8.0,
+            12.0,
+            0.0
+          ]
+        },
+        "north": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            4.0,
+            8.0,
+            8.0,
+            10.0
+          ]
+        },
+        "south": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            16.0,
+            10.0,
+            12.0,
+            8.0
+          ]
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            4.0,
+            10.0,
+            0.0,
+            8.0
+          ]
+        },
+        "west": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            4.0,
+            0.0,
+            8.0,
+            8.0
+          ]
+        }
+      },
+      "from": [
+        12.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "rotation": 90,
+          "texture": "#ceiling",
+          "uv": [
+            12.0,
+            10.0,
+            8.0,
+            8.0
+          ]
+        },
+        "east": {
+          "rotation": 90,
+          "texture": "#ceiling",
+          "uv": [
+            8.0,
+            8.0,
+            12.0,
+            0.0
+          ]
+        },
+        "north": {
+          "rotation": 90,
+          "texture": "#ceiling",
+          "uv": [
+            4.0,
+            8.0,
+            8.0,
+            10.0
+          ]
+        },
+        "south": {
+          "rotation": 90,
+          "texture": "#ceiling",
+          "uv": [
+            16.0,
+            10.0,
+            12.0,
+            8.0
+          ]
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#ceiling",
+          "uv": [
+            4.0,
+            10.0,
+            0.0,
+            8.0
+          ]
+        },
+        "west": {
+          "rotation": 90,
+          "texture": "#ceiling",
+          "uv": [
+            4.0,
+            0.0,
+            8.0,
+            8.0
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        4.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "rotation": 90,
+          "texture": "#terrarium",
+          "uv": [
+            9.0,
+            12.0,
+            6.0,
+            6.0
+          ]
+        },
+        "east": {
+          "rotation": 90,
+          "texture": "#terrarium",
+          "uv": [
+            6.0,
+            6.0,
+            9.0,
+            0.0
+          ]
+        },
+        "north": {
+          "rotation": 90,
+          "texture": "#terrarium",
+          "uv": [
+            3.0,
+            6.0,
+            6.0,
+            12.0
+          ]
+        },
+        "south": {
+          "rotation": 90,
+          "texture": "#terrarium",
+          "uv": [
+            12.0,
+            12.0,
+            9.0,
+            6.0
+          ]
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#terrarium",
+          "uv": [
+            3.0,
+            12.0,
+            0.0,
+            6.0
+          ]
+        },
+        "west": {
+          "rotation": 90,
+          "texture": "#terrarium",
+          "uv": [
+            3.0,
+            0.0,
+            6.0,
+            6.0
+          ]
+        }
+      },
+      "from": [
+        1.0,
+        2.0,
+        2.0
+      ],
+      "to": [
+        13.0,
+        14.0,
+        14.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "rotation": 90,
+          "texture": "#showcase",
+          "uv": [
+            6.0,
+            8.0,
+            4.0,
+            4.0
+          ]
+        },
+        "east": {
+          "rotation": 90,
+          "texture": "#showcase",
+          "uv": [
+            4.0,
+            4.0,
+            6.0,
+            0.0
+          ]
+        },
+        "north": {
+          "rotation": 90,
+          "texture": "#showcase",
+          "uv": [
+            2.0,
+            4.0,
+            4.0,
+            8.0
+          ]
+        },
+        "south": {
+          "rotation": 90,
+          "texture": "#showcase",
+          "uv": [
+            8.0,
+            8.0,
+            6.0,
+            4.0
+          ]
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#showcase",
+          "uv": [
+            2.0,
+            8.0,
+            0.0,
+            4.0
+          ]
+        },
+        "west": {
+          "rotation": 90,
+          "texture": "#showcase",
+          "uv": [
+            2.0,
+            0.0,
+            4.0,
+            4.0
+          ]
+        }
+      },
+      "from": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "to": [
+        12.0,
+        12.0,
+        12.0
+      ]
+    }
+  ]
+}

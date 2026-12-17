@@ -1,0 +1,10 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry harvesters loot
+504f764ca7a065a873766a4995840817fd04c504 data/good-old-times/loot_table/blocks/cacti_harvester.json
+52b2cfc1c819b6e56f762fcbd7047b7f9569429e data/good-old-times/loot_table/blocks/combine.json
+94b582374e369eea50c9ed642df761fcc15f0e4c data/good-old-times/loot_table/blocks/infernal_combine.json
+21d302379f0458c3c934b6a7f92ed8c3e6b3d420 data/good-old-times/loot_table/blocks/logger.json
+ed07c9c6d9520a5745ac2260d5ff6b1e120500ce data/good-old-times/loot_table/blocks/mushroom_picker.json
+514c2c7c5c7b8cd86bd1e71dbc17ba523970d12c data/good-old-times/loot_table/blocks/pumpkin_harvester.json
+cf8711e89b6aab09175919ff75041883a530408c data/good-old-times/loot_table/blocks/rubber_harvester.json
+248d78fd82704abe3843a8990213d95b25dfb2e4 data/good-old-times/loot_table/blocks/sugar_cane_harvester.json
+0ebce624bdb207e61bcbd2688059b685337b7ef9 data/good-old-times/loot_table/blocks/turbary.json

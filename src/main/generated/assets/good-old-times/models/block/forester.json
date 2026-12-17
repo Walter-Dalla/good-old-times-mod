@@ -1,0 +1,11 @@
+{
+  "parent": "good-old-times:block/forestry_mill",
+  "textures": {
+    "blade1": "good-old-times:block/forester_blade1",
+    "blade2": "good-old-times:block/forester_blade2",
+    "column_0": "good-old-times:block/forester_column_0",
+    "extension": "good-old-times:block/forester_extension",
+    "particle": "good-old-times:block/forester_pedestal",
+    "pedestal": "good-old-times:block/forester_pedestal"
+  }
+}

@@ -37,15 +37,19 @@ public abstract class FactoryMenu extends AbstractContainerMenu {
 
 	/**
 	 * What the screen of one machine type holds: its slots, added in the order of the machine's
-	 * container, how many tanks and how many own values. Built once by the subclass.
+	 * container (those it does not show are {@link #skip}ped), how many tanks and how many own
+	 * values. Built once by the subclass.
 	 */
 	protected static final class Layout {
-		private record Place(int x, int y, Slot.Section section, boolean takes, boolean gives) {
+		/** @param slot the slot of the container; a place's order among the places is its slot in the menu */
+		private record Place(int slot, int x, int y, Slot.Section section, boolean takes, boolean gives) {
 		}
 
 		private final int tanks;
 		private final int ownValues;
 		private final List<Place> places = new ArrayList<>();
+		/** The container slot of the next place. */
+		private int nextSlot;
 
 		protected Layout(int tanks, int ownValues) {
 			this.tanks = tanks;
@@ -54,20 +58,31 @@ public abstract class FactoryMenu extends AbstractContainerMenu {
 
 		/** The next slot: the player puts anything in and takes it out. */
 		protected Layout input(int x, int y) {
-			places.add(new Place(x, y, Slot.Section.INPUT, true, true));
+			places.add(new Place(nextSlot++, x, y, Slot.Section.INPUT, true, true));
 			return this;
 		}
 
 		/** The next slot: the player only takes out. */
 		protected Layout output(int x, int y) {
-			places.add(new Place(x, y, Slot.Section.RESULT, false, true));
+			places.add(new Place(nextSlot++, x, y, Slot.Section.RESULT, false, true));
 			return this;
 		}
 
 		/** The next slot: the player only sees what it holds. */
 		protected Layout locked(int x, int y) {
-			places.add(new Place(x, y, Slot.Section.CONTAINER, false, false));
+			places.add(new Place(nextSlot++, x, y, Slot.Section.CONTAINER, false, false));
 			return this;
+		}
+
+		/** The next {@code slots} slots of the container are not shown. */
+		protected Layout skip(int slots) {
+			nextSlot += slots;
+			return this;
+		}
+
+		/** The slots a container needs for every place: up to the last one shown. */
+		private int containerSize() {
+			return places.isEmpty() ? 0 : places.getLast().slot() + 1;
 		}
 
 		private int dataCount() {
@@ -81,14 +96,14 @@ public abstract class FactoryMenu extends AbstractContainerMenu {
 
 	private FactoryMenu(MenuType<?> type, int containerId, Inventory inventory, Layout layout, Container container, ContainerData data) {
 		super(type, containerId);
-		checkContainerSize(container, layout.places.size());
+		checkContainerSize(container, layout.containerSize());
 		checkContainerDataCount(data, layout.dataCount());
 		this.container = container;
 		this.data = data;
 		this.layout = layout;
 		container.startOpen(inventory.player);
-		for (int slot = 0; slot < layout.places.size(); slot++) {
-			addSlot(new MachineSlot(container, slot, layout.places.get(slot)));
+		for (Layout.Place place : layout.places) {
+			addSlot(new MachineSlot(container, place));
 		}
 		addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
 		addDataSlots(data);
@@ -106,7 +121,7 @@ public abstract class FactoryMenu extends AbstractContainerMenu {
 
 	/** Client side: the menu over empty slots and data the server fills. */
 	protected FactoryMenu(MenuType<?> type, int containerId, Inventory inventory, Layout layout) {
-		this(type, containerId, inventory, layout, new SimpleContainer(layout.places.size()), new SimpleContainerData(layout.dataCount()));
+		this(type, containerId, inventory, layout, new SimpleContainer(layout.containerSize()), new SimpleContainerData(layout.dataCount()));
 	}
 
 	private static ContainerData machineData(FactoryMachineBlockEntity machine, IntSupplier... ownValues) {
@@ -148,8 +163,8 @@ public abstract class FactoryMenu extends AbstractContainerMenu {
 	private static final class MachineSlot extends Slot {
 		private final Layout.Place place;
 
-		MachineSlot(Container container, int slot, Layout.Place place) {
-			super(container, slot, place.x(), place.y(), place.section());
+		MachineSlot(Container container, Layout.Place place) {
+			super(container, place.slot(), place.x(), place.y(), place.section());
 			this.place = place;
 		}
 

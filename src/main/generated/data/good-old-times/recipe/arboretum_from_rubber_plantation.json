@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:rubber_plantation"
+  ],
+  "result": {
+    "id": "good-old-times:arboretum"
+  }
+}

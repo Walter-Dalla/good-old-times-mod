@@ -1,0 +1,5 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry soil loot
+4f86c21e02ab0b41e96bcfde482b1702bdc4a444 data/good-old-times/loot_table/blocks/humus.json
+5d9946a6d01afc19a8d377a656c47f8444e3a23e data/good-old-times/loot_table/blocks/mushroom_germling.json
+2c8e4097c95df83429a3f80c24f48dbe1bd623ec data/good-old-times/loot_table/blocks/rubber_germling.json
+a2fb358e1d1916148c4aa00c88ddd5dfecc36fb1 data/good-old-times/loot_table/blocks/sapling_germling.json
