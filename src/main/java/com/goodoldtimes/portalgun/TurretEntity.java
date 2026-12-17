@@ -6,6 +6,7 @@ import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.portalgun.rule.BulletRule;
 import com.goodoldtimes.portalgun.rule.TurretCycle;
 import com.goodoldtimes.portalgun.rule.TurretCycle.Event;
 import com.goodoldtimes.portalgun.rule.TurretCycle.Head;
@@ -159,7 +160,7 @@ public class TurretEntity extends Mob {
 			if (level.getGameTime() % TurretRule.SCAN_PERIOD == 0 && !isDeadOrDying()) {
 				look(level);
 			}
-			runCycle();
+			runCycle(level);
 		}
 	}
 
@@ -211,7 +212,7 @@ public class TurretEntity extends Mob {
 	}
 
 	/** One tick of {@link TurretCycle#step}. */
-	private void runCycle() {
+	private void runCycle(ServerLevel level) {
 		TurretCycle.Rolls rolls = new TurretCycle.Rolls(random.nextInt(TurretCycle.COMPANY_CHANCE), random.nextInt(TurretCycle.DRY_FIRE_CHANCE),
 				random.nextInt(TurretCycle.ARMS_CHANCE), random.nextInt(TurretCycle.OPEN + 1));
 		TurretCycle.Step step = TurretCycle.step(state, new TurretCycle.Inputs(kind(), target != null, company, false, false, isBouncy(),
@@ -220,7 +221,7 @@ public class TurretEntity extends Mob {
 		entityData.set(RETRACTION, state.retraction());
 		moveHead(step.head());
 		step.voices().forEach(this::say);
-		step.events().forEach(this::act);
+		step.events().forEach(event -> act(level, event, step.shot()));
 	}
 
 	/** The head is brought back to its limit from the body, then turns. */
@@ -243,12 +244,21 @@ public class TurretEntity extends Mob {
 		return TurretRule.towards(entity.getX() - getX(), way.y, entity.getZ() - getZ());
 	}
 
-	private void act(Event event) {
+	private void act(ServerLevel level, Event event, int shot) {
 		switch (event) {
 			case OPEN_SOUND -> playSound(PortalGunSounds.TURRET_DEPLOY_MOVE, PortalGunSounds.VOLUME_TURRET_DEPLOY_MOVE, 1.0F);
 			case CLOSE_SOUND -> playSound(PortalGunSounds.TURRET_RETRACT_MOVE, PortalGunSounds.VOLUME_TURRET_RETRACT_MOVE, 1.0F);
-			case FIRE, EXPLODE, DROWNED, START_SONG, STOP_SONG -> { }
+			case FIRE -> {
+				BulletRule.pair(shot).forEach(barrel -> TurretBulletEntity.fire(level, this, barrel));
+				playSound(PortalGunSounds.TURRET_SHOOT, PortalGunSounds.VOLUME_TURRET_SHOOT, 1.0F / (random.nextFloat() * 0.2F + 0.9F));
+			}
+			case EXPLODE, DROWNED, START_SONG, STOP_SONG -> { }
 		}
+	}
+
+	/** The bullet of another turret hit it: it is not hurt, and says so once in a while. */
+	void shotAt() {
+		state = state.shotAt();
 	}
 
 	/** Says what {@code moment} makes a turret of its kind say, if anything. */

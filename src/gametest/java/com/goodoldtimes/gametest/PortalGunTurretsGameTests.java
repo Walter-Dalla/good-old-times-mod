@@ -1,9 +1,12 @@
 package com.goodoldtimes.gametest;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 import com.goodoldtimes.portalgun.PortalGunTurrets;
+import com.goodoldtimes.portalgun.TurretBulletEntity;
 import com.goodoldtimes.portalgun.TurretEntity;
+import com.goodoldtimes.portalgun.rule.BulletRule;
 import com.goodoldtimes.portalgun.rule.TurretCycle;
 import com.goodoldtimes.portalgun.rule.TurretRule;
 import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
@@ -21,6 +24,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -212,6 +216,89 @@ public class PortalGunTurretsGameTests {
 					check(helper, guard.getYRot() == guard.bodyYaw(), "head at " + guard.getYRot());
 				})
 				.thenSucceed();
+	}
+
+	/** A guard shoots a zombie dead: 2 of damage on 1 hit in 5. */
+	@GameTest(maxTicks = 1200)
+	public void guardKillsAZombieInFront(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 0.0F, PLAIN);
+		Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(3, 1, 5));
+		helper.succeedWhen(() -> {
+			check(helper, zombie.isDeadOrDying(), "the zombie has " + zombie.getHealth());
+			check(helper, zombie.getLastHurtByMob() == guard, "killed by " + zombie.getLastHurtByMob());
+		});
+	}
+
+	/** Of two bullets, the one at iron bars is on the far side two ticks later and the one at glass is gone. */
+	@GameTest
+	public void bulletGoesThroughIronBars(GameTestHelper helper) {
+		room(helper);
+		wall(helper, Blocks.IRON_BARS);
+		helper.setBlock(new BlockPos(5, 2, 3), Blocks.GLASS);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 180.0F, PLAIN);
+		TurretBulletEntity through = bullet(helper, guard, new Vec3(2.5, 2.5, 1.9), new Vec3(0.0, 0.0, 1.0));
+		TurretBulletEntity stopped = bullet(helper, guard, new Vec3(5.5, 2.5, 1.9), new Vec3(0.0, 0.0, 1.0));
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					check(helper, !through.isRemoved(), "iron bars stopped the bullet");
+					double z = helper.relativeVec(through.position()).z;
+					check(helper, z > 4.0, "the bullet is at z " + z);
+					check(helper, stopped.isRemoved(), "the bullet went through glass");
+				})
+				.thenSucceed();
+	}
+
+	/** Twenty bullets of one guard end on another and leave it unhurt. */
+	@GameTest
+	public void turretShotByATurretIsNotHurt(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 0.0F, PLAIN);
+		TurretEntity other = turret(helper, Kind.GUARD, new BlockPos(3, 1, 5), 0.0F, PLAIN);
+		List<TurretBulletEntity> bullets = IntStream.range(0, 20)
+				.mapToObj(i -> bullet(helper, guard, new Vec3(3.5, 2.0, 2.5), new Vec3(0.0, 0.0, 2.0))).toList();
+		helper.startSequence()
+				.thenExecuteAfter(4, () -> {
+					check(helper, bullets.stream().allMatch(TurretBulletEntity::isRemoved), "a bullet flew on");
+					check(helper, other.isAlive() && other.getHealth() == 1.0F, "the turret has " + other.getHealth());
+				})
+				.thenSucceed();
+	}
+
+	/** A bullet that meets nothing is still there before its life ends, and gone after it. */
+	@GameTest
+	public void bulletIsGoneAfterItsLife(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = turret(helper, Kind.GUARD, new BlockPos(3, 1, 1), 180.0F, PLAIN);
+		TurretBulletEntity bullet = bullet(helper, guard, new Vec3(3.5, 4.5, 3.5), new Vec3(0.0, 0.0, 0.01));
+		helper.startSequence()
+				.thenExecuteAfter(BulletRule.LIFE - 1, () -> check(helper, !bullet.isRemoved(), "gone before its life ended"))
+				.thenExecuteAfter(4, () -> check(helper, bullet.isRemoved(), "still there after its life"))
+				.thenSucceed();
+	}
+
+	/** A faulty turret opens on a cow and follows it, and for 60 ticks no bullet is seen. */
+	@GameTest(maxTicks = 100)
+	public void faultyTurretNeverFires(GameTestHelper helper) {
+		room(helper);
+		TurretEntity faulty = turret(helper, Kind.FAULTY, new BlockPos(3, 1, 1), 0.0F, PLAIN);
+		helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 1, 5));
+		helper.startSequence()
+				.thenExecuteFor(60, () -> {
+					int bullets = bullets(helper);
+					check(helper, bullets == 0, bullets + " bullets");
+				})
+				.thenExecute(() -> check(helper, faulty.retraction() == TurretCycle.OPEN, "it did not open: " + faulty.retraction()))
+				.thenSucceed();
+	}
+
+	/** A bullet of {@code turret} at a place of the test, moving {@code velocity} a tick. */
+	private static TurretBulletEntity bullet(GameTestHelper helper, TurretEntity turret, Vec3 at, Vec3 velocity) {
+		return TurretBulletEntity.launch(helper.getLevel(), turret, helper.absoluteVec(at), velocity);
+	}
+
+	private static int bullets(GameTestHelper helper) {
+		return helper.getLevel().getEntitiesOfClass(TurretBulletEntity.class, helper.absoluteAABB(new AABB(0, 0, 0, ROOM, ROOM, ROOM))).size();
 	}
 
 	/** Fills the plane z = 3 of the room. */

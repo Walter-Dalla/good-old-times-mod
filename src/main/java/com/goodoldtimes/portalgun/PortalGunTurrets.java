@@ -3,6 +3,7 @@ package com.goodoldtimes.portalgun;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.portalgun.rule.BulletRule;
 import com.goodoldtimes.portalgun.rule.TurretRule;
 import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
 
@@ -28,6 +29,18 @@ public final class PortalGunTurrets {
 					.clientTrackingRange(10)
 					.updateInterval(1)
 					.build(TURRET_KEY));
+
+	private static final ResourceKey<EntityType<?>> BULLET_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("turret_bullet"));
+	/** A guard turret's bullet, id {@code good-old-times:turret_bullet}; never saved with the world, sent every tick. */
+	public static final EntityType<TurretBulletEntity> TURRET_BULLET = Registry.register(BuiltInRegistries.ENTITY_TYPE, BULLET_KEY,
+			EntityType.Builder.<TurretBulletEntity>of(TurretBulletEntity::new, MobCategory.MISC)
+					.sized(BulletRule.WIDTH, BulletRule.HEIGHT)
+					.eyeHeight(0.0F)
+					.noSave()
+					.noLootTable()
+					.clientTrackingRange(10)
+					.updateInterval(1)
+					.build(BULLET_KEY));
 
 	/** Places a guard turret, 1 time in 11 a singing one. */
 	public static final PlacedDeviceItem GUARD_TURRET = turretItem("guard_turret", Kind.GUARD);
