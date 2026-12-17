@@ -1,16 +1,29 @@
 package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.ForestryFarmKit.check;
+import static com.goodoldtimes.gametest.ForestryFarmKit.count;
 import static com.goodoldtimes.gametest.ForestryFarmKit.lying;
+import static com.goodoldtimes.gametest.ForestryFarmKit.place;
+import static com.goodoldtimes.gametest.ForestryFarmKit.reload;
 
+import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
+import com.goodoldtimes.forestry.BottlerBlockEntity;
+import com.goodoldtimes.forestry.FarmOutput;
+import com.goodoldtimes.forestry.ForestryBottling;
+import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.forestry.ForestryResources;
 import com.goodoldtimes.forestry.ForestrySoil;
 import com.goodoldtimes.forestry.GermlingBlock;
 import com.goodoldtimes.forestry.HumusBlock;
+import com.goodoldtimes.forestry.cultivation.FarmOutputRule;
 import com.goodoldtimes.ic2.Ic2Resources;
 import com.goodoldtimes.ic2.RubberWoodBlock;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,6 +37,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HugeMushroomBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -33,6 +47,8 @@ public final class ForestryFarmGameTests {
 	/** The germling under test, with three blocks free on every side. */
 	private static final BlockPos GERMLING = new BlockPos(4, 2, 4);
 	private static final BlockPos GROUND = GERMLING.below();
+	/** Where the machine that sends its output would be. */
+	private static final BlockPos MACHINE = new BlockPos(3, 3, 3);
 	/** Ticks the light engine is given to follow the blocks placed. */
 	private static final int LIGHT_TICKS = 10;
 	/** Random ticks after which a draw of one in 70 has come three times, but for one case in more than 10^20. */
@@ -246,6 +262,117 @@ public final class ForestryFarmGameTests {
 		helper.assertBlockProperty(GROUND, HumusBlock.GRADE, 0);
 		helper.assertBlockPresent(Blocks.SAND, beside);
 		helper.succeed();
+	}
+
+	/** The units of a stack go one by one into the pipe; the chest on the other side gets none. */
+	@GameTest
+	public void outputPrefersAPipeAndLeavesTheChestEmpty(GameTestHelper helper) {
+		ChestBlockEntity chest = chest(helper, machine(helper).west());
+		ItemPipeBlockEntity pipe = pipe(helper, MACHINE.east());
+		ItemStack sent = new ItemStack(Items.COBBLESTONE, 5);
+		ItemStack left = push(helper, sent, FarmOutputRule.Source.HARVESTER_ANY);
+		check(helper, left.isEmpty(), left + " left");
+		check(helper, sent.getCount() == 5, "the caller's stack became " + sent);
+		check(helper, pipe.items().size() == 5 && held(pipe) == 5, "the pipe holds " + pipe.items().size() + " stacks of " + held(pipe));
+		check(helper, count(chest, Items.COBBLESTONE) == 0, "the chest got some");
+		helper.succeed();
+	}
+
+	/** The west chest before the east one, which only gets what no longer fits. */
+	@GameTest
+	public void outputGivesTheWholeStackToTheFirstSideChest(GameTestHelper helper) {
+		ChestBlockEntity west = chest(helper, machine(helper).west());
+		ChestBlockEntity east = chest(helper, MACHINE.east());
+		ItemStack sent = new ItemStack(Items.COBBLESTONE, 64);
+		check(helper, push(helper, sent, FarmOutputRule.Source.HARVESTER_SIDED_WINDFALL).isEmpty(), "some left");
+		check(helper, count(west, Items.COBBLESTONE) == 64, "the west chest holds " + count(west, Items.COBBLESTONE));
+		check(helper, count(east, Items.COBBLESTONE) == 0, "the east chest holds " + count(east, Items.COBBLESTONE));
+		for (int slot = 0; slot < west.getContainerSize(); slot++) {
+			west.setItem(slot, new ItemStack(Items.COBBLESTONE, slot == 0 ? 54 : 64));
+		}
+		check(helper, push(helper, sent, FarmOutputRule.Source.PLANTER_WASTE).isEmpty(), "some left with the west chest full");
+		check(helper, count(east, Items.COBBLESTONE) == 54, "the east chest holds " + count(east, Items.COBBLESTONE));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void outputNeverUsesAChestAboveOrBelow(GameTestHelper helper) {
+		ChestBlockEntity above = chest(helper, machine(helper).above());
+		ChestBlockEntity below = chest(helper, MACHINE.below());
+		for (FarmOutputRule.Source source : FarmOutputRule.Source.values()) {
+			ItemStack left = push(helper, new ItemStack(Items.COBBLESTONE, 5), source);
+			check(helper, left.is(Items.COBBLESTONE) && left.getCount() == 5, left + " left of " + source);
+		}
+		check(helper, above.isEmpty() && below.isEmpty(), "a chest above or below got some");
+		helper.succeed();
+	}
+
+	/** Empty cans, which the bottler takes from anything else on that face. */
+	@GameTest
+	public void outputSkipsANeighbourThatReceivesEnergy(GameTestHelper helper) {
+		BottlerBlockEntity bottler = place(helper, machine(helper).west(), ForestryBottling.BOTTLER, BottlerBlockEntity.class);
+		ItemStack cans = new ItemStack(ForestryContainers.CAN, 5);
+		Storage<ItemVariant> slots = ItemStorage.SIDED.find(helper.getLevel(), bottler.getBlockPos(), Direction.EAST);
+		check(helper, slots != null && StorageUtil.simulateInsert(slots, ItemVariant.of(cans), 5, null) == 5, "the bottler refuses cans");
+		ItemStack left = push(helper, cans, FarmOutputRule.Source.HARVESTER_ANY);
+		check(helper, left.getCount() == 5, left + " left");
+		check(helper, bottler.isEmpty(), "the bottler got some");
+		helper.succeed();
+	}
+
+	/** Windfall of a side sensitive harvester uses no side pipe, nor the chest beside it; what was cut does. */
+	@GameTest
+	public void sidedWindfallIgnoresASidePipe(GameTestHelper helper) {
+		ChestBlockEntity chest = chest(helper, machine(helper).east());
+		ItemPipeBlockEntity side = pipe(helper, MACHINE.west());
+		ItemStack windfall = new ItemStack(Items.OAK_SAPLING, 5);
+		ItemStack left = push(helper, windfall, FarmOutputRule.Source.HARVESTER_SIDED_WINDFALL);
+		check(helper, left.is(Items.OAK_SAPLING) && left.getCount() == 5, left + " left");
+		check(helper, side.items().isEmpty() && chest.isEmpty(), "the windfall left by a side");
+		ItemPipeBlockEntity top = pipe(helper, MACHINE.above());
+		check(helper, push(helper, windfall, FarmOutputRule.Source.HARVESTER_SIDED_WINDFALL).isEmpty(), "the pipe above was not used");
+		check(helper, held(top) == 5 && side.items().isEmpty(), "the pipe above holds " + held(top));
+		check(helper, push(helper, new ItemStack(Items.OAK_LOG, 3), FarmOutputRule.Source.HARVESTER_SIDED_PRODUCT).isEmpty(), "logs left");
+		check(helper, held(side) == 3 && held(top) == 5, "the side pipe holds " + held(side));
+		helper.succeed();
+	}
+
+	/** The kit's reload gives a new block entity with what the old one held, and spills nothing. */
+	@GameTest
+	public void reloadedMachineKeepsItsSlotsAndEnergy(GameTestHelper helper) {
+		BottlerBlockEntity old = place(helper, MACHINE, ForestryBottling.BOTTLER, BottlerBlockEntity.class);
+		old.setItem(0, new ItemStack(ForestryContainers.CAN, 7));
+		old.mj().setStored(12.5F);
+		int held = count(old, ForestryContainers.CAN);
+		BottlerBlockEntity loaded = reload(helper, MACHINE, BottlerBlockEntity.class);
+		check(helper, loaded != old && old.isRemoved() && !loaded.isRemoved(), "the block entity was not replaced");
+		check(helper, held == 7 && count(loaded, ForestryContainers.CAN) == 7, "cans " + count(loaded, ForestryContainers.CAN));
+		check(helper, loaded.mj().stored() == 12.5F, "MJ " + loaded.mj().stored());
+		check(helper, lying(helper, ForestryContainers.CAN) == 0, "the old machine spilled");
+		helper.succeed();
+	}
+
+	/** Puts a barrel where the farm machine would be: pipes join only a block that offers items. */
+	private static BlockPos machine(GameTestHelper helper) {
+		helper.setBlock(MACHINE, Blocks.BARREL);
+		return MACHINE;
+	}
+
+	private static ChestBlockEntity chest(GameTestHelper helper, BlockPos pos) {
+		return place(helper, pos, Blocks.CHEST, ChestBlockEntity.class);
+	}
+
+	private static ItemPipeBlockEntity pipe(GameTestHelper helper, BlockPos pos) {
+		ForestryFarmKit.pipe(helper, pos);
+		return helper.getBlockEntity(pos, ItemPipeBlockEntity.class);
+	}
+
+	private static int held(ItemPipeBlockEntity pipe) {
+		return pipe.items().stream().mapToInt(item -> item.stack().getCount()).sum();
+	}
+
+	private static ItemStack push(GameTestHelper helper, ItemStack stack, FarmOutputRule.Source source) {
+		return FarmOutput.push(helper.getLevel(), helper.absolutePos(MACHINE), stack, source, helper.getLevel().getRandom());
 	}
 
 	private static GermlingBlock[] germlings() {
