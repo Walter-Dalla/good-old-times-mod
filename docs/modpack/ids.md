@@ -1067,6 +1067,11 @@ Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portal
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:guard_turret` | item | `portalgun` | portalgun-devices |
+| `good-old-times:singing_turret` | item | `portalgun` | portalgun-devices |
+| `good-old-times:faulty_turret` | item | `portalgun` | portalgun-devices |
+
+Entidades da área: `good-old-times:test_turret` (as três torretas, com o tipo nos dados; chaves salvas `kind`, que é `guard`, `singing` ou `faulty`, e `body_yaw`, o ângulo do corpo em graus; `PortalGunTurrets.TEST_TURRET`) e `good-old-times:turret_bullet` (a bala da torreta de guarda, não salva com o mundo; `PortalGunTurrets.TURRET_BULLET`); pacote `portalgun`, execução portalgun-devices.
 
 ### MusicBox
 

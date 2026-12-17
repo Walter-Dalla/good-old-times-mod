@@ -85,13 +85,14 @@ Nunca abre por causa de um alvo. Enquanto não canta, fala 1 vez em 600 tiques s
 - A cada 10 tiques do relógio do mundo, uma cantora conta as outras torretas vivas, de qualquer tipo, que vê a menos de 5 blocos, sem cone. Com **exatamente 3**, ela está pronta. Só cantoras fazem essa conta, então só elas ficam prontas.
 - Na mesma hora, ela canta se houver um jogador a menos de 75 blocos (não precisa ser visto, pela opção do modpack) e se, das torretas que vê a menos de 5 blocos, exatamente 3 estiverem prontas. A própria prontidão não é perguntada.
 - Depois de 40 tiques assim, a canção começa. A conta recomeça depois do tique 2400, e os 40 tiques de espera contam de novo: entre dois começos passam 2401 tiques.
+- O original toca a canção como um disco, com ganho de 0,5 e alcance de 64 blocos. Aqui ela toca como a jukebox do jogo de hoje (volume 4, os mesmos 64 blocos); o ganho de 0,5 não tem equivalente, como nos discos. Quem está a menos de 75 blocos lê a linha de música tocando.
 - Enquanto canta, os braços mudam de abertura (0 a 10) ao acaso, 1 vez em 15 tiques, em silêncio; perto do tique 1990 fecham e esperam o recomeço.
 - Se a condição deixa de valer, a canção para, os braços fecham e a conta volta a zero.
 
 ## Fim
 
 - **Derrubada.** No chão, com as velocidades em x e z somando mais de 0,15, ela cai, a não ser que esteja sendo segurada ou quicando. E quem encosta numa torreta é derrubado por ela: a caixa cresce 0,05 para os lados mais a velocidade dela, e toda outra torreta dentro disso cai, menos a que alguém segura.
-- **Dano.** Vida 1, então qualquer dano a mata. No primeiro, diz a voz de desligada e deixa o item do seu tipo (opção do modpack ligada). Uma queda de mais de 1,05 bloco conta, menos para a que quica. O empurrão de um golpe não a move.
+- **Dano.** Vida 1, então qualquer dano a mata. No primeiro, diz a voz de desligada e deixa o item do seu tipo (opção do modpack ligada), de 0,15 a 0,85 dos pés em cada eixo, que só pode ser pego depois de 10 tiques. Uma queda de mais de 1,05 bloco conta, menos para a que quica. O empurrão de um golpe não a move.
 - **Fogo.** Um dano de fogo a faz queimar, e queimando ela não recebe dano nenhum. Fala no tique 5 e, passados 30 tiques, explode com força 1 e some sem deixar item. Apagado o fogo antes, o pavio volta ao começo.
 - **Água.** Com menos de 40 de ar, ela começa a se afogar, e isso não tem volta, mesmo fora da água: fala na hora e some 40 tiques depois, sem item.
 - **Campo de desintegração.** No original ele também põe a torreta nesse mesmo fim, mas só nos modos 3, 4 e 5 do campo. O modpack usa o modo 1, então o campo não faz nada com ela, e a regra não tem entrada para isso.
@@ -158,4 +159,4 @@ A cada tique, o caminho é traçado primeiro contra os blocos e depois contra as
 | Campo de desintegração | Sem som. A bala acaba |
 | Qualquer outro com contorno, inclusive mato e flores | Ricochete a 0,05. A bala acaba |
 
-Todo bloco que acaba com a bala solta a partícula de quebra dele no ponto atingido. A água (com uma bolha) e a lava também acabam com ela, sem som. Ela atravessa portais em silêncio.
+Todo bloco que acaba com a bala solta a partícula de quebra dele no ponto atingido. A água (com uma bolha) e a lava também acabam com ela, sem som, quando ela está abaixo da superfície; barras de ferro com água ela atravessa como as secas. Ela atravessa portais em silêncio.
