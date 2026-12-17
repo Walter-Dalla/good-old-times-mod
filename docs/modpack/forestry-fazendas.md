@@ -105,3 +105,4 @@ Cada cursor guarda `x`, `y`, `z`, contados do canto da caixa, e `finished`. Os c
 - **Cursor da água.** O original salvava o cursor do solo e, ao carregar, usava-o também para a água. Aqui o da água é salvo à parte.
 - **Aviso de "pronto".** O original salvava também um aviso de obra completa que nunca lia. Aqui ele não existe.
 - **Todas as mudas.** O original só conhecia as quatro mudas da 1.2.5, um bloco só; aqui vale qualquer item de `#minecraft:saplings`, e todas viram a mesma muda de fazenda, que cresce como carvalho.
+- **Item deitado.** No mundo o plantador fica de pé, com a base embaixo. Na mão e no inventário o original o desenha deitado de lado, com a base a leste e o teto a oeste. Mantido.
