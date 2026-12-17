@@ -461,6 +461,10 @@ public class PortalGunEnergyGameTests {
 					"the pellet forgot its launcher");
 			click(helper, player, catcher);
 			check(helper, helper.getEntities(PortalGunEnergy.ENERGY_PELLET).size() == 1, "an empty catcher let a pellet go");
+			fill(helper, catcher, helper.absolutePos(launcher));
+			click(helper, player, catcher, new ItemStack(Items.STONE));
+			check(helper, helper.getEntities(PortalGunEnergy.ENERGY_PELLET).size() == 2 && helper.getBlockState(catcher.north()).isAir(),
+					"a block in hand was placed, or kept the pellet in");
 		} finally {
 			helper.getLevel().getServer().getPlayerList().remove(player);
 			helper.killAllEntitiesOfClass(PelletEntity.class);
@@ -796,10 +800,13 @@ public class PortalGunEnergyGameTests {
 
 	/** A right-click of {@code player}, a portal gun in hand, on the north face of {@code pos}. */
 	private static void click(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
-		ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
-		player.setItemInHand(InteractionHand.MAIN_HAND, gun);
+		click(helper, player, pos, new ItemStack(PortalGun.PORTAL_GUN));
+	}
+
+	private static void click(GameTestHelper helper, ServerPlayer player, BlockPos pos, ItemStack held) {
+		player.setItemInHand(InteractionHand.MAIN_HAND, held);
 		BlockPos absolute = helper.absolutePos(pos);
-		player.gameMode.useItemOn(player, helper.getLevel(), gun, InteractionHand.MAIN_HAND,
+		player.gameMode.useItemOn(player, helper.getLevel(), held, InteractionHand.MAIN_HAND,
 				new BlockHitResult(Vec3.atCenterOf(absolute).relative(Direction.NORTH, 0.5), Direction.NORTH, absolute, false));
 	}
 
