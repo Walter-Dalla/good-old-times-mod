@@ -1,5 +1,158 @@
 package com.goodoldtimes.gametest;
 
-/** In-world checks of Portal Gun: the turrets and their bullet. */
+import java.util.List;
+
+import com.goodoldtimes.portalgun.PortalGunTurrets;
+import com.goodoldtimes.portalgun.TurretEntity;
+import com.goodoldtimes.portalgun.rule.TurretRule;
+import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * In-world checks of Portal Gun: the turrets and their bullet. Every test stands in a closed stone
+ * {@link #room}: turrets see 20 blocks and would shoot at the animals of the tests beside them.
+ */
 public class PortalGunTurretsGameTests {
+	/** Cells of the room on each side, walls included. */
+	private static final int ROOM = 8;
+	/** A roll that leaves a guard item placing a guard. */
+	private static final int PLAIN = 1;
+
+	/** Each item, used on the floor, leaves its turret in the middle of the cell above, facing as the player to 45 degrees, and is used up. */
+	@GameTest
+	public void turretItemPlacesATurretOfItsKind(GameTestHelper helper) {
+		room(helper);
+		TurretEntity faulty = use(helper, PortalGunTurrets.FAULTY_TURRET, new BlockPos(2, 0, 2), 50.0F);
+		check(helper, faulty.kind() == Kind.FAULTY, "the faulty item placed " + faulty.kind());
+		check(helper, faulty.bodyYaw() == 45.0F && faulty.getYRot() == 45.0F, "body at " + faulty.bodyYaw() + ", head at " + faulty.getYRot());
+		check(helper, faulty.position().distanceTo(helper.absoluteVec(new Vec3(2.5, 1.0, 2.5))) < 1.0E-3, "it stands at " + faulty.position());
+		TurretEntity singing = use(helper, PortalGunTurrets.SINGING_TURRET, new BlockPos(5, 0, 2), 0.0F);
+		check(helper, singing.kind() == Kind.SINGING, "the singing item placed " + singing.kind());
+		TurretEntity guard = use(helper, PortalGunTurrets.GUARD_TURRET, new BlockPos(2, 0, 5), 0.0F);
+		check(helper, guard.kind() != Kind.FAULTY, "the guard item placed " + guard.kind());
+		TurretEntity plain = TurretEntity.place(helper.getLevel(), helper.absolutePos(new BlockPos(5, 1, 5)), Kind.GUARD, 0.0F, PLAIN);
+		check(helper, plain.kind() == Kind.GUARD && plain.bodyYaw() == 0.0F, "the plain roll placed " + plain.kind() + " at " + plain.bodyYaw());
+		check(helper, plain.getHealth() == 1.0F && plain.getMaxHealth() == 1.0F, "health " + plain.getHealth());
+		helper.succeed();
+	}
+
+	/** Roll 0 of the guard item is the singing turret, turned towards the player; no other roll and no other item is. */
+	@GameTest
+	public void guardItemPlacesASingingTurretOnTheChosenRoll(GameTestHelper helper) {
+		room(helper);
+		TurretEntity rolled = turret(helper, Kind.GUARD, new BlockPos(2, 1, 2), 90.0F, 0);
+		check(helper, rolled.kind() == Kind.SINGING && rolled.bodyYaw() == 270.0F, "roll 0 placed " + rolled.kind() + " at " + rolled.bodyYaw());
+		TurretEntity last = turret(helper, Kind.GUARD, new BlockPos(5, 1, 2), 90.0F, TurretRule.DIFFERENT_CHANCE);
+		check(helper, last.kind() == Kind.GUARD && last.bodyYaw() == 90.0F, "the last roll placed " + last.kind() + " at " + last.bodyYaw());
+		TurretEntity faulty = turret(helper, Kind.FAULTY, new BlockPos(2, 1, 5), 90.0F, 0);
+		check(helper, faulty.kind() == Kind.FAULTY, "roll 0 of the faulty item placed " + faulty.kind());
+		helper.succeed();
+	}
+
+	/** The singing item's turret faces the player who placed it. */
+	@GameTest
+	public void singingItemPlacesItsTurretTurnedAround(GameTestHelper helper) {
+		room(helper);
+		TurretEntity singing = use(helper, PortalGunTurrets.SINGING_TURRET, new BlockPos(3, 0, 3), -80.0F);
+		check(helper, singing.bodyYaw() == 90.0F && singing.getYRot() == 90.0F, "body at " + singing.bodyYaw() + ", head at " + singing.getYRot());
+		helper.succeed();
+	}
+
+	/** With its nearest player 140 blocks up, the game's despawn check leaves the turret. */
+	@GameTest
+	public void turretNeverDespawns(GameTestHelper helper) {
+		room(helper);
+		TurretEntity turret = turret(helper, Kind.GUARD, new BlockPos(3, 1, 3), 0.0F, PLAIN);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.snapTo(helper.absoluteVec(new Vec3(3.5, 141.0, 3.5)));
+			turret.checkDespawn();
+			check(helper, !turret.isRemoved(), "the turret despawned");
+			check(helper, turret.requiresCustomPersistence(), "the turret may despawn");
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/** Kind and body yaw are saved under their keys and come back, the head in line with the body. */
+	@GameTest
+	public void turretDataSurvivesSaving(GameTestHelper helper) {
+		room(helper);
+		TurretEntity turret = turret(helper, Kind.FAULTY, new BlockPos(3, 1, 3), 135.0F, PLAIN);
+		CompoundTag tag = save(helper, turret);
+		check(helper, tag.getStringOr("kind", "").equals("faulty"), "saved kind " + tag.get("kind"));
+		check(helper, tag.getFloatOr("body_yaw", -1.0F) == 135.0F, "saved body yaw " + tag.get("body_yaw"));
+		TurretEntity loaded = load(helper, tag);
+		check(helper, loaded.kind() == Kind.FAULTY, "loaded " + loaded.kind());
+		check(helper, loaded.bodyYaw() == 135.0F && loaded.getYRot() == 135.0F, "loaded body at " + loaded.bodyYaw() + ", head at " + loaded.getYRot());
+		helper.succeed();
+	}
+
+	/** A closed stone box, empty inside from 1 to 6 on every axis. */
+	private static void room(GameTestHelper helper) {
+		int last = ROOM - 1;
+		for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, last, last, last)) {
+			boolean wall = pos.getX() % last == 0 || pos.getY() % last == 0 || pos.getZ() % last == 0;
+			helper.setBlock(pos, wall ? Blocks.STONE : Blocks.AIR);
+		}
+	}
+
+	private static TurretEntity turret(GameTestHelper helper, Kind item, BlockPos cell, float yaw, int roll) {
+		return TurretEntity.place(helper.getLevel(), helper.absolutePos(cell), item, yaw, roll);
+	}
+
+	/** A survival player with {@code yaw} uses one {@code item} on the top of {@code floor}; the turret that stands there. */
+	private static TurretEntity use(GameTestHelper helper, Item item, BlockPos floor, float yaw) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setYRot(yaw);
+		ItemStack stack = new ItemStack(item, 2);
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		BlockPos clicked = helper.absolutePos(floor);
+		stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(clicked), Direction.UP, clicked, false)));
+		check(helper, stack.getCount() == 1, stack.getCount() + " left of two");
+		List<TurretEntity> placed = helper.getLevel().getEntitiesOfClass(TurretEntity.class, new AABB(clicked.above()));
+		check(helper, placed.size() == 1, placed.size() + " turrets on the clicked block");
+		return placed.getFirst();
+	}
+
+	private static CompoundTag save(GameTestHelper helper, TurretEntity turret) {
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		turret.saveWithoutId(output);
+		return output.buildResult();
+	}
+
+	/** A turret with the data of {@code tag}, not added to the level. */
+	private static TurretEntity load(GameTestHelper helper, CompoundTag tag) {
+		TurretEntity loaded = new TurretEntity(PortalGunTurrets.TEST_TURRET, helper.getLevel());
+		loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		return loaded;
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
+	}
 }
