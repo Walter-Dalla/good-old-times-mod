@@ -318,3 +318,150 @@ TEXTURES = {
     "block/test_radio_front.png": test_radio_front,
     "block/test_radio_top.png": test_radio_top,
 }
+
+
+def _ellipse(c, cx, cy, rx, ry, color):
+    for y in range(c.height):
+        for x in range(c.width):
+            if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0:
+                c.set(x, y, color)
+
+
+def portal_spawner_icon():
+    """A small frame with a blue corner above and an orange corner below."""
+    c = Canvas()
+    fill_rect(c, 2, 2, 12, 12, FRAME)
+    fill_rect(c, 4, 4, 8, 8, DARK)
+    fill_rect(c, 2, 2, 4, 4, BLUE)
+    fill_rect(c, 10, 10, 4, 4, ORANGE)
+    c.set(3, 3, shade(BLUE, 60))
+    c.set(11, 11, shade(ORANGE, 40))
+    c.outline((26, 28, 34))
+    return c
+
+
+def pedestal_icon():
+    """A short white column with a dark clamp."""
+    c = Canvas()
+    fill_rect(c, 5, 2, 6, 11, WHITE)
+    c.vline(5, 2, 12, shade(WHITE, 16))
+    c.vline(10, 2, 12, shade(WHITE, -46))
+    fill_rect(c, 4, 6, 8, 3, DARK)
+    c.hline(4, 11, 6, FRAME)
+    fill_rect(c, 3, 13, 10, 1, FRAME)
+    c.outline((30, 32, 40))
+    return c
+
+
+def _boot(c, dx):
+    fill_rect(c, 3 + dx, 3, 4, 7, WHITE)
+    c.vline(3 + dx, 3, 9, shade(WHITE, 14))
+    fill_rect(c, 3 + dx, 10, 7, 2, WHITE)
+    c.hline(3 + dx, 9 + dx, 11, shade(WHITE, -46))
+    fill_rect(c, 3 + dx, 12, 3, 1, DARK)
+    c.set(3 + dx, 13, (150, 156, 166))
+    c.set(5 + dx, 13, (150, 156, 166))
+    c.set(4 + dx, 12, (150, 156, 166))
+    c.hline(3 + dx, 6 + dx, 3, FRAME)
+
+
+def fall_boot_icon():
+    """One white boot with a dark spring heel."""
+    c = Canvas()
+    _boot(c, 1)
+    c.outline((30, 32, 40))
+    return c
+
+
+def fall_boots_icon():
+    """The pair: two smaller boots side by side."""
+    c = Canvas()
+    for dx, top in ((-1, 0), (4, 2)):
+        fill_rect(c, 3 + dx, 3 + top, 3, 6, WHITE)
+        fill_rect(c, 3 + dx, 9 + top, 6, 2, WHITE)
+        c.hline(3 + dx, 8 + dx, 10 + top, shade(WHITE, -46))
+        fill_rect(c, 3 + dx, 11 + top, 2, 1, DARK)
+        c.hline(3 + dx, 5 + dx, 3 + top, FRAME)
+    c.outline((30, 32, 40))
+    return c
+
+
+def _vent_item(cube):
+    c = Canvas()
+    fill_rect(c, 4, 2, 8, 12, (150, 156, 166))
+    c.vline(4, 2, 13, shade(PANEL, 20))
+    c.vline(11, 2, 13, shade(DARK, 20))
+    fill_rect(c, 4, 7, 8, 2, DARK)
+    fill_rect(c, 6, 10, 4, 4, shade(cube, -50))
+    fill_rect(c, 7, 11, 2, 2, cube)
+    c.outline((30, 32, 40))
+    return c
+
+
+def _turret(eye, frame_only=False):
+    c = Canvas()
+    for lx, ly in ((4, 14), (8, 14), (11, 14)):
+        c.vline(lx if lx != 8 else 8, 11, ly, DARK)
+    c.set(3, 14, DARK)
+    c.set(12, 14, DARK)
+    if frame_only:
+        _ellipse(c, 7.5, 6.5, 4.4, 5.2, DARK)
+        _ellipse(c, 7.5, 6.5, 3.2, 4.0, (0, 0, 0, 0))
+        fill_rect(c, 7, 3, 2, 8, DARK)
+    else:
+        _ellipse(c, 7.5, 6.5, 4.4, 5.2, WHITE)
+        _ellipse(c, 9.0, 8.0, 3.2, 3.6, shade(WHITE, -40))
+        c.vline(5, 3, 8, shade(WHITE, 16))
+    fill_rect(c, 6, 5, 3, 3, DARK)
+    c.set(7, 6, eye)
+    c.set(8, 6, eye)
+    c.outline((30, 32, 40))
+    return c
+
+
+def _disc_item(centre):
+    c = Canvas()
+    _disc(c, 7.5, 7.5, 6.8, (30, 30, 36))
+    _ring(c, 7.5, 7.5, 5.8, 5.6, (70, 72, 82))
+    _ring(c, 7.5, 7.5, 4.6, 4.4, (60, 62, 72))
+    _disc(c, 7.5, 7.5, 2.6, centre)
+    c.set(7, 7, (30, 30, 36))
+    c.set(4, 4, (120, 124, 136))
+    c.set(5, 3, (120, 124, 136))
+    return c
+
+
+def _boots_layer():
+    """The worn layer: feet and lower legs white, the heel (back face) dark."""
+    white = _plate(WHITE, 281)
+
+    def paint(x, y, face, fx, fy, fw, fh):
+        if face == "back" and fy >= fh - 3:
+            return shade(DARK, grain(x, y, 282) * 6)
+        return white(x, y, face, fx, fy, fw, fh)
+
+    return _humanoid(feet=paint)
+
+
+TEXTURES.update({
+    "item/portal_spawner.png": portal_spawner_icon,
+    "item/portal_gun_pedestal.png": pedestal_icon,
+    "item/fall_boot.png": fall_boot_icon,
+    "item/fall_boots.png": fall_boots_icon,
+    "item/launch_plate.png": launch_plate,
+    "item/dissolving_field_emitter.png": dissolving_field_emitter,
+    "item/signal_indicator.png": signal_indicator_on,
+    "item/weight_cube_vent.png": lambda: _vent_item((172, 178, 188)),
+    "item/friendly_cube_vent.png": lambda: _vent_item(PINK),
+    "item/prism_cube_vent.png": lambda: _vent_item(GLASS),
+    "item/heat_beam_emitter.png": heat_beam_emitter_front,
+    "item/heat_beam_receiver.png": heat_beam_receiver_front,
+    "item/heat_beam_sensor.png": heat_beam_sensor_front,
+    "item/guard_turret.png": lambda: _turret(RED),
+    "item/singing_turret.png": lambda: _turret((140, 210, 255)),
+    "item/faulty_turret.png": lambda: _turret((240, 200, 40), frame_only=True),
+    "item/music_disc_closing_song.png": lambda: _disc_item(BLUE),
+    "item/music_disc_radio_tune.png": lambda: _disc_item((150, 156, 166)),
+    "item/music_disc_second_closing_song.png": lambda: _disc_item(ORANGE),
+    "entity/equipment/humanoid/fall_boots.png": _boots_layer,
+})
