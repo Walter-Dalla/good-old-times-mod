@@ -17,6 +17,7 @@ import com.goodoldtimes.portalgun.rule.ProjectileRule.Point;
 import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.GameMasterBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -172,7 +174,18 @@ public final class GrabHolding {
 		boolean special = state.is(Blocks.GLASS) || state.is(Blocks.GLOWSTONE) || state.is(Blocks.CAKE) || state.is(Blocks.TNT);
 		return GrabRule.canGrabBlock(options.blockWhitelist(), options.blockList(), id.toString(), state.is(Blocks.BEDROCK),
 				id.getNamespace().equals(GoodOldTimes.MOD_ID), state.isSolidRender(), special)
+				&& mayTake(player, level, hit.getBlockPos(), state)
 				? GrabbedBlockEntity.lift(level, hit.getBlockPos()) : null;
+	}
+
+	/**
+	 * Whether the game lets {@code player} take the block away, as when breaking it: not in a protected
+	 * place, not in a game mode that may not build there, and a command block and the like only for
+	 * who may use them.
+	 */
+	private static boolean mayTake(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state) {
+		return player.mayInteract(level, pos) && !player.blockActionRestricted(level, pos, player.gameMode())
+				&& (!(state.getBlock() instanceof GameMasterBlock) || player.canUseGameMasterBlocks());
 	}
 
 	/** What the player looks at within {@link GrabRule#REACH}: the nearest entity up to the first block, else that block. */

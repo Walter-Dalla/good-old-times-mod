@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import com.goodoldtimes.portalgun.GrabHolding;
 import com.goodoldtimes.portalgun.GrabbedBlockEntity;
@@ -15,6 +16,7 @@ import com.goodoldtimes.portalgun.PortalGunSounds;
 import com.goodoldtimes.portalgun.PortalProjectileEntity;
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.PortalColour;
+import com.mojang.authlib.GameProfile;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
@@ -30,6 +32,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -41,6 +44,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
@@ -252,6 +256,54 @@ public class PortalGunGrabGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * The key takes no block its player could not break: none in adventure mode, none where the player
+	 * may not interact, and no command block without the rights to it. Each refusal has the failure sound.
+	 */
+	@GameTest
+	public void liftingAsksTheGameForPermission(GameTestHelper helper) {
+		GrabHolding.Options anyBlock = new GrabHolding.Options(0, false, Set.of());
+		ServerPlayer witness = holder(helper);
+		// Behind the others, out of their sight.
+		witness.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 0.2)));
+		List<SoundEvent> sounds = listen(witness);
+		guarded(helper, witness, () -> {
+			checkRefused(helper, stranger(helper, GameType.ADVENTURE, true), Blocks.STONE, anyBlock, sounds);
+			checkRefused(helper, stranger(helper, GameType.SURVIVAL, false), Blocks.STONE, anyBlock, sounds);
+			checkRefused(helper, stranger(helper, GameType.SURVIVAL, true), Blocks.COMMAND_BLOCK, anyBlock, sounds);
+			check(helper, lifts(helper, stranger(helper, GameType.SURVIVAL, true), Blocks.STONE, anyBlock), "a survival player lifted no stone");
+		});
+		remove(helper, witness);
+		helper.succeed();
+	}
+
+	private static void checkRefused(GameTestHelper helper, ServerPlayer player, Block block, GrabHolding.Options options, List<SoundEvent> sounds) {
+		sounds.clear();
+		check(helper, !lifts(helper, player, block, options), player.gameMode() + " lifted " + block);
+		check(helper, sounds.equals(List.of(PortalGunSounds.GRAB_FAIL)), player.gameMode() + " and " + block + ": sounds " + sounds);
+	}
+
+	/** A player out of the server's list, in {@code mode}, with a gun and the sight of {@link #holder}. */
+	private static ServerPlayer stranger(GameTestHelper helper, GameType mode, boolean mayInteract) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "stranger"), ClientInformation.createDefault()) {
+			@Override
+			public GameType gameMode() {
+				return mode;
+			}
+
+			@Override
+			public boolean mayInteract(ServerLevel where, BlockPos pos) {
+				return mayInteract;
+			}
+		};
+		mode.updatePlayerAbilities(player.getAbilities());
+		// A connection that sends nowhere.
+		listen(player);
+		equip(helper, player);
+		return player;
+	}
+
 	/** The gun out of the main hand lets go without a sound at the end of the tick. */
 	@GameTest
 	public void losingTheGunReleases(GameTestHelper helper) {
@@ -402,11 +454,15 @@ public class PortalGunGrabGameTests {
 	/** A player inside the structure with a gun, looking level along it. */
 	private static ServerPlayer holder(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		equip(helper, player);
+		return player;
+	}
+
+	private static void equip(GameTestHelper helper, ServerPlayer player) {
 		player.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 1.5)));
 		look(helper, player);
 		player.setNoGravity(true);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PortalGun.PORTAL_GUN));
-		return player;
 	}
 
 	/** Turns the player to the structure's +z. */
