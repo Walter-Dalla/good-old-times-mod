@@ -110,3 +110,4 @@ Código: `FarmOutputRule`, uma regra só para plantadores (o que eles desenterra
 - As folhas das madeiras que não existiam na 1.2.5 (acácia, cerejeira e outras) contam como obstáculo.
 - O original esquecia a posição da varredura ao recarregar o mundo e recomeçava do canto. Aqui ela é salva, e a máquina continua de onde parou (regra do dono, 2026-12-15).
 - Os canos do original nunca recusavam um item. Aqui um cano pode recusar, e então o que falta da pilha espera na máquina.
+- A farinha de osso que faz a muda crescer mostra as partículas verdes do jogo atual; a 1.2.5 não mostrava nenhuma. Um ejetor não usa farinha de osso numa muda de fazenda, como na 1.2.5.

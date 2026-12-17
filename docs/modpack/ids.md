@@ -952,6 +952,11 @@ Payloads da área: `good-old-times:logistics_open_order` (abrir a tela de pedido
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:humus` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:humus` | item | `forestry` | forestry-cultivation |
+| `good-old-times:sapling_germling` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:mushroom_germling` | bloco | `forestry` | forestry-cultivation |
+| `good-old-times:rubber_germling` | bloco | `forestry` | forestry-cultivation |
 
 ### Forestry: fazendas
 
