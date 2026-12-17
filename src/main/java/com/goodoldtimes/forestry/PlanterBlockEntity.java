@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.buildcraft.energy.MjBuffer;
 import com.goodoldtimes.forestry.cultivation.AreaCursor;
+import com.goodoldtimes.forestry.cultivation.FarmOutputRule;
 import com.goodoldtimes.forestry.cultivation.PlanterKind;
 import com.goodoldtimes.forestry.cultivation.PlanterRule;
 
@@ -143,6 +144,15 @@ public class PlanterBlockEntity extends FactoryMachineBlockEntity implements Ext
 
 		@Override
 		public void pushWaste() {
+			for (int slot = PlanterRule.FIRST_WASTE_SLOT; slot < PlanterRule.SLOTS; slot++) {
+				ItemStack waste = getItem(slot);
+				if (!waste.isEmpty()) {
+					ItemStack left = FarmOutput.push(level(), worldPosition, waste, FarmOutputRule.Source.PLANTER_WASTE, level().getRandom());
+					if (left.getCount() != waste.getCount()) {
+						setItem(slot, left);
+					}
+				}
+			}
 		}
 	}
 
@@ -171,12 +181,12 @@ public class PlanterBlockEntity extends FactoryMachineBlockEntity implements Ext
 
 	@Override
 	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-		return false;
+		return !stack.isEmpty() && rule.canInsert(slot, idOf(stack));
 	}
 
 	@Override
 	public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-		return false;
+		return !stack.isEmpty() && rule.canExtract(slot, idOf(stack));
 	}
 
 	@Override

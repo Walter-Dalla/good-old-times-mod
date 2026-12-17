@@ -10,24 +10,35 @@ import java.util.function.Predicate;
 import com.goodoldtimes.forestry.ForestryPlanters;
 import com.goodoldtimes.forestry.ForestrySoil;
 import com.goodoldtimes.forestry.PlanterBlockEntity;
+import com.goodoldtimes.forestry.PlanterMenu;
 import com.goodoldtimes.forestry.cultivation.PlanterKind;
 import com.goodoldtimes.forestry.cultivation.PlanterRule;
 import com.goodoldtimes.ic2.Ic2Resources;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -50,6 +61,8 @@ public final class ForestryPlanterGameTests {
 	private static final BlockPos FIRST_PLANT = FIRST_SOIL.above();
 	/** More steps than any farm needs to be finished. */
 	private static final int MANY_STEPS = 600;
+	/** Ticks a hopper is given to pass four items. */
+	private static final int HOPPER_TICKS = 50;
 
 	/** The first soil cell holds a chest: the humus takes its place, what it held falls and the chest is lost. */
 	@GameTest(padding = PADDING)
@@ -245,6 +258,149 @@ public final class ForestryPlanterGameTests {
 		helper.destroyBlock(PLANTER);
 		check(helper, lying(helper, Items.DIAMOND) == PlanterRule.SLOTS, lying(helper, Items.DIAMOND) + " diamonds on the ground");
 		finish(helper);
+	}
+
+	/** Humus goes to the first slot and a sapling to the fifth; cobblestone stays in the hopper. */
+	@GameTest(padding = PADDING, maxTicks = HOPPER_TICKS + 20)
+	public void hopperFeedsSoilAndGermlingsIntoTheirOwnSlots(GameTestHelper helper) {
+		PlanterBlockEntity planter = planter(helper, PlanterKind.ARBORETUM);
+		HopperBlockEntity hopper = ForestryFarmKit.place(helper, PLANTER.above(), Blocks.HOPPER, HopperBlockEntity.class);
+		hopper.setItem(0, new ItemStack(Items.COBBLESTONE));
+		hopper.setItem(1, new ItemStack(Items.OAK_SAPLING, 2));
+		hopper.setItem(2, new ItemStack(ForestrySoil.HUMUS_ITEM, 2));
+		helper.runAfterDelay(HOPPER_TICKS, () -> {
+			checkSlot(helper, planter, 0, ForestrySoil.HUMUS_ITEM, 2);
+			checkSlot(helper, planter, PlanterRule.FIRST_GERMLING_SLOT, Items.OAK_SAPLING, 2);
+			check(helper, count(planter, Items.COBBLESTONE) == 0 && count(hopper, Items.COBBLESTONE) == 1, "the cobblestone moved");
+			finish(helper);
+		});
+	}
+
+	/** Through every face only the waste item comes out, and only from the waste slots; it does not go back in. */
+	@GameTest(padding = PADDING)
+	public void onlyWasteCanBePulled(GameTestHelper helper) {
+		PlanterBlockEntity planter = planter(helper, PlanterKind.ARBORETUM);
+		for (Direction side : Direction.values()) {
+			planter.clearContent();
+			planter.setItem(0, new ItemStack(ForestrySoil.HUMUS_ITEM));
+			planter.setItem(1, new ItemStack(Items.SAND));
+			planter.setItem(4, new ItemStack(Items.OAK_SAPLING));
+			planter.setItem(8, new ItemStack(ForestrySoil.HUMUS_ITEM));
+			planter.setItem(9, new ItemStack(Items.SAND, 5));
+			Storage<ItemVariant> storage = ItemStorage.SIDED.find(helper.getLevel(), planter.getBlockPos(), side);
+			check(helper, storage != null, "no items through " + side);
+			try (Transaction transaction = Transaction.openOuter()) {
+				check(helper, storage.extract(ItemVariant.of(ForestrySoil.HUMUS_ITEM), 64, transaction) == 0, "humus came out of " + side);
+				check(helper, storage.extract(ItemVariant.of(Items.OAK_SAPLING), 64, transaction) == 0, "a sapling came out of " + side);
+				check(helper, storage.extract(ItemVariant.of(Items.SAND), 64, transaction) == 5, "not the 5 sand came out of " + side);
+				check(helper, storage.insert(ItemVariant.of(Items.SAND), 1, transaction) == 0, "sand went in through " + side);
+				transaction.commit();
+			}
+			checkSlot(helper, planter, 1, Items.SAND, 1);
+		}
+		finish(helper);
+	}
+
+	/** A pipe on top takes no waste and still rules the chest out; one at a side takes it. */
+	@GameTest(padding = PADDING)
+	public void wasteGoesToASidePipeAndNeverToAChestWhileAPipeExists(GameTestHelper helper) {
+		PlanterBlockEntity planter = clearedPlanter(helper, PlanterKind.ARBORETUM);
+		ChestBlockEntity chest = ForestryFarmKit.place(helper, PLANTER.east(), Blocks.CHEST, ChestBlockEntity.class);
+		ForestryFarmKit.pipe(helper, PLANTER.above());
+		planter.setItem(8, new ItemStack(Items.SAND, 3));
+		steps(helper, planter, 2);
+		checkSlot(helper, planter, 8, Items.SAND, 3);
+		ForestryFarmKit.pipe(helper, PLANTER.west());
+		steps(helper, planter, 3);
+		check(helper, planter.getItem(8).isEmpty(), "the pipe left " + planter.getItem(8));
+		check(helper, chest.isEmpty(), "waste went to the chest");
+		finish(helper);
+	}
+
+	@GameTest(padding = PADDING)
+	public void wasteGoesToAChestBesideItWithNoPipe(GameTestHelper helper) {
+		PlanterBlockEntity planter = clearedPlanter(helper, PlanterKind.ARBORETUM);
+		ChestBlockEntity above = ForestryFarmKit.place(helper, PLANTER.above(), Blocks.CHEST, ChestBlockEntity.class);
+		ChestBlockEntity beside = ForestryFarmKit.place(helper, PLANTER.east(), Blocks.CHEST, ChestBlockEntity.class);
+		planter.setItem(8, new ItemStack(Items.SAND, 64));
+		planter.setItem(11, new ItemStack(Items.SAND, 10));
+		steps(helper, planter, 1);
+		check(helper, planter.isEmpty(), "waste is left in the planter");
+		check(helper, count(beside, Items.SAND) == 74 && above.isEmpty(), count(beside, Items.SAND) + " sand in the chest beside");
+		finish(helper);
+	}
+
+	/** The waste of the peat bog is dirt, the soil of the farm beside it, which a pipe could put in. */
+	@GameTest(padding = PADDING)
+	public void wasteNeverEntersAPlanterBesideIt(GameTestHelper helper) {
+		PlanterBlockEntity planter = clearedPlanter(helper, PlanterKind.PEAT_BOG);
+		PlanterBlockEntity farm = ForestryFarmKit.place(helper, PLANTER.west(), ForestryPlanters.block(PlanterKind.FORESTRY_FARM),
+				PlanterBlockEntity.class);
+		check(helper, farm.canPlaceItemThroughFace(0, new ItemStack(Items.DIRT), Direction.EAST), "the farm refuses dirt");
+		planter.setItem(8, new ItemStack(Items.DIRT, 5));
+		steps(helper, planter, 3);
+		checkSlot(helper, planter, 8, Items.DIRT, 5);
+		check(helper, farm.isEmpty(), "the farm took the waste");
+		finish(helper);
+	}
+
+	/** Twelve, eight and eight slots before the 36 of the player, on both sides, under the name of the block. */
+	@GameTest(padding = PADDING)
+	public void menuShowsTheSlotsOfItsLayout(GameTestHelper helper) {
+		for (PlanterKind kind : PlanterKind.values()) {
+			PlanterBlockEntity planter = planter(helper, kind);
+			Inventory inventory = helper.makeMockPlayer(GameType.SURVIVAL).getInventory();
+			boolean all = kind.layout() == PlanterKind.Layout.ALL;
+			int shown = all ? 12 : 8;
+			for (PlanterMenu menu : new PlanterMenu[] {PlanterMenu.server(1, inventory, planter),
+					PlanterMenu.client(1, inventory, planter.getBlockPos())}) {
+				check(helper, menu.kind() == kind, "menu of " + menu.kind() + " for " + kind);
+				check(helper, menu.slots.size() == shown + 36, menu.slots.size() + " slots for " + kind);
+				checkPlace(helper, menu.getSlot(0), all ? 19 : 34, 35);
+				checkPlace(helper, menu.getSlot(3), all ? 37 : 52, 53);
+				checkPlace(helper, menu.getSlot(4), all ? 71 : 107, 35);
+				checkPlace(helper, menu.getSlot(7), all ? 89 : 125, 53);
+				checkPlace(helper, menu.getSlot(shown - 1), all ? 141 : 125, 53);
+				checkPlace(helper, menu.getSlot(shown), 8, 84);
+			}
+			check(helper, planter.getDisplayName().equals(ForestryPlanters.block(kind).getName()), "titled " + planter.getDisplayName());
+		}
+		finish(helper);
+	}
+
+	/** The second group of the peat bog's screen is the waste, by click and by shift-click; the germling slots are out of reach. */
+	@GameTest(padding = PADDING)
+	public void peatBogScreenEditsTheWasteAndNeverTheGermlings(GameTestHelper helper) {
+		PlanterBlockEntity planter = planter(helper, PlanterKind.PEAT_BOG);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		PlanterMenu menu = PlanterMenu.server(1, player.getInventory(), planter);
+		for (int slot = 0; slot < PlanterRule.SLOTS; slot++) {
+			planter.setItem(slot, new ItemStack(Items.DIAMOND, slot + 1));
+		}
+		for (int slot = 0; slot < 4; slot++) {
+			check(helper, menu.getSlot(slot).getItem().getCount() == slot + 1, "screen slot " + slot + " shows another slot");
+			check(helper, menu.getSlot(slot + 4).getItem().getCount() == slot + 9, "screen slot " + (slot + 4) + " is not a waste slot");
+		}
+		for (int slot = 0; slot < PlanterRule.SLOTS; slot++) {
+			boolean germling = slot >= PlanterRule.FIRST_GERMLING_SLOT && slot < PlanterRule.FIRST_WASTE_SLOT;
+			planter.setItem(slot, germling ? ItemStack.EMPTY : new ItemStack(Items.STONE, 64));
+		}
+		planter.setItem(11, ItemStack.EMPTY);
+		// the first slot of the player inventory, then the next one with every shown slot full
+		player.getInventory().setItem(9, new ItemStack(Items.DIRT, 64));
+		player.getInventory().setItem(10, new ItemStack(Items.DIRT, 64));
+		menu.quickMoveStack(player, 8);
+		checkSlot(helper, planter, 11, Items.DIRT, 64);
+		menu.quickMoveStack(player, 9);
+		check(helper, player.getInventory().getItem(10).getCount() == 64, "dirt went to a slot that is not shown");
+		for (int slot = PlanterRule.FIRST_GERMLING_SLOT; slot < PlanterRule.FIRST_WASTE_SLOT; slot++) {
+			check(helper, planter.getItem(slot).isEmpty(), "germling slot " + slot + " holds " + planter.getItem(slot));
+		}
+		finish(helper);
+	}
+
+	private static void checkPlace(GameTestHelper helper, Slot slot, int x, int y) {
+		check(helper, slot.x == x && slot.y == y, "slot " + slot.index + " at " + slot.x + ", " + slot.y);
 	}
 
 	/** A planter in an emptied area. */
