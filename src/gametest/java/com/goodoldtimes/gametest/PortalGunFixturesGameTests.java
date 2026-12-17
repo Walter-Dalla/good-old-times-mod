@@ -441,6 +441,56 @@ public class PortalGunFixturesGameTests {
 		helper.succeed();
 	}
 
+	/** The top cell taken with no neighbour update drops the item; the bottom one notices by itself, goes and drops nothing more. */
+	@GameTest
+	public void bottomCellLeavesWhenTheTopWentUnannounced(GameTestHelper helper) {
+		BlockPos bottom = floorPlate(helper);
+		check(helper, !plateAt(helper, bottom).plane().top(), "the first cell is the top one");
+		checkLoneCellLeaves(helper, bottom.south(), bottom);
+	}
+
+	/** The bottom cell taken with no neighbour update drops nothing; the top one notices by itself, goes and drops the item. */
+	@GameTest
+	public void topCellLeavesWhenTheBottomWentUnannounced(GameTestHelper helper) {
+		BlockPos bottom = floorPlate(helper);
+		check(helper, plateAt(helper, bottom.south()).plane().top(), "the second cell is not the top one");
+		checkLoneCellLeaves(helper, bottom, bottom.south());
+	}
+
+	/** A cell whose other one is in a chunk that is not loaded stays: that one is not known to be gone. */
+	@GameTest
+	public void cellWithItsOtherUnloadedStays(GameTestHelper helper) {
+		BlockPos cell = new BlockPos(3, 2, 3);
+		helper.setBlock(cell.below(), Blocks.STONE);
+		helper.setBlock(cell, PortalGunFixtures.LAUNCH_PLATE);
+		LaunchPlateBlockEntity plate = plateAt(helper, cell);
+		BlockPos far = helper.absolutePos(cell).east(100_000);
+		CompoundTag tag = plate.getUpdateTag(helper.getLevel().registryAccess());
+		tag.store("pair", BlockPos.CODEC, far);
+		plate.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		helper.startSequence()
+				.thenIdle(5)
+				.thenExecute(() -> {
+					helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, cell);
+					check(helper, far.equals(plate.pair()), "pair " + plate.pair());
+					check(helper, !helper.getLevel().isLoaded(far), "the far chunk was loaded");
+				})
+				.thenSucceed();
+	}
+
+	/** {@code gone} is taken without telling its neighbours, then {@code left} leaves, with one item in all. */
+	private static void checkLoneCellLeaves(GameTestHelper helper, BlockPos gone, BlockPos left) {
+		helper.setBlock(gone, Blocks.AIR, Block.UPDATE_CLIENTS);
+		helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, left);
+		helper.startSequence()
+				.thenIdle(3)
+				.thenExecute(() -> {
+					helper.assertBlockPresent(Blocks.AIR, left);
+					helper.assertItemEntityCountIs(PortalGunFixtures.LAUNCH_PLATE_ITEM, left, 4.0, 1);
+				})
+				.thenSucceed();
+	}
+
 	/** A new plate has strengths 3 and 3 and needs no power; every field comes back from the update tag, which is what is saved. */
 	@GameTest
 	public void plateDataSurvivesSaving(GameTestHelper helper) {

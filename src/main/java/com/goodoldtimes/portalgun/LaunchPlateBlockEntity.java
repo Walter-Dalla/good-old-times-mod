@@ -168,12 +168,13 @@ public class LaunchPlateBlockEntity extends BlockEntity {
 	}
 
 	/**
-	 * A cell with no other one (placed by a command) goes away. The shown launch ends after
+	 * A cell with no other one goes away: one placed by a command, or one whose other cell was taken
+	 * without a neighbour update. An other cell in an unloaded chunk is not gone. The shown launch ends after
 	 * {@link PlateRule#ANIMATION} ticks, and each launched entity has its fall distance cleared once,
 	 * when it stops rising.
 	 */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, LaunchPlateBlockEntity plate) {
-		if (plate.pair == null) {
+		if (plate.pair == null || level.isLoaded(plate.pair) && plate.other() == null) {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			return;
 		}
