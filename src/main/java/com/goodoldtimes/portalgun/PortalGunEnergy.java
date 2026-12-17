@@ -97,7 +97,7 @@ public final class PortalGunEnergy {
 	 */
 	static Optional<BlockHitResult> trace(Level level, Vec3 from, Vec3 to, BiPredicate<BlockState, BlockHitResult> passes) {
 		BlockHitResult met = BlockGetter.<BlockHitResult, Level>traverseBlocks(from, to, level, (world, pos) -> {
-			if (!world.isLoaded(pos)) {
+			if (!world.hasChunkAt(pos)) {
 				return BlockHitResult.miss(to, Direction.UP, pos);
 			}
 			BlockState state = world.getBlockState(pos);

@@ -215,7 +215,7 @@ public class HeatBeamBlockEntity extends BlockEntity {
 		@Override
 		public BeamRule.Target target(BeamRule.Hit hit) {
 			BlockPos outside = pos(hit.outside());
-			HeatBeamReceiverBlock.Kind kind = level.isLoaded(outside) ? kindOf(level.getBlockState(outside)) : null;
+			HeatBeamReceiverBlock.Kind kind = level.hasChunkAt(outside) ? kindOf(level.getBlockState(outside)) : null;
 			if (kind == null) {
 				return BeamRule.Target.NONE;
 			}
