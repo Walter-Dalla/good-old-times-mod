@@ -12,6 +12,7 @@ import com.goodoldtimes.client.portalgun.TurretGeometry.Part;
 import com.goodoldtimes.portalgun.rule.BulletRule;
 import com.goodoldtimes.portalgun.rule.ProjectileRule.Point;
 import com.goodoldtimes.portalgun.rule.TurretRule;
+import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
 import org.junit.jupiter.api.Test;
 
 /** The turret model's numbers against the turret's box and the bullet rule. */
@@ -43,6 +44,21 @@ class TurretGeometryTest {
 		assertEquals(50.0F, TurretGeometry.headYaw(90.0F, 140.0F), EPSILON);
 		assertEquals(-50.0F, TurretGeometry.headYaw(10.0F, 320.0F), EPSILON);
 		assertEquals(0.0F, TurretGeometry.headYaw(-360.0F, 0.0F), EPSILON);
+	}
+
+	@Test
+	void theLaserShowsOnLivingFreeGuardsAndFlickersOnFaultyOnes() {
+		assertTrue(TurretGeometry.showsLaser(Kind.GUARD, true, false, false, 0));
+		assertFalse(TurretGeometry.showsLaser(Kind.GUARD, false, false, false, 5), "dead");
+		assertFalse(TurretGeometry.showsLaser(Kind.GUARD, true, true, false, 5), "bouncy");
+		assertFalse(TurretGeometry.showsLaser(Kind.GUARD, true, false, true, 5), "held");
+		assertFalse(TurretGeometry.showsLaser(Kind.SINGING, true, false, false, 5), "singing");
+		assertFalse(TurretGeometry.showsLaser(Kind.FAULTY, true, false, false, 0), "faulty, roll 0");
+		int shown = 0;
+		for (int roll = 0; roll < TurretGeometry.LASER_FLICKER; roll++) {
+			shown += TurretGeometry.showsLaser(Kind.FAULTY, true, false, false, roll) ? 1 : 0;
+		}
+		assertEquals(10, shown, "faulty: off 1 roll in 11");
 	}
 
 	@Test

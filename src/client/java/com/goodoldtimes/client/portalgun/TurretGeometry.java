@@ -6,6 +6,7 @@ import com.goodoldtimes.portalgun.rule.BulletRule;
 import com.goodoldtimes.portalgun.rule.ProjectileRule.Point;
 import com.goodoldtimes.portalgun.rule.TurretCycle;
 import com.goodoldtimes.portalgun.rule.TurretRule;
+import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
 
 /**
  * Every number of the turret's model, with no game class: its parts and boxes, where they sit on the
@@ -37,6 +38,8 @@ public final class TurretGeometry {
 	public static final float PANEL_CLOSED = BARREL_SIDE - PANEL_TRAVEL;
 	/** Tint of a bouncy turret, as the original's: its cyan at 0.96. */
 	public static final int BOUNCY_TINT = 0xFF278CCA;
+	/** A faulty turret's laser sight is off 1 tick in this many. */
+	public static final int LASER_FLICKER = 11;
 	/** How far forward of the panel's middle a barrel's mouth is. */
 	private static final float BARREL_MOUTH = -3.4F;
 	/** The legs' tilt away from the body, in radians. */
@@ -127,6 +130,19 @@ public final class TurretGeometry {
 		float y = panel.pivotY() + box.y() + box.height() / 2.0F;
 		float z = panel.pivotZ() + box.z();
 		return new Point(blocks(x), blocks(FEET - y), blocks(-z));
+	}
+
+	/**
+	 * Whether a turret shows its laser sight this tick, as the original's: a guard or a faulty one that
+	 * lives, does not bounce and is not held; a faulty one's sight is off when {@code flickerRoll} is 0.
+	 *
+	 * @param flickerRoll uniform in 0 … {@link #LASER_FLICKER} - 1, made anew each tick
+	 */
+	public static boolean showsLaser(Kind kind, boolean alive, boolean bouncy, boolean held, int flickerRoll) {
+		if (!alive || bouncy || held || kind == Kind.SINGING) {
+			return false;
+		}
+		return kind != Kind.FAULTY || flickerRoll != 0;
 	}
 
 	/** Model pixels as blocks, at the drawing's {@link #SCALE}. */

@@ -29,7 +29,7 @@ import org.joml.Vector3f;
  * A guard or faulty turret that lives, does not bounce and is not held shows its laser sight, as the original's: a
  * thin red line from just ahead of its eye along the head's look, up to {@link TurretRule#RANGE} or the
  * first block or entity it meets (an entity's box grown by {@link #LASER_MARGIN}). A faulty turret's
- * line is off one tick in {@link #FLICKER}.
+ * line is off one tick in {@link TurretGeometry#LASER_FLICKER}.
  */
 public class TurretRenderer extends MobRenderer<TurretEntity, TurretRenderer.State, TurretModel> {
 	private static final Identifier GUARD = GoodOldTimes.id("textures/entity/portalgun/turret_guard.png");
@@ -41,8 +41,6 @@ public class TurretRenderer extends MobRenderer<TurretEntity, TurretRenderer.Sta
 	private static final double LASER_START = 0.37;
 	/** How much an entity's box grows on every side for the laser. */
 	private static final float LASER_MARGIN = 0.3F;
-	/** A faulty turret's laser is off 1 tick in this many. */
-	private static final int FLICKER = 11;
 	/** Red, at 150 of 255. */
 	private static final int LASER_COLOUR = 0x96FF0000;
 	/** Width of the line, in blocks. */
@@ -82,11 +80,10 @@ public class TurretRenderer extends MobRenderer<TurretEntity, TurretRenderer.Sta
 		state.laser = showsLaser(turret, state) && traceLaser(turret, state, partialTick, bodyYaw, headYaw);
 	}
 
+	/** The rule of {@link TurretGeometry#showsLaser}, the faulty turret's roll made anew each tick from its id. */
 	private static boolean showsLaser(TurretEntity turret, State state) {
-		if (!turret.isAlive() || state.deathTime > 0.0F || state.bouncy || state.kind == Kind.SINGING || turret.isHeldSynced()) {
-			return false;
-		}
-		return state.kind != Kind.FAULTY || new SplittableRandom(turret.getId() * 31L + turret.tickCount).nextInt(FLICKER) != 0;
+		int roll = new SplittableRandom(turret.getId() * 31L + turret.tickCount).nextInt(TurretGeometry.LASER_FLICKER);
+		return TurretGeometry.showsLaser(state.kind, turret.isAlive() && state.deathTime <= 0.0F, state.bouncy, turret.isHeldSynced(), roll);
 	}
 
 	/** One block clip and one entity look along the head; fills the laser's ends. */
