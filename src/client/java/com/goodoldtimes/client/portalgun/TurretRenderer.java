@@ -26,7 +26,7 @@ import org.joml.Vector3f;
  * kind, the body on its own yaw and the panels on the head's, a bouncy one tinted cyan. A dying one
  * tips over as any creature does. No name tag.
  * <p>
- * A guard or faulty turret that lives and does not bounce shows its laser sight, as the original's: a
+ * A guard or faulty turret that lives, does not bounce and is not held shows its laser sight, as the original's: a
  * thin red line from just ahead of its eye along the head's look, up to {@link TurretRule#RANGE} or the
  * first block or entity it meets (an entity's box grown by {@link #LASER_MARGIN}). A faulty turret's
  * line is off one tick in {@link #FLICKER}.
@@ -83,7 +83,7 @@ public class TurretRenderer extends MobRenderer<TurretEntity, TurretRenderer.Sta
 	}
 
 	private static boolean showsLaser(TurretEntity turret, State state) {
-		if (!turret.isAlive() || state.deathTime > 0.0F || state.bouncy || state.kind == Kind.SINGING) {
+		if (!turret.isAlive() || state.deathTime > 0.0F || state.bouncy || state.kind == Kind.SINGING || turret.isHeldSynced()) {
 			return false;
 		}
 		return state.kind != Kind.FAULTY || new SplittableRandom(turret.getId() * 31L + turret.tickCount).nextInt(FLICKER) != 0;

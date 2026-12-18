@@ -73,6 +73,8 @@ public class TurretEntity extends Mob {
 	private static final EntityDataAccessor<Float> BODY_YAW = SynchedEntityData.defineId(TurretEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Integer> RETRACTION = SynchedEntityData.defineId(TurretEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> BOUNCY = SynchedEntityData.defineId(TurretEntity.class, EntityDataSerializers.BOOLEAN);
+	/** {@link #held}, for the renderer: a held turret shows no laser sight. */
+	private static final EntityDataAccessor<Boolean> HELD = SynchedEntityData.defineId(TurretEntity.class, EntityDataSerializers.BOOLEAN);
 
 	/** Seconds a fire source sets it burning for; its fuse is shorter. */
 	private static final float BURN_SECONDS = 8.0F;
@@ -174,17 +176,24 @@ public class TurretEntity extends Mob {
 	/** A player took it with the gun: it opens, speaks once and searches until {@link #putDown}. */
 	public void pickedUp() {
 		held = true;
+		entityData.set(HELD, true);
 		target = null;
 	}
 
 	/** Nobody holds it any more. */
 	public void putDown() {
 		held = false;
+		entityData.set(HELD, false);
 	}
 
 	/** Whether a player holds it, between {@link #pickedUp} and {@link #putDown}. Known on the server only. */
 	public boolean isHeld() {
 		return held;
+	}
+
+	/** Whether a player holds it, as the client knows it. */
+	public boolean isHeldSynced() {
+		return entityData.get(HELD);
 	}
 
 	/** Whether the song its choir is singing was started by this turret. Known on the server only. */
@@ -538,6 +547,7 @@ public class TurretEntity extends Mob {
 		builder.define(BODY_YAW, 0.0F);
 		builder.define(RETRACTION, 0);
 		builder.define(BOUNCY, false);
+		builder.define(HELD, false);
 	}
 
 	@Override
