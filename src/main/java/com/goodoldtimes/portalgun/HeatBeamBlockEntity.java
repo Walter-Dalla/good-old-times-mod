@@ -234,10 +234,17 @@ public class HeatBeamBlockEntity extends BlockEntity {
 			return Optional.empty();
 		}
 
+		/** A portal linked to the moon comes first: the beam ends there, with no spark. */
 		@Override
 		public BeamRule.Target target(BeamRule.Hit hit) {
 			BlockPos outside = pos(hit.outside());
-			HeatBeamReceiverBlock.Kind kind = level.hasChunkAt(outside) ? kindOf(level.getBlockState(outside)) : null;
+			if (!level.hasChunkAt(outside)) {
+				return BeamRule.Target.NONE;
+			}
+			if (PortalNetwork.of(level).moonLinked(outside)) {
+				return BeamRule.Target.MOON_PORTAL;
+			}
+			HeatBeamReceiverBlock.Kind kind = kindOf(level.getBlockState(outside));
 			if (kind == null) {
 				return BeamRule.Target.NONE;
 			}
