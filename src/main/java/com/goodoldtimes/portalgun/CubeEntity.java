@@ -170,10 +170,12 @@ public class CubeEntity extends Entity {
 		if (isLit() && ++litTicks > CubeRule.LIT_TICKS) {
 			entityData.set(LIT, false);
 		}
-		Vec3 speed = getDeltaMovement();
-		setDeltaMovement(speed.x * CubeRule.DRAG, CubeRule.fall(speed.y), speed.z * CubeRule.DRAG);
-		push(level);
-		roll();
+		if (!GrabHolding.isHeld(this)) {
+			Vec3 speed = getDeltaMovement();
+			setDeltaMovement(speed.x * CubeRule.DRAG, CubeRule.fall(speed.y), speed.z * CubeRule.DRAG);
+			push(level);
+			roll();
+		}
 		if (isInWater()) {
 			entityData.set(BOUNCY, false);
 		}
@@ -203,6 +205,13 @@ public class CubeEntity extends Entity {
 		setPos(pos.getX() + 0.5, pos.getY() + STORED_HEIGHT, pos.getZ() + 0.5);
 		setDeltaMovement(Vec3.ZERO);
 		entityData.set(LIT, false);
+	}
+
+	/** Held, it is level and turned as the player; {@link GrabHolding} gives it its speed, and it neither falls nor pushes. */
+	void turnWithHolder(float playerYaw) {
+		setYRot(playerYaw);
+		entityData.set(PITCH, 0.0F);
+		spin = 0.0F;
 	}
 
 	/** Turns by the spin of the last contact, takes a new one on a contact, and bounces or comes to rest on the ground. */

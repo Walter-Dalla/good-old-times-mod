@@ -26,10 +26,12 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
@@ -97,7 +99,9 @@ public class GrabbedBlockEntity extends Entity {
 	/**
 	 * Empties the cell of {@code state} in two steps, the removal and then the neighbours' update. In one
 	 * step the game would also run what the block does when it is removed, where some blocks drop their
-	 * item ({@link RemovalDrop}) while the entity carries it.
+	 * item ({@link RemovalDrop}) while the entity carries it. Only a rail and a piston head do it here:
+	 * the rail tells the cells around the one below it, and the one above if it slopes, and the
+	 * head takes its base along.
 	 */
 	private static void clear(ServerLevel level, BlockPos pos, BlockState state) {
 		Block block = state.getBlock();
@@ -111,6 +115,9 @@ public class GrabbedBlockEntity extends Entity {
 		}
 		if (state.hasAnalogOutputSignal()) {
 			level.updateNeighbourForOutputSignal(pos, block);
+		}
+		if (block instanceof BaseRailBlock || block instanceof PistonHeadBlock) {
+			state.affectNeighborsAfterRemoval(level, pos, false);
 		}
 	}
 

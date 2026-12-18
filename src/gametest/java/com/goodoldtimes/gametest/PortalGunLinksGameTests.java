@@ -25,6 +25,7 @@ import com.goodoldtimes.portalgun.TurretBulletEntity;
 import com.goodoldtimes.portalgun.TurretEntity;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.CubeRule;
+import com.goodoldtimes.portalgun.rule.GrabRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.TurretCycle;
@@ -50,6 +51,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
@@ -59,10 +61,16 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PoweredRailBlock;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.piston.PistonHeadBlock;
+import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -79,6 +87,10 @@ public class PortalGunLinksGameTests {
 	private static final BlockPos NEAR_WALL = new BlockPos(3, 1, 4);
 	/** In {@link #twoRooms}, the block of the west wall that takes a portal in the south room. */
 	private static final BlockPos FAR_WALL = new BlockPos(0, 1, 5);
+	/** Two blocks before the eyes of {@link #holder}, for something as small as the radio. */
+	private static final Vec3 IN_HAND = new Vec3(3.5, 3.4, 3.5);
+	/** The value of the option with which the key catches any entity. */
+	private static final int ANYTHING = 1;
 	/** Cells of the room on each side, walls included. */
 	private static final int ROOM = 8;
 	/** A roll that leaves a guard item placing a guard. */
@@ -542,6 +554,133 @@ public class PortalGunLinksGameTests {
 				.thenSucceed();
 	}
 
+	/** With the pack's options the key leaves a cube where it is, with the failure sound, and a radio and a turret too. */
+	@GameTest
+	public void packOptionsRefuseACube(GameTestHelper helper) {
+		room(helper);
+		ServerPlayer player = holder(helper);
+		List<Packet<?>> sent = sentTo(helper, player);
+		refuses(helper, player, cube(helper, new BlockPos(3, 3, 3)), GrabRule.GRAB_ENTITY_MODE);
+		check(helper, heard(helper, sent, PortalGunSounds.GRAB_FAIL) == 1, "failure sounds " + heard(helper, sent, PortalGunSounds.GRAB_FAIL));
+		refuses(helper, player, radio(helper, IN_HAND), GrabRule.GRAB_ENTITY_MODE);
+		refuses(helper, player, turret(helper, Kind.GUARD, new BlockPos(3, 3, 3), 0.0F), GrabRule.GRAB_ENTITY_MODE);
+		helper.succeed();
+	}
+
+	/**
+	 * With the option on, a cube and a radio are caught with an empty hand and follow the look without
+	 * falling, the cube level and turned as the player, the radio facing the player; let go, the cube falls.
+	 */
+	@GameTest(maxTicks = 80)
+	public void withAnotherEntityModeACubeIsHeldWithoutTheGun(GameTestHelper helper) {
+		room(helper);
+		ServerPlayer player = holder(helper);
+		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		CubeEntity cube = cube(helper, new BlockPos(3, 3, 3));
+		toggleWithMode(helper, player, 2);
+		check(helper, GrabHolding.heldBy(player) == cube, "it holds " + GrabHolding.heldBy(player));
+		player.setYRot(20.0F);
+		RadioEntity[] radio = {null};
+		helper.startSequence()
+				.thenExecuteAfter(20, () -> {
+					check(helper, GrabHolding.heldBy(player) == cube, "the cube was let go");
+					check(helper, farFromHoldPoint(player, cube) < 0.05, "the cube is " + farFromHoldPoint(player, cube) + " from the hold point");
+					check(helper, cube.getYRot() == 20.0F && cube.pitch() == 0.0F, "the cube is turned " + cube.getYRot() + ", " + cube.pitch());
+					toggle(helper, player);
+					check(helper, !GrabHolding.isHeld(cube), "the cube is still held");
+				})
+				.thenExecuteAfter(5, () -> {
+					check(helper, cube.getDeltaMovement().y < 0.0, "let go, the cube does not fall: " + cube.getDeltaMovement());
+					cube.discard();
+					player.setYRot(0.0F);
+					radio[0] = radio(helper, IN_HAND);
+					toggleWithMode(helper, player, 2);
+					check(helper, GrabHolding.heldBy(player) == radio[0], "it holds " + GrabHolding.heldBy(player));
+				})
+				.thenExecuteAfter(10, () -> {
+					check(helper, GrabHolding.heldBy(player) == radio[0], "the radio was let go");
+					check(helper, Math.abs(Mth.wrapDegrees(radio[0].getYRot() - 180.0F)) < 1.0E-3, "the radio faces " + radio[0].getYRot());
+					toggle(helper, player);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A held turret opens, says so, turns with the player and is not knocked over while it is swung
+	 * around; with the gun out of the hand it is let go, and knows it.
+	 */
+	@GameTest(maxTicks = 80)
+	public void heldTurretOpensAndSpeaks(GameTestHelper helper) {
+		room(helper);
+		ServerPlayer player = holder(helper);
+		List<Packet<?>> sent = sentTo(helper, player);
+		TurretEntity turret = turret(helper, Kind.GUARD, new BlockPos(3, 3, 3), 0.0F);
+		toggleWithMode(helper, player, 3);
+		check(helper, GrabHolding.heldBy(player) == turret && turret.isHeld(), "it holds " + GrabHolding.heldBy(player));
+		player.setYRot(50.0F);
+		helper.startSequence()
+				.thenExecuteAfter(25, () -> {
+					check(helper, turret.isAlive() && turret.isHeld(), "the turret fell");
+					check(helper, turret.retraction() == TurretCycle.OPEN, "retraction " + turret.retraction());
+					check(helper, turret.bodyYaw() == 50.0F, "its body faces " + turret.bodyYaw());
+					check(helper, heard(helper, sent, PortalGunSounds.TURRET_VOICE_PICKUP) == 1,
+							"it spoke " + heard(helper, sent, PortalGunSounds.TURRET_VOICE_PICKUP) + " times");
+					player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				})
+				.thenExecuteAfter(2, () -> {
+					check(helper, GrabHolding.heldBy(player) == null, "held without the gun");
+					check(helper, !turret.isHeld(), "the turret does not know it was let go");
+				})
+				.thenSucceed();
+	}
+
+	/** Even with the option that takes anything, a pedestal, a pellet and a bouncing turret are refused. */
+	@GameTest
+	public void pedestalAndPelletAreNeverGrabbed(GameTestHelper helper) {
+		room(helper);
+		ServerPlayer player = holder(helper);
+		refuses(helper, player, pedestal(helper, new BlockPos(3, 3, 3)), ANYTHING);
+		PelletEntity pellet = pellet(helper, new BlockPos(3, 3, 2));
+		pellet.setPos(player.getEyePosition().add(0.0, 0.0, 2.0));
+		refuses(helper, player, pellet, ANYTHING);
+		TurretEntity turret = turret(helper, Kind.GUARD, new BlockPos(3, 3, 3), 0.0F);
+		Player dyer = helper.makeMockPlayer(GameType.SURVIVAL);
+		dyer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DYE.pick(DyeColor.CYAN)));
+		dyer.interactOn(turret, InteractionHand.MAIN_HAND, Vec3.ZERO);
+		check(helper, turret.isBouncy(), "the dye did nothing");
+		refuses(helper, player, turret, ANYTHING);
+		helper.succeed();
+	}
+
+	/** A powered rail lifted from the top of a slope takes the power off the rail one step down: the cells around the one below are told. */
+	@GameTest(maxTicks = 40)
+	public void liftedRailCutsThePowerOfTheSlopeBelow(GameTestHelper helper) {
+		BlockPos top = new BlockPos(3, 3, 3);
+		BlockPos slope = top.east().below();
+		helper.setBlock(top.below(), Blocks.STONE);
+		helper.setBlock(slope.below(), Blocks.STONE);
+		helper.setBlock(top, Blocks.POWERED_RAIL.defaultBlockState().setValue(PoweredRailBlock.SHAPE, RailShape.EAST_WEST));
+		helper.setBlock(slope, Blocks.POWERED_RAIL.defaultBlockState().setValue(PoweredRailBlock.SHAPE, RailShape.ASCENDING_WEST));
+		helper.setBlock(top.west(), Blocks.REDSTONE_BLOCK);
+		check(helper, helper.getBlockState(slope).getValue(PoweredRailBlock.POWERED), "the slope has no power");
+		GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(top)).discard();
+		helper.succeedWhen(() -> check(helper, !helper.getBlockState(slope).getValue(PoweredRailBlock.POWERED), "the slope still has power"));
+	}
+
+	/** A piston's head lifted takes its base away, and a base lifted its head, as when they are broken. */
+	@GameTest
+	public void liftedPistonLeavesNoHalfBehind(GameTestHelper helper) {
+		BlockPos base = new BlockPos(3, 2, 3);
+		for (boolean head : new boolean[] {true, false}) {
+			helper.setBlock(base, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.UP).setValue(PistonBaseBlock.EXTENDED, true));
+			helper.setBlock(base.above(), Blocks.PISTON_HEAD.defaultBlockState().setValue(PistonHeadBlock.FACING, Direction.UP));
+			GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(head ? base.above() : base)).discard();
+			helper.assertBlockPresent(Blocks.AIR, base);
+			helper.assertBlockPresent(Blocks.AIR, base.above());
+		}
+		helper.succeed();
+	}
+
 	private static ChannelKey key(String player) {
 		return new ChannelKey(PortalChannel.SELF, player);
 	}
@@ -677,6 +816,32 @@ public class PortalGunLinksGameTests {
 	}
 
 	/** The grab key of {@code player}. */
+	/** {@link #toggle} with another value of the option that says which entities are caught. */
+	private static void toggleWithMode(GameTestHelper helper, ServerPlayer player, int mode) {
+		GrabHolding.setOptionsForTest(new GrabHolding.Options(mode, GrabRule.GRAB_BLOCK_WHITELIST, GrabRule.GRAB_BLOCK_LIST));
+		try {
+			toggle(helper, player);
+		} finally {
+			GrabHolding.setOptionsForTest(null);
+		}
+	}
+
+	/** The key catches nothing with {@code thing} right in front of the player; removes it. */
+	private static void refuses(GameTestHelper helper, ServerPlayer player, Entity thing, int mode) {
+		Vec3 eyes = player.getEyePosition();
+		Vec3 reach = eyes.add(player.getLookAngle().scale(GrabRule.REACH));
+		check(helper, thing.getBoundingBox().inflate(thing.getPickRadius()).clip(eyes, reach).isPresent() || !thing.isPickable(),
+				"the player does not look at " + thing);
+		toggleWithMode(helper, player, mode);
+		check(helper, GrabHolding.heldBy(player) == null && !GrabHolding.isHeld(thing), "it holds " + GrabHolding.heldBy(player));
+		thing.discard();
+	}
+
+	private static double farFromHoldPoint(ServerPlayer player, Entity entity) {
+		Vec3 point = player.getEyePosition().add(player.getLookAngle().scale(GrabRule.HOLD_DISTANCE));
+		return entity.getBoundingBox().getCenter().distanceTo(point);
+	}
+
 	private static void toggle(GameTestHelper helper, ServerPlayer player) {
 		GrabHolding.grab(new GrabHolding.GrabPayload(GrabHolding.GrabPayload.TOGGLE), new ServerPlayNetworking.Context() {
 			@Override

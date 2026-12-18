@@ -181,6 +181,11 @@ public class TurretEntity extends Mob {
 		throughPortal = null;
 	}
 
+	/** Held, its body faces where the player looks. */
+	void turnWithHolder(float playerYaw) {
+		setBodyYaw(Mth.positiveModulo(playerYaw, 360.0F));
+	}
+
 	/** Nobody holds it any more. */
 	public void putDown() {
 		held = false;
