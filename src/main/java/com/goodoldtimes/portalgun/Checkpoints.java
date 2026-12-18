@@ -61,7 +61,8 @@ public final class Checkpoints {
 	 * @param devices which of the loaded devices; only asked about the kinds a checkpoint stores
 	 */
 	public record Scope(PortalNetwork network, Predicate<Entity> devices) {
-		static Scope whole(ServerLevel level) {
+		/** All of {@code level}: what the game uses. */
+		public static Scope whole(ServerLevel level) {
 			return new Scope(PortalNetwork.of(level), device -> true);
 		}
 	}
@@ -134,20 +135,22 @@ public final class Checkpoints {
 		});
 		// A death that something stopped (a totem, another mod) left its entry behind.
 		ServerTickEvents.END_SERVER_TICK.register(server -> DYING.clear());
-		ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> {
-			// Alive: back from the End, so a change of dimension.
-			if (alive) {
-				forget(player);
-			} else {
-				restore(player);
-			}
-		});
+		ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> onRespawn(player, alive));
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(Checkpoints::onLevelChange);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.getPlayer()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			STORED.clear();
 			DYING.clear();
 		});
+	}
+
+	/** {@code player} came back to the world; {@code alive} when back from the End, which is a change of dimension. */
+	public static void onRespawn(ServerPlayer player, boolean alive) {
+		if (alive) {
+			forget(player);
+		} else {
+			restore(player);
+		}
 	}
 
 	/** {@code player} went to another dimension, which forgets the checkpoint. */

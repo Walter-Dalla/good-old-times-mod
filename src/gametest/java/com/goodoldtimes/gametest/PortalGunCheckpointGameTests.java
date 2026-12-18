@@ -706,6 +706,61 @@ public class PortalGunCheckpointGameTests {
 		player.kill(helper.getLevel());
 	}
 
+	/** A respawn after a death brings the player back; one from the End forgets the checkpoint. */
+	@GameTest
+	public void respawnRestoresAfterADeathAndForgetsAfterTheEnd(GameTestHelper helper) {
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.INVENTORY, false, false));
+		Vec3 back = helper.absoluteVec(Vec3.atBottomCenterOf(CHECKPOINT).add(0.0, 1.01, 0.0));
+		for (boolean alive : new boolean[] {false, true}) {
+			ServerPlayer player = playerAt(helper, new BlockPos(1, 4, 1), GameType.SURVIVAL);
+			player.getInventory().setItem(0, new ItemStack(Items.DIAMOND));
+			set(helper, player, CHECKPOINT);
+			player.getInventory().clearContent();
+			Vec3 before = player.position();
+			Checkpoints.onRespawn(player, alive);
+			if (alive) {
+				checkCurrent(helper, player, null);
+				check(helper, player.position().equals(before) && player.getInventory().isEmpty(), "back from the End, it was restored");
+			} else {
+				checkCurrent(helper, player, CHECKPOINT);
+				check(helper, player.position().distanceTo(back) < 1.0E-6 && player.getInventory().getItem(0).is(Items.DIAMOND),
+						"after a death, not restored: " + player.position());
+			}
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
+	/** The block broken between the death and the respawn: the player stays where they respawn, with nothing given. */
+	@GameTest
+	public void aCheckpointBrokenBeforeTheRespawnGivesNothing(GameTestHelper helper) {
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.ALL, false, false));
+		ServerPlayer player = playerAt(helper, new BlockPos(1, 4, 1), GameType.SURVIVAL);
+		player.getInventory().setItem(0, new ItemStack(Items.DIAMOND));
+		set(helper, player, CHECKPOINT);
+		player.getInventory().clearContent();
+		helper.setBlock(CHECKPOINT, Blocks.AIR);
+		takeItems(helper);
+		Vec3 before = player.position();
+		Checkpoints.onRespawn(player, false);
+		check(helper, player.position().equals(before) && player.getInventory().isEmpty(), "it was restored");
+		checkCurrent(helper, player, null);
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/** The game's scope is the dimension's own portals and every device. */
+	@GameTest
+	public void theWholeScopeIsTheDimension(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Checkpoints.Scope whole = Checkpoints.Scope.whole(level);
+		check(helper, whole.network() == PortalNetwork.of(level), "another network");
+		Entity cube = CubeEntity.place(level, helper.absolutePos(new BlockPos(1, 2, 1)), CubeRule.Kind.WEIGHT, 0.0F);
+		check(helper, whole.devices().test(cube), "a cube is left out");
+		cube.discard();
+		helper.succeed();
+	}
+
 	/** After a change of dimension a restore moves and gives nothing. */
 	@GameTest
 	public void changingDimensionForgetsTheCheckpoint(GameTestHelper helper) {
