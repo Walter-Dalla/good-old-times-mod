@@ -221,7 +221,11 @@ public class HeatBeamBlockEntity extends BlockEntity {
 					new PortalPlane(other.set(), other.type(), in.top()), cell(in.top() ? other.topCell() : other.cell())));
 		}
 
-		/** A prism cube sends the beam on from the middle of its box, the way it is turned and rolled. */
+		/**
+		 * A prism cube sends the beam on from the middle of its box, the way it is turned and rolled. The
+		 * original starts at the cube's own position, which for its cube was the middle of the box: its
+		 * box went half its height below and above that point.
+		 */
 		@Override
 		public Optional<BeamRule.Start> prism(BeamRule.Touched cube) {
 			if (level.getEntity(cube.id()) instanceof CubeEntity prism && prism.kind() == CubeRule.Kind.PRISM) {
