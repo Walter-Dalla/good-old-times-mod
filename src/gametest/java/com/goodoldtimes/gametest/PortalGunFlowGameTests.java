@@ -356,6 +356,92 @@ public class PortalGunFlowGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * A beam that ends on a portal linked to the moon ends there with no spark; once the moon portal is
+	 * closed, the same portal, unlinked, gives the spark. The moon portal pulls what is within its reach:
+	 * the emitter stands beyond it and the floor in front is of barrier, which it cannot lift.
+	 */
+	@GameTest(structure = FLOW_AREA, maxTicks = 80)
+	public void beamAtAMoonLinkedPortalEndsWithoutASpark(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		floor(helper, Blocks.BARRIER);
+		BlockPos emitter = new BlockPos(7, 2, 1);
+		BlockPos wall = new BlockPos(7, 2, 12);
+		helper.setBlock(wall, Blocks.STONE);
+		helper.setBlock(wall.below(), Blocks.STONE);
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "beamAtAMoonLinkedPortalEndsWithoutASpark");
+		PortalNetwork network = PortalNetwork.of(level);
+		check(helper, network.open(level, key, PortalColour.BLUE, helper.absolutePos(wall), Direction.NORTH, 0.0F).isPresent(), "the portal did not open");
+		helper.runBeforeTestEnd(() -> network.closeKey(level, key));
+		network.openMoon(level, key, PortalColour.ORANGE);
+		BlockPos portal = wall.north();
+		check(helper, network.moonLinked(helper.absolutePos(portal)), "the portal is not linked to the moon");
+		List<Packet<?>> sent = sentTo(helper, listener(helper, new Vec3(7.5, 3.0, 0.5)));
+		helper.setBlock(emitter.north(), Blocks.STONE);
+		helper.setBlock(emitter, PortalGunEnergy.HEAT_BEAM_EMITTER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.SOUTH));
+		helper.setBlock(emitter.above(), Blocks.REDSTONE_BLOCK);
+		HeatBeamBlockEntity beam = helper.getBlockEntity(emitter, HeatBeamBlockEntity.class);
+		Vec3 end = helper.absoluteVec(new Vec3(7.5, 2.5, 12.0));
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, !beam.segments().isEmpty(), "no beam"))
+				.thenExecuteFor(5, () -> {
+					List<BeamRule.Segment> segments = beam.segments();
+					check(helper, segments.size() == 1, "segments " + segments);
+					check(helper, vector(segments.getLast().to()).distanceTo(end) < 1.0E-3, "the beam ends at " + segments.getLast());
+					check(helper, sparks(sent, end) == 0, "a spark at the moon portal");
+				})
+				.thenExecute(() -> {
+					network.closeColour(level, key, PortalColour.ORANGE);
+					check(helper, !network.moonLinked(helper.absolutePos(portal)), "still linked to the moon");
+				})
+				.thenWaitUntil(() -> check(helper, sparks(sent, end) > 0, "no spark at the unlinked portal"))
+				.thenSucceed();
+	}
+
+	/** A gun pedestal between the emitter and a receiver is no obstacle: the receiver is lit. */
+	@GameTest(maxTicks = 60)
+	public void beamPassesAPedestal(GameTestHelper helper) {
+		BlockPos receiver = EMITTER.south(4);
+		helper.setBlock(receiver.south(), Blocks.STONE);
+		helper.setBlock(receiver, PortalGunEnergy.HEAT_BEAM_RECEIVER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.NORTH));
+		BlockPos cell = EMITTER.south(2);
+		helper.setBlock(cell.below(), Blocks.STONE);
+		GunPedestalEntity pedestal = add(helper, new GunPedestalEntity(PortalGunGear.PEDESTAL, helper.getLevel()), Vec3.atBottomCenterOf(cell));
+		placeEmitter(helper);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			check(helper, !pedestal.isRemoved(), "the pedestal is gone");
+			List<BeamRule.Segment> segments = emitter.segments();
+			check(helper, segments.size() == 1, "segments " + segments);
+			check(helper, Math.abs(helper.relativeVec(vector(segments.getFirst().to())).z - receiver.south().getZ()) < 1.0E-4,
+					"the beam ends at " + segments.getFirst());
+			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, true);
+		});
+	}
+
+	/** A radio stops the beam where its grown box begins, as a solid thing, and is neither pushed nor burnt. */
+	@GameTest(maxTicks = 60)
+	public void radioStopsTheBeamAndIsNotPushed(GameTestHelper helper) {
+		BlockPos cell = EMITTER.south(3);
+		helper.setBlock(cell.below(), Blocks.STONE);
+		helper.setBlock(EMITTER.south(5), Blocks.STONE);
+		RadioEntity radio = add(helper, new RadioEntity(PortalGunCubes.TEST_RADIO, helper.getLevel()), Vec3.atBottomCenterOf(cell));
+		Vec3 at = radio.position();
+		placeEmitter(helper);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.runAfterDelay(10, () -> {
+			List<BeamRule.Segment> segments = emitter.segments();
+			check(helper, segments.size() == 1, "segments " + segments);
+			double end = segments.getFirst().to().z();
+			check(helper, Math.abs(end - (radio.getBoundingBox().minZ - BeamRule.MARGIN)) < 1.0E-4, "the beam ends at " + end + ", the radio is "
+					+ radio.getBoundingBox());
+			check(helper, !radio.isRemoved() && !radio.isOnFire(), "the radio is gone or burns");
+			check(helper, radio.position().distanceTo(at) < 1.0E-6, "the radio moved to " + radio.position());
+			check(helper, radio.getDeltaMovement().horizontalDistanceSqr() == 0.0, "the radio moves at " + radio.getDeltaMovement());
+			helper.succeed();
+		});
+	}
+
 	/** Builds the flow of {@link #leverToLandedCube}, every device but the lever's pull. */
 	private static void buildFlow(GameTestHelper helper) {
 		floor(helper, Blocks.STONE);
