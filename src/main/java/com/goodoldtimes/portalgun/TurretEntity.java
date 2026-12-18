@@ -398,7 +398,7 @@ public class TurretEntity extends Mob {
 		double shortest = direct;
 		for (BlockPos cell : wallPortalsNear(level)) {
 			PortalNetwork.Target link = PortalNetwork.of(level).linkOf(cell).orElse(null);
-			if (link == null || link.set() != PortalPlane.WALL || !level.isLoaded(link.cell())
+			if (link == null || link.set() != PortalPlane.WALL || !level.hasChunkAt(link.cell())
 					|| !(level.getBlockEntity(cell) instanceof PortalBlockEntity portal)) {
 				continue;
 			}
