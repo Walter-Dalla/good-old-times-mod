@@ -167,6 +167,80 @@ public class PortalGunFlowGameTests {
 		});
 	}
 
+	/**
+	 * Eight launchers on one line of dust, each facing its own catcher six blocks away; four vents given
+	 * a signal twice; twelve guards around a pen of cows that no bullet harms. At the end every catcher
+	 * holds its pellet and none flies, each vent has one released cube (its second signal destroyed the
+	 * first), no bullet outlived its life and no turret was hurt by the bullets of another. Any exception
+	 * of the server in these ticks stops the run.
+	 */
+	@GameTest(structure = FLOW_AREA, padding = CROWD_PADDING, maxTicks = 2 * CubeRule.Vent.REFILL_AT + 60)
+	public void aCrowdOfDevicesKeepsItsCounts(GameTestHelper helper) {
+		floor(helper, Blocks.STONE);
+		List<BlockPos> catchers = new ArrayList<>();
+		for (int i = 0; i < 8; i++) {
+			BlockPos launcher = new BlockPos(2 + i, 5, 1);
+			placeFacing(helper, PortalGunEnergy.PELLET_LAUNCHER, launcher, Direction.SOUTH);
+			helper.setBlock(launcher.above(), dust(Direction.EAST, Direction.WEST));
+			catchers.add(launcher.south(6));
+			placeFacing(helper, PortalGunEnergy.PELLET_CATCHER, launcher.south(6), Direction.NORTH);
+		}
+		BlockPos lineSource = new BlockPos(1, 6, 1);
+		List<BlockPos> vents = IntStream.range(0, 4).mapToObj(j -> new BlockPos(11, 5, 1 + 3 * j)).toList();
+		vents.forEach(vent -> hangVent(helper, vent));
+		for (int x = 4; x <= 7; x++) {
+			for (int z = 3; z <= 5; z += 2) {
+				Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(x, 1, z));
+				cow.setPermanentlyInvulnerable(true);
+			}
+		}
+		List<TurretEntity> turrets = new ArrayList<>();
+		for (int x = 3; x <= 9; x += 2) {
+			turrets.add(guard(helper, new BlockPos(x, 1, 1), 0.0F));
+			turrets.add(guard(helper, new BlockPos(x, 1, 7), 180.0F));
+		}
+		for (int z = 3; z <= 5; z += 2) {
+			turrets.add(guard(helper, new BlockPos(1, 1, z), -90.0F));
+			turrets.add(guard(helper, new BlockPos(10, 1, z), 90.0F));
+		}
+		AABB around = helper.absoluteAABB(FLOW_BOX).inflate(CROWD_PADDING);
+		Map<UUID, Long> born = new HashMap<>();
+		helper.onEachTick(() -> {
+			for (TurretBulletEntity bullet : helper.getLevel().getEntitiesOfClass(TurretBulletEntity.class, around)) {
+				long first = born.computeIfAbsent(bullet.getUUID(), uuid -> helper.getTick());
+				// Seen first on the tick it was fired at the latest, it ends on the tick its age passes the life.
+				check(helper, helper.getTick() - first <= BulletRule.LIFE + 1, "a bullet lives " + (helper.getTick() - first) + " ticks");
+			}
+		});
+		helper.startSequence()
+				.thenExecuteAfter(1, () -> {
+					helper.setBlock(lineSource, Blocks.REDSTONE_BLOCK);
+					vents.forEach(vent -> helper.setBlock(vent.east(), Blocks.REDSTONE_BLOCK));
+				})
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> vents.forEach(vent -> helper.setBlock(vent.east(), Blocks.AIR)))
+				.thenExecuteAfter(5, () -> vents.forEach(vent -> helper.setBlock(vent.east(), Blocks.REDSTONE_BLOCK)))
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT + 5, () -> {
+					catchers.forEach(catcher -> helper.assertBlockProperty(catcher, FaceDeviceBlock.ACTIVE, true));
+					List<PelletEntity> pellets = flowEntities(helper, PelletEntity.class);
+					check(helper, pellets.isEmpty(), pellets.size() + " pellets fly");
+					for (BlockPos vent : vents) {
+						AABB below = helper.absoluteAABB(new AABB(vent.getX(), 0, vent.getZ(), vent.getX() + 1, vent.getY(), vent.getZ() + 1));
+						long released = helper.getLevel().getEntitiesOfClass(CubeEntity.class, below).stream().filter(cube -> !cube.isStored()).count();
+						check(helper, released == 1, "the vent at " + vent + " has " + released + " released cubes");
+					}
+					check(helper, !born.isEmpty(), "no turret fired");
+					for (TurretEntity turret : turrets) {
+						check(helper, turret.isAlive() && turret.getHealth() == turret.getMaxHealth(), "a turret has " + turret.getHealth());
+					}
+					turrets.forEach(Entity::discard);
+					helper.setBlock(lineSource, Blocks.AIR);
+					for (BlockPos catcher : catchers) {
+						helper.setBlock(catcher.north(6), Blocks.AIR);
+					}
+				})
+				.thenSucceed();
+	}
+
 	/** Builds the flow of {@link #leverToLandedCube}, every device but the lever's pull. */
 	private static void buildFlow(GameTestHelper helper) {
 		floor(helper, Blocks.STONE);
