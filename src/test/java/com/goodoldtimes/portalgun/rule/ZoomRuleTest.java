@@ -125,6 +125,47 @@ class ZoomRuleTest {
 	}
 
 	@Test
+	void aForcedWayOutFromNine() {
+		ZoomRule rule = new ZoomRule();
+		rule.forceOut(9.0, 21);
+		assertEquals(9.0, rule.stored());
+		assertTrue(rule.unzooming());
+		assertFalse(rule.zooming());
+		rule.tick();
+		assertEquals(8.6, rule.stored());
+		for (int i = 2; i <= 19; i++) {
+			rule.tick();
+		}
+		assertEquals(1.3999999999999964, rule.stored());
+		assertEquals(2, rule.clock());
+		rule.tick();
+		assertEquals(1.0, rule.stored());
+		rule.tick();
+		assertEquals(1.0, rule.stored());
+		assertEquals(0, rule.clock());
+	}
+
+	/** The zoom that was on stays on: once below five, the view goes back up to five, and the way out pulls it down again. */
+	@Test
+	void aForcedWayOutWithTheZoomOnGoesBackToFive() {
+		ZoomRule rule = zoomedIn();
+		rule.forceOut(9.0, 21);
+		assertTrue(rule.zooming());
+		for (int i = 1; i <= 10; i++) {
+			rule.tick();
+		}
+		assertEquals(4.9999999999999964, rule.stored());
+		rule.tick();
+		assertEquals(5.0, rule.stored());
+		rule.tick();
+		assertEquals(4.6, rule.stored());
+		rule.tick();
+		assertEquals(5.0, rule.stored());
+		assertEquals(8, rule.clock());
+		assertTrue(rule.zooming());
+	}
+
+	@Test
 	void aNewWorld() {
 		ZoomRule rule = zoomedIn();
 		rule.reset();

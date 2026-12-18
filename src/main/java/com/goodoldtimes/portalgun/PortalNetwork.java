@@ -1,7 +1,9 @@
 package com.goodoldtimes.portalgun;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
@@ -29,6 +31,8 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The open portals of one dimension and their links ({@code docs/modpack/portal-gun-portais.md}):
@@ -38,12 +42,25 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  * <p>Every read checks that the stored cells still hold a portal of that key and colour (a block
  * may have been removed behind the network's back) and forgets the portal when not; a cell in an
  * unloaded chunk is trusted.
+ *
+ * <p>A moon portal ({@link #openMoon}) is a portal like the others, but it has no cells: nothing in
+ * the world shows it but what the portal linked to it does ({@link MoonPull}).
  */
 public final class PortalNetwork extends SavedData {
-	/** One open portal: the cell that owns the link, the top cell, and the plane's set and type. */
-	private record Portal(BlockPos cell, BlockPos topCell, int set, int type) {
+	/**
+	 * One open portal: the cell that owns the link, the top cell, and the plane's set and type. A
+	 * moon portal is always {@link #MOON}, whose cells and plane say nothing.
+	 */
+	private record Portal(BlockPos cell, BlockPos topCell, int set, int type, boolean moon) {
+		static final Portal MOON = new Portal(BlockPos.ZERO, BlockPos.ZERO, PortalPlane.FLOOR, 0, true);
+
+		/** The cells it has in the world: none for a moon portal. */
+		List<BlockPos> cells() {
+			return moon ? List.of() : List.of(cell, topCell);
+		}
+
 		boolean holds(BlockPos pos) {
-			return cell.equals(pos) || topCell.equals(pos);
+			return cells().contains(pos);
 		}
 
 		Target target() {
@@ -53,7 +70,11 @@ public final class PortalNetwork extends SavedData {
 
 	/** One saved portal. */
 	private record Saved(PortalChannel channel, String player, PortalColour colour, BlockPos cell, BlockPos topCell, int set,
-			int type) {
+			int type, boolean moon) {
+	}
+
+	/** One of the two portals a pair may have. */
+	record Side(ChannelKey key, PortalColour colour) {
 	}
 
 	/**
@@ -92,7 +113,8 @@ public final class PortalNetwork extends SavedData {
 			BlockPos.CODEC.fieldOf("cell").forGetter(Saved::cell),
 			BlockPos.CODEC.fieldOf("top_cell").forGetter(Saved::topCell),
 			Codec.INT.fieldOf("set").forGetter(Saved::set),
-			Codec.INT.fieldOf("type").forGetter(Saved::type)).apply(instance, Saved::new));
+			Codec.INT.fieldOf("type").forGetter(Saved::type),
+			Codec.BOOL.optionalFieldOf("moon", false).forGetter(Saved::moon)).apply(instance, Saved::new));
 	/** The open portals in the order they were first opened; decoding opens them again in that order. */
 	private static final Codec<PortalNetwork> CODEC = SAVED_CODEC.listOf().fieldOf("portals").codec()
 			.xmap(PortalNetwork::decode, PortalNetwork::encode);
@@ -106,7 +128,12 @@ public final class PortalNetwork extends SavedData {
 	/** Blocks that hold no portal themselves and leave it to the block under them ({@link PlacementRule.Cells#readsSupportBelow}). */
 	public static final TagKey<Block> SUPPORT_BELOW = TagKey.create(Registries.BLOCK, GoodOldTimes.id("portal_support_below"));
 
+	/** A floor cell takes no portal with a pedestal nearer than this to the middle of its bottom. */
+	private static final double PEDESTAL_DISTANCE = 0.4;
+
 	private final LinkRule<Portal> rule = new LinkRule<>();
+	/** The moon portals shot and not open yet; not saved. */
+	private final Set<Side> awaited = new HashSet<>();
 	private @Nullable ServerLevel level;
 
 	public PortalNetwork() {
@@ -158,8 +185,8 @@ public final class PortalNetwork extends SavedData {
 			}
 		}
 		Portal portal = firstPlane.top()
-				? new Portal(second, first, firstPlane.set(), firstPlane.type())
-				: new Portal(first, second, firstPlane.set(), firstPlane.type());
+				? new Portal(second, first, firstPlane.set(), firstPlane.type(), false)
+				: new Portal(first, second, firstPlane.set(), firstPlane.type(), false);
 		// The portal this one replaces goes first: its cells tell their neighbours, and a new cell beside
 		// them must not be there yet.
 		closeColour(level, key, colour);
@@ -167,14 +194,52 @@ public final class PortalNetwork extends SavedData {
 		level.setBlock(first, PortalGun.PORTAL.defaultBlockState(), Block.UPDATE_CLIENTS);
 		level.setBlock(second, PortalGun.PORTAL.defaultBlockState(), Block.UPDATE_CLIENTS);
 		LinkRule.Opened<Portal> opened = rule.open(key, colour, portal);
-		boolean linked = opened.linked().isPresent();
-		setup(level, first, key, colour, firstPlane, second, linked);
-		setup(level, second, key, colour, secondPlane, first, linked);
-		opened.linked().ifPresent(other -> setLinked(level, other, true));
+		setup(level, first, key, colour, firstPlane, second);
+		setup(level, second, key, colour, secondPlane, first);
+		setLink(level, portal, opened.linked());
+		opened.linked().ifPresent(other -> setLink(level, other, Optional.of(portal)));
 		setDirty();
 		// The portal's own cells are not told: a floor that takes a portal but does not keep it closes
 		// it at the next change around, not at the opening.
 		updateNeighbours(level, first, second);
+	}
+
+	/**
+	 * A shot of {@code side} was aimed at the moon: {@link #openAwaitedMoon} will open its portal, unless
+	 * that colour of the pair opens or closes before.
+	 */
+	void awaitMoon(Side side) {
+		awaited.add(side);
+	}
+
+	/** {@code side} no longer awaits its moon portal: the shot's countdown is gone. */
+	void forgetMoon(Side side) {
+		awaited.remove(side);
+	}
+
+	/** Opens the moon portal of {@code side} if it is still awaited. */
+	void openAwaitedMoon(ServerLevel level, Side side) {
+		if (awaited.remove(side)) {
+			openMoon(level, side.key(), side.colour());
+		}
+	}
+
+	/**
+	 * Opens the moon portal of {@code key} and {@code colour} in place of the pair's portal of that
+	 * colour, and links the portal of the other colour to it. One that is open already stays.
+	 */
+	public void openMoon(ServerLevel level, ChannelKey key, PortalColour colour) {
+		this.level = level;
+		if (isMoon(key, colour)) {
+			return;
+		}
+		closeColour(level, key, colour);
+		rule.open(key, colour, Portal.MOON).linked().ifPresent(other -> setLink(level, other, Optional.of(Portal.MOON)));
+		setDirty();
+	}
+
+	private boolean isMoon(ChannelKey key, PortalColour colour) {
+		return rule.portal(key, colour).filter(Portal::moon).isPresent();
 	}
 
 	/**
@@ -282,13 +347,20 @@ public final class PortalNetwork extends SavedData {
 		}
 	}
 
-	/** Closes the portal of {@code key} and {@code colour}, if it is open; the other colour stays, unlinked. */
+	/**
+	 * Closes the portal of {@code key} and {@code colour}, if it is open, and forgets the one awaited on
+	 * the moon; the other colour stays, unlinked.
+	 */
 	public void closeColour(ServerLevel level, ChannelKey key, PortalColour colour) {
 		this.level = level;
+		awaited.remove(new Side(key, colour));
 		rule.portal(key, colour).ifPresent(portal -> close(level, key, colour, portal, portal.cell()));
 	}
 
-	/** The portal linked to the portal that holds {@code cell}; empty when unlinked or unknown. */
+	/**
+	 * The portal linked to the portal that holds {@code cell}; empty when unlinked, unknown or linked to
+	 * a moon portal, which nothing travels to ({@link #moonLinked}).
+	 */
 	public Optional<Target> linkOf(BlockPos cell) {
 		for (LinkRule.Entry<Portal> entry : rule.entries()) {
 			if (entry.portal().holds(cell)) {
@@ -296,11 +368,21 @@ public final class PortalNetwork extends SavedData {
 					return Optional.empty();
 				}
 				return checked(entry.key(), entry.colour().other())
-						? rule.linked(entry.key(), entry.colour()).map(Portal::target)
+						? rule.linked(entry.key(), entry.colour()).filter(other -> !other.moon()).map(Portal::target)
 						: Optional.empty();
 			}
 		}
 		return Optional.empty();
+	}
+
+	/** Whether the portal that holds {@code cell} is linked to a moon portal. */
+	public boolean moonLinked(BlockPos cell) {
+		for (LinkRule.Entry<Portal> entry : rule.entries()) {
+			if (entry.portal().holds(cell)) {
+				return isMoon(entry.key(), entry.colour().other()) && checked(entry.key(), entry.colour());
+			}
+		}
+		return false;
 	}
 
 	/** Bit 1 when the blue portal of {@code key} is open, bit 2 when the orange one is. */
@@ -322,15 +404,20 @@ public final class PortalNetwork extends SavedData {
 	/**
 	 * Closes every open portal of the dimension without a sound (a spawner's cells stay) and opens
 	 * those of {@code snapshot} on their cells again, linked; one whose cells no longer take a portal
-	 * stays closed.
+	 * stays closed. A moon portal still counting down opens no more: the snapshot holds what was open.
 	 */
 	public void restore(ServerLevel level, Snapshot snapshot) {
 		this.level = level;
+		awaited.clear();
 		for (LinkRule.Entry<Portal> entry : rule.entries()) {
 			close(level, entry.key(), entry.colour(), entry.portal(), null);
 		}
 		PlacementRule.Cells cells = cellsOf(level);
 		for (Saved portal : snapshot.portals) {
+			if (portal.moon()) {
+				openMoon(level, new ChannelKey(portal.channel(), portal.player()), portal.colour());
+				continue;
+			}
 			PortalPlane plane = new PortalPlane(portal.set(), portal.type(), false);
 			int face = faceOf(plane).get3DDataValue();
 			if (PlacementRule.valid(cells, pos(portal.cell()), face) && PlacementRule.valid(cells, pos(portal.topCell()), face)) {
@@ -340,21 +427,21 @@ public final class PortalNetwork extends SavedData {
 		}
 	}
 
-	/** @param soundCell where the closing sound plays, or null for none */
+	/** @param soundCell where the closing sound plays, or null for none; a moon portal closes in silence */
 	private void close(ServerLevel level, ChannelKey key, PortalColour colour, Portal portal, @Nullable BlockPos soundCell) {
 		rule.close(key, colour);
-		rule.portal(key, colour.other()).ifPresent(other -> setLinked(level, other, false));
+		rule.portal(key, colour.other()).ifPresent(other -> setLink(level, other, Optional.empty()));
 		setDirty();
 		removeCells(level, key, colour, portal, soundCell);
 	}
 
 	/** Clears the cells of {@code portal} that still are its portal blocks and plays the closing sound, if any. */
 	private void removeCells(ServerLevel level, ChannelKey key, PortalColour colour, Portal portal, @Nullable BlockPos soundCell) {
-		if (soundCell != null) {
+		if (soundCell != null && !portal.moon()) {
 			level.playSound(null, soundCell.getX() + 0.5, soundCell.getY() + 0.5, soundCell.getZ() + 0.5, PortalGunSounds.CLOSE,
 					SoundSource.BLOCKS, PortalGunSounds.VOLUME_CLOSE, 1.0F);
 		}
-		for (BlockPos cell : List.of(portal.cell(), portal.topCell())) {
+		for (BlockPos cell : portal.cells()) {
 			if (isCellOf(level, cell, key, colour)) {
 				clearCell(level, cell);
 			}
@@ -374,13 +461,13 @@ public final class PortalNetwork extends SavedData {
 			return true;
 		}
 		rule.close(key, colour);
-		rule.portal(key, colour.other()).ifPresent(other -> setLinked(level, other, false));
+		rule.portal(key, colour.other()).ifPresent(other -> setLink(level, other, Optional.empty()));
 		setDirty();
 		return false;
 	}
 
 	private static boolean stands(ServerLevel level, ChannelKey key, PortalColour colour, Portal portal) {
-		for (BlockPos cell : List.of(portal.cell(), portal.topCell())) {
+		for (BlockPos cell : portal.cells()) {
 			if (level.isLoaded(cell) && !isCellOf(level, cell, key, colour)) {
 				return false;
 			}
@@ -394,17 +481,18 @@ public final class PortalNetwork extends SavedData {
 				&& entity.hasData() && entity.key().equals(key) && entity.colour() == colour;
 	}
 
-	private static void setup(ServerLevel level, BlockPos cell, ChannelKey key, PortalColour colour, PortalPlane plane, BlockPos pair,
-			boolean linked) {
+	private static void setup(ServerLevel level, BlockPos cell, ChannelKey key, PortalColour colour, PortalPlane plane, BlockPos pair) {
 		if (level.getBlockEntity(cell) instanceof PortalBlockEntity entity) {
-			entity.setup(key, colour, plane, pair, linked);
+			entity.setup(key, colour, plane, pair, false);
 		}
 	}
 
-	private static void setLinked(ServerLevel level, Portal portal, boolean linked) {
-		for (BlockPos cell : List.of(portal.cell(), portal.topCell())) {
-			if (level.isLoaded(cell) && level.getBlockEntity(cell) instanceof PortalBlockEntity entity) {
-				entity.setLinked(linked);
+	/** Tells the cells of {@code portal} what they are linked to. */
+	private static void setLink(ServerLevel level, Portal portal, Optional<Portal> other) {
+		for (BlockPos cell : portal.cells()) {
+			// A cell not loaded now learns its link when it next ticks (PortalBlockEntity#followMoonLink).
+			if (level.hasChunkAt(cell) && level.getBlockEntity(cell) instanceof PortalBlockEntity entity) {
+				entity.setLink(other.isPresent(), other.filter(Portal::moon).isPresent());
 			}
 		}
 	}
@@ -466,10 +554,11 @@ public final class PortalNetwork extends SavedData {
 				return state(x, y, z).isSolidRender();
 			}
 
-			/** No pedestal exists yet. */
 			@Override
 			public boolean pedestalNear(int x, int y, int z) {
-				return false;
+				Vec3 point = new Vec3(x + 0.5, y, z + 0.5);
+				return !level.getEntities(PortalGunGear.PEDESTAL, AABB.ofSize(point, 2.0 * PEDESTAL_DISTANCE, 2.0 * PEDESTAL_DISTANCE,
+						2.0 * PEDESTAL_DISTANCE), pedestal -> pedestal.isAlive() && pedestal.position().distanceTo(point) < PEDESTAL_DISTANCE).isEmpty();
 			}
 
 			@Override
@@ -504,7 +593,7 @@ public final class PortalNetwork extends SavedData {
 		PortalNetwork network = new PortalNetwork();
 		for (Saved portal : saved) {
 			network.rule.open(new ChannelKey(portal.channel(), portal.player()), portal.colour(),
-					new Portal(portal.cell(), portal.topCell(), portal.set(), portal.type()));
+					new Portal(portal.cell(), portal.topCell(), portal.set(), portal.type(), portal.moon()));
 		}
 		return network;
 	}
@@ -512,7 +601,7 @@ public final class PortalNetwork extends SavedData {
 	private List<Saved> encode() {
 		return rule.entries().stream()
 				.map(entry -> new Saved(entry.key().channel(), entry.key().player(), entry.colour(), entry.portal().cell(),
-						entry.portal().topCell(), entry.portal().set(), entry.portal().type()))
+						entry.portal().topCell(), entry.portal().set(), entry.portal().type(), entry.portal().moon()))
 				.toList();
 	}
 }

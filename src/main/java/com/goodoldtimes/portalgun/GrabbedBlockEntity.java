@@ -30,8 +30,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -194,9 +197,13 @@ public class GrabbedBlockEntity extends Entity {
 
 	/**
 	 * Drops the block's item here, and beside it what a container held. Any other block entity's data
-	 * goes with the item, which gives it back when placed.
+	 * goes with the item, which gives it back when placed. Half of a block of two cells drops nothing when
+	 * the item came from the other half, which went when this one was lifted.
 	 */
 	private void dropAll(ServerLevel level, BlockPos cell) {
+		if (otherHalfGaveTheItem()) {
+			return;
+		}
 		ItemStack stack = state().getCloneItemStack(level, cell, false);
 		if (blockEntityData != null && state().getBlock() instanceof EntityBlock block) {
 			BlockEntity blockEntity = block.newBlockEntity(cell, state());
@@ -215,6 +222,17 @@ public class GrabbedBlockEntity extends Entity {
 			}
 		}
 		spawnAtLocation(level, stack);
+	}
+
+	/** Whether the block is the half that gives no item when broken: its other half gives the one of both. */
+	private boolean otherHalfGaveTheItem() {
+		BlockState state = state();
+		if (state.is(PortalGunFixtures.LAUNCH_PLATE)) {
+			return blockEntityData == null || !blockEntityData.getBooleanOr("top", false);
+		}
+		return state.getValueOrElse(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER) == DoubleBlockHalf.UPPER
+				|| state.getValueOrElse(BlockStateProperties.BED_PART, BedPart.HEAD) == BedPart.FOOT
+				|| state.getBlock() instanceof PistonHeadBlock;
 	}
 
 	/** Gives {@code blockEntity} the carried data, over what a new one has. */

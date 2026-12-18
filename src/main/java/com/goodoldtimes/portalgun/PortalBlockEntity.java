@@ -44,6 +44,7 @@ public class PortalBlockEntity extends BlockEntity {
 	private static final String TOP = "top";
 	private static final String PAIR = "pair";
 	private static final String LINKED = "linked";
+	private static final String MOON_LINK = "moon_link";
 	private static final String SPAWNER = "spawner";
 	private static final String SPAWNER_COLOUR = "spawner_colour";
 	private static final String SPAWNER_CHANNEL = "spawner_channel";
@@ -98,10 +99,13 @@ public class PortalBlockEntity extends BlockEntity {
 	private boolean top;
 	private @Nullable BlockPos pair;
 	private boolean linked;
+	private boolean moonLink;
 	/** Set on a cell of a portal spawner, with or without an open portal. */
 	private @Nullable Spawner spawner;
 	/** Entities that came out of this cell still rising; not saved, not sent to the client. */
 	private final List<Entity> rising = new ArrayList<>();
+	/** What the cell pulls while its portal is linked to a moon portal. */
+	private final MoonPull moonPull = new MoonPull(this);
 
 	public PortalBlockEntity(BlockPos pos, BlockState state) {
 		super(PortalGun.PORTAL_BLOCK_ENTITY, pos, state);
@@ -117,6 +121,7 @@ public class PortalBlockEntity extends BlockEntity {
 		this.top = plane.top();
 		this.pair = pair.immutable();
 		this.linked = linked;
+		this.moonLink = false;
 		changed();
 	}
 
@@ -127,6 +132,8 @@ public class PortalBlockEntity extends BlockEntity {
 		this.colour = null;
 		this.pair = spawner == null ? null : spawner.other(worldPosition);
 		this.linked = false;
+		this.moonLink = false;
+		moonPull.release();
 		changed();
 	}
 
@@ -178,17 +185,39 @@ public class PortalBlockEntity extends BlockEntity {
 		return linked;
 	}
 
-	/** Marks the cell linked or not and sends that to the client when it changes. */
-	public void setLinked(boolean linked) {
-		if (this.linked != linked) {
+	/** Whether that other portal is a moon portal. */
+	public boolean moonLink() {
+		return moonLink;
+	}
+
+	/** What the cell pulls while {@link #moonLink}. */
+	MoonPull moonPull() {
+		return moonPull;
+	}
+
+	/** A cell that goes, or whose chunk is unloaded, lets go of what it pulls. */
+	@Override
+	public void setRemoved() {
+		super.setRemoved();
+		moonPull.release();
+	}
+
+	/** Marks the cell linked or not, to a moon portal or not, and sends that to the client when it changes. */
+	void setLink(boolean linked, boolean moonLink) {
+		if (this.linked != linked || this.moonLink != moonLink) {
 			this.linked = linked;
+			this.moonLink = moonLink;
+			if (!moonLink) {
+				moonPull.release();
+			}
 			changed();
 		}
 	}
 
 	/**
 	 * Server ticker: a portal block that never got its data (placed by a command) goes away; a cell
-	 * with a portal sends on the entities that pass through it ({@link PortalTravel#tick}), then clears
+	 * with a portal sends on the entities that pass through it ({@link PortalTravel#tick}) or, linked to
+	 * a moon portal, pulls what is around ({@link MoonPull#tick}), then clears
 	 * the fall of those that came out of it and stopped rising ({@link PortalTravel#settle}). A
 	 * spawner's cell then follows its redstone signal.
 	 */
@@ -200,11 +229,26 @@ public class PortalBlockEntity extends BlockEntity {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			return;
 		}
-		if (portal.hasData()) {
+		if (portal.hasData() && portal.followMoonLink(server, pos)) {
+			portal.moonPull.tick(server);
+		} else if (portal.hasData()) {
 			PortalTravel.tick(server, pos, portal);
 		}
 		PortalTravel.settle(portal);
 		portal.followSignal(server);
+	}
+
+	/**
+	 * Whether the network links the portal of this cell to a moon portal; {@link #moonLink} follows it.
+	 * The network tells only the cells whose chunk is loaded, so a cell loaded later learns it here.
+	 */
+	private boolean followMoonLink(ServerLevel server, BlockPos pos) {
+		PortalNetwork network = PortalNetwork.of(server);
+		boolean moon = network.moonLinked(pos);
+		if (moon != moonLink) {
+			setLink(moon || network.linkOf(pos).isPresent(), moon);
+		}
+		return moon;
 	}
 
 	/**
@@ -286,6 +330,7 @@ public class PortalBlockEntity extends BlockEntity {
 		top = input.getBooleanOr(TOP, false);
 		pair = input.read(PAIR, BlockPos.CODEC).orElse(null);
 		linked = input.getBooleanOr(LINKED, false);
+		moonLink = input.getBooleanOr(MOON_LINK, false);
 		spawner = input.getBooleanOr(SPAWNER, false) ? readSpawner(input) : null;
 	}
 
@@ -325,6 +370,9 @@ public class PortalBlockEntity extends BlockEntity {
 		output.putInt(TYPE, type);
 		output.putBoolean(TOP, top);
 		output.putBoolean(LINKED, linked);
+		if (moonLink) {
+			output.putBoolean(MOON_LINK, true);
+		}
 	}
 
 	@Override

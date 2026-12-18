@@ -39,9 +39,9 @@ public final class MoonRule {
 	public static final double PLAYER_FALL_DISTANCE = -250.0;
 	/** Damage a player takes on arrival, after the health is set to 1. */
 	public static final float PLAYER_DAMAGE = 20.0F;
-	/** Ticks of the zoom in, after the camera turns to the moon. */
-	public static final int ZOOM_IN = 9;
-	/** Ticks of the zoom out. */
+	/** Magnification the view has at once when the camera turns to the moon ({@link ZoomRule#forceOut}). */
+	public static final double ZOOM_FROM = 9.0;
+	/** Ticks of the clock of the zoom out from there. */
 	public static final int ZOOM_OUT = 21;
 	/**
 	 * The moon portal closes when a player dies of the arrival with a respawn point this near the

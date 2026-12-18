@@ -7,13 +7,11 @@ import com.goodoldtimes.portalgun.rule.PortalPlane;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -89,7 +87,7 @@ public class PortalBlock extends BaseEntityBlock {
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		super.onPlace(state, level, pos, oldState, movedByPiston);
-		dropSandAbove(level, pos);
+		FallingAbove.drop(level, pos);
 	}
 
 	@Override
@@ -104,7 +102,7 @@ public class PortalBlock extends BaseEntityBlock {
 				&& (portal.otherSpawnerCell() == null || !stays(server, pos, portal.spawner().plane()))) {
 			PortalNetwork.removeSpawner(server, pos);
 		}
-		dropSandAbove(level, pos);
+		FallingAbove.drop(level, pos);
 	}
 
 	/**
@@ -128,18 +126,6 @@ public class PortalBlock extends BaseEntityBlock {
 		return pair != null && level.getBlockState(pair).is(PortalGun.PORTAL)
 				&& level.getBlockEntity(pair) instanceof PortalBlockEntity other && other.hasData()
 				&& other.key().equals(portal.key()) && other.colour() == portal.colour() && portal.getBlockPos().equals(other.pair());
-	}
-
-	/** Sand, red sand or gravel right above the cell falls: the portal does not hold it up. */
-	private static void dropSandAbove(Level level, BlockPos pos) {
-		if (level.isClientSide()) {
-			return;
-		}
-		BlockPos above = pos.above();
-		BlockState state = level.getBlockState(above);
-		if (state.is(Blocks.SAND) || state.is(Blocks.RED_SAND) || state.is(Blocks.GRAVEL)) {
-			FallingBlockEntity.fall(level, above, state);
-		}
 	}
 
 	@Override

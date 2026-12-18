@@ -50,6 +50,18 @@ public final class ZoomRule {
 		zoom = false;
 	}
 
+	/**
+	 * The view jumps to the magnification {@code from}, which may be above {@link #MAX}, and its way out
+	 * starts. A zoom that is on stays on: below {@link #MAX} it pulls the view back there.
+	 *
+	 * @param ticks what the clock is set to
+	 */
+	public void forceOut(double from, int ticks) {
+		value = from;
+		unzoom = true;
+		clock = ticks;
+	}
+
 	/** One game tick: the magnification moves one step and the clock counts down. */
 	public void tick() {
 		if (zoom && value < MAX) {
