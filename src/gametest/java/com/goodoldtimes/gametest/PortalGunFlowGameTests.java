@@ -11,6 +11,7 @@ import java.util.stream.IntStream;
 import com.goodoldtimes.portalgun.CubeEntity;
 import com.goodoldtimes.portalgun.CubeVentBlock;
 import com.goodoldtimes.portalgun.FaceDeviceBlock;
+import com.goodoldtimes.portalgun.GrabbedBlockEntity;
 import com.goodoldtimes.portalgun.GunPedestalEntity;
 import com.goodoldtimes.portalgun.HeatBeamBlockEntity;
 import com.goodoldtimes.portalgun.LaunchPlateBlockEntity;
@@ -365,6 +366,34 @@ public class PortalGunFlowGameTests {
 					check(helper, !ricochets.isEmpty(), "no ricochet was heard");
 					check(helper, ricochets.stream().allMatch(packet -> packet.getPitch() == BulletRule.ENTITY_RICOCHET_PITCH),
 							"a ricochet off the radio at another pitch");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A grabbed block is nothing to a bullet, as in the original: the bullets go through it and meet the
+	 * cow behind it, which is hurt in time, and the block stays where it hangs.
+	 */
+	@GameTest
+	public void bulletPassesAGrabbedBlock(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = TurretEntity.place(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), TurretRule.Kind.GUARD, 180.0F, PLAIN);
+		BlockPos cell = new BlockPos(3, 1, 3);
+		helper.setBlock(cell, Blocks.STONE);
+		GrabbedBlockEntity grabbed = GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(cell));
+		check(helper, grabbed != null, "the stone was not lifted");
+		// Held as a pull holds it: free, it would fall and be a block again.
+		grabbed.setPulled(true);
+		Vec3 at = grabbed.position();
+		Cow behind = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 1, 5));
+		List<TurretBulletEntity> bullets = IntStream.range(0, 50)
+				.mapToObj(i -> bullet(helper, guard, new Vec3(3.5, 1.5, 1.9), new Vec3(0.0, 0.0, 1.0))).toList();
+		helper.startSequence()
+				.thenExecuteAfter(8, () -> {
+					check(helper, bullets.stream().allMatch(TurretBulletEntity::isRemoved), "a bullet flies on");
+					check(helper, behind.getLastHurtByMob() == guard, "the cow behind the grabbed block was not hurt");
+					check(helper, !grabbed.isRemoved() && grabbed.position().distanceTo(at) < 1.0E-6, "the grabbed block moved or is gone");
+					grabbed.discard();
 				})
 				.thenSucceed();
 	}
