@@ -57,7 +57,7 @@ A plataforma ocupa duas células, como um portal, e arremessa o que encosta nela
 
 | | Horizontal | Vertical |
 |---|---|---|
-| Criatura viva (jogador incluído) | força × 1,0 × 0,98 | força × 0,5 |
+| Criatura viva (jogador incluído; o rádio conta como criatura, como no original) | força × 1,0 × 0,98 | força × 0,5 |
 | Outra entidade | força × 0,33 × 0,98 | força × 0,36 |
 
 - **Direção.** A horizontal segue o tipo: 1 para −z, 2 para −x, 3 para +z, 4 para +x. Na parede, os tipos 1 e 3 se invertem, de modo que a plataforma sempre empurra para longe da parede. A vertical é para cima, e para baixo só no teto. O arremesso substitui a velocidade que a entidade tinha.

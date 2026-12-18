@@ -59,6 +59,7 @@ Fornalha: arma comum do canal `def` → arma única da última cor disparada (§
 - Tudo só com a arma na mão e nenhuma tela aberta, e só na borda do botão: segurar não repete o disparo.
 - Disparar dá um tranco no braço para cima; reiniciar dá meio tranco.
 - Reiniciar toca o som de reinício.
+- Olhando para um pedestal da arma a até 4 blocos, nenhum dos dois disparos sai (nem tranco nem som), como no original.
 
 ## Projétil
 
