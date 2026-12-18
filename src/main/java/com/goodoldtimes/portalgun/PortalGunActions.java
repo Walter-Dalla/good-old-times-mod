@@ -122,12 +122,12 @@ public final class PortalGunActions {
 	private record LoadedBlocks(ServerLevel level) implements BlockGetter {
 		@Override
 		public @Nullable BlockEntity getBlockEntity(BlockPos pos) {
-			return level.isLoaded(pos) ? level.getBlockEntity(pos) : null;
+			return level.hasChunkAt(pos) ? level.getBlockEntity(pos) : null;
 		}
 
 		@Override
 		public BlockState getBlockState(BlockPos pos) {
-			return level.isLoaded(pos) ? level.getBlockState(pos) : Blocks.AIR.defaultBlockState();
+			return level.hasChunkAt(pos) ? level.getBlockState(pos) : Blocks.AIR.defaultBlockState();
 		}
 
 		@Override

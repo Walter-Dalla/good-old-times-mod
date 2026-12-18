@@ -164,7 +164,7 @@ final class MoonPull {
 	/** The pull of the portal's other cell, or null when that one is not there. */
 	private @Nullable MoonPull other(ServerLevel level) {
 		BlockPos pair = portal.pair();
-		return pair != null && level.isLoaded(pair) && level.getBlockEntity(pair) instanceof PortalBlockEntity other && other.hasData()
+		return pair != null && level.hasChunkAt(pair) && level.getBlockEntity(pair) instanceof PortalBlockEntity other && other.hasData()
 				&& other.moonLink() ? other.moonPull() : null;
 	}
 
@@ -180,7 +180,7 @@ final class MoonPull {
 				continue;
 			}
 			BlockPos picked = cell.offset(pick.get().x(), pick.get().y(), pick.get().z());
-			if (picked.equals(portal.pair()) || !level.isLoaded(picked)) {
+			if (picked.equals(portal.pair()) || level.isOutsideBuildHeight(picked) || !level.hasChunkAt(picked)) {
 				continue;
 			}
 			BlockState state = level.getBlockState(picked);
