@@ -21,7 +21,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -59,8 +58,6 @@ final class MoonPull {
 	private static final double BEHIND = 0.01;
 	/** How far from the supporting block the middle of the portal is, for the sight of what is around. */
 	private static final double PORTAL_DEPTH = 0.05;
-	/** The original's height of a player's position above the feet. */
-	private static final double PLAYER_OFFSET = 1.62;
 
 	private final PortalBlockEntity portal;
 	private final List<Entity> pulled = new ArrayList<>();
@@ -320,12 +317,8 @@ final class MoonPull {
 		return Vec3.atCenterOf(portal.getBlockPos());
 	}
 
-	/**
-	 * Where the original says {@code entity} is, for its distances: a player at the eyes, another creature
-	 * at the feet, any other thing at the middle of its height.
-	 */
+	/** Where the original says {@code entity} is, for its distances: the feet raised by {@link PortalTravel#legacyOffset}. */
 	private static Vec3 position(Entity entity) {
-		double offset = entity instanceof Player ? PLAYER_OFFSET : entity instanceof LivingEntity ? 0.0 : entity.getBbHeight() / 2.0;
-		return entity.position().add(0.0, offset, 0.0);
+		return entity.position().add(0.0, PortalTravel.legacyOffset(entity), 0.0);
 	}
 }
