@@ -11,14 +11,33 @@ import org.junit.jupiter.api.Test;
 class PedestalGeometryTest {
 	private static final double EPSILON = 1.0E-5;
 
+	/**
+	 * Only the height binds: the parts keep the original stand's sizes, whose foot is 0.75 wide, past
+	 * the 0.4 wide entity box, as a model may be. Across, every part stays within that foot.
+	 */
 	@Test
 	void partsStayInsideTheEntityBox() {
-		float half = PedestalGeometry.BOX_WIDTH / 2.0F;
+		PedestalGeometry.Box foot = PedestalGeometry.FOOT;
 		for (PedestalGeometry.Box box : PedestalGeometry.PARTS) {
-			assertTrue(box.x() >= -half && box.x() + box.w() <= half, box + " sticks out along x");
-			assertTrue(box.z() >= -half && box.z() + box.d() <= half, box + " sticks out along z");
 			assertTrue(box.y() >= 0 && box.y() + box.h() <= PedestalGeometry.BOX_HEIGHT, box + " sticks out along y");
+			assertTrue(box.x() >= foot.x() && box.x() + box.w() <= foot.x() + foot.w(), box + " is wider than the foot along x");
+			assertTrue(box.z() >= foot.z() && box.z() + box.d() <= foot.z() + foot.d(), box + " is wider than the foot along z");
 		}
+	}
+
+	@Test
+	void footHasTheOriginalSize() {
+		assertEquals(12, PedestalGeometry.FOOT.w());
+		assertEquals(12, PedestalGeometry.FOOT.d());
+		assertEquals(3, PedestalGeometry.FOOT.h());
+	}
+
+	/** The indicator stands on one side of the holder only: turned half a turn, the pedestal looks different. */
+	@Test
+	void indicatorShowsTheFront() {
+		PedestalGeometry.Box indicator = PedestalGeometry.INDICATOR;
+		assertTrue(indicator.z() >= PedestalGeometry.CLAMP.z() + PedestalGeometry.CLAMP.d(), "the indicator is not beside the holder");
+		assertTrue(indicator.z() > 0, "the indicator is not off the middle");
 	}
 
 	@Test
@@ -42,8 +61,11 @@ class PedestalGeometryTest {
 	@Test
 	void footIsWiderThanTheColumnAndTheProngsFlankTheGun() {
 		assertTrue(PedestalGeometry.FOOT.w() > PedestalGeometry.COLUMN.w());
-		assertEquals(PedestalGeometry.FOOT.y() + PedestalGeometry.FOOT.h(), PedestalGeometry.COLUMN.y());
-		assertEquals(PedestalGeometry.COLUMN.y() + PedestalGeometry.COLUMN.h(), PedestalGeometry.CLAMP.y());
+		List<PedestalGeometry.Box> stack = List.of(PedestalGeometry.FOOT, PedestalGeometry.PLATE, PedestalGeometry.COLLAR,
+				PedestalGeometry.COLUMN, PedestalGeometry.ROD, PedestalGeometry.CLAMP);
+		for (int i = 1; i < stack.size(); i++) {
+			assertEquals(stack.get(i - 1).y() + stack.get(i - 1).h(), stack.get(i).y(), stack.get(i).name() + " does not sit on " + stack.get(i - 1).name());
+		}
 		float gun = PedestalGeometry.GUN_HEIGHT * 16.0F;
 		for (PedestalGeometry.Box prong : List.of(PedestalGeometry.NEAR_PRONG, PedestalGeometry.FAR_PRONG)) {
 			assertTrue(gun > prong.y() && gun < prong.y() + prong.h(), prong.name() + " is not beside the gun");

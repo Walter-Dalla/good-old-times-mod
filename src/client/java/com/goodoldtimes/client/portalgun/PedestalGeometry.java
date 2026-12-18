@@ -3,8 +3,9 @@ package com.goodoldtimes.client.portalgun;
 import java.util.List;
 
 /**
- * What the gun pedestal's renderer draws, free of any game class so plain tests can check it: a short
- * column on a wider foot with a two-pronged clamp on top, and where the gun rests in the clamp.
+ * What the gun pedestal's renderer draws, free of any game class so plain tests can check it: a thin
+ * column on a wide foot with a two-pronged clamp on top, and where the gun rests in the clamp. The
+ * parts have the original stand's sizes, so the foot reaches past the entity's 0.4 wide box.
  *
  * <p>Boxes are in pixels (1/16 of a block) around the entity's feet: x and z from its middle, y up
  * from its feet. The barrel of the gun in the clamp points along +x; the renderer turns that axis to
@@ -25,7 +26,7 @@ final class PedestalGeometry {
 	 * @param w the size along x, in pixels
 	 * @param u the skin's corner, laid out as the game lays out a box: {@code 2 * (w + d)} wide, {@code d + h} high
 	 */
-	record Box(String name, int x, int y, int z, int w, int h, int d, int u, int v) {
+	record Box(String name, float x, float y, float z, int w, int h, int d, int u, int v) {
 		/** Width of the box's skin on the sheet. */
 		int skinWidth() {
 			return 2 * (w + d);
@@ -37,15 +38,21 @@ final class PedestalGeometry {
 		}
 	}
 
-	static final Box FOOT = new Box("foot", -3, 0, -3, 6, 2, 6, 0, 0);
-	static final Box COLUMN = new Box("column", -1, 2, -1, 2, 14, 2, 0, 8);
-	static final Box CLAMP = new Box("clamp", -1, 16, -3, 2, 1, 6, 24, 0);
-	static final Box NEAR_PRONG = new Box("near_prong", -1, 17, -3, 2, 3, 1, 24, 8);
-	static final Box FAR_PRONG = new Box("far_prong", -1, 17, 2, 2, 3, 1, 32, 8);
-	static final List<Box> PARTS = List.of(FOOT, COLUMN, CLAMP, NEAR_PRONG, FAR_PRONG);
+	/* The original stand's sizes: a wide foot under a plate, a collar, a post narrowing to a rod, the holder on top and the indicator beside it. */
+	static final Box FOOT = new Box("foot", -6, 0, -6, 12, 3, 12, 0, 0);
+	static final Box PLATE = new Box("plate", -4, 3, -4, 8, 1, 8, 0, 15);
+	static final Box COLLAR = new Box("collar", -2, 4, -2, 4, 2, 4, 32, 15);
+	static final Box COLUMN = new Box("column", -1, 6, -1, 2, 6, 2, 48, 0);
+	static final Box ROD = new Box("rod", -0.5F, 12, -0.5F, 1, 6, 1, 56, 0);
+	static final Box CLAMP = new Box("clamp", -2, 18, -1, 4, 1, 2, 48, 8);
+	static final Box NEAR_PRONG = new Box("near_prong", -1, 19, -2, 2, 3, 1, 48, 12);
+	static final Box FAR_PRONG = new Box("far_prong", -1, 19, 1, 2, 3, 1, 54, 12);
+	/** On one side of the holder only, so an empty pedestal still shows which way it faces. */
+	static final Box INDICATOR = new Box("indicator", -2, 17, 1, 4, 2, 1, 32, 21);
+	static final List<Box> PARTS = List.of(FOOT, PLATE, COLLAR, COLUMN, ROD, CLAMP, NEAR_PRONG, FAR_PRONG, INDICATOR);
 
 	/** Height of the middle of the resting gun above the feet, in blocks: between the prongs, over the clamp. */
-	static final float GUN_HEIGHT = 18.5F / 16.0F;
+	static final float GUN_HEIGHT = 20.5F / 16.0F;
 	/** The gun's drawn size against its item model, which is one block across. */
 	static final float GUN_SCALE = 0.6F;
 	/** The gun's flat icon points up and right: it is turned by this much about its own depth to lie level. */
