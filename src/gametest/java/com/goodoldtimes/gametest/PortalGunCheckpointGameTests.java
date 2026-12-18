@@ -33,6 +33,7 @@ import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 
 import io.netty.channel.ChannelFutureListener;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -699,11 +700,103 @@ public class PortalGunCheckpointGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A death a totem stopped leaves its start behind until the tick ends; in the next tick the player's
+	 * real death removes its own drops and not the items that came while the first was going on.
+	 */
+	@GameTest(maxTicks = 20)
+	public void aDeathATotemStoppedRemovesNothingLater(GameTestHelper helper) {
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.ALL, false, false));
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = playerAt(helper, new BlockPos(5, 3, 5), GameType.SURVIVAL);
+		player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+		set(helper, player, CHECKPOINT);
+		loaded(player);
+		player.hurtServer(level, level.damageSources().generic(), 1000.0F);
+		check(helper, player.isAlive(), "the totem did not save the player");
+		Vec3 at = player.position();
+		ItemEntity emerald = new ItemEntity(level, at.x, at.y, at.z, new ItemStack(Items.EMERALD, 4), 0.0, 0.0, 0.0);
+		emerald.setPickUpDelay(40);
+		level.addFreshEntity(emerald);
+		helper.startSequence()
+				.thenExecuteAfter(1, () -> {
+					player.kill(level);
+					check(helper, !player.isAlive(), "the player did not die");
+					leave(helper, player);
+					int diamonds = takeItems(helper, Items.DIAMOND);
+					int emeralds = takeItems(helper, Items.EMERALD);
+					check(helper, diamonds == 0 && emeralds == 4, diamonds + " diamonds and " + emeralds + " emeralds left");
+				})
+				.thenSucceed();
+	}
+
+	/** A death that did not come through damage is not known to have drops: they all stay. */
+	@GameTest
+	public void aDeathWithoutDamageRemovesNothing(GameTestHelper helper) {
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.ALL, false, false));
+		ServerPlayer player = playerAt(helper, new BlockPos(5, 3, 5), GameType.SURVIVAL);
+		player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+		set(helper, player, CHECKPOINT);
+		player.setHealth(0.0F);
+		player.die(helper.getLevel().damageSources().genericKill());
+		leave(helper, player);
+		check(helper, takeItems(helper, Items.DIAMOND) == 3, "the drops went");
+		helper.succeed();
+	}
+
+	/** While set, the death of the first player kills the second inside it. Server thread only. */
+	private static ServerPlayer @Nullable [] nested;
+	private static boolean nestingHeard;
+
+	/** A player who dies inside another's death keeps their own drops apart: each death removes only its own. */
+	@GameTest
+	public void aDeathInsideAnotherKeepsItsOwnDrops(GameTestHelper helper) {
+		if (!nestingHeard) {
+			nestingHeard = true;
+			// Heard after the checkpoint's own listener, which was registered when the mod started.
+			ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+				ServerPlayer[] pair = nested;
+				if (pair != null && entity == pair[0]) {
+					nested = null;
+					kill(pair[1].level(), pair[1]);
+				}
+				return true;
+			});
+		}
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.ALL, false, false));
+		for (boolean outerSaved : new boolean[] {true, false}) {
+			ServerPlayer outer = playerAt(helper, new BlockPos(5, 3, 5), GameType.SURVIVAL);
+			ServerPlayer inner = playerAt(helper, new BlockPos(6, 3, 5), GameType.SURVIVAL);
+			ServerPlayer saved = outerSaved ? outer : inner;
+			(outerSaved ? outer : inner).getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+			(outerSaved ? inner : outer).getInventory().setItem(0, new ItemStack(Items.EMERALD, 4));
+			set(helper, saved, CHECKPOINT);
+			nested = new ServerPlayer[] {outer, inner};
+			kill(helper, outer);
+			check(helper, nested == null && !outer.isAlive() && !inner.isAlive(), "the deaths did not nest");
+			leave(helper, outer);
+			leave(helper, inner);
+			int diamonds = takeItems(helper, Items.DIAMOND);
+			int emeralds = takeItems(helper, Items.EMERALD);
+			check(helper, diamonds == 0 && emeralds == 4, "outer saved " + outerSaved + ": " + diamonds + " diamonds and " + emeralds + " emeralds left");
+		}
+		helper.succeed();
+	}
+
 	/** Kills {@code player} through damage, the way the game does. */
 	private static void kill(GameTestHelper helper, ServerPlayer player) {
-		// A mock player's client never says it loaded, and until then no damage reaches the player.
+		kill(helper.getLevel(), player);
+	}
+
+	private static void kill(ServerLevel level, ServerPlayer player) {
+		loaded(player);
+		player.kill(level);
+	}
+
+	/** A mock player's client never says it loaded, and until then no damage reaches the player. */
+	private static void loaded(ServerPlayer player) {
 		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-		player.kill(helper.getLevel());
 	}
 
 	/** A respawn after a death brings the player back; one from the End forgets the checkpoint. */
