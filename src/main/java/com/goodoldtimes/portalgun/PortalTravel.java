@@ -68,11 +68,15 @@ public final class PortalTravel {
 	}
 
 	/**
-	 * {@link TravelRule.Entry#legacyOffset} of {@code entity}: 1.2.5 kept the position of these things
-	 * at half their height, and a creature's, a shot's and a thrown thing's at the feet. All but the
-	 * boat are as high today as they were.
+	 * {@link TravelRule.Entry#legacyOffset} of {@code entity}, the height of the original's position
+	 * above the feet: the travel's exit and every distance of the moon pull ({@link MoonPull}) read it.
+	 * 1.2.5 kept a player's position at the eyes, these things' at half their height, and a creature's,
+	 * the radio's, a shot's, an arrow's, a thrown thing's and the pellet's at the feet. All but the boat
+	 * are as high today as they were. The gun pedestal was a creature in 1.2.5, set down with its feet
+	 * on the top of the block under it, so its position was its feet too; it never travels, and only
+	 * the moon pull reads its case.
 	 */
-	private static float legacyOffset(Entity entity) {
+	static float legacyOffset(Entity entity) {
 		return switch (entity) {
 			case Player player -> PLAYER_OFFSET;
 			case AbstractBoat boat -> BOAT_HEIGHT / 2.0F;

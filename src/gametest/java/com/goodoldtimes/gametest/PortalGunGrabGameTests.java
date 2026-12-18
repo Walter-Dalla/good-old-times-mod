@@ -25,6 +25,7 @@ import com.goodoldtimes.portalgun.PortalGunItem;
 import com.goodoldtimes.portalgun.PortalGunSounds;
 import com.goodoldtimes.portalgun.PortalNetwork;
 import com.goodoldtimes.portalgun.PortalProjectileEntity;
+import com.goodoldtimes.portalgun.RadioEntity;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.GunRule;
 import com.goodoldtimes.portalgun.rule.MoonRule;
@@ -1137,6 +1138,35 @@ public class PortalGunGrabGameTests {
 				pedestal.discard();
 				helper.succeed();
 			});
+		});
+	}
+
+	/**
+	 * The radio was a creature in 1.2.5, its position at its feet: one standing on a block beside the cell
+	 * has its feet 0.92 from the cell's centre and its middle 1.05, and arrives; one on the floor across
+	 * the cell has its feet 1.05 away and its middle 0.97, and stays. Neither is centred enough to pass.
+	 */
+	@GameTest(maxTicks = 20)
+	public void radioIsMeasuredFromItsFeetByTheMoonPull(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "moonRadioFeet");
+		PortalNetwork.Opened opened = ground(helper, network, key, PortalColour.ORANGE);
+		check(helper, opened.first().equals(helper.absolutePos(new BlockPos(3, 2, 4))) && opened.second().equals(opened.first().south()),
+				"the portal's cells are " + opened.first() + " and " + opened.second());
+		network.openMoon(level, key, PortalColour.BLUE);
+		helper.setBlock(new BlockPos(4, 2, 3), Blocks.STONE);
+		RadioEntity raised = helper.spawn(PortalGunCubes.TEST_RADIO, new Vec3(4.05, 3.0, 3.95));
+		RadioEntity onTheFloor = helper.spawn(PortalGunCubes.TEST_RADIO, new Vec3(2.85, 2.0, 3.85));
+		helper.runAfterDelay(1, () -> {
+			boolean raisedGone = raised.isRemoved();
+			boolean floorStayed = !onTheFloor.isRemoved();
+			network.closeKey(level, key);
+			raised.discard();
+			onTheFloor.discard();
+			check(helper, raisedGone, "the radio whose feet are near the centre stayed at " + raised.position());
+			check(helper, floorStayed, "the radio whose middle is near the centre went");
+			helper.succeed();
 		});
 	}
 
