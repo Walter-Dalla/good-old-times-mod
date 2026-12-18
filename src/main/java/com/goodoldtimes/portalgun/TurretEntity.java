@@ -100,11 +100,11 @@ public class TurretEntity extends Mob {
 	private static final String KIND_TAG = "kind";
 	private static final String BODY_YAW_TAG = "body_yaw";
 
-	private TurretCycle.State state = TurretCycle.State.NEW;
-	/** What it shoots at, as the last look found it: it may have died or left since. */
 	/** Server thread only; a level that is gone leaves with its key. */
 	private static final Map<ServerLevel, PortalsByChunk> PORTALS_BY_CHUNK = new WeakHashMap<>();
 
+	private TurretCycle.State state = TurretCycle.State.NEW;
+	/** What it shoots at, as the last look found it: it may have died or left since. */
 	private @Nullable Entity target;
 	/** With a target seen through a portal, the point of that portal the head looks at. */
 	private @Nullable Point throughPortal;
