@@ -118,8 +118,8 @@ public final class PortalGunActions {
 	private record MoonShot(int due, Set<PortalNetwork.Side> sides) {
 	}
 
-	/** Blocks as {@code level} has them, air where the chunk is not loaded: a long ray loads nothing. */
-	private record LoadedBlocks(ServerLevel level) implements BlockGetter {
+	/** Blocks as {@code level} has them, air where the chunk is not loaded: a ray through it loads nothing. */
+	record LoadedBlocks(ServerLevel level) implements BlockGetter {
 		@Override
 		public @Nullable BlockEntity getBlockEntity(BlockPos pos) {
 			return level.hasChunkAt(pos) ? level.getBlockEntity(pos) : null;

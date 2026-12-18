@@ -197,8 +197,9 @@ final class MoonPull {
 				}
 				continue;
 			}
-			// A ray that stops at collision shapes only: water and the blocks with none are never lifted.
-			BlockHitResult hit = level.clip(new ClipContext(centre(), Vec3.atCenterOf(picked), ClipContext.Block.COLLIDER,
+			// A ray that stops at collision shapes only: water and the blocks with none are never lifted. It
+			// loads no chunk it crosses.
+			BlockHitResult hit = new PortalGunActions.LoadedBlocks(level).clip(new ClipContext(centre(), Vec3.atCenterOf(picked), ClipContext.Block.COLLIDER,
 					ClipContext.Fluid.NONE, CollisionContext.empty()));
 			if (hit.getType() == HitResult.Type.BLOCK) {
 				lift(level, hit.getBlockPos());
@@ -286,7 +287,8 @@ final class MoonPull {
 	/** Whether nothing with an outline, grass included, is between {@code eye} and the middle height of {@code entity}. */
 	private static boolean sees(ServerLevel level, Vec3 eye, Entity entity) {
 		Vec3 to = entity.position().with(Direction.Axis.Y, entity.getBoundingBox().getCenter().y);
-		return level.clip(new ClipContext(eye, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, entity)).getType() == HitResult.Type.MISS;
+		return new PortalGunActions.LoadedBlocks(level).clip(new ClipContext(eye, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, entity))
+				.getType() == HitResult.Type.MISS;
 	}
 
 	/** Gives what is pulled its speed for the tick, and lets go of what is gone, too far or the other cell's. */
