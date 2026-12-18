@@ -1,0 +1,9 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Portal Gun gear recipes
+2361028bf85dc6984d49d97bb0fd0f2cbae120c9 data/good-old-times/advancement/recipes/combat/fall_boot.json
+84bf3afd849d1c7f18d3a9006e19e840dd2ce4a7 data/good-old-times/advancement/recipes/combat/fall_boot_from_fall_boots.json
+b31bf929d84ca29b5296e903e13fc86074121a58 data/good-old-times/advancement/recipes/combat/fall_boots.json
+86f68ef8bfaaad14a3d7736087816640d81d5cf9 data/good-old-times/advancement/recipes/redstone/portal_gun_pedestal.json
+f4efc7967805caed6ea35d7672169ac45747283c data/good-old-times/recipe/fall_boot.json
+e1d1796b795f0ab5a8844114519b11333edcdf0b data/good-old-times/recipe/fall_boot_from_fall_boots.json
+c0eef6b8525c5ce0c66a4d3648cf29e6734bdead data/good-old-times/recipe/fall_boots.json
+53c294f58dc750c34325ccda06e0d68b50d47109 data/good-old-times/recipe/portal_gun_pedestal.json

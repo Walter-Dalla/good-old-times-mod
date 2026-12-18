@@ -3,20 +3,23 @@ package com.goodoldtimes.portalgun;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.portalgun.rule.PlacementRule;
+import com.goodoldtimes.portalgun.rule.PortalPlane;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -30,16 +33,50 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>The portal closes when the other cell is no longer its pair, when its support fails
  * ({@link PlacementRule#stays}) and when either cell is removed by anything; sand, red sand or
  * gravel right above a cell falls ({@code docs/modpack/portal-gun-portais.md}, section "Quando fecha").
+ *
+ * <p>The two cells of a portal spawner are this block too, with {@link #OPEN} false while no portal is
+ * open there: a thin plate to aim at, no light, and any block may take its place (section "Criador de
+ * portais").
  */
 public class PortalBlock extends BaseEntityBlock {
+	/** Whether a portal is open on the cell; false only on a spawner's cell with none. */
+	public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+	/** Thickness, in pixels, of the plate a spawner's cell with no portal shows to the aim. */
+	private static final double PLATE = 1.6;
+
 	public PortalBlock(Properties properties) {
 		super(properties);
+		registerDefaultState(stateDefinition.any().setValue(OPEN, true));
 	}
 
-	/** Empty: the cell cannot be aimed at nor hit. */
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(OPEN);
+	}
+
+	/**
+	 * Empty on an open portal: the cell cannot be aimed at nor hit. A spawner's cell with no portal
+	 * is a plate against its support, so that a player can break it.
+	 */
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return Shapes.empty();
+		if (state.getValue(OPEN) || !(level.getBlockEntity(pos) instanceof PortalBlockEntity portal) || portal.spawner() == null) {
+			return Shapes.empty();
+		}
+		return switch (PortalNetwork.faceOf(portal.spawner().plane())) {
+			case DOWN -> box(0.0, 16.0 - PLATE, 0.0, 16.0, 16.0, 16.0);
+			case UP -> box(0.0, 0.0, 0.0, 16.0, PLATE, 16.0);
+			case NORTH -> box(0.0, 0.0, 16.0 - PLATE, 16.0, 16.0, 16.0);
+			case SOUTH -> box(0.0, 0.0, 0.0, 16.0, 16.0, PLATE);
+			case WEST -> box(16.0 - PLATE, 0.0, 0.0, 16.0, 16.0, 16.0);
+			case EAST -> box(0.0, 0.0, 0.0, PLATE, 16.0, 16.0);
+		};
+	}
+
+	/** A spawner's cell with no portal gives way to a block placed on it. */
+	@Override
+	protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+		return !state.getValue(OPEN);
 	}
 
 	@Override
@@ -50,7 +87,7 @@ public class PortalBlock extends BaseEntityBlock {
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		super.onPlace(state, level, pos, oldState, movedByPiston);
-		dropSandAbove(level, pos);
+		FallingAbove.drop(level, pos);
 	}
 
 	@Override
@@ -58,11 +95,14 @@ public class PortalBlock extends BaseEntityBlock {
 			boolean movedByPiston) {
 		super.neighborChanged(state, level, pos, neighbor, orientation, movedByPiston);
 		if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof PortalBlockEntity portal && portal.hasData()
-				&& (!isPairOf(server, portal) || !PlacementRule.stays(PortalNetwork.cellsOf(server), portal.plane(),
-						new PlacementRule.Pos(pos.getX(), pos.getY(), pos.getZ())))) {
+				&& (!isPairOf(server, portal) || !stays(server, pos, portal.plane()))) {
 			PortalNetwork.of(server).close(server, pos);
 		}
-		dropSandAbove(level, pos);
+		if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof PortalBlockEntity portal && portal.spawner() != null
+				&& (portal.otherSpawnerCell() == null || !stays(server, pos, portal.spawner().plane()))) {
+			PortalNetwork.removeSpawner(server, pos);
+		}
+		FallingAbove.drop(level, pos);
 	}
 
 	/**
@@ -76,24 +116,16 @@ public class PortalBlock extends BaseEntityBlock {
 		PortalNetwork.of(level).close(level, pos);
 	}
 
+	private static boolean stays(ServerLevel level, BlockPos pos, PortalPlane plane) {
+		return PlacementRule.stays(PortalNetwork.cellsOf(level), plane, new PlacementRule.Pos(pos.getX(), pos.getY(), pos.getZ()));
+	}
+
 	/** Whether the other cell of {@code portal} still is a cell of the same portal that points back. */
 	private static boolean isPairOf(ServerLevel level, PortalBlockEntity portal) {
 		BlockPos pair = portal.pair();
 		return pair != null && level.getBlockState(pair).is(PortalGun.PORTAL)
 				&& level.getBlockEntity(pair) instanceof PortalBlockEntity other && other.hasData()
 				&& other.key().equals(portal.key()) && other.colour() == portal.colour() && portal.getBlockPos().equals(other.pair());
-	}
-
-	/** Sand, red sand or gravel right above the cell falls: the portal does not hold it up. */
-	private static void dropSandAbove(Level level, BlockPos pos) {
-		if (level.isClientSide()) {
-			return;
-		}
-		BlockPos above = pos.above();
-		BlockState state = level.getBlockState(above);
-		if (state.is(Blocks.SAND) || state.is(Blocks.RED_SAND) || state.is(Blocks.GRAVEL)) {
-			FallingBlockEntity.fall(level, above, state);
-		}
 	}
 
 	@Override

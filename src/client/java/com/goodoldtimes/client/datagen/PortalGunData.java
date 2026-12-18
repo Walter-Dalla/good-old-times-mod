@@ -52,7 +52,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 
-/** Data of Portal Gun: the gun's recipes and model, and the portal block's blockstate. */
+/** Data of Portal Gun: the recipes and models of the gun and the portal spawner, and the portal block's blockstate. */
 final class PortalGunData {
 	private PortalGunData() {
 	}
@@ -60,6 +60,11 @@ final class PortalGunData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Models::new);
+		PortalGunGearData.addProviders(pack);
+		PortalGunFixturesData.addProviders(pack);
+		PortalGunCubesData.addProviders(pack);
+		PortalGunEnergyData.addProviders(pack);
+		PortalGunTurretsData.addProviders(pack);
 	}
 
 	private static ResourceKey<Recipe<?>> key(String id) {
@@ -80,7 +85,8 @@ final class PortalGunData {
 	 * The recipes of the original: the plain gun from iron, obsidian, a diamond and an ender pearl;
 	 * a plain gun and light blue dye, yellow dye or a raw porkchop give the gun of {@code coop_a},
 	 * {@code coop_b} or {@code self} with the same last colour; a single blue and a single orange
-	 * gun give a plain gun; the furnace turns a plain gun into the single gun of its last colour.
+	 * gun give a plain gun; the furnace turns a plain gun into the single gun of its last colour; the
+	 * portal spawner from iron, diamonds and an ender pearl.
 	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -101,6 +107,13 @@ final class PortalGunData {
 							.define('C', Items.ENDER_PEARL)
 							.unlockedBy("has_ender_pearl", has(Items.ENDER_PEARL))
 							.save(output, key("portal_gun"));
+					shaped(RecipeCategory.REDSTONE, PortalGun.PORTAL_SPAWNER)
+							.pattern("# #").pattern("DCD").pattern("# #")
+							.define('#', Items.IRON_INGOT)
+							.define('D', Items.DIAMOND)
+							.define('C', Items.ENDER_PEARL)
+							.unlockedBy("has_ender_pearl", has(Items.ENDER_PEARL))
+							.save(output, key("portal_spawner"));
 					Map<PortalChannel, Item> dyes = new EnumMap<>(PortalChannel.class);
 					dyes.put(PortalChannel.COOP_A, Items.DYE.pick(DyeColor.LIGHT_BLUE));
 					dyes.put(PortalChannel.COOP_B, Items.DYE.pick(DyeColor.YELLOW));
@@ -153,7 +166,7 @@ final class PortalGunData {
 	/**
 	 * The gun is flat, {@code item/portal_gun_<channel>_<colour>}: picked by its channel, then by the
 	 * colour it fired last. The portal block has a blockstate over a model with only a particle
-	 * (white stained glass): its renderer draws it.
+	 * (white stained glass): its renderer draws it. The portal spawner's item is flat.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -169,6 +182,7 @@ final class PortalGunData {
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
+			generators.generateFlatItem(PortalGun.PORTAL_SPAWNER, ModelTemplates.FLAT_ITEM);
 			List<SelectItemModel.SwitchCase<PortalChannel>> channels = new ArrayList<>();
 			ItemModel.Unbaked fallback = null;
 			for (PortalChannel channel : PortalChannel.values()) {

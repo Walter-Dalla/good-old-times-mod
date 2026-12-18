@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "minecraft:glass",
+    "minecraft:porkchop",
+    "minecraft:dandelion",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "good-old-times:test_checkpoint"
+  }
+}

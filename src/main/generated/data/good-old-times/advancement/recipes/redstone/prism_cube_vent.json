@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_prism_cube": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:prism_cube"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:prism_cube_vent"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_prism_cube"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:prism_cube_vent"
+    ]
+  }
+}

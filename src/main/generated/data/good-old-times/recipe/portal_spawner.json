@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "minecraft:iron_ingot",
+    "C": "minecraft:ender_pearl",
+    "D": "minecraft:diamond"
+  },
+  "pattern": [
+    "# #",
+    "DCD",
+    "# #"
+  ],
+  "result": {
+    "id": "good-old-times:portal_spawner"
+  }
+}

@@ -1,4 +1,5 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Portal Gun recipes
+4cb185a4a1bb8207f1b8aa2f059fdd40537e177d data/good-old-times/advancement/recipes/redstone/portal_spawner.json
 e41f9211847310c96ef70f884ffbdbdac0137ec5 data/good-old-times/advancement/recipes/tools/portal_gun.json
 aaf77769adf4ca9b5bb2a9f11aefd325cb42aa35 data/good-old-times/advancement/recipes/tools/portal_gun_coop_a_blue.json
 05ef424858fb4af682980d8fc3a510a823190aab data/good-old-times/advancement/recipes/tools/portal_gun_coop_a_orange.json
@@ -19,3 +20,4 @@ a442cf18e2f89b62e97f9fa9293683d1ab8968c6 data/good-old-times/recipe/portal_gun_m
 88553a73f026d0de72940d23b05ba8b7cd59364d data/good-old-times/recipe/portal_gun_self_orange.json
 4cdeb564aaa5d41fd3556ab6f6781feeb56f2a8f data/good-old-times/recipe/portal_gun_single_blue.json
 d39c0a29b69e3ca7b4ac7b21388247b65b8db19f data/good-old-times/recipe/portal_gun_single_orange.json
+954fb173d2c4d4719a8985cab579558f6cd27c35 data/good-old-times/recipe/portal_spawner.json

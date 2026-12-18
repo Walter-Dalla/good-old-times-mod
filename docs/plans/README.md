@@ -8,6 +8,5 @@ Cópia commitada dos planos feitos por `/wh:plan` ou pelo enricher do harness `w
 
 | Execução | Itens / raias / ondas | Antes dela |
 |---|---|---|
-| `portalgun-devices` | 87 / 22 / 3 | — (paralela à `portalgun-view`) |
 | `portalgun-view` | 13 / 3 / 3 | — ; para após a onda 0 para a aprovação do dono no Windows |
 

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "good-old-times:block/cube_vent"
+    },
+    "open=true": {
+      "model": "good-old-times:block/cube_vent_open"
+    }
+  }
+}

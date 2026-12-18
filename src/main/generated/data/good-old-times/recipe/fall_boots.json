@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:fall_boot",
+    "good-old-times:fall_boot"
+  ],
+  "result": {
+    "id": "good-old-times:fall_boots"
+  }
+}

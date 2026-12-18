@@ -10,6 +10,7 @@ import com.goodoldtimes.portalgun.rule.PlacementRule.Cells;
 import com.goodoldtimes.portalgun.rule.PlacementRule.Occupant;
 import com.goodoldtimes.portalgun.rule.PlacementRule.Placed;
 import com.goodoldtimes.portalgun.rule.PlacementRule.Pos;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -127,6 +128,8 @@ class PlacementRuleTest {
 		final Set<Pos> leaves = new HashSet<>();
 		final Set<Pos> water = new HashSet<>();
 		final Set<Pos> torch = new HashSet<>();
+		final Set<Pos> pedestals = new HashSet<>();
+		final Set<Pos> supportBelow = new HashSet<>();
 		final Map<Pos, Set<Integer>> solidSides = new HashMap<>();
 		final Map<Pos, Occupant> portals = new HashMap<>();
 
@@ -143,7 +146,7 @@ class PlacementRuleTest {
 		public boolean free(int x, int y, int z) {
 			Pos p = new Pos(x, y, z);
 			return !stone.contains(p) && !glass.contains(p) && !glowstone.contains(p) && !leaves.contains(p)
-					&& !torch.contains(p) && !solidSides.containsKey(p) && !portals.containsKey(p);
+					&& !torch.contains(p) && !supportBelow.contains(p) && !solidSides.containsKey(p) && !portals.containsKey(p);
 		}
 
 		@Override
@@ -176,6 +179,16 @@ class PlacementRuleTest {
 		@Override
 		public boolean opaqueCube(int x, int y, int z) {
 			return stone.contains(new Pos(x, y, z));
+		}
+
+		@Override
+		public boolean pedestalNear(int x, int y, int z) {
+			return pedestals.contains(new Pos(x, y, z));
+		}
+
+		@Override
+		public boolean readsSupportBelow(int x, int y, int z) {
+			return supportBelow.contains(new Pos(x, y, z));
 		}
 
 		@Override
@@ -343,6 +356,52 @@ class PlacementRuleTest {
 	}
 
 	@Test
+	void floorNearAPedestalRefusesAPortal() {
+		Grid grid = new Grid().floor(64, 9, 11, 9, 11);
+		grid.pedestals.add(new Pos(10, 65, 10));
+		assertFalse(PlacementRule.valid(grid, new Pos(10, 65, 10), UP));
+		assertEquals(new Placed(List.of(), Optional.empty()), shootFloor(grid, DEF, PortalColour.BLUE));
+		grid.pedestals.clear();
+		grid.pedestals.add(new Pos(10, 65, 11));
+		assertEquals(Optional.of(floorB()), shootFloor(grid, DEF, PortalColour.BLUE).portal(), "only the cell ahead is refused");
+		grid.stone.add(new Pos(10, 66, 11));
+		assertTrue(PlacementRule.valid(grid, new Pos(10, 65, 11), DOWN), "a ceiling cell takes no notice");
+		grid.stone.add(new Pos(10, 65, 12));
+		assertTrue(PlacementRule.valid(grid, new Pos(10, 65, 11), NORTH), "a wall cell takes no notice");
+	}
+
+	@Test
+	void supportIsReadBelowAMarkedBlock() {
+		Grid grid = new Grid();
+		grid.supportBelow.add(new Pos(0, 1, 0));
+		Pos onTop = new Pos(0, 2, 0);
+		Pos beside = new Pos(0, 1, -1);
+		assertFalse(PlacementRule.valid(grid, onTop, UP), "nothing under the marked block");
+		grid.stone.add(new Pos(0, 0, 0));
+		assertTrue(PlacementRule.valid(grid, onTop, UP));
+		assertTrue(PlacementRule.valid(grid, beside, NORTH), "a wall reads the block under the marked one too");
+		assertTrue(PlacementRule.stays(grid, new PortalPlane(PortalPlane.WALL, 3, true), beside), "and stays by it");
+		assertFalse(PlacementRule.valid(grid, new Pos(0, 0, 0), DOWN), "under a marked block the cell would hold itself");
+		grid.stone.clear();
+		grid.leaves.add(new Pos(0, 0, 0));
+		assertFalse(PlacementRule.valid(grid, onTop, UP), "leaves under the marked block");
+		grid.supportBelow.add(new Pos(0, 0, 0));
+		grid.leaves.clear();
+		grid.stone.add(new Pos(0, -1, 0));
+		assertFalse(PlacementRule.valid(grid, onTop, UP), "only one step down");
+	}
+
+	@Test
+	void floorPortalOverAMarkedBlockClosesAtTheNextNeighbourChange() {
+		Grid grid = new Grid();
+		grid.stone.add(new Pos(0, 0, 0));
+		grid.supportBelow.add(new Pos(0, 1, 0));
+		Pos onTop = new Pos(0, 2, 0);
+		assertTrue(PlacementRule.valid(grid, onTop, UP));
+		assertFalse(PlacementRule.stays(grid, new PortalPlane(PortalPlane.FLOOR, 1, false), onTop));
+	}
+
+	@Test
 	void aCeilingStaysUnderASolidCube() {
 		PortalPlane ceiling = new PortalPlane(PortalPlane.CEILING, 1, false);
 		Grid grid = new Grid();
@@ -360,6 +419,30 @@ class PlacementRuleTest {
 		assertFalse(PlacementRule.stays(grid, floor, new Pos(0, 0, 0)));
 		grid.stone.add(new Pos(0, -1, 0));
 		assertTrue(PlacementRule.stays(grid, floor, new Pos(0, 0, 0)));
+	}
+
+	/** The plane alone tells the hit face and where the other cell is, for every portal a shot or a spawner lays. */
+	@Test
+	void thePlaneTellsTheFaceAndTheOtherCell() {
+		for (int face = 0; face < 6; face++) {
+			for (int turn = 0; turn < 4; turn++) {
+				List<Attempt> laid = new ArrayList<>(PlacementRule.attempts(10, 64, 10, face, turn));
+				Pos clicked = new Pos(10, 64, 10).relative(face);
+				float yaw = turn * 90.0F - 90.0F;
+				laid.add(SpawnerRule.cells(face, clicked, yaw, pos -> true).orElseThrow());
+				// With the first choice of second cell taken, the spawner lays the other one.
+				Pos taken = laid.get(2).second().pos();
+				laid.add(SpawnerRule.cells(face, clicked, yaw, pos -> !pos.equals(taken)).orElseThrow());
+				for (Attempt attempt : laid) {
+					Cell top = attempt.first().plane().top() ? attempt.first() : attempt.second();
+					Cell other = attempt.first().plane().top() ? attempt.second() : attempt.first();
+					assertEquals(face, PlacementRule.faceOf(top.plane()));
+					assertEquals(face, PlacementRule.faceOf(other.plane()));
+					assertEquals(top.pos(), other.pos().relative(PlacementRule.towardTop(other.plane())), "face " + face + ", turn " + turn);
+					assertEquals(PlacementRule.towardTop(other.plane()), PlacementRule.towardTop(top.plane()));
+				}
+			}
+		}
 	}
 
 	@Test

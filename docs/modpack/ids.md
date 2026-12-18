@@ -24,6 +24,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
    O BuildCraft também é dividido por área, como o IC2: os canos têm o arquivo de registro `BuildCraftTransport` (chamado de `BuildCraft.register()`), o de datagen `BuildCraftTransportData` (chamado de `BuildCraftData.addProviders`) e quatro de gametest (`BuildCraftTransportGameTests`, `BuildCraftItemPipeGameTests`, `BuildCraftFluidPipeGameTests`, `BuildCraftPowerPipeGameTests`, listados logo depois de `BuildCraftGameTests`); a especificação fica em `buildcraft-energia.md`, `buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`, e as texturas dos canos em `tools/textures/buildcraft_transport.py`. A área de fábrica tem os arquivos de registro `BuildCraftFactory` e `BuildCraftFactoryMachines`, o de datagen `BuildCraftFactoryData`, dois de gametest (`BuildCraftFactoryGameTests` e `BuildCraftFactoryMachineGameTests`), a especificação em `buildcraft-fabrica.md`, `buildcraft-pedreira.md` e `buildcraft-fabrica-maquinas.md`, e as texturas em `tools/textures/buildcraft_factory.py`.
    As áreas de construtores e portões seguem o mesmo molde. A de construtores tem o arquivo de registro `BuildCraftBuilders` (marcos e preenchedor), o de cliente `BuildCraftBuildersClient`, o de datagen `BuildCraftBuildersData`, dois de gametest (`BuildCraftMarkGameTests` e `BuildCraftFillerGameTests`), a especificação em `buildcraft-marcos.md` e `buildcraft-preenchedor.md`, e as texturas em `tools/textures/buildcraft_builders.py`. A de plantas tem `BuildCraftBlueprints` (molde, planta, mesa do arquiteto, construtor, biblioteca e armazém), `BuildCraftBlueprintsClient`, `BuildCraftBlueprintsData`, dois de gametest (`BuildCraftBlueprintGameTests` e `BuildCraftBuilderGameTests`) e a especificação em `buildcraft-plantas.md`. A de silício tem `BuildCraftSilicon` (laser, mesa de montagem, chips e tipo de receita), `BuildCraftSiliconClient`, `BuildCraftSiliconData`, o gametest `BuildCraftSiliconGameTests`, a especificação em `buildcraft-silicio.md` e as texturas em `tools/textures/buildcraft_silicon.py`. A de portões tem `BuildCraftGates` (fios de cano, portões e menu do portão), `BuildCraftGatesClient`, os dados em `BuildCraftSiliconData`, o gametest `BuildCraftGateGameTests`, a especificação em `buildcraft-portoes.md` e as texturas em `tools/textures/buildcraft_gates.py`.
    O Forestry também é dividido por área: os arquivos de registro `ForestryResources`, `ForestryItems`, `ForestryFluids`, `ForestryEnergy`, `ForestryGenerator`, `ForestryContainers`, `ForestryRecipes`, `ForestryBottling`, `ForestryBrewing`, `ForestryWorkshop`, `ForestrySoil`, `ForestryPlanters`, `ForestryHarvesters` e `ForestryMills` (chamados de `Forestry.register()`), os de datagen `ForestryEnergyData`, `ForestryGeneratorData`, `ForestryContainersData`, `ForestryRecipesData`, `ForestryBottlingData`, `ForestryBrewingData`, `ForestryWorkshopData`, `ForestrySoilData`, `ForestryPlantersData`, `ForestryHarvestersData` e `ForestryMillsData` (chamados de `ForestryData.addProviders`), os gametests `ForestryEnergyGameTests` (listado logo depois de `ForestryGameTests`), `ForestryGeneratorGameTests` (logo depois de `ForestryEnergyGameTests`), `ForestryContainersGameTests`, `ForestryRecipesGameTests`, `ForestryBottlingGameTests`, `ForestryBrewingGameTests`, `ForestryWorkshopGameTests`, `ForestryFarmGameTests`, `ForestryPlanterGameTests`, `ForestryHarvesterGameTests` e `ForestryMillGameTests` (nessa ordem, depois de `ForestryGeneratorGameTests`), os arquivos de cliente `ForestryBottlingClient`, `ForestryBrewingClient`, `ForestryWorkshopClient` e `ForestryFarmsClient` e a especificação em `forestry.md`, `forestry-energia.md`, `forestry-liquidos.md`, `forestry-fermentacao.md`, `forestry-oficina.md`, `forestry-cultivo.md`, `forestry-fazendas.md`, `forestry-colhedores.md` e `forestry-moinhos.md`.
+   O Portal Gun também é dividido por área: os arquivos de registro `PortalGunGrab`, `PortalGunGear`, `PortalGunFixtures`, `PortalGunCubes`, `PortalGunEnergy` e `PortalGunTurrets` (chamados de `PortalGun.register()`), os de cliente `PortalGunGearClient`, `PortalGunFixturesClient`, `PortalGunCubesClient`, `PortalGunPelletClient`, `PortalGunBeamClient` e `PortalGunTurretsClient` (chamados de `PortalGunClient.register()`), os de datagen `PortalGunGearData`, `PortalGunFixturesData`, `PortalGunCubesData`, `PortalGunEnergyData` e `PortalGunTurretsData` (chamados de `PortalGunData.addProviders`), os gametests `PortalGunGrabGameTests`, `PortalGunGearGameTests`, `PortalGunFixturesGameTests`, `PortalGunCheckpointGameTests`, `PortalGunCubesGameTests`, `PortalGunEnergyGameTests`, `PortalGunTurretsGameTests`, `PortalGunLinksGameTests` e `PortalGunFlowGameTests` (nessa ordem, listados logo depois de `PortalGunGameTests`), a classe de item compartilhada `PlacedDeviceItem`, as especificações em `portal-gun.md`, `portal-gun-portais.md`, `portal-gun-dispositivos.md`, `portal-gun-energia.md` e `portal-gun-torretas.md`, as texturas em `tools/textures/portalgun.py`, `portalgun_devices.py`, `portalgun_entities.py` e `portalgun_turrets.py` e os sons em `tools/import-portalgun-sounds.py`.
    O RedPower 2 é dividido por área, como o IC2: os arquivos de registro `RedPowerMaterials`, `RedPowerOres`, `RedPowerStone`, `RedPowerPlants`, `RedPowerTools`, `RedPowerPaint`, `RedPowerAlloy` e `RedPowerLighting` (chamados de `RedPower.register()`), os de datagen `RedPower<Área>Data` mais `RedPowerTweaksData` (chamados de `RedPowerData.addProviders`), os gametests `RedPower<Área>GameTests` mais `RedPowerTweaksGameTests` (nove classes, fixadas por `EntryPointsTest.REDPOWER_AREA_GAMETESTS`), a especificação em `redpower-2.md` e `redpower-2-<área>.md` e os sprites cortados por `tools/cut-sprites.py`.
    O Logistics Pipes é dividido por área: os arquivos de registro `LogisticsBlocks`, `LogisticsItems`, `LogisticsRequesting`, `LogisticsCrafting`, `LogisticsSupplying`, `LogisticsChassis` e `LogisticsGates` (chamados de `LogisticsPipes.register()`), os de cliente `LogisticsCoreClient`, `LogisticsRequestingClient`, `LogisticsCraftingClient`, `LogisticsSupplyingClient` e `LogisticsChassisClient`, os de datagen `LogisticsBlocksData` e `LogisticsItemsData`, os gametests `LogisticsNetworkGameTests`, `LogisticsKitGameTests`, `LogisticsTransportGameTests`, `LogisticsRequestGameTests`, `LogisticsCraftGameTests`, `LogisticsSupplyGameTests`, `LogisticsChassisGameTests` e `LogisticsModuleGameTests`, e a especificação em `logistics-pipes.md` (índice) e `logistics-pipes-roteamento.md`, `-transporte.md`, `-pedidos.md`, `-telas.md` e `-chassis.md`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
@@ -1028,14 +1029,104 @@ Payloads da área: `good-old-times:logistics_open_order` (abrir a tela de pedido
 | `good-old-times:portal_gun` | item | `portalgun` | portalgun-core |
 | `good-old-times:portal` | bloco | `portalgun` | portalgun-core |
 | `good-old-times:portal` | entidade de bloco | `portalgun` | portalgun-core |
+| `good-old-times:portal_spawner` | item | `portalgun` | portalgun-devices |
 
 Componentes de dados da arma, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:portal_gun_channel` (o par de portais da arma, `def`, `coop_a`, `coop_b` ou `self`; `PortalGun.CHANNEL`), `good-old-times:portal_gun_single` (se a arma dispara uma cor só, `none`, `blue` ou `orange`; `PortalGun.SINGLE`) e `good-old-times:portal_gun_last` (a última cor disparada, `blue` ou `orange`; `PortalGun.LAST`); pacote `portalgun`, execução portalgun-core.
 
 Entidade da área: `good-old-times:portal_projectile` (o disparo da arma, não salvo com o mundo; `PortalGun.PORTAL_PROJECTILE`, pacote `portalgun`, execução portalgun-core). Tipo de partícula da área: `good-old-times:portal_spark` (as faíscas de um disparo que não abre portal, na cor do disparo; `PortalGun.PORTAL_SPARK`, pacote `portalgun`, execução portalgun-core).
 
-Payloads da área: `good-old-times:portal_fire` (disparar uma cor, do cliente para o servidor, um byte; `PortalGunActions.FirePayload`), `good-old-times:portal_reset` (fechar os portais do par da arma, do cliente para o servidor, vazio; `PortalGunActions.ResetPayload`) e `good-old-times:portal_open` (quais portais do par da arma na mão estão abertos, do servidor para o cliente, um byte: 1 azul, 2 laranja; `PortalGunActions.OpenPortalsPayload`); pacote `portalgun`, execução portalgun-core.
+Payloads da área: `good-old-times:portal_fire` (disparar uma cor, do cliente para o servidor, um byte; `PortalGunActions.FirePayload`), `good-old-times:portal_reset` (fechar os portais do par da arma, do cliente para o servidor, vazio; `PortalGunActions.ResetPayload`) e `good-old-times:portal_open` (quais portais do par da arma na mão estão abertos, do servidor para o cliente, um byte: 1 azul, 2 laranja; `PortalGunActions.OpenPortalsPayload`); pacote `portalgun`, execução portalgun-core. Da execução portalgun-devices: `good-old-times:portal_spawner_open` (abrir a tela do criador de portais, do servidor para o cliente: posição, fechar sem sinal, cor e canal; `PortalSpawnerPayloads.Open`) e `good-old-times:portal_spawner_set` (a resposta da tela, do cliente para o servidor: posição, fechar sem sinal e o botão, de 0 a 7, ou -1 para mudar só a opção; `PortalSpawnerPayloads.Set`).
 
 Eventos de som da arma, fora da tabela pelo mesmo motivo: `good-old-times:portalgun.fire_blue`, `portalgun.fire_orange`, `portalgun.open_blue`, `portalgun.open_orange`, `portalgun.invalid_surface`, `portalgun.close`, `portalgun.enter`, `portalgun.exit`, `portalgun.equip` e `portalgun.reset`, todos no espaço `good-old-times` (`PortalGunSounds`, arquivos em `sounds.json`, pacote `portalgun`, execução portalgun-core).
+
+### Portal Gun: agarrar e lua
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+Entidade da área: `good-old-times:grabbed_block` (um bloco fora do lugar, solto, preso pela arma ou puxado; salvo com o mundo, chaves `state` e, se o bloco tinha entidade de bloco, `block_entity`; `PortalGunGrab.GRABBED_BLOCK`, pacote `portalgun`, execução portalgun-devices).
+
+Payloads da área: `good-old-times:portal_grab` (a tecla de agarrar ou a de zoom com algo preso, do cliente para o servidor, um byte: 0 alterna, 1 só solta; `GrabHolding.GrabPayload`) e `good-old-times:portal_holding` (se o jogador segura algo, do servidor para o cliente, um booleano, enviado quando muda; `GrabHolding.HoldingPayload`) e `good-old-times:portal_moon` (o jogador chegou a um portal ligado à lua: a câmera vira para ela, do servidor para o cliente, vazio; `PortalGunActions.MoonPayload`); pacote `portalgun`, execução portalgun-devices.
+
+### Portal Gun: equipamento
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:portal_gun_pedestal` | item | `portalgun` | portalgun-devices |
+| `good-old-times:fall_boot` | item | `portalgun` | portalgun-devices |
+| `good-old-times:fall_boots` | item | `portalgun` | portalgun-devices |
+
+Entidade da área: `good-old-times:portal_gun_pedestal` (o pedestal da arma; chaves salvas `gun`, a arma guardada com seus componentes, `owner`, o nome de quem a guardou, `firing` e `firing_timer`, o ciclo de disparo; `PortalGunGear.PEDESTAL`); pacote `portalgun`, execução portalgun-devices.
+
+### Portal Gun: instalações
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:dissolving_field_emitter` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:dissolving_field_emitter` | item | `portalgun` | portalgun-devices |
+| `good-old-times:dissolving_field` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:signal_indicator` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:signal_indicator` | item | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | item | `portalgun` | portalgun-devices |
+| `good-old-times:launch_plate` | entidade de bloco | `portalgun` | portalgun-devices |
+| `good-old-times:test_checkpoint` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:test_checkpoint` | item | `portalgun` | portalgun-devices |
+| `good-old-times:test_checkpoint` | entidade de bloco | `portalgun` | portalgun-devices |
+
+Payloads da área: `good-old-times:launch_plate_open` (do servidor para o cliente, abre as opções de uma plataforma de salto), `good-old-times:launch_plate_set` (do cliente para o servidor, as opções escolhidas), `good-old-times:test_checkpoint_open` (do servidor para o cliente, abre as opções de um ponto de controle) e `good-old-times:test_checkpoint_set` (do cliente para o servidor, as opções escolhidas).
+
+Tag de bloco da área: `good-old-times:portal_support_below` (blocos que deixam o bloco de baixo responder pelo apoio de um portal; o ponto de controle, `PortalNetwork.SUPPORT_BELOW`).
+
+### Portal Gun: cubos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:weight_cube` | item | `portalgun` | portalgun-devices |
+| `good-old-times:friendly_cube` | item | `portalgun` | portalgun-devices |
+| `good-old-times:prism_cube` | item | `portalgun` | portalgun-devices |
+| `good-old-times:cube_vent` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:cube_vent` | entidade de bloco | `portalgun` | portalgun-devices |
+| `good-old-times:weight_cube_vent` | item | `portalgun` | portalgun-devices |
+| `good-old-times:friendly_cube_vent` | item | `portalgun` | portalgun-devices |
+| `good-old-times:prism_cube_vent` | item | `portalgun` | portalgun-devices |
+| `good-old-times:test_radio` | item | `portalgun` | portalgun-devices |
+| `good-old-times:music_disc_closing_song` | item | `portalgun` | portalgun-devices |
+| `good-old-times:music_disc_radio_tune` | item | `portalgun` | portalgun-devices |
+| `good-old-times:music_disc_second_closing_song` | item | `portalgun` | portalgun-devices |
+
+Entidades da área: `good-old-times:test_cube` (os três cubos, com o tipo nos dados; chaves salvas `kind`, que é `weight`, `friendly` ou `prism`, `bouncy`, `from_vent` e, num cubo de duto, `vent`, a posição do duto; `PortalGunCubes.TEST_CUBE`) e `good-old-times:test_radio` (o rádio; chaves salvas `on` e `piece`, o próximo trecho, de 1 a 22; `PortalGunCubes.TEST_RADIO`); pacote `portalgun`, execução portalgun-devices.
+
+Músicas de vitrola da área: `good-old-times:closing_song`, `good-old-times:radio_tune` e `good-old-times:second_closing_song` (uma por disco, em `data/good-old-times/jukebox_song/`); pacote `portalgun`, execução portalgun-devices.
+
+### Portal Gun: energia
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:pellet_launcher` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_launcher` | item | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_catcher` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_catcher` | item | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_emitter` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_emitter` | item | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_receiver` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_receiver` | item | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_sensor` | bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_sensor` | item | `portalgun` | portalgun-devices |
+| `good-old-times:pellet_device` | entidade de bloco | `portalgun` | portalgun-devices |
+| `good-old-times:heat_beam_device` | entidade de bloco | `portalgun` | portalgun-devices |
+
+Entidade da área: `good-old-times:energy_pellet` (a esfera de energia que o lançador solta, salva com o mundo; `PortalGunEnergy.ENERGY_PELLET`, pacote `portalgun`, execução portalgun-devices).
+
+### Portal Gun: torretas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:guard_turret` | item | `portalgun` | portalgun-devices |
+| `good-old-times:singing_turret` | item | `portalgun` | portalgun-devices |
+| `good-old-times:faulty_turret` | item | `portalgun` | portalgun-devices |
+
+Entidades da área: `good-old-times:test_turret` (as três torretas, com o tipo nos dados; chaves salvas `kind`, que é `guard`, `singing` ou `faulty`, e `body_yaw`, o ângulo do corpo em graus; `PortalGunTurrets.TEST_TURRET`) e `good-old-times:turret_bullet` (a bala da torreta de guarda, não salva com o mundo; `PortalGunTurrets.TURRET_BULLET`); pacote `portalgun`, execução portalgun-devices.
 
 ### MusicBox
 

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "minecraft:iron_ingot",
+    "O": "minecraft:obsidian"
+  },
+  "pattern": [
+    "# #",
+    "#O#",
+    "#O#"
+  ],
+  "result": {
+    "id": "good-old-times:fall_boot"
+  }
+}

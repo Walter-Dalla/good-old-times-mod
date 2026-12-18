@@ -113,6 +113,13 @@
     "good-old-times:basalt_brick",
     "good-old-times:alloy_furnace",
     "good-old-times:ender_chest",
+    "good-old-times:test_checkpoint",
+    "good-old-times:cube_vent",
+    "good-old-times:pellet_launcher",
+    "good-old-times:pellet_catcher",
+    "good-old-times:heat_beam_emitter",
+    "good-old-times:heat_beam_receiver",
+    "good-old-times:heat_beam_sensor",
     "good-old-times:music_box"
   ]
 }

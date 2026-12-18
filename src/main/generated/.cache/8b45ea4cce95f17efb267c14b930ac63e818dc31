@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Portal Gun turrets recipes
+d3a31d3c7828d9998e97496b01cd0140987e2afa data/good-old-times/advancement/recipes/redstone/faulty_turret_from_smelting_guard_turret.json
+cd8026dd77c024b79d2c1a973e47dbfb7697f6bc data/good-old-times/advancement/recipes/redstone/faulty_turret_from_smelting_singing_turret.json
+058b8db2464afb466bb5c5a550a3a741184b5ed1 data/good-old-times/advancement/recipes/redstone/guard_turret.json
+dad1dc0acaf54b2ba758741b4542c170c29dc504 data/good-old-times/recipe/faulty_turret_from_smelting_guard_turret.json
+f5525549612d6e4983662b020ecb203dbe69c8a5 data/good-old-times/recipe/faulty_turret_from_smelting_singing_turret.json
+82ee231036e612bf1abd98617c55265fc787501e data/good-old-times/recipe/guard_turret.json

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "minecraft:iron_ingot",
+    "minecraft:ender_pearl",
+    "minecraft:glass"
+  ],
+  "result": {
+    "count": 2,
+    "id": "good-old-times:dissolving_field_emitter"
+  }
+}

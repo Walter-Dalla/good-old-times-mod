@@ -80,6 +80,15 @@
 			"com.goodoldtimes.gametest.WirelessRedstoneGameTests",
 			"com.goodoldtimes.gametest.EnderStorageGameTests",
 			"com.goodoldtimes.gametest.PortalGunGameTests",
+			"com.goodoldtimes.gametest.PortalGunGrabGameTests",
+			"com.goodoldtimes.gametest.PortalGunGearGameTests",
+			"com.goodoldtimes.gametest.PortalGunFixturesGameTests",
+			"com.goodoldtimes.gametest.PortalGunCheckpointGameTests",
+			"com.goodoldtimes.gametest.PortalGunCubesGameTests",
+			"com.goodoldtimes.gametest.PortalGunEnergyGameTests",
+			"com.goodoldtimes.gametest.PortalGunTurretsGameTests",
+			"com.goodoldtimes.gametest.PortalGunLinksGameTests",
+			"com.goodoldtimes.gametest.PortalGunFlowGameTests",
 			"com.goodoldtimes.gametest.MusicBoxGameTests",
 			"com.goodoldtimes.gametest.Ee2GameTests"
 		]
