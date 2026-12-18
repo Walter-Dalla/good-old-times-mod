@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.portalgun.rule.BeamRule;
+import com.goodoldtimes.portalgun.rule.PortalPlane;
 import com.goodoldtimes.portalgun.rule.ProjectileRule.Point;
 import com.goodoldtimes.portalgun.rule.TravelRule.Cell;
 import com.mojang.serialization.Codec;
@@ -175,7 +176,7 @@ public class HeatBeamBlockEntity extends BlockEntity {
 		}
 	}
 
-	/** What the walk asks of the game. No portal and no prism cube sends the beam on yet. */
+	/** What the walk asks of the game. No prism cube sends the beam on yet. */
 	private record LevelWorld(ServerLevel level) implements BeamRule.World {
 		@Override
 		public BeamRule.Trace trace(Point from, Point direction, double length) {
@@ -202,9 +203,19 @@ public class HeatBeamBlockEntity extends BlockEntity {
 					.toList();
 		}
 
+		/**
+		 * The cell outside the face, when it holds a portal that {@link PortalNetwork#linkOf} links: the
+		 * beam leaves by the matching cell of the other portal, the top one for the top one.
+		 */
 		@Override
 		public Optional<BeamRule.Link> portal(BeamRule.Hit hit) {
-			return Optional.empty();
+			BlockPos cell = pos(hit.outside());
+			if (!level.hasChunkAt(cell) || !(level.getBlockEntity(cell) instanceof PortalBlockEntity entered) || !entered.hasData()) {
+				return Optional.empty();
+			}
+			PortalPlane in = entered.plane();
+			return PortalNetwork.of(level).linkOf(cell).map(other -> new BeamRule.Link(in, hit.outside(),
+					new PortalPlane(other.set(), other.type(), in.top()), cell(in.top() ? other.topCell() : other.cell())));
 		}
 
 		@Override

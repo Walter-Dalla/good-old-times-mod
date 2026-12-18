@@ -10,8 +10,12 @@ import com.goodoldtimes.portalgun.PelletDeviceBlockEntity;
 import com.goodoldtimes.portalgun.PelletEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunEnergy;
+import com.goodoldtimes.portalgun.PortalNetwork;
 import com.goodoldtimes.portalgun.rule.BeamRule;
+import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.PelletRule;
+import com.goodoldtimes.portalgun.rule.PortalChannel;
+import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.ProjectileRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -747,6 +751,82 @@ public class PortalGunEnergyGameTests {
 			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, false);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * The beam goes into a portal on the wall ahead and comes straight out of the other portal of the
+	 * pair, on a wall to the side, at the height it went in: the receiver only that portal faces is lit.
+	 */
+	@GameTest(maxTicks = 60)
+	public void beamGoesInOnePortalAndOutTheOther(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "beamGoesInOnePortalAndOutTheOther");
+		BlockPos receiver = new BlockPos(5, 2, 6);
+		placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_RECEIVER, receiver, Direction.WEST);
+		openPortal(helper, key, PortalColour.BLUE, EMITTER.south(3), Direction.NORTH);
+		openPortal(helper, key, PortalColour.ORANGE, new BlockPos(0, 2, 6), Direction.EAST);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			List<BeamRule.Segment> segments = emitter.segments();
+			check(helper, segments.size() == 2, "segments " + segments);
+			checkSegment(helper, segments.get(0), new Vec3(3.5, 2.5, 1.1), new Vec3(3.5, 2.5, 4.0));
+			checkSegment(helper, segments.get(1), new Vec3(1.05, 2.5, 6.5), new Vec3(6.0, 2.5, 6.5));
+			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, true);
+		});
+	}
+
+	/** A portal whose pair is not open is no way on: the beam ends on the wall behind it. */
+	@GameTest
+	public void beamStopsAtAnUnlinkedPortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "beamStopsAtAnUnlinkedPortal");
+		openPortal(helper, key, PortalColour.BLUE, EMITTER.south(3), Direction.NORTH);
+		placeEmitter(helper, true);
+		helper.runAfterDelay(10, () -> {
+			checkBeam(helper, helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class), 3.0);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A wall portal looks down a row at the far cell of a floor portal of its pair, with a block just
+	 * beyond it. The beam goes down into the floor portal, out of the wall portal, across the floor
+	 * portal's cells and into it again by the side of that block, and so on: the walk ends at its cap.
+	 */
+	@GameTest(maxTicks = 60)
+	public void beamBetweenFacingPortalsStopsAtTheCap(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "beamBetweenFacingPortalsStopsAtTheCap");
+		openPortal(helper, key, PortalColour.BLUE, new BlockPos(3, 2, 0), Direction.SOUTH);
+		helper.setBlock(new BlockPos(3, 0, 4), Blocks.STONE);
+		helper.setBlock(new BlockPos(3, 0, 5), Blocks.STONE);
+		// Flying north, the shot lays the floor portal's other cell north of the hit one.
+		check(helper, PortalNetwork.of(helper.getLevel()).open(helper.getLevel(), key, PortalColour.ORANGE,
+				helper.absolutePos(new BlockPos(3, 0, 5)), Direction.UP, 180.0F).isPresent(), "the floor portal did not open");
+		helper.setBlock(new BlockPos(3, 1, 6), Blocks.STONE);
+		BlockPos at = new BlockPos(3, 3, 5);
+		helper.setBlock(at.above(), Blocks.STONE);
+		helper.setBlock(at, PortalGunEnergy.HEAT_BEAM_EMITTER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.DOWN));
+		helper.setBlock(at.east(), Blocks.REDSTONE_BLOCK);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(at, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			List<BeamRule.Segment> segments = emitter.segments();
+			check(helper, segments.size() == BeamRule.SEGMENTS, segments.size() + " segments");
+			checkSegment(helper, segments.getFirst(), new Vec3(3.5, 3.9, 5.5), new Vec3(3.5, 1.0, 5.5));
+			checkSegment(helper, segments.getLast(), new Vec3(3.5, 1.5, 1.05), new Vec3(3.5, 1.5, 6.0));
+		});
+	}
+
+	/** Opens the portal of {@code key} and {@code colour} on {@code face} of a stone at {@code wall}, with a stone under it. */
+	private static void openPortal(GameTestHelper helper, ChannelKey key, PortalColour colour, BlockPos wall, Direction face) {
+		helper.setBlock(wall, Blocks.STONE);
+		helper.setBlock(wall.below(), Blocks.STONE);
+		check(helper, PortalNetwork.of(helper.getLevel()).open(helper.getLevel(), key, colour, helper.absolutePos(wall), face, 0.0F)
+				.isPresent(), colour + " did not open");
+	}
+
+	/** {@code segment} runs from {@code from} to {@code to}, both relative to the structure. */
+	private static void checkSegment(GameTestHelper helper, BeamRule.Segment segment, Vec3 from, Vec3 to) {
+		check(helper, vector(segment.from()).distanceTo(helper.absoluteVec(from)) < 1.0E-3, "from " + segment + ", not " + from);
+		check(helper, vector(segment.to()).distanceTo(helper.absoluteVec(to)) < 1.0E-3, "to " + segment + ", not " + to);
 	}
 
 	/** A receiver or a sensor that looks toward {@code facing}, on stone. */
