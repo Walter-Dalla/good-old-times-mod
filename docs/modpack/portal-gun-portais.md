@@ -127,7 +127,7 @@ Regra em `MoonRule`. Um tiro dado enquanto se olha para a lua é um tiro comum e
 - **Chegada.** Uma coisa que entra no portal como em qualquer outro, ou chega a 1 bloco do centro da célula:
   - o projétil da arma, o pedestal da arma, um quadro e o que um jogador segura não chegam: ficam encostados no portal;
   - se não é jogador, desaparece, sem item, sem som e sem avisar ninguém: o lançador de uma esfera de energia não dispara de novo por causa dela;
-  - se é jogador, fica com 1 de vida e recebe 20 de dano (mortal sem proteção), sobe 400 blocos com velocidade vertical 1 e distância de queda −250; a câmera vira para a lua com a vista ampliada 9 vezes de uma vez, que volta 0,4 por tique (relógio de 21). Um zoom que já estava ligado continua ligado: abaixo de 5 ele puxa a ampliação de volta para 5.
+  - se é jogador, fica com 1 de vida e recebe 20 de dano (mortal sem proteção; no modo criativo, como na 1.2.5, o dano não entra e ele fica com 1 de vida), sobe 400 blocos com velocidade vertical 1 e distância de queda −250; a câmera vira para a lua com a vista ampliada 9 vezes de uma vez, que volta 0,4 por tique (relógio de 21). Um zoom que já estava ligado continua ligado: abaixo de 5 ele puxa a ampliação de volta para 5.
 - **Proteção contra mortes em sequência.** Se o jogador morre da chegada e o seu ponto de renascimento (a cama ou, sem ela, o do mundo) fica a até 8 blocos do portal que o puxou, o portal lunar fecha.
 
 Diferenças em relação ao original:

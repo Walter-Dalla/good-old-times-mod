@@ -127,7 +127,10 @@ final class MoonPull {
 				&& !(entity instanceof Player player && player.isDeadOrDying());
 	}
 
-	/** One point of health and a blow that takes it, unless something protects the player, who flies up high. */
+	/**
+	 * One point of health and a blow that takes it, unless something protects the player, who flies up
+	 * high. A creative player keeps the one point, as in 1.2.5, whose blow did not reach an invulnerable player.
+	 */
 	private static void sendUp(ServerLevel level, ServerPlayer player, Vec3 speed) {
 		player.setHealth(1.0F);
 		player.hurtServer(level, level.damageSources().generic(), MoonRule.PLAYER_DAMAGE);

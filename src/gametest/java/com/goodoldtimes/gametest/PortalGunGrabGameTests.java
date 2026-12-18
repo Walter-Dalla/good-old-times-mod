@@ -1136,6 +1136,23 @@ public class PortalGunGrabGameTests {
 		}));
 	}
 
+	/** A creative player takes no damage, as in 1.2.5, and keeps the one point of health it was left with. */
+	@GameTest(maxTicks = 40)
+	public void creativePlayerIsLeftWithOneHealth(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = moonLinkedGround(helper, network, "moonCreative");
+		ServerPlayer player = arriving(helper, 0);
+		player.getAbilities().invulnerable = true;
+		double height = player.getY();
+		helper.runAfterDelay(3, () -> guarded(helper, player, () -> {
+			network.closeKey(helper.getLevel(), key);
+			check(helper, player.isAlive() && player.getHealth() == 1.0F, "health " + player.getHealth());
+			check(helper, player.getY() > height + MoonRule.PLAYER_LIFT - 5.0, "at " + player.getY());
+			remove(helper, player);
+			helper.succeed();
+		}));
+	}
+
 	/**
 	 * A player who dies of it and would come back within eight blocks of the portal closes the moon
 	 * portal. The other one stays, unlinked.
