@@ -54,29 +54,31 @@ public class PelletRenderer extends EntityRenderer<PelletEntity, PelletRenderer.
 		if (state.half > 0.0F) {
 			poseStack.pushPose();
 			poseStack.rotate(camera.orientation);
-			submitQuad(collector, poseStack, TEXTURE, new Vector3f(state.half, 0.0F, 0.0F), new Vector3f(0.0F, state.half, 0.0F));
+			submitQuad(collector, poseStack, TEXTURE, new Vector3f(state.half, 0.0F, 0.0F), new Vector3f(0.0F, state.half, 0.0F), -1);
 			poseStack.popPose();
 		}
 		super.submit(state, poseStack, collector, camera);
 	}
 
 	/**
-	 * One unlit quad around the pose's origin, white and opaque but for the texture's alpha: the
-	 * texture's width runs along {@code across} and its height along {@code up}, each half the side.
-	 * Shared with {@link TurretBulletRenderer}.
+	 * One unlit quad around the pose's origin, the texture times {@code argb}: the texture's width runs
+	 * along {@code across} and its height along {@code up}, each half the side. Shared with
+	 * {@link TurretBulletRenderer}.
 	 */
-	static void submitQuad(SubmitNodeCollector collector, PoseStack poseStack, Identifier texture, Vector3fc across, Vector3fc up) {
+	static void submitQuad(SubmitNodeCollector collector, PoseStack poseStack, Identifier texture, Vector3fc across, Vector3fc up,
+			int argb) {
 		collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(texture), (pose, out) -> {
-			vertex(pose, out, across, up, -1.0F, -1.0F, 0.0F, 1.0F);
-			vertex(pose, out, across, up, 1.0F, -1.0F, 1.0F, 1.0F);
-			vertex(pose, out, across, up, 1.0F, 1.0F, 1.0F, 0.0F);
-			vertex(pose, out, across, up, -1.0F, 1.0F, 0.0F, 0.0F);
+			vertex(pose, out, across, up, -1.0F, -1.0F, 0.0F, 1.0F, argb);
+			vertex(pose, out, across, up, 1.0F, -1.0F, 1.0F, 1.0F, argb);
+			vertex(pose, out, across, up, 1.0F, 1.0F, 1.0F, 0.0F, argb);
+			vertex(pose, out, across, up, -1.0F, 1.0F, 0.0F, 0.0F, argb);
 		});
 	}
 
-	private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vector3fc across, Vector3fc up, float a, float b, float u, float v) {
+	private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vector3fc across, Vector3fc up, float a, float b, float u, float v,
+			int argb) {
 		out.addVertex(pose, across.x() * a + up.x() * b, across.y() * a + up.y() * b, across.z() * a + up.z() * b)
-				.setColor(-1)
+				.setColor(argb)
 				.setUv(u, v)
 				.setOverlay(OverlayTexture.NO_OVERLAY)
 				.setLight(LightCoordsUtil.FULL_BRIGHT)

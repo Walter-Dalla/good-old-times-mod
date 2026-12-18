@@ -135,6 +135,7 @@ Três cubos: o de peso, o amigo e o prisma. São entidades de 0,925 de lado, só
 - **Corante ciano.** Faz o cubo quicar (gasta o corante). A cada contato ele recebe uma velocidade nova: a vertical sorteada entre −1 e 1; as horizontais, cada uma um sorteio de 0 a 1 vezes o seno (x) ou o cosseno (z) da inclinação, cujo número em graus o original usa como se fosse radianos. Ao sair do contato toca o som de quique. Água acaba com o efeito. Num cubo amigo, o clique responde com os corações e o corante não é usado.
 - **Cubo prisma.** Aceso por um feixe térmico, continua aceso por 3 tiques depois do último toque do feixe.
 - **Marca de duto.** Um cubo que nasceu num duto fica marcado para sempre, mesmo depois de solto. Com a marca, golpes não contam nem dão o pulinho, e ele nunca vira item; a papoula não faz nada e não há corações. O corante ciano funciona em qualquer cubo marcado, inclusive no amigo.
+- **Desenho.** O modelo de item do tipo, do tamanho da caixa (0,05 guardado no duto), virado pela rotação e rolado pela inclinação em torno da diagonal horizontal, como no original; o prisma aceso fica com brilho máximo. No original o cubo quicando era tingido de ciano (0x2992D3 a 1,5); aqui isso não é desenhado, porque o modelo de item do cubo não tem face tingível.
 - Desligado no pacote: cubo invencível, cubo destruído por lava ou pelo campo de desintegração.
 
 ## Dutos

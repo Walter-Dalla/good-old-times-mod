@@ -107,6 +107,16 @@ Corante ciano num clique faz a torreta quicar, de 4 a 9 vezes; depois ela cai. N
 - ao desencostar conta uma batida, com o som do cubo que quica a 0,2, e fala 1 vez em 4;
 - a água acaba com isso e sorteia uma nova contagem para a próxima vez.
 
+## Desenho
+
+O visual é nosso: corpo branco em forma de ovo sobre três pernas finas, um olho redondo e um painel de cada lado com dois canos curtos; a de guarda tem o olho vermelho, a cantora azul-claro, a com defeito é só uma armação escura com o olho amarelo. O que segue é o comportamento do desenho do original.
+
+- O modelo é desenhado 1,15 vez o seu tamanho. Sem nome flutuante, sombra pequena; morrendo, tomba como qualquer criatura.
+- Corpo, olho e pernas ficam no giro do corpo. Os painéis, com os canos, giram com a cabeça, de lado e para cima ou para baixo, e deslizam para fora com a abertura, de 0 (fechados, dentro do corpo) a 10, suavizados entre tiques. Abertos, os canos ficam onde a bala nasce (ver Disparo). O giro da cabeça não é limitado no desenho: um tique pode terminar uns 50 graus fora do corpo.
+- Quicando, corpo e painéis ficam tingidos de ciano (0x2992D3 a 0,96). No original o olho não era tingido; aqui o tom vale para o modelo inteiro.
+- **Mira laser.** Uma torreta de guarda ou com defeito, viva e que não quica, mostra uma linha vermelha fina e semitransparente (150 de 255). Ela sai 0,37 bloco à frente do olho, no giro do corpo, e segue o olhar da cabeça até 20 blocos ou até o primeiro bloco ou entidade (caixa crescida 0,3). A da torreta com defeito pisca: apagada 1 tique em 11. A cantora não tem mira. O original também apagava a mira da torreta que o próprio jogador segura; aqui só o servidor sabe quem segura, e a mira continua acesa.
+- **Bala.** Um risco amarelo-claro de 0,9 bloco ao longo do movimento, 0,225 à frente da bala e o resto atrás, virado para a câmera em torno da sua linha, sem sombra de luz.
+
 ## Vozes
 
 Todas a 0,4, no nome do evento de som depois de `portalgun.`; cada evento sorteia um dos seus arquivos. Tabela em `TurretCycle.voice`:
