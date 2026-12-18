@@ -667,18 +667,31 @@ public class PortalGunLinksGameTests {
 		helper.succeedWhen(() -> check(helper, !helper.getBlockState(slope).getValue(PoweredRailBlock.POWERED), "the slope still has power"));
 	}
 
-	/** A piston's head lifted takes its base away, and a base lifted its head, as when they are broken. */
-	@GameTest
+	/**
+	 * A piston's head lifted takes its base away, and a base lifted its head, as when they are broken.
+	 * The head let fall cannot stand on the floor and leaves the only piston item.
+	 */
+	@GameTest(maxTicks = 60)
 	public void liftedPistonLeavesNoHalfBehind(GameTestHelper helper) {
+		room(helper);
 		BlockPos base = new BlockPos(3, 2, 3);
 		for (boolean head : new boolean[] {true, false}) {
 			helper.setBlock(base, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.UP).setValue(PistonBaseBlock.EXTENDED, true));
 			helper.setBlock(base.above(), Blocks.PISTON_HEAD.defaultBlockState().setValue(PistonHeadBlock.FACING, Direction.UP));
-			GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(head ? base.above() : base)).discard();
+			GrabbedBlockEntity lifted = GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(head ? base.above() : base));
 			helper.assertBlockPresent(Blocks.AIR, base);
 			helper.assertBlockPresent(Blocks.AIR, base.above());
+			check(helper, inRoom(helper, ItemEntity.class).isEmpty(), (head ? "the head" : "the base") + " left " + inRoom(helper, ItemEntity.class));
+			if (!head) {
+				lifted.discard();
+			}
 		}
-		helper.succeed();
+		helper.succeedWhen(() -> {
+			check(helper, inRoom(helper, GrabbedBlockEntity.class).isEmpty(), "the head has not landed");
+			List<ItemEntity> items = inRoom(helper, ItemEntity.class);
+			check(helper, items.size() == 1 && items.getFirst().getItem().is(Items.PISTON) && items.getFirst().getItem().getCount() == 1, "items " + items);
+			items.getFirst().discard();
+		});
 	}
 
 	/** Slowly into a wall and out of a floor, the radio jumps as a creature does, where a dropped item is only lifted by 0.1. */

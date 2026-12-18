@@ -31,9 +31,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.PistonType;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -99,9 +101,9 @@ public class GrabbedBlockEntity extends Entity {
 	/**
 	 * Empties the cell of {@code state} in two steps, the removal and then the neighbours' update. In one
 	 * step the game would also run what the block does when it is removed, where some blocks drop their
-	 * item ({@link RemovalDrop}) while the entity carries it. Only a rail and a piston head do it here:
-	 * the rail tells the cells around the one below it, and the one above if it slopes, and the
-	 * head takes its base along.
+	 * item ({@link RemovalDrop}) while the entity carries it. A rail does it here: it tells the cells
+	 * around the one below it, and the one above if it slopes. A piston head takes its base along with
+	 * no drop: the head it carries leaves the one piston item if it cannot stand where it lands.
 	 */
 	private static void clear(ServerLevel level, BlockPos pos, BlockState state) {
 		Block block = state.getBlock();
@@ -116,8 +118,17 @@ public class GrabbedBlockEntity extends Entity {
 		if (state.hasAnalogOutputSignal()) {
 			level.updateNeighbourForOutputSignal(pos, block);
 		}
-		if (block instanceof BaseRailBlock || block instanceof PistonHeadBlock) {
+		if (block instanceof BaseRailBlock) {
 			state.affectNeighborsAfterRemoval(level, pos, false);
+		}
+		if (block instanceof PistonHeadBlock) {
+			Direction facing = state.getValue(PistonHeadBlock.FACING);
+			BlockPos basePos = pos.relative(facing.getOpposite());
+			BlockState base = level.getBlockState(basePos);
+			Block piston = state.getValue(PistonHeadBlock.TYPE) == PistonType.STICKY ? Blocks.STICKY_PISTON : Blocks.PISTON;
+			if (base.is(piston) && base.getValue(PistonBaseBlock.EXTENDED) && base.getValue(PistonBaseBlock.FACING) == facing) {
+				level.destroyBlock(basePos, false);
+			}
 		}
 	}
 
