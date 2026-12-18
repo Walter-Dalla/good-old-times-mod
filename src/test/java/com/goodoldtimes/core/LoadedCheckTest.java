@@ -45,7 +45,7 @@ class LoadedCheckTest {
 			Map.entry("com/goodoldtimes/ic2/RemoteItem.java", 1L),
 			Map.entry("com/goodoldtimes/ic2/TerraformerBlockEntity.java", 1L),
 			Map.entry("com/goodoldtimes/musicbox/MusicBoxPayloads.java", 1L),
-			Map.entry("com/goodoldtimes/portalgun/PortalNetwork.java", 2L),
+			Map.entry("com/goodoldtimes/portalgun/PortalNetwork.java", 1L),
 			Map.entry("com/goodoldtimes/portalgun/PortalProjectileEntity.java", 1L));
 
 	@Test
