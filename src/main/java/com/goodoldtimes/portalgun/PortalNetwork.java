@@ -484,7 +484,8 @@ public final class PortalNetwork extends SavedData {
 	/** Tells the cells of {@code portal} what they are linked to. */
 	private static void setLink(ServerLevel level, Portal portal, Optional<Portal> other) {
 		for (BlockPos cell : portal.cells()) {
-			if (level.isLoaded(cell) && level.getBlockEntity(cell) instanceof PortalBlockEntity entity) {
+			// A cell not loaded now learns its link when it next ticks (PortalBlockEntity#followMoonLink).
+			if (level.hasChunkAt(cell) && level.getBlockEntity(cell) instanceof PortalBlockEntity entity) {
 				entity.setLink(other.isPresent(), other.filter(Portal::moon).isPresent());
 			}
 		}

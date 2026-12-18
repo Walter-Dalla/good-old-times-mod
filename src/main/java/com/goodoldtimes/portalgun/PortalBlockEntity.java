@@ -229,13 +229,26 @@ public class PortalBlockEntity extends BlockEntity {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			return;
 		}
-		if (portal.moonLink && PortalNetwork.of(server).moonLinked(pos)) {
+		if (portal.hasData() && portal.followMoonLink(server, pos)) {
 			portal.moonPull.tick(server);
 		} else if (portal.hasData()) {
 			PortalTravel.tick(server, pos, portal);
 		}
 		PortalTravel.settle(portal);
 		portal.followSignal(server);
+	}
+
+	/**
+	 * Whether the network links the portal of this cell to a moon portal; {@link #moonLink} follows it.
+	 * The network tells only the cells whose chunk is loaded, so a cell loaded later learns it here.
+	 */
+	private boolean followMoonLink(ServerLevel server, BlockPos pos) {
+		PortalNetwork network = PortalNetwork.of(server);
+		boolean moon = network.moonLinked(pos);
+		if (moon != moonLink) {
+			setLink(moon || network.linkOf(pos).isPresent(), moon);
+		}
+		return moon;
 	}
 
 	/**

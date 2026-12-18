@@ -161,11 +161,11 @@ final class MoonPull {
 		}
 	}
 
-	/** The pull of the portal's other cell, or null when that one is not there. */
+	/** The pull of the portal's other cell, linked to the moon as this one is, or null when that one is not there. */
 	private @Nullable MoonPull other(ServerLevel level) {
 		BlockPos pair = portal.pair();
 		return pair != null && level.hasChunkAt(pair) && level.getBlockEntity(pair) instanceof PortalBlockEntity other && other.hasData()
-				&& other.moonLink() ? other.moonPull() : null;
+				? other.moonPull() : null;
 	}
 
 	/** The tick's picks, up to the first one whose ray meets a block: that block is lifted, if it may be. */
@@ -210,7 +210,7 @@ final class MoonPull {
 		}
 		GrabbedBlockEntity block = GrabbedBlockEntity.lift(level, pos);
 		// The neighbours were told: one of them may have closed the portal.
-		if (block != null && portal.moonLink() && !portal.isRemoved()) {
+		if (block != null && !portal.isRemoved() && PortalNetwork.of(level).moonLinked(portal.getBlockPos())) {
 			block.setPulled(true);
 			pulled.add(block);
 		}

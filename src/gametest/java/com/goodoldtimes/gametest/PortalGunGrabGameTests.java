@@ -867,6 +867,39 @@ public class PortalGunGrabGameTests {
 		});
 	}
 
+	/**
+	 * Cells whose chunk was not loaded when the moon portal opened were never told: loaded again with
+	 * the data they had before, they take the network's word, pull and carry the link.
+	 */
+	@GameTest(maxTicks = 200)
+	public void cellsLoadedAfterTheMoonPortalOpenedPullToo(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "moonLoadedLater");
+		PortalNetwork.Opened ground = ground(helper, network, key, PortalColour.ORANGE);
+		List<BlockPos> cells = List.of(ground.first(), ground.second());
+		List<CompoundTag> before = cells.stream()
+				.map(cell -> helper.getLevel().getBlockEntity(cell).saveWithFullMetadata(helper.getLevel().registryAccess())).toList();
+		network.openMoon(helper.getLevel(), key, PortalColour.BLUE);
+		for (int i = 0; i < cells.size(); i++) {
+			BlockPos cell = cells.get(i);
+			PortalBlockEntity loaded = new PortalBlockEntity(cell, helper.getLevel().getBlockState(cell));
+			loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), before.get(i)));
+			helper.getLevel().setBlockEntity(loaded);
+			check(helper, !loaded.moonLink(), "the data saved before has the moon link");
+		}
+		BlockPos chest = new BlockPos(3, 5, 4);
+		helper.setBlock(chest, Blocks.CHEST);
+		whenLifted(helper, chest, grabbed -> {
+			boolean pulled = grabbed.isPulled();
+			boolean linked = cells.stream()
+					.allMatch(cell -> helper.getLevel().getBlockEntity(cell) instanceof PortalBlockEntity portal && portal.moonLink());
+			network.closeKey(helper.getLevel(), key);
+			grabbed.discard();
+			check(helper, pulled && linked, "pulled " + pulled + ", cells linked " + linked);
+			helper.succeed();
+		});
+	}
+
 	/** A cow four blocks from the portal comes nearer by more than it could by itself. */
 	@GameTest(maxTicks = 600)
 	public void pulledCowMovesTowardThePortal(GameTestHelper helper) {
