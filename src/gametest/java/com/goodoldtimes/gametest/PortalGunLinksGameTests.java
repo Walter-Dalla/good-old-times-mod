@@ -681,6 +681,43 @@ public class PortalGunLinksGameTests {
 		helper.succeed();
 	}
 
+	/** Slowly into a wall and out of a floor, the radio jumps as a creature does, where a dropped item is only lifted by 0.1. */
+	@GameTest
+	public void radioJumpsOutOfAFloorPortalAsACreature(GameTestHelper helper) {
+		room(helper);
+		ChannelKey key = key("radioJumpsOutOfAFloorPortalAsACreature");
+		BlockPos cell = open(helper, key, PortalColour.BLUE, new BlockPos(2, 2, 7), Direction.NORTH, 0.0F);
+		open(helper, key, PortalColour.ORANGE, new BlockPos(5, 0, 3), Direction.UP, 0.0F);
+		RadioEntity radio = radio(helper, new Vec3(3.5, 3.0, 4.5));
+		ItemEntity item = item(helper, new Vec3(3.5, 3.0, 4.5));
+		for (Entity entity : List.of(radio, item)) {
+			entity.setPos(cell.getX() + 0.5, cell.getY() + 0.3, cell.getZ() + 1.0 - entity.getBbWidth() / 2.0);
+			entity.setDeltaMovement(0.0, 0.0, 0.01);
+			tickPortal(helper, cell);
+		}
+		check(helper, radio.getDeltaMovement().y == 0.42, "the radio leaves at " + radio.getDeltaMovement());
+		check(helper, Math.abs(item.getDeltaMovement().y - 0.11) < CLOSE, "the item leaves at " + item.getDeltaMovement());
+		radio.discard();
+		item.discard();
+		close(helper, key);
+		helper.succeed();
+	}
+
+	/** A floor plate throws a radio with a creature's speed: up 0.5 by strength, against 0.36 for a thing. */
+	@GameTest(maxTicks = 40)
+	public void plateThrowsARadioAsACreature(GameTestHelper helper) {
+		room(helper);
+		BlockPos plate = floorPlate(helper);
+		RadioEntity radio = radio(helper, Vec3.atBottomCenterOf(plate));
+		double[] fastest = {0.0};
+		helper.succeedWhen(() -> {
+			fastest[0] = Math.max(fastest[0], radio.getDeltaMovement().y);
+			// Strength 3 and one tick of the radio's own fall: (1.5 - 0.08) * 0.98; a thing would leave at (1.08 - 0.08) * 0.98.
+			check(helper, Math.abs(fastest[0] - 1.3916) < 1.0E-4, "it rose at most at " + fastest[0]);
+			radio.discard();
+		});
+	}
+
 	private static ChannelKey key(String player) {
 		return new ChannelKey(PortalChannel.SELF, player);
 	}

@@ -143,7 +143,8 @@ public class LaunchPlateBlockEntity extends BlockEntity {
 	}
 
 	private void launch(ServerLevel level, Entity entity) {
-		PlateRule.Launch launch = PlateRule.launch(plane.set(), plane.type(), horizontal, vertical, entity instanceof LivingEntity);
+		PlateRule.Launch launch = PlateRule.launch(plane.set(), plane.type(), horizontal, vertical, PortalTravel.isCreature(entity));
+		// The radio's own tick drags it after the contact, as the original did, so it takes the launch as it is.
 		if (entity instanceof LivingEntity && !entity.isInWater() && !entity.isInLava()) {
 			launch = PlateRule.afterAirTick(launch);
 		}

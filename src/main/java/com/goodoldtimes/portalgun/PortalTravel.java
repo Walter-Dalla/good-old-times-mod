@@ -33,6 +33,8 @@ import net.minecraft.world.phys.Vec3;
  * the speed the rule gives.
  */
 public final class PortalTravel {
+	/** The upward speed of a creature's jump, for one the game does not let jump: the radio. */
+	private static final double CREATURE_JUMP = 0.42;
 	/** The original's height of a player's {@code y} above its feet ({@link TravelRule.Entry#legacyOffset}). */
 	private static final float PLAYER_OFFSET = 1.62F;
 	/** The height of a boat in 1.2.5; today's is a little lower. */
@@ -94,6 +96,11 @@ public final class PortalTravel {
 		return entity instanceof ServerPlayer player ? player.getKnownMovement() : entity.getDeltaMovement();
 	}
 
+	/** Whether the original made {@code entity} a creature: anything living, and the radio. */
+	static boolean isCreature(Entity entity) {
+		return entity instanceof LivingEntity || entity instanceof RadioEntity;
+	}
+
 	private static void travel(ServerLevel level, BlockPos pos, PortalPlane plane, PortalNetwork.Target target, Entity entity) {
 		Vec3 speed = movement(entity);
 		AABB box = entity.getBoundingBox();
@@ -103,7 +110,7 @@ public final class PortalTravel {
 		}
 		TravelRule.Entry entry = new TravelRule.Entry(plane, cell(pos), new PortalPlane(target.set(), target.type(), false),
 				cell(target.cell()), cell(target.topCell()), body, entity.getY(), entity.getYRot(), legacyOffset(entity),
-				entity instanceof LivingEntity, entity.onGround(), entity instanceof PelletEntity);
+				isCreature(entity), entity.onGround(), entity instanceof PelletEntity);
 		TravelRule.Exit exit = TravelRule.exit(entry);
 		TravelRule.Cell exitCell = TravelRule.exitCell(entry);
 		boolean silent = entity instanceof PelletEntity || entity instanceof TurretBulletEntity;
@@ -122,6 +129,9 @@ public final class PortalTravel {
 		}
 		if (exit.jump() && moved instanceof LivingEntity living) {
 			living.jumpFromGround();
+		} else if (exit.jump()) {
+			Vec3 now = moved.getDeltaMovement();
+			moved.setDeltaMovement(now.x, CREATURE_JUMP, now.z);
 		}
 		if (moved instanceof ServerPlayer player) {
 			// The teleport already told the client its new speed; a jump changed it after that, so it goes again.

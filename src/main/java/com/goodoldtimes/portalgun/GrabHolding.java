@@ -313,7 +313,7 @@ public final class GrabHolding {
 		Vec3 eyes = player.getEyePosition();
 		Vec3 look = player.getLookAngle();
 		Point point = GrabRule.holdPoint(eyes.x, eyes.y, eyes.z, look.x, look.y, look.z);
-		double aboveFeet = entity instanceof LivingEntity || entity instanceof RadioEntity ? 0.0 : entity.getBbHeight() / 2.0;
+		double aboveFeet = PortalTravel.isCreature(entity) ? 0.0 : entity.getBbHeight() / 2.0;
 		Vec3 position = entity.position().add(0.0, aboveFeet, 0.0);
 		if (GrabRule.mustSnap(position.distanceTo(new Vec3(point.x(), point.y(), point.z())))) {
 			entity.teleportTo(eyes.x, eyes.y - aboveFeet, eyes.z);
