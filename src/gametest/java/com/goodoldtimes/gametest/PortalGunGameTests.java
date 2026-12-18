@@ -1387,6 +1387,27 @@ public class PortalGunGameTests {
 		helper.succeed();
 	}
 
+	/** A player in adventure mode changes nothing; the same answer in survival is written. */
+	@GameTest
+	public void spawnerAnswerFromAnAdventurePlayerIsIgnored(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		standInside(helper, player);
+		try {
+			spawner(helper, 2, new ChannelKey(PortalChannel.SELF, "spawnerAnswerFromAnAdventurePlayerIsIgnored"), PortalColour.BLUE, true);
+			BlockPos top = new BlockPos(2, 2, 2);
+			PortalSpawnerPayloads.Set answer = new PortalSpawnerPayloads.Set(helper.absolutePos(top), false, 4);
+			player.setGameMode(GameType.ADVENTURE);
+			PortalSpawnerPayloads.set(answer, context(helper, player));
+			checkSpawner(helper, top, PortalColour.BLUE, PortalChannel.SELF, true);
+			player.setGameMode(GameType.SURVIVAL);
+			PortalSpawnerPayloads.set(answer, context(helper, player));
+			checkSpawner(helper, top, PortalColour.ORANGE, PortalChannel.DEF, false);
+		} finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
 	/**
 	 * Answers from more than 8 blocks away, from a dead player, with an unknown button or about a
 	 * portal that is no spawner change nothing.

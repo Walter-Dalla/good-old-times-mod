@@ -94,6 +94,7 @@ public final class PortalSpawnerPayloads {
 		// The distance goes first: a far position must not load its chunk.
 		if (payload.button() < OPTION_ONLY || payload.button() >= SpawnerRule.CHOICES || !PortalGunActions.canAct(player)
 				|| player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > REACH * REACH
+				|| !player.mayBuild() || !player.level().mayInteract(player, payload.pos())
 				|| !(player.level().getBlockEntity(payload.pos()) instanceof PortalBlockEntity cell) || cell.spawner() == null) {
 			return;
 		}
