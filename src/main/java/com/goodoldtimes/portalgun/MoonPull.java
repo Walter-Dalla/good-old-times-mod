@@ -77,6 +77,10 @@ final class MoonPull {
 		}
 		if (other != null) {
 			pickBlocks(level);
+			// A lifted block tells its neighbours, and one of them may have closed this portal.
+			if (portal.isRemoved() || !PortalNetwork.of(level).moonLinked(portal.getBlockPos())) {
+				return;
+			}
 			if (level.getRandom().nextInt(MoonRule.ENTITY_SCAN_ODDS) == 0) {
 				findEntities(level, other);
 			}
