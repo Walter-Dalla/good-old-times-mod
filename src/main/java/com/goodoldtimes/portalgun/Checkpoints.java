@@ -3,6 +3,7 @@ package com.goodoldtimes.portalgun;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -67,8 +68,12 @@ public final class Checkpoints {
 		}
 	}
 
-	/** One device, with its position and UUID in its data. */
-	private record Device(EntityType<?> type, CompoundTag data) {
+	/**
+	 * One device, with its position and UUID in its data.
+	 *
+	 * @param pos the block it was in
+	 */
+	private record Device(EntityType<?> type, UUID id, BlockPos pos, CompoundTag data) {
 	}
 
 	/** {@link Part#CONDITION}. */
@@ -247,10 +252,22 @@ public final class Checkpoints {
 	/**
 	 * Every loaded device goes, with no drop and no sound, and the stored ones come back, in one tick:
 	 * with its old UUID a cube is known again by its vent. A pellet that goes tells its launcher nothing.
+	 * A stored device whose chunk is not loaded is left as it is, and so is the device with its UUID:
+	 * the one in that chunk cannot be found to remove, and a second with the same UUID would come when
+	 * it loads. No gametest covers it: the test area cannot unload its own chunks.
 	 */
 	private static void restoreDevices(ServerLevel level, List<Device> devices, Scope scope) {
-		loadedDevices(level, scope).forEach(Entity::discard);
+		Set<UUID> leftAlone = new HashSet<>();
 		for (Device device : devices) {
+			if (!level.hasChunkAt(device.pos())) {
+				leftAlone.add(device.id());
+			}
+		}
+		loadedDevices(level, scope).stream().filter(entity -> !leftAlone.contains(entity.getUUID())).forEach(Entity::discard);
+		for (Device device : devices) {
+			if (leftAlone.contains(device.id())) {
+				continue;
+			}
 			Entity entity = device.type().create(level, EntitySpawnReason.LOAD);
 			if (entity != null) {
 				entity.load(input(level, device.data()));
@@ -345,7 +362,7 @@ public final class Checkpoints {
 	}
 
 	private static List<Device> devices(ServerLevel level, Scope scope) {
-		return loadedDevices(level, scope).stream().map(entity -> new Device(entity.getType(), save(level, entity))).toList();
+		return loadedDevices(level, scope).stream().map(entity -> new Device(entity.getType(), entity.getUUID(), entity.blockPosition(), save(level, entity))).toList();
 	}
 
 	private static CompoundTag save(ServerLevel level, Entity entity) {
