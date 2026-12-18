@@ -298,6 +298,64 @@ public class PortalGunFlowGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * Bullets of a guard pass a gun pedestal and meet the cow behind it, which is hurt in time; the same
+	 * bullets with a weight cube in the way end on it, and the cow behind that never is.
+	 */
+	@GameTest
+	public void bulletEndsOnACubeAndPassesAPedestal(GameTestHelper helper) {
+		room(helper);
+		// Turned to the wall, it sees neither cow and only lends the bullets its name.
+		TurretEntity guard = TurretEntity.place(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), TurretRule.Kind.GUARD, 180.0F, PLAIN);
+		GunPedestalEntity pedestal = add(helper, new GunPedestalEntity(PortalGunGear.PEDESTAL, helper.getLevel()), new Vec3(2.5, 1.0, 3.5));
+		Cow behindPedestal = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(2, 1, 5));
+		CubeEntity cube = CubeEntity.place(helper.getLevel(), helper.absolutePos(new BlockPos(5, 1, 3)), CubeRule.Kind.WEIGHT, 0.0F);
+		Cow behindCube = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(5, 1, 5));
+		List<TurretBulletEntity> bullets = new ArrayList<>();
+		for (int i = 0; i < 50; i++) {
+			bullets.add(bullet(helper, guard, new Vec3(2.5, 1.5, 1.9), new Vec3(0.0, 0.0, 1.0)));
+			bullets.add(bullet(helper, guard, new Vec3(5.5, 1.5, 1.9), new Vec3(0.0, 0.0, 1.0)));
+		}
+		helper.startSequence()
+				.thenExecuteAfter(8, () -> {
+					check(helper, bullets.stream().allMatch(TurretBulletEntity::isRemoved), "a bullet flies on");
+					check(helper, behindPedestal.getLastHurtByMob() == guard, "the cow behind the pedestal was not hurt");
+					check(helper, behindCube.getLastHurtByMob() == null && behindCube.getHealth() == behindCube.getMaxHealth(),
+							"the cow behind the cube has " + behindCube.getHealth());
+					check(helper, !pedestal.isRemoved() && !cube.isRemoved(), "the pedestal or the cube is gone");
+				})
+				.thenSucceed();
+	}
+
+	/** Bullets end on a radio with the ricochet off a cube or a radio, and the radio stays, dropping nothing. */
+	@GameTest
+	public void bulletEndsOnARadioWithoutBreakingIt(GameTestHelper helper) {
+		room(helper);
+		TurretEntity guard = TurretEntity.place(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), TurretRule.Kind.GUARD, 180.0F, PLAIN);
+		RadioEntity radio = add(helper, new RadioEntity(PortalGunCubes.TEST_RADIO, helper.getLevel()), new Vec3(3.5, 1.0, 3.5));
+		Cow behind = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 1, 5));
+		List<Packet<?>> sent = sentTo(helper, listener(helper, new Vec3(5.5, 1.0, 1.5)));
+		List<TurretBulletEntity> bullets = IntStream.range(0, 20)
+				.mapToObj(i -> bullet(helper, guard, new Vec3(3.5, 1.2, 1.9), new Vec3(0.0, 0.0, 1.0))).toList();
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					check(helper, bullets.stream().allMatch(TurretBulletEntity::isRemoved), "a bullet flies on");
+					check(helper, !radio.isRemoved(), "the radio broke");
+					check(helper, dropped(helper, PortalGunCubes.RADIO_ITEM) == 0, "the radio dropped its item");
+					check(helper, behind.getLastHurtByMob() == null, "the cow behind the radio was hurt");
+					Vec3 at = radio.getBoundingBox().getCenter();
+					List<ClientboundSoundPacket> ricochets = sent.stream().filter(ClientboundSoundPacket.class::isInstance)
+							.map(ClientboundSoundPacket.class::cast)
+							.filter(packet -> packet.getSound().value() == PortalGunSounds.TURRET_RICOCHET
+									&& new Vec3(packet.getX(), packet.getY(), packet.getZ()).distanceTo(at) < 2.0)
+							.toList();
+					check(helper, !ricochets.isEmpty(), "no ricochet was heard");
+					check(helper, ricochets.stream().allMatch(packet -> packet.getPitch() == BulletRule.ENTITY_RICOCHET_PITCH),
+							"a ricochet off the radio at another pitch");
+				})
+				.thenSucceed();
+	}
+
 	/** Builds the flow of {@link #leverToLandedCube}, every device but the lever's pull. */
 	private static void buildFlow(GameTestHelper helper) {
 		floor(helper, Blocks.STONE);

@@ -163,11 +163,17 @@ public class TurretBulletEntity extends Entity {
 		return nearest;
 	}
 
-	/** What {@code entity} is to a bullet: the one place that decides it. */
+	/**
+	 * What {@code entity} is to a bullet: the one place that decides it. The radio is a creature to
+	 * portals and plates, but to a bullet it is as hard as a cube; the gun pedestal and a grabbed block
+	 * are let through.
+	 */
 	private static BulletRule.Kind classify(Entity entity) {
 		return switch (entity) {
 			case Player player -> BulletRule.Kind.PLAYER;
 			case TurretEntity other -> BulletRule.Kind.TURRET;
+			case CubeEntity cube -> BulletRule.Kind.HARD;
+			case RadioEntity radio -> BulletRule.Kind.HARD;
 			case LivingEntity living -> BulletRule.Kind.LIVING;
 			default -> BulletRule.Kind.OTHER;
 		};
