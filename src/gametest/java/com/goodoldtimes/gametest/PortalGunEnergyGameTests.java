@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,6 +30,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -758,8 +760,9 @@ public class PortalGunEnergyGameTests {
 	}
 
 	/**
-	 * The beam goes into a portal on the wall ahead and comes straight out of the other portal of the
-	 * pair, on a wall to the side, at the height it went in: the receiver only that portal faces is lit.
+	 * The beam goes into the upper cell of a portal on the wall ahead and comes straight out of the
+	 * upper cell of the other portal of the pair, on a wall to the side: the receiver only that portal
+	 * faces is lit.
 	 */
 	@GameTest(maxTicks = 60)
 	public void beamGoesInOnePortalAndOutTheOther(GameTestHelper helper) {
@@ -775,6 +778,25 @@ public class PortalGunEnergyGameTests {
 			check(helper, segments.size() == 2, "segments " + segments);
 			checkSegment(helper, segments.get(0), new Vec3(3.5, 2.5, 1.1), new Vec3(3.5, 2.5, 4.0));
 			checkSegment(helper, segments.get(1), new Vec3(1.05, 2.5, 6.5), new Vec3(6.0, 2.5, 6.5));
+			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, true);
+		});
+	}
+
+	/** Into the lower cell of a portal, out of the lower cell of the other: the receiver one row down is lit. */
+	@GameTest(maxTicks = 60)
+	public void beamInByTheLowerCellLeavesByTheLowerCell(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "beamInByTheLowerCellLeavesByTheLowerCell");
+		BlockPos receiver = new BlockPos(5, 1, 6);
+		placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_RECEIVER, receiver, Direction.WEST);
+		// Hit one row higher, the portal's lower cell is the one in the beam's row.
+		openPortal(helper, key, PortalColour.BLUE, EMITTER.south(3).above(), Direction.NORTH);
+		openPortal(helper, key, PortalColour.ORANGE, new BlockPos(0, 2, 6), Direction.EAST);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			List<BeamRule.Segment> segments = emitter.segments();
+			check(helper, segments.size() == 2, "segments " + segments);
+			checkSegment(helper, segments.get(1), new Vec3(1.05, 1.5, 6.5), new Vec3(6.0, 1.5, 6.5));
 			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, true);
 		});
 	}
@@ -842,6 +864,34 @@ public class PortalGunEnergyGameTests {
 			check(helper, Math.abs(segments.get(1).to().x() - helper.absoluteVec(new Vec3(7.0, 0.0, 0.0)).x) < 1.0E-4, "it ends at " + segments.get(1));
 			check(helper, cube.isLit(), "the cube is dark");
 			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, true);
+		});
+	}
+
+	/**
+	 * A prism cube rolled over sends the beam on along its roll as well as its turn: rolled up, the
+	 * second segment rises. On the ground its roll settles a little every tick, so the cube is rolled
+	 * up again after each one and the segment is checked against the roll it had when the beam met it.
+	 */
+	@GameTest(maxTicks = 60)
+	public void prismCubeSendsTheBeamAlongItsRoll(GameTestHelper helper) {
+		BlockPos cell = EMITTER.south(3);
+		helper.setBlock(cell.below(), Blocks.STONE);
+		CubeEntity cube = CubeEntity.place(helper.getLevel(), helper.absolutePos(cell), CubeRule.Kind.PRISM, 0.0F);
+		roll(helper, cube, -90.0F);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.onEachTick(() -> {
+			List<BeamRule.Segment> segments = emitter.segments();
+			float pitch = cube.pitch();
+			if (segments.size() == 2 && pitch < -45.0F) {
+				BeamRule.Segment out = segments.get(1);
+				Vec3 way = vector(out.to()).subtract(vector(out.from())).normalize();
+				Vec3 expected = vector(BeamRule.direction(cube.getYRot(), pitch));
+				check(helper, way.distanceTo(expected) < 1.0E-4, "the beam leaves along " + way + ", the cube points " + expected);
+				check(helper, way.y > 0.5, "the beam does not rise: " + way);
+				helper.succeed();
+			}
+			roll(helper, cube, -90.0F);
 		});
 	}
 
@@ -937,6 +987,22 @@ public class PortalGunEnergyGameTests {
 			check(helper, Math.abs(end - (cube.getBoundingBox().minZ - BeamRule.MARGIN)) < 1.0E-4, "the beam ends at " + end + ", the cube is " + cube.getBoundingBox());
 			helper.assertBlockProperty(sensor, FaceDeviceBlock.ACTIVE, true);
 		});
+	}
+
+	/**
+	 * Rolls {@code cube} over to {@code pitch}. The cube has no way to be set so; in play only a knock
+	 * rolls it, by a random amount, so the test writes the synced value it keeps.
+	 */
+	private static void roll(GameTestHelper helper, CubeEntity cube, float pitch) {
+		try {
+			Field field = CubeEntity.class.getDeclaredField("PITCH");
+			field.setAccessible(true);
+			@SuppressWarnings("unchecked")
+			EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
+			cube.getEntityData().set(accessor, pitch);
+		} catch (ReflectiveOperationException e) {
+			throw helper.assertionException(Component.literal("the cube's roll cannot be set: " + e));
+		}
 	}
 
 	/** Opens the portal of {@code key} and {@code colour} on {@code face} of a stone at {@code wall}, with a stone under it. */
