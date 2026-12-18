@@ -45,6 +45,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.MinecraftServer;
@@ -665,12 +666,44 @@ public class PortalGunCheckpointGameTests {
 		if (withCheckpoint) {
 			set(helper, player, CHECKPOINT);
 		}
-		// No damage reaches a mock player, whose client never loads: this is what the last blow calls.
-		player.setHealth(0.0F);
-		player.die(helper.getLevel().damageSources().genericKill());
+		kill(helper, player);
 		check(helper, player.getInventory().getItem(0).isEmpty(), "the player died with the diamonds");
 		leave(helper, player);
 		return takeItems(helper, Items.DIAMOND);
+	}
+
+	/** Two players die in the same tick side by side; only the one whose checkpoint restores loses the drops. */
+	@GameTest
+	public void anotherPlayersDeathDropsStay(GameTestHelper helper) {
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.ALL, false, false));
+		for (boolean withCheckpointFirst : new boolean[] {true, false}) {
+			ServerPlayer saved = playerAt(helper, new BlockPos(5, 3, 5), GameType.SURVIVAL);
+			ServerPlayer other = playerAt(helper, new BlockPos(6, 3, 5), GameType.SURVIVAL);
+			saved.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+			other.getInventory().setItem(0, new ItemStack(Items.EMERALD, 4));
+			set(helper, saved, CHECKPOINT);
+			if (withCheckpointFirst) {
+				kill(helper, saved);
+				kill(helper, other);
+			} else {
+				kill(helper, other);
+				kill(helper, saved);
+			}
+			check(helper, !saved.isAlive() && !other.isAlive(), "a player did not die");
+			leave(helper, saved);
+			leave(helper, other);
+			int diamonds = takeItems(helper, Items.DIAMOND);
+			int emeralds = takeItems(helper, Items.EMERALD);
+			check(helper, diamonds == 0 && emeralds == 4, diamonds + " diamonds and " + emeralds + " emeralds left");
+		}
+		helper.succeed();
+	}
+
+	/** Kills {@code player} through damage, the way the game does. */
+	private static void kill(GameTestHelper helper, ServerPlayer player) {
+		// A mock player's client never says it loaded, and until then no damage reaches the player.
+		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+		player.kill(helper.getLevel());
 	}
 
 	/** After a change of dimension a restore moves and gives nothing. */

@@ -1,6 +1,8 @@
 package com.goodoldtimes.portalgun;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,7 +21,9 @@ import com.goodoldtimes.portalgun.rule.PlacementRule;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 import net.minecraft.core.BlockPos;
@@ -100,16 +104,36 @@ public final class Checkpoints {
 
 	private static final Map<UUID, Stored> STORED = new ConcurrentHashMap<>();
 
+	/** A player whose death is going on, and the items that came into the world since it began. */
+	private record Dying(UUID player, List<ItemEntity> items) {
+	}
+
+	/** The deaths going on, the latest first; a death within another's belongs to the inner one. Server thread only. */
+	private static final Deque<Dying> DYING = new ArrayDeque<>();
+
 	private Checkpoints() {
 	}
 
 	/** Called once from {@link PortalGunFixtures#register()}. */
 	static void register() {
-		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
 			if (entity instanceof ServerPlayer player) {
-				onDeath(player);
+				DYING.push(new Dying(player.getUUID(), new ArrayList<>()));
+			}
+			return true;
+		});
+		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+			if (entity instanceof ItemEntity item && !DYING.isEmpty()) {
+				DYING.peek().items().add(item);
 			}
 		});
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (entity instanceof ServerPlayer player) {
+				onDeath(player, dropsOf(player));
+			}
+		});
+		// A death that something stopped (a totem, another mod) left its entry behind.
+		ServerTickEvents.END_SERVER_TICK.register(server -> DYING.clear());
 		ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> {
 			// Alive: back from the End, so a change of dimension.
 			if (alive) {
@@ -120,7 +144,10 @@ public final class Checkpoints {
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(Checkpoints::onLevelChange);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.getPlayer()));
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> STORED.clear());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			STORED.clear();
+			DYING.clear();
+		});
 	}
 
 	/** {@code player} went to another dimension, which forgets the checkpoint. */
@@ -128,19 +155,34 @@ public final class Checkpoints {
 		forget(player);
 	}
 
+	/** The items that came into the world while {@code player} was dying, and the end of that death. */
+	private static List<ItemEntity> dropsOf(ServerPlayer player) {
+		for (Dying dying : DYING) {
+			if (dying.player().equals(player.getUUID())) {
+				DYING.remove(dying);
+				return dying.items();
+			}
+		}
+		// A death that did not come through damage: nothing is known to be its drops.
+		return List.of();
+	}
+
 	/**
-	 * {@code player} just died. When their checkpoint still stands and gives more than the place back,
-	 * the items the death dropped go: the inventory comes back with the player. An item that another
-	 * player threw there stays, though it looks like a death drop in all else.
+	 * {@code player} just died, and {@code drops} came into the world during that death. When their
+	 * checkpoint still stands and gives more than the place back, those that also look like death drops
+	 * go: the inventory comes back with the player. Another player's drops, and an item another player
+	 * threw, stay.
 	 */
-	public static void onDeath(ServerPlayer player) {
+	private static void onDeath(ServerPlayer player, List<ItemEntity> drops) {
 		Stored stored = standing(player);
 		if (stored == null || stored.options().restore() == Restore.NONE) {
 			return;
 		}
 		AABB around = player.getBoundingBox().inflate(DROP_REACH, DROP_REACH_VERTICAL, DROP_REACH);
-		for (ItemEntity item : player.level().getEntitiesOfClass(ItemEntity.class, around, item -> isDeathDrop(item, player))) {
-			item.discard();
+		for (ItemEntity item : drops) {
+			if (!item.isRemoved() && around.contains(item.position()) && isDeathDrop(item, player)) {
+				item.discard();
+			}
 		}
 	}
 
