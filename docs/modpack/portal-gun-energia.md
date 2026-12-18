@@ -68,6 +68,10 @@ Agachado e clicando num receptor cheio (opção do modpack ligada), o jogador so
 - Ela sai numa altura fixa: 0,5 acima da base da célula de saída. A exceção é entrar pela célula de cima de um portal de chão ou de teto e sair por uma parede: a saída é medida na célula de baixo da parede e fica 1,5 acima da base dela, ou seja, no meio da célula de cima.
 - A velocidade só muda de direção. Os empurrões, os ajustes e os mínimos que as outras entidades recebem ao sair não valem para ela, com uma exceção: entrando por um portal de chão e saindo por uma parede, uma queda mais lenta que 0,17 sai a 0,17 (só acontece com uma esfera que voa inclinada).
 
+### Desenho
+
+Como no original: um quadrado de um bloco inteiro, sempre virado para a câmera, centrado na posição da esfera e sem sombra de luz. Cada batida tira 0,03 da opacidade (0,7 na décima). Ela não muda de tamanho enquanto some. A textura é nossa (uma bola macia, branca no meio e laranja na borda). A contagem que o cliente recebe é a da última batida: uma esfera recarregada aparece opaca até bater de novo.
+
 ### Fora do escopo
 
 - Os outros modos da esfera (não matar, só empurrar, poupar o jogador) ficam desligados pelas opções do modpack e não foram escritos.

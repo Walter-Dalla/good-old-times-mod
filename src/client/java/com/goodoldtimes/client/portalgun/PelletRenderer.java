@@ -2,7 +2,6 @@ package com.goodoldtimes.client.portalgun;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.PelletEntity;
-import com.goodoldtimes.portalgun.rule.PelletRule;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -19,21 +18,25 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 /**
- * Draws the energy pellet ({@code docs/modpack/portal-gun-dispositivos.md}) as one square of
- * {@link PelletRule#SIZE}, always facing the camera, centred on the pellet's position and unlit. Once it
- * fades it shrinks to nothing over {@link PelletRule#FADE} ticks. The scorch marks the original left
- * where it bounced are not drawn.
+ * Draws the energy pellet ({@code docs/modpack/portal-gun-energia.md}) as the original did: one square of
+ * a whole block, always facing the camera, centred on the pellet's position and unlit, a little more
+ * transparent with each bounce ({@link #FADE_PER_BOUNCE}). It keeps its size while it fades out. The
+ * scorch marks the original left where it bounced are not drawn.
  */
 public class PelletRenderer extends EntityRenderer<PelletEntity, PelletRenderer.State> {
 	private static final Identifier TEXTURE = GoodOldTimes.id("textures/entity/portalgun/pellet.png");
+	/** Half the side of the square, in blocks. */
+	private static final float HALF = 0.5F;
+	/** Opacity lost at each bounce. */
+	private static final float FADE_PER_BOUNCE = 0.03F;
 
 	public PelletRenderer(EntityRendererProvider.Context context) {
 		super(context);
 	}
 
-	/** Half the side of the square, in blocks, after the fade. */
+	/** The square's colour: white, its opacity from the bounces. */
 	public static class State extends EntityRenderState {
-		float half;
+		int argb = -1;
 	}
 
 	@Override
@@ -44,19 +47,16 @@ public class PelletRenderer extends EntityRenderer<PelletEntity, PelletRenderer.
 	@Override
 	public void extractRenderState(PelletEntity pellet, State state, float partialTick) {
 		super.extractRenderState(pellet, state, partialTick);
-		int fade = pellet.fadeTicks();
-		float faded = fade > 0 ? Math.min(PelletRule.FADE, fade + partialTick) : 0.0F;
-		state.half = (float) (PelletRule.SIZE / 2.0 * (1.0F - faded / PelletRule.FADE));
+		float alpha = Math.max(0.0F, 1.0F - FADE_PER_BOUNCE * pellet.shownBounces());
+		state.argb = Math.round(alpha * 255.0F) << 24 | 0xFFFFFF;
 	}
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-		if (state.half > 0.0F) {
-			poseStack.pushPose();
-			poseStack.rotate(camera.orientation);
-			submitQuad(collector, poseStack, TEXTURE, new Vector3f(state.half, 0.0F, 0.0F), new Vector3f(0.0F, state.half, 0.0F), -1);
-			poseStack.popPose();
-		}
+		poseStack.pushPose();
+		poseStack.rotate(camera.orientation);
+		submitQuad(collector, poseStack, TEXTURE, new Vector3f(HALF, 0.0F, 0.0F), new Vector3f(0.0F, HALF, 0.0F), state.argb);
+		poseStack.popPose();
 		super.submit(state, poseStack, collector, camera);
 	}
 

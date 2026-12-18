@@ -60,6 +60,8 @@ public class PelletEntity extends Entity {
 
 	/** The fade counter, for the renderer. */
 	private static final EntityDataAccessor<Integer> FADE = SynchedEntityData.defineId(PelletEntity.class, EntityDataSerializers.INT);
+	/** {@link #bounces} as of its last bounce, for the renderer; not saved, so 0 after a reload until it bounces again. */
+	private static final EntityDataAccessor<Integer> SHOWN_BOUNCES = SynchedEntityData.defineId(PelletEntity.class, EntityDataSerializers.INT);
 
 	private @Nullable BlockPos launcher;
 	private int bounces;
@@ -97,6 +99,11 @@ public class PelletEntity extends Entity {
 	/** How many times the pellet turned back. */
 	public int bounces() {
 		return bounces;
+	}
+
+	/** How many times the pellet turned back, as of its last bounce since it was loaded; known to the client. */
+	public int shownBounces() {
+		return entityData.get(SHOWN_BOUNCES);
 	}
 
 	/** A heat beam crosses the pellet this tick: it lives while the beam does so, and ends soon after. */
@@ -225,6 +232,7 @@ public class PelletEntity extends Entity {
 	private void bounced(Vec3 velocity) {
 		setDeltaMovement(velocity);
 		bounces++;
+		entityData.set(SHOWN_BOUNCES, bounces);
 		play(PortalGunSounds.PELLET_BOUNCE, PortalGunSounds.VOLUME_PELLET_BOUNCE, randomPitch());
 	}
 
@@ -310,6 +318,7 @@ public class PelletEntity extends Entity {
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(FADE, 0);
+		builder.define(SHOWN_BOUNCES, 0);
 	}
 
 	@Override
