@@ -95,6 +95,11 @@ public final class TurretRule {
 		return target == Target.OTHER_LIVING;
 	}
 
+	/** {@link #inCone(double, float, float, double, double, double)} with the cone of a creature, {@link #CONE}. */
+	public static boolean inCone(float bodyYaw, float pitch, double dx, double dy, double dz) {
+		return inCone(CONE, bodyYaw, pitch, dx, dy, dz);
+	}
+
 	/**
 	 * Whether a point is inside the sight cone: the angle in space between the look of the body's yaw
 	 * with the head's pitch, and the way from the turret's eye to the target's eye.
