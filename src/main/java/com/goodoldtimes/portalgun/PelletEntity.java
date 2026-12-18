@@ -39,7 +39,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The energy pellet ({@code docs/modpack/portal-gun-energia.md}, section "Esfera de energia"): flies
- * straight with no gravity, turns back from block faces, kills the living thing it touches, stays in
+ * straight with no gravity, turns back from block faces, kills the living thing it touches, knocks turrets over, stays in
  * a catcher it flies into and, when its life is over, fades, bursts and tells its launcher. The server decides everything; the client only moves it for the renderer.
  * Its box is flat, at the height its path is traced from.
  */
@@ -57,6 +57,10 @@ public class PelletEntity extends Entity {
 	/** A player touched leaves with the pellet's horizontal speed times this, and this much faster upward. */
 	private static final double PLAYER_PUSH = 5.0;
 	private static final double PLAYER_LIFT = 0.42;
+
+	/** The cloud a radio goes in: as many puffs as a creature's. */
+	private static final int RADIO_PUFFS = 20;
+	private static final double PUFF_SPEED = 0.02;
 
 	/** The fade counter, for the renderer. */
 	private static final EntityDataAccessor<Integer> FADE = SynchedEntityData.defineId(PelletEntity.class, EntityDataSerializers.INT);
@@ -102,6 +106,11 @@ public class PelletEntity extends Entity {
 	/** A heat beam crosses the pellet this tick: it lives while the beam does so, and ends soon after. */
 	public void beamTouch() {
 		setFade(fade.crossedByBeam());
+	}
+
+	/** It crossed a portal pair: its bounces are counted from 0 again. */
+	void leftAPortal() {
+		bounces = 0;
 	}
 
 	/** The pellet goes back the way it came, which counts as a bounce. */
@@ -161,12 +170,37 @@ public class PelletEntity extends Entity {
 				.min(Comparator.comparingDouble(met -> met.at().distanceToSqr(from)));
 		if (nearest.isPresent()) {
 			// As in the original, the block face of this tick does not count then, whatever the entity is.
-			if (nearest.get().entity() instanceof LivingEntity living) {
-				kill(level, living);
-			}
+			meetEntity(level, nearest.get().entity());
 			return;
 		}
 		face.ifPresent(hit -> meetBlock(level, hit));
+	}
+
+	/** Any other thing, a boat or a cart, does not touch the pellet. */
+	private void meetEntity(ServerLevel level, Entity entity) {
+		switch (entity) {
+			case TurretEntity turret when turret.isHeld() -> turnBack();
+			case TurretEntity turret -> turret.knockOver();
+			case LivingEntity living -> kill(level, living);
+			case RadioEntity radio -> destroy(level, radio);
+			case GrabbedBlockEntity block -> turnBack();
+			case CubeEntity cube -> {
+				Vec3 velocity = getDeltaMovement();
+				bounced(vector(PelletRule.bounceOffCube(getX() - cube.getX(), getZ() - cube.getZ(), velocity.x, velocity.y, velocity.z,
+						cube.getYRot())));
+			}
+			default -> { }
+		}
+	}
+
+	/** The radio dies as a creature does, in a puff, and leaves its item. */
+	private void destroy(ServerLevel level, RadioEntity radio) {
+		Vec3 middle = radio.getBoundingBox().getCenter();
+		double reach = radio.getBbWidth() / 2.0;
+		level.sendParticles(ParticleTypes.POOF, middle.x, middle.y, middle.z, RADIO_PUFFS, reach, reach, reach, PUFF_SPEED);
+		radio.hurtServer(level, level.damageSources().thrown(this, null), PelletRule.KILL_DAMAGE);
+		radio.discard();
+		burst(level, PortalGunSounds.VOLUME_PELLET_BURST_KILL);
 	}
 
 	private static boolean isCatcher(BlockState state) {

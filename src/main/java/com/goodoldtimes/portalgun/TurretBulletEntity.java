@@ -4,7 +4,6 @@ import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
-import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.rule.BulletRule;
 import com.goodoldtimes.portalgun.rule.ProjectileRule;
 import com.goodoldtimes.portalgun.rule.ProjectileRule.Point;
@@ -15,10 +14,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -31,7 +28,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -53,8 +49,6 @@ public class TurretBulletEntity extends Entity {
 	private static final float GLASS_VOLUME = 0.1F;
 	/** A bubble is left this much of the speed behind. */
 	private static final double BUBBLE_BEHIND = 0.25;
-	/** A cell of a dissolving field, named by its id. */
-	private static final ResourceKey<Block> FIELD = ResourceKey.create(Registries.BLOCK, GoodOldTimes.id("dissolving_field"));
 
 	private @Nullable TurretEntity turret;
 	private int age;
@@ -213,7 +207,7 @@ public class TurretBulletEntity extends Entity {
 		if (state.is(ConventionalBlockTags.GLASS_BLOCKS) || state.is(ConventionalBlockTags.GLASS_PANES) || state.is(Blocks.GLOWSTONE)) {
 			return BulletRule.BlockKind.GLASS;
 		}
-		return state.is(FIELD) ? BulletRule.BlockKind.FIELD : BulletRule.BlockKind.OTHER;
+		return state.is(PortalGunFixtures.DISSOLVING_FIELD) ? BulletRule.BlockKind.FIELD : BulletRule.BlockKind.OTHER;
 	}
 
 	private boolean hitBlock(ServerLevel level, BlockHitResult block, Vec3 velocity) {

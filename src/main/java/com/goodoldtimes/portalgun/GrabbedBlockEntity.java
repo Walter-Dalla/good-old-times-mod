@@ -26,15 +26,18 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.PistonType;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -100,7 +103,9 @@ public class GrabbedBlockEntity extends Entity {
 	/**
 	 * Empties the cell of {@code state} in two steps, the removal and then the neighbours' update. In one
 	 * step the game would also run what the block does when it is removed, where some blocks drop their
-	 * item ({@link RemovalDrop}) while the entity carries it.
+	 * item ({@link RemovalDrop}) while the entity carries it. A rail does it here: it tells the cells
+	 * around the one below it, and the one above if it slopes. A piston head takes its base along with
+	 * no drop: the head it carries leaves the one piston item if it cannot stand where it lands.
 	 */
 	private static void clear(ServerLevel level, BlockPos pos, BlockState state) {
 		Block block = state.getBlock();
@@ -114,6 +119,18 @@ public class GrabbedBlockEntity extends Entity {
 		}
 		if (state.hasAnalogOutputSignal()) {
 			level.updateNeighbourForOutputSignal(pos, block);
+		}
+		if (block instanceof BaseRailBlock) {
+			state.affectNeighborsAfterRemoval(level, pos, false);
+		}
+		if (block instanceof PistonHeadBlock) {
+			Direction facing = state.getValue(PistonHeadBlock.FACING);
+			BlockPos basePos = pos.relative(facing.getOpposite());
+			BlockState base = level.getBlockState(basePos);
+			Block piston = state.getValue(PistonHeadBlock.TYPE) == PistonType.STICKY ? Blocks.STICKY_PISTON : Blocks.PISTON;
+			if (base.is(piston) && base.getValue(PistonBaseBlock.EXTENDED) && base.getValue(PistonBaseBlock.FACING) == facing) {
+				level.destroyBlock(basePos, false);
+			}
 		}
 	}
 
@@ -163,11 +180,12 @@ public class GrabbedBlockEntity extends Entity {
 
 	/**
 	 * Ends the entity as a block at {@code cell}; what was there drops as if broken. Where the block
-	 * cannot be, it drops ({@link #dropAll}) and the cell is left alone. A cell a piston is moving does not stop it.
+	 * cannot be, it drops ({@link #dropAll}) and the cell is left alone. A cell a piston is moving does
+	 * not stop it, nor does a launch plate the entity is well placed on, which launches it instead.
 	 */
 	private void becomeBlock(ServerLevel level, BlockPos cell) {
 		BlockState there = level.getBlockState(cell);
-		if (there.is(Blocks.MOVING_PISTON)) {
+		if (there.is(Blocks.MOVING_PISTON) || level.getBlockEntity(cell) instanceof LaunchPlateBlockEntity plate && plate.suits(this)) {
 			return;
 		}
 		discard();
@@ -224,15 +242,17 @@ public class GrabbedBlockEntity extends Entity {
 		spawnAtLocation(level, stack);
 	}
 
-	/** Whether the block is the half that gives no item when broken: its other half gives the one of both. */
+	/**
+	 * Whether the block is the half that gives no item when broken: its other half gives the one of both.
+	 * A piston head is not one: lifting it removes its base with no drop, so the head gives the piston.
+	 */
 	private boolean otherHalfGaveTheItem() {
 		BlockState state = state();
 		if (state.is(PortalGunFixtures.LAUNCH_PLATE)) {
 			return blockEntityData == null || !blockEntityData.getBooleanOr("top", false);
 		}
 		return state.getValueOrElse(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER) == DoubleBlockHalf.UPPER
-				|| state.getValueOrElse(BlockStateProperties.BED_PART, BedPart.HEAD) == BedPart.FOOT
-				|| state.getBlock() instanceof PistonHeadBlock;
+				|| state.getValueOrElse(BlockStateProperties.BED_PART, BedPart.HEAD) == BedPart.FOOT;
 	}
 
 	/** Gives {@code blockEntity} the carried data, over what a new one has. */

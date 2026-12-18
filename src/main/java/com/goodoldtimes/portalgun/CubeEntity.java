@@ -170,10 +170,12 @@ public class CubeEntity extends Entity {
 		if (isLit() && ++litTicks > CubeRule.LIT_TICKS) {
 			entityData.set(LIT, false);
 		}
-		Vec3 speed = getDeltaMovement();
-		setDeltaMovement(speed.x * CubeRule.DRAG, CubeRule.fall(speed.y), speed.z * CubeRule.DRAG);
-		push(level);
-		roll();
+		if (!GrabHolding.isHeld(this)) {
+			Vec3 speed = getDeltaMovement();
+			setDeltaMovement(speed.x * CubeRule.DRAG, CubeRule.fall(speed.y), speed.z * CubeRule.DRAG);
+			push(level);
+			roll();
+		}
 		if (isInWater()) {
 			entityData.set(BOUNCY, false);
 		}
@@ -205,6 +207,13 @@ public class CubeEntity extends Entity {
 		entityData.set(LIT, false);
 	}
 
+	/** Held, it is level and turned as the player; {@link GrabHolding} gives it its speed, and it neither falls nor pushes. */
+	void turnWithHolder(float playerYaw) {
+		setYRot(playerYaw);
+		entityData.set(PITCH, 0.0F);
+		spin = 0.0F;
+	}
+
 	/** Turns by the spin of the last contact, takes a new one on a contact, and bounces or comes to rest on the ground. */
 	private void roll() {
 		setYRot(getYRot() + spin);
@@ -234,7 +243,8 @@ public class CubeEntity extends Entity {
 
 	/**
 	 * The cube and everything pushable it reaches push each other apart, but for what stands on it and
-	 * for a cube it stands on.
+	 * for a cube or a grabbed block it stands on. A turret it reaches falls over, unless it stands on
+	 * the cube or someone holds it.
 	 */
 	private void push(ServerLevel level) {
 		AABB box = getBoundingBox();
@@ -242,8 +252,14 @@ public class CubeEntity extends Entity {
 		AABB reach = box.inflate(PUSH_MARGIN + Math.abs(speed.x), Math.abs(speed.y), PUSH_MARGIN + Math.abs(speed.z));
 		for (Entity entity : level.getEntities(this, reach, Entity::isPushable)) {
 			AABB other = entity.getBoundingBox();
-			if (other.minY < box.maxY && !(entity instanceof CubeEntity && other.maxY <= box.minY)) {
+			if (other.minY >= box.maxY) {
+				continue;
+			}
+			if (!(entity instanceof CubeEntity || entity instanceof GrabbedBlockEntity) || other.maxY > box.minY) {
 				push(entity);
+			}
+			if (entity instanceof TurretEntity turret && !turret.isHeld()) {
+				turret.knockOver();
 			}
 		}
 		// A creature that walks into a solid thing pushed it in 1.2.5; today's only pushes what it overlaps, never a solid cube.

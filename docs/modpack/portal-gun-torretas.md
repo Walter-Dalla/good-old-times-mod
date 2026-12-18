@@ -24,13 +24,14 @@ Regra em `TurretRule`. Caixa de 0,5 x 1,4, olho a 0,98 dos pés.
 
 ### Visão por portais
 
-Ligada no modpack; escrita junto com as outras ligações entre aparelhos, na última leva. Vale só para um par de portais **de parede** ligados:
+Ligada no modpack. Regra em `TurretRule.seenThrough`. Vale só para um par de portais **de parede** ligados:
 
 - o centro da célula do portal está a no máximo 20 blocos dela, a menos de 48,6 graus (0,27 pi) da sua direção, e com a linha de visão livre;
 - os candidatos são as criaturas que ela atacaria, na caixa da célula do outro portal crescida, para todos os lados, do alcance que sobra (20 menos a distância até o portal). Outra torreta não conta; aqui o original não exclui o pedestal nem o rádio;
 - a criatura precisa estar no que se vê pela abertura: na horizontal, entre as duas retas que saem da torreta e passam a 0,4 de cada lado do centro do portal, continuadas do outro lado a partir dos mesmos pontos do portal de saída; na vertical, entre as duas retas que passam pela base da célula e pelo ponto dois blocos acima dela, continuadas do mesmo modo. Basta a caixa da criatura tocar a faixa vertical; na horizontal vale a posição dela;
 - e a linha do centro do portal de saída ao olho da criatura precisa estar livre;
-- a distância é a soma das duas partes. A criatura vista pelo portal só é escolhida se estiver mais perto do que a vista diretamente. Com mais de um portal servindo, o original fica com o último da sua lista, e compara a distância da última criatura que examinou;
+- a distância é a soma das duas partes. A criatura vista pelo portal só é escolhida se estiver mais perto do que a vista diretamente. Com mais de um portal servindo, vale o caminho mais curto, e o que se compara com o alvo direto é a soma das duas partes daquela mesma criatura. Isto é decisão nossa: o original fica com o último portal da sua lista e compara a distância da última criatura que examinou, um acidente do laço que o jogador não tem como prever;
+- só contam portais e criaturas em chunks carregados; a procura é a mesma de cada 10 tiques;
 - escolhida uma criatura pelo portal, a cabeça aponta para o portal (o centro dele, um bloco acima da base da célula), e as balas atravessam.
 
 ### Giro

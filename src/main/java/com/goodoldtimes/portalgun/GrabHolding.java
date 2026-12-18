@@ -207,23 +207,38 @@ public final class GrabHolding {
 
 	/** What {@code entity} is to the rule. */
 	private static Kind kind(Entity entity) {
-		if (entity instanceof GrabbedBlockEntity) {
-			return Kind.GRABBED_BLOCK;
-		}
-		if (entity instanceof HangingEntity) {
-			return Kind.PAINTING;
-		}
-		return entity instanceof LivingEntity ? Kind.OTHER_LIVING : Kind.OTHER;
+		return switch (entity) {
+			case GrabbedBlockEntity block -> Kind.GRABBED_BLOCK;
+			case CubeEntity cube -> Kind.CUBE;
+			case RadioEntity radio -> Kind.RADIO;
+			case TurretEntity turret -> turret.isBouncy() ? Kind.BOUNCY_TURRET : Kind.TURRET;
+			case GunPedestalEntity pedestal -> Kind.PEDESTAL;
+			case PelletEntity pellet -> Kind.PELLET;
+			case HangingEntity painting -> Kind.PAINTING;
+			case LivingEntity living -> Kind.OTHER_LIVING;
+			default -> Kind.OTHER;
+		};
 	}
 
 	private static void hold(ServerPlayer player, Entity entity) {
 		HELD.put(player.getUUID(), new Held(player, entity, player.level()));
+		if (entity instanceof TurretEntity turret) {
+			turret.pickedUp();
+		}
 		tell(player, true);
 	}
 
-	/** The one way out of holding; {@code withSound} plays the stop sound at the player. */
+	/** The one way out of holding. */
+	private static void forget(UUID player) {
+		Held held = HELD.remove(player);
+		if (held != null && held.entity() instanceof TurretEntity turret) {
+			turret.putDown();
+		}
+	}
+
+	/** {@link #forget} for a player who is still here; {@code withSound} plays the stop sound at the player. */
 	private static void release(ServerPlayer player, boolean withSound) {
-		HELD.remove(player.getUUID());
+		forget(player.getUUID());
 		tell(player, false);
 		if (withSound) {
 			sound(player, PortalGunSounds.GRAB_STOP, PortalGunSounds.VOLUME_GRAB_STOP);
@@ -291,14 +306,14 @@ public final class GrabHolding {
 
 	/**
 	 * Gives {@code entity} the speed of {@link GrabRule#speed} towards the hold point, after a jump to
-	 * the player's eyes when it is too far. The original's position of an entity is the middle of its
-	 * box, but a creature's is at its feet.
+	 * the player's eyes when it is too far, and turns it with the player. The original's position of
+	 * an entity is the middle of its box, but a creature's, the radio included, is at its feet.
 	 */
 	private static void move(ServerPlayer player, Entity entity) {
 		Vec3 eyes = player.getEyePosition();
 		Vec3 look = player.getLookAngle();
 		Point point = GrabRule.holdPoint(eyes.x, eyes.y, eyes.z, look.x, look.y, look.z);
-		double aboveFeet = entity instanceof LivingEntity ? 0.0 : entity.getBbHeight() / 2.0;
+		double aboveFeet = PortalTravel.isCreature(entity) ? 0.0 : entity.getBbHeight() / 2.0;
 		Vec3 position = entity.position().add(0.0, aboveFeet, 0.0);
 		if (GrabRule.mustSnap(position.distanceTo(new Vec3(point.x(), point.y(), point.z())))) {
 			entity.teleportTo(eyes.x, eyes.y - aboveFeet, eyes.z);
@@ -308,19 +323,23 @@ public final class GrabHolding {
 		entity.resetFallDistance();
 		entity.setOnGround(false);
 		entity.needsSync = true;
-		if (entity instanceof FallingBlockEntity falling) {
+		switch (entity) {
+			case CubeEntity cube -> cube.turnWithHolder(player.getYRot());
+			case TurretEntity turret -> turret.turnWithHolder(player.getYRot());
+			case RadioEntity radio -> radio.setYRot(player.getYRot() - 180.0F);
 			// Held, it never reaches the age at which a falling block gives up.
-			falling.time = 2;
+			case FallingBlockEntity falling -> falling.time = 2;
+			default -> { }
 		}
 	}
 
 	/** A player who leaves lets go. */
 	static void onDisconnect(ServerGamePacketListenerImpl handler, MinecraftServer server) {
-		HELD.remove(handler.getPlayer().getUUID());
+		forget(handler.getPlayer().getUUID());
 	}
 
 	/** A server that stopped leaves nothing held for the next one of the same game. */
 	static void onServerStopped(MinecraftServer server) {
-		HELD.clear();
+		List.copyOf(HELD.keySet()).forEach(GrabHolding::forget);
 	}
 }

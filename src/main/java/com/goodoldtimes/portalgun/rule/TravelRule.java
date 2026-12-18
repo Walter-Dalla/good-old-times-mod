@@ -19,6 +19,8 @@ public final class TravelRule {
 	private static final double LIVING_SCALE = 4.0;
 	/** And by this as well when it is not on the ground. */
 	private static final double AIR_SCALE = 0.587167162;
+	/** An energy pellet leaves this far above the base of its exit cell, however it entered. */
+	private static final double PELLET_HEIGHT = 0.5;
 
 	private TravelRule() {
 	}
@@ -48,12 +50,15 @@ public final class TravelRule {
 	 * @param feetY        the height of the body's feet
 	 * @param yaw          the body's own yaw (0 = +z, 90 = -x)
 	 * @param legacyOffset the original's height of {@code y} above the feet: {@code 1.62F} for
-	 *                     players, 0 for every other entity
+	 *                     players, half the height for things such as items, carts and cubes, 0 for
+	 *                     creatures and shots
 	 * @param living       a living entity (it jumps where other entities are pushed up)
 	 * @param onGround     the body stands on the ground
+	 * @param pellet       an energy pellet: it leaves at a fixed height, none of the pushes and least
+	 *                     speeds of the others apply to it, and its fall is left alone
 	 */
 	public record Entry(PortalPlane plane, Cell cell, PortalPlane exitPlane, Cell exitCell, Cell exitTopCell,
-			Body body, double feetY, float yaw, float legacyOffset, boolean living, boolean onGround) {
+			Body body, double feetY, float yaw, float legacyOffset, boolean living, boolean onGround, boolean pellet) {
 	}
 
 	/**
@@ -128,10 +133,19 @@ public final class TravelRule {
 	 * {@link #exitCell} picks.
 	 */
 	public static Exit exit(Entry entry) {
-		if (entry.plane().set() == PortalPlane.WALL) {
-			return fromWall(entry);
-		}
-		return fromFloorOrCeiling(entry);
+		Exit exit = entry.plane().set() == PortalPlane.WALL ? fromWall(entry) : fromFloorOrCeiling(entry);
+		return entry.pellet()
+				? new Exit(exit.x(), pelletHeight(entry), exit.z(), exit.vx(), exit.vy(), exit.vz(), exit.yaw(), false, false, false)
+				: exit;
+	}
+
+	/**
+	 * A fixed height over the exit cell; from the top cell of a floor or ceiling into a wall, one block
+	 * more: the pellet leaves by the upper half of the wall portal.
+	 */
+	private static double pelletHeight(Entry entry) {
+		boolean upperHalf = entry.plane().set() != PortalPlane.WALL && entry.exitPlane().set() == PortalPlane.WALL && entry.plane().top();
+		return exitCell(entry).y() + PELLET_HEIGHT + (upperHalf ? 1.0 : 0.0);
 	}
 
 	/**
@@ -193,7 +207,7 @@ public final class TravelRule {
 					case 4 -> -moX;
 					default -> vy;
 				};
-				if (vy <= 0.2) {
+				if (vy <= 0.2 && !entry.pellet()) {
 					if (entry.living()) {
 						jump = true;
 					} else {
@@ -249,7 +263,7 @@ public final class TravelRule {
 			placedY = target.y() + (y - entry.cell().y() - 0.2);
 		} else if (in.set() == PortalPlane.CEILING && out.set() == PortalPlane.FLOOR) {
 			placedY = target.y() + (y - entry.cell().y() + 0.1);
-			if (vy <= 0.1) {
+			if (vy <= 0.1 && !entry.pellet()) {
 				if (entry.living()) {
 					jump = true;
 				} else {
@@ -263,10 +277,10 @@ public final class TravelRule {
 			vy *= -1.0;
 			if (entry.living()) {
 				vy = vy < 0.7 ? vy - vy / 20.0 : vy + vy / 12.0;
-			} else {
+			} else if (!entry.pellet()) {
 				vy = vy + vy / 3.0;
 			}
-			if (vy <= 0.1 || entry.onGround()) {
+			if ((vy <= 0.1 || entry.onGround()) && !entry.pellet()) {
 				if (entry.living()) {
 					jump = true;
 				} else {
@@ -277,7 +291,7 @@ public final class TravelRule {
 			boolean fromCeiling = in.set() == PortalPlane.CEILING;
 			if (fromCeiling) {
 				placedY = target.y() + (0.1 + offset);
-				if (vy < 0.17) {
+				if (vy < 0.17 && !entry.pellet()) {
 					vy = 0.17;
 				}
 			} else {
@@ -285,7 +299,9 @@ public final class TravelRule {
 				if (vy > -0.17) {
 					vy = -0.17;
 				}
-				vy *= 1.2;
+				if (!entry.pellet()) {
+					vy *= 1.2;
+				}
 			}
 			double speed = fromCeiling ? vy : -vy;
 			vx = 0.0;

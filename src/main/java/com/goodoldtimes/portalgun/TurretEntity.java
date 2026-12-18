@@ -1,12 +1,18 @@
 package com.goodoldtimes.portalgun;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.portalgun.rule.BulletRule;
+import com.goodoldtimes.portalgun.rule.PortalPlane;
+import com.goodoldtimes.portalgun.rule.ProjectileRule.Point;
 import com.goodoldtimes.portalgun.rule.TurretCycle;
 import com.goodoldtimes.portalgun.rule.TurretCycle.Event;
 import com.goodoldtimes.portalgun.rule.TurretCycle.Head;
@@ -14,9 +20,11 @@ import com.goodoldtimes.portalgun.rule.TurretCycle.Moment;
 import com.goodoldtimes.portalgun.rule.TurretRule;
 import com.goodoldtimes.portalgun.rule.TurretRule.Angles;
 import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
+import com.goodoldtimes.portalgun.rule.TurretRule.Opening;
 import com.goodoldtimes.portalgun.rule.TurretRule.Target;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -35,6 +43,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,15 +53,17 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -86,18 +97,17 @@ public class TurretEntity extends Mob {
 	/** The game plays a jukebox song this loud: heard up to 64 blocks away. */
 	private static final float SONG_VOLUME = 4.0F;
 
-	/** Its item appears this far from its feet on each axis, plus up to {@link #DROP_SPREAD}. */
-	private static final double DROP_OFFSET = 0.15;
-	private static final double DROP_SPREAD = 0.7;
-	/** Ticks before its item can be picked up. */
-	private static final int DROP_PICKUP_DELAY = 10;
-
 	private static final String KIND_TAG = "kind";
 	private static final String BODY_YAW_TAG = "body_yaw";
 
+	/** Server thread only; a level that is gone leaves with its key. */
+	private static final Map<ServerLevel, PortalsByChunk> PORTALS_BY_CHUNK = new WeakHashMap<>();
+
 	private TurretCycle.State state = TurretCycle.State.NEW;
 	/** What it shoots at, as the last look found it: it may have died or left since. */
-	private @Nullable LivingEntity target;
+	private @Nullable Entity target;
+	/** With a target seen through a portal, the point of that portal the head looks at. */
+	private @Nullable Point throughPortal;
 	private boolean company;
 	/** Singing turrets only: it sees as many turrets as a choir takes. */
 	private boolean ready;
@@ -175,6 +185,12 @@ public class TurretEntity extends Mob {
 	public void pickedUp() {
 		held = true;
 		target = null;
+		throughPortal = null;
+	}
+
+	/** Held, its body faces where the player looks. */
+	void turnWithHolder(float playerYaw) {
+		setBodyYaw(Mth.positiveModulo(playerYaw, 360.0F));
 	}
 
 	/** Nobody holds it any more. */
@@ -195,6 +211,15 @@ public class TurretEntity extends Mob {
 	/** A launch plate threw it: it says so on its next tick. */
 	public void setLaunched() {
 		state = state.launched();
+	}
+
+	/**
+	 * It crossed a portal pair, which turned its head: its body now faces where the head does. The
+	 * original meant to keep the angle between the two, but gives both the same yaw, so the angle is lost.
+	 */
+	void leftAPortal() {
+		setBodyYaw(Mth.positiveModulo(getYRot(), 360.0F));
+		yBodyRotO = bodyYaw();
 	}
 
 	/** Kills it as a blow does; a burning one, which nothing hurts, goes on burning. */
@@ -335,23 +360,11 @@ public class TurretEntity extends Mob {
 			if (!isDrowning()) {
 				say(Moment.DISABLED);
 				if (TurretRule.DROPS) {
-					dropItem(level);
+					PortalGunCubes.dropNear(level, position(), PortalGunTurrets.item(kind()));
 				}
 			}
 		}
 		return super.hurtServer(level, source, Math.max(amount, getMaxHealth()));
-	}
-
-	/** Leaves its item up to 0.85 of a block from its feet on every axis. */
-	private void dropItem(ServerLevel level) {
-		ItemEntity item = new ItemEntity(level, getX() + dropOffset(), getY() + dropOffset(), getZ() + dropOffset(),
-				new ItemStack(PortalGunTurrets.item(kind())));
-		item.setPickUpDelay(DROP_PICKUP_DELAY);
-		level.addFreshEntity(item);
-	}
-
-	private double dropOffset() {
-		return DROP_OFFSET + random.nextFloat() * DROP_SPREAD;
 	}
 
 	@Override
@@ -377,7 +390,107 @@ public class TurretEntity extends Mob {
 		target = TurretRule.nearest(prey.stream().map(entity -> new TurretRule.Candidate(entity.getId(), distanceTo(entity))).toList())
 				.map(nearest -> prey.stream().filter(entity -> entity.getId() == nearest.id()).findFirst().orElseThrow())
 				.orElse(null);
+		throughPortal = null;
+		if (TurretRule.SEES_THROUGH_PORTALS) {
+			lookThroughPortals(level, target == null ? Double.POSITIVE_INFINITY : distanceTo(target));
+		}
 		company = !preyWithin(level, TurretRule.NEAR, this::hasLineOfSight).isEmpty();
+	}
+
+	/**
+	 * Takes as target the creature with the shortest way through a linked pair of wall portals, if that
+	 * is shorter than {@code direct}. Floor and ceiling portals are not looked through.
+	 *
+	 * <p>Cost: the portals come from {@link #wallPortalsNear}; the link and the two sights are asked only
+	 * of a portal in range. No chunk is loaded for it: a link whose exit chunk is not loaded is passed by.
+	 */
+	private void lookThroughPortals(ServerLevel level, double direct) {
+		Point feet = point(position());
+		double shortest = direct;
+		for (BlockPos cell : wallPortalsNear(level)) {
+			PortalNetwork.Target link = PortalNetwork.of(level).linkOf(cell).orElse(null);
+			if (link == null || link.set() != PortalPlane.WALL || !level.hasChunkAt(link.cell())
+					|| !(level.getBlockEntity(cell) instanceof PortalBlockEntity portal)) {
+				continue;
+			}
+			Opening in = new Opening(cell.getX(), cell.getY(), cell.getZ(), portal.plane().type());
+			Vec3 middle = vec(in.middle());
+			Vec3 way = middle.subtract(getEyePosition());
+			double left = TurretRule.RANGE - position().distanceTo(middle);
+			if (left < 0.0 || !TurretRule.inCone(TurretRule.PORTAL_CONE, bodyYaw(), getXRot(), way.x, way.y, way.z)
+					|| !clearSight(getEyePosition(), middle)) {
+				continue;
+			}
+			Opening out = new Opening(link.cell().getX(), link.cell().getY(), link.cell().getZ(), link.type());
+			Vec3 exit = vec(out.middle());
+			for (Entity entity : level.getEntities(this, new AABB(link.cell()).inflate(left), TurretEntity::isPreyThroughAPortal)) {
+				Point place = point(entity.position());
+				double length = TurretRule.wayThrough(in, out, feet, place);
+				if (length < shortest && TurretRule.seenThrough(in, out, feet, getEyeY(), place, entity.getBoundingBox().maxY)
+						&& clearSight(exit, entity.getEyePosition())) {
+					shortest = length;
+					target = entity;
+					throughPortal = in.aim();
+				}
+			}
+		}
+	}
+
+	/**
+	 * The lower cells of the linked wall portals of the loaded chunks the range touches, at most 16.
+	 *
+	 * <p>Cost: every turret looks on the same tick of {@link TurretRule#SCAN_PERIOD}, and the cells of
+	 * a chunk are kept for that tick ({@link #PORTALS_BY_CHUNK}): the block entities of a chunk are
+	 * walked once per scan whatever the number of turrets near it, and only for chunks near a turret.
+	 */
+	private List<BlockPos> wallPortalsNear(ServerLevel level) {
+		AABB reach = AABB.ofSize(position(), 2.0 * TurretRule.RANGE, 2.0 * TurretRule.RANGE, 2.0 * TurretRule.RANGE);
+		PortalsByChunk known = PORTALS_BY_CHUNK.get(level);
+		if (known == null || known.tick() != level.getGameTime()) {
+			known = new PortalsByChunk(level.getGameTime(), new HashMap<>());
+			PORTALS_BY_CHUNK.put(level, known);
+		}
+		List<BlockPos> cells = new ArrayList<>();
+		for (int x = SectionPos.blockToSectionCoord(reach.minX); x <= SectionPos.blockToSectionCoord(reach.maxX); x++) {
+			for (int z = SectionPos.blockToSectionCoord(reach.minZ); z <= SectionPos.blockToSectionCoord(reach.maxZ); z++) {
+				LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+				if (chunk != null) {
+					cells.addAll(known.cells().computeIfAbsent(ChunkPos.pack(x, z), key -> wallPortalsOf(chunk)));
+				}
+			}
+		}
+		return cells;
+	}
+
+	private static List<BlockPos> wallPortalsOf(LevelChunk chunk) {
+		List<BlockPos> cells = new ArrayList<>();
+		for (BlockEntity entity : chunk.getBlockEntities().values()) {
+			if (entity instanceof PortalBlockEntity portal && portal.linked() && portal.plane().set() == PortalPlane.WALL && !portal.plane().top()) {
+				cells.add(portal.getBlockPos());
+			}
+		}
+		return cells;
+	}
+
+	/** The wall portal cells found in each chunk on one tick, by {@link ChunkPos#pack}. */
+	private record PortalsByChunk(long tick, Map<Long, List<BlockPos>> cells) {
+	}
+
+	/**
+	 * What a turret shoots at through a portal: what it attacks, and also the gun pedestal and the radio,
+	 * which the original leaves out of the direct search only.
+	 */
+	private static boolean isPreyThroughAPortal(Entity entity) {
+		return entity.isAlive() && (entity instanceof GunPedestalEntity || entity instanceof RadioEntity
+				|| entity instanceof LivingEntity living && TurretRule.attacks(classify(living)));
+	}
+
+	private static Point point(Vec3 at) {
+		return new Point(at.x, at.y, at.z);
+	}
+
+	private static Vec3 vec(Point at) {
+		return new Vec3(at.x(), at.y(), at.z());
 	}
 
 	/** The other live turrets of any kind it sees nearby, in every direction. */
@@ -431,7 +544,7 @@ public class TurretEntity extends Mob {
 	/** Whether {@code entity} is in the sight cone with nothing between the two eyes. */
 	private boolean sees(LivingEntity entity) {
 		Vec3 way = entity.getEyePosition().subtract(getEyePosition());
-		return TurretRule.inCone(bodyYaw(), getXRot(), way.x, way.y, way.z) && clearSight(getEyePosition(), entity.getEyePosition());
+		return TurretRule.inCone(TurretRule.CONE, bodyYaw(), getXRot(), way.x, way.y, way.z) && clearSight(getEyePosition(), entity.getEyePosition());
 	}
 
 	/** Whether no block with an outline and no still fluid is on the way; iron bars are looked through. */
@@ -476,7 +589,11 @@ public class TurretEntity extends Mob {
 		turnHead(next.yaw(), next.pitch());
 	}
 
-	private Angles towards(LivingEntity entity) {
+	/** Where the head points for a target: at its middle, or at the portal it is seen through. */
+	private Angles towards(Entity entity) {
+		if (throughPortal != null) {
+			return TurretRule.towards(throughPortal.x() - getX(), throughPortal.y() - getEyeY(), throughPortal.z() - getZ());
+		}
 		Vec3 way = entity.getBoundingBox().getCenter().subtract(getEyePosition());
 		return TurretRule.towards(entity.getX() - getX(), way.y, entity.getZ() - getZ());
 	}

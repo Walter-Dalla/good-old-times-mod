@@ -19,7 +19,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -52,12 +51,6 @@ public class GunPedestalEntity extends Entity {
 
 	/** Height the shot leaves from, above its foot. */
 	private static final double SHOT_HEIGHT = 1.25;
-
-	/** Its items appear this far from its feet on each axis, plus up to {@link #DROP_SPREAD}. */
-	private static final double DROP_OFFSET = 0.15;
-	private static final double DROP_SPREAD = 0.7;
-	/** Ticks before its items can be picked up. */
-	private static final int DROP_PICKUP_DELAY = 10;
 
 	private static final String GUN_TAG = "gun";
 	private static final String OWNER_TAG = "owner";
@@ -240,20 +233,10 @@ public class GunPedestalEntity extends Entity {
 			return;
 		}
 		discard();
-		dropStack(level, new ItemStack(PortalGunGear.PEDESTAL_ITEM));
+		PortalGunCubes.dropNear(level, position(), PortalGunGear.PEDESTAL_ITEM);
 		if (!gun().isEmpty()) {
-			dropStack(level, gun().copy());
+			PortalGunCubes.dropNear(level, position(), gun().copy());
 		}
-	}
-
-	private void dropStack(ServerLevel level, ItemStack stack) {
-		ItemEntity item = new ItemEntity(level, getX() + dropOffset(), getY() + dropOffset(), getZ() + dropOffset(), stack);
-		item.setPickUpDelay(DROP_PICKUP_DELAY);
-		level.addFreshEntity(item);
-	}
-
-	private double dropOffset() {
-		return DROP_OFFSET + random.nextFloat() * DROP_SPREAD;
 	}
 
 	@Override

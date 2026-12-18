@@ -12,9 +12,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.decoration.HangingEntity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -26,8 +33,12 @@ import net.minecraft.world.phys.Vec3;
  * the speed the rule gives.
  */
 public final class PortalTravel {
+	/** The upward speed of a creature's jump, for one the game does not let jump: the radio. */
+	private static final double CREATURE_JUMP = 0.42;
 	/** The original's height of a player's {@code y} above its feet ({@link TravelRule.Entry#legacyOffset}). */
 	private static final float PLAYER_OFFSET = 1.62F;
+	/** The height of a boat in 1.2.5; today's is a little lower. */
+	private static final float BOAT_HEIGHT = 0.6F;
 
 	private PortalTravel() {
 	}
@@ -47,13 +58,34 @@ public final class PortalTravel {
 	}
 
 	/**
-	 * Whether {@code entity} may go through a portal at all: never the gun's shot, a painting or
-	 * another hanging entity, nor a passenger (its vehicle carries it); a spectator does not either,
+	 * Whether {@code entity} may go through a portal at all: never the gun's shot, a gun pedestal,
+	 * what a player holds, a painting or another hanging entity, nor a passenger (its vehicle carries it); a spectator does not either,
 	 * as with the game's own portals.
 	 */
 	public static boolean travels(Entity entity) {
-		return !(entity instanceof PortalProjectileEntity) && !(entity instanceof HangingEntity) && !entity.isPassenger()
-				&& !entity.isRemoved() && !entity.isSpectator();
+		return !(entity instanceof PortalProjectileEntity) && !(entity instanceof GunPedestalEntity) && !(entity instanceof HangingEntity)
+				&& !entity.isPassenger() && !entity.isRemoved() && !entity.isSpectator() && !GrabHolding.isHeld(entity);
+	}
+
+	/**
+	 * {@link TravelRule.Entry#legacyOffset} of {@code entity}: 1.2.5 kept the position of these things
+	 * at half their height, and a creature's, a shot's and a thrown thing's at the feet. All but the
+	 * boat are as high today as they were.
+	 */
+	private static float legacyOffset(Entity entity) {
+		return switch (entity) {
+			case Player player -> PLAYER_OFFSET;
+			case AbstractBoat boat -> BOAT_HEIGHT / 2.0F;
+			case GrabbedBlockEntity block -> block.getBbHeight() / 2.0F;
+			case CubeEntity cube -> cube.getBbHeight() / 2.0F;
+			case ItemEntity item -> item.getBbHeight() / 2.0F;
+			case ExperienceOrb orb -> orb.getBbHeight() / 2.0F;
+			case FallingBlockEntity falling -> falling.getBbHeight() / 2.0F;
+			case PrimedTnt tnt -> tnt.getBbHeight() / 2.0F;
+			case AbstractMinecart cart -> cart.getBbHeight() / 2.0F;
+			case EndCrystal crystal -> crystal.getBbHeight() / 2.0F;
+			default -> 0.0F;
+		};
 	}
 
 	/**
@@ -64,6 +96,11 @@ public final class PortalTravel {
 		return entity instanceof ServerPlayer player ? player.getKnownMovement() : entity.getDeltaMovement();
 	}
 
+	/** Whether the original made {@code entity} a creature: anything living, and the radio. */
+	static boolean isCreature(Entity entity) {
+		return entity instanceof LivingEntity || entity instanceof RadioEntity;
+	}
+
 	private static void travel(ServerLevel level, BlockPos pos, PortalPlane plane, PortalNetwork.Target target, Entity entity) {
 		Vec3 speed = movement(entity);
 		AABB box = entity.getBoundingBox();
@@ -71,20 +108,30 @@ public final class PortalTravel {
 		if (!TravelRule.passes(plane, pos.getX(), pos.getY(), pos.getZ(), body)) {
 			return;
 		}
-		float legacyOffset = entity instanceof Player ? PLAYER_OFFSET : 0.0F;
 		TravelRule.Entry entry = new TravelRule.Entry(plane, cell(pos), new PortalPlane(target.set(), target.type(), false),
-				cell(target.cell()), cell(target.topCell()), body, entity.getY(), entity.getYRot(), legacyOffset,
-				entity instanceof LivingEntity, entity.onGround());
+				cell(target.cell()), cell(target.topCell()), body, entity.getY(), entity.getYRot(), legacyOffset(entity),
+				isCreature(entity), entity.onGround(), entity instanceof PelletEntity);
 		TravelRule.Exit exit = TravelRule.exit(entry);
 		TravelRule.Cell exitCell = TravelRule.exitCell(entry);
-		sound(level, entity, PortalGunSounds.ENTER, PortalGunSounds.VOLUME_ENTER);
+		boolean silent = entity instanceof PelletEntity || entity instanceof TurretBulletEntity;
+		if (!silent) {
+			sound(level, entity, PortalGunSounds.ENTER, PortalGunSounds.VOLUME_ENTER);
+		}
 		Entity moved = entity.teleport(new TeleportTransition(level, new Vec3(exit.x(), exit.feetY(), exit.z()),
 				new Vec3(exit.vx(), exit.vy(), exit.vz()), exit.yaw(), entity.getXRot(), TeleportTransition.DO_NOTHING));
 		if (moved == null) {
 			return;
 		}
+		if (moved instanceof TurretEntity turret) {
+			turret.leftAPortal();
+		} else if (moved instanceof PelletEntity pellet) {
+			pellet.leftAPortal();
+		}
 		if (exit.jump() && moved instanceof LivingEntity living) {
 			living.jumpFromGround();
+		} else if (exit.jump()) {
+			Vec3 now = moved.getDeltaMovement();
+			moved.setDeltaMovement(now.x, CREATURE_JUMP, now.z);
 		}
 		if (moved instanceof ServerPlayer player) {
 			// The teleport already told the client its new speed; a jump changed it after that, so it goes again.
@@ -100,7 +147,9 @@ public final class PortalTravel {
 		if (exit.rising() && level.getBlockEntity(new BlockPos(exitCell.x(), exitCell.y(), exitCell.z())) instanceof PortalBlockEntity out) {
 			out.remember(moved);
 		}
-		sound(level, moved, PortalGunSounds.EXIT, PortalGunSounds.VOLUME_EXIT);
+		if (!silent) {
+			sound(level, moved, PortalGunSounds.EXIT, PortalGunSounds.VOLUME_EXIT);
+		}
 	}
 
 	/**
