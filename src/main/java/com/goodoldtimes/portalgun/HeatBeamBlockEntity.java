@@ -7,6 +7,8 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.portalgun.rule.BeamRule;
+import com.goodoldtimes.portalgun.rule.CubeRule;
+import com.goodoldtimes.portalgun.rule.PortalPlane;
 import com.goodoldtimes.portalgun.rule.ProjectileRule.Point;
 import com.goodoldtimes.portalgun.rule.TravelRule.Cell;
 import com.mojang.serialization.Codec;
@@ -168,14 +170,16 @@ public class HeatBeamBlockEntity extends BlockEntity {
 				}
 			}
 			case BeamRule.Effect.LightPrism prism -> {
-				// LevelWorld reports no prism cube yet, so no walk answers this.
+				if (level.getEntity(prism.entity()) instanceof CubeEntity cube) {
+					cube.lightUp();
+				}
 			}
 			case BeamRule.Effect.Spark spark -> level.sendParticles(ColorParticleOption.create(PortalGun.PORTAL_SPARK, SPARK),
 					spark.at().x(), spark.at().y(), spark.at().z(), 1, 0.0, 0.0, 0.0, 0.0);
 		}
 	}
 
-	/** What the walk asks of the game. No portal and no prism cube sends the beam on yet. */
+	/** What the walk asks of the game. */
 	private record LevelWorld(ServerLevel level) implements BeamRule.World {
 		@Override
 		public BeamRule.Trace trace(Point from, Point direction, double length) {
@@ -202,13 +206,31 @@ public class HeatBeamBlockEntity extends BlockEntity {
 					.toList();
 		}
 
+		/**
+		 * The cell outside the face, when it holds a portal that {@link PortalNetwork#linkOf} links: the
+		 * beam leaves by the matching cell of the other portal, the top one for the top one.
+		 */
 		@Override
 		public Optional<BeamRule.Link> portal(BeamRule.Hit hit) {
-			return Optional.empty();
+			BlockPos cell = pos(hit.outside());
+			if (!level.hasChunkAt(cell) || !(level.getBlockEntity(cell) instanceof PortalBlockEntity entered) || !entered.hasData()) {
+				return Optional.empty();
+			}
+			PortalPlane in = entered.plane();
+			return PortalNetwork.of(level).linkOf(cell).map(other -> new BeamRule.Link(in, hit.outside(),
+					new PortalPlane(other.set(), other.type(), in.top()), cell(in.top() ? other.topCell() : other.cell())));
 		}
 
+		/**
+		 * A prism cube sends the beam on from the middle of its box, the way it is turned and rolled. The
+		 * original starts at the cube's own position, which for its cube was the middle of the box: its
+		 * box went half its height below and above that point.
+		 */
 		@Override
 		public Optional<BeamRule.Start> prism(BeamRule.Touched cube) {
+			if (level.getEntity(cube.id()) instanceof CubeEntity prism && prism.kind() == CubeRule.Kind.PRISM) {
+				return Optional.of(new BeamRule.Start(point(prism.getBoundingBox().getCenter()), prism.getYRot(), prism.pitch()));
+			}
 			return Optional.empty();
 		}
 
@@ -222,11 +244,16 @@ public class HeatBeamBlockEntity extends BlockEntity {
 			return kind == HeatBeamReceiverBlock.Kind.RECEIVER ? BeamRule.Target.RECEIVER : BeamRule.Target.SENSOR;
 		}
 
+		/** A cube that is not a prism, the radio and a grabbed block are solid things like a boat. */
 		private static BeamRule.Kind kind(Entity entity) {
-			if (entity instanceof PelletEntity) {
-				return BeamRule.Kind.PELLET;
-			}
-			return entity instanceof LivingEntity ? BeamRule.Kind.LIVING : BeamRule.Kind.SOLID;
+			return switch (entity) {
+				case PelletEntity _ -> BeamRule.Kind.PELLET;
+				case TurretEntity _ -> BeamRule.Kind.TURRET;
+				case CubeEntity cube when cube.kind() == CubeRule.Kind.PRISM -> BeamRule.Kind.PRISM;
+				case CubeEntity _, RadioEntity _, GrabbedBlockEntity _ -> BeamRule.Kind.SOLID;
+				case LivingEntity _ -> BeamRule.Kind.LIVING;
+				default -> BeamRule.Kind.SOLID;
+			};
 		}
 
 		/** Which of the two a receiver or a sensor is, null for any other block. */

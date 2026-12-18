@@ -1,8 +1,10 @@
 package com.goodoldtimes.gametest;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.goodoldtimes.portalgun.CubeEntity;
 import com.goodoldtimes.portalgun.FaceDeviceBlock;
 import com.goodoldtimes.portalgun.HeatBeamBlockEntity;
 import com.goodoldtimes.portalgun.HeatBeamEmitterBlock;
@@ -10,9 +12,16 @@ import com.goodoldtimes.portalgun.PelletDeviceBlockEntity;
 import com.goodoldtimes.portalgun.PelletEntity;
 import com.goodoldtimes.portalgun.PortalGun;
 import com.goodoldtimes.portalgun.PortalGunEnergy;
+import com.goodoldtimes.portalgun.PortalNetwork;
+import com.goodoldtimes.portalgun.TurretEntity;
 import com.goodoldtimes.portalgun.rule.BeamRule;
+import com.goodoldtimes.portalgun.rule.ChannelKey;
+import com.goodoldtimes.portalgun.rule.CubeRule;
 import com.goodoldtimes.portalgun.rule.PelletRule;
+import com.goodoldtimes.portalgun.rule.PortalChannel;
+import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.ProjectileRule;
+import com.goodoldtimes.portalgun.rule.TurretRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -21,6 +30,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -747,6 +757,268 @@ public class PortalGunEnergyGameTests {
 			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, false);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * The beam goes into the upper cell of a portal on the wall ahead and comes straight out of the
+	 * upper cell of the other portal of the pair, on a wall to the side: the receiver only that portal
+	 * faces is lit.
+	 */
+	@GameTest(maxTicks = 60)
+	public void beamGoesInOnePortalAndOutTheOther(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "beamGoesInOnePortalAndOutTheOther");
+		BlockPos receiver = new BlockPos(5, 2, 6);
+		placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_RECEIVER, receiver, Direction.WEST);
+		openPortal(helper, key, PortalColour.BLUE, EMITTER.south(3), Direction.NORTH);
+		openPortal(helper, key, PortalColour.ORANGE, new BlockPos(0, 2, 6), Direction.EAST);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			List<BeamRule.Segment> segments = emitter.segments();
+			check(helper, segments.size() == 2, "segments " + segments);
+			checkSegment(helper, segments.get(0), new Vec3(3.5, 2.5, 1.1), new Vec3(3.5, 2.5, 4.0));
+			checkSegment(helper, segments.get(1), new Vec3(1.05, 2.5, 6.5), new Vec3(6.0, 2.5, 6.5));
+			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, true);
+		});
+	}
+
+	/** Into the lower cell of a portal, out of the lower cell of the other: the receiver one row down is lit. */
+	@GameTest(maxTicks = 60)
+	public void beamInByTheLowerCellLeavesByTheLowerCell(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "beamInByTheLowerCellLeavesByTheLowerCell");
+		BlockPos receiver = new BlockPos(5, 1, 6);
+		placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_RECEIVER, receiver, Direction.WEST);
+		// Hit one row higher, the portal's lower cell is the one in the beam's row.
+		openPortal(helper, key, PortalColour.BLUE, EMITTER.south(3).above(), Direction.NORTH);
+		openPortal(helper, key, PortalColour.ORANGE, new BlockPos(0, 2, 6), Direction.EAST);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			List<BeamRule.Segment> segments = emitter.segments();
+			check(helper, segments.size() == 2, "segments " + segments);
+			checkSegment(helper, segments.get(1), new Vec3(1.05, 1.5, 6.5), new Vec3(6.0, 1.5, 6.5));
+			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, true);
+		});
+	}
+
+	/** A portal whose pair is not open is no way on: the beam ends on the wall behind it. */
+	@GameTest
+	public void beamStopsAtAnUnlinkedPortal(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "beamStopsAtAnUnlinkedPortal");
+		openPortal(helper, key, PortalColour.BLUE, EMITTER.south(3), Direction.NORTH);
+		placeEmitter(helper, true);
+		helper.runAfterDelay(10, () -> {
+			checkBeam(helper, helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class), 3.0);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A wall portal looks down a row at the far cell of a floor portal of its pair, with a block just
+	 * beyond it. The beam goes down into the floor portal, out of the wall portal, across the floor
+	 * portal's cells and into it again by the side of that block, and so on: the walk ends at its cap.
+	 */
+	@GameTest(maxTicks = 60)
+	public void beamBetweenFacingPortalsStopsAtTheCap(GameTestHelper helper) {
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "beamBetweenFacingPortalsStopsAtTheCap");
+		openPortal(helper, key, PortalColour.BLUE, new BlockPos(3, 2, 0), Direction.SOUTH);
+		helper.setBlock(new BlockPos(3, 0, 4), Blocks.STONE);
+		helper.setBlock(new BlockPos(3, 0, 5), Blocks.STONE);
+		// Flying north, the shot lays the floor portal's other cell north of the hit one.
+		check(helper, PortalNetwork.of(helper.getLevel()).open(helper.getLevel(), key, PortalColour.ORANGE,
+				helper.absolutePos(new BlockPos(3, 0, 5)), Direction.UP, 180.0F).isPresent(), "the floor portal did not open");
+		helper.setBlock(new BlockPos(3, 1, 6), Blocks.STONE);
+		BlockPos at = new BlockPos(3, 3, 5);
+		helper.setBlock(at.above(), Blocks.STONE);
+		helper.setBlock(at, PortalGunEnergy.HEAT_BEAM_EMITTER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.DOWN));
+		helper.setBlock(at.east(), Blocks.REDSTONE_BLOCK);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(at, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			List<BeamRule.Segment> segments = emitter.segments();
+			check(helper, segments.size() == BeamRule.SEGMENTS, segments.size() + " segments");
+			checkSegment(helper, segments.getFirst(), new Vec3(3.5, 3.9, 5.5), new Vec3(3.5, 1.0, 5.5));
+			checkSegment(helper, segments.getLast(), new Vec3(3.5, 1.5, 1.05), new Vec3(3.5, 1.5, 6.0));
+		});
+	}
+
+	/**
+	 * A prism cube turned to the east stops the beam, lights up and sends a second segment out of its
+	 * middle to the east, which lights the receiver there.
+	 */
+	@GameTest(maxTicks = 60)
+	public void prismCubeTurnsTheBeamAndLights(GameTestHelper helper) {
+		BlockPos cell = EMITTER.south(3);
+		helper.setBlock(cell.below(), Blocks.STONE);
+		BlockPos receiver = new BlockPos(6, 2, 4);
+		placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_RECEIVER, receiver, Direction.WEST);
+		// A player looking west places it turned to the east, where yaw 270 points.
+		CubeEntity cube = CubeEntity.place(helper.getLevel(), helper.absolutePos(cell), CubeRule.Kind.PRISM, 270.0F);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			List<BeamRule.Segment> segments = emitter.segments();
+			check(helper, segments.size() == 2, "segments " + segments);
+			Vec3 centre = cube.getBoundingBox().getCenter();
+			check(helper, Math.abs(segments.get(0).to().z() - (cube.getBoundingBox().minZ - BeamRule.MARGIN)) < 1.0E-4, "the beam reaches " + segments.get(0));
+			check(helper, vector(segments.get(1).from()).distanceTo(centre) < 1.0E-6, "the second segment starts at " + segments.get(1));
+			check(helper, Math.abs(segments.get(1).to().x() - helper.absoluteVec(new Vec3(7.0, 0.0, 0.0)).x) < 1.0E-4, "it ends at " + segments.get(1));
+			check(helper, cube.isLit(), "the cube is dark");
+			helper.assertBlockProperty(receiver, FaceDeviceBlock.ACTIVE, true);
+		});
+	}
+
+	/**
+	 * A prism cube rolled over sends the beam on along its roll as well as its turn: rolled up, the
+	 * second segment rises. On the ground its roll settles a little every tick, so the cube is rolled
+	 * up again after each one and the segment is checked against the roll it had when the beam met it.
+	 */
+	@GameTest(maxTicks = 60)
+	public void prismCubeSendsTheBeamAlongItsRoll(GameTestHelper helper) {
+		BlockPos cell = EMITTER.south(3);
+		helper.setBlock(cell.below(), Blocks.STONE);
+		CubeEntity cube = CubeEntity.place(helper.getLevel(), helper.absolutePos(cell), CubeRule.Kind.PRISM, 0.0F);
+		roll(helper, cube, -90.0F);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.onEachTick(() -> {
+			List<BeamRule.Segment> segments = emitter.segments();
+			float pitch = cube.pitch();
+			if (segments.size() == 2 && pitch < -45.0F) {
+				BeamRule.Segment out = segments.get(1);
+				Vec3 way = vector(out.to()).subtract(vector(out.from())).normalize();
+				Vec3 expected = vector(BeamRule.direction(cube.getYRot(), pitch));
+				check(helper, way.distanceTo(expected) < 1.0E-4, "the beam leaves along " + way + ", the cube points " + expected);
+				check(helper, way.y > 0.5, "the beam does not rise: " + way);
+				helper.succeed();
+			}
+			roll(helper, cube, -90.0F);
+		});
+	}
+
+	/** A turret in the beam stops it and burns; it is taken away before its fuse ends. */
+	@GameTest(maxTicks = 60)
+	public void beamSetsATurretOnFire(GameTestHelper helper) {
+		BlockPos cell = EMITTER.south(3);
+		helper.setBlock(cell.below(), Blocks.STONE);
+		helper.setBlock(EMITTER.south(5), Blocks.STONE);
+		// A faulty turret never shoots at the tests around it.
+		TurretEntity turret = TurretEntity.place(helper.getLevel(), helper.absolutePos(cell), TurretRule.Kind.FAULTY, 0.0F, 1);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			check(helper, turret.isOnFire(), "the turret does not burn");
+			List<BeamRule.Segment> segments = emitter.segments();
+			check(helper, segments.size() == 1, "segments " + segments);
+			double end = segments.getFirst().to().z();
+			check(helper, Math.abs(end - (turret.getBoundingBox().minZ - BeamRule.MARGIN)) < 1.0E-4, "the beam ends at " + end + ", the turret is " + turret.getBoundingBox());
+			turret.discard();
+		});
+	}
+
+	/**
+	 * A pellet flying to and fro along the beam stays at the fade count the beam gives it, and once the
+	 * signal is gone it ends as many ticks later as the count has left to run.
+	 */
+	@GameTest(maxTicks = 100)
+	public void pelletInTheBeamLivesAndEndsAfterLeavingIt(GameTestHelper helper) {
+		helper.setBlock(EMITTER.south(6), Blocks.STONE);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		PelletEntity pellet = PelletEntity.launch(helper.getLevel(), helper.absolutePos(EMITTER.south(2)), Direction.SOUTH, null);
+		int stay = 3 * PelletRule.FADE;
+		long[] marks = {-1, -1};
+		helper.onEachTick(() -> {
+			if (!emitter.segments().isEmpty()) {
+				check(helper, !pellet.isRemoved(), "the pellet ended in the beam");
+				if (pellet.fadeTicks() > 0) {
+					check(helper, pellet.fadeTicks() <= PelletRule.BEAM_FADE + 1, "fade " + pellet.fadeTicks() + " in the beam");
+					if (marks[0] < 0) {
+						marks[0] = helper.getTick();
+					} else if (helper.getTick() - marks[0] == stay) {
+						helper.setBlock(EMITTER.above(), Blocks.AIR);
+					}
+				}
+				marks[1] = helper.getTick();
+				return;
+			}
+			if (marks[1] < 0 || !pellet.isRemoved()) {
+				return;
+			}
+			// Exact: in each tick the pellet counts before the emitter's beam sets it back, so the last
+			// tick with a beam leaves it at the beam's count, and the fade runs out that many ticks later.
+			long gap = helper.getTick() - marks[1];
+			int left = PelletRule.FADE - PelletRule.BEAM_FADE;
+			check(helper, gap == left, "the pellet ended " + gap + " ticks after the beam, not " + left);
+			helper.succeed();
+		});
+	}
+
+	/** A weight cube stops the beam where its grown box begins, and stays dark. */
+	@GameTest(maxTicks = 60)
+	public void weightCubeStopsTheBeam(GameTestHelper helper) {
+		BlockPos cell = EMITTER.south(3);
+		helper.setBlock(cell.below(), Blocks.STONE);
+		helper.setBlock(EMITTER.south(5), Blocks.STONE);
+		CubeEntity cube = CubeEntity.place(helper.getLevel(), helper.absolutePos(cell), CubeRule.Kind.WEIGHT, 0.0F);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			check(helper, cube.onGround(), "the cube still falls");
+			List<BeamRule.Segment> segments = emitter.segments();
+			check(helper, segments.size() == 1, "segments " + segments);
+			double end = segments.getFirst().to().z();
+			check(helper, Math.abs(end - (cube.getBoundingBox().minZ - BeamRule.MARGIN)) < 1.0E-4, "the beam ends at " + end + ", the cube is " + cube.getBoundingBox());
+			check(helper, !cube.isLit(), "a weight cube lit up");
+		});
+	}
+
+	/** A cube cuts the beam; a sensor beyond it is lit all the same, since the blocks are traced first. */
+	@GameTest(maxTicks = 60)
+	public void sensorBehindACubeIsStillActivated(GameTestHelper helper) {
+		BlockPos sensor = EMITTER.south(4);
+		placeReceiver(helper, PortalGunEnergy.HEAT_BEAM_SENSOR, sensor, Direction.UP);
+		helper.setBlock(EMITTER.south(5), Blocks.STONE);
+		BlockPos cell = EMITTER.south(2);
+		helper.setBlock(cell.below(), Blocks.STONE);
+		CubeEntity cube = CubeEntity.place(helper.getLevel(), helper.absolutePos(cell), CubeRule.Kind.WEIGHT, 0.0F);
+		placeEmitter(helper, true);
+		HeatBeamBlockEntity emitter = helper.getBlockEntity(EMITTER, HeatBeamBlockEntity.class);
+		helper.succeedWhen(() -> {
+			check(helper, emitter.segments().size() == 1, "segments " + emitter.segments());
+			double end = emitter.segments().getFirst().to().z();
+			check(helper, Math.abs(end - (cube.getBoundingBox().minZ - BeamRule.MARGIN)) < 1.0E-4, "the beam ends at " + end + ", the cube is " + cube.getBoundingBox());
+			helper.assertBlockProperty(sensor, FaceDeviceBlock.ACTIVE, true);
+		});
+	}
+
+	/**
+	 * Rolls {@code cube} over to {@code pitch}. The cube has no way to be set so; in play only a knock
+	 * rolls it, by a random amount, so the test writes the synced value it keeps.
+	 */
+	private static void roll(GameTestHelper helper, CubeEntity cube, float pitch) {
+		try {
+			Field field = CubeEntity.class.getDeclaredField("PITCH");
+			field.setAccessible(true);
+			@SuppressWarnings("unchecked")
+			EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
+			cube.getEntityData().set(accessor, pitch);
+		} catch (ReflectiveOperationException e) {
+			throw helper.assertionException(Component.literal("the cube's roll cannot be set: " + e));
+		}
+	}
+
+	/** Opens the portal of {@code key} and {@code colour} on {@code face} of a stone at {@code wall}, with a stone under it. */
+	private static void openPortal(GameTestHelper helper, ChannelKey key, PortalColour colour, BlockPos wall, Direction face) {
+		helper.setBlock(wall, Blocks.STONE);
+		helper.setBlock(wall.below(), Blocks.STONE);
+		check(helper, PortalNetwork.of(helper.getLevel()).open(helper.getLevel(), key, colour, helper.absolutePos(wall), face, 0.0F)
+				.isPresent(), colour + " did not open");
+	}
+
+	/** {@code segment} runs from {@code from} to {@code to}, both relative to the structure. */
+	private static void checkSegment(GameTestHelper helper, BeamRule.Segment segment, Vec3 from, Vec3 to) {
+		check(helper, vector(segment.from()).distanceTo(helper.absoluteVec(from)) < 1.0E-3, "from " + segment + ", not " + from);
+		check(helper, vector(segment.to()).distanceTo(helper.absoluteVec(to)) < 1.0E-3, "to " + segment + ", not " + to);
 	}
 
 	/** A receiver or a sensor that looks toward {@code facing}, on stone. */
