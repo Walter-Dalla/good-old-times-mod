@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -244,7 +245,8 @@ public class PortalGunFlowGameTests {
 	/**
 	 * The flow of {@link #leverToLandedCube}, with every block entity and every entity of it saved and
 	 * loaded once while the pellet flies and the vent is still closed, and again half-way through the
-	 * vent's cycle. The pellet keeps its bounces and its launcher, the catcher stays on, and the vent,
+	 * vent's cycle. The pellet keeps its bounces and its launcher but its age starts again, the launcher
+	 * keeps its charge, the catcher stays on, and the vent,
 	 * whose cycle is not saved, waits idle with its released cube until the test gives it a new signal:
 	 * then that cube goes and the next one is thrown.
 	 */
@@ -264,12 +266,23 @@ public class PortalGunFlowGameTests {
 					check(helper, !helper.getBlockState(VENT).getValue(CubeVentBlock.OPEN), "the vent opened before the pellet arrived");
 					PelletEntity pellet = flowEntities(helper, PelletEntity.class).getFirst();
 					CompoundTag before = save(helper, pellet);
+					int age = pelletAge(helper, pellet);
+					check(helper, age > 0, "the pellet has no age yet");
+					CompoundTag launcherBefore = saveBlockEntity(helper, LAUNCHER);
+					check(helper, launcherBefore.getIntOr("active_time", 0) > 0, "the launch is over: " + launcherBefore);
 					reloadFlow(helper);
 					PelletEntity loaded = flowEntities(helper, PelletEntity.class).getFirst();
 					check(helper, loaded != pellet, "the pellet was not loaded again");
 					CompoundTag after = save(helper, loaded);
 					for (String key : List.of("launcher", "bounces")) {
 						check(helper, before.get(key) != null && before.get(key).equals(after.get(key)), key + ": " + before.get(key) + " became " + after.get(key));
+					}
+					// As in the original, the age is not saved: it starts again.
+					check(helper, pelletAge(helper, loaded) == 0, "the pellet kept the age " + pelletAge(helper, loaded) + " of " + age);
+					CompoundTag launcherAfter = saveBlockEntity(helper, LAUNCHER);
+					for (String key : List.of("active_time", "release_timer")) {
+						check(helper, launcherBefore.get(key) != null && launcherBefore.get(key).equals(launcherAfter.get(key)),
+								"the launcher's " + key + ": " + launcherBefore.get(key) + " became " + launcherAfter.get(key));
 					}
 				})
 				.thenWaitUntil(() -> check(helper, helper.getBlockState(VENT).getValue(CubeVentBlock.OPEN), "the vent is closed"))
@@ -503,6 +516,21 @@ public class PortalGunFlowGameTests {
 		check(helper, loaded != null, "no entity of " + entity.getType());
 		loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
 		check(helper, helper.getLevel().addFreshEntity(loaded), "the " + entity.getType() + " could not come back");
+	}
+
+	private static CompoundTag saveBlockEntity(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, BlockEntity.class).saveCustomOnly(helper.getLevel().registryAccess());
+	}
+
+	/** The pellet's age, which it does not show: the test reads the field. */
+	private static int pelletAge(GameTestHelper helper, PelletEntity pellet) {
+		try {
+			Field field = PelletEntity.class.getDeclaredField("age");
+			field.setAccessible(true);
+			return field.getInt(pellet);
+		} catch (ReflectiveOperationException e) {
+			throw helper.assertionException(Component.literal("the pellet's age cannot be read: " + e));
+		}
 	}
 
 	private static CompoundTag save(GameTestHelper helper, Entity entity) {
