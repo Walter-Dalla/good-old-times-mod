@@ -115,7 +115,7 @@ O visual é nosso: corpo branco em forma de ovo sobre três pernas finas, um olh
 - Corpo, olho e pernas ficam no giro do corpo, suavizado entre tiques. Os painéis, com os canos, giram com a cabeça, de lado e para cima ou para baixo, e deslizam para fora com a abertura, de 0 (fechados, dentro do corpo) a 10, suavizados entre tiques. Abertos, os canos ficam onde a bala nasce (ver Disparo). O giro da cabeça não é limitado no desenho: um tique pode terminar uns 50 graus fora do corpo.
 - Quicando, corpo, pernas e painéis ficam tingidos de ciano (0x2992D3 a 0,96); o olho não.
 - **Mira laser.** Uma torreta de guarda ou com defeito, viva, que não quica e que ninguém segura, mostra uma linha vermelha fina e semitransparente (150 de 255). Ela sai 0,37 bloco à frente do olho, no giro do corpo, e segue o olhar da cabeça até 20 blocos ou até o primeiro bloco ou entidade (caixa crescida 0,3). A da torreta com defeito pisca: apagada 1 tique em 11. A cantora não tem mira.
-- **Bala.** Um risco amarelo-claro de 0,9 bloco ao longo do movimento, 0,225 à frente da bala e o resto atrás, virado para a câmera em torno da sua linha, sem sombra de luz.
+- **Bala.** Como no original: dois planos cruzados ao longo do movimento, cada um visível dos dois lados, de 0,9 por 0,225 bloco, 0,225 à frente da bala e o resto atrás, girados 45 graus em torno da linha, e um quadradinho fechando a cauda; sem sombra de luz. O desenho (um risco amarelo-claro) é nosso.
 
 ## Vozes
 

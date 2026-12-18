@@ -29,16 +29,23 @@ def pellet():
 
 
 def turret_bullet():
-    """A pale yellow dash along the width, brightest in the middle line, fading at both ends."""
-    c = Canvas(16, 4)
-    for y in range(4):
-        across = 1.0 - abs(y - 1.5) / 2.0
+    """A 32 x 32 sheet laid out as the bullet's renderer reads it: a pale
+    yellow dash in the top left 16 x 5, brightest along its middle line and
+    fading at both ends, and a small bright dot in the 5 x 5 below it, the
+    tail seen end on."""
+    c = Canvas(32, 32)
+    for y in range(5):
+        across = 1.0 - abs(y - 2.0) / 2.5
         for x in range(16):
             along = 1.0 - abs(x - 7.5) / 8.0
             alpha = int(255 * min(1.0, along * 1.6) * across)
-            if alpha <= 0:
-                continue
-            c.set(x, y, (255, 250, int(150 + 80 * across), alpha))
+            if alpha > 0:
+                c.set(x, y, (255, 250, int(150 + 80 * across), alpha))
+    for y in range(5):
+        for x in range(5):
+            d = math.hypot(x - 2.0, y - 2.0) / 2.5
+            if d < 1.0:
+                c.set(x, 5 + y, (255, 250, int(150 + 80 * (1.0 - d)), int(255 * (1.0 - d * d))))
     return c
 
 
