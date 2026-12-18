@@ -159,6 +159,7 @@ public class CheckpointBlockEntity extends BlockEntity {
 		ServerPlayer player = context.player();
 		// The distance goes before the block: a far position must not load its chunk.
 		if (!PortalGunActions.canAct(player) || player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > ANSWER_WITHIN_SQR
+				|| !player.mayBuild() || !player.level().mayInteract(player, payload.pos())
 				|| !names(Restore.values(), payload.restore()) || !names(Trigger.values(), payload.trigger())
 				|| !(player.level().getBlockEntity(payload.pos()) instanceof CheckpointBlockEntity checkpoint)) {
 			return;

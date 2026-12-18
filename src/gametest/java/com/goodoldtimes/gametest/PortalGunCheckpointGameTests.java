@@ -242,6 +242,19 @@ public class PortalGunCheckpointGameTests {
 		helper.succeed();
 	}
 
+	/** A player who may not change blocks here changes nothing: in adventure mode, or watching as a spectator. */
+	@GameTest
+	public void checkpointAnswerFromAnAdventurePlayerIsIgnored(GameTestHelper helper) {
+		place(helper, CHECKPOINT);
+		for (GameType mode : List.of(GameType.ADVENTURE, GameType.SPECTATOR)) {
+			ServerPlayer player = playerAt(helper, CHECKPOINT.east(), mode);
+			answer(helper, player, false, 2, true, true, false, 3);
+			checkOptions(helper, CHECKPOINT, Options.DEFAULT);
+			leave(helper, player);
+		}
+		helper.succeed();
+	}
+
 	/** An ordinal that names no value drops the whole answer. */
 	@GameTest
 	public void checkpointAnswerWithABadOrdinalIsIgnored(GameTestHelper helper) {

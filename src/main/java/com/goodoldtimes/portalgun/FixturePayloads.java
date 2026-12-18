@@ -119,6 +119,7 @@ public final class FixturePayloads {
 	public static void setPlate(PlateSet payload, ServerPlayNetworking.Context context) {
 		ServerPlayer player = context.player();
 		if (!PortalGunActions.canAct(player) || player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > ANSWER_WITHIN_SQR
+				|| !player.mayBuild() || !player.level().mayInteract(player, payload.pos())
 				|| !inRange(payload.horizontal()) || !inRange(payload.vertical())
 				|| !(player.level().getBlockEntity(payload.pos()) instanceof LaunchPlateBlockEntity plate)) {
 			return;
