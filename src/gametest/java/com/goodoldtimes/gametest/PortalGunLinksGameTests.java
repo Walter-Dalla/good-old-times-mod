@@ -26,6 +26,7 @@ import com.goodoldtimes.portalgun.TurretEntity;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.CubeRule;
 import com.goodoldtimes.portalgun.rule.GrabRule;
+import com.goodoldtimes.portalgun.rule.PedestalRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
 import com.goodoldtimes.portalgun.rule.TurretCycle;
@@ -52,6 +53,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
@@ -729,6 +731,30 @@ public class PortalGunLinksGameTests {
 			check(helper, Math.abs(fastest[0] - 1.3916) < 1.0E-4, "it rose at most at " + fastest[0]);
 			radio.discard();
 		});
+	}
+
+	/** A pedestal knocked down leaves the gun it held as it was: channel, colour and name. */
+	@GameTest
+	public void knockedDownPedestalLeavesItsGunAsItWas(GameTestHelper helper) {
+		room(helper);
+		helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
+		GunPedestalEntity pedestal = pedestal(helper, new BlockPos(3, 2, 3));
+		ItemStack gun = new ItemStack(PortalGun.PORTAL_GUN);
+		gun.set(PortalGun.CHANNEL, PortalChannel.COOP_B);
+		gun.set(PortalGun.LAST, PortalColour.ORANGE);
+		gun.set(DataComponents.CUSTOM_NAME, Component.literal("Spare"));
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, gun.copy());
+		pedestal.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
+		check(helper, ItemStack.matches(pedestal.gun(), gun), "the pedestal holds " + pedestal.gun());
+		for (int i = 0; i < PedestalRule.HITS; i++) {
+			pedestal.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 1.0F);
+		}
+		check(helper, pedestal.isRemoved(), "the pedestal stands");
+		List<ItemStack> guns = inRoom(helper, ItemEntity.class).stream().map(ItemEntity::getItem).filter(stack -> stack.is(PortalGun.PORTAL_GUN)).toList();
+		check(helper, guns.size() == 1 && ItemStack.matches(guns.getFirst(), gun), "it left " + guns);
+		inRoom(helper, ItemEntity.class).forEach(Entity::discard);
+		helper.succeed();
 	}
 
 	private static ChannelKey key(String player) {
