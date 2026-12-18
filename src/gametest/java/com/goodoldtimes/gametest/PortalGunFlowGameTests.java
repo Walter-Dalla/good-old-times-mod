@@ -1,5 +1,355 @@
 package com.goodoldtimes.gametest;
 
-/** In-world checks of Portal Gun: whole flows through several devices, a crowd of them and a save in the middle. */
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.IntStream;
+
+import com.goodoldtimes.portalgun.CubeEntity;
+import com.goodoldtimes.portalgun.CubeVentBlock;
+import com.goodoldtimes.portalgun.FaceDeviceBlock;
+import com.goodoldtimes.portalgun.GunPedestalEntity;
+import com.goodoldtimes.portalgun.HeatBeamBlockEntity;
+import com.goodoldtimes.portalgun.LaunchPlateBlockEntity;
+import com.goodoldtimes.portalgun.PelletEntity;
+import com.goodoldtimes.portalgun.PortalGun;
+import com.goodoldtimes.portalgun.PortalGunCubes;
+import com.goodoldtimes.portalgun.PortalGunEnergy;
+import com.goodoldtimes.portalgun.PortalGunFixtures;
+import com.goodoldtimes.portalgun.PortalGunGear;
+import com.goodoldtimes.portalgun.PortalGunSounds;
+import com.goodoldtimes.portalgun.PortalNetwork;
+import com.goodoldtimes.portalgun.RadioEntity;
+import com.goodoldtimes.portalgun.SignalIndicatorBlock;
+import com.goodoldtimes.portalgun.TurretBulletEntity;
+import com.goodoldtimes.portalgun.TurretEntity;
+import com.goodoldtimes.portalgun.rule.BeamRule;
+import com.goodoldtimes.portalgun.rule.BulletRule;
+import com.goodoldtimes.portalgun.rule.ChannelKey;
+import com.goodoldtimes.portalgun.rule.CubeRule;
+import com.goodoldtimes.portalgun.rule.PortalChannel;
+import com.goodoldtimes.portalgun.rule.PortalColour;
+import com.goodoldtimes.portalgun.rule.ProjectileRule;
+import com.goodoldtimes.portalgun.rule.TurretRule;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.RedstoneWireBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.RedstoneSide;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * In-world checks of Portal Gun: whole flows through several devices, a crowd of them and a save in
+ * the middle. Every device is placed by the test, inside its own structure.
+ */
 public class PortalGunFlowGameTests {
+	/** An empty box of air, 14 by 8 by 13: room for a device six blocks from another and for a cube's throw. */
+	private static final String FLOW_AREA = "good-old-times-gametest:quarry_area";
+	private static final AABB FLOW_BOX = new AABB(0, 0, 0, 14, 8, 13);
+	/**
+	 * Around the crowd, more than a turret sees ({@link TurretRule#RANGE}) and than a bullet that misses
+	 * flies in its life ({@link BulletRule#LIFE} ticks at about 4 blocks).
+	 */
+	private static final int CROWD_PADDING = 32;
+	/** Cells of the stone room of the bullet tests on each side, walls included. */
+	private static final int ROOM = 8;
+	/** A roll that leaves a guard item placing a guard. */
+	private static final int PLAIN = 1;
+
+	/** The flow: a launcher with a lever beside it, facing south. */
+	private static final BlockPos LAUNCHER = new BlockPos(2, 4, 1);
+	private static final BlockPos LEVER = LAUNCHER.east();
+	/** The catcher six blocks ahead of the launcher, facing it; its support is the stone south of it. */
+	private static final BlockPos CATCHER = LAUNCHER.south(6);
+	private static final BlockPos SUPPORT = CATCHER.south();
+	/** Dust between the catcher's support and the vent: the catcher's signal goes through it. */
+	private static final BlockPos DUST = SUPPORT.east();
+	/** The vent hangs under stone, beside the dust. */
+	private static final BlockPos VENT = DUST.east();
+	/** The floor plate's first cell, under the vent; its other cell is east of it, and it throws east. */
+	private static final BlockPos PLATE = new BlockPos(VENT.getX(), 1, VENT.getZ());
+	/** Strength of the plate's throw, both ways: short enough to stay in the structure. */
+	private static final int THROW = 1;
+
+	/** The emitter of the beam tests in the default structure, facing south. */
+	private static final BlockPos EMITTER = new BlockPos(3, 2, 1);
+
+	/**
+	 * A lever powers a launcher; its pellet reaches the catcher six blocks ahead; the catcher's signal
+	 * goes into its support and, by the dust, to a vent; the vent's cube falls on a floor plate and is
+	 * thrown off it.
+	 */
+	@GameTest(structure = FLOW_AREA, maxTicks = 200)
+	public void leverToLandedCube(GameTestHelper helper) {
+		buildFlow(helper);
+		helper.startSequence()
+				.thenExecuteAfter(1, () -> helper.pullLever(LEVER))
+				.thenWaitUntil(() -> checkFlowEnded(helper))
+				.thenSucceed();
+	}
+
+	/**
+	 * A powered emitter, a sensor on the floor the beam passes and a receiver against the wall it ends on:
+	 * both are on, and an indicator on the side of that wall is lit. Once the emitter loses its signal,
+	 * all three are off within {@link BeamRule#TIMEOUT} ticks and one more.
+	 */
+	@GameTest(maxTicks = 80)
+	public void beamLightsAnIndicator(GameTestHelper helper) {
+		BlockPos sensor = EMITTER.south(2);
+		BlockPos receiver = EMITTER.south(4);
+		BlockPos wall = receiver.south();
+		BlockPos indicator = wall.east();
+		helper.setBlock(sensor.below(), Blocks.STONE);
+		helper.setBlock(sensor, PortalGunEnergy.HEAT_BEAM_SENSOR.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.UP));
+		// Before the emitter, so it ticks before the beam of the same tick lights it.
+		helper.setBlock(wall, Blocks.STONE);
+		helper.setBlock(receiver, PortalGunEnergy.HEAT_BEAM_RECEIVER.defaultBlockState().setValue(FaceDeviceBlock.FACING, Direction.NORTH));
+		use(helper, helper.makeMockPlayer(GameType.SURVIVAL), PortalGunFixtures.SIGNAL_INDICATOR_ITEM, wall, Direction.EAST);
+		helper.assertBlockPresent(PortalGunFixtures.SIGNAL_INDICATOR, indicator);
+		placeEmitter(helper);
+		long[] off = {-1};
+		helper.onEachTick(() -> {
+			boolean sensorOn = helper.getBlockState(sensor).getValue(FaceDeviceBlock.ACTIVE);
+			boolean receiverOn = helper.getBlockState(receiver).getValue(FaceDeviceBlock.ACTIVE);
+			boolean lit = helper.getBlockState(indicator).getValue(SignalIndicatorBlock.LIT);
+			if (off[0] < 0) {
+				if (sensorOn && receiverOn && lit) {
+					helper.setBlock(EMITTER.above(), Blocks.AIR);
+					off[0] = helper.getTick();
+				}
+				return;
+			}
+			long since = helper.getTick() - off[0];
+			if (!sensorOn && !receiverOn && !lit) {
+				helper.succeed();
+				return;
+			}
+			check(helper, since <= BeamRule.TIMEOUT + 1, since + " ticks after the signal went: sensor " + sensorOn + ", receiver " + receiverOn
+					+ ", indicator " + lit);
+		});
+	}
+
+	/** Builds the flow of {@link #leverToLandedCube}, every device but the lever's pull. */
+	private static void buildFlow(GameTestHelper helper) {
+		floor(helper, Blocks.STONE);
+		placeFacing(helper, PortalGunEnergy.PELLET_LAUNCHER, LAUNCHER, Direction.SOUTH);
+		helper.setBlock(LEVER.below(), Blocks.STONE);
+		helper.setBlock(LEVER, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR)
+				.setValue(LeverBlock.FACING, Direction.NORTH));
+		placeFacing(helper, PortalGunEnergy.PELLET_CATCHER, CATCHER, Direction.NORTH);
+		helper.setBlock(DUST.below(), Blocks.STONE);
+		helper.setBlock(DUST, dust(Direction.EAST, Direction.WEST));
+		hangVent(helper, VENT);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setYRot(-90.0F);
+		use(helper, player, PortalGunFixtures.LAUNCH_PLATE_ITEM, PLATE.below(), Direction.UP);
+		for (BlockPos cell : List.of(PLATE, PLATE.east())) {
+			helper.assertBlockPresent(PortalGunFixtures.LAUNCH_PLATE, cell);
+			helper.getBlockEntity(cell, LaunchPlateBlockEntity.class).setOptions(THROW, THROW, false);
+		}
+	}
+
+	/**
+	 * The end of the flow: the catcher holds the pellet, the vent has released exactly one cube that is
+	 * alive, and the plate threw it east past both its cells.
+	 */
+	private static void checkFlowEnded(GameTestHelper helper) {
+		helper.assertBlockProperty(CATCHER, FaceDeviceBlock.ACTIVE, true);
+		List<CubeEntity> released = released(helper);
+		check(helper, released.size() == 1, "released " + released);
+		CubeEntity cube = released.getFirst();
+		check(helper, cube.isAlive(), "the cube is dead");
+		check(helper, !cube.getBoundingBox().intersects(helper.absoluteAABB(new AABB(PLATE))), "the cube is in the plate's cell");
+		check(helper, helper.relativeVec(cube.position()).x > PLATE.getX() + 2.0, "the cube was not thrown: " + helper.relativeVec(cube.position()));
+	}
+
+	/** Saves and loads every block entity and every entity of the flow, each in its place. */
+	private static void reloadFlow(GameTestHelper helper) {
+		for (BlockPos pos : List.of(LAUNCHER, CATCHER, VENT, PLATE, PLATE.east())) {
+			reloadBlockEntity(helper, pos);
+		}
+		flowEntities(helper, PelletEntity.class).forEach(pellet -> reloadEntity(helper, pellet));
+		flowEntities(helper, CubeEntity.class).forEach(cube -> reloadEntity(helper, cube));
+	}
+
+	/** Puts a new block entity, loaded with the saved data of the one at {@code pos}, in its place. */
+	private static void reloadBlockEntity(GameTestHelper helper, BlockPos pos) {
+		BlockEntity old = helper.getBlockEntity(pos, BlockEntity.class);
+		CompoundTag saved = old.saveWithoutMetadata(helper.getLevel().registryAccess());
+		BlockEntity loaded = old.getType().create(old.getBlockPos(), old.getBlockState());
+		check(helper, loaded != null, "no block entity of " + old.getType());
+		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+		helper.getLevel().setBlockEntity(loaded);
+	}
+
+	/** Takes {@code entity} out of the world and adds a new one loaded with its saved data, as a reload of its chunk does. */
+	private static void reloadEntity(GameTestHelper helper, Entity entity) {
+		CompoundTag saved = save(helper, entity);
+		entity.discard();
+		Entity loaded = entity.getType().create(helper.getLevel(), EntitySpawnReason.LOAD);
+		check(helper, loaded != null, "no entity of " + entity.getType());
+		loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+		check(helper, helper.getLevel().addFreshEntity(loaded), "the " + entity.getType() + " could not come back");
+	}
+
+	private static CompoundTag save(GameTestHelper helper, Entity entity) {
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		entity.saveWithoutId(output);
+		return output.buildResult();
+	}
+
+	private static <T extends Entity> List<T> flowEntities(GameTestHelper helper, Class<T> type) {
+		return helper.getLevel().getEntitiesOfClass(type, helper.absoluteAABB(FLOW_BOX));
+	}
+
+	/** The cubes out of their vents. */
+	private static List<CubeEntity> released(GameTestHelper helper) {
+		return flowEntities(helper, CubeEntity.class).stream().filter(cube -> !cube.isStored()).toList();
+	}
+
+	/** Stone behind {@code at} and {@code block} on it, looking away from it toward {@code facing}. */
+	private static void placeFacing(GameTestHelper helper, Block block, BlockPos at, Direction facing) {
+		helper.setBlock(at.relative(facing.getOpposite()), Blocks.STONE);
+		helper.setBlock(at, block.defaultBlockState().setValue(FaceDeviceBlock.FACING, facing));
+	}
+
+	/** Stone above {@code at} and a vent of weight cubes hung under it, as a player hangs it. */
+	private static void hangVent(GameTestHelper helper, BlockPos at) {
+		helper.setBlock(at.above(), Blocks.STONE);
+		use(helper, helper.makeMockPlayer(GameType.SURVIVAL), PortalGunCubes.vent(CubeRule.Kind.WEIGHT), at.above(), Direction.DOWN);
+		helper.assertBlockPresent(PortalGunCubes.CUBE_VENT, at);
+	}
+
+	/** A line of dust that runs from one side to the other. */
+	private static BlockState dust(Direction one, Direction other) {
+		return Blocks.REDSTONE_WIRE.defaultBlockState().setValue(RedstoneWireBlock.PROPERTY_BY_DIRECTION.get(one), RedstoneSide.SIDE)
+				.setValue(RedstoneWireBlock.PROPERTY_BY_DIRECTION.get(other), RedstoneSide.SIDE);
+	}
+
+	/** {@code block} under the whole flow area, its top at y 1. */
+	private static void floor(GameTestHelper helper, Block block) {
+		BlockPos.betweenClosed(0, 0, 0, (int) FLOW_BOX.maxX - 1, 0, (int) FLOW_BOX.maxZ - 1).forEach(pos -> helper.setBlock(pos, block));
+	}
+
+	private static TurretEntity guard(GameTestHelper helper, BlockPos cell, float yaw) {
+		return TurretEntity.place(helper.getLevel(), helper.absolutePos(cell), TurretRule.Kind.GUARD, yaw, PLAIN);
+	}
+
+	/** An emitter at {@link #EMITTER} that looks south, on stone, with a block of redstone on top. */
+	private static void placeEmitter(GameTestHelper helper) {
+		placeFacing(helper, PortalGunEnergy.HEAT_BEAM_EMITTER, EMITTER, Direction.SOUTH);
+		helper.setBlock(EMITTER.above(), Blocks.REDSTONE_BLOCK);
+	}
+
+	/** {@code entity} at a place of the test, added to the level. */
+	private static <T extends Entity> T add(GameTestHelper helper, T entity, Vec3 at) {
+		entity.snapTo(helper.absoluteVec(at));
+		check(helper, helper.getLevel().addFreshEntity(entity), "the " + entity.getType() + " was refused");
+		return entity;
+	}
+
+	/** A bullet of {@code turret} at a place of the test, moving {@code velocity} a tick. */
+	private static TurretBulletEntity bullet(GameTestHelper helper, TurretEntity turret, Vec3 at, Vec3 velocity) {
+		return TurretBulletEntity.launch(helper.getLevel(), turret, helper.absoluteVec(at), velocity);
+	}
+
+	private static int dropped(GameTestHelper helper, Item item) {
+		return helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.absoluteAABB(new AABB(0, 0, 0, ROOM, ROOM, ROOM)))
+				.stream().filter(entity -> entity.getItem().is(item)).mapToInt(entity -> entity.getItem().getCount()).sum();
+	}
+
+	/** A closed stone box, empty inside from 1 to 6 on every axis. */
+	private static void room(GameTestHelper helper) {
+		int last = ROOM - 1;
+		for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, last, last, last)) {
+			boolean wall = pos.getX() % last == 0 || pos.getY() % last == 0 || pos.getZ() % last == 0;
+			helper.setBlock(pos, wall ? Blocks.STONE : Blocks.AIR);
+		}
+	}
+
+	/** A player of {@code item}'s use on {@code face} of {@code clicked}. */
+	private static void use(GameTestHelper helper, Player player, Item item, BlockPos clicked, Direction face) {
+		ItemStack stack = new ItemStack(item);
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		BlockPos pos = helper.absolutePos(clicked);
+		stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).relative(face, 0.5), face, pos, false)));
+	}
+
+	/** A player that hangs still at a place of the test until its end. */
+	private static ServerPlayer listener(GameTestHelper helper, Vec3 at) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setNoGravity(true);
+		player.snapTo(helper.absoluteVec(at));
+		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(player));
+		return player;
+	}
+
+	/** Everything the server sends a player from now on, in order. */
+	private static List<Packet<?>> sentTo(GameTestHelper helper, ServerPlayer player) {
+		List<Packet<?>> sent = new ArrayList<>();
+		// The constructor makes itself the player's connection.
+		new ServerGamePacketListenerImpl(helper.getLevel().getServer(), new Connection(PacketFlow.SERVERBOUND), player,
+				CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+			@Override
+			public void send(Packet<?> packet) {
+				sent.add(packet);
+			}
+		};
+		return sent;
+	}
+
+	/** The beam's sparks sent so far within half a block of {@code at}. */
+	private static long sparks(List<Packet<?>> sent, Vec3 at) {
+		return sent.stream().filter(packet -> packet instanceof ClientboundLevelParticlesPacket particles
+				&& particles.particle().getType() == PortalGun.PORTAL_SPARK
+				&& new Vec3(particles.x(), particles.y(), particles.z()).distanceTo(at) < 0.5).count();
+	}
+
+	private static Vec3 vector(ProjectileRule.Point point) {
+		return new Vec3(point.x(), point.y(), point.z());
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
+	}
 }
