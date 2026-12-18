@@ -14,6 +14,6 @@ public final class PortalGunTurretsClient {
 	/** Nothing is drawn yet, but a type with no renderer would stop the client. */
 	public static void register() {
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PortalGunTurrets.TEST_TURRET, NoopRenderer::new);
-		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PortalGunTurrets.TURRET_BULLET, NoopRenderer::new);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PortalGunTurrets.TURRET_BULLET, TurretBulletRenderer::new);
 	}
 }
