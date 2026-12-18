@@ -300,6 +300,12 @@ public final class PortalGunActions {
 	public static void onDisconnect(ServerGamePacketListenerImpl handler, MinecraftServer server) {
 		SENT.remove(handler.getPlayer().getUUID());
 		LAST_SHOT.remove(handler.getPlayer().getUUID());
-		MOON_SHOTS.remove(handler.getPlayer().getUUID());
+		MoonShot shot = MOON_SHOTS.remove(handler.getPlayer().getUUID());
+		if (shot != null) {
+			// The countdown was the player's; a side another player's shot awaits too stays awaited.
+			ServerLevel level = server.overworld();
+			shot.sides().stream().filter(side -> MOON_SHOTS.values().stream().noneMatch(other -> other.sides().contains(side)))
+					.forEach(side -> PortalNetwork.of(level).forgetMoon(side));
+		}
 	}
 }

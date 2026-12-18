@@ -212,6 +212,11 @@ public final class PortalNetwork extends SavedData {
 		awaited.add(side);
 	}
 
+	/** {@code side} no longer awaits its moon portal: the shot's countdown is gone. */
+	void forgetMoon(Side side) {
+		awaited.remove(side);
+	}
+
 	/** Opens the moon portal of {@code side} if it is still awaited. */
 	void openAwaitedMoon(ServerLevel level, Side side) {
 		if (awaited.remove(side)) {
@@ -399,10 +404,11 @@ public final class PortalNetwork extends SavedData {
 	/**
 	 * Closes every open portal of the dimension without a sound (a spawner's cells stay) and opens
 	 * those of {@code snapshot} on their cells again, linked; one whose cells no longer take a portal
-	 * stays closed.
+	 * stays closed. A moon portal still counting down opens no more: the snapshot holds what was open.
 	 */
 	public void restore(ServerLevel level, Snapshot snapshot) {
 		this.level = level;
+		awaited.clear();
 		for (LinkRule.Entry<Portal> entry : rule.entries()) {
 			close(level, entry.key(), entry.colour(), entry.portal(), null);
 		}
