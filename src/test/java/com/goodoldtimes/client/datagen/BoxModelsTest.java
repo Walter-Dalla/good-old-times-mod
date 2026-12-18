@@ -78,6 +78,19 @@ class BoxModelsTest {
 				""", BoxModels.unwrapped("#resource", new int[] {2, 0, 2}, new int[] {12, 16, 6}, List.of(), List.of()));
 	}
 
+	@Test
+	void tintedModelTintsEveryFaceOfEveryElement() {
+		JsonObject model = BoxModels.model(BoxModels.BLOCK, BoxModels.textures("s", "m:s"), List.of(
+				BoxModels.element(new int[] {0, 0, 0}, new int[] {1, 1, 1}, Map.of("up", "#s")),
+				BoxModels.element(new int[] {1, 1, 1}, new int[] {2, 2, 2}, Map.of("down", "#s", "north", "#s"))));
+		assertJson("""
+				{"parent": "minecraft:block/block", "textures": {"s": "m:s"}, "elements": [
+					{"from": [0, 0, 0], "to": [1, 1, 1], "faces": {"up": {"texture": "#s", "tintindex": 0}}},
+					{"from": [1, 1, 1], "to": [2, 2, 2], "faces": {
+						"down": {"texture": "#s", "tintindex": 0}, "north": {"texture": "#s", "tintindex": 0}}}]}
+				""", BoxModels.tinted(model, 0));
+	}
+
 	private static void assertJson(String expected, JsonObject actual) {
 		assertEquals(JsonParser.parseString(expected).toString(), actual.toString());
 	}

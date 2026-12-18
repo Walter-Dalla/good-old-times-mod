@@ -1,7 +1,12 @@
 package com.goodoldtimes.client.portalgun;
 
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
 import com.goodoldtimes.portalgun.CubeEntity;
 import com.goodoldtimes.portalgun.PortalGunCubes;
+import com.goodoldtimes.portalgun.rule.CubeRule.Kind;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -13,9 +18,11 @@ import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.phys.AABB;
 import org.joml.Quaternionf;
 
@@ -24,15 +31,22 @@ import org.joml.Quaternionf;
  * model of its kind, the size of its box: 0.925 free, the stored size inside a vent. It is turned by
  * its yaw, its lens looking where the cube looks, and then rolled by {@link CubeEntity#pitch()}
  * around the diagonal between its right and its back, as the original rolled it. A lit prism cube is
- * drawn at full brightness.
+ * drawn at full brightness, a bouncy cube tinted cyan as the original's.
  */
 public class CubeRenderer extends EntityRenderer<CubeEntity, CubeRenderer.State> {
 	/** The original's shadow under a cube. */
 	private static final float SHADOW = 0.5F;
 	/** The roll's axis, in the cube's own turn: the horizontal diagonal. */
 	private static final float DIAGONAL = (float) Math.sqrt(0.5);
+	/**
+	 * A bouncy cube's tint, the original's cyan 0x2992D3 at 1.5, each channel stopped at full. The
+	 * original also drew it at 0.98 opacity; an item model is drawn opaque, so that is left out.
+	 */
+	static final int BOUNCY_TINT = 0xFF3DDBFF;
 
 	private final ItemModelResolver itemModelResolver;
+	private final Map<Kind, ItemStack> plain = new EnumMap<>(Kind.class);
+	private final Map<Kind, ItemStack> bouncy = new EnumMap<>(Kind.class);
 
 	public CubeRenderer(EntityRendererProvider.Context context) {
 		super(context);
@@ -57,11 +71,23 @@ public class CubeRenderer extends EntityRenderer<CubeEntity, CubeRenderer.State>
 	@Override
 	public void extractRenderState(CubeEntity cube, State state, float partialTick) {
 		super.extractRenderState(cube, state, partialTick);
-		itemModelResolver.updateForNonLiving(state.item, new ItemStack(PortalGunCubes.cube(cube.kind())), ItemDisplayContext.NONE, cube);
+		itemModelResolver.updateForNonLiving(state.item, stack(cube.kind(), cube.isBouncy()), ItemDisplayContext.NONE, cube);
 		state.lit = cube.isLit();
 		state.stored = cube.isStored();
 		state.yaw = cube.getYRot(partialTick);
 		state.roll = cube.pitch();
+	}
+
+	/** The item of {@code kind}, carrying the bouncy tint in its custom model data when {@code bouncy}. */
+	private ItemStack stack(Kind kind, boolean isBouncy) {
+		if (!isBouncy) {
+			return plain.computeIfAbsent(kind, k -> new ItemStack(PortalGunCubes.cube(k)));
+		}
+		return bouncy.computeIfAbsent(kind, k -> {
+			ItemStack stack = new ItemStack(PortalGunCubes.cube(k));
+			stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), List.of(), List.of(BOUNCY_TINT)));
+			return stack;
+		});
 	}
 
 	@Override

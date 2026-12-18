@@ -90,6 +90,16 @@ public final class BoxModels {
 		return element(from, new int[] {from[0] + w, from[1] + h, from[2] + d}, faces, uvs, culled);
 	}
 
+	/** {@code model} with every face of every element tinted by the item's tint {@code index}; returns the same object. */
+	public static JsonObject tinted(JsonObject model, int index) {
+		for (var element : model.getAsJsonArray("elements")) {
+			for (var face : element.getAsJsonObject().getAsJsonObject("faces").entrySet()) {
+				face.getValue().getAsJsonObject().addProperty("tintindex", index);
+			}
+		}
+		return model;
+	}
+
 	/** The faces of a box with {@code side} on the four horizontal ones. */
 	public static Map<String, String> faces(String down, String up, String side) {
 		Map<String, String> faces = new HashMap<>();

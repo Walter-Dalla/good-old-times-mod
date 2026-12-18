@@ -34,6 +34,24 @@ class PortalGunCubesDataTest {
 		return read(RECIPES.resolve(name + ".json"));
 	}
 
+	/** A bouncy cube is tinted through its item: every face takes tint 0, from the stack's custom model data, white without it. */
+	@Test
+	void cubeItemsTakeTheirTintFromTheStack() throws IOException {
+		Path assets = Path.of("src/main/generated/assets/good-old-times");
+		for (String cube : List.of("weight_cube", "friendly_cube", "prism_cube")) {
+			JsonObject model = read(assets.resolve("items/" + cube + ".json")).getAsJsonObject("model");
+			JsonObject tint = model.getAsJsonArray("tints").get(0).getAsJsonObject();
+			assertEquals("minecraft:custom_model_data", tint.get("type").getAsString(), cube);
+			assertEquals(-1, tint.get("default").getAsInt(), cube);
+			JsonObject faces = read(assets.resolve("models/item/" + cube + ".json")).getAsJsonArray("elements").get(0).getAsJsonObject()
+					.getAsJsonObject("faces");
+			assertEquals(6, faces.size(), cube);
+			for (String face : faces.keySet()) {
+				assertEquals(0, faces.getAsJsonObject(face).get("tintindex").getAsInt(), cube + " " + face);
+			}
+		}
+	}
+
 	private static void assertGivesOne(String item, JsonObject recipe) {
 		JsonObject result = recipe.getAsJsonObject("result");
 		assertEquals("good-old-times:" + item, result.get("id").getAsString());
