@@ -944,9 +944,11 @@ public class PortalGunEnergyGameTests {
 			if (marks[1] < 0 || !pellet.isRemoved()) {
 				return;
 			}
+			// Exact: in each tick the pellet counts before the emitter's beam sets it back, so the last
+			// tick with a beam leaves it at the beam's count, and the fade runs out that many ticks later.
 			long gap = helper.getTick() - marks[1];
 			int left = PelletRule.FADE - PelletRule.BEAM_FADE;
-			check(helper, Math.abs(gap - left) <= 1, "the pellet ended " + gap + " ticks after the beam, not " + left);
+			check(helper, gap == left, "the pellet ended " + gap + " ticks after the beam, not " + left);
 			helper.succeed();
 		});
 	}
