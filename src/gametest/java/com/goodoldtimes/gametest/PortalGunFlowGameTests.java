@@ -241,6 +241,63 @@ public class PortalGunFlowGameTests {
 				.thenSucceed();
 	}
 
+	/**
+	 * The flow of {@link #leverToLandedCube}, with every block entity and every entity of it saved and
+	 * loaded once while the pellet flies and the vent is still closed, and again half-way through the
+	 * vent's cycle. The pellet keeps its bounces and its launcher, the catcher stays on, and the vent,
+	 * whose cycle is not saved, waits idle with its released cube until the test gives it a new signal:
+	 * then that cube goes and the next one is thrown.
+	 */
+	@GameTest(structure = FLOW_AREA, maxTicks = 300)
+	public void everyDeviceGoesOnAfterASaveInTheMiddle(GameTestHelper helper) {
+		buildFlow(helper);
+		long[] opened = {-1};
+		UUID[] first = {null};
+		helper.startSequence()
+				.thenExecuteAfter(1, () -> helper.pullLever(LEVER))
+				.thenWaitUntil(() -> {
+					List<PelletEntity> pellets = flowEntities(helper, PelletEntity.class);
+					check(helper, pellets.size() == 1, pellets.size() + " pellets");
+					check(helper, helper.relativeVec(pellets.getFirst().position()).z > LAUNCHER.getZ() + 2.0, "the pellet is still near the launcher");
+				})
+				.thenExecute(() -> {
+					check(helper, !helper.getBlockState(VENT).getValue(CubeVentBlock.OPEN), "the vent opened before the pellet arrived");
+					PelletEntity pellet = flowEntities(helper, PelletEntity.class).getFirst();
+					CompoundTag before = save(helper, pellet);
+					reloadFlow(helper);
+					PelletEntity loaded = flowEntities(helper, PelletEntity.class).getFirst();
+					check(helper, loaded != pellet, "the pellet was not loaded again");
+					CompoundTag after = save(helper, loaded);
+					for (String key : List.of("launcher", "bounces")) {
+						check(helper, before.get(key) != null && before.get(key).equals(after.get(key)), key + ": " + before.get(key) + " became " + after.get(key));
+					}
+				})
+				.thenWaitUntil(() -> check(helper, helper.getBlockState(VENT).getValue(CubeVentBlock.OPEN), "the vent is closed"))
+				.thenExecute(() -> opened[0] = helper.getTick())
+				.thenExecuteAfter(CubeRule.Vent.REFILL_AT / 2, () -> {
+					check(helper, helper.getTick() - opened[0] < CubeRule.Vent.REFILL_AT, "the vent's cycle is over");
+					List<CubeEntity> released = released(helper);
+					check(helper, released.size() == 1, "released " + released);
+					first[0] = released.getFirst().getUUID();
+					reloadFlow(helper);
+				})
+				.thenExecuteAfter(5, () -> {
+					helper.assertBlockProperty(CATCHER, FaceDeviceBlock.ACTIVE, true);
+					CompoundTag catcher = helper.getBlockEntity(CATCHER, BlockEntity.class).saveCustomOnly(helper.getLevel().registryAccess());
+					check(helper, catcher.getBooleanOr("active", false), "the catcher saved " + catcher);
+					check(helper, !helper.getBlockState(VENT).getValue(CubeVentBlock.OPEN), "the vent goes on with its cycle");
+					List<CubeEntity> released = released(helper);
+					check(helper, released.size() == 1 && released.getFirst().getUUID().equals(first[0]), "released " + released);
+					helper.setBlock(DUST, Blocks.AIR);
+				})
+				.thenExecuteAfter(3, () -> helper.setBlock(DUST, dust(Direction.EAST, Direction.WEST)))
+				.thenWaitUntil(() -> {
+					check(helper, released(helper).stream().noneMatch(cube -> cube.getUUID().equals(first[0])), "the first cube is still there");
+					checkFlowEnded(helper);
+				})
+				.thenSucceed();
+	}
+
 	/** Builds the flow of {@link #leverToLandedCube}, every device but the lever's pull. */
 	private static void buildFlow(GameTestHelper helper) {
 		floor(helper, Blocks.STONE);
