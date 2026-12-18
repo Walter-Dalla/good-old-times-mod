@@ -710,6 +710,28 @@ public class PortalGunGrabGameTests {
 		});
 	}
 
+	/** A second shot at the moon during the countdown does not restart it: the portal opens when the first one ends. */
+	@GameTest(maxTicks = 100, skyAccess = true)
+	public void secondShotDoesNotRestartTheCountdown(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		ServerPlayer player = moonShooter(helper, "moonTwice");
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "moonTwice");
+		ground(helper, network, key, PortalColour.ORANGE);
+		atTime(level, ClockTimeMarkers.MIDNIGHT, () -> fire(helper, player, PortalColour.BLUE));
+		int later = 20;
+		helper.runAfterDelay(later, () -> {
+			atTime(level, ClockTimeMarkers.MIDNIGHT, () -> fire(helper, player, PortalColour.BLUE));
+			check(helper, shots(helper, player).size() >= 1, "no second shot left");
+			helper.runAfterDelay(MoonRule.COUNTDOWN - later + 2, () -> {
+				int mask = network.mask(key);
+				network.closeKey(level, key);
+				check(helper, mask == 3, "not open when the first countdown ended: mask " + mask);
+				helper.succeed();
+			});
+		});
+	}
+
 	/** The gun's reset between the shot and the opening: no moon portal opens. */
 	@GameTest(maxTicks = 100, skyAccess = true)
 	public void resetDuringTheCountdownForgetsTheMoonPortal(GameTestHelper helper) {
@@ -930,6 +952,26 @@ public class PortalGunGrabGameTests {
 			helper.succeedWhen(() -> {
 				check(helper, grabbed.isRemoved() && blocks(helper, Blocks.GOLD_BLOCK) == 1, "gold blocks " + blocks(helper, Blocks.GOLD_BLOCK));
 				check(helper, items(helper).isEmpty(), "items dropped: " + items(helper));
+			});
+		});
+	}
+
+	/** A pulled block taken beyond 7.5 blocks of the cell is let go, and falls. */
+	@GameTest(maxTicks = 200)
+	public void blockTakenBeyondTheRadiusIsLetGo(GameTestHelper helper) {
+		PortalNetwork network = PortalNetwork.of(helper.getLevel());
+		ChannelKey key = moonLinkedGround(helper, network, "moonTooFar");
+		BlockPos gold = new BlockPos(3, 6, 4);
+		helper.setBlock(gold, Blocks.GOLD_BLOCK);
+		whenLifted(helper, gold, grabbed -> {
+			boolean pulled = grabbed.isPulled();
+			grabbed.setPos(helper.absoluteVec(new Vec3(3.5, 2.5 + MoonRule.RADIUS + 2.0, 4.5)));
+			helper.runAfterDelay(2, () -> {
+				boolean after = grabbed.isPulled();
+				network.closeKey(helper.getLevel(), key);
+				grabbed.discard();
+				check(helper, pulled && !after, "pulled before " + pulled + ", after " + after);
+				helper.succeed();
 			});
 		});
 	}
@@ -1170,6 +1212,29 @@ public class PortalGunGrabGameTests {
 			remove(helper, player);
 			helper.succeed();
 		}));
+	}
+
+	/** Without a respawn point of their own, the world's counts: within eight blocks it closes the moon portal too. */
+	@GameTest(maxTicks = 40)
+	public void moonPortalClosesWhenTheWorldsSpawnIsBesideIt(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		PortalNetwork network = PortalNetwork.of(level);
+		ChannelKey key = moonLinkedGround(helper, network, "moonWorldSpawn");
+		ServerPlayer player = arriving(helper, 0);
+		player.setRespawnPosition(null, false);
+		LevelData.RespawnData before = level.getRespawnData();
+		level.setRespawnData(LevelData.RespawnData.of(level.dimension(), helper.absolutePos(new BlockPos(3, 7, 4)), 0.0F, 0.0F));
+		helper.runAfterDelay(3, () -> {
+			level.setRespawnData(before);
+			guarded(helper, player, () -> {
+				int mask = network.mask(key);
+				network.closeKey(level, key);
+				check(helper, player.isDeadOrDying(), "health " + player.getHealth());
+				check(helper, mask == PortalColour.ORANGE.bit(), "mask " + mask);
+				remove(helper, player);
+				helper.succeed();
+			});
+		});
 	}
 
 	/** A player damage can reach, in the portal of {@link #ground}, whose respawn point is {@code away} blocks above it. */
