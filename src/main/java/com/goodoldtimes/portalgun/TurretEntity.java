@@ -1,7 +1,10 @@
 package com.goodoldtimes.portalgun;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
@@ -54,6 +57,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -98,6 +102,9 @@ public class TurretEntity extends Mob {
 
 	private TurretCycle.State state = TurretCycle.State.NEW;
 	/** What it shoots at, as the last look found it: it may have died or left since. */
+	/** Server thread only; a level that is gone leaves with its key. */
+	private static final Map<ServerLevel, PortalsByChunk> PORTALS_BY_CHUNK = new WeakHashMap<>();
+
 	private @Nullable Entity target;
 	/** With a target seen through a portal, the point of that portal the head looks at. */
 	private @Nullable Point throughPortal;
@@ -394,9 +401,8 @@ public class TurretEntity extends Mob {
 	 * Takes as target the creature with the shortest way through a linked pair of wall portals, if that
 	 * is shorter than {@code direct}. Floor and ceiling portals are not looked through.
 	 *
-	 * <p>Cost: once in {@link TurretRule#SCAN_PERIOD} ticks, the block entities of the loaded chunks that
-	 * the range touches, at most 16; the link and the two sights are asked only of a portal in range.
-	 * No chunk is loaded for it.
+	 * <p>Cost: the portals come from {@link #wallPortalsNear}; the link and the two sights are asked only
+	 * of a portal in range. No chunk is loaded for it: a link whose exit chunk is not loaded is passed by.
 	 */
 	private void lookThroughPortals(ServerLevel level, double direct) {
 		Point feet = point(position());
@@ -430,25 +436,44 @@ public class TurretEntity extends Mob {
 		}
 	}
 
-	/** The lower cells of the linked wall portals of the loaded chunks in range. */
+	/**
+	 * The lower cells of the linked wall portals of the loaded chunks the range touches, at most 16.
+	 *
+	 * <p>Cost: every turret looks on the same tick of {@link TurretRule#SCAN_PERIOD}, and the cells of
+	 * a chunk are kept for that tick ({@link #PORTALS_BY_CHUNK}): the block entities of a chunk are
+	 * walked once per scan whatever the number of turrets near it, and only for chunks near a turret.
+	 */
 	private List<BlockPos> wallPortalsNear(ServerLevel level) {
 		AABB reach = AABB.ofSize(position(), 2.0 * TurretRule.RANGE, 2.0 * TurretRule.RANGE, 2.0 * TurretRule.RANGE);
+		PortalsByChunk known = PORTALS_BY_CHUNK.get(level);
+		if (known == null || known.tick() != level.getGameTime()) {
+			known = new PortalsByChunk(level.getGameTime(), new HashMap<>());
+			PORTALS_BY_CHUNK.put(level, known);
+		}
 		List<BlockPos> cells = new ArrayList<>();
 		for (int x = SectionPos.blockToSectionCoord(reach.minX); x <= SectionPos.blockToSectionCoord(reach.maxX); x++) {
 			for (int z = SectionPos.blockToSectionCoord(reach.minZ); z <= SectionPos.blockToSectionCoord(reach.maxZ); z++) {
 				LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
-				if (chunk == null) {
-					continue;
-				}
-				for (BlockEntity entity : chunk.getBlockEntities().values()) {
-					if (entity instanceof PortalBlockEntity portal && portal.linked() && portal.plane().set() == PortalPlane.WALL
-							&& !portal.plane().top()) {
-						cells.add(portal.getBlockPos());
-					}
+				if (chunk != null) {
+					cells.addAll(known.cells().computeIfAbsent(ChunkPos.pack(x, z), key -> wallPortalsOf(chunk)));
 				}
 			}
 		}
 		return cells;
+	}
+
+	private static List<BlockPos> wallPortalsOf(LevelChunk chunk) {
+		List<BlockPos> cells = new ArrayList<>();
+		for (BlockEntity entity : chunk.getBlockEntities().values()) {
+			if (entity instanceof PortalBlockEntity portal && portal.linked() && portal.plane().set() == PortalPlane.WALL && !portal.plane().top()) {
+				cells.add(portal.getBlockPos());
+			}
+		}
+		return cells;
+	}
+
+	/** The wall portal cells found in each chunk on one tick, by {@link ChunkPos#pack}. */
+	private record PortalsByChunk(long tick, Map<Long, List<BlockPos>> cells) {
 	}
 
 	/**
