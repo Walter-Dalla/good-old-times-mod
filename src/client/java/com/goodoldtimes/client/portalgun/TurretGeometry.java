@@ -65,11 +65,13 @@ public final class TurretGeometry {
 	public record Part(String name, float pivotX, float pivotY, float pivotZ, float xRot, float yRot, float zRot, List<Box> boxes) {
 	}
 
-	/** The body, the eye and the legs, which stand still. */
+	/** The body and the legs stand still. */
 	public static final Part BODY = new Part("body", 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, List.of(
 			new Box("shell", -2.5F, 7.0F, -2.5F, 5, 11, 5, 0, 0),
 			new Box("crown", -1.5F, 6.0F, -1.5F, 3, 1, 3, 20, 0),
-			new Box("base", -1.5F, 18.0F, -1.5F, 3, 1, 3, 32, 0),
+			new Box("base", -1.5F, 18.0F, -1.5F, 3, 1, 3, 32, 0)));
+	/** The eye stands still too, a part of its own: a bouncy turret's tint leaves it out, as the original's. */
+	public static final Part EYE = new Part("eye", 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, List.of(
 			new Box("eye", -1.5F, EYE_Y - 1.5F, -3.0F, 3, 3, 1, 44, 0)));
 	public static final Part LEFT_LEG = leg("left_leg", 1.2F, -1.0F, -LEG_TILT, 0.0F, -LEG_TILT, 0);
 	public static final Part RIGHT_LEG = leg("right_leg", -1.2F, -1.0F, -LEG_TILT, 0.0F, LEG_TILT, 4);
@@ -80,7 +82,7 @@ public final class TurretGeometry {
 	public static final Part RIGHT_PANEL = panel("right_panel", -1.0F, 22, 44);
 
 	/** Every part, in the order the model adds them. */
-	public static final List<Part> PARTS = List.of(BODY, LEFT_LEG, RIGHT_LEG, BACK_LEG, LEFT_PANEL, RIGHT_PANEL);
+	public static final List<Part> PARTS = List.of(BODY, EYE, LEFT_LEG, RIGHT_LEG, BACK_LEG, LEFT_PANEL, RIGHT_PANEL);
 
 	private static Part leg(String name, float x, float z, float xRot, float yRot, float zRot, int u) {
 		return new Part(name, x, 18.0F, z, xRot, yRot, zRot, List.of(new Box(name, -0.5F, 0.0F, -0.5F, 1, 6, 1, u, 16)));

@@ -17,7 +17,8 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 /**
  * The turret's model, built from {@link TurretGeometry}: the body, eye and legs stand still, the two
- * side panels slide out with the opening and turn with the head's yaw and pitch.
+ * side panels slide out with the opening and turn with the head's yaw and pitch. The renderer draws it
+ * twice from two bakes: once without the eye, tinted when bouncy, and once the eye alone, never tinted.
  */
 public class TurretModel extends EntityModel<TurretModel.State> {
 	public static final ModelLayerLocation LAYER = new ModelLayerLocation(GoodOldTimes.id("test_turret"), "main");
@@ -35,10 +36,17 @@ public class TurretModel extends EntityModel<TurretModel.State> {
 		float partialTick;
 	}
 
-	public TurretModel(ModelPart root) {
+	/**
+	 * @param eyeOnly the model of the eye alone, drawn without the bouncy tint; otherwise everything
+	 *                but the eye
+	 */
+	public TurretModel(ModelPart root, boolean eyeOnly) {
 		super(root);
 		this.leftPanel = root.getChild(TurretGeometry.LEFT_PANEL.name());
 		this.rightPanel = root.getChild(TurretGeometry.RIGHT_PANEL.name());
+		for (Part part : TurretGeometry.PARTS) {
+			root.getChild(part.name()).visible = (part == TurretGeometry.EYE) == eyeOnly;
+		}
 	}
 
 	/** Registers the model's layer; called once by the client entrypoint. */

@@ -10,9 +10,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
@@ -23,7 +27,7 @@ import org.joml.Vector3f;
 
 /**
  * Draws a turret ({@code docs/modpack/portal-gun-torretas.md}): {@link TurretModel} in the skin of its
- * kind, the body on its own yaw and the panels on the head's, a bouncy one tinted cyan. A dying one
+ * kind, the body on its own yaw and the panels on the head's, a bouncy one tinted cyan but for its eye. A dying one
  * tips over as any creature does. No name tag.
  * <p>
  * A guard or faulty turret that lives, does not bounce and is not held shows its laser sight, as the original's: a
@@ -47,7 +51,25 @@ public class TurretRenderer extends MobRenderer<TurretEntity, TurretRenderer.Sta
 	private static final float LASER_WIDTH = 0.025F;
 
 	public TurretRenderer(EntityRendererProvider.Context context) {
-		super(context, new TurretModel(context.bakeLayer(TurretModel.LAYER)), SHADOW);
+		super(context, new TurretModel(context.bakeLayer(TurretModel.LAYER), false), SHADOW);
+		addLayer(new EyeLayer(this, new TurretModel(context.bakeLayer(TurretModel.LAYER), true)));
+	}
+
+	/** The eye, drawn in the skin with no tint: a bouncy turret's cyan leaves it out, as the original's. */
+	private static final class EyeLayer extends RenderLayer<State, TurretModel> {
+		private final TurretModel eye;
+
+		EyeLayer(RenderLayerParent<State, TurretModel> parent, TurretModel eye) {
+			super(parent);
+			this.eye = eye;
+		}
+
+		@Override
+		public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, State state, float yRot, float xRot) {
+			Identifier skin = skin(state.kind);
+			collector.submitModel(eye, state, poseStack, eye.renderType(skin), light, LivingEntityRenderer.getOverlayCoords(state, 0.0F),
+					state.outlineColor);
+		}
 	}
 
 	/** The kind, whether it bounces, and the laser's two ends from the turret's feet when it shows. */
@@ -72,7 +94,8 @@ public class TurretRenderer extends MobRenderer<TurretEntity, TurretRenderer.Sta
 		state.retraction = turret.retraction();
 		state.previousRetraction = turret.previousRetraction();
 		state.partialTick = partialTick;
-		float bodyYaw = turret.bodyYaw();
+		// The client turns its body to the synced yaw each tick: between two ticks it is drawn on the way.
+		float bodyYaw = Mth.rotLerp(partialTick, turret.yBodyRotO, turret.yBodyRot);
 		float headYaw = turret.getYRot(partialTick);
 		state.bodyRot = bodyYaw;
 		state.yRot = TurretGeometry.headYaw(bodyYaw, headYaw);
@@ -125,7 +148,11 @@ public class TurretRenderer extends MobRenderer<TurretEntity, TurretRenderer.Sta
 
 	@Override
 	public Identifier getTextureLocation(State state) {
-		return switch (state.kind) {
+		return skin(state.kind);
+	}
+
+	private static Identifier skin(Kind kind) {
+		return switch (kind) {
 			case GUARD -> GUARD;
 			case SINGING -> SINGING;
 			case FAULTY -> FAULTY;
