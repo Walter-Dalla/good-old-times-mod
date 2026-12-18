@@ -20,6 +20,7 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.color.item.CustomModelDataSource;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
@@ -131,10 +132,13 @@ final class PortalGunCubesData {
 
 	/**
 	 * The vent is a full cube, hollow from below while open. The cubes' items are full cubes, the
-	 * prism's lens on the north face; the vents' and the discs are flat; the radio's is a box half a block wide in the
+	 * prism's lens on the north face, tinted by the stack; the vents' and the discs are flat; the radio's is a box half a block wide in the
 	 * middle, its front to the north.
 	 */
 	static final class Models extends FabricModelProvider {
+		/** Opaque white: the tint that leaves a face as it is. */
+		private static final int WHITE = 0xFFFFFFFF;
+
 		Models(FabricPackOutput output) {
 			super(output);
 		}
@@ -190,9 +194,16 @@ final class PortalGunCubesData {
 					List.of(BoxModels.element(new int[] {4, 4, 4}, new int[] {12, 12, 12}, faces, uvs, List.of())));
 		}
 
+		/**
+		 * Every face takes tint 0 from the stack's custom model data, white when it has none: the cube's
+		 * renderer gives a bouncy cube the original's cyan that way.
+		 */
 		private static void cube(ItemModelGenerators generators, Item item, String name, String front) {
 			String side = texture(name);
-			model(generators, item, name, BoxModels.cube(side, side, texture(front), side, side, side));
+			Identifier id = GoodOldTimes.id("item/" + name);
+			JsonObject json = BoxModels.tinted(BoxModels.cube(side, side, texture(front), side, side, side), 0);
+			generators.modelOutput.accept(id, () -> json);
+			generators.itemModelOutput.accept(item, ItemModelUtils.tintedModel(id, new CustomModelDataSource(0, WHITE)));
 		}
 
 		private static String texture(String name) {
