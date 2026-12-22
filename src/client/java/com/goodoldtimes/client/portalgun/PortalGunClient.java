@@ -38,5 +38,6 @@ public final class PortalGunClient {
 		PortalGunPelletClient.register();
 		PortalGunBeamClient.register();
 		PortalGunTurretsClient.register();
+		PortalView.register();
 	}
 }

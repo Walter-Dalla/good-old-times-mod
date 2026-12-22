@@ -39,7 +39,8 @@ import net.minecraft.world.phys.Vec3;
  * portal's colour and unlit. The cell shows its half of {@code portal_unlinked.png} while the
  * portal has no partner, else its half of the current frame of {@code portal_linked.png}. To a
  * player holding a gun of the portal's pair, a portal hidden behind blocks also shows its outline
- * through them. The view of the other side is not drawn here.
+ * through them. When {@link PortalView} holds the view through the linked portal for this cell,
+ * that image replaces the linked texture (prototype, lane proto of portalgun-view).
  */
 public class PortalRenderer implements BlockEntityRenderer<PortalBlockEntity, PortalRenderer.State> {
 	private static final Identifier UNLINKED = texture("portal_unlinked");
@@ -54,6 +55,8 @@ public class PortalRenderer implements BlockEntityRenderer<PortalBlockEntity, Po
 	/** Alpha of the portal and of its outline seen through blocks, as the original's. */
 	private static final int SURFACE_ALPHA = (int) (0.98F * 255.0F);
 	private static final int OUTLINE_ALPHA = (int) (0.75F * 255.0F);
+	/** The view through the portal: untinted and opaque. */
+	private static final int VIEW_COLOUR = 0xFFFFFFFF;
 	/** Blocks from the camera to the cell's centre within which the portal is drawn. */
 	static final int VIEW_DISTANCE = 65;
 
@@ -85,6 +88,7 @@ public class PortalRenderer implements BlockEntityRenderer<PortalBlockEntity, Po
 		state.rgb = ColourRule.tint(ColourRule.rgb(key.channel(), colour, key.player()), ColourRule.GAIN_PORTAL);
 		state.linked = portal.linked();
 		state.frame = (int) (level.getGameTime() / TICKS_PER_FRAME % FRAMES);
+		state.view = state.linked ? PortalView.textureFor(portal) : null;
 		state.outline = hiddenFromHolder(level, portal.getBlockPos(), pair, state.plane, key, partialTicks);
 	}
 
@@ -160,7 +164,13 @@ public class PortalRenderer implements BlockEntityRenderer<PortalBlockEntity, Po
 		// The upper half of each texture is the top cell's.
 		float half = plane.top() ? 0.0F : 0.5F;
 		int surface = SURFACE_ALPHA << 24 | state.rgb;
-		if (state.linked) {
+		Identifier view = state.view;
+		if (view != null) {
+			// The view through the linked portal, unlit and opaque; the top cell shows the upper half. A
+			// render target's rows go from the bottom up, unlike a texture file's.
+			collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(view),
+					(pose, out) -> viewQuad(pose, out, 1.0F - half, 0.5F - half));
+		} else if (state.linked) {
 			float v0 = (state.frame + half) / FRAMES;
 			float v1 = v0 + 0.5F / FRAMES;
 			collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(LINKED),
@@ -191,13 +201,28 @@ public class PortalRenderer implements BlockEntityRenderer<PortalBlockEntity, Po
 		}
 	}
 
+	/**
+	 * The plane with the view's image. The render type still shades by the normal (a wall along x would
+	 * come out at 0.74 of the image), so every corner says it looks up, which is full light.
+	 */
+	private static void viewQuad(PoseStack.Pose pose, VertexConsumer out, float v0, float v1) {
+		corner(pose, out, -0.5F, 0.5F, 0.0F, v0, VIEW_COLOUR).setNormal(0.0F, 1.0F, 0.0F);
+		corner(pose, out, -0.5F, -0.5F, 0.0F, v1, VIEW_COLOUR).setNormal(0.0F, 1.0F, 0.0F);
+		corner(pose, out, 0.5F, -0.5F, 1.0F, v1, VIEW_COLOUR).setNormal(0.0F, 1.0F, 0.0F);
+		corner(pose, out, 0.5F, 0.5F, 1.0F, v0, VIEW_COLOUR).setNormal(0.0F, 1.0F, 0.0F);
+	}
+
 	private static void vertex(PoseStack.Pose pose, VertexConsumer out, float x, float y, float u, float v, int argb, float normalZ) {
-		out.addVertex(pose, x, y, -DEPTH)
+		corner(pose, out, x, y, u, v, argb).setNormal(pose, 0.0F, 0.0F, normalZ);
+	}
+
+	/** One corner of the plane, all but its normal. */
+	private static VertexConsumer corner(PoseStack.Pose pose, VertexConsumer out, float x, float y, float u, float v, int argb) {
+		return out.addVertex(pose, x, y, -DEPTH)
 				.setColor(argb)
 				.setUv(u, v)
 				.setOverlay(OverlayTexture.NO_OVERLAY)
-				.setLight(LightCoordsUtil.FULL_BRIGHT)
-				.setNormal(pose, 0.0F, 0.0F, normalZ);
+				.setLight(LightCoordsUtil.FULL_BRIGHT);
 	}
 
 	@Override
@@ -216,5 +241,7 @@ public class PortalRenderer implements BlockEntityRenderer<PortalBlockEntity, Po
 		public int frame;
 		/** Whether the outline is drawn through the blocks that hide the portal. */
 		public boolean outline;
+		/** The view through the linked portal ({@link PortalView}), drawn in place of the plane; null for the plane. */
+		public @Nullable Identifier view;
 	}
 }
