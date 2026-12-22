@@ -65,7 +65,7 @@ public final class PortalView {
 	}
 
 	private static boolean enabled = true;
-	private static char capture = 'A';
+	private static char capture = 'B';
 	/** Set while the world is drawn for the view: the frame hook does nothing then. */
 	private static boolean capturing;
 	private static @Nullable TextureTarget target;
