@@ -55,6 +55,11 @@ def gameTestUniverse = sharedMemory.isDirectory() && sharedMemory.canWrite()
 
 loom {
 	runs {
+		// Development runs make no sound: OpenAL Soft plays into its null output. The game's
+		// volume options are untouched, and the built jar is not affected.
+		configureEach {
+			environmentVariable 'ALSOFT_DRIVERS', 'null'
+		}
 		gameTest {
 			if (gameTestSelection != null) {
 				property 'fabric-api.gametest.filter', gameTestSelection.contains(':') ? gameTestSelection
