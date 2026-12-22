@@ -7,7 +7,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+
 import com.goodoldtimes.client.portalgun.PortalView;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.renderer.GameRenderer;
@@ -44,5 +47,12 @@ abstract class PortalViewTargetMixin {
 				state.levelRenderState.gameTime, state.levelRenderState.worldPartialTicks, state.optionsRenderState.menuBackgroundBlurriness,
 				state.levelRenderState.cameraRenderState.pos, state.optionsRenderState.textureFiltering == TextureFilteringMethod.RGSS);
 		lightmap.render(state.lightmapRenderState);
+	}
+
+	/** Capture B: the world is drawn straight into the view's own small target. */
+	@ModifyReturnValue(method = "mainRenderTarget", at = @At("RETURN"))
+	private RenderTarget goodOldTimes$captureTarget(RenderTarget main) {
+		RenderTarget view = PortalView.captureTarget();
+		return view == null ? main : view;
 	}
 }

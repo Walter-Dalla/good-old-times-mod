@@ -3,8 +3,11 @@ package com.goodoldtimes.gametest.client;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -15,12 +18,14 @@ import com.goodoldtimes.portalgun.PortalNetwork;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 
+import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -45,6 +50,14 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	private static final int GROUND = 64;
 	/** The block of the second wall the orange portal is opened on. */
 	private static final BlockPos ORANGE_HIT = new BlockPos(12, GROUND + 1, 0);
+	/** The block of the third wall, 60 blocks from the player, the orange portal is opened on. */
+	private static final BlockPos FAR_ORANGE_HIT = new BlockPos(60, GROUND + 1, 0);
+	/** Frames of G3 (each side), G4 and G5 (each side). */
+	private static final int SECTION_FRAMES = 200;
+	private static final int STABLE_FRAMES = 2000;
+	private static final int TIMED_FRAMES = 600;
+	/** The option's value for no frame limit. */
+	private static final int UNLIMITED_FRAMES = 260;
 	/** Frames drawn with the view on before a check reads the screen. */
 	private static final int VIEW_FRAMES = 40;
 	/** The longest wait for a number of frames, in ticks. */
@@ -56,6 +69,9 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	private static final int HOTBAR_ROWS = 40;
 	private static final int PIXEL_GAP = 16;
 	private static final double MAX_DIFFERENT = 0.005;
+
+	/** In the client's run directory, build/run/clientGameTest. */
+	private static final Path MEASUREMENTS = Path.of("portal-view-measurements.txt");
 
 	/** The scene's places, worked out once the world is open. */
 	private record Scene(int ground, BlockPos blueCell, BlockPos blueTop, BlockPos orangeCell) {
@@ -70,19 +86,158 @@ public class PortalViewClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		context.runOnClient(client -> PortalView.setEnabled(false));
+		context.runOnClient(client -> {
+			PortalView.setEnabled(false);
+			// The frame times are the machine's, not the limiter's (without input the game falls to 30 frames a second).
+			client.options.enableVsync().set(false);
+			client.options.framerateLimit().set(UNLIMITED_FRAMES);
+			client.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
+		});
+		report("backend", context.computeOnClient(client -> RenderSystem.getDevice().getDeviceInfo().backendName() + ", "
+				+ RenderSystem.getDevice().getDeviceInfo().name()));
+		deleteMeasurements();
+		for (char capture : new char[] {'A', 'B'}) {
+			measure(context, capture);
+		}
+		writeMeasurements();
+		if (!passes('A') && !passes('B')) {
+			throw new AssertionError("no capture met G1 to G4: " + results);
+		}
+	}
+
+	/** Every check for one capture, in a world of its own: G4 ends by leaving it. */
+	private void measure(ClientGameTestContext context, char capture) {
+		boolean stable;
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Scene scene = build(context, world);
 			int[] wool = woolColour(context, world, scene);
 			lookAtBluePortal(context, world, scene);
 			planeIsNotTheView(context, wool);
 			context.waitTicks(VIGNETTE_TICKS);
-			mainViewUntouched(context, scene, 'A');
-			viewShowsTheOtherSide(context, world, scene, wool, 'A');
+			mainViewUntouched(context, scene, capture);
+			viewShowsTheOtherSide(context, world, scene, wool, capture);
+			if (!"pass".equals(results.get("g1_" + capture)) || !"pass".equals(results.get("g2_" + capture))) {
+				context.runOnClient(client -> PortalView.setEnabled(false));
+				return;
+			}
+			sectionsKept(context, capture);
+			frameTime(context, capture, "g5_");
+			farPortal(context, world, capture);
+			stable = stableOverFrames(context, world, scene);
 		}
-		boolean shown = "pass".equals(results.get("g1_A")) && "pass".equals(results.get("g2_A"));
-		if (!shown) {
-			throw new AssertionError("no capture met G1 and G2: " + results);
+		waitFrames(context, VIEW_FRAMES);
+		int left = context.computeOnClient(client -> PortalView.liveTargets());
+		report("g4_" + capture, stable && left == 0 ? "pass" : "fail");
+		report("g4_" + capture + "_detail", "one target after " + STABLE_FRAMES + " frames: " + stable + ", targets after leaving the world: " + left);
+		context.runOnClient(client -> PortalView.setEnabled(false));
+	}
+
+	private boolean passes(char capture) {
+		for (int criterion = 1; criterion <= 4; criterion++) {
+			if (!"pass".equals(results.get("g" + criterion + "_" + capture))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** G3: the frame drawn for the player keeps as many terrain sections with the view on as with it off. */
+	private void sectionsKept(ClientGameTestContext context, char capture) {
+		int off = sections(context, false);
+		int on = sections(context, true);
+		report("g3_" + capture, off == on ? "pass" : "fail");
+		report("g3_" + capture + "_detail", "off=" + off + " on=" + on);
+	}
+
+	/** Sections drawn by the main frame, after {@link #SECTION_FRAMES} frames with the view on or off. */
+	private static int sections(ClientGameTestContext context, boolean view) {
+		context.runOnClient(client -> PortalView.setEnabled(view));
+		waitFrames(context, SECTION_FRAMES);
+		return context.computeOnClient(client -> client.levelExtractor.countRenderedSections());
+	}
+
+	/** G5, only measured: mean frame time with the view off and on, and their ratio. */
+	private void frameTime(ClientGameTestContext context, char capture, String prefix) {
+		double off = meanFrame(context, false);
+		double on = meanFrame(context, true);
+		// The view-off time is measured beside each capture; the plain name is the one beside capture A.
+		report(capture == 'A' ? prefix + "off_ms" : prefix + "off_beside_" + capture + "_ms", millis(off));
+		report(prefix + capture + "_ms", millis(on));
+		report(prefix + capture + "_ratio", String.format(Locale.ROOT, "%.2f", on / off));
+	}
+
+	private static double meanFrame(ClientGameTestContext context, boolean view) {
+		context.runOnClient(client -> PortalView.setEnabled(view));
+		waitFrames(context, VIEW_FRAMES);
+		context.runOnClient(client -> PortalView.resetFrameClock());
+		waitFrames(context, TIMED_FRAMES);
+		return context.computeOnClient(client -> PortalView.meanFrameMillis());
+	}
+
+	private static String millis(double value) {
+		return String.format(Locale.ROOT, "%.3f", value);
+	}
+
+	/**
+	 * Only measured, beyond the criteria: in the fixed scene both portals and the player share one
+	 * chunk section, so the terrain never has to follow the capture's camera. Here the orange portal
+	 * opens on a wall 60 blocks away, with its own wool, and the sections, the player's frame and the
+	 * frame time are read again. The near orange portal opens again after.
+	 */
+	private void farPortal(ClientGameTestContext context, TestSingleplayerContext world, char capture) {
+		world.getServer().runCommand(fill(58, GROUND, 0, 62, GROUND + 2, 0, "stone"));
+		world.getServer().runCommand(fill(58, GROUND, 3, 62, GROUND + 2, 3, "red_wool"));
+		world.getServer().computeOnServer(server -> open(server.overworld(), PortalColour.ORANGE, FAR_ORANGE_HIT));
+		settle(context, world);
+		int off = sections(context, false);
+		int[] plane = centreSample(context.takeScreenshot("far-off-" + capture));
+		int on = sections(context, true);
+		int[] seen = centreSample(context.takeScreenshot("far-on-" + capture));
+		report("far_" + capture + "_detail", "sections off=" + off + " on=" + on + " plane=" + rgb(plane) + " view=" + rgb(seen));
+		frameTime(context, capture, "far_");
+		// For the eye: without the wool, a lapis block at the bottom left and a gold one at the bottom right.
+		world.getServer().runCommand(fill(58, GROUND, 3, 62, GROUND + 2, 3, "air"));
+		world.getServer().runCommand(fill(61, GROUND, 6, 61, GROUND, 6, "lapis_block"));
+		world.getServer().runCommand(fill(59, GROUND, 6, 59, GROUND, 6, "gold_block"));
+		settle(context, world);
+		waitFrames(context, VIEW_FRAMES);
+		context.takeScreenshot("far-sides-" + capture);
+		world.getServer().computeOnServer(server -> open(server.overworld(), PortalColour.ORANGE, ORANGE_HIT));
+		settle(context, world);
+	}
+
+	/** G4, inside the world: many frames with the view on while the player turns; whether one target is alive. */
+	private static boolean stableOverFrames(ClientGameTestContext context, TestSingleplayerContext world, Scene scene) {
+		context.runOnClient(client -> PortalView.setEnabled(true));
+		long until = context.computeOnClient(client -> PortalView.frames()) + STABLE_FRAMES;
+		for (int turn = 0; context.computeOnClient(client -> PortalView.frames()) < until; turn++) {
+			world.getServer().runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f %d 0", scene.blueCell().getX() + 0.5, scene.ground(),
+					(double) scene.blueCell().getZ() + PLAYER_DISTANCE, turn % 8 * 45 - 180));
+			context.waitTicks(3);
+		}
+		return context.computeOnClient(client -> PortalView.liveTargets()) == 1;
+	}
+
+	/**
+	 * The last run's file goes first and the new one is written only when every check ran: a client
+	 * that stops in the middle may end the run with exit 0 (seen), and only the missing file tells.
+	 */
+	private static void deleteMeasurements() {
+		try {
+			Files.deleteIfExists(MEASUREMENTS);
+		} catch (IOException exception) {
+			throw new UncheckedIOException(exception);
+		}
+	}
+
+	/** The values as {@code VIEW-PROTO name=value} lines. */
+	private void writeMeasurements() {
+		List<String> lines = new ArrayList<>();
+		results.forEach((name, value) -> lines.add("VIEW-PROTO " + name + "=" + value));
+		try {
+			Files.write(MEASUREMENTS, lines);
+		} catch (IOException exception) {
+			throw new UncheckedIOException(exception);
 		}
 	}
 

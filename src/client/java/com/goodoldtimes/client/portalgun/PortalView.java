@@ -144,9 +144,12 @@ public final class PortalView {
 		return measuredFrames == 0 ? 0.0 : measuredNanos / 1_000_000.0 / measuredFrames;
 	}
 
-	/** The texture to draw on {@code portal}'s cell in place of the plane, or null for the plane. */
+	/**
+	 * The texture to draw on {@code portal}'s cell in place of the plane, or null for the plane. Inside
+	 * capture B always the plane: the texture is the target being drawn on, and the game refuses it.
+	 */
 	public static @Nullable Identifier textureFor(PortalBlockEntity portal) {
-		if (!enabled || target == null || shownCell == null) {
+		if (!enabled || target == null || shownCell == null || captureTarget() != null) {
 			return null;
 		}
 		BlockPos pos = portal.getBlockPos();
