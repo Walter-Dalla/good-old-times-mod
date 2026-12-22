@@ -91,6 +91,9 @@
 			"com.goodoldtimes.gametest.PortalGunFlowGameTests",
 			"com.goodoldtimes.gametest.MusicBoxGameTests",
 			"com.goodoldtimes.gametest.Ee2GameTests"
+		],
+		"fabric-client-gametest": [
+			"com.goodoldtimes.gametest.client.PortalViewClientTest"
 		]
 	},
 	"depends": {
