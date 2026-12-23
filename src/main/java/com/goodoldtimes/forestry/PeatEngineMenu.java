@@ -1,9 +1,7 @@
 package com.goodoldtimes.forestry;
 
-import com.goodoldtimes.forestry.energy.EngineFuels;
 import com.goodoldtimes.forestry.energy.PeatEngineRule;
 
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -44,13 +42,25 @@ public class PeatEngineMenu extends AbstractContainerMenu {
 		this.container = container;
 		this.data = data;
 		container.startOpen(inventory.player);
-		addSlot(new Slot(container, ForestryEngineBlockEntity.FUEL_SLOT, FUEL_X, FUEL_Y, Slot.Section.FUEL));
+		addSlot(new EngineSlot(container, ForestryEngineBlockEntity.FUEL_SLOT, FUEL_X, FUEL_Y, Slot.Section.FUEL));
 		for (int i = 0; i < WASTE_POSITIONS.length; i++) {
-			addSlot(new Slot(container, ForestryEngineBlockEntity.FIRST_WASTE_SLOT + i, WASTE_POSITIONS[i][0], WASTE_POSITIONS[i][1],
+			addSlot(new EngineSlot(container, ForestryEngineBlockEntity.FIRST_WASTE_SLOT + i, WASTE_POSITIONS[i][0], WASTE_POSITIONS[i][1],
 					Slot.Section.RESULT));
 		}
 		addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
 		addDataSlots(data);
+	}
+
+	/** An engine slot that takes only what the engine uses there: a fuel, and nothing in a waste slot. */
+	private static final class EngineSlot extends Slot {
+		EngineSlot(Container container, int slot, int x, int y, Section section) {
+			super(container, slot, x, y, section);
+		}
+
+		@Override
+		public boolean mayPlace(ItemStack stack) {
+			return ForestryEngineBlockEntity.accepts(ForestryEngineKind.PEAT_FIRED, getContainerSlot(), stack);
+		}
 	}
 
 	/** Server side: the menu over a placed peat-fired engine. */
@@ -111,7 +121,7 @@ public class PeatEngineMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, ENGINE_SLOTS, slots.size(), true)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (EngineFuels.item(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()) == null
+		} else if (!slots.get(ForestryEngineBlockEntity.FUEL_SLOT).mayPlace(stack)
 				|| !moveItemStackTo(stack, ForestryEngineBlockEntity.FUEL_SLOT, ForestryEngineBlockEntity.FUEL_SLOT + 1, false)) {
 			return ItemStack.EMPTY;
 		}

@@ -15,6 +15,7 @@ import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
 import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.forestry.ForestryFluids;
+import com.goodoldtimes.ic2.Ic2Materials;
 
 import java.util.Map;
 
@@ -318,6 +319,77 @@ public class BuildCraftGameTests {
 					"the combustion engine's slot is open on " + direction);
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * Cobblestone goes into the steam engine's slot neither by shift-click (also with cobblestone
+	 * already there, from a world saved before the filter) nor through any face; coal goes in both ways.
+	 */
+	@GameTest
+	public void steamEngineRefusesWhatDoesNotBurn(GameTestHelper helper) {
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.STEAM));
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		EngineMenu menu = EngineMenu.server(1, player.getInventory(), engine);
+		int hotbar = menu.slots.size() - 9;
+		player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 3));
+		menu.quickMoveStack(player, hotbar);
+		check(helper, engine.isEmpty(), "shift-click put in " + engine.getItem(EngineBlockEntity.SLOT));
+		for (Direction direction : Direction.values()) {
+			Storage<ItemVariant> side = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), direction);
+			try (Transaction transaction = Transaction.openOuter()) {
+				check(helper, side.insert(ItemVariant.of(Items.COBBLESTONE), 1, transaction) == 0, direction + " took cobblestone");
+				check(helper, side.insert(ItemVariant.of(Items.COAL), 1, transaction) == 1, direction + " refused coal");
+			}
+		}
+		check(helper, engine.isEmpty(), "the slot holds " + engine.getItem(EngineBlockEntity.SLOT));
+		engine.setItem(EngineBlockEntity.SLOT, new ItemStack(Items.COBBLESTONE));
+		menu.quickMoveStack(player, hotbar);
+		check(helper, engine.getItem(EngineBlockEntity.SLOT).getCount() == 1, "cobblestone joined cobblestone");
+		engine.setItem(EngineBlockEntity.SLOT, ItemStack.EMPTY);
+		player.getInventory().setItem(0, new ItemStack(Items.COAL, 2));
+		menu.quickMoveStack(player, hotbar);
+		ItemStack slot = engine.getItem(EngineBlockEntity.SLOT);
+		check(helper, slot.is(Items.COAL) && slot.getCount() == 2, "the slot holds " + slot + ", not two coals");
+		helper.succeed();
+	}
+
+	/**
+	 * Each container is let in by hand, pours one bucket into its tank and leaves what it should: the
+	 * oil bucket and the water bucket the empty bucket, Forestry's can nothing, IC2's cell the empty
+	 * cell. A bucket of milk, a can of biomass and a bottle of water (less than a bucket) are refused.
+	 */
+	@GameTest
+	public void combustionEngineTakesAnyContainerOfItsLiquids(GameTestHelper helper) {
+		checkPours(helper, new ItemStack(BuildCraftFluids.OIL_BUCKET), EngineFuel.OIL, Items.BUCKET);
+		checkPours(helper, new ItemStack(ForestryContainers.filled(ForestryContainers.CAN, BuildCraftFluids.FUEL)), EngineFuel.FUEL, Items.AIR);
+		checkPours(helper, new ItemStack(Items.WATER_BUCKET), null, Items.BUCKET);
+		checkPours(helper, new ItemStack(Ic2Materials.WATER_CELL), null, Ic2Materials.EMPTY_CELL);
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		EngineMenu menu = EngineMenu.server(1, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), engineAt(helper, ENGINE));
+		for (ItemStack refused : new ItemStack[] {new ItemStack(Items.MILK_BUCKET), new ItemStack(Items.COAL),
+				new ItemStack(ForestryContainers.filled(ForestryContainers.CAN, ForestryFluids.BIOMASS)),
+				PotionContents.createItemStack(Items.POTION, Potions.WATER)}) {
+			check(helper, !menu.getSlot(0).mayPlace(refused), "the slot takes " + refused);
+		}
+		helper.succeed();
+	}
+
+	/** {@code container} in the slot of a new combustion engine, one tick: a bucket of {@code fuel} (null: of coolant) in, {@code left} in the slot. */
+	private static void checkPours(GameTestHelper helper, ItemStack container, EngineFuel fuel, Item left) {
+		helper.setBlock(ENGINE, Blocks.AIR);
+		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.COMBUSTION));
+		EngineBlockEntity engine = engineAt(helper, ENGINE);
+		CombustionEngineRule rule = (CombustionEngineRule) engine.rule();
+		EngineMenu menu = EngineMenu.server(1, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), engine);
+		check(helper, menu.getSlot(0).mayPlace(container), "the slot refuses " + container);
+		engine.setItem(EngineBlockEntity.SLOT, container.copy());
+		EngineBlockEntity.serverTick(helper.getLevel(), engine.getBlockPos(), engine.getBlockState(), engine);
+		check(helper, rule.fuelQty() == (fuel == null ? 0 : CombustionEngineRule.BUCKET) && (fuel == null || rule.fuel() == fuel),
+				container + ": fuel " + rule.fuelQty() + " of " + rule.fuel());
+		check(helper, rule.coolantQty() == (fuel == null ? CombustionEngineRule.BUCKET : 0), container + ": coolant " + rule.coolantQty());
+		ItemStack slot = engine.getItem(EngineBlockEntity.SLOT);
+		check(helper, left == Items.AIR ? slot.isEmpty() : slot.is(left) && slot.getCount() == 1, container + " left " + slot);
 	}
 
 	/** A lava bucket in the slot: the next ticks the slot holds the empty bucket and the tank 1000 units of lava. */

@@ -51,9 +51,21 @@ public class BiogasEngineMenu extends AbstractContainerMenu {
 		this.container = container;
 		this.data = data;
 		container.startOpen(inventory.player);
-		addSlot(new Slot(container, ForestryEngineBlockEntity.FUEL_SLOT, SLOT_X, SLOT_Y, Slot.Section.INPUT));
+		addSlot(new EngineSlot(container, ForestryEngineBlockEntity.FUEL_SLOT, SLOT_X, SLOT_Y, Slot.Section.INPUT));
 		addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
 		addDataSlots(data);
+	}
+
+	/** An engine slot that takes only a full container of a liquid the engine uses. */
+	private static final class EngineSlot extends Slot {
+		EngineSlot(Container container, int slot, int x, int y, Section section) {
+			super(container, slot, x, y, section);
+		}
+
+		@Override
+		public boolean mayPlace(ItemStack stack) {
+			return ForestryEngineBlockEntity.accepts(ForestryEngineKind.BIOGAS, getContainerSlot(), stack);
+		}
 	}
 
 	/** Server side: the menu over a placed biogas engine. */
@@ -125,7 +137,7 @@ public class BiogasEngineMenu extends AbstractContainerMenu {
 		return container.stillValid(player);
 	}
 
-	/** Shift-click: the container slot to the inventory, the inventory to the container slot. */
+	/** Shift-click: the container slot to the inventory, a container the slot takes to the container slot. */
 	@Override
 	public ItemStack quickMoveStack(Player player, int slotIndex) {
 		Slot slot = slots.get(slotIndex);
@@ -138,7 +150,8 @@ public class BiogasEngineMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, ENGINE_SLOTS, slots.size(), true)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (!moveItemStackTo(stack, 0, ENGINE_SLOTS, false)) {
+		} else if (!slots.get(0).mayPlace(stack) || !moveItemStackTo(stack, 0, ENGINE_SLOTS, false)) {
+			// asked here too: a move onto a like stack never asks the slot
 			return ItemStack.EMPTY;
 		}
 		if (stack.isEmpty()) {
