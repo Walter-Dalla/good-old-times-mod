@@ -138,4 +138,11 @@ O "limite conhecido" acima acabou: a imagem mostra o terreno e as entidades de u
 - **O quadro do jogador não muda.** De passagem saiu um risco da onda 1, achado lendo o bytecode e não visto acontecer: o jogo faz o grafo noutra thread, que lê o lugar da câmera só quando começa; com a captura no quadro seguinte, o grafo do jogador podia crescer do lugar da saída. Cada grafo recebe agora uma cópia desse lugar.
 - **Água e vidro na sala fechada:** ficam na ordem do jogador, como no resto da imagem. Se a saída olha para o mesmo lado que o jogador, sai certo. Se olha para o lado oposto, sai errado, e foi visto: numa sala com vidro preto perto da saída e água e vidro branco atrás dele, a imagem mostrou só o preto, e a água e o branco sumiram (cor no centro 33,29,22; o mesmo lugar visto de dentro da sala, 68,60,46). O terreno opaco e as entidades não são afetados.
 
-Medido no bunker (llvmpipe/OpenGL no WSL, só informativo): a captura desenha 7 seções e leva 8,9 ms em média; o quadro, 10,3 ms sem a visão e 20,3 ms com ela, 45,6 capturas e 7,1 adiadas por segundo. Os testes estão em `PortalViewCostClientTest`.
+Medido no bunker (llvmpipe/OpenGL no WSL, só informativo): a captura desenha 7 seções e leva 7,9 ms em média; o quadro, 8,5 ms sem a visão e 17,9 ms com ela, 53,3 capturas e 5,3 adiadas por segundo.
+
+Os testes estão em `PortalViewCostClientTest`. Cada proteção foi tirada de propósito uma vez:
+
+| Código | O que o teste viu |
+|---|---|
+| Sem o grafo da saída | a sala fechada mostra céu (175,205,255 no lugar da lã, 67,96,13) e a captura desenha 0 entidades, com o item na sala |
+| Sem o teste do que está na tela | 96 capturas em 101 quadros, com o jogador de costas para o portal |

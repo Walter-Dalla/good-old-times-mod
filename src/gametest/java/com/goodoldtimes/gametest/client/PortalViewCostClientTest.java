@@ -107,6 +107,9 @@ public class PortalViewCostClientTest implements FabricClientGameTest {
 	private static final BlockPos BUNKER = new BlockPos(32, 64, -96);
 	/** Three blocks in front of the blue portal, outside. */
 	private static final Vec3 BEFORE_THE_BUNKER = new Vec3(17.5, 64.0, -77.0);
+	/** Beside it, on the same floor, with all the cubes to the north-east. */
+	private static final Vec3 AROUND_THE_BUNKER = new Vec3(9.5, 64.0, -72.5);
+	private static final int LIGHT_TICKS = 40;
 	/** In the room, one and a half blocks from the wool. */
 	private static final Vec3 IN_THE_ROOM = new Vec3(40.5, 70.0, -89.5);
 
@@ -289,6 +292,9 @@ public class PortalViewCostClientTest implements FabricClientGameTest {
 	private void closedRoom(ClientGameTestContext context, TestSingleplayerContext world) {
 		Portal outside = bunker(world);
 		fill(world, BUNKER.offset(6, 9, 6), BUNKER.offset(10, 9, 6), "light");
+		// The chunks then reach the client with the light already worked out.
+		context.waitTicks(LIGHT_TICKS);
+		closeTheRoom(context, world);
 		standAt(context, world, BEFORE_THE_BUNKER, 180.0F, 0.0F);
 		waitFrames(context, ROOM_FRAMES);
 		int[] room = throughThePortal(context, outside, "cost-sealed-room");
@@ -340,6 +346,21 @@ public class PortalViewCostClientTest implements FabricClientGameTest {
 		standAt(context, world, Vec3.atLowerCornerOf(BUNKER).add(8.5, 6.0, 6.0), 0.0F, 0.0F);
 		int[] seen = centreSample(context, "cost-room-glass-direct");
 		report("glassInTheRoom_detail", "through the portal=" + rgb(image) + " seen in the room=" + rgb(seen));
+	}
+
+	/**
+	 * Has the player look at the bunker from all it can be seen from there, with the view off. The game builds a
+	 * section only when it is in sight, and one of the cubes not built since the stone came still lets the sight
+	 * through into the room. The next place is in another cube of 8 blocks: from there the game looks for its sections anew.
+	 */
+	private static void closeTheRoom(ClientGameTestContext context, TestSingleplayerContext world) {
+		context.runOnClient(client -> PortalView.setEnabled(false));
+		for (float yaw : new float[] {180.0F, 225.0F, 270.0F}) {
+			for (float pitch : new float[] {-35.0F, 10.0F}) {
+				standAt(context, world, AROUND_THE_BUNKER, yaw, pitch);
+			}
+		}
+		context.runOnClient(client -> PortalView.setEnabled(true));
 	}
 
 	/** The view is there again after the game made its grid anew, twice. Fails when a graph of the old grid is still asked. */
