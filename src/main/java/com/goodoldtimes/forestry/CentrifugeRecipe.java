@@ -25,8 +25,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /**
- * A recipe of the centrifuge, as data: one {@code ingredient} splits into one to nine products in
- * {@code time} work steps, each product with its own chance.
+ * A recipe of the centrifuge, as data: one {@code ingredient} splits into up to nine products in
+ * {@code time} work steps, each product with its own chance. An empty list of products is allowed: the
+ * ingredient is used up and nothing comes out.
  * <p>
  * JSON: {@code {"type":"good-old-times:forestry_centrifuge","ingredient":"<ingredient>","time":5,
  * "products":[{"id":"<item>","count":1,"chance":100}]}}; {@code count} may be left out for 1,
@@ -57,7 +58,7 @@ public record CentrifugeRecipe(Ingredient ingredient, int time, List<Product> pr
 	private static final MapCodec<CentrifugeRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			Ingredient.CODEC.fieldOf("ingredient").forGetter(CentrifugeRecipe::ingredient),
 			ExtraCodecs.POSITIVE_INT.fieldOf("time").forGetter(CentrifugeRecipe::time),
-			Product.CODEC.listOf(1, MAX_PRODUCTS).fieldOf("products").forGetter(CentrifugeRecipe::products))
+			Product.CODEC.listOf(0, MAX_PRODUCTS).fieldOf("products").forGetter(CentrifugeRecipe::products))
 			.apply(instance, CentrifugeRecipe::new));
 	private static final StreamCodec<RegistryFriendlyByteBuf, CentrifugeRecipe> STREAM_CODEC = StreamCodec.composite(
 			Ingredient.CONTENTS_STREAM_CODEC, CentrifugeRecipe::ingredient,
@@ -87,9 +88,12 @@ public record CentrifugeRecipe(Ingredient ingredient, int time, List<Product> pr
 		return ingredient.test(input.getItem(0));
 	}
 
-	/** The first product, chance aside; the input is not touched. */
+	/** The first product, chance aside, or nothing when there is none; the input is not touched. */
 	@Override
 	public ItemStack assemble(MachineInput input) {
+		if (products.isEmpty()) {
+			return ItemStack.EMPTY;
+		}
 		Product first = products.getFirst();
 		return new ItemStack(first.item(), first.count());
 	}
