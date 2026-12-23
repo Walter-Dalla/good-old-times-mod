@@ -22,6 +22,20 @@ final class PortalViewCamera {
 	private static final float MAX_YAW_DEVIATION = 35.0F;
 	private static final float MAX_PITCH = 17.0F;
 	private static final float CEILING_PITCH = -15.0F;
+	/** Degrees from the bottom to the top of the projection at a wall exit, and at a floor or ceiling exit. */
+	private static final float WALL_FIELD_OF_VIEW = 70.0F + 1.7F * 40.0F;
+	private static final float TURNED_FIELD_OF_VIEW = 90.0F;
+	/** Pixels of the original's image, and the height the 1.2.5 game projects for: the image is its lower rows. */
+	private static final int IMAGE_WIDTH = 683;
+	private static final int IMAGE_HEIGHT = 1355;
+	private static final int PROJECTED_HEIGHT = 2048;
+	/** The image's sizes by level: the original's, a half and a quarter of it. */
+	private static final int[] WIDTHS = {IMAGE_WIDTH, 342, 171};
+	private static final int[] HEIGHTS = {IMAGE_HEIGHT, 678, 339};
+	/** Share of a smaller image's height the portal must be below on screen for that image to be taken. */
+	private static final double SHRINK_BELOW = 0.8;
+	/** From the supporting block to the portal's centre. */
+	private static final double CENTRE_DEPTH = 0.05;
 
 	private PortalViewCamera() {
 	}
@@ -80,6 +94,97 @@ final class PortalViewCamera {
 		double[] forward = toWorld(pose, new double[] {0.0, 0.0, -1.0});
 		double[] up = toWorld(pose, new double[] {0.0, 1.0, 0.0});
 		return new double[] {forward[0], forward[1], forward[2], up[0], up[1], up[2]};
+	}
+
+	/** Degrees from the bottom to the top of the projection {@link #aspect} belongs to. */
+	static float fieldOfView(PortalPlane out) {
+		return out.set() == PortalPlane.WALL ? WALL_FIELD_OF_VIEW : TURNED_FIELD_OF_VIEW;
+	}
+
+	/** Whether the image has only terrain, water, weather and clouds: no entity, block entity or particle. */
+	static boolean terrainOnly(PortalPlane out) {
+		return out.set() != PortalPlane.WALL;
+	}
+
+	/** Width over height of the projection, which is taller than the image: see {@link #crop}. */
+	static float aspect() {
+		return (float) IMAGE_WIDTH / PROJECTED_HEIGHT;
+	}
+
+	/**
+	 * What turns the symmetric projection's x and y (-1 to 1) into the image's, which is the lower part
+	 * of it: {scaleX, scaleY, offsetX, offsetY}, scale first.
+	 */
+	static float[] crop() {
+		float scale = (float) PROJECTED_HEIGHT / IMAGE_HEIGHT;
+		return new float[] {1.0F, scale, 0.0F, scale - 1.0F};
+	}
+
+	/** Fraction of the image's height, from its bottom, at which the camera's axis lies. */
+	static float horizon() {
+		return PROJECTED_HEIGHT / 2.0F / IMAGE_HEIGHT;
+	}
+
+	/** Where in a cell's block, {x, y, z}, the portal's centre sits: near the supporting block. */
+	static double[] centre(PortalPlane plane) {
+		double[] centre = {0.5, 0.5, 0.5};
+		switch (plane.set()) {
+			case PortalPlane.CEILING -> centre[1] = 1.0 - CENTRE_DEPTH;
+			case PortalPlane.FLOOR -> centre[1] = CENTRE_DEPTH;
+			default -> {
+				switch (plane.type()) {
+					case 1 -> centre[2] = CENTRE_DEPTH;
+					case 2 -> centre[0] = 1.0 - CENTRE_DEPTH;
+					case 3 -> centre[2] = 1.0 - CENTRE_DEPTH;
+					default -> centre[0] = CENTRE_DEPTH;
+				}
+			}
+		}
+		return centre;
+	}
+
+	/** Whether the eye is on the open side of the face the portal lies on; (x, y, z) is either cell. */
+	static boolean inFront(PortalPlane plane, int x, int y, int z, double eyeX, double eyeY, double eyeZ) {
+		return switch (plane.set()) {
+			case PortalPlane.CEILING -> eyeY < y + 1;
+			case PortalPlane.FLOOR -> eyeY > y;
+			default -> switch (plane.type()) {
+				case 1 -> eyeZ > z;
+				case 2 -> eyeX < x + 1;
+				case 3 -> eyeZ < z + 1;
+				default -> eyeX > x;
+			};
+		};
+	}
+
+	/**
+	 * The size of image, 0 the largest, for a portal {@code distance} blocks away: the smallest that is
+	 * not below the portal's height on screen. A larger one is taken at once, a smaller one only when
+	 * the portal is clearly below it, so that a viewer standing at a border does not make it flap.
+	 *
+	 * @param fovDegrees   the viewer's vertical field of view
+	 * @param screenHeight pixels
+	 * @param current      the level the portal has now; the smallest, 2, for a portal without an image
+	 */
+	static int imageLevel(double distance, double fovDegrees, int screenHeight, int current) {
+		// A portal is 2 blocks tall and the screen shows 2 x distance x tan(fov / 2) blocks.
+		double projected = screenHeight / (distance * Math.tan(Math.toRadians(fovDegrees) / 2.0));
+		int level = current;
+		while (level > 0 && projected > HEIGHTS[level]) {
+			level--;
+		}
+		while (level < HEIGHTS.length - 1 && projected < SHRINK_BELOW * HEIGHTS[level + 1]) {
+			level++;
+		}
+		return level;
+	}
+
+	static int imageWidth(int level) {
+		return WIDTHS[level];
+	}
+
+	static int imageHeight(int level) {
+		return HEIGHTS[level];
 	}
 
 	private static double[] toWorld(Pose pose, double[] vector) {

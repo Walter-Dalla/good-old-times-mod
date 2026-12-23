@@ -1,6 +1,9 @@
 package com.goodoldtimes.client.portalgun;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -163,5 +166,121 @@ class PortalViewCameraTest {
 		assertEquals(-35.0F, camera(FLOOR, WALL_SOUTH, new double[] {10.5, 65.0, -0.5}).yaw());
 		assertEquals(-17.0F, camera(FLOOR, WALL_SOUTH, new double[] {0.5, 65.0, 9.5}).pitch());
 		assertEquals(17.0F, camera(FLOOR, WALL_SOUTH, new double[] {0.5, 65.0, -10.5}).pitch());
+	}
+
+	@Test
+	void aWallExitSpans138DegreesAndShowsEverything() {
+		for (PortalPlane wall : new PortalPlane[] {WALL_SOUTH, WALL_WEST, WALL_NORTH, WALL_EAST}) {
+			assertEquals(138.0F, PortalViewCamera.fieldOfView(wall));
+			assertFalse(PortalViewCamera.terrainOnly(wall));
+		}
+	}
+
+	@Test
+	void aFloorOrCeilingExitSpans90DegreesAndShowsOnlyTerrain() {
+		for (PortalPlane turned : new PortalPlane[] {FLOOR, FLOOR_WEST, CEILING, CEILING_EAST}) {
+			assertEquals(90.0F, PortalViewCamera.fieldOfView(turned));
+			assertTrue(PortalViewCamera.terrainOnly(turned));
+		}
+	}
+
+	@Test
+	void theImageIsTheLower1355RowsOfTheProjection() {
+		assertEquals(683.0F / 2048.0F, PortalViewCamera.aspect());
+		float[] crop = PortalViewCamera.crop();
+		assertEquals(1.0F, crop[0]);
+		assertEquals(0.0F, crop[2]);
+		assertEquals(-1.0F, -1.0F * crop[1] + crop[3], 1.0E-6F);
+		assertEquals(1.0F, (2.0F * 1355.0F / 2048.0F - 1.0F) * crop[1] + crop[3], 1.0E-6F);
+		// The camera's axis, y = 0 of the projection, as a fraction of the image's height.
+		assertEquals((crop[3] + 1.0F) / 2.0F, PortalViewCamera.horizon(), 1.0E-6F);
+		assertEquals(1024.0F / 1355.0F, PortalViewCamera.horizon(), 1.0E-6F);
+	}
+
+	/** The values {@code PortalRenderer} aims its ray at. */
+	@Test
+	void theCentreSitsNearTheSupportingBlock() {
+		assertCentre(WALL_SOUTH, 0.5, 0.5, 0.05);
+		assertCentre(WALL_WEST, 0.95, 0.5, 0.5);
+		assertCentre(WALL_NORTH, 0.5, 0.5, 0.95);
+		assertCentre(WALL_EAST, 0.05, 0.5, 0.5);
+		for (int type = 1; type <= 4; type++) {
+			assertCentre(new PortalPlane(PortalPlane.FLOOR, type, false), 0.5, 0.05, 0.5);
+			assertCentre(new PortalPlane(PortalPlane.CEILING, type, false), 0.5, 0.95, 0.5);
+		}
+	}
+
+	private static void assertCentre(PortalPlane plane, double x, double y, double z) {
+		assertArrayEquals(new double[] {x, y, z}, PortalViewCamera.centre(plane), 1.0E-9, plane.toString());
+	}
+
+	@Test
+	void theOpenSideIsTheOneThePortalFaces() {
+		assertOpenSide(WALL_SOUTH, 0, 0, 1);
+		assertOpenSide(WALL_WEST, -1, 0, 0);
+		assertOpenSide(WALL_NORTH, 0, 0, -1);
+		assertOpenSide(WALL_EAST, 1, 0, 0);
+		assertOpenSide(FLOOR, 0, 1, 0);
+		assertOpenSide(CEILING, 0, -1, 0);
+	}
+
+	/** Eyes in the portal's own cell and three blocks out are in front; one in the supporting block is not. */
+	private static void assertOpenSide(PortalPlane plane, int stepX, int stepY, int stepZ) {
+		assertTrue(inFront(plane, 0, stepX, stepY, stepZ), plane + " own cell");
+		assertTrue(inFront(plane, 3, stepX, stepY, stepZ), plane + " open side");
+		assertFalse(inFront(plane, -1, stepX, stepY, stepZ), plane + " supporting block");
+	}
+
+	private static boolean inFront(PortalPlane plane, int steps, int stepX, int stepY, int stepZ) {
+		return PortalViewCamera.inFront(plane, 10, -20, 30, 10.5 + steps * stepX, -19.5 + steps * stepY, 30.5 + steps * stepZ);
+	}
+
+	@Test
+	void theLevelsAreTheOriginalsSizeAHalfAndAQuarter() {
+		int[][] sizes = {{683, 1355}, {342, 678}, {171, 339}};
+		for (int level = 0; level < sizes.length; level++) {
+			assertEquals(sizes[level][0], PortalViewCamera.imageWidth(level));
+			assertEquals(sizes[level][1], PortalViewCamera.imageHeight(level));
+		}
+	}
+
+	/** The distance at which a portal is {@code pixels} tall on a screen seen at 70 degrees. */
+	private static double distanceFor(double pixels, int screenHeight) {
+		return screenHeight / (pixels * Math.tan(Math.toRadians(35.0)));
+	}
+
+	private static int imageLevel(double pixels, int screenHeight, int current) {
+		return PortalViewCamera.imageLevel(distanceFor(pixels, screenHeight), 70.0, screenHeight, current);
+	}
+
+	@Test
+	void theImageGrowsAsSoonAsThePortalIsTallerThanIt() {
+		for (int screen : new int[] {1080, 480}) {
+			assertEquals(2, imageLevel(338.0, screen, 2));
+			assertEquals(1, imageLevel(340.0, screen, 2));
+			assertEquals(1, imageLevel(677.0, screen, 1));
+			assertEquals(0, imageLevel(679.0, screen, 1));
+			assertEquals(0, imageLevel(679.0, screen, 2));
+		}
+	}
+
+	@Test
+	void theImageShrinksOnlyBelowFourFifthsOfTheSmallerOne() {
+		for (int screen : new int[] {1080, 480}) {
+			assertEquals(0, imageLevel(0.8 * 678.0 + 1.0, screen, 0));
+			assertEquals(1, imageLevel(0.8 * 678.0 - 1.0, screen, 0));
+			assertEquals(1, imageLevel(0.8 * 339.0 + 1.0, screen, 1));
+			assertEquals(2, imageLevel(0.8 * 339.0 - 1.0, screen, 1));
+			assertEquals(1, imageLevel(0.8 * 339.0 + 1.0, screen, 0));
+			assertEquals(2, imageLevel(0.8 * 339.0 - 1.0, screen, 0));
+		}
+	}
+
+	@Test
+	void theImageIsNeverLargerThanTheOriginals() {
+		for (int current = 0; current <= 2; current++) {
+			assertEquals(0, imageLevel(5000.0, 1080, current));
+			assertEquals(0, PortalViewCamera.imageLevel(0.0, 70.0, 1080, current));
+		}
 	}
 }
