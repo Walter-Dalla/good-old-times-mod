@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.silicon.LaserRule;
+import com.goodoldtimes.buildcraft.silicon.PowerAverage;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -58,6 +59,8 @@ public class LaserBlockEntity extends BlockEntity {
 	private double beamY;
 	private double beamZ;
 	private float power;
+	/** Client side: the power of the last ticks of this beam; a beam that went off starts a new one, as the original's entity did. */
+	private PowerAverage average = new PowerAverage();
 	/** Server side: the target and power the client was last sent, and whether the beam's end moved since. */
 	private @Nullable BlockPos syncedTarget;
 	private float syncedPower;
@@ -102,6 +105,14 @@ public class LaserBlockEntity extends BlockEntity {
 		return power;
 	}
 
+	/** Client side: the mean of {@link #power()} over the last {@link PowerAverage#TICKS} ticks of the beam. */
+	public float meanPower() {
+		if (level != null && target != null) {
+			average.advance(level.getGameTime(), power);
+		}
+		return average.mean();
+	}
+
 	/** Server ticker: one tick of the rule, then saving and syncing what changed. */
 	public static void serverTick(Level level, BlockPos pos, BlockState state, LaserBlockEntity laser) {
 		if (!(level instanceof ServerLevel server)) {
@@ -135,12 +146,17 @@ public class LaserBlockEntity extends BlockEntity {
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		FactoryMachine.loadMj(input, rule.store());
+		// The power changes only here: the ticks since the last look had the old one.
+		meanPower();
 		// Only the update tag carries the beam; the server finds its aim again.
 		target = input.getIntArray(TARGET_TAG).filter(v -> v.length == 3).map(v -> new BlockPos(v[0], v[1], v[2])).orElse(null);
 		beamX = input.getDoubleOr(BEAM_X_TAG, 0);
 		beamY = input.getDoubleOr(BEAM_Y_TAG, 0);
 		beamZ = input.getDoubleOr(BEAM_Z_TAG, 0);
 		power = input.getFloatOr(POWER_TAG, 0);
+		if (target == null) {
+			average = new PowerAverage();
+		}
 	}
 
 	@Override
