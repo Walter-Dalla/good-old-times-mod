@@ -2,62 +2,78 @@
   "variants": {
     "active=false,facing=east,scrap=false": {
       "model": "good-old-times:block/mass_fabricator",
+      "uvlock": true,
       "y": 90
     },
     "active=false,facing=east,scrap=true": {
       "model": "good-old-times:block/mass_fabricator",
+      "uvlock": true,
       "y": 90
     },
     "active=false,facing=north,scrap=false": {
-      "model": "good-old-times:block/mass_fabricator"
+      "model": "good-old-times:block/mass_fabricator",
+      "uvlock": true
     },
     "active=false,facing=north,scrap=true": {
-      "model": "good-old-times:block/mass_fabricator"
+      "model": "good-old-times:block/mass_fabricator",
+      "uvlock": true
     },
     "active=false,facing=south,scrap=false": {
       "model": "good-old-times:block/mass_fabricator",
+      "uvlock": true,
       "y": 180
     },
     "active=false,facing=south,scrap=true": {
       "model": "good-old-times:block/mass_fabricator",
+      "uvlock": true,
       "y": 180
     },
     "active=false,facing=west,scrap=false": {
       "model": "good-old-times:block/mass_fabricator",
+      "uvlock": true,
       "y": 270
     },
     "active=false,facing=west,scrap=true": {
       "model": "good-old-times:block/mass_fabricator",
+      "uvlock": true,
       "y": 270
     },
     "active=true,facing=east,scrap=false": {
       "model": "good-old-times:block/mass_fabricator_active",
+      "uvlock": true,
       "y": 90
     },
     "active=true,facing=east,scrap=true": {
       "model": "good-old-times:block/mass_fabricator_scrap",
+      "uvlock": true,
       "y": 90
     },
     "active=true,facing=north,scrap=false": {
-      "model": "good-old-times:block/mass_fabricator_active"
+      "model": "good-old-times:block/mass_fabricator_active",
+      "uvlock": true
     },
     "active=true,facing=north,scrap=true": {
-      "model": "good-old-times:block/mass_fabricator_scrap"
+      "model": "good-old-times:block/mass_fabricator_scrap",
+      "uvlock": true
     },
     "active=true,facing=south,scrap=false": {
       "model": "good-old-times:block/mass_fabricator_active",
+      "uvlock": true,
       "y": 180
     },
     "active=true,facing=south,scrap=true": {
       "model": "good-old-times:block/mass_fabricator_scrap",
+      "uvlock": true,
       "y": 180
     },
     "active=true,facing=west,scrap=false": {
       "model": "good-old-times:block/mass_fabricator_active",
+      "uvlock": true,
       "y": 270
     },
     "active=true,facing=west,scrap=true": {
       "model": "good-old-times:block/mass_fabricator_scrap",
+      "uvlock": true,
       "y": 270
     }
   }

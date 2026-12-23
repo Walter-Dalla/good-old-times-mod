@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.google.gson.JsonArray;
@@ -56,6 +57,63 @@ class Ic2MachinesDataTest {
 		return value == null ? null : value.getAsString();
 	}
 
+	/** Asserts the texture of each face of a model whose front looks north; {@code faces} as down, up, south, north, west, east. */
+	private static void assertFaces(String id, String look, String faces) throws IOException {
+		JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
+		String[] names = faces.split(" ");
+		List<String> sides = List.of("down", "up", "south", "north", "west", "east");
+		assertEquals(sides.size(), names.length, faces);
+		for (int i = 0; i < names.length; i++) {
+			assertEquals(NS + "block/" + id + "_" + names[i], textures.get(sides.get(i)).getAsString(), id + look + " " + sides.get(i));
+		}
+	}
+
+	/** The tiles of the original sheet, one per face (down, up, south, north, west, east), idle and working. */
+	@ParameterizedTest
+	@CsvSource({
+		"macerator, bottom top side front side side, bottom top_on side front side side",
+		"extractor, bottom top side front side side, bottom top side_on front_on side_on side_on",
+		"compressor, bottom top side front side side, bottom top side front_on side side",
+		"electric_furnace, bottom top side front bottom top, bottom top side front_on side side",
+		"recycler, bottom top side front side side, bottom top side front_on side side",
+		"iron_furnace, bottom top side front side side, bottom top side front_on side side"})
+	void machineHasATextureForEachFace(String id, String idle, String working) throws IOException {
+		assertFaces(id, "", idle);
+		assertFaces(id, "_active", working);
+	}
+
+	/** The MFE has its own top and bottom, the same in both looks. */
+	@Test
+	void mfeHasItsOwnTopAndBottom() throws IOException {
+		for (String look : List.of("", "_active")) {
+			JsonObject textures = read(ASSETS.resolve("models/block/mfe" + look + ".json")).getAsJsonObject("textures");
+			assertEquals(NS + "block/mfe_top", textures.get("up").getAsString(), look);
+			assertEquals(NS + "block/mfe_bottom", textures.get("down").getAsString(), look);
+			for (String side : List.of("south", "west", "east")) {
+				assertEquals(NS + "block/mfe_side" + look, textures.get(side).getAsString(), look + " " + side);
+			}
+			assertEquals(NS + "block/mfe_front" + look, textures.get("north").getAsString(), look);
+		}
+		for (String face : List.of("top", "bottom")) {
+			assertTrue(Files.isRegularFile(Path.of("src/main/resources/assets/good-old-times/textures/block/mfe_" + face + ".png")), face);
+		}
+	}
+
+	/** Facing up or down, the front is on that face, the top on the north face and the bottom on the south one. */
+	@ParameterizedTest
+	@CsvSource({"north,0,0", "east,0,90", "south,0,180", "west,0,270", "down,90,0", "up,270,180"})
+	void mfeTurnsAsInTheOriginal(String facing, int x, int y) throws IOException {
+		JsonObject variants = read(ASSETS.resolve("blockstates/mfe.json")).getAsJsonObject("variants");
+		assertEquals(12, variants.size());
+		for (boolean active : new boolean[] {false, true}) {
+			JsonObject variant = variants.getAsJsonObject("active=" + active + ",facing=" + facing);
+			assertEquals(NS + "block/mfe" + (active ? "_active" : ""), variant.get("model").getAsString(), facing);
+			assertEquals(x, variant.has("x") ? variant.get("x").getAsInt() : 0, facing + " x");
+			assertEquals(y, variant.has("y") ? variant.get("y").getAsInt() : 0, facing + " y");
+			assertTrue(variant.get("uvlock").getAsBoolean(), facing);
+		}
+	}
+
 	@Test
 	void scaffoldIsInTheRecyclerBlacklist() throws IOException {
 		JsonArray values = read(DATA.resolve("tags/item/recycler_blacklist.json")).getAsJsonArray("values");
@@ -82,11 +140,8 @@ class Ic2MachinesDataTest {
 		assertEquals(NS + "block/" + id, variants.getAsJsonObject("active=false,facing=north").get("model").getAsString(), id);
 		assertEquals(NS + "block/" + id + "_active", variants.getAsJsonObject("active=true,facing=south").get("model").getAsString(), id);
 		assertEquals(180, variants.getAsJsonObject("active=true,facing=south").get("y").getAsInt(), id);
-		for (String look : List.of("", "_active")) {
-			JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
-			assertEquals(NS + "block/" + id + "_front" + look, textures.get("north").getAsString(), id + look);
-			assertEquals(NS + "block/" + id + "_side" + look, textures.get("east").getAsString(), id + look);
-		}
+		variants.asMap().forEach((state, variant) ->
+				assertTrue(variant.getAsJsonObject().get("uvlock").getAsBoolean(), id + " " + state + " turns its top"));
 		JsonObject item = read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model");
 		assertEquals(NS + "block/" + id, item.get("model").getAsString(), id);
 		assertEquals(english, name("block.good-old-times." + id, "en_us"), "en_us " + id);

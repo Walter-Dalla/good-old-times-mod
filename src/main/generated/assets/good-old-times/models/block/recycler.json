@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "down": "good-old-times:block/recycler_side",
+    "down": "good-old-times:block/recycler_bottom",
     "east": "good-old-times:block/recycler_side",
     "north": "good-old-times:block/recycler_front",
     "particle": "good-old-times:block/recycler_side",
     "south": "good-old-times:block/recycler_side",
-    "up": "good-old-times:block/recycler_side",
+    "up": "good-old-times:block/recycler_top",
     "west": "good-old-times:block/recycler_side"
   }
 }

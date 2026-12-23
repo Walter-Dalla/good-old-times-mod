@@ -1,7 +1,7 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Advanced Machines models
-66cd46fadcfb7e03b42f8657617f6d8fc0a6ee80 assets/good-old-times/blockstates/centrifuge_extractor.json
-ae7def19b043959fd000f2303fae58dc138a5149 assets/good-old-times/blockstates/rotary_macerator.json
-9ac817538c6f0119e421e2b50d6f137cc3955afb assets/good-old-times/blockstates/singularity_compressor.json
+0c19c66c34103628c8ebe0a71035bfe23f7629ea assets/good-old-times/blockstates/centrifuge_extractor.json
+74f3fb41dae6a28137f7becdb562e48f7faf5dd9 assets/good-old-times/blockstates/rotary_macerator.json
+a2293f645a6e1dfa92abe23ea70b833ccab0f65c assets/good-old-times/blockstates/singularity_compressor.json
 c307521ccdd8369c4665ce8db39b21009305f338 assets/good-old-times/items/centrifuge_extractor.json
 ab7fe11344caaaba32ad33e9175b3b3fb41f76ce assets/good-old-times/items/refined_iron_dust.json
 b72bc44e4c4d50af0452ddc2636f0a75898e2b4c assets/good-old-times/items/rotary_macerator.json
