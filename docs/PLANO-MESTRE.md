@@ -37,25 +37,20 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 16 | `forestry-core` | Forestry (1/5) | P-007 | 2, 9, 12+13 | 7 raias / 27 itens em 4 ondas | feita (PR, ver `docs/reports/2026-12-14-forestry-core.md`) |
 | 17 | `forestry-factory` | Forestry (2/5) | P-027 | 16 | 18 raias / 70 itens em 4 ondas | feita (PR, ver `docs/reports/2026-12-15-forestry-factory.md`) |
 | 18 | `forestry-cultivation` | Forestry (3/5) | P-028 | 16 | 11 raias / 36 itens em 4 ondas | feita (PR, ver `docs/reports/2026-12-17-forestry-cultivation.md`) |
-| 19 | `forestry-apiculture` | Forestry (4/5) | P-029 | 17 | ~9 raias / ~45 (plano: ~18) | a fazer |
-| 20 | `forestry-storage` | Forestry (5/5) | P-030 | 19, 18, 12+13, 3 | ~5 raias / ~22 (plano: ~9) | a fazer |
 | 21 | `redpower-world` | RedPower 2 (1/7) | P-008 | 1, 12+13 | 16 raias / 56 itens em 3 ondas | feita (PR do branch `impl/redpower-world`) |
-| 22 | `redpower-microblocks` | RedPower 2 (2/7) | P-031 | 21 | ~7 raias / ~35 (plano: ~14) | a fazer |
-| 23 | `redpower-wiring` | RedPower 2 (3/7) | P-032 | 22 | ~5 raias / ~22 (plano: ~9) | a fazer |
-| 24 | `redpower-logic` | RedPower 2 (4/7) | P-033 | 23 | ~6 raias / ~28 (plano: ~11) | a fazer |
-| 25 | `redpower-tubes` | RedPower 2 (5/7) | P-034 | 22 | ~8 raias / ~38 (plano: ~15) | a fazer |
-| 26 | `redpower-blutricity-frames` | RedPower 2 (6/7) | P-035 | 25, 23 | ~8 raias / ~38 (plano: ~15) | a fazer |
-| 27 | `redpower-control` | RedPower 2 (7/7) | P-036 | 26 | ~5 raias / ~25 (plano: ~10) | a fazer |
-| 28 | `wireless-core` | Wireless Redstone (1/2) | P-012 | 22 | ~5 raias / ~25 (plano: ~10) | a fazer |
-| 29 | `wireless-addons` | Wireless Redstone (2/2) | P-037 | 28, 27 | ~5 raias / ~25 (plano: ~10) | a fazer |
 | 31 | `portalgun-core` | Portal Gun (1/3) | P-013 | 1 | ~5 raias / ~25 (plano: ~10) | feita (PR #21) |
 | 32 | `portalgun-devices` | Portal Gun (2/3) | P-038 | 31 | 19 raias / 79 itens em 4 ondas | feita (PR, ver `docs/reports/2026-12-18-portalgun-devices.md`) |
 | 33 | `portalgun-view` | Portal Gun (3/3) | P-039 | 31 | 5 raias / 17 itens em 4 ondas, com parada do dono após o protótipo | feita (PR, ver `docs/reports/2026-12-23-portalgun-view.md`); câmera que segue o jogador: P-094 |
-| 34 | `ee2-transmutation` | Equivalent Exchange 2 (1/3) | P-009 | 1, 3, 9, 16, 21 | ~6 raias / ~28 (plano: ~11) | a fazer |
-| 35 | `ee2-machines` | Equivalent Exchange 2 (2/3) | P-040 | 34 | ~6 raias / ~28 (plano: ~11) | a fazer |
-| 36 | `ee2-power-items` | Equivalent Exchange 2 (3/3) | P-041 | 35 | ~8 raias / ~40 (plano: ~16) | a fazer |
+| 37 | `redpower-microblocks` | RedPower 2 microblocos + Wireless Redstone parte A | P-031, P-012 | 21 | ~7 raias / ~34 itens | a fazer |
+| 38 | `ee2-transmutation` | Equivalent Exchange 2 (transmutação) | P-009 | 44 | ~5 raias / ~23 itens | a fazer |
+| 39 | `forestry-finish` | Forestry abelhas, mochilas e integrações | P-029, P-030 | 18, 44 | ~10 raias / ~39 itens | a fazer |
+| 40 | `redpower-signals` | RedPower 2 fios, portas e Wireless Redstone parte B | P-032, P-033, P-037 | 37 | ~8 raias / ~33 itens | a fazer |
+| 41 | `redpower-machines` | RedPower 2 tubos, máquinas e computador | P-034, P-036 | 40 | ~8 raias / ~38 itens | a fazer |
+| 42 | `redpower-blutricity-frames` | RedPower 2 blutricity e molduras | P-035 | 41 | ~7 raias / ~34 itens; começa por protótipo | a fazer |
+| 43 | `ee2-finish` | Equivalent Exchange 2 máquinas e itens de poder | P-040, P-041 | 38 | ~10 raias / ~41 itens | a fazer |
+| 44 | `generator-and-fixes` | gerador por tabela, extratores, correções de fidelidade e sprites originais | P-092, P-093, P-058, P-081, P-082, P-088, P-091 | 18, 32 | 19 raias / 69 itens em 4 ondas | em andamento |
 
-Total restante: 16 execuções (2026-12-15). Já planejadas: 18, 32 e 33 (cópias em `docs/plans/`; somam 38 raias / 156 itens). Liberadas agora: 18, 19, 22, 32, 33 e 34. As demais esperam: 20 (19, 18), 23 e 25 (22), 24 (23), 26 (25, 23), 27 (26), 28 (22), 29 (28, 27), 35 (34), 36 (35).
+Total restante: 7 execuções depois da 44 (`generator-and-fixes`, em andamento), as de 37 a 43 (2026-12-22). Liberada agora: 37; a 38 e a 39 ficam liberadas depois da 44. As demais esperam: 40 (37), 41 (40), 42 (41) e 43 (38).
 
 Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fixa (análise, QA, PR) mais ~2,4 min por item de tempo ativo, e ~6 M tokens lidos do cache e ~32 k de saída por item; 87% dos tokens são das raias. Por isso as execuções pequenas foram unidas em pares (4+30, 7+8, 12+13, 14+15) e as raias ficam com até 5 itens.
 
@@ -77,23 +72,18 @@ Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fi
 16. **forestry-core:** apatita e sua geração, turfa e pântano, cinzas, materiais e peças; motores a turfa, elétrico (EU para MJ) e a biogás; gerador de EU. A cópia da API do BuildCraft que o original traz não é recriada.
 17. **forestry-factory:** máquinas de processamento e líquidos.
 18. **forestry-cultivation:** fazendas automáticas (plantadores, colhedores, moinhos).
-19. **forestry-apiculture:** abelhas, genética e apicultura.
-20. **forestry-storage:** mochilas, comida, gatilhos e integrações.
 21. **redpower-world:** módulo World (prata, tungstênio, nikolita, rubi, safira, mármore, basalto e vulcão, linho, flor índigo, seringueira, ferramentas de gema, foices, athame, pincéis, latas de tinta), módulo Lighting e os aparelhos da base que não dependem de microblocos (fornalha de liga, trefila). Traz o minério de prata, que torna o baú de prata obtível.
-22. **redpower-microblocks:** microblocos e multipartes. **Começa por protótipo** (técnica não provada na 26.4).
-23. **redpower-wiring:** fios de liga vermelha, isolados, cabos agrupados, fio azul.
-24. **redpower-logic:** portas lógicas, temporizadores, contadores.
-25. **redpower-tubes:** tubos pneumáticos e máquinas de itens.
-26. **redpower-blutricity-frames:** blutricity, máquinas elétricas, fluidos e molduras. **Começa por protótipo** (mover blocos com block entities).
-27. **redpower-control:** computador e periféricos. **Começa por protótipo.**
-28. **wireless-core:** éter de frequências em Java puro, gravado com o mundo; tela de frequência; transmissor, receptor e bloqueador no estilo RedPower (por isso depende dos microblocos).
-29. **wireless-addons:** addons e ligação ao computador do RedPower.
 31. **portalgun-core:** a arma, o projétil, os dois portais ligados (onde abrem, quando fecham), travessia com continuidade de movimento, superfície do portal como plano animado.
 32. **portalgun-devices:** blocos e entidades associados e o portal lunar (o disparo na lua, cujo par suga blocos e criaturas).
 33. **portalgun-view:** ver o outro lado através do portal. **Começa por protótipo**; se não for viável, volta ao dono com as medições e fica o plano animado da 31.
-34. **ee2-transmutation:** tabela de EMC em Java puro, pedra filosofal, mesa de transmutação, pós de covalência, combustíveis e matérias, baú e bolsa alquímicos.
-35. **ee2-machines:** coletores, relés, condensador, fornalhas e pedestal.
-36. **ee2-power-items:** ferramentas, armaduras, anéis, amuletos e pedras.
+37. **redpower-microblocks:** microblocos e multipartes do RedPower 2; Wireless Redstone parte A (éter de frequências em Java puro gravado com o mundo, tela de frequência, itens e todos os addons), em pacote próprio.
+38. **ee2-transmutation:** tabela de EMC em Java puro, pedra filosofal, mesa de transmutação, pós de covalência, combustíveis e matérias, baú e bolsa alquímicos.
+39. **forestry-finish:** abelhas, genética e apicultura; mochilas, comida, gatilhos e integrações.
+40. **redpower-signals:** fios de liga vermelha, isolados, cabos agrupados e fio azul; portas lógicas, temporizadores e contadores; Wireless Redstone parte B (transmissor, receptor, bloqueador e ligação ao barramento).
+41. **redpower-machines:** tubos pneumáticos e máquinas de itens; computador e periféricos.
+42. **redpower-blutricity-frames:** blutricity, máquinas elétricas, fluidos e molduras. **Começa por protótipo** (mover blocos com block entities).
+43. **ee2-finish:** coletores, relés, condensador, fornalhas e pedestal; ferramentas, armaduras, anéis, amuletos e pedras.
+44. **generator-and-fixes:** gerador por tabela e extratores de tabela e de sprites, correções de fidelidade, sprites originais e regras novas do harness.
 
 ## Regras entre execuções
 
@@ -169,4 +159,5 @@ Ainda em aberto, sem execução que precise: adaptador Team Reborn Energy e conv
 | 2026-12-16 | `technical-fixes` | Ajustes técnicos (P-055, P-059, P-062, P-065, P-066, P-071, P-075, P-080): 18 abas do criativo, uma por mod ou módulo; espuma de construção e cabo com espuma contam como cubo normal (redstone, tocha, alavanca); limite de pedidos no Logistics Pipes e número do satélite que sobrevive ao recarregar; dois gametests instáveis corrigidos; checagens novas no `build` e em `tools/` (textos copiados, tradução, união de arquivos gerados); código repetido do cliente e dos lados reunido. 21 raias / 70 itens em 7 ondas. Sprites originais (P-058) ficam para execução própria. Sobras técnicas: P-083; decisões do dono: P-084; conferência visual: P-085. |
 | 2026-12-17 | `forestry-cultivation` | Forestry, parte 3 de 5: húmus e as três mudas de fazenda; sete plantadores, nove colhedores e três moinhos (silvicultor, fazedor de chuva, moinho de seiva), com telas e desenho próprio. O plano de 2026-12-14 foi refeito antes do código (de 56 para 36 itens). Decisões do dono: seringueira como no original (os dois blocos de borracha só no criativo), moinhos na velocidade real, muda de cogumelo no escuro. Regras em Java puro (`com.goodoldtimes.forestry.cultivation`). O silvicultor só tem catalisador na sobrevivência com a parte 5. Conferência visual em P-086, fidelidade em P-087. |
 | 2026-12-18 | `portalgun-devices` | Portal Gun, parte 2 de 3: cubos e dutos, rádio e discos, lançador e coletor da esfera de energia, emissor, receptor e sensor do raio de calor com o cubo prisma, torretas e suas balas, pedestal da arma, placas de lançamento, indicador, campo dissolvente, criador de portais, ponto de controle, botas de queda, blocos agarrados e o portal lunar; as ligações entre eles pelos portais e o desenho próprio de cada um. O plano de 2026-12-15 foi revisto em 2026-12-17 e corrigido contra o original durante as ondas (de 87 para 79 itens). Mudou a parte 1: entidades que não são criaturas saem do portal na altura do original. Conferência visual em P-090, decisões de fidelidade em P-089. |
+| 2026-12-22 | roteiro | O dono adotou o roteiro de `.impl/smart-strategies/PLAN.md` § 2: dezesseis execuções viraram sete, juntando os mods que compartilham um motor. O gerador por tabela e os extratores vêm primeiro (`generator-and-fixes`, 44), porque as outras os usam. |
 | 2026-12-23 | `portalgun-view` | Portal Gun, parte 3 de 3: os dois portais de um par ligado mostram o outro lado dentro do oval, com a borda do original, o terreno e as entidades do lado de lá. Só os portais na tela são redesenhados, dentro de um limite de tempo por quadro. Decisões do dono após testar o protótipo: a câmera que segue o jogador, o jogador na imagem e os itens distantes ficam para a próxima execução (P-094); imagem menor para portal distante, adiada (P-095). Também corrige a tela preta do cliente que vinha da `portalgun-devices` e portais que não abriam abaixo da altura 0. |
