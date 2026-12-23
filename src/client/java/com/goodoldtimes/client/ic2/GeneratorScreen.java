@@ -20,10 +20,9 @@ import net.minecraft.world.entity.player.Inventory;
  * flame of the fuel left, the lava or water in the tank, the sun, the wind mill's rotor with its
  * heat over it) and, for the fuel and geothermal generators, the storage bar.
  * <p>
- * Every number here is the same in {@code tools/textures/ic2_generators.py} ({@code GAUGES},
- * {@code BARS}, {@code GAUGE_SPRITE}, {@code HEAT_SPRITE}, {@code BAR_SPRITE}), which draws the
- * empty frames into {@code gui/container/<id>.png} and the filled sprites beside the panel: change
- * both together.
+ * The sheets {@code gui/container/<id>.png} are the original's own ({@code tools/tables/sprites/guia.json}):
+ * the empty gauge and bar are in the panel, the filled ones beside it, at the places the
+ * original's screens read them from.
  */
 public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
 	private static final int TEXTURE_SIZE = 256;
@@ -36,19 +35,18 @@ public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
 	private static final int GAUGE_SIZE = 14;
 	private static final int GAUGE_U = 176;
 	private static final int GAUGE_V = 0;
-	/** The wind mill's heat, drawn over its rotor; its sprite sits at (190, 0). */
-	private static final int HEAT_U = 190;
-	private static final int HEAT_V = 0;
-	/** The filled storage bar sits at (176, 14), as wide and tall as the frame's inside. */
-	private static final int BAR_U = 176;
-	private static final int BAR_V = 14;
+	/** The fuel generator's flame has 12 steps and two rows more than its step while any fuel burns. */
+	private static final int FLAME_STEPS = 12;
+	/** The wind mill's heat, drawn over its rotor; its sprite sits at (176, 14). */
+	private static final int HEAT_U = 176;
+	private static final int HEAT_V = 14;
 
 	/** Where the gauge and the storage bar of a kind sit; the bar is null for the kinds without one. */
 	record Layout(int gaugeX, int gaugeY, @Nullable Bar bar) {
 	}
 
-	/** The inside of the storage bar's frame: the filled bar is never wider than {@code width}. */
-	record Bar(int x, int y, int width, int height) {
+	/** The storage bar's place on the panel, and the filled one's (u, v) on the sheet; never wider than {@code width}. */
+	record Bar(int x, int y, int u, int v, int width, int height) {
 	}
 
 	private final Identifier background;
@@ -62,8 +60,8 @@ public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
 
 	static Layout layout(GeneratorKind kind) {
 		return switch (kind) {
-			case GENERATOR -> new Layout(66, 36, new Bar(94, 35, 24, 17));
-			case GEOTHERMAL -> new Layout(66, 36, new Bar(89, 39, 22, 6));
+			case GENERATOR -> new Layout(66, 36, new Bar(94, 35, 176, 14, 24, 17));
+			case GEOTHERMAL -> new Layout(66, 36, new Bar(89, 39, 177, 19, 22, 6));
 			case WATER_MILL -> new Layout(80, 36, null);
 			case SOLAR_PANEL, WIND_MILL -> new Layout(80, 45, null);
 		};
@@ -81,6 +79,8 @@ public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
 			if (gauge > 0) {
 				fromBottom(graphics, x, y, GAUGE_U, GAUGE_V, GAUGE_SIZE);
 			}
+		} else if (menu.kind() == GeneratorKind.GENERATOR) {
+			fromBottom(graphics, x, y, GAUGE_U, GAUGE_V, flame(gauge, full));
 		} else {
 			fromBottom(graphics, x, y, GAUGE_U, GAUGE_V, filled(gauge, full, GAUGE_SIZE));
 		}
@@ -90,7 +90,7 @@ public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
 		Bar bar = layout.bar();
 		if (bar != null && menu.stored() > 0) {
 			int width = filled(menu.stored(), menu.kind().buffer(), bar.width());
-			graphics.blit(GuiPipeline.TEXTURED, background, leftPos + bar.x(), topPos + bar.y(), BAR_U, BAR_V, width, bar.height(),
+			graphics.blit(GuiPipeline.TEXTURED, background, leftPos + bar.x(), topPos + bar.y(), bar.u(), bar.v(), width, bar.height(),
 					TEXTURE_SIZE, TEXTURE_SIZE);
 		}
 	}
@@ -109,6 +109,11 @@ public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
 			return 0;
 		}
 		return (int) Math.min(size, (long) value * size / full);
+	}
+
+	/** The flame rows of the fuel left: 0 with none, else 2 to 14, as in 1.2.5. */
+	static int flame(int fuel, int full) {
+		return fuel <= 0 ? 0 : filled(fuel, full, FLAME_STEPS) + GAUGE_SIZE - FLAME_STEPS;
 	}
 
 	/** The heat rows: how far the wind value (in hundredths) is above 5 EU per tick, full 5 above it. */

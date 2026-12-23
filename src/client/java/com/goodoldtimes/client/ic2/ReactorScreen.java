@@ -13,8 +13,8 @@ import net.minecraft.world.entity.player.Inventory;
 /**
  * The reactor's screen (176 × 222): the grid of the size it opened with, centred, over the player
  * inventory; the reactor's name on top and the inventory label, nothing else, as in 1.2.5. The
- * sheet of each size is {@code gui/container/nuclear_reactor_<size>.png}, drawn by
- * {@code tools/textures/ic2_reactor.py} with the numbers of {@link ReactorMenu}.
+ * sheet of each size is {@code gui/container/nuclear_reactor_<size>.png}, the original's own
+ * ({@code tools/tables/sprites/guia.json}); its grid sits where {@link ReactorMenu} puts the slots.
  */
 public class ReactorScreen extends AbstractContainerScreen<ReactorMenu> {
 	private static final int TEXTURE_SIZE = 256;

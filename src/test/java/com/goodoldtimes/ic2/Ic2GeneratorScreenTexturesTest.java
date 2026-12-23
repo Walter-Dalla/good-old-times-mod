@@ -21,7 +21,7 @@ import com.google.gson.JsonParser;
 
 /**
  * Checks the generator textures as plain files (ic2-machines-27): the faces, cut from the original
- * sheet, and the screens, drawn by {@code tools/textures/ic2_generators.py}. Each exists with the
+ * sheet, and the screens, the original's own sheets. Each exists with the
  * size its model or screen expects, read from the PNG header, and the lit look differs from the idle
  * one on the faces where the original's does. No game class is loaded.
  */
