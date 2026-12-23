@@ -1,8 +1,5 @@
 package com.goodoldtimes.client.forestry;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Positions and sizes the screens of the Forestry processing machines draw, as the 1.2.5 ones do:
  * every x and y is in pixels from the corner of the panel (176 x 166), every u and v from the
@@ -46,9 +43,8 @@ final class FactoryScreenGeometry {
 
 	static final int GAUGE_WIDTH = 16;
 	static final int GAUGE_HEIGHT = ForestryEngineGeometry.GAUGE_HEIGHT;
-	private static final int GAUGE_SCALE_HEIGHT = 60;
-	/** Side of a tile of the liquid's sprite, and of an icon of the error sheet. */
-	static final int TILE = 16;
+	/** Side of an icon of the error sheet. */
+	private static final int ERROR_SIDE = 16;
 
 	static final Gauge BOTTLER_GAUGE = new Gauge(53, 17);
 	static final Gauge RAIN_TANK_GAUGE = new Gauge(53, 17);
@@ -79,34 +75,6 @@ final class FactoryScreenGeometry {
 	/** The x of a title {@code textWidth} wide that stands in the middle of the panel. */
 	static int centredTitleX(int textWidth) {
 		return (PANEL_WIDTH - textWidth) / 2;
-	}
-
-	/** Rows of a gauge that {@code amount} units fill, 0 to 58. */
-	static int gaugeRows(int amount, int capacity) {
-		return scaled(amount, capacity, GAUGE_HEIGHT, 0);
-	}
-
-	/**
-	 * The liquid in a gauge, from the bottom up: tiles of its 16 x 16 sprite, the last one only as
-	 * tall as the rows left. Here u and v are inside the sprite: a short tile is the sprite's top.
-	 */
-	static List<Part> gaugeTiles(Gauge gauge, int amount, int capacity) {
-		List<Part> tiles = new ArrayList<>();
-		int bottom = gauge.y + GAUGE_HEIGHT;
-		for (int rows = gaugeRows(amount, capacity); rows > 0; rows -= TILE) {
-			int height = Math.min(rows, TILE);
-			tiles.add(new Part(gauge.x, bottom - height, 0, 0, GAUGE_WIDTH, height));
-			bottom -= TILE;
-		}
-		return tiles;
-	}
-
-	/** The scale drawn over the liquid of a gauge; nothing while no row is filled. */
-	static Part gaugeScale(Gauge gauge, int amount, int capacity) {
-		if (gaugeRows(amount, capacity) == 0) {
-			return Part.NOTHING;
-		}
-		return new Part(gauge.x, gauge.y, PIECES_U, 0, GAUGE_WIDTH, GAUGE_SCALE_HEIGHT);
 	}
 
 	/** The arrow of the bottler, growing rightwards while a container is filled. */
@@ -197,7 +165,7 @@ final class FactoryScreenGeometry {
 		if (index < 0) {
 			return Part.NOTHING;
 		}
-		return new Part(ERROR_X, ERROR_Y, index % ERROR_COLUMNS * TILE, index / ERROR_COLUMNS * TILE, TILE, TILE);
+		return new Part(ERROR_X, ERROR_Y, index % ERROR_COLUMNS * ERROR_SIDE, index / ERROR_COLUMNS * ERROR_SIDE, ERROR_SIDE, ERROR_SIDE);
 	}
 
 	/**
