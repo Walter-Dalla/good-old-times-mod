@@ -415,8 +415,21 @@ def sprites_of_the_repository(tree):
         raise Failure("exit %d: %s" % (done.returncode, (done.stdout + done.stderr).strip()))
 
 
+def mod_ingredient(tree):
+    """An ingredient another class registers, one of the table by its full id, and the name of the criterion."""
+    recipe = {"type": "shapeless", "in": ["good-old-times:other", "good-old-times:zz_a"], "count": 1}
+    tree.run(table_of(item("zz_a"), item("zz_b", recipe={**recipe, "criterion": "has_zz"})))
+    data, test = tree.read(DATAGEN + "/ZzCaseData.java"), tree.read(TEST + "/core/ZzCaseDataTest.java")
+    same("modItem", MOD_ITEM, part(data, "\t/** An item of the mod that another class registers. */", "\t}"))
+    same("buildRecipes", MOD_RECIPES, part(data, "\t\t\t\tpublic void buildRecipes() {", "\t\t\t\t}"))
+    same("ingredients of the test", True, '\\"ingredients\\": [\\"good-old-times:other\\", \\"good-old-times:zz_a\\"]' in test)
+    tree.refuses(table_of(item("zz_bad", recipe={**recipe, "in": ["good-old-times:zz_none"]})), "good-old-times:zz_none has no item row in")
+    tree.refuses(table_of(item("zz_bad", recipe={**recipe, "in": ["minecraft:stick"], "criterion": "Has"})), 'bad criterion "Has"')
+
+
 CASES = {case.__name__: case for case in (example, refused_tab, block_fields, recipes_and_drop, names_only, keeps_javadoc,
-                                           several_tags, family, own_class, machine_recipes, sprite_rows, sprites_of_the_repository)}
+                                           several_tags, family, own_class, machine_recipes, sprite_rows, sprites_of_the_repository,
+                                           mod_ingredient)}
 
 
 # --- Expected text --------------------------------------------------------------------------------
@@ -1172,6 +1185,21 @@ MACHINE_PROVIDERS = r'''	static void addProviders(FabricDataGenerator.Pack pack)
 		pack.addProvider(MachineRecipes::new);
 		pack.addProvider(Models::new);
 	}
+'''
+
+MOD_ITEM = r'''	/** An item of the mod that another class registers. */
+	private static Item modItem(String id) {
+		return BuiltInRegistries.ITEM.getOptional(GoodOldTimes.id(id)).orElseThrow(() -> new IllegalStateException("no item " + id));
+	}
+'''
+
+MOD_RECIPES = r'''				public void buildRecipes() {
+					shapeless(RecipeCategory.MISC, ZzCase.ZZ_B, 1)
+							.requires(modItem("other"))
+							.requires(ZzCase.ZZ_A)
+							.unlockedBy("has_zz", has(modItem("other")))
+							.save(output, key("zz_b"));
+				}
 '''
 
 

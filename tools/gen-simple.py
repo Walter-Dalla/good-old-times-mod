@@ -79,9 +79,12 @@ Table (an unknown or missing field is an error):
                             "category" on a shaped or shapeless one, optional: "building", "redstone",
                             "equipment" or "misc" (default), the tab of the recipe book; refused on a
                             smelting one
+                            "criterion" on any, optional: the name of what unlocks the recipe, having its
+                            first ingredient (default "has_<that ingredient>")
         recipes             optional, in place of recipe: a list of them, each with its own "id" when
                             more than one
-        <ing>               an id of this table, "minecraft:<id>" or "#<tag>"
+        <ing>               an id of this table, "minecraft:<id>", "#<tag>" or "good-old-times:<id>", an item
+                            of the mod with a row in ids.md
     machine_recipes         optional: [{"type": "macerating", "id": "<file name>", "recipe": {...}}, ...], recipes
                             of the mod's own types, written to recipe/<type>/<id>.json. type is the path of
                             a type that has generated recipes or a "tipo de receita" row in ids.md; recipe
@@ -168,8 +171,12 @@ def ingredient(where, text, ids):
         need(where, TAG, text[1:], "tag")
     elif isinstance(text, str) and text.startswith("minecraft:"):
         need(where, ID, text[len("minecraft:"):], "item id")
+    elif isinstance(text, str) and text.startswith(NS + ":"):
+        need(where, ID, text[len(NS) + 1:], "item id")
+        if text[len(NS) + 1:] not in ids and "| `%s` | item |" % text not in (ROOT / IDS).read_text(encoding="utf-8"):
+            fail(where, "ingredient %s has no item row in %s" % (text, IDS))
     elif text not in ids:
-        fail(where, "ingredient %s is not an id of the table, minecraft:<id> or #<tag>" % json.dumps(text))
+        fail(where, "ingredient %s is not an id of the table, minecraft:<id>, %s:<id> or #<tag>" % (json.dumps(text), NS))
 
 
 def tab_names():
@@ -391,8 +398,10 @@ def check_recipe(where, row, recipe, ids):
     kind = recipe.get("type") if isinstance(recipe, dict) else None
     if kind not in RECIPE:
         fail(where, "type is one of %s" % ", ".join(RECIPE))
-    fields(where, recipe, RECIPE[kind], ("id",) if kind == "smelting" else ("id", "category"))
+    fields(where, recipe, RECIPE[kind], ("id", "criterion") if kind == "smelting" else ("id", "criterion", "category"))
     need(where, ID, recipe_id(row, recipe), "recipe id")
+    if "criterion" in recipe:
+        need(where, ID, recipe["criterion"], "criterion")
     if kind == "smelting":
         ingredient(where, recipe["in"], ids)
         if recipe["ticks"] < 1 or recipe["xp"] < 0:
@@ -628,16 +637,24 @@ def data_class(table):
     uses_item_tag = any(row.get("tags") for row in rows) or any(one.startswith("#") for _, recipe in recipes for one in ingredients(recipe))
     uses_block_tag = any(block_tags(row) for row in blocks)
 
+    def outside(one):
+        """Whether it is an item of the mod that another class registers."""
+        return one.startswith(NS + ":") and one[len(NS) + 1:] not in by_id
+
     def java(one):
         if one.startswith("#"):
             return "itemTag(\"%s\")" % one[1:]
         if one.startswith("minecraft:"):
             imports.add("net.minecraft.world.item.Items")
             return "Items." + one[len("minecraft:"):].upper()
+        if outside(one):
+            return "modItem(\"%s\")" % one[len(NS) + 1:]
+        one = one.split(":")[-1]
         return cls + "." + item_constant(by_id[one])
 
-    def unlocked(one):
-        return ".unlockedBy(\"has_%s\", has(%s))" % (re.sub(r"[^a-z0-9]+", "_", one.split(":")[-1]), java(one))
+    def unlocked(recipe, one):
+        name = recipe.get("criterion", "has_" + re.sub(r"[^a-z0-9]+", "_", one.split(":")[-1]))
+        return ".unlockedBy(\"%s\", has(%s))" % (name, java(one))
 
     out = ["\tprivate %sData() {" % cls, "\t}", ""]
     if uses_item_tag or uses_block_tag:
@@ -648,6 +665,10 @@ def data_class(table):
     if uses_block_tag:
         imports.add("net.minecraft.world.level.block.Block")
         out += ["\tprivate static TagKey<Block> blockTag(String id) {", "\t\treturn TagKey.create(Registries.BLOCK, Identifier.parse(id));", "\t}", ""]
+    if any(outside(one) for _, recipe in recipes for one in ingredients(recipe)):
+        imports |= {"com.goodoldtimes.GoodOldTimes", "net.minecraft.core.registries.BuiltInRegistries", "net.minecraft.world.item.Item"}
+        out += ["\t/** An item of the mod that another class registers. */", "\tprivate static Item modItem(String id) {",
+                "\t\treturn BuiltInRegistries.ITEM.getOptional(GoodOldTimes.id(id)).orElseThrow(() -> new IllegalStateException(\"no item \" + id));", "\t}", ""]
     out.append("\tstatic void addProviders(FabricDataGenerator.Pack pack) {")
     for row in rows:
         for tag in row.get("tags", []):
@@ -692,7 +713,7 @@ def data_class(table):
                 out.append(pad + "shapeless(RecipeCategory.%s, %s, %d)" % (category, result, recipe["count"]))
                 out += [pad + "\t\t.requires(%s)" % java(one) for one in recipe["in"]]
                 first = recipe["in"][0]
-            out += [pad + "\t\t" + unlocked(first), pad + "\t\t.save(output, key(\"%s\"));" % recipe_id(row, recipe)]
+            out += [pad + "\t\t" + unlocked(recipe, first), pad + "\t\t.save(output, key(\"%s\"));" % recipe_id(row, recipe)]
         out += ["\t\t\t\t}", "\t\t\t};", "\t\t}", "", "\t\tprivate static ResourceKey<Recipe<?>> key(String id) {",
                 "\t\t\treturn ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));", "\t\t}", ""] + name_method(table, "recipes")
 
