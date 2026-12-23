@@ -45,6 +45,8 @@ class LiquidGaugeGeometryTest {
 
 	@Test
 	void scaleIsDrawnWholeAndOnlyWithLiquid() {
+		assertEquals(176, LiquidGaugeGeometry.SCALE_U);
+		assertEquals(0, LiquidGaugeGeometry.SCALE_V);
 		assertEquals(0, LiquidGaugeGeometry.scaleRows(LiquidGaugeGeometry.filled(0, 10000, HEIGHT)));
 		assertEquals(0, LiquidGaugeGeometry.scaleRows(LiquidGaugeGeometry.filled(172, 10000, HEIGHT)));
 		assertEquals(60, LiquidGaugeGeometry.scaleRows(LiquidGaugeGeometry.filled(173, 10000, HEIGHT)));

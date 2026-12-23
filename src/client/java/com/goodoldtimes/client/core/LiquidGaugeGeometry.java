@@ -29,6 +29,9 @@ public final class LiquidGaugeGeometry {
 	public record Piece(int y, int h, int v) {
 	}
 
+	/** Corner of the scale on every tank screen's sheet. */
+	static final int SCALE_U = 176;
+	static final int SCALE_V = 0;
 	/** Height of the scale on the sheets: two rows more than the gauges. */
 	private static final int SCALE_HEIGHT = 60;
 

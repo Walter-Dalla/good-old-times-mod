@@ -16,9 +16,6 @@ import net.minecraft.world.level.material.Fluids;
 public final class LiquidGauge {
 	/** Side of a liquid's sprite on the screen. */
 	private static final int TILE = 16;
-	/** Corner of the scale on every tank screen's sheet. */
-	private static final int SCALE_U = 176;
-	private static final int SCALE_V = 0;
 	private static final int SHEET_SIZE = 256;
 	/** The original water sprite is blue; the game's is grey and tinted by the biome: the default water colour. */
 	private static final int WATER_TINT = 0xFF3F76E4;
@@ -51,6 +48,7 @@ public final class LiquidGauge {
 			graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, top - piece.v(), TILE, TILE, tint);
 			graphics.disableScissor();
 		}
-		graphics.blit(GuiPipeline.TEXTURED, sheet, x, y, SCALE_U, SCALE_V, width, LiquidGaugeGeometry.scaleRows(filled), SHEET_SIZE, SHEET_SIZE);
+		graphics.blit(GuiPipeline.TEXTURED, sheet, x, y, LiquidGaugeGeometry.SCALE_U, LiquidGaugeGeometry.SCALE_V, width,
+				LiquidGaugeGeometry.scaleRows(filled), SHEET_SIZE, SHEET_SIZE);
 	}
 }

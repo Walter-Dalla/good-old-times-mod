@@ -26,7 +26,7 @@ import net.minecraft.world.level.material.Fluids;
  * gauges (16 × 58), drawn by {@link LiquidGauge}: lava, oil, fuel or biofuel, and water.
  * <p>
  * Every number here is the same in {@code tools/textures/buildcraft.py} ({@code ENGINE_SCREENS},
- * {@code FLAME}, {@code GAUGES}; {@code MARKS} is in {@link LiquidGauge}), which draws
+ * {@code FLAME}, {@code GAUGES}; {@code MARKS} is the scale of {@link LiquidGauge}), which draws
  * {@code gui/container/<id>.png}: the empty frames on the panel and the flame and the marks beside
  * it. Change both together.
  */
