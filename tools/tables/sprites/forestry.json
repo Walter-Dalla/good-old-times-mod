@@ -1,0 +1,12 @@
+{
+  "gui/container/forestry_factory/apiary.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/apiary.png"], "whole": true},
+  "gui/container/forestry_factory/beealyzer.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/beealyzer.png"], "whole": true},
+  "gui/container/forestry_factory/apiarist_chest.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/apiaristinventory.png"], "whole": true},
+  "gui/container/forestry_factory/habitat_locator.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/biomefinder.png"], "whole": true},
+  "gui/container/forestry_factory/backpack.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/backpack.png"], "whole": true},
+  "gui/container/forestry_factory/backpack_t2.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/backpackT2.png"], "whole": true},
+  "gui/container/forestry_factory/infuser.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/infuser.png"], "whole": true},
+  "entity/equipment/humanoid/apiarist.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/apiarist_armor_1.png"], "whole": true},
+  "entity/equipment/humanoid_leggings/apiarist.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/apiarist_armor_2.png"], "whole": true},
+  "entity/forestry_swarm_bee.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/particles/swarm_bee.png"], "whole": true}
+}
