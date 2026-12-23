@@ -1,11 +1,13 @@
-"""Textures of BuildCraft: the three engines (slab face, slab edge, trunk; the
-moving parts the block entity renderer draws: slab, bellows, the trunk in the
-four stage colours), the five gears and the wrench, the oil and the fuel
-(still and flowing sprites) and their two buckets.
+"""Textures of BuildCraft: the three engines' static faces (slab face, slab
+edge, trunk), the trunk in the four stage colours that the block entity
+renderer draws, the oil and the fuel (still and flowing sprites) and the two
+engine screens.
 
-Original art drawn here. The flowing sprites are 32 x 32: the game's fluid
-renderer samples the middle half of the flowing sprite on each face, so twice
-the still sprite's size keeps the same pixel size on screen.
+Original art drawn here. The gears, the wrench, the buckets and the engines'
+slab and bellows sheets are the original sprites (tools/tables/sprites/). The
+flowing sprites are 32 x 32: the game's fluid renderer samples the middle half
+of the flowing sprite on each face, so twice the still sprite's size keeps the
+same pixel size on screen.
 """
 
 from textures import Canvas, grain, shade
@@ -63,108 +65,10 @@ def fuel_flow():
 
 
 IRON = (168, 168, 172)
-IRON_DARK = (92, 92, 98)
-
-
-def _bucket(contents):
-    """An iron bucket seen from the front and a little above, filled with `contents`."""
-    c = Canvas()
-    # body: wider at the top, rows y 6..14
-    for y in range(6, 15):
-        inset = (y - 6) // 4
-        x0, x1 = 3 + inset, 12 - inset
-        for x in range(x0, x1 + 1):
-            c.set(x, y, shade(IRON, grain(x, y, 65) * 6 - (x - 3) * 3))
-    # rim and contents seen from above
-    c.hline(3, 12, 5, shade(IRON, 20))
-    for x in range(4, 12):
-        c.set(x, 6, shade(contents, grain(x, 6, 66) * 8))
-        c.set(x, 7, shade(contents, grain(x, 7, 67) * 8 - 10))
-    c.hline(3, 12, 8, IRON_DARK)
-    c.outline((40, 40, 44))
-    # thin handle arching over the rim, drawn after the outline so its inside stays clear
-    c.hline(5, 10, 1, IRON_DARK)
-    c.set(4, 2, IRON_DARK)
-    c.set(11, 2, IRON_DARK)
-    c.set(3, 3, IRON_DARK)
-    c.set(12, 3, IRON_DARK)
-    return c
-
-
-def oil_bucket():
-    return _bucket(OIL)
-
-
-def fuel_bucket():
-    return _bucket(FUEL)
-
-
 WOOD = (150, 112, 62)
 STONE = (128, 128, 128)
 GOLD = (236, 196, 48)
 DIAMOND = (92, 220, 214)
-
-
-def _gear(material):
-    """A round gear of `material`, eight square teeth, a dark hub hole in the middle."""
-    c = Canvas()
-    cx, cy = 7.5, 7.5
-    for y in range(16):
-        for x in range(16):
-            dx, dy = x - cx, y - cy
-            r2 = dx * dx + dy * dy
-            if r2 <= 5.2 * 5.2:
-                # lit from the top left
-                c.set(x, y, shade(material, grain(x, y, 70) * 7 + int((dy + dx) * -2)))
-    # teeth: two pixels wide, on the axes and the diagonals
-    teeth = [(7, 0), (8, 0), (7, 1), (8, 1), (7, 14), (8, 14), (7, 15), (8, 15),
-             (0, 7), (0, 8), (1, 7), (1, 8), (14, 7), (14, 8), (15, 7), (15, 8),
-             (2, 2), (3, 2), (2, 3), (12, 2), (13, 2), (13, 3),
-             (2, 12), (2, 13), (3, 13), (13, 12), (12, 13), (13, 13)]
-    for x, y in teeth:
-        c.set(x, y, shade(material, grain(x, y, 71) * 6 - 4))
-    for y in range(6, 10):
-        for x in range(6, 10):
-            if (x, y) not in ((6, 6), (9, 6), (6, 9), (9, 9)):
-                c.set(x, y, (0, 0, 0, 0))
-    c.outline(shade(material, -90))
-    return c
-
-
-def wooden_gear():
-    return _gear(WOOD)
-
-
-def stone_gear():
-    return _gear(STONE)
-
-
-def iron_gear():
-    return _gear(IRON)
-
-
-def gold_gear():
-    return _gear(GOLD)
-
-
-def diamond_gear():
-    return _gear(DIAMOND)
-
-
-def buildcraft_wrench():
-    """An iron wrench lying from bottom left to top right, an open jaw at the top."""
-    c = Canvas()
-    # handle: a diagonal bar three pixels thick
-    for i in range(2, 11):
-        x, y = i, 15 - i
-        for dx, dy in ((0, 0), (1, 0), (0, -1)):
-            c.set(x + dx, y + dy, shade(IRON, grain(x + dx, y + dy, 72) * 6 - i))
-    # jaw: a ring around the top right end, open toward the corner
-    for x, y in ((10, 2), (11, 2), (12, 2), (9, 3), (9, 4), (9, 5), (10, 6), (11, 6),
-                 (12, 5), (13, 4), (13, 3), (10, 5), (12, 6), (13, 5)):
-        c.set(x, y, shade(IRON, 12 - x))
-    c.outline((40, 40, 44))
-    return c
 
 
 TRUNK = (54, 92, 196)
@@ -229,19 +133,8 @@ def _engine_textures():
 
 # ------------------------------------------------ engines: moving parts
 
-# The block entity renderer (EngineRenderer) draws each moving part as one
-# box with its own texture, in the game's cube layout: for a box w x h x d
-# at texture offset (0, 0), the two flat faces are the d-tall squares at
-# (d, 0) and (d + w, 0), and the four sides one row of height h at y = d,
-# widths d, w, d, w from x = 0. Sheet sizes and boxes are those of
-# EngineRenderer: change both together.
-SLAB_BOX = (16, 4, 16)
-SLAB_SHEET = (64, 32)
-CHAMBER_BOX = (10, 2, 10)
-CHAMBER_SHEET = (64, 32)
 TRUNK_BOX = (8, 12, 8)
 TRUNK_SHEET = (32, 32)
-CHAMBER = (78, 62, 48)
 # The trunk's colour by heat stage; the explosion stage shows red.
 TRUNK_STAGES = {
     "blue": TRUNK,
@@ -269,25 +162,6 @@ def _box(sheet, box, flat, side):
     return c
 
 
-def engine_slab(material, seed):
-    """The moving slab of an engine: its faces as the base slab's (the trunk's dark square in the
-    middle), its edge the slab edge."""
-    top = _engine_top(material, seed)
-    edge = _engine_side(material, seed + 1)
-    return _box(SLAB_SHEET, SLAB_BOX, top.get, lambda x, y: edge.get(x % 16, y))
-
-
-def engine_chamber():
-    """The bellows between the slabs: dark leather, each box a fold, lighter along its middle."""
-    def flat(x, y):
-        return shade(CHAMBER, grain(x, y, 90) * 6 - 10)
-
-    def side(x, y):
-        return shade(CHAMBER, grain(x, y, 91) * 6 + (14 if x % 10 not in (0, 9) else -6) - 12 * y)
-
-    return _box(CHAMBER_SHEET, CHAMBER_BOX, flat, side)
-
-
 def engine_trunk(colour, seed):
     """The trunk in a stage's colour: a brighter stripe down each side, a dark ring every four rows."""
     def flat(x, y):
@@ -305,9 +179,6 @@ def engine_trunk(colour, seed):
 
 def _engine_entity_textures():
     textures = {}
-    for index, (kind, material) in enumerate(ENGINE_MATERIALS.items()):
-        textures[f"entity/engine/{kind}.png"] = lambda m=material, s=80 + index * 3: engine_slab(m, s)
-    textures["entity/engine/chamber.png"] = engine_chamber
     for index, (stage, colour) in enumerate(TRUNK_STAGES.items()):
         textures[f"entity/engine/trunk_{stage}.png"] = lambda c=colour, s=94 + index * 2: engine_trunk(c, s)
     return textures
@@ -372,16 +243,8 @@ TEXTURES = {
     **_engine_textures(),
     **_engine_entity_textures(),
     **_engine_screen_textures(),
-    "item/wooden_gear.png": wooden_gear,
-    "item/stone_gear.png": stone_gear,
-    "item/iron_gear.png": iron_gear,
-    "item/gold_gear.png": gold_gear,
-    "item/diamond_gear.png": diamond_gear,
-    "item/buildcraft_wrench.png": buildcraft_wrench,
     "block/oil_still.png": oil_still,
     "block/oil_flow.png": oil_flow,
     "block/fuel_still.png": fuel_still,
     "block/fuel_flow.png": fuel_flow,
-    "item/oil_bucket.png": oil_bucket,
-    "item/fuel_bucket.png": fuel_bucket,
 }

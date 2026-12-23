@@ -1,0 +1,14 @@
+{
+  "item/wooden_gear.png": {"from": "BC_ITEMS", "tile": 16},
+  "item/stone_gear.png": {"from": "BC_ITEMS", "tile": 17},
+  "item/iron_gear.png": {"from": "BC_ITEMS", "tile": 18},
+  "item/gold_gear.png": {"from": "BC_ITEMS", "tile": 19},
+  "item/diamond_gear.png": {"from": "BC_ITEMS", "tile": 20},
+  "item/buildcraft_wrench.png": {"from": "BC_ITEMS", "tile": 2},
+  "item/oil_bucket.png": {"from": "BC_ITEMS", "tile": 1},
+  "item/fuel_bucket.png": {"from": "BC_ITEMS", "tile": 3},
+  "entity/engine/redstone_engine.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/base_wood.png"], "whole": true},
+  "entity/engine/steam_engine.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/base_stone.png"], "whole": true},
+  "entity/engine/combustion_engine.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/base_iron.png"], "whole": true},
+  "entity/engine/chamber.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/chamber.png"], "whole": true}
+}
