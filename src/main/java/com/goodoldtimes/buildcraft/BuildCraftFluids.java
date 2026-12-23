@@ -34,6 +34,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
@@ -63,8 +64,8 @@ public final class BuildCraftFluids {
 	private static final ResourceKey<Item> FUEL_BUCKET_KEY = ResourceKey.create(Registries.ITEM, GoodOldTimes.id("fuel_bucket"));
 
 	/**
-	 * Oil, {@code good-old-times:oil}. Water's drag, fall reset, drowning and boats: 1.2.5 gave oil
-	 * the water material, and an entity in it behaved as in water.
+	 * Oil, {@code good-old-times:oil}. Water's drag, fall reset, drowning, boats and fog: 1.2.5 gave
+	 * oil the water material, and an entity in it behaved and saw as in water.
 	 */
 	public static final OilFluid OIL = Registry.register(BuiltInRegistries.FLUID, GoodOldTimes.id("oil"), new OilFluid(Fluid.Properties.of()
 			.bucketItem(OIL_BUCKET_KEY)
@@ -72,6 +73,7 @@ public final class BuildCraftFluids {
 			.explosionResistance(OIL_EXPLOSION_RESISTANCE)
 			.drag(0.8F)
 			.fallDistanceMultiplier(0.0F)
+			.fogType(FogType.WATER)
 			.canDrownIn()
 			.supportsBoats()));
 

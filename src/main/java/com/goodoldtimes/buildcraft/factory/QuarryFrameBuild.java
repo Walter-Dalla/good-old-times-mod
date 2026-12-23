@@ -130,6 +130,11 @@ public final class QuarryFrameBuild {
 		return action;
 	}
 
+	/** Whether any frame cell of {@code box} holds no frame block. */
+	public static boolean pieceMissing(QuarryArea box, Cells cells) {
+		return box.frameCells().stream().anyMatch(cell -> !cells.isFrame(cell.x(), cell.y(), cell.z()));
+	}
+
 	/** Whether both lists are walked and the queue is empty. */
 	public boolean done() {
 		return listsWalked() && queue.isEmpty();

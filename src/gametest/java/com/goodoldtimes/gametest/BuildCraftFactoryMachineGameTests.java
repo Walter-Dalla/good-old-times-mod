@@ -7,6 +7,7 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
 import java.util.List;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.AutoWorkbenchBlockEntity;
 import com.goodoldtimes.buildcraft.AutoWorkbenchMenu;
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
@@ -39,6 +40,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -54,6 +56,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -565,6 +568,33 @@ public class BuildCraftFactoryMachineGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * Filter 2 set to oil: a water bucket clicked on the refinery is refused and stays full, an oil one
+	 * goes to slot 2; with filter 1 set to water, the water bucket goes to slot 1, never on the oil.
+	 */
+	@GameTest
+	public void refineryPourWithAFilterKeepsTheTanksApart(GameTestHelper helper) {
+		helper.setBlock(REFINERY, BuildCraftFactoryMachines.REFINERY);
+		RefineryBlockEntity refinery = refinery(helper, REFINERY);
+		refinery.setFilter(1, OIL);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+		helper.useBlock(REFINERY, player);
+		check(helper, refinery.amount(0) == 0 && refinery.amount(1) == 0, "refused, the inputs hold " + refinery.amount(0) + " and " + refinery.amount(1));
+		check(helper, player.getMainHandItem().is(Items.WATER_BUCKET), "refused, the hand holds " + player.getMainHandItem());
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftFluids.OIL_BUCKET));
+		helper.useBlock(REFINERY, player);
+		check(helper, refinery.amount(0) == 0 && refinery.fluid(1).equals(OIL) && refinery.amount(1) == 1000,
+				"the inputs hold " + refinery.amount(0) + " and " + refinery.amount(1) + " of " + refinery.fluid(1));
+		refinery.setFilter(0, FluidVariant.of(Fluids.WATER));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+		helper.useBlock(REFINERY, player);
+		check(helper, refinery.fluid(0).isOf(Fluids.WATER) && refinery.amount(0) == 1000, "slot 1 holds " + refinery.amount(0) + " of " + refinery.fluid(0));
+		check(helper, refinery.fluid(1).equals(OIL) && refinery.amount(1) == 1000, "slot 2 holds " + refinery.amount(1) + " of " + refinery.fluid(1));
+		check(helper, player.getMainHandItem().is(Items.BUCKET), "the hand holds " + player.getMainHandItem());
+		helper.succeed();
+	}
+
 	/** One wrench click turns a refinery facing west to face south. */
 	@GameTest
 	public void wrenchTurnsTheRefinery(GameTestHelper helper) {
@@ -574,6 +604,16 @@ public class BuildCraftFactoryMachineGameTests {
 		helper.useBlock(REFINERY, player);
 		Direction facing = helper.getBlockState(REFINERY).getValue(RefineryBlock.FACING);
 		check(helper, facing == Direction.SOUTH, "the refinery faces " + facing);
+		helper.succeed();
+	}
+
+	/** The camera inside oil gets the water's fog, from the fluid of a source and of flowing oil (one object). */
+	@GameTest
+	public void oilHasTheWaterFog(GameTestHelper helper) {
+		Fluid oil = BuiltInRegistries.FLUID.getValue(GoodOldTimes.id("oil"));
+		check(helper, oil == BuildCraftFluids.OIL, "the registered oil is " + oil);
+		check(helper, oil.getFogType() == FogType.WATER, "the oil's fog is " + oil.getFogType());
+		check(helper, BuildCraftFluids.OIL.getFlowing(3).getType() == oil, "flowing oil is " + BuildCraftFluids.OIL.getFlowing(3).getType());
 		helper.succeed();
 	}
 

@@ -22,7 +22,7 @@ A diferença com a água: o óleo corrente da 1.2.5 contava as fontes vizinhas e
 
 O bloco `oil` é um `LiquidBlock`: substituível, sem colisão, empurrado por pistão some, sem tabela de saque, sem som, sem item de bloco, preto no mapa. Na 1.2.5 o óleo era "macio" para as máquinas do BuildCraft (podia ser substituído); aqui ele é substituível como a água.
 
-Entidades se comportam no óleo como na água, porque na 1.2.5 ele tinha o material da água: nadam (o óleo está na etiqueta `minecraft:swimmable`), sofrem o arrasto da água (0,8), perdem a altura de queda ao cair nele, se afogam, e barcos flutuam.
+Entidades se comportam no óleo como na água, porque na 1.2.5 ele tinha o material da água: nadam (o óleo está na etiqueta `minecraft:swimmable`), sofrem o arrasto da água (0,8), perdem a altura de queda ao cair nele, se afogam, e barcos flutuam. Com a cabeça dentro dele, o jogador vê a névoa azul da água (`fogType(FogType.WATER)`), decisão do dono do projeto de 2026-12-22.
 
 O balde de óleo (`oil_bucket`) é um balde comum do jogo: derrama uma fonte de óleo e recolhe uma fonte. Pilha de 1; ao ser usado numa receita, devolve o balde vazio. Recolher uma fonte de óleo com o balde vazio dá um balde de óleo e deixa ar, como fazia o `OilBucketHandler` da 1.2.5.
 
@@ -39,7 +39,7 @@ Texturas próprias, desenhadas em `tools/textures/buildcraft.py`: óleo preto e 
 ### Diferenças com a 1.2.5
 
 - **Lava e óleo.** Na 1.2.5 a lava que encontrava óleo virava pedra, pedregulho ou obsidiana, porque o óleo tinha o material da água. Na 26.4 essa reação está toda no lado da lava (`LiquidBlock` e `LavaFluid`) e só olha a etiqueta `minecraft:water`; nenhum método do óleo a provoca. Pôr o óleo nessa etiqueta faria dele água para o jogo inteiro (apagar fogo, criaturas aquáticas, bolhas). Não reproduzido.
-- **Névoa.** Na 1.2.5, com a cabeça dentro do óleo, a tela mostrava a névoa e a sobreposição da água. Aqui o óleo fica sem névoa (o padrão do jogo). Não reproduzido.
+- **Sobreposição da água.** Na 1.2.5, com a cabeça dentro do óleo, a tela mostrava, além da névoa, a textura da água por cima da visão. Na 26.4 essa textura só aparece para um fluido da etiqueta `minecraft:water`, onde o óleo não pode estar (ver Lava e óleo). Não reproduzido.
 
 ## Geração
 
