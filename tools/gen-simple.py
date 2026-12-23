@@ -76,6 +76,11 @@ Table (an unknown or missing field is an error):
         recipes             optional, in place of recipe: a list of them, each with its own "id" when
                             more than one
         <ing>               an id of this table, "minecraft:<id>" or "#<tag>"
+    machine_recipes         optional: [{"type": "macerating", "id": "<file name>", "recipe": {...}}, ...], recipes
+                            of the mod's own types, written to recipe/<type>/<id>.json. type is the path of
+                            a type that has generated recipes or a "tipo de receita" row in ids.md; recipe
+                            holds the fields of the file as the type reads them, without "type", every id in
+                            full. runDatagen fails on a recipe its type does not read
 """
 
 import argparse
@@ -91,6 +96,7 @@ DATAGEN = "src/client/java/com/goodoldtimes/client/datagen"
 TEST = "src/test/java/com/goodoldtimes"
 LANG = "src/main/resources/assets/good-old-times/lang"
 IDS = "docs/modpack/ids.md"
+RECIPES = "src/main/generated/data/good-old-times/recipe"
 TABS = JAVA + "/core/CoreCreativeTab.java"
 NS = "good-old-times"
 
@@ -241,7 +247,7 @@ def fill(where, value, member, java=False):
 
 
 def check(table, names_only, lists=()):
-    fields("table", table, TOP, ("tag_names",))
+    fields("table", table, TOP, ("tag_names", "machine_recipes"))
     need("table", CLASS, table["class"], "class")
     need("table", ID, table["package"], "package")
     if not re.fullmatch(r"### \S.*", table["section"]):
@@ -298,6 +304,8 @@ def check(table, names_only, lists=()):
         if name in names:
             fail("families", "%s, the list of a family row, is declared twice" % name)
         names.add(name)
+    if not names_only:
+        check_machine_recipes(table.get("machine_recipes", []))
     tag_names = table.get("tag_names", {})
     if not isinstance(tag_names, dict):
         fail("table", "tag_names must be an object")
@@ -372,6 +380,31 @@ def check_recipe(where, row, recipe, ids):
         if not re.fullmatch(r"[A-Za-z]", letter):
             fail(where, "a key is one letter")
         ingredient(where, one, ids)
+
+
+def check_machine_recipes(entries):
+    if not isinstance(entries, list):
+        fail("table", "machine_recipes must be a list")
+    ids = (ROOT / IDS).read_text(encoding="utf-8") if entries else ""
+    seen = set()
+    for number, entry in enumerate(entries, 1):
+        where = "machine recipe %d" % number
+        fields(where, entry, {"type": str, "id": str, "recipe": dict})
+        need(where, ID, entry["type"], "type")
+        need(where, ID, entry["id"], "id")
+        path = machine_recipe_path(entry)
+        where += " (%s)" % path
+        if not (ROOT / RECIPES / entry["type"]).is_dir() and "| `%s:%s` | tipo de receita |" % (NS, entry["type"]) not in ids:
+            fail(where, "no recipe type %s: neither a folder in %s nor a \"tipo de receita\" row in %s" % (entry["type"], RECIPES, IDS))
+        if "type" in entry["recipe"]:
+            fail(where, "the recipe itself does not repeat the type")
+        if path in seen:
+            fail(where, "is there twice")
+        seen.add(path)
+
+
+def machine_recipe_path(entry):
+    return "%s/%s" % (entry["type"], entry["id"])
 
 
 def block_tags(row):
@@ -552,7 +585,8 @@ def data_class(table):
     recipes = [(row, recipe) for row in rows for recipe in recipes_of(row)]
     models = [row for row in rows if has_model(row)]
     imports = {"net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator", "com.goodoldtimes.%s.%s" % (table["package"], cls)}
-    if recipes or blocks or models:
+    machine = table.get("machine_recipes", [])
+    if recipes or machine or blocks or models:
         imports.add("net.fabricmc.fabric.api.datagen.v1.FabricPackOutput")
     uses_item_tag = any(row.get("tags") for row in rows) or any(one.startswith("#") for _, recipe in recipes for one in ingredients(recipe))
     uses_block_tag = any(block_tags(row) for row in blocks)
@@ -585,23 +619,19 @@ def data_class(table):
                 out.append("\t\tCoreData.blockTag(blockTag(\"%s\"), %s.%s);" % (tag, cls, constants(row)[0]))
         for tag in row.get("block_tags", []):
             out.append("\t\tCoreData.blockTag(blockTag(\"%s\"), %s.%s);" % (tag, cls, constants(row)[0]))
-    out += ["\t\tpack.addProvider(%s::new);" % name for name, used in (("Recipes", recipes), ("Loot", blocks), ("Models", models)) if used]
+    out += ["\t\tpack.addProvider(%s::new);" % name for name, used in (("Recipes", recipes), ("MachineRecipes", machine), ("Loot", blocks), ("Models", models)) if used]
     out += ["\t}", ""]
 
-    if recipes or blocks:
+    if recipes or machine or blocks:
         imports |= {"java.util.concurrent.CompletableFuture", "net.minecraft.core.HolderLookup"}
-    if recipes:
-        imports |= {"com.goodoldtimes.GoodOldTimes", "net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider",
-                    "net.minecraft.advancements.Advancement", "net.minecraft.core.registries.Registries",
-                    "net.minecraft.data.recipes.RecipeCategory", "net.minecraft.data.recipes.RecipeProvider",
-                    "net.minecraft.data.worldgen.BootstrapContext", "net.minecraft.resources.ResourceKey",
+    if recipes or machine:
+        imports |= {"net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider", "net.minecraft.advancements.Advancement",
+                    "net.minecraft.data.recipes.RecipeProvider", "net.minecraft.data.worldgen.BootstrapContext",
                     "net.minecraft.world.item.crafting.Recipe"}
-        out += ["\tstatic final class Recipes extends FabricRecipeProvider {",
-                "\t\tRecipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {",
-                "\t\t\tsuper(output, registries);", "\t\t}", "", "\t\t@Override",
-                "\t\tprotected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,",
-                "\t\t\t\tBootstrapContext<Advancement> advancements) {", "\t\t\treturn new RecipeProvider(recipes, advancements) {",
-                "\t\t\t\t@Override", "\t\t\t\tpublic void buildRecipes() {"]
+    if recipes:
+        imports |= {"com.goodoldtimes.GoodOldTimes", "net.minecraft.core.registries.Registries",
+                    "net.minecraft.data.recipes.RecipeCategory", "net.minecraft.resources.ResourceKey"}
+        out += recipe_provider("Recipes")
         pad = "\t" * 5
         for row, recipe in recipes:
             result, category = cls + "." + item_constant(row), CATEGORIES[recipe.get("category", "misc")]
@@ -628,6 +658,13 @@ def data_class(table):
             out += [pad + "\t\t" + unlocked(first), pad + "\t\t.save(output, key(\"%s\"));" % recipe_id(row, recipe)]
         out += ["\t\t\t\t}", "\t\t\t};", "\t\t}", "", "\t\tprivate static ResourceKey<Recipe<?>> key(String id) {",
                 "\t\t\treturn ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));", "\t\t}", ""] + name_method(table, "recipes")
+
+    if machine:
+        out += recipe_provider("MachineRecipes")
+        for entry in machine:
+            out.append("\t" * 5 + "TableRecipes.accept(output, registries, \"%s\", \"%s\"," % (entry["type"], entry["id"]))
+            out.append("\t" * 7 + "%s);" % java_string(json.dumps(entry["recipe"], ensure_ascii=False)))
+        out += ["\t\t\t\t}", "\t\t\t};", "\t\t}", ""] + name_method(table, "machine recipes")
 
     if blocks:
         imports.add("net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider")
@@ -670,9 +707,19 @@ def data_class(table):
     while out[-1] == "":
         out.pop()
     return "\n".join(["package com.goodoldtimes.client.datagen;", ""] + import_lines(imports) + [
-        "/** Data of %s: tags, recipes, loot%s of the plain blocks and items of {@link %s}. */"
-        % (table["label"], " and models" if models else "", cls),
+        "/** Data of %s: tags, recipes%s of the plain blocks and items of {@link %s}. */"
+        % (table["label"], ", loot and models" if models else " and loot", cls),
         "final class %sData {" % cls] + out + ["}", ""])
+
+
+def recipe_provider(name):
+    """A recipe provider up to the first line of its buildRecipes()."""
+    return ["\tstatic final class %s extends FabricRecipeProvider {" % name,
+            "\t\t%s(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {" % name,
+            "\t\t\tsuper(output, registries);", "\t\t}", "", "\t\t@Override",
+            "\t\tprotected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,",
+            "\t\t\t\tBootstrapContext<Advancement> advancements) {", "\t\t\treturn new RecipeProvider(recipes, advancements) {",
+            "\t\t\t\t@Override", "\t\t\t\tpublic void buildRecipes() {"]
 
 
 def name_method(table, kind):
@@ -792,6 +839,11 @@ def data_test(table):
                ["\"%s\", %s" % (recipe_id(row, recipe), java_string(json.dumps(recipe_json(row, recipe), ensure_ascii=False))) for row, recipe in recipes])
         test("recipes", "recipeIsTheOneOfTheTable", "String id, String json", [
             "assertEquals(JsonParser.parseString(json), read(DATA.resolve(\"good-old-times/recipe/\" + id + \".json\")), id);"])
+    machine = table.get("machine_recipes", [])
+    if machine:
+        source("machineRecipes", "Recipe type, recipe id.", ["\"%s\", \"%s\"" % (entry["type"], entry["id"]) for entry in machine])
+        test("machineRecipes", "machineRecipeIsWritten", "String type, String id", [
+            "assertEquals(NS + type, read(DATA.resolve(\"good-old-times/recipe/\" + type + \"/\" + id + \".json\")).get(\"type\").getAsString(), id);"])
     out += ["\tprivate static JsonObject read(Path file) throws IOException {",
             "\t\tassertTrue(Files.isRegularFile(file), \"missing \" + file);",
             "\t\treturn JsonParser.parseString(Files.readString(file)).getAsJsonObject();", "\t}"]
@@ -819,7 +871,7 @@ def data_test(table):
     head += ["import com.google.gson.JsonPrimitive;"] if blocks or tags else []
     head += ["", "/**", " * Reads the data of %s written by {@code runDatagen} and the lang files as plain" % table["label"],
              " * files. No game class is loaded.", " */", "class %sDataTest {" % table["class"]]
-    if blocks or tags or recipes:
+    if blocks or tags or recipes or machine:
         head.append("\tprivate static final Path DATA = Path.of(\"src/main/generated/data\");")
     if models:
         head.append("\tprivate static final Path ASSETS = Path.of(\"src/main/generated/assets/good-old-times\");")

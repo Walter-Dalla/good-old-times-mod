@@ -26,6 +26,7 @@ TABS = JAVA + "/core/CoreCreativeTab.java"
 EN = "src/main/resources/assets/good-old-times/lang/en_us.json"
 PT = "src/main/resources/assets/good-old-times/lang/pt_br.json"
 IDS = "docs/modpack/ids.md"
+RECIPES = "src/main/generated/data/good-old-times/recipe"
 
 START_EN = '{\n\t"item.good-old-times.start": "Start"\n}\n'
 START_PT = '{\n\t"item.good-old-times.start": "Início"\n}\n'
@@ -318,8 +319,31 @@ def own_class(tree):
         tree.refuses(table_of(row), message)
 
 
+def machine_recipes(tree):
+    """Recipes of the mod's own types: a provider that hands each to TableRecipes, and a test that each file is there."""
+    tree.write(RECIPES + "/macerating/zz.json", "{}")
+    tree.write(IDS, START_IDS + "| `good-old-times:zz_press` | tipo de receita | `core` | start |\n")
+    dust = {"type": "macerating", "id": "zz_dust", "recipe": {"ingredient": "#c:ingots/zz", "result": {"id": "good-old-times:zz_item", "count": 2}}}
+    press = {"type": "zz_press", "id": "zz_dust", "recipe": {"note": "Pó \"fino\""}}
+    table = table_of(item("zz_item", model="none"), machine_recipes=[dust, press])
+    tree.run(table)
+    same("data class", MACHINE_DATA, tree.read(DATAGEN + "/ZzCaseData.java"))
+    test = tree.read(TEST + "/core/ZzCaseDataTest.java")
+    same("machine recipes of the test", MACHINE_TEST, part(test, "\tstatic Stream<Arguments> machineRecipes() {", "\t\tassertEquals(NS + type, "
+         "read(DATA.resolve(\"good-old-times/recipe/\" + type + \"/\" + id + \".json\")).get(\"type\").getAsString(), id);"))
+    same("files changed by a second run", [], tree.run(table))
+    tree.run({**table_of(item("zz_both", recipe={"type": "shapeless", "in": ["minecraft:stick"], "count": 1}), machine_recipes=[dust]), "class": "ZzBoth"})
+    same("addProviders", MACHINE_PROVIDERS, part(tree.read(DATAGEN + "/ZzBothData.java"), "\tstatic void addProviders(FabricDataGenerator.Pack pack) {", "\t}"))
+    for entries, message in (([{**dust, "type": "zz_none"}], "no recipe type zz_none"),
+                             ([{**dust, "recipe": {"type": "macerating"}}], "does not repeat the type"),
+                             ([dust, dust], "machine recipe 2 (macerating/zz_dust): is there twice"),
+                             ([{**dust, "id": "a/b"}], 'bad id "a/b"'), ([{"type": "macerating", "id": "zz"}], "missing field 'recipe'"),
+                             ({}, "machine_recipes must be a list")):
+        tree.refuses(table_of(item("zz_bad"), machine_recipes=entries), message)
+
+
 CASES = {case.__name__: case for case in (example, refused_tab, block_fields, recipes_and_drop, names_only, keeps_javadoc,
-                                           several_tags, family, own_class)}
+                                           several_tags, family, own_class, machine_recipes)}
 
 
 # --- Expected text --------------------------------------------------------------------------------
@@ -1004,6 +1028,77 @@ OWN_CLASS_LOOT = r'''		public void generate() {
 			dropSelf(ZzCase.ZZ_LAMP);
 			dropSelf(ZzCase.ZZ_PLAIN);
 		}
+'''
+
+MACHINE_DATA = r'''package com.goodoldtimes.client.datagen;
+
+import java.util.concurrent.CompletableFuture;
+
+import com.goodoldtimes.core.ZzCase;
+
+import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+
+import net.minecraft.advancements.Advancement;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.world.item.crafting.Recipe;
+
+/** Data of Case: tags, recipes and loot of the plain blocks and items of {@link ZzCase}. */
+final class ZzCaseData {
+	private ZzCaseData() {
+	}
+
+	static void addProviders(FabricDataGenerator.Pack pack) {
+		pack.addProvider(MachineRecipes::new);
+	}
+
+	static final class MachineRecipes extends FabricRecipeProvider {
+		MachineRecipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					TableRecipes.accept(output, registries, "macerating", "zz_dust",
+							"{\"ingredient\": \"#c:ingots/zz\", \"result\": {\"id\": \"good-old-times:zz_item\", \"count\": 2}}");
+					TableRecipes.accept(output, registries, "zz_press", "zz_dust",
+							"{\"note\": \"Pó \\\"fino\\\"\"}");
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "Case machine recipes";
+		}
+	}
+}
+'''
+
+MACHINE_TEST = r'''	static Stream<Arguments> machineRecipes() {
+		return Stream.of(
+				Arguments.of("macerating", "zz_dust"),
+				Arguments.of("zz_press", "zz_dust"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("machineRecipes")
+	void machineRecipeIsWritten(String type, String id) throws IOException {
+		assertEquals(NS + type, read(DATA.resolve("good-old-times/recipe/" + type + "/" + id + ".json")).get("type").getAsString(), id);
+'''
+
+MACHINE_PROVIDERS = r'''	static void addProviders(FabricDataGenerator.Pack pack) {
+		pack.addProvider(Recipes::new);
+		pack.addProvider(MachineRecipes::new);
+		pack.addProvider(Models::new);
+	}
 '''
 
 
