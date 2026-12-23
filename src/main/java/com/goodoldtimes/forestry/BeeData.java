@@ -1,8 +1,10 @@
 package com.goodoldtimes.forestry;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
+import com.goodoldtimes.forestry.apiculture.BeeTables;
 import com.goodoldtimes.forestry.apiculture.Genome;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -32,6 +34,35 @@ public record BeeData(Genome genome, Optional<Genome> mate, int health, boolean 
 	/** A new bee of these genes: all of its life ahead, no mate, not analyzed. */
 	public static BeeData fresh(Genome genome) {
 		return new BeeData(genome, Optional.empty(), genome.lifespan(), false);
+	}
+
+	/** The row of the bee's active species: its name, colours, climate and glint. */
+	public BeeTables.Species species() {
+		return BeeTables.SPECIES.get(genome.species());
+	}
+
+	/** Which of the three painted bodies the species shows. */
+	public Look look() {
+		return Look.of(species().secondaryColour());
+	}
+
+	/** The painted bodies the original drew, told apart by the secondary colour of the species. */
+	public enum Look {
+		PLAIN, LEPORINE, DARK;
+
+		/** A colour without a picture of its own shows the plain one. */
+		public static Look of(int secondaryColour) {
+			return switch (secondaryColour) {
+				case 0x3CD757 -> LEPORINE;
+				case 0x260F29 -> DARK;
+				default -> PLAIN;
+			};
+		}
+
+		/** The name in the item models. */
+		public String id() {
+			return name().toLowerCase(Locale.ROOT);
+		}
 	}
 
 	private static DataResult<Genome> genome(List<String> alleles) {

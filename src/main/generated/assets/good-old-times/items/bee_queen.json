@@ -1,6 +1,41 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "good-old-times:item/bee_queen"
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/bee_queen_leporine",
+          "tints": [
+            {
+              "type": "good-old-times:bee"
+            }
+          ]
+        },
+        "when": "leporine"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/bee_queen_dark",
+          "tints": [
+            {
+              "type": "good-old-times:bee"
+            }
+          ]
+        },
+        "when": "dark"
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "good-old-times:item/bee_queen",
+      "tints": [
+        {
+          "type": "good-old-times:bee"
+        }
+      ]
+    },
+    "property": "good-old-times:bee_look"
   }
 }

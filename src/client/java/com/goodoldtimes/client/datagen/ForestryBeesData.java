@@ -3,6 +3,8 @@ package com.goodoldtimes.client.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.forestry.ForestryBeesClient;
+import com.goodoldtimes.forestry.BeeData;
 import com.goodoldtimes.forestry.ForestryBees;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -87,18 +89,17 @@ final class ForestryBeesData {
 			generators.generateFlatItem(ForestryBees.SCOOP, ModelTemplates.FLAT_HANDHELD_ITEM);
 		}
 
-		/** The item draws the outline of the three kinds under its own painted body, one of three. */
+		/** The outline all kinds share, in the colour of the species, under the kind's own painted body, one of three by species. */
 		private static void bee(ItemModelGenerators generators, Item item, String id) {
-			ItemModel.Unbaked plain = look(generators, id, "");
-			look(generators, id, "_leporine");
-			look(generators, id, "_dark");
-			generators.itemModelOutput.accept(item, plain);
+			generators.itemModelOutput.accept(item, ItemModelUtils.select(new ForestryBeesClient.LookProperty(), look(generators, id, ""),
+					ItemModelUtils.when(BeeData.Look.LEPORINE.id(), look(generators, id, "_leporine")),
+					ItemModelUtils.when(BeeData.Look.DARK.id(), look(generators, id, "_dark"))));
 		}
 
 		private static ItemModel.Unbaked look(ItemModelGenerators generators, String id, String suffix) {
 			Identifier model = ModelTemplates.TWO_LAYERED_ITEM.create(GoodOldTimes.id("item/" + id + suffix),
 					TextureMapping.layered(texture("bee_outline"), texture(id + "_body" + suffix)), generators.modelOutput);
-			return ItemModelUtils.plainModel(model);
+			return ItemModelUtils.tintedModel(model, new ForestryBeesClient.SpeciesTint());
 		}
 
 		private static Material texture(String name) {

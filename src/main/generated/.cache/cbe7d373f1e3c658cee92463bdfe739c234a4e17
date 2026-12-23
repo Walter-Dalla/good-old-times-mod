@@ -1,7 +1,7 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry bees models
-6aca3fb13adbc1f9664166201af6dbe966cc2f2b assets/good-old-times/items/bee_drone.json
-f4ab829929c12005ef2b80fbf88de20748410341 assets/good-old-times/items/bee_princess.json
-a2e603921b22d0103368ae50dc3e20ade7bcf8b3 assets/good-old-times/items/bee_queen.json
+e33118e4fdd43b505b0702a5984ce2590820799d assets/good-old-times/items/bee_drone.json
+34ae89e15d8b9ac07104bcc88bd1e6a15c6dd954 assets/good-old-times/items/bee_princess.json
+3c3a162dd6b962cbfe81a394ddbe159f4502e333 assets/good-old-times/items/bee_queen.json
 87c47654f0cc14949149156b0fbf883701c68d5b assets/good-old-times/items/scoop.json
 6a5672f9efe5d58b8aa3ed162933ed00a1ec97eb assets/good-old-times/models/item/bee_drone.json
 01f7426a5eb88804748fc203d95d61dd30627b39 assets/good-old-times/models/item/bee_drone_dark.json
