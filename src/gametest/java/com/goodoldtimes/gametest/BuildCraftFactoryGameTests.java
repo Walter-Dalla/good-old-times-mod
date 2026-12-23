@@ -69,6 +69,8 @@ public class BuildCraftFactoryGameTests {
 	private static final float QUARRY_FEED = 100;
 	/** Long enough for the frame (about 350 ticks) and the first digs. */
 	private static final int QUARRY_TICKS = 1500;
+	/** The idle ticks after which a quarry of these tests lets its chunks go; more than a queued frame action waits. */
+	private static final int IDLE_WINDOW = 40;
 	/** The ticket level of a quarry's chunks. */
 	private static final int TICKET_LEVEL = 31;
 
@@ -447,6 +449,63 @@ public class BuildCraftFactoryGameTests {
 		check(helper, quarry.phase() == QuarryBlockEntity.Phase.FRAME && quarry.queuedCell() == null, "the quarry worked: " + quarry.phase()
 				+ ", queued " + quarry.queuedCell());
 		check(helper, stored > QUARRY_FEED - QuarryArm.BUILD_ACTIVATION, "the quarry spent MJ: " + stored + " left of " + QUARRY_FEED);
+		helper.succeed();
+	}
+
+	/**
+	 * A quarry given 200 MJ once, with a wait of 40 ticks: it holds its tickets while it spends them
+	 * and carries out what it queued (longer than the wait) and for the wait after that, then lets
+	 * them go with its phase and its store as they were; one tick after MJ comes again it holds them.
+	 */
+	@GameTest(structure = QUARRY_AREA, maxTicks = QUARRY_TICKS)
+	public void idleQuarryReleasesItsTicketsAndTakesThemBack(GameTestHelper helper) {
+		helper.setBlock(QUARRY, BuildCraftFactory.QUARRY.defaultBlockState().setValue(QuarryBlock.FACING, Direction.WEST));
+		QuarryBlockEntity quarry = helper.getBlockEntity(QUARRY, QuarryBlockEntity.class);
+		quarry.setIdleReleaseTicks(IDLE_WINDOW);
+		quarry.mjReceiver().receive(200, MjSide.WEST);
+		helper.startSequence().thenWaitUntil(() -> {
+			if (quarry.box() != null && !quarry.ticketsHeld()) {
+				throw new IllegalStateException("the tickets went while the quarry worked");
+			}
+			check(helper, quarry.box() != null && quarry.buffer().stored() < QuarryArm.BUILD_ACTIVATION && quarry.queuedCell() == null, "still working");
+		}).thenExecuteAfter(IDLE_WINDOW / 2, () -> check(helper, quarry.ticketsHeld(), "the tickets went inside the wait"))
+				.thenExecuteAfter(IDLE_WINDOW / 2 + 2, () -> {
+					check(helper, !quarry.ticketsHeld(), "the tickets are still held after the wait");
+					check(helper, quarry.phase() == QuarryBlockEntity.Phase.FRAME && quarry.holdsChunks(), "the quarry is in " + quarry.phase());
+					quarry.mjReceiver().receive(QUARRY_FEED, MjSide.WEST);
+				}).thenExecuteAfter(1, () -> {
+					check(helper, quarry.ticketsHeld(), "the tickets were not taken back");
+					helper.setBlock(QUARRY, Blocks.AIR);
+				}).thenSucceed();
+	}
+
+	/**
+	 * The tickets themselves, on a quarry far from the test ticked by hand: on every chunk of its box
+	 * up to the last tick of the wait, on none at its end, on every one again on the first tick with MJ.
+	 */
+	@GameTest
+	public void idleQuarryTicketsLeaveTheLevel(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos far = helper.absolutePos(BlockPos.ZERO).offset(2_100_000, 0, 2_100_000);
+		check(helper, !level.hasChunkAt(far), "the far position is loaded");
+		BlockState state = BuildCraftFactory.QUARRY.defaultBlockState().setValue(QuarryBlock.FACING, Direction.WEST);
+		QuarryBlockEntity quarry = new QuarryBlockEntity(far, state);
+		quarry.setLevel(level);
+		quarry.setIdleReleaseTicks(IDLE_WINDOW);
+		for (int i = 0; i < IDLE_WINDOW - 1; i++) {
+			QuarryBlockEntity.serverTick(level, far, state, quarry);
+		}
+		List<QuarryArea.Chunk> chunks = quarry.box().chunks(far.getX(), far.getZ());
+		checkTickets(helper, chunks, 1, "inside the wait");
+		QuarryBlockEntity.serverTick(level, far, state, quarry);
+		checkTickets(helper, chunks, 0, "after the wait");
+		QuarryBlockEntity.serverTick(level, far, state, quarry);
+		checkTickets(helper, chunks, 0, "one tick later");
+		quarry.mjReceiver().receive(1, MjSide.WEST);
+		QuarryBlockEntity.serverTick(level, far, state, quarry);
+		checkTickets(helper, chunks, 1, "with MJ again");
+		quarry.preRemoveSideEffects(far, state);
+		checkTickets(helper, chunks, 0, "after removal");
 		helper.succeed();
 	}
 

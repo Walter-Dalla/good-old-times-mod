@@ -59,6 +59,8 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 	public static final int TICKET_RADIUS = 2;
 	/** World ticks between two renewals of the tickets of a working quarry. */
 	static final int TICKET_RENEW_PERIOD = 100;
+	/** Server ticks in a row with no MJ received and no work done after which a quarry lets its chunks go: 5 minutes. */
+	public static final int IDLE_RELEASE_TICKS = 6000;
 	/** World ticks between two syncs of a moving head. */
 	static final int HEAD_SYNC_PERIOD = 2;
 
@@ -122,6 +124,12 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 	/** Whether this load of the block entity already set its tickets once. */
 	private boolean ticketsSet;
 	private boolean ticketsHeld;
+	/** Ticks in a row with no MJ received and no work done. Never saved: a load starts from 0. */
+	private int idleTicks;
+	/** How many of them let the tickets go. Never saved. */
+	private int idleReleaseTicks = IDLE_RELEASE_TICKS;
+	/** What the store held at the end of the last tick: more than that at the start of the next one was received. */
+	private float storedAfterTick;
 
 	private record LoadedScan(int layer, int index, long[] blocked) {
 	}
@@ -182,6 +190,16 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 		return working();
 	}
 
+	/** Whether the quarry holds its chunk tickets now (server). */
+	public boolean ticketsHeld() {
+		return ticketsHeld;
+	}
+
+	/** Only the gametests use this: a shorter wait than {@link #IDLE_RELEASE_TICKS} for this quarry. Never saved nor synced. */
+	public void setIdleReleaseTicks(int ticks) {
+		this.idleReleaseTicks = ticks;
+	}
+
 	/** The store's maximum while working, nothing once the quarry is done. */
 	private int powerRequest() {
 		return working() ? buffer.maxReceived() : 0;
@@ -215,6 +233,7 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 			ensureDigRules(level);
 		}
 		float storedBefore = buffer.stored();
+		boolean active = storedBefore > storedAfterTick;
 		boolean loaded = boxLoaded(level);
 		if (loaded) {
 			WorldCells cells = new WorldCells(level);
@@ -224,14 +243,20 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 					mendFrame();
 				}
 			}
-			buffer.tick(level.getGameTime(), () -> work(level, cells));
+			boolean[] worked = new boolean[1];
+			buffer.tick(level.getGameTime(), () -> worked[0] = work(level, cells));
+			active |= worked[0];
 			if (phase == Phase.FRAME) {
+				// the queue empties without MJ: still work
+				active |= frame.head() != null;
 				QuarryFrameBuild.Action action = frame.tick(cells);
 				if (action != null) {
 					carryOut(level, action);
 				}
 			} else {
+				float storedBeforeMove = buffer.stored();
 				Cell reached = arm.tick(buffer);
+				active |= buffer.stored() < storedBeforeMove;
 				if (reached != null) {
 					dig(level, reached);
 				}
@@ -243,6 +268,8 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 		if (buffer.stored() != storedBefore) {
 			setChanged();
 		}
+		storedAfterTick = buffer.stored();
+		idleTicks = active ? 0 : Math.min(idleTicks + 1, idleReleaseTicks);
 		updateTickets(level, loaded);
 		sync(level, state);
 	}
@@ -261,7 +288,10 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 		return true;
 	}
 
-	/** Whether the quarry keeps its chunks: while it works, and until the head is home once it is done. */
+	/**
+	 * Whether the quarry has a use for its chunks: while it works, and until the head is home once it
+	 * is done. Without energy it lets them go all the same, see {@link #updateTickets}.
+	 */
 	public boolean holdsChunks() {
 		return phase == Phase.FRAME || (arm != null && (arm.digging() || arm.inProcess()));
 	}
@@ -270,14 +300,16 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 	 * The first tick of a load adds the tickets when the quarry holds its chunks and removes them
 	 * otherwise; then a holding quarry adds them again every {@link #TICKET_RENEW_PERIOD} ticks, and
 	 * at once on a tick it finds a chunk of its box not loaded (a neighbour quarry that finished
-	 * or was broken may have taken a shared ticket); a quarry that stops holding removes them.
+	 * or was broken may have taken a shared ticket); a quarry that stops holding removes them. After
+	 * {@link #IDLE_RELEASE_TICKS} ticks with no MJ received and no work done it stops holding, its
+	 * work left as it is, and the first tick with MJ again adds them back.
 	 */
 	private void updateTickets(ServerLevel level, boolean boxLoaded) {
-		boolean hold = holdsChunks();
+		boolean hold = holdsChunks() && idleTicks < idleReleaseTicks;
 		if (!ticketsSet) {
 			ticketsSet = true;
 			setTickets(level, hold);
-		} else if (hold && (!boxLoaded || level.getGameTime() % TICKET_RENEW_PERIOD == 0)) {
+		} else if (hold && (!ticketsHeld || !boxLoaded || level.getGameTime() % TICKET_RENEW_PERIOD == 0)) {
 			setTickets(level, true);
 		} else if (!hold && ticketsHeld) {
 			setTickets(level, false);
@@ -308,16 +340,15 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 		}
 	}
 
-	/** The work of one working tick of the store. */
-	private void work(ServerLevel level, WorldCells cells) {
+	/** The work of one working tick of the store; whether anything was done. */
+	private boolean work(ServerLevel level, WorldCells cells) {
 		if (phase == Phase.FRAME) {
 			if (!frame.done()) {
-				frame.work(buffer, cells);
-				return;
+				return frame.work(buffer, cells);
 			}
 			startDigging(level);
 		}
-		arm.work(scan, cells);
+		return arm.work(scan, cells);
 	}
 
 	/** Back to the frame phase, with its store values; the arm and the scan wait as they are. */
