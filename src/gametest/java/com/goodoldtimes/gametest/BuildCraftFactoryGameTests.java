@@ -20,6 +20,7 @@ import com.goodoldtimes.buildcraft.factory.QuarryScan;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -35,6 +36,7 @@ import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -250,14 +252,7 @@ public class BuildCraftFactoryGameTests {
 	 */
 	@GameTest(structure = QUARRY_AREA, maxTicks = QUARRY_TICKS)
 	public void quarryDigsAndOutputsToAChest(GameTestHelper helper) {
-		List<BlockPos> floor = new ArrayList<>();
-		for (int x = DIG_X_MIN; x <= DIG_X_MAX; x++) {
-			for (int z = DIG_Z_MIN; z <= DIG_Z_MAX; z++) {
-				BlockPos pos = new BlockPos(x, 0, z);
-				helper.setBlock(pos, Blocks.STONE);
-				floor.add(pos);
-			}
-		}
+		List<BlockPos> floor = stoneFloor(helper);
 		BlockPos chest = QUARRY.north();
 		helper.setBlock(chest, Blocks.CHEST);
 		QuarryBlockEntity quarry = quarry(helper);
@@ -284,6 +279,72 @@ public class BuildCraftFactoryGameTests {
 			check(helper, held >= 3, "the chest holds " + held + " cobblestone");
 			helper.setBlock(QUARRY, Blocks.AIR);
 		});
+	}
+
+	/**
+	 * A digging quarry loses a frame block and gets a stone inside its box, then is saved and loaded:
+	 * it goes back to the frame phase, the piece is put back and the stone cleared while the head
+	 * stays where it was saved, and then the arm goes on to the target it had. A second save and load
+	 * in the middle of the mend changes nothing of that.
+	 */
+	@GameTest(structure = QUARRY_AREA, maxTicks = QUARRY_TICKS)
+	public void reloadedQuarryMendsABrokenFrame(GameTestHelper helper) {
+		BlockPos broken = new BlockPos(2, 5, 6);
+		BlockPos stone = new BlockPos(6, 3, 6);
+		List<BlockPos> floor = stoneFloor(helper);
+		QuarryBlockEntity[] quarry = {quarry(helper)};
+		double[][] head = new double[1][];
+		Cell[] target = new Cell[1];
+		int[] dug = new int[1];
+		helper.onEachTick(() -> feedReloaded(quarry[0], head[0] != null));
+		helper.startSequence().thenWaitUntil(() -> check(helper, dug(helper, floor) > 0 && quarry[0].target() != null, "nothing dug yet"))
+				.thenExecute(() -> {
+					check(helper, helper.getBlockState(broken).is(BuildCraftFactory.FRAME), "no frame at " + broken);
+					helper.setBlock(broken, Blocks.AIR);
+					helper.setBlock(stone, Blocks.STONE);
+					quarry[0] = reload(helper);
+					head[0] = head(quarry[0]);
+					target[0] = quarry[0].target();
+					dug[0] = dug(helper, floor);
+				}).thenExecuteAfter(3, () -> {
+					check(helper, quarry[0].phase() == QuarryBlockEntity.Phase.FRAME, "the reloaded quarry is in " + quarry[0].phase());
+					quarry[0] = reload(helper);
+				}).thenWaitUntil(() -> {
+					boolean mending = quarry[0].phase() == QuarryBlockEntity.Phase.FRAME;
+					if (mending && (!Arrays.equals(head(quarry[0]), head[0]) || !target[0].equals(quarry[0].target()) || dug(helper, floor) != dug[0])) {
+						throw new IllegalStateException("the arm moved on during the mend: head " + Arrays.toString(head(quarry[0])) + " from "
+								+ Arrays.toString(head[0]) + ", target " + quarry[0].target() + " from " + target[0]);
+					}
+					check(helper, !mending, "still mending");
+				}).thenExecute(() -> {
+					check(helper, helper.getBlockState(broken).is(BuildCraftFactory.FRAME), "the frame is still broken");
+					check(helper, helper.getBlockState(stone).isAir(), "the stone is now " + helper.getBlockState(stone));
+					check(helper, target[0].equals(quarry[0].target()), "the target was " + target[0] + ", now " + quarry[0].target());
+					check(helper, quarry[0].buffer().maxReceived() == QuarryArm.DIG_MAX_RECEIVED, "the store takes " + quarry[0].buffer().maxReceived());
+				}).thenWaitUntil(() -> check(helper, helper.getLevel().getBlockState(at(target[0])).isAir(), "the target is not dug"))
+				.thenExecute(() -> helper.setBlock(QUARRY, Blocks.AIR)).thenSucceed();
+	}
+
+	/** A digging quarry saved and loaded with every frame block in place never leaves the dig phase, and digs its target. */
+	@GameTest(structure = QUARRY_AREA, maxTicks = QUARRY_TICKS)
+	public void reloadedQuarryWithAWholeFrameGoesOnDigging(GameTestHelper helper) {
+		List<BlockPos> floor = stoneFloor(helper);
+		QuarryBlockEntity[] quarry = {quarry(helper)};
+		Cell[] target = new Cell[1];
+		boolean[] left = new boolean[1];
+		helper.onEachTick(() -> {
+			feedReloaded(quarry[0], target[0] != null);
+			left[0] |= target[0] != null && quarry[0].phase() != QuarryBlockEntity.Phase.DIG;
+		});
+		helper.startSequence().thenWaitUntil(() -> check(helper, dug(helper, floor) > 0 && quarry[0].target() != null, "nothing dug yet"))
+				.thenExecute(() -> {
+					quarry[0] = reload(helper);
+					target[0] = quarry[0].target();
+				}).thenWaitUntil(() -> check(helper, helper.getLevel().getBlockState(at(target[0])).isAir(), "the target is not dug"))
+				.thenExecute(() -> {
+					check(helper, !left[0], "the reloaded quarry left the dig phase");
+					helper.setBlock(QUARRY, Blocks.AIR);
+				}).thenSucceed();
 	}
 
 	/**
@@ -419,6 +480,48 @@ public class BuildCraftFactoryGameTests {
 			}
 		});
 		return quarry;
+	}
+
+	/** Stone under every dug column, the layer below the box; its cells. */
+	private static List<BlockPos> stoneFloor(GameTestHelper helper) {
+		List<BlockPos> floor = new ArrayList<>();
+		for (int x = DIG_X_MIN; x <= DIG_X_MAX; x++) {
+			for (int z = DIG_Z_MIN; z <= DIG_Z_MAX; z++) {
+				BlockPos pos = new BlockPos(x, 0, z);
+				helper.setBlock(pos, Blocks.STONE);
+				floor.add(pos);
+			}
+		}
+		return floor;
+	}
+
+	/** Cells of {@code floor} already dug. */
+	private static int dug(GameTestHelper helper, List<BlockPos> floor) {
+		return (int) floor.stream().filter(pos -> helper.getBlockState(pos).isAir()).count();
+	}
+
+	/** Saves the quarry at {@link #QUARRY} and puts in its place a block entity loaded from the save. */
+	private static QuarryBlockEntity reload(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		QuarryBlockEntity saved = helper.getBlockEntity(QUARRY, QuarryBlockEntity.class);
+		level.setBlockEntity(BlockEntity.loadStatic(saved.getBlockPos(), saved.getBlockState(), saved.saveWithFullMetadata(level.registryAccess()),
+				level.registryAccess()));
+		return helper.getBlockEntity(QUARRY, QuarryBlockEntity.class);
+	}
+
+	/** The feed of {@link #quarry} stops with the block entity it was made for; this one goes on after a reload. */
+	private static void feedReloaded(QuarryBlockEntity quarry, boolean reloaded) {
+		if (reloaded && !quarry.isRemoved()) {
+			quarry.mjReceiver().receive(QUARRY_FEED, MjSide.WEST);
+		}
+	}
+
+	private static double[] head(QuarryBlockEntity quarry) {
+		return new double[] {quarry.headX(), quarry.headY(), quarry.headZ()};
+	}
+
+	private static BlockPos at(Cell cell) {
+		return new BlockPos(cell.x(), cell.y(), cell.z());
 	}
 
 	/** The block at the test position {@code pos} sorts as {@code expected}. */

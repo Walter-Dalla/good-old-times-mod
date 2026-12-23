@@ -102,6 +102,23 @@ class QuarryFrameBuildTest {
 	}
 
 	@Test
+	void aPieceIsMissingWhenAnyFrameCellHoldsSomethingElse() {
+		QuarryArea box = QuarryArea.defaultBox(0, 64, 0, Looking.POSITIVE_X);
+		World world = new World();
+		run(new QuarryFrameBuild(box), world, 100_000);
+		assertFalse(QuarryFrameBuild.pieceMissing(box, world));
+		world.blocks.put(new Cell(box.xMin() + 1, box.yMin() + 1, box.zMin() + 1), "stone");
+		assertFalse(QuarryFrameBuild.pieceMissing(box, world), "a block inside the box is not a missing piece");
+		for (Cell cell : box.frameCells()) {
+			world.blocks.remove(cell);
+			assertTrue(QuarryFrameBuild.pieceMissing(box, world), "no piece at " + cell);
+			world.blocks.put(cell, "stone");
+			assertTrue(QuarryFrameBuild.pieceMissing(box, world), "stone at " + cell);
+			world.blocks.put(cell, "frame");
+		}
+	}
+
+	@Test
 	void theOrderAndTheWaitFollowTheOriginal() {
 		// expected from a jshell stepping of the blueprint lists, the robot's queue and its wait,
 		// box 3 x 5 x 3, stone at (1, 2, 1), water at (1, 1, 1)

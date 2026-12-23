@@ -81,7 +81,7 @@ Os itens de cada bloco cavado vão, nesta ordem, para um inventário vizinho, pa
 
 ## O que é salvo
 
-A caixa, a fase, as posições nas duas listas da moldura, a fila e a espera, o ponto de retomada da busca e as colunas fechadas, o alvo, a posição e o destino da cabeça (com a direção fixada) e o MJ guardado.
+A caixa, a fase, as posições nas duas listas da moldura, a fila e a espera, o ponto de retomada da busca e as colunas fechadas, o alvo, a posição e o destino da cabeça (com a direção fixada) e o MJ guardado. Um conserto da moldura salvo no meio guarda os dois lados: as listas da moldura e o braço que espera.
 
 ## Chunks carregados
 
@@ -105,5 +105,5 @@ Limite conhecido: uma pedreira apagada sem passar pela remoção do bloco (um ch
 - **Chunks carregados.** Enquanto está ativa, a pedreira mantém carregados os chunks da sua caixa e o seu próprio, por decisão do dono do projeto de 2026-12-13. Na 1.2.5 ela não mantinha nenhum: longe do jogador, parava. Ver Chunks carregados.
 - **Profundidade.** A busca desce até a altura mínima do mundo atual, não até a altura 0 da 1.2.5.
 - **Ponto de retomada.** O original refazia a busca do topo a cada bloco. Aqui ela continua logo depois do último alvo, então as camadas já esvaziadas não são lidas de novo. Consequência: um bloco que volta a ficar sólido atrás desse ponto (areia que cai, algo colocado) só é encontrado quando a pedreira começa uma busca nova (recarregada sem ponto salvo, ou reiniciada).
-- **Moldura não é refeita ao recarregar.** Na 1.2.5, cada carregamento criava um construtor novo da moldura, então a pedreira recarregada voltava à fase da moldura: repunha as peças que faltavam, limpava a caixa e só então retomava o braço. Aqui uma pedreira salva na fase de escavação volta direto ao braço; uma moldura quebrada fica quebrada. Em aberto para o dono do projeto: copiar o comportamento da 1.2.5 ou manter esta diferença.
+- **Moldura refeita ao recarregar só quando falta peça.** Na 1.2.5, cada carregamento criava um construtor novo da moldura, então toda pedreira recarregada voltava à fase da moldura: repunha as peças que faltavam, limpava a caixa e só então retomava o braço. Aqui, por decisão do dono do projeto de 2026-12-22, uma pedreira salva na fase de escavação confere as posições da moldura no primeiro tique em que todos os chunks da caixa estão carregados. Se alguma não tem o bloco de moldura, ela volta à fase da moldura, com a energia e a limpeza dessa fase, e no fim o braço continua da posição, do alvo e do ponto de busca salvos; com a moldura inteira, vai direto ao braço. Vale também para a pedreira que já terminou, como no original: ela conserta a moldura e volta a ficar inativa. Uma moldura quebrada com a pedreira carregada continua quebrada até o próximo carregamento.
 - **Sem entidades.** O braço, o contorno da caixa e o robô que monta a moldura são desenhados a partir do estado sincronizado do bloco, não como entidades.

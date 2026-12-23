@@ -45,7 +45,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * the queued action is carried out; once the frame is done the store takes the digging values and
  * the {@link Phase#DIG} phase runs {@link QuarryScan} and {@link QuarryArm}. It works only on ticks
  * when every chunk of its box is loaded and waits otherwise, so no cell is ever passed over for
- * being out of reach.
+ * being out of reach. A quarry loaded in the dig phase with a piece of its frame missing goes
+ * through the frame phase again, its arm and its scan kept as they were.
  *
  * <p>The client gets the phase, the box, the head, the target and the cell at the head of the
  * frame queue, for drawing.
@@ -106,6 +107,8 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 	private @Nullable QuarryArm arm;
 	/** A scan read from the save, built on the first server tick, when the world's height is known. */
 	private @Nullable LoadedScan loadedScan;
+	/** Loaded in the dig phase, the frame not looked at yet: done on the first tick the box is loaded. */
+	private boolean frameUnchecked;
 
 	/** What the client draws; on the server, what was last sent. */
 	private double headX;
@@ -215,6 +218,12 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 		boolean loaded = boxLoaded(level);
 		if (loaded) {
 			WorldCells cells = new WorldCells(level);
+			if (frameUnchecked) {
+				frameUnchecked = false;
+				if (QuarryFrameBuild.pieceMissing(box, cells)) {
+					mendFrame();
+				}
+			}
 			buffer.tick(level.getGameTime(), () -> work(level, cells));
 			if (phase == Phase.FRAME) {
 				QuarryFrameBuild.Action action = frame.tick(cells);
@@ -311,14 +320,20 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 		arm.work(scan, cells);
 	}
 
-	/** The frame is done: the store takes the digging values and the arm starts. */
+	/** Back to the frame phase, with its store values; the arm and the scan wait as they are. */
+	private void mendFrame() {
+		phase = Phase.FRAME;
+		frame = new QuarryFrameBuild(box);
+		buffer.reconfigure(QuarryArm.BUILD_MIN_RECEIVED, QuarryArm.BUILD_MAX_RECEIVED, QuarryArm.BUILD_ACTIVATION);
+		setChanged();
+	}
+
+	/** The frame is done: the store takes the digging values and the arm starts, or goes on after a mend. */
 	private void startDigging(ServerLevel level) {
 		phase = Phase.DIG;
 		frame = null;
 		buffer.reconfigure(QuarryArm.DIG_MIN_RECEIVED, QuarryArm.DIG_MAX_RECEIVED, QuarryArm.DIG_ACTIVATION);
-		arm = new QuarryArm(box, worldPosition.getY());
-		arm.start();
-		scan = new QuarryScan(box, worldPosition.getY(), level.getMinY());
+		ensureDigRules(level);
 		setChanged();
 	}
 
@@ -417,6 +432,10 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 					queue(input.getIntArray(FRAME_QUEUE_TAG).orElse(new int[0])), input.getIntOr(FRAME_WAIT_TAG, 0));
 		} else {
 			buffer.reconfigure(QuarryArm.DIG_MIN_RECEIVED, QuarryArm.DIG_MAX_RECEIVED, QuarryArm.DIG_ACTIVATION);
+			frameUnchecked = true;
+		}
+		// a frame phase saved with an arm is a mend: the arm waits for its end
+		if (phase == Phase.DIG || !Double.isNaN(input.getDoubleOr(AIM_X_TAG, Double.NaN))) {
 			arm = new QuarryArm(box, worldPosition.getY(), new QuarryArm.Saved(headX, headY, headZ,
 					input.getDoubleOr(AIM_X_TAG, headX), input.getDoubleOr(AIM_Y_TAG, headY), input.getDoubleOr(AIM_Z_TAG, headZ),
 					input.getDoubleOr(ANGLE_TAG, 0), input.getBooleanOr(MOVING_XZ_TAG, false), input.getBooleanOr(MOVING_Y_TAG, false),
