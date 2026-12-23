@@ -3,6 +3,7 @@ package com.goodoldtimes.ic2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -10,6 +11,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +31,7 @@ import com.google.gson.JsonParser;
 class Ic2DevicesDataTest {
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
 	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
+	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
 	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
 	private static final String NS = "good-old-times:";
 	private static final String TELEPORTER = "teleporter";
@@ -52,6 +56,17 @@ class Ic2DevicesDataTest {
 
 	private static List<String> pattern(JsonObject recipe) {
 		return recipe.getAsJsonArray("pattern").asList().stream().map(JsonElement::getAsString).toList();
+	}
+
+	/** The model's texture per slot, {@code block/<id><suffix>}, and each file 16x16. */
+	private static void assertTextures(String id, String look, Map<String, String> suffixes) throws IOException {
+		JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
+		for (Map.Entry<String, String> slot : suffixes.entrySet()) {
+			String name = "block/" + id + slot.getValue();
+			assertEquals(NS + name, textures.get(slot.getKey()).getAsString(), id + look + " " + slot.getKey());
+			BufferedImage image = ImageIO.read(TEXTURES.resolve(name + ".png").toFile());
+			assertEquals("16x16", image.getWidth() + "x" + image.getHeight(), name);
+		}
 	}
 
 	@Test
@@ -93,9 +108,7 @@ class Ic2DevicesDataTest {
 		assertEquals(NS + "block/" + TELEPORTER, variants.getAsJsonObject("active=false").get("model").getAsString());
 		assertEquals(NS + "block/" + TELEPORTER + "_active", variants.getAsJsonObject("active=true").get("model").getAsString());
 		for (String look : List.of("", "_active")) {
-			JsonObject textures = read(ASSETS.resolve("models/block/" + TELEPORTER + look + ".json")).getAsJsonObject("textures");
-			assertEquals(NS + "block/" + TELEPORTER + "_side" + look, textures.get("side").getAsString(), look);
-			assertEquals(NS + "block/" + TELEPORTER + "_top" + look, textures.get("end").getAsString(), look);
+			assertTextures(TELEPORTER, look, Map.of("side", "_side" + look, "top", "_top" + look, "bottom", "_bottom"));
 		}
 		assertEquals(NS + "block/" + TELEPORTER,
 				read(ASSETS.resolve("items/" + TELEPORTER + ".json")).getAsJsonObject("model").get("model").getAsString());
@@ -150,11 +163,8 @@ class Ic2DevicesDataTest {
 		assertEquals(NS + "magnetizer", onlyDrop("magnetizer"));
 		assertTrue(!Files.exists(DATA.resolve("loot_table/blocks/luminator.json")), "the luminator has a drop");
 
-		for (String column : List.of("tesla_coil", "magnetizer")) {
-			JsonObject textures = read(ASSETS.resolve("models/block/" + column + ".json")).getAsJsonObject("textures");
-			assertEquals(NS + "block/" + column + "_side", textures.get("side").getAsString(), column);
-			assertEquals(NS + "block/" + column + "_top", textures.get("end").getAsString(), column);
-		}
+		assertTextures("tesla_coil", "", Map.of("side", "_side", "end", "_top"));
+		assertTextures("magnetizer", "", Map.of("side", "_side", "top", "_top", "bottom", "_bottom"));
 		JsonObject variants = read(ASSETS.resolve("blockstates/luminator.json")).getAsJsonObject("variants");
 		assertEquals(24, variants.size(), "variants");
 		assertEquals(NS + "block/luminator_north_small_lit",

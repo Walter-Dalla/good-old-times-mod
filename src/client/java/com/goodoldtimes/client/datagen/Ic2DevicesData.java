@@ -30,6 +30,7 @@ import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -143,9 +144,9 @@ final class Ic2DevicesData {
 	}
 
 	/**
-	 * The teleporter as a column, {@code block/teleporter_side} around and {@code block/teleporter_top}
-	 * on top and bottom, idle and active (it does not turn); the Tesla coil and the magnetizer as one
-	 * column each (they neither turn nor change look); the luminator as boxes written here; the
+	 * The teleporter with its own top and bottom, idle and active (it does not turn; the bottom is the
+	 * same in both looks); the magnetizer with its own top and bottom and the Tesla coil as a column
+	 * (they neither turn nor change look); the luminator as boxes written here; the
 	 * frequency transmitter as a flat item.
 	 */
 	static final class Models extends FabricModelProvider {
@@ -155,16 +156,20 @@ final class Ic2DevicesData {
 
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
-			Identifier idle = ModelTemplates.CUBE_COLUMN.create(Ic2Devices.TELEPORTER, column(""), generators.modelOutput);
-			Identifier active = ModelTemplates.CUBE_COLUMN.createWithSuffix(Ic2Devices.TELEPORTER, "_active", column("_active"),
+			Identifier idle = ModelTemplates.CUBE_BOTTOM_TOP.create(Ic2Devices.TELEPORTER, teleporter(""), generators.modelOutput);
+			Identifier active = ModelTemplates.CUBE_BOTTOM_TOP.createWithSuffix(Ic2Devices.TELEPORTER, "_active", teleporter("_active"),
 					generators.modelOutput);
 			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(Ic2Devices.TELEPORTER)
 					.with(PropertyDispatch.initial(MachineBlock.ACTIVE)
 							.select(false, BlockModelGenerators.plainVariant(idle))
 							.select(true, BlockModelGenerators.plainVariant(active))));
 			generators.registerSimpleItemModel(Ic2Devices.TELEPORTER, idle);
-			simpleColumn(generators, Ic2Devices.TESLA_COIL);
-			simpleColumn(generators, Ic2Devices.MAGNETIZER);
+			// Every face of the Tesla coil is the same picture in 1.95b, so a column is enough.
+			oneLook(generators, Ic2Devices.TESLA_COIL, ModelTemplates.CUBE_COLUMN.create(Ic2Devices.TESLA_COIL,
+					TextureMapping.column(TextureMapping.getBlockTexture(Ic2Devices.TESLA_COIL, "_side"),
+							TextureMapping.getBlockTexture(Ic2Devices.TESLA_COIL, "_top")), generators.modelOutput));
+			oneLook(generators, Ic2Devices.MAGNETIZER, ModelTemplates.CUBE_BOTTOM_TOP.create(Ic2Devices.MAGNETIZER,
+					TextureMapping.cubeBottomTop(Ic2Devices.MAGNETIZER), generators.modelOutput));
 			luminator(generators);
 		}
 
@@ -203,18 +208,17 @@ final class Ic2DevicesData {
 			return model;
 		}
 
-		/** One column model, {@code block/<id>_side} around and {@code block/<id>_top} on top and bottom, for every state and the item. */
-		private static void simpleColumn(BlockModelGenerators generators, Block block) {
-			Identifier model = ModelTemplates.CUBE_COLUMN.create(block,
-					TextureMapping.column(TextureMapping.getBlockTexture(block, "_side"), TextureMapping.getBlockTexture(block, "_top")),
-					generators.modelOutput);
+		/** The one {@code model} for every state of the block and for its item. */
+		private static void oneLook(BlockModelGenerators generators, Block block, Identifier model) {
 			generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(model)));
 			generators.registerSimpleItemModel(block, model);
 		}
 
-		private static TextureMapping column(String look) {
-			return TextureMapping.column(TextureMapping.getBlockTexture(Ic2Devices.TELEPORTER, "_side" + look),
-					TextureMapping.getBlockTexture(Ic2Devices.TELEPORTER, "_top" + look));
+		private static TextureMapping teleporter(String look) {
+			return new TextureMapping()
+					.put(TextureSlot.SIDE, TextureMapping.getBlockTexture(Ic2Devices.TELEPORTER, "_side" + look))
+					.put(TextureSlot.TOP, TextureMapping.getBlockTexture(Ic2Devices.TELEPORTER, "_top" + look))
+					.put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(Ic2Devices.TELEPORTER, "_bottom"));
 		}
 
 		@Override

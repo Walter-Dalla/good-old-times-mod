@@ -4,5 +4,9 @@
   "block/ic2_pump_bottom.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_machine.png"], "tile": 8},
   "block/ic2_pump_top.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_machine.png"], "tile": 24},
   "block/miner_bottom.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_machine.png"], "tile": 7},
-  "block/miner_top.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_machine.png"], "tile": 23}
+  "block/miner_top.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_machine.png"], "tile": 23},
+  "block/personal_safe_bottom.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_personal.png"], "tile": 0},
+  "block/trade_o_mat_bottom.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_personal.png"], "tile": 1},
+  "block/teleporter_bottom.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_machine2.png"], "tile": 0},
+  "block/magnetizer_bottom.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_machine.png"], "tile": 9}
 }
