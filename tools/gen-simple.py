@@ -40,7 +40,8 @@ Table (an unknown or missing field is an error):
         family              optional, the name of a family: the row stands for one row per value, in list
                             order, and everything said here holds for each of those. {key}, {en}, {pt} and
                             any other field of the value are replaced in every text of the row (the id needs
-                            {key}); a text that is only "{field}" becomes the value itself, a number too.
+                            {key}); a text that is only "{field}" becomes the value itself, a number too
+                            (not in args and properties, which stay Java texts).
                             The class also gets the List of them, <FAMILY>_<ROW ID WITHOUT {key}>: family
                             "dye" and id "{key}_lamp" give DYE_LAMP, on a block row DYE_LAMP_ITEM too
         tags                optional item tags, "c:gems/x"; on a block also the block tag
@@ -53,6 +54,18 @@ Table (an unknown or missing field is an error):
                             (NoteBlockInstrument constant, default none written), block_tags (a list
                             like tags, only on the block and not on its item; a tag that is also in
                             the row's tags is refused)
+        class               optional, the row's own class: "LampBlock", a class of the table's package, or
+                            its full name; its source file must be there. Its constructor takes the
+                            properties, then the args. On an item row it is the item's class
+        args                optional, with class: a list of Java expressions
+        properties          optional: a list of Java calls added to the properties of the block, or of the
+                            item on an item row, without the dot: "lightLevel(state -> 7)"
+        item_class          optional, as class. On a block row the class of its item, whose constructor takes
+                            the block and the properties; on an item row another way to write class
+        model               optional: "cube" (a block row's default) or "flat" (an item row's), the model of
+                            the kind, or "none": blockstate, models and item model are written by hand in
+                            another class, and the data test does not look at them
+                            (args and properties name a class outside the table's package by its full name)
         recipe              optional, one, making this row; "id" is the file name (default: the row's):
             {"type": "shaped", "pattern": ["MM", "MM"], "key": {"M": <ing>}, "count": 4}
             {"type": "shapeless", "in": [<ing>, ...], "count": 1}
@@ -86,12 +99,16 @@ CLASS = re.compile(r"[A-Z][A-Za-z0-9]*")
 PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")  # of a family row
 TAG = re.compile(r"[a-z0-9_.-]+:[a-z0-9_./-]+")
 CONSTANT = re.compile(r"[A-Z][A-Z0-9_]*")
+CLASS_NAME = re.compile(r"(?:[a-z][a-z0-9_]*\.)*" + CLASS.pattern)  # alone, or with its package
+CALL = re.compile(r"[a-z][A-Za-z0-9]*\(.*\)")
 TOOLS = ("PICKAXE", "AXE", "SHOVEL", "HOE", "NONE")
 TIERS = ("ANY", "STONE", "IRON", "DIAMOND")
 TOP = {"class": str, "package": str, "label": str, "section": str, "run": str, "rows": list}
 ROW = {"id": str, "kind": str, "en": str, "pt": str}
 BLOCK = {"hardness": float, "resistance": float, "color": str, "tool": str, "tier": str, "requires_tool": bool, "drop": object}
 BLOCK_OPTIONAL = ("sound", "instrument", "block_tags")
+OWN_CLASS = ("class", "args", "properties", "item_class", "model")
+MODELS = {"block": "cube", "item": "flat"}  # the model each kind gets
 DROP = {"item": str, "min": int, "max": int, "fortune": bool}
 CATEGORIES = {"building": "BUILDING_BLOCKS", "redstone": "REDSTONE", "equipment": "TOOLS", "misc": "MISC"}  # RecipeCategory constants
 RECIPE = {
@@ -173,7 +190,7 @@ def expand(table):
         if not isinstance(name, str) or "{key}" not in name:
             fail(where, "the id of a family row needs {key}")
         plain = {field: value for field, value in row.items() if field != "family"}
-        members = [{field: fill(where, value, member) for field, value in plain.items()} for member in families[family]]
+        members = [{field: fill(where, value, member, field in ("args", "properties")) for field, value in plain.items()} for member in families[family]]
         rows += members
         rest = [word for word in PLACEHOLDER.sub("", name).split("_") if word]
         lists.append(("_".join([family] + rest).upper(), row.get("kind"), [member["id"] for member in members]))
@@ -199,10 +216,13 @@ def check_family(name, members):
                 fail(where, "field '%s' must be a text or a whole number" % field)
 
 
-def fill(where, value, member):
-    """`value` with every {field} of the family value `member` replaced, in lists and objects too."""
+def fill(where, value, member, java=False):
+    """`value` with every {field} of the family value `member` replaced, in lists and objects too. In Java
+    texts the result is always a text, and braces that name no field are the text's own."""
+    if java and isinstance(value, str):
+        return PLACEHOLDER.sub(lambda match: str(member.get(match.group(1), match.group(0))), value)
     if isinstance(value, list):
-        return [fill(where, one, member) for one in value]
+        return [fill(where, one, member, java) for one in value]
     if isinstance(value, dict):
         out = {}
         for name, one in value.items():
@@ -233,7 +253,7 @@ def check(table, names_only, lists=()):
     for number, row in enumerate(table["rows"], 1):
         where = "row %d (%s)" % (number, ids[number - 1])
         block = isinstance(row, dict) and row.get("kind") == "block"
-        optional = ("tab", "tags", "recipe", "recipes") + ((*BLOCK_OPTIONAL, *BLOCK) if block else ())
+        optional = ("tab", "tags", "recipe", "recipes", *OWN_CLASS) + ((*BLOCK_OPTIONAL, *BLOCK) if block else ())
         fields(where, row, {**ROW, **BLOCK} if block and not names_only else ROW, optional)
         need(where, ID, row["id"], "id")
         if row["kind"] not in ("item", "block"):
@@ -255,6 +275,7 @@ def check(table, names_only, lists=()):
         if "tab" in row and row["tab"] not in tabs:
             fail(where, "tab is %s: it must be the name of a CoreCreativeTab.Tab constant, as \"tab\": \"IC2\" (one of %s), or be left out for no tab"
                  % (json.dumps(row["tab"], ensure_ascii=False), ", ".join(tabs)))
+        check_class(where, row, table["package"])
         if block:
             for field in ("color", "sound", "instrument"):
                 if field in row:
@@ -285,6 +306,27 @@ def check(table, names_only, lists=()):
         if tag not in used:
             fail("tag_names", "no row has the tag %s" % tag)
         fields("tag_names " + tag, value, {"en": str, "pt": str})
+
+
+def check_class(where, row, package):
+    for field in ("class", "item_class"):
+        if field in row:
+            need(where, CLASS_NAME, row[field], field)
+            path = "src/main/java/%s.java" % full_name(row[field], package).replace(".", "/")
+            if not (ROOT / path).is_file():
+                fail(where, "%s is %s, but there is no %s" % (field, row[field], path))
+    if row["kind"] == "item" and "class" in row and "item_class" in row:
+        fail(where, "an item row has class or item_class, not both")
+    for field in ("args", "properties"):
+        value = row.get(field, [])
+        if not isinstance(value, list) or not all(isinstance(one, str) and one.strip() for one in value):
+            fail(where, "%s must be a list of Java texts" % field)
+    if "args" in row and own_class(row) is None:
+        fail(where, "args needs class")
+    for call in row.get("properties", []):
+        need(where, CALL, call, "call (without the leading dot) in properties")
+    if row.get("model", "none") not in ("none", MODELS[row["kind"]]):
+        fail(where, "model of a row of this kind is \"%s\" (the default) or \"none\"" % MODELS[row["kind"]])
 
 
 def check_drop(where, row, ids):
@@ -367,6 +409,30 @@ def item_constant(row):
     return constants(row)[-1]
 
 
+def has_model(row):
+    return row.get("model") != "none"
+
+
+def own_class(row):
+    """The class the table gives the row, the block's on a block row; None = the plain one."""
+    return row.get("class", row.get("item_class") if row["kind"] == "item" else None)
+
+
+def full_name(name, package):
+    return name if "." in name else "com.goodoldtimes.%s.%s" % (package, name)
+
+
+def java_types(row):
+    """Java types of constants(row), as the table writes them."""
+    if row["kind"] == "item":
+        return (own_class(row) or "Item",)
+    return own_class(row) or "Block", row.get("item_class", "BlockItem")
+
+
+def simple(name):
+    return name.rsplit(".", 1)[-1]
+
+
 def number(value, suffix):
     return repr(float(value)) + suffix
 
@@ -379,37 +445,45 @@ def registration(table, lists=()):
     items = [row for row in rows if row["kind"] == "item"]
     out = []
     for row in blocks:
-        out.append("\tpublic static final Block %s = CoreBlocks.register(\"%s\", Block::new, BlockBehaviour.Properties.of()"
-                   % (constants(row)[0], row["id"]))
-        out.append("\t\t\t.mapColor(MapColor.%s)" % row["color"])
+        cls = simple(java_types(row)[0])
+        out.append("\tpublic static final %s %s = CoreBlocks.register(\"%s\", %s, BlockBehaviour.Properties.of()"
+                   % (cls, constants(row)[0], row["id"], factory(cls, row)))
+        calls = ["mapColor(MapColor.%s)" % row["color"]]
         if "instrument" in row:
-            out.append("\t\t\t.instrument(NoteBlockInstrument.%s)" % row["instrument"])
+            calls.append("instrument(NoteBlockInstrument.%s)" % row["instrument"])
         if row["requires_tool"]:
-            out.append("\t\t\t.requiresCorrectToolForDrops()")
-        strength = "\t\t\t.strength(%s, %s)" % (number(row["hardness"], "F"), number(row["resistance"], "F"))
+            calls.append("requiresCorrectToolForDrops()")
+        calls.append("strength(%s, %s)" % (number(row["hardness"], "F"), number(row["resistance"], "F")))
         if "sound" in row:
-            out.append(strength)
-        out.append("%s, CoreBlocks.Tool.%s, CoreBlocks.Tier.%s);"
-                   % ("\t\t\t.sound(BlockSoundSets.%s)" % row["sound"] if "sound" in row else strength, row["tool"], row["tier"]))
+            calls.append("sound(BlockSoundSets.%s)" % row["sound"])
+        out += ["\t\t\t." + call for call in calls + row.get("properties", [])]
+        out[-1] += ", CoreBlocks.Tool.%s, CoreBlocks.Tier.%s);" % (row["tool"], row["tier"])
     if blocks:
         out.append("")
     for row in blocks:
-        out.append("\tpublic static final BlockItem %s = CoreItems.register(\"%s\", properties -> new BlockItem(%s, properties),"
-                   % (item_constant(row), row["id"], constants(row)[0]))
+        cls = simple(java_types(row)[1])
+        out.append("\tpublic static final %s %s = CoreItems.register(\"%s\", properties -> new %s(%s, properties),"
+                   % (cls, item_constant(row), row["id"], cls, constants(row)[0]))
         out.append("\t\t\tnew Item.Properties().useBlockDescriptionPrefix());")
     if blocks and items:
         out.append("")
     for row in items:
-        out.append("\tpublic static final Item %s = CoreItems.register(\"%s\", Item::new, new Item.Properties());"
-                   % (item_constant(row), row["id"]))
+        cls = simple(java_types(row)[0])
+        out.append("\tpublic static final %s %s = CoreItems.register(\"%s\", %s, new Item.Properties()"
+                   % (cls, item_constant(row), row["id"], factory(cls, row)))
+        out += ["\t\t\t." + call for call in row.get("properties", [])]
+        out[-1] += ");"
+    types = {name for row in rows for name in java_types(row)}
     if lists:
         out.append("")
     for constant, kind, ids in lists:
         members = [row for row in rows if row["id"] in ids and row["kind"] == kind]
         for at, name in enumerate(constants({"id": constant, "kind": kind})):
-            element = "Item" if kind == "item" else ("Block", "BlockItem")[at]
+            element = {java_types(row)[at] for row in members}
+            element = element.pop() if len(element) == 1 else "Item" if kind == "item" else ("Block", "BlockItem")[at]
+            types.add(element)
             out.append("\tpublic static final List<%s> %s = List.of(%s);"
-                       % (element, name, wrap([constants(row)[at] for row in members], "\t\t\t")))
+                       % (simple(element), name, wrap([constants(row)[at] for row in members], "\t\t\t")))
     tabs = {}
     for row in rows:
         if "tab" in row:
@@ -420,14 +494,19 @@ def registration(table, lists=()):
     if tabs:
         imports.append("com.goodoldtimes.core.CoreCreativeTab")
     if blocks:
-        imports += ["com.goodoldtimes.core.CoreBlocks", "net.minecraft.world.item.BlockItem", "net.minecraft.world.level.block.Block",
-                    "net.minecraft.world.level.block.state.BlockBehaviour", "net.minecraft.world.level.material.MapColor"]
+        imports += ["com.goodoldtimes.core.CoreBlocks", "net.minecraft.world.level.block.state.BlockBehaviour",
+                    "net.minecraft.world.level.material.MapColor"]
+    game = {"Item": "net.minecraft.world.item.Item", "BlockItem": "net.minecraft.world.item.BlockItem", "Block": "net.minecraft.world.level.block.Block"}
+    imports += [game.get(name) or full_name(name, table["package"]) for name in types]
     if any("sound" in row for row in blocks):
         imports.append("net.minecraft.world.level.block.sounds.BlockSoundSets")
     if any("instrument" in row for row in blocks):
         imports.append("net.minecraft.world.level.block.state.properties.NoteBlockInstrument")
     same = "com.goodoldtimes.%s." % table["package"]
-    imports = [name for name in imports if name.rsplit(".", 1)[0] + "." != same]
+    imports = {name for name in imports if name.rsplit(".", 1)[0] + "." != same}
+    for name in imports:
+        if [simple(one) for one in imports].count(simple(name)) > 1:
+            fail("table", "two classes named %s in the same file" % simple(name))
     body = ["\tprivate %s() {" % table["class"], "\t}", "", "\tstatic void register() {"]
     for tab, names in tabs.items():
         body.append("\t\tCoreCreativeTab.add(%s);" % wrap(["CoreCreativeTab.Tab." + tab] + names, "\t\t\t\t"))
@@ -435,6 +514,13 @@ def registration(table, lists=()):
     return "\n".join(["package com.goodoldtimes.%s;" % table["package"], ""] + import_lines(imports) + [
         "/** Registration of the plain blocks and items of %s; each creative tab lists its items in this order. */" % table["label"],
         "public final class %s {" % table["class"]] + out + [""] + body + ["}", ""])
+
+
+def factory(cls, row):
+    """What makes the block or the item from its properties."""
+    if not row.get("args"):
+        return cls + "::new"
+    return "properties -> new %s(%s)" % (cls, ", ".join(["properties"] + row["args"]))
 
 
 def wrap(names, indent):
@@ -463,12 +549,11 @@ def data_class(table):
     rows, cls = table["rows"], table["class"]
     by_id = {row["id"]: row for row in rows}
     blocks = [row for row in rows if row["kind"] == "block"]
-    items = [row for row in rows if row["kind"] == "item"]
     recipes = [(row, recipe) for row in rows for recipe in recipes_of(row)]
-    imports = {"net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider",
-               "net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator", "net.fabricmc.fabric.api.datagen.v1.FabricPackOutput",
-               "net.minecraft.client.data.models.BlockModelGenerators", "net.minecraft.client.data.models.ItemModelGenerators",
-               "com.goodoldtimes.%s.%s" % (table["package"], cls)}
+    models = [row for row in rows if has_model(row)]
+    imports = {"net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator", "com.goodoldtimes.%s.%s" % (table["package"], cls)}
+    if recipes or blocks or models:
+        imports.add("net.fabricmc.fabric.api.datagen.v1.FabricPackOutput")
     uses_item_tag = any(row.get("tags") for row in rows) or any(one.startswith("#") for _, recipe in recipes for one in ingredients(recipe))
     uses_block_tag = any(block_tags(row) for row in blocks)
 
@@ -500,7 +585,7 @@ def data_class(table):
                 out.append("\t\tCoreData.blockTag(blockTag(\"%s\"), %s.%s);" % (tag, cls, constants(row)[0]))
         for tag in row.get("block_tags", []):
             out.append("\t\tCoreData.blockTag(blockTag(\"%s\"), %s.%s);" % (tag, cls, constants(row)[0]))
-    out += ["\t\tpack.addProvider(%s::new);" % name for name, used in (("Recipes", recipes), ("Loot", blocks), ("Models", True)) if used]
+    out += ["\t\tpack.addProvider(%s::new);" % name for name, used in (("Recipes", recipes), ("Loot", blocks), ("Models", models)) if used]
     out += ["\t}", ""]
 
     if recipes or blocks:
@@ -570,18 +655,23 @@ def data_class(table):
                 out[-1] += ")));"
         out += ["\t\t}", ""] + name_method(table, "loot")
 
-    out += ["\tstatic final class Models extends FabricModelProvider {", "\t\tModels(FabricPackOutput output) {", "\t\t\tsuper(output);",
-            "\t\t}", "", "\t\t@Override", "\t\tpublic void generateBlockStateModels(BlockModelGenerators generators) {"]
-    out += ["\t\t\tgenerators.createTrivialCube(%s.%s);" % (cls, constants(row)[0]) for row in blocks]
-    out += ["\t\t}", "", "\t\t@Override", "\t\tpublic void generateItemModels(ItemModelGenerators generators) {"]
-    if items:
-        imports.add("net.minecraft.client.data.models.model.ModelTemplates")
-    out += ["\t\t\tgenerators.generateFlatItem(%s.%s, ModelTemplates.FLAT_ITEM);" % (cls, item_constant(row)) for row in items]
-    out += ["\t\t}", ""] + name_method(table, "models")
+    if models:
+        imports |= {"net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider",
+                    "net.minecraft.client.data.models.BlockModelGenerators", "net.minecraft.client.data.models.ItemModelGenerators"}
+        out += ["\tstatic final class Models extends FabricModelProvider {", "\t\tModels(FabricPackOutput output) {", "\t\t\tsuper(output);",
+                "\t\t}", "", "\t\t@Override", "\t\tpublic void generateBlockStateModels(BlockModelGenerators generators) {"]
+        out += ["\t\t\tgenerators.createTrivialCube(%s.%s);" % (cls, constants(row)[0]) for row in models if row["kind"] == "block"]
+        out += ["\t\t}", "", "\t\t@Override", "\t\tpublic void generateItemModels(ItemModelGenerators generators) {"]
+        flat = [row for row in models if row["kind"] == "item"]
+        if flat:
+            imports.add("net.minecraft.client.data.models.model.ModelTemplates")
+        out += ["\t\t\tgenerators.generateFlatItem(%s.%s, ModelTemplates.FLAT_ITEM);" % (cls, item_constant(row)) for row in flat]
+        out += ["\t\t}", ""] + name_method(table, "models")
     while out[-1] == "":
         out.pop()
     return "\n".join(["package com.goodoldtimes.client.datagen;", ""] + import_lines(imports) + [
-        "/** Data of %s: tags, recipes, loot and models of the plain blocks and items of {@link %s}. */" % (table["label"], cls),
+        "/** Data of %s: tags, recipes, loot%s of the plain blocks and items of {@link %s}. */"
+        % (table["label"], " and models" if models else "", cls),
         "final class %sData {" % cls] + out + ["}", ""])
 
 
@@ -659,15 +749,17 @@ def data_test(table):
     test("names", "bothLanguagesHaveTheName", "String key, String english, String portuguese", [
         "assertEquals(english, read(LANG.resolve(\"en_us.json\")).get(key).getAsString(), key);",
         "assertEquals(portuguese, read(LANG.resolve(\"pt_br.json\")).get(key).getAsString(), key);"])
-    source("models", "Id, folder of its model, texture slot, parent.",
-           ["\"%s\", %s" % (row["id"], "\"block\", \"all\", \"minecraft:block/cube_all\"" if row["kind"] == "block"
-                            else "\"item\", \"layer0\", \"minecraft:item/generated\"") for row in rows])
-    test("models", "modelShowsItsOwnTexture", "String id, String folder, String slot, String parent", [
-        "String path = NS + folder + \"/\" + id;",
-        "JsonObject model = read(ASSETS.resolve(\"models/\" + folder + \"/\" + id + \".json\"));",
-        "assertEquals(parent, model.get(\"parent\").getAsString(), id);",
-        "assertEquals(path, model.getAsJsonObject(\"textures\").get(slot).getAsString(), id);",
-        "assertEquals(path, read(ASSETS.resolve(\"items/\" + id + \".json\")).getAsJsonObject(\"model\").get(\"model\").getAsString(), id);"])
+    models = [row for row in rows if has_model(row)]
+    if models:
+        source("models", "Id, folder of its model, texture slot, parent.",
+               ["\"%s\", %s" % (row["id"], "\"block\", \"all\", \"minecraft:block/cube_all\"" if row["kind"] == "block"
+                                else "\"item\", \"layer0\", \"minecraft:item/generated\"") for row in models])
+        test("models", "modelShowsItsOwnTexture", "String id, String folder, String slot, String parent", [
+            "String path = NS + folder + \"/\" + id;",
+            "JsonObject model = read(ASSETS.resolve(\"models/\" + folder + \"/\" + id + \".json\"));",
+            "assertEquals(parent, model.get(\"parent\").getAsString(), id);",
+            "assertEquals(path, model.getAsJsonObject(\"textures\").get(slot).getAsString(), id);",
+            "assertEquals(path, read(ASSETS.resolve(\"items/\" + id + \".json\")).getAsJsonObject(\"model\").get(\"model\").getAsString(), id);"])
     if blocks:
         source("blocks", "Id, items its loot table names (the block first when Silk Touch matters), mining tool, lowest tier.",
                ["\"%s\", List.of(%s), \"%s\", \"%s\"" % (row["id"], ", ".join("NS + \"%s\"" % one for one in (
@@ -729,8 +821,9 @@ def data_test(table):
              " * files. No game class is loaded.", " */", "class %sDataTest {" % table["class"]]
     if blocks or tags or recipes:
         head.append("\tprivate static final Path DATA = Path.of(\"src/main/generated/data\");")
-    head += ["\tprivate static final Path ASSETS = Path.of(\"src/main/generated/assets/good-old-times\");",
-             "\tprivate static final Path LANG = Path.of(\"src/main/resources/assets/good-old-times/lang\");",
+    if models:
+        head.append("\tprivate static final Path ASSETS = Path.of(\"src/main/generated/assets/good-old-times\");")
+    head += ["\tprivate static final Path LANG = Path.of(\"src/main/resources/assets/good-old-times/lang\");",
              "\tprivate static final String NS = \"good-old-times:\";", ""]
     return "\n".join(head + out + ["}", ""])
 

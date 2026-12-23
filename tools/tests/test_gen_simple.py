@@ -283,8 +283,43 @@ def family(tree):
     tree.refuses(table_of(colour, {**colour, "kind": "item"}, families={"dye": dye}), "WHITE_ZZ_DYE is declared twice")
 
 
+def own_class(tree):
+    """Rows with a class of the package or a full name, args and properties, and rows whose model is written by hand."""
+    for path in ("core/ZzLamp", "core/ZzLampItem", "core/ZzWand", "other/ZzStar"):
+        tree.write("%s/%s.java" % (JAVA, path), "")
+    table = table_of(
+        block("zz_lamp", **{"class": "ZzLamp"}, args=["true", "ZzLamp.HIGH"], properties=["lightLevel(state -> 7)", "noOcclusion()"],
+              item_class="ZzLampItem", model="none", recipe={"type": "shapeless", "in": ["zz_star"], "count": 1}),
+        block("zz_plain", sound="METAL", properties=["noOcclusion()"]),
+        item("zz_star", item_class="com.goodoldtimes.other.ZzStar", args=["3"], properties=["stacksTo(1)"], model="none"),
+        item("{key}_wand", family="wands", model="flat", **{"class": "ZzWand"}, args=["{tier}", "new int[] {size}"]),
+        families={"wands": [{"key": "zz_old", "en": "Old", "pt": "Velha", "tier": 1}, {"key": "zz_new", "en": "New", "pt": "Nova", "tier": 2}]})
+    tree.run(table)
+    java = tree.read(JAVA + "/core/ZzCase.java")
+    same("registration", OWN_CLASS_REGISTRATION, part(java, java.split("\n")[0], "\tprivate ZzCase() {"))
+    data, test = tree.read(DATAGEN + "/ZzCaseData.java"), tree.read(TEST + "/core/ZzCaseDataTest.java")
+    same("models", OWN_CLASS_MODELS, part(data, "\t\tpublic void generateBlockStateModels(BlockModelGenerators generators) {", "\t\tpublic String getName() {"))
+    same("models of the test", OWN_CLASS_TEST, part(test, "\tstatic Stream<Arguments> models() {", "\t}"))
+    same("loot", OWN_CLASS_LOOT, part(data, "\t\tpublic void generate() {", "\t\t}"))
+    same("files changed by a second run", [], tree.run(table))
+    tree.run({**table_of(block("zz_bare", model="none")), "class": "ZzNoModel"})
+    data, test = tree.read(DATAGEN + "/ZzNoModelData.java"), tree.read(TEST + "/core/ZzNoModelDataTest.java")
+    same("a mention of models with none to write", [], [word for word in ("Model", "models") if word in data.replace("ZzNoModel", "")])
+    same("a mention of models in its test", [], [word for word in ("ASSETS", "models") if word in test])
+    for row, message in ((block("zz_bad", **{"class": "ZzMissing"}), "there is no src/main/java/com/goodoldtimes/core/ZzMissing.java"),
+                         (block("zz_bad", item_class="com.goodoldtimes.zz.ZzLamp"), "there is no src/main/java/com/goodoldtimes/zz/ZzLamp.java"),
+                         (block("zz_bad", **{"class": "../ZzLamp"}), 'bad class "../ZzLamp"'),
+                         (item("zz_bad", **{"class": "ZzWand"}, item_class="ZzWand"), "class or item_class, not both"),
+                         (block("zz_bad", item_class="ZzLampItem", args=["1"]), "args needs class"),
+                         (block("zz_bad", properties=[".noOcclusion()"]), "without the leading dot"),
+                         (block("zz_bad", properties="noOcclusion()"), "properties must be a list"),
+                         (block("zz_bad", model="flat"), 'is "cube" (the default) or "none"'),
+                         (item("zz_bad", model="cube"), 'is "flat" (the default) or "none"')):
+        tree.refuses(table_of(row), message)
+
+
 CASES = {case.__name__: case for case in (example, refused_tab, block_fields, recipes_and_drop, names_only, keeps_javadoc,
-                                           several_tags, family)}
+                                           several_tags, family, own_class)}
 
 
 # --- Expected text --------------------------------------------------------------------------------
@@ -898,6 +933,77 @@ FAMILY_PT = r'''{
 	"item.good-old-times.white_zz_dye": "Tinta Branca",
 	"item.good-old-times.red_zz_dye": "Tinta Vermelha"
 }
+'''
+
+OWN_CLASS_REGISTRATION = r'''package com.goodoldtimes.core;
+
+import java.util.List;
+
+import com.goodoldtimes.other.ZzStar;
+
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+
+/** Registration of the plain blocks and items of Case; each creative tab lists its items in this order. */
+public final class ZzCase {
+	public static final ZzLamp ZZ_LAMP = CoreBlocks.register("zz_lamp", properties -> new ZzLamp(properties, true, ZzLamp.HIGH), BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(3.0F, 3.0F)
+			.lightLevel(state -> 7)
+			.noOcclusion(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+	public static final Block ZZ_PLAIN = CoreBlocks.register("zz_plain", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(3.0F, 3.0F)
+			.sound(BlockSoundSets.METAL)
+			.noOcclusion(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+
+	public static final ZzLampItem ZZ_LAMP_ITEM = CoreItems.register("zz_lamp", properties -> new ZzLampItem(ZZ_LAMP, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	public static final BlockItem ZZ_PLAIN_ITEM = CoreItems.register("zz_plain", properties -> new BlockItem(ZZ_PLAIN, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	public static final ZzStar ZZ_STAR = CoreItems.register("zz_star", properties -> new ZzStar(properties, 3), new Item.Properties()
+			.stacksTo(1));
+	public static final ZzWand ZZ_OLD_WAND = CoreItems.register("zz_old_wand", properties -> new ZzWand(properties, 1, new int[] {size}), new Item.Properties());
+	public static final ZzWand ZZ_NEW_WAND = CoreItems.register("zz_new_wand", properties -> new ZzWand(properties, 2, new int[] {size}), new Item.Properties());
+
+	public static final List<ZzWand> WANDS_WAND = List.of(ZZ_OLD_WAND, ZZ_NEW_WAND);
+
+	private ZzCase() {
+'''
+
+OWN_CLASS_MODELS = r'''		public void generateBlockStateModels(BlockModelGenerators generators) {
+			generators.createTrivialCube(ZzCase.ZZ_PLAIN);
+		}
+
+		@Override
+		public void generateItemModels(ItemModelGenerators generators) {
+			generators.generateFlatItem(ZzCase.ZZ_OLD_WAND, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(ZzCase.ZZ_NEW_WAND, ModelTemplates.FLAT_ITEM);
+		}
+
+		@Override
+		public String getName() {
+'''
+
+OWN_CLASS_TEST = r'''	static Stream<Arguments> models() {
+		return Stream.of(
+				Arguments.of("zz_plain", "block", "all", "minecraft:block/cube_all"),
+				Arguments.of("zz_old_wand", "item", "layer0", "minecraft:item/generated"),
+				Arguments.of("zz_new_wand", "item", "layer0", "minecraft:item/generated"));
+	}
+'''
+
+OWN_CLASS_LOOT = r'''		public void generate() {
+			dropSelf(ZzCase.ZZ_LAMP);
+			dropSelf(ZzCase.ZZ_PLAIN);
+		}
 '''
 
 
