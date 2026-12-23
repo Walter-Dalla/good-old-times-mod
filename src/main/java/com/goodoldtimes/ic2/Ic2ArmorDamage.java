@@ -71,21 +71,17 @@ public final class Ic2ArmorDamage {
 		if (pieces.isEmpty()) {
 			return amount;
 		}
-		double[] shares = new double[pieces.size()];
-		int[] limits = new int[pieces.size()];
+		List<ArmorRule.Piece> step = new ArrayList<>();
 		for (int i = 0; i < pieces.size(); i++) {
-			shares[i] = pieces.get(i).share(stacks.get(i), slots.get(i), source, amount);
-			limits[i] = pieces.get(i).limit(stacks.get(i));
+			step.add(new ArmorRule.Piece(0, pieces.get(i).share(stacks.get(i), slots.get(i), source, amount), pieces.get(i).limit(stacks.get(i))));
 		}
-		double[] absorbed = ArmorRule.absorbedAll(amount, shares, limits);
-		double total = 0;
+		ArmorRule.Result result = ArmorRule.apply(amount, step);
 		for (int i = 0; i < pieces.size(); i++) {
-			if (absorbed[i] > 0) {
-				pieces.get(i).pay(stacks.get(i), wearer, equipment.get(i), absorbed[i]);
-				total += absorbed[i];
+			if (result.absorbed()[i] > 0) {
+				pieces.get(i).pay(stacks.get(i), wearer, equipment.get(i), result.absorbed()[i]);
 			}
 		}
-		return (float) Math.max(0, amount - total);
+		return (float) result.left();
 	}
 
 	/**
