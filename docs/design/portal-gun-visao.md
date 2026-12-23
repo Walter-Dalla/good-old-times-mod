@@ -146,3 +146,81 @@ Os testes estão em `PortalViewCostClientTest`. Cada proteção foi tirada de pr
 |---|---|
 | Sem o grafo da saída | a sala fechada mostra céu (175,205,255 no lugar da lã, 67,96,13) e a captura desenha 0 entidades, com o item na sala |
 | Sem o teste do que está na tela | 96 capturas em 101 quadros, com o jogador de costas para o portal |
+
+## Entregue
+
+Estado no fim da execução `portalgun-view` (raia `cases`, 2026-12-23). O segundo grafo de seções, o oval, a proteção do quadro do jogador e os limites aceitos estão em § Depois do portão.
+
+| | Original (1.2.5) | Protótipo | Entregue |
+|---|---|---|---|
+| Quem tem imagem | os portais ligados | só o ligado mais próximo | todo portal ligado |
+| Quando é refeita | uma a cada 25 ms, em rodízio, de observador a menos de 65 blocos e com o portal a menos de 90° do centro da vista | em todo quadro | no máximo uma por quadro, a mais antiga entre as dos portais na tela |
+| O que conta como na tela | o ângulo e a distância | não olhava | dentro do campo de visão e visto do lado aberto |
+| Lugar fechado para o jogador | não medido | só céu | aparece |
+| Câmera | segue o observador | parada | parada (P-094) |
+
+O tempo é uma guarda, não um ritmo: as capturas podem tomar no máximo metade do tempo (`PortalViewSchedule.SHARE`, 0,5), e a que passaria disso espera.
+
+### Na máquina do dono
+
+Leitura de 2026-12-22, no Windows (NVIDIA, Vulkan), com 2 portais, mundo leve e o jar anterior à raia `cost`:
+
+- captura de 0,7 a 2,1 ms em média, com picos de até 12,8 ms;
+- cerca de 118 capturas por segundo, nenhuma adiada;
+- quadros de 8,4 a 8,6 ms, com o jogo preso a um limite de quadros.
+
+A captura é barata para o processador dele. Os tempos de quadro dessa leitura **não dizem o custo**, porque eram os do limite. O trabalho da placa de vídeo não foi medido.
+
+### Medições finais
+
+`PortalViewCasesClientTest`, llvmpipe/OpenGL no WSL, um par, uma janela de 10 segundos com a visão desligada e uma com ela ligada. Só informativo: nenhum teste depende destes números, e eles não preveem o Windows.
+
+| Cena, distância do portal | Quadro sem a visão | Quadro com ela | Captura (máx.) | Capturas/s | Adiadas/s | Seções | Entidades |
+|---|---|---|---|---|---|---|---|
+| Aberta, 3 blocos | 10,6 ms | 20,8 ms | 8,6 ms (10,5) | 48,0 | 0,3 | 7 | 0 |
+| Aberta, 30 blocos | 10,2 ms | 20,3 ms | 8,7 ms (30,7) | 48,1 | 2,3 | 7 | 0 |
+| Bunker, 3 blocos | 11,0 ms | 20,9 ms | 8,9 ms (11,2) | 46,6 | 2,3 | 7 | 0 |
+| Bunker, 30 blocos | 11,5 ms | 21,7 ms | 9,0 ms (12,4) | 46,0 | 0,3 | 7 | 0 |
+
+A distância do portal não muda o custo, porque a imagem tem sempre o mesmo tamanho.
+
+### O item visto de longe
+
+O dono viu itens no chão sumirem da imagem quando estava longe. A medida: alcance de 8 chunks, um item 2 blocos à frente da saída, o jogador cada vez mais longe dela e sempre a 3 blocos do portal de entrada.
+
+| Distância do item ao jogador | O cliente tem o item | Entidades na captura, com e sem o item | Portal |
+|---|---|---|---|
+| 10 | sim | 1 e 0 | `LIVE` |
+| 30 | sim | 1 e 0 | `LIVE` |
+| 60 | sim | 1 e 0 | `LIVE` |
+| 100 | **não** | 0 e 0 | `LIVE` |
+
+Mais 200 quadros de espera deram os mesmos valores.
+
+- **Até 60 blocos não há falha**: o item está na imagem.
+- **A 100 blocos o servidor não manda o item ao cliente** (hipótese 1 da P-094). O jogo só envia um item até 6 chunks, 96 blocos (`clientTrackingRange(6)`, no jar). Nada no desenho do cliente resolve isso.
+- **Não explicado por esta medida:** um sumiço a menos de 96 blocos. O dono o viu num jar anterior ao grafo próprio da saída, que pode tê-lo resolvido (a verificar no Windows). Com alcance de renderização menor, a saída também pode ficar fora da grade, e aí o portal inteiro mostra o plano. Outras entidades têm outros alcances de envio e não foram medidas.
+
+### Como ler a linha do log
+
+Os campos estão nas duas tabelas de § Depois do portão. Para decidir algo com eles:
+
+- Comparar os tempos de `frame` só vale com a linha terminando em `no limit, vsync off`. Com `limit` ou `vsync on`, leia só `capture` e `skipped/s`.
+- `skipped/s` acima de zero num mundo pesado diz que a guarda está agindo e as imagens atrasam. É o número que reabre uma escolha, e cada saída é uma pergunta ao dono: mudar a parte do tempo (`SHARE`), diminuir a imagem de portais distantes (P-095) ou encurtar o alcance de renderização da captura.
+- `capture` baixo com `frame … with the view` bem acima de `without`, sem limite, aponta para a placa de vídeo: também leva ao tamanho da imagem.
+
+### Casos conferidos
+
+`PortalViewCasesClientTest`: quatro pares na tela ao mesmo tempo, um portal dentro da imagem de outro, saída além do alcance, ligação desfeita e refeita, ligação com a lua, sair do mundo e voltar, terceira pessoa, menu de pausa, entidade com brilho diante da saída e janela redimensionada. Nenhum pediu mudança na visão.
+
+### Fica para a P-094
+
+O que esta execução **não** entrega:
+
+- **A imagem não acompanha quem olha.** A câmera fica parada 1,5 bloco à frente da saída e olha reto para fora.
+- **O campo de visão é o do jogador**, com o zoom dele, e não o do original.
+- **Saídas no chão e no teto desenham tudo**; o original pula entidades, entidades de bloco e partículas.
+- **O corpo do próprio jogador não aparece** na imagem.
+- **Itens além de 96 blocos não aparecem**, porque o cliente não os tem. Mudar isso é decisão do dono: exige o servidor enviar entidades de perto da saída.
+
+A imagem tem um tamanho só, a qualquer distância: é a P-095. As regras da câmera do original e dos tamanhos estão escritas e testadas em `PortalViewCamera`, mas ainda não são chamadas; dela só `inFront` está em uso.

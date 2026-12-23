@@ -2,7 +2,12 @@
 
 Fonte: **Portal Gun 1.2.5v1** (iChun), do modpack FTB Retro SSP, lido como especificação em `.reference/ftb-retro/decompiled-named/portalgun/`, e o código do jogo 1.2.5 que ele chama, em `.reference/ftb-retro/decompiled-named/minecraft-1.2.5-forge/`. Descrição com as nossas palavras; nada do código original foi copiado. Visão geral da arma em `portal-gun.md`; protótipo e medições em `docs/design/portal-gun-visao.md`.
 
-Código: `com.goodoldtimes.client.portalgun.PortalViewCamera` (de onde e com que abertura a imagem é tirada, e o seu tamanho) e `PortalViewSchedule` (de quem é a vez de ser refeito), sem classes do jogo.
+Este documento descreve o **original**; o que o nosso mod ainda não faz está em § Diferenças.
+
+Código, em `com.goodoldtimes.client.portalgun`, sem classes do jogo:
+
+- **Em uso:** `PortalViewSchedule` (de quem é a vez de ser refeito), `PortalViewGeometry` (disco, oval e a parte da imagem mostrada) e, de `PortalViewCamera`, só `inFront` (de que lado do portal está o olho).
+- **Escritas e testadas, à espera da P-094 e da P-095:** o resto de `PortalViewCamera`, isto é, de onde e com que abertura a imagem é tirada e o seu tamanho conforme a distância. Nada as chama ainda.
 
 Siglas das fontes: **R** = `Portal_TileEntityPortalRenderer.java`, **P** = `Portal_TileEntityPortal.java`, **M** = `mod_PortalGun.java`, **G** = `GameRenderer.java`, **W** = `WorldRenderer.java`, **E** = `Entity.java`; o número é a linha. O pacote liga a visão com `seeThroughPortals = 1` e `seeThroughPortalsDelay = 25` (`mod_PortalGun.properties:146` e `:174`).
 
@@ -78,7 +83,12 @@ No original:
 ## Diferenças
 
 - **Rodízio.** No lugar dos 25 ms fixos, no máximo uma imagem por quadro: a mais antiga entre as dos portais que estão na tela, dentro de um orçamento de tempo (as capturas ocupam no máximo metade do tempo). Um portal fora da tela não é refeito. Decisão do dono, 2026-12-22: a visão do original sem a queda de quadros dele.
-- **Tamanho da imagem.** Acompanha a altura do portal na tela (683 × 1355, 342 × 678 ou 171 × 339) e nunca passa do original. Mesma decisão de 2026-12-22.
-- **Sem imagem ainda.** Um portal cujo par não está carregado no cliente mostra o plano animado (decisão do dono, 2026-12-15), e também um que ainda não teve a sua primeira imagem.
+- **A câmera ainda não é a descrita aqui** (decisão do dono, 2026-12-22: fica para a P-094). A nossa fica parada 1,5 bloco à frente do centro da saída e olha reto para fora, então a imagem não acompanha quem olha. Faltam, por isso:
+  - a direção que segue o observador, com os seus limites, e o olho no ponto focal;
+  - os campos de visão de 138° e 90° e a parte da imagem fora do centro: usamos o campo de visão do jogador, com o zoom dele, e o eixo fica no meio da imagem;
+  - as saídas de chão e de teto: a nossa imagem desenha tudo, também entidades, entidades de bloco e partículas, sem a rolagem nem a inclinação fixa do teto;
+  - o corpo do próprio jogador, que não aparece na imagem.
+- **Tamanho da imagem.** Fixo, 683 × 1355, a qualquer distância. A imagem menor para um portal distante foi adiada pelo dono em 2026-12-22 (P-095).
+- **Sem imagem ainda.** Mostra o plano animado um portal cujo par não está carregado no cliente (decisão do dono, 2026-12-15) ou está fora do alcance de renderização do jogador, e também um que ainda não teve a sua primeira imagem.
 - **Opções.** Os valores 0, 2 e 3 de `seeThroughPortals` (desligada, com o nome sobre o jogador, imagem parada) não são oferecidos: a configuração do pacote é comportamento fixo (`portal-gun.md` § Desvios).
 - **Recorte.** O oval é geometria com a mesma forma, no lugar de uma máscara gravada na imagem (regra 3 do `CLAUDE.md`: técnica moderna quando não muda o que se vê).
