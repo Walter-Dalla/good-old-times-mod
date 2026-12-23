@@ -59,10 +59,13 @@ class PlacementRuleTest {
 
 	@Test
 	void nothingBelowTheBottom() {
-		assertTrue(PlacementRule.attempts(0, -1, 0, UP, 1).isEmpty());
-		assertTrue(PlacementRule.attempts(0, 0, 0, DOWN, 1).isEmpty());
-		assertEquals(2, PlacementRule.attempts(0, 0, 0, UP, 1).size());
-		assertEquals(2, PlacementRule.attempts(0, 0, 0, NORTH, 1).size());
+		for (int bottom : new int[] {0, -64}) {
+			assertFalse(PlacementRule.inWorld(bottom, bottom - 1, UP));
+			assertFalse(PlacementRule.inWorld(bottom, bottom, DOWN));
+			assertTrue(PlacementRule.inWorld(bottom, bottom, UP));
+			assertTrue(PlacementRule.inWorld(bottom, bottom, NORTH));
+			assertTrue(PlacementRule.inWorld(bottom, bottom + 1, DOWN));
+		}
 	}
 
 	@Test
@@ -184,6 +187,11 @@ class PlacementRuleTest {
 		@Override
 		public boolean pedestalNear(int x, int y, int z) {
 			return pedestals.contains(new Pos(x, y, z));
+		}
+
+		@Override
+		public int bottom() {
+			return 0;
 		}
 
 		@Override

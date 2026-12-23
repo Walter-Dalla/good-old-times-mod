@@ -370,7 +370,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		world.getServer().runCommand("gamerule advance_time false");
 		world.getServer().runCommand("gamerule advance_weather false");
 		world.getServer().runCommand("gamerule spawn_mobs false");
-		// The flat world's ground is below y 0, where no portal opens (PlacementRule.attempts): a stone floor above it.
+		// The scene stands on its own stone floor, above the flat world's ground.
 		int ground = GROUND;
 		world.getServer().runCommand(fill(-8, ground - 1, -6, 20, ground - 1, 10, "stone"));
 		world.getServer().runCommand(fill(-2, ground, 0, 2, ground + 2, 0, "stone"));

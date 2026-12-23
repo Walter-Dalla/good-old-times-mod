@@ -503,6 +503,11 @@ public final class PortalNetwork extends SavedData {
 	 */
 	public static PlacementRule.Cells cellsOf(ServerLevel level) {
 		return new PlacementRule.Cells() {
+			@Override
+			public int bottom() {
+				return level.getMinY();
+			}
+
 			/** A spawner's cell with no portal is free: a shot may open its portal there. */
 			@Override
 			public boolean free(int x, int y, int z) {

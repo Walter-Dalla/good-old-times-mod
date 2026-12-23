@@ -93,6 +93,23 @@ import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of Portal Gun. */
 public class PortalGunGameTests {
+	/** Portals open below height 0, down to the world's bottom: a flat world's ground is down there. */
+	@GameTest
+	public void portalOpensBelowHeightZero(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ChannelKey key = new ChannelKey(PortalChannel.SELF, "portalOpensBelowHeightZero");
+		BlockPos hit = helper.absolutePos(new BlockPos(1, 1, 1)).atY(-30);
+		BlockPos ahead = hit.south();
+		level.setBlockAndUpdate(hit, Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(ahead, Blocks.STONE.defaultBlockState());
+		Optional<PortalNetwork.Opened> opened = PortalNetwork.of(level).open(level, key, PortalColour.BLUE, hit, Direction.UP, 0.0F);
+		PortalNetwork.of(level).closeKey(level, key);
+		level.removeBlock(hit, false);
+		level.removeBlock(ahead, false);
+		check(helper, opened.isPresent(), "no portal on a floor at height " + hit.getY() + ", world bottom " + level.getMinY());
+		helper.succeed();
+	}
+
 	/**
 	 * A single blue gun in slot 5 and a single orange gun in slot 2: one inventory tick leaves a
 	 * plain gun of the default channel that last fired blue in slot 2, and slot 5 empty.
