@@ -4,7 +4,7 @@ Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), 
 
 Código: pacote `com.goodoldtimes.ic2.energy`, em Java puro (sem classe do jogo), testado sem abrir o jogo. As tabelas `CableType` (cabos), `StorageTier` (armazenamento) e `TransformerTier` (transformadores) são a fonte única dos números abaixo; a regra da rede fica em `EuNetwork`, a do armazenamento em `StorageBuffer` e a do transformador em `TransformerBuffer`. As receitas dos cabos e transformadores ficam em `Ic2Data.Recipes` e o que cada bloco deixa ao ser minerado em `Ic2Data.Loot`, no datagen do cliente.
 
-Ver também, um documento por área do resto do IndustrialCraft 2: `industrialcraft-2-recursos.md` (seringueira, resina, borracha, urânio), `industrialcraft-2-materiais.md` (pós, lingotes, peças, células, caixa de sucata, receitas de bancada que cruzam as áreas, matéria UU, combustível), `industrialcraft-2-maquinas.md` (máquinas de processamento) e `industrialcraft-2-geradores.md` (geradores).
+Ver também, um documento por área do resto do IndustrialCraft 2: `industrialcraft-2-recursos.md` (seringueira, resina, borracha, urânio), `industrialcraft-2-materiais.md` (pós, lingotes, peças, células, caixa de sucata, receitas de bancada que cruzam as áreas, matéria UU, combustível), `industrialcraft-2-maquinas.md` (máquinas de processamento), `industrialcraft-2-geradores.md` (geradores) e `industrialcraft-2-sons.md` (os arquivos de som do original: quais o mod tem e por que os outros não).
 
 ## Rede de EU
 
