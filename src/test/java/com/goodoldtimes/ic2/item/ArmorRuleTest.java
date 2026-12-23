@@ -121,7 +121,7 @@ class ArmorRuleTest {
 	}
 
 	@Test
-	void quantumSuitRatiosAreScaledToTheHit() {
+	void quantumSuitSharesAreScaledToTheHit() {
 		Result result = step(20, 0, new int[] { 2, 8, 5, 2 }, quantum(Slot.HELMET, 33333), quantum(Slot.CHESTPLATE, 33333),
 				quantum(Slot.LEGGINGS, 33333), quantum(Slot.BOOTS, 33333));
 
@@ -130,7 +130,7 @@ class ArmorRuleTest {
 	}
 
 	@Test
-	void aPieceAtItsLimitGivesTheOthersTheirOwnRatiosBack() {
+	void aPieceAtItsLimitGivesTheOthersTheirOwnSharesBack() {
 		// The chestplate stops at 100 / 25 = 4 points; the others add up to 0.60 and are not divided any more.
 		Result result = step(20, 100, new int[] { 3, 4, 6, 3 }, quantum(Slot.HELMET, 33333), quantum(Slot.CHESTPLATE, 100),
 				quantum(Slot.LEGGINGS, 33333), quantum(Slot.BOOTS, 33333));
@@ -150,7 +150,7 @@ class ArmorRuleTest {
 	@Test
 	void aLevelThatUsesTheHitUpLeavesNothingToTheNext() {
 		step(7, 0, new int[] { 7, 0 }, rubberBoots(7), nano(Slot.BOOTS, 100000));
-		// Ratios above 1 in the first level use it up too.
+		// Shares above 1 in the first level use it up too.
 		step(10, 0, new int[] { 5, 5, 0 }, new Piece(10, 0.8, UNLIMITED), new Piece(10, 0.8, UNLIMITED), nano(Slot.CHESTPLATE, 100000));
 	}
 

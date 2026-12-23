@@ -13,15 +13,15 @@ final class Faults {
 	/** The limit compared against the hit itself: a piece holds {@code max} points, not {@code max / 25}. */
 	static Result limitInPoints(double hit, List<Piece> pieces) {
 		return ArmorRule.apply(hit, pieces.stream()
-				.map(p -> new Piece(p.priority(), p.ratio(), (int) Math.min(Integer.MAX_VALUE, p.max() * 25L))).toList());
+				.map(p -> new Piece(p.priority(), p.share(), (int) Math.min(Integer.MAX_VALUE, p.max() * 25L))).toList());
 	}
 
 	/** The lower priority takes its part first. */
 	static Result levelsBackwards(double hit, List<Piece> pieces) {
-		return ArmorRule.apply(hit, pieces.stream().map(p -> new Piece(-p.priority(), p.ratio(), p.max())).toList());
+		return ArmorRule.apply(hit, pieces.stream().map(p -> new Piece(-p.priority(), p.share(), p.max())).toList());
 	}
 
-	/** Ratios that add up to more than 1 are used as they are. */
+	/** Shares that add up to more than 1 are used as they are. */
 	static Result sharesNotScaled(double hit, List<Piece> pieces) {
 		double scaled = hit * 25;
 		double[] absorbed = new double[pieces.size()];
@@ -30,7 +30,7 @@ final class Faults {
 			double held = 0;
 			for (int i = 0; i < absorbed.length; i++) {
 				if (pieces.get(i).priority() == priority) {
-					double part = Math.max(0, Math.min(scaled * pieces.get(i).ratio(), pieces.get(i).max()));
+					double part = Math.max(0, Math.min(scaled * pieces.get(i).share(), pieces.get(i).max()));
 					absorbed[i] = part / 25;
 					wear[i] = ArmorRule.wear(absorbed[i]);
 					held += part;

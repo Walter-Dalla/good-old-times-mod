@@ -21,7 +21,7 @@ final class Original {
 		private int wear;
 
 		Worn(ArmorRule.Piece piece) {
-			properties = new ArmorProperties(piece.priority(), piece.ratio(), piece.max());
+			properties = new ArmorProperties(piece.priority(), piece.share(), piece.max());
 		}
 
 		@Override

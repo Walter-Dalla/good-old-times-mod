@@ -58,10 +58,10 @@ public final class ArmorRule {
 	 * A worn piece in the armour step.
 	 *
 	 * @param priority pieces of a higher priority take their part first, the others share what is left
-	 * @param ratio    part of the hit it holds, before the limit
+	 * @param share    part of the hit it holds, before the limit
 	 * @param max      most it holds, in {@link #SCALE}ths of a damage point
 	 */
-	public record Piece(int priority, double ratio, int max) {
+	public record Piece(int priority, double share, int max) {
 	}
 
 	/**
@@ -77,7 +77,7 @@ public final class ArmorRule {
 
 	/**
 	 * The armour step of the pack's Forge on one hit. The pieces go by priority, higher first, and each
-	 * priority level holds its part of what the levels before it left. Within a level, ratios that add up
+	 * priority level holds its part of what the levels before it left. Within a level, shares that add up
 	 * to more than 1 are divided by their sum, and no piece holds more than its {@code max}, compared
 	 * against the hit times {@link #SCALE}.
 	 */
@@ -90,15 +90,15 @@ public final class ArmorRule {
 		Arrays.setAll(sorted, i -> pieces.get(order[i]));
 
 		double scaled = hit * SCALE;
-		double[] ratios = settle(scaled, sorted);
+		double[] shares = settle(scaled, sorted);
 		double[] absorbed = new double[count];
 		int[] wear = new int[count];
 		for (int first = 0; first < count;) {
 			int end = levelEnd(sorted, first);
 			double level = 0;
 			for (int i = first; i < end; i++) {
-				level += ratios[i];
-				absorbed[order[i]] = Math.max(0, scaled * ratios[i] / SCALE);
+				level += shares[i];
+				absorbed[order[i]] = Math.max(0, scaled * shares[i] / SCALE);
 				wear[order[i]] = wear(absorbed[order[i]]);
 			}
 			scaled -= scaled * level;
@@ -116,7 +116,7 @@ public final class ArmorRule {
 	}
 
 	private static double reach(Piece piece) {
-		return piece.ratio() == 0 ? 0 : piece.max() * 100.0 / piece.ratio();
+		return piece.share() == 0 ? 0 : piece.max() * 100.0 / piece.share();
 	}
 
 	/** Index after the last piece of the priority level that has the piece {@code from}. */
@@ -130,40 +130,40 @@ public final class ArmorRule {
 
 	/** The part of what reaches its level each piece holds in the end; 0 below a level that used the hit up. */
 	private static double[] settle(double scaled, Piece[] sorted) {
-		double[] ratios = new double[sorted.length];
+		double[] shares = new double[sorted.length];
 		double reaching = scaled;
 		int first = 0;
 		while (first < sorted.length && (first == 0 || reaching > 0)) {
 			int end = levelEnd(sorted, first);
-			int next = first; // the level's pieces before this one have their final ratio
-			double sum = 0; // final ratios up to next, plus the own ratios of the rest
+			int next = first; // the level's pieces before this one have their final share
+			double sum = 0; // final shares up to next, plus the own shares of the rest
 			boolean split = false;
 			while (next < end && !split) {
 				for (int i = next; i < end; i++) {
-					ratios[i] = sorted[i].ratio();
-					sum += ratios[i];
+					shares[i] = sorted[i].share();
+					sum += shares[i];
 				}
 				if (sum <= 1) {
 					for (int i = next; i < end; i++) {
-						sum -= ratios[i];
-						ratios[i] = capped(ratios[i], reaching, sorted[i]);
-						sum += ratios[i];
+						sum -= shares[i];
+						shares[i] = capped(shares[i], reaching, sorted[i]);
+						sum += shares[i];
 					}
 					next = end;
 				} else {
 					int start = next;
 					boolean limited = false;
 					while (next < end && !limited) {
-						ratios[next] /= sum;
-						limited = ratios[next] * reaching > sorted[next].max();
-						ratios[next] = capped(ratios[next], reaching, sorted[next]);
+						shares[next] /= sum;
+						limited = shares[next] * reaching > sorted[next].max();
+						shares[next] = capped(shares[next], reaching, sorted[next]);
 						next++;
 					}
 					if (limited) {
 						// What the limited piece gives up goes back to the pieces after it.
 						sum = 0;
 						for (int i = first; i < next; i++) {
-							sum += ratios[i];
+							sum += shares[i];
 						}
 						// The original's quirk: with a lower level to come, a limited piece after one that
 						// was not closes the level there, and the rest of it shares what is left.
@@ -174,12 +174,12 @@ public final class ArmorRule {
 			reaching -= reaching * sum;
 			first = next;
 		}
-		return ratios;
+		return shares;
 	}
 
-	/** The ratio, cut to the piece's limit when its part of {@code reaching} passes it. */
-	private static double capped(double ratio, double reaching, Piece piece) {
-		return ratio * reaching > piece.max() ? piece.max() / reaching : ratio;
+	/** The share, cut to the piece's limit when its part of {@code reaching} passes it. */
+	private static double capped(double share, double reaching, Piece piece) {
+		return share * reaching > piece.max() ? piece.max() / reaching : share;
 	}
 
 	/** A piece of common armour in the armour step: its points / 25 of the hit, up to its durability left + 1. */

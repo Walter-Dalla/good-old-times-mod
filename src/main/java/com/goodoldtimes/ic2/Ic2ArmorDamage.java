@@ -29,7 +29,7 @@ public final class Ic2ArmorDamage {
 	 * stands here, the piece holds nothing and pays nothing: the jetpacks, the solar helmet, the static boots.
 	 */
 	public interface Absorbing {
-		/** What the piece holds of this hit, worn in {@code slot}; ratio 0 when it holds none of it. */
+		/** What the piece holds of this hit, worn in {@code slot}; share 0 when it holds none of it. */
 		default ArmorRule.Piece piece(ItemStack stack, ArmorRule.Slot slot, DamageSource source, double hit) {
 			return new ArmorRule.Piece(0, 0, 0);
 		}
