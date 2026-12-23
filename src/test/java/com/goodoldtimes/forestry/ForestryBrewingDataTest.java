@@ -59,9 +59,9 @@ class ForestryBrewingDataTest {
 				counts.merge(ForestryDataTest.read(file).get("type").getAsString(), 1, Integer::sum);
 			}
 		}
-		assertEquals(18, counts.get(NS + "forestry_fermenter"));
+		assertEquals(19, counts.get(NS + "forestry_fermenter"));
 		assertEquals(1, counts.get(NS + "forestry_still"));
-		assertEquals(12, counts.get(NS + "forestry_squeezer"));
+		assertEquals(34, counts.get(NS + "forestry_squeezer"));
 	}
 
 	/** Every resource with every liquid: its value, and the liquid's modifier. */

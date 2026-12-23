@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_propolis": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:propolis"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:slime_ball_from_propolis"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_propolis"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:slime_ball_from_propolis"
+    ]
+  }
+}

@@ -13,8 +13,10 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.goodoldtimes.forestry.factory.LiquidContainers;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -140,6 +142,27 @@ class ForestryBeeProductsDataTest {
 		assertEquals(colours.length, textures.size(), id);
 	}
 
+	/** The squeezer's recipes of this part: every filled capsule besides the bee products themselves. */
+	@Test
+	void everyFilledCapsuleIsSqueezedBackIntoLiquidAndWax() throws IOException {
+		int capsules = 0;
+		for (LiquidContainers.Row row : LiquidContainers.ROWS) {
+			String wax = row.empty().equals(NS + "wax_capsule") ? "beeswax"
+					: row.empty().equals(NS + "refractory_capsule") ? "refractory_wax" : null;
+			if (wax == null) {
+				continue;
+			}
+			capsules++;
+			String name = row.filled().substring(NS.length());
+			assertEquals(JsonParser.parseString("""
+					{"type": "good-old-times:forestry_squeezer", "ingredients": [{"ingredient": "%s"}], "time": 10,
+					"fluid": "%s", "amount": 1000, "remnant": {"id": "good-old-times:%s"}, "chance": 10}"""
+					.formatted(row.filled(), row.fluid(), wax)),
+					read(DATA.resolve("good-old-times/recipe/forestry_squeezer/" + name + ".json")), name);
+		}
+		assertEquals(17, capsules);
+	}
+
 	/** The irradiated comb is used up for nothing, and no recipe of the centrifuge names an unknown item. */
 	@Test
 	void centrifugeHasSixteenRecipesWithRegisteredProducts() throws IOException {
@@ -169,6 +192,18 @@ class ForestryBeeProductsDataTest {
 	@MethodSource("recipes")
 	void recipeIsTheOneOfTheTable(String id, String json) throws IOException {
 		assertEquals(JsonParser.parseString(json), read(DATA.resolve("good-old-times/recipe/" + id + ".json")), id);
+	}
+
+	/** Bench recipes whose result another class or the game registers: recipe id, result, how many. */
+	@ParameterizedTest
+	@CsvSource({"wax_capsule, good-old-times:wax_capsule, 2", "refractory_capsule, good-old-times:refractory_capsule, 2",
+			"bituminous_peat, good-old-times:bituminous_peat, 1", "torch_from_beeswax, minecraft:torch, 2",
+			"slime_ball_from_propolis, minecraft:slime_ball, 1", "glistering_melon_slice_from_honey_drop, minecraft:glistering_melon_slice, 1",
+			"string_from_silk_wisp, minecraft:string, 1"})
+	void benchRecipeMakesItsResult(String id, String result, int count) throws IOException {
+		JsonObject made = read(DATA.resolve("good-old-times/recipe/" + id + ".json")).getAsJsonObject("result");
+		assertEquals(result, made.get("id").getAsString(), id);
+		assertEquals(count, made.has("count") ? made.get("count").getAsInt() : 1, id);
 	}
 
 	/** Recipe type, recipe id. */

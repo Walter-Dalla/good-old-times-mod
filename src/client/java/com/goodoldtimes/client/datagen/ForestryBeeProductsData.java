@@ -5,6 +5,10 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.forestry.ForestryBeeProducts;
+import com.goodoldtimes.forestry.ForestryContainers;
+import com.goodoldtimes.forestry.ForestryResources;
+import com.goodoldtimes.forestry.LiquidContainerItem;
+import com.goodoldtimes.forestry.factory.LiquidContainers;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -20,14 +24,18 @@ import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.ItemLike;
 
 /** Data of Forestry bee products: the recipes that make or take them and the models of {@link ForestryBeeProducts}. */
 final class ForestryBeeProductsData {
@@ -55,6 +63,42 @@ final class ForestryBeeProductsData {
 							.define('P', ForestryBeeProducts.PULSATING_PROPOLIS)
 							.unlockedBy("has_pulsating_propolis", has(ForestryBeeProducts.PULSATING_PROPOLIS))
 							.save(output, key("pulsating_mesh"));
+					row("wax_capsule", ForestryBeeProducts.BEESWAX, ForestryContainers.WAX_CAPSULE);
+					row("refractory_capsule", ForestryBeeProducts.REFRACTORY_WAX, ForestryContainers.REFRACTORY_CAPSULE);
+					shaped(RecipeCategory.MISC, ForestryResources.BITUMINOUS_PEAT, 1).pattern(" A ").pattern("TPT").pattern(" A ")
+							.define('A', ForestryResources.ASH)
+							.define('T', ForestryResources.PEAT)
+							.define('P', ForestryBeeProducts.PROPOLIS)
+							.unlockedBy("has_propolis", has(ForestryBeeProducts.PROPOLIS))
+							.save(output, key("bituminous_peat"));
+					shaped(RecipeCategory.MISC, Items.TORCH, 2).pattern("W").pattern("W").pattern("S")
+							.define('W', ForestryBeeProducts.BEESWAX)
+							.define('S', Items.STICK)
+							.unlockedBy("has_beeswax", has(ForestryBeeProducts.BEESWAX))
+							.save(output, key("torch_from_beeswax"));
+					shaped(RecipeCategory.MISC, Items.SLIME_BALL, 1).pattern("PLP").pattern("PLP").pattern("PLP")
+							.define('P', ForestryBeeProducts.PROPOLIS)
+							.define('L', ForestryBeeProducts.POLLEN)
+							.unlockedBy("has_propolis", has(ForestryBeeProducts.PROPOLIS))
+							.save(output, key("slime_ball_from_propolis"));
+					shaped(RecipeCategory.BREWING, Items.GLISTERING_MELON_SLICE, 1).pattern("DHD").pattern("DMD").pattern("DHD")
+							.define('D', ForestryBeeProducts.HONEY_DROP)
+							.define('H', ForestryBeeProducts.HONEYDEW)
+							.define('M', Items.MELON_SLICE)
+							.unlockedBy("has_honey_drop", has(ForestryBeeProducts.HONEY_DROP))
+							.save(output, key("glistering_melon_slice_from_honey_drop"));
+					shaped(RecipeCategory.MISC, Items.STRING, 1).pattern("S").pattern("S").pattern("S")
+							.define('S', ForestryBeeProducts.SILK_WISP)
+							.unlockedBy("has_silk_wisp", has(ForestryBeeProducts.SILK_WISP))
+							.save(output, key("string_from_silk_wisp"));
+				}
+
+				/** Two empty capsules from a row of three waxes. */
+				private void row(String id, Item wax, ItemLike capsule) {
+					shaped(RecipeCategory.MISC, capsule, 2).pattern("WWW")
+							.define('W', wax)
+							.unlockedBy("has_wax", has(wax))
+							.save(output, key(id));
 				}
 			};
 		}
@@ -126,6 +170,25 @@ final class ForestryBeeProductsData {
 							"{\"ingredient\": \"good-old-times:honeydew\", \"value\": 500, \"fluid\": \"good-old-times:honey\", \"modifier\": 1.0, \"result\": \"good-old-times:mead\"}");
 					TableRecipes.accept(output, registries, "forestry_carpenter", "woven_silk",
 							"{\"pattern\": [\"###\", \"###\", \"###\"], \"key\": {\"#\": \"good-old-times:silk_wisp\"}, \"result\": {\"id\": \"good-old-times:woven_silk\"}, \"fluid\": \"minecraft:water\", \"amount\": 500, \"time\": 10}");
+					squeezeCapsules(output, registries, ForestryContainers.WAX_CAPSULE, ForestryBeeProducts.BEESWAX);
+					squeezeCapsules(output, registries, ForestryContainers.REFRACTORY_CAPSULE, ForestryBeeProducts.REFRACTORY_WAX);
+				}
+
+				/** Every filled form of a capsule gives its liquid back and, now and then, the wax it is made of. */
+				private void squeezeCapsules(RecipeOutput output, HolderLookup.Provider registries, LiquidContainerItem empty, Item wax) {
+					for (LiquidContainerItem filled : ForestryContainers.all()) {
+						if (filled.row() != null && filled.row().empty().equals(id(empty).toString())) {
+							TableRecipes.accept(output, registries, "forestry_squeezer", id(filled).getPath(),
+									"""
+											{"ingredients": [{"ingredient": "%s"}], "time": 10, "fluid": "%s", "amount": %d,
+											"remnant": {"id": "%s"}, "chance": 10}"""
+											.formatted(id(filled), filled.row().fluid(), LiquidContainers.UNITS, id(wax)));
+						}
+					}
+				}
+
+				private static Identifier id(Item item) {
+					return BuiltInRegistries.ITEM.getKey(item);
 				}
 			};
 		}

@@ -181,6 +181,7 @@ class Ic2MaterialCraftingDataTest {
 				shaped("tin_can", "tin_can", 4, "T T/TTT", "T", "#c:ingots/tin"),
 				shapeless("sticky_piston_from_sticky_resin", "minecraft:sticky_piston", 1, "minecraft:piston", "sticky_resin"),
 				shaped("torch_from_sticky_resin", "minecraft:torch", 4, "R/I", "R", "sticky_resin", "I", "#c:rods/wooden"),
+				shaped("torch_from_beeswax", "minecraft:torch", 2, "W/W/S", "W", "beeswax", "S", "minecraft:stick"),
 				shaped("bucket_from_tin_ingot", "minecraft:bucket", 1, "T T/ T ", "T", "#c:ingots/tin"),
 				shaped("glowstone_dust_from_gold_dust", "minecraft:glowstone_dust", 1, "RGR/GRG/RGR", "R", "#c:dusts/redstone", "G", "#c:dusts/gold"),
 				shaped("gunpowder_from_coal_dust", "minecraft:gunpowder", 3, "RCR/CRC/RCR", "R", "#c:dusts/redstone", "C", "#c:dusts/coal"),
