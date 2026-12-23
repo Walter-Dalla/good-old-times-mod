@@ -128,6 +128,38 @@ Cada filhote é feito à parte, do zero (`435-455`):
 
 ## Trabalho, produtos e vida
 
+Código: `BeeRule`. Linhas de `Bee.java`, quando não há outro arquivo. Os genes são sempre os ativos (`Genome.java:89-148`).
+
+**Quando ela trabalha** (`188-198`). A primeira conferência que falha é a resposta, e é ela que a tela mostra:
+
+| Ordem | O que para a abelha | Quem escapa |
+|---|---|---|
+| 1 | chove | quem voa na chuva; o lugar que dispensa a chuva |
+| 2 | não é dia | a noturna |
+| 3 | a luz, um bloco **acima** do apiário, é 11 ou menos | a noturna |
+| 4 | o céu está tapado sobre o apiário | a que vive em caverna |
+| 5 | o clima não serve (seção Clima) | ninguém |
+
+A noturna trabalha também de dia. O que conta como chuva, dia, luz e céu em cada dimensão é do apiário, não desta regra.
+
+**O que ela faz** (`367-398`), ao fim de cada ciclo em que achou flor. Cada linha da tabela de produtos tem o seu sorteio de 0 a 99, nesta ordem:
+
+1. Os produtos da espécie **ativa**: saem quando o sorteio é menor que chance × velocidade (`378`).
+2. Os produtos da espécie **inativa**: o mesmo, com **metade** da chance (`384`). A metade é divisão de inteiros (*integer division*): 15 vira 7, e o arredondamento que o original faz depois não muda nada. Numa abelha pura, os produtos da espécie são sorteados duas vezes, uma por inteiro e uma pela metade.
+3. As **especialidades** da espécie ativa: só com as **duas** espécies em júbilo, à chance inteira (`389-391`).
+
+Exemplo: `imperial` pura, velocidade 0,6. O favo de chance 20 sai com sorteio abaixo de 12, e de novo abaixo de 6; a geleia real de chance 15, abaixo de 9 e de novo abaixo de 4,2, isto é, de 0 a 4.
+
+O original guarda os produtos num mapa sem ordem (`AlleleBeeSpecies.java:21-22`). Aqui a ordem é a da tabela; as chances não mudam.
+
+**Júbilo** (`JubilanceDefault.java:10-12`): a temperatura e a umidade do bioma são exatamente as da **espécie**. As tolerâncias não contam: uma abelha pode trabalhar num bioma e não dar especialidade nele. As três espécies que pedem um bloco do Equivalent Exchange 2 embaixo do apiário nunca estão em júbilo, até ele existir (P-040).
+
+**Vida:**
+
+- Ela nasce com a saúde igual ao gene de duração da vida (`45`, com o fator 1 do modo normal, `Config.java:118-121`), de 10 a 70 (`BeeTables`).
+- Cada ciclo com flor gasta 1 (`93-97`; `MachineApiary.java:196-209`). O ciclo é de 550 ticks **trabalhados** (`Config.java:37`): 27,5 segundos.
+- Com 0 ela está morta (`168-170`). Uma vida de 20 são 20 ciclos, 11.000 ticks de trabalho.
+
 ## Flores
 
 ## Efeitos

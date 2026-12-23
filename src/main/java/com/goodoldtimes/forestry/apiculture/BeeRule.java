@@ -1,5 +1,14 @@
 package com.goodoldtimes.forestry.apiculture;
 
+import com.goodoldtimes.forestry.apiculture.BeeTables.Product;
+import com.goodoldtimes.forestry.apiculture.BeeTables.Species;
+import com.goodoldtimes.forestry.apiculture.BreedingRule.Rolls;
+import com.goodoldtimes.forestry.apiculture.ClimateRule.Humidity;
+import com.goodoldtimes.forestry.apiculture.ClimateRule.Temperature;
+import com.goodoldtimes.forestry.apiculture.Genome.Gene;
+import java.util.ArrayList;
+import java.util.List;
+
 /** The life of a queen in her apiary: when she works, what she makes and how she ages. */
 public final class BeeRule {
 	/** Why an apiary does nothing, by the names of the errors its screen shows. */
@@ -22,10 +31,10 @@ public final class BeeRule {
 		boolean openSky();
 
 		/** Null in a biome without a level, where no bee works. */
-		ClimateRule.Temperature temperature();
+		Temperature temperature();
 
 		/** Null in a biome without a level, where no bee works. */
-		ClimateRule.Humidity humidity();
+		Humidity humidity();
 	}
 
 	/** At this light or less it is too dark for a bee that is not nocturnal. */
@@ -49,5 +58,58 @@ public final class BeeRule {
 			return Status.NO_SKY;
 		}
 		return ClimateRule.accepts(genome, at.temperature(), at.humidity()) ? Status.OK : Status.INVALID_BIOME;
+	}
+
+	/**
+	 * What one cycle makes. The active species gives its products at their full chance and the inactive one at half;
+	 * the specialties, only of the active one, ask for the jubilance of both.
+	 */
+	public static List<Product> produce(Genome genome, boolean jubilantPrimary, boolean jubilantSecondary, Rolls rolls) {
+		Species primary = BeeTables.SPECIES.get(genome.species());
+		Species secondary = BeeTables.SPECIES.get(genome.inactive(Gene.SPECIES));
+		float speed = genome.speed();
+		List<Product> made = new ArrayList<>();
+		for (Product product : primary.products()) {
+			roll(product, product.chance(), speed, rolls, made);
+		}
+		for (Product product : secondary.products()) {
+			// an odd chance loses its half
+			roll(product, product.chance() / 2, speed, rolls, made);
+		}
+		if (jubilantPrimary && jubilantSecondary) {
+			for (Product product : primary.specialties()) {
+				roll(product, product.chance(), speed, rolls, made);
+			}
+		}
+		return List.copyOf(made);
+	}
+
+	private static void roll(Product product, int chance, float speed, Rolls rolls, List<Product> made) {
+		if (rolls.below(100) < chance * speed) {
+			made.add(product);
+		}
+	}
+
+	/**
+	 * Whether a species is jubilant in this climate: its own levels, which no tolerance widens. The species that
+	 * ask for a block of Equivalent Exchange 2 below the apiary never are, as that block does not exist yet.
+	 */
+	public static boolean jubilant(String species, Temperature at, Humidity atHumidity) {
+		Species row = BeeTables.SPECIES.get(species);
+		return row.jubilanceBlock() == null && Temperature.of(row.temperature()) == at && Humidity.of(row.humidity()) == atHumidity;
+	}
+
+	/** The cycles a bee lives, which are also the health she is born with. */
+	public static int maxHealth(Genome genome) {
+		return genome.lifespan();
+	}
+
+	/** The health after one more cycle. */
+	public static int age(int health) {
+		return health > 0 ? health - 1 : health;
+	}
+
+	public static boolean alive(int health) {
+		return health > 0;
 	}
 }
