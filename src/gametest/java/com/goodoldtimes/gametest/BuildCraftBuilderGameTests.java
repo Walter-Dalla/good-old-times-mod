@@ -55,8 +55,11 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.Container;
@@ -69,6 +72,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -223,6 +227,99 @@ public class BuildCraftBuilderGameTests {
 					check(helper, helper.getBlockState(cell).is(Blocks.COBBLESTONE), "the cell holds " + helper.getBlockState(cell));
 					check(helper, builder.getItem(1).isEmpty(), "the material slot holds " + builder.getItem(1));
 				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A 3 x 1 x 3 cobblestone blueprint paid with 9 named cobblestone (the world not creative), saved
+	 * and loaded while the robot holds some of them: one tick later the slot holds, names kept, all
+	 * that is not placed. With MJ again the 9 cells are built from them, none left over.
+	 */
+	@GameTest(maxTicks = 900)
+	public void robotStacksReturnAfterAReload(GameTestHelper helper) {
+		floor(helper);
+		BuilderBlockEntity[] builder = {placeBuilder(helper, BUILDER)};
+		ItemStack material = new ItemStack(Items.COBBLESTONE, 9);
+		material.set(DataComponents.CUSTOM_NAME, Component.literal("robot"));
+		startCobblestoneBlueprint(helper, builder[0], material);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, held(helper, builder[0]) >= 2 && count(helper, Blocks.COBBLESTONE) >= 1, "the robot holds too little"))
+				.thenExecute(() -> {
+					builder[0] = reload(helper);
+					builder[0].setCreativeOverride(false);
+					builder[0].buffer().setStored(0);
+				})
+				.thenExecuteAfter(1, () -> {
+					int placed = count(helper, Blocks.COBBLESTONE);
+					ItemStack back = builder[0].getItem(1);
+					check(helper, back.getCount() + placed == 9, "slot 1 holds " + back + " with " + placed + " placed");
+					check(helper, ItemStack.isSameItemSameComponents(back, material), "the name was lost: " + back);
+					check(helper, builder[0].queued() == 0, "the robot came back with " + builder[0].queued() + " actions");
+					check(helper, held(helper, reload(helper)) == 0, "a second save still held stacks");
+					builder[0] = helper.getBlockEntity(BUILDER, BuilderBlockEntity.class);
+					builder[0].setCreativeOverride(false);
+					countWorks(helper, builder[0]);
+				})
+				.thenWaitUntil(() -> check(helper, builder[0].done() && builder[0].queued() == 0, "the builder is not done"))
+				.thenExecute(() -> {
+					check(helper, count(helper, Blocks.COBBLESTONE) == 9, count(helper, Blocks.COBBLESTONE) + " cobblestone placed, not 9");
+					check(helper, builder[0].getItem(1).isEmpty(), "slot 1 still holds " + builder[0].getItem(1));
+					check(helper, held(helper, builder[0]) == 0, "the robot still holds stacks");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A template whose 3 cobblestone are all taken, the material slots then filled with dirt: after a
+	 * save and load the cobblestone not placed yet falls at the builder, the slots being full.
+	 */
+	@GameTest(maxTicks = 600)
+	public void robotStacksThatDoNotFitFallAtTheBuilder(GameTestHelper helper) {
+		floor(helper);
+		BuilderBlockEntity builder = placeBuilder(helper, BUILDER);
+		for (int slot = 2; slot < BuilderBlockEntity.SLOTS; slot++) {
+			builder.setItem(slot, new ItemStack(Items.DIRT, 64));
+		}
+		builder.setItem(1, new ItemStack(Items.COBBLESTONE, 3));
+		builder.setItem(BuilderBlockEntity.TEMPLATE_SLOT, template(helper, filled(3, 1, 1), "full"));
+		countWorks(helper, builder);
+		int[] held = new int[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, builder.getItem(1).isEmpty(), "cobblestone left in the slot"))
+				.thenExecute(() -> {
+					held[0] = held(helper, builder);
+					check(helper, held[0] > 0 && held[0] + count(helper, Blocks.COBBLESTONE) == 3, "the robot holds " + held[0]);
+					builder.setItem(1, new ItemStack(Items.DIRT, 64));
+					reload(helper).buffer().setStored(0);
+				})
+				.thenExecuteAfter(1, () -> {
+					int fallen = BuildCraftItemPipeGameTests.groundCount(helper, Items.COBBLESTONE);
+					check(helper, fallen == held[0], fallen + " cobblestone fell, the robot held " + held[0]);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A builder broken while its robot holds stacks drops them with its slots, 9 in all with the ones
+	 * placed; a copy of that builder built from a blueprint gets none of them.
+	 */
+	@GameTest(maxTicks = 600)
+	public void brokenBuilderDropsWhatTheRobotHolds(GameTestHelper helper) {
+		floor(helper);
+		BuilderBlockEntity builder = placeBuilder(helper, BUILDER);
+		startCobblestoneBlueprint(helper, builder, new ItemStack(Items.COBBLESTONE, 9));
+		BlockPos copy = new BlockPos(6, 2, 6);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, held(helper, builder) >= 2, "the robot holds too little"))
+				.thenExecute(() -> {
+					BlueprintCell captured = BlueprintBlockRules.capture(helper.getLevel(), helper.absolutePos(BUILDER));
+					helper.setBlock(BUILDER, Blocks.AIR);
+					int fallen = BuildCraftItemPipeGameTests.groundCount(helper, Items.COBBLESTONE);
+					int placed = count(helper, Blocks.COBBLESTONE);
+					check(helper, fallen + placed == 9, fallen + " cobblestone fell with " + placed + " placed");
+					BlueprintBlockRules.build(captured, helper.getLevel(), helper.absolutePos(copy));
+				})
+				.thenExecuteAfter(2, () -> check(helper, helper.getBlockEntity(copy, BuilderBlockEntity.class).isEmpty(), "the copy got the robot's stacks"))
 				.thenSucceed();
 	}
 
@@ -655,6 +752,38 @@ public class BuildCraftBuilderGameTests {
 		check(helper, fresh.done() == builder.done(), "done read back as " + fresh.done());
 		check(helper, fresh.buffer().stored() == builder.buffer().stored(), "the MJ read back as " + fresh.buffer().stored());
 		check(helper, fresh.path().equals(builder.path()), "the path read back as " + fresh.path() + ", not " + builder.path());
+	}
+
+	/** Starts, in a builder that pays, a 3 x 1 x 3 cobblestone blueprint south of it from {@code material} in slot 1, with MJ every tick. */
+	private static void startCobblestoneBlueprint(GameTestHelper helper, BuilderBlockEntity builder, ItemStack material) {
+		Blueprint<BlueprintCell> blueprint = new Blueprint<>(Blueprint.Kind.BLUEPRINT, 3, 1, 3);
+		for (int x = 0; x < 3; x++) {
+			for (int z = 0; z < 3; z++) {
+				blueprint.set(x, 0, z, BlueprintCell.of(Blocks.COBBLESTONE.defaultBlockState()));
+			}
+		}
+		blueprint.setAnchor(0, 0, -1);
+		blueprint.setName("robot");
+		builder.setCreativeOverride(false);
+		builder.setItem(1, material.copy());
+		builder.setItem(BuilderBlockEntity.TEMPLATE_SLOT, written(helper, blueprint, new ItemStack(BuildCraftBlueprints.BLUEPRINT)));
+		countWorks(helper, builder);
+	}
+
+	/** Items a save of the builder holds for its robot. */
+	private static int held(GameTestHelper helper, BuilderBlockEntity builder) {
+		CompoundTag tag = builder.saveWithoutMetadata(helper.getLevel().registryAccess());
+		return TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag).read("robotItems", ItemStack.CODEC.listOf())
+				.orElse(List.of()).stream().mapToInt(ItemStack::getCount).sum();
+	}
+
+	/** Saves the builder at {@link #BUILDER} and puts in its place a block entity loaded from the save. */
+	private static BuilderBlockEntity reload(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BuilderBlockEntity saved = helper.getBlockEntity(BUILDER, BuilderBlockEntity.class);
+		level.setBlockEntity(BlockEntity.loadStatic(saved.getBlockPos(), saved.getBlockState(), saved.saveWithFullMetadata(level.registryAccess()),
+				level.registryAccess()));
+		return helper.getBlockEntity(BUILDER, BuilderBlockEntity.class);
 	}
 
 	/** The builder's spot in the tests that place a build south of it. */
