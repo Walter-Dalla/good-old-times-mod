@@ -21,5 +21,12 @@ public final class Forestry {
 		ForestryPlanters.register();
 		ForestryHarvesters.register();
 		ForestryMills.register();
+		ForestryBeeProducts.register();
+		ForestryBees.register();
+		ForestryApiary.register();
+		ForestryApiarist.register();
+		ForestryBackpacks.register();
+		ForestryCrates.register();
+		ForestryGear.register();
 	}
 }
