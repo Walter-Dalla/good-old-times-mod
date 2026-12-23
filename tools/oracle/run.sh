@@ -85,12 +85,15 @@ case "$name" in
     rules="$root/src/main/java/com/goodoldtimes/forestry/storage"
     compile case "$cases/$name/slice.py" "$cases/$name"/*.java "$rules"/{BackpackRule,ResupplyRule}.java
     if [ "${args[*]-}" = --faults ]; then
+      for fault in {1..7}; do
+        { status=0; run case Compare --fault "$fault" >"$work/fault-$fault.txt" || status=$?; echo "exit=$status" >>"$work/fault-$fault.txt"; } &
+      done
+      wait
       missed=0
-      for fault in 1 2 3 4 5 6 7; do
-        status=0; run case Compare --fault "$fault" >"$work/fault-$fault.txt" || status=$?
+      for fault in {1..7}; do
         echo "fault $fault: $(grep '^cases=' "$work/fault-$fault.txt" || echo "no count")"
         # Caught = exit 1 with differences counted: a crash has no count.
-        { [ "$status" -eq 1 ] && grep -q '^cases=.* differences=[1-9]' "$work/fault-$fault.txt"; } || { echo "oracle: fault $fault was not caught" >&2; missed=1; }
+        { grep -q '^exit=1$' "$work/fault-$fault.txt" && grep -q '^cases=.* differences=[1-9]' "$work/fault-$fault.txt"; } || { echo "oracle: fault $fault was not caught" >&2; missed=1; }
       done
       exit "$missed"
     else
