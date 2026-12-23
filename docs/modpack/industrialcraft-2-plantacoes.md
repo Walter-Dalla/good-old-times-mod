@@ -304,7 +304,7 @@ O cultivador automático: uma máquina elétrica que percorre as estacas em volt
 
 ### O bloco
 
-`good-old-times:cropmatron` (bloco, item e entidade de bloco), "Crop-Matron" nas duas línguas. Máquina de metal como as outras: dureza 2, som de metal, só cai quebrada com picareta, e cai uma carcaça de máquina, não ela mesma (a chave inglesa a recolhe inteira). A frente olha para o jogador ao colocar; a chave inglesa não a gira. A dica do item mostra a entrada máxima, 32 EU. Desenho novo: a frente tem uma janela com um broto sob um bico que pinga água; os lados, a grade das máquinas elétricas.
+`good-old-times:cropmatron` (bloco, item e entidade de bloco), "Crop-Matron" nas duas línguas. Máquina de metal como as outras: dureza 2, som de metal, só cai quebrada com picareta, e cai uma carcaça de máquina, não ela mesma (a chave inglesa a recolhe inteira). A frente olha para o jogador ao colocar; a chave inglesa não a gira. A dica do item mostra a entrada máxima, 32 EU. A frente e os lados são os quadros originais.
 
 **Receita (a do 1.95b):** circuito eletrônico, baú, circuito eletrônico / estaca, carcaça de máquina, estaca / três estacas.
 
