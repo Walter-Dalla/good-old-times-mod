@@ -64,14 +64,17 @@ case "$name" in
     ;;
   bees)
     rules="$root/src/main/java/com/goodoldtimes/forestry/apiculture"
-    compile case "$cases/$name/slice.py" "$cases/$name"/*.java "$rules"/{BeeTables,Genome,ClimateRule,BreedingRule,FlowerRule}.java
+    compile case "$cases/$name/slice.py" "$cases/$name"/*.java "$rules"/{BeeTables,Genome,ClimateRule,BreedingRule,BeeRule,FlowerRule}.java
     if [ "${args[*]-}" = --faults ]; then
+      for fault in {1..8}; do
+        { status=0; run case Compare --fault "$fault" >"$work/fault-$fault.txt" || status=$?; echo "exit=$status" >>"$work/fault-$fault.txt"; } &
+      done
+      wait
       missed=0
-      for fault in 1 2 3; do
-        status=0; run case Compare --fault "$fault" >"$work/fault-$fault.txt" || status=$?
+      for fault in {1..8}; do
         echo "fault $fault: $(grep '^cases=' "$work/fault-$fault.txt" || echo "no count")$(sed -n 's/^mutations.*; differences/, differences/p' "$work/fault-$fault.txt")"
-        # Caught = exit 1 with differences counted: a crash has no count, and a mutation never seen has none either.
-        { [ "$status" -eq 1 ] && grep -q '^cases=.* differences=[1-9]' "$work/fault-$fault.txt"; } || { echo "oracle: fault $fault was not caught" >&2; missed=1; }
+        # Caught = exit 1 with differences counted: a crash has no count.
+        { grep -q '^exit=1$' "$work/fault-$fault.txt" && grep -q '^cases=.* differences=[1-9]' "$work/fault-$fault.txt"; } || { echo "oracle: fault $fault was not caught" >&2; missed=1; }
       done
       exit "$missed"
     else

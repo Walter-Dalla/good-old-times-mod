@@ -1,12 +1,15 @@
 import com.goodoldtimes.forestry.apiculture.BeeTables;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Mutation;
+import com.goodoldtimes.forestry.apiculture.BeeTables.Product;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Species;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Territory;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Tolerance;
+import com.goodoldtimes.forestry.apiculture.ClimateRule;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Humidity;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Temperature;
 import com.goodoldtimes.forestry.apiculture.Genome.Gene;
 import com.goodoldtimes.forestry.apiculture.Genome.Pair;
+import forestry.EnumErrorCode;
 import forestry.api.apiculture.BeeManager;
 import forestry.api.apiculture.EnumHumidity;
 import forestry.api.apiculture.EnumTemperature;
@@ -16,33 +19,70 @@ import forestry.api.apiculture.IAlleleSpecies;
 import forestry.api.apiculture.IChromosome;
 import forestry.api.apiculture.IFlowerProvider;
 import forestry.api.apiculture.IMutation;
+import forestry.apiculture.FlowerProviderNetherwart;
+import forestry.apiculture.FlowerProviderWheat;
 import forestry.apiculture.genetics.Allele;
 import forestry.apiculture.genetics.AlleleArea;
+import forestry.apiculture.genetics.AlleleBoolean;
+import forestry.apiculture.genetics.AlleleFloat;
 import forestry.apiculture.genetics.AlleleFlowers;
+import forestry.apiculture.genetics.AlleleInteger;
 import forestry.apiculture.genetics.AlleleTolerance;
 import forestry.apiculture.genetics.Bee;
 import forestry.apiculture.genetics.Calendar;
 import forestry.apiculture.genetics.Chromosome;
 import forestry.apiculture.genetics.EnumChromosome;
 import forestry.apiculture.genetics.Genome;
+import forestry.apiculture.genetics.IJubilanceProvider;
+import forestry.apiculture.genetics.JubilanceDefault;
+import forestry.apiculture.genetics.JubilanceReqRes;
 import forestry.apiculture.genetics.MutationTimeLimited;
 import forestry.utils.Vect;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import net.minecraft.block.Block;
+import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
+import net.minecraft.world.biome.Biome;
 
 /** The original's genetics, fed with the alleles and the mutations of our tables and answering in our ids. */
 final class Original {
 	private static final class SpeciesAllele extends Allele implements IAlleleSpecies {
 		private final Species row;
+		private final IJubilanceProvider jubilance;
 
 		SpeciesAllele(int id, Species row) {
 			super(id, row.dominant());
 			this.row = row;
+			jubilance = row.jubilanceBlock() == null ? new JubilanceDefault()
+					: new JubilanceReqRes(new ItemStack(EE2_BLOCK, row.jubilanceBlock().meta(), null));
+		}
+
+		/** The original's map has no order of its own: here it is that of the table, given to both sides. */
+		private static HashMap<ItemStack, Integer> inTableOrder(List<Product> products) {
+			HashMap<ItemStack, Integer> map = new LinkedHashMap<>();
+			products.forEach(product -> map.put(new ItemStack(1, 0, product), product.chance()));
+			return map;
+		}
+
+		@Override
+		public HashMap<ItemStack, Integer> getProducts() {
+			return inTableOrder(row.products());
+		}
+
+		@Override
+		public HashMap<ItemStack, Integer> getSpecialty() {
+			return inTableOrder(row.specialties());
+		}
+
+		@Override
+		public boolean isJubilant(World world, int biome, int x, int y, int z) {
+			return jubilance.isJubilant(world, biome, this, x, y, z);
 		}
 
 		@Override
@@ -56,19 +96,23 @@ final class Original {
 		}
 	}
 
-	/** Sees no flower anywhere, and writes down where it was asked. */
-	private static final class NoFlower implements IFlowerProvider {
+	/** Writes down where it was asked for a flower or for a place to grow one. */
+	private static final class Flowers implements IFlowerProvider {
 		private final List<List<Integer>> asked = new ArrayList<>();
+		private boolean everywhere;
+		/** The try that grows, from 1. */
+		private int growsAt;
 
 		@Override
 		public boolean isAcceptedFlower(World world, int species, int x, int y, int z) {
 			asked.add(List.of(x, y, z));
-			return false;
+			return everywhere;
 		}
 
 		@Override
 		public boolean growFlower(World world, int species, int x, int y, int z) {
-			return false;
+			asked.add(List.of(x, y, z));
+			return asked.size() == growsAt;
 		}
 
 		@Override
@@ -79,13 +123,17 @@ final class Original {
 
 	/** Biome ids of the climates start here; below it are those of 1.2.5, by their place in the table. */
 	private static final int CLIMATES = 100;
+	/** A biome in no list of the original. */
+	private static final int NO_LEVEL = 99;
+	/** Any id that is not below the apiary, as this world has only air. */
+	private static final int EE2_BLOCK = 200;
 
 	private final List<String> names = new ArrayList<>();
 	private final Map<String, IAllele> alleles = new HashMap<>();
 	private final Map<IMutation, String> mutations = new HashMap<>();
 	private final List<String> biomes = List.copyOf(BeeTables.CLIMATE.keySet());
 	private final World world = new World();
-	private final NoFlower flowers = new NoFlower();
+	private final Flowers flowers = new Flowers();
 	private List<String> mutated;
 
 	Original() {
@@ -98,6 +146,9 @@ final class Original {
 				case Tolerance tolerance -> new AlleleTolerance(id, tolerance(tolerance), row.dominant());
 				case Territory size -> new AlleleArea(id, new Vect(size.x(), size.y(), size.z()), row.dominant());
 				case String kind -> new AlleleFlowers(id, flowers, row.dominant());
+				case Boolean value -> new AlleleBoolean(id, value, row.dominant());
+				case Integer value -> new AlleleInteger(id, value, row.dominant());
+				case Float value -> new AlleleFloat(id, value, row.dominant());
 				default -> new Allele(id, row.dominant());
 			});
 		}
@@ -113,6 +164,12 @@ final class Original {
 				EnumHumidity.getBiomeIds(EnumHumidity.valueOf(humidity.name())).add(climate(temperature, humidity));
 			}
 		}
+		for (String biome : biomes) {
+			EnumTemperature.getBiomeIds(EnumTemperature.valueOf(ClimateRule.temperature125(biome).name())).add(biomes.indexOf(biome));
+			EnumHumidity.getBiomeIds(EnumHumidity.valueOf(ClimateRule.humidity125(biome).name())).add(biomes.indexOf(biome));
+		}
+		Biome.DESERT.id = biomes.indexOf("desert");
+		Biome.DESERT_HILLS.id = biomes.indexOf("desert_hills");
 	}
 
 	private void add(String name, IAllele allele) {
@@ -184,6 +241,61 @@ final class Original {
 
 	boolean accepts(com.goodoldtimes.forestry.apiculture.Genome ours, Temperature temperature, Humidity humidity) {
 		return new Bee(genome(ours)).checkBiomeHazard(world, climate(temperature, humidity), 0, 0, 0);
+	}
+
+	/** The name of the error, as the original spells it; a biome that is not of the table has no level. */
+	String working(com.goodoldtimes.forestry.apiculture.Genome ours, String biome, boolean raining, boolean day, int light, boolean openSky) {
+		world.raining = raining;
+		world.sunny = day;
+		world.light = light;
+		world.sky = openSky;
+		int id = biomes.contains(biome) ? biomes.indexOf(biome) : NO_LEVEL;
+		int error = new Bee(genome(ours)).isWorking(world, id, 0, 0, 0);
+		world.sunny = true;
+		return EnumErrorCode.values()[error].name();
+	}
+
+	boolean jubilant(String species, Temperature temperature, Humidity humidity) {
+		return ((IAlleleSpecies) alleles.get(species)).isJubilant(world, climate(temperature, humidity), 0, 0, 0);
+	}
+
+	/** The rows made in a cycle that found a flower. */
+	List<Product> produce(com.goodoldtimes.forestry.apiculture.Genome ours, Temperature temperature, Humidity humidity, Random random) {
+		world.random = random;
+		flowers.everywhere = true;
+		ItemStack[] made = new Bee(genome(ours)).produceStacks(world, climate(temperature, humidity), 0, 0, 0);
+		flowers.everywhere = false;
+		List<Product> products = new ArrayList<>();
+		for (ItemStack stack : made) {
+			products.add((Product) stack.row);
+		}
+		return products;
+	}
+
+	/** Where a bee tries to grow a flower, in order, when the try {@code growsAt} is the first that works. */
+	List<List<Integer>> plant(com.goodoldtimes.forestry.apiculture.Genome ours, int growsAt, Random random) {
+		world.random = random;
+		flowers.asked.clear();
+		flowers.growsAt = growsAt;
+		new Bee(genome(ours)).plantFlowerRandom(world, 0, 0, 0, 0);
+		return List.copyOf(flowers.asked);
+	}
+
+	int grownWart(int age) {
+		return grown(new FlowerProviderNetherwart(), Block.NETHER_WART, age);
+	}
+
+	int grownWheat(int age) {
+		return grown(new FlowerProviderWheat(), Block.WHEAT, age);
+	}
+
+	/** The metadata the provider leaves, or -1 when it does nothing. */
+	private int grown(IFlowerProvider provider, Block block, int age) {
+		world.block = block.id;
+		world.metadata = age;
+		boolean grew = provider.growFlower(world, 0, 0, 0, 0);
+		world.block = 0;
+		return grew ? world.metadata : -1;
 	}
 
 	/** Where a bee with this territory looks for flowers, in order. */
