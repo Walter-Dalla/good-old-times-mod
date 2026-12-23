@@ -1,0 +1,147 @@
+package com.goodoldtimes.forestry;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import com.goodoldtimes.forestry.apiculture.BeeTables;
+import com.goodoldtimes.forestry.apiculture.ClimateRule;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+/** Reads the data of the bees written by {@code runDatagen} and the lang files as plain files. No game class is loaded. */
+class ForestryBeesDataTest {
+	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
+	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
+	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
+	private static final String NS = "good-old-times:";
+
+	@ParameterizedTest
+	@CsvSource({
+		"item.good-old-times.bee_queen, Queen, Rainha",
+		"item.good-old-times.bee_princess, Princess, Princesa",
+		"item.good-old-times.bee_drone, Drone, Zangão",
+		"item.good-old-times.scoop, Scoop, Coletor de Abelhas",
+		"block.good-old-times.beehive_forest, Forest Hive, Colmeia da Floresta",
+		"block.good-old-times.beehive_meadows, Meadows Hive, Colmeia dos Prados",
+		"block.good-old-times.beehive_desert, Desert Hive, Colmeia do Deserto",
+		"block.good-old-times.beehive_jungle, Jungle Hive, Colmeia da Selva",
+		"block.good-old-times.beehive_end, End Hive, Colmeia do End",
+		"block.good-old-times.beehive_snow, Snow Hive, Colmeia da Neve"})
+	void bothLanguagesHaveTheName(String key, String english, String portuguese) throws IOException {
+		assertEquals(english, lang("en_us").get(key).getAsString(), key);
+		assertEquals(portuguese, lang("pt_br").get(key).getAsString(), key);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"bee_queen", "bee_princess", "bee_drone"})
+	void eachKindHasItsThreePictures(String id) throws IOException {
+		for (String look : new String[] {"", "_leporine", "_dark"}) {
+			JsonObject textures = read(ASSETS.resolve("models/item/" + id + look + ".json")).getAsJsonObject("textures");
+			assertEquals(NS + "item/bee_outline", textures.get("layer0").getAsString());
+			assertEquals(NS + "item/" + id + "_body" + look, textures.get("layer1").getAsString());
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"bee_queen", "bee_princess", "bee_drone"})
+	void theSpeciesChoosesThePictureAndColoursTheOutline(String id) throws IOException {
+		JsonObject model = read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model");
+		assertEquals("minecraft:select", model.get("type").getAsString());
+		assertEquals(NS + "bee_look", model.get("property").getAsString());
+		tinted(id, model.getAsJsonObject("fallback"));
+		assertEquals(2, model.getAsJsonArray("cases").size());
+		for (JsonElement one : model.getAsJsonArray("cases")) {
+			tinted(id + "_" + one.getAsJsonObject().get("when").getAsString(), one.getAsJsonObject().getAsJsonObject("model"));
+		}
+	}
+
+	/** Only the outline, layer 0, has a colour. */
+	private static void tinted(String id, JsonObject model) {
+		assertEquals(NS + "item/" + id, model.get("model").getAsString());
+		assertEquals("[{\"type\":\"good-old-times:bee\"}]", model.getAsJsonArray("tints").toString());
+	}
+
+	@Test
+	void everySpeciesHasOneOfTheThreePictures() {
+		Map<BeeData.Look, Set<String>> species = new EnumMap<>(BeeData.Look.class);
+		BeeTables.SPECIES.values().forEach(row -> species.computeIfAbsent(BeeData.Look.of(row.secondaryColour()), look -> new TreeSet<>()).add(row.id()));
+		assertEquals(28, species.get(BeeData.Look.PLAIN).size());
+		assertEquals(Set.of("leporine"), species.get(BeeData.Look.LEPORINE));
+		assertEquals(Set.of("darkened", "reddened", "omega"), species.get(BeeData.Look.DARK));
+	}
+
+	@Test
+	void theColoursAreTheOnesTheOriginalDrewFor() {
+		assertEquals(Set.of(16777215, 3987287, 2494249),
+				BeeTables.SPECIES.values().stream().map(BeeTables.Species::secondaryColour).collect(Collectors.toSet()));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"en_us", "pt_br"})
+	void everySpeciesAlleleAndClimateHasItsName(String language) throws IOException {
+		Set<String> wanted = new TreeSet<>();
+		BeeTables.SPECIES.keySet().forEach(id -> wanted.add("species." + id));
+		BeeTables.ALLELES.keySet().forEach(id -> wanted.add("allele." + id));
+		assertEquals(32 + 66, wanted.size());
+		for (ClimateRule.Temperature level : ClimateRule.Temperature.values()) {
+			wanted.add("temperature." + level.name().toLowerCase(Locale.ROOT));
+		}
+		for (ClimateRule.Humidity level : ClimateRule.Humidity.values()) {
+			wanted.add("humidity." + level.name().toLowerCase(Locale.ROOT));
+		}
+		JsonObject lang = lang(language);
+		wanted.removeIf(key -> lang.has("bee.good-old-times." + key) && !lang.get("bee.good-old-times." + key).getAsString().isBlank());
+		assertEquals(Set.of(), wanted);
+	}
+
+	@Test
+	void eachHiveShowsItsOwnFaces() throws IOException {
+		for (String kind : BeeTables.HIVES.keySet()) {
+			String path = "block/beehive_" + kind;
+			JsonObject model = read(ASSETS.resolve("models/" + path + ".json"));
+			assertEquals("minecraft:block/cube_bottom_top", model.get("parent").getAsString());
+			for (String face : new String[] {"top", "bottom", "side"}) {
+				assertEquals(NS + path + "_" + face, model.getAsJsonObject("textures").get(face).getAsString());
+			}
+			assertEquals(NS + path, read(ASSETS.resolve("items/beehive_" + kind + ".json")).getAsJsonObject("model").get("model").getAsString());
+		}
+	}
+
+	@Test
+	void theTagHasTheThreeKinds() throws IOException {
+		assertEquals("[\"good-old-times:bee_queen\",\"good-old-times:bee_princess\",\"good-old-times:bee_drone\"]",
+				read(DATA.resolve("tags/item/bees.json")).getAsJsonArray("values").toString());
+	}
+
+	@Test
+	void theScoopIsSticksAroundWool() throws IOException {
+		JsonObject recipe = read(DATA.resolve("recipe/scoop.json"));
+		assertEquals("[\"SWS\",\"SSS\",\" S \"]", recipe.getAsJsonArray("pattern").toString());
+		assertEquals("minecraft:stick", recipe.getAsJsonObject("key").get("S").getAsString());
+		assertEquals("#minecraft:wool", recipe.getAsJsonObject("key").get("W").getAsString());
+		assertEquals(NS + "scoop", recipe.getAsJsonObject("result").get("id").getAsString());
+	}
+
+	private static JsonObject lang(String language) throws IOException {
+		return read(LANG.resolve(language + ".json"));
+	}
+
+	private static JsonObject read(Path file) throws IOException {
+		return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+	}
+}
