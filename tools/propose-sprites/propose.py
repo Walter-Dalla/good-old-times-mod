@@ -2,7 +2,7 @@
 """Proposes cut-sprites.py rows for our texture names, from the catalog of the original code.
 
 Usage (from the repository root, or any folder):
-    python3 -I tools/propose-sprites/propose.py eval <group>...   measure against the rows already in tools/cut-sprites.py
+    python3 -I tools/propose-sprites/propose.py eval <group>...   measure against the rows tools/cut-sprites.py cuts
     python3 -I tools/propose-sprites/propose.py todo <group>...   the textures tools/gen-textures.py still draws
     python3 -I tools/propose-sprites/propose.py list <group>      rows for a mod not recreated yet (suggested names)
 Options: --reference <dir>, --rows (print each row), --out <file.json>. The groups are the keys of GROUPS in catalog.py.
@@ -131,6 +131,11 @@ class Archive:
                     if n.endswith(".png"):
                         self.where.setdefault(n, []).append(f)
         self.cut = runpy.run_path(f"{ROOT}/tools/cut-sprites.py", run_name="cut")
+        try:
+            self.cut["add_tables"](self.cut["SPRITES"])         # the rows of tools/tables/, which cut-sprites adds in its main
+        except ValueError as error:
+            print(f"propose-sprites: nothing done. {error}", file=sys.stderr)
+            sys.exit(2)
 
     def find(self, sheet):
         return self.where.get(sheet.lstrip("/"), [None])[0]

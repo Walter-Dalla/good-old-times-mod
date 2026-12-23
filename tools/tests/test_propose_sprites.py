@@ -6,12 +6,14 @@ Usage (from any folder):
 
 <dir> holds decompiled-named/ and original/ (default <repo>/.reference/ftb-retro; an agent worktree has none, so
 pass the main checkout's folder); a case that needs it is skipped with a message where it is missing. The case
-`layer` needs no reference: it reads a small mod written here. Every case together takes about 1 min. Exit 0 =
+`layer` needs no reference: it reads a small mod written here. Every case together takes about 2 min. Exit 0 =
 every case passed or was skipped, 1 = a case failed (the reason is printed), 2 = unknown case name.
 """
 
 import argparse
+import json
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -22,6 +24,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent.parent
 TOOL = REPO / "tools/propose-sprites"
 PROPOSE = TOOL / "propose.py"
+CUTTER = REPO / "tools/cut-sprites.py"
 CONTACT = TOOL / "contact.py"
 DEFAULT_REFERENCE = REPO / ".reference/ftb-retro"
 
@@ -122,6 +125,17 @@ def evaluate(options, folder):
         expect(f"right rows of {group}, by SURE, DOUBT, NONE", got, wanted)
 
 
+def tables(options, folder):
+    """`eval` also measures the rows that only a table of tools/tables/ gives (RedPower's lamps)."""
+    need_reference(options)
+    lamp = "block/white_lamp.png"
+    expect(f"{lamp} written in tools/cut-sprites.py itself", lamp in runpy.run_path(str(CUTTER), run_name="cut")["SPRITES"], False)
+    out = folder / "eval.json"
+    run(PROPOSE, "eval", "redpower", "--reference", options.reference, "--out", out)
+    rows = {row["path"]: row["want"] for row in json.loads(out.read_text(encoding="utf-8"))["redpower"]}
+    expect(f"row of {lamp} in eval", rows.get(lamp), ["RedPowerLighting-2.0pr5b2.zip", "eloraam/lighting/lighting1.png", 16])
+
+
 def todo(options, folder):
     """The animated oil is never SURE, and the Portal Gun is not proposed."""
     need_reference(options)
@@ -155,7 +169,7 @@ def layer(options, folder):
     (game / "Item.java").write_text(GAME, encoding="utf-8")
     for name, text in MOD.items():
         (mod / f"{name}.java").write_text(text, encoding="utf-8")
-    encode = propose.runpy.run_path(str(REPO / "tools/cut-sprites.py"), run_name="cut")["encode"]
+    encode = runpy.run_path(str(CUTTER), run_name="cut")["encode"]
     with zipfile.ZipFile(mods / "sample.zip", "w") as archive:
         archive.writestr("sample/items.png", encode([[(200, 40, 40, 255)] * 256 for _ in range(256)]))
 
@@ -178,7 +192,7 @@ def absent(options, folder):
     expect("files written without a reference", list(folder.iterdir()), [])
 
 
-CASES = {"absent": absent, "layer": layer, "todo": todo, "eval": evaluate}
+CASES = {"absent": absent, "layer": layer, "todo": todo, "tables": tables, "eval": evaluate}
 
 
 def main(argv):
