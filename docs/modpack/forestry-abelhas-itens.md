@@ -63,10 +63,23 @@ Seis blocos, `beehive_<tipo>`: `forest`, `meadows`, `desert`, `jungle`, `end` e 
 |---|---|
 | Jogador com o coletor | as abelhas; o coletor perde 1 |
 | Jogador com a mão ou outra ferramenta | nada |
-| Máquina que pede a queda do bloco (pedreira, poço, tubo listrado, minerador, laser de mineração) | as abelhas, sem coletor |
+| Pedreira, poço de mineração, preenchedor e tubo listrado, do BuildCraft | as abelhas, sem coletor |
+| Laser de mineração do IC2 | as abelhas, sem coletor, cada uma com 90 % de chance |
+| Minerador do IC2 | nada: ele não quebra a colmeia |
 | Explosão | as abelhas, com a perda de § Diferenças |
 
-A máquina recebe porque no original a queda não olha a ferramenta: só o jogador passa por essa checagem. Os que pedem a queda são `BuildCraftBlockUtil.java:18`, `TileEntityMiner.java:175` e `208`, `EntityMiningLaser.java:202` e, no RedPower, `TileBreaker.java:90` (o quebrador, que ainda não existe aqui).
+A máquina recebe porque no original a queda não olha a ferramenta: só o jogador passa por essa checagem. Cada uma chega à colmeia assim:
+
+| Quem | No original | Aqui |
+|---|---|---|
+| Pedreira | `TileQuarry.java:299-301` (cava tudo que não é macio, rocha-mãe nem lava) | `QuarryBlockEntity` |
+| Poço de mineração | `TileMiningWell.java:33-39` (para só na rocha-mãe e na lava) | `MiningWellBlockEntity` |
+| Preenchedor, no padrão que limpa | `FillerPattern.java:53-68`, por `BuildCraftAPI.java:77` | `FillerBlockEntity` |
+| Tubo listrado | `PipeItemsStripes.java:45` | `ItemPipeBlockEntity` |
+| Laser de mineração | `EntityMiningLaser.java:30-32` (a lista do que ele não quebra) e `:230` (a queda com 0,9) | `MiningLaserEntity` |
+| Quebrador do RedPower | `TileBreaker.java:90` | ainda não existe |
+
+O minerador do IC2 fica de fora nos dois lados. O original só cava o bloco que dispensa ferramenta ou que a broca sabe colher (`TileEntityMiner.java:347-397`), e a colmeia não é nem um nem outro. Aqui `MinerBlockEntity` recusa o bloco que exige ferramenta quando a broca não é a certa.
 
 ### O sorteio
 
@@ -120,7 +133,7 @@ O baú mostra as espécies vistas sobre o total de 25 (`GuiApiaristInventory.jav
 ## Diferenças
 
 - **Cor da princesa da colmeia.** No original ela podia mostrar a cor de outra linha do sorteio. Aqui a cor, o nome e o brilho seguem sempre o genoma (dono, 2026-12-22).
-- **Explosão.** No original cada abelha tinha 30 % de chance de sobrar (`Explosion.java:154`). Aqui vale a regra que o jogo de hoje usa nos seus blocos: sobra tudo, ou, na explosão que estraga a queda, uma parte igual a 1 dividido pelo raio.
+- **Explosão.** No original cada abelha tinha 30 % de chance de sobrar (`Explosion.java:154`). Aqui vale a regra que o jogo de hoje usa nos seus blocos: sobra tudo, ou, na explosão que estraga a queda, uma parte igual a 1 dividido pelo raio. Os explosivos do IC2 não entram nisso: têm a sua própria chance de queda, no original (`ExplosionIC2.java:133-136`) e aqui (`Ic2Explosives`).
 - **Usos do coletor.** São 10; na 1.2.5 a ferramenta quebrava um uso depois do número (dono, 2026-12-23).
 - **Abelha sem dados.** O original a trata como uma da floresta (`Bee.java:49-52`). Aqui ela aparece como de espécie desconhecida.
 - **Nomes.** Os das espécies, dos alelos e das linhas da dica são nossos; o nome científico do original não é usado.
