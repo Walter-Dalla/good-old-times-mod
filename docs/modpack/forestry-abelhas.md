@@ -102,6 +102,30 @@ A `omega` pede ainda um bioma: o Nether ou o deserto (`PluginEE.java:82-83`). A 
 
 ## Herança e mutação
 
+Código: `BreedingRule`. Linhas de `Bee.java`, quando não há outro arquivo.
+
+A rainha morre e deixa **uma princesa** (`403-405`) e **tantos zangões quanto a sua fertilidade ativa**, no mínimo um (`408-432`). O modo do pack é o normal: a chance é a da tabela e a fertilidade não é sorteada (`base.conf:39`, em `original/config/forestry/`; `Mutation.java:75-82`; `Bee.java:415-419`).
+
+Cada filhote é feito à parte, do zero (`435-455`):
+
+1. **Sorteia a mutação do lado da rainha** e depois a do lado do par, cada uma com o seu sorteio.
+2. O lado que muta não dá mais nada do pai: **vira o modelo puro da espécie nova**, nos 13 genes. O outro lado segue como estava.
+3. **Gene a gene**, sorteia um dos dois alelos de cada lado e depois qual dos dois fica como primário (`483-499`).
+
+**Como a mutação é sorteada** (`458-480`):
+
+1. Um cara ou coroa escolhe o cruzamento: a espécie **primária** de um lado com a **secundária** do outro, ou o contrário. Conta a posição no par, não quem está ativo.
+2. As mutações registradas são embaralhadas. Vale a primeira que serve aos dois pais, em qualquer ordem, e passa na sua chance em 100. Quando um par tem dois resultados, cada um faz o seu sorteio, na ordem do embaralhamento.
+3. A mutação que sai é avisada pelo id, para o registro de descobertas.
+
+**Condições:**
+
+- **Bioma** (`Mutation.java:71-73`): as 12 mutações presas a biomas comparam a **identidade** do bioma, nunca o clima. Floresta e planície têm o mesmo clima, e uma não vale pela outra. A regra só conhece os seis nomes da 1.2.5 que as mutações citam (`BreedingRule.BIOMES_125`): `hell`, `forest`, `forest_hills`, `desert`, `desert_hills` e `plains`. Os biomas de hoje que respondem por cada um são as tags `good-old-times:bee_biome/<nome>`, em `forestry-colmeias.md`.
+- **Data** (`MutationTimeLimited.java:31-41`): a `leporine` vale de 6 a 15 de abril, os dois dias incluídos.
+- Nenhuma mutação pede dia ou noite, embora o original saiba conferir isso.
+
+**Primária e secundária têm dois sentidos no original.** Na mutação, são as posições do par. Em todo o resto (clima, produtos, nome e dica do item), `getPrimary` e `getSecondary` devolvem a espécie **ativa** e a **inativa** (`Genome.java:80-87`); neste documento, fora desta seção, é sempre assim que se diz.
+
 ## Trabalho, produtos e vida
 
 ## Flores
