@@ -7,6 +7,7 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
 import java.util.List;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.AutoWorkbenchBlockEntity;
 import com.goodoldtimes.buildcraft.AutoWorkbenchMenu;
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
@@ -39,6 +40,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -54,6 +56,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -574,6 +577,16 @@ public class BuildCraftFactoryMachineGameTests {
 		helper.useBlock(REFINERY, player);
 		Direction facing = helper.getBlockState(REFINERY).getValue(RefineryBlock.FACING);
 		check(helper, facing == Direction.SOUTH, "the refinery faces " + facing);
+		helper.succeed();
+	}
+
+	/** The camera inside oil gets the water's fog, from the fluid of a source and of flowing oil (one object). */
+	@GameTest
+	public void oilHasTheWaterFog(GameTestHelper helper) {
+		Fluid oil = BuiltInRegistries.FLUID.getValue(GoodOldTimes.id("oil"));
+		check(helper, oil == BuildCraftFluids.OIL, "the registered oil is " + oil);
+		check(helper, oil.getFogType() == FogType.WATER, "the oil's fog is " + oil.getFogType());
+		check(helper, BuildCraftFluids.OIL.getFlowing(3).getType() == oil, "flowing oil is " + BuildCraftFluids.OIL.getFlowing(3).getType());
 		helper.succeed();
 	}
 
