@@ -83,7 +83,7 @@ public class StillBlockEntity extends FactoryMachineBlockEntity {
 	@Override
 	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
 		String item = idOf(stack);
-		return item != null && slot == rule.slotFor(item);
+		return item != null && slot == rule.slotFor(item, ForestryEngineBlockEntity.pouredFluid(stack));
 	}
 
 	@Override

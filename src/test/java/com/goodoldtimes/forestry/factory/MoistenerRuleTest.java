@@ -25,6 +25,19 @@ class MoistenerRuleTest {
 	private static final String WATER_CAN = "good-old-times:forestry_can_water";
 	private static final Recipe SEEDS_RECIPE = new Recipe(SEEDS, new Product(MYCELIUM, 1), 5000);
 
+	/** Containers {@link LiquidContainers} does not list. */
+	private static final String WATER_CELL = "test:water_cell";
+	private static final String LAVA_CELL = "test:lava_cell";
+
+	private static String fluidOf(String item) {
+		return switch (item) {
+			case null -> null;
+			case WATER_BUCKET, WATER_CAN, WATER_CELL -> MoistenerRule.WATER;
+			case "minecraft:lava_bucket", LAVA_CELL -> "minecraft:lava";
+			default -> null;
+		};
+	}
+
 	/** Twelve slots of plain items, 64 to the stack (buckets 1). */
 	private static final class FakeHost implements MoistenerRule.Host {
 		final String[] items = new String[MoistenerRule.SLOTS];
@@ -81,12 +94,8 @@ class MoistenerRuleTest {
 		}
 
 		@Override
-		public String fluidIn(String item) {
-			return switch (item) {
-				case WATER_BUCKET, WATER_CAN -> "minecraft:water";
-				case "minecraft:lava_bucket" -> "minecraft:lava";
-				default -> null;
-			};
+		public String fluidIn(int slot) {
+			return fluidOf(items[slot]);
 		}
 
 		@Override
@@ -371,11 +380,28 @@ class MoistenerRuleTest {
 		assertEquals(WATER_CAN + " x1", host.show(MoistenerRule.PRODUCT_SLOT));
 	}
 
+	@Test
+	void aContainerOutsideTheTablePoursOnlyWater() {
+		assertNull(LiquidContainers.byFilled(WATER_CELL));
+		host.put(MoistenerRule.PRODUCT_SLOT, LAVA_CELL, 1);
+		run(1);
+		assertEquals(0, rule.tank().amount());
+		assertEquals(LAVA_CELL + " x1", host.show(MoistenerRule.PRODUCT_SLOT));
+		host.put(MoistenerRule.PRODUCT_SLOT, WATER_CELL, 2);
+		run(1);
+		assertEquals(1000, rule.tank().amount());
+		assertEquals(MoistenerRule.WATER, rule.tank().fluid());
+		assertEquals(WATER_CELL + " x1", host.show(MoistenerRule.PRODUCT_SLOT));
+	}
+
 	// MachineMoistener.addItem.
 	@Test
 	void pipesPutEachItemInItsSlot() {
 		assertInsertsOnlyAt(MoistenerRule.PRODUCT_SLOT, WATER_CAN, true);
 		assertInsertsOnlyAt(MoistenerRule.PRODUCT_SLOT, WATER_CAN, false);
+		assertInsertsOnlyAt(MoistenerRule.PRODUCT_SLOT, WATER_CELL, true);
+		assertInsertsOnlyAt(MoistenerRule.PRODUCT_SLOT, WATER_CELL, false);
+		assertInsertsOnlyAt(MoistenerRule.RESOURCE_SLOT, LAVA_CELL, true);
 		assertInsertsOnlyAt(MoistenerRule.RESOURCE_SLOT, WHEAT, true);
 		assertInsertsOnlyAt(5, WHEAT, false);
 		host.put(MoistenerRule.PRODUCT_SLOT, MYCELIUM, 1);
@@ -401,7 +427,7 @@ class MoistenerRuleTest {
 
 	private void assertInsertsOnlyAt(int expected, String item, boolean vertical) {
 		for (int slot = 0; slot < MoistenerRule.SLOTS; slot++) {
-			assertEquals(slot == expected, rule.canInsert(slot, item, vertical), item + " at " + slot);
+			assertEquals(slot == expected, rule.canInsert(slot, item, fluidOf(item), vertical), item + " at " + slot);
 		}
 	}
 

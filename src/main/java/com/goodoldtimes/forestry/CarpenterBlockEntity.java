@@ -62,11 +62,6 @@ public class CarpenterBlockEntity extends FactoryMachineBlockEntity {
 		}
 
 		@Override
-		public @Nullable String fluidIn(String item) {
-			return fluidOf(item);
-		}
-
-		@Override
 		public CarpenterRule.@Nullable Recipe recipe() {
 			return matchingRecipe();
 		}

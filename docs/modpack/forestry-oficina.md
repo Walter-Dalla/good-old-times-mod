@@ -202,6 +202,8 @@ Diferença: ao puxar de um vizinho, o original somava 1 à pilha da grade sem ol
 
 Diferença: o compartimento do produto da carpinteira e os nove de saída da centrífuga não aceitam nada à mão; os do original aceitavam qualquer item.
 
+Diferença: a carpinteira e o umidificador esvaziam qualquer item que guarda um líquido que o compartimento aceita e dá exatamente um balde, não só os recipientes da tabela do Forestry; canos e funis põem no compartimento do produto do umidificador qualquer recipiente de água (decisão D4 do dono do projeto, 2026-12-22; regras em `forestry-liquidos.md`, § Diferenças e manias).
+
 O clique com shift na carpinteira segue a ordem do original: completa a pilha da caixa e as da grade, depois o compartimento da caixa vazio, depois a grade.
 
 ## Adiado

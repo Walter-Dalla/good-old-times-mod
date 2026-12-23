@@ -81,10 +81,10 @@ public final class MoistenerRule {
 		/** Moves items as they are to a slot that is empty or stacks with them and has room. */
 		void move(int from, int to, int count);
 
-		/** The fluid of a full container of {@link #CONTAINER_UNITS} units, or null for any other item. */
-		String fluidIn(String item);
+		/** The fluid of which a full container in the slot can pour {@link #CONTAINER_UNITS} units, or null when none can. */
+		String fluidIn(int slot);
 
-		/** The tank took the container in the slot: leave the empty one, or use it up. */
+		/** The tank took the container in the slot: leave what is left of it, or use it up. */
 		void emptyContainer(int slot);
 
 		/** The recipe of the item in the resource slot, or null. */
@@ -162,15 +162,11 @@ public final class MoistenerRule {
 	}
 
 	private void emptyWaterContainer() {
-		if (isWaterContainer(host.itemAt(PRODUCT_SLOT))
+		if (WATER.equals(host.fluidIn(PRODUCT_SLOT))
 				&& tank.fill(WATER, CONTAINER_UNITS, false) >= CONTAINER_UNITS) {
 			tank.fill(WATER, CONTAINER_UNITS, true);
 			host.emptyContainer(PRODUCT_SLOT);
 		}
-	}
-
-	private boolean isWaterContainer(String item) {
-		return item != null && WATER.equals(host.fluidIn(item));
 	}
 
 	private void moisten(int speed) {
@@ -312,10 +308,11 @@ public final class MoistenerRule {
 	 * Whether a pipe or hopper may put the item in the slot: water containers in the product slot,
 	 * the rest in the resource slot from above and below and in the stash from the sides.
 	 *
+	 * @param fluid the fluid the item can pour as a full container, or null
 	 * @param vertical whether it comes through the top or the bottom face
 	 */
-	public boolean canInsert(int slot, String item, boolean vertical) {
-		if (isWaterContainer(item)) {
+	public boolean canInsert(int slot, String item, String fluid, boolean vertical) {
+		if (WATER.equals(fluid)) {
 			return slot == PRODUCT_SLOT && fits(slot, item);
 		}
 		if (vertical) {
