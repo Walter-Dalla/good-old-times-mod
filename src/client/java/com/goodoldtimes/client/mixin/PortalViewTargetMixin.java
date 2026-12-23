@@ -49,7 +49,7 @@ abstract class PortalViewTargetMixin {
 		lightmap.render(state.lightmapRenderState);
 	}
 
-	/** Capture B: the world is drawn straight into the view's own small target. */
+	/** During a capture the world is drawn into the view's scratch target. */
 	@ModifyReturnValue(method = "mainRenderTarget", at = @At("RETURN"))
 	private RenderTarget goodOldTimes$captureTarget(RenderTarget main) {
 		RenderTarget view = PortalView.captureTarget();
