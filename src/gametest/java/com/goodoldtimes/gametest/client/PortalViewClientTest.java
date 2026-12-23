@@ -74,6 +74,11 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	private static final int WINDOW_WAIT_TICKS = 6000;
 	/** Frames with the player's back to the portals. */
 	private static final int HIDDEN_FRAMES = 100;
+	/** Ten blocks from the blue portal, to the side of the wool wall in front of it. */
+	private static final Vec3 TEN_BLOCKS = new Vec3(6.5, 0.0, 9.5);
+	/** From the edges of the portal's two cells: to the wall seen in its corners, and to the rim at its side. */
+	private static final double CORNER_INSET = 0.08;
+	private static final double RIM_INSET = 0.03;
 	/** From the scene's origin to where both portals are behind the player, with no visible section in common. */
 	private static final Vec3 AWAY = new Vec3(6.5, 0.0, 40.5);
 
@@ -186,6 +191,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 			mainViewUntouched(context, scene);
 			viewShowsTheOtherSide(context, world, scene);
 			bothPortalsShow(context, world, scene);
+			drawnAsTheOriginal(context, world, scene);
 			lookAt(context, world, scene, scene.blue());
 			sectionsKept(context);
 			frameTime(context, "g5_");
@@ -249,6 +255,55 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> PortalView.setEnabled(view));
 		waitFrames(context, SECTION_FRAMES);
 		return context.computeOnClient(client -> client.levelExtractor.countRenderedSections());
+	}
+
+	/** The blue portal from 3 and from 10 blocks: the image only inside the oval, the wall in the corners, the rim over it. */
+	private void drawnAsTheOriginal(ClientGameTestContext context, TestSingleplayerContext world, Scene scene) {
+		context.runOnClient(client -> PortalView.setEnabled(true));
+		lookAt(context, world, scene, scene.blue());
+		waitFrames(context, VIEW_FRAMES);
+		BufferedImage near = read(context.takeScreenshot("oval-near"));
+		int[] centreNear = sample(near, near.getWidth() / 2, near.getHeight() / 2 + BELOW_CROSSHAIR);
+		Seen cornersNear = corners(context, scene, near);
+		Seen rimNear = rim(context, scene, near);
+		standAt(context, world, at(scene, TEN_BLOCKS), 180.0F, 0.0F);
+		waitFrames(context, VIEW_FRAMES);
+		BufferedImage far = read(context.takeScreenshot("oval-far"));
+		int[] centreFar = colourAt(context, far, scene.blue().centre());
+		Seen cornersFar = corners(context, scene, far);
+		Seen rimFar = rim(context, scene, far);
+		check("cornersShowTheWall", cornersNear.pass() && cornersFar.pass(), "near: " + cornersNear.detail() + "far: " + cornersFar.detail());
+		check("rimIsOverTheImage", rimNear.pass() && rimFar.pass(), "near: " + rimNear.detail() + " far: " + rimFar.detail());
+		check("centreStillShows", near(centreNear, scene.red()) && near(centreFar, scene.red()),
+				"near=" + rgb(centreNear) + " far=" + rgb(centreFar) + " wool=" + rgb(scene.red()));
+	}
+
+	/** What a check read on one screenshot. */
+	private record Seen(boolean pass, String detail) {
+	}
+
+	/** Whether the corners of the blue portal's two cells show the wall, as it is a block beside them, and not the wool. */
+	private static Seen corners(ClientGameTestContext context, Scene scene, BufferedImage image) {
+		boolean pass = true;
+		StringBuilder detail = new StringBuilder();
+		for (int side = -1; side <= 1; side += 2) {
+			for (int end = -1; end <= 1; end += 2) {
+				Vec3 corner = scene.blue().centre().add(side * (0.5 - CORNER_INSET), end * (1.0 - CORNER_INSET), 0.0);
+				int[] seen = pixelAt(context, image, corner);
+				int[] wall = pixelAt(context, image, corner.add(side, 0.0, 0.0));
+				pass &= near(seen, wall) && !near(seen, scene.red());
+				detail.append(rgb(seen)).append(" wall ").append(rgb(wall)).append("; ");
+			}
+		}
+		return new Seen(pass, detail.toString());
+	}
+
+	/** Whether the side edge of the blue portal's oval, at mid height, is the rim: neither the wool nor the wall. */
+	private static Seen rim(ClientGameTestContext context, Scene scene, BufferedImage image) {
+		Vec3 edge = scene.blue().centre().add(0.5 - RIM_INSET, 0.0, 0.0);
+		int[] seen = pixelAt(context, image, edge);
+		int[] wall = pixelAt(context, image, edge.add(1.0, 0.0, 0.0));
+		return new Seen(!near(seen, scene.red()) && !near(seen, wall), rgb(seen) + " wall " + rgb(wall));
 	}
 
 	/**
@@ -507,13 +562,20 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	/** Where the last frame drew a place of the world, {x, y} in pixels of a {@code width} x {@code height} image. */
 	private static int[] pixel(ClientGameTestContext context, Vec3 place, int width, int height) {
 		Vec3 ndc = context.computeOnClient(client -> client.gameRenderer.projectPointToScreen(place));
-		return new int[] {(int) Math.round((ndc.x + 1.0) / 2.0 * width), (int) Math.round((1.0 - ndc.y) / 2.0 * height)};
+		return new int[] {(int) Math.floor((ndc.x + 1.0) / 2.0 * width), (int) Math.floor((1.0 - ndc.y) / 2.0 * height)};
 	}
 
 	/** The colour of a place of the world on a screenshot just taken. */
 	private static int[] colourAt(ClientGameTestContext context, BufferedImage image, Vec3 place) {
 		int[] at = pixel(context, place, image.getWidth(), image.getHeight());
 		return sample(image, at[0], at[1]);
+	}
+
+	/** The same, of the one pixel there: from 10 blocks the parts of the portal are two pixels wide. */
+	private static int[] pixelAt(ClientGameTestContext context, BufferedImage image, Vec3 place) {
+		int[] at = pixel(context, place, image.getWidth(), image.getHeight());
+		int argb = image.getRGB(at[0], at[1]);
+		return new int[] {argb >> 16 & 0xFF, argb >> 8 & 0xFF, argb & 0xFF};
 	}
 
 	private static int channelGap(int a, int b) {
