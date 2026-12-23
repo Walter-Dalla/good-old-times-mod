@@ -1165,5 +1165,10 @@
 	"item.good-old-times.pulsating_dust": "Pó Pulsante",
 	"item.good-old-times.pulsating_mesh": "Malha Pulsante",
 	"item.good-old-times.silk_wisp": "Fiapo de Seda",
-	"item.good-old-times.woven_silk": "Tecido de Seda"
+	"item.good-old-times.woven_silk": "Tecido de Seda",
+	"item.good-old-times.bee_queen": "Rainha",
+	"item.good-old-times.bee_princess": "Princesa",
+	"item.good-old-times.bee_drone": "Zangão",
+	"item.good-old-times.scoop": "Coletor de Abelhas",
+	"tag.item.good-old-times.bees": "Abelhas"
 }

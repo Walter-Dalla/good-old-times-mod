@@ -1165,5 +1165,10 @@
 	"item.good-old-times.pulsating_dust": "Pulsating Dust",
 	"item.good-old-times.pulsating_mesh": "Pulsating Mesh",
 	"item.good-old-times.silk_wisp": "Silk Wisp",
-	"item.good-old-times.woven_silk": "Woven Silk"
+	"item.good-old-times.woven_silk": "Woven Silk",
+	"item.good-old-times.bee_queen": "Queen",
+	"item.good-old-times.bee_princess": "Princess",
+	"item.good-old-times.bee_drone": "Drone",
+	"item.good-old-times.scoop": "Scoop",
+	"tag.item.good-old-times.bees": "Bees"
 }
