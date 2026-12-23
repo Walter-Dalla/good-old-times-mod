@@ -129,7 +129,7 @@ Diferenças do original:
 - **Máquinas continuam ao recarregar o mundo:** o que estava em andamento segue de onde parou, também nas que recomeçavam no original (`forestry-liquidos.md`, `forestry-fermentacao.md` e `forestry-oficina.md`). Vale também para as fazendas: plantadores, colhedores e moinhos (`forestry-fazendas.md`, `forestry-colhedores.md` e `forestry-moinhos.md`).
 - **Compartimento de produto só entrega:** nada entra nele à mão; o original aceitava qualquer item (`forestry-liquidos.md`, `forestry-fermentacao.md` e `forestry-oficina.md`). Exceção: o do umidificador, que também recebe a água (`forestry-oficina.md`).
 - **A carpinteira não passa do limite da pilha** ao puxar de um vizinho; o original passava (`forestry-oficina.md`). Ela puxa só dos quatro lados, como no original (`forestry-oficina.md` § Carpinteira).
-- **Só os recipientes da tabela abastecem o motor a biogás e o gerador biológico:** os de outros mods não servem (`forestry-energia.md` § Motor a biogás; a tabela em `forestry-liquidos.md` § Recipientes).
+- **Recipientes de outros mods também abastecem o motor a biogás e o gerador biológico**, quando dão exatamente um balde de um líquido da máquina; no original, só os da tabela (`forestry-energia.md` § Motor a biogás; a tabela em `forestry-liquidos.md` § Recipientes).
 - **Dica do medidor:** com o mouse sobre o tanque, a tela mostra o líquido e a quantidade; as telas da 1.2.5 não mostravam (detalhe de tela, descrito só aqui).
 - **Desenho do medidor incompleto:** nas máquinas desta parte, a última fileira de um medidor mostra o topo do desenho do líquido, como no original; o gerador biológico, da parte 1, mostra a parte de baixo (detalhe de tela, descrito só aqui).
 
