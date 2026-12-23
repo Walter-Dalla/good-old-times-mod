@@ -16,8 +16,8 @@ import net.minecraft.world.entity.player.Inventory;
  * slots, and the customer's, with "Want:" and "Offer:" beside the two samples and the stock
  * below them, its number red while the stock is empty.
  * <p>
- * The backgrounds are drawn by {@code tools/textures/ic2_personal.py}; the slots are
- * {@link TradeOMatMenu}'s. Change both together.
+ * The sheets are the original ones: the slots of {@link TradeOMatMenu} are where they draw them. The
+ * customer's sheet draws no frame around the two samples, which the texts beside them name.
  */
 public class TradeOMatScreen extends AbstractContainerScreen<TradeOMatMenu> {
 	private static final Identifier OWNER_BACKGROUND = GoodOldTimes.id("textures/gui/container/trade_o_mat_owner.png");
