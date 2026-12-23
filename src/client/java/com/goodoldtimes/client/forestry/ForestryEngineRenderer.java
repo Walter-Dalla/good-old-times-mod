@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.core.UprightTurn;
 import com.goodoldtimes.forestry.ForestryEngineBlock;
 import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
 import com.goodoldtimes.forestry.ForestryEngineKind;
@@ -35,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  * of the heat stage. The block model ({@code block/<kind>_base}) already draws the boiler.
  * <p>
  * The parts are laid out pointing up by {@link ForestryEngineGeometry}, and the pose turns them
- * about the block's centre. Each part takes a whole 64 x 32 sheet of {@code textures/block/}
+ * about the block's centre ({@link UprightTurn}, as the block state turns the boiler). Each part takes a whole 64 x 32 sheet of {@code textures/block/}
  * ({@code <kind>_piston}, {@code <kind>_extension}, {@code forestry_engine_trunk_<stage>}) from
  * its corner, in the cube layout; the transparent pixels of a sheet are cut out.
  */
@@ -94,7 +95,7 @@ public class ForestryEngineRenderer implements BlockEntityRenderer<ForestryEngin
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
 		poseStack.pushPose();
-		poseStack.rotateAround(state.facing.getRotation(), 0.5F, 0.5F, 0.5F);
+		poseStack.rotateAround(UprightTurn.rotation(state.facing), 0.5F, 0.5F, 0.5F);
 		int light = state.lightCoords;
 
 		poseStack.pushPose();

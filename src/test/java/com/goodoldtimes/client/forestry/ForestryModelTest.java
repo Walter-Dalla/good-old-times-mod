@@ -35,6 +35,15 @@ class ForestryModelTest {
 	}
 
 	@Test
+	void theEnginesTurnTheirSheetsAsTheOriginal() throws IOException {
+		for (String engine : ENGINES) {
+			SheetPixels.assertTurnedAsTheOriginal(engine, BOILER, SheetPixels.sheet("block/" + engine + "_base"), true);
+			SheetPixels.assertTurnedAsTheOriginal(engine, ForestryEngineRenderer.PISTON, SheetPixels.sheet("block/" + engine + "_piston"), false);
+			SheetPixels.assertTurnedAsTheOriginal(engine, ForestryEngineRenderer.TRUNK, SheetPixels.sheet("block/forestry_engine_trunk_low"), false);
+		}
+	}
+
+	@Test
 	void theBioGeneratorsItemReadsItsSheetsAsTheOriginal() throws IOException {
 		List<CuboidModelElement> item = SheetPixels.elements("bio_generator");
 		assertEquals(4, item.size());
