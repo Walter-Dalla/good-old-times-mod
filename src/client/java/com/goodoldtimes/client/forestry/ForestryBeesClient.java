@@ -1,8 +1,7 @@
 package com.goodoldtimes.client.forestry;
 
 import com.goodoldtimes.GoodOldTimes;
-import com.goodoldtimes.forestry.BeeData;
-import com.goodoldtimes.forestry.ForestryBees;
+import com.goodoldtimes.forestry.BeeItem;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 
@@ -26,15 +25,14 @@ public final class ForestryBeesClient {
 		Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, GoodOldTimes.id("bee"), SpeciesTint.MAP_CODEC);
 	}
 
-	/** {@code good-old-times:bee_look}: the {@link BeeData.Look#id} of the bee's species; "plain" for a stack that holds no bee. */
+	/** {@code good-old-times:bee_look}: the id of {@link BeeItem#look}. */
 	public record LookProperty() implements SelectItemModelProperty<String> {
 		public static final SelectItemModelProperty.Type<LookProperty, String> TYPE =
 				SelectItemModelProperty.Type.create(MapCodec.unit(new LookProperty()), Codec.STRING);
 
 		@Override
 		public String get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner, int seed, ItemDisplayContext context) {
-			BeeData bee = stack.get(ForestryBees.BEE);
-			return (bee == null ? BeeData.Look.PLAIN : bee.look()).id();
+			return BeeItem.look(stack).id();
 		}
 
 		@Override
@@ -48,16 +46,13 @@ public final class ForestryBeesClient {
 		}
 	}
 
-	/** {@code good-old-times:bee}: the primary colour of the bee's species; white for a stack that holds no bee. */
+	/** {@code good-old-times:bee}: {@link BeeItem#colour}. */
 	public record SpeciesTint() implements ItemTintSource {
 		public static final MapCodec<SpeciesTint> MAP_CODEC = MapCodec.unit(new SpeciesTint());
-		private static final int OPAQUE = 0xFF000000;
-		private static final int WHITE = 0xFFFFFF;
 
 		@Override
 		public int calculate(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner) {
-			BeeData bee = stack.get(ForestryBees.BEE);
-			return OPAQUE | (bee == null ? WHITE : bee.species().primaryColour());
+			return BeeItem.colour(stack);
 		}
 
 		@Override

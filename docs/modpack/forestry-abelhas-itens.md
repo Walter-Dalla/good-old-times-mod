@@ -2,7 +2,7 @@
 
 Fonte: **Forestry 1.4.4.5-FTB**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry/` (em `apiculture/`: `ItemBeeGE.java`, `ItemScoop.java`, `BlockBeehives.java`, `MaterialBeehive.java` e `MachineApiary.java`; em `apiculture/genetics/`: `Bee.java`, `Genome.java`, `EnumBeeType.java`, `HiveDrop.java`, `GenomeTracker.java` e `BreedingManager.java`; e `config/Config.java`, `config/ConfigureBlocks.java` e `config/ConfigureItems.java`). Este documento descreve o comportamento com as nossas palavras; nada do código nem dos textos originais foi copiado.
 
-Código: `forestry/ForestryBees` (registro), `BeeData` (o que a abelha guarda), `BeeItem` (nome, brilho e dica), `HiveBlock`, `BeeTracker`, `apiculture/HiveDropRule` (a queda, em Java puro) e, no cliente, `ForestryBeesClient` (cor e desenho). Os genes, a dominância e o clima estão em `forestry-abelhas.md`.
+Código: `forestry/ForestryBees` (registro), `BeeData` (o que a abelha guarda), `BeeItem` (nome, brilho, dica, cor e desenho), `HiveBlock`, `BeeTracker`, `apiculture/HiveDropRule` (a queda, em Java puro) e, no cliente, `ForestryBeesClient` (leva a cor e o desenho ao modelo). Os genes, a dominância e o clima estão em `forestry-abelhas.md`.
 
 ## Os três itens
 

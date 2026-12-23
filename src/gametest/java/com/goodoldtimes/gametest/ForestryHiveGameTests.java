@@ -7,6 +7,7 @@ import java.util.Set;
 
 import com.goodoldtimes.buildcraft.FactoryMachine;
 import com.goodoldtimes.forestry.BeeData;
+import com.goodoldtimes.forestry.BeeItem;
 import com.goodoldtimes.forestry.BeeTracker;
 import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.apiculture.Genome;
@@ -15,6 +16,7 @@ import io.netty.buffer.Unpooled;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -23,6 +25,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -31,6 +34,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -137,6 +142,83 @@ public class ForestryHiveGameTests {
 		check(helper, damaged.is(ForestryBees.QUEEN), "a stack with an unknown species is lost: " + damaged);
 		check(helper, !damaged.has(ForestryBees.BEE), "unknown species kept " + damaged.get(ForestryBees.BEE));
 		helper.succeed();
+	}
+
+	/** The modest bee differs from the others in every line of the tooltip, so a line that reads another gene shows. */
+	@GameTest
+	public void aPureBeeShowsItsGenesOnceAnalyzed(GameTestHelper helper) {
+		ItemStack modest = ForestryBees.stack(ForestryBees.PRINCESS, Genome.template("modest"));
+		helper.assertValueEqual(modest.getHoverName(), name("species.modest", "bee_princess"), "name");
+		helper.assertValueEqual(tooltip(modest), List.of(line("unknown_genome")), "tooltip before the analysis");
+		analyze(modest);
+		helper.assertValueEqual(tooltip(modest), List.of(
+				line("speed", text("allele.speed_slower")),
+				line("lifespan", text("allele.lifespan_short")),
+				line("temperature", text("temperature.hot"), text("allele.tolerance_both_1")),
+				line("humidity", text("humidity.arid"), text("allele.tolerance_up_1")),
+				line("flowers", text("allele.flowers_cacti"))), "tooltip of a pure bee");
+		check(helper, !modest.hasFoil(), "a modest bee glints");
+		helper.assertValueEqual(BeeItem.look(modest), BeeData.Look.PLAIN, "look");
+		helper.assertValueEqual(BeeItem.colour(modest), 0xFFC5BE86, "colour");
+		helper.succeed();
+	}
+
+	/** Leporine comes first in the pair but is recessive: the bee is a meadows one in all but the hybrid line. */
+	@GameTest
+	public void aHybridShowsItsActiveSpecies(GameTestHelper helper) {
+		List<String> alleles = new ArrayList<>(Genome.template("meadows").asText());
+		alleles.set(0, "leporine");
+		ItemStack hybrid = ForestryBees.stack(ForestryBees.DRONE, Genome.fromText(alleles));
+		helper.assertValueEqual(hybrid.getHoverName(), name("species.meadows", "bee_drone"), "name");
+		helper.assertValueEqual(tooltip(hybrid), List.of(line("unknown_genome")), "tooltip before the analysis");
+		analyze(hybrid);
+		List<Component> lines = tooltip(hybrid);
+		check(helper, lines.size() == 6, "lines " + lines);
+		helper.assertValueEqual(lines.getFirst(), line("hybrid", text("species.meadows"), text("species.leporine")), "hybrid line");
+		check(helper, !hybrid.hasFoil(), "the glint of the inactive species shows");
+		helper.assertValueEqual(BeeItem.look(hybrid), BeeData.Look.PLAIN, "look");
+		helper.assertValueEqual(BeeItem.colour(hybrid), 0xFFEF131E, "colour");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theLookAndGlintOfABeeAreOfItsSpecies(GameTestHelper helper) {
+		ItemStack leporine = ForestryBees.stack(ForestryBees.QUEEN, Genome.template("leporine"));
+		check(helper, leporine.hasFoil(), "a leporine queen does not glint");
+		helper.assertValueEqual(BeeItem.look(leporine), BeeData.Look.LEPORINE, "look of the leporine");
+		helper.assertValueEqual(BeeItem.colour(leporine), 0xFFFEFF8F, "colour of the leporine");
+		helper.assertValueEqual(BeeItem.look(ForestryBees.stack(ForestryBees.QUEEN, Genome.template("omega"))), BeeData.Look.DARK, "look of the omega");
+
+		ItemStack none = new ItemStack(ForestryBees.QUEEN);
+		helper.assertValueEqual(none.getHoverName(), name("unknown", "bee_queen"), "name without a bee");
+		helper.assertValueEqual(tooltip(none), List.of(line("unknown_genome")), "tooltip without a bee");
+		check(helper, !none.hasFoil(), "a stack without a bee glints");
+		helper.assertValueEqual(BeeItem.look(none), BeeData.Look.PLAIN, "look without a bee");
+		helper.assertValueEqual(BeeItem.colour(none), 0xFFFFFFFF, "colour without a bee");
+		helper.succeed();
+	}
+
+	private static void analyze(ItemStack stack) {
+		BeeData bee = stack.get(ForestryBees.BEE);
+		stack.set(ForestryBees.BEE, new BeeData(bee.genome(), bee.mate(), bee.health(), true));
+	}
+
+	private static List<Component> tooltip(ItemStack stack) {
+		List<Component> lines = new ArrayList<>();
+		stack.getItem().appendHoverText(stack, Item.TooltipContext.EMPTY, TooltipDisplay.DEFAULT, lines::add, TooltipFlag.NORMAL);
+		return lines;
+	}
+
+	private static Component name(String species, String item) {
+		return text("name", text(species), Component.translatable("item.good-old-times." + item));
+	}
+
+	private static Component line(String key, Object... values) {
+		return text("tooltip." + key, values).withStyle(ChatFormatting.GRAY);
+	}
+
+	private static MutableComponent text(String key, Object... values) {
+		return Component.translatable("bee.good-old-times." + key, values);
 	}
 
 	@GameTest

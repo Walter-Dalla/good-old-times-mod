@@ -19,9 +19,23 @@ import net.minecraft.world.item.component.TooltipDisplay;
  */
 public final class BeeItem extends Item {
 	private static final String LANG = "bee.good-old-times.";
+	private static final int OPAQUE = 0xFF000000;
+	private static final int WHITE = 0xFFFFFF;
 
 	public BeeItem(Properties properties) {
 		super(properties);
+	}
+
+	/** The painted body the stack shows; the plain one if it holds no bee. */
+	public static BeeData.Look look(ItemStack stack) {
+		BeeData bee = stack.get(ForestryBees.BEE);
+		return bee == null ? BeeData.Look.PLAIN : bee.look();
+	}
+
+	/** The opaque colour of the stack's outline: the primary one of the species, white if it holds no bee. */
+	public static int colour(ItemStack stack) {
+		BeeData bee = stack.get(ForestryBees.BEE);
+		return OPAQUE | (bee == null ? WHITE : bee.species().primaryColour());
 	}
 
 	/** The species, then the kind of bee; each language sets the order. */
