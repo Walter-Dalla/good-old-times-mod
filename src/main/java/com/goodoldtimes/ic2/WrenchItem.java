@@ -87,7 +87,7 @@ public class WrenchItem extends Item implements Wrenchable.UsedFirst {
 			return takeBlueprint(terraformer, stack, level, player, hand);
 		}
 		if (!(level instanceof ServerLevel serverLevel)) {
-			return InteractionResult.SUCCESS;
+			return clientAnswer(state);
 		}
 		EnumProperty<Direction> facing = ((Wrenchable) state.getBlock()).wrenchFacing();
 		Direction current = facing != null ? state.getValue(facing) : face;
@@ -117,7 +117,20 @@ public class WrenchItem extends Item implements Wrenchable.UsedFirst {
 				return InteractionResult.PASS;
 			}
 		}
+		if (clientAnswer(state) == InteractionResult.CONSUME) {
+			// The client did not swing the arm, not knowing whether the wrench would act: it did.
+			player.swingAndResetAttackStrength(hand, stack.getInteractAnimation(), true);
+		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * What the client answers for a wrench on {@code state}, before the server acts. A personal block
+	 * comes out only for its owner, whom the client does not know, and asking there would make the
+	 * player its owner: the click is taken without swinging the arm, and the server decides.
+	 */
+	public static InteractionResult clientAnswer(BlockState state) {
+		return state.getBlock() instanceof PersonalBlock ? InteractionResult.CONSUME : InteractionResult.SUCCESS;
 	}
 
 	/**
