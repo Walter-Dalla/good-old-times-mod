@@ -214,6 +214,31 @@ class ForestryBeesDataTest {
 		}
 	}
 
+	/** Tries per chunk and the heights they start at, absolute ones of a world 128 high. */
+	@ParameterizedTest
+	@CsvSource({
+		"forest, 3, 42, 91, is_overworld",
+		"jungle, 2, 62, 111, is_overworld",
+		"meadows, 1, 42, 91, is_overworld",
+		"desert, 2, 42, 91, is_overworld",
+		"snow, 2, 42, 91, is_overworld"})
+	void eachHiveIsTriedAsOftenAndAsHighAsInTheOriginal(String kind, int tries, int minY, int maxY, String biomes) throws IOException {
+		JsonObject placed = read(DATA.resolve("worldgen/placed_feature/beehive_" + kind + ".json"));
+		assertEquals(NS + "beehive_" + kind, placed.get("feature").getAsString());
+		List<JsonObject> steps = placed.getAsJsonArray("placement").asList().stream().map(JsonElement::getAsJsonObject).toList();
+		assertEquals(List.of("minecraft:count", "minecraft:in_square", "minecraft:height_range", "minecraft:biome"),
+				steps.stream().map(step -> step.get("type").getAsString()).toList());
+		assertEquals(tries, steps.get(0).get("count").getAsInt());
+		JsonObject height = steps.get(2).getAsJsonObject("height");
+		assertEquals("minecraft:uniform", height.get("type").getAsString());
+		assertEquals(minY, height.getAsJsonObject("min_inclusive").get("absolute").getAsInt());
+		assertEquals(maxY, height.getAsJsonObject("max_inclusive").get("absolute").getAsInt());
+
+		JsonObject modifier = read(DATA.resolve("fabric/biome_modifier/add_beehive_" + kind + ".json"));
+		assertEquals("#minecraft:" + biomes, modifier.get("biomes").getAsString());
+		assertEquals("top_layer_modification", modifier.get("step").getAsString());
+	}
+
 	private static List<String> members(Path tag) throws IOException {
 		return read(tag).getAsJsonArray("values").asList().stream().map(JsonElement::getAsString).toList();
 	}

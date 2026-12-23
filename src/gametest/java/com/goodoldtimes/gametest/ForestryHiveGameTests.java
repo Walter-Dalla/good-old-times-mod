@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.FactoryMachine;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.forestry.BeeData;
 import com.goodoldtimes.forestry.BeeItem;
 import com.goodoldtimes.forestry.BeeTracker;
 import com.goodoldtimes.forestry.ForestryBees;
+import com.goodoldtimes.forestry.HiveFeature;
+import com.goodoldtimes.forestry.HiveFeature.Support;
 import com.goodoldtimes.forestry.apiculture.Genome;
 
 import io.netty.buffer.Unpooled;
@@ -32,8 +35,10 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -47,8 +52,10 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
@@ -250,6 +257,121 @@ public class ForestryHiveGameTests {
 
 	private static long levels(Holder<Biome> biome, Collection<TagKey<Biome>> tags) {
 		return tags.stream().filter(biome::is).count();
+	}
+
+	/** The original looked at the metadata of the leaves and left out only the jungle's. */
+	@GameTest
+	public void forestHiveHangsUnderLeaves(GameTestHelper helper) {
+		scene(helper, Support.FOREST_LEAVES, true, Blocks.STONE, Blocks.AIR, Blocks.AIR, Blocks.OAK_LEAVES);
+		scene(helper, Support.FOREST_LEAVES, true, Blocks.STONE, Blocks.AIR, Blocks.AIR, Blocks.CHERRY_LEAVES);
+		scene(helper, Support.FOREST_LEAVES, false, Blocks.STONE, Blocks.AIR, Blocks.AIR, Blocks.JUNGLE_LEAVES);
+		scene(helper, Support.FOREST_LEAVES, false, Blocks.STONE, Blocks.STONE, Blocks.AIR, Blocks.OAK_LEAVES);
+		scene(helper, Support.FOREST_LEAVES, false, Blocks.STONE, Blocks.AIR, Blocks.AIR, Blocks.OAK_LOG);
+		scene(helper, Support.FOREST_LEAVES, false, Blocks.STONE, Blocks.AIR, Blocks.OAK_LEAVES, Blocks.OAK_LEAVES);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void jungleHiveNeedsTwoOfAir(GameTestHelper helper) {
+		scene(helper, Support.JUNGLE_LEAVES, true, Blocks.AIR, Blocks.AIR, Blocks.AIR, Blocks.JUNGLE_LEAVES);
+		scene(helper, Support.JUNGLE_LEAVES, true, Blocks.AIR, Blocks.AIR, Blocks.AIR, Blocks.OAK_LEAVES);
+		scene(helper, Support.JUNGLE_LEAVES, false, Blocks.STONE, Blocks.AIR, Blocks.AIR, Blocks.JUNGLE_LEAVES);
+		scene(helper, Support.JUNGLE_LEAVES, false, Blocks.AIR, Blocks.STONE, Blocks.AIR, Blocks.JUNGLE_LEAVES);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void meadowsHiveSitsOnGrass(GameTestHelper helper) {
+		scene(helper, Support.GRASS, true, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.GRASS, false, Blocks.STONE, Blocks.DIRT, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.GRASS, false, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.AIR);
+		scene(helper, Support.GRASS, false, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.OAK_LEAVES);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void desertHiveSitsOnSand(GameTestHelper helper) {
+		scene(helper, Support.SAND, true, Blocks.STONE, Blocks.SAND, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.SAND, true, Blocks.STONE, Blocks.RED_SAND, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.SAND, false, Blocks.STONE, Blocks.SANDSTONE, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.SAND, false, Blocks.STONE, Blocks.SAND, Blocks.AIR, Blocks.STONE);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void endHiveSitsOnEndStone(GameTestHelper helper) {
+		scene(helper, Support.END_STONE, true, Blocks.STONE, Blocks.END_STONE, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.END_STONE, false, Blocks.STONE, Blocks.OBSIDIAN, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.END_STONE, false, Blocks.STONE, Blocks.END_STONE, Blocks.AIR, Blocks.END_STONE);
+		helper.succeed();
+	}
+
+	/** The snow the hive took the place of ends up on top of it, and the grass under it shows green sides. */
+	@GameTest
+	public void snowHiveReplacesSnowLayer(GameTestHelper helper) {
+		scene(helper, Support.SNOW, true, Blocks.STONE, Blocks.DIRT, Blocks.SNOW, Blocks.AIR);
+		scene(helper, Support.SNOW, false, Blocks.STONE, Blocks.STONE, Blocks.SNOW, Blocks.AIR);
+		scene(helper, Support.SNOW, false, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.SNOW, false, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.SNOW, Blocks.OAK_LEAVES);
+		scene(helper, Support.SNOW, true, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.SNOW, Blocks.AIR);
+		check(helper, hiveFeature(helper, "snow").placeAt(helper.getLevel(), helper.absolutePos(HIVE)), "no hive on the snow");
+		helper.assertBlockPresent(ForestryBees.hive("snow"), HIVE);
+		helper.assertBlockPresent(Blocks.SNOW, HIVE.above());
+		check(helper, !helper.getBlockState(HIVE.below()).getValue(BlockStateProperties.SNOWY), "the grass is still snowy");
+		check(helper, !hiveFeature(helper, "snow").placeAt(helper.getLevel(), helper.absolutePos(HIVE)), "a hive in a hive");
+		helper.succeed();
+	}
+
+	/** Where each hive generates, by the features the game loaded. */
+	@GameTest
+	public void eachHiveLivesInItsBiomes(GameTestHelper helper) {
+		lives(helper, "forest", List.of(Biomes.FOREST, Biomes.PLAINS, Biomes.SWAMP, Biomes.MANGROVE_SWAMP), List.of(Biomes.JUNGLE, Biomes.TAIGA));
+		lives(helper, "jungle", List.of(Biomes.JUNGLE, Biomes.SPARSE_JUNGLE), List.of(Biomes.FOREST, Biomes.DESERT));
+		lives(helper, "meadows", List.of(Biomes.PLAINS, Biomes.WINDSWEPT_HILLS, Biomes.SWAMP), List.of(Biomes.FOREST, Biomes.BEACH, Biomes.STONY_SHORE));
+		lives(helper, "desert", List.of(Biomes.DESERT, Biomes.BADLANDS), List.of(Biomes.BEACH, Biomes.NETHER_WASTES));
+		lives(helper, "snow", List.of(Biomes.SNOWY_PLAINS, Biomes.TAIGA), List.of(Biomes.FOREST, Biomes.WINDSWEPT_HILLS));
+		helper.succeed();
+	}
+
+	private static void lives(GameTestHelper helper, String kind, List<ResourceKey<Biome>> in, List<ResourceKey<Biome>> out) {
+		HiveFeature hive = hiveFeature(helper, kind);
+		helper.assertValueEqual(hive.hive(), ForestryBees.hive(kind), "block of the feature");
+		var biomes = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+		in.forEach(biome -> check(helper, hive.livesIn(biomes.getOrThrow(biome)), kind + " not in " + biome.identifier()));
+		out.forEach(biome -> check(helper, !hive.livesIn(biomes.getOrThrow(biome)), kind + " in " + biome.identifier()));
+	}
+
+	@GameTest
+	public void aTryMovesUpToSevenSidewaysAndThreeUpOrDown(GameTestHelper helper) {
+		RandomSource random = RandomSource.create(1L);
+		int x = 0;
+		int y = 0;
+		int z = 0;
+		for (int i = 0; i < 5000; i++) {
+			BlockPos spot = HiveFeature.moved(random, BlockPos.ZERO);
+			x = Math.max(x, Math.abs(spot.getX()));
+			y = Math.max(y, Math.abs(spot.getY()));
+			z = Math.max(z, Math.abs(spot.getZ()));
+		}
+		check(helper, x == 7 && y == 3 && z == 7, "farthest " + x + " " + y + " " + z);
+		helper.succeed();
+	}
+
+	private static HiveFeature hiveFeature(GameTestHelper helper, String kind) {
+		return (HiveFeature) helper.getLevel().registryAccess().lookupOrThrow(Registries.FEATURE)
+				.getOrThrow(ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("beehive_" + kind))).value();
+	}
+
+	/** Builds the four blocks from the second below the spot to the one above it, and asks whether a hive fits. */
+	private static void scene(GameTestHelper helper, Support support, boolean fits, Block... column) {
+		for (int i = column.length - 1; i >= 0; i--) {
+			helper.setBlock(HIVE.above(i - 2), Blocks.AIR);
+		}
+		for (int i = 0; i < column.length; i++) {
+			helper.setBlock(HIVE.above(i - 2), column[i]);
+		}
+		check(helper, HiveFeature.fits(support, helper.getLevel(), helper.absolutePos(HIVE)) == fits,
+				support + (fits ? " does not fit in " : " fits in ") + List.of(column));
 	}
 
 	private static void analyze(ItemStack stack) {

@@ -1,0 +1,16 @@
+{
+  "type": "good-old-times:beehive",
+  "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_forest",
+    "minecraft:meadow",
+    "minecraft:cherry_grove",
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp"
+  ],
+  "hive": "good-old-times:beehive_meadows",
+  "support": "grass"
+}

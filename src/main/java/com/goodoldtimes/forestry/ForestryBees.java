@@ -16,6 +16,8 @@ import com.goodoldtimes.forestry.apiculture.BeeTables;
 import com.goodoldtimes.forestry.apiculture.ClimateRule;
 import com.goodoldtimes.forestry.apiculture.Genome;
 
+import com.mojang.serialization.MapCodec;
+
 import io.netty.buffer.ByteBuf;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -77,6 +79,10 @@ public final class ForestryBees {
 			biomeTags(ClimateRule.Temperature.class, "bee_temperature/");
 	/** The biomes of each humidity, {@code good-old-times:bee_humidity/<level>}, from the driest. */
 	public static final Map<ClimateRule.Humidity, TagKey<Biome>> HUMIDITY = biomeTags(ClimateRule.Humidity.class, "bee_humidity/");
+
+	/** The feature type of {@link HiveFeature}, {@code good-old-times:beehive}. */
+	public static final MapCodec<HiveFeature> HIVE_TYPE = Registry.register(BuiltInRegistries.FEATURE_TYPE, GoodOldTimes.id("beehive"),
+			HiveFeature.CODEC);
 
 	private ForestryBees() {
 	}
