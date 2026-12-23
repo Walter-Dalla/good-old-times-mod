@@ -59,7 +59,7 @@ O que mudou em relação ao protótipo (só a captura B ficou):
 - **Oval e aro.** A imagem aparece só dentro da oval do original, sobre um disco da cor da neblina, com o aro do original por cima na cor do portal. Nos cantos das células aparece a parede.
 - **O quadro do jogador fica protegido.** Durante a captura, o grafo de seções visíveis não é refeito (`isFrustumCaptured`) e a grade de seções continua centrada no jogador (`PortalViewSectionGridMixin`).
 - **Limite conhecido.** A imagem só tem o terreno que a visibilidade do jogador alcança: a saída fechada num bunker de pedra mostra só o céu. A saída fora da grade do jogador deixa o portal com o plano animado, como se não estivesse carregada.
-- **Falha não derruba o jogo.** Uma exceção na captura vai uma vez para o log e desliga a visão até o jogo ser aberto de novo; os portais voltam ao plano animado.
+- **Falha não derruba o jogo.** Uma exceção na captura vai uma vez para o log e desliga a visão até o jogo ser aberto de novo; os portais voltam ao plano animado. `failedCaptureSwitchesTheViewOff` provoca uma, no fim da extração, e confere a câmera, a opção de câmera e o tamanho da janela logo depois.
 
 G5 de novo, com um par na tela (llvmpipe/OpenGL no WSL, só informativo): 9,2 ms sem a visão e 17,9 ms com ela, 1,95 vez; com a saída a 60 blocos, 9,4 e 17,2 ms, 1,83 vez.
 

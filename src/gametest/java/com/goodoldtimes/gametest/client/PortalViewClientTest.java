@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest.client;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import javax.imageio.ImageIO;
 
@@ -28,14 +30,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
+import net.minecraft.client.CameraType;
 import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.chunk.TranslucencyPointOfView;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -127,6 +132,8 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	private static final double MAX_DIFFERENT = 0.005;
 
 	/** In the client's run directory, build/run/clientGameTest. */
+	private static final Path LOG = Path.of("logs", "latest.log");
+	private static final String FAILURE_LOGGED = "The view through portals failed";
 	private static final Path MEASUREMENTS = Path.of("portal-view-measurements.txt");
 
 	/** Where the wool walls stand, in front of the portals' walls at z 0. */
@@ -215,6 +222,9 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	private static volatile long captures;
 	private static volatile @Nullable Sections sections;
 	private static volatile @Nullable Sorting sorting;
+	/** While set, every capture throws once the world is extracted for its camera; and how many did. */
+	private static volatile boolean failCaptures;
+	private static volatile int failures;
 
 	/** Every measured value, in the order measured, written as {@code VIEW name=value}. */
 	private final Map<String, String> results = new LinkedHashMap<>();
@@ -228,6 +238,12 @@ public class PortalViewClientTest implements FabricClientGameTest {
 			client.options.framerateLimit().set(UNLIMITED_FRAMES);
 			client.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
 			LevelRenderEvents.END_MAIN.register(drawn -> worldDrawn(client));
+			LevelExtractionEvents.END_EXTRACTION.register(extracted -> {
+				if (failCaptures && PortalView.capturing()) {
+					failures++;
+					throw new IllegalStateException("thrown by the test inside a capture");
+				}
+			});
 		});
 		report("backend", context.computeOnClient(client -> RenderSystem.getDevice().getDeviceInfo().backendName() + ", "
 				+ RenderSystem.getDevice().getDeviceInfo().name()));
@@ -257,6 +273,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 			frameTime(context, "g5_");
 			farPortal(context, world, scene);
 			hiddenPortalIsNotRedrawn(context, world, scene);
+			failedCaptureSwitchesTheViewOff(context, world, scene);
 			flatGroundShowsTheView(context, world);
 			translucentSteadyWithTheView(context, world);
 			mainSectionsSteadyBehindWalls(context, world);
@@ -468,6 +485,62 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		check("hiddenPortalIsNotRedrawn", hidden == 0 && back > 0 && blue == PortalView.State.LIVE && orange == PortalView.State.LIVE,
 				"captures in " + HIDDEN_FRAMES + " frames looking away=" + hidden + ", in " + VIEW_FRAMES + " looking back=" + back
 						+ ", blue=" + blue + " orange=" + orange);
+	}
+
+	/**
+	 * A capture that throws leaves the player's camera, the camera option and the window's size as they were, is
+	 * logged once and switches the view off: both portals show the plane. Switched on again, the view works.
+	 */
+	private void failedCaptureSwitchesTheViewOff(ClientGameTestContext context, TestSingleplayerContext world, Scene scene) {
+		context.runOnClient(client -> PortalView.setEnabled(true));
+		standAt(context, world, at(scene, BETWEEN), 180.0F, 0.0F);
+		waitFrames(context, VIEW_FRAMES);
+		long logged = failuresLogged();
+		// Between two frames, so what is read right after is what the capture left, not what the next frame set again.
+		String left = context.computeOnClient(client -> {
+			CameraType type = client.options.getCameraType();
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			String before = heldByTheCapture(client);
+			failCaptures = true;
+			PortalView.frame();
+			String after = heldByTheCapture(client);
+			client.options.setCameraType(type);
+			return after.equals(before) ? "" : "before " + before + " after " + after;
+		});
+		waitFrames(context, VIEW_FRAMES);
+		BufferedImage image = read(context.takeScreenshot("failed-capture"));
+		int[] blue = colourAt(context, image, scene.blue().centre());
+		int[] orange = colourAt(context, image, scene.orange().centre());
+		PortalView.State blueOff = stateOf(context, scene.blue());
+		PortalView.State orangeOff = stateOf(context, scene.orange());
+		long times = failuresLogged() - logged;
+		int thrown = failures;
+		failCaptures = false;
+		context.runOnClient(client -> PortalView.setEnabled(true));
+		waitFrames(context, VIEW_FRAMES);
+		PortalView.State blueOn = stateOf(context, scene.blue());
+		PortalView.State orangeOn = stateOf(context, scene.orange());
+		check("failedCaptureSwitchesTheViewOff", thrown == 1 && times == 1 && left.isEmpty() && blueOff == PortalView.State.NONE
+				&& orangeOff == PortalView.State.NONE && !near(blue, scene.red()) && !near(orange, scene.lime())
+				&& blueOn == PortalView.State.LIVE && orangeOn == PortalView.State.LIVE,
+				"thrown=" + thrown + " logged=" + times + " changed=[" + left + "] after: " + blueOff + ", " + orangeOff + " blue=" + rgb(blue) + " orange="
+						+ rgb(orange) + "; on again: " + blueOn + ", " + orangeOn);
+	}
+
+	/** What a capture changes and has to put back. */
+	private static String heldByTheCapture(Minecraft client) {
+		Entity eye = client.gameRenderer.mainCamera().entity();
+		return "eye=" + (eye == client.player ? "player" : String.valueOf(eye)) + " type=" + client.options.getCameraType() + " window="
+				+ client.getWindow().getWidth() + "x" + client.getWindow().getHeight() + " frustum="
+				+ client.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.isFrustumCaptured + " capturing=" + PortalView.capturing();
+	}
+
+	private static long failuresLogged() {
+		try (Stream<String> lines = Files.lines(LOG, StandardCharsets.ISO_8859_1)) {
+			return lines.filter(line -> line.contains(FAILURE_LOGGED)).count();
+		} catch (IOException exception) {
+			throw new UncheckedIOException(exception);
+		}
 	}
 
 	private static PortalView.State stateOf(ClientGameTestContext context, Portal portal) {
