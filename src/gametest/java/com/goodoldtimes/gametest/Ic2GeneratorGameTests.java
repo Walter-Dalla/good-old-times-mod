@@ -24,6 +24,7 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
@@ -251,6 +252,55 @@ public class Ic2GeneratorGameTests {
 			}
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * What a gate or another block reads through the lookup, on every face: one tank of 24000 units,
+	 * blank while empty, then lava with the amount inside, up to the full tank; asking for lava
+	 * back gives nothing and leaves the reading as it was.
+	 */
+	@GameTest
+	public void geothermalShowsItsLavaToOtherBlocks(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GEOTHERMAL);
+		FluidVariant lava = FluidVariant.of(Fluids.LAVA);
+		long unit = GeneratorBlockEntity.DROPLETS_PER_UNIT;
+		checkReads(helper, FluidVariant.blank(), 0);
+		insert(sided(helper, A, Direction.WEST), lava, FluidConstants.BUCKET, true);
+		checkReads(helper, lava, FluidConstants.BUCKET);
+		insert(sided(helper, A, Direction.WEST), lava, 5 * unit, true);
+		checkReads(helper, lava, FluidConstants.BUCKET + 5 * unit);
+		insert(sided(helper, A, Direction.WEST), lava, GeothermalTank.TANK * unit, true);
+		checkReads(helper, lava, GeothermalTank.TANK * unit);
+		check(helper, generator.fuel() == GeothermalTank.TANK, "the tank holds " + generator.fuel());
+		helper.succeed();
+	}
+
+	/** Every face of the generator at {@link #A} shows one tank with this content, before and after a refused extraction. */
+	private static void checkReads(GameTestHelper helper, FluidVariant resource, long droplets) {
+		for (Direction side : Direction.values()) {
+			Storage<FluidVariant> storage = sided(helper, A, side);
+			checkView(helper, storage, side, resource, droplets);
+			check(helper, !storage.supportsExtraction(), side + ": says it can be drained");
+			try (Transaction transaction = Transaction.openOuter()) {
+				long out = storage.extract(FluidVariant.of(Fluids.LAVA), FluidConstants.BUCKET, transaction);
+				check(helper, out == 0, side + ": " + out + " droplets came out");
+				transaction.commit();
+			}
+			checkView(helper, storage, side, resource, droplets);
+		}
+	}
+
+	private static void checkView(GameTestHelper helper, Storage<FluidVariant> storage, Direction side, FluidVariant resource, long droplets) {
+		int views = 0;
+		for (StorageView<FluidVariant> view : storage) {
+			views++;
+			check(helper, view.getResource().equals(resource) && view.isResourceBlank() == resource.isBlank(),
+					side + ": shows " + view.getResource() + " instead of " + resource);
+			check(helper, view.getAmount() == droplets, side + ": shows " + view.getAmount() + " droplets instead of " + droplets);
+			check(helper, view.getCapacity() == GeothermalTank.TANK * GeneratorBlockEntity.DROPLETS_PER_UNIT,
+					side + ": shows a capacity of " + view.getCapacity());
+		}
+		check(helper, views == 1, side + ": shows " + views + " tanks");
 	}
 
 	private static Storage<FluidVariant> sided(GameTestHelper helper, BlockPos pos, Direction side) {
