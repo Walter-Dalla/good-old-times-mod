@@ -47,3 +47,61 @@ O que os números não dizem:
 - **Contorno de entidades** (efeito de brilho) e **efeitos de tela** não foram testados com a captura B: os alvos deles têm o tamanho da janela.
 - **O índice de portais** do plano substitui a varredura de 9 x 9 chunks por quadro do protótipo.
 - **Teste:** apagar o arquivo de medições no começo e só escrevê-lo no fim. Uma vez o cliente parou no meio da rodada e o Gradle saiu com 0.
+
+## Depois do portão (jar da onda 1)
+
+O dono, no Windows: só o portal azul mostrava o outro lado, e a imagem tomava o bloco inteiro em vez de só a área do portal, como no mod original (que faz isso com poucos quadros por segundo).
+
+O que mudou em relação ao protótipo (só a captura B ficou):
+
+- **Uma imagem por portal.** Todo portal ligado e na tela tem a sua textura. O mundo é desenhado num alvo de rascunho único, de 683 x 1355, e copiado para a textura do portal da vez; um portal visto dentro de outro mostra a última imagem dele.
+- **Só o que está na tela.** Uma captura por quadro, para o portal desenhado no último quadro do jogador cuja imagem é a mais velha. Portal fora da tela guarda a imagem e não custa nada. Um índice alimentado pela carga dos blocos substitui a varredura por quadro.
+- **Oval e aro.** A imagem aparece só dentro da oval do original, sobre um disco da cor da neblina, com o aro do original por cima na cor do portal. Nos cantos das células aparece a parede.
+- **O quadro do jogador fica protegido.** Durante a captura, o grafo de seções visíveis não é refeito (`isFrustumCaptured`) e a grade de seções continua centrada no jogador (`PortalViewSectionGridMixin`).
+- **Limite conhecido.** A imagem só tem o terreno que a visibilidade do jogador alcança: a saída fechada num bunker de pedra mostra só o céu. A saída fora da grade do jogador deixa o portal com o plano animado, como se não estivesse carregada.
+- **Falha não derruba o jogo.** Uma exceção na captura vai uma vez para o log e desliga a visão até o jogo ser aberto de novo; os portais voltam ao plano animado. `failedCaptureSwitchesTheViewOff` provoca uma, no fim da extração, e confere a câmera, a opção de câmera e o tamanho da janela logo depois.
+
+G5 de novo, com um par na tela (llvmpipe/OpenGL no WSL, só informativo): 9,2 ms sem a visão e 17,9 ms com ela, 1,95 vez; com a saída a 60 blocos, 9,4 e 17,2 ms, 1,83 vez.
+
+### O terreno do jogador
+
+`mainSectionsSteadyBehindWalls` (jogador parado fora de um bunker de pedra, saída dentro dele) conta as seções desenhadas em 200 quadros; `terrainSteadyWhileMoving` compara 24 direções e 25 passos com a visão desligada e ligada, na contagem de cada quadro e nos pixels.
+
+| Código | Parado, olhando a 180° | Parado, a 155° | Girando e andando |
+|---|---|---|---|
+| Sem a visão | 8 | 7 | referência |
+| Completo | 8 | 7 | nenhuma posição difere, pixels iguais |
+| Sem `isFrustumCaptured` | 7 | 5 a 6 | não medido |
+| Sem o mixin da grade | 7 | 6 | 32 de 49 posições diferem, até 1,1% dos pixels |
+
+O dono viu o terreno piscar durante os testes. As duas últimas rodadas antes do aviso eram as sem proteção, em que faltava terreno de fato: é a causa provável do que ele viu, não provada. A revisão achou depois outro defeito, este no código que parecia completo: a ordem da água e do vidro, abaixo. Os testes rodam com desenho por software, num mundo plano: falta confirmar no Windows.
+
+### Água e vidro
+
+O jogo desenha água, vidro e gelo do mais longe para o mais perto e guarda um só lugar de câmera para essa ordem. A captura trocava esse lugar a cada quadro, e o jogador via a ordem feita para a outra câmera. `PortalViewSortMixin` faz a captura não mexer nela.
+
+`translucentSteadyWithTheView` põe vidro preto, vidro branco e água perto do jogador, com a saída em outra seção, do lado oposto:
+
+| Código | Parado: quadros com a ordem da outra câmera | Andando | Pixels que mudam |
+|---|---|---|---|
+| Completo | 0 de 201 | 0 de 510 | até 0,01% |
+| Sem `PortalViewSortMixin` | 100 de 200 | 236 de 488 | 22% parado, 27% andando |
+
+O preço, aceito: dentro da imagem do portal, água e vidro ficam na ordem do jogador, que pode estar errada para quem olha da saída.
+
+### Como ler a linha do log
+
+A cada 10 segundos em que houve captura, `logs/latest.log` do perfil recebe uma linha:
+
+`Portal view: 2 portals, 2 on screen, 40.3 captures/s, 0.0 skipped/s, capture 7.7 ms (max 10.8), frame 17.9 ms with the view and 9.2 ms without, image 683x1355, 5 sections`
+
+| Campo | O que diz |
+|---|---|
+| `portals` | portais abertos e carregados no cliente |
+| `on screen` | quantos deles o último quadro desenhou |
+| `captures/s` | imagens desenhadas por segundo, somando todos os portais |
+| `skipped/s` | vezes por segundo em que havia portal na vez e nada foi desenhado, para poupar tempo; nesta onda é sempre 0 |
+| `capture … (max …)` | tempo médio e maior tempo de uma captura, medidos na CPU |
+| `frame … with the view and … without` | tempo médio dos quadros com captura e dos sem; `n/a` quando não houve nenhum do tipo |
+| `image` | tamanho da imagem, em pixels |
+| `sections` | seções de terreno desenhadas na última captura |
