@@ -20,6 +20,7 @@ import io.netty.buffer.ByteBuf;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
@@ -29,13 +30,17 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -63,9 +68,9 @@ public final class ForestryBees {
 	private static final Map<String, HiveBlock> HIVES = hives();
 
 	/** The scoop: 10 uses, one for each block it breaks. It mines a hive fast and is the only tool that harvests one. */
-	public static final Item SCOOP = CoreItems.register("scoop", Item::new, new Item.Properties().durability(10)
+	public static final Item SCOOP = CoreItems.register("scoop", Scoop::new, new Item.Properties().durability(10)
 			.component(DataComponents.TOOL, new Tool(
-					List.of(Tool.Rule.minesAndDrops(HolderSet.direct(Block::builtInRegistryHolder, HIVES.values()), 4.0F)), 1.0F, 1, true)));
+					List.of(Tool.Rule.minesAndDrops(HolderSet.direct(Block::builtInRegistryHolder, HIVES.values()), 4.0F)), 1.0F, 0, true)));
 
 	/** The biomes of each temperature, {@code good-old-times:bee_temperature/<level>}, from the coldest. */
 	public static final Map<ClimateRule.Temperature, TagKey<Biome>> TEMPERATURE =
@@ -140,5 +145,18 @@ public final class ForestryBees {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, SCOOP);
 		CreativeModeTabEvents.modifyOutputEvent(CoreCreativeTab.key(CoreCreativeTab.Tab.FORESTRY))
 				.register(output -> output.insertAfter(SCOOP, creativeBees()));
+	}
+
+	/** Wears by itself, so its tool component costs nothing: the game spares a tool on blocks that break at once. */
+	private static final class Scoop extends Item {
+		private Scoop(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
+			stack.hurtAndBreak(1, miner, EquipmentSlot.MAINHAND);
+			return true;
+		}
 	}
 }

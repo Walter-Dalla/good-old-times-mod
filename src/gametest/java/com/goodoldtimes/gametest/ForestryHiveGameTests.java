@@ -33,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -53,6 +54,19 @@ public class ForestryHiveGameTests {
 			check(helper, BeeData.fresh(ended).equals(drop.get(ForestryBees.BEE)), "bee " + drop.get(ForestryBees.BEE));
 		}
 		check(helper, scoop.getDamageValue() == 1, "scoop damage " + scoop.getDamageValue());
+		helper.succeed();
+	}
+
+	/** The game spares a tool on a block that breaks at once, as a flower does; the scoop wears all the same. */
+	@GameTest
+	public void scoopWearsOnAFlowerToo(GameTestHelper helper) {
+		helper.setBlock(HIVE.below(), Blocks.DIRT);
+		ItemStack scoop = breakBlock(helper, Blocks.DANDELION, new ItemStack(ForestryBees.SCOOP));
+		check(helper, scoop.getDamageValue() == 1, "scoop damage after a flower " + scoop.getDamageValue());
+		scoop = breakBlock(helper, Blocks.DIRT, scoop);
+		check(helper, scoop.getDamageValue() == 2, "scoop damage after a flower and dirt " + scoop.getDamageValue());
+		scoop = breakHive(helper, "end", scoop);
+		check(helper, scoop.getDamageValue() == 3, "scoop damage after a flower, dirt and a hive " + scoop.getDamageValue());
 		helper.succeed();
 	}
 
@@ -168,12 +182,16 @@ public class ForestryHiveGameTests {
 
 	/** Breaks a hive as a player in survival holding {@code tool}, and gives the tool back. */
 	private static ItemStack breakHive(GameTestHelper helper, String kind, ItemStack tool) {
-		helper.setBlock(HIVE, ForestryBees.hive(kind));
+		return breakBlock(helper, ForestryBees.hive(kind), tool);
+	}
+
+	private static ItemStack breakBlock(GameTestHelper helper, Block block, ItemStack tool) {
+		helper.setBlock(HIVE, block);
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		try {
 			player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
 			player.setItemInHand(InteractionHand.MAIN_HAND, tool);
-			check(helper, player.gameMode.destroyBlock(helper.absolutePos(HIVE)), "the hive was not broken");
+			check(helper, player.gameMode.destroyBlock(helper.absolutePos(HIVE)), block + " was not broken");
 			helper.assertBlockPresent(Blocks.AIR, HIVE);
 			return player.getMainHandItem();
 		} finally {
