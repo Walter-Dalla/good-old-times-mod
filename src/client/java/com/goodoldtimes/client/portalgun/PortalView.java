@@ -356,15 +356,21 @@ public final class PortalView {
 		}
 	}
 
-	/** A new image, with its texture id; nothing is drawn on it, so it needs no depth. */
+	/** A new image, with its texture id; nothing is drawn on it, so it needs no depth. When it throws, nothing of it stays. */
 	private static Image image(Minecraft client, Link link) {
 		Identifier id = GoodOldTimes.id("dynamic/portal_view/" + images++);
 		TextureTarget target = new TextureTarget(id.toString(), PortalViewGeometry.IMAGE_WIDTH, PortalViewGeometry.IMAGE_HEIGHT,
 				GpuFormat.RGBA8_UNORM, null);
-		GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-		client.getTextureManager().registerProvider(id,
-				new ExternalTextureProvider(new Handle(target.getColorTextureView(), sampler), (dumped, path) -> { }));
-		return new Image(link, id, target);
+		try {
+			GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+			client.getTextureManager().registerProvider(id,
+					new ExternalTextureProvider(new Handle(target.getColorTextureView(), sampler), (dumped, path) -> { }));
+			return new Image(link, id, target);
+		} catch (RuntimeException exception) {
+			client.getTextureManager().release(id);
+			target.destroyBuffers();
+			throw exception;
+		}
 	}
 
 	/** Frees what was taken off its portals since the last frame. */
