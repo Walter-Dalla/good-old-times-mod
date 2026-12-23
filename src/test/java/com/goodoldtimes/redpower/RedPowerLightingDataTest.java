@@ -11,7 +11,6 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.google.gson.JsonArray;
@@ -19,55 +18,17 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-/** Reads the data of RedPower 2's lamps written by {@code runDatagen} and the lang files as plain files. No game class is loaded. */
+/**
+ * Reads the blockstates and models of RedPower 2's lamps written by {@code runDatagen} as plain files; names, recipes
+ * and loot are in {@link RedPowerLampsDataTest}. No game class is loaded.
+ */
 class RedPowerLightingDataTest {
-	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
-	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
 	private static final String NS = "good-old-times:";
 
-	/** Colour, English name, Portuguese name. */
-	static Stream<Arguments> lamps() {
-		return Stream.of(
-				Arguments.of("white", "White Lamp", "Lâmpada Branca"),
-				Arguments.of("orange", "Orange Lamp", "Lâmpada Laranja"),
-				Arguments.of("magenta", "Magenta Lamp", "Lâmpada Magenta"),
-				Arguments.of("light_blue", "Light Blue Lamp", "Lâmpada Azul-Clara"),
-				Arguments.of("yellow", "Yellow Lamp", "Lâmpada Amarela"),
-				Arguments.of("lime", "Lime Lamp", "Lâmpada Verde-Limão"),
-				Arguments.of("pink", "Pink Lamp", "Lâmpada Rosa"),
-				Arguments.of("gray", "Gray Lamp", "Lâmpada Cinza"),
-				Arguments.of("light_gray", "Light Gray Lamp", "Lâmpada Cinza-Clara"),
-				Arguments.of("cyan", "Cyan Lamp", "Lâmpada Ciano"),
-				Arguments.of("purple", "Purple Lamp", "Lâmpada Roxa"),
-				Arguments.of("blue", "Blue Lamp", "Lâmpada Azul"),
-				Arguments.of("brown", "Brown Lamp", "Lâmpada Marrom"),
-				Arguments.of("green", "Green Lamp", "Lâmpada Verde"),
-				Arguments.of("red", "Red Lamp", "Lâmpada Vermelha"),
-				Arguments.of("black", "Black Lamp", "Lâmpada Preta"));
-	}
-
-	private static Stream<String> colours() {
-		return lamps().map(row -> (String) row.get()[0]);
-	}
-
-	@ParameterizedTest
-	@MethodSource("lamps")
-	void bothLanguagesHaveTheName(String colour, String english, String portuguese) throws IOException {
-		String key = "block.good-old-times." + colour + "_lamp";
-		assertEquals(english, read(LANG.resolve("en_us.json")).get(key).getAsString(), key);
-		assertEquals(portuguese, read(LANG.resolve("pt_br.json")).get(key).getAsString(), key);
-	}
-
-	@ParameterizedTest
-	@MethodSource("colours")
-	void recipeIsGlassLumarAndRedstone(String colour) throws IOException {
-		JsonObject recipe = read(DATA.resolve("recipe/" + colour + "_lamp.json"));
-		assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
-		assertEquals(JsonParser.parseString("[\"GLG\", \"GLG\", \"GRG\"]"), recipe.get("pattern"));
-		assertEquals(JsonParser.parseString("{\"G\": \"minecraft:glass\", \"L\": \"" + NS + colour + "_lumar\", \"R\": \"minecraft:redstone\"}"),
-				recipe.get("key"));
-		assertEquals(JsonParser.parseString("{\"id\": \"" + NS + colour + "_lamp\"}"), recipe.get("result"));
+	static Stream<String> colours() {
+		return Stream.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue",
+				"brown", "green", "red", "black");
 	}
 
 	@ParameterizedTest
