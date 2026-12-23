@@ -13,19 +13,21 @@ Nenhuma face destes módulos. As telas (`gui/`) são de outra lista.
 
 ## O que muda de aparência no jogo
 
-Antes, a frente e os lados de toda máquina acendiam. O original acende menos, e isto se nota no jogo:
+Antes, todas as faces de toda máquina acendiam, também em cima e embaixo (só o topo do painel solar não). O original acende menos, e isto se nota no jogo. Embaixo nada mais muda; em cima, só no macerador e no macerador rotativo:
 
 | Bloco | O que muda ao trabalhar | O que deixou de mudar |
 |---|---|---|
-| Macerador | só em cima | frente e lados |
-| Extrator | frente, costas e lados | nada (em cima e embaixo nunca mudam) |
+| Macerador | só em cima | frente, costas e lados |
+| Extrator | frente, costas e lados | em cima e embaixo |
 | Compressor, reciclador, forno de ferro, forno de indução, enlatadora | só a frente | costas e lados |
 | Forno elétrico | a frente; parado, o lado esquerdo mostra o quadro de cima e o direito o de baixo (para quem olha a frente), e trabalhando os dois mostram o quadro lateral | costas |
-| Eletrolisador | os quatro lados | nada; a frente é igual aos lados: o bloco não tem mais frente visível |
+| Eletrolisador | os quatro lados | em cima e embaixo; a frente é igual aos lados: o bloco não tem mais frente visível |
 | Fabricador de massa | costas e lados | a frente; e a terceira aparência, com amplificador, agora é igual à de trabalho sem amplificador |
-| Gerador, gerador geotérmico | só a frente | costas, lados, em cima e embaixo |
+| Gerador, gerador geotérmico | só a frente | costas e lados |
 | Moinho de água | nada: aceso e apagado são iguais | tudo; a roda agora aparece nos quatro lados |
 | Painel solar | nada: aceso e apagado são iguais | tudo; os quatro lados são a carcaça lisa, sem frente visível |
 | Moinho de vento | nada: aceso e apagado são iguais | tudo; o rotor agora aparece nos lados esquerdo e direito, e a frente e as costas são lisas |
 
 O MFE ganhou quadros próprios em cima e embaixo, iguais nas duas aparências. Virado para cima ou para baixo, o quadro de cima fica no norte e o de baixo no sul.
+
+O reator nuclear e o terraformador ganharam um quadro próprio embaixo, igual nas duas aparências (antes, embaixo era o quadro de cima). A câmara do reator ganhou os seus em cima e embaixo (antes, a carcaça de máquina).

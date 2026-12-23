@@ -70,5 +70,9 @@
   "block/wind_mill_bottom.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_generator.png"], "tile": 4},
   "block/wind_mill_top.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_generator.png"], "tile": 20},
   "block/wind_mill_front.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_generator.png"], "tile": 36},
-  "block/wind_mill_side.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_generator.png"], "tile": 68}
+  "block/wind_mill_side.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_generator.png"], "tile": 68},
+  "block/nuclear_reactor_bottom.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_generator.png"], "tile": 5},
+  "block/terraformer_bottom.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_machine.png"], "tile": 15},
+  "block/reactor_chamber_bottom.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_0.png"], "tile": 16},
+  "block/reactor_chamber_top.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_0.png"], "tile": 17}
 }
