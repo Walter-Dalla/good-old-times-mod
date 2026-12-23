@@ -237,11 +237,11 @@ public class RedPowerToolsGameTests {
 		helper.succeed();
 	}
 
-	/** A player always hits a part of the dragon; the head takes the whole hit. */
+	/** A player always hits a part of the dragon; the head takes the whole hit, which is the athame's own 1. */
 	@GameTest
-	public void athameHitsTwentyFiveOnTheDragonsHead(GameTestHelper helper) {
+	public void athameDealsPlainDamageToTheDragon(GameTestHelper helper) {
 		EnderDragon dragon = helper.spawnWithNoFreeWill(EntityTypes.ENDER_DRAGON, CENTER.above(4));
-		assertHit(helper, helper.makeMockPlayer(GameType.SURVIVAL), new ItemStack(RedPowerTools.ATHAME), dragon.head, dragon, 25.0F);
+		assertHit(helper, helper.makeMockPlayer(GameType.SURVIVAL), new ItemStack(RedPowerTools.ATHAME), dragon.head, dragon, 1.0F);
 		helper.succeed();
 	}
 
@@ -265,13 +265,19 @@ public class RedPowerToolsGameTests {
 		helper.succeed();
 	}
 
-	/** Level 5 on a ruby sword: its 7 and 30 more, on an enderman and on the head of the dragon. */
+	/** Level 5 on a ruby sword: its 7 and 30 more. */
 	@GameTest
 	public void disjunctionAddsSixPerLevelOnAnEnderman(GameTestHelper helper) {
 		assertHit(helper, disjunctionSword(helper, 1), enderman(helper), 13.0F);
 		assertHit(helper, disjunctionSword(helper, 5), enderman(helper), 37.0F);
+		helper.succeed();
+	}
+
+	/** On the head, which takes the whole hit, level 5 leaves the ruby sword's 7. */
+	@GameTest
+	public void disjunctionAddsNothingOnTheDragon(GameTestHelper helper) {
 		EnderDragon dragon = helper.spawnWithNoFreeWill(EntityTypes.ENDER_DRAGON, CENTER.above(4));
-		assertHit(helper, helper.makeMockServerPlayer(GameType.SURVIVAL), disjunctionSword(helper, 5), dragon.head, dragon, 37.0F);
+		assertHit(helper, helper.makeMockServerPlayer(GameType.SURVIVAL), disjunctionSword(helper, 5), dragon.head, dragon, 7.0F);
 		helper.succeed();
 	}
 

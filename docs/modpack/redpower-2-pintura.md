@@ -11,17 +11,17 @@ As 16 cores são as do jogo, na ordem: branco, laranja, magenta, azul-claro, ama
 | Item | Pilha | Usos | No fim |
 |---|---|---|---|
 | Lata de tinta vazia | 64 | não gasta | |
-| Lata de tinta de uma cor (16) | 1 | 15 | vira a lata vazia |
+| Lata de tinta de uma cor (16) | 1 | 16 | vira a lata vazia |
 | Pincel seco | 64 | não gasta | |
-| Pincel de uma cor (16) | 1 | 15 | vira o pincel seco |
-| Carda de lã | 1 | 63 | quebra |
-| Trefila de diamante | 1 | 255 | quebra |
+| Pincel de uma cor (16) | 1 | 16 | vira o pincel seco |
+| Carda de lã | 1 | 64 | quebra |
+| Trefila de diamante | 1 | 256 | quebra |
 
 Nenhum dos que gastam pode ser consertado nem encantado.
 
 **Desgaste salvo.** O item guarda só `minecraft:damage`, o número de usos gastos, e não tem `minecraft:max_damage`. Com os dois componentes, o jogo de hoje junta dois itens iguais na bancada, no rebolo e na bigorna, o que o original proíbe; na bancada as duas ferramentas ainda ficariam na grade, e a junção daria uma terceira de graça. Sem a durabilidade do jogo, a barra de desgaste é desenhada pela classe do item (`CraftToolItem`), e a linha de durabilidade das dicas avançadas (F3+H) não aparece.
 
-**Último uso.** Os números são a durabilidade do item. A 1.2.5 quebrava quando o dano passava dela (no 16º uso de uma lata, no 64º da carda, no 256º da trefila); aqui vale a conta da durabilidade do jogo de hoje, que acaba quando o dano chega a ela: uma lata termina no 15º uso, a carda no 63º e a trefila no 255º. É a mesma regra do alicate do IndustrialCraft 2 (`industrialcraft-2-ferramentas.md`).
+**Último uso.** Os números são os usos que o item dá, os mesmos da 1.2.5 (decisão do dono, 2026-12-22). O original declara um a menos como dano máximo (15, 15, 63 e 255), mas lá a ferramenta só acabava quando o dano passava dele: a lata e o pincel no 16º uso, a carda no 64º e a trefila no 256º. Vale o mesmo para o alicate do IndustrialCraft 2 (`industrialcraft-2-ferramentas.md`).
 
 ## Usar a lata
 
@@ -29,7 +29,7 @@ Com uma lata de cor na mão, o clique direito procura, da primeira à nona casa 
 
 ## Usar o pincel
 
-O pincel pinta um bloco que aceite tinta e gasta um uso só quando a pintura muda algo. O único bloco que aceita tinta é o tubo pneumático, que ainda não existe aqui; **adiado**: até lá o pincel de cor é só o item, com os seus 15 usos e sem ação no clique, e nada o gasta. Ver `redpower-2.md` § Adiado.
+O pincel pinta um bloco que aceite tinta e gasta um uso só quando a pintura muda algo. O único bloco que aceita tinta é o tubo pneumático, que ainda não existe aqui; **adiado**: até lá o pincel de cor é só o item, com os seus 16 usos e sem ação no clique, e nada o gasta. Ver `redpower-2.md` § Adiado.
 
 ## Ferramentas que se gastam na bancada
 

@@ -103,7 +103,7 @@ class RedPowerToolsDataTest {
 	}
 
 	@Test
-	void disjunctionHasItsCostsAndHurtsOnlyTheCreaturesOfTheEnd() throws IOException {
+	void disjunctionHasItsCostsAndHurtsOnlyTheEnderman() throws IOException {
 		JsonObject disjunction = read(DATA.resolve("good-old-times/enchantment/disjunction.json"));
 		assertEquals("enchantment.good-old-times.disjunction", disjunction.getAsJsonObject("description").get("translate").getAsString());
 		assertEquals("#minecraft:swords", disjunction.get("supported_items").getAsString());
@@ -124,8 +124,7 @@ class RedPowerToolsDataTest {
 		assertPerLevel(6, 6, effect.getAsJsonObject("value"));
 		JsonObject requirements = damage.get(0).getAsJsonObject().getAsJsonObject("requirements");
 		assertEquals("this", requirements.get("entity").getAsString());
-		assertEquals(List.of("minecraft:enderman", "minecraft:ender_dragon"),
-				strings(requirements.getAsJsonObject("predicate").getAsJsonArray("minecraft:entity_type")));
+		assertEquals("minecraft:enderman", requirements.getAsJsonObject("predicate").get("minecraft:entity_type").getAsString());
 	}
 
 	private static void assertPerLevel(int first, int more, JsonObject value) {

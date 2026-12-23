@@ -35,6 +35,7 @@ import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FeatureTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -119,6 +120,7 @@ final class RedPowerPlantsData {
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		CoreData.blockTag(BlockTags.SMALL_FLOWERS, RedPowerPlants.INDIGO_FLOWER);
+		CoreData.featureTag(FeatureTags.CAN_SPAWN_FROM_BONE_MEAL, INDIGO_FLOWER);
 		CoreData.itemTag(SMALL_FLOWER_ITEMS, RedPowerPlants.INDIGO_FLOWER_ITEM);
 		CoreData.itemTag(ConventionalItemTags.BLUE_DYES, RedPowerPlants.INDIGO_DYE);
 		CoreData.itemTag(ConventionalItemTags.DYES, RedPowerPlants.INDIGO_DYE);

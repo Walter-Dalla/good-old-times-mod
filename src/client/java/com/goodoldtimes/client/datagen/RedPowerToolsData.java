@@ -57,13 +57,12 @@ final class RedPowerToolsData {
 
 	/**
 	 * Disjunction: any sword, weight 10, levels 1 to 5, from 5 + 8 a level to 20 more, 6 of damage a
-	 * level to an enderman and to the ender dragon (whose parts are of its type), alone among the damage enchantments.
+	 * level to an enderman, alone among the damage enchantments. Not to the ender dragon: in 1.2.5 no damage
+	 * enchantment acted on the parts of its body, which are what a player hits.
 	 */
 	private static void disjunction(BootstrapContext<Enchantment> context) {
 		HolderGetter<EntityType<?>> entities = context.lookup(Registries.ENTITY_TYPE);
-		HolderSet<EntityType<?>> targets = HolderSet.direct(
-				entities.getOrThrow(EntityTypeIds.ENDERMAN),
-				entities.getOrThrow(EntityTypeIds.ENDER_DRAGON));
+		HolderSet<EntityType<?>> targets = HolderSet.direct(entities.getOrThrow(EntityTypeIds.ENDERMAN));
 		context.register(RedPowerTools.DISJUNCTION, Enchantment.enchantment(Enchantment.definition(
 						context.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS), 10, 5,
 						Enchantment.dynamicCost(13, 8), Enchantment.dynamicCost(33, 8), 2, EquipmentSlotGroup.MAINHAND))

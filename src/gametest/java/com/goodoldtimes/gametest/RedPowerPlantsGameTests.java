@@ -31,6 +31,8 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmlandBlock;
@@ -49,6 +51,9 @@ import net.minecraft.world.phys.Vec3;
 public class RedPowerPlantsGameTests {
 	/** The lower block of the flax under test, on farmland. */
 	private static final BlockPos PLANT = new BlockPos(3, 2, 3);
+
+	private static final long NOON = 6000L;
+	private static final long MIDNIGHT = 18000L;
 
 	/** Side of the empty structure of a gametest. */
 	private static final int BOX = 8;
@@ -97,15 +102,55 @@ public class RedPowerPlantsGameTests {
 		farmland(helper, FarmlandBlock.MAX_MOISTURE);
 		helper.setBlock(PLANT, flax(FlaxRule.PLANTED));
 		helper.setBlock(PLANT.above().south(), Blocks.GLOWSTONE);
-		ServerLevel level = helper.getLevel();
-		BlockPos plant = helper.absolutePos(PLANT);
 		helper.succeedWhen(() -> {
-			for (int tick = 0; tick < 100; tick++) {
-				level.getBlockState(plant).randomTick(level, plant, level.getRandom());
-			}
+			randomTicks(helper, 100);
 			checkFlax(helper, PLANT, FlaxRule.LOWER_HALF);
 			checkFlax(helper, PLANT.above(), FlaxRule.UPPER_HALF);
 		});
+	}
+
+	/** The open sky at midnight is too dark for flax; the same plant grows under it at noon. */
+	@GameTest
+	public void flaxWaitsAtNightUnderTheSky(GameTestHelper helper) {
+		farmland(helper, FarmlandBlock.MAX_MOISTURE);
+		helper.setBlock(PLANT, flax(FlaxRule.PLANTED));
+		int sky = helper.getLevel().getBrightness(LightLayer.SKY, helper.absolutePos(PLANT.above()));
+		check(helper, sky == 15, "the plant is not under the open sky: " + sky);
+		at(helper, MIDNIGHT, () -> randomTicks(helper, 300));
+		checkFlax(helper, PLANT, FlaxRule.PLANTED);
+		at(helper, NOON, () -> randomTicks(helper, 3000));
+		checkFlax(helper, PLANT, FlaxRule.LOWER_HALF);
+		helper.succeed();
+	}
+
+	/** A torch gives flax its light at midnight. */
+	@GameTest(maxTicks = 100)
+	public void flaxGrowsAtNightBesideATorch(GameTestHelper helper) {
+		farmland(helper, FarmlandBlock.MAX_MOISTURE);
+		helper.setBlock(PLANT, flax(FlaxRule.PLANTED));
+		helper.setBlock(PLANT.south(), Blocks.STONE);
+		helper.setBlock(PLANT.above().south(), Blocks.TORCH);
+		// the light of the torch takes some ticks to arrive
+		helper.succeedWhen(() -> {
+			at(helper, MIDNIGHT, () -> randomTicks(helper, 100));
+			checkFlax(helper, PLANT, FlaxRule.LOWER_HALF);
+			checkFlax(helper, PLANT.above(), FlaxRule.UPPER_HALF);
+		});
+	}
+
+	/** Bone meal reads the same light: refused and not used up at midnight under the open sky, taken at noon. */
+	@GameTest
+	public void flaxRefusesBoneMealAtNightUnderTheSky(GameTestHelper helper) {
+		farmland(helper, FarmlandBlock.MAX_MOISTURE);
+		helper.setBlock(PLANT, flax(FlaxRule.PLANTED));
+		ItemStack boneMeal = new ItemStack(Items.BONE_MEAL, 2);
+		at(helper, MIDNIGHT, () -> use(helper, boneMeal, PLANT, Direction.UP));
+		checkFlax(helper, PLANT, FlaxRule.PLANTED);
+		check(helper, boneMeal.getCount() == 2, "the refusal left " + boneMeal.getCount() + " of 2 bone meals");
+		at(helper, NOON, () -> use(helper, boneMeal, PLANT, Direction.UP));
+		checkFlax(helper, PLANT, FlaxRule.LOWER_HALF);
+		check(helper, boneMeal.getCount() == 1, "one growth left " + boneMeal.getCount() + " of 2 bone meals");
+		helper.succeed();
 	}
 
 	/** Breaking the lower half takes the upper with it, and each drops at least one string. */
@@ -227,6 +272,31 @@ public class RedPowerPlantsGameTests {
 		helper.succeed();
 	}
 
+	/** Bone meal on a floor of grass in the plains, up to 200 times, brings up an indigo flower at least once. */
+	@GameTest
+	public void boneMealOnGrassCanPlantIndigoFlower(GameTestHelper helper) {
+		helper.setBiome(Biomes.PLAINS);
+		// high in the structure, so the bone meal does not spread to the ground around it
+		int floor = 4;
+		for (int x = 0; x < BOX; x++) {
+			for (int z = 0; z < BOX; z++) {
+				helper.setBlock(new BlockPos(x, floor, z), Blocks.GRASS_BLOCK);
+			}
+		}
+		int flowers = 0;
+		for (int round = 0; round < 200 && flowers == 0; round++) {
+			use(helper, new ItemStack(Items.BONE_MEAL), new BlockPos(BOX / 2, floor, BOX / 2), Direction.UP);
+			for (BlockPos pos : BlockPos.betweenClosed(0, floor + 1, 0, BOX - 1, floor + 2, BOX - 1)) {
+				if (helper.getBlockState(pos).is(RedPowerPlants.INDIGO_FLOWER)) {
+					flowers++;
+				}
+				helper.setBlock(pos, Blocks.AIR);
+			}
+		}
+		check(helper, flowers > 0, "200 bone meals planted no indigo flower");
+		helper.succeed();
+	}
+
 	/** In 2000 rolls short grass and fern give flax seeds about once in 24, and never to shears. */
 	@GameTest
 	public void shortGrassCanDropFlaxSeeds(GameTestHelper helper) {
@@ -253,6 +323,32 @@ public class RedPowerPlantsGameTests {
 			seeds += count(table.getRandomItems(params, random), RedPowerPlants.FLAX_SEEDS);
 		}
 		return seeds;
+	}
+
+	/** Runs {@code action} at {@code time} and sets the clock back at once: the tests running beside this one share it. */
+	private static void at(GameTestHelper helper, long time, Runnable action) {
+		long before = helper.getLevel().getOverworldClockTime();
+		setTime(helper, time);
+		try {
+			action.run();
+		} finally {
+			setTime(helper, before);
+		}
+	}
+
+	/** The clock, and the darkness of the sky, which the level would otherwise work out only on its next tick. */
+	private static void setTime(GameTestHelper helper, long time) {
+		helper.setTime(time);
+		helper.getLevel().environmentAttributes().invalidateTickCache();
+		helper.getLevel().updateSkyBrightness();
+	}
+
+	private static void randomTicks(GameTestHelper helper, int ticks) {
+		ServerLevel level = helper.getLevel();
+		BlockPos plant = helper.absolutePos(PLANT);
+		for (int tick = 0; tick < ticks; tick++) {
+			level.getBlockState(plant).randomTick(level, plant, level.getRandom());
+		}
 	}
 
 	private static void farmland(GameTestHelper helper, int moisture) {

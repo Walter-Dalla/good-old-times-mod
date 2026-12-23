@@ -685,6 +685,22 @@ public class Ic2ToolGameTests {
 		helper.succeed();
 	}
 
+	/** At 512 points of wear the cutter still works, as in 1.2.5; the next point breaks it. */
+	@GameTest
+	public void cutterBreaksWhenItsWearPasses512(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack cutter = held(player, new ItemStack(Ic2Tools.CUTTER));
+		cutter.setDamageValue(511);
+		player.getInventory().setItem(5, new ItemStack(Ic2Resources.RUBBER, 3));
+		helper.setBlock(BLOCK, Ic2.cableBlock(CableType.GOLD_CABLE));
+		useOn(helper, player, cutter, BLOCK, Direction.UP);
+		check(helper, !cutter.isEmpty() && cutter.getDamageValue() == 512, "the use that wears the 512th point left " + cutter);
+		useOn(helper, player, cutter, BLOCK, Direction.UP);
+		helper.assertBlockPresent(Ic2.cableBlock(CableType.DOUBLE_INSULATED_GOLD_CABLE), BLOCK);
+		check(helper, cutter.isEmpty(), "the cutter outlasted 513 points: " + cutter);
+		helper.succeed();
+	}
+
 	/** Without rubber in the inventory the cutter leaves a bare copper cable bare and wears nothing. */
 	@GameTest
 	public void cutterDoesNothingWithoutRubber(GameTestHelper helper) {

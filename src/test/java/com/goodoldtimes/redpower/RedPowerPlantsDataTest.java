@@ -103,6 +103,14 @@ class RedPowerPlantsDataTest {
 		assertEquals(NS + "indigo_flower", feature.getAsJsonObject("to_place").get("id").getAsString());
 	}
 
+	/** Added to the game's own list, which stays. */
+	@Test
+	void boneMealOnGrassMayPlantTheIndigoFlower() throws IOException {
+		JsonObject tag = read(GENERATED.resolve("data/minecraft/tags/worldgen/feature/can_spawn_from_bone_meal.json"));
+		assertEquals(List.of(NS + "indigo_flower"), strings(tag.getAsJsonArray("values")));
+		assertTrue(!tag.has("replace") || !tag.get("replace").getAsBoolean(), "replaces the game's list");
+	}
+
 	/** Placed feature id, how many patches a chunk tries. */
 	static Stream<Arguments> patches() {
 		return Stream.of(Arguments.of("indigo_flower_plains", 4), Arguments.of("indigo_flower_woods", 1));

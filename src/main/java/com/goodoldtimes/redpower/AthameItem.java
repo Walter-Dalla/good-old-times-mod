@@ -9,11 +9,12 @@ import net.minecraft.world.item.Item;
 
 /**
  * The athame ({@code docs/modpack/redpower-2-ferramentas.md}, section Athame): a silver dagger that hits
- * for 1, and for 25 the creatures of the End.
+ * for 1, and for 25 an enderman. The ender dragon takes the 1: in 1.2.5 a player hit a part of its body,
+ * which the bonus did not know.
  */
 public class AthameItem extends Item {
-	/** What a full hit deals to an enderman or the ender dragon beyond the athame's own 1. */
-	private static final float END_BONUS = 24.0F;
+	/** What a full hit deals to an enderman beyond the athame's own 1. */
+	private static final float ENDERMAN_BONUS = 24.0F;
 
 	public AthameItem(Properties properties) {
 		super(properties);
@@ -25,16 +26,10 @@ public class AthameItem extends Item {
 	 */
 	@Override
 	public float getAttackDamageBonus(Entity target, float damage, DamageSource source) {
-		if (!isOfTheEnd(target)) {
+		if (target.getType() != EntityTypes.ENDERMAN) {
 			return 0.0F;
 		}
 		double whole = source.getEntity() instanceof LivingEntity attacker ? attacker.getAttributeValue(Attributes.ATTACK_DAMAGE) : damage;
-		return whole > 0.0 ? (float) (END_BONUS * damage / whole) : 0.0F;
-	}
-
-	/** The parts of the dragon, which are what a player hits, are of its entity type. */
-	private static boolean isOfTheEnd(Entity target) {
-		return target.getType() == EntityTypes.ENDERMAN
-				|| target.getType() == EntityTypes.ENDER_DRAGON;
+		return whole > 0.0 ? (float) (ENDERMAN_BONUS * damage / whole) : 0.0F;
 	}
 }
