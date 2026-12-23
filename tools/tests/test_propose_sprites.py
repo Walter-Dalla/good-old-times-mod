@@ -11,6 +11,8 @@ every case passed or was skipped, 1 = a case failed (the reason is printed), 2 =
 """
 
 import argparse
+import contextlib
+import io
 import json
 import re
 import runpy
@@ -174,12 +176,21 @@ def layer(options, folder):
         archive.writestr("sample/items.png", encode([[(200, 40, 40, 255)] * 256 for _ in range(256)]))
 
     catalog.GROUPS["sample"] = (["sample"], [], [])
-    matcher = propose.Matcher("sample", propose.Archive(str(folder)))
+    archives = propose.Archive(str(folder))
+    matcher = propose.Matcher("sample", archives)
     names = propose.Names()
     plain, layered = (matcher.propose(names.parse(f"item/{name}_gadget.png")) for name in ("plain", "layered"))
     expect("item with one tile", (plain["status"], plain["row"], plain["why"]), ("SURE", ("sample.zip", "sample/items.png", 3), []))
     expect("item drawn in layers", (layered["status"], layered["why"]),
            ("DOUBT", ["the sprite method of SampleLayered takes a layer: the original draws more than one tile"]))
+
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        propose.listing("sample", archives)
+    listed = {line.split()[2]: (line.split()[0], line.endswith("takes a layer: SampleLayered"))
+              for line in printed.getvalue().splitlines() if line.startswith("  ")}
+    expect("the listing: status, and whether it names the layer", listed,
+           {"SamplePlain#0": ("SURE", False), "SampleLayered#0": ("DOUBT", True)})
 
 
 def absent(options, folder):
