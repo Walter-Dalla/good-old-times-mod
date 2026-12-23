@@ -102,18 +102,95 @@ A `omega` pede ainda um bioma: o Nether ou o deserto (`PluginEE.java:82-83`). A 
 
 ## Herança e mutação
 
+Código: `BreedingRule`. Linhas de `Bee.java`, quando não há outro arquivo.
+
+A rainha morre e deixa **uma princesa** (`403-405`) e **tantos zangões quanto a sua fertilidade ativa**, no mínimo um (`408-432`). O modo do pack é o normal: a chance é a da tabela e a fertilidade não é sorteada (`base.conf:39`, em `original/config/forestry/`; `Mutation.java:75-82`; `Bee.java:415-419`).
+
+Cada filhote é feito à parte, do zero (`435-455`):
+
+1. **Sorteia a mutação do lado da rainha** e depois a do lado do par, cada uma com o seu sorteio.
+2. O lado que muta não dá mais nada do pai: **vira o modelo puro da espécie nova**, nos 13 genes. O outro lado segue como estava.
+3. **Gene a gene**, sorteia um dos dois alelos de cada lado e depois qual dos dois fica como primário (`483-499`).
+
+**Como a mutação é sorteada** (`458-480`):
+
+1. Um cara ou coroa escolhe o cruzamento: a espécie **primária** de um lado com a **secundária** do outro, ou o contrário. Conta a posição no par, não quem está ativo.
+2. As mutações registradas são embaralhadas. Vale a primeira que serve aos dois pais, em qualquer ordem, e passa na sua chance em 100. Quando um par tem dois resultados, cada um faz o seu sorteio, na ordem do embaralhamento.
+3. A mutação que sai é avisada pelo id, para o registro de descobertas.
+
+**Condições:**
+
+- **Bioma** (`Mutation.java:71-73`): as 12 mutações presas a biomas comparam a **identidade** do bioma, nunca o clima. Floresta e planície têm o mesmo clima, e uma não vale pela outra. A regra só conhece os seis nomes da 1.2.5 que as mutações citam (`BreedingRule.BIOMES_125`): `hell`, `forest`, `forest_hills`, `desert`, `desert_hills` e `plains`. Os biomas de hoje que respondem por cada um são as tags `good-old-times:bee_biome/<nome>`, em `forestry-colmeias.md`.
+- **Data** (`MutationTimeLimited.java:31-41`): a `leporine` vale de 6 a 15 de abril, os dois dias incluídos.
+- Nenhuma mutação pede dia ou noite, embora o original saiba conferir isso.
+
+**Primária e secundária têm dois sentidos no original.** Na mutação, são as posições do par. Em todo o resto (clima, produtos, nome e dica do item), `getPrimary` e `getSecondary` devolvem a espécie **ativa** e a **inativa** (`Genome.java:80-87`); neste documento, fora desta seção, é sempre assim que se diz.
+
 ## Trabalho, produtos e vida
 
+Código: `BeeRule`. Linhas de `Bee.java`, quando não há outro arquivo. Os genes são sempre os ativos (`Genome.java:89-148`).
+
+**Quando ela trabalha** (`188-198`). A primeira conferência que falha é a resposta, e é ela que a tela mostra:
+
+| Ordem | O que para a abelha | Quem escapa |
+|---|---|---|
+| 1 | chove | quem voa na chuva; o lugar que dispensa a chuva |
+| 2 | não é dia | a noturna |
+| 3 | a luz, um bloco **acima** do apiário, é 11 ou menos | a noturna |
+| 4 | o céu está tapado sobre o apiário | a que vive em caverna |
+| 5 | o clima não serve (seção Clima) | ninguém |
+
+A noturna trabalha também de dia. O que conta como chuva, dia, luz e céu em cada dimensão é do apiário, não desta regra.
+
+**O que ela faz** (`367-398`), ao fim de cada ciclo em que achou flor. Cada linha da tabela de produtos tem o seu sorteio de 0 a 99, nesta ordem:
+
+1. Os produtos da espécie **ativa**: saem quando o sorteio é menor que chance × velocidade (`378`).
+2. Os produtos da espécie **inativa**: o mesmo, com **metade** da chance (`384`). A metade é divisão de inteiros (*integer division*): 15 vira 7, e o arredondamento que o original faz depois não muda nada. Numa abelha pura, os produtos da espécie são sorteados duas vezes, uma por inteiro e uma pela metade.
+3. As **especialidades** da espécie ativa: só com as **duas** espécies em júbilo, à chance inteira (`389-391`).
+
+Exemplo: `imperial` pura, velocidade 0,6. O favo de chance 20 sai com sorteio abaixo de 12, e de novo abaixo de 6; a geleia real de chance 15, abaixo de 9 e de novo abaixo de 4,2, isto é, de 0 a 4.
+
+O original guarda os produtos num mapa sem ordem (`AlleleBeeSpecies.java:21-22`). Aqui a ordem é a da tabela; as chances não mudam.
+
+**Júbilo** (`JubilanceDefault.java:10-12`): a temperatura e a umidade do bioma são exatamente as da **espécie**. As tolerâncias não contam: uma abelha pode trabalhar num bioma e não dar especialidade nele. As três espécies que pedem um bloco do Equivalent Exchange 2 embaixo do apiário nunca estão em júbilo, até ele existir (P-040).
+
+**Vida:**
+
+- Ela nasce com a saúde igual ao gene de duração da vida (`45`, com o fator 1 do modo normal, `Config.java:118-121`), de 10 a 70 (`BeeTables`).
+- Cada ciclo com flor gasta 1 (`93-97`; `MachineApiary.java:196-209`). O ciclo é de 550 ticks **trabalhados** (`Config.java:37`): 27,5 segundos.
+- Com 0 ela está morta (`168-170`). Uma vida de 20 são 20 ciclos, 11.000 ticks de trabalho.
+
 ## Flores
+
+Código: `FlowerRule`. Linhas de `Bee.java`, quando não há outro arquivo.
+
+Cada alelo de flor aceita uma família de blocos e sabe fazer uma coisa para ela crescer (`FlowerProvider*.java`, em `apiculture/`):
+
+| Alelo | Aceita, no original | O que faz crescer |
+|---|---|---|
+| `flowers_vanilla`, `flowers_snow` | papoula e dente-de-leão (`ForestryCore.java:239-240`) | planta uma das duas, no ar, sobre terra ou grama, sem olhar a luz (`FlowerProviderVanilla.java:27-42`) |
+| `flowers_nether` | fungo do Nether em qualquer idade | idade 0 → 2, 1 → 2, 2 → 3; maduro (3), falha (`FlowerProviderNetherwart.java:15-35`) |
+| `flowers_wheat` | trigo em qualquer idade | idade + 2, até 7; maduro (7), falha (`FlowerProviderWheat.java:15-34`) |
+| `flowers_cacti` | cacto | nada, e conta como feito |
+| `flowers_end` | ovo do dragão | nada, e conta como feito |
+| `flowers_jungle` | trepadeira e samambaia (`FlowerProviderJungle.java:12-14`) | nada, e conta como feito |
+| `flowers_mushrooms` | os dois cogumelos | nada, e conta como feito; nenhuma espécie tem este alelo |
+
+As idades do fungo (0 a 3) e do trigo (0 a 7) são os metadados da 1.2.5 e têm hoje os mesmos números na propriedade `age` dos dois blocos. Os blocos aceitos são as tags `good-old-times:bee_flowers/<nome>`, com o nome do alelo sem o `flowers_`.
+
+**Onde ela procura** (`235-274`): uma caixa do tamanho do território ativo, centrada no apiário (metade para cada lado, com divisão de inteiros). Vai primeiro em z, depois em x, depois em y, de baixo para cima, e para na primeira flor. **O canto de onde parte nunca é olhado:** o original anda antes de olhar. No território padrão, de 9 × 3 × 9, são 242 lugares, e o que falta é (-4, -1, -4). Uma flor só nesse canto não serve.
+
+**Como ela planta** (`502-519`), depois dos produtos de um ciclo com flor: o gene de polinização é a chance em 100. Se passa, são até 10 lugares ao acaso na mesma caixa, o canto incluído, e a primeira vez que algo cresce encerra. Com cacto, ovo do dragão, trepadeira ou cogumelo, a primeira tentativa já conta e nada muda.
 
 ## Efeitos
 
 ## Diferenças
 
-Todas são decisões do dono de 2026-12-22.
+São decisões do dono de 2026-12-22, menos a dos biomas das mutações, que é a leitura mais fiel do original.
 
 - **Chuva no Nether e no End:** as abelhas nunca param por chuva ali. No original, se chovia no mundo normal quando a dimensão carregava, a chuva ficava presa nela.
 - **Biomas sem chuva:** todo bioma em que não chove nem neva dispensa a conferência da chuva. No original, só o deserto e as colinas dele (`Bee.java:189`).
 - **Biomas novos:** os que não existiam na 1.2.5 recebem o clima mais próximo. No original, bioma fora da lista ficava sem abelhas.
+- **Biomas das mutações:** contam os que hoje são o mesmo bioma da 1.2.5 ou uma variedade dele. Nether: os cinco. Floresta: a comum, a de flores, a de bétulas (comum e antiga), a salpicada (`dappled_forest`), a escura e o jardim pálido. Deserto: só o deserto. Planície: a comum e a de girassóis. As colinas da floresta e do deserto não existem mais, e nenhum bioma responde por elas. Ficam de fora, entre outros, a floresta de ventania (`windswept_forest`), o prado (`meadow`), a cerejeira (`cherry_grove`) e a planície nevada (`snowy_plains`).
 - **Flores novas:** a flor comum aceita todas as flores pequenas do jogo atual, mas as abelhas continuam plantando só papoula e dente-de-leão. No original, só essas duas serviam.
 - **Céu do Nether:** conta sempre como aberto. No original, um bloco opaco posto acima do apiário depois do terreno (pedra luminosa, fortaleza, teto do jogador) parava as abelhas.

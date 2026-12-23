@@ -3,7 +3,7 @@
 #   tools/oracle/run.sh <case> <empty work folder> [--reference <dir>] [<argument of the case>...]
 # <case>: a folder of tools/oracle/cases/. The original's code goes only to the work folder.
 # --reference: default <repo>/.reference/ftb-retro; when it is absent, says so and exits 0.
-# armor --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
+# armor --faults, bees --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
 usage() { sed -n 2,6p "$0" >&2; exit 2; }
@@ -56,6 +56,22 @@ case "$name" in
         echo "fault $fault: $(grep '^cases=' <<<"$out"), in what is left alone $(sed -n 's/^differences in what is left alone.*: //p' <<<"$out")"
         # Caught = exit 1 with a count (a crash has none), and seen also where only what is left differs.
         [[ "$out" == *cases=*exit=1 && "$out" != *"equal wear: 0"* ]] || { echo "oracle: fault $fault was not caught" >&2; missed=1; }
+      done
+      exit "$missed"
+    else
+      run case Compare ${args[@]+"${args[@]}"}
+    fi
+    ;;
+  bees)
+    rules="$root/src/main/java/com/goodoldtimes/forestry/apiculture"
+    compile case "$cases/$name/slice.py" "$cases/$name"/*.java "$rules"/{BeeTables,Genome,ClimateRule,BreedingRule,FlowerRule}.java
+    if [ "${args[*]-}" = --faults ]; then
+      missed=0
+      for fault in 1 2 3; do
+        status=0; run case Compare --fault "$fault" >"$work/fault-$fault.txt" || status=$?
+        echo "fault $fault: $(grep '^cases=' "$work/fault-$fault.txt" || echo "no count")$(sed -n 's/^mutations.*; differences/, differences/p' "$work/fault-$fault.txt")"
+        # Caught = exit 1 with differences counted: a crash has no count, and a mutation never seen has none either.
+        { [ "$status" -eq 1 ] && grep -q '^cases=.* differences=[1-9]' "$work/fault-$fault.txt"; } || { echo "oracle: fault $fault was not caught" >&2; missed=1; }
       done
       exit "$missed"
     else
