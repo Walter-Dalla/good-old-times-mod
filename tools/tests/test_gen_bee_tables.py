@@ -13,6 +13,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # importing the tool leaves no cache folder in the repository
 TOOL = Path(__file__).resolve().parent.parent / "gen-bee-tables.py"
 spec = importlib.util.spec_from_file_location("gen_bee_tables", TOOL)
 tool = importlib.util.module_from_spec(spec)
