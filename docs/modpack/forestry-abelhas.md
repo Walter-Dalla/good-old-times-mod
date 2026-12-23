@@ -29,12 +29,12 @@ A ferramenta roda `tools/extract/forestry-bees.py` e para em qualquer linha, cha
 
 Quatro pares de pais têm dois resultados possíveis:
 
-| Pais | Resultados (chance em 100) |
-|---|---|
-| `forest` e `meadows` | `common` 15, `leporine` 10 |
-| `modest` e `wintry` | `common` 15, `darkened` 100 (ainda não acontece) |
-| `common` e `cultivated` | `noble` 8, `diligent` 8 |
-| `modest` e `sinister` | `fiendish` 25, `frugal` 8 |
+| Pais | Resultados (chance em 100) | No original |
+|---|---|---|
+| `forest` e `meadows` | `common` 15, `leporine` 10 | `SpeciesTemplates.java:11` e `52-60` |
+| `modest` e `wintry` | `common` 15, `darkened` 100 (ainda não acontece) | `SpeciesTemplates.java:16` e `PluginEE.java:52-61` |
+| `common` e `cultivated` | `noble` 8, `diligent` 8 | `SpeciesTemplates.java:26` e `29` |
+| `modest` e `sinister` | `fiendish` 25, `frugal` 8 | `SpeciesTemplates.java:38` e `41` |
 
 ## Genes
 
@@ -72,7 +72,7 @@ Exceções do original, mantidas:
 - **Só alguns graus contam.** Na temperatura, só os graus 1 e 2 (`ClimateHelper.java:43-103`); na umidade, só o grau 1 (`ClimateHelper.java:12-34`). Os maiores, que existem como alelos, valem **nenhuma** tolerância (`ClimateHelper.java:35-36` e `104-105`). Uma tolerância de umidade de grau 2 é pior que uma de grau 1.
 - **Um passo abaixo de gelada é normal.** A escala do original tem um nível sem nome antes de gelada, e a lista de biomas dele é a dos normais (`EnumTemperature.java:6` e `21-35`). Uma espécie gelada com tolerância para baixo trabalha, então, nos biomas gelados e nos normais, mas não nos frios. Uma espécie fria com dois graus para baixo ganha os normais do mesmo jeito.
 - **Isso não acontece na umidade**, cuja escala começa em árida (`EnumHumidity.java:6-8`).
-- **Taiga e End são frios**, e a ilha de cogumelos é normal (`ConfigureApiculture.java`).
+- **Taiga e End são frios** (`ConfigureApiculture.java:49-51`), e a ilha de cogumelos é normal (`ConfigureApiculture.java:61-62`). A umidade de todos eles é normal (`ConfigureApiculture.java:72-74` e `84-85`).
 
 Um bioma sem nível não serve a nenhuma abelha.
 
@@ -90,7 +90,7 @@ A partir das colmeias e da abelha `steadfast` das masmorras, cruzando:
 
 **`vindictive`, `vengeful` e `avenging`** existem, mas nada as produz, nem no original. As cinco mutações que dariam a `vindictive` só são registradas quando uma conferência do ambiente falha (`SpeciesTemplates.java:480-485`), e ela nunca falha (`ClimateHelper.java:109`). As outras duas dependem dela.
 
-**`darkened`, `reddened` e `omega`** existem, mas as suas três mutações esperam os relés do Equivalent Exchange 2 (P-040). Estão em `BeeTables`, marcadas como não registradas, com o que vão pedir (`PluginEE.java`, `MutationEMC.java:30-64`, `MutationReqRes.java:26-28`):
+**`darkened`, `reddened` e `omega`** existem, mas as suas três mutações esperam os relés do Equivalent Exchange 2 (P-040). Estão em `BeeTables`, marcadas como não registradas, com o que vão pedir. Os blocos estão em `PluginEE.java:36-37`, os relés em `38-41` e as três mutações, com o custo de cada uma, em `52-61`, `62-71` e `72-83`. O bloco é conferido em `MutationReqRes.java:26-28`, o relé em `MutationEMC.java:35-64`, e o fator 80 está em `MutationEMC.java:53` e `57`:
 
 | Resultado | Pais | Bloco embaixo do apiário (`eeStone`) | Relé encostado num dos quatro lados | Carga que o relé precisa ter, e perde |
 |---|---|---|---|---|
@@ -98,7 +98,7 @@ A partir das colmeias e da abelha `steadfast` das masmorras, cruzando:
 | `reddened` | `darkened` e `tropical` | metadado 9 | nível 3 | 466.944 × 80 = 37.355.520 |
 | `omega` | `darkened` e `reddened` | metadado 9 | nível 3 | 933.888 × 80 = 74.711.040 |
 
-A `omega` pede ainda um bioma: o Nether ou o deserto. A chance das três é 100 em 100. O produto especial delas pede o mesmo bloco embaixo do apiário, e por isso também espera.
+A `omega` pede ainda um bioma: o Nether ou o deserto (`PluginEE.java:82-83`). A chance das três é 100 em 100 (`PluginEE.java:56`, `66` e `76`). O produto especial delas pede o mesmo bloco embaixo do apiário (`PluginEE.java:47-51`), e por isso também espera.
 
 ## Herança e mutação
 
