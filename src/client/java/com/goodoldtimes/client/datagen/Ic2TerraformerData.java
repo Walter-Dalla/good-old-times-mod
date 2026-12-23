@@ -23,6 +23,7 @@ import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -147,9 +148,9 @@ final class Ic2TerraformerData {
 	}
 
 	/**
-	 * The terraformer as a column, {@code block/terraformer_side} around and
-	 * {@code block/terraformer_top} on top and bottom, idle and active (it does not turn); the
-	 * blueprints as flat items.
+	 * The terraformer as a cube with {@code block/terraformer_side} around and
+	 * {@code block/terraformer_top} above, idle and active, and {@code block/terraformer_bottom} below
+	 * in both looks (it does not turn); the blueprints as flat items.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -158,8 +159,8 @@ final class Ic2TerraformerData {
 
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
-			Identifier idle = ModelTemplates.CUBE_COLUMN.create(Ic2Terraformer.TERRAFORMER, column(""), generators.modelOutput);
-			Identifier active = ModelTemplates.CUBE_COLUMN.createWithSuffix(Ic2Terraformer.TERRAFORMER, "_active", column("_active"),
+			Identifier idle = ModelTemplates.CUBE_BOTTOM_TOP.create(Ic2Terraformer.TERRAFORMER, faces(""), generators.modelOutput);
+			Identifier active = ModelTemplates.CUBE_BOTTOM_TOP.createWithSuffix(Ic2Terraformer.TERRAFORMER, "_active", faces("_active"),
 					generators.modelOutput);
 			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(Ic2Terraformer.TERRAFORMER)
 					.with(PropertyDispatch.initial(MachineBlock.ACTIVE)
@@ -168,9 +169,11 @@ final class Ic2TerraformerData {
 			generators.registerSimpleItemModel(Ic2Terraformer.TERRAFORMER, idle);
 		}
 
-		private static TextureMapping column(String look) {
-			return TextureMapping.column(TextureMapping.getBlockTexture(Ic2Terraformer.TERRAFORMER, "_side" + look),
-					TextureMapping.getBlockTexture(Ic2Terraformer.TERRAFORMER, "_top" + look));
+		private static TextureMapping faces(String look) {
+			return new TextureMapping()
+					.put(TextureSlot.SIDE, TextureMapping.getBlockTexture(Ic2Terraformer.TERRAFORMER, "_side" + look))
+					.put(TextureSlot.TOP, TextureMapping.getBlockTexture(Ic2Terraformer.TERRAFORMER, "_top" + look))
+					.put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(Ic2Terraformer.TERRAFORMER, "_bottom"));
 		}
 
 		@Override

@@ -25,10 +25,9 @@ import net.minecraft.world.level.material.Fluids;
  * fuel slot, filled from the bottom by the burn time left. Combustion: the fuel and the coolant
  * gauges (16 × 58), drawn by {@link LiquidGauge}: lava, oil, fuel or biofuel, and water.
  * <p>
- * Every number here is the same in {@code tools/textures/buildcraft.py} ({@code ENGINE_SCREENS},
- * {@code FLAME}, {@code GAUGES}; {@code MARKS} is the scale of {@link LiquidGauge}), which draws
- * {@code gui/container/<id>.png}: the empty frames on the panel and the flame and the marks beside
- * it. Change both together.
+ * The sheets {@code gui/container/<id>.png} are the original ones: every number here is where they
+ * draw the empty flame and gauges on the panel, and the lit flame and the scale of
+ * {@link LiquidGauge} beside it.
  */
 public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
 	private static final int TEXTURE_SIZE = 256;
@@ -44,8 +43,8 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
 	static final int FLAME_WIDTH = 14;
 	static final int FLAME_ROWS = 12;
 	/** The flame's sprite on the sheet: (176, 0), 14 × 14. */
-	private static final int FLAME_U = 176;
-	private static final int FLAME_V = 0;
+	static final int FLAME_U = 176;
+	static final int FLAME_V = 0;
 	/** Combustion: the fuel and the coolant gauges, 16 × 58, their tops at y 19. */
 	static final int FUEL_GAUGE_X = 104;
 	static final int COOLANT_GAUGE_X = 122;

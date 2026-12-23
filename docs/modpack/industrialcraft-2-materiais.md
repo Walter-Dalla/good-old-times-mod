@@ -2,7 +2,7 @@
 
 Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
 
-Código: registro em `com.goodoldtimes.ic2.Ic2Materials`; dados (etiquetas, receitas de fornalha, modelos) em `Ic2MaterialsData`, no datagen do cliente; texturas em `tools/textures/ic2_materials.py`. Os ids são os nomes da 1.2.5 e ficam na tabela `### IC2: materiais` de `ids.md`. As receitas de bancada destes itens e as que cruzam as áreas do IndustrialCraft 2 ficam em `Ic2CraftingData` (seção "Receitas de bancada" abaixo).
+Código: registro em `com.goodoldtimes.ic2.Ic2Materials`; dados (etiquetas, receitas de fornalha, modelos) em `Ic2MaterialsData`, no datagen do cliente; texturas originais, cortadas pelas tabelas de `tools/tables/sprites/`. Os ids são os nomes da 1.2.5 e ficam na tabela `### IC2: materiais` de `ids.md`. As receitas de bancada destes itens e as que cruzam as áreas do IndustrialCraft 2 ficam em `Ic2CraftingData` (seção "Receitas de bancada" abaixo).
 
 ## Pós e lingotes
 

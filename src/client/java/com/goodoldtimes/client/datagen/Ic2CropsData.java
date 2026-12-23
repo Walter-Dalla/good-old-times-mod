@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.datagen.Ic2MachinesData.Faces;
 import com.goodoldtimes.ic2.CropBlock;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Crops;
@@ -39,8 +40,6 @@ import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
-import net.minecraft.client.data.models.model.TextureSlot;
-import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
 
@@ -187,25 +186,16 @@ final class Ic2CropsData {
 		}
 
 		/**
-		 * The crop-matron: one cube, {@code block/cropmatron_front} on the north face and
-		 * {@code block/cropmatron_side} on the rest, turned to its {@code facing}. It never shows
-		 * active, so both values of {@code active} use the same cube.
+		 * The crop-matron: one cube with the faces of an idle machine ({@link Faces#IDLE}), turned to
+		 * its {@code facing} while the pictures on top and bottom stay put. It never shows active, so
+		 * both values of {@code active} use the same cube.
 		 */
 		private static void cropmatron(BlockModelGenerators generators) {
-			Material front = TextureMapping.getBlockTexture(Ic2Crops.CROPMATRON, "_front");
-			Material side = TextureMapping.getBlockTexture(Ic2Crops.CROPMATRON, "_side");
-			TextureMapping faces = new TextureMapping()
-					.put(TextureSlot.NORTH, front)
-					.put(TextureSlot.SOUTH, side)
-					.put(TextureSlot.EAST, side)
-					.put(TextureSlot.WEST, side)
-					.put(TextureSlot.UP, side)
-					.put(TextureSlot.DOWN, side)
-					.put(TextureSlot.PARTICLE, side);
-			Identifier cube = ModelTemplates.CUBE.create(Ic2Crops.CROPMATRON, faces, generators.modelOutput);
+			Identifier cube = ModelTemplates.CUBE.create(Ic2Crops.CROPMATRON, Faces.IDLE.textures(Ic2Crops.CROPMATRON), generators.modelOutput);
 			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(Ic2Crops.CROPMATRON)
 					.with(PropertyDispatch.initial(MachineBlock.ACTIVE).generate(active -> variant(cube)))
-					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING)
+					.with(BlockModelGenerators.UV_LOCK));
 			generators.registerSimpleItemModel(Ic2Crops.CROPMATRON, cube);
 		}
 

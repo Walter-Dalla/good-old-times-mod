@@ -1,15 +1,15 @@
 """Textures of BuildCraft's factory: the refinery's tank face and its moving
-magnets, the builder robot and the two screens.
+magnets and the builder robot.
 
 The other block tiles, the quarry's arm and head, the pump's tube and the laser
-stripes are the original sprites (tools/tables/sprites/).
+stripes and the refinery's screen are the original sprites (tools/tables/sprites/); the automatic
+crafting table's screen is the game's own crafting table panel.
 
 The file names are the ids the models and the renderers reference: a rename
 breaks them.
 """
 
 from textures import TRANSPARENT, Canvas, fill_rect, grain, shade
-from textures.ironchests import PANEL, SLOT_PITCH, chest_screen, slot_frame, slot_positions
 
 SIZE = 16  # a tile's side
 REFINERY_METAL = (104, 124, 112)
@@ -81,69 +81,8 @@ def refinery_magnet():
     return c
 
 
-# ------------------------------------------------ screens
-
-WORKBENCH_SCREEN = (176, 166)
-WORKBENCH_GRID = (29, 16)  # frame corner of the first cell of the 3 x 3 grid
-RESULT_FRAME = (119, 30)  # corner of the 26 x 26 result frame
-RESULT_SIZE = 26
-REFINERY_SCREEN = (176, 208)
-REFINERY_SLOTS = ((37, 53), (81, 53), (125, 53))  # frame corners
-REFINERY_INVENTORY = (7, 122)  # frame corner of the inventory's first slot
-REFINERY_HOTBAR_Y = 180
-
-
-def _frame_at(c, x, y):
-    """slot_frame takes the item corner; these positions are frame corners."""
-    slot_frame(c, x + 1, y + 1)
-
-
-def _arrow(c, x, y):
-    """A right arrow 22 wide and 15 tall, its top-left at (x, y)."""
-    dark = (55, 55, 55)
-    fill_rect(c, x, y + 5, 14, 5, dark)
-    for i in range(8):
-        c.vline(x + 14 + i, y + i, y + 14 - i, dark)
-
-
-def auto_workbench_screen():
-    width, height = WORKBENCH_SCREEN
-    c = chest_screen(0, 0, width, height)
-    gx, gy = WORKBENCH_GRID
-    for row in range(3):
-        for col in range(3):
-            _frame_at(c, gx + col * SLOT_PITCH, gy + row * SLOT_PITCH)
-    _arrow(c, 90, 34)
-    rx, ry = RESULT_FRAME
-    fill_rect(c, rx, ry, RESULT_SIZE, RESULT_SIZE, (139, 139, 139))
-    c.hline(rx, rx + RESULT_SIZE - 1, ry, (55, 55, 55))
-    c.vline(rx, ry, ry + RESULT_SIZE - 1, (55, 55, 55))
-    c.hline(rx + 1, rx + RESULT_SIZE - 1, ry + RESULT_SIZE - 1, (255, 255, 255))
-    c.vline(rx + RESULT_SIZE - 1, ry + 1, ry + RESULT_SIZE - 1, (255, 255, 255))
-    return c
-
-
-def refinery_screen():
-    width, height = REFINERY_SCREEN
-    c = chest_screen(0, 0, width, height)
-    # chest_screen lays the player's slots out for a chest panel; this one has them elsewhere
-    for x, y in slot_positions(0, 0, width, height):
-        fill_rect(c, x - 1, y - 1, 18, 18, PANEL)
-    left, top = REFINERY_INVENTORY
-    for row in range(3):
-        for col in range(9):
-            _frame_at(c, left + col * SLOT_PITCH, top + row * SLOT_PITCH)
-    for col in range(9):
-        _frame_at(c, left + col * SLOT_PITCH, REFINERY_HOTBAR_Y)
-    for x, y in REFINERY_SLOTS:
-        _frame_at(c, x, y)
-    return c
-
-
 TEXTURES = {
     "block/refinery.png": refinery,
     "entity/factory/builder_robot.png": builder_robot,
     "entity/factory/refinery_magnet.png": refinery_magnet,
-    "gui/container/auto_workbench.png": auto_workbench_screen,
-    "gui/container/refinery.png": refinery_screen,
 }

@@ -1,149 +1,15 @@
-"""Textures of IndustrialCraft 2's generators: the faces of the five blocks
-(fuel generator, geothermal generator, water mill, solar panel, wind mill) and
-their five screens.
-
-Original art drawn here; the file names are the registry ids, which the models
-of Ic2GeneratorsData and the screen class GeneratorScreen reference.
+"""Textures of IndustrialCraft 2's generators: the five screens (fuel generator,
+geothermal generator, water mill, solar panel, wind mill), which the screen
+class GeneratorScreen references by registry id. The blocks' faces are the
+original tiles (tools/tables/sprites/texfaces.json).
 """
 
 from textures import Canvas, fill_rect, grain, shade
-from textures.ic2 import charge_cells, indicator, metal_casing
+from textures.ic2 import charge_cells
 from textures.ironchests import SLOT_DARK, SLOT_LIGHT, chest_screen, slot_frame, slot_positions
 
-# ------------------------------------------------ IC2: generator blocks
-
-# Block id: (plate, frame). Every face is a framed metal plate with the lamp of
-# the lit look at its bottom; the front (and the solar panel's top) adds the
-# generator's own mark.
-GENERATORS = {
-    "ic2_generator": ((150, 152, 158), (64, 66, 72)),
-    "geothermal_generator": ((122, 112, 106), (52, 44, 40)),
-    "water_mill": ((138, 150, 166), (54, 62, 76)),
-    "ic2_solar_panel": ((156, 158, 160), (70, 72, 74)),
-    "wind_mill": ((170, 172, 176), (80, 82, 88)),
-}
-
-# The lit-look lamp: (idle, lit).
-GENERATOR_LAMP = ((70, 44, 24), (255, 176, 64))
 FIRE = ((255, 220, 90), (255, 140, 30), (196, 60, 20))
 LAVA = ((255, 196, 60), (236, 96, 24), (150, 34, 14))
-COOLED_LAVA = (92, 30, 18)
-WATER = (64, 112, 220)
-CELL_BLUE = (36, 54, 120)
-SOOT = (26, 24, 24)
-
-
-def firebox(c, lit):
-    """The fuel generator's front: a dark firebox behind three grate bars, with
-    flames in it while it burns."""
-    fill_rect(c, 4, 4, 8, 7, SOOT)
-    if lit:
-        for x in range(4, 12):
-            top = 6 + (x * 5 % 3)
-            for y in range(top, 11):
-                c.set(x, y, FIRE[min(2, (y - top) // 2)] if y > top else FIRE[0])
-    for x in (5, 8, 10):
-        c.vline(x, 4, 10, (90, 90, 96))
-    c.hline(3, 12, 3, (40, 40, 44))
-    c.hline(3, 12, 11, (40, 40, 44))
-
-
-def lava_window(c, lit):
-    """The geothermal generator's front: a round window on its lava tank."""
-    for y in range(3, 11):
-        for x in range(4, 12):
-            dx, dy = x - 7.5, y - 6.5
-            if dx * dx + dy * dy <= 16:
-                if lit:
-                    c.set(x, y, LAVA[(x + 2 * y + grain(x, y, 7)) % 3])
-                else:
-                    c.set(x, y, shade(COOLED_LAVA, grain(x, y, 7) * 10))
-            elif dx * dx + dy * dy <= 22:
-                c.set(x, y, (40, 34, 32))
-
-
-def water_wheel(c, lit):
-    """The water mill's front: a wheel of eight paddles on a hub, the water
-    brighter while it turns."""
-    water = shade(WATER, 40) if lit else WATER
-    for y in range(2, 12):
-        for x in range(3, 13):
-            dx, dy = x - 7.5, y - 6.5
-            ring = dx * dx + dy * dy
-            if 9 <= ring <= 25 and (abs(dx) < 1 or abs(dy) < 1 or abs(abs(dx) - abs(dy)) < 1):
-                c.set(x, y, (120, 86, 50))
-            elif ring < 9:
-                c.set(x, y, water)
-    c.set(7, 6, (70, 50, 30))
-    c.set(8, 7, (70, 50, 30))
-
-
-def rotor(c, lit):
-    """The wind mill's front: a hub with four blades along the diagonals."""
-    blade = (236, 236, 232) if lit else (206, 206, 202)
-    for i in range(1, 5):
-        for x, y in ((7 - i, 6 - i), (8 + i, 6 - i), (7 - i, 7 + i), (8 + i, 7 + i)):
-            c.set(x, y, blade)
-            c.set(x + (1 if x < 8 else -1), y, shade(blade, -30))
-    fill_rect(c, 7, 6, 2, 2, (60, 60, 66))
-
-
-def solar_cells(c):
-    """The solar panel's top: four dark blue cells in a silver grid."""
-    grid = (196, 198, 204)
-    fill_rect(c, 1, 1, 14, 14, grid)
-    for cx, cy in ((2, 2), (9, 2), (2, 9), (9, 9)):
-        for y in range(cy, cy + 5):
-            for x in range(cx, cx + 5):
-                c.set(x, y, shade(CELL_BLUE, 30 if x - cx + y - cy < 2 else grain(x, y, 3) * 6))
-
-
-def generator_face(block_id, face, lit):
-    plate, frame = GENERATORS[block_id]
-    seed = list(GENERATORS).index(block_id) * 3 + ("front", "side", "top").index(face) + 60
-    c = metal_casing(plate, frame, seed, False)
-    if face == "top":
-        solar_cells(c)
-        return c
-    if face == "front":
-        if block_id == "ic2_generator":
-            firebox(c, lit)
-        elif block_id == "geothermal_generator":
-            lava_window(c, lit)
-        elif block_id == "water_mill":
-            water_wheel(c, lit)
-        elif block_id == "wind_mill":
-            rotor(c, lit)
-        else:
-            solar_cells_edge(c)
-    else:
-        vents(c, frame)
-    indicator(c, GENERATOR_LAMP[1 if lit else 0])
-    return c
-
-
-def solar_cells_edge(c):
-    """The solar panel's front: the edge of the cells under a silver lip."""
-    c.hline(2, 13, 3, (196, 198, 204))
-    for x in range(2, 14):
-        c.set(x, 4, shade(CELL_BLUE, 20))
-        c.set(x, 5, CELL_BLUE)
-
-
-def vents(c, frame):
-    """Three vent slits across a side."""
-    for y in (4, 6, 8):
-        c.hline(4, 11, y, shade(frame, -10))
-        c.hline(4, 11, y + 1, shade(frame, 50))
-
-
-def generator_face_drawer(block_id, face, lit):
-    def draw():
-        return generator_face(block_id, face, lit)
-
-    draw.__name__ = f"generator_{block_id}_{face}" + ("_active" if lit else "")
-    return draw
-
 
 # ------------------------------------------------ IC2: generator screens
 
@@ -269,10 +135,4 @@ def generator_screen_drawer(block_id):
     return draw
 
 
-TEXTURES = {}
-for _generator in GENERATORS:
-    for _face in ("front", "side"):
-        TEXTURES[f"block/{_generator}_{_face}.png"] = generator_face_drawer(_generator, _face, False)
-        TEXTURES[f"block/{_generator}_{_face}_active.png"] = generator_face_drawer(_generator, _face, True)
-    TEXTURES[f"gui/container/{_generator}.png"] = generator_screen_drawer(_generator)
-TEXTURES["block/ic2_solar_panel_top.png"] = generator_face_drawer("ic2_solar_panel", "top", False)
+TEXTURES = {f"gui/container/{_generator}.png": generator_screen_drawer(_generator) for _generator in SLOTS}

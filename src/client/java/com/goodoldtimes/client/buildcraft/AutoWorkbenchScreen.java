@@ -1,6 +1,5 @@
 package com.goodoldtimes.client.buildcraft;
 
-import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.AutoWorkbenchMenu;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,12 +14,13 @@ import net.minecraft.world.entity.player.Inventory;
  * result and the player's inventory on a crafting-table panel, the title at the left margin. The
  * slots are the menu's; the screen only draws the panel and the labels.
  * <p>
- * The panel is {@code gui/container/auto_workbench.png}, drawn by
- * {@code tools/textures/buildcraft_factory.py} around the slot positions of
- * {@link AutoWorkbenchMenu}: change them together.
+ * The panel is the game's own crafting table one, as in 1.2.5: it draws the frames where
+ * {@link AutoWorkbenchMenu} has its slots.
  */
 public class AutoWorkbenchScreen extends AbstractContainerScreen<AutoWorkbenchMenu> {
-	private static final Identifier BACKGROUND = GoodOldTimes.id("textures/gui/container/auto_workbench.png");
+	/** The crafting table's panel in the game's resources; the mod has no copy of it. */
+	static final String PANEL = "minecraft:textures/gui/container/crafting_table.png";
+	private static final Identifier BACKGROUND = Identifier.parse(PANEL);
 	private static final int TEXTURE_SIZE = 256;
 	static final int WIDTH = 176;
 	static final int HEIGHT = 166;

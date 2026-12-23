@@ -18,14 +18,14 @@ import net.minecraft.world.entity.player.Inventory;
  * on the left the name, tier, discoverer and attributes in white; on the right growth (green),
  * gain (gold) and resistance (cyan), each label above its value.
  * <p>
- * The display is drawn by {@code tools/textures/ic2_crops.py} ({@code CROPNALYZER_DISPLAY}); the
- * slots are {@link CropnalyzerMenu}'s. Change both together.
+ * The sheet is the original one: the text positions below and the slots of
+ * {@link CropnalyzerMenu} fit the display and the frames it draws.
  */
 public class CropnalyzerScreen extends AbstractContainerScreen<CropnalyzerMenu> {
 	private static final Identifier BACKGROUND = GoodOldTimes.id("textures/gui/container/cropnalyzer.png");
 	private static final int TEXTURE_SIZE = 256;
-	private static final int WIDTH = 176;
-	private static final int HEIGHT = 166;
+	static final int WIDTH = 176;
+	static final int HEIGHT = 166;
 	private static final int TITLE_X = 74;
 	private static final int TITLE_Y = 11;
 	private static final int TITLE_COLOUR = 0xFF000000;
