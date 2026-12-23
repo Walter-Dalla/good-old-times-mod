@@ -1,6 +1,6 @@
 # IndustrialCraft 2: rede de EU
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.ic2.energy`, em Java puro (sem classe do jogo), testado sem abrir o jogo. As tabelas `CableType` (cabos), `StorageTier` (armazenamento) e `TransformerTier` (transformadores) são a fonte única dos números abaixo; a regra da rede fica em `EuNetwork`, a do armazenamento em `StorageBuffer` e a do transformador em `TransformerBuffer`. As receitas dos cabos e transformadores ficam em `Ic2Data.Recipes` e o que cada bloco deixa ao ser minerado em `Ic2Data.Loot`, no datagen do cliente.
 

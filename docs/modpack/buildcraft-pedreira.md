@@ -1,6 +1,6 @@
 # BuildCraft: pedreira
 
-Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-factory-3.1.5/` (a pedreira e o braço) e `buildcraft-client-A-core-3.1.5/` (a planta da moldura e o robô que a monta). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-factory-3.1.5/` (a pedreira e o braço) e `buildcraft-client-A-core-3.1.5/` (a planta da moldura e o robô que a monta). Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.buildcraft.factory`, em Java puro (sem classe do jogo), testado sem abrir o jogo: `QuarryArea` (a caixa, a moldura, os chunks), `QuarryFrameBuild` (a fase da moldura), `QuarryScan` (o próximo bloco a cavar), `QuarryArm` (o braço e o ciclo de escavação) e `DigKind` (como cada bloco é tratado). O reservatório de MJ é o `MjBuffer` de `docs/modpack/buildcraft-energia.md`. No mundo: `QuarryBlock` e `QuarryBlockEntity` (a pedreira, que liga essas regras ao nível) e `FrameBlock` (a moldura), em `com.goodoldtimes.buildcraft`.
 

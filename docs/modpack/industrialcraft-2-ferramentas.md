@@ -1,6 +1,6 @@
 # IndustrialCraft 2: ferramentas
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado. A carga dos itens elétricos (carregar, descarregar, gastar, nível) está em `docs/modpack/industrialcraft-2-itens.md`; as armaduras, em `docs/modpack/industrialcraft-2-armaduras.md`.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`. A carga dos itens elétricos (carregar, descarregar, gastar, nível) está em `docs/modpack/industrialcraft-2-itens.md`; as armaduras, em `docs/modpack/industrialcraft-2-armaduras.md`.
 
 Código: pacote `com.goodoldtimes.ic2.item`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `WrenchRule` decide o que um clique da chave inglesa faz, `ScannerRule` faz a conta dos scanners, `LaserRule` guarda os sete modos do laser e o passo do raio, `SaberRule` os gastos do sabre nano. O lado do mundo (itens, entidade do raio, blocos que respondem à chave) usa essas classes e não repete nenhum número.
 

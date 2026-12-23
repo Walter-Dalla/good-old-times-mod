@@ -1,6 +1,6 @@
 # BuildCraft: moldes, plantas e o construtor
 
-Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-A-core-3.1.5/` (o modelo da planta, as listas de construção, o robô) e `buildcraft-client-B-builders-3.1.5/` (a mesa do arquiteto e o construtor). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-A-core-3.1.5/` (o modelo da planta, as listas de construção, o robô) e `buildcraft-client-B-builders-3.1.5/` (a mesa do arquiteto e o construtor). Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.buildcraft.builders`, em Java puro (sem classe do jogo), testado sem abrir o jogo: `Blueprint` (o modelo: caixa, células, âncora, giro), `BlueprintBuild` (as listas do construtor, nos modos molde e planta) e `BuildRobot` (a fila e o ritmo do robô). O tipo da célula é genérico: a camada pura nunca vê um bloco; a camada do jogo fornece células que levam o estado do bloco, os dados inteiros da entidade de bloco e os requisitos guardados.
 

@@ -1,6 +1,6 @@
 # IndustrialCraft 2: armaduras
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/` (abaixo, `R`). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado. A carga dos itens elétricos (EU guardada no item, nível, limite de transferência) está em `docs/modpack/industrialcraft-2-itens.md`.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/` (abaixo, `R`). Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`. A carga dos itens elétricos (EU guardada no item, nível, limite de transferência) está em `docs/modpack/industrialcraft-2-itens.md`.
 
 Código: pacote `com.goodoldtimes.ic2.item`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `ArmorRule` faz a conta da armadura elétrica e das botas de borracha, `JetpackRule` um tick de voo dos jetpacks e `QuantumRule` os efeitos do traje quântico, com o estado de cada jogador num objeto que quem chama cria e descarta. O lado do mundo (itens, gancho de dano, teclas) usa essas classes e não repete nenhum número.
 

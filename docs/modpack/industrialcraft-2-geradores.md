@@ -1,6 +1,6 @@
 # IndustrialCraft 2: geradores
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado. A rede de EU que recebe a energia está em `docs/modpack/industrialcraft-2.md`.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`. A rede de EU que recebe a energia está em `docs/modpack/industrialcraft-2.md`.
 
 Código: pacote `com.goodoldtimes.ic2.generator`, em Java puro (sem classe do jogo), testado sem abrir o jogo. A tabela `GeneratorKind` é a fonte única dos números abaixo; o tique comum fica em `GeneratorBuffer`, a aparência acesa dos geradores lentos em `ActivityMeter`, e a regra de combustível de cada gerador numa classe própria, citada na sua seção.
 

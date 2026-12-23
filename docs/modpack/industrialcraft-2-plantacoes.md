@@ -1,6 +1,6 @@
 # IndustrialCraft 2: plantações
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.ic2.crop`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `CropCard` é uma espécie, `CropSpecies` a lista delas, `CropState` o que uma estaca guarda, `CropSite` o mundo em volta da estaca (o bloco implementa), `CropRule` a regra comum e `CrossingRule` o cruzamento. Os itens são nomeados pelo id (`minecraft:wheat`, `good-old-times:hops`).
 

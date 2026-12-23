@@ -1,6 +1,6 @@
 # IndustrialCraft 2: mineração
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado. Os scanners e o valor de cada minério estão em `docs/modpack/industrialcraft-2-ferramentas.md` § Scanners.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`. Os scanners e o valor de cada minério estão em `docs/modpack/industrialcraft-2-ferramentas.md` § Scanners.
 
 Código: pacote `com.goodoldtimes.ic2.device`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `MinerRule` faz o tick do minerador e pergunta ao mundo por `MinerSite`; `PumpRule` faz o tick da bomba e pergunta ao mundo por `PumpRule.Site`. O lado do mundo (blocos, entidades de bloco, telas) usa essas classes e não repete nenhum número.
 

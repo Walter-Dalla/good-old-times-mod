@@ -1,6 +1,6 @@
 # Advanced Machines: comportamento recriado
 
-Fonte: **Advanced Machines 4.1**, complemento do IndustrialCraft 2 1.95b, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/AdvancedMachines_4.1_client/`, com a configuração do pacote em `.reference/ftb-retro/original/config/IC2AdvancedMachine.cfg` (nomes e sons iguais aos padrões do código). Este documento descreve as regras com as nossas palavras; nada do código, das texturas, dos sons ou dos textos originais foi copiado.
+Fonte: **Advanced Machines 4.1**, complemento do IndustrialCraft 2 1.95b, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/AdvancedMachines_4.1_client/`, com a configuração do pacote em `.reference/ftb-retro/original/config/IC2AdvancedMachine.cfg` (nomes e sons iguais aos padrões do código). Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.advancedmachines`. As regras são Java puro, sem classe do jogo: `AdvancedKind` (as três máquinas), `AdvancedBuffer` (energia), `SpinRule` (o tick da rotação) e `RotarySupplement` (o suplemento do macerador rotativo). O lado do mundo usa essas classes e não repete nenhum número.
 

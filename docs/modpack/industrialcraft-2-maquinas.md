@@ -1,6 +1,6 @@
 # IndustrialCraft 2: máquinas
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado. A rede de EU, os cabos, o armazenamento e os transformadores estão em `docs/modpack/industrialcraft-2.md`.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`. A rede de EU, os cabos, o armazenamento e os transformadores estão em `docs/modpack/industrialcraft-2.md`.
 
 Código: pacote `com.goodoldtimes.ic2.machine`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `MachineKind` é a fonte única da tabela das máquinas elétricas; `Upgrades` faz a conta das melhorias, `MachineBuffer` guarda a energia de uma máquina e `ProcessCycle` roda o ciclo comum. As máquinas que fogem do ciclo comum têm cada uma a sua regra: `IronFurnaceRule`, `InductionRule`, `CannerRule`, `ElectrolyzerRule`, `MassFabricatorRule` e `RecyclerRule`. `VoltageTier` dá o rótulo do nível de tensão. O lado do mundo (blocos, espaços, telas) usa essas classes e não repete nenhum número.
 

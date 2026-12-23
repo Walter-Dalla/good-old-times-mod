@@ -1,6 +1,6 @@
 # BuildCraft: marcos
 
-Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-builders-3.1.5/` (o marco de terreno e o marco de caminho) e `buildcraft-client-A-core-3.1.5/` (a ordem da busca em raio). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-builders-3.1.5/` (o marco de terreno e o marco de caminho) e `buildcraft-client-A-core-3.1.5/` (a ordem da busca em raio). Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.buildcraft.builders`, em Java puro (sem classe do jogo), testado sem abrir o jogo: `Box` (uma caixa de blocos, cantos inclusos), `MarkerLinks` (o grupo de marcos de terreno e a caixa que ele dá) e `PathLinks` (as ligações de um marco de caminho e o caminho que elas formam).
 
