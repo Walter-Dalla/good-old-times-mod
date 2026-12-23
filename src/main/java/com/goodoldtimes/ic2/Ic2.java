@@ -168,13 +168,17 @@ public final class Ic2 {
 		return STORAGE_ITEMS.get(tier);
 	}
 
-	/** The electric blocks of 1.2.5: hardness 1.5, metal, dropped only when mined with a pickaxe. */
+	/**
+	 * The electric blocks of 1.2.5: hardness 1.5, metal, dropped only when mined with a pickaxe;
+	 * solid on every side, but no redstone passes through them.
+	 */
 	private static BlockBehaviour.Properties machineProperties() {
 		return BlockBehaviour.Properties.of()
 				.mapColor(MapColor.METAL)
 				.strength(1.5F)
 				.sound(BlockSoundSets.METAL)
-				.requiresCorrectToolForDrops();
+				.requiresCorrectToolForDrops()
+				.isRedstoneConductor((state, level, pos) -> false);
 	}
 
 	/**
