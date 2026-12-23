@@ -138,7 +138,7 @@ A lata vazia (`fuel_can`) empilha até 64 e só serve de recipiente. A lata chei
 | botas de bronze | 2 | 195 | 9 |
 | colete composto | 6 | 800 | 12 |
 
-São armaduras comuns (o passo de armadura do jogo) e armadura de metal. O bronze é, em números, a armadura de ferro.
+São armaduras comuns (o passo de armadura do jogo, salvo quando outra peça do IC2 vestida traz o passo dela: § Combinação das peças) e armadura de metal. O bronze é, em números, a armadura de ferro.
 
 A 1.2.5 não tinha bigorna; aqui o bronze se conserta com `#c:ingots/bronze` e o colete composto com liga avançada. Nenhuma peça deste documento faz som ao ser vestida (ver "Sons"). A aparência vestida é um arquivo `assets/good-old-times/equipment/<aparência>.json` escrito pelo datagen (`Ic2ArmorData`), com as camadas em `textures/entity/equipment/humanoid/` e, para quem tem calças, `humanoid_leggings/`.
 
