@@ -43,8 +43,8 @@ import org.jspecify.annotations.Nullable;
  * <ul>
  * <li>while it has a box, the box's twelve edges as striped lasers (the filler's and the quarry
  * outline's, {@link MarkRenderer#boxLines}), unlit;</li>
- * <li>while it follows a path, a striped line from the centre of each point to the centre of the
- * next ({@link BuilderBlockEntity#path()}), unlit;</li>
+ * <li>while it follows a path, a line in {@code path_stripes.png} from the centre of each point to
+ * the centre of the next ({@link BuilderBlockEntity#path()}), unlit;</li>
  * <li>while a build is under way, the robot, a cube in {@code builder_robot.png} drifting inside
  * the box on a path of its own (the quarry robot's, {@link QuarryRenderGeometry#robot}: cosmetic,
  * on the client clock), and, while it has a target, its energy laser from the robot to the target
@@ -60,36 +60,34 @@ import org.jspecify.annotations.Nullable;
  */
 public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, BuilderRenderer.State> {
 	private static final Identifier STRIPES = GoodOldTimes.id("textures/entity/factory/laser_stripes.png");
+	private static final Identifier PATH_STRIPES = GoodOldTimes.id("textures/entity/factory/path_stripes.png");
 	private static final Identifier ROBOT = GoodOldTimes.id("textures/entity/factory/builder_robot.png");
 	private static final Identifier[] ENERGY_LASERS = {laser(1), laser(2), laser(3), laser(4)};
-	/** Size of the energy laser's texture, in pixels. */
-	private static final int ENERGY_SHEET_WIDTH = 64;
-	private static final int ENERGY_SHEET_HEIGHT = 32;
-	/** Size of the stripes' texture, in pixels. */
-	private static final int STRIPES_SHEET = 16;
+	/** Size of the textures of the energy laser and of the path, in pixels. */
+	private static final int SHEET_WIDTH = 64;
+	private static final int SHEET_HEIGHT = 32;
 	/** Shortest last piece of a line drawn. */
 	private static final float MIN_REST = 1.0e-4F;
 
-	private final ModelPart energyBeam;
-	private final ModelPart stripedBeam;
+	private final ModelPart beam;
 	/** The laser's power while each builder has its robot. Weak: a builder that leaves the world takes its own with it. */
 	private final Map<BuilderBlockEntity, PowerAverage> averages = new WeakHashMap<>();
 
 	public BuilderRenderer(BlockEntityRendererProvider.Context context) {
-		this.energyBeam = beam(ENERGY_SHEET_WIDTH, ENERGY_SHEET_HEIGHT);
-		this.stripedBeam = beam(STRIPES_SHEET, STRIPES_SHEET);
+		this.beam = beam();
 	}
 
-	private static Identifier laser(int level) {
+	/** The energy laser's texture, 1 (weakest) to 4. */
+	static Identifier laser(int level) {
 		return GoodOldTimes.id("textures/entity/silicon/energy_laser_" + level + ".png");
 	}
 
 	/** One block of laser along +x, one pixel thick, centred on the x axis. */
-	private static ModelPart beam(int sheetWidth, int sheetHeight) {
+	static ModelPart beam() {
 		MeshDefinition mesh = new MeshDefinition();
 		mesh.getRoot().addOrReplaceChild("beam", CubeListBuilder.create().texOffs(0, 0).addBox(0.0F, -0.5F, -0.5F, 16.0F, 1.0F, 1.0F),
 				PartPose.ZERO);
-		return LayerDefinition.create(mesh, sheetWidth, sheetHeight).bakeRoot();
+		return LayerDefinition.create(mesh, SHEET_WIDTH, SHEET_HEIGHT).bakeRoot();
 	}
 
 	/** The laser's power in a tick with {@code queued} actions: the queue's fill times four. */
@@ -156,8 +154,8 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 		}
 	}
 
-	/** Centre of the cell, relative to the builder. */
-	private static Vec3 centre(Cell cell, BlockPos pos) {
+	/** Centre of the cell, relative to the block entity at {@code pos}. */
+	static Vec3 centre(Cell cell, BlockPos pos) {
 		return new Vec3(cell.x() - pos.getX() + 0.5, cell.y() - pos.getY() + 0.5, cell.z() - pos.getZ() + 0.5);
 	}
 
@@ -170,14 +168,14 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
 		boxes(collector, poseStack, STRIPES, state.lasers);
 		boxes(collector, poseStack, ROBOT, state.robot);
-		RenderType stripes = RenderTypes.entitySolid(STRIPES);
+		RenderType stripes = RenderTypes.entitySolid(PATH_STRIPES);
 		for (Vec3[] line : state.path) {
-			line(collector, poseStack, stripedBeam, stripes, line[0], line[1]);
+			line(collector, poseStack, beam, stripes, line[0], line[1]);
 		}
 		Vec3 from = state.beamFrom;
 		Vec3 to = state.beamTo;
 		if (from != null && to != null) {
-			line(collector, poseStack, energyBeam, RenderTypes.entitySolid(ENERGY_LASERS[state.energyLevel]), from, to);
+			line(collector, poseStack, beam, RenderTypes.entitySolid(ENERGY_LASERS[state.energyLevel]), from, to);
 		}
 	}
 
@@ -193,7 +191,7 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 	}
 
 	/** The laser model from {@code from} to {@code to}, turned as the old laser: about y, then about z. */
-	private static void line(SubmitNodeCollector collector, PoseStack poseStack, ModelPart beam, RenderType renderType, Vec3 from, Vec3 to) {
+	static void line(SubmitNodeCollector collector, PoseStack poseStack, ModelPart beam, RenderType renderType, Vec3 from, Vec3 to) {
 		Vec3 along = to.subtract(from);
 		double length = along.length();
 		if (length < 1.0e-6) {

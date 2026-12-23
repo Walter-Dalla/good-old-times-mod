@@ -7,7 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
+import com.goodoldtimes.buildcraft.energy.MjBuffer;
+import com.goodoldtimes.buildcraft.factory.DigKind;
 import com.goodoldtimes.buildcraft.factory.QuarryArea;
+import com.goodoldtimes.buildcraft.factory.QuarryFrameBuild;
+import com.goodoldtimes.buildcraft.silicon.PowerAverage;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -84,6 +88,47 @@ class QuarryRenderGeometryTest {
 			}
 			last = at;
 		}
+	}
+
+	/** One frame action every 18 ticks (25 MJ, so 1.39 MJ a tick) keeps the laser at the one texture the renderer draws; twice that does not. */
+	@Test
+	void theRobotsLaserStaysAtItsWeakestOnAFewEngines() {
+		assertEquals(0, strongestLaser(18));
+		assertTrue(strongestLaser(9) > 0);
+	}
+
+	/** The highest energy laser index of a frame phase in empty air whose store gets the MJ of one action every {@code period} ticks. */
+	private static int strongestLaser(int period) {
+		QuarryFrameBuild.Cells air = new QuarryFrameBuild.Cells() {
+			@Override
+			public DigKind kind(int x, int y, int z) {
+				return DigKind.SOFT;
+			}
+
+			@Override
+			public boolean isFrame(int x, int y, int z) {
+				return false;
+			}
+
+			@Override
+			public boolean isAir(int x, int y, int z) {
+				return true;
+			}
+		};
+		QuarryFrameBuild build = new QuarryFrameBuild(BOX);
+		MjBuffer store = new MjBuffer(25, 25, 25, 7000, 0, 1);
+		PowerAverage average = new PowerAverage();
+		int strongest = 0;
+		for (int tick = 0; !build.done(); tick++) {
+			if (tick % period == 0) {
+				store.setStored(store.stored() + QuarryFrameBuild.ACTION_ENERGY);
+			}
+			store.tick(tick, () -> build.work(store, air));
+			build.tick(air);
+			average.push(BuilderRenderer.power(build.queued().size()));
+			strongest = Math.max(strongest, BuilderRenderer.energyLevel(average.mean()));
+		}
+		return strongest;
 	}
 
 	@Test
