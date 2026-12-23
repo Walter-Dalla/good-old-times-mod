@@ -59,7 +59,8 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>The player's frame is left as it would be without the view: during a capture the game's section grid
  * stays centred on the player ({@code PortalViewSectionGridMixin}) and its section visibility is not
- * rebuilt, so an image holds the terrain sections the player's grid and visibility hold. A capture that
+ * rebuilt, so an image holds the terrain sections the player's grid and visibility hold; its water and glass
+ * keep the order sorted for the player ({@code PortalViewSortMixin}). A capture that
  * throws is logged and switches the view off until the game is started again.
  *
  * <p>What is kept, and until when:

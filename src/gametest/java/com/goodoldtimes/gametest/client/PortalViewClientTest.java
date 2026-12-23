@@ -32,6 +32,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
 import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
+import net.minecraft.client.renderer.chunk.TranslucencyPointOfView;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -102,6 +104,20 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	private static final double WALK_STEP = 0.5;
 	/** Ticks at each step: the hand's sway and the game's own visibility search end within them. */
 	private static final int STEP_TICKS = 12;
+	/**
+	 * The glass scene, in one section (x 0..15, y 64..79, z 160..175): from the player to the north two black
+	 * panes, two white ones with water on the floor between them, and a stone wall with the blue portal beside the
+	 * panes. The exit is two sections farther north and looks south, at the panes' other side: sorted for it, the white
+	 * panes come over the black ones.
+	 */
+	private static final BlockPos GLASS = new BlockPos(3, 65, 169);
+	private static final double GLASS_WALK_FROM = 4.5;
+	private static final int GLASS_WALK_STEPS = 17;
+	private static final double GLASS_WALK_Z = 173.5;
+	/** Pictures taken with the player still. */
+	private static final int STILL_PICTURES = 20;
+	/** Per channel: more than the water's own movement, less than the panes in the wrong order. */
+	private static final int GLASS_GAP = 40;
 	/** The last frames of a count, in which no section may be waiting to be built. */
 	private static final int IDLE_FRAMES = 100;
 	/** G2: margin around the portal's rectangle, rows of the hotbar, gap per channel, share of differing pixels. */
@@ -168,10 +184,37 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		}
 	}
 
+	/** How the section of the panes was sorted, in the player's frames. */
+	private static final class Sorting {
+		private int frames;
+		/** Frames that drew it in an order made for a camera in another section. */
+		private int other;
+		/** Frames with another sort on its way. */
+		private int pending;
+
+		private void add(Minecraft client) {
+			frames++;
+			SectionRenderDispatcher.RenderSection section = client.levelRenderer.viewArea().getRenderSectionAt(GLASS);
+			Vec3 camera = client.gameRenderer.mainCamera().position();
+			if (section.getSectionMesh().isDifferentPointOfView(TranslucencyPointOfView.of(camera, section.getSectionNode()))) {
+				other++;
+			}
+			if (section.transparencyResortingScheduled()) {
+				pending++;
+			}
+		}
+
+		@Override
+		public String toString() {
+			return frames + " frames, " + other + " in another camera's order, " + pending + " with a sort pending";
+		}
+	}
+
 	/** Counted on the render thread: the player's frames that drew the world, and the drawings for the view. */
 	private static volatile long playerFrames;
 	private static volatile long captures;
 	private static volatile @Nullable Sections sections;
+	private static volatile @Nullable Sorting sorting;
 
 	/** Every measured value, in the order measured, written as {@code VIEW name=value}. */
 	private final Map<String, String> results = new LinkedHashMap<>();
@@ -215,6 +258,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 			farPortal(context, world, scene);
 			hiddenPortalIsNotRedrawn(context, world, scene);
 			flatGroundShowsTheView(context, world);
+			translucentSteadyWithTheView(context, world);
 			mainSectionsSteadyBehindWalls(context, world);
 			open(world, scene.origin().offset(BLUE_HIT), PortalColour.BLUE, Direction.SOUTH);
 			open(world, scene.origin().offset(ORANGE_HIT), PortalColour.ORANGE, Direction.SOUTH);
@@ -235,6 +279,10 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		Sections counting = sections;
 		if (counting != null) {
 			counting.add(client);
+		}
+		Sorting sorted = sorting;
+		if (sorted != null) {
+			sorted.add(client);
 		}
 	}
 
@@ -453,6 +501,80 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.options.renderDistance().set(distance));
 	}
 
+	/**
+	 * Water and stained glass near the player keep the order made for the player: with the view on, as with it
+	 * off, no frame shows the order of another camera nor sorts again while the player stands still, and the
+	 * pictures are the same outside the portal, with the player still and then walking.
+	 */
+	private void translucentSteadyWithTheView(ClientGameTestContext context, TestSingleplayerContext world) {
+		load(world, 0, 128, 15, 175);
+		fill(world, new BlockPos(0, 63, 160), new BlockPos(15, 64, 175), "stone");
+		fill(world, new BlockPos(2, 65, 163), new BlockPos(14, 70, 163), "stone");
+		fill(world, new BlockPos(3, 64, 165), new BlockPos(10, 64, 166), "water");
+		fill(world, new BlockPos(3, 65, 164), new BlockPos(10, 68, 164), "white_stained_glass");
+		fill(world, new BlockPos(3, 65, 167), new BlockPos(10, 68, 167), "white_stained_glass");
+		fill(world, GLASS, GLASS.offset(7, 3, 0), "black_stained_glass");
+		fill(world, GLASS.offset(0, 0, 2), GLASS.offset(7, 3, 2), "black_stained_glass");
+		fill(world, new BlockPos(7, 65, 140), new BlockPos(9, 67, 140), "stone");
+		open(world, new BlockPos(8, 66, 140), PortalColour.ORANGE, Direction.SOUTH);
+		Portal portal = open(world, new BlockPos(13, 66, 163), PortalColour.BLUE, Direction.SOUTH);
+		Vec3 middle = new Vec3(8.5, GLASS.getY(), GLASS_WALK_Z);
+
+		standAt(context, world, middle, 180.0F, 0.0F);
+		Sorting stillOff = countSorting(context, false);
+		Step off = step(context, portal, "glass-off", middle, 180.0F);
+		long before = captures;
+		Sorting stillOn = countSorting(context, true);
+		double still = 0.0;
+		for (int i = 0; i < STILL_PICTURES; i++) {
+			still = Math.max(still, difference(off, step(context, portal, "glass-on-" + i, middle, 180.0F), GLASS_GAP));
+		}
+		long drawn = captures - before;
+
+		List<Step> walkOff = glassWalk(context, portal, false);
+		Sorting moving = new Sorting();
+		context.runOnClient(client -> PortalView.setEnabled(true));
+		waitFrames(context, VIEW_FRAMES);
+		sorting = moving;
+		List<Step> walkOn = glassWalk(context, portal, true);
+		sorting = null;
+		double walked = 0.0;
+		for (int i = 0; i < walkOff.size(); i++) {
+			walked = Math.max(walked, difference(walkOff.get(i), walkOn.get(i), GLASS_GAP));
+		}
+		check("translucentSteadyWithTheView", stillOff.other == 0 && stillOff.pending == 0 && stillOn.other == 0 && stillOn.pending == 0
+				&& moving.other == 0 && still <= MAX_DIFFERENT && walked <= MAX_DIFFERENT && drawn >= SECTION_FRAMES,
+				String.format(Locale.ROOT, "still off: %s; still on: %s; walking on: %s; most pixels still=%.5f walking=%.5f; captures=%d", stillOff,
+						stillOn, moving, still, walked, drawn));
+	}
+
+	private static Sorting countSorting(ClientGameTestContext context, boolean view) {
+		context.runOnClient(client -> PortalView.setEnabled(view));
+		waitFrames(context, VIEW_FRAMES);
+		Sorting counting = new Sorting();
+		sorting = counting;
+		waitFrames(context, SECTION_FRAMES);
+		sorting = null;
+		return counting;
+	}
+
+	private static List<Step> glassWalk(ClientGameTestContext context, Portal portal, boolean view) {
+		context.runOnClient(client -> PortalView.setEnabled(view));
+		List<Step> steps = new ArrayList<>();
+		for (int i = 0; i < GLASS_WALK_STEPS; i++) {
+			Vec3 feet = new Vec3(GLASS_WALK_FROM + i * WALK_STEP, GLASS.getY(), GLASS_WALK_Z);
+			steps.add(step(context, portal, "glass-walk-" + i, feet, 180.0F));
+		}
+		return steps;
+	}
+
+	/** Share of the pixels that differ between two pictures by more than {@code gap}, outside the portal of both. */
+	private static double difference(Step a, Step b, int gap) {
+		int[] rect = {Math.min(a.portal[0], b.portal[0]), Math.min(a.portal[1], b.portal[1]), Math.max(a.portal[2], b.portal[2]),
+				Math.max(a.portal[3], b.portal[3])};
+		return compare(a.image, b.image, rect, gap).fraction();
+	}
+
 	/** What one step of the player drew: the sections frame by frame, the picture at its end, the portal in it. */
 	private record Step(String name, Sections counted, int settled, BufferedImage image, int[] portal) {
 	}
@@ -473,9 +595,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		for (int i = 0; i < off.size(); i++) {
 			Step a = off.get(i);
 			Step b = on.get(i);
-			int[] rect = {Math.min(a.portal[0], b.portal[0]), Math.min(a.portal[1], b.portal[1]), Math.max(a.portal[2], b.portal[2]),
-					Math.max(a.portal[3], b.portal[3])};
-			double fraction = compare(a.image, b.image, rect).fraction();
+			double fraction = difference(a, b, PIXEL_GAP);
 			most = Math.max(most, fraction);
 			if (b.settled < a.settled || b.counted.min < a.counted.min || b.counted.changes > a.counted.changes + 1
 					|| fraction > MAX_DIFFERENT) {
@@ -615,8 +735,8 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		waitFrames(context, VIEW_FRAMES);
 		BufferedImage on = read(context.takeScreenshot(TestScreenshotOptions.of("g2-on").withDeltaTicks(1.0F)));
 		int[] rect = portalRectangle(context, scene.blue(), off.getWidth(), off.getHeight());
-		Difference control = compare(off, offAgain, rect);
-		Difference view = compare(off, on, rect);
+		Difference control = compare(off, offAgain, rect, PIXEL_GAP);
+		Difference view = compare(off, on, rect, PIXEL_GAP);
 		check("g2", view.fraction() <= Math.max(MAX_DIFFERENT, control.fraction()) && view.hotbarSame(), "view=" + view + " control=" + control);
 		context.runOnClient(client -> PortalView.setEnabled(false));
 	}
@@ -629,7 +749,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		}
 	}
 
-	private static Difference compare(BufferedImage off, BufferedImage on, int[] rect) {
+	private static Difference compare(BufferedImage off, BufferedImage on, int[] rect, int gap) {
 		int outside = 0;
 		int differ = 0;
 		boolean hotbarSame = true;
@@ -643,7 +763,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 					continue;
 				}
 				outside++;
-				if (channelGap(off.getRGB(x, y), on.getRGB(x, y)) > PIXEL_GAP) {
+				if (channelGap(off.getRGB(x, y), on.getRGB(x, y)) > gap) {
 					differ++;
 				}
 			}

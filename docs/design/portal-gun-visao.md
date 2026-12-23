@@ -74,7 +74,20 @@ G5 de novo, com um par na tela (llvmpipe/OpenGL no WSL, só informativo): 9,2 ms
 | Sem `isFrustumCaptured` | 7 | 5 a 6 | não medido |
 | Sem o mixin da grade | 7 | 6 | 32 de 49 posições diferem, até 1,1% dos pixels |
 
-O dono viu o terreno piscar durante os testes. As duas últimas rodadas antes do aviso eram as sem proteção, em que faltava terreno de fato; no código completo o defeito não apareceu. O teste é num mundo plano, sem água nem vidro, com desenho por software: falta confirmar no Windows.
+O dono viu o terreno piscar durante os testes. As duas últimas rodadas antes do aviso eram as sem proteção, em que faltava terreno de fato: é a causa provável do que ele viu, não provada. A revisão achou depois outro defeito, este no código que parecia completo: a ordem da água e do vidro, abaixo. Os testes rodam com desenho por software, num mundo plano: falta confirmar no Windows.
+
+### Água e vidro
+
+O jogo desenha água, vidro e gelo do mais longe para o mais perto e guarda um só lugar de câmera para essa ordem. A captura trocava esse lugar a cada quadro, e o jogador via a ordem feita para a outra câmera. `PortalViewSortMixin` faz a captura não mexer nela.
+
+`translucentSteadyWithTheView` põe vidro preto, vidro branco e água perto do jogador, com a saída em outra seção, do lado oposto:
+
+| Código | Parado: quadros com a ordem da outra câmera | Andando | Pixels que mudam |
+|---|---|---|---|
+| Completo | 0 de 201 | 0 de 510 | até 0,01% |
+| Sem `PortalViewSortMixin` | 100 de 200 | 236 de 488 | 22% parado, 27% andando |
+
+O preço, aceito: dentro da imagem do portal, água e vidro ficam na ordem do jogador, que pode estar errada para quem olha da saída.
 
 ### Como ler a linha do log
 
