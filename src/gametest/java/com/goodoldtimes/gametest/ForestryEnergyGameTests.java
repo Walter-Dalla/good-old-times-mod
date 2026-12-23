@@ -5,6 +5,7 @@ import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
+import com.goodoldtimes.core.FluidContainers;
 import com.goodoldtimes.forestry.ElectricalEngineBlockEntity;
 import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.forestry.ForestryEnergy;
@@ -23,6 +24,7 @@ import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.StorageTier;
@@ -46,6 +48,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -66,6 +69,62 @@ public class ForestryEnergyGameTests {
 	private static final int WARM_UP = 5;
 	/** Ticks between the two energy readings. */
 	private static final int MEASURED = 10;
+
+	/** Each container says which liquid it holds and how much, a pile as one item of it; a bottle holds a third of a bucket, a stick nothing. */
+	@GameTest
+	public void fluidContainersReadBucketCanAndBottle(GameTestHelper helper) {
+		checkHeld(helper, new ItemStack(Items.WATER_BUCKET), Fluids.WATER, FluidConstants.BUCKET);
+		checkHeld(helper, new ItemStack(Items.LAVA_BUCKET), Fluids.LAVA, FluidConstants.BUCKET);
+		checkHeld(helper, filled(ForestryContainers.CAN, ForestryFluids.BIOMASS, 5), ForestryFluids.BIOMASS, FluidConstants.BUCKET);
+		checkHeld(helper, new ItemStack(Ic2Materials.WATER_CELL, 2), Fluids.WATER, FluidConstants.BUCKET);
+		checkHeld(helper, new ItemStack(Ic2Materials.LAVA_CELL), Fluids.LAVA, FluidConstants.BUCKET);
+		checkHeld(helper, PotionContents.createItemStack(Items.POTION, Potions.WATER), Fluids.WATER, FluidConstants.BOTTLE);
+		for (ItemStack none : new ItemStack[] {new ItemStack(Items.STICK), new ItemStack(Items.BUCKET), ItemStack.EMPTY}) {
+			check(helper, FluidContainers.held(none) == null, none + " holds " + FluidContainers.held(none));
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Emptied of exactly what it holds, a container leaves its empty form and the stack asked about
+	 * stays as it was; asked for another liquid or another amount it gives nothing.
+	 */
+	@GameTest
+	public void fluidContainersDrainToTheEmptyContainer(GameTestHelper helper) {
+		ItemStack cans = filled(ForestryContainers.CAN, ForestryFluids.BIOMASS, 3);
+		checkDrained(helper, new ItemStack(Items.WATER_BUCKET), Fluids.WATER, Items.BUCKET);
+		checkDrained(helper, new ItemStack(Items.LAVA_BUCKET), Fluids.LAVA, Items.BUCKET);
+		checkDrained(helper, cans, ForestryFluids.BIOMASS, ForestryContainers.CAN);
+		checkDrained(helper, new ItemStack(Ic2Materials.WATER_CELL), Fluids.WATER, Ic2Materials.EMPTY_CELL);
+		checkDrained(helper, new ItemStack(Ic2Materials.LAVA_CELL), Fluids.LAVA, Ic2Materials.EMPTY_CELL);
+		check(helper, cans.getCount() == 3 && cans.is(ForestryContainers.filled(ForestryContainers.CAN, ForestryFluids.BIOMASS)),
+				"the cans asked about became " + cans);
+		ItemStack water = new ItemStack(Items.WATER_BUCKET);
+		check(helper, FluidContainers.drained(water, Fluids.LAVA, FluidConstants.BUCKET) == null, "a water bucket gave lava");
+		check(helper, FluidContainers.drained(water, Fluids.WATER, FluidConstants.BUCKET / 2) == null, "a bucket gave half");
+		check(helper, FluidContainers.drained(water, Fluids.WATER, 2 * FluidConstants.BUCKET) == null, "a bucket gave two");
+		check(helper, FluidContainers.drained(PotionContents.createItemStack(Items.POTION, Potions.WATER), Fluids.WATER,
+				FluidConstants.BUCKET) == null, "a bottle gave a bucket");
+		check(helper, FluidContainers.drained(new ItemStack(Items.STICK), Fluids.WATER, FluidConstants.BUCKET) == null, "a stick gave water");
+		ItemStack rest = FluidContainers.poured(cans, ForestryFluids.BIOMASS, FluidConstants.BUCKET);
+		check(helper, rest != null && rest.is(cans.getItem()) && rest.getCount() == 2, "three cans poured once left " + rest);
+		helper.succeed();
+	}
+
+	private static void checkHeld(GameTestHelper helper, ItemStack stack, Fluid fluid, long droplets) {
+		FluidContainers.Held held = FluidContainers.held(stack);
+		check(helper, held != null && held.fluid() == fluid && held.droplets() == droplets, stack + " holds " + held);
+	}
+
+	/** One bucket of {@code fluid} out of {@code stack} leaves one {@code empty}, also when asked inside a transaction. */
+	private static void checkDrained(GameTestHelper helper, ItemStack stack, Fluid fluid, Item empty) {
+		ItemStack left = FluidContainers.drained(stack, fluid, FluidConstants.BUCKET);
+		check(helper, left != null && left.is(empty) && left.getCount() == 1, stack + " left " + left);
+		try (Transaction transaction = Transaction.openOuter()) {
+			ItemStack inside = FluidContainers.drained(stack, fluid, FluidConstants.BUCKET);
+			check(helper, inside != null && inside.is(empty), stack + " left " + inside + " inside a transaction");
+		}
+	}
 
 	/** An engine placed with no receiver around points west, and so does its rule. */
 	@GameTest
