@@ -182,62 +182,107 @@ class ForestryBeeProductsDataTest {
 		}
 	}
 
-	/** Recipe id, the whole file. */
-	static Stream<Arguments> recipes() {
+	/** Bench recipe id, the whole file: the shapes of the original's crafting table. */
+	static Stream<Arguments> benchRecipes() {
 		return Stream.of(
-				Arguments.of("pulsating_mesh", "{\"result\": {\"id\": \"good-old-times:pulsating_mesh\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"P P\", \" P \", \"P P\"], \"key\": {\"P\": \"good-old-times:pulsating_propolis\"}}"));
+				Arguments.of("pulsating_mesh", "{\"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"P P\", \" P \", \"P P\"], "
+						+ "\"key\": {\"P\": \"good-old-times:pulsating_propolis\"}, \"result\": {\"id\": \"good-old-times:pulsating_mesh\"}}"),
+				Arguments.of("wax_capsule", "{\"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"WWW\"], "
+						+ "\"key\": {\"W\": \"good-old-times:beeswax\"}, \"result\": {\"id\": \"good-old-times:wax_capsule\", \"count\": 2}}"),
+				Arguments.of("refractory_capsule", "{\"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"WWW\"], "
+						+ "\"key\": {\"W\": \"good-old-times:refractory_wax\"}, \"result\": {\"id\": \"good-old-times:refractory_capsule\", \"count\": 2}}"),
+				Arguments.of("bituminous_peat", "{\"type\": \"minecraft:crafting_shaped\", \"pattern\": [\" A \", \"TPT\", \" A \"], "
+						+ "\"key\": {\"A\": \"good-old-times:ash\", \"T\": \"good-old-times:peat\", \"P\": \"good-old-times:propolis\"}, \"result\": {\"id\": \"good-old-times:bituminous_peat\"}}"),
+				Arguments.of("torch_from_beeswax", "{\"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"W\", \"W\", \"S\"], "
+						+ "\"key\": {\"W\": \"good-old-times:beeswax\", \"S\": \"minecraft:stick\"}, \"result\": {\"id\": \"minecraft:torch\", \"count\": 2}}"),
+				Arguments.of("slime_ball_from_propolis", "{\"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"PLP\", \"PLP\", \"PLP\"], "
+						+ "\"key\": {\"P\": \"good-old-times:propolis\", \"L\": \"good-old-times:pollen\"}, \"result\": {\"id\": \"minecraft:slime_ball\"}}"),
+				Arguments.of("glistering_melon_slice_from_honey_drop", "{\"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"DHD\", \"DMD\", \"DHD\"], "
+						+ "\"key\": {\"D\": \"good-old-times:honey_drop\", \"H\": \"good-old-times:honeydew\", \"M\": \"minecraft:melon_slice\"}, \"result\": {\"id\": \"minecraft:glistering_melon_slice\"}}"),
+				Arguments.of("string_from_silk_wisp", "{\"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"S\", \"S\", \"S\"], "
+						+ "\"key\": {\"S\": \"good-old-times:silk_wisp\"}, \"result\": {\"id\": \"minecraft:string\"}}"));
 	}
 
 	@ParameterizedTest
-	@MethodSource("recipes")
-	void recipeIsTheOneOfTheTable(String id, String json) throws IOException {
+	@MethodSource("benchRecipes")
+	void benchRecipeIsWrittenWhole(String id, String json) throws IOException {
 		assertEquals(JsonParser.parseString(json), read(DATA.resolve("good-old-times/recipe/" + id + ".json")), id);
 	}
 
-	/** Bench recipes whose result another class or the game registers: recipe id, result, how many. */
+	/**
+	 * Input, time in work steps and the products as "item chance" or "item chance count", from the
+	 * centrifuge of the original. An item without a namespace is one of the mod's.
+	 */
 	@ParameterizedTest
-	@CsvSource({"wax_capsule, good-old-times:wax_capsule, 2", "refractory_capsule, good-old-times:refractory_capsule, 2",
-			"bituminous_peat, good-old-times:bituminous_peat, 1", "torch_from_beeswax, minecraft:torch, 2",
-			"slime_ball_from_propolis, minecraft:slime_ball, 1", "glistering_melon_slice_from_honey_drop, minecraft:glistering_melon_slice, 1",
-			"string_from_silk_wisp, minecraft:string, 1"})
-	void benchRecipeMakesItsResult(String id, String result, int count) throws IOException {
-		JsonObject made = read(DATA.resolve("good-old-times/recipe/" + id + ".json")).getAsJsonObject("result");
-		assertEquals(result, made.get("id").getAsString(), id);
-		assertEquals(count, made.has("count") ? made.get("count").getAsInt() : 1, id);
+	@CsvSource(delimiter = '|', value = {
+			"honey_comb         |  20 | beeswax 100, honey_drop 90",
+			"cocoa_comb         |  20 | beeswax 100, minecraft:cocoa_beans 50",
+			"simmering_comb     |  20 | refractory_wax 100, phosphor 90",
+			"stringy_comb       |  20 | propolis 100, honey_drop 40",
+			"frozen_comb        |  20 | beeswax 80, honey_drop 70, minecraft:snowball 20, crystalline_pollen 20",
+			"dripping_comb      |  20 | honeydew 100, honey_drop 40",
+			"silky_comb         |  20 | honey_drop 100, silky_propolis 80",
+			"parched_comb       |  20 | beeswax 100, honey_drop 90",
+			"mysterious_comb    |  20 | honey_drop 40, pulsating_propolis 100",
+			"irradiated_comb    |  20 | ''",
+			"powdery_comb       |  20 | honey_drop 20, beeswax 20, minecraft:gunpowder 90",
+			"reddened_comb      |  80 | charged_drop 100 2",
+			"darkened_comb      |  80 | charged_drop 100",
+			"omega_comb         | 400 | omega_drop 100",
+			"wheaten_comb       |  20 | honey_drop 20, beeswax 20, minecraft:wheat 80",
+			"silky_propolis     |   5 | silk_wisp 50, propolis 50"})
+	void centrifugeRecipeIsWrittenWhole(String input, int time, String products) throws IOException {
+		JsonArray expected = new JsonArray();
+		for (String product : products.isEmpty() ? new String[0] : products.split(", ")) {
+			String[] parts = product.split(" ");
+			JsonObject one = new JsonObject();
+			one.addProperty("id", parts[0].contains(":") ? parts[0] : NS + parts[0]);
+			one.addProperty("chance", Integer.parseInt(parts[1]));
+			if (parts.length > 2) {
+				one.addProperty("count", Integer.parseInt(parts[2]));
+			}
+			expected.add(one);
+		}
+		JsonObject recipe = new JsonObject();
+		recipe.addProperty("type", NS + "forestry_centrifuge");
+		recipe.addProperty("ingredient", NS + input);
+		recipe.addProperty("time", time);
+		recipe.add("products", expected);
+		assertEquals(recipe, read(DATA.resolve("good-old-times/recipe/forestry_centrifuge/" + input + ".json")), input);
 	}
 
-	/** Recipe type, recipe id. */
+	/** Recipe type and id, the whole file apart from its type. The capsules have their own test. */
 	static Stream<Arguments> machineRecipes() {
 		return Stream.of(
-				Arguments.of("forestry_centrifuge", "honey_comb"),
-				Arguments.of("forestry_centrifuge", "cocoa_comb"),
-				Arguments.of("forestry_centrifuge", "simmering_comb"),
-				Arguments.of("forestry_centrifuge", "stringy_comb"),
-				Arguments.of("forestry_centrifuge", "dripping_comb"),
-				Arguments.of("forestry_centrifuge", "frozen_comb"),
-				Arguments.of("forestry_centrifuge", "silky_comb"),
-				Arguments.of("forestry_centrifuge", "parched_comb"),
-				Arguments.of("forestry_centrifuge", "mysterious_comb"),
-				Arguments.of("forestry_centrifuge", "irradiated_comb"),
-				Arguments.of("forestry_centrifuge", "powdery_comb"),
-				Arguments.of("forestry_centrifuge", "reddened_comb"),
-				Arguments.of("forestry_centrifuge", "darkened_comb"),
-				Arguments.of("forestry_centrifuge", "omega_comb"),
-				Arguments.of("forestry_centrifuge", "wheaten_comb"),
-				Arguments.of("forestry_centrifuge", "silky_propolis"),
-				Arguments.of("forestry_squeezer", "honey_drop"),
-				Arguments.of("forestry_squeezer", "honeydew"),
-				Arguments.of("forestry_squeezer", "phosphor_with_cobblestone"),
-				Arguments.of("forestry_squeezer", "phosphor_with_sand"),
-				Arguments.of("forestry_squeezer", "phosphor_with_dirt"),
-				Arguments.of("forestry_fermenter", "honeydew_with_honey"),
-				Arguments.of("forestry_carpenter", "woven_silk"));
+				Arguments.of("forestry_squeezer", "honey_drop", """
+						{"ingredients": [{"ingredient": "good-old-times:honey_drop"}], "time": 10, "fluid": "good-old-times:honey",
+						"amount": 100, "remnant": {"id": "good-old-times:propolis"}, "chance": 5}"""),
+				Arguments.of("forestry_squeezer", "honeydew", """
+						{"ingredients": [{"ingredient": "good-old-times:honeydew"}], "time": 10, "fluid": "good-old-times:honey",
+						"amount": 100}"""),
+				Arguments.of("forestry_squeezer", "phosphor_with_cobblestone", """
+						{"ingredients": [{"ingredient": "good-old-times:phosphor", "count": 2}, {"ingredient": "minecraft:cobblestone"}],
+						"time": 10, "fluid": "minecraft:lava", "amount": 1600}"""),
+				Arguments.of("forestry_squeezer", "phosphor_with_sand", """
+						{"ingredients": [{"ingredient": "good-old-times:phosphor", "count": 2}, {"ingredient": "minecraft:sand"}],
+						"time": 10, "fluid": "minecraft:lava", "amount": 2000}"""),
+				Arguments.of("forestry_squeezer", "phosphor_with_dirt", """
+						{"ingredients": [{"ingredient": "good-old-times:phosphor", "count": 2}, {"ingredient": "minecraft:dirt"}],
+						"time": 10, "fluid": "minecraft:lava", "amount": 1600}"""),
+				Arguments.of("forestry_fermenter", "honeydew_with_honey", """
+						{"ingredient": "good-old-times:honeydew", "value": 500, "modifier": 1.0, "fluid": "good-old-times:honey",
+						"result": "good-old-times:mead"}"""),
+				Arguments.of("forestry_carpenter", "woven_silk", """
+						{"pattern": ["###", "###", "###"], "key": {"#": "good-old-times:silk_wisp"},
+						"result": {"id": "good-old-times:woven_silk"}, "fluid": "minecraft:water", "amount": 500, "time": 10}"""));
 	}
 
 	@ParameterizedTest
 	@MethodSource("machineRecipes")
-	void machineRecipeIsWritten(String type, String id) throws IOException {
-		assertEquals(NS + type, read(DATA.resolve("good-old-times/recipe/" + type + "/" + id + ".json")).get("type").getAsString(), id);
+	void machineRecipeIsWrittenWhole(String type, String id, String json) throws IOException {
+		JsonObject expected = JsonParser.parseString(json).getAsJsonObject();
+		expected.addProperty("type", NS + type);
+		assertEquals(expected, read(DATA.resolve("good-old-times/recipe/" + type + "/" + id + ".json")), id);
 	}
 
 	private static JsonObject read(Path file) throws IOException {
