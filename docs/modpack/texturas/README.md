@@ -9,15 +9,15 @@
 
 ## Contagem
 
-Medida em 2026-12-23, no commit `f58104e8`, com os três comandos `--check` de `docs/harness/checks.md`:
+Medida em 2026-12-23, no commit `dec87c75`, com os três comandos `--check` de `docs/harness/checks.md`:
 
 | Verificação | Resultado |
 |---|---|
-| `tools/gen-textures.py --check` | 182 desenhadas |
-| `tools/cut-sprites.py --check` | 1347 recortadas |
+| `tools/gen-textures.py --check` | 136 desenhadas |
+| `tools/cut-sprites.py --check` | 1402 recortadas |
 | `tools/import-original-textures.py --check` | 15 importadas |
 
-Os números mudam com o trabalho das listas `guia.md`, `guib.md`, `texrest.md` e `texbc.md`, em andamento nessa data: para o valor atual, rode os comandos.
+Para o valor atual, rode os comandos.
 
 ## Listas do que continua desenhado
 
@@ -38,4 +38,4 @@ Os números mudam com o trabalho das listas `guia.md`, `guib.md`, `texrest.md` e
 | Portal Gun (`tools/textures/portalgun*.py`) | 80 | Decisão do dono do projeto. |
 | Brilho das lâmpadas do RedPower, `block/<cor>_lamp_glow.png` (`tools/textures/redpower.py`) | 16 | O brilho do original é um efeito do renderizador, não uma textura. As faces das lâmpadas são originais. |
 
-Em 2026-12-23, `tools/propose-sprites/propose.py todo ic2 buildcraft advancedmachines compactsolars redpower` mostrou 102 texturas desenhadas. Todas estão em `texa.md`, `texb.md` ou `texbc.md`, são brilho de lâmpada ou são telas, assunto de `guia.md` e `guib.md`: nenhuma ficou sem lista.
+Fora do Portal Gun restam 56 texturas desenhadas: as 16 do brilho das lâmpadas, as 29 das plantas de hoje no crop do IC2 (`texb.md`), o lingote de prata (`texa.md`) e as 10 que têm original e estão em § A regra.
