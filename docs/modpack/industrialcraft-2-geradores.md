@@ -60,6 +60,7 @@ Regra em `GeothermalTank`; o espaço do fluido, visto do mundo, em `TankSlot` (o
 - Pede combustível a todo tique (sempre que o tanque não passa do máximo), e não só com o tanque vazio: um balde no espaço entra assim que houver lugar.
 - Cada tique que produz gasta uma unidade. Um balde dá **1000 tiques** produzindo, ou seja 20000 EU com a rede levando tudo. Com o buffer cheio não produz e não gasta lava.
 - Lava vinda de uma bomba encostada (seção Bomba de `industrialcraft-2-mineracao.md`): das unidades oferecidas, o tanque aceita o que cabe e guarda **metade** do aceito; devolve o resto. As 3000 da bomba num tanque vazio viram 1500 unidades.
+- Lava vinda de canos (só com o BuildCraft presente, no original; ele está no modpack): entra por qualquer face, uma unidade por milibalde, sem a metade perdida da bomba, até as 24000 do tanque. Só lava; nada sai do tanque por cano. Os portões do BuildCraft leem o conteúdo do tanque. O moinho de água não tem essa ligação: cano nenhum se conecta a ele.
 
 ## Moinho de água
 
@@ -138,6 +139,7 @@ Código: `GeneratorBlock`, `GeneratorBlockEntity`, `GeneratorMenu` e `Ic2Generat
 - **Espaços.** O de cima aceita só um item elétrico de nível 1 e o carrega como fonte de nível 1, com o limite de transferência do item, antes de emitir (passo 4); um cristal de energia ou lapotron não entra. No shift-clique, um item que ele aceita vai para ele. O gerador, o geotérmico e o moinho de água têm também o espaço de combustível, que aceita qualquer item, como o espaço simples da 1.2.5: um item que não serve fica parado nele. O painel solar e o moinho de vento só têm o de cima.
 - **Funis.** Pela face de baixo, o espaço de combustível; pelas outras cinco, o de cima.
 - **Fluidos.** O espaço do geotérmico e do moinho de água: o balde do fluido certo vira balde vazio no lugar; a célula (`lava_cell`, `water_cell`) é consumida, sem devolver a célula vazia.
+- **Canos de fluido.** `GeneratorBlockEntity.fluidStorage`, registrado em `FluidStorage.SIDED`, responde só no geotérmico: 81 gotas por unidade, só unidades inteiras.
 - **Salvo com o mundo:** o combustível (`fuel`), a carga (`storage`) e os espaços. A fase aleatória de cada regra não é salva: é sorteada de novo ao carregar.
 - **Aceso.** O gerador acende no tique em que converte e solta fumaça e chama na frente, embaixo; o geotérmico acende no tique em que converte; o painel solar e os moinhos seguem a contagem de 256 tiques.
 - **Céu do painel.** "O bloco acima vê o céu" é lido das fontes de luz do céu do chunk, que mudam junto com o bloco: vidro deixa passar, folhas não (como na 1.2.5).

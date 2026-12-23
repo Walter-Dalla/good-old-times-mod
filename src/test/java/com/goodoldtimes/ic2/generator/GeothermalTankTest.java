@@ -80,6 +80,23 @@ class GeothermalTankTest {
 	}
 
 	@Test
+	void pipedLavaIsTakenUpToTheRoomAndCountsWhole() {
+		assertEquals(3000, tank.add(3000));
+		assertEquals(3000, tank.fuel());
+
+		tank.setFuel(GeothermalTank.TANK - 10);
+		assertEquals(10, tank.add(3000));
+		assertEquals(GeothermalTank.TANK, tank.fuel());
+
+		assertEquals(0, tank.add(1));
+		assertEquals(GeothermalTank.TANK, tank.fuel());
+
+		tank.setFuel(GeothermalTank.TANK + 5);
+		assertEquals(0, tank.add(1));
+		assertEquals(GeothermalTank.TANK + 5, tank.fuel());
+	}
+
+	@Test
 	void aFullBufferBurnsNoLava() {
 		tank.setFuel(GeothermalTank.PORTION);
 		buffer.setStored(GeneratorKind.GEOTHERMAL.buffer());

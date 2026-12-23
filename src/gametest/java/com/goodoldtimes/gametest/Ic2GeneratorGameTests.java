@@ -19,6 +19,11 @@ import com.goodoldtimes.ic2.generator.WaterMillRule;
 import com.goodoldtimes.ic2.generator.WindMillRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,6 +38,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /**
@@ -200,6 +206,62 @@ public class Ic2GeneratorGameTests {
 			assertTwentyEuPerUnit(helper, generator, batBox);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Lava from a pipe enters by any face, one unit per 81 droplets, and stops at the full tank;
+	 * water is refused, nothing comes out, an aborted transfer leaves the tank as it was. The other
+	 * kinds, the water mill included, have no storage. All in one tick, so nothing burns meanwhile.
+	 */
+	@GameTest
+	public void geothermalTakesLavaFromAPipeSide(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GEOTHERMAL);
+		FluidVariant lava = FluidVariant.of(Fluids.LAVA);
+		int fuel = 0;
+		for (Direction side : new Direction[] {Direction.WEST, Direction.UP}) {
+			long taken = insert(sided(helper, A, side), lava, FluidConstants.BUCKET, true);
+			fuel += GeothermalTank.PORTION;
+			check(helper, taken == FluidConstants.BUCKET && generator.fuel() == fuel,
+					side + ": took " + taken + " droplets, the tank holds " + generator.fuel());
+		}
+		Storage<FluidVariant> storage = sided(helper, A, Direction.NORTH);
+		check(helper, insert(storage, FluidVariant.of(Fluids.WATER), FluidConstants.BUCKET, true) == 0, "water was taken");
+		check(helper, insert(storage, lava, FluidConstants.BUCKET, false) == FluidConstants.BUCKET, "the aborted transfer took less");
+		check(helper, generator.fuel() == fuel, "after an aborted transfer the tank holds " + generator.fuel());
+		try (Transaction transaction = Transaction.openOuter()) {
+			check(helper, storage.extract(lava, FluidConstants.BUCKET, transaction) == 0, "lava came out");
+			transaction.commit();
+		}
+		long unit = GeneratorBlockEntity.DROPLETS_PER_UNIT;
+		check(helper, insert(storage, lava, unit - 1, true) == 0, "less than one unit was taken");
+		check(helper, insert(storage, lava, 2 * unit - 1, true) == unit, "one unit and a part did not give one unit");
+		fuel++;
+		long room = (GeothermalTank.TANK - fuel) * unit;
+		check(helper, insert(storage, lava, room + FluidConstants.BUCKET, true) == room, "the tank did not take just its room");
+		check(helper, generator.fuel() == GeothermalTank.TANK, "the full tank holds " + generator.fuel());
+		check(helper, insert(storage, lava, FluidConstants.BUCKET, true) == 0, "a full tank took lava");
+		for (GeneratorKind kind : GeneratorKind.values()) {
+			if (kind != GeneratorKind.GEOTHERMAL) {
+				generator(helper, B, kind);
+				check(helper, sided(helper, B, Direction.UP) == null, kind.id() + " has a fluid storage");
+			}
+		}
+		helper.succeed();
+	}
+
+	private static Storage<FluidVariant> sided(GameTestHelper helper, BlockPos pos, Direction side) {
+		return FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), side);
+	}
+
+	/** Offers {@code droplets} of {@code fluid}, kept only with {@code commit}; answers what was taken. */
+	private static long insert(Storage<FluidVariant> storage, FluidVariant fluid, long droplets, boolean commit) {
+		try (Transaction transaction = Transaction.openOuter()) {
+			long taken = storage.insert(fluid, droplets, transaction);
+			if (commit) {
+				transaction.commit();
+			}
+			return taken;
+		}
 	}
 
 	/** The tank lost some of its 1000 units, and the BatBox plus the buffer hold 20 EU for each. */

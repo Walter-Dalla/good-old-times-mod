@@ -19,6 +19,14 @@ import com.goodoldtimes.ic2.generator.WaterMillRule;
 import com.goodoldtimes.ic2.generator.WindMillRule;
 import com.goodoldtimes.ic2.generator.WindSite;
 
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -62,6 +70,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	public static final int FUEL_SLOT = 1;
 	/** Every generator charges an item as a tier-1 source. */
 	public static final int ITEM_TIER = 1;
+	/** Droplets in one unit of lava in the geothermal generator's tank (1000 units to the bucket). */
+	public static final long DROPLETS_PER_UNIT = FluidConstants.BUCKET / GeothermalTank.PORTION;
 	private static final String FUEL_TAG = "fuel";
 	private static final String STORAGE_TAG = "storage";
 	/** The 1.2.5 rule: the screen stays open while the player is within 8 blocks of the block's centre. */
@@ -79,6 +89,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 
 	private final GeneratorKind kind;
 	private final GeneratorBuffer buffer;
+	/** The geothermal generator's tank as pipes see it; null for the other kinds. */
+	private final @Nullable LavaStorage lavaStorage;
 	private NonNullList<ItemStack> items;
 	/** The fuel side, made on the first server tick. */
 	private GeneratorBuffer.@Nullable Fuel rule;
@@ -97,6 +109,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 		super(Ic2Generators.BLOCK_ENTITY, pos, state);
 		this.kind = state.getBlock() instanceof GeneratorBlock block ? block.kind() : GeneratorKind.GENERATOR;
 		this.buffer = new GeneratorBuffer(kind);
+		this.lavaStorage = kind == GeneratorKind.GEOTHERMAL ? new LavaStorage() : null;
 		this.items = NonNullList.withSize(slotCount(kind), ItemStack.EMPTY);
 	}
 
@@ -220,6 +233,75 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			setChanged();
 		}
 		return left;
+	}
+
+	/** The fluid storage of every face: the geothermal generator's tank, insert only; null for the other kinds. */
+	public @Nullable Storage<FluidVariant> fluidStorage(@Nullable Direction side) {
+		return lavaStorage;
+	}
+
+	/**
+	 * The geothermal generator's tank seen from outside: takes lava only, counted in whole units
+	 * rounded down, shows what it holds (the gates read it) and gives nothing back.
+	 */
+	private final class LavaStorage extends SnapshotParticipant<Integer> implements SingleSlotStorage<FluidVariant> {
+		@Override
+		public long insert(FluidVariant resource, long maxAmount, TransactionContext transaction) {
+			StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+			int units = (int) Math.min(maxAmount / DROPLETS_PER_UNIT, GeothermalTank.TANK - fuel());
+			if (units <= 0 || !resource.isOf(Fluids.LAVA) || !(level instanceof ServerLevel serverLevel)
+					|| !(rule(serverLevel) instanceof GeothermalTank tank)) {
+				return 0;
+			}
+			updateSnapshots(transaction);
+			return tank.add(units) * DROPLETS_PER_UNIT;
+		}
+
+		@Override
+		public boolean supportsExtraction() {
+			return false;
+		}
+
+		@Override
+		public long extract(FluidVariant resource, long maxAmount, TransactionContext transaction) {
+			StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+			return 0;
+		}
+
+		@Override
+		public boolean isResourceBlank() {
+			return getResource().isBlank();
+		}
+
+		@Override
+		public FluidVariant getResource() {
+			return fuel() > 0 ? FluidVariant.of(Fluids.LAVA) : FluidVariant.blank();
+		}
+
+		@Override
+		public long getAmount() {
+			return Math.max(0, fuel()) * DROPLETS_PER_UNIT;
+		}
+
+		@Override
+		public long getCapacity() {
+			return GeothermalTank.TANK * DROPLETS_PER_UNIT;
+		}
+
+		@Override
+		protected Integer createSnapshot() {
+			return fuel();
+		}
+
+		@Override
+		protected void readSnapshot(Integer snapshot) {
+			setRuleFuel(rule, snapshot);
+		}
+
+		@Override
+		protected void onFinalCommit() {
+			setChanged();
+		}
 	}
 
 	private GeneratorBuffer.Fuel rule(ServerLevel level) {
