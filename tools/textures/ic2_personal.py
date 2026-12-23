@@ -1,134 +1,12 @@
-"""Textures of IndustrialCraft 2's personal area: the personal safe's faces
-(front, side and top; the orientable cube written by Ic2PersonalData reads
-block/personal_safe_front.png, block/personal_safe_side.png and
-block/personal_safe_top.png) and the coin; the trade-o-mat's faces (the same
-orientable cube, block/trade_o_mat_front.png, _side and _top) and its two
-screens.
+"""The two screens of IndustrialCraft 2's trade-o-mat. The faces of the trade-o-mat and the personal
+safe and the coin are cut from the original sheets (tools/tables/sprites/texb.json).
 
-Original art drawn here; the file names are the ids the models of
-Ic2PersonalData reference. The screen coordinates are the ones of
-TradeOMatMenu (slots) and TradeOMatScreen (texts): change them together.
+The screen coordinates are the ones of TradeOMatMenu (slots) and TradeOMatScreen
+(texts): change them together.
 """
 
-from textures import Canvas, fill_rect, grain, shade
-from textures.ic2_machines import machine_casing
+from textures import fill_rect
 from textures.ironchests import chest_screen, slot_frame, slot_positions
-
-SAFE_SEED = 170
-DOOR = (96, 100, 108)
-DIAL = (196, 200, 208)
-HANDLE = (60, 62, 68)
-BOLT = (120, 124, 132)
-
-
-def safe_front():
-    """The steel casing with a heavy door: a raised plate, a round dial on the
-    left half and a lever handle on the right, hinge bolts on the left edge."""
-    c = machine_casing("steel", SAFE_SEED)
-    fill_rect(c, 3, 3, 10, 10, DOOR)
-    c.hline(3, 12, 3, shade(DOOR, 30))
-    c.vline(3, 3, 12, shade(DOOR, 30))
-    c.hline(3, 12, 12, shade(DOOR, -35))
-    c.vline(12, 3, 12, shade(DOOR, -35))
-    # the dial
-    fill_rect(c, 5, 6, 3, 4, DIAL)
-    fill_rect(c, 4, 7, 5, 2, DIAL)
-    c.set(6, 7, shade(DIAL, -70))
-    c.set(6, 8, shade(DIAL, -40))
-    # the handle
-    c.vline(10, 6, 9, HANDLE)
-    c.set(9, 6, HANDLE)
-    c.set(9, 9, HANDLE)
-    # hinge bolts
-    for y in (4, 11):
-        c.set(2, y, BOLT)
-    return c
-
-
-def safe_side():
-    """The steel casing crossed by two reinforcing bands."""
-    c = machine_casing("steel", SAFE_SEED + 1)
-    for y in (5, 10):
-        c.hline(1, 14, y, shade(DOOR, -10))
-        c.hline(1, 14, y + 1, shade(DOOR, -45))
-    return c
-
-
-def safe_top():
-    """The steel casing with one band across, seen from above."""
-    c = machine_casing("steel", SAFE_SEED + 2)
-    c.vline(7, 1, 14, shade(DOOR, -10))
-    c.vline(8, 1, 14, shade(DOOR, -45))
-    return c
-
-
-COIN = (176, 182, 190)
-COIN_RIM = (96, 100, 108)
-
-
-def coin():
-    """A round refined iron coin, lit from the top left, with a raised rim and
-    a stamped bar in the middle."""
-    c = Canvas()
-    centre = 7.5
-    for y in range(16):
-        for x in range(16):
-            d = ((x - centre) ** 2 + (y - centre) ** 2) ** 0.5
-            if d > 6.0:
-                continue
-            light = int((centre - x + centre - y) * 3)
-            if d > 4.8:
-                c.set(x, y, shade(COIN, light + 10))
-            else:
-                c.set(x, y, shade(COIN, light // 2 + grain(x, y, SAFE_SEED + 3) * 5 - 12))
-    fill_rect(c, 6, 5, 4, 1, shade(COIN, 25))
-    fill_rect(c, 7, 6, 2, 4, shade(COIN, 25))
-    fill_rect(c, 6, 10, 4, 1, shade(COIN, 25))
-    c.outline(COIN_RIM)
-    return c
-
-
-# ------------------------------------------------ IC2: trade-o-mat faces
-
-TRADE_SEED = 180
-PANEL_GLASS = (40, 70, 52)
-PANEL_LIT = (120, 210, 140)
-SLOT_MOUTH = (34, 36, 40)
-BRASS = (200, 170, 80)
-
-
-def trade_front():
-    """The steel casing as a vending front: a green glass panel at the top
-    showing a coin going over to a box, a coin slit under it on the left and a
-    dark tray to take the goods at the bottom."""
-    c = machine_casing("steel", TRADE_SEED)
-    fill_rect(c, 3, 2, 10, 6, PANEL_GLASS)
-    c.hline(3, 12, 2, shade(PANEL_GLASS, -20))
-    # a coin, an arrow, a box
-    fill_rect(c, 4, 4, 2, 2, PANEL_LIT)
-    c.hline(7, 9, 5, PANEL_LIT)
-    c.set(9, 4, PANEL_LIT)
-    fill_rect(c, 10, 4, 2, 2, PANEL_LIT)
-    # the coin slit, in a brass plate
-    fill_rect(c, 3, 9, 3, 3, BRASS)
-    c.vline(4, 9, 11, SLOT_MOUTH)
-    # the goods tray
-    fill_rect(c, 7, 10, 6, 3, SLOT_MOUTH)
-    c.hline(7, 12, 13, shade(DOOR, 30))
-    return c
-
-
-def trade_side():
-    """The steel casing with one reinforcing band, as the safe's sides."""
-    c = machine_casing("steel", TRADE_SEED + 1)
-    c.hline(1, 14, 7, shade(DOOR, -10))
-    c.hline(1, 14, 8, shade(DOOR, -45))
-    return c
-
-
-def trade_top():
-    """The steel casing, plain, seen from above."""
-    return machine_casing("steel", TRADE_SEED + 2)
 
 
 # ------------------------------------------------ IC2: trade-o-mat screens
@@ -189,11 +67,4 @@ def trade_o_mat_customer_screen():
 TEXTURES = {
     "gui/container/trade_o_mat_owner.png": trade_o_mat_owner_screen,
     "gui/container/trade_o_mat_customer.png": trade_o_mat_customer_screen,
-    "block/trade_o_mat_front.png": trade_front,
-    "block/trade_o_mat_side.png": trade_side,
-    "block/trade_o_mat_top.png": trade_top,
-    "item/coin.png": coin,
-    "block/personal_safe_front.png": safe_front,
-    "block/personal_safe_side.png": safe_side,
-    "block/personal_safe_top.png": safe_top,
 }
