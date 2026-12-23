@@ -1,7 +1,6 @@
-"""Textures of the shared core that are still drawn: the silver ingot (IndustrialCraft 2 has none)
-and the plain stone other modules draw their ores on. The tin and bronze ones are original sprites."""
+"""The texture of the shared core that is still drawn: the silver ingot (IndustrialCraft 2 has none)."""
 
-from textures import Canvas, grain, shade
+from textures import Canvas
 
 
 def _ingot(light_edge, top_face, body, shade_color, dark_edge, outline):
@@ -40,18 +39,6 @@ def silver_ingot():
         dark_edge=(104, 108, 118),
         outline=(60, 62, 70),
     )
-
-
-STONE = (126, 126, 126)
-
-
-def _stone():
-    """Plain stone: an even grey with a fixed per-pixel grain."""
-    c = Canvas()
-    for y in range(16):
-        for x in range(16):
-            c.set(x, y, shade(STONE, grain(x, y, 7) * 9))
-    return c
 
 
 TEXTURES = {
