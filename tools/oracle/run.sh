@@ -3,9 +3,10 @@
 #   tools/oracle/run.sh <case> <empty work folder> [--reference <dir>] [<argument of the case>...]
 # <case>: a folder of tools/oracle/cases/. The original's code goes only to the work folder.
 # --reference: default <repo>/.reference/ftb-retro; when it is absent, says so and exits 0.
+# armor --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
-usage() { sed -n 2,5p "$0" >&2; exit 2; }
+usage() { sed -n 2,6p "$0" >&2; exit 2; }
 [ "$#" -ge 2 ] || usage
 name="$1"; work="$2"; shift 2
 reference="$root/.reference/ftb-retro"
@@ -41,6 +42,20 @@ case "$name" in
     # The fit rule needs the original CoverLib, cut by the microblocks case.
     compile covers "$cases/microblocks/slice.py" "$cases/$name/JacketFit.java"
     run covers JacketFit
+    ;;
+  armor)
+    compile case "$cases/$name/slice.py" "$cases/$name"/*.java "$root/src/main/java/com/goodoldtimes/ic2/item/ArmorRule.java"
+    if [ "${args[*]-}" = --faults ]; then
+      for fault in 1 2 3; do
+        status=0
+        out="$(run case Compare --fault "$fault")" || status=$?
+        echo "fault $fault: $(tail -n 1 <<<"$out")"
+        # 1 with a count is a caught fault; a crash exits 1 too, with no count.
+        [ "$status" = 1 ] && [[ "$out" == *cases=*differences=* ]] || { echo "oracle: fault $fault was not caught" >&2; exit 1; }
+      done
+    else
+      run case Compare ${args[@]+"${args[@]}"}
+    fi
     ;;
   *)
     compile case "$cases/$name/slice.py" "$cases/$name"/*.java
