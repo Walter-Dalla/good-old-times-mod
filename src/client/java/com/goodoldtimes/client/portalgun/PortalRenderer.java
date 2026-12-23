@@ -88,6 +88,9 @@ public class PortalRenderer implements BlockEntityRenderer<PortalBlockEntity, Po
 		state.rgb = ColourRule.tint(ColourRule.rgb(key.channel(), colour, key.player()), ColourRule.GAIN_PORTAL);
 		state.linked = portal.linked();
 		state.frame = (int) (level.getGameTime() / TICKS_PER_FRAME % FRAMES);
+		if (!PortalView.capturing()) {
+			PortalView.seen(portal);
+		}
 		state.view = state.linked ? PortalView.textureFor(portal) : null;
 		state.outline = hiddenFromHolder(level, portal.getBlockPos(), pair, state.plane, key, partialTicks);
 	}

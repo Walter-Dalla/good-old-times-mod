@@ -13,7 +13,11 @@ import java.util.Map;
 
 import javax.imageio.ImageIO;
 
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.client.portalgun.PortalView;
+import com.goodoldtimes.client.portalgun.PortalViewStats;
+import com.goodoldtimes.portalgun.PortalBlockEntity;
 import com.goodoldtimes.portalgun.PortalNetwork;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
@@ -24,11 +28,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
 import net.minecraft.client.InactivityFpsLimit;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -39,7 +44,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class PortalViewClientTest implements FabricClientGameTest {
 	/** The pair of the scene's portals. */
-	private static final ChannelKey KEY = new ChannelKey(PortalChannel.SELF, "view");
+	private static final ChannelKey KEY = ChannelKey.of(PortalChannel.DEF, "");
 	/** Each channel of two colours that count as the same, 0 to 255. */
 	private static final int SAME_COLOUR = 40;
 	/** Below the centre, past the crosshair (15 GUI pixels at scale 2). */
@@ -47,16 +52,16 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	/** Blocks between the player and the portal looked at. */
 	private static final int PLAYER_DISTANCE = 3;
 	private static final double EYE_HEIGHT = 1.62;
-	/** The first air above the scene's floor. */
-	private static final int GROUND = 64;
-	/** The block of the second wall the orange portal is opened on. */
-	private static final BlockPos ORANGE_HIT = new BlockPos(12, GROUND + 1, 0);
-	/** The block of the third wall, 60 blocks from the player, the orange portal is opened on. */
-	private static final BlockPos FAR_ORANGE_HIT = new BlockPos(60, GROUND + 1, 0);
-	/** Frames of G3 (each side), G4 and G5 (each side). */
+	/** Where the scene stands, on a floor of its own: the first air above the floor, at the blue portal's wall. */
+	private static final BlockPos RAISED = new BlockPos(0, 64, 0);
+	/** From a scene's origin to the blocks its portals are opened on; the last one is 60 blocks from the player. */
+	private static final BlockPos BLUE_HIT = new BlockPos(0, 1, 0);
+	private static final BlockPos ORANGE_HIT = new BlockPos(12, 1, 0);
+	private static final BlockPos FAR_ORANGE_HIT = new BlockPos(60, 1, 0);
+	/** Frames of G3 and of the bunker (each side), of G4, and those G5 waits with the view off. */
 	private static final int SECTION_FRAMES = 200;
 	private static final int STABLE_FRAMES = 2000;
-	private static final int TIMED_FRAMES = 600;
+	private static final int TIMED_FRAMES = 300;
 	/** The option's value for no frame limit. */
 	private static final int UNLIMITED_FRAMES = 260;
 	/** Frames drawn with the view on before a check reads the screen. */
@@ -65,6 +70,25 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	private static final int FRAME_WAIT_TICKS = 1200;
 	/** Ticks until the vignette, which moves 1% of the way per tick after a change of place, stands still. */
 	private static final int VIGNETTE_TICKS = 800;
+	/** The longest wait for a ten-second window of the counters to end, in ticks. */
+	private static final int WINDOW_WAIT_TICKS = 6000;
+	/** Frames with the player's back to the portals. */
+	private static final int HIDDEN_FRAMES = 100;
+	/** From the scene's origin to where both portals are behind the player, with no visible section in common. */
+	private static final Vec3 AWAY = new Vec3(6.5, 0.0, 40.5);
+
+	/**
+	 * The bunker: the first block of the middle one of seven cubes of 16, and the player in front of the
+	 * south face of the west one, two sections west of the middle.
+	 */
+	private static final BlockPos BUNKER = new BlockPos(32, 64, -96);
+	private static final Vec3 OUTSIDE_BUNKER = new Vec3(15.5, 64.0, -74.5);
+	/** Looks at the bunker: as the capture out of the room looks, and toward the terrain at the grid's west edge. */
+	private static final float[] BUNKER_YAWS = {180.0F, 155.0F};
+	/** With it, a grid centred on the room would not hold the pillar two sections from the player's west edge. */
+	private static final int BUNKER_RENDER_DISTANCE = 4;
+	/** The last frames of a count, in which no section may be waiting to be built. */
+	private static final int IDLE_FRAMES = 100;
 	/** G2: margin around the portal's rectangle, rows of the hotbar, gap per channel, share of differing pixels. */
 	private static final int MARGIN = 8;
 	private static final int HOTBAR_ROWS = 40;
@@ -77,7 +101,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	/** Where the wool walls stand, in front of the portals' walls at z 0. */
 	private static final int WOOL_Z = 6;
 	/** Between the two portals, 10 blocks back: both are on screen, and neither wool wall is in the way. */
-	private static final Vec3 BETWEEN = new Vec3(6.5, GROUND, 10.5);
+	private static final Vec3 BETWEEN = new Vec3(6.5, 0.0, 10.5);
 
 	/** The two cells of an open portal on a wall that faces +z. */
 	private record Portal(BlockPos lower, BlockPos upper) {
@@ -88,8 +112,44 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** The scene's places, worked out once the world is open, and the two wools as they look. */
-	private record Scene(int ground, Portal blue, Portal orange, int[] red, int[] lime) {
+	private record Scene(BlockPos origin, Portal blue, Portal orange, int[] red, int[] lime) {
 	}
+
+	/** What the player's frames drew, frame by frame. */
+	private static final class Sections {
+		private int frames;
+		private int min = Integer.MAX_VALUE;
+		private int max = Integer.MIN_VALUE;
+		/** Of the last {@link #IDLE_FRAMES} frames, those with sections still waiting to be built. */
+		private int busy;
+
+		private void add(Minecraft client) {
+			if (frames == SECTION_FRAMES) {
+				return;
+			}
+			frames++;
+			int count = client.levelExtractor.countRenderedSections();
+			min = Math.min(min, count);
+			max = Math.max(max, count);
+			if (frames > SECTION_FRAMES - IDLE_FRAMES && !client.levelRenderer.hasRenderedAllSections()) {
+				busy++;
+			}
+		}
+
+		private boolean same(Sections other) {
+			return min == other.min && max == other.max && busy == 0 && other.busy == 0;
+		}
+
+		@Override
+		public String toString() {
+			return min + ".." + max + " busy=" + busy;
+		}
+	}
+
+	/** Counted on the render thread: the player's frames that drew the world, and the drawings for the view. */
+	private static volatile long playerFrames;
+	private static volatile long captures;
+	private static volatile @Nullable Sections sections;
 
 	/** Every measured value, in the order measured, written as {@code VIEW name=value}. */
 	private final Map<String, String> results = new LinkedHashMap<>();
@@ -102,6 +162,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 			client.options.enableVsync().set(false);
 			client.options.framerateLimit().set(UNLIMITED_FRAMES);
 			client.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
+			LevelRenderEvents.END_MAIN.register(drawn -> worldDrawn(client));
 		});
 		report("backend", context.computeOnClient(client -> RenderSystem.getDevice().getDeviceInfo().backendName() + ", "
 				+ RenderSystem.getDevice().getDeviceInfo().name()));
@@ -117,7 +178,8 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	private void measure(ClientGameTestContext context) {
 		boolean stable;
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
-			Scene scene = build(context, world);
+			floor(world);
+			Scene scene = build(context, world, RAISED);
 			lookAt(context, world, scene, scene.blue());
 			planeIsNotTheView(context, scene);
 			context.waitTicks(VIGNETTE_TICKS);
@@ -127,19 +189,35 @@ public class PortalViewClientTest implements FabricClientGameTest {
 			lookAt(context, world, scene, scene.blue());
 			sectionsKept(context);
 			frameTime(context, "g5_");
-			farPortal(context, world);
+			farPortal(context, world, scene);
+			hiddenPortalIsNotRedrawn(context, world, scene);
+			mainSectionsSteadyBehindWalls(context, world);
+			open(world, scene.origin().offset(BLUE_HIT), PortalColour.BLUE, Direction.SOUTH);
+			open(world, scene.origin().offset(ORANGE_HIT), PortalColour.ORANGE, Direction.SOUTH);
 			stable = stableOverFrames(context, world, scene);
 		}
-		waitFrames(context, VIEW_FRAMES);
+		context.waitTicks(20);
 		int left = context.computeOnClient(client -> PortalView.liveTargets());
 		check("g4", stable && left == 0, "two images after " + STABLE_FRAMES + " frames: " + stable + ", images after leaving the world: " + left);
 		context.runOnClient(client -> PortalView.setEnabled(false));
 	}
 
+	private static void worldDrawn(Minecraft client) {
+		if (PortalView.capturing()) {
+			captures++;
+			return;
+		}
+		playerFrames++;
+		Sections counting = sections;
+		if (counting != null) {
+			counting.add(client);
+		}
+	}
+
 	/** G3: the frame drawn for the player keeps as many terrain sections with the view on as with it off. */
 	private void sectionsKept(ClientGameTestContext context) {
-		int off = sections(context, false);
-		int on = sections(context, true);
+		int off = sectionsDrawn(context, false);
+		int on = sectionsDrawn(context, true);
 		check("g3", off == on, "off=" + off + " on=" + on);
 	}
 
@@ -149,7 +227,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	 */
 	private void bothPortalsShow(ClientGameTestContext context, TestSingleplayerContext world, Scene scene) {
 		context.runOnClient(client -> PortalView.setEnabled(false));
-		standAt(context, world, BETWEEN, 180.0F, 0.0F);
+		standAt(context, world, at(scene, BETWEEN), 180.0F, 0.0F);
 		context.runOnClient(client -> PortalView.setEnabled(true));
 		waitFrames(context, VIEW_FRAMES);
 		BufferedImage both = read(context.takeScreenshot("both-portals"));
@@ -167,27 +245,34 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** Sections drawn by the main frame, after {@link #SECTION_FRAMES} frames with the view on or off. */
-	private static int sections(ClientGameTestContext context, boolean view) {
+	private static int sectionsDrawn(ClientGameTestContext context, boolean view) {
 		context.runOnClient(client -> PortalView.setEnabled(view));
 		waitFrames(context, SECTION_FRAMES);
 		return context.computeOnClient(client -> client.levelExtractor.countRenderedSections());
 	}
 
-	/** G5, only measured: mean frame time with the view off and on, and their ratio. */
+	/**
+	 * G5, only measured: mean time of the frames without and with a capture, from one ten-second window of
+	 * the view's own counters, some seconds of it with the view off and the rest with it on.
+	 */
 	private void frameTime(ClientGameTestContext context, String prefix) {
-		double off = meanFrame(context, false);
-		double on = meanFrame(context, true);
-		report(prefix + "off_ms", millis(off));
-		report(prefix + "on_ms", millis(on));
-		report(prefix + "ratio", String.format(Locale.ROOT, "%.2f", on / off));
+		context.runOnClient(client -> PortalView.setEnabled(true));
+		waitWindow(context);
+		context.runOnClient(client -> PortalView.setEnabled(false));
+		waitFrames(context, TIMED_FRAMES);
+		context.runOnClient(client -> PortalView.setEnabled(true));
+		PortalViewStats.Window window = waitWindow(context);
+		report(prefix + "off_ms", millis(window.withoutMillis()));
+		report(prefix + "on_ms", millis(window.withMillis()));
+		report(prefix + "ratio", String.format(Locale.ROOT, "%.2f", window.withMillis() / window.withoutMillis()));
+		report(prefix + "line", window.toString());
 	}
 
-	private static double meanFrame(ClientGameTestContext context, boolean view) {
-		context.runOnClient(client -> PortalView.setEnabled(view));
-		waitFrames(context, VIEW_FRAMES);
-		context.runOnClient(client -> PortalView.resetFrameClock());
-		waitFrames(context, TIMED_FRAMES);
-		return context.computeOnClient(client -> PortalView.meanFrameMillis());
+	/** Waits until the running window of the counters ends. */
+	private static PortalViewStats.Window waitWindow(ClientGameTestContext context) {
+		PortalViewStats.Window running = context.computeOnClient(client -> PortalView.stats());
+		context.waitFor(client -> PortalView.stats() != running, WINDOW_WAIT_TICKS);
+		return context.computeOnClient(client -> PortalView.stats());
 	}
 
 	private static String millis(double value) {
@@ -200,34 +285,112 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	 * opens on a wall 60 blocks away, with its own wool, and the sections, the player's frame and the
 	 * frame time are read again. The near orange portal opens again after.
 	 */
-	private void farPortal(ClientGameTestContext context, TestSingleplayerContext world) {
-		world.getServer().runCommand(fill(58, GROUND, 0, 62, GROUND + 2, 0, "stone"));
-		world.getServer().runCommand(fill(58, GROUND, 3, 62, GROUND + 2, 3, "red_wool"));
-		world.getServer().computeOnServer(server -> open(server.overworld(), PortalColour.ORANGE, FAR_ORANGE_HIT));
+	private void farPortal(ClientGameTestContext context, TestSingleplayerContext world, Scene scene) {
+		fill(world, scene.origin().offset(58, 0, 0), scene.origin().offset(62, 2, 0), "stone");
+		fill(world, scene.origin().offset(58, 0, 3), scene.origin().offset(62, 2, 3), "red_wool");
+		open(world, scene.origin().offset(FAR_ORANGE_HIT), PortalColour.ORANGE, Direction.SOUTH);
 		settle(context, world);
-		int off = sections(context, false);
+		int off = sectionsDrawn(context, false);
 		int[] plane = centreSample(context.takeScreenshot("far-off"));
-		int on = sections(context, true);
+		int on = sectionsDrawn(context, true);
 		int[] seen = centreSample(context.takeScreenshot("far-on"));
 		report("far_detail", "sections off=" + off + " on=" + on + " plane=" + rgb(plane) + " view=" + rgb(seen));
 		frameTime(context, "far_");
 		// For the eye: without the wool, a lapis block at the bottom left and a gold one at the bottom right.
-		world.getServer().runCommand(fill(58, GROUND, 3, 62, GROUND + 2, 3, "air"));
-		world.getServer().runCommand(fill(61, GROUND, 6, 61, GROUND, 6, "lapis_block"));
-		world.getServer().runCommand(fill(59, GROUND, 6, 59, GROUND, 6, "gold_block"));
+		fill(world, scene.origin().offset(58, 0, 3), scene.origin().offset(62, 2, 3), "air");
+		fill(world, scene.origin().offset(61, 0, 6), scene.origin().offset(61, 0, 6), "lapis_block");
+		fill(world, scene.origin().offset(59, 0, 6), scene.origin().offset(59, 0, 6), "gold_block");
 		settle(context, world);
 		waitFrames(context, VIEW_FRAMES);
 		context.takeScreenshot("far-sides");
-		world.getServer().computeOnServer(server -> open(server.overworld(), PortalColour.ORANGE, ORANGE_HIT));
+		open(world, scene.origin().offset(ORANGE_HIT), PortalColour.ORANGE, Direction.SOUTH);
 		settle(context, world);
+	}
+
+	/**
+	 * With both portals behind the player no capture runs; once the player turns back, both show their
+	 * image within {@link #VIEW_FRAMES} frames, drawn again.
+	 */
+	private void hiddenPortalIsNotRedrawn(ClientGameTestContext context, TestSingleplayerContext world, Scene scene) {
+		fill(world, scene.origin().offset(4, -1, 38), scene.origin().offset(8, -1, 42), "stone");
+		context.runOnClient(client -> PortalView.setEnabled(true));
+		waitFrames(context, VIEW_FRAMES);
+		standAt(context, world, at(scene, AWAY), 0.0F, 0.0F);
+		waitFrames(context, VIEW_FRAMES);
+		long before = captures;
+		waitFrames(context, HIDDEN_FRAMES);
+		long hidden = captures - before;
+		context.runOnClient(client -> client.player.setYRot(180.0F));
+		waitFrames(context, VIEW_FRAMES);
+		long back = captures - before - hidden;
+		PortalView.State blue = stateOf(context, scene.blue());
+		PortalView.State orange = stateOf(context, scene.orange());
+		check("hiddenPortalIsNotRedrawn", hidden == 0 && back > 0 && blue == PortalView.State.LIVE && orange == PortalView.State.LIVE,
+				"captures in " + HIDDEN_FRAMES + " frames looking away=" + hidden + ", in " + VIEW_FRAMES + " looking back=" + back
+						+ ", blue=" + blue + " orange=" + orange);
+	}
+
+	private static PortalView.State stateOf(ClientGameTestContext context, Portal portal) {
+		return context.computeOnClient(client -> client.level.getBlockEntity(portal.lower()) instanceof PortalBlockEntity cell
+				? PortalView.stateOf(cell) : PortalView.State.NONE);
+	}
+
+	/**
+	 * The player outside a bunker of solid stone, the orange portal in a closed room in its middle, two
+	 * sections away: the player's frames draw the same terrain sections with the view on as with it off,
+	 * and no section is built again.
+	 */
+	private void mainSectionsSteadyBehindWalls(ClientGameTestContext context, TestSingleplayerContext world) {
+		int distance = context.computeOnClient(client -> client.options.renderDistance().get());
+		bunker(world);
+		context.runOnClient(client -> client.options.renderDistance().set(BUNKER_RENDER_DISTANCE));
+		boolean pass = true;
+		StringBuilder detail = new StringBuilder();
+		for (float yaw : BUNKER_YAWS) {
+			standAt(context, world, OUTSIDE_BUNKER, yaw, 0.0F);
+			Sections off = countSections(context, false);
+			long before = captures;
+			Sections on = countSections(context, true);
+			long drawn = captures - before;
+			pass &= off.same(on) && drawn >= SECTION_FRAMES;
+			detail.append(String.format(Locale.ROOT, "yaw %.0f: off=%s on=%s captures=%d; ", yaw, off, on, drawn));
+		}
+		context.takeScreenshot("bunker");
+		check("mainSectionsSteadyBehindWalls", pass, detail.toString());
+		context.runOnClient(client -> client.options.renderDistance().set(distance));
+	}
+
+	private static Sections countSections(ClientGameTestContext context, boolean view) {
+		context.runOnClient(client -> PortalView.setEnabled(view));
+		waitFrames(context, VIEW_FRAMES);
+		Sections counting = new Sections();
+		sections = counting;
+		waitFrames(context, SECTION_FRAMES + 1);
+		sections = null;
+		return counting;
+	}
+
+	/** Builds the bunker, a floor for the player and a pillar at the west edge of the grid, and opens the pair there. */
+	private static void bunker(TestSingleplayerContext world) {
+		load(world, -48, -112, 64, -60);
+		BlockPos[] cubes = {BUNKER, BUNKER.west(16), BUNKER.east(16), BUNKER.north(16), BUNKER.south(16), BUNKER.below(16), BUNKER.above(16)};
+		for (BlockPos cube : cubes) {
+			fill(world, cube, cube.offset(15, 15, 15), "stone");
+		}
+		fill(world, BUNKER.offset(6, 6, 5), BUNKER.offset(10, 9, 9), "air");
+		fill(world, BUNKER.offset(6, 6, 4), BUNKER.offset(10, 9, 4), "lime_wool");
+		fill(world, new BlockPos(8, 63, -80), new BlockPos(22, 63, -72), "stone");
+		fill(world, new BlockPos(-44, 64, -108), new BlockPos(-36, 67, -100), "stone");
+		open(world, new BlockPos(17, 65, -81), PortalColour.BLUE, Direction.SOUTH);
+		open(world, BUNKER.offset(8, 7, 10), PortalColour.ORANGE, Direction.NORTH);
 	}
 
 	/** G4, inside the world: many frames with the view on while the player turns; whether the pair's two images are alive. */
 	private static boolean stableOverFrames(ClientGameTestContext context, TestSingleplayerContext world, Scene scene) {
 		context.runOnClient(client -> PortalView.setEnabled(true));
-		long until = context.computeOnClient(client -> PortalView.frames()) + STABLE_FRAMES;
-		for (int turn = 0; context.computeOnClient(client -> PortalView.frames()) < until; turn++) {
-			world.getServer().runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f %d 0", scene.blue().centre().x, scene.ground(),
+		long until = playerFrames + STABLE_FRAMES;
+		for (int turn = 0; playerFrames < until; turn++) {
+			world.getServer().runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f %d 0", scene.blue().centre().x, scene.origin().getY(),
 					(double) scene.blue().lower().getZ() + PLAYER_DISTANCE, turn % 8 * 45 - 180));
 			context.waitTicks(3);
 		}
@@ -269,7 +432,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		settle(context, world);
 		waitFrames(context, VIEW_FRAMES);
 		int[] closed = centreSample(context.takeScreenshot("g1-closed"));
-		world.getServer().computeOnServer(server -> open(server.overworld(), PortalColour.ORANGE, ORANGE_HIT));
+		open(world, scene.origin().offset(ORANGE_HIT), PortalColour.ORANGE, Direction.SOUTH);
 		settle(context, world);
 		check("g1", near(seen, scene.red()) && !near(closed, scene.red()),
 				"view=" + rgb(seen) + " closed=" + rgb(closed) + " wool=" + rgb(scene.red()));
@@ -361,10 +524,10 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		return gap;
 	}
 
-	/** Waits until {@code count} more frames were drawn. */
+	/** Waits until {@code count} more frames of the world were drawn for the player. */
 	private static void waitFrames(ClientGameTestContext context, int count) {
-		long until = context.computeOnClient(client -> PortalView.frames()) + count;
-		context.waitFor(client -> PortalView.frames() >= until, FRAME_WAIT_TICKS);
+		long until = playerFrames + count;
+		context.waitFor(client -> playerFrames >= until, FRAME_WAIT_TICKS);
 	}
 
 	private void report(String name, String value) {
@@ -377,51 +540,66 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		report(name + "_detail", detail);
 	}
 
+	/** The raised scene's stone floor, high above the flat world's ground. */
+	private static void floor(TestSingleplayerContext world) {
+		fill(world, RAISED.offset(-8, -1, -6), RAISED.offset(20, -1, 14), "stone");
+	}
+
 	/** Fixed noon, clear weather, no mobs; then the two walls, the two wool walls and the two portals. */
-	private static Scene build(ClientGameTestContext context, TestSingleplayerContext world) {
+	private static Scene build(ClientGameTestContext context, TestSingleplayerContext world, BlockPos origin) {
 		world.getServer().runCommand("time set noon");
 		world.getServer().runCommand("weather clear");
 		world.getServer().runCommand("gamerule advance_time false");
 		world.getServer().runCommand("gamerule advance_weather false");
 		world.getServer().runCommand("gamerule spawn_mobs false");
-		// The scene stands on its own stone floor, above the flat world's ground.
-		int ground = GROUND;
-		world.getServer().runCommand(fill(-8, ground - 1, -6, 20, ground - 1, 14, "stone"));
-		world.getServer().runCommand(fill(-2, ground, 0, 2, ground + 2, 0, "stone"));
-		world.getServer().runCommand(fill(10, ground, 0, 14, ground + 2, 0, "stone"));
-		world.getServer().runCommand(fill(-2, ground, WOOL_Z, 2, ground + 2, WOOL_Z, "lime_wool"));
-		world.getServer().runCommand(fill(10, ground, WOOL_Z, 14, ground + 2, WOOL_Z, "red_wool"));
-		Portal blue = world.getServer().computeOnServer(server -> open(server.overworld(), PortalColour.BLUE, new BlockPos(0, ground + 1, 0)));
-		Portal orange = world.getServer().computeOnServer(server -> open(server.overworld(), PortalColour.ORANGE, ORANGE_HIT));
+		fill(world, origin.offset(-2, 0, 0), origin.offset(2, 2, 0), "stone");
+		fill(world, origin.offset(10, 0, 0), origin.offset(14, 2, 0), "stone");
+		fill(world, origin.offset(-2, 0, WOOL_Z), origin.offset(2, 2, WOOL_Z), "lime_wool");
+		fill(world, origin.offset(10, 0, WOOL_Z), origin.offset(14, 2, WOOL_Z), "red_wool");
+		Portal blue = open(world, origin.offset(BLUE_HIT), PortalColour.BLUE, Direction.SOUTH);
+		Portal orange = open(world, origin.offset(ORANGE_HIT), PortalColour.ORANGE, Direction.SOUTH);
 		context.waitTicks(5);
-		return new Scene(ground, blue, orange, woolColour(context, world, 12.5, ground, "scene-red"), woolColour(context, world, 0.5, ground, "scene-lime"));
+		return new Scene(origin, blue, orange, woolColour(context, world, origin, 12.5, "scene-red"), woolColour(context, world, origin, 0.5, "scene-lime"));
 	}
 
-	private static String fill(int x0, int y0, int z0, int x1, int y1, int z1, String block) {
-		return "fill " + x0 + " " + y0 + " " + z0 + " " + x1 + " " + y1 + " " + z1 + " minecraft:" + block;
+	/** Has the server load the chunks of a rectangle of blocks, away from the player, so commands can build there. */
+	private static void load(TestSingleplayerContext world, int x0, int z0, int x1, int z1) {
+		world.getServer().runCommand("forceload add " + x0 + " " + z0 + " " + x1 + " " + z1);
+		world.getServer().waitFor(server -> server.overworld().hasChunksAt(x0, z0, x1, z1));
 	}
 
-	/** Opens a portal on the south face of {@code hit}. */
-	private static Portal open(ServerLevel level, PortalColour colour, BlockPos hit) {
-		PortalNetwork.Opened opened = PortalNetwork.of(level).open(level, KEY, colour, hit, Direction.SOUTH, 0.0F)
-				.orElseThrow(() -> new AssertionError("the " + colour + " portal did not open on " + hit));
+	/** A place given from a scene's origin. */
+	private static Vec3 at(Scene scene, Vec3 place) {
+		return Vec3.atLowerCornerOf(scene.origin()).add(place);
+	}
+
+	private static void fill(TestSingleplayerContext world, BlockPos from, BlockPos to, String block) {
+		world.getServer().runCommand("fill " + from.getX() + " " + from.getY() + " " + from.getZ() + " " + to.getX() + " " + to.getY() + " " + to.getZ()
+				+ " minecraft:" + block);
+	}
+
+	/** Opens a portal of the scene's pair on {@code face} of {@code hit}. */
+	private static Portal open(TestSingleplayerContext world, BlockPos hit, PortalColour colour, Direction face) {
+		PortalNetwork.Opened opened = world.getServer().computeOnServer(server -> PortalNetwork.of(server.overworld())
+				.open(server.overworld(), KEY, colour, hit, face, 0.0F)
+				.orElseThrow(() -> new AssertionError("the " + colour + " portal did not open on " + hit)));
 		BlockPos first = opened.first();
 		BlockPos second = opened.second();
 		return first.getY() <= second.getY() ? new Portal(first, second) : new Portal(second, first);
 	}
 
 	/** The colour of a wool wall seen straight on from one block away, at the point the checks read. */
-	private static int[] woolColour(ClientGameTestContext context, TestSingleplayerContext world, double x, int ground, String shot) {
-		standAt(context, world, new Vec3(x, ground, WOOL_Z - 1), 0.0F, 0.0F);
+	private static int[] woolColour(ClientGameTestContext context, TestSingleplayerContext world, BlockPos origin, double x, String shot) {
+		standAt(context, world, Vec3.atLowerCornerOf(origin).add(x, 0.0, WOOL_Z - 1), 0.0F, 0.0F);
 		return centreSample(context.takeScreenshot(shot));
 	}
 
 	/** The player 3 blocks in front of {@code portal}, looking at its centre. */
 	private static void lookAt(ClientGameTestContext context, TestSingleplayerContext world, Scene scene, Portal portal) {
 		Vec3 centre = portal.centre();
-		double rise = centre.y - (scene.ground() + EYE_HEIGHT);
+		double rise = centre.y - (scene.origin().getY() + EYE_HEIGHT);
 		float pitch = (float) -Math.toDegrees(Math.atan2(rise, PLAYER_DISTANCE));
-		standAt(context, world, new Vec3(centre.x, scene.ground(), portal.lower().getZ() + PLAYER_DISTANCE), 180.0F, pitch);
+		standAt(context, world, new Vec3(centre.x, scene.origin().getY(), portal.lower().getZ() + PLAYER_DISTANCE), 180.0F, pitch);
 	}
 
 	private static void standAt(ClientGameTestContext context, TestSingleplayerContext world, Vec3 feet, float yaw, float pitch) {
@@ -437,6 +615,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 
 	/** Waits until the chunks around the player are lit and drawn, then a few ticks for the block entities. */
 	private static void settle(ClientGameTestContext context, TestSingleplayerContext world) {
+		context.waitTicks(5);
 		world.getConnection().waitForChunksRender();
 		context.waitTicks(10);
 	}

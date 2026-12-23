@@ -4,10 +4,10 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 import com.goodoldtimes.client.portalgun.PortalView;
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -37,9 +37,14 @@ abstract class PortalViewTargetMixin {
 	@Final
 	private Lightmap lightmap;
 
-	@Inject(method = "renderLevel", at = @At("HEAD"))
-	private void goodOldTimes$prepareCapture(CallbackInfo info) {
+	@Shadow
+	private boolean renderBlockOutline;
+
+	/** A capture's drawing, with what {@code render()} would have done first, and no outline of the block looked at. */
+	@WrapMethod(method = "renderLevel")
+	private void goodOldTimes$drawCapture(Operation<Void> original) {
 		if (!PortalView.capturing()) {
+			original.call();
 			return;
 		}
 		GameRenderState state = gameRenderState;
@@ -47,6 +52,13 @@ abstract class PortalViewTargetMixin {
 				state.levelRenderState.gameTime, state.levelRenderState.worldPartialTicks, state.optionsRenderState.menuBackgroundBlurriness,
 				state.levelRenderState.cameraRenderState.pos, state.optionsRenderState.textureFiltering == TextureFilteringMethod.RGSS);
 		lightmap.render(state.lightmapRenderState);
+		boolean outline = renderBlockOutline;
+		renderBlockOutline = false;
+		try {
+			original.call();
+		} finally {
+			renderBlockOutline = outline;
+		}
 	}
 
 	/** During a capture the world is drawn into the view's scratch target. */

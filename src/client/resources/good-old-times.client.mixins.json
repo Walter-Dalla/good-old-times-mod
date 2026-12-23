@@ -5,6 +5,7 @@
 	"client": [
 		"CameraZoomMixin",
 		"PortalViewFrameMixin",
+		"PortalViewSectionGridMixin",
 		"PortalViewTargetMixin"
 	],
 	"injectors": {
