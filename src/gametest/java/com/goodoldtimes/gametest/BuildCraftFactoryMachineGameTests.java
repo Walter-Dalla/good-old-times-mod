@@ -568,6 +568,33 @@ public class BuildCraftFactoryMachineGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * Filter 2 set to oil: a water bucket clicked on the refinery is refused and stays full, an oil one
+	 * goes to slot 2; with filter 1 set to water, the water bucket goes to slot 1, never on the oil.
+	 */
+	@GameTest
+	public void refineryPourWithAFilterKeepsTheTanksApart(GameTestHelper helper) {
+		helper.setBlock(REFINERY, BuildCraftFactoryMachines.REFINERY);
+		RefineryBlockEntity refinery = refinery(helper, REFINERY);
+		refinery.setFilter(1, OIL);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+		helper.useBlock(REFINERY, player);
+		check(helper, refinery.amount(0) == 0 && refinery.amount(1) == 0, "refused, the inputs hold " + refinery.amount(0) + " and " + refinery.amount(1));
+		check(helper, player.getMainHandItem().is(Items.WATER_BUCKET), "refused, the hand holds " + player.getMainHandItem());
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuildCraftFluids.OIL_BUCKET));
+		helper.useBlock(REFINERY, player);
+		check(helper, refinery.amount(0) == 0 && refinery.fluid(1).equals(OIL) && refinery.amount(1) == 1000,
+				"the inputs hold " + refinery.amount(0) + " and " + refinery.amount(1) + " of " + refinery.fluid(1));
+		refinery.setFilter(0, FluidVariant.of(Fluids.WATER));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+		helper.useBlock(REFINERY, player);
+		check(helper, refinery.fluid(0).isOf(Fluids.WATER) && refinery.amount(0) == 1000, "slot 1 holds " + refinery.amount(0) + " of " + refinery.fluid(0));
+		check(helper, refinery.fluid(1).equals(OIL) && refinery.amount(1) == 1000, "slot 2 holds " + refinery.amount(1) + " of " + refinery.fluid(1));
+		check(helper, player.getMainHandItem().is(Items.BUCKET), "the hand holds " + player.getMainHandItem());
+		helper.succeed();
+	}
+
 	/** One wrench click turns a refinery facing west to face south. */
 	@GameTest
 	public void wrenchTurnsTheRefinery(GameTestHelper helper) {

@@ -8,18 +8,26 @@ import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -58,7 +66,8 @@ public class RefineryBlock extends BaseEntityBlock {
 	/**
 	 * The wrench turns the refinery; a container holding a fluid pours into it (the click is used
 	 * even when nothing fitted, as the original's); anything else goes on to the click that opens the
-	 * screen. The pour runs on both sides, so the client does not go on to use the item.
+	 * screen. Only the server pours, since the client does not know the filters; both sides use the
+	 * click, so the client does not go on to use the item.
 	 */
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
@@ -70,15 +79,35 @@ public class RefineryBlock extends BaseEntityBlock {
 			return InteractionResult.SUCCESS;
 		}
 		if (holdsFluid(player, hand) && level.getBlockEntity(pos) instanceof RefineryBlockEntity refinery) {
-			FluidStorageUtil.interactWithFluidStorage(refinery.fillOnlyStorage(), player, hand);
+			if (level instanceof ServerLevel) {
+				pour(refinery, stack, player, hand);
+			}
 			return InteractionResult.SUCCESS;
 		}
 		return InteractionResult.TRY_WITH_EMPTY_HAND;
 	}
 
+	/**
+	 * Pours what the hand holds into the inputs. Fabric plays the sound to everyone but the player,
+	 * whose own client would have played it by pouring too: the server sends it to that player.
+	 */
+	private static void pour(RefineryBlockEntity refinery, ItemStack stack, Player player, InteractionHand hand) {
+		FluidVariant fluid = heldFluid(player, hand);
+		SoundEvent sound = stack.is(Items.POTION) ? SoundEvents.BOTTLE_EMPTY : FluidVariantAttributes.getEmptySound(fluid);
+		if (FluidStorageUtil.interactWithFluidStorage(refinery.fillOnlyStorage(), player, hand) && player instanceof ServerPlayer serverPlayer) {
+			serverPlayer.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.PLAYERS,
+					player.getX(), player.getEyeY(), player.getZ(), 1.0F, 1.0F, player.getRandom().nextLong()));
+		}
+	}
+
 	private static boolean holdsFluid(Player player, InteractionHand hand) {
+		return heldFluid(player, hand) != null;
+	}
+
+	/** The fluid in the item of the hand, or null. */
+	private static @Nullable FluidVariant heldFluid(Player player, InteractionHand hand) {
 		Storage<FluidVariant> held = ContainerItemContext.forPlayerInteraction(player, hand).find(FluidStorage.ITEM);
-		return held != null && StorageUtil.findStoredResource(held) != null;
+		return held == null ? null : StorageUtil.findStoredResource(held);
 	}
 
 	/** Opens the screen. */
