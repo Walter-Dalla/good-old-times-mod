@@ -283,6 +283,29 @@ public class CoreGameTests {
 		});
 	}
 
+	/** Creative mode spends nothing: the last block placed and the last dye on a sheep move no stack. */
+	@GameTest
+	public void creativeModeMovesNothing(GameTestHelper helper) {
+		BlockPos floor = new BlockPos(5, 1, 5);
+		helper.setBlock(floor, Blocks.STONE);
+		withPlayer(helper, player -> {
+			player.setGameMode(GameType.CREATIVE);
+			ItemStack stone = new ItemStack(Items.COBBLESTONE);
+			column(player, stone.copy(), new ItemStack(Items.COBBLESTONE, 5), new ItemStack(Items.COBBLESTONE, 6), new ItemStack(Items.COBBLESTONE, 7));
+			useOn(helper, player, floor);
+			helper.assertBlockPresent(Blocks.COBBLESTONE, floor.above());
+			assertColumn(helper, player, stone, new ItemStack(Items.COBBLESTONE, 5), new ItemStack(Items.COBBLESTONE, 6), new ItemStack(Items.COBBLESTONE, 7));
+
+			Item red = Items.DYE.red();
+			Sheep sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, new BlockPos(3, 1, 3));
+			sheep.setColor(DyeColor.WHITE);
+			column(player, new ItemStack(red), new ItemStack(red, 5), new ItemStack(red, 6), new ItemStack(red, 7));
+			player.interactOn(sheep, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			helper.assertValueEqual(DyeColor.RED, sheep.getColor(), "colour of the sheep");
+			assertColumn(helper, player, new ItemStack(red), new ItemStack(red, 5), new ItemStack(red, 6), new ItemStack(red, 7));
+		});
+	}
+
 	/** A sword that breaks in an attack is replaced, and what the off hand holds stays there. */
 	@GameTest
 	public void weaponBrokenInAnAttackKeepsTheOffHand(GameTestHelper helper) {
