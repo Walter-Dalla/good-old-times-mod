@@ -1,8 +1,8 @@
-"""Textures of IndustrialCraft 2's EU network: the cables, the storage blocks
-(BatBox, MFE, MFSU), the transformers and the storage screen.
+"""Textures of IndustrialCraft 2's EU network: the storage screen, and the
+surfaces other modules build on.
 
-The file names are the 1.2.5 ids; later lanes reference these exact paths from
-their models, so a rename breaks them.
+The cables, the storage blocks and the transformers are cut from the original
+sheets (tools/tables/sprites/texb.json).
 """
 
 from textures import Canvas, grain, shade
@@ -131,120 +131,7 @@ def cable_surface(cable_id, lit=False):
     return c
 
 
-# The item: a short piece from the bottom-left to the top-right. For a pixel,
-# d = x - y runs along the piece and p = x + y - 15 across it (negative = the
-# lit upper-left side). The piece spans |d| <= ITEM_HALF_LENGTH; an insulated
-# piece is coated for |d| <= ITEM_COAT_HALF_LENGTH and shows its conductor beyond.
-ITEM_HALF_LENGTH = 10
-ITEM_COAT_HALF_LENGTH = 7
-CORE_ACROSS = (-1, 0)
-COAT_ACROSS = {1: (-1, 0, 1), 2: (-2, -1, 0, 1), 4: (-2, -1, 0, 1, 2)}
-COAT_BAND_STEP = {2: 4, 4: 3}
-
-
-def cable_item(cable_id):
-    kind, conductor, layers = CABLES[cable_id]
-    c = Canvas()
-    for y in range(16):
-        for x in range(16):
-            d, p = x - y, x + y - 15
-            if abs(d) > ITEM_HALF_LENGTH:
-                continue
-            if kind == "bare":
-                if p in CORE_ACROSS:
-                    twist = -14 if (d // 2) % 2 else 0
-                    c.set(x, y, shade(conductor, (30 if p < 0 else 0) + twist))
-                continue
-            if kind == "glass":
-                if p in (-1, 0, 1):
-                    c.set(x, y, shade(GLASS, {-1: 20, 0: 0, 1: -34}[p]))
-                continue
-            if abs(d) > ITEM_COAT_HALF_LENGTH:
-                if p in CORE_ACROSS:
-                    c.set(x, y, shade(conductor, 30 if p < 0 else 0))
-                continue
-            across = COAT_ACROSS[layers]
-            if p not in across:
-                continue
-            amount = 30 if p == across[0] else -18 if p == across[-1] else 0
-            if layers in COAT_BAND_STEP and d % COAT_BAND_STEP[layers] == 0:
-                amount += 16  # the seams of the extra layers, as bands around the coat
-            c.set(x, y, shade(RUBBER, amount))
-    if kind in ("detector", "splitter"):
-        lamp = (DETECTOR_LAMP if kind == "detector" else SPLITTER_LAMP)[1]
-        for y in range(16):
-            for x in range(16):
-                if abs(x - y) <= 1 and abs(x + y - 15) <= 1:
-                    c.set(x, y, lamp)
-    outline = (16, 16, 18) if kind not in ("bare", "glass") else shade(conductor, -120)
-    c.outline(outline)
-    return c
-
-
-def cable_surface_drawer(cable_id, lit=False):
-    def draw():
-        return cable_surface(cable_id, lit)
-
-    draw.__name__ = f"cable_surface_{cable_id}" + ("_active" if lit else "")
-    return draw
-
-
-def cable_item_drawer(cable_id):
-    def draw():
-        return cable_item(cable_id)
-
-    draw.__name__ = f"cable_item_{cable_id}"
-    return draw
-
-
 # ------------------------------------------------ IC2: storage blocks and transformers
-
-WOOD = (150, 106, 60)
-WOOD_FRAME = (92, 62, 32)
-
-# Block id: (casing, tier). Casings: "wood" (planks in a dark wooden frame),
-# "metal" and "heavy" (a framed metal plate; heavy adds an inner frame and
-# bolts). The tier (1 LV, 2 MV, 3 HV) is the number of pips beside the
-# transformer's high-voltage mark.
-MACHINES = {
-    "batbox": ("wood", 1),
-    "mfe": ("metal", 2),
-    "mfsu": ("heavy", 3),
-    "lv_transformer": ("wood", 1),
-    "mv_transformer": ("metal", 2),
-    "hv_transformer": ("heavy", 3),
-}
-STORAGE_BLOCKS = ("batbox", "mfe", "mfsu")
-
-# Plate and frame of the metal casings, per block.
-METAL_COLORS = {
-    "mfe": ((150, 156, 166), (70, 74, 82)),
-    "mfsu": ((104, 108, 120), (36, 38, 46)),
-    "mv_transformer": ((160, 160, 156), (78, 78, 74)),
-    "hv_transformer": ((96, 100, 96), (34, 36, 34)),
-}
-
-# The active indicator: (idle, lit). Storage: full (green); transformer:
-# stepping up under redstone (red).
-STORAGE_LAMP = ((40, 66, 36), (112, 242, 84))
-TRANSFORMER_LAMP = ((76, 30, 26), (255, 66, 44))
-SOCKET_HOLE = (18, 18, 22)
-
-
-def wooden_casing(seed):
-    """Planks four rows tall with staggered seams, in a dark wooden frame."""
-    c = Canvas()
-    for y in range(16):
-        for x in range(16):
-            amount = grain(x // 3, y, seed) * 8 + grain(x, y, seed + 1) * 3
-            if y % 4 == 3:
-                amount -= 34
-            c.set(x, y, shade(WOOD, amount))
-        seam = ((y // 4) * 5 + 3) % 16
-        if y % 4 != 3:
-            c.set(seam, y, shade(WOOD, -30))
-    _frame(c, WOOD_FRAME, shade(WOOD, 26))
-    return c
 
 
 def metal_casing(plate, frame, seed, heavy):
@@ -280,96 +167,11 @@ def _frame(c, frame, light):
     c.vline(1, 1, 14, light)
 
 
-def casing(block_id, seed):
-    kind, _ = MACHINES[block_id]
-    if kind == "wood":
-        return wooden_casing(seed)
-    plate, frame = METAL_COLORS[block_id]
-    return metal_casing(plate, frame, seed, kind == "heavy")
-
-
-def copper_contacts(c):
-    """Four small copper studs near the corners (the BatBox's contacts)."""
-    for x, y in ((3, 3), (11, 3), (3, 11), (11, 11)):
-        c.set(x, y, shade(COPPER, 40))
-        c.set(x + 1, y, COPPER)
-        c.set(x, y + 1, COPPER)
-        c.set(x + 1, y + 1, shade(COPPER, -40))
-
-
-def socket(c, rim):
-    """The output socket: a 6 x 6 rim around a dark hole with two copper pins."""
-    for y in range(4, 10):
-        c.hline(5, 10, y, rim)
-    c.hline(5, 10, 4, shade(rim, 30))
-    c.vline(5, 4, 9, shade(rim, 30))
-    for y in range(5, 9):
-        c.hline(6, 9, y, SOCKET_HOLE)
-    c.set(7, 6, COPPER)
-    c.set(8, 7, COPPER)
-
-
-def high_voltage_mark(c, tier):
-    """The transformer's high-voltage face: a round dot in a dark ring, and one
-    pip per tier under it."""
-    ring = (24, 24, 28)
-    for y in range(3, 9):
-        c.hline(6, 9, y, ring)
-    c.vline(5, 4, 7, ring)
-    c.vline(10, 4, 7, ring)
-    for y in range(4, 8):
-        c.hline(6, 9, y, COPPER)
-    c.set(6, 4, ring)
-    c.set(9, 4, ring)
-    c.set(6, 7, ring)
-    c.set(9, 7, ring)
-    c.set(7, 5, shade(COPPER, 50))
-    left = 8 - tier
-    for i in range(tier):
-        c.set(left + 2 * i, 10, (236, 236, 236))
-
-
-def coil(c):
-    """A transformer's side: copper windings across the middle."""
-    for y in range(5, 10):
-        c.hline(4, 11, y, shade(COPPER, 24 if y % 2 else -24))
-    c.vline(3, 5, 9, (40, 40, 44))
-    c.vline(12, 5, 9, (40, 40, 44))
-
-
 def indicator(c, lamp):
     """A two-pixel lamp in a dark socket at the bottom middle of the face."""
     for y in range(12, 15):
         c.hline(6, 9, y, (20, 20, 22))
     c.hline(7, 8, 13, lamp)
-
-
-def machine_face(block_id, front, lit):
-    kind, tier = MACHINES[block_id]
-    seed = list(MACHINES).index(block_id) * 2 + (1 if front else 0) + 40
-    c = casing(block_id, seed)
-    storage = block_id in STORAGE_BLOCKS
-    if storage:
-        if block_id == "batbox":
-            copper_contacts(c)
-        if front:
-            rim = WOOD_FRAME if kind == "wood" else METAL_COLORS[block_id][1]
-            socket(c, shade(rim, 20))
-    elif front:
-        high_voltage_mark(c, tier)
-    else:
-        coil(c)
-    lamps = STORAGE_LAMP if storage else TRANSFORMER_LAMP
-    indicator(c, lamps[1 if lit else 0])
-    return c
-
-
-def machine_face_drawer(block_id, front, lit):
-    def draw():
-        return machine_face(block_id, front, lit)
-
-    draw.__name__ = f"machine_{block_id}_{'front' if front else 'side'}" + ("_active" if lit else "")
-    return draw
 
 
 # ------------------------------------------------ IC2: storage screen
@@ -415,14 +217,6 @@ def storage_screen():
     return c
 
 
-TEXTURES = {}
-for _cable in CABLES:
-    TEXTURES[f"block/{_cable}.png"] = cable_surface_drawer(_cable)
-    TEXTURES[f"item/{_cable}.png"] = cable_item_drawer(_cable)
-for _cable in ("eu_detector_cable", "eu_splitter_cable"):
-    TEXTURES[f"block/{_cable}_active.png"] = cable_surface_drawer(_cable, lit=True)
-for _machine in MACHINES:
-    for _face in ("front", "side"):
-        TEXTURES[f"block/{_machine}_{_face}.png"] = machine_face_drawer(_machine, _face == "front", False)
-        TEXTURES[f"block/{_machine}_{_face}_active.png"] = machine_face_drawer(_machine, _face == "front", True)
-TEXTURES["gui/container/eu_storage.png"] = storage_screen
+TEXTURES = {
+    "gui/container/eu_storage.png": storage_screen,
+}
