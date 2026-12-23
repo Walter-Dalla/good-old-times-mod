@@ -17,7 +17,7 @@ Qual abelha é vem do componente `good-old-times:bee`:
 | `health` | quanto resta da vida, inteiro, de 0 para cima |
 | `analyzed` | se os genes já foram analisados |
 
-Uma abelha nova tem a vida inteira do seu gene de duração (`Bee.java:43-46`; o multiplicador `Config.java:121` é 1 na dificuldade do pacote), não tem par e não foi analisada. Um id desconhecido, uma quantidade diferente de 26 ou uma vida negativa invalidam o componente: a pilha carrega sem ele e vira uma abelha de espécie desconhecida.
+Uma abelha nova tem a vida inteira do seu gene de duração (`Bee.java:43-46`; o multiplicador `Config.java:121` é 1 na dificuldade do pacote), não tem par e não foi analisada. A vida para em 0: envelhecer uma abelha morta não muda nada (`Bee.java:93-97`). Um id desconhecido, uma quantidade diferente de 26 ou uma vida negativa no arquivo salvo invalidam o componente: a pilha carrega sem ele e vira uma abelha de espécie desconhecida.
 
 A aba criativa mostra princesa e zangão das 5 espécies que não são secretas (floresta, prados, humilde, tropical e inverno): 10 pilhas. A rainha não aparece (`ItemBeeGE.java:54-58`).
 

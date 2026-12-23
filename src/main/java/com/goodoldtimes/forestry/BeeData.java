@@ -17,7 +17,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  * {@code mate} absent when there is none. An unknown allele, a wrong count of them or a negative health is an error.
  *
  * @param mate the drone's genome, on a mated queen only
- * @param health what is left of the life span
+ * @param health what is left of the life span; it stops at 0, so ageing a dead bee leaves it at 0
  * @param analyzed whether the genes are shown to the player
  */
 public record BeeData(Genome genome, Optional<Genome> mate, int health, boolean analyzed) {
@@ -30,6 +30,10 @@ public record BeeData(Genome genome, Optional<Genome> mate, int health, boolean 
 			GENOME_CODEC.optionalFieldOf("mate").forGetter(BeeData::mate),
 			HEALTH_CODEC.fieldOf("health").forGetter(BeeData::health),
 			Codec.BOOL.fieldOf("analyzed").forGetter(BeeData::analyzed)).apply(instance, BeeData::new));
+
+	public BeeData {
+		health = Math.max(0, health);
+	}
 
 	/** A new bee of these genes: all of its life ahead, no mate, not analyzed. */
 	public static BeeData fresh(Genome genome) {

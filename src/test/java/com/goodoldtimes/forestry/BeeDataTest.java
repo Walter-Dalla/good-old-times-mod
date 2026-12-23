@@ -45,6 +45,14 @@ class BeeDataTest {
 	}
 
 	@Test
+	void theLifeOfABeeStopsAtZero() {
+		BeeData dead = new BeeData(FOREST, Optional.empty(), 0, false);
+		BeeData older = new BeeData(dead.genome(), dead.mate(), dead.health() - 1, dead.analyzed());
+		assertEquals(0, older.health());
+		assertEquals(dead, load(save(older)).orElseThrow());
+	}
+
+	@Test
 	void anUnknownAlleleIsRefused() {
 		refused(bee -> bee.getAsJsonArray("genome").set(2, new JsonPrimitive("speed_of_light")));
 		refused(bee -> bee.getAsJsonArray("mate").set(0, new JsonPrimitive("bumble")));
