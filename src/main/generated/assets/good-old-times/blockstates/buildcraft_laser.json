@@ -11,11 +11,12 @@
     },
     "facing=north": {
       "model": "good-old-times:block/buildcraft_laser",
-      "x": 270
+      "x": 90
     },
     "facing=south": {
       "model": "good-old-times:block/buildcraft_laser",
-      "x": 90
+      "x": 90,
+      "y": 180
     },
     "facing=up": {
       "model": "good-old-times:block/buildcraft_laser"

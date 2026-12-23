@@ -90,7 +90,7 @@ final class BuildCraftSiliconData {
 			assemblyTable(generators);
 		}
 
-		/** The model points its top face up; each facing turns it, as the vanilla piston does. */
+		/** The model points its top face up; each facing turns it, as the vanilla end rod does. */
 		private static void laser(BlockModelGenerators generators) {
 			Identifier model = ModelTemplates.CUBE_BOTTOM_TOP.create(BuildCraftSilicon.LASER,
 					TextureMapping.cubeBottomTop(BuildCraftSilicon.LASER), generators.modelOutput);
@@ -104,8 +104,8 @@ final class BuildCraftSiliconData {
 			return switch (facing) {
 				case UP -> variant -> variant;
 				case DOWN -> BlockModelGenerators.X_ROT_180;
-				case NORTH -> BlockModelGenerators.X_ROT_270;
-				case SOUTH -> BlockModelGenerators.X_ROT_90;
+				case NORTH -> BlockModelGenerators.X_ROT_90;
+				case SOUTH -> BlockModelGenerators.X_ROT_90.then(BlockModelGenerators.Y_ROT_180);
 				case EAST -> BlockModelGenerators.X_ROT_90.then(BlockModelGenerators.Y_ROT_90);
 				case WEST -> BlockModelGenerators.X_ROT_90.then(BlockModelGenerators.Y_ROT_270);
 			};

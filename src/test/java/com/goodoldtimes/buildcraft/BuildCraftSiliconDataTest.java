@@ -82,8 +82,8 @@ class BuildCraftSiliconDataTest {
 	@Test
 	void laserHasSixFacings() throws IOException {
 		String model = "good-old-times:block/buildcraft_laser";
-		assertEquals(Map.of("facing=up", model + " x=0 y=0", "facing=down", model + " x=180 y=0", "facing=north", model + " x=270 y=0",
-				"facing=south", model + " x=90 y=0", "facing=east", model + " x=90 y=90", "facing=west", model + " x=90 y=270"),
+		assertEquals(Map.of("facing=up", model + " x=0 y=0", "facing=down", model + " x=180 y=0", "facing=north", model + " x=90 y=0",
+				"facing=south", model + " x=90 y=180", "facing=east", model + " x=90 y=90", "facing=west", model + " x=90 y=270"),
 				variants("buildcraft_laser"));
 		JsonObject textures = read(ASSETS.resolve("models/block/buildcraft_laser.json")).getAsJsonObject("textures");
 		assertEquals("good-old-times:block/buildcraft_laser_top", textures.get("top").getAsString());
