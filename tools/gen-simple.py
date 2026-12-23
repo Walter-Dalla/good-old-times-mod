@@ -30,10 +30,19 @@ Table (an unknown or missing field is an error):
     class, package, label   Java class, package under com.goodoldtimes, name of the data providers
     section, run            "### ..." heading in ids.md (created at the end if missing), execution slug
     tag_names               optional: {"c:gems/x": {"en": "...", "pt": "..."}} for each new tag
+    families                optional: {"<name>": [{"key": "white", "en": "White", "pt": "Branca"}, ...]}, the
+                            values of the rows that name the family; a value may have more fields, each a
+                            text or a whole number
     rows                    list, in the order each creative tab shows them; each row:
         id, kind, en, pt    kind is "item" (flat) or "block" (a cube with one texture)
         tab                 optional, the creative tab that lists it: a constant of CoreCreativeTab.Tab,
                             as "IC2"; without the field no tab lists the row
+        family              optional, the name of a family: the row stands for one row per value, in list
+                            order, and everything said here holds for each of those. {key}, {en}, {pt} and
+                            any other field of the value are replaced in every text of the row (the id needs
+                            {key}); a text that is only "{field}" becomes the value itself, a number too.
+                            The class also gets the List of them, <FAMILY>_<ROW ID WITHOUT {key}>: family
+                            "dye" and id "{key}_lamp" give DYE_LAMP, on a block row DYE_LAMP_ITEM too
         tags                optional item tags, "c:gems/x"; on a block also the block tag
         block only:         hardness, resistance, color (MapColor constant), tool and tier (enums of
                             CoreBlocks), requires_tool, drop ("self", or an id of this table: that
@@ -74,6 +83,7 @@ NS = "good-old-times"
 
 ID = re.compile(r"[a-z][a-z0-9_]*")
 CLASS = re.compile(r"[A-Z][A-Za-z0-9]*")
+PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")  # of a family row
 TAG = re.compile(r"[a-z0-9_.-]+:[a-z0-9_./-]+")
 CONSTANT = re.compile(r"[A-Z][A-Z0-9_]*")
 TOOLS = ("PICKAXE", "AXE", "SHOVEL", "HOE", "NONE")
@@ -141,7 +151,76 @@ def tab_names():
     return names
 
 
-def check(table, names_only):
+def expand(table):
+    """The table with one row per value in place of each family row, and what each family row became:
+    (constant of its list, kind, ids). A table or a row of the wrong shape is left for check()."""
+    if not isinstance(table, dict) or not isinstance(table.get("rows"), list):
+        return table, []
+    families = table.get("families", {})
+    if not isinstance(families, dict):
+        fail("table", "families must be an object")
+    for name, members in families.items():
+        check_family(name, members)
+    rows, lists = [], []
+    for number, row in enumerate(table["rows"], 1):
+        if not isinstance(row, dict) or "family" not in row:
+            rows.append(row)
+            continue
+        where = "row %d (%s)" % (number, row.get("id"))
+        family, name = row["family"], row.get("id")
+        if not isinstance(family, str) or family not in families:
+            fail(where, "unknown family %s" % json.dumps(family, ensure_ascii=False))
+        if not isinstance(name, str) or "{key}" not in name:
+            fail(where, "the id of a family row needs {key}")
+        plain = {field: value for field, value in row.items() if field != "family"}
+        members = [{field: fill(where, value, member) for field, value in plain.items()} for member in families[family]]
+        rows += members
+        rest = [word for word in PLACEHOLDER.sub("", name).split("_") if word]
+        lists.append(("_".join([family] + rest).upper(), row.get("kind"), [member["id"] for member in members]))
+    return {**{field: value for field, value in table.items() if field != "families"}, "rows": rows}, lists
+
+
+def check_family(name, members):
+    where = "family %s" % name
+    need(where, ID, name, "name")
+    if not isinstance(members, list) or not members:
+        fail(where, "must be a non-empty list")
+    keys = set()
+    for member in members:
+        extra = tuple(member) if isinstance(member, dict) else ()
+        fields(where, member, {"key": str, "en": str, "pt": str}, extra)
+        need(where, ID, member["key"], "key")
+        if member["key"] in keys:
+            fail(where, "the key %s is there twice" % member["key"])
+        keys.add(member["key"])
+        for field, value in member.items():
+            need(where, ID, field, "field")
+            if not isinstance(value, (str, int)) or isinstance(value, bool):
+                fail(where, "field '%s' must be a text or a whole number" % field)
+
+
+def fill(where, value, member):
+    """`value` with every {field} of the family value `member` replaced, in lists and objects too."""
+    if isinstance(value, list):
+        return [fill(where, one, member) for one in value]
+    if isinstance(value, dict):
+        out = {}
+        for name, one in value.items():
+            name = str(fill(where, name, member))
+            if name in out:
+                fail(where, "'%s' is there twice once the family is filled in" % name)
+            out[name] = fill(where, one, member)
+        return out
+    if not isinstance(value, str):
+        return value
+    for field in PLACEHOLDER.findall(value):
+        if field not in member:
+            fail(where, "the family has no field {%s}" % field)
+    whole = PLACEHOLDER.fullmatch(value)
+    return member[whole.group(1)] if whole else PLACEHOLDER.sub(lambda match: str(member[match.group(1)]), value)
+
+
+def check(table, names_only, lists=()):
     fields("table", table, TOP, ("tag_names",))
     need("table", CLASS, table["class"], "class")
     need("table", ID, table["package"], "package")
@@ -194,6 +273,10 @@ def check(table, names_only):
             if recipe_id(row, recipe) in recipes:
                 fail(where, "recipe id '%s' is used twice" % recipe_id(row, recipe))
             recipes.add(recipe_id(row, recipe))
+    for name in (one for constant, kind, _ in lists for one in constants({"id": constant, "kind": kind})):
+        if name in names:
+            fail("families", "%s, the list of a family row, is declared twice" % name)
+        names.add(name)
     tag_names = table.get("tag_names", {})
     if not isinstance(tag_names, dict):
         fail("table", "tag_names must be an object")
@@ -290,7 +373,7 @@ def number(value, suffix):
 
 # --- Java files -------------------------------------------------------------------------------
 
-def registration(table):
+def registration(table, lists=()):
     rows = table["rows"]
     blocks = [row for row in rows if row["kind"] == "block"]
     items = [row for row in rows if row["kind"] == "item"]
@@ -319,11 +402,21 @@ def registration(table):
     for row in items:
         out.append("\tpublic static final Item %s = CoreItems.register(\"%s\", Item::new, new Item.Properties());"
                    % (item_constant(row), row["id"]))
+    if lists:
+        out.append("")
+    for constant, kind, ids in lists:
+        members = [row for row in rows if row["id"] in ids and row["kind"] == kind]
+        for at, name in enumerate(constants({"id": constant, "kind": kind})):
+            element = "Item" if kind == "item" else ("Block", "BlockItem")[at]
+            out.append("\tpublic static final List<%s> %s = List.of(%s);"
+                       % (element, name, wrap([constants(row)[at] for row in members], "\t\t\t")))
     tabs = {}
     for row in rows:
         if "tab" in row:
             tabs.setdefault(row["tab"], []).append(item_constant(row))
     imports = ["com.goodoldtimes.core.CoreItems", "net.minecraft.world.item.Item"]
+    if lists:
+        imports.append("java.util.List")
     if tabs:
         imports.append("com.goodoldtimes.core.CoreCreativeTab")
     if blocks:
@@ -751,10 +844,11 @@ def main(argv):
     ROOT = options.root
     try:
         table = json.loads(options.table.read_text(encoding="utf-8"))
-        check(table, options.names_only)
+        table, lists = expand(table)
+        check(table, options.names_only, lists)
         cls, package = table["class"], table["package"]
         files = {} if options.names_only else {
-            "%s/%s/%s.java" % (JAVA, package, cls): registration(table),
+            "%s/%s/%s.java" % (JAVA, package, cls): registration(table, lists),
             "%s/%sData.java" % (DATAGEN, cls): data_class(table),
             "%s/%s/%sDataTest.java" % (TEST, package, cls): data_test(table),
         }

@@ -247,8 +247,44 @@ def several_tags(tree):
     same("tags of the test", SEVERAL_TAGS_TEST, part(test, "\tstatic Stream<Arguments> tags() {", "\t}"))
 
 
+def family(tree):
+    """A family row is one row per value, in list order, with its list; a table with the rows written out gives the same but the list."""
+    dye = [{"key": "white", "en": "White", "pt": "Branca", "hard": 1}, {"key": "red", "en": "Red", "pt": "Vermelha", "hard": 2}]
+    recipe = {"type": "shapeless", "in": ["{key}_zz_dye", "minecraft:{key}_wool"], "count": 1}
+    lamp = block("{key}_zz_lamp", family="dye", en="{en} Lamp", pt="Lâmpada {pt}", hardness="{hard}", tab="IC2", recipe=recipe)
+    colour = item("{key}_zz_dye", family="dye", en="{en} Dye", pt="Tinta {pt}")
+    table = table_of(lamp, item("zz_alone"), colour, families={"dye": dye})
+    tree.run(table)
+    java = tree.read(JAVA + "/core/ZzCase.java")
+    same("registration", FAMILY_REGISTRATION, part(java, java.split("\n")[0], "\tprivate ZzCase() {"))
+    same("tab", FAMILY_REGISTER, part(java, "\tstatic void register() {", "\t}"))
+    same("buildRecipes", FAMILY_RECIPES, part(tree.read(DATAGEN + "/ZzCaseData.java"), "\t\t\t\tpublic void buildRecipes() {", "\t\t\t\t}"))
+    same("pt_br.json", FAMILY_PT, tree.read(PT))
+    same("files changed by a second run", [], tree.run(table))
+    written = tree.files()
+    out = [block(one["key"] + "_zz_lamp", en=one["en"] + " Lamp", pt="Lâmpada " + one["pt"], hardness=one["hard"], tab="IC2",
+                 recipe={**recipe, "in": [one["key"] + "_zz_dye", "minecraft:%s_wool" % one["key"]]}) for one in dye]
+    out += [item("zz_alone")] + [item(one["key"] + "_zz_dye", en=one["en"] + " Dye", pt="Tinta " + one["pt"]) for one in dye]
+    (tree.root / JAVA / "core/ZzCase.java").unlink()
+    same("files changed by the rows written out", [JAVA + "/core/ZzCase.java"], tree.run(table_of(*out)))
+    tree.write(JAVA + "/core/ZzCase.java", written[JAVA + "/core/ZzCase.java"].decode("utf-8"))
+    for row, families, message in (
+            ({**colour, "family": "wool"}, {"dye": dye}, 'unknown family "wool"'),
+            (colour, None, 'unknown family "dye"'),
+            ({**colour, "id": "zz_dye"}, {"dye": dye}, "the id of a family row needs {key}"),
+            (colour, {"dye": dye + dye[:1]}, "the key white is there twice"),
+            (colour, {"dye": []}, "must be a non-empty list"),
+            (colour, {"dye": [{"key": "white", "en": "White"}]}, "missing field 'pt'"),
+            (colour, {"dye": [{**dye[0], "hard": 1.5}]}, "field 'hard' must be a text or a whole number"),
+            ({**colour, "en": "{name} Dye"}, {"dye": dye}, "the family has no field {name}")):
+        tree.refuses(table_of(row, **({} if families is None else {"families": families})), message)
+    tree.refuses(table_of(colour, item("red_zz_dye"), families={"dye": dye}), "RED_ZZ_DYE is declared twice")
+    tree.refuses(table_of(colour, item("dye_zz_dye"), families={"dye": dye}), "DYE_ZZ_DYE, the list of a family row, is declared twice")
+    tree.refuses(table_of(colour, {**colour, "kind": "item"}, families={"dye": dye}), "WHITE_ZZ_DYE is declared twice")
+
+
 CASES = {case.__name__: case for case in (example, refused_tab, block_fields, recipes_and_drop, names_only, keeps_javadoc,
-                                           several_tags)}
+                                           several_tags, family)}
 
 
 # --- Expected text --------------------------------------------------------------------------------
@@ -796,6 +832,72 @@ SEVERAL_TAGS_TEST = r'''	static Stream<Arguments> tags() {
 				Arguments.of("c/tags/item/y", "zz_b"),
 				Arguments.of("c/tags/block/y", "zz_b"));
 	}
+'''
+
+FAMILY_REGISTRATION = r'''package com.goodoldtimes.core;
+
+import java.util.List;
+
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+
+/** Registration of the plain blocks and items of Case; each creative tab lists its items in this order. */
+public final class ZzCase {
+	public static final Block WHITE_ZZ_LAMP = CoreBlocks.register("white_zz_lamp", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(1.0F, 3.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+	public static final Block RED_ZZ_LAMP = CoreBlocks.register("red_zz_lamp", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(2.0F, 3.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+
+	public static final BlockItem WHITE_ZZ_LAMP_ITEM = CoreItems.register("white_zz_lamp", properties -> new BlockItem(WHITE_ZZ_LAMP, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	public static final BlockItem RED_ZZ_LAMP_ITEM = CoreItems.register("red_zz_lamp", properties -> new BlockItem(RED_ZZ_LAMP, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	public static final Item ZZ_ALONE = CoreItems.register("zz_alone", Item::new, new Item.Properties());
+	public static final Item WHITE_ZZ_DYE = CoreItems.register("white_zz_dye", Item::new, new Item.Properties());
+	public static final Item RED_ZZ_DYE = CoreItems.register("red_zz_dye", Item::new, new Item.Properties());
+
+	public static final List<Block> DYE_ZZ_LAMP = List.of(WHITE_ZZ_LAMP, RED_ZZ_LAMP);
+	public static final List<BlockItem> DYE_ZZ_LAMP_ITEM = List.of(WHITE_ZZ_LAMP_ITEM, RED_ZZ_LAMP_ITEM);
+	public static final List<Item> DYE_ZZ_DYE = List.of(WHITE_ZZ_DYE, RED_ZZ_DYE);
+
+	private ZzCase() {
+'''
+
+FAMILY_REGISTER = r'''	static void register() {
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, WHITE_ZZ_LAMP_ITEM, RED_ZZ_LAMP_ITEM);
+	}
+'''
+
+FAMILY_RECIPES = r'''				public void buildRecipes() {
+					shapeless(RecipeCategory.MISC, ZzCase.WHITE_ZZ_LAMP_ITEM, 1)
+							.requires(ZzCase.WHITE_ZZ_DYE)
+							.requires(Items.WHITE_WOOL)
+							.unlockedBy("has_white_zz_dye", has(ZzCase.WHITE_ZZ_DYE))
+							.save(output, key("white_zz_lamp"));
+					shapeless(RecipeCategory.MISC, ZzCase.RED_ZZ_LAMP_ITEM, 1)
+							.requires(ZzCase.RED_ZZ_DYE)
+							.requires(Items.RED_WOOL)
+							.unlockedBy("has_red_zz_dye", has(ZzCase.RED_ZZ_DYE))
+							.save(output, key("red_zz_lamp"));
+				}
+'''
+
+FAMILY_PT = r'''{
+	"item.good-old-times.start": "Início",
+	"block.good-old-times.white_zz_lamp": "Lâmpada Branca",
+	"block.good-old-times.red_zz_lamp": "Lâmpada Vermelha",
+	"item.good-old-times.zz_alone": "Nome zz_alone",
+	"item.good-old-times.white_zz_dye": "Tinta Branca",
+	"item.good-old-times.red_zz_dye": "Tinta Vermelha"
+}
 '''
 
 
