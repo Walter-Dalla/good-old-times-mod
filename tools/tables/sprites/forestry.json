@@ -70,5 +70,8 @@
   "block/apiary_base.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/blocks/apiary_base.png"], "whole": true},
   "block/apiary_tank_resource_empty.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/blocks/apiary_tank_resource_empty.png"], "whole": true},
   "block/apiary_tank_product_empty.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/blocks/apiary_tank_product_empty.png"], "whole": true},
-  "block/apiarist_chest_base.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/blocks/apiaristchest_block.png"], "whole": true}
+  "block/apiarist_chest_base.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/blocks/apiaristchest_block.png"], "whole": true},
+  "gui/container/forestry_factory/habitat_locator_icons.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/habitats.png"], "whole": true},
+  "entity/forestry_poison.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/particles/poison.png"], "whole": true},
+  "entity/forestry_ember.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/particles/ember.png"], "whole": true}
 }
