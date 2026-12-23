@@ -18,6 +18,7 @@ Read when writing, running or repairing a test. Commands and the rest of the rul
 ## Reading a result
 
 - Counts: the quiet run prints none; read the `tests`/`failures`/`errors` attributes of `build/test-results/test/*.xml`, e.g. `python3 -I -c "import glob,xml.etree.ElementTree as E;r=[E.parse(f).getroot() for f in glob.glob('build/test-results/test/*.xml')];print(*(sum(int(x.get(k)) for x in r) for k in ('tests','failures','errors')))"` [retro core-foundation, ic2-energy]
+- Development runs are silent: `build.gradle` sets `ALSOFT_DRIVERS=null` for every Loom run, `runClient` included (owner, 2026-12-22). To hear a sound, use the jar in the Windows profile, or take that line out for one run without committing it [QA-final-01]
 - Test counts and anything else under `build/` are read only after a real run (`scripts/gw --fresh <arguments>`); `build`, `runClient` and the start-app commands stay on `./gradlew` [scripts/gw]
 - Never repeat a test or Gradle command when no file changed since its last run: its log in the scratchpad is the result [owner 2026-12-15]
 - A red test run: the quiet Gradle log shows only the count; `grep -B2 -A6 '<failure' build/test-results/test/TEST-<class>.xml` gives the test and assertion [retro bc-builders-gates rmarks, rbpt]

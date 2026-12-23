@@ -10,11 +10,11 @@ Faces numeradas como na 1.2.5 e como `Direction.get3DDataValue()` hoje: 0 baixo,
 
 ## Onde abre
 
-Regra em `PlacementRule.yawDir` e `PlacementRule.attempts`.
+Regra em `PlacementRule.yawDir`, `PlacementRule.inWorld` e `PlacementRule.attempts`.
 
 Um portal ocupa duas células vizinhas, cada uma com o seu plano (`PortalPlane`: conjunto, tipo, topo). A **primeira célula** é sempre a que fica na frente da face atingida pelo projétil.
 
-- **Altura.** Um acerto abaixo da altura 0, ou na face de baixo de um bloco da altura 0, não tenta nada.
+- **Altura.** Um acerto abaixo do fundo do mundo, ou na face de baixo de um bloco do fundo, não tenta nada. O original usava a altura 0, que era o fundo de todo mundo na 1.2.5; aqui vale o fundo da dimensão (−64 no mundo comum).
 - **Conjunto.** Face de baixo atingida = portal no teto (conjunto 0); face de cima = portal no chão (conjunto 1); qualquer face lateral = portal na parede (conjunto 2).
 - **Tipo na parede**, pela face atingida: face sul (3) dá o tipo 1 (virado para +z), oeste (4) o tipo 2 (−x), norte (2) o tipo 3 (−z), leste (5) o tipo 4 (+x).
 - **Direção do voo** (só para chão e teto). A rotação horizontal do projétil (convenção da 1.2.5: voo para +z = 0°, para +x = 90°) somada a 180, vezes 4, dividida por 360, menos meio, arredondada para baixo, e os dois bits de baixo: dá 1 para um voo rumo a +z, 2 rumo a +x, 3 rumo a −z e 0 rumo a −x. As divisas caem nas diagonais: a 45° exatos já é 2, a 44,9° ainda é 1; a −45° é 1, a −45,1° já é 0.

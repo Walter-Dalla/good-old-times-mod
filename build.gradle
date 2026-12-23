@@ -33,12 +33,14 @@ loom {
 fabricApi {
 	// Server game tests in src/gametest (their own small mod, good-old-times-gametest);
 	// `runGameTest` runs them, and `check` (so `build`) depends on it. Fabric's game test
-	// server skips the EULA check by itself; no client game tests, so no EULA setting here.
+	// server skips the EULA check by itself. Client game tests (the `fabric-client-gametest`
+	// entry point of the same mod) open a real client window: `runClientGameTest` runs them,
+	// `check` does not, and on WSL they need `DISPLAY=:0` (never `xvfb-run`: no GLX visual).
 	// After `loom { }`: the test source set reads the split client source set.
 	configureTests {
 		createSourceSet = true
 		modId = "good-old-times-gametest"
-		enableClientGameTests = false
+		enableClientGameTests = true
 	}
 }
 
@@ -53,6 +55,11 @@ def gameTestUniverse = sharedMemory.isDirectory() && sharedMemory.canWrite()
 
 loom {
 	runs {
+		// Development runs make no sound: OpenAL Soft plays into its null output. The game's
+		// volume options are untouched, and the built jar is not affected.
+		configureEach {
+			environmentVariable 'ALSOFT_DRIVERS', 'null'
+		}
 		gameTest {
 			if (gameTestSelection != null) {
 				property 'fabric-api.gametest.filter', gameTestSelection.contains(':') ? gameTestSelection

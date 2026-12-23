@@ -56,13 +56,19 @@ public final class PlacementRule {
 	}
 
 	/**
+	 * Whether a hit on {@code face} of a block at height {@code y} may open a portal in a world whose
+	 * lowest block is at {@code bottom}: not below it, nor on the lower face of the lowest block. The
+	 * original wrote 0, the bottom of every world then.
+	 */
+	public static boolean inWorld(int bottom, int y, int face) {
+		return y > bottom || y == bottom && face != 0;
+	}
+
+	/**
 	 * The two ways to fit a portal on the hit face of block {@code (x, y, z)}, in the order they are
-	 * tried; empty below the world's bottom.
+	 * tried.
 	 */
 	public static List<Attempt> attempts(int x, int y, int z, int face, int yawDir) {
-		if (y < 0 || (y == 0 && face == 0)) {
-			return List.of();
-		}
 		Pos first = new Pos(x, y, z).relative(face);
 		if (face >= 2) {
 			int type = wallType(face);
@@ -81,6 +87,9 @@ public final class PlacementRule {
 
 	/** What the rule needs to know about the blocks around a hit; the game adapter answers it. */
 	public interface Cells {
+		/** The height of the world's lowest block. */
+		int bottom();
+
 		/** Air, fire or a block a placed block replaces. */
 		boolean free(int x, int y, int z);
 
@@ -144,7 +153,7 @@ public final class PlacementRule {
 	 */
 	public static Placed place(Cells cells, ChannelKey key, PortalColour colour, int x, int y, int z, int face,
 			int yawDir) {
-		List<Attempt> attempts = attempts(x, y, z, face, yawDir);
+		List<Attempt> attempts = inWorld(cells.bottom(), y, face) ? attempts(x, y, z, face, yawDir) : List.of();
 		List<Occupant> close = new ArrayList<>();
 		Attempt opened = null;
 		if (!attempts.isEmpty() && fits(cells, key, colour, attempts.get(0).first().pos(), face, close)) {

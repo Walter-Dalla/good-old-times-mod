@@ -1,5 +1,7 @@
 package com.goodoldtimes.client.portalgun;
 
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.portalgun.PortalGunCubes;
 import com.goodoldtimes.portalgun.RadioEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -25,12 +27,15 @@ public class RadioRenderer extends EntityRenderer<RadioEntity, RadioRenderer.Sta
 	private static final float SHADOW = 0.3F;
 
 	private final ItemModelResolver itemModelResolver;
-	private final ItemStack stack;
+	/**
+	 * The radio item, made at the first drawing: the renderer is built at the first resource reload,
+	 * before the item components are bound, and an {@code ItemStack} made there fails the reload.
+	 */
+	private @Nullable ItemStack stack;
 
 	public RadioRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.itemModelResolver = context.getItemModelResolver();
-		this.stack = new ItemStack(PortalGunCubes.RADIO_ITEM);
 		this.shadowRadius = SHADOW;
 	}
 
@@ -48,6 +53,9 @@ public class RadioRenderer extends EntityRenderer<RadioEntity, RadioRenderer.Sta
 	@Override
 	public void extractRenderState(RadioEntity radio, State state, float partialTick) {
 		super.extractRenderState(radio, state, partialTick);
+		if (stack == null) {
+			stack = new ItemStack(PortalGunCubes.RADIO_ITEM);
+		}
 		itemModelResolver.updateForNonLiving(state.item, stack, ItemDisplayContext.NONE, radio);
 		state.yaw = radio.getYRot(partialTick);
 	}

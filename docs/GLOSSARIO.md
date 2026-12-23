@@ -108,6 +108,8 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | rede de portais | `PortalNetwork` | Dado salvo por dimensão; único lugar que abre, fecha e liga portais |
 | célula do portal | `PortalBlock`, `PortalBlockEntity` | Um portal tem duas células (de cima e de baixo); "bloco do portal" sozinho pode ser uma só |
 | travessia | `TravelRule`, `PortalTravel` | Passar de um portal ao par, com posição, ângulo e velocidade do original. "teleporte" |
+| visão através do portal | `PortalView` | A imagem do outro lado desenhada num portal ligado. "câmera do portal" é só o ponto de onde ela é feita (`PortalViewCamera`) |
+| captura | `PortalView` | Um redesenho da imagem de um portal; um quadro do jogo pode não ter nenhuma |
 | faísca | `SparkRule`, `PortalSparkParticle` | Partícula do tiro que acerta |
 
 ## Minecraft 26.4

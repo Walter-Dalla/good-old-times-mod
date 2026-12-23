@@ -3,7 +3,12 @@
 	"package": "com.goodoldtimes.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"CameraZoomMixin"
+		"CameraZoomMixin",
+		"PortalViewFrameMixin",
+		"PortalViewSectionGridMixin",
+		"PortalViewSectionsMixin",
+		"PortalViewSortMixin",
+		"PortalViewTargetMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
