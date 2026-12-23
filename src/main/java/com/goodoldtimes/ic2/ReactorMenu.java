@@ -22,8 +22,8 @@ import net.minecraft.world.item.ItemStack;
  * (nor did 1.2.5's), but the 1.2.5 container synced both to the client all the same; they stay
  * here as the open reactor's read-out, part of the menu's contract for the heat effects to come.
  * <p>
- * The positions are those of {@code tools/textures/ic2_reactor.py} ({@code GRID_TOP},
- * {@code GRID_CENTRE}, {@code INVENTORY_TOP}), which draws the frames: change both together.
+ * The positions are where the original sheet of the size, {@code gui/container/nuclear_reactor_<size>.png},
+ * draws the slot frames.
  */
 public class ReactorMenu extends AbstractContainerMenu {
 	/** The grid is centred on x = 98: its left edge is 89 − 9 × size. */

@@ -20,8 +20,8 @@ import net.minecraft.world.item.ItemStack;
  * Up to {@link #VALUES} numbers of the machine travel to the client, each in two 16-bit halves;
  * what each number means is the kind's.
  * <p>
- * The slot positions below are drawn by {@code tools/textures/ic2_machines.py} (the same
- * numbers); change both together.
+ * The slot positions below are where the original sheet of the kind, {@code gui/container/<id>.png},
+ * draws the slot frames.
  */
 public class SpecialMachineMenu extends AbstractContainerMenu {
 	/** Numbers of the machine shown on its screen. */

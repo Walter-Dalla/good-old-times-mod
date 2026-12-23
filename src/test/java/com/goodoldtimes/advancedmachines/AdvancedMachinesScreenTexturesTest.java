@@ -20,8 +20,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * Checks the Advanced Machines textures as plain files: the three screens, drawn by
- * {@code tools/textures/advancedmachines.py}, and the machine faces, cut from the original sheet,
+ * Checks the Advanced Machines textures as plain files: the three screens, the
+ * addon's own sheets, and the machine faces, cut from the original sheet,
  * exist with the size their screen or model expects, read from the PNG header, and the working look
  * differs from the idle one on the faces where the original's does. No game class is loaded.
  */
