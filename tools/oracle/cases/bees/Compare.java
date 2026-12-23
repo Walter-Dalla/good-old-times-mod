@@ -1,5 +1,8 @@
+import com.goodoldtimes.forestry.apiculture.BeeRule;
+import com.goodoldtimes.forestry.apiculture.BeeRule.Status;
 import com.goodoldtimes.forestry.apiculture.BeeTables;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Mutation;
+import com.goodoldtimes.forestry.apiculture.BeeTables.Product;
 import com.goodoldtimes.forestry.apiculture.BreedingRule;
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Conditions;
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Rolls;
@@ -22,14 +25,33 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
-/** Runs the bee rules beside the original's on random bees, places and dates, and counts the differences. */
+/**
+ * Runs the bee rules beside the original's on random bees, places and dates, and counts the differences.
+ *
+ * <p>What a cycle makes is compared as a list, roll by roll. The original keeps the products of a species in a map
+ * without an order, so the order of our table is given to both sides: compared are the order of the three groups
+ * (active species, inactive species, specialties), the chance of each product and the rolls used, not which product
+ * of one species is rolled first.
+ *
+ * <p>The place where a flower may grow is compared as the whole walk of tries. The flowering roll and the loop of
+ * tries are of whoever calls {@link FlowerRule}, so here they are of this class.
+ */
 public class Compare {
 	private static final int CASES = 300_000;
 	/** The areas are few, so not every case walks one. */
 	private static final int CASES_PER_SCAN = 100;
 	private static final int LONGEST_SIDE = 15;
+	private static final int FAULTS = 8;
+	/** The answers a bee can give; the other statuses are of the apiary. */
+	private static final int ANSWERS = 6;
+	/** Metadata of 1.2.5 goes up to this. */
+	private static final int HIGHEST_AGE = 15;
 	/** Of a value that differs, the characters printed. */
 	private static final int SHOWN = 200;
+
+	private record Place(boolean raining, boolean rainExempt, boolean day, int light, boolean openSky, Temperature temperature,
+			Humidity humidity) implements BeeRule.World {
+	}
 
 	/** Draws as the original does from the random source of its world. */
 	private record Seeded(Random random) implements Rolls {
@@ -56,6 +78,7 @@ public class Compare {
 	private final List<String> biomes = List.copyOf(BeeTables.CLIMATE.keySet());
 	private final Map<String, Integer> differences = new TreeMap<>();
 	private final Set<String> happened = new TreeSet<>();
+	private final Set<Status> answers = new TreeSet<>();
 	private final int fault;
 
 	private Compare(int fault) {
@@ -67,13 +90,14 @@ public class Compare {
 
 	public static void main(String[] args) {
 		int fault = args.length == 2 && args[0].equals("--fault") ? Integer.parseInt(args[1]) : 0;
-		if (fault < 0 || fault > 3 || args.length > 0 && fault == 0) {
-			throw new IllegalArgumentException("[--fault 1..3]");
+		if (fault < 0 || fault > FAULTS || args.length > 0 && fault == 0) {
+			throw new IllegalArgumentException("[--fault 1.." + FAULTS + "]");
 		}
 		System.exit(new Compare(fault).run() ? 0 : 1);
 	}
 
 	private boolean run() {
+		compareGrowth();
 		for (int n = 0; n < CASES; n++) {
 			Mutation parents = pick(registered);
 			Genome queen = bee(parents.a(), parents.b());
@@ -81,6 +105,9 @@ public class Compare {
 			compareActive(queen);
 			compareOffspring(queen, mate);
 			compareClimate(queen);
+			compareWorking(queen);
+			compareProducts(queen);
+			comparePlanting(queen);
 			if (n % CASES_PER_SCAN == 0) {
 				compareScan(new int[] {side(), side(), side()});
 			}
@@ -90,6 +117,10 @@ public class Compare {
 		System.out.println("cases=" + CASES + " differences=" + total);
 		if (happened.size() != registered.size()) {
 			System.out.println("a mutation that never happened was not compared");
+			return false;
+		}
+		if (answers.size() != ANSWERS) {
+			System.out.println("only these answers were compared: " + answers);
 			return false;
 		}
 		return total == 0;
@@ -161,6 +192,70 @@ public class Compare {
 			for (Humidity humidity : Humidity.values()) {
 				compare("climate", bee, ClimateRule.accepts(bee, temperature, humidity), original.accepts(bee, temperature, humidity));
 			}
+		}
+	}
+
+	private void compareWorking(Genome bee) {
+		// one more than the table: a biome without a level
+		int at = random.nextInt(biomes.size() + 1);
+		String biome = at < biomes.size() ? biomes.get(at) : "none";
+		// the original spares only its two deserts from the rain; which biomes of today are spared is of the apiary
+		Place place = new Place(random.nextBoolean(), biome.startsWith("desert"), random.nextBoolean(), random.nextInt(16), random.nextBoolean(),
+				ClimateRule.temperature125(biome), ClimateRule.humidity125(biome));
+		Status ours = fault == 4 ? Faults.nightBeforeRain(bee, place) : BeeRule.working(bee, place);
+		answers.add(ours);
+		compare("working", biome + " " + place, ours.name().replace("_", ""),
+				original.working(bee, biome, place.raining(), place.day(), place.light(), place.openSky()));
+	}
+
+	private boolean jubilant(String species, Temperature temperature, Humidity humidity) {
+		return fault == 6 ? Faults.jubilantWhereSheWorks(species, temperature, humidity) : BeeRule.jubilant(species, temperature, humidity);
+	}
+
+	private void compareProducts(Genome bee) {
+		String species = bee.species();
+		String other = bee.inactive(Gene.SPECIES);
+		// half of the time her own climate, or the specialties would hardly be rolled
+		boolean home = random.nextBoolean();
+		Temperature temperature = home ? Temperature.of(BeeTables.SPECIES.get(species).temperature()) : pick(List.of(Temperature.values()));
+		Humidity humidity = home ? Humidity.of(BeeTables.SPECIES.get(species).humidity()) : pick(List.of(Humidity.values()));
+		boolean first = jubilant(species, temperature, humidity);
+		boolean second = jubilant(other, temperature, humidity);
+		String about = bee.pair(Gene.SPECIES) + " " + bee.speed() + " " + temperature + " " + humidity;
+		compare("jubilant", about, List.of(first, second),
+				List.of(original.jubilant(species, temperature, humidity), original.jubilant(other, temperature, humidity)));
+
+		long seed = random.nextLong();
+		Random ourRandom = new Random(seed);
+		Random theirRandom = new Random(seed);
+		Rolls rolls = new Seeded(ourRandom);
+		List<Product> ours = fault == 5 ? Faults.halfRoundedUp(bee, first, second, rolls) : BeeRule.produce(bee, first, second, rolls);
+		compare("products", about, ours, original.produce(bee, temperature, humidity, theirRandom));
+		compare("rolls used by products", about, ourRandom.nextLong(), theirRandom.nextLong());
+	}
+
+	private void comparePlanting(Genome bee) {
+		// past the last try nothing grows
+		int growsAt = 1 + random.nextInt(FlowerRule.TRIES + 1);
+		long seed = random.nextLong();
+		Random ourRandom = new Random(seed);
+		Random theirRandom = new Random(seed);
+		Rolls rolls = new Seeded(ourRandom);
+		List<List<Integer>> ours = new ArrayList<>();
+		if (rolls.below(100) < bee.flowering()) {
+			while (ours.size() < FlowerRule.TRIES && ours.size() < growsAt) {
+				int[] spot = fault == 7 ? Faults.spotDrawnBackwards(bee.territory(), rolls) : FlowerRule.randomSpot(bee.territory(), rolls);
+				ours.add(List.of(spot[0], spot[1], spot[2]));
+			}
+		}
+		compare("planting", bee.pair(Gene.TERRITORY), ours, original.plant(bee, growsAt, theirRandom));
+		compare("rolls used by planting", bee.pair(Gene.TERRITORY), ourRandom.nextLong(), theirRandom.nextLong());
+	}
+
+	private void compareGrowth() {
+		for (int age = 0; age <= HIGHEST_AGE; age++) {
+			compare("wart", age, fault == 8 ? Faults.wartByOne(age) : FlowerRule.grownWart(age), original.grownWart(age));
+			compare("wheat", age, FlowerRule.grownWheat(age), original.grownWheat(age));
 		}
 	}
 
