@@ -7,8 +7,7 @@ gauge, tank bar, level mark and glass), and of MinerMenu (slots) and MinerScreen
 """
 
 from textures import fill_rect, shade
-from textures.ic2_machines import (BOLT_EMPTY, BOLT_FULL, DARK, MACHINE_SCREEN, STEEL, bolt, lamp, machine_casing,
-                                   machine_side, window)
+from textures.ic2_machines import BOLT_EMPTY, BOLT_FULL, MACHINE_SCREEN, bolt
 from textures.ironchests import SLOT_DARK, SLOT_LIGHT, chest_screen, slot_frame, slot_positions
 
 # ------------------------------------------------ IC2: pump screen

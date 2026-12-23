@@ -8,6 +8,8 @@ Texturas que continuam desenhadas por código, com o motivo. As telas (`gui/`) s
 
 ## ic2_crops
 
+As 29 usam as varetas originais (`block/crop/stick.png`, cortada da folha) com uma planta nova, desenhada por código.
+
 - `block/crop/carrot_1.png`: sem original (planta de hoje, que a 1.2.5 não tinha).
 - `block/crop/carrot_2.png`: sem original (planta de hoje, que a 1.2.5 não tinha).
 - `block/crop/carrot_3.png`: sem original (planta de hoje, que a 1.2.5 não tinha).
@@ -41,4 +43,4 @@ Texturas que continuam desenhadas por código, com o motivo. As telas (`gui/`) s
 ## Observação sobre faces iguais
 
 - BatBox, MFE, MFSU e os três transformadores: a folha original desenha a face ligada igual à desligada, então os arquivos `_active` são o mesmo tile do arquivo sem sufixo.
-- O mesmo vale para o minerador, o teletransportador e o magnetizador (arquivos `_active`), e o luminário aceso usa o tile do apagado (S3).
+- O mesmo vale para o minerador e o teletransportador (arquivos `_active`), e o luminário aceso usa o tile do apagado (S3).

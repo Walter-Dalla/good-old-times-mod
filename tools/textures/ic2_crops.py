@@ -3,41 +3,47 @@ that 1.95b did not know, one image per species and size, and the two screens of
 the area. The sticks, the original plants and the items are cut from the original
 sheets (tools/tables/sprites/texb.json).
 
-A plant image is the sticks with the plant drawn over them: the plant grows
-taller with its size, and the ripe stage shows what it gives. The block file
-names are `block/crop/<species>_<size>.png`, the species name in lower case with
-spaces as underscores; Ic2CropsData builds the same names from the species list
-of the game.
+A plant image is the original sticks (read from block/crop/stick.png) with the
+plant drawn over them: the plant grows taller with its size, and the ripe stage
+shows what it gives. The block file names are `block/crop/<species>_<size>.png`,
+the species name in lower case with spaces as underscores; Ic2CropsData builds
+the same names from the species list of the game.
 
 The screen coordinates are the ones of CropmatronMenu (slots) and CropmatronScreen
 (energy gauge): change them together.
 """
 
+import importlib.util
+from pathlib import Path
+
 from textures import Canvas, fill_rect, grain, shade
-from textures.ic2_machines import (BOLT_EMPTY, BOLT_FULL, MACHINE_SCREEN, bolt, lamp, machine_casing, machine_side,
-                                   window)
+from textures.ic2_machines import BOLT_EMPTY, BOLT_FULL, MACHINE_SCREEN, bolt
 from textures.ic2_materials import CELL_CAP
 from textures.ironchests import SLOT_FILL, chest_screen, slot_frame, slot_positions
 
-STICK = (150, 112, 64)
-STICK_DARK = (98, 70, 36)
-
 # ------------------------------------------------ sticks
+
+# The crop sticks every plant grows on: the tile cut from the original sheet, as committed, so that
+# tools/cut-sprites.py runs before this module when the tile changes.
+STICK_PNG = Path(__file__).resolve().parents[2] / "src/main/resources/assets/good-old-times/textures/block/crop/stick.png"
+
+
+def _png_decoder():
+    """decode() of tools/cut-sprites.py, whose hyphenated name no import statement takes."""
+    spec = importlib.util.spec_from_file_location("cut_sprites", Path(__file__).resolve().parents[1] / "cut-sprites.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.decode
 
 
 def _sticks():
-    """Two upright sticks pushed into the ground, tied by a cord."""
-    c = Canvas()
-    for x in (4, 11):
-        for y in range(4, 16):
-            c.set(x, y, shade(STICK, grain(x, y, 61) * 8))
-            c.set(x + 1, y, shade(STICK_DARK, grain(x + 1, y, 62) * 6))
-        c.set(x, 3, shade(STICK, 24))
-        c.set(x + 1, 3, STICK)
-    # the cord tying each stick
-    for x in (4, 11):
-        c.set(x, 8, (214, 204, 168))
-        c.set(x + 1, 8, (176, 166, 132))
+    """A canvas holding the cut sticks, for a plant to be drawn over."""
+    width, height, rows = _png_decoder()(STICK_PNG.read_bytes(), STICK_PNG.name)
+    c = Canvas(width, height)
+    for y, row in enumerate(rows):
+        for x, pixel in enumerate(row):
+            if pixel[3]:
+                c.set(x, y, pixel)
     return c
 
 
