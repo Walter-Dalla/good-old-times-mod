@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "down": "good-old-times:block/cropmatron_side",
+    "down": "good-old-times:block/cropmatron_bottom",
     "east": "good-old-times:block/cropmatron_side",
     "north": "good-old-times:block/cropmatron_front",
     "particle": "good-old-times:block/cropmatron_side",
     "south": "good-old-times:block/cropmatron_side",
-    "up": "good-old-times:block/cropmatron_side",
+    "up": "good-old-times:block/cropmatron_top",
     "west": "good-old-times:block/cropmatron_side"
   }
 }

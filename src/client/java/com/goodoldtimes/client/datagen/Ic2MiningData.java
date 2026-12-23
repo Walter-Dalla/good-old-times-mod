@@ -3,9 +3,11 @@ package com.goodoldtimes.client.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.datagen.Ic2MachinesData.Faces;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Mining;
 import com.goodoldtimes.ic2.Ic2Resources;
+import com.goodoldtimes.ic2.MachineBlock;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -113,8 +115,8 @@ final class Ic2MiningData {
 	}
 
 	/**
-	 * The pump and the miner as machines: front and side cubes, idle and working, turned to their
-	 * {@code facing}.
+	 * The pump and the miner as machines, idle and working, turned to their {@code facing}; the top
+	 * and the bottom are the same in both looks.
 	 * The mining pipe is the game's fence post (the 1.95b pole, 0.375 to 0.625 across) with its own
 	 * texture, also as its item; the tip a plain cube.
 	 */
@@ -125,8 +127,9 @@ final class Ic2MiningData {
 
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
-			Ic2MachinesData.Models.facingMachine(generators, Ic2Mining.PUMP);
-			Ic2MachinesData.Models.facingMachine(generators, Ic2Mining.MINER);
+			Faces working = Faces.of("_top", "_front_active", "_side_active");
+			Ic2MachinesData.Models.facingMachine(generators, Ic2Mining.PUMP, MachineBlock.ACTIVE, Faces.IDLE, working);
+			Ic2MachinesData.Models.facingMachine(generators, Ic2Mining.MINER, MachineBlock.ACTIVE, Faces.IDLE, working);
 			Identifier pipe = ModelTemplates.FENCE_POST.create(Ic2Mining.MINING_PIPE, TextureMapping.defaultTexture(Ic2Mining.MINING_PIPE),
 					generators.modelOutput);
 			generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(Ic2Mining.MINING_PIPE,

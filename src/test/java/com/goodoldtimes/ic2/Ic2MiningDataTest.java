@@ -3,11 +3,15 @@ package com.goodoldtimes.ic2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +29,7 @@ import com.google.gson.JsonParser;
 class Ic2MiningDataTest {
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
 	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
+	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
 	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
 	private static final String NS = "good-old-times:";
 	private static final String PUMP = "ic2_pump";
@@ -39,6 +44,19 @@ class Ic2MiningDataTest {
 	private static String name(String key, String lang) throws IOException {
 		JsonElement value = read(LANG.resolve(lang + ".json")).get(key);
 		return value == null ? null : value.getAsString();
+	}
+
+	/** A top and a bottom that are the same in both looks, a front and three equal sides per look, every file 16x16. */
+	private static void assertFaces(String id, String look) throws IOException {
+		JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
+		Map<String, String> faces = Map.of("up", "_top", "down", "_bottom", "north", "_front" + look,
+				"south", "_side" + look, "east", "_side" + look, "west", "_side" + look);
+		for (Map.Entry<String, String> face : faces.entrySet()) {
+			String name = "block/" + id + face.getValue();
+			assertEquals(NS + name, textures.get(face.getKey()).getAsString(), id + look + " " + face.getKey());
+			BufferedImage image = ImageIO.read(TEXTURES.resolve(name + ".png").toFile());
+			assertEquals("16x16", image.getWidth() + "x" + image.getHeight(), name);
+		}
 	}
 
 	@Test
@@ -58,9 +76,7 @@ class Ic2MiningDataTest {
 		assertEquals(NS + "block/" + PUMP + "_active", variants.getAsJsonObject("active=true,facing=south").get("model").getAsString());
 		assertEquals(180, variants.getAsJsonObject("active=true,facing=south").get("y").getAsInt());
 		for (String look : List.of("", "_active")) {
-			JsonObject textures = read(ASSETS.resolve("models/block/" + PUMP + look + ".json")).getAsJsonObject("textures");
-			assertEquals(NS + "block/" + PUMP + "_front" + look, textures.get("north").getAsString(), look);
-			assertEquals(NS + "block/" + PUMP + "_side" + look, textures.get("east").getAsString(), look);
+			assertFaces(PUMP, look);
 		}
 		JsonObject item = read(ASSETS.resolve("items/" + PUMP + ".json")).getAsJsonObject("model");
 		assertEquals(NS + "block/" + PUMP, item.get("model").getAsString());
@@ -127,9 +143,7 @@ class Ic2MiningDataTest {
 		assertEquals(NS + "block/miner_active", variants.getAsJsonObject("active=true,facing=west").get("model").getAsString());
 		assertEquals(270, variants.getAsJsonObject("active=true,facing=west").get("y").getAsInt());
 		for (String look : List.of("", "_active")) {
-			JsonObject textures = read(ASSETS.resolve("models/block/miner" + look + ".json")).getAsJsonObject("textures");
-			assertEquals(NS + "block/miner_front" + look, textures.get("north").getAsString(), look);
-			assertEquals(NS + "block/miner_side" + look, textures.get("up").getAsString(), look);
+			assertFaces("miner", look);
 		}
 		assertEquals(NS + "block/miner", read(ASSETS.resolve("items/miner.json")).getAsJsonObject("model").get("model").getAsString());
 		assertEquals("Miner", name("block.good-old-times.miner", "en_us"));
