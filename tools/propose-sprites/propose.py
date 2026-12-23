@@ -29,7 +29,8 @@ sys.dont_write_bytecode = True
 from catalog import Catalog, GROUPS, ROOT, reference_missing, reference_option  # noqa: E402
 from minijava import Override, Unknown, paths  # noqa: E402
 
-ANIMATED = {"block/oil_still.png", "block/oil_flow.png"}      # the game moves these; one still tile is not the original look
+# the original moves these; one still tile is not its look
+ANIMATED = {"block/oil_still.png", "block/oil_flow.png", "block/fuel_still.png", "block/fuel_flow.png"}
 WOOL = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue",
         "brown", "green", "red", "black"]
 COLOUR = {**{c.replace("_", " "): c for c in WOOL}, "cloud": "light_blue", "light grey": "light_gray", "dark grey": "gray",

@@ -137,12 +137,12 @@ def tables(options, folder):
 
 
 def todo(options, folder):
-    """The animated oil is never SURE, and the Portal Gun is not proposed."""
+    """The animated oil and fuel are never SURE, and the Portal Gun is not proposed."""
     need_reference(options)
     proposals = folder / "todo.json"
     printed = run(PROPOSE, "todo", "buildcraft", "portalgun", "--rows", "--reference", options.reference, "--out", proposals)
     lines = printed.splitlines()
-    for path in ("block/oil_still.png", "block/oil_flow.png"):
+    for path in ("block/oil_still.png", "block/oil_flow.png", "block/fuel_still.png", "block/fuel_flow.png"):
         rows = [line for line in lines if f" {path} " in line]
         expect(f"rows of {path}", len(rows), 1)
         expect(f"{path} is DOUBT", rows[0].split()[0], "DOUBT")
