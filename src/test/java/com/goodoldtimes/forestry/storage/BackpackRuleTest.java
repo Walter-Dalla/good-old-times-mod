@@ -235,4 +235,92 @@ class BackpackRuleTest {
 			pickUp(coal(1 + random.nextInt(64)), random(random, 40), packs, false);
 		}
 	}
+
+	/** Trades with a chest and checks that the two together hold the same items as before. */
+	private static void exchange(Mode mode, Slots backpack, Slots chest) {
+		Map<String, Integer> before = sums(List.of(backpack, chest));
+		BackpackRule.exchange(mode, backpack, ORES, chest);
+		assertEquals(before, sums(List.of(backpack, chest)), "nothing created nor lost");
+	}
+
+	@Test
+	void receivePullsOnlyWhatTheBackpackAccepts() {
+		Bag backpack = Bag.of(15, iron(1));
+		Bag chest = Bag.of(27, dirt(3), coal(5), iron(7));
+		exchange(Mode.RECEIVE, backpack, chest);
+		backpack.holds(iron(8), coal(5));
+		chest.holds(dirt(3));
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = Mode.class, names = {"NORMAL", "LOCKED", "RESUPPLY"})
+	void everyOtherModeEmptiesIntoTheChest(Mode mode) {
+		Bag backpack = Bag.of(15, coal(5), null, iron(7));
+		Bag chest = Bag.of(27);
+		exchange(mode, backpack, chest);
+		backpack.holds();
+		chest.holds(coal(5), iron(7));
+	}
+
+	@Test
+	void theBackpackEmptiesEvenOfWhatItDoesNotAccept() {
+		Bag backpack = Bag.of(15, dirt(5));
+		Bag chest = Bag.of(27);
+		exchange(Mode.NORMAL, backpack, chest);
+		backpack.holds();
+		chest.holds(dirt(5));
+	}
+
+	@Test
+	void theFirstEmptySlotWinsOverAnEqualStackFurtherOn() {
+		Bag chest = Bag.of(27, dirt(1), null, coal(10));
+		exchange(Mode.NORMAL, Bag.of(15, coal(5)), chest);
+		chest.holds(dirt(1), coal(5), coal(10));
+
+		Bag backpack = Bag.of(15, null, coal(10));
+		exchange(Mode.RECEIVE, backpack, Bag.of(27, coal(5)));
+		backpack.holds(coal(5), coal(10));
+	}
+
+	@Test
+	void anEqualStackMetFirstIsFilledAndTheRestGoesOn() {
+		Bag chest = Bag.of(27, coal(60), dirt(1), null, coal(10));
+		exchange(Mode.NORMAL, Bag.of(15, coal(10)), chest);
+		chest.holds(coal(64), dirt(1), coal(6), coal(10));
+	}
+
+	@Test
+	void whatDoesNotFitStaysWhereItWas() {
+		Bag backpack = Bag.of(3, iron(2), coal(10));
+		Bag chest = Bag.of(2, coal(60), dirt(1));
+		exchange(Mode.LOCKED, backpack, chest);
+		backpack.holds(iron(2), coal(6));
+		chest.holds(coal(64), dirt(1));
+
+		Bag full = Bag.of(1, coal(60));
+		Bag source = Bag.of(27, null, coal(10), iron(1));
+		exchange(Mode.RECEIVE, full, source);
+		full.holds(coal(64));
+		source.holds(null, coal(6), iron(1));
+	}
+
+	@Test
+	void exchangeNeverCreatesNorLosesAnItem() {
+		Random random = new Random(28);
+		for (int round = 0; round < 500; round++) {
+			exchange(Mode.values()[random.nextInt(4)], random(random, random.nextBoolean() ? 15 : 45),
+					random(random, random.nextBoolean() ? 27 : 54));
+		}
+	}
+
+	@Test
+	void whichInventoriesServe() {
+		assertTrue(BackpackRule.serves(true, 27, false, false), "a chest");
+		assertTrue(BackpackRule.serves(true, 54, false, false), "a double chest");
+		assertFalse(BackpackRule.serves(false, 26, false, false));
+		assertTrue(BackpackRule.serves(false, 27, false, false), "another inventory above 26 slots");
+		assertFalse(BackpackRule.serves(false, 125, true, false), "a Forestry machine, however large");
+		assertTrue(BackpackRule.serves(false, 125, true, true), "the apiarist bag on the apiarist chest");
+		assertFalse(BackpackRule.serves(false, 0, true, true), "nothing to trade with");
+	}
 }

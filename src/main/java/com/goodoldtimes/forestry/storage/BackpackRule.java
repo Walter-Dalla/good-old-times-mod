@@ -8,6 +8,9 @@ import java.util.function.Predicate;
  * creates or loses an item: what does not fit stays where it was.
  */
 public final class BackpackRule {
+	/** An inventory that is not a plain chest serves only with at least this many slots. */
+	public static final int MIN_INVENTORY_SLOTS = 27;
+
 	/**
 	 * A stack that is never empty.
 	 *
@@ -116,5 +119,59 @@ public final class BackpackRule {
 			}
 		}
 		return left;
+	}
+
+	/**
+	 * The player sneaks and uses the backpack on a chest: in {@link Mode#RECEIVE} the backpack takes from
+	 * the chest what it accepts; in every other mode, locked too, it empties into the chest.
+	 *
+	 * @param chest of a double chest, the half that was clicked first, then the other half
+	 */
+	public static void exchange(Mode mode, Slots backpack, Predicate<String> accepts, Slots chest) {
+		if (mode == Mode.RECEIVE) {
+			moveAll(chest, accepts, backpack);
+		} else {
+			moveAll(backpack, item -> true, chest);
+		}
+	}
+
+	/**
+	 * Moves each stack along the slots of the target, which are met in order: an empty slot takes all of
+	 * it, even when an equal stack comes further on.
+	 */
+	private static void moveAll(Slots from, Predicate<String> moves, Slots to) {
+		for (int source = 0; source < from.size(); source++) {
+			Stack stack = from.get(source);
+			if (stack == null || !moves.test(stack.item)) {
+				continue;
+			}
+			int left = stack.count;
+			for (int target = 0; target < to.size() && left > 0; target++) {
+				Stack there = to.get(target);
+				int moved = there == null ? left : Math.min(there.roomFor(stack), left);
+				if (moved > 0) {
+					to.set(target, there == null ? stack.withCount(moved) : there.withCount(there.count + moved));
+					left -= moved;
+				}
+			}
+			if (left < stack.count) {
+				from.set(source, left == 0 ? null : stack.withCount(left));
+			}
+		}
+	}
+
+	/**
+	 * Whether a backpack trades with this inventory.
+	 *
+	 * @param vanillaChest a chest of the game, single or double
+	 * @param slots the size of the inventory
+	 * @param forestryMachine a machine of Forestry, its chests included
+	 * @param apiaristPair the apiarist bag on the apiarist chest
+	 */
+	public static boolean serves(boolean vanillaChest, int slots, boolean forestryMachine, boolean apiaristPair) {
+		if (slots <= 0) {
+			return false;
+		}
+		return vanillaChest || (forestryMachine ? apiaristPair : slots >= MIN_INVENTORY_SLOTS);
 	}
 }
