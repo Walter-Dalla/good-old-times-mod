@@ -56,5 +56,15 @@
   "item/backpack_base_resupply.png": {"from": "FORESTRY_ITEMS", "tile": 160},
   "item/backpack_apiarist_resupply.png": {"from": "FORESTRY_ITEMS", "tile": 161},
   "item/backpack_t1_resupply.png": {"from": "FORESTRY_ITEMS", "tile": 162},
-  "item/backpack_t2_resupply.png": {"from": "FORESTRY_ITEMS", "tile": 163}
+  "item/backpack_t2_resupply.png": {"from": "FORESTRY_ITEMS", "tile": 163},
+  "item/bee_body.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/bees.png"], "tile": 19},
+  "item/bee_princess_outline.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/bees.png"], "tile": 3},
+  "item/bee_princess_outline_leporine.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/bees.png"], "tile": 32},
+  "item/bee_princess_outline_dark.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/bees.png"], "tile": 128},
+  "item/bee_queen_outline.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/bees.png"], "tile": 4},
+  "item/bee_queen_outline_leporine.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/bees.png"], "tile": 33},
+  "item/bee_queen_outline_dark.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/bees.png"], "tile": 129},
+  "item/bee_drone_outline.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/bees.png"], "tile": 5},
+  "item/bee_drone_outline_leporine.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/bees.png"], "tile": 34},
+  "item/bee_drone_outline_dark.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/items/bees.png"], "tile": 130}
 }
