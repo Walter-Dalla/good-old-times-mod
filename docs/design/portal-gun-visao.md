@@ -105,3 +105,44 @@ A cada 10 segundos em que houve captura, `logs/latest.log` do perfil recebe uma 
 | `frame … with the view and … without` | tempo médio dos quadros com captura e dos sem; `n/a` quando não houve nenhum do tipo |
 | `image` | tamanho da imagem, em pixels |
 | `sections` | seções de terreno desenhadas na última captura |
+
+### O fim da linha, e o que não é mais redesenhado (raia `cost`)
+
+A linha ganhou um fim, que diz se o quadro estava preso a um limite:
+
+`… image 683x1355, 5 sections, limit 120 fps, vsync off`
+
+| Campo | O que diz |
+|---|---|
+| `limit <n> fps` ou `no limit` | o limite de quadros por segundo que valia no último quadro dos 10 segundos. O jogo também o baixa sozinho: 10 com a janela minimizada, 30 depois de um minuto sem mexer em nada |
+| `vsync on` ou `off` | se o quadro espera o monitor |
+
+- **Para comparar os tempos de quadro com e sem a visão, a linha tem de terminar em `no limit, vsync off`.** Com um limite ou com o vsync, os dois tempos são o do limite e não dizem o custo.
+- O tempo de `capture` é só o do processador. O da placa de vídeo não está nele: aparece na diferença entre os dois tempos de `frame`, sem limite.
+- `skipped/s` agora conta de verdade: as capturas podem tomar no máximo metade do tempo, e a que passaria disso espera. É uma guarda para mundo pesado. No desenho por software dos testes, em que a captura custa quase um quadro, ela adia de 1 a 11 por segundo; na máquina do dono, em que a captura levou cerca de 1,4 ms, espera-se 0 (a verificar na próxima linha).
+- `on screen` passou a contar só o portal que o jogador pode ver.
+
+Um portal **atrás do jogador** ou **visto por trás** (do outro lado da parede) não é mais redesenhado. O jogo prepara os blocos por seção de 16 blocos, e por isso um portal às costas, na seção do jogador, contava como visto e custava uma captura por quadro.
+
+Na borda da grade de seções, o portal guarda a última imagem por 20 quadros depois que a saída fica de fora, e só então volta ao plano. Quem anda sobre essa linha não vê a imagem piscar.
+
+### Lugar fechado para o jogador (raia `cost`)
+
+O "limite conhecido" acima acabou: a imagem mostra o terreno e as entidades de um lugar fechado por paredes, como a sala dentro do bunker de pedra.
+
+- **O caminho tomado foi o do segundo grafo**, não a alternativa sem oclusão. O jogo acha as seções visíveis com um grafo que cresce do lugar do jogador; cada saída tem agora o seu, que cresce dela, sobre a mesma grade e as mesmas malhas (`PortalViewSections`). A câmera da saída não anda: o grafo é feito uma vez, fora da thread de desenho, e depois só acompanha as mudanças.
+- **As primeiras imagens de um portal novo** podem sair sem parte do terreno por alguns quadros, até as seções da saída ficarem prontas.
+- **Entidades** apareciam só em seções já construídas, e por isso faltavam junto com o terreno.
+- **O que continua de fora:** o que passa da grade do jogador. A saída fora dela deixa o portal com o plano.
+- No máximo 8 grafos vivem ao mesmo tempo. Com mais de 8 portais ligados na tela, o grafo é refeito a cada vez, e a imagem volta a ter só o terreno que o jogador alcança.
+- **O quadro do jogador não muda.** De passagem saiu um risco da onda 1, achado lendo o bytecode e não visto acontecer: o jogo faz o grafo noutra thread, que lê o lugar da câmera só quando começa; com a captura no quadro seguinte, o grafo do jogador podia crescer do lugar da saída. Cada grafo recebe agora uma cópia desse lugar.
+- **Água e vidro na sala fechada:** ficam na ordem do jogador, como no resto da imagem. Se a saída olha para o mesmo lado que o jogador, sai certo. Se olha para o lado oposto, sai errado, e foi visto: numa sala com vidro preto perto da saída e água e vidro branco atrás dele, a imagem mostrou só o preto, e a água e o branco sumiram (cor no centro 33,29,22; o mesmo lugar visto de dentro da sala, 68,60,46). O terreno opaco e as entidades não são afetados.
+
+Medido no bunker (llvmpipe/OpenGL no WSL, só informativo): a captura desenha 7 seções e leva 7,9 ms em média; o quadro, 8,5 ms sem a visão e 17,9 ms com ela, 53,3 capturas e 5,3 adiadas por segundo.
+
+Os testes estão em `PortalViewCostClientTest`. Cada proteção foi tirada de propósito uma vez:
+
+| Código | O que o teste viu |
+|---|---|
+| Sem o grafo da saída | a sala fechada mostra céu (175,205,255 no lugar da lã, 67,96,13) e a captura desenha 0 entidades, com o item na sala |
+| Sem o teste do que está na tela | 96 capturas em 101 quadros, com o jogador de costas para o portal |

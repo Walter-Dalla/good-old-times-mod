@@ -142,7 +142,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	private static final Vec3 BETWEEN = new Vec3(6.5, 0.0, 10.5);
 
 	/** The two cells of an open portal on a wall that faces +z. */
-	private record Portal(BlockPos lower, BlockPos upper) {
+	record Portal(BlockPos lower, BlockPos upper) {
 		/** Between the cells, on the wall's face. */
 		Vec3 centre() {
 			return new Vec3(lower.getX() + 0.5, (lower.getY() + upper.getY()) / 2.0 + 0.5, lower.getZ() + 0.005);
@@ -150,7 +150,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** The scene's places, worked out once the world is open, and the two wools as they look. */
-	private record Scene(BlockPos origin, Portal blue, Portal orange, int[] red, int[] lime) {
+	record Scene(BlockPos origin, Portal blue, Portal orange, int[] red, int[] lime) {
 	}
 
 	/** What the player's frames drew, frame by frame. */
@@ -381,7 +381,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** What a check read on one screenshot. */
-	private record Seen(boolean pass, String detail) {
+	record Seen(boolean pass, String detail) {
 	}
 
 	/** Whether the corners of the blue portal's two cells show the wall, as it is a block beside them, and not the wool. */
@@ -725,7 +725,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** Builds the bunker, a floor for the player and a pillar at the west edge of the grid, and opens the pair there; the portal outside. */
-	private static Portal bunker(TestSingleplayerContext world) {
+	static Portal bunker(TestSingleplayerContext world) {
 		load(world, -48, -112, 64, -60);
 		BlockPos[] cubes = {BUNKER, BUNKER.west(16), BUNKER.east(16), BUNKER.north(16), BUNKER.south(16), BUNKER.below(16), BUNKER.above(16)};
 		for (BlockPos cube : cubes) {
@@ -845,7 +845,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** A portal's rectangle on the screen, {x0, y0, x1, y1} in pixels of a {@code width} x {@code height} image. */
-	private static int[] portalRectangle(ClientGameTestContext context, Portal portal, int width, int height) {
+	static int[] portalRectangle(ClientGameTestContext context, Portal portal, int width, int height) {
 		Vec3 centre = portal.centre();
 		int[] rect = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
 		for (int corner = 0; corner < 4; corner++) {
@@ -859,13 +859,13 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** Where the last frame drew a place of the world, {x, y} in pixels of a {@code width} x {@code height} image. */
-	private static int[] pixel(ClientGameTestContext context, Vec3 place, int width, int height) {
+	static int[] pixel(ClientGameTestContext context, Vec3 place, int width, int height) {
 		Vec3 ndc = context.computeOnClient(client -> client.gameRenderer.projectPointToScreen(place));
 		return new int[] {(int) Math.floor((ndc.x + 1.0) / 2.0 * width), (int) Math.floor((1.0 - ndc.y) / 2.0 * height)};
 	}
 
 	/** The colour of a place of the world on a screenshot just taken. */
-	private static int[] colourAt(ClientGameTestContext context, BufferedImage image, Vec3 place) {
+	static int[] colourAt(ClientGameTestContext context, BufferedImage image, Vec3 place) {
 		int[] at = pixel(context, place, image.getWidth(), image.getHeight());
 		return sample(image, at[0], at[1]);
 	}
@@ -886,7 +886,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** Waits until {@code count} more frames of the world were drawn for the player. */
-	private static void waitFrames(ClientGameTestContext context, int count) {
+	static void waitFrames(ClientGameTestContext context, int count) {
 		long until = playerFrames + count;
 		context.waitFor(client -> playerFrames >= until, FRAME_WAIT_TICKS);
 	}
@@ -902,12 +902,12 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** The raised scene's stone floor, high above the flat world's ground. */
-	private static void floor(TestSingleplayerContext world) {
+	static void floor(TestSingleplayerContext world) {
 		fill(world, RAISED.offset(-8, -1, -6), RAISED.offset(20, -1, 14), "stone");
 	}
 
 	/** Fixed noon, clear weather, no mobs; then the two walls, the two wool walls and the two portals. */
-	private static Scene build(ClientGameTestContext context, TestSingleplayerContext world, BlockPos origin) {
+	static Scene build(ClientGameTestContext context, TestSingleplayerContext world, BlockPos origin) {
 		world.getServer().runCommand("time set noon");
 		world.getServer().runCommand("weather clear");
 		world.getServer().runCommand("gamerule advance_time false");
@@ -924,7 +924,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** Has the server load the chunks of a rectangle of blocks, away from the player, so commands can build there. */
-	private static void load(TestSingleplayerContext world, int x0, int z0, int x1, int z1) {
+	static void load(TestSingleplayerContext world, int x0, int z0, int x1, int z1) {
 		world.getServer().runCommand("forceload add " + x0 + " " + z0 + " " + x1 + " " + z1);
 		world.getServer().waitFor(server -> server.overworld().hasChunksAt(x0, z0, x1, z1));
 	}
@@ -934,13 +934,13 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		return Vec3.atLowerCornerOf(scene.origin()).add(place);
 	}
 
-	private static void fill(TestSingleplayerContext world, BlockPos from, BlockPos to, String block) {
+	static void fill(TestSingleplayerContext world, BlockPos from, BlockPos to, String block) {
 		world.getServer().runCommand("fill " + from.getX() + " " + from.getY() + " " + from.getZ() + " " + to.getX() + " " + to.getY() + " " + to.getZ()
 				+ " minecraft:" + block);
 	}
 
 	/** Opens a portal of the scene's pair on {@code face} of {@code hit}. */
-	private static Portal open(TestSingleplayerContext world, BlockPos hit, PortalColour colour, Direction face) {
+	static Portal open(TestSingleplayerContext world, BlockPos hit, PortalColour colour, Direction face) {
 		PortalNetwork.Opened opened = world.getServer().computeOnServer(server -> PortalNetwork.of(server.overworld())
 				.open(server.overworld(), KEY, colour, hit, face, 0.0F)
 				.orElseThrow(() -> new AssertionError("the " + colour + " portal did not open on " + hit)));
@@ -950,20 +950,20 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** The colour of a wool wall seen straight on from one block away, at the point the checks read. */
-	private static int[] woolColour(ClientGameTestContext context, TestSingleplayerContext world, BlockPos origin, double x, String shot) {
+	static int[] woolColour(ClientGameTestContext context, TestSingleplayerContext world, BlockPos origin, double x, String shot) {
 		standAt(context, world, Vec3.atLowerCornerOf(origin).add(x, 0.0, WOOL_Z - 1), 0.0F, 0.0F);
 		return centreSample(context.takeScreenshot(shot));
 	}
 
 	/** The player 3 blocks in front of {@code portal}, looking at its centre. */
-	private static void lookAt(ClientGameTestContext context, TestSingleplayerContext world, Scene scene, Portal portal) {
+	static void lookAt(ClientGameTestContext context, TestSingleplayerContext world, Scene scene, Portal portal) {
 		Vec3 centre = portal.centre();
 		double rise = centre.y - (scene.origin().getY() + EYE_HEIGHT);
 		float pitch = (float) -Math.toDegrees(Math.atan2(rise, PLAYER_DISTANCE));
 		standAt(context, world, new Vec3(centre.x, scene.origin().getY(), portal.lower().getZ() + PLAYER_DISTANCE), 180.0F, pitch);
 	}
 
-	private static void standAt(ClientGameTestContext context, TestSingleplayerContext world, Vec3 feet, float yaw, float pitch) {
+	static void standAt(ClientGameTestContext context, TestSingleplayerContext world, Vec3 feet, float yaw, float pitch) {
 		world.getServer().runCommand(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.2f %.2f", feet.x, feet.y, feet.z, yaw, pitch));
 		settle(context, world);
 	}
@@ -975,7 +975,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	}
 
 	/** Waits until the chunks around the player are lit and drawn, then a few ticks for the block entities. */
-	private static void settle(ClientGameTestContext context, TestSingleplayerContext world) {
+	static void settle(ClientGameTestContext context, TestSingleplayerContext world) {
 		context.waitTicks(5);
 		world.getConnection().waitForChunksRender();
 		context.waitTicks(10);
