@@ -41,7 +41,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 31 | `portalgun-core` | Portal Gun (1/3) | P-013 | 1 | ~5 raias / ~25 (plano: ~10) | feita (PR #21) |
 | 32 | `portalgun-devices` | Portal Gun (2/3) | P-038 | 31 | 19 raias / 79 itens em 4 ondas | feita (PR, ver `docs/reports/2026-12-18-portalgun-devices.md`) |
 | 33 | `portalgun-view` | Portal Gun (3/3) | P-039 | 31 | 5 raias / 17 itens em 4 ondas, com parada do dono após o protótipo | feita (PR, ver `docs/reports/2026-12-23-portalgun-view.md`); câmera que segue o jogador: P-094 |
-| 37 | `redpower-microblocks` | RedPower 2 microblocos + Wireless Redstone parte A | P-031, P-012 | 21 | ~7 raias / ~34 itens | a fazer |
+| 37 | `redpower-microblocks` | RedPower 2 microblocos + Wireless Redstone parte A | P-031, P-012 | 21, 44 | ~7 raias / ~34 itens | a fazer |
 | 38 | `ee2-transmutation` | Equivalent Exchange 2 (transmutação) | P-009 | 44 | ~5 raias / ~23 itens | a fazer |
 | 39 | `forestry-finish` | Forestry abelhas, mochilas e integrações | P-029, P-030 | 18, 44 | ~10 raias / ~39 itens | a fazer |
 | 40 | `redpower-signals` | RedPower 2 fios, portas e Wireless Redstone parte B | P-032, P-033, P-037 | 37 | ~8 raias / ~33 itens | a fazer |
@@ -50,7 +50,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 43 | `ee2-finish` | Equivalent Exchange 2 máquinas e itens de poder | P-040, P-041 | 38 | ~10 raias / ~41 itens | a fazer |
 | 44 | `generator-and-fixes` | gerador por tabela, extratores, correções de fidelidade e sprites originais | P-092, P-093, P-058, P-081, P-082, P-088, P-091 | 18, 32 | 19 raias / 69 itens em 4 ondas | em andamento |
 
-Total restante: 7 execuções depois da 44 (`generator-and-fixes`, em andamento), as de 37 a 43 (2026-12-22). Liberada agora: 37; a 38 e a 39 ficam liberadas depois da 44. As demais esperam: 40 (37), 41 (40), 42 (41) e 43 (38).
+Total restante: 7 execuções depois da 44 (`generator-and-fixes`, em andamento), as de 37 a 43 (2026-12-22). Nenhuma liberada antes da 44; depois dela ficam liberadas a 37, a 38 e a 39. As demais esperam: 40 (37), 41 (40), 42 (41) e 43 (38).
 
 Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fixa (análise, QA, PR) mais ~2,4 min por item de tempo ativo, e ~6 M tokens lidos do cache e ~32 k de saída por item; 87% dos tokens são das raias. Por isso as execuções pequenas foram unidas em pares (4+30, 7+8, 12+13, 14+15) e as raias ficam com até 5 itens.
 
