@@ -17,8 +17,7 @@ import importlib.util
 from pathlib import Path
 
 from textures import Canvas, fill_rect, grain, shade
-from textures.ic2_machines import (BOLT_EMPTY, BOLT_FULL, MACHINE_SCREEN, bolt, lamp, machine_casing, machine_side,
-                                   window)
+from textures.ic2_machines import BOLT_EMPTY, BOLT_FULL, MACHINE_SCREEN, bolt
 from textures.ic2_materials import CELL_CAP
 from textures.ironchests import SLOT_FILL, chest_screen, slot_frame, slot_positions
 
