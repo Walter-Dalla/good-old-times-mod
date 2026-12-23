@@ -12,6 +12,7 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
@@ -68,6 +69,8 @@ public final class Ic2Generators {
 			CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, ITEMS.get(kind));
 		}
 		Ic2Energy.EU.registerSelf(BLOCK_ENTITY);
+		// The geothermal generator takes lava from pipes on every face; the other kinds have no storage.
+		FluidStorage.SIDED.registerForBlockEntity(GeneratorBlockEntity::fluidStorage, BLOCK_ENTITY);
 		Ic2Wind.register();
 	}
 

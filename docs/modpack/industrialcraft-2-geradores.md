@@ -57,9 +57,11 @@ Regra em `GeothermalTank`; o espaço do fluido, visto do mundo, em `TankSlot` (o
 
 - Pacote 20, buffer 100, tanque de 24000 unidades de lava.
 - Um balde de lava (devolve o balde vazio) ou uma `lava_cell` (consumida) acrescenta 1000 unidades, só enquanto cabem 1000 inteiras no tanque.
+- Qualquer outro item que guarda lava e consegue dar exatamente um balde dela também acrescenta 1000 (ver "Fluidos" em § No mundo).
 - Pede combustível a todo tique (sempre que o tanque não passa do máximo), e não só com o tanque vazio: um balde no espaço entra assim que houver lugar.
 - Cada tique que produz gasta uma unidade. Um balde dá **1000 tiques** produzindo, ou seja 20000 EU com a rede levando tudo. Com o buffer cheio não produz e não gasta lava.
 - Lava vinda de uma bomba encostada (seção Bomba de `industrialcraft-2-mineracao.md`): das unidades oferecidas, o tanque aceita o que cabe e guarda **metade** do aceito; devolve o resto. As 3000 da bomba num tanque vazio viram 1500 unidades.
+- Lava vinda de canos (só com o BuildCraft presente, no original; ele está no modpack): entra por qualquer face, uma unidade por milibalde, sem a metade perdida da bomba, até as 24000 do tanque. Só lava; nada sai do tanque por cano. Os portões do BuildCraft leem o conteúdo do tanque. O moinho de água não tem essa ligação: cano nenhum se conecta a ele.
 
 ## Moinho de água
 
@@ -67,6 +69,7 @@ Regra em `WaterMillRule`.
 
 - Buffer 100, tanque de 2000 unidades de água; pacote inicial 2.
 - Um balde de água (devolve o balde vazio) ou uma `water_cell` (consumida) acrescenta 500 unidades, só enquanto cabem 500 inteiras. **Só o balde põe o pacote em 2.** A célula acrescenta as 500 unidades e deixa o pacote como estava: depois de um tique seco (sem água em volta) o pacote é 0, e as 500 unidades queimam em 500 tiques sem dar nenhum EU; depois de um balde o pacote continua 2.
+- Qualquer outro item que guarda água e consegue dar exatamente um balde dela conta como a célula: 500 unidades, sem mexer no pacote (ver "Fluidos" em § No mundo).
 - Com o tanque vazio, usa a água em volta: conta os blocos de água (parada ou corrente) no cubo 3×3×3 em volta do moinho, de 0 a 26. A contagem é refeita a cada 128 tiques, a primeira no primeiro tique (cada moinho começa numa fase aleatória). A cada tique em que começa sem água no tanque, soma essa contagem a um pequeno estoque; o pacote passa a ser o estoque ÷ 100 (inteiro) e o resto fica para o tique seguinte. Pacote acima de 0 dá uma unidade de combustível.
 - Como a decisão de converter vem antes de ganhar o combustível (regra comum), cada pacote da água só é produzido no tique seguinte, e nesse tique a água não é somada ao estoque. Por isso a média fica abaixo de contagem ÷ 100 por tique. **Medido** (`WaterMillRuleTest`, contagem independente da regra): com 26 blocos de água, 2063 EU em 10000 tiques, cerca de 0,206 EU por tique, e não 0,26.
 - Sem água em volta e com o tanque vazio, não produz nada.
@@ -137,7 +140,8 @@ Código: `GeneratorBlock`, `GeneratorBlockEntity`, `GeneratorMenu` e `Ic2Generat
 - **Rede.** Todo gerador emite pelas seis faces e não recebe por nenhuma. A saída máxima que declara à rede é o pacote do último tique, nunca abaixo de 0 (o do moinho de vento pode ficar negativo na regra).
 - **Espaços.** O de cima aceita só um item elétrico de nível 1 e o carrega como fonte de nível 1, com o limite de transferência do item, antes de emitir (passo 4); um cristal de energia ou lapotron não entra. No shift-clique, um item que ele aceita vai para ele. O gerador, o geotérmico e o moinho de água têm também o espaço de combustível, que aceita qualquer item, como o espaço simples da 1.2.5: um item que não serve fica parado nele. O painel solar e o moinho de vento só têm o de cima.
 - **Funis.** Pela face de baixo, o espaço de combustível; pelas outras cinco, o de cima.
-- **Fluidos.** O espaço do geotérmico e do moinho de água: o balde do fluido certo vira balde vazio no lugar; a célula (`lava_cell`, `water_cell`) é consumida, sem devolver a célula vazia.
+- **Fluidos.** O espaço do geotérmico e do moinho de água: o balde do fluido certo vira balde vazio no lugar; a célula (`lava_cell`, `water_cell`) é consumida, sem devolver a célula vazia. Qualquer outro item que guarda o fluido serve também (`FluidContainers`), se consegue dar exatamente um balde (81000 gotas): a lata e a cápsula do Forestry são gastas, inclusive a última, como no original, que já as aceitava com o BuildCraft presente; um recipiente de outro mod vira o que a sua própria reserva de fluido diz, e de uma pilha some um. O que não dá um balde exato (a garrafa de água) fica parado no espaço. Diferença: o original só conhecia os recipientes registrados no BuildCraft (decisão D4 do dono do projeto, 2026-12-22).
+- **Canos de fluido.** `GeneratorBlockEntity.fluidStorage`, registrado em `FluidStorage.SIDED`, responde só no geotérmico: 81 gotas por unidade, só unidades inteiras.
 - **Salvo com o mundo:** o combustível (`fuel`), a carga (`storage`) e os espaços. A fase aleatória de cada regra não é salva: é sorteada de novo ao carregar.
 - **Aceso.** O gerador acende no tique em que converte e solta fumaça e chama na frente, embaixo; o geotérmico acende no tique em que converte; o painel solar e os moinhos seguem a contagem de 256 tiques.
 - **Céu do painel.** "O bloco acima vê o céu" é lido das fontes de luz do céu do chunk, que mudam junto com o bloco: vidro deixa passar, folhas não (como na 1.2.5).

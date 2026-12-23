@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.GeneratorBlock;
@@ -19,6 +20,11 @@ import com.goodoldtimes.ic2.generator.WaterMillRule;
 import com.goodoldtimes.ic2.generator.WindMillRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,9 +36,13 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /**
@@ -200,6 +210,62 @@ public class Ic2GeneratorGameTests {
 			assertTwentyEuPerUnit(helper, generator, batBox);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Lava from a pipe enters by any face, one unit per 81 droplets, and stops at the full tank;
+	 * water is refused, nothing comes out, an aborted transfer leaves the tank as it was. The other
+	 * kinds, the water mill included, have no storage. All in one tick, so nothing burns meanwhile.
+	 */
+	@GameTest
+	public void geothermalTakesLavaFromAPipeSide(GameTestHelper helper) {
+		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GEOTHERMAL);
+		FluidVariant lava = FluidVariant.of(Fluids.LAVA);
+		int fuel = 0;
+		for (Direction side : new Direction[] {Direction.WEST, Direction.UP}) {
+			long taken = insert(sided(helper, A, side), lava, FluidConstants.BUCKET, true);
+			fuel += GeothermalTank.PORTION;
+			check(helper, taken == FluidConstants.BUCKET && generator.fuel() == fuel,
+					side + ": took " + taken + " droplets, the tank holds " + generator.fuel());
+		}
+		Storage<FluidVariant> storage = sided(helper, A, Direction.NORTH);
+		check(helper, insert(storage, FluidVariant.of(Fluids.WATER), FluidConstants.BUCKET, true) == 0, "water was taken");
+		check(helper, insert(storage, lava, FluidConstants.BUCKET, false) == FluidConstants.BUCKET, "the aborted transfer took less");
+		check(helper, generator.fuel() == fuel, "after an aborted transfer the tank holds " + generator.fuel());
+		try (Transaction transaction = Transaction.openOuter()) {
+			check(helper, storage.extract(lava, FluidConstants.BUCKET, transaction) == 0, "lava came out");
+			transaction.commit();
+		}
+		long unit = GeneratorBlockEntity.DROPLETS_PER_UNIT;
+		check(helper, insert(storage, lava, unit - 1, true) == 0, "less than one unit was taken");
+		check(helper, insert(storage, lava, 2 * unit - 1, true) == unit, "one unit and a part did not give one unit");
+		fuel++;
+		long room = (GeothermalTank.TANK - fuel) * unit;
+		check(helper, insert(storage, lava, room + FluidConstants.BUCKET, true) == room, "the tank did not take just its room");
+		check(helper, generator.fuel() == GeothermalTank.TANK, "the full tank holds " + generator.fuel());
+		check(helper, insert(storage, lava, FluidConstants.BUCKET, true) == 0, "a full tank took lava");
+		for (GeneratorKind kind : GeneratorKind.values()) {
+			if (kind != GeneratorKind.GEOTHERMAL) {
+				generator(helper, B, kind);
+				check(helper, sided(helper, B, Direction.UP) == null, kind.id() + " has a fluid storage");
+			}
+		}
+		helper.succeed();
+	}
+
+	private static Storage<FluidVariant> sided(GameTestHelper helper, BlockPos pos, Direction side) {
+		return FluidStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), side);
+	}
+
+	/** Offers {@code droplets} of {@code fluid}, kept only with {@code commit}; answers what was taken. */
+	private static long insert(Storage<FluidVariant> storage, FluidVariant fluid, long droplets, boolean commit) {
+		try (Transaction transaction = Transaction.openOuter()) {
+			long taken = storage.insert(fluid, droplets, transaction);
+			if (commit) {
+				transaction.commit();
+			}
+			return taken;
+		}
 	}
 
 	/** The tank lost some of its 1000 units, and the BatBox plus the buffer hold 20 EU for each. */
@@ -403,6 +469,73 @@ public class Ic2GeneratorGameTests {
 			check(helper, ingots == 3, ingots + " iron ingots dropped");
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Any item holding a bucket of the machine's fluid pours one portion, one item a tick: Forestry's
+	 * cans and capsules and the cells are used up, the last one included. A can of the other fluid, a
+	 * bucket of milk and a bottle of water (less than a bucket) stay in the slot, and so does a can
+	 * whose portion does not fit.
+	 */
+	@GameTest
+	public void fuelSlotTakesAnyContainerOfItsLiquid(GameTestHelper helper) {
+		Item lavaCan = ForestryContainers.filled(ForestryContainers.CAN, Fluids.LAVA);
+		Item waterCan = ForestryContainers.filled(ForestryContainers.CAN, Fluids.WATER);
+		checkUsedUp(helper, GeneratorKind.GEOTHERMAL, lavaCan, GeothermalTank.PORTION);
+		checkUsedUp(helper, GeneratorKind.GEOTHERMAL, ForestryContainers.filled(ForestryContainers.REFRACTORY_CAPSULE, Fluids.LAVA),
+				GeothermalTank.PORTION);
+		checkUsedUp(helper, GeneratorKind.GEOTHERMAL, Ic2Materials.LAVA_CELL, GeothermalTank.PORTION);
+		checkUsedUp(helper, GeneratorKind.WATER_MILL, waterCan, WaterMillRule.PORTION);
+		checkUsedUp(helper, GeneratorKind.WATER_MILL, ForestryContainers.filled(ForestryContainers.WAX_CAPSULE, Fluids.WATER),
+				WaterMillRule.PORTION);
+		checkUsedUp(helper, GeneratorKind.WATER_MILL, Ic2Materials.WATER_CELL, WaterMillRule.PORTION);
+		checkStays(helper, GeneratorKind.GEOTHERMAL, new ItemStack(waterCan));
+		checkStays(helper, GeneratorKind.GEOTHERMAL, new ItemStack(Items.MILK_BUCKET));
+		checkStays(helper, GeneratorKind.WATER_MILL, new ItemStack(lavaCan));
+		checkStays(helper, GeneratorKind.WATER_MILL, new ItemStack(Items.MILK_BUCKET));
+		checkStays(helper, GeneratorKind.WATER_MILL, PotionContents.createItemStack(Items.POTION, Potions.WATER));
+		GeneratorBlockEntity full = emptyGenerator(helper, GeneratorKind.GEOTHERMAL);
+		Storage<FluidVariant> storage = sided(helper, A, Direction.UP);
+		insert(storage, FluidVariant.of(Fluids.LAVA), storage.iterator().next().getCapacity(), true);
+		full.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(lavaCan));
+		tick(helper, full);
+		check(helper, full.getItem(GeneratorBlockEntity.FUEL_SLOT).is(lavaCan) && full.fuel() <= GeothermalTank.TANK,
+				"a full tank took the can and holds " + full.fuel());
+		helper.succeed();
+	}
+
+	/** Two of {@code container} in the fuel slot of an empty machine: each tick one is used up and pours {@code portion}. */
+	private static void checkUsedUp(GameTestHelper helper, GeneratorKind kind, Item container, int portion) {
+		GeneratorBlockEntity generator = emptyGenerator(helper, kind);
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(container, 2));
+		for (int left = 1; left >= 0; left--) {
+			int before = generator.fuel();
+			tick(helper, generator);
+			ItemStack slot = generator.getItem(GeneratorBlockEntity.FUEL_SLOT);
+			check(helper, left == 0 ? slot.isEmpty() : slot.is(container) && slot.getCount() == left, container + ": the slot holds " + slot);
+			// from the second tick on, one unit may burn
+			int gained = generator.fuel() - before;
+			check(helper, gained == portion || left == 0 && gained == portion - 1, container + " poured " + gained);
+		}
+	}
+
+	private static void checkStays(GameTestHelper helper, GeneratorKind kind, ItemStack container) {
+		GeneratorBlockEntity generator = emptyGenerator(helper, kind);
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, container.copy());
+		tick(helper, generator);
+		ItemStack slot = generator.getItem(GeneratorBlockEntity.FUEL_SLOT);
+		check(helper, ItemStack.matches(slot, container), kind.id() + " turned " + container + " into " + slot);
+		check(helper, generator.fuel() == 0, kind.id() + " took " + generator.fuel() + " from " + container);
+	}
+
+	/** A new generator at {@link #A}, in place of the one before. */
+	private static GeneratorBlockEntity emptyGenerator(GameTestHelper helper, GeneratorKind kind) {
+		helper.setBlock(A, Blocks.AIR);
+		return generator(helper, A, kind);
+	}
+
+	private static void tick(GameTestHelper helper, GeneratorBlockEntity generator) {
+		GeneratorBlockEntity.serverTick(helper.getLevel(), generator.getBlockPos(), generator.getBlockState(), generator);
 	}
 
 	/** Places a generator of {@code kind} facing north. */

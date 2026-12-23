@@ -11,12 +11,12 @@ public interface TankSlot {
 		NONE,
 		/** A bucket of the fluid. */
 		BUCKET,
-		/** A cell of the fluid ({@code lava_cell}, {@code water_cell}). */
+		/** A cell of the fluid ({@code lava_cell}, {@code water_cell}), or any other container that gives one bucket of it. */
 		CELL
 	}
 
 	Fill fill();
 
-	/** Empties what the slot holds: a bucket becomes an empty bucket, a cell is consumed. */
+	/** Empties what the slot holds: a bucket becomes an empty bucket, a cell is consumed, another container leaves what the world side says. */
 	void drain();
 }
