@@ -84,6 +84,7 @@ class Ic2GeneratorsDataTest {
 				assertEquals(NS + "block/" + id + (active ? "_active" : ""), variant.get("model").getAsString(), id);
 				int y = variant.has("y") ? variant.get("y").getAsInt() : 0;
 				assertEquals(turn * 90, y, id + " facing " + facings[turn]);
+				assertTrue(variant.get("uvlock").getAsBoolean(), id + " turns its top");
 			}
 		}
 	}

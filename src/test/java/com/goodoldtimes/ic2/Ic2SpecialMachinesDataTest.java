@@ -123,6 +123,8 @@ class Ic2SpecialMachinesDataTest {
 		assertEquals(NS + "block/" + id, variants.getAsJsonObject("active=false,facing=north").get("model").getAsString(), id);
 		assertEquals(NS + "block/" + id + "_active", variants.getAsJsonObject("active=true,facing=south").get("model").getAsString(), id);
 		assertEquals(180, variants.getAsJsonObject("active=true,facing=south").get("y").getAsInt(), id);
+		variants.asMap().forEach((state, variant) ->
+				assertTrue(variant.getAsJsonObject().get("uvlock").getAsBoolean(), id + " " + state + " turns its top"));
 	}
 
 	/**
@@ -141,6 +143,8 @@ class Ic2SpecialMachinesDataTest {
 		JsonObject amplified = variants.getAsJsonObject("active=true,facing=south,scrap=true");
 		assertEquals(NS + "block/" + id + "_scrap", amplified.get("model").getAsString());
 		assertEquals(180, amplified.get("y").getAsInt());
+		variants.asMap().forEach((state, variant) ->
+				assertTrue(variant.getAsJsonObject().get("uvlock").getAsBoolean(), id + " " + state + " turns its top"));
 		// 1.95b has no picture of its own for running with amplifier.
 		assertEquals(read(ASSETS.resolve("models/block/" + id + "_active.json")), read(ASSETS.resolve("models/block/" + id + "_scrap.json")));
 	}

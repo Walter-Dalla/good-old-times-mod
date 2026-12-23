@@ -15,7 +15,7 @@ Nenhuma face destes módulos. As telas (`gui/`) são de outra lista.
 
 ## O que muda de aparência no jogo
 
-Antes, todas as faces de toda máquina acendiam, também em cima e embaixo (só o topo do painel solar não). O original acende menos, e isto se nota no jogo. Embaixo nada mais muda; em cima, só no macerador e no macerador rotativo:
+Antes, todas as faces de toda máquina acendiam, também em cima e embaixo (só o topo do painel solar não). O original acende menos, e isto se nota no jogo. Embaixo nada mais muda; em cima, só no macerador, no macerador rotativo e no terraformador:
 
 | Bloco | O que muda ao trabalhar | O que deixou de mudar |
 |---|---|---|
@@ -32,6 +32,8 @@ Antes, todas as faces de toda máquina acendiam, também em cima e embaixo (só 
 | Macerador rotativo | só em cima | frente, costas e lados |
 | Compressor de singularidade | só a frente | costas e lados |
 | Extrator centrífugo | frente, costas e lados | em cima e embaixo |
+| Terraformador | só em cima | os quatro lados e embaixo |
+| Reator nuclear | os quatro lados | em cima e embaixo |
 
 O MFE ganhou quadros próprios em cima e embaixo, iguais nas duas aparências. Virado para cima ou para baixo, o quadro de cima fica no norte e o de baixo no sul.
 
