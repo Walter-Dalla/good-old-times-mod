@@ -7,12 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -134,6 +138,25 @@ class ForestryBeeProductsDataTest {
 		assertArrayEquals(colours, tints, id);
 		JsonObject textures = read(ASSETS.resolve("models/item/" + model + ".json")).getAsJsonObject("textures");
 		assertEquals(colours.length, textures.size(), id);
+	}
+
+	/** The irradiated comb is used up for nothing, and no recipe of the centrifuge names an unknown item. */
+	@Test
+	void centrifugeHasSixteenRecipesWithRegisteredProducts() throws IOException {
+		String ids = Files.readString(Path.of("docs/modpack/ids.md"));
+		List<Path> files;
+		try (Stream<Path> found = Files.list(DATA.resolve("good-old-times/recipe/forestry_centrifuge"))) {
+			files = found.toList();
+		}
+		assertEquals(16, files.size());
+		for (Path file : files) {
+			JsonArray products = read(file).getAsJsonArray("products");
+			assertEquals(file.endsWith("irradiated_comb.json"), products.isEmpty(), file.toString());
+			for (JsonElement product : products) {
+				String id = product.getAsJsonObject().get("id").getAsString();
+				assertTrue(id.startsWith("minecraft:") || ids.contains("| `" + id + "` | item |"), id);
+			}
+		}
 	}
 
 	/** Recipe id, the whole file. */
