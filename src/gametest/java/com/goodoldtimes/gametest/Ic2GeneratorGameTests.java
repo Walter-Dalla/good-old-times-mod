@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.GeneratorBlock;
@@ -35,8 +36,11 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -465,6 +469,73 @@ public class Ic2GeneratorGameTests {
 			check(helper, ingots == 3, ingots + " iron ingots dropped");
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * Any item holding a bucket of the machine's fluid pours one portion, one item a tick: Forestry's
+	 * cans and capsules and the cells are used up, the last one included. A can of the other fluid, a
+	 * bucket of milk and a bottle of water (less than a bucket) stay in the slot, and so does a can
+	 * whose portion does not fit.
+	 */
+	@GameTest
+	public void fuelSlotTakesAnyContainerOfItsLiquid(GameTestHelper helper) {
+		Item lavaCan = ForestryContainers.filled(ForestryContainers.CAN, Fluids.LAVA);
+		Item waterCan = ForestryContainers.filled(ForestryContainers.CAN, Fluids.WATER);
+		checkUsedUp(helper, GeneratorKind.GEOTHERMAL, lavaCan, GeothermalTank.PORTION);
+		checkUsedUp(helper, GeneratorKind.GEOTHERMAL, ForestryContainers.filled(ForestryContainers.REFRACTORY_CAPSULE, Fluids.LAVA),
+				GeothermalTank.PORTION);
+		checkUsedUp(helper, GeneratorKind.GEOTHERMAL, Ic2Materials.LAVA_CELL, GeothermalTank.PORTION);
+		checkUsedUp(helper, GeneratorKind.WATER_MILL, waterCan, WaterMillRule.PORTION);
+		checkUsedUp(helper, GeneratorKind.WATER_MILL, ForestryContainers.filled(ForestryContainers.WAX_CAPSULE, Fluids.WATER),
+				WaterMillRule.PORTION);
+		checkUsedUp(helper, GeneratorKind.WATER_MILL, Ic2Materials.WATER_CELL, WaterMillRule.PORTION);
+		checkStays(helper, GeneratorKind.GEOTHERMAL, new ItemStack(waterCan));
+		checkStays(helper, GeneratorKind.GEOTHERMAL, new ItemStack(Items.MILK_BUCKET));
+		checkStays(helper, GeneratorKind.WATER_MILL, new ItemStack(lavaCan));
+		checkStays(helper, GeneratorKind.WATER_MILL, new ItemStack(Items.MILK_BUCKET));
+		checkStays(helper, GeneratorKind.WATER_MILL, PotionContents.createItemStack(Items.POTION, Potions.WATER));
+		GeneratorBlockEntity full = emptyGenerator(helper, GeneratorKind.GEOTHERMAL);
+		Storage<FluidVariant> storage = sided(helper, A, Direction.UP);
+		insert(storage, FluidVariant.of(Fluids.LAVA), storage.iterator().next().getCapacity(), true);
+		full.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(lavaCan));
+		tick(helper, full);
+		check(helper, full.getItem(GeneratorBlockEntity.FUEL_SLOT).is(lavaCan) && full.fuel() <= GeothermalTank.TANK,
+				"a full tank took the can and holds " + full.fuel());
+		helper.succeed();
+	}
+
+	/** Two of {@code container} in the fuel slot of an empty machine: each tick one is used up and pours {@code portion}. */
+	private static void checkUsedUp(GameTestHelper helper, GeneratorKind kind, Item container, int portion) {
+		GeneratorBlockEntity generator = emptyGenerator(helper, kind);
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(container, 2));
+		for (int left = 1; left >= 0; left--) {
+			int before = generator.fuel();
+			tick(helper, generator);
+			ItemStack slot = generator.getItem(GeneratorBlockEntity.FUEL_SLOT);
+			check(helper, left == 0 ? slot.isEmpty() : slot.is(container) && slot.getCount() == left, container + ": the slot holds " + slot);
+			// from the second tick on, one unit may burn
+			int gained = generator.fuel() - before;
+			check(helper, gained == portion || left == 0 && gained == portion - 1, container + " poured " + gained);
+		}
+	}
+
+	private static void checkStays(GameTestHelper helper, GeneratorKind kind, ItemStack container) {
+		GeneratorBlockEntity generator = emptyGenerator(helper, kind);
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, container.copy());
+		tick(helper, generator);
+		ItemStack slot = generator.getItem(GeneratorBlockEntity.FUEL_SLOT);
+		check(helper, ItemStack.matches(slot, container), kind.id() + " turned " + container + " into " + slot);
+		check(helper, generator.fuel() == 0, kind.id() + " took " + generator.fuel() + " from " + container);
+	}
+
+	/** A new generator at {@link #A}, in place of the one before. */
+	private static GeneratorBlockEntity emptyGenerator(GameTestHelper helper, GeneratorKind kind) {
+		helper.setBlock(A, Blocks.AIR);
+		return generator(helper, A, kind);
+	}
+
+	private static void tick(GameTestHelper helper, GeneratorBlockEntity generator) {
+		GeneratorBlockEntity.serverTick(helper.getLevel(), generator.getBlockPos(), generator.getBlockState(), generator);
 	}
 
 	/** Places a generator of {@code kind} facing north. */

@@ -4,6 +4,8 @@ import java.util.function.IntUnaryOperator;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.core.FluidContainers;
+import com.goodoldtimes.forestry.factory.LiquidContainers;
 import com.goodoldtimes.ic2.energy.EuNode;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.EuSource;
@@ -32,6 +34,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -49,6 +52,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -319,9 +323,9 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private GeneratorBuffer.Fuel createRule(ServerLevel level, RandomSource random) {
 		return switch (kind) {
 			case GENERATOR -> new FuelBurner(new BurnerSlot());
-			case GEOTHERMAL -> new GeothermalTank(new FluidSlot(Items.LAVA_BUCKET, Ic2Materials.LAVA_CELL));
+			case GEOTHERMAL -> new GeothermalTank(new FluidSlot(Fluids.LAVA, Items.LAVA_BUCKET, Ic2Materials.LAVA_CELL));
 			case WATER_MILL -> new WaterMillRule(random.nextInt(WaterMillRule.LOOK_PERIOD),
-					new FluidSlot(Items.WATER_BUCKET, Ic2Materials.WATER_CELL), () -> waterAround(level));
+					new FluidSlot(Fluids.WATER, Items.WATER_BUCKET, Ic2Materials.WATER_CELL), () -> waterAround(level));
 			case SOLAR_PANEL -> new SolarRule(random.nextInt(SolarRule.LOOK_PERIOD), () -> sunVisible(level));
 			case WIND_MILL -> new WindMillRule(random.nextInt(WindMillRule.LOOK_PERIOD), () -> Ic2Wind.wind(level.getServer()).strength(),
 					new MillSite(level), windRoll(random), () -> breakMill(level, windRoll(level.getRandom())));
@@ -498,13 +502,17 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	/**
 	 * The fuel slot of a tank (geothermal generator, water mill), for the generator's own fluid: a
 	 * bucket of it becomes an empty bucket, a cell of it is consumed (the empty cell is not given
-	 * back, as in 1.2.5).
+	 * back, as in 1.2.5). Any other item that gives exactly one bucket of the fluid counts as a cell:
+	 * Forestry's cans and capsules are used up too, as in 1.2.5, and the rest leave what
+	 * {@link FluidContainers#poured} says.
 	 */
 	private final class FluidSlot implements TankSlot {
+		private final Fluid fluid;
 		private final Item bucket;
 		private final Item cell;
 
-		FluidSlot(Item bucket, Item cell) {
+		FluidSlot(Fluid fluid, Item bucket, Item cell) {
+			this.fluid = fluid;
 			this.bucket = bucket;
 			this.cell = cell;
 		}
@@ -515,7 +523,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			if (stack.is(bucket)) {
 				return Fill.BUCKET;
 			}
-			return stack.is(cell) ? Fill.CELL : Fill.NONE;
+			return stack.is(cell) || poured(stack) != null ? Fill.CELL : Fill.NONE;
 		}
 
 		@Override
@@ -523,9 +531,27 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			ItemStack stack = items.get(FUEL_SLOT);
 			if (stack.is(bucket)) {
 				items.set(FUEL_SLOT, new ItemStack(Items.BUCKET));
+				return;
+			}
+			// the cell first: its own fluid storage would hand the empty cell back
+			ItemStack left = stack.is(cell) ? null : poured(stack);
+			if (left != null) {
+				items.set(FUEL_SLOT, left);
 			} else {
 				stack.shrink(1);
 			}
+		}
+
+		/**
+		 * What the slot holds after one other container of {@code stack} gave a bucket of the fluid, or
+		 * null when it cannot. Forestry's cans and capsules leave nothing, though their own fluid
+		 * storage would hand the empty one back.
+		 */
+		private @Nullable ItemStack poured(ItemStack stack) {
+			ItemStack left = FluidContainers.poured(stack, fluid, FluidConstants.BUCKET);
+			LiquidContainers.Row row = left == null ? null
+					: LiquidContainers.byFilled(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+			return row == null || row.bucket() ? left : stack.copyWithCount(stack.getCount() - 1);
 		}
 	}
 
