@@ -7,6 +7,8 @@ import java.util.List;
 public final class SupplierRule {
 	/** Ticks between two rounds of requests. */
 	public static final int PERIOD = 100;
+	/** Ticks with something on the way and no arrival after which a supplier pipe takes it all for lost: 5 minutes. */
+	public static final int FORGET_AFTER = 6000;
 
 	private SupplierRule() {
 	}
@@ -14,6 +16,16 @@ public final class SupplierRule {
 	/** How many items are missing, never below 0. */
 	public static int needed(int wanted, int have, int onTheWay) {
 		return (int) Math.clamp((long) wanted - have - onTheWay, 0, Integer.MAX_VALUE);
+	}
+
+	/**
+	 * Whether what is on the way is taken for lost.
+	 *
+	 * @param sinceArrival ticks with something on the way since the last item came
+	 * @param after        {@link #FORGET_AFTER}, or a shorter wait in a test
+	 */
+	public static boolean forgets(int sinceArrival, int after) {
+		return sinceArrival >= after;
 	}
 
 	/**

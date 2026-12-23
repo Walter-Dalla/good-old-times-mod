@@ -25,6 +25,7 @@ import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.GateStatements;
 import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.GenericPipeBlockEntity;
+import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.RefineryBlockEntity;
 import com.goodoldtimes.buildcraft.builders.Blueprint;
 import com.goodoldtimes.buildcraft.energy.CombustionEngineRule;
@@ -70,6 +71,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -253,6 +255,83 @@ public class LogisticsSupplyGameTests {
 				() -> supplier.onTheWay(key(Items.IRON_INGOT)), () -> chest(helper, TARGET).countItem(Items.IRON_INGOT));
 	}
 
+	/** Three rounds, in place of the five minutes, and still long after an item sent takes to come. */
+	private static final int FORGET = 3 * ROUND;
+
+	/** An item falls out of a broken plain pipe, which tells nobody: it stays on the way until the wait is over, and then the supplier asks again. */
+	@GameTest(maxTicks = 1200)
+	public void supplierForgetsALostOrderAfterFiveMinutes(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 64, 0);
+		supplier.setForgetAfterForTest(FORGET);
+		lostInABrokenPipe(helper, supplier)
+				.thenIdle(2 * ROUND)
+				.thenExecute(() -> {
+					onTheWay(helper, supplier, 1);
+					holds(helper, TARGET, Items.IRON_INGOT, 0);
+				})
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 1)).thenIdle(ROUND)
+				.thenExecute(() -> {
+					int sent = 64 - count(chest(helper, STOCK));
+					int came = count(chest(helper, TARGET));
+					check(helper, sent == came + fallen(helper), sent + " left the chest, " + came + " came, " + fallen(helper) + " fell");
+					onTheWay(helper, supplier, 0);
+				}).thenSucceed();
+	}
+
+	/**
+	 * Saved and loaded in the middle of the wait, the supplier waits only for the rest, one tick of the
+	 * world for each. Nothing is left to send, so what it forgets it cannot ask for again.
+	 */
+	@GameTest(maxTicks = 1200)
+	public void supplierGoesOnWaitingAfterALoad(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 64, 0);
+		int[] waited = new int[1];
+		long[] loadedAt = new long[1];
+		lostInABrokenPipe(helper, supplier)
+				.thenExecute(() -> chest(helper, STOCK).clearContent())
+				.thenIdle(ROUND)
+				.thenExecute(() -> {
+					waited[0] = sinceArrival(helper, pipe(helper, SUPPLIER));
+					check(helper, waited[0] >= ROUND && waited[0] < FORGET, "waited " + waited[0] + " ticks before the save");
+					LogisticsPipeBlockEntity loaded = reload(helper);
+					loaded.logic(SupplierLogic.class).setForgetAfterForTest(FORGET);
+					loadedAt[0] = helper.getLevel().getGameTime();
+					onTheWay(helper, supplier(helper), 1);
+					check(helper, sinceArrival(helper, loaded) == waited[0], "loaded with " + sinceArrival(helper, loaded) + " ticks, not " + waited[0]);
+				})
+				.thenWaitUntil(() -> onTheWay(helper, supplier(helper), 0))
+				.thenExecute(() -> {
+					long took = helper.getLevel().getGameTime() - loadedAt[0];
+					int rest = FORGET - waited[0];
+					// A loaded pipe runs its logic from its 21st tick on.
+					check(helper, took >= rest && took <= rest + 25, "forgot " + took + " ticks after the load, with " + rest + " left to wait");
+				}).thenSucceed();
+	}
+
+	/** One ingot is asked for, and the plain pipe that holds it is broken and put back. */
+	private static GameTestSequence lostInABrokenPipe(GameTestHelper helper, SupplierLogic supplier) {
+		BlockPos cut = PROVIDER.east(2);
+		return helper.startSequence().thenWaitUntil(() -> route(helper))
+				.thenExecute(() -> supplier.items().set(0, key(Items.IRON_INGOT), 1))
+				.thenWaitUntil(() -> check(helper, !helper.getBlockEntity(cut, ItemPipeBlockEntity.class).items().isEmpty(), "nothing is in the pipe at " + cut))
+				.thenExecute(() -> {
+					helper.setBlock(cut, Blocks.AIR);
+					helper.setBlock(cut, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+					check(helper, fallen(helper) == 1, fallen(helper) + " fell out of the broken pipe");
+					onTheWay(helper, supplier, 1);
+				});
+	}
+
+	/** The items lying in the structure. */
+	private static int fallen(GameTestHelper helper) {
+		return helper.getEntities(EntityTypes.ITEM).stream().mapToInt(entity -> entity.getItem().getCount()).sum();
+	}
+
+	/** What the pipe saves of its wait; -1 when it saves none. */
+	private static int sinceArrival(GameTestHelper helper, LogisticsPipeBlockEntity pipe) {
+		return pipe.saveWithFullMetadata(helper.getLevel().registryAccess()).getCompoundOrEmpty("logic").getIntOr("sinceArrival", -1);
+	}
+
 	@GameTest(maxTicks = 900)
 	public void builderSupplierAsksAgainForWhatWentElsewhere(GameTestHelper helper) {
 		builderLosesOnTheRoute(helper, true);
@@ -291,7 +370,7 @@ public class LogisticsSupplyGameTests {
 			pipe(helper, SINK).logic(BasicLogic.class).setDefaultRoute(true);
 		}
 		IntSupplier elsewhere = () -> taken ? count(chest(helper, SINK.above()))
-				: helper.getEntities(EntityTypes.ITEM).stream().mapToInt(entity -> entity.getItem().getCount()).sum();
+				: fallen(helper);
 		int[] stock = new int[1];
 		helper.startSequence().thenWaitUntil(() -> route(helper))
 				.thenExecute(() -> {
@@ -397,6 +476,7 @@ public class LogisticsSupplyGameTests {
 		SupplierLogic loaded = loaded(helper, saved).logic(SupplierLogic.class);
 		check(helper, loaded.flag() && loaded.items().get(2) != null && loaded.items().get(2).count() == 100, "loaded " + loaded.flag() + ", " + loaded.items().keys());
 		onTheWay(helper, loaded, 7);
+		check(helper, sinceArrival(helper, loaded(helper, saved)) == 0, "a save from before the wait was counted starts it at " + sinceArrival(helper, loaded(helper, saved)));
 		LogisticsPipeBlockEntity again = loaded(helper, saved);
 		CompoundTag kept = again.saveWithFullMetadata(helper.getLevel().registryAccess()).getCompoundOrEmpty("logic");
 		check(helper, kept.getListOrEmpty("onTheWay").size() == 1, "kept " + kept.getListOrEmpty("onTheWay"));

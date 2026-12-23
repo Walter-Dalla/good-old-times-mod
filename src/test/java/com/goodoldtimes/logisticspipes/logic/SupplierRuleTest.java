@@ -1,6 +1,8 @@
 package com.goodoldtimes.logisticspipes.logic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,15 @@ class SupplierRuleTest {
 		assertEquals(List.of(127, 63, 31, 15, 7, 3, 1), SupplierRule.attempts(127, true));
 		assertEquals(List.of(1), SupplierRule.attempts(1, true));
 		assertEquals(List.of(), SupplierRule.attempts(0, true));
+	}
+
+	/** Five minutes of 20 ticks a second (owner, 2026-12-22); the original forgot only with the world. */
+	@Test
+	void whatIsOnTheWayIsForgottenAfterFiveMinutesWithNoArrival() {
+		assertEquals(5 * 60 * 20, SupplierRule.FORGET_AFTER);
+		assertFalse(SupplierRule.forgets(0, SupplierRule.FORGET_AFTER));
+		assertFalse(SupplierRule.forgets(5999, SupplierRule.FORGET_AFTER));
+		assertTrue(SupplierRule.forgets(6000, SupplierRule.FORGET_AFTER));
 	}
 
 	@Test
