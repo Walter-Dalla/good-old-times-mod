@@ -1,6 +1,7 @@
 package com.goodoldtimes.ic2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -10,20 +11,25 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.goodoldtimes.client.ic2.IronFurnaceScreen;
+import com.goodoldtimes.ic2.machine.MachineKind;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
  * Checks the machine textures as plain files (ic2-machines-22): the faces, cut from the original
- * sheet, and the screens, drawn by {@code tools/textures/ic2_machines.py}. Each exists with the size
- * its model or screen expects, read from the PNG header, and the working look differs from the idle
- * one on the faces where the original's does. No game class is loaded.
+ * sheet, and the screens, the original's own sheets. Each exists with the size its model or screen
+ * expects, read from the PNG header, and the working look differs from the idle one on the faces
+ * where the original's does. Only the names of the iron furnace's pictures come from a screen class.
  */
 class Ic2MachineScreenTexturesTest {
 	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
@@ -85,10 +91,30 @@ class Ic2MachineScreenTexturesTest {
 
 	@Test
 	void screenTexturesExist() throws IOException {
-		assertSize("gui/container/electric_machine.png", 256, 256);
-		assertSize("gui/container/iron_furnace.png", 256, 256);
 		for (String machine : SPECIAL_MACHINES) {
 			assertSize("gui/container/" + machine + ".png", 256, 256);
+		}
+	}
+
+	/** ElectricMachineScreen shows {@code gui/container/<id>.png} of the menu's kind: five sheets, no two equal. */
+	@Test
+	void everyElectricMachineHasItsOwnScreen() throws IOException {
+		Set<String> sheets = new HashSet<>();
+		for (MachineKind kind : MachineKind.values()) {
+			String sheet = "gui/container/" + kind.id() + ".png";
+			assertSize(sheet, 256, 256);
+			assertTrue(sheets.add(HexFormat.of().formatHex(Files.readAllBytes(TEXTURES.resolve(sheet)))), "same picture as another machine: " + sheet);
+		}
+	}
+
+	/** As in the original, the iron furnace shows the game's own furnace pictures: the names it asks for exist in the game. */
+	@Test
+	void ironFurnaceShowsTheGamesOwnFurnace() {
+		assertEquals("minecraft:textures/gui/container/furnace.png", IronFurnaceScreen.BACKGROUND.toString());
+		assertEquals("minecraft:container/furnace/lit_progress", IronFurnaceScreen.FLAME.toString());
+		assertEquals("minecraft:container/furnace/burn_progress", IronFurnaceScreen.ARROW.toString());
+		for (String picture : List.of("container/furnace", "sprites/container/furnace/lit_progress", "sprites/container/furnace/burn_progress")) {
+			assertNotNull(IronFurnaceScreen.class.getResource("/assets/minecraft/textures/gui/" + picture + ".png"), picture);
 		}
 	}
 }

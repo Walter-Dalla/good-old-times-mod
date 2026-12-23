@@ -1,4 +1,13 @@
 {
+  "gui/container/macerator.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIMacerator.png"], "whole": true},
+  "gui/container/extractor.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIExtractor.png"], "whole": true},
+  "gui/container/compressor.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUICompressor.png"], "whole": true},
+  "gui/container/electric_furnace.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIElecFurnace.png"], "whole": true},
+  "gui/container/recycler.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIRecycler.png"], "whole": true},
+  "gui/container/canning_machine.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUICanner.png"], "whole": true},
+  "gui/container/electrolyzer.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIElectrolyzer.png"], "whole": true},
+  "gui/container/induction_furnace.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIInduction.png"], "whole": true},
+  "gui/container/mass_fabricator.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIMatter.png"], "whole": true},
   "gui/container/ic2_generator.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIGenerator.png"], "whole": true},
   "gui/container/geothermal_generator.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIGeoGenerator.png"], "whole": true},
   "gui/container/water_mill.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIWaterGenerator.png"], "whole": true},

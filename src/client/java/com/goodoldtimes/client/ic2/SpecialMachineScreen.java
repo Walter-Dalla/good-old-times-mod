@@ -33,8 +33,8 @@ import net.minecraft.world.entity.player.Inventory;
  * <li>mass fabricator: the progress as a percentage of the EU of one UU-matter (at most 100), and
  * the amplifier left while there is some.</li>
  * </ul>
- * Gauge, arrow and text positions are drawn by {@code tools/textures/ic2_machines.py}; the slots
- * are {@link SpecialMachineMenu}'s. Change both together.
+ * The backgrounds are the original's own sheets ({@code tools/tables/sprites/guia.json}), with the
+ * empty gauge, arrow and bar in the panel and the full ones beside it.
  */
 public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachineMenu> {
 	private static final int TEXTURE_SIZE = 256;
@@ -60,7 +60,7 @@ public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachine
 	static final int CANNER_BAR_X = 74;
 	static final int CANNER_BAR_Y = 36;
 	static final int CANNER_BAR_U = 176;
-	static final int CANNER_BAR_V = 30;
+	static final int CANNER_BAR_V = 15;
 	static final int CANNER_BAR_WIDTH = 34;
 	static final int CANNER_BAR_HEIGHT = 13;
 
@@ -89,7 +89,12 @@ public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachine
 							bar, CANNER_BAR_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
 				}
 			}
-			case ELECTROLYZER -> arrow(graphics, level(menu.value(ElectrolyzerBlockEntity.VALUE_ENERGY), ElectrolyzerRule.CELL_ENERGY));
+			case ELECTROLYZER -> {
+				int energy = menu.value(ElectrolyzerBlockEntity.VALUE_ENERGY);
+				if (energy > 0) {
+					arrow(graphics, level(energy, ElectrolyzerRule.CELL_ENERGY));
+				}
+			}
 		}
 	}
 
@@ -113,14 +118,12 @@ public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachine
 		}
 	}
 
-	/** The arrow of the electric machines, filled from the left to {@code level}. */
+	/** The arrow of the electric machines, filled from the left to {@code level}, one column even at 0, as in 1.2.5. */
 	private void arrow(GuiGraphicsExtractor graphics, float level) {
-		int progress = ElectricMachineScreen.scaled(level, ElectricMachineScreen.ARROW_WIDTH);
-		if (progress > 0) {
-			graphics.blit(GuiPipeline.TEXTURED, background, leftPos + ElectricMachineScreen.ARROW_X, topPos + ElectricMachineScreen.ARROW_Y,
-					ElectricMachineScreen.ARROW_U, ElectricMachineScreen.ARROW_V, progress, ElectricMachineScreen.ARROW_HEIGHT,
-					TEXTURE_SIZE, TEXTURE_SIZE);
-		}
+		int columns = ElectricMachineScreen.scaled(level, ElectricMachineScreen.ARROW_WIDTH) + 1;
+		graphics.blit(GuiPipeline.TEXTURED, background, leftPos + ElectricMachineScreen.ARROW_X, topPos + ElectricMachineScreen.ARROW_Y,
+				ElectricMachineScreen.ARROW_U, ElectricMachineScreen.ARROW_V, columns, ElectricMachineScreen.ARROW_HEIGHT,
+				TEXTURE_SIZE, TEXTURE_SIZE);
 	}
 
 	@Override

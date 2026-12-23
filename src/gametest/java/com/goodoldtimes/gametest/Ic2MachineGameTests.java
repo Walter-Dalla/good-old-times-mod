@@ -54,6 +54,9 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerSynchronizer;
+import net.minecraft.world.inventory.RemoteSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -192,6 +195,38 @@ public class Ic2MachineGameTests {
 	}
 
 	/**
+	 * The menu tells the client which of the five machines it opened, also one renamed in an anvil
+	 * (the last here); before the server's numbers arrive the client knows none, and an unknown
+	 * number counts as none.
+	 */
+	@GameTest
+	public void machineMenuTellsTheClientWhichMachineItIs(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		MachineKind[] kinds = MachineKind.values();
+		for (int i = 0; i < kinds.length; i++) {
+			MachineKind kind = kinds[i];
+			ElectricMachineBlockEntity machine = machine(helper, A, kind);
+			if (i == kinds.length - 1) {
+				ItemStack named = new ItemStack(Ic2Machines.electricBlock(kind));
+				named.set(DataComponents.CUSTOM_NAME, Component.literal("Spare"));
+				machine.applyComponentsFromItemStack(named);
+				check(helper, machine.getDisplayName().getString().equals("Spare"), "not renamed: " + machine.getDisplayName().getString());
+			}
+			SentData sent = new SentData();
+			machine.createMenu(1, player.getInventory(), player).setSynchronizer(sent);
+			ElectricMachineMenu client = ElectricMachineMenu.client(1, player.getInventory());
+			check(helper, client.kind() == null, "a kind before any number arrived: " + client.kind());
+			for (int index = 0; index < sent.data.length; index++) {
+				client.setData(index, (short) sent.data[index]);
+			}
+			check(helper, client.kind() == kind, "opened " + kind + ", the client sees " + client.kind());
+			client.setData(sent.data.length - 1, kinds.length + 1);
+			check(helper, client.kind() == null, "an unknown number gives " + client.kind());
+		}
+		helper.succeed();
+	}
+
+	/**
 	 * After some ticks of work the menu's energy, progress and ticks equal the block entity's, also
 	 * on a client menu fed the shorts the game sends; shift-click routes dust, upgrades and the rest.
 	 */
@@ -216,11 +251,11 @@ public class Ic2MachineGameTests {
 
 			// The game sends each data slot as a short; the client gets the halves sign-extended.
 			ElectricMachineMenu client = ElectricMachineMenu.client(1, player.getInventory());
-			for (int index = 0; index < 6; index++) {
+			for (int index = 0; index < 7; index++) {
 				client.setData(index, (short) serverData(server, index));
 			}
 			check(helper, client.energy() == energy && client.progress() == progress && client.ticksNeeded() == ticks
-					&& client.fullCharge() == full, "client menu " + client.energy() + "/" + client.progress() + "/" + client.fullCharge());
+					&& client.fullCharge() == full && client.kind() == MachineKind.MACERATOR, "client menu " + client.energy() + "/" + client.progress() + "/" + client.fullCharge());
 
 			// Menu slots: 0 … 6 the machine, then the 27 inventory slots (player slots 9 … 35).
 			int firstInventorySlot = ElectricMachineBlockEntity.SLOTS;
@@ -1039,6 +1074,33 @@ public class Ic2MachineGameTests {
 		return helper.getBlockEntity(pos, IronFurnaceBlockEntity.class);
 	}
 
+	/** Keeps the numbers a menu sends to the player who opens it. */
+	private static final class SentData implements ContainerSynchronizer {
+		private int[] data = {};
+
+		@Override
+		public void sendInitialData(AbstractContainerMenu menu, List<ItemStack> items, ItemStack carried, int[] sent) {
+			data = sent.clone();
+		}
+
+		@Override
+		public void sendSlotChange(AbstractContainerMenu menu, int slot, ItemStack stack) {
+		}
+
+		@Override
+		public void sendCarriedChange(AbstractContainerMenu menu, ItemStack stack) {
+		}
+
+		@Override
+		public void sendDataChange(AbstractContainerMenu menu, int id, int value) {
+		}
+
+		@Override
+		public RemoteSlot createSlot() {
+			return RemoteSlot.PLACEHOLDER;
+		}
+	}
+
 	private static int serverData(ElectricMachineMenu menu, int index) {
 		return switch (index) {
 			case 0 -> menu.energy() & 0xFFFF;
@@ -1046,7 +1108,8 @@ public class Ic2MachineGameTests {
 			case 2 -> menu.fullCharge() & 0xFFFF;
 			case 3 -> menu.fullCharge() >>> 16;
 			case 4 -> menu.progress();
-			default -> menu.ticksNeeded();
+			case 5 -> menu.ticksNeeded();
+			default -> menu.kind().ordinal() + 1;
 		};
 	}
 
