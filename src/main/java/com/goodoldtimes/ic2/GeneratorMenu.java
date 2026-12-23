@@ -18,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
  * player inventory and the 9 of the hotbar. Three data slots carry the stored EU, the fuel gauge and
  * its full mark (each fits the 16-bit channel: at most 4000, 24000 and 24000).
  * <p>
- * The slot positions are those of {@code SLOTS} in {@code tools/textures/ic2_generators.py},
- * which draws their frames: change both together.
+ * The slot positions are where the original sheet of the kind, {@code gui/container/<id>.png}, draws
+ * the slot frames.
  */
 public class GeneratorMenu extends AbstractContainerMenu {
 	/** Fuel generator and geothermal generator: charge (65, 17), fuel (65, 53). */

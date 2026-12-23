@@ -356,12 +356,6 @@ final class Ic2MachinesData {
 		public void generateItemModels(ItemModelGenerators generators) {
 		}
 
-		/** A machine still drawn with a casing and a front: {@code _front} and {@code _side}, and their {@code _active} pair. */
-		static void facingMachine(BlockModelGenerators generators, Block block) {
-			facingMachine(generators, block, MachineBlock.ACTIVE, new Faces("_side", "_side", "_side", "_front", "_side", "_side"),
-					new Faces("_side_active", "_side_active", "_side_active", "_front_active", "_side_active", "_side_active"));
-		}
-
 		/** Writes the two cubes, the block state over {@code active} and {@code facing}, and the item model. */
 		static void facingMachine(BlockModelGenerators generators, Block block, BooleanProperty active, Faces idle, Faces working) {
 			Identifier still = ModelTemplates.CUBE.create(block, idle.textures(block), generators.modelOutput);
