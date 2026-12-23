@@ -53,7 +53,7 @@ Os blocos e itens dos mods são números definidos nas configurações do modpac
 - **Computador do RedPower.** Não há unidade de disco no mapa: o programa vive só nos 8 KB de RAM e nos registradores salvos em `RPConCPU`. Para continuar rodando, o emulador recriado tem de ser compatível byte a byte com o original.
 - **Coberturas e fios no mesmo bloco.** Os campos `cvm` e `cvs` descrevem as coberturas; o mapeamento depende do modelo de dados que a `redpower-microblocks` definir.
 - **Estado elétrico.** Cargas de blutricity (`vcap`, `chg`, `stor`), energia das MFSU, temporizadores (`RPLgPtr`), contadores (`RPLgStor`).
-- **Princesas com genética.** A tag do item precisa do modelo de genoma da `forestry-apiculture`.
+- **Princesas com genética.** A tag do item precisa do modelo de genoma da `forestry-finish`.
 - **Bioma.** O mundo vazio original tem biomas normais, então monstros nascem nas plataformas. O preset vazio do jogo usa um bioma onde nada nasce; manter o comportamento pede uma dimensão própria por datapack.
 
 ## Decisões do dono, em aberto

@@ -12,6 +12,11 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | delta de API | `docs/fabric-delta/README.md` | O que mudou da 26.1 à 26.4 |
 | consulta de API | `scripts/mc-api.sh` | `ABSENT` = a classe não existe na 26.4 |
 | guia de port | `.reference/primers/` | Guias do NeoForged; "primer" |
+| família (de uma tabela) | `family` em `tools/gen-simple.py` | Uma linha da tabela que vale uma por cor, material ou nível; `{key}` é o valor |
+| item quebrado | `CoreEvents.ITEM_BROKEN` | Um item equipado acabou por desgaste; o ouvinte recebe uma cópia dele |
+| reposição da mão | `HandRefill`, `HandRefillRule` | A pilha da mão acaba e o mesmo item da fileira de cima desce, como no RedPower 2 |
+| recipiente com líquido | `FluidContainers` | Item de qualquer mod que guarda líquido: o que ele tem e o que sobra depois de esvaziado |
+| medidor de líquido | `LiquidGauge`, `LiquidGaugeGeometry` | O tanque numa tela: o líquido de baixo para cima, com a escala da folha original por cima |
 
 ## Energia
 
@@ -50,6 +55,7 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | scanner de minério | `ScannerRule`, `ScannerItem` | A coluna lida e o número informado; OD e OV |
 | laser de mineração | `LaserRule`, `MiningLaserItem` | Sete modos e o passo do feixe |
 | sabre nano | `SaberRule`, `NanoSaberItem` | Dano e gasto enquanto ligado |
+| passo de armadura | `ArmorRule.apply`, `ArmorRule.Piece` | A conta do Forge da 1.2.5 num golpe: cada peça segura a sua parte, por prioridade, e se gasta por ela |
 | armadura elétrica | `ArmorRule`, `ElectricArmorItem` | Parte do golpe que cada peça segura e o EU que gasta; também a regra de queda das botas de borracha |
 | jetpack | `JetpackRule`, `JetpackItem` | A combustível ou elétrico; um tick de voo, flutuar |
 | traje quântico | `QuantumRule`, `QuantumArmorItem` | Efeitos de cada peça por tick, cada uma paga com a própria carga |

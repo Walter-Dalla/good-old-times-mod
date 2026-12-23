@@ -79,6 +79,6 @@ Só a mão principal é reposta. No criativo nada se gasta, então nada é repos
 ## Adiado
 
 - Receita da trefila de diamante (precisa de microblocos; o fio fino e a carda de lã só são obtidos então), serras de mão (as três de gema incluídas), receita da pastilha de silício, chave de fenda, mesa de projeto e os seus dois avanços: `redpower-microblocks`.
-- Fios que voltam a derreter na fornalha de liga: `redpower-wiring`.
-- Pincel que pinta um bloco (só o tubo é pintável): `redpower-tubes`.
+- Fios que voltam a derreter na fornalha de liga: `redpower-signals`.
+- Pincel que pinta um bloco (só o tubo é pintável): `redpower-machines`.
 - Bobina de cobre e motor blulétrico: `redpower-blutricity-frames`.

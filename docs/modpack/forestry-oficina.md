@@ -206,5 +206,5 @@ O clique com shift na carpinteira segue a ordem do original: completa a pilha da
 
 ## Adiado
 
-- **Todas as receitas da centrífuga, da carpinteira com itens de abelha (cápsula de iodo, malha pulsante, seda tecida, analisador de abelhas):** parte 4, execução `forestry-apiculture`.
-- **Húmus, cargas, caixas, caixotes, kits de ferramentas e mochilas de nível 2 na carpinteira, e os gatilhos das portas lógicas:** parte 5, execução `forestry-storage`.
+- **Todas as receitas da centrífuga, da carpinteira com itens de abelha (cápsula de iodo, malha pulsante, seda tecida, analisador de abelhas):** parte 4, execução `forestry-finish`.
+- **Húmus, cargas, caixas, caixotes, kits de ferramentas e mochilas de nível 2 na carpinteira, e os gatilhos das portas lógicas:** parte 5, execução `forestry-finish`.
