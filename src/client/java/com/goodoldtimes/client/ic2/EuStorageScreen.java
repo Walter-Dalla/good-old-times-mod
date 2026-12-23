@@ -24,18 +24,18 @@ import net.minecraft.world.item.Items;
 public class EuStorageScreen extends AbstractContainerScreen<EuStorageMenu> {
 	private static final Identifier BACKGROUND = GoodOldTimes.id("textures/gui/container/eu_storage.png");
 	private static final int TEXTURE_SIZE = 256;
-	private static final int WIDTH = 176;
-	private static final int HEIGHT = 166;
+	static final int WIDTH = 176;
+	static final int HEIGHT = 166;
 	/** Dark grey of the labels, opaque. */
 	private static final int LABEL_COLOUR = 0xFF000000 | 4210752;
 	/** The filled bar in the texture, and where it is drawn over the empty frame. */
-	private static final int BAR_U = 176;
-	private static final int BAR_V = 14;
-	private static final int BAR_X = 79;
-	private static final int BAR_Y = 34;
-	private static final int BAR_HEIGHT = 16;
+	static final int BAR_U = 176;
+	static final int BAR_V = 14;
+	static final int BAR_X = 79;
+	static final int BAR_Y = 34;
+	static final int BAR_HEIGHT = 16;
 	/** Width of the filled bar in the sheet; the bar never draws wider. */
-	private static final int BAR_MAX_WIDTH = 24;
+	static final int BAR_MAX_WIDTH = 24;
 	private static final int BUTTON_X = 152;
 	private static final int BUTTON_Y = 4;
 	private static final int BUTTON_SIZE = 20;
