@@ -2,15 +2,18 @@
 """Self-test of the extractors in tools/extract/.
 
 Usage (from any folder):
-    python3 -I tools/tests/test_extract.py [--reference <dir>] [case...]      (no case: every case)
+    python3 -I tools/tests/test_extract.py [--reference <dir>] [--minecraft-jar <jar>] [--conventions-jar <jar>] [case...]
+(no case: every case)
 
 <dir> holds decompiled-named/ (default <repo>/.reference/ftb-retro; an agent worktree has none, so pass the
-main checkout's folder). A case whose input is not on this machine says so and is skipped. Exit 0 = every
+main checkout's folder). The two jars are looked for, by default, in the .gradle/loom-cache of the checkout that
+holds the reference and in the Gradle cache of the user. A case whose input is not on this machine says so and is skipped. Exit 0 = every
 case passed or was skipped, 1 = a case failed (the reason is printed), 2 = unknown case name.
 """
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -20,6 +23,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent.parent
 DEFAULT_REFERENCE = REPO / ".reference/ftb-retro"
 BEES = REPO / "tools/extract/forestry-bees.py"
+EMC = REPO / "tools/extract/ee2-emc.py"
+EMC_CHECK = REPO / "tools/extract/ee2-emc-check.py"
 FORESTRY = "decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry"
 
 
@@ -77,12 +82,71 @@ def bees(options, folder):
     expect("an unknown statement fails", failed.returncode != 0 and "unknownStatement" in failed.stderr, True)
 
 
-CASES = {"bees": bees}
+def minecraft_jar(options):
+    if options.minecraft_jar:
+        return options.minecraft_jar
+    for root in (options.reference.resolve().parent.parent, REPO):
+        found = sorted(root.glob(".gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-*/26.4/minecraft-common-*-26.4.jar"))
+        if found:
+            return found[0]
+    raise Skip("no minecraft-common-*-26.4.jar: compile once, or pass --minecraft-jar")
+
+
+def conventions_jar(options):
+    if options.conventions_jar:
+        return options.conventions_jar
+    home = Path(os.environ.get("GRADLE_USER_HOME") or Path.home() / ".gradle")
+    folder = home / "caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-convention-tags-v2"
+    found = [jar for jar in folder.glob("*/*/*.jar") if not jar.stem.endswith("-sources")]
+    if not found:
+        raise Skip("no fabric-convention-tags-v2 jar in the Gradle cache: compile once, or pass --conventions-jar")
+    return max(found, key=lambda jar: jar.stat().st_mtime)
+
+
+def emc(options, folder):
+    jars = ["--minecraft-jar", folder / "absent.jar"]
+    without_reference(EMC, folder, *jars)
+    without_reference(EMC_CHECK, folder, *jars, "--conventions-jar", folder / "absent.jar")
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    jars[1] = minecraft_jar(options)
+    out = folder / "emc"
+    run(EMC, "--reference", options.reference, *jars, out)
+
+    # The numbers were measured with the prototype, before the move, at 60cfeccb:
+    #   python3 -I .impl/smart-strategies/proto/ee2-emc/extract.py <repo> <folder with data/ of the 26.4 jar> <out>
+    #   -> "entradas no mapa base: 288 | com addons: 350 | ids 26.4 distintos (com Iron Chests): 353"
+    # The 7 legacy entries without an id are RedPower's handsaws, leaves and logs: when the project registers them
+    # in docs/modpack/ids.md, both numbers below change with it.
+    table = json.loads((out / "emc.json").read_text(encoding="utf-8"))
+    lines = [line.split("\t") for line in (out / "emc.tsv").read_text(encoding="utf-8").splitlines()]
+    expect("values in emc.json", len(table), 353)
+    expect("columns of emc.tsv", lines[0], ["ordem", "legado", "meta", "EMC", "id_26.4", "origem"])
+    expect("entries in emc.tsv", len(lines) - 1, 350)
+    expect("entries without an id", sum(line[4] == "-" for line in lines[1:]), 7)
+    expect("a few values", [table[f"minecraft:{name}"] for name in ("cobblestone", "iron_ingot", "gold_ingot", "diamond")], [1, 256, 2048, 8192])
+
+    jars += ["--conventions-jar", conventions_jar(options)]
+    run(EMC_CHECK, "--reference", options.reference, *jars, out)
+    # Same source: python3 -I .impl/smart-strategies/proto/ee2-emc/check.py <repo> <data folder> <conventions jar> <out>
+    # Only the 1.2.5 part is pinned: the counts of the project's own recipes move with every run that adds one.
+    report = (out / "check.txt").read_text(encoding="utf-8").splitlines()
+    expect("1.2.5 recipes read", report[0], "== 1.2.5: recipes read 177")
+    totals = next((line for line in report if line.startswith("  equal to sum//n:")), "")
+    expect("1.2.5 totals", totals.split(" | result without")[0],
+           "  equal to sum//n: 144 | different: 23 | result worth more than the ingredients: 5")
+    for title in ("== modern", "-- vanilla 26.4:", "-- vanilla + project:", "== items the project registers:", "== villager trades read:"):
+        expect(f"sections '{title}' in check.txt", sum(line.startswith(title) for line in report), 1)
+
+
+CASES = {"bees": bees, "emc": emc}
 
 
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--reference", type=Path, default=DEFAULT_REFERENCE, help="folder with decompiled-named/")
+    parser.add_argument("--minecraft-jar", type=Path, help="the 26.4 common jar (default: searched)")
+    parser.add_argument("--conventions-jar", type=Path, help="the fabric-convention-tags-v2 jar (default: searched)")
     parser.add_argument("cases", nargs="*", metavar="case", help=", ".join(CASES))
     options = parser.parse_args(argv)
     unknown = [name for name in options.cases if name not in CASES]
