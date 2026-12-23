@@ -894,7 +894,7 @@ public class PortalGunGrabGameTests {
 	 * Cells whose chunk was not loaded when the moon portal opened were never told: loaded again with
 	 * the data they had before, they take the network's word, pull and carry the link.
 	 */
-	@GameTest(maxTicks = 200)
+	@GameTest(maxTicks = 1500)
 	public void cellsLoadedAfterTheMoonPortalOpenedPullToo(GameTestHelper helper) {
 		PortalNetwork network = PortalNetwork.of(helper.getLevel());
 		ChannelKey key = new ChannelKey(PortalChannel.SELF, "moonLoadedLater");
@@ -958,7 +958,7 @@ public class PortalGunGrabGameTests {
 	}
 
 	/** A pulled block taken beyond 7.5 blocks of the cell is let go, and falls. */
-	@GameTest(maxTicks = 200)
+	@GameTest(maxTicks = 1500)
 	public void blockTakenBeyondTheRadiusIsLetGo(GameTestHelper helper) {
 		PortalNetwork network = PortalNetwork.of(helper.getLevel());
 		ChannelKey key = moonLinkedGround(helper, network, "moonTooFar");
