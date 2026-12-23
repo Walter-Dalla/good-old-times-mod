@@ -336,7 +336,7 @@ Um cuidado recusado não custa nada. Uma volta inteira sobre uma única estaca q
 
 ### Tela
 
-Menu `good-old-times:cropmatron`, 176 × 166, desenho novo. Três colunas de três espaços: fertilizante (os espaços 0 a 2, de cima para baixo), células de hidratação (3 a 5) e weed-ex (6 a 8); o espaço de cima de cada coluna, o que a máquina usa, mostra em cinza o item da coluna. Cada espaço aceita só o item da sua coluna (nem a farinha de osso, que a estaca aceita à mão), na mão, no clique com Shift e por funil. À esquerda, o medidor de energia sobe de baixo para cima em 14 passos (energia × 14 ÷ 1000, arredondado para baixo). Embaixo, o inventário do jogador.
+Menu `good-old-times:cropmatron`, 176 × 166, com a tela original. Três colunas de três espaços: fertilizante (os espaços 0 a 2, de cima para baixo), células de hidratação (3 a 5) e weed-ex (6 a 8); o espaço de cima de cada coluna, o que a máquina usa, mostra o contorno do item da coluna. Cada espaço aceita só o item da sua coluna (nem a farinha de osso, que a estaca aceita à mão), na mão, no clique com Shift e por funil. À esquerda, o medidor de energia sobe de baixo para cima em 14 passos (energia × 14 ÷ 1000, arredondado para baixo). Embaixo, o inventário do jogador.
 
 O clique com Shift leva o item para a coluna dele, do inventário ou da barra; no 1.95b ele ia sempre para o primeiro espaço, sem conferir o item, e a barra só trocava com o inventário.
 
@@ -375,7 +375,7 @@ Os três espaços ficam guardados no próprio cropnalyzer ao fechar a tela e vol
 
 ### Tela
 
-176 × 166, desenho novo: em cima, o espaço de entrada, uma seta, o de saída, o nome "Cropnalyzer" em preto e, na direita, o espaço de energia; no meio, um painel escuro onde aparecem as linhas da análise do saco que está na saída; embaixo, a barra de atalhos. Com a saída vazia o painel fica em branco.
+176 × 166, com a tela original: em cima, o espaço de entrada, uma seta, o de saída, o nome "Cropnalyzer" em preto e, na direita, o espaço de energia; no meio, um painel preto onde aparecem as linhas da análise do saco que está na saída; embaixo, a barra de atalhos. Com a saída vazia o painel fica em branco.
 
 - À esquerda, em branco: "UNKNOWN" no nível 0; senão o nome; do nível 2, "Tier: <nível>", e mais abaixo "Discovered by:" com o descobridor na linha seguinte; do nível 3, as duas linhas de atributos.
 - À direita, do nível 4, cada rótulo com o valor na linha de baixo: "Growth:" em verde-claro, "Gain:" em dourado e "Resis.:" em ciano.

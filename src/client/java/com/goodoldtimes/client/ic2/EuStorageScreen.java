@@ -18,6 +18,8 @@ import net.minecraft.world.item.Items;
  * The screen of a storage block (176 × 166): the two slots, the charge bar, the stored and
  * maximum energy, the packet size, and a button with a redstone dust that moves to the next
  * redstone mode.
+ * <p>
+ * The sheet is the original one, which also holds the filled bar at ({@link #BAR_U}, {@link #BAR_V}).
  */
 public class EuStorageScreen extends AbstractContainerScreen<EuStorageMenu> {
 	private static final Identifier BACKGROUND = GoodOldTimes.id("textures/gui/container/eu_storage.png");
@@ -32,7 +34,7 @@ public class EuStorageScreen extends AbstractContainerScreen<EuStorageMenu> {
 	private static final int BAR_X = 79;
 	private static final int BAR_Y = 34;
 	private static final int BAR_HEIGHT = 16;
-	/** Inside width of the frame; the bar never draws wider. */
+	/** Width of the filled bar in the sheet; the bar never draws wider. */
 	private static final int BAR_MAX_WIDTH = 24;
 	private static final int BUTTON_X = 152;
 	private static final int BUTTON_Y = 4;

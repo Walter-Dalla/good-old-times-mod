@@ -1,0 +1,5 @@
+{
+  "gui/container/eu_storage.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIElectricBlock.png"], "whole": true},
+  "gui/container/cropmatron.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUICropmatron.png"], "whole": true},
+  "gui/container/cropnalyzer.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUICropnalyzer.png"], "whole": true}
+}

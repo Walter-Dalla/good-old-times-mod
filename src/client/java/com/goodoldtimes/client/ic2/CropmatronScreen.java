@@ -16,9 +16,8 @@ import net.minecraft.world.entity.player.Inventory;
  * item above, and on the left an energy gauge that fills from the bottom in 14 steps
  * ({@link CropmatronRule#gauge}).
  * <p>
- * The gauge positions below are drawn by {@code tools/textures/ic2_crops.py}
- * ({@code CROPMATRON_ENERGY_FRAME}, {@code CROPMATRON_ENERGY_SPRITE}); the slots are
- * {@link CropmatronMenu}'s. Change both together.
+ * The sheet is the original one: the gauge positions below and the slots of
+ * {@link CropmatronMenu} are where it draws them.
  */
 public class CropmatronScreen extends AbstractContainerScreen<CropmatronMenu> {
 	private static final Identifier BACKGROUND = GoodOldTimes.id("textures/gui/container/cropmatron.png");
