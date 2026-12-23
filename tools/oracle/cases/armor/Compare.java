@@ -12,6 +12,11 @@ import com.goodoldtimes.ic2.item.ArmorRule.Result;
 public class Compare {
 	private static final int CASES = 5_000_000;
 	private static final int PROBES = 64;
+	/**
+	 * Suits of this seed that {@link #onAnEdge} sets apart with the right rule. A rule wrong only on ties would
+	 * hide there, so another number fails the case: record it again only after a change of the draws or of this class.
+	 */
+	private static final int EDGES = 14_365;
 	/** Shares the pack's pieces have: electric, rubber boots, packs and points / 25 of common armour. */
 	private static final double[] REAL = {0, 0.15, 0.3, 0.4, 0.44, 0.875, 1, 2 / 25.0, 5 / 25.0, 6 / 25.0, 8 / 25.0};
 
@@ -59,6 +64,10 @@ public class Compare {
 		System.out.println("set apart: the original never ends on " + endless + " suits; the last bits of a double decide " + edge);
 		System.out.println("differences in what is left alone, with equal wear: " + onlyLeft);
 		System.out.println("cases=" + CASES + " differences=" + differences);
+		if (fault == 0 && edge != EDGES) {
+			System.out.println("the last bits decided " + edge + " suits, not the recorded " + EDGES);
+			System.exit(1);
+		}
 		System.exit(differences == 0 ? 0 : 1);
 	}
 
@@ -69,16 +78,12 @@ public class Compare {
 
 	/**
 	 * Undoes the division by 25 that ends our rule, which times 25 alone does not (1715 / 25 x 25 is
-	 * 1714.9999999999998): only a double that divided by 25 gives exactly {@code left} is read as 25ths.
+	 * 1714.9999999999998): the nearest whole number is read when divided by 25 it gives exactly {@code left}.
 	 */
 	private static boolean leaves(double left, int whole) {
-		double back = left * 25;
-		for (double scaled : new double[] {back, Math.nextUp(back), Math.nextDown(back)}) {
-			if (scaled / 25 == left && (int) scaled == whole) {
-				return true;
-			}
-		}
-		return false;
+		double scaled = left * 25;
+		double nearest = Math.rint(scaled);
+		return (int) (nearest / 25 == left ? nearest : scaled) == whole;
 	}
 
 	/**
