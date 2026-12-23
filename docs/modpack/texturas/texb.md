@@ -8,6 +8,8 @@ Texturas que continuam desenhadas por código, com o motivo. As telas (`gui/`) s
 
 ## ic2_crops
 
+As 29 usam as varetas originais (`block/crop/stick.png`, cortada da folha) com uma planta nova, desenhada por código.
+
 - `block/crop/carrot_1.png`: sem original (planta de hoje, que a 1.2.5 não tinha).
 - `block/crop/carrot_2.png`: sem original (planta de hoje, que a 1.2.5 não tinha).
 - `block/crop/carrot_3.png`: sem original (planta de hoje, que a 1.2.5 não tinha).
