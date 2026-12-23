@@ -15,18 +15,18 @@ import net.minecraft.world.item.ItemStack;
  * with no limit, paying in durability.
  */
 public class RubberBootsItem extends Item implements Ic2ArmorDamage.Absorbing {
+	/** Above the 0 of every other piece. */
+	private static final int PRIORITY = 10;
+
 	public RubberBootsItem(Item.Properties properties) {
 		super(properties);
 	}
 
+	/** Takes its part of a fall before the other pieces do. */
 	@Override
-	public double share(ItemStack stack, ArmorRule.Slot slot, DamageSource source, double hit) {
-		return slot == ArmorRule.Slot.BOOTS && source.is(DamageTypeTags.IS_FALL) ? ArmorRule.rubberBootsShare(hit) : 0;
-	}
-
-	@Override
-	public int limit(ItemStack stack) {
-		return Integer.MAX_VALUE;
+	public ArmorRule.Piece piece(ItemStack stack, ArmorRule.Slot slot, DamageSource source, double hit) {
+		boolean fall = slot == ArmorRule.Slot.BOOTS && source.is(DamageTypeTags.IS_FALL);
+		return new ArmorRule.Piece(PRIORITY, fall ? ArmorRule.rubberBootsShare(hit) : 0, Integer.MAX_VALUE);
 	}
 
 	@Override

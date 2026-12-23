@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Runs our rule beside the original's own methods, cut out of .reference/ at run time.
+#   tools/oracle/run.sh <case> <empty work folder> [--reference <dir>] [<argument of the case>...]
+# <case>: a folder of tools/oracle/cases/. The original's code goes only to the work folder.
+# --reference: default <repo>/.reference/ftb-retro; when it is absent, says so and exits 0.
+# armor --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
+usage() { sed -n 2,6p "$0" >&2; exit 2; }
+[ "$#" -ge 2 ] || usage
+name="$1"; work="$2"; shift 2
+reference="$root/.reference/ftb-retro"
+args=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --reference) [ "$#" -ge 2 ] || usage; reference="$2"; shift 2;;
+    *) args+=("$1"); shift;;
+  esac
+done
+cases="$here/cases"
+[ -d "$cases/$name" ] || { echo "oracle: no case $name in $cases" >&2; exit 2; }
+if [ ! -d "$reference" ]; then echo "oracle: $reference is absent, $name not run"; exit 0; fi
+if [ -d "$work" ] && [ -n "$(ls -A "$work")" ]; then echo "oracle: $work is not empty" >&2; exit 2; fi
+named="$reference/decompiled-named"
+: "${JAVA_HOME:=$(ls -d "$HOME"/.jdks/jdk-25* | sed -n 1p)}"
+
+# compile <name of the class folder> <slice script> <our Java files>...
+compile() {
+  local out="$work/$1" slice="$2"; shift 2
+  mkdir -p "$out/src" "$out/classes"
+  python3 -I "$slice" "$named" "$out/src"
+  "$JAVA_HOME/bin/javac" -nowarn -d "$out/classes" $(find "$out/src" -name '*.java') "$@"
+}
+# run <name of the class folder> <main class> <arguments>...
+run() { local out="$work/$1"; shift; "$JAVA_HOME/bin/java" -Xss64m -cp "$out/classes" "$@"; }
+
+case "$name" in
+  redpower-logic)
+    compile logic "$cases/$name/build.py" "$cases/$name/Experiments.java" "$cases/$name/JacketMask.java"
+    run logic Experiments
+    run logic JacketMask
+    # The fit rule needs the original CoverLib, cut by the microblocks case.
+    compile covers "$cases/microblocks/slice.py" "$cases/$name/JacketFit.java"
+    run covers JacketFit
+    ;;
+  armor)
+    compile case "$cases/$name/slice.py" "$cases/$name"/*.java "$root/src/main/java/com/goodoldtimes/ic2/item/ArmorRule.java"
+    if [ "${args[*]-}" = --faults ]; then
+      for fault in 1 2 3 4; do
+        { status=0; run case Compare --fault "$fault" >"$work/fault-$fault.txt" || status=$?; echo "exit=$status" >>"$work/fault-$fault.txt"; } &
+      done
+      wait
+      missed=0
+      for fault in 1 2 3 4; do
+        out="$(<"$work/fault-$fault.txt")"
+        echo "fault $fault: $(grep '^cases=' <<<"$out"), in what is left alone $(sed -n 's/^differences in what is left alone.*: //p' <<<"$out")"
+        # Caught = exit 1 with a count (a crash has none), and seen also where only what is left differs.
+        [[ "$out" == *cases=*exit=1 && "$out" != *"equal wear: 0"* ]] || { echo "oracle: fault $fault was not caught" >&2; missed=1; }
+      done
+      exit "$missed"
+    else
+      run case Compare ${args[@]+"${args[@]}"}
+    fi
+    ;;
+  *)
+    compile case "$cases/$name/slice.py" "$cases/$name"/*.java
+    run case Compare ${args[@]+"${args[@]}"}
+    ;;
+esac

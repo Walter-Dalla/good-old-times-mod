@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
  * no protection, no durability. Worn, each tick it adds 1 EU, past the transfer limit, to an
  * electric chest piece while the solar panel's sun test holds over the wearer's head.
  */
-public class SolarHelmetItem extends Item {
+public class SolarHelmetItem extends Item implements Ic2ArmorDamage.Absorbing {
 	public SolarHelmetItem(Item.Properties properties) {
 		super(properties);
 	}
