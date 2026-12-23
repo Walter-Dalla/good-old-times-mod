@@ -75,6 +75,8 @@ class Ic2MiningDataTest {
 		assertEquals(NS + "block/" + PUMP, variants.getAsJsonObject("active=false,facing=north").get("model").getAsString());
 		assertEquals(NS + "block/" + PUMP + "_active", variants.getAsJsonObject("active=true,facing=south").get("model").getAsString());
 		assertEquals(180, variants.getAsJsonObject("active=true,facing=south").get("y").getAsInt());
+		variants.asMap().forEach((state, variant) ->
+				assertTrue(variant.getAsJsonObject().get("uvlock").getAsBoolean(), PUMP + " " + state + " turns its top"));
 		for (String look : List.of("", "_active")) {
 			assertFaces(PUMP, look);
 		}
@@ -142,6 +144,8 @@ class Ic2MiningDataTest {
 		assertEquals(8, variants.size(), "variants");
 		assertEquals(NS + "block/miner_active", variants.getAsJsonObject("active=true,facing=west").get("model").getAsString());
 		assertEquals(270, variants.getAsJsonObject("active=true,facing=west").get("y").getAsInt());
+		variants.asMap().forEach((state, variant) ->
+				assertTrue(variant.getAsJsonObject().get("uvlock").getAsBoolean(), "miner" + " " + state + " turns its top"));
 		for (String look : List.of("", "_active")) {
 			assertFaces("miner", look);
 		}

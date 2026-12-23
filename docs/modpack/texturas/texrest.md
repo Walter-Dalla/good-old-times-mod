@@ -25,3 +25,5 @@ Nenhuma face destes blocos. As telas (`gui/`) são de outra lista.
 | Máquina de troca | embaixo, metal escuro liso (antes, o quadro de cima) |
 | Teletransportador | embaixo, metal claro liso (antes, o quadro de cima) |
 | Magnetizador | embaixo, metal escuro liso (antes, o quadro de cima) |
+
+O cofre pessoal e a máquina de troca, na mão, não viram mais a frente para o jogador, como as outras máquinas do IndustrialCraft 2; no inventário a frente continua visível. As partículas ao quebrar esses dois blocos vêm do quadro das costas, igual ao dos lados (antes, da frente).
