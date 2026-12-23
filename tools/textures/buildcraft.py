@@ -67,10 +67,6 @@ def fuel_flow():
 IRON = (168, 168, 172)
 WOOD = (150, 112, 62)
 STONE = (128, 128, 128)
-GOLD = (236, 196, 48)
-DIAMOND = (92, 220, 214)
-
-
 TRUNK = (54, 92, 196)
 ENGINE_MATERIALS = {
     "redstone_engine": WOOD,

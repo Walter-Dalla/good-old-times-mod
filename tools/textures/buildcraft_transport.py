@@ -1,75 +1,10 @@
-"""Textures of BuildCraft's transport: the diamond pipe's filter screen, and the
-geometry of a pipe tile, which the factory's drawings share.
-
-A pipe model lays its boxes over the tile by their position (no explicit UV):
-the core (4..12 on every axis) shows pixels 4..11 of both axes, an arm shows
-one band (rows 4..11 or columns 4..11) from the core out to the tile's edge.
-The pipe tiles and the waterproof item are the original sprites
+"""Textures of BuildCraft's transport: the diamond pipe's filter screen. The
+pipe tiles and the waterproof item are the original sprites
 (tools/tables/sprites/).
 """
 
 from textures import fill_rect, shade
 from textures.ironchests import PANEL, SLOT_PITCH, chest_screen, slot_frame, slot_positions
-
-# ------------------------------------------------ BuildCraft transport: geometry
-
-EDGE_LOW = 4
-EDGE_HIGH = 11
-EDGES = (EDGE_LOW, EDGE_LOW + 1, EDGE_HIGH - 1, EDGE_HIGH)  # the material, two pixels each side
-SIZE = 16
-
-
-def _in_band(v):
-    return EDGE_LOW <= v <= EDGE_HIGH
-
-
-def pipe_part(x, y):
-    """What a pixel of a pipe tile is: "edge" (the material's lines along the
-    pipe), "joint" (the ring at the block's edge), "glass" (inside the tube) or
-    None (outside both bands)."""
-    across_h, across_v = _in_band(y), _in_band(x)
-    if not across_h and not across_v:
-        return None
-    if across_h and across_v:
-        return "edge" if x in EDGES or y in EDGES else "glass"
-    along, across = (x, y) if across_h else (y, x)
-    if across in EDGES:
-        return "edge"
-    if along in (0, SIZE - 1):
-        return "joint"
-    return "glass"
-
-
-def centre_distance(x, y):
-    """How far a pixel of the bands lies from the tube's middle line (0 on the
-    two middle rows or columns, 1 next to the edges, 3 on the outer edge line)."""
-    across = y if _in_band(y) and not _in_band(x) else x if _in_band(x) and not _in_band(y) else None
-    if across is None:
-        return min(_middle_distance(x), _middle_distance(y))
-    return _middle_distance(across)
-
-
-def _middle_distance(v):
-    return 7 - v if v <= 7 else v - 8
-
-
-# Lit from the top left: the low edges lighter, the high ones darker.
-EDGE_LIGHT = {EDGES[0]: 16, EDGES[1]: 0, EDGES[2]: -10, EDGES[3]: -28}
-
-
-def edge_light(x, y):
-    """The shade of an edge pixel: the darkest of the edge lines it lies on."""
-    if _in_band(x) and _in_band(y):
-        lines = [v for v in (x, y) if v in EDGES]
-    else:
-        lines = [y if _in_band(y) else x]
-    return min(EDGE_LIGHT[v] for v in lines)
-
-
-STRIPES = ((236, 200, 40), (34, 32, 30))
-
-
-# ------------------------------------------------ BuildCraft transport: the filter screen
 
 # The diamond pipe's directions, in the order of its filter screen's rows, and
 # the colour that marks each one on its row.
