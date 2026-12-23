@@ -1286,5 +1286,11 @@
 	"bee.good-old-times.allele.effect_creeper": "Explosões",
 	"bee.good-old-times.allele.effect_ignition": "Incêndio",
 	"bee.good-old-times.allele.effect_exploration": "Dá experiência",
-	"bee.good-old-times.allele.effect_festive_easter": "Páscoa"
+	"bee.good-old-times.allele.effect_festive_easter": "Páscoa",
+	"block.good-old-times.beehive_forest": "Colmeia da Floresta",
+	"block.good-old-times.beehive_meadows": "Colmeia dos Prados",
+	"block.good-old-times.beehive_desert": "Colmeia do Deserto",
+	"block.good-old-times.beehive_jungle": "Colmeia da Selva",
+	"block.good-old-times.beehive_end": "Colmeia do End",
+	"block.good-old-times.beehive_snow": "Colmeia da Neve"
 }

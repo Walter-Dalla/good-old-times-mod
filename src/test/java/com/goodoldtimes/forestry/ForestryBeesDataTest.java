@@ -35,7 +35,13 @@ class ForestryBeesDataTest {
 		"item.good-old-times.bee_queen, Queen, Rainha",
 		"item.good-old-times.bee_princess, Princess, Princesa",
 		"item.good-old-times.bee_drone, Drone, Zangão",
-		"item.good-old-times.scoop, Scoop, Coletor de Abelhas"})
+		"item.good-old-times.scoop, Scoop, Coletor de Abelhas",
+		"block.good-old-times.beehive_forest, Forest Hive, Colmeia da Floresta",
+		"block.good-old-times.beehive_meadows, Meadows Hive, Colmeia dos Prados",
+		"block.good-old-times.beehive_desert, Desert Hive, Colmeia do Deserto",
+		"block.good-old-times.beehive_jungle, Jungle Hive, Colmeia da Selva",
+		"block.good-old-times.beehive_end, End Hive, Colmeia do End",
+		"block.good-old-times.beehive_snow, Snow Hive, Colmeia da Neve"})
 	void bothLanguagesHaveTheName(String key, String english, String portuguese) throws IOException {
 		assertEquals(english, lang("en_us").get(key).getAsString(), key);
 		assertEquals(portuguese, lang("pt_br").get(key).getAsString(), key);
@@ -101,6 +107,19 @@ class ForestryBeesDataTest {
 		JsonObject lang = lang(language);
 		wanted.removeIf(key -> lang.has("bee.good-old-times." + key) && !lang.get("bee.good-old-times." + key).getAsString().isBlank());
 		assertEquals(Set.of(), wanted);
+	}
+
+	@Test
+	void eachHiveShowsItsOwnFaces() throws IOException {
+		for (String kind : BeeTables.HIVES.keySet()) {
+			String path = "block/beehive_" + kind;
+			JsonObject model = read(ASSETS.resolve("models/" + path + ".json"));
+			assertEquals("minecraft:block/cube_bottom_top", model.get("parent").getAsString());
+			for (String face : new String[] {"top", "bottom", "side"}) {
+				assertEquals(NS + path + "_" + face, model.getAsJsonObject("textures").get(face).getAsString());
+			}
+			assertEquals(NS + path, read(ASSETS.resolve("items/beehive_" + kind + ".json")).getAsJsonObject("model").get("model").getAsString());
+		}
 	}
 
 	@Test

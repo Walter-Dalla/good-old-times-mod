@@ -1068,6 +1068,18 @@ Payloads da área: `good-old-times:logistics_open_order` (abrir a tela de pedido
 | `good-old-times:bee_princess` | item | `forestry` | forestry-finish |
 | `good-old-times:bee_drone` | item | `forestry` | forestry-finish |
 | `good-old-times:scoop` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_forest` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_forest` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_meadows` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_meadows` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_desert` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_desert` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_jungle` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_jungle` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_end` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_end` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_snow` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_snow` | item | `forestry` | forestry-finish |
 
 Rainha, princesa e zangão guardam a abelha no componente de item `good-old-times:bee` (genoma, par, vida e se foi analisada; salvo com a pilha e enviado ao cliente; `forestry-abelhas-itens.md`). Tag de item: `good-old-times:bees`, com os três.
 

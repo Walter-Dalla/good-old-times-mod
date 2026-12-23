@@ -3,11 +3,13 @@ package com.goodoldtimes.forestry;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.forestry.apiculture.BeeTables;
@@ -18,6 +20,7 @@ import io.netty.buffer.ByteBuf;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -26,10 +29,15 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 
 /** Registration of the three bee items, their component, the hives, the scoop and the tracker. */
 public final class ForestryBees {
@@ -51,9 +59,13 @@ public final class ForestryBees {
 	/** The three bee items, {@code good-old-times:bees}. */
 	public static final TagKey<Item> BEES = TagKey.create(Registries.ITEM, GoodOldTimes.id("bees"));
 
-	/** The scoop: 10 uses, one for each block it breaks. */
+	/** The six wild hives by kind, the keys of {@link BeeTables#HIVES}. */
+	private static final Map<String, HiveBlock> HIVES = hives();
+
+	/** The scoop: 10 uses, one for each block it breaks. It mines a hive fast and is the only tool that harvests one. */
 	public static final Item SCOOP = CoreItems.register("scoop", Item::new, new Item.Properties().durability(10)
-			.component(DataComponents.TOOL, new Tool(List.of(), 1.0F, 1, true)));
+			.component(DataComponents.TOOL, new Tool(
+					List.of(Tool.Rule.minesAndDrops(HolderSet.direct(Block::builtInRegistryHolder, HIVES.values()), 4.0F)), 1.0F, 1, true)));
 
 	/** The biomes of each temperature, {@code good-old-times:bee_temperature/<level>}, from the coldest. */
 	public static final Map<ClimateRule.Temperature, TagKey<Biome>> TEMPERATURE =
@@ -62,6 +74,32 @@ public final class ForestryBees {
 	public static final Map<ClimateRule.Humidity, TagKey<Biome>> HUMIDITY = biomeTags(ClimateRule.Humidity.class, "bee_humidity/");
 
 	private ForestryBees() {
+	}
+
+	private static Map<String, HiveBlock> hives() {
+		Map<String, HiveBlock> hives = new LinkedHashMap<>();
+		for (String kind : BeeTables.HIVES.keySet()) {
+			String id = "beehive_" + kind;
+			HiveBlock hive = CoreBlocks.register(id, properties -> new HiveBlock(kind, properties), BlockBehaviour.Properties.of()
+					.mapColor(MapColor.STONE)
+					.requiresCorrectToolForDrops()
+					.strength(1.0F, 1.0F)
+					.lightLevel(state -> 12)
+					.pushReaction(PushReaction.IMMOVEABLE)
+					.noLootTable(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+			CoreItems.register(id, properties -> new BlockItem(hive, properties), new Item.Properties().useBlockDescriptionPrefix());
+			hives.put(kind, hive);
+		}
+		return Collections.unmodifiableMap(hives);
+	}
+
+	/** The hive of {@code kind}: forest, meadows, desert, jungle, end or snow. */
+	public static HiveBlock hive(String kind) {
+		HiveBlock hive = HIVES.get(kind);
+		if (hive == null) {
+			throw new IllegalArgumentException("Unknown hive: " + kind);
+		}
+		return hive;
 	}
 
 	private static <E extends Enum<E>> Map<E, TagKey<Biome>> biomeTags(Class<E> levels, String folder) {
@@ -92,7 +130,13 @@ public final class ForestryBees {
 		return bees;
 	}
 
+	/** The creative tab has no End hive, as the original's. */
 	static void register() {
+		HIVES.forEach((kind, hive) -> {
+			if (!kind.equals("end")) {
+				CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, hive);
+			}
+		});
 		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, SCOOP);
 		CreativeModeTabEvents.modifyOutputEvent(CoreCreativeTab.key(CoreCreativeTab.Tab.FORESTRY))
 				.register(output -> output.insertAfter(SCOOP, creativeBees()));

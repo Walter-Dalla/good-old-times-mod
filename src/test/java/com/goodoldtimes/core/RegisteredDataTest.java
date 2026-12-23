@@ -33,7 +33,8 @@ class RegisteredDataTest {
 	/** Blocks the player never sees named. */
 	private static final Set<String> NO_NAME = Set.of("portal");
 	/** Blocks that drop nothing, or whose drop is not a loot table. */
-	private static final Set<String> NO_LOOT = Set.of("construction_foam", "construction_foam_wall", "flax", "luminator", "oil", "portal");
+	private static final Set<String> NO_LOOT = Set.of("beehive_desert", "beehive_end", "beehive_forest", "beehive_jungle",
+			"beehive_meadows", "beehive_snow", "construction_foam", "construction_foam_wall", "flax", "luminator", "oil", "portal");
 	/** Ids whose names or loot come in a later lane of the same run. It must be empty in every pull request. */
 	private static final Set<String> PENDING = Set.of();
 

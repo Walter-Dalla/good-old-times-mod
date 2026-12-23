@@ -6,6 +6,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.client.forestry.ForestryBeesClient;
 import com.goodoldtimes.forestry.BeeData;
 import com.goodoldtimes.forestry.ForestryBees;
+import com.goodoldtimes.forestry.apiculture.BeeTables;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -15,6 +16,7 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
@@ -31,6 +33,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.block.Block;
 
 /** Data of Forestry's bees and hives. Called from {@link ForestryData#addProviders}. */
 final class ForestryBeesData {
@@ -79,6 +82,16 @@ final class ForestryBeesData {
 
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
+			for (String kind : BeeTables.HIVES.keySet()) {
+				hive(generators, ForestryBees.hive(kind));
+			}
+		}
+
+		/** A cube with its own top, bottom and sides, in the world and as an item. */
+		private static void hive(BlockModelGenerators generators, Block hive) {
+			Identifier model = ModelTemplates.CUBE_BOTTOM_TOP.create(hive, TextureMapping.cubeBottomTop(hive), generators.modelOutput);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(hive, BlockModelGenerators.plainVariant(model)));
+			generators.registerSimpleItemModel(hive, model);
 		}
 
 		@Override

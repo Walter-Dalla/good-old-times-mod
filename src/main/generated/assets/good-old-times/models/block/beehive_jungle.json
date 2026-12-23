@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "good-old-times:block/beehive_jungle_bottom",
+    "side": "good-old-times:block/beehive_jungle_side",
+    "top": "good-old-times:block/beehive_jungle_top"
+  }
+}

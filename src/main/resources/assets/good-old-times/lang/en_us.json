@@ -1286,5 +1286,11 @@
 	"bee.good-old-times.allele.effect_creeper": "Explosions",
 	"bee.good-old-times.allele.effect_ignition": "Sets on Fire",
 	"bee.good-old-times.allele.effect_exploration": "Gives Experience",
-	"bee.good-old-times.allele.effect_festive_easter": "Easter"
+	"bee.good-old-times.allele.effect_festive_easter": "Easter",
+	"block.good-old-times.beehive_forest": "Forest Hive",
+	"block.good-old-times.beehive_meadows": "Meadows Hive",
+	"block.good-old-times.beehive_desert": "Desert Hive",
+	"block.good-old-times.beehive_jungle": "Jungle Hive",
+	"block.good-old-times.beehive_end": "End Hive",
+	"block.good-old-times.beehive_snow": "Snow Hive"
 }
