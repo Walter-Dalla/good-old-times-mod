@@ -3,6 +3,7 @@ package com.goodoldtimes.ic2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -10,6 +11,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +30,7 @@ import com.google.gson.JsonParser;
 class Ic2PersonalDataTest {
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
 	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
+	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
 	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
 	private static final String NS = "good-old-times:";
 	private static final String SAFE = "personal_safe";
@@ -56,6 +60,17 @@ class Ic2PersonalDataTest {
 	private static int count(JsonObject recipe) {
 		JsonObject result = recipe.getAsJsonObject("result");
 		return result.has("count") ? result.get("count").getAsInt() : 1;
+	}
+
+	/** The model's texture per slot, {@code block/<id><suffix>}, and each file 16x16. */
+	private static void assertTextures(String id, String look, Map<String, String> suffixes) throws IOException {
+		JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
+		for (Map.Entry<String, String> slot : suffixes.entrySet()) {
+			String name = "block/" + id + slot.getValue();
+			assertEquals(NS + name, textures.get(slot.getKey()).getAsString(), id + look + " " + slot.getKey());
+			BufferedImage image = ImageIO.read(TEXTURES.resolve(name + ".png").toFile());
+			assertEquals("16x16", image.getWidth() + "x" + image.getHeight(), name);
+		}
 	}
 
 	@Test
@@ -104,13 +119,11 @@ class Ic2PersonalDataTest {
 		for (String facing : List.of("north", "east", "south", "west")) {
 			JsonObject variant = variants.getAsJsonObject("facing=" + facing);
 			assertEquals(NS + "block/" + SAFE, variant.get("model").getAsString(), facing);
+			assertTrue(variant.get("uvlock").getAsBoolean(), facing + " turns its top");
 		}
-		JsonObject model = read(ASSETS.resolve("models/block/" + SAFE + ".json"));
-		assertEquals("minecraft:block/orientable", model.get("parent").getAsString());
-		JsonObject textures = model.getAsJsonObject("textures");
-		for (String face : List.of("front", "side", "top")) {
-			assertEquals(NS + "block/" + SAFE + "_" + face, textures.get(face).getAsString(), face);
-		}
+		assertEquals("minecraft:block/cube", read(ASSETS.resolve("models/block/" + SAFE + ".json")).get("parent").getAsString());
+		assertTextures(SAFE, "", Map.of("up", "_top", "down", "_bottom", "north", "_front",
+				"south", "_side", "east", "_side", "west", "_side"));
 		assertEquals(NS + "block/" + SAFE,
 				read(ASSETS.resolve("items/" + SAFE + ".json")).getAsJsonObject("model").get("model").getAsString());
 		assertEquals(NS + "item/coin",
@@ -159,14 +172,13 @@ class Ic2PersonalDataTest {
 		JsonObject variants = read(ASSETS.resolve("blockstates/" + machine + ".json")).getAsJsonObject("variants");
 		assertEquals(4, variants.size(), "variants " + variants.keySet());
 		for (String facing : List.of("north", "east", "south", "west")) {
-			assertEquals(NS + "block/" + machine, variants.getAsJsonObject("facing=" + facing).get("model").getAsString(), facing);
+			JsonObject variant = variants.getAsJsonObject("facing=" + facing);
+			assertEquals(NS + "block/" + machine, variant.get("model").getAsString(), facing);
+			assertTrue(variant.get("uvlock").getAsBoolean(), facing + " turns its top");
 		}
-		JsonObject model = read(ASSETS.resolve("models/block/" + machine + ".json"));
-		assertEquals("minecraft:block/orientable", model.get("parent").getAsString());
-		JsonObject textures = model.getAsJsonObject("textures");
-		for (String face : List.of("front", "side", "top")) {
-			assertEquals(NS + "block/" + machine + "_" + face, textures.get(face).getAsString(), face);
-		}
+		assertEquals("minecraft:block/cube", read(ASSETS.resolve("models/block/" + machine + ".json")).get("parent").getAsString());
+		assertTextures(machine, "", Map.of("up", "_top", "down", "_bottom", "north", "_front",
+				"south", "_side", "east", "_side", "west", "_side"));
 		assertEquals(NS + "block/" + machine,
 				read(ASSETS.resolve("items/" + machine + ".json")).getAsJsonObject("model").get("model").getAsString());
 

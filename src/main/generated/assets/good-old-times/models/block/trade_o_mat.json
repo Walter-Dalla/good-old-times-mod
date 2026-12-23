@@ -1,8 +1,12 @@
 {
-  "parent": "minecraft:block/orientable",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "front": "good-old-times:block/trade_o_mat_front",
-    "side": "good-old-times:block/trade_o_mat_side",
-    "top": "good-old-times:block/trade_o_mat_top"
+    "down": "good-old-times:block/trade_o_mat_bottom",
+    "east": "good-old-times:block/trade_o_mat_side",
+    "north": "good-old-times:block/trade_o_mat_front",
+    "particle": "good-old-times:block/trade_o_mat_side",
+    "south": "good-old-times:block/trade_o_mat_side",
+    "up": "good-old-times:block/trade_o_mat_top",
+    "west": "good-old-times:block/trade_o_mat_side"
   }
 }
