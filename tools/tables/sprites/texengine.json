@@ -1,0 +1,12 @@
+{
+  "entity/engine/trunk_blue.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/trunk_blue.png"], "whole": true},
+  "entity/engine/trunk_green.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/trunk_green.png"], "whole": true},
+  "entity/engine/trunk_yellow.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/trunk_yellow.png"], "whole": true},
+  "entity/engine/trunk_red.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/trunk_red.png"], "whole": true},
+  "block/redstone_engine_base.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/base_wood.png"], "whole": true},
+  "block/steam_engine_base.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/base_stone.png"], "whole": true},
+  "block/combustion_engine_base.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/base_iron.png"], "whole": true},
+  "block/buildcraft_engine_chamber.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/chamber.png"], "whole": true},
+  "block/buildcraft_engine_trunk.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/trunk_blue.png"], "whole": true},
+  "entity/factory/path_stripes.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/core/gui/stripes.png"], "whole": true}
+}

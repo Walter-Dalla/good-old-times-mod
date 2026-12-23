@@ -72,6 +72,8 @@ public final class BoxModels {
 	 * A box with its lowest corner at {@code from} and {@code size} (width, height, depth) pixels big,
 	 * textured with its unwrap from the corner of a 64 x 32 sheet: for width w, height h and depth d the
 	 * bottom is at (d, 0), the top at (d + w, 0) and the four sides in a row from (0, d), each h high.
+	 * The faces lie on the box as a renderer's {@code ModelPart} draws them, and as the 1.2.5 one did,
+	 * with no flip: the sides upside down and mirrored, the top mirrored along z.
 	 * The faces in {@code skipped} are not drawn; {@code culled} as in {@link #element}.
 	 */
 	public static JsonObject unwrapped(String texture, int[] from, int[] size, Collection<String> skipped, Collection<String> culled) {
@@ -80,11 +82,11 @@ public final class BoxModels {
 		int d = size[2];
 		Map<String, double[]> uvs = new HashMap<>();
 		uvs.put("down", sheetArea(d, 0, w, d));
-		uvs.put("up", sheetArea(d + w, 0, w, d));
-		uvs.put("west", sheetArea(0, d, d, h));
-		uvs.put("north", sheetArea(d, d, w, h));
-		uvs.put("east", sheetArea(d + w, d, d, h));
-		uvs.put("south", sheetArea(d + w + d, d, w, h));
+		uvs.put("up", sheetArea(d + w, d, w, -d));
+		uvs.put("west", sheetArea(d, d + h, -d, -h));
+		uvs.put("north", sheetArea(d + w, d + h, -w, -h));
+		uvs.put("east", sheetArea(d + w + d, d + h, -d, -h));
+		uvs.put("south", sheetArea(d + w + d + w, d + h, -w, -h));
 		Map<String, String> faces = faces(texture, texture, texture);
 		faces.keySet().removeAll(skipped);
 		return element(from, new int[] {from[0] + w, from[1] + h, from[2] + d}, faces, uvs, culled);
@@ -142,7 +144,7 @@ public final class BoxModels {
 		return element;
 	}
 
-	/** The sheet's rectangle at pixel ({@code u}, {@code v}), in the 16 x 16 units of a model. */
+	/** The sheet's rectangle from pixel ({@code u}, {@code v}), in the 16 x 16 units of a model; a negative size reads it backwards. */
 	private static double[] sheetArea(int u, int v, int width, int height) {
 		return new double[] {16.0 * u / SHEET_WIDTH, 16.0 * v / SHEET_HEIGHT, 16.0 * (u + width) / SHEET_WIDTH,
 				16.0 * (v + height) / SHEET_HEIGHT};

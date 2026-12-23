@@ -1,13 +1,13 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry energy models
-e7fa290eddac497d28b09f99bc3e15863a28fe0d assets/good-old-times/blockstates/biogas_engine.json
-75ba55877dbbfa03cdf1e95f4083d0db7e2af895 assets/good-old-times/blockstates/electrical_engine.json
-ffda46fe54ecd16114255be4924f39459c44b6ca assets/good-old-times/blockstates/peat_fired_engine.json
+62156c5b6c318ce371bf7d011a60392659641716 assets/good-old-times/blockstates/biogas_engine.json
+c2ff7ea3939670d981133560e357b27d9c5b9be0 assets/good-old-times/blockstates/electrical_engine.json
+9e40e4c154e33c21e0d33efcc08afedc59bb67ce assets/good-old-times/blockstates/peat_fired_engine.json
 053995679447074ab928598c8d7c4981afe5f2d5 assets/good-old-times/items/biogas_engine.json
 337c83310c81bca1c2a84df79ab452c7e4ee0144 assets/good-old-times/items/electrical_engine.json
 06e6c1ef0bd75a3f2e2616d1208e08363e843738 assets/good-old-times/items/peat_fired_engine.json
-e701e7409f9f7cad6ffdce5530288ee634532076 assets/good-old-times/models/block/biogas_engine.json
-4a231e70bd6f0493c51d4cef7fee779912e56a5a assets/good-old-times/models/block/biogas_engine_base.json
-7a33ab3a5f142a225a66ffb820e2ebffa7519a5e assets/good-old-times/models/block/electrical_engine.json
-0875520248620a2449ddaee07064b0ac1a681e8b assets/good-old-times/models/block/electrical_engine_base.json
-a959e93b26d635e963cb5c8265ef22a41891cfbb assets/good-old-times/models/block/peat_fired_engine.json
-3d3681fd36ae2016eeca8bff5aa10d3311e105a0 assets/good-old-times/models/block/peat_fired_engine_base.json
+58158e10d8c2fb13c0c535e3d81a9f93623bd6da assets/good-old-times/models/block/biogas_engine.json
+d793a807324117d34ba8e8eeac2171ada805524f assets/good-old-times/models/block/biogas_engine_base.json
+83638ed41bc256e03ccd308a0ebc9fb049c3942c assets/good-old-times/models/block/electrical_engine.json
+a0105db6a852b54a63e91b7e46e1db6b8bea5042 assets/good-old-times/models/block/electrical_engine_base.json
+454d95570e57a5e84a8781391e8fb28112bd5127 assets/good-old-times/models/block/peat_fired_engine.json
+7c631ab46f564e02ce65b9aa979f44ce6ee3cf13 assets/good-old-times/models/block/peat_fired_engine_base.json

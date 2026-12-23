@@ -2,12 +2,11 @@
   "variants": {
     "facing=down": {
       "model": "good-old-times:block/electrical_engine_base",
-      "x": 180
+      "z": 180
     },
     "facing=east": {
       "model": "good-old-times:block/electrical_engine_base",
-      "x": 90,
-      "y": 90
+      "z": 90
     },
     "facing=north": {
       "model": "good-old-times:block/electrical_engine_base",
@@ -15,16 +14,14 @@
     },
     "facing=south": {
       "model": "good-old-times:block/electrical_engine_base",
-      "x": 90,
-      "y": 180
+      "x": 270
     },
     "facing=up": {
       "model": "good-old-times:block/electrical_engine_base"
     },
     "facing=west": {
       "model": "good-old-times:block/electrical_engine_base",
-      "x": 90,
-      "y": 270
+      "z": 270
     }
   }
 }

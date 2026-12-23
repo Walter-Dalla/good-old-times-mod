@@ -17,49 +17,49 @@
           "cullface": "east",
           "texture": "#base",
           "uv": [
-            8.0,
-            8.0,
             12.0,
-            11.0
+            11.0,
+            8.0,
+            8.0
           ]
         },
         "north": {
           "cullface": "north",
           "texture": "#base",
           "uv": [
+            8.0,
+            11.0,
             4.0,
-            8.0,
-            8.0,
-            11.0
+            8.0
           ]
         },
         "south": {
           "cullface": "south",
           "texture": "#base",
           "uv": [
-            12.0,
-            8.0,
             16.0,
-            11.0
+            11.0,
+            12.0,
+            8.0
           ]
         },
         "up": {
           "texture": "#base",
           "uv": [
             8.0,
-            0.0,
+            8.0,
             12.0,
-            8.0
+            0.0
           ]
         },
         "west": {
           "cullface": "west",
           "texture": "#base",
           "uv": [
-            0.0,
-            8.0,
             4.0,
-            11.0
+            11.0,
+            0.0,
+            8.0
           ]
         }
       },

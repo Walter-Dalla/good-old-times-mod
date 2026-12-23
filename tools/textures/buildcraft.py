@@ -1,9 +1,7 @@
-"""Textures of BuildCraft: the three engines' static faces (slab face, slab
-edge, trunk), the trunk in the four stage colours that the block entity
-renderer draws, and the oil and the fuel (still and flowing sprites).
+"""Textures of BuildCraft: the oil and the fuel (still and flowing sprites).
 
-Original art drawn here. The gears, the wrench, the buckets, the engines'
-slab and bellows sheets and the two engine screens are the original sprites
+Original art drawn here. The gears, the wrench, the buckets, every sheet of the
+engines and the two engine screens are the original sprites
 (tools/tables/sprites/). The flowing sprites are 32 x 32: the game's fluid
 renderer samples the middle half of the flowing sprite on each face, so twice
 the still sprite's size keeps the same pixel size on screen.
@@ -61,125 +59,7 @@ def fuel_flow():
     return c
 
 
-IRON = (168, 168, 172)
-WOOD = (150, 112, 62)
-STONE = (128, 128, 128)
-TRUNK = (54, 92, 196)
-ENGINE_MATERIALS = {
-    "redstone_engine": WOOD,
-    "steam_engine": STONE,
-    "combustion_engine": IRON,
-}
-
-
-def _engine_top(material, seed):
-    """The face of an engine slab: the material framed by a darker border, a dark square in the
-    middle where the trunk passes."""
-    c = Canvas()
-    for y in range(16):
-        for x in range(16):
-            edge = x in (0, 15) or y in (0, 15)
-            c.set(x, y, shade(material, grain(x, y, seed) * 8 - (34 if edge else 0)))
-    for y in range(4, 12):
-        for x in range(4, 12):
-            inner = 5 <= x <= 10 and 5 <= y <= 10
-            c.set(x, y, shade(material, -70 if inner else -40))
-    return c
-
-
-def _engine_side(material, seed):
-    """The edge of an engine slab, four pixels high (the models read rows 0 to 3); the rest repeats it."""
-    c = Canvas()
-    for y in range(16):
-        row = y % 4
-        for x in range(16):
-            amount = grain(x, y, seed) * 8
-            if row in (0, 3):
-                amount -= 34
-            if x in (0, 15):
-                amount -= 20
-            c.set(x, y, shade(material, amount))
-    return c
-
-
-def _engine_trunk(seed, colour=TRUNK):
-    """The trunk between the slabs, blue (the engine's first stage) unless told, with a ring every four rows."""
-    c = Canvas()
-    for y in range(16):
-        for x in range(16):
-            amount = grain(x, y, seed) * 6 + (8 if 6 <= x <= 8 else 0)
-            if y % 4 == 3:
-                amount -= 40
-            c.set(x, y, shade(colour, amount))
-    return c
-
-
-def _engine_textures():
-    textures = {}
-    for index, (kind, material) in enumerate(ENGINE_MATERIALS.items()):
-        seed = 80 + index * 3
-        textures[f"block/{kind}_top.png"] = lambda m=material, s=seed: _engine_top(m, s)
-        textures[f"block/{kind}_side.png"] = lambda m=material, s=seed + 1: _engine_side(m, s)
-        textures[f"block/{kind}_trunk.png"] = lambda s=seed + 2: _engine_trunk(s)
-    return textures
-
-
-# ------------------------------------------------ engines: moving parts
-
-TRUNK_BOX = (8, 12, 8)
-TRUNK_SHEET = (32, 32)
-# The trunk's colour by heat stage; the explosion stage shows red.
-TRUNK_STAGES = {
-    "blue": TRUNK,
-    "green": (58, 164, 66),
-    "yellow": (222, 190, 40),
-    "red": (204, 48, 36),
-}
-
-
-def _box(sheet, box, flat, side):
-    """A sheet with the box's two flat faces drawn by flat(x, y) and its side row by side(x, y),
-    each called with coordinates local to its face."""
-    w, h, d = box
-    c = Canvas(*sheet)
-    assert 2 * (w + d) <= c.width and d + h <= c.height, "the box leaves the sheet"
-    for left in (d, d + w):
-        for y in range(d):
-            for x in range(w):
-                c.set(left + x, y, flat(x, y))
-    # The renderer draws the boxes without the entity models' scale(-1, -1, 1): the side row's top
-    # lands at the box's bottom, so the row is written upside down and side(x, 0) shows on top.
-    for x in range(2 * (w + d)):
-        for y in range(h):
-            c.set(x, d + y, side(x, h - 1 - y))
-    return c
-
-
-def engine_trunk(colour, seed):
-    """The trunk in a stage's colour: a brighter stripe down each side, a dark ring every four rows."""
-    def flat(x, y):
-        edge = x in (0, 7) or y in (0, 7)
-        return shade(colour, grain(x, y, seed) * 6 - (30 if edge else 0))
-
-    def side(x, y):
-        amount = grain(x, y, seed + 1) * 6 + (10 if x % 8 in (3, 4) else 0)
-        if y % 4 == 3:
-            amount -= 40
-        return shade(colour, amount)
-
-    return _box(TRUNK_SHEET, TRUNK_BOX, flat, side)
-
-
-def _engine_entity_textures():
-    textures = {}
-    for index, (stage, colour) in enumerate(TRUNK_STAGES.items()):
-        textures[f"entity/engine/trunk_{stage}.png"] = lambda c=colour, s=94 + index * 2: engine_trunk(c, s)
-    return textures
-
-
 TEXTURES = {
-    **_engine_textures(),
-    **_engine_entity_textures(),
     "block/oil_still.png": oil_still,
     "block/oil_flow.png": oil_flow,
     "block/fuel_still.png": fuel_still,
