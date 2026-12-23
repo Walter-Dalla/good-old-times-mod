@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.google.gson.JsonElement;
@@ -92,6 +93,29 @@ class Ic2SpecialMachinesDataTest {
 		assertEquals(portuguese, name("block.good-old-times." + id, "pt_br"), "pt_br " + id);
 	}
 
+	/** Asserts the texture of each face of a model whose front looks north; {@code faces} as down, up, south, north, west, east. */
+	private static void assertFaces(String id, String look, String faces) throws IOException {
+		JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
+		String[] names = faces.split(" ");
+		List<String> sides = List.of("down", "up", "south", "north", "west", "east");
+		assertEquals(sides.size(), names.length, faces);
+		for (int i = 0; i < names.length; i++) {
+			assertEquals(NS + "block/" + id + "_" + names[i], textures.get(sides.get(i)).getAsString(), id + look + " " + sides.get(i));
+		}
+	}
+
+	/** The tiles of the original sheet, one per face (down, up, south, north, west, east), idle and working. */
+	@ParameterizedTest
+	@CsvSource({
+		"induction_furnace, bottom top side front side side, bottom top side front_on side side",
+		"canning_machine, bottom top side front side side, bottom top side front_on side side",
+		"electrolyzer, bottom top side side side side, bottom top side_on side_on side_on side_on",
+		"mass_fabricator, bottom top side front side side, bottom top side_on front side_on side_on"})
+	void machineHasATextureForEachFace(String id, String idle, String working) throws IOException {
+		assertFaces(id, "", idle);
+		assertFaces(id, "_active", working);
+	}
+
 	@ParameterizedTest
 	@MethodSource("twoLooks")
 	void machineHasFacingModels(String id) throws IOException {
@@ -99,11 +123,6 @@ class Ic2SpecialMachinesDataTest {
 		assertEquals(NS + "block/" + id, variants.getAsJsonObject("active=false,facing=north").get("model").getAsString(), id);
 		assertEquals(NS + "block/" + id + "_active", variants.getAsJsonObject("active=true,facing=south").get("model").getAsString(), id);
 		assertEquals(180, variants.getAsJsonObject("active=true,facing=south").get("y").getAsInt(), id);
-		for (String look : List.of("", "_active")) {
-			JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
-			assertEquals(NS + "block/" + id + "_front" + look, textures.get("north").getAsString(), id + look);
-			assertEquals(NS + "block/" + id + "_side" + look, textures.get("east").getAsString(), id + look);
-		}
 	}
 
 	/**
@@ -122,11 +141,8 @@ class Ic2SpecialMachinesDataTest {
 		JsonObject amplified = variants.getAsJsonObject("active=true,facing=south,scrap=true");
 		assertEquals(NS + "block/" + id + "_scrap", amplified.get("model").getAsString());
 		assertEquals(180, amplified.get("y").getAsInt());
-		for (String look : List.of("", "_active", "_scrap")) {
-			JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
-			assertEquals(NS + "block/" + id + "_front" + look, textures.get("north").getAsString(), id + look);
-			assertEquals(NS + "block/" + id + "_side" + look, textures.get("east").getAsString(), id + look);
-		}
+		// 1.95b has no picture of its own for running with amplifier.
+		assertEquals(read(ASSETS.resolve("models/block/" + id + "_active.json")), read(ASSETS.resolve("models/block/" + id + "_scrap.json")));
 	}
 
 	/** The mass fabricator has a single recipe in 1.95b: no other recipe of the mod names it. */

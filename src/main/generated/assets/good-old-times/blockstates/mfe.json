@@ -2,48 +2,62 @@
   "variants": {
     "active=false,facing=down": {
       "model": "good-old-times:block/mfe",
+      "uvlock": true,
       "x": 90
     },
     "active=false,facing=east": {
       "model": "good-old-times:block/mfe",
+      "uvlock": true,
       "y": 90
     },
     "active=false,facing=north": {
-      "model": "good-old-times:block/mfe"
+      "model": "good-old-times:block/mfe",
+      "uvlock": true
     },
     "active=false,facing=south": {
       "model": "good-old-times:block/mfe",
+      "uvlock": true,
       "y": 180
     },
     "active=false,facing=up": {
       "model": "good-old-times:block/mfe",
-      "x": 270
+      "uvlock": true,
+      "x": 270,
+      "y": 180
     },
     "active=false,facing=west": {
       "model": "good-old-times:block/mfe",
+      "uvlock": true,
       "y": 270
     },
     "active=true,facing=down": {
       "model": "good-old-times:block/mfe_active",
+      "uvlock": true,
       "x": 90
     },
     "active=true,facing=east": {
       "model": "good-old-times:block/mfe_active",
+      "uvlock": true,
       "y": 90
     },
     "active=true,facing=north": {
-      "model": "good-old-times:block/mfe_active"
+      "model": "good-old-times:block/mfe_active",
+      "uvlock": true
     },
     "active=true,facing=south": {
       "model": "good-old-times:block/mfe_active",
+      "uvlock": true,
       "y": 180
     },
     "active=true,facing=up": {
       "model": "good-old-times:block/mfe_active",
-      "x": 270
+      "uvlock": true,
+      "x": 270,
+      "y": 180
     },
     "active=true,facing=west": {
       "model": "good-old-times:block/mfe_active",
+      "uvlock": true,
       "y": 270
     }
   }

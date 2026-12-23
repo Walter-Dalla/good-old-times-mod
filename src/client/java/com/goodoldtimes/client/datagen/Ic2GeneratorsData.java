@@ -2,6 +2,7 @@ package com.goodoldtimes.client.datagen;
 
 import java.util.concurrent.CompletableFuture;
 
+import com.goodoldtimes.client.datagen.Ic2MachinesData.Faces;
 import com.goodoldtimes.ic2.GeneratorBlock;
 import com.goodoldtimes.ic2.Ic2Generators;
 import com.goodoldtimes.ic2.generator.GeneratorKind;
@@ -13,15 +14,7 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
-import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
-import net.minecraft.client.data.models.blockstates.PropertyDispatch;
-import net.minecraft.client.data.models.model.ModelTemplates;
-import net.minecraft.client.data.models.model.TextureMapping;
-import net.minecraft.client.data.models.model.TextureSlot;
-import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.block.Block;
 
 /** Data of the IndustrialCraft 2 generators: loot tables and models; called from {@link Ic2Data#addProviders}. */
 final class Ic2GeneratorsData {
@@ -53,10 +46,8 @@ final class Ic2GeneratorsData {
 	}
 
 	/**
-	 * The {@code facingMachine} form of {@code Ic2Data.Models}, turned only horizontally: a cube
-	 * per look, {@code block/<id>_front} on the north face, {@code block/<id>_side} on the others,
-	 * or {@code block/<id>_top} on the top for the solar panel, the {@code _active} pair for the
-	 * lit look; the item shows the unlit cube.
+	 * The cubes of {@link Ic2MachinesData.Models#facingMachine}, one texture per face as in the original
+	 * sheet. The water mill, the solar panel and the wind mill look the same lit and unlit, as in 1.95b.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -66,42 +57,20 @@ final class Ic2GeneratorsData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			for (GeneratorKind kind : Ic2Generators.kinds()) {
-				facingMachine(generators, Ic2Generators.block(kind));
+				Faces idle = switch (kind) {
+					case GENERATOR, GEOTHERMAL -> Faces.IDLE;
+					// All four sides alike: the wheel on the mill, the bare casing on the panel.
+					case WATER_MILL, SOLAR_PANEL -> Faces.of("_top", "_side", "_side");
+					// The rotor sits on the west and east faces; the front and the back are the bare casing.
+					case WIND_MILL -> new Faces("_bottom", "_top", "_front", "_front", "_side", "_side");
+				};
+				Faces lit = kind == GeneratorKind.GENERATOR || kind == GeneratorKind.GEOTHERMAL ? Faces.LIT_FRONT : idle;
+				Ic2MachinesData.Models.facingMachine(generators, Ic2Generators.block(kind), GeneratorBlock.ACTIVE, idle, lit);
 			}
 		}
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
-		}
-
-		private static void facingMachine(BlockModelGenerators generators, GeneratorBlock block) {
-			Identifier idle = ModelTemplates.CUBE.create(block, faces(block, ""), generators.modelOutput);
-			Identifier lit = ModelTemplates.CUBE.createWithSuffix(block, "_active", faces(block, "_active"), generators.modelOutput);
-			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
-					.with(PropertyDispatch.initial(GeneratorBlock.ACTIVE)
-							.select(false, BlockModelGenerators.plainVariant(idle))
-							.select(true, BlockModelGenerators.plainVariant(lit)))
-					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
-			generators.registerSimpleItemModel(block, idle);
-		}
-
-		private static TextureMapping faces(GeneratorBlock block, String look) {
-			Material front = TextureMapping.getBlockTexture(block, "_front" + look);
-			Material side = TextureMapping.getBlockTexture(block, "_side" + look);
-			Material top = hasTop(block) ? TextureMapping.getBlockTexture(block, "_top") : side;
-			return new TextureMapping()
-					.put(TextureSlot.NORTH, front)
-					.put(TextureSlot.SOUTH, side)
-					.put(TextureSlot.EAST, side)
-					.put(TextureSlot.WEST, side)
-					.put(TextureSlot.UP, top)
-					.put(TextureSlot.DOWN, side)
-					.put(TextureSlot.PARTICLE, side);
-		}
-
-		/** The solar panel shows its cells on top, the same in both looks. */
-		static boolean hasTop(Block block) {
-			return block instanceof GeneratorBlock generator && generator.kind() == GeneratorKind.SOLAR_PANEL;
 		}
 
 		@Override

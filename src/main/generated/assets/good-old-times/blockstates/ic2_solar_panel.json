@@ -2,32 +2,40 @@
   "variants": {
     "active=false,facing=east": {
       "model": "good-old-times:block/ic2_solar_panel",
+      "uvlock": true,
       "y": 90
     },
     "active=false,facing=north": {
-      "model": "good-old-times:block/ic2_solar_panel"
+      "model": "good-old-times:block/ic2_solar_panel",
+      "uvlock": true
     },
     "active=false,facing=south": {
       "model": "good-old-times:block/ic2_solar_panel",
+      "uvlock": true,
       "y": 180
     },
     "active=false,facing=west": {
       "model": "good-old-times:block/ic2_solar_panel",
+      "uvlock": true,
       "y": 270
     },
     "active=true,facing=east": {
       "model": "good-old-times:block/ic2_solar_panel_active",
+      "uvlock": true,
       "y": 90
     },
     "active=true,facing=north": {
-      "model": "good-old-times:block/ic2_solar_panel_active"
+      "model": "good-old-times:block/ic2_solar_panel_active",
+      "uvlock": true
     },
     "active=true,facing=south": {
       "model": "good-old-times:block/ic2_solar_panel_active",
+      "uvlock": true,
       "y": 180
     },
     "active=true,facing=west": {
       "model": "good-old-times:block/ic2_solar_panel_active",
+      "uvlock": true,
       "y": 270
     }
   }

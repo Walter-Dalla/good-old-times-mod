@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "down": "good-old-times:block/macerator_side_active",
-    "east": "good-old-times:block/macerator_side_active",
-    "north": "good-old-times:block/macerator_front_active",
-    "particle": "good-old-times:block/macerator_side_active",
-    "south": "good-old-times:block/macerator_side_active",
-    "up": "good-old-times:block/macerator_side_active",
-    "west": "good-old-times:block/macerator_side_active"
+    "down": "good-old-times:block/macerator_bottom",
+    "east": "good-old-times:block/macerator_side",
+    "north": "good-old-times:block/macerator_front",
+    "particle": "good-old-times:block/macerator_side",
+    "south": "good-old-times:block/macerator_side",
+    "up": "good-old-times:block/macerator_top_on",
+    "west": "good-old-times:block/macerator_side"
   }
 }

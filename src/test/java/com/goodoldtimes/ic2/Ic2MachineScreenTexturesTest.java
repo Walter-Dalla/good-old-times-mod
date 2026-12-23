@@ -1,7 +1,6 @@
 package com.goodoldtimes.ic2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -9,21 +8,27 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 /**
- * Checks the machine textures drawn by {@code tools/textures/ic2_machines.py} as plain files
- * (ic2-machines-22): each exists with the size its model or screen expects, read from the PNG
- * header, and the working look differs from the idle one. No game class is loaded.
+ * Checks the machine textures as plain files (ic2-machines-22): the faces, cut from the original
+ * sheet, and the screens, drawn by {@code tools/textures/ic2_machines.py}. Each exists with the size
+ * its model or screen expects, read from the PNG header, and the working look differs from the idle
+ * one on the faces where the original's does. No game class is loaded.
  */
 class Ic2MachineScreenTexturesTest {
 	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
-	private static final List<String> MACHINES = List.of(
-			"macerator", "extractor", "compressor", "electric_furnace", "recycler", "iron_furnace",
-			"induction_furnace", "canning_machine", "electrolyzer", "mass_fabricator");
+	private static final Path MODELS = Path.of("src/main/generated/assets/good-old-times/models/block");
+	private static final List<String> FACES = List.of("down", "up", "north", "south", "west", "east");
 	/** The machines outside the common cycle, each with its own screen named after its id. */
 	private static final List<String> SPECIAL_MACHINES = List.of("induction_furnace", "canning_machine", "electrolyzer", "mass_fabricator");
 
@@ -43,33 +48,39 @@ class Ic2MachineScreenTexturesTest {
 		assertEquals(height, actual[1], "height of " + relative);
 	}
 
-	@Test
-	void machineFacesExistAndLightUp() throws IOException {
-		int count = 0;
-		for (String machine : MACHINES) {
-			for (String face : List.of("front", "side")) {
-				String idle = "block/" + machine + "_" + face + ".png";
-				String active = "block/" + machine + "_" + face + "_active.png";
-				assertSize(idle, 16, 16);
-				assertSize(active, 16, 16);
-				count += 2;
-				assertFalse(Arrays.equals(Files.readAllBytes(TEXTURES.resolve(idle)), Files.readAllBytes(TEXTURES.resolve(active))),
-						active + " is identical to " + idle);
-			}
-		}
-		assertEquals(MACHINES.size() * 4, count);
+	/** The texture a model puts on a face, checked to be a 16 x 16 PNG. */
+	private static byte[] face(String model, String face) throws IOException {
+		JsonObject textures = JsonParser.parseString(Files.readString(MODELS.resolve(model + ".json"))).getAsJsonObject().getAsJsonObject("textures");
+		String texture = textures.get(face).getAsString().replace("good-old-times:", "") + ".png";
+		assertSize(texture, 16, 16);
+		return Files.readAllBytes(TEXTURES.resolve(texture));
 	}
 
-	/** The mass fabricator's third look, running with amplifier, differs from plain running. */
-	@Test
-	void massFabricatorHasAScrapLook() throws IOException {
-		for (String face : List.of("front", "side")) {
-			String active = "block/mass_fabricator_" + face + "_active.png";
-			String scrap = "block/mass_fabricator_" + face + "_scrap.png";
-			assertSize(scrap, 16, 16);
-			assertFalse(Arrays.equals(Files.readAllBytes(TEXTURES.resolve(active)), Files.readAllBytes(TEXTURES.resolve(scrap))),
-					scrap + " is identical to " + active);
+	/** The faces whose picture changes from one model to the other, in the order of {@link #FACES}. */
+	private static String changedFaces(String model, String other) throws IOException {
+		List<String> changed = new ArrayList<>();
+		for (String face : FACES) {
+			if (!Arrays.equals(face(model, face), face(other, face))) {
+				changed.add(face);
+			}
 		}
+		return String.join(" ", changed);
+	}
+
+	/** The faces that change while the machine works are those whose tiles differ in the original sheet. */
+	@ParameterizedTest
+	@CsvSource({
+		"macerator, up", "extractor, north south west east", "compressor, north", "electric_furnace, north west east",
+		"recycler, north", "iron_furnace, north", "induction_furnace, north", "canning_machine, north",
+		"electrolyzer, north south west east", "mass_fabricator, south west east"})
+	void machineFacesExistAndLightUp(String machine, String lit) throws IOException {
+		assertEquals(lit, changedFaces(machine, machine + "_active"));
+	}
+
+	/** Running with amplifier looks like plain running: the original has no picture for it. */
+	@Test
+	void massFabricatorLooksTheSameWithScrap() throws IOException {
+		assertEquals("", changedFaces("mass_fabricator_active", "mass_fabricator_scrap"));
 	}
 
 	@Test

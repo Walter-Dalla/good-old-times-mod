@@ -25,7 +25,6 @@ import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
-import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
@@ -142,10 +141,10 @@ final class Ic2ReactorData {
 	}
 
 	/**
-	 * The reactor is a cube with {@code block/nuclear_reactor_side} around and
-	 * {@code block/nuclear_reactor_top} above and below, the {@code _active} pair while it is on;
-	 * the chamber has {@code block/reactor_chamber_side} around and the machine block above and
-	 * below. The items show the idle cubes; the parts are flat items, each textured by
+	 * The reactor is a cube with {@code block/nuclear_reactor_side} around,
+	 * {@code block/nuclear_reactor_top} above and {@code block/nuclear_reactor_bottom} below; the side
+	 * and the top have an {@code _active} pair for while it is on. The chamber has its own side, top
+	 * and bottom. The items show the idle cubes; the parts are flat items, each textured by
 	 * {@code item/<id>}.
 	 */
 	static final class Models extends FabricModelProvider {
@@ -164,23 +163,18 @@ final class Ic2ReactorData {
 							.select(true, BlockModelGenerators.plainVariant(on))));
 			generators.registerSimpleItemModel(reactor, idle);
 
-			Material casing = TextureMapping.getBlockTexture(Ic2Materials.MACHINE_BLOCK);
-			TextureMapping chamberFaces = new TextureMapping()
-					.put(TextureSlot.SIDE, TextureMapping.getBlockTexture(Ic2Reactor.REACTOR_CHAMBER, "_side"))
-					.put(TextureSlot.TOP, casing)
-					.put(TextureSlot.BOTTOM, casing);
-			Identifier chamber = ModelTemplates.CUBE_BOTTOM_TOP.create(Ic2Reactor.REACTOR_CHAMBER, chamberFaces, generators.modelOutput);
+			Identifier chamber = ModelTemplates.CUBE_BOTTOM_TOP.create(Ic2Reactor.REACTOR_CHAMBER,
+					TextureMapping.cubeBottomTop(Ic2Reactor.REACTOR_CHAMBER), generators.modelOutput);
 			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(Ic2Reactor.REACTOR_CHAMBER,
 					BlockModelGenerators.plainVariant(chamber)));
 			generators.registerSimpleItemModel(Ic2Reactor.REACTOR_CHAMBER, chamber);
 		}
 
 		private static TextureMapping reactorFaces(String look) {
-			Material top = TextureMapping.getBlockTexture(Ic2Reactor.NUCLEAR_REACTOR, "_top" + look);
 			return new TextureMapping()
 					.put(TextureSlot.SIDE, TextureMapping.getBlockTexture(Ic2Reactor.NUCLEAR_REACTOR, "_side" + look))
-					.put(TextureSlot.TOP, top)
-					.put(TextureSlot.BOTTOM, top);
+					.put(TextureSlot.TOP, TextureMapping.getBlockTexture(Ic2Reactor.NUCLEAR_REACTOR, "_top" + look))
+					.put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(Ic2Reactor.NUCLEAR_REACTOR, "_bottom"));
 		}
 
 		@Override
