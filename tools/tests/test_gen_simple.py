@@ -6,10 +6,13 @@ Usage (from any folder):
 
 Each case runs the generator on a throwaway tree in a temporary folder (two lang files with one key,
 an ids.md with one section, a copy of CoreCreativeTab.java) and compares what it wrote, by equality,
-with the text held here: whole files, or whole methods. Exit 0 = every case passed, 1 = a case failed
+with the text held here: whole files, or whole methods. Two cases are about tools/cut-sprites.py, which
+reads the sprites of the tables: one on throwaway tables, one on the repository's own against the original
+archives (without them, as on another machine, it says so and passes). Exit 0 = every case passed, 1 = a case failed
 (the first differing line is printed), 2 = unknown case name.
 """
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -18,6 +21,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent.parent
 GENERATOR = REPO / "tools/gen-simple.py"
+CUTTER = REPO / "tools/cut-sprites.py"
+REFERENCE = Path("/home/walter/good-old-times/.reference/ftb-retro")  # not in git: only the main checkout has it
 EXAMPLE = REPO / "tools/gen-simple.example.json"
 JAVA = "src/main/java/com/goodoldtimes"
 DATAGEN = "src/client/java/com/goodoldtimes/client/datagen"
@@ -342,8 +347,76 @@ def machine_recipes(tree):
         tree.refuses(table_of(item("zz_bad"), machine_recipes=entries), message)
 
 
+def sprite_rows(tree):
+    """sprite and sprites are accepted, change no file, and bring the reminder; tools/cut-sprites.py adds them to its rows."""
+    dye = [{"key": "zz_red", "en": "Red", "pt": "Vermelho", "unlit": 16}, {"key": "zz_blue", "en": "Blue", "pt": "Azul", "unlit": 17}]
+    lamp = block("{key}_lamp", family="dye")
+    drawn = {"sprite": {"from": "IC2_ITEMS", "tile": "{unlit}"}, "sprites": {"block/{key}_lamp_lit.png": {"from": ["zz.zip", "a/b.png"], "whole": True}}}
+    star = item("zz_star")
+    tree.run(table_of(lamp, star, families={"dye": dye}))
+    table = table_of({**lamp, **drawn}, {**star, "sprite": {"from": "PORTALGUN_BLOCKS", "tile": 0}}, families={"dye": dye})
+    same("files changed by the sprites", [], tree.run(table))
+    done = tree.generate(table)
+    same("the reminder", True, "run python3 -I tools/cut-sprites.py" in done.stdout)
+    same("no reminder without sprites", False, "cut-sprites" in tree.generate(table_of(star)).stdout)
+    tile = {"from": "IC2_ITEMS", "tile": 1}
+    for fields, message in (({"sprite": {**tile, "tile": 256}}, "tile goes from 0 to 255"), ({"sprite": {**tile, "tile": "1"}}, "field 'tile' must be"),
+                            ({"sprite": {**tile, "whole": True}}, "unknown field 'tile'"), ({"sprite": {"from": "IC2_ITEMS", "whole": False}}, "whole can only be true"),
+                            ({"sprite": {"tile": 1}}, "missing field 'from'"), ({"sprite": {**tile, "from": "ic2"}}, 'bad from "ic2"'),
+                            ({"sprite": {**tile, "from": ["zz.zip"]}}, "[archive, entry]"), ({"sprites": {}}, "sprites must be a non-empty object"),
+                            ({"sprites": {"../zz.png": tile}}, 'bad texture path "../zz.png"')):
+        tree.refuses(table_of(item("zz_bad", **fields)), message)
+
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("cut_sprites", CUTTER)
+    cutter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cutter)
+    folder = tree.root / "tools/tables"
+
+    def added(**files):
+        """What add_tables adds from these files alone ("sprites_x" goes in sprites/), or its error."""
+        for old in folder.rglob("*.json"):
+            old.unlink()
+        for name, value in files.items():
+            path = "tools/tables/%s.json" % name.replace("sprites_", "sprites/")
+            tree.write(path, value if isinstance(value, str) else json.dumps(value))
+        rows = {"item/zz_old.png": ("zz.zip", "old.png", 3)}
+        try:
+            cutter.add_tables(rows, folder)
+        except ValueError as error:
+            return str(error)
+        return rows
+
+    old, item_0 = {"item/zz_old.png": ("zz.zip", "old.png", 3)}, cutter.IC2_ITEMS
+    same("rows of a table and of a plain map", {
+        **old, "block/zz_red_lamp.png": (*item_0, 16), "block/zz_red_lamp_lit.png": ("zz.zip", "a/b.png", "whole"),
+        "block/zz_blue_lamp.png": (*item_0, 17), "block/zz_blue_lamp_lit.png": ("zz.zip", "a/b.png", "whole"),
+        "item/zz_star.png": ("portalgun", "portalgun/blocks.png", 0), "gui/zz/map.png": (*item_0, 1)},
+        added(a=table, other_tool={"values": {}}, sprites_map={"gui/zz/map.png": tile}))
+    for files, message in (
+            ({"sprites_a": {"item/zz_old.png": tile}},
+             "item/zz_old.png is given twice: in SPRITES of tools/cut-sprites.py and in tables/sprites/a.json"),
+            ({"a": table, "sprites_b": {"item/zz_star.png": tile}}, "item/zz_star.png is given twice: in tables/a.json and in tables/sprites/b.json"),
+            ({"sprites_a": '{"item/a.png": {}, "item/a.png": {}}'}, "tables/sprites/a.json: 'item/a.png' is given twice"),
+            ({"sprites_a": {"item/a.png": {**tile, "from": "ZZ_NONE"}}}, "tables/sprites/a.json: item/a.png: unknown source ZZ_NONE:"
+             " not an (archive, entry) constant of tools/cut-sprites.py"),
+            ({"sprites_a": {"item/a.png": {**tile, "from": "SPRITES"}}}, "tables/sprites/a.json: item/a.png: unknown source SPRITES:"
+             " not an (archive, entry) constant of tools/cut-sprites.py")):
+        same("the error", message, added(**files))
+
+
+def sprites_of_the_repository(tree):
+    """Every sprite, those of the tables too, is the committed file."""
+    if not REFERENCE.is_dir():
+        print("     (no %s: the sprites were not compared)" % REFERENCE)
+        return
+    done = subprocess.run([sys.executable, "-I", str(CUTTER), "--check", "--reference", str(REFERENCE)], capture_output=True, text=True, encoding="utf-8")
+    if done.returncode != 0 or not done.stdout.startswith("sprites OK:"):
+        raise Failure("exit %d: %s" % (done.returncode, (done.stdout + done.stderr).strip()))
+
+
 CASES = {case.__name__: case for case in (example, refused_tab, block_fields, recipes_and_drop, names_only, keeps_javadoc,
-                                           several_tags, family, own_class, machine_recipes)}
+                                           several_tags, family, own_class, machine_recipes, sprite_rows, sprites_of_the_repository)}
 
 
 # --- Expected text --------------------------------------------------------------------------------

@@ -17,11 +17,19 @@ Usage (from the repository root, or any folder):
 <dir> holds original/mods/ with the mod archives (default <repo>/.reference/ftb-retro;
 an agent worktree has none, so pass the main checkout's folder).
 
-To add a sprite: one row in SPRITES, destination path relative to the textures
-folder -> (archive, entry inside it, WHOLE or a tile index).
+To add a sprite, one of (a path given twice is an error):
+- the field "sprite" or "sprites" of a row of a generator table, tools/tables/*.json
+  (format: the header of tools/gen-simple.py);
+- a row in a file of tools/tables/sprites/*.json, for a texture with no such table:
+  {"<path under the textures folder>": {"from": <source>, "tile": n}}, or
+  {"from": <source>, "whole": true}; <source> is the name of a constant below, as
+  "IC2_ITEMS", or ["<archive>", "<entry inside it>"];
+- a row in SPRITES: path -> (archive, entry inside it, WHOLE or a tile index).
 """
 
 import argparse
+import importlib.util
+import json
 import struct
 import sys
 import zipfile
@@ -31,6 +39,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TEXTURES_DIR = ROOT / "src/main/resources/assets/good-old-times/textures"
 DEFAULT_REFERENCE = ROOT / ".reference/ftb-retro"
+TABLES_DIR = ROOT / "tools/tables"
 
 WHOLE = "whole"
 
@@ -691,6 +700,64 @@ SPRITES["entity/portalgun/portal_rim_top.png"] = _tile(PORTALGUN_BLOCKS, 3)
 SPRITES["entity/portalgun/portal_rim_bottom.png"] = _tile(PORTALGUN_BLOCKS, 4)
 
 
+# ---------------------------------------------------------------- sprites of the tables
+
+def _gen_simple():
+    """tools/gen-simple.py as a module (its name is not importable), leaving no bytecode behind."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("gen_simple", ROOT / "tools/gen-simple.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _unique(pairs):
+    """A JSON object as a dict; a name given twice would silently lose the first."""
+    out = {}
+    for name, value in pairs:
+        if name in out:
+            raise ValueError(f"'{name}' is given twice")
+        out[name] = value
+    return out
+
+
+def _source(where, source):
+    """(archive, entry) of a sprite's "from"."""
+    if isinstance(source, list):
+        return tuple(source)
+    value = globals().get(source)
+    if not (isinstance(value, tuple) and len(value) == 2 and all(isinstance(one, str) for one in value)):
+        raise ValueError(f"{where}: unknown source {source}: not an (archive, entry) constant of tools/cut-sprites.py")
+    return value
+
+
+def add_tables(sprites, folder=TABLES_DIR):
+    """Adds to `sprites` the rows of <folder>/*.json (generator tables) and <folder>/sprites/*.json (plain maps).
+
+    A JSON file of <folder> with no "rows" is some other tool's and is skipped. Raises ValueError on a bad row.
+    """
+    generator = _gen_simple()
+    owner = dict.fromkeys(sprites, "SPRITES of tools/cut-sprites.py")
+    for file in sorted(folder.glob("*.json")) + sorted(folder.glob("sprites/*.json")):
+        name = file.relative_to(folder.parent).as_posix()
+        try:
+            table = json.loads(file.read_text(encoding="utf-8"), object_pairs_hook=_unique)
+            if file.parent.name == "sprites":
+                found = generator.sprites_of(name, {"sprites": table}) if table != {} else []
+            elif isinstance(table, dict) and "rows" in table:
+                rows = generator.expand(table)[0]["rows"]
+                found = [one for row in rows for one in generator.sprites_of(f"row {row['id']}", row)]
+            else:
+                continue
+        except (ValueError, KeyError, TypeError, generator.TableError) as error:
+            raise ValueError(f"{name}: {error}") from error
+        for path, sprite in found:
+            if path in owner:
+                raise ValueError(f"{path} is given twice: in {owner[path]} and in {name}")
+            owner[path] = name
+            sprites[path] = (*_source(f"{name}: {path}", sprite["from"]), WHOLE if "whole" in sprite else sprite["tile"])
+
+
 # ---------------------------------------------------------------- PNG reading
 
 _SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -834,6 +901,12 @@ def main(argv):
     parser.add_argument("--check", action="store_true", help="compare with the committed files instead of writing")
     parser.add_argument("--reference", default=str(DEFAULT_REFERENCE), help="folder holding original/mods/")
     args = parser.parse_args(argv)
+
+    try:
+        add_tables(SPRITES)
+    except ValueError as error:
+        print(f"cut-sprites: nothing done. {error}", file=sys.stderr)
+        return 2
 
     sources = Sources(args.reference)
     if not sources.mods.is_dir():

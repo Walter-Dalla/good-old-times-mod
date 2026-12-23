@@ -66,6 +66,12 @@ Table (an unknown or missing field is an error):
                             the kind, or "none": blockstate, models and item model are written by hand in
                             another class, and the data test does not look at them
                             (args and properties name a class outside the table's package by its full name)
+        sprite              optional, the original sprite of the row's texture, block/<id>.png or item/<id>.png:
+                            {"from": <source>, "tile": 0-255} or {"from": <source>, "whole": true}; <source> is
+                            a constant of tools/cut-sprites.py, as "IC2_ITEMS", or ["<archive>", "<entry>"].
+                            tools/cut-sprites.py reads it from the tables in tools/tables/ and writes the PNG
+        sprites             optional, for several textures: {"block/<name>.png": <as sprite>, ...}, each path
+                            under the textures folder
         recipe              optional, one, making this row; "id" is the file name (default: the row's):
             {"type": "shaped", "pattern": ["MM", "MM"], "key": {"M": <ing>}, "count": 4}
             {"type": "shapeless", "in": [<ing>, ...], "count": 1}
@@ -106,6 +112,7 @@ PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")  # of a family row
 TAG = re.compile(r"[a-z0-9_.-]+:[a-z0-9_./-]+")
 CONSTANT = re.compile(r"[A-Z][A-Z0-9_]*")
 CLASS_NAME = re.compile(r"(?:[a-z][a-z0-9_]*\.)*" + CLASS.pattern)  # alone, or with its package
+TEXTURE = re.compile(r"(?:[a-z0-9_]+/)+[a-z0-9_]+\.png")
 CALL = re.compile(r"[a-z][A-Za-z0-9]*\(.*\)")
 TOOLS = ("PICKAXE", "AXE", "SHOVEL", "HOE", "NONE")
 TIERS = ("ANY", "STONE", "IRON", "DIAMOND")
@@ -259,7 +266,7 @@ def check(table, names_only, lists=()):
     for number, row in enumerate(table["rows"], 1):
         where = "row %d (%s)" % (number, ids[number - 1])
         block = isinstance(row, dict) and row.get("kind") == "block"
-        optional = ("tab", "tags", "recipe", "recipes", *OWN_CLASS) + ((*BLOCK_OPTIONAL, *BLOCK) if block else ())
+        optional = ("tab", "tags", "recipe", "recipes", "sprite", "sprites", *OWN_CLASS) + ((*BLOCK_OPTIONAL, *BLOCK) if block else ())
         fields(where, row, {**ROW, **BLOCK} if block and not names_only else ROW, optional)
         need(where, ID, row["id"], "id")
         if row["kind"] not in ("item", "block"):
@@ -282,6 +289,7 @@ def check(table, names_only, lists=()):
             fail(where, "tab is %s: it must be the name of a CoreCreativeTab.Tab constant, as \"tab\": \"IC2\" (one of %s), or be left out for no tab"
                  % (json.dumps(row["tab"], ensure_ascii=False), ", ".join(tabs)))
         check_class(where, row, table["package"])
+        sprites_of(where, row)
         if block:
             for field in ("color", "sound", "instrument"):
                 if field in row:
@@ -335,6 +343,35 @@ def check_class(where, row, package):
         need(where, CALL, call, "call (without the leading dot) in properties")
     if row.get("model", "none") not in ("none", MODELS[row["kind"]]):
         fail(where, "model of a row of this kind is \"%s\" (the default) or \"none\"" % MODELS[row["kind"]])
+
+
+def check_sprite(where, sprite):
+    """The shape of a sprite; whether the source constant exists is for tools/cut-sprites.py to say."""
+    whole = isinstance(sprite, dict) and "whole" in sprite
+    fields(where, sprite, {"from": object, "whole" if whole else "tile": bool if whole else int})
+    source = sprite["from"]
+    if isinstance(source, list):
+        if len(source) != 2 or not all(isinstance(one, str) and one for one in source):
+            fail(where, "from is a constant of tools/cut-sprites.py or [archive, entry]")
+    else:
+        need(where, CONSTANT, source, "from")
+    if whole and not sprite["whole"]:
+        fail(where, "whole can only be true")
+    if not whole and not 0 <= sprite["tile"] <= 255:
+        fail(where, "tile goes from 0 to 255")
+
+
+def sprites_of(where, row):
+    """The checked sprites of a row: [(path under the textures folder, sprite)]. tools/cut-sprites.py calls it too."""
+    out = [("%s/%s.png" % (row["kind"], row["id"]), row["sprite"])] if "sprite" in row else []
+    several = row.get("sprites", {})
+    if not isinstance(several, dict) or "sprites" in row and not several:
+        fail(where, "sprites must be a non-empty object")
+    out += several.items()
+    for path, sprite in out:
+        need(where, TEXTURE, path, "texture path")
+        check_sprite("%s sprite %s" % (where, path), sprite)
+    return out
 
 
 def check_drop(where, row, ids):
@@ -1023,6 +1060,8 @@ def main(argv):
     if not options.names_only:
         print("By hand, when not there yet: `%s.register();` in the register() of the package's entry class, `%sData.addProviders(pack);` in the"
               " mod's data class, the textures, then runDatagen." % (cls, cls))
+    if not options.names_only and any("sprite" in row or "sprites" in row for row in table["rows"]):
+        print("Sprites: with the table in tools/tables/, run python3 -I tools/cut-sprites.py --reference <dir> (the check: the same with --check).")
     unnamed = sorted(all_tags(table) - set(table.get("tag_names", {})))
     if unnamed:
         print("Tags without a name in the table (right only when the game, Fabric or the lang files name them): %s" % ", ".join(unnamed))
