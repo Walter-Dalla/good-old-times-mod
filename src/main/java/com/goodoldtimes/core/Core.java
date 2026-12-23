@@ -1,6 +1,6 @@
 package com.goodoldtimes.core;
 
-/** Registration of what the recreated mods share: blocks, items, tags and the creative tab. */
+/** Registration of what the recreated mods share: blocks, items, tags, the creative tab and the hand refill. */
 public final class Core {
 	private Core() {
 	}
@@ -10,5 +10,6 @@ public final class Core {
 		CoreBlocks.init();
 		CoreItems.init();
 		CoreCreativeTab.register();
+		HandRefill.register();
 	}
 }
