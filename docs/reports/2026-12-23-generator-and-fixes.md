@@ -1,4 +1,4 @@
-# generator-and-fixes · 2026-12-23 · impl/generator-and-fixes · PR on GitHub
+# generator-and-fixes · 2026-12-23 · impl/generator-and-fixes · PR #37
 
 Request: `/wh:implementation` with the plan `generator-and-fixes` (P-058, P-081, P-082, P-088, P-091, P-092, P-093). Registrations come from tables; the owner's 22 fidelity decisions are applied; textures and screens use the original sprites.
 

@@ -48,7 +48,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 41 | `redpower-machines` | RedPower 2 tubos, máquinas e computador | P-034, P-036 | 40 | ~8 raias / ~38 itens | a fazer |
 | 42 | `redpower-blutricity-frames` | RedPower 2 blutricity e molduras | P-035 | 41 | ~7 raias / ~34 itens; começa por protótipo | a fazer |
 | 43 | `ee2-finish` | Equivalent Exchange 2 máquinas e itens de poder | P-040, P-041 | 38 | ~10 raias / ~41 itens | a fazer |
-| 44 | `generator-and-fixes` | gerador por tabela, extratores, correções de fidelidade e sprites originais | P-092, P-093, P-058, P-081, P-082, P-088, P-091 | 18, 32 | 21 raias / 73 itens em 4 ondas | feita (PR, ver `docs/reports/2026-12-23-generator-and-fixes.md`) |
+| 44 | `generator-and-fixes` | gerador por tabela, extratores, correções de fidelidade e sprites originais | P-092, P-093, P-058, P-081, P-082, P-088, P-091 | 18, 32 | 21 raias / 73 itens em 4 ondas | feita (PR #37, ver `docs/reports/2026-12-23-generator-and-fixes.md`) |
 
 Total restante: 7 execuções, as de 37 a 43 (2026-12-23). Liberadas: a 37, a 38 e a 39. As demais esperam: 40 (37), 41 (40), 42 (41) e 43 (38).
 
