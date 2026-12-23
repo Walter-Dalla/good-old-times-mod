@@ -262,8 +262,8 @@ class ForestryDataTest {
 	}
 
 	@Test
-	void bituminousPeatHasNoRecipeYet() throws IOException {
-		assertEquals(List.of(), recipesMaking(NS + "bituminous_peat", type -> true));
+	void bituminousPeatIsMadeOnTheBenchOnly() throws IOException {
+		assertEquals(List.of("bituminous_peat"), recipesMaking(NS + "bituminous_peat", type -> true));
 	}
 
 	/** The files under this mod's {@code recipe/} whose result is {@code id} and whose type passes {@code type}. */

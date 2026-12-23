@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "good-old-times:simmering_comb",
+  "products": [
+    {
+      "chance": 100,
+      "id": "good-old-times:refractory_wax"
+    },
+    {
+      "chance": 90,
+      "id": "good-old-times:phosphor"
+    }
+  ],
+  "time": 20
+}

@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "good-old-times:silky_comb",
+  "products": [
+    {
+      "chance": 100,
+      "id": "good-old-times:honey_drop"
+    },
+    {
+      "chance": 80,
+      "id": "good-old-times:silky_propolis"
+    }
+  ],
+  "time": 20
+}

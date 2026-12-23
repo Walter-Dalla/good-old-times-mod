@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "amount": 1600,
+  "fluid": "minecraft:lava",
+  "ingredients": [
+    {
+      "count": 2,
+      "ingredient": "good-old-times:phosphor"
+    },
+    {
+      "ingredient": "minecraft:dirt"
+    }
+  ],
+  "time": 10
+}

@@ -1,0 +1,17 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry bee products recipes
+43b88f7224efadf845825e9e8291afc8f39d2d50 data/good-old-times/advancement/recipes/brewing/glistering_melon_slice_from_honey_drop.json
+ebb98c47ebf5a3eefecaf12c48c8313e50a7b2fd data/good-old-times/advancement/recipes/misc/bituminous_peat.json
+87fca1b42df5d696bd32f1c6cb4676d9a83fc84e data/good-old-times/advancement/recipes/misc/pulsating_mesh.json
+9af804ed84f8d447db0962f50bb084e39b5066a2 data/good-old-times/advancement/recipes/misc/refractory_capsule.json
+da0aa44ee8593008111577688e23f18632bc0b18 data/good-old-times/advancement/recipes/misc/slime_ball_from_propolis.json
+022893e81ab7e405e071a35229c08fb1375f4e00 data/good-old-times/advancement/recipes/misc/string_from_silk_wisp.json
+c5d029ece1cd726782a91c2d560f4b8fb62c22af data/good-old-times/advancement/recipes/misc/torch_from_beeswax.json
+8b382aeeb57f02aee4beef0b77ae06c4eef86a95 data/good-old-times/advancement/recipes/misc/wax_capsule.json
+fa2afb6c525e8a530865c4b2f67c0de2d76fa257 data/good-old-times/recipe/bituminous_peat.json
+762d0ace52992280c2a21e2e7e88c45c51228445 data/good-old-times/recipe/glistering_melon_slice_from_honey_drop.json
+4a03092fa1a57fbdf6afc9b414c1bc37bb69ac3b data/good-old-times/recipe/pulsating_mesh.json
+758387a35c53e0e2ae52f3b2c6b6923c5fd2dc4e data/good-old-times/recipe/refractory_capsule.json
+8ae01c416f4dc125a374d2db63119b575fd50985 data/good-old-times/recipe/slime_ball_from_propolis.json
+cbdb16a9a2e328f9d0d140e267b430a1bbfc662f data/good-old-times/recipe/string_from_silk_wisp.json
+b06423cff2de2bcfd1dc3da0546b4f107671f998 data/good-old-times/recipe/torch_from_beeswax.json
+760b0ec1bd8e0dca9e14d8f749dcf9a30c3a7430 data/good-old-times/recipe/wax_capsule.json

@@ -91,8 +91,8 @@ Hoje: feature `good-old-times:ore_apatite` (veio do jogo, 8 blocos, só em `#min
 
 ## Adiado
 
-- **Receita da turfa betuminosa** (cinzas, turfa e própolis): espera a própolis, que vem com as abelhas (parte 4, execução `forestry-finish`).
-- **Cinzas vindas das abelhas:** parte 4, execução `forestry-finish`.
+- **Receita da turfa betuminosa** (cinzas, turfa e própolis): feita na `forestry-finish`, ver `forestry-produtos.md` § Bancada.
+- **Cinzas vindas das abelhas:** não são uma receita; são produto da espécie Fiendish (`apiculture/genetics/Allele.java:74`) e saem do apiário (parte 4, execução `forestry-finish`).
 - **Caixotes, listas das mochilas, conquistas e as descrições dos itens:** parte 5, execução `forestry-finish`.
 
 ## Parte 2: fábrica e líquidos
@@ -147,5 +147,5 @@ O silvicultor se faz na bancada com diamante nos quatro cantos, vidro no meio de
 
 ## Adiado da parte 2
 
-- **Parte 4 (apicultura, execução `forestry-finish`):** todas as receitas da centrífuga (todas pedem favos ou própolis), as receitas do espremedor de gota de mel, melada e fósforo, as receitas do espremedor das cápsulas de cera e refratária (o resto delas é cera de abelha ou cera refratária), o hidromel feito da melada e as duas receitas das cápsulas vazias.
+- **Parte 4 (apicultura, execução `forestry-finish`):** feitas: as receitas da centrífuga, as do espremedor de gota de mel, melada, fósforo e cápsulas de cera e refratárias, o hidromel feito da melada e as duas receitas das cápsulas vazias. Ver `forestry-produtos.md`.
 - **Parte 5 (`forestry-finish`):** as receitas que pedem item de outra parte do Forestry: húmus pela carpinteira, catalisador, fazedor de chuva e as duas cargas. Até lá, o catalisador, o fazedor de chuva e as duas cargas só vêm da lista do criativo; por isso o silvicultor, que precisa do catalisador, não funciona na sobrevivência. Também ficam para ela as caixas, as receitas de encaixotar, os kits e ferramentas de bronze, as mochilas de nível 2, os gatilhos de portas e os ganchos de líquido do IC2. Uma integração com o IC2 está em aberto: 8 solos de pântano feitos com uma célula de água do IC2.

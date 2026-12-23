@@ -1,0 +1,11 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "good-old-times:omega_comb",
+  "products": [
+    {
+      "chance": 100,
+      "id": "good-old-times:omega_drop"
+    }
+  ],
+  "time": 400
+}

@@ -1,0 +1,19 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "good-old-times:powdery_comb",
+  "products": [
+    {
+      "chance": 20,
+      "id": "good-old-times:honey_drop"
+    },
+    {
+      "chance": 20,
+      "id": "good-old-times:beeswax"
+    },
+    {
+      "chance": 90,
+      "id": "minecraft:gunpowder"
+    }
+  ],
+  "time": 20
+}

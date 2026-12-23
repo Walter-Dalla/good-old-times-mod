@@ -1,0 +1,11 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "good-old-times:darkened_comb",
+  "products": [
+    {
+      "chance": 100,
+      "id": "good-old-times:charged_drop"
+    }
+  ],
+  "time": 80
+}

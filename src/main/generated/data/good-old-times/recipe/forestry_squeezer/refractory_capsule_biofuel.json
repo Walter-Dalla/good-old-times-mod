@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "amount": 1000,
+  "chance": 10,
+  "fluid": "good-old-times:biofuel",
+  "ingredients": [
+    {
+      "ingredient": "good-old-times:refractory_capsule_biofuel"
+    }
+  ],
+  "remnant": {
+    "id": "good-old-times:refractory_wax"
+  },
+  "time": 10
+}

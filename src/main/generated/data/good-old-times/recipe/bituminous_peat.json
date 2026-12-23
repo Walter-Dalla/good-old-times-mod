@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:ash",
+    "P": "good-old-times:propolis",
+    "T": "good-old-times:peat"
+  },
+  "pattern": [
+    " A ",
+    "TPT",
+    " A "
+  ],
+  "result": {
+    "id": "good-old-times:bituminous_peat"
+  }
+}

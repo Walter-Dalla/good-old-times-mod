@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "good-old-times:item/drop",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -8387323
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -6551801
+      }
+    ]
+  }
+}

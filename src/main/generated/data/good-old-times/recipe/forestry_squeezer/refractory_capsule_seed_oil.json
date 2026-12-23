@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "amount": 1000,
+  "chance": 10,
+  "fluid": "good-old-times:seed_oil",
+  "ingredients": [
+    {
+      "ingredient": "good-old-times:refractory_capsule_seed_oil"
+    }
+  ],
+  "remnant": {
+    "id": "good-old-times:refractory_wax"
+  },
+  "time": 10
+}
