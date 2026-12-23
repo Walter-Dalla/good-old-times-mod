@@ -125,3 +125,17 @@ A linha ganhou um fim, que diz se o quadro estava preso a um limite:
 Um portal **atrás do jogador** ou **visto por trás** (do outro lado da parede) não é mais redesenhado. O jogo prepara os blocos por seção de 16 blocos, e por isso um portal às costas, na seção do jogador, contava como visto e custava uma captura por quadro.
 
 Na borda da grade de seções, o portal guarda a última imagem por 20 quadros depois que a saída fica de fora, e só então volta ao plano. Quem anda sobre essa linha não vê a imagem piscar.
+
+### Lugar fechado para o jogador (raia `cost`)
+
+O "limite conhecido" acima acabou: a imagem mostra o terreno e as entidades de um lugar fechado por paredes, como a sala dentro do bunker de pedra.
+
+- **O caminho tomado foi o do segundo grafo**, não a alternativa sem oclusão. O jogo acha as seções visíveis com um grafo que cresce do lugar do jogador; cada saída tem agora o seu, que cresce dela, sobre a mesma grade e as mesmas malhas (`PortalViewSections`). A câmera da saída não anda: o grafo é feito uma vez, fora da thread de desenho, e depois só acompanha as mudanças.
+- **As primeiras imagens de um portal novo** podem sair sem parte do terreno por alguns quadros, até as seções da saída ficarem prontas.
+- **Entidades** apareciam só em seções já construídas, e por isso faltavam junto com o terreno.
+- **O que continua de fora:** o que passa da grade do jogador. A saída fora dela deixa o portal com o plano.
+- No máximo 8 grafos vivem ao mesmo tempo. Com mais de 8 portais ligados na tela, o grafo é refeito a cada vez, e a imagem volta a ter só o terreno que o jogador alcança.
+- **O quadro do jogador não muda.** De passagem saiu um risco da onda 1, achado lendo o bytecode e não visto acontecer: o jogo faz o grafo noutra thread, que lê o lugar da câmera só quando começa; com a captura no quadro seguinte, o grafo do jogador podia crescer do lugar da saída. Cada grafo recebe agora uma cópia desse lugar.
+- **Água e vidro na sala fechada:** ficam na ordem do jogador, como no resto da imagem. Se a saída olha para o mesmo lado que o jogador, sai certo. Se olha para o lado oposto, sai errado, e foi visto: numa sala com vidro preto perto da saída e água e vidro branco atrás dele, a imagem mostrou só o preto, e a água e o branco sumiram (cor no centro 33,29,22; o mesmo lugar visto de dentro da sala, 68,60,46). O terreno opaco e as entidades não são afetados.
+
+Medido no bunker (llvmpipe/OpenGL no WSL, só informativo): a captura desenha 7 seções e leva 8,9 ms em média; o quadro, 10,3 ms sem a visão e 20,3 ms com ela, 45,6 capturas e 7,1 adiadas por segundo. Os testes estão em `PortalViewCostClientTest`.

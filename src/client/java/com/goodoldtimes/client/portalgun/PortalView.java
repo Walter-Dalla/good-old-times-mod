@@ -64,8 +64,9 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>The player's frame is left as it would be without the view: during a capture the game's section grid
  * stays centred on the player ({@code PortalViewSectionGridMixin}) and its section visibility is not
- * rebuilt, so an image holds the terrain sections the player's grid and visibility hold; its water and glass
- * keep the order sorted for the player ({@code PortalViewSortMixin}). A capture that throws is logged and switches the view off until the game is
+ * rebuilt. What an image holds of that grid comes from a visibility of the exit's own
+ * ({@link PortalViewSections}); its water and glass keep the order sorted for the player
+ * ({@code PortalViewSortMixin}). A capture that throws is logged and switches the view off until the game is
  * started again.
  *
  * <p>What is kept, and until when:
@@ -207,12 +208,14 @@ public final class PortalView {
 	private static void dropImages() {
 		CELLS.values().forEach(PortalView::dropImage);
 		SCHEDULE.clear();
+		PortalViewSections.clear();
 		scratchReleased = true;
 	}
 
 	private static void dropImage(Cell cell) {
 		SCHEDULE.forget(cell.portal.getBlockPos());
 		if (cell.image != null) {
+			PortalViewSections.forget(cell.image.link.far.getBlockPos());
 			RELEASED.add(cell.image);
 			cell.image = null;
 		}
@@ -348,6 +351,7 @@ public final class PortalView {
 		int onScreen = SEEN.size();
 		SEEN.clear();
 		findLinks();
+		PortalViewSections.follow(client.levelRenderer.viewArea());
 		release(client);
 		PortalViewStats.Capture drawn = null;
 		boolean skipped = false;
@@ -455,6 +459,7 @@ public final class PortalView {
 		boolean frustumCaptured = cameraState.isFrustumCaptured;
 		capturing = true;
 		try {
+			PortalViewSections.begin(cell);
 			client.options.setCameraType(CameraType.FIRST_PERSON);
 			camera.setEntity(eye);
 			window.setWidth(scratch.width);
@@ -463,6 +468,8 @@ public final class PortalView {
 			renderer.update(delta);
 			renderer.extract(delta, true);
 			Drawn drawn = new Drawn(client.levelExtractor.countRenderedSections(), client.levelExtractor.getRenderedEntityCount());
+			// Before the flag below, which would stop the exit's own visibility as well.
+			PortalViewSections.update(renderer.gameRenderState());
 			// The game's section visibility, grown from the player's place, is neither invalidated nor rebuilt for this camera.
 			cameraState.isFrustumCaptured = true;
 			// Only the hand reads it from here to the frame's own extract: no hand in the view.
@@ -470,6 +477,7 @@ public final class PortalView {
 			renderer.renderLevel();
 			return drawn;
 		} finally {
+			PortalViewSections.end();
 			cameraState.isFrustumCaptured = frustumCaptured;
 			window.setWidth(windowWidth);
 			window.setHeight(windowHeight);
