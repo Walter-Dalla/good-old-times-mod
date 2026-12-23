@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.goodoldtimes.buildcraft.FactoryMachine;
+import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.forestry.BeeData;
 import com.goodoldtimes.forestry.BeeItem;
 import com.goodoldtimes.forestry.BeeTracker;
@@ -18,6 +19,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -31,6 +33,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -195,6 +199,35 @@ public class ForestryHiveGameTests {
 		check(helper, !none.hasFoil(), "a stack without a bee glints");
 		helper.assertValueEqual(BeeItem.look(none), BeeData.Look.PLAIN, "look without a bee");
 		helper.assertValueEqual(BeeItem.colour(none), 0xFFFFFFFF, "colour without a bee");
+		helper.succeed();
+	}
+
+	/** After the scoop, a princess and then a drone of each species that is not secret; no queen and no End hive. */
+	@GameTest
+	public void theTabHasTheWildBeesAndFiveHives(GameTestHelper helper) {
+		CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CoreCreativeTab.key(CoreCreativeTab.Tab.FORESTRY));
+		tab.buildContents(new CreativeModeTab.ItemDisplayParameters(FeatureFlags.VANILLA_SET, false, helper.getLevel().registryAccess()));
+		List<ItemStack> shown = List.copyOf(tab.getDisplayItems());
+
+		int scoop = 0;
+		while (scoop < shown.size() && !shown.get(scoop).is(ForestryBees.SCOOP)) {
+			scoop++;
+		}
+		check(helper, scoop + 10 < shown.size(), "the scoop and ten stacks after it are not in the tab: " + shown);
+		int next = scoop + 1;
+		for (Item kind : List.of(ForestryBees.PRINCESS, ForestryBees.DRONE)) {
+			for (String species : List.of("forest", "meadows", "modest", "tropical", "wintry")) {
+				ItemStack bee = shown.get(next++);
+				check(helper, ItemStack.matches(bee, ForestryBees.stack(kind, Genome.template(species))),
+						species + " " + kind + " expected, not " + bee + " " + bee.get(ForestryBees.BEE));
+			}
+		}
+		check(helper, shown.stream().filter(stack -> stack.has(ForestryBees.BEE)).count() == 10, "other bees in the tab: " + shown);
+		check(helper, count(shown, ForestryBees.QUEEN) == 0, "a queen in the tab");
+		for (String kind : List.of("forest", "meadows", "desert", "jungle", "snow")) {
+			check(helper, count(shown, ForestryBees.hive(kind).asItem()) == 1, "hive in the tab: " + kind);
+		}
+		check(helper, count(shown, ForestryBees.hive("end").asItem()) == 0, "the End hive is in the tab");
 		helper.succeed();
 	}
 
