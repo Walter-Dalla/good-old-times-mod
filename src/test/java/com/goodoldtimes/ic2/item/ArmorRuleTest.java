@@ -110,6 +110,17 @@ class ArmorRuleTest {
 	}
 
 	@Test
+	void commonArmourSharesTheStepByItsPoints() {
+		// An unworn iron chestplate, 6 points and 240 uses, beside a charged nano helmet.
+		Result result = step(10, 152, new int[] { 1, 2 }, nano(Slot.HELMET, 100000), ArmorRule.common(6, 240));
+
+		assertEquals(6.1, result.left(), EPS);
+		// With 9 uses left it holds 10 / 25 of a point.
+		assertEquals(0.4, ArmorRule.apply(10, List.of(ArmorRule.common(6, 9))).absorbed()[0], EPS);
+		assertEquals(UNLIMITED, ArmorRule.common(6, UNLIMITED).max());
+	}
+
+	@Test
 	void quantumSuitRatiosAreScaledToTheHit() {
 		Result result = step(20, 0, new int[] { 2, 8, 5, 2 }, quantum(Slot.HELMET, 33333), quantum(Slot.CHESTPLATE, 33333),
 				quantum(Slot.LEGGINGS, 33333), quantum(Slot.BOOTS, 33333));

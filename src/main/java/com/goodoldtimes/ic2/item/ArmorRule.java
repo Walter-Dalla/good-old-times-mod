@@ -182,6 +182,11 @@ public final class ArmorRule {
 		return ratio * reaching > piece.max() ? piece.max() / reaching : ratio;
 	}
 
+	/** A piece of common armour in the armour step: its points / 25 of the hit, up to its durability left + 1. */
+	public static Piece common(double points, int durabilityLeft) {
+		return new Piece(0, points / SCALE, durabilityLeft == Integer.MAX_VALUE ? durabilityLeft : durabilityLeft + 1);
+	}
+
 	/** Damage a piece takes for what it held: the whole part, at least 1 when it held anything. */
 	public static int wear(double absorbed) {
 		if (absorbed <= 0) {

@@ -29,12 +29,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -90,8 +95,7 @@ public class Ic2ArmorGameTests {
 	/**
 	 * A charged nano suit holds a cactus hit of 10 (a source the game's armour counts) whole: the helmet holds 1.5 and pays 1 x 40 EU, the
 	 * chestplate 4 x 40, the leggings 3 x 40, the boots 1 x 40. A charged chestplate alone holds 4
-	 * of it; the other 6 go to the game's step, which does not count the chestplate's 8 shown points
-	 * again, so the player takes 6.
+	 * of it and the player takes the other 6: the 8 points it shows do not reduce them again.
 	 */
 	@GameTest
 	public void chargedNanoSuitAbsorbsTheWholeHit(GameTestHelper helper) {
@@ -129,6 +133,79 @@ public class Ic2ArmorGameTests {
 		helper.succeed();
 	}
 
+	/** A nano chestplate with 1000 EU stops at 1000 / 40 / 25 = 1 point of a hit of 10 and pays 40 EU. */
+	@GameTest
+	public void lowChargeHoldsOnePointOfTen(GameTestHelper helper) {
+		ItemStack chestplate = new ItemStack(Ic2Armor.NANO_CHESTPLATE);
+		Ic2Electric.charge(chestplate, 1000, Integer.MAX_VALUE, true, false);
+		Player player = wearing(helper, EquipmentSlot.CHEST, chestplate);
+		hurt(helper, player, helper.getLevel().damageSources().cactus(), 10.0F);
+		check(helper, player.getHealth() == 11.0F, "health with a nearly empty chestplate: " + player.getHealth());
+		check(helper, Ic2Electric.charge(chest(player)) == 960, "charge left " + Ic2Electric.charge(chest(player)));
+		helper.succeed();
+	}
+
+	/**
+	 * A charged nano suit holds every source, those that pass the game's armour included: a hit of 10
+	 * from each of them takes no health and the same 360 EU from the four pieces.
+	 */
+	@GameTest
+	public void electricSuitHoldsFallFireAndStarvation(GameTestHelper helper) {
+		DamageSources sources = helper.getLevel().damageSources();
+		for (DamageSource source : List.of(sources.fall(), sources.onFire(), sources.starve(), sources.drown(), sources.magic(), sources.fellOutOfWorld())) {
+			String name = source.getMsgId();
+			check(helper, source.is(DamageTypeTags.BYPASSES_ARMOR), name + " does not pass the game's armour");
+			Player suited = helper.makeMockPlayer(GameType.SURVIVAL);
+			nanoSuit().forEach((slot, item) -> suited.setItemSlot(slot, Ic2Electric.charged(item)));
+			hurt(helper, suited, source, 10.0F);
+			check(helper, suited.getHealth() == 20.0F, "health after " + name + ": " + suited.getHealth());
+			int left = nanoSuit().keySet().stream().mapToInt(slot -> Ic2Electric.charge(suited.getItemBySlot(slot))).sum();
+			check(helper, left == 400000 - 360, "charge left after " + name + ": " + left);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * An iron chestplate beside a charged nano helmet shares its step: the player takes what
+	 * {@link ArmorRule#apply} leaves of 10, the chestplate loses the durability of its part and the
+	 * helmet pays its own. A diamond chestplate's toughness counts for nothing there, and a source
+	 * that passes the game's armour passes the iron too.
+	 */
+	@GameTest
+	public void ironAndNanoShareOneStep(GameTestHelper helper) {
+		Map.of(Items.IRON_CHESTPLATE, 6, Items.DIAMOND_CHESTPLATE, 8).forEach((item, points) -> {
+			Player player = wearing(helper, EquipmentSlot.CHEST, new ItemStack(item));
+			player.setItemSlot(EquipmentSlot.HEAD, Ic2Electric.charged(Ic2Armor.NANO_HELMET));
+			applyArmour(player);
+			ArmorRule.Result result = ArmorRule.apply(10, List.of(ArmorRule.common(points, new ItemStack(item).getMaxDamage()),
+					new ArmorRule.Piece(0, 0.15, 2500)));
+			hurt(helper, player, helper.getLevel().damageSources().cactus(), 10.0F);
+			check(helper, Math.abs(player.getHealth() - (20.0 - result.left())) < 1.0E-4, item + " health " + player.getHealth());
+			check(helper, chest(player).getDamageValue() == result.wear()[0] && result.wear()[0] > 0, item + " worn by " + chest(player).getDamageValue());
+			int charge = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.HEAD));
+			check(helper, charge == 100000 - 40, "helmet charge " + charge);
+		});
+
+		Player falling = wearing(helper, EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+		falling.setItemSlot(EquipmentSlot.HEAD, Ic2Electric.charged(Ic2Armor.NANO_HELMET));
+		hurt(helper, falling, helper.getLevel().damageSources().fall(), 10.0F);
+		check(helper, falling.getHealth() == 11.5F, "health after a fall " + falling.getHealth());
+		check(helper, chest(falling).getDamageValue() == 0, "a fall wore the iron by " + chest(falling).getDamageValue());
+		helper.succeed();
+	}
+
+	/** The pieces protect any living wearer: a zombie in a charged nano suit takes nothing of a hit of 10. */
+	@GameTest
+	public void zombieInNanoIsProtected(GameTestHelper helper) {
+		Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 2, 1));
+		nanoSuit().forEach((slot, item) -> zombie.setItemSlot(slot, Ic2Electric.charged(item)));
+		hurt(helper, zombie, helper.getLevel().damageSources().cactus(), 10.0F);
+		check(helper, zombie.getHealth() == zombie.getMaxHealth(), "health " + zombie.getHealth() + " of " + zombie.getMaxHealth());
+		int charge = Ic2Electric.charge(zombie.getItemBySlot(EquipmentSlot.CHEST));
+		check(helper, charge == 100000 - 160, "chestplate charge " + charge);
+		helper.succeed();
+	}
+
 	/**
 	 * The batpack feeds the electric item in hand (an empty RE battery standing in for a tool): a use
 	 * of 50 EU succeeds, the battery ends full and the batpack pays 10000 + 50.
@@ -141,7 +218,7 @@ public class Ic2ArmorGameTests {
 		check(helper, Ic2Electric.charge(tool) == 10000, "tool " + Ic2Electric.charge(tool));
 		int pack = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.CHEST));
 		check(helper, pack == 60000 - 10050, "batpack " + pack);
-		check(helper, player.getArmorValue() == 0 && Ic2Armor.BATPACK.shownArmor(player.getItemBySlot(EquipmentSlot.CHEST), ArmorRule.Slot.CHESTPLATE) == 0,
+		check(helper, player.getArmorValue() == 0 && armourPoints(player.getItemBySlot(EquipmentSlot.CHEST), EquipmentSlot.CHEST) == 0,
 				"the batpack shows armour");
 		helper.succeed();
 	}
@@ -230,13 +307,8 @@ public class Ic2ArmorGameTests {
 			ItemStack repair, ItemStack notRepair) {
 		ItemStack stack = new ItemStack(item);
 		String name = BuiltInRegistries.ITEM.getKey(item).getPath();
-		double[] armour = new double[1];
-		stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).forEach(slot, (attribute, modifier) -> {
-			if (attribute.equals(Attributes.ARMOR)) {
-				armour[0] += modifier.amount();
-			}
-		});
-		check(helper, armour[0] == defence, name + " defence " + armour[0]);
+		double armour = armourPoints(stack, slot);
+		check(helper, armour == defence, name + " defence " + armour);
 		check(helper, stack.getMaxDamage() == durability, name + " durability " + stack.getMaxDamage());
 		Enchantable enchantable = stack.get(DataComponents.ENCHANTABLE);
 		check(helper, enchantable != null && enchantable.value() == enchantValue, name + " enchant value " + enchantable);
@@ -393,7 +465,8 @@ public class Ic2ArmorGameTests {
 	/**
 	 * Charged quantum boots take 1 from the fall distance each tick of a fall and keep it: 12
 	 * ticks of 1.5 blocks leave 6, the landing tick 5, and the reserve of 13 is worth more than 8
-	 * damage, so they pay 1000 EU. The game's fall damage comes from what is left: 2 instead of 15.
+	 * damage, so they pay 1000 EU. The game's fall damage comes from what is left, 2 instead of 15,
+	 * and the boots hold 0.15 of that as armour, for 30 EU more.
 	 * Empty boots leave the fall alone.
 	 */
 	@GameTest
@@ -421,7 +494,9 @@ public class Ic2ArmorGameTests {
 		int charge = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.FEET));
 		check(helper, charge == 1000000 - 1000, "boots charge " + charge);
 		player.causeFallDamage(player.fallDistance, 1.0F, helper.getLevel().damageSources().fall());
-		check(helper, player.getHealth() == 18.0F, "health after the fall " + player.getHealth());
+		check(helper, Math.abs(player.getHealth() - 18.3F) < 1.0E-4F, "health after the fall " + player.getHealth());
+		charge = Ic2Electric.charge(player.getItemBySlot(EquipmentSlot.FEET));
+		check(helper, charge == 1000000 - 1000 - 30, "boots charge after the fall " + charge);
 		helper.succeed();
 	}
 
@@ -534,6 +609,17 @@ public class Ic2ArmorGameTests {
 		return furnace;
 	}
 
+	/** The armour points the item itself gives when worn in {@code slot}. */
+	private static double armourPoints(ItemStack stack, EquipmentSlot slot) {
+		double[] armour = new double[1];
+		stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).forEach(slot, (attribute, modifier) -> {
+			if (attribute.equals(Attributes.ARMOR)) {
+				armour[0] += modifier.amount();
+			}
+		});
+		return armour[0];
+	}
+
 	private static ItemStack chest(Player player) {
 		return player.getItemBySlot(EquipmentSlot.CHEST);
 	}
@@ -599,8 +685,8 @@ public class Ic2ArmorGameTests {
 		return player;
 	}
 
-	private static void hurt(GameTestHelper helper, Player player, DamageSource source, float amount) {
-		player.hurtServer(helper.getLevel(), source, amount);
+	private static void hurt(GameTestHelper helper, LivingEntity wearer, DamageSource source, float amount) {
+		wearer.hurtServer(helper.getLevel(), source, amount);
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {
