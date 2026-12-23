@@ -25,8 +25,8 @@ import net.minecraft.world.entity.player.Inventory;
  */
 public class ElectricMachineScreen extends AbstractContainerScreen<ElectricMachineMenu> {
 	private static final int TEXTURE_SIZE = 256;
-	private static final int WIDTH = 176;
-	private static final int HEIGHT = 166;
+	static final int WIDTH = 176;
+	static final int HEIGHT = 166;
 	/** Dark grey of the labels, opaque. */
 	private static final int LABEL_COLOUR = 0xFF000000 | 4210752;
 	private static final int INVENTORY_LABEL_Y = 72;
@@ -63,16 +63,26 @@ public class ElectricMachineScreen extends AbstractContainerScreen<ElectricMachi
 			graphics.blit(GuiPipeline.TEXTURED, background, leftPos + CHARGE_X, topPos + CHARGE_Y + CHARGE_SIZE - charge,
 					CHARGE_U, CHARGE_V + CHARGE_SIZE - charge, CHARGE_SIZE, charge, TEXTURE_SIZE, TEXTURE_SIZE);
 		}
-		int progress = scaled(menu.progressLevel(), ARROW_WIDTH);
+		int progress = startedArrow(scaled(menu.progressLevel(), ARROW_WIDTH));
 		if (progress > 0) {
 			graphics.blit(GuiPipeline.TEXTURED, background, leftPos + ARROW_X, topPos + ARROW_Y, ARROW_U, ARROW_V,
-					progress + 1, ARROW_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+					progress, ARROW_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
 		}
 	}
 
-	/** {@code level} (0 to 1) of {@code size} pixels, cut to an int, never more than {@code size}. */
+	/** {@code level} (0 to 1) of {@code size} pixels, cut to an int, from 0 to {@code size}. */
 	static int scaled(float level, int size) {
-		return Math.min(size, (int) (size * level));
+		return Math.clamp((int) (size * level), 0, size);
+	}
+
+	/** Columns of the arrow at a step of its 24: one more than the step, so one even at 0, as in 1.2.5. */
+	static int arrow(int step) {
+		return Math.clamp(step, 0, ARROW_WIDTH) + 1;
+	}
+
+	/** The arrow of these machines and of 1.2.5's: nothing before the first step, then as {@link #arrow}. */
+	static int startedArrow(int step) {
+		return step <= 0 ? 0 : arrow(step);
 	}
 
 	@Override

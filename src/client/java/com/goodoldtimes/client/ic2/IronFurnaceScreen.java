@@ -27,8 +27,6 @@ public class IronFurnaceScreen extends AbstractContainerScreen<IronFurnaceMenu> 
 	private static final int FLAME_X = 56;
 	private static final int FLAME_Y = 36;
 	private static final int FLAME_SIZE = 14;
-	/** The flame has 12 steps and two rows more than its step while any fuel burns, as in 1.2.5. */
-	private static final int FLAME_STEPS = 12;
 	private static final int ARROW_X = 79;
 	private static final int ARROW_Y = 34;
 	private static final int ARROW_WIDTH = 24;
@@ -42,13 +40,13 @@ public class IronFurnaceScreen extends AbstractContainerScreen<IronFurnaceMenu> 
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		super.extractBackground(graphics);
 		graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, TEXTURE_SIZE, TEXTURE_SIZE);
-		if (menu.fuel() > 0) {
-			int flame = ElectricMachineScreen.scaled(menu.fuelLevel(), FLAME_STEPS) + FLAME_SIZE - FLAME_STEPS;
+		int flame = GeneratorScreen.flame(menu.fuel(), ElectricMachineScreen.scaled(menu.fuelLevel(), GeneratorScreen.FLAME_STEPS));
+		if (flame > 0) {
 			graphics.blitSprite(GuiPipeline.TEXTURED, FLAME, FLAME_SIZE, FLAME_SIZE, 0, FLAME_SIZE - flame,
 					leftPos + FLAME_X, topPos + FLAME_Y + FLAME_SIZE - flame, FLAME_SIZE, flame);
 		}
-		// One column even at 0, as in 1.2.5.
-		int progress = Math.min(ARROW_WIDTH, ElectricMachineScreen.scaled(menu.progressLevel(), ARROW_WIDTH) + 1);
+		// The game's sprite has 24 columns.
+		int progress = Math.min(ARROW_WIDTH, ElectricMachineScreen.arrow(ElectricMachineScreen.scaled(menu.progressLevel(), ARROW_WIDTH)));
 		graphics.blitSprite(GuiPipeline.TEXTURED, ARROW, ARROW_WIDTH, ARROW_HEIGHT, 0, 0,
 				leftPos + ARROW_X, topPos + ARROW_Y, progress, ARROW_HEIGHT);
 	}

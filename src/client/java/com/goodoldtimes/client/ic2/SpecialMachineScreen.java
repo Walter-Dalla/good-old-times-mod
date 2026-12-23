@@ -38,8 +38,8 @@ import net.minecraft.world.entity.player.Inventory;
  */
 public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachineMenu> {
 	private static final int TEXTURE_SIZE = 256;
-	private static final int WIDTH = 176;
-	private static final int HEIGHT = 166;
+	static final int WIDTH = 176;
+	static final int HEIGHT = 166;
 	/** Dark grey of the labels, opaque. */
 	private static final int LABEL_COLOUR = 0xFF000000 | 4210752;
 	private static final int INVENTORY_LABEL_Y = 72;
@@ -120,7 +120,7 @@ public class SpecialMachineScreen extends AbstractContainerScreen<SpecialMachine
 
 	/** The arrow of the electric machines, filled from the left to {@code level}, one column even at 0, as in 1.2.5. */
 	private void arrow(GuiGraphicsExtractor graphics, float level) {
-		int columns = ElectricMachineScreen.scaled(level, ElectricMachineScreen.ARROW_WIDTH) + 1;
+		int columns = ElectricMachineScreen.arrow(ElectricMachineScreen.scaled(level, ElectricMachineScreen.ARROW_WIDTH));
 		graphics.blit(GuiPipeline.TEXTURED, background, leftPos + ElectricMachineScreen.ARROW_X, topPos + ElectricMachineScreen.ARROW_Y,
 				ElectricMachineScreen.ARROW_U, ElectricMachineScreen.ARROW_V, columns, ElectricMachineScreen.ARROW_HEIGHT,
 				TEXTURE_SIZE, TEXTURE_SIZE);

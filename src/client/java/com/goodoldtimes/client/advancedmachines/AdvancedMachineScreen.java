@@ -24,8 +24,8 @@ import net.minecraft.world.entity.player.Inventory;
  */
 public class AdvancedMachineScreen extends AbstractContainerScreen<AdvancedMachineMenu> {
 	private static final int TEXTURE_SIZE = 256;
-	private static final int WIDTH = 176;
-	private static final int HEIGHT = 166;
+	static final int WIDTH = 176;
+	static final int HEIGHT = 166;
 	/** Dark grey of the labels, opaque, as the other screens of the mod. */
 	private static final int LABEL_COLOUR = 0xFF000000 | 4210752;
 	private static final int TITLE_Y = 6;

@@ -21,6 +21,8 @@ public final class ScreenSheet {
 	private static final int DARK_TO = 0x3A;
 	/** The bottom and right edge is white, or a very light grey on some frames. */
 	private static final int LIGHT_FROM = 0xE0;
+	/** The plain grey of the panels, and of the ground some pieces have around them. */
+	private static final int PANEL_GREY = 0xC6;
 	/** A column that crosses every panel of the sheets, and a row below every piece beside a panel. */
 	private static final int PANEL_COLUMN = 88;
 	private static final int PANEL_ROW = 100;
@@ -163,6 +165,37 @@ public final class ScreenSheet {
 				if (dx != 0 || dy != 0) {
 					assertTrue(here > matches(u, v, width, height, x + dx, y + dy),
 							name + ": the piece at (" + u + ", " + v + ") fits the panel better at (" + (x + dx) + ", " + (y + dy) + ") than at ("
+									+ x + ", " + y + ")");
+				}
+			}
+		}
+	}
+
+	private boolean drawn(int x, int y) {
+		return opaque(x, y) && grey(x, y) != PANEL_GREY;
+	}
+
+	/** Pixels where the piece and the panel under it both show something, or both the plain grey. */
+	private int outlineMatches(int u, int v, int width, int height, int x, int y) {
+		int count = 0;
+		for (int dy = 0; dy < height; dy++) {
+			for (int dx = 0; dx < width; dx++) {
+				if (drawn(u + dx, v + dy) == drawn(x + dx, y + dy)) {
+					count++;
+				}
+			}
+		}
+		return count;
+	}
+
+	/** As {@link #assertCovers}, by outline: for a full piece that has other colours than its empty drawing. */
+	public void assertCoversOutline(int u, int v, int width, int height, int x, int y) {
+		int here = outlineMatches(u, v, width, height, x, y);
+		for (int dy = -1; dy <= 1; dy++) {
+			for (int dx = -1; dx <= 1; dx++) {
+				if (dx != 0 || dy != 0) {
+					assertTrue(here > outlineMatches(u, v, width, height, x + dx, y + dy),
+							name + ": the outline at (" + u + ", " + v + ") fits the panel as well at (" + (x + dx) + ", " + (y + dy) + ") as at ("
 									+ x + ", " + y + ")");
 				}
 			}

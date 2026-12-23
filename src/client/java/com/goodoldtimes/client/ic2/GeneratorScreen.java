@@ -26,20 +26,20 @@ import net.minecraft.world.entity.player.Inventory;
  */
 public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
 	private static final int TEXTURE_SIZE = 256;
-	private static final int WIDTH = 176;
-	private static final int HEIGHT = 166;
+	static final int WIDTH = 176;
+	static final int HEIGHT = 166;
 	/** Dark grey of the labels, opaque. */
 	private static final int LABEL_COLOUR = 0xFF000000 | 4210752;
 	private static final int INVENTORY_LABEL_Y = HEIGHT - 96 + 2;
 	/** The gauge is a 14 × 14 square; the filled sprite sits at (176, 0) on the sheet. */
-	private static final int GAUGE_SIZE = 14;
-	private static final int GAUGE_U = 176;
-	private static final int GAUGE_V = 0;
+	static final int GAUGE_SIZE = 14;
+	static final int GAUGE_U = 176;
+	static final int GAUGE_V = 0;
 	/** The fuel generator's flame has 12 steps and two rows more than its step while any fuel burns. */
-	private static final int FLAME_STEPS = 12;
+	static final int FLAME_STEPS = 12;
 	/** The wind mill's heat, drawn over its rotor; its sprite sits at (176, 14). */
-	private static final int HEAT_U = 176;
-	private static final int HEAT_V = 14;
+	static final int HEAT_U = 176;
+	static final int HEAT_V = 14;
 
 	/** Where the gauge and the storage bar of a kind sit; the bar is null for the kinds without one. */
 	record Layout(int gaugeX, int gaugeY, @Nullable Bar bar) {
@@ -80,7 +80,7 @@ public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
 				fromBottom(graphics, x, y, GAUGE_U, GAUGE_V, GAUGE_SIZE);
 			}
 		} else if (menu.kind() == GeneratorKind.GENERATOR) {
-			fromBottom(graphics, x, y, GAUGE_U, GAUGE_V, flame(gauge, full));
+			fromBottom(graphics, x, y, GAUGE_U, GAUGE_V, flame(gauge, filled(gauge, full, FLAME_STEPS)));
 		} else {
 			fromBottom(graphics, x, y, GAUGE_U, GAUGE_V, filled(gauge, full, GAUGE_SIZE));
 		}
@@ -111,9 +111,9 @@ public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
 		return (int) Math.min(size, (long) value * size / full);
 	}
 
-	/** The flame rows of the fuel left: 0 with none, else 2 to 14, as in 1.2.5. */
-	static int flame(int fuel, int full) {
-		return fuel <= 0 ? 0 : filled(fuel, full, FLAME_STEPS) + GAUGE_SIZE - FLAME_STEPS;
+	/** The flame rows at a step of its 12, here and in the iron furnace: 0 with no fuel, else 2 to 14, as in 1.2.5. */
+	static int flame(int fuel, int step) {
+		return fuel <= 0 ? 0 : Math.clamp(step, 0, FLAME_STEPS) + GAUGE_SIZE - FLAME_STEPS;
 	}
 
 	/** The heat rows: how far the wind value (in hundredths) is above 5 EU per tick, full 5 above it. */
