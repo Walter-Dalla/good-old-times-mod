@@ -10,7 +10,6 @@ from textures.ironchests import SLOT_DARK, SLOT_LIGHT, chest_screen, slot_frame,
 
 FIRE = ((255, 220, 90), (255, 140, 30), (196, 60, 20))
 LAVA = ((255, 196, 60), (236, 96, 24), (150, 34, 14))
-CELL_BLUE = (36, 54, 120)
 
 # ------------------------------------------------ IC2: generator screens
 

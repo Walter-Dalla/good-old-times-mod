@@ -10,6 +10,8 @@ Nenhuma face destes módulos. As telas (`gui/`) são de outra lista.
 
 - `ic2_machines`: nenhuma.
 - `ic2_generators`: nenhuma.
+- `advancedmachines`: nenhuma; o pó de ferro refinado também é o original.
+- `compactsolars`: nenhuma.
 
 ## O que muda de aparência no jogo
 
@@ -27,7 +29,12 @@ Antes, todas as faces de toda máquina acendiam, também em cima e embaixo (só 
 | Moinho de água | nada: aceso e apagado são iguais | tudo; a roda agora aparece nos quatro lados |
 | Painel solar | nada: aceso e apagado são iguais | tudo; os quatro lados são a carcaça lisa, sem frente visível |
 | Moinho de vento | nada: aceso e apagado são iguais | tudo; o rotor agora aparece nos lados esquerdo e direito, e a frente e as costas são lisas |
+| Macerador rotativo | só em cima | frente, costas e lados |
+| Compressor de singularidade | só a frente | costas e lados |
+| Extrator centrífugo | frente, costas e lados | em cima e embaixo |
 
 O MFE ganhou quadros próprios em cima e embaixo, iguais nas duas aparências. Virado para cima ou para baixo, o quadro de cima fica no norte e o de baixo no sul.
 
 O reator nuclear e o terraformador ganharam um quadro próprio embaixo, igual nas duas aparências (antes, embaixo era o quadro de cima). A câmara do reator ganhou os seus em cima e embaixo (antes, a carcaça de máquina).
+
+Os três painéis do Compact Solars têm o mesmo quadro em cima; o que os distingue são os lados e o fundo.

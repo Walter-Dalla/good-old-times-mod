@@ -5,8 +5,10 @@ import java.util.concurrent.CompletableFuture;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.advancedmachines.AdvancedKind;
 import com.goodoldtimes.advancedmachines.AdvancedMachines;
+import com.goodoldtimes.client.datagen.Ic2MachinesData.Faces;
 import com.goodoldtimes.ic2.Ic2Machines;
 import com.goodoldtimes.ic2.Ic2Materials;
+import com.goodoldtimes.ic2.MachineBlock;
 import com.goodoldtimes.ic2.machine.MachineKind;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -79,7 +81,12 @@ final class AdvancedMachinesData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			for (AdvancedKind kind : AdvancedKind.values()) {
-				Ic2MachinesData.Models.facingMachine(generators, AdvancedMachines.block(kind));
+				Faces working = switch (kind) {
+					case ROTARY_MACERATOR -> Faces.LIT_TOP;
+					case SINGULARITY_COMPRESSOR -> Faces.LIT_FRONT;
+					case CENTRIFUGE_EXTRACTOR -> Faces.LIT_AROUND;
+				};
+				Ic2MachinesData.Models.facingMachine(generators, AdvancedMachines.block(kind), MachineBlock.ACTIVE, Faces.IDLE, working);
 			}
 		}
 
