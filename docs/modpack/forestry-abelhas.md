@@ -162,14 +162,35 @@ O original guarda os produtos num mapa sem ordem (`AlleleBeeSpecies.java:21-22`)
 
 ## Flores
 
+Código: `FlowerRule`. Linhas de `Bee.java`, quando não há outro arquivo.
+
+Cada alelo de flor aceita uma família de blocos e sabe fazer uma coisa para ela crescer (`FlowerProvider*.java`, em `apiculture/`):
+
+| Alelo | Aceita, no original | O que faz crescer |
+|---|---|---|
+| `flowers_vanilla`, `flowers_snow` | papoula e dente-de-leão (`ForestryCore.java:239-240`) | planta uma das duas, no ar, sobre terra ou grama, sem olhar a luz (`FlowerProviderVanilla.java:27-42`) |
+| `flowers_nether` | fungo do Nether em qualquer idade | idade 0 → 2, 1 → 2, 2 → 3; maduro (3), falha (`FlowerProviderNetherwart.java:15-35`) |
+| `flowers_wheat` | trigo em qualquer idade | idade + 2, até 7; maduro (7), falha (`FlowerProviderWheat.java:15-34`) |
+| `flowers_cacti` | cacto | nada, e conta como feito |
+| `flowers_end` | ovo do dragão | nada, e conta como feito |
+| `flowers_jungle` | trepadeira e samambaia (`FlowerProviderJungle.java:12-14`) | nada, e conta como feito |
+| `flowers_mushrooms` | os dois cogumelos | nada, e conta como feito; nenhuma espécie tem este alelo |
+
+As idades do fungo (0 a 3) e do trigo (0 a 7) são os metadados da 1.2.5 e têm hoje os mesmos números na propriedade `age` dos dois blocos. Os blocos aceitos são as tags `good-old-times:bee_flowers/<nome>`, com o nome do alelo sem o `flowers_`.
+
+**Onde ela procura** (`235-274`): uma caixa do tamanho do território ativo, centrada no apiário (metade para cada lado, com divisão de inteiros). Vai primeiro em z, depois em x, depois em y, de baixo para cima, e para na primeira flor. **O canto de onde parte nunca é olhado:** o original anda antes de olhar. No território padrão, de 9 × 3 × 9, são 242 lugares, e o que falta é (-4, -1, -4). Uma flor só nesse canto não serve.
+
+**Como ela planta** (`502-519`), depois dos produtos de um ciclo com flor: o gene de polinização é a chance em 100. Se passa, são até 10 lugares ao acaso na mesma caixa, o canto incluído, e a primeira vez que algo cresce encerra. Com cacto, ovo do dragão, trepadeira ou cogumelo, a primeira tentativa já conta e nada muda.
+
 ## Efeitos
 
 ## Diferenças
 
-Todas são decisões do dono de 2026-12-22.
+São decisões do dono de 2026-12-22, menos a dos biomas das mutações, que é a leitura mais fiel do original.
 
 - **Chuva no Nether e no End:** as abelhas nunca param por chuva ali. No original, se chovia no mundo normal quando a dimensão carregava, a chuva ficava presa nela.
 - **Biomas sem chuva:** todo bioma em que não chove nem neva dispensa a conferência da chuva. No original, só o deserto e as colinas dele (`Bee.java:189`).
 - **Biomas novos:** os que não existiam na 1.2.5 recebem o clima mais próximo. No original, bioma fora da lista ficava sem abelhas.
+- **Biomas das mutações:** contam os que hoje são o mesmo bioma da 1.2.5 ou uma variedade dele. Nether: os cinco. Floresta: a comum, a de flores, a de bétulas (comum e antiga), a salpicada (`dappled_forest`), a escura e o jardim pálido. Deserto: só o deserto. Planície: a comum e a de girassóis. As colinas da floresta e do deserto não existem mais, e nenhum bioma responde por elas. Ficam de fora, entre outros, a floresta de ventania (`windswept_forest`), o prado (`meadow`), a cerejeira (`cherry_grove`) e a planície nevada (`snowy_plains`).
 - **Flores novas:** a flor comum aceita todas as flores pequenas do jogo atual, mas as abelhas continuam plantando só papoula e dente-de-leão. No original, só essas duas serviam.
 - **Céu do Nether:** conta sempre como aberto. No original, um bloco opaco posto acima do apiário depois do terreno (pedra luminosa, fortaleza, teto do jogador) parava as abelhas.
