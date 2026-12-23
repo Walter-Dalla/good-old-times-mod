@@ -60,7 +60,7 @@ public class PortalRenderer implements BlockEntityRenderer<PortalBlockEntity, Po
 	private static final int TICKS_PER_FRAME = 2;
 	/** From the cell's centre to the plane: 0.005 in front of the supporting block. */
 	private static final float DEPTH = 0.495F;
-	/** The same for the disc behind the image and for the rim over it. */
+	/** The same for the disc behind the image and for the rim over it: the distances the original draws its disc and its rim at. */
 	private static final float DISC_DEPTH = 0.496F * 1.005F;
 	private static final float RIM_DEPTH = DEPTH * 0.995F;
 	/** The drawing order of the three layers of a portal with an image, and of the outline over them. */
@@ -110,10 +110,11 @@ public class PortalRenderer implements BlockEntityRenderer<PortalBlockEntity, Po
 		state.linked = portal.linked();
 		state.frame = (int) (level.getGameTime() / TICKS_PER_FRAME % FRAMES);
 		if (!PortalView.capturing()) {
-			PortalView.seen(portal);
+			PortalView.seen(portal, partialTicks);
 		}
-		state.view = PortalView.stateOf(portal);
-		state.image = PortalView.textureFor(portal);
+		PortalView.Shown shown = PortalView.shown(portal);
+		state.view = shown.state();
+		state.image = shown.image();
 		state.outline = hiddenFromHolder(level, portal.getBlockPos(), pair, state.plane, key, partialTicks);
 	}
 

@@ -105,3 +105,23 @@ A cada 10 segundos em que houve captura, `logs/latest.log` do perfil recebe uma 
 | `frame … with the view and … without` | tempo médio dos quadros com captura e dos sem; `n/a` quando não houve nenhum do tipo |
 | `image` | tamanho da imagem, em pixels |
 | `sections` | seções de terreno desenhadas na última captura |
+
+### O fim da linha, e o que não é mais redesenhado (raia `cost`)
+
+A linha ganhou um fim, que diz se o quadro estava preso a um limite:
+
+`… image 683x1355, 5 sections, limit 120 fps, vsync off`
+
+| Campo | O que diz |
+|---|---|
+| `limit <n> fps` ou `no limit` | o limite de quadros por segundo que valia no último quadro dos 10 segundos. O jogo também o baixa sozinho: 10 com a janela minimizada, 30 depois de um minuto sem mexer em nada |
+| `vsync on` ou `off` | se o quadro espera o monitor |
+
+- **Para comparar os tempos de quadro com e sem a visão, a linha tem de terminar em `no limit, vsync off`.** Com um limite ou com o vsync, os dois tempos são o do limite e não dizem o custo.
+- O tempo de `capture` é só o do processador. O da placa de vídeo não está nele: aparece na diferença entre os dois tempos de `frame`, sem limite.
+- `skipped/s` agora conta de verdade: as capturas podem tomar no máximo metade do tempo, e a que passaria disso espera. É uma guarda para mundo pesado. No desenho por software dos testes, em que a captura custa quase um quadro, ela adia de 1 a 11 por segundo; na máquina do dono, em que a captura levou cerca de 1,4 ms, espera-se 0 (a verificar na próxima linha).
+- `on screen` passou a contar só o portal que o jogador pode ver.
+
+Um portal **atrás do jogador** ou **visto por trás** (do outro lado da parede) não é mais redesenhado. O jogo prepara os blocos por seção de 16 blocos, e por isso um portal às costas, na seção do jogador, contava como visto e custava uma captura por quadro.
+
+Na borda da grade de seções, o portal guarda a última imagem por 20 quadros depois que a saída fica de fora, e só então volta ao plano. Quem anda sobre essa linha não vê a imagem piscar.

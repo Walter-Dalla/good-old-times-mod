@@ -93,7 +93,8 @@
 			"com.goodoldtimes.gametest.Ee2GameTests"
 		],
 		"fabric-client-gametest": [
-			"com.goodoldtimes.gametest.client.PortalViewClientTest"
+			"com.goodoldtimes.gametest.client.PortalViewClientTest",
+			"com.goodoldtimes.gametest.client.PortalViewCostClientTest"
 		]
 	},
 	"depends": {

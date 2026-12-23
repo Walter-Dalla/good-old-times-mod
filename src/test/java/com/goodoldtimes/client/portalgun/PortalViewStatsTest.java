@@ -15,11 +15,11 @@ class PortalViewStatsTest {
 	private final PortalViewStats stats = new PortalViewStats();
 
 	private void with(long start, long captureNanos) {
-		stats.frame(new PortalViewStats.Frame(start, new PortalViewStats.Capture(start, start + captureNanos, 342, 678, 212), false, 4, 2));
+		stats.frame(new PortalViewStats.Frame(start, new PortalViewStats.Capture(start, start + captureNanos, 342, 678, 212, 3), false, 4, 2, 120, false));
 	}
 
 	private void without(long start) {
-		stats.frame(new PortalViewStats.Frame(start, null, false, 4, 2));
+		stats.frame(new PortalViewStats.Frame(start, null, false, 4, 2, 120, false));
 	}
 
 	@Test
@@ -35,7 +35,7 @@ class PortalViewStatsTest {
 		}
 		without(now);
 		assertEquals(Optional.of("Portal view: 4 portals, 2 on screen, 58.3 captures/s, 0.0 skipped/s, capture 3.1 ms (max 7.9), "
-				+ "frame 16.9 ms with the view and 9.8 ms without, image 342x678, 212 sections"), stats.line(10 * SECOND));
+				+ "frame 16.9 ms with the view and 9.8 ms without, image 342x678, 212 sections, limit 120 fps, vsync off"), stats.line(10 * SECOND));
 		assertEquals(583, stats.last().captures());
 		assertEquals(16.9, stats.last().withMillis(), 1e-6);
 	}
@@ -67,9 +67,29 @@ class PortalViewStatsTest {
 	@Test
 	void skippedCapturesAreCounted() {
 		with(0, MILLI);
-		stats.frame(new PortalViewStats.Frame(10 * MILLI, null, true, 1, 1));
+		stats.frame(new PortalViewStats.Frame(10 * MILLI, null, true, 1, 1, 120, false));
 		String line = stats.line(10 * SECOND).orElseThrow();
 		assertTrue(line.contains("1 portals, 1 on screen, 0.1 captures/s, 0.1 skipped/s"), line);
+	}
+
+	@Test
+	void theLastFrameDecidesTheLimitAndVsync() {
+		with(0, MILLI);
+		stats.frame(new PortalViewStats.Frame(10 * MILLI, null, false, 1, 1, 60, true));
+		String line = stats.line(10 * SECOND).orElseThrow();
+		assertTrue(line.endsWith("212 sections, limit 60 fps, vsync on"), line);
+		with(11 * SECOND, MILLI);
+		stats.frame(new PortalViewStats.Frame(12 * SECOND, null, false, 1, 1, PortalViewStats.NO_LIMIT, false));
+		line = stats.line(20 * SECOND).orElseThrow();
+		assertTrue(line.endsWith("212 sections, no limit, vsync off"), line);
+	}
+
+	@Test
+	void theLastCapturesEntitiesAreKept() {
+		with(0, MILLI);
+		without(10 * MILLI);
+		stats.line(10 * SECOND);
+		assertEquals(3, stats.last().entities());
 	}
 
 	@Test

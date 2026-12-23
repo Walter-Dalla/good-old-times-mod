@@ -2,8 +2,10 @@ package com.goodoldtimes.client.portalgun;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -30,6 +32,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ViewArea;
@@ -43,14 +46,16 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Marker;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * The view through linked portals: once per frame, before the frame's own camera update, the world is
  * drawn a second time from a point just in front of the portal linked to one of the portals, and the
- * image is kept in that portal's own texture, which {@link PortalRenderer} draws on its cells. One
- * portal per frame: of those the player's last frame drew ({@link #seen}), the one whose image is oldest.
- * A portal off screen keeps its last image and costs nothing.
+ * image is kept in that portal's own texture, which {@link PortalRenderer} draws on its cells. At most
+ * one portal per frame: of those the player could see in the last frame ({@link #seen}), the one whose image is
+ * oldest, while the time spent allows it ({@link PortalViewSchedule}). A portal out of sight keeps its last image
+ * and costs nothing.
  *
  * <p>The world is drawn into one scratch target of the image's size ({@code PortalViewTargetMixin} hands
  * it to the game as the main target, and the window has its size for that time) and then copied into the
@@ -60,8 +65,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>The player's frame is left as it would be without the view: during a capture the game's section grid
  * stays centred on the player ({@code PortalViewSectionGridMixin}) and its section visibility is not
  * rebuilt, so an image holds the terrain sections the player's grid and visibility hold; its water and glass
- * keep the order sorted for the player ({@code PortalViewSortMixin}). A capture that
- * throws is logged and switches the view off until the game is started again.
+ * keep the order sorted for the player ({@code PortalViewSortMixin}). A capture that throws is logged and switches the view off until the game is
+ * started again.
  *
  * <p>What is kept, and until when:
  * <ul>
@@ -69,8 +74,9 @@ import net.minecraft.world.phys.Vec3;
  * <li>{@link State#NONE}: no image;
  * <li>{@link State#PENDING}: no image yet, the turn will draw it;
  * <li>{@link State#LIVE}: one target and one texture id, made with the first image;
- * <li>portal unloaded, its data gone, the linked portal outside the player's section grid, or the link lost or made again to another portal: its image goes;
- * a new link starts {@code PENDING}, never with the old image;
+ * <li>portal unloaded, its data gone, the linked portal outside the player's section grid for more than 20
+ * frames, or the link lost or made again to another portal: its image goes; a new link starts {@code PENDING},
+ * never with the old image;
  * <li>level changed or left: the index, every image and the scratch target go;
  * <li>resources reloaded, or the view switched off: every image and the scratch target go, and are made
  * again when needed.
@@ -94,6 +100,8 @@ public final class PortalView {
 	/** From a cell's centre to the portal's plane (as {@link PortalRenderer}). */
 	private static final double PLANE_DEPTH = 0.495;
 	private static final float WHOLE_TURN = 360.0F;
+	/** Frames an image outlives its exit's place in the player's section grid. */
+	private static final int GRID_GRACE = 20;
 
 	private record Handle(GpuTextureView textureView, GpuSampler sampler) implements TextureHandle {
 	}
@@ -101,6 +109,20 @@ public final class PortalView {
 	/** Two linked portals by their lower cells, as they were when an image was drawn. */
 	private record Link(PortalBlockEntity near, PortalPlane nearPlane, PortalBlockEntity far, PortalPlane farPlane, ChannelKey key,
 			PortalColour colour) {
+	}
+
+	/** One side of a pair: no two open portals share it. */
+	private record End(ChannelKey key, PortalColour colour) {
+	}
+
+	/** What a portal shows; the texture only with {@link State#LIVE}. */
+	record Shown(State state, @Nullable Identifier image) {
+		private static final Shown NOTHING = new Shown(State.NONE, null);
+		private static final Shown NOT_YET = new Shown(State.PENDING, null);
+	}
+
+	/** What a capture drew: terrain sections and entities. */
+	private record Drawn(int sections, int entities) {
 	}
 
 	/** The picture of the other side a portal shows. */
@@ -111,17 +133,13 @@ public final class PortalView {
 	private static final class Cell {
 		final PortalBlockEntity portal;
 		@Nullable Image image;
-		/** The frame the image was last drawn in. */
-		long drawn;
-		/** The last frame that drew the portal for the player; {@link #NEVER} at first. */
-		long seen = NEVER;
+		/** Frames in a row without a link whose exit is in the player's section grid. */
+		int outside;
 
 		Cell(PortalBlockEntity portal) {
 			this.portal = portal;
 		}
 	}
-
-	private static final long NEVER = -1;
 
 	private static boolean enabled = true;
 	/** Set while the world is drawn for the view: the frame hook does nothing then. */
@@ -129,6 +147,11 @@ public final class PortalView {
 	/** The level the index is of. */
 	private static @Nullable ClientLevel level;
 	private static final Map<BlockPos, Cell> CELLS = new HashMap<>();
+	/** By lower cell, the links whose exit can be drawn; worked out at the start of each frame and read until the next. */
+	private static final Map<BlockPos, Link> LINKS = new HashMap<>();
+	/** The lower cells of the portals in the player's sight since the last {@link #frame}. */
+	private static final Set<BlockPos> SEEN = new HashSet<>();
+	private static final PortalViewSchedule<BlockPos> SCHEDULE = new PortalViewSchedule<>();
 	/** Images taken off their portals, released at the start of the next frame. */
 	private static final List<Image> RELEASED = new ArrayList<>();
 	private static @Nullable TextureTarget scratch;
@@ -176,15 +199,19 @@ public final class PortalView {
 	private static void follow(@Nullable ClientLevel next) {
 		dropImages();
 		CELLS.clear();
+		LINKS.clear();
+		SEEN.clear();
 		level = next;
 	}
 
 	private static void dropImages() {
 		CELLS.values().forEach(PortalView::dropImage);
+		SCHEDULE.clear();
 		scratchReleased = true;
 	}
 
 	private static void dropImage(Cell cell) {
+		SCHEDULE.forget(cell.portal.getBlockPos());
 		if (cell.image != null) {
 			RELEASED.add(cell.image);
 			cell.image = null;
@@ -219,27 +246,43 @@ public final class PortalView {
 		return STATS.last();
 	}
 
-	/** Called when the player's own frame draws {@code portal}'s cell, upper or lower. */
-	public static void seen(PortalBlockEntity portal) {
+	/**
+	 * Called when the player's own frame extracts {@code portal}'s cell, upper or lower. The game does so for every
+	 * portal of a visible section, behind the player too: only one the player can see counts.
+	 */
+	static void seen(PortalBlockEntity portal, float partialTicks) {
 		Cell cell = lowerCell(portal);
-		if (cell != null) {
-			cell.seen = frames;
+		if (cell != null && inSight(cell.portal, partialTicks)) {
+			BlockPos place = cell.portal.getBlockPos();
+			SEEN.add(place);
+			SCHEDULE.seen(place, frames);
 		}
+	}
+
+	/** Whether the player's camera holds the portal of a lower cell and its eye is on the side the portal opens to. */
+	private static boolean inSight(PortalBlockEntity lower, float partialTicks) {
+		Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+		BlockPos cell = lower.getBlockPos();
+		Vec3 eye = camera.entity().getEyePosition(partialTicks);
+		return PortalViewCamera.inFront(lower.plane(), cell.getX(), cell.getY(), cell.getZ(), eye.x, eye.y, eye.z)
+				&& camera.getCullFrustum().isVisible(AABB.encapsulatingFullBlocks(cell, lower.pair()));
 	}
 
 	/** What the portal of {@code portal}'s cell, upper or lower, shows. */
 	public static State stateOf(PortalBlockEntity portal) {
-		Cell cell = enabled ? lowerCell(portal) : null;
-		Link link = cell == null ? null : link(cell);
-		if (link == null) {
-			return State.NONE;
-		}
-		return cell.image != null && cell.image.link.equals(link) ? State.LIVE : State.PENDING;
+		return shown(portal).state;
 	}
 
-	/** The texture of the image of {@code portal}'s portal, or null unless it is {@link State#LIVE}. */
-	public static @Nullable Identifier textureFor(PortalBlockEntity portal) {
-		return stateOf(portal) == State.LIVE ? lowerCell(portal).image.id : null;
+	/** The same with the image's texture, as the last {@link #frame} left it. */
+	static Shown shown(PortalBlockEntity portal) {
+		Cell cell = enabled ? lowerCell(portal) : null;
+		if (cell == null) {
+			return Shown.NOTHING;
+		}
+		if (cell.image != null) {
+			return new Shown(State.LIVE, cell.image.id);
+		}
+		return LINKS.containsKey(cell.portal.getBlockPos()) ? Shown.NOT_YET : Shown.NOTHING;
 	}
 
 	/** The indexed lower cell of {@code portal}'s portal, or null. */
@@ -256,21 +299,32 @@ public final class PortalView {
 		return cell.portal.hasData() && !cell.portal.plane().top();
 	}
 
-	/** The link of a lower cell's portal to the loaded portal of its key and the other colour, or null. */
-	private static @Nullable Link link(Cell cell) {
-		PortalBlockEntity near = cell.portal;
-		if (!owns(cell) || !near.linked() || near.moonLink()) {
-			return null;
-		}
-		ChannelKey key = near.key();
-		PortalColour other = near.colour().other();
-		for (Cell candidate : CELLS.values()) {
-			PortalBlockEntity far = candidate.portal;
-			if (owns(candidate) && far.colour() == other && far.key().equals(key)) {
-				return inSectionGrid(far) ? new Link(near, near.plane(), far, far.plane(), key, near.colour()) : null;
+	/**
+	 * Works out {@link #LINKS} for this frame and takes the images off the portals that lost theirs. An image whose
+	 * exit left the player's section grid stays {@link #GRID_GRACE} frames more, so a player walking along the grid's
+	 * edge does not see it come and go.
+	 */
+	private static void findLinks() {
+		Map<End, PortalBlockEntity> open = new HashMap<>();
+		for (Cell cell : CELLS.values()) {
+			if (owns(cell)) {
+				open.putIfAbsent(new End(cell.portal.key(), cell.portal.colour()), cell.portal);
 			}
 		}
-		return null;
+		LINKS.clear();
+		for (Cell cell : CELLS.values()) {
+			PortalBlockEntity near = cell.portal;
+			PortalBlockEntity far = owns(cell) && near.linked() && !near.moonLink() ? open.get(new End(near.key(), near.colour().other())) : null;
+			Link link = far == null ? null : new Link(near, near.plane(), far, far.plane(), near.key(), near.colour());
+			boolean inside = far != null && inSectionGrid(far);
+			if (inside) {
+				LINKS.put(near.getBlockPos(), link);
+			}
+			cell.outside = inside ? 0 : cell.outside + 1;
+			if (cell.image != null && (!cell.image.link.equals(link) || cell.outside > GRID_GRACE)) {
+				dropImage(cell);
+			}
+		}
 	}
 
 	/** Whether the player's section grid holds the section of {@code portal}; without it there is nothing to draw. */
@@ -291,42 +345,23 @@ public final class PortalView {
 		if (client.level != level) {
 			follow(client.level);
 		}
-		for (Cell cell : CELLS.values()) {
-			if (cell.image != null && !cell.image.link.equals(link(cell))) {
-				dropImage(cell);
-			}
-		}
+		int onScreen = SEEN.size();
+		SEEN.clear();
+		findLinks();
 		release(client);
 		PortalViewStats.Capture drawn = null;
+		boolean skipped = false;
 		if (enabled && client.level != null && client.player != null && !client.isPaused()) {
-			Cell next = turn();
+			BlockPos next = SCHEDULE.next(frames, now, LINKS::containsKey).orElse(null);
+			skipped = SCHEDULE.skipped();
 			if (next != null) {
-				drawn = draw(client, next, link(next));
+				drawn = draw(client, CELLS.get(next), LINKS.get(next));
 			}
 		}
 		int portals = (int) CELLS.values().stream().filter(PortalView::owns).count();
-		int onScreen = (int) CELLS.values().stream().filter(cell -> owns(cell) && onScreen(cell)).count();
-		STATS.frame(new PortalViewStats.Frame(now, drawn, false, portals, onScreen));
-	}
-
-	/** Whether the player's last frame, the one before this, drew the portal. */
-	private static boolean onScreen(Cell cell) {
-		return cell.seen == frames - 1;
-	}
-
-	/** The linked portal on screen whose image is oldest, one without an image first; null when there is none. */
-	private static @Nullable Cell turn() {
-		Cell oldest = null;
-		for (Cell cell : CELLS.values()) {
-			if (onScreen(cell) && (oldest == null || age(cell) > age(oldest)) && link(cell) != null) {
-				oldest = cell;
-			}
-		}
-		return oldest;
-	}
-
-	private static long age(Cell cell) {
-		return cell.image == null ? Long.MAX_VALUE : frames - cell.drawn;
+		int limit = client.getFramerateLimitTracker().getFramerateLimit();
+		STATS.frame(new PortalViewStats.Frame(now, drawn, skipped, portals, onScreen,
+				limit < Options.UNLIMITED_FRAMERATE_CUTOFF ? limit : PortalViewStats.NO_LIMIT, client.options.enableVsync().get()));
 	}
 
 	/** Draws the other side of {@code link} and keeps it as the image of {@code cell}'s portal; null when it failed. */
@@ -339,13 +374,14 @@ public final class PortalView {
 				scratch = new TextureTarget("good-old-times portal view", PortalViewGeometry.IMAGE_WIDTH, PortalViewGeometry.IMAGE_HEIGHT,
 						GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
 			}
-			int sections = capture(client, link.far);
+			Drawn drawn = capture(client, link.far);
 			if (cell.image == null) {
 				cell.image = image(client, link);
 			}
 			cell.image.target.copyColorFrom(scratch);
-			cell.drawn = frames;
-			return new PortalViewStats.Capture(start, System.nanoTime(), scratch.width, scratch.height, sections);
+			long end = System.nanoTime();
+			SCHEDULE.captured(cell.portal.getBlockPos(), start, end);
+			return new PortalViewStats.Capture(start, end, scratch.width, scratch.height, drawn.sections, drawn.entities);
 		} catch (RuntimeException exception) {
 			GoodOldTimes.LOGGER.error("The view through portals failed and is off until the game is started again", exception);
 			// What the world's drawing had pushed when it stopped; between two frames nothing is.
@@ -387,12 +423,8 @@ public final class PortalView {
 		scratchReleased = false;
 	}
 
-	/**
-	 * Draws the world seen from 1.5 blocks in front of {@code far}'s centre, looking straight out of it.
-	 *
-	 * @return the terrain sections drawn
-	 */
-	private static int capture(Minecraft client, PortalBlockEntity far) {
+	/** Draws the world seen from 1.5 blocks in front of {@code far}'s centre, looking straight out of it. */
+	private static Drawn capture(Minecraft client, PortalBlockEntity far) {
 		PortalPlane plane = far.plane();
 		Vec3 normal = normal(plane);
 		BlockPos cell = far.getBlockPos();
@@ -402,6 +434,7 @@ public final class PortalView {
 		Vec3 eyeAt = centre.add(normal.scale(EYE_DISTANCE));
 		// The game refills its list of sections in the frustum only when the camera's yaw or pitch, as numbers,
 		// changed: whole turns keep the capture's yaw 180 or more away from the player's, for this refill and the next.
+		// Beyond about a hundred thousand degrees of player yaw a float no longer holds hundredths of a degree.
 		float playerYaw = client.gameRenderer.mainCamera().yRot();
 		float yaw = yaw(plane) + WHOLE_TURN * ((float) Math.floor(playerYaw / WHOLE_TURN) + 2.0F);
 		float pitch = plane.set() == PortalPlane.FLOOR ? -90.0F : plane.set() == PortalPlane.CEILING ? 90.0F : 0.0F;
@@ -429,13 +462,13 @@ public final class PortalView {
 			DeltaTracker delta = client.getDeltaTracker();
 			renderer.update(delta);
 			renderer.extract(delta, true);
-			int sections = client.levelExtractor.countRenderedSections();
-			// The section visibility, grown from the player's place, is neither invalidated nor rebuilt for this camera.
+			Drawn drawn = new Drawn(client.levelExtractor.countRenderedSections(), client.levelExtractor.getRenderedEntityCount());
+			// The game's section visibility, grown from the player's place, is neither invalidated nor rebuilt for this camera.
 			cameraState.isFrustumCaptured = true;
 			// Only the hand reads it from here to the frame's own extract: no hand in the view.
 			renderer.gameRenderState().optionsRenderState.cameraType = CameraType.THIRD_PERSON_BACK;
 			renderer.renderLevel();
-			return sections;
+			return drawn;
 		} finally {
 			cameraState.isFrustumCaptured = frustumCaptured;
 			window.setWidth(windowWidth);
