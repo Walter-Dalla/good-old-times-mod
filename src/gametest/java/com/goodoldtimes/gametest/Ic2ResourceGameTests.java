@@ -13,11 +13,17 @@ import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.clock.ClockTimeMarker;
+import net.minecraft.world.clock.ClockTimeMarkers;
+import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -27,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SaplingBlock;
@@ -268,6 +275,51 @@ public class Ic2ResourceGameTests {
 					check(helper, helper.getBlockState(base).is(Ic2Resources.RUBBER_WOOD), "no room for a tree in the shaft");
 				})
 				.thenSucceed();
+	}
+
+	/** Under the open sky with no lamp, 200 random ticks at midnight leave the sapling as it was; at noon it grows. */
+	@GameTest(maxTicks = 100)
+	public void rubberSaplingUnderTheSkyWaitsForTheDay(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos base = BLOCK.above();
+		BlockPos above = helper.absolutePos(base.above());
+		helper.setBlock(BLOCK, Blocks.GRASS_BLOCK);
+		helper.setBlock(base, Ic2Resources.RUBBER_SAPLING);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, level.getBrightness(LightLayer.SKY, above) >= 9 && level.getBrightness(LightLayer.BLOCK, above) == 0,
+						"sky light " + level.getBrightness(LightLayer.SKY, above) + ", block light " + level.getBrightness(LightLayer.BLOCK, above)))
+				.thenExecute(() -> {
+					RandomSource random = RandomSource.create(30);
+					atTime(level, ClockTimeMarkers.MIDNIGHT, () -> {
+						check(helper, lightAbove(helper, base) < 9, "light at midnight: " + lightAbove(helper, base));
+						for (int i = 0; i < 200; i++) {
+							helper.getBlockState(base).randomTick(level, helper.absolutePos(base), random);
+							check(helper, helper.getBlockState(base).equals(Ic2Resources.RUBBER_SAPLING.defaultBlockState()),
+									"tick " + i + " at midnight: " + helper.getBlockState(base));
+						}
+					});
+					atTime(level, ClockTimeMarkers.NOON, () -> ticksToGrow(helper, base, random));
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Runs {@code action} with the level's clock at {@code marker} and the sky's light to match, and
+	 * puts both back within the same tick: they are everyone's.
+	 */
+	private static void atTime(ServerLevel level, ResourceKey<ClockTimeMarker> marker, Runnable action) {
+		Holder<WorldClock> clock = level.dimensionType().defaultClock().orElseThrow();
+		long before = level.clockManager().getInstance(clock).totalTicks();
+		level.clockManager().moveToTimeMarker(clock, marker);
+		level.environmentAttributes().invalidateTickCache();
+		level.updateSkyBrightness();
+		try {
+			action.run();
+		} finally {
+			level.clockManager().setTotalTicks(clock, before);
+			level.environmentAttributes().invalidateTickCache();
+			level.updateSkyBrightness();
+		}
 	}
 
 	/** In light, 20 saplings one after the other: a random tick grows the whole tree about once in 30, with no stage between. */
