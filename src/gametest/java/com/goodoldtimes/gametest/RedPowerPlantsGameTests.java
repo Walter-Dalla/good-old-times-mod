@@ -32,6 +32,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmlandBlock;
@@ -268,6 +269,31 @@ public class RedPowerPlantsGameTests {
 			flowers++;
 		}
 		check(helper, flowers > 0, "no flower on the grass");
+		helper.succeed();
+	}
+
+	/** Bone meal on a floor of grass in the plains, up to 200 times, brings up an indigo flower at least once. */
+	@GameTest
+	public void boneMealOnGrassCanPlantIndigoFlower(GameTestHelper helper) {
+		helper.setBiome(Biomes.PLAINS);
+		// high in the structure, so the bone meal does not spread to the ground around it
+		int floor = 4;
+		for (int x = 0; x < BOX; x++) {
+			for (int z = 0; z < BOX; z++) {
+				helper.setBlock(new BlockPos(x, floor, z), Blocks.GRASS_BLOCK);
+			}
+		}
+		int flowers = 0;
+		for (int round = 0; round < 200 && flowers == 0; round++) {
+			use(helper, new ItemStack(Items.BONE_MEAL), new BlockPos(BOX / 2, floor, BOX / 2), Direction.UP);
+			for (BlockPos pos : BlockPos.betweenClosed(0, floor + 1, 0, BOX - 1, floor + 2, BOX - 1)) {
+				if (helper.getBlockState(pos).is(RedPowerPlants.INDIGO_FLOWER)) {
+					flowers++;
+				}
+				helper.setBlock(pos, Blocks.AIR);
+			}
+		}
+		check(helper, flowers > 0, "200 bone meals planted no indigo flower");
 		helper.succeed();
 	}
 

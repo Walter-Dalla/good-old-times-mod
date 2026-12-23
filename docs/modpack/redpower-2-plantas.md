@@ -22,7 +22,7 @@ Cada tentativa sorteia um ponto do chunk com Y de 0 a 127 e faz 64 colocações 
 
 A conta é a mesma aqui, com os passos de colocação do jogo atual; a faixa de Y continua de 0 a 127. Os biomas são só os três de mesmo nome (`plains`, `forest`, `jungle`), sem as variantes que o jogo ganhou depois.
 
-**Farinha de osso.** O original também incluía a flor entre as que a farinha de osso faz nascer na grama, com peso 10. Aqui a farinha de osso não a planta. No jogo atual, cada ponto de grama tem 1 chance em 8 de receber uma flor, sorteada entre as features do bioma que estão na etiqueta de feature `minecraft:can_spawn_from_bone_meal`. A feature `indigo_flower` entra nos biomas, mas não nessa etiqueta; incluí-la bastaria para a farinha plantar a flor na planície, na floresta e na selva, com peso igual ao das outras do bioma, e não com o peso 10 do original. Fica como decisão em aberto do dono.
+**Farinha de osso.** A farinha de osso na grama pode fazer nascer a flor (decisão do dono, 2026-12-22). No jogo atual, cada ponto de grama tem 1 chance em 8 de receber uma flor, sorteada entre as features do bioma que estão na etiqueta de feature `minecraft:can_spawn_from_bone_meal`; a feature `indigo_flower` entra nessa etiqueta. Por isso a flor nasce só na planície, na floresta e na selva, os biomas que têm a feature, e com a mesma chance de cada outra feature sorteada ali. O peso do original, 10 contra 30 das flores do jogo somadas, e o sorteio dele em qualquer bioma não são reproduzidos.
 
 ## Corante índigo
 
