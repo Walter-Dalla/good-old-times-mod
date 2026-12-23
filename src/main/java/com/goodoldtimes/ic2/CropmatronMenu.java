@@ -18,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
  * to bottom from its first slot; then the 27 slots of the player inventory and the 9 of the hotbar.
  * One data slot carries the energy (at most 1000).
  * <p>
- * The slot positions below are drawn by {@code tools/textures/ic2_crops.py} (the same numbers);
- * change both together.
+ * The slot positions below are where the original sheet, {@code gui/container/cropmatron.png}, draws
+ * the slot frames.
  */
 public class CropmatronMenu extends AbstractContainerMenu {
 	/** Left edge of the fertilizer column; the next columns are {@link #COLUMN_STEP} apart. */
