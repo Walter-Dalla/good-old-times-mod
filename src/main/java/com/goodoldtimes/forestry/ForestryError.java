@@ -17,7 +17,14 @@ public enum ForestryError {
 	NO_SKY(16),
 	NOT_RAINING(4),
 	NOT_GLOOMY(9),
-	NO_RECIPE(0);
+	NO_RECIPE(0),
+	IS_RAINING(3),
+	NOT_DAY(11),
+	NOT_LUCID(10),
+	NO_FLOWER(13),
+	NO_QUEEN(14),
+	NO_DRONE(15),
+	NO_SPACE(17);
 
 	private final int icon;
 
