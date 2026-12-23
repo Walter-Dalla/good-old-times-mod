@@ -33,9 +33,9 @@ import org.jspecify.annotations.Nullable;
  * Draws the laser's beam from the block entity's synced state, as the 3.1.5 energy laser: a beam
  * one pixel thick from {@link LaserBlockEntity#BEAM_START} out of the block's centre along its
  * facing to the synced end point on the assembly table, made of a box one block long repeated
- * along it (the last one cut to what remains), unlit. The texture follows the power the laser sent
- * in its last tick: {@code energy_laser_1} up to 1 MJ, {@code _2} up to 2, {@code _3} up to 3,
- * {@code _4} above. The box's texture start slides along the sheet, one of {@link #STAGES} places
+ * along it (the last one cut to what remains), unlit. The texture follows the mean power of the
+ * beam's last 100 ticks ({@link LaserBlockEntity#meanPower()}): {@code energy_laser_1} up to 1 MJ,
+ * {@code _2} up to 2, {@code _3} up to 3, {@code _4} above. The box's texture start slides along the sheet, one of {@link #STAGES} places
  * every {@link #STAGE_TICKS} ticks, so the beam seems to flow, as the original's did.
  * <p>
  * No beam while the laser has no target. The beam reaches a few blocks out: the renderer draws
@@ -68,15 +68,15 @@ public class LaserRenderer implements BlockEntityRenderer<LaserBlockEntity, Lase
 		return GoodOldTimes.id("textures/entity/silicon/energy_laser_" + level + ".png");
 	}
 
-	/** Texture number, 1 to 4, for the MJ sent in the last tick. */
-	static int textureLevel(float power) {
-		if (power <= 1.0F) {
+	/** Texture number, 1 to 4, for the mean MJ a tick. */
+	static int textureLevel(float meanPower) {
+		if (meanPower <= 1.0F) {
 			return 1;
 		}
-		if (power <= 2.0F) {
+		if (meanPower <= 2.0F) {
 			return 2;
 		}
-		return power <= 3.0F ? 3 : 4;
+		return meanPower <= 3.0F ? 3 : 4;
 	}
 
 	/** Index of the beam box shown at {@code time} ticks. */
@@ -112,7 +112,7 @@ public class LaserRenderer implements BlockEntityRenderer<LaserBlockEntity, Lase
 		BlockPos pos = laser.getBlockPos();
 		state.from = start(facing(laser));
 		state.to = new Vec3(laser.beamX() - pos.getX(), laser.beamY() - pos.getY(), laser.beamZ() - pos.getZ());
-		state.texture = textureLevel(laser.power());
+		state.texture = textureLevel(laser.meanPower());
 		Level level = laser.getLevel();
 		state.stage = stage(level == null ? 0.0 : level.getGameTime() + (double) partialTicks);
 	}

@@ -2,6 +2,8 @@ package com.goodoldtimes.client.buildcraft;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuilderBlockEntity;
@@ -9,6 +11,7 @@ import com.goodoldtimes.buildcraft.builders.BuildRobot;
 import com.goodoldtimes.buildcraft.builders.Box;
 import com.goodoldtimes.buildcraft.factory.QuarryArea;
 import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
+import com.goodoldtimes.buildcraft.silicon.PowerAverage;
 import com.goodoldtimes.client.buildcraft.RenderBoxes.Piece;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -45,9 +48,9 @@ import org.jspecify.annotations.Nullable;
  * <li>while a build is under way, the robot, a cube in {@code builder_robot.png} drifting inside
  * the box on a path of its own (the quarry robot's, {@link QuarryRenderGeometry#robot}: cosmetic,
  * on the client clock), and, while it has a target, its energy laser from the robot to the target
- * cell's centre. The laser's texture grows with the robot's queue, as the original's did with the
- * power it averaged: {@code energy_laser_1} up to a quarter full, then {@code _2}, {@code _3} and
- * {@code _4}.</li>
+ * cell's centre. The laser's texture grows with the robot's queue, by the mean of its last 100
+ * ticks, as the original's: {@code energy_laser_1} up to a quarter full, then {@code _2},
+ * {@code _3} and {@code _4}.</li>
  * </ul>
  * Lines and lasers are the original laser model: a box one pixel thick and one block long repeated
  * along the line, the last one cut to what remains.
@@ -69,6 +72,8 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 
 	private final ModelPart energyBeam;
 	private final ModelPart stripedBeam;
+	/** The laser's power while each builder has its robot. Weak: a builder that leaves the world takes its own with it. */
+	private final Map<BuilderBlockEntity, PowerAverage> averages = new WeakHashMap<>();
 
 	public BuilderRenderer(BlockEntityRendererProvider.Context context) {
 		this.energyBeam = beam(ENERGY_SHEET_WIDTH, ENERGY_SHEET_HEIGHT);
@@ -87,19 +92,14 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 		return LayerDefinition.create(mesh, sheetWidth, sheetHeight).bakeRoot();
 	}
 
-	/**
-	 * Index in {@link #ENERGY_LASERS} for a robot with {@code queued} actions: the original's power,
-	 * the queue's fill times four, read against the thresholds 1, 2 and 3.
-	 */
-	static int energyLevel(int queued) {
-		float power = (float) queued / BuildRobot.MAX_QUEUED * 4.0F;
-		if (power <= 1.0F) {
-			return 0;
-		}
-		if (power <= 2.0F) {
-			return 1;
-		}
-		return power <= 3.0F ? 2 : 3;
+	/** The laser's power in a tick with {@code queued} actions: the queue's fill times four. */
+	static float power(int queued) {
+		return (float) queued / BuildRobot.MAX_QUEUED * 4.0F;
+	}
+
+	/** Index in {@link #ENERGY_LASERS} for a mean power: the assembly laser's thresholds. */
+	static int energyLevel(float meanPower) {
+		return LaserRenderer.textureLevel(meanPower) - 1;
 	}
 
 	@Override
@@ -131,7 +131,12 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 		state.beamFrom = null;
 		state.beamTo = null;
 		if (box == null || builder.done()) {
+			averages.remove(builder);
 			return;
+		}
+		PowerAverage average = averages.computeIfAbsent(builder, key -> new PowerAverage());
+		if (level != null) {
+			average.advance(level.getGameTime(), power(builder.queued()));
 		}
 		QuarryArea area = new QuarryArea(box.xMin(), box.yMin(), box.zMin(), box.xMax(), box.yMax(), box.zMax());
 		double time = level == null ? 0.0 : level.getGameTime() + (double) partialTicks;
@@ -147,7 +152,7 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 		if (target != null) {
 			state.beamFrom = new Vec3(centre[0] - pos.getX(), centre[1] - pos.getY(), centre[2] - pos.getZ());
 			state.beamTo = centre(target, pos);
-			state.energyLevel = energyLevel(builder.queued());
+			state.energyLevel = energyLevel(average.mean());
 		}
 	}
 

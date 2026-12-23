@@ -20,6 +20,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
@@ -27,6 +28,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -303,6 +305,45 @@ public class BuildCraftSiliconGameTests {
 					"placed on " + face + ": " + placed);
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * A laser that reads update tags, as the client's does: the mean of its power grows by one tick's
+	 * value a tick, keeps what it has when the power changes, and starts again once the beam goes off.
+	 */
+	@GameTest(maxTicks = 60)
+	public void laserMeanPowerStartsAgainWithTheBeam(GameTestHelper helper) {
+		LaserBlockEntity laser = new LaserBlockEntity(helper.absolutePos(TABLE), BuildCraftSilicon.LASER.defaultBlockState());
+		laser.setLevel(helper.getLevel());
+		beamTag(helper, laser, true, 4);
+		meanPower(helper, laser, 0.04F);
+		helper.startSequence().thenIdle(30)
+				.thenExecute(() -> {
+					// The thirty ticks had 4 MJ, though nobody looked before the power changed.
+					beamTag(helper, laser, true, 0);
+					meanPower(helper, laser, 1.24F);
+					beamTag(helper, laser, false, 0);
+					meanPower(helper, laser, 0);
+					beamTag(helper, laser, true, 4);
+					meanPower(helper, laser, 0.04F);
+				}).thenSucceed();
+	}
+
+	/** Loads what the server sends of a laser: with a target or none, and the power of its last tick. */
+	private static void beamTag(GameTestHelper helper, LaserBlockEntity laser, boolean on, float power) {
+		CompoundTag tag = new CompoundTag();
+		if (on) {
+			BlockPos at = helper.absolutePos(TABLE.east(2));
+			tag.putIntArray("target", new int[] {at.getX(), at.getY(), at.getZ()});
+		}
+		tag.putFloat("power", power);
+		laser.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		check(helper, (laser.target() != null) == on && laser.power() == power, "read target " + laser.target() + " and " + laser.power() + " MJ");
+	}
+
+	private static void meanPower(GameTestHelper helper, LaserBlockEntity laser, float expected) {
+		float mean = laser.meanPower();
+		check(helper, Math.abs(mean - expected) < 1.0e-3F, "the mean power is " + mean + ", not " + expected);
 	}
 
 	/** A table broken with items in it drops none of them, as in 3.1.5 (owner's choice). */

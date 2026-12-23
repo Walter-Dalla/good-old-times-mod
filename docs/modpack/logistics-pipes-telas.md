@@ -75,12 +75,14 @@ Saem dessa conta:
 - o item que um cano logístico do caminho desvia para outro destino, ou deixa esperando ou cair por falta de rota;
 - o que um provedor ou cano de fabricação ainda devia de uma ordem que abandonou.
 
-Continua na conta, e por isso não é pedido de novo, o que some sem que nenhum cano logístico avise:
+Continua na conta, e por isso só é pedido de novo depois da espera descrita abaixo, o que some sem que nenhum cano logístico avise:
 
 - o item que cai de um cano comum, por exemplo porque o cano seguinte foi quebrado;
 - o que estava dentro de um cano que foi quebrado ou explodiu, comum ou logístico, e as ordens de um provedor, módulo provedor ou cano de fabricação que foi retirado;
 - o que um provedor ou cano de fabricação abandonou enquanto o fornecedor não estava carregado;
 - o resultado de uma fabricação cujos ingredientes nunca chegam.
+
+**Esquecer o que não vem.** Se há algo a caminho e nenhum item chega ao cano por **6000 ticks** (5 minutos), a conta inteira daquele cano é esquecida, e a próxima conta pede de novo o que falta. Qualquer chegada recomeça a espera, então uma entrega lenta não perde a conta enquanto os itens cheguem com menos de 5 minutos entre um e outro. Uma fonte mais lenta que isso por item (uma fabricação demorada, um provedor com uma fila longa) recebe outro pedido a cada espera vencida, e o que ela ainda devia chega como estoque. Um item atrasado que ainda chegue depois disso é só estoque. Valem apenas os ticks em que o próprio cano está carregado: com o chunk descarregado os itens a caminho também ficam parados nos canos, e contar esse tempo faria o cano pedir duas vezes o que ainda vem. Se só um trecho do caminho está descarregado, os itens param nele enquanto o cano continua esperando, e então podem ser pedidos de novo.
 
 No fornecedor e no fornecedor de líquido, tirar o item da lista e reabrir o mundo zera a conta dele; no original bastava reabrir o mundo.
 
@@ -121,7 +123,7 @@ Tamanhos em pixels. Os fundos ficam em `assets/good-old-times/textures/gui/conta
 - **Lista de líquidos.** No original qualquer item entra na lista do fornecedor de líquido e é ignorado na conta. Aqui só entra um recipiente cheio de pelo menos um balde; outro item deixa a casa como estava.
 - **Falha do fornecedor.** No original cada inventário encostado apaga a falha do anterior, e só o último decide o gatilho. Aqui o gatilho vale quando qualquer pedido da última conta foi recusado.
 - **Fechar a tela de pedido.** Aqui só Esc e a tecla do inventário a fecham. No original qualquer tecla digitada sem Shift a fechava.
-- **A caminho.** No original, o que foi pedido e ainda não chegou era esquecido ao fechar o mundo, e o cano pedia tudo de novo. Aqui essa conta é salva e o trabalho continua de onde parou (decisão do dono em 2026-12-15). Por isso, quando um provedor ou um cano de fabricação abandona uma ordem, ele avisa o cano de destino, e um fornecedor tira da conta o que não foi enviado e pede de novo na próxima vez. No original ninguém era avisado, e a conta só se acertava ao reabrir o mundo.
+- **A caminho.** No original, o que foi pedido e ainda não chegou era esquecido ao fechar o mundo, e o cano pedia tudo de novo. Aqui essa conta é salva e o trabalho continua de onde parou (decisão do dono em 2026-12-15). Por isso, quando um provedor ou um cano de fabricação abandona uma ordem, ele avisa o cano de destino, e um fornecedor tira da conta o que não foi enviado e pede de novo na próxima vez. No original ninguém era avisado, e a conta só se acertava ao reabrir o mundo. Como ela aqui não some com o mundo, o que se perde sem aviso é esquecido depois de 5 minutos sem nenhuma chegada (seção "Fornecedor"; decisão do dono em 2026-12-22).
 
 ## Dados salvos
 
@@ -132,8 +134,9 @@ Os três canos fornecedores gravam, no filho `logic` dos dados do cano:
 | `items` | fornecedor, fornecedor de líquido | a lista: `slot`, `item` (pilha de 1) e `count` | lista vazia |
 | `partial` | fornecedor, fornecedor de líquido | `true` = aceita pedidos parciais | só o pedido inteiro |
 | `onTheWay` | os três | o que foi pedido e ainda não chegou: lista de `item` (pilha de 1) e `count` | nada a caminho |
+| `sinceArrival` | os três | com algo a caminho, há quantos ticks o cano espera sem nenhuma chegada (só os ticks em que esteve carregado) | 0: a espera começa ao carregar |
 
 - Uma entrada de `onTheWay` sem item legível ou com `count` menor que 1 é ignorada; as outras carregam.
-- No fornecedor e no fornecedor de líquido, a conta de um item que saiu da lista continua enquanto o mundo está aberto, como no original, e é esquecida ao carregar.
-- A conta não diz de que cano os itens vêm. Se quem os devia não existe mais, nada acontece ao carregar: ela só diminui nos casos da seção "Fornecedor".
+- No fornecedor e no fornecedor de líquido, a conta de um item que saiu da lista continua enquanto o mundo está aberto, como no original, até a espera de 5 minutos, e é esquecida ao carregar.
+- A conta não diz de que cano os itens vêm. Se quem os devia não existe mais, nada acontece ao carregar: ela só diminui, ou é esquecida, nos casos da seção "Fornecedor".
 - A falha do último pedido não é salva. Depois de carregado, o cano espera 20 ticks e refaz a conta.

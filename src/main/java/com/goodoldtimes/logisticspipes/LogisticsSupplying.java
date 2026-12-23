@@ -53,16 +53,26 @@ public final class LogisticsSupplying {
 	 * remembers what was accepted and has not come. The wait starts again when an item comes, so that
 	 * the next round finds it in its inventory.
 	 * <p>
-	 * Saves {@code onTheWay}, a list of {@code item} and {@code count}.
+	 * What is lost where no pipe tells it stays counted, so after {@link SupplierRule#FORGET_AFTER}
+	 * ticks with something on the way and nothing coming the whole count is forgotten, and the next
+	 * round asks again. Only the ticks this pipe runs count: in an unloaded chunk the items on their
+	 * way stand still too.
+	 * <p>
+	 * Saves {@code onTheWay}, a list of {@code item} and {@code count}, and with it
+	 * {@code sinceArrival}, those ticks.
 	 */
 	abstract static class Requester extends PipeLogic {
 		private static final String ON_THE_WAY_TAG = "onTheWay";
 		private static final String ITEM_TAG = "item";
 		private static final String COUNT_TAG = "count";
+		private static final String SINCE_ARRIVAL_TAG = "sinceArrival";
 
 		/** Only counts of 1 or more. */
 		private final Map<ItemKey, Integer> onTheWay = new HashMap<>();
 		private int untilRound;
+		/** Ticks run with something on the way since the last arrival; means nothing while nothing is. */
+		private int sinceArrival;
+		private int forgetAfter = SupplierRule.FORGET_AFTER;
 
 		Requester(PipeHost host) {
 			super(host);
@@ -73,10 +83,23 @@ public final class LogisticsSupplying {
 
 		@Override
 		public void tick() {
+			if (!onTheWay.isEmpty() && SupplierRule.forgets(++sinceArrival, forgetAfter)) {
+				onTheWay.clear();
+				host.changed();
+			}
 			if (--untilRound <= 0) {
 				round();
 				untilRound = SupplierRule.PERIOD;
+				if (!onTheWay.isEmpty()) {
+					// For sinceArrival, which grows without marking the pipe each tick.
+					host.changed();
+				}
 			}
+		}
+
+		/** Test only: another wait than {@link SupplierRule#FORGET_AFTER}, for this pipe until it is loaded again. */
+		public void setForgetAfterForTest(int ticks) {
+			forgetAfter = ticks;
 		}
 
 		/** How many of an item were requested and have neither come, nor been lost, nor been given up by who was to send them. */
@@ -99,6 +122,9 @@ public final class LogisticsSupplying {
 		boolean request(ItemKey item, int needed, boolean partial) {
 			for (int amount : SupplierRule.attempts(needed, partial)) {
 				if (RequestService.request(host.level(), host.routerId(), item, amount, null)) {
+					if (onTheWay.isEmpty()) {
+						sinceArrival = 0;
+					}
 					onTheWay.merge(item, amount, Integer::sum);
 					host.changed();
 					return true;
@@ -110,6 +136,7 @@ public final class LogisticsSupplying {
 		@Override
 		public void arrived(ItemStack stack) {
 			untilRound = SupplierRule.PERIOD;
+			sinceArrival = 0;
 			notComing(ItemKey.of(stack), stack.getCount());
 		}
 
@@ -138,6 +165,9 @@ public final class LogisticsSupplying {
 				entry.store(ITEM_TAG, ItemKey.CODEC, item);
 				entry.putInt(COUNT_TAG, count);
 			});
+			if (!onTheWay.isEmpty()) {
+				output.putInt(SINCE_ARRIVAL_TAG, sinceArrival);
+			}
 		}
 
 		/** An entry that cannot be read whole is left out. */
@@ -151,6 +181,7 @@ public final class LogisticsSupplying {
 					onTheWay.merge(item, count, Integer::sum);
 				}
 			}
+			sinceArrival = Math.max(0, input.getIntOr(SINCE_ARRIVAL_TAG, 0));
 		}
 	}
 
@@ -214,7 +245,8 @@ public final class LogisticsSupplying {
 
 		/**
 		 * What is on the way of an item no longer listed is forgotten here, and only here: while the
-		 * world runs the count stays, as in the original, which lost every count with the world.
+		 * world runs the count stays until {@link SupplierRule#FORGET_AFTER}; the original kept it as
+		 * long as the world was open, and lost every count with it.
 		 */
 		@Override
 		public void load(ValueInput input) {
