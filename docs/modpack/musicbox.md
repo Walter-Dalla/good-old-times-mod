@@ -25,11 +25,11 @@ Por isso só a borda de subida toca: sinal mantido não repete a música, e é p
 ## Tocar
 
 - Há um único canal de música das caixas: uma música nova de qualquer caixa para a que outra caixa tinha começado.
-- A música de uma caixa para a música de fundo do jogo enquanto toca.
+- A música de uma caixa para a música de fundo do jogo enquanto toca: nenhuma outra começa, e a espera até a próxima fica parada até a música da caixa acabar.
 - Ouve-se a até 64 blocos da caixa (o original usava 16 × 4 de alcance).
 - Uma caixa sem música escolhida, ou com uma música que não existe, para a que estava tocando e não toca nada.
 
-Fonte: `SoundEngine.playRecord` (para o canal de streaming, para a música de fundo, alcance 64) e `mod_MusicBox.java` `onPlayStreaming` (nome desconhecido não acha som).
+Fonte: `SoundEngine.playRecord` (para o canal de streaming, para a música de fundo, alcance 64), `SoundEngine.tickMusic` (não faz nada enquanto o canal de streaming toca) e `mod_MusicBox.java` `onPlayStreaming` (nome desconhecido não acha som).
 
 ## Tela
 
