@@ -38,7 +38,7 @@ O `<f>` e o líquido: `water` e `lava` são os do jogo; `biomass`, `biofuel`, `o
 
 Os baldes de petróleo e de combustível do BuildCraft não estão na tabela: o original não os registrava no Forestry.
 
-- **Esvaziar numa máquina** (`replenish`): só quando as 1000 unidades cabem **inteiras** no tanque, que está vazio ou já tem o mesmo líquido. O recipiente que conta como balde deixa o vazio no lugar. Qualquer outro é gasto, um por vez, e **a lata ou cápsula vazia se perde**.
+- **Esvaziar numa máquina** (`FactoryMachineBlockEntity.Slots.pour`): só quando as 1000 unidades cabem **inteiras** no tanque, que está vazio ou já tem o mesmo líquido. O recipiente que conta como balde deixa o vazio no lugar. Qualquer outro é gasto, um por vez, e **a lata ou cápsula vazia se perde**. Um recipiente fora da tabela também serve (ver § Diferenças e manias).
 - **Encher num tanque** (`bottle`): precisa de 1000 unidades no tanque e de lugar na saída (vazia, ou com o mesmo recipiente cheio abaixo do limite da pilha). Saem 1000 unidades, um vazio é gasto e um cheio aparece na saída. Não custa energia. É o que fazem, um por tique, as máquinas com tanque de produto (`forestry-fermentacao.md`); a engarrafadora e o tanque de chuva têm regra própria, abaixo.
 - **Encher no mundo:** lata ou cápsula vazia usada num bloco parado (fonte) de um líquido que ela aceita tira o bloco do mundo e vira uma cheia, no primeiro lugar do inventário do jogador vazio ou com a mesma. Sem lugar no inventário, nada acontece. Uma lata ou cápsula cheia não é despejada no mundo.
 - **Beber:** lata e cápsulas de mel e de suco são bebidas: 32 tiques, 2 de fome e 0,2 de saturação, só com fome. O recipiente vazio não volta.
@@ -57,7 +57,7 @@ Enche recipientes vazios com o líquido do seu tanque. Código: `BottlerRule`.
 
 Compartimentos: 0 recipientes vazios, 1 produto, 2 recipientes cheios que abastecem o tanque.
 
-- **Tanque:** aceita qualquer líquido da tabela de recipientes, um de cada vez. Canos enchem o tanque e não tiram nada dele.
+- **Tanque:** aceita qualquer líquido da tabela de recipientes, um de cada vez, também de um recipiente que não está nela. Canos enchem o tanque e não tiram nada dele.
 - **A cada tique**, sem energia: o recipiente cheio do compartimento 2 é esvaziado no tanque (§ Recipientes); depois a máquina procura o que fazer com o recipiente do compartimento 0 e o líquido do tanque (pelo menos 1000 unidades). Quando a resposta muda (outro recipiente, outro líquido, acabou um dos dois), a contagem volta ao começo: 5 passos, ou 0 se não há o que encher.
 - **Passo de trabalho**, só com energia. O passo que responde "não" não gasta MJ:
   1. Com um produto pendente: tenta pô-lo no compartimento 1. Responde "não", tendo conseguido ou não.
@@ -151,6 +151,8 @@ Diferença: o recipiente pendente do tanque de chuva não era salvo no original,
 Diferença: no original, o compartimento de produto do tanque de chuva e o da engarrafadora aceitavam qualquer item posto à mão. Aqui eles só entregam.
 
 Diferença: a automação do original seguia a regra dos canos do BuildCraft, que alcançavam qualquer face; aqui a mesma regra vale, em qualquer face, para todo bloco que use a busca de itens e de fluidos do Fabric, funis incluídos.
+
+Diferença: qualquer item que guarda um líquido da máquina abastece a engarrafadora, o fermentador, o alambique, a carpinteira e o umidificador, não só os recipientes da tabela (decisão D4 do dono do projeto, 2026-12-22). O item precisa dar exatamente um balde (1000 unidades), e elas precisam caber inteiras no tanque. O último da pilha deixa o recipiente vazio; os outros são gastos. Uma pilha de recipientes que ainda teriam líquido depois de um balde não é esvaziada, para nada se perder. A tabela continua valendo para os itens dela. As células de água e de lava do IndustrialCraft 2 ainda não estão na tabela: abastecem as máquinas e devolvem a célula vazia, enquanto o original as gastava como a lata; a engarrafadora ainda não enche células.
 
 Diferença: no original, um tanque vazio passava a marcar o líquido até numa consulta sem encher; aqui só o enchimento real marca o líquido.
 

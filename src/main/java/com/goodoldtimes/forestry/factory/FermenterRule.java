@@ -57,8 +57,8 @@ public final class FermenterRule {
 		/** Takes {@code count} items out of the slot. */
 		void remove(int slot, int count);
 
-		/** The fluid of a filled container item, or null when the item is none. */
-		String fluidOf(String item);
+		/** The fluid a filled container in the slot can pour, or null when none can. */
+		String fluidIn(int slot);
 
 		/** Whether the item is an empty container of some liquid. */
 		boolean isEmptyContainer(String item);
@@ -96,12 +96,9 @@ public final class FermenterRule {
 
 	/** Every tick, without energy: the filled container in, then the empty one out. */
 	public void update() {
-		String filled = host.itemAt(SLOT_FILLED_INPUT);
-		if (filled != null) {
-			String fluid = host.fluidOf(filled);
-			if (fluid != null && host.isRecipeFluid(fluid)) {
-				host.pour(SLOT_FILLED_INPUT, resourceTank);
-			}
+		String fluid = host.fluidIn(SLOT_FILLED_INPUT);
+		if (fluid != null && host.isRecipeFluid(fluid)) {
+			host.pour(SLOT_FILLED_INPUT, resourceTank);
 		}
 		if (host.itemAt(SLOT_CAN_INPUT) != null) {
 			host.bottle(SLOT_CAN_INPUT, SLOT_CAN_OUTPUT, productTank);
@@ -160,8 +157,12 @@ public final class FermenterRule {
 		return true;
 	}
 
-	/** The slot automation puts the item in, or {@link #NO_SLOT}. */
-	public int slotFor(String item) {
+	/**
+	 * The slot automation puts the item in, or {@link #NO_SLOT}.
+	 *
+	 * @param fluid the fluid the item can pour as a filled container, or null
+	 */
+	public int slotFor(String item, String fluid) {
 		if (FUELS.containsKey(item)) {
 			return SLOT_FUEL;
 		}
@@ -171,7 +172,6 @@ public final class FermenterRule {
 		if (host.isEmptyContainer(item)) {
 			return SLOT_CAN_INPUT;
 		}
-		String fluid = host.fluidOf(item);
 		return fluid != null && host.isRecipeFluid(fluid) ? SLOT_FILLED_INPUT : NO_SLOT;
 	}
 

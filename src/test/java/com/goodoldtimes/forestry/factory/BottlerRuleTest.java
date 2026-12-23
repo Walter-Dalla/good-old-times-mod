@@ -17,6 +17,10 @@ class BottlerRuleTest {
 	private static final String BUCKET = "minecraft:bucket";
 	private static final String WATER_BUCKET = "minecraft:water_bucket";
 
+	/** Containers {@link LiquidContainers} does not list. */
+	private static final String WATER_CELL = "test:water_cell";
+	private static final String MEAD_CELL = "test:mead_cell";
+
 	/** Three slots; a filled bucket does not stack. */
 	static final class FakeHost implements BottlerRule.Host {
 		final String[] items = new String[3];
@@ -52,6 +56,25 @@ class BottlerRuleTest {
 		public void remove(int slot, int count) {
 			assertTrue(counts[slot] >= count, "slot " + slot + " holds " + counts[slot]);
 			put(slot, items[slot], counts[slot] - count);
+		}
+
+		@Override
+		public String fluidIn(int slot) {
+			LiquidContainers.Row row = LiquidContainers.byFilled(items[slot]);
+			if (row != null) {
+				return row.fluid();
+			}
+			return WATER_CELL.equals(items[slot]) ? WATER : MEAD_CELL.equals(items[slot]) ? "good-old-times:mead" : null;
+		}
+
+		@Override
+		public void emptyContainer(int slot) {
+			LiquidContainers.Row row = LiquidContainers.byFilled(items[slot]);
+			if (row != null && row.bucket()) {
+				put(slot, row.empty(), 1);
+			} else {
+				remove(slot, 1);
+			}
 		}
 	}
 
@@ -238,6 +261,20 @@ class BottlerRuleTest {
 		assertEquals(1, host.counts[2]);
 		host.put(2, "minecraft:dirt", 1);
 		rule.update();
+		assertEquals(1, host.counts[2]);
+	}
+
+	@Test
+	void aContainerOutsideTheTablePoursOnlyALiquidOfTheTable() {
+		assertNull(LiquidContainers.byFilled(WATER_CELL));
+		host.put(2, MEAD_CELL, 1);
+		rule.update();
+		assertEquals(0, rule.tank().amount());
+		assertEquals(MEAD_CELL, host.items[2]);
+		host.put(2, WATER_CELL, 2);
+		rule.update();
+		assertEquals(1000, rule.tank().amount());
+		assertEquals(WATER, rule.tank().fluid());
 		assertEquals(1, host.counts[2]);
 	}
 

@@ -320,10 +320,10 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 	}
 
 	/**
-	 * A slot whose containers pour into a tank ({@link #pouredFluid}), for the biogas engine and the
-	 * bio generator. Emptied, a container of the table {@link LiquidContainers} leaves its empty one
-	 * when the table says so (bucket, bottle) and is used up otherwise (can, capsule); any other item
-	 * leaves what its own fluid storage says, the last of a pile only.
+	 * A slot whose containers pour into a tank ({@link #pouredFluid}), for the biogas engine, the bio
+	 * generator and the factory machines. Emptied, a container of the table {@link LiquidContainers}
+	 * leaves its empty one when the table says so (bucket, bottle) and is used up otherwise (can,
+	 * capsule); any other item leaves what its own fluid storage says, the last of a pile only.
 	 */
 	record ContainerSlot(Container container, int slot) implements BiogasEngineRule.ContainerSlot {
 		/** What the slot holds after one container poured, or null when none can. */

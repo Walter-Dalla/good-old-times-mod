@@ -18,6 +18,9 @@ class CarpenterRuleTest {
 	private static final String WATER = "minecraft:water";
 	private static final String WATER_BUCKET = "minecraft:water_bucket";
 	private static final String WATER_CAN = "good-old-times:forestry_can_water";
+	/** Containers {@link LiquidContainers} does not list. */
+	private static final String WATER_CELL = "test:water_cell";
+	private static final String LAVA_CELL = "test:lava_cell";
 	private static final String CARTON = "test:carton";
 	private static final Recipe STICKS = new Recipe(new Product(STICK, 2), 10, WATER, 250, null);
 	private static final Recipe BOXED = new Recipe(new Product("test:kit", 1), 10, null, 0, CARTON);
@@ -72,10 +75,11 @@ class CarpenterRuleTest {
 		}
 
 		@Override
-		public String fluidIn(String item) {
-			return switch (item) {
-				case WATER_BUCKET, WATER_CAN -> WATER;
-				case "minecraft:lava_bucket" -> "minecraft:lava";
+		public String fluidIn(int slot) {
+			return switch (items[slot]) {
+				case null -> null;
+				case WATER_BUCKET, WATER_CAN, WATER_CELL -> WATER;
+				case "minecraft:lava_bucket", LAVA_CELL -> "minecraft:lava";
 				default -> null;
 			};
 		}
@@ -281,6 +285,20 @@ class CarpenterRuleTest {
 	}
 
 	// MachineCarpenter.addItemToCraftMatrix: the first stack with room, or the last one smaller than it.
+	@Test
+	void aContainerOutsideTheTablePoursOnlyARecipeLiquid() {
+		assertNull(LiquidContainers.byFilled(WATER_CELL));
+		host.put(CarpenterRule.BOX_SLOT, LAVA_CELL, 1);
+		rule.update();
+		assertEquals(0, rule.tank().amount());
+		assertEquals(LAVA_CELL + " x1", host.show(CarpenterRule.BOX_SLOT));
+		host.put(CarpenterRule.BOX_SLOT, WATER_CELL, 2);
+		rule.update();
+		assertEquals(1000, rule.tank().amount());
+		assertEquals(WATER, rule.tank().fluid());
+		assertEquals(WATER_CELL + " x1", host.show(CarpenterRule.BOX_SLOT));
+	}
+
 	@Test
 	void sidePipesOnlyTopUpTheGrid() {
 		assertInsertsOnlyAt(-1, LOG, false);

@@ -59,10 +59,10 @@ public final class CarpenterRule {
 
 		void remove(int slot, int count);
 
-		/** The fluid of a full container of {@link #CONTAINER_UNITS} units, or null for any other item. */
-		String fluidIn(String item);
+		/** The fluid of which a full container in the slot can pour {@link #CONTAINER_UNITS} units, or null when none can. */
+		String fluidIn(int slot);
 
-		/** The tank took the container in the slot: leave the empty one, or use it up. */
+		/** The tank took the container in the slot: leave what is left of it, or use it up. */
 		void emptyContainer(int slot);
 
 		/** The recipe that matches the grid and, when it has a box, the box slot; or null. */
@@ -102,8 +102,7 @@ public final class CarpenterRule {
 	}
 
 	private void emptyContainer() {
-		String item = host.itemAt(BOX_SLOT);
-		String fluid = item == null ? null : host.fluidIn(item);
+		String fluid = host.fluidIn(BOX_SLOT);
 		if (fluid != null && host.isRecipeFluid(fluid)
 				&& tank.fill(fluid, CONTAINER_UNITS, false) >= CONTAINER_UNITS) {
 			tank.fill(fluid, CONTAINER_UNITS, true);

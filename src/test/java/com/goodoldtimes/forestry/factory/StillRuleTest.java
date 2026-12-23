@@ -2,6 +2,7 @@ package com.goodoldtimes.forestry.factory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.goodoldtimes.forestry.energy.BiogasEngineRule.Tank;
@@ -18,7 +19,11 @@ class StillRuleTest {
 	private static final String WATER_BUCKET = "minecraft:water_bucket";
 	private static final String CAN = "good-old-times:forestry_can";
 	private static final String BIOFUEL_CAN = "good-old-times:forestry_can_biofuel";
+	/** Containers {@link LiquidContainers} does not list. */
+	private static final String BIOMASS_FLASK = "test:biomass_flask";
+	private static final String WATER_CELL = "test:water_cell";
 	private static final Map<String, String> FILLED = Map.of(
+			BIOMASS_FLASK, BIOMASS, WATER_CELL, WATER,
 			BIOMASS_BUCKET, BIOMASS, WATER_BUCKET, WATER, BIOFUEL_CAN, BIOFUEL);
 	private static final StillRule.Recipe RECIPE = new StillRule.Recipe(BIOMASS, 10, BIOFUEL, 3, 100);
 
@@ -38,8 +43,8 @@ class StillRuleTest {
 		}
 
 		@Override
-		public String fluidOf(String item) {
-			return FILLED.get(item);
+		public String fluidIn(int slot) {
+			return items[slot] == null ? null : FILLED.get(items[slot]);
 		}
 
 		@Override
@@ -176,11 +181,30 @@ class StillRuleTest {
 	}
 
 	@Test
+	void aContainerOutsideTheTablePoursOnlyAnInput() {
+		assertNull(LiquidContainers.byFilled(BIOMASS_FLASK));
+		host.put(StillRule.SLOT_FILLED_INPUT, WATER_CELL, 1);
+		rule.update();
+		assertEquals(0, rule.resourceTank().amount());
+		assertEquals(WATER_CELL, host.items[StillRule.SLOT_FILLED_INPUT]);
+		host.put(StillRule.SLOT_FILLED_INPUT, BIOMASS_FLASK, 1);
+		rule.update();
+		assertEquals(1000, rule.resourceTank().amount());
+		assertEquals(BIOMASS, rule.resourceTank().fluid());
+		assertEquals(StillRule.SLOT_FILLED_INPUT, slotFor(BIOMASS_FLASK));
+		assertEquals(StillRule.NO_SLOT, slotFor(WATER_CELL));
+	}
+
+	private int slotFor(String item) {
+		return rule.slotFor(item, FILLED.get(item));
+	}
+
+	@Test
 	void automationSortsItemsToTheirSlots() {
-		assertEquals(StillRule.SLOT_FILLED_INPUT, rule.slotFor(BIOMASS_BUCKET));
-		assertEquals(StillRule.SLOT_CAN_INPUT, rule.slotFor(CAN));
-		assertEquals(StillRule.NO_SLOT, rule.slotFor(WATER_BUCKET));
-		assertEquals(StillRule.NO_SLOT, rule.slotFor("minecraft:stone"));
+		assertEquals(StillRule.SLOT_FILLED_INPUT, slotFor(BIOMASS_BUCKET));
+		assertEquals(StillRule.SLOT_CAN_INPUT, slotFor(CAN));
+		assertEquals(StillRule.NO_SLOT, slotFor(WATER_BUCKET));
+		assertEquals(StillRule.NO_SLOT, slotFor("minecraft:stone"));
 		for (int slot = 0; slot < StillRule.SLOTS; slot++) {
 			assertEquals(slot == 0, StillRule.canExtract(slot));
 		}
