@@ -21,3 +21,7 @@ Cada linha: textura (caminho sob `textures/`) e o motivo. As telas (`gui/`) são
 - `block/oil_flow.png`: animado no jogo
 - `block/fuel_still.png`: animado no jogo
 - `block/fuel_flow.png`: animado no jogo
+
+## buildcraft_transport (`tools/textures/buildcraft_transport.py`)
+
+Nenhuma: canos, brilho de energia e vedante são sprites originais.
