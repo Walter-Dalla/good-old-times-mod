@@ -34,7 +34,7 @@ DEFAULT_REFERENCE = ROOT / ".reference/ftb-retro"
 
 WHOLE = "whole"
 
-# Archives, relative to <reference>/original/mods/.
+# Archives (or loose mod folders), relative to <reference>/original/mods/.
 BC_CORE = "buildcraft-client-A-core-3.1.5.zip"
 IC2 = "industrialcraft-2-client_1.95b.jar"
 FORESTRY = "forestry-client-A-1.4.4.5-FTB.jar"
@@ -43,6 +43,7 @@ RP_WORLD = "RedPowerWorld-2.0pr5b2.zip"
 RP_CORE = "RedPowerCore-2.0pr5b2.zip"
 RP_LIGHTING = "RedPowerLighting-2.0pr5b2.zip"
 LOGISTICS = "LogisticsPipes-BC3-0.2.5B.zip"
+PORTALGUN = "portalgun"  # a loose folder, not an archive
 
 # Entries inside the archives.
 _BC = "net/minecraft/src/buildcraft/"
@@ -66,6 +67,7 @@ _LP = "net/minecraft/src/buildcraft/krapht/gui/"
 _LP_PIPES = "net/minecraft/src/buildcraft/logisticspipes/"
 LOGISTICS_ITEMS = (LOGISTICS, _LP + "item_textures.png")
 LOGISTICS_TRIGGERS = (LOGISTICS, _LP + "actiontriggers_textures.png")
+PORTALGUN_BLOCKS = (PORTALGUN, "portalgun/blocks.png")
 
 # EnderStorage colour order (the wool order), index 0..15.
 ENDER_COLOURS = (
@@ -684,6 +686,10 @@ _LOGISTICS_SCREENS = {
 for _name, _entry in _LOGISTICS_SCREENS.items():
     SPRITES[f"gui/container/{_name}.png"] = _whole(LOGISTICS, _entry)
 
+# Portal Gun: the rim drawn over the view through a linked portal (Portal_TileEntityPortalRenderer).
+SPRITES["entity/portalgun/portal_rim_top.png"] = _tile(PORTALGUN_BLOCKS, 3)
+SPRITES["entity/portalgun/portal_rim_bottom.png"] = _tile(PORTALGUN_BLOCKS, 4)
+
 
 # ---------------------------------------------------------------- PNG reading
 
@@ -787,7 +793,7 @@ def encode(rows):
 # ---------------------------------------------------------------- cutting
 
 class Sources:
-    """Reads archive entries once; decodes each atlas once."""
+    """Reads the entries of archives and loose mod folders once; decodes each atlas once."""
 
     def __init__(self, reference):
         self.mods = Path(reference) / "original/mods"
@@ -798,9 +804,13 @@ class Sources:
     def entry(self, archive, entry):
         key = (archive, entry)
         if key not in self.entries:
-            if archive not in self.archives:
-                self.archives[archive] = zipfile.ZipFile(self.mods / archive)
-            self.entries[key] = self.archives[archive].read(entry)
+            source = self.mods / archive
+            if source.is_dir():
+                self.entries[key] = (source / entry).read_bytes()
+            else:
+                if archive not in self.archives:
+                    self.archives[archive] = zipfile.ZipFile(source)
+                self.entries[key] = self.archives[archive].read(entry)
         return self.entries[key]
 
     def tile(self, archive, entry, index):
