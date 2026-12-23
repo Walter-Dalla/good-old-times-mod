@@ -43,4 +43,4 @@ As 29 usam as varetas originais (`block/crop/stick.png`, cortada da folha) com u
 ## Observação sobre faces iguais
 
 - BatBox, MFE, MFSU e os três transformadores: a folha original desenha a face ligada igual à desligada, então os arquivos `_active` são o mesmo tile do arquivo sem sufixo.
-- O mesmo vale para o minerador, o teletransportador e o magnetizador (arquivos `_active`), e o luminário aceso usa o tile do apagado (S3).
+- O mesmo vale para o minerador e o teletransportador (arquivos `_active`), e o luminário aceso usa o tile do apagado (S3).
