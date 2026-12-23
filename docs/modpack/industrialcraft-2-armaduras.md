@@ -28,17 +28,31 @@ Peças que guardam EU e gastam carga no lugar de durabilidade (`R/ic2/common/Ite
 
 As quatro frações somam 1: um traje completo de razão 1 segura o golpe inteiro.
 
-**Limite pela carga.** Uma peça segura no máximo carga ÷ EU por dano pontos (divisão inteira). Peça com 0 EU por dano (as mochilas) não segura nada.
+**Limite pela carga.** O limite da peça é carga ÷ EU por dano (divisão inteira), comparado com o golpe × 25: ela segura no máximo limite ÷ 25 pontos. Peça com 0 EU por dano (as mochilas) não segura nada.
 
 **Gasto.** O que a peça segurou vira dano da peça: a parte inteira dos pontos seguros, no mínimo 1 quando segurou alguma coisa. A peça gasta esse dano × EU por dano, mesmo além do limite de transferência; se a carga não bastar, gasta o que tiver.
 
-**Pontos de armadura mostrados.** round(20 × fração × razão): 3, 8, 6 e 3 num traje nano. Eles são o atributo de armadura da peça (a barra de armadura os mostra), mas o passo de armadura do jogo não os conta: o gancho tira da armadura usada na conta do jogo os pontos mostrados pelas peças do IC2, para que o mesmo golpe não seja reduzido duas vezes. Um traje nano vazio, com 20 pontos na barra, deixa passar o golpe inteiro.
+**Pontos de armadura mostrados.** round(20 × fração × razão): 3, 8, 6 e 3 num traje nano. São o atributo de armadura da peça e servem só para a barra: o passo abaixo usa a parte da peça, não esses pontos. Um traje nano vazio, com 20 pontos na barra, deixa passar o golpe inteiro.
 
-**Combinação das peças.** A 1.2.5 juntava as peças no passo de armadura do Forge (`.reference/ftb-retro/decompiled-named/minecraft-1.2.5-forge/forge/ArmorProperties.java`), que não estava na referência quando esta regra foi escrita. **O que segue diverge do original** no limite pela carga, nas fontes de dano e na soma com a armadura comum; correção pendente (P-081). O que vale aqui: cada peça segura min(golpe × parte, limite); se as partes de um traje somarem mais que 1 (o traje quântico soma 1,04), cada parte é dividida pela soma, para que o traje não segure mais que o golpe. O resto do golpe segue para o passo de armadura do jogo. **Gancho de dano.** O passo das peças do IC2 roda dentro do passo de armadura do jogo, antes da conta do jogo (`Ic2ArmorDamage`, chamado pelo mixin `LivingEntityDamageMixin`), para qualquer criatura que vista as peças. Vale a regra do jogo (no original, a armadura elétrica do jogador segurava também essas fontes; P-081): as fontes da etiqueta `#minecraft:bypasses_armor` (dano genérico, queda, fogo, afogamento, fome, magia, vazio e as demais) passam direto pela armadura elétrica. A exceção são as botas de borracha, que agem justamente na queda (as fontes da etiqueta `#minecraft:is_fall`). Nenhuma peça do IC2 é gasta pelo passo do jogo (o desgaste do jogo fica desligado nelas).
+**Combinação das peças.** Quem veste ao menos uma peça do IC2 com lugar próprio no passo (`Ic2ArmorDamage.Absorbing`: as peças elétricas, mochilas incluídas, e as botas de borracha) passa pelo passo de armadura do Forge do modpack (`.reference/ftb-retro/decompiled-named/minecraft-1.2.5-forge/forge/ArmorProperties.java`), escrito em `ArmorRule.apply`:
+
+1. O golpe é contado em vinte e cinco avos de ponto (golpe × 25). Cada peça entra com uma prioridade, a parte que segura e um limite.
+2. As peças agem por prioridade, a maior primeiro; cada nível de prioridade segura a sua parte do que o nível anterior deixou. As botas de borracha têm prioridade 10 numa queda; todas as outras peças, 0.
+3. Dentro de um nível, se as partes somam mais que 1 (o traje quântico soma 1,04), cada uma é dividida pela soma. Uma parte que passa do limite da peça é cortada nele, e as peças seguintes do nível voltam a dividir pela soma nova só se ela ainda passar de 1.
+4. A peça que segurou alguma coisa se gasta em max(1, parte inteira dos pontos seguros).
+
+Exemplo: um golpe de 10 num peitoral nano com 1000 EU. O limite é 1000 ÷ 40 = 25, e a parte seria 0,40 × 250 = 100; o peitoral segura 25, isto é, 1 ponto, gasta 40 EU e passam 9. Com a carga cheia (limite 2500) ele segura 4 e passam 6.
+
+- **Fontes de dano.** A armadura elétrica segura toda fonte, gastando carga: golpes, queda, fogo, afogamento, fome, magia e vazio, inclusive as da etiqueta `#minecraft:bypasses_armor`. As botas de borracha só agem na queda (`#minecraft:is_fall`).
+- **Armaduras comuns.** Com uma peça do IC2 vestida, cada outra peça de armadura entra no mesmo passo com prioridade 0, parte = os seus pontos de armadura ÷ 25 e limite = durabilidade restante + 1, e perde a durabilidade do item 4; a dureza e a conta de armadura do jogo não valem nesse golpe (dono, D5, 2026-12-22). As fontes de `#minecraft:bypasses_armor` passam por elas. Um capacete nano carregado e um peitoral de ferro (6 pontos) seguram 1,5 e 2,4 de um golpe de 10, e passam 6,1. Sem peça do IC2 vestida, o passo é o do jogo, sem mudança.
+- **Quem veste.** Qualquer criatura, não só o jogador (dono, D6, 2026-12-22).
+- **Resto da divisão.** A 1.2.5 tinha vida em pontos inteiros: devolvia só a parte inteira do dano e guardava o resto da divisão por 25 para somar ao golpe seguinte. Aqui o resto não é guardado: o que sobra do golpe passa com a fração, porque a vida de hoje aceita frações (dono, 2026-12-22).
+
+**No jogo.** O passo roda no lugar do passo de armadura do jogo (`Ic2ArmorDamage`, chamado pelo mixin `LivingEntityDamageMixin`); encantamentos e efeitos de proteção agem depois, como no jogo. `tools/oracle/run.sh armor <pasta vazia>` compara `ArmorRule.apply` com os métodos do original em cinco milhões de trajes sorteados.
 
 ## Traje nano
 
-Capacete, peitoral, calças e botas: 100000 EU, limite de transferência 160, nível 2, razão 1,0, 40 EU por dano. São armadura de metal. Carregado, o traje segura um golpe inteiro: um golpe de 10 pontos gasta 1 × 40 do capacete (1,5 pontos seguros), 4 × 40 do peitoral, 3 × 40 das calças e 1 × 40 das botas.
+Capacete, peitoral, calças e botas: 100000 EU, limite de transferência 160, nível 2, razão 1,0, 40 EU por dano. São armadura de metal. Carregado, o traje segura um golpe inteiro: um golpe de 10 pontos gasta 1 × 40 do capacete (1,5 pontos seguros), 4 × 40 do peitoral, 3 × 40 das calças e 1 × 40 das botas. Com a carga cheia, cada peça segura no máximo 2500 ÷ 25 = 100 pontos de um golpe: o traje segura inteiro um golpe de até 250 (o peitoral chega aos 100); de um golpe de 260 passam 4.
 
 ## Traje quântico
 
@@ -54,7 +68,7 @@ Os efeitos rodam uma vez por tick para cada jogador, na ordem capacete, peitoral
 - **Botas, recarga do pulo.** A carga do pulo começa em 1. No chão, com 1000 EU e carga do pulo abaixo de 1, ela volta a 1 e gasta 1000.
 - **Botas, pulo.** Subindo ou parado na vertical (velocidade vertical ≥ 0), fora da água e com carga do pulo acima de 0: com pular e Boost apertados, se a carga do pulo é 1 multiplica as velocidades x e z por 3,5; depois soma carga do pulo × 0,3 à velocidade vertical e multiplica a carga do pulo por 0,75. Sem as duas teclas, uma carga do pulo abaixo de 1 vai a 0 (o pulo acaba até tocar o chão de novo).
 - **Botas, velocidade máxima.** As velocidades x e z positivas ficam no máximo 6 blocos por tick; as negativas não têm teto (como no original).
-- **Botas, queda** (`absorbFalling`). Com 1000 EU: enquanto a distância de queda é pelo menos 1, cada tick tira 1 dela e guarda 1 numa reserva de queda do jogador; na água a reserva volta a 0. Ao tocar o chão, se a reserva for pelo menos 3 e o dano que ela daria, ⌈reserva − 3⌉, passar de 8, gasta 1000 EU; a reserva volta a 0 de qualquer forma. Sem 1000 EU a reserva volta a 0 e a queda não é tocada. O dano de queda do jogo é calculado com a distância que sobrou.
+- **Botas, queda** (`absorbFalling`). Com 1000 EU: enquanto a distância de queda é pelo menos 1, cada tick tira 1 dela e guarda 1 numa reserva de queda do jogador; na água a reserva volta a 0. Ao tocar o chão, se a reserva for pelo menos 3 e o dano que ela daria, ⌈reserva − 3⌉, passar de 8, gasta 1000 EU; a reserva volta a 0 de qualquer forma. Sem 1000 EU a reserva volta a 0 e a queda não é tocada. O dano de queda do jogo é calculado com a distância que sobrou, e as peças vestidas ainda seguram a parte delas desse dano (§ Combinação das peças).
 
 O estado de cada jogador (contador das calças, carga do pulo, reserva de queda) vive enquanto o jogador está no servidor; o original guardava em mapas estáticos que nunca esvaziavam, aqui quem chama descarta o estado.
 
