@@ -1,10 +1,13 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import com.goodoldtimes.buildcraft.FactoryMachine;
 import com.goodoldtimes.forestry.BeeData;
+import com.goodoldtimes.forestry.BeeTracker;
 import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.apiculture.Genome;
 
@@ -29,6 +32,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -118,6 +122,47 @@ public class ForestryHiveGameTests {
 		ItemStack damaged = ItemStack.CODEC.parse(ops, saved).resultOrPartial().orElse(ItemStack.EMPTY);
 		check(helper, damaged.is(ForestryBees.QUEEN), "a stack with an unknown species is lost: " + damaged);
 		check(helper, !damaged.has(ForestryBees.BEE), "unknown species kept " + damaged.get(ForestryBees.BEE));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void trackerSurvivesSaveAndLoad(GameTestHelper helper) {
+		RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, helper.getLevel().registryAccess());
+		Genome forest = Genome.template("forest");
+		List<String> halves = new ArrayList<>(Genome.template("meadows").asText());
+		halves.set(1, "leporine");
+		BeeTracker tracker = new BeeTracker();
+		tracker.registerQueen(Genome.template("noble"));
+		check(helper, tracker.speciesSeen() == 0 && tracker.queens() == 1 && tracker.isDirty(), "a queen shows no species: " + tracker.species());
+		tracker.registerPrincess(forest);
+		tracker.registerDrone(forest);
+		tracker.registerDrone(Genome.fromText(halves));
+		tracker.registerMutation("common_a");
+		checkRecord(helper, tracker);
+
+		CompoundTag saved = (CompoundTag) BeeTracker.CODEC.encodeStart(ops, tracker).getOrThrow();
+		checkRecord(helper, BeeTracker.CODEC.parse(ops, saved).getOrThrow());
+
+		saved.getListOrEmpty("species").add(StringTag.valueOf("bumble"));
+		saved.getListOrEmpty("mutations").add(StringTag.valueOf("bumble_a"));
+		checkRecord(helper, BeeTracker.CODEC.parse(ops, saved).getOrThrow());
+		helper.succeed();
+	}
+
+	/** Forest and meadows also make the leporine, so she is known with the common one; she does not count for the total. */
+	private static void checkRecord(GameTestHelper helper, BeeTracker tracker) {
+		check(helper, tracker.queens() == 1 && tracker.princesses() == 1 && tracker.drones() == 2,
+				"counts " + tracker.queens() + " " + tracker.princesses() + " " + tracker.drones());
+		check(helper, tracker.species().equals(Set.of("forest", "meadows", "leporine")), "species " + tracker.species());
+		check(helper, tracker.speciesSeen() == 3 && tracker.speciesCounted() == 2, "counted " + tracker.speciesCounted());
+		check(helper, tracker.mutations().equals(Set.of("common_a", "leporine_a")), "mutations " + tracker.mutations());
+	}
+
+	/** The Nether has the record of the overworld. */
+	@GameTest
+	public void everyDimensionHasTheSameTracker(GameTestHelper helper) {
+		BeeTracker tracker = BeeTracker.get(helper.getLevel());
+		check(helper, tracker == BeeTracker.get(helper.getLevel().getServer().getLevel(Level.NETHER)), "another record in the Nether");
 		helper.succeed();
 	}
 
