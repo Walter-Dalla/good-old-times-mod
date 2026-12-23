@@ -16,6 +16,12 @@ final class Faults {
 				.map(p -> new Piece(p.priority(), p.share(), (int) Math.min(Integer.MAX_VALUE, p.max() * 25L))).toList());
 	}
 
+	/** The limit one 25th of a point too high: the smallest mistake, mostly seen in what is left. */
+	static Result limitOneOff(double hit, List<Piece> pieces) {
+		return ArmorRule.apply(hit, pieces.stream()
+				.map(p -> new Piece(p.priority(), p.share(), p.max() == Integer.MAX_VALUE ? p.max() : p.max() + 1)).toList());
+	}
+
 	/** The lower priority takes its part first. */
 	static Result levelsBackwards(double hit, List<Piece> pieces) {
 		return ArmorRule.apply(hit, pieces.stream().map(p -> new Piece(-p.priority(), p.share(), p.max())).toList());

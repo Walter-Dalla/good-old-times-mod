@@ -46,13 +46,18 @@ case "$name" in
   armor)
     compile case "$cases/$name/slice.py" "$cases/$name"/*.java "$root/src/main/java/com/goodoldtimes/ic2/item/ArmorRule.java"
     if [ "${args[*]-}" = --faults ]; then
-      for fault in 1 2 3; do
-        status=0
-        out="$(run case Compare --fault "$fault")" || status=$?
-        echo "fault $fault: $(tail -n 1 <<<"$out")"
-        # 1 with a count is a caught fault; a crash exits 1 too, with no count.
-        [ "$status" = 1 ] && [[ "$out" == *cases=*differences=* ]] || { echo "oracle: fault $fault was not caught" >&2; exit 1; }
+      for fault in 1 2 3 4; do
+        { status=0; run case Compare --fault "$fault" >"$work/fault-$fault.txt" || status=$?; echo "exit=$status" >>"$work/fault-$fault.txt"; } &
       done
+      wait
+      missed=0
+      for fault in 1 2 3 4; do
+        out="$(<"$work/fault-$fault.txt")"
+        echo "fault $fault: $(grep '^cases=' <<<"$out"), in what is left alone $(sed -n 's/^differences in what is left alone.*: //p' <<<"$out")"
+        # Caught = exit 1 with a count (a crash has none), and seen also where only what is left differs.
+        [[ "$out" == *cases=*exit=1 && "$out" != *"equal wear: 0"* ]] || { echo "oracle: fault $fault was not caught" >&2; missed=1; }
+      done
+      exit "$missed"
     else
       run case Compare ${args[@]+"${args[@]}"}
     fi

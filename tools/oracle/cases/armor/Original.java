@@ -39,7 +39,7 @@ final class Original {
 	}
 
 	/** Null for a suit on which the original never ends. */
-	static Outcome apply(int hit, List<ArmorRule.Piece> pieces) {
+	static Outcome apply(double hit, List<ArmorRule.Piece> pieces) {
 		MobEntity wearer = new MobEntity();
 		Worn[] worn = pieces.stream().map(Worn::new).toArray(Worn[]::new);
 		ItemStack[] inventory = new ItemStack[worn.length];
