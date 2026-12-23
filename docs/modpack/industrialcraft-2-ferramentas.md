@@ -163,6 +163,8 @@ A chave comum **sempre** paga: com menos de 10 usos ela ainda tira o bloco e se 
 
 Como nenhuma máquina nem gerador do IC2 gira, a chave num deles sempre tenta tirar. As três máquinas do Advanced Machines giram só entre as faces horizontais: clicar em cima, embaixo ou na face atual tira a máquina. Num armazenamento ou transformador, clicar na face atual (a de saída) tira o bloco.
 
+No cofre e na máquina de troca, o braço só balança quando a chave age: o jogo do jogador não sabe de quem é o bloco e espera a resposta do mundo. No cofre de outro jogador a chave não faz nada, e o clique segue para o cofre, que recusa o estranho.
+
 Um terraformador com planta dentro é exceção: a chave tira a planta, não o bloco, pelo preço de um giro (`industrialcraft-2-terraformador.md` § Planta).
 
 ## Alicate

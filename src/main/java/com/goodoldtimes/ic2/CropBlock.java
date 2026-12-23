@@ -13,6 +13,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -54,6 +55,8 @@ public class CropBlock extends BaseEntityBlock {
 	private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 15.0, 16.0);
 	/** How a pricking sweet berry slows what is inside it: the game's sweet berry bush. */
 	private static final Vec3 BERRY_SLOW = new Vec3(0.8, 0.75, 0.8);
+	/** The movement in a tick, along x or z, from which that bush pricks. */
+	private static final double BERRY_PRICK_MOVEMENT = 0.003F;
 
 	public CropBlock(Properties properties) {
 		super(properties);
@@ -154,18 +157,31 @@ public class CropBlock extends BaseEntityBlock {
 	}
 
 	/**
-	 * Something walking through the plant may trample it (or be pricked by it). A sweet berry big
-	 * enough to prick also slows a living thing inside it, as the bush does, on both sides.
+	 * Something walking through the plant may trample it. A sweet berry big enough to prick, which
+	 * nothing tramples, acts as the game's bush: foxes and bees pass free, any other living thing is
+	 * slowed, on both sides, and is pricked only while it moves.
 	 */
 	@Override
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier,
 			boolean isPrecise) {
-		if (entity instanceof LivingEntity && ModernCropSpecies.pricks(shown(state))) {
+		if (ModernCropSpecies.pricks(shown(state))) {
+			if (!(entity instanceof LivingEntity) || entity.is(EntityTypes.FOX) || entity.is(EntityTypes.BEE)) {
+				return;
+			}
 			entity.makeStuckInBlock(state, BERRY_SLOW);
+			if (!movedEnoughToBePricked(entity)) {
+				return;
+			}
 		}
 		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CropBlockEntity stick) {
 			stick.walkedThrough(entity);
 		}
+	}
+
+	/** Whether {@code entity} moved sideways since the last tick as much as the bush asks for. */
+	private static boolean movedEnoughToBePricked(Entity entity) {
+		Vec3 movement = entity.isClientAuthoritative() ? entity.getKnownMovement() : entity.oldPosition().subtract(entity.position());
+		return Math.abs(movement.x()) >= BERRY_PRICK_MOVEMENT || Math.abs(movement.z()) >= BERRY_PRICK_MOVEMENT;
 	}
 
 	@Override
