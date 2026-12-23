@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "down": "good-old-times:block/water_mill_side_active",
-    "east": "good-old-times:block/water_mill_side_active",
-    "north": "good-old-times:block/water_mill_front_active",
-    "particle": "good-old-times:block/water_mill_side_active",
-    "south": "good-old-times:block/water_mill_side_active",
-    "up": "good-old-times:block/water_mill_side_active",
-    "west": "good-old-times:block/water_mill_side_active"
+    "down": "good-old-times:block/water_mill_bottom",
+    "east": "good-old-times:block/water_mill_side",
+    "north": "good-old-times:block/water_mill_side",
+    "particle": "good-old-times:block/water_mill_side",
+    "south": "good-old-times:block/water_mill_side",
+    "up": "good-old-times:block/water_mill_top",
+    "west": "good-old-times:block/water_mill_side"
   }
 }

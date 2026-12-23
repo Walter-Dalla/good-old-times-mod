@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.google.gson.JsonArray;
@@ -87,21 +88,31 @@ class Ic2GeneratorsDataTest {
 		}
 	}
 
-	/** The front on the north face, the side on the others (the solar panel's cells on top), the lit look with the active pair. */
-	@ParameterizedTest
-	@MethodSource("generators")
-	void modelsPutTheFrontNorth(String id, String drop, String english, String portuguese) throws IOException {
-		for (String look : List.of("", "_active")) {
-			JsonObject model = read(ASSETS.resolve("models/block/" + id + look + ".json"));
-			assertEquals("minecraft:block/cube", model.get("parent").getAsString(), id + look);
-			JsonObject textures = model.getAsJsonObject("textures");
-			assertEquals(NS + "block/" + id + "_front" + look, textures.get("north").getAsString(), id + look);
-			for (String face : List.of("south", "east", "west", "down")) {
-				assertEquals(NS + "block/" + id + "_side" + look, textures.get(face).getAsString(), id + look + " " + face);
-			}
-			String top = id.equals("ic2_solar_panel") ? NS + "block/ic2_solar_panel_top" : NS + "block/" + id + "_side" + look;
-			assertEquals(top, textures.get("up").getAsString(), id + look + " up");
+	/** Asserts the texture of each face of a model whose front looks north; {@code faces} as down, up, south, north, west, east. */
+	private static void assertFaces(String id, String look, String faces) throws IOException {
+		JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
+		String[] names = faces.split(" ");
+		List<String> sides = List.of("down", "up", "south", "north", "west", "east");
+		assertEquals(sides.size(), names.length, faces);
+		for (int i = 0; i < names.length; i++) {
+			assertEquals(NS + "block/" + id + "_" + names[i], textures.get(sides.get(i)).getAsString(), id + look + " " + sides.get(i));
 		}
+	}
+
+	/**
+	 * The tiles of the original sheet, one per face (down, up, south, north, west, east), idle and lit;
+	 * the item shows the idle cube.
+	 */
+	@ParameterizedTest
+	@CsvSource({
+		"ic2_generator, bottom top side front side side, bottom top side front_on side side",
+		"geothermal_generator, bottom top side front side side, bottom top side front_on side side",
+		"water_mill, bottom top side side side side, bottom top side side side side",
+		"ic2_solar_panel, bottom top side side side side, bottom top side side side side",
+		"wind_mill, bottom top front front side side, bottom top front front side side"})
+	void generatorHasATextureForEachFace(String id, String idle, String lit) throws IOException {
+		assertFaces(id, "", idle);
+		assertFaces(id, "_active", lit);
 		JsonObject item = read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model");
 		assertEquals(NS + "block/" + id, item.get("model").getAsString(), id);
 	}
