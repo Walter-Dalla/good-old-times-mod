@@ -46,7 +46,7 @@ Ao pegar do chão um item que uma mochila aceita:
 
 **Dentro de uma mochila:** primeiro enchem **todas** as pilhas iguais; só o resto ocupa o primeiro espaço vazio (`ItemBackpack.java:274-305`).
 
-**Bolsa do apicultor:** segue a mesma regra, mas é outra a tela que a impede de guardar: a da própria bolsa ou a do baú do apicultor (`PickupHandler.java:19-34`). Com a bolsa aberta, um minério ainda vai para a mochila do minerador; com a do minerador aberta, uma abelha ainda vai para a bolsa.
+**Bolsa do apicultor:** segue a mesma regra, menos o passo de completar antes as pilhas do jogador (`PickupHandler.java:19-34`; sem efeito visível, porque uma abelha não empilha), mas é outra a tela que a impede de guardar: a da própria bolsa ou a do baú do apicultor (`PickupHandler.java:19-34`). Com a bolsa aberta, um minério ainda vai para a mochila do minerador; com a do minerador aberta, uma abelha ainda vai para a bolsa.
 
 **Espaços do jogador:** para encher pilhas, aqui e no reabastecimento, contam os 36 espaços e depois os 4 da armadura (`PlayerInventory.java:13-14, 340-342`). Os da armadura não fazem diferença na prática: nenhuma mochila aceita algo que se vista e empilhe.
 
@@ -111,8 +111,8 @@ Usar a mochila sem agachar abre a tela (`ItemBackpack.java:53-55`).
 
 - **Aceitação por etiqueta** (decisão do dono, 2026-12-22): cada mochila aceita os itens da lista original, e as do minerador e do silvicultor também as famílias de hoje (minérios, gemas, barras, metais brutos, troncos, mudas, folhas e flores), inclusive itens que não existiam na 1.2.5.
 - **A tela segue sempre a regra do jogo solo.** Num servidor, o original deixava entrar qualquer item que não fosse uma mochila (`ContainerBackpack.java:40-46`) e jogava no chão ao fechar o que ela não aceitava.
-- **Pilhas com dados diferentes não se juntam.** O original comparava só o item e a variação (`ItemStack.java:254-256` da 1.2.5), e juntar duas pilhas apagava os dados de uma delas, como um nome ou um encantamento. Aqui só se juntam pilhas iguais em tudo.
-- A mão secundária não existia na 1.2.5. A pilha que está nela não é enchida pela mochila.
+- **Pilhas com dados diferentes não se juntam.** O original comparava só o item e a variação (`ItemStack.java:254-256` da 1.2.5), e juntar duas pilhas apagava os dados de uma delas, como um nome ou um encantamento. Aqui só se juntam pilhas iguais em tudo (decisão da execução `forestry-finish`, 2026-12-23).
+- A mão secundária não existia na 1.2.5. A pilha que está nela não é enchida pela mochila (decisão da execução `forestry-finish`, 2026-12-23, a confirmar pelo dono).
 
 ## Manias mantidas
 
