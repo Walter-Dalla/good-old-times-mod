@@ -15,9 +15,8 @@ import net.minecraft.world.entity.player.Inventory;
  * the player's inventory. The slots and their click rule are the menu's; the screen only draws
  * the panel and the labels.
  * <p>
- * The panel is {@code gui/container/diamond_transport_pipe.png}, drawn by
- * {@code tools/textures/buildcraft_transport.py} with the slot positions of {@link DiamondPipeMenu}:
- * change the three together.
+ * The panel {@code gui/container/diamond_transport_pipe.png} is the original one: it draws the frames
+ * where {@link DiamondPipeMenu} has its slots.
  */
 public class DiamondPipeScreen extends AbstractContainerScreen<DiamondPipeMenu> {
 	private static final Identifier BACKGROUND = GoodOldTimes.id("textures/gui/container/diamond_transport_pipe.png");

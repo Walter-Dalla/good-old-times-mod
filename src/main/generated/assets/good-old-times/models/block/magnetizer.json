@@ -1,7 +1,8 @@
 {
-  "parent": "minecraft:block/cube_column",
+  "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "end": "good-old-times:block/magnetizer_top",
-    "side": "good-old-times:block/magnetizer_side"
+    "bottom": "good-old-times:block/magnetizer_bottom",
+    "side": "good-old-times:block/magnetizer_side",
+    "top": "good-old-times:block/magnetizer_top"
   }
 }

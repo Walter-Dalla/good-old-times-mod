@@ -3,11 +3,14 @@ package com.goodoldtimes.ic2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
@@ -111,8 +114,8 @@ class Ic2CropsDataTest {
 
 	/**
 	 * The crop-matron: the 1.95b recipe (circuit, chest, circuit / stick, casing, stick / three
-	 * sticks), a machine casing as loot, one cube turned four ways with its two textures, and its
-	 * screen texture.
+	 * sticks), a machine casing as loot, one cube turned four ways with its own top and
+	 * bottom, which do not turn, and its screen texture.
 	 */
 	@Test
 	void cropmatronRecipeLootAndModelsAreWritten() throws IOException {
@@ -133,16 +136,21 @@ class Ic2CropsDataTest {
 		assertEquals("minecraft:block/cube", model.get("parent").getAsString());
 		JsonObject textures = model.getAsJsonObject("textures");
 		assertEquals("good-old-times:block/cropmatron_front", textures.get("north").getAsString());
-		for (String face : new String[] {"south", "east", "west", "up", "down"}) {
+		assertEquals("good-old-times:block/cropmatron_top", textures.get("up").getAsString());
+		assertEquals("good-old-times:block/cropmatron_bottom", textures.get("down").getAsString());
+		for (String face : new String[] {"south", "east", "west"}) {
 			assertEquals("good-old-times:block/cropmatron_side", textures.get(face).getAsString(), face);
 		}
-		for (String texture : new String[] {"block/cropmatron_front", "block/cropmatron_side", "gui/container/cropmatron"}) {
-			assertTrue(Files.isRegularFile(TEXTURES.resolve(texture + ".png")), "missing texture " + texture);
+		for (String face : new String[] {"front", "side", "top", "bottom"}) {
+			BufferedImage image = ImageIO.read(TEXTURES.resolve("block/cropmatron_" + face + ".png").toFile());
+			assertEquals("16x16", image.getWidth() + "x" + image.getHeight(), face);
 		}
+		assertTrue(Files.isRegularFile(TEXTURES.resolve("gui/container/cropmatron.png")), "missing screen texture");
 		JsonObject variants = read(ASSETS.resolve("blockstates/cropmatron.json")).getAsJsonObject("variants");
 		assertEquals(8, variants.size(), "states of the crop-matron");
 		for (String state : variants.keySet()) {
 			assertEquals("good-old-times:block/cropmatron", variants.getAsJsonObject(state).get("model").getAsString(), state);
+			assertTrue(variants.getAsJsonObject(state).get("uvlock").getAsBoolean(), state + " turns its top");
 		}
 		assertTrue(Files.isRegularFile(ASSETS.resolve("items/cropmatron.json")), "missing item model");
 	}

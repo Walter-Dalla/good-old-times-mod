@@ -1,12 +1,10 @@
-"""Textures of IndustrialCraft 2's EU network: the storage screen, and the
-surfaces other modules build on.
+"""The surfaces of IndustrialCraft 2 other modules build on: casing, lamp and charge bar.
 
-The cables, the storage blocks and the transformers are cut from the original
-sheets (tools/tables/sprites/texb.json).
+The cables, the storage blocks, the transformers and the storage screen are the
+original sprites (tools/tables/sprites/texb.json, guib.json).
 """
 
 from textures import Canvas, grain, shade
-from textures.ironchests import SLOT_DARK, SLOT_LIGHT, chest_screen, slot_frame, slot_positions
 
 # ------------------------------------------------ casing and lamp, used by other modules
 
@@ -51,18 +49,7 @@ def indicator(c, lamp):
     c.hline(7, 8, 13, lamp)
 
 
-# ------------------------------------------------ IC2: storage screen
-
-# The screen of BatBox, MFE and MFSU: 176 x 166 used at the top left of a
-# 256 x 256 sheet. The panel and the player inventory are the chest screen's
-# with no chest slots (items from (8, 84), hotbar from (8, 142)); the screen
-# class of the storage lane uses these coordinates, so change both together.
-STORAGE_SCREEN = (176, 166)
-STORAGE_SLOTS = ((56, 17), (56, 53))
-CHARGE_INSIDE = (79, 34, 24, 16)  # x, y, width, height of the empty bar's inside
-CHARGE_FILLED = (176, 14, 25, 16)  # the filled bar, blitted over the inside from the left
-CHARGE_EMPTY = (44, 44, 48)
-CHARGE_FULL = (88, 204, 255)
+# ------------------------------------------------ charge bar, used by other modules
 
 
 def charge_cells(c, x, y, w, h, color):
@@ -75,25 +62,4 @@ def charge_cells(c, x, y, w, h, color):
             c.set(x + xx, y + yy, shade(color, amount + cell))
 
 
-def storage_screen():
-    width, height = STORAGE_SCREEN
-    assert slot_positions(0, 0, width, height)[0] == (8, 84), "the chest screen's inventory moved"
-    c = chest_screen(0, 0, width, height)
-    for x, y in STORAGE_SLOTS:
-        slot_frame(c, x, y)
-    x, y, w, h = CHARGE_INSIDE
-    c.hline(x - 1, x + w - 1, y - 1, SLOT_DARK)
-    c.vline(x - 1, y - 1, y + h - 1, SLOT_DARK)
-    c.hline(x, x + w, y + h, SLOT_LIGHT)
-    c.vline(x + w, y, y + h, SLOT_LIGHT)
-    for yy in range(y, y + h):
-        c.hline(x, x + w - 1, yy, CHARGE_EMPTY)
-    for xx in range(x + 3, x + w, 4):
-        c.vline(xx, y, y + h - 1, shade(CHARGE_EMPTY, -14))
-    charge_cells(c, *CHARGE_FILLED, CHARGE_FULL)
-    return c
-
-
-TEXTURES = {
-    "gui/container/eu_storage.png": storage_screen,
-}
+TEXTURES = {}

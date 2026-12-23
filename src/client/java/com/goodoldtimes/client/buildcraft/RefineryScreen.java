@@ -11,20 +11,19 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * The screen of the refinery's setup (176 × 208), as the 1.2.5 one: the two filters and, between
+ * The screen of the refinery's setup (175 × 207), as the 1.2.5 one: the two filters and, between
  * them, what they make, arrows pointing from each filter to the result, over the player's
  * inventory. The three ghost slots are the menu's: a click on a filter goes to the server as an
  * ordinary slot click, and the screen draws whatever the server put in the slots.
  * <p>
- * The panel is {@code gui/container/refinery.png}, drawn by
- * {@code tools/textures/buildcraft_factory.py} around the slot positions of
- * {@link RefineryMenu}: change them together.
+ * The panel {@code gui/container/refinery.png} is the original one: it draws the frames where
+ * {@link RefineryMenu} has its slots.
  */
 public class RefineryScreen extends AbstractContainerScreen<RefineryMenu> {
 	private static final Identifier BACKGROUND = GoodOldTimes.id("textures/gui/container/refinery.png");
 	private static final int TEXTURE_SIZE = 256;
-	static final int WIDTH = 176;
-	static final int HEIGHT = 208;
+	static final int WIDTH = 175;
+	static final int HEIGHT = 207;
 	/** Dark grey of the labels, opaque. */
 	private static final int LABEL_COLOUR = 0xFF000000 | 4210752;
 	static final int TITLE_X = 28;

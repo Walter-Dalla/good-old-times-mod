@@ -20,8 +20,8 @@ import net.minecraft.world.item.ItemStack;
  * slot). Then the 27 slots of the player inventory and the 9 of the hotbar. Four data slots carry
  * the trade counter and the stock, each split in two 16-bit halves.
  * <p>
- * The slot positions below are drawn by {@code tools/textures/ic2_personal.py} (the same
- * numbers); change both together.
+ * The slot positions below are where the original sheets, {@code gui/container/trade_o_mat_owner.png}
+ * and {@code trade_o_mat_customer.png}, draw the slot frames; the customer's two samples have none.
  */
 public class TradeOMatMenu extends AbstractContainerMenu {
 	/** The owner's shape: demand, offer, payment and goods, as (x, y) of the item. */

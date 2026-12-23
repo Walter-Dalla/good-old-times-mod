@@ -3,6 +3,7 @@ package com.goodoldtimes.client.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.datagen.Ic2MachinesData.Faces;
 import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.Ic2Personal;
 
@@ -17,7 +18,6 @@ import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.model.ModelTemplates;
-import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -116,9 +116,9 @@ final class Ic2PersonalData {
 	}
 
 	/**
-	 * The safe and the trade-o-mat as orientable cubes ({@code block/<id>_front} on the front,
-	 * {@code _side} around, {@code _top} on top and bottom), turned to their horizontal
-	 * {@code facing}; neither has a working look. The coin as a flat item.
+	 * The safe and the trade-o-mat as cubes with the faces of an idle machine ({@link Faces#IDLE}),
+	 * turned to their horizontal {@code facing} while the pictures on top and bottom stay put;
+	 * neither has a working look. The coin as a flat item.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -127,14 +127,15 @@ final class Ic2PersonalData {
 
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
-			orientable(generators, Ic2Personal.PERSONAL_SAFE);
-			orientable(generators, Ic2Personal.TRADE_O_MAT);
+			facingCube(generators, Ic2Personal.PERSONAL_SAFE);
+			facingCube(generators, Ic2Personal.TRADE_O_MAT);
 		}
 
-		private static void orientable(BlockModelGenerators generators, Block block) {
-			Identifier model = ModelTemplates.CUBE_ORIENTABLE.create(block, TextureMapping.orientableCube(block), generators.modelOutput);
+		private static void facingCube(BlockModelGenerators generators, Block block) {
+			Identifier model = ModelTemplates.CUBE.create(block, Faces.IDLE.textures(block), generators.modelOutput);
 			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, BlockModelGenerators.plainVariant(model))
-					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING)
+					.with(BlockModelGenerators.UV_LOCK));
 			generators.registerSimpleItemModel(block, model);
 		}
 
