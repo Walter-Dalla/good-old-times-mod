@@ -44,9 +44,9 @@ public class ForestryEngineRenderer implements BlockEntityRenderer<ForestryEngin
 	private static final int SHEET_HEIGHT = 32;
 	private static final float PIXEL = 1.0F / ForestryEngineGeometry.BLOCK;
 
-	private static final ModelPart PISTON = part(ForestryEngineGeometry.PISTON);
-	private static final ModelPart SLICE = part(ForestryEngineGeometry.SLICE);
-	private static final ModelPart TRUNK = part(ForestryEngineGeometry.TRUNK);
+	static final ModelPart PISTON = part(ForestryEngineGeometry.PISTON);
+	static final ModelPart SLICE = part(ForestryEngineGeometry.SLICE);
+	static final ModelPart TRUNK = part(ForestryEngineGeometry.TRUNK);
 	private static final Map<ForestryEngineKind, Identifier> PISTON_SHEETS = new EnumMap<>(ForestryEngineKind.class);
 	private static final Map<ForestryEngineKind, Identifier> SLICE_SHEETS = new EnumMap<>(ForestryEngineKind.class);
 	private static final Map<HeatStage, Identifier> TRUNK_SHEETS = new EnumMap<>(HeatStage.class);

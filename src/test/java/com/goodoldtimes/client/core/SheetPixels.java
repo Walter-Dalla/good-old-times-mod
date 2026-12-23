@@ -76,8 +76,13 @@ public final class SheetPixels {
 		String file = "models/block/" + model + ".json";
 		Path path = Files.exists(RESOURCES.resolve(file)) ? RESOURCES.resolve(file) : GENERATED.resolve(file);
 		try (Reader reader = Files.newBufferedReader(path)) {
-			return ((UnbakedCuboidGeometry) CuboidModel.fromStream(reader).geometry()).elements();
+			return elements(reader);
 		}
+	}
+
+	/** The boxes of the model whose JSON {@code reader} gives. */
+	public static List<CuboidModelElement> elements(Reader reader) {
+		return ((UnbakedCuboidGeometry) CuboidModel.fromStream(reader).geometry()).elements();
 	}
 
 	public static BufferedImage sheet(String texture) throws IOException {
