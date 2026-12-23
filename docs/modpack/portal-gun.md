@@ -200,4 +200,4 @@ Os ramos que os valores do pacote desligam (o campo destruir itens ou criaturas,
 
 ## Adiado
 
-- **Execução 33** (`portalgun-view`): ver o outro lado através do portal. Até lá o portal é um plano animado.
+- **Execução 33** (`portalgun-view`): ver o outro lado através do portal. O comportamento está em `portal-gun-visao.md`.
