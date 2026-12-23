@@ -34,16 +34,21 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -549,6 +554,66 @@ public class Ic2CropGameTests {
 		check(helper, stick.crop().hasPlant() && stick.crop().size == 2, "the sprinting player trampled the berry");
 		helper.succeedWhen(() -> check(helper, helper.getBlockState(STICK.below()).is(Blocks.FARMLAND),
 				"below is " + helper.getBlockState(STICK.below())));
+	}
+
+	/** A fox and a bee moving through a full-size sweet berry crop are neither slowed nor hurt; a zombie is both. */
+	@GameTest
+	public void sweetBerryCropSparesFoxAndBee(GameTestHelper helper) {
+		sweetBerry(helper, 4);
+		for (Mob spared : List.of(helper.spawnWithNoFreeWill(EntityTypes.FOX, STICK), helper.spawnWithNoFreeWill(EntityTypes.BEE, STICK))) {
+			float health = spared.getHealth();
+			moveInside(helper, spared);
+			check(helper, spared.fallDistance == 5.0, spared + " was slowed");
+			check(helper, spared.getHealth() == health, spared + " was hurt: " + spared.getHealth() + " from " + health);
+			spared.discard();
+		}
+		Mob zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, STICK);
+		float health = zombie.getHealth();
+		moveInside(helper, zombie);
+		check(helper, zombie.fallDistance == 0.0, "the zombie was not slowed");
+		check(helper, zombie.getHealth() < health, "the zombie was not hurt");
+		check(helper, zombie.getLastDamageSource() != null && zombie.getLastDamageSource().is(DamageTypes.SWEET_BERRY_BUSH),
+				"hurt by " + zombie.getLastDamageSource());
+		zombie.discard();
+		helper.succeed();
+	}
+
+	/** The crop acts on {@code entity}, which has just moved a tenth of a block inside it; slowed, it loses its fall distance. */
+	private static void moveInside(GameTestHelper helper, LivingEntity entity) {
+		entity.setPos(entity.position().add(0.1, 0.0, 0.0));
+		entity.fallDistance = 5.0;
+		helper.getBlockState(STICK).entityInside(helper.getLevel(), helper.absolutePos(STICK), entity, InsideBlockEffectApplier.NOOP, true);
+	}
+
+	/** A zombie standing still in a full-size sweet berry crop keeps its health for 40 ticks; pushed through it, it is hurt. */
+	@GameTest(maxTicks = 100)
+	public void sweetBerryCropHurtsOnlyAMovingEntity(GameTestHelper helper) {
+		sweetBerry(helper, 4);
+		Mob zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, STICK);
+		// Something on its head keeps the sun from burning it.
+		zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CARVED_PUMPKIN));
+		float health = zombie.getHealth();
+		helper.startSequence()
+				.thenExecuteFor(40, () -> check(helper, zombie.getHealth() == health, "standing still: " + zombie.getHealth() + " from " + health))
+				.thenExecute(() -> {
+					check(helper, helper.getBlockState(STICK).is(Ic2Crops.CROP) && zombie.getBoundingBox().intersects(new AABB(helper.absolutePos(STICK))),
+							"the zombie is not in the crop: " + zombie.position() + ", " + helper.getBlockState(STICK));
+					zombie.setDeltaMovement(0.3, 0.0, 0.0);
+				})
+				.thenWaitUntil(() -> check(helper, zombie.getHealth() < health, "pushed through: " + zombie.getHealth()))
+				.thenExecute(() -> check(helper, zombie.getLastDamageSource() != null && zombie.getLastDamageSource().is(DamageTypes.SWEET_BERRY_BUSH),
+						"hurt by " + zombie.getLastDamageSource()))
+				.thenSucceed();
+	}
+
+	/** A sweet berry crop of that size at {@link #STICK}, its block state up to date. */
+	private static void sweetBerry(GameTestHelper helper, int size) {
+		CropBlockEntity stick = plant(helper, STICK);
+		stick.crop().species = ModernCropSpecies.SWEET_BERRY.id();
+		stick.crop().size = size;
+		stick.crop().dirty = true;
+		CropBlockEntity.serverTick(helper.getLevel(), helper.absolutePos(STICK), helper.getBlockState(STICK), stick);
+		check(helper, helper.getBlockState(STICK).getValue(CropBlock.SIZE) == size, "the block shows " + helper.getBlockState(STICK));
 	}
 
 	/** The glow berry gives off no light at size 2 and light 14 at size 3 (13 beside it). */

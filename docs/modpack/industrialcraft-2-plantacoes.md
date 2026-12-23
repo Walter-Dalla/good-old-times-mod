@@ -96,7 +96,7 @@ Tempo por tamanho = nível × 200, salvo onde dito. "Luz 9" é a do trigo.
 
 Comportamentos próprios:
 
-- **Baga doce.** A partir do tamanho 2, um ser vivo que passa por ela leva 1 de dano (a regra do arbusto do jogo) e fica mais lento enquanto está dentro; ninguém a pisoteia.
+- **Baga doce.** A partir do tamanho 2 ela age como o arbusto de bagas doces do jogo: um ser vivo dentro dela fica mais lento e leva 1 de dano, o dano do arbusto, só se andou para o lado desde o último tique (pelo menos 0,003 bloco num dos eixos); parado, não se fere. Raposas e abelhas passam livres, sem lentidão e sem dano. Ninguém a pisoteia. É planta nova, sem original para imitar: não há baga na 1.95b (decisão do dono, D25, 2026-12-22).
 - **Baga brilhante.** Cresce com qualquer luz e, no tamanho 3, emite luz 14.
 - **Bambu.** O padrão da cana: 200 pontos por tamanho, sem luz, colhe a partir do tamanho 2.
 

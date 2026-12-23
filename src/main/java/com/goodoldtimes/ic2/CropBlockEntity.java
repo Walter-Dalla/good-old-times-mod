@@ -371,10 +371,11 @@ public class CropBlockEntity extends BlockEntity implements CropSite {
 			}
 		}
 
+		/** Only the sweet berry hurts: the damage is that of the game's bush. */
 		@Override
 		public void hurt(float amount) {
 			if (entity.level() instanceof ServerLevel server) {
-				entity.hurtServer(server, server.damageSources().generic(), amount);
+				entity.hurtServer(server, server.damageSources().sweetBerryBush(), amount);
 			}
 		}
 	}
