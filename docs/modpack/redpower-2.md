@@ -59,10 +59,26 @@ Itens simples da base, sem comportamento próprio: pilha de 64, um modelo plano 
 
 As etiquetas `c:ingots/red_alloy`, `c:ingots/blue_alloy`, `c:ingots/brass`, `c:nuggets/silver` e `c:nuggets/tin` (cada uma também em `c:ingots` ou `c:nuggets`) deixam as receitas aceitarem os itens de outros mods. As pepitas de ferro e de cobre do original não têm item novo: o jogo já tem as duas.
 
+## Reposição da mão
+
+No modpack é o RedPower que repõe o item da mão. Quando a última unidade do espaço selecionado acaba, ou quando a ferramenta ou a arma na mão quebra, o jogo olha a coluna daquele espaço no inventário, de baixo para cima:
+
+- Se a fileira logo acima da barra tem o mesmo item, a pilha desce para a mão.
+- As outras duas fileiras descem um espaço cada, enquanto tiverem o mesmo item. A primeira que tiver outra coisa, ou nada, encerra a descida.
+- Se a fileira logo acima não tem o mesmo item, nada se move.
+
+"O mesmo item" ignora o desgaste: uma picareta usada substitui a que quebrou, com o desgaste que já tinha. Num item que não se desgasta, a variante precisa ser igual: uma poção de outro tipo não desce.
+
+A reposição vale quando a ação é do item: colocar um bloco, usar o item no ar, usá-lo numa criatura (tingir a ovelha, selar o porco), quebrar a ferramenta. Não vale, como no original:
+
+- ao comer ou beber, que termina depois do uso: o último pão deixa a mão vazia;
+- quando quem pega o item é a criatura ou o bloco: o último trigo dado à vaca ou posto na composteira não é reposto.
+
+Só a mão principal é reposta. No criativo nada se gasta, então nada é reposto. Regra em `HandRefillRule`, aplicação em `HandRefill`.
+
 ## Adiado
 
 - Receita da trefila de diamante (precisa de microblocos; o fio fino e a carda de lã só são obtidos então), serras de mão (as três de gema incluídas), receita da pastilha de silício, chave de fenda, mesa de projeto e os seus dois avanços: `redpower-microblocks`.
 - Fios que voltam a derreter na fornalha de liga: `redpower-wiring`.
 - Pincel que pinta um bloco (só o tubo é pintável): `redpower-tubes`.
 - Bobina de cobre e motor blulétrico: `redpower-blutricity-frames`.
-- Os 12 de resistência do basalto contra explosões do IC2 (as explosões do jogo veem 6).

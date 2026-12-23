@@ -6,7 +6,10 @@
 		"LivingEntityDamageMixin",
 		"ExplosionResistanceMixin",
 		"RandomTickTweaksMixin",
-		"ItemBrokenMixin"
+		"ItemBrokenMixin",
+		"HandEmptiedMixin",
+		"HandEmptiedMixin$OnCreature",
+		"HandEmptiedMixin$ItemOnCreature"
 	],
 	"injectors": {
 		"defaultRequire": 1
