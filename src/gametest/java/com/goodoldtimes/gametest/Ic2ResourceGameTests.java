@@ -9,10 +9,12 @@ import com.goodoldtimes.ic2.TreetapItem;
 import com.goodoldtimes.ic2.RubberWoodBlock.Resin;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -25,7 +27,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -233,6 +237,102 @@ public class Ic2ResourceGameTests {
 		BlockState top = helper.getBlockState(base.above(trunk));
 		check(helper, top.is(Ic2Resources.RUBBER_LEAVES) || top.is(Blocks.BARRIER), "no leaf spike on a trunk of " + trunk + ": " + top);
 		helper.succeed();
+	}
+
+	/**
+	 * In a dark shaft with room for a tree, 200 random ticks leave the sapling as it was; grown by
+	 * hand there, it does make a tree, so only the light held it.
+	 */
+	@GameTest(maxTicks = 100)
+	public void rubberSaplingWaitsForLight(GameTestHelper helper) {
+		BlockPos base = BLOCK.above();
+		helper.setBlock(BLOCK, Blocks.GRASS_BLOCK);
+		for (int dy = 0; dy < 5; dy++) {
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				helper.setBlock(base.above(dy).relative(side), Blocks.STONE);
+			}
+		}
+		helper.setBlock(base.above(5), Blocks.STONE);
+		helper.setBlock(base, Ic2Resources.RUBBER_SAPLING);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, lightAbove(helper, base) < 9, "light above the sapling: " + lightAbove(helper, base)))
+				.thenExecute(() -> {
+					BlockPos absolute = helper.absolutePos(base);
+					RandomSource random = RandomSource.create(30);
+					for (int i = 0; i < 200; i++) {
+						helper.getBlockState(base).randomTick(helper.getLevel(), absolute, random);
+						check(helper, helper.getBlockState(base).equals(Ic2Resources.RUBBER_SAPLING.defaultBlockState()),
+								"tick " + i + " in the dark: " + helper.getBlockState(base));
+					}
+					Ic2Resources.RUBBER_SAPLING.advanceTree(helper.getLevel(), absolute, helper.getBlockState(base).setValue(SaplingBlock.STAGE, 1), random);
+					check(helper, helper.getBlockState(base).is(Ic2Resources.RUBBER_WOOD), "no room for a tree in the shaft");
+				})
+				.thenSucceed();
+	}
+
+	/** In light, 20 saplings one after the other: a random tick grows the whole tree about once in 30, with no stage between. */
+	@GameTest(maxTicks = 400)
+	public void rubberSaplingGrowsAboutOnceInThirtyTicks(GameTestHelper helper) {
+		int saplings = 20;
+		BlockPos base = BLOCK.above();
+		helper.setBlock(BLOCK, Blocks.GRASS_BLOCK);
+		helper.setBlock(base.above().east(), Blocks.GLOWSTONE);
+		RandomSource random = RandomSource.create(30);
+		int[] ticks = {0};
+		GameTestSequence sequence = helper.startSequence();
+		for (int i = 0; i < saplings; i++) {
+			sequence.thenWaitUntil(() -> check(helper, lightAbove(helper, base) >= 9, "light above the sapling: " + lightAbove(helper, base)))
+					.thenExecute(() -> {
+						ticks[0] += ticksToGrow(helper, base, random);
+						clearTree(helper, base);
+					});
+		}
+		sequence.thenExecute(() -> {
+			double mean = ticks[0] / (double) saplings;
+			check(helper, mean > 15 && mean < 60, "a tree every " + mean + " random ticks");
+		}).thenSucceed();
+	}
+
+	/** Random ticks a new rubber sapling at {@code base} takes to become a tree. */
+	private static int ticksToGrow(GameTestHelper helper, BlockPos base, RandomSource random) {
+		helper.setBlock(base, Ic2Resources.RUBBER_SAPLING);
+		int ticks = 0;
+		while (!helper.getBlockState(base).is(Ic2Resources.RUBBER_WOOD)) {
+			check(helper, helper.getBlockState(base).equals(Ic2Resources.RUBBER_SAPLING.defaultBlockState()), "a stage between: " + helper.getBlockState(base));
+			check(helper, ticks < 1000, "no tree after 1000 random ticks");
+			helper.getBlockState(base).randomTick(helper.getLevel(), helper.absolutePos(base), random);
+			ticks++;
+		}
+		return ticks;
+	}
+
+	/** Takes away the rubber wood and leaves over {@code base}. */
+	private static void clearTree(GameTestHelper helper, BlockPos base) {
+		for (BlockPos pos : BlockPos.betweenClosed(base.offset(-2, 0, -2), base.offset(2, 12, 2))) {
+			BlockState state = helper.getBlockState(pos);
+			if (state.is(Ic2Resources.RUBBER_WOOD) || state.is(Ic2Resources.RUBBER_LEAVES)) {
+				helper.setBlock(pos, Blocks.AIR);
+			}
+		}
+	}
+
+	/** The light the sapling at {@code base} reads: above it, the night counted. */
+	private static int lightAbove(GameTestHelper helper, BlockPos base) {
+		return helper.getLevel().getRawBrightness(helper.absolutePos(base.above()), helper.getLevel().getSkyDarken());
+	}
+
+	/** The fire's odds of 1.95b: rubber wood 4 to catch and 20 to burn away, rubber leaves 30 and 20. */
+	@GameTest
+	public void rubberBurnOdds(GameTestHelper helper) {
+		burnOdds(helper, Ic2Resources.RUBBER_WOOD, 4, 20);
+		burnOdds(helper, Ic2Resources.RUBBER_LEAVES, 30, 20);
+		helper.succeed();
+	}
+
+	private static void burnOdds(GameTestHelper helper, Block block, int ignite, int burn) {
+		FlammableBlockRegistry.Entry entry = FlammableBlockRegistry.getDefaultInstance().get(block);
+		check(helper, entry.getIgniteOdds() == ignite && entry.getBurnOdds() == burn,
+				block + " burns with " + entry.getIgniteOdds() + "/" + entry.getBurnOdds());
 	}
 
 	private static BlockState hole(Resin resin, Direction side) {

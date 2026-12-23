@@ -20,7 +20,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -52,7 +51,7 @@ public final class Ic2Resources {
 
 	/**
 	 * Hardness 1 alone (the blast resistance follows it, as in 1.2.5), wood sound, an axe, any tier;
-	 * burns like the game's logs and stays put when a piston pushes it.
+	 * catches fire from lava as the game's logs and stays put when a piston pushes it.
 	 */
 	public static final RubberWoodBlock RUBBER_WOOD = CoreBlocks.register("rubber_wood", RubberWoodBlock::new,
 			BlockBehaviour.Properties.of()
@@ -67,9 +66,9 @@ public final class Ic2Resources {
 	public static final RubberLeavesBlock RUBBER_LEAVES = CoreBlocks.register("rubber_leaves", RubberLeavesBlock::new,
 			Blocks.leavesProperties(BlockSoundSets.GRASS), CoreBlocks.Tool.HOE, CoreBlocks.Tier.ANY);
 
-	/** The game's sapling, growing {@link #RUBBER_TREE}. */
-	public static final SaplingBlock RUBBER_SAPLING = CoreBlocks.register("rubber_sapling",
-			properties -> new SaplingBlock(new TreeGrower(WeightedList.of(RUBBER_TREE), WeightedList.of(), WeightedList.of(), RUBBER_TREE),
+	/** The sapling that grows {@link #RUBBER_TREE}, at the rhythm of 1.95b. */
+	public static final RubberSaplingBlock RUBBER_SAPLING = CoreBlocks.register("rubber_sapling",
+			properties -> new RubberSaplingBlock(new TreeGrower(WeightedList.of(RUBBER_TREE), WeightedList.of(), WeightedList.of(), RUBBER_TREE),
 					properties),
 			BlockBehaviour.Properties.of()
 					.mapColor(MapColor.PLANT)
@@ -126,13 +125,19 @@ public final class Ic2Resources {
 	/** What the uranium ore drops: an item named like the block, as in 1.2.5. */
 	public static final Item URANIUM_DROP = CoreItems.register("uranium_drop", Item::new, new Item.Properties());
 
+	/** Odds of the rubber wood, in the fire's terms: to catch fire and to burn away (1.95b). */
+	private static final int WOOD_IGNITE_ODDS = 4;
+	private static final int WOOD_BURN_ODDS = 20;
+	/** The same for the rubber leaves. */
+	private static final int LEAVES_IGNITE_ODDS = 30;
+	private static final int LEAVES_BURN_ODDS = 20;
+
 	private Ic2Resources() {
 	}
 
 	static void register() {
-		// Fire: the game's values for its logs and its leaves.
-		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_WOOD, 5, 5);
-		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_LEAVES, 30, 60);
+		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_WOOD, WOOD_IGNITE_ODDS, WOOD_BURN_ODDS);
+		FlammableBlockRegistry.getDefaultInstance().add(RUBBER_LEAVES, LEAVES_IGNITE_ODDS, LEAVES_BURN_ODDS);
 		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, RUBBER_WOOD_ITEM, RUBBER_LEAVES_ITEM, RUBBER_SAPLING_ITEM, TREETAP, STICKY_RESIN, RUBBER,
 				URANIUM_ORE_ITEM, URANIUM_DROP);
 	}
