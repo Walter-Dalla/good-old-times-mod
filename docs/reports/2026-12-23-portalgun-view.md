@@ -1,4 +1,4 @@
-# portalgun-view: the view through the portal (Portal Gun 3/3) · 2026-12-23 · impl/portalgun-view · PR on GitHub
+# portalgun-view: the view through the portal (Portal Gun 3/3) · 2026-12-23 · impl/portalgun-view · PR #36
 Request: P-039, execution 33 of the master plan: see the other side through a linked portal, starting with a prototype. After trying the prototype jar the owner asked for the image in every linked portal, only inside the oval, as the original draws it but without its low frame rate; the plan was redone on 2026-12-22.
 Delivered: an image in both portals of every linked pair, inside the oval and with the original rim, showing the exit's own terrain and entities; only portals on screen are redrawn, within a time budget. The camera looks straight out of the exit; the camera that follows the viewer waits for P-094 by the owner's decision.
 Lanes: proto (items 1-4, `feeb0e46`), rules (10-13, `4b1e09dc`), look (5-9 and QA-look-01..03, `a748eef1`), cost (18 and 20, `c36b6c8f`), cases (21, 22 and QA-cost-01, `9990075e`).
