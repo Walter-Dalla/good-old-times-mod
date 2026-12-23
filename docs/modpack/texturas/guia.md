@@ -8,6 +8,7 @@ Nenhuma tela destes módulos.
 
 - `ic2_generators`: nenhuma.
 - `ic2_reactor`: nenhuma.
+- `advancedmachines`: nenhuma.
 
 ## Geradores e reator
 
@@ -20,5 +21,11 @@ Todos os espaços são iguais aos do original. Diferenças na folha, corrigidas 
 | Gerador | a chama tem 12 passos e mostra sempre ao menos 2 linhas enquanto há combustível (antes, 14 passos a partir de 0) |
 
 O reator tem uma folha por largura da grade, de 3 a 9 colunas: `nuclear_reactor_<n>.png` é `GUI6by<n>.png` (`GuiNuclearReactor.java:29`).
+
+## Advanced Machines
+
+`rotary_macerator.png`, `singularity_compressor.png` e `centrifuge_extractor.png` são `GUIRotary.png`, `GUISingularity.png` e `GUICenterfuge.png`. Todos os espaços e retângulos são iguais aos do original, menos a altura da seta: 16 linhas, não 17. A seta de cada máquina agora tem o desenho próprio do original, e as saídas ficam numa moldura só.
+
+## Compact Solars
 
 A folha do painel solar é também a dos três painéis do Compact Solars, que no original usam a do IC2 (`GUISolar.java:27`); o arquivo do mod não traz tela própria.

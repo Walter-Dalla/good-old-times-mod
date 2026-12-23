@@ -18,9 +18,9 @@ import net.minecraft.world.entity.player.Inventory;
  * fills from the bottom, a progress arrow that grows from the left, and the speed readout under its
  * label on the left.
  * <p>
- * The mark and arrow positions below are drawn by {@code tools/textures/advancedmachines.py}
- * ({@code ENERGY_FRAME}, {@code ENERGY_SPRITE}, {@code ARROW_Y}, {@code ARROW_SPRITE}, the
- * {@code arrow_x} of each screen); the slots are {@link AdvancedMachineMenu}'s. Change both together.
+ * The sheets {@code gui/container/<id>.png} are the addon's own ({@code tools/tables/sprites/guia.json}):
+ * the empty mark and arrow are in the panel, the full ones beside it, at the places its screens
+ * read them from.
  */
 public class AdvancedMachineScreen extends AbstractContainerScreen<AdvancedMachineMenu> {
 	private static final int TEXTURE_SIZE = 256;
@@ -42,7 +42,7 @@ public class AdvancedMachineScreen extends AbstractContainerScreen<AdvancedMachi
 	static final int ARROW_U = 176;
 	static final int ARROW_V = 14;
 	static final int ARROW_WIDTH = 24;
-	static final int ARROW_HEIGHT = 17;
+	static final int ARROW_HEIGHT = 16;
 	private static final int READOUT_LABEL_Y = 36;
 	private static final int READOUT_X = 10;
 	private static final int READOUT_Y = 44;

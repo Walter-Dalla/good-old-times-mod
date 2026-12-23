@@ -10,5 +10,8 @@
   "gui/container/nuclear_reactor_6.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUI6by6.png"], "whole": true},
   "gui/container/nuclear_reactor_7.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUI6by7.png"], "whole": true},
   "gui/container/nuclear_reactor_8.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUI6by8.png"], "whole": true},
-  "gui/container/nuclear_reactor_9.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUI6by9.png"], "whole": true}
+  "gui/container/nuclear_reactor_9.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUI6by9.png"], "whole": true},
+  "gui/container/rotary_macerator.png": {"from": ["AdvancedMachines_4.1_client.zip", "ic2/sprites/GUIRotary.png"], "whole": true},
+  "gui/container/singularity_compressor.png": {"from": ["AdvancedMachines_4.1_client.zip", "ic2/sprites/GUISingularity.png"], "whole": true},
+  "gui/container/centrifuge_extractor.png": {"from": ["AdvancedMachines_4.1_client.zip", "ic2/sprites/GUICenterfuge.png"], "whole": true}
 }
