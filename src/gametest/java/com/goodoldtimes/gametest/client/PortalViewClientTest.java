@@ -95,6 +95,13 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	private static final float[] BUNKER_YAWS = {180.0F, 155.0F};
 	/** With it, a grid centred on the room would not hold the pillar two sections from the player's west edge. */
 	private static final int BUNKER_RENDER_DISTANCE = 4;
+	/** The player's turn on the spot and walk along x, over the line between two sections (x 16), outside the bunker. */
+	private static final int TURN_STEPS = 24;
+	private static final int WALK_STEPS = 25;
+	private static final double WALK_FROM = 9.5;
+	private static final double WALK_STEP = 0.5;
+	/** Ticks at each step: the hand's sway and the game's own visibility search end within them. */
+	private static final int STEP_TICKS = 12;
 	/** The last frames of a count, in which no section may be waiting to be built. */
 	private static final int IDLE_FRAMES = 100;
 	/** G2: margin around the portal's rectangle, rows of the hotbar, gap per channel, share of differing pixels. */
@@ -128,6 +135,9 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		private int frames;
 		private int min = Integer.MAX_VALUE;
 		private int max = Integer.MIN_VALUE;
+		/** Frames that drew another number of sections than the frame before; a flicker is two or more. */
+		private int changes;
+		private int before = -1;
 		/** Of the last {@link #IDLE_FRAMES} frames, those with sections still waiting to be built. */
 		private int busy;
 
@@ -137,6 +147,10 @@ public class PortalViewClientTest implements FabricClientGameTest {
 			}
 			frames++;
 			int count = client.levelExtractor.countRenderedSections();
+			if (before >= 0 && count != before) {
+				changes++;
+			}
+			before = count;
 			min = Math.min(min, count);
 			max = Math.max(max, count);
 			if (frames > SECTION_FRAMES - IDLE_FRAMES && !client.levelRenderer.hasRenderedAllSections()) {
@@ -150,7 +164,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 
 		@Override
 		public String toString() {
-			return min + ".." + max + " busy=" + busy;
+			return min + ".." + max + " changes=" + changes + " busy=" + busy;
 		}
 	}
 
@@ -420,7 +434,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 	 */
 	private void mainSectionsSteadyBehindWalls(ClientGameTestContext context, TestSingleplayerContext world) {
 		int distance = context.computeOnClient(client -> client.options.renderDistance().get());
-		bunker(world);
+		Portal outside = bunker(world);
 		context.runOnClient(client -> client.options.renderDistance().set(BUNKER_RENDER_DISTANCE));
 		boolean pass = true;
 		StringBuilder detail = new StringBuilder();
@@ -435,7 +449,76 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		}
 		context.takeScreenshot("bunker");
 		check("mainSectionsSteadyBehindWalls", pass, detail.toString());
+		terrainSteadyWhileMoving(context, world, outside);
 		context.runOnClient(client -> client.options.renderDistance().set(distance));
+	}
+
+	/** What one step of the player drew: the sections frame by frame, the picture at its end, the portal in it. */
+	private record Step(String name, Sections counted, int settled, BufferedImage image, int[] portal) {
+	}
+
+	/**
+	 * The terrain does not flicker while the player turns and walks: at each step no frame draws fewer
+	 * sections with the view on than the fewest with it off, the count does not go back and forth
+	 * (one change, a new list, may come a frame apart from the one without the view), and the picture is the same outside the portal. More sections is no fault: without the view the game
+	 * keeps its list while the player only walks; with it the list is filled again in every frame.
+	 */
+	private void terrainSteadyWhileMoving(ClientGameTestContext context, TestSingleplayerContext world, Portal portal) {
+		List<Step> off = steps(context, world, portal, false);
+		long before = captures;
+		List<Step> on = steps(context, world, portal, true);
+		int differ = 0;
+		double most = 0.0;
+		StringBuilder detail = new StringBuilder();
+		for (int i = 0; i < off.size(); i++) {
+			Step a = off.get(i);
+			Step b = on.get(i);
+			int[] rect = {Math.min(a.portal[0], b.portal[0]), Math.min(a.portal[1], b.portal[1]), Math.max(a.portal[2], b.portal[2]),
+					Math.max(a.portal[3], b.portal[3])};
+			double fraction = compare(a.image, b.image, rect).fraction();
+			most = Math.max(most, fraction);
+			if (b.settled < a.settled || b.counted.min < a.counted.min || b.counted.changes > a.counted.changes + 1
+					|| fraction > MAX_DIFFERENT) {
+				differ++;
+				detail.append(String.format(Locale.ROOT, "; %s: off=%s settled %d, on=%s settled %d, pixels %.5f", a.name, a.counted, a.settled,
+						b.counted, b.settled, fraction));
+			}
+		}
+		check("terrainSteadyWhileMoving", differ == 0 && captures > before, differ + " of " + off.size() + " steps differ, most pixels "
+				+ String.format(Locale.ROOT, "%.5f", most) + ", captures=" + (captures - before) + detail);
+	}
+
+	private static List<Step> steps(ClientGameTestContext context, TestSingleplayerContext world, Portal portal, boolean view) {
+		List<Step> steps = new ArrayList<>();
+		standAt(context, world, OUTSIDE_BUNKER, 0.0F, 0.0F);
+		context.runOnClient(client -> PortalView.setEnabled(view));
+		waitFrames(context, VIEW_FRAMES);
+		for (int i = 0; i < TURN_STEPS; i++) {
+			steps.add(step(context, portal, "turn-" + i, OUTSIDE_BUNKER, i * 360.0F / TURN_STEPS));
+		}
+		standAt(context, world, new Vec3(WALK_FROM, OUTSIDE_BUNKER.y, OUTSIDE_BUNKER.z), 180.0F, 0.0F);
+		for (int i = 0; i < WALK_STEPS; i++) {
+			steps.add(step(context, portal, "walk-" + i, new Vec3(WALK_FROM + i * WALK_STEP, OUTSIDE_BUNKER.y, OUTSIDE_BUNKER.z), 180.0F));
+		}
+		return steps;
+	}
+
+	/** Puts the player there between two frames, with no glide from the last step, and counts from the first frame on. */
+	private static Step step(ClientGameTestContext context, Portal portal, String name, Vec3 feet, float yaw) {
+		Sections counting = new Sections();
+		context.runOnClient(client -> {
+			client.player.snapTo(feet.x, feet.y, feet.z, yaw, 0.0F);
+			client.player.setOldPosAndRot();
+			sections = counting;
+		});
+		context.waitTicks(STEP_TICKS);
+		sections = null;
+		BufferedImage image = read(context.takeScreenshot(TestScreenshotOptions.of("step-" + name).withDeltaTicks(1.0F)));
+		int settled = context.computeOnClient(client -> client.levelExtractor.countRenderedSections());
+		Vec3 toPortal = portal.centre().subtract(feet);
+		boolean ahead = toPortal.dot(Vec3.directionFromRotation(0.0F, yaw)) > 0.0;
+		int[] rect = ahead ? portalRectangle(context, portal, image.getWidth(), image.getHeight()) : new int[4];
+		return new Step(name, counting, settled, image, rect);
 	}
 
 	private static Sections countSections(ClientGameTestContext context, boolean view) {
@@ -448,8 +531,8 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		return counting;
 	}
 
-	/** Builds the bunker, a floor for the player and a pillar at the west edge of the grid, and opens the pair there. */
-	private static void bunker(TestSingleplayerContext world) {
+	/** Builds the bunker, a floor for the player and a pillar at the west edge of the grid, and opens the pair there; the portal outside. */
+	private static Portal bunker(TestSingleplayerContext world) {
 		load(world, -48, -112, 64, -60);
 		BlockPos[] cubes = {BUNKER, BUNKER.west(16), BUNKER.east(16), BUNKER.north(16), BUNKER.south(16), BUNKER.below(16), BUNKER.above(16)};
 		for (BlockPos cube : cubes) {
@@ -459,8 +542,8 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		fill(world, BUNKER.offset(6, 6, 4), BUNKER.offset(10, 9, 4), "lime_wool");
 		fill(world, new BlockPos(8, 63, -80), new BlockPos(22, 63, -72), "stone");
 		fill(world, new BlockPos(-44, 64, -108), new BlockPos(-36, 67, -100), "stone");
-		open(world, new BlockPos(17, 65, -81), PortalColour.BLUE, Direction.SOUTH);
 		open(world, BUNKER.offset(8, 7, 10), PortalColour.ORANGE, Direction.NORTH);
+		return open(world, new BlockPos(17, 65, -81), PortalColour.BLUE, Direction.SOUTH);
 	}
 
 	/** G4, inside the world: many frames with the view on while the player turns; whether the pair's two images are alive. */
@@ -531,7 +614,7 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> PortalView.setEnabled(true));
 		waitFrames(context, VIEW_FRAMES);
 		BufferedImage on = read(context.takeScreenshot(TestScreenshotOptions.of("g2-on").withDeltaTicks(1.0F)));
-		int[] rect = portalRectangle(context, scene, off.getWidth(), off.getHeight());
+		int[] rect = portalRectangle(context, scene.blue(), off.getWidth(), off.getHeight());
 		Difference control = compare(off, offAgain, rect);
 		Difference view = compare(off, on, rect);
 		check("g2", view.fraction() <= Math.max(MAX_DIFFERENT, control.fraction()) && view.hotbarSame(), "view=" + view + " control=" + control);
@@ -568,9 +651,9 @@ public class PortalViewClientTest implements FabricClientGameTest {
 		return new Difference(outside == 0 ? 1.0 : (double) differ / outside, hotbarSame);
 	}
 
-	/** The blue portal's rectangle on the screen, {x0, y0, x1, y1} in pixels of a {@code width} x {@code height} image. */
-	private static int[] portalRectangle(ClientGameTestContext context, Scene scene, int width, int height) {
-		Vec3 centre = scene.blue().centre();
+	/** A portal's rectangle on the screen, {x0, y0, x1, y1} in pixels of a {@code width} x {@code height} image. */
+	private static int[] portalRectangle(ClientGameTestContext context, Portal portal, int width, int height) {
+		Vec3 centre = portal.centre();
 		int[] rect = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
 		for (int corner = 0; corner < 4; corner++) {
 			int[] at = pixel(context, centre.add(corner % 2 - 0.5, corner / 2 * 2 - 1.0, 0.0), width, height);
