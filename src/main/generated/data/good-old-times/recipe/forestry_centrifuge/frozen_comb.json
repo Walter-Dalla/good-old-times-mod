@@ -1,0 +1,23 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "good-old-times:frozen_comb",
+  "products": [
+    {
+      "chance": 80,
+      "id": "good-old-times:beeswax"
+    },
+    {
+      "chance": 70,
+      "id": "good-old-times:honey_drop"
+    },
+    {
+      "chance": 20,
+      "id": "minecraft:snowball"
+    },
+    {
+      "chance": 20,
+      "id": "good-old-times:crystalline_pollen"
+    }
+  ],
+  "time": 20
+}

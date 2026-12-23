@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "amount": 100,
+  "chance": 5,
+  "fluid": "good-old-times:honey",
+  "ingredients": [
+    {
+      "ingredient": "good-old-times:honey_drop"
+    }
+  ],
+  "remnant": {
+    "id": "good-old-times:propolis"
+  },
+  "time": 10
+}

@@ -1026,6 +1026,39 @@ Payloads da área: `good-old-times:logistics_open_order` (abrir a tela de pedido
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:honey_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:cocoa_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:simmering_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:stringy_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:frozen_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:dripping_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:silky_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:parched_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:mysterious_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:irradiated_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:powdery_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:reddened_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:darkened_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:omega_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:wheaten_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:honey_drop` | item | `forestry` | forestry-finish |
+| `good-old-times:charged_drop` | item | `forestry` | forestry-finish |
+| `good-old-times:omega_drop` | item | `forestry` | forestry-finish |
+| `good-old-times:propolis` | item | `forestry` | forestry-finish |
+| `good-old-times:sticky_propolis` | item | `forestry` | forestry-finish |
+| `good-old-times:pulsating_propolis` | item | `forestry` | forestry-finish |
+| `good-old-times:silky_propolis` | item | `forestry` | forestry-finish |
+| `good-old-times:pollen` | item | `forestry` | forestry-finish |
+| `good-old-times:crystalline_pollen` | item | `forestry` | forestry-finish |
+| `good-old-times:beeswax` | item | `forestry` | forestry-finish |
+| `good-old-times:refractory_wax` | item | `forestry` | forestry-finish |
+| `good-old-times:honeydew` | item | `forestry` | forestry-finish |
+| `good-old-times:royal_jelly` | item | `forestry` | forestry-finish |
+| `good-old-times:phosphor` | item | `forestry` | forestry-finish |
+| `good-old-times:pulsating_dust` | item | `forestry` | forestry-finish |
+| `good-old-times:pulsating_mesh` | item | `forestry` | forestry-finish |
+| `good-old-times:silk_wisp` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_silk` | item | `forestry` | forestry-finish |
 
 ### Forestry: abelhas
 

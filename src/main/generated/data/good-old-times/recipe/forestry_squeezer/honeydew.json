@@ -1,0 +1,11 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "amount": 100,
+  "fluid": "good-old-times:honey",
+  "ingredients": [
+    {
+      "ingredient": "good-old-times:honeydew"
+    }
+  ],
+  "time": 10
+}

@@ -1,0 +1,24 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry bee products machine recipes
+da52b9bac5342fc4dc16463ae1b1a1cae1bbb70f data/good-old-times/recipe/forestry_carpenter/woven_silk.json
+67cc8cbffed20411bc63b81eb4c316136c2fbed2 data/good-old-times/recipe/forestry_centrifuge/cocoa_comb.json
+a877a5a9c7da6f2fe8ba9b9d40fded9d344d2d41 data/good-old-times/recipe/forestry_centrifuge/darkened_comb.json
+e5775811594badb39bd24f1b0e7a3fee2d0d4873 data/good-old-times/recipe/forestry_centrifuge/dripping_comb.json
+e92a1d7e1435ac2f290032116f700cc1d17f315a data/good-old-times/recipe/forestry_centrifuge/frozen_comb.json
+ee31566c90771529638eb7151d5c75d8ed8bb888 data/good-old-times/recipe/forestry_centrifuge/honey_comb.json
+eb74974673341374e358e051a6f60839a9276824 data/good-old-times/recipe/forestry_centrifuge/irradiated_comb.json
+bc3862586cff7036ab0c284f67a9ae55063de394 data/good-old-times/recipe/forestry_centrifuge/mysterious_comb.json
+eb45bcb4fddbf88e1c00fb2d6b98e83e61eabb69 data/good-old-times/recipe/forestry_centrifuge/omega_comb.json
+eaf78823e97e43f176d37517e69b6c8452af32e1 data/good-old-times/recipe/forestry_centrifuge/parched_comb.json
+9ea808fbcfb3d2cc4361d2d7cc4da8bbba15271c data/good-old-times/recipe/forestry_centrifuge/powdery_comb.json
+c8b24fe04be234668e1ce54bec5f72756b2e07e1 data/good-old-times/recipe/forestry_centrifuge/reddened_comb.json
+568d9e9849d2aca126c36697b06b96bbd430c8f3 data/good-old-times/recipe/forestry_centrifuge/silky_comb.json
+8346592ec2d829ce41e575496d526be0ac92bf6a data/good-old-times/recipe/forestry_centrifuge/silky_propolis.json
+3564608ce127ca0ac7a51c63dbf6cd2c4440a1ef data/good-old-times/recipe/forestry_centrifuge/simmering_comb.json
+f26d0019cfb0a982dbc77ee4c107fb8cad8ee09b data/good-old-times/recipe/forestry_centrifuge/stringy_comb.json
+8484a916700f030dd821375ff71c7b8a94aca343 data/good-old-times/recipe/forestry_centrifuge/wheaten_comb.json
+382cf1aa32b0ac964e5d19741515c45b73797a7f data/good-old-times/recipe/forestry_fermenter/honeydew_with_honey.json
+709ae3c1e976a7369505d12305cd09b4d8ae6247 data/good-old-times/recipe/forestry_squeezer/honey_drop.json
+09eb0f2ca04a2376d6539990a74b478dc4252735 data/good-old-times/recipe/forestry_squeezer/honeydew.json
+853eb72d623e51f85f3402dae2b06db1a588febf data/good-old-times/recipe/forestry_squeezer/phosphor_with_cobblestone.json
+ee698c49f2b755f98909eb3abe527e8ba72b1a82 data/good-old-times/recipe/forestry_squeezer/phosphor_with_dirt.json
+706f40ef8dba31abcfe0c654ebce049bf6b4cb0c data/good-old-times/recipe/forestry_squeezer/phosphor_with_sand.json

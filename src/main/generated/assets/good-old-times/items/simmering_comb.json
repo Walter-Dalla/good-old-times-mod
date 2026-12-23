@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "good-old-times:item/comb",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -6809319
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -18901
+      }
+    ]
+  }
+}

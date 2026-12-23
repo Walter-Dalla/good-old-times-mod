@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "good-old-times:item/pollen",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -6125019
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -6125019
+      }
+    ]
+  }
+}

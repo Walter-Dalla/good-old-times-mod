@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "good-old-times:cocoa_comb",
+  "products": [
+    {
+      "chance": 100,
+      "id": "good-old-times:beeswax"
+    },
+    {
+      "chance": 50,
+      "id": "minecraft:cocoa_beans"
+    }
+  ],
+  "time": 20
+}

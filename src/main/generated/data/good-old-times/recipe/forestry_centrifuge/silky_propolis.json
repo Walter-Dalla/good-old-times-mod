@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "good-old-times:silky_propolis",
+  "products": [
+    {
+      "chance": 50,
+      "id": "good-old-times:silk_wisp"
+    },
+    {
+      "chance": 50,
+      "id": "good-old-times:propolis"
+    }
+  ],
+  "time": 5
+}

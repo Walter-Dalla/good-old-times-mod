@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "good-old-times:item/propolis",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -3764649
+      }
+    ]
+  }
+}

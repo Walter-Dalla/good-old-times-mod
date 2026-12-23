@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "good-old-times:honey_comb",
+  "products": [
+    {
+      "chance": 100,
+      "id": "good-old-times:beeswax"
+    },
+    {
+      "chance": 90,
+      "id": "good-old-times:honey_drop"
+    }
+  ],
+  "time": 20
+}
