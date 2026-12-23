@@ -263,7 +263,7 @@ public class LogisticsSupplyGameTests {
 	public void supplierForgetsALostOrderAfterFiveMinutes(GameTestHelper helper) {
 		SupplierLogic supplier = supplier(helper, 64, 0);
 		supplier.setForgetAfterForTest(FORGET);
-		lostInABrokenPipe(helper, supplier)
+		lostInABrokenPipe(helper, supplier, 1)
 				.thenIdle(2 * ROUND)
 				.thenExecute(() -> {
 					onTheWay(helper, supplier, 1);
@@ -287,7 +287,7 @@ public class LogisticsSupplyGameTests {
 		SupplierLogic supplier = supplier(helper, 64, 0);
 		int[] waited = new int[1];
 		long[] loadedAt = new long[1];
-		lostInABrokenPipe(helper, supplier)
+		lostInABrokenPipe(helper, supplier, 1)
 				.thenExecute(() -> chest(helper, STOCK).clearContent())
 				.thenIdle(ROUND)
 				.thenExecute(() -> {
@@ -308,18 +308,48 @@ public class LogisticsSupplyGameTests {
 				}).thenSucceed();
 	}
 
-	/** One ingot is asked for, and the plain pipe that holds it is broken and put back. */
-	private static GameTestSequence lostInABrokenPipe(GameTestHelper helper, SupplierLogic supplier) {
+	/**
+	 * Of two asked for one is lost; the other falls too, and is sent again in the middle of the wait.
+	 * Its arrival starts the wait again for both: the lost one is forgotten a whole wait after it.
+	 * Nothing is left to send, so what the supplier forgets it cannot ask for again.
+	 */
+	@GameTest(maxTicks = 1500)
+	public void anArrivalStartsTheWaitForALostOrderAgain(GameTestHelper helper) {
+		SupplierLogic supplier = supplier(helper, 64, 0);
+		supplier.setForgetAfterForTest(FORGET);
+		long[] arrivedAt = new long[1];
+		lostInABrokenPipe(helper, supplier, 2)
+				.thenExecute(() -> chest(helper, STOCK).clearContent())
+				.thenIdle(ROUND)
+				.thenExecute(() -> {
+					int waited = sinceArrival(helper, pipe(helper, SUPPLIER));
+					check(helper, waited >= ROUND && waited < FORGET, "waited " + waited + " ticks before the second one is sent");
+					pipe(helper, PROVIDER).host().send(new ItemStack(Items.IRON_INGOT), Direction.WEST, pipe(helper, SUPPLIER).routerId(), TransportMode.ACTIVE);
+				})
+				.thenWaitUntil(() -> onTheWay(helper, supplier, 1))
+				.thenExecute(() -> arrivedAt[0] = helper.getLevel().getGameTime())
+				.thenWaitUntil(() -> holds(helper, TARGET, Items.IRON_INGOT, 1))
+				.thenWaitUntil(() -> onTheWay(helper, supplier, 0))
+				.thenExecute(() -> {
+					long took = helper.getLevel().getGameTime() - arrivedAt[0];
+					check(helper, Math.abs(took - FORGET) <= 2, "forgot the lost one " + took + " ticks after the other came, not " + FORGET);
+					holds(helper, TARGET, Items.IRON_INGOT, 1);
+				}).thenSucceed();
+	}
+
+	/** {@code count} ingots are asked for, and the plain pipe in the middle is broken and put back whenever it holds some, until all have fallen. */
+	private static GameTestSequence lostInABrokenPipe(GameTestHelper helper, SupplierLogic supplier, int count) {
 		BlockPos cut = PROVIDER.east(2);
 		return helper.startSequence().thenWaitUntil(() -> route(helper))
-				.thenExecute(() -> supplier.items().set(0, key(Items.IRON_INGOT), 1))
-				.thenWaitUntil(() -> check(helper, !helper.getBlockEntity(cut, ItemPipeBlockEntity.class).items().isEmpty(), "nothing is in the pipe at " + cut))
-				.thenExecute(() -> {
-					helper.setBlock(cut, Blocks.AIR);
-					helper.setBlock(cut, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
-					check(helper, fallen(helper) == 1, fallen(helper) + " fell out of the broken pipe");
-					onTheWay(helper, supplier, 1);
-				});
+				.thenExecute(() -> supplier.items().set(0, key(Items.IRON_INGOT), count))
+				.thenWaitUntil(() -> {
+					if (!helper.getBlockEntity(cut, ItemPipeBlockEntity.class).items().isEmpty()) {
+						helper.setBlock(cut, Blocks.AIR);
+						helper.setBlock(cut, BuildCraftTransport.block(PipeKind.COBBLESTONE_TRANSPORT_PIPE));
+					}
+					check(helper, fallen(helper) == count, fallen(helper) + " fell out of the broken pipe, not " + count);
+				})
+				.thenExecute(() -> onTheWay(helper, supplier, count));
 	}
 
 	/** The items lying in the structure. */
