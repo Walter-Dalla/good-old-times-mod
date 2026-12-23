@@ -8,8 +8,8 @@
 		"RandomTickTweaksMixin",
 		"ItemBrokenMixin",
 		"HandEmptiedMixin",
-		"HandEmptiedMixin$OnCreature",
-		"HandEmptiedMixin$ItemOnCreature"
+		"CreatureInteractMixin",
+		"ItemOnCreatureMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
