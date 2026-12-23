@@ -21,8 +21,8 @@ import net.minecraft.world.entity.player.Inventory;
 public class PumpScreen extends AbstractContainerScreen<PumpMenu> {
 	private static final Identifier BACKGROUND = GoodOldTimes.id("textures/gui/container/ic2_pump.png");
 	private static final int TEXTURE_SIZE = 256;
-	private static final int WIDTH = 176;
-	private static final int HEIGHT = 166;
+	static final int WIDTH = 176;
+	static final int HEIGHT = 166;
 	/** Dark grey of the labels, opaque. */
 	private static final int LABEL_COLOUR = 0xFF000000 | 4210752;
 	private static final int INVENTORY_LABEL_Y = 72;

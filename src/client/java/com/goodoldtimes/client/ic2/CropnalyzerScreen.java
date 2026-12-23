@@ -24,8 +24,8 @@ import net.minecraft.world.entity.player.Inventory;
 public class CropnalyzerScreen extends AbstractContainerScreen<CropnalyzerMenu> {
 	private static final Identifier BACKGROUND = GoodOldTimes.id("textures/gui/container/cropnalyzer.png");
 	private static final int TEXTURE_SIZE = 256;
-	private static final int WIDTH = 176;
-	private static final int HEIGHT = 166;
+	static final int WIDTH = 176;
+	static final int HEIGHT = 166;
 	private static final int TITLE_X = 74;
 	private static final int TITLE_Y = 11;
 	private static final int TITLE_COLOUR = 0xFF000000;

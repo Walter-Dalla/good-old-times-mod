@@ -43,8 +43,8 @@ public class EngineScreen extends AbstractContainerScreen<EngineMenu> {
 	static final int FLAME_WIDTH = 14;
 	static final int FLAME_ROWS = 12;
 	/** The flame's sprite on the sheet: (176, 0), 14 × 14. */
-	private static final int FLAME_U = 176;
-	private static final int FLAME_V = 0;
+	static final int FLAME_U = 176;
+	static final int FLAME_V = 0;
 	/** Combustion: the fuel and the coolant gauges, 16 × 58, their tops at y 19. */
 	static final int FUEL_GAUGE_X = 104;
 	static final int COOLANT_GAUGE_X = 122;

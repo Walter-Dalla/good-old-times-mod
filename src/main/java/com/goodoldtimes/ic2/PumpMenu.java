@@ -17,8 +17,8 @@ import net.minecraft.world.item.ItemStack;
  * order), then the 27 slots of the player inventory and the 9 of the hotbar. Two data slots carry
  * the energy and the pump charge (both stay far below 32767).
  * <p>
- * The slot positions below are drawn by {@code tools/textures/ic2_mining.py} (the same numbers);
- * change both together.
+ * The slot positions below are where the original sheet, {@code gui/container/ic2_pump.png}, draws
+ * the slot frames.
  */
 public class PumpMenu extends AbstractContainerMenu {
 	public static final int CONTAINER_X = 62;
