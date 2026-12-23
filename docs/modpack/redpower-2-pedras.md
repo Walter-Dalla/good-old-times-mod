@@ -8,9 +8,9 @@ Especificação das pedras do módulo World do RedPower 2.0pr5b2, a versão do F
 |---|---|---|---|---|
 | `marble` | Mármore | 1 | 10 → 6 | ele mesmo |
 | `marble_brick` | Tijolo de Mármore | 1 | 10 → 6 | ele mesmo |
-| `basalt` | Basalto | 2,5 | 10 → 6 | `basalt_cobblestone` |
-| `basalt_cobblestone` | Pedregulho de Basalto | 2,5 | 10 → 6 | ele mesmo |
-| `basalt_brick` | Tijolo de Basalto | 2,5 | 10 → 6 | ele mesmo |
+| `basalt` | Basalto | 2,5 | 10 → 12 | `basalt_cobblestone` |
+| `basalt_cobblestone` | Pedregulho de Basalto | 2,5 | 10 → 12 | ele mesmo |
+| `basalt_brick` | Tijolo de Basalto | 2,5 | 10 → 12 | ele mesmo |
 
 Qualquer picareta serve para os cinco.
 
@@ -67,5 +67,5 @@ Com orçamento 0 sobra só a chaminé, com um bloco de lava acima da superfície
 - **Altura da lava.** O original procurava a lava na altura 0 a 31, o fundo do mundo da 1.2.5. Aqui a procura é na altura -64 a -33, o fundo do mundo de hoje (decisão do dono). As tentativas por chunk são as mesmas.
 - **Corte.** O mármore e o vulcão são cortados no chunk de origem e nos oito vizinhos, porque o passo de geração da 26.4 só escreve ali (a mesma regra do óleo, em `buildcraft-oleo.md`). O original escrevia em qualquer chunk carregado.
 - **Topo da cratera.** O original parava a cratera na altura 125, 3 abaixo do topo do mundo de 128. Aqui ela para 3 abaixo do topo do mundo de hoje.
-- **Resistência a explosões de outros mods.** O original também informava uma resistência própria (6 nos mármores, 12 nos basaltos), lida só pelas explosões de outros mods, nunca pelas do jogo. Aqui vale uma resistência só, 6 para os cinco.
+- **Resistência a explosões.** O original também informava uma resistência própria (6 nos mármores, 12 nos basaltos), lida também pelas explosões do jogo, por causa do Forge. Aqui valem os mesmos números: 6 nos mármores, 12 nos basaltos.
 - **Frequência.** Quanto mármore e quantos vulcões aparecem nas cavernas de hoje não foi medido; a conferência é visual, do dono.
