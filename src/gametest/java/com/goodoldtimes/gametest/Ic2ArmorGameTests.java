@@ -194,6 +194,39 @@ public class Ic2ArmorGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * The pieces that protect nothing (jetpacks, solar helmet, static boots) still bring the step in: with
+	 * diamond in the other slots the player takes what {@link ArmorRule#apply} leaves of 10 from the
+	 * diamond alone, toughness aside. Bronze is common armour: with it the game's own formula runs.
+	 */
+	@GameTest
+	public void utilityPiecesBringTheStepIn(GameTestHelper helper) {
+		Map.of(Ic2Armor.JETPACK, EquipmentSlot.CHEST, Ic2Armor.ELECTRIC_JETPACK, EquipmentSlot.CHEST,
+				Ic2Armor.SOLAR_HELMET, EquipmentSlot.HEAD, Ic2Armor.STATIC_BOOTS, EquipmentSlot.FEET).forEach((item, worn) -> {
+			Player player = inDiamond(helper);
+			player.setItemSlot(worn, new ItemStack(item));
+			applyArmour(player);
+			List<EquipmentSlot> diamond = DIAMOND_POINTS.keySet().stream().filter(slot -> slot != worn).toList();
+			ArmorRule.Result result = ArmorRule.apply(10, diamond.stream()
+					.map(slot -> ArmorRule.common(DIAMOND_POINTS.get(slot), player.getItemBySlot(slot).getMaxDamage())).toList());
+			hurt(helper, player, helper.getLevel().damageSources().cactus(), 10.0F);
+			check(helper, Math.abs(player.getHealth() - (20.0 - result.left())) < 1.0E-4, item + " health " + player.getHealth());
+			for (int i = 0; i < diamond.size(); i++) {
+				int wear = player.getItemBySlot(diamond.get(i)).getDamageValue();
+				check(helper, wear == result.wear()[i], item + ": " + diamond.get(i) + " worn by " + wear);
+			}
+			check(helper, ItemStack.matches(player.getItemBySlot(worn), new ItemStack(item)), item + " paid for the hit");
+		});
+
+		Player bronze = inDiamond(helper);
+		bronze.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Ic2Armor.BRONZE_CHESTPLATE));
+		applyArmour(bronze);
+		hurt(helper, bronze, helper.getLevel().damageSources().cactus(), 10.0F);
+		// 18 points, toughness 6: 10 x (1 - (18 - 10 / 3.5) / 25)
+		check(helper, Math.abs(bronze.getHealth() - 16.05714F) < 1.0E-4, "bronze among diamond, health " + bronze.getHealth());
+		helper.succeed();
+	}
+
 	/** The pieces protect any living wearer: a zombie in a charged nano suit takes nothing of a hit of 10. */
 	@GameTest
 	public void zombieInNanoIsProtected(GameTestHelper helper) {
@@ -653,6 +686,18 @@ public class Ic2ArmorGameTests {
 	private static void leave(GameTestHelper helper, ServerPlayer player) {
 		Ic2Keys.onDisconnect(player.connection, helper.getLevel().getServer());
 		helper.getLevel().getServer().getPlayerList().remove(player);
+	}
+
+	private static final Map<EquipmentSlot, Integer> DIAMOND_POINTS =
+			Map.of(EquipmentSlot.HEAD, 3, EquipmentSlot.CHEST, 8, EquipmentSlot.LEGS, 6, EquipmentSlot.FEET, 3);
+
+	/** A player in the game's own diamond armour, attributes not applied yet ({@link #applyArmour}). */
+	private static Player inDiamond(GameTestHelper helper) {
+		Player player = wearing(helper, EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+		player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+		player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
+		player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
+		return player;
 	}
 
 	private static Map<EquipmentSlot, Item> nanoSuit() {

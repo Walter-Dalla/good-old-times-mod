@@ -34,7 +34,7 @@ import net.minecraft.world.level.Level;
  * The speed it gives is applied on the client that moves the player, from the same
  * {@link #flight} with the local keys. {@link Electric} is the electric jetpack.
  */
-public class JetpackItem extends Item {
+public class JetpackItem extends Item implements Ic2ArmorDamage.Absorbing {
 	/** Fuel in the fuel jetpack, saved with it and sent to the client; absent = 0. */
 	public static final DataComponentType<Integer> FUEL = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			GoodOldTimes.id("jetpack_fuel"),

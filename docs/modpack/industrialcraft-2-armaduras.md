@@ -34,7 +34,7 @@ As quatro frações somam 1: um traje completo de razão 1 segura o golpe inteir
 
 **Pontos de armadura mostrados.** round(20 × fração × razão): 3, 8, 6 e 3 num traje nano. São o atributo de armadura da peça e servem só para a barra: o passo abaixo usa a parte da peça, não esses pontos. Um traje nano vazio, com 20 pontos na barra, deixa passar o golpe inteiro.
 
-**Combinação das peças.** Quem veste ao menos uma peça do IC2 com lugar próprio no passo (`Ic2ArmorDamage.Absorbing`: as peças elétricas, mochilas incluídas, e as botas de borracha) passa pelo passo de armadura do Forge do modpack (`.reference/ftb-retro/decompiled-named/minecraft-1.2.5-forge/forge/ArmorProperties.java`), escrito em `ArmorRule.apply`:
+**Combinação das peças.** Quem veste ao menos uma peça do IC2 com lugar próprio no passo (`Ic2ArmorDamage.Absorbing`) passa pelo passo de armadura do Forge do modpack (`.reference/ftb-retro/decompiled-named/minecraft-1.2.5-forge/forge/ArmorProperties.java`), escrito em `ArmorRule.apply`. Trazem o passo as peças dos trajes nano e quântico, as mochilas e as botas de borracha, e também o jetpack, o jetpack elétrico, o capacete solar e as botas estáticas, que entram com parte 0: não seguram nada e não gastam nada. A armadura de bronze e o colete composto são armadura comum: sozinhos não trazem o passo.
 
 1. O golpe é contado em vinte e cinco avos de ponto (golpe × 25). Cada peça entra com uma prioridade, a parte que segura e um limite.
 2. As peças agem por prioridade, a maior primeiro; cada nível de prioridade segura a sua parte do que o nível anterior deixou. As botas de borracha têm prioridade 10 numa queda; todas as outras peças, 0.

@@ -24,13 +24,19 @@ public final class Ic2ArmorDamage {
 	/** The worn slots in the order of {@link ArmorRule.Slot}. */
 	private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
-	/** A piece with its own place in the armour step; wearing one brings the other worn pieces into it. */
+	/**
+	 * A piece with its own place in the armour step; wearing one brings the other worn pieces into it. As it
+	 * stands here, the piece holds nothing and pays nothing: the jetpacks, the solar helmet, the static boots.
+	 */
 	public interface Absorbing {
 		/** What the piece holds of this hit, worn in {@code slot}; ratio 0 when it holds none of it. */
-		ArmorRule.Piece piece(ItemStack stack, ArmorRule.Slot slot, DamageSource source, double hit);
+		default ArmorRule.Piece piece(ItemStack stack, ArmorRule.Slot slot, DamageSource source, double hit) {
+			return new ArmorRule.Piece(0, 0, 0);
+		}
 
 		/** Pays for the damage points it held: charge or durability. */
-		void pay(ItemStack stack, LivingEntity wearer, EquipmentSlot slot, double absorbed);
+		default void pay(ItemStack stack, LivingEntity wearer, EquipmentSlot slot, double absorbed) {
+		}
 	}
 
 	private record Worn(ItemStack stack, EquipmentSlot slot, ArmorRule.Piece piece) {
