@@ -5,12 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,6 +21,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.goodoldtimes.forestry.apiculture.BeeTables;
+import com.goodoldtimes.forestry.apiculture.BreedingRule;
 import com.goodoldtimes.forestry.apiculture.ClimateRule;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -26,6 +30,7 @@ import com.google.gson.JsonParser;
 /** Reads the data of the bees written by {@code runDatagen} and the lang files as plain files. No game class is loaded. */
 class ForestryBeesDataTest {
 	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
+	private static final Path BIOME_TAGS = DATA.resolve("tags/worldgen/biome");
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
 	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
 	private static final String NS = "good-old-times:";
@@ -135,6 +140,82 @@ class ForestryBeesDataTest {
 		assertEquals("minecraft:stick", recipe.getAsJsonObject("key").get("S").getAsString());
 		assertEquals("#minecraft:wool", recipe.getAsJsonObject("key").get("W").getAsString());
 		assertEquals(NS + "scoop", recipe.getAsJsonObject("result").get("id").getAsString());
+	}
+
+	/** The biomes of 1.2.5 that still exist, by their ids of today, sit in the levels the original gave them. */
+	@ParameterizedTest
+	@CsvSource({
+		"ice_plains, snowy_plains",
+		"frozen_river, frozen_river",
+		"frozen_ocean, frozen_ocean",
+		"taiga, taiga",
+		"the_end, the_end",
+		"plains, plains",
+		"ocean, ocean",
+		"beach, beach",
+		"extreme_hills, windswept_hills",
+		"forest, forest",
+		"swampland, swamp",
+		"river, river",
+		"mushroom_island, mushroom_fields",
+		"jungle, jungle",
+		"desert, desert",
+		"hell, nether_wastes"})
+	void anOldBiomeKeepsItsClimate(String old, String today) throws IOException {
+		assertEquals(Set.of(level(ClimateRule.temperature125(old))), levelsOf("bee_temperature", today));
+		assertEquals(Set.of(level(ClimateRule.humidity125(old))), levelsOf("bee_humidity", today));
+	}
+
+	private static String level(Enum<?> level) {
+		return level.name().toLowerCase(Locale.ROOT);
+	}
+
+	private static Set<String> levelsOf(String axis, String biome) throws IOException {
+		Set<String> levels = new TreeSet<>();
+		try (Stream<Path> files = Files.list(BIOME_TAGS.resolve(axis))) {
+			for (Path file : files.toList()) {
+				if (members(file).contains("minecraft:" + biome)) {
+					levels.add(file.getFileName().toString().replace(".json", ""));
+				}
+			}
+		}
+		return levels;
+	}
+
+	@Test
+	void bothAxesListTheSameBiomesOnce() throws IOException {
+		List<String> temperatures = new ArrayList<>();
+		for (ClimateRule.Temperature level : ClimateRule.Temperature.values()) {
+			temperatures.addAll(members(BIOME_TAGS.resolve("bee_temperature/" + level(level) + ".json")));
+		}
+		List<String> humidities = new ArrayList<>();
+		for (ClimateRule.Humidity level : ClimateRule.Humidity.values()) {
+			humidities.addAll(members(BIOME_TAGS.resolve("bee_humidity/" + level(level) + ".json")));
+		}
+		assertEquals(68, temperatures.size());
+		assertEquals(68, Set.copyOf(temperatures).size());
+		assertEquals(temperatures.stream().sorted().toList(), humidities.stream().sorted().toList());
+	}
+
+	/** A mutation asks for the biome itself, not for its climate: the badlands are no desert here. */
+	@Test
+	void theBiomesOfTheMutationsAreTheHeirsOfTheOldOnes() throws IOException {
+		Map<String, List<String>> heirs = Map.of(
+				"hell", List.of("nether_wastes", "soul_sand_valley", "crimson_forest", "warped_forest", "basalt_deltas"),
+				"forest", List.of("forest", "flower_forest", "birch_forest", "old_growth_birch_forest", "dappled_forest", "dark_forest", "pale_garden"),
+				"forest_hills", List.of(),
+				"desert", List.of("desert"),
+				"desert_hills", List.of(),
+				"plains", List.of("plains", "sunflower_plains"));
+		assertEquals(Set.copyOf(BreedingRule.BIOMES_125), heirs.keySet());
+		for (Map.Entry<String, List<String>> heir : heirs.entrySet()) {
+			assertEquals(heir.getValue().stream().map(id -> "minecraft:" + id).toList(),
+					members(BIOME_TAGS.resolve("bee_biome/" + heir.getKey() + ".json")), heir.getKey());
+		}
+	}
+
+	private static List<String> members(Path tag) throws IOException {
+		return read(tag).getAsJsonArray("values").asList().stream().map(JsonElement::getAsString).toList();
 	}
 
 	private static JsonObject lang(String language) throws IOException {
