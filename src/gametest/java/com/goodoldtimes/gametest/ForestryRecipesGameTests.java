@@ -5,9 +5,11 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import com.goodoldtimes.forestry.CarpenterRecipe;
+import com.goodoldtimes.forestry.CentrifugeBlockEntity;
 import com.goodoldtimes.forestry.CentrifugeRecipe;
 import com.goodoldtimes.forestry.FermenterRecipe;
 import com.goodoldtimes.forestry.ForestryRecipes;
+import com.goodoldtimes.forestry.ForestryWorkshop;
 import com.goodoldtimes.forestry.MoistenerRecipe;
 import com.goodoldtimes.forestry.SqueezerRecipe;
 import com.goodoldtimes.forestry.StillRecipe;
@@ -26,6 +28,7 @@ import io.netty.buffer.Unpooled;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
@@ -40,6 +43,9 @@ import net.minecraft.world.item.crafting.Recipe;
 public class ForestryRecipesGameTests {
 	private static final String WATER = "minecraft:water";
 	private static final String LAVA = "minecraft:lava";
+	private static final BlockPos MACHINE = new BlockPos(4, 2, 4);
+	/** Work steps of the test pack's centrifuge recipe without products. */
+	private static final int NOTHING_STEPS = 2;
 
 	/** The class is registered and the game runs it. */
 	@GameTest
@@ -130,14 +136,42 @@ public class ForestryRecipesGameTests {
 		helper.succeed();
 	}
 
-	/** Nine products decode, ten and none do not; a chance goes from 1 to 100. */
+	/** None to nine products decode, ten do not; a chance goes from 1 to 100. */
 	@GameTest
 	public void centrifugeRejectsTenProducts(GameTestHelper helper) {
 		accepts(helper, centrifuge(9));
 		refuses(helper, centrifuge(10));
-		refuses(helper, centrifuge(0));
+		accepts(helper, centrifuge(0));
 		refuses(helper, centrifuge(1).replace("\"chance\":100", "\"chance\":0"));
 		refuses(helper, centrifuge(1).replace("\"chance\":100", "\"chance\":101"));
+		helper.succeed();
+	}
+
+	/** A recipe with an empty product list loads; the machine uses up one item, gives nothing and goes on with the next. */
+	@GameTest
+	public void centrifugeRecipeWithoutProductsConsumesTheInput(GameTestHelper helper) {
+		CentrifugeRecipe decoded = (CentrifugeRecipe) roundTrip(helper, centrifuge(0));
+		helper.assertTrue(decoded.products().isEmpty(), "products " + decoded.products());
+		helper.assertTrue(decoded.assemble(new ForestryRecipes.MachineInput(List.of(new ItemStack(Items.DIRT)), null)).isEmpty(),
+				"assembles something");
+		helper.assertValueEqual(new CentrifugeRule.Recipe("minecraft:nautilus_shell", NOTHING_STEPS, List.of()),
+				ForestryRecipes.centrifuge(helper.getLevel(), new ItemStack(Items.NAUTILUS_SHELL)), "the recipe of the test pack");
+
+		CentrifugeBlockEntity machine = ForestryFarmKit.place(helper, MACHINE, ForestryWorkshop.CENTRIFUGE, CentrifugeBlockEntity.class);
+		machine.setItem(CentrifugeRule.INPUT_SLOT, new ItemStack(Items.NAUTILUS_SHELL, 3));
+		ForestryFarmKit.tick(helper, machine);
+		for (int left = 2; left >= 1; left--) {
+			helper.assertValueEqual(NOTHING_STEPS, machine.rule().productionTime(), "steps left at the start of an item");
+			for (int step = 0; step < NOTHING_STEPS; step++) {
+				helper.assertValueEqual(left + 1, machine.getItem(CentrifugeRule.INPUT_SLOT).getCount(), "input before the last step");
+				ForestryFarmKit.step(helper, machine);
+			}
+			helper.assertValueEqual(left, machine.getItem(CentrifugeRule.INPUT_SLOT).getCount(), "input left");
+			helper.assertTrue(machine.rule().pendingProducts().isEmpty(), "pending " + machine.rule().pendingProducts());
+			for (int slot = CentrifugeRule.FIRST_OUTPUT_SLOT; slot < CentrifugeRule.SLOTS; slot++) {
+				helper.assertTrue(machine.getItem(slot).isEmpty(), "output " + slot + " holds " + machine.getItem(slot));
+			}
+		}
 		helper.succeed();
 	}
 
