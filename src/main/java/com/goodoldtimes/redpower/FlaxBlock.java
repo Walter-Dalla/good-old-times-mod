@@ -134,9 +134,9 @@ public class FlaxBlock extends VegetationBlock implements BonemealableBlock {
 		return new ItemStack(RedPowerPlants.FLAX_SEEDS);
 	}
 
-	/** The light above the plant as the game's crops read theirs: the night does not lower it. */
+	/** The light above the plant with the night taken off the sky's, as in 1.2.5; the game's own crops do not count the night. */
 	private static int lightAbove(LevelReader level, BlockPos pos) {
-		return level.getRawBrightness(pos.above(), 0);
+		return level.getRawBrightness(pos.above(), level.getSkyDarken());
 	}
 
 	/** The lower block first: the upper half stands only on a lower half. */
