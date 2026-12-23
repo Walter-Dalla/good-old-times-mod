@@ -162,7 +162,7 @@ O original guarda os produtos num mapa sem ordem (`AlleleBeeSpecies.java:21-22`)
 
 ## Flores
 
-Código: `FlowerRule`. Linhas de `Bee.java`, quando não há outro arquivo.
+Código: `FlowerRule` (a regra) e `BeeFlowers` (no mundo). Linhas de `Bee.java`, quando não há outro arquivo.
 
 Cada alelo de flor aceita uma família de blocos e sabe fazer uma coisa para ela crescer (`FlowerProvider*.java`, em `apiculture/`):
 
@@ -178,9 +178,21 @@ Cada alelo de flor aceita uma família de blocos e sabe fazer uma coisa para ela
 
 As idades do fungo (0 a 3) e do trigo (0 a 7) são os metadados da 1.2.5 e têm hoje os mesmos números na propriedade `age` dos dois blocos. Os blocos aceitos são as tags `good-old-times:bee_flowers/<nome>`, com o nome do alelo sem o `flowers_`.
 
+| Tag | Membros |
+|---|---|
+| `vanilla`, `snow` | os 17 de `#minecraft:small_flowers` na 26.4 (`dandelion`, `golden_dandelion`, `poppy`, `blue_orchid`, `allium`, `azure_bluet`, as quatro tulipas, `oxeye_daisy`, `cornflower`, `lily_of_the_valley`, `wither_rose`, `torchflower`, `open_eyeblossom`, `closed_eyeblossom`) e a flor índigo do RedPower, que este mod põe na mesma tag |
+| `nether` | `nether_wart` |
+| `wheat` | `wheat` |
+| `cacti` | `cactus` |
+| `end` | `dragon_egg` |
+| `jungle` | `vine` e `fern` |
+| `mushrooms` | `brown_mushroom` e `red_mushroom` |
+
+As duas primeiras são uma lista, não a tag do jogo: uma flor pequena de outro mod não entra sozinha. A samambaia da 1.2.5 era o mato (*tall grass*) de metadado 2, só a pequena (`FlowerProviderJungle.java:14`); a samambaia grande não existia e não serve.
+
 **Onde ela procura** (`235-274`): uma caixa do tamanho do território ativo, centrada no apiário (metade para cada lado, com divisão de inteiros). Vai primeiro em z, depois em x, depois em y, de baixo para cima, e para na primeira flor. **O canto de onde parte nunca é olhado:** o original anda antes de olhar. No território padrão, de 9 × 3 × 9, são 242 lugares, e o que falta é (-4, -1, -4). Uma flor só nesse canto não serve.
 
-**Como ela planta** (`502-519`), depois dos produtos de um ciclo com flor: o gene de polinização é a chance em 100. Se passa, são até 10 lugares ao acaso na mesma caixa, o canto incluído, e a primeira vez que algo cresce encerra. Com cacto, ovo do dragão, trepadeira ou cogumelo, a primeira tentativa já conta e nada muda.
+**Como ela planta** (`502-519`), depois dos produtos de um ciclo com flor: o gene de polinização é a chance em 100. Se passa, são até 10 lugares ao acaso na mesma caixa, o canto incluído, e a primeira vez que algo cresce encerra. O território é o mesmo da procura. A papoula e o dente-de-leão têm a mesma chance (`FlowerProviderVanilla.java:38-39`), e o chão é só a terra comum ou o bloco de grama (`33-34`): a terra grossa, o podzol e as outras terras de hoje não existiam e não servem. Com cacto, ovo do dragão, trepadeira ou cogumelo, a primeira tentativa já conta e nada muda.
 
 ## Efeitos
 
