@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Self-test of the extractors in tools/extract/.
+
+Usage (from any folder):
+    python3 -I tools/tests/test_extract.py [--reference <dir>] [--minecraft-jar <jar>] [--conventions-jar <jar>] [case...]
+(no case: every case)
+
+<dir> holds decompiled-named/ (default <repo>/.reference/ftb-retro; an agent worktree has none, so pass the
+main checkout's folder). The two jars are looked for, by default, in the .gradle/loom-cache of the checkout that
+holds the reference and in the Gradle cache of the user. A case whose input is not on this machine says so and is skipped. Exit 0 = every
+case passed or was skipped, 1 = a case failed (the reason is printed), 2 = unknown case name.
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent.parent
+DEFAULT_REFERENCE = REPO / ".reference/ftb-retro"
+BEES = REPO / "tools/extract/forestry-bees.py"
+EMC = REPO / "tools/extract/ee2-emc.py"
+EMC_CHECK = REPO / "tools/extract/ee2-emc-check.py"
+FORESTRY = "decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry"
+
+
+class Failure(Exception):
+    pass
+
+
+class Skip(Exception):
+    pass
+
+
+def expect(what, got, wanted):
+    if got != wanted:
+        raise Failure(f"{what}: got {got}, expected {wanted}")
+
+
+def execute(script, *arguments):
+    return subprocess.run([sys.executable, "-I", str(script), *map(str, arguments)], capture_output=True, text=True)
+
+
+def run(script, *arguments):
+    done = execute(script, *arguments)
+    if done.returncode:
+        raise Failure(f"{script.name} exited {done.returncode}: {done.stderr.strip()[-600:]}")
+    return done.stdout
+
+
+def without_reference(script, folder, *arguments):
+    """The script says so and exits 0, writing nothing, where .reference/ is missing."""
+    out = folder / "nothing"
+    printed = run(script, "--reference", folder / "absent", *arguments, out)
+    expect(f"{script.name} lines without a reference", len(printed.splitlines()), 1)
+    expect(f"{script.name} wrote without a reference", out.exists(), False)
+
+
+def bees(options, folder):
+    without_reference(BEES, folder)
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    first, second = folder / "bees-1.json", folder / "bees-2.json"
+    run(BEES, "--reference", options.reference, first)
+    run(BEES, "--reference", options.reference, second)
+    counts = {key: len(value) for key, value in json.loads(first.read_text(encoding="utf-8")).items()}
+    expect("counts", counts, {"species": 32, "alleles": 66, "mutations": 40, "never_registered": 5, "hives": 6, "climate": 23})
+    expect("same bytes in two runs", first.read_bytes() == second.read_bytes(), True)
+
+    # a statement the parser does not know, put at the start of a table method, is an error and not a silent loss
+    shutil.copytree(options.reference / FORESTRY, folder / "changed" / FORESTRY)
+    table = folder / "changed" / FORESTRY / "apiculture/genetics/SpeciesTemplates.java"
+    text = table.read_text(encoding="utf-8")
+    head = "getDefaultTemplate() {\n"
+    expect("places to put the unknown statement", text.count(head), 1)
+    table.write_text(text.replace(head, head + "      unknownStatement();\n"), encoding="utf-8")
+    failed = execute(BEES, "--reference", folder / "changed", folder / "changed.json")
+    expect("an unknown statement fails", failed.returncode != 0 and "unknownStatement" in failed.stderr, True)
+
+
+def minecraft_jar(options):
+    if options.minecraft_jar:
+        return options.minecraft_jar
+    for root in (options.reference.resolve().parent.parent, REPO):
+        found = sorted(root.glob(".gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-*/26.4/minecraft-common-*-26.4.jar"))
+        if found:
+            return found[0]
+    raise Skip("no minecraft-common-*-26.4.jar: compile once, or pass --minecraft-jar")
+
+
+def conventions_jar(options):
+    if options.conventions_jar:
+        return options.conventions_jar
+    home = Path(os.environ.get("GRADLE_USER_HOME") or Path.home() / ".gradle")
+    folder = home / "caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-convention-tags-v2"
+    found = [jar for jar in folder.glob("*/*/*.jar") if not jar.stem.endswith("-sources")]
+    if not found:
+        raise Skip("no fabric-convention-tags-v2 jar in the Gradle cache: compile once, or pass --conventions-jar")
+    return max(found, key=lambda jar: jar.stat().st_mtime)
+
+
+def emc(options, folder):
+    jars = ["--minecraft-jar", folder / "absent.jar"]
+    without_reference(EMC, folder, *jars)
+    without_reference(EMC_CHECK, folder, *jars, "--conventions-jar", folder / "absent.jar")
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    jars[1] = minecraft_jar(options)
+    out = folder / "emc"
+    run(EMC, "--reference", options.reference, *jars, out)
+
+    # The numbers were measured with the prototype, before the move, at 60cfeccb:
+    #   python3 -I .impl/smart-strategies/proto/ee2-emc/extract.py <repo> <folder with data/ of the 26.4 jar> <out>
+    #   -> "entradas no mapa base: 288 | com addons: 350 | ids 26.4 distintos (com Iron Chests): 353"
+    # The 7 legacy entries without an id are RedPower's handsaws, leaves and logs: when the project registers them
+    # in docs/modpack/ids.md, both numbers below change with it.
+    table = json.loads((out / "emc.json").read_text(encoding="utf-8"))
+    lines = [line.split("\t") for line in (out / "emc.tsv").read_text(encoding="utf-8").splitlines()]
+    expect("values in emc.json", len(table), 353)
+    expect("columns of emc.tsv", lines[0], ["ordem", "legado", "meta", "EMC", "id_26.4", "origem"])
+    expect("entries in emc.tsv", len(lines) - 1, 350)
+    expect("entries without an id", sum(line[4] == "-" for line in lines[1:]), 7)
+    expect("a few values", [table[f"minecraft:{name}"] for name in ("cobblestone", "iron_ingot", "gold_ingot", "diamond")], [1, 256, 2048, 8192])
+
+    jars += ["--conventions-jar", conventions_jar(options)]
+    run(EMC_CHECK, "--reference", options.reference, *jars, out)
+    # Same source: python3 -I .impl/smart-strategies/proto/ee2-emc/check.py <repo> <data folder> <conventions jar> <out>
+    # Only the 1.2.5 part is pinned: the counts of the project's own recipes move with every run that adds one.
+    report = (out / "check.txt").read_text(encoding="utf-8").splitlines()
+    expect("1.2.5 recipes read", report[0], "== 1.2.5: recipes read 177")
+    totals = next((line for line in report if line.startswith("  equal to sum//n:")), "")
+    expect("1.2.5 totals", totals.split(" | result without")[0],
+           "  equal to sum//n: 144 | different: 23 | result worth more than the ingredients: 5")
+    for title in ("== modern", "-- vanilla 26.4:", "-- vanilla + project:", "== items the project registers:", "== villager trades read:"):
+        expect(f"sections '{title}' in check.txt", sum(line.startswith(title) for line in report), 1)
+
+
+CASES = {"bees": bees, "emc": emc}
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--reference", type=Path, default=DEFAULT_REFERENCE, help="folder with decompiled-named/")
+    parser.add_argument("--minecraft-jar", type=Path, help="the 26.4 common jar (default: searched)")
+    parser.add_argument("--conventions-jar", type=Path, help="the fabric-convention-tags-v2 jar (default: searched)")
+    parser.add_argument("cases", nargs="*", metavar="case", help=", ".join(CASES))
+    options = parser.parse_args(argv)
+    unknown = [name for name in options.cases if name not in CASES]
+    if unknown:
+        print(f"unknown case: {', '.join(unknown)} (known: {', '.join(CASES)})", file=sys.stderr)
+        return 2
+    failed = 0
+    for name in options.cases or CASES:
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                CASES[name](options, Path(folder))
+                print(f"ok   {name}")
+            except Skip as reason:
+                print(f"skip {name}: {reason}")
+            except Failure as reason:
+                failed += 1
+                print(f"FAIL {name}: {reason}", file=sys.stderr)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
