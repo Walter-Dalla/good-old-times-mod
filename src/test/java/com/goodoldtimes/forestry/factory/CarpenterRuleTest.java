@@ -284,7 +284,6 @@ class CarpenterRuleTest {
 		assertEquals("minecraft:bucket x1", host.show(CarpenterRule.BOX_SLOT));
 	}
 
-	// MachineCarpenter.addItemToCraftMatrix: the first stack with room, or the last one smaller than it.
 	@Test
 	void aContainerOutsideTheTablePoursOnlyARecipeLiquid() {
 		assertNull(LiquidContainers.byFilled(WATER_CELL));
@@ -299,6 +298,7 @@ class CarpenterRuleTest {
 		assertEquals(WATER_CELL + " x1", host.show(CarpenterRule.BOX_SLOT));
 	}
 
+	// MachineCarpenter.addItemToCraftMatrix: the first stack with room, or the last one smaller than it.
 	@Test
 	void sidePipesOnlyTopUpTheGrid() {
 		assertInsertsOnlyAt(-1, LOG, false);
