@@ -2,12 +2,15 @@ package com.goodoldtimes.client.forestry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.util.List;
 
 import com.goodoldtimes.client.forestry.FactoryScreenGeometry.Gauge;
 import com.goodoldtimes.client.forestry.FactoryScreenGeometry.Part;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -60,44 +63,38 @@ class FactoryScreenGeometryTest {
 		assertEquals(new Gauge(85, 15), FactoryScreenGeometry.SQUEEZER_GAUGE);
 	}
 
+	/** The gauge fills the tank window of its machine's sheet: the window's frame stands right outside it, on the four sides. */
 	@Test
-	void gaugeRowsAreTheTankScaledTo58() {
-		assertEquals(0, FactoryScreenGeometry.gaugeRows(0, 10000));
-		assertEquals(0, FactoryScreenGeometry.gaugeRows(172, 10000));
-		assertEquals(1, FactoryScreenGeometry.gaugeRows(173, 10000));
-		assertEquals(29, FactoryScreenGeometry.gaugeRows(5000, 10000));
-		assertEquals(57, FactoryScreenGeometry.gaugeRows(9999, 10000));
-		assertEquals(58, FactoryScreenGeometry.gaugeRows(10000, 10000));
-		assertEquals(0, FactoryScreenGeometry.gaugeRows(517, 30000));
-		assertEquals(1, FactoryScreenGeometry.gaugeRows(518, 30000));
-		assertEquals(29, FactoryScreenGeometry.gaugeRows(15000, 30000));
-		assertEquals(58, FactoryScreenGeometry.gaugeRows(30000, 30000));
-		assertEquals(57, FactoryScreenGeometry.gaugeRows(EDGE - 1, EDGE));
-		assertEquals(58, FactoryScreenGeometry.gaugeRows(EDGE, EDGE));
+	void gaugesFillTheTankWindowsOfTheSheets() throws IOException {
+		assertWindow("bottler", FactoryScreenGeometry.BOTTLER_GAUGE);
+		assertWindow("rain_tank", FactoryScreenGeometry.RAIN_TANK_GAUGE);
+		assertWindow("carpenter", FactoryScreenGeometry.CARPENTER_GAUGE);
+		assertWindow("fermenter", FactoryScreenGeometry.FERMENTER_RESOURCE_GAUGE);
+		assertWindow("fermenter", FactoryScreenGeometry.FERMENTER_PRODUCT_GAUGE);
+		assertWindow("still", FactoryScreenGeometry.STILL_RESOURCE_GAUGE);
+		assertWindow("still", FactoryScreenGeometry.STILL_PRODUCT_GAUGE);
+		assertWindow("moistener", FactoryScreenGeometry.MOISTENER_GAUGE);
+		assertWindow("squeezer", FactoryScreenGeometry.SQUEEZER_GAUGE);
 	}
 
-	@Test
-	void gaugeIsFilledFromTheBottomInTiles() {
-		Gauge gauge = new Gauge(53, 17);
-		assertEquals(List.of(), FactoryScreenGeometry.gaugeTiles(gauge, 0, 10000));
-		assertEquals(List.of(new Part(53, 74, 0, 0, 16, 1)), FactoryScreenGeometry.gaugeTiles(gauge, 173, 10000));
-		assertEquals(List.of(new Part(53, 59, 0, 0, 16, 16)), FactoryScreenGeometry.gaugeTiles(gauge, 2759, 10000));
-		assertEquals(List.of(new Part(53, 59, 0, 0, 16, 16), new Part(53, 58, 0, 0, 16, 1)),
-				FactoryScreenGeometry.gaugeTiles(gauge, 2932, 10000));
-		assertEquals(List.of(new Part(53, 59, 0, 0, 16, 16), new Part(53, 46, 0, 0, 16, 13)),
-				FactoryScreenGeometry.gaugeTiles(gauge, 5000, 10000));
-		assertEquals(List.of(new Part(53, 59, 0, 0, 16, 16), new Part(53, 43, 0, 0, 16, 16),
-						new Part(53, 27, 0, 0, 16, 16), new Part(53, 17, 0, 0, 16, 10)),
-				FactoryScreenGeometry.gaugeTiles(gauge, EDGE, EDGE));
-	}
-
-	@Test
-	void gaugeScaleIsDrawnOnlyOverLiquid() {
-		Gauge gauge = new Gauge(16, 14);
-		assertEquals(Part.NOTHING, FactoryScreenGeometry.gaugeScale(gauge, 0, 10000));
-		assertEquals(Part.NOTHING, FactoryScreenGeometry.gaugeScale(gauge, 172, 10000));
-		assertEquals(new Part(16, 14, 176, 0, 16, 60), FactoryScreenGeometry.gaugeScale(gauge, 173, 10000));
-		assertEquals(new Part(16, 14, 176, 0, 16, 60), FactoryScreenGeometry.gaugeScale(gauge, EDGE, EDGE));
+	private static void assertWindow(String machine, Gauge gauge) throws IOException {
+		int dark = 0xFF373737;
+		int light = 0xFFFFFFFF;
+		String path = "/assets/good-old-times/textures/gui/container/forestry_factory/" + machine + ".png";
+		try (InputStream in = FactoryScreenGeometryTest.class.getResourceAsStream(path)) {
+			assertNotNull(in, path);
+			BufferedImage sheet = ImageIO.read(in);
+			int right = gauge.x() + FactoryScreenGeometry.GAUGE_WIDTH;
+			int bottom = gauge.y() + FactoryScreenGeometry.GAUGE_HEIGHT;
+			for (int y = gauge.y(); y < bottom; y++) {
+				assertEquals(dark, sheet.getRGB(gauge.x() - 1, y), machine + " left of row " + y);
+				assertEquals(light, sheet.getRGB(right, y), machine + " right of row " + y);
+			}
+			for (int x = gauge.x(); x < right; x++) {
+				assertEquals(dark, sheet.getRGB(x, gauge.y() - 1), machine + " above column " + x);
+				assertEquals(light, sheet.getRGB(x, bottom), machine + " below column " + x);
+			}
+		}
 	}
 
 	@Test
@@ -214,7 +211,6 @@ class FactoryScreenGeometryTest {
 
 	@Test
 	void valuesOutOfStepStayWithinThePart() {
-		assertEquals(58, FactoryScreenGeometry.gaugeRows(EDGE, 10000));
 		assertEquals(new Part(80, 39, 176, 74, 0, 16), FactoryScreenGeometry.bottlerProgress(20, 10));
 		assertEquals(Part.NOTHING, FactoryScreenGeometry.centrifugeProgress(20, 10));
 	}

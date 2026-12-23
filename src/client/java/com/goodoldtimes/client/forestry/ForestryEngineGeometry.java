@@ -118,11 +118,6 @@ final class ForestryEngineGeometry {
 		return scaled(burnTime, totalBurnTime, FLAME_ROWS);
 	}
 
-	/** Rows of a gauge filled by {@code units} of a tank of {@code capacity}, 0 to 58. */
-	static int gaugeRows(int units, int capacity) {
-		return scaled(units, capacity, GAUGE_HEIGHT);
-	}
-
 	/** The trunk's sheet by stage: low when cool (and past the maximum heat), medium, high, highest. */
 	static String trunkSheet(HeatStage stage) {
 		return switch (stage) {

@@ -67,17 +67,6 @@ class ForestryEngineGeometryTest {
 	}
 
 	@Test
-	void gaugeRowsFollowTheTankUnits() {
-		int capacity = 10000;
-		assertEquals(58, ForestryEngineGeometry.gaugeRows(10000, capacity));
-		assertEquals(29, ForestryEngineGeometry.gaugeRows(5000, capacity));
-		assertEquals(5, ForestryEngineGeometry.gaugeRows(1000, capacity));
-		assertEquals(0, ForestryEngineGeometry.gaugeRows(172, capacity));
-		assertEquals(1, ForestryEngineGeometry.gaugeRows(173, capacity));
-		assertEquals(0, ForestryEngineGeometry.gaugeRows(0, capacity));
-	}
-
-	@Test
 	void trunkSheetByStage() {
 		assertEquals("forestry_engine_trunk_low", ForestryEngineGeometry.trunkSheet(HeatStage.COOL));
 		assertEquals("forestry_engine_trunk_medium", ForestryEngineGeometry.trunkSheet(HeatStage.WARMED_UP));

@@ -43,6 +43,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -504,6 +505,24 @@ public class ForestryEnergyGameTests {
 		checkShiftClick(helper, menu, player, biogas, new ItemStack(Items.WATER_BUCKET));
 		check(helper, !menu.getSlot(0).mayPlace(new ItemStack(Items.COBBLESTONE)), "the biogas slot takes cobblestone");
 		check(helper, !menu.getSlot(0).mayPlace(filled(ForestryContainers.CAN, ForestryFluids.APPLE_JUICE, 1)), "the biogas slot takes juice");
+		helper.succeed();
+	}
+
+	/** The biogas engine's menu says which fluid heats and how much of it there is, apart from the fuel. */
+	@GameTest
+	public void biogasMenuSyncsTheHeatingFluid(GameTestHelper helper) {
+		ForestryEngineBlockEntity engine = biogasHolding(helper, ItemStack.EMPTY);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BiogasEngineMenu menu = BiogasEngineMenu.server(0, player.getInventory(), engine);
+		check(helper, menu.heatingFluid() == null && menu.fuelFluid() == null, "an empty engine names a fluid");
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		rule.heatingTank().fill("minecraft:lava", 3000, true);
+		rule.fuelTank().fill("minecraft:water", 500, true);
+		check(helper, menu.heatingFluid() == Fluids.LAVA && menu.heatingQty() == 3000, "heating " + menu.heatingFluid() + " " + menu.heatingQty());
+		check(helper, menu.fuelFluid() == Fluids.WATER && menu.fuelQty() == 500, "fuel " + menu.fuelFluid() + " " + menu.fuelQty());
+		BiogasEngineMenu client = BiogasEngineMenu.client(0, player.getInventory());
+		client.setData(BiogasEngineMenu.DATA_HEATING_FLUID, BuiltInRegistries.FLUID.getId(Fluids.LAVA) + 1);
+		check(helper, client.heatingFluid() == Fluids.LAVA, "the client reads " + client.heatingFluid());
 		helper.succeed();
 	}
 

@@ -3,6 +3,7 @@ package com.goodoldtimes.client.forestry;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.core.LiquidGauge;
 import com.goodoldtimes.client.forestry.FactoryScreenGeometry.Gauge;
 import com.goodoldtimes.client.forestry.FactoryScreenGeometry.Part;
 import com.goodoldtimes.forestry.FactoryMenu;
@@ -11,16 +12,13 @@ import com.goodoldtimes.forestry.ForestryError;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
 
 /**
  * What the screens of the Forestry processing machines share (176 x 166): the sheet
@@ -31,9 +29,6 @@ import net.minecraft.world.level.material.Fluids;
 abstract class FactoryScreen<M extends FactoryMenu> extends AbstractContainerScreen<M> {
 	private static final String SHEETS = "textures/gui/container/forestry_factory/";
 	private static final Identifier ERRORS = GoodOldTimes.id(SHEETS + "errors.png");
-	/** The game's water sprite is grey and tinted by the biome: the default water colour. */
-	private static final int WATER_TINT = 0xFF3F76E4;
-	private static final int NO_TINT = -1;
 
 	private final Identifier sheet;
 
@@ -68,25 +63,15 @@ abstract class FactoryScreen<M extends FactoryMenu> extends AbstractContainerScr
 	}
 
 	/**
-	 * The gauge of a tank that holds something: the still sprite of its liquid from the bottom up,
-	 * the scale over it and, under the mouse, the liquid's name with the units and the capacity.
+	 * The gauge of a tank that holds something, drawn by {@link LiquidGauge}, and, under the mouse,
+	 * the liquid's name with the units and the capacity.
 	 */
 	protected final void gauge(GuiGraphicsExtractor graphics, Gauge origin, int amount, int capacity, @Nullable Fluid fluid) {
 		if (fluid == null || amount <= 0) {
 			return;
 		}
-		TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
-				.get(fluid.defaultFluidState()).stillMaterial().sprite();
-		int tint = fluid == Fluids.WATER ? WATER_TINT : NO_TINT;
-		for (Part tile : FactoryScreenGeometry.gaugeTiles(origin, amount, capacity)) {
-			int x = leftPos + tile.x();
-			int y = topPos + tile.y();
-			// The scissor leaves the top rows of the sprite in a short tile.
-			graphics.enableScissor(x, y, x + tile.width(), y + tile.height());
-			graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, FactoryScreenGeometry.TILE, FactoryScreenGeometry.TILE, tint);
-			graphics.disableScissor();
-		}
-		blit(graphics, FactoryScreenGeometry.gaugeScale(origin, amount, capacity));
+		LiquidGauge.draw(graphics, leftPos + origin.x(), topPos + origin.y(), FactoryScreenGeometry.GAUGE_WIDTH,
+				FactoryScreenGeometry.GAUGE_HEIGHT, fluid, amount, capacity, sheet);
 		tooltip(graphics, origin.x(), origin.y(), FactoryScreenGeometry.GAUGE_WIDTH, FactoryScreenGeometry.GAUGE_HEIGHT,
 				Component.empty().append(FluidVariantAttributes.getName(FluidVariant.of(fluid))).append(": " + amount + " / " + capacity));
 	}
