@@ -227,6 +227,24 @@ public class Ic2ArmorGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * With no IC2 piece worn the game's own formula runs: full diamond has 20 points and toughness 8,
+	 * so a cactus hit of 10 passes 10 x (1 - (20 - 10 / 4) / 25) = 3 (the IC2 step would pass 2) and
+	 * each piece loses 10 / 4 = 2 durability.
+	 */
+	@GameTest
+	public void diamondAloneKeepsTheGameFormula(GameTestHelper helper) {
+		Player player = inDiamond(helper);
+		applyArmour(player);
+		hurt(helper, player, helper.getLevel().damageSources().cactus(), 10.0F);
+		check(helper, Math.abs(player.getHealth() - 17.0F) < 1.0E-4, "health in diamond: " + player.getHealth());
+		for (EquipmentSlot slot : DIAMOND_POINTS.keySet()) {
+			int wear = player.getItemBySlot(slot).getDamageValue();
+			check(helper, wear == 2, slot + " worn by " + wear);
+		}
+		helper.succeed();
+	}
+
 	/** The pieces protect any living wearer: a zombie in a charged nano suit takes nothing of a hit of 10. */
 	@GameTest
 	public void zombieInNanoIsProtected(GameTestHelper helper) {
