@@ -48,7 +48,7 @@ import java.util.Map;
 public final class BeeTables {
 	/**
 	 * An allele of any gene but the species. The value is a Float (speed), an Integer (lifespan, fertility,
-	 * flowering), a {@link Tolerance}, a Boolean, a {@link Territory}, or a String: the kind of flower or effect.
+	 * flowering), a {@link Tolerance}, a Boolean, a {@link Territory}, an {@link Effect}, or a String: the kind of flower.
 	 * Two alleles may share a kind, so what tells them apart is the id.
 	 */
 	public record Allele(String id, boolean dominant, Object value) {
@@ -65,6 +65,13 @@ public final class BeeTables {
 
 	/** The size of the area a bee works in, in blocks. */
 	public record Territory(int x, int y, int z) {
+	}
+
+	/**
+	 * What an effect allele does: its kind, the ticks between two firings (0 for the kind "none", which never
+	 * fires), and whether it also runs as the inactive allele beside another combinable one.
+	 */
+	public record Effect(String kind, int interval, boolean combinable) {
 	}
 
 	/** What a bee may make: the item id, how many, and the chance in 100. */
@@ -183,8 +190,8 @@ def territory(value):
 
 
 def effect(value):
-    # the interval and the pairing of an effect belong to its rule
-    return quote(known(value, "effect", ("kind", "throttle", "combinable"))["kind"])
+    known(value, "effect", ("kind", "throttle", "combinable"))
+    return "new Effect(%s, %s, %s)" % (quote(value["kind"]), whole(value["throttle"]), boolean(value["combinable"]))
 
 
 ALLELE_KINDS = {"bool": boolean, "speed": lambda value: "%sF" % float(value), "lifespan": whole, "fertility": whole,

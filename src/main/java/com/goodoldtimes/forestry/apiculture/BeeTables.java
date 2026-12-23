@@ -10,7 +10,7 @@ import java.util.Map;
 public final class BeeTables {
 	/**
 	 * An allele of any gene but the species. The value is a Float (speed), an Integer (lifespan, fertility,
-	 * flowering), a {@link Tolerance}, a Boolean, a {@link Territory}, or a String: the kind of flower or effect.
+	 * flowering), a {@link Tolerance}, a Boolean, a {@link Territory}, an {@link Effect}, or a String: the kind of flower.
 	 * Two alleles may share a kind, so what tells them apart is the id.
 	 */
 	public record Allele(String id, boolean dominant, Object value) {
@@ -27,6 +27,13 @@ public final class BeeTables {
 
 	/** The size of the area a bee works in, in blocks. */
 	public record Territory(int x, int y, int z) {
+	}
+
+	/**
+	 * What an effect allele does: its kind, the ticks between two firings (0 for the kind "none", which never
+	 * fires), and whether it also runs as the inactive allele beside another combinable one.
+	 */
+	public record Effect(String kind, int interval, boolean combinable) {
 	}
 
 	/** What a bee may make: the item id, how many, and the chance in 100. */
@@ -317,18 +324,18 @@ public final class BeeTables {
 			allele("territory_large", false, new Territory(11, 5, 11)),
 			allele("territory_larger", false, new Territory(13, 7, 13)),
 			allele("territory_largest", false, new Territory(15, 9, 15)),
-			allele("effect_none", true, "none"),
-			allele("effect_aggressive", true, "aggressive"),
-			allele("effect_heroic", false, "heroic"),
-			allele("effect_beatific", false, "beatific"),
-			allele("effect_miasmic", false, "miasmic"),
-			allele("effect_misanthrope", true, "misanthrope"),
-			allele("effect_glacial", false, "glacial"),
-			allele("effect_radioactive", true, "radioactive"),
-			allele("effect_creeper", true, "creeper"),
-			allele("effect_ignition", false, "ignition"),
-			allele("effect_exploration", false, "exploration"),
-			allele("effect_festive_easter", true, "none"));
+			allele("effect_none", true, new Effect("none", 0, false)),
+			allele("effect_aggressive", true, new Effect("aggressive", 40, false)),
+			allele("effect_heroic", false, new Effect("heroic", 40, false)),
+			allele("effect_beatific", false, new Effect("beatific", 200, false)),
+			allele("effect_miasmic", false, new Effect("miasmic", 50, false)),
+			allele("effect_misanthrope", true, new Effect("misanthrope", 20, false)),
+			allele("effect_glacial", false, new Effect("glacial", 200, false)),
+			allele("effect_radioactive", true, new Effect("radioactive", 40, true)),
+			allele("effect_creeper", true, new Effect("creeper", 20, true)),
+			allele("effect_ignition", false, new Effect("ignition", 20, true)),
+			allele("effect_exploration", false, new Effect("exploration", 40, false)),
+			allele("effect_festive_easter", true, new Effect("none", 0, false)));
 
 	/** The mutations, those that cannot happen included. */
 	public static final List<Mutation> MUTATIONS = List.of(

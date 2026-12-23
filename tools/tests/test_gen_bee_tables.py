@@ -45,6 +45,7 @@ FIXTURE = {
         "flowering_slow": {"old_id": 7, "dominant": False, "value": 30.0},
         "territory_default": {"old_id": 8, "dominant": False, "value": [9, 3, 9]},
         "effect_none": {"old_id": 9, "dominant": True, "value": {"kind": "none", "throttle": 0, "combinable": False}},
+        "effect_creeper": {"old_id": 10, "dominant": True, "value": {"kind": "creeper", "throttle": 20, "combinable": True}},
     },
     "mutations": [
         {"id": "two_a", "a": "one", "b": "one", "result": "two", "chance": 8, "biomes": ["hell", "desert"], "secret": True,
@@ -83,7 +84,8 @@ EXPECTED = """
 			allele("flowers_snow", true, "vanilla"),
 			allele("flowering_slow", false, 30),
 			allele("territory_default", false, new Territory(9, 3, 9)),
-			allele("effect_none", true, "none"));
+			allele("effect_none", true, new Effect("none", 0, false)),
+			allele("effect_creeper", true, new Effect("creeper", 20, true)));
 
 	/** The mutations, those that cannot happen included. */
 	public static final List<Mutation> MUTATIONS = List.of(

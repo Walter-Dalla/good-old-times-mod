@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Allele;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Ee2Block;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Ee2Requirement;
+import com.goodoldtimes.forestry.apiculture.BeeTables.Effect;
 import com.goodoldtimes.forestry.apiculture.BeeTables.HiveDrop;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Mutation;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Product;
@@ -90,7 +91,25 @@ class BeeTablesTest {
 		assertEquals(new BeeTables.Tolerance(BeeTables.Direction.NONE, 0), BeeTables.ALLELES.get("tolerance_none").value());
 		assertEquals(new BeeTables.Territory(15, 9, 15), BeeTables.ALLELES.get("territory_largest").value());
 		assertEquals("netherwart", BeeTables.ALLELES.get("flowers_nether").value());
-		assertEquals("ignition", BeeTables.ALLELES.get("effect_ignition").value());
+	}
+
+	@Test
+	void everyEffectWithItsIntervalAndPairing() {
+		Map<String, Object> effects = BeeTables.ALLELES.values().stream().filter(allele -> allele.id().startsWith("effect_"))
+				.collect(Collectors.toMap(Allele::id, Allele::value));
+		assertEquals(Map.ofEntries(
+				Map.entry("effect_none", new Effect("none", 0, false)),
+				Map.entry("effect_aggressive", new Effect("aggressive", 40, false)),
+				Map.entry("effect_heroic", new Effect("heroic", 40, false)),
+				Map.entry("effect_beatific", new Effect("beatific", 200, false)),
+				Map.entry("effect_miasmic", new Effect("miasmic", 50, false)),
+				Map.entry("effect_misanthrope", new Effect("misanthrope", 20, false)),
+				Map.entry("effect_glacial", new Effect("glacial", 200, false)),
+				Map.entry("effect_radioactive", new Effect("radioactive", 40, true)),
+				Map.entry("effect_creeper", new Effect("creeper", 20, true)),
+				Map.entry("effect_ignition", new Effect("ignition", 20, true)),
+				Map.entry("effect_exploration", new Effect("exploration", 40, false)),
+				Map.entry("effect_festive_easter", new Effect("none", 0, false))), effects);
 	}
 
 	@Test
