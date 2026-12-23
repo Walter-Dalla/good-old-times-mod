@@ -15,7 +15,7 @@ Lanes (22, five waves):
 - One merge conflict by hand: `tools/textures/buildcraft.py` (guib and texengine), both sides kept.
 - `runClientGameTest` was not run, by the owner's rule of 2026-12-23: only when the portals change. No file of this diff does. One run started in lane misc and was stopped; it counts for nothing.
 - Nothing was seen in the running game. Images were compared by pixels and in composed screens → P-101.
-- @@FACTORY@@
+- After the final QA, lane factory (150828fa) was merged. Full build again on that tip with the last cleanup: exit 0, 4457 JUnit tests, 1651 gametests, data generation with no drift.
 
 ## Open items
 
@@ -46,13 +46,14 @@ Lanes (22, five waves):
 ## QA
 
 - Code QA found no critical or high problem. Every bug, false sentence and missing test it listed was fixed in a `QA-<lane>-NN` commit, except those below. Retests of armor, extract and texengine: closed.
-- **QA-final-01** (medium): five Forestry machines still took only the containers of their own table. The plan had listed the engines alone. Fixed by lane factory.
+- **QA-final-01** (medium): five Forestry machines still took only the containers of their own table. The plan had listed the engines alone. Fixed by lane factory; its code QA closed it by reading, with one low finding, fixed. The still is tested with a container made for the test: no real item outside the table holds biomass.
 - **Withdrawn:** QA-texengine-03 and 04 asked for a slower quarry; the pack's power framework sets that latency to 0, so the quarry was right.
 - **Found by the lanes, older than this run, fixed:** Forestry engines and boilers showed their sheets turned; the BuildCraft laser block had north and south swapped.
 - **Recorded, no code:**
   - QA-gen-01: no committed table uses `machine_recipes` yet, so that path was proven by hand only.
   - QA-buildcraft-01: no test proves that the client no longer pours at the refinery, nor that the player hears the sound; it is in the owner's check (P-101).
   - QA-geo-02: no test for a container that leaves a form still holding something.
+  - A hopper could pile up stackable containers that hold more than one bucket, and that pile would never pour. No item of this mod does it.
   - QA-slots-04: a stackable container of another mod that keeps liquid after one bucket stays in the slot; no item of this mod does it.
   - QA-misc-02 and 03: a source slower than one item in 5 minutes is asked again and leaves extra stock, as approved in D22.
   - QA-texa-03: no check proves that a cut tile is the right one; it was done by reading.
@@ -76,7 +77,7 @@ Lanes (22, five waves):
 
 | Agent | Model | Requests | Input | Cache write | Cache read | Output | Share |
 |---|---|---|---|---|---|---|---|
-| orchestrator (main session) | claude-opus-5-6 | 266 | 626 | 1222675 | 58451870 | 231998 | 19% |
+| orchestrator (main session) | claude-opus-5-6 | 276 | 648 | 1261093 | 60567082 | 240363 | 19% |
 | wh:impl-dev · Lane texb (W3 IC2 block textures) | claude-sonnet-5-6 | 77 | 156 | 274873 | 12830634 | 66110 | 4% |
 | wh:impl-dev · Lane texengine (W4 engines and beams) | claude-opus-5-6 | 46 | 100 | 342274 | 10787387 | 76861 | 4% |
 | wh:impl-dev · Lane guia (W4 IC2 machine screens) | claude-opus-5-6 | 37 | 80 | 297876 | 7445662 | 67596 | 3% |
@@ -86,7 +87,7 @@ Lanes (22, five waves):
 | wh:impl-dev · Lane texfaces (W3 machine face textures) | claude-opus-5-6 | 33 | 74 | 269116 | 6005407 | 60026 | 3% |
 | wh:impl-dev · Lane buildcraft (W2 BuildCraft fixes) | claude-opus-5-6 | 29 | 62 | 288005 | 5459148 | 60945 | 3% |
 | wh:impl-dev · Lane texa (W3 IC2 item textures) | claude-sonnet-5-6 | 54 | 110 | 200053 | 7131346 | 38240 | 3% |
-| wh:impl-dev · Lane gen (W1 table generator) | claude-opus-5-6 | 30 | 64 | 212929 | 5215789 | 64210 | 3% |
+| wh:impl-dev · Lane gen (W1 table generator) | claude-opus-5-6 | 30 | 64 | 212929 | 5215789 | 64210 | 2% |
 | wh:impl-dev · Lane slots (W2 fluid slots) | claude-opus-5-6 | 24 | 48 | 268593 | 4453830 | 52868 | 2% |
 | wh:impl-enrich · Refresh stale generator-and-fixes plan | claude-fable-5-2 | 32 | 68 | 309857 | 3809695 | 40958 | 2% |
 | wh:impl-dev · Lane geo (W3 geothermal and IC2 sounds) | claude-opus-5-6 | 28 | 60 | 241744 | 4727595 | 45155 | 2% |
@@ -98,6 +99,7 @@ Lanes (22, five waves):
 | wh:impl-dev · Lane extract (W1 extractors) | claude-opus-5-6 | 30 | 66 | 183438 | 3902099 | 49658 | 2% |
 | wh:impl-dev · Lane gauge (W3 liquid gauges) | claude-opus-5-6 | 25 | 54 | 210177 | 3724210 | 37258 | 2% |
 | wh:impl-dev · Lane redpower (W2 RedPower fixes) | claude-opus-5-6 | 26 | 56 | 194270 | 3615635 | 34726 | 2% |
+| wh:impl-dev · Fix lane factory | claude-opus-5-6 | 18 | 38 | 198399 | 2685625 | 38873 | 2% |
 | wh:impl-qa · Code QA of lane texb | claude-sonnet-5-6 | 27 | 54 | 204110 | 3756914 | 36108 | 2% |
 | wh:impl-qa · Code QA of lane armor | claude-sonnet-5-6 | 21 | 46 | 187351 | 2893029 | 33794 | 1% |
 | wh:impl-qa · Code QA of lane guib | claude-sonnet-5-6 | 20 | 40 | 202143 | 2880087 | 29908 | 1% |
@@ -122,19 +124,19 @@ Lanes (22, five waves):
 | wh:impl-qa · Retest of armor QA findings | claude-sonnet-5-6 | 14 | 28 | 92895 | 979523 | 23583 | 1% |
 | wh:impl-qa · Code QA of lane ic2fix | claude-sonnet-5-6 | 12 | 24 | 129041 | 966071 | 14258 | 1% |
 | wh:impl-qa · Code QA of lane texrest | claude-sonnet-5-6 | 16 | 32 | 88391 | 1110652 | 18989 | 1% |
+| wh:impl-qa · Code QA of lane factory | claude-sonnet-5-6 | 10 | 20 | 120267 | 776226 | 12298 | 1% |
 | wh:impl-qa · Code QA of lane gen | claude-sonnet-5-6 | 8 | 16 | 124868 | 633234 | 13170 | 1% |
-| wh:impl-dev · Fix lane factory | claude-opus-5-6 | 5 | 10 | 67144 | 157864 | 2967 | 0% |
 | wh:impl-qa · Retest of extract QA findings | claude-sonnet-5-6 | 8 | 16 | 39432 | 259662 | 4882 | 0% |
-| Total | | 1491 | 3176 | 10281614 | 230781287 | 1915723 | 100% |
+| Total | | 1524 | 3246 | 10571554 | 236200486 | 1972292 | 100% |
 
 | Orchestrator phase | Requests | Input | Cache write | Cache read | Output | Share |
 |---|---|---|---|---|---|---|
 | 1 Environment | 2 | 4 | 47310 | 42325 | 755 | 0% |
 | 2 Enrich | 9 | 18 | 100364 | 961417 | 7490 | 1% |
-| 3 Execute | 153 | 366 | 624047 | 34126081 | 126368 | 11% |
+| 3 Execute | 153 | 366 | 624047 | 34126081 | 126368 | 10% |
 | 4 Code QA | 76 | 182 | 209025 | 17105569 | 65407 | 5% |
 | 5 Final QA | 10 | 20 | 53559 | 3109853 | 14810 | 1% |
-| 6 Close | 16 | 36 | 188370 | 3106625 | 17168 | 2% |
+| 6 Close | 26 | 58 | 226788 | 5221837 | 25533 | 2% |
 
 Heaviest agent: the orchestrator; heaviest phase: 3 Execute.
 
