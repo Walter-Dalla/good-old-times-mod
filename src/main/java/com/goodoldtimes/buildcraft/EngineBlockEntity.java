@@ -11,6 +11,7 @@ import com.goodoldtimes.buildcraft.energy.EngineFuel;
 import com.goodoldtimes.buildcraft.energy.EngineRule;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.SteamEngineRule;
+import com.goodoldtimes.core.FluidContainers;
 import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.factory.LiquidContainers;
 
@@ -31,7 +32,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.ContainerHelper;
@@ -58,8 +58,8 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableIn
  * class only feeds it and saves it.
  * <p>
  * One slot, for every kind: the fuel of the steam engine, open to automation on every face; the
- * filled container of the combustion engine, closed to it; unused by the redstone engine. Its content spills
- * when the block goes.
+ * filled container of the combustion engine, closed to it; unused by the redstone engine. It takes
+ * only what the engine uses ({@link #accepts}). Its content spills when the block goes.
  * <p>
  * Saves {@code energy}, {@code progress} and {@code mj} (the store that takes MJ from other
  * engines), the slot in the vanilla container form and, for the steam engine, {@code burnTime} and
@@ -205,12 +205,41 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 		if (stack.isEmpty() || !(level instanceof ServerLevel serverLevel)) {
 			return 0;
 		}
-		int ticks = ResolvableInt.getFromItem(stack, DataComponents.COOKING_FUEL, CookingFuel::burnTime, getLootContext(serverLevel), 0);
+		int ticks = burnTicks(serverLevel, stack);
 		if (ticks <= 0) {
 			return 0;
 		}
 		consumeOne();
 		return ticks;
+	}
+
+	/** The furnace burn ticks of {@code stack}, 0 when it is no fuel. */
+	private int burnTicks(ServerLevel serverLevel, ItemStack stack) {
+		return ResolvableInt.getFromItem(stack, DataComponents.COOKING_FUEL, CookingFuel::burnTime, getLootContext(serverLevel), 0);
+	}
+
+	/**
+	 * Whether {@code slot} takes {@code stack}, by hand or by automation: in the steam engine what
+	 * {@link #takeFuel} would burn, in the combustion engine a container {@link #tryBucket} would
+	 * empty; the redstone engine uses no item.
+	 */
+	boolean accepts(int slot, ItemStack stack) {
+		if (slot == SLOT && kind == EngineKind.STEAM && level instanceof ServerLevel serverLevel) {
+			return !stack.isEmpty() && burnTicks(serverLevel, stack) > 0;
+		}
+		return slot == SLOT && looksAccepted(kind, stack);
+	}
+
+	/**
+	 * The answer of {@link #accepts} as the client's screen can give it, with no engine at hand: a
+	 * burn time is only resolved on the server, so here any item with one is a fuel.
+	 */
+	static boolean looksAccepted(EngineKind kind, ItemStack stack) {
+		return switch (kind) {
+			case STEAM -> stack.has(DataComponents.COOKING_FUEL);
+			case COMBUSTION -> pouredFluid(stack) != Fluids.EMPTY;
+			default -> false;
+		};
 	}
 
 	/** One item of the slot used: the last of a stack becomes its crafting remainder, if any. */
@@ -226,41 +255,56 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 	}
 
 	/**
-	 * The combustion rule's container step, every tick: a filled bucket, can or capsule of a fuel in
-	 * the slot goes to the fuel tank, one of water to the coolant tank, only when the tank takes all
-	 * of it. One item is used: a bucket leaves the empty bucket, a can or a capsule leaves nothing.
+	 * The combustion rule's container step, every tick: one bucket out of the container in the slot,
+	 * of a fuel to the fuel tank or of water to the coolant tank, only when the tank takes all of it.
+	 * A bucket leaves the empty bucket, a can or a capsule nothing ({@link #afterPouring}).
 	 */
 	void tryBucket(CombustionEngineRule combustion) {
-		Fluid held = heldFluid(items.get(SLOT));
-		if (held == Fluids.WATER) {
+		ItemStack stack = items.get(SLOT);
+		Fluid poured = pouredFluid(stack);
+		ItemStack left = poured == Fluids.EMPTY ? null : afterPouring(stack, poured);
+		if (left == null) {
+			return;
+		}
+		if (poured == Fluids.WATER) {
 			if (combustion.fillCoolant(CombustionEngineRule.BUCKET, false) == CombustionEngineRule.BUCKET) {
 				combustion.fillCoolant(CombustionEngineRule.BUCKET, true);
-				consumeOne();
+				setItem(SLOT, left);
 			}
 			return;
 		}
-		EngineFuel fuel = fuelOf(held);
+		EngineFuel fuel = fuelOf(poured);
 		if (fuel != null && combustion.fillFuel(fuel, CombustionEngineRule.BUCKET, false) == CombustionEngineRule.BUCKET) {
 			combustion.fillFuel(fuel, CombustionEngineRule.BUCKET, true);
-			consumeOne();
+			setItem(SLOT, left);
 		}
 	}
 
 	/**
-	 * The liquid of a container the combustion engine's slot empties, or {@link Fluids#EMPTY}: the
-	 * oil and fuel buckets and the rows of {@link LiquidContainers} by item id (so not the water
-	 * bottle, whose key is no item). Never through the item's fluid storage, which would hand the
-	 * empty can back.
+	 * The liquid the combustion engine takes from a container of any mod, one bucket at a time: water
+	 * or a fuel, or {@link Fluids#EMPTY} when the item holds none of them or cannot give exactly one
+	 * bucket (a bottle of water).
 	 */
-	private static Fluid heldFluid(ItemStack stack) {
-		if (stack.is(BuildCraftFluids.OIL_BUCKET)) {
-			return BuildCraftFluids.OIL;
+	private static Fluid pouredFluid(ItemStack stack) {
+		FluidContainers.Held held = FluidContainers.held(stack);
+		if (held == null || held.fluid() != Fluids.WATER && fuelOf(held.fluid()) == null
+				|| FluidContainers.drained(stack, held.fluid(), FluidConstants.BUCKET) == null) {
+			return Fluids.EMPTY;
 		}
-		if (stack.is(BuildCraftFluids.FUEL_BUCKET)) {
-			return BuildCraftFluids.FUEL;
-		}
+		return held.fluid();
+	}
+
+	/**
+	 * What the slot holds after one container of {@code stack} gave a bucket of {@code fluid}, or null
+	 * when it cannot. Forestry's cans and capsules are used up, though their own fluid storage would
+	 * hand the empty one back.
+	 */
+	private static @Nullable ItemStack afterPouring(ItemStack stack, Fluid fluid) {
 		LiquidContainers.Row row = LiquidContainers.byFilled(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-		return row == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getValue(Identifier.parse(row.fluid()));
+		if (row != null && !row.bucket()) {
+			return stack.getCount() == 1 ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - 1);
+		}
+		return FluidContainers.poured(stack, fluid, FluidConstants.BUCKET);
 	}
 
 	/**
@@ -427,8 +471,13 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 	}
 
 	@Override
+	public boolean canPlaceItem(int slot, ItemStack stack) {
+		return accepts(slot, stack);
+	}
+
+	@Override
 	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-		return kind == EngineKind.STEAM && canPlaceItem(slot, stack);
+		return kind == EngineKind.STEAM && accepts(slot, stack);
 	}
 
 	@Override
