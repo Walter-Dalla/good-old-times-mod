@@ -3,7 +3,8 @@
 ## A regra
 
 - Onde há original, a textura é o sprite original, recortado por `tools/cut-sprites.py` das linhas do seu próprio dicionário, de `tools/tables/*.json` e de `tools/tables/sprites/*.json` (os Iron Chests, por `tools/import-original-textures.py`).
-- `tools/gen-textures.py` desenha só o que não tem original.
+- `tools/gen-textures.py` desenha o que não tem original.
+- Exceções: algumas texturas têm original e continuam desenhadas, porque ele é animado, é uma folha com outro layout ou vem do próprio jogo de 2012. São o sabre nano ligado e a folha do laser de mineração (`texa.md`), as folhas da seringueira (`texb.md`), o óleo e o combustível, o corpo e o ímã da refinaria e o robô do construtor (`texbc.md`). O motivo de cada uma está na lista dela.
 - O Portal Gun é desenhado por decisão do dono do projeto, menos os dois sprites da borda do portal, `entity/portalgun/portal_rim_top.png` e `portal_rim_bottom.png`, cortados do original.
 
 ## Contagem
@@ -30,7 +31,7 @@ Os números mudam com o trabalho das listas `guia.md`, `guib.md`, `texrest.md` e
 | [guib.md](guib.md) | Telas de armazenamento, plantações, mineração e comércio do IndustrialCraft 2 e telas do BuildCraft. |
 | [texrest.md](texrest.md) | Faces que sobraram: crop-matron, bomba, minerador, cofre, trade-o-mat, teleportador e magnetizador. |
 
-## Sem original e fora das listas
+## Fora das listas
 
 | Grupo | Quantas | Motivo |
 |---|---|---|

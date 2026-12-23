@@ -2,7 +2,7 @@
 
 Especificação da espuma de construção do IndustrialCraft 2 1.95b, lida no código decompilado do modpack (`.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`, arquivos `BlockFoam`, `BlockWall`, `ItemSprayer`, `ItemArmorCFPack`, `ItemArmorUtility` e `mod_IC2`) e escrita aqui com palavras próprias. O código do mod é escrito a partir deste texto.
 
-Registro: `Ic2Foam`; dados: `Ic2FoamData`; texturas: `tools/textures/ic2_foam.py`; testes: `FoamRuleTest` (regra pura), `Ic2FoamDataTest` (arquivos gerados) e `Ic2FoamGameTests` (no mundo).
+Registro: `Ic2Foam`; dados: `Ic2FoamData`; texturas: originais, cortadas pelas tabelas de `tools/tables/sprites/`; testes: `FoamRuleTest` (regra pura), `Ic2FoamDataTest` (arquivos gerados) e `Ic2FoamGameTests` (no mundo).
 
 ## Regra do jato
 

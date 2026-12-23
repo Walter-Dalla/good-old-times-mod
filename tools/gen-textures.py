@@ -2,6 +2,7 @@
 """Draws the project's textures from code and writes them as PNG.
 
 Draws the textures that have no original sprite (new items of the port, states the original does not draw, the Portal Gun); the ones that have an original are cut by tools/cut-sprites.py.
+A few that have an original are drawn too: it is animated, or a sheet of another layout. The lists in docs/modpack/texturas/ name them.
 Python 3 standard library only (zlib + struct, no PIL).
 
 Usage (from the repository root, or any folder):
