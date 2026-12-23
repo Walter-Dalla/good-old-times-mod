@@ -5,7 +5,11 @@
 	"mixins": [
 		"LivingEntityDamageMixin",
 		"ExplosionResistanceMixin",
-		"RandomTickTweaksMixin"
+		"RandomTickTweaksMixin",
+		"ItemBrokenMixin",
+		"HandEmptiedMixin",
+		"CreatureInteractMixin",
+		"ItemOnCreatureMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

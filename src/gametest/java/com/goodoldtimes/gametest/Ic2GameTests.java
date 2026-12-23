@@ -771,6 +771,25 @@ public class Ic2GameTests {
 				.thenSucceed();
 	}
 
+	/** A lever on one side of a BatBox does not light a lamp on the other side; through stone, it does. */
+	@GameTest
+	public void batBoxDoesNotPassRedstone(GameTestHelper helper) {
+		storage(helper, A, StorageTier.BATBOX, Direction.UP, 0);
+		helper.setBlock(C, Blocks.STONE);
+		for (BlockPos middle : List.of(A, C)) {
+			helper.setBlock(middle.east(), Blocks.REDSTONE_LAMP);
+			helper.setBlock(middle.west(), Blocks.LEVER.defaultBlockState()
+					.setValue(LeverBlock.FACE, AttachFace.WALL).setValue(LeverBlock.FACING, Direction.WEST));
+			helper.pullLever(middle.west());
+		}
+		helper.runAfterDelay(5, () -> {
+			helper.assertBlockProperty(A.west(), LeverBlock.POWERED, true);
+			helper.assertBlockProperty(C.east(), RedstoneLampBlock.LIT, true);
+			helper.assertBlockProperty(A.east(), RedstoneLampBlock.LIT, false);
+			helper.succeed();
+		});
+	}
+
 	/** BatBox → five cables of {@code type} → BatBox, along x; returns the cables' positions. */
 	private static List<BlockPos> straightLine(GameTestHelper helper, CableType type) {
 		BlockPos source = new BlockPos(1, 2, 3);

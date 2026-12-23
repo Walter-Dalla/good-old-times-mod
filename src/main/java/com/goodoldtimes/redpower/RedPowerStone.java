@@ -27,7 +27,7 @@ public final class RedPowerStone {
 	public static final Block BASALT = CoreBlocks.register("basalt", Block::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_BLACK)
 			.requiresCorrectToolForDrops()
-			.strength(2.5F, 6.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+			.strength(2.5F, 12.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
 	public static final Block MARBLE_BRICK = CoreBlocks.register("marble_brick", Block::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.STONE)
 			.requiresCorrectToolForDrops()
@@ -35,11 +35,11 @@ public final class RedPowerStone {
 	public static final Block BASALT_COBBLESTONE = CoreBlocks.register("basalt_cobblestone", Block::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_BLACK)
 			.requiresCorrectToolForDrops()
-			.strength(2.5F, 6.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+			.strength(2.5F, 12.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
 	public static final Block BASALT_BRICK = CoreBlocks.register("basalt_brick", Block::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_BLACK)
 			.requiresCorrectToolForDrops()
-			.strength(2.5F, 6.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+			.strength(2.5F, 12.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
 
 	public static final BlockItem MARBLE_ITEM = CoreItems.register("marble", properties -> new BlockItem(MARBLE, properties),
 			new Item.Properties().useBlockDescriptionPrefix());

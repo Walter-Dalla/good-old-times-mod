@@ -43,6 +43,18 @@ public class RedPowerStoneGameTests {
 	/** Marble budget of {@link #marbleVeinLinesACave}. */
 	private static final int VEIN = 50;
 
+	/** The three basalts resist explosions with 12, the two marbles with 6. */
+	@GameTest
+	public void basaltResistsTwiceTheMarble(GameTestHelper helper) {
+		for (Block basalt : List.of(RedPowerStone.BASALT, RedPowerStone.BASALT_COBBLESTONE, RedPowerStone.BASALT_BRICK)) {
+			helper.assertValueEqual(12.0F, basalt.getExplosionResistance(), "explosion resistance of " + basalt);
+		}
+		for (Block marble : List.of(RedPowerStone.MARBLE, RedPowerStone.MARBLE_BRICK)) {
+			helper.assertValueEqual(6.0F, marble.getExplosionResistance(), "explosion resistance of " + marble);
+		}
+		helper.succeed();
+	}
+
 	/** Basalt mined with a pickaxe drops its cobblestone; with Silk Touch, itself. */
 	@GameTest
 	public void basaltDropsCobblestone(GameTestHelper helper) {
