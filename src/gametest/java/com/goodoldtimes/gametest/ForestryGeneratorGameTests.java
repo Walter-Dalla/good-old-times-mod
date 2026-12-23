@@ -16,9 +16,15 @@ import com.goodoldtimes.forestry.energy.ForestryEngineRule;
 import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.Ic2;
+import com.goodoldtimes.ic2.Ic2Materials;
 import com.goodoldtimes.ic2.energy.StorageTier;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -120,6 +126,59 @@ public class ForestryGeneratorGameTests {
 			check(helper, generator.canPlaceItemThroughFace(BioGeneratorBlockEntity.CONTAINER_SLOT, container, Direction.UP),
 					"automation does not put in " + container);
 		}
+		helper.succeed();
+	}
+
+	/**
+	 * A bucket of biofuel goes in by shift-click and, in a second round, through the item lookup of a
+	 * side; each time the tank gets 1000 units and the empty bucket stays, which the side does not
+	 * give back. A water cell, full but of no fuel, is refused both ways.
+	 */
+	@GameTest
+	public void bucketOfBiofuelFillsTheGenerator(GameTestHelper helper) {
+		BioGeneratorBlockEntity generator = fullGeneratorHolding(helper, ItemStack.EMPTY);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BioGeneratorMenu menu = BioGeneratorMenu.server(0, player.getInventory(), generator);
+		player.getInventory().setItem(0, new ItemStack(ForestryFluids.BIOFUEL_BUCKET));
+		menu.quickMoveStack(player, menu.slots.size() - 9);
+		tickOnce(helper, generator);
+		checkPoured(helper, generator, 1000);
+		generator.setItem(BioGeneratorBlockEntity.CONTAINER_SLOT, ItemStack.EMPTY);
+		Storage<ItemVariant> side = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(GENERATOR), Direction.NORTH);
+		ItemStack cell = new ItemStack(Ic2Materials.WATER_CELL);
+		check(helper, StorageUtil.simulateInsert(side, ItemVariant.of(cell), 1, null) == 0, "the side takes a water cell");
+		check(helper, !menu.getSlot(0).mayPlace(cell), "the slot takes a water cell");
+		try (Transaction transaction = Transaction.openOuter()) {
+			check(helper, side.insert(ItemVariant.of(ForestryFluids.BIOFUEL_BUCKET), 1, transaction) == 1, "the side refuses biofuel");
+			transaction.commit();
+		}
+		tickOnce(helper, generator);
+		checkPoured(helper, generator, 2000);
+		check(helper, StorageUtil.simulateExtract(side, ItemVariant.of(Items.BUCKET), 1, null) == 0, "the side gives the empty bucket");
+		helper.succeed();
+	}
+
+	private static void checkPoured(GameTestHelper helper, BioGeneratorBlockEntity generator, int units) {
+		BioGeneratorRule rule = generator.rule();
+		check(helper, rule.tank().amount() == units && BioGeneratorRule.BIOFUEL.equals(rule.tank().fluid()),
+				"tank " + rule.tank().amount() + " of " + rule.tank().fluid());
+		ItemStack slot = generator.getItem(BioGeneratorBlockEntity.CONTAINER_SLOT);
+		check(helper, slot.is(Items.BUCKET) && slot.getCount() == 1, "the slot holds " + slot);
+	}
+
+	/** Shift-clicked in the generator's screen, cobblestone stays in the inventory, also with cobblestone already in the slot. */
+	@GameTest
+	public void shiftClickOfCobblestoneStaysInTheInventory(GameTestHelper helper) {
+		BioGeneratorBlockEntity generator = fullGeneratorHolding(helper, ItemStack.EMPTY);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BioGeneratorMenu menu = BioGeneratorMenu.server(0, player.getInventory(), generator);
+		player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 3));
+		menu.quickMoveStack(player, menu.slots.size() - 9);
+		check(helper, generator.isEmpty() && !menu.getSlot(0).mayPlace(new ItemStack(Items.COBBLESTONE)), "the slot took cobblestone");
+		generator.setItem(BioGeneratorBlockEntity.CONTAINER_SLOT, new ItemStack(Items.COBBLESTONE));
+		menu.quickMoveStack(player, menu.slots.size() - 9);
+		check(helper, generator.getItem(BioGeneratorBlockEntity.CONTAINER_SLOT).getCount() == 1, "cobblestone joined cobblestone");
+		check(helper, player.getInventory().getItem(0).getCount() == 3, "the inventory holds " + player.getInventory().getItem(0));
 		helper.succeed();
 	}
 

@@ -6,6 +6,7 @@ import com.goodoldtimes.buildcraft.ItemPipeBlockEntity;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
 import com.goodoldtimes.core.FluidContainers;
+import com.goodoldtimes.forestry.BiogasEngineMenu;
 import com.goodoldtimes.forestry.ElectricalEngineBlockEntity;
 import com.goodoldtimes.forestry.ForestryContainers;
 import com.goodoldtimes.forestry.ForestryEnergy;
@@ -16,6 +17,7 @@ import com.goodoldtimes.forestry.ForestryFluids;
 import com.goodoldtimes.forestry.ForestryItems;
 import com.goodoldtimes.forestry.ForestryResources;
 import com.goodoldtimes.forestry.LiquidContainerItem;
+import com.goodoldtimes.forestry.PeatEngineMenu;
 import com.goodoldtimes.forestry.energy.BiogasEngineRule;
 import com.goodoldtimes.forestry.energy.ElectricalEngineRule;
 import com.goodoldtimes.forestry.energy.PeatEngineRule;
@@ -48,6 +50,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -418,6 +421,107 @@ public class ForestryEnergyGameTests {
 		check(helper, slot.is(ForestryContainers.filled(ForestryContainers.CAN, ForestryFluids.APPLE_JUICE)) && slot.getCount() == 1,
 				"the slot holds " + slot);
 		helper.succeed();
+	}
+
+	/**
+	 * Two lava cells, a container the table does not list: one pours each tick, the first of the pair
+	 * is used up and the last leaves the empty cell.
+	 */
+	@GameTest
+	public void cellsOfAnotherModFillTheEngine(GameTestHelper helper) {
+		ForestryEngineBlockEntity engine = biogasHolding(helper, new ItemStack(Ic2Materials.LAVA_CELL, 2));
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		tickOnce(helper, engine);
+		ItemStack slot = engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
+		check(helper, rule.heatingTank().amount() == 1000 && slot.is(Ic2Materials.LAVA_CELL) && slot.getCount() == 1,
+				"after a tick: heating " + rule.heatingTank().amount() + ", slot " + slot);
+		tickOnce(helper, engine);
+		tickOnce(helper, engine);
+		slot = engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
+		check(helper, rule.heatingTank().amount() == 2000 && slot.is(Ic2Materials.EMPTY_CELL) && slot.getCount() == 1,
+				"in the end: heating " + rule.heatingTank().amount() + ", slot " + slot);
+		helper.succeed();
+	}
+
+	/**
+	 * The item lookup on every side of the biogas engine takes full containers of its fuels and of
+	 * lava, of any mod, and refuses apple juice, biofuel, empty containers and stone; it gives
+	 * nothing back, and the front takes nothing. A real insert puts the bucket in the slot.
+	 */
+	@GameTest
+	public void hopperFeedsTheBiogasEngineOnlyItsLiquids(GameTestHelper helper) {
+		ForestryEngineBlockEntity engine = biogasHolding(helper, ItemStack.EMPTY);
+		ItemStack[] taken = {new ItemStack(Items.LAVA_BUCKET), new ItemStack(ForestryFluids.BIOMASS_BUCKET),
+				filled(ForestryContainers.CAN, ForestryFluids.BIOMASS, 1), new ItemStack(Items.MILK_BUCKET),
+				PotionContents.createItemStack(Items.POTION, Potions.WATER), new ItemStack(Ic2Materials.WATER_CELL)};
+		ItemStack[] refused = {filled(ForestryContainers.CAN, ForestryFluids.APPLE_JUICE, 1), new ItemStack(ForestryFluids.BIOFUEL_BUCKET),
+				new ItemStack(Items.BUCKET), new ItemStack(ForestryContainers.CAN), new ItemStack(Items.STONE)};
+		for (Direction direction : Direction.values()) {
+			Storage<ItemVariant> side = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), direction);
+			boolean front = direction == Direction.WEST;
+			check(helper, front || side != null, "no item storage on " + direction);
+			for (ItemStack container : taken) {
+				long in = side == null ? 0 : StorageUtil.simulateInsert(side, ItemVariant.of(container), 1, null);
+				check(helper, in == (front ? 0 : 1), direction + " took " + in + " of " + container);
+			}
+			for (ItemStack container : refused) {
+				check(helper, side == null || StorageUtil.simulateInsert(side, ItemVariant.of(container), 1, null) == 0,
+						direction + " took " + container);
+			}
+		}
+		Storage<ItemVariant> top = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(ENGINE), Direction.UP);
+		try (Transaction transaction = Transaction.openOuter()) {
+			top.insert(ItemVariant.of(Items.LAVA_BUCKET), 1, transaction);
+			transaction.commit();
+		}
+		tickOnce(helper, engine);
+		check(helper, ((BiogasEngineRule) engine.rule()).heatingTank().amount() == 1000, "the lava did not reach the tank");
+		checkEmptyBucket(helper, engine);
+		check(helper, StorageUtil.simulateExtract(top, ItemVariant.of(Items.BUCKET), 1, null) == 0, "the top gives the empty bucket");
+		helper.succeed();
+	}
+
+	/**
+	 * Shift-clicked in the screens of the peat-fired and of the biogas engine, cobblestone stays in the
+	 * inventory, also with cobblestone already in the slot (from a world saved before the filter);
+	 * a fuel goes in. No engine slot takes cobblestone by hand, and a waste slot not even ash.
+	 */
+	@GameTest
+	public void shiftClickOfCobblestoneStaysInTheInventory(GameTestHelper helper) {
+		helper.setBlock(ENGINE, ForestryEnergy.block(ForestryEngineKind.PEAT_FIRED));
+		ForestryEngineBlockEntity peat = engineAt(helper, ENGINE);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		AbstractContainerMenu menu = PeatEngineMenu.server(0, player.getInventory(), peat);
+		checkShiftClick(helper, menu, player, peat, new ItemStack(ForestryResources.PEAT));
+		for (int slot = 0; slot < peat.getContainerSize(); slot++) {
+			check(helper, !menu.getSlot(slot).mayPlace(new ItemStack(Items.COBBLESTONE)), "peat slot " + slot + " takes cobblestone");
+			check(helper, !menu.getSlot(slot).mayPlace(new ItemStack(ForestryResources.ASH)), "peat slot " + slot + " takes ash");
+			check(helper, menu.getSlot(slot).mayPlace(new ItemStack(ForestryResources.PEAT)) == (slot == ForestryEngineBlockEntity.FUEL_SLOT),
+					"peat slot " + slot + " is wrong about peat");
+		}
+		ForestryEngineBlockEntity biogas = biogasHolding(helper, ItemStack.EMPTY);
+		menu = BiogasEngineMenu.server(0, player.getInventory(), biogas);
+		checkShiftClick(helper, menu, player, biogas, new ItemStack(Items.WATER_BUCKET));
+		check(helper, !menu.getSlot(0).mayPlace(new ItemStack(Items.COBBLESTONE)), "the biogas slot takes cobblestone");
+		check(helper, !menu.getSlot(0).mayPlace(filled(ForestryContainers.CAN, ForestryFluids.APPLE_JUICE, 1)), "the biogas slot takes juice");
+		helper.succeed();
+	}
+
+	/** Shift-clicks cobblestone, twice, and {@code fuel} from the first hotbar slot (the ninth from the end of the menu). */
+	private static void checkShiftClick(GameTestHelper helper, AbstractContainerMenu menu, Player player, ForestryEngineBlockEntity engine,
+			ItemStack fuel) {
+		int hotbar = menu.slots.size() - 9;
+		player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 3));
+		menu.quickMoveStack(player, hotbar);
+		check(helper, engine.isEmpty() && player.getInventory().getItem(0).getCount() == 3, "cobblestone went into " + engine.kind());
+		engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(Items.COBBLESTONE));
+		menu.quickMoveStack(player, hotbar);
+		check(helper, engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT).getCount() == 1, "cobblestone joined cobblestone in " + engine.kind());
+		engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, ItemStack.EMPTY);
+		player.getInventory().setItem(0, fuel.copy());
+		menu.quickMoveStack(player, hotbar);
+		check(helper, engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT).is(fuel.getItem()) && player.getInventory().getItem(0).isEmpty(),
+				fuel + " did not go into " + engine.kind());
 	}
 
 	/** Places a biogas engine with {@code container} in its slot. */

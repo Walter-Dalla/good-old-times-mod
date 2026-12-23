@@ -8,7 +8,6 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
 import com.goodoldtimes.forestry.energy.BioGeneratorRule;
-import com.goodoldtimes.forestry.factory.LiquidContainers;
 import com.goodoldtimes.ic2.Ic2Energy;
 import com.goodoldtimes.ic2.energy.EuNode;
 import com.goodoldtimes.ic2.energy.EuSide;
@@ -49,8 +48,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * The bio generator in the world: a source of the EU network that sends on every face and takes on
  * none, fed by its {@link BioGeneratorRule}. Its tank takes biomass and biofuel from any face
  * ({@link #fluidStorage}), insert only; its one slot takes a full container of either fluid, from
- * the player or from automation on any face, and follows the table {@link LiquidContainers}: an
- * emptied bucket stays there, a can or capsule is used up. Engines may face it:
+ * the player or from automation on any face ({@link #accepts}), and empties it as the biogas engine
+ * does ({@link ForestryEngineBlockEntity.ContainerSlot}). Engines may face it:
  * its MJ receiver ({@link #NO_MJ}) takes nothing, so they never stroke.
  * <p>
  * Saves the store as {@code eu}, the tank's fluid id as {@code fuel} (absent while it never held
@@ -168,10 +167,14 @@ public class BioGeneratorBlockEntity extends BaseContainerBlockEntity implements
 		return BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString();
 	}
 
-	/** Whether {@code stack} is a filled container of biomass or biofuel. */
-	static boolean isFuelContainer(ItemStack stack) {
-		LiquidContainers.Row row = LiquidContainers.byFilled(FactoryMachineBlockEntity.idOf(stack));
-		return row != null && BioGeneratorRule.takes(row.fluid());
+	/** Whether {@code slot} takes {@code stack}, by hand or by automation: a full container of biomass or biofuel. */
+	static boolean accepts(int slot, ItemStack stack) {
+		return slot == CONTAINER_SLOT && BioGeneratorRule.takes(ForestryEngineBlockEntity.pouredFluid(stack));
+	}
+
+	@Override
+	public boolean canPlaceItem(int slot, ItemStack stack) {
+		return accepts(slot, stack);
 	}
 
 	/** The fluid storage of every face: the tank, insert only. */
@@ -251,7 +254,7 @@ public class BioGeneratorBlockEntity extends BaseContainerBlockEntity implements
 	/** Only a full container of biomass or biofuel. */
 	@Override
 	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-		return slot == CONTAINER_SLOT && isFuelContainer(stack);
+		return accepts(slot, stack);
 	}
 
 	/** Nothing leaves through automation, the empty container included (as the original). */

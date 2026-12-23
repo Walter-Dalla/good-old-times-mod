@@ -10,6 +10,7 @@ import com.goodoldtimes.buildcraft.GenericPipeBlock;
 import com.goodoldtimes.buildcraft.MjSides;
 import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.buildcraft.energy.MjSide;
+import com.goodoldtimes.core.FluidContainers;
 import com.goodoldtimes.forestry.energy.BiogasEngineRule;
 import com.goodoldtimes.forestry.energy.EngineFuels;
 import com.goodoldtimes.forestry.energy.ForestryEngineRule;
@@ -67,9 +68,11 @@ import net.minecraft.world.level.storage.ValueOutput;
  * burning look in the update tag when a stroke starts and every {@link #SYNC_PERIOD} ticks; between
  * two, it moves the stroke on by itself.
  * <p>
- * Automation reaches the slots on every face but the front: the peat-fired engine takes only its
- * fuels into the fuel slot and gives only ash from the waste slots; the biogas engine's tanks take
- * fluids ({@link #fluidStorage}). The slots spill when the block goes.
+ * Each slot takes only what the engine uses there ({@link #accepts}), by hand and by automation
+ * alike. Automation reaches the slots on every face but the front: the peat-fired engine takes its
+ * fuels and gives only ash from the waste slots; the biogas engine takes full containers of its
+ * liquids and gives nothing, and its tanks take fluids ({@link #fluidStorage}). The slots spill when
+ * the block goes.
  */
 public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
 	/** The peat-fired engine's fuel slot and the biogas engine's container slot. */
@@ -78,6 +81,8 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 	public static final int FIRST_WASTE_SLOT = 1;
 	/** The peat-fired engine's slots, all open to automation. */
 	private static final int[] PEAT_SLOTS = {0, 1, 2, 3, 4};
+	/** The biogas engine's slot, open to automation. */
+	private static final int[] BIOGAS_SLOTS = {FUEL_SLOT};
 	private static final int[] NO_SLOTS = {};
 	/** World ticks between two syncs when no stroke starts. */
 	static final int SYNC_PERIOD = 20;
@@ -297,33 +302,55 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 	}
 
 	/**
-	 * A container slot that follows the table {@link LiquidContainers}, for the biogas engine and the
-	 * bio generator: a filled container of the table offers its liquid; emptied, it leaves its empty
-	 * one when the table says so (bucket, bottle) and is used up otherwise (can, capsule). The item's
-	 * own fluid storage is not asked, since it gives the empty can back.
+	 * The id of the liquid one item of {@code stack} pours into a Forestry tank, always
+	 * {@link EngineFuels#UNITS_PER_CYCLE} units at a time, or null when it pours none. The table
+	 * {@link LiquidContainers} speaks first, for the items it lists (there a bottle of water counts as
+	 * a bucket); any other item is asked for its own liquid and must give exactly one bucket of it.
+	 */
+	static @Nullable String pouredFluid(ItemStack stack) {
+		LiquidContainers.Row row = LiquidContainers.byFilled(FactoryMachineBlockEntity.idOf(stack));
+		if (row != null) {
+			return row.fluid();
+		}
+		FluidContainers.Held held = FluidContainers.held(stack);
+		if (held == null || FluidContainers.drained(stack, held.fluid(), FluidConstants.BUCKET) == null) {
+			return null;
+		}
+		return BuiltInRegistries.FLUID.getKey(held.fluid()).toString();
+	}
+
+	/**
+	 * A slot whose containers pour into a tank ({@link #pouredFluid}), for the biogas engine and the
+	 * bio generator. Emptied, a container of the table {@link LiquidContainers} leaves its empty one
+	 * when the table says so (bucket, bottle) and is used up otherwise (can, capsule); any other item
+	 * leaves what its own fluid storage says, the last of a pile only.
 	 */
 	record ContainerSlot(Container container, int slot) implements BiogasEngineRule.ContainerSlot {
-		private LiquidContainers.@Nullable Row row() {
-			return LiquidContainers.byFilled(FactoryMachineBlockEntity.idOf(container.getItem(slot)));
+		/** What the slot holds after one container poured, or null when none can. */
+		private @Nullable ItemStack poured() {
+			ItemStack stack = container.getItem(slot);
+			LiquidContainers.Row row = LiquidContainers.byFilled(FactoryMachineBlockEntity.idOf(stack));
+			if (row == null) {
+				FluidContainers.Held held = FluidContainers.held(stack);
+				return held == null ? null : FluidContainers.poured(stack, held.fluid(), FluidConstants.BUCKET);
+			}
+			if (row.bucket()) {
+				// the original puts one empty container in the place of the whole stack
+				return FactoryMachineBlockEntity.stackOf(row.empty(), 1);
+			}
+			return stack.getCount() == 1 ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - 1);
 		}
 
 		@Override
 		public @Nullable String fluid() {
-			LiquidContainers.Row row = row();
-			return row == null ? null : row.fluid();
+			return poured() == null ? null : pouredFluid(container.getItem(slot));
 		}
 
 		@Override
 		public void empty() {
-			LiquidContainers.Row row = row();
-			if (row == null) {
-				return;
-			}
-			if (row.bucket()) {
-				// the original puts one empty container in the place of the whole stack
-				container.setItem(slot, FactoryMachineBlockEntity.stackOf(row.empty(), 1));
-			} else {
-				container.removeItem(slot, 1);
+			ItemStack left = poured();
+			if (left != null) {
+				container.setItem(slot, left);
 			}
 		}
 	}
@@ -476,18 +503,51 @@ public class ForestryEngineBlockEntity extends BaseContainerBlockEntity implemen
 		return side == getBlockState().getValue(ForestryEngineBlock.FACING);
 	}
 
+	/**
+	 * Whether {@code slot} of an engine of {@code kind} takes {@code stack}: a fuel in the peat-fired
+	 * engine's fuel slot, a full container of a liquid the engine uses (fuel or heating) in the biogas
+	 * engine's; nothing in a waste slot. Asked by the menus on both sides and by automation.
+	 */
+	static boolean accepts(ForestryEngineKind kind, int slot, ItemStack stack) {
+		if (slot != FUEL_SLOT) {
+			return false;
+		}
+		return switch (kind) {
+			case PEAT_FIRED -> EngineFuels.item(itemId(stack)) != null;
+			case BIOGAS -> {
+				String fluid = pouredFluid(stack);
+				yield EngineFuels.isHeating(fluid) || EngineFuels.fluid(fluid) != null;
+			}
+			default -> false;
+		};
+	}
+
+	/** Whether {@code slot} of this engine takes {@code stack}. */
+	boolean accepts(int slot, ItemStack stack) {
+		return accepts(kind, slot, stack);
+	}
+
+	@Override
+	public boolean canPlaceItem(int slot, ItemStack stack) {
+		return accepts(slot, stack);
+	}
+
 	@Override
 	public int[] getSlotsForFace(Direction side) {
 		if (front(side)) {
 			return NO_SLOTS;
 		}
-		return kind == ForestryEngineKind.PEAT_FIRED ? PEAT_SLOTS : NO_SLOTS;
+		return switch (kind) {
+			case PEAT_FIRED -> PEAT_SLOTS;
+			case BIOGAS -> BIOGAS_SLOTS;
+			default -> NO_SLOTS;
+		};
 	}
 
-	/** Only a fuel of the peat-fired engine, only into its fuel slot. */
+	/** What the slot takes by hand, from every face but the front. */
 	@Override
 	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-		return kind == ForestryEngineKind.PEAT_FIRED && !front(side) && slot == FUEL_SLOT && EngineFuels.item(itemId(stack)) != null;
+		return !front(side) && accepts(slot, stack);
 	}
 
 	/** Only ash, only from the peat-fired engine's waste slots. */
