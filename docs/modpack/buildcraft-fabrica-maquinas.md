@@ -1,6 +1,6 @@
 # BuildCraft: máquinas da fábrica
 
-Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-factory-3.1.5/` (o módulo da fábrica) e `buildcraft-client-A-core-3.1.5/` (o núcleo, com o reservatório de MJ e a busca de receitas da refinaria). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-factory-3.1.5/` (o módulo da fábrica) e `buildcraft-client-A-core-3.1.5/` (o núcleo, com o reservatório de MJ e a busca de receitas da refinaria). Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código das regras: pacote `com.goodoldtimes.buildcraft.factory`, em Java puro (sem classe do jogo), testado sem abrir o jogo. A energia (MJ) e o reservatório estão em `buildcraft-energia.md`; os canos que ligam a estas máquinas, em `buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`.
 
@@ -61,7 +61,7 @@ Animação: uma velocidade (começa em 1,0) e um estágio (começa em 0), os doi
 
 Bloco: de metal, dureza 0,5, não é um cubo inteiro, fica de frente para o jogador ao ser posto e a chave inglesa o gira. Um balde cheio usado nela enche as entradas. A tela "Refinery Setup" define os filtros: clicar no filtro com um balde cheio no cursor escolhe aquele líquido.
 
-No mundo: `RefineryBlock`, `RefineryBlockEntity` e `RefineryMenu`. A chave inglesa gira a frente de oeste para sul, de sul para leste, de leste para norte e de norte para oeste. Qualquer item que guarde líquido (não só o balde) enche as entradas pelos filtros; outro clique abre a tela. Na tela, clicar num filtro com qualquer outra coisa no cursor (ou com ele vazio) limpa o filtro, e o item do cursor nunca é gasto. O espaço do meio mostra o balde do líquido que a receita dos dois filtros faria, ou nada sem receita. O cliente recebe as três quantidades e a velocidade da animação quando mudam, no máximo a cada 20 tiques; o estágio da animação o cliente calcula sozinho.
+No mundo: `RefineryBlock`, `RefineryBlockEntity` e `RefineryMenu`. A chave inglesa gira a frente de oeste para sul, de sul para leste, de leste para norte e de norte para oeste. Qualquer item que guarde líquido (não só o balde) enche as entradas pelos filtros; só o servidor derrama, porque o cliente não conhece os filtros e mostraria o líquido na entrada errada; outro clique abre a tela. Na tela, clicar num filtro com qualquer outra coisa no cursor (ou com ele vazio) limpa o filtro, e o item do cursor nunca é gasto. O espaço do meio mostra o balde do líquido que a receita dos dois filtros faria, ou nada sem receita. O cliente recebe as três quantidades e a velocidade da animação quando mudam, no máximo a cada 20 tiques; o estágio da animação o cliente calcula sozinho.
 
 Diferenças do 1.2.5:
 

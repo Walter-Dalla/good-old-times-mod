@@ -22,7 +22,11 @@ class FermenterRuleTest {
 	private static final String BUCKET = "minecraft:bucket";
 	private static final String CAN = "good-old-times:forestry_can";
 	private static final String BIOMASS_CAN = "good-old-times:forestry_can_biomass";
+	/** Containers {@link LiquidContainers} does not list. */
+	private static final String WATER_CELL = "test:water_cell";
+	private static final String LAVA_CELL = "test:lava_cell";
 	private static final Map<String, String> FILLED = Map.of(
+			WATER_CELL, WATER, LAVA_CELL, "minecraft:lava",
 			"minecraft:water_bucket", WATER, "minecraft:lava_bucket", "minecraft:lava",
 			BIOMASS_CAN, BIOMASS);
 	private static final Map<String, Integer> VALUES = Map.of(SAPLING, 800, WHEAT, 100);
@@ -52,8 +56,8 @@ class FermenterRuleTest {
 		}
 
 		@Override
-		public String fluidOf(String item) {
-			return FILLED.get(item);
+		public String fluidIn(int slot) {
+			return items[slot] == null ? null : FILLED.get(items[slot]);
 		}
 
 		@Override
@@ -274,13 +278,32 @@ class FermenterRuleTest {
 	}
 
 	@Test
+	void aContainerOutsideTheTablePoursOnlyARecipeLiquid() {
+		assertNull(LiquidContainers.byFilled(WATER_CELL));
+		host.put(FermenterRule.SLOT_FILLED_INPUT, LAVA_CELL, 1);
+		rule.update();
+		assertEquals(0, rule.resourceTank().amount());
+		assertEquals(LAVA_CELL, host.items[FermenterRule.SLOT_FILLED_INPUT]);
+		host.put(FermenterRule.SLOT_FILLED_INPUT, WATER_CELL, 1);
+		rule.update();
+		assertEquals(1000, rule.resourceTank().amount());
+		assertEquals(WATER, rule.resourceTank().fluid());
+		assertEquals(FermenterRule.SLOT_FILLED_INPUT, slotFor(WATER_CELL));
+		assertEquals(FermenterRule.NO_SLOT, slotFor(LAVA_CELL));
+	}
+
+	private int slotFor(String item) {
+		return rule.slotFor(item, FILLED.get(item));
+	}
+
+	@Test
 	void automationSortsItemsToTheirSlots() {
-		assertEquals(FermenterRule.SLOT_FUEL, rule.slotFor(MULCH));
-		assertEquals(FermenterRule.SLOT_RESOURCE, rule.slotFor(SAPLING));
-		assertEquals(FermenterRule.SLOT_CAN_INPUT, rule.slotFor(CAN));
-		assertEquals(FermenterRule.SLOT_FILLED_INPUT, rule.slotFor("minecraft:water_bucket"));
-		assertEquals(FermenterRule.NO_SLOT, rule.slotFor("minecraft:lava_bucket"));
-		assertEquals(FermenterRule.NO_SLOT, rule.slotFor("minecraft:stone"));
+		assertEquals(FermenterRule.SLOT_FUEL, slotFor(MULCH));
+		assertEquals(FermenterRule.SLOT_RESOURCE, slotFor(SAPLING));
+		assertEquals(FermenterRule.SLOT_CAN_INPUT, slotFor(CAN));
+		assertEquals(FermenterRule.SLOT_FILLED_INPUT, slotFor("minecraft:water_bucket"));
+		assertEquals(FermenterRule.NO_SLOT, slotFor("minecraft:lava_bucket"));
+		assertEquals(FermenterRule.NO_SLOT, slotFor("minecraft:stone"));
 		for (int slot = 0; slot < FermenterRule.SLOTS; slot++) {
 			assertEquals(slot == 2, FermenterRule.canExtract(slot));
 		}

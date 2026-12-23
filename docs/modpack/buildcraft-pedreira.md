@@ -1,6 +1,6 @@
 # BuildCraft: pedreira
 
-Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-factory-3.1.5/` (a pedreira e o braço) e `buildcraft-client-A-core-3.1.5/` (a planta da moldura e o robô que a monta). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-factory-3.1.5/` (a pedreira e o braço) e `buildcraft-client-A-core-3.1.5/` (a planta da moldura e o robô que a monta). Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.buildcraft.factory`, em Java puro (sem classe do jogo), testado sem abrir o jogo: `QuarryArea` (a caixa, a moldura, os chunks), `QuarryFrameBuild` (a fase da moldura), `QuarryScan` (o próximo bloco a cavar), `QuarryArm` (o braço e o ciclo de escavação) e `DigKind` (como cada bloco é tratado). O reservatório de MJ é o `MjBuffer` de `docs/modpack/buildcraft-energia.md`. No mundo: `QuarryBlock` e `QuarryBlockEntity` (a pedreira, que liga essas regras ao nível) e `FrameBlock` (a moldura), em `com.goodoldtimes.buildcraft`.
 
@@ -34,7 +34,7 @@ Limpar e esvaziar **não dão itens**: o bloco some, como no original.
 
 A lista é andada uma vez só: a água que volta a correr para dentro da caixa depois que sua posição passou fica lá. Um bloco que a limpeza enfileirou é lido de novo na hora de agir; se já está certo (alguém o tirou), a ação é descartada.
 
-**Energia.** O reservatório da pedreira nesta fase recebe no mínimo 25 MJ, no máximo 25 por golpe, trabalha a partir de 25 e guarda até 7000. Cada tique de trabalho gasta **exatamente 25 MJ** (sem 25 MJ, nada acontece) e, se a fila tem menos de **20** ações, a próxima posição que precisa de trabalho entra nela; as posições que não precisam de nada são puladas de graça na mesma chamada. Os 25 MJ são gastos mesmo com a fila cheia. A passagem da lista de limpeza para a de montagem consome uma chamada.
+**Energia.** O reservatório da pedreira nesta fase recebe no mínimo 25 MJ, no máximo 25 por golpe, trabalha a partir de 25 e guarda até 7000. Cada tique de trabalho gasta **exatamente 25 MJ** (sem 25 MJ, nada acontece) e, se a fila tem menos de **20** ações, a próxima posição que precisa de trabalho entra nela; as posições que não precisam de nada são puladas de graça na mesma chamada. Os 25 MJ são gastos mesmo com a fila cheia. Todo tique com 25 MJ guardados é de trabalho: a latência de 20 tiques que o código da pedreira pede não vale, porque o sistema de energia do modpack (`PneumaticPowerFramework`, em `buildcraft.cfg`) a zera. A passagem da lista de limpeza para a de montagem consome uma chamada.
 
 **A espera.** Em todo tique em que a fila não está vazia, a espera anda: se está em 0, passa a valer `20 - tamanho da fila + 2`; senão, desce 1. A primeira ação da fila é feita no tique em que a espera chega a 0. Com uma ação na fila, ela sai 21 tiques depois; com a fila cheia, uma ação a cada 3 tiques.
 
@@ -81,18 +81,19 @@ Os itens de cada bloco cavado vão, nesta ordem, para um inventário vizinho, pa
 
 ## O que é salvo
 
-A caixa, a fase, as posições nas duas listas da moldura, a fila e a espera, o ponto de retomada da busca e as colunas fechadas, o alvo, a posição e o destino da cabeça (com a direção fixada) e o MJ guardado.
+A caixa, a fase, as posições nas duas listas da moldura, a fila e a espera, o ponto de retomada da busca e as colunas fechadas, o alvo, a posição e o destino da cabeça (com a direção fixada) e o MJ guardado. Um conserto da moldura salvo no meio guarda os dois lados: as listas da moldura e o braço que espera.
 
 ## Chunks carregados
 
 Escolha do dono do projeto (2026-12-13), diferente da 1.2.5, onde a pedreira não mantinha chunk nenhum carregado e parava longe do jogador.
 
-Enquanto **trabalha** (fase da moldura, ou escavação com blocos ainda por achar, até a cabeça voltar para casa), a pedreira segura um tíquete de chunk do tipo `quarry` em cada chunk que a caixa toca e no seu próprio. O tíquete tem raio 2: o chunk fica no nível 31, com entidades e blocos ativos, o mesmo nível dos chunks forçados do jogo; os anéis em volta também carregam (o primeiro ainda processa blocos, então um motor ou cano logo depois da borda continua andando). O tipo não expira e é salvo com o mundo.
+Enquanto **trabalha** (fase da moldura, ou escavação com blocos ainda por achar, até a cabeça voltar para casa) e não fica 5 minutos sem energia, a pedreira segura um tíquete de chunk do tipo `quarry` em cada chunk que a caixa toca e no seu próprio. O tíquete tem raio 2: o chunk fica no nível 31, com entidades e blocos ativos, o mesmo nível dos chunks forçados do jogo; os anéis em volta também carregam (o primeiro ainda processa blocos, então um motor ou cano logo depois da borda continua andando). O tipo não expira e é salvo com o mundo.
 
 1. **Colocada.** No primeiro tique, já com a caixa definida, os tíquetes são postos; depois são postos de novo a cada 100 tiques enquanto ela trabalha. Pôr de novo não duplica nada (o jogo guarda um tíquete por tipo e nível em cada chunk) e devolve o chunk a uma pedreira cuja vizinha, ao terminar, tirou o tíquete que as duas dividiam.
 2. **Terminou.** Quando a busca não acha mais alvo e a cabeça chega em casa, os tíquetes saem.
 3. **Quebrada.** Ao ser removida, os tíquetes saem (a moldura fica). Descarregar o chunk não tira nada.
-4. **Mundo recarregado.** Os tíquetes salvos carregam os chunks com o mundo; no primeiro tique a pedreira os põe se ainda trabalha e os tira se não.
+4. **Sem energia.** Depois de 6000 tiques seguidos (5 minutos) sem receber MJ e sem fazer trabalho nenhum, os tíquetes saem (decisão do dono do projeto de 2026-12-22). Só os tíquetes mudam: a fase, a cabeça e as listas ficam como estavam. No primeiro tique em que chega MJ de novo, a contagem zera e os tíquetes voltam. Sem os tíquetes, a pedreira só processa com um jogador por perto, então a energia que volta longe do jogador não a acorda. A contagem não é salva: um mundo recarregado dá à pedreira parada mais 6000 tiques com os chunks carregados.
+5. **Mundo recarregado.** Os tíquetes salvos carregam os chunks com o mundo; no primeiro tique a pedreira os põe se ainda trabalha e os tira se não.
 
 Num tique em que algum desses chunks não está carregado (logo depois de posta ou do mundo recarregado, ou quando uma vizinha tirou um tíquete dividido), a pedreira **espera**: não anda a moldura nem a escavação, só o reservatório enche e perde, e ela põe os tíquetes de novo na hora. Assim nenhuma posição é pulada nem coluna fechada por estar fora de alcance; as listas da moldura e a busca andam uma vez só e são salvas.
 
@@ -102,8 +103,8 @@ Limite conhecido: uma pedreira apagada sem passar pela remoção do bloco (um ch
 
 ## Diferenças
 
-- **Chunks carregados.** Enquanto está ativa, a pedreira mantém carregados os chunks da sua caixa e o seu próprio, por decisão do dono do projeto de 2026-12-13. Na 1.2.5 ela não mantinha nenhum: longe do jogador, parava. Ver Chunks carregados.
+- **Chunks carregados.** Enquanto está ativa, a pedreira mantém carregados os chunks da sua caixa e o seu próprio, por decisão do dono do projeto de 2026-12-13, e os solta depois de 5 minutos sem energia, por decisão de 2026-12-22. Na 1.2.5 ela não mantinha nenhum: longe do jogador, parava. Ver Chunks carregados.
 - **Profundidade.** A busca desce até a altura mínima do mundo atual, não até a altura 0 da 1.2.5.
 - **Ponto de retomada.** O original refazia a busca do topo a cada bloco. Aqui ela continua logo depois do último alvo, então as camadas já esvaziadas não são lidas de novo. Consequência: um bloco que volta a ficar sólido atrás desse ponto (areia que cai, algo colocado) só é encontrado quando a pedreira começa uma busca nova (recarregada sem ponto salvo, ou reiniciada).
-- **Moldura não é refeita ao recarregar.** Na 1.2.5, cada carregamento criava um construtor novo da moldura, então a pedreira recarregada voltava à fase da moldura: repunha as peças que faltavam, limpava a caixa e só então retomava o braço. Aqui uma pedreira salva na fase de escavação volta direto ao braço; uma moldura quebrada fica quebrada. Em aberto para o dono do projeto: copiar o comportamento da 1.2.5 ou manter esta diferença.
-- **Sem entidades.** O braço, o contorno da caixa e o robô que monta a moldura são desenhados a partir do estado sincronizado do bloco, não como entidades.
+- **Moldura refeita ao recarregar só quando falta peça.** Na 1.2.5, cada carregamento criava um construtor novo da moldura, então toda pedreira recarregada voltava à fase da moldura: repunha as peças que faltavam, limpava a caixa e só então retomava o braço. Aqui, por decisão do dono do projeto de 2026-12-22, uma pedreira salva na fase de escavação confere as posições da moldura no primeiro tique em que todos os chunks da caixa estão carregados. Se alguma não tem o bloco de moldura, ela volta à fase da moldura, com a energia e a limpeza dessa fase, e no fim o braço continua da posição, do alvo e do ponto de busca salvos; com a moldura inteira, vai direto ao braço. Vale também para a pedreira que já terminou, como no original: ela conserta a moldura e volta a ficar inativa. Uma moldura quebrada com a pedreira carregada continua quebrada até o próximo carregamento.
+- **Sem entidades.** O braço, o contorno da caixa e o robô que monta a moldura são desenhados a partir do estado sincronizado do bloco, não como entidades. O feixe do robô é o laser de energia do original, mas sempre o mais fraco (`energy_laser_1`): no original ele ia até o `energy_laser_4` com o tamanho médio da fila nos últimos 100 tiques, que a pedreira não manda ao cliente. Até cerca de 1,4 MJ por tique a textura é a mesma. O desenho também fica parado: no original a textura deslizava ao longo do feixe.

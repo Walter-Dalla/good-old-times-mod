@@ -30,8 +30,8 @@ import net.minecraft.world.item.component.ItemContainerContents;
  * already at the highest level moves out for free. The EU are drawn before the check, so an item
  * holding less than the cost is drained and the bag stays, as in 1.95b.
  * <p>
- * The slot positions below are drawn by {@code tools/textures/ic2_crops.py} (the same numbers);
- * change both together.
+ * The slot positions below are where the original sheet, {@code gui/container/cropnalyzer.png}, draws
+ * the slot frames.
  */
 public class CropnalyzerMenu extends AbstractContainerMenu {
 	public static final int INPUT = 0;

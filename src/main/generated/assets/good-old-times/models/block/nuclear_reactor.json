@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "bottom": "good-old-times:block/nuclear_reactor_top",
+    "bottom": "good-old-times:block/nuclear_reactor_bottom",
     "side": "good-old-times:block/nuclear_reactor_side",
     "top": "good-old-times:block/nuclear_reactor_top"
   }

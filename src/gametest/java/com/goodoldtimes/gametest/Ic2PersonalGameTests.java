@@ -2,8 +2,10 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.Ic2MachineGameTests.check;
 
+import java.util.List;
 import java.util.Optional;
 
+import com.goodoldtimes.ic2.Ic2Crops;
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Personal;
 import com.goodoldtimes.ic2.Ic2Tools;
@@ -11,6 +13,7 @@ import com.goodoldtimes.ic2.PersonalBlock;
 import com.goodoldtimes.ic2.PersonalSafeBlockEntity;
 import com.goodoldtimes.ic2.TradeOMatBlockEntity;
 import com.goodoldtimes.ic2.TradeOMatMenu;
+import com.goodoldtimes.ic2.WrenchItem;
 import com.goodoldtimes.ic2.device.TradeRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -31,6 +34,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -174,6 +178,66 @@ public class Ic2PersonalGameTests {
 		helper.assertItemEntityPresent(Ic2Personal.PERSONAL_SAFE_ITEM, SAFE, 2.0);
 
 		remove(helper, owner, other);
+		helper.succeed();
+	}
+
+	/**
+	 * Another player's wrench on an empty safe, used as a click on the block: the wrench does nothing
+	 * and pays nothing, the safe stays its owner's and does not open. The client, which cannot know
+	 * the owner, does not swing the arm for a personal block; for any other block it does.
+	 */
+	@GameTest
+	public void strangerWrenchOnASafeDoesNotRemoveIt(GameTestHelper helper) {
+		helper.setBlock(SAFE, Ic2Personal.PERSONAL_SAFE);
+		PersonalSafeBlockEntity safe = helper.getBlockEntity(SAFE, PersonalSafeBlockEntity.class);
+		ServerPlayer owner = player(helper);
+		ServerPlayer stranger = player(helper);
+		helper.useBlock(SAFE, owner);
+		owner.closeContainer();
+
+		ItemStack wrench = new ItemStack(Ic2Tools.WRENCH);
+		stranger.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+		InteractionResult result = wrench(helper, wrench, stranger);
+		check(helper, !(result instanceof InteractionResult.Success), "the stranger's wrench: " + result);
+		helper.useBlock(SAFE, stranger);
+		helper.assertBlockPresent(Ic2Personal.PERSONAL_SAFE, SAFE);
+		check(helper, wrench.getDamageValue() == 0, "the stranger's wrench paid " + wrench.getDamageValue());
+		check(helper, stranger.containerMenu == stranger.inventoryMenu, "the stranger opened " + stranger.containerMenu);
+		check(helper, owner.getUUID().equals(safe.owner()), "the owner changed to " + safe.owner());
+
+		check(helper, WrenchItem.clientAnswer(helper.getBlockState(SAFE)) == InteractionResult.CONSUME, "the client swings the arm on a safe");
+		check(helper, WrenchItem.clientAnswer(Ic2Personal.TRADE_O_MAT.defaultBlockState()) == InteractionResult.CONSUME, "the client swings the arm on a trade-o-mat");
+		check(helper, WrenchItem.clientAnswer(Ic2Crops.CROPMATRON.defaultBlockState()) == InteractionResult.SUCCESS, "the client does not swing the arm on a crop-matron");
+		remove(helper, owner, stranger);
+		helper.succeed();
+	}
+
+	/**
+	 * On a safe and on a trade-o-mat, the server swings the arm of the owner whose wrench takes the
+	 * block out, since the client did not; a stranger's refused wrench swings nothing.
+	 */
+	@GameTest
+	public void ownerWrenchSwingsTheArmOnAPersonalBlock(GameTestHelper helper) {
+		for (Block block : List.of(Ic2Personal.PERSONAL_SAFE, Ic2Personal.TRADE_O_MAT)) {
+			helper.setBlock(SAFE, block);
+			ServerPlayer owner = player(helper);
+			ServerPlayer stranger = player(helper);
+			helper.useBlock(SAFE, owner);
+			owner.closeContainer();
+			for (ServerPlayer player : List.of(owner, stranger)) {
+				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ic2Tools.WRENCH));
+				check(helper, !player.isSwinging(), block + ": an arm swings before the wrench");
+			}
+
+			wrench(helper, stranger.getMainHandItem(), stranger);
+			helper.assertBlockPresent(block, SAFE);
+			check(helper, !stranger.isSwinging(), block + ": the stranger's arm swings");
+
+			wrench(helper, owner.getMainHandItem(), owner);
+			helper.assertBlockPresent(Blocks.AIR, SAFE);
+			check(helper, owner.isSwinging(), block + ": the owner's arm does not swing");
+			remove(helper, owner, stranger);
+		}
 		helper.succeed();
 	}
 

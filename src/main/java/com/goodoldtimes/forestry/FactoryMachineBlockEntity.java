@@ -403,10 +403,12 @@ public abstract class FactoryMachineBlockEntity extends BaseContainerBlockEntity
 			return true;
 		}
 
-		/** The fluid of a filled container, or null for any other item. */
-		public @Nullable String fluidOf(String id) {
-			LiquidContainers.Row row = LiquidContainers.byFilled(id);
-			return row == null ? null : row.fluid();
+		/**
+		 * The fluid of {@link LiquidContainers#UNITS} units that a container in the slot can pour, or
+		 * null when none can. Read from the stack itself, since an item's liquid may be in its components.
+		 */
+		public @Nullable String fluidIn(int slot) {
+			return container(slot).fluid();
 		}
 
 		/** Whether the item is an empty container of some liquid. */
@@ -414,26 +416,23 @@ public abstract class FactoryMachineBlockEntity extends BaseContainerBlockEntity
 			return LiquidContainers.isEmpty(id);
 		}
 
-		/** Empties the filled container of the slot into the tank, only when all of it fits. */
+		/** Empties a filled container of the slot into the tank, only when all of it fits. */
 		public void pour(int slot, Tank tank) {
-			LiquidContainers.Row row = LiquidContainers.byFilled(itemAt(slot));
-			if (row != null && LiquidContainers.replenish(row, tank).poured()) {
+			String fluid = fluidIn(slot);
+			if (fluid != null && tank.fill(fluid, LiquidContainers.UNITS, false) >= LiquidContainers.UNITS) {
+				tank.fill(fluid, LiquidContainers.UNITS, true);
 				emptyContainer(slot);
 			}
 		}
 
-		/** A tank took the filled container in the slot: leaves the empty one, or uses it up. */
+		/** A tank took the liquid of a filled container in the slot: leaves what is left of it, or uses it up. */
 		public void emptyContainer(int slot) {
-			LiquidContainers.Row row = LiquidContainers.byFilled(itemAt(slot));
-			if (row == null) {
-				return;
-			}
-			if (row.bucket()) {
-				// the original puts one empty container in the place of the whole stack
-				setItem(slot, stackOf(row.empty(), 1));
-			} else {
-				removeItem(slot, 1);
-			}
+			container(slot).empty();
+		}
+
+		/** The slot as the engines empty theirs: the table first, then any item that gives exactly one bucket. */
+		private ForestryEngineBlockEntity.ContainerSlot container(int slot) {
+			return new ForestryEngineBlockEntity.ContainerSlot(FactoryMachineBlockEntity.this, slot);
 		}
 
 		/** Fills one empty container of {@code from} with the tank's liquid into {@code to}, if it can. */

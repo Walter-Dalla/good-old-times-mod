@@ -53,11 +53,30 @@ class AdvancedMachinesDataTest {
 				JsonObject variant = variants.getAsJsonObject("active=" + !look.isEmpty() + ",facing=" + facing);
 				assertEquals(NS + "block/" + id + look, variant.get("model").getAsString(), id + " " + facing + look);
 				assertEquals(y, variant.has("y") ? variant.get("y").getAsInt() : 0, id + " " + facing + look);
-				JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
-				assertEquals(NS + "block/" + id + "_front" + look, textures.get("north").getAsString(), id + look);
-				assertEquals(NS + "block/" + id + "_side" + look, textures.get("east").getAsString(), id + look);
 			}
 		}
+	}
+
+	/** Asserts the texture of each face of a model whose front looks north; {@code faces} as down, up, south, north, west, east. */
+	private static void assertFaces(String id, String look, String faces) throws IOException {
+		JsonObject textures = read(ASSETS.resolve("models/block/" + id + look + ".json")).getAsJsonObject("textures");
+		String[] names = faces.split(" ");
+		List<String> sides = List.of("down", "up", "south", "north", "west", "east");
+		assertEquals(sides.size(), names.length, faces);
+		for (int i = 0; i < names.length; i++) {
+			assertEquals(NS + "block/" + id + "_" + names[i], textures.get(sides.get(i)).getAsString(), id + look + " " + sides.get(i));
+		}
+	}
+
+	/** The tiles of the original sheet, one per face (down, up, south, north, west, east), idle and working. */
+	@ParameterizedTest
+	@CsvSource({
+		"rotary_macerator, bottom top side front side side, bottom top_on side front side side",
+		"singularity_compressor, bottom top side front side side, bottom top side front_on side side",
+		"centrifuge_extractor, bottom top side front side side, bottom top side_on front_on side_on side_on"})
+	void machineHasATextureForEachFace(String id, String idle, String working) throws IOException {
+		assertFaces(id, "", idle);
+		assertFaces(id, "_active", working);
 	}
 
 	@Test

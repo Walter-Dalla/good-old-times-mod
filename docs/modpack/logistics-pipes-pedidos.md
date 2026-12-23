@@ -60,7 +60,7 @@ O provedor guarda as ordens aceitas e ainda não enviadas. O que ele oferece é 
 
 A cada 6 ticks (`SEND_PERIOD`) o provedor atende a **primeira** ordem da fila: tira um item de cada inventário encostado que ainda o tenha, respeitando o modo, até o que falta na ordem. Dois baús com o item enviam dois itens por vez. Se nenhum inventário tem mais o item, a ordem é abandonada, o cano de destino é avisado e a fila segue. Enquanto algum bloco vizinho não está carregado, nada é enviado nem abandonado.
 
-**Ordem abandonada.** O aviso vai ao cano que receberia os itens, se ele está carregado e na rede. Só os três canos fornecedores fazem algo com ele: descontam a quantidade do que está a caminho e pedem de novo na próxima conta (`logistics-pipes-telas.md`). Um cano de pedido, de fabricação ou satélite não pede de novo, como no original, que não avisava ninguém. O módulo fornecedor passivo não tem o que descontar: ele não pede nada à rede.
+**Ordem abandonada.** O aviso vai ao cano que receberia os itens, se ele está carregado e na rede. Só os três canos fornecedores fazem algo com ele: descontam a quantidade do que está a caminho e pedem de novo na próxima conta; o que se perde sem aviso eles esquecem depois de 5 minutos sem nenhuma chegada (`logistics-pipes-telas.md` § Fornecedor). Um cano de pedido, de fabricação ou satélite não pede de novo, como no original, que não avisava ninguém. O módulo fornecedor passivo não tem o que descontar: ele não pede nada à rede.
 
 ## Fabricação
 

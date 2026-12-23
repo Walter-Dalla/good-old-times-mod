@@ -1,0 +1,13 @@
+{
+  "gui/container/eu_storage.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIElectricBlock.png"], "whole": true},
+  "gui/container/cropmatron.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUICropmatron.png"], "whole": true},
+  "gui/container/cropnalyzer.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUICropnalyzer.png"], "whole": true},
+  "gui/container/miner.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIMiner.png"], "whole": true},
+  "gui/container/ic2_pump.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUIPump.png"], "whole": true},
+  "gui/container/trade_o_mat_owner.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUITradeOMatOpen.png"], "whole": true},
+  "gui/container/trade_o_mat_customer.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/GUITradeOMatClosed.png"], "whole": true},
+  "gui/container/refinery.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/factory/gui/refinery_filter.png"], "whole": true},
+  "gui/container/diamond_transport_pipe.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/transport/gui/filter.png"], "whole": true},
+  "gui/container/steam_engine.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/steam_engine_gui.png"], "whole": true},
+  "gui/container/combustion_engine.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/energy/gui/combustion_engine_gui.png"], "whole": true}
+}

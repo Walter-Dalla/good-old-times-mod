@@ -52,9 +52,25 @@ public class EngineMenu extends AbstractContainerMenu {
 		this.container = container;
 		this.data = data;
 		container.startOpen(inventory.player);
-		addSlot(new Slot(container, EngineBlockEntity.SLOT, slotX(kind), SLOT_Y, Slot.Section.FUEL));
+		addSlot(new EngineSlot(kind, container, EngineBlockEntity.SLOT, slotX(kind), SLOT_Y, Slot.Section.FUEL));
 		addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
 		addDataSlots(data);
+	}
+
+	/** The engine's slot: only what the engine uses there. The client, with no engine at hand, guesses and the server decides. */
+	private static final class EngineSlot extends Slot {
+		private final EngineKind kind;
+
+		EngineSlot(EngineKind kind, Container container, int slot, int x, int y, Section section) {
+			super(container, slot, x, y, section);
+			this.kind = kind;
+		}
+
+		@Override
+		public boolean mayPlace(ItemStack stack) {
+			return container instanceof EngineBlockEntity engine ? engine.accepts(getContainerSlot(), stack)
+					: EngineBlockEntity.looksAccepted(kind, stack);
+		}
 	}
 
 	/** The x of the engine's slot. */
@@ -122,7 +138,7 @@ public class EngineMenu extends AbstractContainerMenu {
 		return container.stillValid(player);
 	}
 
-	/** Shift-click: the engine's slot to the inventory, the inventory to the engine's slot. */
+	/** Shift-click: the engine's slot to the inventory, an item the slot takes to the engine's slot. */
 	@Override
 	public ItemStack quickMoveStack(Player player, int slotIndex) {
 		Slot slot = slots.get(slotIndex);
@@ -135,7 +151,8 @@ public class EngineMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, ENGINE_SLOTS, slots.size(), true)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (!moveItemStackTo(stack, 0, ENGINE_SLOTS, false)) {
+		} else if (!slots.get(0).mayPlace(stack) || !moveItemStackTo(stack, 0, ENGINE_SLOTS, false)) {
+			// asked here too: a move onto a like stack never asks the slot
 			return ItemStack.EMPTY;
 		}
 		if (stack.isEmpty()) {

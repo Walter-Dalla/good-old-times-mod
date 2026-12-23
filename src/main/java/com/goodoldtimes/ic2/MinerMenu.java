@@ -18,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
  * hotbar. Two data slots carry the energy and the mining ticker, as 1.95b synced them (the energy
  * can be negative, and both fit in the short the game sends).
  * <p>
- * The slot positions below are drawn by {@code tools/textures/ic2_mining.py} (the same numbers);
- * change both together.
+ * The slot positions below are where the original sheet, {@code gui/container/miner.png}, draws
+ * the slot frames.
  */
 public class MinerMenu extends AbstractContainerMenu {
 	public static final int CHARGE_X = 81;

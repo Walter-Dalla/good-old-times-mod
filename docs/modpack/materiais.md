@@ -1,6 +1,6 @@
 # Materiais compartilhados: estanho e bronze
 
-Fonte: **IndustrialCraft 2 1.95b** e **RedPower 2 (World) 2.0pr5b2**, do modpack FTB Retro SSP (Minecraft 1.2.5), lidos como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/` e `.reference/ftb-retro/decompiled-named/RedPowerWorld-2.0pr5b2/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **IndustrialCraft 2 1.95b** e **RedPower 2 (World) 2.0pr5b2**, do modpack FTB Retro SSP (Minecraft 1.2.5), lidos como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/` e `.reference/ftb-retro/decompiled-named/RedPowerWorld-2.0pr5b2/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.core` (`CoreBlocks`, `CoreItems`, `CoreTags`); dados em `CoreData` (datagen do cliente). Vários mods recriados usam estes metais, por isso eles moram no núcleo e não em um mod.
 

@@ -58,6 +58,17 @@ public final class GeothermalTank implements GeneratorBuffer.Fuel {
 		return amount - taken;
 	}
 
+	/**
+	 * Lava from a pipe: up to {@code units}, as much as the tank has room for, each counted whole.
+	 *
+	 * @return the units taken
+	 */
+	public int add(int units) {
+		int taken = Math.max(0, Math.min(TANK - fuel, units));
+		fuel += taken;
+		return taken;
+	}
+
 	@Override
 	public void burn() {
 		fuel--;

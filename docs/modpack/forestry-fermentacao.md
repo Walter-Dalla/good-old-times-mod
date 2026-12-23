@@ -192,6 +192,7 @@ Diferenças:
 
 - **O lote do fermentador continua ao recarregar.** O lote em andamento é salvo e termina nos passos que faltavam, sem gastar outro recurso. O original não o salvava: depois de carregar o mundo, gastava outro recurso e recomeçava o tempo (decisão do dono do projeto, 2026-12-15, para as oito máquinas). O alambique já continuava de onde parou no original.
 - **O espremedor continua a contagem ao recarregar.** O id da receita é salvo com a contagem: se a mesma receita ainda serve, ela termina nos passos que faltavam; se mudou, recomeça do tempo da nova. O original sempre recomeçava (mesma decisão).
+- **Qualquer recipiente do líquido serve.** O compartimento de recipiente cheio do fermentador e o do alambique esvaziam qualquer item que guarda um líquido de receita e dá exatamente um balde, não só os da tabela do Forestry, e canos e funis também os põem lá (decisão D4 do dono do projeto, 2026-12-22; regras em `forestry-liquidos.md`, § Diferenças e manias).
 - **Compartimentos de saída só entregam.** O produto do fermentador, o do alambique e os dois do espremedor não aceitam nada à mão; os do original aceitavam qualquer item.
 - **Ordem das receitas.** Quando mais de uma receita serve, vale a primeira pelo id; o original usava a ordem de registro. Só aparece com ingredientes misturados no espremedor.
 - **Recursos por etiqueta.** Qualquer muda (`#minecraft:saplings`) e qualquer semente (`#c:seeds`) servem; o original listava as quatro mudas e as três sementes da época (decisão do dono do projeto, 2026-12-14).

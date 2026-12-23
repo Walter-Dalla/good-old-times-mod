@@ -1,7 +1,5 @@
 package com.goodoldtimes.client.forestry;
 
-import com.goodoldtimes.forestry.energy.BioGeneratorRule;
-
 /**
  * Shapes of the bio generator as the 1.2.5 machine renderer lays them out, in sixteenths of a
  * block, and the sizes its screen draws.
@@ -98,10 +96,5 @@ final class BioGeneratorGeometry {
 	/** Pixels of the energy bar: the store scaled to 49, rounded down. */
 	static int energyBarWidth(int stored, int capacity) {
 		return ForestryEngineGeometry.scaled(stored, capacity, ENERGY_BAR_WIDTH);
-	}
-
-	/** Rows of the tank gauge filled by {@code units}, 0 to 58, the tank holding {@link BioGeneratorRule#TANK_CAPACITY}. */
-	static int gaugeRows(int units) {
-		return ForestryEngineGeometry.gaugeRows(units, BioGeneratorRule.TANK_CAPACITY);
 	}
 }

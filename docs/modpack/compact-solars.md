@@ -1,6 +1,6 @@
 # Compact Solars: comportamento recriado
 
-Fonte: **Compact Solars 2.3.2.10** (cpw), do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/mod_compactsolars-client-2.3.2.10/`, com a configuração do modpack em `.reference/ftb-retro/original/config/IC2CompactSolars.cfg`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **Compact Solars 2.3.2.10** (cpw), do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/mod_compactsolars-client-2.3.2.10/`, com a configuração do modpack em `.reference/ftb-retro/original/config/IC2CompactSolars.cfg`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.compactsolars`. A tabela `SolarArrayKind` (id, saída, nível) e a regra `SolarArrayRule` (olhada para o sol, carga do item, pacote) são a fonte única dos números abaixo. O mod depende do IndustrialCraft 2: usa a rede de EU, os itens elétricos, a chave inglesa e as receitas do IC2.
 

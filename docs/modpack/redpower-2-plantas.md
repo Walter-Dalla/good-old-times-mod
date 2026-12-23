@@ -22,7 +22,7 @@ Cada tentativa sorteia um ponto do chunk com Y de 0 a 127 e faz 64 colocações 
 
 A conta é a mesma aqui, com os passos de colocação do jogo atual; a faixa de Y continua de 0 a 127. Os biomas são só os três de mesmo nome (`plains`, `forest`, `jungle`), sem as variantes que o jogo ganhou depois.
 
-**Farinha de osso.** O original também incluía a flor entre as que a farinha de osso faz nascer na grama, com peso 10. Aqui a farinha de osso não a planta. No jogo atual, cada ponto de grama tem 1 chance em 8 de receber uma flor, sorteada entre as features do bioma que estão na etiqueta de feature `minecraft:can_spawn_from_bone_meal`. A feature `indigo_flower` entra nos biomas, mas não nessa etiqueta; incluí-la bastaria para a farinha plantar a flor na planície, na floresta e na selva, com peso igual ao das outras do bioma, e não com o peso 10 do original. Fica como decisão em aberto do dono.
+**Farinha de osso.** A farinha de osso na grama pode fazer nascer a flor (decisão do dono, 2026-12-22). No jogo atual, cada ponto de grama tem 1 chance em 8 de receber uma flor, sorteada entre as features do bioma que estão na etiqueta de feature `minecraft:can_spawn_from_bone_meal`; a feature `indigo_flower` entra nessa etiqueta. Por isso a flor nasce só na planície, na floresta e na selva, os biomas que têm a feature, e com a mesma chance de cada outra feature sorteada ali. O peso do original, 10 contra 30 das flores do jogo somadas, e o sorteio dele em qualquer bioma não são reproduzidos.
 
 ## Corante índigo
 
@@ -50,8 +50,8 @@ Planta de seis estágios, guardados de 0 a 5: de 0 a 3 está crescendo num bloco
 Terra arada **úmida** é a que tem umidade maior que zero.
 
 - **Plantar.** A semente de linho vai na face de cima de uma terra arada úmida que tenha dois blocos de ar em cima. Gasta uma semente e nasce no estágio 0. Em qualquer outro caso nada acontece.
-- **Crescer.** Num tick aleatório, um estágio de 0 a 3 sobe um com chance de 1 em 30, se a luz logo acima da planta for 9 ou mais (lida como as plantações do jogo atual leem a delas: a noite não a diminui), a terra arada de baixo estiver úmida e houver ar em cima. Ao passar de 3 para 4, a metade de cima aparece no bloco de ar. As duas metades da planta crescida não crescem mais.
-- **Farinha de osso.** Com as mesmas condições, sem o sorteio, leva qualquer estágio de 0 a 3 direto à planta crescida, de dois blocos. Na planta crescida não faz nada. Quando não faz efeito, a farinha não é gasta.
+- **Crescer.** Num tick aleatório, um estágio de 0 a 3 sobe um com chance de 1 em 30, se a luz logo acima da planta for 9 ou mais, já descontada a noite, a terra arada de baixo estiver úmida e houver ar em cima. Ao passar de 3 para 4, a metade de cima aparece no bloco de ar. As duas metades da planta crescida não crescem mais. À noite, a céu aberto, o linho só cresce com luz de tocha ou de outro bloco, como no original; as plantações do jogo atual não descontam a noite (decisão do dono, 2026-12-22).
+- **Farinha de osso.** Com as mesmas condições, a luz com a noite descontada incluída, e sem o sorteio, leva qualquer estágio de 0 a 3 direto à planta crescida, de dois blocos. Na planta crescida não faz nada. Quando não faz efeito, a farinha não é gasta.
 - **Continuar em pé.** A metade de cima precisa da metade de baixo sob ela. As outras precisam de terra arada embaixo, úmida ou seca; e, de 0 a 3, também de ar em cima: cobrir uma planta nova a quebra. A metade de baixo não exige nada do que está em cima: sem a de cima ela continua em pé, e a de cima não volta a crescer. A luz não quebra o linho. Ele não segura a terra arada: seca, sem água por perto, ela volta a ser terra, e o linho quebra.
 
 **O que cai.** O bloco calcula o que solta, sem tabela de loot: mão, ferramenta, explosão e pistão dão o mesmo, salvo a Fortuna. Cada metade é quebrada e sorteada por si, então a planta inteira dá em dobro. Com Fortuna de nível F (0 sem o encantamento):

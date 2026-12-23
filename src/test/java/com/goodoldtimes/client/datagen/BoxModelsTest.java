@@ -2,9 +2,13 @@ package com.goodoldtimes.client.datagen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.StringReader;
 import java.util.List;
 import java.util.Map;
 
+import com.goodoldtimes.client.core.SheetPixels;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -56,11 +60,11 @@ class BoxModelsTest {
 	void unwrappedBoxReadsItsSheet() {
 		assertJson("""
 				{"from": [4, 4, 4], "to": [12, 16, 12], "faces": {
-					"up": {"uv": [4.0, 0.0, 6.0, 4.0], "texture": "#trunk"},
-					"north": {"uv": [2.0, 4.0, 4.0, 10.0], "texture": "#trunk", "cullface": "north"},
-					"south": {"uv": [6.0, 4.0, 8.0, 10.0], "texture": "#trunk"},
-					"west": {"uv": [0.0, 4.0, 2.0, 10.0], "texture": "#trunk"},
-					"east": {"uv": [4.0, 4.0, 6.0, 10.0], "texture": "#trunk"}}}
+					"up": {"uv": [4.0, 4.0, 6.0, 0.0], "texture": "#trunk"},
+					"north": {"uv": [4.0, 10.0, 2.0, 4.0], "texture": "#trunk", "cullface": "north"},
+					"south": {"uv": [8.0, 10.0, 6.0, 4.0], "texture": "#trunk"},
+					"west": {"uv": [2.0, 10.0, 0.0, 4.0], "texture": "#trunk"},
+					"east": {"uv": [6.0, 10.0, 4.0, 4.0], "texture": "#trunk"}}}
 				""", BoxModels.unwrapped("#trunk", new int[] {4, 4, 4}, new int[] {8, 12, 8}, List.of("down"), List.of("north")));
 	}
 
@@ -70,12 +74,22 @@ class BoxModelsTest {
 		assertJson("""
 				{"from": [2, 0, 2], "to": [14, 16, 8], "faces": {
 					"down": {"uv": [1.5, 0.0, 4.5, 3.0], "texture": "#resource"},
-					"up": {"uv": [4.5, 0.0, 7.5, 3.0], "texture": "#resource"},
-					"north": {"uv": [1.5, 3.0, 4.5, 11.0], "texture": "#resource"},
-					"south": {"uv": [6.0, 3.0, 9.0, 11.0], "texture": "#resource"},
-					"west": {"uv": [0.0, 3.0, 1.5, 11.0], "texture": "#resource"},
-					"east": {"uv": [4.5, 3.0, 6.0, 11.0], "texture": "#resource"}}}
+					"up": {"uv": [4.5, 3.0, 7.5, 0.0], "texture": "#resource"},
+					"north": {"uv": [4.5, 11.0, 1.5, 3.0], "texture": "#resource"},
+					"south": {"uv": [9.0, 11.0, 6.0, 3.0], "texture": "#resource"},
+					"west": {"uv": [1.5, 11.0, 0.0, 3.0], "texture": "#resource"},
+					"east": {"uv": [6.0, 11.0, 4.5, 3.0], "texture": "#resource"}}}
 				""", BoxModels.unwrapped("#resource", new int[] {2, 0, 2}, new int[] {12, 16, 6}, List.of(), List.of()));
+	}
+
+	/** Three different sizes, so that no face can stand for another, against the box a renderer draws. */
+	@Test
+	void unwrappedBoxReadsTheSheetAsARendererDoes() throws IOException {
+		JsonObject model = BoxModels.model(BoxModels.BLOCK, BoxModels.textures("s", "m:s"),
+				List.of(BoxModels.unwrapped("#s", new int[] {2, 0, 2}, new int[] {12, 16, 6}, List.of(), List.of())));
+		BufferedImage sheet = SheetPixels.sheet("block/bio_generator_tank_empty");
+		SheetPixels.assertSamePixels("tank", SheetPixels.elements(new StringReader(model.toString())).getFirst(), sheet, 0,
+				SheetPixels.part(2, 0, 2, 12, 16, 6), sheet);
 	}
 
 	@Test

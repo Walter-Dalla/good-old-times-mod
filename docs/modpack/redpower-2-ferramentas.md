@@ -4,7 +4,7 @@ Especificação das ferramentas de gema, das foices, do athame e do encantamento
 
 Regra pura da foice: `SickleRule` (teste `SickleRuleTest`).
 
-**Durabilidade.** Os números de uso abaixo são a durabilidade do item. A 1.2.5 quebrava quando o dano passava dela; aqui é a durabilidade do jogo, que quebra quando o dano chega a ela (um uso a menos), como nas ferramentas do IndustrialCraft 2.
+**Durabilidade.** Os números de uso abaixo são a durabilidade do item. A 1.2.5 quebrava quando o dano passava dela; aqui é a durabilidade do jogo, que quebra quando o dano chega a ela (um uso a menos), como na chave comum do IndustrialCraft 2.
 
 ## Ferramentas de gema
 
@@ -60,15 +60,15 @@ G M .
 
 Uma adaga de prata com 100 usos, da família das espadas: aceita os encantamentos delas, com valor de encantamento 30.
 
-- Dano 1 em qualquer alvo, e **25** no enderman e no dragão do End.
-- No dragão, isso é o que o código do original declara, não o que se via no jogo: na 1.2.5 o jogador sempre acerta uma parte do corpo do dragão, que a comparação do mod não reconhecia, e o dano ficava em 1. O mesmo valia para a Disjunção, porque nenhum encantamento de dano agia sobre as partes. Aqui os dois valem em qualquer parte; fora da cabeça, o dragão reduz o golpe, como faz com qualquer arma.
+- Dano 1 em qualquer alvo, o dragão do End incluído, e **25** no enderman.
+- O código do original também declara 25 no dragão, mas isso nunca se via no jogo: na 1.2.5 o jogador sempre acerta uma parte do corpo do dragão, que a comparação do mod não reconhecia, e o dano ficava em 1. O mesmo valia para a Disjunção, porque nenhum encantamento de dano agia sobre as partes. Aqui vale o que se via: nenhum dos dois dá dano a mais no dragão (decisão do dono, 2026-12-22). Fora da cabeça, o dragão reduz o golpe, como faz com qualquer arma.
 - Escava todo bloco na velocidade da mão, sem a vantagem da espada em teia.
 
 **Receita:** uma barra de prata em cima de um graveto.
 
 ## Disjunção
 
-Encantamento de arma contra as criaturas do End: **+6 de dano por nível** no enderman e no dragão do End, nada nos demais.
+Encantamento de arma contra o enderman: **+6 de dano por nível** nele, nada nos demais. No dragão do End também nada, pelo motivo dito no athame.
 
 - Peso 10, níveis de 1 a 5.
 - Custo mínimo 5 + 8 × nível; o máximo é o mínimo mais 20.

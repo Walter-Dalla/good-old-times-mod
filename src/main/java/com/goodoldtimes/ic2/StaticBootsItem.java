@@ -28,7 +28,7 @@ import net.minecraft.world.item.ItemStack;
  * wearer. At 5 blocks or more from it in a straight line they add min(3, distance / 5) EU to the
  * chest piece, past the transfer limit, and remember the new place.
  */
-public class StaticBootsItem extends Item {
+public class StaticBootsItem extends Item implements Ic2ArmorDamage.Absorbing {
 	/** Distance in blocks that gives charge. */
 	public static final int STEP = 5;
 	/** Most EU one step gives. */

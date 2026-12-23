@@ -39,8 +39,8 @@ public final class StillRule {
 		/** The id of the item in the slot, or null when it is empty. */
 		String itemAt(int slot);
 
-		/** The fluid of a filled container item, or null when the item is none. */
-		String fluidOf(String item);
+		/** The fluid a filled container in the slot can pour, or null when none can. */
+		String fluidIn(int slot);
 
 		/** Whether the item is an empty container of some liquid. */
 		boolean isEmptyContainer(String item);
@@ -69,8 +69,7 @@ public final class StillRule {
 
 	/** Every tick, without energy: the filled container in, the empty one out, the recipe looked up. */
 	public void update() {
-		String filled = host.itemAt(SLOT_FILLED_INPUT);
-		if (filled != null && isInput(host.fluidOf(filled))) {
+		if (isInput(host.fluidIn(SLOT_FILLED_INPUT))) {
 			host.pour(SLOT_FILLED_INPUT, resourceTank);
 		}
 		if (host.itemAt(SLOT_CAN_INPUT) != null) {
@@ -110,9 +109,13 @@ public final class StillRule {
 		return fluid != null && host.findRecipe(fluid) != null;
 	}
 
-	/** The slot automation puts the item in, or {@link #NO_SLOT}. */
-	public int slotFor(String item) {
-		if (isInput(host.fluidOf(item))) {
+	/**
+	 * The slot automation puts the item in, or {@link #NO_SLOT}.
+	 *
+	 * @param fluid the fluid the item can pour as a filled container, or null
+	 */
+	public int slotFor(String item, String fluid) {
+		if (isInput(fluid)) {
 			return SLOT_FILLED_INPUT;
 		}
 		return host.isEmptyContainer(item) ? SLOT_CAN_INPUT : NO_SLOT;

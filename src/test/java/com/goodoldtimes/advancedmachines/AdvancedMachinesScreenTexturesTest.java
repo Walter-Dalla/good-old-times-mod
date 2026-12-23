@@ -1,7 +1,6 @@
 package com.goodoldtimes.advancedmachines;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -9,19 +8,27 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 /**
- * Checks the Advanced Machines textures drawn by {@code tools/textures/advancedmachines.py} as plain
- * files: the three screens and the twelve machine faces exist with the size their screen or model
- * expects, read from the PNG header, and each working face differs from its idle one. No game class
- * is loaded.
+ * Checks the Advanced Machines textures as plain files: the three screens, the
+ * addon's own sheets, and the machine faces, cut from the original sheet,
+ * exist with the size their screen or model expects, read from the PNG header, and the working look
+ * differs from the idle one on the faces where the original's does. No game class is loaded.
  */
 class AdvancedMachinesScreenTexturesTest {
 	private static final Path TEXTURES = Path.of("src/main/resources/assets/good-old-times/textures");
+	private static final Path MODELS = Path.of("src/main/generated/assets/good-old-times/models/block");
+	private static final List<String> FACES = List.of("down", "up", "north", "south", "west", "east");
 	private static final List<String> MACHINES = List.of("rotary_macerator", "singularity_compressor", "centrifuge_extractor");
 
 	/** Width and height from the IHDR chunk, which every PNG starts with (bytes 16 to 23). */
@@ -40,21 +47,30 @@ class AdvancedMachinesScreenTexturesTest {
 		assertEquals(height, actual[1], "height of " + relative);
 	}
 
-	@Test
-	void machineFacesExistAndLightUp() throws IOException {
-		int count = 0;
-		for (String machine : MACHINES) {
-			for (String face : List.of("front", "side")) {
-				String idle = "block/" + machine + "_" + face + ".png";
-				String active = "block/" + machine + "_" + face + "_active.png";
-				assertSize(idle, 16, 16);
-				assertSize(active, 16, 16);
-				count += 2;
-				assertFalse(Arrays.equals(Files.readAllBytes(TEXTURES.resolve(idle)), Files.readAllBytes(TEXTURES.resolve(active))),
-						active + " is identical to " + idle);
+	/** The texture a model puts on a face, checked to be a 16 x 16 PNG. */
+	private static byte[] face(String model, String face) throws IOException {
+		JsonObject textures = JsonParser.parseString(Files.readString(MODELS.resolve(model + ".json"))).getAsJsonObject().getAsJsonObject("textures");
+		String texture = textures.get(face).getAsString().replace("good-old-times:", "") + ".png";
+		assertSize(texture, 16, 16);
+		return Files.readAllBytes(TEXTURES.resolve(texture));
+	}
+
+	/** The faces whose picture changes from one model to the other, in the order of {@link #FACES}. */
+	private static String changedFaces(String model, String other) throws IOException {
+		List<String> changed = new ArrayList<>();
+		for (String face : FACES) {
+			if (!Arrays.equals(face(model, face), face(other, face))) {
+				changed.add(face);
 			}
 		}
-		assertEquals(12, count);
+		return String.join(" ", changed);
+	}
+
+	/** The faces that change while the machine works are those whose tiles differ in the original sheet. */
+	@ParameterizedTest
+	@CsvSource({"rotary_macerator, up", "singularity_compressor, north", "centrifuge_extractor, north south west east"})
+	void machineFacesExistAndLightUp(String machine, String lit) throws IOException {
+		assertEquals(lit, changedFaces(machine, machine + "_active"));
 	}
 
 	@Test

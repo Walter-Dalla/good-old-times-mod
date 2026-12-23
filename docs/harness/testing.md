@@ -40,3 +40,4 @@ Read when writing, running or repairing a test. Commands and the rest of the rul
 - A mod with several gametest lanes gets one package-private test kit class in the first of them; later lanes extend it instead of copying helpers [retro logistics modules]
 - A gametest leaves nothing that still acts on its surroundings (hot reactor, lit explosive): the structures of a batch are about 15 blocks apart and stay until the batch ends [retro technical-fixes ic2fix]
 - A logistics gametest that breaks or mends a line asserts what left = what came + what was lost, never a fixed count: the pipes find a mended line up to 20 ticks apart [retro technical-fixes logtests]
+- A test with `makeMockServerPlayerInLevel` that looks for entities near the player first moves the player into the structure (`player.snapTo(helper.absoluteVec(...))`): the mock is born at (0,0,0), in a chunk with no entity tick yet, red alone and green in the whole build [retro portalgun-devices]

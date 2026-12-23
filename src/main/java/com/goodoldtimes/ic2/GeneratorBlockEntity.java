@@ -4,6 +4,8 @@ import java.util.function.IntUnaryOperator;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.core.FluidContainers;
+import com.goodoldtimes.forestry.factory.LiquidContainers;
 import com.goodoldtimes.ic2.energy.EuNode;
 import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.energy.EuSource;
@@ -19,11 +21,20 @@ import com.goodoldtimes.ic2.generator.WaterMillRule;
 import com.goodoldtimes.ic2.generator.WindMillRule;
 import com.goodoldtimes.ic2.generator.WindSite;
 
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -41,6 +52,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -62,6 +74,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	public static final int FUEL_SLOT = 1;
 	/** Every generator charges an item as a tier-1 source. */
 	public static final int ITEM_TIER = 1;
+	/** Droplets in one unit of lava in the geothermal generator's tank (1000 units to the bucket). */
+	public static final long DROPLETS_PER_UNIT = FluidConstants.BUCKET / GeothermalTank.PORTION;
 	private static final String FUEL_TAG = "fuel";
 	private static final String STORAGE_TAG = "storage";
 	/** The 1.2.5 rule: the screen stays open while the player is within 8 blocks of the block's centre. */
@@ -79,6 +93,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 
 	private final GeneratorKind kind;
 	private final GeneratorBuffer buffer;
+	/** The geothermal generator's tank as pipes see it; null for the other kinds. */
+	private final @Nullable LavaStorage lavaStorage;
 	private NonNullList<ItemStack> items;
 	/** The fuel side, made on the first server tick. */
 	private GeneratorBuffer.@Nullable Fuel rule;
@@ -97,6 +113,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 		super(Ic2Generators.BLOCK_ENTITY, pos, state);
 		this.kind = state.getBlock() instanceof GeneratorBlock block ? block.kind() : GeneratorKind.GENERATOR;
 		this.buffer = new GeneratorBuffer(kind);
+		this.lavaStorage = kind == GeneratorKind.GEOTHERMAL ? new LavaStorage() : null;
 		this.items = NonNullList.withSize(slotCount(kind), ItemStack.EMPTY);
 	}
 
@@ -222,6 +239,75 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 		return left;
 	}
 
+	/** The fluid storage of every face: the geothermal generator's tank, insert only; null for the other kinds. */
+	public @Nullable Storage<FluidVariant> fluidStorage(@Nullable Direction side) {
+		return lavaStorage;
+	}
+
+	/**
+	 * The geothermal generator's tank seen from outside: takes lava only, counted in whole units
+	 * rounded down, shows what it holds (the gates read it) and gives nothing back.
+	 */
+	private final class LavaStorage extends SnapshotParticipant<Integer> implements SingleSlotStorage<FluidVariant> {
+		@Override
+		public long insert(FluidVariant resource, long maxAmount, TransactionContext transaction) {
+			StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+			int units = (int) Math.min(maxAmount / DROPLETS_PER_UNIT, GeothermalTank.TANK - fuel());
+			if (units <= 0 || !resource.isOf(Fluids.LAVA) || !(level instanceof ServerLevel serverLevel)
+					|| !(rule(serverLevel) instanceof GeothermalTank tank)) {
+				return 0;
+			}
+			updateSnapshots(transaction);
+			return tank.add(units) * DROPLETS_PER_UNIT;
+		}
+
+		@Override
+		public boolean supportsExtraction() {
+			return false;
+		}
+
+		@Override
+		public long extract(FluidVariant resource, long maxAmount, TransactionContext transaction) {
+			StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+			return 0;
+		}
+
+		@Override
+		public boolean isResourceBlank() {
+			return getResource().isBlank();
+		}
+
+		@Override
+		public FluidVariant getResource() {
+			return fuel() > 0 ? FluidVariant.of(Fluids.LAVA) : FluidVariant.blank();
+		}
+
+		@Override
+		public long getAmount() {
+			return Math.max(0, fuel()) * DROPLETS_PER_UNIT;
+		}
+
+		@Override
+		public long getCapacity() {
+			return GeothermalTank.TANK * DROPLETS_PER_UNIT;
+		}
+
+		@Override
+		protected Integer createSnapshot() {
+			return fuel();
+		}
+
+		@Override
+		protected void readSnapshot(Integer snapshot) {
+			setRuleFuel(rule, snapshot);
+		}
+
+		@Override
+		protected void onFinalCommit() {
+			setChanged();
+		}
+	}
+
 	private GeneratorBuffer.Fuel rule(ServerLevel level) {
 		if (rule == null) {
 			RandomSource random = level.getRandom();
@@ -237,9 +323,9 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private GeneratorBuffer.Fuel createRule(ServerLevel level, RandomSource random) {
 		return switch (kind) {
 			case GENERATOR -> new FuelBurner(new BurnerSlot());
-			case GEOTHERMAL -> new GeothermalTank(new FluidSlot(Items.LAVA_BUCKET, Ic2Materials.LAVA_CELL));
+			case GEOTHERMAL -> new GeothermalTank(new FluidSlot(Fluids.LAVA, Items.LAVA_BUCKET, Ic2Materials.LAVA_CELL));
 			case WATER_MILL -> new WaterMillRule(random.nextInt(WaterMillRule.LOOK_PERIOD),
-					new FluidSlot(Items.WATER_BUCKET, Ic2Materials.WATER_CELL), () -> waterAround(level));
+					new FluidSlot(Fluids.WATER, Items.WATER_BUCKET, Ic2Materials.WATER_CELL), () -> waterAround(level));
 			case SOLAR_PANEL -> new SolarRule(random.nextInt(SolarRule.LOOK_PERIOD), () -> sunVisible(level));
 			case WIND_MILL -> new WindMillRule(random.nextInt(WindMillRule.LOOK_PERIOD), () -> Ic2Wind.wind(level.getServer()).strength(),
 					new MillSite(level), windRoll(random), () -> breakMill(level, windRoll(level.getRandom())));
@@ -416,13 +502,17 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	/**
 	 * The fuel slot of a tank (geothermal generator, water mill), for the generator's own fluid: a
 	 * bucket of it becomes an empty bucket, a cell of it is consumed (the empty cell is not given
-	 * back, as in 1.2.5).
+	 * back, as in 1.2.5). Any other item that gives exactly one bucket of the fluid counts as a cell:
+	 * Forestry's cans and capsules are used up too, as in 1.2.5, and the rest leave what
+	 * {@link FluidContainers#poured} says.
 	 */
 	private final class FluidSlot implements TankSlot {
+		private final Fluid fluid;
 		private final Item bucket;
 		private final Item cell;
 
-		FluidSlot(Item bucket, Item cell) {
+		FluidSlot(Fluid fluid, Item bucket, Item cell) {
+			this.fluid = fluid;
 			this.bucket = bucket;
 			this.cell = cell;
 		}
@@ -433,7 +523,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			if (stack.is(bucket)) {
 				return Fill.BUCKET;
 			}
-			return stack.is(cell) ? Fill.CELL : Fill.NONE;
+			return stack.is(cell) || poured(stack) != null ? Fill.CELL : Fill.NONE;
 		}
 
 		@Override
@@ -441,9 +531,27 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 			ItemStack stack = items.get(FUEL_SLOT);
 			if (stack.is(bucket)) {
 				items.set(FUEL_SLOT, new ItemStack(Items.BUCKET));
+				return;
+			}
+			// the cell first: its own fluid storage would hand the empty cell back
+			ItemStack left = stack.is(cell) ? null : poured(stack);
+			if (left != null) {
+				items.set(FUEL_SLOT, left);
 			} else {
 				stack.shrink(1);
 			}
+		}
+
+		/**
+		 * What the slot holds after one other container of {@code stack} gave a bucket of the fluid, or
+		 * null when it cannot. Forestry's cans and capsules leave nothing, though their own fluid
+		 * storage would hand the empty one back.
+		 */
+		private @Nullable ItemStack poured(ItemStack stack) {
+			ItemStack left = FluidContainers.poured(stack, fluid, FluidConstants.BUCKET);
+			LiquidContainers.Row row = left == null ? null
+					: LiquidContainers.byFilled(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+			return row == null || row.bucket() ? left : stack.copyWithCount(stack.getCount() - 1);
 		}
 	}
 

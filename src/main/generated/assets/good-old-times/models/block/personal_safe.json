@@ -1,8 +1,12 @@
 {
-  "parent": "minecraft:block/orientable",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "front": "good-old-times:block/personal_safe_front",
-    "side": "good-old-times:block/personal_safe_side",
-    "top": "good-old-times:block/personal_safe_top"
+    "down": "good-old-times:block/personal_safe_bottom",
+    "east": "good-old-times:block/personal_safe_side",
+    "north": "good-old-times:block/personal_safe_front",
+    "particle": "good-old-times:block/personal_safe_side",
+    "south": "good-old-times:block/personal_safe_side",
+    "up": "good-old-times:block/personal_safe_top",
+    "west": "good-old-times:block/personal_safe_side"
   }
 }

@@ -22,6 +22,10 @@ import com.goodoldtimes.ic2.energy.EuSide;
 import com.goodoldtimes.ic2.item.WrenchRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -328,6 +332,55 @@ public class AdvancedMachinesGameTests {
 			helper.assertBlockProperty(B, MachineBlock.ACTIVE, false);
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * The rotary macerator's lower slot, never read, takes nothing: not by hand, not from below. What a
+	 * saved world left there comes out both ways.
+	 */
+	@GameTest
+	public void rotaryMaceratorLowerSlotRefusesRedstoneAndBatteries(GameTestHelper helper) {
+		AdvancedMachineBlockEntity machine = machine(helper, B, AdvancedKind.ROTARY_MACERATOR);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		AdvancedMachineMenu menu = AdvancedMachineMenu.server(1, player.getInventory(), machine);
+		for (ItemStack stack : List.of(new ItemStack(Items.REDSTONE), new ItemStack(Ic2ElectricItems.SINGLE_USE_BATTERY),
+				Ic2Electric.charged(Ic2ElectricItems.RE_BATTERY))) {
+			check(helper, !menu.getSlot(AdvancedMachineBlockEntity.LOWER_SLOT).mayPlace(stack), "the slot takes " + stack + " by hand");
+			long inserted = insertFromBelow(helper, B, stack);
+			check(helper, inserted == 0, "the slot took " + inserted + " of " + stack + " from below");
+		}
+		check(helper, machine.getItem(AdvancedMachineBlockEntity.LOWER_SLOT).isEmpty(), "holds " + machine.getItem(AdvancedMachineBlockEntity.LOWER_SLOT));
+
+		machine.setItem(AdvancedMachineBlockEntity.LOWER_SLOT, new ItemStack(Items.REDSTONE, 2));
+		check(helper, machine.canTakeItemThroughFace(AdvancedMachineBlockEntity.LOWER_SLOT, new ItemStack(Items.REDSTONE), Direction.DOWN),
+				"the old dust is locked in for a hopper");
+		menu.clicked(AdvancedMachineBlockEntity.LOWER_SLOT, 0, ContainerInput.PICKUP, player);
+		check(helper, menu.getCarried().is(Items.REDSTONE) && menu.getCarried().getCount() == 2, "picked up " + menu.getCarried());
+		helper.succeed();
+	}
+
+	/** The compressor's lower slot still takes redstone dust, by hand and from below. */
+	@GameTest
+	public void compressorLowerSlotStillTakesRedstone(GameTestHelper helper) {
+		AdvancedMachineBlockEntity machine = machine(helper, B, AdvancedKind.SINGULARITY_COMPRESSOR);
+		AdvancedMachineMenu menu = AdvancedMachineMenu.server(1, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), machine);
+		ItemStack dust = new ItemStack(Items.REDSTONE);
+		check(helper, menu.getSlot(AdvancedMachineBlockEntity.LOWER_SLOT).mayPlace(dust), "the slot refuses dust by hand");
+		long inserted = insertFromBelow(helper, B, dust);
+		check(helper, inserted == 1, "from below the slot took " + inserted);
+		check(helper, machine.getItem(AdvancedMachineBlockEntity.LOWER_SLOT).is(Items.REDSTONE), "holds " + machine.getItem(AdvancedMachineBlockEntity.LOWER_SLOT));
+		helper.succeed();
+	}
+
+	/** How many of {@code stack} the bottom face of the machine at {@code pos} took. */
+	private static long insertFromBelow(GameTestHelper helper, BlockPos pos, ItemStack stack) {
+		Storage<ItemVariant> below = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), Direction.DOWN);
+		check(helper, below != null, "no item storage on the bottom");
+		try (Transaction transaction = Transaction.openOuter()) {
+			long inserted = below.insert(ItemVariant.of(stack), stack.getCount(), transaction);
+			transaction.commit();
+			return inserted;
+		}
 	}
 
 	/**

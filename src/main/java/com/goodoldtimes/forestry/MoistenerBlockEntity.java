@@ -74,11 +74,6 @@ public class MoistenerBlockEntity extends FactoryMachineBlockEntity {
 		}
 
 		@Override
-		public @Nullable String fluidIn(String item) {
-			return fluidOf(item);
-		}
-
-		@Override
 		public MoistenerRule.@Nullable Recipe recipe() {
 			return ForestryRecipes.moistener(level, getItem(MoistenerRule.RESOURCE_SLOT));
 		}
@@ -127,7 +122,7 @@ public class MoistenerBlockEntity extends FactoryMachineBlockEntity {
 
 	@Override
 	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-		return rule.canInsert(slot, idOf(stack), side != null && side.getAxis().isVertical());
+		return rule.canInsert(slot, idOf(stack), ForestryEngineBlockEntity.pouredFluid(stack), side != null && side.getAxis().isVertical());
 	}
 
 	@Override

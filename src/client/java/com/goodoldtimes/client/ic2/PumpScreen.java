@@ -15,15 +15,14 @@ import net.minecraft.world.entity.player.Inventory;
  * that fills from the bottom, and on the right a tank whose bar rises with the pump charge, a level
  * mark riding its top and a glass with a scale drawn over it.
  * <p>
- * The gauge, bar, mark and glass positions below are drawn by {@code tools/textures/ic2_mining.py}
- * ({@code ENERGY_FRAME}, {@code ENERGY_SPRITE}, {@code TANK_FRAME}, {@code BAR_SPRITE},
- * {@code MARK_SPRITE}, {@code GLASS_SPRITE}); the slots are {@link PumpMenu}'s. Change both together.
+ * The sheet is the original one: the gauge, bar, mark and glass positions below and the slots of
+ * {@link PumpMenu} are where it draws them.
  */
 public class PumpScreen extends AbstractContainerScreen<PumpMenu> {
 	private static final Identifier BACKGROUND = GoodOldTimes.id("textures/gui/container/ic2_pump.png");
 	private static final int TEXTURE_SIZE = 256;
-	private static final int WIDTH = 176;
-	private static final int HEIGHT = 166;
+	static final int WIDTH = 176;
+	static final int HEIGHT = 166;
 	/** Dark grey of the labels, opaque. */
 	private static final int LABEL_COLOUR = 0xFF000000 | 4210752;
 	private static final int INVENTORY_LABEL_Y = 72;

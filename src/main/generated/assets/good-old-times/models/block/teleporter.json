@@ -1,7 +1,8 @@
 {
-  "parent": "minecraft:block/cube_column",
+  "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "end": "good-old-times:block/teleporter_top",
-    "side": "good-old-times:block/teleporter_side"
+    "bottom": "good-old-times:block/teleporter_bottom",
+    "side": "good-old-times:block/teleporter_side",
+    "top": "good-old-times:block/teleporter_top"
   }
 }

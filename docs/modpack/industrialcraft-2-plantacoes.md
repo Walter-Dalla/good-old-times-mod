@@ -1,6 +1,6 @@
 # IndustrialCraft 2: plantações
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.ic2.crop`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `CropCard` é uma espécie, `CropSpecies` a lista delas, `CropState` o que uma estaca guarda, `CropSite` o mundo em volta da estaca (o bloco implementa), `CropRule` a regra comum e `CrossingRule` o cruzamento. Os itens são nomeados pelo id (`minecraft:wheat`, `good-old-times:hops`).
 
@@ -96,7 +96,7 @@ Tempo por tamanho = nível × 200, salvo onde dito. "Luz 9" é a do trigo.
 
 Comportamentos próprios:
 
-- **Baga doce.** A partir do tamanho 2, um ser vivo que passa por ela leva 1 de dano (a regra do arbusto do jogo) e fica mais lento enquanto está dentro; ninguém a pisoteia.
+- **Baga doce.** A partir do tamanho 2 ela age como o arbusto de bagas doces do jogo: um ser vivo dentro dela fica mais lento e leva 1 de dano, o dano do arbusto, só se andou para o lado desde o último tique (pelo menos 0,003 bloco num dos eixos); parado, não se fere. Raposas e abelhas passam livres, sem lentidão e sem dano. Ninguém a pisoteia. É planta nova, sem original para imitar: não há baga na 1.95b (decisão do dono, D25, 2026-12-22).
 - **Baga brilhante.** Cresce com qualquer luz e, no tamanho 3, emite luz 14.
 - **Bambu.** O padrão da cana: 200 pontos por tamanho, sem luz, colhe a partir do tamanho 2.
 
@@ -304,7 +304,7 @@ O cultivador automático: uma máquina elétrica que percorre as estacas em volt
 
 ### O bloco
 
-`good-old-times:cropmatron` (bloco, item e entidade de bloco), "Crop-Matron" nas duas línguas. Máquina de metal como as outras: dureza 2, som de metal, só cai quebrada com picareta, e cai uma carcaça de máquina, não ela mesma (a chave inglesa a recolhe inteira). A frente olha para o jogador ao colocar; a chave inglesa não a gira. A dica do item mostra a entrada máxima, 32 EU. Desenho novo: a frente tem uma janela com um broto sob um bico que pinga água; os lados, a grade das máquinas elétricas.
+`good-old-times:cropmatron` (bloco, item e entidade de bloco), "Crop-Matron" nas duas línguas. Máquina de metal como as outras: dureza 2, som de metal, só cai quebrada com picareta, e cai uma carcaça de máquina, não ela mesma (a chave inglesa a recolhe inteira). A frente olha para o jogador ao colocar; a chave inglesa não a gira. A dica do item mostra a entrada máxima, 32 EU. A frente e os lados são os quadros originais.
 
 **Receita (a do 1.95b):** circuito eletrônico, baú, circuito eletrônico / estaca, carcaça de máquina, estaca / três estacas.
 
@@ -336,7 +336,7 @@ Um cuidado recusado não custa nada. Uma volta inteira sobre uma única estaca q
 
 ### Tela
 
-Menu `good-old-times:cropmatron`, 176 × 166, desenho novo. Três colunas de três espaços: fertilizante (os espaços 0 a 2, de cima para baixo), células de hidratação (3 a 5) e weed-ex (6 a 8); o espaço de cima de cada coluna, o que a máquina usa, mostra em cinza o item da coluna. Cada espaço aceita só o item da sua coluna (nem a farinha de osso, que a estaca aceita à mão), na mão, no clique com Shift e por funil. À esquerda, o medidor de energia sobe de baixo para cima em 14 passos (energia × 14 ÷ 1000, arredondado para baixo). Embaixo, o inventário do jogador.
+Menu `good-old-times:cropmatron`, 176 × 166, com a tela original. Três colunas de três espaços: fertilizante (os espaços 0 a 2, de cima para baixo), células de hidratação (3 a 5) e weed-ex (6 a 8); o espaço de cima de cada coluna, o que a máquina usa, mostra o contorno do item da coluna. Cada espaço aceita só o item da sua coluna (nem a farinha de osso, que a estaca aceita à mão), na mão, no clique com Shift e por funil. À esquerda, o medidor de energia sobe de baixo para cima em 14 passos (energia × 14 ÷ 1000, arredondado para baixo). Embaixo, o inventário do jogador.
 
 O clique com Shift leva o item para a coluna dele, do inventário ou da barra; no 1.95b ele ia sempre para o primeiro espaço, sem conferir o item, e a barra só trocava com o inventário.
 
@@ -375,7 +375,7 @@ Os três espaços ficam guardados no próprio cropnalyzer ao fechar a tela e vol
 
 ### Tela
 
-176 × 166, desenho novo: em cima, o espaço de entrada, uma seta, o de saída, o nome "Cropnalyzer" em preto e, na direita, o espaço de energia; no meio, um painel escuro onde aparecem as linhas da análise do saco que está na saída; embaixo, a barra de atalhos. Com a saída vazia o painel fica em branco.
+176 × 166, com a tela original: em cima, o espaço de entrada, uma seta, o de saída, o nome "Cropnalyzer" em preto e, na direita, o espaço de energia; no meio, um painel preto onde aparecem as linhas da análise do saco que está na saída; embaixo, a barra de atalhos. Com a saída vazia o painel fica em branco.
 
 - À esquerda, em branco: "UNKNOWN" no nível 0; senão o nome; do nível 2, "Tier: <nível>", e mais abaixo "Discovered by:" com o descobridor na linha seguinte; do nível 3, as duas linhas de atributos.
 - À direita, do nível 4, cada rótulo com o valor na linha de baixo: "Growth:" em verde-claro, "Gain:" em dourado e "Resis.:" em ciano.

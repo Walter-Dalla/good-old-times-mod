@@ -1,5 +1,5 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry generator models
 bae700d78245ab7376c403275c3cd38a0e8ec0fd assets/good-old-times/blockstates/bio_generator.json
 36488985801fd5bb2b79fe384c14d64d565ab754 assets/good-old-times/items/bio_generator.json
-27e701ed27a8348b1ffcf515f150d74ee0941eaf assets/good-old-times/models/block/bio_generator.json
+307e57eb14a86ea090611b59c678c0e7f65bf765 assets/good-old-times/models/block/bio_generator.json
 bd53a86a1cdfdc7ed0895402179a24492814df77 assets/good-old-times/models/block/bio_generator_particle.json

@@ -28,7 +28,6 @@ import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
-import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -48,6 +47,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
  * Data of the IndustrialCraft 2 processing machines; called from {@link Ic2Data#addProviders}. The
@@ -287,10 +287,41 @@ final class Ic2MachinesData {
 	}
 
 	/**
-	 * A cube per machine and per look, the front texture on the north face and the side texture on
-	 * the other five, the {@code _active} pair for the working look; the block state turns the cube
-	 * so that the front sits on the horizontal {@code facing}. The item shows the idle cube. The
-	 * same form as {@code Ic2Data.Models.facingMachine}, copied so the two files stay independent.
+	 * The texture suffix of each face of a block of 1.95b whose front looks north, in the rows of the
+	 * original sheets (down 0, up 1, back 2, front 3, west 4, east 5); {@code _front} means
+	 * {@code block/<id>_front}. Faces with the same picture name the same texture.
+	 */
+	record Faces(String down, String up, String back, String front, String west, String east) {
+		/** Its own bottom, top and front, the other three faces alike. */
+		static final Faces IDLE = of("_top", "_front", "_side");
+		/** {@link #IDLE} with a lit front, the working look of most machines. */
+		static final Faces LIT_FRONT = of("_top", "_front_on", "_side");
+		/** {@link #IDLE} with a lit top: only the grinding wheel on top of the macerators changes. */
+		static final Faces LIT_TOP = of("_top_on", "_front", "_side");
+		/** {@link #IDLE} with a lit front and lit sides. */
+		static final Faces LIT_AROUND = of("_top", "_front_on", "_side_on");
+
+		static Faces of(String up, String front, String sides) {
+			return new Faces("_bottom", up, sides, front, sides, sides);
+		}
+
+		/** The {@code minecraft:block/cube} textures of {@code block}; it breaks into bits of its back. */
+		TextureMapping textures(Block block) {
+			return new TextureMapping()
+					.put(TextureSlot.NORTH, TextureMapping.getBlockTexture(block, front))
+					.put(TextureSlot.SOUTH, TextureMapping.getBlockTexture(block, back))
+					.put(TextureSlot.EAST, TextureMapping.getBlockTexture(block, east))
+					.put(TextureSlot.WEST, TextureMapping.getBlockTexture(block, west))
+					.put(TextureSlot.UP, TextureMapping.getBlockTexture(block, up))
+					.put(TextureSlot.DOWN, TextureMapping.getBlockTexture(block, down))
+					.put(TextureSlot.PARTICLE, TextureMapping.getBlockTexture(block, back));
+		}
+	}
+
+	/**
+	 * A cube per machine and per look, the {@code _active} model for the working one; the block state
+	 * turns the cube so that the front sits on the horizontal {@code facing}, and the pictures on top
+	 * and bottom stay put, as in 1.2.5. The item shows the idle cube.
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -300,12 +331,24 @@ final class Ic2MachinesData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			for (MachineKind kind : Ic2Machines.electricKinds()) {
-				facingMachine(generators, Ic2Machines.electricBlock(kind));
+				Faces idle = switch (kind) {
+					// In 1.95b its idle west and east faces show the bottom and the top tile.
+					case ELECTRIC_FURNACE -> new Faces("_bottom", "_top", "_side", "_front", "_bottom", "_top");
+					default -> Faces.IDLE;
+				};
+				Faces working = switch (kind) {
+					case MACERATOR -> Faces.LIT_TOP;
+					case EXTRACTOR -> Faces.LIT_AROUND;
+					case COMPRESSOR, ELECTRIC_FURNACE, RECYCLER -> Faces.LIT_FRONT;
+				};
+				facingMachine(generators, Ic2Machines.electricBlock(kind), MachineBlock.ACTIVE, idle, working);
 			}
-			facingMachine(generators, Ic2Machines.IRON_FURNACE);
-			facingMachine(generators, Ic2Machines.INDUCTION_FURNACE);
-			facingMachine(generators, Ic2Machines.CANNING_MACHINE);
-			facingMachine(generators, Ic2Machines.ELECTROLYZER);
+			facingMachine(generators, Ic2Machines.IRON_FURNACE, MachineBlock.ACTIVE, Faces.IDLE, Faces.LIT_FRONT);
+			facingMachine(generators, Ic2Machines.INDUCTION_FURNACE, MachineBlock.ACTIVE, Faces.IDLE, Faces.LIT_FRONT);
+			facingMachine(generators, Ic2Machines.CANNING_MACHINE, MachineBlock.ACTIVE, Faces.IDLE, Faces.LIT_FRONT);
+			// The electrolyzer has no front of its own.
+			facingMachine(generators, Ic2Machines.ELECTROLYZER, MachineBlock.ACTIVE, Faces.of("_top", "_side", "_side"),
+					Faces.of("_top", "_side_on", "_side_on"));
 			fabricator(generators, Ic2Machines.MASS_FABRICATOR);
 		}
 
@@ -314,44 +357,34 @@ final class Ic2MachinesData {
 		}
 
 		/** Writes the two cubes, the block state over {@code active} and {@code facing}, and the item model. */
-		static void facingMachine(BlockModelGenerators generators, Block block) {
-			Identifier idle = ModelTemplates.CUBE.create(block, faces(block, ""), generators.modelOutput);
-			Identifier lit = ModelTemplates.CUBE.createWithSuffix(block, "_active", faces(block, "_active"), generators.modelOutput);
+		static void facingMachine(BlockModelGenerators generators, Block block, BooleanProperty active, Faces idle, Faces working) {
+			Identifier still = ModelTemplates.CUBE.create(block, idle.textures(block), generators.modelOutput);
+			Identifier lit = ModelTemplates.CUBE.createWithSuffix(block, "_active", working.textures(block), generators.modelOutput);
 			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
-					.with(PropertyDispatch.initial(MachineBlock.ACTIVE)
-							.select(false, BlockModelGenerators.plainVariant(idle))
+					.with(PropertyDispatch.initial(active)
+							.select(false, BlockModelGenerators.plainVariant(still))
 							.select(true, BlockModelGenerators.plainVariant(lit)))
-					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
-			generators.registerSimpleItemModel(block, idle);
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING)
+					.with(BlockModelGenerators.UV_LOCK));
+			generators.registerSimpleItemModel(block, still);
 		}
 
 		/**
-		 * The mass fabricator: a third cube, {@code _scrap}, for running with amplifier; the block state
-		 * picks the look over {@code active} and {@code scrap} (idle whenever {@code active} is false).
+		 * The mass fabricator: a third cube, {@code _scrap}, for running with amplifier, which in 1.95b
+		 * looks like plain running; the block state picks the look over {@code active} and {@code scrap}
+		 * (idle whenever {@code active} is false).
 		 */
 		static void fabricator(BlockModelGenerators generators, Block block) {
-			Identifier idle = ModelTemplates.CUBE.create(block, faces(block, ""), generators.modelOutput);
-			Identifier lit = ModelTemplates.CUBE.createWithSuffix(block, "_active", faces(block, "_active"), generators.modelOutput);
-			Identifier amplified = ModelTemplates.CUBE.createWithSuffix(block, "_scrap", faces(block, "_scrap"), generators.modelOutput);
+			TextureMapping running = Faces.of("_top", "_front", "_side_on").textures(block);
+			Identifier idle = ModelTemplates.CUBE.create(block, Faces.IDLE.textures(block), generators.modelOutput);
+			Identifier lit = ModelTemplates.CUBE.createWithSuffix(block, "_active", running, generators.modelOutput);
+			Identifier amplified = ModelTemplates.CUBE.createWithSuffix(block, "_scrap", running, generators.modelOutput);
 			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
 					.with(PropertyDispatch.initial(MachineBlock.ACTIVE, MachineBlock.Fabricator.SCRAP)
 							.generate((active, scrap) -> BlockModelGenerators.plainVariant(!active ? idle : scrap ? amplified : lit)))
-					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING)
+					.with(BlockModelGenerators.UV_LOCK));
 			generators.registerSimpleItemModel(block, idle);
-		}
-
-		/** {@code block/<id>_front<look>} on the north face, {@code block/<id>_side<look>} on the rest. */
-		private static TextureMapping faces(Block block, String look) {
-			Material front = TextureMapping.getBlockTexture(block, "_front" + look);
-			Material side = TextureMapping.getBlockTexture(block, "_side" + look);
-			return new TextureMapping()
-					.put(TextureSlot.NORTH, front)
-					.put(TextureSlot.SOUTH, side)
-					.put(TextureSlot.EAST, side)
-					.put(TextureSlot.WEST, side)
-					.put(TextureSlot.UP, side)
-					.put(TextureSlot.DOWN, side)
-					.put(TextureSlot.PARTICLE, side);
 		}
 
 		@Override

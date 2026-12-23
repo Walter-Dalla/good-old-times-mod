@@ -1,9 +1,13 @@
 package com.goodoldtimes.ic2.item;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * The electric armour's numbers and the rubber boots' fall rule, with numbers in and out: the
  * part of a hit each piece holds, the limit its charge allows, the EU it spends and the armour
- * points it shows. Spec: {@code docs/modpack/industrialcraft-2-armaduras.md}.
+ * points it shows; and {@link #apply}, the armour step the worn pieces go through together. Spec:
+ * {@code docs/modpack/industrialcraft-2-armaduras.md}.
  */
 public final class ArmorRule {
 	/** Armour points the bar shows for a share of 1. */
@@ -12,6 +16,9 @@ public final class ArmorRule {
 	public static final double RUBBER_BOOTS_FULL_BELOW = 8.0;
 	/** Part of a fall hit of {@link #RUBBER_BOOTS_FULL_BELOW} or more the rubber boots hold. */
 	public static final double RUBBER_BOOTS_LARGE_FALL = 0.875;
+
+	/** The armour step counts a hit in this many parts of a damage point. */
+	public static final int SCALE = 25;
 
 	/** The four armour slots and the part of a hit each holds at ratio 1. */
 	public enum Slot {
@@ -39,40 +46,145 @@ public final class ArmorRule {
 		return slot.fraction() * ratio;
 	}
 
-	/** Most damage points a piece can hold with this charge; 0 when the piece spends no EU. */
+	/**
+	 * The {@link Piece#max} of an electric piece with this charge; 0 when the piece spends no EU. The step
+	 * compares it against the hit times {@link #SCALE}, so the piece holds at most limit / 25 damage points.
+	 */
 	public static int limit(int charge, int euPerDamage) {
 		return euPerDamage > 0 ? Math.max(0, charge) / euPerDamage : 0;
 	}
 
-	/** Damage points one piece holds of a hit, alone. */
-	public static double absorbed(double hit, double share, int limit) {
-		if (hit <= 0 || share <= 0) {
-			return 0;
-		}
-		return Math.min(hit * share, limit);
+	/**
+	 * A worn piece in the armour step.
+	 *
+	 * @param priority pieces of a higher priority take their part first, the others share what is left
+	 * @param share    part of the hit it holds, before the limit
+	 * @param max      most it holds, in {@link #SCALE}ths of a damage point
+	 */
+	public record Piece(int priority, double share, int max) {
 	}
 
 	/**
-	 * Damage points each worn piece holds of one hit. When the shares add up to more than 1 each
-	 * is divided by their sum, so the suit never holds more than the hit.
+	 * What the armour step did with a hit; the arrays follow the order of the list of pieces.
 	 *
-	 * @param shares one per worn piece, {@link #share}
-	 * @param limits one per worn piece, {@link #limit}
+	 * @param left     damage points no piece held, with their fraction; never below 0, although the original's
+	 *                 sharing can hold a little more than the hit once a piece has reached its limit
+	 * @param absorbed damage points each piece held
+	 * @param wear     damage each piece takes for it, {@link ArmorRule#wear}
 	 */
-	public static double[] absorbedAll(double hit, double[] shares, int[] limits) {
-		if (shares.length != limits.length) {
-			throw new IllegalArgumentException("one limit per share");
+	public record Result(double left, double[] absorbed, int[] wear) {
+	}
+
+	/**
+	 * The armour step of the pack's Forge on one hit. The pieces go by priority, higher first, and each
+	 * priority level holds its part of what the levels before it left. Within a level, shares that add up
+	 * to more than 1 are divided by their sum, and no piece holds more than its {@code max}, compared
+	 * against the hit times {@link #SCALE}.
+	 */
+	public static Result apply(double hit, List<Piece> pieces) {
+		int count = pieces.size();
+		Integer[] order = new Integer[count];
+		Arrays.setAll(order, i -> i);
+		Arrays.sort(order, (a, b) -> compare(pieces.get(a), pieces.get(b)));
+		Piece[] sorted = new Piece[count];
+		Arrays.setAll(sorted, i -> pieces.get(order[i]));
+
+		double scaled = hit * SCALE;
+		double[] shares = settle(scaled, sorted);
+		double[] absorbed = new double[count];
+		int[] wear = new int[count];
+		for (int first = 0; first < count;) {
+			int end = levelEnd(sorted, first);
+			double level = 0;
+			for (int i = first; i < end; i++) {
+				level += shares[i];
+				absorbed[order[i]] = Math.max(0, scaled * shares[i] / SCALE);
+				wear[order[i]] = wear(absorbed[order[i]]);
+			}
+			scaled -= scaled * level;
+			first = end;
 		}
-		double sum = 0;
-		for (double share : shares) {
-			sum += Math.max(0, share);
+		return new Result(Math.max(0, scaled / SCALE), absorbed, wear);
+	}
+
+	/**
+	 * Higher priority first; within one, the piece the smallest hit brings to its limit first. Limits less
+	 * than 1 apart on that measure count as equal, as in the original.
+	 */
+	private static int compare(Piece a, Piece b) {
+		return a.priority() != b.priority() ? Integer.compare(b.priority(), a.priority()) : (int) (reach(a) - reach(b));
+	}
+
+	private static double reach(Piece piece) {
+		return piece.share() == 0 ? 0 : piece.max() * 100.0 / piece.share();
+	}
+
+	/** Index after the last piece of the priority level that has the piece {@code from}. */
+	private static int levelEnd(Piece[] sorted, int from) {
+		int end = from + 1;
+		while (end < sorted.length && sorted[end].priority() == sorted[from].priority()) {
+			end++;
 		}
-		double scale = sum > 1 ? 1 / sum : 1;
-		double[] out = new double[shares.length];
-		for (int i = 0; i < shares.length; i++) {
-			out[i] = absorbed(hit, Math.max(0, shares[i]) * scale, limits[i]);
+		return end;
+	}
+
+	/** The part of what reaches its level each piece holds in the end; 0 below a level that used the hit up. */
+	private static double[] settle(double scaled, Piece[] sorted) {
+		double[] shares = new double[sorted.length];
+		double reaching = scaled;
+		int first = 0;
+		while (first < sorted.length && (first == 0 || reaching > 0)) {
+			int end = levelEnd(sorted, first);
+			int next = first; // the level's pieces before this one have their final share
+			double sum = 0; // final shares up to next, plus the own shares of the rest
+			boolean split = false;
+			while (next < end && !split) {
+				for (int i = next; i < end; i++) {
+					shares[i] = sorted[i].share();
+					sum += shares[i];
+				}
+				if (sum <= 1) {
+					for (int i = next; i < end; i++) {
+						sum -= shares[i];
+						shares[i] = capped(shares[i], reaching, sorted[i]);
+						sum += shares[i];
+					}
+					next = end;
+				} else {
+					int start = next;
+					boolean limited = false;
+					while (next < end && !limited) {
+						shares[next] /= sum;
+						limited = shares[next] * reaching > sorted[next].max();
+						shares[next] = capped(shares[next], reaching, sorted[next]);
+						next++;
+					}
+					if (limited) {
+						// What the limited piece gives up goes back to the pieces after it.
+						sum = 0;
+						for (int i = first; i < next; i++) {
+							sum += shares[i];
+						}
+						// The original's quirk: with a lower level to come, a limited piece after one that
+						// was not closes the level there, and the rest of it shares what is left.
+						split = end < sorted.length && next - start > 1;
+					}
+				}
+			}
+			reaching -= reaching * sum;
+			first = next;
 		}
-		return out;
+		return shares;
+	}
+
+	/** The share, cut to the piece's limit when its part of {@code reaching} passes it. */
+	private static double capped(double share, double reaching, Piece piece) {
+		return share * reaching > piece.max() ? piece.max() / reaching : share;
+	}
+
+	/** A piece of common armour in the armour step: its points / 25 of the hit, up to its durability left + 1. */
+	public static Piece common(double points, int durabilityLeft) {
+		return new Piece(0, points / SCALE, durabilityLeft == Integer.MAX_VALUE ? durabilityLeft : durabilityLeft + 1);
 	}
 
 	/** Damage a piece takes for what it held: the whole part, at least 1 when it held anything. */

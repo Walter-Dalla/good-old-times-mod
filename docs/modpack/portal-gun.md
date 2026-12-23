@@ -1,6 +1,6 @@
 # Portal Gun: comportamento recriado
 
-Fonte: **Portal Gun 1.2.5v1** (iChun), do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/portalgun/`, com a configuração do modpack em `.reference/ftb-retro/original/mods/portalgun/mod_PortalGun.properties`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado. Os sons são os arquivos originais (decisão do dono, 2026-12-13); o nome, as texturas e o visual são próprios do projeto, desenhados por código.
+Fonte: **Portal Gun 1.2.5v1** (iChun), do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/portalgun/`, com a configuração do modpack em `.reference/ftb-retro/original/mods/portalgun/mod_PortalGun.properties`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado. Os sons são os arquivos originais (decisão do dono, 2026-12-13), e os dois sprites da borda do portal são cortados do original; o nome, as outras texturas e o visual são próprios do projeto, desenhados por código.
 
 Código: pacote `com.goodoldtimes.portalgun`. As regras sem classes do jogo ficam em `com.goodoldtimes.portalgun.rule`: o vocabulário (`PortalChannel`, `PortalColour`, `PortalPlane`), as cores (`ColourRule`), a arma (`GunRule`), o projétil (`ProjectileRule`) e as faíscas (`SparkRule`).
 

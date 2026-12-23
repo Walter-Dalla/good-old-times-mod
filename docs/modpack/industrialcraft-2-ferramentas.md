@@ -1,6 +1,6 @@
 # IndustrialCraft 2: ferramentas
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado. A carga dos itens elétricos (carregar, descarregar, gastar, nível) está em `docs/modpack/industrialcraft-2-itens.md`; as armaduras, em `docs/modpack/industrialcraft-2-armaduras.md`.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`. A carga dos itens elétricos (carregar, descarregar, gastar, nível) está em `docs/modpack/industrialcraft-2-itens.md`; as armaduras, em `docs/modpack/industrialcraft-2-armaduras.md`.
 
 Código: pacote `com.goodoldtimes.ic2.item`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `WrenchRule` decide o que um clique da chave inglesa faz, `ScannerRule` faz a conta dos scanners, `LaserRule` guarda os sete modos do laser e o passo do raio, `SaberRule` os gastos do sabre nano. O lado do mundo (itens, entidade do raio, blocos que respondem à chave) usa essas classes e não repete nenhum número.
 
@@ -163,11 +163,13 @@ A chave comum **sempre** paga: com menos de 10 usos ela ainda tira o bloco e se 
 
 Como nenhuma máquina nem gerador do IC2 gira, a chave num deles sempre tenta tirar. As três máquinas do Advanced Machines giram só entre as faces horizontais: clicar em cima, embaixo ou na face atual tira a máquina. Num armazenamento ou transformador, clicar na face atual (a de saída) tira o bloco.
 
+No cofre e na máquina de troca, o braço só balança quando a chave age: o jogo do jogador não sabe de quem é o bloco e espera a resposta do mundo. No cofre de outro jogador a chave não faz nada, e o clique segue para o cofre, que recusa o estranho.
+
 Um terraformador com planta dentro é exceção: a chave tira a planta, não o bloco, pelo preço de um giro (`industrialcraft-2-terraformador.md` § Planta).
 
 ## Alicate
 
-`cutter`: 512 pontos de durabilidade, empilha 1. O 1.2.5 quebrava quando o dano passava de 512; aqui é a durabilidade do jogo, que quebra quando o dano chega a 512 (um ponto a menos; a chave comum, com 160, segue a mesma regra).
+`cutter`: 513 pontos de durabilidade, empilha 1. O original declara 512, mas na 1.2.5 ele só quebrava quando o dano passava disso; a durabilidade do jogo atual quebra quando o dano chega a ela, por isso o ponto a mais (decisão do dono, 2026-12-22). A chave comum fica com os 160 declarados, um ponto a menos do que durava na 1.2.5.
 
 - **Pôr isolamento.** Clique direito num cabo que aceita mais uma camada: consome 1 borracha (`rubber`) do inventário do jogador e gasta 1 ponto. Sem borracha, o cabo fica como estava.
 - **Tirar isolamento.** Ao começar a cavar (clique esquerdo) um cabo que tem camada: tira uma camada, cai 1 borracha e gasta 3 pontos.

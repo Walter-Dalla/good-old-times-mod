@@ -1,6 +1,6 @@
 # IndustrialCraft 2: máquinas
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado. A rede de EU, os cabos, o armazenamento e os transformadores estão em `docs/modpack/industrialcraft-2.md`.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`. A rede de EU, os cabos, o armazenamento e os transformadores estão em `docs/modpack/industrialcraft-2.md`.
 
 Código: pacote `com.goodoldtimes.ic2.machine`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `MachineKind` é a fonte única da tabela das máquinas elétricas; `Upgrades` faz a conta das melhorias, `MachineBuffer` guarda a energia de uma máquina e `ProcessCycle` roda o ciclo comum. As máquinas que fogem do ciclo comum têm cada uma a sua regra: `IronFurnaceRule`, `InductionRule`, `CannerRule`, `ElectrolyzerRule`, `MassFabricatorRule` e `RecyclerRule`. `VoltageTier` dá o rótulo do nível de tensão. O lado do mundo (blocos, espaços, telas) usa essas classes e não repete nenhum número.
 
@@ -82,7 +82,7 @@ A chave inglesa, que gira a máquina e a tira inteira ou como a carcaça da tabe
 ### No mundo
 
 - **Bloco.** Todas as máquinas são um `MachineBlock`: dureza 2 (a resistência a explosão segue a dureza), metal, só cai quebrada com picareta. A frente (`facing`) é o lado virado para o jogador ao colocar, sempre horizontal; `active` acende a aparência de trabalho. Clique direito sem agachar abre a tela. O conteúdo se espalha ao quebrar, como em qualquer contêiner.
-- **Aparência.** Cada máquina tem `block/<id>_front.png` na frente e `block/<id>_side.png` nos outros cinco lados, e o par `_active` enquanto trabalha (desenhados por `tools/textures/ic2_machines.py`). As elétricas têm uma lâmpada âmbar que acende; o forno de ferro solta fumaça e chamas pela frente enquanto queima.
+- **Aparência.** Cada face é um quadro original da 1.2.5 (`block/<id>_<front|side|top|bottom>.png`, e `_on` para o quadro de trabalho, onde ele difere); o que muda em cada bloco ao trabalhar está em `texturas/texfaces.md`. O forno de ferro solta fumaça e chamas pela frente enquanto queima.
 - **Espaços na tela** (176 × 166): entrada (56, 17), espaço de baixo (56, 53), saída (116, 35, só retira), melhorias (152, 8 + 18 × i), inventário do jogador a partir de (8, 84) e barra rápida em (8, 142). Entre a entrada e o espaço de baixo, o medidor de carga enche de baixo para cima (carga ÷ (teto − entrada máxima + 1), no máximo 1); a seta enche com o progresso ÷ ticks da operação. O forno de ferro usa as mesmas posições, sem melhorias, com uma chama no lugar do medidor.
 - **Shift-clique.** O que o espaço de baixo aceita vai para ele, melhoria para os espaços de melhoria, o resto para a entrada; de dentro da máquina, para o inventário. No forno de ferro, combustível vai para o espaço de baixo.
 - **Funis.** As faces da tabela acima valem para pôr e tirar; o espaço de baixo aceita o que está em "Itens no espaço de baixo", os de melhoria só as três melhorias, a saída não aceita nada.
@@ -153,7 +153,7 @@ No mundo (`induction_furnace`, cai como `advanced_machine_block`):
 - **Espaços na tela** (176 × 166): entradas 0 (47, 17) e 1 (63, 17), espaço de baixo 2 (56, 53), saídas 3 (113, 35, recebe a entrada 0) e 4 (131, 35, recebe a entrada 1). O medidor de carga das máquinas elétricas mostra carga ÷ 10000; a seta, progresso ÷ 4000; à esquerda, "Calor:" e o calor em porcentagem do máximo (calor × 100 ÷ 10000, divisão inteira). Sem espaços de melhoria: a classe do original não é a das máquinas com melhoria.
 - **Funis.** Cima: as duas entradas; baixo: o espaço de baixo; lados: as duas saídas.
 - **Salvo:** `energy`, `heat`, `progress` e os espaços.
-- **Aparência.** Carcaça da máquina avançada (aço mais azul), duas bocas de fornalha com uma bobina de cobre; trabalhando, a bobina e as bocas brilham.
+- **Aparência.** Os quadros originais: em cima, uma moldura quadrada; na frente, a boca do forno sobre uma grade, que fica vermelha trabalhando.
 - **Receita:** "CCC" / "CFC" / "CMC", C lingote de cobre (`c:ingots/copper`), F `electric_furnace`, M `advanced_machine_block`.
 
 ## Enlatadora
@@ -204,7 +204,7 @@ No mundo (`canning_machine`, cai como `machine_block`):
 - **Espaços na tela** (176 × 166): comida 0 (69, 17), espaço de baixo 1 (30, 45), saída 2 (119, 35, só retira), latas 3 (69, 53, só `tin_can`, `fuel_can`, `jetpack` e `cf_pack`; o espaço de comida aceita também `cf_pellet`). Acima do espaço de baixo, o medidor de carga mostra carga ÷ 600 (o trabalho de 12 pontos de valor, como no original); a barra entre a comida e a saída enche com o progresso ÷ ticks da comida que está no espaço, no modo de combustível com o progresso ÷ 600 e no de espuma com o progresso ÷ 50. O original não tem medidor do combustível juntado. Shift-clique: a lata de combustível e o jetpack vão para o espaço de latas; o pó de redstone vai primeiro para o espaço de baixo e o que sobra para o de comida.
 - **Funis.** Cima: comida; baixo: latas; o lado à esquerda da frente (olhando para a frente): espaço de baixo; os outros três lados: saída.
 - **Salvo:** `energy`, `progress`, `fuel_quality` (o combustível juntado; um mundo salvo antes lê 0) e os espaços.
-- **Aparência.** Carcaça de aço com a lâmpada âmbar; na frente, uma lata sob um bico; trabalhando, a comida cai do bico na lata.
+- **Aparência.** Os quadros originais: na frente, um bico sobre uma abertura escura; trabalhando, muda só a ponta do bico.
 - **Receita:** "TCT" / "TMT" / "TTT", T lingote de estanho (`c:ingots/tin`), C `electronic_circuit`, M `machine_block`.
 
 ## Eletrolisador
@@ -226,7 +226,7 @@ No mundo (`electrolyzer`, cai como `machine_block`):
 - **Funis.** Baixo: células eletrolisadas; os outros cinco lados: células de água.
 - **Item.** Não mostra entrada máxima: o eletrolisador não recebe pacote.
 - **Salvo:** `energy` (a energia guardada) e os espaços.
-- **Aparência.** Carcaça de aço com a lâmpada âmbar; na frente, dois eletrodos num tanque de água; trabalhando, sobem bolhas.
+- **Aparência.** Os quadros originais: a frente é igual aos outros três lados, cada um com um tubo vertical cujo traço fica vermelho trabalhando.
 - **Receita:** "c c" / "cCc" / "EME", c `copper_cable` (cabo de cobre isolado), C `electronic_circuit`, E `empty_cell`, M `machine_block`.
 
 ## Fabricador de massa
@@ -246,7 +246,7 @@ No mundo (`mass_fabricator`, cai como `advanced_machine_block`):
 
 - **Explosão.** O pacote acima de 512 tira o bloco sem que ele caia (o conteúdo se espalha, como em qualquer contêiner) e faz a explosão do IC2 (`industrialcraft-2-explosivos.md`) no lugar dele, com força 15 e taxa de queda 0,01: a mesma explosão das outras máquinas, com a força e a taxa próprias do fabricador.
 - **Sinal de redstone:** qualquer vizinho energizado. Com sinal, não pede energia, não lê sucata e não faz UU-matter.
-- **Aparência:** três, pelas propriedades `active` e `scrap` do bloco: parado (`active` falso; `scrap` é sempre falso parado), trabalhando (`active`) e trabalhando com amplificador (`active` e `scrap`). Carcaça da máquina avançada; na frente, uma câmara com um núcleo que brilha roxo trabalhando; com amplificador, faíscas amarelas na frente e saindo da grade dos lados.
+- **Aparência:** o bloco tem três estados, pelas propriedades `active` e `scrap`: parado (`active` falso; `scrap` é sempre falso parado), trabalhando (`active`) e trabalhando com amplificador (`active` e `scrap`). Os quadros originais são dois, e os dois estados de trabalho são iguais: na frente, um painel com setas verdes em círculo, o mesmo parado e trabalhando; nas costas e nos lados, um tubo vertical que ganha um traço escuro trabalhando.
 - **Espaços na tela** (176 × 166): sucata 0 (114, 54, só `scrap`), saída 1 (114, 18, só retira). À esquerda, "Progresso:" e a carga em porcentagem de 1000000 (carga × 100 ÷ 1000000, no máximo 100); enquanto o amplificador passa de 0, "Amplificador:" e o valor dele.
 - **Funis.** Baixo: sucata; cima e os quatro lados: saída. Como no original (lá a sucata entrava por baixo, por cano). Um funil do jogo não enche nada por baixo, então a sucata vem à mão, por vagonete com funil ou por cano de outro mod; o mesmo vale para o espaço de baixo das outras máquinas.
 - **Som:** trabalhando, toca em laço `mass_fab_loop`; trabalhando com amplificador, toca também, por cima, o laço `mass_fab_scrap_solo`; parado, nada. Como as outras máquinas, o cliente liga e desliga os laços pelo estado do bloco (`Ic2Sounds.blockLoop`).

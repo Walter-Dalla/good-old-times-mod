@@ -137,7 +137,9 @@ class Ic2TerraformerDataTest {
 		for (String look : List.of("", "_active")) {
 			JsonObject textures = read(ASSETS.resolve("models/block/" + TERRAFORMER + look + ".json")).getAsJsonObject("textures");
 			assertEquals(NS + "block/" + TERRAFORMER + "_side" + look, textures.get("side").getAsString(), look);
-			assertEquals(NS + "block/" + TERRAFORMER + "_top" + look, textures.get("end").getAsString(), look);
+			assertEquals(NS + "block/" + TERRAFORMER + "_top" + look, textures.get("top").getAsString(), look);
+			assertEquals(NS + "block/" + TERRAFORMER + "_bottom", textures.get("bottom").getAsString(), look);
+			assertTrue(Files.isRegularFile(RESOURCES.resolve("textures/block/" + TERRAFORMER + "_bottom.png")), "_bottom");
 			for (String face : List.of("_side", "_top")) {
 				assertTrue(Files.isRegularFile(RESOURCES.resolve("textures/block/" + TERRAFORMER + face + look + ".png")), face + look);
 			}

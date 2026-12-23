@@ -1,8 +1,8 @@
 # IndustrialCraft 2: recursos do mundo
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
-Código: registro em `com.goodoldtimes.ic2.Ic2Resources` (blocos `RubberWoodBlock` e `RubberLeavesBlock`); dados (etiquetas, loot, modelos, receitas) em `Ic2ResourcesData`, no datagen do cliente; texturas em `tools/textures/ic2_resources.py`. Os ids são os nomes da 1.2.5 e ficam na tabela `### IC2: recursos` de `ids.md`.
+Código: registro em `com.goodoldtimes.ic2.Ic2Resources` (blocos `RubberWoodBlock` e `RubberLeavesBlock`); dados (etiquetas, loot, modelos, receitas) em `Ic2ResourcesData`, no datagen do cliente; texturas originais, cortadas pelas tabelas de `tools/tables/sprites/`, menos as folhas da seringueira, desenhadas em `tools/textures/ic2_resources.py`. Os ids são os nomes da 1.2.5 e ficam na tabela `### IC2: recursos` de `ids.md`.
 
 Decisões do dono do projeto: **uma só seringueira para o mod inteiro, esta** (a do RedPower 2 não é recriada); o cobre é o do jogo (não há minério de cobre do IndustrialCraft 2).
 
@@ -19,7 +19,7 @@ Na aba criativa, nesta ordem, depois dos cabos: madeira, folhas, muda.
 ### Madeira
 
 - Dureza 1; a resistência a explosão segue a dureza, como em 1.2.5 (só `strength(1)`). Som de madeira, machado (qualquer nível), cor de mapa de terra.
-- **Pega fogo como os troncos do jogo** (encorajamento 5, inflamabilidade 5) e queima na fornalha como os blocos de madeira do jogo (300 ticks; em 1.2.5 todo bloco de madeira queimava 300 ticks). A 1.2.5 dava à seringueira 4 e 20; vale o valor de hoje, por decisão do plano.
+- **Pega fogo com os números da 1.2.5:** 4 para o fogo chegar e 20 para o bloco se consumir (os troncos do jogo têm 5 e 5; decisão do dono, D14, 2026-12-22). Queima na fornalha como os blocos de madeira do jogo (300 ticks; em 1.2.5 todo bloco de madeira queimava 300 ticks).
 - **Não é empurrada por pistão** (em 1.2.5 ela travava o pistão).
 - **Estado no lugar da metadata.** A propriedade `resin` tem quatro valores, e `facing` guarda o lado horizontal do furo:
 
@@ -40,14 +40,14 @@ Na aba criativa, nesta ordem, depois dos cabos: madeira, folhas, muda.
 - A classe de folhas do jogo: dureza 0,2, som de grama, enxada (e tesoura) para quebrar rápido, caem quando ficam a mais de 6 blocos de um tronco (`minecraft:logs`). A 1.2.5 procurava tronco num raio de 4 blocos com a regra de folhas da época; vale a regra de distância de hoje.
 - **Cor.** Em 1.2.5 eram pintadas com a cor de folhagem da bétula em qualquer bioma. Aqui a textura já é desse verde e o bloco não recebe tinta do bioma; as folhinhas que caem dele são do mesmo verde fixo.
 - **Quebradas:** com tesoura, soltam a si mesmas; sem tesoura (e ao caírem sozinhas), uma muda com chance de uma em 35, sem bônus de Fortuna e sem gravetos, como em 1.2.5.
-- **Fogo:** os valores das folhas do jogo (30 e 60). A 1.2.5 dava 30 e 20.
+- **Fogo:** 30 para o fogo chegar e 20 para a folha se consumir, como na 1.2.5 (as folhas do jogo têm 30 e 60; decisão do dono, D14, 2026-12-22).
 - **Etiquetas:** `minecraft:leaves`, de bloco e de item.
 
 ### Muda
 
-- A muda do jogo (`SaplingBlock`): sem colisão, quebra na hora, som de grama. Cresce a seringueira descrita em [Forma da árvore](#forma-da-árvore) (feature `good-old-times:rubber_tree`).
+- A muda do jogo com ritmo próprio (`RubberSaplingBlock`): sem colisão, quebra na hora, som de grama. Cresce a seringueira descrita em [Forma da árvore](#forma-da-árvore) (feature `good-old-times:rubber_tree`).
 - **Farinha de osso:** vale a regra de hoje das mudas (cada uso avança um estágio, com chance). Em 1.2.5 a farinha de osso fazia a árvore crescer na hora.
-- **Crescimento sozinha:** o da muda do jogo (luz 9 ou mais, dois estágios). Em 1.2.5 era um passo só, com chance de uma em 30 por tique aleatório; hoje a muda cresce mais rápido.
+- **Crescimento sozinha:** como na 1.2.5 (decisão do dono, D10, 2026-12-22). A cada tique aleatório, com luz 9 ou mais no bloco acima dela, contada a escuridão da noite, uma chance em 30 de a árvore nascer inteira, sem estágio no meio. À noite, só com luz de tocha ou parecida. As mudas do jogo têm uma chance em 7 e dois estágios. As máquinas que fazem mudas crescer (terraformador, fazenda do Forestry) seguem a regra delas.
 - **Combustível:** 80 ticks na fornalha, como em 1.2.5.
 - **Etiquetas:** `minecraft:saplings`, de bloco e de item.
 

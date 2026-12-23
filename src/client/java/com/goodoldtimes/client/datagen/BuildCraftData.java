@@ -7,8 +7,10 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.buildcraft.BuildCraftItems;
+import com.goodoldtimes.buildcraft.EngineBlock;
 import com.goodoldtimes.buildcraft.EngineKind;
 import com.goodoldtimes.buildcraft.OilDepositFeature;
+import com.goodoldtimes.client.core.UprightTurn;
 
 import net.fabricmc.fabric.api.biome.v1.data.BiomeModifier;
 import net.fabricmc.fabric.api.biome.v1.data.BiomeModifiers;
@@ -22,6 +24,7 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.resources.model.sprite.Material;
@@ -188,7 +191,7 @@ final class BuildCraftData {
 				Identifier model = GoodOldTimes.id("block/" + kind.id());
 				Identifier base = GoodOldTimes.id("block/" + kind.id() + "_base");
 				generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(BuildCraftEnergy.block(kind),
-						BlockModelGenerators.plainVariant(base)).with(BlockModelGenerators.ROTATIONS_COLUMN_WITH_FACING));
+						BlockModelGenerators.plainVariant(base)).with(PropertyDispatch.modify(EngineBlock.FACING).generate(UprightTurn::variant)));
 				generators.registerSimpleItemModel(BuildCraftEnergy.block(kind), model);
 			}
 			TextureMapping particle = TextureMapping.particle(new Material(GoodOldTimes.id("block/oil_still")));

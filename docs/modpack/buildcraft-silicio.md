@@ -54,9 +54,10 @@ O laser é quem alimenta a mesa de montagem: guarda MJ vindo de motores ou canos
   - Se a mesa mirada sumiu ou não tem mais receita atual, o feixe apaga.
   - Com o feixe aceso, a ponta muda de lugar de tempos em tempos (a primeira vez depois de 10 tiques; depois a cada 5 mais um sorteio de 0 a 9).
   - Com o feixe aceso, tira até 4 MJ do reservatório (tudo o que houver, se for menos) e entrega à mesa.
+- **Cor do feixe.** Segue a média da energia entregue nos últimos 100 tiques (`PowerAverage`): até 1 MJ a primeira textura, até 2 a segunda, até 3 a terceira, acima disso a quarta. Um feixe que acaba de acender conta como zero os tiques que ainda não teve, então começa na cor mais fraca e, com 4 MJ por tique, chega à mais forte em 76 tiques; uma falha ou um pico de um tique quase não aparece. Apagado o feixe, a média recomeça. O laser do robô do construtor usa a mesma média, sobre o tamanho da fila (`buildcraft-plantas.md`). Fonte: `EntityEnergyLaser` do núcleo.
 - **Ponta do feixe.** No centro da mesa, a 9/16 da altura do bloco, deslocada ao acaso até 0,1 bloco em x e em z. O feixe sai do laser 0,3 bloco à frente do centro do bloco.
 
-O bloco `buildcraft_laser`: de metal, dureza 0,5, um cubo que não esconde os vizinhos. Aponta para longe da face em que foi colocado (seis direções); recebe MJ por todas as faces. Grava só a energia guardada (`mj`); a mira e o feixe não são gravados e voltam com a busca seguinte. O cliente recebe a mesa mirada, a ponta do feixe e a energia entregue no último tique, para desenhar o feixe sem entidade.
+O bloco `buildcraft_laser`: de metal, dureza 0,5, um cubo que não esconde os vizinhos. Aponta para longe da face em que foi colocado (seis direções); recebe MJ por todas as faces. Grava só a energia guardada (`mj`); a mira e o feixe não são gravados e voltam com a busca seguinte. O cliente recebe a mesa mirada, a ponta do feixe e a energia entregue no último tique, para desenhar o feixe sem entidade; a média da cor é feita no cliente e não é gravada.
 
 Diferenças do 1.2.5:
 

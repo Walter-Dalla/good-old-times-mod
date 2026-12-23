@@ -6,10 +6,13 @@ Usage (from any folder):
 
 Each case runs the generator on a throwaway tree in a temporary folder (two lang files with one key,
 an ids.md with one section, a copy of CoreCreativeTab.java) and compares what it wrote, by equality,
-with the text held here: whole files, or whole methods. Exit 0 = every case passed, 1 = a case failed
+with the text held here: whole files, or whole methods. Two cases are about tools/cut-sprites.py, which
+reads the sprites of the tables: one on throwaway tables, one on the repository's own against the original
+archives (without them, as on another machine, it says so and passes). Exit 0 = every case passed, 1 = a case failed
 (the first differing line is printed), 2 = unknown case name.
 """
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -18,6 +21,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent.parent
 GENERATOR = REPO / "tools/gen-simple.py"
+CUTTER = REPO / "tools/cut-sprites.py"
+REFERENCE = Path("/home/walter/good-old-times/.reference/ftb-retro")  # not in git: only the main checkout has it
 EXAMPLE = REPO / "tools/gen-simple.example.json"
 JAVA = "src/main/java/com/goodoldtimes"
 DATAGEN = "src/client/java/com/goodoldtimes/client/datagen"
@@ -26,6 +31,7 @@ TABS = JAVA + "/core/CoreCreativeTab.java"
 EN = "src/main/resources/assets/good-old-times/lang/en_us.json"
 PT = "src/main/resources/assets/good-old-times/lang/pt_br.json"
 IDS = "docs/modpack/ids.md"
+RECIPES = "src/main/generated/data/good-old-times/recipe"
 
 START_EN = '{\n\t"item.good-old-times.start": "Start"\n}\n'
 START_PT = '{\n\t"item.good-old-times.start": "Início"\n}\n'
@@ -247,8 +253,183 @@ def several_tags(tree):
     same("tags of the test", SEVERAL_TAGS_TEST, part(test, "\tstatic Stream<Arguments> tags() {", "\t}"))
 
 
+def family(tree):
+    """A family row is one row per value, in list order, with its list; a table with the rows written out gives the same but the list."""
+    dye = [{"key": "white", "en": "White", "pt": "Branca", "hard": 1}, {"key": "red", "en": "Red", "pt": "Vermelha", "hard": 2}]
+    recipe = {"type": "shapeless", "in": ["{key}_zz_dye", "minecraft:{key}_wool"], "count": 1}
+    lamp = block("{key}_zz_lamp", family="dye", en="{en} Lamp", pt="Lâmpada {pt}", hardness="{hard}", tab="IC2", recipe=recipe)
+    colour = item("{key}_zz_dye", family="dye", en="{en} Dye", pt="Tinta {pt}")
+    table = table_of(lamp, item("zz_alone"), colour, families={"dye": dye})
+    tree.run(table)
+    java = tree.read(JAVA + "/core/ZzCase.java")
+    same("registration", FAMILY_REGISTRATION, part(java, java.split("\n")[0], "\tprivate ZzCase() {"))
+    same("tab", FAMILY_REGISTER, part(java, "\tstatic void register() {", "\t}"))
+    same("buildRecipes", FAMILY_RECIPES, part(tree.read(DATAGEN + "/ZzCaseData.java"), "\t\t\t\tpublic void buildRecipes() {", "\t\t\t\t}"))
+    same("pt_br.json", FAMILY_PT, tree.read(PT))
+    same("files changed by a second run", [], tree.run(table))
+    written = tree.files()
+    out = [block(one["key"] + "_zz_lamp", en=one["en"] + " Lamp", pt="Lâmpada " + one["pt"], hardness=one["hard"], tab="IC2",
+                 recipe={**recipe, "in": [one["key"] + "_zz_dye", "minecraft:%s_wool" % one["key"]]}) for one in dye]
+    out += [item("zz_alone")] + [item(one["key"] + "_zz_dye", en=one["en"] + " Dye", pt="Tinta " + one["pt"]) for one in dye]
+    (tree.root / JAVA / "core/ZzCase.java").unlink()
+    same("files changed by the rows written out", [JAVA + "/core/ZzCase.java"], tree.run(table_of(*out)))
+    tree.write(JAVA + "/core/ZzCase.java", written[JAVA + "/core/ZzCase.java"].decode("utf-8"))
+    for row, families, message in (
+            ({**colour, "family": "wool"}, {"dye": dye}, 'unknown family "wool"'),
+            (colour, None, 'unknown family "dye"'),
+            ({**colour, "id": "zz_dye"}, {"dye": dye}, "the id of a family row needs {key}"),
+            (colour, {"dye": dye + dye[:1]}, "the key white is there twice"),
+            (colour, {"dye": []}, "must be a non-empty list"),
+            (colour, {"dye": [{"key": "white", "en": "White"}]}, "missing field 'pt'"),
+            (colour, {"dye": [{**dye[0], "hard": 1.5}]}, "field 'hard' must be a text or a whole number"),
+            ({**colour, "en": "{name} Dye"}, {"dye": dye}, "the family has no field {name}")):
+        tree.refuses(table_of(row, **({} if families is None else {"families": families})), message)
+    tree.refuses(table_of(colour, item("red_zz_dye"), families={"dye": dye}), "RED_ZZ_DYE is declared twice")
+    tree.refuses(table_of(colour, item("dye_zz_dye"), families={"dye": dye}), "DYE_ZZ_DYE, the list of a family row, is declared twice")
+    tree.refuses(table_of(colour, {**colour, "kind": "item"}, families={"dye": dye}), "WHITE_ZZ_DYE is declared twice")
+
+
+def own_class(tree):
+    """Rows with a class of the package or a full name, args and properties, and rows whose model is written by hand."""
+    for path in ("core/ZzLamp", "core/ZzLampItem", "core/ZzWand", "other/ZzStar"):
+        tree.write("%s/%s.java" % (JAVA, path), "")
+    table = table_of(
+        block("zz_lamp", **{"class": "ZzLamp"}, args=["true", "ZzLamp.HIGH"], properties=["lightLevel(state -> 7)", "noOcclusion()"],
+              item_class="ZzLampItem", model="none", recipe={"type": "shapeless", "in": ["zz_star"], "count": 1}),
+        block("zz_plain", sound="METAL", properties=["noOcclusion()"]),
+        item("zz_star", item_class="com.goodoldtimes.other.ZzStar", args=["3"], properties=["stacksTo(1)"], model="none"),
+        item("{key}_wand", family="wands", model="flat", **{"class": "ZzWand"}, args=["{tier}", "new int[] {size}"]),
+        families={"wands": [{"key": "zz_old", "en": "Old", "pt": "Velha", "tier": 1}, {"key": "zz_new", "en": "New", "pt": "Nova", "tier": 2}]})
+    tree.run(table)
+    java = tree.read(JAVA + "/core/ZzCase.java")
+    same("registration", OWN_CLASS_REGISTRATION, part(java, java.split("\n")[0], "\tprivate ZzCase() {"))
+    data, test = tree.read(DATAGEN + "/ZzCaseData.java"), tree.read(TEST + "/core/ZzCaseDataTest.java")
+    same("models", OWN_CLASS_MODELS, part(data, "\t\tpublic void generateBlockStateModels(BlockModelGenerators generators) {", "\t\tpublic String getName() {"))
+    same("models of the test", OWN_CLASS_TEST, part(test, "\tstatic Stream<Arguments> models() {", "\t}"))
+    same("loot", OWN_CLASS_LOOT, part(data, "\t\tpublic void generate() {", "\t\t}"))
+    same("files changed by a second run", [], tree.run(table))
+    tree.run({**table_of(block("zz_bare", model="none")), "class": "ZzNoModel"})
+    data, test = tree.read(DATAGEN + "/ZzNoModelData.java"), tree.read(TEST + "/core/ZzNoModelDataTest.java")
+    same("a mention of models with none to write", [], [word for word in ("Model", "models") if word in data.replace("ZzNoModel", "")])
+    same("a mention of models in its test", [], [word for word in ("ASSETS", "models") if word in test])
+    for row, message in ((block("zz_bad", **{"class": "ZzMissing"}), "there is no src/main/java/com/goodoldtimes/core/ZzMissing.java"),
+                         (block("zz_bad", item_class="com.goodoldtimes.zz.ZzLamp"), "there is no src/main/java/com/goodoldtimes/zz/ZzLamp.java"),
+                         (block("zz_bad", **{"class": "../ZzLamp"}), 'bad class "../ZzLamp"'),
+                         (item("zz_bad", **{"class": "ZzWand"}, item_class="ZzWand"), "class or item_class, not both"),
+                         (block("zz_bad", item_class="ZzLampItem", args=["1"]), "args needs class"),
+                         (block("zz_bad", properties=[".noOcclusion()"]), "without the leading dot"),
+                         (block("zz_bad", properties="noOcclusion()"), "properties must be a list"),
+                         (block("zz_bad", model="flat"), 'is "cube" (the default) or "none"'),
+                         (item("zz_bad", model="cube"), 'is "flat" (the default) or "none"')):
+        tree.refuses(table_of(row), message)
+
+
+def machine_recipes(tree):
+    """Recipes of the mod's own types: a provider that hands each to TableRecipes, and a test that each file is there."""
+    tree.write(RECIPES + "/macerating/zz.json", "{}")
+    tree.write(IDS, START_IDS + "| `good-old-times:zz_press` | tipo de receita | `core` | start |\n")
+    dust = {"type": "macerating", "id": "zz_dust", "recipe": {"ingredient": "#c:ingots/zz", "result": {"id": "good-old-times:zz_item", "count": 2}}}
+    press = {"type": "zz_press", "id": "zz_dust", "recipe": {"note": "Pó \"fino\""}}
+    table = table_of(item("zz_item", model="none"), machine_recipes=[dust, press])
+    tree.run(table)
+    same("data class", MACHINE_DATA, tree.read(DATAGEN + "/ZzCaseData.java"))
+    test = tree.read(TEST + "/core/ZzCaseDataTest.java")
+    same("machine recipes of the test", MACHINE_TEST, part(test, "\tstatic Stream<Arguments> machineRecipes() {", "\t\tassertEquals(NS + type, "
+         "read(DATA.resolve(\"good-old-times/recipe/\" + type + \"/\" + id + \".json\")).get(\"type\").getAsString(), id);"))
+    same("files changed by a second run", [], tree.run(table))
+    tree.run({**table_of(item("zz_both", recipe={"type": "shapeless", "in": ["minecraft:stick"], "count": 1}), machine_recipes=[dust]), "class": "ZzBoth"})
+    same("addProviders", MACHINE_PROVIDERS, part(tree.read(DATAGEN + "/ZzBothData.java"), "\tstatic void addProviders(FabricDataGenerator.Pack pack) {", "\t}"))
+    for entries, message in (([{**dust, "type": "zz_none"}], "no recipe type zz_none"),
+                             ([{**dust, "recipe": {"type": "macerating"}}], "does not repeat the type"),
+                             ([dust, dust], "machine recipe 2 (macerating/zz_dust): is there twice"),
+                             ([{**dust, "id": "a/b"}], 'bad id "a/b"'), ([{"type": "macerating", "id": "zz"}], "missing field 'recipe'"),
+                             ({}, "machine_recipes must be a list")):
+        tree.refuses(table_of(item("zz_bad"), machine_recipes=entries), message)
+
+
+def sprite_rows(tree):
+    """sprite and sprites are accepted, change no file, and bring the reminder; tools/cut-sprites.py adds them to its rows."""
+    dye = [{"key": "zz_red", "en": "Red", "pt": "Vermelho", "unlit": 16}, {"key": "zz_blue", "en": "Blue", "pt": "Azul", "unlit": 17}]
+    lamp = block("{key}_lamp", family="dye")
+    drawn = {"sprite": {"from": "IC2_ITEMS", "tile": "{unlit}"}, "sprites": {"block/{key}_lamp_lit.png": {"from": ["zz.zip", "a/b.png"], "whole": True}}}
+    star = item("zz_star")
+    tree.run(table_of(lamp, star, families={"dye": dye}))
+    table = table_of({**lamp, **drawn}, {**star, "sprite": {"from": "PORTALGUN_BLOCKS", "tile": 0}}, families={"dye": dye})
+    same("files changed by the sprites", [], tree.run(table))
+    done = tree.generate(table)
+    same("the reminder", True, "run python3 -I tools/cut-sprites.py" in done.stdout)
+    same("no reminder without sprites", False, "cut-sprites" in tree.generate(table_of(star)).stdout)
+    tile = {"from": "IC2_ITEMS", "tile": 1}
+    for fields, message in (({"sprite": {**tile, "tile": 256}}, "tile goes from 0 to 255"), ({"sprite": {**tile, "tile": "1"}}, "field 'tile' must be"),
+                            ({"sprite": {**tile, "whole": True}}, "unknown field 'tile'"), ({"sprite": {"from": "IC2_ITEMS", "whole": False}}, "whole can only be true"),
+                            ({"sprite": {"tile": 1}}, "missing field 'from'"), ({"sprite": {**tile, "from": "ic2"}}, 'bad from "ic2"'),
+                            ({"sprite": {**tile, "from": ["zz.zip"]}}, "[archive, entry]"), ({"sprites": {}}, "sprites must be a non-empty object"),
+                            ({"sprites": {"../zz.png": tile}}, 'bad texture path "../zz.png"')):
+        tree.refuses(table_of(item("zz_bad", **fields)), message)
+
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("cut_sprites", CUTTER)
+    cutter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cutter)
+    folder = tree.root / "tools/tables"
+
+    def added(**files):
+        """What add_tables adds from these files alone ("sprites_x" goes in sprites/), or its error."""
+        for old in folder.rglob("*.json"):
+            old.unlink()
+        for name, value in files.items():
+            path = "tools/tables/%s.json" % name.replace("sprites_", "sprites/")
+            tree.write(path, value if isinstance(value, str) else json.dumps(value))
+        rows = {"item/zz_old.png": ("zz.zip", "old.png", 3)}
+        try:
+            cutter.add_tables(rows, folder)
+        except ValueError as error:
+            return str(error)
+        return rows
+
+    old, item_0 = {"item/zz_old.png": ("zz.zip", "old.png", 3)}, cutter.IC2_ITEMS
+    same("rows of a table and of a plain map", {
+        **old, "block/zz_red_lamp.png": (*item_0, 16), "block/zz_red_lamp_lit.png": ("zz.zip", "a/b.png", "whole"),
+        "block/zz_blue_lamp.png": (*item_0, 17), "block/zz_blue_lamp_lit.png": ("zz.zip", "a/b.png", "whole"),
+        "item/zz_star.png": ("portalgun", "portalgun/blocks.png", 0), "gui/zz/map.png": (*item_0, 1)},
+        added(a=table, other_tool={"values": {}}, sprites_map={"gui/zz/map.png": tile}))
+    for files, message in (
+            ({"sprites_a": {"item/zz_old.png": tile}},
+             "item/zz_old.png is given twice: in SPRITES of tools/cut-sprites.py and in tables/sprites/a.json"),
+            ({"a": table, "sprites_b": {"item/zz_star.png": tile}}, "item/zz_star.png is given twice: in tables/a.json and in tables/sprites/b.json"),
+            ({"sprites_a": '{"item/a.png": {}, "item/a.png": {}}'}, "tables/sprites/a.json: 'item/a.png' is given twice"),
+            ({"sprites_a": {"item/a.png": {**tile, "from": "ZZ_NONE"}}}, "tables/sprites/a.json: item/a.png: unknown source ZZ_NONE:"
+             " not an (archive, entry) constant of tools/cut-sprites.py"),
+            ({"sprites_a": {"item/a.png": {**tile, "from": "SPRITES"}}}, "tables/sprites/a.json: item/a.png: unknown source SPRITES:"
+             " not an (archive, entry) constant of tools/cut-sprites.py")):
+        same("the error", message, added(**files))
+
+
+def sprites_of_the_repository(tree):
+    """Every sprite, those of the tables too, is the committed file."""
+    if not REFERENCE.is_dir():
+        print("     (no %s: the sprites were not compared)" % REFERENCE)
+        return
+    done = subprocess.run([sys.executable, "-I", str(CUTTER), "--check", "--reference", str(REFERENCE)], capture_output=True, text=True, encoding="utf-8")
+    if done.returncode != 0 or not done.stdout.startswith("sprites OK:"):
+        raise Failure("exit %d: %s" % (done.returncode, (done.stdout + done.stderr).strip()))
+
+
+def mod_ingredient(tree):
+    """An ingredient another class registers, one of the table by its full id, and the name of the criterion."""
+    recipe = {"type": "shapeless", "in": ["good-old-times:other", "good-old-times:zz_a"], "count": 1}
+    tree.run(table_of(item("zz_a"), item("zz_b", recipe={**recipe, "criterion": "has_zz"})))
+    data, test = tree.read(DATAGEN + "/ZzCaseData.java"), tree.read(TEST + "/core/ZzCaseDataTest.java")
+    same("modItem", MOD_ITEM, part(data, "\t/** An item of the mod that another class registers. */", "\t}"))
+    same("buildRecipes", MOD_RECIPES, part(data, "\t\t\t\tpublic void buildRecipes() {", "\t\t\t\t}"))
+    same("ingredients of the test", True, '\\"ingredients\\": [\\"good-old-times:other\\", \\"good-old-times:zz_a\\"]' in test)
+    tree.refuses(table_of(item("zz_bad", recipe={**recipe, "in": ["good-old-times:zz_none"]})), "good-old-times:zz_none has no item row in")
+    tree.refuses(table_of(item("zz_bad", recipe={**recipe, "in": ["minecraft:stick"], "criterion": "Has"})), 'bad criterion "Has"')
+
+
 CASES = {case.__name__: case for case in (example, refused_tab, block_fields, recipes_and_drop, names_only, keeps_javadoc,
-                                           several_tags)}
+                                           several_tags, family, own_class, machine_recipes, sprite_rows, sprites_of_the_repository,
+                                           mod_ingredient)}
 
 
 # --- Expected text --------------------------------------------------------------------------------
@@ -796,6 +977,229 @@ SEVERAL_TAGS_TEST = r'''	static Stream<Arguments> tags() {
 				Arguments.of("c/tags/item/y", "zz_b"),
 				Arguments.of("c/tags/block/y", "zz_b"));
 	}
+'''
+
+FAMILY_REGISTRATION = r'''package com.goodoldtimes.core;
+
+import java.util.List;
+
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+
+/** Registration of the plain blocks and items of Case; each creative tab lists its items in this order. */
+public final class ZzCase {
+	public static final Block WHITE_ZZ_LAMP = CoreBlocks.register("white_zz_lamp", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(1.0F, 3.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+	public static final Block RED_ZZ_LAMP = CoreBlocks.register("red_zz_lamp", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(2.0F, 3.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+
+	public static final BlockItem WHITE_ZZ_LAMP_ITEM = CoreItems.register("white_zz_lamp", properties -> new BlockItem(WHITE_ZZ_LAMP, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	public static final BlockItem RED_ZZ_LAMP_ITEM = CoreItems.register("red_zz_lamp", properties -> new BlockItem(RED_ZZ_LAMP, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	public static final Item ZZ_ALONE = CoreItems.register("zz_alone", Item::new, new Item.Properties());
+	public static final Item WHITE_ZZ_DYE = CoreItems.register("white_zz_dye", Item::new, new Item.Properties());
+	public static final Item RED_ZZ_DYE = CoreItems.register("red_zz_dye", Item::new, new Item.Properties());
+
+	public static final List<Block> DYE_ZZ_LAMP = List.of(WHITE_ZZ_LAMP, RED_ZZ_LAMP);
+	public static final List<BlockItem> DYE_ZZ_LAMP_ITEM = List.of(WHITE_ZZ_LAMP_ITEM, RED_ZZ_LAMP_ITEM);
+	public static final List<Item> DYE_ZZ_DYE = List.of(WHITE_ZZ_DYE, RED_ZZ_DYE);
+
+	private ZzCase() {
+'''
+
+FAMILY_REGISTER = r'''	static void register() {
+		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, WHITE_ZZ_LAMP_ITEM, RED_ZZ_LAMP_ITEM);
+	}
+'''
+
+FAMILY_RECIPES = r'''				public void buildRecipes() {
+					shapeless(RecipeCategory.MISC, ZzCase.WHITE_ZZ_LAMP_ITEM, 1)
+							.requires(ZzCase.WHITE_ZZ_DYE)
+							.requires(Items.WHITE_WOOL)
+							.unlockedBy("has_white_zz_dye", has(ZzCase.WHITE_ZZ_DYE))
+							.save(output, key("white_zz_lamp"));
+					shapeless(RecipeCategory.MISC, ZzCase.RED_ZZ_LAMP_ITEM, 1)
+							.requires(ZzCase.RED_ZZ_DYE)
+							.requires(Items.RED_WOOL)
+							.unlockedBy("has_red_zz_dye", has(ZzCase.RED_ZZ_DYE))
+							.save(output, key("red_zz_lamp"));
+				}
+'''
+
+FAMILY_PT = r'''{
+	"item.good-old-times.start": "Início",
+	"block.good-old-times.white_zz_lamp": "Lâmpada Branca",
+	"block.good-old-times.red_zz_lamp": "Lâmpada Vermelha",
+	"item.good-old-times.zz_alone": "Nome zz_alone",
+	"item.good-old-times.white_zz_dye": "Tinta Branca",
+	"item.good-old-times.red_zz_dye": "Tinta Vermelha"
+}
+'''
+
+OWN_CLASS_REGISTRATION = r'''package com.goodoldtimes.core;
+
+import java.util.List;
+
+import com.goodoldtimes.other.ZzStar;
+
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+
+/** Registration of the plain blocks and items of Case; each creative tab lists its items in this order. */
+public final class ZzCase {
+	public static final ZzLamp ZZ_LAMP = CoreBlocks.register("zz_lamp", properties -> new ZzLamp(properties, true, ZzLamp.HIGH), BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(3.0F, 3.0F)
+			.lightLevel(state -> 7)
+			.noOcclusion(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+	public static final Block ZZ_PLAIN = CoreBlocks.register("zz_plain", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(3.0F, 3.0F)
+			.sound(BlockSoundSets.METAL)
+			.noOcclusion(), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.IRON);
+
+	public static final ZzLampItem ZZ_LAMP_ITEM = CoreItems.register("zz_lamp", properties -> new ZzLampItem(ZZ_LAMP, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+	public static final BlockItem ZZ_PLAIN_ITEM = CoreItems.register("zz_plain", properties -> new BlockItem(ZZ_PLAIN, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	public static final ZzStar ZZ_STAR = CoreItems.register("zz_star", properties -> new ZzStar(properties, 3), new Item.Properties()
+			.stacksTo(1));
+	public static final ZzWand ZZ_OLD_WAND = CoreItems.register("zz_old_wand", properties -> new ZzWand(properties, 1, new int[] {size}), new Item.Properties());
+	public static final ZzWand ZZ_NEW_WAND = CoreItems.register("zz_new_wand", properties -> new ZzWand(properties, 2, new int[] {size}), new Item.Properties());
+
+	public static final List<ZzWand> WANDS_WAND = List.of(ZZ_OLD_WAND, ZZ_NEW_WAND);
+
+	private ZzCase() {
+'''
+
+OWN_CLASS_MODELS = r'''		public void generateBlockStateModels(BlockModelGenerators generators) {
+			generators.createTrivialCube(ZzCase.ZZ_PLAIN);
+		}
+
+		@Override
+		public void generateItemModels(ItemModelGenerators generators) {
+			generators.generateFlatItem(ZzCase.ZZ_OLD_WAND, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(ZzCase.ZZ_NEW_WAND, ModelTemplates.FLAT_ITEM);
+		}
+
+		@Override
+		public String getName() {
+'''
+
+OWN_CLASS_TEST = r'''	static Stream<Arguments> models() {
+		return Stream.of(
+				Arguments.of("zz_plain", "block", "all", "minecraft:block/cube_all"),
+				Arguments.of("zz_old_wand", "item", "layer0", "minecraft:item/generated"),
+				Arguments.of("zz_new_wand", "item", "layer0", "minecraft:item/generated"));
+	}
+'''
+
+OWN_CLASS_LOOT = r'''		public void generate() {
+			dropSelf(ZzCase.ZZ_LAMP);
+			dropSelf(ZzCase.ZZ_PLAIN);
+		}
+'''
+
+MACHINE_DATA = r'''package com.goodoldtimes.client.datagen;
+
+import java.util.concurrent.CompletableFuture;
+
+import com.goodoldtimes.core.ZzCase;
+
+import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+
+import net.minecraft.advancements.Advancement;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.world.item.crafting.Recipe;
+
+/** Data of Case: tags, recipes and loot of the plain blocks and items of {@link ZzCase}. */
+final class ZzCaseData {
+	private ZzCaseData() {
+	}
+
+	static void addProviders(FabricDataGenerator.Pack pack) {
+		pack.addProvider(MachineRecipes::new);
+	}
+
+	static final class MachineRecipes extends FabricRecipeProvider {
+		MachineRecipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					TableRecipes.accept(output, registries, "macerating", "zz_dust",
+							"{\"ingredient\": \"#c:ingots/zz\", \"result\": {\"id\": \"good-old-times:zz_item\", \"count\": 2}}");
+					TableRecipes.accept(output, registries, "zz_press", "zz_dust",
+							"{\"note\": \"Pó \\\"fino\\\"\"}");
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "Case machine recipes";
+		}
+	}
+}
+'''
+
+MACHINE_TEST = r'''	static Stream<Arguments> machineRecipes() {
+		return Stream.of(
+				Arguments.of("macerating", "zz_dust"),
+				Arguments.of("zz_press", "zz_dust"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("machineRecipes")
+	void machineRecipeIsWritten(String type, String id) throws IOException {
+		assertEquals(NS + type, read(DATA.resolve("good-old-times/recipe/" + type + "/" + id + ".json")).get("type").getAsString(), id);
+'''
+
+MACHINE_PROVIDERS = r'''	static void addProviders(FabricDataGenerator.Pack pack) {
+		pack.addProvider(Recipes::new);
+		pack.addProvider(MachineRecipes::new);
+		pack.addProvider(Models::new);
+	}
+'''
+
+MOD_ITEM = r'''	/** An item of the mod that another class registers. */
+	private static Item modItem(String id) {
+		return BuiltInRegistries.ITEM.getOptional(GoodOldTimes.id(id)).orElseThrow(() -> new IllegalStateException("no item " + id));
+	}
+'''
+
+MOD_RECIPES = r'''				public void buildRecipes() {
+					shapeless(RecipeCategory.MISC, ZzCase.ZZ_B, 1)
+							.requires(modItem("other"))
+							.requires(ZzCase.ZZ_A)
+							.unlockedBy("has_zz", has(modItem("other")))
+							.save(output, key("zz_b"));
+				}
 '''
 
 

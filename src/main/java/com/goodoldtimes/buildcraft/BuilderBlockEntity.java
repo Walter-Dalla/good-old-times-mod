@@ -36,6 +36,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -69,6 +70,10 @@ import net.minecraft.world.phys.Vec3;
  * <p>On its first tick the builder looks for a path mark in the 3 x 3 x 3 around it; it takes that
  * mark's path, its first point moved to the builder, and the marks leave the world as items. With a
  * path, the build is repeated along it ({@link PathIterator}).
+ *
+ * <p>The stacks a step takes for a cell are held until the robot carries that cell out. A save
+ * writes them under {@link #ROBOT_ITEMS_TAG}; the first tick after a load puts them back into the
+ * material slots, since the robot and the lists of the build are not saved.
  */
 public class BuilderBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, GateMachine, ExtendedMenuProvider<BlockPos> {
 	/** The slot of the template or blueprint. */
@@ -89,6 +94,8 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	static final String NEEDED_TAG = "needed";
 	/** The path, x y z of each point in a row; absent without one. Saved and sent to the client. */
 	static final String PATH_TAG = "path";
+	/** The stacks taken for cells the robot did not carry out yet; absent without any. Never sent to the client. */
+	static final String ROBOT_ITEMS_TAG = "robotItems";
 	private static final int[] MATERIAL_SLOTS = IntStream.range(TEMPLATE_SLOT + 1, SLOTS).toArray();
 
 	private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
@@ -107,8 +114,10 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	private @Nullable Boolean creativeOverride;
 	/** The world time of the last work the store itself started, as the original's latency tracker. */
 	private long workMark;
-	/** The real stacks the template mode took out of the inventories, by the count handed to the robot. */
-	private final Map<ItemCount, ItemStack> taken = new IdentityHashMap<>();
+	/** The stacks taken for the cells queued for the robot, in the order they were queued. */
+	private final List<Carried> carried = new ArrayList<>();
+	/** Stacks read from a save, to go back into the material slots on the next server tick. */
+	private List<ItemStack> returning = List.of();
 	/** What the client was last sent; on the client, what it read. */
 	private @Nullable Box syncedBox;
 	private @Nullable Cell syncedTarget;
@@ -116,6 +125,10 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	private List<ItemStack> syncedNeeded = List.of();
 	private List<String> syncedNeededKey = List.of();
 	private List<Cell> syncedPath = List.of();
+
+	/** What was taken out of the inventories for a queued slot. */
+	private record Carried(Slot<Object> slot, List<ItemStack> stacks) {
+	}
 
 	public BuilderBlockEntity(BlockPos pos, BlockState state) {
 		super(BuildCraftBlueprints.BUILDER_BLOCK_ENTITY, pos, state);
@@ -214,11 +227,15 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	}
 
 	/**
-	 * First tick: the path of a path mark nearby is taken, then the build of slot 0 is set up. Every tick: the store updates (and starts a work
+	 * First tick: the stacks the robot held when the builder was saved go back to the material slots,
+	 * the path of a path mark nearby is taken, then the build of slot 0 is set up. Every tick: the store updates (and starts a work
 	 * every {@link #LATENCY} ticks while it holds its activation), then the robot's tick; once the
 	 * build is over and the robot idle, the box is let go.
 	 */
 	private void tick(ServerLevel level) {
+		if (!returning.isEmpty()) {
+			returnStacks(level);
+		}
 		if (!initialized) {
 			initialized = true;
 			takePath(level);
@@ -238,7 +255,7 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		boolean building = build != null && !build.done();
 		if (building || box == null || (robot != null && !robot.done())) {
 			if (box == null && build == null && robot != null) {
-				robot = null;
+				dropRobot();
 			}
 		} else {
 			box = null;
@@ -315,7 +332,66 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		if (robot == null) {
 			robot = new BuildRobot<>();
 		}
-		robot.schedule(build.next(new Site(level, creative(level)), new BuilderInventory(this, level, worldPosition, taken)));
+		Materials materials = new Materials(this, level);
+		Slot<Object> slot = build.next(new Site(level, creative(level)), materials);
+		robot.schedule(slot);
+		if (slot != null && !materials.spent.isEmpty()) {
+			carried.add(new Carried(slot, materials.spent));
+			setChanged();
+		}
+	}
+
+	/** The stacks taken for a slot the robot carries out now, no longer held; empty when it cost none. */
+	private List<ItemStack> release(Slot<Object> slot) {
+		for (int i = 0; i < carried.size(); i++) {
+			// two copies along a path may queue equal slots
+			if (carried.get(i).slot() == slot) {
+				// the chunk of the cell may be another one: without this a save could keep a stack already used
+				setChanged();
+				return carried.remove(i).stacks();
+			}
+		}
+		return List.of();
+	}
+
+	/** The robot goes with its queue and what was taken for it, as in the original. */
+	private void dropRobot() {
+		robot = null;
+		carried.clear();
+	}
+
+	/** Every stack taken and not used yet, the ones of a save not put back yet included. */
+	private List<ItemStack> heldStacks() {
+		List<ItemStack> held = new ArrayList<>(returning);
+		carried.forEach(entry -> held.addAll(entry.stacks()));
+		return held;
+	}
+
+	/** Puts the stacks of the save into the material slots, like stacks first, and drops at the builder what does not fit. */
+	private void returnStacks(ServerLevel level) {
+		List<ItemStack> stacks = returning;
+		returning = List.of();
+		for (ItemStack stack : stacks) {
+			for (int slot : MATERIAL_SLOTS) {
+				ItemStack there = items.get(slot);
+				if (ItemStack.isSameItemSameComponents(there, stack)) {
+					int moved = Math.clamp(getMaxStackSize(there) - there.getCount(), 0, stack.getCount());
+					there.grow(moved);
+					stack.shrink(moved);
+				}
+			}
+			for (int slot : MATERIAL_SLOTS) {
+				if (!stack.isEmpty() && items.get(slot).isEmpty()) {
+					items.set(slot, stack.split(getMaxStackSize(stack)));
+				}
+			}
+			drop(level, stack);
+		}
+		setChanged();
+	}
+
+	private void drop(Level level, ItemStack stack) {
+		Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
 	}
 
 	/**
@@ -327,7 +403,7 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	private void iterateBuild(ServerLevel level) {
 		if (!(items.get(TEMPLATE_SLOT).getItem() instanceof BlueprintItem)) {
 			build = null;
-			robot = null;
+			dropRobot();
 			box = null;
 			pathIterator = null;
 			return;
@@ -517,6 +593,57 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		}
 	}
 
+	/**
+	 * The materials for one step of the build, keeping the real stacks the step takes. A payment in
+	 * durability, or by a full container that leaves its empty one in the slot, takes no whole stack
+	 * and keeps none.
+	 */
+	private static final class Materials implements BlueprintBuild.Inventory {
+		private final Map<ItemCount, ItemStack> taken = new IdentityHashMap<>();
+		private final BuilderInventory inventory;
+		private final List<ItemStack> spent = new ArrayList<>();
+
+		Materials(BuilderBlockEntity builder, ServerLevel level) {
+			this.inventory = new BuilderInventory(builder, level, builder.worldPosition, taken);
+		}
+
+		@Override
+		public int size() {
+			return inventory.size();
+		}
+
+		@Override
+		public boolean isBuildingMaterial(int slot) {
+			return inventory.isBuildingMaterial(slot);
+		}
+
+		@Override
+		public @Nullable ItemCount get(int slot) {
+			return inventory.get(slot);
+		}
+
+		@Override
+		public void set(int slot, @Nullable ItemCount stack) {
+			ItemCount before = inventory.get(slot);
+			int left = stack == null ? 0 : stack.count();
+			if (before != null && !before.damageable() && left < before.count() && (stack == null || stack.item() == before.item())) {
+				remove(slot, before.count() - left);
+			} else {
+				inventory.set(slot, stack);
+			}
+		}
+
+		@Override
+		public @Nullable ItemCount remove(int slot, int count) {
+			ItemCount removed = inventory.remove(slot, count);
+			ItemStack stack = removed == null ? null : taken.remove(removed);
+			if (stack != null) {
+				spent.add(stack);
+			}
+			return removed;
+		}
+	}
+
 	/** The robot's actions on the world. */
 	private final class Hands implements BuildRobot.Hands<Object> {
 		private final ServerLevel level;
@@ -544,10 +671,8 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		@Override
 		public void useItem(Slot<Object> slot) {
 			BlockPos cell = pos(slot);
-			ItemStack stack = taken.remove(slot.stackToUse());
-			if (stack == null) {
-				stack = BuilderInventory.stack(slot.stackToUse());
-			}
+			List<ItemStack> stacks = release(slot);
+			ItemStack stack = stacks.isEmpty() ? BuilderInventory.stack(slot.stackToUse()) : stacks.getFirst();
 			level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			BlockPos aimed = level.getBlockState(cell.below()).canBeReplaced() ? cell : cell.below();
 			FakePlayer player = FakePlayer.get(level);
@@ -565,6 +690,7 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		/** Builds the cell by its block's rule; nothing (or an air cell) empties the world cell. */
 		@Override
 		public void build(Slot<Object> slot) {
+			release(slot);
 			if (slot.cell() instanceof BlueprintCell cell && !cell.state().isAir()) {
 				BlueprintBlockRules.build(cell, level, pos(slot));
 			} else {
@@ -628,6 +754,25 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		return removed;
 	}
 
+	/** Empties what the robot holds too: a builder built from a blueprint is emptied through this. */
+	@Override
+	public void clearContent() {
+		super.clearContent();
+		carried.clear();
+		returning = List.of();
+	}
+
+	/** Broken, the builder drops what was taken for the robot with its inventory. */
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (level instanceof ServerLevel serverLevel) {
+			heldStacks().forEach(stack -> drop(serverLevel, stack));
+			carried.clear();
+			returning = List.of();
+		}
+	}
+
 	@Override
 	public int[] getSlotsForFace(Direction side) {
 		return MATERIAL_SLOTS;
@@ -669,6 +814,7 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		box = input.getIntArray(BOX_TAG).filter(v -> v.length == 6).map(v -> new Box(v[0], v[1], v[2], v[3], v[4], v[5])).orElse(null);
 		done = input.getBooleanOr(DONE_TAG, true);
 		FactoryMachine.loadMj(input, buffer);
+		returning = input.read(ROBOT_ITEMS_TAG, ItemStack.CODEC.listOf()).orElse(List.of());
 		// the client reads these from the update tag
 		syncedBox = box;
 		syncedTarget = LandMarkBlockEntity.cell(input.getIntArray(TARGET_TAG).filter(v -> v.length == 3).orElse(null));
@@ -712,6 +858,10 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		output.putBoolean(DONE_TAG, done);
 		writePath(output);
 		FactoryMachine.saveMj(output, buffer);
+		List<ItemStack> held = heldStacks();
+		if (!held.isEmpty()) {
+			output.store(ROBOT_ITEMS_TAG, ItemStack.CODEC.listOf(), held);
+		}
 	}
 
 	private void writeBox(ValueOutput output) {

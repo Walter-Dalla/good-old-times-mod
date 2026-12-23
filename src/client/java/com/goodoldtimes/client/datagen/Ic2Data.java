@@ -237,8 +237,9 @@ final class Ic2Data {
 
 	/**
 	 * Machines: a cube per block and per look, the front texture on the north face and the side
-	 * texture on the other five, the {@code _active} pair for the lit look; the block state turns
-	 * the cube so that the front sits on {@code facing}. The item shows the unlit cube.
+	 * texture on the other five (the MFE has its own top and bottom), the {@code _active} pair for the
+	 * lit look; the block state turns the cube so that the front sits on {@code facing}. The item shows
+	 * the unlit cube.
 	 * <p>
 	 * Cables: a multipart block state, the centre always and one arm per connected side, over the
 	 * hand-written parents {@code block/cable_centre_<thickness>} and {@code block/cable_arm_<thickness>}
@@ -256,7 +257,11 @@ final class Ic2Data {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			for (StorageTier tier : StorageTier.values()) {
-				facingMachine(generators, Ic2.storageBlock(tier), EuStorageBlock.ACTIVE);
+				if (tier == StorageTier.MFE) {
+					mfe(generators, Ic2.storageBlock(tier));
+				} else {
+					facingMachine(generators, Ic2.storageBlock(tier), EuStorageBlock.ACTIVE);
+				}
 			}
 			for (TransformerTier tier : TransformerTier.values()) {
 				facingMachine(generators, Ic2.transformerBlock(tier), TransformerBlock.ACTIVE);
@@ -351,6 +356,35 @@ final class Ic2Data {
 							.select(true, BlockModelGenerators.plainVariant(lit)))
 					.with(BlockModelGenerators.ROTATION_FACING));
 			generators.registerSimpleItemModel(block, idle);
+		}
+
+		/**
+		 * The MFE, the one electric block with a top and a bottom of their own, the same in both looks.
+		 * The block state puts them where 1.2.5 did: turned up or down, its front is on that face, its
+		 * top looks north and its bottom south; no picture turns with the block.
+		 */
+		private static void mfe(BlockModelGenerators generators, Block block) {
+			Identifier idle = ModelTemplates.CUBE.create(block, mfeFaces(block, ""), generators.modelOutput);
+			Identifier lit = ModelTemplates.CUBE.createWithSuffix(block, "_active", mfeFaces(block, "_active"), generators.modelOutput);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+					.with(PropertyDispatch.initial(EuStorageBlock.ACTIVE)
+							.select(false, BlockModelGenerators.plainVariant(idle))
+							.select(true, BlockModelGenerators.plainVariant(lit)))
+					.with(PropertyDispatch.modify(EuStorageBlock.FACING)
+							.select(Direction.DOWN, BlockModelGenerators.X_ROT_90)
+							.select(Direction.UP, BlockModelGenerators.X_ROT_270.then(BlockModelGenerators.Y_ROT_180))
+							.select(Direction.NORTH, BlockModelGenerators.NOP)
+							.select(Direction.SOUTH, BlockModelGenerators.Y_ROT_180)
+							.select(Direction.WEST, BlockModelGenerators.Y_ROT_270)
+							.select(Direction.EAST, BlockModelGenerators.Y_ROT_90))
+					.with(BlockModelGenerators.UV_LOCK));
+			generators.registerSimpleItemModel(block, idle);
+		}
+
+		private static TextureMapping mfeFaces(Block block, String look) {
+			return faces(block, look)
+					.put(TextureSlot.UP, TextureMapping.getBlockTexture(block, "_top"))
+					.put(TextureSlot.DOWN, TextureMapping.getBlockTexture(block, "_bottom"));
 		}
 
 		/** {@code block/<id>_front<look>} on the north face, {@code block/<id>_side<look>} on the rest. */

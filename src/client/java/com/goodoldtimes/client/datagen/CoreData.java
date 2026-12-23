@@ -79,6 +79,7 @@ final class CoreData {
 	private static final Map<TagKey<Block>, List<Block>> BLOCK_TAGS = new LinkedHashMap<>();
 	private static final Map<TagKey<Item>, List<ItemLike>> ITEM_TAGS = new LinkedHashMap<>();
 	private static final Map<TagKey<Fluid>, List<Fluid>> FLUID_TAGS = new LinkedHashMap<>();
+	private static final Map<TagKey<Feature>, List<ResourceKey<Feature>>> FEATURE_TAGS = new LinkedHashMap<>();
 
 	private static final List<Consumer<BootstrapContext<Feature>>> FEATURES = new ArrayList<>();
 	private static final List<Consumer<BootstrapContext<PlacedFeature>>> PLACED_FEATURES = new ArrayList<>();
@@ -199,6 +200,7 @@ final class CoreData {
 		pack.addProvider(BlockTagsData::new);
 		pack.addProvider(ItemTagsData::new);
 		pack.addProvider(FluidTagsData::new);
+		pack.addProvider(FeatureTagsData::new);
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
@@ -218,6 +220,11 @@ final class CoreData {
 	/** Queues {@code fluids} for {@code tag}. */
 	static void fluidTag(TagKey<Fluid> tag, Fluid... fluids) {
 		FLUID_TAGS.computeIfAbsent(tag, key -> new ArrayList<>()).addAll(List.of(fluids));
+	}
+
+	/** Queues {@code feature} for {@code tag}. */
+	static void featureTag(TagKey<Feature> tag, ResourceKey<Feature> feature) {
+		FEATURE_TAGS.computeIfAbsent(tag, key -> new ArrayList<>()).add(feature);
 	}
 
 	private static TagKey<Block> toolTag(CoreBlocks.Tool tool) {
@@ -303,6 +310,25 @@ final class CoreData {
 		@Override
 		public String getName() {
 			return "Core fluid tags";
+		}
+	}
+
+	static final class FeatureTagsData extends FabricTagsProvider<Feature> {
+		FeatureTagsData(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, Registries.FEATURE, registries);
+		}
+
+		@Override
+		protected void addTags(HolderLookup.Provider registries) {
+			FEATURE_TAGS.forEach((tag, features) -> {
+				var builder = builder(tag);
+				features.forEach(builder::add);
+			});
+		}
+
+		@Override
+		public String getName() {
+			return "Core feature tags";
 		}
 	}
 

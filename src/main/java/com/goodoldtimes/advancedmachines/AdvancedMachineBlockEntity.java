@@ -466,15 +466,15 @@ public class AdvancedMachineBlockEntity extends BaseContainerBlockEntity impleme
 
 	/**
 	 * What a slot of {@code kind} takes: anything in the input and the supplement; in the lower slot
-	 * what an IC2 machine's lower slot takes; nothing in the outputs; the three upgrades in the
-	 * upgrade slots.
+	 * what an IC2 machine's lower slot takes, and nothing in the rotary macerator's, which is never
+	 * read; nothing in the outputs; the three upgrades in the upgrade slots.
 	 */
 	public static boolean acceptsInSlot(AdvancedKind kind, int slot, ItemStack stack) {
 		if (slot == INPUT_SLOT) {
 			return true;
 		}
 		if (slot == LOWER_SLOT) {
-			return ElectricMachineBlockEntity.takesInLowerSlot(stack, Integer.MAX_VALUE);
+			return kind.readsLowerSlot() && ElectricMachineBlockEntity.takesInLowerSlot(stack, Integer.MAX_VALUE);
 		}
 		int firstUpgrade = firstUpgradeSlot(kind);
 		if (slot >= firstUpgrade && slot < firstUpgrade + UPGRADE_SLOTS) {

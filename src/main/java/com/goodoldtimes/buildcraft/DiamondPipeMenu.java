@@ -20,8 +20,8 @@ import net.minecraft.world.item.ItemStack;
  * stores a copy of one item and leaves the cursor as it is; a click with an empty cursor clears the
  * slot; nothing is ever taken out and shift-click moves nothing.
  * <p>
- * The slot positions are also drawn by {@code tools/textures/buildcraft_transport.py}
- * ({@code FILTER_SLOTS}, {@code INVENTORY}, {@code HOTBAR_Y}): change both places together.
+ * The slot positions are where the original sheet, {@code gui/container/diamond_transport_pipe.png},
+ * draws the slot frames.
  */
 public class DiamondPipeMenu extends AbstractContainerMenu {
 	/** The first filter slot, top left. */

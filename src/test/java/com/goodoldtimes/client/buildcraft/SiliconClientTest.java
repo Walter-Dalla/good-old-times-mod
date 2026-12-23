@@ -11,7 +11,7 @@ class SiliconClientTest {
 	private static final double EPSILON = 1e-9;
 
 	@Test
-	void theBeamTextureFollowsTheLastTicksPower() {
+	void theBeamTextureFollowsTheMeanPower() {
 		assertEquals(1, LaserRenderer.textureLevel(0.0F));
 		assertEquals(1, LaserRenderer.textureLevel(1.0F));
 		assertEquals(2, LaserRenderer.textureLevel(1.01F));
@@ -20,6 +20,17 @@ class SiliconClientTest {
 		assertEquals(3, LaserRenderer.textureLevel(3.0F));
 		assertEquals(4, LaserRenderer.textureLevel(3.5F));
 		assertEquals(4, LaserRenderer.textureLevel(4.0F));
+	}
+
+	/** The queue's fill times four, against the same thresholds. */
+	@Test
+	void theBuildersBeamFollowsTheMeanOfItsQueue() {
+		assertEquals(0, BuilderRenderer.power(0));
+		assertEquals(4, BuilderRenderer.power(20));
+		assertEquals(0, BuilderRenderer.energyLevel(BuilderRenderer.power(5)));
+		assertEquals(1, BuilderRenderer.energyLevel(BuilderRenderer.power(10)));
+		assertEquals(2, BuilderRenderer.energyLevel(BuilderRenderer.power(15)));
+		assertEquals(3, BuilderRenderer.energyLevel(BuilderRenderer.power(16)));
 	}
 
 	@Test

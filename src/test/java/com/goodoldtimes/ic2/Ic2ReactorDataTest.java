@@ -94,14 +94,18 @@ class Ic2ReactorDataTest {
 		JsonObject variants = read(ASSETS.resolve("blockstates/nuclear_reactor.json")).getAsJsonObject("variants");
 		assertEquals(NS + "block/nuclear_reactor", variants.getAsJsonObject("active=false").get("model").getAsString());
 		assertEquals(NS + "block/nuclear_reactor_active", variants.getAsJsonObject("active=true").get("model").getAsString());
-		JsonObject active = read(ASSETS.resolve("models/block/nuclear_reactor_active.json")).getAsJsonObject("textures");
-		assertEquals(NS + "block/nuclear_reactor_side_active", active.get("side").getAsString());
-		assertEquals(NS + "block/nuclear_reactor_top_active", active.get("top").getAsString());
+		for (String look : new String[] {"", "_active"}) {
+			JsonObject reactor = read(ASSETS.resolve("models/block/nuclear_reactor" + look + ".json")).getAsJsonObject("textures");
+			assertEquals(NS + "block/nuclear_reactor_side" + look, reactor.get("side").getAsString());
+			assertEquals(NS + "block/nuclear_reactor_top" + look, reactor.get("top").getAsString());
+			assertEquals(NS + "block/nuclear_reactor_bottom", reactor.get("bottom").getAsString());
+		}
 		JsonObject chamber = read(ASSETS.resolve("models/block/reactor_chamber.json")).getAsJsonObject("textures");
 		assertEquals(NS + "block/reactor_chamber_side", chamber.get("side").getAsString());
-		assertEquals(NS + "block/machine_block", chamber.get("top").getAsString());
+		assertEquals(NS + "block/reactor_chamber_top", chamber.get("top").getAsString());
+		assertEquals(NS + "block/reactor_chamber_bottom", chamber.get("bottom").getAsString());
 		for (String texture : new String[] {"nuclear_reactor_side", "nuclear_reactor_side_active", "nuclear_reactor_top",
-				"nuclear_reactor_top_active", "reactor_chamber_side"}) {
+				"nuclear_reactor_top_active", "nuclear_reactor_bottom", "reactor_chamber_side", "reactor_chamber_top", "reactor_chamber_bottom"}) {
 			Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve("block/" + texture + ".png"));
 		}
 		for (int size = 3; size <= 9; size++) {

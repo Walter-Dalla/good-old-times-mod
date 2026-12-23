@@ -143,6 +143,39 @@ class EntryPointsTest {
 		assertEquals(expected.stream().map(name -> "com.goodoldtimes.gametest." + name).toList(), listed);
 	}
 
+	/**
+	 * The loader creates both kinds of gametest class by reflection: one whose only constructor is private
+	 * or takes parameters breaks every gametest.
+	 */
+	@Test
+	void everyGametestClassHasAPublicNoArgumentConstructor() throws IOException {
+		JsonObject json;
+		try (Reader reader = Files.newBufferedReader(Path.of("src/gametest/resources/fabric.mod.json"))) {
+			json = JsonParser.parseReader(reader).getAsJsonObject();
+		}
+		List<String> wrong = new ArrayList<>();
+		for (String key : List.of("fabric-gametest", "fabric-client-gametest")) {
+			for (JsonElement entry : json.getAsJsonObject("entrypoints").getAsJsonArray(key)) {
+				String name = entry.getAsString();
+				String source = Files.readString(Path.of("src/gametest/java", name.replace('.', '/') + ".java"));
+				String simple = name.substring(name.lastIndexOf('.') + 1);
+				// A declaration starts its line, after at most annotations and an access modifier.
+				Matcher constructor = Pattern.compile("(?m)^[ \\t]*(?:@\\w+(?:\\([^)\\n]*\\))?\\s+)*"
+						+ "(?:(public|protected|private)\\s+)?" + simple + "\\s*\\(([^)]*)\\)").matcher(source);
+				boolean declared = false;
+				boolean usable = false;
+				while (constructor.find()) {
+					declared = true;
+					usable |= "public".equals(constructor.group(1)) && constructor.group(2).isBlank();
+				}
+				if (declared && !usable) {
+					wrong.add(name);
+				}
+			}
+		}
+		assertEquals(List.of(), wrong, "gametest classes without a public no-argument constructor");
+	}
+
 	/** Each call appears once in {@code file}, at a position after the previous one. */
 	private static void assertInOrder(Path file, List<String> calls) throws IOException {
 		String text = Files.readString(file);

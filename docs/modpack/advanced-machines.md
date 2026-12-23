@@ -1,6 +1,6 @@
 # Advanced Machines: comportamento recriado
 
-Fonte: **Advanced Machines 4.1**, complemento do IndustrialCraft 2 1.95b, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/AdvancedMachines_4.1_client/`, com a configuração do pacote em `.reference/ftb-retro/original/config/IC2AdvancedMachine.cfg` (nomes e sons iguais aos padrões do código). Este documento descreve as regras com as nossas palavras; nada do código, das texturas, dos sons ou dos textos originais foi copiado.
+Fonte: **Advanced Machines 4.1**, complemento do IndustrialCraft 2 1.95b, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/AdvancedMachines_4.1_client/`, com a configuração do pacote em `.reference/ftb-retro/original/config/IC2AdvancedMachine.cfg` (nomes e sons iguais aos padrões do código). Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.advancedmachines`. As regras são Java puro, sem classe do jogo: `AdvancedKind` (as três máquinas), `AdvancedBuffer` (energia), `SpinRule` (o tick da rotação) e `RotarySupplement` (o suplemento do macerador rotativo). O lado do mundo usa essas classes e não repete nenhum número.
 
@@ -16,7 +16,7 @@ Três versões rápidas das máquinas do IC2. Cada uma lê as receitas da máqui
 | Singularity Compressor | `good-old-times:singularity_compressor` | compressor (`compressing`) | 1 | "Pressure:" e pressão em `PSI` (`%6d PSI`, velocidade × 10) |
 | Centrifuge Extractor | `good-old-times:centrifuge_extractor` | extrator (`extracting`) | 3 | "Speed:" e velocidade em `M/S` (`%5d M/S`, velocidade × 1) |
 
-Espaços de cada máquina: uma entrada, o espaço de baixo, as saídas da tabela e quatro espaços de melhoria. O macerador rotativo tem mais um, o do suplemento, e o espaço de baixo dele nunca é lido (ver "Energia").
+Espaços de cada máquina: uma entrada, o espaço de baixo, as saídas da tabela e quatro espaços de melhoria. O macerador rotativo tem mais um, o do suplemento, e o espaço de baixo dele nunca é lido e não aceita nada (ver "Energia").
 
 O resultado de uma operação vai para as saídas em ordem: enche a primeira que aceita o item, o que sobra vai para a seguinte. A operação só começa quando o total que as saídas aceitam cabe o resultado inteiro.
 
@@ -69,7 +69,7 @@ A melhoria de transformador muda só a entrada máxima e o nível de descarga (v
 - **Pó de redstone:** soma um teto inteiro (o teto atual, 5031 sem melhorias), mesmo passando do teto, e é consumido.
 - **Bateria de uso único (bateria SU):** soma 1000 EU, mesmo passando do teto, e é consumida.
 - **Item elétrico recarregável que fornece energia:** é descarregado até o que falta para o teto, como consumidor de nível igual ao número de melhorias de transformador. Sem transformador o nível é 0 e nenhum item descarrega; um item de nível 1 precisa de pelo menos um transformador.
-- O macerador rotativo nunca lê o espaço de baixo: só recebe energia pela rede.
+- O macerador rotativo nunca lê o espaço de baixo: só recebe energia pela rede. Por isso o espaço recusa qualquer item, da mão do jogador ou de um funil (decisão do dono, D2, 2026-12-22). Um item que já estava ali num mundo salvo continua e pode ser tirado.
 
 A carga é salva com o bloco e volta como estava, mesmo acima do teto ou negativa.
 
@@ -103,7 +103,7 @@ O macerador rotativo tem um espaço a mais, o do suplemento. Certos pares de res
 | Face | Espaço |
 |---|---|
 | cima | entrada |
-| baixo | espaço de baixo |
+| baixo | espaço de baixo (no macerador rotativo, só retira) |
 | lados | saídas |
 
 O suplemento só entra pela mão do jogador. Clique direito sem agachar abre a tela.
@@ -159,7 +159,7 @@ Os momentos, pelo tick da rotação:
 
 Em relação ao Advanced Machines 4.1, e por quê:
 
-- **Espaço de baixo como no 4.1.** O macerador rotativo não lê o espaço de baixo; os outros dois aceitam pó de redstone e bateria SU sempre e um item recarregável só quando o nível dele é no máximo o número de transformadores (decisão do dono). No 4.1, logo depois de carregar o mundo, a máquina descarregava itens de nível 1 uma vez antes de recalcular as melhorias; essa descarga a mais não existe aqui. As melhorias são contadas no começo de cada tick (no 4.1, só ao receber um pacote e enquanto a máquina girava): o nível de descarga é sempre o dos transformadores que estão nos espaços, mesmo numa máquina que ainda não recebeu energia da rede. No 4.1 o índice do espaço de energia do macerador rotativo apontava para a primeira saída (um pó de redstone ali virava energia); aqui ele não lê nenhum espaço.
+- **Espaço de baixo como no 4.1.** O macerador rotativo não lê o espaço de baixo, e o espaço dele recusa tudo; os outros dois aceitam pó de redstone e bateria SU sempre e um item recarregável só quando o nível dele é no máximo o número de transformadores (decisão do dono). No 4.1, logo depois de carregar o mundo, a máquina descarregava itens de nível 1 uma vez antes de recalcular as melhorias; essa descarga a mais não existe aqui. As melhorias são contadas no começo de cada tick (no 4.1, só ao receber um pacote e enquanto a máquina girava): o nível de descarga é sempre o dos transformadores que estão nos espaços, mesmo numa máquina que ainda não recebeu energia da rede. No 4.1 o índice do espaço de energia do macerador rotativo apontava para a primeira saída (um pó de redstone ali virava energia, então redstone macerado alimentava a máquina); o dono escolheu não recriar isso e fechar o espaço de baixo (D2, 2026-12-22).
 - **Conteúdo inteiro ao quebrar.** O 4.1 deixava cair só uma pilha do conteúdo e apagava o resto (decisão do dono).
 - **Quantidade de entrada da receita.** O 4.1 consumia um item por operação, qualquer que fosse a receita; aqui a operação consome a quantidade de entrada da receita, como as máquinas do IC2.
 - **Suplemento tirado no meio do lote.** O 4.1 travava o jogo quando o último resultado do lote saía com o espaço do suplemento vazio; aqui o lote simplesmente acaba.

@@ -22,10 +22,9 @@ import net.minecraft.world.item.equipment.EquipmentAsset;
 /**
  * An armour piece that holds EU and spends charge instead of durability
  * ({@code docs/modpack/industrialcraft-2-armaduras.md} § Armadura elétrica): it holds the slot's
- * fraction times its ratio of a hit, up to charge / EU per damage points, and pays EU per point
- * held. Not enchantable, not repairable, no durability. The armour points it shows are
- * {@link ArmorRule#display}; the game's own armour step does not count them again
- * ({@link Ic2ArmorDamage#gameArmor}).
+ * fraction times its ratio of a hit from any source, up to the limit its charge gives
+ * ({@link ArmorRule#limit}), and pays EU per point held. Not enchantable, not repairable, no
+ * durability. The armour points it shows are {@link ArmorRule#display}, for the armour bar only.
  */
 public class ElectricArmorItem extends Item implements ElectricItem, Ic2ArmorDamage.Absorbing {
 	private final ElectricSpec spec;
@@ -81,26 +80,16 @@ public class ElectricArmorItem extends Item implements ElectricItem, Ic2ArmorDam
 		return euPerDamage;
 	}
 
-	/** Nothing of a source that passes the game's armour step, nor in a slot other than its own. */
+	/** The same for every source, falls and starvation included; nothing in a slot other than its own. */
 	@Override
-	public double share(ItemStack stack, ArmorRule.Slot worn, DamageSource source, double hit) {
-		return worn == slot && !Ic2ArmorDamage.bypassesArmor(source) ? ArmorRule.share(slot, ratio) : 0;
-	}
-
-	@Override
-	public int limit(ItemStack stack) {
-		return ArmorRule.limit(Ic2Electric.charge(stack), euPerDamage);
+	public ArmorRule.Piece piece(ItemStack stack, ArmorRule.Slot worn, DamageSource source, double hit) {
+		return new ArmorRule.Piece(0, worn == slot ? ArmorRule.share(slot, ratio) : 0, ArmorRule.limit(Ic2Electric.charge(stack), euPerDamage));
 	}
 
 	/** Spends the points held times the EU per damage, past the transfer limit; all it has when that is not enough. */
 	@Override
 	public void pay(ItemStack stack, LivingEntity wearer, EquipmentSlot worn, double absorbed) {
 		Ic2Electric.discharge(stack, ArmorRule.energy(absorbed, euPerDamage), Integer.MAX_VALUE, true, false);
-	}
-
-	@Override
-	public int shownArmor(ItemStack stack, ArmorRule.Slot worn) {
-		return worn == slot ? ArmorRule.display(ArmorRule.share(slot, ratio)) : 0;
 	}
 
 	@Override

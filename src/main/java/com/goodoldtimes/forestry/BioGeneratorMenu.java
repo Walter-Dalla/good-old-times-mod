@@ -53,9 +53,21 @@ public class BioGeneratorMenu extends AbstractContainerMenu {
 		this.container = container;
 		this.data = data;
 		container.startOpen(inventory.player);
-		addSlot(new Slot(container, BioGeneratorBlockEntity.CONTAINER_SLOT, SLOT_X, SLOT_Y, Slot.Section.INPUT));
+		addSlot(new ContainerSlot(container, BioGeneratorBlockEntity.CONTAINER_SLOT, SLOT_X, SLOT_Y, Slot.Section.INPUT));
 		addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
 		addDataSlots(data);
+	}
+
+	/** Takes only a full container of biomass or biofuel. */
+	private static final class ContainerSlot extends Slot {
+		ContainerSlot(Container container, int slot, int x, int y, Section section) {
+			super(container, slot, x, y, section);
+		}
+
+		@Override
+		public boolean mayPlace(ItemStack stack) {
+			return BioGeneratorBlockEntity.accepts(getContainerSlot(), stack);
+		}
 	}
 
 	/** Server side: the menu over a placed bio generator. */
@@ -122,7 +134,7 @@ public class BioGeneratorMenu extends AbstractContainerMenu {
 		return container.stillValid(player);
 	}
 
-	/** Shift-click: the container slot to the inventory, the inventory to the container slot. */
+	/** Shift-click: the container slot to the inventory, a container the slot takes to the container slot. */
 	@Override
 	public ItemStack quickMoveStack(Player player, int slotIndex) {
 		Slot slot = slots.get(slotIndex);
@@ -135,7 +147,8 @@ public class BioGeneratorMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, GENERATOR_SLOTS, slots.size(), true)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (!moveItemStackTo(stack, 0, GENERATOR_SLOTS, false)) {
+		} else if (!slots.get(0).mayPlace(stack) || !moveItemStackTo(stack, 0, GENERATOR_SLOTS, false)) {
+			// asked here too: a move onto a like stack never asks the slot
 			return ItemStack.EMPTY;
 		}
 		if (stack.isEmpty()) {

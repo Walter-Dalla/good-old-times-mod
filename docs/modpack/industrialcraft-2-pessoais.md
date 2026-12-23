@@ -1,6 +1,6 @@
 # IndustrialCraft 2: blocos pessoais
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.ic2`; registro em `Ic2Personal`, dados em `Ic2PersonalData`, testes no mundo em `Ic2PersonalGameTests`.
 
@@ -112,8 +112,8 @@ Bancada, duas linhas: três redstones em cima; embaixo baú, carcaça de máquin
 
 Uma tela só (`TradeOMatMenu`, menu `trade_o_mat`) em dois formatos; o servidor decide o formato quando a tela abre e o manda junto com a abertura. Em 1.95b eram duas telas separadas; o que o jogador vê é o mesmo.
 
-- **Tela do dono** (quem é o dono, ou um operador, ou o primeiro a usar a máquina): os quatro espaços livres. Pedido e oferta empilhados à esquerda; pagamento em cima e mercadoria embaixo no meio, com uma seta entre eles. À direita, em duas linhas, "Performed" / "Trades:" ("Trocas" / "feitas:") e o número de trocas que a máquina já fez.
-- **Tela do cliente** (qualquer outro jogador): as duas amostras aparecem num fundo tingido ao lado de "Want:" e "Offer:" ("Quero:" e "Dou:"), e **não saem nem recebem nada**: nenhum clique (pegar, mover com shift, jogar fora, trocar com a barra, juntar com clique duplo) tira a amostra, e nada se põe por cima dela. O cliente põe o pagamento no espaço de cima à direita e tira a mercadoria do de baixo. Embaixo das amostras, "Stock:" ("Estoque:") e o estoque, em vermelho quando é zero.
+- **Tela do dono** (quem é o dono, ou um operador, ou o primeiro a usar a máquina): os quatro espaços livres. Pedido e oferta empilhados à esquerda; pagamento em cima e mercadoria embaixo no meio. A folha é a original: cada espaço tem um contorno com uma seta (para cima no pedido e no pagamento, para baixo na oferta e na mercadoria), e um cadeado pequeno marca os dois da esquerda. À direita, em duas linhas, "Performed" / "Trades:" ("Trocas" / "feitas:") e o número de trocas que a máquina já fez.
+- **Tela do cliente** (qualquer outro jogador): as duas amostras aparecem sem moldura, direto no painel, como na folha original, ao lado de "Want:" e "Offer:" ("Quero:" e "Dou:"), e **não saem nem recebem nada**: nenhum clique (pegar, mover com shift, jogar fora, trocar com a barra, juntar com clique duplo) tira a amostra, e nada se põe por cima dela. O cliente põe o pagamento no espaço de cima à direita e tira a mercadoria do de baixo. Embaixo das amostras, "Stock:" ("Estoque:") e o estoque, em vermelho quando é zero.
 - Nas duas, o inventário do jogador embaixo, como num baú. Shift-clique num item do inventário manda para o pagamento; shift-clique num espaço da máquina devolve para o inventário (menos as amostras, para o cliente).
 ### Estoque mostrado ao cliente
 

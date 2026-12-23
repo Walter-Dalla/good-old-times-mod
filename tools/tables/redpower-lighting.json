@@ -1,0 +1,36 @@
+{
+  "class": "RedPowerLamps",
+  "package": "redpower",
+  "label": "RedPower lighting",
+  "section": "### RedPower 2: lâmpadas",
+  "run": "redpower-world",
+  "families": {
+    "dye": [
+      {"key": "white", "en": "White", "pt": "Branca", "unlit": 16, "lit": 32},
+      {"key": "orange", "en": "Orange", "pt": "Laranja", "unlit": 17, "lit": 33},
+      {"key": "magenta", "en": "Magenta", "pt": "Magenta", "unlit": 18, "lit": 34},
+      {"key": "light_blue", "en": "Light Blue", "pt": "Azul-Clara", "unlit": 19, "lit": 35},
+      {"key": "yellow", "en": "Yellow", "pt": "Amarela", "unlit": 20, "lit": 36},
+      {"key": "lime", "en": "Lime", "pt": "Verde-Limão", "unlit": 21, "lit": 37},
+      {"key": "pink", "en": "Pink", "pt": "Rosa", "unlit": 22, "lit": 38},
+      {"key": "gray", "en": "Gray", "pt": "Cinza", "unlit": 23, "lit": 39},
+      {"key": "light_gray", "en": "Light Gray", "pt": "Cinza-Clara", "unlit": 24, "lit": 40},
+      {"key": "cyan", "en": "Cyan", "pt": "Ciano", "unlit": 25, "lit": 41},
+      {"key": "purple", "en": "Purple", "pt": "Roxa", "unlit": 26, "lit": 42},
+      {"key": "blue", "en": "Blue", "pt": "Azul", "unlit": 27, "lit": 43},
+      {"key": "brown", "en": "Brown", "pt": "Marrom", "unlit": 28, "lit": 44},
+      {"key": "green", "en": "Green", "pt": "Verde", "unlit": 29, "lit": 45},
+      {"key": "red", "en": "Red", "pt": "Vermelha", "unlit": 30, "lit": 46},
+      {"key": "black", "en": "Black", "pt": "Preta", "unlit": 31, "lit": 47}
+    ]
+  },
+  "rows": [
+    {"id": "{key}_lamp", "family": "dye", "kind": "block", "en": "{en} Lamp", "pt": "Lâmpada {pt}", "tab": "REDPOWER_LIGHTING",
+     "class": "LampBlock", "properties": ["lightLevel(state -> state.getValue(LampBlock.LIT) ? LampBlock.LIGHT : 0)"], "model": "none",
+     "hardness": 0.5, "resistance": 0.5, "color": "WOOD", "tool": "NONE", "tier": "ANY", "requires_tool": false, "drop": "self",
+     "sprites": {"block/{key}_lamp.png": {"from": "RP_LIGHTING_BLOCKS", "tile": "{unlit}"},
+                 "block/{key}_lamp_lit.png": {"from": "RP_LIGHTING_BLOCKS", "tile": "{lit}"}},
+     "recipe": {"type": "shaped", "pattern": ["GLG", "GLG", "GRG"], "count": 1, "category": "redstone", "criterion": "has_lumar",
+                "key": {"L": "good-old-times:{key}_lumar", "G": "minecraft:glass", "R": "minecraft:redstone"}}}
+  ]
+}

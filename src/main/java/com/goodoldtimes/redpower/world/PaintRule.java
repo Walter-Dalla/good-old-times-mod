@@ -4,17 +4,18 @@ import java.util.List;
 
 /**
  * How paint cans, brushes and the tools worn by crafting are spent, with no game class. A use is one
- * point of damage, whether the tool was used in the hand or stayed in the crafting grid.
+ * point of damage, whether the tool was used in the hand or stayed in the crafting grid. The uses are
+ * one more than the original's maximum damage: in 1.2.5 a tool ended when its damage passed the maximum.
  */
 public final class PaintRule {
 	/** Uses of a coloured paint can, which then becomes the empty can. */
-	public static final int CAN_USES = 15;
+	public static final int CAN_USES = 16;
 	/** Uses of a coloured brush, which then becomes the dry brush. */
-	public static final int BRUSH_USES = 15;
+	public static final int BRUSH_USES = 16;
 	/** Uses of a wool card, which then breaks. */
-	public static final int WOOL_CARD_USES = 63;
+	public static final int WOOL_CARD_USES = 64;
 	/** Uses of a diamond drawplate, which then breaks. */
-	public static final int DRAWPLATE_USES = 255;
+	public static final int DRAWPLATE_USES = 256;
 	/** What {@link #afterUse} answers when the tool has no use left. */
 	public static final int EMPTY = -1;
 	/** What {@link #hotbarSlotOfDryBrush} answers when no slot serves. */

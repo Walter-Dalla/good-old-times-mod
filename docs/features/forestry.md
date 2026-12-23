@@ -10,6 +10,8 @@ Parte 2 de 5 (forestry-factory): oito máquinas de processamento a MJ, cinco lí
 
 Parte 3 de 5 (forestry-cultivation): fazendas automáticas a MJ, com húmus e mudas, sete plantadores, nove colhedores e três moinhos. Spec: `docs/modpack/forestry-cultivo.md`, `docs/modpack/forestry-fazendas.md`, `docs/modpack/forestry-colhedores.md`, `docs/modpack/forestry-moinhos.md`.
 
+Todo motor ou máquina com espaço para recipiente cheio aceita qualquer item que dê exatamente um balde de um líquido que ele usa, de qualquer mod.
+
 Os motores entregam MJ (BuildCraft); o motor elétrico e o biogerador trocam EU (IC2).
 
 ## Símbolos de entrada

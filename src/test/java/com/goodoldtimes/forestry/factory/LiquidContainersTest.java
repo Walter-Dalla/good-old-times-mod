@@ -9,12 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import com.goodoldtimes.forestry.energy.BiogasEngineRule.Tank;
-import com.goodoldtimes.forestry.factory.LiquidContainers.Emptied;
 import com.goodoldtimes.forestry.factory.LiquidContainers.Row;
 
 import org.junit.jupiter.api.Test;
 
-/** The table of liquid containers and the two steps between a container and a tank. */
+/** The table of liquid containers and how a tank fills one. */
 class LiquidContainersTest {
 	private static final String WATER = "minecraft:water";
 	private static final String LAVA = "minecraft:lava";
@@ -100,44 +99,6 @@ class LiquidContainersTest {
 		assertFalse(LiquidContainers.isEmpty(null));
 		assertFalse(LiquidContainers.holds("good-old-times:mead"));
 		assertFalse(LiquidContainers.holds(null));
-	}
-
-	// Machine.replenishByContainer
-	@Test
-	void aBucketPoursAndLeavesItsEmptyOne() {
-		Tank tank = tank(10000, null, 0);
-		assertEquals(new Emptied(true, "minecraft:bucket"),
-				LiquidContainers.replenish(LiquidContainers.byFilled("minecraft:water_bucket"), tank));
-		assertEquals(WATER, tank.fluid());
-		assertEquals(1000, tank.amount());
-		assertEquals(new Emptied(true, "minecraft:glass_bottle"),
-				LiquidContainers.replenish(LiquidContainers.byFilled(LiquidContainers.WATER_BOTTLE), tank));
-		assertEquals(2000, tank.amount());
-	}
-
-	@Test
-	void aCanOrCapsuleIsUsedUp() {
-		Tank tank = tank(10000, WATER, 9000);
-		assertEquals(new Emptied(true, null),
-				LiquidContainers.replenish(LiquidContainers.byFilled("good-old-times:forestry_can_water"), tank));
-		assertEquals(10000, tank.amount());
-	}
-
-	@Test
-	void nothingPoursUnlessAllOfItFits() {
-		Row can = LiquidContainers.byFilled("good-old-times:forestry_can_water");
-		Tank tank = tank(10000, WATER, 9001);
-		assertEquals(new Emptied(false, null), LiquidContainers.replenish(can, tank));
-		assertEquals(9001, tank.amount());
-	}
-
-	@Test
-	void anotherLiquidDoesNotPour() {
-		Row can = LiquidContainers.byFilled("good-old-times:forestry_can_water");
-		Tank tank = tank(10000, LAVA, 1);
-		assertEquals(new Emptied(false, null), LiquidContainers.replenish(can, tank));
-		assertEquals(LAVA, tank.fluid());
-		assertEquals(1, tank.amount());
 	}
 
 	// Machine.bottleIntoContainer

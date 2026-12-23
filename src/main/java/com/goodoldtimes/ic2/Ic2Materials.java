@@ -10,6 +10,10 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.reactor.ReactorPart;
 
 import net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.base.FullItemFluidStorage;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BlockItem;
@@ -21,6 +25,8 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat;
@@ -129,6 +135,14 @@ public final class Ic2Materials {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.IC2, ITEMS.toArray(ItemLike[]::new));
 		DefaultItemComponentEvents.MODIFY.register(context -> context.modify(List.of(Items.SUGAR_CANE, Items.CACTUS),
 				(components, item) -> components.set(DataComponents.COOKING_FUEL, fuel(PLANT_BURN_TICKS))));
+		holdsABucket(WATER_CELL, Fluids.WATER);
+		holdsABucket(LAVA_CELL, Fluids.LAVA);
+	}
+
+	/** For every machine that asks an item for its liquid: the cell holds one bucket and leaves the empty cell. */
+	private static void holdsABucket(Item cell, Fluid fluid) {
+		FluidStorage.combinedItemApiProvider(cell).register(context ->
+				new FullItemFluidStorage(context, EMPTY_CELL, FluidVariant.of(fluid), FluidConstants.BUCKET));
 	}
 
 	/** A furnace fuel of {@code ticks}, burning at the game's default speed. */

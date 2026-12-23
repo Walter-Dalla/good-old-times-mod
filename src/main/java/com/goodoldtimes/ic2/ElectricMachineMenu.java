@@ -1,6 +1,9 @@
 package com.goodoldtimes.ic2;
 
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.ic2.machine.MachineBuffer;
+import com.goodoldtimes.ic2.machine.MachineKind;
 
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -15,11 +18,11 @@ import net.minecraft.world.item.ItemStack;
 /**
  * The screen of an electric machine of the common cycle: the seven machine slots (index 0 to 6,
  * the block entity's own order), then the 27 slots of the player inventory and the 9 of the
- * hotbar. Six data slots carry the energy and the charge gauge's full mark, each in two 16-bit
- * halves (storage upgrades take both past 32767), the progress and the ticks of an operation.
+ * hotbar. Seven data slots carry the energy and the charge gauge's full mark, each in two 16-bit
+ * halves (storage upgrades take both past 32767), the progress, the ticks of an operation and
+ * which machine it is.
  * <p>
- * The slot positions below are drawn by {@code tools/textures/ic2_machines.py} (the same
- * numbers); change both together.
+ * The slot positions below are the original's, where its sheets have the frames.
  */
 public class ElectricMachineMenu extends AbstractContainerMenu {
 	public static final int INPUT_X = 56;
@@ -41,7 +44,9 @@ public class ElectricMachineMenu extends AbstractContainerMenu {
 	private static final int DATA_FULL_HIGH = 3;
 	private static final int DATA_PROGRESS = 4;
 	private static final int DATA_TICKS = 5;
-	private static final int DATA_COUNT = 6;
+	/** The machine's {@link MachineKind}, ordinal + 1; 0 until the server's numbers arrive. */
+	private static final int DATA_KIND = 6;
+	private static final int DATA_COUNT = 7;
 	private static final int HALF_MASK = 0xFFFF;
 	private static final int HALF_BITS = 16;
 
@@ -93,6 +98,7 @@ public class ElectricMachineMenu extends AbstractContainerMenu {
 					case DATA_FULL_HIGH -> full >>> HALF_BITS;
 					case DATA_PROGRESS -> machine.cycle().progress();
 					case DATA_TICKS -> machine.cycle().ticksNeeded(buffer.upgrades());
+					case DATA_KIND -> machine.kind().ordinal() + 1;
 					default -> 0;
 				};
 			}
@@ -131,6 +137,13 @@ public class ElectricMachineMenu extends AbstractContainerMenu {
 	/** Ticks of one operation with the machine's upgrades. */
 	public int ticksNeeded() {
 		return data.get(DATA_TICKS);
+	}
+
+	/** Which machine this is; null on a client the server's numbers have not reached yet. */
+	public @Nullable MachineKind kind() {
+		int index = data.get(DATA_KIND) - 1;
+		MachineKind[] kinds = MachineKind.values();
+		return index >= 0 && index < kinds.length ? kinds[index] : null;
 	}
 
 	/** The charge gauge, 0 to 1: energy ÷ full mark, capped at 1. */

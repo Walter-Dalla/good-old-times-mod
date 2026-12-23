@@ -1,5 +1,6 @@
 package com.goodoldtimes.ic2;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -16,7 +17,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Checks the IC2 textures drawn by {@code tools/textures/ic2.py} as plain files: each exists and
+ * Checks the IC2 cable, electric block and storage screen textures as plain files: each exists and
  * has the size its model or screen expects, read from the PNG header. No game class is loaded.
  */
 class Ic2TexturesTest {
@@ -92,8 +93,9 @@ class Ic2TexturesTest {
 				assertSize(idle, 16, 16);
 				assertSize(active, 16, 16);
 				count += 2;
-				assertFalse(Arrays.equals(Files.readAllBytes(TEXTURES.resolve(idle)), Files.readAllBytes(TEXTURES.resolve(active))),
-						active + " is identical to " + idle);
+				// The original sheet draws the working face as the idle one (S3).
+				assertArrayEquals(Files.readAllBytes(TEXTURES.resolve(idle)), Files.readAllBytes(TEXTURES.resolve(active)),
+						active + " differs from " + idle);
 			}
 		}
 		assertEquals(24, count);

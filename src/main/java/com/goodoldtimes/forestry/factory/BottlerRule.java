@@ -1,7 +1,6 @@
 package com.goodoldtimes.forestry.factory;
 
 import com.goodoldtimes.forestry.energy.BiogasEngineRule.Tank;
-import com.goodoldtimes.forestry.factory.LiquidContainers.Emptied;
 import com.goodoldtimes.forestry.factory.LiquidContainers.Row;
 
 /**
@@ -43,6 +42,12 @@ public final class BottlerRule {
 		void add(int slot, String id, int count);
 
 		void remove(int slot, int count);
+
+		/** The fluid of which a filled container in the slot can pour {@link LiquidContainers#UNITS} units, or null when none can. */
+		String fluidIn(int slot);
+
+		/** The tank took the container in the slot: leave what is left of it, or use it up. */
+		void emptyContainer(int slot);
 	}
 
 	private final Host host;
@@ -78,16 +83,10 @@ public final class BottlerRule {
 
 	/** Every tick, without energy: pours the input slot into the tank and looks up what to fill. */
 	public void update() {
-		// Every liquid of the table can be bottled, so any filled container may pour.
-		Row input = LiquidContainers.byFilled(host.itemAt(INPUT_SLOT));
-		if (input != null) {
-			Emptied emptied = LiquidContainers.replenish(input, tank);
-			if (emptied.poured()) {
-				host.remove(INPUT_SLOT, 1);
-				if (emptied.left() != null) {
-					host.add(INPUT_SLOT, emptied.left(), 1);
-				}
-			}
+		String fluid = host.fluidIn(INPUT_SLOT);
+		if (fluid != null && fill(fluid, LiquidContainers.UNITS, false) >= LiquidContainers.UNITS) {
+			fill(fluid, LiquidContainers.UNITS, true);
+			host.emptyContainer(INPUT_SLOT);
 		}
 		checkRecipe();
 	}

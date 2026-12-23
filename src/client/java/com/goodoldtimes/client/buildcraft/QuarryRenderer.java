@@ -3,15 +3,13 @@ package com.goodoldtimes.client.buildcraft;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.joml.Vector3f;
-
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.QuarryBlockEntity;
 import com.goodoldtimes.buildcraft.factory.QuarryArea;
 import com.goodoldtimes.client.buildcraft.RenderBoxes.Piece;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -19,7 +17,6 @@ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
@@ -33,8 +30,11 @@ import org.jspecify.annotations.Nullable;
  * head: the beams along x and z and the upright in {@code quarry_arm.png}, the head in
  * {@code quarry_head.png}. In the frame phase, the box's twelve edges as striped lasers and the
  * builder robot, a cube in {@code builder_robot.png} drifting inside the box on a path of its own,
- * with a thin red beam to the cell of the next frame action when there is one. Nothing before the
- * box is known.
+ * with the builder robot's energy laser ({@link BuilderRenderer#line}) to the cell of the next frame
+ * action when there is one. Nothing before the box is known.
+ * <p>
+ * The original's laser went from {@code energy_laser_1} to {@code _4} with the mean length of the
+ * robot's queue, which the quarry does not sync: here it is always {@link #ENERGY_LASER}.
  * <p>
  * A quarry that is not moving keeps its last synced state, so the arm stands still; only the
  * robot's path runs on the client clock. The arm and the outline reach far from the quarry: the
@@ -47,12 +47,16 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 	private static final Identifier ROBOT_TEXTURE = texture("builder_robot");
 	/** Blocks from the camera to the nearest point of the box within which the quarry is drawn. */
 	static final int VIEW_DISTANCE = 96;
-	/** Tint of the robot's beam over the laser stripes. */
-	static final int BEAM_COLOUR = 0xFFFF3020;
-	/** Half the width of each strip of the robot's beam. */
-	static final float BEAM_HALF_WIDTH = 0.05F;
+	/**
+	 * The robot's laser at its weakest: the original's while the queue's mean is at most five actions,
+	 * which a quarry fed up to about 1.4 MJ a tick (one an action every 18 ticks) never passes.
+	 */
+	private static final Identifier ENERGY_LASER = BuilderRenderer.laser(1);
+
+	private final ModelPart beam;
 
 	public QuarryRenderer(BlockEntityRendererProvider.Context context) {
+		this.beam = BuilderRenderer.beam();
 	}
 
 	private static Identifier texture(String name) {
@@ -100,8 +104,8 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 				centre[0] + half, centre[1] + half, centre[2] + half}, pos, level, state.lightCoords);
 		QuarryArea.Cell queued = quarry.queuedCell();
 		if (queued != null) {
-			state.beamFrom = new Vector3f((float) (centre[0] - pos.getX()), (float) (centre[1] - pos.getY()), (float) (centre[2] - pos.getZ()));
-			state.beamTo = new Vector3f(queued.x() - pos.getX() + 0.5F, queued.y() - pos.getY() + 0.5F, queued.z() - pos.getZ() + 0.5F);
+			state.beamFrom = new Vec3(centre[0] - pos.getX(), centre[1] - pos.getY(), centre[2] - pos.getZ());
+			state.beamTo = BuilderRenderer.centre(queued, pos);
 		}
 	}
 
@@ -123,10 +127,10 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 		submit(collector, poseStack, HEAD_TEXTURE, state.head);
 		submit(collector, poseStack, LASER_TEXTURE, state.lasers);
 		submit(collector, poseStack, ROBOT_TEXTURE, state.robot);
-		Vector3f from = state.beamFrom;
-		Vector3f to = state.beamTo;
-		if (from != null && to != null && from.distanceSquared(to) > 1.0e-6F) {
-			collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(LASER_TEXTURE), (pose, out) -> beam(pose, out, from, to));
+		Vec3 from = state.beamFrom;
+		Vec3 to = state.beamTo;
+		if (from != null && to != null) {
+			BuilderRenderer.line(collector, poseStack, beam, RenderTypes.entitySolid(ENERGY_LASER), from, to);
 		}
 	}
 
@@ -139,57 +143,6 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 				RenderBoxes.box(pose, out, -1, piece.light(), piece.bounds());
 			}
 		});
-	}
-
-	/**
-	 * The robot's beam: two crossed strips from {@code from} to {@code to}, both faces, cut into
-	 * one-block lengths so the stripes repeat along it; tinted red and unlit, as a laser glows.
-	 */
-	private static void beam(PoseStack.Pose pose, VertexConsumer out, Vector3f from, Vector3f to) {
-		Vector3f direction = new Vector3f(to).sub(from);
-		float length = direction.length();
-		direction.div(length);
-		Vector3f side = new Vector3f(direction).cross(0.0F, 1.0F, 0.0F);
-		if (side.lengthSquared() < 1.0e-6F) {
-			side.set(1.0F, 0.0F, 0.0F);
-		}
-		side.normalize();
-		Vector3f across = new Vector3f(direction).cross(side).normalize();
-		for (float start = 0.0F; start < length; start += 1.0F) {
-			float end = Math.min(start + 1.0F, length);
-			Vector3f a = new Vector3f(direction).mul(start).add(from);
-			Vector3f b = new Vector3f(direction).mul(end).add(from);
-			strip(pose, out, a, b, end - start, side, across);
-			strip(pose, out, a, b, end - start, across, side);
-		}
-	}
-
-	/** One strip across {@code width} from {@code a} to {@code b}, facing {@code normal} and its opposite. */
-	private static void strip(PoseStack.Pose pose, VertexConsumer out, Vector3f a, Vector3f b, float u, Vector3f width, Vector3f normal) {
-		Vector3f half = new Vector3f(width).mul(BEAM_HALF_WIDTH);
-		Vector3f a0 = new Vector3f(a).add(half);
-		Vector3f a1 = new Vector3f(a).sub(half);
-		Vector3f b1 = new Vector3f(b).sub(half);
-		Vector3f b0 = new Vector3f(b).add(half);
-		float v = BEAM_HALF_WIDTH * 2;
-		vertex(pose, out, a0, 0.0F, 0.0F, normal);
-		vertex(pose, out, a1, 0.0F, v, normal);
-		vertex(pose, out, b1, u, v, normal);
-		vertex(pose, out, b0, u, 0.0F, normal);
-		Vector3f back = new Vector3f(normal).negate();
-		vertex(pose, out, b0, u, 0.0F, back);
-		vertex(pose, out, b1, u, v, back);
-		vertex(pose, out, a1, 0.0F, v, back);
-		vertex(pose, out, a0, 0.0F, 0.0F, back);
-	}
-
-	private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vector3f at, float u, float v, Vector3f normal) {
-		out.addVertex(pose, at.x, at.y, at.z)
-				.setColor(BEAM_COLOUR)
-				.setUv(u, v)
-				.setOverlay(OverlayTexture.NO_OVERLAY)
-				.setLight(LightCoordsUtil.FULL_BRIGHT)
-				.setNormal(pose, normal.x, normal.y, normal.z);
 	}
 
 	@Override
@@ -236,7 +189,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 		public List<Piece> lasers = List.of();
 		public List<Piece> robot = List.of();
 		/** Ends of the robot's beam, relative to the quarry; null when there is none. */
-		public @Nullable Vector3f beamFrom;
-		public @Nullable Vector3f beamTo;
+		public @Nullable Vec3 beamFrom;
+		public @Nullable Vec3 beamTo;
 	}
 }

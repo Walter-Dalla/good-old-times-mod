@@ -4,8 +4,10 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.core.UprightTurn;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.forestry.ForestryEnergy;
+import com.goodoldtimes.forestry.ForestryEngineBlock;
 import com.goodoldtimes.forestry.ForestryEngineKind;
 import com.goodoldtimes.forestry.ForestryItems;
 import com.google.gson.JsonObject;
@@ -22,6 +24,7 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -121,7 +124,7 @@ final class ForestryEnergyData {
 				generators.modelOutput.accept(base, () -> baseModel(kind));
 				generators.modelOutput.accept(whole, () -> wholeModel(kind));
 				generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(ForestryEnergy.block(kind),
-						BlockModelGenerators.plainVariant(base)).with(BlockModelGenerators.ROTATIONS_COLUMN_WITH_FACING));
+						BlockModelGenerators.plainVariant(base)).with(PropertyDispatch.modify(ForestryEngineBlock.FACING).generate(UprightTurn::variant)));
 				generators.registerSimpleItemModel(ForestryEnergy.block(kind), whole);
 			}
 		}

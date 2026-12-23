@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "down": "good-old-times:block/electric_furnace_side_active",
-    "east": "good-old-times:block/electric_furnace_side_active",
-    "north": "good-old-times:block/electric_furnace_front_active",
-    "particle": "good-old-times:block/electric_furnace_side_active",
-    "south": "good-old-times:block/electric_furnace_side_active",
-    "up": "good-old-times:block/electric_furnace_side_active",
-    "west": "good-old-times:block/electric_furnace_side_active"
+    "down": "good-old-times:block/electric_furnace_bottom",
+    "east": "good-old-times:block/electric_furnace_side",
+    "north": "good-old-times:block/electric_furnace_front_on",
+    "particle": "good-old-times:block/electric_furnace_side",
+    "south": "good-old-times:block/electric_furnace_side",
+    "up": "good-old-times:block/electric_furnace_top",
+    "west": "good-old-times:block/electric_furnace_side"
   }
 }

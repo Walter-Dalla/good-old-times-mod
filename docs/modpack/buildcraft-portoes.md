@@ -1,6 +1,6 @@
 # BuildCraft: fios e portões
 
-Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-transport-3.1.5/` (o módulo de transporte, onde ficam fios e portões) e `buildcraft-client-A-core-3.1.5/` (o núcleo, com os gatilhos e ações de uso geral). Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **BuildCraft 3.1.5**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/buildcraft-client-B-transport-3.1.5/` (o módulo de transporte, onde ficam fios e portões) e `buildcraft-client-A-core-3.1.5/` (o núcleo, com os gatilhos e ações de uso geral). Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código das regras: pacote `com.goodoldtimes.buildcraft.gate`, em Java puro (sem classe do jogo), testado sem abrir o jogo. Os canos em si estão em `buildcraft-canos.md`.
 

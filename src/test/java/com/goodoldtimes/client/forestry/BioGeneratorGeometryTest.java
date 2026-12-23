@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The bio generator's boxes against the 1.2.5 machine renderer, the expected numbers stepped in
- * jshell from its box statements turned by its angles for each orientation; the screen's sizes
- * stepped from the original's scaled store and tank.
+ * jshell from its box statements turned by its angles for each orientation; the energy
+ * bar's width stepped from the original's scaled store.
  */
 class BioGeneratorGeometryTest {
 	private static final float EPSILON = 1e-5F;
@@ -102,15 +102,5 @@ class BioGeneratorGeometryTest {
 		assertEquals(48, BioGeneratorGeometry.energyBarWidth(29999, 30000));
 		assertEquals(49, BioGeneratorGeometry.energyBarWidth(30000, 30000));
 		assertEquals(0, BioGeneratorGeometry.energyBarWidth(100, 0));
-	}
-
-	@Test
-	void gaugeRowsAreTheTankScaledTo58() {
-		assertEquals(0, BioGeneratorGeometry.gaugeRows(0));
-		assertEquals(0, BioGeneratorGeometry.gaugeRows(172));
-		assertEquals(1, BioGeneratorGeometry.gaugeRows(173));
-		assertEquals(29, BioGeneratorGeometry.gaugeRows(5000));
-		assertEquals(57, BioGeneratorGeometry.gaugeRows(9999));
-		assertEquals(58, BioGeneratorGeometry.gaugeRows(10000));
 	}
 }

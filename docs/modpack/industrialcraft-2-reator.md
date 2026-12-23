@@ -1,6 +1,6 @@
 # IndustrialCraft 2: reator nuclear
 
-Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código, das texturas ou dos textos originais foi copiado.
+Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
 Código: pacote `com.goodoldtimes.ic2.reactor`, em Java puro (sem classe do jogo), testado sem abrir o jogo. `ReactorPart` é a tabela das peças, `ReactorGrid` a grade e a regra de desgaste, `ReactorRule` o tique do reator e `ReactorHeat` as contas do calor do casco. O bloco e as câmaras ligam essas classes ao mundo.
 

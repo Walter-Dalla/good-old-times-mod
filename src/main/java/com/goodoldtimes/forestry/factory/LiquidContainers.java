@@ -7,7 +7,7 @@ import com.goodoldtimes.forestry.energy.BiogasEngineRule.Tank;
 
 /**
  * The liquid containers Forestry's machines know: which empty item and which liquid make which
- * filled item, and the two steps between a container and a tank.
+ * filled item, and how a tank fills one.
  */
 public final class LiquidContainers {
 	/** Units every container holds. */
@@ -25,10 +25,6 @@ public final class LiquidContainers {
 	 *     otherwise the container is used up
 	 */
 	public record Row(String filled, String empty, String fluid, int units, boolean bucket) {
-	}
-
-	/** What {@link #replenish} did: whether the tank took the liquid, and the item left in the slot (or null). */
-	public record Emptied(boolean poured, String left) {
 	}
 
 	/** Every container, each (empty item, liquid) pair once. */
@@ -109,18 +105,6 @@ public final class LiquidContainers {
 			}
 		}
 		return false;
-	}
-
-	/**
-	 * Empties one filled container into the tank, only when all of it fits. When it poured, the
-	 * caller takes one filled container from the slot and leaves {@link Emptied#left} there, if any.
-	 */
-	public static Emptied replenish(Row row, Tank tank) {
-		if (tank.fill(row.fluid(), row.units(), false) < row.units()) {
-			return new Emptied(false, null);
-		}
-		tank.fill(row.fluid(), row.units(), true);
-		return new Emptied(true, row.bucket() ? row.empty() : null);
 	}
 
 	/**
