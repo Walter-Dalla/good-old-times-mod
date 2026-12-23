@@ -167,7 +167,7 @@ Um terraformador com planta dentro é exceção: a chave tira a planta, não o b
 
 ## Alicate
 
-`cutter`: 512 pontos de durabilidade, empilha 1. O 1.2.5 quebrava quando o dano passava de 512; aqui é a durabilidade do jogo, que quebra quando o dano chega a 512 (um ponto a menos; a chave comum, com 160, segue a mesma regra).
+`cutter`: 513 pontos de durabilidade, empilha 1. O original declara 512, mas na 1.2.5 ele só quebrava quando o dano passava disso; a durabilidade do jogo atual quebra quando o dano chega a ela, por isso o ponto a mais (decisão do dono, 2026-12-22). A chave comum fica com os 160 declarados, um ponto a menos do que durava na 1.2.5.
 
 - **Pôr isolamento.** Clique direito num cabo que aceita mais uma camada: consome 1 borracha (`rubber`) do inventário do jogador e gasta 1 ponto. Sem borracha, o cabo fica como estava.
 - **Tirar isolamento.** Ao começar a cavar (clique esquerdo) um cabo que tem camada: tira uma camada, cai 1 borracha e gasta 3 pontos.

@@ -116,11 +116,11 @@ public class RedPowerPaintGameTests {
 		helper.succeed();
 	}
 
-	/** A new can paints fifteen brushes, and the fifteenth leaves the empty can in the hand. */
+	/** A new can paints sixteen brushes, and the sixteenth leaves the empty can in the hand. */
 	@GameTest
-	public void canBecomesEmptyAfterFifteenUses(GameTestHelper helper) {
+	public void canBecomesEmptyAfterSixteenUses(GameTestHelper helper) {
 		Player player = withCan(helper, GameType.SURVIVAL);
-		for (int use = 1; use <= 15; use++) {
+		for (int use = 1; use <= 16; use++) {
 			checkStack(helper, player.getMainHandItem(), RED_CAN, 1, use - 1);
 			player.getInventory().setItem(4, new ItemStack(RedPowerPaint.PAINT_BRUSH));
 			useCan(helper, player);

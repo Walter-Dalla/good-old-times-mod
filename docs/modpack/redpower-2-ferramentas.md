@@ -4,7 +4,7 @@ Especificação das ferramentas de gema, das foices, do athame e do encantamento
 
 Regra pura da foice: `SickleRule` (teste `SickleRuleTest`).
 
-**Durabilidade.** Os números de uso abaixo são a durabilidade do item. A 1.2.5 quebrava quando o dano passava dela; aqui é a durabilidade do jogo, que quebra quando o dano chega a ela (um uso a menos), como nas ferramentas do IndustrialCraft 2.
+**Durabilidade.** Os números de uso abaixo são a durabilidade do item. A 1.2.5 quebrava quando o dano passava dela; aqui é a durabilidade do jogo, que quebra quando o dano chega a ela (um uso a menos), como na chave comum do IndustrialCraft 2.
 
 ## Ferramentas de gema
 

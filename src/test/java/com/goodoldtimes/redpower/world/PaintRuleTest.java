@@ -22,12 +22,21 @@ class PaintRuleTest {
 		return new ArrayList<>(Collections.nCopies(36, NOTHING));
 	}
 
+	/** One use more than the original's maximum damage of 15, 15, 63 and 255, which a tool had to pass to end. */
 	@Test
-	void usesAreTheOriginals() {
-		assertEquals(15, PaintRule.CAN_USES);
-		assertEquals(15, PaintRule.BRUSH_USES);
-		assertEquals(63, PaintRule.WOOL_CARD_USES);
-		assertEquals(255, PaintRule.DRAWPLATE_USES);
+	void toolsLastAsManyUsesAsIn125() {
+		assertEquals(16, usesUntilEmpty(PaintRule.CAN_USES), "can");
+		assertEquals(16, usesUntilEmpty(PaintRule.BRUSH_USES), "brush");
+		assertEquals(64, usesUntilEmpty(PaintRule.WOOL_CARD_USES), "wool card");
+		assertEquals(256, usesUntilEmpty(PaintRule.DRAWPLATE_USES), "drawplate");
+	}
+
+	private static int usesUntilEmpty(int uses) {
+		int count = 0;
+		for (int damage = 0; damage != PaintRule.EMPTY; damage = PaintRule.afterUse(damage, uses)) {
+			count++;
+		}
+		return count;
 	}
 
 	@Test
@@ -67,7 +76,7 @@ class PaintRuleTest {
 
 	/** The game's durability: the tool ends on the use that takes its damage to the number of uses. */
 	@ParameterizedTest
-	@CsvSource({"15", "63", "255"})
+	@CsvSource({"16", "64", "256"})
 	void aNewToolLastsExactlyItsUses(int uses) {
 		int damage = 0;
 		for (int use = 1; use < uses; use++) {
