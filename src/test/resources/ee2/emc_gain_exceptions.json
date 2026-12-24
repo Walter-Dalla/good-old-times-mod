@@ -1,7 +1,5 @@
 {
   "good-old-times:alloy_smelting/gold_ingot_from_gold_nugget": "RedPower 2 (RedPowerBase.java:211): same recipe; the nugget is the ingot divided by nine, rounded down",
-  "good-old-times:alloy_smelting/silver_ingot_from_silver_nugget": "RedPower 2 (RedPowerBase.java:213): same recipe; the nugget is the ingot divided by nine, rounded down",
-  "good-old-times:alloy_smelting/tin_ingot_from_tin_nugget": "RedPower 2 (RedPowerBase.java:215): same recipe; the nugget is the ingot divided by nine, rounded down",
   "good-old-times:compressing/netherrack": "IndustrialCraft 2 (TileEntityCompressor.java:22): same recipe, three for one",
   "good-old-times:compressing/sand": "IndustrialCraft 2 (TileEntityCompressor.java:23): same recipe, one for one",
   "good-old-times:diamond_chest_from_silver_chest": "Iron Chests (IronChestType.java:12, prices in mod_IronChest.java:90): same recipe and prices, from the silver chest",
@@ -13,8 +11,6 @@
   "good-old-times:macerating/blaze_rod": "IndustrialCraft 2 (TileEntityMacerator.java:35): same recipe, one for five",
   "good-old-times:macerating/bone": "IndustrialCraft 2 (TileEntityMacerator.java:32): same recipe, one for five",
   "good-old-times:silver_chest_from_copper_chest": "Iron Chests (IronChestType.java:14, prices in mod_IronChest.java:90): same recipe and prices, from the copper chest",
-  "good-old-times:silver_ingot_from_nuggets": "RedPower 2 (RedPowerBase.java:358): same recipe; the nugget is the ingot divided by nine, rounded down",
-  "good-old-times:tin_ingot_from_nuggets": "RedPower 2 (RedPowerBase.java:359): same recipe; the nugget is the ingot divided by nine, rounded down",
   "good-old-times:torch_from_sticky_resin": "IndustrialCraft 2 (mod_IC2.java:1122): same recipe, a resin and a stick for four torches",
   "minecraft:cobblestone_slab": "1.2.5 (CraftingManager.java:45): three blocks made six slabs of the same value as a block",
   "minecraft:cobblestone_slab_from_cobblestone_stonecutting": "1.2.5 (CraftingManager.java:45): three blocks made six slabs of the same value as a block; the stonecutter keeps the two for one",

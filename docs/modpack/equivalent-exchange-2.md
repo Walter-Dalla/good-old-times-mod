@@ -25,7 +25,9 @@ Cinco contas do original leem uma entrada que ainda não foi escrita, e somam ze
 
 ## Itens do projeto sem valor no pacote
 
-O pacote só dá valor a parte dos itens dos outros mods. O dono decidiu que um item do projeto sem valor recebe um valor derivado da receita **só quando é matéria-prima**: lingote, pepita, pó, gema, placa, liga, bloco de metal, borracha ou intermediário bruto. Aparelhos, cabos, canos, ferramentas, armaduras, itens elétricos, células, circuitos, módulos, melhorias e caixas continuam sem valor, como no pacote.
+O pacote só dá valor a parte dos itens dos outros mods. O dono decidiu que um item do projeto sem valor recebe um valor derivado da receita **só quando é matéria-prima**: lingote, pó, gema, placa, liga, bloco de metal, borracha ou intermediário bruto. Aparelhos, cabos, canos, ferramentas, armaduras, itens elétricos, células, circuitos, módulos, melhorias e caixas continuam sem valor, como no pacote.
+
+As pepitas de estanho e de prata ficam sem valor, por decisão do dono: um nono do lingote, arredondado para baixo, faria nove pepitas compradas renderem um lingote que vale mais do que elas. A pepita de ouro já era assim na 1.2.5 e não muda. A pitada de pó de ferro também fica sem valor: a receita custa 1449, mas uma planta do IndustrialCraft 2 a dá de graça, e duas fazem um pó de ferro de 256.
 
 A lista é escolhida à mão (`derived`, em `tools/tables/ee2-emc.json`); o valor, não. Ele é o custo da receita mais barata, do jogo ou do projeto:
 
@@ -42,7 +44,7 @@ Todo item do projeto que não tem valor está em `no_emc.json`, com os que as pr
 
 `EmcDuplicationTest` lê todas as receitas do jogo e do projeto e falha quando o resultado vale mais do que os ingredientes mais baratos. Um ingrediente sem valor conta pelo custo da sua receita mais barata, e o fluido não conta.
 
-Ficam de fora só os ganhos que o pacote já tinha, em `src/test/resources/ee2/emc_gain_exceptions.json`, cada um com a linha do original: escada de mão, lajes, nove pepitas por um lingote, os baús do Iron Chests feitos a partir do baú de cobre ou de prata, o triturador e o compressor do IndustrialCraft 2, a tocha de resina, o papel e o pedregulho musgoso do Forestry. Um ganho novo se corrige baixando o valor em `lowered`, não com uma exceção.
+Ficam de fora só os ganhos que o pacote já tinha, em `src/test/resources/ee2/emc_gain_exceptions.json`, cada um com a linha do original: escada de mão, lajes, nove pepitas de ouro por um lingote, os baús do Iron Chests feitos a partir do baú de cobre ou de prata, o triturador e o compressor do IndustrialCraft 2, a tocha de resina, o papel e o pedregulho musgoso do Forestry. Um ganho novo se corrige baixando o valor em `lowered`, não com uma exceção.
 
 ## Os campos do arquivo
 

@@ -36,7 +36,8 @@ def shipped():
 
     check("tin_block, nine ingots of 256", table[G + "tin_block"]["emc"], 2304)
     check("refined_iron_ingot, one iron ingot", table[G + "refined_iron_ingot"]["emc"], 256)
-    for name in ("electronic_circuit", "macerator", "copper_cable", "apatite"):
+    # nine nuggets of a ninth, rounded down, would make an ingot worth more than they cost; a crop drops the small iron dust
+    for name in ("electronic_circuit", "macerator", "copper_cable", "apatite", "tin_nugget", "silver_nugget", "small_iron_dust"):
         check(name + " has no value", G + name in without, True)
     check("ids in both files", sorted(set(table) & set(without)), [])
     check("the list is sorted, with no repeat", without, sorted(set(without)))
