@@ -76,9 +76,10 @@ As medidas partem do canto do bloco: o do baú, ou o do bloco em que está o jog
 | Procura, em cada eixo | -10 a +10 | -10 a +10 |
 | Ponto para onde puxa | +0,5 em cada eixo | +0,5 em cada eixo |
 | Alcance do puxão | 6 blocos | 6 blocos |
-| Recolhe, em cada eixo | -0,5 a +1,25 | -0,55 a +0,55 |
+| Caixa de recolher, em cada eixo | -0,5 a +1,25 | -0,55 a +0,55 |
 | Puxões por tick numa loot ball | 2 | 1 |
 
+- O item é recolhido quando a caixa dele, de 0,25 bloco de lado, entra na caixa de recolher: basta o centro estar a menos de 0,125 bloco dela.
 - O puxão soma velocidade ao item, mais forte quanto mais perto, com o limite de 0,12 bloco por tick em cada eixo. A 5 blocos soma cerca de 0,041.
 - No jogo original a posição de um item caído é o centro dele; no atual é a base. A conta usa o centro.
 - A pilha entra inteira no primeiro espaço vazio ou com o mesmo item e lugar para ela toda, o que vier antes. Ela nunca é dividida.

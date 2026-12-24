@@ -55,13 +55,18 @@ public final class AttractRule {
 			return new Vec(speed(x, q), speed(y, q), speed(z, q));
 		}
 
-		/** Whether a point is in the grab box, its faces left out. */
-		public boolean grabs(double dx, double dy, double dz) {
-			return inGrabBox(dx) && inGrabBox(dy) && inGrabBox(dz);
+		/**
+		 * Whether the box of an entity overlaps the grab box; touching its face is not enough.
+		 *
+		 * @param halfWidth half the entity's width, 0.125 for a dropped item and for a loot ball
+		 * @param halfHeight half its height, the same 0.125 for both
+		 */
+		public boolean grabs(double dx, double dy, double dz, double halfWidth, double halfHeight) {
+			return overlaps(dx, halfWidth) && overlaps(dy, halfHeight) && overlaps(dz, halfWidth);
 		}
 
-		private boolean inGrabBox(double offset) {
-			return offset > grabMin && offset < grabMax;
+		private boolean overlaps(double offset, double half) {
+			return offset + half > grabMin && offset - half < grabMax;
 		}
 
 		private static double speed(double delta, double q) {

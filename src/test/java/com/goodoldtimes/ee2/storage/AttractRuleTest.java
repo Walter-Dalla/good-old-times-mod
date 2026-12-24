@@ -61,20 +61,31 @@ class AttractRuleTest {
 	}
 
 	@Test
-	void theGrabBoxesEndAtTheirEdges() {
-		assertGrabs(AttractRule.CHEST, -0.5, 1.25);
-		assertGrabs(AttractRule.BAG, -0.55, 0.55);
+	void anItemIsGrabbedWhenItsBoxOverlapsTheGrabBox() {
+		assertGrabs(AttractRule.CHEST, -0.625, 1.375);
+		assertGrabs(AttractRule.BAG, -0.675, 0.675);
 	}
 
+	/** The limits are those of the centre of an item, whose box is 0.25 wide and high. */
 	private static void assertGrabs(Params params, double min, double max) {
 		double inside = (min + max) / 2;
 		for (double edge : new double[] {min, max}) {
 			double within = edge + Math.signum(inside - edge) * 0.001;
-			assertTrue(params.grabs(within, within, within));
-			assertFalse(params.grabs(edge, inside, inside));
-			assertFalse(params.grabs(inside, edge, inside));
-			assertFalse(params.grabs(inside, inside, edge));
+			assertTrue(grabsItem(params, within, within, within));
+			assertFalse(grabsItem(params, edge, inside, inside));
+			assertFalse(grabsItem(params, inside, edge, inside));
+			assertFalse(grabsItem(params, inside, inside, edge));
 		}
+	}
+
+	private static boolean grabsItem(Params params, double dx, double dy, double dz) {
+		return params.grabs(dx, dy, dz, 0.125, 0.125);
+	}
+
+	@Test
+	void theHeightOfTheEntityCountsOnlyUpAndDown() {
+		assertTrue(AttractRule.CHEST.grabs(0.5, 2, 0.5, 0.125, 1));
+		assertFalse(AttractRule.CHEST.grabs(2, 0.5, 0.5, 0.125, 1));
 	}
 
 	@Test
