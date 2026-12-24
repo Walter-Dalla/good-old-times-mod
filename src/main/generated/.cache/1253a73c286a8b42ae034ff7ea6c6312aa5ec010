@@ -1,0 +1,17 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 materials recipes
+fdf2b8356923ece1f4ed91032b713185d9b76062 data/good-old-times/advancement/recipes/building_blocks/dark_matter_block.json
+3fee6fa22c84e5685507047c3f71ed5fce50819e data/good-old-times/advancement/recipes/building_blocks/red_matter_block.json
+80a2c747e460ea7be91ee678966fb0506064f891 data/good-old-times/advancement/recipes/misc/dark_matter.json
+8d7b3be4468589de6003c2044775907f5a4a3fe7 data/good-old-times/advancement/recipes/misc/high_covalence_dust.json
+ba37bc216b9dfaf3135d22b8460971cebcadb0fe data/good-old-times/advancement/recipes/misc/iron_band.json
+d6b14ed16ef43da2c7486297de542b810f4e91df data/good-old-times/advancement/recipes/misc/low_covalence_dust.json
+903d5eb21ca250b6845c392443cf2522121e19e8 data/good-old-times/advancement/recipes/misc/medium_covalence_dust.json
+470c90fc5e1288fc10fc23eb6af31fdc489523c5 data/good-old-times/advancement/recipes/misc/red_matter.json
+c2fe980a0cc25c82b7a8b69df6ba363f0b988f37 data/good-old-times/recipe/dark_matter.json
+ae486f0ef4d14da9be5073662af58289996571b5 data/good-old-times/recipe/dark_matter_block.json
+03df2c69aa56a9b144ba0995a8b5094312ce6304 data/good-old-times/recipe/high_covalence_dust.json
+64ffdf6b70fe468309686d778b0bd499ecacef25 data/good-old-times/recipe/iron_band.json
+6c4055c7b9c4776aa6705fdb044b3901f7a1cd8e data/good-old-times/recipe/low_covalence_dust.json
+ba1eecfa3f1464506d8db43c379f4044cc207b53 data/good-old-times/recipe/medium_covalence_dust.json
+7b2b417db59bf81e2f2744a4dd82fec12da215b5 data/good-old-times/recipe/red_matter.json
+180d6e0429f5b2044a9557efb6d8dfc05480d026 data/good-old-times/recipe/red_matter_block.json

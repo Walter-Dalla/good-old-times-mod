@@ -1144,6 +1144,7 @@
 	"entity.good-old-times.test_turret": "Turret",
 	"entity.good-old-times.turret_bullet": "Turret Bullet",
 	"itemGroup.good-old-times.musicbox": "MusicBox",
+	"itemGroup.good-old-times.equivalentexchange": "Equivalent Exchange 2",
 	"item.good-old-times.honey_comb": "Honey Comb",
 	"item.good-old-times.cocoa_comb": "Cocoa Comb",
 	"item.good-old-times.simmering_comb": "Simmering Comb",
@@ -1510,5 +1511,16 @@
 	"mead.good-old-times.antidote": "Antidote: %s%%",
 	"infuser.good-old-times.nothing": "Does nothing",
 	"infuser.good-old-times.strong": "Always cures",
-	"infuser.good-old-times.weak": "May cure"
+	"infuser.good-old-times.weak": "May cure",
+	"item.good-old-times.low_covalence_dust": "Low Covalence Dust",
+	"item.good-old-times.medium_covalence_dust": "Medium Covalence Dust",
+	"item.good-old-times.high_covalence_dust": "High Covalence Dust",
+	"item.good-old-times.alchemical_coal": "Alchemical Coal",
+	"item.good-old-times.mobius_fuel": "Mobius Fuel",
+	"item.good-old-times.aeternalis_fuel": "Aeternalis Fuel",
+	"item.good-old-times.dark_matter": "Dark Matter",
+	"item.good-old-times.red_matter": "Red Matter",
+	"block.good-old-times.dark_matter_block": "Dark Matter Block",
+	"block.good-old-times.red_matter_block": "Red Matter Block",
+	"item.good-old-times.iron_band": "Iron Band"
 }

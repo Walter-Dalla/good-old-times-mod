@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "good-old-times:dark_matter",
+    "F": "good-old-times:aeternalis_fuel"
+  },
+  "pattern": [
+    "FFF",
+    "DDD",
+    "FFF"
+  ],
+  "result": {
+    "id": "good-old-times:red_matter"
+  }
+}

@@ -54,6 +54,7 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:enderstorage` | aba criativa | `core` | technical-fixes |
 | `good-old-times:portalgun` | aba criativa | `core` | technical-fixes |
 | `good-old-times:musicbox` | aba criativa | `core` | technical-fixes |
+| `good-old-times:equivalentexchange` | aba criativa | `core` | ee2-transmutation |
 | `good-old-times:silver_ingot` | item | `core` | pending-001-014 |
 | `good-old-times:tin_ore` | bloco | `core` | core-foundation |
 | `good-old-times:tin_ore` | item | `core` | core-foundation |
@@ -1604,6 +1605,19 @@ Componentes de dados dos itens, fora da tabela pelo mesmo motivo dos do laser: `
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:low_covalence_dust` | item | `ee2` | ee2-transmutation |
+| `good-old-times:medium_covalence_dust` | item | `ee2` | ee2-transmutation |
+| `good-old-times:high_covalence_dust` | item | `ee2` | ee2-transmutation |
+| `good-old-times:alchemical_coal` | item | `ee2` | ee2-transmutation |
+| `good-old-times:mobius_fuel` | item | `ee2` | ee2-transmutation |
+| `good-old-times:aeternalis_fuel` | item | `ee2` | ee2-transmutation |
+| `good-old-times:dark_matter` | item | `ee2` | ee2-transmutation |
+| `good-old-times:red_matter` | item | `ee2` | ee2-transmutation |
+| `good-old-times:dark_matter_block` | bloco | `ee2` | ee2-transmutation |
+| `good-old-times:dark_matter_block` | item | `ee2` | ee2-transmutation |
+| `good-old-times:red_matter_block` | bloco | `ee2` | ee2-transmutation |
+| `good-old-times:red_matter_block` | item | `ee2` | ee2-transmutation |
+| `good-old-times:iron_band` | item | `ee2` | ee2-transmutation |
 
 ### Equivalent Exchange 2: estrelas de Klein
 

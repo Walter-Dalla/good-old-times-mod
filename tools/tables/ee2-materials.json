@@ -1,0 +1,30 @@
+{
+  "class": "Ee2Materials",
+  "package": "ee2",
+  "label": "Equivalent Exchange 2 materials",
+  "section": "### Equivalent Exchange 2: materiais",
+  "run": "ee2-transmutation",
+  "rows": [
+    {"id": "low_covalence_dust", "kind": "item", "en": "Low Covalence Dust", "pt": "Pó de Covalência Baixa", "tab": "EQUIVALENT_EXCHANGE",
+     "recipe": {"type": "shapeless", "count": 40, "in": ["minecraft:cobblestone", "minecraft:cobblestone", "minecraft:cobblestone", "minecraft:cobblestone", "minecraft:cobblestone", "minecraft:cobblestone", "minecraft:cobblestone", "minecraft:cobblestone", "minecraft:charcoal"]}},
+    {"id": "medium_covalence_dust", "kind": "item", "en": "Medium Covalence Dust", "pt": "Pó de Covalência Média", "tab": "EQUIVALENT_EXCHANGE",
+     "recipe": {"type": "shapeless", "count": 40, "in": ["minecraft:iron_ingot", "minecraft:redstone"]}},
+    {"id": "high_covalence_dust", "kind": "item", "en": "High Covalence Dust", "pt": "Pó de Covalência Alta", "tab": "EQUIVALENT_EXCHANGE",
+     "recipe": {"type": "shapeless", "count": 40, "in": ["minecraft:diamond", "minecraft:coal"]}},
+    {"id": "alchemical_coal", "kind": "item", "en": "Alchemical Coal", "pt": "Carvão Alquímico", "tab": "EQUIVALENT_EXCHANGE"},
+    {"id": "mobius_fuel", "kind": "item", "en": "Mobius Fuel", "pt": "Combustível Mobius", "tab": "EQUIVALENT_EXCHANGE"},
+    {"id": "aeternalis_fuel", "kind": "item", "en": "Aeternalis Fuel", "pt": "Combustível Aeternalis", "tab": "EQUIVALENT_EXCHANGE"},
+    {"id": "dark_matter", "kind": "item", "en": "Dark Matter", "pt": "Matéria Escura", "tab": "EQUIVALENT_EXCHANGE",
+     "recipe": {"type": "shaped", "count": 1, "pattern": ["FFF", "FDF", "FFF"], "key": {"F": "aeternalis_fuel", "D": "minecraft:diamond_block"}}},
+    {"id": "red_matter", "kind": "item", "en": "Red Matter", "pt": "Matéria Vermelha", "tab": "EQUIVALENT_EXCHANGE",
+     "recipe": {"type": "shaped", "count": 1, "pattern": ["FFF", "DDD", "FFF"], "key": {"F": "aeternalis_fuel", "D": "dark_matter"}}},
+    {"id": "dark_matter_block", "kind": "block", "en": "Dark Matter Block", "pt": "Bloco de Matéria Escura", "tab": "EQUIVALENT_EXCHANGE",
+     "hardness": 1000000, "resistance": 1000000, "color": "COLOR_BLACK", "tool": "PICKAXE", "tier": "ANY", "requires_tool": true, "drop": "self",
+     "recipe": {"type": "shaped", "count": 4, "category": "building", "pattern": ["DD", "DD"], "key": {"D": "dark_matter"}}},
+    {"id": "red_matter_block", "kind": "block", "en": "Red Matter Block", "pt": "Bloco de Matéria Vermelha", "tab": "EQUIVALENT_EXCHANGE",
+     "hardness": 2000000, "resistance": 2000000, "color": "COLOR_RED", "tool": "PICKAXE", "tier": "ANY", "requires_tool": true, "drop": "self",
+     "recipe": {"type": "shaped", "count": 4, "category": "building", "pattern": ["DD", "DD"], "key": {"D": "red_matter"}}},
+    {"id": "iron_band", "kind": "item", "en": "Iron Band", "pt": "Anel de Ferro", "tab": "EQUIVALENT_EXCHANGE",
+     "recipe": {"type": "shaped", "count": 1, "pattern": ["III", "ILI", "III"], "key": {"I": "minecraft:iron_ingot", "L": "minecraft:lava_bucket"}}}
+  ]
+}

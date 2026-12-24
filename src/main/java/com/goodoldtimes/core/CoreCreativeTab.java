@@ -45,7 +45,8 @@ public final class CoreCreativeTab {
 		REDPOWER_LIGHTING("redpower_lighting"),
 		ENDER_STORAGE("enderstorage"),
 		PORTAL_GUN("portalgun"),
-		MUSIC_BOX("musicbox");
+		MUSIC_BOX("musicbox"),
+		EQUIVALENT_EXCHANGE("equivalentexchange");
 
 		private final ResourceKey<CreativeModeTab> key;
 		private final String titleKey;
