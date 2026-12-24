@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
+import static com.goodoldtimes.gametest.WirelessTestKit.player;
 import static com.goodoldtimes.gametest.WirelessTestKit.power;
 import static com.goodoldtimes.gametest.WirelessTestKit.transmitter;
 
@@ -18,7 +19,6 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
@@ -112,7 +112,7 @@ public class WirelessRepGameTests {
 	/** Used again, the item sets off the one in the air, at once and for free; the next throw waits for its time. */
 	@GameTest(maxTicks = BOLT_TICKS * 3)
 	public void theSecondUseSetsItOffInTheAirAndAThrowWaitsFortyTicks(GameTestHelper helper) {
-		ServerPlayer player = thrower(helper, new Vec3(1.5, 190.0, 4.5));
+		ServerPlayer player = player(helper, GameType.SURVIVAL, new Vec3(1.5, 190.0, 4.5));
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WirelessEntities.REP, 3));
 		use(player);
 		check(helper, player.getMainHandItem().getCount() == 2, "the throw left " + player.getMainHandItem());
@@ -169,16 +169,5 @@ public class WirelessRepGameTests {
 		pig.setNoGravity(true);
 		helper.runBeforeTestEnd(pig::discard);
 		return pig;
-	}
-
-	private static ServerPlayer thrower(GameTestHelper helper, Vec3 at) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(player));
-		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-		player.setGameMode(GameType.SURVIVAL);
-		player.setNoGravity(true);
-		Vec3 place = helper.absoluteVec(at);
-		player.snapTo(place.x, place.y, place.z, -90.0F, 0.0F);
-		return player;
 	}
 }

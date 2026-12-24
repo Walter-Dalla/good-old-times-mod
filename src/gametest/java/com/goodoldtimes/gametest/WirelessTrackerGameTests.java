@@ -4,6 +4,7 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.WirelessEtherGameTests.CHUNK_TICKS;
 import static com.goodoldtimes.gametest.WirelessEtherGameTests.far;
 import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
+import static com.goodoldtimes.gametest.WirelessTestKit.player;
 
 import java.util.List;
 import java.util.Objects;
@@ -23,7 +24,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -349,7 +349,6 @@ public class WirelessTrackerGameTests {
 		TrackerEntity tracker = launch(helper, new Vec3(1.5, 2.8, 4.5), Vec3.ZERO, frequency);
 		tracker.setState(READY);
 		ServerPlayer[] back = {player};
-		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(back[0]));
 		helper.startSequence()
 				.thenWaitUntil(() -> check(helper, player.getUUID().equals(tracker.attachedTo()), "it did not hold on"))
 				.thenExecute(() -> player.remove(Entity.RemovalReason.KILLED))
@@ -406,7 +405,6 @@ public class WirelessTrackerGameTests {
 		ServerPlayer player = thrower(helper);
 		TrackerEntity[] tracker = new TrackerEntity[1];
 		ServerPlayer[] back = {player};
-		helper.runBeforeTestEnd(() -> level.getServer().getPlayerList().remove(back[0]));
 		Vec3 far = Vec3.atBottomCenterOf(far(helper, 21));
 		goFar(player, far);
 		helper.startSequence()
@@ -486,7 +484,6 @@ public class WirelessTrackerGameTests {
 		ServerPlayer player = thrower(helper);
 		TrackerEntity[] tracker = new TrackerEntity[1];
 		ServerPlayer[] back = {player};
-		helper.runBeforeTestEnd(() -> overworld.getServer().getPlayerList().remove(back[0]));
 		player.teleportTo(nether, 5500.5, 100.0, 5500.5, Set.of(), 0.0F, 0.0F, false);
 		helper.startSequence()
 				.thenWaitUntil(() -> check(helper, nether.isPositionEntityTicking(player.blockPosition()), "the Nether does not run there"))
@@ -612,13 +609,8 @@ public class WirelessTrackerGameTests {
 
 	/** A player in survival, inside the structure, looking a little down at the pig. */
 	private static ServerPlayer thrower(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(player));
-		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-		player.setGameMode(GameType.SURVIVAL);
-		player.setNoGravity(true);
-		Vec3 at = helper.absoluteVec(new Vec3(1.5, 2.0, 4.5));
-		player.snapTo(at.x, at.y, at.z, -90.0F, 9.0F);
+		ServerPlayer player = player(helper, GameType.SURVIVAL, new Vec3(1.5, 2.0, 4.5));
+		player.snapTo(player.position(), -90.0F, 9.0F);
 		return player;
 	}
 }
