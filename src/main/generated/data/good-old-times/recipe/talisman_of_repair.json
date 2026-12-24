@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "H": "good-old-times:high_covalence_dust",
+    "L": "good-old-times:low_covalence_dust",
+    "M": "good-old-times:medium_covalence_dust",
+    "P": "minecraft:paper",
+    "S": "minecraft:string"
+  },
+  "pattern": [
+    "LMH",
+    "SPS",
+    "HML"
+  ],
+  "result": {
+    "id": "good-old-times:talisman_of_repair"
+  }
+}

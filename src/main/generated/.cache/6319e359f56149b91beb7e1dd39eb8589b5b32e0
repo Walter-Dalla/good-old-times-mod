@@ -1,0 +1,13 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 passive items recipes
+18411eabf46d519159287bedabf6e6b1724a6183 data/good-old-times/advancement/recipes/misc/black_hole_band.json
+9641e59a86d2810989a550fd9821f601ff790740 data/good-old-times/advancement/recipes/misc/gem_of_eternal_density.json
+71e9ad49697913d83bad5031cf1d212895f8c034 data/good-old-times/advancement/recipes/misc/gem_of_eternal_density_turned.json
+2464a6ee6175ad301d02c3c092e73c7a4be005cd data/good-old-times/advancement/recipes/misc/talisman_of_repair.json
+9f39c3be9e3581bda1afb08e563e90acb26a77fa data/good-old-times/advancement/recipes/misc/talisman_of_repair_mirrored.json
+ff20e4200bf2dab32ffc7cdcbc734769359289f8 data/good-old-times/advancement/recipes/misc/void_ring.json
+fe488e84986e70a34d069d4b95da47e6d72b32c5 data/good-old-times/recipe/black_hole_band.json
+e7260b7ba3f1dc24e4cfd8197d5d692356528930 data/good-old-times/recipe/gem_of_eternal_density.json
+1efbe0a1d220eed2c92ce81b45a8d99ea705db57 data/good-old-times/recipe/gem_of_eternal_density_turned.json
+be1a161f91c638971414d188ac7bd0d7cf38d048 data/good-old-times/recipe/talisman_of_repair.json
+9cb4c2bcb125cc3e162902b0a7391d12cff9ad48 data/good-old-times/recipe/talisman_of_repair_mirrored.json
+aca109290f34c1ae2875493277b0cec7dba99801 data/good-old-times/recipe/void_ring.json

@@ -1598,8 +1598,11 @@ Conquistas (avanços) não são um tipo desta tabela. A aba "RedPower 2" (redpow
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:ee2_covalence_repair` | tipo de receita | `ee2` | ee2-transmutation |
 
-Componentes de dados dos itens, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_klein_points` (o EMC guardado numa estrela de Klein; `Ee2Components.KLEIN_POINTS`), `good-old-times:ee2_stored_emc` (o que a Gem of Eternal Density e o Void Ring guardam entre condensações; `Ee2Components.STORED_EMC`), `good-old-times:ee2_charge` (o nível de carga de um item carregável, de 0 ao máximo dele; `Ee2Components.CHARGE`), `good-old-times:ee2_mode` (o modo de forma da pedra filosofal, 0 a 2; `Ee2Components.MODE`) e `good-old-times:ee2_active` (se um item passivo está ligado; `Ee2Components.ACTIVE`); pacote `ee2`, execução ee2-transmutation.
+Componentes de dados dos itens, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_klein_points` (o EMC guardado numa estrela de Klein; `Ee2Components.KLEIN_POINTS`), `good-old-times:ee2_stored_emc` (o que a Gem of Eternal Density e o Void Ring guardam entre condensações; `Ee2Components.STORED_EMC`), `good-old-times:ee2_charge` (o nível de carga de um item carregável, de 0 ao máximo dele; `Ee2Components.CHARGE`), `good-old-times:ee2_mode` (o modo de forma da pedra filosofal, 0 a 2; `Ee2Components.MODE`), `good-old-times:ee2_active` (se um item passivo está ligado; `Ee2Components.ACTIVE`), `good-old-times:ee2_charge_goal` (o nível até onde o item vai carregar; `Ee2Components.CHARGE_GOAL`) e `good-old-times:ee2_charge_ticks` (os ticks contados para o próximo nível; `Ee2Components.CHARGE_TICKS`); pacote `ee2`, execução ee2-transmutation.
+
+Payload da área: `good-old-times:ee2_key` (uma das quatro teclas do Equivalent Exchange 2, do cliente para o servidor, um VarInt: 0 função extra, 1 carregar, 2 alternar, 3 liberar; `Ee2Power.KeyPayload`), pacote `ee2`, execução ee2-transmutation.
 
 ### Equivalent Exchange 2: materiais
 
@@ -1623,11 +1626,22 @@ Componentes de dados dos itens, fora da tabela pelo mesmo motivo dos do laser: `
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:klein_star_ein` | item | `ee2` | ee2-transmutation |
+| `good-old-times:klein_star_zwei` | item | `ee2` | ee2-transmutation |
+| `good-old-times:klein_star_drei` | item | `ee2` | ee2-transmutation |
+| `good-old-times:klein_star_vier` | item | `ee2` | ee2-transmutation |
+| `good-old-times:klein_star_sphere` | item | `ee2` | ee2-transmutation |
+| `good-old-times:klein_star_omega` | item | `ee2` | ee2-transmutation |
+| `good-old-times:ee2_klein_merge` | tipo de receita | `ee2` | ee2-transmutation |
 
 ### Equivalent Exchange 2: itens passivos
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:talisman_of_repair` | item | `ee2` | ee2-transmutation |
+| `good-old-times:gem_of_eternal_density` | item | `ee2` | ee2-transmutation |
+| `good-old-times:black_hole_band` | item | `ee2` | ee2-transmutation |
+| `good-old-times:void_ring` | item | `ee2` | ee2-transmutation |
 
 ### Equivalent Exchange 2: mesa de transmutação
 

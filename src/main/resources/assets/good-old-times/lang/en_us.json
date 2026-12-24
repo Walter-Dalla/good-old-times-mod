@@ -1528,5 +1528,19 @@
 	"block.good-old-times.dark_matter_block": "Dark Matter Block",
 	"block.good-old-times.red_matter_block": "Red Matter Block",
 	"item.good-old-times.iron_band": "Iron Band",
-	"tooltip.good-old-times.ee2.emc": "EMC: %s"
+	"tooltip.good-old-times.ee2.emc": "EMC: %s",
+	"item.good-old-times.klein_star_ein": "Klein Star Ein",
+	"item.good-old-times.klein_star_zwei": "Klein Star Zwei",
+	"item.good-old-times.klein_star_drei": "Klein Star Drei",
+	"item.good-old-times.klein_star_vier": "Klein Star Vier",
+	"item.good-old-times.klein_star_sphere": "Klein Star Sphere",
+	"item.good-old-times.klein_star_omega": "Klein Star Omega",
+	"key.good-old-times.ee2.extra": "EE2: Extra Function",
+	"key.good-old-times.ee2.charge": "EE2: Charge",
+	"key.good-old-times.ee2.toggle": "EE2: Toggle Mode",
+	"key.good-old-times.ee2.release": "EE2: Release Charge",
+	"item.good-old-times.talisman_of_repair": "Talisman of Repair",
+	"item.good-old-times.gem_of_eternal_density": "Gem of Eternal Density",
+	"item.good-old-times.black_hole_band": "Black Hole Band",
+	"item.good-old-times.void_ring": "Void Ring"
 }

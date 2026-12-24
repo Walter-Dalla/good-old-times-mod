@@ -1,6 +1,8 @@
 # Equivalent Exchange 2: materiais
 
-Os materiais simples do Equivalent Exchange 2 (versão 1.4.6.7, a do FTB Retro SSP). Nenhum tem comportamento próprio: servem de ingrediente, de combustível de EMC ou de bloco. Todos ficam na aba criativa "Equivalent Exchange 2". A tabela que gera registro, nomes, receitas e testes é `tools/tables/ee2-materials.json`.
+Os materiais simples do Equivalent Exchange 2 (versão 1.4.6.7, a do FTB Retro SSP), o conserto com pó de covalência, as estrelas de Klein e o modo como um custo em EMC é pago.
+
+Os materiais não têm comportamento próprio: servem de ingrediente, de combustível de EMC ou de bloco. Todos ficam na aba criativa "Equivalent Exchange 2". A tabela que gera registro, nomes, receitas e testes é `tools/tables/ee2-materials.json`.
 
 ## Itens e blocos
 
@@ -38,3 +40,59 @@ Não há receita de volta dos blocos nem cortador de pedra. Alchemical Coal, Mob
 ## Fornalha
 
 Nenhum destes itens é combustível de fornalha no original.
+
+## Conserto com pó de covalência
+
+Na bancada, em qualquer posição, uma ferramenta ou peça de armadura da tabela mais a quantidade exata de pós do grau dela dão um item novo do mesmo tipo. Nada do item antigo passa para o novo, nem encantamentos nem nome, e um item sem desgaste também é aceito (o pó se perde).
+
+São 86 itens: 49 do jogo, 14 do IndustrialCraft 2 e 23 do RedPower 2. Couro, madeira, pedra e malha pedem pó baixo; ferro, ouro, bronze e gemas, pó médio; diamante, pó alto. A tabela é `data/good-old-times/ee2/repair.json`, escrita por `tools/ee2-repair-table.py`; a regra é `CovalenceRepairRecipe`.
+
+## Estrelas de Klein
+
+Baterias de EMC em seis níveis; cada um guarda quatro vezes o anterior. Uma por pilha. A tabela que gera registro, nomes e testes é `tools/tables/ee2-klein.json`; as regras ficam em `KleinStarRule`.
+
+| Id | Nível | EMC |
+|---|---|---|
+| `klein_star_ein` | 1 | 50 000 |
+| `klein_star_zwei` | 2 | 200 000 |
+| `klein_star_drei` | 3 | 800 000 |
+| `klein_star_vier` | 4 | 3 200 000 |
+| `klein_star_sphere` | 5 | 12 800 000 |
+| `klein_star_omega` | 6 | 51 200 000 |
+
+- **Pôr e tirar.** Uma estrela só aceita um valor que caiba inteiro e só entrega um valor que tenha inteiro. Senão, nada muda.
+- **Barra.** O original mostrava a carga como desgaste, de 1001 (quase vazia) a 1 (cheia), em milésimos da capacidade. A barra tem o mesmo comprimento: some com 0 pontos, tem 6 de 13 pixels na metade e 13 na estrela cheia. A carga fica no componente `good-old-times:ee2_klein_points`, e não na durabilidade, por isso nada conserta uma estrela.
+- **A primeira.** Oito Mobius Fuel em volta de um diamante dão uma Ein vazia.
+- **Fusão.** Quatro estrelas do mesmo nível num quadrado de 2 × 2, com qualquer carga e nada mais na bancada, dão uma do nível seguinte com a soma dos pontos, que sempre cabe. A Omega não se funde. O original só escrevia a soma quando o jogador pegava o resultado; aqui ela já aparece nele. Tipo de receita: `good-old-times:ee2_klein_merge` (`KleinMergeRecipe`).
+
+## Como um custo é pago
+
+Os poderes cobram das estrelas e dos combustíveis que o jogador carrega nos 36 espaços do inventário, sem contar a armadura (`FuelPayer`). As fontes são tentadas na ordem da lista, e a primeira que paga o preço **inteiro** paga sozinha: o preço nunca se divide entre duas fontes nem entre duas estrelas. Entre as estrelas, paga a primeira do inventário que tenha o valor todo. Um item pode sair de várias pilhas.
+
+**Essência**, o projétil da pedra filosofal, por unidade:
+
+| Ordem | Fonte | Quantidade |
+|---|---|---|
+| 1 | uma estrela de Klein | 384 pontos |
+| 2 | pó de pedra luminosa | 1 |
+| 3 | pólvora | 2 |
+| 4 | carvão mineral | 6 |
+| 5 | redstone | 12 |
+| 6 | carvão vegetal | 24 |
+
+**Reagente**, o combustível dos itens de poder de uma execução posterior. Cada compra tira uma vez da primeira fonte que houver e soma ao medidor do item, seja qual for a falta:
+
+| Ordem | Fonte | Combustível |
+|---|---|---|
+| 1 | 32 pontos de uma estrela de Klein | 4 |
+| 2 | 1 Aeternalis Fuel | 1024 |
+| 3 | 1 Mobius Fuel | 256 |
+| 4 | 1 bloco de pedra luminosa | 192 |
+| 5 | 1 Alchemical Coal | 64 |
+| 6 | 1 pó de pedra luminosa | 48 |
+| 7 | 1 pólvora | 24 |
+| 8 | 1 carvão mineral | 16 |
+| 9 | 1 redstone | 8 |
+| 10 | 1 carvão vegetal | 4 |
+
+O original tem ainda uma variante que paga por duração, na mesma ordem e com outras quantidades; ela não foi recriada.

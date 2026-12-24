@@ -1,0 +1,12 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 passive items models
+4516845fc14b6c185b6ea8c18728a7f0b2eb5545 assets/good-old-times/items/black_hole_band.json
+00efd413db7816c74f5c2d3b74953844a5138e86 assets/good-old-times/items/gem_of_eternal_density.json
+be896d82f12a2db2b26f189c48bb3026fce93e12 assets/good-old-times/items/talisman_of_repair.json
+7690f9b796d97b66dd1029fd9ebfcdb503eb1aa2 assets/good-old-times/items/void_ring.json
+b988bd548c55de0737ca5bac6f3b9325ba853d7b assets/good-old-times/models/item/black_hole_band.json
+ca3954c5da8a61d97b6fe7be6b2df6f293878b97 assets/good-old-times/models/item/black_hole_band_active.json
+259191289140756e12958a1903774e447a5cad4f assets/good-old-times/models/item/gem_of_eternal_density.json
+1a41617954bc3d3cfe7541a12beed3f53ebf984f assets/good-old-times/models/item/gem_of_eternal_density_active.json
+ba49f1d4bb6558468c3438cc25fdc1fb329775e0 assets/good-old-times/models/item/talisman_of_repair.json
+9d07caeb427d79499d51fc9a0c96cd61d86c1b78 assets/good-old-times/models/item/void_ring.json
+60ac5e3ece8d4298b201d5c36a43f478eb6718f1 assets/good-old-times/models/item/void_ring_active.json
