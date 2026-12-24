@@ -27,3 +27,28 @@ Uma receita só, `good-old-times:microblock_crafting` (`MicroCraftingRecipe`), c
 A serra fica na grade com um uso a menos; o resto é consumido.
 
 **Nada sai de graça.** Nenhum corte, junção ou virada devolve mais do que recebeu, contando quanto de um bloco é preciso para cortar cada peça (`RedPowerCuttingDataTest.nothingComesOutBiggerThanItWentIn`).
+
+## As cinco serras
+
+Fonte: `RedPowerBase.java:337-346`, `RedPowerWorld.java:322-342`, `eloraam/base/ItemHandsaw.java`. Tabela: `tools/tables/redpower-saws.json`; classe `SawItem`.
+
+| Serra | Afiação | Usos | Fio (`F`) |
+|---|---|---|---|
+| Ferro | 0 | 321 | `minecraft:iron_ingot` |
+| Rubi | 1 | 641 | `#c:gems/ruby` |
+| Esmeralda | 1 | 641 | `#c:gems/emerald` |
+| Safira | 1 | 641 | `#c:gems/sapphire` |
+| Diamante | 2 | 1281 | `minecraft:diamond` |
+
+Receita, com graveto (`G`) e barra de ferro (`I`):
+
+```
+G G G
+. I I
+. F F
+```
+
+- **Usos.** São os do original (320, 640 e 1280) mais um: a 1.2.5 só quebrava a ferramenta quando o dano passava do máximo (decisão do dono, 2026-12-22). Cada craft gasta um uso (`C/CoverLib.java:112-114`, `RedPowerCore.java:86-104`), e depois do último a casa da grade fica vazia.
+- **Sem conserto.** Duas serras gastas não se juntam, nem na grade, nem na bigorna, nem no rebolo. O item não tem `minecraft:max_damage`; a barra de desgaste é desenhada por `CraftToolItem`.
+- **Na mão.** A serra é segurada como ferramenta e virada ao contrário, como a vara de pesca: na 1.2.5 as duas pediam o mesmo giro de meia volta (`isFlippedWhenWielded`). O jogo atual dá esse giro à vara com o modelo `item/handheld_rod`, e as serras usam o mesmo.
+- **Conquista.** "Um Corte Mais Fino" (`redpower/saw`) vem de ter uma serra de diamante. No original ela pendia da conquista dos diamantes do jogo (`RedPowerBase.java:300`, `:307`); aqui fica na aba RedPower 2, abaixo da raiz.

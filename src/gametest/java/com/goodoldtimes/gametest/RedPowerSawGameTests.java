@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import com.goodoldtimes.redpower.CraftToolItem;
 import com.goodoldtimes.redpower.RedPowerMicro;
 import com.goodoldtimes.redpower.RedPowerSaws;
 import com.goodoldtimes.redpower.micro.Micro;
@@ -13,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -134,6 +136,63 @@ public class RedPowerSawGameTests {
 		checkGives(helper, NONE, 1, piece("strip_2", "of_another_version"));
 		checkGives(helper, NONE, 1, saw(RedPowerSaws.DIAMOND_HANDSAW), new ItemStack(RedPowerMicro.ITEM));
 		helper.succeed();
+	}
+
+	/** A cut spends one use of the saw, which stays in its cell; the block is gone. */
+	@GameTest
+	public void theSawStaysWithOneUseLess(GameTestHelper helper) {
+		for (int damage : new int[] {0, 100}) {
+			List<ItemStack> left = leftBy(helper, 1, worn(RedPowerSaws.DIAMOND_HANDSAW, damage), block("stone"));
+			check(helper, ItemStack.matches(left.get(0), worn(RedPowerSaws.DIAMOND_HANDSAW, damage + 1)), "the saw became " + left.get(0));
+			check(helper, left.get(1).isEmpty(), "the block left " + left.get(1));
+		}
+		List<ItemStack> beside = leftBy(helper, 2, piece("cover_2", "stone"), saw(RedPowerSaws.RUBY_HANDSAW));
+		check(helper, beside.get(0).isEmpty() && CraftToolItem.damage(beside.get(1)) == 1, "the grid was left with " + beside);
+		helper.succeed();
+	}
+
+	/** Cut by cut, each saw lasts the uses of 1.2.5 plus one: the iron one cuts 321 times and its cell is then empty. */
+	@GameTest
+	public void aSawIsGoneAfterItsLastCut(GameTestHelper helper) {
+		checkLasts(helper, RedPowerSaws.IRON_HANDSAW, 321);
+		checkLasts(helper, RedPowerSaws.RUBY_HANDSAW, 641);
+		checkLasts(helper, RedPowerSaws.EMERALD_HANDSAW, 641);
+		checkLasts(helper, RedPowerSaws.SAPPHIRE_HANDSAW, 641);
+		checkLasts(helper, RedPowerSaws.DIAMOND_HANDSAW, 1281);
+		helper.succeed();
+	}
+
+	/** Two worn saws are not mended into one, neither in the grid nor by an anvil or a grindstone, which ask for the maximum damage. */
+	@GameTest
+	public void twoWornSawsDoNotJoin(GameTestHelper helper) {
+		for (Item saw : List.of(RedPowerSaws.IRON_HANDSAW, RedPowerSaws.RUBY_HANDSAW, RedPowerSaws.EMERALD_HANDSAW, RedPowerSaws.SAPPHIRE_HANDSAW,
+				RedPowerSaws.DIAMOND_HANDSAW)) {
+			checkGives(helper, NONE, 2, worn(saw, 10), worn(saw, 10));
+			check(helper, !worn(saw, 10).has(DataComponents.MAX_DAMAGE), saw + " can be repaired");
+		}
+		helper.succeed();
+	}
+
+	private static void checkLasts(GameTestHelper helper, Item kind, int uses) {
+		ItemStack saw = saw(kind);
+		for (int cut = 1; cut <= uses; cut++) {
+			check(helper, !saw.isEmpty(), kind + " was gone before cut " + cut);
+			saw = leftBy(helper, 1, saw, block("dirt")).get(0);
+		}
+		check(helper, saw.isEmpty(), kind + " is left after " + uses + " cuts: " + saw);
+	}
+
+	private static ItemStack worn(Item saw, int damage) {
+		ItemStack stack = new ItemStack(saw);
+		stack.set(DataComponents.DAMAGE, damage);
+		return stack;
+	}
+
+	/** What a craft leaves in each cell of the grid. */
+	private static List<ItemStack> leftBy(GameTestHelper helper, int width, ItemStack... cells) {
+		CraftingInput input = CraftingInput.of(width, cells.length / width, List.of(cells));
+		return recipe(helper, input).orElseThrow(() -> helper.assertionException(Component.literal("no recipe takes " + List.of(cells))))
+				.value().getRemainingItems(input);
 	}
 
 	private static ItemStack saw(Item saw) {
