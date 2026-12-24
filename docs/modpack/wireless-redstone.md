@@ -134,3 +134,15 @@ Regra `RepRule`, testada em `RepRuleTest`. As linhas sem arquivo são de `WA/Ent
 - Nenhum raio é acrescentado quando já há mais de 50. Como a conta é "menor ou igual", o último alvo pode passar do limite: até 52 com criaturas, até 51 com peças.
 - Mira nos pés das criaturas e, em jogadores, na altura dos olhos, porque a posição do jogador na 1.2.5 era a dos olhos (`:254`; `CodeChickenCore-Client_0.5.3/codechicken/core/Vector3.java`, `fromEntity`).
 - Bloqueia peças sem bloqueador por perto; no fim do prazo elas se liberam sozinhas (ver "Interferência").
+
+## O éter, a interferência e o raio no mundo
+
+O que liga as regras acima ao jogo, no pacote `com.goodoldtimes.wirelessredstone`. As peças sem fio ainda não existem; os gametests usam substitutos (`WirelessTestKit`) sobre a mesma API que elas vão usar.
+
+**Gravação.** `EtherState` guarda um éter só para o servidor, com os dados do mundo normal, no id `good-old-times:wireless_ether`: emissores com seu estado, nomes e cores. Uma entrada ilegível, fora da faixa ou de uma dimensão que não existe é pulada, com uma linha no log. Um nome já usado por outra frequência é recusado. Os arquivos por setor do original (`WC/SaveManager.java`) não foram recriados: só o formato muda.
+
+**Peça que carrega.** Nada é feito dentro da carga do chunk: a peça entra numa fila, e no fim do tique o transmissor confirma sua entrada com o sinal que tem, depois o receptor se registra e ouve o estado atual. O original esperava 3, 5 e 7 tiques; aqui basta a ordem, transmissores antes de receptores. Os emissores sem peça de um chunk que carregou são apagados no mesmo momento.
+
+**Peça que descarrega** não sai do éter. Só sai quando o bloco sai (`BlockEntity.preRemoveSideEffects`).
+
+**Receptor longe (decisão do dono, WA3).** Quando a frequência muda e o receptor está onde nada anda, o jogo pede o chunk por 40 tiques com o ticket `good-old-times:wireless_wake`, de raio 1: o menor em que os tiques agendados do chunk rodam. O receptor é avisado e um repetidor ao lado dele anda. Entidades ali não andam. No original a consulta à peça carregava o chunk do mesmo jeito. Uma frequência que muda sem parar mantém o chunk do receptor carregado enquanto isso.
