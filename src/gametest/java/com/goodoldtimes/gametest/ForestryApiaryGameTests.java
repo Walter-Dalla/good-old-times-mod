@@ -20,6 +20,7 @@ import com.goodoldtimes.forestry.ForestryApiary;
 import com.goodoldtimes.forestry.ForestryBeeProducts;
 import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.ForestryError;
+import com.goodoldtimes.forestry.HabitatLocatorMenu;
 import com.goodoldtimes.forestry.apiculture.ApiaryRule;
 import com.goodoldtimes.forestry.apiculture.BeeRule;
 import com.goodoldtimes.forestry.apiculture.BeeTables;
@@ -27,6 +28,7 @@ import com.goodoldtimes.forestry.apiculture.ClimateRule.Humidity;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Temperature;
 import com.goodoldtimes.forestry.apiculture.Genome;
 import com.goodoldtimes.forestry.apiculture.Genome.Gene;
+import com.goodoldtimes.forestry.apiculture.HabitatRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -34,12 +36,16 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
@@ -654,6 +660,115 @@ public class ForestryApiaryGameTests {
 		ForestryBeeKit.check(helper, tools.size() == 1 && thrown.size() == 3, "left " + thrown);
 		ItemStack honey = tools.getFirst().getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyOne();
 		ForestryBeeKit.check(helper, honey.is(ForestryBeeProducts.HONEY_DROP) && honey.getCount() == 1, "the tool kept " + honey);
+	}
+
+	/** The habitat locator's menu over the one in the player's hand. */
+	private static HabitatLocatorMenu habitatLocator(Player player, ServerLevel level) {
+		return HabitatLocatorMenu.server(1, player.getInventory(), InteractionHand.MAIN_HAND, level);
+	}
+
+	/** A player in the test's place with a new locator, under a sky of plains: the locator reads the biome of the top of the world. */
+	private static Player locatorUser(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.snapTo(helper.absoluteVec(new Vec3(4.5, 2, 4.5)));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ForestryApiary.HABITAT_LOCATOR));
+		ServerLevel level = helper.getLevel();
+		BlockPos top = player.blockPosition().atY(level.getMaxY());
+		FillBiomeCommand.fill(level, top.offset(-4, -8, -4), top.offset(4, 0, 4),
+				level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS));
+		ForestryBeeKit.check(helper, level.getBiome(top).is(Biomes.PLAINS), "the sky is not plains");
+		return player;
+	}
+
+	/** Puts one honeydew and a bee with these genes in, and closes the screen. */
+	private static void locate(GameTestHelper helper, Player player, Genome genome) {
+		HabitatLocatorMenu menu = habitatLocator(player, helper.getLevel());
+		menu.getSlot(HabitatLocatorMenu.HONEY).set(new ItemStack(ForestryBeeProducts.HONEYDEW));
+		menu.getSlot(HabitatLocatorMenu.SPECIMEN).set(ForestryBeeKit.bee(ForestryBees.DRONE, genome));
+		menu.broadcastChanges();
+		menu.removed(player);
+	}
+
+	/** One drop for each bee, analyzed or not. The needle's target is where the player stands when the bee can live there. */
+	@GameTest
+	public void habitatLocatorSpendsADropAndFindsThisBiome(GameTestHelper helper) {
+		Player player = locatorUser(helper);
+		HabitatLocatorMenu menu = habitatLocator(player, helper.getLevel());
+		HabitatLocatorMenu client = HabitatLocatorMenu.client(1, player.getInventory());
+		menu.setSynchronizer(new DataWire(client));
+		menu.getSlot(HabitatLocatorMenu.HONEY).set(new ItemStack(ForestryBeeProducts.HONEY_DROP, 3));
+		for (int left = 2; left >= 1; left--) {
+			menu.getSlot(HabitatLocatorMenu.READ).set(ItemStack.EMPTY);
+			menu.getSlot(HabitatLocatorMenu.SPECIMEN).set(analyzed(Genome.template("forest")));
+			menu.broadcastChanges();
+			ForestryBeeKit.check(helper, menu.getSlot(HabitatLocatorMenu.HONEY).getItem().getCount() == left, "not one drop for a bee");
+			ForestryBeeKit.check(helper, menu.getSlot(HabitatLocatorMenu.READ).hasItem(), "the bee was not read");
+		}
+		for (int icon = 0; icon < HabitatRule.ICONS; icon++) {
+			// mild and neither dry nor damp: ocean, plains, forest, hills, swamp and mushroom fields
+			ForestryBeeKit.check(helper, client.lit(icon) == Set.of(0, 1, 3, 6, 7, 9).contains(icon), "icon " + icon);
+		}
+		ItemStack locator = player.getMainHandItem();
+		ForestryBeeKit.check(helper, !locator.has(ForestryApiary.HABITAT_TARGET), "searched before closing");
+		menu.removed(player);
+		GlobalPos here = GlobalPos.of(helper.getLevel().dimension(), player.blockPosition());
+		ForestryBeeKit.check(helper, here.equals(locator.get(ForestryApiary.HABITAT_TARGET)), "target " + locator.get(ForestryApiary.HABITAT_TARGET));
+		helper.succeed();
+	}
+
+	/** Around the plains is the test world's desert: a bee of the desert is sent there, and one of no biome here loses the target. */
+	@GameTest
+	public void habitatLocatorSearchesOutward(GameTestHelper helper) {
+		Player player = locatorUser(helper);
+		ServerLevel level = helper.getLevel();
+		locate(helper, player, Genome.template("modest"));
+		GlobalPos target = player.getMainHandItem().get(ForestryApiary.HABITAT_TARGET);
+		ForestryBeeKit.check(helper, target != null && !target.pos().equals(player.blockPosition()), "target " + target);
+		ForestryBeeKit.check(helper, level.getBiome(target.pos().atY(level.getMaxY())).is(ForestryBees.TEMPERATURE.get(Temperature.HOT)),
+				"not hot at " + target);
+		// a bee of the Nether without the tolerance that lets the pure ones out of it
+		List<Genome.Pair> genes = new ArrayList<>(Genome.template("forest").pairs());
+		genes.set(Gene.SPECIES.ordinal(), new Genome.Pair("sinister", "sinister"));
+		locate(helper, player, new Genome(genes));
+		ForestryBeeKit.check(helper, !player.getMainHandItem().has(ForestryApiary.HABITAT_TARGET), "a target in the wrong dimension");
+		helper.succeed();
+	}
+
+	/** Without honey the bee is not read, no icon is lit and the locator keeps the target it had. */
+	@GameTest
+	public void habitatLocatorWithoutHoneyDoesNothing(GameTestHelper helper) {
+		Player player = locatorUser(helper);
+		GlobalPos before = GlobalPos.of(Level.NETHER, new BlockPos(1, 2, 3));
+		player.getMainHandItem().set(ForestryApiary.HABITAT_TARGET, before);
+		HabitatLocatorMenu menu = habitatLocator(player, helper.getLevel());
+		menu.getSlot(HabitatLocatorMenu.SPECIMEN).set(ForestryBeeKit.bee(ForestryBees.DRONE, Genome.template("forest")));
+		menu.broadcastChanges();
+		ForestryBeeKit.check(helper, menu.getSlot(HabitatLocatorMenu.SPECIMEN).hasItem(), "the bee was read");
+		for (int icon = 0; icon < HabitatRule.ICONS; icon++) {
+			ForestryBeeKit.check(helper, !menu.lit(icon), "icon " + icon + " is lit");
+		}
+		menu.removed(player);
+		ForestryBeeKit.check(helper, before.equals(player.getMainHandItem().get(ForestryApiary.HABITAT_TARGET)), "the target changed");
+		helper.succeed();
+	}
+
+	/** As the beealyzer: closed, by death or by a disconnection, each bee is thrown once and the honey stays. */
+	@GameTest
+	public void habitatLocatorThrowsItsBeesOnce(GameTestHelper helper) {
+		checkClosing(helper, ForestryApiary.HABITAT_LOCATOR, player -> habitatLocator(player, helper.getLevel()));
+		helper.succeed();
+	}
+
+	/** Every biome of the game either lights an icon or is listed as having none. */
+	@GameTest
+	public void everyBiomeHasItsHabitat(GameTestHelper helper) {
+		helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME).listElementIds().forEach(key -> {
+			if (key.identifier().getNamespace().equals("minecraft")) {
+				String biome = key.identifier().getPath();
+				ForestryBeeKit.check(helper, HabitatRule.icon(biome) >= 0 != HabitatRule.WITHOUT_ICON.contains(biome), biome + " is in no habitat or in two lists");
+			}
+		});
+		helper.succeed();
 	}
 
 	private static void checkEffects(GameTestHelper helper, ApiaryBlockEntity apiary, int... expected) {

@@ -1111,6 +1111,10 @@ Rainha, princesa e zangão guardam a abelha no componente de item `good-old-time
 | `good-old-times:apiary` | menu | `forestry` | forestry-finish |
 | `good-old-times:beealyzer` | item | `forestry` | forestry-finish |
 | `good-old-times:beealyzer` | menu | `forestry` | forestry-finish |
+| `good-old-times:habitat_locator` | item | `forestry` | forestry-finish |
+| `good-old-times:habitat_locator` | menu | `forestry` | forestry-finish |
+
+O localizador guarda o alvo no componente de item `good-old-times:habitat_target` (dimensão e posição, no formato `GlobalPos` do jogo; ausente quando não há alvo; salvo com a pilha e enviado ao cliente). Ele e o analisador guardam o mel no componente do jogo `minecraft:container`.
 
 ### Forestry: apicultor
 

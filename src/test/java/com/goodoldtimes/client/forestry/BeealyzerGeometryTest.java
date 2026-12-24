@@ -111,6 +111,14 @@ class BeealyzerGeometryTest {
 		checkWidth("title", text(lang, KEY + "title"), 166 - 60);
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"en_us", "pt_br"})
+	void textsOfTheHabitatLocatorFitItsDisplay(String language) throws IOException {
+		for (String line : List.of("title", "help")) {
+			checkWidth(line, text(lang(language), "gui.good-old-times.habitat_locator." + line), HabitatLocatorScreen.TEXT_WIDTH);
+		}
+	}
+
 	@Test
 	void theFullNameIsShownWhileItFits() {
 		assertEquals("a".repeat(8), BeealyzerGeometry.fitting("a".repeat(8), "b", BeealyzerGeometryTest::width));

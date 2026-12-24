@@ -122,6 +122,11 @@ abstract class HoneyToolMenu extends AbstractContainerMenu {
 		}
 	}
 
+	/** The tool the screen was opened with; null on the client. */
+	protected final @Nullable ItemStack tool() {
+		return tool;
+	}
+
 	/** The bee in a slot of the tool, or null when it holds none. */
 	protected final @Nullable BeeData bee(int slot) {
 		return container.getItem(slot).get(ForestryBees.BEE);

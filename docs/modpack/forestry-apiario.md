@@ -2,7 +2,7 @@
 
 Fonte: **Forestry 1.4.4.5-FTB**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry/` (em `apiculture/`: `MachineApiary.java`, `ContainerApiary.java`, `GuiApiary.java`, `PackagesApiculture.java`, `EntityBeeFX.java` e `genetics/Bee.java`; e `BlockMachine.java`, `ContainerForestry.java`, `Proxy.java` e `EnumErrorCode.java`). Este documento descreve o comportamento com as nossas palavras; nada do código nem dos textos originais foi copiado. Uma linha citada sem arquivo é de `MachineApiary.java`.
 
-Código: `forestry/apiculture/ApiaryRule` (a regra, em Java puro), `forestry/ForestryApiary` (registro), `ApiaryBlockEntity`, `ApiaryMenu` e, no cliente, `ApiaryScreen`, `ApiaryScreenGeometry` e `ForestryBeesClient`. Os genes, a herança e quando uma abelha trabalha estão em `forestry-abelhas.md`; os itens das abelhas, em `forestry-abelhas-itens.md`.
+Código: `forestry/apiculture/ApiaryRule` (a regra, em Java puro), `forestry/ForestryApiary` (registro), `ApiaryBlockEntity`, `ApiaryMenu` e, no cliente, `ApiaryScreen`, `ApiaryScreenGeometry` e `ForestryBeesClient`. As duas ferramentas de mão, o analisador e o localizador, têm as suas seções abaixo. Os genes, a herança e quando uma abelha trabalha estão em `forestry-abelhas.md`; os itens das abelhas, em `forestry-abelhas-itens.md`.
 
 O apiário (`apiary`) é a única casa de abelhas desta versão. É um bloco de máquina do Forestry (dureza 1,5, picareta; `BlockMachine.java:20-23`), sem energia: motores e canos de energia não ligam nele. Receita: máquina robusta no centro, vidro nos quatro lados e engrenagens de estanho nos cantos (`PackagesApiculture.java:18-20`).
 
@@ -130,6 +130,39 @@ Tela de 196 por 238; o visor preto vai de x 8 a 166. Não há botões: só os se
 
 **Página IV:** as mutações em que entra uma das duas espécies da abelha. Cada uma é o par, uma seta e o resultado; a seta tem seis cores, pela chance: 20 ou mais, 15, 12, 10, 5 e menos de 5 (`genetics/EnumMutateChance.java:12-24`). A que ainda não aconteceu neste mundo mostra dois pontos de interrogação e a seta, e uma mutação secreta não descoberta não aparece. Quem sabe disso é o registro do mundo (`BeeTracker`), enviado à tela pelo servidor.
 
+## Localizador
+
+O `habitat_locator` é uma ferramenta de mão (pilha de 1) que aponta para o bioma mais perto em que uma abelha pode viver. Fonte: `ItemHabitatLocator.java`, `ContainerHabitatLocator.java`, `GuiHabitatLocator.java` e `TextureHabitatLocatorFX.java`. Código: `forestry/HabitatLocatorItem`, `forestry/HabitatLocatorMenu`, `apiculture/HabitatRule` e, no cliente, `HabitatLocatorScreen`.
+
+Receita na bancada: redstone no centro e lingotes de bronze em cima, embaixo, à esquerda e à direita (`config/Config.java:293-297`).
+
+**Tela** de 176 por 184. Compartimentos em x 152 (`ContainerHabitatLocator.java:17-19`): o mel em y 8, a abelha a ler em y 32 e a abelha lida em y 75; cada um aceita o mesmo que no analisador. No visor, centralizados numa largura de 138 a partir de x 8, o título em y 16 (branco) e o aviso de que a procura começa ao fechar, em y 76 (cinza). Entre eles, doze ícones de habitat, seis por linha, de 20 em 20 a partir de 18, 32 e de 18, 50 (`GuiHabitatLocator.java:43-53`). O ícone fica aceso se a abelha lida pode viver em algum dos seus biomas, e com um quinto do brilho se não pode. O nome aparece sob o mouse.
+
+- Com a abelha a ler no lugar, mel e o compartimento de abelha lida vazio, gasta **um mel por abelha, sempre**, analisada ou não, e a abelha passa para baixo.
+- A **procura** é feita ao fechar a tela, se alguma abelha foi lida, e vale a última. Parte da coluna do jogador e anda até 100 passos de 10 blocos; em cada passo olha oito direções, na ordem leste, sudeste, nordeste, oeste, sudoeste, noroeste, sul e norte (`ItemHabitatLocator.java:54-94`). O primeiro lugar em que a abelha pode viver é o alvo. Oceanos e praias nunca são (`38-42`).
+- Até o passo 24 (240 blocos) qualquer lugar serve. Do 25 em diante, só os de chunks carregados (`96-107`).
+- Sem lugar, o localizador fica **sem alvo**. Fechado sem ler uma abelha, ele mantém o que tinha.
+- O **ponteiro** do ícone aponta para o alvo e gira ao acaso quando não há alvo. O mel fica na ferramenta e as abelhas caem no chão, como no analisador.
+
+O bioma é lido no alto do mundo, onde não há bioma de caverna. O de um chunk que não está carregado vem do ruído do gerador (`LevelReader.getBiome`), então a procura não carrega nem gera nada; são no máximo 800 lugares por uso.
+
+| Ícone | Biomas de hoje |
+|---|---|
+| Oceano | os oceanos sem gelo, praia e praia com neve |
+| Planície | planície e planície de girassóis |
+| Deserto | deserto, as três terras áridas e as três savanas |
+| Floresta | as florestas, o jardim pálido e o rio |
+| Selva | as três selvas |
+| Taiga | as quatro taigas e o bosque nevado |
+| Colinas | as três colinas ventosas, costa e picos rochosos, prado e bosque de cerejeiras |
+| Pântano | pântano e manguezal |
+| Neve | oceanos e rio congelados, planície nevada, picos de gelo, encostas nevadas, picos congelados e irregulares, e cavernas de gelo |
+| Cogumelos | campos de cogumelos |
+| Nether | os cinco do Nether |
+| End | os cinco do End |
+
+As outras cavernas (espeleotemas, exuberantes, de enxofre e o escuro profundo) e o vazio não têm ícone.
+
 ## Diferenças
 
 - **Chuva no Nether e no End:** nunca para as abelhas de lá (decisão do dono, 2026-12-22).
@@ -141,8 +174,12 @@ Tela de 196 por 238; o visor preto vai de x 8 a 166. Não há botões: só os se
 - **Analisador, nome científico:** a página I do original terminava com o nome científico da espécie, em y 126 (`GuiBeealyzer.java:200-205`). Ele não é desenhado: esses nomes são textos do original, que não reaproveitamos.
 - **Analisador, nomes curtos:** cada coluna tem 53 pixels. Um nome que não cabe aparece encurtado (chaves `gui.good-old-times.beealyzer.short.*`); o nome inteiro está na descrição da abelha.
 - **Analisador, ordem das mutações:** no original era a de uma tabela de dispersão, sem ordem certa. Aqui vêm as da espécie ativa e depois as da inativa, na ordem da tabela.
+- **Localizador, alvo:** o original tinha um só ponteiro por jogo aberto, igual em todos os localizadores e esquecido ao sair. Aqui o alvo é de cada item, com a dimensão, e é salvo. Em outra dimensão o ponteiro gira.
+- **Localizador, chunks:** o original carregava os chunks dos primeiros 25 passos. Aqui a resposta é a mesma sem carregar nada.
+- **Localizador, ícones:** os biomas que não existiam em 1.2.5 foram postos por nós no ícone mais parecido (tabela acima). Um bioma de datapack não acende ícone, mas é encontrado se tiver temperatura e umidade.
+- **Localizador, ponteiro:** o original o desenhava a cada tique; aqui são 32 desenhos feitos do mesmo jeito (`tools/textures/forestry.py`), escolhidos pela bússola do jogo, que balança como a de antes.
 - **Ferramenta de mão aberta:** o original a achava por um número salvo no item, e o jogador podia mudá-la de lugar com a tela aberta. Aqui ela fica presa no seu compartimento enquanto a tela está aberta, como o analisador de plantas do IndustrialCraft. O mel é salvo a cada mudança, não só ao fechar.
 
 ## Testes
 
-`ApiaryRuleTest` cobre a regra inteira sem o jogo. `ForestryApiaryGameTests` cobre o bloco no mundo, com clima, bioma e flores dados pelo teste. **Limite:** o mundo de teste é um mundo normal; as respostas do Nether e do End são conferidas pedindo-as pela chave da dimensão num lugar do mundo normal. As dimensões de verdade ficam para a conferência no jogo, assim como as telas e as partículas. `BeealyzerGeometryTest` mede os textos das duas línguas nas colunas do analisador com as larguras da fonte padrão do jogo.
+`ApiaryRuleTest` cobre a regra inteira sem o jogo. `ForestryApiaryGameTests` cobre o bloco no mundo, com clima, bioma e flores dados pelo teste. **Limite:** o mundo de teste é um mundo normal; as respostas do Nether e do End são conferidas pedindo-as pela chave da dimensão num lugar do mundo normal. As dimensões de verdade ficam para a conferência no jogo, assim como as telas e as partículas. `BeealyzerGeometryTest` mede os textos das duas línguas nas colunas do analisador com as larguras da fonte padrão do jogo. `HabitatRuleTest` cobre a ordem e os limites da procura e os ícones, e um gametest confere que todo bioma do jogo está em um ícone ou na lista dos que não têm.

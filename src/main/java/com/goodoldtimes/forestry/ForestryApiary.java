@@ -16,7 +16,9 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
@@ -52,6 +54,17 @@ public final class ForestryApiary {
 	public static final MenuType<BeealyzerMenu> BEEALYZER_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(BEEALYZER_ID),
 			new MenuType<>(BeealyzerMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** The id of the habitat locator's item and menu. */
+	public static final String HABITAT_LOCATOR_ID = "habitat_locator";
+
+	/** Where a habitat locator points, {@code good-old-times:habitat_target}; absent when it found nothing or never searched. */
+	public static final DataComponentType<GlobalPos> HABITAT_TARGET = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			GoodOldTimes.id("habitat_target"),
+			DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC).build());
+	public static final Item HABITAT_LOCATOR = CoreItems.register(HABITAT_LOCATOR_ID, HabitatLocatorItem::new, new Item.Properties().stacksTo(1));
+	public static final MenuType<HabitatLocatorMenu> HABITAT_LOCATOR_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id(HABITAT_LOCATOR_ID), new MenuType<>(HabitatLocatorMenu::client, FeatureFlags.VANILLA_SET));
+
 	/** The biomes each name of {@link BreedingRule#BIOMES_125} stands for, {@code good-old-times:bee_biome/<name>}. */
 	public static final Map<String, TagKey<Biome>> BIOMES_125 = BreedingRule.BIOMES_125.stream().collect(Collectors.toUnmodifiableMap(
 			Function.identity(), name -> TagKey.create(Registries.BIOME, GoodOldTimes.id("bee_biome/" + name))));
@@ -60,7 +73,7 @@ public final class ForestryApiary {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, APIARY_ITEM, BEEALYZER);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, APIARY_ITEM, BEEALYZER, HABITAT_LOCATOR);
 		// The apiary uses no MJ, so engines and power pipes must not find a receiver in it.
 		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, APIARY_ENTITY);
 	}

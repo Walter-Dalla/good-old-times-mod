@@ -36,10 +36,13 @@ public final class ForestryBeesClient {
 	static void register() {
 		Registry.register(BuiltInClientRegistries.SELECT_ITEM_MODEL_PROPERTY_TYPE, GoodOldTimes.id("bee_look"), LookProperty.TYPE);
 		Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, GoodOldTimes.id("bee"), SpeciesTint.MAP_CODEC);
+		Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, GoodOldTimes.id("habitat_needle"),
+				HabitatLocatorScreen.Needle.MAP_CODEC);
 		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), ForestryApiary.APIARY_ENTITY,
 				context -> new FactoryMachineRenderer(ForestryApiary.APIARY_ID, Tanks.NONE));
 		MenuScreens.register(ClientRegistries.menuScreens(), ForestryApiary.APIARY_MENU, ApiaryScreen::new);
 		MenuScreens.register(ClientRegistries.menuScreens(), ForestryApiary.BEEALYZER_MENU, BeealyzerScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), ForestryApiary.HABITAT_LOCATOR_MENU, HabitatLocatorScreen::new);
 		ApiaryBlockEntity.drawSwarmsWith(BeeParticle::drawAround);
 	}
 
