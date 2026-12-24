@@ -108,7 +108,16 @@ class EntryPointsTest {
 	private static final List<String> REDPOWER_AREA_GAMETESTS = List.of(
 			"RedPowerMaterialsGameTests", "RedPowerOresGameTests", "RedPowerStoneGameTests", "RedPowerPlantsGameTests",
 			"RedPowerAlloyGameTests", "RedPowerTweaksGameTests", "RedPowerToolsGameTests", "RedPowerPaintGameTests",
-			"RedPowerLightingGameTests");
+			"RedPowerLightingGameTests",
+			"RedPowerMicroGameTests", "RedPowerMicroPlaceGameTests", "RedPowerMicroBreakGameTests", "RedPowerMicroBlastGameTests",
+			"RedPowerSawGameTests", "RedPowerScrewdriverGameTests", "RedPowerBenchGameTests", "RedPowerHostGameTests",
+			"RedPowerHostMoveGameTests", "RedPowerMicroFlowGameTests");
+
+	/** Wireless Redstone's gametests split by area, listed right after {@code WirelessRedstoneGameTests}. */
+	private static final List<String> WIRELESS_AREA_GAMETESTS = List.of(
+			"WirelessEtherGameTests", "WirelessJamGameTests", "WirelessBoltGameTests", "WirelessItemsGameTests",
+			"WirelessFrequencyGameTests", "WirelessRemoteGameTests", "WirelessTriangulatorGameTests", "WirelessSnifferGameTests",
+			"WirelessMapGameTests", "WirelessTrackerGameTests", "WirelessRepGameTests", "WirelessFlowGameTests");
 
 	/** Logistics Pipes' gametests split by area, listed right after {@code LogisticsPipesGameTests}. */
 	private static final List<String> LOGISTICS_AREA_GAMETESTS = List.of(
@@ -135,6 +144,7 @@ class EntryPointsTest {
 		expected.addAll(expected.indexOf("BuildCraftGameTests") + 1, BUILDCRAFT_AREA_GAMETESTS);
 		expected.addAll(expected.indexOf("ForestryGameTests") + 1, FORESTRY_AREA_GAMETESTS);
 		expected.addAll(expected.indexOf("RedPowerGameTests") + 1, REDPOWER_AREA_GAMETESTS);
+		expected.addAll(expected.indexOf("WirelessRedstoneGameTests") + 1, WIRELESS_AREA_GAMETESTS);
 		expected.addAll(expected.indexOf("LogisticsPipesGameTests") + 1, LOGISTICS_AREA_GAMETESTS);
 		expected.addAll(expected.indexOf("PortalGunGameTests") + 1, PORTALGUN_AREA_GAMETESTS);
 		expected.addAll(expected.indexOf("Ee2GameTests") + 1, EE2_AREA_GAMETESTS);
