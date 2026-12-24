@@ -26,10 +26,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -411,15 +413,68 @@ public class ForestryGearGameTests {
 	public void closingTheInfuserDropsItsItems(GameTestHelper helper) {
 		withPlayer(helper, player -> {
 			InfuserMenu menu = openInfuser(helper, player);
-			menu.getSlot(InfuserRule.RESULT_SLOT).setByPlayer(new ItemStack(ForestryGear.CURATIVE_MEAD));
-			menu.getSlot(InfuserRule.DRINK_SLOT).setByPlayer(new ItemStack(ForestryGear.SHORT_MEAD));
-			menu.getSlot(4).setByPlayer(new ItemStack(ForestryBeeProducts.POLLEN));
+			fillInfuser(menu);
 			player.closeContainer();
-			onlyDrop(helper, ForestryGear.CURATIVE_MEAD);
-			onlyDrop(helper, ForestryGear.SHORT_MEAD);
-			onlyDrop(helper, ForestryBeeProducts.POLLEN);
-			check(helper, player.getInventory().countItem(ForestryBeeProducts.POLLEN) == 0, "the pollen went to the inventory");
+			checkInfuserFell(helper, player);
 		});
+	}
+
+	/** The player was saved before the screen closes, without what is in the infuser: it all falls, once. */
+	@GameTest
+	public void leavingTheServerDropsTheInfuserItems(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.snapTo(helper.absoluteVec(new Vec3(1.5, 1.0, 1.5)));
+		fillInfuser(openInfuser(helper, player));
+		// what the server does when a connection ends
+		player.disconnect();
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		check(helper, player.containerMenu == player.inventoryMenu, "the screen did not close");
+		checkInfuserFell(helper, player);
+		check(helper, helper.getEntities(EntityTypes.ITEM).isEmpty(), "also on the ground: " + helper.getEntities(EntityTypes.ITEM));
+		helper.succeed();
+	}
+
+	/** Dead with the infuser open: what was in it falls once, and the player who comes back has none of it. */
+	@GameTest
+	public void dyingDropsTheInfuserItems(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.snapTo(helper.absoluteVec(new Vec3(1.5, 1.0, 1.5)));
+		fillInfuser(openInfuser(helper, player));
+		PlayerList players = helper.getLevel().getServer().getPlayerList();
+		player.setHealth(0.0F);
+		player.die(helper.getLevel().damageSources().generic());
+		ServerPlayer back = players.respawn(player, false, Entity.RemovalReason.KILLED);
+		try {
+			checkInfuserFell(helper, player);
+			checkCarriesNoneOfIt(helper, back);
+		} finally {
+			helper.getEntities(EntityTypes.ITEM).forEach(ItemEntity::discard);
+			players.remove(back);
+		}
+		helper.succeed();
+	}
+
+	/** A result, a drink that waits for its place and pollen. */
+	private static void fillInfuser(InfuserMenu menu) {
+		menu.getSlot(InfuserRule.RESULT_SLOT).setByPlayer(new ItemStack(ForestryGear.CURATIVE_MEAD));
+		menu.getSlot(InfuserRule.DRINK_SLOT).setByPlayer(new ItemStack(ForestryGear.SHORT_MEAD));
+		menu.getSlot(4).setByPlayer(new ItemStack(ForestryBeeProducts.POLLEN));
+	}
+
+	/** One of each item of {@link #fillInfuser} is on the ground and none with the player; takes them away. */
+	private static void checkInfuserFell(GameTestHelper helper, ServerPlayer player) {
+		onlyDrop(helper, ForestryGear.CURATIVE_MEAD);
+		onlyDrop(helper, ForestryGear.SHORT_MEAD);
+		onlyDrop(helper, ForestryBeeProducts.POLLEN);
+		checkCarriesNoneOfIt(helper, player);
+	}
+
+	private static void checkCarriesNoneOfIt(GameTestHelper helper, ServerPlayer player) {
+		for (Item item : List.of(ForestryGear.CURATIVE_MEAD, ForestryGear.SHORT_MEAD, ForestryBeeProducts.POLLEN)) {
+			check(helper, player.getInventory().countItem(item) == 0, item + " is also in the inventory");
+		}
 	}
 
 	private static InfuserMenu openInfuser(GameTestHelper helper, ServerPlayer player) {
