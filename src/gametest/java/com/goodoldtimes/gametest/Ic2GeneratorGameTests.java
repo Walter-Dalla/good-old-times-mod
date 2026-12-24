@@ -59,6 +59,8 @@ public class Ic2GeneratorGameTests {
 	/** East of {@link #A}: the BatBox. */
 	private static final BlockPos B = A.east();
 	private static final int TICKS = 10;
+	/** In the menu of a generator with a fuel slot: after its two slots and the 27 of the inventory. */
+	private static final int FIRST_HOTBAR_SLOT = 2 + 27;
 	/** The test-only height of the wind mills that should produce. */
 	private static final int MILL_HEIGHT = 300;
 
@@ -611,6 +613,32 @@ public class Ic2GeneratorGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A shift-click onto a like stack asks the slot too: the empty bucket a tank leaves and the cobblestone
+	 * of an older save take no more of their kind, while coal still goes onto coal.
+	 */
+	@GameTest
+	public void shiftClickOntoALikeStackAsksTheFuelSlot(GameTestHelper helper) {
+		checkShiftClickOnto(helper, GeneratorKind.GEOTHERMAL, Items.BUCKET, 1);
+		checkShiftClickOnto(helper, GeneratorKind.WATER_MILL, Items.BUCKET, 1);
+		checkShiftClickOnto(helper, GeneratorKind.GENERATOR, Items.COBBLESTONE, 1);
+		checkShiftClickOnto(helper, GeneratorKind.GENERATOR, Items.COAL, 4);
+		helper.succeed();
+	}
+
+	/** One {@code item} in the fuel slot, three in the hotbar: after a shift-click on the three the slot holds {@code expected}. */
+	private static void checkShiftClickOnto(GameTestHelper helper, GeneratorKind kind, Item item, int expected) {
+		GeneratorBlockEntity generator = emptyGenerator(helper, kind);
+		generator.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(item));
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.getInventory().setItem(0, new ItemStack(item, 3));
+		GeneratorMenu.server(0, player.getInventory(), generator).quickMoveStack(player, FIRST_HOTBAR_SLOT);
+		int held = generator.getItem(GeneratorBlockEntity.FUEL_SLOT).getCount();
+		check(helper, held == expected, kind.id() + ": the slot holds " + held + " of " + item + ", not " + expected);
+		int left = player.getInventory().countItem(item);
+		check(helper, left == 4 - expected, kind.id() + ": the player keeps " + left + " of " + item);
+	}
+
 	private static void checkFuelSlot(GameTestHelper helper, GeneratorKind kind, List<Item> taken, List<Item> refused) {
 		GeneratorBlockEntity generator = emptyGenerator(helper, kind);
 		for (Item item : taken) {
@@ -630,8 +658,7 @@ public class Ic2GeneratorGameTests {
 		player.getInventory().setItem(0, stack.copy());
 		GeneratorMenu menu = GeneratorMenu.server(0, player.getInventory(), generator);
 		check(helper, menu.getSlot(slot).mayPlace(stack) == taken, what + "the screen's slot says " + !taken);
-		// after the two slots of the generator and the 27 of the inventory: the first of the hotbar
-		menu.quickMoveStack(player, 2 + 27);
+		menu.quickMoveStack(player, FIRST_HOTBAR_SLOT);
 		check(helper, generator.getItem(slot).is(stack.getItem()) == taken, what + "after a shift-click the slot holds " + generator.getItem(slot));
 		generator.setItem(slot, ItemStack.EMPTY);
 	}

@@ -146,8 +146,9 @@ public class GeneratorMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, GeneratorBlockEntity.CHARGE_SLOT, GeneratorBlockEntity.CHARGE_SLOT + 1, false)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (slotCount <= GeneratorBlockEntity.FUEL_SLOT
+		} else if (slotCount <= GeneratorBlockEntity.FUEL_SLOT || !slots.get(GeneratorBlockEntity.FUEL_SLOT).mayPlace(stack)
 				|| !moveItemStackTo(stack, GeneratorBlockEntity.FUEL_SLOT, GeneratorBlockEntity.FUEL_SLOT + 1, false)) {
+			// asked here too: a move onto a like stack never asks the slot
 			return ItemStack.EMPTY;
 		}
 		if (stack.isEmpty()) {
